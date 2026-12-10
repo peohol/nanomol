@@ -1,0 +1,231 @@
+/**
+ * Visningsområdet i årsvisningen (#859): radhøyden og kolonnebredden, som
+ * faktorer av standardstørrelsen (`--kal-helar-celle`). Faktorene står som
+ * `--helar-hoyde` og `--helar-bredde` på rammen, og CSS regner ut
+ * `--kal-helar-rad` (radene for aktiviteter og medarbeidere) og
+ * `--kal-helar-kol` (dagene) av dem (`visninger.css`). Tidsradene øverst
+ * beholder høyden og står fast når rutenettet ruller loddrett.
+ *
+ * - Høyden dras i håndtaket under rammen (`Radhoydehandtak`, felles
+ *   `Kanthandtak`): fra standardhøyden til tre ganger den.
+ * - Bredden zoomes, og året panoreres, ved å dra i tidsradene
+ *   (`useZoomOgPanorering`), som i et videoredigeringsprogram: sidelengs
+ *   flytter året (det følger pekeren), ned zoomer inn (bredere kolonner) og
+ *   opp zoomer ut. Dagen under pekeren blir stående under pekeren.
+ *
+ * Begge huskes på enheten (`localStorage`), ikke på kontoen. Mens det dras,
+ * settes faktoren rett på rammen, så det store rutenettet ikke tegnes på nytt
+ * for hver bevegelse; React får den ferdige verdien når draget slippes.
+ */
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { Kanthandtak, maalLengde } from '../../../components/Kanthandtak'
+import { malPiller } from './celler'
+
+/** En faktor som kan justeres, og hvor den huskes på enheten. */
+export interface Skala {
+  lagring: string
+  /** CSS-variabelen på rammen. */
+  variabel: `--${string}`
+  minst: number
+  mest: number
+}
+
+export const RADHOYDE: Skala = { lagring: 'personal.kalender.ar.radhoyde', variabel: '--helar-hoyde', minst: 1, mest: 3 }
+export const KOLONNEBREDDE: Skala = { lagring: 'personal.kalender.ar.kolonnebredde', variabel: '--helar-bredde', minst: 1, mest: 6 }
+
+/** Faktoren innenfor grensene, med to desimaler; ugyldig gir den minste. */
+export const klemSkala = (s: Skala, verdi: number): number =>
+  Number.isFinite(verdi) ? Math.round(Math.min(s.mest, Math.max(s.minst, verdi)) * 100) / 100 : s.minst
+
+/** Det enheten husker, eller den minste faktoren (standardstørrelsen). */
+export function lesSkala(s: Skala): number {
+  try {
+    const lagret = localStorage.getItem(s.lagring)
+    return lagret === null ? s.minst : klemSkala(s, Number(lagret))
+  } catch {
+    return s.minst
+  }
+}
+
+/** Faktoren og en funksjon som setter og husker den. */
+export function useSkala(s: Skala) {
+  const [verdi, setVerdi] = useState(() => lesSkala(s))
+  const lagre = useCallback(
+    (ny: number) => {
+      const k = klemSkala(s, ny)
+      setVerdi(k)
+      try {
+        localStorage.setItem(s.lagring, String(k))
+      } catch {
+        // Privat nettlesermodus e.l.: valget gjelder for økten.
+      }
+    },
+    [s],
+  )
+  return [verdi, lagre] as const
+}
+
+/** Faktorene som stil på rammen. */
+export const skalastil = (...par: [Skala, number][]): CSSProperties => Object.fromEntries(par.map(([s, v]) => [s.variabel, String(v)]))
+
+/** Setter faktoren rett på rammen, uten å tegne rutenettet på nytt. */
+const settPaaRamme = (ramme: HTMLElement, s: Skala, verdi: number) => ramme.style.setProperty(s.variabel, String(verdi))
+
+// --- Høyden ------------------------------------------------------------------------------------
+
+/**
+ * Hvor mange standardrader et drag over høydens hele spenn tilsvarer, høyst.
+ * Med få rader følger rutenettets bunn pekeren; med mange går det raskere,
+ * så hele spennet nås med et kort drag.
+ */
+const DRAGRADER = 8
+
+/**
+ * Håndtaket under rammen som gjør radene høyere eller lavere. Lengden
+ * håndtaket arbeider med, er faktoren ganger pikslene ett steg i faktoren
+ * tilsvarer (`per`).
+ */
+export function Radhoydehandtak({ ramme, verdi, lagre }: { ramme: RefObject<HTMLElement | null>; verdi: number; lagre: (ny: number) => void }) {
+  // Pikslene én hel faktor tilsvarer, sist målt; brukes underveis i draget.
+  const per = useRef(1)
+  const gjeldende = useRef(verdi)
+  gjeldende.current = verdi
+  return (
+    <Kanthandtak
+      etikett="Radhøyde i året"
+      kant="bunn"
+      verditekst={(lengde) => `${Math.round((lengde / per.current) * 100)} prosent`}
+      maal={() => {
+        const r = ramme.current
+        const rader = r?.querySelectorAll('tbody tr').length ?? 0
+        const rad = r ? maalLengde(r, 'var(--kal-helar-celle)', 'hoyde') : 0
+        per.current = Math.max(1, rad * Math.min(DRAGRADER, Math.max(1, rader)))
+        const naa = r ? Number(r.style.getPropertyValue(RADHOYDE.variabel)) || gjeldende.current : gjeldende.current
+        return { lengde: naa * per.current, minst: RADHOYDE.minst * per.current, mest: RADHOYDE.mest * per.current }
+      }}
+      onEndre={(lengde) => ramme.current && settPaaRamme(ramme.current, RADHOYDE, klemSkala(RADHOYDE, lengde / per.current))}
+      onFerdig={(lengde) => lagre(lengde / per.current)}
+    />
+  )
+}
+
+// --- Zoom og panorering ----------------------------------------------------------------------------
+
+/** Pikslene loddrett som zoomer med faktoren e (ned: inn, opp: ut). */
+export const ZOOMLENGDE = 150
+/** Så langt pekeren må flytte seg før et trykk blir et drag og ikke et klikk. */
+const DRAGTERSKEL = 4
+
+/** Kolonnebredden etter et loddrett drag på `dy` px fra `start`. */
+export const zoomet = (start: number, dy: number): number => klemSkala(KOLONNEBREDDE, start * Math.exp(dy / ZOOMLENGDE))
+
+/**
+ * Hvor langt rammen skal være rullet for at punktet som var `andel` inn i
+ * dagene, står under pekeren `x` px fra rammens venstre kant. `navn` er den
+ * faste navnekolonnen, `dager` bredden av alle dagene.
+ */
+export const rullFor = (andel: number, dager: number, navn: number, x: number): number => Math.max(0, andel * dager + navn - x)
+
+interface Zoomdrag {
+  id: number
+  x0: number
+  y0: number
+  start: number
+  aktiv: boolean
+  /** Punktet under pekeren da draget begynte, som andel av dagene. */
+  andel: number
+  x: number
+  y: number
+  bilde: number
+}
+
+/**
+ * Dra i tidsradene (`hode`, uten hjørnet over navnene) for å panorere og
+ * zoome året i `ramme`. Et kort trykk uten bevegelse er fortsatt et klikk på
+ * måneden, uka eller dagen; etter et drag svelges klikket.
+ */
+export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: RefObject<HTMLElement | null>, verdi: number, lagre: (ny: number) => void) {
+  const gjeldende = useRef(verdi)
+  gjeldende.current = verdi
+  const lagreRef = useRef(lagre)
+  lagreRef.current = lagre
+
+  useEffect(() => {
+    const h = hode.current
+    if (!h) return
+    let drag: Zoomdrag | null = null
+    const navnebredde = (r: HTMLElement) => Number(r.dataset.rull) || 0
+
+    /** Setter bredden og rullingen draget `d` gir nå. */
+    const tegn = (d: Zoomdrag) => {
+      const r = ramme.current
+      d.bilde = 0
+      if (!r) return
+      settPaaRamme(r, KOLONNEBREDDE, zoomet(d.start, d.y - d.y0))
+      const navn = navnebredde(r)
+      r.scrollLeft = rullFor(d.andel, r.scrollWidth - navn, navn, d.x - r.getBoundingClientRect().left)
+      malPiller(r)
+    }
+
+    const flytt = (e: PointerEvent) => {
+      const r = ramme.current
+      if (!drag || e.pointerId !== drag.id || !r) return
+      drag.x = e.clientX
+      drag.y = e.clientY
+      if (!drag.aktiv) {
+        if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < DRAGTERSKEL) return
+        drag.aktiv = true
+        const navn = navnebredde(r)
+        const dager = Math.max(1, r.scrollWidth - navn)
+        drag.andel = Math.max(0, r.scrollLeft + drag.x0 - r.getBoundingClientRect().left - navn) / dager
+        r.dataset.zoomer = ''
+      }
+      e.preventDefault()
+      const d = drag
+      if (!d.bilde) d.bilde = requestAnimationFrame(() => tegn(d))
+    }
+
+    const slutt = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return
+      const d = drag
+      drag = null
+      window.removeEventListener('pointermove', flytt)
+      window.removeEventListener('pointerup', slutt)
+      window.removeEventListener('pointercancel', slutt)
+      if (d.bilde) cancelAnimationFrame(d.bilde)
+      if (!d.aktiv) return
+      const r = ramme.current
+      delete r?.dataset.zoomer
+      if (e.type === 'pointercancel') {
+        if (r) settPaaRamme(r, KOLONNEBREDDE, d.start)
+        return
+      }
+      tegn(d)
+      lagreRef.current(zoomet(d.start, d.y - d.y0))
+      // Klikket som følger et drag, skal ikke åpne måneden, uka eller dagen.
+      const svelg = (k: MouseEvent) => {
+        k.stopPropagation()
+        k.preventDefault()
+      }
+      window.addEventListener('click', svelg, { capture: true, once: true })
+      window.setTimeout(() => window.removeEventListener('click', svelg, { capture: true }), 0)
+    }
+
+    const ned = (e: PointerEvent) => {
+      if (drag || e.button !== 0 || (e.target instanceof Element && e.target.closest('.rutenett__hjorne'))) return
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, start: gjeldende.current, aktiv: false, andel: 0, bilde: 0 }
+      window.addEventListener('pointermove', flytt)
+      window.addEventListener('pointerup', slutt)
+      window.addEventListener('pointercancel', slutt)
+    }
+
+    h.addEventListener('pointerdown', ned)
+    return () => {
+      h.removeEventListener('pointerdown', ned)
+      window.removeEventListener('pointermove', flytt)
+      window.removeEventListener('pointerup', slutt)
+      window.removeEventListener('pointercancel', slutt)
+      if (drag?.bilde) cancelAnimationFrame(drag.bilde)
+    }
+  }, [ramme, hode])
+}

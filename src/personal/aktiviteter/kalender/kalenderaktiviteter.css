@@ -85,8 +85,13 @@
 }
 
 .kalakt__celle--ar {
-  min-height: var(--kal-helar-celle);
+  min-height: var(--kal-helar-rad, var(--kal-helar-celle));
   padding: 2px;
+}
+
+/* «+» i en tom dag i året blir høyere med radene (#859, `--helar-hoyde`). */
+.kalakt--kompakt .kalakt__ny {
+  min-height: calc(1.4rem * var(--helar-hoyde, 1));
 }
 
 .kalakt__celle--ar .kalakt__innhold {

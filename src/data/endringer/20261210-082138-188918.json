@@ -1,0 +1,18 @@
+{
+  "id": "20261210-082138-188918",
+  "semver": "minor",
+  "opprettet": "2026-12-10T08:21:38Z",
+  "sammendrag": "Årsvisningen kan få høyere rader og zoomes inn og ut",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Dra i håndtaket helt nederst i årsvisningen for å gjøre radene for aktiviteter og medarbeidere høyere, opptil tre ganger. Måned, uke og dag øverst står fast når du ruller ned.",
+    "Klikk og hold i måned, uke eller dag øverst og dra: sidelengs flytter året, ned zoomer inn (bredere dager) og opp zoomer ut. Et vanlig klikk åpner måneden, uka eller dagen som før.",
+    "Høyden og zoomen huskes på enheten."
+  ]
+}

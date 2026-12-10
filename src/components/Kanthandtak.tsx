@@ -71,9 +71,12 @@ export function Kanthandtak({
   onEndre,
   onFerdig,
   onNullstill,
+  verditekst = (lengde) => `${lengde} piksler`,
 }: {
   /** Navnet skjermlesere oppgir. */
   etikett: string
+  /** Lengden slik skjermlesere oppgir den, når pikslene ikke sier brukeren noe. */
+  verditekst?: (lengde: number) => string
   kant?: Kant
   /** Måler flaten; får håndtaket, som står i den. */
   maal: (handtak: HTMLDivElement) => Lengdemaal
@@ -184,7 +187,7 @@ export function Kanthandtak({
       aria-valuenow={verdi.lengde}
       aria-valuemin={verdi.minst}
       aria-valuemax={verdi.mest}
-      aria-valuetext={`${verdi.lengde} piksler`}
+      aria-valuetext={verditekst(verdi.lengde)}
       tabIndex={0}
       title={`${etikett}. Dobbeltklikk for ${onNullstill ? `vanlig ${ord}` : `minste ${ord}`}.`}
       onPointerDown={paaNed}
