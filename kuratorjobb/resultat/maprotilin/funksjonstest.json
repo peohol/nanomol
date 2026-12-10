@@ -1,0 +1,84 @@
+{
+  "stoff": "maprotilin",
+  "status": "feil",
+  "kontroller": [
+    {
+      "id": "les_stoff",
+      "rpc": "les_stoff",
+      "ms": 17427,
+      "status": "feil",
+      "melding": "les_stoff feilet (uten kode; teksten publiseres ikke)."
+    },
+    {
+      "id": "utkast_skjult",
+      "rpc": "les_stoff",
+      "ms": 639,
+      "status": "ok",
+      "melding": "Utkastet er skjult for en vanlig bruker, som det skal."
+    },
+    {
+      "id": "stoffliste",
+      "rpc": "les_stoffliste",
+      "ms": 1034,
+      "status": "ok",
+      "melding": "Siden står i lista over fagsider.",
+      "antall": {
+        "sider": 146
+      }
+    },
+    {
+      "id": "endringslogg",
+      "rpc": "les_endringslogg",
+      "ms": 10542,
+      "status": "feil",
+      "melding": "les_endringslogg feilet (uten kode; teksten publiseres ikke)."
+    },
+    {
+      "id": "fest",
+      "status": "feil",
+      "melding": "Kunne ikke lese koblingen til FEST uten siden."
+    },
+    {
+      "id": "bivirkninger",
+      "rpc": "les_bivirkninger",
+      "ms": 2281,
+      "status": "ikke_aktuelt",
+      "melding": "Ingen bivirkninger er importert fra preparatomtaler for siden.",
+      "antall": {
+        "kilder": 0,
+        "rader": 0,
+        "rader_appen_viser": 0
+      }
+    },
+    {
+      "id": "cypinfo",
+      "status": "feil",
+      "melding": "Kunne ikke finne legemidlene i CYPinfo uten siden."
+    },
+    {
+      "id": "kjemi",
+      "rpc": "les_kjemi",
+      "ms": 2168,
+      "status": "ok",
+      "melding": "De kjemiske grunndataene ble lest, og koblingene stemmer (kontrollert 2026-12-09T03:15:14.852134+00:00).",
+      "antall": {
+        "forbindelser": 1,
+        "hentet": 1,
+        "ikke_hentet": 0,
+        "uavklarte": 0,
+        "rader": 1,
+        "rader_appen_viser": 1
+      }
+    },
+    {
+      "id": "kjemivisning",
+      "status": "ok",
+      "melding": "Seksjonen «Kjemiske grunndata» kan bygges av svaret."
+    },
+    {
+      "id": "laboratorieanalyser",
+      "status": "ikke_aktuelt",
+      "melding": "Ingen av forbindelsene er koblet til Farmakologiportalen."
+    }
+  ]
+}
