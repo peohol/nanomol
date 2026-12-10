@@ -23,7 +23,7 @@ import { datoliste } from '@delt/personal/perioder'
 import { cellKey, entryIndex, rulesForDate, statusIndex } from '@delt/personal/rules'
 import type { IsoDate, StatusDefinition, TimeRange } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
-import { KIkon, Knapp, StatusIkon } from '../kalender/deler'
+import { KIkon, Knapp, StatusIkon, type Kikonnavn } from '../kalender/deler'
 import { useKalender } from '../kalender/Kalenderdata'
 import { liste, udekketListe } from '../kalender/meldingstekst'
 import { dato, kortnavn, sammenlign } from '../kalender/visning'
@@ -100,7 +100,7 @@ export function Periodekonsekvens({ plan, steg, beholdOvertakelse, foreldet, opp
         ) : null}
         <Hode plan={plan} def={hoved} navn={navnPaa(mottaker)} iDag={today} />
         {steg === 'andre' ? <Andre plan={plan} hoved={hoved} status={status} iDag={today} onVelg={onVelg} opptatt={opptatt} /> : null}
-        {steg === 'tid' ? <Tider plan={plan} iDag={today} onVelg={onVelg} opptatt={opptatt} /> : null}
+        {steg in OPPLYSNINGSVALG ? <Opplysninger art={steg as Opplysningsart} plan={plan} iDag={today} onVelg={onVelg} opptatt={opptatt} /> : null}
         {steg === 'overtakelse' ? (
           <Overtakelse
             plan={plan}
@@ -220,21 +220,49 @@ function Andre({
 
 const tid = (t: TimeRange) => formatRange(t)
 
-function Tider({ plan, iDag, onVelg, opptatt }: { plan: Periodeplan; iDag: IsoDate; onVelg: (v: Periodevalg) => void; opptatt?: boolean | undefined }) {
-  const k = plan.tidskonflikter
+/** En dag der det som står og det nye ikke kan stå sammen, og brukeren velger ett av dem. */
+interface Opplysningskonflikt<T> {
+  dato: IsoDate
+  eksisterende: T
+  ny: T
+}
+
+/**
+ * Valgene for opplysningene som ikke slås sammen (klokkeslettene, #860):
+ * det samme trinnet for hver art, med sitt ikon og sine ord. En ny art er en
+ * ny rad her.
+ */
+const OPPLYSNINGSVALG = {
+  tid: {
+    ikon: 'klokke',
+    konflikter: (p: Periodeplan): Opplysningskonflikt<string>[] => p.tidskonflikter.map((x) => ({ dato: x.dato, eksisterende: tid(x.eksisterende), ny: tid(x.ny) })),
+    behold: 'Behold eksisterende klokkeslett',
+    bruk: 'Bruk det nye klokkeslettet',
+    beholdFlere: 'Klokkeslettene som står, beholdes',
+    brukFlere: 'Det nye klokkeslettet gjelder',
+  },
+} as const satisfies Record<string, { ikon: Kikonnavn; konflikter: (p: Periodeplan) => Opplysningskonflikt<string>[]; behold: string; bruk: string; beholdFlere: string; brukFlere: string }>
+
+type Opplysningsart = keyof typeof OPPLYSNINGSVALG
+
+/** Det som står og det som er nytt, dag for dag, og de to valgene. */
+function Opplysninger({ art, plan, iDag, onVelg, opptatt }: { art: Opplysningsart; plan: Periodeplan; iDag: IsoDate; onVelg: (v: Periodevalg) => void; opptatt?: boolean | undefined }) {
+  const o = OPPLYSNINGSVALG[art]
+  const k = o.konflikter(plan)
   const ett = k.length === 1 ? k[0]! : null
+  const datoer = datoliste(k.map((x) => x.dato), iDag)
   return (
     <>
       <ul className="periodekonsekvens__liste">
         {k.map((x) => (
-          <li key={x.dato} className="periodekonsekvens__rad periodekonsekvens__tid" data-konflikt="">
+          <li key={x.dato} className="periodekonsekvens__rad periodekonsekvens__opplysning" data-konflikt="">
             <span className="periodekonsekvens__tegn" aria-hidden="true">
-              <KIkon navn="klokke" />
+              <KIkon navn={o.ikon} />
             </span>
             <span>
               <strong>{dato.dagMnd(x.dato)}</strong>
               <span className="periodekonsekvens__meta">
-                {tid(x.eksisterende)} står, {tid(x.ny)} er nytt
+                {x.eksisterende} står, {x.ny} er nytt
               </span>
             </span>
           </li>
@@ -243,16 +271,8 @@ function Tider({ plan, iDag, onVelg, opptatt }: { plan: Periodeplan; iDag: IsoDa
       <Valgene
         opptatt={opptatt}
         valg={[
-          {
-            tekst: 'Behold eksisterende klokkeslett',
-            under: ett ? `${tid(ett.eksisterende)} står ${dato.dagMnd(ett.dato)}.` : `Klokkeslettene som står, beholdes ${datoliste(k.map((x) => x.dato), iDag)}.`,
-            velg: () => onVelg({ tid: 'eksisterende' }),
-          },
-          {
-            tekst: 'Bruk det nye klokkeslettet',
-            under: ett ? `${tid(ett.ny)} ${dato.dagMnd(ett.dato)}.` : `Det nye klokkeslettet gjelder ${datoliste(k.map((x) => x.dato), iDag)}.`,
-            velg: () => onVelg({ tid: 'ny' }),
-          },
+          { tekst: o.behold, under: ett ? `${ett.eksisterende} står ${dato.dagMnd(ett.dato)}.` : `${o.beholdFlere} ${datoer}.`, velg: () => onVelg({ [art]: 'eksisterende' }) },
+          { tekst: o.bruk, under: ett ? `${ett.ny} ${dato.dagMnd(ett.dato)}.` : `${o.brukFlere} ${datoer}.`, velg: () => onVelg({ [art]: 'ny' }) },
         ]}
       />
     </>
