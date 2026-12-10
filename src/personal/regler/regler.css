@@ -85,8 +85,7 @@
    «Forkast endringer» og «Gjennomgå endringer» alltid er innen rekkevidde. */
 .personalregler__lagring {
   position: sticky;
-  /* `--pilletopp` er toppen av versjonspilla der den kan ligge under linjen (smal skjerm). */
-  bottom: calc(var(--pilletopp, 0px) + var(--rom-3) + env(safe-area-inset-bottom));
+  bottom: calc(var(--rom-3) + env(safe-area-inset-bottom));
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
@@ -112,20 +111,7 @@
 }
 
 :root[data-dokk] .personalregler__lagring {
-  bottom: max(var(--dokk-offset), calc(var(--pilletopp, 0px) + var(--rom-3)));
-}
-
-/* På smal skjerm fyller linjen bredden, så den står over versjonspilla
-   nederst til høyre (`endringslogg.css`, og `toppmeny.css` når dokken har
-   sidens handlinger). 1.875rem er pillas høyde. */
-@media (max-width: 47.99rem) {
-  .personalregler__lagring {
-    --pilletopp: calc(var(--rom-5) + 1.875rem);
-  }
-
-  :root[data-dokk] .app:has(.toppmeny__spor > *) .personalregler__lagring {
-    --pilletopp: calc(var(--rom-4) + var(--dokkhoyde) + var(--rom-3) + 1.875rem);
-  }
+  bottom: max(var(--dokk-offset), var(--rom-3));
 }
 
 .personalregler__lagring p,
