@@ -14,7 +14,7 @@ import type { RuleSet } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import { feilFra, opprettBruker } from '../hjelp/testdatabase'
-import { byggPersonaldatabase, grunnlag, migrasjon, PILOT, PILOT_I_UTPROVINGEN, type Personaldatabase } from './database'
+import { byggPersonaldatabase, grunnlag, migrasjon, MOTE_IDER, PILOT, PILOT_I_UTPROVINGEN, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 
@@ -29,6 +29,8 @@ afterAll(async () => {
 const grunnlagsfeil = (person: Person | string, fagmiljo: string) => p.feilkode(person, 'select public.personal_grunnlag($1)', [fagmiljo])
 const settBryter = (fagmiljo: string, tilstand: string) =>
   p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, $2, 'Test av personalkalenderen')`, [fagmiljo, tilstand])
+/** Statusen med ID-en i et oppsett, til å endre i et testtilfelle. */
+const svar = (r: Omit<RuleSet, 'version' | 'effectiveFrom'>, id: string) => r.statuses.find((s) => s.id === id)!
 const oppsettfeil = async (regler: unknown) => (await p.db.query<{ f: string[] }>('select personal.oppsettfeil($1) as f', [JSON.stringify(regler)])).rows[0]!.f
 const lagre = (person: Person | string, regler: unknown, forventet: number | null, enhet: unknown = { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }) =>
   p.kall<{ version: number; effectiveFrom: string }>(person, 'select public.personal_lagre_oppsett($1, $2, $3)', [p.S, JSON.stringify({ enhet, regler }), forventet])
@@ -171,6 +173,30 @@ describe('funksjonen og rollene', () => {
 })
 
 describe('Sandkasse', () => {
+  it('får Møte med svarene på vaktvalget slik domenet har dem, én gang og uten å endre noe annet (#878)', async () => {
+    const blokk = /do \$mote\$[\s\S]*?\$mote\$;/.exec(migrasjon('personal_mote_vaktvalg'))![0]
+    /** Kjører blokken og gir versjonene for Sandkasse etterpå, uten å lagre noe. */
+    const kjor = async (ganger: number) => {
+      let versjoner: { versjon: number; gjelder_fra: string; regler: RuleSet }[] = []
+      await p.somServer(async (tx) => {
+        for (let i = 0; i < ganger; i++) await tx.exec(blokk)
+        versjoner = (await tx.query<{ versjon: number; gjelder_fra: string; regler: RuleSet }>(`select versjon, gjelder_fra::text, regler from personal.oppsett where fagmiljo_id = $1 order by versjon`, [p.S])).rows
+        throw new Error('tilbake')
+      }).catch((e: unknown) => {
+        if (!(e instanceof Error && e.message === 'tilbake')) throw e
+      })
+      return versjoner
+    }
+    const [for_] = await kjor(0)
+    const etter = await kjor(2)
+    expect(etter).toHaveLength(2)
+    expect(etter[0]).toEqual(for_)
+    const mote = PILOT.statuses.filter((x) => MOTE_IDER.has(x.id))
+    expect(mote.map((x) => x.id)).toEqual([S_ID.meeting, S_ID.meetingDuty2, S_ID.meetingDuty])
+    expect(etter[1]!.regler).toEqual({ ...for_!.regler, statuses: [...for_!.regler.statuses, ...mote] })
+    expect(await oppsettfeil(etter[1]!.regler)).toEqual([])
+  })
+
   it('har pilotoppsettet fra domenet, med rollevektene på stillingene i appen', async () => {
     const tekst = /\$pilot\$([\s\S]*?)\$pilot\$/.exec(migrasjon('personal_utproving'))![1]!
     expect(JSON.parse(tekst)).toEqual(PILOT_I_UTPROVINGEN)
@@ -317,12 +343,29 @@ describe('oppsettet', () => {
     ['ukjent helligdagskalender', (r) => (r.workCalendar = { ...r.workCalendar!, holidayCalendar: 'se' as never })],
     ['ukjent fordelingsinnstilling', (r) => (r.allocation = { ...DEFAULT_ALLOCATION, ukjent: 1 } as never)],
     ['for stor vekt', (r) => (r.allocation = { ...DEFAULT_ALLOCATION, spacing: 101 })],
+    // Vaktvalget (#878).
+    ['svar som godtar en vakt som ikke finnes', (r) => (svar(r, S_ID.meetingDuty).acceptsDuties = ['finnes-ikke'])],
+    ['vakt som godtar vakter', (r) => (svar(r, S_ID.duty1).acceptsDuties = [S_ID.duty2])],
+    ['vaktfritak som godtar vakter', (r) => (svar(r, S_ID.vacation).acceptsDuties = [S_ID.duty2])],
+    ['variant som ikke ser ut som Møte', (r) => (svar(r, S_ID.meetingDuty).icon = 'sun')],
+    ['variant av en status uten vaktvalg', (r) => (svar(r, S_ID.meetingDuty).variantOf = S_ID.homeOffice)],
+    ['variant av en variant', (r) => (svar(r, S_ID.meetingDuty).variantOf = S_ID.meetingDuty2)],
+    ['variant uten svar', (r) => delete svar(r, S_ID.meetingDuty).acceptsDuties],
+    ['to like svar', (r) => (svar(r, S_ID.meetingDuty).acceptsDuties = [S_ID.duty2])],
+    ['to like svar i annen rekkefølge', (r) => (svar(r, S_ID.meetingDuty2).acceptsDuties = [S_ID.duty2, S_ID.duty1])],
     ...Object.entries(ALLOCATION_FIELD_LIMITS).flatMap(([felt, { min, max }]) =>
       [min - 1, max + 1, min + 0.5].map(
         (v): [string, (r: Omit<RuleSet, 'version' | 'effectiveFrom'>) => void] => [`${felt} = ${v}`, (r) => (r.allocation = { ...DEFAULT_ALLOCATION, [felt]: v })],
       ),
     ),
   ]
+
+  it('godtar svarene på vaktvalget som domenet, også et vaktvalg for en annen status uten varianter (#878)', async () => {
+    const regler = structuredClone(PILOT)
+    svar(regler, S_ID.homeOffice).acceptsDuties = [S_ID.duty2]
+    expect(validateRules({ ...regler, version: 1, effectiveFrom: '2000-01-01' })).toEqual([])
+    expect(await oppsettfeil(regler)).toEqual([])
+  })
 
   it.each(UGYLDIGE)('avviser %s med de samme meldingene som domenet (K-KON-4)', async (_hva, endre) => {
     const regler = structuredClone(PILOT)
@@ -353,6 +396,9 @@ describe('oppsettet', () => {
       { ...PILOT, statuses: [{ ...PILOT.statuses[0]!, uniquePerDay: 'ja' }] },
       { ...PILOT, statuses: [...PILOT.statuses, { ...PILOT.statuses[4]!, id: 'Ny Status', name: 'Ny' }] },
       { ...PILOT, statuses: [...PILOT.statuses, { ...PILOT.statuses[4]!, id: 'ny', name: 'Ny', grunn: 'syk' }] },
+      { ...PILOT, statuses: PILOT.statuses.map((s) => (s.id === S_ID.meeting ? { ...s, acceptsDuties: 'vakt1' } : s)) },
+      { ...PILOT, statuses: PILOT.statuses.map((s) => (s.id === S_ID.meeting ? { ...s, acceptsDuties: [1] } : s)) },
+      { ...PILOT, statuses: PILOT.statuses.map((s) => (s.id === S_ID.meetingDuty ? { ...s, variantOf: 'Møte' } : s)) },
       { ...PILOT, statuses: [...PILOT.statuses, { ...PILOT.statuses[4]!, id: 'ny', name: 'Ny', description: '010101 12345 x'.replace('010101 12345', '01010112345') }] },
     ].entries()) {
       expect((await oppsettfeil(regler)).length, `tilfelle ${i}`).toBeGreaterThan(0)
@@ -404,7 +450,8 @@ describe('oppsettet', () => {
 
     // Vakt 1 har kvalifikasjoner og kan ikke fjernes; den kan i stedet settes som utgått.
     const utenVakt1 = structuredClone(PILOT)
-    utenVakt1.statuses = utenVakt1.statuses.filter((s) => s.id !== S_ID.duty1)
+    // Uten Vakt 1 kan ikke Møte godta den; svaret «Ja» (mote-vakt) tas også ut (#878).
+    utenVakt1.statuses = utenVakt1.statuses.filter((s) => s.id !== S_ID.duty1 && s.id !== S_ID.meetingDuty)
     utenVakt1.staffing = utenVakt1.staffing.filter((s) => s.statusId !== S_ID.duty1)
     expect(await p.feil('arkitektB', 'select public.personal_lagre_oppsett($1, $2, 3)', [p.S, JSON.stringify({ enhet: { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }, regler: utenVakt1 })])).toMatchObject({
       code: '22023',

@@ -66,7 +66,11 @@ føres inn her.
   (fylt aksentsirkel med hvit pil) rett til høyre for datoen i hodet og
   åpner dagen i dagsvisningen, med snakkeboblen «Gå til dagsvisning på
   denne dagen» ved hover; det finnes ingen «Åpne dagen» nederst (Peder
-  9.12.2026, #839).
+  9.12.2026, #839). Har statusen vaktvalg (Møte, #878, personal.md §6.3),
+  står «Kan du ha vakt denne dagen?» med en trinnbryter (Ja, Bare vakt 2,
+  Nei) rett under klokkeslettet. Statusen står én gang blant valgene, og et
+  nytt svar lagres som et statusbytte som kan angres. Lesevisningen viser
+  svaret med merknaden («Kan ha vakt: Bare vakt 2»).
 - Korte forklaringer på knapper og ikoner (f.eks. «Legg til status») vises
   som en liten snakkeboble over elementet, med en gang ved hover eller
   tastaturfokus, aldri som nettleserens forsinkede title-tekst. Ingen

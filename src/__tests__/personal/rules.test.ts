@@ -23,7 +23,8 @@ describe('statuskatalogen', () => {
     const rules = defaultRuleSet();
     const groups = statusesByGroup(rules).map((g) => [g.group.name, g.items.map((x) => `${x.name}:${x.icon}`)]);
     expect(groups).toEqual([
-      ['Til stede', ['Vakt 1:shield-1', 'Vakt 2:shield-2', 'Referent:pencil', 'Opplæring:bulb']],
+      // Møte (#878) står én gang: svarene på vaktvalget er varianter som ikke står for seg.
+      ['Til stede', ['Vakt 1:shield-1', 'Vakt 2:shield-2', 'Referent:pencil', 'Opplæring:bulb', 'Møte:kaffe']],
       ['Jobber et annet sted', ['Hjemmekontor:house', 'Forskning:microscope', 'Undervisning:cap']],
       ['Fraværende', ['Borte:cross', 'Ferie:sun', 'Avspasering:clock', 'Ønske om fri:question']],
     ]);
@@ -34,7 +35,7 @@ describe('statuskatalogen', () => {
 
   it('bare Til stede-statusene regnes som fysisk til stede; vaktene og Referent er fremhevede oppgaver', () => {
     const rules = defaultRuleSet();
-    expect(rules.statuses.filter((x) => x.present).map((x) => x.id)).toEqual([S.duty1, S.duty2, S.referent, S.training]);
+    expect(rules.statuses.filter((x) => x.present).map((x) => x.id)).toEqual([S.duty1, S.duty2, S.referent, S.training, S.meeting, S.meetingDuty2, S.meetingDuty]);
     expect(rules.statuses.filter((x) => x.highlighted).map((x) => x.id)).toEqual([S.duty1, S.duty2, S.referent]);
     expect(rules.statuses.filter((x) => x.present).every((x) => x.group === G.present)).toBe(true);
   });
@@ -168,10 +169,16 @@ describe('tilstedeværelse', () => {
     expect(presenceOf(s, 'f1', TUE)).toBe('away');
   });
 
-  it('ledig for ny vakt bare uten status; alle statuser gjør personen opptatt', () => {
+  it('ledig for ny vakt bare uten status; alle statuser gjør personen opptatt, unntatt et svar på vaktvalget som godtar vakten', () => {
     expect(freeForNew(makeState(), d('f1', TUE, S.duty1))).toEqual([]);
-    for (const x of DEFAULT_STATUSES.filter((x) => x.id !== S.duty1)) {
-      expect(freeForNew(withEntries(entry('f1', TUE, x.id)), d('f1', TUE, S.duty1)).map((v) => v.code)).toContain('occupied');
+    // Møte med «Ja» godtar begge vaktene, «Bare vakt 2» bare vakt 2 (#878, personal.md §6.3).
+    const godtar: Record<string, string[]> = { [S.meetingDuty]: [S.duty1, S.duty2], [S.meetingDuty2]: [S.duty2] };
+    for (const vakt of [S.duty1, S.duty2]) {
+      for (const x of DEFAULT_STATUSES.filter((x) => x.id !== vakt)) {
+        const koder = freeForNew(withEntries(entry('f1', TUE, x.id)), d('f1', TUE, vakt)).map((v) => v.code);
+        if (godtar[x.id]?.includes(vakt)) expect(koder, `${x.id} ${vakt}`).toEqual([]);
+        else expect(koder, `${x.id} ${vakt}`).toContain('occupied');
+      }
     }
     expect(freeForNew(withEntries(entry('f4', TUE, S.duty1)), d('f1', TUE, S.duty1)).map((v) => v.code)).toEqual(['dutyTaken']);
   });

@@ -6,6 +6,8 @@ import {
   applyPlan,
   coverageEffects,
   dayCoverage,
+  displacedByDuty,
+  displacedNote,
   entryAt,
   entryFromPlan,
   entryProblems,
@@ -86,10 +88,13 @@ export function setStatus(state: PlannerState, role: Role, draft: EntryDraft, op
 
 /**
  * Utkastet for et ordinært statusbytte i en celle: merknad og klokkeslett på
- * statusen som erstattes, beholdes, så tilleggsinformasjon ikke går tapt.
+ * statusen som erstattes, beholdes, så tilleggsinformasjon ikke går tapt. En
+ * vakt som erstatter en status med vaktvalg (Møte, #878), gjelder hele dagen
+ * og får statusen i merknaden («Møte 12:00–14:00»).
  */
 export function statusChangeDraft(state: PlannerState, cell: Cell, statusId: string): EntryDraft {
   const old = entryAt(state, cell.personId, cell.date);
+  if (old && displacedByDuty(state, old, statusId)) return { ...cell, statusId, note: displacedNote(state, old) };
   return { ...cell, statusId, ...(old?.time ? { time: old.time } : {}), ...(old?.note ? { note: old.note } : {}) };
 }
 
@@ -304,9 +309,10 @@ export function validateRules(rules: RuleSet): string[] {
     if (ids.has(s.id)) errors.push(`Status-ID-en «${s.id}» finnes flere ganger.`);
     ids.add(s.id);
     if (!s.name.trim()) errors.push('En status mangler navn.');
+    // En variant av vaktvalget har navnet til statusen den er en variant av (#878).
     const n = s.name.trim().toLowerCase();
-    if (names.has(n)) errors.push(`Navnet «${s.name}» er brukt flere ganger.`);
-    names.add(n);
+    if (s.variantOf === undefined && names.has(n)) errors.push(`Navnet «${s.name}» er brukt flere ganger.`);
+    if (s.variantOf === undefined) names.add(n);
     if (typeof s.present !== 'boolean') errors.push(`«${s.name}» må si om statusen regnes som fysisk til stede.`);
     if (!KEY.test(s.icon)) errors.push(`«${s.name}» har ukjent ikon.`);
     if (!KEY.test(s.tone)) errors.push(`«${s.name}» har ukjent farge.`);
@@ -319,7 +325,9 @@ export function validateRules(rules: RuleSet): string[] {
     if (s.indefinite !== undefined && typeof s.indefinite !== 'boolean') errors.push(`«${s.name}» har ukjent valg for ubestemt tid.`);
     if (s.indefinite && (s.uniquePerDay || s.highlighted || rules.staffing.some((r) => r.statusId === s.id)))
       errors.push(`«${s.name}» kan ikke gjelde på ubestemt tid: bare statuser som kan gjentas.`);
+    errors.push(...dutyChoiceErrors(rules, s));
   }
+  errors.push(...duplicateChoiceErrors(rules));
   for (const s of rules.staffing) {
     const def = rules.statuses.find((x) => x.id === s.statusId);
     if (!def) {
@@ -349,6 +357,41 @@ export function validateRules(rules: RuleSet): string[] {
     }
   }
   return [...new Set(errors)];
+}
+
+/** Feltene en variant av vaktvalget deler med statusen den er en variant av (#878). */
+const VARIANT_LOOK = ['name', 'group', 'icon', 'tone', 'present', 'active', 'highlighted', 'wish', 'dutyExemption', 'indefinite', 'uniquePerDay', 'requiresQualification'] as const;
+
+/** Feilene i vaktvalget til én status (#878, docs/personal.md §6.3), som `personal.oppsettfeil`. */
+function dutyChoiceErrors(rules: RuleSet, s: StatusDefinition): string[] {
+  const errors: string[] = [];
+  const staffed = (id: string) => rules.staffing.some((r) => r.statusId === id);
+  if (s.acceptsDuties) {
+    // En vakt som ikke lenger har bemanningsbehov, kan stå: svaret godtar den bare ikke før behovet er der igjen.
+    if (s.acceptsDuties.some((id) => !rules.statuses.some((x) => x.id === id && x.variantOf === undefined && !x.acceptsDuties))) errors.push(`«${s.name}» kan bare godta vakter som finnes.`);
+    if (s.uniquePerDay || staffed(s.id)) errors.push(`«${s.name}» bemannes og kan ikke godta vakter.`);
+    if (s.dutyExemption) errors.push(`«${s.name}» gir vaktfritak og kan ikke godta vakter.`);
+  }
+  if (s.variantOf !== undefined) {
+    const base = rules.statuses.find((x) => x.id === s.variantOf);
+    if (!base || base.variantOf !== undefined || !base.acceptsDuties) errors.push(`«${s.name}» er en variant av en status uten vaktvalg.`);
+    else if (VARIANT_LOOK.some((k) => s[k] !== base[k])) errors.push(`«${s.name}» må se ut som statusen den er en variant av.`);
+    if (!s.acceptsDuties) errors.push(`«${s.name}» er et svar på vaktvalget og må si hvilke vakter det godtar.`);
+  }
+  return errors;
+}
+
+/** To svar på det samme vaktvalget som godtar de samme vaktene (#878). */
+function duplicateChoiceErrors(rules: RuleSet): string[] {
+  const seen = new Set<string>();
+  const errors: string[] = [];
+  for (const s of rules.statuses) {
+    if (!s.acceptsDuties) continue;
+    const key = JSON.stringify([s.variantOf ?? s.id, [...new Set(s.acceptsDuties)].sort()]);
+    if (seen.has(key)) errors.push(`«${s.name}» har to svar på vaktvalget som godtar de samme vaktene.`);
+    seen.add(key);
+  }
+  return errors;
 }
 
 /** Statuser i bruk (registreringer, kvalifikasjoner) som et regelutkast ikke lenger har. */
@@ -400,7 +443,8 @@ export function removeStaffing(rules: RuleSet, statusId: string): RuleSet {
 
 /** Statuser som kan få bemanningsbehov: aktive statuser som regnes som fysisk til stede og ikke gir vaktfritak. */
 export function staffableStatuses(rules: RuleSet): StatusDefinition[] {
-  return rules.statuses.filter((s) => s.active && s.present && !s.dutyExemption);
+  // En status med vaktvalg (Møte, #878) godtar vakter og kan ikke selv bemannes.
+  return rules.statuses.filter((s) => s.active && s.present && !s.dutyExemption && !s.acceptsDuties);
 }
 
 // ---------------------------------------------------------------------------

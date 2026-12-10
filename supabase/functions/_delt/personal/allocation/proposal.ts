@@ -1,7 +1,7 @@
 import { DomainError, newId } from '../commands.ts';
 import { formatDateNo, isIsoDate, todayIn } from '../dates.ts';
 import { assertCan, calendarView, seesExemptionDetails, withoutExemption } from '../permissions.ts';
-import { personById, rulesForDate, statusIndex, type Violation } from '../rules.ts';
+import { displacedByDuty, displacedNote, entryAt, personById, rulesForDate, statusIndex, type Violation } from '../rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '../types.ts';
 import { type Breakdown } from './cost.ts';
 import { windowLength } from './expected.ts';
@@ -33,6 +33,8 @@ export interface ProposalChange {
   before?: CalendarEntry;
   /** Den nye tildelingen. */
   after?: CalendarEntry;
+  /** Statusen med vaktvalg som den nye tildelingen erstatter (Møte, #878); vakten har den i merknaden. */
+  displaces?: CalendarEntry;
   /** Hvorfor endringen gjøres. */
   reason: string;
   /** Plassen i forslaget (for forklaring). */
@@ -125,9 +127,16 @@ export function proposalFingerprint(state: PlannerState, request: AllocationRequ
 
 export const PUBLISHED_WITHOUT_PERMISSION = 'Forslaget endrer publisert vaktplan uten tillatelse. Ingenting er lagret.';
 
-function newEntry(state: PlannerState, personId: string, date: IsoDate, statusId: string, today: IsoDate): CalendarEntry {
+/**
+ * Den nye tildelingen. Har personen en status med vaktvalg den dagen (Møte,
+ * #878), erstatter vakten den og får den i merknaden («Møte 12:00–14:00»).
+ */
+function newEntry(state: PlannerState, personId: string, date: IsoDate, statusId: string, today: IsoDate): { after: CalendarEntry; displaces?: CalendarEntry } {
   const rules = rulesForDate(state, date, today);
-  return { id: newId('e'), personId, date, statusId, ruleVersion: rules.version };
+  const old = entryAt(state, personId, date);
+  const displaces = old && displacedByDuty(state, old, statusId, today) ? old : undefined;
+  const after: CalendarEntry = { id: newId('e'), personId, date, statusId, ruleVersion: rules.version, ...(displaces ? { note: displacedNote(state, displaces, today) } : {}) };
+  return { after, ...(displaces ? { displaces } : {}) };
 }
 
 /**
@@ -137,7 +146,7 @@ function newEntry(state: PlannerState, personId: string, date: IsoDate, statusId
  */
 function applyChanges(state: PlannerState, request: AllocationRequest, changes: ProposalChange[], today: IsoDate): PlannerState {
   if (changes.some((c) => isProtectedPublished(state, c.date, request))) throw new DomainError(PUBLISHED_WITHOUT_PERMISSION);
-  const removed = new Set(changes.flatMap((c) => (c.before ? [c.before.id] : [])));
+  const removed = new Set(changes.flatMap((c) => [c.before?.id, c.displaces?.id].filter((id): id is string => !!id)));
   const added = changes.flatMap((c) => (c.after ? [c.after] : []));
   let next: PlannerState = { ...state, entries: state.entries.filter((e) => !removed.has(e.id)) };
   for (const e of added) {
@@ -329,11 +338,13 @@ export function proposeAllocation(state: PlannerState, role: Role, request: Allo
     const inc = slot.incumbent;
     if (p < 0) uncovered.push({ date: slot.date, statusId, reasons: uncoveredReasons({ problem: pr, solution: sol }, slot.index) });
     if (!sol.isChange(slot.index, p)) continue;
-    const after = p >= 0 ? newEntry(state, pr.people[p]!.id, slot.date, statusId, today) : undefined;
+    const added = p >= 0 ? newEntry(state, pr.people[p]!.id, slot.date, statusId, today) : undefined;
+    const after = added?.after;
+    const displaces = added?.displaces ? { displaces: added.displaces } : {};
     if (inc) {
       draft.push(
         after
-          ? { kind: 'replace', date: slot.date, statusId, before: inc, after, slot: slot.index, reason: `${name(state, after.personId)} i stedet for ${name(state, inc.personId)}.` }
+          ? { kind: 'replace', date: slot.date, statusId, before: inc, after, ...displaces, slot: slot.index, reason: `${name(state, after.personId)} i stedet for ${name(state, inc.personId)}.` }
           : { kind: 'remove', date: slot.date, statusId, before: inc, slot: slot.index, reason: 'Fjernet.' },
       );
       continue;
@@ -341,9 +352,9 @@ export function proposeAllocation(state: PlannerState, role: Role, request: Allo
     const k = invalidLeft.findIndex((x) => x.entry.date === slot.date && x.entry.statusId === statusId);
     const replaced = k >= 0 ? invalidLeft.splice(k, 1)[0] : undefined;
     if (replaced) {
-      draft.push({ kind: 'replace', date: slot.date, statusId, before: replaced.entry, ...(after ? { after } : {}), slot: slot.index, reason: `${name(state, replaced.entry.personId)} kan ikke ha vakten: ${replaced.problems[0]!.message}` });
+      draft.push({ kind: 'replace', date: slot.date, statusId, before: replaced.entry, ...(after ? { after, ...displaces } : {}), slot: slot.index, reason: `${name(state, replaced.entry.personId)} kan ikke ha vakten: ${replaced.problems[0]!.message}` });
     } else if (after) {
-      draft.push({ kind: 'add', date: slot.date, statusId, after, slot: slot.index, reason: 'Ledig plass fylt.' });
+      draft.push({ kind: 'add', date: slot.date, statusId, after, ...displaces, slot: slot.index, reason: 'Ledig plass fylt.' });
     }
   }
   for (const x of invalidLeft) {
@@ -464,7 +475,7 @@ export function proposalView(p: Proposal, role: Role): ProposalView {
   // Forslag er planleggernes; leser og systemarkitekt uten lokal myndighet får ingen.
   assertCan(role, 'editCalendar');
   const sees = seesExemptionDetails(role);
-  const change = (c: ProposalChange): ProposalChange => (sees ? c : { ...c, before: withoutExemption(c.before), after: withoutExemption(c.after) });
+  const change = (c: ProposalChange): ProposalChange => (sees ? c : { ...c, before: withoutExemption(c.before), after: withoutExemption(c.after), ...(c.displaces ? { displaces: withoutExemption(c.displaces) } : {}) });
   return {
     request: p.request,
     today: p.today,

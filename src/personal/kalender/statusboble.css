@@ -145,6 +145,22 @@
   justify-content: center;
 }
 
+/* --- «Kan du ha vakt denne dagen?» (Møte, #878) ------------------------------------------- */
+.statusboble__vaktvalg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+  padding-bottom: var(--rom-3);
+  border-bottom: var(--kant) solid var(--linje);
+}
+
+.statusboble__vaktsporsmal {
+  margin: 0;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  line-height: var(--linjehoyde-tett);
+}
+
 /* --- Merknad og klokkeslett ------------------------------------------------------------- */
 .statusboble__detaljer {
   display: flex;

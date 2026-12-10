@@ -27,7 +27,7 @@ import {
   weekdayIndex,
   workYearRange,
 } from '@delt/personal/dates'
-import { workCalendarOf } from '@delt/personal/catalog'
+import { isListedStatus, statusFamily, workCalendarOf } from '@delt/personal/catalog'
 import { dayKind } from '@delt/personal/people'
 import { activePeopleAt, dayCoverage, entryAt, peopleInPeriod, personAt, rulesForDate, statusIndex, type Cell, type CoverageSlot } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefinition, StatusGroup } from '@delt/personal/types'
@@ -49,9 +49,14 @@ export function visningsgruppe(rules: RuleSet, statusId: string | undefined): st
   return s && rules.groups.some((g) => g.id === s.group) ? s.group : (rules.groups[rules.groups.length - 1]?.id ?? '')
 }
 
-/** Statusene gruppert etter visningsgruppe, i oppsettets rekkefølge. Tomme grupper utelates. */
+/**
+ * Statusene gruppert etter visningsgruppe, i oppsettets rekkefølge, uten
+ * variantene av vaktvalget: de velges med svaret ved statusen (#878). Tomme
+ * grupper utelates.
+ */
 export function statusgrupper(rules: RuleSet, statuses: readonly StatusDefinition[] = rules.statuses): { gruppe: string; navn: string; items: StatusDefinition[] }[] {
-  return rules.groups.map((g) => ({ gruppe: g.id, navn: g.name, items: statuses.filter((s) => visningsgruppe(rules, s.id) === g.id) })).filter((g) => g.items.length)
+  const viste = statuses.filter(isListedStatus)
+  return rules.groups.map((g) => ({ gruppe: g.id, navn: g.name, items: viste.filter((s) => visningsgruppe(rules, s.id) === g.id) })).filter((g) => g.items.length)
 }
 
 // --- Dagen ------------------------------------------------------------------------------------
@@ -184,7 +189,8 @@ export type Sortering = 'navn' | 'stilling' | 'status'
 export function sorter(state: PlannerState, rader: Personrad[], sortering: Sortering): Personrad[] {
   const kat = new Map(state.categories.map((c, i) => [c.id, i]))
   const stat = new Map(state.rules.statuses.map((s, i) => [s.id, i]))
-  const verdi = (r: Personrad) => (sortering === 'stilling' ? (kat.get(r.person.categoryId) ?? 99) : sortering === 'status' ? (r.status ? (stat.get(r.status.id) ?? 98) : 99) : 0)
+  // Svarene på vaktvalget står sammen med statusen de er en variant av (#878).
+  const verdi = (r: Personrad) => (sortering === 'stilling' ? (kat.get(r.person.categoryId) ?? 99) : sortering === 'status' ? (r.status ? (stat.get(statusFamily(state.rules, r.status.id)) ?? 98) : 99) : 0)
   return [...rader].sort((a, b) => verdi(a) - verdi(b) || etterNavn(a, b))
 }
 

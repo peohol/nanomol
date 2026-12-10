@@ -18,7 +18,7 @@ import { addDays, addMonths, startOfMonth } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { opprettFagmiljo, type Person } from '../hjelp/persongalleri'
 import { feilFra, som } from '../hjelp/testdatabase'
-import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, migrasjon, PILOT, PILOT_I_UTPROVINGEN, utenPerioder, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, migrasjon, PILOT, PILOT_I_UTPROVINGEN, utenMote, utenPerioder, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let T: string
@@ -322,7 +322,8 @@ describe('dørklokken for personalkalenderen', () => {
     const etter = await statuser()
     // En ny versjon fra i dag; de tidligere står.
     expect(etter.slice(0, -1)).toEqual(for_)
-    expect(etter.at(-1)).toEqual(utenPerioder(PILOT).statuses)
+    // Som domenet var da: uten Møte (#878), som kom i en senere versjon.
+    expect(etter.at(-1)).toEqual(utenMote(utenPerioder(PILOT).statuses))
     expect((await grunnlag(p, 'arkitektB')).regelsett.at(-1)!.effectiveFrom).toBe(iDag)
     // Og bare én gang.
     expect(await ringt(() => p.somServer((tx) => tx.exec(blokk)))).toEqual([])

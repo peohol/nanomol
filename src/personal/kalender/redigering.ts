@@ -24,6 +24,7 @@ import {
   type BulkResult,
 } from '@delt/personal/commands'
 import { setEntryLocked } from '@delt/personal/allocation/proposal'
+import { dutyChoices, statusFamily } from '@delt/personal/catalog'
 import { formatTime, isValidRange, parseTime } from '@delt/personal/dates'
 import { can } from '@delt/personal/permissions'
 import { checkNote, NOTE_MAX_LENGTH } from '@delt/personal/privacy'
@@ -200,6 +201,8 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
   const statuses = statusIndex(rules)
   const entry = entryAt(state, personId, dag)
   const valgt = entry ? statusdef(state, rules, entry.statusId) : undefined
+  // Et svar på vaktvalget velges med statusen det er en variant av (Møte, #878).
+  const familie = entry ? statusFamily(rules, entry.statusId) : undefined
   const cell: Cell = { personId, date: dag }
   const hvor = hvorFor(person?.name, dag)
   /** Hvorfor cellen ikke kan endres her (en annens, tidligere dag, egen vakt), eller `null`. */
@@ -226,10 +229,10 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     () =>
       statusgrupper(
         rules,
-        rules.statuses.filter((s) => s.id === entry?.statusId || (s.active && (rett.planlegger || !rett.vakttyper.has(s.id)))),
+        rules.statuses.filter((s) => s.id === familie || (s.active && (rett.planlegger || !rett.vakttyper.has(s.id)))),
       ).map((g) => ({
         ...g,
-        items: g.items.map((status) => ({ status, valgt: status.id === entry?.statusId, hindring: kanRedigere ? hindring(status) : sperre })),
+        items: g.items.map((status) => ({ status, valgt: status.id === familie, hindring: kanRedigere && status.id !== familie ? hindring(status) : kanRedigere ? null : sperre })),
       })),
     [state, rules, entry, rett, kanRedigere, sperre], // eslint-disable-line react-hooks/exhaustive-deps
   )
@@ -255,10 +258,12 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     return tekst
   }
 
-  const velg = (s: StatusDefinition) => {
+  /** Velg statusen. `svar`: et svar på vaktvalget (#878), som bytter statusen i stedet for å fjerne den. */
+  const velg = (s: StatusDefinition, { svar = false }: { svar?: boolean } = {}) => {
     settOvertar(null)
     if (sperre) return settMelding(sperre)
-    if (entry?.statusId === s.id) return void fjern()
+    // Et nytt klikk på den valgte fjerner den, også når et annet svar på vaktvalget står (#878).
+    if (entry?.statusId === s.id || (familie === s.id && !svar)) return void fjern()
     // En gjentakende status til en annen som kan gjentas: omfanget velges først (#752). En vakt gjelder bare denne
     // datoen, uten spørsmål, men venter bak en endring av cellen som alt venter (en merknad), så ingen går tapt.
     if (entry && serie.gjelder(entry) && (kanGjentas(rules, s.id) || serie.venter(entry))) {
@@ -277,7 +282,8 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
           settOvertar(s.id)
           return null
         }
-        return lagre(valgt ? `${valgt.name} byttet til ${s.name} for ${hvor}` : `${s.name} for ${hvor}`, r)
+        const svaret = svar ? dutyChoices(rules, s.id)?.find((c) => c.statusId === s.id)?.label : undefined
+        return lagre(svaret ? `${s.name}, kan ha vakt: ${svaret}, for ${hvor}` : valgt ? `${valgt.name} byttet til ${s.name} for ${hvor}` : `${s.name} for ${hvor}`, r)
       }),
     )
   }
@@ -314,6 +320,8 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     person,
     entry,
     valgt,
+    /** Svarene på «Kan du ha vakt denne dagen?» når statusen har vaktvalg (Møte, #878) og personen kan ha en av vaktene, ellers `null`. */
+    vaktvalg: entry && person ? dutyChoices(rules, entry.statusId, person) : null,
     grupper,
     kanRedigere,
     sperre,

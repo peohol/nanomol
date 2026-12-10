@@ -109,6 +109,8 @@ export function sikreSandkasse(s: Status, admin: string) {
      commit;`,
   )
   kjorMigrasjon(s, 'personal_utproving')
+  // Møte med vaktvalget (#878) legges bare til fagmiljøer som fantes da migrasjonen ble kjørt.
+  kjorMigrasjon(s, 'personal_mote_vaktvalg')
   return id
 }
 

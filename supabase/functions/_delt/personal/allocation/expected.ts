@@ -1,3 +1,4 @@
+import { acceptsDuty } from '../catalog.ts';
 import { addDays, diffDays } from '../dates.ts';
 import { dutyShareAt } from '../dutyShare.ts';
 import { entryAt, isDutyExempt, peopleForDate, planSet, rulesForDate } from '../rules.ts';
@@ -60,7 +61,7 @@ export interface ShareTable {
   weightSum: Float64Array[];
   /** 1 når personen var aktiv, kvalifisert og hadde arbeidsdag (kunne hatt vakten etter kravene), uansett status. */
   qualified: Uint8Array[][];
-  /** 1 når personen i tillegg var ledig for vakten: ingen annen status enn vaktene som fordeles. */
+  /** 1 når personen i tillegg var ledig for vakten: ingen annen status enn vaktene som fordeles, eller en som godtar vakten (#878). */
   available: Uint8Array[][];
   /** 1 når personen hadde vaktfritak den dagen. [person][dag − start] */
   exempt: Uint8Array[];
@@ -103,7 +104,8 @@ export function shareTable(base: PlannerState, people: Person[], types: string[]
         // Kravene til personen og dagen (aktiv, kvalifisert, arbeidsdag), uten hensyn til statusen som står der.
         if (planSet(noDuty, { personId: p.id, date, statusId }, today, new Set(other ? [other.id] : [])).violations.length) return;
         qualified[i]![t]![k] = 1;
-        if (!other) available[i]![t]![k] = 1;
+        // En status med vaktvalget som godtar vakten (Møte med «Ja», #878), gjør ikke personen opptatt for den.
+        if (!other || acceptsDuty(rules.statuses.find((s) => s.id === other.statusId), statusId)) available[i]![t]![k] = 1;
         const w = exempt[i]![k] ? 0 : categoryWeight(weights, categoryThen!.get(p.id) ?? p.categoryId) * dutyShareAt(base, p.id, date);
         weight[i]![t]![k] = w;
         weightSum[t]![k]! += w;

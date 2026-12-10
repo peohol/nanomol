@@ -33,6 +33,14 @@ export const PILOT: Omit<RuleSet, 'version' | 'effectiveFrom'> = (() => {
   return regler
 })()
 
+/** ID-ene til Møte og svarene på vaktvalget (#878). */
+export const MOTE_IDER: ReadonlySet<string> = new Set([STATUS_IDS.meeting, STATUS_IDS.meetingDuty2, STATUS_IDS.meetingDuty])
+
+/** Katalogen uten Møte, som oppsettene før `*_personal_mote_vaktvalg.sql` (#878). */
+export function utenMote<T extends StatusDefinition>(statuser: readonly T[]): T[] {
+  return statuser.filter((s) => !MOTE_IDER.has(s.id))
+}
+
 /**
  * Et oppsett slik migrasjonene før fraværsperiodene la det inn (#843): uten
  * valget om ubestemt tid (`indefinite`, før #860 `period`) på statusene.
@@ -44,12 +52,14 @@ export function utenPerioder<T extends { statuses: StatusDefinition[] }>(regler:
 /**
  * Pilotoppsettet slik `*_personal_utproving.sql` la det inn i Sandkasse: med
  * det felles skjoldet på Vakt 1 og Vakt 2, som `*_personal_egne_statuser.sql`
- * erstatter med hvert sitt (`shield-1`, `shield-2`, som domenet).
+ * erstatter med hvert sitt (`shield-1`, `shield-2`, som domenet), og uten
+ * Møte, som `*_personal_mote_vaktvalg.sql` legger til (#878).
  */
 export const PILOT_I_UTPROVINGEN: Omit<RuleSet, 'version' | 'effectiveFrom'> = utenPerioder({
   ...PILOT,
-  statuses: PILOT.statuses.map((s) => (s.id === STATUS_IDS.duty1 || s.id === STATUS_IDS.duty2 ? { ...s, icon: 'shield' } : s)),
+  statuses: utenMote(PILOT.statuses).map((s) => (s.id === STATUS_IDS.duty1 || s.id === STATUS_IDS.duty2 ? { ...s, icon: 'shield' } : s)),
 })
+
 
 /** Feilen databasen ga, med SQLSTATE-koden. */
 export type Databasefeil = NonNullable<Awaited<ReturnType<typeof feilFra>>>

@@ -29,14 +29,14 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode, useEffect, type ReactNode } from 'react'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { setExemption, setStatus } from '@delt/personal/commands'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { setEntryLocked } from '@delt/personal/allocation/proposal'
 import type { PlannerState } from '@delt/personal/types'
 import type { Person } from '../hjelp/persongalleri'
-import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, publiserKladden, settPublisertTil, type Personaldatabase } from './database'
+import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, migrasjon, publiserKladden, settPublisertTil, type Personaldatabase } from './database'
 
 /** Databasen og den innloggede, for klienten og dørklokken under. */
 const t = vi.hoisted(() => ({
@@ -1255,6 +1255,39 @@ describe('kladden i kalenderen', () => {
       expect(under('Vakt 1').querySelector('strong')).toBeNull()
       expect(under('Vakt 2').querySelector('strong')?.textContent).toMatch(/Alma/)
       expect(under('Vakt 2').querySelector('s')).toBeNull()
+    })
+
+    it('en vakt over Møte står under vakten med «i stedet for møte», uten en egen kolonne for møtet (#878)', async () => {
+      // Sandkasse får Møte som migrasjonen gir den, og mister versjonen igjen etter testen.
+      const blokk = /do \$mote\$[\s\S]*?\$mote\$;/.exec(migrasjon('personal_mote_vaktvalg'))![0]
+      await p.somServer((tx) => tx.exec(blokk))
+      onTestFinished(() =>
+        p.somServer(async (tx) => {
+          await tx.query('delete from personal.kladder where fagmiljo_id = $1', [p.S])
+          await tx.query('delete from personal.oppforinger where fagmiljo_id = $1', [p.S])
+          // Et lagret oppsett er ellers uforanderlig; testen tar bare bort sin egen versjon.
+          await tx.query('set local session_replication_role = replica')
+          await tx.query('delete from personal.oppsett where fagmiljo_id = $1 and versjon = (select max(versjon) from personal.oppsett where fagmiljo_id = $1)', [p.S])
+        }),
+      )
+      await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[6], revisjon: null, status: S_ID.meetingDuty2 }]),
+      ])
+      const mote = (await kalender(p, 'adminB', dag[6]!, dag[6]!)).oppforinger[0]!
+      await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[6], revisjon: null, erstatter_revisjon: mote.revisjon, status: V2 }]),
+      ])
+      await visFanen()
+      const tabell = await screen.findByRole('table', { name: 'Endringene i kladden' })
+      const kolonner = within(tabell).getAllByRole('columnheader').map((th) => th.textContent?.trim() ?? '')
+      expect(kolonner.filter((k) => k.endsWith('Møte'))).toEqual([])
+      const rad = within(tabell).getAllByRole('row')[1]!
+      const celler = within(rad).getAllByRole('cell')
+      const vakt2 = celler[kolonner.findIndex((k) => k.endsWith('Vakt 2')) - 1]!
+      expect(vakt2.querySelector('strong')?.textContent).toMatch(/Alma/)
+      expect(vakt2.textContent).toContain('i stedet for møte')
     })
 
     it('«Lag forslag» legger forslaget i kladden, «Oppdater forslaget» fornyer et foreldet forslag, og det publiseres', async () => {

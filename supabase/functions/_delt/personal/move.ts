@@ -2,7 +2,7 @@ import { assertInvariants, DomainError } from './commands.ts';
 import { formatDateNo, todayIn } from './dates.ts';
 import { assertCan } from './permissions.ts';
 import { dayKind } from './people.ts';
-import { atDate, coverageEffects, dayCoverage, entriesByDate, entryAt, personById, planSet, requiredCount, rulesForDate, statusIndex, type Cell, type CoverageEffect, type EntryDraft, type SetPlan } from './rules.ts';
+import { atDate, coverageEffects, dayCoverage, displacedByDuty, displacedNote, entriesByDate, entryAt, personById, planSet, requiredCount, rulesForDate, statusIndex, type Cell, type CoverageEffect, type EntryDraft, type SetPlan } from './rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role } from './types.ts';
 
 /**
@@ -104,10 +104,13 @@ function planReasons(state: PlannerState, plan: SetPlan, today: IsoDate): string
  * Den flyttede statusen på det nye stedet, med samme ID, merknad, tid og lås.
  * Et administrativt vaktfritak følger aldri med: det gjelder bare personen og
  * dagen det ble innvilget for, så det ikke kan innvilges indirekte ved flytting.
+ * Erstatter en vakt en status med vaktvalg (`replaced`, som Møte), får vakten
+ * merknaden om den foran sin egen, som når vakten settes der (#878).
  */
-function moved(state: PlannerState, entry: CalendarEntry, to: Cell, today: IsoDate): CalendarEntry {
-  const { exempt: _exempt, ...rest } = entry;
-  return { ...rest, personId: to.personId, date: to.date, ruleVersion: rulesForDate(state, to.date, today).version };
+function moved(state: PlannerState, entry: CalendarEntry, to: Cell, today: IsoDate, replaced?: CalendarEntry): CalendarEntry {
+  const { exempt: _exempt, note: own, ...rest } = entry;
+  const note = replaced && displacedByDuty(state, replaced, entry.statusId, today) ? displacedNote(state, replaced, today, own) : own;
+  return { ...rest, personId: to.personId, date: to.date, ruleVersion: rulesForDate(state, to.date, today).version, ...(note ? { note } : {}) };
 }
 
 function result(state: PlannerState, kind: MoveKind, remove: CalendarEntry[], add: CalendarEntry[], parts: Pick<MoveOption, 'removed' | 'swapped' | 'counterpart'>, today: IsoDate): MoveOption {
@@ -155,7 +158,7 @@ export function analyzeMove(state: PlannerState, role: Role, entryId: string, to
   const options: MoveOption[] = [];
   const back = planReasons(state, planSet(state, draftAt(blocker, origin), today, both), today);
   if (!back.length) options.push(result(state, 'swap', [entry, blocker], [moved(state, entry, to, today), moved(state, blocker, origin, today)], { removed: [], swapped: [blocker] }, today));
-  options.push(result(state, 'replace', [entry, blocker], [moved(state, entry, to, today)], { removed: [blocker], swapped: [] }, today));
+  options.push(result(state, 'replace', [entry, blocker], [moved(state, entry, to, today, blocker)], { removed: [blocker], swapped: [] }, today));
   return { ...base, outcome: 'conflict', blocker, reasons: back.length ? [`Kan ikke byttes: ${back.join(' ')}`] : [], options };
 }
 
@@ -267,7 +270,7 @@ export function analyzeDateMove(state: PlannerState, role: Role, entryId: string
       continue;
     }
     const removedHere = ownThere ? [ownThere] : [];
-    options.push(result(state, 'takeOver', [entry, other, ...removedHere], [moved(state, entry, to, today)], { removed: [other, ...removedHere], swapped: [], counterpart: other }, today));
+    options.push(result(state, 'takeOver', [entry, other, ...removedHere], [moved(state, entry, to, today, ownThere)], { removed: [other, ...removedHere], swapped: [], counterpart: other }, today));
 
     const back: Cell = { personId: other.personId, date: entry.date };
     const swapIgnore = new Set([...involved, ...(otherThere ? [otherThere.id] : [])]);
@@ -277,7 +280,7 @@ export function analyzeDateMove(state: PlannerState, role: Role, entryId: string
       continue;
     }
     const removedBack = otherThere ? [otherThere] : [];
-    options.push(result(state, 'swapDates', [entry, other, ...removedHere, ...removedBack], [moved(state, entry, to, today), moved(state, other, back, today)], { removed: [...removedHere, ...removedBack], swapped: [other], counterpart: other }, today));
+    options.push(result(state, 'swapDates', [entry, other, ...removedHere, ...removedBack], [moved(state, entry, to, today, ownThere), moved(state, other, back, today, otherThere)], { removed: [...removedHere, ...removedBack], swapped: [other], counterpart: other }, today));
   }
   const uniqueReasons = [...new Set(reasons)];
   return { entry, to, outcome: options.length ? 'conflict' : 'rejected', ...(ownThere ? { blocker: ownThere } : {}), reasons: uniqueReasons, options, counterparts };

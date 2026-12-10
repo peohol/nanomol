@@ -441,6 +441,7 @@ reduksjon. Historiske Fri-registreringer beholder sin tidligere betydning.
 | --- | --- | --- |
 | Ingen status | Ja | Nei |
 | Vakt 1, Vakt 2, Referent | Nei | Nei |
+| Møte (§6.3) | Etter svaret: Ja, bare vakt 2, eller Nei | Nei |
 | Opplæring | Nei | Ja |
 | Ferie | Nei | Ja |
 | Borte | Nei | Nei, med mindre administrativt vaktfritak er gitt |
@@ -544,6 +545,58 @@ Uten fritak er forventet ½ og ½, med fritak 0 og 1. Derfor gjelder:
   andre overganger: ingen operasjon endrer vaktandelen for en dag før
   datoen den utføres.
 
+### 6.3 Møte og «Kan du ha vakt denne dagen?»
+
+Vedtatt av Peder 10.12.2026 ([#878](https://github.com/peohol/nanomol/issues/878)).
+Gjør et unntak fra premisset i §7.2 om at bare den som er uten status, er
+ledig for en ny vakt.
+
+- **Statusen Møte** (kaffekoppen) står i gruppen «Til stede». Når den
+  velges, svarer medarbeideren på **«Kan du ha vakt denne dagen?»** med en
+  bryter i tre trinn:
+  - **Ja**: den automatiske fordelingen kan gi vakt 1 eller vakt 2 denne
+    dagen.
+  - **Bare vakt 2**: vakt 1 er utelukket, vakt 2 er mulig.
+  - **Nei**: begge er utelukket, som for andre statuser.
+- **Får medarbeideren vakt 1 eller 2 den dagen**, erstatter vakten møtet, og
+  vakten får møtet i merknaden: navnet og klokkeslettet («Møte 12:00–14:00»),
+  og møtets egen merknad etter et skille, kortet ned til lengdegrensen. Det
+  gjelder både den automatiske fordelingen, en vakt en planlegger setter
+  selv, og en vakt som dras over møtet eller flyttes dit i månedsvisningen
+  (da står vaktens egen merknad sist). Med Nei utelukker fordelingen dagen,
+  men vaktplanansvarlig kan fortsatt sette vakten manuelt, som over andre
+  statuser.
+- **Før publisering ligger møtet urørt under kladden.** Tas vakten ut av
+  kladden, for hånd, ved flytting eller i et nytt forslag, står møtet igjen
+  med svaret og klokkeslettet. I endringstabellen i Vaktfordeling står
+  møtet ved vakten («i stedet for møte»), ikke i en egen kolonne.
+- **Merkene på svarene** utledes av vaktene hvert svar godtar, blant alle
+  vaktene svarene kan gjelde, så de står fast når et bemanningsbehov fjernes
+  eller legges til. Kan medarbeideren ikke ha noen av vaktene (ingen av
+  kvalifikasjonene), vises spørsmålet ikke, fordi svaret ikke betyr noe.
+- **Møte gir ikke vaktfritak**, uansett svar: det endrer hvor vaktene kan
+  legges, ikke hvor mange en medarbeider skal ha (§6.2).
+- **Valg gjort av Claude** (kan justeres): bryteren står på «Nei» når Møte
+  velges, så ingenting endres for fordelingen før medarbeideren svarer; en
+  aktivitet som gir status, gir Møte med svaret «Nei». Når en publisert vakt
+  senere flyttes fra medarbeideren, kommer møtet ikke tilbake av seg selv;
+  merknaden på vakten viser hva som sto.
+- **Generelt i modellen:** en status kan si hvilke vakter fordelingen kan
+  legge over den, og hvert svar er en egen status i fagmiljøets
+  statuskatalog som vises og velges som én status
+  ([personal-database.md](personal-database.md), «Oppsettet»). Et annet
+  fagmiljø kan få andre statuser med vaktvalg uten endringer i motoren.
+
+**Fasit (syntetiske medarbeidere):** A og B er likt stilt og kvalifisert for
+begge vaktene. Én arbeidsdag trenger én vakt 1 og én vakt 2. A har Møte
+12:00–14:00, B ingen status.
+
+| A svarer | Vakt 1 | Vakt 2 | A i kalenderen |
+| --- | --- | --- | --- |
+| Ja | A eller B | den andre | Vakten, merknad «Møte 12:00–14:00» |
+| Bare vakt 2 | B | A | Vakt 2, merknad «Møte 12:00–14:00» |
+| Nei | B | udekket | Møte 12:00–14:00 |
+
 ## 7. Første arbeidsløp: vaktplanen
 
 ### 7.1 Utgangspunktet
@@ -616,6 +669,7 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 - **Standardoppsettet har tre visningsgrupper** (revidert 27.11.2026),
   hver status med et ikon fra ett felles ikonbibliotek (ingen emojier):
   - *Til stede:* Vakt 1, Vakt 2, Referent og Opplæring; også ingen status.
+    Møte kom til 10.12.2026 (§6.3).
   - *Jobber et annet sted:* Hjemmekontor, Forskning og Undervisning.
   - *Fraværende:* Borte, Ferie (solikon), Avspasering og Ønske om fri.
   Gruppetilhørighet, fysisk tilstedeværelse og fremhevede oppgaver er
@@ -679,7 +733,8 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 - **Tilstedeværelse og tilgjengelighet er atskilt i vaktfordelingen:**
   - *Til stede* er den som er uten status eller har en status som regnes som fysisk til stede.
   - *Ledig for en ny vakt* er bare den som er uten status og oppfyller
-    kravene til vakten.
+    kravene til vakten. Unntak fra 10.12.2026: Møte med svaret Ja eller
+    Bare vakt 2 (§6.3).
 
   Ønske om fri regnes som fravær, men vises annerledes enn registrert ferie eller annet fravær.
   Motsatte stillingsvekter og avstand mellom vaktene gjelder uendret.

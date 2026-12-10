@@ -6,7 +6,7 @@
  * endringen i en angreliste, og meldingene samles. Bare syntetiske
  * medarbeidere (`fixtures.ts`, `seed.ts`).
  */
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useRef, useState, type ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -662,5 +662,59 @@ describe('flervalg (A-FLT-01, A-NY-17/18)', () => {
     expect(status('f1')?.statusId).toBe(S.vacation)
     expect(status('f1', WED)?.statusId).toBe(S.duty2)
     expect(status('f2')).toBeUndefined()
+  })
+})
+
+describe('Møte og «Kan du ha vakt denne dagen?» (#878)', () => {
+  const sporsmal = () => screen.queryByRole('slider', { name: 'Kan du ha vakt denne dagen?' })
+
+  it('står én gang blant valgene; bryteren står på Nei, og et nytt svar er et statusbytte som kan angres', async () => {
+    visBoble(makeState())
+    expect(screen.getAllByRole('button', { name: 'Møte' })).toHaveLength(1)
+    expect(sporsmal()).toBeNull()
+    await userEvent.click(valg('Møte'))
+    expect(status('f1')?.statusId).toBe(S.meeting)
+    expect(valg('Møte').getAttribute('aria-pressed')).toBe('true')
+    // Fra «Ja» til «Nei», og «Nei» står.
+    expect(sporsmal()?.getAttribute('aria-valuetext')).toBe('Nei')
+    expect(screen.getByText('Ja')).toBeTruthy()
+    expect(screen.getByText('Bare vakt 2')).toBeTruthy()
+
+    // Valgene står fra venstre: Ja (0), Bare vakt 2 (1), Nei (2).
+    fireEvent.change(sporsmal()!, { target: { value: '1' } })
+    expect(status('f1')?.statusId).toBe(S.meetingDuty2)
+    expect(sporsmal()?.getAttribute('aria-valuetext')).toBe('Bare vakt 2')
+    // Statusen står fortsatt som valgt, og bare én gang.
+    expect(valg('Møte').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getAllByRole('button', { name: 'Møte' })).toHaveLength(1)
+    fireEvent.change(sporsmal()!, { target: { value: '0' } })
+    expect(status('f1')?.statusId).toBe(S.meetingDuty)
+    expect(fake.lagret).toEqual([
+      'Møte for Kari Prøvesen, 24. nov',
+      'Møte, kan ha vakt: Bare vakt 2, for Kari Prøvesen, 24. nov',
+      'Møte, kan ha vakt: Ja, for Kari Prøvesen, 24. nov',
+    ])
+    fake.angre()
+    expect(status('f1')?.statusId).toBe(S.meetingDuty2)
+    // Et nytt klikk på Møte fjerner den, uansett svar.
+    await userEvent.click(valg('Møte'))
+    expect(status('f1')).toBeUndefined()
+  })
+
+  it('en kollega kan svare for seg selv, og andre ser svaret til lesing', async () => {
+    const start = medEntries(makeState(), { personId: 'f2', date: TUE, statusId: S.meetingDuty2, time: { start: 720, end: 840 } })
+    visBoble(start, { role: 'reader', meg: 'f2', personId: 'f2' })
+    expect(sporsmal()?.getAttribute('aria-valuetext')).toBe('Bare vakt 2')
+    cleanup()
+    visBoble(start, { role: 'reader', meg: 'f1', personId: 'f2' })
+    expect(sporsmal()).toBeNull()
+    expect(screen.getByText('Kan ha vakt: Bare vakt 2 · Kl. 12:00–14:00')).toBeTruthy()
+  })
+
+  it('en vakt planleggeren setter over møtet, får møtet i merknaden', async () => {
+    visBoble(medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.meeting, time: { start: 720, end: 840 } }))
+    await userEvent.click(valg('Vakt 1'))
+    expect(status('f1')).toMatchObject({ statusId: S.duty1, note: 'Møte 12:00–14:00' })
+    expect(status('f1')?.time).toBeUndefined()
   })
 })

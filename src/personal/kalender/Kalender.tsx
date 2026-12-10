@@ -9,6 +9,7 @@
  * bare når appen oppdateres. Kalenderen åpner ellers på i dag.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { statusFamily } from '@delt/personal/catalog'
 import { can } from '@delt/personal/permissions'
 import { startOfWeek } from '@delt/personal/dates'
 import { entryAt, type Cell } from '@delt/personal/rules'
@@ -300,7 +301,11 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     celle?.scrollIntoView({ block: 'nearest' })
     settApen({ personId: aapnes.personId, dato: aapnes.dato, anker: celle })
   }, [aapnes, klar, visning, valgtDato])
-  const fremhevet = useCallback((e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(e.statusId)), [filter.fremhev])
+  // Et svar på vaktvalget fremheves med statusen det er en variant av (Møte, #878).
+  const fremhevet = useCallback(
+    (e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(statusFamily(state.rules, e.statusId))),
+    [filter.fremhev, state.rules],
+  )
   // Udekket bare for vaktplanansvarlige og lokale administratorer, fra i dag til og med siste publiserte dag (P7c).
   const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, planlegger), [state, today, planlegger])
   const forsteDag = data.forsteDag

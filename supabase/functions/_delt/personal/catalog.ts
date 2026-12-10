@@ -1,4 +1,4 @@
-import type { AllocationSettings, RuleSet, StaffingRequirement, StatusDefinition, StatusGroup, WorkCalendar } from './types.ts';
+import type { AllocationSettings, Person, RuleSet, StaffingRequirement, StatusDefinition, StatusGroup, WorkCalendar } from './types.ts';
 
 /**
  * Pilotoppsettet for det første fagmiljøet (OUS Klinisk farmakologi) og de
@@ -27,6 +27,10 @@ export const STATUS_IDS = {
   teaching: 'undervisning',
   timeOff: 'avspasering',
   wishOff: 'onske-fri',
+  // Møte med vaktvalget (#878): hovedstatusen er svaret «Nei», variantene «Bare vakt 2» og «Ja».
+  meeting: 'mote',
+  meetingDuty2: 'mote-vakt2',
+  meetingDuty: 'mote-vakt',
 } as const;
 
 export const GROUP_IDS = {
@@ -61,7 +65,23 @@ export const DEFAULT_STATUSES: StatusDefinition[] = [
   status({ id: S.vacation, name: 'Ferie', group: G.absent, present: false, icon: 'sun', tone: 'gold', dutyExemption: 'always', description: 'Faktisk ferie, også ulønnet ferie. Gir vaktfritak: ingen forventede vakter disse dagene.' }),
   status({ id: S.timeOff, name: 'Avspasering', group: G.absent, present: false, icon: 'clock', tone: 'amber' }),
   status({ id: S.wishOff, name: 'Ønske om fri', group: G.absent, present: false, icon: 'question', tone: 'gold', wish: true, description: 'Regnes som fravær i vaktfordelingen, men vises annerledes enn registrert fravær.' }),
+  // Møte (#878, docs/personal.md §6.3): sist i katalogen, så indeksene til de andre står; i gruppen Til stede står den sist.
+  ...withVariants(
+    status({ id: S.meeting, name: 'Møte', group: G.present, present: true, icon: 'kaffe', tone: 'amber', acceptsDuties: [], description: 'Et møte i løpet av dagen. Svaret på «Kan du ha vakt denne dagen?» avgjør om den automatiske fordelingen kan gi vakt.' }),
+    { id: S.meetingDuty2, acceptsDuties: [S.duty2] },
+    { id: S.meetingDuty, acceptsDuties: [S.duty1, S.duty2] },
+  ),
 ];
+
+/**
+ * Hovedstatusen med variantene for de andre svarene på vaktvalget (#878):
+ * variantene ser ut som hovedstatusen og skiller seg bare i ID og
+ * `acceptsDuties` (`validateRules` krever det).
+ */
+export function withVariants(base: StatusDefinition, ...variants: { id: string; acceptsDuties: string[] }[]): StatusDefinition[] {
+  const { description: _d, ...look } = base;
+  return [base, ...variants.map((v) => ({ ...look, ...v, variantOf: base.id }))];
+}
 
 /**
  * Er statusen fravær (visningsgruppen Fraværende)? Bare visning: hvilke
@@ -69,6 +89,76 @@ export const DEFAULT_STATUSES: StatusDefinition[] = [
  * «Borte hele uken» (#843). Påvirker ingen beregning.
  */
 export const isAbsence = (def: Pick<StatusDefinition, 'group'> | undefined): boolean => def?.group === GROUP_IDS.absent;
+
+// ---------------------------------------------------------------------------
+// Vaktvalget (#878, docs/personal.md §6.3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Statusen som vises og velges for `statusId`: hovedstatusen for en variant
+ * av vaktvalget, ellers statusen selv. Bare visning og valg; fordelingen
+ * bruker hver variants egne `acceptsDuties`.
+ */
+export function statusFamily(rules: Pick<RuleSet, 'statuses'>, statusId: string): string {
+  return rules.statuses.find((s) => s.id === statusId)?.variantOf ?? statusId;
+}
+
+/** Statusene som vises og velges for seg: alle unntatt variantene av vaktvalget. */
+export const isListedStatus = (def: Pick<StatusDefinition, 'variantOf'>): boolean => def.variantOf === undefined;
+
+/** Kan den automatiske fordelingen legge vakten `dutyId` over statusen? */
+export const acceptsDuty = (def: Pick<StatusDefinition, 'acceptsDuties'> | undefined, dutyId: string): boolean => def?.acceptsDuties?.includes(dutyId) ?? false;
+
+/** Ett svar på «Kan du ha vakt denne dagen?»: statusen som står for svaret, og merket («Ja», «Bare vakt 2», «Nei»). */
+export interface DutyChoice {
+  statusId: string;
+  label: string;
+}
+
+export const DUTY_QUESTION = 'Kan du ha vakt denne dagen?';
+
+/**
+ * Vaktene svarene på vaktvalget kan gjelde: alle bemannede statuser og alle
+ * vakter et av svarene godtar, i rekkefølgen statusene har i regelsettet. Et
+ * svar som godtar en vakt uten bemanningsbehov nå, beholder dermed merket sitt.
+ */
+function choiceDuties(rules: Pick<RuleSet, 'statuses' | 'staffing'>, members: readonly StatusDefinition[]): string[] {
+  const ids = new Set([...rules.staffing.map((r) => r.statusId), ...members.flatMap((s) => s.acceptsDuties ?? [])]);
+  return rules.statuses.filter((s) => ids.delete(s.id)).map((s) => s.id).concat([...ids]);
+}
+
+/** Kan personen ha minst én av vaktene (kvalifikasjonen, der vakten krever den)? */
+const mayTakeAny = (rules: Pick<RuleSet, 'statuses'>, duties: readonly string[], person: Pick<Person, 'qualifications'>): boolean =>
+  duties.some((id) => {
+    const def = rules.statuses.find((s) => s.id === id);
+    return !!def && (!def.requiresQualification || person.qualifications.includes(id));
+  });
+
+/**
+ * Svarene på vaktvalget for statusen (eller en variant av den), fra flest
+ * vakter til ingen, eller `null` når statusen ikke har vaktvalg, eller når
+ * `person` ikke kan ha noen av vaktene (da betyr svaret ingenting). Merket er
+ * avledet av vaktene svaret godtar, blant alle vaktene svarene kan gjelde
+ * (`choiceDuties`): alle gir «Ja», ingen «Nei», ellers «Bare» og navnene
+ * («Bare vakt 2»). Merkene står dermed fast når et bemanningsbehov fjernes.
+ */
+export function dutyChoices(rules: Pick<RuleSet, 'statuses' | 'staffing'>, statusId: string, person?: Pick<Person, 'qualifications'>): DutyChoice[] | null {
+  const family = statusFamily(rules, statusId);
+  const members = rules.statuses.filter((s) => s.acceptsDuties && (s.id === family || s.variantOf === family));
+  if (!members.some((s) => s.id === family)) return null;
+  const duties = choiceDuties(rules, members);
+  if (person && !mayTakeAny(rules, duties, person)) return null;
+  const nameOf = (id: string) => rules.statuses.find((s) => s.id === id)?.name ?? id;
+  const label = (accepts: readonly string[]): string => {
+    if (!accepts.length) return 'Nei';
+    if (duties.every((id) => accepts.includes(id))) return 'Ja';
+    const names = duties.filter((id) => accepts.includes(id)).map((id) => nameOf(id).toLowerCase());
+    return `Bare ${names.length > 1 ? `${names.slice(0, -1).join(', ')} og ${names.at(-1)}` : names[0]}`;
+  };
+  return [...members]
+    .sort((a, b) => b.acceptsDuties!.length - a.acceptsDuties!.length)
+    .map((s) => ({ statusId: s.id, label: label(s.acceptsDuties!) }));
+}
 
 /** Mandag–fredag, ikke norske helligdager (piloten). */
 export const DEFAULT_WORK_CALENDAR: WorkCalendar = {
@@ -150,9 +240,10 @@ export function defaultRuleSet(): RuleSet {
 
 /**
  * Statusene gruppert etter visningsgruppe i oppsettets rekkefølge, med
- * katalogens rekkefølge innen hver gruppe. Tomme grupper utelates. Bare
- * visning: grupperingen påvirker ingen beregning.
+ * katalogens rekkefølge innen hver gruppe, uten variantene av vaktvalget
+ * (de velges med svaret, #878). Tomme grupper utelates. Bare visning:
+ * grupperingen påvirker ingen beregning.
  */
 export function statusesByGroup(rules: Pick<RuleSet, 'groups' | 'statuses'>, statuses: readonly StatusDefinition[] = rules.statuses): { group: StatusGroup; items: StatusDefinition[] }[] {
-  return rules.groups.map((group) => ({ group, items: statuses.filter((s) => s.group === group.id) })).filter((g) => g.items.length);
+  return rules.groups.map((group) => ({ group, items: statuses.filter((s) => s.group === group.id && isListedStatus(s)) })).filter((g) => g.items.length);
 }
