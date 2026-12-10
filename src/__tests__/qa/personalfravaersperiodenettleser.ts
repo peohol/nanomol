@@ -178,6 +178,9 @@ try {
     await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
     await innen(10_000, 'Borte-perioden i databasen', async () => perioder(NAVN.alma) === `${MAN}..|borte`)
     await lukkBoble(admin)
+    // Uka er tegnet på nytt med Alma under «Borte hele uken» før neste boble åpnes (radene flytter seg ellers under den).
+    await innen(10_000, 'Alma under «Borte hele uken»', async () => (await admin.locator('tr.rutenett__skille ~ tr th.radhode').allInnerTexts()).some((t: string) => t.includes('Alma')))
+    await vent(300)
 
     // Emil ønsker fri hele neste uke.
     await apneBoble(admin, NAVN.emil, MAN)
