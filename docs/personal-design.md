@@ -151,8 +151,8 @@ føres inn her.
   (Peder 30.11.2026, #652).
 - Kalenderen har ingen synlig overskrift «Kalender»: faneknappen er
   overskriften, og sideoverskriften står bare for skjermlesere og fokus
-  (Peder 1.12.2026, #668). Mens fanene ikke vises (henting, feil, lås),
-  står overskriften synlig.
+  (Peder 1.12.2026, #668). Det gjelder også mens fanene ikke vises (henting,
+  feil, lås), så siden går rett til innholdet (Peder 10.12.2026, #853).
 - Bruk den retningsstyrte, roterende presisjonsmarkøren fra vaktplan#5.
   På mobil ligger pilspissen synlig foran/over fingeren (prøv 30–40 px,
   juster etter praktisk test og skjermkant). Det visuelt angitte målet og
