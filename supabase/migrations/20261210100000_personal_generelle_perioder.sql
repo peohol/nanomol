@@ -384,10 +384,25 @@ $$;
 
 revoke all on function personal.er_periodedel(jsonb, jsonb) from public, anon, authenticated, service_role;
 
+-- Om en periode av statusen kan gjelde på ubestemt tid (`indefinite`, bare
+-- for statuser som kan gjentas). Som `ubestemtTid` i perioder.ts.
+create function personal.ubestemt_tid(regler jsonb, status text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce((personal.statusdef(regler, status) -> 'indefinite') = 'true'::jsonb, false)
+    and personal.kan_gjentas(regler, status)
+$$;
+
+revoke all on function personal.ubestemt_tid(jsonb, text) from public, anon, authenticated, service_role;
+
 -- Statusen når delene er en serieperiode: hver del er en periode, delene har
 -- den samme statusen og følger rett etter hverandre, og bare den siste kan
--- være uten slutt. Ellers null (en vanlig gjentakelse, eller en periode som
--- gjentas). Som `periodeform` i perioder.ts.
+-- være uten slutt, og bare der statusen kan gjelde på ubestemt tid (ellers
+-- er serien uten slutt en vanlig gjentakelse). Ellers null (en vanlig
+-- gjentakelse, eller en periode som gjentas). Som `periodeform` i perioder.ts.
 create function personal.periodeform_deler(deler personal.statusseriedeler[], regler jsonb)
 returns text
 language sql
@@ -398,14 +413,17 @@ as $$
     select x.fra, x.status_id, x.regel,
       first_value(x.status_id) over w as forste,
       lag(personal.delens_slutt(x.til, x.regel)) over w as forrige_slutt,
-      row_number() over w as n
+      personal.delens_slutt(x.til, x.regel) as slutt,
+      row_number() over w as n,
+      count(*) over () as antall
     from unnest(deler) x
     window w as (order by x.fra)
   )
   select min(d.forste) from d
   having count(*) > 0
     and bool_and(personal.er_periodedel(d.regel, regler) and d.status_id = d.forste
-      and (d.n = 1 or (d.forrige_slutt is not null and d.fra = d.forrige_slutt + 1)))
+      and (d.n = 1 or (d.forrige_slutt is not null and d.fra = d.forrige_slutt + 1))
+      and (d.n < d.antall or d.slutt is not null or personal.ubestemt_tid(regler, d.forste)))
 $$;
 
 revoke all on function personal.periodeform_deler(personal.statusseriedeler[], jsonb) from public, anon, authenticated, service_role;
@@ -592,6 +610,9 @@ declare
   z personal.statusserier;
   z_slutt date;
   hale boolean;
+  apen boolean;
+  zf date;
+  periodestart date;
   slutt date;
   beholdt uuid;
   inn uuid[];
@@ -669,7 +690,6 @@ begin
       select g.kjede,
         array_agg(g.id order by g.dato) as ider,
         array_agg(g.dato order by g.dato) as datoer,
-        (array_agg(g.serie order by g.dato desc))[1] as siste_serie,
         coalesce((select array_agg(ks.serie order by ks.forst) from ks where ks.kjede = g.kjede), '{}') as serier,
         coalesce(bool_or(g.serie in (select urort.serie from urort)), false) as urort
       from g
@@ -677,11 +697,26 @@ begin
       order by g.kjede
     loop
       continue when k.urort;
+      -- Halen: serien i kjeden som fortsetter lengst forbi den siste registreringen og det som er skrevet (eller på
+      -- ubestemt tid), også når den siste registreringen er en enkeltdag uten serie. Som `halen` i perioder.ts.
+      select y.id, h.slutt into sid, z_slutt
+      from personal.statusserier y
+      cross join lateral (
+        select personal.delens_slutt(d.til, d.regel) as slutt from personal.statusseriedeler d
+        where d.serie_id = y.id order by d.fra desc limit 1) h
+      where y.id = any (k.serier)
+        and (h.slutt is null or (h.slutt > y.materialisert_til and h.slutt > k.datoer[cardinality(k.datoer)]))
+      order by coalesce(h.slutt, 'infinity') desc, y.id
+      limit 1;
       z := null;
-      select * into z from personal.statusserier y where y.id = k.siste_serie;
-      z_slutt := (select personal.delens_slutt(d.til, d.regel) from personal.statusseriedeler d where d.serie_id = z.id order by d.fra desc limit 1);
-      hale := z.id is not null and (z_slutt is null or (z_slutt > z.materialisert_til and z_slutt > k.datoer[cardinality(k.datoer)]));
+      select * into z from personal.statusserier y where y.id = sid;
+      hale := z.id is not null;
       slutt := case when hale then z_slutt else k.datoer[cardinality(k.datoer)] end;
+      -- En serie på ubestemt tid står som den er og kan bare forlenges bakover (kontrakten §1.5): den beholdes,
+      -- med delene og unntakene fra sin første del.
+      apen := hale and z_slutt is null;
+      zf := case when apen then (select min(d.fra) from personal.statusseriedeler d where d.serie_id = z.id) end;
+      periodestart := least(k.datoer[1], zf);
       continue when not (
         (k.datoer[1] <= vindu_til and coalesce(slutt, 'infinity') >= vindu_fra)
         or exists (select 1 from personal.statusseriedeler d where d.serie_id = any (k.serier)
@@ -711,10 +746,14 @@ begin
         continue;
       end if;
 
-      select y.id into beholdt from personal.statusserier y
-      where y.id = any (k.serier)
-      order by (select min(d.fra) from personal.statusseriedeler d where d.serie_id = y.id), y.id
-      limit 1;
+      if apen then
+        beholdt := z.id;
+      else
+        select y.id into beholdt from personal.statusserier y
+        where y.id = any (k.serier)
+        order by (select min(d.fra) from personal.statusseriedeler d where d.serie_id = y.id), y.id
+        limit 1;
+      end if;
       inn := array(
         select y.id from personal.statusserier y
         where y.id = any (k.serier) and y.id <> beholdt
@@ -723,7 +762,7 @@ begin
       -- Delene: innholdet hver dag, sammenhengende likt innhold som én del.
       deler := array(
         with dager as (
-          select g.x::date as dato from generate_series(k.datoer[1], k.datoer[cardinality(k.datoer)], interval '1 day') g (x)
+          select g.x::date as dato from generate_series(k.datoer[1], least(k.datoer[cardinality(k.datoer)], zf - 1), interval '1 day') g (x)
         ),
         innhold as (
           select dg.dato, c.fra_min, c.til_min, c.merknad
@@ -762,8 +801,22 @@ begin
         group by l.nr, l.fra_min, l.til_min, l.merknad
         order by min(l.dato));
 
+      -- Serien på ubestemt tid: delene står, den første forlenget bakover der innholdet er det samme.
+      if apen then
+        for hode in select d.* from personal.statusseriedeler d where d.serie_id = z.id order by d.fra loop
+          sist := deler[cardinality(deler)];
+          if hode.fra = zf and hode.regel ->> 'frekvens' = 'dag' and sist.til = hode.fra - 1
+             and (sist.fra_min, sist.til_min, sist.merknad) is not distinct from (hode.fra_min, hode.til_min, hode.merknad) then
+            sist.til := personal.delens_slutt(hode.til, hode.regel);
+            deler[cardinality(deler)] := sist;
+          else
+            deler := deler || hode;
+          end if;
+        end loop;
+      end if;
+
       -- Halen: delene etter den siste registreringen står (en ukentlig del beholder takten).
-      if hale then
+      if hale and not apen then
         for hode in
           select d.serie_id, greatest(d.fra, k.datoer[cardinality(k.datoer)] + 1),
             personal.delens_slutt(d.til, d.regel),
@@ -792,7 +845,7 @@ begin
         else k.datoer[cardinality(k.datoer)] end;
       bruer := array(
         select g.x::date from generate_series(k.datoer[1], k.datoer[cardinality(k.datoer)], interval '1 day') g (x)
-        where not g.x::date = any (k.datoer) and g.x::date <= skrevet_til
+        where not g.x::date = any (k.datoer) and g.x::date <= skrevet_til and g.x::date < coalesce(zf, 'infinity')
           and not exists (select 1 from personal.oppforinger o where o.medarbeider_id = m.id and o.dato = g.x::date)
           and not exists (select 1 from personal.statusserieunntak u where u.serie_id = any (k.serier) and u.dato = g.x::date)
           and personal.aktiv_paa(m, g.x::date)
@@ -805,7 +858,7 @@ begin
         and array(select personal.periodedelnokkel(d) from personal.statusseriedeler d where d.serie_id = beholdt order by d.fra)
           = array(select personal.periodedelnokkel(d) from unnest(deler) d order by d.fra)
         and not exists (select 1 from personal.statusserieunntak u where u.serie_id = beholdt
-                        and (u.dato < k.datoer[1] or u.dato > coalesce(slutt, 'infinity') or u.dato = any (k.datoer)));
+                        and (u.dato < periodestart or u.dato > coalesce(slutt, 'infinity') or u.dato = any (k.datoer)));
 
       if beholdt is null then
         insert into personal.statusserier (fagmiljo_id, medarbeider_id, materialisert_til)
@@ -818,12 +871,12 @@ begin
       insert into personal.statusseriedeler (serie_id, fra, til, anker, status_id, fra_min, til_min, merknad, regel)
       select beholdt, d.fra, d.til, d.anker, d.status_id, d.fra_min, d.til_min, d.merknad, d.regel from unnest(deler) d;
       delete from personal.statusserieunntak u
-      where u.serie_id = beholdt and (u.dato < k.datoer[1] or u.dato > coalesce(slutt, 'infinity') or u.dato = any (k.datoer));
+      where u.serie_id = beholdt and (u.dato < periodestart or u.dato > coalesce(slutt, 'infinity') or u.dato = any (k.datoer));
       insert into personal.statusserieunntak (serie_id, dato, art, grunn, oppforing, kl)
       select distinct on (u.dato) beholdt, u.dato, u.art, u.grunn, u.oppforing, u.kl
       from unnest(inn) with ordinality i (id, nr)
       join personal.statusserieunntak u on u.serie_id = i.id
-      where u.dato >= k.datoer[1] and u.dato <= coalesce(slutt, 'infinity') and not u.dato = any (k.datoer)
+      where u.dato >= periodestart and u.dato <= coalesce(slutt, 'infinity') and not u.dato = any (k.datoer)
       order by u.dato, i.nr
       on conflict (serie_id, dato) do nothing;
       foreach sid in array inn loop

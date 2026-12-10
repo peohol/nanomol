@@ -1489,6 +1489,15 @@ varigheter av den samme statusen, ikke to systemer.
   et slettet eller utelatt unntak, eller en annen status, står. En
   registrering med periodens egen status på en unntaksdag tas inn. Låste
   registreringer og statuser fra aktiviteter står for seg.
+- **Uten slutt.** En serie uten slutt er en periode bare der statusen kan
+  gjelde på ubestemt tid (Borte); ellers er den en vanlig gjentakelse som
+  normaliseringen ikke rører (Hjemmekontor alle arbeidsdager får ikke
+  helgene). En periode på ubestemt tid står som den er og forlenges bare
+  bakover: den beholdes, delene og unntakene står, og en registrering foran
+  den eller etter det som er skrevet, tas inn uten å avslutte den. Får en
+  periode ubestemt tid i boblen, står den gamle siste delen, og perioden
+  fortsetter etter den med det felles innholdet (`periodensDeler`), så en
+  datosærskilt merknad kopieres ikke framover.
 - **Den samme statusen på den samme dagen.** Lagres en serieperiode over en
   registrering med den samme statusen, tas den inn: merknadene slås sammen
   («A · B», `slaaSammenMerknader`), og et klokkeslett gjelder når bare den
@@ -1503,7 +1512,7 @@ varigheter av den samme statusen, ikke to systemer.
 | ID | Fasit / krav |
 | --- | --- |
 | A-PER-01 | Periode med Fra/Til og «Ubestemt tid», bare for statuser som kan være en periode (også Opplæring og Forskning, med bryteren ved «Til stede» og tekstene om «perioden», #849); en dag i perioden med datoene, «Til stede» og dialogen, unntak og «Fjern unntak», avslutningen (hele perioden på første dag), og «Hver dag» som blir en periode med beskjed. Prøvd i `fravaersperioder.test.ts` og `statusgjentakelse.test.tsx`. |
-| A-PER-02 | Omgjøringen: over helgen bare med `periodsBridgeDaysOff`, aldri ulik merknad eller ulikt klokkeslett, serier hver dag og alle arbeidsdager, også før i dag med helgene skrevet inn, Opplæring over helgen som ett forløp uten statusen i helgen, og bare én gang. Prøvd i `perioder.db.test.ts`, `fravaersperioder.test.ts` og nettleserkontrollen (P11, P12). |
-| A-PER-05 | Den felles periodemodellen (#860 A, §14.6): ubestemt tid bare for statuser som kan gjentas, normaliseringen lik i TypeScript og databasen og i den samme transaksjonen som kommandoene, ulikt innhold som egne deler, unntak aldri fylt inn, en låst dag som bryter, sammenslåtte merknader og konflikten ved ulike klokkeslett, og forløpet med serien, unntakene og de daterte opplysningene. Prøvd i `perioder.test.ts` og `perioder.db.test.ts`. |
+| A-PER-02 | Omgjøringen: over helgen bare med `periodsBridgeDaysOff`, ulik merknad eller ulikt klokkeslett som egne deler (§14.6), serier hver dag og alle arbeidsdager, også før i dag med helgene skrevet inn, Opplæring over helgen som ett forløp uten statusen i helgen, og bare én gang. Prøvd i `perioder.db.test.ts`, `fravaersperioder.test.ts` og nettleserkontrollen (P11, P12). |
+| A-PER-05 | Den felles periodemodellen (#860 A, §14.6): ubestemt tid bare for statuser som kan gjentas, normaliseringen lik i TypeScript og databasen og i den samme transaksjonen som kommandoene, ulikt innhold som egne deler, serier uten slutt urørt (bare forlenget bakover der statusen kan gjelde på ubestemt tid), unntak aldri fylt inn, en låst dag som bryter, sammenslåtte merknader og konflikten ved ulike klokkeslett, og forløpet med serien, unntakene og de daterte opplysningene. Prøvd i `perioder.test.ts` og `perioder.db.test.ts`. |
 | A-PER-03 | «t.o.m.»/«inntil videre» i dagen og de relative datoene på forsiden, én jevn pille uten skillelinjer med slutten til høyre for pilspissen og bare når den ikke synes, «Borte hele uken» i uka, ikoner med antall i måneden. Prøvd i `fravaersperioder.test.ts`, `kalendervisning.test.tsx` og nettleserkontrollen (P2, P8, P10, P12; skjermbilder). |
 | A-PER-04 | En periode som gjentas (#851): ny med «Gjenta perioden», hver N. uke og slutten, bare innenfor én uke; lest tilbake fra serien, blokken dagen er i, endring fremover, «Fjern bare denne perioden» og avslutningen. Prøvd i `fravaersperioder.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (P14). |

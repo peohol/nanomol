@@ -1178,7 +1178,11 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   datoene der en registrering er endret. Bare der `personal-gjentakelser` er
   på eller i utprøving. Låser seriene og datoene med `skip locked`: det en
   annen transaksjon holder, normaliseres neste gang. Tømte serier
-  (`personal.tom_serie`) slettes aldri.
+  (`personal.tom_serie`) slettes aldri. En serie uten slutt er en
+  serieperiode bare der statusen kan gjelde på ubestemt tid
+  (`personal.ubestemt_tid`, i `personal.periodeform_deler`); en slik står og
+  forlenges bare bakover (den finnes blant alle seriene i kjeden, så en
+  enkeltdag etter det som er skrevet, avslutter den ikke).
 - **Skrivestiene.** `public.personal_endre_kalender` (og dermed
   `personal_endre_kalender_med_kladd`) normaliserer per medarbeider rundt
   cellene og svarer også med cellene normaliseringen endret.
