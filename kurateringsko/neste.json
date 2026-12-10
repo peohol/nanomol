@@ -1,13 +1,13 @@
 {
-  "oppdatert_kl": "2026-12-10T11:06:28.163Z",
-  "malt_kl": "2026-12-10T05:49:15.785Z",
+  "oppdatert_kl": "2026-12-10T12:30:35.258Z",
+  "malt_kl": "2026-12-10T12:30:35.258Z",
   "antall": {
-    "klar": 71,
+    "klar": 88,
     "reservert": 1,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 1,
+    "venter_godkjenning": 0,
     "sammenslatt": 0,
-    "publisert": 44,
+    "publisert": 45,
     "blokkert": 1,
     "utenfor": 1
   },
@@ -17,149 +17,144 @@
       "stoff": "tramadol",
       "oppgave": "tramadol-0134",
       "okt": "kurateringsko/okt/20261210-110409",
-      "frist_kl": "2026-12-10T14:06:28.163Z",
+      "frist_kl": "2026-12-10T15:30:35.258Z",
       "fase": null
     }
   ],
   "holdes_tilbake": null,
   "neste": [
     {
-      "stoff": "penfluridol",
+      "stoff": "brivaracetam",
       "modus": "de_novo",
-      "poeng": 373.1,
+      "poeng": 470,
       "grunner": [
         "De novo-kuratering i runden som gjelder.",
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
-        "3 av 13 redaksjonelle seksjoner er tomme."
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
       ],
       "tidligst_kl": null
     },
     {
-      "stoff": "tranylcypromin",
+      "stoff": "eslikarbazepin",
       "modus": "de_novo",
-      "poeng": 373.1,
+      "poeng": 470,
       "grunner": [
         "De novo-kuratering i runden som gjelder.",
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
-        "3 av 13 redaksjonelle seksjoner er tomme."
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
       ],
       "tidligst_kl": null
     },
     {
-      "stoff": "flufenazin",
+      "stoff": "etosuksimid",
       "modus": "de_novo",
-      "poeng": 366.9,
+      "poeng": 470,
       "grunner": [
         "De novo-kuratering i runden som gjelder.",
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 33 elementer har ingen kilde."
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
       ],
       "tidligst_kl": null
     },
     {
-      "stoff": "promazin",
+      "stoff": "felbamat",
       "modus": "de_novo",
-      "poeng": 366.9,
+      "poeng": 470,
       "grunner": [
         "De novo-kuratering i runden som gjelder.",
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 33 elementer har ingen kilde."
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
       ],
       "tidligst_kl": null
     },
     {
-      "stoff": "trifluoperazin",
+      "stoff": "fenfluramin",
       "modus": "de_novo",
-      "poeng": 366.9,
+      "poeng": 470,
       "grunner": [
         "De novo-kuratering i runden som gjelder.",
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 32 elementer har ingen kilde."
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
       ],
       "tidligst_kl": null
     },
     {
-      "stoff": "perisiazin",
+      "stoff": "klobazam",
       "modus": "de_novo",
-      "poeng": 366.8,
+      "poeng": 470,
       "grunner": [
         "De novo-kuratering i runden som gjelder.",
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 35 elementer har ingen kilde."
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
       ],
       "tidligst_kl": null
     },
     {
-      "stoff": "sulpirid",
+      "stoff": "lakosamid",
       "modus": "de_novo",
-      "poeng": 366.8,
+      "poeng": 470,
       "grunner": [
         "De novo-kuratering i runden som gjelder.",
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 36 elementer har ingen kilde."
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
       ],
       "tidligst_kl": null
     },
     {
-      "stoff": "loksapin",
+      "stoff": "perampanel",
       "modus": "de_novo",
-      "poeng": 366.7,
+      "poeng": 470,
       "grunner": [
         "De novo-kuratering i runden som gjelder.",
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 39 elementer har ingen kilde."
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
       ],
       "tidligst_kl": null
     },
     {
-      "stoff": "lsd",
+      "stoff": "pregabalin",
       "modus": "de_novo",
-      "poeng": 366.7,
+      "poeng": 470,
       "grunner": [
         "De novo-kuratering i runden som gjelder.",
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 37 elementer har ingen kilde."
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
       ],
       "tidligst_kl": null
     },
     {
-      "stoff": "pimozid",
+      "stoff": "primidon",
       "modus": "de_novo",
-      "poeng": 366.7,
+      "poeng": 470,
       "grunner": [
         "De novo-kuratering i runden som gjelder.",
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 37 elementer har ingen kilde."
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
       ],
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [
-    {
-      "stoff": "maprotilin",
-      "gren": "256b3754-21df-4db3-9d7c-63f3704dd3ef",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
-    }
-  ],
+  "til_gjennomgang": [],
   "blokkert": [
     {
       "stoff": "okskarbazepin",
