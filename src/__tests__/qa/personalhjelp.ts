@@ -153,22 +153,14 @@ const kjorSql = (s: Status, sql: string) => lokalSql(s, `begin; select set_confi
  * Sandkasse lages etter migrasjonene i det lokale miljøet, så det
  * migrasjonene gjorde for de andre fagmiljøene, gjøres her.
  */
-export const sikrePeriodeoppsett = (s: Status, fagmiljo: string) => periodeoppsett(s, fagmiljo, true)
-
-/**
- * Oppsettet uten periodefeltene (`pa = false`): som før #843, for et punkt som kjører en eldre migrasjon
- * på nytt, med kontrollen av oppsettets form slik den var da. Ellers som `sikrePeriodeoppsett`.
- */
-export function periodeoppsett(s: Status, fagmiljo: string, pa: boolean) {
-  const regler = pa ? `g.regler || '{"periodsBridgeDaysOff": true}'` : `g.regler - 'periodsBridgeDaysOff'`
-  const status = pa ? `case when x.s ->> 'id' = 'borte' then (x.s - 'period') || '{"indefinite": true}' else x.s - 'period' end` : `x.s - 'period' - 'indefinite'`
+export function sikrePeriodeoppsett(s: Status, fagmiljo: string) {
   kjorSql(
     s,
     `insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
      select g.fagmiljo_id, g.versjon + 1, greatest(personal.i_dag(g.fagmiljo_id), g.gjelder_fra), g.tidssone, g.arbeidsaar_start, g.skjul_helg, n.regler
      from personal.gjeldende_oppsett('${fagmiljo}') g
-     cross join lateral (select jsonb_set(${regler}, '{statuses}', (
-       select jsonb_agg(${status} order by x.n)
+     cross join lateral (select jsonb_set(g.regler || '{"periodsBridgeDaysOff": true}', '{statuses}', (
+       select jsonb_agg(case when x.s ->> 'id' = 'borte' then (x.s - 'period') || '{"indefinite": true}' else x.s - 'period' end order by x.n)
        from jsonb_array_elements(g.regler -> 'statuses') with ordinality x (s, n))) as regler) n
      where g.versjon is not null and n.regler is distinct from g.regler`,
   )
