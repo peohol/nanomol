@@ -398,7 +398,9 @@ føres inn her.
   - Zoom og panorering som i et videoredigeringsprogram: klikk og hold i
     tidsradene og dra. Sidelengs flytter året (det følger pekeren), ned
     zoomer inn (bredere kolonner, opptil seks ganger) og opp zoomer ut til
-    dagens bredde. Dagen under pekeren blir stående der. Et klikk uten
+    dagens bredde. Dagen man tok tak i, står under pekeren gjennom hele
+    draget, i alle retninger og på skrå (Peder 10.12.2026, #873); bare ved
+    endene av året, der det ikke er mer å rulle inn, glir den. Et klikk uten
     bevegelse åpner måneden, uka eller dagen som før.
   - Begge huskes på enheten, ikke på kontoen.
 

@@ -120,11 +120,26 @@ const DRAGTERSKEL = 4
 export const zoomet = (start: number, dy: number): number => klemSkala(KOLONNEBREDDE, start * Math.exp(dy / ZOOMLENGDE))
 
 /**
- * Hvor langt rammen skal være rullet for at punktet som var `andel` inn i
- * dagene, står under pekeren `x` px fra rammens venstre kant. `navn` er den
- * faste navnekolonnen, `dager` bredden av alle dagene.
+ * Hvor langt rammen skal være rullet for at punktet `andel` inn i dagen
+ * pekeren tok tak i, står under pekeren `x` px fra rammens venstre kant.
+ * Dagen begynner `venstre` px inn i innholdet og er `bredde` px bred, målt
+ * etter at den nye bredden er lagt ut. Forbi endene av året stanser
+ * rullingen (nettleseren holder den innenfor), og dagen glir fra pekeren.
  */
-export const rullFor = (andel: number, dager: number, navn: number, x: number): number => Math.max(0, andel * dager + navn - x)
+export const rullFor = (venstre: number, bredde: number, andel: number, x: number): number => Math.max(0, venstre + andel * bredde - x)
+
+/** Dagen (overskriften med `data-dato-hode`) som står under `x`, eller den nærmeste, og hvor langt inn i den `x` er (0–1). */
+export function dagUnder(r: HTMLElement, x: number): { dag: HTMLElement; andel: number } | null {
+  let best: { dag: HTMLElement; andel: number; avstand: number } | null = null
+  for (const dag of r.querySelectorAll<HTMLElement>('[data-dato-hode]')) {
+    const { left, width } = dag.getBoundingClientRect()
+    const andel = width > 0 ? (x - left) / width : 0
+    const avstand = andel < 0 ? -andel : andel > 1 ? andel - 1 : 0
+    if (!best || avstand < best.avstand) best = { dag, andel: Math.min(1, Math.max(0, andel)), avstand }
+    if (!avstand) break
+  }
+  return best && { dag: best.dag, andel: best.andel }
+}
 
 interface Zoomdrag {
   id: number
@@ -132,7 +147,8 @@ interface Zoomdrag {
   y0: number
   start: number
   aktiv: boolean
-  /** Punktet under pekeren da draget begynte, som andel av dagene. */
+  /** Dagen under pekeren da draget begynte, og hvor langt inn i den pekeren sto (0–1). */
+  anker: HTMLElement | null
   andel: number
   x: number
   y: number
@@ -154,16 +170,22 @@ export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: 
     const h = hode.current
     if (!h) return
     let drag: Zoomdrag | null = null
-    const navnebredde = (r: HTMLElement) => Number(r.dataset.rull) || 0
 
-    /** Setter bredden og rullingen draget `d` gir nå. */
+    /**
+     * Setter bredden og rullingen draget `d` gir nå. Pillene måles først, så
+     * gamle bredder på dem ikke flytter noe, og dagen pekeren tok tak i,
+     * måles der den faktisk står etter den nye bredden; så rulles den inn
+     * under pekeren, og den synlige delen av pillene måles.
+     */
     const tegn = (d: Zoomdrag) => {
       const r = ramme.current
       d.bilde = 0
-      if (!r) return
+      if (!r || !d.anker?.isConnected) return
       settPaaRamme(r, KOLONNEBREDDE, zoomet(d.start, d.y - d.y0))
-      const navn = navnebredde(r)
-      r.scrollLeft = rullFor(d.andel, r.scrollWidth - navn, navn, d.x - r.getBoundingClientRect().left)
+      malPiller(r)
+      const rr = r.getBoundingClientRect()
+      const a = d.anker.getBoundingClientRect()
+      r.scrollLeft = rullFor(a.left - rr.left + r.scrollLeft, a.width, d.andel, d.x - rr.left)
       malPiller(r)
     }
 
@@ -175,9 +197,9 @@ export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: 
       if (!drag.aktiv) {
         if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < DRAGTERSKEL) return
         drag.aktiv = true
-        const navn = navnebredde(r)
-        const dager = Math.max(1, r.scrollWidth - navn)
-        drag.andel = Math.max(0, r.scrollLeft + drag.x0 - r.getBoundingClientRect().left - navn) / dager
+        const under = dagUnder(r, drag.x0)
+        drag.anker = under?.dag ?? null
+        drag.andel = under?.andel ?? 0
         r.dataset.zoomer = ''
       }
       e.preventDefault()
@@ -213,7 +235,7 @@ export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: 
 
     const ned = (e: PointerEvent) => {
       if (drag || e.button !== 0 || (e.target instanceof Element && e.target.closest('.rutenett__hjorne'))) return
-      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, start: gjeldende.current, aktiv: false, andel: 0, bilde: 0 }
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, start: gjeldende.current, aktiv: false, anker: null, andel: 0, bilde: 0 }
       window.addEventListener('pointermove', flytt)
       window.addEventListener('pointerup', slutt)
       window.addEventListener('pointercancel', slutt)
