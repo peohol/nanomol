@@ -191,6 +191,15 @@ export interface Sekvens {
 export const sekvensSql = (navn: string) => `select ${literal(navn)} as navn, last_value::text as verdi, is_called as kalt from ${sitertTabell(navn)}`
 
 /** Bitene som er nye: identitetene kopilageret ikke har fra før. */
+/** De nye bitene per tabell, flest først, som «tabell n», for loggen (bare tabellnavn og tall). */
+export function nyePerTabell(tabeller: readonly string[], maks = 12): string {
+  const antall = new Map<string, number>()
+  for (const t of tabeller) antall.set(t, (antall.get(t) ?? 0) + 1)
+  const sortert = [...antall].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  const resten = sortert.slice(maks).reduce((s, [, n]) => s + n, 0)
+  return [...sortert.slice(0, maks).map(([t, n]) => `${t} ${n}`), ...(resten ? [`${sortert.length - maks} andre ${resten}`] : [])].join(', ')
+}
+
 export function nyeBiter<T extends Pick<Bit, 'identitet'>>(biter: readonly T[], kjente: ReadonlySet<string>): T[] {
   const sett = new Set<string>()
   return biter.filter((b) => !kjente.has(b.identitet) && !sett.has(b.identitet) && sett.add(b.identitet))

@@ -424,7 +424,9 @@ for de andre nattjobbene. Nattjobben blir rød når kopien ikke kunne tas eller
 ikke er hel i lageret, og når forbruket nærmer seg en gratiskvote
 (`KVOTER`): når lageret har brukt 70 % av 10 GB i Backblaze, og når kopiene
 alene, regnet fra nattens trafikk, ville brukt 30 % av de 5 GB Supabase gir
-i måneden. Klokka 06:45 UTC kontrollerer jobben (`tilsyn`) at det finnes en
+i måneden. Trafikken regnes per døgn: uteble en natt, deles det kopien hentet
+på døgnene siden forrige kopi (`perDogn`). Loggen viser hvor mange nye biter
+hver tabell ga (`nyePerTabell`), så det er lett å se hva som driver trafikken. Klokka 06:45 UTC kontrollerer jobben (`tilsyn`) at det finnes en
 hel kopi fra de siste 26 timene; ellers blir den rød. Oppsummeringen av hver
 kjøring viser tall og filnavn, aldri innhold eller nøkler.
 
@@ -655,6 +657,14 @@ kl. 07.06 UTC). Siden stopper jobben når lageret avviser et kall. Kopien har
 dessuten to reservetidspunkter, 03:45 og 05:15 UTC, som bare tar en kopi når
 døgnet ikke har en hel kopi fra før (`dagensKopi`). Det dobbelte opplegget
 fra kl. 13.08 ryddes når låsen går ut.
+
+10.12.2026 kl. 07.59 UTC ble det tatt en kopi for hånd etter to døgn uten
+kopi (en ny versjonsbetegnelse fra Supabase stoppet referansen 9.12). Kopien
+er hel og kontrollert. Den hadde 541 biter, 128 av dem nye, og hentet 219 MB.
+Den brukte 679 kall i klasse B. Jobben ble likevel rød: trafikken for to døgn
+ble regnet som ett døgn og ganget opp til 6,6 GB i måneden. Regnet per døgn er
+det om lag 3,3 GB, som fortsatt er over varselgrensen. Hvilke tabeller som gir
+de nye bitene, følges opp i #615.
 
 Kopiene i drift prøves i CI uten Docker: lageret mot et falskt S3-lager med
 versjoner og Object Lock (`src/__tests__/sikkerhetskopi-lager.test.ts`),

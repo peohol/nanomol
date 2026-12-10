@@ -304,6 +304,7 @@ export interface Forbruk {
   lagerBytes: number
   filer: number
   /** Det kopien hentet ut av Supabase i natt, og det samme ganget opp til en måned. */
+  /** Det kopien hentet ut av Supabase, regnet til ett døgn (`perDogn` i `natt.ts`). */
   trafikkBytes: number
   trafikkManed: number
   /** Kjøringens kall mot lageret etter transaksjonsklasse, når de er talt. */
