@@ -48,7 +48,7 @@ import { useAktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import { useKalender } from './Kalenderdata'
 import { endringsmelding } from './meldingstekst'
-import { useRett } from './rett'
+import { useRett, type Rett } from './rett'
 import { dato, statusdef, statusgrupper } from './visning'
 
 /** En beregnet endring: tilstanden etter, og vaktene som blir udekket. */
@@ -185,6 +185,12 @@ export interface Overtakelse {
   avbryt: () => void
 }
 
+/** Hvorfor statusen aldri kan velges av den innloggede, uansett dag (utgått, eller en vakt for en kollega). */
+export function rollehindring(s: Pick<StatusDefinition, 'id' | 'active'>, rett: Pick<Rett, 'planlegger' | 'vakttyper'>): string | null {
+  if (!s.active) return 'Statusen er utgått.'
+  return !rett.planlegger && rett.vakttyper.has(s.id) ? 'Vakter fordeles av vaktplanansvarlig.' : null
+}
+
 export function useStatusredigering(personId: string, dag: IsoDate) {
   const { state, role, today } = useKalender()
   const { rett, lagre, kjor, fjern: fjernEntry } = useLagring()
@@ -209,8 +215,8 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
   /** Hvorfor statusen ikke kan velges, uten å endre noe. */
   const hindring = (s: StatusDefinition, plan?: SetPlan): string | null => {
     if (entry?.statusId === s.id) return null
-    if (!s.active) return 'Statusen er utgått.'
-    if (!rett.planlegger && rett.vakttyper.has(s.id)) return 'Vakter fordeles av vaktplanansvarlig.'
+    const r = rollehindring(s, rett)
+    if (r) return r
     const p = plan ?? planSet(state, statusChangeDraft(state, cell, s.id), today)
     if (p.violations.length) return brudd(p.violations)
     // Overtakelse er planleggernes (A-OVT, K-TIL-6).

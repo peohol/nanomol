@@ -25,6 +25,9 @@ import '../styles/modallag.css'
  * knappene i redigeringsskjemaene. Med `vedLukking` kan det som vises, holde
  * laget åpent — som et skjema med endringer som ikke er lagret.
  */
+/** Velgeren for lagets tittel, til `autofokus`: et trygt sted for fokuset som leser opp trinnet. */
+export const MODALLAGTITTEL = '.modallag__tittel'
+
 export interface ModallagProps {
   apen: boolean
   tittel: string
@@ -60,6 +63,13 @@ export interface ModallagProps {
    * lander fokus der nettleseren finner det første fokuserbare.
    */
   autofokus?: string
+  /**
+   * Trinnet laget viser (en dialog i flere trinn). Byttes det mens laget er
+   * åpent, flyttes fokuset på nytt til `autofokus`, så det aldri faller ut
+   * av laget når innholdet byttes. Med `autofokus={MODALLAGTITTEL}` leses
+   * tittelen opp for hvert trinn.
+   */
+  trinn?: string
   /** Innholdet står rett i panelet, uten den vanlige luften rundt. */
   tettKropp?: boolean
   /** En rad nederst i panelet som står fast mens kroppen ruller. */
@@ -87,6 +97,7 @@ export function Modallag({
   lukketekst,
   ark,
   autofokus,
+  trinn,
   tettKropp,
   fot,
   vedLukking,
@@ -123,6 +134,14 @@ export function Modallag({
       el.close()
     }
   }, [apen, autofokus])
+
+  // Et nytt trinn i et lag som alt er åpent: fokuset følger med (første trinn tar effekten over).
+  const forrigeTrinn = useRef(trinn)
+  useEffect(() => {
+    if (forrigeTrinn.current === trinn) return
+    forrigeTrinn.current = trinn
+    if (apen && autofokus) dialog.current?.querySelector<HTMLElement>(autofokus)?.focus()
+  }, [apen, autofokus, trinn])
 
   // Alle veier ut — Escape, klikk på bakgrunnen, lukkeknappen — ender i
   // nettleserens egen `close`, så tilstanden utenfor holdes i takt ett sted.
@@ -170,7 +189,7 @@ export function Modallag({
     )
   )
   const overskrift = (
-    <h2 id={tittelId} className="modallag__tittel">
+    <h2 id={tittelId} className="modallag__tittel" tabIndex={-1}>
       {tittel}
     </h2>
   )

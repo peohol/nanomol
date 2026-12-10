@@ -24,6 +24,7 @@ import { usePeriodeboble } from '../gjentakelse/Fravaersperiode'
 import { Statusgjentakelse } from '../gjentakelse/Statusgjentakelse'
 import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
 import { Avatar, Boble, KIkon, KIkonknapp, Knapp, StatusIkon, type Kikonnavn } from './deler'
+import type { Forlopsoppslag } from './forlop'
 import { useFlytting } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
 import { udekketListe } from './meldingstekst'
@@ -42,9 +43,11 @@ export interface StatusbobleProps {
   onLukk: () => void
   /** Åpne dagen i dagsvisningen med pilknappen ved datoen; uten: ingen slik knapp (dagsvisningen selv, og måneden, der datotallet gjør det). */
   onAapneDag?: () => void
+  /** Forløpene i visningen (`useForlop`): perioden dagen hører til, også for vakter (#864). */
+  forlop?: Forlopsoppslag | undefined
 }
 
-export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneDag }: StatusbobleProps) {
+export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneDag, forlop }: StatusbobleProps) {
   const [valgtPerson, settValgtPerson] = useState(personId)
   const { state } = useKalender()
   const navn = valgtPerson ? state.people.find((p) => p.id === valgtPerson)?.name : undefined
@@ -56,7 +59,7 @@ export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneD
       klasse="statusboble"
     >
       {valgtPerson ? (
-        <Redigering personId={valgtPerson} dag={dag} onLukk={onLukk} onAapneDag={onAapneDag} />
+        <Redigering personId={valgtPerson} dag={dag} onLukk={onLukk} onAapneDag={onAapneDag} forlop={forlop} />
       ) : (
         <Personvelger dag={dag} folk={folk} velg={settValgtPerson} />
       )}
@@ -122,10 +125,24 @@ function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg:
 
 // --- Redigeringen -----------------------------------------------------------------------------------
 
-function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; dag: IsoDate; onLukk: () => void; onAapneDag?: () => void }) {
+function Redigering({
+  personId,
+  dag,
+  onLukk,
+  onAapneDag,
+  forlop,
+}: {
+  personId: string
+  dag: IsoDate
+  onLukk: () => void
+  onAapneDag?: (() => void) | undefined
+  forlop?: Forlopsoppslag | undefined
+}) {
   const { state, today } = useKalender()
   const r = useStatusredigering(personId, dag)
-  const periode = usePeriodeboble(personId, dag, r, onLukk)
+  const periode = usePeriodeboble(personId, dag, r, onLukk, forlop)
+  // I «Periode» erstatter periodedelen dagens klokkeslett, merknad, «Gjenta» og statusvalg (#864).
+  const iPeriodemodus = !!periode.innhold
   const flytting = useFlytting()
   const gjentakelser = useHarGjentakelser()
   const kilde = useAktivitetsstatuser().kilde
@@ -198,12 +215,14 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
           </Bryter>
         </div>
       ) : null}
-      {/* En dag i en fraværsperiode, og en ny periode, har periodevalgene i stedet for «Gjenta» (#843). */}
-      {gjentakelser && r.kanRedigere && r.entry && !(periode.info && !periode.info.unntak) && periode.modus !== 'periode' ? <Statusgjentakelse entry={r.entry} /> : null}
+      {/* Én bryter for varigheten, for alle statuser, over alt som gjelder dagen eller perioden (#864). */}
+      {periode.bryter}
+      {/* En dag i en periode, og en ny periode, har periodevalgene i stedet for «Gjenta» (#843). */}
+      {gjentakelser && r.kanRedigere && r.entry && !periode.iPeriode && !iPeriodemodus ? <Statusgjentakelse entry={r.entry} /> : null}
       {/* Merknaden og klokkeslettet står øverst, rett under verktøylinjen, så merknaden er synlig når den åpnes. */}
-      {r.kanRedigere && r.entry ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} merknad={merknadApen} fokus={aapnetNaa} /> : null}
+      {r.kanRedigere && r.entry && !iPeriodemodus ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} merknad={merknadApen} fokus={aapnetNaa} /> : null}
       {/* «Kan du ha vakt denne dagen?» ved en status med vaktvalg (Møte, #878). */}
-      {r.kanRedigere && r.entry && r.vaktvalg ? (
+      {r.kanRedigere && r.entry && r.vaktvalg && !iPeriodemodus ? (
         <Vaktvalg
           valg={r.vaktvalg}
           verdi={r.entry.statusId}
@@ -222,13 +241,7 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
       {r.kanRedigere ? (
         <>
           {periode.panel}
-          <Statusvalgliste
-            grupper={periode.grupper(r.grupper)}
-            onVelg={(s) => periode.velg(s) || r.velg(s)}
-            beskrivelse={id}
-            tittel={periode.tillegg.tittel}
-            foran={periode.tillegg.foran}
-          />
+          {periode.innhold ?? <Statusvalgliste grupper={periode.grupper(r.grupper)} onVelg={(s) => periode.velg(s) || r.velg(s)} beskrivelse={id} foran={periode.foran} />}
         </>
       ) : (
         <>
@@ -288,14 +301,11 @@ export function Statusvalgliste({
   grupper,
   onVelg,
   beskrivelse,
-  tittel,
   foran,
 }: {
   grupper: Statusvalggruppe[]
   onVelg: (s: Statusvalggruppe['items'][number]['status']) => void
   beskrivelse?: string
-  /** Noe til høyre for gruppens navn, etter gruppe (bryteren «Denne dagen | Periode» ved «Fraværende», #843). */
-  tittel?: Partial<Record<string, ReactNode>>
   /** Et valg først i gruppen («Til stede» i en fraværsperiode). */
   foran?: Partial<Record<string, ReactNode>>
 }) {
@@ -305,18 +315,9 @@ export function Statusvalgliste({
     <div className="statusvalg" data-valgt={harValgt ? '' : undefined}>
       {grupper.map((g) => (
         <div key={g.gruppe} role="group" aria-label={g.navn} className="statusvalg__gruppe">
-          {tittel?.[g.gruppe] ? (
-            <div className="statusvalg__hode">
-              <p className="statusvalg__tittel" aria-hidden="true">
-                {g.navn}
-              </p>
-              {tittel[g.gruppe]}
-            </div>
-          ) : (
-            <p className="statusvalg__tittel" aria-hidden="true">
-              {g.navn}
-            </p>
-          )}
+          <p className="statusvalg__tittel" aria-hidden="true">
+            {g.navn}
+          </p>
           {foran?.[g.gruppe]}
           {g.items.map(({ status: s, valgt, hindring }) => {
             const autofokus = valgt || (forste && !hindring)

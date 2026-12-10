@@ -12,7 +12,7 @@
  * samme redigeringen. Kallene til databasen er byttet ut; serveren er prøvd i
  * `statusserier.db.test.ts`. Bare syntetiske medarbeidere (`fixtures.ts`).
  */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -35,6 +35,8 @@ const api = vi.hoisted(() => ({
   meldinger: [] as { tekst: string; tone?: string; steg?: number }[],
   steg: [] as { label: string; angre: () => Promise<{ motsteg: unknown; melding?: string }> }[],
   lagret: [] as string[],
+  /** Periodeendringene boblen sender til den felles inngangen (#864). */
+  perioder: [] as unknown[],
 }))
 
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
@@ -42,6 +44,17 @@ vi.mock('../../personal/kalender/Kalenderdata', async () => {
   const Kontekst = React.createContext<unknown>(null)
   return { Kontekst, useKalender: () => React.useContext(Kontekst) }
 })
+// Boblen sender periodeendringene til den felles inngangen; planen og lagringen prøves i periodeplan- og periodeflyt-testene.
+vi.mock('../../personal/perioder/Periodeflyt', async (original) => ({
+  ...(await original<object>()),
+  usePeriodeflyt: () => ({
+    apnePeriodeendring: (op: unknown) => {
+      api.perioder.push(op)
+      return Promise.resolve('lagret')
+    },
+    opptatt: false,
+  }),
+}))
 vi.mock('../../personal/kalender/flytting/Flytting', () => ({ useFlytting: () => ({ aktiv: null, start: () => {}, avbryt: () => {} }) }))
 vi.mock('../../personal/gjentakelse/statusserieapi', async (original) => {
   const ekte = await original<typeof import('../../personal/gjentakelse/statusserieapi')>()
@@ -99,6 +112,7 @@ beforeEach(() => {
   api.meldinger = []
   api.steg = []
   api.lagret = []
+  api.perioder = []
 })
 afterEach(() => {
   cleanup()
@@ -658,39 +672,47 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
   const modus = () => screen.getByRole('slider', { name: 'Varighet' })
   const datofelt = (navn: string) => within(screen.getByRole('group', { name: 'Periode' })).queryByLabelText(navn) as HTMLInputElement | null
 
-  it('A-PER-01: en ny periode med Fra og Til, bare for statuser som kan være en periode, og Borte på ubestemt tid', async () => {
-    vis(med())
+  it('A-PER-01: en ny periode med Fra og Til for alle statuser, og Borte på ubestemt tid, går til den felles inngangen', async () => {
+    const { onLukk } = vis(med())
     expect(modus().getAttribute('aria-valuetext')).toBe('Denne dagen')
+    // Bryteren står én gang, over statusvalgene, ikke ved en gruppe (#864).
+    expect(modus().closest('.statusboble__varighet')).toBeTruthy()
     fireEvent.change(modus(), { target: { value: '1' } })
     expect(datofelt('Fra')!.value).toBe(TUE)
     expect(screen.getByRole('button', { name: 'Lagre periode' })).toHaveProperty('disabled', true)
-    // #860: alle statuser som kan gjentas, kan være en periode; en vakt ikke i boblen.
-    await userEvent.click(screen.getByRole('button', { name: /^Vakt 1/ }))
-    expect(screen.getByRole('alert').textContent).toBe('Vakt 1: kan ikke registreres som periode.')
+    // Hjemmekontor kan også være en periode nå; uten til-dato sier skjemaet hva som mangler.
+    await userEvent.click(screen.getByRole('button', { name: /Hjemmekontor/ }))
+    expect(screen.getByRole('alert').textContent).toBe(PERIODEMELDING.tilMangler)
     await userEvent.click(screen.getByRole('button', { name: /^Ferie/ }))
     fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 3) } })
+    expect(document.querySelector('.periodemeny__sammendrag')!.textContent).toMatch(/Ferie .*4 dager/)
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
-    expect(api.lagre).toHaveBeenCalledWith(FAGMILJO, 'f1', [{ fra: TUE, anker: TUE, til: addDays(TUE, 3), status: S.vacation, regel: PERIODEREGEL }], undefined, [])
-    expect(api.steg.map((x) => x.label)).toEqual(['Ferie: periode lagt inn'])
+    expect(api.perioder).toEqual([{ art: 'sett', medarbeider: 'f1', status: S.vacation, fra: TUE, til: addDays(TUE, 3) }])
+    // Ingenting lagres utenom inngangen; boblen lukkes når endringen er lagret.
+    expect([api.lagre.mock.calls.length, api.endre.mock.calls.length]).toEqual([0, 0])
+    await waitFor(() => expect(onLukk).toHaveBeenCalled())
     cleanup()
 
     vis(med({ personId: 'f1', date: TUE, statusId: S.away }))
     fireEvent.change(modus(), { target: { value: '1' } })
+    // Statusen dagen har, er valgt fra start.
     await userEvent.click(screen.getByLabelText('Ubestemt tid'))
     expect(datofelt('Til og med')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
-    // Borte på dagen blir periodens første dag, ikke en konflikt.
-    expect(api.lagre).toHaveBeenLastCalledWith(FAGMILJO, 'f1', [{ fra: TUE, anker: TUE, status: S.away, regel: PERIODEREGEL }], { dato: TUE, revisjon: 7 }, [])
+    expect(api.perioder.at(-1)).toEqual({ art: 'sett', medarbeider: 'f1', status: S.away, fra: TUE })
   })
 
-  it('A-PER-01: en dag i perioden viser perioden; «Til stede» spør, og avslutningen stopper perioden dagen før', async () => {
+  it('A-PER-01: en dag i perioden viser perioden; «Til stede» spør, og avslutningen går til inngangen fra dagen', async () => {
     const neste = addDays(TUE, 2)
     api.serier = [periodeserie(addDays(TUE, -1), addDays(TUE, 5))]
     vis(med({ personId: 'f1', date: neste, statusId: S.vacation, series: 's1' }), { dag: neste })
     await screen.findByRole('button', { name: 'Avslutt det planlagte fraværet f.o.m. denne dagen' })
     expect(modus().getAttribute('aria-valuetext')).toBe('Periode')
+    expect(document.querySelector('[data-periodesammendrag]')!.textContent).toMatch(/^Ferie .*7 dager/)
     // Perioden begynte i går: Fra står fast.
     expect([datofelt('Fra')!.value, datofelt('Fra')!.disabled, datofelt('Til og med')!.value]).toEqual([addDays(TUE, -1), true, addDays(TUE, 5)])
+    // «Til stede» på dagen står blant statusvalgene i «Denne dagen», og spør fortsatt.
+    fireEvent.change(modus(), { target: { value: '0' } })
     await userEvent.click(screen.getByRole('button', { name: 'Til stede' }))
     const d = await valg(/Planlagt fravær/)
     expect(d.getByText(/Dagen inngår i en periode med planlagt fravær .*Hva vil du gjøre\?/)).toBeTruthy()
@@ -698,36 +720,44 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
       expect.arrayContaining(['Til stede bare denne dagen', 'Til stede og avslutt det planlagte fraværet f.o.m. denne dagen', 'Avbryt']),
     )
     await userEvent.click(d.getByRole('button', { name: 'Avbryt' }))
-    expect([api.endre.mock.calls.length, api.lagret.length]).toEqual([0, 0])
+    expect([api.endre.mock.calls.length, api.lagret.length, api.perioder.length]).toEqual([0, 0, 0])
 
+    fireEvent.change(modus(), { target: { value: '1' } })
     await userEvent.click(screen.getByRole('button', { name: 'Avslutt det planlagte fraværet f.o.m. denne dagen' }))
-    expect(api.endre).toHaveBeenCalledWith(
-      FAGMILJO,
-      api.serier[0],
-      [{ fra: addDays(TUE, -1), anker: addDays(TUE, -1), til: addDays(neste, -1), status: S.vacation, regel: PERIODEREGEL }],
-      undefined,
-      [],
-      [],
-    )
-    expect(api.steg.map((x) => x.label)).toEqual(['Ferie: perioden avsluttet'])
+    expect(api.perioder).toEqual([
+      { art: 'fjern', periode: { medarbeider: 'f1', status: S.vacation, fra: addDays(TUE, -1), til: addDays(TUE, 5), serie: 's1' }, fra: neste },
+    ])
+    // Til og med flyttet: «kanter» med de nye datoene.
+    fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 8) } })
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
+    expect(api.perioder.at(-1)).toMatchObject({ art: 'kanter', fra: addDays(TUE, -1), til: addDays(TUE, 8) })
   })
 
-  it('A-PER-01 (#849): Opplæring kan være en periode; bryteren står ved «Til stede», og ordene sier perioden, ikke fraværet', async () => {
+  it('A-PER-07 (kontrollen av #880): «Ubestemt tid» og ny Fra i Borte sender kanter uten til', async () => {
+    api.serier = [periodeserie(addDays(TUE, 1), addDays(TUE, 3), S.away)]
+    vis(med({ personId: 'f1', date: addDays(TUE, 1), statusId: S.away, series: 's1' }), { dag: addDays(TUE, 1) })
+    await screen.findByRole('button', { name: 'Avslutt det planlagte fraværet f.o.m. denne dagen' })
+    await userEvent.click(screen.getByLabelText('Ubestemt tid'))
+    fireEvent.change(datofelt('Fra')!, { target: { value: addDays(TUE, 2) } })
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
+    expect(api.perioder.at(-1)).toEqual({ art: 'kanter', periode: expect.objectContaining({ serie: 's1' }), fra: addDays(TUE, 2) })
+  })
+
+  it('A-PER-01 (#849): Opplæring kan være en periode, og ordene sier perioden, ikke fraværet', async () => {
     vis(med())
-    // Den første gruppen med en status som kan være en periode, er «Til stede» (Opplæring).
-    expect(modus().closest('[role="group"]')!.getAttribute('aria-label')).toBe('Til stede')
     fireEvent.change(modus(), { target: { value: '1' } })
     await userEvent.click(screen.getByRole('button', { name: /Opplæring/ }))
     fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 6) } })
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
-    // Helgen hoppes over uten å spørre: Opplæring gjelder arbeidsdager.
-    expect(api.lagre).toHaveBeenCalledWith(FAGMILJO, 'f1', [{ fra: TUE, anker: TUE, til: addDays(TUE, 6), status: S.training, regel: PERIODEREGEL }], undefined, [addDays(TUE, 4), addDays(TUE, 5)])
+    // Helgen er planens sak (Opplæring gjelder arbeidsdager); boblen sender bare datoene.
+    expect(api.perioder).toEqual([{ art: 'sett', medarbeider: 'f1', status: S.training, fra: TUE, til: addDays(TUE, 6) }])
     cleanup()
 
     const neste = addDays(TUE, 1)
     api.serier = [periodeserie(TUE, addDays(TUE, 4), S.research)]
     vis(med({ personId: 'f1', date: neste, statusId: S.research, series: 's1' }), { dag: neste })
     await screen.findByRole('button', { name: 'Avslutt perioden f.o.m. denne dagen' })
+    fireEvent.change(modus(), { target: { value: '0' } })
     await userEvent.click(screen.getByRole('button', { name: /Hjemmekontor/ }))
     const d = await valg(/Planlagt periode/)
     expect(d.getByText(/Dagen inngår i en planlagt periode \(Forskning .*Hva vil du gjøre\?/)).toBeTruthy()
@@ -739,6 +769,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     api.serier = [periodeserie(TUE, addDays(TUE, 5))]
     vis(med({ personId: 'f1', date: neste, statusId: S.vacation, series: 's1' }), { dag: neste })
     await screen.findByRole('button', { name: 'Lagre periode' })
+    fireEvent.change(modus(), { target: { value: '0' } })
     await userEvent.click(screen.getByRole('button', { name: /Hjemmekontor/ }))
     const d = await valg(/Planlagt fravær/)
     await userEvent.click(d.getByRole('button', { name: /Sett statusen bare denne dagen/ }))
@@ -778,55 +809,44 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(screen.getByRole('alert').textContent).toBe(PERIODEMELDING.blokk)
     fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 3) } })
     await userEvent.selectOptions(gjentakelse().getByLabelText('Gjentas'), 'Hver 2. uke')
+    expect(screen.getByRole('alert').textContent).toBe(PERIODEMELDING.gjentasTil)
     expect(screen.getByRole('button', { name: 'Lagre periode' })).toHaveProperty('disabled', true)
     fireEvent.change(gjentakelse().getByLabelText('Gjentas til og med'), { target: { value: addDays(TUE, 31) } })
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
-    expect(api.lagre).toHaveBeenCalledWith(
-      FAGMILJO,
-      'f1',
-      [{ fra: TUE, anker: TUE, til: addDays(TUE, 31), status: S.vacation, regel: { frekvens: 'uke', intervall: 2, ukedager: [2, 3, 4, 5], slutt: { type: 'aldri' } } }],
-      undefined,
-      [],
-    )
+    expect(api.perioder).toEqual([{ art: 'sett', medarbeider: 'f1', status: S.vacation, fra: TUE, til: addDays(TUE, 3), gjentas: { uker: 2, til: addDays(TUE, 31) } }])
   })
 
   it('A-PER-04 (#849): en dag i en periode som gjentas viser blokken; «Fjern bare denne perioden» og en endring fremover', async () => {
     const regel: Gjentakelse = { frekvens: 'uke', intervall: 2, ukedager: [2, 3, 4, 5], slutt: { type: 'aldri' } }
     const serie = (): Statusserie => ({ id: 's1', medarbeider: 'f1', revisjon: 9, deler: [{ fra: TUE, anker: TUE, til: addDays(TUE, 45), status: S.vacation, regel }], unntak: [] })
     const blokk = addDays(TUE, 14)
+    const ref = { medarbeider: 'f1', status: S.vacation, fra: blokk, til: addDays(blokk, 3), serie: 's1', blokk }
     api.serier = [serie()]
     vis(med({ personId: 'f1', date: addDays(blokk, 1), statusId: S.vacation, series: 's1' }), { dag: addDays(blokk, 1) })
     const fjern = await screen.findByRole('button', { name: 'Fjern bare denne perioden' })
     expect([datofelt('Fra')!.value, datofelt('Til og med')!.value]).toEqual([blokk, addDays(blokk, 3)])
-    expect(screen.getByText(/Ferie tirsdag–fredag hver 2\. uke fra .*, t\.o\.m\. /)).toBeTruthy()
+    expect(screen.getByText(/^Gjentas hver 2\. uke t\.o\.m\. /)).toBeTruthy()
     await userEvent.click(fjern)
-    const [, , deler, , , unntak] = api.endre.mock.calls.at(-1)!
-    expect([deler, unntak]).toEqual([serie().deler, [0, 1, 2, 3].map((i) => ({ dato: addDays(blokk, i), art: 'slettet' }))])
+    expect(api.perioder).toEqual([{ art: 'fjern', periode: ref, fra: blokk, til: addDays(blokk, 3) }])
     cleanup()
 
-    // Hver 3. uke fra blokken: det før står.
+    // Hver 3. uke fra blokken: «kanter» med den nye takten.
     api.serier = [serie()]
     vis(med({ personId: 'f1', date: blokk, statusId: S.vacation, series: 's1' }), { dag: blokk })
     await screen.findByRole('button', { name: 'Avslutt gjentakelsen f.o.m. denne perioden' })
     await userEvent.selectOptions(within(screen.getByRole('group', { name: 'Gjentakelse' })).getByLabelText('Gjentas'), 'Hver 3. uke')
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
-    expect(api.endre.mock.calls.at(-1)![2]).toEqual([
-      { ...serie().deler[0], til: addDays(blokk, -1) },
-      { fra: blokk, anker: blokk, til: addDays(TUE, 45), status: S.vacation, regel: { ...regel, intervall: 3 } },
-    ])
+    expect(api.perioder.at(-1)).toEqual({ art: 'kanter', periode: ref, fra: blokk, til: addDays(blokk, 3), gjentas: { uker: 3, til: addDays(TUE, 45) } })
     cleanup()
 
-    // Blokken flyttet en uke frem (kontrollen av #852): lagres der den ble valgt, med takten derfra.
+    // Blokken flyttet en uke frem (kontrollen av #852): de nye datoene går videre; planen kutter og starter takten der.
     api.serier = [serie()]
     vis(med({ personId: 'f1', date: blokk, statusId: S.vacation, series: 's1' }), { dag: blokk })
     await screen.findByRole('button', { name: 'Avslutt gjentakelsen f.o.m. denne perioden' })
     fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(blokk, 10) } })
     fireEvent.change(datofelt('Fra')!, { target: { value: addDays(blokk, 7) } })
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
-    expect(api.endre.mock.calls.at(-1)![2]).toEqual([
-      { ...serie().deler[0], til: addDays(blokk, -1) },
-      { fra: addDays(blokk, 7), anker: addDays(blokk, 7), til: addDays(TUE, 45), status: S.vacation, regel },
-    ])
+    expect(api.perioder.at(-1)).toEqual({ art: 'kanter', periode: ref, fra: addDays(blokk, 7), til: addDays(blokk, 10), gjentas: { uker: 2, til: addDays(TUE, 45) } })
   })
 
   it('A-PER-04 (kontrollen av #852): «Avslutt gjentakelsen» i en pågående blokk avslutter fra i dag, ikke fra den åpnede dagen', async () => {
@@ -837,7 +857,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     const torsdag = addDays(TUE, 2)
     vis(med({ personId: 'f1', date: torsdag, statusId: S.vacation, series: 's1' }), { dag: torsdag })
     await userEvent.click(await screen.findByRole('button', { name: 'Avslutt gjentakelsen f.o.m. denne perioden' }))
-    expect(api.endre.mock.calls.at(-1)![2]).toEqual([{ ...del, til: addDays(TUE, -1) }])
+    expect(api.perioder).toEqual([{ art: 'fjern', periode: expect.objectContaining({ serie: 's1' }), fra: TUE }])
   })
 
   it('A-PER-01: en vakt på en dag i perioden erstattes ikke av «Fjern unntak»; linjen sier hvorfor', async () => {

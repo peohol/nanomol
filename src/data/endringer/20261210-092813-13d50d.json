@@ -1,0 +1,23 @@
+{
+  "id": "20261210-092813-13d50d",
+  "semver": "minor",
+  "opprettet": "2026-12-10T09:28:13Z",
+  "sammendrag": "Alle statuser kan legges inn som perioder, og konfliktene samles i én dialog før noe lagres",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Større omfang",
+  "gjelder": [
+    "kalender",
+    "forside"
+  ],
+  "punkter": [
+    "Bryteren «Denne dagen | Periode» står øverst i statusboblen for alle statuser. I «Periode» velger du Fra og Til, eventuelt klokkeslett og merknad for hele perioden, og statusen, og ser nederst hva som lagres.",
+    "På en dag i en periode står perioden øverst i samme farge som i kalenderen, med datoene, antall dager og merknadene per dato.",
+    "Har noen av datoene andre statuser, spør kalenderen én gang om de skal erstattes eller beholdes som unntak, før noe lagres.",
+    "Tar perioden over en kollegas vakter, viser et lite utsnitt av kalenderen hvem som har, overtar og mister vakter, og overtakelsen må bekreftes særskilt. Du kan også beholde kollegaenes vakter som unntak.",
+    "Er kalenderen endret av en annen mens du ser på dialogen, vises de nye konsekvensene før noe lagres.",
+    "Dag, uke, år og forsiden viser når perioden slutter for alle statuser, også vakter."
+  ]
+}
