@@ -156,9 +156,12 @@ function grupper<T>(dager: readonly { dato: IsoDate; verdi: T | undefined }[], n
 
 /** De daterte opplysningene for dagene i en periode (som `personal_forlop` gir dem). */
 export function opplysninger(dager: readonly Dagsopplysning[], bro?: (dato: IsoDate) => boolean): Periodeopplysninger {
+  // Et spenn går over brodager som ikke selv er dager i perioden (en dag med en annen opplysning bryter).
+  const egne = new Set(dager.map((d) => d.dato));
+  const over = bro && ((x: IsoDate) => !egne.has(x) && bro(x));
   return {
-    merknader: grupper(dager.map((d) => ({ dato: d.dato, verdi: d.merknad || undefined })), (x) => x, dager.length, bro),
-    tider: grupper(dager.map((d) => ({ dato: d.dato, verdi: d.tid })), tidsnokkel, dager.length, bro),
+    merknader: grupper(dager.map((d) => ({ dato: d.dato, verdi: d.merknad || undefined })), (x) => x, dager.length, over),
+    tider: grupper(dager.map((d) => ({ dato: d.dato, verdi: d.tid })), tidsnokkel, dager.length, over),
   };
 }
 
@@ -240,6 +243,13 @@ export function periodeform(deler: readonly Seriedel[], rules: RuleSet): string 
   return forste.status;
 }
 
+/** Delen som gir datoen etter sin slutt (`delensSlutt`), eller `undefined`. */
+export const delenSomDekker = (deler: readonly Seriedel[], dato: IsoDate): Seriedel | undefined =>
+  deler.find((d) => {
+    const s = delensSlutt(d);
+    return d.fra <= dato && (!s || dato <= s);
+  });
+
 /** Periodens siste dag, eller `undefined` på ubestemt tid. */
 export const periodensSlutt = (deler: readonly Seriedel[]): IsoDate | undefined => {
   const siste = deler[deler.length - 1];
@@ -275,15 +285,16 @@ function delerAv(fra: IsoDate, til: IsoDate, innhold: (dato: IsoDate) => Seriein
   return ut;
 }
 
-/** Om to lister av deler gir de samme dagene med det samme innholdet (ankeret og formen på slutten teller ikke for daglige deler). */
+/** Om to periodedeler gjentas likt: frekvensen, intervallet og ukedagene (slutten står i `delensSlutt`, ankeret teller ikke). */
+const sammeTakt = (a: Gjentakelse, b: Gjentakelse) =>
+  a.frekvens === b.frekvens && a.intervall === b.intervall && (a.frekvens !== 'uke' || (a.ukedager ?? []).join() === (b.ukedager ?? []).join());
+
+/** Om to lister av periodedeler gir de samme dagene med det samme innholdet. Som `personal.periodedelnokkel`. */
 function sammeDeler(a: readonly Seriedel[], b: readonly Seriedel[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((x, i) => {
-      const y = b[i]!;
-      return x.regel.frekvens === 'dag' && x.regel.intervall === 1 && x.regel.slutt.type !== 'antall' && x.fra === y.fra && delensSlutt(x) === delensSlutt(y) && sammeInnhold(x, y);
-    })
-  );
+  return a.length === b.length && a.every((x, i) => {
+    const y = b[i]!;
+    return x.fra === y.fra && delensSlutt(x) === delensSlutt(y) && sammeTakt(x.regel, y.regel) && sammeInnhold(x, y);
+  });
 }
 
 /**
@@ -378,19 +389,25 @@ export interface Normalform {
 }
 
 interface Kjede {
-  status: string;
   medlemmer: Periodecelle[];
+  /** Seriene medlemmene hører til, i rekkefølgen de kommer. */
   serier: Periodeserie[];
 }
 
+const forstDel = (a: Periodeserie, b: Periodeserie) => (a.deler[0]!.fra < b.deler[0]!.fra ? -1 : a.deler[0]!.fra > b.deler[0]!.fra ? 1 : a.id < b.id ? -1 : 1);
+
 /**
  * Normalformen for medarbeiderens perioder rundt det endrede tidsrommet (§1
- * i kontrakten for #860): hver kjede av like, tilstøtende registreringer av
- * en status som kan gjentas, blir én serieperiode med daglige deler, kjedet i
- * begge retninger over uke-, måneds- og årsskifter. Låste registreringer og
- * de fra aktiviteter står for seg og bryter lagringen; et unntak fylles
- * aldri inn. Gir bare det som endres, så en normalform som alt står, gir
- * ingenting.
+ * i kontrakten for #860): hver kjede av tilstøtende registreringer av en
+ * status som kan gjentas, blir én serieperiode med daglige deler, én del for
+ * hvert sammenhengende like innhold, kjedet i begge retninger over uke-,
+ * måneds- og årsskifter, over tomme brodager og over unntak i en av seriene.
+ * Låste registreringer og de fra aktiviteter står for seg og bryter
+ * lagringen; et unntak fylles aldri inn, men en registrering med periodens
+ * egen status på en unntaksdag tas inn. En kjede med en serie som har andre
+ * registreringer (en låst dag, eller en dag i en annen kjede), røres ikke.
+ * Gir bare det som endres, så en normalform som alt står, gir ingenting. Som
+ * `personal.normaliser_perioder` i databasen.
  */
 export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
   const { regler } = g;
@@ -399,14 +416,15 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
   const rad = new Map(g.celler.map((c) => [c.dato, c]));
   const unntak = new Map(g.serier.map((s) => [s.id, new Set(s.unntak.map((u) => u.dato))]));
   const bro = (d: IsoDate) => !!regler.periodsBridgeDaysOff && broDag({ ...reglerFor(d), periodsBridgeDaysOff: true }, d);
+  // Det endrede tidsrommet og dagen før og etter.
+  const nabo = (fra: IsoDate, til: IsoDate | undefined) => fra <= addDays(g.til, 1) && (!til || til >= addDays(g.fra, -1));
   const ut: Normalform = { perioder: [], tommes: [], losrives: [] };
   const statuser = [...new Set(g.celler.map((c) => c.status).concat(g.serier.flatMap((s) => s.deler.map((d) => d.status))))].sort();
   for (const status of statuser) {
     if (!kanGjentas(regler, status)) continue;
     const periodeserier = new Set(g.serier.filter((s) => periodeform(s.deler, regler) === status).map((s) => s.id));
-    const medlemmer = g.celler
-      .filter((c) => c.status === status && !c.laast && !c.aktivitet && (!c.serie || periodeserier.has(c.serie)))
-      .sort((a, b) => (a.dato < b.dato ? -1 : 1));
+    const erMedlem = (c: Periodecelle) => c.status === status && !c.laast && !c.aktivitet && (!c.serie || periodeserier.has(c.serie));
+    const medlemmer = g.celler.filter(erMedlem).sort((a, b) => (a.dato < b.dato ? -1 : 1));
     // Kjedene: tilstøtende medlemmer, over brodager og over unntak i en av de to seriene.
     const kjeder: Kjede[] = [];
     for (const c of medlemmer) {
@@ -422,26 +440,25 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
           return true;
         })();
       if (bindes) k!.medlemmer.push(c);
-      else kjeder.push({ status, medlemmer: [c], serier: [] });
+      else kjeder.push({ medlemmer: [c], serier: [] });
     }
     for (const k of kjeder) k.serier = [...new Set(k.medlemmer.flatMap((c) => (c.serie ? [c.serie] : [])))].map((id) => serier.get(id)!);
-    // En serie som har registreringer i flere kjeder, røres ikke (et brudd normaliseringen ikke kan løse alene).
-    const delt = new Set<string>();
+    // En serie med registreringer i flere kjeder, eller med registreringer som ikke er medlemmer (en låst dag), røres ikke.
+    const urort = new Set(g.celler.filter((c) => c.serie && periodeserier.has(c.serie) && !erMedlem(c)).map((c) => c.serie!));
     const sett = new Set<string>();
     for (const k of kjeder)
       for (const s of k.serier) {
-        if (sett.has(s.id)) delt.add(s.id);
+        if (sett.has(s.id)) urort.add(s.id);
         sett.add(s.id);
       }
-    const nabo = (fra: IsoDate, til: IsoDate | undefined) => fra <= addDays(g.til, 1) && (!til || til >= addDays(g.fra, -1));
     for (const k of kjeder) {
-      if (k.serier.some((s) => delt.has(s.id))) continue;
+      if (k.serier.some((s) => urort.has(s.id))) continue;
       const forste = k.medlemmer[0]!;
       const siste = k.medlemmer[k.medlemmer.length - 1]!;
       // Halen: en serie som fortsetter forbi det som er skrevet (eller på ubestemt tid), beholder delene der.
       const z = siste.serie ? serier.get(siste.serie) : undefined;
       const zSlutt = z ? periodensSlutt(z.deler) : undefined;
-      const hale = !!z && (!zSlutt || zSlutt > z.materialisertTil) && (!zSlutt || zSlutt > siste.dato);
+      const hale = !!z && (!zSlutt || (zSlutt > z.materialisertTil && zSlutt > siste.dato));
       const slutt = hale ? zSlutt : siste.dato;
       const berort =
         nabo(forste.dato, slutt) ||
@@ -453,11 +470,11 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
         if (k.serier.length) ut.losrives.push(forste.dato);
         continue;
       }
-      const [beholdt, ...inn] = [...k.serier].sort((a, b) => (a.deler[0]!.fra < b.deler[0]!.fra ? -1 : a.deler[0]!.fra > b.deler[0]!.fra ? 1 : a.id < b.id ? -1 : 1));
+      const [beholdt, ...inn] = [...k.serier].sort(forstDel);
       const medlem = new Map(k.medlemmer.map((c) => [c.dato, c]));
       const dekket = (x: IsoDate) => {
         for (const s of k.serier) {
-          const d = delPaa(s.deler, x);
+          const d = delenSomDekker(s.deler, x);
           if (d) return d;
         }
         return undefined;
@@ -474,25 +491,29 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
       };
       let deler = delerAv(forste.dato, siste.dato, innhold);
       if (hale) {
+        // Delene etter den siste registreringen står som de er (en ukentlig del beholder takten).
         const fortsatt = z!.deler.flatMap((d) => {
           const s = delensSlutt(d);
           if (s && s <= siste.dato) return [];
-          return [normaldel(d.fra > siste.dato ? d.fra : addDays(siste.dato, 1), s, d)];
+          const fra = d.fra > siste.dato ? d.fra : addDays(siste.dato, 1);
+          const del = normaldel(fra, s, d);
+          return [d.regel.frekvens === 'dag' ? del : { ...del, anker: d.anker, regel: d.regel }];
         });
         const sist = deler[deler.length - 1]!;
         const [h, ...resten] = fortsatt;
-        if (h && sammeInnhold(h, sist)) deler = [...deler.slice(0, -1), normaldel(sist.fra, h.til, sist), ...resten];
+        if (h && h.regel.frekvens === 'dag' && sammeInnhold(h, sist)) deler = [...deler.slice(0, -1), normaldel(sist.fra, h.til, sist), ...resten];
         else deler = [...deler, ...fortsatt];
       }
-      // Unntakene: de seriene i kjeden har innenfor perioden, unntatt der periodens egen status nå står.
+      // Unntakene: de seriene i kjeden har innenfor perioden (den beholdte serien først), unntatt der en registrering med periodens status nå står.
       const iPerioden = (x: IsoDate) => x >= forste.dato && (!slutt || x <= slutt);
       const kjent = new Map<IsoDate, Pick<Serieunntak, 'dato' | 'art'>>();
-      for (const s of k.serier) for (const u of s.unntak) if (iPerioden(u.dato) && !medlem.has(u.dato) && !kjent.has(u.dato)) kjent.set(u.dato, { dato: u.dato, art: u.art });
-      // Tomme brodager som ikke er dekket av en serie i kjeden, skrives (eller hoppes over der statusen ikke kan stå).
+      for (const s of [beholdt, ...inn]) for (const u of s?.unntak ?? []) if (iPerioden(u.dato) && !medlem.has(u.dato) && !kjent.has(u.dato)) kjent.set(u.dato, { dato: u.dato, art: u.art });
+      // Tomme dager i perioden uten unntak (brodagene, og en dag en serie mangler), til dit seriene er skrevet: de
+      // skrives (eller hoppes over der statusen ikke kan stå).
       const nye: IsoDate[] = [];
       const skrevetTil = k.serier.length ? k.serier.map((s) => s.materialisertTil).sort()[0]! : siste.dato;
       for (let x = forste.dato; x <= siste.dato; x = addDays(x, 1)) {
-        if (medlem.has(x) || kjent.has(x) || dekket(x) || rad.has(x) || x > skrevetTil) continue;
+        if (medlem.has(x) || kjent.has(x) || rad.has(x) || x > skrevetTil) continue;
         const r = reglerFor(x);
         if (r.statuses.find((s) => s.id === status)?.present && dayKind(g.person, x, r) !== 'work') kjent.set(x, { dato: x, art: 'hoppet_over' });
         else nye.push(x);
@@ -519,6 +540,13 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
         inn: inn.map((s) => s.id),
       });
       ut.tommes.push(...inn.map((s) => s.id));
+    }
+    // En serieperiode uten registreringer igjen, skrevet helt ut (alle dagene er unntak), tømmes.
+    const brukt = new Set(g.celler.flatMap((c) => (c.serie ? [c.serie] : [])));
+    for (const s of g.serier) {
+      const slutt = periodensSlutt(s.deler);
+      if (!periodeserier.has(s.id) || brukt.has(s.id) || !slutt || slutt > s.materialisertTil) continue;
+      if (s.deler.some((d) => nabo(d.fra, delensSlutt(d)))) ut.tommes.push(s.id);
     }
   }
   return ut;

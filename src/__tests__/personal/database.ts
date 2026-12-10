@@ -35,11 +35,10 @@ export const PILOT: Omit<RuleSet, 'version' | 'effectiveFrom'> = (() => {
 
 /**
  * Et oppsett slik migrasjonene før fraværsperiodene la det inn (#843): uten
- * `period` på statusene, som `*_personal_fravaersperioder.sql` gir dem i en
- * ny versjon.
+ * valget om ubestemt tid (`indefinite`, før #860 `period`) på statusene.
  */
 export function utenPerioder<T extends { statuses: StatusDefinition[] }>(regler: T): T {
-  return { ...regler, statuses: regler.statuses.map(({ period: _p, ...s }) => s) }
+  return { ...regler, statuses: regler.statuses.map(({ indefinite: _u, ...s }) => s) }
 }
 
 /**

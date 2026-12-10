@@ -4,7 +4,7 @@
  * statuser»): forløpene og pillene alle visningene bruker, tekstene for
  * slutten, hvilke serier som er perioder, avslutningen, og når en ny
  * gjentakelse blir gjort om til en periode. Det samme på serveren prøves i
- * `fravaersperioder.db.test.ts`.
+ * `perioder.db.test.ts`.
  */
 import { describe, expect, it } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
@@ -18,10 +18,10 @@ import {
   endrePeriodeFra,
   gjentakelsesfeilForPeriode,
   iPerioden,
+  kanVaerePeriode,
   kanGjentaPeriode,
   PERIODEMELDING,
   PERIODEREGEL,
-  periodeart,
   periodedeler,
   periodefeil,
   periodeFraRegel,
@@ -31,6 +31,7 @@ import {
   type Fravaersperiode,
 } from '@delt/personal/fravaersperioder'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
+import { ubestemtTid } from '@delt/personal/perioder'
 import type { Seriedel } from '@delt/personal/statusserier'
 import type { IsoDate } from '@delt/personal/types'
 
@@ -136,24 +137,19 @@ describe('periodene', () => {
   const daglig = (x: Partial<Gjentakelse> = {}): Gjentakelse => ({ ...PERIODEREGEL, ...x })
   const del = (fra: IsoDate, x: Partial<Seriedel> = {}): Seriedel => ({ fra, anker: fra, status: S.vacation, regel: PERIODEREGEL, ...x })
 
-  it('Borte kan være på ubestemt tid, Ferie, Ønske om fri, Opplæring og Forskning har til-dato, andre statuser er ingen periode', () => {
-    expect(periodeart(rules, S.away)).toBe('open')
-    expect(periodeart(rules, S.vacation)).toBe('fixed')
-    expect(periodeart(rules, S.wishOff)).toBe('fixed')
-    // #849: også tilstedeværelse og arbeid et annet sted.
-    expect(periodeart(rules, S.training)).toBe('fixed')
-    expect(periodeart(rules, S.research)).toBe('fixed')
-    expect(periodeart(rules, S.homeOffice)).toBeUndefined()
-    expect(periodeart(rules, S.duty1)).toBeUndefined()
+  it('#860: hver status som kan gjentas, lagres som serieperiode; bare Borte kan gjelde på ubestemt tid', () => {
+    expect([S.away, S.vacation, S.wishOff, S.training, S.research, S.homeOffice].every((x) => kanVaerePeriode(rules, x))).toBe(true)
+    // En vakt er også en periode, men som vanlige registreringer dag for dag (ingen serie).
+    expect(kanVaerePeriode(rules, S.duty1)).toBe(false)
+    expect(rules.statuses.filter((x) => ubestemtTid(rules, x.id)).map((x) => x.id)).toEqual([S.away])
   })
 
-  it('oppsettet avviser en periode for en status som bemannes, men godtar Opplæring', () => {
+  it('oppsettet avviser ubestemt tid for en status som bemannes, og et ukjent valg', () => {
     expect(validateRules(rules)).toEqual([])
-    const feil = { ...rules, statuses: rules.statuses.map((s) => (s.id === S.duty1 ? { ...s, period: 'fixed' as const } : s)) }
-    expect(validateRules(feil)).toContain('«Vakt 1» kan ikke registreres som periode: bare statuser som kan gjentas.')
-    expect(validateRules(feil).filter((f) => f.includes('Opplæring'))).toEqual([])
-    const ukjent = { ...rules, statuses: rules.statuses.map((s) => (s.id === S.away ? { ...s, period: 'kanskje' as never } : s)) }
-    expect(validateRules(ukjent)).toContain('«Borte» har ukjent periodevalg.')
+    const feil = { ...rules, statuses: rules.statuses.map((s) => (s.id === S.duty1 ? { ...s, indefinite: true } : s)) }
+    expect(validateRules(feil)).toEqual(['«Vakt 1» kan ikke gjelde på ubestemt tid: bare statuser som kan gjentas.'])
+    const ukjent = { ...rules, statuses: rules.statuses.map((s) => (s.id === S.away ? { ...s, indefinite: 'kanskje' as never } : s)) }
+    expect(validateRules(ukjent)).toEqual(['«Borte» har ukjent valg for ubestemt tid.'])
   })
 
   it('#849: en periode med en status som gjelder arbeidsdager, hopper over helgen og helligdagene; fravær hopper ikke over noe', () => {
@@ -189,12 +185,12 @@ describe('periodene', () => {
   })
 
   it('valideringen: fra i dag, til-dato for Ferie, ikke før fra-datoen eller i dag', () => {
-    expect(periodefeil('fixed', { fra: '2026-12-08', til: '2026-12-10' }, I_DAG)).toBe(PERIODEMELDING.start)
-    expect(periodefeil('fixed', { fra: '2026-12-08', til: '2026-12-10' }, I_DAG, true)).toBeNull()
-    expect(periodefeil('fixed', { fra: I_DAG }, I_DAG)).toBe(PERIODEMELDING.tilMangler)
-    expect(periodefeil('open', { fra: I_DAG }, I_DAG)).toBeNull()
-    expect(periodefeil('open', { fra: '2026-12-12', til: '2026-12-11' }, I_DAG)).toBe(PERIODEMELDING.tilForFra)
-    expect(periodefeil('fixed', { fra: '2026-12-01', til: '2026-12-08' }, I_DAG, true)).toBe(PERIODEMELDING.tilForIDag)
+    expect(periodefeil(false, { fra: '2026-12-08', til: '2026-12-10' }, I_DAG)).toBe(PERIODEMELDING.start)
+    expect(periodefeil(false, { fra: '2026-12-08', til: '2026-12-10' }, I_DAG, true)).toBeNull()
+    expect(periodefeil(false, { fra: I_DAG }, I_DAG)).toBe(PERIODEMELDING.tilMangler)
+    expect(periodefeil(true, { fra: I_DAG }, I_DAG)).toBeNull()
+    expect(periodefeil(true, { fra: '2026-12-12', til: '2026-12-11' }, I_DAG)).toBe(PERIODEMELDING.tilForFra)
+    expect(periodefeil(false, { fra: '2026-12-01', til: '2026-12-08' }, I_DAG, true)).toBe(PERIODEMELDING.tilForIDag)
   })
 
   it('avslutningen slutter dagen før, og sletter alt fra i dag på den første dagen', () => {
@@ -233,13 +229,13 @@ describe('perioder som gjentas (#849, §14.5)', () => {
 
   it('kan bare gjentas innenfor én uke, med 1–12 uker imellom, og slutten etter den første blokken', () => {
     expect([kanGjentaPeriode(p), kanGjentaPeriode({ fra: '2026-12-18', til: '2026-12-21' }), kanGjentaPeriode({ fra: '2026-12-14' })]).toEqual([true, false, false])
-    expect(gjentakelsesfeilForPeriode('fixed', { fra: '2026-12-18', til: '2026-12-21' }, { uker: 2 })).toBe(PERIODEMELDING.blokk)
-    expect(gjentakelsesfeilForPeriode('open', { fra: '2026-12-14' }, { uker: 2 })).toBe(PERIODEMELDING.tilMangler)
-    expect(gjentakelsesfeilForPeriode('fixed', p, { uker: 13, til: '2027-01-01' })).toBe(PERIODEMELDING.uker)
-    expect(gjentakelsesfeilForPeriode('fixed', p, { uker: 2 })).toBe(PERIODEMELDING.gjentasTil)
-    expect(gjentakelsesfeilForPeriode('open', p, { uker: 2 })).toBeNull()
-    expect(gjentakelsesfeilForPeriode('fixed', p, { uker: 2, til: '2026-12-16' })).toBe(PERIODEMELDING.gjentasForTil)
-    expect(gjentakelsesfeilForPeriode('fixed', p, p.gjentas!)).toBeNull()
+    expect(gjentakelsesfeilForPeriode(false, { fra: '2026-12-18', til: '2026-12-21' }, { uker: 2 })).toBe(PERIODEMELDING.blokk)
+    expect(gjentakelsesfeilForPeriode(true, { fra: '2026-12-14' }, { uker: 2 })).toBe(PERIODEMELDING.tilMangler)
+    expect(gjentakelsesfeilForPeriode(false, p, { uker: 13, til: '2027-01-01' })).toBe(PERIODEMELDING.uker)
+    expect(gjentakelsesfeilForPeriode(false, p, { uker: 2 })).toBe(PERIODEMELDING.gjentasTil)
+    expect(gjentakelsesfeilForPeriode(true, p, { uker: 2 })).toBeNull()
+    expect(gjentakelsesfeilForPeriode(false, p, { uker: 2, til: '2026-12-16' })).toBe(PERIODEMELDING.gjentasForTil)
+    expect(gjentakelsesfeilForPeriode(false, p, p.gjentas!)).toBeNull()
   })
 
   it('tekstene sier dagene, takten og slutten', () => {
@@ -305,9 +301,9 @@ describe('en ny gjentakelse som er en periode (Peder 9.12)', () => {
   it('alle hverdager blir en periode med helgene bare der periodene går over fridagene', () => {
     expect(periodeFraRegel(rules, I_DAG, { status: S.vacation }, hverdager(tilDato))).toBeNull()
     expect(periodeFraRegel(brorules, I_DAG, { status: S.vacation }, hverdager(tilDato))).toEqual({ status: S.vacation, fra: I_DAG, til: '2026-12-24' })
-    // Ikke alle arbeidsdagene, annenhver uke, eller en status som ikke kan være periode: står som gjentakelse.
+    // Ikke alle arbeidsdagene, annenhver uke, eller en vakt (perioden er da registreringer dag for dag): står som gjentakelse.
     expect(periodeFraRegel(brorules, I_DAG, { status: S.vacation }, { ...hverdager(tilDato), ukedager: [1, 2, 3] })).toBeNull()
     expect(periodeFraRegel(brorules, I_DAG, { status: S.vacation }, { ...hverdager(tilDato), intervall: 2 })).toBeNull()
-    expect(periodeFraRegel(brorules, I_DAG, { status: S.homeOffice }, { ...PERIODEREGEL, slutt: tilDato })).toBeNull()
+    expect(periodeFraRegel(brorules, I_DAG, { status: S.duty1 }, { ...PERIODEREGEL, slutt: tilDato })).toBeNull()
   })
 })
