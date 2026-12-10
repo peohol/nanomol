@@ -21,7 +21,7 @@ Migrasjonene, i den rekkefølgen trinnene i personal.md §8.11 la dem til:
 | #701 | `*_personal_gjentakelse*.sql`, `*_personal_statusserier.sql`, `*_personal_aktiviteter.sql` m.fl. | Gjentakelsene, gjentakende statuser og felles aktiviteter (egne avsnitt under) |
 | #843 | `*_personal_fravaersperioder.sql` | Fraværsperiodene i oppsettet, omgjøringen av det som i praksis er perioder, og forløpene («Fraværsperioder og forløp» under) |
 | #849 | `*_personal_periodestatuser.sql` | Opplæring og Forskning som perioder, omgjøringen også før i dag, og forløpene over tomme fridager («Fraværsperioder og forløp» under) |
-| #860 ([#861](https://github.com/peohol/nanomol/issues/861), [#865](https://github.com/peohol/nanomol/issues/865)) | `*_personal_generelle_perioder.sql`, `*_personal_konsolider_perioder.sql` | Den felles periodemodellen: ubestemt tid i oppsettet, normaliseringen i alle skrivestiene og forløpene med opplysningene; konsolideringen av eksisterende data med tapskontroll («Den felles periodemodellen» og «Konsolideringen av eksisterende data» under) |
+| #860 ([#861](https://github.com/peohol/nanomol/issues/861), [#862](https://github.com/peohol/nanomol/issues/862), [#865](https://github.com/peohol/nanomol/issues/865)) | `*_personal_generelle_perioder.sql`, `*_personal_endre_perioder.sql`, `*_personal_konsolider_perioder.sql` | Den felles periodemodellen: ubestemt tid i oppsettet, normaliseringen i alle skrivestiene og forløpene med opplysningene; periodeendringen i én transaksjon med bekreftet overtakelse; konsolideringen av eksisterende data med tapskontroll («Den felles periodemodellen», «Periodeendringen» og «Konsolideringen av eksisterende data» under) |
 
 Senere migrasjoner med `personal` i navnet retter eller utvider disse og sier
 selv øverst hva de gjør; de som endrer reglene, er omtalt i avsnittet de
@@ -1199,6 +1199,38 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   normaliseringen lik TypeScript, skrivestiene, unntakene, sammenslåingen,
   angre, Opplæring over helgen og forløpene) og `perioder.test.ts`.
 
+
+### Periodeendringen (#860 B)
+
+`*_personal_endre_perioder.sql` (docs/personal-aktiviteter.md §14,
+A-PER-06).
+
+- **`public.personal_endre_perioder(fagmiljo, endring, valg)`** lagrer en
+  periodeendring fra statusboblen, dra, håndtakene eller markeringen
+  (planen i `_delt/personal/periodeplan.ts`) i én transaksjon: cellene (som
+  `personal_endre_kalender`, med `kladd_ut`/`kladd_inn` som `_med_kladd` for
+  vaktplanansvarlige), kladden (som `personal_endre_kladd`) og seriene
+  (`{art: 'ny', deler, utelat}` eller `{art: 'endre', serie, revisjon,
+  deler, unntak, utelat}`), i den rekkefølgen; ved `endring.angre` seriene
+  først. Hver del går gjennom de vanlige funksjonene, så rettighetene,
+  reglene, kladden, publiseringen, revisjonene og normaliseringen gjelder
+  uendret. Feiler én del, lagres ingenting.
+- **Kontrollene (B1).** En annen medarbeiders celle endres bare når den står i
+  `overtakelser` og `valg.overtakelse = 'bekreft'` (ellers `42501`, også for
+  kollegaer). En egen annen status erstattes bare med `valg.andre =
+  'erstatt'` (`22023`). Cellene og seriene gjelder periodens medarbeider og
+  status; en serie hos en annen medarbeider avvises (`42501`). Med
+  `endring.angre` kan andres celler bare settes tilbake, aldri fjernes uten
+  bekreftet overtakelse, og status- og valgkontrollene gjelder ikke.
+- **Låsene** tas først i den felles rekkefølgen («Låserekkefølgen»):
+  oppsettet, seriene (`for no key update`, etter ID), alle datoene sortert
+  (cellene, kladden og seriene fra i dag til horisonten), kladden. En
+  foreldet revisjon gir `PT409` som ellers, og datoer en serie ikke kan få,
+  `22023` med konfliktene. Svaret er `{oppforinger, kladd?, serier}`.
+- **Klienten**: `src/personal/perioder/periodelagring.ts` (kallet, og angre og
+  gjør om som ett steg) og `periodeendring.ts` (`usePeriodeendring`).
+- **Prøvene**: `periodeendring.db.test.ts`, `personal.samtidighet.test.ts`
+  («når en periodeendring lagres samtidig med en annen endring») og tilgangsmatrisen.
 
 ### Konsolideringen av eksisterende data (#860 E)
 
