@@ -56,9 +56,15 @@ describe('flytting av hele perioden (C1)', () => {
     // Grepet tirsdag (to viste dager inn), sluppet torsdag: starten blir tirsdag (fredag–tirsdag er tre viste dager).
     expect(flytting(p, '2026-12-22', '2026-12-24', utenHelg).nyFra).toBe('2026-12-22')
   })
-  it('sender ikke dagspenn når alle dagene vises', () => {
+  it('sender ikke dagspenn når alle dagene vises før og etter', () => {
     expect(flytting(P, '2026-12-14', '2026-12-15', alle).dagspenn).toBeUndefined()
-    expect(flytting(P, '2026-12-14', '2026-12-15', utenHelg).dagspenn).toBeUndefined()
+    expect(flytting({ ...P, til: '2026-12-16' }, '2026-12-14', '2026-12-16', utenHelg).dagspenn).toBeUndefined()
+  })
+  it('beholder viste dager når en periode uten helg flyttes over en helg', () => {
+    // Mandag–fredag grepet mandag og sluppet onsdag: fem viste dager, onsdag–tirsdag.
+    const op = flytting(P, '2026-12-14', '2026-12-16', utenHelg)
+    expect(op).toMatchObject({ nyFra: '2026-12-16', dagspenn: 5 })
+    expect(flytting(P, '2026-12-14', '2026-12-15', utenHelg).dagspenn).toBe(5)
   })
   it('kan flytte bakover over årsskiftet', () => {
     const p = { ...P, fra: '2027-01-04', til: '2027-01-06' }

@@ -87,15 +87,17 @@ export const referanse = (p: Gestperiode): Periodereferanse => ({
 /**
  * Flyttingen (C1): `grep` er dagen perioden ble grepet, `mal` dagen pekeren
  * står over. Den nye starten er så mange viste dager før `mal` som `grep` lå
- * etter starten. `dagspenn` sendes bare når perioden har dager som ikke vises
- * (fridagene skjult), så varigheten i rutenettet beholdes.
+ * etter starten. `dagspenn` sendes når perioden før eller etter flyttingen
+ * spenner over dager som ikke vises (fridagene skjult), så antallet viste dager
+ * i rutenettet beholdes også når en periode uten helg flyttes over en helg.
  */
 export function flytting(p: Gestperiode & { til: IsoDate }, grep: IsoDate, mal: IsoDate, vises: (d: IsoDate) => boolean): Extract<Periodeoperasjon, { art: 'flytt' }> {
   const foran = Math.max(0, visteDager(p.fra, grep, vises) - 1)
   const nyFra = forskyv(mal, -foran, vises)
   const viste = visteDager(p.fra, p.til, vises)
   const alle = visteDager(p.fra, p.til, () => true)
-  return { art: 'flytt', periode: referanse(p), nyFra, ...(viste > 0 && viste < alle ? { dagspenn: viste } : {}) }
+  const skjulte = viste < alle || visteDager(nyFra, forskyv(nyFra, alle - 1, () => true), vises) < alle
+  return { art: 'flytt', periode: referanse(p), nyFra, ...(viste > 0 && skjulte ? { dagspenn: viste } : {}) }
 }
 
 /**
