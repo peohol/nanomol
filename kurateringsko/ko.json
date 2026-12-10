@@ -1,8 +1,8 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T21:23:43.939Z",
-  "malt_kl": "2026-12-09T06:54:08.392Z",
-  "teller": 132,
+  "oppdatert_kl": "2026-12-10T05:49:15.785Z",
+  "malt_kl": "2026-12-10T05:49:15.785Z",
+  "teller": 133,
   "stoffer": {
     "alprazolam": {
       "stoff": "alprazolam",
@@ -20,7 +20,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -62,7 +62,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 42,
         "redaksjonelle_paneler": 13,
@@ -103,7 +103,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 55,
         "redaksjonelle_paneler": 13,
@@ -144,7 +144,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
@@ -180,7 +180,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
@@ -400,7 +400,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 62,
         "redaksjonelle_paneler": 13,
@@ -531,7 +531,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
@@ -686,7 +686,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 55,
         "redaksjonelle_paneler": 13,
@@ -722,7 +722,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 37,
         "redaksjonelle_paneler": 13,
@@ -858,7 +858,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
@@ -993,7 +993,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
@@ -1217,7 +1217,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
@@ -1327,7 +1327,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -1368,7 +1368,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
@@ -1404,7 +1404,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -1639,7 +1639,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
@@ -1779,7 +1779,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
@@ -1815,7 +1815,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 38,
         "redaksjonelle_paneler": 13,
@@ -1962,7 +1962,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 41,
         "redaksjonelle_paneler": 13,
@@ -2086,7 +2086,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 55,
         "redaksjonelle_paneler": 13,
@@ -2328,7 +2328,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
@@ -2364,7 +2364,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 39,
         "redaksjonelle_paneler": 13,
@@ -2549,7 +2549,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
@@ -2590,7 +2590,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 38,
         "redaksjonelle_paneler": 13,
@@ -2631,7 +2631,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 40,
         "redaksjonelle_paneler": 13,
@@ -2667,7 +2667,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -2812,7 +2812,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -2848,7 +2848,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
@@ -3050,7 +3050,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 42,
         "redaksjonelle_paneler": 13,
@@ -3291,7 +3291,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 61,
         "redaksjonelle_paneler": 13,
@@ -3332,7 +3332,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
@@ -3373,7 +3373,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
@@ -3409,7 +3409,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 40,
         "redaksjonelle_paneler": 13,
@@ -3549,7 +3549,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
@@ -3585,7 +3585,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -3777,7 +3777,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
@@ -3887,7 +3887,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
@@ -3991,7 +3991,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 40,
         "redaksjonelle_paneler": 13,
@@ -4166,7 +4166,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
@@ -4282,7 +4282,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
@@ -4318,7 +4318,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
@@ -4546,7 +4546,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -4650,7 +4650,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 69.1,
+        "poeng": 69.4,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-04.",
@@ -4658,7 +4658,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -4706,7 +4706,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 42,
         "redaksjonelle_paneler": 13,
@@ -4908,7 +4908,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
@@ -5031,7 +5031,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
@@ -5072,7 +5072,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
@@ -5113,7 +5113,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 59,
         "redaksjonelle_paneler": 13,
@@ -5154,7 +5154,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
@@ -5195,7 +5195,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 35,
         "redaksjonelle_paneler": 13,
@@ -5236,7 +5236,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
@@ -5284,7 +5284,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
@@ -5399,7 +5399,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
@@ -5635,7 +5635,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
@@ -7038,7 +7038,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
@@ -7074,13 +7074,13 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-08T04:49:09.514Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
-        "elementer": 21,
+        "elementer": 50,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 8,
-        "referanser": 8,
-        "elementer_uten_kilde": 3
+        "paneler_med_innhold": 13,
+        "referanser": 16,
+        "elementer_uten_kilde": 5
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7223,7 +7223,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-08T04:49:09.514Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -7264,7 +7264,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-08T04:49:09.514Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -7306,7 +7306,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T01:21:53.111Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
@@ -8842,7 +8842,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
@@ -9119,7 +9119,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
@@ -9254,7 +9254,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
@@ -9487,7 +9487,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 59,
         "redaksjonelle_paneler": 13,
@@ -9529,7 +9529,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
@@ -9571,7 +9571,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -9612,7 +9612,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
@@ -9694,7 +9694,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 36,
         "redaksjonelle_paneler": 13,
@@ -9735,7 +9735,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -9776,7 +9776,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 40,
         "redaksjonelle_paneler": 13,
@@ -9818,7 +9818,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 33,
         "redaksjonelle_paneler": 13,
@@ -9859,7 +9859,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
@@ -9930,17 +9930,11 @@
     "maprotilin": {
       "stoff": "maprotilin",
       "navn": "Maprotilin",
-      "status": "klar",
+      "status": "reservert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 374.3,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "3 av 13 redaksjonelle seksjoner er tomme.",
-          "1 av 42 elementer har ingen kilde."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-09T06:32:08.395Z",
@@ -9951,21 +9945,47 @@
         "referanser": 109,
         "elementer_uten_kilde": 1
       },
-      "reservasjon": null,
-      "forsok": 0,
+      "reservasjon": {
+        "oppgave": "maprotilin-0133",
+        "okt": "kurateringsko/okt/20261210-054900",
+        "modus": "de_novo",
+        "reservert_kl": "2026-12-10T05:49:15.785Z",
+        "fornyet_kl": "2026-12-10T05:49:15.785Z",
+        "frist_kl": "2026-12-10T08:49:15.785Z",
+        "fase": null,
+        "jobbgren": "kuratorjobb/maprotilin-0133",
+        "kurateringsgren": "kuratering/maprotilin-0133",
+        "pr": null,
+        "gren": null,
+        "kunnskapsgrense": null
+      },
+      "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
       "blokkeringer": [],
       "sist_kuratert": null,
-      "siste_kjoring": null,
+      "siste_kjoring": {
+        "oppgave": "maprotilin-0133",
+        "okt": "kurateringsko/okt/20261210-054900",
+        "startet_kl": "2026-12-10T05:49:15.785Z",
+        "avsluttet_kl": null,
+        "utfall": "reservert"
+      },
       "aktiv": true,
       "historikk": [
         {
           "kl": "2026-10-27T22:26:02.816Z",
           "hendelse": "oppdaget",
           "melding": "Nytt stoff i stoffregisteret."
+        },
+        {
+          "kl": "2026-12-10T05:49:15.785Z",
+          "hendelse": "reservert",
+          "oppgave": "maprotilin-0133",
+          "okt": "kurateringsko/okt/20261210-054900",
+          "melding": "Forsøk 1, de_novo."
         }
       ]
     },
@@ -10234,7 +10254,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 38,
         "redaksjonelle_paneler": 13,
@@ -10275,7 +10295,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
@@ -10317,7 +10337,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 32,
         "redaksjonelle_paneler": 13,
@@ -10359,7 +10379,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-09T06:54:09.001Z",
+        "kl": "2026-12-10T05:49:16.362Z",
         "side": true,
         "elementer": 31,
         "redaksjonelle_paneler": 13,
@@ -10484,215 +10504,6 @@
       },
       "besvart_commit": "41826eed35cbe2998a96cdca0ab70b3ae9e1797d",
       "sist_brukt_kl": "2026-12-07T21:59:12.034Z"
-    },
-    "kurateringsko/okt/20261207-170600": {
-      "ider": [
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "reserver-1",
-        "sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
-          "handling": "reserver",
-          "utfall": "ingen_oppgave",
-          "melding": "1 kuratering pågår allerede (lisinopril til 2026-12-07T20:00:31.436Z); høyst 1 om gangen.",
-          "behandlet_kl": "2026-12-07T17:03:59.911Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47874077616",
-          "ko": {
-            "oppdatert_kl": "2026-12-07T17:03:59.911Z",
-            "malt_kl": "2026-12-07T08:36:40.979Z",
-            "antall": {
-              "klar": 88,
-              "reservert": 1,
-              "fagarbeid_ferdig": 0,
-              "venter_godkjenning": 1,
-              "sammenslatt": 0,
-              "publisert": 26,
-              "blokkert": 2,
-              "utenfor": 1
-            },
-            "aktive": [
-              {
-                "stoff": "lisinopril",
-                "oppgave": "lisinopril-0100",
-                "okt": "kurateringsko/okt/20261207-130238",
-                "frist_kl": "2026-12-07T20:00:31.436Z",
-                "fase": "Grenen åpnet"
-              }
-            ],
-            "holdes_tilbake": null,
-            "neste": [
-              {
-                "stoff": "telmisartan",
-                "modus": "de_novo",
-                "poeng": 396,
-                "grunner": [
-                  "De novo-kuratering i runden som gjelder.",
-                  "Aldri kuratert.",
-                  "Ingen kuratering å regne alderen fra.",
-                  "5 av 13 redaksjonelle seksjoner er tomme.",
-                  "3 av 20 elementer har ingen kilde."
-                ],
-                "tidligst_kl": null
-              },
-              {
-                "stoff": "amlodipin",
-                "modus": "de_novo",
-                "poeng": 395.6,
-                "grunner": [
-                  "De novo-kuratering i runden som gjelder.",
-                  "Aldri kuratert.",
-                  "Ingen kuratering å regne alderen fra.",
-                  "5 av 13 redaksjonelle seksjoner er tomme.",
-                  "3 av 21 elementer har ingen kilde."
-                ],
-                "tidligst_kl": null
-              },
-              {
-                "stoff": "atenolol",
-                "modus": "de_novo",
-                "poeng": 395.6,
-                "grunner": [
-                  "De novo-kuratering i runden som gjelder.",
-                  "Aldri kuratert.",
-                  "Ingen kuratering å regne alderen fra.",
-                  "5 av 13 redaksjonelle seksjoner er tomme.",
-                  "3 av 21 elementer har ingen kilde."
-                ],
-                "tidligst_kl": null
-              },
-              {
-                "stoff": "diltiazem",
-                "modus": "de_novo",
-                "poeng": 395.6,
-                "grunner": [
-                  "De novo-kuratering i runden som gjelder.",
-                  "Aldri kuratert.",
-                  "Ingen kuratering å regne alderen fra.",
-                  "5 av 13 redaksjonelle seksjoner er tomme.",
-                  "3 av 21 elementer har ingen kilde."
-                ],
-                "tidligst_kl": null
-              },
-              {
-                "stoff": "furosemid",
-                "modus": "de_novo",
-                "poeng": 395.6,
-                "grunner": [
-                  "De novo-kuratering i runden som gjelder.",
-                  "Aldri kuratert.",
-                  "Ingen kuratering å regne alderen fra.",
-                  "5 av 13 redaksjonelle seksjoner er tomme.",
-                  "3 av 21 elementer har ingen kilde."
-                ],
-                "tidligst_kl": null
-              },
-              {
-                "stoff": "irbesartan",
-                "modus": "de_novo",
-                "poeng": 395.6,
-                "grunner": [
-                  "De novo-kuratering i runden som gjelder.",
-                  "Aldri kuratert.",
-                  "Ingen kuratering å regne alderen fra.",
-                  "5 av 13 redaksjonelle seksjoner er tomme.",
-                  "3 av 21 elementer har ingen kilde."
-                ],
-                "tidligst_kl": null
-              },
-              {
-                "stoff": "kandesartan",
-                "modus": "de_novo",
-                "poeng": 395.6,
-                "grunner": [
-                  "De novo-kuratering i runden som gjelder.",
-                  "Aldri kuratert.",
-                  "Ingen kuratering å regne alderen fra.",
-                  "5 av 13 redaksjonelle seksjoner er tomme.",
-                  "3 av 21 elementer har ingen kilde."
-                ],
-                "tidligst_kl": null
-              },
-              {
-                "stoff": "lerkanidipin",
-                "modus": "de_novo",
-                "poeng": 395.6,
-                "grunner": [
-                  "De novo-kuratering i runden som gjelder.",
-                  "Aldri kuratert.",
-                  "Ingen kuratering å regne alderen fra.",
-                  "5 av 13 redaksjonelle seksjoner er tomme.",
-                  "3 av 21 elementer har ingen kilde."
-                ],
-                "tidligst_kl": null
-              },
-              {
-                "stoff": "losartan",
-                "modus": "de_novo",
-                "poeng": 395.6,
-                "grunner": [
-                  "De novo-kuratering i runden som gjelder.",
-                  "Aldri kuratert.",
-                  "Ingen kuratering å regne alderen fra.",
-                  "5 av 13 redaksjonelle seksjoner er tomme.",
-                  "3 av 21 elementer har ingen kilde."
-                ],
-                "tidligst_kl": null
-              },
-              {
-                "stoff": "metoprolol",
-                "modus": "de_novo",
-                "poeng": 395.6,
-                "grunner": [
-                  "De novo-kuratering i runden som gjelder.",
-                  "Aldri kuratert.",
-                  "Ingen kuratering å regne alderen fra.",
-                  "5 av 13 redaksjonelle seksjoner er tomme.",
-                  "3 av 21 elementer har ingen kilde."
-                ],
-                "tidligst_kl": null
-              }
-            ],
-            "til_gjennomgang": [
-              {
-                "stoff": "hydroklortiazid",
-                "gren": "142f0483-c4ca-4e90-99f7-acc018ba4886",
-                "grenstatus": "klar",
-                "status": "venter_godkjenning"
-              }
-            ],
-            "blokkert": [
-              {
-                "stoff": "metamfetamin",
-                "blokkeringer": [
-                  {
-                    "kode": "uten_fagside",
-                    "grunn": "Stoffet har ingen publisert fagside å kuratere.",
-                    "kl": "2026-10-14T04:50:43.758Z",
-                    "kilde": "system"
-                  }
-                ]
-              },
-              {
-                "stoff": "okskarbazepin",
-                "blokkeringer": [
-                  {
-                    "kode": "agent",
-                    "grunn": "Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.",
-                    "kl": "2026-10-17T14:52:49.441Z",
-                    "kilde": "agent"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      "besvart_commit": "2646793104b0518d265deef1d3d44b63b57cbe8d",
-      "sist_brukt_kl": "2026-12-07T17:03:59.911Z"
     },
     "kurateringsko/okt/20261207-205300": {
       "ider": [
@@ -10921,6 +10732,60 @@
       },
       "besvart_commit": "ee3c704ec6178c57a87cebc76e9f29a1d75dc401",
       "sist_brukt_kl": "2026-12-09T10:27:54.039Z"
+    },
+    "kurateringsko/okt/20261210-054900": {
+      "ider": [
+        "reserver-1"
+      ],
+      "siste": {
+        "id": "reserver-1",
+        "sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
+        "svar": {
+          "versjon": 1,
+          "foresporsel_id": "reserver-1",
+          "foresporsel_sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
+          "handling": "reserver",
+          "utfall": "ok",
+          "melding": "maprotilin er reservert til 2026-12-10T08:49:15.785Z.",
+          "behandlet_kl": "2026-12-10T05:49:15.785Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48482407615",
+          "oppgave": {
+            "oppgave": "maprotilin-0133",
+            "stoff": "maprotilin",
+            "navn": "Maprotilin",
+            "modus": "de_novo",
+            "forsok": 1,
+            "frist_kl": "2026-12-10T08:49:15.785Z",
+            "jobbgren": "kuratorjobb/maprotilin-0133",
+            "kurateringsgren": "kuratering/maprotilin-0133",
+            "pr": null,
+            "gren": null,
+            "gjenoppta": null,
+            "sist_kuratert": null,
+            "maal": {
+              "kl": "2026-12-09T06:32:08.395Z",
+              "side": true,
+              "elementer": 42,
+              "redaksjonelle_paneler": 13,
+              "paneler_med_innhold": 10,
+              "referanser": 109,
+              "elementer_uten_kilde": 1
+            },
+            "prioritet": {
+              "poeng": 374.3,
+              "grunner": [
+                "De novo-kuratering i runden som gjelder.",
+                "Aldri kuratert.",
+                "Ingen kuratering å regne alderen fra.",
+                "3 av 13 redaksjonelle seksjoner er tomme.",
+                "1 av 42 elementer har ingen kilde."
+              ]
+            }
+          }
+        }
+      },
+      "besvart_commit": null,
+      "sist_brukt_kl": "2026-12-10T05:49:15.785Z"
     }
   }
 }

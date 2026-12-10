@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-09T21:23:43.939Z",
-  "malt_kl": "2026-12-09T06:54:08.392Z",
+  "oppdatert_kl": "2026-12-10T05:49:15.785Z",
+  "malt_kl": "2026-12-10T05:49:15.785Z",
   "antall": {
-    "klar": 73,
-    "reservert": 0,
+    "klar": 72,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
@@ -11,22 +11,18 @@
     "blokkert": 1,
     "utenfor": 1
   },
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "maks_aktive": 3,
+  "aktive": [
     {
       "stoff": "maprotilin",
-      "modus": "de_novo",
-      "poeng": 374.3,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "3 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 42 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "maprotilin-0133",
+      "okt": "kurateringsko/okt/20261210-054900",
+      "frist_kl": "2026-12-10T08:49:15.785Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "tramadol",
       "modus": "de_novo",
@@ -139,6 +135,19 @@
         "Ingen kuratering å regne alderen fra.",
         "2 av 13 redaksjonelle seksjoner er tomme.",
         "1 av 39 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "lsd",
+      "modus": "de_novo",
+      "poeng": 366.7,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "2 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 37 elementer har ingen kilde."
       ],
       "tidligst_kl": null
     }
