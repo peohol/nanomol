@@ -16,7 +16,7 @@
  * geometrien og datoene.
  */
 import { addDays } from '@delt/personal/dates'
-import type { Periodeoperasjon, Periodereferanse } from '@delt/personal/periodeplan.ts'
+import type { Periodeoperasjon, Periodereferanse } from '@delt/personal/periodeplan'
 import type { IsoDate } from '@delt/personal/types'
 
 export type Gestart = 'flytt' | 'start' | 'slutt' | 'markering'

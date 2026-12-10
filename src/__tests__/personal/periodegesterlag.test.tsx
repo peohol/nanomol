@@ -11,7 +11,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_STATUSES } from '@delt/personal/catalog'
-import type { Periodeoperasjon, Periodeplan } from '@delt/personal/periodeplan.ts'
+import { PERIODESPERRE, type Periodeoperasjon, type Periodeplan } from '@delt/personal/periodeplan'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 
 vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => ({ today: '2026-12-10' }) }))
@@ -57,7 +57,7 @@ let klikket: (p: string, d: string) => void
 const plan = (op: Periodeoperasjon, ekstra: Partial<Periodeplan> = {}): Periodeplan => {
   const fra = op.art === 'flytt' ? op.nyFra : op.art === 'kanter' ? op.fra : '2026-12-14'
   const til = op.art === 'kanter' ? op.til : op.art === 'flytt' ? DAGER[DAGER.indexOf(op.nyFra) + 2]! : fra
-  return { operasjon: op, valg: {}, resultat: { fra, til, dager: 3 }, sammenslaas: [], andre: [], overtakelser: [], fylles: [], udekket: [], netto: [], tidskonflikter: [], sperret: [], trengerValg: [], endring: { operasjon: op }, ...ekstra }
+  return { operasjon: op, valg: {}, resultat: { fra, til, dager: 3, datoer: [] }, sammenslaas: [], andre: [], overtakelser: [], fylles: [], udekket: [], netto: [], tidskonflikter: [], sperret: [], trengerValg: [], endring: {} as Periodeplan['endring'], ...ekstra }
 }
 
 function Rutenett() {
@@ -221,6 +221,15 @@ describe('dra hele perioden (C1)', () => {
     peker('pointermove', window, midtI('2026-12-14'), radY('a'))
     expect(document.querySelector('[data-periodeloft]')?.hasAttribute('data-sperret')).toBe(true)
     expect(document.querySelector('[data-periodedatoer]')?.textContent).toContain('Datoer før i dag kan ikke endres.')
+  })
+
+  it('viser ikke en sperre som går over av seg selv (datoene hentes) som «kan ikke»', () => {
+    forhandsvis.mockImplementation((op: Periodeoperasjon) => plan(op, { sperret: [PERIODESPERRE.hentes] }))
+    render(<Rutenett />)
+    peker('pointerdown', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
+    peker('pointermove', window, midtI('2026-12-19'), radY('a'))
+    expect(document.querySelector('[data-periodeloft]')?.hasAttribute('data-sperret')).toBe(false)
+    expect(document.querySelector('[data-periodedatoer]')?.textContent).not.toContain(PERIODESPERRE.hentes.grunn)
   })
 
   it('en periode på ubestemt tid flyttes ikke med musen', () => {

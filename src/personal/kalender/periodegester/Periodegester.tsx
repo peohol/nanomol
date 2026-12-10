@@ -31,7 +31,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { datospenn } from '@delt/personal/forlop'
-import type { Periodeoperasjon, Periodeplan } from '@delt/personal/periodeplan.ts'
+import { PERIODESPERRE, type Periodeoperasjon, type Periodeplan } from '@delt/personal/periodeplan'
 import type { IsoDate, Person, StatusDefinition } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { StatusIkon } from '../deler'
@@ -53,6 +53,9 @@ export interface Periodeinnganger {
   /** D viser allerede en dialog; ingen ny gest begynner. */
   opptatt?: boolean
 }
+
+/** Sperrer som går over av seg selv (datoene eller serien hentes): ikke «kan ikke», bare vent. Som i periodeflyten (D). */
+const FORBIGAENDE: ReadonlySet<string> = new Set([PERIODESPERRE.hentes.grunn, PERIODESPERRE.serien.grunn])
 
 /** Den presise pekeren som gestene krever (mus, styreflate, penn med sveving). */
 const FIN = '(hover: hover) and (pointer: fine)'
@@ -348,7 +351,8 @@ export function Periodegester({
       if (andre) merknader.push(`${andre} ${andre === 1 ? 'dag har' : 'dager har'} en annen status`)
       if (plan?.overtakelser.length) merknader.push(`Overtar ${plan.overtakelser.length} ${plan.overtakelser.length === 1 ? 'vakt' : 'vakter'}`)
       if (plan?.udekket.length) merknader.push(`${plan.udekket.length} ${plan.udekket.length === 1 ? 'plass blir' : 'plasser blir'} udekket`)
-      const sperret = feil ?? (plan?.sperret[0] ? `${plan.sperret[0].grunn} ${plan.sperret[0].hva}`.trim() : undefined)
+      const sperre = plan?.sperret.find((x) => !FORBIGAENDE.has(x.grunn))
+      const sperret = feil ?? (sperre ? `${sperre.grunn} ${sperre.hva}`.trim() : undefined)
       const kant = aktiv.art === 'slutt' ? (ny ? ny.x + ny.b : undefined) : ny?.x
       settVis({
         art: aktiv.art,
