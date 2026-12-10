@@ -78,8 +78,8 @@ interface Boks {
   h: number
 }
 
-/** Forløpet fra del A, med feltene A legger til (serien, unntakene og blokken). */
-type Forlopet = NonNullable<ReturnType<Cellehandlinger['forlop']>> & { serie?: string; unntak?: readonly IsoDate[]; blokk?: IsoDate }
+/** Forløpet fra del A (med serien og unntakene), og blokken i en periode som gjentas når den er kjent. */
+type Forlopet = NonNullable<ReturnType<Cellehandlinger['forlop']>> & { blokk?: IsoDate }
 
 /** Cellen et element står i: medarbeideren, datoen og knappen, bare i radene med gestene. */
 function cellenVed(el: EventTarget | null): { person: string; dag: IsoDate; knapp: HTMLElement } | null {
