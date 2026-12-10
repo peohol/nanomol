@@ -24,6 +24,10 @@
 --      nå er tatt inn i perioden (nøyaktig samme status, ikke låst og ikke
 --      fra en aktivitet; bare annen merknad eller annet klokkeslett). Et
 --      slettet eller utelatt unntak og en annen status fylles aldri inn;
+--    - en serie uten slutt (en gjentakelse som «alle arbeidsdager», eller en
+--      periode på ubestemt tid) beholder delene sine: regelen, slutten og
+--      innholdet; bare starten kan flyttes bakover. En gjentakelse blir aldri
+--      en periode med helgene skrevet inn;
 --    - ingen serie slettes, og revisjonssporet (`statusseriehistorikk`) har
 --      alle radene det hadde;
 --    - kladden og publiseringene er uendret;
@@ -91,6 +95,18 @@ begin
   from personal.statusseriehistorikk h
   join personal.statusserier x on x.id = h.serie_id
   where x.fagmiljo_id = konsolider_perioder.fagmiljo;
+
+  -- Seriene uten slutt: gjentakelser og perioder på ubestemt tid. Delene står,
+  -- bortsett fra at starten kan flyttes bakover der en periode forlenges.
+  create temporary table if not exists konsolidering_apne on commit drop as
+  select d.serie_id, d.til, d.status_id, d.fra_min, d.til_min, d.merknad, d.regel
+  from personal.statusseriedeler d with no data;
+  delete from pg_temp.konsolidering_apne;
+  insert into pg_temp.konsolidering_apne
+  select d.serie_id, d.til, d.status_id, d.fra_min, d.til_min, d.merknad, d.regel
+  from personal.statusseriedeler d
+  join personal.statusserier x on x.id = d.serie_id
+  where x.fagmiljo_id = konsolider_perioder.fagmiljo and personal.seriens_siste(x.id) is null;
 
   kladd_for := personal.konsolidering_avtrykk_kladd(konsolider_perioder.fagmiljo);
   publisert_for := personal.konsolidering_avtrykk_publisert(konsolider_perioder.fagmiljo);
@@ -178,6 +194,19 @@ begin
         where (h.serie_id, h.revisjon, h.hendelse, h.dato, h.deler, h.unntak)
           is not distinct from (f.serie_id, f.revisjon, f.hendelse, f.dato, f.deler, f.unntak)
       )
+    ), 0),
+    'ubestemt_endret', nullif((
+      select count(*) from (
+        (select * from pg_temp.konsolidering_apne
+         except all
+         select d.serie_id, d.til, d.status_id, d.fra_min, d.til_min, d.merknad, d.regel
+         from personal.statusseriedeler d where d.serie_id in (select a.serie_id from pg_temp.konsolidering_apne a))
+        union all
+        (select d.serie_id, d.til, d.status_id, d.fra_min, d.til_min, d.merknad, d.regel
+         from personal.statusseriedeler d where d.serie_id in (select a.serie_id from pg_temp.konsolidering_apne a)
+         except all
+         select * from pg_temp.konsolidering_apne)
+      ) y
     ), 0),
     'kladd', case when personal.konsolidering_avtrykk_kladd(konsolider_perioder.fagmiljo) is distinct from kladd_for then 1 end,
     'publisert', case when personal.konsolidering_avtrykk_publisert(konsolider_perioder.fagmiljo) is distinct from publisert_for then 1 end

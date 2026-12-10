@@ -216,6 +216,36 @@ describe('vernet mot tap', () => {
     expect(avvik).toMatchObject({ spor_borte: expect.any(Number) })
   })
 
+  it('stopper når en serie uten slutt får andre deler (en gjentakelse gjort om til en periode)', async () => {
+    const start = mandag(200)
+    const serie = await p.somServer(async (tx) => {
+      await tx.query("select set_config('personal.serieoperasjon', 'ja', true)")
+      const { rows } = await tx.query<{ id: string }>(
+        `insert into personal.statusserier (fagmiljo_id, medarbeider_id, materialisert_til) values ($1, $2, personal.seriehorisont($1)) returning id`,
+        [p.S, id('Sanna Myhre')],
+      )
+      await tx.query(`insert into personal.statusseriedeler (serie_id, fra, anker, status_id, regel) values ($1, $2, $2, $3, $4)`, [
+        rows[0]!.id,
+        start,
+        S_ID.homeOffice,
+        JSON.stringify({ frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'aldri' } }),
+      ])
+      return rows[0]!.id
+    })
+    expect(
+      await medNormalisering(`begin
+        update personal.statusseriedeler d set regel = '${JSON.stringify(PERIODEREGEL)}' where d.serie_id = '${serie}';
+        return 0; end;`),
+    ).toMatchObject({ ubestemt_endret: 2 })
+    // Starten bakover er lov.
+    expect(
+      await medNormalisering(`begin
+        update personal.statusseriedeler d set fra = d.fra - 7, anker = d.anker - 7 where d.serie_id = '${serie}' and d.fra = '${start}';
+        return 0; end;`),
+    ).toBeNull()
+    await p.somServer((tx) => tx.query('delete from personal.statusserier where id = $1', [serie]))
+  })
+
   it('stopper når kladden endres', async () => {
     expect(await medNormalisering(`begin update personal.kladdceller c set merknad = 'Annet' where c.fagmiljo_id = fagmiljo; return 1; end;`)).toMatchObject({ kladd: 1 })
   })
@@ -275,6 +305,10 @@ describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
   let fortid: string
   let for_: Set<string>
   let sammendrag: Sammendrag
+  let apen: string
+  let apneDeler: string
+  const deler = async (serie: string) =>
+    (await p.db.query<{ d: string }>(`select string_agg(concat_ws('|', fra, til, anker, status_id, regel), ',' order by fra) as d from personal.statusseriedeler where serie_id = $1`, [serie])).rows[0]!.d
 
   beforeAll(async () => {
     man = mandag(140)
@@ -295,6 +329,23 @@ describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
     await direkte('Jonas Vik', [addDays(man, 3), addDays(man, 4)], S_ID.vacation)
     // 6. Hjemmekontor med en arbeidsdag uten status imellom: brytes.
     await direkte('Emil Østby', [man, addDays(man, 1), addDays(man, 3)], S_ID.homeOffice)
+    // 7. En gjentakelse alle arbeidsdager uten slutt (fra før #860, rett i databasen): ingen periode.
+    apen = await p.somServer(async (tx) => {
+      await tx.query("select set_config('personal.serieoperasjon', 'ja', true)")
+      const { rows } = await tx.query<{ id: string }>(
+        `insert into personal.statusserier (fagmiljo_id, medarbeider_id, materialisert_til) values ($1, $2, personal.seriehorisont($1)) returning id`,
+        [p.S, id('Fredrik Solvik')],
+      )
+      await tx.query(`insert into personal.statusseriedeler (serie_id, fra, anker, status_id, regel) values ($1, $2, $2, $3, $4)`, [
+        rows[0]!.id,
+        man,
+        S_ID.homeOffice,
+        JSON.stringify({ frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'aldri' } }),
+      ])
+      await tx.query(`select personal.skriv_statusserie(x, $2, x.materialisert_til, '{}', true, null, null, '{}') from personal.statusserier x where x.id = $1`, [rows[0]!.id, man])
+      return rows[0]!.id
+    })
+    apneDeler = await deler(apen)
     for_ = await innholdet()
     sammendrag = await p.somServer((tx) => konsolider(tx))
   })
@@ -311,6 +362,12 @@ describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
     expect(await perioder('Ida Strand')).toEqual([])
     expect(await perioder('Jonas Vik')).toEqual([`${man}..${addDays(man, 1)}|${S_ID.vacation}|`, `${addDays(man, 3)}..${addDays(man, 4)}|${S_ID.vacation}|`])
     expect(await perioder('Emil Østby')).toEqual([`${man}..${addDays(man, 1)}|${S_ID.homeOffice}|`])
+  })
+
+  it('lar en gjentakelse alle arbeidsdager uten slutt stå som gjentakelse, uten helgene', async () => {
+    expect(await deler(apen)).toBe(apneDeler)
+    const helg = (await p.db.query<{ n: number }>(`select count(*)::int as n from personal.oppforinger where serie = $1 and extract(isodow from dato) > 5`, [apen])).rows[0]!.n
+    expect(helg).toBe(0)
   })
 
   it('er tapsfri: alt innhold står, og det som er nytt, er bare helgene i periodene', async () => {
