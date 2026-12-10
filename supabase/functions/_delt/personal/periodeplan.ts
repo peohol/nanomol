@@ -4,7 +4,7 @@ import { addDays, diffDays, eachDay, formatDateNo, weekdayIndex } from './dates.
 import { broDag, datospenn, forlopRundt, kortDato, type Kjent } from './forlop.ts';
 import { blokkenPaa, endrePeriodeFra, fraIDag, iPerioden, kanIkkeStaa, PERIODEMELDING, PERIODEREGEL, periodedeler, somPeriode, type Fravaersperiode, type Periodegjentakelse } from './fravaersperioder.ts';
 import { erForekomst } from './gjentakelse.ts';
-import { merknadsfeilVedSammenslaaing, slaaSammenMerknader, ubestemtTid } from './perioder.ts';
+import { overlappsinnhold, ubestemtTid, type Overlappsvalg } from './perioder.ts';
 import { fordelEndring, sammeSomErstattet, type Gjeldende, type Kladd, type Kladdcelle } from './kladd.ts';
 import { ownChangeBlocker } from './own.ts';
 import { dayKind, outsideEmployment } from './people.ts';
@@ -42,6 +42,8 @@ import type { CalendarEntry, IsoDate, PlannerState, Role, RuleSet, TimeRange } f
  *   det flere plasser og ikke entydig hvem som skal gi fra seg sin, velges
  *   aldri en kollega: dagen står i `sperret` til den er avgjort for seg.
  * - `tidskonflikter`: to ulike klokkeslett samme dag; ett må velges.
+ * - `merknadskonflikter`: to ulike merknader samme dag; én må velges (hver
+ *   dag beholder sin egen merknad, tillegg 2 til kontrakten).
  *
  * Uten et valg som trengs, regnes konsekvensene som om brukeren erstatter og
  * bekrefter (det fulle utfallet), og valget står i `trengerValg`. Med et
@@ -87,7 +89,9 @@ export interface Periodevalg {
   /** Andres vakter: bekreft overtakelsen, eller behold dem som unntak. */
   overtakelse?: 'bekreft' | 'behold';
   /** Ulike klokkeslett samme dato: behold det som står, eller bruk det nye. */
-  tid?: 'eksisterende' | 'ny';
+  tid?: Overlappsvalg;
+  /** Ulike merknader samme dato: behold den som står, eller bruk den nye. */
+  merknad?: Overlappsvalg;
 }
 
 /** En egen annen status som overlapper. */
@@ -174,10 +178,12 @@ export interface Periodeplan {
   /** Per medarbeider og vakttype. */
   netto: Periodenetto[];
   tidskonflikter: { dato: IsoDate; eksisterende: TimeRange; ny: TimeRange }[];
+  /** To ulike merknader samme dato (valget `merknad`). */
+  merknadskonflikter: { dato: IsoDate; eksisterende: string; ny: string }[];
   /** Det som ikke kan gjøres: tom når planen kan lagres. */
   sperret: Periodesperre[];
   /** Valgene brukeren må ta før lagring; tom (og `sperret` tom) = lagres direkte. */
-  trengerValg: ('andre' | 'overtakelse' | 'tid')[];
+  trengerValg: ('andre' | 'overtakelse' | 'tid' | 'merknad')[];
   endring: Periodeendring;
 }
 
@@ -558,7 +564,6 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
 
   const andreValg = valg.andre ?? 'erstatt';
   const overValg = valg.overtakelse ?? 'bekreft';
-  const tidValg = valg.tid ?? 'ny';
   const fjernes = new Set<string>();
   const nye: CalendarEntry[] = [];
   /** Forekomstene serien skriver (bare i forhåndsvisningen; serien skriver dem selv). */
@@ -569,6 +574,7 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
   const overtakelser: Periodeovertakelse[] = [];
   const fylles: Periodeplan['fylles'] = [];
   const tidskonflikter: Periodeplan['tidskonflikter'] = [];
+  const merknadskonflikter: Periodeplan['merknadskonflikter'] = [];
   const sammen: Periodereferanse[] = [];
   const utelat: IsoDate[] = [];
   const datoer: IsoDate[] = [];
@@ -627,20 +633,15 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
       overtakelser.push({ dato: d, status: S, fra: h.personId, til: M, ...revisjonAv(h) });
     }
 
-    // Innholdet: en lik status ved siden av slås sammen, uten at noe går tapt.
+    // Innholdet: en lik status ved siden av slås sammen, uten at noe går tapt (hver dag beholder sin merknad).
     let innhold: Innhold = { ...(m.tid ? { tid: m.tid } : {}), ...(m.merknad ? { merknad: m.merknad } : {}) };
     if (cur && cur.statusId === S && !egen) {
       sammen.push(periodeFor(state, cur));
       if (!t.redigering) {
-        const merknad = slaaSammenMerknader(cur.note, innhold.merknad);
-        let tid = cur.time ?? innhold.tid;
-        if (cur.time && innhold.tid && !sammeTid(cur.time, innhold.tid)) {
-          tidskonflikter.push({ dato: d, eksisterende: cur.time, ny: innhold.tid });
-          tid = tidValg === 'eksisterende' ? cur.time : innhold.tid;
-        }
-        innhold = { ...(tid ? { tid } : {}), ...(merknad ? { merknad } : {}) };
-        const merknadsfeil = merknadsfeilVedSammenslaaing(cur.note, innhold.merknad);
-        if (merknadsfeil) sperret.push({ dato: d, grunn: `${formatDateNo(d)}: ${merknadsfeil}`, hva: 'Kort ned en av merknadene.' });
+        const o = overlappsinnhold({ status: S, ...(cur.time ? { tid: cur.time } : {}), ...(cur.note ? { merknad: cur.note } : {}) }, { status: S, ...innhold }, valg);
+        if (o.konflikter.tid) tidskonflikter.push({ dato: d, ...o.konflikter.tid });
+        if (o.konflikter.merknad) merknadskonflikter.push({ dato: d, ...o.konflikter.merknad });
+        innhold = { ...(o.innhold.tid ? { tid: o.innhold.tid } : {}), ...(o.innhold.merknad ? { merknad: o.innhold.merknad } : {}) };
       }
       // Serien tar en lik registrering med seg (del A); med det nye klokkeslettet endres cellen først.
       if (serielag && (cur.locked || cur.activity)) {
@@ -675,10 +676,11 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
       continue;
     }
     if (serielag) {
-      // En lik registrering serien tar med seg: endre cellen først når det nye klokkeslettet skal gjelde.
-      if (cur && cur.statusId === S && innhold.tid && !sammeTid(innhold.tid, cur.time)) {
+      // En lik registrering serien tar med seg: endre cellen først når det nye klokkeslettet eller den nye
+      // merknaden skal gjelde (det som står, velger serveren med valget).
+      if (cur && cur.statusId === S && ((innhold.tid && !sammeTid(innhold.tid, cur.time)) || (innhold.merknad && innhold.merknad !== cur.note))) {
         fjernes.add(cur.id);
-        nye.push({ ...cur, time: innhold.tid });
+        nye.push({ ...cur, ...(innhold.tid ? { time: innhold.tid } : {}), ...(innhold.merknad ? { note: innhold.merknad } : {}) });
       }
       if (!cur || cur.statusId !== S) serienye.push({ id: newId('p'), ...draft, ruleVersion: rules.version });
       continue;
@@ -742,6 +744,7 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
   if (andre.length && !valg.andre) trengerValg.push('andre');
   if ((overtakelser.length || flerePlasser) && !valg.overtakelse) trengerValg.push('overtakelse');
   if (tidskonflikter.length && !valg.tid) trengerValg.push('tid');
+  if (merknadskonflikter.length && !valg.merknad) trengerValg.push('merknad');
 
   const sorterteDatoer = [...new Set(datoer)].sort();
   const resultat = { ...t.resultat, dager: sorterteDatoer.length, datoer: sorterteDatoer };
@@ -771,6 +774,7 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
     udekket,
     netto: netto(state, neste, berorte, today),
     tidskonflikter,
+    merknadskonflikter,
     sperret: unikSperre(sperret),
     trengerValg,
     endring: { operasjon: op, medarbeider: M, status: S, celler, kladdUt, kladd, serier, overtakelser },

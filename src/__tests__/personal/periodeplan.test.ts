@@ -9,7 +9,6 @@ import './hjelp'
 import { added, d, makeState } from './fixtures'
 import { STATUS_IDS as S } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
-import { slaaSammenMerknader } from '@delt/personal/perioder'
 import { beskrivPeriodeendring, delerFraDager, erUendret, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { entryAt } from '@delt/personal/rules'
@@ -163,24 +162,29 @@ describe('egne andre statuser', () => {
 })
 
 describe('like statuser og opplysningene', () => {
-  it('slår sammen merknader samme dag uten dubletter', () => {
-    expect(slaaSammenMerknader('A', 'B')).toBe('A · B')
-    expect(slaaSammenMerknader('A · B', 'B')).toBe('A · B')
-    expect(slaaSammenMerknader(undefined, 'B')).toBe('B')
-    expect(slaaSammenMerknader(null, null)).toBeUndefined()
-  })
-
-  it('beholder en eksisterende merknad og gir ulike klokkeslett samme dag som et valg', () => {
+  it('gir ulike klokkeslett og ulike merknader samme dag som valg, og slår aldri sammen merknader', () => {
     let s = makeState()
     s = added(s, d('f1', TIR, S.duty1, { note: 'Telefon', time: { start: 480, end: 720 } }))
     const op: Periodeoperasjon = { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: MAN, til: ONS, merknad: 'Kurs', tid: { start: 600, end: 840 } }
     const p = plan(s, op)
     expect(p.tidskonflikter).toEqual([{ dato: TIR, eksisterende: { start: 480, end: 720 }, ny: { start: 600, end: 840 } }])
-    expect(p.trengerValg).toEqual(['tid'])
+    expect(p.merknadskonflikter).toEqual([{ dato: TIR, eksisterende: 'Telefon', ny: 'Kurs' }])
+    expect(p.trengerValg).toEqual(['tid', 'merknad'])
+    expect(kanLagres(p)).toBe(false)
     expect(p.sammenslaas).toEqual([expect.objectContaining({ fra: TIR, til: TIR })])
-    const n = etter(s, plan(s, op, { tid: 'eksisterende' }))
-    expect(entryAt(n, 'f1', TIR)).toMatchObject({ note: 'Telefon · Kurs', time: { start: 480, end: 720 } })
+    const n = etter(s, plan(s, op, { tid: 'eksisterende', merknad: 'eksisterende' }))
+    expect(entryAt(n, 'f1', TIR)).toMatchObject({ note: 'Telefon', time: { start: 480, end: 720 } })
     expect(entryAt(n, 'f1', MAN)).toMatchObject({ note: 'Kurs', time: { start: 600, end: 840 } })
+    const m = etter(s, plan(s, op, { tid: 'eksisterende', merknad: 'ny' }))
+    expect(entryAt(m, 'f1', TIR)).toMatchObject({ note: 'Kurs', time: { start: 480, end: 720 } })
+  })
+
+  it('gir en dag uten merknad den nye, og lar dagens merknad stå når den nye perioden ikke har noen', () => {
+    const s = added(added(makeState(), d('f1', MAN, S.duty1)), d('f1', TIR, S.duty1, { note: 'Telefon' }))
+    const p = plan(s, { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: MAN, til: ONS, merknad: 'Kurs' })
+    expect(p.trengerValg).toEqual(['merknad'])
+    const n = etter(s, plan(s, { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: MAN, til: ONS, merknad: 'Kurs' }, { merknad: 'eksisterende' }))
+    expect([MAN, TIR, ONS].map((x) => entryAt(n, 'f1', x)?.note)).toEqual(['Kurs', 'Telefon', 'Kurs'])
   })
 
   it('en ny periode uten opplysninger visker ikke ut det som står', () => {

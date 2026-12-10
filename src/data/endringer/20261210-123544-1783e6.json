@@ -1,0 +1,17 @@
+{
+  "id": "20261210-123544-1783e6",
+  "semver": "patch",
+  "opprettet": "2026-12-10T12:35:44Z",
+  "sammendrag": "Hver dag i en periode beholder sin egen merknad",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Når en periode legges over en dag med den samme statusen, slås merknadene ikke lenger sammen. Dagen beholder sin egen merknad, og har den ingen, får den periodens.",
+    "Har dagen en annen merknad enn perioden, velger du én gang for alle datoene om merknaden som står, skal beholdes, eller om den nye skal gjelde."
+  ]
+}
