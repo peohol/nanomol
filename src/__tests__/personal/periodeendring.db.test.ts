@@ -265,6 +265,25 @@ describe('en periode som serie', () => {
     expect((await celler(man, fre)).filter((o) => o.medarbeider === A()).map((o) => o.status)).toEqual(uke(man).map(() => S_ID.vacation))
   })
 
+  it('en serieperiode som får starten flyttet bakover, skriver de nye dagene før den gamle starten (#863/#864)', async () => {
+    const M = id('Noor Aasen')
+    const [man, tir, ons, tor] = uke(mandag(84))
+    const til = addDays(ons, 9)
+    const ny = (await se('adminB', ons, til, 'planner')).plan({ art: 'sett', medarbeider: M, status: S_ID.vacation, fra: ons, til })
+    expect(ny.sperret).toEqual([])
+    expect(kanLagres(ny)).toBe(true)
+    await lagre('adminB', ny)
+    const [s] = await serier(M)
+    expect(s?.deler[0]?.fra).toBe(ons)
+    const v = await se('adminB', man, tor, 'planner')
+    const plan = v.plan({ art: 'kanter', periode: { medarbeider: M, status: S_ID.vacation, fra: ons, til, serie: s!.id }, fra: man, til })
+    expect(kanLagres(plan)).toBe(true)
+    await lagre('adminB', plan)
+    const [etter] = await serier(M)
+    expect(etter?.deler[0]?.fra).toBe(man)
+    expect((await celler(man, tor)).filter((o) => o.medarbeider === M).map((o) => [o.dato, o.status])).toEqual([man, tir, ons, tor].map((d) => [d, S_ID.vacation]))
+  })
+
   it('beholder merknaden og klokkeslettet per dag med et valg, og avviser ulike merknader uten valg på serveren (tillegg 2)', async () => {
     const C_ = C()
     const [man, tir, ons, , fre] = uke(mandag(84))
@@ -343,5 +362,35 @@ describe('kladden', () => {
     } finally {
       await settPublisertTil(p, ALT_PUBLISERT)
     }
+  })
+})
+
+describe('en periode inntil videre (#863/#864)', () => {
+  it('får starten flyttet bakover og skriver de nye dagene før den gamle starten', async () => {
+    // Borte på ubestemt tid i Sandkasse, som migrasjonen gir OUS Klinisk farmakologi (sist i fila: oppsettet gjelder fra i dag).
+    await p.somServer(async (tx) => {
+      const { rows } = await tx.query<{ regler: { statuses: { id: string }[] } }>('select regler from personal.oppsett where fagmiljo_id = $1 order by versjon desc limit 1', [p.S])
+      const regler = { ...rows[0]!.regler, statuses: rows[0]!.regler.statuses.map((s) => (s.id === S_ID.away ? { ...s, indefinite: true } : s)) }
+      await tx.query(
+        `insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
+         select fagmiljo_id, versjon + 1, greatest(personal.i_dag(fagmiljo_id), gjelder_fra), tidssone, arbeidsaar_start, skjul_helg, $2
+         from personal.oppsett where fagmiljo_id = $1 order by versjon desc limit 1`,
+        [p.S, JSON.stringify(regler)],
+      )
+    })
+    const M = id('Noor Aasen')
+    const [man, tir, ons, tor] = uke(mandag(112))
+    const ny = (await se('adminB', ons, tor, 'planner')).plan({ art: 'sett', medarbeider: M, status: S_ID.away, fra: ons })
+    expect(ny.sperret).toEqual([])
+    await lagre('adminB', ny)
+    const borte = async () => (await serier(M)).find((x) => x.deler[0]?.status === S_ID.away)
+    const s = await borte()
+    expect([s?.deler[0]?.fra, s?.deler.at(-1)?.til]).toEqual([ons, undefined])
+    const plan = (await se('adminB', man, tor, 'planner')).plan({ art: 'kanter', periode: { medarbeider: M, status: S_ID.away, fra: ons, serie: s!.id }, fra: man })
+    expect(kanLagres(plan)).toBe(true)
+    await lagre('adminB', plan)
+    const etter = await borte()
+    expect([etter?.deler[0]?.fra, etter?.deler.at(-1)?.til]).toEqual([man, undefined])
+    expect((await celler(man, tor)).filter((o) => o.medarbeider === M).map((o) => [o.dato, o.status])).toEqual([man, tir, ons, tor].map((d) => [d, S_ID.away]))
   })
 })
