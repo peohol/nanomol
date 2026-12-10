@@ -1,0 +1,14 @@
+{
+  "id": "20261210-080527-fd1b44",
+  "semver": "patch",
+  "opprettet": "2026-12-10T08:05:27Z",
+  "sammendrag": "Sikkerhetskopien regner trafikken per døgn og viser hvilke tabeller som endrer seg",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Når en natt har uteblitt, regner sikkerhetskopien trafikken ut av Supabase per døgn i stedet for å regne to døgn som ett. Loggen viser også hvor mange nye biter hver tabell ga."
+  ],
+  "utenVarsel": true
+}

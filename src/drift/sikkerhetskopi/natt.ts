@@ -26,6 +26,17 @@ import { MOTTAKER, offentligNokkel, sammeMottakere } from './signatur'
 import type { S3 } from './s3'
 
 const logg = lagLogg('nattens kopi')
+
+/**
+ * Trafikken ut av Supabase regnet til ett døgn. En kopi henter det som er
+ * endret siden forrige kopi; er det mer enn et døgn siden (en natt uteble),
+ * deles det på døgnene som gikk. Under et døgn regnes det som ett døgn, så en
+ * ekstra kopi samme dag ikke ganges opp.
+ */
+export function perDogn(hentet: number, forrige: string, laget: string): number {
+  const dogn = (new Date(laget).getTime() - new Date(forrige).getTime()) / (24 * 3600 * 1000)
+  return dogn > 1 ? hentet / dogn : hentet
+}
 const mb = (b: number) => `${(b / 1000 ** 2).toFixed(1)} MB`
 
 /** De offentlige age-nøklene kopiene krypteres til; en privat nøkkel her stopper jobben. */
@@ -112,7 +123,7 @@ export async function kjorNatt(valg: NattValg): Promise<Nattrapport> {
       nyeMottakere,
       forlenget,
       rydding: { ...ryddet, stopp: plan.stopp, ukjente: plan.ukjente.length },
-      forbruk: forbruk(igjen, vanlig ? k.hentet : 0, valg.s3.kall, vanlig),
+      forbruk: forbruk(igjen, vanlig ? perDogn(k.hentet, forrige!.signatur.laget, laget) : 0, valg.s3.kall, vanlig),
     }
   } finally {
     rmSync(ut, { recursive: true, force: true })

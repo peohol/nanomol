@@ -38,6 +38,8 @@ import { lagSigneringsnokler, signer, type Delfil } from '../drift/sikkerhetskop
 import { summerAv } from '../drift/sikkerhetskopi/kopi'
 import { KVOTER, LAGER, OPPBEVARING_DOGN, PREFIKS } from '../drift/sikkerhetskopi/drift'
 import { gyldigVersjon } from '../drift/sikkerhetskopi/referanse'
+import { perDogn } from '../drift/sikkerhetskopi/natt'
+import { nyePerTabell } from '../drift/sikkerhetskopi/deler'
 import { FalskS3 } from './hjelp/falskS3'
 import { bech32 } from '../drift/sikkerhetskopi/nokler'
 
@@ -363,6 +365,18 @@ describe('lageret med lås og versjoner', () => {
   it('godtar versjonene produksjonen oppgir, også med et tillegg i bildenavnet', () => {
     for (const v of ['v2.199.0', '1.100.0', '17.6.1.166', 'v1.100.1-version.1', 'v1.2.3-rc.2']) expect(gyldigVersjon(v), v).toBe(true)
     for (const v of ['', 'latest', 'v1', 'v1.2.3-', 'v1.2.3 ; rm', 'v1.2.3-a..b', '../v1.2.3']) expect(gyldigVersjon(v), v).toBe(false)
+  })
+
+  it('regner trafikken til ett døgn også når en natt uteble', () => {
+    expect(perDogn(100, '2026-12-09T02:15:00Z', '2026-12-10T02:15:00Z')).toBe(100)
+    expect(perDogn(100, '2026-12-08T02:15:00Z', '2026-12-10T02:15:00Z')).toBe(50)
+    // En ekstra kopi samme dag ganges ikke opp.
+    expect(perDogn(100, '2026-12-10T01:15:00Z', '2026-12-10T02:15:00Z')).toBe(100)
+  })
+
+  it('oppsummerer de nye bitene per tabell, flest først', () => {
+    expect(nyePerTabell(['a.x', 'b.y', 'a.x', 'c.z', 'b.y', 'a.x'])).toBe('a.x 3, b.y 2, c.z 1')
+    expect(nyePerTabell(['a.x', 'b.y', 'c.z', 'c.z'], 1)).toBe('c.z 2, 2 andre 2')
   })
 
   it('har oppbevaringstiden som i planen', () => {

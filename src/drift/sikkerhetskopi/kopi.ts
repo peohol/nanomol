@@ -87,6 +87,7 @@ import {
   delteTabellerSql,
   henteskript,
   nyeBiter,
+  nyePerTabell,
   sekvensSql,
   tilbakeskript,
   type Bit,
@@ -746,6 +747,7 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
     const kjente = valg.kjente ?? new Map<string, Delfil>()
     const nye = nyeBiter(plan.map((p) => ({ ...p, identitet: p.b.identitet })), new Set(kjente.keys()))
     logg(`${plan.length} biter i ${delte.length} tabeller; ${nye.length} nye, ${plan.length - nye.length} finnes alt i lageret`)
+    if (nye.length) logg(`nye biter per tabell: ${nyePerTabell(nye.map((n) => n.t.tabell))}`)
     const hentetBiter = await hentBiter(valg.dbUrl, bilde.navn, nye, valg.ut, valg.mottakere, skrevet)
     const deler = [...new Map(plan.map(({ b }) => [b.identitet, hentetBiter.get(b.identitet) ?? kjente.get(b.identitet)!])).values()]
     const sekvensnavn = [...new Set(delte.flatMap((t) => t.sekvenser))]
