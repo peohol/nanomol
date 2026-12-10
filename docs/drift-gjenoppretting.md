@@ -207,6 +207,15 @@ Jobben `.github/workflows/sikkerhetskopi.yml` tar kopien hver natt klokka
 utsette et planlagt tidspunkt i mange timer eller droppe det, så jobben har
 også reservetidspunktene 03:45 og 05:15 UTC. Det første tidspunktet som
 kommer, tar døgnets kopi (UTC); de andre finner den i lageret og lar den være.
+Det samme gjør modus `natt`, så en egen utløser kan starte døgnets kopi
+(`workflow_dispatch` med `modus=natt`) uten å ta en kopi til. 9.12.2026 kom
+bare to av åtte planlagte kjøringer, og begge mange timer for sent. Derfor
+startes `natt` (02:15 UTC) og `tilsyn` (06:45 UTC) også av en planlagt
+Claude-oppgave i Nanomol Dev, som bare kaller `workflow_dispatch`.
+
+Versjonene av Auth og Storage i produksjonen kan ha et tillegg i navnet
+(`v1.100.1-version.1`, 9.12.2026). Referansen godtar det, så lenge bildet
+med nøyaktig det navnet finnes (`gyldigVersjon` i `referanse.ts`).
 
 **Hvor kopien lages.** Ikke på GitHubs maskin: GitHub gir ingen
 databehandleravtale på en personlig konto ([databehandlere.md](databehandlere.md)

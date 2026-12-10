@@ -190,9 +190,10 @@ async function main(argv: string[]): Promise<void> {
     if (process.env[I_STOCKHOLM] !== 'stockholm') {
       // Kopien av produksjonen lages aldri på GitHubs maskiner, bare på maskinen i Stockholm
       // (docs/sikkerhetskopi-personvern.md). Her bygges bare referansen, en ren Supabase uten data, som trenger Docker.
-      if (process.env.GITHUB_EVENT_NAME === 'schedule') {
-        // Arbeidsflyten har flere nattlige tidspunkter, fordi GitHub kan utsette eller droppe et planlagt
-        // tidspunkt; det første som kommer, tar døgnets kopi, og de andre lar den være.
+      if (process.env.MODUS === 'natt' || process.env.GITHUB_EVENT_NAME === 'schedule') {
+        // Døgnets kopi (modus `natt`) kan startes flere ganger: GitHub kan utsette eller droppe et planlagt
+        // tidspunkt, så det finnes flere, og en egen utløser kan starte den samme. Den første tar døgnets kopi,
+        // de andre lar den være.
         settTrinn('lageret')
         const { s3 } = await apneLager()
         const dagens = dagensKopi(await lesLageret(s3, offentligNokkel(signeringsnokkel())), new Date())

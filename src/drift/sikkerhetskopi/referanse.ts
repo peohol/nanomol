@@ -23,11 +23,15 @@ import type { Fingeravtrykk } from './tilpasninger'
 /** Det referansen ikke trenger: bare databasen, Auth og Storage (med det de selv avhenger av) startes. */
 const UTEN = 'studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit,realtime'
 
-/** En versjon slik produksjonen oppgir den (`v2.199.0`, `1.100.0`, `17.6.1.166`); alt annet stopper før noe startes. */
-const gyldig = (v: string) => /^v?\d+(\.\d+){1,3}$/.test(v)
+/**
+ * En versjon slik produksjonen oppgir den (`v2.199.0`, `1.100.0`,
+ * `17.6.1.166`, og med et tillegg som bildet har i navnet,
+ * `v1.100.1-version.1`); alt annet stopper før noe startes.
+ */
+export const gyldigVersjon = (v: string) => /^v?\d+(\.\d+){1,3}(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$/.test(v)
 
 export function lagReferanseMedVersjoner(versjoner: { auth: string; storage: string; postgres: string }): Fingeravtrykk {
-  for (const [tjeneste, v] of Object.entries(versjoner)) if (!gyldig(v)) throw new OffentligStopp(`Ukjent versjon for ${tjeneste}: «${v}».`)
+  for (const [tjeneste, v] of Object.entries(versjoner)) if (!gyldigVersjon(v)) throw new OffentligStopp(`Ukjent versjon for ${tjeneste}: «${v}».`)
   const mappe = mkdtempSync(join(tmpdir(), 'ousfar-referanse-'))
   const cli = (...a: string[]) =>
     execFileSync('npx', [...SUPABASE_CLI, ...a, '--workdir', mappe], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })

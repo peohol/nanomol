@@ -37,6 +37,7 @@ import {
 import { lagSigneringsnokler, signer, type Delfil } from '../drift/sikkerhetskopi/signatur'
 import { summerAv } from '../drift/sikkerhetskopi/kopi'
 import { KVOTER, LAGER, OPPBEVARING_DOGN, PREFIKS } from '../drift/sikkerhetskopi/drift'
+import { gyldigVersjon } from '../drift/sikkerhetskopi/referanse'
 import { FalskS3 } from './hjelp/falskS3'
 import { bech32 } from '../drift/sikkerhetskopi/nokler'
 
@@ -357,6 +358,11 @@ describe('lageret med lås og versjoner', () => {
     // Ikke etter en kjøring der alle bitene var nye; tallene står likevel.
     expect(forbruk([], 0, { A: 0, B: grense('B'), C: grense('C') }, false)).toMatchObject({ varsler: [], kall: { B: grense('B'), C: grense('C') } })
     expect(kalltekst({ A: 3, B: 2, C: 1 })).toBe(`Kall mot kopilageret: 2 i klasse B (av ${KVOTER.kallDag.B} per døgn uten kostnad), 1 i klasse C (av ${KVOTER.kallDag.C} per døgn uten kostnad); 3 i klasse A (uten kostnad).`)
+  })
+
+  it('godtar versjonene produksjonen oppgir, også med et tillegg i bildenavnet', () => {
+    for (const v of ['v2.199.0', '1.100.0', '17.6.1.166', 'v1.100.1-version.1', 'v1.2.3-rc.2']) expect(gyldigVersjon(v), v).toBe(true)
+    for (const v of ['', 'latest', 'v1', 'v1.2.3-', 'v1.2.3 ; rm', 'v1.2.3-a..b', '../v1.2.3']) expect(gyldigVersjon(v), v).toBe(false)
   })
 
   it('har oppbevaringstiden som i planen', () => {

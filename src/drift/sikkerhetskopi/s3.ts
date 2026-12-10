@@ -160,7 +160,7 @@ export class S3 {
     const tekst = await svar.text().catch(() => '')
     const kode = felt(tekst, 'Code') ?? ''
     const melding = felt(tekst, 'Message') ?? ''
-    if (svar.status === 403 && /cap exceeded/i.test(`${kode} ${melding}`)) throw new Kallgrense(hva)
+    if (svar.status === 403 && /cap.?exceeded/i.test(`${kode} ${melding}`)) throw new Kallgrense(hva)
     throw new S3Feil(svar.status, kode, `${hva}: ${svar.status} ${kode} ${melding}`.trim())
   }
 
