@@ -903,10 +903,45 @@ describe('hovedmenyen', () => {
     rett.verdi = { ...ARKITEKT, arbeidsfagmiljo: kf, funksjoner: [{ funksjon: 'personal', fagmiljo: 'kf' }] }
     act(() => meldChatstatus({ finnes: true, mobilApen: false, uleste: 0 }))
     const meny = (render(<Hovedmeny />), await apneMenyen())
-    const alle = listene(meny).flatMap((l) => ikonene(l))
+    // Endringsloggen nederst står dempet i gråtoner (#867), utenfor fargeregelen.
+    const alle = listene(meny)
+      .filter((l) => !l.closest('[data-nederst]'))
+      .flatMap((l) => ikonene(l))
     expect(alle).toHaveLength(9)
     forventHverSinFarge(alle)
     for (const navn of ['Apputvikling', 'Administrasjon']) forventHverSinFarge(listene(await gaaTil(meny, navn)).flatMap((l) => ikonene(l)))
+  })
+
+  it('har endringsloggen med versjonen helt nederst og dempet, og den åpner loggen (#867)', async () => {
+    const { VERSJON } = await import('../data/endringslogg')
+    const { lyttEtterEndringslogg } = await import('../components/endringsloggvisning')
+    render(<Hovedmeny />)
+    const meny = await apneMenyen()
+    const nederst = listene(meny).at(-1)!
+    expect(nederst.closest('.menyavsnitt')!.hasAttribute('data-nederst')).toBe(true)
+    expect(navnene(nederst)).toEqual(['Endringslogg'])
+    const valg = within(nederst).getByRole('button', { name: `Endringslogg versjon ${VERSJON}` })
+    expect(valg.querySelector('.menyvalg__merke')!.textContent).toBe(`v${VERSJON}`)
+    const apnet: (string | null)[] = []
+    const slutt = lyttEtterEndringslogg((v) => apnet.push(v))
+    try {
+      await userEvent.click(valg)
+      expect(apnet).toEqual([null])
+      // Hovedmenyen lukkes, med fokus tilbake til knappen.
+      expect(meny.getAttribute('data-apen')).toBe('nei')
+      expect(document.activeElement).toBe(menyknapp())
+    } finally {
+      slutt()
+    }
+  })
+
+  it('har endringsloggen også for en vanlig bruker', async () => {
+    rolle.verdi = 'user'
+    rett.verdi = INGEN_RETTIGHETER
+    systemarkitekt.verdi = false
+    render(<Hovedmeny />)
+    const meny = await apneMenyen()
+    expect(navnene(listene(meny).at(-1)!)).toEqual(['Endringslogg'])
   })
 
   it('erstatter innholdet med undermenyen, med Tilbake og Lukk, uten nye steg i historikken, og åpnes igjen der den sto', async () => {

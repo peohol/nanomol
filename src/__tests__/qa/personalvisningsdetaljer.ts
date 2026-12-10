@@ -24,7 +24,12 @@
  *   sidelengs (lyst og mørkt tema);
  * - E9 årsvisningen fortsetter over årsskiftet: «Neste» viser begynnelsen av
  *   neste år (januar), «Forrige» slutten av året før (desember), og T går
- *   tilbake til i år (#781).
+ *   tilbake til i år (#781);
+ * - E10 visningsområdet i årsvisningen (#859): håndtaket under rammen gjør
+ *   radene for aktiviteter og medarbeidere opptil tre ganger høyere (ikke
+ *   tidsradene, som står fast når rutenettet ruller loddrett), og et drag i
+ *   tidsradene zoomer (ned: bredere kolonner) med dagen under pekeren og
+ *   panorerer sidelengs; begge huskes på enheten etter ny innlasting.
  *
  * Et testmiljø har bare syntetiske medarbeidere uten konto, og dermed uten
  * profilbilde (personal_grunnlag gir bildet bare for aktive medlemmer, #700,
@@ -554,6 +559,136 @@ try {
     return ut.join('; ')
   })
 
+  await epunkt('E10 radhøyden i håndtaket under rammen og zoom/panorering i tidsradene, husket på enheten (#859)', async () => {
+    gjeldende = admin
+    await admin.setViewportSize({ width: 1440, height: 900 })
+    const nokler = ['personal.kalender.ar.radhoyde', 'personal.kalender.ar.kolonnebredde']
+    await admin.evaluate((n: string[]) => n.forEach((k) => localStorage.removeItem(k)), nokler)
+    await tilKalenderen(admin)
+    await visning(admin, 'å')
+    /** Høydene på tidsradene og den første medarbeiderraden, bredden på en dag og hvor tidsradene står i rammen. */
+    const mal = () =>
+      admin.evaluate(() => {
+        const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+        const hode = [...ramme.querySelectorAll<HTMLElement>('thead tr')].map((r) => r.getBoundingClientRect().height)
+        const rad = ramme.querySelector<HTMLElement>('tbody tr:not(.kalakt)')!.getBoundingClientRect().height
+        const akt = ramme.querySelector<HTMLElement>('tbody tr.kalakt')?.getBoundingClientRect().height ?? null
+        // Bredden uten kantene (ukegrensen er tykkere).
+        const dag = ramme.querySelector<HTMLElement>('[data-dato-hode]:not(.ukestart)')!.clientWidth
+        // Cellene står fast (sticky), ikke radene selv.
+        const topp = ramme.querySelector<HTMLElement>('[data-dato-hode]')!.getBoundingClientRect().top - ramme.getBoundingClientRect().top
+        return { hode, rad, akt, dag, topp, rull: ramme.scrollTop, hoyde: ramme.style.getPropertyValue('--helar-hoyde'), bredde: ramme.style.getPropertyValue('--helar-bredde') }
+      })
+    const for_ = await mal()
+    const ut: string[] = [`før: rad ${for_.rad} px, dag ${for_.dag} px`]
+
+
+    // Håndtaket står under rammen (og rullefeltet), ikke over kanten.
+    const handtak = admin.locator('.helar__flate > .kanthandtak')
+    const plass = await admin.evaluate(() => ({
+      h: document.querySelector('.helar__flate > .kanthandtak')!.getBoundingClientRect().toJSON(),
+      r: document.querySelector('.helar__ramme')!.getBoundingClientRect().toJSON(),
+    }))
+    krev(plass.h.top >= plass.r.bottom - 0.5, `håndtaket (topp ${plass.h.top}) står over rammens bunn (${plass.r.bottom})`)
+    await handtak.scrollIntoViewIfNeeded()
+    const hb = (await handtak.boundingBox())!
+    await admin.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2)
+    await admin.mouse.down()
+    for (let i = 1; i <= 12; i++) await admin.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2 + i * 60)
+    await admin.mouse.up()
+    await vent(300)
+    const hoy = await mal()
+    krev(hoy.hoyde === '3', `radhøyden etter draget: ${hoy.hoyde}`)
+    krev(hoy.rad >= 2.8 * for_.rad, `raden er ${hoy.rad} px, var ${for_.rad} px`)
+    if (for_.akt !== null) krev(hoy.akt! >= 2.8 * for_.akt, `aktivitetsraden er ${hoy.akt} px, var ${for_.akt} px`)
+    krev(hoy.hode.every((h: number, i: number) => Math.abs(h - for_.hode[i]!) < 0.5), `tidsradene endret høyde: ${for_.hode.join('/')} → ${hoy.hode.join('/')}`)
+    ut.push(`høyde 3: rad ${hoy.rad} px, tidsrader ${hoy.hode.join('/')} px`)
+    // Rullet helt ned står tidsradene fortsatt øverst i rammen.
+    await admin.evaluate(() => {
+      const r = document.querySelector<HTMLElement>('.helar__ramme')!
+      r.scrollTop = r.scrollHeight
+      r.scrollIntoView({ block: 'center' })
+    })
+    await vent(200)
+    const nede = await mal()
+    krev(nede.rull > 0, 'rutenettet ruller ikke loddrett med høye rader (for få medarbeidere i Sandkasse?)')
+    krev(Math.abs(nede.topp - for_.topp) < 1.5, `tidsradene står ${nede.topp} px ned i rammen etter rulling, ${for_.topp} px før`)
+    await bilde(admin, 'e10-hoye-rader-rullet')
+    await admin.evaluate(() => (document.querySelector<HTMLElement>('.helar__ramme')!.scrollTop = 0))
+
+    // Zoom: dra ned fra i dag; dagen blir stående under pekeren.
+    const idag = admin.locator('.helar__dato.idag')
+    await idag.scrollIntoViewIfNeeded()
+    const ib = (await idag.boundingBox())!
+    const x = ib.x + ib.width / 2
+    const y = ib.y + ib.height / 2
+    await admin.mouse.move(x, y)
+    await admin.mouse.down()
+    for (let i = 1; i <= 10; i++) await admin.mouse.move(x, y + i * 15)
+    await admin.mouse.up()
+    await vent(300)
+    const zoom = await mal()
+    krev(Math.abs(Number(zoom.bredde) - Math.E) < 0.05, `zoomen etter 150 px ned: ${zoom.bredde}`)
+    // Ingen død sone: dagen blir bredere i takt med zoomen fra standardbredden (kanten regnes ikke med).
+    krev(Math.abs(zoom.dag / for_.dag - Math.E) < 0.05, `dagen er ${zoom.dag} px, var ${for_.dag} px (faktor ${Math.E.toFixed(2)})`)
+    const etter = (await idag.boundingBox())!
+    krev(etter.x <= x && x <= etter.x + etter.width, `i dag (${etter.x}–${etter.x + etter.width}) står ikke under pekeren (${x})`)
+    krev((await admin.locator('.kalender .rutenett--helar').count()) > 0, 'draget åpnet dagen i stedet for å zoome')
+    ut.push(`zoom ${zoom.bredde}: dag ${zoom.dag} px, i dag under pekeren`)
+    await bilde(admin, 'e10-zoomet')
+
+    // Panorering: dra 300 px til venstre i ukeraden; året følger pekeren.
+    const rull = () => admin.evaluate(() => document.querySelector<HTMLElement>('.helar__ramme')!.scrollLeft)
+    const r0 = await rull()
+    const uke = (await admin.locator('.helar__uke.denne-uka').boundingBox())!
+    await admin.mouse.move(uke.x + 20, uke.y + uke.height / 2)
+    await admin.mouse.down()
+    for (let i = 1; i <= 10; i++) await admin.mouse.move(uke.x + 20 - i * 30, uke.y + uke.height / 2)
+    await admin.mouse.up()
+    await vent(300)
+    const r1 = await rull()
+    krev(Math.abs(r1 - r0 - 300) < 3, `rullet ${r1 - r0} px etter 300 px drag`)
+    krev((await admin.locator('.kalender .rutenett--helar').count()) > 0, 'draget åpnet uka i stedet for å panorere')
+    ut.push(`panorert ${r1 - r0} px`)
+
+    // Husket på enheten etter ny innlasting.
+    await admin.reload()
+    await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+    await tilKalenderen(admin)
+    await visning(admin, 'å')
+    const igjen = await mal()
+    krev(igjen.hoyde === '3' && Math.abs(Number(igjen.bredde) - Math.E) < 0.05, `etter innlasting: høyde ${igjen.hoyde}, bredde ${igjen.bredde}`)
+    await admin.emulateMedia({ colorScheme: 'dark' })
+    await vent(500)
+    await bilde(admin, 'e10-husket-moerkt')
+    await admin.emulateMedia({ colorScheme: 'light' })
+    await admin.evaluate((n: string[]) => n.forEach((k) => localStorage.removeItem(k)), nokler)
+    ut.push('husket etter innlasting')
+    await admin.reload()
+    await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+    await tilKalenderen(admin)
+    await visning(admin, 'å')
+    // Til slutt, med standardstørrelsene igjen: uten peker (berøringsskjerm) står ikke «+» i aktivitetsraden, og dagen er standardcellen bred, som før zoomen.
+    const cdp = await admin.context().newCDPSession(admin)
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+    await vent(300)
+    const beroring = await admin.evaluate(() => {
+      const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+      const prove = document.createElement('div')
+      prove.style.width = 'var(--kal-helar-celle)'
+      ramme.append(prove)
+      const celle = prove.getBoundingClientRect().width
+      prove.remove()
+      return { celle, dag: ramme.querySelector<HTMLElement>('[data-dato-hode]:not(.ukestart)')!.clientWidth, hover: matchMedia('(hover: none)').matches }
+    })
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+    await cdp.detach()
+    krev(beroring.hover, 'berøringsskjermen ble ikke etterlignet')
+    krev(Math.abs(beroring.dag - beroring.celle) <= 1, `uten peker er dagen ${beroring.dag} px, standardcellen ${beroring.celle} px`)
+    ut.push(`uten peker: dag ${beroring.dag} px`)
+    return ut.join('; ')
+  })
+
   await epunkt('E7 ingen feil i konsollen', async () => {
     krev(!konsoll.length, `feil i konsollen: ${konsoll.join(' / ')}`)
   })
@@ -637,10 +772,24 @@ try {
       await innen(10_000, 'bildet ved Almas navn', () =>
         mobil.locator('.rutenett--helar tbody th.radhode', { hasText: 'Alma' }).locator('img.kavatar__bilde').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0),
       )
-      const a = await mobil.evaluate(() => ({ side: document.documentElement.scrollWidth, vindu: document.documentElement.clientWidth }))
+      const a = await mobil.evaluate(() => {
+        const prove = document.createElement('div')
+        prove.style.width = 'var(--kal-helar-celle)'
+        document.querySelector('.helar__ramme')!.append(prove)
+        const celle = prove.getBoundingClientRect().width
+        prove.remove()
+        return {
+          side: document.documentElement.scrollWidth,
+          vindu: document.documentElement.clientWidth,
+          celle,
+          dag: document.querySelector<HTMLElement>('.helar__ramme [data-dato-hode]:not(.ukestart)')!.clientWidth,
+        }
+      })
       krev(a.side <= a.vindu, `året ruller siden sidelengs (${a.side} px i ${a.vindu} px)`)
+      // Uten peker står ikke «+» i aktivitetsraden, så dagen er standardcellen bred, som før zoomen (#859).
+      krev(Math.abs(a.dag - a.celle) <= 1, `dagen er ${a.dag} px uten peker, standardcellen ${a.celle} px`)
       await bilde(mobil, 'e6-mobil-ar-moerkt')
-      return `pille ${m.hoyest} px med ${m.rem} px rem`
+      return `pille ${m.hoyest} px med ${m.rem} px rem; dag i året ${a.dag} px (celle ${a.celle} px)`
     } finally {
       await mobil.context().close()
     }

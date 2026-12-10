@@ -1,5 +1,6 @@
 import { workCalendarOf } from './catalog.ts';
 import { addDays, holidayName, startOfWeek, weekdayIndex } from './dates.ts';
+import { opplysninger, type Dagsopplysning, type Datert, type Periodeopplysninger } from './perioder.ts';
 import type { IsoDate, RuleSet } from './types.ts';
 
 /**
@@ -9,8 +10,11 @@ import type { IsoDate, RuleSet } from './types.ts';
  * - Et **forløp** er påfølgende kalenderdager der medarbeideren har den samme
  *   statusen, uansett om dagene kommer fra en fraværsperiode, en gjentakelse
  *   eller enkeltregistreringer. Slutten på forløpet er det statuskortene og
- *   pillene sier («t.o.m. 14. des.», «inntil videre»). Et unntak med en annen
- *   status (eller ingen) avslutter det.
+ *   pillene sier («t.o.m. 14. des.», «inntil videre»). Forløpet er den logiske
+ *   perioden (#860 A): det går over et eksplisitt unntak i serieperioden
+ *   (`unntak`), men en arbeidsdag uten status eller med en annen status
+ *   avslutter det ellers. Det har også periodens daterte merknader og
+ *   klokkeslett (`opplysninger`).
  * - En **pille** er tilstøtende dager i en visning som hører til den samme
  *   serien (fraværsperiode eller gjentakelse) med den samme statusen; et
  *   unntak bryter den.
@@ -28,6 +32,12 @@ export interface Forlop {
   til: IsoDate;
   /** Fortsetter uten slutt: den siste dagen er en del av en periode eller gjentakelse på ubestemt tid. */
   apen?: boolean;
+  /** Serieperioden forløpet er lagret som, når hele forløpet er én (#860 A). */
+  serie?: string;
+  /** De eksplisitte unntakene i serieperioden som forløpet går over (dagene har en annen status eller ingen). */
+  unntak?: IsoDate[];
+  /** Merknadene og klokkeslettene i forløpet, med dagene de gjelder (`opplysningstekst` viser dem). */
+  opplysninger?: Periodeopplysninger;
 }
 
 /** Utsnittet av kalenderen appen kjenner: statusen en dag (eller ingen), og tidsrommet det er hentet for. */
@@ -37,6 +47,21 @@ export interface Kjent {
   til: IsoDate;
   /** En dag uten arbeid som forløpene går over når den er tom (`broDag`, #849). */
   bro?: (dato: IsoDate) => boolean;
+  /** Det dagen har: klokkeslett, merknad og serien (#860 A). */
+  innhold?: (dato: IsoDate) => Omit<Dagsopplysning, 'dato'> & { serie?: string };
+  /** Om dagen er et eksplisitt unntak i en serieperiode med statusen (#860 A). */
+  unntak?: (dato: IsoDate, status: string) => boolean;
+}
+
+/** De daterte opplysningene utenfor tidsrommet `fra`–`til`, dag for dag. */
+function utenfor<T>(x: readonly Datert<T>[] | undefined, fra: IsoDate, til: IsoDate): { dato: IsoDate; verdi: T }[] {
+  return (x ?? []).flatMap((d) =>
+    d.spenn.flatMap((s) => {
+      const ut: { dato: IsoDate; verdi: T }[] = [];
+      for (let x = s.fra; x <= s.til; x = addDays(x, 1)) if (x < fra || x > til) ut.push({ dato: x, verdi: d.verdi });
+      return ut;
+    }),
+  );
 }
 
 /**
@@ -61,35 +86,91 @@ export function broDag(rules: RuleSet, dato: IsoDate): boolean {
 export function forlopRundt(k: Kjent, dato: IsoDate, kjente: readonly Omit<Forlop, 'medarbeider'>[] = []): Omit<Forlop, 'medarbeider'> | undefined {
   const status = k.status(dato);
   if (!status) return undefined;
-  // Neste dag med statusen i retningen, over tomme brodager; `undefined` ved kanten eller et brudd.
-  const tom = (d: IsoDate) => !k.status(d) && !!k.bro?.(d);
+  // En dag forløpet går over: en tom brodag, eller et eksplisitt unntak i serieperioden.
+  const over = (d: IsoDate) => (!k.status(d) && !!k.bro?.(d)) || !!k.unntak?.(d, status);
+  const inne = (d: IsoDate, steg: 1 | -1) => (steg > 0 ? d <= k.til : d >= k.fra);
+  // Neste dag med statusen i retningen, over brodager og unntak; `undefined` ved kanten eller et brudd.
   const neste = (d: IsoDate, steg: 1 | -1): IsoDate | undefined => {
     let x = addDays(d, steg);
-    while ((steg > 0 ? x <= k.til : x >= k.fra) && tom(x)) x = addDays(x, steg);
-    return (steg > 0 ? x <= k.til : x >= k.fra) && k.status(x) === status ? x : undefined;
+    while (inne(x, steg) && k.status(x) !== status && over(x)) x = addDays(x, steg);
+    return inne(x, steg) && k.status(x) === status ? x : undefined;
   };
-  // Bare tomme brodager mellom dagen og kanten: forløpet kan fortsette utenfor.
+  // Bare dager forløpet går over mellom dagen og kanten: forløpet kan fortsette utenfor.
   const tilKanten = (d: IsoDate, steg: 1 | -1): boolean => {
-    for (let x = addDays(d, steg); steg > 0 ? x <= k.til : x >= k.fra; x = addDays(x, steg)) if (!tom(x)) return false;
+    for (let x = addDays(d, steg); inne(x, steg); x = addDays(x, steg)) if (!over(x)) return false;
     return true;
   };
   let fra = dato;
   let til = dato;
   for (let x = neste(til, 1); x; x = neste(til, 1)) til = x;
   for (let x = neste(fra, -1); x; x = neste(fra, -1)) fra = x;
+  const lokalFra = fra;
+  const lokalTil = til;
   let apen = false;
+  let etter: Omit<Forlop, 'medarbeider'> | undefined;
+  let foer: Omit<Forlop, 'medarbeider'> | undefined;
   if (tilKanten(til, 1)) {
-    const videre = kjente.find((f) => f.status === status && f.fra <= til && f.til >= til);
-    if (videre) {
-      til = videre.til;
-      apen = !!videre.apen;
+    etter = kjente.find((f) => f.status === status && f.fra <= til && f.til >= til);
+    if (etter) {
+      til = etter.til;
+      apen = !!etter.apen;
     }
   }
   if (tilKanten(fra, -1)) {
-    const for_ = kjente.find((f) => f.status === status && f.fra <= fra && f.til >= fra);
-    if (for_ && for_.fra < fra) fra = for_.fra;
+    foer = kjente.find((f) => f.status === status && f.fra <= fra && f.til >= fra);
+    if (foer && foer.fra < fra) fra = foer.fra;
   }
-  return { status, fra, til, ...(apen ? { apen } : {}) };
+  // Det som er kjent her, og databasens forløp utenfor det hentede tidsrommet.
+  const dager: Dagsopplysning[] = [];
+  const unntak = new Set<IsoDate>();
+  const serier = new Set<string | undefined>();
+  for (let x = lokalFra; x <= lokalTil; x = addDays(x, 1)) {
+    if (k.status(x) === status) {
+      const i = k.innhold?.(x);
+      dager.push({ dato: x, ...(i?.tid ? { tid: i.tid } : {}), ...(i?.merknad ? { merknad: i.merknad } : {}) });
+      serier.add(i?.serie);
+    } else if (k.unntak?.(x, status)) unntak.add(x);
+  }
+  for (const f of [foer, etter]) {
+    if (!f) continue;
+    for (const u of f.unntak ?? []) if (u < k.fra || u > k.til) unntak.add(u);
+    if (f.serie || f.opplysninger) serier.add(f.serie);
+  }
+  const ytre = [foer, etter].filter((f): f is Omit<Forlop, 'medarbeider'> => !!f);
+  const per = new Map(dager.map((d) => [d.dato, d]));
+  for (const f of ytre) {
+    for (const { dato: x, verdi } of utenfor(f.opplysninger?.merknader, k.fra, k.til)) per.set(x, { ...(per.get(x) ?? { dato: x }), merknad: verdi });
+    for (const { dato: x, verdi } of utenfor(f.opplysninger?.tider, k.fra, k.til)) per.set(x, { ...(per.get(x) ?? { dato: x }), tid: verdi });
+  }
+  // Dagene utenfor uten opplysninger teller også med når «hele perioden» avgjøres: databasen gir dem som spenn, ikke dag for dag.
+  const alle = [...per.values()].sort((a, b) => (a.dato < b.dato ? -1 : 1));
+  const o = ytre.length ? opplysningerMedUtenfor(alle, fra, til, k, unntak, status) : opplysninger(alle, k.bro);
+  const serie = serier.size === 1 ? [...serier][0] : undefined;
+  return {
+    status,
+    fra,
+    til,
+    ...(apen ? { apen } : {}),
+    ...(serie ? { serie } : {}),
+    ...(unntak.size ? { unntak: [...unntak].sort() } : {}),
+    ...(o.merknader.length || o.tider.length ? { opplysninger: o } : {}),
+  };
+}
+
+/**
+ * Opplysningene når forløpet går utenfor det hentede tidsrommet: dagene
+ * utenfor uten merknad eller klokkeslett kjennes ikke dag for dag, så de
+ * regnes med som dager i perioden (unntatt unntakene) når det avgjøres om en
+ * opplysning gjelder hele perioden.
+ */
+function opplysningerMedUtenfor(dager: readonly Dagsopplysning[], fra: IsoDate, til: IsoDate, k: Kjent, unntak: ReadonlySet<IsoDate>, status: string): Periodeopplysninger {
+  const per = new Map(dager.map((d) => [d.dato, d]));
+  const alle: Dagsopplysning[] = [];
+  for (let x = fra; x <= til; x = addDays(x, 1)) {
+    const kjent = x >= k.fra && x <= k.til;
+    if (kjent ? k.status(x) === status : !unntak.has(x)) alle.push(per.get(x) ?? { dato: x });
+  }
+  return opplysninger(alle, k.bro);
 }
 
 /** Gjelder forløpet flere dager (så slutten er verdt å si)? */

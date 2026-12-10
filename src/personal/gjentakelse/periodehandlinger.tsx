@@ -15,6 +15,7 @@ import { useId, type ReactNode } from 'react'
 import { addDays, diffDays } from '@delt/personal/dates'
 import { datospenn, kortDato, setning } from '@delt/personal/forlop'
 import { avslutningstekst, avsluttPeriode, endrePeriodeFra, fraIDag, iPerioden, periodedeler, periodensFridager, periodeord, periodetekst, type Fravaersperiode } from '@delt/personal/fravaersperioder'
+import { periodensDeler } from '@delt/personal/perioder'
 import { rulesForDate } from '@delt/personal/rules'
 import { delPaa, SERIEHORISONT_DAGER, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
@@ -70,7 +71,8 @@ export function usePeriodehandlinger(
   const [ventende, settVentende] = useBevart<(Periodeforesporsel & { nr: number }) | null>(`periodevalg/${fagmiljo}`, null)
 
   const lagre: Periodehandlinger['lagre'] = ({ medarbeider, serie, periode, navn, kilde, fra }) => {
-    const deler = serie && periode.gjentas && fra ? endrePeriodeFra(serie.deler, fra, periode) : periodedeler(periode)
+    // En periode som står, beholder hver dags tid og merknad (#860 A); en periode som gjentas, endres fra blokken.
+    const deler = serie && periode.gjentas && fra ? endrePeriodeFra(serie.deler, fra, periode) : serie && !periode.gjentas ? periodensDeler(serie.deler, periode) : periodedeler(periode)
     const person = k.state.people.find((p) => p.id === medarbeider)
     const fridager = periodensFridager(deler, person, (d) => rulesForDate(k.state, d, today), today, addDays(today, SERIEHORISONT_DAGER))
     return op.utfor({

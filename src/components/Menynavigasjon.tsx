@@ -6,12 +6,15 @@ import type { Stoffregister } from '../domain/stoffregister'
 import { useFavoritter } from '../favoritter/Favorittkilde'
 import { hentForslagTilMeg } from '../forslag/behandling'
 import { useGrupper } from '../grupper/kilde'
+import { hentEndringer, VERSJON } from '../data/endringslogg'
+import { ENDRINGER_PER_SIDE } from '../domain/versjon'
 import { useBevart } from '../oppdatering/Bevaring'
 import { personalvalg } from '../personaltilgang'
 import { VERKTOY } from '../verktoy/register'
 import { useVerktoyeneVises } from '../verktoy/synlighet'
 import { CHATIKON } from './chat/chatvisning'
 import { useChatstatus, visGruppesamtale } from './chat/chatstyring'
+import { visEndringslogg } from './endringsloggvisning'
 import { apneIdelag, idemarkeringer, idestatus } from './ideer/idevisning'
 import { adminstatus, adminvalg, apneAdminpanel } from './konto/adminvisning'
 import { fagmeny } from './meny/fagmeny'
@@ -34,7 +37,8 @@ export interface Hovedmenyvalg {
 /**
  * Hovedmenyens tre (Issue #604; `docs/navigasjon.md`, «Hovedmenyen»): Forsiden,
  * Fortolkning, Fag, Personal, Grupper, Chat og Endringsforslag, og under dem
- * Apputvikling og Administrasjon, med det brukeren har tilgang til. Visningen
+ * Apputvikling og Administrasjon, med det brukeren har tilgang til. Helt
+ * nederst, og dempet, står endringsloggen med versjonen (Issue #867). Visningen
  * står i `Sidemeny`, modellen i `meny/menytre.ts`.
  *
  * `markeringer` er alt som venter i treet (`markor/markering.ts`), og står
@@ -181,11 +185,25 @@ export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
     },
   }
 
+  // Få bruker den, så den står nederst og dempet. De nyeste føringene hentes
+  // alt når pekeren eller fokuset kommer til valget, så loggen som regel står
+  // ferdig når den åpnes. Feiler det, prøver loggen igjen selv.
+  const endringslogg: Menypunkt = {
+    id: 'endringslogg',
+    navn: 'Endringslogg',
+    ikon: 'history',
+    merke: `v${VERSJON}`,
+    merkeetikett: `versjon ${VERSJON}`,
+    handling: etter(() => visEndringslogg()),
+    forhent: () => void hentEndringer(ENDRINGER_PER_SIDE).catch(() => undefined),
+  }
+
   const rot: Menyniva = rensNiva({
     navn: HOVEDMENYEN,
     avsnitt: [
       { id: 'hoved', punkter: hoved },
       { id: 'appen', punkter: [apputvikling, administrasjon] },
+      { id: 'om', punkter: [endringslogg], nederst: true },
     ],
   })
 

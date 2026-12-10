@@ -658,14 +658,15 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
   const modus = () => screen.getByRole('slider', { name: 'Varighet' })
   const datofelt = (navn: string) => within(screen.getByRole('group', { name: 'Periode' })).queryByLabelText(navn) as HTMLInputElement | null
 
-  it('A-PER-01: en ny periode med Fra og Til, bare for fravær som kan være en periode, og Borte på ubestemt tid', async () => {
+  it('A-PER-01: en ny periode med Fra og Til, bare for statuser som kan være en periode, og Borte på ubestemt tid', async () => {
     vis(med())
     expect(modus().getAttribute('aria-valuetext')).toBe('Denne dagen')
     fireEvent.change(modus(), { target: { value: '1' } })
     expect(datofelt('Fra')!.value).toBe(TUE)
     expect(screen.getByRole('button', { name: 'Lagre periode' })).toHaveProperty('disabled', true)
-    await userEvent.click(screen.getByRole('button', { name: /Hjemmekontor/ }))
-    expect(screen.getByRole('alert').textContent).toBe('Hjemmekontor: kan ikke registreres som periode.')
+    // #860: alle statuser som kan gjentas, kan være en periode; en vakt ikke i boblen.
+    await userEvent.click(screen.getByRole('button', { name: /^Vakt 1/ }))
+    expect(screen.getByRole('alert').textContent).toBe('Vakt 1: kan ikke registreres som periode.')
     await userEvent.click(screen.getByRole('button', { name: /^Ferie/ }))
     fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 3) } })
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))

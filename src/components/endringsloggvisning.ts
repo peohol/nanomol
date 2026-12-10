@@ -1,9 +1,9 @@
 import { lagSignal } from '../domain/signal'
 
 /**
- * Veien inn til endringsloggen fra andre steder i appen enn versjonspillen,
- * som en utført oppgave eller et varsel som lenker til føringen der det står
- * hva som ble gjort. `Versjonspille` eier loggen og hører etter her.
+ * Veien inn til endringsloggen: fra valget nederst i hovedmenyen, og fra en
+ * utført oppgave eller et varsel som lenker til føringen der det står hva som
+ * ble gjort. `Endringsloggvindu` eier loggen og hører etter her.
  */
 const endringslogg = lagSignal<string | null>()
 

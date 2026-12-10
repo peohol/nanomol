@@ -25,6 +25,7 @@ const { Ukevisning } = await import('../../personal/kalender/visninger/Ukevisnin
 const { Dagvisning } = await import('../../personal/kalender/visninger/Dagvisning')
 const { Manedsvisning } = await import('../../personal/kalender/visninger/Manedsvisning')
 const { Helarsvisning } = await import('../../personal/kalender/visninger/Helarsvisning')
+const { KOLONNEBREDDE, RADHOYDE, ZOOMLENGDE, klemSkala, rullFor, zoomet } = await import('../../personal/kalender/visninger/arsskala')
 const { Filtervalg } = await import('../../personal/kalender/Filtervalg')
 const { iDagMaal, malPiller, pilleplasser, radenTil } = await import('../../personal/kalender/visninger/celler')
 const visning = await import('../../personal/kalender/visning')
@@ -664,6 +665,75 @@ describe('helårsvisningen', () => {
     expect(sikte()).toEqual({ navn: tredje.name, dato: B })
     celle(tredje.id, B).blur()
     expect(document.querySelectorAll('[data-sikte]')).toHaveLength(0)
+  })
+
+  describe('#859: radhøyden og zoomen huskes på enheten', () => {
+    afterEach(() => localStorage.clear())
+    const ramme = () => document.querySelector<HTMLElement>('.helar__ramme')!
+    const faktor = (navn: string) => ramme().style.getPropertyValue(navn)
+
+    it('høydehåndtaket under rammen gjør radene høyere, fra standarden til tre ganger den, og huskes', () => {
+      const { ctx } = oppsett()
+      const p = ar()
+      const { unmount } = render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+      expect(faktor('--helar-hoyde')).toBe('1')
+      const handtak = screen.getByRole('separator', { name: 'Radhøyde i året' })
+      // Håndtaket står under rammen, ikke inni den, og overskriftsradene får ikke faktoren.
+      expect(ramme().contains(handtak)).toBe(false)
+      expect(handtak.getAttribute('aria-valuetext')).toBe('100 prosent')
+      fireEvent.keyDown(handtak, { key: 'End' })
+      fireEvent.keyUp(handtak, { key: 'End' })
+      expect(faktor('--helar-hoyde')).toBe('3')
+      expect(handtak.getAttribute('aria-valuetext')).toBe('300 prosent')
+      expect(localStorage.getItem('personal.kalender.ar.radhoyde')).toBe('3')
+      unmount()
+      render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+      expect(faktor('--helar-hoyde')).toBe('3')
+      const igjen = screen.getByRole('separator', { name: 'Radhøyde i året' })
+      fireEvent.keyDown(igjen, { key: 'Home' })
+      fireEvent.keyUp(igjen, { key: 'Home' })
+      expect(faktor('--helar-hoyde')).toBe('1')
+      expect(localStorage.getItem('personal.kalender.ar.radhoyde')).toBe('1')
+    })
+
+    it('et drag i tidsradene zoomer (ned: bredere, opp: smalere) uten å åpne dagen; et klikk åpner den fortsatt', () => {
+      const { ctx } = oppsett()
+      const p = ar()
+      render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+      const dag = within(document.querySelector<HTMLElement>(`[data-dato-hode="${I_DAG}"]`)!).getByRole('button')
+      const dra = (fra: { clientX: number; clientY: number }, til: { clientX: number; clientY: number }) => {
+        fireEvent.pointerDown(dag, { ...fra, button: 0 })
+        fireEvent.pointerMove(dag, til)
+        fireEvent.pointerUp(dag, til)
+        fireEvent.click(dag, til)
+      }
+      dra({ clientX: 100, clientY: 10 }, { clientX: 100, clientY: 10 + ZOOMLENGDE })
+      expect(Number(faktor('--helar-bredde'))).toBeCloseTo(Math.E, 1)
+      expect(Number(localStorage.getItem('personal.kalender.ar.kolonnebredde'))).toBeCloseTo(Math.E, 1)
+      expect(ctx.gaa).not.toHaveBeenCalled()
+      // Opp zoomer ut, men aldri smalere enn standarden.
+      dra({ clientX: 100, clientY: 400 }, { clientX: 140, clientY: 0 })
+      expect(faktor('--helar-bredde')).toBe('1')
+      expect(ctx.gaa).not.toHaveBeenCalled()
+      // Et trykk uten bevegelse er et vanlig klikk.
+      dra({ clientX: 100, clientY: 10 }, { clientX: 101, clientY: 11 })
+      expect(ctx.gaa).toHaveBeenCalledWith('dag', I_DAG)
+    })
+  })
+
+  it('#859: zoomen og panoreringen holder dagen under pekeren', () => {
+    expect(zoomet(1, 0)).toBe(1)
+    expect(zoomet(2, -ZOOMLENGDE * 10)).toBe(KOLONNEBREDDE.minst)
+    expect(zoomet(2, ZOOMLENGDE * 10)).toBe(KOLONNEBREDDE.mest)
+    // Punktet halvveis inn i 1000 px med dager, navnekolonnen 80 px, pekeren 300 px inn i rammen.
+    expect(rullFor(0.5, 1000, 80, 300)).toBe(280)
+    // Dobbelt så brede dager: det samme punktet står fortsatt under pekeren.
+    expect(rullFor(0.5, 2000, 80, 300)).toBe(780)
+    // Pekeren flyttet 100 px til høyre: året følger den.
+    expect(rullFor(0.5, 1000, 80, 400)).toBe(180)
+    expect(rullFor(0, 1000, 80, 400)).toBe(0)
+    expect(klemSkala(RADHOYDE, Number('tull'))).toBe(1)
+    expect(klemSkala(RADHOYDE, 2.3456)).toBe(2.35)
   })
 })
 

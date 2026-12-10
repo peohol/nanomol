@@ -1,0 +1,21 @@
+{
+  "id": "20261210-093808-c346b6",
+  "semver": "minor",
+  "opprettet": "2026-12-10T09:38:08Z",
+  "sammendrag": "En status over flere dager er én periode, uansett hvordan dagene ble lagt inn, og hver dag beholder sin merknad og sitt klokkeslett",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "gjelder": [
+    "kalender",
+    "forside"
+  ],
+  "punkter": [
+    "Alle statuser som kan gjentas, kan nå legges inn som en periode med fra- og til-dato. Bare Borte kan gjelde på ubestemt tid.",
+    "Legger du inn den samme statusen på dagen før eller etter en periode, blir den en del av perioden med én gang. To perioder med den samme statusen som møtes, blir én.",
+    "En dag i en periode kan ha sin egen merknad eller sitt eget klokkeslett uten å bli tatt ut av perioden. Kalenderen viser hvilke dager hver merknad gjelder.",
+    "Legges en periode over en dag som alt har den samme statusen, slås merknadene sammen. Har dagen et annet klokkeslett, må du velge.",
+    "En dag du har slettet eller gitt en annen status i en periode, står som før, og perioden går over den."
+  ]
+}

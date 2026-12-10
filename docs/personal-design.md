@@ -389,6 +389,18 @@ føres inn her.
   (Peder 4.12.2026, #701 §10.4). Korte navn etter §2. Fullt
   navn tilgjengelig ved fokus/berøring/hovering. Bevar historiske rader,
   effektiv tegning og presist slipp ved vannrett rulling.
+- Visningsområdet (Peder 10.12.2026, #859, `arsskala.tsx`):
+  - Radhøyden dras i et håndtak helt nederst, under rammen og rullefeltet.
+    Bare radene for aktiviteter og medarbeidere blir høyere, fra dagens
+    høyde (minst) til tre ganger den (mest). Tidsradene (måned, uke, dag)
+    beholder høyden og står fast øverst når rutenettet ruller loddrett.
+    Håndtaket kan også flyttes med piltastene, Home og End.
+  - Zoom og panorering som i et videoredigeringsprogram: klikk og hold i
+    tidsradene og dra. Sidelengs flytter året (det følger pekeren), ned
+    zoomer inn (bredere kolonner, opptil seks ganger) og opp zoomer ut til
+    dagens bredde. Dagen under pekeren blir stående der. Et klikk uten
+    bevegelse åpner måneden, uka eller dagen som før.
+  - Begge huskes på enheten, ikke på kontoen.
 
 ## 5. Vaktfordeling: forslag direkte til publisering
 
