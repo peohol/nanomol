@@ -13,6 +13,8 @@ import { slaaSammenMerknader } from '@delt/personal/perioder'
 import { beskrivPeriodeendring, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { entryAt } from '@delt/personal/rules'
+import { periodedeler } from '@delt/personal/fravaersperioder'
+import type { Statusserie } from '@delt/personal/statusserier'
 import type { PlannerState, Role } from '@delt/personal/types'
 
 const I_DAG = '2026-11-24'
@@ -192,6 +194,30 @@ describe('like statuser og opplysningene', () => {
     const s = added(makeState(), d('f1', TIR, S.duty1, { note: 'Telefon' }))
     const p = plan(s, { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: TIR, til: TIR, merknad: 'Kurs' })
     expect(entryAt(etter(s, p), 'f1', TIR)?.note).toBe('Kurs')
+  })
+
+  it('en redigering uten merknad og klokkeslett fjerner dem', () => {
+    const s = added(makeState(), d('f1', TIR, S.duty1, { note: 'Telefon', time: { start: 480, end: 600 } }))
+    const p = plan(s, { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: TIR, til: TIR, merknad: null, tid: null })
+    expect(p.endring.celler).toHaveLength(1)
+    const e = entryAt(etter(s, p), 'f1', TIR)!
+    expect(e.statusId).toBe(S.duty1)
+    expect(e.note).toBeUndefined()
+    expect(e.time).toBeUndefined()
+  })
+})
+
+describe('en serieperiode med unntak', () => {
+  it('en ny slutt beholder unntaket: dagen er ikke i resultatet, og en annen status der er ingen konflikt', () => {
+    const serie: Statusserie = { id: 's1', medarbeider: 'f1', revisjon: 3, deler: periodedeler({ status: S.vacation, fra: MAN, til: FRE }), unntak: [{ dato: ONS, art: 'slettet' }] }
+    let s = makeState()
+    for (const dag of [MAN, TIR, TOR, FRE]) s = { ...s, entries: [...s.entries, { id: `v${dag}`, personId: 'f1', date: dag, statusId: S.vacation, ruleVersion: s.rules.version, series: 's1' }] }
+    s = added(s, d('f1', ONS, S.homeOffice))
+    const p = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.vacation, fra: MAN, til: FRE, serie: 's1' }, fra: MAN, til: NESTE_MAN }, {}, { serier: [serie] })
+    expect(p.andre).toEqual([])
+    expect(p.resultat.datoer).not.toContain(ONS)
+    expect(p.endring.serier[0]).toMatchObject({ art: 'endre', unntak: [{ dato: ONS, art: 'slettet' }] })
+    expect(entryAt(etter(s, p), 'f1', ONS)?.statusId).toBe(S.homeOffice)
   })
 })
 

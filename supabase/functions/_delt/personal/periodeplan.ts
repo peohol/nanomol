@@ -486,8 +486,9 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Periodeoperasjon, { art: 'set
     const ny: Fravaersperiode = { ...seriensInnhold({ status: p.status, ...vanlig }), fra: op.fra, til: op.til, ...(gjentas ? { gjentas } : {}) };
     const deler = endrePeriodeFra(s.deler, fraIDag(minst(blokk.fra, op.fra), today), ny);
     const slutt = gjentas ? (gjentas.til ?? h) : op.til;
-    const maal = new Map(forekomsterI(deler, storst(op.fra, today), minst(slutt, h)).map((d) => [d, innhold.get(d) ?? vanlig] as const));
-    return { ...base, maal, resultat: { fra: op.fra, til: op.til }, serieplan: { ny: false, deler, unntak: unntakUtenfor(deler) }, vindu: { fra: storst(minst(op.fra, blokk.fra), today), til: minst(storst(slutt, blokk.til ?? blokk.fra), h) } };
+    const unntak = unntakUtenfor(deler);
+    const maal = utenUnntak(forekomsterI(deler, storst(op.fra, today), minst(slutt, h)), unntak, (d) => innhold.get(d) ?? vanlig);
+    return { ...base, maal, resultat: { fra: op.fra, til: op.til }, serieplan: { ny: false, deler, unntak }, vindu: { fra: storst(minst(op.fra, blokk.fra), today), til: minst(storst(slutt, blokk.til ?? blokk.fra), h) } };
   }
   if (blokk) {
     // En blokk i en periode som gjentas: blokkens dager fra i dag blir unntak, og den flyttede eller endrede blokken blir en egen periode.
@@ -498,8 +499,15 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Periodeoperasjon, { art: 'set
   }
   // Perioden selv: delene før i dag står (en påbegynt periode endrer bare slutten), og de nye delene fra den nye starten.
   const deler = begynt ? [...endreFra(s.deler, today, null), ...nyeDeler.flatMap((d) => (d.til && d.til < today ? [] : [{ ...d, fra: storst(d.fra, today), anker: storst(d.fra, today) }]))] : nyeDeler;
-  const maal = new Map(forekomsterI(deler, storst(nyFra, today), minst(nyTil, h)).map((d) => [d, innhold.get(d) ?? vanlig] as const));
-  return { ...base, maal, resultat: { fra: nyFra, til: nyTil }, serieplan: { ny: false, deler, unntak: unntakUtenfor(deler) }, vindu: { fra: minst(nyFra, storst(gammelFra, today)), til: storst(nyTil, minst(gammelSlutt, h)) } };
+  const unntak = unntakUtenfor(deler);
+  const maal = utenUnntak(forekomsterI(deler, storst(nyFra, today), minst(nyTil, h)), unntak, (d) => innhold.get(d) ?? vanlig);
+  return { ...base, maal, resultat: { fra: nyFra, til: nyTil }, serieplan: { ny: false, deler, unntak }, vindu: { fra: minst(nyFra, storst(gammelFra, today)), til: storst(nyTil, minst(gammelSlutt, h)) } };
+}
+
+/** Dagene serien skriver: forekomstene uten unntakene den beholder (dem skriver serien aldri). */
+function utenUnntak<T>(dager: readonly IsoDate[], unntak: readonly { dato: IsoDate }[], innhold: (d: IsoDate) => T): Map<IsoDate, T> {
+  const borte = new Set(unntak.map((u) => u.dato));
+  return new Map(dager.filter((d) => !borte.has(d)).map((d) => [d, innhold(d)] as const));
 }
 
 // --- Planen -------------------------------------------------------------------------------------
@@ -633,7 +641,8 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
     }
     datoer.push(d);
     if (cur && cur.statusId === S && (egen || !serielag)) {
-      const neste: CalendarEntry = { ...cur, ...draft, ...(m.laast !== undefined || cur.locked ? { locked: !!(m.laast ?? cur.locked) } : {}) };
+      // Klokkeslett og merknad er det beregnede innholdet: et tomt felt fjerner det gamle.
+      const neste: CalendarEntry = { ...cur, ...draft, time: draft.time, note: draft.note, ...(m.laast !== undefined || cur.locked ? { locked: !!(m.laast ?? cur.locked) } : {}) };
       if (!neste.time) delete neste.time;
       if (!neste.note) delete neste.note;
       if (!neste.locked) delete neste.locked;
