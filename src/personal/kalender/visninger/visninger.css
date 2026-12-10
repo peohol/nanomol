@@ -19,6 +19,8 @@
   --kal-navn-dag: var(--tekst-ui);
   --kal-navn-uke: var(--tekst-ingress);
   --kal-helar-celle: 1.75rem;
+  /* Dagens bredde i året uten zoom: så bred at «+» for en aktivitet får plass, som før zoomen (#859). */
+  --kal-helar-kol-standard: 2.125rem;
   --kal-helar-mnd: 2rem;
   --kal-helar-uke: 1.375rem;
   /* Luften på hver side av det brede årsrutenettet: appens sidemarg (#701). */
@@ -1113,26 +1115,65 @@ td.utenfor,
  * (smale flater er uendret). Rullefeltet til vinduet regnes med i `100vw`, så
  * sidemargen blir et halvt rullefelt mindre, men like stor på begge sider og
  * aldri negativ. Rutenettet ruller fortsatt sidelengs inni rammen
- * (`contain: inline-size`), aldri siden.
+ * (`contain: inline-size`), aldri siden. Flaten (`helar__flate`) holder
+ * rammen og høydehåndtaket under den (#859), og er det som plasseres.
  */
-.helar__ramme {
+.helar__flate {
   --helar-chatpanel: 0px;
   --helar-diskusjonspanel: 0px;
   --helar-venstre: calc(var(--helar-chatpanel) + var(--kal-helar-sidemarg));
   --helar-hoyre: calc(var(--helar-diskusjonspanel) + var(--kal-helar-sidemarg));
 
+  position: relative;
   align-self: center;
   left: calc((var(--helar-venstre) - var(--helar-hoyre) - var(--chatplass, 0px) + var(--diskusjonsplass, 0px)) / 2);
   width: max(100%, 100vw - var(--helar-venstre) - var(--helar-hoyre));
   max-width: none;
+  /* Plass til høydehåndtaket under rammen, under det vannrette rullefeltet. */
+  padding-bottom: var(--helar-handtak);
+  --helar-handtak: 0.75rem;
 }
 
-:root[data-chatmeny='apen'] .helar__ramme {
+:root[data-chatmeny='apen'] .helar__flate {
   --helar-chatpanel: var(--chatplass, 0px);
 }
 
-:root[data-diskusjonsmeny='apen'] .helar__ramme {
+:root[data-diskusjonsmeny='apen'] .helar__flate {
   --helar-diskusjonspanel: var(--diskusjonsplass, 0px);
+}
+
+/*
+ * Visningsområdet (#859, `arsskala.tsx`): radhøyden og kolonnebredden er faktorer av standardcellen, satt på
+ * rammen. Bare radene for aktiviteter og medarbeidere blir høyere (`--kal-helar-rad`); tidsradene øverst beholder
+ * høyden og står fast når rutenettet ruller loddrett. Dagene blir bredere med zoomen (`--kal-helar-kol`).
+ */
+.helar__ramme {
+  --helar-hoyde: 1;
+  --helar-bredde: 1;
+  --kal-helar-rad: calc(var(--kal-helar-celle) * var(--helar-hoyde));
+  --kal-helar-kol: calc(var(--kal-helar-kol-standard) * var(--helar-bredde));
+}
+
+/* Håndtaket ligger helt under rammen, ikke over kanten og rullefeltet. */
+.helar__flate > .kanthandtak[data-kant='bunn'] {
+  --kanthandtak-treff: var(--helar-handtak);
+  bottom: 0;
+}
+
+/* Dra i tidsradene for å panorere og zoome; pekeren viser at de kan gripes. */
+.helar__tid th:not(.rutenett__hjorne) {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.helar__tid button {
+  cursor: inherit;
+}
+
+.helar__ramme[data-zoomer],
+.helar__ramme[data-zoomer] .helar__tid th {
+  cursor: grabbing;
 }
 
 .rutenett--helar {
@@ -1155,7 +1196,17 @@ td.utenfor,
   margin-left: var(--rom-2);
 }
 
-/* De tre overskriftsradene står fast over hverandre. */
+/*
+ * De tre overskriftsradene står fast over hverandre. Måned og uke er nøyaktig så høye som
+ * `--kal-helar-mnd` og `--kal-helar-uke`, som også er avstandene de står fast med: uten linjehøyde i
+ * cellene gjør ikke linjeboksen rundt knappene radene høyere, så ukeraden og dagraden aldri glir under
+ * raden over når rutenettet ruller loddrett (#859).
+ */
+.rutenett--helar .helar__mnd,
+.rutenett--helar .helar__uke {
+  line-height: 0;
+}
+
 .rutenett--helar thead tr:nth-child(1) th {
   top: 0;
   height: var(--kal-helar-mnd);
@@ -1212,6 +1263,7 @@ td.utenfor,
   background: none;
   color: var(--blekk-dempet);
   font-size: 0.6875rem;
+  line-height: 1.55;
   font-weight: var(--vekt-medium);
   cursor: pointer;
 }
@@ -1227,8 +1279,8 @@ td.utenfor,
 }
 
 .helar__dato {
-  width: var(--kal-helar-celle);
-  min-width: var(--kal-helar-celle);
+  width: var(--kal-helar-kol);
+  min-width: var(--kal-helar-kol);
 }
 
 .helar__dagknapp {
@@ -1293,13 +1345,13 @@ td.utenfor,
 .celle--helar {
   position: relative;
   justify-content: center;
-  min-height: var(--kal-helar-celle);
+  min-height: var(--kal-helar-rad);
   padding: 2px;
   font-size: 0.75rem;
 }
 
 .rutenett--helar td {
-  min-width: var(--kal-helar-celle);
+  min-width: var(--kal-helar-kol);
 }
 
 /* Siktet (#646, `sikte.ts`): raden til venstre for cellen pekeren eller fokuset står på, med navnet, og kolonnen
