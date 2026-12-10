@@ -13,9 +13,9 @@
   ],
   "punkter": [
     "Med mus kan du ta tak i en periode i årsvisningen og dra hele perioden til nye datoer. Den opprinnelige plassen står stiplet til du slipper.",
-    "Når du holder musen over en periode, får starten og slutten et håndtak. Dra i det for å gjøre perioden kortere eller lengre.",
+    "Når du holder musen over en periode, får starten og slutten et håndtak. Dra i det for å gjøre perioden kortere eller lengre. En periode på ubestemt tid har bare håndtaket ved starten.",
     "Dra over tomme dager i din egen rad for å markere en ny periode, og velg status i menyen som åpnes.",
-    "Mens du drar, viser en lapp de nøyaktige datoene og antall dager. Dager som slås sammen med en annen periode, og dager med en annen status eller en kollegas vakt, er merket, også i kollegaenes rader.",
+    "Mens du drar, viser en lapp de nøyaktige datoene og antall dager, og hva som står der fra før. Dager som slås sammen med en annen periode, og dager med en annen status eller en kollegas vakt, er merket, også i kollegaenes rader, og statusen som står der, kan fortsatt leses.",
     "Esc avbryter. Ingenting lagres før du har sett hva endringen betyr og bekreftet det."
   ]
 }

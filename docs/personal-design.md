@@ -142,6 +142,21 @@ føres inn her.
     leses opp, og aldri på «Bekreft …», så ett Enter tar ingen vakter.
   - Er kalenderen endret når valget lagres, vises den nye planen med «Kalenderen
     er endret mens du så på dette» og valgene tas på nytt.
+  - *Gestene i året* (#860 del C, #863, A-PER-08; `kalender/periodegester/`),
+    bare med mus eller penn i medarbeiderradene. Det eneste som fanger
+    blikket, er målebåndet: en svart markørlinje ved den nye starten (eller
+    kanten som dras) og en datolapp i blekk med datoene og antall dager, og
+    under dem det som skjer («Fra før: Undervisning 18. des.», «Slås sammen
+    til 14.–18. des.», «Overtar 2 vakter»). Resten er stille: pillen som dras,
+    løftes litt og er gjennomsiktig i statusens farge, den opprinnelige
+    plassen står stiplet, og markeringen av tomme dager er en stiplet pille i
+    aksentfargen. Det som slås sammen, får en ring i aksentfargen; en annen
+    egen status en oransje ring med «!», og pillen har et vindu der, så
+    statusen som står der fra før, kan leses; en kollegas vakt som tas,
+    stiplet oransje med «⇄». Håndtakene er tynne streker ved de faktiske
+    ytterkantene; en periode på ubestemt tid har bare starthåndtaket og dras
+    ikke som helhet. Esc avbryter, og forhåndsvisningen står til slippet er
+    lagret eller avbrutt.
   - I dag, uke, år og på forsiden gjelder slutten («t.o.m. …») og pillene
     alle statuser, også vakter som er registrert dag for dag.
 - Alle flater fungerer på PC og mobil, i lyst og mørkt tema, med tastatur
