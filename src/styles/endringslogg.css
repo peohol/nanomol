@@ -1,39 +1,7 @@
 /**
- * Endringsloggen (`src/components/Endringslogg.tsx`) og versjonspilla som
- * åpner den. Selve laget står i `modallag.css`.
+ * Endringsloggen (`src/components/Endringslogg.tsx`), som åpnes fra bunnen av
+ * hovedmenyen (`sidemeny.css`). Selve laget står i `modallag.css`.
  */
-
-/* --- Versjonspilla --------------------------------------------------------
-   Fast nederst til høyre. Den er tonet ned med størrelse og plassering, ikke
-   med kontrast: teksten holder samme lesbarhetskrav som resten av appen. */
-.versjonspille {
-  position: fixed;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--rom-2);
-  right: var(--rom-5);
-  bottom: var(--rom-5);
-  z-index: 10;
-  height: 1.875rem;
-  padding: 0 var(--rom-4);
-  font-family: var(--skrift-ui);
-  font-size: var(--tekst-meta);
-  font-weight: var(--vekt-halvfet);
-  color: var(--blekk-dempet);
-  background: var(--flate);
-  border: var(--kant) solid var(--linje);
-  border-radius: var(--runding-pille);
-  cursor: pointer;
-  transition:
-    color var(--fart-rask) var(--kurve),
-    border-color var(--fart-rask) var(--kurve);
-}
-
-.versjonspille:hover,
-.versjonspille:focus-visible {
-  color: var(--blekk);
-  border-color: var(--linje-kontroll);
-}
 
 /* --- Endringsloggen --------------------------------------------------------
    Én føring per rad. Bare én står åpen om gangen; den åpne får hevet flate

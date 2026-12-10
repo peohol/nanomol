@@ -1,0 +1,18 @@
+{
+  "id": "20261210-094107-1c7bd0",
+  "semver": "patch",
+  "opprettet": "2026-12-10T09:41:07Z",
+  "sammendrag": "Endringsloggen er flyttet nederst i menyen",
+  "typer": [
+    "Design / layout",
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "hele appen"
+  ],
+  "punkter": [
+    "Versjonsnummeret med klokka står ikke lenger nederst til høyre på alle sider. Endringsloggen og versjonen finner du helt nederst i menyen, dempet.",
+    "Diskusjons- og chatpanelet går nå helt ned mot bunnen av vinduet, der versjonsnummeret sto før."
+  ]
+}

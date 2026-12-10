@@ -17,6 +17,9 @@
  * Tilstøtende dager i den samme fraværsperioden eller gjentakelsen står som én
  * pille (#843, `Pilledel`): kort bare ikon og farge, lengre med navn og pil,
  * og slutten ved den synlige høyre kanten når pillen går forbi den.
+ * Radhøyden dras i håndtaket under rammen, og kolonnebredden zoomes (og året
+ * panoreres) ved å dra i tidsradene; begge huskes på enheten (#859,
+ * `arsskala.tsx`).
  */
 import { useEffect, useMemo, useRef } from 'react'
 import { eachDay, isoWeek, startOfWeek } from '@delt/personal/dates'
@@ -29,6 +32,7 @@ import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../v
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, pilleklasse, pilleplasser, piltaster, useCeller, useNavnekolonne, usePilleslutter } from './celler'
 import { useSikte } from './sikte'
+import { KOLONNEBREDDE, RADHOYDE, Radhoydehandtak, skalastil, useSkala, useZoomOgPanorering } from './arsskala'
 
 export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDate; dag: IsoDate; ctx: Cellehandlinger }) {
   const { state, today } = useKalender()
@@ -36,7 +40,11 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
   // Navnekolonnen er bare så bred som nødvendig; den faste månedsoverskriften og rullingen til en dato starter til høyre for den.
   const { ramme, hjorne } = useNavnekolonne()
   const tabell = useRef<HTMLTableElement>(null)
+  const hode = useRef<HTMLTableSectionElement>(null)
   useSikte(tabell)
+  const [radhoyde, settRadhoyde] = useSkala(RADHOYDE)
+  const [kolonnebredde, settKolonnebredde] = useSkala(KOLONNEBREDDE)
+  useZoomOgPanorering(ramme, hode, kolonnebredde, settKolonnebredde)
   usePilleslutter(ramme)
   const denneUka = startOfWeek(today)
   const maneder = useMemo(() => lop(dager, (x) => x.slice(0, 7)), [dager])
@@ -89,113 +97,121 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
           ))}
         </div>
       </div>
-      <div className="rutenett-ramme helar__ramme" ref={ramme} data-rull="0">
-        <table
-          ref={tabell}
-          className="rutenett rutenett--helar"
-          onKeyDown={piltaster}
-          aria-label={`År ${dato.dagMnd(fra)} ${fra.slice(0, 4)} til ${dato.dagMnd(til)} ${til.slice(0, 4)}`}
+      <div className="helar__flate">
+        <div
+          className="rutenett-ramme helar__ramme"
+          ref={ramme}
+          data-rull="0"
+          style={skalastil([RADHOYDE, radhoyde], [KOLONNEBREDDE, kolonnebredde])}
         >
-          <thead>
-            <tr>
-              <th className="rutenett__hjorne" rowSpan={3} ref={hjorne}>
-                <span className="kun-skjermleser">Medarbeider</span>
-              </th>
-              {maneder.map((m) => (
-                <th key={m.nokkel} colSpan={m.antall} className="helar__mnd" scope="colgroup">
-                  <button type="button" className="helar__mndknapp" onClick={() => ctx.gaa('maned', m.forste)}>
-                    {dato.mnd(m.forste)}
-                  </button>
+          <table
+            ref={tabell}
+            className="rutenett rutenett--helar"
+            onKeyDown={piltaster}
+            aria-label={`År ${dato.dagMnd(fra)} ${fra.slice(0, 4)} til ${dato.dagMnd(til)} ${til.slice(0, 4)}`}
+          >
+            <thead ref={hode} className="helar__tid">
+              <tr>
+                <th className="rutenett__hjorne" rowSpan={3} ref={hjorne}>
+                  <span className="kun-skjermleser">Medarbeider</span>
                 </th>
-              ))}
-            </tr>
-            <tr>
-              {uker.map((u) => {
-                const denne = u.nokkel === denneUka
-                return (
-                  <th key={u.nokkel} colSpan={u.antall} className={`helar__uke ukestart${denne ? ' denne-uka' : ''}`} scope="colgroup">
-                    <button
-                      type="button"
-                      className="helar__ukeknapp"
-                      onClick={() => ctx.gaa('uke', u.forste)}
-                      aria-label={`Uke ${isoWeek(u.forste)}${denne ? ', denne uka' : ''}`}
-                    >
-                      {isoWeek(u.forste)}
+                {maneder.map((m) => (
+                  <th key={m.nokkel} colSpan={m.antall} className="helar__mnd" scope="colgroup">
+                    <button type="button" className="helar__mndknapp" onClick={() => ctx.gaa('maned', m.forste)}>
+                      {dato.mnd(m.forste)}
                     </button>
                   </th>
-                )
-              })}
-            </tr>
-            <tr>
-              {dager.map((x) => {
-                const { dk, fri, arbeidsdag } = dagene.get(x)!
-                const klasse = [
-                  'helar__dato',
-                  x === today ? 'idag' : '',
-                  startOfWeek(x) === denneUka ? 'denne-uka' : '',
-                  arbeidsdag ? '' : 'fridag',
-                  ukestart.has(x) ? 'ukestart' : '',
-                ]
-                return (
-                  <th
-                    key={x}
-                    scope="col"
-                    data-dato-hode={x}
-                    className={klasse.filter(Boolean).join(' ')}
-                    aria-current={x === today ? 'date' : undefined}
-                    data-udekket={dk.udekket.length ? '' : undefined}
-                  >
-                    <button
-                      type="button"
-                      className="helar__dagknapp"
-                      data-idag-fokus={x === today ? '' : undefined}
-                      onClick={() => ctx.gaa('dag', x)}
-                      data-hint={[dato.langAar(x), fri, udekketTekst(dk)].filter(Boolean).join('\n')}
-                      aria-label={datoEtikett(x, dk)}
+                ))}
+              </tr>
+              <tr>
+                {uker.map((u) => {
+                  const denne = u.nokkel === denneUka
+                  return (
+                    <th key={u.nokkel} colSpan={u.antall} className={`helar__uke ukestart${denne ? ' denne-uka' : ''}`} scope="colgroup">
+                      <button
+                        type="button"
+                        className="helar__ukeknapp"
+                        onClick={() => ctx.gaa('uke', u.forste)}
+                        aria-label={`Uke ${isoWeek(u.forste)}${denne ? ', denne uka' : ''}`}
+                      >
+                        {isoWeek(u.forste)}
+                      </button>
+                    </th>
+                  )
+                })}
+              </tr>
+              <tr>
+                {dager.map((x) => {
+                  const { dk, fri, arbeidsdag } = dagene.get(x)!
+                  const klasse = [
+                    'helar__dato',
+                    x === today ? 'idag' : '',
+                    startOfWeek(x) === denneUka ? 'denne-uka' : '',
+                    arbeidsdag ? '' : 'fridag',
+                    ukestart.has(x) ? 'ukestart' : '',
+                  ]
+                  return (
+                    <th
+                      key={x}
+                      scope="col"
+                      data-dato-hode={x}
+                      className={klasse.filter(Boolean).join(' ')}
+                      aria-current={x === today ? 'date' : undefined}
+                      data-udekket={dk.udekket.length ? '' : undefined}
                     >
-                      <span>{Number(x.slice(8))}</span>
-                      <small>{dato.ukedagKort(x)[0]}</small>
-                    </button>
-                  </th>
+                      <button
+                        type="button"
+                        className="helar__dagknapp"
+                        data-idag-fokus={x === today ? '' : undefined}
+                        onClick={() => ctx.gaa('dag', x)}
+                        data-hint={[dato.langAar(x), fri, udekketTekst(dk)].filter(Boolean).join('\n')}
+                        aria-label={datoEtikett(x, dk)}
+                      >
+                        <span>{Number(x.slice(8))}</span>
+                        <small>{dato.ukedagKort(x)[0]}</small>
+                      </button>
+                    </th>
+                  )
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              <AktivitetsradRutenett
+                dager={dager}
+                kompakt
+                klasse={(x) => [x === today ? 'idag' : '', startOfWeek(x) === denneUka ? 'denne-uka' : '', ukestart.has(x) ? 'ukestart' : ''].filter(Boolean).join(' ')}
+              />
+              {ctx.folk.map((p, r) => {
+                const infos = dager.map((x) => celle(p, x))
+                const plasser = pilleplasser(infos, dager, p.id, ctx, today)
+                return (
+                  <tr key={p.id}>
+                    <th scope="row" className="radhode" data-hint={p.name}>
+                      <Avatar navn={p.name} id={p.id} liten />
+                      <Personnavn navn={p.name} kort={navn.get(p.id)} />
+                    </th>
+                    {dager.map((x, k) => {
+                      const info = infos[k]!
+                      const pille = plasser.get(k)
+                      return (
+                        <td key={x} className={[celleklasse(info, x, today, startOfWeek(x) === denneUka), ukestart.has(x) ? 'ukestart' : '', pilleklasse(pille)].filter(Boolean).join(' ')}>
+                          <button
+                            className={pille ? 'celle celle--helar celle--pille' : 'celle celle--helar'}
+                            {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, true, p, x) })}
+                          >
+                            <Celleinnhold info={info} ctx={ctx} kompakt pille={pille} />
+                          </button>
+                        </td>
+                      )
+                    })}
+                  </tr>
                 )
               })}
-            </tr>
-          </thead>
-          <tbody>
-            <AktivitetsradRutenett
-              dager={dager}
-              kompakt
-              klasse={(x) => [x === today ? 'idag' : '', startOfWeek(x) === denneUka ? 'denne-uka' : '', ukestart.has(x) ? 'ukestart' : ''].filter(Boolean).join(' ')}
-            />
-            {ctx.folk.map((p, r) => {
-              const infos = dager.map((x) => celle(p, x))
-              const plasser = pilleplasser(infos, dager, p.id, ctx, today)
-              return (
-                <tr key={p.id}>
-                  <th scope="row" className="radhode" data-hint={p.name}>
-                    <Avatar navn={p.name} id={p.id} liten />
-                    <Personnavn navn={p.name} kort={navn.get(p.id)} />
-                  </th>
-                  {dager.map((x, k) => {
-                    const info = infos[k]!
-                    const pille = plasser.get(k)
-                    return (
-                      <td key={x} className={[celleklasse(info, x, today, startOfWeek(x) === denneUka), ukestart.has(x) ? 'ukestart' : '', pilleklasse(pille)].filter(Boolean).join(' ')}>
-                        <button
-                          className={pille ? 'celle celle--helar celle--pille' : 'celle celle--helar'}
-                          {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, true, p, x) })}
-                        >
-                          <Celleinnhold info={info} ctx={ctx} kompakt pille={pille} />
-                        </button>
-                      </td>
-                    )
-                  })}
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-        {!ctx.folk.length ? <p className="kal__tom">Ingen medarbeidere å vise.</p> : null}
+            </tbody>
+          </table>
+          {!ctx.folk.length ? <p className="kal__tom">Ingen medarbeidere å vise.</p> : null}
+        </div>
+        <Radhoydehandtak ramme={ramme} verdi={radhoyde} lagre={settRadhoyde} />
       </div>
     </div>
   )

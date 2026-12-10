@@ -35,7 +35,7 @@ vi.mock('virtual:ousfar-endringer/utproving', async () => {
 
 const { ENDRINGSREGISTER, VARSLEDE_ENDRINGER, VERSJON, OFFENTLIG_LOGG, hentUtproving, loggMed } = await import('../data/endringslogg')
 const { Endringslogg } = await import('../components/Endringslogg')
-const { Versjonspille } = await import('../components/Versjonspille')
+const { Endringsloggvindu } = await import('../components/Endringsloggvindu')
 const { TipsLag } = await import('../components/Tips')
 const { visEndringslogg } = await import('../components/endringsloggvisning')
 const { registermodul, sidemodul, utprovingsmodul } = await import('../drift/endringsmoduler')
@@ -74,7 +74,7 @@ describe('loggen alle ser', () => {
   it('henter aldri føringene under utprøving for en som ikke er systemarkitekt', async () => {
     render(
       <TipsLag>
-        <Versjonspille />
+        <Endringsloggvindu />
       </TipsLag>,
     )
     act(() => visEndringslogg())
@@ -133,15 +133,13 @@ describe('loggen systemarkitektene ser', () => {
     expect(foringer(lag)[1]!.textContent).toContain(ENDRINGSREGISTER[0]!.versjon)
   })
 
-  it('hentes for en systemarkitekt fra versjonspillen, og loggen kan åpnes på en av dem', async () => {
+  it('hentes for en systemarkitekt i endringsloggvinduet, og loggen kan åpnes på en av dem', async () => {
     tilstand.systemarkitekt = true
     render(
       <TipsLag>
-        <Versjonspille />
+        <Endringsloggvindu />
       </TipsLag>,
     )
-    // Versjonen er den alle ser, også for systemarkitektene.
-    expect(screen.getByRole('button', { name: `Versjon ${VERSJON} – vis endringslogg` })).toBeTruthy()
     await waitFor(() => expect(tilstand.hentet).toBe(1))
     act(() => visEndringslogg(S2))
     const lag = screen.getByRole('dialog', { name: 'Endringslogg' })

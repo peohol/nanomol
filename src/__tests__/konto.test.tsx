@@ -40,8 +40,8 @@ vi.mock('../auth/okt', () => ({
 }))
 vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
 vi.mock('../auth/innloggingsmodus', () => ({ useInnloggingsmodus: () => okt.modus, useBekreftetInnloggingsmodus: () => okt.modus }))
-// Versjonspillen spør om den innloggede er systemarkitekt (føringene under
-// utprøving); her er ingen det.
+// Endringsloggvinduet spør om den innloggede er systemarkitekt (føringene
+// under utprøving); her er ingen det.
 vi.mock('../auth/systemrolle', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../auth/systemrolle')>()),
   useSystemarkitekt: () => false,
@@ -86,7 +86,7 @@ const { INGENTING_A_PUBLISERE, Redigeringshandlinger, statustekst } = await impo
 )
 const { INGEN_REGLER } = await import('../faginnhold/lesing')
 const { TipsLag } = await import('../components/Tips')
-const { Versjonspille } = await import('../components/Versjonspille')
+const { Endringsloggvindu } = await import('../components/Endringsloggvindu')
 const { visEndringslogg } = await import('../components/endringsloggvisning')
 
 function profil(id: string, fornavn: string, etternavn: string, ekstra: Partial<Profil> = {}): Profil {
@@ -217,7 +217,7 @@ describe('endringsloggen', () => {
   it('åpnes fra andre steder på en bestemt føring, utfoldet og med fokus', () => {
     render(
       <TipsLag>
-        <Versjonspille />
+        <Endringsloggvindu />
       </TipsLag>,
     )
     expect(screen.queryByRole('dialog', { name: 'Endringslogg' })).toBeNull()
@@ -229,14 +229,14 @@ describe('endringsloggen', () => {
     expect(document.activeElement).toBe(foring)
   })
 
-  it('åpnes på en ny endring med ID-en, og pillen viser versjonen byggingen ga den øverste', () => {
+  it('åpnes på en ny endring med ID-en, og har ingen knapp selv: den står i hovedmenyen (#867)', () => {
     render(
       <TipsLag>
-        <Versjonspille />
+        <Endringsloggvindu />
       </TipsLag>,
     )
     const ny = ENDRINGSLOGG.find((e) => e.semver)!
-    expect(screen.getByRole('button', { name: `Versjon ${ENDRINGSLOGG[0]!.versjon} – vis endringslogg` })).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
     act(() => visEndringslogg(ny.id))
     const lag = screen.getByRole('dialog', { name: 'Endringslogg' })
     const foring = within(lag).getByRole('button', { name: new RegExp(ny.versjon.replaceAll('.', '\\.')) })

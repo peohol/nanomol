@@ -727,14 +727,9 @@
   text-overflow: ellipsis;
 }
 
-/* Dokken skal ikke dekke det nederste av innholdet, og versjonen i hjørnet
-   legger seg over den. */
+/* Dokken skal ikke dekke det nederste av innholdet. */
 :root[data-dokk] .app:has(.toppmeny__spor > *) {
   padding-bottom: var(--dokk-offset);
-}
-
-:root[data-dokk] .app:has(.toppmeny__spor > *) .versjonspille {
-  bottom: calc(var(--rom-4) + var(--dokkhoyde) + var(--rom-3));
 }
 
 /* --- Smale flater ---------------------------------------------------------------

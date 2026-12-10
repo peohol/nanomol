@@ -133,7 +133,8 @@ Atlas. Det er data, så et nytt ikon er en ny oppføring der.
   semantisk farge. Utseendet står i `src/styles/ikon.css`, så ikonene følger
   temaet. Ikoner som står ved siden av hverandre, i samme meny, fanerad eller
   liste, har hver sin hovedfarge, fargen på den første fargede flaten (Peder
-  8.12.2026, #796); grå flater teller ikke. Fargene er `aksent`, `aksent-2`,
+  8.12.2026, #796); grå flater teller ikke, og heller ikke et dempet
+  avsnitt nederst i en meny, der ikonene står i gråtoner (#867). Fargene er `aksent`, `aksent-2`,
   `info`, `toksisk`, `referanse`, `alvorlig`, `blod`, `signal` og `rosa`.
   `forventHverSinFarge` (`src/__tests__/hjelp/ikonfarger.ts`) sjekker det:
   gruppene appen har som data i `src/__tests__/ikonfarger.test.ts`, og
@@ -300,9 +301,8 @@ Resten av grensesnitteksten:
 | Fagsøket | «↑ ↓ velg · Enter åpne · Esc lukk», «Vis alle treff (N)», «Ingen treff i fagstoffet.» |
 | Søkesiden | «Søk i fagstoff», fanene «Alle», «Stoff», «Preparater», «Tekst», «Referanser», og gruppen «I teksten» |
 | Toppmenyen, høyre side | chatknappen (bare på smale flater), bjella og kontomenyen med «Endre navn og profilbilde», «Fagmiljø», «Mine forslag», «Til behandling», «Mitt redaktøransvar», «Innstillinger» og «Logg ut» |
-| Hovedmenyen | «Meny», «Forsiden», «Fortolkning», «Fag» («Stoffregister» med «Søk i stoffregisteret», «Hele stoffregisteret», «Stoffkategorier» og «Vis underkategorier»; «Verktøy» med «Verktøyoversikten»; «Favoritter»), «Personal», «Grupper», «Chat», «Endringsforslag», «Apputvikling» («Idéer for appen», «Planlagte oppgaver»), «Administrasjon»; «Tilbake til …», «Til hovedmenyen», «Lukk menyen» |
+| Hovedmenyen | «Meny», «Forsiden», «Fortolkning», «Fag» («Stoffregister» med «Søk i stoffregisteret», «Hele stoffregisteret», «Stoffkategorier» og «Vis underkategorier»; «Verktøy» med «Verktøyoversikten»; «Favoritter»), «Personal», «Grupper», «Chat», «Endringsforslag», «Apputvikling» («Idéer for appen», «Planlagte oppgaver»), «Administrasjon», og nederst «Endringslogg» med versjonen; «Tilbake til …», «Til hovedmenyen», «Lukk menyen» |
 | Innstillinger | fanen «Visning»: «Vis hurtigtaster», «Tema» med Lyst, Mørkt og Følg system, «Reduser bevegelse» med Ja, Nei og Følg system, vist som «System», og «Måleenhet» |
-| Versjonspillen | klokka og versjonen, «Vis endringslogg» |
 
 Hurtigtastmerkene vises ikke i søkefeltene på smale flater: der er det
 sjelden et tastatur.
@@ -344,8 +344,8 @@ Ryddet bort i omleggingen:
   alltid i laget, med ikonet til det som redigeres. Har brukeren endret noe,
   spør vinduet før det lukkes uten å lagre.
 
-  Stilen står i `modallag.css`. Endringsloggen og versjonspillen har sin
-  egen i `endringslogg.css`.
+  Stilen står i `modallag.css`. Endringsloggen har sin egen i
+  `endringslogg.css`.
 
 ## Venting
 
@@ -625,8 +625,9 @@ taster ligger i ro mens den står åpen. Escape, et trykk utenfor eller fokus
 som går ut av menyen, lukker den. Fanelistene i hovedmenyen og Innstillinger
 er den samme `Fanevalg` (`src/components/Fanevalg.tsx`).
 
-Endringsloggen åpnes bare fra versjonspillen nederst til høyre. På smale
-flater med dokk legger pillen seg over dokken.
+Endringsloggen åpnes fra valget helt nederst i hovedmenyen
+(`docs/navigasjon.md`, «Hovedmenyen»), og ingenting står fast i hjørnene av
+vinduet for den.
 
 Innloggingssiden har ingen toppmeny, bare temaknappen. De delene den bruker,
 står oppført som åpne i `scripts/kontroller-vegg.mjs`.

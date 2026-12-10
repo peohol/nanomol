@@ -8,8 +8,8 @@
  * appen som mørklegger og slører innholdet bak, med samme slør som de modale
  * vinduene (`--slor` i `tokens.css`). Mørkleggingen ligger som sitt
  * eget lag i stedet for som et filter på appen, fordi et filter ville gjort
- * toppmenyen og versjonspilla om til noe de flyter i stedet for å ligge fast
- * i vinduet.
+ * toppmenyen og de andre faste elementene om til noe de flyter i stedet for å
+ * ligge fast i vinduet.
  */
 
 .menylag {
@@ -136,6 +136,8 @@
    Det ene området som ruller, i hele høyden under toppfeltet. Det ruller
    aldri sidelengs, og rullingen går ikke videre til siden bak. */
 .sidemeny__innhold {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
   overflow-x: hidden;
@@ -148,8 +150,10 @@
 /* Et nytt nivå glir kort inn fra siden det kom fra. Uten bevegelse, fra
    systemet eller fra «Reduser bevegelse» i Innstillinger (`data-bevegelse`
    er den virkelige verdien), står det der med det samme. */
+/* Nivået fyller minst hele høyden, så et avsnitt kan stå helt nederst. */
 .menyniva {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: var(--rom-3);
 }
@@ -382,6 +386,37 @@
 .menyvalg__tillegg:focus-visible {
   color: var(--blekk);
   background: var(--flate-hevet);
+}
+
+/* --- Nederst i nivået --------------------------------------------------------------
+   Et avsnitt for det som skal kunne finnes uten å ta oppmerksomhet, som
+   endringsloggen med versjonen: helt nederst i panelet også når menyen er
+   kort, mindre og dempet til pekeren eller fokuset kommer dit. Det er tonet
+   ned med størrelse og plassering, ikke med kontrast. `:where` holder
+   reglene så svake at trykkflatene på smale flater (under) fortsatt gjelder. */
+.menyavsnitt[data-nederst] {
+  margin-top: auto;
+}
+
+:where(.menyavsnitt[data-nederst]) .menyvalg {
+  min-height: var(--hoyde-liten);
+  gap: var(--rom-2);
+  font-size: var(--tekst-etikett);
+  font-weight: var(--vekt-normal);
+  color: var(--blekk-dempet);
+}
+
+/* Ikonet står i gråtoner, så det ikke trekker blikket, og får fargene sine
+   når pekeren eller fokuset kommer dit. */
+.menyavsnitt[data-nederst] .menyvalg__ikon {
+  width: 1.125em;
+  height: 1.125em;
+  filter: grayscale(1);
+}
+
+.menyavsnitt[data-nederst] .menyvalg:hover .menyvalg__ikon,
+.menyavsnitt[data-nederst] .menyvalg:focus-visible .menyvalg__ikon {
+  filter: none;
 }
 
 /* Trykkflatene blir minst 44 px på smale flater, som knappene ellers. */
