@@ -25,7 +25,7 @@ import type { Cellehandlinger } from '../cellehandlinger'
 import { Avatar, Boble, KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
-import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag } from '../visning'
+import { dagsplan, dato, detaljtekst, harMerknadsikon, helligdag, kortnavn, manedsrutenett, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag } from '../visning'
 import { AktiviteterIManed, NyAktivitet } from '../../aktiviteter/Kalenderaktiviteter'
 import { datoEtikett, dobbeltklikk, fjernesTekst, piltaster, statustekst, useKanEndre, useKladdcelle } from './celler'
 
@@ -282,7 +282,7 @@ function Manedskort({
       <span className="mkort__navn" aria-hidden="true">
         {navn}
       </span>
-      {detaljtekst(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
+      {harMerknadsikon(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
       {entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
       {entry.activity ? <KIkon navn="aktiviteter" className="statusmerke__merknad" /> : null}
       {kl.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}

@@ -88,14 +88,16 @@ export function setStatus(state: PlannerState, role: Role, draft: EntryDraft, op
 
 /**
  * Utkastet for et ordinært statusbytte i en celle: merknad og klokkeslett på
- * statusen som erstattes, beholdes, så tilleggsinformasjon ikke går tapt. En
+ * statusen som erstattes, beholdes, så tilleggsinformasjon ikke går tapt
+ * (men ikke aktivitetens navn fra en status fra en aktivitet, #891). En
  * vakt som erstatter en status med vaktvalg (Møte, #878), gjelder hele dagen
  * og får statusen i merknaden («Møte 12:00–14:00»).
  */
 export function statusChangeDraft(state: PlannerState, cell: Cell, statusId: string): EntryDraft {
   const old = entryAt(state, cell.personId, cell.date);
   if (old && displacedByDuty(state, old, statusId)) return { ...cell, statusId, note: displacedNote(state, old) };
-  return { ...cell, statusId, ...(old?.time ? { time: old.time } : {}), ...(old?.note ? { note: old.note } : {}) };
+  const note = old?.note && !(old.activity && old.statusId !== statusId) ? old.note : undefined;
+  return { ...cell, statusId, ...(old?.time ? { time: old.time } : {}), ...(note ? { note } : {}) };
 }
 
 /** Ny merknad og/eller nye klokkeslett på en registrering. `time: null` = hele dagen. */

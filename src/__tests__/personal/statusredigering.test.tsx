@@ -170,6 +170,31 @@ describe('en status fra en aktivitet (#828, §12)', () => {
     visBoble(fraAktivitet(), { role: 'reader', meg: 'f2' })
     expect(screen.getByText('Fra en aktivitet.')).toBeTruthy()
   })
+
+  // Databasen gir statusen aktivitetens navn som merknad (#891).
+  const medNavn = () => medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.away, note: 'Fagmøte', activity: `r0000000-0000-4000-8000-000000000001:${TUE}` })
+
+  it('sier aktivitetens navn fra merknaden, også når den innloggede ikke ser aktiviteten, uten å gjenta den (#891)', () => {
+    visBoble(medNavn(), { role: 'reader', meg: 'f2' })
+    expect(screen.getByText('Fra aktiviteten Fagmøte.')).toBeTruthy()
+    expect(screen.getAllByText(/Fagmøte/)).toHaveLength(1)
+  })
+
+  it('tar ikke aktivitetens navn med som merknad til en annen status (#891)', async () => {
+    visBoble(medNavn())
+    expect(screen.getByText(/Fra aktiviteten Fagmøte\. En annen status overstyrer den\./)).toBeTruthy()
+    // Navnet står over; merknadsfeltet er lukket til «Merknad» trykkes, og viser det da.
+    const merknad = screen.getByRole('button', { name: 'Merknad' })
+    expect(merknad.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    await userEvent.click(merknad)
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('Fagmøte')
+    await userEvent.click(merknad)
+    await userEvent.click(valg('Hjemmekontor'))
+    expect(status('f1')).toMatchObject({ statusId: S.homeOffice })
+    expect(status('f1')?.note).toBeUndefined()
+    expect(status('f1')?.activity).toBeUndefined()
+  })
 })
 
 describe('statusboblen: sett, bytt og fjern (A-BOB-03/04)', () => {

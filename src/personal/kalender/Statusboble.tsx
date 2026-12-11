@@ -147,7 +147,8 @@ function Redigering({
   const gjentakelser = useHarGjentakelser()
   const kilde = useAktivitetsstatuser().kilde
   // Klokkeslettet står alltid; merknadsfeltet bare med en merknad eller når «Merknad» er trykket (#839).
-  const [merknadApen, settMerknadApen] = useState(!!r.entry?.note)
+  // Aktivitetens navn som merknad står over (`Fraaktivitet`, #891): feltet åpnes bare med «Merknad».
+  const [merknadApen, settMerknadApen] = useState(!!r.entry?.note && !r.entry.activity)
   // Åpnet med knappen: merknadsfeltet får fokus.
   const [aapnetNaa, settAapnetNaa] = useState(false)
   const id = useId()
@@ -270,14 +271,17 @@ function Vaktvalg({ valg, verdi, onVelg }: { valg: DutyChoice[]; verdi: string; 
   )
 }
 
-/** Hvor en status fra en aktivitet kommer fra (#828), og at et nytt valg overstyrer den. */
+/**
+ * Hvor en status fra en aktivitet kommer fra (#828), og at et nytt valg overstyrer den. Navnet er aktiviteten den
+ * innloggede ser, ellers merknaden: databasen gir statusen aktivitetens navn som merknad (#891).
+ */
 function Fraaktivitet({ entry, kilde, overstyres }: { entry: CalendarEntry; kilde: Aktivitetsstatuser['kilde']; overstyres: boolean }) {
-  const f = kilde(entry)
+  const navn = kilde(entry)?.tittel ?? entry.note
   return (
     <p className="statusboble__aktivitet">
       <KIkon navn="aktiviteter" />
       <span>
-        Fra {f ? `aktiviteten ${f.tittel}` : 'en aktivitet'}.{overstyres ? ' En annen status overstyrer den.' : ''}
+        Fra {navn ? `aktiviteten ${navn}` : 'en aktivitet'}.{overstyres ? ' En annen status overstyrer den.' : ''}
       </span>
     </p>
   )
@@ -363,7 +367,8 @@ function Lesevisning({ entry }: { entry?: CalendarEntry }) {
   // Kan medarbeideren ikke ha noen av vaktene, betyr svaret ingenting og står ikke.
   const person = personAt(state, entry.personId, entry.date, today) ?? personById(state, entry.personId)
   const svar = person && dutyChoices(rules!, entry.statusId, person)?.find((c) => c.statusId === entry.statusId)?.label
-  const detaljer = [svar ? `Kan ha vakt: ${svar}` : null, detaljtekst(entry)].filter(Boolean).join(' · ') || undefined
+  // Merknaden til en status fra en aktivitet er aktivitetens navn, som står over (`Fraaktivitet`, #891).
+  const detaljer = [svar ? `Kan ha vakt: ${svar}` : null, detaljtekst(entry.activity ? { ...entry, note: undefined } : entry)].filter(Boolean).join(' · ') || undefined
   return (
     <div className={`statusboble__lesing ${toneKlasse(def)}`}>
       <StatusIkon def={def} />

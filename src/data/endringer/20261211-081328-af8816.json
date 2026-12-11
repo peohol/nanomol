@@ -1,0 +1,18 @@
+{
+  "id": "20261211-081328-af8816",
+  "semver": "patch",
+  "opprettet": "2026-12-11T08:13:28Z",
+  "sammendrag": "En status fra en aktivitet har aktivitetens navn som merknad",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "kalender",
+    "forside"
+  ],
+  "punkter": [
+    "En status som kommer fra en aktivitet, har nå aktivitetens navn som merknad, i stedet for bare «Fra en aktivitet». Navnet står der merknader vises, og endres aktivitetens navn, følger merknaden med.",
+    "Overstyrer du statusen med en annen, følger ikke aktivitetens navn med som merknad."
+  ]
+}

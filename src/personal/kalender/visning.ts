@@ -483,6 +483,13 @@ export function detaljtekst(entry: Pick<CalendarEntry, 'time' | 'note'> | undefi
   return deler.length ? deler.join(' · ') : undefined
 }
 
+/**
+ * Om merknadsikonet står ved statusen: når den har klokkeslett eller merknad. En status fra en aktivitet har
+ * aktivitetens navn som merknad (#891) og aktivitetsikonet, så der står merknadsikonet bare for klokkeslettet.
+ */
+export const harMerknadsikon = (entry: Pick<CalendarEntry, 'time' | 'note' | 'activity'>): boolean =>
+  entry.activity ? !!entry.time : !!detaljtekst(entry)
+
 /** Sammenhengende løp av like nøkler, til overskrifter som dekker flere kolonner (måneder og uker i helår). */
 export function lop<T>(liste: readonly T[], nokkel: (x: T) => string): { nokkel: string; forste: T; antall: number }[] {
   const ut: { nokkel: string; forste: T; antall: number }[] = []
