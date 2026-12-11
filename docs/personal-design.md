@@ -330,13 +330,18 @@ føres inn her.
   fremheving, forklaring, plussknapp, håndtak eller periodepeker, og ingen
   statusboble, flervalg, områdetrykk, periodegest, flytting eller zoom; et
   klikk eller dobbeltklikk med hånden gjør ingenting. Slippes tasten under
-  et drag, fullføres draget, og så er alt som før. Tap av fokus, en skjult
+  et drag, fullføres draget, og så er alt som før. Et langt drag
+  fortsetter jevnt når tidslinjen tegner nye måneder. Mens noe annet dras
+  eller en museknapp holdes (flytting, periodegest, zoom), kommer ingen
+  hånd: mellomrom svelges, det som pågår, fortsetter, og først et nytt
+  trykk gir hånden. Tap av fokus, en skjult
   fane og et avbrutt trykk avslutter modusen. Mellomrom åpner derfor ikke
   statusboblen og velger ikke i «Velg flere» i tidslinjerutenettet, og
   flyttingen med tastatur slipper ikke med mellomrom der; Enter gjør det.
   I tekstfelt, knapper, dialoger og kontroller utenfor rutenettet, og mens
-  en boble eller meny står åpen, virker mellomrom som før. Ingen fast
-  forklaring.
+  en boble eller meny står åpen, virker mellomrom som før. Står fokus på
+  selve siden mens tidslinjen vises, er mellomrom også hånden, så siden
+  ruller ikke ned med mellomrom da. Ingen fast forklaring.
 - Egen rad øverst (Peder 11.12.2026, #901): i uka og tidslinjen står
   brukerens egen medarbeiderrad (i «Vis som» den simulerte medarbeiderens)
   alltid øverst blant medarbeiderne, rett under aktivitetsraden og også foran

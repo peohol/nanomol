@@ -222,6 +222,59 @@ describe('håndverktøyet: mellomrom holdt i tidslinjen', () => {
     expect(klikket).not.toHaveBeenCalled()
   })
 
+  it('et langt drag fortsetter jevnt når tidslinjen justerer rullingen (nye måneder), og Escape ruller det samme tilbake', () => {
+    const { rot, ramme, celle } = oppsett()
+    mellomrom(celle)
+    peker('pointerdown', celle, 900)
+    peker('pointermove', window, 600)
+    expect(ramme.scrollLeft).toBe(800)
+    // Tidslinjen tegner måneder foran og flytter rullingen så det samme står under pekeren (tidslinjevindu.ts).
+    ramme.scrollLeft += 3000
+    peker('pointermove', window, 300)
+    expect(ramme.scrollLeft).toBe(4100)
+    ramme.scrollLeft -= 1000
+    peker('pointermove', window, 200)
+    expect(ramme.scrollLeft).toBe(3200)
+    esc()
+    // 700 px rullet med hånden ruller tilbake; tidslinjens egne justeringer (+3000 − 1000) står.
+    expect(ramme.scrollLeft).toBe(2500)
+    expect(rot.dataset.panorering).toBe('klar')
+    mellomrom(celle, 'keyUp')
+    peker('pointerup', window, 200)
+  })
+
+  it('ingen hånd mens noe annet dras eller en museknapp er nede; et nytt trykk etterpå gir hånden', () => {
+    const { rot, celle } = oppsett()
+    // En periodegest (eller flytting, zoom) pågår.
+    document.documentElement.setAttribute('data-periodegest', 'flytt')
+    expect(mellomrom(celle)).toBe(false) // svelget, ingen knapp trykkes
+    mellomrom(celle) // gjentakelsen
+    expect(rot.dataset.panorering).toBeUndefined()
+    expect(panorererNa()).toBe(false)
+    document.documentElement.removeAttribute('data-periodegest')
+    mellomrom(celle) // fortsatt samme trykk
+    expect(rot.dataset.panorering).toBeUndefined()
+    expect(mellomrom(celle, 'keyUp')).toBe(false)
+    // Et trykk som ennå ikke er et drag (knappen er nede).
+    peker('pointerdown', celle, 200)
+    expect(trykket).toHaveBeenCalledTimes(1)
+    mellomrom(celle)
+    expect(rot.dataset.panorering).toBeUndefined()
+    peker('pointerup', window, 200)
+    mellomrom(celle, 'keyUp')
+    // Nytt trykk på tasten: nå kommer hånden.
+    mellomrom(celle)
+    expect(rot.dataset.panorering).toBe('klar')
+    mellomrom(celle, 'keyUp')
+    for (const attr of ['data-drar', 'data-velger-mal']) {
+      document.documentElement.setAttribute(attr, '')
+      mellomrom(celle)
+      expect(rot.dataset.panorering).toBeUndefined()
+      mellomrom(celle, 'keyUp')
+      document.documentElement.removeAttribute(attr)
+    }
+  })
+
   it('tap av fokus, skjult fane eller et avbrutt trykk lar ikke modusen bli hengende', () => {
     const { rot, celle } = oppsett()
     mellomrom(celle)
