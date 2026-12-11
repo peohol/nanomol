@@ -296,6 +296,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_endre_kladd(fagmiljo uuid, endringer jsonb)': 'personal',
   'personal_endre_kalender_med_kladd(fagmiljo uuid, endringer jsonb, kladd_ut jsonb, kladd_inn jsonb)': 'personal',
   'personal_endre_perioder(fagmiljo uuid, endring jsonb, valg jsonb)': 'personal',
+  // #900: flere periodeendringer (flervalget) i én transaksjon, hver gjennom personal_endre_perioder.
+  'personal_endre_perioder_flere(fagmiljo uuid, endringer jsonb)': 'personal',
   'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)': 'personal',
   'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)': 'personal',
   'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': 'personal',

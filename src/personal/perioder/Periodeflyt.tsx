@@ -25,7 +25,7 @@ import { Periodekonsekvens, type Periodesteg } from './Periodekonsekvens'
 import { usePeriodeendring, type Periodeendringer } from './periodeendring'
 import { Periodemeny } from './Periodemeny'
 
-export type Periodekilde = 'boble' | 'dra' | 'handtak' | 'markering'
+export type Periodekilde = 'boble' | 'dra' | 'handtak' | 'markering' | 'flervalg'
 export type Periodeutfall = 'lagret' | 'avbrutt' | 'feilet'
 export type Periodeanker = HTMLElement | { x: number; y: number }
 
@@ -39,6 +39,8 @@ export interface Periodeflyt {
    * `undefined` uten inngang: da finnes ingen periodeendringer.
    */
   forhandsvis?: Periodeendringer['forhandsvis']
+  /** Statusseriene planen regnes mot (flervalget grupperer perioder etter dem, #900); `undefined` uten inngang. */
+  serier?: Periodeendringer['serier']
 }
 
 /** Det som står åpent, og som tas vare på over en oppdatering av appen (uten ankeret og løftet). */
@@ -183,8 +185,11 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
     if (ventende && plan && !neste && !lagrer) void lagre(ventende.op, plan, ventende.valg)
   }, [ventende, plan, neste]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { forhandsvis } = endring
-  const verdi = useMemo<Periodeflyt>(() => ({ apnePeriodeendring, opptatt: lagrer || !!ventende, forhandsvis }), [apnePeriodeendring, lagrer, ventende, forhandsvis])
+  const { forhandsvis, serier } = endring
+  const verdi = useMemo<Periodeflyt>(
+    () => ({ apnePeriodeendring, opptatt: lagrer || !!ventende, forhandsvis, serier }),
+    [apnePeriodeendring, lagrer, ventende, forhandsvis, serier],
+  )
 
   return (
     <Kontekst.Provider value={verdi}>

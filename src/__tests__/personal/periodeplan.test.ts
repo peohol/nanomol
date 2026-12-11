@@ -476,3 +476,114 @@ describe('beskrivelsen i angrelisten og meldingen', () => {
     expect(tekst({ art: 'fjern', periode: borte, fra: TIR, til: ONS })).toMatch(/^Borte .+ fjernet$/)
   })
 })
+
+describe('en annen status for hele perioden (#900)', () => {
+  it('Ferie som blir Borte: den gamle serien frigis først, den nye skrives, med merknaden per dag', () => {
+    const { s: uten, serie: gammel } = medSerie(periodedeler({ status: S.vacation, fra: MAN, til: FRE }), [MAN, TIR, ONS, TOR, FRE], S.vacation)
+    const serie: Statusserie = { ...gammel, deler: delerFraDager(S.vacation, MAN, FRE, (x) => (x === ONS ? { merknad: 'Hytta' } : {})) }
+    const s = { ...uten, entries: uten.entries.map((e) => (e.date === ONS ? { ...e, note: 'Hytta' } : e)) }
+    const op: Periodeoperasjon = { art: 'kanter', periode: { medarbeider: 'f1', status: S.vacation, fra: MAN, til: FRE, serie: 's1' }, fra: MAN, til: FRE, status: S.away }
+    const p = plan(s, op, {}, { serier: [serie] })
+    expect(p.sperret).toEqual([])
+    expect(kanLagres(p)).toBe(true)
+    expect(p.endring.bytter).toEqual({ status: S.vacation, fra: MAN, til: FRE })
+    const [forst, ny] = p.endring.serier
+    expect(forst).toMatchObject({ art: 'endre', forst: true })
+    expect(ny).toMatchObject({ art: 'ny' })
+    if (ny?.art !== 'ny') throw new Error('Ny serie')
+    expect(ny.deler.every((x) => x.status === S.away)).toBe(true)
+    expect(ny.deler.find((x) => x.fra === ONS)?.merknad).toBe('Hytta')
+    expect(beskrivPeriodeendring(s, p, I_DAG)).toMatch(/^Ferie endret til Borte /)
+  })
+
+  it('en vaktperiode i cellelaget får den nye statusen dag for dag, i samme endring', () => {
+    let s = makeState()
+    for (const dag of [MAN, TIR]) s = added(s, d('f1', dag, S.duty1))
+    const p = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: TIR }, fra: MAN, til: TIR, status: S.duty2 })
+    expect(p.sperret).toEqual([])
+    expect(p.endring.bytter).toEqual({ status: S.duty1, fra: MAN, til: TIR })
+    const n = etter(s, p)
+    for (const dag of [MAN, TIR]) expect(entryAt(n, 'f1', dag)?.statusId).toBe(S.duty2)
+  })
+
+  it('en status som ikke kan gjentas, kan ikke bli en periode som gjentas', () => {
+    const blokker = [MAN, addDays(MAN, 14)]
+    const alle = blokker.flatMap((b) => [0, 1, 2, 3, 4].map((i) => addDays(b, i)))
+    const { s, serie } = medSerie(periodedeler({ status: S.vacation, fra: MAN, til: FRE, gjentas: { uker: 2, til: addDays(FRE, 14) } }), alle, S.vacation)
+    const p = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.vacation, fra: MAN, til: FRE, serie: 's1', blokk: MAN }, fra: MAN, til: FRE, status: S.duty1 }, {}, { serier: [serie] })
+    expect(kanLagres(p)).toBe(false)
+    expect(p.sperret.map((x) => x.grunn)).toContain('Vakt 1 kan ikke gjentas.')
+  })
+})
+
+describe('en annen status for en periode som gjentas, med flere deler (#905, kontrollen)', () => {
+  // Ferie man.–fre. annenhver uke; fra den tredje blokken med merknaden «Hytta» (en ny del, «Denne og alle fremtidige»).
+  const blokker = [0, 14, 28, 42].map((n) => addDays(MAN, n))
+  const SLUTT = addDays(blokker[3]!, 4)
+  const [del] = periodedeler({ status: S.vacation, fra: MAN, til: FRE, gjentas: { uker: 2, til: SLUTT } })
+  const deler: Statusserie['deler'] = [
+    { ...del!, til: addDays(blokker[2]!, -1) },
+    { ...del!, fra: blokker[2]!, merknad: 'Hytta' },
+  ]
+  const alle = blokker.flatMap((b) => [0, 1, 2, 3, 4].map((i) => addDays(b, i)))
+  const oppsett = () => {
+    const { s, serie } = medSerie(deler, alle, S.vacation)
+    return { serie, s: { ...s, entries: s.entries.map((e) => (e.date >= blokker[2]! ? { ...e, note: 'Hytta' } : e)) } }
+  }
+  const ref = { medarbeider: 'f1', status: S.vacation, fra: MAN, til: FRE, serie: 's1', blokk: MAN }
+
+  it('bare statusen: alle delene får den nye statusen med sin egen merknad, og ingen blokk blir borte', () => {
+    const { s, serie } = oppsett()
+    const p = plan(s, { art: 'kanter', periode: ref, fra: MAN, til: FRE, gjentas: { uker: 2, til: addDays(blokker[2]!, -1) }, status: S.away }, {}, { serier: [serie] })
+    expect(p.sperret).toEqual([])
+    const [gammel, ny] = p.endring.serier
+    if (gammel?.art !== 'endre' || ny?.art !== 'ny') throw new Error('Den gamle serien endres, den nye lages')
+    expect(gammel.deler).toEqual([])
+    expect(ny.deler.map((d) => [d.fra, d.til, d.status, d.merknad ?? null])).toEqual([
+      [MAN, addDays(blokker[2]!, -1), S.away, null],
+      [blokker[2], SLUTT, S.away, 'Hytta'],
+    ])
+    expect(p.endring.bytter).toEqual({ status: S.vacation, fra: MAN, til: SLUTT })
+    // Alle blokkene, også de i den senere delen, er nye forekomster.
+    expect(p.resultat.datoer).toEqual(expect.arrayContaining(alle))
+  })
+
+  it('en ny takt erstatter bare delen blokken er i; senere deler står i den gamle serien', () => {
+    const { s, serie } = oppsett()
+    const p = plan(s, { art: 'kanter', periode: ref, fra: MAN, til: FRE, gjentas: { uker: 3, til: addDays(blokker[2]!, -1) }, status: S.away }, {}, { serier: [serie] })
+    const gammel = p.endring.serier[0]
+    if (gammel?.art !== 'endre') throw new Error('Den gamle serien endres')
+    expect(gammel.deler.map((d) => [d.fra, d.status, d.merknad ?? null])).toEqual([[blokker[2], S.vacation, 'Hytta']])
+  })
+})
+
+describe('flere periodeendringer som ett steg (#900, flervalget)', () => {
+  it('to medarbeidere: én endring hver, samlede følger og én beskrivelse', () => {
+    let s = makeState()
+    for (const dag of [MAN, TIR]) s = added(s, d('f1', dag, S.duty1))
+    s = added(s, d('f4', ONS, S.duty2))
+    const p = plan(s, {
+      art: 'flere',
+      operasjoner: [
+        { art: 'fjern', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: TIR } },
+        { art: 'fjern', periode: { medarbeider: 'f4', status: S.duty2, fra: ONS, til: ONS } },
+      ],
+    })
+    expect(p.sperret).toEqual([])
+    expect(p.endringer.map((e) => e.medarbeider)).toEqual(['f1', 'f4'])
+    expect(p.udekket.map((u) => u.date).sort()).toEqual([MAN, TIR, ONS])
+    expect(kanLagres(p)).toBe(true)
+    expect(beskrivPeriodeendring(s, p, I_DAG)).toBe('2 statuser fjernet')
+  })
+
+  it('to tidsrom i samme serie skrives som én endring av serien', () => {
+    const { s, serie } = medSerie(periodedeler({ status: S.vacation, fra: MAN, til: FRE }), [MAN, TIR, ONS, TOR, FRE], S.vacation)
+    const ref = { medarbeider: 'f1', status: S.vacation, fra: MAN, til: FRE, serie: 's1' }
+    const p = plan(s, { art: 'flere', operasjoner: [{ art: 'fjern', periode: ref, fra: MAN, til: MAN }, { art: 'fjern', periode: ref, fra: ONS, til: ONS }] }, {}, { serier: [serie] })
+    expect(p.endringer).toHaveLength(1)
+    const [e] = p.endringer[0]!.serier
+    if (e?.art !== 'endre') throw new Error('Serien skal endres')
+    expect(e.serie.revisjon).toBe(3)
+    expect(p.endringer[0]!.serier).toHaveLength(1)
+  })
+})

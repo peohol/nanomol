@@ -18,6 +18,7 @@ import { DomainError } from '@delt/personal/commands'
 import { addDays } from '@delt/personal/dates'
 import { ownChangeBlocker } from '@delt/personal/own'
 import { can } from '@delt/personal/permissions'
+import { planleggPeriode, type Periodeoperasjon } from '@delt/personal/periodeplan'
 import { entryAt, type Cell } from '@delt/personal/rules'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 
@@ -32,6 +33,8 @@ const fake = vi.hoisted(() => ({
   angre: () => {},
   /** Endrer kalenderen utenfra, som når dørklokken henter en annens endring. */
   utenfra: (_s: unknown) => {},
+  /** Den felles periodeinngangen i flervalget (#900); `null`: ingen inngang, som før. */
+  flyt: null as unknown,
 }))
 
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
@@ -39,6 +42,10 @@ vi.mock('../../personal/kalender/Kalenderdata', async () => {
   const Kontekst = React.createContext<unknown>(null)
   return { Kontekst, useKalender: () => React.useContext(Kontekst) }
 })
+vi.mock('../../personal/perioder/Periodeflyt', async (original) => ({
+  ...(await original<object>()),
+  usePeriodeflyt: () => fake.flyt ?? { apnePeriodeendring: () => Promise.resolve('avbrutt'), opptatt: false },
+}))
 vi.mock('../../personal/kalender/flytting/Flytting', () => ({
   useFlytting: () => ({ aktiv: null, start: (id: string) => fake.flyttet.push(id), avbryt: () => {} }),
 }))
@@ -64,6 +71,7 @@ beforeEach(() => {
   fake.meldinger = []
   fake.flyttet = []
   fake.kast = null
+  fake.flyt = null
 })
 afterEach(cleanup)
 
@@ -687,6 +695,71 @@ describe('flervalg (A-FLT-01, A-NY-17/18)', () => {
     expect(status('f1')?.statusId).toBe(S.vacation)
     expect(status('f1', WED)?.statusId).toBe(S.duty2)
     expect(status('f2')).toBeUndefined()
+  })
+})
+
+describe('flervalget med perioder (#900, A-PER-12)', () => {
+  const THU = addDays(TUE, 2)
+  const FRI = addDays(TUE, 3)
+  const ref = { medarbeider: 'f1', status: S.duty1, fra: WED, til: FRI }
+  /** Vakt 1 onsdag–fredag for Kari, i cellelaget, og forløpet den gir. */
+  function visPeriode(valgte: string[]) {
+    const start = medEntries(makeState(), ...[WED, THU, FRI].map((date) => ({ personId: 'f1', date, statusId: S.duty1 })))
+    const sendt: Periodeoperasjon[] = []
+    fake.flyt = {
+      apnePeriodeendring: (op: Periodeoperasjon) => (sendt.push(op), Promise.resolve('lagret')),
+      opptatt: false,
+      forhandsvis: (op: Periodeoperasjon) => planleggPeriode({ state: naa(), role: 'planner', meg: null, today: TUE, serier: [], revisjon: () => 1 }, op, {}),
+      serier: [],
+    }
+    const tom = vi.fn()
+    const forlop = (personId: string, dag: string) => (personId === 'f1' && dag >= WED && dag <= FRI ? { status: S.duty1, fra: WED, til: FRI, apen: false } : undefined)
+    render(
+      <Fake start={start} role="planner" meg={null}>
+        <Flervalgslinje valgte={valgte.map((date) => ({ personId: 'f1', date }))} tom={tom} avslutt={() => {}} forlop={forlop as never} vises={() => true} />
+      </Fake>,
+    )
+    return { sendt, tom }
+  }
+
+  it('en hel periode er én status: «1 valgt (3 dager)» og «Fjern 1 status?» med perioden', async () => {
+    const { sendt, tom } = visPeriode([WED, THU, FRI])
+    const linje = screen.getByRole('region', { name: 'Flervalg' })
+    expect(within(linje).getByText(/^1 valgt/).textContent).toBe('1 valgt (3 dager)')
+    await userEvent.click(within(linje).getByRole('button', { name: 'Fjern status' }))
+    const forhand = screen.getByRole('dialog', { name: 'Før lagring' })
+    expect(forhand.textContent).toContain('Fjern 1 status?')
+    expect(forhand.querySelector('[data-del="hel"]')!.textContent).toMatch(/^Vakt 1, .+ \(3 dager\)$/)
+    expect(forhand.textContent).toContain('blir udekket')
+    await userEvent.click(within(forhand).getByRole('button', { name: 'Fjern' }))
+    expect(sendt).toEqual([{ art: 'flere', operasjoner: [{ art: 'fjern', periode: ref, fra: WED }] }])
+    await vi.waitFor(() => expect(tom).toHaveBeenCalled())
+  })
+
+  it('en delvis valgt periode fjerner bare de valgte dagene, med mindre «Hele perioden» velges', async () => {
+    const { sendt } = visPeriode([WED, THU])
+    await userEvent.click(screen.getByRole('button', { name: 'Fjern status' }))
+    const forhand = screen.getByRole('dialog', { name: 'Før lagring' })
+    const del = forhand.querySelector('[data-del="delvis"]')!
+    expect(del.textContent).toContain('2 av 3 dager valgt')
+    await userEvent.click(within(forhand).getByRole('button', { name: 'Fjern' }))
+    expect(sendt.at(-1)).toEqual({ art: 'flere', operasjoner: [{ art: 'fjern', periode: ref, fra: WED, til: THU }] })
+    await userEvent.click(screen.getByRole('button', { name: 'Fjern status' }))
+    const igjen = screen.getByRole('dialog', { name: 'Før lagring' })
+    fireEvent.change(within(igjen).getByRole('slider', { name: /Hva som fjernes/ }), { target: { value: '1' } })
+    expect(igjen.textContent).toContain('Hele perioden fjernes')
+    await userEvent.click(within(igjen).getByRole('button', { name: 'Fjern' }))
+    expect(sendt.at(-1)).toEqual({ art: 'flere', operasjoner: [{ art: 'fjern', periode: ref, fra: WED }] })
+  })
+
+  it('Sett status på en hel periode gir hele perioden den nye statusen som én operasjon', async () => {
+    const { sendt } = visPeriode([WED, THU, FRI])
+    await userEvent.click(screen.getByRole('button', { name: 'Sett status' }))
+    await userEvent.click(valg('Vakt 2'))
+    const forhand = screen.getByRole('dialog', { name: 'Før lagring' })
+    expect(forhand.textContent).toContain('Vakt 2 på 1 periode?')
+    await userEvent.click(within(forhand).getByRole('button', { name: 'Sett Vakt 2' }))
+    expect(sendt).toEqual([{ art: 'flere', operasjoner: [{ art: 'kanter', periode: ref, fra: WED, til: FRI, status: S.duty2 }] }])
   })
 })
 

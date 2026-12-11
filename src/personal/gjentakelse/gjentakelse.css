@@ -408,3 +408,21 @@
   font-size: var(--tekst-liten);
   color: var(--blekk-dempet);
 }
+
+/*
+ * En annen status for hele perioden (#900): statusvalgene under datoene, skilt
+ * fra dem med en tynn linje, så det leses som «hva perioden er», ikke som valg
+ * for dagen. Merkelappen står på linje med gruppetitlene i listen.
+ */
+.periode__status {
+  display: grid;
+  gap: var(--rom-1);
+  padding-block-start: var(--rom-3);
+  border-block-start: var(--kant) solid var(--linje);
+}
+
+.periode__status > .felt__merkelapp {
+  margin: 0;
+  padding-inline: var(--rom-3);
+  color: var(--blekk);
+}

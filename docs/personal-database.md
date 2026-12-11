@@ -22,6 +22,7 @@ Migrasjonene, i den rekkefølgen trinnene i personal.md §8.11 la dem til:
 | #843 | `*_personal_fravaersperioder.sql` | Fraværsperiodene i oppsettet, omgjøringen av det som i praksis er perioder, og forløpene («Fraværsperioder og forløp» under) |
 | #849 | `*_personal_periodestatuser.sql` | Opplæring og Forskning som perioder, omgjøringen også før i dag, og forløpene over tomme fridager («Fraværsperioder og forløp» under) |
 | #860 ([#861](https://github.com/peohol/nanomol/issues/861), [#862](https://github.com/peohol/nanomol/issues/862), [#865](https://github.com/peohol/nanomol/issues/865)) | `*_personal_generelle_perioder.sql`, `*_personal_endre_perioder.sql`, `*_personal_konsolider_perioder.sql` | Den felles periodemodellen: ubestemt tid i oppsettet, normaliseringen i alle skrivestiene og forløpene med opplysningene; periodeendringen i én transaksjon med bekreftet overtakelse; konsolideringen av eksisterende data med tapskontroll («Den felles periodemodellen», «Periodeendringen» og «Konsolideringen av eksisterende data» under) |
+| #897 ([#900](https://github.com/peohol/nanomol/issues/900)) | `*_personal_perioder_som_en_status.sql` | En annen status for hele perioden og flere periodeendringer i én transaksjon («Perioden som én status» under) |
 
 Senere migrasjoner med `personal` i navnet retter eller utvider disse og sier
 selv øverst hva de gjør; de som endrer reglene, er omtalt i avsnittet de
@@ -1245,6 +1246,33 @@ A-PER-06).
   gjør om som ett steg) og `periodeendring.ts` (`usePeriodeendring`).
 - **Prøvene**: `periodeendring.db.test.ts`, `personal.samtidighet.test.ts`
   («når en periodeendring lagres samtidig med en annen endring») og tilgangsmatrisen.
+
+### Perioden som én status (#900)
+
+`*_personal_perioder_som_en_status.sql` (docs/personal-aktiviteter.md §14.7,
+A-PER-11 og A-PER-12).
+
+- **En annen status for hele perioden.** `endring.bytter = {status, fra,
+  til?}` sier hvilken status endringen erstatter, og i hvilket tidsrom. Der
+  slipper den egne gamle statusen kontrollen `valg.andre` (den nye
+  statusen er bestilt), og en serie med den gamle statusen kan endres når den
+  er merket `fase: 'for'`. Utenfor tidsrommet og for andre statuser gjelder
+  kontrollene som før; et tidsrom uten gyldige datoer eller med den samme
+  statusen avvises (`22023`).
+- **Rekkefølgen** er fasene `for` (den gamle statusens serie frigis), cellene,
+  kladden og `etter` (de nye seriene). Uten `fase` er en serie `etter`, og
+  med `endring.angre` `for`, som før. Svaret har seriene i rekkefølgen de ble
+  sendt.
+- **`public.personal_endre_perioder_flere(fagmiljo, endringer)`** tar 1–50
+  `{endring, valg}` (flervalget, `periodelagring.ts` `endreAlle`), tar
+  låsene for alle først (`personal.las_periodeendringer`: oppsettet, alle
+  seriene etter ID, alle datoene sortert, kladden) og kjører dem etter
+  hverandre i én transaksjon. Feiler én, lagres ingenting. Svaret er en liste
+  med svarene. Angre og gjør om går gjennom den samme funksjonen.
+- **Prøvene**: `periodebytte.db.test.ts` (serie til serie med merknad og
+  unntak, celler til celler, mellom lagene, avvisning uten eller utenfor
+  `bytter`, flere medarbeidere og samme serie i ett steg, og en feil som
+  ruller alt tilbake).
 
 ### Konsolideringen av eksisterende data (#860 E)
 

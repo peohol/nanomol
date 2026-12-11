@@ -1,0 +1,20 @@
+{
+  "id": "20261211-135456-484326",
+  "semver": "minor",
+  "opprettet": "2026-12-11T13:54:56Z",
+  "sammendrag": "En periode endres og fjernes som én status, også når flere er valgt",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "I «Periode» kan du gi hele perioden en annen status under «Status for hele perioden» og endre datoene samtidig. Merknader, klokkeslett og unntak på enkeltdager følger med.",
+    "«Fjern perioden» fjerner hele perioden med ett trykk. Har perioden begynt, heter den «Fjern resten av perioden».",
+    "I flervalget teller en periode som én status, for eksempel «1 valgt (5 dager)». Er bare noen av dagene i en periode valgt, ser du det, og bare de valgte dagene fjernes, med mindre du velger «Hele perioden».",
+    "Alt som fjernes eller endres på en gang, angres og gjøres om i ett steg."
+  ]
+}
