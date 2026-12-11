@@ -458,7 +458,8 @@ function Periodevisning({
             {nyDef ? <StatusIkon def={nyDef} /> : null}
             <span>
               <strong>{nyDef?.name ?? navn}</strong> {ubestemt ? `fra ${kortDato(fra, iDag)}, inntil videre` : til ? `${datospenn(fra, til, iDag)}, ${dager(dagerNy ?? 1)}` : ''}
-              {nyStatus ? <span className="dempet"> i stedet for {navn}</span> : null}
+              {/* En annen status i en periode som gjentas, gjelder blokken og gjentakelsen videre (#900). */}
+              {nyStatus ? <span className="dempet"> i stedet for {navn}{gjentas ? ', også i gjentakelsen videre' : ''}</span> : null}
             </span>
           </p>
         ) : null}

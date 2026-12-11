@@ -2,7 +2,7 @@
   "id": "20261211-144638-c4987f",
   "semver": "patch",
   "opprettet": "2026-12-11T14:46:38Z",
-  "sammendrag": "Kalenderen henter gjentakelsene bare når de trengs",
+  "sammendrag": "Rettinger i perioder som gjentas og i flervalget",
   "typer": [
     "Funksjonalitet"
   ],
@@ -11,6 +11,9 @@
     "kalender"
   ],
   "punkter": [
-    "Kalenderen henter de gjentakende statusene først når du endrer en periode eller bruker flervalget, og ikke i fagmiljøer uten gjentakelser. Der ga kalenderen tidligere en feil i bakgrunnen."
+    "Kalenderen henter de gjentakende statusene først når du endrer en periode eller bruker flervalget, og ikke i fagmiljøer uten gjentakelser. Der ga kalenderen tidligere en feil i bakgrunnen.",
+    "Gir du en periode som gjentas en annen status og samtidig lar gjentakelsen vare lenger, tas de senere ukene med i byttet uten å spørre, og Angre virker.",
+    "En enkeltdag fra en gjentakelse som fjernes i flervalget, kommer tilbake som en del av gjentakelsen når du angrer.",
+    "Statusboblen sier nå at en annen status i en periode som gjentas også gjelder gjentakelsen videre."
   ]
 }
