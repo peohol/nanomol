@@ -206,6 +206,10 @@ describe('status fra en aktivitet', () => {
     await endre(k.Ada, s, 'bare_denne', dag(13), aktivitet({ tittel: 'Labkurs del 2', start: dag(13), malgruppe: mg }))
     expect((await celle('Lis', d))?.merknad).toBe('Labkurs')
     expect((await celle('Lis', dag(13)))?.merknad).toBe('Labkurs del 2')
+    // En tittel som ikke er en gyldig merknad (helseord), gir statusen uten merknad.
+    await opprett(k.Ada, aktivitet({ tittel: 'Legetime', start: dag(15), malgruppe: { type: 'personer', personer: personer('Per'), status: STATUS_IDS.away } as never }))
+    expect(await celle('Per', dag(15))).toMatchObject({ status: STATUS_IDS.away })
+    expect((await celle('Per', dag(15)))?.merknad).toBeUndefined()
   })
 
   it('gir statusen tilbake også når den avledede statusen fjernes direkte', async () => {

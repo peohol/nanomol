@@ -183,6 +183,13 @@ describe('en status fra en aktivitet (#828, §12)', () => {
   it('tar ikke aktivitetens navn med som merknad til en annen status (#891)', async () => {
     visBoble(medNavn())
     expect(screen.getByText(/Fra aktiviteten Fagmøte\. En annen status overstyrer den\./)).toBeTruthy()
+    // Navnet står over; merknadsfeltet er lukket til «Merknad» trykkes, og viser det da.
+    const merknad = screen.getByRole('button', { name: 'Merknad' })
+    expect(merknad.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    await userEvent.click(merknad)
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('Fagmøte')
+    await userEvent.click(merknad)
     await userEvent.click(valg('Hjemmekontor'))
     expect(status('f1')).toMatchObject({ statusId: S.homeOffice })
     expect(status('f1')?.note).toBeUndefined()

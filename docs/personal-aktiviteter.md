@@ -1255,9 +1255,12 @@ tilgjengelighet, vaktfordeling og dekning ser den som andre statuser.
   aktivitetens tittel som merknad, så navnet står der merknader står
   (cellens forklaring, dagsvisningen, Dagen i dag og boblen: «Fra
   aktiviteten {aktivitet}.»), også for den som ikke ser aktiviteten selv.
-  En ny tittel gir en ny merknad. Merknadsikonet står ikke for navnet, bare
-  aktivitetsikonet. Overstyres statusen med en annen, følger navnet ikke
-  med. Bare datoer fra i dag får merknaden; en eldre status uten den sier
+  En ny tittel gir en ny merknad, og en tittel som ikke er en gyldig
+  merknad (for eksempel med ord som avslører fraværsgrunn eller helse),
+  gir ingen. I kalenderen står ikke merknadsikonet for navnet, bare
+  aktivitetsikonet (Dagen i dag viser ikonet som for andre merknader), og
+  merknadsfeltet i boblen åpnes bare med «Merknad». Overstyres statusen med
+  en annen, følger navnet ikke med. Bare datoer fra i dag får merknaden; en eldre status uten den sier
   «Fra en aktivitet».
 - **Aktivitetene slått av.** Står `personal-aktiviteter` på «av» i
   fagmiljøet, gir aktivitetene ingen status: avstemmingen tar bort de

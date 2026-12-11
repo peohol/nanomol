@@ -7,7 +7,9 @@
 -- - `personal.aktivitetsstatuser` gir også merknaden: tittelen på
 --   forekomsten (også en endret forekomst), slik den står som merknad
 --   (`personal.merknad`), eller ingen når tittelen ikke er en gyldig merknad
---   (`personal.merknadsfeil`; titlene kontrolleres ellers på samme måte).
+--   (`personal.merknadsfeil`). Titlene kontrolleres for lengde og
+--   fødselsnummer, men ikke for ordene som avslører fraværsgrunn eller helse;
+--   en slik tittel blir derfor ingen merknad.
 -- - `personal.avstem_aktivitetsstatuser` skriver merknaden når den setter inn
 --   eller endrer en avledet status, og en avledet status med en annen merknad
 --   stemmer ikke lenger (en ny tittel gir en ny merknad). En vanlig

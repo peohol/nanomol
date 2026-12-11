@@ -147,7 +147,8 @@ function Redigering({
   const gjentakelser = useHarGjentakelser()
   const kilde = useAktivitetsstatuser().kilde
   // Klokkeslettet står alltid; merknadsfeltet bare med en merknad eller når «Merknad» er trykket (#839).
-  const [merknadApen, settMerknadApen] = useState(!!r.entry?.note)
+  // Aktivitetens navn som merknad står over (`Fraaktivitet`, #891): feltet åpnes bare med «Merknad».
+  const [merknadApen, settMerknadApen] = useState(!!r.entry?.note && !r.entry.activity)
   // Åpnet med knappen: merknadsfeltet får fokus.
   const [aapnetNaa, settAapnetNaa] = useState(false)
   const id = useId()
