@@ -81,7 +81,7 @@ export function Minevakterpanel({ fagmiljo, tittel, ikon }: Modulinnholdprops) {
       tomtekst={tilstand.status === 'klar' ? tomtekst(tilstand.plan.tidsrom) : ''}
       visAlle={ALLE}
     >
-      {tilstand.status === 'klar' ? <Foreldet utdatert={tilstand.utdatert} /> : null}
+      {tilstand.status === 'klar' ? <Foreldet utdatert={tilstand.utdatert} provIgjen={tilstand.provIgjen} /> : null}
       {/* Kortet viser «Alle mine vakter» bare med rader; fanen når også det som er lenger fram enn panelet. */}
       {tilstand.status === 'klar' && !hendelser.length ? (
         <Maallenke maal={ALLE} className={knappeklasse('sekundar', 'oppsummering__alle')}>
@@ -118,7 +118,7 @@ export function Minevakterside({ fagmiljo, hentPaNytt }: Faneinnhold) {
     <div className="gruppeside__del minevakter" aria-busy={tilstand.status === 'laster' || (tilstand.status === 'klar' && tilstand.henter)}>
       {tilstand.status === 'klar' ? (
         <>
-          <Foreldet utdatert={tilstand.utdatert} />
+          <Foreldet utdatert={tilstand.utdatert} provIgjen={tilstand.provIgjen} />
           {uker.length ? (
             uker.map(([uke, liste]) => (
               <section key={uke} className="minevakter__uke" aria-labelledby={`mine-uke-${uke}`}>

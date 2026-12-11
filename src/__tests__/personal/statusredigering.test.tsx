@@ -102,6 +102,7 @@ function Fake({ start, role, meg, children }: { start: PlannerState; role: Role;
     vis: () => {},
     hentet: () => true,
     hentefeil: null,
+    foreldet: false,
     provIgjen: () => {},
     commit: (label: string, next: PlannerState, _base?: PlannerState, varsel?: { tekst: string; tone: string }) => {
       if (fake.kast) throw new DomainError(fake.kast)

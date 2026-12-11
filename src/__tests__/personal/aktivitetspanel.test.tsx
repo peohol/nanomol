@@ -27,12 +27,15 @@ const t = vi.hoisted(() => ({
   bruker: '' as string,
   kall: [] as string[],
   klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+  /** Funksjonene som feiler (som når nettet svikter) neste gang de kalles. */
+  feilEnGang: new Set<string>(),
 }))
 
 vi.mock('../../auth/klient', () => ({
   klient: () => ({
     rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
       t.kall.push(funksjon)
+      if (t.feilEnGang.delete(funksjon)) return { data: null, error: { code: '08006', message: 'Nettverksfeil i testen.' } }
       return (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter)
     },
   }),
@@ -47,6 +50,7 @@ vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), 
 
 const { Aktivitetspanel } = await import('../../personal/aktiviteter/Aktivitetspanel')
 const { REGISTRERTE_MODULER } = await import('../../forside/registrerte')
+const { UTDATERT } = await import('../../personal/kalender/deler')
 
 let p: Personaldatabase
 let Q: Fagmiljoreferanse
@@ -176,6 +180,20 @@ describe('panelene for de felles aktivitetene (#701, A-AKT-06)', () => {
     await opprett(aktivitet({ tittel: 'Ekstra møte' }))
     ring({ slag: 'aktiviteter', maned: null })
     expect(await within(await panel()).findByText('Ekstra møte', {}, { timeout: 3000 })).toBeTruthy()
+  })
+
+  it('viser det som alt er hentet, og sier rolig fra når grunnlaget ikke kan hentes på nytt (#898)', async () => {
+    vis(k.Kari)
+    await within(await panel()).findByText('Fagmøte')
+    cleanup()
+    // Et sidebytte og tilbake: aktivitetene står med en gang, og grunnlaget hentes på nytt og feiler.
+    t.feilEnGang.add('personal_grunnlag')
+    vis(k.Kari)
+    expect(within(await panel()).getByText('Fagmøte')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText(UTDATERT, { exact: false })).toBeTruthy())
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Prøv igjen' }))
+    await waitFor(() => expect(screen.queryByText(UTDATERT, { exact: false })).toBeNull())
+    expect(within(await panel()).getByText('Fagmøte')).toBeTruthy()
   })
 
   it('vises ikke uten funksjonen eller uten medlemskap (P0002)', async () => {

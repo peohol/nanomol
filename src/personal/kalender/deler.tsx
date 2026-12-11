@@ -544,17 +544,20 @@ export function useAngreTaster() {
 /**
  * Det som gjør det viste usikkert: feilene fra hentingen av kalenderen og
  * kladden, hver med «Prøv igjen», og beskjeden når sanntiden er nede. Brukes
- * i kalenderen og i fanen Vaktfordeling (`prefiks` for klassene).
+ * i kalenderen og i fanen Vaktfordeling (`prefiks` for klassene). Feilet bare
+ * en oppdatering av det som alt vises, står det viste, med den rolige
+ * {@link Utdatertlinje} i stedet for en feilmelding (#898).
  */
 export function Hentestatus({ prefiks }: { prefiks: string }) {
   const data = useKalender()
   const kladd = useKladd()
   const feil = [
-    { melding: data.hentefeil, provIgjen: data.provIgjen },
+    { melding: !data.foreldet && data.hentefeil, provIgjen: data.provIgjen },
     { melding: kladd.hentefeil && `Kladden kunne ikke hentes: ${kladd.hentefeil}`, provIgjen: kladd.provIgjen },
   ]
   return (
     <>
+      {data.foreldet ? <Utdatertlinje prefiks={prefiks} provIgjen={data.provIgjen} /> : null}
       {feil.map((f, i) =>
         f.melding ? (
           <div key={i} className={`${prefiks}__feil`} role="alert">
@@ -573,6 +576,22 @@ export function Hentestatus({ prefiks }: { prefiks: string }) {
 }
 
 export const SANNTID_NEDE = 'Kalenderen oppdateres ikke av seg selv nå. Endringer fra andre kan mangle til forbindelsen er tilbake.'
+
+export const UTDATERT = 'Det nyeste kunne ikke hentes, så det som vises, kan være utdatert.'
+
+/**
+ * Den rolige beskjeden når en oppdatering i bakgrunnen feilet og det som
+ * vises, står (#898): i samme dempede linje som {@link SANNTID_NEDE}, med en
+ * liten «Prøv igjen». Brukes i kalenderen og på flatene som leser planen.
+ */
+export function Utdatertlinje({ prefiks, provIgjen }: { prefiks: string; provIgjen: () => void }) {
+  return (
+    <p className={`${prefiks}__sanntid`} role="status">
+      <KIkon navn="advarsel" /> {UTDATERT}
+      <Knapp onClick={provIgjen}>Prøv igjen</Knapp>
+    </p>
+  )
+}
 
 /** Angre og gjør om med knapper, med det de gjelder; tastene i `useAngreTaster`. */
 export function Angreknapper({ className }: { className: string }) {

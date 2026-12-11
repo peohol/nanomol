@@ -1,29 +1,20 @@
 /**
  * Beskjeden på flatene som bare leser den publiserte planen, når det som
  * vises kanskje ikke er gjeldende (`Utdatert` i `plan.ts`): mens kalenderens
- * dørklokke er nede (som i kalenderen, `Hentestatus`), og mens en endring
- * hentes. Den samme på alle fire flatene.
+ * dørklokke er nede (som i kalenderen, `Hentestatus`), og når en oppdatering
+ * i bakgrunnen feilet og det som var hentet, står (#898). Den samme på alle
+ * flatene. En ny henting i bakgrunnen vises ikke (docs/venteindikator.md).
  */
-import { Venteindikator } from '../../components/venting/Venteindikator'
-import { KIkon, SANNTID_NEDE } from '../kalender/deler'
+import { KIkon, SANNTID_NEDE, Utdatertlinje } from '../kalender/deler'
 import type { Utdatert } from './plan'
 import '../kalender/kalender.css'
 
-export const HENTER_ENDRINGER = 'Kalenderen er endret. Henter det nye …'
-
-export function Foreldet({ utdatert }: { utdatert: Utdatert }) {
-  if (!utdatert) return null
+export function Foreldet({ utdatert, provIgjen }: { utdatert: Utdatert; provIgjen: () => void }) {
+  if (utdatert === 'feilet') return <Utdatertlinje prefiks="kal" provIgjen={provIgjen} />
+  if (utdatert !== 'nede') return null
   return (
     <p className="kal__sanntid" role="status">
-      {utdatert === 'nede' ? (
-        <>
-          <KIkon navn="advarsel" /> {SANNTID_NEDE}
-        </>
-      ) : (
-        <>
-          <Venteindikator storrelse="tekst" forsinket /> {HENTER_ENDRINGER}
-        </>
-      )}
+      <KIkon navn="advarsel" /> {SANNTID_NEDE}
     </p>
   )
 }

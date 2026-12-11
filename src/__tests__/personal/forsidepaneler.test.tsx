@@ -8,7 +8,8 @@
  *   bare for vaktplanansvarlige, fra i dag innen den publiserte planen; ellers
  *   står den ikke, heller ikke som «Ikke publisert» (A-NY-09, K-UI-4, P7c).
  * - Datopilene, «I dag» og «Gå til kalenderen» til dagen i dagsvisningen.
- * - Feiler en ny henting, vises feilen, ikke det som var hentet før; uten
+ * - Feiler en ny henting i bakgrunnen, står det som var hentet, med en
+ *   rolig beskjed om at det kan være utdatert og «Prøv igjen» (#898); uten
  *   kalenderen (`P0002`) vises ingenting (K-SKJ-2).
  * - «Mine vakter» viser bare egne publiserte vakter og oppgaver, med lenke
  *   til dagen, på forsiden de tre neste og i fanen alle uke for uke (A-NY-10).
@@ -28,6 +29,7 @@ import { addDays, holidaysForYear, isoWeek, startOfWeek, weekdayIndex } from '@d
 import type { CalendarEntry } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import type { Person } from '../hjelp/persongalleri'
+import { nullstillMellomlageret } from '../hjelp/mellomlager'
 import { byggPersonaldatabase, grunnlag, kalender, settPublisertTil, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({
@@ -118,12 +120,11 @@ vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), 
 const { Dagenidag } = await import('../../personal/forside/Dagenidag')
 const { Minevakterpanel, Minevakterside, minehendelser, mineTidsrom, MINE_DAGER } = await import('../../personal/mine/Minevakter')
 const { hentLesbarplan, lesbarplan } = await import('../../personal/forside/plan')
-const { SANNTID_NEDE } = await import('../../personal/kalender/deler')
-const { HENTER_ENDRINGER } = await import('../../personal/forside/Foreldet')
+const { SANNTID_NEDE, UTDATERT } = await import('../../personal/kalender/deler')
 const { DATOSJEKK_MS } = await import('../../personal/kalender/klokke')
 const { lesGrunnlag } = await import('../../personal/grunnlag')
-const { lesKalendergrunnlag } = await import('../../personal/kalender/data')
-const { Kalenderdata } = await import('../../personal/kalender/Kalenderdata')
+const { iKall, lesKalendergrunnlag, manederI } = await import('../../personal/kalender/data')
+const { Kalenderdata, useKalender } = await import('../../personal/kalender/Kalenderdata')
 const { Kladdlaget } = await import('../../personal/kalender/Kladdlag')
 const { Kalender } = await import('../../personal/kalender/Kalender')
 const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
@@ -172,6 +173,7 @@ afterAll(async () => {
 })
 
 beforeEach(async () => {
+  await nullstillMellomlageret()
   t.kall = []
   t.feilEnGang.clear()
   t.finnesIkke.clear()
@@ -320,7 +322,7 @@ describe('Dagen i dag på forsiden', () => {
     expect(document.querySelectorAll('.dagen__innhold a, .dagen__innhold button')).toHaveLength(0)
   })
 
-  it('viser feilen, ikke det som var hentet, når en ny henting feiler, og ingenting uten kalenderen', async () => {
+  it('lar det som var hentet stå med en rolig beskjed når en ny henting feiler, og viser ingenting uten kalenderen', async () => {
     await settPublisertTil(p, dag[0]!)
     await operativt(['Alma Berg', dag[0]!, V1])
     await dagen('vanligB')
@@ -328,10 +330,14 @@ describe('Dagen i dag på forsiden', () => {
     expect(plass('Vakt 1')).toHaveLength(1)
     t.feilEnGang.add('personal_kalender')
     act(() => document.dispatchEvent(new Event('visibilitychange')))
-    await waitFor(() => expect(screen.getByText('Kunne ikke hente dette nå.')).toBeTruthy())
-    expect(document.body.textContent).not.toContain('Alma Berg')
+    await waitFor(() => expect(screen.getByText(UTDATERT)).toBeTruthy())
+    expect(plass('Vakt 1')).toHaveLength(1)
+    expect(screen.queryByText('Kunne ikke hente dette nå.')).toBeNull()
+    const kall = t.kall.length
     await userEvent.setup().click(screen.getByRole('button', { name: 'Prøv igjen' }))
-    await waitFor(() => expect(plass('Vakt 1')).toHaveLength(1))
+    await waitFor(() => expect(screen.queryByText(UTDATERT)).toBeNull())
+    expect(kallTil('personal_kalender', kall)).toBeGreaterThan(0)
+    expect(plass('Vakt 1')).toHaveLength(1)
 
     t.finnesIkke.add('personal_grunnlag')
     act(() => document.dispatchEvent(new Event('visibilitychange')))
@@ -444,8 +450,8 @@ describe('Mine vakter over flere kalenderkall (kontrollen av PR #641)', () => {
     }
     t.bruker = 'vanligB'
     const plan = (await hentLesbarplan(p.S, () => ({ fra: r.fra, til: r.til })))!
-    // Dørklokken var endret, så begge delene ble hentet én gang til.
-    expect(n).toBe(4)
+    // Dørklokken var endret, så alle delene (hele måneder, hentet samtidig, #898) ble hentet én gang til.
+    expect(n).toBe(2 * iKall(manederI(r.fra, r.til)).length)
     const v1 = plan.state.entries.filter((e) => e.statusId === V1)
     expect(v1.map((e) => [e.personId, e.date])).toEqual([[id('Alma Berg'), r[tilNavn]]])
     // Uavhengig fasit: én vakt før og én etter flyttingen.
@@ -577,12 +583,14 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     act(() => document.querySelector<HTMLElement>('.dagen__merknad')!.focus())
     const boble = () => document.querySelector<HTMLElement>('.khint')
     expect(boble()?.hidden).toBe(false)
+    // En henting som feiler, lar det viste stå (#898), og boblen med det.
     t.feilEnGang.add('personal_kalender')
     synlig()
-    await waitFor(() => expect(screen.getByText('Kunne ikke hente dette nå.')).toBeTruthy())
-    await waitFor(() => expect(boble()?.hidden).toBe(true))
+    await waitFor(() => expect(screen.getByText(UTDATERT)).toBeTruthy())
+    expect(boble()?.hidden).toBe(false)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Prøv igjen' }))
-    await waitFor(() => expect(document.querySelector('.dagen__merknad')).not.toBeNull())
+    await waitFor(() => expect(screen.queryByText(UTDATERT)).toBeNull())
+    expect(document.querySelector('.dagen__merknad')).not.toBeNull()
 
     // Medlemskapet opphører mellom grunnlaget og vaktene.
     t.avslag = '42501'
@@ -657,6 +665,49 @@ describe('fanen Mine vakter når alle kommende og følger tilgangen', () => {
   })
 })
 
+describe('mellomlageret mellom kalenderen og forsiden (#898)', () => {
+  it('viser forsiden igjen med en gang, uten å vente på nettet, og med en egen endring fra kalenderen', async () => {
+    await settPublisertTil(p, dag[0]!)
+    await operativt(['Alma Berg', dag[0]!, V1])
+    const vakt1 = () => plass('Vakt 1').map((el) => synligNavn(el.querySelector('.dagen__navn')))
+    await dagen('adminB')
+    await tilDag(dag[0]!)
+    expect(vakt1()).toEqual(['Alma'])
+    cleanup()
+
+    // I kalenderen bytter vaktplanansvarlig vakten fra Alma til Maja.
+    const g = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p, 'adminB')), p.S)
+    let kal!: ReturnType<typeof useKalender>
+    function Fang() {
+      kal = useKalender()
+      return null
+    }
+    render(
+      <Kalenderdata fagmiljo={p.S} grunnlag={g} hentGrunnlag={async () => true}>
+        <Fang />
+      </Kalenderdata>,
+    )
+    act(() => kal.vis(dag[0]!, dag[0]!))
+    await waitFor(() => expect(kal.hentet(dag[0]!, dag[0]!)).toBe(true))
+    const alma = kal.state.entries.find((e) => e.personId === id('Alma Berg') && e.date === dag[0])!
+    const neste = { ...kal.state, entries: [...kal.state.entries.filter((e) => e !== alma), { ...alma, personId: id('Maja Holte') }] }
+    await act(async () => void (await kal.commit('Bytt vakt', neste)))
+    expect((await kalender(p, 'adminB', dag[0]!, dag[0]!)).oppforinger.map((o) => o.medarbeider)).toEqual([id('Maja Holte')])
+    cleanup()
+
+    // Tilbake på forsiden: nettet står, men dagen vises med en gang, med endringen.
+    let slipp = () => {}
+    t.sperre = new Promise<void>((r) => (slipp = r))
+    render(<Dagenidag fagmiljo={fagmiljo} tittel="Dagen i dag" ikon="kalender" />)
+    expect(document.querySelector('.dagen__innhold, .dagen__tom')).not.toBeNull()
+    expect(screen.queryByText('Henter', { exact: false })).toBeNull()
+    await tilDag(dag[0]!)
+    expect(vakt1()).toEqual(['Maja'])
+    t.sperre = null
+    slipp()
+  })
+})
+
 describe('de tre flatene sier fra når det som vises, kanskje ikke er gjeldende (kontrollen av PR #641)', () => {
   /** Dagen i dag, panelet og fanens liste samtidig, som kollegaen (Alma). */
   async function alleTre() {
@@ -718,19 +769,33 @@ describe('de tre flatene sier fra når det som vises, kanskje ikke er gjeldende 
     expect(almasVakt1()).toBeNull()
   })
 
-  it('merker det gamle mens en endret måned hentes, og en fjernet vakt står ikke som gjeldende etterpå', async () => {
+  it('lar det gamle stå uten venteindikator mens en endret måned hentes, og en fjernet vakt står ikke som gjeldende etterpå', async () => {
     await alleTre()
     const alma = (await kalender(p, 'adminB', dag[0]!, dag[0]!)).oppforinger.find((o) => o.medarbeider === id('Alma Berg'))!
     await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[0], revisjon: alma.revisjon, status: null }])])
     sperr()
     ring({ maned: iDag })
     ring({ maned: dag[0] })
-    await waitFor(() => expect(beskjeder(HENTER_ENDRINGER)).toBe(3))
-    // Det gamle står bare merket mens det hentes.
+    await new Promise((r) => setTimeout(r, 400))
+    // En henting i bakgrunnen vises ikke (docs/venteindikator.md): det gamle står til det nye er hentet.
     expect(almasVakt1()).not.toBeNull()
+    expect(document.querySelector('.vent')).toBeNull()
     apne()
-    await waitFor(() => expect(beskjeder(HENTER_ENDRINGER)).toBe(0))
-    expect(almasVakt1()).toBeNull()
+    await waitFor(() => expect(almasVakt1()).toBeNull())
+  })
+
+  it('sier rolig fra på alle tre når en oppdatering feiler, og «Prøv igjen» henter på nytt', async () => {
+    await alleTre()
+    for (let i = 0; i < 3; i++) t.feilEnGang.add('personal_kalender')
+    ring({ maned: iDag })
+    ring({ maned: dag[0] })
+    await waitFor(() => expect(beskjeder(UTDATERT)).toBeGreaterThan(0))
+    expect(almasVakt1()).not.toBeNull()
+    t.feilEnGang.clear()
+    const u = userEvent.setup()
+    for (const knapp of screen.getAllByRole('button', { name: 'Prøv igjen' })) await u.click(knapp)
+    await waitFor(() => expect(beskjeder(UTDATERT)).toBe(0))
+    expect(almasVakt1()).not.toBeNull()
   })
 
   it('viser ingenting av det gamle mens grunnlaget hentes på nytt etter at det ringer', async () => {

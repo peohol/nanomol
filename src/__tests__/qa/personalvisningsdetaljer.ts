@@ -320,9 +320,10 @@ try {
   const konsoll: string[] = []
   admin.on('pageerror', (e: Error) => konsoll.push(e.message))
   await lagBilde(admin)
+  // Måneden viser bare de fremhevede oppgavene som piller med navn (#843): Alma og Sanna er referent hver sin dag.
   for (const d of [1, 2, 3]) {
-    status(id(ALMA), addDays(MAN, d), d === 2 ? 'ferie' : 'hjemmekontor')
-    status(id(SANNA), addDays(MAN, d), 'hjemmekontor')
+    status(id(ALMA), addDays(MAN, d), d === 2 ? 'ferie' : 'referent')
+    status(id(SANNA), addDays(MAN, d), d === 2 ? 'referent' : 'hjemmekontor')
   }
   /** Lenkene til profilbildene nettleseren ber om og bildene den henter, i kontrollen. */
   const signeringer: string[] = []
