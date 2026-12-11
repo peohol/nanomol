@@ -1225,8 +1225,13 @@ venteindikator (docs/venteindikator.md):
 - **Feiler en oppdatering** av noe som vises, står det, med den rolige
   beskjeden «Det nyeste kunne ikke hentes, så det som vises, kan være
   utdatert.» og «Prøv igjen» (`Utdatertlinje` i `kalender/deler.tsx`), i
-  kalenderen og på forsiden. Feiler det som ikke er vist ennå, er det en
-  vanlig feil. Publisering og avbryting av kladden er fortsatt sperret til
+  kalenderen, på forsiden og i aktivitetspanelene. Unntaket er grunnlaget på
+  kalendersiden: kan det ikke hentes på nytt, er rollen ikke bekreftet, og
+  siden låses som ellers til et nytt forsøk lykkes (A-TIL-04). Feiler det som
+  ikke er vist ennå, er det en vanlig feil. Den samlede oppdateringen for
+  roller som ikke ser kvalifikasjonene, er ferdig når grunnlaget er hentet
+  etter ringingen, også når det er uendret (lageret gir da det samme
+  objektet). Publisering og avbryting av kladden er fortsatt sperret til
   kalenderen er hentet (`Kladdlag`).
 
 **Venting** (#810, docs/venteindikator.md). Det som hentes første gang i en

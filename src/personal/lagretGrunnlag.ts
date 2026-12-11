@@ -31,9 +31,10 @@ export async function hentOgLagreGrunnlag(k: Lagernokkel): Promise<Personalgrunn
 /**
  * Grunnlaget for siden (`Personalside`): det som alt er hentet i økten, vises
  * med en gang, og hentes alltid på nytt i bakgrunnen, siden rollen kan endres
- * uten at dørklokken ringer (som en ny lokal administrator).
+ * uten at dørklokken ringer (som en ny lokal administrator). `feilet`: den
+ * siste hentingen feilet, og det som vises, er ikke bekreftet på nytt.
  */
-export function useGrunnlag(fagmiljo: string): { tilstand: Henting<Grunnlagssvar>; hentPaNytt: () => Promise<boolean> } {
+export function useGrunnlag(fagmiljo: string): { tilstand: Henting<Grunnlagssvar>; feilet: boolean; hentPaNytt: () => Promise<boolean> } {
   const k = useLagernokkel(fagmiljo)
   const fraLager = useCallback((): Lest<Grunnlagssvar> | null => {
     const g = k && lesGrunnlaget(k)
@@ -43,6 +44,5 @@ export function useGrunnlag(fagmiljo: string): { tilstand: Henting<Grunnlagssvar
     const grunnlag = k ? await hentOgLagreGrunnlag(k) : await hentGrunnlag(fagmiljo).catch((feil: unknown) => (feil instanceof FinnesIkke ? null : Promise.reject(feil)))
     return grunnlag ? { finnes: true, grunnlag } : { finnes: false }
   }, [k, fagmiljo])
-  const { tilstand, hentPaNytt } = useLagretHenting(k ? `${k.bruker}|${fagmiljo}` : fagmiljo, fraLager, hent)
-  return { tilstand, hentPaNytt }
+  return useLagretHenting(k ? `${k.bruker}|${fagmiljo}` : fagmiljo, fraLager, hent)
 }

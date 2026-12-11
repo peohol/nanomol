@@ -13,7 +13,10 @@
  * - LA3 «Vis som» en kollega og tilbake henter kalenderen på nytt for den nye
  *   visningen og viser aldri den forrige imens;
  * - LA4 feiler en oppdatering i bakgrunnen, står det som vises, med en rolig
- *   beskjed og «Prøv igjen», lyst og mørkt.
+ *   beskjed og «Prøv igjen», lyst og mørkt;
+ * - LA5 kan grunnlaget ikke hentes på nytt når kalenderen vises igjen, er
+ *   rollen ikke bekreftet: siden låses uten kalender og faner (A-TIL-04) til
+ *   «Prøv igjen» lykkes.
  *
  * Registreringene i Sandkasse fra i dag og utover fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personallasting.ts
@@ -204,6 +207,25 @@ try {
     await dagen(admin).getByRole('button', { name: 'Prøv igjen' }).click()
     await innen(10_000, 'beskjeden borte', async () => (await dagen(admin).getByText(UTDATERT).count()) === 0)
     return 'beskjeden kom og gikk, Dagen i dag sto hele tiden'
+  })
+
+  await lpunkt('LA5 kan rollen ikke bekreftes på nytt ved retur til kalenderen, låses siden til «Prøv igjen» lykkes', async () => {
+    await tilAdressen(admin, '#/kalender')
+    await innen(15_000, 'kalenderen', async () => (await admin.locator('.kalender').count()) > 0)
+    await tilAdressen(admin, '#/')
+    await innen(10_000, 'Dagen i dag', async () => (await dagen(admin).locator('.dagen__innhold').count()) > 0)
+    await admin.route('**/rest/v1/rpc/personal_grunnlag', (rute: Side) => rute.abort())
+    try {
+      await tilAdressen(admin, '#/kalender')
+      await innen(10_000, 'låsen', async () => (await admin.getByText(/kunne ikke bekreftes på nytt/).count()) > 0)
+      krev((await admin.locator('.kalender').count()) === 0, 'kalenderen står med en rolle som ikke er bekreftet')
+      krev((await admin.locator('.kalenderfane').count()) === 0, 'fanene står med en rolle som ikke er bekreftet')
+    } finally {
+      await admin.unroute('**/rest/v1/rpc/personal_grunnlag')
+    }
+    await admin.getByRole('button', { name: 'Prøv igjen' }).click()
+    await innen(15_000, 'kalenderen igjen', async () => (await admin.locator('.kalender').count()) > 0)
+    return 'låst uten kalender og faner, og tilbake etter «Prøv igjen»'
   })
 } finally {
   await miljo.avslutt()

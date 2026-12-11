@@ -1,6 +1,6 @@
 /**
- * Mellomlageret for personalkalenderen (#898, docs/personal.md §8.8 «Data og
- * mellomlager»): det som alt er hentet av grunnlaget, månedene, forløpene og
+ * Mellomlageret for personalkalenderen (#898, docs/personal.md §8.7 «Data, server og
+ * samtidighet», «Mellomlageret»): det som alt er hentet av grunnlaget, månedene, forløpene og
  * aktivitetene, så en flate som vises igjen (kalenderen, «Dagen i dag», «Mine
  * vakter» og aktivitetene), viser det med en gang og bare henter det som
  * mangler eller kan være endret, i bakgrunnen.

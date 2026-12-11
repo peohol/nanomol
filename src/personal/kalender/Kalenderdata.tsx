@@ -264,12 +264,13 @@ type Manedsdata = Lagretmaned
 const klokkeFor = (g: Kalendergrunnlag) => g.grunnlagsklokke ?? null
 
 /**
- * Den samlede oppdateringen (`samling` i `Kalenderkontekst`; grunnlaget som vises imens, er `samletGrunnlag`): grunnlaget
- * hentingen etter den siste ringingen begynte ved (`null` til den har begynt), månedene som er lagt til side, og hvor
- * mange ganger alt er hentet på nytt fordi grunnlaget og månedene var lest fra ulike versjoner.
+ * Den samlede oppdateringen (`samling` i `Kalenderkontekst`; grunnlaget som vises imens, er `samletGrunnlag`): det siste
+ * grunnlagskallet før hentingen etter den siste ringingen begynte (`null` til den har begynt; et nyere kall som er
+ * hentet, viser at grunnlaget er hentet etter ringingen, også når det er uendret, #898), månedene som er lagt til side,
+ * og hvor mange ganger alt er hentet på nytt fordi grunnlaget og månedene var lest fra ulike versjoner.
  */
 interface Samling {
-  ved: Kalendergrunnlag | null
+  ved: number | null
   holdt: Map<Maned, Manedsdata>
   forsok: number
 }
@@ -618,15 +619,24 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   // --- Grunnlaget -------------------------------------------------------------------------
   const hentGrunnlagRef = useRef(hentGrunnlag)
   hentGrunnlagRef.current = hentGrunnlag
-  /** Det siste egne kallet: tilkoblingen det begynte ved, og grunnlaget som ble vist da. */
+  /** Det siste egne kallet: nummeret (stiger for hvert kall), tilkoblingen det begynte ved, og grunnlaget som ble vist da. */
   const grunnlagskall = useRef<{ nr: number; tilkobling: number; ved: Kalendergrunnlag } | null>(null)
+  /** Antall grunnlagskall som er begynt, og det nyeste kallet som er hentet (eller erstattet av et nytt grunnlag). */
+  const grunnlagsnr = useRef(0)
+  const grunnlagHentetNr = useRef(0)
+  /** Avslutter den samlede oppdateringen når alt er hentet (satt nedenfor). */
+  const slippRef = useRef(() => {})
   const grunnlagRef = useRef(grunnlag)
   grunnlagRef.current = grunnlag
   /** Grunnlaget er hentet etter kallet: av dette kallet, eller av et nyere som erstattet det (f.eks. «Vis som»). */
   const grunnlagFerskt = useCallback(
-    (k: { tilkobling: number }) => {
+    (k: { nr: number; tilkobling: number }) => {
       grunnlagskall.current = null
+      grunnlagHentetNr.current = Math.max(grunnlagHentetNr.current, k.nr)
       settSanntid((s) => grunnlagHentet(s, k.tilkobling))
+      // Mellomlageret gir tilbake det samme grunnlaget når det er uendret (#898): den samlede oppdateringen kan ikke
+      // vente på et nytt objekt, men slippes når kallet er hentet.
+      slippRef.current()
     },
     [settSanntid],
   )
@@ -636,7 +646,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
    * (`Personalside`) låser kalenderen til et nytt forsøk lykkes.
    */
   const hentGrunnlagPaNytt = useCallback(async () => {
-    const k = { nr: (grunnlagskall.current?.nr ?? 0) + 1, tilkobling: sanntidRef.current.nr, ved: grunnlagRef.current }
+    const k = { nr: (grunnlagsnr.current += 1), tilkobling: sanntidRef.current.nr, ved: grunnlagRef.current }
     grunnlagskall.current = k
     const ok = await hentGrunnlagRef.current()
     if (!levende.current || grunnlagskall.current !== k) return
@@ -763,7 +773,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
    */
   const slipp = useCallback(() => {
     const s = samling.current
-    if (!s || !levende.current || !s.ved || grunnlagRef.current === s.ved) return
+    if (!s || !levende.current || s.ved === null || grunnlagHentetNr.current <= s.ved) return
     if (henter.current.size || skitne.current.size || utdaterte.current.size) return
     const klokke = klokkeFor(grunnlagRef.current)
     if ([...ref.current.maneder.keys(), ...s.holdt.keys()].some((m) => (s.holdt.get(m) ?? ref.current.maneder.get(m))!.klokke !== klokke)) {
@@ -780,6 +790,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     settSamletGrunnlag(null)
     merk()
   }, [settManeder, merk])
+  slippRef.current = slipp
   useEffect(() => slipp(), [grunnlag, slipp])
 
   /**
@@ -857,7 +868,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     if (!s || !levende.current) return
     const maneder = new Set([...ref.current.maneder.keys(), ...s.holdt.keys(), ...henter.current, ...utdaterte.current])
     endringsnr.current += 1
-    s.ved = grunnlagRef.current
+    s.ved = grunnlagsnr.current
     s.holdt = new Map()
     merk()
     if (maneder.size) void hent([...maneder], true)

@@ -78,7 +78,11 @@ export function abonnerKalender(fagmiljo: string, valg: Dorklokkevalg): () => vo
 /** Kanalen for fagmiljøet er tilkoblet nå. */
 export const kanalOppe = (fagmiljo: string): boolean => kanaler.get(fagmiljo)?.status === 'tilkoblet'
 
-/** Stopper alle kanalene med en gang (ved øktskifte, og mellom testene). */
+/**
+ * Stopper alle kanalene med en gang (mellom testene). Ved øktskifte stopper
+ * mellomlageret sin del (`tomMellomlageret`), og en kanal ingen lenger lytter
+ * på, stoppes etter `KANAL_ETTERSLEP_MS`; ringingene har uansett ikke noe innhold.
+ */
 export function stoppKanalene(): void {
   for (const d of kanaler.values()) {
     if (d.tidtaker) clearTimeout(d.tidtaker)

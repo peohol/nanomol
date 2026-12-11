@@ -57,7 +57,7 @@ export function Personalside({
   /** Databasen svarer at kalenderen ikke finnes for den innloggede. */
   onFinnesIkke: () => void
 }) {
-  const { tilstand, hentPaNytt } = useGrunnlag(fagmiljo.id)
+  const { tilstand, feilet, hentPaNytt } = useGrunnlag(fagmiljo.id)
 
   const finnesIkke = tilstand.status === 'klar' && !tilstand.data.finnes
   useEffect(() => {
@@ -71,6 +71,7 @@ export function Personalside({
       dag={dag}
       grunnlag={tilstand.status === 'klar' && tilstand.data.finnes ? tilstand.data.grunnlag : null}
       feil={tilstand.status === 'feil' ? tilstand.melding : null}
+      ikkeBekreftet={feilet}
       hentPaNytt={hentPaNytt}
       onGaaTil={onGaaTil}
       onLukk={onLukk}
@@ -99,6 +100,7 @@ function Kalenderflate({
   dag,
   grunnlag,
   feil,
+  ikkeBekreftet,
   hentPaNytt,
   onGaaTil,
   onLukk,
@@ -109,6 +111,8 @@ function Kalenderflate({
   /** `null` til grunnlaget er hentet, eller når det ikke kunne hentes (`feil`). */
   grunnlag: Personalgrunnlag | null
   feil: string | null
+  /** Grunnlaget som vises (fra mellomlageret, #898), kunne ikke hentes på nytt: rollen er ikke bekreftet. */
+  ikkeBekreftet: boolean
   hentPaNytt: () => Promise<boolean>
   onGaaTil: (rute: Rute, valg?: { erstatt?: boolean }) => void
   onLukk: () => void
@@ -152,6 +156,12 @@ function Kalenderflate({
     [bekreft],
   )
   const hentForFane = useCallback(() => bekreft('tilgang'), [bekreft])
+  // Det som alt var hentet, vises med en gang og hentes på nytt i bakgrunnen (#898). Feiler det, er rollen ikke
+  // bekreftet, og siden låses som når kalenderen ber om å få den bekreftet (A-TIL-04). En lås som alt står (et valg i
+  // «Vis som», et nytt forsøk), avgjøres av sin egen henting (`bekreft`).
+  useEffect(() => {
+    if (ikkeBekreftet && grunnlag && !laas) settLaas({ grunn: 'tilgang', venter: false })
+  }, [ikkeBekreftet, grunnlag, laas])
   const velgVisSom = useCallback(
     (rolle: Kalenderrolle | null, medarbeider: string | null) => laasOgBekreft('visSom', () => visSom(fagmiljo.id, rolle, medarbeider)),
     [fagmiljo.id, laasOgBekreft],

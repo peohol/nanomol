@@ -281,7 +281,7 @@ kjøringen uten at passordet skrives inn.
   bildet fjernes før og etter. `QA_SKJERMBILDER=<mappe>` lagrer
   skjermbildene, `QA_PUNKT=E4` kjører bare punktene som begynner slik.
 - `npx vite-node src/__tests__/qa/personallasting.ts` er
-  nettleserkontrollen av innlastingen og mellomlageret (#898, LA1–LA4,
+  nettleserkontrollen av innlastingen og mellomlageret (#898, LA1–LA5,
   `docs/personal.md` §8.7): kalenderen vises igjen med en gang etter
   forsiden, uten «Henter kalenderen» og uten nye kall etter månedene eller
   forløpene, og tidslinjen står der den sto når en annens endring hentes i
@@ -289,7 +289,9 @@ kjøringen uten at passordet skrives inn.
   kall til personalfunksjonene holdes igjen i 4 s; «Vis som» Alma og
   tilbake henter kalenderen for den nye visningen; og en oppdatering som
   feiler, lar «Dagen i dag» stå med den rolige beskjeden og «Prøv igjen», i
-  lyst og mørkt tema. Sidene byttes med adressen inne i appen, som et klikk,
+  lyst og mørkt tema; og kan grunnlaget ikke hentes på nytt når kalenderen
+  vises igjen, låses siden uten kalender og faner til «Prøv igjen» lykkes.
+  Sidene byttes med adressen inne i appen, som et klikk,
   så mellomlageret i minnet står. Samme syntetiske Sandkasse som over;
   registreringene fra i dag og utover fjernes før og etter.
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.

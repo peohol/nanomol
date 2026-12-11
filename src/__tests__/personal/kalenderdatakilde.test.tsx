@@ -43,7 +43,7 @@
 import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect, type ReactNode } from 'react'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
 import { DomainError, removeEntry, setExemption, setStatus, updateDetails } from '@delt/personal/commands'
 import { endOfMonth } from '@delt/personal/dates'
@@ -88,6 +88,15 @@ const db = vi.hoisted(() => ({
 
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
 // Visningsvalgene på kontoen: standarden, og ingenting lagres.
+// Den innloggede, bare når testen tar mellomlageret med (#898); ellers som uten innlogging (uten lager).
+const innlogget = vi.hoisted(() => ({ id: null as string | null }))
+vi.mock('../../auth/okt', async (o) => ({
+  ...(await o<object>()),
+  useProfil: () => {
+    if (!innlogget.id) throw new Error('Ingen innlogget i testen.')
+    return { id: innlogget.id }
+  },
+}))
 vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
 vi.mock('../../gruppechat/dorklokke', () => ({
   lagAbonner:
@@ -1294,6 +1303,24 @@ describe('når rollen ikke kan bekreftes på nytt (A-FRI-04, A-FRI-06, A-TIL-01,
     await waitFor(() => expect(rute('a', DES)).not.toBeNull())
     await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
   }
+
+  it('kalenderen fra mellomlageret låses når grunnlaget ikke kan hentes på nytt ved retur (#898)', async () => {
+    innlogget.id = 'testbruker'
+    onTestFinished(() => void (innlogget.id = null))
+    const u = await side()
+    expect(medarbeiderfanen()).not.toBeNull()
+    // Et sidebytte og tilbake: det som alt er hentet, vises med en gang, og grunnlaget hentes på nytt og feiler.
+    cleanup()
+    db.grunnlagsfeil = 1
+    const kall = db.grunnlagskall
+    render(<Personalside fagmiljo={FAGMILJO} onGaaTil={() => {}} onLukk={() => {}} onFinnesIkke={() => {}} />)
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/kunne ikke bekreftes på nytt/))
+    expect(db.grunnlagskall).toBe(kall + 1)
+    laast()
+    await provIgjen(u)
+    expect(medarbeiderfanen()).not.toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 
   it('en lokal administrator som er nedgradert mens kanalen var nede, ser verken fritakene, historikken eller fanene før den nye rollen er bekreftet', async () => {
     db.medFritak = true

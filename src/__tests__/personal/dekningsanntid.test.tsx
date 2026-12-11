@@ -31,7 +31,7 @@
  * Bare syntetiske medarbeidere i Sandkasse.
  */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
-import { useCallback, useMemo, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, addMonths, endOfMonth, holidaysForYear, startOfMonth, weekdayIndex } from '@delt/personal/dates'
@@ -104,6 +104,7 @@ vi.mock('../../auth/klient', () => ({
     },
   }),
 }))
+vi.mock('../../auth/okt', async (o) => ({ ...(await o<object>()), useProfil: () => ({ id: t.bruker }) }))
 vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
 vi.mock('../../gruppechat/dorklokke', () => ({
   lagAbonner: () => (_gruppe: string | null, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
@@ -114,8 +115,8 @@ vi.mock('../../gruppechat/dorklokke', () => ({
 
 const { Kalenderdata, useKalender } = await import('../../personal/kalender/Kalenderdata')
 const { lesKalendergrunnlag } = await import('../../personal/kalender/data')
-const { hentGrunnlag } = await import('../../personal/grunnlag')
-const { useHenting } = await import('../../hooks/useHenting')
+const { useGrunnlag } = await import('../../personal/lagretGrunnlag')
+const { nullstillMellomlageret } = await import('../hjelp/mellomlager')
 const { hentLesbarplan } = await import('../../personal/forside/plan')
 
 const V1 = S_ID.duty1
@@ -218,13 +219,14 @@ const svar = (funksjon: string) => t.svart.filter((f) => f === funksjon).length
 
 /**
  * Kalenderen som står åpen for den innloggede, i rammen slik siden har den: grunnlaget hentes
- * med `useHenting` (bare den siste hentingen vises), og på nytt når kalenderen ber om det.
+ * gjennom mellomlageret med `useGrunnlag` (bare den siste hentingen vises, og et uendret grunnlag
+ * er det samme objektet, #898), og på nytt når kalenderen ber om det.
  */
 async function apneKalenderen() {
   function Med({ children }: { children: ReactNode }) {
-    const hent = useCallback(() => hentGrunnlag(p().S), [])
-    const { tilstand, hentPaNytt } = useHenting(hent)
-    const g = useMemo(() => (tilstand.status === 'klar' ? lesKalendergrunnlag(tilstand.data, p().S) : null), [tilstand])
+    const { tilstand, hentPaNytt } = useGrunnlag(p().S)
+    const data = tilstand.status === 'klar' && tilstand.data.finnes ? tilstand.data.grunnlag : null
+    const g = useMemo(() => (data ? lesKalendergrunnlag(data, p().S) : null), [data])
     if (!g) return null
     return (
       <Kalenderdata fagmiljo={p().S} grunnlag={g} hentGrunnlag={hentPaNytt}>
@@ -275,6 +277,7 @@ afterAll(async () => {
 
 // Hver rolle begynner med én gyldig, publisert Vakt 1 på vaktdagen, og Vakt 1 krever kvalifikasjon.
 beforeEach(async () => {
+  await nullstillMellomlageret()
   await p().somServer(async (tx) => {
     await tx.query('delete from personal.oppforinger where fagmiljo_id = $1', [p().S])
     await tx.query('delete from personal.kvalifikasjoner where medarbeider_id = $1', [medarbeider])
@@ -550,5 +553,33 @@ describe('kalenderen står åpen som kollega: grunnlaget og månedene er lest fr
     await k.viser(1)
     aldriFerdigMedAnnet(etter, 1)
     expect(k.r.result.current.sanntidNede).toBe(false)
+  })
+})
+
+describe('kalenderen står åpen som kollega: grunnlaget er uendret (#898)', () => {
+  beforeEach(async () => {
+    t.bruker = ROLLER.kollega
+    await kreverKvalifikasjon(true)
+  })
+
+  // Mellomlageret gir tilbake det samme grunnlaget når ingenting er endret: den samlede oppdateringen blir likevel
+  // ferdig, og en annens endring etterpå vises.
+  it('tilkobling igjen uten endringer: oppdateringen blir ferdig, og en annens nye vakt vises', async () => {
+    const k = await apneKalenderen()
+    await k.viser(0)
+    const fra = svar('personal_grunnlag')
+    act(() => {
+      for (const kl of t.klokker) kl.vedStatus('frakoblet')
+    })
+    act(() => {
+      for (const kl of t.klokker) kl.vedStatus('tilkoblet')
+    })
+    await waitFor(() => expect(svar('personal_grunnlag')).toBeGreaterThan(fra), VENT)
+    await k.viser(0)
+    const dag = arbeidsdag(addDays(vaktdag, 1))
+    await p().kall('adminB', 'select public.personal_endre_kalender($1, $2)', [p().S, JSON.stringify([{ medarbeider, dato: dag, revisjon: null, status: V1 }])])
+    ring({ maned: dag })
+    await waitFor(() => expect(k.r.result.current.state.entries.some((e) => e.date === dag && e.personId === medarbeider)).toBe(true), VENT)
+    expect(k.r.result.current.oppdateres).toBe(false)
   })
 })

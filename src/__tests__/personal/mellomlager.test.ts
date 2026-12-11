@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Mellomlageret for personalkalenderen og den felles dørklokkekanalen (#898,
- * docs/personal.md §8.8 «Data og mellomlager»):
+ * docs/personal.md §8.7 «Data, server og samtidighet», «Mellomlageret»):
  *
  * - Bare i minnet, for én bruker i ett fagmiljø og én visning (rollen og
  *   medarbeideren, også i «Vis som»). Et bytte av bruker, fagmiljø, visning

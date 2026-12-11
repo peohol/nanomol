@@ -55,7 +55,7 @@ export interface Aktivitetspanelprops extends Modulinnholdprops {
 export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitetspanelprops) {
   const tittelId = useId()
   // Grunnlaget fra mellomlageret når det alt er hentet (#898); uten kalenderen i fagmiljøet vises ikke panelet.
-  const { tilstand: grunnlag, hentPaNytt: hentGrunnlagPaNytt } = useGrunnlag(fagmiljo.id)
+  const { tilstand: grunnlag, feilet: grunnlagFeilet, hentPaNytt: hentGrunnlagPaNytt } = useGrunnlag(fagmiljo.id)
   const g = grunnlag.status === 'klar' && grunnlag.data.finnes ? grunnlag.data.grunnlag : null
   const iDag = useDagensDato(useMemo(() => (g ? tidssoneFor(g, fagmiljo.id) : null), [g, fagmiljo.id]))
   const aktiviteter = useAktiviteter(g ? fagmiljo.id : null, iDag, iDag)
@@ -67,6 +67,11 @@ export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitets
   const endret = aktiviteter.hentPaNytt
   const onEndret = useCallback(() => void endret(), [endret])
   const { utfort, melding } = useAktivitetsangring(fagmiljo.id, onEndret)
+  // Grunnlaget eller aktivitetene som vises, kunne ikke hentes på nytt: begge prøves igjen.
+  const provIgjen = useCallback(() => {
+    if (grunnlagFeilet) void hentGrunnlagPaNytt()
+    onEndret()
+  }, [grunnlagFeilet, hentGrunnlagPaNytt, onEndret])
   const lukk = useCallback(() => settVindu(null), [settVindu])
   const apne = useCallback((f: Aktivitetsforekomst) => settVindu(forekomstvalg(f)), [settVindu])
 
@@ -87,7 +92,7 @@ export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitets
         <Panelhode ikon={ikon} id={tittelId}>
           {tittel}
         </Panelhode>
-        {!venter && aktiviteter.status === 'klar' && aktiviteter.foreldet ? <Foreldet utdatert="feilet" provIgjen={onEndret} /> : null}
+        {!venter && aktiviteter.status === 'klar' && (aktiviteter.foreldet || grunnlagFeilet) ? <Foreldet utdatert="feilet" provIgjen={provIgjen} /> : null}
         {venter ? (
           <Panelstatus innhold={venter} />
         ) : rader.length ? (
