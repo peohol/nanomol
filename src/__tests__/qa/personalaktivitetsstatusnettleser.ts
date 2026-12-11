@@ -21,6 +21,10 @@
  * - S6 som vaktplanansvarlig dras pillen fra onsdag til fredag: aktiviteten
  *   og statusene flytter.
  *
+ * Statusen fra aktiviteten har aktivitetens navn som merknad (#891): i
+ * databasen (S1), i cellens forklaring (S2, S5) og i boblen (S5), og navnet
+ * følger ikke med til en annen status (S2).
+ *
  * Aktivitetene kontrollen lager (titler som begynner med «QA »), og cellene
  * den rører, fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalaktivitetsstatusnettleser.ts
@@ -63,6 +67,10 @@ function rydd() {
   )
   glemVisSom(s, adminId)
 }
+
+/** Merknaden i cellen i databasen, eller tom. */
+const merknad = (navn: string, dag: string) =>
+  lokalSql(s, `select coalesce((select merknad from personal.oppforinger where medarbeider_id = '${id(navn)}' and dato = '${dag}'), '')`)
 
 /** Cellen i databasen som `status|fra aktiviteten`, eller tom. */
 const iDb = (navn: string, dag: string) =>
@@ -157,6 +165,7 @@ try {
     await venterPaa(ALMA, ONS, 'borte|true')
     await venterPaa(JONAS, ONS, 'borte|true')
     krev(iDb(MAJA, ONS) === '', 'Maja fikk en status')
+    krev(merknad(ALMA, ONS) === QA && merknad(JONAS, ONS) === QA, `merknadene: ${merknad(ALMA, ONS)} / ${merknad(JONAS, ONS)}`)
     await visSomKollega(admin, ALMA)
     return `statusvalg: ${valg.join(', ')}`
   })
@@ -164,7 +173,7 @@ try {
   await gpunkt('S2 overstyring: merket i cellen, spørsmålet, Nei og Ja, Hjemmekontor blir hennes egen', async () => {
     await uka(admin)
     const c = celle(admin, ALMA, ONS)
-    await innen(10_000, 'Borte fra aktiviteten i cellen', async () => /fra en aktivitet/.test((await c.getAttribute('aria-label')) ?? ''))
+    await innen(10_000, 'Borte med aktivitetens navn i cellen', async () => ((await c.getAttribute('aria-label')) ?? '').endsWith(`: Borte, ${QA}`))
     await bilde(admin, 's2-uka-status-fra-aktivitet')
     await c.click()
     const sp = dialog(admin, 'Status fra en aktivitet')
@@ -181,6 +190,7 @@ try {
     await bilde(admin, 's2-boble-etter-ja')
     await boble(admin).getByRole('button', { name: 'Hjemmekontor', exact: true }).click()
     await venterPaa(ALMA, ONS, 'hjemmekontor|false')
+    krev(merknad(ALMA, ONS) === '', `aktivitetens navn fulgte med til Hjemmekontor: ${merknad(ALMA, ONS)}`)
     await admin.keyboard.press('Escape')
     return tekst
   })
@@ -230,6 +240,14 @@ try {
     krev(/gjelder ikke deg/.test((await pillen(admin, ONS).getAttribute('aria-label')) ?? ''), 'skjermleserteksten mangler')
     krev(iDb(MAJA, ONS) === '', 'Maja har en status')
     await bilde(admin, 's5-synlig-for-maja')
+    // Jonas' status fra aktiviteten, til lesing for Maja: navnet i forklaringen og i boblen, én gang.
+    const c = celle(admin, JONAS, ONS)
+    krev(((await c.getAttribute('aria-label')) ?? '').endsWith(`: Borte, ${QA}`), `forklaringen: ${await c.getAttribute('aria-label')}`)
+    await c.click()
+    await innen(5_000, 'boblen', () => boble(admin).getByText(`Fra aktiviteten ${QA}.`).isVisible())
+    krev((await boble(admin).getByText(QA).count()) === 1, 'navnet står mer enn én gang i boblen')
+    await bilde(admin, 's5-boble-for-maja')
+    await admin.keyboard.press('Escape')
     await visSomKollega(admin, ALMA)
   })
 

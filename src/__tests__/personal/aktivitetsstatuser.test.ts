@@ -161,7 +161,7 @@ describe('status fra en aktivitet', () => {
     const d = dag(3)
     await opprett(k.Per, aktivitet({ tittel: 'Kurs', start: d, fra: 600, til: 720, malgruppe: { type: 'personer', personer: personer('Kari', 'Ola'), status: STATUS_IDS.away } }))
     const kari = await celle('Kari', d)
-    expect(kari).toMatchObject({ status: STATUS_IDS.away, tid: { start: 600, end: 720 } })
+    expect(kari).toMatchObject({ status: STATUS_IDS.away, tid: { start: 600, end: 720 }, merknad: 'Kurs' })
     expect(kari.aktivitet).toMatch(new RegExp(`:${d}$`))
     expect((await celle('Ola', d))?.status).toBe(STATUS_IDS.away)
     expect(await celle('Lis', d)).toBeUndefined()
@@ -176,10 +176,36 @@ describe('status fra en aktivitet', () => {
     const egen = await celle('Kari', d)
     expect(egen.status).toBe(STATUS_IDS.homeOffice)
     expect(egen.aktivitet).toBeUndefined()
+    expect(egen.merknad).toBeUndefined()
     await sett(k.Kari, 'Kari', d, null)
     const tilbake = await celle('Kari', d)
     expect(tilbake.status).toBe(STATUS_IDS.away)
     expect(tilbake.aktivitet).toBeDefined()
+    expect(tilbake.merknad).toBe('Kurs')
+  })
+
+  it('har aktivitetens navn som merknad, også når tittelen endres for hele serien eller én forekomst (#891)', async () => {
+    const d = dag(12)
+    const regel = { frekvens: 'dag', intervall: 1, slutt: { type: 'antall', antall: 2 } }
+    const mg = { type: 'personer', personer: personer('Lis', 'Ola'), status: STATUS_IDS.away } as never
+    let s = await opprett(k.Ada, aktivitet({ tittel: 'Kurs i pipettering', start: d, regel: regel as never, malgruppe: mg }))
+    expect((await celle('Lis', d))?.merknad).toBe('Kurs i pipettering')
+    // En egen merknad på den avledede statusen gjør den til en vanlig registrering, som en ny tittel ikke rører.
+    const ola = await celle('Ola', d)
+    await p.kall(k.Ada, 'select public.personal_endre_kalender($1, $2)', [
+      Q,
+      JSON.stringify([{ medarbeider: m.Ola, dato: d, revisjon: ola.revisjon, status: STATUS_IDS.away, merknad: 'Egen' }]),
+    ])
+    expect(await celle('Ola', d)).toMatchObject({ merknad: 'Egen' })
+    s = (await endre(k.Ada, s, 'hele', null, aktivitet({ tittel: 'Labkurs', start: d, regel: regel as never, malgruppe: mg })))[0]!
+    expect((await celle('Lis', d))?.merknad).toBe('Labkurs')
+    expect((await celle('Lis', dag(13)))?.merknad).toBe('Labkurs')
+    const egen = await celle('Ola', d)
+    expect(egen.merknad).toBe('Egen')
+    expect(egen.aktivitet).toBeUndefined()
+    await endre(k.Ada, s, 'bare_denne', dag(13), aktivitet({ tittel: 'Labkurs del 2', start: dag(13), malgruppe: mg }))
+    expect((await celle('Lis', d))?.merknad).toBe('Labkurs')
+    expect((await celle('Lis', dag(13)))?.merknad).toBe('Labkurs del 2')
   })
 
   it('gir statusen tilbake også når den avledede statusen fjernes direkte', async () => {

@@ -1250,8 +1250,15 @@ tilgjengelighet, vaktfordeling og dekning ser den som andre statuser.
   (`personal.kan_gi_aktivitetsstatus` i `personal.krev_gyldig_aktivitet`,
   42501) og skjemaet (`kanGiStatusTil`, samme melding) kontrollerer det ved
   hver lagring, også en flytting. Statusen merkes med aktivitetsikonet i
-  cellen, og boblen sier hvor den kommer fra (navnet bare når den
-  innloggede ser aktiviteten).
+  cellen, og boblen sier hvor den kommer fra.
+- **Navnet som merknad** (Peder 11.12.2026, #891). Statusen har
+  aktivitetens tittel som merknad, så navnet står der merknader står
+  (cellens forklaring, dagsvisningen, Dagen i dag og boblen: «Fra
+  aktiviteten {aktivitet}.»), også for den som ikke ser aktiviteten selv.
+  En ny tittel gir en ny merknad. Merknadsikonet står ikke for navnet, bare
+  aktivitetsikonet. Overstyres statusen med en annen, følger navnet ikke
+  med. Bare datoer fra i dag får merknaden; en eldre status uten den sier
+  «Fra en aktivitet».
 - **Aktivitetene slått av.** Står `personal-aktiviteter` på «av» i
   fagmiljøet, gir aktivitetene ingen status: avstemmingen tar bort de
   avledede statusene fra i dag, og slås de på igjen, kommer de tilbake ved
