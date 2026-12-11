@@ -483,7 +483,7 @@ som viste ett arbeidsår og stanset ved endene.
   scenens standardbredde, og dag, uke og måned er uendret. Rutenettet
   ruller sidelengs inni rammen med navnene fast; siden ruller aldri
   sidelengs. Det blir aldri smalere enn scenen, så smale flater er som før.
-  Ingen egen fullskjermmodus.
+  Hele vinduet brukes i fullsidevisningen (under).
 - Siktet (Peder 30.11.2026, #646): når pekeren står på en celle, eller
   cellen har synlig tastaturfokus, får raden til venstre for cellen med
   navnet og kolonnen over den med datoen en subtil farge (`--kal-sikte`, en
@@ -505,7 +505,7 @@ som viste ett arbeidsår og stanset ved endene.
   - Radhøyden dras i et håndtak helt nederst, under rammen og rullefeltet.
     Bare radene for aktiviteter og medarbeidere blir høyere, fra dagens
     høyde (minst) til tre ganger den (mest). Tidsradene (måned, uke, dag)
-    beholder høyden og står fast øverst når rutenettet ruller loddrett.
+    beholder høyden og står fast øverst når siden ruller loddrett (#902).
     Håndtaket kan også flyttes med piltastene, Home og End.
   - Zoom og panorering som i et videoredigeringsprogram: klikk og hold i
     tidsradene og dra. Sidelengs flytter tidslinjen (den følger pekeren), ned
@@ -516,6 +516,58 @@ som viste ett arbeidsår og stanset ved endene.
     ikke mens man zoomer, drar eller endrer en periode; det venter til
     gesten er ferdig.
   - Begge huskes på enheten, ikke på kontoen.
+
+### Rulling og fullsidevisning
+
+Peder 11.12.2026 (#902, del E av #897): skjermarealet utnyttes, og det finnes
+aldri to loddrette rulleområder inni hverandre.
+
+- **Vanlig visning:** uka og tidslinjen vokser fritt i høyden, også med
+  høye rader, og siden ruller loddrett. Rammen ruller bare sidelengs, med
+  fast navnekolonne. Datooverskriftene følger med og står rett under
+  toppmenyen mens rutenettet ruller under dem, med en tynn skygge, og
+  aldri lenger ned enn rammen.
+- **Fullsidevisning:** knappen med hjørnepilene til høyre for
+  visningsvelgeren, eller F. Ikke nettleserens fullskjerm, men den samme
+  kalenderen over hele nettleservinduet eller PWA-en: toppmenyen, fanene,
+  «Vis som» og sidens marger er borte, rutenettet står kant til kant, og
+  bare kalenderflaten ruller (uke og tidslinje i rammen, dag og måned i
+  flaten). Visningen, datoen, filtrene, tidslinjens posisjon og zoom står
+  når den slås av og på. Resten av appen kan ikke nås med tastaturet imens.
+- **Listen** øverst, i toppmenyens materiale (halvgjennomsiktig med
+  uskarphet), på én rad: Forrige/Neste, I dag og tittelen til venstre;
+  Angre/Gjør om, visningsvelgeren, «Filtre og valg» og «Avslutt» til høyre.
+  «Avslutt» er fylt (mørk i lyst tema, lys i mørkt) og står alltid ytterst
+  til høyre. På smale flater bryter listen over to rader, «Filtre og valg»
+  og «Avslutt» står med ikonet alene, og Angre/Gjør om flytter inn i
+  skuffen.
+- **Skuffen** «Filtre og valg» åpnes når pekeren har stått kort over
+  knappen, ved klikk eller trykk og med tastaturet, og legger seg over
+  rutenettet under listen, så ingenting flytter seg. Den har Fremhev,
+  medarbeiderne, Helg, «Velg flere», gjentakelsene, «Tilpass radhøyden»
+  og i tidslinjen hurtignavigasjonen. Åpnet med pekeren lukkes den når
+  pekeren går; etter et klikk står den til den lukkes med knappen, Escape
+  eller et trykk utenfor. Filtre som er på, står som et tall på knappen.
+- **Escape** lukker skuffen (eller en boble), avslutter «Velg flere», og
+  så fullsidevisningen; aldri to ting på ett trykk, og aldri videre til
+  forsiden fra fullsidevisningen.
+- **Radene fyller høyden** i uke og tidslinje: når alle får plass, deles
+  høyden så tabellen når helt ned til bunnen, med overskriftene,
+  aktivitetsraden og rullefeltet regnet med. Minste høyde er
+  standardhøyden (tidslinjen 1,75 rem, uka 3,25 rem); får ikke alle plass,
+  ruller rutenettet loddrett. Tilpasningen gjelder til radhøyden justeres
+  for hånd, og «Tilpass radhøyden» i skuffen slår den på igjen. Den
+  manuelle høyden i fullsidevisningen huskes for seg (opptil åtte ganger
+  standardhøyden i tidslinjen og fem i uka), på enheten.
+- **Vertikal zoom og panorering** i navnekolonnen i fullsidevisningen,
+  speilvendt av tidsradene: klikk og dra opp eller ned for å rulle, mot
+  høyre for høyere rader og mot venstre for lavere, også i samme bevegelse.
+  Medarbeideren man tok tak i, står under pekeren så langt rullingen
+  tillater, og navnet er markert mens det dras. Pekeren er en åpen hånd
+  over navnene og en lukket under draget. Et klikk uten bevegelse gjør
+  ingenting, Escape setter radhøyden og rullingen tilbake, og med
+  mellomrom holdt nede (håndverktøyet, #899) er gesten av. Håndtaket
+  nederst gjør det samme med tastaturet.
 
 ## 5. Vaktfordeling: forslag direkte til publisering
 

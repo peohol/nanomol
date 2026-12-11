@@ -1367,7 +1367,7 @@ bindende detaljspesifikasjon.
 - **Kalenderen** (P3, `src/personal/kalender/`, etter prototypens
   `design/app/Kalender.tsx`, `Statusboble.tsx` og `shared/flytting.tsx`):
   dag, uke (standard), måned og Tidslinje (#894, uten start og slutt, i
-  stedet for årsvisningen) med felles dato, «I dag» (T), D/U/M/L, Alt+←/→
+  stedet for årsvisningen) med felles dato, «I dag» (T), D/U/M/L, F (fullsidevisningen, #902), Alt+←/→
   og Ctrl+Z/Ctrl+Y; filtrene Fremhev, medarbeiderne og
   stillingene og Helg, og inndelingen og sorteringen i dagsvisningen,
   huskes på kontoen per fagmiljø. Datalaget (`data.ts`, `Kalenderdata.tsx`)
@@ -1501,6 +1501,25 @@ bindende detaljspesifikasjon.
   publiserte planen står tom til den publiseres eller avbrytes, så en
   endring som tok den siste vakten ut, kan angres. Personalikonene tegnes med
   `EgetIkon`, så de ikke kommer med i resten av appen.
+- **Rulling og fullsidevisning** (#902, `kalender/fullside.tsx`,
+  `visninger/rammehode.ts`, `visninger/tidslinjeskala.tsx`). Det finnes
+  bare ett loddrett rulleområde: i vanlig visning vokser uka og tidslinjen
+  fritt i høyden og siden ruller, mens rammen ruller sidelengs med fast
+  navnekolonne, og datooverskriftene følger med under toppmenyen. Knappen
+  «Fullsidevisning» (F) legger den samme kalenderen (samme tilstand, ingen
+  ny henting) over hele nettleservinduet eller PWA-en, uten toppmenyen,
+  fanene og sidens marger; resten av appen er inert, og bare kalenderflaten
+  ruller. En tynn list har navigasjonen, Angre/Gjør om, visningsvelgeren,
+  «Filtre og valg» (en skuff over rutenettet med filtrene, Helg, «Velg
+  flere», gjentakelsene, «Tilpass radhøyden» og tidslinjens
+  hurtignavigasjon) og «Avslutt». Escape lukker skuffen, så
+  fullsidevisningen (etter drag, lag og flervalg, #899). I uke og tidslinje
+  fyller radene høyden til radhøyden justeres for hånd: med håndtaket
+  nederst eller ved å dra i navnekolonnen (opp/ned ruller, sidelengs endrer
+  radhøyden). Om radene fyller høyden og den manuelle radhøyden huskes på
+  enheten (visningsinnstillinger, ingen personalopplysninger).
+  Fullsidevisningen er på til den slås av (bevart når appen oppdateres).
+  «Vis som» står ikke i fullsidevisningen; den avsluttes for å bytte.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én
   syntetisk medarbeider, og «Avslutt». Valget lagres og håndheves på

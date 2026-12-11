@@ -1,0 +1,21 @@
+{
+  "id": "20261211-134035-1a5270",
+  "semver": "minor",
+  "opprettet": "2026-12-11T13:40:35Z",
+  "sammendrag": "Fullsidevisning av kalenderen, og bare ett loddrett rullefelt i uka og tidslinjen",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Knappen med pilene ut til hjørnene (eller tasten F) viser kalenderen over hele vinduet, uten toppmenyen. «Avslutt», Esc og F tar deg tilbake.",
+    "I fullsidevisningen ligger filtre, «Velg flere» og hopp til måned i «Filtre og valg» øverst. Listen åpnes når du holder pekeren over den, klikker eller trykker.",
+    "Radene i uka og tidslinjen fyller høyden helt ned når alle får plass, og kalenderen ruller loddrett når de ikke gjør det. «Tilpass radhøyden» setter dem tilbake etter at du har endret høyden selv.",
+    "Dra i navnekolonnen i fullsidevisningen: opp og ned blar mellom medarbeiderne, mot høyre blir radene høyere og mot venstre lavere. Raden du tok tak i, blir under pekeren.",
+    "I vanlig visning ruller hele siden loddrett, og datoene står fast øverst når du ruller ned. Tidslinjen ruller fortsatt sidelengs."
+  ]
+}
