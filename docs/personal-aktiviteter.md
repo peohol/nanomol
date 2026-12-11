@@ -1552,8 +1552,14 @@ slettes som én status, også i flervalget.
   hel av en markering. En delvis valgt periode fjerner bare de valgte dagene,
   med mindre «Hele perioden» velges uttrykkelig; en blokk i en periode som
   gjentas er perioden, og gjentakelsen tas aldri med. «Sett status» på bare
-  hele perioder gir hver av dem den nye statusen som periode; ellers går det
-  dag for dag som før. En forekomst i en vanlig gjentakelse er én dag.
+  hele perioder gir hver av dem den nye statusen som periode; ellers, og for
+  en blokk i en periode som gjentas, går det dag for dag som før. En
+  forekomst i en vanlig gjentakelse er én dag.
+- **En periode som gjentas** får en annen status i boblen for gjentakelsen
+  fra blokken. Byttes bare statusen, får hver senere del av serien (for
+  eksempel en del med en annen merknad fra en senere blokk) den nye statusen
+  med sin egen regel og sitt innhold; endres også datoene eller takten,
+  gjelder det delen blokken er i, og senere deler står.
 - **Ett steg.** Flere operasjoner sendes som `flere` til den samme planen
   (`planleggPeriode`), som slår endringene for den samme medarbeideren og
   serien sammen. De lagres i én transaksjon og angres og gjøres om som ett

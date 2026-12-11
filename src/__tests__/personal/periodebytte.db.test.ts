@@ -19,7 +19,7 @@ import type { CalendarEntry, PlannerState } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Celleversjon } from '../../personal/kalender/data'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
-import { lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
+import { endreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
 import { angrestegFor, endreAlle, periodekall } from '../../personal/perioder/periodelagring'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
 
@@ -37,12 +37,12 @@ const A = () => id('Alma Berg')
 const B = () => id('Maja Holte')
 const J = () => id('Jonas Vik')
 
-/** En mandag minst `n` dager frem der uka og den neste er uten helligdager. */
-function mandag(n: number): string {
+/** En mandag minst `n` dager frem der de `uker` neste ukene (standard to) er uten helligdager. */
+function mandag(n: number, uker = 2): string {
   let d = addDays(iDag, n)
   for (;;) {
     while (weekdayIndex(d) !== 0) d = addDays(d, 1)
-    if (!Array.from({ length: 14 }, (_, i) => addDays(d, i)).some((x) => holidaysForYear(Number(x.slice(0, 4))).has(x))) return d
+    if (!Array.from({ length: 7 * uker }, (_, i) => addDays(d, i)).some((x) => holidaysForYear(Number(x.slice(0, 4))).has(x))) return d
     d = addDays(d, 7)
   }
 }
@@ -216,6 +216,42 @@ describe('en annen status for hele perioden', () => {
     expect((await celler(man, ons, J())).map(rad)).toEqual(for_)
     await igjen.motsteg()
     expect((await celler(man, ons, J())).map((o) => o.status)).toEqual([S_ID.duty1, S_ID.duty1, S_ID.duty1])
+  })
+})
+
+describe('en periode som gjentas, med flere deler (#905, kontrollen)', () => {
+  it('bare statusen byttet fra den første blokken: alle blokkene får den nye statusen, merknaden i den senere delen står, og angre gir alt tilbake', async () => {
+    const man = mandag(91, 5)
+    const slutt = addDays(man, 32)
+    const blokker = [0, 14, 28].map((n) => addDays(man, n))
+    const dager = blokker.flatMap((b) => uke(b))
+    const ny = (await se(man, slutt)).plan({ art: 'sett', medarbeider: J(), status: S_ID.vacation, fra: man, til: addDays(man, 4), gjentas: { uker: 2, til: slutt } })
+    expect(ny.sperret).toEqual([])
+    await (await se(man, slutt)).lagre(ny)
+    // «Denne og alle fremtidige» fra den tredje blokken: en ny del med merknaden.
+    const s = (await serieFra(J(), man))!
+    const [d1] = s.deler
+    t.bruker = 'adminB'
+    await endreStatusserie(p.S, s, [{ ...d1!, til: addDays(blokker[2]!, -1) }, { ...d1!, fra: blokker[2]!, merknad: 'Hytta' }])
+    const for_ = (await celler(man, slutt, J())).map(rad)
+    expect(for_).toEqual(dager.map((d) => [d, S_ID.vacation, d >= blokker[2]! ? 'Hytta' : null]))
+
+    const v = await se(man, slutt)
+    const serie = v.serier.find((x) => x.medarbeider === J() && x.deler[0]?.fra === man)!
+    expect(serie.deler).toHaveLength(2)
+    const plan = v.plan({
+      art: 'kanter',
+      periode: { medarbeider: J(), status: S_ID.vacation, fra: man, til: addDays(man, 4), serie: serie.id, blokk: man },
+      fra: man,
+      til: addDays(man, 4),
+      gjentas: { uker: 2, til: addDays(blokker[2]!, -1) },
+      status: S_ID.research,
+    })
+    expect(plan.sperret).toEqual([])
+    const angre = await v.lagre(plan)
+    expect((await celler(man, slutt, J())).map(rad)).toEqual(for_.map(([d, , m]) => [d, S_ID.research, m]))
+    await angre()
+    expect((await celler(man, slutt, J())).map(rad)).toEqual(for_)
   })
 })
 

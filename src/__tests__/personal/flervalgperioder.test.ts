@@ -133,6 +133,8 @@ describe('når en periode regnes som hel', () => {
     expect(hel).toHaveLength(1)
     expect(hel[0]).toMatchObject({ hel: true, periode: { blokk: true, ref: { fra: MAN, til: FRE, blokk: MAN } } })
     expect(fjerneoperasjoner(hel, () => 'valgte', I_DAG).operasjoner).toEqual([{ art: 'fjern', periode: hel[0]!.periode!.ref, fra: MAN, til: FRE }])
+    // Sett status gjelder aldri gjentakelsen fra flervalget: blokken går dag for dag (#905, kontrollen).
+    expect(bytteoperasjoner(hel, S.away)).toBeNull()
     const delvis = grupperUtvalg(g, celler('f1', [TIR]))
     expect(fjerneoperasjoner(delvis, () => 'hele', I_DAG).operasjoner).toEqual([{ art: 'fjern', periode: delvis[0]!.periode!.ref, fra: MAN, til: FRE }])
   })

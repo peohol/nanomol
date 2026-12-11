@@ -185,9 +185,13 @@ export function fjerneoperasjoner(
   return { operasjoner, tidligere }
 }
 
-/** Operasjonene som gir hver hele, valgte periode en annen status (Sett status, når bare hele perioder er valgt). */
+/**
+ * Operasjonene som gir hver hele, valgte periode en annen status (Sett status, når bare hele perioder er valgt).
+ * En blokk i en periode som gjentas er aldri med: en annen status gjelder gjentakelsen (statusboblen), så den
+ * valgte blokken får den nye statusen dag for dag, som før, og de andre blokkene står.
+ */
 export function bytteoperasjoner(deler: readonly Utvalgsdel[], status: string): Enkeltoperasjon[] | null {
-  if (!deler.length || deler.some((d) => !d.periode || !d.hel)) return null
+  if (!deler.length || deler.some((d) => !d.periode || !d.hel || d.periode.blokk)) return null
   return deler.flatMap((d) =>
     d.status === status ? [] : [{ art: 'kanter' as const, periode: d.periode!.ref, fra: d.periode!.ref.fra, ...(d.periode!.ref.til ? { til: d.periode!.ref.til } : {}), status }],
   )

@@ -11,7 +11,7 @@ import { dayKind, outsideEmployment } from './people.ts';
 import { can, missingAction, permissionMessage } from './permissions.ts';
 import { checkNote } from './privacy.ts';
 import { cellKey, coverageEffects, dayCoverage, entriesByDate, entryAt, entryIndex, personAt, personById, planSet, rulesForDate, staffingCap, statusIndex, transitionErrors, type CoverageEffect, type Violation } from './rules.ts';
-import { delPaa, endreFra, kanGjentas, SERIEHORISONT_DAGER, seriensInnhold, type Seriedel, type Serieunntak, type Statusserie } from './statusserier.ts';
+import { delPaa, endreFra, kanGjentas, medEndring, SERIEHORISONT_DAGER, seriensInnhold, type Seriedel, type Serieunntak, type Statusserie } from './statusserier.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role, RuleSet, TimeRange } from './types.ts';
 
 /**
@@ -590,9 +590,20 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
   const periode = s ? (somPeriode(s, rulesForDate(state, storst(p.fra, today), today), p.blokk ?? p.fra) ?? undefined) : undefined;
   const blokk = periode?.gjentas ? blokkenPaa(periode, p.blokk ?? p.fra) : undefined;
   const gammelFra = blokk?.fra ?? periode?.fra ?? p.fra;
-  // En periode som gjentas, byttes fra blokken og ut gjentakelsen.
-  const gammelTil = (blokk ? periode?.gjentas?.til : (periode?.til ?? (s ? undefined : (p.til ?? p.fra)))) ?? h;
   const start = storst(gammelFra, today);
+  // Seriens deler fra start med den gamle statusen etter hverandre (en periode som gjentas kan ha flere, etter
+  // «Denne og alle fremtidige»), og om bare statusen byttes: samme datoer og samme gjentakelse.
+  const fraStart = s ? endreFra(s.deler, start, { endring: {} }).filter((d) => d.fra >= start) : [];
+  const brudd = fraStart.findIndex((d) => d.status !== S1);
+  const loep = brudd < 0 ? fraStart : fraStart.slice(0, brudd);
+  const bareStatus =
+    !!blokk &&
+    !!periode?.gjentas &&
+    op.fra === blokk.fra &&
+    op.til === blokk.til &&
+    (op.gjentas === undefined || (!!op.gjentas && op.gjentas.uker === periode.gjentas.uker && (op.gjentas.til ?? null) === (periode.gjentas.til ?? null)));
+  // En periode som gjentas, byttes fra blokken og ut gjentakelsen; bare statusen: ut alle delene med statusen.
+  const gammelTil = (bareStatus ? loep[loep.length - 1]?.til : blokk ? periode?.gjentas?.til : (periode?.til ?? (s ? undefined : (p.til ?? p.fra)))) ?? h;
   const gamle = new Map<IsoDate, CalendarEntry>();
   if (s) {
     for (const e of state.entries) if (e.series === s.id && e.date >= start && e.date <= minst(gammelTil, h)) gamle.set(e.date, e);
@@ -608,7 +619,8 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
   const unntak = new Set((s?.unntak ?? []).map((u) => u.dato).filter((d) => d >= start && d <= gammelTil));
   const gammelSerie = s
     ? (() => {
-        const deler = endreFra(s.deler, start, null);
+        // Delene etter tidsrommet som byttes, står (#905, kontrollen).
+        const deler = [...endreFra(s.deler, start, null), ...fraStart.filter((d) => d.fra > gammelTil)];
         return { s, deler, unntak: s.unntak.filter((u) => delPaa(deler, u.dato)).map(({ dato, art }) => ({ dato, art })) };
       })()
     : undefined;
@@ -642,7 +654,10 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
   if (serie) {
     // Den nye statusen som serie: daglige deler med innholdet dag for dag, eller én del som gjentas.
     let deler: Seriedel[];
-    if (gjentas) {
+    if (bareStatus) {
+      // Hver del får den nye statusen med sin egen regel, sitt anker og sitt innhold.
+      deler = loep.map((d) => ({ ...d, ...medEndring(d, { status: S2 }) }));
+    } else if (gjentas) {
       const forste = blokk && op.til ? { fra: op.fra, til: op.til } : { fra: op.fra, ...(op.til ? { til: op.til } : {}) };
       const [del] = periodedeler({ ...seriensInnhold({ status: S2, ...vanlig }), ...forste, gjentas });
       deler = [{ ...del!, fra: storst(del!.fra, today) }];
@@ -650,7 +665,7 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
       deler = delerFraDager(S2, nyFra, nyTil, innhold);
       if (!op.til) delete deler[deler.length - 1]!.til;
     }
-    const slutt = minst(gjentas ? (gjentas.til ?? h) : nyTil, h);
+    const slutt = minst(bareStatus ? gammelTil : gjentas ? (gjentas.til ?? h) : nyTil, h);
     const dager = forekomsterI(deler, nyFra, slutt);
     const utelat = dager.filter((d) => !tar(d));
     const maal = new Map(dager.filter(tar).map((d) => [d, innhold(d)] as const));
