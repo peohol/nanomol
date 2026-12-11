@@ -591,7 +591,9 @@ aldri to loddrette rulleområder inni hverandre.
   aktivitetsraden og rullefeltet regnet med. Minste høyde er
   standardhøyden (tidslinjen 1,75 rem, uka 3,25 rem); får ikke alle plass,
   ruller rutenettet loddrett. Tilpasningen gjelder til radhøyden justeres
-  for hånd, og «Tilpass radhøyden» i skuffen slår den på igjen. Den
+  for hånd, og «Tilpass radhøyden» i skuffen slår den på igjen; valget
+  gjelder hver visning for seg, så en høyde valgt i uka lar tidslinjen
+  fortsatt fylle høyden. Den
   manuelle høyden i fullsidevisningen huskes for seg (opptil åtte ganger
   standardhøyden i tidslinjen og fem i uka), på enheten.
 - **Vertikal zoom og panorering** i navnekolonnen i fullsidevisningen,

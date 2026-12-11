@@ -917,3 +917,8 @@
     font-size: 1.0625rem;
   }
 }
+
+/* Grensen rundt kalendersiden for inert i fullsidevisningen (`Kalendergrense`): ingen egen boks. */
+.kalendergrense {
+  display: contents;
+}

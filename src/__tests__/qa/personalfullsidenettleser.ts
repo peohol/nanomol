@@ -13,12 +13,16 @@
  * - FS3 et lavt vindu: radene står i minste høyde, og bare rutenettet ruller;
  * - FS4 navnekolonnen: sidelengs gjør radene høyere med raden man holder i
  *   under pekeren, opp og ned ruller, et klikk endrer ingenting, og «Tilpass
- *   radhøyden» fyller høyden igjen;
+ *   radhøyden» fyller høyden igjen; FS4b det samme i uka, der høyden man
+ *   velger, står etter slippet og når tilpasningen slås av og på, mens
+ *   tidslinjen fortsatt fyller høyden (valget gjelder per visning);
  * - FS5 skuffen med filtrene åpnes med pekeren og står etter et klikk, Escape
  *   lukker skuffen, så fullsidevisningen, uten å gå til forsiden, og F slår den
  *   av og på;
  * - FS6 smal berøringsskjerm i mørkt tema;
- * - FS7 ingen feil i konsollen.
+ * - FS7 ingen feil i konsollen;
+ * - FS8 kalenderens egne vinduer kan brukes i fullsidevisningen: «Ny
+ *   aktivitet» fylles ut og lagres, og fullsidevisningen står etterpå.
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=FS2,FS4] npx vite-node src/__tests__/qa/personalfullsidenettleser.ts
  */
 import { addDays, todayIn } from '@delt/personal/dates'
@@ -43,7 +47,16 @@ function rydd() {
   sql(`delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato between '${addDays(I_DAG, -40)}' and '${addDays(I_DAG, 60)}'`)
   lokalSql(s, `delete from public.brukerinnstillinger where bruker_id = '${adminId}' and nokkel = 'personal.kalender.${sandkasse}'`)
   glemVisSom(s, adminId)
+  ryddAktivitet()
 }
+const FS8_TITTEL = 'QA fullside'
+/** Aktiviteten FS8 lager. */
+const ryddAktivitet = () =>
+  sql(
+    `set local personal.rydder_aktiviteter = 'ja';
+     delete from personal.aktivitetslogg where fagmiljo_id = '${sandkasse}' and rot in (select rot from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel = '${FS8_TITTEL}');
+     delete from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel = '${FS8_TITTEL}'`,
+  )
 const antallOppforinger = () => lokalSql(s, `select count(*) from personal.oppforinger where fagmiljo_id = '${sandkasse}'`)
 
 /** Visningen fra dagsvisningen på datoen (adressen), så tasten (U, L). */
@@ -126,7 +139,7 @@ try {
   // Standardhøyden i vanlig visning, og radene fyller høyden i fullsidevisningen (det enheten husker, nullstilles).
   const nullstillEnheten = () =>
     admin.evaluate(() => {
-      for (const k of ['personal.kalender.tidslinje.radhoyde', 'personal.kalender.fullside.radhoyde', 'personal.kalender.fullside.ukehoyde', 'personal.kalender.fullside.tilpass'])
+      for (const k of ['personal.kalender.tidslinje.radhoyde', 'personal.kalender.fullside.radhoyde', 'personal.kalender.fullside.ukehoyde', 'personal.kalender.fullside.tilpass.uke', 'personal.kalender.fullside.tilpass.tidslinje'])
         localStorage.removeItem(k)
     })
   await nullstillEnheten()
@@ -301,6 +314,50 @@ try {
     return `fylt ${Math.round(fylt.rad)} px, lavere ${Math.round(lavere.rad)} px, høyere ${Math.round(hoy.rad)} px, tilpasset ${Math.round(igjen.rad)} px`
   })
 
+  await fpunkt('FS4b uka: høyden man velger i navnekolonnen, står etter slippet og etter «Tilpass radhøyden» av og på; tidslinjen fyller fortsatt høyden', async () => {
+    await nullstillEnheten()
+    await tilVisning(admin, 'u')
+    await fullsidePa(admin)
+    const fylt = await maal(admin)
+    const navn = admin.locator('.kalender .rutenett tbody tr').filter({ has: admin.locator(`[data-mal-person="${id(JONAS)}"]`) }).locator('th')
+    const b = (await navn.boundingBox())!
+    await admin.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await admin.mouse.down()
+    for (let i = 1; i <= 10; i++) {
+      await admin.mouse.move(b.x + b.width / 2 + i * 25, b.y + b.height / 2)
+      await vent(20)
+    }
+    await vent(100)
+    const under = await maal(admin)
+    await admin.mouse.up()
+    await vent(400)
+    const etter = await maal(admin)
+    krev(under.rad > fylt.rad + 4, `radene ble ikke høyere under draget (${fylt.rad} → ${under.rad})`)
+    krev(Math.abs(etter.rad - under.rad) <= 1, `høyden sprang tilbake etter slippet (${under.rad} → ${etter.rad})`)
+    // «Tilpass radhøyden» på fyller høyden igjen; av igjen gir den valgte høyden tilbake.
+    await admin.getByRole('button', { name: /Filtre og valg/ }).click()
+    const tilpass = admin.getByRole('button', { name: 'Tilpass radhøyden' })
+    krev((await tilpass.getAttribute('aria-pressed')) === 'false', 'Tilpass radhøyden står på etter at radhøyden ble justert')
+    await tilpass.click()
+    await vent(300)
+    krev(Math.abs((await maal(admin)).rad - fylt.rad) <= 1, 'radene fyller ikke høyden igjen')
+    await tilpass.click()
+    await vent(300)
+    const av = await maal(admin)
+    krev(Math.abs(av.rad - etter.rad) <= 1, `den valgte høyden kom ikke tilbake da tilpasningen ble slått av (${etter.rad} mot ${av.rad})`)
+    // Tidslinjen har sitt eget valg og fyller fortsatt høyden.
+    await admin.keyboard.press('Escape')
+    await admin.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await admin.keyboard.press('l')
+    await innen(15_000, 'tidslinjen', async () => (await admin.locator('.kalender[data-fullside] .rutenett--tidslinje').count()) > 0)
+    await vent(500)
+    const linje = await maal(admin)
+    krev(linje.rammeInnside - linje.tabell <= 3 && !linje.rammeRuller, `tidslinjen fyller ikke høyden etter valget i uka: ${JSON.stringify(linje)}`)
+    await admin.keyboard.press('Escape')
+    await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+    return `uke: fylt ${Math.round(fylt.rad)} px, under draget ${Math.round(under.rad)}, etter slippet ${Math.round(etter.rad)}, tilpasning av ${Math.round(av.rad)}; tidslinje ${linje.rader} à ${Math.round(linje.rad)} px`
+  })
+
   await fpunkt('FS5 skuffen med pekeren og klikk, Escape lukker skuffen og så fullsidevisningen, F av og på', async () => {
     await tilVisning(admin, 'l')
     await admin.keyboard.press('f')
@@ -351,6 +408,30 @@ try {
     await bilde(mobil, 'fs6-mobil-skuff')
     await mobil.close()
     return `${m.rader} rader à ${Math.round(m.rad)} px`
+  })
+
+  await fpunkt('FS8 «Ny aktivitet» kan fylles ut og lagres i fullsidevisningen', async () => {
+    ryddAktivitet()
+    await tilVisning(admin, 'u')
+    await fullsidePa(admin)
+    const ny = admin.getByRole('button', { name: /^Ny aktivitet, / }).first()
+    await ny.scrollIntoViewIfNeeded()
+    await ny.hover()
+    await ny.click()
+    const d = admin.getByRole('dialog', { name: 'Ny aktivitet' })
+    await innen(5_000, 'vinduet «Ny aktivitet»', () => d.isVisible())
+    krev((await d.evaluate((e: HTMLElement) => e.closest('[inert]') === null)) === true, 'vinduet er inert')
+    await d.getByLabel('Tittel').fill(FS8_TITTEL)
+    await bilde(admin, 'fs8-ny-aktivitet')
+    await d.getByRole('button', { name: 'Lagre' }).click()
+    await innen(10_000, 'lagret', async () => (await d.count()) === 0)
+    const lagret = lokalSql(s, `select count(*) from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel = '${FS8_TITTEL}'`)
+    krev(lagret === '1', `aktiviteten ble ikke lagret (${lagret})`)
+    krev((await admin.locator('.kalender[data-fullside]').count()) === 1, 'fullsidevisningen ble avsluttet')
+    await admin.keyboard.press('Escape')
+    await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+    ryddAktivitet()
+    return 'lagret'
   })
 
   await fpunkt('FS7 ingen feil i konsollen', async () => {

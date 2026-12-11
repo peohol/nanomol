@@ -16,7 +16,7 @@
  * - Escape lukker skuffen først (lagstakken), og ellers fullsidevisningen
  *   (`useKalenderEscape('fullside')`, etter drag, lag og flervalg). F slår
  *   den av og på.
- * - Uke og tidslinje fyller høyden med radene (`tilpass`, huskes på enheten)
+ * - Uke og tidslinje fyller høyden med radene (`tilpass`, per visning, huskes på enheten)
  *   til radhøyden justeres for hånd: i håndtaket nederst eller ved å dra i
  *   navnekolonnen (`tidslinjeskala.tsx`). «Tilpass radhøyden» i skuffen slår
  *   det på igjen.
@@ -47,12 +47,29 @@ export const useFullside = (): Fullside => useContext(FullsideKontekst)
 /** Hvor enheten husker om radene fyller høyden (en visningsinnstilling, ingen personalopplysning). */
 const TILPASS = 'personal.kalender.fullside.tilpass'
 
-function lesTilpass(): boolean {
+function lesTilpass(visning: string): boolean {
   try {
-    return localStorage.getItem(TILPASS) !== 'nei'
+    return localStorage.getItem(`${TILPASS}.${visning}`) !== 'nei'
   } catch {
     return true
   }
+}
+
+const GrenseKontekst = createContext<RefObject<HTMLElement | null> | null>(null)
+
+/**
+ * Det som hører til kalenderen i fullsidevisningen: `.kalender` og vinduene kalenderens leverandører tegner ved siden
+ * av den. Alt utenfor blir inert mens fullsidevisningen er på. Elementet gir ingen boks (`display: contents`).
+ */
+export function Kalendergrense({ children }: { children: ReactNode }) {
+  const grense = useRef<HTMLDivElement>(null)
+  return (
+    <GrenseKontekst.Provider value={grense}>
+      <div className="kalendergrense" ref={grense}>
+        {children}
+      </div>
+    </GrenseKontekst.Provider>
+  )
 }
 
 /**
@@ -60,19 +77,26 @@ function lesTilpass(): boolean {
  * og plassen til hurtignavigasjonen. Mens den er på, er resten av appen inert, og Escape slår den av når ingenting
  * annet har tasten.
  */
-export function useFullsidevisning(fagmiljo: string, rot: RefObject<HTMLElement | null>) {
+export function useFullsidevisning(fagmiljo: string, visning: string, rot: RefObject<HTMLElement | null>) {
   const [aktiv, settAktiv] = useBevart<boolean>(`personal.kalender.${fagmiljo}.fullside`, false)
-  const [tilpass, settTilpassTilstand] = useState(lesTilpass)
+  // Per visning: en høyde valgt for hånd i uka lar tidslinjen fortsatt fylle høyden.
+  const [valgt, settValgt] = useState<Record<string, boolean>>({})
+  const tilpass = valgt[visning] ?? lesTilpass(visning)
   const [hurtigplass, settHurtigplass] = useState<HTMLElement | null>(null)
-  const settTilpass = useCallback((ja: boolean) => {
-    settTilpassTilstand(ja)
-    try {
-      localStorage.setItem(TILPASS, ja ? 'ja' : 'nei')
-    } catch {
-      // Privat nettlesermodus e.l.: valget gjelder for økten.
-    }
-  }, [])
-  useRestenInert(rot, aktiv)
+  const settTilpass = useCallback(
+    (ja: boolean) => {
+      settValgt((v) => ({ ...v, [visning]: ja }))
+      try {
+        localStorage.setItem(`${TILPASS}.${visning}`, ja ? 'ja' : 'nei')
+      } catch {
+        // Privat nettlesermodus e.l.: valget gjelder for økten.
+      }
+    },
+    [visning],
+  )
+  // Grensen er hele kalendersiden når den finnes, så vinduene leverandørene tegner ved siden av `.kalender`
+  // (ny aktivitet, konsekvensdialogen, omfangsvalget) ikke blir inerte.
+  useRestenInert(useContext(GrenseKontekst) ?? rot, aktiv)
   useKalenderEscape('fullside', aktiv, () => settAktiv(false))
   const verdi: Fullside = { aktiv, tilpass, settTilpass, hurtigplass: aktiv ? hurtigplass : null }
   return { verdi, settAktiv, settHurtigplass }

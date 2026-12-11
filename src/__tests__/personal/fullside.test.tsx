@@ -9,7 +9,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { FullsideKontekst, Fullsidelist, useFullsidevisning } from '../../personal/kalender/fullside'
+import { FullsideKontekst, Fullsidelist, Kalendergrense, useFullsidevisning } from '../../personal/kalender/fullside'
 import { fyllFaktor, RADHOYDE_FULLSIDE, radzoomet, RADZOOMLENGDE, UKEHOYDE } from '../../personal/kalender/visninger/tidslinjeskala'
 
 afterEach(() => {
@@ -18,9 +18,9 @@ afterEach(() => {
 })
 
 /** En kalender med fullsidevisningen, ved siden av en «toppmeny» som skal bli inert. */
-function Proeve() {
+function Proeve({ visning = 'uke' }: { visning?: string }) {
   const rot = useRef<HTMLDivElement>(null)
-  const f = useFullsidevisning('fagmiljo', rot)
+  const f = useFullsidevisning('fagmiljo', visning, rot)
   return (
     <FullsideKontekst.Provider value={f.verdi}>
       <div ref={rot} data-fullside={f.verdi.aktiv ? '' : undefined}>
@@ -50,7 +50,13 @@ function vis() {
     <div>
       <header data-testid="toppmeny">Toppmeny</header>
       <main>
-        <Proeve />
+        {/* Som i Kalenderside: leverandørenes vinduer står ved siden av kalenderen, inni grensen. */}
+        <Kalendergrense>
+          <div>
+            <Proeve />
+          </div>
+          <div data-testid="vindu">Ny aktivitet</div>
+        </Kalendergrense>
       </main>
     </div>,
   )
@@ -63,6 +69,8 @@ describe('fullsidevisningen', () => {
   it('gjør resten av appen inert, viser filtrene som er på, og Avslutt går tilbake', () => {
     vis()
     expect(screen.getByTestId('toppmeny').closest('[inert]')).not.toBeNull()
+    // Kalenderens egne vinduer ved siden av kalenderen kan brukes.
+    expect(screen.getByTestId('vindu').closest('[inert]')).toBeNull()
     expect(screen.getByRole('button', { name: /Filtre og valg/ }).textContent).toContain('2')
     fireEvent.click(screen.getByRole('button', { name: 'Avslutt fullsidevisning' }))
     expect(screen.getByRole('button', { name: 'Fullsidevisning' })).toBeTruthy()
@@ -95,12 +103,13 @@ describe('fullsidevisningen', () => {
     expect(screen.queryByRole('button', { name: 'Avslutt fullsidevisning' })).toBeNull()
   })
 
-  it('«Tilpass radhøyden» huskes på enheten', () => {
+  it('«Tilpass radhøyden» huskes på enheten, for hver visning', () => {
     vis()
     fireEvent.click(screen.getByRole('button', { name: /Filtre og valg/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Tilpass radhøyden' }))
     expect(screen.getByRole('button', { name: 'Tilpass radhøyden' }).getAttribute('aria-pressed')).toBe('false')
-    expect(localStorage.getItem('personal.kalender.fullside.tilpass')).toBe('nei')
+    expect(localStorage.getItem('personal.kalender.fullside.tilpass.uke')).toBe('nei')
+    expect(localStorage.getItem('personal.kalender.fullside.tilpass.tidslinje')).toBeNull()
   })
 })
 

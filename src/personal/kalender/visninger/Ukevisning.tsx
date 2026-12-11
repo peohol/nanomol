@@ -42,7 +42,7 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
     lagreHoyde(ny)
     fullside.settTilpass(false)
   }
-  useTilpassetHoyde(ramme, UKEHOYDE, fullside.aktiv && fullside.tilpass, null)
+  useTilpassetHoyde(ramme, UKEHOYDE, fullside.aktiv && fullside.tilpass, fullside.aktiv ? hoyde : null)
   useNavnezoom(ramme, UKEHOYDE, fullside.aktiv, settHoyde)
   useFastHode(ramme, !fullside.aktiv)
   const stilling = new Map(state.categories.map((c) => [c.id, c.short]))

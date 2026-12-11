@@ -1520,8 +1520,11 @@ bindende detaljspesifikasjon.
   fullsidevisningen (etter drag, lag og flervalg, #899). I uke og tidslinje
   fyller radene høyden til radhøyden justeres for hånd: med håndtaket
   nederst eller ved å dra i navnekolonnen (opp/ned ruller, sidelengs endrer
-  radhøyden). Om radene fyller høyden og den manuelle radhøyden huskes på
-  enheten (visningsinnstillinger, ingen personalopplysninger).
+  radhøyden). Om radene fyller høyden (per visning) og den manuelle
+  radhøyden huskes på enheten (visningsinnstillinger, ingen
+  personalopplysninger). Kalenderens egne vinduer (som «Ny aktivitet»,
+  konsekvensdialogen og omfangsvalget) står innenfor grensen
+  (`Kalendergrense` rundt `Kalenderside`) og kan brukes som ellers.
   Fullsidevisningen er på til den slås av (bevart når appen oppdateres).
   «Vis som» står ikke i fullsidevisningen; den avsluttes for å bytte.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir

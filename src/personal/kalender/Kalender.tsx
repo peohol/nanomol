@@ -25,7 +25,7 @@ import { useForlop } from './forlop'
 import { Angreknapper, Hentestatus, KIkon, Periodenavigasjon, useAngreTaster, usePeriodetaster, useSmal, Visknapp } from './deler'
 import { Filtervalg } from './Filtervalg'
 import { Flervalgslinje } from './Flervalgslinje'
-import { FullsideKontekst, Fullsideknapp, Fullsidelist, useFullsidevisning } from './fullside'
+import { FullsideKontekst, Fullsideknapp, Fullsidelist, Kalendergrense, useFullsidevisning } from './fullside'
 import { FlyttProvider } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
 import { Kalenderramme } from './Kalenderramme'
@@ -52,19 +52,21 @@ import './kalender.css'
 /** Kalender-fanen: dataene for fagmiljøet rundt selve kalenderen. */
 export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
   return (
-    <Kalenderramme {...innhold}>
-      <Aktivitetskilde fagmiljo={innhold.fagmiljo.id} grunnlag={innhold.grunnlag}>
-        <FlyttProvider>
-          <AktivitetsstatusProvider>
-            <SerieredigeringProvider>
-              <PeriodeflytProvider>
-                <Kalender apneDag={dag} dagApnet={dagApnet} />
-              </PeriodeflytProvider>
-            </SerieredigeringProvider>
-          </AktivitetsstatusProvider>
-        </FlyttProvider>
-      </Aktivitetskilde>
-    </Kalenderramme>
+    <Kalendergrense>
+      <Kalenderramme {...innhold}>
+        <Aktivitetskilde fagmiljo={innhold.fagmiljo.id} grunnlag={innhold.grunnlag}>
+          <FlyttProvider>
+            <AktivitetsstatusProvider>
+              <SerieredigeringProvider>
+                <PeriodeflytProvider>
+                  <Kalender apneDag={dag} dagApnet={dagApnet} />
+                </PeriodeflytProvider>
+              </SerieredigeringProvider>
+            </AktivitetsstatusProvider>
+          </FlyttProvider>
+        </Aktivitetskilde>
+      </Kalenderramme>
+    </Kalendergrense>
   )
 }
 
@@ -123,14 +125,13 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   /** Medarbeideren i raden som sist hadde fokus i rutenettet; I dag blir i raden (A-DAG-03). */
   const sisteRad = useRef<string | null>(null)
   useAngreTaster()
-  // Fullsidevisningen (#902): den samme kalenderen over hele vinduet.
-  const fullside = useFullsidevisning(fagmiljo, rot)
-  const fullsidePa = fullside.verdi.aktiv
-  const settFullside = fullside.settAktiv
-
   const valgtVisning: Visning = lenkedag ? 'dag' : valg.visning
   // På smale flater er uka en dagsliste: rutenettet blir aldri en presset matrise.
   const visning: Visning = smal && valgtVisning === 'uke' ? 'dag' : valgtVisning
+  // Fullsidevisningen (#902): den samme kalenderen over hele vinduet.
+  const fullside = useFullsidevisning(fagmiljo, visning, rot)
+  const fullsidePa = fullside.verdi.aktiv
+  const settFullside = fullside.settAktiv
   const filter = valg.filter
   const visHelg = filter.helg ?? !state.unit.hideWeekendsByDefault
   const p = periode(visning, valgtDato)
