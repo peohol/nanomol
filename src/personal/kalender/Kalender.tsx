@@ -419,7 +419,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
           onAapneDag={visning === 'uke' || visning === 'tidslinje' ? () => (settApen(null), til('dag', apen.dato)) : undefined}
         />
       ) : null}
-      {flervalg ? <Flervalgslinje valgte={valgte} tom={tomValg} avslutt={() => (settFlervalg(false), tomValg())} /> : null}
+      {flervalg ? <Flervalgslinje valgte={valgte} tom={tomValg} avslutt={() => (settFlervalg(false), tomValg())} forlop={forlop} vises={vises} /> : null}
     </div>
   )
 }

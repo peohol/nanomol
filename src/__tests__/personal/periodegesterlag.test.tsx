@@ -58,7 +58,7 @@ let opptatt: boolean | undefined
 const plan = (op: Periodeoperasjon, ekstra: Partial<Periodeplan> = {}): Periodeplan => {
   const fra = op.art === 'flytt' ? op.nyFra : op.art === 'kanter' ? op.fra : '2026-12-14'
   const til = op.art === 'kanter' ? op.til : op.art === 'flytt' ? DAGER[DAGER.indexOf(op.nyFra) + 2]! : fra
-  return { operasjon: op, valg: {}, resultat: { fra, til, dager: 3, datoer: [] }, sammenslaas: [], andre: [], overtakelser: [], fylles: [], udekket: [], netto: [], tidskonflikter: [], merknadskonflikter: [], sperret: [], trengerValg: [], endring: {} as Periodeplan['endring'], ...ekstra }
+  return { operasjon: op, valg: {}, resultat: { fra, til, dager: 3, datoer: [] }, sammenslaas: [], andre: [], overtakelser: [], fylles: [], udekket: [], netto: [], tidskonflikter: [], merknadskonflikter: [], sperret: [], trengerValg: [], endring: {} as Periodeplan['endring'], endringer: [], ...ekstra }
 }
 
 function Rutenett() {

@@ -113,10 +113,28 @@ føres inn her.
     antall dager, gjentakelsen, det daterte sammendraget av merknader og
     klokkeslett (datoene først, «14.–16., 18. des.: Prosjektarbeid ·
     17. des.: Undervisning») og de stille handlingene for hele perioden
-    («Fjern bare denne perioden», «Avslutt … f.o.m. denne dagen»). Under
-    står Fra og Til som kan endres, og foten har bare «Lagre periode». Dagens
-    eget klokkeslett og merknad, og «Til stede» eller en annen status bare
-    denne dagen, står i «Denne dagen».
+    («Fjern perioden», «Fjern bare denne perioden», «Avslutt … f.o.m. denne
+    dagen»). «Fjern perioden» har søppelkasseikonet og er en stille knapp, så
+    den er lett å finne uten å konkurrere med «Lagre periode»; i en periode
+    som har begynt heter den «Fjern resten av perioden», og «Avslutt …» står
+    bare når den åpnede dagen ikke er periodens første (#900). Under står Fra
+    og Til som kan endres, og under dem, bak en tynn linje, «Status for hele
+    perioden» med de samme statusvalgene som i «Denne dagen» og periodens
+    status valgt. En annen status lagres først med «Lagre periode», og foten
+    sier hva som lagres («Borte 2.–5. des., 4 dager i stedet for Ferie»); et
+    nytt klikk på periodens status går tilbake. Dagens eget klokkeslett og
+    merknad, og «Til stede» eller en annen status bare denne dagen, står i
+    «Denne dagen».
+  - *Flervalget* (#900): antallet teller statusene, ikke dagene, med dagene
+    dempet bak når de er flere («1 valgt (5 dager)»). Når en periode er med,
+    viser «Fjern status» og «Sett status» en egen forhåndsvisning: én rad per
+    status med statusikonet i en liten flate i statusens farge, navnet,
+    datoene og antallet dager. En delvis valgt periode har ikonet i en stiplet
+    ramme uten fyll, linjen «2 av 5 dager valgt» og bryteren «Valgte dager |
+    Hele perioden» under (valgte dager er standard); en blokk i en periode som
+    gjentas sier «Gjentas: bare denne perioden». Udekkede vakter, dager som
+    har vært og det som hoppes over står under listen som i den vanlige
+    forhåndsvisningen.
   - *Én inngang:* boblen, dra, håndtakene og markeringen i tidslinjen bruker den
     samme planen og det samme vinduet (`apnePeriodeendring`). Uten konflikt
     lagres det med en gang, uten dialog; mens datoene hentes, ventes det
