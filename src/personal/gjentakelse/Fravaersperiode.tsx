@@ -40,7 +40,9 @@ import { KIkon, Knapp, StatusIkon } from '../kalender/deler'
 import type { Forlopsoppslag } from '../kalender/forlop'
 import { useKalender } from '../kalender/Kalenderdata'
 import { toneKlasse } from '../kalender/visning'
-import type { Statusredigering, Statusvalggruppe } from '../kalender/redigering'
+import { rollehindring, type Statusredigering, type Statusvalggruppe } from '../kalender/redigering'
+import { useRett } from '../kalender/rett'
+import { Statusvalgliste } from '../kalender/Statusboble'
 import { usePeriodeflyt, type Periodeutfall } from '../perioder/Periodeflyt'
 import { Periodedatoer, Periodegjentakelse, Periodeskjema } from '../perioder/Periodemeny'
 import type { Periodegrunnlag } from './periodehandlinger'
@@ -53,6 +55,8 @@ type Modus = 'dag' | 'periode'
 /** Det brukeren har endret i en periode som står; resten følger perioden. */
 interface Utkast {
   modus?: Modus
+  /** En annen status for hele perioden (#900). */
+  status?: string
   fra?: IsoDate
   til?: IsoDate | ''
   ubestemt?: boolean
@@ -193,8 +197,11 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
         p={periode}
         utkast={utkast}
         iDag={today}
-        // Ubestemt tid er en serie: registreringer dag for dag får en til-dato (kontrakten §2.1).
-        ubestemtTillatt={!!periode.serie && ubestemtTid(rules, periode.ref.status)}
+        dag={dag}
+        grupper={r.grupper}
+        // Ubestemt tid er en serie: registreringer dag for dag får en til-dato (kontrakten §2.1). Med en annen
+        // status (#900) følger det den nye statusen.
+        ubestemtTillatt={(s) => (s === periode.ref.status ? !!periode.serie : kanGjentas(rules, s)) && ubestemtTid(rules, s)}
         opptatt={opptatt}
         onEndre={endre}
         onLagre={(op) => void flyt.apnePeriodeendring(op, { kilde: 'boble' }).then(ferdig)}
@@ -203,6 +210,13 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
           const fra = periode.ref.blokk ? fraIDag(periode.fra, today) : dag
           void flyt.apnePeriodeendring({ art: 'fjern', periode: periode.ref, fra }, { kilde: 'boble' }).then(ferdig)
         }}
+        onFjern={
+          // Hele perioden (#900), eller det som er igjen av den når den har begynt; en blokk i en periode som
+          // gjentas fjernes med «Fjern bare denne perioden».
+          periode.ref.blokk
+            ? undefined
+            : () => void flyt.apnePeriodeendring({ art: 'fjern', periode: periode.ref, fra: fraIDag(periode.fra, today) }, { kilde: 'boble' }).then(ferdig)
+        }
         onFjernBlokk={
           periode.ref.blokk && periode.til
             ? () => void flyt.apnePeriodeendring({ art: 'fjern', periode: periode.ref, fra: fraIDag(periode.fra, today), til: periode.til! }, { kilde: 'boble' }).then(ferdig)
@@ -307,44 +321,69 @@ const dager = (n: number) => (n === 1 ? '1 dag' : `${n} dager`)
 
 /**
  * En periode som står: hva den er (statusen, datoene, det daterte
- * sammendraget), Fra og Til som kan endres, gjentakelsen, og handlingene.
+ * sammendraget), handlingene for hele perioden («Fjern perioden», «Avslutt …»),
+ * Fra og Til som kan endres, gjentakelsen, og en annen status for hele
+ * perioden (#900). Foten viser det som lagres, og lagrer datoene og statusen
+ * i én operasjon; merknadene, klokkeslettene og unntakene følger dagene.
  */
 function Periodevisning({
   p,
   utkast,
   iDag,
+  dag,
+  grupper,
   ubestemtTillatt,
   opptatt,
   onEndre,
   onLagre,
   onAvslutt,
+  onFjern,
   onFjernBlokk,
 }: {
   p: Visperiode
   utkast: Utkast | null
   iDag: IsoDate
-  ubestemtTillatt: boolean
+  /** Dagen boblen er åpnet på. */
+  dag: IsoDate
+  /** Statusvalgene (som i «Denne dagen»), til en annen status for hele perioden. */
+  grupper: Statusvalggruppe[]
+  /** Kan perioden med statusen vare inntil videre? */
+  ubestemtTillatt: (status: string) => boolean
   opptatt: boolean
   onEndre: (u: Utkast) => void
   onLagre: (op: Parameters<ReturnType<typeof usePeriodeflyt>['apnePeriodeendring']>[0]) => void
   onAvslutt: () => void
+  onFjern?: (() => void) | undefined
   onFjernBlokk?: (() => void) | undefined
 }) {
+  const { state } = useKalender()
+  const rett = useRett()
+  const rules = rulesForDate(state, p.fra > iDag ? p.fra : iDag, iDag)
   const gjentas = p.serie?.periode.gjentas
   const fraFast = p.fra < iDag
+  const status = utkast?.status ?? p.ref.status
+  const nyStatus = status !== p.ref.status
+  const nyDef = statusIndex(rules).get(status)
+  const kanUbestemt = ubestemtTillatt(status)
   const fra = utkast?.fra ?? p.fra
-  const ubestemt = ubestemtTillatt && !gjentas && (utkast?.ubestemt ?? !p.til)
+  const ubestemt = kanUbestemt && !gjentas && (utkast?.ubestemt ?? !p.til)
   const til = ubestemt ? '' : (utkast?.til ?? p.til ?? '')
   const uker = utkast?.uker ?? gjentas?.uker ?? 2
-  const gjentasUbestemt = !!gjentas && ubestemtTillatt && (utkast?.gjentasUbestemt ?? !gjentas.til)
+  const gjentasUbestemt = !!gjentas && kanUbestemt && (utkast?.gjentasUbestemt ?? !gjentas.til)
   const gjentasTil = gjentasUbestemt ? '' : (utkast?.gjentasTil ?? gjentas?.til ?? '')
-  const endret = fra !== p.fra || til !== (p.til ?? '') || (!!gjentas && (uker !== gjentas.uker || gjentasTil !== (gjentas.til ?? '')))
+  const endret = nyStatus || fra !== p.fra || til !== (p.til ?? '') || (!!gjentas && (uker !== gjentas.uker || gjentasTil !== (gjentas.til ?? '')))
   const feil =
+    (nyStatus && gjentas && !kanGjentas(rules, status) ? `${nyDef?.name ?? 'Statusen'} kan ikke gjentas. Velg en annen status.` : null) ??
     periodefeil(ubestemt, { fra, ...(til ? { til } : {}) }, iDag, fraFast) ??
     (gjentas ? gjentakelsesfeilForPeriode(gjentasUbestemt, { fra, ...(til ? { til } : {}) }, { uker, ...(gjentasTil ? { til: gjentasTil } : {}) }) : null)
   const navn = p.def?.name ?? 'Perioden'
   const o = p.forlop?.opplysninger ? opplysningstekst(p.forlop.opplysninger, { fra: p.forlop.fra, ...(p.forlop.apen ? {} : { til: p.forlop.til }) }, iDag) : null
   const ord = periodeord(p.serie ? p.serie.fravaer : isAbsence(p.def))
+  // «Avslutt … f.o.m. denne dagen» bare når det er noe annet enn å fjerne perioden.
+  const start = fraIDag(p.fra, iDag)
+  const visAvslutt = !!gjentas || !onFjern || dag > start
+  // Det som lagres, når noe er endret: den nye statusen og datoene.
+  const dagerNy = til && til >= fra ? diffDays(fra > iDag || !fraFast ? fra : iDag, til) + 1 : null
   return (
     <div className="periode periodemeny" role="group" aria-label="Periode">
       {/* Sammendraget har pillens farge, så det leses som pillen i kalenderen. */}
@@ -373,22 +412,29 @@ function Periodevisning({
             ) : null}
           </ul>
         ) : null}
-        {/* Det som gjelder hele perioden, står i den; foten lagrer bare endrede datoer. */}
+        {/* Det som gjelder hele perioden, står i den; foten lagrer det som er endret. */}
         <div className="periode__knapper">
+          {onFjern ? (
+            <Knapp variant="subtle" ikon="trash" onClick={onFjern} disabled={opptatt} data-fjern-periode="">
+              {fraFast ? 'Fjern resten av perioden' : 'Fjern perioden'}
+            </Knapp>
+          ) : null}
           {onFjernBlokk ? (
             <Knapp variant="subtle" onClick={onFjernBlokk} disabled={opptatt}>
               Fjern bare denne perioden
             </Knapp>
           ) : null}
-          <Knapp variant="subtle" onClick={onAvslutt} disabled={opptatt}>
-            {gjentas ? 'Avslutt gjentakelsen f.o.m. denne perioden' : `Avslutt ${ord.avslutt} f.o.m. denne dagen`}
-          </Knapp>
+          {visAvslutt ? (
+            <Knapp variant="subtle" onClick={onAvslutt} disabled={opptatt}>
+              {gjentas ? 'Avslutt gjentakelsen f.o.m. denne perioden' : `Avslutt ${ord.avslutt} f.o.m. denne dagen`}
+            </Knapp>
+          ) : null}
         </div>
       </div>
-      <Periodedatoer fra={fra} til={til} iDag={iDag} ubestemt={ubestemt} kanUbestemt={ubestemtTillatt && !gjentas} fraFast={fraFast} onEndre={onEndre} disabled={opptatt} />
+      <Periodedatoer fra={fra} til={til} iDag={iDag} ubestemt={ubestemt} kanUbestemt={kanUbestemt && !gjentas} fraFast={fraFast} onEndre={onEndre} disabled={opptatt} />
       {gjentas ? (
         <Periodegjentakelse
-          g={{ kanVelges: false, gjenta: true, uker, til: gjentasTil, ubestemt: gjentasUbestemt, kanUbestemt: ubestemtTillatt }}
+          g={{ kanVelges: false, gjenta: true, uker, til: gjentasTil, ubestemt: gjentasUbestemt, kanUbestemt }}
           fra={fra}
           til={til}
           iDag={iDag}
@@ -396,12 +442,31 @@ function Periodevisning({
           disabled={opptatt}
         />
       ) : null}
-      {endret && feil ? (
-        <p className="statusboble__feil" role="alert">
-          {feil}
+      <div className="periode__status" role="group" aria-label="Status for hele perioden">
+        <p className="felt__merkelapp" aria-hidden="true">
+          Status for hele perioden
         </p>
-      ) : null}
+        <Statusvalgliste
+          grupper={grupper.map((g) => ({ ...g, items: g.items.map((v) => ({ ...v, valgt: v.status.id === status, hindring: rollehindring(v.status, rett) })) }))}
+          // Et nytt klikk på den valgte går tilbake til periodens status; statusen lagres med «Lagre periode».
+          onVelg={(s) => onEndre({ status: s.id === status || s.id === p.ref.status ? undefined : s.id })}
+        />
+      </div>
       <div className="periodemeny__fot">
+        {endret ? (
+          <p className="periodemeny__sammendrag" aria-live="polite" data-periodeendring="">
+            {nyDef ? <StatusIkon def={nyDef} /> : null}
+            <span>
+              <strong>{nyDef?.name ?? navn}</strong> {ubestemt ? `fra ${kortDato(fra, iDag)}, inntil videre` : til ? `${datospenn(fra, til, iDag)}, ${dager(dagerNy ?? 1)}` : ''}
+              {nyStatus ? <span className="dempet"> i stedet for {navn}</span> : null}
+            </span>
+          </p>
+        ) : null}
+        {endret && feil ? (
+          <p className="statusboble__feil" role="alert">
+            {feil}
+          </p>
+        ) : null}
         <Knapp
           variant="primary"
           disabled={!endret || !!feil || opptatt}
@@ -413,6 +478,7 @@ function Periodevisning({
               // Uten til: perioden varer inntil videre (bare der Ubestemt tid kan velges).
               ...(til ? { til } : {}),
               ...(gjentas ? { gjentas: { uker, ...(gjentasTil ? { til: gjentasTil } : {}) } } : {}),
+              ...(nyStatus ? { status } : {}),
             } as Parameters<typeof onLagre>[0])
           }
         >
