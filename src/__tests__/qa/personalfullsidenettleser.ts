@@ -152,6 +152,7 @@ try {
     await admin.setViewportSize({ width: 1440, height: 640 })
     for (const tast of ['l', 'u'] as const) {
       await tilVisning(admin, tast)
+      await admin.evaluate(() => scrollTo(0, 0))
       const for_ = await maal(admin)
       krev(!for_.rammeRuller && for_.rammeOy === 'hidden', `rammen ruller loddrett (${JSON.stringify(for_)})`)
       await admin.evaluate(() => {
@@ -160,18 +161,26 @@ try {
       })
       await vent(300)
       const etter = await maal(admin)
-      const toppmeny = await admin.evaluate(() => {
+      const { toppmeny, linje, klipp } = await admin.evaluate(() => {
         const p = document.createElement('div')
         p.style.height = 'var(--toppmeny-offset)'
         document.body.append(p)
         const h = p.getBoundingClientRect().height
         p.remove()
-        return h
+        // Den lukkede chatboblen står øverst til venstre; går rammen inn under den (tidslinjen), står overskriftene
+        // under boblen (personal-design.md §4).
+        const r = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')!
+        const rr = r.getBoundingClientRect()
+        const b = document.querySelector<HTMLElement>('.chatboble')?.getBoundingClientRect()
+        const under = b && b.width > 0 && b.right > rr.left && b.left < rr.right ? b.bottom + 8 : 0
+        return { toppmeny: h, linje: Math.max(h, under), klipp: Number(/inset\(([\d.]+)px/.exec(getComputedStyle(r).clipPath)?.[1] ?? 0) }
       })
-      // Under toppmenyen, eller ved rammens topp når siden ikke kunne rulles så langt.
-      const forventet = Math.max(toppmeny, etter.rammeTopp)
+      // Under toppmenyen (og boblen), eller ved rammens topp når siden ikke kunne rulles så langt.
+      const forventet = Math.max(linje, etter.rammeTopp)
       krev(etter.rammeTopp < toppmeny, `siden ble ikke rullet forbi rammens topp (${Math.round(etter.rammeTopp)} px)`)
-      krev(Math.abs(etter.hodeTopp - forventet) <= 2, `overskriftene står ved ${Math.round(etter.hodeTopp)} px, ikke under toppmenyen (${Math.round(toppmeny)} px)`)
+      krev(Math.abs(etter.hodeTopp - forventet) <= 2, `overskriftene står ved ${Math.round(etter.hodeTopp)} px, ikke ved ${Math.round(forventet)} px`)
+      // Det som er rullet over overskriftene, er klippet bort.
+      krev(Math.abs(etter.rammeTopp + klipp - etter.hodeTopp) <= 2, `rammen er klippet ved ${Math.round(etter.rammeTopp + klipp)} px, overskriftene står ved ${Math.round(etter.hodeTopp)} px`)
       await bilde(admin, `fs1-${tast === 'l' ? 'tidslinje' : 'uke'}-siden-rullet`)
       ut.push(`${tast === 'l' ? 'tidslinje' : 'uke'}: tabell ${Math.round(for_.tabell)} px, overskrift ved ${Math.round(etter.hodeTopp)} px`)
       await admin.evaluate(() => scrollTo(0, 0))

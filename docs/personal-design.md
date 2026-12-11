@@ -511,7 +511,9 @@ som viste ett arbeidsår og stanset ved endene.
 - Bredde (Peder 4.12.2026, #701, A-UX-ÅR-01, §10.4): bare selve
   tidslinjen bruker vinduets bredde, med appens sidemarg (`--rom-side`)
   like stor til venstre og høyre. Den lukkede chatboblen og diskusjonsboblen
-  står øverst og får ingen egen marg (rutenettet begynner under dem); et
+  står øverst og får ingen egen marg (rutenettet begynner under dem; når
+  siden er rullet, står datooverskriftene fast under boblen, og det som er
+  rullet over dem, synes ikke, #902); et
   åpent chatpanel eller en åpen diskusjonsmeny tar plassen sin, og margen
   regnes fra dem.
   Visningsvelgeren, filtrene, hurtignavigasjonen og resten av siden beholder

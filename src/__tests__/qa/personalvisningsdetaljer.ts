@@ -397,7 +397,10 @@ try {
   await epunkt('E3 tidslinjens sidemarger like store på begge sider, regnet fra et åpent chatpanel, og chatboblen aldri over rutenettet', async () => {
     const mal = () =>
       admin.evaluate(() => {
-        const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!.getBoundingClientRect()
+        const rammen = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+        const ramme = rammen.getBoundingClientRect()
+        // Det som er rullet over de faste overskriftene, er klippet bort (#902): den synlige toppen.
+        const klipp = Number(/inset\(([\d.]+)px/.exec(getComputedStyle(rammen).clipPath)?.[1] ?? 0)
         const prove = document.createElement('div')
         prove.style.width = 'var(--kal-tidslinje-sidemarg)'
         document.querySelector('.kalender')!.append(prove)
@@ -408,7 +411,7 @@ try {
         return {
           v: ramme.left,
           h: document.documentElement.clientWidth - ramme.right,
-          o: ramme.top,
+          o: ramme.top + klipp,
           u: ramme.bottom,
           sidemarg,
           rullefelt: innerWidth - document.documentElement.clientWidth,
@@ -595,18 +598,28 @@ try {
     if (for_.akt !== null) krev(hoy.akt! >= 2.8 * for_.akt, `aktivitetsraden er ${hoy.akt} px, var ${for_.akt} px`)
     krev(hoy.hode.every((h: number, i: number) => Math.abs(h - for_.hode[i]!) < 0.5), `tidsradene endret høyde: ${for_.hode.join('/')} → ${hoy.hode.join('/')}`)
     ut.push(`høyde 3: rad ${hoy.rad} px, tidsrader ${hoy.hode.join('/')} px`)
-    // Rullet helt ned står tidsradene fortsatt øverst i rammen.
+    // Med høye rader ruller siden, ikke rammen (ett loddrett rulleområde, #902), og tidsradene står fast øverst i
+    // den synlige delen av rammen når siden er rullet ned til midt i den.
     await admin.evaluate(() => {
-      const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
-      r.scrollTop = r.scrollHeight
-      r.scrollIntoView({ block: 'center' })
+      const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!.getBoundingClientRect()
+      window.scrollBy(0, r.top + r.height / 2 - innerHeight / 3)
     })
-    await vent(200)
-    const nede = await mal()
-    krev(nede.rull > 0, 'rutenettet ruller ikke loddrett med høye rader (for få medarbeidere i Sandkasse?)')
-    krev(Math.abs(nede.topp - for_.topp) < 1.5, `tidsradene står ${nede.topp} px ned i rammen etter rulling, ${for_.topp} px før`)
+    await vent(300)
+    const nede = await admin.evaluate(() => {
+      const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+      const klipp = Number(/inset\(([\d.]+)px/.exec(getComputedStyle(r).clipPath)?.[1] ?? 0)
+      return {
+        rull: r.scrollTop,
+        oy: getComputedStyle(r).overflowY,
+        synlig: r.getBoundingClientRect().top + klipp,
+        hode: r.querySelector<HTMLElement>('thead tr')!.getBoundingClientRect().top,
+        side: scrollY,
+      }
+    })
+    krev(nede.side > 0 && nede.rull === 0 && nede.oy === 'hidden', `siden skal rulle loddrett, ikke rammen: ${JSON.stringify(nede)}`)
+    krev(Math.abs(nede.hode - nede.synlig) < 1.5, `tidsradene står ved ${nede.hode} px, den synlige toppen av rammen ved ${nede.synlig} px`)
     await bilde(admin, 'e10-hoye-rader-rullet')
-    await admin.evaluate(() => (document.querySelector<HTMLElement>('.tidslinje__ramme')!.scrollTop = 0))
+    await admin.evaluate(() => window.scrollTo(0, 0))
 
     // Zoom: dra ned fra i dag; dagen blir stående under pekeren.
     const idag = admin.locator('.tidslinje__dato.idag')
