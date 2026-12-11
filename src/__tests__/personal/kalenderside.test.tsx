@@ -19,6 +19,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nullstillMellomlageret } from '../hjelp/mellomlager'
 
 /** Det databasen svarer og det appen har spurt om, og om personalkoden er hentet. */
 const db = vi.hoisted(() => ({
@@ -88,6 +89,12 @@ vi.mock('../../auth/klient', async () => {
         }
         return { data: rader[funksjon] ?? null, error: null }
       },
+      // Dørklokken, som siden lytter på for mellomlageret (#898); ingen ringinger i testen.
+      channel: () => {
+        const kanal = { on: () => kanal, subscribe: () => kanal }
+        return kanal
+      },
+      removeChannel: async () => undefined,
     }),
   }
 })
@@ -107,7 +114,8 @@ beforeAll(() => {
   window.scrollTo = () => {}
 })
 
-beforeEach(() => {
+beforeEach(async () => {
+  await nullstillMellomlageret()
   db.kall = []
   db.personal = []
   db.grunnlag = { rolle: 'localAdmin' }

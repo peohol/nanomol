@@ -29,6 +29,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { Aktivitetsinndata } from '@delt/personal/aktiviteter'
 import { addDays } from '@delt/personal/dates'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
+import { nullstillMellomlageret } from '../hjelp/mellomlager'
 import { medPekerhendelser, trykkPaaValg } from '../hjelp/pekerhendelser'
 import { avsluttMedlemskap } from '../hjelp/persongalleri'
 import { byggPersonaldatabase, syntetiskFagmiljo, type Personaldatabase } from './database'
@@ -137,9 +138,10 @@ beforeAll(async () => {
   await opprett(aktivitet({ kategori: 'sosialt', tittel: 'Sommerfest', beskrivelse: BESKRIVELSE, start: addDays(iDag, 2), dager: 2, fra: null, til: null }))
 }, 120_000)
 
-afterEach(() => {
+afterEach(async () => {
   t.nettFeil = false
   cleanup()
+  await nullstillMellomlageret()
 })
 afterAll(async () => {
   await p?.db.close()

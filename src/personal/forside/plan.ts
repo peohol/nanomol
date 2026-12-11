@@ -30,10 +30,11 @@ import { addDays } from '@delt/personal/dates'
 import type { IsoDate, PlannerState } from '@delt/personal/types'
 import { lesbarFeil } from '../../auth/databasefeil'
 import { klient } from '../../auth/klient'
-import { useProfil } from '../../auth/okt'
 import { FinnesIkke, hentGrunnlag, type Personalgrunnlag } from '../grunnlag'
-import { hentKalender } from '../kalender/api'
-import { aktivPaa as erAktivPaa, byggTilstand, lesKalendergrunnlag, manedFor, type Kalendergrunnlag, type Maned } from '../kalender/data'
+import { hentOgLagreGrunnlag } from '../lagretGrunnlag'
+import { hentKalendersvar, type Kalendersvar } from '../kalender/api'
+import { aktivPaa as erAktivPaa, byggTilstand, iKall, lesKalendergrunnlag, manederI, manedFor, tidsromFor, type Kalendergrunnlag, type Maned } from '../kalender/data'
+import { lagredeManeder, lesGrunnlaget, lesManedene, naa, skrivManedene, useLagernokkel, visningFor, type Lagernokkel, type Lagretmaned, type Lest } from '../kalender/mellomlager'
 import { abonnerKalender, ENDRET_UNDERVEIS, FORSOK, ringingen, useDagensDato } from '../kalender/klokke'
 import type { AktivPaa } from '../kalender/visning'
 
@@ -59,17 +60,18 @@ export type Plantilstand =
   /**
    * `henter`: en ny henting pågår (for eksempel et lengre tidsrom).
    * `utdatert`: det som vises, er kanskje ikke gjeldende lenger, og flaten sier
-   * det ({@link Utdatert}).
+   * det ({@link Utdatert}), med «Prøv igjen» når en oppdatering feilet.
    */
-  | { status: 'klar'; plan: Lesbarplan; henter: boolean; utdatert: Utdatert }
+  | { status: 'klar'; plan: Lesbarplan; henter: boolean; utdatert: Utdatert; provIgjen: () => void }
 
 /**
  * Hvorfor planen som vises, kanskje ikke er gjeldende: dørklokken har vært
- * nede siden planen sist ble hentet etter en tilkobling (`nede`), eller noe er
- * endret og hentes nå (`oppdateres`: en måned som vises ringte, siden ble
- * synlig, ny dag). Står til en henting som begynte etter det, har lyktes.
+ * nede siden planen sist ble hentet etter en tilkobling (`nede`), eller en
+ * oppdatering i bakgrunnen feilet (`feilet`, #898). Står til en henting som
+ * begynte etter det, har lyktes. Mens en endring hentes, står planen uten
+ * beskjed (`docs/venteindikator.md`, bakgrunnsarbeid).
  */
-export type Utdatert = 'nede' | 'oppdateres' | null
+export type Utdatert = 'nede' | 'feilet' | null
 
 /** Planen bygget fra grunnlaget og registreringene i tidsrommet. */
 export function lesbarplan(g: Kalendergrunnlag, entries: Parameters<typeof byggTilstand>[1], tidsrom: Tidsrom): Lesbarplan {
@@ -86,8 +88,9 @@ export function lesbarplan(g: Kalendergrunnlag, entries: Parameters<typeof byggT
   }
 }
 
-/** Grunnlaget, eller `null` når kalenderen ikke finnes for den innloggede. */
-async function grunnlagEllerIngen(fagmiljo: string): Promise<Personalgrunnlag | null> {
+/** Grunnlaget, eller `null` når kalenderen ikke finnes for den innloggede; med lageret legges det inn der. */
+async function grunnlagEllerIngen(fagmiljo: string, k: Lagernokkel | null): Promise<Personalgrunnlag | null> {
+  if (k) return hentOgLagreGrunnlag(k)
   try {
     return await hentGrunnlag(fagmiljo)
   } catch (feil) {
@@ -99,18 +102,24 @@ async function grunnlagEllerIngen(fagmiljo: string): Promise<Personalgrunnlag | 
 /** Grunnlaget slik databasen ga det: to like svar gjelder samme publisering, rolle og medarbeider. */
 const avtrykk = (g: Personalgrunnlag) => JSON.stringify(g.svar)
 
+type Klokkerad = { maned: string | null; siste_endring: string }
+
 /**
- * Dørklokken for grunnlaget og månedene i tidsrommet: når en endring sist ble
- * lagret i hver av dem. To like svar betyr at ingenting av det er lagret
- * imellom. Radsikkerheten gir bare radene den innloggede ser.
+ * Dørklokken for fagmiljøet: når en endring sist ble lagret i grunnlaget og
+ * hver måned. Radsikkerheten gir bare radene den innloggede ser.
  */
-async function klokkene(fagmiljo: string, t: Tidsrom): Promise<string> {
+async function klokkene(fagmiljo: string): Promise<Klokkerad[]> {
   const { data, error } = await klient().from('personal_klokker').select('maned, siste_endring').eq('fagmiljo_id', fagmiljo).eq('slag', 'kalender')
   if (error) throw lesbarFeil(error)
+  return (data ?? []) as Klokkerad[]
+}
+
+/** Dørklokken for grunnlaget og månedene i tidsrommet: to like svar betyr at ingenting av det er lagret imellom. */
+function klokkerI(rader: readonly Klokkerad[], t: Tidsrom): string {
   const fra = manedFor(t.fra)
   const til = manedFor(t.til)
   return JSON.stringify(
-    ((data ?? []) as { maned: string | null; siste_endring: string }[])
+    rader
       .filter((r) => r.maned === null || (manedFor(r.maned) >= fra && manedFor(r.maned) <= til))
       .map((r) => `${r.maned ?? ''}|${r.siste_endring}`)
       .sort(),
@@ -119,33 +128,83 @@ async function klokkene(fagmiljo: string, t: Tidsrom): Promise<string> {
 
 export { ENDRET_UNDERVEIS }
 
+/** Kallene for de hele månedene tidsrommet berører, så de kan legges i mellomlageret og brukes av kalenderen. */
+const kallFor = (t: Tidsrom): Tidsrom[] => iKall(manederI(t.fra, t.til)).map((g) => tidsromFor(g)!)
+
 /**
  * Den publiserte planen i tidsrommet `tidsrom` gir for grunnlaget, eller
  * `null` når kalenderen ikke finnes for den innloggede. Grunnlaget og
- * dørklokken leses før og etter registreringene (delene av tidsrommet én
- * etter én), og planen bygges bare når begge er like.
+ * dørklokken leses samtidig før og etter registreringene (delene av
+ * tidsrommet samtidig, #898), og planen bygges bare når begge er like. Med
+ * lageret (`k`) legges grunnlaget og de hele månedene inn der.
  */
-export async function hentLesbarplan(fagmiljo: string, tidsrom: (g: Kalendergrunnlag) => Tidsrom): Promise<Lesbarplan | null> {
-  let foer = await grunnlagEllerIngen(fagmiljo)
+export async function hentLesbarplan(fagmiljo: string, tidsrom: (g: Kalendergrunnlag) => Tidsrom, k: Lagernokkel | null = null): Promise<Lesbarplan | null> {
+  let ved = naa()
+  let [foer, klokkerFoer] = await Promise.all([grunnlagEllerIngen(fagmiljo, k), klokkene(fagmiljo)])
   for (let forsok = 0; foer && forsok < FORSOK; forsok++) {
     const lest = lesKalendergrunnlag(foer, fagmiljo)
     const t = tidsrom(lest)
-    const klokkerFoer = await klokkene(fagmiljo, t)
-    const entries: Parameters<typeof byggTilstand>[1] = []
+    let svar: Kalendersvar[]
     try {
-      for (const d of delerAv(t)) for (const o of await hentKalender(fagmiljo, d.fra, d.til)) entries.push(o.entry)
+      svar = await Promise.all(kallFor(t).map((d) => hentKalendersvar(fagmiljo, d.fra, d.til)))
     } catch (feil) {
       // Er tilgangen borte (også `42501`, som kalenderen ikke skiller ut), svarer grunnlaget det.
-      if ((await grunnlagEllerIngen(fagmiljo)) === null) return null
+      if ((await grunnlagEllerIngen(fagmiljo, k)) === null) return null
       throw feil
     }
-    const klokkerEtter = await klokkene(fagmiljo, t)
-    const etter = await grunnlagEllerIngen(fagmiljo)
-    if (etter && avtrykk(etter) === avtrykk(foer) && klokkerEtter === klokkerFoer) return lesbarplan(lest, entries, t)
+    const vedEtter = naa()
+    const [etter, klokkerEtter] = await Promise.all([grunnlagEllerIngen(fagmiljo, k), klokkene(fagmiljo)])
+    if (etter && avtrykk(etter) === avtrykk(foer) && klokkerI(klokkerEtter, t) === klokkerI(klokkerFoer, t)) {
+      if (k) skrivManedene(k, visningFor(lest.rolle, lest.meg), svar.flatMap(lagredeManeder), ved)
+      const entries = svar.flatMap((x) => x.oppforinger.map((o) => o.entry)).filter((e) => e.date >= t.fra && e.date <= t.til)
+      return lesbarplan(lest, entries, t)
+    }
     foer = etter
+    klokkerFoer = klokkerEtter
+    ved = vedEtter
   }
   if (!foer) return null
   throw new Error(ENDRET_UNDERVEIS)
+}
+
+/** Planene som er bygd av lageret, så den samme planen gis tilbake så lenge grunnlaget og månedene er de samme. */
+type Bygd = { maneder: Lagretmaned[]; plan: Lesbarplan }
+const bygde = new WeakMap<Personalgrunnlag, Map<string, Bygd>>()
+
+/**
+ * Planen bygd av det som ligger i mellomlageret (#898): grunnlaget og alle
+ * månedene i tidsrommet, lest fra samme versjon av grunnlaget (dørklokken),
+ * også med egne endringer fra kalenderen. `null` når noe mangler, eller når
+ * grunnlaget har ringt siden det ble hentet.
+ */
+export function lagretPlan(k: Lagernokkel, fagmiljo: string, tidsrom: (g: Kalendergrunnlag) => Tidsrom): Lest<Lesbarplan> | null {
+  const g = lesGrunnlaget(k)
+  if (!g) return null
+  let lest: Kalendergrunnlag
+  try {
+    lest = lesKalendergrunnlag(g.verdi, fagmiljo)
+  } catch {
+    return null
+  }
+  const t = tidsrom(lest)
+  const lagrede = lesManedene(k, visningFor(lest.rolle, lest.meg))
+  const maneder: Lagretmaned[] = []
+  let fersk = g.fersk
+  for (const m of manederI(t.fra, t.til)) {
+    const x = lagrede.get(m)
+    if (!x || x.verdi.klokke !== (lest.grunnlagsklokke ?? null)) return null
+    fersk &&= x.fersk
+    maneder.push(x.verdi)
+  }
+  const n = `${t.fra}|${t.til}`
+  const per = bygde.get(g.verdi) ?? new Map<string, Bygd>()
+  bygde.set(g.verdi, per)
+  const forrige = per.get(n)
+  if (forrige && forrige.maneder.length === maneder.length && forrige.maneder.every((m, i) => m === maneder[i])) return { verdi: forrige.plan, fersk }
+  const entries = maneder.flatMap((m) => m.entries).filter((e) => e.date >= t.fra && e.date <= t.til)
+  const plan = lesbarplan(lest, entries, t)
+  per.set(n, { maneder, plan })
+  return { verdi: plan, fersk }
 }
 
 /** Lengste tidsrom i ett kall (`personal_kalender` tar høyst 400 dager). */
@@ -176,9 +235,14 @@ const iTidsrommet = (maned: Maned, t: Tidsrom) => maned >= manedFor(t.fra) && ma
  * `tidsrom` med samme nøkkel hentes mens det forrige står (`henter`).
  * Uten `tidsrom` hentes ingenting (som et ugyldig selvvalgt tidsrom).
  *
- * Det som vises mens en ny henting pågår, merkes (`utdatert`). Ringer
- * grunnlaget (rollen, medarbeiderne, «Vis som» eller publiseringen kan være
- * endret), vises ingenting av det gamle før planen er hentet på nytt.
+ * Det som alt er hentet (av kalenderen eller en annen flate, også egne
+ * endringer), vises med en gang fra mellomlageret (`lagretPlan`, #898), og det
+ * som kan være endret, hentes i bakgrunnen uten beskjed; grunnlaget hentes
+ * alltid, siden rollen kan endres uten at dørklokken ringer. Feiler en
+ * oppdatering, står planen med en beskjed om at den kan være foreldet
+ * (`utdatert`). Ringer grunnlaget (rollen, medarbeiderne, «Vis som» eller
+ * publiseringen kan være endret), vises ingenting av det gamle før planen er
+ * hentet på nytt.
  *
  * `vedOppdatering` kalles når noe utenfor planen kan være endret (grunnlaget
  * ringer, dørklokken kobles til, siden blir synlig, ny dag) og når hentingen
@@ -186,9 +250,13 @@ const iTidsrommet = (maned: Maned, t: Tidsrom) => maned >= manedFor(t.fra) && ma
  * grunnlag på nytt, så sidens tilgang følger med.
  */
 export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Kalendergrunnlag) => Tidsrom) | null, vedOppdatering?: () => void): Plantilstand {
-  const bruker = useProfil().id
-  const gjeldende = `${bruker}|${fagmiljo}|${nokkel}`
-  const [svar, settSvar] = useState<{ nokkel: string; plan: Lesbarplan | null } | { nokkel: string; feil: true } | null>(null)
+  const k = useLagernokkel(fagmiljo)
+  const gjeldende = `${k?.bruker ?? ''}|${fagmiljo}|${nokkel}`
+  type Svar = { nokkel: string; plan: Lesbarplan | null } | { nokkel: string; feil: true }
+  const [svar, settSvar] = useState<Svar | null>(() => {
+    const x = k && tidsrom ? lagretPlan(k, fagmiljo, tidsrom) : null
+    return x ? { nokkel: gjeldende, plan: x.verdi } : null
+  })
   const [henter, settHenter] = useState(false)
   const [utdatert, settUtdatert] = useState<Utdatert>(null)
   const kall = useRef(0)
@@ -196,7 +264,7 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
   const merke = useRef<{ grunn: NonNullable<Utdatert>; fra: number } | null>(null)
   const merk = useCallback((grunn: NonNullable<Utdatert>) => {
     // Mens dørklokken er nede, står den beskjeden til den er koblet til igjen.
-    if (grunn === 'oppdateres' && merke.current?.grunn === 'nede') return
+    if (grunn === 'feilet' && merke.current?.grunn === 'nede') return
     merke.current = { grunn, fra: grunn === 'nede' ? Infinity : kall.current + 1 }
     settUtdatert(grunn)
   }, [])
@@ -207,34 +275,61 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
   const vist = useRef<Lesbarplan | null>(null)
   vist.current = svar && svar.nokkel === gjeldende && 'plan' in svar ? svar.plan : null
 
+  /** Planen er gjeldende etter kall `n`: beskjeden om at den kan være foreldet, tas bort når kallet begynte etter den. */
+  const gjeldendeEtter = useCallback((n: number) => {
+    if (merke.current && n >= merke.current.fra) {
+      merke.current = null
+      settUtdatert(null)
+    }
+  }, [])
+
   const hent = useCallback(async () => {
     const n = (kall.current += 1)
     const t = rom.current
     if (!t) return
+    const vis = (plan: Lesbarplan) => settSvar((x) => (x && x.nokkel === gjeldende && 'plan' in x && x.plan === plan ? x : { nokkel: gjeldende, plan }))
+    // Det som ligger i lageret, vises straks. Er det ferskt, hentes bare grunnlaget; er det uendret, står planen.
+    const lagret = k ? lagretPlan(k, fagmiljo, t) : null
+    if (lagret) vis(lagret.verdi)
+    if (k && lagret?.fersk) {
+      let feilet = false
+      await hentOgLagreGrunnlag(k).catch(() => (feilet = true))
+      if (n !== kall.current) return
+      // Rollen kunne ikke bekreftes: det som vises, står, med beskjeden om at det kan være foreldet.
+      if (feilet) return merk('feilet')
+      const igjen = lagretPlan(k, fagmiljo, t)
+      if (igjen?.fersk) {
+        vis(igjen.verdi)
+        gjeldendeEtter(n)
+        return
+      }
+    }
     settHenter(true)
-    let ny: NonNullable<typeof svar>
+    let ny: Svar
     try {
-      ny = { nokkel: gjeldende, plan: await hentLesbarplan(fagmiljo, t) }
+      ny = { nokkel: gjeldende, plan: await hentLesbarplan(fagmiljo, t, k) }
     } catch {
       ny = { nokkel: gjeldende, feil: true }
     }
     if (n !== kall.current) return
-    settSvar(ny)
     settHenter(false)
-    if ('plan' in ny && ny.plan && merke.current && n >= merke.current.fra) {
-      merke.current = null
-      settUtdatert(null)
+    if ('feil' in ny && vist.current) {
+      // Det som vises, står; flaten sier at det kan være foreldet (#898).
+      merk('feilet')
+      oppdatert.current?.()
+      return
     }
+    settSvar(ny)
+    if ('plan' in ny && ny.plan) gjeldendeEtter(n)
     if (!('plan' in ny) || !ny.plan) oppdatert.current?.()
-  }, [fagmiljo, gjeldende, tidsrom]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fagmiljo, gjeldende, tidsrom, k]) // eslint-disable-line react-hooks/exhaustive-deps
   const hentRef = useRef(hent)
   hentRef.current = hent
-  /** Noe utenfor planen kan være endret: siden får vite det, og planen hentes på nytt (merket imens). */
+  /** Noe utenfor planen kan være endret: siden får vite det, og planen hentes på nytt i bakgrunnen. */
   const oppdater = useCallback(() => {
-    merk('oppdateres')
     oppdatert.current?.()
     void hentRef.current()
-  }, [merk])
+  }, [])
 
   useEffect(() => {
     void hent()
@@ -256,16 +351,10 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
   // Dørklokken: grunnlaget eller en måned i tidsrommet er endret, eller kanalen er koblet til (igjen).
   useEffect(() => {
     let tidtaker: ReturnType<typeof setTimeout> | null = null
-    let grunnlaget = false
     const senere = () => {
-      if (tidtaker) return
-      tidtaker = setTimeout(() => {
+      tidtaker ??= setTimeout(() => {
         tidtaker = null
-        if (grunnlaget) {
-          oppdatert.current?.()
-          void hentRef.current()
-        } else oppdater()
-        grunnlaget = false
+        oppdater()
       }, RINGEPAUSE_MS)
     }
     const stopp = abonnerKalender(fagmiljo, {
@@ -277,10 +366,9 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
         if (r.slag === 'maned' && t && !iTidsrommet(r.maned, t)) return
         if (r.slag === 'grunnlag') {
           // Rollen, medarbeiderne eller publiseringen kan være endret: det gamle vises ikke som gjeldende.
-          grunnlaget = true
           kall.current += 1
           settSvar(null)
-        } else merk('oppdateres')
+        }
         senere()
       },
       vedStatus: (status) => {
@@ -291,7 +379,6 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
         // En endring før kanalen sto, eller mens den var nede, har ikke ringt. Beskjeden står til
         // planen er hentet etter tilkoblingen.
         if (merke.current?.grunn === 'nede') merke.current.fra = kall.current + 1
-        grunnlaget = true
         senere()
       },
     })
@@ -311,6 +398,7 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
     if (iDag && plan && iDag > plan.today) oppdater()
   }, [iDag, plan, oppdater])
 
+  const provIgjen = useCallback(() => void hentRef.current(), [])
   if (!svar || svar.nokkel !== gjeldende) return { status: 'laster' }
   if ('feil' in svar)
     return {
@@ -320,5 +408,5 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
         void hent()
       },
     }
-  return svar.plan ? { status: 'klar', plan: svar.plan, henter, utdatert } : { status: 'finnesIkke' }
+  return svar.plan ? { status: 'klar', plan: svar.plan, henter, utdatert, provIgjen } : { status: 'finnesIkke' }
 }

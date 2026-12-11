@@ -43,7 +43,7 @@
 import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect, type ReactNode } from 'react'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
 import { DomainError, removeEntry, setExemption, setStatus, updateDetails } from '@delt/personal/commands'
 import { endOfMonth } from '@delt/personal/dates'
@@ -52,6 +52,7 @@ import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import type { Medarbeider } from '../../personal/medarbeidere/modell'
 import type { Endring, Kalendergrunnlag, Lestoppforing } from '../../personal/kalender/data'
 import { Rutenett } from './flyttrutenett'
+import { nullstillMellomlageret } from '../hjelp/mellomlager'
 
 /** Den falske databasen: cellene med revisjon, kallene og dørklokken. */
 const db = vi.hoisted(() => ({
@@ -87,6 +88,15 @@ const db = vi.hoisted(() => ({
 
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
 // Visningsvalgene på kontoen: standarden, og ingenting lagres.
+// Den innloggede, bare når testen tar mellomlageret med (#898); ellers som uten innlogging (uten lager).
+const innlogget = vi.hoisted(() => ({ id: null as string | null }))
+vi.mock('../../auth/okt', async (o) => ({
+  ...(await o<object>()),
+  useProfil: () => {
+    if (!innlogget.id) throw new Error('Ingen innlogget i testen.')
+    return { id: innlogget.id }
+  },
+}))
 vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
 vi.mock('../../gruppechat/dorklokke', () => ({
   lagAbonner:
@@ -355,7 +365,8 @@ function satt(s: PlannerState, personId: string, date: string, statusId: string)
   return r.state
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await nullstillMellomlageret()
   vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-01T10:00:00+01:00'))
   db.celler.clear()
@@ -1008,40 +1019,42 @@ describe('en henting som feiler eller ikke blir gjort (K-KON-5, A-NY-12)', () =>
     await gaTil(r, DES)
     expect(db.hentinger).toEqual([MANED, maned(MAR), maned(MAI)])
 
-    // Kanalen er nede mens en annen endrer mars og mai. Ved tilkoblingen lykkes desember, mars feiler (to ganger), og mai prøves ikke.
+    // Kanalen er nede mens en annen endrer mars og mai. Ved tilkoblingen hentes de tre samtidig (#898): desember og mai
+    // lykkes, mars feiler (to ganger) og står igjen som utdatert, med det som vises.
     act(() => db.kanal?.('frakoblet'))
     ferieFraAnnen(MAR)
     ferieFraAnnen(MAI)
     db.feil.set(maned(MAR).fra, 2)
     act(() => db.kanal?.('tilkoblet'))
     await waitFor(() => expect(r.result.current.hentefeil).toBe('Kalenderen kunne ikke hentes. Prøv igjen.'))
-    expect(db.hentinger.slice(3)).toEqual([MANED, maned(MAR)])
+    expect(r.result.current.foreldet).toBe(true)
+    expect(new Set(db.hentinger.slice(3))).toEqual(new Set([MANED, maned(MAR), maned(MAI)]))
+    expect([vist(r, MAR), vist(r, MAI)]).toEqual([S.away, S.vacation])
 
-    // En vellykket henting av desember (dørklokken) friskmelder ikke mars og mai.
+    // En vellykket henting av desember (dørklokken) friskmelder ikke mars.
     await act(async () => {
       db.ringer?.(1, { maned: '2026-12-01' })
     })
-    await waitFor(() => expect(db.hentinger).toHaveLength(6))
+    await waitFor(() => expect(db.hentinger).toHaveLength(7))
     await vent(50)
     expect(r.result.current.hentefeil).not.toBeNull()
 
-    // «Prøv igjen» mens desember vises, henter desember og månedene som ikke ble oppdatert; mars feiler igjen, og mai prøves ikke.
+    // «Prøv igjen» mens desember vises, henter desember og mars, som ikke ble oppdatert; mars feiler igjen.
     act(() => r.result.current.provIgjen())
+    await waitFor(() => expect(db.hentinger).toHaveLength(9))
     await waitFor(() => expect(r.result.current.hentefeil).not.toBeNull())
-    expect(db.hentinger.slice(6)).toEqual([MANED, maned(MAR)])
+    expect(new Set(db.hentinger.slice(7))).toEqual(new Set([MANED, maned(MAR)]))
     // Ingen ny henting av seg selv.
     await vent(600)
-    expect(db.hentinger).toHaveLength(8)
-    expect([vist(r, MAR), vist(r, MAI)]).toEqual([S.away, S.away])
+    expect(db.hentinger).toHaveLength(9)
+    expect([vist(r, MAR), vist(r, MAI)]).toEqual([S.away, S.vacation])
 
-    // Mars og mai hentes når de vises, uten ny ringing: endringen fra den andre vises.
+    // Mars hentes når den vises, uten ny ringing: endringen fra den andre vises. Mai er alt fersk.
     await gaTil(r, MAR)
     await waitFor(() => expect(vist(r, MAR)).toBe(S.vacation))
-    expect(r.result.current.hentefeil).not.toBeNull()
-    await gaTil(r, MAI)
-    await waitFor(() => expect(vist(r, MAI)).toBe(S.vacation))
     await waitFor(() => expect(r.result.current.hentefeil).toBeNull())
-    expect(db.hentinger.slice(8)).toEqual([maned(MAR), maned(MAI)])
+    await gaTil(r, MAI)
+    expect(db.hentinger.slice(9)).toEqual([maned(MAR)])
   })
 
   it('henter en måned som ikke ble oppdatert, ved «Prøv igjen» også når en annen måned vises', async () => {
@@ -1290,6 +1303,24 @@ describe('når rollen ikke kan bekreftes på nytt (A-FRI-04, A-FRI-06, A-TIL-01,
     await waitFor(() => expect(rute('a', DES)).not.toBeNull())
     await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
   }
+
+  it('kalenderen fra mellomlageret låses når grunnlaget ikke kan hentes på nytt ved retur (#898)', async () => {
+    innlogget.id = 'testbruker'
+    onTestFinished(() => void (innlogget.id = null))
+    const u = await side()
+    expect(medarbeiderfanen()).not.toBeNull()
+    // Et sidebytte og tilbake: det som alt er hentet, vises med en gang, og grunnlaget hentes på nytt og feiler.
+    cleanup()
+    db.grunnlagsfeil = 1
+    const kall = db.grunnlagskall
+    render(<Personalside fagmiljo={FAGMILJO} onGaaTil={() => {}} onLukk={() => {}} onFinnesIkke={() => {}} />)
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/kunne ikke bekreftes på nytt/))
+    expect(db.grunnlagskall).toBe(kall + 1)
+    laast()
+    await provIgjen(u)
+    expect(medarbeiderfanen()).not.toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 
   it('en lokal administrator som er nedgradert mens kanalen var nede, ser verken fritakene, historikken eller fanene før den nye rollen er bekreftet', async () => {
     db.medFritak = true

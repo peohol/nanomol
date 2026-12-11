@@ -1192,11 +1192,65 @@ står i [personal-design.md](personal-design.md) §5:
   tid). De gjenoppretter aldri en gammel kalender.
 - **Sanntid** med en dørklokke uten innhold, som i chatten og diskusjonene:
   den som har kalenderen åpen, henter det endrede tidsrommet på nytt. Ingen
-  polling.
+  polling. Alle flatene i et fagmiljø (kalenderen, forsiden, aktivitetene og
+  mellomlageret) deler én kanal (`abonnerKalender` i `kalender/klokke.ts`),
+  som står 5 s etter at den siste har sluttet å lytte, så et sidebytte ikke
+  kobler ned og opp og henter alt på nytt (#898).
 
 **Ytelse.** Kalenderen henter bare tidsrommet som vises (dag, uke, måned, eller
 vinduet i tidslinjen med noen måneder på hver side), med indeks på fagmiljø og
-dato. Ingen henting av hele historikken.
+dato. Ingen henting av hele historikken. Månedsgruppene hentes samtidig, ikke
+etter hverandre.
+
+**Mellomlageret** (#898, `kalender/mellomlager.ts`). Det som alt er hentet
+(grunnlaget, månedene, forløpene og aktivitetene), vises med en gang når en
+flate vises igjen, og bare det som kan være endret, hentes i bakgrunnen, uten
+venteindikator (docs/venteindikator.md):
+
+- **Bare i minnet**, aldri i `localStorage`, IndexedDB eller annet varig
+  lager, og for én innlogget bruker i ett fagmiljø og én visning (rollen og
+  medarbeideren, også den simulerte i «Vis som»). Et bytte av bruker
+  (øktskiftet), fagmiljø, rolle eller medarbeider tømmer det som gjaldt det
+  forrige før noe nytt legges inn, og et svar for en visning som er byttet
+  bort, legges ikke inn. Står det ubrukt i 15 minutter, tømmes det.
+- **Ferskt** er det som er hentet mens dørklokken var tilkoblet og uten
+  ringing siden for det det gjelder (måneden, grunnlaget, gjentakelsene eller
+  aktivitetene). Grunnlaget hentes likevel alltid på nytt i bakgrunnen, siden
+  en ny rolle (lokal administrator, «Vis som») ikke ringer; har grunnlaget
+  ringt, vises det ikke fra lageret.
+- **Egne endringer** i kalenderen legges i lageret med en gang, så Dagen i
+  dag og Mine vakter viser dem uten ny henting; en egen endring av en
+  aktivitet gjør alle hentede tidsrom av aktivitetene gamle. Et svar som
+  kommer etter at kalenderen er lukket, legges også inn.
+- **Feiler en oppdatering** av noe som vises, står det, med den rolige
+  beskjeden «Det nyeste kunne ikke hentes, så det som vises, kan være
+  utdatert.» og «Prøv igjen» (`Utdatertlinje` i `kalender/deler.tsx`), i
+  kalenderen, på forsiden og i aktivitetspanelene. Unntaket er grunnlaget på
+  kalendersiden: kan det ikke hentes på nytt, er rollen ikke bekreftet, og
+  siden låses som ellers til et nytt forsøk lykkes (A-TIL-04). Feiler det som
+  ikke er vist ennå, er det en vanlig feil. Den samlede oppdateringen for
+  roller som ikke ser kvalifikasjonene, er ferdig når grunnlaget er hentet
+  etter ringingen, også når det er uendret (lageret gir da det samme
+  objektet). Publisering og avbryting av kladden er fortsatt sperret til
+  kalenderen er hentet (`Kladdlag`).
+
+**Venting** (#810, docs/venteindikator.md). Det som hentes første gang i en
+del av siden (kalenderen, kladden, en aktivitet, historikken, de gjentakende
+statusene, medlemmene), viser `Ventefelt`; det som hentes i bakgrunnen, viser
+ingenting. Publiseringen av kladden sperrer ikke appen: knappene i
+Vaktfordeling er sperret mens et kall for kladden pågår, endringer i
+kalenderen imens venter i køen, og serveren kontrollerer revisjonene, så
+ingenting blir ødelagt av at brukeren gjør noe annet.
+
+Årsakene til ventetiden (målt med syntetiske data i det lokale testmiljøet,
+#898): spørringene bak `personal_kalender`, `personal_forlop` og
+`personal_grunnlag` bruker under 150 ms i databasen. Tiden gikk med til at alt
+ble hentet på nytt ved hvert sidebytte, at hver flate åpnet sin egen kanal og
+hentet alt på nytt da den ble koblet til, at månedsgruppene ble hentet etter
+hverandre, og at forsidens flater hentet de samme månedene hver for seg. I
+nettleseren bruker tidslinjen i tillegg flere hundre ms på tvungne
+layoutberegninger (målingen av radhøyden og pillene), som hører til
+tidslinjens del av #897.
 
 | ID | Krav |
 | --- | --- |
@@ -1537,10 +1591,13 @@ bindende detaljspesifikasjon.
   siden blir synlig og ved midnatt i fagmiljøets tidssone. Alle tre flatene
   (Dagen i dag, panelet og fanen Mine vakter) sier fra når det
   som vises, kanskje ikke er gjeldende: mens dørklokken er nede (kalenderens
-  beskjed, til planen er hentet etter ny tilkobling) og mens en endring
-  hentes. Ringer grunnlaget, vises ingenting av det gamle før planen er
-  hentet på nytt.
-  Feiler en ny henting, vises feilen og ikke det som var hentet; avviser
+  beskjed, til planen er hentet etter ny tilkobling) og når en oppdatering
+  feilet. En endring som hentes i bakgrunnen, vises ikke (det gamle står
+  til det nye er hentet). Ringer grunnlaget, vises ingenting av det gamle før planen er
+  hentet på nytt. Flatene viser det som ligger i mellomlageret (§8.7) med en
+  gang, også egne endringer fra kalenderen.
+  Feiler en ny henting, står det som var hentet, med den rolige beskjeden og
+  «Prøv igjen»; feiler den første, vises feilen. Avviser
   databasen grunnlaget eller vaktene som om kalenderen ikke fantes, vises
   ingenting. Et svar for en annen innlogging vises aldri.
 - **Mine vakter** (P5, `src/personal/mine/`): egne kommende vakter og

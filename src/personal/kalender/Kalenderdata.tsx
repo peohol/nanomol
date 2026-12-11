@@ -46,6 +46,7 @@ import { gjenopprettForekomst } from '../gjentakelse/statusserieapi'
 import { endreKalenderMedKladd } from './kladd'
 import { kladdInn, kladdUt, type Kladdsvar } from './kladdmodell'
 import { abonnerKalender, ENDRET_UNDERVEIS, FORSOK, ringingen, useDagensDato } from './klokke'
+import { brukLageret, lagredeManeder, lesManedene, naa, skrivManedene, useBrukerId, visningFor, type Lagretmaned } from './mellomlager'
 import { frakoblet, grunnlagHentet, kanVaereForeldet, manederHentet, SANNTID_START, tilkoblet, type Sanntid } from './sanntid'
 import {
   aktivPaa as erAktivPaa,
@@ -128,6 +129,12 @@ export interface Kalenderdata {
   hentet: (fra: IsoDate, til: IsoDate) => boolean
   /** En feil ved hentingen, med «Prøv igjen». */
   hentefeil: string | null
+  /**
+   * Gjelder feilen bare måneder som alt vises (fra mellomlageret eller en
+   * tidligere henting)? Da står det viste, og flaten sier bare at det kan være
+   * utdatert (#898).
+   */
+  foreldet: boolean
   provIgjen: () => void
   /**
    * Noe som er vist, hentes på nytt eller venter på det: en henting som
@@ -250,23 +257,20 @@ export function useKalender(): Kalenderdata {
 }
 
 
-interface Manedsdata {
-  entries: CalendarEntry[]
-  versjoner: Map<string, Celleversjon>
-  /** Grunnlagets dørklokke da måneden ble lest (`Kalendersvar`). */
-  klokke: string | null
-}
+/** En hentet måned: registreringene, revisjonene og grunnlagets dørklokke da den ble lest (`Kalendersvar`). */
+type Manedsdata = Lagretmaned
 
 /** Grunnlagets dørklokke da grunnlaget ble lest. */
 const klokkeFor = (g: Kalendergrunnlag) => g.grunnlagsklokke ?? null
 
 /**
- * Den samlede oppdateringen (`samling` i `Kalenderkontekst`; grunnlaget som vises imens, er `samletGrunnlag`): grunnlaget
- * hentingen etter den siste ringingen begynte ved (`null` til den har begynt), månedene som er lagt til side, og hvor
- * mange ganger alt er hentet på nytt fordi grunnlaget og månedene var lest fra ulike versjoner.
+ * Den samlede oppdateringen (`samling` i `Kalenderkontekst`; grunnlaget som vises imens, er `samletGrunnlag`): det siste
+ * grunnlagskallet før hentingen etter den siste ringingen begynte (`null` til den har begynt; et nyere kall som er
+ * hentet, viser at grunnlaget er hentet etter ringingen, også når det er uendret, #898), månedene som er lagt til side,
+ * og hvor mange ganger alt er hentet på nytt fordi grunnlaget og månedene var lest fra ulike versjoner.
  */
 interface Samling {
-  ved: Kalendergrunnlag | null
+  ved: number | null
   holdt: Map<Maned, Manedsdata>
   forsok: number
 }
@@ -520,10 +524,26 @@ export function Kalenderdata(valg: Kalenderdatavalg) {
 }
 
 function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalenderdatavalg) {
-  const [maneder, setManeder] = useState<ReadonlyMap<Maned, Manedsdata>>(new Map())
+  // Det som alt er hentet for den samme brukeren, fagmiljøet, rollen og medarbeideren, vises med en gang (#898);
+  // månedene som ikke er ferske, hentes på nytt i bakgrunnen (nedenfor).
+  const bruker = useBrukerId()
+  const lagret = useMemo(() => {
+    const k = bruker ? { bruker, fagmiljo } : null
+    const visning = visningFor(grunnlag.rolle, grunnlag.meg)
+    const lest = k ? lesManedene(k, visning) : new Map()
+    return {
+      k,
+      visning,
+      maneder: new Map([...lest].map(([m, x]) => [m, x.verdi] as const)),
+      gamle: [...lest].filter(([, x]) => !x.fersk).map(([m]) => m),
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- bare første gang; et bytte gir en ny kalender
+  useEffect(() => (lagret.k ? brukLageret(lagret.k) : undefined), [lagret.k])
+  const [maneder, setManeder] = useState<ReadonlyMap<Maned, Manedsdata>>(lagret.maneder)
   const [venter, setVenter] = useState<readonly Venter[]>([])
   const [historie, setHistorie] = useState<{ past: Historie[]; future: Historie[] }>({ past: [], future: [] })
   const [hentefeil, setHentefeil] = useState<string | null>(null)
+  const [foreldet, setForeldet] = useState(false)
   const [sanntid, settSanntidstilstand] = useState<Sanntid<Maned>>(SANNTID_START)
   const [onsket, setOnsket] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const [toasts, setToasts] = useState<Melding[]>([])
@@ -566,11 +586,20 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   // Det siste, også mellom tegningene: månedene og køen skrives hit samtidig som de settes.
   const ref = useRef({ maneder, venter, historie, state, role, meg, today, onsket })
   Object.assign(ref.current, { historie, state, role, meg, today, onsket })
-  const settManeder = useCallback((endre: (m: ReadonlyMap<Maned, Manedsdata>) => ReadonlyMap<Maned, Manedsdata>) => {
-    const ny = endre(ref.current.maneder)
-    ref.current.maneder = ny
-    setManeder(ny)
-  }, [])
+  /** Når hentingen som ga hver måned, begynte (`naa` i mellomlageret). */
+  const hentetVed = useRef(new Map<Maned, number>())
+  const settManeder = useCallback(
+    (endre: (m: ReadonlyMap<Maned, Manedsdata>) => ReadonlyMap<Maned, Manedsdata>) => {
+      const forrige = ref.current.maneder
+      const ny = endre(forrige)
+      ref.current.maneder = ny
+      setManeder(ny)
+      // Mellomlageret får det databasen har gitt, også cellene etter en egen endring (de vises straks på forsiden).
+      if (lagret.k)
+        for (const [m, d] of ny) if (forrige.get(m) !== d) skrivManedene(lagret.k, lagret.visning, [[m, d]], hentetVed.current.get(m))
+    },
+    [lagret],
+  )
   const settVenter = useCallback((ny: readonly Venter[]) => {
     ref.current.venter = ny
     setVenter(ny)
@@ -590,15 +619,27 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   // --- Grunnlaget -------------------------------------------------------------------------
   const hentGrunnlagRef = useRef(hentGrunnlag)
   hentGrunnlagRef.current = hentGrunnlag
-  /** Det siste egne kallet: tilkoblingen det begynte ved, og grunnlaget som ble vist da. */
+  /** Det siste egne kallet: nummeret (stiger for hvert kall), tilkoblingen det begynte ved, og grunnlaget som ble vist da. */
   const grunnlagskall = useRef<{ nr: number; tilkobling: number; ved: Kalendergrunnlag } | null>(null)
+  /** Antall grunnlagskall som er begynt. */
+  const grunnlagsnr = useRef(0)
+  /**
+   * Det nyeste grunnlagskallet som er hentet (eller erstattet av et nytt grunnlag), som tilstand: det gjelder først når
+   * grunnlaget kallet ga, er tegnet, så den samlede oppdateringen sammenligner månedene med det grunnlaget som vises.
+   */
+  const [hentetKall, settHentetKall] = useState(0)
+  const hentetKallRef = useRef(hentetKall)
+  hentetKallRef.current = hentetKall
   const grunnlagRef = useRef(grunnlag)
   grunnlagRef.current = grunnlag
   /** Grunnlaget er hentet etter kallet: av dette kallet, eller av et nyere som erstattet det (f.eks. «Vis som»). */
   const grunnlagFerskt = useCallback(
-    (k: { tilkobling: number }) => {
+    (k: { nr: number; tilkobling: number }) => {
       grunnlagskall.current = null
       settSanntid((s) => grunnlagHentet(s, k.tilkobling))
+      // Mellomlageret gir tilbake det samme grunnlaget når det er uendret (#898): den samlede oppdateringen kan ikke
+      // vente på et nytt objekt, men slippes når kallet er hentet og grunnlaget det ga, er tegnet (effekten nedenfor).
+      settHentetKall((n) => Math.max(n, k.nr))
     },
     [settSanntid],
   )
@@ -608,7 +649,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
    * (`Personalside`) låser kalenderen til et nytt forsøk lykkes.
    */
   const hentGrunnlagPaNytt = useCallback(async () => {
-    const k = { nr: (grunnlagskall.current?.nr ?? 0) + 1, tilkobling: sanntidRef.current.nr, ved: grunnlagRef.current }
+    const k = { nr: (grunnlagsnr.current += 1), tilkobling: sanntidRef.current.nr, ved: grunnlagRef.current }
     grunnlagskall.current = k
     const ok = await hentGrunnlagRef.current()
     if (!levende.current || grunnlagskall.current !== k) return
@@ -662,7 +703,11 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const endringsnr = useRef(0)
   const henter = useRef(new Set<Maned>())
   /** Revisjonen hver registrering fra databasen hadde, så en endring sendes med det brukeren så. */
-  const versjonAv = useRef(new WeakMap<CalendarEntry, Celleversjon>())
+  const versjonAv = useRef<WeakMap<CalendarEntry, Celleversjon>>(null!)
+  if (!versjonAv.current) {
+    versjonAv.current = new WeakMap()
+    for (const d of lagret.maneder.values()) for (const e of d.entries) versjonAv.current.set(e, d.versjoner.get(nokkelFor(e))!)
+  }
   /** Endringen fra denne fanen hver viste registrering kommer fra, til den er lagret og hentet. */
   const fraEndring = useRef(new WeakMap<CalendarEntry, Venter>())
   /** Lagene over som følger egne angre og gjør om (`paEgneOverganger`). */
@@ -706,8 +751,9 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   }, [merk])
 
   const legg = useCallback(
-    (rader: { maned: Maned; oppforinger: Lestoppforing[] }[], klokke: string | null) => {
+    (rader: { maned: Maned; oppforinger: Lestoppforing[] }[], klokke: string | null, ved: number) => {
       const lest = rader.map(({ maned, oppforinger }): [Maned, Manedsdata] => {
+        hentetVed.current.set(maned, ved)
         for (const o of oppforinger) versjonAv.current.set(o.entry, o.versjon)
         return [maned, { entries: oppforinger.map((o) => o.entry), versjoner: new Map(oppforinger.map((o) => [nokkelFor(o.entry), o.versjon])), klokke }]
       })
@@ -730,13 +776,16 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
    */
   const slipp = useCallback(() => {
     const s = samling.current
-    if (!s || !levende.current || !s.ved || grunnlagRef.current === s.ved) return
+    if (!s || !levende.current || s.ved === null || hentetKallRef.current <= s.ved) return
     if (henter.current.size || skitne.current.size || utdaterte.current.size) return
     const klokke = klokkeFor(grunnlagRef.current)
     if ([...ref.current.maneder.keys(), ...s.holdt.keys()].some((m) => (s.holdt.get(m) ?? ref.current.maneder.get(m))!.klokke !== klokke)) {
       s.forsok += 1
       if (s.forsok < FORSOK) omIgjen.current()
-      else setHentefeil(ENDRET_UNDERVEIS)
+      else {
+        setForeldet(false)
+        setHentefeil(ENDRET_UNDERVEIS)
+      }
       return
     }
     samling.current = null
@@ -744,7 +793,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     settSamletGrunnlag(null)
     merk()
   }, [settManeder, merk])
-  useEffect(() => slipp(), [grunnlag, slipp])
+  useEffect(() => slipp(), [grunnlag, hentetKall, slipp])
 
   /**
    * Henter månedene. `paNytt` er en henting fordi måneden er endret (dørklokken,
@@ -765,34 +814,44 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       merk()
       /** Månedene dette kallet har fått oppdatert eller lagt til side for en ny henting. */
       const ferdige = new Set<Maned>()
-      try {
-        for (const gruppe of iKall(nye)) {
+      // Gruppene hentes samtidig (#898); hver legges inn når den kommer, og en som feiler, rører ikke de andre.
+      const svar = await Promise.allSettled(
+        iKall(nye).map(async (gruppe) => {
           const rom = tidsromFor(gruppe)!
           const start = endringsnr.current
           const tilkobling = sanntidRef.current.nr
+          const ved = naa()
           const svar = await hentKalendersvar(fagmiljo, rom.fra, rom.til)
-          if (!levende.current) return
+          if (!levende.current) {
+            // Svaret kom etter at kalenderen ble lukket (et sidebytte): det legges likevel i mellomlageret, så det ikke
+            // hentes igjen neste gang (#898). Ikke når en egen endring kom imens: da kan svaret være lest før den.
+            if (lagret.k && start === endringsnr.current) skrivManedene(lagret.k, lagret.visning, lagredeManeder(svar), ved)
+            return
+          }
           for (const m of gruppe) ferdige.add(m)
           if (start !== endringsnr.current || ref.current.venter.length) {
             for (const m of gruppe) skitne.current.add(m)
-            continue
+            return
           }
           legg(
             gruppe.map((maned) => ({ maned, oppforinger: svar.oppforinger.filter((o) => manedFor(o.entry.date) === maned) })),
             svar.grunnlagsklokke,
+            ved,
           )
           for (const m of gruppe) utdaterte.current.delete(m)
           // Bare en henting som begynte etter den siste tilkoblingen, viser at det andre har endret, er med.
           settSanntid((s) => manederHentet(s, tilkobling, gruppe))
-        }
-        if (!utdaterte.current.size) setHentefeil(null)
-      } catch (e) {
-        // Også gruppene etter den som feilet, er ikke hentet.
-        for (const m of nye) if (!ferdige.has(m)) utdaterte.current.add(m)
-        if (levende.current) setHentefeil((e as Error).message)
-      } finally {
-        for (const m of nye) henter.current.delete(m)
-      }
+        }),
+      )
+      for (const m of nye) henter.current.delete(m)
+      if (!levende.current) return
+      const feil = svar.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+      if (feil) {
+        const feilet = nye.filter((m) => !ferdige.has(m))
+        for (const m of feilet) utdaterte.current.add(m)
+        setForeldet(feilet.every((m) => ref.current.maneder.has(m) || !!samling.current?.holdt.has(m)))
+        setHentefeil((feil.reason as Error).message)
+      } else if (!utdaterte.current.size) setHentefeil(null)
       if (levende.current && skitne.current.size && !ref.current.venter.length) {
         const igjen = [...skitne.current]
         skitne.current.clear()
@@ -801,7 +860,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       merk()
       slipp()
     },
-    [fagmiljo, legg, settSanntid, merk, slipp],
+    [fagmiljo, legg, settSanntid, merk, slipp, lagret],
   )
 
   // En ny runde i den samlede oppdateringen: svar som er underveis eller lagt til side, forkastes, og alt som er
@@ -811,7 +870,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     if (!s || !levende.current) return
     const maneder = new Set([...ref.current.maneder.keys(), ...s.holdt.keys(), ...henter.current, ...utdaterte.current])
     endringsnr.current += 1
-    s.ved = grunnlagRef.current
+    s.ved = grunnlagsnr.current
     s.holdt = new Map()
     merk()
     if (maneder.size) void hent([...maneder], true)
@@ -938,6 +997,12 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       stopp()
     }
   }, [fagmiljo, hent, hentGrunnlagPaNytt, settSanntid, samle])
+
+  // Månedene fra mellomlageret som kan være endret mens kalenderen ikke ble vist, hentes på nytt i bakgrunnen; det
+  // som vises, står imens (#898). Etter at dørklokken lytter, så en endring etter hentingen ringer.
+  useEffect(() => {
+    if (lagret.gamle.length) void hent(lagret.gamle, true)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- Endringene -------------------------------------------------------------------------
   const kjorer = useRef(false)
@@ -1277,6 +1342,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     vis,
     hentet,
     hentefeil,
+    foreldet: hentefeil !== null && foreldet,
     provIgjen,
     oppdateres: oppdateres || blandet,
     sanntidNede: kanVaereForeldet(sanntid),

@@ -1,0 +1,22 @@
+{
+  "id": "20261211-142622-a18844",
+  "semver": "patch",
+  "opprettet": "2026-12-11T14:26:22Z",
+  "sammendrag": "Kalenderen og forsiden viser det som alt er hentet med en gang, og oppdaterer i bakgrunnen",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender",
+    "forside"
+  ],
+  "punkter": [
+    "Går du tilbake til kalenderen, til «Dagen i dag» eller «Mine vakter», vises det som alt er hentet med en gang, uten «Henter kalenderen». Det som kan være endret, hentes i bakgrunnen.",
+    "Det du selv endrer i kalenderen, står med en gang i «Dagen i dag» og «Mine vakter», og en aktivitet du endrer, står med en gang på forsiden.",
+    "Kan det nyeste ikke hentes, står det som vises, med en rolig beskjed om at det kan være utdatert og knappen «Prøv igjen».",
+    "Det som hentes første gang, viser den samme venteindikatoren som resten av appen.",
+    "Det som er hentet, holdes bare i minnet så lenge siden er åpen, og glemmes når du logger ut eller bytter fagmiljø, rolle eller «Vis som»."
+  ]
+}

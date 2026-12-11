@@ -159,13 +159,6 @@
   gap: var(--rom-2);
 }
 
-.kal__henter {
-  margin: 0;
-  padding: var(--rom-8) 0;
-  color: var(--blekk-dempet);
-  text-align: center;
-}
-
 .kal__sanntid {
   display: flex;
   align-items: center;

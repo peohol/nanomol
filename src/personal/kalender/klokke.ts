@@ -7,7 +7,9 @@
  *   for grunnlaget (`maned` tom), én for kladden (`slag` `kladd`, bare for
  *   dem som redigerer kalenderen) og én for de felles aktivitetene (`slag`
  *   `aktiviteter`, bare for dem som har dem, #701). Radsikkerheten avgjør hvem
- *   som får dem.
+ *   som får dem. Alle flatene i et fagmiljø deler én kanal
+ *   ({@link abonnerKalender}, #898), så et sidebytte ikke kobler ned og opp og
+ *   henter alt på nytt.
  * - Dagens dato i fagmiljøets tidssone, som skifter ved midnatt også når
  *   siden står åpen (K-DAT-4).
  */
@@ -15,10 +17,80 @@ import { useEffect, useState } from 'react'
 import { todayIn } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
-import { lagAbonner } from '../../gruppechat/dorklokke'
+import { lagAbonner, type Dorklokkevalg, type Kanalstatus } from '../../gruppechat/dorklokke'
 import { manedFor, type Maned } from './data'
 
-export const abonnerKalender = lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })
+const abonnerKanal = lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })
+
+/** Så lenge kanalen står etter at den siste har sluttet å lytte, så et sidebytte ikke kobler den ned og opp igjen. */
+export const KANAL_ETTERSLEP_MS = 5000
+
+interface Delt {
+  lyttere: Set<Dorklokkevalg>
+  status: Kanalstatus | null
+  stopp: () => void
+  tidtaker: ReturnType<typeof setTimeout> | null
+}
+const kanaler = new Map<string, Delt>()
+
+/**
+ * Dørklokken for fagmiljøet, delt av alle flatene som lytter (kalenderen,
+ * forsiden, aktivitetene og mellomlageret, `mellomlager.ts`): én kanal per
+ * fagmiljø, som står {@link KANAL_ETTERSLEP_MS} etter at den siste har
+ * sluttet å lytte.
+ *
+ * Statusen meldes ved hver overgang. Den som begynner å lytte mens kanalen er
+ * tilkoblet, får ingen «tilkoblet»: alt den henter etterpå, er lest etter at
+ * kanalen sto, og det som endres senere, ringer. Er kanalen nede, får den
+ * «frakoblet» med en gang, og «tilkoblet» når den er oppe igjen.
+ */
+export function abonnerKalender(fagmiljo: string, valg: Dorklokkevalg): () => void {
+  let delt = kanaler.get(fagmiljo)
+  if (!delt) {
+    const ny: Delt = { lyttere: new Set(), status: null, tidtaker: null, stopp: () => {} }
+    kanaler.set(fagmiljo, ny)
+    ny.stopp = abonnerKanal(fagmiljo, {
+      vedRinging: (n, rad) => {
+        for (const l of [...ny.lyttere]) l.vedRinging(n, rad)
+      },
+      vedStatus: (status) => {
+        ny.status = status
+        for (const l of [...ny.lyttere]) l.vedStatus(status)
+      },
+    })
+    delt = ny
+  }
+  const d = delt
+  if (d.tidtaker) clearTimeout(d.tidtaker)
+  d.tidtaker = null
+  d.lyttere.add(valg)
+  if (d.status === 'frakoblet') valg.vedStatus('frakoblet')
+  return () => {
+    if (!d.lyttere.delete(valg) || d.lyttere.size) return
+    d.tidtaker = setTimeout(() => {
+      if (d.lyttere.size || kanaler.get(fagmiljo) !== d) return
+      kanaler.delete(fagmiljo)
+      d.stopp()
+    }, KANAL_ETTERSLEP_MS)
+  }
+}
+
+/** Kanalen for fagmiljøet er tilkoblet nå. */
+export const kanalOppe = (fagmiljo: string): boolean => kanaler.get(fagmiljo)?.status === 'tilkoblet'
+
+/**
+ * Stopper alle kanalene med en gang (mellom testene). Ved øktskifte stopper
+ * mellomlageret sin del (`tomMellomlageret`), og en kanal ingen lenger lytter
+ * på, stoppes etter `KANAL_ETTERSLEP_MS`; ringingene har uansett ikke noe innhold.
+ */
+export function stoppKanalene(): void {
+  for (const d of kanaler.values()) {
+    if (d.tidtaker) clearTimeout(d.tidtaker)
+    d.lyttere.clear()
+    d.stopp()
+  }
+  kanaler.clear()
+}
 
 /** Hva en ringing gjelder: kladden, de gjentakende statusene, de felles aktivitetene, grunnlaget eller en måned. */
 export type Ringing = { slag: 'kladd' } | { slag: 'serier' } | { slag: 'aktiviteter' } | { slag: 'grunnlag' } | { slag: 'maned'; maned: Maned }

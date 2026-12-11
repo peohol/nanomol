@@ -18,6 +18,7 @@ import { STANDARD_TIDSSONE } from '../kalender/data'
 import { hentMedlemmer } from '../kommandoer'
 import { aktivitetslabel, type Utfort } from './angring'
 import { hentLogg, overforAktivitet, type Loggrad } from './api'
+import { Ventefelt } from '../../components/venting/Ventefelt'
 
 const HANDLING: Record<Loggrad['handling'], string> = {
   opprettet: 'Opprettet',
@@ -45,7 +46,7 @@ export function Aktivitetslogg({ fagmiljo, serie, onLukk }: { fagmiljo: string; 
   const { tilstand } = useHenting(hent, fagmiljo)
   return (
     <Modallag apen tittel="Historikk" meta={serie.tittel} ikon="kalender" onLukk={onLukk}>
-      {tilstand.status === 'laster' && <p role="status">Henter historikken …</p>}
+      {tilstand.status === 'laster' && <Ventefelt tekst="Henter historikken …" />}
       {tilstand.status === 'feil' && (
         <p className="skjemafeil" role="alert">
           {tilstand.melding}
