@@ -827,6 +827,7 @@
 /* Pilene i ikonet i knappens skriftfarge, så de synes på den fylte flaten. */
 .fullside__avslutt .ikon {
   --ikon-blekk: currentColor;
+  --ikon-linje: color-mix(in srgb, currentColor 70%, transparent);
   --glass: color-mix(in srgb, currentColor 18%, transparent);
 }
 
