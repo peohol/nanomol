@@ -168,6 +168,8 @@ async function nySide(valg: Record<string, unknown>, dag?: string): Promise<Side
   await medBilde(side)
   await side.goto(`${miljo.url}/#/`)
   await side.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+  // Fagmiljøet i toppmenyen kommer etter menyen; et tomt navn betyr ennå ikke lest, ikke et annet fagmiljø (#889).
+  await innen(15_000, 'fagmiljøet i toppmenyen', async () => (await arbeidsfagmiljoet(side)) !== '')
   if ((await arbeidsfagmiljoet(side)) !== SANDKASSE) await byttFagmiljo(side, SANDKASSE)
   return side
 }
@@ -225,8 +227,17 @@ function kontrast(a: number[], b: number[]) {
 async function konturen(side: Side, hva: string): Promise<number> {
   const idag = await farge(side, 'var(--kal-idag)')
   await side.mouse.move(2, 2)
+  // I buen er streken tynn og kantutjevnet, og rammens kant kan stå på en brøkdel av en piksel (når siden er rullet):
+  // der holder det at streken treffer én av nabopikslene (#889). Rette streker kontrolleres i punktet.
+  const naboer = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy] as const))
   const sjekk = async (punkter: { x: number; y: number; hvor: string }[]) => {
-    const p = await piksler(side, punkter)
+    const prover = punkter.map((x) => (x.hvor === 'rundingen' ? naboer.map(([dx, dy]) => ({ x: x.x + dx, y: x.y + dy })) : [x]))
+    const alle = await piksler(side, prover.flat())
+    let i = 0
+    const p = prover.map((grupp) => {
+      const farger = alle.slice(i, (i += grupp.length))
+      return farger.reduce((best, f) => (avstand(f, idag) < avstand(best, idag) ? f : best))
+    })
     const feil = punkter.flatMap((x, i) => (avstand(p[i]!, idag) > 80 ? [`${x.hvor} (${Math.round(x.x)},${Math.round(x.y)}) ${p[i]!.join('/')}`] : []))
     krev(!feil.length, `${hva}: konturen mangler ${feil.length} av ${punkter.length} steder (i dag ${idag.join('/')}): ${feil.slice(0, 4).join('; ')}`)
     return punkter.length
