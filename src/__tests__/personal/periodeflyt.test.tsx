@@ -33,6 +33,8 @@ const t = vi.hoisted(() => ({
   svar: [] as Lagring[],
   meldinger: [] as { tekst: string; tone?: string }[],
   sperre: null as null | { grunn: string; hva: string },
+  /** Gjentakelsene (`personal-gjentakelser`) er på. */
+  aktiv: true,
 }))
 
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
@@ -50,6 +52,9 @@ vi.mock('../../personal/perioder/periodeendring', () => ({
       t.lagret.push(plan)
       return Promise.resolve(t.svar.shift() ?? { utfall: 'lagret' })
     },
+    serier: [],
+    trengSerier: () => {},
+    aktiv: t.aktiv,
   }),
 }))
 
@@ -311,6 +316,16 @@ describe('forhåndsvisningen for årsgestene', () => {
     render(<Fanger />)
     expect(flyt.forhandsvis).toBeUndefined()
     await expect(flyt.apnePeriodeendring(vakt1, { kilde: 'dra' })).resolves.toBe('avbrutt')
+  })
+
+  it('uten gjentakelsene er det ingen forhåndsvisning (gestene er av, og flervalget går dag for dag)', () => {
+    t.aktiv = false
+    try {
+      vis(abc())
+      expect([flyt.forhandsvis, flyt.serier, flyt.trengSerier]).toEqual([undefined, undefined, undefined])
+    } finally {
+      t.aktiv = true
+    }
   })
 })
 

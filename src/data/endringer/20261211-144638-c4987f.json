@@ -1,0 +1,16 @@
+{
+  "id": "20261211-144638-c4987f",
+  "semver": "patch",
+  "opprettet": "2026-12-11T14:46:38Z",
+  "sammendrag": "Kalenderen henter gjentakelsene bare når de trengs",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Kalenderen henter de gjentakende statusene først når du endrer en periode eller bruker flervalget, og ikke i fagmiljøer uten gjentakelser. Der ga kalenderen tidligere en feil i bakgrunnen."
+  ]
+}

@@ -24,6 +24,7 @@ import { Kalenderfeil } from '../kalender/api'
 import { tikk, useKalender } from '../kalender/Kalenderdata'
 import { useKladd } from '../kalender/Kladdlag'
 import { hentStatusserier, Seriekonflikter } from '../gjentakelse/statusserieapi'
+import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
 import { angrestegFor, endreAlle, periodekall, samletVises, tidsrom, vises, type Periodekall, type Revisjonskilde } from './periodelagring'
 
 /**
@@ -44,6 +45,13 @@ export interface Periodeendringer {
   lagre: (plan: Periodeplan) => Promise<Periodelagring>
   /** Statusseriene fra i dag planen regnes mot; `null` til de er hentet. */
   serier: readonly Statusserie[] | null
+  /**
+   * Ber om statusseriene (`forhandsvis` gjør det selv). De hentes først når noe trenger dem, og bare med
+   * funksjonen `personal-gjentakelser`, som serveren krever for dem.
+   */
+  trengSerier: () => void
+  /** Periodeendringene er i bruk: funksjonen `personal-gjentakelser` er på i fagmiljøet. */
+  aktiv: boolean
 }
 
 const VENT = 'Vent til den forrige endringen er lagret.'
@@ -57,12 +65,16 @@ function samletTidsrom(endringer: readonly Periodeendring[], today: IsoDate): { 
 export function usePeriodeendring(): Periodeendringer {
   const k = useKalender()
   const lag = useKladd()
+  const aktiv = useHarGjentakelser()
   const [serier, settSerier] = useState<readonly Statusserie[] | null>(null)
   const { fagmiljo, endringsklokke } = k
 
-  // Seriene fra i dag, hentet på nytt når kalenderen kan være endret (dørklokken) og etter hver lagring.
+  // Seriene fra i dag, hentet først når noe trenger dem (en plan, flervalget), og så på nytt når kalenderen kan
+  // være endret (dørklokken) og etter hver lagring. Uten gjentakelsene hentes de ikke: serveren avviser kallet.
+  const [onsket, settOnsket] = useState(false)
   const [seriesklokke, settSerieklokke] = useState(0)
   useEffect(() => {
+    if (!aktiv || !onsket) return
     let aktuell = true
     hentStatusserier(fagmiljo)
       .then((s) => aktuell && settSerier(s))
@@ -70,13 +82,21 @@ export function usePeriodeendring(): Periodeendringer {
     return () => {
       aktuell = false
     }
-  }, [fagmiljo, endringsklokke, seriesklokke])
+  }, [aktiv, onsket, fagmiljo, endringsklokke, seriesklokke])
+  // Et annet fagmiljø: seriene derfra gjelder ikke.
+  useEffect(() => settSerier(null), [fagmiljo])
 
   // Det siste, også mellom tegningene.
-  const ref = useRef({ k, lag, serier })
-  ref.current = { k, lag, serier }
+  const ref = useRef({ k, lag, serier, onsket })
+  ref.current = { k, lag, serier, onsket }
+
+  // Kan kalles under tegningen (en forhåndsvisning): tilstanden settes etter den.
+  const trengSerier = useCallback(() => {
+    if (!ref.current.onsket) queueMicrotask(() => settOnsket(true))
+  }, [])
 
   const forhandsvis = useCallback((op: Periodeoperasjon, valg?: Periodevalg): Periodeplan => {
+    trengSerier()
     const { k, lag, serier } = ref.current
     const g: Periodegrunnlag = {
       state: k.state,
@@ -98,7 +118,7 @@ export function usePeriodeendring(): Periodeendringer {
       queueMicrotask(() => ref.current.k.vis(fra, til))
     }
     return serier ? plan : { ...plan, sperret: [...plan.sperret, PERIODESPERRE.serien] }
-  }, [])
+  }, [trengSerier])
 
   const lagre = useCallback(
     async (plan: Periodeplan): Promise<Periodelagring> => {
@@ -156,5 +176,5 @@ export function usePeriodeendring(): Periodeendringer {
     [forhandsvis],
   )
 
-  return useMemo(() => ({ forhandsvis, lagre, serier }), [forhandsvis, lagre, serier])
+  return useMemo(() => ({ forhandsvis, lagre, serier, trengSerier, aktiv }), [forhandsvis, lagre, serier, trengSerier, aktiv])
 }

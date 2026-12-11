@@ -6,6 +6,9 @@
  * vises, lagringen er ett steg i kalenderens Angre og Gjør om, og en plan
  * regnet før en annen endret en celle, lagres ikke (`foreldet`).
  *
+ * Statusseriene hentes først når noe trenger dem, og bare med funksjonen
+ * `personal-gjentakelser` (kontrollen av #898: uten den gir kallet P0002).
+ *
  * Bare syntetiske medarbeidere i Sandkasse; adminB er vaktplanansvarlig.
  */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
@@ -14,12 +17,18 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import type { Periodeoperasjon } from '@delt/personal/periodeplan'
+import { INGEN_RETTIGHETER, RettigheterKilde } from '../../auth/rettigheter'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, type Personaldatabase } from './database'
 
-const t = vi.hoisted(() => ({ p: null as null | import('./database').Personaldatabase, bruker: 'adminB' as string }))
+const t = vi.hoisted(() => ({ p: null as null | import('./database').Personaldatabase, bruker: 'adminB' as string, kall: [] as string[] }))
 
 vi.mock('../../auth/klient', () => ({
-  klient: () => ({ rpc: async (funksjon: string, argumenter: Record<string, unknown>) => (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter) }),
+  klient: () => ({
+    rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
+      t.kall.push(funksjon)
+      return (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter)
+    },
+  }),
 }))
 vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
 vi.mock('../../gruppechat/dorklokke', () => ({ lagAbonner: () => () => () => {} }))
@@ -66,14 +75,17 @@ afterAll(async () => {
 
 afterEach(() => cleanup())
 
-/** Kalenderen med kladdlaget og periodeendringen, som vaktplanansvarlig, med tidsrommet hentet og seriene lest. */
-async function apne(fra: string, til: string) {
+/** Kalenderen med kladdlaget og periodeendringen, som vaktplanansvarlig, med tidsrommet hentet (og gjentakelsene på). */
+async function apne(fra: string, til: string, gjentakelser = true) {
   t.bruker = 'adminB'
   const g = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p, 'adminB')), p.S)
+  const rettigheter = { ...INGEN_RETTIGHETER, funksjoner: gjentakelser ? [{ funksjon: 'personal-gjentakelser', fagmiljo: p.S }] : [] }
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <Kalenderdata fagmiljo={p.S} grunnlag={g} hentGrunnlag={async () => true}>
-      <Kladdlaget>{children}</Kladdlaget>
-    </Kalenderdata>
+    <RettigheterKilde verdi={rettigheter}>
+      <Kalenderdata fagmiljo={p.S} grunnlag={g} hentGrunnlag={async () => true}>
+        <Kladdlaget>{children}</Kladdlaget>
+      </Kalenderdata>
+    </RettigheterKilde>
   )
   const r = renderHook(
     () => {
@@ -90,6 +102,27 @@ async function apne(fra: string, til: string) {
 }
 
 describe('usePeriodeendring', () => {
+  it('henter statusseriene først når en plan trenger dem, og aldri uten gjentakelsene', async () => {
+    const man = mandag(14)
+    t.kall = []
+    const uten = await apne(man, addDays(man, 4), false)
+    const op: Periodeoperasjon = { art: 'sett', medarbeider: id('Alma Berg'), status: S_ID.duty1, fra: man, til: man }
+    act(() => void uten.result.current.periode.forhandsvis(op))
+    await act(async () => {})
+    expect(uten.result.current.periode.aktiv).toBe(false)
+    expect(t.kall).not.toContain('personal_statusserier')
+    uten.unmount()
+
+    t.kall = []
+    const med = await apne(man, addDays(man, 4))
+    await act(async () => {})
+    expect(t.kall).not.toContain('personal_statusserier')
+    expect(med.result.current.periode.serier).toBeNull()
+    act(() => void med.result.current.periode.forhandsvis(op))
+    await waitFor(() => expect(med.result.current.periode.serier).not.toBeNull())
+    expect(t.kall.filter((k) => k === 'personal_statusserier')).toHaveLength(1)
+  })
+
   it('lagrer A/B/C med bekreftelsen som ett steg som angres og gjøres om i kalenderen', async () => {
     const man = mandag(14)
     const [tir, ons, tor, fre] = [1, 2, 3, 4].map((n) => addDays(man, n)) as [string, string, string, string]
