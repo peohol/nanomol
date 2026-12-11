@@ -393,9 +393,15 @@ export function kalenderhjelp(s: Status, sandkasse: string, url: () => string) {
   }
 }
 
-/** Skriver ut resultatet og avslutter med feilkode når et punkt feilet. */
+/** En feil utenfor punktene (oppsett, innlogging) føres som et feilet punkt, så `rapport` ikke skjuler den. */
+export function uventetFeil(e: unknown): void {
+  utfall.push({ punkt: 'utenfor punktene', ok: false, merknad: e instanceof Error ? e.message : String(e) })
+}
+
+/** Skriver ut resultatet og avslutter med feilkode når et punkt feilet, eller når ingen punkter ble kjørt. */
 export function rapport(): never {
   console.log('\nRESULTAT')
   for (const u of utfall) console.log(`${u.ok ? 'OK  ' : 'FEIL'} ${u.punkt} ${u.merknad}`)
-  process.exit(utfall.every((u) => u.ok) ? 0 : 1)
+  if (!utfall.length) console.log('FEIL ingen punkter ble kjørt')
+  process.exit(utfall.length > 0 && utfall.every((u) => u.ok) ? 0 : 1)
 }

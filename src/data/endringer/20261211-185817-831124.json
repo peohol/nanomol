@@ -1,0 +1,14 @@
+{
+  "id": "20261211-185817-831124",
+  "semver": "patch",
+  "opprettet": "2026-12-11T18:58:17Z",
+  "sammendrag": "Sluttkontroll av forbedringsrunden i personalkalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Den samlede kontrollen av raskere lasting, Escape og mellomrom, perioder som én status, egen rad øverst og fullsidevisningen er gjort, og dokumentasjonen og akseptkravene beskriver hvordan kalenderen virker nå."
+  ],
+  "utenVarsel": true
+}

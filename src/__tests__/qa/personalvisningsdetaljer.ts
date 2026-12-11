@@ -36,11 +36,17 @@
  * med egne databasetester). Profilbildet er derfor et tegnet, syntetisk bilde
  * lastet opp til den syntetiske kontoen `qa-bilde-vera`, og svaret fra
  * `personal_grunnlag` får stien til det for Alma Berg i nettleseren
- * (avskjæring); lenken hentes og bildet lastes som ellers i appen. Dagens dato
- * settes i nettleseren (fredag og søndag i inneværende uke), ikke i databasen.
+ * (avskjæring); lenken hentes og bildet lastes som ellers i appen. I E4 er
+ * dagens dato fredag og søndag i neste uke, satt som serverens dato for
+ * Sandkasse (`personal.i_dag`, bare i den lokale databasen, og satt tilbake
+ * etter punktet og når forløpet starter). Kalenderen bruker den seneste av
+ * nettleserens og serverens dato, så nettleserens klokke står urørt, og
+ * innloggingen ser ikke utløpt ut, som med en klokke stilt fram (#889).
  * Statusene og bildet fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKT=E4] npx vite-node src/__tests__/qa/personalvisningsdetaljer.ts
  */
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { AVATAR_BOTTE, avatarSti } from '@delt/profil'
@@ -59,8 +65,9 @@ const { sql, id, tilKalenderen, visSomKollega } = kalenderhjelp(s, sandkasse, ()
 
 const I_DAG = todayIn('Europe/Oslo')
 const MAN = startOfWeek(I_DAG)
-const FRE = addDays(MAN, 4)
-const SON = addDays(MAN, 6)
+// E4: fredag og søndag i neste uke, alltid etter i dag (serverens dato kan bare flytte i dag fram).
+const FRE = addDays(MAN, 11)
+const SON = addDays(MAN, 13)
 const ALMA = 'Alma Berg'
 const SANNA = 'Sanna Myhre'
 
@@ -70,6 +77,22 @@ const lager = createClient(s.API_URL, s.SECRET_KEY, { auth: { autoRefreshToken: 
 
 const bryter = () => lokalSql(s, `select tilstand from public.funksjonsbrytere where funksjon = 'personal-aktiviteter' and fagmiljo_id = '${sandkasse}'`)
 const FOR = bryter()
+/**
+ * Serverens dato for Sandkasse (`personal.i_dag`), bare i den lokale databasen; uten dato den opprinnelige
+ * funksjonen fra migrasjonen. Kalenderen regner den seneste av nettleserens og serverens dato som i dag (E4).
+ */
+function serverdato(dag?: string) {
+  const kilde = readFileSync(join('supabase/migrations', readdirSync('supabase/migrations').find((f) => f.endsWith('_personal_grunnmur.sql'))!), 'utf8')
+  const start = kilde.indexOf('create function personal.i_dag(')
+  const slutt = kilde.indexOf('$$;', kilde.indexOf('$$', start) + 2)
+  krev(start >= 0 && slutt > start, 'fant ikke personal.i_dag i migrasjonen')
+  const opprinnelig = kilde.slice(start, slutt + 3).replace('create function', 'create or replace function')
+  const kropp = '(now() at time zone coalesce((personal.gjeldende_oppsett(i_dag.fagmiljo)).tidssone, \'Europe/Oslo\'))::date'
+  krev(opprinnelig.includes(kropp), 'personal.i_dag er endret i migrasjonen; rett serverdato()')
+  sql(dag ? opprinnelig.replace(kropp, `case when i_dag.fagmiljo = '${sandkasse}' then date '${dag}' else ${kropp} end`) : opprinnelig)
+}
+serverdato()
+
 const settBryter = (tilstand: string) => sql(`update public.funksjonsbrytere set tilstand = '${tilstand}' where funksjon = 'personal-aktiviteter' and fagmiljo_id = '${sandkasse}'`)
 /** Statusene kontrollen la inn, så bare de fjernes igjen. */
 const lagtInn: string[] = []
@@ -161,10 +184,9 @@ async function visning(side: Side, tast: 'd' | 'u' | 'm' | 'l') {
   await vent(400)
 }
 
-/** Ny side for qa-admin i Sandkasse, eventuelt med dagens dato satt i nettleseren (kl. 12 i Oslo). */
-async function nySide(valg: Record<string, unknown>, dag?: string): Promise<Side> {
+/** Ny side for qa-admin i Sandkasse. */
+async function nySide(valg: Record<string, unknown>): Promise<Side> {
   const side: Side = await miljo.brukerside('qa-admin', adminpassord, valg)
-  if (dag) await side.clock.setFixedTime(new Date(`${dag}T12:00:00+01:00`))
   await medBilde(side)
   await side.goto(`${miljo.url}/#/`)
   await side.locator('button.menyknapp').waitFor({ timeout: 30_000 })
@@ -787,7 +809,8 @@ try {
     [SON, true, 'søndag'],
   ] as const) {
     await epunkt(`E4 dagens kontur sammenhengende når i dag er siste viste dag (${navn}), med og uten aktivitetsraden`, async () => {
-      const side: Side = await nySide({ viewport: { width: 1440, height: 900 } }, dag)
+      serverdato(dag)
+      const side: Side = await nySide({ viewport: { width: 1440, height: 900 } })
       gjeldende = side
       const ut: string[] = []
       try {
@@ -830,6 +853,7 @@ try {
         await bilde(side, `feil-E4-${navn}`)
         throw e
       } finally {
+        serverdato()
         settBryter(FOR)
         glemVisSom(s, adminId)
         await side.context().close()

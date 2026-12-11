@@ -270,11 +270,13 @@ kjøringen uten at passordet skrives inn.
   i lyst og mørkt tema, og smal skjerm med berøring og større skrift. Samme
   syntetiske Sandkasse som over. Profilbildet i måneden prøves på
   referentpiller, siden måneden bare viser de fremhevede oppgavene med navn
-  (#843, #889). Dagens dato settes i nettleseren (fredag og
-  søndag i inneværende uke). Står den foran den virkelige dagen, ser
-  innloggingen ut til å være utløpt, og står den etter, gjelder databasens
-  dag; derfor er E4 for fredag bare grønn på en fredag og E4 for søndag bare
-  på en søndag (#889). Et testmiljø har bare syntetiske medarbeidere
+  (#843, #889). I E4 er dagens dato fredag og søndag i neste uke, satt
+  som serverens dato for Sandkasse: forløpet erstatter `personal.i_dag`
+  bare i den lokale databasen og setter den opprinnelige fra migrasjonen
+  tilbake etter punktet og når det starter. Kalenderen bruker den seneste av
+  nettleserens og serverens dato, så nettleserens klokke står urørt (stilt
+  fram ser innloggingen utløpt ut, stilt bakover gjelder serverens dag), og
+  E4 er grønn hvilken ukedag det er (#889). Et testmiljø har bare syntetiske medarbeidere
   uten konto, så profilbildet er et tegnet bilde lastet opp til den
   syntetiske kontoen `qa-bilde-vera`, og nettleseren får stien til det for
   Alma Berg i svaret fra `personal_grunnlag`. Statusene den legger inn og
@@ -295,6 +297,21 @@ kjøringen uten at passordet skrives inn.
   så mellomlageret i minnet står. Samme syntetiske Sandkasse som over;
   registreringene fra i dag og utover fjernes før og etter.
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- Forbedringsrunden for kalenderen (#897) har ett forløp per del og ett for
+  samspillet, alle i den syntetiske Sandkasse som over, med
+  `QA_SKJERMBILDER=<mappe>` og `QA_PUNKTER=<koder>`:
+  `personallasting.ts` (LA, over), `personaltasternettleser.ts` (TA1–TA8:
+  Escape-rekkefølgen og håndverktøyet med mellomrom, #899),
+  `personalperiodesomenstatus.ts` (PS1–PS6: en periode endres, fjernes og
+  velges som én status, #900), `personalegenradnettleser.ts` (MR1–MR5: egen
+  rad øverst og fremhevet, #901), `personalfullsidenettleser.ts` (FS1–FS8:
+  ett loddrett rulleområde, fullsidevisningen, radene som fyller høyden og
+  den vertikale zoomen, #902) og `personalforbedringsrunde.ts` (FR1–FR6:
+  sluttkontrollen av samspillet; forsiden og tilbake med zoom og andres
+  endringer i bakgrunnen, ett Escape per handling med skuffen, flervalget,
+  mellomrom og fullsidevisningen, en periode over årsskiftet endret og
+  fjernet med Angre/Gjør om, «Vis som» kollega i fullsidevisningen, og ett
+  rulleområde i høyt og lavt vindu og på mobil).
 - `npx vite-node src/__tests__/qa/personaltidslinjenettleser.ts` er
   nettleserkontrollen av tidslinjen (#894, TL1–TL6,
   `docs/personal-design.md` §4): årstallet i hjørnet, januar med årstallet
