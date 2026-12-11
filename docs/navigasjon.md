@@ -120,7 +120,10 @@ selv flyttet det dit, som når menyen åpnes med pekeren (D7); da når Escape
 aldri fortolkningen bak.
 
 Et nytt lag som skal lukkes med Escape, bruker `useEscapelag` og lytter ikke
-etter tasten selv. Testene står i `src/__tests__/lagstakk.test.tsx` og under
+etter tasten selv. Kalenderen (Personal) har i tillegg nivåer som ikke er
+lag: et drag avbrytes før lagene, og «Velg flere» og fullsidevisningen
+avsluttes etter lagene og før siden lukkes (`src/personal/kalender/escape.ts`);
+lagstakken er uendret. Testene står i `src/__tests__/lagstakk.test.tsx` og under
 «forsiden og veien tilbake» i `src/__tests__/navigasjon.test.tsx`.
 
 ## Hovedmenyen

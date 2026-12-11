@@ -20,6 +20,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { trykkbevegelse, type Punkt } from './flytting/peker'
+import { panorererNa } from './panorering'
 
 export const OMRADETRYKK = {
   /** Så lenge (ms) fingeren må ligge stille på sluttcellen. */
@@ -84,7 +85,8 @@ export function useOmradetrykk(rot: RefObject<HTMLElement | null>, aktiv: boolea
     // På vinduet, så også en finger utenfor kalenderen telles. En ny handling betyr at et klikk etter gesten ikke kommer.
     const ned = (e: PointerEvent) => {
       svelg = null
-      if (e.pointerType !== 'touch') return stopp()
+      // Med håndverktøyet (mellomrom holdt, #899) panorerer trykket og velger ingenting.
+      if (e.pointerType !== 'touch' || panorererNa()) return stopp()
       fingre.add(e.pointerId)
       // En finger til avbryter gesten, og ingen av fingrene begynner en ny før alle er løftet.
       if (fingre.size > 1) return stopp()

@@ -1,0 +1,287 @@
+/**
+ * Nettleserkontrollen av Escape og mellomrom i kalenderen (#899, del B av
+ * #897; docs/personal-design.md §4 «Taster») i det lokale testmiljøet
+ * (docs/qa-testmiljo.md), med ekte taster og musebevegelser i en vanlig
+ * skrivebordskontekst, bare syntetiske kontoer og de syntetiske
+ * medarbeiderne i Sandkasse:
+ *
+ * - TA1 Escape i «Velg flere» avslutter flervalget og tømmer utvalget, i
+ *   uka og tidslinjen, uten å gå til forsiden; en åpen meny lukkes først.
+ * - TA2 Escape under et drag (periodegesten, zoomen i tidsradene) avbryter
+ *   bare draget: ingenting endres, flervalget og siden står, og museknappen
+ *   som slippes etterpå, åpner ingen boble.
+ * - TA3 håndverktøyet: mellomrom holdt gir åpen hånd og aksentkant, et drag
+ *   over statuser og tomme celler panorerer tidslinjen vannrett (lukket hånd)
+ *   uten å endre noe eller åpne noe, og når tasten slippes, er alt som før;
+ *   lyst og mørkt tema.
+ * - TA4 mellomrom åpner ikke statusboblen og velger ikke i rutenettet (Enter
+ *   gjør det), men virker som før i et tekstfelt og på knappen «Velg flere».
+ * - TA5 modusen blir ikke hengende: tap av fokus mens tasten holdes, og
+ *   tasten sluppet under draget (draget fullføres, så vanlig modus).
+ * - TA6 ingen feil i konsollen.
+ *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=TA1,TA3] npx vite-node src/__tests__/qa/personaltasternettleser.ts
+ */
+import { addDays } from '@delt/personal/dates'
+import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
+import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { periodehjelp } from './personalperiodehjelp'
+import { apneTestmiljo } from './testmiljo'
+import { arbeidsfagmiljoet } from './fagmiljovalg'
+
+const s = await startLokalDatabase()
+const adminpassord = await sikreAdministrator(s)
+const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
+const sandkasse = sikreSandkasse(s, adminId)
+kjorMigrasjon(s, 'personal_gjentakelse_utproving')
+sikrePeriodeoppsett(s, sandkasse)
+
+const k = kalenderhjelp(s, sandkasse, () => miljo.url)
+const { celle, boble } = k
+const { MAN, NAVN, rydd, perioder, registrer, tilVisning } = periodehjelp(s, sandkasse, k, adminId)
+const dag = (n: number) => addDays(MAN, n)
+const ALMA = NAVN.alma
+const JONAS = NAVN.jonas
+
+/** Alt som er registrert i Sandkasse fra uka før forløpet: det som ikke skal endres av noe her. */
+const alt = () =>
+  lokalSql(s, `select coalesce(string_agg(medarbeider_id || '|' || dato || '|' || status_id, ',' order by medarbeider_id, dato), '') from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato >= '${addDays(MAN, -7)}'`) +
+  `#${perioder(ALMA)}#${perioder(JONAS)}`
+
+const qa = qapunkter()
+const punkt = qa.punkt
+const miljo = await apneTestmiljo()
+const konsoll: string[] = []
+async function nySide(valg: Record<string, unknown>): Promise<Side> {
+  const side: Side = await miljo.brukerside('qa-admin', adminpassord, valg)
+  side.on('pageerror', (e: Error) => konsoll.push(e.message))
+  side.on('console', (m: Side) => {
+    if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) konsoll.push(m.text().slice(0, 500))
+  })
+  await side.goto(`${miljo.url}/#/`)
+  await side.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+  if ((await arbeidsfagmiljoet(side)) !== SANDKASSE) await byttFagmiljo(side, SANDKASSE)
+  return side
+}
+
+/** Midten av cellen (rullet inn midt i rammen, så ingen kantrulling tar over). */
+async function midten(side: Side, navn: string, dato: string) {
+  const c = celle(side, navn, dato).first()
+  await c.evaluate((el: HTMLElement) => el.scrollIntoView({ block: 'center', inline: 'center' }))
+  await vent(150)
+  const b = await c.boundingBox()
+  if (!b) throw new Error(`cellen ${navn} ${dato} synes ikke`)
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+}
+const rull = (side: Side): Promise<number> => side.evaluate(() => Math.round(document.querySelector<HTMLElement>('.tidslinje__ramme')!.scrollLeft))
+const modus = (side: Side): Promise<string | null> => side.evaluate(() => document.querySelector<HTMLElement>('.kalender')!.dataset.panorering ?? null)
+const iKalenderen = async (side: Side) => (await side.evaluate(() => location.hash)).startsWith('#/kalender')
+const flervalgPa = async (side: Side) => (await side.getByRole('button', { name: 'Velg flere' }).getAttribute('aria-pressed')) === 'true'
+const valgte = (side: Side): Promise<number> => side.locator('.kalender [aria-selected="true"]').count()
+const bobler = (side: Side): Promise<number> => side.locator('[role="dialog"]').count()
+/** Pekeren CSS gir i punktet (det Playwright ikke viser i skjermbildene). */
+const pekerI = (side: Side, p: { x: number; y: number }): Promise<string> =>
+  side.evaluate(([x, y]: number[]) => getComputedStyle(document.elementFromPoint(x!, y!)!).cursor, [p.x, p.y])
+
+try {
+  rydd()
+  // En ferieperiode for Alma (tirsdag–torsdag) og en enkeltdag for Jonas, midt i forløpet.
+  for (const d of [dag(1), dag(2), dag(3)]) registrer(ALMA, d, 'ferie')
+  registrer(JONAS, dag(2), 'hjemmekontor')
+  k.sql(`select personal.normaliser_perioder('${sandkasse}', '${k.id(ALMA)}', null, null)`)
+  const admin = await nySide({ viewport: { width: 1440, height: 900 } })
+  qa.side = admin
+  logg(`Sandkasse ${sandkasse}, forløpet fra ${MAN}`)
+
+  await punkt('TA1 Escape i «Velg flere» avslutter flervalget og tømmer utvalget, uten forsiden; en meny lukkes først', async () => {
+    const ut: string[] = []
+    for (const visning of ['u', 'l'] as const) {
+      await tilVisning(admin, visning, dag(2))
+      await admin.getByRole('button', { name: 'Velg flere' }).click()
+      await celle(admin, JONAS, dag(0)).first().click()
+      await celle(admin, JONAS, dag(1)).first().click()
+      krev((await valgte(admin)) === 2, `${visning}: ${await valgte(admin)} valgt, ikke 2`)
+      if (visning === 'u') await bilde(admin, 'ta1-velg-flere-uke')
+      // En meny (filteret) over flervalget: Escape lukker bare den.
+      await admin.getByRole('button', { name: /^Fremhev/ }).first().click()
+      await innen(5_000, 'filtermenyen', async () => (await bobler(admin)) > 0)
+      await admin.keyboard.press('Escape')
+      await innen(5_000, 'menyen lukket', async () => (await bobler(admin)) === 0)
+      krev((await flervalgPa(admin)) && (await valgte(admin)) === 2, `${visning}: Escape i menyen avsluttet også flervalget`)
+      await admin.keyboard.press('Escape')
+      await vent(300)
+      krev(!(await flervalgPa(admin)), `${visning}: flervalget står etter Escape`)
+      krev((await valgte(admin)) === 0 && (await admin.locator('.flervalgslinje').count()) === 0, `${visning}: utvalget eller linjen står etter Escape`)
+      krev(await iKalenderen(admin), `${visning}: Escape gikk til ${await admin.evaluate(() => location.hash)}`)
+      ut.push(`${visning}: meny, så flervalg`)
+    }
+    await bilde(admin, 'ta1-etter-escape-tidslinje')
+    return ut.join('; ')
+  })
+
+  await punkt('TA2 Escape under et drag avbryter bare draget; ingenting endres, og slippet åpner ingenting', async () => {
+    await tilVisning(admin, 'l', dag(2))
+    const for_ = alt()
+    // Periodegesten: hele ferieperioden dras to dager, Escape, så slippes knappen.
+    const fra = await midten(admin, ALMA, dag(2))
+    const kol = (await celle(admin, ALMA, dag(3)).first().boundingBox())!.x - (await celle(admin, ALMA, dag(2)).first().boundingBox())!.x
+    const til = { x: fra.x + 2 * kol, y: fra.y }
+    await admin.mouse.move(fra.x, fra.y)
+    await admin.mouse.down()
+    await admin.mouse.move(fra.x + 3, fra.y, { steps: 2 })
+    await admin.mouse.move(til.x, til.y, { steps: 10 })
+    await innen(5_000, 'gesten', () => admin.evaluate(() => document.documentElement.hasAttribute('data-periodegest')))
+    await admin.keyboard.press('Escape')
+    krev(!(await admin.evaluate(() => document.documentElement.hasAttribute('data-periodegest'))), 'gesten står etter Escape')
+    await admin.mouse.up()
+    await vent(600)
+    krev((await bobler(admin)) === 0, 'slippet etter Escape åpnet en boble')
+    krev(await iKalenderen(admin), 'Escape under draget gikk til forsiden')
+    krev(alt() === for_, `periodegesten endret noe: ${alt()}`)
+    // Zoomen i tidsradene: bredden og rullingen tilbake, og klikket på datoen åpner ikke dagen.
+    const hode = admin.locator(`[data-dato-hode="${dag(2)}"]`)
+    const b = (await hode.boundingBox())!
+    const r0 = await rull(admin)
+    const bredde0 = b.width
+    await admin.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await admin.mouse.down()
+    await admin.mouse.move(b.x + b.width / 2 - 60, b.y + b.height / 2 + 80, { steps: 10 })
+    await vent(150)
+    const zoomet = (await hode.boundingBox())!.width
+    krev(zoomet > bredde0 * 1.3, `zoomen begynte ikke (${bredde0} → ${zoomet})`)
+    await admin.keyboard.press('Escape')
+    await vent(150)
+    const etter = (await hode.boundingBox())!.width
+    krev(Math.abs(etter - bredde0) < 1 && Math.abs((await rull(admin)) - r0) <= 1, `Escape la ikke tilbake bredden/rullingen (${bredde0}/${r0} → ${etter}/${await rull(admin)})`)
+    await admin.mouse.up()
+    await vent(400)
+    krev((await admin.evaluate(() => location.hash)) === '#/kalender' && (await admin.locator('.rutenett--tidslinje').count()) === 1, 'slippet etter Escape åpnet dagen')
+    return `periodegest og zoom avbrutt, ingenting endret (zoom ${Math.round(bredde0)} → ${Math.round(zoomet)} → ${Math.round(etter)} px)`
+  })
+
+  await punkt('TA3 håndverktøyet: mellomrom holdt, dra over statuser og tomme celler panorerer bare; lyst og mørkt', async () => {
+    const ut: string[] = []
+    for (const tema of ['light', 'dark'] as const) {
+      await admin.emulateMedia({ colorScheme: tema })
+      await tilVisning(admin, 'l', dag(2))
+      const for_ = alt()
+      const fra = await midten(admin, ALMA, dag(2))
+      await admin.mouse.move(fra.x, fra.y)
+      await celle(admin, JONAS, dag(5)).first().focus()
+      krev((await modus(admin)) === null, 'modusen før mellomrom')
+      await admin.keyboard.down(' ')
+      await vent(100)
+      krev((await modus(admin)) === 'klar', `modusen er ${await modus(admin)}`)
+      const peker = await pekerI(admin, fra)
+      krev(peker === 'grab', `pekeren over perioden er «${peker}», ikke en åpen hånd`)
+      const kant = await admin.evaluate(() => {
+        const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+        const probe = document.createElement('span')
+        probe.style.color = 'var(--aksent)'
+        document.body.append(probe)
+        const aksent = getComputedStyle(probe).color
+        probe.remove()
+        return getComputedStyle(r).borderTopColor === aksent
+      })
+      krev(kant, 'rammen har ikke aksentkanten')
+      await bilde(admin, `ta3-hand-klar-${tema === 'light' ? 'lyst' : 'moerkt'}`)
+      const r0 = await rull(admin)
+      await admin.mouse.down()
+      await admin.mouse.move(fra.x - 200, fra.y + 40, { steps: 12 })
+      krev((await modus(admin)) === 'drar', `modusen under draget er ${await modus(admin)}`)
+      krev((await pekerI(admin, { x: fra.x - 200, y: fra.y + 40 })) === 'grabbing', 'ikke en lukket hånd under draget')
+      const r1 = await rull(admin)
+      krev(Math.abs(r1 - r0 - 200) <= 2, `rullingen ${r0} → ${r1}, ikke +200`)
+      krev(!(await admin.evaluate(() => document.documentElement.hasAttribute('data-periodegest') || document.documentElement.hasAttribute('data-drar'))), 'en gest eller flytting begynte')
+      await bilde(admin, `ta3-hand-drar-${tema === 'light' ? 'lyst' : 'moerkt'}`)
+      await admin.mouse.up()
+      await vent(300)
+      krev((await modus(admin)) === 'klar', 'modusen etter slippet mens tasten holdes')
+      // Et klikk og et dobbeltklikk med hånden åpner og sletter ingenting.
+      const tom = await midten(admin, JONAS, dag(3))
+      await admin.mouse.click(tom.x, tom.y)
+      await admin.mouse.dblclick(fra.x, fra.y)
+      await vent(400)
+      krev((await bobler(admin)) === 0, 'et klikk med hånden åpnet en boble')
+      await admin.keyboard.up(' ')
+      await vent(100)
+      krev((await modus(admin)) === null, 'modusen står etter at tasten er sluppet')
+      krev(alt() === for_, `håndverktøyet endret noe: ${alt()}`)
+      // Vanlig modus igjen: et klikk på en tom celle åpner boblen.
+      await admin.mouse.click(tom.x, tom.y)
+      await innen(5_000, 'boblen etter vanlig klikk', async () => (await bobler(admin)) > 0)
+      await admin.keyboard.press('Escape')
+      await innen(5_000, 'boblen lukket', async () => (await bobler(admin)) === 0)
+      ut.push(`${tema}: +${r1 - r0} px`)
+    }
+    await admin.emulateMedia({ colorScheme: 'light' })
+    return ut.join('; ')
+  })
+
+  await punkt('TA4 mellomrom åpner ikke boblen og velger ikke i rutenettet (Enter gjør det), men virker i felt og knapper', async () => {
+    await tilVisning(admin, 'l', dag(2))
+    const c = celle(admin, JONAS, dag(3)).first()
+    await c.focus()
+    await admin.keyboard.press(' ')
+    await vent(400)
+    krev((await bobler(admin)) === 0, 'mellomrom åpnet statusboblen')
+    await admin.keyboard.press('Enter')
+    await innen(5_000, 'Enter åpner boblen', async () => (await bobler(admin)) > 0)
+    // Mellomrom i et tekstfelt i boblen skriver et mellomrom.
+    const felt = boble(admin).locator('input[type="text"], textarea').first()
+    if (await felt.count()) {
+      await felt.focus()
+      await admin.keyboard.type('a b')
+      krev((await felt.inputValue()).includes('a b'), 'mellomrom i feltet ble borte')
+    }
+    await admin.keyboard.press('Escape')
+    await innen(5_000, 'boblen lukket', async () => (await bobler(admin)) === 0)
+    // Mellomrom på «Velg flere» slår det på, og i flervalg velger mellomrom ikke cellen; Enter gjør det.
+    await admin.getByRole('button', { name: 'Velg flere' }).focus()
+    await admin.keyboard.press(' ')
+    krev(await flervalgPa(admin), 'mellomrom på «Velg flere» virket ikke')
+    await c.focus()
+    await admin.keyboard.press(' ')
+    await vent(200)
+    krev((await valgte(admin)) === 0, 'mellomrom valgte cellen i flervalg')
+    await admin.keyboard.press('Enter')
+    krev((await valgte(admin)) === 1, 'Enter valgte ikke cellen')
+    await admin.keyboard.press('Escape')
+    krev(!(await flervalgPa(admin)), 'Escape avsluttet ikke flervalget')
+    return 'mellomrom: ingen boble/valg i rutenettet; Enter: boble/valg; felt og knapp som før'
+  })
+
+  await punkt('TA5 modusen blir ikke hengende: tap av fokus, og tasten sluppet under draget', async () => {
+    await tilVisning(admin, 'l', dag(2))
+    await celle(admin, JONAS, dag(5)).first().focus()
+    await admin.keyboard.down(' ')
+    krev((await modus(admin)) === 'klar', 'modusen kom ikke')
+    await admin.evaluate(() => window.dispatchEvent(new Event('blur')))
+    krev((await modus(admin)) === null, 'modusen står etter tap av fokus')
+    await admin.keyboard.up(' ')
+    // Tasten slippes mens det dras: draget fullføres, så er modusen av.
+    const fra = await midten(admin, JONAS, dag(3))
+    await admin.mouse.move(fra.x, fra.y)
+    await celle(admin, JONAS, dag(3)).first().focus()
+    await admin.keyboard.down(' ')
+    const r0 = await rull(admin)
+    await admin.mouse.down()
+    await admin.mouse.move(fra.x - 60, fra.y, { steps: 5 })
+    await admin.keyboard.up(' ')
+    krev((await modus(admin)) === 'drar', 'draget stanset da tasten ble sluppet')
+    await admin.mouse.move(fra.x - 120, fra.y, { steps: 5 })
+    await admin.mouse.up()
+    krev((await modus(admin)) === null, 'modusen står etter slippet')
+    krev(Math.abs((await rull(admin)) - r0 - 120) <= 2, 'draget ble ikke fullført')
+    await vent(400)
+    krev((await bobler(admin)) === 0, 'slippet åpnet en boble')
+    return 'blur nullstiller; slipp under draget fullfører'
+  })
+
+  await punkt('TA6 ingen feil i konsollen', async () => {
+    krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+  })
+} finally {
+  rydd()
+  await miljo.avslutt()
+  rapport()
+}
