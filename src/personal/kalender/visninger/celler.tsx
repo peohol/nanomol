@@ -34,7 +34,7 @@ import { KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
 import { useRett } from '../rett'
-import { dato, detaljtekst, erArbeidsdag, fridag, statusdef, toneKlasse, udekketTekst, utenforTekst, type Dekning } from '../visning'
+import { dato, detaljtekst, erArbeidsdag, harMerknadsikon, fridag, statusdef, toneKlasse, udekketTekst, utenforTekst, type Dekning } from '../visning'
 import './visninger.css'
 
 // --- I dag ----------------------------------------------------------------------------------
@@ -85,7 +85,8 @@ export const statustekst = (def: StatusDefinition, entry: CalendarEntry, kladd?:
     def.name,
     kladd?.kladd ? 'kladd, ikke publisert' : null,
     kladd?.konflikt ? `i konflikt med ${kladd.konflikt.name} i kladden` : null,
-    entry.activity ? 'fra en aktivitet' : null,
+    // En status fra en aktivitet har navnet som merknad (#891); uten den sier forklaringen bare hvor den kommer fra.
+    entry.activity && !entry.note ? 'fra en aktivitet' : null,
     detaljtekst(entry),
     entry.locked ? 'låst' : null,
   ]
@@ -338,7 +339,7 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
     >
       <StatusIkon def={def} />
       {kompakt ? null : <span className="statusmerke__navn">{def.name}</span>}
-      {!kompakt && detalj ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
+      {!kompakt && harMerknadsikon(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
       {!kompakt && entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
       {!kompakt && entry.activity ? <KIkon navn="aktiviteter" className="statusmerke__merknad" /> : null}
       {kompakt && (detalj || entry.locked || entry.activity) ? <span className="statusmerke__prikk" /> : null}

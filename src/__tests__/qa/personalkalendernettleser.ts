@@ -331,7 +331,7 @@ try {
 
   await kpunkt('K2b tidslinjen: pekeren og tastaturfokuset markerer raden til venstre og kolonnen over cellen, ikke mer (#646)', async () => {
     await admin.locator('body').click({ position: { x: 5, y: 5 } })
-    await trykkTast(admin, 'å')
+    await trykkTast(admin, 'l')
     await innen(10_000, 'tidslinjen', async () => (await admin.locator('.rutenett--tidslinje').count()) > 0)
     /** Siktet slik siden har det: hvilke elementer som er merket, og om laget over dem har farge. */
     const siktet = (navn: string, dag: string) =>
@@ -418,8 +418,8 @@ try {
     const visning = async (side: Side, tast: string) => {
       await side.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       await trykkTast(side, tast)
-      const ar = tast === 'å'
-      await innen(10_000, ar ? 'året' : `visningen ${tast}`, async () => (await side.locator('.rutenett--tidslinje').count()) > 0 === ar)
+      const ar = tast === 'l'
+      await innen(10_000, ar ? 'tidslinjen' : `visningen ${tast}`, async () => (await side.locator('.rutenett--tidslinje').count()) > 0 === ar)
       await vent(400)
     }
     const lik = (x: Mal, y: Mal) => Math.abs(x.v - y.v) <= 1 && Math.abs(x.b - y.b) <= 1
@@ -437,11 +437,11 @@ try {
           await side.setViewportSize({ width: bredde, height: side === admin ? 900 : 844 })
           await visning(side, forst)
           const uke = await mal(side)
-          await visning(side, 'å')
+          await visning(side, 'l')
           const ar = await mal(side)
           const { verktoy } = ar
           const hva = `${hvem} ${bredde} px`
-          krev(ar.ramme, `${hva}: fant ikke årsrutenettet`)
+          krev(ar.ramme, `${hva}: fant ikke tidslinjen`)
           const ramme = ar.ramme!
           // Fanene og verktøylinjen har samme bredde og plass som i uka/dagen (standardbredden), og uka er ikke bredere enn dem.
           krev(lik(ar.faner, uke.faner), `${hva}: fanene ${JSON.stringify(ar.faner)}, i uka ${JSON.stringify(uke.faner)}`)
@@ -752,9 +752,9 @@ try {
     }
   })
 
-  await kpunkt('K12 mørkt tema på PC: uke, måned og år', async () => {
+  await kpunkt('K12 mørkt tema på PC: uke, måned og tidslinjen', async () => {
     await admin.emulateMedia({ colorScheme: 'dark' })
-    for (const tast of ['u', 'm', 'å']) {
+    for (const tast of ['u', 'm', 'l']) {
       await admin.locator('body').click({ position: { x: 5, y: 5 } })
       await trykkTast(admin, tast)
       await vent(600)

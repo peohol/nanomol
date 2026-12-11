@@ -349,6 +349,21 @@ describe('ukevisningen', () => {
     expect(kari.querySelector('.statusmerke__merknad')).not.toBeNull()
   })
 
+  it('en status fra en aktivitet har navnet som merknad i forklaringen (#891)', () => {
+    const fra = { personId: 'f1', date: I_DAG, statusId: S.away, ruleVersion: 1, activity: `r1:${I_DAG}` }
+    const { ctx } = oppsett({
+      registreringer: [
+        { id: 'a1', ...fra, note: 'Fagmøte' },
+        { id: 'a2', ...fra, date: '2026-12-30' },
+      ],
+    })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const navn = celle('f1', I_DAG)
+    expect(navn.getAttribute('data-hint')).toBe('Borte, Fagmøte')
+    // Uten merknaden (en eldre dato) sier forklaringen bare hvor den kommer fra.
+    expect(celle('f1', '2026-12-30').getAttribute('aria-label')).toMatch(/: Borte, fra en aktivitet$/)
+  })
+
   it('A-KAL-09: piltaster, Home/End og PageDown flytter fokus, Enter åpner boblen', async () => {
     const { ctx } = oppsett()
     render(<Ukevisning fra={UKA} ctx={ctx} />)
@@ -1002,5 +1017,17 @@ describe('filtrene', () => {
     expect(lis.indeterminate).toBe(true)
     await userEvent.click(lis)
     expect(new Set(f.filter().skjult)).toEqual(new Set(['f1', 'f3', 'f4']))
+  })
+})
+
+describe('merknadsikonet (#891)', () => {
+  it('står for klokkeslett og merknad, men ikke for aktivitetens navn på en status fra en aktivitet', async () => {
+    const { harMerknadsikon } = await import('../../personal/kalender/visning')
+    const tid = { start: 480, end: 540 }
+    expect(harMerknadsikon({ note: 'Kurs' })).toBe(true)
+    expect(harMerknadsikon({ time: tid })).toBe(true)
+    expect(harMerknadsikon({})).toBe(false)
+    expect(harMerknadsikon({ note: 'Fagmøte', activity: 'r1:2026-12-29' })).toBe(false)
+    expect(harMerknadsikon({ note: 'Fagmøte', time: tid, activity: 'r1:2026-12-29' })).toBe(true)
   })
 })

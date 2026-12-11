@@ -1406,7 +1406,10 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   `aktivitet_rot` og `aktivitet_dato` (aldri låst eller i en statusserie),
   skrevet bare av `personal.avstem_aktivitetsstatuser(fagmiljø, datoer,
   medarbeider)` fra `personal.aktivitetsstatuser(…)`: den rører aldri en
-  egen rad, og lar en dato med statusbrudd stå. Endringer av serier, unntak
+  egen rad, og lar en dato med statusbrudd stå. Raden har forekomstens
+  tittel som merknad (`personal.merknad`, ingen når tittelen ikke er en
+  gyldig merknad; #891, `*_personal_aktivitetsmerknad.sql`), og en ny tittel
+  gir en ny merknad. Endringer av serier, unntak
   og bortvalg køes (`personal.aktivitetsavstemminger`) og stemmes av når
   transaksjonen avsluttes; jobben `personal-aktivitetsstatuser` (kl. xx:17)
   tar horisonten og medlemskap og stillinger. En egen rad på samme celle

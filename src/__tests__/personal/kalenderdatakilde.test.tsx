@@ -2210,7 +2210,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await tilVisning(u, 'm', '.mkort, .mklynge')
       ut.maned = tekst()
       await tilVisning(u, 'l', '.rutenett--tidslinje')
-      ut.helar = tekst()
+      ut.tidslinje = tekst()
       return ut
     }
 
