@@ -41,6 +41,8 @@ export interface Periodeflyt {
   forhandsvis?: Periodeendringer['forhandsvis']
   /** Statusseriene planen regnes mot (flervalget grupperer perioder etter dem, #900); `undefined` uten inngang. */
   serier?: Periodeendringer['serier']
+  /** Ber om statusseriene, som hentes først når noe trenger dem; `undefined` uten inngang. */
+  trengSerier?: Periodeendringer['trengSerier']
 }
 
 /** Det som står åpent, og som tas vare på over en oppdatering av appen (uten ankeret og løftet). */
@@ -185,10 +187,11 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
     if (ventende && plan && !neste && !lagrer) void lagre(ventende.op, plan, ventende.valg)
   }, [ventende, plan, neste]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { forhandsvis, serier } = endring
+  // Uten gjentakelsene (`personal-gjentakelser`) er det ingen periodeendringer: gestene er av og flervalget går dag for dag.
+  const { forhandsvis, serier, trengSerier, aktiv } = endring
   const verdi = useMemo<Periodeflyt>(
-    () => ({ apnePeriodeendring, opptatt: lagrer || !!ventende, forhandsvis, serier }),
-    [apnePeriodeendring, lagrer, ventende, forhandsvis, serier],
+    () => ({ apnePeriodeendring, opptatt: lagrer || !!ventende, ...(aktiv ? { forhandsvis, serier, trengSerier } : {}) }),
+    [apnePeriodeendring, lagrer, ventende, aktiv, forhandsvis, serier, trengSerier],
   )
 
   return (

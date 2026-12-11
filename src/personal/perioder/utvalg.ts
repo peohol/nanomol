@@ -159,8 +159,11 @@ export function fjerneoperasjoner(
     if (!d.status) continue
     const p = d.periode
     if (!p) {
-      // En dag for seg: som en vanlig registrering (en forekomst i en gjentakelse blir et unntak der).
-      operasjoner.push({ art: 'fjern', periode: { medarbeider: d.medarbeider, status: d.status, fra: d.valgte[0]!, til: d.valgte[0]! } })
+      // En dag for seg: som en vanlig registrering. En forekomst i en gjentakelse (fra i dag) blir et unntak i
+      // serien, så angre gir den tilbake som en del av gjentakelsen.
+      const dato = d.valgte[0]!
+      const serie = d.entry?.series && dato >= today ? { serie: d.entry.series } : {}
+      operasjoner.push({ art: 'fjern', periode: { medarbeider: d.medarbeider, status: d.status, fra: dato, til: dato, ...serie }, fra: dato, til: dato })
       continue
     }
     const serie = !!p.ref.serie

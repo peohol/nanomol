@@ -12,14 +12,21 @@
  *   status?», og fjernes med ett steg i Angre.
  * - PS4 en delvis valgt periode viser «2 av 5 dager valgt» og fjerner bare de
  *   valgte dagene; sammen med en vaktperiode hos en annen er det to statuser.
+ * - PS5 flervalgets forhåndsvisning på mobil (berøring), i lyst og mørkt tema:
+ *   en delvis valgt periode (2 av 4 dager) med «Valgte dager | Hele perioden» innenfor
+ *   skjermen, uten sidelengs rulling; Avbryt endrer ingenting.
+ * - PS6 en periode som har begynt (registreringer fra mandag denne uken, kjøres
+ *   tirsdag–fredag): Fra står fast, «Fjern resten av perioden», og en annen
+ *   status gjelder fra i dag, mens dagene som har vært, står; Angre gir alt
+ *   tilbake.
  *
  * Seriene, registreringene og kladden i Sandkasse fra 70 dager før i dag
  * fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalperiodesomenstatus.ts
  */
-import { addDays } from '@delt/personal/dates'
+import { addDays, startOfWeek, weekdayIndex } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
@@ -33,7 +40,7 @@ sikrePeriodeoppsett(s, sandkasse)
 
 const k = kalenderhjelp(s, sandkasse, () => miljo.url)
 const { sql, id, celle, boble, angreNavn, angreEtter, lukkBoble } = k
-const { I_DAG, MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, egenOpplysning, tilVisning, apneBoble, nyPeriode, periodegruppe } = periodehjelp(s, sandkasse, k, adminId)
+const { I_DAG, MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, registrer, egenOpplysning, tilVisning, apneBoble, nyPeriode, tilPeriode, periodegruppe } = periodehjelp(s, sandkasse, k, adminId)
 
 rydd()
 // Vaktene er publisert, så de er operative (ikke kladd) og står i registreringene.
@@ -141,6 +148,88 @@ try {
     await innen(10_000, 'bare de valgte dagene', async () => dagene(NAVN.alma, fra, addDays(fra, 4)) === 'ferie,,,ferie,ferie' && dagene(NAVN.noor, fra, addDays(fra, 1)) === ',')
     await linje().getByRole('button', { name: 'Avslutt' }).click()
     return perioder(NAVN.alma)
+  })
+
+  await qa.punkt('PS5 mobil, lyst og mørkt: forhåndsvisningen av en delvis valgt periode står innenfor skjermen', async () => {
+    const fra = dag(14)
+    await tilVisning(admin, 'u', fra)
+    await nyPeriode(admin, NAVN.henrik, fra, addDays(fra, 3), 'Ferie')
+    await innen(10_000, 'Ferie for Henrik', async () => perioder(NAVN.henrik) === `${fra}..${addDays(fra, 3)}|ferie`)
+    await lukkBoble(admin)
+    const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    try {
+      await mobil.goto(`${miljo.url}/#/`)
+      await mobil.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+      if ((await arbeidsfagmiljoet(mobil)) !== SANDKASSE) await byttFagmiljo(mobil, SANDKASSE)
+      // Mobilen har dag, måned og tidslinje: dagen fra adressen, så «L» i visningsvelgeren.
+      await tilVisning(mobil, 'd', fra)
+      const bryter = mobil.locator('.trinnbryter', { has: mobil.getByRole('slider', { name: 'Visning' }) })
+      await bryter.locator('.trinnbryter__valg', { hasText: /^L$/ }).tap()
+      await innen(10_000, 'tidslinjen', async () => /^Tidslinje$/.test((await mobil.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')) ?? ''))
+      await mobil.getByRole('button', { name: 'Velg flere' }).tap()
+      for (const n of [1, 2]) {
+        const c = celle(mobil, NAVN.henrik, addDays(fra, n)).first()
+        await c.evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'center', inline: 'center' }))
+        await c.tap()
+      }
+      const mlinje = mobil.getByRole('region', { name: 'Flervalg' })
+      await innen(5_000, '1 valgt (2 dager)', async () => (await mlinje.locator('.flervalg__antall').innerText()).replace(/\s+/g, ' ').trim() === '1 valgt (2 dager)')
+      await mlinje.getByRole('button', { name: 'Fjern status' }).tap()
+      const mforhand = mobil.getByRole('dialog', { name: 'Før lagring' })
+      await innen(5_000, 'forhåndsvisningen', () => mforhand.isVisible())
+      const delvis = await mforhand.locator('[data-del="delvis"]').innerText()
+      krev(/2 av 4 dager valgt/.test(delvis), `den delvise perioden: ${delvis}`)
+      for (const tema of ['light', 'dark'] as const) {
+        await mobil.emulateMedia({ colorScheme: tema })
+        await vent(250)
+        const boks = await mforhand.boundingBox()
+        krev(!!boks && boks.x >= 0 && boks.x + boks.width <= 390 + 0.5, `forhåndsvisningen utenfor skjermen: ${JSON.stringify(boks)}`)
+        const bred = await mobil.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        krev(bred <= 0, `siden ruller sidelengs ${bred} px (${tema})`)
+        // Trinnbryteren og knappene er hele og kan trykkes.
+        for (const navn of ['Valgte dager', 'Hele perioden']) krev(await mforhand.getByText(navn, { exact: true }).isVisible(), `«${navn}» vises ikke (${tema})`)
+        await bilde(mobil, `ps5-flervalg-mobil-${tema === 'light' ? 'lyst' : 'moerkt'}`)
+      }
+      await mobil.emulateMedia({ colorScheme: 'light' })
+      await mforhand.getByRole('button', { name: 'Avbryt' }).tap()
+      await innen(5_000, 'forhåndsvisningen lukket', async () => !(await mforhand.isVisible()))
+      krev(dagene(NAVN.henrik, fra, addDays(fra, 3)) === 'ferie,ferie,ferie,ferie', 'Avbryt endret perioden')
+      await mlinje.getByRole('button', { name: 'Avslutt' }).tap()
+    } catch (e) {
+      await bilde(mobil, 'feil-PS5-mobil')
+      throw e
+    } finally {
+      await mobil.close()
+    }
+  })
+
+  await qa.punkt('PS6 en periode som har begynt: Fra står fast, og en annen status gjelder fra i dag', async () => {
+    const ukedag = weekdayIndex(I_DAG)
+    if (ukedag < 1 || ukedag > 4) return `hoppet over: kjøres tirsdag–fredag (i dag ${I_DAG})`
+    const man = startOfWeek(I_DAG)
+    const fre = addDays(man, 4)
+    for (let d = man; d <= fre; d = addDays(d, 1)) registrer(NAVN.maja, d, 'ferie')
+    await tilVisning(admin, 'u', I_DAG)
+    await apneBoble(admin, NAVN.maja, I_DAG)
+    // Ferie dag for dag (cellelaget) åpner i «Denne dagen».
+    await tilPeriode(admin)
+    const gruppe = periodegruppe(admin)
+    await innen(10_000, '«Fjern resten av perioden»', () => boble(admin).getByRole('button', { name: 'Fjern resten av perioden' }).isVisible())
+    krev(await gruppe.getByLabel('Fra', { exact: true }).first().isDisabled(), 'Fra kan endres i en periode som har begynt')
+    await gruppe.getByRole('group', { name: 'Status for hele perioden' }).getByRole('button', { name: 'Borte', exact: true }).click()
+    const fot = (await boble(admin).locator('[data-periodeendring]').innerText()).replace(/\s+/g, ' ').trim()
+    // Den nye statusen gjelder fra i dag: foten viser bare dagene fra i dag.
+    const igjen = Array.from({ length: 5 }, (_, i) => addDays(man, i)).filter((d) => d >= I_DAG).length
+    krev(new RegExp(`^Borte ${Number(I_DAG.slice(8))}\\..*${igjen} dag(er)? i stedet for Ferie$`).test(fot), `foten: ${fot}`)
+    await bilde(admin, 'ps6-periode-som-har-begynt')
+    const forrige = await angreNavn(admin)
+    await gruppe.getByRole('button', { name: 'Lagre periode' }).click()
+    const venter = Array.from({ length: 5 }, (_, i) => (addDays(man, i) < I_DAG ? 'ferie' : 'borte')).join()
+    await innen(10_000, 'Borte fra i dag', async () => dagene(NAVN.maja, man, fre) === venter)
+    await lukkBoble(admin).catch(() => undefined)
+    await angreEtter(admin, forrige)
+    await innen(10_000, 'Ferie tilbake', async () => dagene(NAVN.maja, man, fre) === 'ferie,ferie,ferie,ferie,ferie')
+    return venter
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)

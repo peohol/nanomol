@@ -384,6 +384,8 @@ function Periodevisning({
   const visAvslutt = !!gjentas || !onFjern || dag > start
   // Det som lagres, når noe er endret: den nye statusen og datoene.
   const dagerNy = til && til >= fra ? diffDays(fra > iDag || !fraFast ? fra : iDag, til) + 1 : null
+  // En annen status i en periode som har begynt, gjelder fra i dag; dagene som har vært, står.
+  const nyFra = nyStatus && fraFast && fra < iDag ? iDag : fra
   return (
     <div className="periode periodemeny" role="group" aria-label="Periode">
       {/* Sammendraget har pillens farge, så det leses som pillen i kalenderen. */}
@@ -457,8 +459,9 @@ function Periodevisning({
           <p className="periodemeny__sammendrag" aria-live="polite" data-periodeendring="">
             {nyDef ? <StatusIkon def={nyDef} /> : null}
             <span>
-              <strong>{nyDef?.name ?? navn}</strong> {ubestemt ? `fra ${kortDato(fra, iDag)}, inntil videre` : til ? `${datospenn(fra, til, iDag)}, ${dager(dagerNy ?? 1)}` : ''}
-              {nyStatus ? <span className="dempet"> i stedet for {navn}</span> : null}
+              <strong>{nyDef?.name ?? navn}</strong> {ubestemt ? `fra ${kortDato(nyFra, iDag)}, inntil videre` : til ? `${datospenn(nyFra, til, iDag)}, ${dager(dagerNy ?? 1)}` : ''}
+              {/* En annen status i en periode som gjentas, gjelder blokken og gjentakelsen videre (#900). */}
+              {nyStatus ? <span className="dempet"> i stedet for {navn}{gjentas ? ', også i gjentakelsen videre' : ''}</span> : null}
             </span>
           </p>
         ) : null}

@@ -18,6 +18,7 @@ import { useState, type ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
+import { datospenn } from '@delt/personal/forlop'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { PERIODEMELDING, PERIODEREGEL } from '@delt/personal/fravaersperioder'
 import type { Seriedel, Statusserie } from '@delt/personal/statusserier'
@@ -731,6 +732,16 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 8) } })
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
     expect(api.perioder.at(-1)).toMatchObject({ art: 'kanter', fra: addDays(TUE, -1), til: addDays(TUE, 8) })
+    cleanup()
+
+    // En annen status gjelder fra i dag (#900): foten viser dagene fra i dag, ikke fra periodens start.
+    api.serier = [periodeserie(addDays(TUE, -1), addDays(TUE, 5))]
+    vis(med({ personId: 'f1', date: neste, statusId: S.vacation, series: 's1' }), { dag: neste })
+    await screen.findByRole('button', { name: 'Fjern resten av perioden' })
+    await userEvent.click(within(screen.getByRole('group', { name: 'Status for hele perioden' })).getByRole('button', { name: /^Borte/ }))
+    const fot = document.querySelector('[data-periodeendring]')!.textContent!
+    expect(fot).toMatch(/6 dager i stedet for Ferie$/)
+    expect(fot.startsWith(`Borte ${datospenn(TUE, addDays(TUE, 5), TEST_TODAY)}`)).toBe(true)
   })
 
   it('A-PER-11 (#900): en annen status for hele perioden og «Fjern perioden» er én operasjon hver', async () => {
@@ -870,6 +881,14 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     fireEvent.change(datofelt('Fra')!, { target: { value: addDays(blokk, 7) } })
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
     expect(api.perioder.at(-1)).toEqual({ art: 'kanter', periode: ref, fra: addDays(blokk, 7), til: addDays(blokk, 10), gjentas: { uker: 2, til: addDays(TUE, 45) } })
+    cleanup()
+
+    // En annen status for perioden gjelder gjentakelsen videre, og foten sier det (#900).
+    api.serier = [serie()]
+    vis(med({ personId: 'f1', date: blokk, statusId: S.vacation, series: 's1' }), { dag: blokk })
+    await screen.findByRole('button', { name: 'Avslutt gjentakelsen f.o.m. denne perioden' })
+    await userEvent.click(within(screen.getByRole('group', { name: 'Status for hele perioden' })).getByRole('button', { name: /^Borte/ }))
+    expect(document.querySelector('[data-periodeendring]')!.textContent).toMatch(/i stedet for Ferie, også i gjentakelsen videre$/)
   })
 
   it('A-PER-04 (kontrollen av #852): «Avslutt gjentakelsen» i en pågående blokk avslutter fra i dag, ikke fra den åpnede dagen', async () => {

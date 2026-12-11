@@ -1243,7 +1243,10 @@ A-PER-06).
   foreldet revisjon gir `PT409` som ellers, og datoer en serie ikke kan få,
   `22023` med konfliktene. Svaret er `{oppforinger, kladd?, serier}`.
 - **Klienten**: `src/personal/perioder/periodelagring.ts` (kallet, og angre og
-  gjør om som ett steg) og `periodeendring.ts` (`usePeriodeendring`).
+  gjør om som ett steg) og `periodeendring.ts` (`usePeriodeendring`). Den
+  henter `personal_statusserier` bare når funksjonen `personal-gjentakelser`
+  er på, og først når en plan trenger seriene (en forhåndsvisning eller
+  flervalget), ikke ved hver montering (#900).
 - **Prøvene**: `periodeendring.db.test.ts`, `personal.samtidighet.test.ts`
   («når en periodeendring lagres samtidig med en annen endring») og tilgangsmatrisen.
 

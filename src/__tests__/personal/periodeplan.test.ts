@@ -555,6 +555,30 @@ describe('en annen status for en periode som gjentas, med flere deler (#905, kon
     if (gammel?.art !== 'endre') throw new Error('Den gamle serien endres')
     expect(gammel.deler.map((d) => [d.fra, d.status, d.merknad ?? null])).toEqual([[blokker[2], S.vacation, 'Hytta']])
   })
+
+  it('en gjentakelse som forlenges inn i den senere delen, frigir delen dit (ingen «Erstatt») og beholder merknaden der', () => {
+    const { s, serie } = oppsett()
+    const nySlutt = addDays(blokker[2]!, 1)
+    const p = plan(s, { art: 'kanter', periode: ref, fra: MAN, til: FRE, gjentas: { uker: 2, til: nySlutt }, status: S.away }, {}, { serier: [serie] })
+    expect(p.sperret).toEqual([])
+    expect(p.andre).toEqual([])
+    const [gammel, ny] = p.endring.serier
+    if (gammel?.art !== 'endre' || ny?.art !== 'ny') throw new Error('Den gamle serien endres, den nye lages')
+    // Resten av den senere delen står i den gamle serien, i samme takt.
+    expect(gammel.deler.map((d) => [d.fra, d.anker, d.til, d.status, d.merknad ?? null])).toEqual([[addDays(nySlutt, 1), MAN, SLUTT, S.vacation, 'Hytta']])
+    expect(ny.deler.map((d) => [d.fra, d.status, d.merknad ?? null])).toEqual([
+      [MAN, S.away, null],
+      [blokker[2], S.away, 'Hytta'],
+    ])
+    expect(p.endring.bytter).toEqual({ status: S.vacation, fra: MAN, til: nySlutt })
+  })
+
+  it('en tettere takt gir også ukene imellom (de var ikke fridager i perioden)', () => {
+    const { s, serie } = oppsett()
+    const p = plan(s, { art: 'kanter', periode: ref, fra: MAN, til: FRE, gjentas: { uker: 1, til: addDays(blokker[2]!, -1) }, status: S.away }, {}, { serier: [serie] })
+    expect(p.sperret).toEqual([])
+    expect(p.resultat.datoer).toEqual(expect.arrayContaining([addDays(MAN, 7), addDays(MAN, 21)]))
+  })
 })
 
 describe('flere periodeendringer som ett steg (#900, flervalget)', () => {

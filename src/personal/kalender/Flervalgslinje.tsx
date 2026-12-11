@@ -14,7 +14,7 @@
  * hele perioder valgt, gir «Sett status» hver av dem den nye statusen som én
  * periode. Ellers er alt som før, dag for dag.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BulkOperation } from '@delt/personal/commands'
 import { datospenn, kortDato } from '@delt/personal/forlop'
 import { PERIODESPERRE, type Enkeltoperasjon } from '@delt/personal/periodeplan'
@@ -60,6 +60,9 @@ export function Flervalgslinje({ valgte, tom, avslutt, forlop, vises }: Flervalg
   const fjernKnapp = useRef<HTMLButtonElement>(null)
   const { state, today, hentet } = k
   const serier = flyt.serier
+  // Periodene i utvalget kjennes på statusseriene, som hentes når flervalget åpnes.
+  const { trengSerier } = flyt
+  useEffect(() => trengSerier?.(), [trengSerier])
   // De logiske statusene, når periodene kan kjennes (forløpene og seriene er der).
   const deler = useMemo(
     () => (forlop && serier && flyt.forhandsvis ? grupperUtvalg({ state, today, forlop, serier, hentet, vises: vises ?? (() => true) }, valgte) : null),
