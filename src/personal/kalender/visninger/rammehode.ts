@@ -55,6 +55,9 @@ export function useFastHode(ramme: RefObject<HTMLElement | null>, aktiv: boolean
     // Alt måles og skrives i ett bilde (les før skriv), aldri midt i en opptegning av React.
     const tegn = () => {
       bilde = 0
+      // Står siden øverst, er rammen under toppmenyen og overskriftene på plass: ingenting å måle (som når tidslinjen
+      // monteres, der en måling ellers ville tvinge fram en ekstra beregning av hele tabellen).
+      if (scrollY <= 0 && r.dataset.hodeFast === undefined) return
       if (maal) {
         topp = stopplinje(r)
         maal = false

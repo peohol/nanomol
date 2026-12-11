@@ -858,7 +858,8 @@ try {
           side: document.documentElement.scrollWidth,
           vindu: document.documentElement.clientWidth,
           celle,
-          dag: document.querySelector<HTMLElement>('.tidslinje__ramme [data-dato-hode]:not(.ukestart)')!.clientWidth,
+          // Hele kolonnebredden, som standardcellen (clientWidth trekker fra kanten og runder ned, #889).
+          dag: document.querySelector<HTMLElement>('.tidslinje__ramme [data-dato-hode]:not(.ukestart)')!.getBoundingClientRect().width,
         }
       })
       krev(a.side <= a.vindu, `tidslinjen ruller siden sidelengs (${a.side} px i ${a.vindu} px)`)
