@@ -708,7 +708,8 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     }
     const klikk = (ev: MouseEvent) => {
       const m = malFra(ev.target as Element)
-      if (!m || live.current.dialog) return
+      // Et klikk med håndverktøyet (mellomrom holdt, #899) slipper ikke.
+      if (!m || live.current.dialog || panorererNa()) return
       ev.preventDefault()
       ev.stopPropagation()
       velg(m.el, false)

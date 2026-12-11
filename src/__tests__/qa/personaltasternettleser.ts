@@ -18,6 +18,10 @@
  *   gjør det), men virker som før i et tekstfelt og på knappen «Velg flere».
  * - TA5 modusen blir ikke hengende: tap av fokus mens tasten holdes, og
  *   tasten sluppet under draget (draget fullføres, så vanlig modus).
+ * - TA7 lange drag med hånden over tidslinjevinduets grense, begge veier, uten
+ *   hopp, og Escape midt i et langt drag tilbake der det begynte.
+ * - TA8 mellomrom under en periodegest gir ingen hånd; gesten fortsetter, og
+ *   først et nytt trykk på tasten gir hånden.
  * - TA6 ingen feil i konsollen.
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=TA1,TA3] npx vite-node src/__tests__/qa/personaltasternettleser.ts
  */
@@ -46,6 +50,17 @@ const JONAS = NAVN.jonas
 const alt = () =>
   lokalSql(s, `select coalesce(string_agg(medarbeider_id || '|' || dato || '|' || status_id, ',' order by medarbeider_id, dato), '') from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato >= '${addDays(MAN, -7)}'`) +
   `#${perioder(ALMA)}#${perioder(JONAS)}`
+
+/** Datoen ved venstre kant av tidslinjen (52 px til høyre for navnekolonnen, som tidslinjen selv måler). */
+const kantdato = (side: Side): Promise<string> =>
+  side.evaluate(() => {
+    const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+    const kant = r.getBoundingClientRect().left + (Number(r.dataset.rull) || 0) + 52
+    return [...r.querySelectorAll<HTMLElement>('[data-dato-hode]')].find((h) => h.getBoundingClientRect().right > kant)!.dataset.datoHode!
+  })
+/** Den første datoen tidslinjen har tegnet (vinduets start). */
+const vindusstart = (side: Side): Promise<string> => side.evaluate(() => document.querySelector<HTMLElement>('.tidslinje__ramme [data-dato-hode]')!.dataset.datoHode!)
+const dagerMellom = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000)
 
 const qa = qapunkter()
 const punkt = qa.punkt
@@ -275,6 +290,98 @@ try {
     await vent(400)
     krev((await bobler(admin)) === 0, 'slippet åpnet en boble')
     return 'blur nullstiller; slipp under draget fullfører'
+  })
+
+  await punkt('TA7 lange drag med hånden over vindusgrensen begge veier, uten hopp; Escape tilbake til starten', async () => {
+    await tilVisning(admin, 'l', dag(2))
+    const ramme = (await admin.locator('.tidslinje__ramme').boundingBox())!
+    const y = ramme.y + ramme.height * 0.6
+    const venstre = ramme.x + 200
+    const hoyre = ramme.x + ramme.width - 60
+    /** Ett drag med hånden fra `fra` til `til` (x), i små steg; `slipp` usann holder knappen nede. */
+    async function draHand(fra: number, til: number, slipp = true) {
+      await admin.mouse.move(fra, y)
+      await admin.mouse.down()
+      const steg = 24
+      for (let i = 1; i <= steg; i++) {
+        await admin.mouse.move(fra + ((til - fra) * i) / steg, y)
+        await vent(25)
+      }
+      if (slipp) await admin.mouse.up()
+      await vent(500)
+    }
+    await celle(admin, JONAS, dag(2)).first().focus()
+    await admin.keyboard.down(' ')
+    const datoer = [await kantdato(admin)]
+    // Bakover (dra mot høyre) fire ganger, så fremover like mange.
+    for (const retning of [1, -1]) {
+      for (let i = 0; i < 4; i++) {
+        await (retning > 0 ? draHand(venstre, hoyre) : draHand(hoyre, venstre))
+        datoer.push(await kantdato(admin))
+      }
+    }
+    const steg = datoer.slice(1).map((d, i) => dagerMellom(datoer[i]!, d))
+    krev(steg.slice(0, 4).every((n) => n < -15 && n > -60), `bakover: ${datoer.join(' → ')} (${steg.join(', ')})`)
+    krev(steg.slice(4).every((n) => n > 15 && n < 60), `fremover: ${datoer.join(' → ')} (${steg.join(', ')})`)
+    krev(Math.abs(dagerMellom(datoer[0]!, datoer[datoer.length - 1]!)) <= 3, `tilbake fram og tilbake: ${datoer[0]} → ${datoer[datoer.length - 1]}`)
+    // Escape midt i et langt drag som går over vindusgrensen (vinduets første dato endres underveis): tilbake der
+    // draget begynte. Et drag som ikke kom over grensen, slippes, og neste prøves.
+    let start = ''
+    let underveis = ''
+    let etter = ''
+    for (let forsok = 0; forsok < 12 && !etter; forsok++) {
+      start = await kantdato(admin)
+      const vindu = await vindusstart(admin)
+      await draHand(venstre, hoyre, false)
+      underveis = await kantdato(admin)
+      logg(`  forsøk ${forsok}: ${start} → ${underveis}, vinduet ${vindu} → ${await vindusstart(admin)}`)
+      if ((await vindusstart(admin)) === vindu) {
+        await admin.mouse.up()
+        await vent(400)
+        continue
+      }
+      await admin.keyboard.press('Escape')
+      await vent(400)
+      await admin.mouse.up()
+      await vent(400)
+      etter = await kantdato(admin)
+    }
+    await admin.keyboard.up(' ')
+    await vent(300)
+    krev(!!etter, 'ingen av dragene gikk over vindusgrensen')
+    krev(dagerMellom(underveis, start) > 15, `draget kom ikke langt nok før Escape (${start} → ${underveis})`)
+    krev(Math.abs(dagerMellom(start, etter)) <= 1, `Escape: ${start} → ${underveis} → ${etter}`)
+    krev((await bobler(admin)) === 0 && (await modus(admin)) === null, 'en boble eller hånden står etter Escape og slipp')
+    return `${datoer.join(' → ')}; Escape ${underveis} → ${etter}`
+  })
+
+  await punkt('TA8 mellomrom under en periodegest gir ingen hånd; gesten fortsetter som før', async () => {
+    rydd()
+    for (const d of [dag(1), dag(2), dag(3)]) registrer(ALMA, d, 'ferie')
+    k.sql(`select personal.normaliser_perioder('${sandkasse}', '${k.id(ALMA)}', null, null)`)
+    await tilVisning(admin, 'l', dag(2))
+    const fra = await midten(admin, ALMA, dag(2))
+    const kol = (await celle(admin, ALMA, dag(3)).first().boundingBox())!.x - (await celle(admin, ALMA, dag(2)).first().boundingBox())!.x
+    await admin.mouse.move(fra.x, fra.y)
+    await admin.mouse.down()
+    await admin.mouse.move(fra.x + 3, fra.y, { steps: 2 })
+    await admin.mouse.move(fra.x + kol, fra.y, { steps: 6 })
+    await innen(5_000, 'gesten', () => admin.evaluate(() => document.documentElement.hasAttribute('data-periodegest')))
+    await admin.keyboard.down(' ')
+    await vent(150)
+    krev((await modus(admin)) === null, `hånden kom midt i gesten (${await modus(admin)})`)
+    const kant = await admin.evaluate(() => getComputedStyle(document.querySelector('.tidslinje__ramme')!).borderTopColor)
+    await admin.mouse.move(fra.x + 2 * kol, fra.y, { steps: 6 })
+    krev(await admin.evaluate(() => document.documentElement.hasAttribute('data-periodegest')), 'gesten stanset')
+    await admin.mouse.up()
+    await vent(300)
+    krev((await modus(admin)) === null, 'hånden kom da gesten var over, uten nytt trykk')
+    await admin.keyboard.up(' ')
+    await innen(10_000, 'perioden flyttet to dager', async () => perioder(ALMA).startsWith(`${dag(3)}..${dag(5)}|ferie`))
+    await admin.keyboard.down(' ')
+    krev((await modus(admin)) === 'klar', 'et nytt trykk ga ikke hånden')
+    await admin.keyboard.up(' ')
+    return `kant under gesten ${kant}; ${perioder(ALMA)}`
   })
 
   await punkt('TA6 ingen feil i konsollen', async () => {
