@@ -30,7 +30,7 @@
  */
 import { addDays, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, uventetFeil, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
@@ -415,6 +415,8 @@ try {
   await punkt('FR6 ingen feil i konsollen', async () => {
     krev(!konsoll.length, `feil i konsollen: ${konsoll.join(' / ')}`)
   })
+} catch (e) {
+  uventetFeil(e)
 } finally {
   rydd()
   await miljo.avslutt()
