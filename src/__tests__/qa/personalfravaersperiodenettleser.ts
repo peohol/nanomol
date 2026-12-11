@@ -16,7 +16,7 @@
  *   én periode over helgen, og «Hver dag» blir en periode med beskjed;
  * - P6 dagen og forsiden viser når fraværet slutter;
  * - P7 måneden med ikoner og antall, og navnene ved et trykk;
- * - P8 året med pillene og sluttdatoen ved kanten;
+ * - P8 tidslinjen med pillene og sluttdatoen ved kanten;
  * - P9 smal skjerm: uka og boblen med periodevalgene;
  * - P10 (#849) pillen er én flate uten skillelinjer, og slutten står til høyre
  *   for pilspissen, aldri oppå navnet eller pilen, og bare når den ikke synes;
@@ -317,7 +317,7 @@ try {
 
   await gpunkt('P8 året: pillene og sluttdatoen ved kanten', async () => {
     await tilVisning(admin, 'l', MAN)
-    await innen(10_000, 'pillene i året', async () => (await admin.locator('.statuspille').count()) > 0)
+    await innen(10_000, 'pillene i tidslinjen', async () => (await admin.locator('.statuspille').count()) > 0)
     await bilde(admin, 'p8-aret')
   })
 
@@ -336,14 +336,14 @@ try {
     await bilde(mobil, 'p9-mobil-boble')
     await mobil.keyboard.press('Escape')
     await tilVisning(mobil, 'l', MAN)
-    await innen(10_000, 'pillene i året', async () => (await mobil.locator('.statuspille').count()) > 0)
+    await innen(10_000, 'pillene i tidslinjen', async () => (await mobil.locator('.statuspille').count()) > 0)
     await bilde(mobil, 'p9-mobil-aret')
     krev((await mobil.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'siden ruller sidelengs')
     gjeldende = admin
   })
 
   await gpunkt('P10 året: én flate, slutten til høyre for pilen og bare når den ikke synes', async () => {
-    // Smalere vindu, så året ruller sidelengs og en pille kan gå forbi kanten.
+    // Smalere vindu, så tidslinjen ruller sidelengs og en pille kan gå forbi kanten.
     await admin.setViewportSize({ width: 1000, height: 1400 })
     try {
       await tilVisning(admin, 'l', MAN)
@@ -409,8 +409,8 @@ try {
     krev((await pillene(admin, NAVN.henrik).count()) === 1, 'flere piller for Henrik i uka')
     await bilde(admin, 'p12-uka-opplaering')
     await tilVisning(admin, 'l', man)
-    await innen(10_000, 'pillen i året', () => pillene(admin, NAVN.henrik).first().isVisible())
-    krev((await pillene(admin, NAVN.henrik).count()) === 1, 'flere piller for Henrik i året')
+    await innen(10_000, 'pillen i tidslinjen', () => pillene(admin, NAVN.henrik).first().isVisible())
+    krev((await pillene(admin, NAVN.henrik).count()) === 1, 'flere piller for Henrik i tidslinjen')
     await pillenHel(admin, NAVN.henrik)
     await bilde(admin, 'p12-aret-opplaering')
     return pille
@@ -460,7 +460,7 @@ try {
       `dagene: ${[0, 4, 7, 14, 18, 21, 28].map((i) => statusI(NAVN.maja, addDays(man, i))).join()}`,
     )
     await tilVisning(admin, 'l', man)
-    await innen(10_000, 'pillene i året', async () => (await pillene(admin, NAVN.maja).count()) === 3)
+    await innen(10_000, 'pillene i tidslinjen', async () => (await pillene(admin, NAVN.maja).count()) === 3)
     await pillenHel(admin, NAVN.maja)
     await bilde(admin, 'p14-aret')
     const blokk = addDays(man, 14)

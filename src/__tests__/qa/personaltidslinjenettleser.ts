@@ -19,7 +19,7 @@
  * - TL6 ingen feil i konsollen.
  *
  * Periodegestene over årsskiftet står i `personalgenerelleperiodergester.ts`
- * (GP5f), og Forrige/Neste over årsskiftet i `personalvisningsdetaljer.ts`
+ * (GP5g), og Forrige/Neste over årsskiftet i `personalvisningsdetaljer.ts`
  * (E9).
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=TL2,TL4] npx vite-node src/__tests__/qa/personaltidslinjenettleser.ts
  */

@@ -238,7 +238,7 @@ const navnefelt = (rot: ParentNode, felt: string) =>
   [...rot.querySelectorAll(felt)].map((el) => [el.querySelector(':scope > [aria-hidden="true"]:not(.kavatar)')?.textContent, el.querySelector(':scope > .kun-skjermleser')?.textContent])
 
 describe('ukevisningen', () => {
-  it('#791: korte navn som i året, hele navnet for skjermlesere og ved pekeren bare når det er forkortet', () => {
+  it('#791: korte navn som i tidslinjen, hele navnet for skjermlesere og ved pekeren bare når det er forkortet', () => {
     const { ctx } = oppsett({ ekstra: LIKE_FORNAVN })
     render(<Ukevisning fra={UKA} ctx={ctx} />)
     const felt = navnefelt(document, 'tbody th.radhode:not(.kalakt__hode) > span:not(.kavatar)')
@@ -391,7 +391,7 @@ describe('ukevisningen', () => {
 })
 
 describe('dagsvisningen', () => {
-  it('#791: korte navn som i året, med hele navnet for skjermlesere', () => {
+  it('#791: korte navn som i tidslinjen, med hele navnet for skjermlesere', () => {
     const { ctx } = oppsett({ ekstra: LIKE_FORNAVN })
     render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={vi.fn()} />)
     const felt = navnefelt(document, '.dag__navn')

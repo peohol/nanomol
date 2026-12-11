@@ -551,8 +551,8 @@ kalenderen er åpnet for fagmiljøet (trinn B).
 3. Rydd i Sandkasse etterpå.
 
 Ikke særskilt prøvd på fysisk enhet, og heller ikke meldt som problem:
-skjermleser (VoiceOver, TalkBack), info-ikonene ved trykk og årsvisningen
-med et helt år på en vanlig telefon. De kan tas samtidig.
+skjermleser (VoiceOver, TalkBack), info-ikonene ved trykk og tidslinjen
+på en vanlig telefon. De kan tas samtidig.
 
 ### 3.2 I trinn A, i OUS Klinisk farmakologi (etter avklaringen og godkjenningen)
 
@@ -586,7 +586,7 @@ rullet ut (§1.11).
    gjentas.
 10. **Felles aktiviteter** (fra 4.12.2026): opprett en aktivitet for hele
     fagmiljøet, en for en stilling og en gjentakende, se dem i dag-, uke-,
-    måneds- og årsvisningen, under «Aktiviteter» og i modulene på
+    måneds- og tidslinjevisningen, under «Aktiviteter» og i modulene på
     forsiden, og slett dem du ikke vil beholde. Er du lokal administrator,
     prøv «Administrer aktiviteter» og en overføring av eierskap til en annen
     systemarkitekt i fagmiljøet. Skriv ingen personopplysninger i tittel

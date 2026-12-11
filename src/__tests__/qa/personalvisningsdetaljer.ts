@@ -20,7 +20,7 @@
  * - E6 smal berøringsskjerm i mørkt tema med større skrift: profilbildene i
  *   månedslisten og navnekolonnen, uten sidelengs rulling av siden;
  * - E8 tidslinjens nederste rad med rette hjørner, også i den fastlåste
- *   navnekolonnen, så rutenettet bak ikke synes i hjørnet når året rulles
+ *   navnekolonnen, så rutenettet bak ikke synes i hjørnet når tidslinjen rulles
  *   sidelengs (lyst og mørkt tema);
  * - E9 tidslinjen går over årsskiftet: «Neste» og «Forrige» blar én måned,
  *   også fra desember til januar og tilbake, med årstallet i hjørnet, og T
@@ -481,7 +481,7 @@ try {
     return ut.join('; ')
   })
 
-  await epunkt('E8 tidslinjens nederste rad med rette hjørner, også i den fastlåste navnekolonnen, uten hull i hjørnet når året rulles', async () => {
+  await epunkt('E8 tidslinjens nederste rad med rette hjørner, også i den fastlåste navnekolonnen, uten hull i hjørnet når tidslinjen rulles', async () => {
     gjeldende = admin
     await admin.setViewportSize({ width: 1440, height: 900 })
     await tilKalenderen(admin)
@@ -629,7 +629,7 @@ try {
     ut.push(`zoom ${zoom.bredde}: dag ${zoom.dag} px, i dag under pekeren`)
     await bilde(admin, 'e10-zoomet')
 
-    // Panorering: dra 300 px til venstre i ukeraden; året følger pekeren.
+    // Panorering: dra 300 px til venstre i ukeraden; tidslinjen følger pekeren.
     const rull = () => admin.evaluate(() => document.querySelector<HTMLElement>('.tidslinje__ramme')!.scrollLeft)
     const r0 = await rull()
     const uke = (await admin.locator('.tidslinje__uke.denne-uka').boundingBox())!
@@ -848,11 +848,11 @@ try {
           dag: document.querySelector<HTMLElement>('.tidslinje__ramme [data-dato-hode]:not(.ukestart)')!.clientWidth,
         }
       })
-      krev(a.side <= a.vindu, `året ruller siden sidelengs (${a.side} px i ${a.vindu} px)`)
+      krev(a.side <= a.vindu, `tidslinjen ruller siden sidelengs (${a.side} px i ${a.vindu} px)`)
       // Uten peker står ikke «+» i aktivitetsraden, så dagen er standardcellen bred, som før zoomen (#859).
       krev(Math.abs(a.dag - a.celle) <= 1, `dagen er ${a.dag} px uten peker, standardcellen ${a.celle} px`)
       await bilde(mobil, 'e6-mobil-tidslinje-moerkt')
-      return `pille ${m.hoyest} px med ${m.rem} px rem; dag i året ${a.dag} px (celle ${a.celle} px)`
+      return `pille ${m.hoyest} px med ${m.rem} px rem; dag i tidslinjen ${a.dag} px (celle ${a.celle} px)`
     } finally {
       await mobil.context().close()
     }

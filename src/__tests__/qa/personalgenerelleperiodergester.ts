@@ -16,7 +16,7 @@
  * - GP5d autorulling ved kanten av rutenettet.
  * - GP5e en periode med ulik merknad og klokkeslett per dag flyttes over sin
  *   gamle plass, uten revisjonskonflikt, og opplysningene følger dagene (#884).
- * - GP5f over årsskiftet i tidslinjen: årsskiftelinjen, slutten dras inn i det
+ * - GP5g over årsskiftet i tidslinjen: årsskiftelinjen, slutten dras inn i det
  *   nye året, hele perioden flyttes over nyttår, og en markering over nyttår
  *   åpner statusvalget (#894).
  *
@@ -48,7 +48,7 @@ const { I_DAG, MAN, NAVN, rydd, perioder, dagene, registrer, egenOpplysning, til
 
 /**
  * Forløpet (ti uker) begynner neste mandag, eller i uke 2 neste år når de ti ukene ville gått over nyttår, så jul og
- * nyttår (helligdager, som skjules med helgen) ikke blander seg inn. Årsskiftet prøves for seg i GP5f (#894).
+ * nyttår (helligdager, som skjules med helgen) ikke blander seg inn. Årsskiftet prøves for seg i GP5g (#894).
  */
 const START = MAN.slice(0, 4) === addDays(MAN, 70).slice(0, 4) ? MAN : startOfWeek(`${Number(MAN.slice(0, 4)) + 1}-01-08`)
 const dag = (n: number) => addDays(START, n)
@@ -257,7 +257,7 @@ try {
     return perioder(NAVN.tobias)
   })
 
-  await gpunkt('GP5f over årsskiftet: slutten dras inn i det nye året, perioden flyttes over nyttår, og markeringen går over årsskiftet (#894)', async () => {
+  await gpunkt('GP5g over årsskiftet: slutten dras inn i det nye året, perioden flyttes over nyttår, og markeringen går over årsskiftet (#894)', async () => {
     const nyttar = `${Number(I_DAG.slice(0, 4)) + 1}-01-01`
     // Mandagen i uka med nyttårsaften: tre dager i desember (eller over nyttår), så slutten dras til onsdag uka etter.
     const man = startOfWeek(addDays(nyttar, -1))
@@ -296,7 +296,7 @@ try {
     const ramme = admin.locator('[data-rull]').first()
     const maal = () => ramme.evaluate((el: HTMLElement) => ({ x: el.scrollLeft, maks: el.scrollWidth - el.clientWidth, navn: Number(el.dataset.rull) || 0 }))
     const for_ = await maal()
-    // Mot den kanten det er noe å rulle til (året begynner og slutter ved kantene).
+    // Mot den kanten det er noe å rulle til (vinduet begynner og slutter ved kantene).
     const hoyre = for_.x < for_.maks / 2
     const b = (await ramme.boundingBox())!
     const start = await midten(admin, NAVN.maja, dag(1))

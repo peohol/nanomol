@@ -1,7 +1,7 @@
-# Personal: gjentakelser, felles aktiviteter og bredere årsvisning
+# Personal: gjentakelser, felles aktiviteter og bredere tidslinje
 
 **Gjeldende spesifikasjon** for gjentakende statuser, felles aktiviteter og
-den bredere årsvisningen. Bestilt 4.12.2026 (#701) og bygd samme dag;
+den bredere årsvisningen, som nå er tidslinjen (#894). Bestilt 4.12.2026 (#701) og bygd samme dag;
 utvidet med vanlig redigering av gjentakende statuser (§11, #752) og med
 flytting, synlighet og status fra aktiviteter (§12, #828). I ordinær bruk i
 OUS Klinisk farmakologi siden 7.12.2026 (trinn B,
@@ -48,7 +48,7 @@ dialogmønster:
 
 Ved endring og sletting av en forekomst i en serie: «Bare denne»,
 «Denne og alle fremtidige» eller «Hele serien». Bruk samme dialog i dag-,
-uke-, måneds- og årsvisning og i administrasjonen. Valgene er begrenset
+uke, måned og tidslinjen og i administrasjonen. Valgene er begrenset
 av eksisterende rettigheter og historikkregler. Ved valg av hele serien
 må det fremgå hvilket omfang brukeren faktisk kan endre; ikke endre
 tidligere datoer ved å omgå sperren i §8.4 i personal.md. Angre/gjør om
@@ -297,9 +297,10 @@ ett fagmiljø. Ikke dupliser aktiviteter som kommer fra samme
 omfang via flere tilgangsveier. Dashboardets moduler kan konfigureres
 uavhengig av personalkalenderens valgte dato.
 
-### 4.4 Bredere årsvisning
+### 4.4 Bredere årsvisning (nå tidslinjen)
 
-Bare selve helårskalenderen skal som standard bruke mesteparten av
+Årsvisningen er erstattet av tidslinjen (#894, personal-design.md §4), som
+har den samme bredden. Bare selve helårskalenderen skal som standard bruke mesteparten av
 tilgjengelig visningsbredde, med liten sidemarg innenfor appens
 innholdsareal. Verktøylinjer og øvrig innhold beholder standard
 maksbredde; dag/uke/måned og andre sider beholder dagens layout.
@@ -1023,7 +1024,7 @@ full tittel i boblen/detaljen.
   Vis medarbeiderens profilbilde i statuspillen i tillegg
   til eksisterende statusikon; gjenbruk appens profilbilde
   og initialer, uten vesentlig økt pillhøyde.
-- **År:** behold en særlig kompakt indikator med totalt
+- **År (nå tidslinjen, #894):** behold en særlig kompakt indikator med totalt
   aktivitetsantall (eventuelt et aktivitetsikon dersom det
   får plass); full kategoriinformasjon i samme boble og
   dagsliste. Samme pillformat og ingen overheng.
@@ -1101,11 +1102,11 @@ løpene da de ble bygd, er bevart i
   Brukes i fanen, på forsiden, i dagseksjonen og i dagslista.
 - `kategoriikon` og `appikon` i `visning.ts`.
 
-**Aktivitetsraden i kalenderen.** I uke- og årsvisningen er den første
+**Aktivitetsraden i kalenderen.** I uke og tidslinjen er den første
 rad i `tbody` og får dagens klasser gjennom `klasse` (`idag`,
 `denne-uka`, `ukestart`), så dagens kontur og datopille også gjelder den
 raden; konturen prøves med og uten raden. I måneden står aktivitetene i
-datolinjen og flaten mellom den og statuskortene. I året står
+datolinjen og flaten mellom den og statuskortene. I tidslinjen står
 profilbildet i medarbeidernes navneceller uten å endre aktivitetsradens
 hode. Aktivitetspillene gjenbruker statuspillenes høyde, typografi og
 avrunding gjennom de eksisterende reglene, uten å endre dem.
@@ -1386,7 +1387,7 @@ alle visningene.
   t.o.m. 14. des.», «Ferie t.o.m. 5. jan. 2027», «Borte inntil videre».
   Forsiden bruker relative datoer: «i dag», «i morgen», ukedagen denne uka
   og «tirsdag neste uke».
-- **Pillene (uke og år).** Dager etter hverandre med samme periode eller
+- **Pillene (uke og tidslinjen).** Dager etter hverandre med samme periode eller
   gjentakelse er én jevn, lang pille: én flate over cellene, og cellene den
   spenner over, står uten skillelinjer imellom (Peder 9.12, #849). I pillen
   står ikonet, navnet, en pil og «T.o.m. …»/«Inntil videre» rett til høyre
@@ -1403,7 +1404,7 @@ alle visningene.
   statusene samles under «Jobber» og «Fraværende» som ikoner med antall;
   pekeren eller et trykk viser navnene, og et navn åpner den vanlige
   boblen. Med én person åpner ikonet boblen direkte og kan dras som før.
-- **År.** Pillene som over, lavere: korte viser bare ikon og farge, lengre
+- **Tidslinjen.** Pillene som over, lavere: korte viser bare ikon og farge, lengre
   navn og pil. Merknad, klokkeslett og lås står som en prikk i cellen.
 - **Overalt** er «Ønske om fri» stiplet.
 
@@ -1530,6 +1531,6 @@ periodene står i matrisen som A-OVT-04 og A-FLY-10.
 | A-PER-04 | En periode som gjentas (#851): ny med «Gjenta perioden», hver N. uke og slutten, bare innenfor én uke; lest tilbake fra serien, blokken dagen er i, endring fremover, «Fjern bare denne perioden» og avslutningen. Prøvd i `fravaersperioder.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (P14). |
 | A-PER-06 | Den felles periodeplanen og lagringen (#860 B): alle konsekvensene samlet før lagring (like statuser som slås sammen, egne andre statuser med «Erstatt»/«Behold som unntak», andres vakter med «Bekreft overtakelse»/«Behold», udekkede plasser som fylles eller oppstår, nettoendringen per medarbeider og vakttype, ulike klokkeslett og ulike merknader samme dag), flere plasser uten entydig valg sperret, kladden og den publiserte planen, egne statuser og rettighetene; én transaksjon (`personal_endre_perioder`) der serveren krever bekreftelsen for overtakelse og «Erstatt» på nytt, også når en serie tar en dato med en egen annen status, et samtidig endret grunnlag som avviser alt, en plan uten endringer som ikke sendes, en serieperiode med ulike opplysninger per dag som flyttes over sin gamle plass (seriens egne dager endres bare gjennom serien, #884), og ett steg i Angre og Gjør om. Prøvd i `periodeplan.test.ts`, `periodeendring.db.test.ts`, `periodeendring.test.tsx`, `personal.samtidighet.test.ts` og tilgangsmatrisen. |
 | A-PER-07 | Perioden i statusboblen og dialogene (#860 D, #864; utformingen i [personal-design.md](personal-design.md) §2): «Denne dagen \| Periode» én gang over statusvalgene for alle statuser, periodemenyen med Fra/Til, klokkeslett, merknad og det som lagres, en dag i en periode med sammendraget i pillens farge og de daterte opplysningene; én inngang (`apnePeriodeendring`) for boblen og årsgestene; konsekvensdialogen med «Erstatt eksisterende statuser» / «Behold eksisterende statuser som unntak», klokkeslettvalget, «Kan ikke lagres» og overtakelsen som eget trinn med rutenettet og «Bekreft overtakelse av N Vakt 1» / «Behold andres vakter som unntak», med fokuset på trinnets tittel, aldri på «Bekreft …»; «Tilbake», «Avbryt» og en foreldet plan vist på nytt; slutten i dag, uke, år og på forsiden for alle statuser. Prøvd i `periodeflyt.test.tsx`, `statusgjentakelse.test.tsx`, `kalendervisning.test.tsx` og nettleserkontrollen (P1–P4, P9, P12–P14). |
-| A-PER-08 | Musegestene i årsvisningen (#860 C, #863), bare med en presis peker og bare i medarbeiderradene: dra hele perioden fra hvilken som helst dag (ny start = slippdatoen regnet fra grepet, antallet viste dager beholdt med helgene skjult), håndtakene ved den logiske periodens ytterkanter (start og slutt ut og inn, minst én dag, ingen på perioder på ubestemt tid), markering av tomme celler fremover og bakover til statusvalget med datoene; den løftede, gjennomsiktige pillen, den stiplede opprinnelsen, markøren med de eksakte datoene, sammenslåing og konflikter (også overtakelse på andres rader) fra planen uten å endre data, autorulling, Escape og et vanlig klikk som åpner boblen. Prøvd i `periodegester.test.ts` og `periodegesterlag.test.tsx`. |
+| A-PER-08 | Musegestene i tidslinjen (#860 C, #863; over årsskiftet #894), bare med en presis peker og bare i medarbeiderradene: dra hele perioden fra hvilken som helst dag (ny start = slippdatoen regnet fra grepet, antallet viste dager beholdt med helgene skjult), håndtakene ved den logiske periodens ytterkanter (start og slutt ut og inn, minst én dag, ingen på perioder på ubestemt tid), markering av tomme celler fremover og bakover til statusvalget med datoene; den løftede, gjennomsiktige pillen, den stiplede opprinnelsen, markøren med de eksakte datoene, sammenslåing og konflikter (også overtakelse på andres rader) fra planen uten å endre data, autorulling, Escape og et vanlig klikk som åpner boblen. Prøvd i `periodegester.test.ts` og `periodegesterlag.test.tsx`. |
 | A-PER-09 | Konsolideringen av eksisterende data (#865, §14.4): alle kjedene med statuser som kan gjentas, også før i dag, over helgen og årsskiftet, med de daterte opplysningene som deler; vakter, låste dager, arbeidsdager uten status og gjentakelser uten slutt står; tapsfri (innhold per registrering, unntak, revisjonsspor, kladd og publiseringer) og uendret ved omkjøring, og stopper ved ethvert avvik. Prøvd i `periodekonsolidering.db.test.ts`, med tørrkjøring i produksjonen (bare samletall). |
-| A-PER-10 | Den samlede periodefunksjonaliteten i nettleseren (#860, sluttkontrollen i #865): én periode over helgen og årsskiftet, en vakt som periode uten serie, en arbeidsdag uten status som bryter; merknadene per dag i sammendraget og valget ved ulike merknader; «Erstatt», «Behold som unntak», «Avbryt», «Fjern unntak», delvis overlapp, nye kanter over den gamle plassen og angre/gjør om i ett steg; en plan som blir foreldet mens dialogen står, vist på nytt og lagret én gang; overtakelsen A/B/C og en udekket plass som fylles; gestene i årsvisningen (dra, håndtak, markering, autorulling, flytting over den gamle plassen); smal skjerm med berøring og mørkt tema, dag, måned og forsiden. Prøvd i `personalgenerelleperiodernettleser.ts` (GP1–GP4, GP6) og `personalgenerelleperiodergester.ts` (GP5) i det lokale testmiljøet, med fraværs-, kalender-, gjentakelses-, forside- og aktivitetsforløpene. |
+| A-PER-10 | Den samlede periodefunksjonaliteten i nettleseren (#860, sluttkontrollen i #865): én periode over helgen og årsskiftet, en vakt som periode uten serie, en arbeidsdag uten status som bryter; merknadene per dag i sammendraget og valget ved ulike merknader; «Erstatt», «Behold som unntak», «Avbryt», «Fjern unntak», delvis overlapp, nye kanter over den gamle plassen og angre/gjør om i ett steg; en plan som blir foreldet mens dialogen står, vist på nytt og lagret én gang; overtakelsen A/B/C og en udekket plass som fylles; gestene i tidslinjen (dra, håndtak, markering, autorulling, flytting over den gamle plassen, og over årsskiftet i GP5g, #894); smal skjerm med berøring og mørkt tema, dag, måned og forsiden. Prøvd i `personalgenerelleperiodernettleser.ts` (GP1–GP4, GP6) og `personalgenerelleperiodergester.ts` (GP5) i det lokale testmiljøet, med fraværs-, kalender-, gjentakelses-, forside- og aktivitetsforløpene. |

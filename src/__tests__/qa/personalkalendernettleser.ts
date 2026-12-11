@@ -451,14 +451,14 @@ try {
           // (chatboblen står øverst og får ingen egen marg) og ikke mer enn sidemargen.
           const venstre = ramme.v
           const hoyre = ar.vindu - ramme.h
-          krev(ramme.b >= verktoy.b - 1, `${hva}: året ${ramme.b} px er smalere enn verktøylinjen ${verktoy.b} px`)
-          krev(venstre >= 0 && hoyre >= 0, `${hva}: året går utenfor vinduet (${venstre}, ${hoyre})`)
+          krev(ramme.b >= verktoy.b - 1, `${hva}: tidslinjen ${ramme.b} px er smalere enn verktøylinjen ${verktoy.b} px`)
+          krev(venstre >= 0 && hoyre >= 0, `${hva}: tidslinjen går utenfor vinduet (${venstre}, ${hoyre})`)
           krev(Math.abs(venstre - hoyre) <= 1, `${hva}: ulik luft på sidene (${venstre}, ${hoyre})`)
           if (hvem === 'pc') {
             krev(venstre <= ar.sidemarg + 1, `${hva}: ${venstre} px luft, sidemargen er ${ar.sidemarg} px`)
-            krev(ramme.b > verktoy.b, `${hva}: året ${ramme.b} px er ikke bredere enn verktøylinjen ${verktoy.b} px`)
+            krev(ramme.b > verktoy.b, `${hva}: tidslinjen ${ramme.b} px er ikke bredere enn verktøylinjen ${verktoy.b} px`)
           }
-          krev(ar.rullerInni, `${hva}: året ruller ikke sidelengs inni rammen`)
+          krev(ar.rullerInni, `${hva}: tidslinjen ruller ikke sidelengs inni rammen`)
           krev(ar.side <= ar.vindu && uke.side <= uke.vindu, `${hva}: siden er ${ar.side} px bred i et vindu på ${ar.vindu} px`)
           // Navnene står fast når rutenettet rulles langt til høyre.
           const fast = await side.evaluate(() => {
