@@ -1,0 +1,35 @@
+/*
+ * Håndverktøyet i tidslinjen (#899, `panorering.ts`): mens mellomrom holdes, er rammen en flate man griper i.
+ *
+ * - Pekeren er en åpen hånd over rammen og en lukket hånd mens det dras, da over hele siden, så den ikke skifter
+ *   når pekeren går utenfor rammen.
+ * - Innholdet i rammen er urørlig imens: ingen fremheving ved hover, ingen plussknapp, forklaring, håndtak eller
+ *   periodepeker dukker opp, og trykket treffer rammen selv. Det er det samme som at ingenting endres av gesten.
+ * - Rammens kant får aksentfargen, så det er tydelig at modusen er på også når pekeren står utenfor. Ingen ny
+ *   flate, ingen tekst som dekker rutenettet.
+ */
+.kalender[data-panorering] [data-rull] {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  border-color: var(--aksent);
+}
+
+.kalender[data-panorering] [data-rull] > * {
+  pointer-events: none;
+}
+
+:root:has(.kalender[data-panorering='drar']),
+:root:has(.kalender[data-panorering='drar']) * {
+  cursor: grabbing !important;
+}
+
+:root:has(.kalender[data-panorering]) .khint {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kalender [data-rull] {
+    transition: border-color 120ms ease-out;
+  }
+}

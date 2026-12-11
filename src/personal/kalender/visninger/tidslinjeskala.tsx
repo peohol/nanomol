@@ -19,6 +19,8 @@
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Kanthandtak, maalLengde } from '../../../components/Kanthandtak'
+import { meldPaaEscape } from '../escape'
+import { panorererNa } from '../panorering'
 import { malPiller } from './celler'
 
 /** En faktor som kan justeres, og hvor den huskes på enheten. */
@@ -146,6 +148,8 @@ interface Zoomdrag {
   x0: number
   y0: number
   start: number
+  /** Rullingen da draget begynte, som Escape går tilbake til. */
+  rull: number
   aktiv: boolean
   /** Dagen under pekeren da draget begynte, og hvor langt inn i den pekeren sto (0–1). */
   anker: HTMLElement | null
@@ -170,6 +174,7 @@ export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: 
     const h = hode.current
     if (!h) return
     let drag: Zoomdrag | null = null
+    let avmeld: (() => void) | undefined
 
     /**
      * Setter bredden og rullingen draget `d` gir nå. Pillene måles først, så
@@ -187,6 +192,16 @@ export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: 
       const a = d.anker.getBoundingClientRect()
       r.scrollLeft = rullFor(a.left - rr.left + r.scrollLeft, a.width, d.andel, d.x - rr.left)
       malPiller(r)
+    }
+
+    /** Klikket som følger et drag, skal ikke åpne måneden, uka eller dagen. */
+    const svelgKlikk = () => {
+      const svelg = (k: MouseEvent) => {
+        k.stopPropagation()
+        k.preventDefault()
+      }
+      window.addEventListener('click', svelg, { capture: true, once: true })
+      window.setTimeout(() => window.removeEventListener('click', svelg, { capture: true }), 0)
     }
 
     const flytt = (e: PointerEvent) => {
@@ -207,47 +222,72 @@ export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: 
       if (!d.bilde) d.bilde = requestAnimationFrame(() => tegn(d))
     }
 
-    const slutt = (e: PointerEvent) => {
-      if (!drag || e.pointerId !== drag.id) return
+    /** Draget er over: lytterne tas bort, og rammen er ikke lenger merket som zoomet. Gir draget, om det hadde begynt. */
+    const avslutt = (): Zoomdrag | null => {
       const d = drag
       drag = null
+      avmeld?.()
+      avmeld = undefined
       window.removeEventListener('pointermove', flytt)
       window.removeEventListener('pointerup', slutt)
       window.removeEventListener('pointercancel', slutt)
+      if (!d) return null
       if (d.bilde) cancelAnimationFrame(d.bilde)
-      if (!d.aktiv) return
+      if (d.aktiv) delete ramme.current?.dataset.zoomer
+      return d.aktiv ? d : null
+    }
+    /** Escape eller et avbrutt trykk: bredden og rullingen fra før draget, og ingenting lagres. */
+    const tilbake = (d: Zoomdrag) => {
       const r = ramme.current
-      delete r?.dataset.zoomer
+      if (!r) return
+      settPaaRamme(r, KOLONNEBREDDE, d.start)
+      malPiller(r)
+      r.scrollLeft = d.rull
+    }
+
+    const slutt = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return
+      const d = avslutt()
+      if (!d) return
+      const r = ramme.current
       if (e.type === 'pointercancel') {
-        if (r) settPaaRamme(r, KOLONNEBREDDE, d.start)
+        tilbake(d)
         return
       }
+      if (!r) return
       tegn(d)
       lagreRef.current(zoomet(d.start, d.y - d.y0))
-      // Klikket som følger et drag, skal ikke åpne måneden, uka eller dagen.
-      const svelg = (k: MouseEvent) => {
-        k.stopPropagation()
-        k.preventDefault()
-      }
-      window.addEventListener('click', svelg, { capture: true, once: true })
-      window.setTimeout(() => window.removeEventListener('click', svelg, { capture: true }), 0)
+      svelgKlikk()
     }
 
     const ned = (e: PointerEvent) => {
-      if (drag || e.button !== 0 || (e.target instanceof Element && e.target.closest('.rutenett__hjorne'))) return
-      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, start: gjeldende.current, aktiv: false, anker: null, andel: 0, bilde: 0 }
+      // Med håndverktøyet (mellomrom holdt, #899) panorerer trykket bare, uten zoom.
+      if (drag || e.button !== 0 || panorererNa() || (e.target instanceof Element && e.target.closest('.rutenett__hjorne'))) return
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, start: gjeldende.current, rull: ramme.current?.scrollLeft ?? 0, aktiv: false, anker: null, andel: 0, bilde: 0 }
       window.addEventListener('pointermove', flytt)
       window.addEventListener('pointerup', slutt)
       window.addEventListener('pointercancel', slutt)
+      // Escape avbryter et zoom- eller panoreringsdrag før alt annet (`escape.ts`, nivået `drag`); et trykk som
+      // ennå ikke er et drag, avbrytes ikke (det er et klikk).
+      avmeld = meldPaaEscape('drag', () => {
+        if (!drag?.aktiv) return false
+        const id = drag.id
+        const d = avslutt()
+        if (d) tilbake(d)
+        // Klikket når knappen slippes etterpå, skal heller ikke åpne noe.
+        const opp = (k: PointerEvent) => {
+          if (k.pointerId !== id) return
+          window.removeEventListener('pointerup', opp, true)
+          svelgKlikk()
+        }
+        window.addEventListener('pointerup', opp, true)
+      })
     }
 
     h.addEventListener('pointerdown', ned)
     return () => {
       h.removeEventListener('pointerdown', ned)
-      window.removeEventListener('pointermove', flytt)
-      window.removeEventListener('pointerup', slutt)
-      window.removeEventListener('pointercancel', slutt)
-      if (drag?.bilde) cancelAnimationFrame(drag.bilde)
+      avslutt()
     }
   }, [ramme, hode])
 }
