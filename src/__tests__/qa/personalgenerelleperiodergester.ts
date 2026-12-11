@@ -266,10 +266,14 @@ try {
     await tilVisning(admin, 'å', fra)
     await celle(admin, NAVN.ida, addDays(fra, 3)).first().evaluate((el: HTMLElement) => el.scrollIntoView({ block: 'center', inline: 'center' }))
     await vent(400)
-    // Klikket etter et avbrutt trykk skal ikke åpne boblen her; bare under denne prøven.
+    // Klikket etter et avbrutt trykk skal ikke åpne boblen i radene; bare under denne prøven.
     await admin.evaluate(() => {
       const w = window as Window & { __stoppKlikk?: (e: Event) => void }
-      w.__stoppKlikk = (e: Event) => (e.stopPropagation(), e.preventDefault())
+      w.__stoppKlikk = (e: Event) => {
+        if (!(e.target instanceof Element) || !e.target.closest('tr[data-periodegester]')) return
+        e.stopPropagation()
+        e.preventDefault()
+      }
       window.addEventListener('click', w.__stoppKlikk, true)
     })
     const pekerGest: Record<string, string> = { grab: 'flytt', 'ew-resize': 'kant', cell: 'markering' }
@@ -277,8 +281,11 @@ try {
     const z = (await celle(admin, NAVN.ida, addDays(fra, 6)).first().boundingBox())!
     const y = a.y + a.height / 2
     const avvik: string[] = []
-    const sett = new Set<string>()
-    for (let x = Math.round(a.x); x < z.x + z.width; x += 2) {
+    const flervalg = admin.getByRole('button', { name: /Velg flere/ }).first()
+    /** Pekeren og draget i hvert punkt; gir gestene draget begynte. */
+    const sveip = async (fra: number, til: number, steg: number, hva: string) => {
+    const gester = new Set<string>()
+    for (let x = fra; x < til; x += steg) {
       await admin.mouse.move(x, y + 1)
       await admin.mouse.move(x, y)
       const peker = await admin.evaluate(([px, py]: number[]) => getComputedStyle(document.elementFromPoint(px!, py!)!).cursor, [x, y])
@@ -290,9 +297,19 @@ try {
       await admin.mouse.up()
       const viser = pekerGest[peker] ?? ''
       const gjor = gest === 'start' || gest === 'slutt' ? 'kant' : gest
-      sett.add(gjor)
-      if (viser !== gjor) avvik.push(`${x - Math.round(a.x)} px: pekeren ${peker}, draget ${gest || 'ingenting'}`)
+      gester.add(gjor)
+      if (viser !== gjor) avvik.push(`${hva} ${x - Math.round(a.x)} px: pekeren ${peker}, draget ${gest || 'ingenting'}`)
     }
+    return gester
+    }
+    const sett = await sveip(Math.round(a.x), z.x + z.width, 2, '')
+    // Med «Velg flere» på gjør et drag ingenting: da står heller ingen hånd, ⟷ eller cellemarkør (#892).
+    await flervalg.click()
+    await innen(3_000, '«Velg flere» på', () => admin.locator('[aria-selected]').count().then((n: number) => n > 0))
+    const iFlervalg = await sveip(Math.round(a.x), z.x + z.width, 6, 'Velg flere:')
+    await flervalg.click()
+    await vent(300)
+    krev([...iFlervalg].join() === '', `draget gjorde noe i «Velg flere»: ${[...iFlervalg].join(', ')}`)
     await admin.evaluate(() => window.removeEventListener('click', (window as Window & { __stoppKlikk?: (e: Event) => void }).__stoppKlikk!, true))
     krev(avvik.length === 0, `pekeren og draget er ulike: ${avvik.slice(0, 8).join('; ')}`)
     krev(['flytt', 'kant', 'markering'].every((g) => sett.has(g)), `ikke alle gestene ble prøvd: ${[...sett].join(', ')}`)

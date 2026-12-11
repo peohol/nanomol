@@ -118,8 +118,8 @@ afterEach(() => {
 })
 
 /** Pekerhendelser som jsdom ikke har: en musehendelse med pekerens felt. */
-function peker(type: string, el: Element | Window, x: number, y: number, pointerType = 'mouse') {
-  const e = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y })
+function peker(type: string, el: Element | Window, x: number, y: number, pointerType = 'mouse', taster: MouseEventInit = {}) {
+  const e = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y, ...taster })
   Object.defineProperty(e, 'pointerId', { value: 1 })
   Object.defineProperty(e, 'pointerType', { value: pointerType })
   act(() => {
@@ -397,6 +397,48 @@ describe('pekeren viser det et drag gjør (#892)', () => {
     }
     // Alle fire gestene forekommer, så sammenligningen prøver hver av dem.
     expect([...sett].sort()).toEqual(['flytt', 'markering', 'slutt', 'start'])
+  })
+
+  it('står ikke når et drag ikke gjør noe: i flervalg, mens D viser en dialog og med Shift, og følger med når det slås av og på', () => {
+    const forrige = document.elementFromPoint
+    document.elementFromPoint = () => knapp('a', '2026-12-16')
+    const handtak = () => document.querySelectorAll('[data-periodehandtak]').length
+    try {
+      ctx = { ...ctx, flervalg: true }
+      const { rerender } = render(<Rutenett />)
+      peker('pointermove', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
+      expect(screenRamme().dataset.periodepeker).toBeUndefined()
+      expect(handtak()).toBe(0)
+      expect(draFra(knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))).toBeUndefined()
+      // «Velg flere» av: pekeren og håndtakene kommer uten at musen flyttes.
+      ctx = { ...ctx, flervalg: false }
+      rerender(<Rutenett />)
+      expect(screenRamme().dataset.periodepeker).toBe('flytt')
+      expect(handtak()).toBe(2)
+      // Og på igjen.
+      ctx = { ...ctx, flervalg: true }
+      rerender(<Rutenett />)
+      expect(screenRamme().dataset.periodepeker).toBeUndefined()
+      expect(handtak()).toBe(0)
+      // En dialog fra D.
+      ctx = { ...ctx, flervalg: false }
+      opptatt = true
+      rerender(<Rutenett />)
+      expect(screenRamme().dataset.periodepeker).toBeUndefined()
+      expect(draFra(knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))).toBeUndefined()
+      opptatt = undefined
+      rerender(<Rutenett />)
+      expect(screenRamme().dataset.periodepeker).toBe('flytt')
+      // Shift holdt nede (klikkvalget): ingen gest, og pekeren følger tasten.
+      peker('pointermove', knapp('a', '2026-12-16'), midtI('2026-12-16') + 1, radY('a'), 'mouse', { shiftKey: true })
+      expect(screenRamme().dataset.periodepeker).toBeUndefined()
+      fireEvent.keyUp(window, { key: 'Shift' })
+      expect(screenRamme().dataset.periodepeker).toBe('flytt')
+      fireEvent.keyDown(window, { key: 'Shift', shiftKey: true })
+      expect(screenRamme().dataset.periodepeker).toBeUndefined()
+    } finally {
+      document.elementFromPoint = forrige
+    }
   })
 
   it('følger med når det under musen endres uten en bevegelse (etter en lagring)', () => {

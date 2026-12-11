@@ -76,6 +76,9 @@ export function useFinPeker(): boolean {
   return fin
 }
 
+/** Tastene som avgjør om et trykk er klikkvalget (Shift, Ctrl/Cmd, Alt) i stedet for en gest. */
+type Taster = Pick<MouseEvent, 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>
+
 /** Et rektangel i rammens innhold (rullet med), i px. */
 interface Boks {
   x: number
@@ -465,14 +468,28 @@ export function Periodegester({
     }
 
     /**
+     * Kan en gest begynne nå? Ikke med en tast holdt nede (klikkvalget), i flervalg («Velg flere»), mens
+     * D viser en dialog, mens rammen zoomes, mens noe annet dras, eller mens et slipp venter.
+     */
+    const ledig = (taster: Taster): boolean =>
+      !(taster.shiftKey || taster.ctrlKey || taster.metaKey || taster.altKey) &&
+      !aktiv &&
+      !venter &&
+      !live.current.innganger.opptatt &&
+      !live.current.ctx.flervalg &&
+      !f.hasAttribute('data-zoomer') &&
+      !document.documentElement.hasAttribute('data-drar')
+
+    /**
      * Hvilken gest et trykk i punktet begynner, eller `null` (vanlig klikk, eller ingenting å dra).
      * Den eneste avgjørelsen: både trykket og pekeren (`visPeker`) bruker den, så pekeren viser
      * nøyaktig det et drag derfra gjør (#892).
      */
-    const treffVed = (mal: EventTarget | null, clientX: number): Omit<Trykk, 'start' | 'id'> | null => {
+    const treffVed = (mal: EventTarget | null, clientX: number, taster: Taster): Omit<Trykk, 'start' | 'id'> | null => {
+      if (!ledig(taster)) return null
+      const { ctx: k, celle: cl } = live.current
       const c = cellenVed(mal)
       if (!c) return null
-      const { ctx: k, celle: cl } = live.current
       const grepet = perioden(c.person, c.dag)
       if (grepet) {
         const p = grepet.periode
@@ -487,14 +504,12 @@ export function Periodegester({
       return info.type === 'tilstede' || info.type === 'fri' ? { art: 'markering', person: c.person, dag: c.dag } : null
     }
     const gestVed = (e: PointerEvent): Trykk | null => {
-      const t = treffVed(e.target, e.clientX)
+      const t = treffVed(e.target, e.clientX, e)
       return t ? { ...t, start: { x: e.clientX, y: e.clientY }, id: e.pointerId } : null
     }
 
     const ned = (e: PointerEvent) => {
-      if (e.button !== 0 || e.pointerType === 'touch' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
-      if (aktiv || venter || live.current.innganger.opptatt || live.current.ctx.flervalg) return
-      if (f.hasAttribute('data-zoomer') || document.documentElement.hasAttribute('data-drar')) return
+      if (e.button !== 0 || e.pointerType === 'touch') return
       trykk = gestVed(e)
     }
     const beveg = (e: PointerEvent) => {
@@ -557,6 +572,12 @@ export function Periodegester({
     const avbryt = () => {
       if (aktiv || trykk) rydd()
     }
+    /** En tast som trykkes ned eller slippes, endrer hva et trykk her gjør (klikkvalget med Shift/Ctrl). */
+    const tasteskifte = (e: KeyboardEvent) => {
+      if (!['Shift', 'Control', 'Meta', 'Alt'].includes(e.key)) return
+      husk(e)
+      oppfrisk.current?.()
+    }
     const tast = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && (aktiv || trykk)) {
         e.preventDefault()
@@ -574,6 +595,9 @@ export function Periodegester({
 
     /** Siste kjente posisjon for musen over rammen, så pekeren kan regnes ut på nytt uten en bevegelse. */
     let sist: { x: number; y: number } | null = null
+    /** Tastene som holdes nede, fra siste peker- eller tastehendelse. */
+    let taster: Taster = { shiftKey: false, ctrlKey: false, metaKey: false, altKey: false }
+    const husk = (e: Taster) => (taster = { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey })
     const glem = () => {
       delete f.dataset.periodepeker
       hovret.current = null
@@ -585,7 +609,9 @@ export function Periodegester({
      * pekeren. Perioden på ubestemt tid får håndtakene selv om midten ikke kan dras.
      */
     const visPeker = (mal: EventTarget | null, clientX: number) => {
-      const t = treffVed(mal, clientX)
+      // Uten gester nå (flervalg, en dialog …) står verken peker eller håndtak: et drag gjør ingenting.
+      if (!ledig(taster)) return glem()
+      const t = treffVed(mal, clientX, taster)
       if (t) f.dataset.periodepeker = t.art
       else delete f.dataset.periodepeker
       const c = cellenVed(mal)
@@ -623,6 +649,7 @@ export function Periodegester({
     const sveve = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return
       sist = { x: e.clientX, y: e.clientY }
+      husk(e)
       if (aktiv || trykk || venter) return
       visPeker(e.target, e.clientX)
     }
@@ -640,6 +667,8 @@ export function Periodegester({
     window.addEventListener('pointercancel', avbryt)
     window.addEventListener('blur', avbryt)
     window.addEventListener('keydown', tast, true)
+    window.addEventListener('keydown', tasteskifte)
+    window.addEventListener('keyup', tasteskifte)
     window.addEventListener('click', klikk, true)
     return () => {
       clearInterval(vakt)
@@ -654,6 +683,8 @@ export function Periodegester({
       window.removeEventListener('pointercancel', avbryt)
       window.removeEventListener('blur', avbryt)
       window.removeEventListener('keydown', tast, true)
+      window.removeEventListener('keydown', tasteskifte)
+      window.removeEventListener('keyup', tasteskifte)
       window.removeEventListener('click', klikk, true)
     }
   }, [ramme, td, iRammen, spenn, perioden, merk, fjernMerking])
@@ -664,8 +695,9 @@ export function Periodegester({
     settHover(null)
     oppfrisk.current?.()
   }, [dager])
-  // Nye data (en lagring, en annens endring): pekeren viser det et drag gjør nå, ikke det det gjorde før.
-  useEffect(() => oppfrisk.current?.(), [ctx, celle])
+  // Nye data (en lagring, en annens endring), «Velg flere» av eller på, eller en dialog fra D som åpnes
+  // eller lukkes: pekeren viser det et drag gjør nå, ikke det det gjorde før.
+  useEffect(() => oppfrisk.current?.(), [ctx, celle, innganger.opptatt])
 
   return (
     <div className="periodegester" aria-hidden={vis ? undefined : true}>

@@ -161,7 +161,8 @@ føres inn her.
     ytterkantene; en periode på ubestemt tid har bare starthåndtaket og dras
     ikke som helhet. Musepekeren viser nøyaktig det et drag fra punktet gjør
     (#892): hånd der perioden flyttes, ⟷ i håndtakssonene, cellemarkøren der
-    tomme dager markeres, og vanlig pekerhånd der et drag ikke gjør noe; den
+    tomme dager markeres, og vanlig pekerhånd der et drag ikke gjør noe (også
+    i «Velg flere», med Shift/Ctrl holdt nede og mens en dialog står); den
     samme avgjørelsen gir pekeren og gesten. Esc avbryter, og
     forhåndsvisningen står til slippet er lagret eller avbrutt.
   - I dag, uke, år og på forsiden gjelder slutten («t.o.m. …») og pillene
