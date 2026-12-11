@@ -1030,7 +1030,7 @@ describe('kladden i kalenderen', () => {
     }
     const rute = (navn: string, d: string) => document.querySelector<HTMLElement>(`button[data-mal-person="${id(navn)}"][data-mal-dato="${d}"]`)
 
-    it('kladden har stiplet ramme i uke, måned og helår, og kollegene ser ingenting av den, heller ingen markering (P7c)', async () => {
+    it('kladden har stiplet ramme i uke, måned og tidslinjen, og kollegene ser ingenting av den, heller ingen markering (P7c)', async () => {
       await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
         p.S,
         JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[0], revisjon: null, erstatter_revisjon: null, status: V1 }]),

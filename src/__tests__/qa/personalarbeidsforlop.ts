@@ -816,7 +816,7 @@ try {
       await velgMedTastaturet(admin, 'Rolle', 'k', () => 'reader')
       await velgMedTastaturet(admin, 'Som medarbeider', 'a', () => id(ALMA))
       // Velg flere, så Enter på to celler, Sett status, Ferie og Sett Ferie.
-      // Ukevisningen (U) først: i helåret står hundrevis av overskrifter foran cellene i tabrekkefølgen.
+      // Ukevisningen (U) først: i tidslinjen står hundrevis av overskrifter foran cellene i tabrekkefølgen.
       await tabTil(admin, 'Velg flere')
       await admin.keyboard.press('u')
       await innen(10_000, 'ukevisningen', async () => /uke/i.test((await admin.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')) ?? ''))
@@ -989,7 +989,7 @@ try {
       await mobil.locator('a.kalenderfane', { hasText: navn }).tap()
       await innen(10_000, `fanen ${navn}`, async () => (await mobil.locator('a.kalenderfane[aria-current="page"]').innerText()).includes(navn))
     }
-    /** Visningen, med valget på visningsbryteren (på smal skjerm D, M og Å). */
+    /** Visningen, med valget på visningsbryteren (på smal skjerm D, M og L). */
     const visning = async (kort: string, navn: RegExp) => {
       const bryter = mobil.locator('.trinnbryter', { has: mobil.getByRole('slider', { name: 'Visning' }) })
       await bryter.locator('.trinnbryter__valg', { hasText: new RegExp(`^${kort}$`) }).tap()
@@ -1076,13 +1076,13 @@ try {
       })
 
       await apunkt(`A15b smal skjerm med berøring: i «Velg flere» velger et langt trykk området fra startcellen som Shift+klikk (${D1}–${D3}), bare egne celler, uten å flytte noe`, async () => {
-        await visning('Å', /^År$/)
+        await visning('L', /^Tidslinje$/)
         await mobil.getByRole('button', { name: 'I dag', exact: true }).tap()
         const valgte = async () =>
           (await mobil.locator('button[aria-selected="true"][data-mal-dato]').evaluateAll((b: HTMLElement[]) => b.map((x) => `${x.dataset.malPerson}|${x.dataset.malDato}`))).sort()
         const start = celle(mobil, ALMA, D1)
         const annen = mobil.locator(`button[data-mal-dato="${D3}"]:not([data-mal-person="${id(ALMA)}"])`).first()
-        await innen(10_000, 'helåret med Almas celler', () => start.isVisible())
+        await innen(10_000, 'tidslinjen med Almas celler', () => start.isVisible())
         await start.evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'center', inline: 'center' }))
         await mobil.getByRole('button', { name: 'Velg flere' }).tap()
         await start.tap()
@@ -1101,7 +1101,7 @@ try {
         await innen(5_000, 'cellen tatt ut', async () => (await valgte()).join() === [D1, D3].map((d) => `${id(ALMA)}|${d}`).sort().join())
         krev(statusI(ALMA, D1) === 'onske-fri' && statusI(ALMA, D3) === 'ferie' && statusI(ALMA, D2) === '', 'en status er endret av gesten')
         await mobil.getByRole('region', { name: 'Flervalg' }).getByRole('button', { name: 'Avslutt' }).tap()
-        await ingenSiderulling(mobil, 'helåret etter områdevalget')
+        await ingenSiderulling(mobil, 'tidslinjen etter områdevalget')
       })
 
       await apunkt('A16 smal skjerm: Vaktfordeling med forslag, «Hvordan fordeles vaktene?» og vaktbelastningen, justering og publisering, lyst og mørkt', async () => {

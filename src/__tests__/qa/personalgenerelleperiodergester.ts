@@ -16,6 +16,9 @@
  * - GP5d autorulling ved kanten av rutenettet.
  * - GP5e en periode med ulik merknad og klokkeslett per dag flyttes over sin
  *   gamle plass, uten revisjonskonflikt, og opplysningene følger dagene (#884).
+ * - GP5f over årsskiftet i tidslinjen: årsskiftelinjen, slutten dras inn i det
+ *   nye året, hele perioden flyttes over nyttår, og en markering over nyttår
+ *   åpner statusvalget (#894).
  *
  * Krokene (C): `data-periodegester` på radene der gestene virker,
  * `data-periodehandtak="start|slutt"`, `data-periodeloft`,
@@ -44,8 +47,8 @@ const { sql, id, celle, boble, lukkBoble } = k
 const { I_DAG, MAN, NAVN, rydd, perioder, dagene, registrer, egenOpplysning, tilVisning, nyPeriode, velg, rad } = periodehjelp(s, sandkasse, k, adminId)
 
 /**
- * Årsvisningen viser ett kalenderår: forløpet (ti uker) begynner neste mandag, eller i uke 2 neste år
- * når de ti ukene ville gått over nyttår, så alle dagene står i det samme året uansett dato i dag.
+ * Forløpet (ti uker) begynner neste mandag, eller i uke 2 neste år når de ti ukene ville gått over nyttår, så jul og
+ * nyttår (helligdager, som skjules med helgen) ikke blander seg inn. Årsskiftet prøves for seg i GP5f (#894).
  */
 const START = MAN.slice(0, 4) === addDays(MAN, 70).slice(0, 4) ? MAN : startOfWeek(`${Number(MAN.slice(0, 4)) + 1}-01-08`)
 const dag = (n: number) => addDays(START, n)
@@ -53,7 +56,7 @@ rydd()
 sql(`insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${dag(90)}') on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til`)
 logg(`Sandkasse ${sandkasse}, i dag ${I_DAG}, forløpet fra ${START}`)
 
-/** Midten av cellen for medarbeideren og dagen i årsvisningen. */
+/** Midten av cellen for medarbeideren og dagen i tidslinjen. */
 async function midten(side: Side, navn: string, dato: string) {
   const c = celle(side, navn, dato).first()
   await c.scrollIntoViewIfNeeded()
@@ -146,7 +149,7 @@ try {
   registrer(NAVN.emil, dag(17), 'vakt1')
 
   await gpunkt('GP5a dra hele perioden: løftet, opprinnelsen, datoene underveis, Esc og slipp', async () => {
-    await tilVisning(admin, 'å', dag(0))
+    await tilVisning(admin, 'l', dag(0))
     krev((await rad(admin, NAVN.alma).locator('[data-periodegester]').count()) + (await admin.locator(`tr[data-periodegester]:has(button[data-mal-person="${id(NAVN.alma)}"])`).count()) > 0, 'ingen gester i raden')
     // Grip onsdagen (midt i), og dra én uke frem.
     await dra(admin, await midten(admin, NAVN.alma, dag(2)), await midten(admin, NAVN.alma, dag(9)))
@@ -171,7 +174,7 @@ try {
 
   await gpunkt('GP5a vaktperiode over andres vakter: konturen på deres rader, og overtakelsen ved slipp', async () => {
     registrer(NAVN.sanna, dag(14), 'vakt1')
-    await tilVisning(admin, 'å', dag(14))
+    await tilVisning(admin, 'l', dag(14))
     // Høyre håndtak på Sannas Vakt 1 mandag ut til fredag: tirsdag og torsdag er Emils.
     await draHandtak(admin, NAVN.sanna, dag(14), 'slutt', () => midten(admin, NAVN.sanna, dag(18)))
     const andres = await rad(admin, NAVN.emil).locator('td[data-periodekonflikt="overtas"]').count()
@@ -185,7 +188,7 @@ try {
   })
 
   await gpunkt('GP5b håndtakene: slutten ut og inn, starten inn, og en enkeltdag blir en periode', async () => {
-    await tilVisning(admin, 'å', dag(7))
+    await tilVisning(admin, 'l', dag(7))
     const handtak = (navn: string, dato: string, hvilket: 'start' | 'slutt', til: string) => draHandtak(admin, navn, dato, hvilket, () => midten(admin, navn, til))
     // Slutten fra fre. til tir. uka etter (over helgen), så tilbake til ons.
     await handtak(NAVN.alma, dag(9), 'slutt', dag(15))
@@ -200,7 +203,7 @@ try {
     await innen(10_000, 'starten flyttet', async () => perioder(NAVN.alma) === `${dag(8)}..${dag(9)}|ferie`)
     // En enkeltdag (Hjemmekontor for Jonas) dras ut til en periode på tre dager.
     registrer(NAVN.jonas, dag(21), 'hjemmekontor')
-    await tilVisning(admin, 'å', dag(21))
+    await tilVisning(admin, 'l', dag(21))
     await handtak(NAVN.jonas, dag(21), 'slutt', dag(23))
     await admin.mouse.up()
     await innen(10_000, 'enkeltdagen ble en periode', async () => dagene(NAVN.jonas, dag(21), dag(23)) === 'hjemmekontor,hjemmekontor,hjemmekontor')
@@ -209,7 +212,7 @@ try {
 
   await gpunkt('GP5c markering av tomme celler over en status åpner statusvalget med datoene; Esc og vanlig klikk', async () => {
     registrer(NAVN.noor, dag(30), 'opplaering')
-    await tilVisning(admin, 'å', dag(28))
+    await tilVisning(admin, 'l', dag(28))
     // Esc midt i markeringen: ingenting.
     await dra(admin, await midten(admin, NAVN.noor, dag(28)), await midten(admin, NAVN.noor, dag(32)))
     await innen(3_000, 'markeringen', () => admin.locator('[data-periodemarkering]').first().isVisible())
@@ -243,7 +246,7 @@ try {
     await lukkBoble(admin)
     egenOpplysning(NAVN.tobias, addDays(fra, 2), 'Undervisning', [480, 720])
     await admin.reload() // dagens opplysning ble skrevet rett i databasen
-    await tilVisning(admin, 'å', fra)
+    await tilVisning(admin, 'l', fra)
     // Grip den første dagen og flytt to dager frem: den nye plassen overlapper den gamle.
     await dra(admin, await midten(admin, NAVN.tobias, fra), await midten(admin, NAVN.tobias, addDays(fra, 2)))
     await admin.mouse.up()
@@ -254,8 +257,42 @@ try {
     return perioder(NAVN.tobias)
   })
 
+  await gpunkt('GP5f over årsskiftet: slutten dras inn i det nye året, perioden flyttes over nyttår, og markeringen går over årsskiftet (#894)', async () => {
+    const nyttar = `${Number(I_DAG.slice(0, 4)) + 1}-01-01`
+    // Mandagen i uka med nyttårsaften: tre dager i desember (eller over nyttår), så slutten dras til onsdag uka etter.
+    const man = startOfWeek(addDays(nyttar, -1))
+    const d = (n: number) => addDays(man, n)
+    await tilVisning(admin, 'u', man)
+    await nyPeriode(admin, NAVN.henrik, man, d(2), 'Ferie')
+    await innen(10_000, 'Henriks periode', async () => perioder(NAVN.henrik) === `${man}..${d(2)}|ferie`)
+    await lukkBoble(admin)
+    await tilVisning(admin, 'l', man)
+    // Linjen står ved årets første viste dag (nyttårsdagen er skjult når helgen og helligdagene er det).
+    krev((await admin.locator(`[data-dato-hode^="${nyttar.slice(0, 7)}"].aarsskifte`).count()) === 1, 'ingen årsskiftelinje ved årets første dag')
+    await draHandtak(admin, NAVN.henrik, d(2), 'slutt', () => midten(admin, NAVN.henrik, d(9)))
+    const underveis = await datoerUnderveis(admin)
+    krev(underveis.includes(nyttar.slice(0, 4)), `datoene underveis sier ikke det nye året: ${underveis}`)
+    await bilde(admin, 'gp5f-handtak-over-nyttar')
+    await admin.mouse.up()
+    await innen(10_000, 'forlenget over nyttår', async () => perioder(NAVN.henrik).startsWith(`${man}..`) && perioder(NAVN.henrik).endsWith(`..${d(9)}|ferie`))
+    // Hele perioden en uke frem: den begynner fortsatt i desember eller like etter, og slutter i januar.
+    await dra(admin, await midten(admin, NAVN.henrik, d(1)), await midten(admin, NAVN.henrik, d(8)))
+    await admin.mouse.up()
+    await innen(10_000, 'flyttet over nyttår', async () => perioder(NAVN.henrik).startsWith(`${d(7)}..`) && perioder(NAVN.henrik).endsWith(`..${d(16)}|ferie`))
+    // Markering over nyttår: statusvalget åpnes med datoene, Esc endrer ingenting.
+    await dra(admin, await midten(admin, NAVN.ida, d(2)), await midten(admin, NAVN.ida, d(9)))
+    await innen(3_000, 'markeringen over nyttår', () => admin.locator('[data-periodemarkering]').first().isVisible())
+    await bilde(admin, 'gp5f-markering-over-nyttar')
+    await admin.mouse.up()
+    await innen(5_000, 'statusvalget', () => boble(admin).isVisible())
+    await admin.keyboard.press('Escape')
+    await vent(400)
+    krev(dagene(NAVN.ida, d(2), d(9)) === ',,,,,,,', 'markeringen endret noe')
+    return `${perioder(NAVN.henrik)}; ${underveis.replace(/\s+/g, ' ')}`
+  })
+
   await gpunkt('GP5d autorulling ved kanten', async () => {
-    await tilVisning(admin, 'å', dag(0))
+    await tilVisning(admin, 'l', dag(0))
     const ramme = admin.locator('[data-rull]').first()
     const maal = () => ramme.evaluate((el: HTMLElement) => ({ x: el.scrollLeft, maks: el.scrollWidth - el.clientWidth, navn: Number(el.dataset.rull) || 0 }))
     const for_ = await maal()

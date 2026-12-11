@@ -239,7 +239,7 @@ export async function byttFagmiljo(side: Side, til: string) {
 
 /**
  * Trykker en tast som en bokstav på tastaturet. Playwright kjenner bare tastene på et amerikansk
- * tastatur og sender ingen `keydown` for andre tegn, så Å (visningen År) sendes som den `keydown`
+ * tastatur og sender ingen `keydown` for andre tegn, så Å, Æ og Ø sendes som den `keydown`
  * et norsk tastatur gir, til elementet med fokus.
  */
 export async function trykkTast(side: Side, tast: string) {

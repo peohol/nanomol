@@ -233,7 +233,7 @@ async function main(): Promise<void> {
       await bilde(side, 'navigere-4-maned', { ring: [side.locator('.maned__uke').nth(2), side.locator('.maned__dato').nth(9)] })
     })
     await steg('navigere-5', async () => {
-      await velgVisning('År')
+      await velgVisning('Tidslinje')
       await bilde(side, 'navigere-5-ar', { utsnitt: [side.locator('main').first(), side.locator('.tidslinje__ramme')], ring: [side.getByRole('group', { name: 'Hopp til måned' })] })
       await velgVisning('Uke')
     })

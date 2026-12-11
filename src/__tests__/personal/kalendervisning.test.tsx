@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Kalenderens visninger (dag, uke, måned og helår), cellene og filtrene, med
+ * Kalenderens visninger (dag, uke, måned og tidslinjen), cellene og filtrene, med
  * en enkel syntetisk tilstand i stedet for databasen (`useKalender` byttes ut).
  * Bare oppdiktede medarbeidere (`fixtures.ts`).
  *
@@ -105,7 +105,7 @@ function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, 
   return { state, ctx }
 }
 
-/** Cellen til en medarbeider en dag (slippmålet i uke og helår). */
+/** Cellen til en medarbeider en dag (slippmålet i uke og tidslinjen). */
 const celle = (personId: string, d: IsoDate) => document.querySelector<HTMLElement>(`button[data-mal-person="${personId}"][data-mal-dato="${d}"]`)!
 
 beforeAll(() => {

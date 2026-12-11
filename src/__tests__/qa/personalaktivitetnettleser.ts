@@ -8,7 +8,7 @@
  *
  * - AK1 fanen «Aktiviteter»: «Ny aktivitet» hver uke fra neste tirsdag, i
  *   databasen og i Mine;
- * - AK2 kalenderen: raden i uka og helåret med forklaringen, titlene i
+ * - AK2 kalenderen: raden i uka og tidslinjen med forklaringen, titlene i
  *   måneden og seksjonen i dagen;
  * - AK3 «Bare denne» fra kalenderen: én forekomst endres, de andre står;
  * - AK4 forsiden: «Dagens aktiviteter» med en aktivitet i dag, som åpnes;
@@ -124,7 +124,7 @@ try {
     return `${n.length} forekomster de neste 120 dagene, fra ${n[0]}`
   })
 
-  await gpunkt('AK2 kalenderen: raden i uka og helåret, titlene i måneden og seksjonen i dagen', async () => {
+  await gpunkt('AK2 kalenderen: raden i uka og tidslinjen, titlene i måneden og seksjonen i dagen', async () => {
     await tilKalenderen(admin, `#/kalender/dag/${TIR}`)
     await innen(10_000, 'seksjonen i dagen', () => admin.locator('.kalakt--dag', { hasText: QA }).isVisible())
     await bilde(admin, 'ak2-dag')
@@ -137,10 +137,10 @@ try {
     await admin.keyboard.press('m')
     await innen(10_000, 'titlene i måneden', () => admin.locator('.kalakt--maned', { hasText: QA }).first().isVisible())
     await bilde(admin, 'ak2-maned')
-    await trykkTast(admin, 'å')
-    await innen(15_000, 'antallet i helåret', () => admin.locator('tr.kalakt--kompakt .kalakt__antall').first().isVisible())
-    await bilde(admin, 'ak2-helar')
-    return `${await admin.locator('tr.kalakt--kompakt .kalakt__antall').count()} dager med aktiviteter i helåret`
+    await trykkTast(admin, 'l')
+    await innen(15_000, 'antallet i tidslinjen', () => admin.locator('tr.kalakt--kompakt .kalakt__antall').first().isVisible())
+    await bilde(admin, 'ak2-tidslinje')
+    return `${await admin.locator('tr.kalakt--kompakt .kalakt__antall').count()} dager med aktiviteter i tidslinjen`
   })
 
   await gpunkt('AK3 «Bare denne» fra kalenderen: én forekomst endres, de andre står', async () => {
@@ -189,7 +189,7 @@ try {
     } finally {
       settBryter(FOR)
     }
-    // En ny innlasting viser den lagrede visningen (her helåret, med antallet), ikke nødvendigvis dagen.
+    // En ny innlasting viser den lagrede visningen (her tidslinjen, med antallet), ikke nødvendigvis dagen.
     await admin.reload()
     await innen(20_000, 'tilbake', async () => (await admin.locator('.kalakt').count()) > 0)
   })

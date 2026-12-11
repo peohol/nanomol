@@ -79,6 +79,8 @@ function useKilde<T, U>(k: Kilde<T>, velg: (v: T) => U): U {
 
 /** Avstanden fra navnekolonnen til dagen en dato rulles til, og som regnes som den synlige, i px. */
 const KANT = 24
+/** Den synlige dagen måles så langt inn forbi `KANT`, så avrundingen av rullingen ikke gir dagen før. */
+const SLINGRING = 4
 /** Rullingen regnes som ferdig når den har stått stille så lenge. */
 const STILLE_MS = 150
 
@@ -124,7 +126,7 @@ export function Tidslinje({ fra, til, dag, ctx, onSynlig }: { fra: IsoDate; til:
   /** Måler dagen ved venstre kant: ankeret og den synlige dagen. */
   const merk = (): IsoDate | null => {
     const r = ramme.current
-    const el = r && overskriftVed(r, venstrekant(r) + KANT + 1)
+    const el = r && overskriftVed(r, venstrekant(r) + KANT + SLINGRING)
     if (!r || !el) return null
     const d = el.dataset.datoHode!
     anker.current = { dato: d, x: el.getBoundingClientRect().left - r.getBoundingClientRect().left }
@@ -138,7 +140,7 @@ export function Tidslinje({ fra, til, dag, ctx, onSynlig }: { fra: IsoDate; til:
     const vist = dager.find((d) => d >= x) ?? dager[dager.length - 1]
     const el = r?.querySelector<HTMLElement>(`[data-dato-hode="${vist}"]`)
     if (!r || !el) return
-    r.scrollTo?.({ left: Math.max(0, el.offsetLeft - (hjorne.current?.offsetWidth ?? 0) - KANT), behavior: mykt ? 'smooth' : 'auto' })
+    r.scrollTo?.({ left: Math.max(0, r.scrollLeft + el.getBoundingClientRect().left - venstrekant(r) - KANT), behavior: mykt ? 'smooth' : 'auto' })
     if (!mykt) merk()
   }
 

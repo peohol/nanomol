@@ -33,7 +33,7 @@ const deler: Del[] = [
         bilde: 'navigere-4-maned',
       },
       {
-        tekst: 'I <b>År</b> står navnene fast til venstre mens du ruller sidelengs. Knappene over går rett til en måned.',
+        tekst: 'I <b>Tidslinje</b> står navnene fast til venstre mens du ruller sidelengs, bakover og fremover over årsskiftet. Velg år med pilene over og trykk en måned for å gå dit.',
         bilde: 'navigere-5-ar',
       },
       {

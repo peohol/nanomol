@@ -160,7 +160,7 @@ describe('månedsvisningen: personen med statusen til en ny dato (A-UX-04, A-FLY
   });
 });
 
-describe('ett felles slipp i dag, uke, måned og helår (analyzeDrop, Peder 27.11.2026)', () => {
+describe('ett felles slipp i dag, uke, måned og tidslinjen (analyzeDrop, Peder 27.11.2026)', () => {
   const src = (s: PlannerState, personId: string, date: string) => ({ kind: 'entry' as const, entryId: idAt(s, personId, date) });
 
   it('slipp på egen rad en annen dag gir de samme valgene som i måneden', () => {

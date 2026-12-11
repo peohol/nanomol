@@ -2201,7 +2201,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await waitFor(() => expect(document.querySelector(klasse)).not.toBeNull())
       await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
     }
-    /** Det cellen sier i hver av de fire visningene: navnet i uke og helår, raden i dagen, kortet i måneden. */
+    /** Det cellen sier i hver av de fire visningene: navnet i uke og tidslinjen, raden i dagen, kortet i måneden. */
     async function iAlleVisninger(u: ReturnType<typeof userEvent.setup>, personId: string, dag: string) {
       const tekst = () => rute(personId, dag).getAttribute('aria-label') ?? rute(personId, dag).textContent ?? ''
       const ut: Record<string, string> = { uke: tekst() }
@@ -2215,7 +2215,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
     }
 
     it('en registrering etter at medlemskapet er slutt, står med samme status i alle fire visningene og dekker ingenting', async () => {
-      // d sluttet 27. januar; Borte 16. februar står likevel, i uka, dagen, måneden og helåret.
+      // d sluttet 27. januar; Borte 16. februar står likevel, i uka, dagen, måneden og tidslinjen.
       lagret('d', '2027-02-16', S.away)
       const u = await visKalender(medPerioder())
       await tilUka(u, 11)

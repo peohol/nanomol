@@ -153,7 +153,7 @@ describe('måneden: slipp på en dato flytter personen med statusen (A-UX-04, A-
   })
 })
 
-describe('ett felles slipp i dag, uke, måned og helår (A-FLY-01–03)', () => {
+describe('ett felles slipp i dag, uke, måned og tidslinjen (A-FLY-01–03)', () => {
   it('slipp på egen rad en annen dag, eller rett på en annens samme vakt, gir de samme valgene som i måneden', () => {
     const s = fasit()
     expect(valg(vurderSlipp(s, 'planner', status(s, 'f1', MON), { personId: 'f1', date: THU }, TODAY)).map((v) => v.kind)).toEqual(['swapDates', 'takeOver'])
@@ -392,7 +392,7 @@ describe('trykk, drag og rulling (A-FLY-08)', () => {
     expect(kantsteg(10)).toBeGreaterThan(kantsteg(30))
   })
 
-  it('vannrett i helåret: til venstre regnes kanten fra den faste navnekolonnen, til høyre fra feltets kant', () => {
+  it('vannrett i tidslinjen: til venstre regnes kanten fra den faste navnekolonnen, til høyre fra feltets kant', () => {
     const felt = { left: 0, top: 100, right: 1000, bottom: 600 }
     const navnekolonne = { venstre: 120 }
     expect(kantrulling({ x: 130, y: 300 }, felt, navnekolonne).dx).toBeLessThan(0)
