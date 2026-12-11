@@ -397,6 +397,84 @@
   font: var(--vekt-halvfet) var(--tekst-ui) / 1.2 var(--skrift-ui);
 }
 
+/* Antallet dager står dempet bak antallet statuser når en periode teller som én (#900). */
+.flervalg__dager {
+  color: var(--blekk);
+  font-weight: var(--vekt-normal);
+}
+
+/*
+ * Forhåndsvisningen med perioder (#900): én rad per logisk status. Ikonet står
+ * i statusens tone; en delvis valgt periode har ikonet i en stiplet ramme uten
+ * fyll, så det synes før man leser at bare noen dager er med.
+ */
+.flervalg__liste {
+  display: grid;
+  gap: var(--rom-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flervalg__del {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--rom-3);
+}
+
+.flervalg__ikon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: var(--kant) solid transparent;
+  border-radius: var(--runding-felt);
+  background: var(--status-flate, var(--flate-hevet));
+  color: var(--status-blekk, var(--blekk));
+}
+
+.flervalg__del[data-del='delvis'] .flervalg__ikon {
+  border-color: var(--status-blekk, var(--linje));
+  border-style: dashed;
+  background: none;
+}
+
+.flervalg__hva {
+  display: grid;
+  gap: var(--rom-1);
+  padding-block-start: 0.2rem;
+  color: var(--blekk-sterk);
+  font: var(--vekt-normal) var(--tekst-ui) / var(--linjehoyde-ui) var(--skrift-ui);
+}
+
+.flervalg__navn {
+  color: var(--blekk);
+}
+
+.flervalg__meta {
+  color: var(--blekk);
+  font-size: var(--tekst-liten);
+}
+
+.flervalg__omfang {
+  display: flex;
+  margin-block-start: var(--rom-1);
+}
+
+.flervalg__omfang > * {
+  flex: 1;
+}
+
+.flervalg__omfang .trinnbryter {
+  font-size: var(--tekst-liten);
+}
+
+/* Bryteren fyller bredden, så «Valgte dager» og «Hele perioden» blir like store. */
+.flervalg__omfang .trinnbryter__spor {
+  flex: 1;
+}
+
 @media (max-width: 47.5em) {
   .flervalg {
     bottom: var(--rom-3);

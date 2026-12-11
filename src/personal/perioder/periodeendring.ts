@@ -14,7 +14,7 @@
  *   lagres ingenting: svaret er `foreldet` med planen regnet på nytt, og
  *   kalenderen og seriene hentes igjen.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DomainError } from '@delt/personal/commands'
 import { kanLagres, PERIODESPERRE, planenErUendret, planleggPeriode, beskrivPeriodeendring, type Periodeendring, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { entryAt } from '@delt/personal/rules'
@@ -42,6 +42,8 @@ export interface Periodeendringer {
   forhandsvis: (op: Periodeoperasjon, valg?: Periodevalg) => Periodeplan
   /** Lagrer planen som én endring med ett steg i Angre/Gjør om. */
   lagre: (plan: Periodeplan) => Promise<Periodelagring>
+  /** Statusseriene fra i dag planen regnes mot; `null` til de er hentet. */
+  serier: readonly Statusserie[] | null
 }
 
 const VENT = 'Vent til den forrige endringen er lagret.'
@@ -154,5 +156,5 @@ export function usePeriodeendring(): Periodeendringer {
     [forhandsvis],
   )
 
-  return { forhandsvis, lagre }
+  return useMemo(() => ({ forhandsvis, lagre, serier }), [forhandsvis, lagre, serier])
 }
