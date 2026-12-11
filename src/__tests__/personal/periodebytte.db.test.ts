@@ -221,7 +221,7 @@ describe('en annen status for hele perioden', () => {
 
 describe('flere periodeendringer som ett steg (flervalget)', () => {
   it('fjerner en serieperiode og en vakt hos to medarbeidere i én transaksjon, og angres og gjøres om i ett steg', async () => {
-    const [man, tir, ons, tor] = uke(mandag(49))
+    const [man, , ons, tor] = uke(mandag(49))
     await (await se(man, ons)).lagre((await se(man, ons)).plan({ art: 'sett', medarbeider: A(), status: S_ID.vacation, fra: man, til: ons }))
     await endre([{ medarbeider: B(), dato: tor, revisjon: null, status: S_ID.homeOffice }])
     const s = (await serieFra(A(), man))!
