@@ -1040,3 +1040,52 @@ describe('merknadsikonet (#891)', () => {
     expect(harMerknadsikon({ note: 'Fagmøte', time: tid, activity: 'r1:2026-12-29' })).toBe(true)
   })
 })
+
+describe('egen rad øverst (#901, MR)', () => {
+  /** Personene i radene i rekkefølge, og hvem som har `data-meg`. */
+  const rekkefolge = () =>
+    [...document.querySelectorAll<HTMLTableRowElement>('tbody tr')]
+      .map((r) => ({ id: r.querySelector<HTMLElement>('[data-mal-person]')?.dataset.malPerson ?? (r.classList.contains('rutenett__skille') ? '—' : null), meg: r.hasAttribute('data-meg') }))
+      .filter((r) => r.id)
+
+  it('megForst flytter bare egen medarbeider først og lar de andre stå som de sto', () => {
+    const folk = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+    expect(visning.megForst(folk, 'c').map((p) => p.id)).toEqual(['c', 'a', 'b'])
+    expect(visning.megForst(folk, 'b').map((p) => p.id)).toEqual(['b', 'a', 'c'])
+    expect(visning.megForst(folk, 'a').map((p) => p.id)).toEqual(['a', 'b', 'c'])
+    expect(visning.megForst(folk, 'x').map((p) => p.id)).toEqual(['a', 'b', 'c'])
+    expect(visning.megForst(folk, null).map((p) => p.id)).toEqual(['a', 'b', 'c'])
+    expect(visning.megForst(folk, 'c')).not.toBe(folk)
+  })
+
+  it('uka: egen rad øverst og merket, de andre i samme rekkefølge, og Tab og piltastene begynner der', () => {
+    const { ctx } = oppsett({ meg: 'f4', role: 'reader' })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    expect(rekkefolge()).toEqual(['f4', 'f1', 'f2', 'f3', 'f5'].map((id) => ({ id, meg: id === 'f4' })))
+    expect(celle('f4', UKA).dataset.rad).toBe('0')
+    expect(celle('f1', UKA).dataset.rad).toBe('1')
+  })
+
+  it('uka: egen rad står øverst også når man selv er borte hele uken; de andre som er borte, står under skillet', () => {
+    const borte = (personId: string): CalendarEntry[] =>
+      ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'].map((date) => ({ id: `${personId}-${date}`, personId, date, statusId: S.away, ruleVersion: 1, series: `s-${personId}` }))
+    const { ctx } = oppsett({ meg: 'f3', registreringer: [...borte('f3'), ...borte('f2')] })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    expect(rekkefolge().map((r) => r.id)).toEqual(['f3', 'f1', 'f4', 'f5', '—', 'f2'])
+    expect(rekkefolge()[0]!.meg).toBe(true)
+    expect(celle('f2', UKA).dataset.rad).toBe('4')
+  })
+
+  it('tidslinjen: egen rad øverst og merket; skjult egen rad gir ingen merket rad', () => {
+    const p = tidslinjevindu(I_DAG)
+    const { ctx } = oppsett({ meg: 'f2' })
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
+    expect(rekkefolge()).toEqual(['f2', 'f1', 'f3', 'f4', 'f5'].map((id) => ({ id, meg: id === 'f2' })))
+    expect(celle('f2', I_DAG).dataset.rad).toBe('0')
+    cleanup()
+    const skjult = oppsett({ meg: 'f2', skjult: ['f2'] })
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={skjult.ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
+    expect(rekkefolge().map((r) => r.id)).toEqual(['f1', 'f3', 'f4', 'f5'])
+    expect(document.querySelector('tr[data-meg]')).toBeNull()
+  })
+})

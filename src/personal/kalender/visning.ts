@@ -152,6 +152,16 @@ export function periodefolk(state: PlannerState, fra: IsoDate, til: IsoDate, tod
 }
 
 /**
+ * Egen rad øverst (#901): medarbeiderne med `meg` (den innloggede, eller den
+ * simulerte i «Vis som») først, ellers i samme rekkefølge. Bare når `meg` er
+ * blant dem, så filtrene gjelder som for andre.
+ */
+export function megForst<T extends { id: string }>(folk: readonly T[], meg: string | null): T[] {
+  const i = meg ? folk.findIndex((p) => p.id === meg) : -1
+  return i <= 0 ? [...folk] : [folk[i]!, ...folk.slice(0, i), ...folk.slice(i + 1)]
+}
+
+/**
  * Statusen slik den het og så ut dagen (`rules`: regelsettet som gjaldt da),
  * med dagens oppsett bare for en status det ikke hadde. Den samme i cellen,
  * i dagslisten, i månedskortet og i statusboblen.
