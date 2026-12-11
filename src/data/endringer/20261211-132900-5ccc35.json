@@ -1,0 +1,19 @@
+{
+  "id": "20261211-132900-5ccc35",
+  "semver": "minor",
+  "opprettet": "2026-12-11T13:29:00Z",
+  "sammendrag": "Escape avslutter «Velg flere», og mellomrom holdt nede flytter tidslinjen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Escape i «Velg flere» avslutter valget og tømmer det, som «Avslutt», uten å gå til forsiden. Ett trykk gjør én ting: først avbrytes et drag, så lukkes en boble eller meny, så avsluttes «Velg flere», og først da går Escape tilbake.",
+    "Et drag som avbrytes med Escape, endrer ingenting, og slipper du museknappen etterpå, åpnes ingenting.",
+    "Hold mellomromstasten nede i tidslinjen og dra hvor som helst i tabellen for å flytte den sidelengs, som med hånden i et tegneprogram. Ingenting i kalenderen endres eller åpnes mens du gjør det.",
+    "I tidslinjen åpner Enter statusboblen og velger i «Velg flere»; mellomrom gjør det ikke lenger der. I felt og knapper virker mellomrom som før."
+  ]
+}

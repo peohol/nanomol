@@ -518,7 +518,8 @@ const SIDE = 5
  * Piltaster, PageUp/PageDown, Home/End (Ctrl: første og siste celle) mellom
  * cellene i et rutenett (`data-rad`, `data-kol`). Hull i rutenettet (skjulte
  * dager, tomme plasser) hoppes over. Enter og mellomrom er knappens egne og
- * åpner boblen (A-KAL-09).
+ * åpner boblen (A-KAL-09); i tidslinjen er mellomrom håndverktøyet, og bare
+ * Enter åpner (`panorering.ts`, #899).
  */
 export function piltaster(e: React.KeyboardEvent<HTMLElement>) {
   if (e.altKey || e.metaKey || e.shiftKey) return

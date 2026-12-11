@@ -28,7 +28,9 @@ import { Flervalgslinje } from './Flervalgslinje'
 import { FlyttProvider } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
 import { Kalenderramme } from './Kalenderramme'
+import { useKalenderEscape } from './escape'
 import { useOmradetrykk } from './omradetrykk'
+import { usePanoreringsmodus } from './panorering'
 import { useLagring } from './redigering'
 import { useRett } from './rett'
 import { Statusboble } from './Statusboble'
@@ -270,6 +272,15 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     },
     [flervalg, kanVelge, rutenett, aktivPaa, state, rett, notify, bareLese, settSist, aktivitetsstatus],
   )
+  /** «Avslutt» i flervalgslinjen og Escape (#899): flervalget slås av, og utvalget tømmes. */
+  const avsluttFlervalg = useCallback(() => {
+    settFlervalg(false)
+    tomValg()
+  }, [tomValg])
+  // Escape avslutter flervalget etter drag og lag, før siden lukkes (`escape.ts`).
+  useKalenderEscape('flervalg', flervalg, avsluttFlervalg)
+  // Mellomrom holdt nede er håndverktøyet i tidslinjen (`panorering.ts`).
+  usePanoreringsmodus(rot, visning === 'tidslinje')
   // Et langt trykk med finger på en celle i flervalg er det samme som Shift+klikk der (A-FLT-01, #672).
   const omradetrykk = flervalg && harAnker
   useOmradetrykk(rot, omradetrykk, (el) => aapne(el.dataset.malPerson, el.dataset.malDato as IsoDate, el, { velg: true, omrade: true }))
@@ -419,7 +430,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
           onAapneDag={visning === 'uke' || visning === 'tidslinje' ? () => (settApen(null), til('dag', apen.dato)) : undefined}
         />
       ) : null}
-      {flervalg ? <Flervalgslinje valgte={valgte} tom={tomValg} avslutt={() => (settFlervalg(false), tomValg())} forlop={forlop} vises={vises} /> : null}
+      {flervalg ? <Flervalgslinje valgte={valgte} tom={tomValg} avslutt={avsluttFlervalg} forlop={forlop} vises={vises} /> : null}
     </div>
   )
 }

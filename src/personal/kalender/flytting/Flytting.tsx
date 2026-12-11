@@ -31,6 +31,9 @@ import { useKalender } from '../Kalenderdata'
 import { endringsmelding } from '../meldingstekst'
 import { useRett } from '../rett'
 import { dato } from '../visning'
+import { skrivesIFelt } from '../../../hooks/useKeyboard'
+import { meldPaaEscape } from '../escape'
+import { erPanoreringstast, panorererNa } from '../panorering'
 import { useAktivitetsflate } from '../../aktiviteter/kalender/flate'
 import {
   aktivitetsstart,
@@ -392,6 +395,8 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     let rulling = 0
     let topp = 0
     let hindreKlikk = 0
+    /** Draget ble avbrutt med Escape mens knappen var nede: klikket når den slippes, åpner ingenting. */
+    let etterEscape = false
 
     const tegn = () => {
       const naa = performance.now()
@@ -498,7 +503,10 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     }
 
     const ned = (e: PointerEvent) => {
+      etterEscape = false
       if (e.button !== 0 || dra || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
+      // Med håndverktøyet (mellomrom holdt) panorerer trykket tidslinjen og flytter ingenting (#899).
+      if (panorererNa()) return
       // Mens et mål velges med tastatur eller valgene står åpne, er et trykk et valg, ikke et nytt drag.
       if (live.current.dialog || lag.current?.dataset.modus === 'tast') return
       // I flervalg med en valgt startcelle er et langt trykk med finger et områdevalg (`omradetrykk.ts`), ikke et drag.
@@ -533,6 +541,10 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       flyttTil(spissFor({ x: e.clientX, y: e.clientY }, dra.beroring))
     }
     const opp = (e: PointerEvent) => {
+      if (etterEscape) {
+        etterEscape = false
+        hindreKlikk = performance.now() + 400
+      }
       if (trykk) {
         // Et klikk uten drag: går videre til cellen, som åpner boblen.
         clearTimeout(trykk.timer)
@@ -560,13 +572,12 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
         hindreKlikk = 0
       }
     }
-    const tastNed = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && dra) {
-        e.preventDefault()
-        e.stopPropagation()
-        avbrutt()
-      }
-    }
+    // Escape avbryter draget før alt annet (`escape.ts`, nivået `drag`).
+    const avmeld = meldPaaEscape('drag', () => {
+      if (!dra) return false
+      avbrutt()
+      etterEscape = true
+    })
     // Vanlig berøringsrulling til draget har begynt; deretter ruller bare kanten.
     const hindreRull = (e: TouchEvent) => {
       if (dra && e.cancelable) e.preventDefault()
@@ -580,7 +591,6 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     window.addEventListener('pointercancel', avbrutt)
     window.addEventListener('blur', avbrutt)
     window.addEventListener('click', klikk, true)
-    window.addEventListener('keydown', tastNed, true)
     document.addEventListener('touchmove', hindreRull, { passive: false })
     document.addEventListener('contextmenu', meny)
     return () => {
@@ -591,7 +601,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('pointercancel', avbrutt)
       window.removeEventListener('blur', avbrutt)
       window.removeEventListener('click', klikk, true)
-      window.removeEventListener('keydown', tastNed, true)
+      avmeld()
       document.removeEventListener('touchmove', hindreRull)
       document.removeEventListener('contextmenu', meny)
     }
@@ -666,14 +676,16 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       const r = el.getBoundingClientRect()
       fn.current.slipp(kilde, m, punkt ?? { x: r.left + r.width / 2, y: r.bottom }, !punkt)
     }
+    // Escape avbryter flyttingen før alt annet (`escape.ts`, nivået `drag`), også med fokus på «Avbryt», men ikke
+    // mens valgene står åpne (da lukker den dem, lagstakken) eller fokus står i et felt.
+    const avmeld = meldPaaEscape('drag', () => {
+      if (live.current.dialog || skrivesIFelt()) return false
+      avslutt()
+      settKunngjoring('Flyttingen er avbrutt. Ingenting er endret.')
+    })
     const tastNed = (ev: KeyboardEvent) => {
       if (live.current.dialog || ev.ctrlKey || ev.metaKey || ev.altKey || iSkrivefelt(ev.target)) return
-      if (ev.key === 'Escape') {
-        ev.preventDefault()
-        ev.stopPropagation()
-        avslutt()
-        settKunngjoring('Flyttingen er avbrutt. Ingenting er endret.')
-      } else if (erPiltast(ev.key)) {
+      if (erPiltast(ev.key)) {
         ev.preventDefault()
         ev.stopPropagation()
         const alle = alleMal()
@@ -687,7 +699,8 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
                 ev.key,
               )
         if (alle[neste] && neste !== her) velg(alle[neste]!.el, true)
-      } else if ((ev.key === 'Enter' || ev.key === ' ') && tastMal.current) {
+      } else if ((ev.key === 'Enter' || (ev.key === ' ' && !erPanoreringstast(ev))) && tastMal.current) {
+        // I tidslinjen er mellomrom håndverktøyet (#899); der slipper bare Enter.
         ev.preventDefault()
         ev.stopPropagation()
         slippHer(tastMal.current)
@@ -695,7 +708,8 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     }
     const klikk = (ev: MouseEvent) => {
       const m = malFra(ev.target as Element)
-      if (!m || live.current.dialog) return
+      // Et klikk med håndverktøyet (mellomrom holdt, #899) slipper ikke.
+      if (!m || live.current.dialog || panorererNa()) return
       ev.preventDefault()
       ev.stopPropagation()
       velg(m.el, false)
@@ -719,6 +733,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     window.addEventListener('scroll', plasser, true)
     window.addEventListener('resize', plasser)
     return () => {
+      avmeld()
       rot.removeAttribute('data-velger-mal')
       if (lag.current?.dataset.modus === 'tast') delete lag.current.dataset.modus
       tastMal.current?.removeAttribute('data-tastmal')
