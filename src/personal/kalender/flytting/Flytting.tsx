@@ -426,7 +426,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       visMal(malVed(p, dra?.kilde))
     }
 
-    /** Rull nær kanten av rullefeltet under spissen (vannrett i helåret) og vinduet. */
+    /** Rull nær kanten av rullefeltet under spissen (vannrett i tidslinjen) og vinduet. */
     const rull = () => {
       if (!dra) return
       const p = anim.spiss
@@ -503,7 +503,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       if (live.current.dialog || lag.current?.dataset.modus === 'tast') return
       // I flervalg med en valgt startcelle er et langt trykk med finger et områdevalg (`omradetrykk.ts`), ikke et drag.
       if (e.pointerType === 'touch' && (e.target as Element).closest?.('[data-omradetrykk]')) return
-      // Med mus eller penn i årets medarbeiderrader er et drag en periodegest (`periodegester/`), ikke en flytting av én dag.
+      // Med mus eller penn i tidslinjens medarbeiderrader er et drag en periodegest (`periodegester/`), ikke en flytting av én dag.
       if (e.pointerType !== 'touch' && (e.target as Element).closest?.('[data-periodegester]')) return
       const k = kildeFra(e.target as Element)
       if (!k || fn.current.flyttesperre(k.kilde)) return

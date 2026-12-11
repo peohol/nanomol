@@ -19,7 +19,7 @@
  *   feilen står til da (K-KON-5).
  * - Hele kalenderen (`Kalender`) over de samme dataene: flervalget med
  *   Ctrl/Cmd+klikk og Shift+klikk, dobbeltklikk som bare velger i flervalg,
- *   prikken for merknad og tid i helår og radene for medarbeidere med
+ *   prikken for merknad og tid i tidslinjen og radene for medarbeidere med
  *   medlemskap som begynner eller slutter utenfor perioden (A-FLT-01,
  *   A-BOB-04, A-MRK-03, A-KAL-08).
  * - Varselet om en udekket vakt kommer når endringen er lagret, og «Angre» i
@@ -1674,12 +1674,12 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await u.click(screen.getByRole('button', { name: 'Forrige' }))
       await waitFor(() => expect(valgt()).toEqual(['a|2026-12-01']))
 
-      // Helår etter et valg i uka: ankeret glemmes ved byttet, så Shift+klikk velger bare cellen.
+      // Tidslinjen etter et valg i uka: ankeret glemmes ved byttet, så Shift+klikk velger bare cellen.
       await u.keyboard('{Control>}')
       await u.click(rute('a', '2026-12-02'))
       await u.keyboard('{/Control}')
-      await u.keyboard('å')
-      await waitFor(() => expect(document.querySelector('.rutenett--helar')).not.toBeNull())
+      await u.keyboard('l')
+      await waitFor(() => expect(document.querySelector('.rutenett--tidslinje')).not.toBeNull())
       await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
       await u.keyboard('{Shift>}')
       await u.click(rute('b', '2026-12-04'))
@@ -1941,7 +1941,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
     })
   })
 
-  describe('helår', () => {
+  describe('tidslinjen', () => {
     it('en status med merknad eller klokkeslett har en synlig prikk; uten har den ingen, og forklaringen står', async () => {
       lagret('a', '2026-12-02', S.duty1)
       lagret('a', '2026-12-03', S.homeOffice)
@@ -1949,8 +1949,8 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       db.celler.get('2026-12-02|a')!.entry.note = 'Rom 2'
       db.celler.get('2026-12-03|a')!.entry.time = { start: 8 * 60, end: 12 * 60 }
       const u = await visKalender()
-      await u.keyboard('å')
-      await waitFor(() => expect(document.querySelector('.rutenett--helar')).not.toBeNull())
+      await u.keyboard('l')
+      await waitFor(() => expect(document.querySelector('.rutenett--tidslinje')).not.toBeNull())
       await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
       const prikk = (p: string, dag: string) => !!rute(p, dag).querySelector('.statusmerke__prikk')
       expect([prikk('a', '2026-12-02'), prikk('a', '2026-12-03'), prikk('b', '2026-12-04')]).toEqual([true, true, false])
@@ -1980,7 +1980,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await tilVisning(u, 'm', '.maned')
       expect(document.querySelector('.mkort')?.textContent).toContain('Syntetisk b')
       expect(markeringer()).toBe(0)
-      await tilVisning(u, 'å', '.rutenett--helar')
+      await tilVisning(u, 'l', '.rutenett--tidslinje')
       expect(markeringer()).toBe(0)
       await tilVisning(u, 'd', '.dagvisning')
       expect(markeringer()).toBe(0)
@@ -1997,7 +1997,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await tilVisning(u, 'm', '.maned')
       expect([...document.querySelectorAll<HTMLElement>('.maned__dag[data-udekket]')].map((el) => el.dataset.malDato)).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
       expect(document.querySelectorAll('.mkort--udekket').length).toBe(6)
-      await tilVisning(u, 'å', '.rutenett--helar')
+      await tilVisning(u, 'l', '.rutenett--tidslinje')
       expect([...document.querySelectorAll<HTMLElement>('th[data-udekket]')].map((el) => el.dataset.datoHode)).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
       await tilVisning(u, 'd', '.dagvisning')
       expect(document.querySelector('.dag__udekket')).not.toBeNull()
@@ -2068,12 +2068,13 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await tilVisning(u, 'u', '.rutenett--uke')
     })
 
-    it('Å bytter til året (som heter «År»), og H bytter ikke lenger visning (#686)', async () => {
+    it('L bytter til tidslinjen (#894), og verken Å eller H bytter visning (#686)', async () => {
       const u = await visKalender()
       await u.keyboard('h')
-      expect(document.querySelector('.rutenett--helar')).toBeNull()
-      await tilVisning(u, 'å', '.rutenett--helar')
-      expect(screen.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')).toBe('År')
+      await u.keyboard('å')
+      expect(document.querySelector('.rutenett--tidslinje')).toBeNull()
+      await tilVisning(u, 'l', '.rutenett--tidslinje')
+      expect(screen.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')).toBe('Tidslinje')
     })
 
     /** Valgene i visningsvelgeren (dagsvisningen har egne trinnbrytere for inndeling og sortering). */
@@ -2084,7 +2085,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       try {
         await visKalender()
         expect(document.querySelector('.hurtigtast')).toBeNull()
-        expect(visningsvalg().map((v) => v.textContent)).toEqual(['D', 'M', 'Å'])
+        expect(visningsvalg().map((v) => v.textContent)).toEqual(['D', 'M', 'L'])
       } finally {
         vi.unstubAllGlobals()
         localStorage.removeItem('far:hurtigtaster')
@@ -2103,7 +2104,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
           ['Dag', 'D'],
           ['Uke', 'U'],
           ['Måned', 'M'],
-          ['År', 'Å'],
+          ['Tidslinje', 'L'],
         ])
         // Ingen egne merker ved siden av velgeren lenger.
         expect(document.querySelectorAll('.hurtigtast')).toHaveLength(5)
@@ -2195,12 +2196,12 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
     })
 
     /** Bytter visning med tasten og venter til den er tegnet og hentet. */
-    async function tilVisning(u: ReturnType<typeof userEvent.setup>, tast: 'd' | 'u' | 'm' | 'å', klasse: string) {
+    async function tilVisning(u: ReturnType<typeof userEvent.setup>, tast: 'd' | 'u' | 'm' | 'l', klasse: string) {
       await u.keyboard(tast)
       await waitFor(() => expect(document.querySelector(klasse)).not.toBeNull())
       await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
     }
-    /** Det cellen sier i hver av de fire visningene: navnet i uke og helår, raden i dagen, kortet i måneden. */
+    /** Det cellen sier i hver av de fire visningene: navnet i uke og tidslinjen, raden i dagen, kortet i måneden. */
     async function iAlleVisninger(u: ReturnType<typeof userEvent.setup>, personId: string, dag: string) {
       const tekst = () => rute(personId, dag).getAttribute('aria-label') ?? rute(personId, dag).textContent ?? ''
       const ut: Record<string, string> = { uke: tekst() }
@@ -2208,13 +2209,13 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       ut.dag = rute(personId, dag).textContent ?? ''
       await tilVisning(u, 'm', '.mkort, .mklynge')
       ut.maned = tekst()
-      await tilVisning(u, 'å', '.rutenett--helar')
-      ut.helar = tekst()
+      await tilVisning(u, 'l', '.rutenett--tidslinje')
+      ut.tidslinje = tekst()
       return ut
     }
 
     it('en registrering etter at medlemskapet er slutt, står med samme status i alle fire visningene og dekker ingenting', async () => {
-      // d sluttet 27. januar; Borte 16. februar står likevel, i uka, dagen, måneden og helåret.
+      // d sluttet 27. januar; Borte 16. februar står likevel, i uka, dagen, måneden og tidslinjen.
       lagret('d', '2027-02-16', S.away)
       const u = await visKalender(medPerioder())
       await tilUka(u, 11)
@@ -2235,7 +2236,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
         ],
       }
       const u = await visKalender({ ...g, medarbeidere: [...g.medarbeidere, e, { ...medarbeider('c'), aktivFra: '2027-06-01' }] })
-      await tilVisning(u, 'å', '.rutenett--helar')
+      await tilVisning(u, 'l', '.rutenett--tidslinje')
       await u.click(screen.getByRole('button', { name: 'Neste' }))
       await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
       expect(rute('e', '2027-03-10').getAttribute('aria-label')).toContain('Ikke aktiv')

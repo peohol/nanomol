@@ -1,7 +1,7 @@
 /**
  * Dagslista (§10.4): alle aktivitetene på en dag med beskrivelsene
  * (`Aktivitetsrad`), åpnet fra en samlet indikator i uka, måneden eller
- * helåret. Hver aktivitet åpnes i aktivitetsvinduet (redigering eller
+ * tidslinjen. Hver aktivitet åpnes i aktivitetsvinduet (redigering eller
  * lesevisning etter rettighetene, §10.1), og en ny kan lages for dagen.
  */
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'

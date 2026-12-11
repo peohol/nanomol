@@ -9,7 +9,7 @@ rollegrenser, fasiter og akseptkrav står. Akseptmatrisen er
 [personal-akseptmatrise.md](personal-akseptmatrise.md).
 
 Gjentakelsesdialogene, aktivitetsflatene, aktivitetseditoren og den bredere
-årsvisningen står i [personal-aktiviteter.md](personal-aktiviteter.md) §2–4
+tidslinjen (tidligere årsvisningen) står i [personal-aktiviteter.md](personal-aktiviteter.md) §2–4
 og §10; de bevarer arbeidsflytene og designvedtakene her.
 
 ## 1. Retning
@@ -24,7 +24,7 @@ føres inn her.
 - **Svært kort, enkel tekst** (Peder 27.11.2026): ingen innledning når
   valget sier seg selv; knappen sier hva som skjer; under et valg står bare
   én konsekvens, eller hvorfor valget ikke går.
-- **Samme mekanismer i dag, uke, måned og helår** (Peder 27.11.2026): slipp,
+- **Samme mekanismer i dag, uke, måned og tidslinjen** (Peder 27.11.2026): slipp,
   valgbobler, statusbobler, forklaringer, datoetiketter og slippmål er
   felles, så samme handling oppfører seg likt i alle visninger.
 - Slå sammen statusene Fri og Ferie til **Ferie**, med solikon. Ferie betyr
@@ -82,8 +82,8 @@ føres inn her.
   («Kari P.»); begynner også etternavnene på samme bokstav, står hele navnet.
   Regelen (`kortnavn` i `visning.ts`) regnes blant alle medarbeiderne i
   visningens periode, på forsiden blant alle i planen. Skjermlesere får alltid
-  hele navnet; i uke og år står det også i forklaringen ved navnet når det
-  synlige er kortere (i året alltid).
+  hele navnet; i uke og tidslinjen står det også i forklaringen ved navnet når det
+  synlige er kortere (i tidslinjen alltid).
 - **Sammenhengende statuser** (Peder 9.12.2026, #843,
   [personal-aktiviteter.md](personal-aktiviteter.md) §14): fravær over
   flere dager er én periode, og visningene viser hvor lenge en status varer,
@@ -117,7 +117,7 @@ føres inn her.
     står Fra og Til som kan endres, og foten har bare «Lagre periode». Dagens
     eget klokkeslett og merknad, og «Til stede» eller en annen status bare
     denne dagen, står i «Denne dagen».
-  - *Én inngang:* boblen, dra, håndtakene og markeringen i året bruker den
+  - *Én inngang:* boblen, dra, håndtakene og markeringen i tidslinjen bruker den
     samme planen og det samme vinduet (`apnePeriodeendring`). Uten konflikt
     lagres det med en gang, uten dialog; mens datoene hentes, ventes det
     stille. Markering av tomme dager åpner
@@ -146,8 +146,8 @@ føres inn her.
     leses opp, og aldri på «Bekreft …», så ett Enter tar ingen vakter.
   - Er kalenderen endret når valget lagres, vises den nye planen med «Kalenderen
     er endret mens du så på dette» og valgene tas på nytt.
-  - *Gestene i året* (#860 del C, #863, A-PER-08; `kalender/periodegester/`),
-    bare med mus eller penn i medarbeiderradene. Det eneste som fanger
+  - *Gestene i tidslinjen* (#860 del C, #863, A-PER-08; `kalender/periodegester/`),
+    bare med mus eller penn i medarbeiderradene, også over årsskiftet (#894). Det eneste som fanger
     blikket, er målebåndet: en svart markørlinje ved den nye starten (eller
     kanten som dras) og en datolapp i blekk med datoene og antall dager, og
     under dem det som skjer («Fra før: Undervisning 18. des.», «Slås sammen
@@ -165,7 +165,7 @@ føres inn her.
     i «Velg flere», med Shift/Ctrl holdt nede og mens en dialog står); den
     samme avgjørelsen gir pekeren og gesten. Esc avbryter, og
     forhåndsvisningen står til slippet er lagret eller avbrutt.
-  - I dag, uke, år og på forsiden gjelder slutten («t.o.m. …») og pillene
+  - I dag, uke, tidslinjen og på forsiden gjelder slutten («t.o.m. …») og pillene
     alle statuser, også vakter som er registrert dag for dag.
 - Alle flater fungerer på PC og mobil, i lyst og mørkt tema, med tastatur
   og berøring; ingen dekorative statusanimasjoner; presisjonsmarkøren ved flytting beholdes.
@@ -267,7 +267,7 @@ føres inn her.
   følger fagmiljøets regler også i helger og helligdager; filteret styrer
   bare visning. Fagmiljø kan ha annen standard.
 - Tomme plasser og upubliserte dager (Peder 1.12.2026, #672, P7c), likt
-  i dag, uke, måned, helår og på forsiden:
+  i dag, uke, måned, tidslinjen og på forsiden:
 
   | Situasjon | Kollega | Vaktplanansvarlig / lokal administrator |
   |---|---|---|
@@ -305,15 +305,15 @@ føres inn her.
   slipp som før.
 - Med «Vis hurtigtaster» (den eksisterende innstillingen) står tastene
   diskret ved kontrollene: T ved «I dag», og inni hvert valg i
-  visningsvelgeren («Dag [D]», «Uke [U]», «Måned [M]», «År [Å]»), så det er
+  visningsvelgeren («Dag [D]», «Uke [U]», «Måned [M]», «Tidslinje [L]»), så det er
   tydelig hvilken tast som hører til hvilket valg (Peder 2.12.2026, #686). På
   smale flater står ingen tastemerker; der er merket i velgeren selve
-  forbokstaven. Forrige/Neste, Angre og Gjør om har tastene i navnet eller
+  tasten (forbokstaven, og L for Tidslinje). Forrige/Neste, Angre og Gjør om har tastene i navnet eller
   forklaringen (P7c). Ingen ny innstilling og ingen faste forklaringer.
-- Helårsvisningen heter «År» i grensesnittet, med Å som hurtigtast; H bytter
-  ikke lenger visning (Peder 2.12.2026, #686).
+- Tidslinjen erstatter årsvisningen (Peder 11.12.2026, #894). Den har L som
+  hurtigtast, fordi T er «I dag»; verken Å eller H bytter visning.
 - I dag (og T) åpner/ruller/fokuserer **selve datoen**, ikke bare perioden;
-  vis dagen om den ellers skjules. I helår ligger dagens celle synlig til
+  vis dagen om den ellers skjules. I tidslinjen ligger dagens celle synlig til
   høyre for fast navnekolonne. Bevar valgt medarbeiderrad der mulig.
 
 ### Dag
@@ -353,7 +353,7 @@ føres inn her.
   helgen skjult, søndag med den vist), følger konturen rammens runding i
   hjørnene. Datopillen beholder fargene sine ved pekeren og fokus (bare
   understreking), så teksten er lesbar i begge temaer (Peder 4.12.2026, #701
-  §10.4, A-AKT-UX-07). Den samme konturen gjelder datokolonnen i året.
+  §10.4, A-AKT-UX-07). Den samme konturen gjelder datokolonnen i tidslinjen.
 - De som er fraværende alle arbeidsdagene i uka, står nederst under «Borte
   hele uken»; bare «Ønske om fri» flytter ingen (#843).
 
@@ -408,18 +408,54 @@ føres inn her.
   Merknader følger respektive vakt, ikke bare teksten mellom personer.
 - Slipp rett på en annens status er et forsøk på å bytte de to statusene
   (Peder 27.11.2026); slipp ellers på en dato flytter personen med statusen.
-- Slippet tolkes likt i dag, uke, måned og helår (Peder 27.11.2026). Et
+- Slippet tolkes likt i dag, uke, måned og tidslinjen (Peder 27.11.2026). Et
   slipp på egen rad en annen dag, eller rett på en annens samme vakt en
   annen dag, der vakten er tatt, gir de samme valgene som i måneden
   («Bytt vaktdager» / «X overtar vakten til Y»); det erstatter den tidligere
-  avvisningen i uke og helår. Et slipp i en tredje persons tomme celle der
+  avvisningen i uke og tidslinjen. Et slipp i en tredje persons tomme celle der
   vakten er tatt, avvises fortsatt med årsak; ingen vakt overtas lydløst.
 
-### År (helårsvisningen)
+### Tidslinje
 
-- Helg/helligdag-filter og I dag som over. Hurtigknapper for måneder som
-  i den eksisterende v0.11-prototypen. Ingen «Gå til dato»; riktig dato
-  er enkel å finne uten (Peder 30.11.2026, #652).
+Tidslinjen (Peder 11.12.2026, #894) er én sammenhengende, kompakt matrise
+uten start og slutt. Arbeidsplanleggingen er kontinuerlig, så årsskiftet er
+ingen barriere for navigering eller redigering. Den erstatter årsvisningen,
+som viste ett arbeidsår og stanset ved endene.
+
+- Rulling: sømløst sidelengs bakover og fremover over årsskiftene. Bare
+  noen måneder rundt det som vises, tegnes (`tidslinjevindu.ts`: tre måneder
+  bak og seks foran det synlige), og månedene rundt hentes på forhånd.
+  Vinduet flyttes når det synlige er mindre enn to måneder fra en ende, og
+  først når det som trengs, er hentet, så «Henter kalenderen» ikke kommer under rullingen.
+  Dagen ved venstre kant står der den sto når vinduet flyttes, når Helg
+  skjules eller vises, når en status endres og når en annen endrer
+  kalenderen, så nye datoer kommer til uten synlige hopp.
+- Den synlige dagen er dagen litt til høyre for navnekolonnen: en dato man
+  går til, rulles dit, utenfor sonen der et drag ruller tidslinjen, så
+  starten av en periode der kan dras. Vinduet regnes ut fra begge kantene av
+  det synlige i hver bilderute mens det rulles, så det flyttes før det
+  synlige når en ende, også med hjulet uten pauser, på brede skjermer, med
+  helgen skjult og zoomet ut. Årstallet i
+  hjørnet og hurtignavigasjonen følger den mens det rulles, og når
+  rullingen stopper, blir den kalenderens valgte dato: tittelen, «I dag»,
+  de andre visningene og en ny innlasting av appen åpner der man er.
+- Kalenderhodet: årstallet står i hjørnet over navnekolonnen, i
+  overskriftsskriften, og ruller kort inn når året skifter (uten bevegelse
+  med redusert bevegelse). Januar har årstallet i månedsoverskriften
+  («Januar 2027»), de andre månedene bare navnet. Årsskiftet er en diskret
+  loddrett linje (`aarsskifte`) foran årets første viste dag, gjennom
+  overskriftene, aktivitetsraden og medarbeiderradene, i lyst og mørkt tema.
+- Hurtignavigasjonen: en årsvelger (‹ 2026 ›, «Forrige år (2025)» / «Neste
+  år (2027)») som bare bytter året i valget, og tolv månedsknapper («Gå til
+  mars 2027») som ruller dit, mykt når måneden alt er tegnet. Måneden som
+  vises, er fylt (`aria-current="date"`), og denne måneden har
+  aksentstreken. På smale flater bryter knappene linjen uten at siden
+  ruller sidelengs. «I dag» (T) er uendret. Ingen «Gå til dato» (Peder
+  30.11.2026, #652).
+- Forrige/Neste (og Alt+←/→) blar én måned: Neste til neste måneds første
+  dag, Forrige til denne månedens første viste dag eller måneden før
+  (erstatter årsskiftereglen fra #781).
+- Helg/helligdag-filter og I dag som over.
 - ISO-ukenummer venstrejustert i én celle som dekker alle viste dager i
   uken (segmenter ved nødvendige tabellgrenser viser riktig ukenummer);
   tydeligere ukegrenser, også med helg skjult. Måneden markeres bare med en
@@ -438,12 +474,12 @@ føres inn her.
 - Den nederste raden har kant også nederst, siden rullefeltet står under
   den (Peder 30.11.2026, #646).
 - Bredde (Peder 4.12.2026, #701, A-UX-ÅR-01, §10.4): bare selve
-  årsrutenettet bruker vinduets bredde, med appens sidemarg (`--rom-side`)
+  tidslinjen bruker vinduets bredde, med appens sidemarg (`--rom-side`)
   like stor til venstre og høyre. Den lukkede chatboblen og diskusjonsboblen
   står øverst og får ingen egen marg (rutenettet begynner under dem); et
   åpent chatpanel eller en åpen diskusjonsmeny tar plassen sin, og margen
   regnes fra dem.
-  Visningsvelgeren, filtrene, månedsknappene og resten av siden beholder
+  Visningsvelgeren, filtrene, hurtignavigasjonen og resten av siden beholder
   scenens standardbredde, og dag, uke og måned er uendret. Rutenettet
   ruller sidelengs inni rammen med navnene fast; siden ruller aldri
   sidelengs. Det blir aldri smalere enn scenen, så smale flater er som før.
@@ -465,19 +501,20 @@ føres inn her.
   (Peder 4.12.2026, #701 §10.4). Korte navn etter §2. Fullt
   navn tilgjengelig ved fokus/berøring/hovering. Bevar historiske rader,
   effektiv tegning og presist slipp ved vannrett rulling.
-- Visningsområdet (Peder 10.12.2026, #859, `arsskala.tsx`):
+- Visningsområdet (Peder 10.12.2026, #859, `tidslinjeskala.tsx`):
   - Radhøyden dras i et håndtak helt nederst, under rammen og rullefeltet.
     Bare radene for aktiviteter og medarbeidere blir høyere, fra dagens
     høyde (minst) til tre ganger den (mest). Tidsradene (måned, uke, dag)
     beholder høyden og står fast øverst når rutenettet ruller loddrett.
     Håndtaket kan også flyttes med piltastene, Home og End.
   - Zoom og panorering som i et videoredigeringsprogram: klikk og hold i
-    tidsradene og dra. Sidelengs flytter året (det følger pekeren), ned
+    tidsradene og dra. Sidelengs flytter tidslinjen (den følger pekeren), ned
     zoomer inn (bredere kolonner, opptil seks ganger) og opp zoomer ut til
     dagens bredde. Dagen man tok tak i, står under pekeren gjennom hele
-    draget, i alle retninger og på skrå (Peder 10.12.2026, #873); bare ved
-    endene av året, der det ikke er mer å rulle inn, glir den. Et klikk uten
-    bevegelse åpner måneden, uka eller dagen som før.
+    draget, i alle retninger og på skrå (Peder 10.12.2026, #873). Et klikk
+    uten bevegelse åpner måneden, uka eller dagen som før. Vinduet flyttes
+    ikke mens man zoomer, drar eller endrer en periode; det venter til
+    gesten er ferdig.
   - Begge huskes på enheten, ikke på kontoen.
 
 ## 5. Vaktfordeling: forslag direkte til publisering

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import './hjelp';
-import { addDays, addMonths, diffDays, eachDay, endOfMonth, holidayName, holidaysForYear, isIsoDate, isoWeek, parseTime, startOfWeek, todayIn, weekdayIndex, workYearRange } from '@delt/personal/dates';
+import { addDays, addMonths, diffDays, eachDay, endOfMonth, holidayName, holidaysForYear, isIsoDate, isoWeek, parseTime, startOfWeek, todayIn, weekdayIndex } from '@delt/personal/dates';
 
 describe('addDays', () => {
   it('går over månedsskifte', () => {
@@ -101,22 +101,6 @@ describe('norske helligdager 2026', () => {
     expect(holidayName('2027-03-28', 'no')).toBe('Første påskedag');
     expect(holidayName('2025-04-20', 'no')).toBe('Første påskedag');
     expect(holidayName('2024-03-31', 'no')).toBe('Første påskedag');
-  });
-});
-
-describe('workYearRange', () => {
-  it('kalenderår når arbeidsåret starter i januar', () => {
-    expect(workYearRange('2026-12-31', 1)).toEqual({ start: '2026-01-01', end: '2026-12-31', label: '2026' });
-    expect(workYearRange('2027-01-01', 1)).toEqual({ start: '2027-01-01', end: '2027-12-31', label: '2027' });
-  });
-  it('arbeidsår som starter i august', () => {
-    expect(workYearRange('2026-03-10', 8)).toEqual({ start: '2025-08-01', end: '2026-07-31', label: '2025/26' });
-    expect(workYearRange('2026-08-01', 8)).toEqual({ start: '2026-08-01', end: '2027-07-31', label: '2026/27' });
-    expect(workYearRange('2026-07-31', 8).start).toBe('2025-08-01');
-  });
-  it('arbeidsår som starter i mars dekker skuddagen', () => {
-    const r = workYearRange('2028-02-29', 3);
-    expect(r).toEqual({ start: '2027-03-01', end: '2028-02-29', label: '2027/28' });
   });
 });
 

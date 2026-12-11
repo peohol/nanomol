@@ -1,5 +1,5 @@
 /**
- * Visningene i kalenderen (dag, uke, måned og helår): rutenettet, cellene,
+ * Visningene i kalenderen (dag, uke, måned og tidslinjen): rutenettet, cellene,
  * statusmerkene, dekningen og markeringen av i dag og inneværende uke,
  * overført fra prototypen (`design/app/app.css`) på OUSFARs tokens. Statusenes
  * toner og verktøylinjen står i `kalender.css`.
@@ -18,22 +18,22 @@
   /* Navnene på medarbeiderne: betydelig mindre enn brødteksten i dagsvisningen, litt mindre i uka (#668). */
   --kal-navn-dag: var(--tekst-ui);
   --kal-navn-uke: var(--tekst-ingress);
-  --kal-helar-celle: 1.75rem;
-  /* Dagens bredde i året uten zoom: så bred at «+» for en aktivitet får plass, som før zoomen (#859). */
-  --kal-helar-kol-standard: 2.125rem;
-  --kal-helar-mnd: 2rem;
-  --kal-helar-uke: 1.375rem;
-  /* Luften på hver side av det brede årsrutenettet: appens sidemarg (#701). */
-  --kal-helar-sidemarg: var(--rom-side);
+  --kal-tidslinje-celle: 1.75rem;
+  /* Dagens bredde i tidslinjen uten zoom: så bred at «+» for en aktivitet får plass, som før zoomen (#859). */
+  --kal-tidslinje-kol-standard: 2.125rem;
+  --kal-tidslinje-mnd: 2rem;
+  --kal-tidslinje-uke: 1.375rem;
+  /* Luften på hver side av den brede tidslinjen: appens sidemarg (#701). */
+  --kal-tidslinje-sidemarg: var(--rom-side);
   --kal-sikte: color-mix(in srgb, var(--aksent) 10%, transparent);
 }
 
-/* Uten peker står ikke «+» i årets aktivitetsrad (kalenderaktiviteter.css), så dagen er bare standardcellen bred. */
+/* Uten peker står ikke «+» i tidslinjens aktivitetsrad (kalenderaktiviteter.css), så dagen er bare standardcellen bred. */
 @media (hover: none) {
   /* Like spesifikk som tokenene over (`:root[data-tema='lyst']`), og står etter dem. */
   :root,
   :root[data-tema] {
-    --kal-helar-kol-standard: var(--kal-helar-celle);
+    --kal-tidslinje-kol-standard: var(--kal-tidslinje-celle);
   }
 }
 
@@ -43,12 +43,12 @@
   --kal-utenfor-strek: color-mix(in srgb, var(--linje-sterk) 45%, transparent);
 }
 
-/* --- Rutenettet (uke og helår) ---------------------------------------------------------------- */
+/* --- Rutenettet (uke og tidslinjen) ---------------------------------------------------------------- */
 .rutenett-ramme {
   position: relative;
   overflow: auto;
   max-width: 100%;
-  /* Rutenettet ruller her inne og gjør aldri siden bredere (helåret er mye bredere enn skjermen). */
+  /* Rutenettet ruller her inne og gjør aldri siden bredere (tidslinjen er mye bredere enn skjermen). */
   contain: inline-size;
   max-height: max(24rem, calc(100dvh - 14rem));
   border: var(--kant) solid var(--linje);
@@ -215,7 +215,7 @@ th[data-udekket] {
 }
 
 th[data-udekket] .kolhode__dato,
-th[data-udekket] .helar__dagknapp span,
+th[data-udekket] .tidslinje__dagknapp span,
 .maned__dag[data-udekket] .maned__tall {
   color: var(--alvorlig-blekk);
 }
@@ -376,9 +376,9 @@ td.utenfor,
 .maned__pluss:focus-visible,
 .maned__uke:focus-visible,
 .mkort:focus-visible,
-.helar__mndknapp:focus-visible,
-.helar__ukeknapp:focus-visible,
-.helar__dagknapp:focus-visible {
+.tidslinje__mndknapp:focus-visible,
+.tidslinje__ukeknapp:focus-visible,
+.tidslinje__dagknapp:focus-visible {
   outline: var(--fokusring) solid var(--aksent);
   outline-offset: -2px;
   position: relative;
@@ -452,7 +452,7 @@ td.utenfor,
   opacity: 0.3;
 }
 
-/* Kompakt: bare ikonet, i et avrundet kort inni cellen (helår). */
+/* Kompakt: bare ikonet, i et avrundet kort inni cellen (tidslinjen). */
 .statusmerke--kompakt {
   position: relative;
   justify-content: center;
@@ -463,7 +463,7 @@ td.utenfor,
   font-size: 0.75rem;
 }
 
-/* Helår: merknad, klokkeslett eller lås som en prikk i hjørnet, med en ring som skiller den fra fargen (A-MRK-03). */
+/* Tidslinjen: merknad, klokkeslett eller lås som en prikk i hjørnet, med en ring som skiller den fra fargen (A-MRK-03). */
 .statusmerke__prikk {
   position: absolute;
   top: 0.125rem;
@@ -497,8 +497,8 @@ td.utenfor,
   border-radius: var(--runding-merke);
 }
 
-/* Helåret: cellen ser tom ut; konturen kommer ved peker, fokus eller som slippmål. */
-.celle--helar .tilstede--kompakt {
+/* Tidslinjen: cellen ser tom ut; konturen kommer ved peker, fokus eller som slippmål. */
+.celle--tidslinje .tilstede--kompakt {
   opacity: 0;
 }
 
@@ -1016,7 +1016,7 @@ td.utenfor,
   color: var(--varsel);
 }
 
-/* I helåret står konfliktmerket i hjørnet, så kolonnen ikke blir bredere. */
+/* I tidslinjen står konfliktmerket i hjørnet, så kolonnen ikke blir bredere. */
 .statusmerke--kompakt .statusmerke__konflikt {
   position: absolute;
   top: -0.375rem;
@@ -1079,14 +1079,14 @@ td.utenfor,
   }
 }
 
-/* --- Helår --------------------------------------------------------------------------------- */
-.helar {
+/* --- Tidslinjen (#894) --------------------------------------------------------------------- */
+.tidslinje {
   display: flex;
   flex-direction: column;
   gap: var(--rom-3);
 }
 
-.helar__verktoy {
+.tidslinje__verktoy {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1094,26 +1094,94 @@ td.utenfor,
   gap: var(--rom-2) var(--rom-4);
 }
 
-.helar__hopp {
+/* Hurtignavigasjonen: årsvelgeren og månedene i det valgte året. */
+.tidslinje__hopp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+}
+
+.tidslinje__aarvalg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+}
+
+/* Året står i display-skriften med faste sifre, så pilene ikke flytter seg når det byttes. */
+.tidslinje__aarvalgtall {
+  min-width: 3.25rem;
+  color: var(--blekk);
+  font: var(--vekt-medium) 1.125rem / 1 var(--skrift-display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.tidslinje__maneder {
   display: flex;
   flex-wrap: wrap;
   gap: var(--rom-1);
 }
 
-.helar__hopp .filterpille {
+.tidslinje__maneder .filterpille {
   min-height: 2rem;
   padding: 0 var(--rom-3);
 }
 
-.helar__hopp [data-denne] {
+/* Denne måneden: aksentstreken under, som før. */
+.tidslinje__maneder [data-denne] {
   border-color: var(--aksent);
   color: var(--aksent);
   box-shadow: inset 0 -2px 0 var(--aksent);
 }
 
+/* Måneden som vises ved venstre kant: fylt, som et valgt filter. */
+.tidslinje__maneder [aria-current] {
+  border-color: var(--aksent);
+  background: var(--aksent-flate);
+  color: var(--aksent);
+}
+
 /*
- * Bare selve årsrutenettet bruker vinduets bredde (#701, A-UX-ÅR-01, §10.4):
- * like stor sidemarg til venstre og høyre (`--kal-helar-sidemarg`), regnet
+ * Årstallet i hjørnet over navnene: året ved venstre kant, nederst til venstre i hjørnet, i display-skriften.
+ * Når tidslinjen rulles inn i et annet år, ruller tallet kort inn ovenfra eller nedenfra (bare uten redusert bevegelse).
+ */
+.rutenett--tidslinje .rutenett__hjorne {
+  vertical-align: bottom;
+  text-align: left;
+  overflow: hidden;
+}
+
+.tidslinje__aar {
+  display: block;
+  padding: 0 0 var(--rom-1);
+  color: var(--blekk);
+  font: var(--vekt-halvfet) 1.25rem / 1 var(--skrift-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  animation: tidslinje-aar 180ms ease-out;
+}
+
+@keyframes tidslinje-aar {
+  from {
+    opacity: 0;
+    transform: translateY(35%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tidslinje__aar {
+    animation: none;
+  }
+}
+
+:root[data-bevegelse='redusert'] .tidslinje__aar {
+  animation: none;
+}
+
+/*
+ * Bare selve tidslinjen bruker vinduets bredde (#701, A-UX-ÅR-01, §10.4):
+ * like stor sidemarg til venstre og høyre (`--kal-tidslinje-sidemarg`), regnet
  * fra vinduets kanter. Den lukkede chatboblen og diskusjonsboblen står øverst
  * og får ikke en egen, ekstra marg; et åpent chatpanel eller en åpen
  * diskusjonsmeny tar plassen sin, og margen regnes fra dem. Verktøylinjene
@@ -1124,75 +1192,75 @@ td.utenfor,
  * (smale flater er uendret). Rullefeltet til vinduet regnes med i `100vw`, så
  * sidemargen blir et halvt rullefelt mindre, men like stor på begge sider og
  * aldri negativ. Rutenettet ruller fortsatt sidelengs inni rammen
- * (`contain: inline-size`), aldri siden. Flaten (`helar__flate`) holder
+ * (`contain: inline-size`), aldri siden. Flaten (`tidslinje__flate`) holder
  * rammen og høydehåndtaket under den (#859), og er det som plasseres.
  */
-.helar__flate {
-  --helar-chatpanel: 0px;
-  --helar-diskusjonspanel: 0px;
-  --helar-venstre: calc(var(--helar-chatpanel) + var(--kal-helar-sidemarg));
-  --helar-hoyre: calc(var(--helar-diskusjonspanel) + var(--kal-helar-sidemarg));
+.tidslinje__flate {
+  --tidslinje-chatpanel: 0px;
+  --tidslinje-diskusjonspanel: 0px;
+  --tidslinje-venstre: calc(var(--tidslinje-chatpanel) + var(--kal-tidslinje-sidemarg));
+  --tidslinje-hoyre: calc(var(--tidslinje-diskusjonspanel) + var(--kal-tidslinje-sidemarg));
 
   position: relative;
   align-self: center;
-  left: calc((var(--helar-venstre) - var(--helar-hoyre) - var(--chatplass, 0px) + var(--diskusjonsplass, 0px)) / 2);
-  width: max(100%, 100vw - var(--helar-venstre) - var(--helar-hoyre));
+  left: calc((var(--tidslinje-venstre) - var(--tidslinje-hoyre) - var(--chatplass, 0px) + var(--diskusjonsplass, 0px)) / 2);
+  width: max(100%, 100vw - var(--tidslinje-venstre) - var(--tidslinje-hoyre));
   max-width: none;
   /* Plass til høydehåndtaket under rammen, under det vannrette rullefeltet. */
-  padding-bottom: var(--helar-handtak);
-  --helar-handtak: 0.75rem;
+  padding-bottom: var(--tidslinje-handtak);
+  --tidslinje-handtak: 0.75rem;
 }
 
-:root[data-chatmeny='apen'] .helar__flate {
-  --helar-chatpanel: var(--chatplass, 0px);
+:root[data-chatmeny='apen'] .tidslinje__flate {
+  --tidslinje-chatpanel: var(--chatplass, 0px);
 }
 
-:root[data-diskusjonsmeny='apen'] .helar__flate {
-  --helar-diskusjonspanel: var(--diskusjonsplass, 0px);
+:root[data-diskusjonsmeny='apen'] .tidslinje__flate {
+  --tidslinje-diskusjonspanel: var(--diskusjonsplass, 0px);
 }
 
 /*
- * Visningsområdet (#859, `arsskala.tsx`): radhøyden og kolonnebredden er faktorer av standardcellen, satt på
- * rammen. Bare radene for aktiviteter og medarbeidere blir høyere (`--kal-helar-rad`); tidsradene øverst beholder
- * høyden og står fast når rutenettet ruller loddrett. Dagene blir bredere med zoomen (`--kal-helar-kol`).
+ * Visningsområdet (#859, `tidslinjeskala.tsx`): radhøyden og kolonnebredden er faktorer av standardcellen, satt på
+ * rammen. Bare radene for aktiviteter og medarbeidere blir høyere (`--kal-tidslinje-rad`); tidsradene øverst beholder
+ * høyden og står fast når rutenettet ruller loddrett. Dagene blir bredere med zoomen (`--kal-tidslinje-kol`).
  */
-.helar__ramme {
-  --helar-hoyde: 1;
-  --helar-bredde: 1;
-  --kal-helar-rad: calc(var(--kal-helar-celle) * var(--helar-hoyde));
-  --kal-helar-kol: calc(var(--kal-helar-kol-standard) * var(--helar-bredde));
+.tidslinje__ramme {
+  --tidslinje-hoyde: 1;
+  --tidslinje-bredde: 1;
+  --kal-tidslinje-rad: calc(var(--kal-tidslinje-celle) * var(--tidslinje-hoyde));
+  --kal-tidslinje-kol: calc(var(--kal-tidslinje-kol-standard) * var(--tidslinje-bredde));
 }
 
 /* Håndtaket ligger helt under rammen, ikke over kanten og rullefeltet. */
-.helar__flate > .kanthandtak[data-kant='bunn'] {
-  --kanthandtak-treff: var(--helar-handtak);
+.tidslinje__flate > .kanthandtak[data-kant='bunn'] {
+  --kanthandtak-treff: var(--tidslinje-handtak);
   bottom: 0;
 }
 
 /* Dra i tidsradene for å panorere og zoome; pekeren viser at de kan gripes. */
-.helar__tid th:not(.rutenett__hjorne) {
+.tidslinje__tid th:not(.rutenett__hjorne) {
   touch-action: none;
   cursor: grab;
   user-select: none;
 }
 
-.helar__tid button {
+.tidslinje__tid button {
   cursor: inherit;
 }
 
-.helar__ramme[data-zoomer],
-.helar__ramme[data-zoomer] .helar__tid th {
+.tidslinje__ramme[data-zoomer],
+.tidslinje__ramme[data-zoomer] .tidslinje__tid th {
   cursor: grabbing;
 }
 
-.rutenett--helar {
+.rutenett--tidslinje {
   width: max-content;
   table-layout: auto;
 }
 
 /* Fast navnekolonne: liten, jevn luft og bare så bred som nødvendig (korte navn). */
-.rutenett--helar .rutenett__hjorne,
-.rutenett--helar .radhode {
+.rutenett--tidslinje .rutenett__hjorne,
+.rutenett--tidslinje .radhode {
   width: auto;
   min-width: 0;
   padding: 0 var(--rom-2);
@@ -1201,49 +1269,49 @@ td.utenfor,
 }
 
 /* Profilbildet ved navnet, med litt mindre luft enn i uka (#701, §10.4). */
-.rutenett--helar .radhode > span:not(.kavatar) {
+.rutenett--tidslinje .radhode > span:not(.kavatar) {
   margin-left: var(--rom-2);
 }
 
 /*
  * De tre overskriftsradene står fast over hverandre. Måned og uke er nøyaktig så høye som
- * `--kal-helar-mnd` og `--kal-helar-uke`, som også er avstandene de står fast med: uten linjehøyde i
+ * `--kal-tidslinje-mnd` og `--kal-tidslinje-uke`, som også er avstandene de står fast med: uten linjehøyde i
  * cellene gjør ikke linjeboksen rundt knappene radene høyere, så ukeraden og dagraden aldri glir under
  * raden over når rutenettet ruller loddrett (#859).
  */
-.rutenett--helar .helar__mnd,
-.rutenett--helar .helar__uke {
+.rutenett--tidslinje .tidslinje__mnd,
+.rutenett--tidslinje .tidslinje__uke {
   line-height: 0;
 }
 
-.rutenett--helar thead tr:nth-child(1) th {
+.rutenett--tidslinje thead tr:nth-child(1) th {
   top: 0;
-  height: var(--kal-helar-mnd);
+  height: var(--kal-tidslinje-mnd);
 }
 
-.rutenett--helar thead tr:nth-child(2) th {
-  top: var(--kal-helar-mnd);
-  height: var(--kal-helar-uke);
+.rutenett--tidslinje thead tr:nth-child(2) th {
+  top: var(--kal-tidslinje-mnd);
+  height: var(--kal-tidslinje-uke);
 }
 
-.rutenett--helar thead tr:nth-child(3) th {
-  top: calc(var(--kal-helar-mnd) + var(--kal-helar-uke));
+.rutenett--tidslinje thead tr:nth-child(3) th {
+  top: calc(var(--kal-tidslinje-mnd) + var(--kal-tidslinje-uke));
 }
 
-.rutenett--helar .rutenett__hjorne {
+.rutenett--tidslinje .rutenett__hjorne {
   top: 0;
   z-index: 4;
 }
 
 /* Måneden markeres bare med en kort strek i overskriften, ikke nedover i rutenettet. */
-.rutenett--helar .helar__mnd {
+.rutenett--tidslinje .tidslinje__mnd {
   border-right: 0;
   border-left: var(--kant-tykk) solid var(--linje-kontroll);
   text-align: left;
 }
 
 /* Månedsnavnet står fast nøyaktig til høyre for navnekolonnen, ikke bak den. */
-.helar__mndknapp {
+.tidslinje__mndknapp {
   position: sticky;
   left: var(--navnebredde, 0px);
   padding: var(--rom-1) var(--rom-3);
@@ -1255,18 +1323,18 @@ td.utenfor,
   cursor: pointer;
 }
 
-.helar__mndknapp:hover,
-.helar__ukeknapp:hover,
-.helar__dagknapp:hover span {
+.tidslinje__mndknapp:hover,
+.tidslinje__ukeknapp:hover,
+.tidslinje__dagknapp:hover span {
   color: var(--aksent);
   text-decoration: underline;
 }
 
-.helar__uke {
+.tidslinje__uke {
   text-align: left;
 }
 
-.helar__ukeknapp {
+.tidslinje__ukeknapp {
   padding: 1px var(--rom-1);
   border: 0;
   background: none;
@@ -1277,22 +1345,22 @@ td.utenfor,
   cursor: pointer;
 }
 
-.rutenett--helar .helar__uke.denne-uka {
+.rutenett--tidslinje .tidslinje__uke.denne-uka {
   background: color-mix(in srgb, var(--kal-idag) 10%, var(--flate));
   box-shadow: inset 0 2px 0 var(--kal-idag);
 }
 
-.helar__uke.denne-uka .helar__ukeknapp {
+.tidslinje__uke.denne-uka .tidslinje__ukeknapp {
   color: var(--aksent);
   font-weight: var(--vekt-halvfet);
 }
 
-.helar__dato {
-  width: var(--kal-helar-kol);
-  min-width: var(--kal-helar-kol);
+.tidslinje__dato {
+  width: var(--kal-tidslinje-kol);
+  min-width: var(--kal-tidslinje-kol);
 }
 
-.helar__dagknapp {
+.tidslinje__dagknapp {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1304,7 +1372,7 @@ td.utenfor,
   cursor: pointer;
 }
 
-.helar__dagknapp span {
+.tidslinje__dagknapp span {
   min-width: 1.375rem;
   color: var(--blekk);
   font-size: var(--tekst-meta);
@@ -1312,61 +1380,69 @@ td.utenfor,
   text-align: center;
 }
 
-.helar__dagknapp small {
+.tidslinje__dagknapp small {
   font-size: 0.625rem;
 }
 
-.helar__dato.idag .helar__dagknapp span {
+.tidslinje__dato.idag .tidslinje__dagknapp span {
   border-radius: var(--runding-pille);
   background: var(--kal-idag);
   color: var(--paa-aksent);
 }
 
-.rutenett--helar th.fridag,
-.rutenett--helar td.fridag {
+.rutenett--tidslinje th.fridag,
+.rutenett--tidslinje td.fridag {
   background: var(--kal-helg);
 }
 
 /* Inneværende uke: lett fyll i hele uka, i tillegg til markeringen av ukenummeret og i dag. */
-.rutenett--helar .denne-uka:not(.idag):not(.fridag) {
+.rutenett--tidslinje .denne-uka:not(.idag):not(.fridag) {
   background: var(--kal-denne-uke);
 }
 
-.rutenett--helar thead .denne-uka:not(.idag):not(.fridag) {
+.rutenett--tidslinje thead .denne-uka:not(.idag):not(.fridag) {
   background: color-mix(in srgb, var(--aksent) 6%, var(--flate));
 }
 
 /*
  * Den nederste raden får kant også nederst: rullefeltet står under den, så rammen ligger ikke inntil cellene, og hjørnene er rette.
- * `.rutenett.rutenett--helar` er like spesifikk som hjørnereglene øverst (`… > :first-child`/`:last-child`) og står etter dem;
- * ellers beholdt den fastlåste navnecellen rundingen, og rutenettet bak syntes i hjørnet når året ble rullet sidelengs.
+ * `.rutenett.rutenett--tidslinje` er like spesifikk som hjørnereglene øverst (`… > :first-child`/`:last-child`) og står etter dem;
+ * ellers beholdt den fastlåste navnecellen rundingen, og rutenettet bak syntes i hjørnet når tidslinjen ble rullet sidelengs.
  */
-.rutenett.rutenett--helar tbody tr:last-child > * {
+.rutenett.rutenett--tidslinje tbody tr:last-child > * {
   border-bottom: var(--kant) solid var(--linje);
   border-radius: 0;
 }
 
 /* Tydelige ukegrenser, også med helgen skjult. */
-.rutenett--helar .ukestart {
+.rutenett--tidslinje .ukestart {
   border-left: var(--kant-tykk) solid var(--linje-sterk);
 }
 
-.celle--helar {
+/*
+ * Årsskiftet (#894): en diskret linje i blekkfargen før den første dagen i det nye året, gjennom dagraden og
+ * radene, og som starten på januar i månedsraden. Uka over årsskiftet er én celle og har ingen linje.
+ */
+.rutenett--tidslinje .aarsskifte {
+  border-left: var(--kant-tykk) solid color-mix(in srgb, var(--blekk) 55%, var(--flate));
+}
+
+.celle--tidslinje {
   position: relative;
   justify-content: center;
-  min-height: var(--kal-helar-rad);
+  min-height: var(--kal-tidslinje-rad);
   padding: 2px;
   font-size: 0.75rem;
 }
 
-.rutenett--helar td {
-  min-width: var(--kal-helar-kol);
+.rutenett--tidslinje td {
+  min-width: var(--kal-tidslinje-kol);
 }
 
 /* Siktet (#646, `sikte.ts`): raden til venstre for cellen pekeren eller fokuset står på, med navnet, og kolonnen
  * over den, med datoen. Et lag over cellen, så i dag, uka, helgen, skraveringen og utvalget står under. */
-.rutenett--helar th[data-sikte]::after,
-.rutenett--helar td[data-sikte] > .celle::after {
+.rutenett--tidslinje th[data-sikte]::after,
+.rutenett--tidslinje td[data-sikte] > .celle::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1375,8 +1451,8 @@ td.utenfor,
 }
 
 @media (forced-colors: active) {
-  .rutenett--helar th[data-sikte]::after,
-  .rutenett--helar td[data-sikte] > .celle::after {
+  .rutenett--tidslinje th[data-sikte]::after,
+  .rutenett--tidslinje td[data-sikte] > .celle::after {
     display: none;
   }
 }
@@ -1549,22 +1625,22 @@ td.utenfor,
   text-align: left;
 }
 
-/* Helår: lave piller med mindre tekst. */
-.celle--helar.celle--pille {
+/* Tidslinjen: lave piller med mindre tekst. */
+.celle--tidslinje.celle--pille {
   --pille-hoyde: 1.375rem;
   --pille-runding: var(--runding-merke);
 }
 
-.celle--helar .statuspille {
+.celle--tidslinje .statuspille {
   font-size: 0.75rem;
 }
 
-.celle--helar .statuspille__innhold {
+.celle--tidslinje .statuspille__innhold {
   column-gap: var(--rom-1);
   padding-inline: 3px;
 }
 
-.celle--helar .statuspille .statusikon svg {
+.celle--tidslinje .statuspille .statusikon svg {
   width: 0.875rem;
   height: 0.875rem;
 }

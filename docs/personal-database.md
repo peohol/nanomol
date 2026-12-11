@@ -1475,15 +1475,15 @@ dørklokken og en ny henting ved ny tilkobling).
   §10.4): `Aktivitetskilde` henter forekomstene for tidsrommet kalenderen
   viser og indekserer dem per dato. Dagsvisningen har en egen seksjon med
   overskrift under medarbeiderne, med beskrivelsene og «Ny aktivitet»; uka
-  og helåret en egen rad øverst i rutenettet, alltid; måneden en flate
+  og tidslinjen en egen rad øverst i rutenettet, alltid; måneden en flate
   under datolinjen. I en celle står én eller to aktiviteter som piller
   (statuspillenes form), fra tre ikon og antall per kategori, og
-  totalantallet når heller ikke det får plass og alltid i helåret
+  totalantallet når heller ikke det får plass og alltid i tidslinjen
   (`komprimering.ts`, etter cellens bredde i rem). En pille åpner
   aktiviteten, en samlet indikator dagslista (`Dagliste.tsx`). Den felles
   boblen (`Aktivitetsboble.tsx`) står i kalenderens forklaringsboble
   (`Hint` med `data-hint-rik`) ved peker og fokus. Hver dag fra i dag har
-  «+» for en ny aktivitet, også med aktiviteter (i helåret bare en tom dag,
+  «+» for en ny aktivitet, også med aktiviteter (i tidslinjen bare en tom dag,
   med pekeren); i måneden med aktivitetsikonet, skilt fra «+» for en
   status. Ingenting av dette er en medarbeiderrad eller rører statusene,
   dekningen eller flyttingen.

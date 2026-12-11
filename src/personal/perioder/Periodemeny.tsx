@@ -2,7 +2,7 @@
  * Periodemenyen (#860 del D, #864): Fra og Til, «Ubestemt tid», «Gjenta
  * perioden», klokkeslett og merknad for hele perioden, statusvalgene og en
  * fot med det som lagres og «Lagre periode». Den samme delen står i
- * statusboblen i «Periode» og alene ved en markering i årsvisningen
+ * statusboblen i «Periode» og alene ved en markering i tidslinjen
  * (`Periodemeny`, åpnet av `Periodeflyt` med datoene utfylt), så en ny periode
  * lages likt overalt. Alle aktive statuser kan være en periode; bare «på
  * ubestemt tid» og «gjentas» avhenger av statusen (`ubestemtTid`, `kanGjentas`).
@@ -377,7 +377,7 @@ function Periodedetaljer({ u, onEndre, disabled }: { u: Periodeutkast; onEndre: 
 }
 
 /**
- * Menyen alene, ved en markering i årsvisningen (C3): hodet med medarbeideren
+ * Menyen alene, ved en markering i tidslinjen (C3): hodet med medarbeideren
  * og datoene, og skjemaet med datoene utfylt. Lukkes den uten å lagre,
  * endres ingenting.
  */

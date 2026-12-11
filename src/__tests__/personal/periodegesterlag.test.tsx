@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Musegestene i årsvisningen (#860 del C, #863) over et lite syntetisk
- * rutenett med de samme attributtene som årsvisningen setter
+ * Musegestene i tidslinjen (#860 del C, #863) over et lite syntetisk
+ * rutenett med de samme attributtene som tidslinjen setter
  * (`data-dato-hode`, `tr[data-periodegester]`, `data-mal-person`/`data-mal-dato`).
  * Geometrien er fast: kolonner på 30 px fra x = 100, rader på 30 px fra
  * y = 100. Planen (B) og slippet (D) er spioner; ingenting lagres her.

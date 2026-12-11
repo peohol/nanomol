@@ -1,6 +1,6 @@
 /*
  * Aktivitetene i kalenderen (#701, §10.4): seksjonen i dagen, raden i uka og
- * helåret, flaten under datolinjen i måneden, pillene, indikatorene, «+» og
+ * tidslinjen, flaten under datolinjen i måneden, pillene, indikatorene, «+» og
  * den felles boblen. Pillene låner høyde, typografi, luft og avrunding fra
  * statuspillenes egne regler (`statusmerke`, `mkort`), som ikke endres her;
  * her står bare aktivitetens farge og det en knapp trenger.
@@ -44,7 +44,7 @@
   margin-top: var(--rom-3);
 }
 
-/* --- Raden i uka og helåret ---------------------------------------------------------- */
+/* --- Raden i uka og tidslinjen ---------------------------------------------------------- */
 
 /* Ikonet og «Aktiviteter» på én linje i radhodet (sterkere enn radhodets navn og stilling over hverandre). */
 .rutenett th.radhode.kalakt__hode > .kalakt__hodenavn {
@@ -64,7 +64,7 @@
 
 /* --- Cellen ------------------------------------------------------------------------- */
 
-/* Samme luft rundt pillene som statuscellene (`.celle` i uka, `.celle--helar` i helåret, visninger.css). */
+/* Samme luft rundt pillene som statuscellene (`.celle` i uka, `.celle--tidslinje` i tidslinjen, visninger.css). */
 .kalakt__celle {
   display: flex;
   flex-wrap: wrap;
@@ -84,17 +84,17 @@
   min-width: 0;
 }
 
-.kalakt__celle--ar {
-  min-height: var(--kal-helar-rad, var(--kal-helar-celle));
+.kalakt__celle--tidslinje {
+  min-height: var(--kal-tidslinje-rad, var(--kal-tidslinje-celle));
   padding: 2px;
 }
 
-/* «+» i en tom dag i året blir høyere med radene (#859, `--helar-hoyde`). */
+/* «+» i en tom dag i tidslinjen blir høyere med radene (#859, `--tidslinje-hoyde`). */
 .kalakt--kompakt .kalakt__ny {
-  min-height: calc(1.4rem * var(--helar-hoyde, 1));
+  min-height: calc(1.4rem * var(--tidslinje-hoyde, 1));
 }
 
-.kalakt__celle--ar .kalakt__innhold {
+.kalakt__celle--tidslinje .kalakt__innhold {
   flex: 1;
   flex-wrap: nowrap;
 }
@@ -247,7 +247,7 @@
   opacity: 0 !important;
 }
 
-/* Uten peker står den synlig, unntatt i helåret, der den ville fylle alle dagene (dagslista har knappen). */
+/* Uten peker står den synlig, unntatt i tidslinjen, der den ville fylle alle dagene (dagslista har knappen). */
 @media (hover: none) {
   .kalakt__ny {
     opacity: 0.7;

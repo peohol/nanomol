@@ -1,0 +1,20 @@
+{
+  "id": "20261211-095806-9c8cba",
+  "semver": "minor",
+  "opprettet": "2026-12-11T09:58:06Z",
+  "sammendrag": "Tidslinje erstatter årsvisningen i kalenderen, uten stopp ved årsskiftet",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Årsvisningen heter nå «Tidslinje» og har tasten L. Du kan rulle bakover og fremover så langt du vil, også over årsskiftet, og nye datoer kommer til mens du ruller.",
+    "Årstallet står øverst til venstre og følger med når du ruller. Januar har årstallet ved månedsnavnet, og en tynn strek viser hvor det nye året begynner.",
+    "Velg år med pilene over kalenderen og trykk en måned for å gå rett dit. «I dag» virker som før, og Forrige og Neste blar én måned.",
+    "Du kan dra perioder, flytte start og slutt og markere nye perioder over årsskiftet. Kalenderen står der du var når du zoomer, endrer noe eller noen andre endrer kalenderen."
+  ]
+}

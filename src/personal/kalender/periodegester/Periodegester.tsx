@@ -1,5 +1,5 @@
 /**
- * Musegestene for perioder i årsvisningen (#860 del C, #863, felles kontrakt
+ * Musegestene for perioder i tidslinjen (#860 del C, #863, felles kontrakt
  * §4, docs/personal-design.md): dra en hel periode (C1), håndtakene for start
  * og slutt (C2) og markering av tomme celler til en ny periode (C3).
  *

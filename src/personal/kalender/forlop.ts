@@ -7,10 +7,12 @@
  * svar); databasen gir bare det som ligger utenfor.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { delTidsrom } from '@delt/personal/dates'
 import { broDag, forlopRundt, type Forlop } from '@delt/personal/forlop'
 import type { Datert, Periodeopplysninger } from '@delt/personal/perioder'
 import { cellKey, entryIndex, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, TimeRange } from '@delt/personal/types'
+import { MAKS_DAGER } from '../aktiviteter/hent'
 import { kall } from './api'
 import { liste, objekt, tall, tekst } from './data'
 
@@ -41,8 +43,20 @@ function lesOpplysninger(v: unknown): Periodeopplysninger | undefined {
   return merknader.length || tider.length ? { merknader, tider } : undefined
 }
 
-/** Forløpene som berører tidsrommet (høyst 400 dager), med start og slutt også utenfor det. */
-export const hentForlop = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Forlop[]> =>
+/**
+ * Forløpene som berører tidsrommet, med start og slutt også utenfor det, i kall på høyst 400 dager (et bredt vindu i
+ * tidslinjen kan være lengre, #894). Et forløp over en grense kommer med én gang.
+ */
+export async function hentForlop(fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Forlop[]> {
+  const svar = await Promise.all(delTidsrom(fra, til, MAKS_DAGER).map(([a, b]) => hentForlopBit(fagmiljo, a, b)))
+  const sett = new Set<string>()
+  return svar.flat().filter((f) => {
+    const n = `${f.medarbeider}|${f.status}|${f.fra}|${f.serie ?? ''}`
+    return !sett.has(n) && !!sett.add(n)
+  })
+}
+
+const hentForlopBit = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Forlop[]> =>
   kall('personal_forlop', { fagmiljo, fra, til }, (svar) =>
     liste(svar).flatMap((x) => {
       const o = objekt(x)
@@ -76,19 +90,18 @@ export type Forlopsoppslag = (personId: string, dato: IsoDate) => Omit<Forlop, '
 /**
  * Oppslaget for tidsrommet `fra`–`til`: registreringene (det som vises) og
  * databasens forløp, hentet på nytt når tidsrommet eller `klokke` endres (en
- * ringing i kalenderen, en ny plan på forsiden). Feiler hentingen, regnes
- * forløpene bare av det som er hentet. Forløpene går over tomme fridager der
+ * ringing i kalenderen, en ny plan på forsiden); til det er gjort, gjelder de
+ * forrige. Feiler hentingen, regnes forløpene bare av det som er hentet. Forløpene går over tomme fridager der
  * periodene går over fridagene (`broDag`, #849).
  */
 export function useForlop(fagmiljo: string, state: PlannerState, today: IsoDate, fra: IsoDate, til: IsoDate, klokke: unknown): Forlopsoppslag {
   const { entries } = state
-  const [kjente, settKjente] = useState<{ nokkel: string; forlop: Forlop[] }>({ nokkel: '', forlop: [] })
-  const nokkel = `${fagmiljo}|${fra}|${til}`
+  const [kjente, settKjente] = useState<{ fagmiljo: string; forlop: Forlop[] }>({ fagmiljo: '', forlop: [] })
   useEffect(() => {
     let aktiv = true
     hentForlop(fagmiljo, fra, til)
-      .then((forlop) => aktiv && settKjente({ nokkel, forlop }))
-      .catch(() => aktiv && settKjente({ nokkel, forlop: [] }))
+      .then((forlop) => aktiv && settKjente({ fagmiljo, forlop }))
+      .catch(() => aktiv && settKjente({ fagmiljo, forlop: [] }))
     return () => {
       aktiv = false
     }
@@ -96,7 +109,10 @@ export function useForlop(fagmiljo: string, state: PlannerState, today: IsoDate,
   return useMemo(() => {
     const idx = entryIndex(entries as CalendarEntry[])
     const perPerson = new Map<string, Forlop[]>()
-    for (const f of kjente.nokkel === nokkel ? kjente.forlop : []) perPerson.set(f.medarbeider, [...(perPerson.get(f.medarbeider) ?? []), f])
+    // Forløpene fra forrige tidsrom gjelder til de nye er hentet (de er like sanne, bare kanskje ikke alle), så
+    // pillene ved kantene ikke blinker når tidslinjen flyttes (#894).
+    const brukbare = kjente.fagmiljo === fagmiljo ? kjente.forlop : []
+    for (const f of brukbare) perPerson.set(f.medarbeider, [...(perPerson.get(f.medarbeider) ?? []), f])
     const husket = new Map<string, ReturnType<Forlopsoppslag>>()
     const broer = new Map<IsoDate, boolean>()
     const bro = (d: IsoDate) => {
@@ -106,7 +122,7 @@ export function useForlop(fagmiljo: string, state: PlannerState, today: IsoDate,
     }
     // De eksplisitte unntakene i serieperiodene databasen kjenner (#860 A), per medarbeider og status.
     const unntak = new Map<string, Set<string>>()
-    for (const f of kjente.nokkel === nokkel ? kjente.forlop : [])
+    for (const f of brukbare)
       for (const u of f.unntak ?? []) {
         const n = `${f.medarbeider}|${f.status}`
         unntak.set(n, (unntak.get(n) ?? new Set()).add(u))
@@ -133,5 +149,5 @@ export function useForlop(fagmiljo: string, state: PlannerState, today: IsoDate,
       husket.set(k, f)
       return f
     }
-  }, [state, today, entries, kjente, nokkel, fra, til])
+  }, [state, today, entries, kjente, fagmiljo, fra, til])
 }

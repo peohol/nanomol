@@ -697,7 +697,7 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   ikke-sensitive planleggingsopplysninger (§3.2). Merknaden og klokkeslettet
   beholdes når statusen byttes.
 - **Merknad og klokkeslett vises ved statusen.** Dagsvisningen viser dem
-  direkte. Uke-, måneds- og helårsvisningen viser et merknadsikon og
+  direkte. Uke, måned og tidslinjen viser et merknadsikon og
   opplysningene i en informasjonsboble, som også kan nås med tastatur og
   berøring.
 - **Klokkeslett er bare tilleggsinformasjon.** Standard er «hele dagen». Et
@@ -717,7 +717,7 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   Fra og Til; statuser som kan gjentas, også på ubestemt tid der statusen
   tillater det. Like statuser dag etter dag er én periode, og hver dag
   beholder sin merknad og sitt klokkeslett. Perioden lages, flyttes og
-  endres i boblen og med gester i årsvisningen, med alle konsekvensene
+  endres i boblen og med gester i tidslinjen, med alle konsekvensene
   samlet før lagring ([personal-aktiviteter.md](personal-aktiviteter.md)
   §14).
 - **Flytting.** En status flyttes direkte til en celle uten status. Har
@@ -727,7 +727,7 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   som en virtuell celle og byttes med en status. I månedsvisningen
   flyttes personen med statusen til ny dato. Ved full vakttype tilbys
   eksplisitt bytte av vaktdager eller overtakelse, med alle konsekvenser
-  og atomisk validering, likt i dag, uke, måned og helår (Peder
+  og atomisk validering, likt i dag, uke, måned og tidslinjen (Peder
   27.11.2026). Ingen flytting overtar en tredjepersons vakt
   lydløst. Se [personal-design.md](personal-design.md) §4.
 - **Tilstedeværelse og tilgjengelighet er atskilt i vaktfordelingen:**
@@ -1194,8 +1194,9 @@ står i [personal-design.md](personal-design.md) §5:
   den som har kalenderen åpen, henter det endrede tidsrommet på nytt. Ingen
   polling.
 
-**Ytelse.** Kalenderen henter bare tidsrommet som vises (dag, uke, måned eller
-helår), med indeks på fagmiljø og dato. Ingen henting av hele historikken.
+**Ytelse.** Kalenderen henter bare tidsrommet som vises (dag, uke, måned, eller
+vinduet i tidslinjen med noen måneder på hver side), med indeks på fagmiljø og
+dato. Ingen henting av hele historikken.
 
 | ID | Krav |
 | --- | --- |
@@ -1204,7 +1205,7 @@ helår), med indeks på fagmiljø og dato. Ingen henting av hele historikken.
 | K-DAT-3 | Samtidige endringer av samme celle gir konflikt, aldri tap; prøvd med to forbindelser mot ekte Postgres 17 |
 | K-DAT-4 | Angre og gjør om respekterer rettighetene og vaktandelens historikk, også over midnatt |
 | K-DAT-5 | Et forslag med foreldet beregningsgrunnlag kan ikke publiseres uten ny gyldig vurdering |
-| K-DAT-6 | Helårsvisningen for 30 medarbeidere hentes på under ett sekund i produksjonslik database |
+| K-DAT-6 | Tidslinjen for 30 medarbeidere hentes på under ett sekund i produksjonslik database (vinduet; det som kommer til ved rulling, hentes på forhånd) |
 | K-KLA-1 | Bare planleggerne ser kladden i eksplisitte planleggerflater; Dagen i dag, Mine vakter, ordinær statistikk og varsler viser operativ plan for alle roller; ingen kladd i kollegers API-svar |
 | K-KLA-2 | En medarbeiders nye status på en dag med egen kladdevakt lagres, og kladdevakten markeres som i konflikt, teller ikke i dekningen og regnes som udekket; bare gyldige kladdevakter kan publiseres |
 | K-KLA-3 | En kladd med konflikt kan ikke publiseres; serveren kontrollerer på nytt ved publisering, også når to planleggere publiserer samtidig |
@@ -1216,7 +1217,7 @@ helår), med indeks på fagmiljø og dato. Ingen henting av hele historikken.
 
 ### 8.8 Brukerflatene
 
-Vedtatt (bestilt): dag-, uke-, måneds- og helårsvisning, statusboblen og
+Vedtatt (bestilt): dag, uke, måned og tidslinjen (som erstattet helårsvisningen, #894), statusboblen og
 direkte redigering, medarbeiderinnstillinger, vaktfordeling og
 vaktbelastning, egne kommende vakter, påminnelser, Dagen i dag øverst på
 forsiden, desktop og mobil, lyst og mørkt tema, tastatur og berøring.
@@ -1365,8 +1366,9 @@ bindende detaljspesifikasjon.
   velger den lokale administratoren de vaktplanansvarlige blant medlemmene.
 - **Kalenderen** (P3, `src/personal/kalender/`, etter prototypens
   `design/app/Kalender.tsx`, `Statusboble.tsx` og `shared/flytting.tsx`):
-  dag, uke (standard), måned og år (helår) med felles dato, «I dag» (T),
-  D/U/M/Å, Alt+←/→ og Ctrl+Z/Ctrl+Y; filtrene Fremhev, medarbeiderne og
+  dag, uke (standard), måned og Tidslinje (#894, uten start og slutt, i
+  stedet for årsvisningen) med felles dato, «I dag» (T), D/U/M/L, Alt+←/→
+  og Ctrl+Z/Ctrl+Y; filtrene Fremhev, medarbeiderne og
   stillingene og Helg, og inndelingen og sorteringen i dagsvisningen,
   huskes på kontoen per fagmiljø. Datalaget (`data.ts`, `Kalenderdata.tsx`)
   leser grunnlaget og registreringene om til domenets tilstand, så
@@ -1416,7 +1418,7 @@ bindende detaljspesifikasjon.
   fjerner en status med en gang, med merknad og klokkeslett, overtakelse av
   vakt (A-OVT) og administrativt vaktfritak for lokale administratorer;
   «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte i dag, uke og
-  helår (i måneden avsluttes valgmodus og utvalget tømmes, så et kortklikk
+  tidslinjen (i måneden avsluttes valgmodus og utvalget tømmes, så et kortklikk
   åpner statusboblen), setter eller fjerner status i flere
   celler med forhåndsvisning. En status som settes uten følger (ingen
   status erstattes, ingen valgt celle hoppes over, ingen vakt blir
@@ -1430,7 +1432,7 @@ bindende detaljspesifikasjon.
   Shift+klikk der, når «Velg flere» er på og en startcelle er valgt
   (`omradetrykk.ts`, #672): ingen status flyttes av gesten, et kort trykk
   velger eller tar ut én celle som før, en bevegelse før tiden er rulling,
-  og utenfor flervalget er et langt trykk fortsatt dra og slipp. Helåret viser en
+  og utenfor flervalget er et langt trykk fortsatt dra og slipp. Tidslinjen viser en
   prikk i hjørnet for merknad, klokkeslett og lås (A-MRK-03), og en
   medarbeider har bare rad i en periode med minst én dag i medlemskapet
   eller en registrering der (A-KAL-08). En registrering utenfor

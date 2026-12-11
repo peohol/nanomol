@@ -7,11 +7,11 @@
  * fleste hverdager i hele kalenderåret, også vakter og merknader, rett i
  * tabellene som i K-DAT-6-testen. Så måles, som lokal administrator:
  *
- * - Y1 helåret: fra adressen til alle radene står, og hentingen av året;
- * - Y2 statusboblen åpnes fra en celle i helåret;
- * - Y3 ett steg med piltastene i helåret;
+ * - Y1 tidslinjen: fra adressen til alle radene står, og hentingen av vinduet;
+ * - Y2 statusboblen åpnes fra en celle i tidslinjen;
+ * - Y3 ett steg med piltastene i tidslinjen;
  * - Y4 bytte mellom visningene (H → M → U → D → H);
- * - Y5 smal skjerm (390 px) med berøring: dagsvisningen og helåret.
+ * - Y5 smal skjerm (390 px) med berøring: dagsvisningen og tidslinjen.
  *
  * Fristene er romslige for en delt maskin og fanger store tilbakefall, ikke
  * små svingninger; tallene skrives ut.
@@ -41,7 +41,7 @@ const adminId = lokalSql(s, `select id from public.profiles where username = 'qa
 const sandkasse = sikreSandkasse(s, adminId)
 
 /** Fristene i millisekunder. */
-const FRIST = { helar: 4000, henting: 1000, boble: 500, piltast: 300, visning: 2500 }
+const FRIST = { tidslinje: 4000, henting: 1000, boble: 500, piltast: 300, visning: 2500 }
 const AR = Number(todayIn('Europe/Oslo').slice(0, 4))
 const FRA = `${AR}-01-01`
 const TIL = `${AR}-12-31`
@@ -176,25 +176,25 @@ try {
   await admin.goto(`${miljo.url}/#/kalender`)
   await innen(30_000, 'kalenderen', () => ferdig(admin))
 
-  await punkt('Y1 helåret med 30 medarbeidere: alle radene står, og året hentes på under ett sekund (K-DAT-6)', async () => {
-    await trykkTast(admin, 'å')
-    await innen(10_000, 'helåret', async () => /^år$/i.test(await visningen(admin)))
+  await punkt('Y1 tidslinjen med 30 medarbeidere: alle radene står, og vinduet hentes på under ett sekund (K-DAT-6, #894)', async () => {
+    await trykkTast(admin, 'l')
+    await innen(10_000, 'tidslinjen', async () => /^tidslinje$/i.test(await visningen(admin)))
     hentinger.length = 0
     const ms = await tid(async () => {
       await admin.reload()
-      await innen(FRIST.helar * 3, 'helåret med alle radene', async () => (await ferdig(admin)) && /^år$/i.test(await visningen(admin)))
+      await innen(FRIST.tidslinje * 3, 'tidslinjen med alle radene', async () => (await ferdig(admin)) && /^tidslinje$/i.test(await visningen(admin)))
     })
     const celler = await radene(admin).count()
-    krev(celler > 30 * 200, `bare ${celler} celler i helåret`)
-    await bilde(admin, 'y1-helar')
-    krev(hentinger.length > 0, 'ingen henting av året ble målt')
+    krev(celler > 30 * 200, `bare ${celler} celler i tidslinjen`)
+    await bilde(admin, 'y1-tidslinje')
+    krev(hentinger.length > 0, 'ingen henting av vinduet ble målt')
     const henting = Math.max(...hentinger)
-    krev(ms < FRIST.helar, `helåret tok ${ms} ms, over ${FRIST.helar} ms`)
-    krev(henting < FRIST.henting, `hentingen av året tok ${henting} ms, over ${FRIST.henting} ms`)
+    krev(ms < FRIST.tidslinje, `tidslinjen tok ${ms} ms, over ${FRIST.tidslinje} ms`)
+    krev(henting < FRIST.henting, `hentingen av vinduet tok ${henting} ms, over ${FRIST.henting} ms`)
     return `${ms} ms til ${celler} celler; henting ${hentinger.join(', ')} ms`
   })
 
-  await punkt('Y2 statusboblen åpnes fra en celle i helåret', async () => {
+  await punkt('Y2 statusboblen åpnes fra en celle i tidslinjen', async () => {
     const ms = await klikkTilBoble(admin, 400)
     await innen(5_000, 'statusboblen', () => admin.locator('[role="dialog"]').last().isVisible())
     await bilde(admin, 'y2-boble')
@@ -204,7 +204,7 @@ try {
     return `${ms} ms`
   })
 
-  await punkt('Y3 ett steg med piltastene i helåret', async () => {
+  await punkt('Y3 ett steg med piltastene i tidslinjen', async () => {
     const fokus = () => admin.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('data-mal-dato') ?? '')
     await radene(admin).nth(400).focus()
     krev(await fokus(), 'cellen fikk ikke fokus')
@@ -229,7 +229,7 @@ try {
       ['m', 'måned'],
       ['u', 'uke'],
       ['d', 'dag'],
-      ['å', 'år'],
+      ['l', 'tidslinje'],
     ] as const) {
       await admin.locator('body').click({ position: { x: 5, y: 5 } })
       const ms = await tid(async () => {
@@ -242,14 +242,14 @@ try {
     return svar.join(', ')
   })
 
-  await punkt('Y5 smal skjerm med berøring: dagsvisningen og helåret med et helt år', async () => {
+  await punkt('Y5 smal skjerm med berøring: dagsvisningen og tidslinjen', async () => {
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     await mobil.goto(`${miljo.url}/#/kalender`)
     await innen(30_000, 'kalenderen på smal skjerm', () => ferdig(mobil))
     const svar: string[] = []
     for (const [tast, navn] of [
       ['d', 'dag'],
-      ['å', 'år'],
+      ['l', 'tidslinje'],
     ] as const) {
       const ms = await tid(async () => {
         await trykkTast(mobil, tast)
@@ -264,7 +264,7 @@ try {
       svar.push(`${navn} ${ms} ms`)
       krev(ms < FRIST.visning, `${navn} tok ${ms} ms på smal skjerm, over ${FRIST.visning} ms`)
     }
-    // Et trykk på en celle i helåret åpner boblen som bunnark.
+    // Et trykk på en celle i tidslinjen åpner boblen som bunnark.
     const ms = await klikkTilBoble(mobil, 100)
     await innen(5_000, 'bunnarket', () => mobil.locator('[role="dialog"]').last().isVisible())
     await bilde(mobil, 'y5-bunnark')

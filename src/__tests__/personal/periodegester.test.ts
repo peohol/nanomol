@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isWeekend } from '@delt/personal/dates'
 import { datoer, flytting, forskyv, handtakVed, HANDTAK, kanter, kolonneVed, lop, markering, navngitteDager, uendret, visteDager, type Gestperiode } from '../../personal/kalender/periodegester/gest'
 
-// Musegestene i årsvisningen (#860 del C, #863): geometrien og datoene, uten nettleser.
+// Musegestene i tidslinjen (#860 del C, #863): geometrien og datoene, uten nettleser.
 // Mandag 14. desember 2026 til fredag 18., helgen 19.–20.
 const alle = () => true
 const utenHelg = (d: string) => !isWeekend(d)

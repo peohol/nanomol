@@ -5,18 +5,18 @@
  * Inngangen og at kalenderen er skjult for andre, kontrolleres av
  * `personalnettleser.ts`.
  *
- * - K1–K2 visningene: uke som standard med i dag markert, D/U/M/Å og T med
- *   tastaturet, helåret og dagsvisningen;
+ * - K1–K2 visningene: uke som standard med i dag markert, D/U/M/L og T med
+ *   tastaturet, tidslinjen og dagsvisningen;
  * - K2c dagsvisningen med lange statuser, merknad og tid, gruppert etter
  *   stilling og tilstedeværelse: gruppekortene to og to side om side på PC
  *   (1440, 1000 og 940 px, nær grensen), ett per rad på mobil (390–420 px,
  *   kortet på begge sider av radens brytepunkt), statusen under navnet bare i
  *   kort smalere enn `--dag-kort-min`, og navn og status leses helt uten
  *   avkorting eller sidelengs rulling (#679);
- * - K2b siktet i helåret: pekeren og tastaturfokuset på en celle markerer
+ * - K2b siktet i tidslinjen: pekeren og tastaturfokuset på en celle markerer
  *   raden til venstre med navnet og kolonnen over med datoen, og den siste
  *   aktive interaksjonen styrer (#646);
- * - K2d bredere årsvisning: bare årsrutenettet bruker vinduets bredde, like
+ * - K2d bredere tidslinje: bare tidslinjen bruker vinduets bredde, like
  *   mye luft til vinduets kanter på begge sider (også ved chatboblen) og høyst
  *   sidemargen (#701, §10.4), mens fanene, verktøylinjen og
  *   uka har standardbredden; navnene står fast og siden ruller ikke sidelengs,
@@ -248,12 +248,12 @@ try {
     return `${tittel}, ${rader} rader`
   })
 
-  await kpunkt('K2 D/M/Å/U og T med tastaturet, med året og dagsvisningen', async () => {
+  await kpunkt('K2 D/M/L/U og T med tastaturet, med tidslinjen og dagsvisningen', async () => {
     const valgt = async (): Promise<string> => (await admin.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')) ?? ''
     for (const [tast, navn] of [
       ['d', 'dag'],
       ['m', 'måned'],
-      ['å', 'år'],
+      ['l', 'tidslinje'],
       ['u', 'uke'],
     ] as const) {
       await admin.locator('body').click({ position: { x: 5, y: 5 } })
@@ -329,10 +329,10 @@ try {
     return sjekket.join(', ')
   })
 
-  await kpunkt('K2b helåret: pekeren og tastaturfokuset markerer raden til venstre og kolonnen over cellen, ikke mer (#646)', async () => {
+  await kpunkt('K2b tidslinjen: pekeren og tastaturfokuset markerer raden til venstre og kolonnen over cellen, ikke mer (#646)', async () => {
     await admin.locator('body').click({ position: { x: 5, y: 5 } })
-    await trykkTast(admin, 'å')
-    await innen(10_000, 'helåret', async () => (await admin.locator('.rutenett--helar').count()) > 0)
+    await trykkTast(admin, 'l')
+    await innen(10_000, 'tidslinjen', async () => (await admin.locator('.rutenett--tidslinje').count()) > 0)
     /** Siktet slik siden har det: hvilke elementer som er merket, og om laget over dem har farge. */
     const siktet = (navn: string, dag: string) =>
       admin.evaluate(
@@ -340,7 +340,7 @@ try {
           const knapp = document.querySelector<HTMLElement>(`button[data-mal-person="${person}"][data-mal-dato="${d}"]`)!
           const td = knapp.closest('td')!
           const rad = td.parentElement as HTMLTableRowElement
-          const merket = [...document.querySelectorAll('.rutenett--helar [data-sikte]')]
+          const merket = [...document.querySelectorAll('.rutenett--tidslinje [data-sikte]')]
           const farge = (el: Element | null) => (el ? getComputedStyle(el, '::after').backgroundColor : '')
           const hode = document.querySelector(`[data-dato-hode="${d}"]`)
           return {
@@ -388,7 +388,7 @@ try {
     return `${peker.antall} celler merket`
   })
 
-  await kpunkt('K2d bredere årsvisning: bare årsrutenettet bruker vinduets bredde med like sidemarger, verktøylinjene og uka beholder bredden, ingen sidelengs rulling av siden (#701, A-UX-ÅR-01, §10.4)', async () => {
+  await kpunkt('K2d bredere tidslinje: bare tidslinjen bruker vinduets bredde med like sidemarger, verktøylinjene og uka beholder bredden, ingen sidelengs rulling av siden (#701, A-UX-ÅR-01, §10.4)', async () => {
     type Mal = { v: number; h: number; b: number }
     /** Målene i vinduet: fanene, verktøylinjen og rammen rundt rutenettet. */
     const mal = (side: Side) =>
@@ -398,9 +398,9 @@ try {
           return { v: Math.round(b.left), h: Math.round(b.right), b: Math.round(b.width) }
         }
         const ramme = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')
-        // Sidemargen slik CSS regner den ut (`--kal-helar-sidemarg` er en clamp()).
+        // Sidemargen slik CSS regner den ut (`--kal-tidslinje-sidemarg` er en clamp()).
         const prove = document.createElement('div')
-        prove.style.width = 'var(--kal-helar-sidemarg)'
+        prove.style.width = 'var(--kal-tidslinje-sidemarg)'
         document.querySelector('.kalender')!.append(prove)
         const sidemarg = prove.getBoundingClientRect().width
         prove.remove()
@@ -418,8 +418,8 @@ try {
     const visning = async (side: Side, tast: string) => {
       await side.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       await trykkTast(side, tast)
-      const ar = tast === 'å'
-      await innen(10_000, ar ? 'året' : `visningen ${tast}`, async () => (await side.locator('.rutenett--helar').count()) > 0 === ar)
+      const ar = tast === 'l'
+      await innen(10_000, ar ? 'tidslinjen' : `visningen ${tast}`, async () => (await side.locator('.rutenett--tidslinje').count()) > 0 === ar)
       await vent(400)
     }
     const lik = (x: Mal, y: Mal) => Math.abs(x.v - y.v) <= 1 && Math.abs(x.b - y.b) <= 1
@@ -437,11 +437,11 @@ try {
           await side.setViewportSize({ width: bredde, height: side === admin ? 900 : 844 })
           await visning(side, forst)
           const uke = await mal(side)
-          await visning(side, 'å')
+          await visning(side, 'l')
           const ar = await mal(side)
           const { verktoy } = ar
           const hva = `${hvem} ${bredde} px`
-          krev(ar.ramme, `${hva}: fant ikke årsrutenettet`)
+          krev(ar.ramme, `${hva}: fant ikke tidslinjen`)
           const ramme = ar.ramme!
           // Fanene og verktøylinjen har samme bredde og plass som i uka/dagen (standardbredden), og uka er ikke bredere enn dem.
           krev(lik(ar.faner, uke.faner), `${hva}: fanene ${JSON.stringify(ar.faner)}, i uka ${JSON.stringify(uke.faner)}`)
@@ -451,18 +451,18 @@ try {
           // (chatboblen står øverst og får ingen egen marg) og ikke mer enn sidemargen.
           const venstre = ramme.v
           const hoyre = ar.vindu - ramme.h
-          krev(ramme.b >= verktoy.b - 1, `${hva}: året ${ramme.b} px er smalere enn verktøylinjen ${verktoy.b} px`)
-          krev(venstre >= 0 && hoyre >= 0, `${hva}: året går utenfor vinduet (${venstre}, ${hoyre})`)
+          krev(ramme.b >= verktoy.b - 1, `${hva}: tidslinjen ${ramme.b} px er smalere enn verktøylinjen ${verktoy.b} px`)
+          krev(venstre >= 0 && hoyre >= 0, `${hva}: tidslinjen går utenfor vinduet (${venstre}, ${hoyre})`)
           krev(Math.abs(venstre - hoyre) <= 1, `${hva}: ulik luft på sidene (${venstre}, ${hoyre})`)
           if (hvem === 'pc') {
             krev(venstre <= ar.sidemarg + 1, `${hva}: ${venstre} px luft, sidemargen er ${ar.sidemarg} px`)
-            krev(ramme.b > verktoy.b, `${hva}: året ${ramme.b} px er ikke bredere enn verktøylinjen ${verktoy.b} px`)
+            krev(ramme.b > verktoy.b, `${hva}: tidslinjen ${ramme.b} px er ikke bredere enn verktøylinjen ${verktoy.b} px`)
           }
-          krev(ar.rullerInni, `${hva}: året ruller ikke sidelengs inni rammen`)
+          krev(ar.rullerInni, `${hva}: tidslinjen ruller ikke sidelengs inni rammen`)
           krev(ar.side <= ar.vindu && uke.side <= uke.vindu, `${hva}: siden er ${ar.side} px bred i et vindu på ${ar.vindu} px`)
           // Navnene står fast når rutenettet rulles langt til høyre.
           const fast = await side.evaluate(() => {
-            const r = document.querySelector<HTMLElement>('.helar__ramme')!
+            const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
             r.scrollLeft = 4000
             return { navn: Math.round(r.querySelector('tbody .radhode')!.getBoundingClientRect().left - r.getBoundingClientRect().left), rullet: r.scrollLeft }
           })
@@ -752,9 +752,9 @@ try {
     }
   })
 
-  await kpunkt('K12 mørkt tema på PC: uke, måned og år', async () => {
+  await kpunkt('K12 mørkt tema på PC: uke, måned og tidslinjen', async () => {
     await admin.emulateMedia({ colorScheme: 'dark' })
-    for (const tast of ['u', 'm', 'å']) {
+    for (const tast of ['u', 'm', 'l']) {
       await admin.locator('body').click({ position: { x: 5, y: 5 } })
       await trykkTast(admin, tast)
       await vent(600)

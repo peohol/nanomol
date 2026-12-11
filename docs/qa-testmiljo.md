@@ -219,7 +219,7 @@ kjøringen uten at passordet skrives inn.
 - `npx vite-node src/__tests__/qa/personalaktivitetnettleser.ts` er
   nettleserkontrollen av de felles aktivitetene (#701, AK1–AK6,
   `docs/personal-aktiviteter.md` §4): «Ny aktivitet» hver uke i fanen
-  «Aktiviteter», raden i uka og helåret med forklaringen, titlene i
+  «Aktiviteter», raden i uka og tidslinjen med forklaringen, titlene i
   måneden og seksjonen i dagen, «Bare denne» fra kalenderen, «Dagens
   aktiviteter» på forsiden, at alt er borte når funksjonen slås av, og smal
   skjerm med berøring i mørkt tema. Samme syntetiske Sandkasse som over,
@@ -263,8 +263,8 @@ kjøringen uten at passordet skrives inn.
 - `npx vite-node src/__tests__/qa/personalvisningsdetaljer.ts` er
   nettleserkontrollen av de øvrige kalenderforbedringene i forbedringsrunden
   (#701, E1–E7, `docs/personal-aktiviteter.md` §10.4): profilbildet i
-  månedens statuskort og ved navnet i året med initialene som reserve, like
-  sidemarger i året (også med chatpanelet åpent, og chatboblen aldri over
+  månedens statuskort og ved navnet i tidslinjen med initialene som reserve, like
+  sidemarger i tidslinjen (også med chatpanelet åpent, og chatboblen aldri over
   rutenettet), dagens kontur i uka når i dag er siste viste dag (med og uten
   aktivitetsraden, kontrollert i pikslene) og datopillen ved peker og fokus
   i lyst og mørkt tema, og smal skjerm med berøring og større skrift. Samme
@@ -275,6 +275,21 @@ kjøringen uten at passordet skrives inn.
   Alma Berg i svaret fra `personal_grunnlag`. Statusene den legger inn og
   bildet fjernes før og etter. `QA_SKJERMBILDER=<mappe>` lagrer
   skjermbildene, `QA_PUNKT=E4` kjører bare punktene som begynner slik.
+- `npx vite-node src/__tests__/qa/personaltidslinjenettleser.ts` er
+  nettleserkontrollen av tidslinjen (#894, TL1–TL6,
+  `docs/personal-design.md` §4): årstallet i hjørnet, januar med årstallet
+  og linjen ved årsskiftet i lyst og mørkt tema; sammenhengende rulling
+  fremover og bakover over årsskiftet med styreflaten, målt i hver
+  bilderute, uten hopp og uten «Henter kalenderen» mens vinduet flyttes;
+  hurtignavigasjonen til en måned i et annet år og «I dag» tilbake; at
+  dagen ved venstre kant står når en status endres, når en annen endrer
+  kalenderen og når Helg skjules og vises; smal berøringsskjerm i mørkt
+  tema; og ingen feil i konsollen. Periodegestene over årsskiftet står i
+  `personalgenerelleperiodergester.ts` (GP5g), og Forrige/Neste over
+  årsskiftet i `personalvisningsdetaljer.ts` (E9). Samme syntetiske
+  Sandkasse som over; registreringene rundt nyttår og visningsvalgene
+  fjernes før og etter. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene,
+  `QA_PUNKTER=TL2,TL4` kjører bare de punktene.
 - `npx vite-node src/__tests__/qa/personalarbeidsforlop.ts` er det
   sammenhengende arbeidsforløpet (P7b, A1–A18): kollegaen registrerer
   fravær, vaktplanansvarlig lager forslag, justerer kladden, ser vurderingen

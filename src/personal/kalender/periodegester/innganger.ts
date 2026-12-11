@@ -1,8 +1,8 @@
 /**
- * Inngangene gestene i årsvisningen bruker (#860, felles kontrakt §2.4 og §3):
+ * Inngangene gestene i tidslinjen bruker (#860, felles kontrakt §2.4 og §3):
  * planen fra del B (`forhandsvis`) og slippet til del D
  * (`apnePeriodeendring`), begge fra periodeflyten. Uten periodeflyten er
- * gestene av, og årsvisningen virker som før med boblen og flyttingen.
+ * gestene av, og tidslinjen virker som før med boblen og flyttingen.
  */
 import { useMemo } from 'react'
 import { usePeriodeflyt } from '../../perioder/Periodeflyt'

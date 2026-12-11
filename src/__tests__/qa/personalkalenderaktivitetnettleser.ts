@@ -15,7 +15,7 @@
  *   indikatoren åpner dagslista med beskrivelsene, og en rad aktiviteten;
  * - KA3 måneden: piller og indikatorer, «+» for aktivitet med eget ikon på
  *   datolinjen, rett til høyre for «+» for status (#841), også i fortiden;
- * - KA4 helåret: totalantallet i statuspillenes kompakte form, uten overheng,
+ * - KA4 tidslinjen: totalantallet i statuspillenes kompakte form, uten overheng,
  *   og dagslista ved trykk;
  * - KA5 større skrift: uka komprimerer tidligere, ingenting flyter over;
  * - KA6 smal skjerm med berøring og mørkt tema: måneden som liste med
@@ -106,7 +106,7 @@ const gpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
     }
   })
 
-/** Cellen for dagen i aktivitetsraden (uka og helåret). */
+/** Cellen for dagen i aktivitetsraden (uka og tidslinjen). */
 const radcelle = (side: Side, dag: string) => side.locator('tr.kalakt--rad td').nth(UKE.indexOf(dag))
 
 /** Elementer i `rot` som stikker ut av sin celle (`td` eller dagen i måneden). */
@@ -278,10 +278,10 @@ try {
     await innen(5_000, 'lukket', async () => (await admin.getByRole('dialog').count()) === 0)
   })
 
-  await gpunkt('KA4 helåret: totalantallet uten overheng, og dagslista ved trykk', async () => {
-    await trykkTast(admin, 'å')
+  await gpunkt('KA4 tidslinjen: totalantallet uten overheng, og dagslista ved trykk', async () => {
+    await trykkTast(admin, 'l')
     const fre = admin.locator(`tr.kalakt--kompakt td`).filter({ has: admin.locator(`[data-dato="${FRE}"]`) })
-    await innen(15_000, 'antallet i helåret', () => fre.locator('.kalakt__antall').isVisible())
+    await innen(15_000, 'antallet i tidslinjen', () => fre.locator('.kalakt__antall').isVisible())
     krev((await fre.locator('.kalakt__antall').innerText()) === '7', 'fredag viser ikke 7')
     krev((await overheng(admin, 'tr.kalakt--kompakt .kalakt__pille')) === 0, 'en indikator stikker ut av cellen')
     const h = await admin.evaluate(() => {
@@ -290,7 +290,7 @@ try {
       return { a, s: s ?? null }
     })
     krev(h.s === null || Math.abs(h.a - h.s) < 1, `indikatoren er ${h.a} px, statusen ${h.s} px`)
-    await bilde(admin, 'ka4-helar')
+    await bilde(admin, 'ka4-tidslinje')
     await fre.locator('.kalakt__pille').click()
     await innen(10_000, 'dagslista', async () => (await admin.getByRole('dialog', { name: /Aktiviteter/ }).locator('.aktivitetsrad').count()) === 7)
     await admin.keyboard.press('Escape')

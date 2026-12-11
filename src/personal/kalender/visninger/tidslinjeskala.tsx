@@ -1,16 +1,16 @@
 /**
- * Visningsområdet i årsvisningen (#859): radhøyden og kolonnebredden, som
- * faktorer av standardstørrelsen (`--kal-helar-celle`). Faktorene står som
- * `--helar-hoyde` og `--helar-bredde` på rammen, og CSS regner ut
- * `--kal-helar-rad` (radene for aktiviteter og medarbeidere) og
- * `--kal-helar-kol` (dagene) av dem (`visninger.css`). Tidsradene øverst
+ * Visningsområdet i tidslinjen (#859): radhøyden og kolonnebredden, som
+ * faktorer av standardstørrelsen (`--kal-tidslinje-celle`). Faktorene står som
+ * `--tidslinje-hoyde` og `--tidslinje-bredde` på rammen, og CSS regner ut
+ * `--kal-tidslinje-rad` (radene for aktiviteter og medarbeidere) og
+ * `--kal-tidslinje-kol` (dagene) av dem (`visninger.css`). Tidsradene øverst
  * beholder høyden og står fast når rutenettet ruller loddrett.
  *
  * - Høyden dras i håndtaket under rammen (`Radhoydehandtak`, felles
  *   `Kanthandtak`): fra standardhøyden til tre ganger den.
- * - Bredden zoomes, og året panoreres, ved å dra i tidsradene
+ * - Bredden zoomes, og tidslinjen panoreres, ved å dra i tidsradene
  *   (`useZoomOgPanorering`), som i et videoredigeringsprogram: sidelengs
- *   flytter året (det følger pekeren), ned zoomer inn (bredere kolonner) og
+ *   flytter tidslinjen (den følger pekeren), ned zoomer inn (bredere kolonner) og
  *   opp zoomer ut. Dagen under pekeren blir stående under pekeren.
  *
  * Begge huskes på enheten (`localStorage`), ikke på kontoen. Mens det dras,
@@ -30,8 +30,8 @@ export interface Skala {
   mest: number
 }
 
-export const RADHOYDE: Skala = { lagring: 'personal.kalender.ar.radhoyde', variabel: '--helar-hoyde', minst: 1, mest: 3 }
-export const KOLONNEBREDDE: Skala = { lagring: 'personal.kalender.ar.kolonnebredde', variabel: '--helar-bredde', minst: 1, mest: 6 }
+export const RADHOYDE: Skala = { lagring: 'personal.kalender.tidslinje.radhoyde', variabel: '--tidslinje-hoyde', minst: 1, mest: 3 }
+export const KOLONNEBREDDE: Skala = { lagring: 'personal.kalender.tidslinje.kolonnebredde', variabel: '--tidslinje-bredde', minst: 1, mest: 6 }
 
 /** Faktoren innenfor grensene, med to desimaler; ugyldig gir den minste. */
 export const klemSkala = (s: Skala, verdi: number): number =>
@@ -92,13 +92,13 @@ export function Radhoydehandtak({ ramme, verdi, lagre }: { ramme: RefObject<HTML
   gjeldende.current = verdi
   return (
     <Kanthandtak
-      etikett="Radhøyde i året"
+      etikett="Radhøyde i tidslinjen"
       kant="bunn"
       verditekst={(lengde) => `${Math.round((lengde / per.current) * 100)} prosent`}
       maal={() => {
         const r = ramme.current
         const rader = r?.querySelectorAll('tbody tr').length ?? 0
-        const rad = r ? maalLengde(r, 'var(--kal-helar-celle)', 'hoyde') : 0
+        const rad = r ? maalLengde(r, 'var(--kal-tidslinje-celle)', 'hoyde') : 0
         per.current = Math.max(1, rad * Math.min(DRAGRADER, Math.max(1, rader)))
         const naa = r ? Number(r.style.getPropertyValue(RADHOYDE.variabel)) || gjeldende.current : gjeldende.current
         return { lengde: naa * per.current, minst: RADHOYDE.minst * per.current, mest: RADHOYDE.mest * per.current }
@@ -123,7 +123,7 @@ export const zoomet = (start: number, dy: number): number => klemSkala(KOLONNEBR
  * Hvor langt rammen skal være rullet for at punktet `andel` inn i dagen
  * pekeren tok tak i, står under pekeren `x` px fra rammens venstre kant.
  * Dagen begynner `venstre` px inn i innholdet og er `bredde` px bred, målt
- * etter at den nye bredden er lagt ut. Forbi endene av året stanser
+ * etter at den nye bredden er lagt ut. Ved kanten av det som er tegnet, stanser
  * rullingen (nettleseren holder den innenfor), og dagen glir fra pekeren.
  */
 export const rullFor = (venstre: number, bredde: number, andel: number, x: number): number => Math.max(0, venstre + andel * bredde - x)
@@ -157,7 +157,7 @@ interface Zoomdrag {
 
 /**
  * Dra i tidsradene (`hode`, uten hjørnet over navnene) for å panorere og
- * zoome året i `ramme`. Et kort trykk uten bevegelse er fortsatt et klikk på
+ * zoome tidslinjen i `ramme`. Et kort trykk uten bevegelse er fortsatt et klikk på
  * måneden, uka eller dagen; etter et drag svelges klikket.
  */
 export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: RefObject<HTMLElement | null>, verdi: number, lagre: (ny: number) => void) {

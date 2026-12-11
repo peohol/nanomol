@@ -7,9 +7,9 @@
  *
  * - E1 profilbildet i månedens statuspille, ved siden av statusikonet, og
  *   initialene som reserve, uten høyere pille og uten et oppslag per kort;
- * - E2 profilbildet ved navnet i årsvisningens fastlåste navnekolonne, med
+ * - E2 profilbildet ved navnet i tidslinjens fastlåste navnekolonne, med
  *   initialene som reserve og like lave rader;
- * - E3 årsvisningens sidemarger like store på begge sider av vinduet med
+ * - E3 tidslinjens sidemarger like store på begge sider av vinduet med
  *   chatboblen lukket, regnet fra chatpanelet når det er åpent, og chatboblen
  *   aldri over rutenettet når siden rulles, også med større skrift;
  * - E4 dagens kontur i uka sammenhengende rundt hele kolonnen og rundt rammens
@@ -19,13 +19,13 @@
  *   tema;
  * - E6 smal berøringsskjerm i mørkt tema med større skrift: profilbildene i
  *   månedslisten og navnekolonnen, uten sidelengs rulling av siden;
- * - E8 årsvisningens nederste rad med rette hjørner, også i den fastlåste
- *   navnekolonnen, så rutenettet bak ikke synes i hjørnet når året rulles
+ * - E8 tidslinjens nederste rad med rette hjørner, også i den fastlåste
+ *   navnekolonnen, så rutenettet bak ikke synes i hjørnet når tidslinjen rulles
  *   sidelengs (lyst og mørkt tema);
- * - E9 årsvisningen fortsetter over årsskiftet: «Neste» viser begynnelsen av
- *   neste år (januar), «Forrige» slutten av året før (desember), og T går
- *   tilbake til i år (#781);
- * - E10 visningsområdet i årsvisningen (#859): håndtaket under rammen gjør
+ * - E9 tidslinjen går over årsskiftet: «Neste» og «Forrige» blar én måned,
+ *   også fra desember til januar og tilbake, med årstallet i hjørnet, og T
+ *   går tilbake til i dag (#894, før #781);
+ * - E10 visningsområdet i tidslinjen (#859): håndtaket under rammen gjør
  *   radene for aktiviteter og medarbeidere opptil tre ganger høyere (ikke
  *   tidsradene, som står fast når rutenettet ruller loddrett), og et drag i
  *   tidsradene zoomer (ned: bredere kolonner) med dagen under pekeren og
@@ -153,10 +153,10 @@ const epunkt = async (kode: string, arbeid: () => Promise<string | void>) =>
   })
 
 /** Bytter visning med hurtigtasten og venter til den står. */
-async function visning(side: Side, tast: 'd' | 'u' | 'm' | 'å') {
+async function visning(side: Side, tast: 'd' | 'u' | 'm' | 'l') {
   await side.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await trykkTast(side, tast)
-  const sel = { d: '.dag', u: '.rutenett--uke', m: '.maned', å: '.rutenett--helar' }[tast]
+  const sel = { d: '.dag', u: '.rutenett--uke', m: '.maned', l: '.rutenett--tidslinje' }[tast]
   await innen(10_000, `visningen ${tast}`, async () => (await side.locator(`.kalender ${sel}`).count()) > 0)
   await vent(400)
 }
@@ -372,15 +372,15 @@ try {
     return `${mal.antall} piller, høyest ${mal.hoyest} px, ${signeringer.length} lenkeoppslag`
   })
 
-  await epunkt('E2 profilbildet ved navnet i årsvisningens fastlåste navnekolonne, initialene som reserve og like lave rader', async () => {
-    await visning(admin, 'å')
-    const rad = (navn: string) => admin.locator('.rutenett--helar tbody th.radhode', { hasText: navn })
+  await epunkt('E2 profilbildet ved navnet i tidslinjens fastlåste navnekolonne, initialene som reserve og like lave rader', async () => {
+    await visning(admin, 'l')
+    const rad = (navn: string) => admin.locator('.rutenett--tidslinje tbody th.radhode', { hasText: navn })
     await innen(10_000, 'bildet ved Almas navn', () => rad(ALMA).locator('img.kavatar__bilde').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0))
     krev((await rad(SANNA).locator('.kavatar').innerText()) === 'SM', 'Sanna har ikke initialene')
     const mal = await admin.evaluate(() => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      const rader = [...document.querySelectorAll<HTMLElement>('.rutenett--helar tbody tr:not(.kalakt)')].map((r) => r.getBoundingClientRect().height)
-      const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+      const rader = [...document.querySelectorAll<HTMLElement>('.rutenett--tidslinje tbody tr:not(.kalakt)')].map((r) => r.getBoundingClientRect().height)
+      const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!
       ramme.scrollLeft = 4000
       const navn = ramme.querySelector('tbody .radhode')!.getBoundingClientRect().left - ramme.getBoundingClientRect().left
       return { rem, hoyest: Math.max(...rader), lavest: Math.min(...rader), navn, rullet: ramme.scrollLeft }
@@ -390,16 +390,16 @@ try {
     krev(mal.rullet > 0 && mal.navn >= 0 && mal.navn <= 2, `navnekolonnen står ${mal.navn} px inn etter ${mal.rullet} px rulling`)
     await trykkTast(admin, 't')
     await vent(400)
-    await bilde(admin, 'e2-ar-lyst')
+    await bilde(admin, 'e2-tidslinje-lyst')
     return `rader ${mal.hoyest} px`
   })
 
-  await epunkt('E3 årsvisningens sidemarger like store på begge sider, regnet fra et åpent chatpanel, og chatboblen aldri over rutenettet', async () => {
+  await epunkt('E3 tidslinjens sidemarger like store på begge sider, regnet fra et åpent chatpanel, og chatboblen aldri over rutenettet', async () => {
     const mal = () =>
       admin.evaluate(() => {
-        const ramme = document.querySelector<HTMLElement>('.helar__ramme')!.getBoundingClientRect()
+        const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!.getBoundingClientRect()
         const prove = document.createElement('div')
-        prove.style.width = 'var(--kal-helar-sidemarg)'
+        prove.style.width = 'var(--kal-tidslinje-sidemarg)'
         document.querySelector('.kalender')!.append(prove)
         const sidemarg = prove.getBoundingClientRect().width
         prove.remove()
@@ -433,7 +433,7 @@ try {
       krev(m.v <= m.sidemarg + 1 && m.v >= m.sidemarg - m.rullefelt / 2 - 1, `${hva}: ${m.v} px marg, sidemargen er ${m.sidemarg} px`)
       krev(m.side <= m.vindu, `${hva}: siden ruller sidelengs (${m.side} px i ${m.vindu} px)`)
       ut.push(`${hva}: ${Math.round(m.v)}/${Math.round(m.h)}`)
-      if (bredde === 1440) await bilde(admin, 'e3-ar-1440')
+      if (bredde === 1440) await bilde(admin, 'e3-tidslinje-1440')
     }
     // Chatboblen står øverst og aldri over rutenettet, heller ikke når siden er rullet helt ned, i lave vinduer og med større skrift.
     for (const [hoyde, skrift] of [
@@ -474,30 +474,30 @@ try {
     krev(Math.abs(m.v - chatplass - m.h) <= 1, `med chatpanelet: ${m.v - chatplass} px fra panelet, ${m.h} px til høyre`)
     krev(m.v > m.panel!, `rutenettet (${m.v}) står under chatpanelet (${m.panel})`)
     krev(m.side <= m.vindu, 'siden ruller sidelengs med chatpanelet åpent')
-    await bilde(admin, 'e3-ar-chatpanel')
+    await bilde(admin, 'e3-tidslinje-chatpanel')
     await admin.locator('button.chatpanel__lukk').click()
     await innen(5_000, 'chatpanelet lukket', async () => (await admin.locator('.chatmeny[data-apen]').count()) === 0)
     ut.push(`chatpanel ${Math.round(m.v - chatplass)}/${Math.round(m.h)}`)
     return ut.join('; ')
   })
 
-  await epunkt('E8 årsvisningens nederste rad med rette hjørner, også i den fastlåste navnekolonnen, uten hull i hjørnet når året rulles', async () => {
+  await epunkt('E8 tidslinjens nederste rad med rette hjørner, også i den fastlåste navnekolonnen, uten hull i hjørnet når tidslinjen rulles', async () => {
     gjeldende = admin
     await admin.setViewportSize({ width: 1440, height: 900 })
     await tilKalenderen(admin)
-    await visning(admin, 'å')
+    await visning(admin, 'l')
     // Playwright skjuler rullefeltene. Plassen det vannrette rullefeltet tar under den nederste raden i en vanlig nettleser,
     // lages her med luft nederst i rammen, så den nederste raden ikke ligger inntil rammen og hjørnet ses i skjermbildet.
-    await admin.addStyleTag({ content: '.helar__ramme { padding-bottom: var(--rullefelt-bredde) }' })
+    await admin.addStyleTag({ content: '.tidslinje__ramme { padding-bottom: var(--rullefelt-bredde) }' })
     const ut: string[] = []
     for (const tema of ['light', 'dark'] as const) {
       await admin.emulateMedia({ colorScheme: tema })
       const m = await admin.evaluate(() => {
-        const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+        const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!
         ramme.scrollLeft = ramme.scrollWidth
         ramme.scrollTop = ramme.scrollHeight
         ramme.scrollIntoView({ block: 'end' })
-        const rader = ramme.querySelectorAll<HTMLElement>('.rutenett--helar tbody tr')
+        const rader = ramme.querySelectorAll<HTMLElement>('.rutenett--tidslinje tbody tr')
         const celler = [...rader[rader.length - 1]!.children] as HTMLElement[]
         const runde = celler.filter((c) => {
           const st = getComputedStyle(c)
@@ -507,69 +507,61 @@ try {
       })
       krev(m.celler > 1 && m.rullet > 0, `${tema}: ${m.celler} celler i nederste rad, rullet ${m.rullet} px`)
       krev(m.runde.length === 0, `${tema}: avrundede hjørner i nederste rad (${m.runde.join(', ')})`)
-      await bilde(admin, `e8-ar-nederste-rad-${tema === 'light' ? 'lyst' : 'moerkt'}`)
+      await bilde(admin, `e8-tidslinje-nederste-rad-${tema === 'light' ? 'lyst' : 'moerkt'}`)
       ut.push(`${tema}: ${m.celler} celler, rette hjørner`)
     }
     await admin.emulateMedia({ colorScheme: 'light' })
     return ut.join('; ')
   })
 
-  await epunkt('E9 årsvisningen fortsetter over årsskiftet: Neste åpner året i januar, Forrige året før i desember (#781)', async () => {
+  await epunkt('E9 tidslinjen går over årsskiftet: Neste og Forrige blar én måned, også fra desember til januar og tilbake (#894)', async () => {
     gjeldende = admin
     await admin.setViewportSize({ width: 1440, height: 900 })
-    await tilKalenderen(admin)
-    await visning(admin, 'å')
+    // Desember i år, så Neste går over årsskiftet.
+    const aar = Number(new Date().toISOString().slice(0, 4))
+    await tilKalenderen(admin, `#/kalender/dag/${aar}-12-01`)
+    await visning(admin, 'l')
     const tittel = async () => (await admin.locator('.kal__tittel').innerText()).split('\n')[0]!
-    /** Årets første og siste dato, og de første og siste som står helt synlig til høyre for navnekolonnen. */
+    /** Datoen tidslinjen regner som den synlige (52 px til høyre for navnekolonnen), og årstallet i hjørnet. */
     const sikt = () =>
       admin.evaluate(() => {
-        const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
-        const venstre = ramme.querySelector<HTMLElement>('tbody .radhode')!.getBoundingClientRect().right - 1
-        const hoyre = ramme.getBoundingClientRect().right + 1
-        const hoder = [...ramme.querySelectorAll<HTMLElement>('[data-dato-hode]')]
-        const synlige = hoder.filter((h) => h.getBoundingClientRect().left >= venstre && h.getBoundingClientRect().right <= hoyre)
-        return {
-          start: hoder[0]!.dataset.datoHode!,
-          slutt: hoder[hoder.length - 1]!.dataset.datoHode!,
-          forste: synlige[0]?.dataset.datoHode,
-          siste: synlige[synlige.length - 1]?.dataset.datoHode,
-        }
+        const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+        const kant = ramme.querySelector<HTMLElement>('tbody .radhode')!.getBoundingClientRect().right + 52
+        const forste = [...ramme.querySelectorAll<HTMLElement>('[data-dato-hode]')].find((h) => h.getBoundingClientRect().right > kant)
+        return { forste: forste?.dataset.datoHode, aar: ramme.querySelector('.tidslinje__aar')?.textContent }
       })
     const ut: string[] = []
-    const iAr = await tittel()
-    for (const [knapp, navn] of [
-      ['Neste', 'neste'],
-      ['Forrige', 'forrige'],
-      ['Forrige', 'forrige-igjen'],
-      ['Neste', 'neste-igjen'],
+    for (const [knapp, mal, navn] of [
+      ['Neste', `${aar + 1}-01-01`, 'neste'],
+      ['Forrige', `${aar}-12-01`, 'forrige'],
+      ['Neste', `${aar + 1}-01-01`, 'neste-igjen'],
     ] as const) {
       const for_ = await tittel()
       await admin.getByRole('button', { name: knapp, exact: true }).click()
-      await innen(5_000, `${knapp}: nytt år`, async () => (await tittel()) !== for_)
-      await vent(500)
+      await innen(5_000, `${knapp}: ny måned`, async () => (await tittel()) !== for_)
+      await innen(5_000, `${knapp}: ${mal} først`, async () => (await sikt()).forste === mal)
       const m = await sikt()
-      const [vist, mal] = knapp === 'Neste' ? [m.forste, m.start] : [m.siste, m.slutt]
-      krev(vist === mal, `${knapp} fra ${for_} til ${await tittel()}: ${knapp === 'Neste' ? 'første' : 'siste'} viste dato ${vist}, skulle vært ${mal}`)
-      ut.push(`${knapp} → ${await tittel()}: ${m.forste}–${m.siste}`)
-      await bilde(admin, `e9-ar-${navn}`)
+      krev(m.aar === mal.slice(0, 4), `årstallet i hjørnet er ${m.aar}, ikke ${mal.slice(0, 4)}`)
+      ut.push(`${knapp} → ${await tittel()}: ${m.forste}, ${m.aar}`)
+      await bilde(admin, `e9-tidslinje-${navn}`)
     }
-    // «I dag» går fortsatt til dagens dato i året.
+    // «I dag» går fortsatt til dagens dato.
     await trykkTast(admin, 't')
-    await innen(5_000, 'tilbake til i år', async () => (await tittel()) === iAr)
+    await innen(5_000, 'tilbake til i dag', async () => (await admin.locator('.tidslinje__dato.idag').count()) > 0 && (await tittel()) !== `Januar ${aar + 1}`)
     return ut.join('; ')
   })
 
   await epunkt('E10 radhøyden i håndtaket under rammen og zoom/panorering i tidsradene, husket på enheten (#859)', async () => {
     gjeldende = admin
     await admin.setViewportSize({ width: 1440, height: 900 })
-    const nokler = ['personal.kalender.ar.radhoyde', 'personal.kalender.ar.kolonnebredde']
+    const nokler = ['personal.kalender.tidslinje.radhoyde', 'personal.kalender.tidslinje.kolonnebredde']
     await admin.evaluate((n: string[]) => n.forEach((k) => localStorage.removeItem(k)), nokler)
     await tilKalenderen(admin)
-    await visning(admin, 'å')
+    await visning(admin, 'l')
     /** Høydene på tidsradene og den første medarbeiderraden, bredden på en dag og hvor tidsradene står i rammen. */
     const mal = () =>
       admin.evaluate(() => {
-        const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+        const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!
         const hode = [...ramme.querySelectorAll<HTMLElement>('thead tr')].map((r) => r.getBoundingClientRect().height)
         const rad = ramme.querySelector<HTMLElement>('tbody tr:not(.kalakt)')!.getBoundingClientRect().height
         const akt = ramme.querySelector<HTMLElement>('tbody tr.kalakt')?.getBoundingClientRect().height ?? null
@@ -577,17 +569,17 @@ try {
         const dag = ramme.querySelector<HTMLElement>('[data-dato-hode]:not(.ukestart)')!.clientWidth
         // Cellene står fast (sticky), ikke radene selv.
         const topp = ramme.querySelector<HTMLElement>('[data-dato-hode]')!.getBoundingClientRect().top - ramme.getBoundingClientRect().top
-        return { hode, rad, akt, dag, topp, rull: ramme.scrollTop, hoyde: ramme.style.getPropertyValue('--helar-hoyde'), bredde: ramme.style.getPropertyValue('--helar-bredde') }
+        return { hode, rad, akt, dag, topp, rull: ramme.scrollTop, hoyde: ramme.style.getPropertyValue('--tidslinje-hoyde'), bredde: ramme.style.getPropertyValue('--tidslinje-bredde') }
       })
     const for_ = await mal()
     const ut: string[] = [`før: rad ${for_.rad} px, dag ${for_.dag} px`]
 
 
     // Håndtaket står under rammen (og rullefeltet), ikke over kanten.
-    const handtak = admin.locator('.helar__flate > .kanthandtak')
+    const handtak = admin.locator('.tidslinje__flate > .kanthandtak')
     const plass = await admin.evaluate(() => ({
-      h: document.querySelector('.helar__flate > .kanthandtak')!.getBoundingClientRect().toJSON(),
-      r: document.querySelector('.helar__ramme')!.getBoundingClientRect().toJSON(),
+      h: document.querySelector('.tidslinje__flate > .kanthandtak')!.getBoundingClientRect().toJSON(),
+      r: document.querySelector('.tidslinje__ramme')!.getBoundingClientRect().toJSON(),
     }))
     krev(plass.h.top >= plass.r.bottom - 0.5, `håndtaket (topp ${plass.h.top}) står over rammens bunn (${plass.r.bottom})`)
     await handtak.scrollIntoViewIfNeeded()
@@ -605,7 +597,7 @@ try {
     ut.push(`høyde 3: rad ${hoy.rad} px, tidsrader ${hoy.hode.join('/')} px`)
     // Rullet helt ned står tidsradene fortsatt øverst i rammen.
     await admin.evaluate(() => {
-      const r = document.querySelector<HTMLElement>('.helar__ramme')!
+      const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
       r.scrollTop = r.scrollHeight
       r.scrollIntoView({ block: 'center' })
     })
@@ -614,10 +606,10 @@ try {
     krev(nede.rull > 0, 'rutenettet ruller ikke loddrett med høye rader (for få medarbeidere i Sandkasse?)')
     krev(Math.abs(nede.topp - for_.topp) < 1.5, `tidsradene står ${nede.topp} px ned i rammen etter rulling, ${for_.topp} px før`)
     await bilde(admin, 'e10-hoye-rader-rullet')
-    await admin.evaluate(() => (document.querySelector<HTMLElement>('.helar__ramme')!.scrollTop = 0))
+    await admin.evaluate(() => (document.querySelector<HTMLElement>('.tidslinje__ramme')!.scrollTop = 0))
 
     // Zoom: dra ned fra i dag; dagen blir stående under pekeren.
-    const idag = admin.locator('.helar__dato.idag')
+    const idag = admin.locator('.tidslinje__dato.idag')
     await idag.scrollIntoViewIfNeeded()
     const ib = (await idag.boundingBox())!
     const x = ib.x + ib.width / 2
@@ -633,22 +625,28 @@ try {
     krev(Math.abs(zoom.dag / for_.dag - Math.E) < 0.05, `dagen er ${zoom.dag} px, var ${for_.dag} px (faktor ${Math.E.toFixed(2)})`)
     const etter = (await idag.boundingBox())!
     krev(etter.x <= x && x <= etter.x + etter.width, `i dag (${etter.x}–${etter.x + etter.width}) står ikke under pekeren (${x})`)
-    krev((await admin.locator('.kalender .rutenett--helar').count()) > 0, 'draget åpnet dagen i stedet for å zoome')
+    krev((await admin.locator('.kalender .rutenett--tidslinje').count()) > 0, 'draget åpnet dagen i stedet for å zoome')
     ut.push(`zoom ${zoom.bredde}: dag ${zoom.dag} px, i dag under pekeren`)
     await bilde(admin, 'e10-zoomet')
 
-    // Panorering: dra 300 px til venstre i ukeraden; året følger pekeren.
-    const rull = () => admin.evaluate(() => document.querySelector<HTMLElement>('.helar__ramme')!.scrollLeft)
+    // Panorering: dra 300 px til venstre i ukeraden; tidslinjen følger pekeren.
+    const rull = () => admin.evaluate(() => document.querySelector<HTMLElement>('.tidslinje__ramme')!.scrollLeft)
     const r0 = await rull()
-    const uke = (await admin.locator('.helar__uke.denne-uka').boundingBox())!
-    await admin.mouse.move(uke.x + 20, uke.y + uke.height / 2)
+    const uke = (await admin.locator('.tidslinje__uke.denne-uka').boundingBox())!
+    // I dag står like til høyre for navnekolonnen, så uka kan begynne bak den: grip den synlige delen.
+    const navnekant = await admin.evaluate(() => {
+      const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+      return r.getBoundingClientRect().left + (Number(r.dataset.rull) || 0)
+    })
+    const ux = Math.max(uke.x, navnekant) + 20
+    await admin.mouse.move(ux, uke.y + uke.height / 2)
     await admin.mouse.down()
-    for (let i = 1; i <= 10; i++) await admin.mouse.move(uke.x + 20 - i * 30, uke.y + uke.height / 2)
+    for (let i = 1; i <= 10; i++) await admin.mouse.move(ux - i * 30, uke.y + uke.height / 2)
     await admin.mouse.up()
     await vent(300)
     const r1 = await rull()
     krev(Math.abs(r1 - r0 - 300) < 3, `rullet ${r1 - r0} px etter 300 px drag`)
-    krev((await admin.locator('.kalender .rutenett--helar').count()) > 0, 'draget åpnet uka i stedet for å panorere')
+    krev((await admin.locator('.kalender .rutenett--tidslinje').count()) > 0, 'draget åpnet uka i stedet for å panorere')
     ut.push(`panorert ${r1 - r0} px`)
 
     // Zoom og panorering samtidig, også ut: datoen man tok tak i, står under pekeren i hvert steg (Peder 10.12).
@@ -663,9 +661,9 @@ try {
       return stille
     })
     const midt = await admin.evaluate(() => {
-      const ramme = document.querySelector<HTMLElement>('.helar__ramme')!.getBoundingClientRect()
+      const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!.getBoundingClientRect()
       const x = ramme.left + ramme.width / 2
-      const el = [...document.querySelectorAll<HTMLElement>('.helar__ramme [data-dato-hode]')].find((h) => {
+      const el = [...document.querySelectorAll<HTMLElement>('.tidslinje__ramme [data-dato-hode]')].find((h) => {
         const r = h.getBoundingClientRect()
         return r.left <= x && x < r.right
       })!
@@ -675,7 +673,7 @@ try {
     // Som en lang periode i en full kalender: en pille som i et øyeblikk har bredden fra før zoomen, og går forbi
     // slutten av året. Den gjør innholdet bredere enn dagene, og zoomen skal ikke regne med den (Peder 10.12).
     await admin.evaluate(() => {
-      const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+      const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!
       const etterslep = document.createElement('div')
       etterslep.className = 'qa-etterslep'
       etterslep.style.cssText = `position:absolute;top:0;left:${ramme.querySelector('table')!.offsetWidth}px;width:4000px;height:1px;pointer-events:none`
@@ -685,7 +683,7 @@ try {
     const avvik = (px: number) =>
       admin.evaluate(
         ([d, px]: [string, number]) => {
-          const r = document.querySelector<HTMLElement>(`.helar__ramme [data-dato-hode="${d}"]`)!.getBoundingClientRect()
+          const r = document.querySelector<HTMLElement>(`.tidslinje__ramme [data-dato-hode="${d}"]`)!.getBoundingClientRect()
           return Math.max(0, r.left - px, px - r.right)
         },
         [midt.dato, px] as [string, number],
@@ -720,7 +718,7 @@ try {
     await admin.reload()
     await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
     await tilKalenderen(admin)
-    await visning(admin, 'å')
+    await visning(admin, 'l')
     const igjen = await mal()
     krev(igjen.hoyde === '3' && igjen.bredde === sist, `etter innlasting: høyde ${igjen.hoyde}, bredde ${igjen.bredde} (var ${sist})`)
     await admin.emulateMedia({ colorScheme: 'dark' })
@@ -732,15 +730,15 @@ try {
     await admin.reload()
     await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
     await tilKalenderen(admin)
-    await visning(admin, 'å')
+    await visning(admin, 'l')
     // Til slutt, med standardstørrelsene igjen: uten peker (berøringsskjerm) står ikke «+» i aktivitetsraden, og dagen er standardcellen bred, som før zoomen.
     const cdp = await admin.context().newCDPSession(admin)
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
     await vent(300)
     const beroring = await admin.evaluate(() => {
-      const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+      const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!
       const prove = document.createElement('div')
-      prove.style.width = 'var(--kal-helar-celle)'
+      prove.style.width = 'var(--kal-tidslinje-celle)'
       ramme.append(prove)
       const celle = prove.getBoundingClientRect().width
       prove.remove()
@@ -833,28 +831,28 @@ try {
       krev(m.hoyest <= 2.25 * m.rem + 0.5, `pillen er ${m.hoyest} px høy (2,25rem = ${2.25 * m.rem} px)`)
       krev(m.side <= m.vindu, `måneden ruller sidelengs (${m.side} px i ${m.vindu} px)`)
       await bilde(mobil, 'e6-mobil-maned-moerkt')
-      await visning(mobil, 'å')
+      await visning(mobil, 'l')
       await innen(10_000, 'bildet ved Almas navn', () =>
-        mobil.locator('.rutenett--helar tbody th.radhode', { hasText: 'Alma' }).locator('img.kavatar__bilde').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0),
+        mobil.locator('.rutenett--tidslinje tbody th.radhode', { hasText: 'Alma' }).locator('img.kavatar__bilde').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0),
       )
       const a = await mobil.evaluate(() => {
         const prove = document.createElement('div')
-        prove.style.width = 'var(--kal-helar-celle)'
-        document.querySelector('.helar__ramme')!.append(prove)
+        prove.style.width = 'var(--kal-tidslinje-celle)'
+        document.querySelector('.tidslinje__ramme')!.append(prove)
         const celle = prove.getBoundingClientRect().width
         prove.remove()
         return {
           side: document.documentElement.scrollWidth,
           vindu: document.documentElement.clientWidth,
           celle,
-          dag: document.querySelector<HTMLElement>('.helar__ramme [data-dato-hode]:not(.ukestart)')!.clientWidth,
+          dag: document.querySelector<HTMLElement>('.tidslinje__ramme [data-dato-hode]:not(.ukestart)')!.clientWidth,
         }
       })
-      krev(a.side <= a.vindu, `året ruller siden sidelengs (${a.side} px i ${a.vindu} px)`)
+      krev(a.side <= a.vindu, `tidslinjen ruller siden sidelengs (${a.side} px i ${a.vindu} px)`)
       // Uten peker står ikke «+» i aktivitetsraden, så dagen er standardcellen bred, som før zoomen (#859).
       krev(Math.abs(a.dag - a.celle) <= 1, `dagen er ${a.dag} px uten peker, standardcellen ${a.celle} px`)
-      await bilde(mobil, 'e6-mobil-ar-moerkt')
-      return `pille ${m.hoyest} px med ${m.rem} px rem; dag i året ${a.dag} px (celle ${a.celle} px)`
+      await bilde(mobil, 'e6-mobil-tidslinje-moerkt')
+      return `pille ${m.hoyest} px med ${m.rem} px rem; dag i tidslinjen ${a.dag} px (celle ${a.celle} px)`
     } finally {
       await mobil.context().close()
     }

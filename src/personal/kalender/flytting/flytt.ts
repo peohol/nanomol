@@ -239,7 +239,7 @@ function arsak(reasons: readonly string[], forledd: string): string | undefined 
 }
 
 /**
- * Tolker et slipp likt i dag, uke, måned og helår, både for markeringen under
+ * Tolker et slipp likt i dag, uke, måned og tidslinjen, både for markeringen under
  * dra og for selve slippet. Endrer ingenting. `rolle` er rollen
  * domenekommandoene kjøres med (`useRett().domeneRolle`); alternativer
  * `sperre` ikke tillater, står som ikke mulige med årsaken.

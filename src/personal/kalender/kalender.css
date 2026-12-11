@@ -248,7 +248,7 @@
   font-size: var(--tekst-etikett);
 }
 
-/* I statuspillen i måneden og navnekolonnen i året: innenfor pillens høyde (#701, §10.4). */
+/* I statuspillen i måneden og navnekolonnen i tidslinjen: innenfor pillens høyde (#701, §10.4). */
 .kavatar[data-liten] {
   width: 1.25rem;
   height: 1.25rem;

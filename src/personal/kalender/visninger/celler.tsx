@@ -1,5 +1,5 @@
 /**
- * Byggeklossene i dag, uke, måned og helår: hva en celle (medarbeider og
+ * Byggeklossene i dag, uke, måned og tidslinjen: hva en celle (medarbeider og
  * dato) inneholder, statusmerket, dekningsprikkene, piltastene og det en
  * celle trenger for boblen, flervalget og flyttingen. Visningene bruker bare
  * disse, så en celle ser og oppfører seg likt overalt.
@@ -124,7 +124,7 @@ export function useKanEndre(planlegger: boolean): (e: CalendarEntry) => boolean 
 
 /**
  * Celleinnholdet i visningen. Regnes ut per celle når den tegnes;
- * regelsettet per dag huskes, så helåret ikke regner det samme om og om igjen.
+ * regelsettet per dag huskes, så tidslinjen ikke regner det samme om og om igjen.
  */
 export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) => Celleinfo {
   const { state, today } = useKalender()
@@ -249,7 +249,7 @@ export const pilleklasse = (plass: Pilleplass | undefined): string =>
  * slutten til høyre for pilspissen. Innholdet legges i den synlige delen av
  * pillen, og det som ikke får plass, faller bort bakfra: først slutten, så
  * pilen, så navnet (`visninger.css`, `usePilleslutter`). En prikk står der
- * dagen har merknad, klokkeslett eller lås, som i helår.
+ * dagen har merknad, klokkeslett eller lås, som i tidslinjen.
  */
 export function Pilledel({ info, plass, ctx }: { info: Statuscelle; plass: Pilleplass; ctx: Cellehandlinger }) {
   const { entry, def, detalj } = info
@@ -287,7 +287,7 @@ export function celleklasse(info: Celleinfo, dag: IsoDate, today: IsoDate, denne
 // --- Cellen ------------------------------------------------------------------------------------
 
 /**
- * Det en celle trenger i dag, uke og helår: slippmålet, plassen for
+ * Det en celle trenger i dag, uke og tidslinjen: slippmålet, plassen for
  * piltastene, flervalget, navnet for skjermlesere, forklaringen der innholdet
  * ikke står som tekst, boblen ved trykk (og Enter) og sletting med
  * dobbeltklikk der det er lov (A-BOB-04). En annens tomme celle er inaktiv
@@ -321,7 +321,7 @@ export const dobbeltklikk = (ctx: Cellehandlinger, entry: CalendarEntry) =>
 
 /**
  * Statusmerket: ikon og navn, merknads- og låsikon, dempet når Fremhev ikke
- * gjelder statusen. Kan dras når den kan endres. Kompakt (helår) er det bare
+ * gjelder statusen. Kan dras når den kan endres. Kompakt (tidslinjen) er det bare
  * ikonet, med en prikk i hjørnet når statusen har merknad, klokkeslett eller
  * lås (A-MRK-03); forklaringen står i infoboblen og cellens navn.
  */
@@ -396,7 +396,7 @@ export function Celleinnhold({ info, kompakt, ctx, tekst, pille }: { info: Celle
   )
 }
 
-/** Forklaringen ved pekeren og fokus der cellen ikke viser teksten: helår, og en merknad eller tid i uka. */
+/** Forklaringen ved pekeren og fokus der cellen ikke viser teksten: tidslinjen, og en merknad eller tid i uka. */
 export function cellehint(info: Celleinfo, kompakt: boolean, person?: Person, dag?: IsoDate): string | undefined {
   const hvem = kompakt && person && dag ? `${person.name}, ${dato.dagMnd(dag)}\n` : ''
   if (info.type === 'status') return kompakt || info.detalj || info.entry.locked || info.kladd || info.konflikt ? `${hvem}${info.tekst}` : undefined
@@ -495,7 +495,7 @@ function lyttPaa(r: HTMLElement) {
 /**
  * Rammen som ruller vannrett, og hjørnet over den faste navnekolonnen. Bredden
  * på navnekolonnen står i `data-rull` (I dag ruller datoen til høyre for den)
- * og i `--navnebredde` (der den faste månedsoverskriften i helår stanser).
+ * og i `--navnebredde` (der den faste månedsoverskriften i tidslinjen stanser).
  */
 export function useNavnekolonne() {
   const ramme = useRef<HTMLDivElement>(null)

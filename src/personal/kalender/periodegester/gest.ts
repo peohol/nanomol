@@ -1,5 +1,5 @@
 /**
- * Musegestene for perioder i årsvisningen (#860 del C, #863, felles kontrakt
+ * Musegestene for perioder i tidslinjen (#860 del C, #863, felles kontrakt
  * §4), som rene funksjoner, så de kan prøves uten nettleser: hvilken gest et
  * trykk begynner, hvilken dato pekeren står over, og hvilken
  * periodeoperasjon (`Periodeoperasjon`, del B) gesten gir.

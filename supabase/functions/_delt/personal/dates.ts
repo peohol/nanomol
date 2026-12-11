@@ -95,15 +95,11 @@ export function isoWeek(date: IsoDate): number {
   return 1 + Math.round(((d.getTime() - firstThursday.getTime()) / DAY_MS - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
 }
 
-/** Arbeidsåret som inneholder datoen, gitt første måned i arbeidsåret. */
-export function workYearRange(date: IsoDate, startMonth: number): { start: IsoDate; end: IsoDate; label: string } {
-  const y = Number(date.slice(0, 4));
-  const m = Number(date.slice(5, 7));
-  const startYear = m >= startMonth ? y : y - 1;
-  const start = `${startYear}-${String(startMonth).padStart(2, '0')}-01`;
-  const end = addDays(addMonths(start, 12), -1);
-  const label = startMonth === 1 ? String(startYear) : `${startYear}/${String(startYear + 1).slice(2)}`;
-  return { start, end, label };
+/** Tidsrommet `fra`–`til` delt i biter på høyst `maks` dager, i rekkefølge (for kall med en grense på tidsrommet). */
+export function delTidsrom(fra: IsoDate, til: IsoDate, maks: number): [IsoDate, IsoDate][] {
+  const biter: [IsoDate, IsoDate][] = []
+  for (let a = fra; a <= til; a = addDays(a, maks)) biter.push([a, addDays(a, maks - 1) < til ? addDays(a, maks - 1) : til])
+  return biter
 }
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Kalenderens aktivitetsflater (#701, §10.4, A-AKT-UX-05/06): regelen for
- * piller, kategorier og totalantall, cellene i uka, måneden og helåret med
+ * piller, kategorier og totalantall, cellene i uka, måneden og tidslinjen med
  * «+» også på opptatte dager, seksjonen i dagen og den felles boblen. Med en
  * oppdiktet flate (`Aktivitetskontekst`) og syntetiske aktiviteter; selve
  * hentingen og rettighetene prøves i aktivitetsfane.test.tsx og
@@ -72,7 +72,7 @@ describe('formen i en celle (komprimering.ts)', () => {
     expect(kategoribredde(kategoritall(mange))).toBeGreaterThan(kategoribredde(kategoritall(mange.slice(0, 3))))
   })
 
-  it('uten målt plass gjelder bare antallet; helåret har alltid totalantallet', () => {
+  it('uten målt plass gjelder bare antallet; tidslinjen har alltid totalantallet', () => {
     expect(aktivitetsform(liste([MOTE, SOSIALT])).slag).toBe('piller')
     expect(aktivitetsform(liste([MOTE, SOSIALT, MOTE]), 0).slag).toBe('kategorier')
     expect(aktivitetsform(liste([MOTE]), 30, true)).toEqual({ slag: 'total', antall: 1 })
@@ -277,11 +277,11 @@ describe('den felles boblen følger dataene (§10.2: bare autoriserte forekomste
   })
 })
 
-describe('helåret og måneden (A-AKT-UX-05/06)', () => {
+describe('tidslinjen og måneden (A-AKT-UX-05/06)', () => {
   const dager = uke('2027-03-08')
   const f = flate([forekomst(dager[3]!), forekomst(dager[3]!, { kategori: SOSIALT }), forekomst(dager[5]!)])
 
-  it('helåret: bare totalantallet i statuspillenes kompakte form, og «+» ikke i Tab-rekkefølgen', async () => {
+  it('tidslinjen: bare totalantallet i statuspillenes kompakte form, og «+» ikke i Tab-rekkefølgen', async () => {
     vis(
       f,
       <table>

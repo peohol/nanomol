@@ -50,11 +50,9 @@ export function periodehjelp(s: Status, sandkasse: string, k: ReturnType<typeof 
        on conflict (medarbeider_id, dato) do update set status_id = excluded.status_id, merknad = excluded.merknad`,
     )
 
-  async function tilVisning(side: Side, visning: 'd' | 'u' | 'm' | 'å', dato: string) {
+  async function tilVisning(side: Side, visning: 'd' | 'u' | 'm' | 'l', dato: string) {
     await tilKalenderen(side, `#/kalender/dag/${dato}`)
-    // «å» sendes ikke som hurtigtast av Playwright; året velges i visningsvelgeren.
-    if (visning === 'å') await side.getByText(/^Å(r)?$/).first().click()
-    else if (visning !== 'd') await side.keyboard.press(visning)
+    if (visning !== 'd') await side.keyboard.press(visning)
     await vent(400)
   }
   async function apneBoble(side: Side, navn: string, dato: string) {

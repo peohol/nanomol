@@ -17,7 +17,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
-import { addDays } from '@delt/personal/dates'
+import { delTidsrom } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { useProfil } from '../../auth/okt'
 import { useOppdaterRettigheter } from '../../auth/rettigheter'
@@ -53,9 +53,7 @@ export const MAKS_DAGER = 400
  * grense, kommer med én gang.
  */
 export async function hentTidsrom(fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Aktivitetsforekomst[]> {
-  const biter: [IsoDate, IsoDate][] = []
-  for (let a = fra; a <= til; a = addDays(a, MAKS_DAGER)) biter.push([a, addDays(a, MAKS_DAGER - 1) < til ? addDays(a, MAKS_DAGER - 1) : til])
-  const svar = await Promise.all(biter.map(([a, b]) => hentAktiviteter(fagmiljo, a, b)))
+  const svar = await Promise.all(delTidsrom(fra, til, MAKS_DAGER).map(([a, b]) => hentAktiviteter(fagmiljo, a, b)))
   const sett = new Set<string>()
   return svar.flat().filter((f) => !sett.has(f.id) && !!sett.add(f.id))
 }

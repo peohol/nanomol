@@ -82,7 +82,7 @@ try {
     await boble(admin).getByRole('button', { name: 'Ferie', exact: true }).click()
     await innen(10_000, 'én periode over helgen', async () => perioder(NAVN.jonas) === `${dag(0)}..${dag(7)}|ferie` && antallSerier(NAVN.jonas) === 1)
     await lukkBoble(admin)
-    await tilVisning(admin, 'å', dag(0))
+    await tilVisning(admin, 'l', dag(0))
     await innen(10_000, 'én pille', async () => (await pillene(admin, NAVN.jonas).count()) === 1)
     await bilde(admin, 'gp1a-en-pille-over-helgen')
     return perioder(NAVN.jonas)
