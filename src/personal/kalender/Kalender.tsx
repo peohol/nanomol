@@ -25,6 +25,7 @@ import { useForlop } from './forlop'
 import { Angreknapper, Hentestatus, KIkon, Periodenavigasjon, useAngreTaster, usePeriodetaster, useSmal, Visknapp } from './deler'
 import { Filtervalg } from './Filtervalg'
 import { Flervalgslinje } from './Flervalgslinje'
+import { FullsideKontekst, Fullsideknapp, Fullsidelist, useFullsidevisning } from './fullside'
 import { FlyttProvider } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
 import { Kalenderramme } from './Kalenderramme'
@@ -120,6 +121,10 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   /** Medarbeideren i raden som sist hadde fokus i rutenettet; I dag blir i raden (A-DAG-03). */
   const sisteRad = useRef<string | null>(null)
   useAngreTaster()
+  // Fullsidevisningen (#902): den samme kalenderen over hele vinduet.
+  const fullside = useFullsidevisning(fagmiljo, rot)
+  const fullsidePa = fullside.verdi.aktiv
+  const settFullside = fullside.settAktiv
 
   const valgtVisning: Visning = lenkedag ? 'dag' : valg.visning
   // På smale flater er uka en dagsliste: rutenettet blir aldri en presset matrise.
@@ -169,7 +174,11 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   }
 
   // T går til i dag og fokuserer selve datoen, D/U/M/L bytter visning og Alt + piltast blar (A-KAL-09).
-  usePeriodetaster(blaa, iDag, Object.fromEntries(Object.entries(TASTER).map(([tast, v]) => [tast, v && (() => til(v, valgtDato))])))
+  // F slår fullsidevisningen av og på (#902).
+  usePeriodetaster(blaa, iDag, {
+    ...Object.fromEntries(Object.entries(TASTER).map(([tast, v]) => [tast, v && (() => til(v, valgtDato))])),
+    f: () => settFullside((x) => !x),
+  })
   /** Står dagens dato i det som tegnes? I tidslinjen først når vinduet rundt den er hentet og vist. */
   const iDagTegnet = visning !== 'tidslinje' || (rom.fra <= today && today <= rom.til)
   // Når dataene er klare og dagens dato tegnet (to bilderuter), fokuseres dagens celle én gang. Endres det som vises
@@ -346,80 +355,113 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     [klar, visning, valgtDato, ctx, valg.dag, endreDag, p.fra, rom.fra, rom.til, settDato, tidslinje.meld],
   )
 
-  return (
-    <div
-      className="kalender"
-      aria-busy={!klar}
-      ref={rot}
-      data-omradetrykk={omradetrykk ? '' : undefined}
-      onFocus={(e) => {
-        const rad = radenTil(e.target)
-        if (rad) sisteRad.current = rad
-      }}
-    >
-      <div className="kal__verktoy">
-        <Periodenavigasjon
-          vist={p}
-          today={today}
-          onBla={blaa}
-          onIDag={iDag}
-          idagFokus={visning === 'dag' && valgtDato === today}
-          etterTittel={denneUka ? <span className="kal__denne">Denne uka</span> : null}
-        />
-        <div className="kal__hoyre">
-          <Angreknapper className="kal__angre" />
-          <Trinnbryter<Visning>
-            etikett="Visning"
-            // På smale flater er uka dagslisten, så valget viser det som faktisk vises.
-            // Smalt står bare tasten som merke; ellers navnet med hurtigtasten inni («Dag [D]»).
-            valg={VISNINGER.filter((v) => !smal || v.verdi !== 'uke').map((v) => ({
-              verdi: v.verdi,
-              merke: smal ? v.tast : v.tekst,
-              navn: v.tekst,
-              tast: smal ? undefined : v.tast,
-            }))}
-            verdi={visning}
-            onVelg={(v) => til(v, valgtDato)}
-          />
-        </div>
-      </div>
-      <div className="kal__filtre">
-        <Filtervalg
-          filter={filter}
-          settFilter={(f) => endreValg((x) => ({ ...x, filter: typeof f === 'function' ? f(x.filter) : f }))}
-          folk={folk}
-          statuser={state.rules.statuses.filter((s) => s.active)}
-        />
-        <Visknapp
-          vis={visHelg}
-          onBytt={() => endreValg((x) => ({ ...x, filter: { ...x.filter, helg: !visHelg } }))}
-          hint={visHelg ? 'Skjul helg og helligdager' : 'Vis helg og helligdager'}
-        >
-          {visning === 'dag' ? 'Helg og helligdager' : 'Helg'}
-        </Visknapp>
-        {kanVelge ? (
-          <button type="button" className="filterpille" aria-pressed={flervalg} onClick={() => (settFlervalg((f) => !f), tomValg())}>
-            <KIkon navn="utvalg" /> Velg flere
-          </button>
-        ) : null}
-        <Gjentakelsesknapp onApne={apneForekomst} />
-      </div>
-      <Hentestatus prefiks="kal" />
-      {visningen}
-      {apen ? (
-        <Statusboble
-          key={`${apen.personId}|${apen.dato}`}
-          personId={apen.personId}
-          dato={apen.dato}
-          anker={apen.anker}
-          folk={synlige}
-          forlop={forlop}
-          onLukk={() => settApen(null)}
-          // I dagsvisningen er dagen alt åpen, og i måneden åpner datotallet den (P7c).
-          onAapneDag={visning === 'uke' || visning === 'tidslinje' ? () => (settApen(null), til('dag', apen.dato)) : undefined}
-        />
+  // Verktøylinjen: de samme kontrollene i vanlig visning og i fullsidevisningens list og skuff.
+  const nav = (
+    <Periodenavigasjon
+      vist={p}
+      today={today}
+      onBla={blaa}
+      onIDag={iDag}
+      idagFokus={visning === 'dag' && valgtDato === today}
+      etterTittel={denneUka ? <span className="kal__denne">Denne uka</span> : null}
+    />
+  )
+  const angre = <Angreknapper className="kal__angre" />
+  const visningsvelger = (
+    <Trinnbryter<Visning>
+      etikett="Visning"
+      // På smale flater er uka dagslisten, så valget viser det som faktisk vises.
+      // Smalt står bare tasten som merke; ellers navnet med hurtigtasten inni («Dag [D]»).
+      valg={VISNINGER.filter((v) => !smal || v.verdi !== 'uke').map((v) => ({
+        verdi: v.verdi,
+        merke: smal ? v.tast : v.tekst,
+        navn: v.tekst,
+        tast: smal ? undefined : v.tast,
+      }))}
+      verdi={visning}
+      onVelg={(v) => til(v, valgtDato)}
+    />
+  )
+  const filtre = (
+    <>
+      <Filtervalg
+        filter={filter}
+        settFilter={(f) => endreValg((x) => ({ ...x, filter: typeof f === 'function' ? f(x.filter) : f }))}
+        folk={folk}
+        statuser={state.rules.statuses.filter((s) => s.active)}
+      />
+      <Visknapp
+        vis={visHelg}
+        onBytt={() => endreValg((x) => ({ ...x, filter: { ...x.filter, helg: !visHelg } }))}
+        hint={visHelg ? 'Skjul helg og helligdager' : 'Vis helg og helligdager'}
+      >
+        {visning === 'dag' ? 'Helg og helligdager' : 'Helg'}
+      </Visknapp>
+      {kanVelge ? (
+        <button type="button" className="filterpille" aria-pressed={flervalg} onClick={() => (settFlervalg((f) => !f), tomValg())}>
+          <KIkon navn="utvalg" /> Velg flere
+        </button>
       ) : null}
-      {flervalg ? <Flervalgslinje valgte={valgte} tom={tomValg} avslutt={() => (settFlervalg(false), tomValg())} /> : null}
-    </div>
+      <Gjentakelsesknapp onApne={apneForekomst} />
+    </>
+  )
+
+  return (
+    <FullsideKontekst.Provider value={fullside.verdi}>
+      <div
+        className="kalender"
+        aria-busy={!klar}
+        ref={rot}
+        data-fullside={fullsidePa ? '' : undefined}
+        data-visning={visning}
+        data-omradetrykk={omradetrykk ? '' : undefined}
+        onFocus={(e) => {
+          const rad = radenTil(e.target)
+          if (rad) sisteRad.current = rad
+        }}
+      >
+        {fullsidePa ? (
+          <Fullsidelist
+            nav={nav}
+            angre={angre}
+            visning={visningsvelger}
+            valg={filtre}
+            // Filtrene som er på, synes også med skuffen lukket.
+            antall={(filter.skjult.length ? 1 : 0) + (filter.fremhev.length ? 1 : 0)}
+            radhoyde={visning === 'uke' || visning === 'tidslinje'}
+            onAvslutt={() => settFullside(false)}
+            onHurtigplass={fullside.settHurtigplass}
+          />
+        ) : (
+          <>
+            <div className="kal__verktoy">
+              {nav}
+              <div className="kal__hoyre">
+                {angre}
+                {visningsvelger}
+                <Fullsideknapp onClick={() => settFullside(true)} />
+              </div>
+            </div>
+            <div className="kal__filtre">{filtre}</div>
+          </>
+        )}
+        <Hentestatus prefiks="kal" />
+        <div className="kal__flate">{visningen}</div>
+        {apen ? (
+          <Statusboble
+            key={`${apen.personId}|${apen.dato}`}
+            personId={apen.personId}
+            dato={apen.dato}
+            anker={apen.anker}
+            folk={synlige}
+            forlop={forlop}
+            onLukk={() => settApen(null)}
+            // I dagsvisningen er dagen alt åpen, og i måneden åpner datotallet den (P7c).
+            onAapneDag={visning === 'uke' || visning === 'tidslinje' ? () => (settApen(null), til('dag', apen.dato)) : undefined}
+          />
+        ) : null}
+        {flervalg ? <Flervalgslinje valgte={valgte} tom={tomValg} avslutt={() => (settFlervalg(false), tomValg())} /> : null}
+      </div>
+    </FullsideKontekst.Provider>
   )
 }

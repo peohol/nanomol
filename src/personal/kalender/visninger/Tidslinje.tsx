@@ -32,6 +32,7 @@
  *   årsskiftet (`data-periodegester`, #863, `periodegester/`).
  */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { eachDay, isoWeek, startOfWeek } from '@delt/personal/dates'
 import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
@@ -45,7 +46,19 @@ import { useSikte } from './sikte'
 import { KANTRULLING } from '../flytting/peker'
 import { Periodegester, useFinPeker } from '../periodegester/Periodegester'
 import { usePeriodeinnganger } from '../periodegester/innganger'
-import { KOLONNEBREDDE, RADHOYDE, Radhoydehandtak, skalastil, useSkala, useZoomOgPanorering } from './tidslinjeskala'
+import { useFullside } from '../fullside'
+import { useFastHode } from './rammehode'
+import {
+  KOLONNEBREDDE,
+  RADHOYDE,
+  RADHOYDE_FULLSIDE,
+  Radhoydehandtak,
+  skalastil,
+  useNavnezoom,
+  useSkala,
+  useTilpassetHoyde,
+  useZoomOgPanorering,
+} from './tidslinjeskala'
 import type { Tidsrom } from './tidslinjevindu'
 
 // --- Den synlige dagen -----------------------------------------------------------------------
@@ -129,7 +142,20 @@ export function Tidslinje({
   // Navnekolonnen er bare så bred som nødvendig; den faste månedsoverskriften og rullingen til en dato starter til høyre for den.
   const { ramme, hjorne } = useNavnekolonne()
   const hode = useRef<HTMLTableSectionElement>(null)
-  const [radhoyde, settRadhoyde] = useSkala(RADHOYDE)
+  // I fullsidevisningen (#902) fyller radene høyden til radhøyden justeres for hånd, som huskes for seg; ellers ruller
+  // siden loddrett, og overskriftene følger med (`useFastHode`).
+  const fullside = useFullside()
+  const vanligHoyde = useSkala(RADHOYDE)
+  const fullHoyde = useSkala(RADHOYDE_FULLSIDE)
+  const [radhoyde, lagreRadhoyde] = fullside.aktiv ? fullHoyde : vanligHoyde
+  const hoydeskala = fullside.aktiv ? RADHOYDE_FULLSIDE : RADHOYDE
+  const settRadhoyde = (ny: number) => {
+    lagreRadhoyde(ny)
+    if (fullside.aktiv) fullside.settTilpass(false)
+  }
+  useTilpassetHoyde(ramme, RADHOYDE_FULLSIDE, fullside.aktiv && fullside.tilpass, radhoyde)
+  useNavnezoom(ramme, RADHOYDE_FULLSIDE, fullside.aktiv, settRadhoyde)
+  useFastHode(ramme, !fullside.aktiv)
   const [kolonnebredde, settKolonnebredde] = useSkala(KOLONNEBREDDE)
   useZoomOgPanorering(ramme, hode, kolonnebredde, settKolonnebredde)
   usePilleslutter(ramme)
@@ -238,10 +264,15 @@ export function Tidslinje({
 
   return (
     <div className="tidslinje">
-      <div className="tidslinje__verktoy">
-        <Hurtignavigasjon synlig={synlig} today={today} gaa={(d) => ctx.gaa('tidslinje', d)} />
-      </div>
-      <div className="tidslinje__flate">
+      {/* I fullsidevisningen står hurtignavigasjonen i skuffen under listen (#902). */}
+      {fullside.hurtigplass ? (
+        createPortal(<Hurtignavigasjon synlig={synlig} today={today} gaa={(d) => ctx.gaa('tidslinje', d)} />, fullside.hurtigplass)
+      ) : (
+        <div className="tidslinje__verktoy">
+          <Hurtignavigasjon synlig={synlig} today={today} gaa={(d) => ctx.gaa('tidslinje', d)} />
+        </div>
+      )}
+      <div className="rutenett-flate tidslinje__flate">
         <div
           className="rutenett-ramme tidslinje__ramme"
           ref={ramme}
@@ -250,7 +281,7 @@ export function Tidslinje({
         >
           <Tidsrutenett dager={dager} ctx={ctx} ramme={ramme} hode={hode} hjorne={hjorne} synlig={synlig} />
         </div>
-        <Radhoydehandtak ramme={ramme} verdi={radhoyde} lagre={settRadhoyde} />
+        <Radhoydehandtak ramme={ramme} verdi={radhoyde} lagre={settRadhoyde} skala={hoydeskala} />
       </div>
     </div>
   )

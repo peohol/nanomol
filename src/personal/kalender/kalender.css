@@ -618,3 +618,297 @@
     box-shadow: inset 0 0 0 var(--kant-tykk) var(--aksent);
   }
 }
+
+/* --- Fullsidevisningen (#902, `fullside.tsx`) -------------------------------------------------
+   Den samme kalenderen over hele vinduet, over toppmenyen og dokken og under boblene og arkene. Øverst en
+   tynn list i toppmenyens materiale (halvgjennomsiktig flate med uskarphet), under den rutenettet kant til
+   kant. Bare kalenderflaten ruller: uke og tidslinje i rammen, dag og måned i flaten. Siden bak står stille.
+   Varighetene er `--fart-rask`, som er 0 med redusert bevegelse (`tokens.css`). */
+.kalender[data-fullside] {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--lag-popover) - 2);
+  gap: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  background: var(--flate-bunn);
+  animation: fullside-inn var(--fart-rask) var(--kurve);
+}
+
+@keyframes fullside-inn {
+  from {
+    opacity: 0.6;
+  }
+}
+
+:root:has(.kalender[data-fullside]) {
+  overflow: hidden;
+}
+
+.kalender[data-fullside] > .kal__flate {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* Dag og måned: luft rundt innholdet, som ruller i flaten. */
+.kalender[data-fullside]:is([data-visning='dag'], [data-visning='maned']) > .kal__flate {
+  padding: var(--rom-4) var(--rom-5) calc(var(--rom-7) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Uke og tidslinje: rutenettet fyller flaten og ruller selv begge veier; overskriftene står fast med `sticky`. */
+.kalender[data-fullside] :is(.tidslinje, .rutenett-flate) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0;
+}
+
+.kalender[data-fullside] .tidslinje__flate {
+  left: 0;
+  width: auto;
+  align-self: stretch;
+}
+
+.kalender[data-fullside] .rutenett-ramme {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-width: 0;
+  border-radius: 0;
+  --rutenett-indre-runding: 0px;
+}
+
+.kalender[data-fullside] .rutenett-flate > .kanthandtak[data-kant='bunn'] {
+  bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.kalender[data-fullside] .rutenett-flate:has(> .kanthandtak) {
+  padding-bottom: calc(var(--tidslinje-handtak) + env(safe-area-inset-bottom, 0px));
+  background: var(--flate);
+  box-shadow: inset 0 calc(-1 * var(--tidslinje-handtak)) 0 var(--flate-bunn);
+}
+
+/* Uka i fullsidevisningen: cellene vokser med radhøyden (`--uke-hoyde`, `tidslinjeskala.tsx`). */
+.kalender[data-fullside] .rutenett--uke .celle {
+  min-height: calc(var(--kal-celle-hoyde) * var(--uke-hoyde, 1));
+}
+
+/* Navnekolonnen kan gripes: opp og ned ruller, sidelengs endrer radhøyden. Raden man holder i, er markert. */
+.kalender[data-fullside] .rutenett tbody th {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.kalender[data-fullside] .rutenett-ramme[data-navnezoom],
+.kalender[data-fullside] .rutenett-ramme[data-navnezoom] * {
+  cursor: grabbing;
+}
+
+.kalender[data-fullside] .rutenett tr[data-grepet] > th {
+  background: color-mix(in srgb, var(--aksent) 14%, var(--flate));
+  box-shadow: inset calc(-1 * var(--kant-tykk)) 0 0 var(--aksent);
+}
+
+.kalender[data-fullside] .kal__henter {
+  margin: auto;
+}
+
+/* «Velg flere» svever nederst over rutenettet i stedet for å ta høyde fra det. */
+.kalender[data-fullside] > .flervalg {
+  position: absolute;
+  bottom: calc(var(--rom-5) + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  max-width: calc(100% - 2 * var(--rom-4));
+  transform: translateX(-50%);
+  z-index: 7;
+}
+
+/* Listen: én rad, i toppmenyens materiale. */
+.fullside__list {
+  position: relative;
+  z-index: 8;
+  flex: none;
+  border-bottom: var(--kant) solid var(--linje);
+  background: var(--flate-toppmeny);
+  -webkit-backdrop-filter: blur(var(--blur-toppmeny));
+  backdrop-filter: blur(var(--blur-toppmeny));
+}
+
+.fullside__rad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-4);
+  min-height: 3.25rem;
+  padding: var(--rom-1) var(--rom-3) var(--rom-1) var(--rom-2);
+}
+
+.fullside__rad > .kal__nav {
+  flex: 1 1 auto;
+}
+
+.fullside__rad .kal__tittel {
+  font-size: 1.1875rem;
+}
+
+.fullside__hoyre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+  margin-left: auto;
+}
+
+/* «Filtre og valg» og «Avslutt»: pilleknapper i listens høyde; Avslutt er fylt, så veien ut alltid er tydelig. */
+.fullside__valgknapp,
+.fullside__avslutt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-height: 2.25rem;
+  padding: 0 var(--rom-3) 0 var(--rom-3);
+  border: var(--kant) solid var(--linje-kontroll);
+  border-radius: var(--runding-pille);
+  background: var(--flate);
+  color: var(--blekk);
+  font: var(--vekt-medium) var(--tekst-liten) / 1 var(--skrift-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fullside__valgknapp > .ikon:last-child {
+  width: 0.875rem;
+  height: 0.875rem;
+  transform: rotate(90deg);
+  transition: transform var(--fart-rask) var(--kurve);
+}
+
+.fullside__valgknapp[aria-expanded='true'] {
+  border-color: var(--aksent);
+  background: var(--aksent-flate);
+  color: var(--aksent);
+}
+
+.fullside__valgknapp[aria-expanded='true'] > .ikon:last-child {
+  transform: rotate(-90deg);
+}
+
+.fullside__antall {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: var(--runding-pille);
+  background: var(--aksent);
+  color: var(--paa-aksent);
+  font: var(--vekt-halvfet) 0.75rem / 1 var(--skrift-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.fullside__avslutt {
+  border-color: var(--blekk-sterk);
+  background: var(--blekk-sterk);
+  color: var(--flate);
+}
+
+/* Pilene i ikonet i knappens skriftfarge, så de synes på den fylte flaten. */
+.fullside__avslutt .ikon {
+  --ikon-blekk: currentColor;
+  --glass: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.fullside__avslutt:hover {
+  background: color-mix(in srgb, var(--blekk-sterk) 85%, var(--aksent));
+}
+
+.fullside__valgknapp:hover:not([aria-expanded='true']) {
+  border-color: var(--blekk-dempet);
+}
+
+.fullside__valgknapp:focus-visible,
+.fullside__avslutt:focus-visible {
+  outline: var(--fokusring) solid var(--aksent);
+  outline-offset: 2px;
+}
+
+/* Skuffen: over rutenettet under listen, så ingenting flytter seg når den åpnes. */
+.fullside__skuff {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  max-height: calc(100dvh - 6rem);
+  overflow-y: auto;
+  padding: var(--rom-3) var(--rom-4) var(--rom-4);
+  border-bottom: var(--kant) solid var(--linje);
+  background: var(--flate);
+  box-shadow: var(--skygge-modal);
+  transition:
+    opacity var(--fart-rask) var(--kurve),
+    transform var(--fart-rask) var(--kurve);
+}
+
+.fullside__skuff:not([data-apen]) {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-0.375rem);
+  pointer-events: none;
+  transition:
+    opacity var(--fart-rask) var(--kurve),
+    transform var(--fart-rask) var(--kurve),
+    visibility 0s linear var(--fart-rask);
+}
+
+.fullside__valg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.fullside__hurtig:empty {
+  display: none;
+}
+
+/* «Reduser bevegelse» i Innstillinger gjelder også her. */
+:root[data-bevegelse='redusert'] :is(.kalender[data-fullside], .fullside__skuff, .fullside__valgknapp > .ikon:last-child) {
+  animation: none;
+  transition: none;
+}
+
+/* Smal flate: «Filtre og valg» bare med ikonet (navnet står for skjermlesere), og listen bryter linjen. */
+@media (max-width: 47.5em) {
+  .fullside__valgtekst,
+  .fullside__avslutttekst {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .fullside__valgknapp,
+  .fullside__avslutt {
+    min-height: var(--hoyde-trykk);
+  }
+
+  .fullside__rad {
+    gap: var(--rom-2);
+  }
+
+  .fullside__rad .kal__tittel {
+    font-size: 1.0625rem;
+  }
+}

@@ -1,0 +1,363 @@
+/**
+ * Nettleserkontrollen av fullsidevisningen og rullingen i kalenderen (#902,
+ * docs/personal-design.md §4 «Fullsidevisning», A-KAL-12) i det lokale
+ * testmiljøet (docs/qa-testmiljo.md), med bare syntetiske kontoer og de
+ * syntetiske medarbeiderne i Sandkasse:
+ *
+ * - FS1 vanlig visning: tidslinjen og uka har ett loddrett rulleområde (siden),
+ *   også med høye rader, og overskriftene står under toppmenyen når siden er
+ *   rullet;
+ * - FS2 fullsidevisningen dekker vinduet uten toppmenyen, radene fyller høyden
+ *   ned til bunnen i uke og tidslinje, i lyst og mørkt tema, og datoen ved
+ *   venstre kant står når den slås av og på;
+ * - FS3 et lavt vindu: radene står i minste høyde, og bare rutenettet ruller;
+ * - FS4 navnekolonnen: sidelengs gjør radene høyere med raden man holder i
+ *   under pekeren, opp og ned ruller, et klikk endrer ingenting, og «Tilpass
+ *   radhøyden» fyller høyden igjen;
+ * - FS5 skuffen med filtrene åpnes med pekeren og står etter et klikk, Escape
+ *   lukker skuffen, så fullsidevisningen, uten å gå til forsiden, og F slår den
+ *   av og på;
+ * - FS6 smal berøringsskjerm i mørkt tema;
+ * - FS7 ingen feil i konsollen.
+ *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=FS2,FS4] npx vite-node src/__tests__/qa/personalfullsidenettleser.ts
+ */
+import { addDays, todayIn } from '@delt/personal/dates'
+import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
+import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, qapunkter, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { apneTestmiljo } from './testmiljo'
+import { arbeidsfagmiljoet } from './fagmiljovalg'
+
+const s = await startLokalDatabase()
+const adminpassord = await sikreAdministrator(s)
+const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
+const sandkasse = sikreSandkasse(s, adminId)
+kjorMigrasjon(s, 'personal_gjentakelse_utproving')
+const { sql, id, tilKalenderen } = kalenderhjelp(s, sandkasse, () => miljo.url)
+
+const I_DAG = todayIn('Europe/Oslo')
+const ALMA = 'Alma Berg'
+const JONAS = 'Jonas Vik'
+
+/** Registreringene i Sandkasse rundt i dag, visningsvalgene og «Vis som». */
+function rydd() {
+  sql(`delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato between '${addDays(I_DAG, -40)}' and '${addDays(I_DAG, 60)}'`)
+  lokalSql(s, `delete from public.brukerinnstillinger where bruker_id = '${adminId}' and nokkel = 'personal.kalender.${sandkasse}'`)
+  glemVisSom(s, adminId)
+}
+const antallOppforinger = () => lokalSql(s, `select count(*) from personal.oppforinger where fagmiljo_id = '${sandkasse}'`)
+
+/** Visningen fra dagsvisningen på datoen (adressen), så tasten (U, L). */
+async function tilVisning(side: Side, tast: 'u' | 'l', dato = I_DAG) {
+  await tilKalenderen(side, `#/kalender/dag/${dato}`)
+  await side.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await side.keyboard.press(tast)
+  await innen(15_000, 'rutenettet', async () => (await side.locator(`.kalender .rutenett--${tast === 'u' ? 'uke' : 'tidslinje'}`).count()) > 0)
+  await vent(400)
+}
+
+/** Fullsidevisningen på med knappen i verktøylinjen. */
+async function fullsidePa(side: Side) {
+  await side.getByRole('button', { name: 'Fullsidevisning (F)' }).click()
+  await innen(5_000, 'fullsidevisningen', async () => (await side.locator('.kalender[data-fullside]').count()) > 0)
+  await vent(400)
+}
+
+/** Målene av rammen, tabellen og siden: hvem som ruller loddrett, og hvor overskriftene står. */
+const maal = (side: Side) =>
+  side.evaluate(() => {
+    const r = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')!
+    const t = r.querySelector('table')!
+    const hode = t.querySelector('thead')!.getBoundingClientRect()
+    const rr = r.getBoundingClientRect()
+    const rader = [...t.querySelectorAll<HTMLElement>('tbody tr')].filter((tr) => tr.querySelector('[data-mal-person]'))
+    return {
+      rammeRuller: r.scrollHeight > r.clientHeight + 1,
+      rammeOy: getComputedStyle(r).overflowY,
+      sideRuller: document.documentElement.scrollHeight > innerHeight + 1,
+      tabell: t.getBoundingClientRect().height,
+      rammeInnside: r.clientHeight,
+      rammeBunn: rr.bottom,
+      rammeTopp: rr.top,
+      vinduHoyde: innerHeight,
+      hodeTopp: hode.top,
+      rad: rader[0]?.getBoundingClientRect().height ?? 0,
+      rader: rader.length,
+      venstre: r.scrollLeft,
+    }
+  })
+
+/** Datoen i datooverskriften like til høyre for navnekolonnen. */
+const datoVedKanten = (side: Side): Promise<string> =>
+  side.evaluate(() => {
+    const r = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')!
+    const kant = r.getBoundingClientRect().left + (Number(r.dataset.rull) || 0) + 52
+    return [...r.querySelectorAll<HTMLElement>('[data-dato-hode]')].find((h) => h.getBoundingClientRect().right > kant)?.dataset.datoHode ?? ''
+  })
+
+const qa = qapunkter()
+const fpunkt = qa.punkt
+const miljo = await apneTestmiljo()
+const konsoll: string[] = []
+async function nySide(valg: Record<string, unknown>): Promise<Side> {
+  const side: Side = await miljo.brukerside('qa-admin', adminpassord, valg)
+  side.on('pageerror', (e: Error) => konsoll.push(e.message))
+  side.on('console', (m: Side) => {
+    if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) konsoll.push(m.text().slice(0, 500))
+  })
+  await side.goto(`${miljo.url}/#/`)
+  await side.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+  if ((await arbeidsfagmiljoet(side)) !== SANDKASSE) await byttFagmiljo(side, SANDKASSE)
+  return side
+}
+
+try {
+  rydd()
+  // Et par statuser, så pillene synes i bildene.
+  for (const [navn, dag, status] of [
+    [ALMA, I_DAG, 'ferie'],
+    [ALMA, addDays(I_DAG, 1), 'ferie'],
+    [JONAS, addDays(I_DAG, 2), 'hjemmekontor'],
+  ] as const)
+    sql(
+      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values ('${sandkasse}', '${id(navn)}', '${dag}', '${status}', (personal.oppsett_for('${sandkasse}', '${dag}')).versjon) on conflict (medarbeider_id, dato) do update set status_id = excluded.status_id`,
+    )
+  const admin = await nySide({ viewport: { width: 1440, height: 900 } })
+  qa.side = admin
+  // Standardhøyden i vanlig visning, og radene fyller høyden i fullsidevisningen (det enheten husker, nullstilles).
+  const nullstillEnheten = () =>
+    admin.evaluate(() => {
+      for (const k of ['personal.kalender.tidslinje.radhoyde', 'personal.kalender.fullside.radhoyde', 'personal.kalender.fullside.ukehoyde', 'personal.kalender.fullside.tilpass'])
+        localStorage.removeItem(k)
+    })
+  await nullstillEnheten()
+
+  await fpunkt('FS1 vanlig visning: ett loddrett rulleområde (siden), og overskriftene følger med under toppmenyen', async () => {
+    const ut: string[] = []
+    // Høye rader i tidslinjen (tre ganger), så rutenettet blir høyere enn vinduet.
+    await admin.evaluate(() => localStorage.setItem('personal.kalender.tidslinje.radhoyde', '3'))
+    // Et lavt vindu, så også uka er høyere enn det.
+    await admin.setViewportSize({ width: 1440, height: 640 })
+    for (const tast of ['l', 'u'] as const) {
+      await tilVisning(admin, tast)
+      const for_ = await maal(admin)
+      krev(!for_.rammeRuller && for_.rammeOy === 'hidden', `rammen ruller loddrett (${JSON.stringify(for_)})`)
+      await admin.evaluate(() => {
+        const r = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')!
+        scrollTo(0, r.getBoundingClientRect().top + scrollY + 160)
+      })
+      await vent(300)
+      const etter = await maal(admin)
+      const toppmeny = await admin.evaluate(() => {
+        const p = document.createElement('div')
+        p.style.height = 'var(--toppmeny-offset)'
+        document.body.append(p)
+        const h = p.getBoundingClientRect().height
+        p.remove()
+        return h
+      })
+      // Under toppmenyen, eller ved rammens topp når siden ikke kunne rulles så langt.
+      const forventet = Math.max(toppmeny, etter.rammeTopp)
+      krev(etter.rammeTopp < toppmeny, `siden ble ikke rullet forbi rammens topp (${Math.round(etter.rammeTopp)} px)`)
+      krev(Math.abs(etter.hodeTopp - forventet) <= 2, `overskriftene står ved ${Math.round(etter.hodeTopp)} px, ikke under toppmenyen (${Math.round(toppmeny)} px)`)
+      await bilde(admin, `fs1-${tast === 'l' ? 'tidslinje' : 'uke'}-siden-rullet`)
+      ut.push(`${tast === 'l' ? 'tidslinje' : 'uke'}: tabell ${Math.round(for_.tabell)} px, overskrift ved ${Math.round(etter.hodeTopp)} px`)
+      await admin.evaluate(() => scrollTo(0, 0))
+    }
+    await admin.setViewportSize({ width: 1440, height: 900 })
+    await nullstillEnheten()
+    return ut.join('; ')
+  })
+
+  await fpunkt('FS2 fullsidevisningen dekker vinduet, radene fyller høyden, og posisjonen står', async () => {
+    const ut: string[] = []
+    for (const tast of ['u', 'l'] as const) {
+      await tilVisning(admin, tast)
+      const dato = tast === 'l' ? await datoVedKanten(admin) : ''
+      await fullsidePa(admin)
+      // Toppmenyen er dekket: øverst i vinduet står kalenderens list.
+      const overst = await admin.evaluate(() => !!document.elementFromPoint(innerWidth / 2, 8)?.closest('.kalender[data-fullside]'))
+      krev(overst, 'kalenderen dekker ikke toppen av vinduet')
+      krev(await admin.locator('header.toppmeny').evaluate((el: Element) => !!el.closest('[inert]')), 'toppmenyen er ikke inert')
+      const m = await maal(admin)
+      krev(!m.sideRuller, 'siden bak ruller')
+      krev(!m.rammeRuller, `rutenettet ruller loddrett (${Math.round(m.tabell)} px i ${m.rammeInnside} px)`)
+      krev(m.rammeInnside - m.tabell <= 3, `tabellen fyller ikke ned til bunnen (${Math.round(m.tabell)} av ${m.rammeInnside} px)`)
+      krev(m.vinduHoyde - m.rammeBunn <= 16, `rammen slutter ${Math.round(m.vinduHoyde - m.rammeBunn)} px over bunnen`)
+      if (tast === 'l') {
+        const inne = await datoVedKanten(admin)
+        krev(inne === dato, `datoen ved kanten flyttet seg: ${dato} → ${inne}`)
+      }
+      for (const tema of ['light', 'dark'] as const) {
+        await admin.emulateMedia({ colorScheme: tema })
+        await bilde(admin, `fs2-${tast === 'l' ? 'tidslinje' : 'uke'}-${tema === 'light' ? 'lyst' : 'moerkt'}`)
+      }
+      await admin.emulateMedia({ colorScheme: 'light' })
+      await admin.getByRole('button', { name: 'Avslutt fullsidevisning' }).click()
+      await innen(5_000, 'vanlig visning', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+      if (tast === 'l') {
+        const ute = await datoVedKanten(admin)
+        krev(ute === dato, `datoen ved kanten flyttet seg etter fullsidevisningen: ${dato} → ${ute}`)
+      }
+      ut.push(`${tast === 'l' ? 'tidslinje' : 'uke'}: ${m.rader} rader à ${Math.round(m.rad)} px, ${Math.round(m.tabell)}/${m.rammeInnside} px`)
+    }
+    return ut.join('; ')
+  })
+
+  await fpunkt('FS3 et lavt vindu: radene står i minste høyde, og bare rutenettet ruller', async () => {
+    await admin.setViewportSize({ width: 1280, height: 420 })
+    const ut: string[] = []
+    for (const tast of ['l', 'u'] as const) {
+      await tilVisning(admin, tast)
+      await fullsidePa(admin)
+      const m = await maal(admin)
+      krev(m.rammeRuller && !m.sideRuller, `rulleområdene: ${JSON.stringify(m)}`)
+      const minst = await admin.evaluate(
+        (v: string) => {
+          const p = document.createElement('div')
+          p.style.height = v
+          document.querySelector('.kalender .rutenett-ramme')!.append(p)
+          const h = p.getBoundingClientRect().height
+          p.remove()
+          return h
+        },
+        tast === 'l' ? 'var(--kal-tidslinje-celle)' : 'var(--kal-celle-hoyde)',
+      )
+      krev(m.rad >= minst - 1, `radene er lavere enn den minste høyden (${m.rad} < ${minst})`)
+      await bilde(admin, `fs3-lavt-${tast === 'l' ? 'tidslinje' : 'uke'}`)
+      await admin.keyboard.press('Escape')
+      ut.push(`${tast === 'l' ? 'tidslinje' : 'uke'}: rad ${Math.round(m.rad)} px (minst ${Math.round(minst)})`)
+    }
+    await admin.setViewportSize({ width: 1440, height: 900 })
+    return ut.join('; ')
+  })
+
+  await fpunkt('FS4 navnekolonnen: sidelengs endrer radhøyden med raden under pekeren, opp og ned ruller, ingen data endres', async () => {
+    const for_ = antallOppforinger()
+    await tilVisning(admin, 'l')
+    await fullsidePa(admin)
+    const fylt = await maal(admin)
+    const navn = admin.locator('.kalender .rutenett tbody tr').filter({ has: admin.locator(`[data-mal-person="${id(JONAS)}"]`) }).locator('th')
+    const b = (await navn.boundingBox())!
+    const x = b.x + b.width / 2
+    const y = b.y + b.height / 2
+    // Et klikk uten bevegelse endrer ingenting.
+    await admin.mouse.click(x, y)
+    await vent(200)
+    krev((await maal(admin)).rad === fylt.rad, 'et klikk i navnekolonnen endret radhøyden')
+    // Høyere rader (mot høyre) og panorering oppover i samme bevegelse: raden man holder i, følger pekeren.
+    await admin.mouse.move(x, y)
+    await admin.mouse.down()
+    for (let i = 1; i <= 12; i++) {
+      await admin.mouse.move(x + i * 25, y - i * 6)
+      await vent(20)
+    }
+    await vent(100)
+    const hoy = await maal(admin)
+    const under = (await navn.boundingBox())!
+    const py = y - 72
+    await admin.mouse.up()
+    await vent(200)
+    krev(hoy.rad > fylt.rad + 4, `radene ble ikke høyere (${fylt.rad} → ${hoy.rad})`)
+    krev(py >= under.y - 2 && py <= under.y + under.height + 2, `raden fulgte ikke pekeren (${Math.round(py)} mot ${Math.round(under.y)}–${Math.round(under.y + under.height)})`)
+    krev(hoy.rammeRuller, 'rutenettet ruller ikke loddrett med høye rader')
+    // Rett ned: rutenettet ruller (raden følger pekeren nedover), radhøyden står.
+    const b2 = (await navn.boundingBox())!
+    const topp = await admin.locator('.kalender .rutenett-ramme').evaluate((r: HTMLElement) => r.scrollTop)
+    await admin.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2)
+    await admin.mouse.down()
+    for (let i = 1; i <= 8; i++) {
+      await admin.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2 + i * 10)
+      await vent(20)
+    }
+    await vent(100)
+    await admin.mouse.up()
+    const rullet = await admin.locator('.kalender .rutenett-ramme').evaluate((r: HTMLElement) => r.scrollTop)
+    krev(rullet < topp - 40, `rutenettet ble ikke rullet (${topp} → ${rullet})`)
+    krev(Math.abs((await maal(admin)).rad - hoy.rad) <= 1, 'radhøyden endret seg ved et drag rett ned')
+    // Lavere (mot venstre): lavere rader.
+    const b3 = (await navn.boundingBox())!
+    await admin.mouse.move(b3.x + b3.width / 2, b3.y + b3.height / 2)
+    await admin.mouse.down()
+    for (let i = 1; i <= 10; i++) {
+      await admin.mouse.move(b3.x + b3.width / 2 - i * 20, b3.y + b3.height / 2)
+      await vent(20)
+    }
+    await admin.mouse.up()
+    await vent(200)
+    const lavere = await maal(admin)
+    krev(lavere.rad < hoy.rad - 4, `radene ble ikke lavere (${hoy.rad} → ${lavere.rad})`)
+    await bilde(admin, 'fs4-hoye-rader')
+    krev(antallOppforinger() === for_, 'gesten endret registreringene')
+    // «Tilpass radhøyden» fyller høyden igjen.
+    await admin.getByRole('button', { name: /Filtre og valg/ }).click()
+    const tilpass = admin.getByRole('button', { name: 'Tilpass radhøyden' })
+    krev((await tilpass.getAttribute('aria-pressed')) === 'false', 'Tilpass radhøyden står på etter at radhøyden ble justert')
+    await tilpass.click()
+    await vent(300)
+    const igjen = await maal(admin)
+    krev(Math.abs(igjen.rad - fylt.rad) <= 1, `radene fyller ikke høyden igjen (${igjen.rad} mot ${fylt.rad})`)
+    await admin.keyboard.press('Escape')
+    await admin.keyboard.press('Escape')
+    return `fylt ${Math.round(fylt.rad)} px, lavere ${Math.round(lavere.rad)} px, høyere ${Math.round(hoy.rad)} px, tilpasset ${Math.round(igjen.rad)} px`
+  })
+
+  await fpunkt('FS5 skuffen med pekeren og klikk, Escape lukker skuffen og så fullsidevisningen, F av og på', async () => {
+    await tilVisning(admin, 'l')
+    await admin.keyboard.press('f')
+    await innen(5_000, 'fullsidevisningen med F', async () => (await admin.locator('.kalender[data-fullside]').count()) > 0)
+    const knapp = admin.getByRole('button', { name: /Filtre og valg/ })
+    const skuff = admin.locator('.fullside__skuff')
+    await knapp.hover()
+    await innen(2_000, 'skuffen åpnet med pekeren', async () => (await skuff.getAttribute('data-apen')) !== null)
+    krev(await admin.getByRole('group', { name: 'Hopp til måned' }).isVisible(), 'hurtignavigasjonen står ikke i skuffen')
+    await bilde(admin, 'fs5-skuff')
+    // Skuffen legger seg over rutenettet: ingenting flytter seg.
+    const ramme = (await admin.locator('.kalender .rutenett-ramme').boundingBox())!
+    await admin.mouse.move(ramme.x + ramme.width / 2, ramme.y + ramme.height - 20)
+    await innen(2_000, 'skuffen lukket når pekeren gikk', async () => (await skuff.getAttribute('data-apen')) === null)
+    const ramme2 = (await admin.locator('.kalender .rutenett-ramme').boundingBox())!
+    krev(ramme.y === ramme2.y, 'rutenettet flyttet seg da skuffen ble åpnet')
+    await knapp.click()
+    await admin.mouse.move(ramme.x + ramme.width / 2, ramme.y + ramme.height - 20)
+    await vent(600)
+    krev((await skuff.getAttribute('data-apen')) !== null, 'skuffen lukket seg etter et klikk')
+    await admin.keyboard.press('Escape')
+    await innen(2_000, 'skuffen lukket med Escape', async () => (await skuff.getAttribute('data-apen')) === null)
+    krev((await admin.locator('.kalender[data-fullside]').count()) === 1, 'Escape lukket fullsidevisningen sammen med skuffen')
+    await admin.keyboard.press('Escape')
+    await innen(2_000, 'fullsidevisningen avsluttet med Escape', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+    await vent(300)
+    krev(admin.url().includes('#/kalender'), `Escape gikk videre fra kalenderen (${admin.url()})`)
+    await admin.keyboard.press('f')
+    await innen(5_000, 'F igjen', async () => (await admin.locator('.kalender[data-fullside]').count()) > 0)
+    await admin.keyboard.press('f')
+    await innen(5_000, 'F av', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+    return 'ok'
+  })
+
+  await fpunkt('FS6 smal berøringsskjerm i mørkt tema', async () => {
+    const mobil = await nySide({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark' })
+    await tilVisning(mobil, 'l')
+    await mobil.getByRole('button', { name: 'Fullsidevisning (F)' }).tap()
+    await innen(5_000, 'fullsidevisningen', async () => (await mobil.locator('.kalender[data-fullside]').count()) > 0)
+    await vent(400)
+    const m = await maal(mobil)
+    krev(!m.sideRuller && m.rammeInnside - m.tabell <= 3, `mobil: ${JSON.stringify(m)}`)
+    const bred = await mobil.evaluate(() => document.querySelector('.fullside__list')!.scrollWidth <= innerWidth)
+    krev(bred, 'listen er bredere enn skjermen')
+    await bilde(mobil, 'fs6-mobil-tidslinje')
+    await mobil.getByRole('button', { name: /Filtre og valg/ }).tap()
+    await innen(2_000, 'skuffen med trykk', async () => (await mobil.locator('.fullside__skuff').getAttribute('data-apen')) !== null)
+    await bilde(mobil, 'fs6-mobil-skuff')
+    await mobil.close()
+    return `${m.rader} rader à ${Math.round(m.rad)} px`
+  })
+
+  await fpunkt('FS7 ingen feil i konsollen', async () => {
+    krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+  })
+} finally {
+  rydd()
+  await miljo.avslutt()
+  rapport()
+}

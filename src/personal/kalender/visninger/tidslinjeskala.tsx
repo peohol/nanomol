@@ -19,6 +19,8 @@
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Kanthandtak, maalLengde } from '../../../components/Kanthandtak'
+import { meldPaaEscape } from '../escape'
+import { panorererNa } from '../panorering'
 import { malPiller } from './celler'
 
 /** En faktor som kan justeres, og hvor den huskes på enheten. */
@@ -32,6 +34,13 @@ export interface Skala {
 
 export const RADHOYDE: Skala = { lagring: 'personal.kalender.tidslinje.radhoyde', variabel: '--tidslinje-hoyde', minst: 1, mest: 3 }
 export const KOLONNEBREDDE: Skala = { lagring: 'personal.kalender.tidslinje.kolonnebredde', variabel: '--tidslinje-bredde', minst: 1, mest: 6 }
+/**
+ * Radhøyden i fullsidevisningen (#902), huskes for seg: radene fyller der høyden når det er plass (ofte over tre
+ * ganger standardhøyden), så en hånd som tar tak der, må kunne fortsette derfra.
+ */
+export const RADHOYDE_FULLSIDE: Skala = { ...RADHOYDE, lagring: 'personal.kalender.fullside.radhoyde', mest: 8 }
+/** Radhøyden i uka i fullsidevisningen (#902): faktoren av cellens standardhøyde (`--kal-celle-hoyde`). */
+export const UKEHOYDE: Skala = { lagring: 'personal.kalender.fullside.ukehoyde', variabel: '--uke-hoyde', minst: 1, mest: 5 }
 
 /** Faktoren innenfor grensene, med to desimaler; ugyldig gir den minste. */
 export const klemSkala = (s: Skala, verdi: number): number =>
@@ -69,7 +78,7 @@ export function useSkala(s: Skala) {
 export const skalastil = (...par: [Skala, number][]): CSSProperties => Object.fromEntries(par.map(([s, v]) => [s.variabel, String(v)]))
 
 /** Setter faktoren rett på rammen, uten å tegne rutenettet på nytt. */
-const settPaaRamme = (ramme: HTMLElement, s: Skala, verdi: number) => ramme.style.setProperty(s.variabel, String(verdi))
+export const settPaaRamme = (ramme: HTMLElement, s: Skala, verdi: number) => ramme.style.setProperty(s.variabel, String(verdi))
 
 // --- Høyden ------------------------------------------------------------------------------------
 
@@ -83,27 +92,43 @@ const DRAGRADER = 8
 /**
  * Håndtaket under rammen som gjør radene høyere eller lavere. Lengden
  * håndtaket arbeider med, er faktoren ganger pikslene ett steg i faktoren
- * tilsvarer (`per`).
+ * tilsvarer (`per`). `skala` og `basis` (standardhøyden i CSS) er tidslinjens
+ * med mindre annet er gitt (uka i fullsidevisningen, #902).
  */
-export function Radhoydehandtak({ ramme, verdi, lagre }: { ramme: RefObject<HTMLElement | null>; verdi: number; lagre: (ny: number) => void }) {
+export function Radhoydehandtak({
+  ramme,
+  verdi,
+  lagre,
+  skala = RADHOYDE,
+  basis = 'var(--kal-tidslinje-celle)',
+  etikett = 'Radhøyde i tidslinjen',
+}: {
+  ramme: RefObject<HTMLElement | null>
+  verdi: number
+  lagre: (ny: number) => void
+  skala?: Skala
+  basis?: string
+  etikett?: string
+}) {
   // Pikslene én hel faktor tilsvarer, sist målt; brukes underveis i draget.
   const per = useRef(1)
   const gjeldende = useRef(verdi)
   gjeldende.current = verdi
   return (
     <Kanthandtak
-      etikett="Radhøyde i tidslinjen"
+      etikett={etikett}
       kant="bunn"
       verditekst={(lengde) => `${Math.round((lengde / per.current) * 100)} prosent`}
       maal={() => {
         const r = ramme.current
         const rader = r?.querySelectorAll('tbody tr').length ?? 0
-        const rad = r ? maalLengde(r, 'var(--kal-tidslinje-celle)', 'hoyde') : 0
+        const rad = r ? maalLengde(r, basis, 'hoyde') : 0
         per.current = Math.max(1, rad * Math.min(DRAGRADER, Math.max(1, rader)))
-        const naa = r ? Number(r.style.getPropertyValue(RADHOYDE.variabel)) || gjeldende.current : gjeldende.current
-        return { lengde: naa * per.current, minst: RADHOYDE.minst * per.current, mest: RADHOYDE.mest * per.current }
+        // Fyller radene høyden (fullsidevisningen), begynner håndtaket der de står.
+        const naa = klemSkala(skala, r ? Number(r.style.getPropertyValue(skala.variabel)) || gjeldende.current : gjeldende.current)
+        return { lengde: naa * per.current, minst: skala.minst * per.current, mest: skala.mest * per.current }
       }}
-      onEndre={(lengde) => ramme.current && settPaaRamme(ramme.current, RADHOYDE, klemSkala(RADHOYDE, lengde / per.current))}
+      onEndre={(lengde) => ramme.current && settPaaRamme(ramme.current, skala, klemSkala(skala, lengde / per.current))}
       onFerdig={(lengde) => lagre(lengde / per.current)}
     />
   )
@@ -225,12 +250,7 @@ export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: 
       tegn(d)
       lagreRef.current(zoomet(d.start, d.y - d.y0))
       // Klikket som følger et drag, skal ikke åpne måneden, uka eller dagen.
-      const svelg = (k: MouseEvent) => {
-        k.stopPropagation()
-        k.preventDefault()
-      }
-      window.addEventListener('click', svelg, { capture: true, once: true })
-      window.setTimeout(() => window.removeEventListener('click', svelg, { capture: true }), 0)
+      svelgKlikk()
     }
 
     const ned = (e: PointerEvent) => {
@@ -250,4 +270,233 @@ export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: 
       if (drag?.bilde) cancelAnimationFrame(drag.bilde)
     }
   }, [ramme, hode])
+}
+
+// --- Radene fyller høyden (fullsidevisningen, #902) -----------------------------------------------
+
+/** Så mange ganger høyden prøves før tilpasningen stanser (sekantmetoden treffer som regel på andre forsøk). */
+const FORSOK = 5
+
+/**
+ * Faktoren som gjør tabellen i `r` nøyaktig så høy som rammen har plass til (uten rullefeltet nederst): overskriftene,
+ * aktivitetsraden og andre rader som ikke vokser, regnes med av seg selv, fordi tabellens høyde måles for to faktorer
+ * og den rette regnes ut av forskjellen. Aldri under den minste faktoren; der ruller rammen loddrett.
+ */
+export function fyllFaktor(r: HTMLElement, s: Skala, start: number): number {
+  const tabell = r.querySelector('table')
+  if (!tabell) return start
+  const mal = r.clientHeight
+  const hoyde = (f: number) => (settPaaRamme(r, s, f), tabell.getBoundingClientRect().height)
+  let f = Math.max(s.minst, start)
+  let h = hoyde(f)
+  for (let i = 0; i < FORSOK && Math.abs(h - mal) > 0.5; i++) {
+    const helning = hoyde(f + 1) - h
+    // Radene vokser ikke med faktoren (innholdet bestemmer høyden): ingenting å fylle med.
+    if (helning <= 0) break
+    // Litt under målet, så avrundingen av radene aldri gir et loddrett rullefelt for en brøkdel av et punkt.
+    const ny = Math.max(s.minst, f + (mal - 0.5 - h) / helning)
+    h = hoyde(ny)
+    if (ny === f) break
+    f = ny
+    if (f === s.minst && h >= mal) break
+  }
+  f = Math.round(f * 1e4) / 1e4
+  settPaaRamme(r, s, f)
+  return f
+}
+
+/**
+ * Mens `aktiv`: radene i rammen fyller høyden, regnet på nytt når rammen eller antallet rader endres. Faktoren settes
+ * rett på rammen; når tilpasningen slutter, settes `gjenopprett` tilbake (eller faktoren fjernes, med `null`).
+ */
+export function useTilpassetHoyde(ramme: RefObject<HTMLElement | null>, s: Skala, aktiv: boolean, gjenopprett: number | null) {
+  const tilbake = useRef(gjenopprett)
+  tilbake.current = gjenopprett
+  useEffect(() => {
+    const r = ramme.current
+    if (!r || !aktiv) return
+    let bilde = 0
+    let faktor = Number(r.style.getPropertyValue(s.variabel)) || s.minst
+    const tilpass = () => {
+      bilde = 0
+      // Ikke mens radhøyden eller zoomen dras: da bestemmer hånden.
+      if (r.dataset.navnezoom !== undefined || r.parentElement?.querySelector('.kanthandtak[data-drar]')) return
+      faktor = fyllFaktor(r, s, faktor)
+    }
+    const planlegg = () => {
+      if (!bilde) bilde = requestAnimationFrame(tilpass)
+    }
+    tilpass()
+    const storrelse = typeof ResizeObserver === 'function' ? new ResizeObserver(planlegg) : null
+    storrelse?.observe(r)
+    // Rader som kommer og går (filtre, «Borte hele uken», en ny medarbeider) og en ny tabell (vinduet i tidslinjen).
+    const rader = new MutationObserver(planlegg)
+    const folg = () => {
+      rader.disconnect()
+      rader.observe(r, { childList: true })
+      const t = r.querySelector('table')
+      if (t) for (const del of t.tBodies) rader.observe(del, { childList: true })
+    }
+    folg()
+    const tabeller = new MutationObserver(() => (folg(), planlegg()))
+    tabeller.observe(r, { childList: true })
+    return () => {
+      cancelAnimationFrame(bilde)
+      storrelse?.disconnect()
+      rader.disconnect()
+      tabeller.disconnect()
+      if (tilbake.current === null) r.style.removeProperty(s.variabel)
+      else settPaaRamme(r, s, tilbake.current)
+    }
+  }, [ramme, s, aktiv])
+}
+
+// --- Vertikal zoom og panorering i navnekolonnen (fullsidevisningen, #902) ---------------------------
+
+/** Pikslene sidelengs som gjør radene e ganger høyere (høyre: høyere, venstre: lavere), som `ZOOMLENGDE` i tidsradene. */
+export const RADZOOMLENGDE = 150
+
+/** Faktoren etter et drag på `dx` px sidelengs fra `start`, innenfor skalaen (eller opp til `start`, når radene fylte mer). */
+export const radzoomet = (s: Skala, start: number, dx: number): number => {
+  const f = start * Math.exp(dx / RADZOOMLENGDE)
+  return Math.round(Math.min(Math.max(s.mest, start), Math.max(s.minst, f)) * 100) / 100
+}
+
+/** Raden (`tr`) under `y` blant radene i `r`, eller den nærmeste, og hvor langt ned i den `y` er (0–1). */
+export function radUnder(r: HTMLElement, y: number): { rad: HTMLElement; andel: number } | null {
+  let best: { rad: HTMLElement; andel: number; avstand: number } | null = null
+  for (const rad of r.querySelectorAll<HTMLElement>('tbody tr')) {
+    const { top, height } = rad.getBoundingClientRect()
+    const andel = height > 0 ? (y - top) / height : 0
+    const avstand = andel < 0 ? -andel : andel > 1 ? andel - 1 : 0
+    if (!best || avstand < best.avstand) best = { rad, andel: Math.min(1, Math.max(0, andel)), avstand }
+    if (!avstand) break
+  }
+  return best && { rad: best.rad, andel: best.andel }
+}
+
+interface Raddrag {
+  id: number
+  x0: number
+  y0: number
+  start: number
+  topp: number
+  aktiv: boolean
+  /** Raden pekeren tok tak i, og hvor langt ned i den pekeren sto (0–1). */
+  anker: HTMLElement | null
+  andel: number
+  x: number
+  y: number
+  bilde: number
+  meldAv: (() => void) | null
+}
+
+/**
+ * Dra i navnekolonnen (radoverskriftene i `tbody`) mens `aktiv` (fullsidevisningen): opp og ned ruller rammen loddrett
+ * (raden man tok tak i, følger pekeren), sidelengs gjør radene høyere (høyre) eller lavere (venstre), og begge i samme
+ * bevegelse. Speilvendt av zoomen i tidsradene (`useZoomOgPanorering`). Et kort trykk uten bevegelse er et vanlig
+ * klikk; klikket etter et drag svelges, så gesten aldri endrer noe i kalenderen. Escape avbryter draget og setter
+ * radhøyden og rullingen tilbake. Med håndverktøyet (mellomrom, `panorererNa`) er gesten av.
+ */
+export function useNavnezoom(ramme: RefObject<HTMLElement | null>, s: Skala, aktiv: boolean, lagre: (ny: number) => void) {
+  const lagreRef = useRef(lagre)
+  lagreRef.current = lagre
+
+  useEffect(() => {
+    const r = ramme.current
+    if (!r || !aktiv) return
+    let drag: Raddrag | null = null
+
+    /** Setter radhøyden draget gir nå, og ruller så raden man tok tak i, står under pekeren. */
+    const tegn = (d: Raddrag) => {
+      d.bilde = 0
+      if (!d.anker?.isConnected) return
+      settPaaRamme(r, s, radzoomet(s, d.start, d.x - d.x0))
+      const rr = r.getBoundingClientRect()
+      const a = d.anker.getBoundingClientRect()
+      r.scrollTop = Math.max(0, a.top - rr.top + r.scrollTop + d.andel * a.height - (d.y - rr.top))
+    }
+
+    const rydd = (d: Raddrag) => {
+      window.removeEventListener('pointermove', flytt)
+      window.removeEventListener('pointerup', slutt)
+      window.removeEventListener('pointercancel', slutt)
+      if (d.bilde) cancelAnimationFrame(d.bilde)
+      d.meldAv?.()
+      delete r.dataset.navnezoom
+      delete d.anker?.dataset.grepet
+    }
+
+    /** Tilbake til der draget begynte: radhøyden og rullingen. */
+    const avbryt = (d: Raddrag) => {
+      rydd(d)
+      settPaaRamme(r, s, d.start)
+      r.scrollTop = d.topp
+      svelgKlikk()
+    }
+
+    const flytt = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return
+      drag.x = e.clientX
+      drag.y = e.clientY
+      if (!drag.aktiv) {
+        if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < DRAGTERSKEL) return
+        drag.aktiv = true
+        const under = radUnder(r, drag.y0)
+        drag.anker = under?.rad ?? null
+        drag.andel = under?.andel ?? 0
+        r.dataset.navnezoom = ''
+        if (drag.anker) drag.anker.dataset.grepet = ''
+        const d = drag
+        drag.meldAv = meldPaaEscape('drag', () => {
+          if (drag !== d) return false
+          drag = null
+          avbryt(d)
+        })
+      }
+      e.preventDefault()
+      const d = drag
+      if (!d.bilde) d.bilde = requestAnimationFrame(() => tegn(d))
+    }
+
+    const slutt = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return
+      const d = drag
+      drag = null
+      if (!d.aktiv) return rydd(d)
+      if (e.type === 'pointercancel') return avbryt(d)
+      tegn(d)
+      rydd(d)
+      lagreRef.current(radzoomet(s, d.start, d.x - d.x0))
+      svelgKlikk()
+    }
+
+    const ned = (e: PointerEvent) => {
+      if (drag || e.button !== 0 || panorererNa()) return
+      const t = e.target instanceof Element ? e.target.closest('tbody th') : null
+      if (!t || !r.contains(t)) return
+      const start = Number(r.style.getPropertyValue(s.variabel)) || s.minst
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, start, topp: r.scrollTop, aktiv: false, anker: null, andel: 0, bilde: 0, meldAv: null }
+      window.addEventListener('pointermove', flytt)
+      window.addEventListener('pointerup', slutt)
+      window.addEventListener('pointercancel', slutt)
+    }
+
+    r.addEventListener('pointerdown', ned)
+    return () => {
+      r.removeEventListener('pointerdown', ned)
+      if (drag) avbryt(drag)
+      drag = null
+    }
+  }, [ramme, s, aktiv])
+}
+
+/** Klikket som følger et drag, skal ikke gjøre noe (åpne en profil, velge en celle). */
+function svelgKlikk() {
+  const svelg = (k: MouseEvent) => {
+    k.stopPropagation()
+    k.preventDefault()
+  }
+  window.addEventListener('click', svelg, { capture: true, once: true })
+  window.setTimeout(() => window.removeEventListener('click', svelg, { capture: true }), 0)
 }

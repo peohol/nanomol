@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+/**
+ * Fullsidevisningen av kalenderen (#902): listen og skuffen, Escape i riktig
+ * rekkefølge, resten av appen inert, og regnestykkene bak radene som fyller
+ * høyden og den vertikale zoomen i navnekolonnen. Selve oppsettet (hva som
+ * dekker vinduet, hvem som ruller) prøves i nettleseren
+ * (`qa/personalfullsidenettleser.ts`, FS1–FS7).
+ */
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useRef } from 'react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { FullsideKontekst, Fullsidelist, useFullsidevisning } from '../../personal/kalender/fullside'
+import { fyllFaktor, RADHOYDE_FULLSIDE, radzoomet, RADZOOMLENGDE, UKEHOYDE } from '../../personal/kalender/visninger/tidslinjeskala'
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
+
+/** En kalender med fullsidevisningen, ved siden av en «toppmeny» som skal bli inert. */
+function Proeve() {
+  const rot = useRef<HTMLDivElement>(null)
+  const f = useFullsidevisning('fagmiljo', rot)
+  return (
+    <FullsideKontekst.Provider value={f.verdi}>
+      <div ref={rot} data-fullside={f.verdi.aktiv ? '' : undefined}>
+        {f.verdi.aktiv ? (
+          <Fullsidelist
+            nav={<span>Desember 2026</span>}
+            angre={<button type="button">Angre</button>}
+            visning={<button type="button">Uke</button>}
+            valg={<button type="button">Helg</button>}
+            antall={2}
+            radhoyde
+            onAvslutt={() => f.settAktiv(false)}
+            onHurtigplass={f.settHurtigplass}
+          />
+        ) : (
+          <button type="button" onClick={() => f.settAktiv(true)}>
+            Fullsidevisning
+          </button>
+        )}
+      </div>
+    </FullsideKontekst.Provider>
+  )
+}
+
+function vis() {
+  render(
+    <div>
+      <header data-testid="toppmeny">Toppmeny</header>
+      <main>
+        <Proeve />
+      </main>
+    </div>,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Fullsidevisning' }))
+}
+
+const esc = () => act(() => void fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }))
+
+describe('fullsidevisningen', () => {
+  it('gjør resten av appen inert, viser filtrene som er på, og Avslutt går tilbake', () => {
+    vis()
+    expect(screen.getByTestId('toppmeny').closest('[inert]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: /Filtre og valg/ }).textContent).toContain('2')
+    fireEvent.click(screen.getByRole('button', { name: 'Avslutt fullsidevisning' }))
+    expect(screen.getByRole('button', { name: 'Fullsidevisning' })).toBeTruthy()
+    expect(screen.getByTestId('toppmeny').closest('[inert]')).toBeNull()
+  })
+
+  it('skuffen åpnes og lukkes med knappen, er inert når den er lukket, og står over listen (ingen ny høyde)', () => {
+    vis()
+    const knapp = screen.getByRole('button', { name: /Filtre og valg/ })
+    const skuff = screen.getByRole('group', { name: 'Filtre og valg', hidden: true })
+    expect(knapp.getAttribute('aria-expanded')).toBe('false')
+    expect(skuff.hasAttribute('inert')).toBe(true)
+    fireEvent.click(knapp)
+    expect(knapp.getAttribute('aria-expanded')).toBe('true')
+    expect(skuff.hasAttribute('data-apen')).toBe(true)
+    expect(skuff.hasAttribute('inert')).toBe(false)
+    // «Tilpass radhøyden» står i skuffen og er på til radhøyden justeres for hånd.
+    expect(screen.getByRole('button', { name: 'Tilpass radhøyden' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(knapp)
+    expect(skuff.hasAttribute('data-apen')).toBe(false)
+  })
+
+  it('Escape lukker først skuffen, så fullsidevisningen, ett trykk om gangen', () => {
+    vis()
+    fireEvent.click(screen.getByRole('button', { name: /Filtre og valg/ }))
+    esc()
+    expect(screen.getByRole('button', { name: /Filtre og valg/ }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Avslutt fullsidevisning' })).not.toBeNull()
+    esc()
+    expect(screen.queryByRole('button', { name: 'Avslutt fullsidevisning' })).toBeNull()
+  })
+
+  it('«Tilpass radhøyden» huskes på enheten', () => {
+    vis()
+    fireEvent.click(screen.getByRole('button', { name: /Filtre og valg/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tilpass radhøyden' }))
+    expect(screen.getByRole('button', { name: 'Tilpass radhøyden' }).getAttribute('aria-pressed')).toBe('false')
+    expect(localStorage.getItem('personal.kalender.fullside.tilpass')).toBe('nei')
+  })
+})
+
+/** En ramme med `inni` px plass, og en tabell som er `fast` px pluss `per` px per hel faktor høy. */
+function ramme(inni: number, fast: number, per: number, variabel: string) {
+  const r = document.createElement('div')
+  const t = document.createElement('table')
+  r.append(t)
+  Object.defineProperty(r, 'clientHeight', { value: inni })
+  t.getBoundingClientRect = () => ({ height: fast + per * Number(r.style.getPropertyValue(variabel)) }) as DOMRect
+  return r
+}
+
+describe('radene fyller høyden (fyllFaktor)', () => {
+  it('finner faktoren som fyller rammen helt ned, uten å gå over (overskrifter og aktivitetsrad regnet med)', () => {
+    const r = ramme(835, 135, 12 * 28, RADHOYDE_FULLSIDE.variabel)
+    const f = fyllFaktor(r, RADHOYDE_FULLSIDE, 1)
+    const hoyde = 135 + 12 * 28 * f
+    expect(hoyde).toBeLessThanOrEqual(835)
+    expect(835 - hoyde).toBeLessThan(1)
+    expect(r.style.getPropertyValue(RADHOYDE_FULLSIDE.variabel)).toBe(String(f))
+  })
+
+  it('går aldri under den minste høyden: da ruller rammen', () => {
+    const r = ramme(400, 135, 40 * 52, UKEHOYDE.variabel)
+    expect(fyllFaktor(r, UKEHOYDE, 2)).toBe(UKEHOYDE.minst)
+  })
+
+  it('stopper når radene ikke vokser med faktoren', () => {
+    const r = ramme(600, 500, 0, UKEHOYDE.variabel)
+    expect(fyllFaktor(r, UKEHOYDE, 1.5)).toBe(1.5)
+  })
+})
+
+describe('vertikal zoom i navnekolonnen (radzoomet)', () => {
+  it('høyre gjør radene høyere og venstre lavere, speilvendt av zoomen i tidsradene', () => {
+    expect(radzoomet(RADHOYDE_FULLSIDE, 2, RADZOOMLENGDE)).toBeCloseTo(2 * Math.E, 1)
+    expect(radzoomet(RADHOYDE_FULLSIDE, 4, -RADZOOMLENGDE)).toBeCloseTo(4 / Math.E, 1)
+    expect(radzoomet(RADHOYDE_FULLSIDE, 2, 0)).toBe(2)
+  })
+
+  it('holder seg innenfor skalaen, men kan fortsette fra en fylt høyde over den', () => {
+    expect(radzoomet(UKEHOYDE, 1, -1000)).toBe(UKEHOYDE.minst)
+    expect(radzoomet(UKEHOYDE, 1, 1000)).toBe(UKEHOYDE.mest)
+    expect(radzoomet(UKEHOYDE, 7, 10)).toBe(7)
+  })
+})
