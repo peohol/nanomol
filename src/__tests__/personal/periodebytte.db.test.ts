@@ -253,6 +253,41 @@ describe('en periode som gjentas, med flere deler (#905, kontrollen)', () => {
     await angre()
     expect((await celler(man, slutt, J())).map(rad)).toEqual(for_)
   })
+  it('statusen byttet og gjentakelsen forlenget inn i den senere delen: delen frigis med resten uten «Erstatt», og angre gir alt tilbake', async () => {
+    // Etter den forrige prøvens uker (mandag(91, 5) hopper over vårens helligdager).
+    const man = mandag(196, 5)
+    const slutt = addDays(man, 32)
+    const blokker = [0, 14, 28].map((n) => addDays(man, n))
+    const ny = (await se(man, slutt)).plan({ art: 'sett', medarbeider: J(), status: S_ID.vacation, fra: man, til: addDays(man, 4), gjentas: { uker: 2, til: slutt } })
+    await (await se(man, slutt)).lagre(ny)
+    const s = (await serieFra(J(), man))!
+    const [d1] = s.deler
+    t.bruker = 'adminB'
+    await endreStatusserie(p.S, s, [{ ...d1!, til: addDays(blokker[2]!, -1) }, { ...d1!, fra: blokker[2]!, merknad: 'Hytta' }])
+    const for_ = (await celler(man, slutt, J())).map(rad)
+
+    const v = await se(man, slutt)
+    const serie = v.serier.find((x) => x.medarbeider === J() && x.deler[0]?.fra === man)!
+    expect(serie.deler).toHaveLength(2)
+    // Den nye gjentakelsen slutter midt i den senere delen (etter den tredje blokkens tirsdag).
+    const nySlutt = addDays(blokker[2]!, 1)
+    const plan = v.plan({
+      art: 'kanter',
+      periode: { medarbeider: J(), status: S_ID.vacation, fra: man, til: addDays(man, 4), serie: serie.id, blokk: man },
+      fra: man,
+      til: addDays(man, 4),
+      gjentas: { uker: 2, til: nySlutt },
+      status: S_ID.research,
+    })
+    expect(plan.sperret).toEqual([])
+    expect(plan.andre).toEqual([])
+    expect(plan.trengerValg).toEqual([])
+    const angre = await v.lagre(plan)
+    // Forskning ut den nye gjentakelsen, Ferie med merknaden resten av den senere delen.
+    expect((await celler(man, slutt, J())).map(rad)).toEqual(for_.map(([d, st, m]) => [d, d! <= nySlutt ? S_ID.research : st, m]))
+    await angre()
+    expect((await celler(man, slutt, J())).map(rad)).toEqual(for_)
+  })
 })
 
 describe('flere periodeendringer som ett steg (flervalget)', () => {

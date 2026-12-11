@@ -11,7 +11,7 @@ import { dayKind, outsideEmployment } from './people.ts';
 import { can, missingAction, permissionMessage } from './permissions.ts';
 import { checkNote } from './privacy.ts';
 import { cellKey, coverageEffects, dayCoverage, entriesByDate, entryAt, entryIndex, personAt, personById, planSet, rulesForDate, staffingCap, statusIndex, transitionErrors, type CoverageEffect, type Violation } from './rules.ts';
-import { delPaa, endreFra, kanGjentas, medEndring, SERIEHORISONT_DAGER, seriensInnhold, type Seriedel, type Serieunntak, type Statusserie } from './statusserier.ts';
+import { delPaa, endreFra, kanGjentas, medEndring, SERIEHORISONT_DAGER, seriensInnhold, type Seriedel, type Serieendring, type Serieunntak, type Statusserie } from './statusserier.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role, RuleSet, TimeRange } from './types.ts';
 
 /**
@@ -602,8 +602,19 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
     op.fra === blokk.fra &&
     op.til === blokk.til &&
     (op.gjentas === undefined || (!!op.gjentas && op.gjentas.uker === periode.gjentas.uker && (op.gjentas.til ?? null) === (periode.gjentas.til ?? null)));
-  // En periode som gjentas, byttes fra blokken og ut gjentakelsen; bare statusen: ut alle delene med statusen.
-  const gammelTil = (bareStatus ? loep[loep.length - 1]?.til : blokk ? periode?.gjentas?.til : (periode?.til ?? (s ? undefined : (p.til ?? p.fra)))) ?? h;
+  const gjentas = blokk ? (op.gjentas === undefined ? periode?.gjentas : (op.gjentas ?? undefined)) : (op.gjentas ?? undefined);
+  // En periode som gjentas, byttes fra blokken og ut gjentakelsen, og videre ut de senere delene med statusen
+  // som den nye gjentakelsen når inn i (så de frigis med resten og ikke blir en annen status); bare statusen:
+  // ut alle delene med statusen.
+  const loepTil = loep.length ? (loep[loep.length - 1]!.til ?? h) : undefined;
+  const gammelTil =
+    (bareStatus
+      ? loep[loep.length - 1]?.til
+      : blokk
+        ? gjentas && loepTil
+          ? storst(periode?.gjentas?.til ?? h, minst(gjentas.til ?? h, loepTil))
+          : periode?.gjentas?.til
+        : (periode?.til ?? (s ? undefined : (p.til ?? p.fra)))) ?? h;
   const gamle = new Map<IsoDate, CalendarEntry>();
   if (s) {
     for (const e of state.entries) if (e.series === s.id && e.date >= start && e.date <= minst(gammelTil, h)) gamle.set(e.date, e);
@@ -620,7 +631,8 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
   const gammelSerie = s
     ? (() => {
         // Delene etter tidsrommet som byttes, står (#905, kontrollen).
-        const deler = [...endreFra(s.deler, start, null), ...fraStart.filter((d) => d.fra > gammelTil)];
+        const etter = endreFra(s.deler, addDays(gammelTil, 1), { endring: {} }).filter((d) => d.fra > gammelTil);
+        const deler = [...endreFra(s.deler, start, null), ...etter];
         return { s, deler, unntak: s.unntak.filter((u) => delPaa(deler, u.dato)).map(({ dato, art }) => ({ dato, art })) };
       })()
     : undefined;
@@ -630,14 +642,14 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
   if (begynt && op.fra !== gammelFra) sperret.push(PERIODESPERRE.begynt);
   if (!begynt && op.fra < today) sperret.push({ grunn: PERIODEMELDING.start, hva: 'Velg en dato fra i dag.' });
   const nyFra = storst(op.fra, today);
-  const gjentas = blokk ? (op.gjentas === undefined ? periode?.gjentas : (op.gjentas ?? undefined)) : (op.gjentas ?? undefined);
   const serie = kanGjentas(rules, S2) && (!!gjentas || !op.til || op.til > nyFra);
   if (gjentas && !kanGjentas(rules, S2)) sperret.push({ grunn: `${navn} kan ikke gjentas.`, hva: 'Velg en annen status, eller slutt å gjenta perioden.' });
   if (!op.til && !gjentas && !(serie && ubestemtTid(rules, S2))) sperret.push({ grunn: PERIODEMELDING.ubestemt, hva: 'Velg en til-dato.' });
   const nyTil = op.til ?? h;
-  // En dag i den gamle perioden som ikke var en av dagene (en tom fridag imellom), blir det heller ikke nå.
+  // En dag i den gamle perioden som ikke var en av dagene (en tom fridag imellom), blir det heller ikke nå;
+  // i en periode som gjentas, gir takten dagene (ukene imellom er ikke fridager).
   const iGammel = (d: IsoDate) => d >= start && d <= minst(gammelTil, h);
-  const tar = (d: IsoDate) => !unntak.has(d) && (gamle.has(d) || !iGammel(d));
+  const tar = (d: IsoDate) => !unntak.has(d) && (!!gjentas || gamle.has(d) || !iGammel(d));
   const innhold = (d: IsoDate) => (gamle.has(d) ? innholdPaa(d) : vanlig);
   const base = {
     medarbeider: p.medarbeider,
@@ -659,8 +671,11 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
       deler = loep.map((d) => ({ ...d, ...medEndring(d, { status: S2 }) }));
     } else if (gjentas) {
       const forste = blokk && op.til ? { fra: op.fra, til: op.til } : { fra: op.fra, ...(op.til ? { til: op.til } : {}) };
-      const [del] = periodedeler({ ...seriensInnhold({ status: S2, ...vanlig }), ...forste, gjentas });
-      deler = [{ ...del!, fra: storst(del!.fra, today) }];
+      // De senere delene den nye gjentakelsen når inn i, beholder hver sitt innhold (merknaden, klokkeslettet).
+      const senere = loep.slice(1).filter((d) => d.fra <= gammelTil);
+      const innholdI = (d: Seriedel): Serieendring => ({ tid: d.tid ?? null, merknad: d.merknad ?? null });
+      const [del] = periodedeler({ ...(senere.length ? medEndring({ status: S2 }, innholdI(loep[0]!)) : seriensInnhold({ status: S2, ...vanlig })), ...forste, gjentas });
+      deler = senere.reduce((ds, d) => endreFra(ds, d.fra, { endring: innholdI(d) }), [{ ...del!, fra: storst(del!.fra, today) }]);
     } else {
       deler = delerFraDager(S2, nyFra, nyTil, innhold);
       if (!op.til) delete deler[deler.length - 1]!.til;
