@@ -7,10 +7,12 @@
  * svar); databasen gir bare det som ligger utenfor.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { delTidsrom } from '@delt/personal/dates'
 import { broDag, forlopRundt, type Forlop } from '@delt/personal/forlop'
 import type { Datert, Periodeopplysninger } from '@delt/personal/perioder'
 import { cellKey, entryIndex, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, TimeRange } from '@delt/personal/types'
+import { MAKS_DAGER } from '../aktiviteter/hent'
 import { kall } from './api'
 import { liste, objekt, tall, tekst } from './data'
 
@@ -41,8 +43,20 @@ function lesOpplysninger(v: unknown): Periodeopplysninger | undefined {
   return merknader.length || tider.length ? { merknader, tider } : undefined
 }
 
-/** Forløpene som berører tidsrommet (høyst 400 dager), med start og slutt også utenfor det. */
-export const hentForlop = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Forlop[]> =>
+/**
+ * Forløpene som berører tidsrommet, med start og slutt også utenfor det, i kall på høyst 400 dager (et bredt vindu i
+ * tidslinjen kan være lengre, #894). Et forløp over en grense kommer med én gang.
+ */
+export async function hentForlop(fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Forlop[]> {
+  const svar = await Promise.all(delTidsrom(fra, til, MAKS_DAGER).map(([a, b]) => hentForlopBit(fagmiljo, a, b)))
+  const sett = new Set<string>()
+  return svar.flat().filter((f) => {
+    const n = `${f.medarbeider}|${f.status}|${f.fra}|${f.serie ?? ''}`
+    return !sett.has(n) && !!sett.add(n)
+  })
+}
+
+const hentForlopBit = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Forlop[]> =>
   kall('personal_forlop', { fagmiljo, fra, til }, (svar) =>
     liste(svar).flatMap((x) => {
       const o = objekt(x)

@@ -168,12 +168,14 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     settFokus((n) => n + 1)
   }
 
-  // T går til i dag og fokuserer selve datoen, D/U/M/Å bytter visning og Alt + piltast blar (A-KAL-09).
+  // T går til i dag og fokuserer selve datoen, D/U/M/L bytter visning og Alt + piltast blar (A-KAL-09).
   usePeriodetaster(blaa, iDag, Object.fromEntries(Object.entries(TASTER).map(([tast, v]) => [tast, v && (() => til(v, valgtDato))])))
-  // Når dataene er klare og cellene tegnet (to bilderuter), fokuseres dagens celle én gang. Endres det som vises før det,
-  // eller forsvinner kalenderen, avlyses rammen som venter.
+  /** Står dagens dato i det som tegnes? I tidslinjen først når vinduet rundt den er hentet og vist. */
+  const iDagTegnet = visning !== 'tidslinje' || (rom.fra <= today && today <= rom.til)
+  // Når dataene er klare og dagens dato tegnet (to bilderuter), fokuseres dagens celle én gang. Endres det som vises
+  // før det, eller forsvinner kalenderen, avlyses rammen som venter.
   useEffect(() => {
-    if (!venterIDag.current || !klar) return
+    if (!venterIDag.current || !klar || !iDagTegnet) return
     let ramme = requestAnimationFrame(() => {
       ramme = requestAnimationFrame(() => {
         if (!venterIDag.current) return
@@ -182,7 +184,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
       })
     })
     return () => cancelAnimationFrame(ramme)
-  }, [fokus, valgtDato, visning, klar, today])
+  }, [fokus, valgtDato, visning, klar, today, iDagTegnet])
 
   // Flervalg (A-FLT-01): «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte, ikke i måneden.
   const kanVelge = (planlegger || rett.egne) && visning !== 'maned'
@@ -338,10 +340,10 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
           {visning === 'dag' ? <Dagvisning dag={valgtDato} ctx={ctx} valg={valg.dag} endreValg={endreDag} /> : null}
           {visning === 'uke' ? <Ukevisning fra={p.fra} ctx={ctx} /> : null}
           {visning === 'maned' ? <Manedsvisning dag={valgtDato} ctx={ctx} /> : null}
-          {visning === 'tidslinje' ? <Tidslinje fra={rom.fra} til={rom.til} dag={valgtDato} ctx={ctx} onSynlig={settDato} /> : null}
+          {visning === 'tidslinje' ? <Tidslinje fra={rom.fra} til={rom.til} dag={valgtDato} ctx={ctx} onSynlig={settDato} onUtsnitt={tidslinje.meld} /> : null}
         </>
       ),
-    [klar, visning, valgtDato, ctx, valg.dag, endreDag, p.fra, rom.fra, rom.til, settDato],
+    [klar, visning, valgtDato, ctx, valg.dag, endreDag, p.fra, rom.fra, rom.til, settDato, tidslinje.meld],
   )
 
   return (

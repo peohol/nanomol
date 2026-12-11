@@ -9,6 +9,8 @@
  *   styreflaten (hjulet sidelengs): datoene ved venstre kant går jevnt
  *   fremover eller bakover uten hopp, også når nye måneder tegnes, og
  *   kalenderen viser aldri «Henter kalenderen» underveis;
+ * - TL2b hjulet uten pauser over flere vinduer, også på en bred skjerm (2560 px)
+ *   med Helg skjult: rullingen står aldri ved enden av det tegnede;
  * - TL3 hurtignavigasjonen: årsvelgeren og en måned går rett dit, med
  *   årstallet i hjørnet og tittelen, og «I dag» tilbake;
  * - TL4 posisjonen står når en status endres, når en annen endrer kalenderen
@@ -58,11 +60,11 @@ async function tilTidslinjen(side: Side, dato: string) {
   await vent(500)
 }
 
-/** Det som står ved venstre kant: datoen 28 px til høyre for navnekolonnen (der tidslinjen måler den synlige dagen), årstallet i hjørnet, rullingen og vinduets første dato. */
+/** Det som står ved venstre kant: datoen 52 px til høyre for navnekolonnen (der tidslinjen måler den synlige dagen), årstallet i hjørnet, rullingen og vinduets første dato. */
 const sikt = (side: Side): Promise<{ dato: string; x: number; aar: string; rull: number; start: string; tittel: string }> =>
   side.evaluate(() => {
     const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
-    const kant = r.getBoundingClientRect().left + (Number(r.dataset.rull) || 0) + 28
+    const kant = r.getBoundingClientRect().left + (Number(r.dataset.rull) || 0) + 52
     const hoder = [...r.querySelectorAll<HTMLElement>('[data-dato-hode]')]
     const h = hoder.find((x) => x.getBoundingClientRect().right > kant)!
     return {
@@ -75,13 +77,21 @@ const sikt = (side: Side): Promise<{ dato: string; x: number; aar: string; rull:
     }
   })
 
+/** Det som måles i en bilderute: datoen ved venstre kant, vinduets første dato, rullingen og hvor langt den kan gå. */
+interface Maal {
+  dato: string
+  start: string
+  rull: number
+  maks: number
+}
+
 /**
  * Datoen ved venstre kant og vinduets første dato i hver bilderute mens `arbeid` går, og om kalenderen noen gang viste
  * «Henter kalenderen».
  */
-async function maalUnderveis(side: Side, arbeid: () => Promise<void>) {
+async function maalUnderveis(side: Side, arbeid: () => Promise<void>): Promise<{ maal: Maal[]; henter: boolean }> {
   await side.evaluate(() => {
-    const w = window as unknown as { __tl: { dato: string; start: string }[]; __tlHenter: boolean; __tlStopp: boolean }
+    const w = window as unknown as { __tl: Maal[]; __tlHenter: boolean; __tlStopp: boolean }
     w.__tl = []
     w.__tlHenter = false
     w.__tlStopp = false
@@ -90,7 +100,7 @@ async function maalUnderveis(side: Side, arbeid: () => Promise<void>) {
       const r = document.querySelector<HTMLElement>('.tidslinje__ramme')
       if (document.querySelector('.kal__henter')) w.__tlHenter = true
       if (r) {
-        const kant = r.getBoundingClientRect().left + (Number(r.dataset.rull) || 0) + 28
+        const kant = r.getBoundingClientRect().left + (Number(r.dataset.rull) || 0) + 52
         const hoder = r.querySelectorAll<HTMLElement>('[data-dato-hode]')
         let h: HTMLElement | undefined
         for (const x of hoder)
@@ -98,7 +108,7 @@ async function maalUnderveis(side: Side, arbeid: () => Promise<void>) {
             h = x
             break
           }
-        if (h) w.__tl.push({ dato: h.dataset.datoHode!, start: hoder[0]!.dataset.datoHode! })
+        if (h) w.__tl.push({ dato: h.dataset.datoHode!, start: hoder[0]!.dataset.datoHode!, rull: r.scrollLeft, maks: r.scrollWidth - r.clientWidth })
       }
       requestAnimationFrame(steg)
     }
@@ -106,7 +116,7 @@ async function maalUnderveis(side: Side, arbeid: () => Promise<void>) {
   })
   await arbeid()
   return side.evaluate(() => {
-    const w = window as unknown as { __tl: { dato: string; start: string }[]; __tlHenter: boolean; __tlStopp: boolean }
+    const w = window as unknown as { __tl: Maal[]; __tlHenter: boolean; __tlStopp: boolean }
     w.__tlStopp = true
     return { maal: w.__tl, henter: w.__tlHenter }
   })
@@ -206,6 +216,49 @@ try {
     return ut.join('; ')
   })
 
+  /**
+   * Hjulet uten pauser (120 px hver bilderute) over flere vinduer i `retning`: rullingen står aldri ved enden av det
+   * tegnede mens hjulet går, og datoen ved kanten går jevnt.
+   */
+  async function rullUtenPauser(retning: 1 | -1, steg: number) {
+    const for_ = await sikt(admin)
+    const { maal, henter } = await maalUnderveis(admin, async () => {
+      for (let i = 0; i < steg; i++) {
+        await admin.mouse.wheel(retning * 120, 0)
+        await vent(16)
+      }
+    })
+    const etter = await sikt(admin)
+    krev(!henter, '«Henter kalenderen» kom underveis')
+    // Den siste bilderuten kan stå etter at hjulet har stoppet; resten skal aldri stå ved enden.
+    const ved = maal.slice(0, -1).filter((m) => (retning === 1 ? m.rull >= m.maks - 1 : m.rull <= 1))
+    krev(!ved.length, `rullingen sto ved enden i ${ved.length} bilderuter (${ved.slice(0, 3).map((m) => `${m.dato} ${Math.round(m.rull)}/${m.maks}`).join(', ')})`)
+    const vinduer = new Set(maal.map((x) => x.start))
+    krev(vinduer.size > 2, `vinduet ble flyttet for sjelden (${[...vinduer].join(', ')})`)
+    return `${for_.dato} → ${etter.dato} (${maal.length} bilder, ${vinduer.size} vinduer)`
+  }
+
+  await tpunkt('TL2b hjulet uten pauser fremover og bakover over flere vinduer, og på en bred skjerm med Helg skjult', async () => {
+    const ut: string[] = []
+    for (const [bredde, helg] of [
+      [1440, true],
+      [2560, false],
+    ] as const) {
+      await admin.setViewportSize({ width: bredde, height: 900 })
+      await tilTidslinjen(admin, `${AAR}-10-01`)
+      if (!helg) {
+        await admin.getByRole('button', { name: /Helg/ }).first().click()
+        await vent(600)
+      }
+      const r = (await admin.locator('.tidslinje__ramme').boundingBox())!
+      await admin.mouse.move(r.x + r.width / 2, r.y + r.height / 2)
+      ut.push(`${bredde} px${helg ? '' : ' uten helg'}: ${await rullUtenPauser(1, 250)}; ${await rullUtenPauser(-1, 250)}`)
+      if (!helg) await admin.getByRole('button', { name: /Helg/ }).first().click()
+    }
+    await admin.setViewportSize({ width: 1440, height: 900 })
+    return ut.join(' | ')
+  })
+
   await tpunkt('TL3 hurtignavigasjonen går til en måned i et annet år, og «I dag» tilbake', async () => {
     await tilTidslinjen(admin, I_DAG)
     const hopp = admin.getByRole('group', { name: 'Hopp til måned' })
@@ -221,6 +274,13 @@ try {
     await bilde(admin, 'tl3-hopp')
     await admin.getByRole('button', { name: 'I dag', exact: true }).click()
     await innen(15_000, 'tilbake til i dag', async () => (await admin.locator('.tidslinje__dato.idag').isVisible()) && (await sikt(admin)).aar === String(AAR))
+    // Fokuset står på dagens dato også når vinduet rundt den måtte hentes og tegnes først.
+    await innen(5_000, 'fokuset på i dag', async () =>
+      admin.evaluate((d: string) => {
+        const el = document.activeElement
+        return !!el && (el.getAttribute('data-mal-dato') === d || el.getAttribute('data-dato-hode') === d || !!el.closest(`[data-dato-hode="${d}"]`))
+      }, I_DAG),
+    )
     const tilbake = await sikt(admin)
     return `${m.dato} (${m.tittel.trim()}), så ${tilbake.dato}`
   })

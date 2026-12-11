@@ -420,13 +420,18 @@ som viste ett arbeidsår og stanset ved endene.
 
 - Rulling: sømløst sidelengs bakover og fremover over årsskiftene. Bare
   noen måneder rundt det som vises, tegnes (`tidslinjevindu.ts`: tre måneder
-  før og seks etter), og månedene rundt hentes på forhånd. Vinduet flyttes
-  først når den synlige dagen nærmer seg en kant, og først når det som
-  trengs, er hentet, så «Henter kalenderen» ikke kommer under rullingen.
+  bak og seks foran det synlige), og månedene rundt hentes på forhånd.
+  Vinduet flyttes når det synlige er mindre enn to måneder fra en ende, og
+  først når det som trengs, er hentet, så «Henter kalenderen» ikke kommer under rullingen.
   Dagen ved venstre kant står der den sto når vinduet flyttes, når Helg
   skjules eller vises, når en status endres og når en annen endrer
   kalenderen, så nye datoer kommer til uten synlige hopp.
-- Den synlige dagen er dagen like til høyre for navnekolonnen. Årstallet i
+- Den synlige dagen er dagen litt til høyre for navnekolonnen: en dato man
+  går til, rulles dit, utenfor sonen der et drag ruller tidslinjen, så
+  starten av en periode der kan dras. Vinduet regnes ut fra begge kantene av
+  det synlige i hver bilderute mens det rulles, så det flyttes før det
+  synlige når en ende, også med hjulet uten pauser, på brede skjermer, med
+  helgen skjult og zoomet ut. Årstallet i
   hjørnet og hurtignavigasjonen følger den mens det rulles, og når
   rullingen stopper, blir den kalenderens valgte dato: tittelen, «I dag»,
   de andre visningene og en ny innlasting av appen åpner der man er.

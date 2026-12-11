@@ -522,12 +522,12 @@ try {
     await tilKalenderen(admin, `#/kalender/dag/${aar}-12-01`)
     await visning(admin, 'l')
     const tittel = async () => (await admin.locator('.kal__tittel').innerText()).split('\n')[0]!
-    /** Den første datoen som står helt synlig til høyre for navnekolonnen, og årstallet i hjørnet. */
+    /** Datoen tidslinjen regner som den synlige (52 px til høyre for navnekolonnen), og årstallet i hjørnet. */
     const sikt = () =>
       admin.evaluate(() => {
         const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!
-        const venstre = ramme.querySelector<HTMLElement>('tbody .radhode')!.getBoundingClientRect().right - 1
-        const forste = [...ramme.querySelectorAll<HTMLElement>('[data-dato-hode]')].find((h) => h.getBoundingClientRect().left >= venstre)
+        const kant = ramme.querySelector<HTMLElement>('tbody .radhode')!.getBoundingClientRect().right + 52
+        const forste = [...ramme.querySelectorAll<HTMLElement>('[data-dato-hode]')].find((h) => h.getBoundingClientRect().right > kant)
         return { forste: forste?.dataset.datoHode, aar: ramme.querySelector('.tidslinje__aar')?.textContent }
       })
     const ut: string[] = []

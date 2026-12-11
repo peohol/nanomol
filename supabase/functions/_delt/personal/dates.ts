@@ -95,6 +95,13 @@ export function isoWeek(date: IsoDate): number {
   return 1 + Math.round(((d.getTime() - firstThursday.getTime()) / DAY_MS - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
 }
 
+/** Tidsrommet `fra`–`til` delt i biter på høyst `maks` dager, i rekkefølge (for kall med en grense på tidsrommet). */
+export function delTidsrom(fra: IsoDate, til: IsoDate, maks: number): [IsoDate, IsoDate][] {
+  const biter: [IsoDate, IsoDate][] = []
+  for (let a = fra; a <= til; a = addDays(a, maks)) biter.push([a, addDays(a, maks - 1) < til ? addDays(a, maks - 1) : til])
+  return biter
+}
+
 // ---------------------------------------------------------------------------
 // Norske helligdager (beregnet, ingen eksterne data)
 // ---------------------------------------------------------------------------

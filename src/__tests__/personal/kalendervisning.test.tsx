@@ -549,7 +549,7 @@ describe('tidslinjen (#894)', () => {
   it('A-KAL-05, A-DAG-02: vinduet rundt dagen, i dag med aria-current, og overskriftene navigerer', async () => {
     const { ctx } = oppsett()
     const p = ar()
-    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} />)
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
     expect(document.querySelectorAll('[data-dato-hode]')).toHaveLength(303)
     const idag = document.querySelector('th[aria-current="date"]')!
     expect(idag.getAttribute('data-dato-hode')).toBe(I_DAG)
@@ -569,7 +569,7 @@ describe('tidslinjen (#894)', () => {
   it('A-KAL-05: korte, entydige navn med hele navnet for skjermlesere og i forklaringen', () => {
     const { ctx } = oppsett()
     const p = ar()
-    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} />)
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
     const rad = screen.getByRole('rowheader', { name: /Kari Prøvesen/ })
     expect(rad.getAttribute('data-hint')).toBe('Kari Prøvesen')
     expect(rad.querySelector('span[aria-hidden="true"]:not(.kavatar)')?.textContent).toBe('Kari')
@@ -581,14 +581,14 @@ describe('tidslinjen (#894)', () => {
   it('#791: de samme korte navnene som i uka og dagen', () => {
     const { ctx } = oppsett({ ekstra: LIKE_FORNAVN })
     const p = ar()
-    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} />)
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
     expect(navnefelt(document, 'tbody th.radhode:not(.kalakt__hode)')).toEqual(ctx.folk.map((x) => [KORTE_NAVN[x.name], x.name]))
   })
 
   it('A-KAL-08, A-MRK-03: kompakte celler med forklaring, og dager utenfor periodene', () => {
     const { ctx } = oppsett()
     const p = ar()
-    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} />)
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
     const kari = celle('f1', I_DAG)
     expect(kari.querySelector('.statusmerke--kompakt')?.getAttribute('data-flytt')).toBe('e1')
     expect(kari.getAttribute('data-hint')).toBe('Kari Prøvesen, 29. des\nVakt 1, Kl. 08:00–12:00 · Kurs')
@@ -600,7 +600,7 @@ describe('tidslinjen (#894)', () => {
   it('A-FLT-04: skjult helg tar helger og helligdager ut av året, ikke i dag', () => {
     const lordag = oppsett({ visHelg: false, today: '2026-12-26' })
     const p = ar()
-    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={lordag.ctx} onSynlig={vi.fn()} />)
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={lordag.ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
     const datoer = [...document.querySelectorAll('[data-dato-hode]')].map((x) => x.getAttribute('data-dato-hode'))
     expect(datoer).toContain('2026-12-26')
     expect(datoer).not.toContain('2026-12-27')
@@ -610,7 +610,7 @@ describe('tidslinjen (#894)', () => {
   it('#894: hurtignavigasjonen hopper til en måned i et valgt år, uten «Gå til dato» (#652)', async () => {
     const { ctx } = oppsett()
     const p = ar()
-    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} />)
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
     const hopp = screen.getByRole('group', { name: 'Hopp til måned' })
     const maneder = () => within(hopp).getAllByRole('button', { name: /^Gå til \p{L}+ \d{4}$/u })
     expect(maneder().map((b) => b.textContent)).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Des'])
@@ -632,7 +632,7 @@ describe('tidslinjen (#894)', () => {
   it('#894: årstallet står i hjørnet, januar har året, og årsskiftet er en linje gjennom dagene', () => {
     const { ctx } = oppsett()
     const p = ar()
-    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} />)
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
     expect(document.querySelector('.rutenett__hjorne .tidslinje__aar')?.textContent).toBe('2026')
     expect(screen.getByRole('button', { name: 'Januar 2027' }).textContent).toBe('Januar 2027')
     expect(screen.getByRole('button', { name: 'Februar 2027' }).textContent).toBe('Februar')
@@ -645,19 +645,24 @@ describe('tidslinjen (#894)', () => {
     expect(celle('f1', '2026-12-31').closest('td')?.classList.contains('aarsskifte')).toBe(false)
   })
 
-  it('#894: vinduet står stille til den synlige dagen nærmer seg en kant, og hentingen går lenger enn det', () => {
+  it('#894: vinduet står stille til det synlige nærmer seg en ende, regnet fra begge kantene, og hentingen går lenger', () => {
     const v = tidslinjevindu('2026-12-29')
     expect(v).toEqual({ fra: '2026-09-01', til: '2027-06-30' })
-    // Godt inne: det samme vinduet (samme objekt, så ingenting tegnes på nytt).
-    expect(flyttVindu(v, '2026-10-01')).toBe(v)
-    expect(flyttVindu(v, '2027-03-31')).toBe(v)
-    // I den første måneden eller de tre siste: et nytt vindu rundt dagen, over årsskiftet.
-    expect(flyttVindu(v, '2026-09-30')).toEqual({ fra: '2026-06-01', til: '2027-03-31' })
-    expect(flyttVindu(v, '2027-04-01')).toEqual({ fra: '2027-01-01', til: '2027-10-31' })
-    expect(flyttVindu(null, '2027-04-01')).toEqual({ fra: '2027-01-01', til: '2027-10-31' })
-    // Langt unna (hurtignavigasjonen): rundt den dagen.
-    expect(flyttVindu(v, '2031-02-01')).toEqual({ fra: '2030-11-01', til: '2031-08-31' })
-    // Det som hentes for aktivitetene, holder seg innenfor databasens 400 dager.
+    // Minst to hele måneder til begge endene: det samme vinduet (samme objekt, så ingenting tegnes på nytt).
+    expect(flyttVindu(v, { fra: '2026-11-01', til: '2027-01-15' })).toBe(v)
+    expect(flyttVindu(v, { fra: '2027-03-01', til: '2027-04-30' })).toBe(v)
+    // Høyre kant nær slutten: et nytt med mest plass fremover, også når venstre kant står godt inne (bred skjerm).
+    expect(flyttVindu(v, { fra: '2027-03-01', til: '2027-05-01' })).toEqual({ fra: '2026-12-01', til: '2027-11-30' })
+    const bred = { fra: '2026-12-29', til: '2027-05-10' }
+    const ny = flyttVindu(v, bred)
+    expect(ny).toEqual({ fra: '2026-09-01', til: '2027-11-30' })
+    expect(flyttVindu(ny, bred)).toBe(ny)
+    // Venstre kant nær starten: mest plass bakover, over årsskiftet.
+    expect(flyttVindu(v, { fra: '2026-10-31', til: '2026-12-15' })).toEqual({ fra: '2026-04-01', til: '2027-03-31' })
+    // Det synlige bredere enn vinduet: tre måneder på begge sider.
+    expect(flyttVindu(v, { fra: '2026-10-15', til: '2027-05-15' })).toEqual({ fra: '2026-07-01', til: '2027-08-31' })
+    expect(flyttVindu(null, { fra: '2027-04-01', til: '2027-04-20' })).toEqual({ fra: '2027-01-01', til: '2027-10-31' })
+    // Med en vanlig skjerm holder aktivitetene for vinduet seg innenfor databasens 400 dager i ett kall.
     const a = utvidet(v, 1)
     expect(a).toEqual({ fra: '2026-08-01', til: '2027-07-31' })
     expect((Date.parse(a.til) - Date.parse(a.fra)) / 86_400_000 + 1).toBeLessThanOrEqual(400)
@@ -669,6 +674,7 @@ describe('tidslinjen (#894)', () => {
       const { ctx } = oppsett()
       const p = ar()
       const onSynlig = vi.fn()
+      const onUtsnitt = vi.fn()
       const rullet: ScrollToOptions[] = []
       const forrige = Element.prototype.scrollTo
       // Dagene står 30 px brede etter hverandre fra rammens venstre kant (jsdom har ingen geometri).
@@ -681,20 +687,23 @@ describe('tidslinjen (#894)', () => {
         if (typeof o === 'object') rullet.push(o)
       } as typeof Element.prototype.scrollTo
       try {
-        const { rerender } = render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={onSynlig} />)
+        const { rerender } = render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={onSynlig} onUtsnitt={onUtsnitt} />)
         // Ved åpning: til dagen, uten myk rulling.
         expect(rullet.at(-1)?.behavior).toBe('auto')
         // En annen dag i det samme vinduet: mykt.
-        rerender(<Tidslinje fra={p.fra} til={p.til} dag="2027-02-01" ctx={ctx} onSynlig={onSynlig} />)
+        rerender(<Tidslinje fra={p.fra} til={p.til} dag="2027-02-01" ctx={ctx} onSynlig={onSynlig} onUtsnitt={onUtsnitt} />)
         expect(rullet.at(-1)?.behavior).toBe('smooth')
-        // Rullingen stopper: dagen ved venstre kant meldes én gang (jsdom har ingen geometri, så det er den første).
+        // Rullingen stopper: dagen ved venstre kant meldes én gang (rullingen står stille i jsdom, så det er den andre:
+        // den synlige dagen står utenfor sonen der et drag ruller).
         fireEvent.scroll(document.querySelector('.tidslinje__ramme')!)
         vi.advanceTimersByTime(200)
         expect(onSynlig).toHaveBeenCalledTimes(1)
-        expect(onSynlig).toHaveBeenLastCalledWith(p.fra)
+        expect(onSynlig).toHaveBeenLastCalledWith(addDays(p.fra, 1))
+        // Det synlige meldes til vinduet (i hver bilderute mens det rulles, og når det stopper).
+        expect(onUtsnitt).toHaveBeenLastCalledWith(expect.objectContaining({ fra: addDays(p.fra, 1) }))
         // Den meldte dagen tilbake fra kalenderen rulles ikke på nytt.
         const antall = rullet.length
-        rerender(<Tidslinje fra={p.fra} til={p.til} dag={p.fra} ctx={ctx} onSynlig={onSynlig} />)
+        rerender(<Tidslinje fra={p.fra} til={p.til} dag={addDays(p.fra, 1)} ctx={ctx} onSynlig={onSynlig} onUtsnitt={onUtsnitt} />)
         expect(rullet).toHaveLength(antall)
       } finally {
         Element.prototype.scrollTo = forrige
@@ -708,7 +717,7 @@ describe('tidslinjen (#894)', () => {
   it('#646: pekeren på en celle markerer raden til venstre med navnet og kolonnen over med datoen, ikke mer', () => {
     const { state, ctx } = oppsett()
     const p = ar()
-    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} />)
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
     const merket = () => [...document.querySelectorAll('[data-sikte]')]
     const [forste, andre, tredje] = state.people as [Person, Person, Person, ...Person[]]
     const td = (id: string, d: IsoDate) => celle(id, d).closest('td')!
@@ -743,7 +752,7 @@ describe('tidslinjen (#894)', () => {
   it('#646: den siste aktive interaksjonen styrer siktet: tastaturfokuset med pekeren parkert, og en ekte pekerbevegelse igjen', () => {
     const { state, ctx } = oppsett()
     const p = ar()
-    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} />)
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
     const [forste, andre, tredje] = state.people as [Person, Person, Person, ...Person[]]
     /** Hvem og hvilken dag siktet gjelder: radhodet og datooverskriften som er merket. */
     const sikte = () => ({
@@ -779,7 +788,7 @@ describe('tidslinjen (#894)', () => {
     it('høydehåndtaket under rammen gjør radene høyere, fra standarden til tre ganger den, og huskes', () => {
       const { ctx } = oppsett()
       const p = ar()
-      const { unmount } = render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} />)
+      const { unmount } = render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
       expect(faktor('--tidslinje-hoyde')).toBe('1')
       const handtak = screen.getByRole('separator', { name: 'Radhøyde i tidslinjen' })
       // Håndtaket står under rammen, ikke inni den, og overskriftsradene får ikke faktoren.
@@ -791,7 +800,7 @@ describe('tidslinjen (#894)', () => {
       expect(handtak.getAttribute('aria-valuetext')).toBe('300 prosent')
       expect(localStorage.getItem('personal.kalender.tidslinje.radhoyde')).toBe('3')
       unmount()
-      render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} />)
+      render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
       expect(faktor('--tidslinje-hoyde')).toBe('3')
       const igjen = screen.getByRole('separator', { name: 'Radhøyde i tidslinjen' })
       fireEvent.keyDown(igjen, { key: 'Home' })
@@ -803,7 +812,7 @@ describe('tidslinjen (#894)', () => {
     it('et drag i tidsradene zoomer (ned: bredere, opp: smalere) uten å åpne dagen; et klikk åpner den fortsatt', () => {
       const { ctx } = oppsett()
       const p = ar()
-      render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} />)
+      render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
       const dag = within(document.querySelector<HTMLElement>(`[data-dato-hode="${I_DAG}"]`)!).getByRole('button')
       const dra = (fra: { clientX: number; clientY: number }, til: { clientX: number; clientY: number }) => {
         fireEvent.pointerDown(dag, { ...fra, button: 0 })

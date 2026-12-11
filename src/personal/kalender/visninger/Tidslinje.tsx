@@ -42,9 +42,11 @@ import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../v
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, pilleklasse, pilleplasser, piltaster, useCeller, useNavnekolonne, usePilleslutter } from './celler'
 import { useSikte } from './sikte'
+import { KANTRULLING } from '../flytting/peker'
 import { Periodegester, useFinPeker } from '../periodegester/Periodegester'
 import { usePeriodeinnganger } from '../periodegester/innganger'
 import { KOLONNEBREDDE, RADHOYDE, Radhoydehandtak, skalastil, useSkala, useZoomOgPanorering } from './tidslinjeskala'
+import type { Tidsrom } from './tidslinjevindu'
 
 // --- Den synlige dagen -----------------------------------------------------------------------
 
@@ -77,8 +79,11 @@ function useKilde<T, U>(k: Kilde<T>, velg: (v: T) => U): U {
   return useSyncExternalStore(k.lytt, () => velg(k.hent()))
 }
 
-/** Avstanden fra navnekolonnen til dagen en dato rulles til, og som regnes som den synlige, i px. */
-const KANT = 24
+/**
+ * Avstanden fra navnekolonnen til dagen en dato rulles til, og som regnes som den synlige, i px: utenfor sonen der et
+ * drag ruller (`KANTRULLING`), så starten av en periode man har gått til, kan dras uten at tidslinjen ruller.
+ */
+const KANT = KANTRULLING.sone
 /** Den synlige dagen måles så langt inn forbi `KANT`, så avrundingen av rullingen ikke gir dagen før. */
 const SLINGRING = 4
 /** Rullingen regnes som ferdig når den har stått stille så lenge. */
@@ -103,7 +108,22 @@ const venstrekant = (r: HTMLElement) => r.getBoundingClientRect().left + (Number
 
 // --- Tidslinjen ------------------------------------------------------------------------------
 
-export function Tidslinje({ fra, til, dag, ctx, onSynlig }: { fra: IsoDate; til: IsoDate; dag: IsoDate; ctx: Cellehandlinger; onSynlig: (d: IsoDate) => void }) {
+export function Tidslinje({
+  fra,
+  til,
+  dag,
+  ctx,
+  onSynlig,
+  onUtsnitt,
+}: {
+  fra: IsoDate
+  til: IsoDate
+  dag: IsoDate
+  ctx: Cellehandlinger
+  onSynlig: (d: IsoDate) => void
+  /** Det synlige, fra dagen ved venstre kant til dagen ved høyre, i hver bilderute mens det rulles (`tidslinjevindu.ts`). */
+  onUtsnitt: (u: Tidsrom) => void
+}) {
   const { today } = useKalender()
   const dager = useMemo(() => eachDay(fra, til).filter(ctx.vises), [fra, til, ctx.vises])
   // Navnekolonnen er bare så bred som nødvendig; den faste månedsoverskriften og rullingen til en dato starter til høyre for den.
@@ -116,21 +136,38 @@ export function Tidslinje({ fra, til, dag, ctx, onSynlig }: { fra: IsoDate; til:
   const synlig = useMemo(() => lagKilde(dag), []) // eslint-disable-line react-hooks/exhaustive-deps
   const sistSynlig = useRef(onSynlig)
   sistSynlig.current = onSynlig
+  const sistUtsnitt = useRef(onUtsnitt)
+  sistUtsnitt.current = onUtsnitt
 
   /** Datoen kalenderen sist fikk (eller som sist ble rullet fram); en annen `dag` kommer utenfra. */
   const meldt = useRef<IsoDate | null>(null)
   /** Dagen ved venstre kant og hvor den står (px fra rammens kant), som holdes når kolonnene endres. */
   const anker = useRef<{ dato: IsoDate; x: number } | null>(null)
   const tegnet = useRef<readonly IsoDate[] | null>(null)
+  /** Datoen en myk rulling er på vei til; den rulles videre dit om vinduet flyttes underveis. */
+  const paaVei = useRef<IsoDate | null>(null)
 
-  /** Måler dagen ved venstre kant: ankeret og den synlige dagen. */
-  const merk = (): IsoDate | null => {
+  /** Måler dagen ved venstre kant og hvor den står: ankeret. */
+  const maalAnker = (): IsoDate | null => {
     const r = ramme.current
     const el = r && overskriftVed(r, venstrekant(r) + KANT + SLINGRING)
     if (!r || !el) return null
-    const d = el.dataset.datoHode!
-    anker.current = { dato: d, x: el.getBoundingClientRect().left - r.getBoundingClientRect().left }
+    anker.current = { dato: el.dataset.datoHode!, x: el.getBoundingClientRect().left - r.getBoundingClientRect().left }
+    return anker.current.dato
+  }
+
+  // Kolonnene er endret (vinduet er flyttet, Helg er skjult eller vist): ankeret måles i det som står på skjermen
+  // akkurat før de nye tegnes, så rullingen siden forrige bilde regnes med.
+  if (tegnet.current !== null && tegnet.current !== dager) maalAnker()
+
+  /** Måler dagen ved venstre kant (ankeret og den synlige dagen) og melder det synlige. */
+  const merk = (): IsoDate | null => {
+    const r = ramme.current
+    const d = maalAnker()
+    if (!r || !d) return null
     synlig.sett(d)
+    const hoyre = overskriftVed(r, r.getBoundingClientRect().left + r.clientWidth - 1)?.dataset.datoHode
+    sistUtsnitt.current({ fra: d, til: hoyre && hoyre > d ? hoyre : d })
     return d
   }
 
@@ -141,6 +178,7 @@ export function Tidslinje({ fra, til, dag, ctx, onSynlig }: { fra: IsoDate; til:
     const el = r?.querySelector<HTMLElement>(`[data-dato-hode="${vist}"]`)
     if (!r || !el) return
     r.scrollTo?.({ left: Math.max(0, r.scrollLeft + el.getBoundingClientRect().left - venstrekant(r) - KANT), behavior: mykt ? 'smooth' : 'auto' })
+    paaVei.current = mykt ? x : null
     if (!mykt) merk()
   }
 
@@ -162,7 +200,9 @@ export function Tidslinje({ fra, til, dag, ctx, onSynlig }: { fra: IsoDate; til:
     const el = r.querySelector<HTMLElement>(`[data-dato-hode="${dager.find((d) => d >= a.dato) ?? dager[dager.length - 1]}"]`)
     if (!el) return
     r.scrollLeft += el.getBoundingClientRect().left - r.getBoundingClientRect().left - a.x
-    merk()
+    // En myk rulling som var på vei et sted, stanses av at rullingen settes; den fortsetter dit.
+    if (paaVei.current) rullTil(paaVei.current, true)
+    else merk()
   }, [dager, dag]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mens det rulles, følger årstallet og hurtignavigasjonen med (én måling per bilde); når rullingen stopper, får
@@ -173,6 +213,7 @@ export function Tidslinje({ fra, til, dag, ctx, onSynlig }: { fra: IsoDate; til:
     let bilde = 0
     let stille = 0
     const ferdig = () => {
+      paaVei.current = null
       const d = merk()
       if (!d || d === meldt.current) return
       meldt.current = d

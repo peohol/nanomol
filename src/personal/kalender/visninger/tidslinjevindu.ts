@@ -1,18 +1,19 @@
 /**
  * Utsnittet av tidslinjen som tegnes (#894). Tidslinjen har ingen start og
  * slutt, men bare noen måneder rundt det som vises, står i rutenettet: et
- * vindu av hele måneder rundt den synlige dagen (`tidslinjevindu`). Vinduet
- * flyttes først når den synlige dagen nærmer seg en kant (`flyttVindu`), og
- * først når månedene det trenger, er hentet; månedene utenfor hentes på
- * forhånd (`forhentet`), så det sjelden må ventes. Når vinduet flyttes,
- * holder tidslinjen dagen som sto ved venstre kant, på samme sted
- * (`Tidslinje.tsx`), så det ikke synes.
+ * vindu av hele måneder rundt det synlige. Tidslinjen melder det synlige
+ * (fra dagen ved venstre kant til dagen ved høyre) i hver bilderute mens det
+ * rulles, og vinduet flyttes før det synlige når en ende (`flyttVindu`),
+ * uansett bredden på skjermen, helgen og zoomen. Det nye vinduet vises først
+ * når månedene det trenger, er hentet; månedene rundt hentes på forhånd, så
+ * det sjelden må ventes. Når vinduet flyttes, holder tidslinjen dagen som sto
+ * ved venstre kant, på samme sted (`Tidslinje.tsx`), så det ikke synes.
  *
- * Grensene er satt så det som tegnes, er mindre enn et helt år (raskere enn
- * årsvisningen var), og så aktivitetene og forløpene for vinduet med
- * forhåndshentingen holder seg innenfor databasens 400 dager.
+ * Med en vanlig skjerm er vinduet under et år (raskere enn årsvisningen var);
+ * forløpene og aktivitetene hentes i biter på høyst 400 dager når det er
+ * større.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { addMonths, endOfMonth, startOfMonth } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 
@@ -21,34 +22,45 @@ export interface Tidsrom {
   til: IsoDate
 }
 
-/** Hele måneder før og etter den synlige dagens måned i et nytt vindu. */
-const FOER = 3
-const ETTER = 6
-/** Vinduet flyttes når den synlige dagen står i den første måneden, eller i en av de `HOYRE` siste. */
-const HOYRE = 3
-/** Måneder som hentes utenfor vinduet (registreringene), og for aktivitetene (høyst 400 dager til sammen). */
+/** Hele måneder bak og foran det synlige i et nytt vindu (i rulleretningen er det foran). */
+const BAK = 3
+const FORAN = 6
+/** Vinduet flyttes når det er færre hele måneder enn så mellom det synlige og en av vinduets ender. */
+const GRENSE = 2
+/** Måneder som hentes utenfor vinduet (registreringene), og for aktivitetene. */
 const FORHENT = 4
 const AKTIVITETER = 1
 
-const maneder = (d: IsoDate, fra: number, til: number): Tidsrom => {
-  const m = startOfMonth(d)
-  return { fra: addMonths(m, fra), til: endOfMonth(addMonths(m, til)) }
+/**
+ * Vinduet rundt det synlige `u`: `BAK` hele måneder bak og `FORAN` foran i retningen (1 fremover, -1 bakover), eller
+ * `BAK` på begge sider (0, når det synlige er bredere enn vinduet).
+ */
+function vindu(u: Tidsrom, retning: 1 | 0 | -1): Tidsrom {
+  const for_ = retning < 0 ? FORAN : BAK
+  const etter = retning > 0 ? FORAN : BAK
+  return { fra: addMonths(startOfMonth(u.fra), -for_), til: endOfMonth(addMonths(startOfMonth(u.til), etter)) }
 }
 
-/** Vinduet rundt dagen `d`. */
-export const tidslinjevindu = (d: IsoDate): Tidsrom => maneder(d, -FOER, ETTER)
+/** Vinduet rundt dagen `d` (den synlige dagen ved venstre kant): mest plass fremover. */
+export const tidslinjevindu = (d: IsoDate): Tidsrom => vindu({ fra: d, til: d }, 1)
 
 /**
- * Vinduet når den synlige dagen er `d`: det samme så lenge dagen står godt
- * inne i det, ellers et nytt rundt dagen. Uten vindu: et nytt.
+ * Vinduet når `u` er det synlige, fra dagen ved venstre kant til dagen ved høyre: det samme så lenge det er minst
+ * `GRENSE` hele måneder til begge endene, ellers et nytt med mest plass i retningen det synlige nærmer seg. Det
+ * regnes fra begge kantene, så det virker like godt på en bred skjerm, med helgen skjult og zoomet ut.
  */
-export function flyttVindu(v: Tidsrom | null, d: IsoDate): Tidsrom {
-  if (v && d >= addMonths(startOfMonth(v.fra), 1) && d <= endOfMonth(addMonths(startOfMonth(v.til), -HOYRE))) return v
-  return tidslinjevindu(d)
+export function flyttVindu(v: Tidsrom | null, u: Tidsrom): Tidsrom {
+  if (!v) return vindu(u, 1)
+  const foran = u.til > endOfMonth(addMonths(startOfMonth(v.til), -GRENSE))
+  const bak = u.fra < addMonths(startOfMonth(v.fra), GRENSE)
+  if (!foran && !bak) return v
+  return vindu(u, foran && bak ? 0 : foran ? 1 : -1)
 }
 
 /** Vinduet med `n` hele måneder til på hver side. */
 export const utvidet = (v: Tidsrom, n: number): Tidsrom => ({ fra: addMonths(startOfMonth(v.fra), -n), til: endOfMonth(addMonths(startOfMonth(v.til), n)) })
+
+const like = (a: Tidsrom | null, b: Tidsrom | null) => a === b || (!!a && !!b && a.fra === b.fra && a.til === b.til)
 
 /**
  * Er en gest, en flytting, en periodeendring eller en zoom i gang i kalenderen? Da står vinduet stille til den er
@@ -63,37 +75,61 @@ function opptatt(): boolean {
 const VENT_MS = 300
 
 /**
- * Vinduet tidslinjen viser (`vist`, null til det første er hentet) og det
- * som skal hentes, for dagen `dag` (den synlige, eller den man har gått
- * til). `hentet` sier om et tidsrom er hentet. Uten `aktiv` (en annen
- * visning) glemmes vinduet.
+ * Vinduet tidslinjen viser (`vist`, null til det første er hentet) og det som skal hentes. Et nytt vindu ønskes når
+ * tidslinjen melder at det synlige nærmer seg en ende (`meld`, i hver bilderute mens det rulles), og når kalenderen
+ * går til en dato utenfor vinduet (`dag`: hurtignavigasjonen, Forrige/Neste, I dag, en annen visning). Det ønskede
+ * vinduet vises når det er hentet. `hentet` sier om et tidsrom er hentet. Uten `aktiv` (en annen visning) glemmes
+ * vinduet.
  */
 export function useTidslinjevindu(dag: IsoDate, hentet: (fra: IsoDate, til: IsoDate) => boolean, aktiv: boolean) {
   const [vist, settVist] = useState<Tidsrom | null>(null)
+  const [onsket, settOnsket] = useState<Tidsrom | null>(null)
   const [forsok, settForsok] = useState(0)
   const forrige = aktiv ? vist : null
-  const neste = flyttVindu(forrige, dag)
+  const sist = useRef(forrige)
+  sist.current = forrige
+
+  // En ny dato utenfor vinduet er en navigering: et nytt vindu rundt den.
+  const [kjentDag, settKjentDag] = useState(dag)
+  if (dag !== kjentDag) {
+    settKjentDag(dag)
+    if (forrige && (dag < forrige.fra || dag > forrige.til)) settOnsket(tidslinjevindu(dag))
+  }
+
+  const neste = (aktiv && onsket) || forrige || tidslinjevindu(dag)
   const klar = hentet(neste.fra, neste.til)
   useEffect(() => {
     if (!aktiv) {
       settVist(null)
+      settOnsket(null)
       return
     }
-    if (neste === forrige || !klar) return
+    if (like(neste, forrige) || !klar) return
     if (forrige && opptatt()) {
       const t = window.setTimeout(() => settForsok((n) => n + 1), VENT_MS)
       return () => window.clearTimeout(t)
     }
     settVist(neste)
+    settOnsket(null)
   }, [aktiv, neste.fra, neste.til, klar, forsok]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Tidslinjen melder det synlige; et nytt vindu ønskes bare når det trengs, så det tegnes sjelden på nytt. */
+  const meld = useCallback((u: Tidsrom) => {
+    const v = sist.current
+    if (!v) return
+    const ny = flyttVindu(v, u)
+    settOnsket((f) => (ny === v ? f : like(f, ny) ? f : ny))
+  }, [])
+
   return useMemo(
     () => ({
       vist: forrige,
+      meld,
       /** Registreringene som hentes: bare vinduet første gang, så det vises raskt, deretter også månedene rundt. */
       hent: forrige ? utvidet(neste, FORHENT) : neste,
-      /** Aktivitetene som hentes (høyst 400 dager). */
+      /** Aktivitetene som hentes. */
       aktiviteter: utvidet(neste, AKTIVITETER),
     }),
-    [forrige, neste.fra, neste.til], // eslint-disable-line react-hooks/exhaustive-deps
+    [forrige, neste.fra, neste.til, meld], // eslint-disable-line react-hooks/exhaustive-deps
   )
 }
