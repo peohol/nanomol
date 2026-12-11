@@ -40,7 +40,7 @@ const spenn = (fra: IsoDate, til: IsoDate) =>
  * vises fra i dag («Resten av 2026»); de andre hele.
  */
 export function aktivitetsperiode(visning: Aktivitetsvisning, anker: IsoDate, iDag: IsoDate): Periode {
-  if (visning === 'uke') return periode('uke', anker, 1)
+  if (visning === 'uke') return periode('uke', anker)
   if (visning === 'fireuker') {
     const fra = startOfWeek(anker)
     const til = addDays(fra, 27)

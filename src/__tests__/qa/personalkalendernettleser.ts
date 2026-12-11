@@ -332,7 +332,7 @@ try {
   await kpunkt('K2b helåret: pekeren og tastaturfokuset markerer raden til venstre og kolonnen over cellen, ikke mer (#646)', async () => {
     await admin.locator('body').click({ position: { x: 5, y: 5 } })
     await trykkTast(admin, 'å')
-    await innen(10_000, 'helåret', async () => (await admin.locator('.rutenett--helar').count()) > 0)
+    await innen(10_000, 'helåret', async () => (await admin.locator('.rutenett--tidslinje').count()) > 0)
     /** Siktet slik siden har det: hvilke elementer som er merket, og om laget over dem har farge. */
     const siktet = (navn: string, dag: string) =>
       admin.evaluate(
@@ -340,7 +340,7 @@ try {
           const knapp = document.querySelector<HTMLElement>(`button[data-mal-person="${person}"][data-mal-dato="${d}"]`)!
           const td = knapp.closest('td')!
           const rad = td.parentElement as HTMLTableRowElement
-          const merket = [...document.querySelectorAll('.rutenett--helar [data-sikte]')]
+          const merket = [...document.querySelectorAll('.rutenett--tidslinje [data-sikte]')]
           const farge = (el: Element | null) => (el ? getComputedStyle(el, '::after').backgroundColor : '')
           const hode = document.querySelector(`[data-dato-hode="${d}"]`)
           return {
@@ -398,9 +398,9 @@ try {
           return { v: Math.round(b.left), h: Math.round(b.right), b: Math.round(b.width) }
         }
         const ramme = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')
-        // Sidemargen slik CSS regner den ut (`--kal-helar-sidemarg` er en clamp()).
+        // Sidemargen slik CSS regner den ut (`--kal-tidslinje-sidemarg` er en clamp()).
         const prove = document.createElement('div')
-        prove.style.width = 'var(--kal-helar-sidemarg)'
+        prove.style.width = 'var(--kal-tidslinje-sidemarg)'
         document.querySelector('.kalender')!.append(prove)
         const sidemarg = prove.getBoundingClientRect().width
         prove.remove()
@@ -419,7 +419,7 @@ try {
       await side.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       await trykkTast(side, tast)
       const ar = tast === 'å'
-      await innen(10_000, ar ? 'året' : `visningen ${tast}`, async () => (await side.locator('.rutenett--helar').count()) > 0 === ar)
+      await innen(10_000, ar ? 'året' : `visningen ${tast}`, async () => (await side.locator('.rutenett--tidslinje').count()) > 0 === ar)
       await vent(400)
     }
     const lik = (x: Mal, y: Mal) => Math.abs(x.v - y.v) <= 1 && Math.abs(x.b - y.b) <= 1
@@ -462,7 +462,7 @@ try {
           krev(ar.side <= ar.vindu && uke.side <= uke.vindu, `${hva}: siden er ${ar.side} px bred i et vindu på ${ar.vindu} px`)
           // Navnene står fast når rutenettet rulles langt til høyre.
           const fast = await side.evaluate(() => {
-            const r = document.querySelector<HTMLElement>('.helar__ramme')!
+            const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
             r.scrollLeft = 4000
             return { navn: Math.round(r.querySelector('tbody .radhode')!.getBoundingClientRect().left - r.getBoundingClientRect().left), rullet: r.scrollLeft }
           })

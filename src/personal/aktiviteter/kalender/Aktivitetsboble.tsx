@@ -1,7 +1,7 @@
 /**
  * Den felles aktivitetsboblen (§10.4): dato og en ryddig liste med
  * kategoriikon, tittel og tid eller heldag for hver aktivitet på dagen, i
- * fast rekkefølge. Den samme i uka, måneden og helåret, i kalenderens felles
+ * fast rekkefølge. Den samme i uka, måneden og tidslinjen, i kalenderens felles
  * forklaringsboble (`Hint`), så den vises ved peker og tastaturfokus. På
  * berøringsskjerm åpner et trykk aktiviteten eller dagslista i stedet.
  *

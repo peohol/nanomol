@@ -154,7 +154,7 @@ export function kantsteg(d: number): number {
 /**
  * Hvor mye det skal rulles (dx, dy) når spissen er nær kanten av `rekt`.
  * `innrykk` er det som dekker kanten innenfra: en fast navnekolonne til
- * venstre i helåret (`data-rull`) eller toppmenyen øverst i vinduet. Utenfor
+ * venstre i tidslinjen (`data-rull`) eller toppmenyen øverst i vinduet. Utenfor
  * rektangelet rulles det ikke.
  */
 export function kantrulling(spiss: Punkt, rekt: Rekt, innrykk: { venstre?: number; topp?: number } = {}): { dx: number; dy: number } {

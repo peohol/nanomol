@@ -25,7 +25,6 @@ import {
   startOfMonth,
   startOfWeek,
   weekdayIndex,
-  workYearRange,
 } from '@delt/personal/dates'
 import { isListedStatus, statusFamily, workCalendarOf } from '@delt/personal/catalog'
 import { dayKind } from '@delt/personal/people'
@@ -164,7 +163,7 @@ export function statusdef(state: PlannerState, rules: RuleSet, statusId: string)
 /**
  * Medarbeiderne en dag, med status og visningsgruppe: de som er med dagen,
  * og den som har en registrering der uten å være med. En registrering vises
- * alltid, som i uka og helåret; den dekker ingenting (`dayCoverage`).
+ * alltid, som i uka og tidslinjen; den dekker ingenting (`dayCoverage`).
  */
 export function personrader(state: PlannerState, dato: IsoDate, today: IsoDate, aktivPaa?: AktivPaa): Personrad[] {
   const rules = rulesForDate(state, dato, today)
@@ -359,6 +358,7 @@ const F = {
   dagMnd: fmt({ day: 'numeric', month: 'short' }),
   dagMndLang: fmt({ day: 'numeric', month: 'long' }),
   mnd: fmt({ month: 'long', year: 'numeric' }),
+  mndNavn: fmt({ month: 'long' }),
   mndKort: fmt({ month: 'short' }),
   ukedag: fmt({ weekday: 'long' }),
   ukedagKort: fmt({ weekday: 'short' }),
@@ -375,6 +375,8 @@ export const dato = {
   dagMnd: (d: IsoDate) => F.dagMnd.format(utc(d)).replace(/\.$/, ''),
   dagMndLang: (d: IsoDate) => F.dagMndLang.format(utc(d)),
   mnd: (d: IsoDate) => stor(F.mnd.format(utc(d))),
+  /** «Januar», uten år. */
+  mndNavn: (d: IsoDate) => stor(F.mndNavn.format(utc(d))),
   mndKort: (d: IsoDate) => stor(F.mndKort.format(utc(d)).replace('.', '')),
   ukedag: (d: IsoDate) => stor(F.ukedag.format(utc(d))),
   ukedagKort: (d: IsoDate) => stor(F.ukedagKort.format(utc(d)).replace('.', '')),
@@ -384,16 +386,16 @@ export const dato = {
 
 // --- Visningene og periodene -------------------------------------------------------------------
 
-export type Visning = 'dag' | 'uke' | 'maned' | 'helar'
+export type Visning = 'dag' | 'uke' | 'maned' | 'tidslinje'
 /**
  * Visningene: navnet og hurtigtasten (A-KAL-09). Tasten er også merket på smale
- * flater, så den er forbokstaven i navnet. Helåret heter «År» med Å (Peder 2.12.2026, #686).
+ * flater. Tidslinjen (#894) erstatter årsvisningen; T er «I dag», så den har L.
  */
 export const VISNINGER: readonly { verdi: Visning; tekst: string; tast: string }[] = [
   { verdi: 'dag', tekst: 'Dag', tast: 'D' },
   { verdi: 'uke', tekst: 'Uke', tast: 'U' },
   { verdi: 'maned', tekst: 'Måned', tast: 'M' },
-  { verdi: 'helar', tekst: 'År', tast: 'Å' },
+  { verdi: 'tidslinje', tekst: 'Tidslinje', tast: 'L' },
 ]
 export const erVisning = (v: unknown): v is Visning => VISNINGER.some((x) => x.verdi === v)
 
@@ -404,17 +406,19 @@ export interface Periode {
   under?: string
 }
 
-/** Det visningen viser rundt datoen: dagen, uka, måneden (hele uker) eller arbeidsåret. */
-export function periode(visning: Visning, d: IsoDate, startMnd: number): Periode {
+/**
+ * Det visningen viser rundt datoen: dagen, uka eller måneden. Tidslinjen har
+ * ingen grenser (#894); her er perioden måneden til den synlige dagen
+ * (tittelen og «I dag»), og det den tegner og henter, står i `tidslinjevindu.ts`.
+ */
+export function periode(visning: Visning, d: IsoDate): Periode {
   if (visning === 'dag') return { fra: d, til: d, tittel: dato.langAar(d) }
   if (visning === 'uke') {
     const fra = startOfWeek(d)
     const til = addDays(fra, 6)
     return { fra, til, tittel: `Uke ${isoWeek(d)}`, under: `${dato.dagMnd(fra)}–${dato.dagMnd(til)} ${til.slice(0, 4)}` }
   }
-  if (visning === 'maned') return { fra: startOfMonth(d), til: endOfMonth(d), tittel: dato.mnd(d) }
-  const y = workYearRange(d, startMnd)
-  return { fra: y.start, til: y.end, tittel: y.label }
+  return { fra: startOfMonth(d), til: endOfMonth(d), tittel: dato.mnd(d) }
 }
 
 /** Dagene visningen henter: måneden i hele uker, så rutenettet er fullt. */
@@ -433,11 +437,11 @@ export const helligdag = (rules: RuleSet, d: IsoDate): string | undefined => hol
 export const erHelg = (state: PlannerState, d: IsoDate, today?: IsoDate): boolean => isWeekend(d) || !!helligdag(rulesForDate(state, d, today), d)
 
 /**
- * Forrige eller neste periode. Dagsnavigasjonen hopper over dager som er skjult. Året fortsetter der man krysser
- * årsskiftet (#781): neste år åpner på sin første dag (januar, eller arbeidsårets første måned), forrige år på sin
- * siste (desember), ikke på samme dag et år fram eller tilbake.
+ * Forrige eller neste periode. Dagsnavigasjonen hopper over dager som er skjult. I tidslinjen (#894) er det en
+ * måned: neste måneds første dag, eller denne månedens når den synlige dagen ikke er den første som vises i måneden
+ * (ellers forrige måneds).
  */
-export function naviger(visning: Visning, d: IsoDate, retning: 1 | -1, vises: (d: IsoDate) => boolean, startMnd: number): IsoDate {
+export function naviger(visning: Visning, d: IsoDate, retning: 1 | -1, vises: (d: IsoDate) => boolean): IsoDate {
   if (visning === 'dag') {
     let n = addDays(d, retning)
     for (let i = 0; i < 14 && !vises(n); i++) n = addDays(n, retning)
@@ -445,8 +449,11 @@ export function naviger(visning: Visning, d: IsoDate, retning: 1 | -1, vises: (d
   }
   if (visning === 'uke') return addDays(d, 7 * retning)
   if (visning === 'maned') return addMonths(d, retning)
-  const start = workYearRange(d, startMnd).start
-  return retning === 1 ? addMonths(start, 12) : addDays(start, -1)
+  const start = startOfMonth(d)
+  if (retning === 1) return addMonths(start, 1)
+  let forste = start
+  for (let i = 0; i < 14 && !vises(forste); i++) forste = addDays(forste, 1)
+  return d > forste ? start : addMonths(start, -1)
 }
 
 // --- Byggeklossene i visningene ------------------------------------------------------------
@@ -483,7 +490,7 @@ export function detaljtekst(entry: Pick<CalendarEntry, 'time' | 'note'> | undefi
   return deler.length ? deler.join(' · ') : undefined
 }
 
-/** Sammenhengende løp av like nøkler, til overskrifter som dekker flere kolonner (måneder og uker i helår). */
+/** Sammenhengende løp av like nøkler, til overskrifter som dekker flere kolonner (måneder og uker i tidslinjen). */
 export function lop<T>(liste: readonly T[], nokkel: (x: T) => string): { nokkel: string; forste: T; antall: number }[] {
   const ut: { nokkel: string; forste: T; antall: number }[] = []
   for (const x of liste) {

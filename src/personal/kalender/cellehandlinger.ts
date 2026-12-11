@@ -1,6 +1,6 @@
 /**
  * Det visningene får fra kalenderen (`Kalender.tsx`), likt i dag, uke,
- * måned og helår: hvem som vises, hva en celle gjør når den trykkes, filtrene
+ * måned og tidslinjen: hvem som vises, hva en celle gjør når den trykkes, filtrene
  * og dekningen. Visningene merker bare elementene for flyttingen
  * (`data-flytt`, `data-flytt-tom`, `data-mal-dato`, `data-mal-person`), og
  * flyttingen (`flytting/`) leser dem; ingen av dem kjenner hverandre.

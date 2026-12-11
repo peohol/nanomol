@@ -1,5 +1,5 @@
 /**
- * Musegestene for perioder i årsvisningen (#860 del C, #863), på Nanomols
+ * Musegestene for perioder i tidslinjen (#860 del C, #863), på Nanomols
  * tokens og årets pilleform (`visninger.css`, lave piller, `--runding-merke`).
  * Laget ligger i rammens innhold og ruller med rutenettet, over pillene og
  * under de faste overskriftene og navnene.
@@ -50,7 +50,7 @@
 
 /*
  * Boksene spenner over cellene i raden; formen inni (`::before` eller innholdet) har årets pilleinnrykk:
- * lav, midt i raden og med `--runding-merke` (`.celle--helar.celle--pille`). Prosentene i `inset` regnes
+ * lav, midt i raden og med `--runding-merke` (`.celle--tidslinje.celle--pille`). Prosentene i `inset` regnes
  * av radens høyde, så formen følger radhøyden (#859).
  */
 .periodeopprinnelse,
@@ -304,11 +304,11 @@
 }
 
 /* --- Pekeren ----------------------------------------------------------------------------------- */
-.helar__ramme[data-periodepeker='grip'] tr[data-periodegester] .celle {
+.tidslinje__ramme[data-periodepeker='grip'] tr[data-periodegester] .celle {
   cursor: grab;
 }
 
-.helar__ramme[data-periodepeker='kant'] tr[data-periodegester] .celle {
+.tidslinje__ramme[data-periodepeker='kant'] tr[data-periodegester] .celle {
   cursor: ew-resize;
 }
 

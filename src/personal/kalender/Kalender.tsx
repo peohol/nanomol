@@ -1,6 +1,6 @@
 /**
  * Kalenderen (personal-design.md §4, docs/personal.md §8.8): dag, uke, måned
- * og helår med felles verktøylinje, filtre, statusboblen, flervalg og
+ * og tidslinjen med felles verktøylinje, filtre, statusboblen, flervalg og
  * flytting, slik prototypen viser dem. Visningene står i `visninger/`,
  * statusboblen og flervalget i `Statusboble.tsx` og `Flervalgslinje.tsx`, og
  * flyttingen i `flytting/`; her står det som binder dem sammen.
@@ -33,7 +33,8 @@ import { useLagring } from './redigering'
 import { useRett } from './rett'
 import { Statusboble } from './Statusboble'
 import { Dagvisning } from './visninger/Dagvisning'
-import { Helarsvisning } from './visninger/Helarsvisning'
+import { Tidslinje } from './visninger/Tidslinje'
+import { useTidslinjevindu } from './visninger/tidslinjevindu'
 import { Manedsvisning } from './visninger/Manedsvisning'
 import { iDagMaal, radenTil } from './visninger/celler'
 import { Ukevisning } from './visninger/Ukevisning'
@@ -125,13 +126,18 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const visning: Visning = smal && valgtVisning === 'uke' ? 'dag' : valgtVisning
   const filter = valg.filter
   const visHelg = filter.helg ?? !state.unit.hideWeekendsByDefault
-  const p = periode(visning, valgtDato, state.unit.workYearStartMonth)
-  const rom = hentetidsrom(visning, p)
-  useEffect(() => data.vis(rom.fra, rom.til), [data.vis, rom.fra, rom.til]) // eslint-disable-line react-hooks/exhaustive-deps
+  const p = periode(visning, valgtDato)
+  // Tidslinjen (#894) tegner et vindu rundt den synlige dagen og henter månedene rundt det på forhånd; de andre
+  // visningene henter det de viser.
+  const tidslinje = useTidslinjevindu(valgtDato, data.hentet, visning === 'tidslinje')
+  const rom = visning === 'tidslinje' ? (tidslinje.vist ?? tidslinje.hent) : hentetidsrom(visning, p)
+  const hent = visning === 'tidslinje' ? tidslinje.hent : rom
+  useEffect(() => data.vis(hent.fra, hent.til), [data.vis, hent.fra, hent.til]) // eslint-disable-line react-hooks/exhaustive-deps
   // De felles aktivitetene for det samme tidsrommet, når de finnes (#701).
+  const aktivitetsrom = visning === 'tidslinje' ? tidslinje.aktiviteter : rom
   const visAktiviteter = useAktivitetsflate()?.vis
-  useEffect(() => visAktiviteter?.(rom.fra, rom.til), [visAktiviteter, rom.fra, rom.til])
-  const klar = data.hentet(rom.fra, rom.til)
+  useEffect(() => visAktiviteter?.(aktivitetsrom.fra, aktivitetsrom.til), [visAktiviteter, aktivitetsrom.fra, aktivitetsrom.til])
+  const klar = (visning !== 'tidslinje' || !!tidslinje.vist) && data.hentet(rom.fra, rom.til)
 
   const folk = useMemo(() => periodefolk(state, rom.fra, rom.til, today, aktivPaa), [state, rom.fra, rom.til, today, aktivPaa])
   const synlige = useMemo(() => folk.filter((x) => !filter.skjult.includes(x.id)), [folk, filter.skjult])
@@ -155,7 +161,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   // Dagens dato vises alltid, også når helgen er skjult (I dag og T).
   const vises = useCallback((x: IsoDate) => visHelg || x === today || !erHelg(state, x, today), [visHelg, today, state])
   /** Forrige (-1) eller neste (1) periode i visningen som vises (Forrige/Neste og Alt+←/→). */
-  const blaa = (retning: 1 | -1) => til(valgtVisning, naviger(visning, valgtDato, retning, vises, state.unit.workYearStartMonth))
+  const blaa = (retning: 1 | -1) => til(valgtVisning, naviger(visning, valgtDato, retning, vises))
   const iDag = () => {
     til(valgtVisning, today)
     venterIDag.current = true
@@ -192,9 +198,11 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     sist.current = c
     settHarAnker(!!c)
   }, [])
+  // Tidslinjen har ingen perioder å bytte mellom; der gjelder ankeret til visningen byttes.
+  const periodenokkel = visning === 'tidslinje' ? '' : p.fra
   useEffect(() => {
     settSist(null)
-  }, [visning, p.fra, settSist])
+  }, [visning, periodenokkel, settSist])
   const tomValg = useCallback(() => {
     settValgte([])
     settSist(null)
@@ -317,8 +325,8 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   )
   const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
   const endreDag = useCallback((dag: typeof valg.dag) => endreValg((x) => ({ ...x, dag })), [endreValg])
-  // Rutenettet tegnes bare på nytt når det det viser, endres: ikke når statusboblen åpnes eller lukkes (helåret har
-  // flere tusen celler med et helt år, P7a).
+  // Rutenettet tegnes bare på nytt når det det viser, endres: ikke når statusboblen åpnes eller lukkes (tidslinjen har
+  // flere tusen celler, P7a).
   const visningen = useMemo(
     () =>
       !klar ? (
@@ -330,10 +338,10 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
           {visning === 'dag' ? <Dagvisning dag={valgtDato} ctx={ctx} valg={valg.dag} endreValg={endreDag} /> : null}
           {visning === 'uke' ? <Ukevisning fra={p.fra} ctx={ctx} /> : null}
           {visning === 'maned' ? <Manedsvisning dag={valgtDato} ctx={ctx} /> : null}
-          {visning === 'helar' ? <Helarsvisning fra={p.fra} til={p.til} dag={valgtDato} ctx={ctx} /> : null}
+          {visning === 'tidslinje' ? <Tidslinje fra={rom.fra} til={rom.til} dag={valgtDato} ctx={ctx} onSynlig={settDato} /> : null}
         </>
       ),
-    [klar, visning, valgtDato, ctx, valg.dag, endreDag, p.fra, p.til],
+    [klar, visning, valgtDato, ctx, valg.dag, endreDag, p.fra, rom.fra, rom.til, settDato],
   )
 
   return (
@@ -406,7 +414,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
           forlop={forlop}
           onLukk={() => settApen(null)}
           // I dagsvisningen er dagen alt åpen, og i måneden åpner datotallet den (P7c).
-          onAapneDag={visning === 'uke' || visning === 'helar' ? () => (settApen(null), til('dag', apen.dato)) : undefined}
+          onAapneDag={visning === 'uke' || visning === 'tidslinje' ? () => (settApen(null), til('dag', apen.dato)) : undefined}
         />
       ) : null}
       {flervalg ? <Flervalgslinje valgte={valgte} tom={tomValg} avslutt={() => (settFlervalg(false), tomValg())} /> : null}

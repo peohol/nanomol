@@ -6,9 +6,9 @@
  * - **Dag:** en egen seksjon med synlig overskrift under medarbeiderne, med
  *   beskrivelsene og «Ny aktivitet», også på en tidligere dato (§13); statusfiltrene
  *   gjelder ikke aktivitetene.
- * - **Uke og helår:** en egen rad øverst i rutenettet, alltid. Uka viser én
+ * - **Uke og tidslinjen:** en egen rad øverst i rutenettet, alltid. Uka viser én
  *   eller to aktiviteter som piller og ellers ikon og antall per kategori
- *   (eller totalantallet når heller ikke det får plass); helåret
+ *   (eller totalantallet når heller ikke det får plass); tidslinjen
  *   totalantallet. «+» står også på dager med aktiviteter.
  * - **Måned:** det samme under datolinjen i hver dag. «+» for en aktivitet
  *   (`NyAktivitet`) står på datolinjen, til høyre for «+» for en status (#841).
@@ -168,7 +168,7 @@ export function AktiviteterForDag({ dag }: { dag: IsoDate }) {
 }
 
 /**
- * Raden øverst i rutenettet for uka (piller eller kategorier) og helåret
+ * Raden øverst i rutenettet for uka (piller eller kategorier) og tidslinjen
  * (totalantallet, `kompakt`), alltid, så en ny aktivitet kan legges inn
  * også fra en tom dag. `klasse` gir cellene dagens klasser (`idag`,
  * `denne-uka`, `ukestart`), så markeringene i rutenettet gjelder raden.
@@ -187,7 +187,7 @@ export function AktivitetsradRutenett({ dager, kompakt, klasse }: { dager: reado
       {dager.map((d) => (
         // Dagen tar imot en aktivitet som dras (#828), men ikke en status.
         <td key={d} className={klasse?.(d) || undefined} data-mal-aktivitet={d}>
-          <Aktivitetsdag dag={d} form={kompakt ? 'ar' : 'uke'} />
+          <Aktivitetsdag dag={d} form={kompakt ? 'tidslinje' : 'uke'} />
         </td>
       ))}
     </tr>

@@ -2,7 +2,7 @@
  * Pillene og indikatorene for aktivitetene i en celle (§10.4). De bruker
  * statuspillenes egne regler for høyde, typografi, luft, avrunding og
  * ikonstørrelse (`statusmerke` i uka, `mkort` i måneden,
- * `statusmerke--kompakt` i helåret, `statusikon`), med aktivitetens egen
+ * `statusmerke--kompakt` i tidslinjen, `statusikon`), med aktivitetens egen
  * farge (`kalakt__pille`), og er
  * innholdsbrede opp til cellens bredde, med ellips for en lang tittel.
  *
@@ -19,13 +19,13 @@ import { tidPaDag } from './Aktivitetsboble'
 import type { Kategoritall } from './komprimering'
 
 /** Visningen cellen står i. */
-export type Celleform = 'uke' | 'maned' | 'ar'
+export type Celleform = 'uke' | 'maned' | 'tidslinje'
 
 /** Statuspillenes klasser i hver visning, som aktivitetspillene låner formen fra. */
 const PILLEKLASSE: Record<Celleform, string> = {
   uke: 'statusmerke',
   maned: 'mkort',
-  ar: 'statusmerke statusmerke--kompakt',
+  tidslinje: 'statusmerke statusmerke--kompakt',
 }
 
 const klasse = (form: Celleform, ekstra: string) => `${PILLEKLASSE[form]} kalakt__pille ${ekstra}`
@@ -81,7 +81,7 @@ export function Kategoriindikator({ dag, kategorier, antall, form, onApne }: { d
 export function Totalindikator({ dag, antall, form, onApne }: { dag: IsoDate; antall: number; form: Celleform; onApne: () => void }) {
   return (
     <button type="button" className={klasse(form, 'kalakt__total')} aria-label={`${telling(dag, antall)}. Vis dagen`} onClick={stopp(onApne)}>
-      {form === 'ar' ? null : <Pilleikon navn="aktiviteter" />}
+      {form === 'tidslinje' ? null : <Pilleikon navn="aktiviteter" />}
       <span className="kalakt__antall">{antall}</span>
     </button>
   )

@@ -234,7 +234,7 @@ async function main(): Promise<void> {
     })
     await steg('navigere-5', async () => {
       await velgVisning('År')
-      await bilde(side, 'navigere-5-ar', { utsnitt: [side.locator('main').first(), side.locator('.helar__ramme')], ring: [side.getByRole('group', { name: 'Hopp til måned' })] })
+      await bilde(side, 'navigere-5-ar', { utsnitt: [side.locator('main').first(), side.locator('.tidslinje__ramme')], ring: [side.getByRole('group', { name: 'Hopp til måned' })] })
       await velgVisning('Uke')
     })
     await steg('navigere-6', async () => {

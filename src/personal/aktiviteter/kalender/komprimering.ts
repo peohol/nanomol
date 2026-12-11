@@ -1,9 +1,9 @@
 /**
- * Hvordan aktivitetene på én dag vises i en celle i uka, måneden og helåret
+ * Hvordan aktivitetene på én dag vises i en celle i uka, måneden og tidslinjen
  * (§10.4 i docs/personal-aktiviteter.md): én eller to aktiviteter som
  * piller med ikon og tittel når plassen tillater det; fra tre én kompakt
  * indikator med ikon og antall per kategori; og totalantallet som siste
- * reserve, når heller ikke kategoriene får plass, og alltid i helåret.
+ * reserve, når heller ikke kategoriene får plass, og alltid i tidslinjen.
  *
  * Plassen er cellens bredde i rem, så regelen følger skriftstørrelsen.
  * Breddene for hver form er anslag fra stilarket (`kalenderaktiviteter.css`)
@@ -68,7 +68,7 @@ export const kategoribredde = (k: readonly Kategoritall[]) =>
 
 /**
  * Formen for dagens aktiviteter i en celle med `plass` rem. `kompakt`
- * (helåret) gir alltid totalantallet. Uten kjent plass (før cellen er målt)
+ * (tidslinjen) gir alltid totalantallet. Uten kjent plass (før cellen er målt)
  * gjelder bare antallsgrensen.
  */
 export function aktivitetsform(liste: readonly Aktivitetsforekomst[], plass?: number, kompakt?: boolean): Aktivitetsform {

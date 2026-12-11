@@ -1,12 +1,12 @@
 /**
- * Aktivitetene for én dag i en celle i uka, måneden eller helåret (§10.4):
+ * Aktivitetene for én dag i en celle i uka, måneden eller tidslinjen (§10.4):
  * piller, kategoriindikator eller totalantall etter plassen
  * (`komprimering.ts`), den felles boblen ved peker og fokus, og «+» for en
- * ny aktivitet i uka og helåret, også når dagen har aktiviteter og på en
+ * ny aktivitet i uka og tidslinjen, også når dagen har aktiviteter og på en
  * tidligere dato (§13). I måneden står «+» på datolinjen (`NyAktivitet`).
  *
  * Cellen måles (bredden i rem) så formen følger både skjermen og
- * skriftstørrelsen; helåret har alltid totalantallet og måles ikke.
+ * skriftstørrelsen; tidslinjen har alltid totalantallet og måles ikke.
  */
 import { useCallback, useRef, useState } from 'react'
 import type { IsoDate } from '@delt/personal/types'
@@ -64,7 +64,7 @@ export function usePlass(): [(el: HTMLElement | null) => void, number | undefine
 /**
  * «+» for en ny aktivitet på dagen, med aktivitetsikonet, så den skilles fra
  * «+» for en status. `liten`: ved siden av dagens aktiviteter; ellers fyller
- * den den tomme cellen. Uten `tabbar` (helåret, med hundrevis av dager) nås
+ * den den tomme cellen. Uten `tabbar` (tidslinjen, med hundrevis av dager) nås
  * den med peker og trykk, og dagslista har knappen. `className` gir knappen
  * andre klasser, som på månedens datolinje ved siden av statusens «+».
  */
@@ -91,19 +91,19 @@ export function NyAktivitet({ dag, liten, tabbar = true, className }: { dag: Iso
   )
 }
 
-/** Aktivitetene på dagen i cellen, eller «+» alene i en tom dag i uka og helåret. */
+/** Aktivitetene på dagen i cellen, eller «+» alene i en tom dag i uka og tidslinjen. */
 export function Aktivitetsdag({ dag, form }: { dag: IsoDate; form: Celleform }) {
   const flate = useAktivitetsflate()
   const [ref, plass] = usePlass()
   if (!flate) return null
   const liste = flate.paDag(dag)
-  const ar = form === 'ar'
-  const vis = aktivitetsform(liste, plass, ar)
-  if (vis.slag === 'tom') return form === 'maned' ? null : <NyAktivitet dag={dag} tabbar={!ar} />
+  const tidslinje = form === 'tidslinje'
+  const vis = aktivitetsform(liste, plass, tidslinje)
+  if (vis.slag === 'tom') return form === 'maned' ? null : <NyAktivitet dag={dag} tabbar={!tidslinje} />
   const visDag = () => flate.visDag(dag)
   // I uka står «+» i samme flyt som aktivitetene: ved siden av når det er plass, ellers på linjen under.
   return (
-    <div className={`kalakt__celle kalakt__celle--${form}`} ref={ar ? undefined : ref}>
+    <div className={`kalakt__celle kalakt__celle--${form}`} ref={tidslinje ? undefined : ref}>
       <div className="kalakt__innhold" {...bobleattributter(dag, liste)}>
         {vis.slag === 'piller' ? (
           vis.forekomster.map((f) => <Aktivitetspille key={f.id} forekomst={f} dag={dag} form={form} onApne={(x) => flate.apne(forekomstvalg(x))} />)

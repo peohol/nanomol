@@ -1,0 +1,435 @@
+/**
+ * Tidslinjen (A-KAL-05, #894): kalenderen som én sammenhengende, kompakt
+ * matrise uten start og slutt, med faste navn og faste overskrifter og
+ * vannrett rulling bakover og fremover over årsskiftene. Den erstatter
+ * årsvisningen, som stanset ved arbeidsårets ender.
+ *
+ * - Bare noen måneder rundt det som vises, tegnes (`fra`–`til`, vinduet fra
+ *   `tidslinjevindu.ts`). Når vinduet flyttes, står dagen ved venstre kant
+ *   der den sto (`anker`), så nye datoer kommer til uten synlige hopp. Det
+ *   samme gjelder når Helg skjules eller vises og når dataene oppdateres.
+ * - Dagen ved venstre kant er den synlige dagen (`synlig`): årstallet i
+ *   hjørnet og hurtignavigasjonen følger den mens det rulles, og når
+ *   rullingen stopper, får kalenderen den som valgt dato (`onSynlig`), så
+ *   andre visninger, «I dag» og en oppdatering av appen åpner der man er.
+ *   En annen dato utenfra (hurtignavigasjonen, Forrige/Neste, I dag, en
+ *   annen visning) rulles fram, mykt når den alt er tegnet.
+ * - Overskriftene er måneder (januar med årstallet), ISO-uker (én celle over
+ *   alle viste dager i uka, også over årsskiftet) og dager; et klikk åpner
+ *   måneden, uka eller dagen. Årsskiftet er en diskret loddrett linje
+ *   (`aarsskifte`). Månedsnavnet står fast til høyre for navnekolonnen, som
+ *   bare er så bred som profilbildene og de korte navnene trenger (#701);
+ *   hele navnet står i forklaringen og for skjermlesere.
+ * - Statusene er avrundede kort inni cellen; Til stede ser tom ut til den
+ *   får pekeren eller fokus. Siktet markerer raden og kolonnen (`sikte.ts`,
+ *   #646). Tilstøtende dager i samme periode står som én pille (#843).
+ * - Rammen er bredere enn resten av siden (#701, `visninger.css`).
+ *   Radhøyden dras i håndtaket under rammen, og kolonnebredden zoomes (og
+ *   tidslinjen panoreres) ved å dra i tidsradene; begge huskes på enheten
+ *   (#859, `tidslinjeskala.tsx`).
+ * - Med en presis peker kan perioder dras, forlenges og forkortes i
+ *   håndtakene, og tomme celler markeres til en ny periode, også over
+ *   årsskiftet (`data-periodegester`, #863, `periodegester/`).
+ */
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
+import { eachDay, isoWeek, startOfWeek } from '@delt/personal/dates'
+import { rulesForDate } from '@delt/personal/rules'
+import type { IsoDate } from '@delt/personal/types'
+import type { Cellehandlinger } from '../cellehandlinger'
+import { Avatar, KIkonknapp, Personnavn } from '../deler'
+import { useKalender } from '../Kalenderdata'
+import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../visning'
+import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
+import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, pilleklasse, pilleplasser, piltaster, useCeller, useNavnekolonne, usePilleslutter } from './celler'
+import { useSikte } from './sikte'
+import { Periodegester, useFinPeker } from '../periodegester/Periodegester'
+import { usePeriodeinnganger } from '../periodegester/innganger'
+import { KOLONNEBREDDE, RADHOYDE, Radhoydehandtak, skalastil, useSkala, useZoomOgPanorering } from './tidslinjeskala'
+
+// --- Den synlige dagen -----------------------------------------------------------------------
+
+/** En verdi som endres uten at React tegner tidslinjen på nytt; bare de som leser den, tegnes. */
+export interface Kilde<T> {
+  hent: () => T
+  sett: (v: T) => void
+  lytt: (f: () => void) => () => void
+}
+
+export function lagKilde<T>(start: T): Kilde<T> {
+  let verdi = start
+  const lyttere = new Set<() => void>()
+  return {
+    hent: () => verdi,
+    sett: (v) => {
+      if (v === verdi) return
+      verdi = v
+      for (const f of lyttere) f()
+    },
+    lytt: (f) => {
+      lyttere.add(f)
+      return () => lyttere.delete(f)
+    },
+  }
+}
+
+/** Det `velg` gir av kilden; tegnes bare på nytt når det endres. */
+function useKilde<T, U>(k: Kilde<T>, velg: (v: T) => U): U {
+  return useSyncExternalStore(k.lytt, () => velg(k.hent()))
+}
+
+/** Avstanden fra navnekolonnen til dagen en dato rulles til, og som regnes som den synlige, i px. */
+const KANT = 24
+/** Rullingen regnes som ferdig når den har stått stille så lenge. */
+const STILLE_MS = 150
+
+/** Datooverskriften som står ved `x` (vinduets koordinater), eller den nærmeste; overskriftene står i rekkefølge. */
+export function overskriftVed(r: HTMLElement, x: number): HTMLElement | null {
+  const alle = r.querySelectorAll<HTMLElement>('[data-dato-hode]')
+  let lav = 0
+  let hoy = alle.length - 1
+  // Uten oppsett (skjult, eller uten nettleser) står ingen dag noe sted.
+  if (hoy < 0 || !alle[0]!.getBoundingClientRect().width) return null
+  while (lav < hoy) {
+    const midt = (lav + hoy) >> 1
+    if (alle[midt]!.getBoundingClientRect().right <= x) lav = midt + 1
+    else hoy = midt
+  }
+  return alle[lav]!
+}
+
+const venstrekant = (r: HTMLElement) => r.getBoundingClientRect().left + (Number(r.dataset.rull) || 0)
+
+// --- Tidslinjen ------------------------------------------------------------------------------
+
+export function Tidslinje({ fra, til, dag, ctx, onSynlig }: { fra: IsoDate; til: IsoDate; dag: IsoDate; ctx: Cellehandlinger; onSynlig: (d: IsoDate) => void }) {
+  const { today } = useKalender()
+  const dager = useMemo(() => eachDay(fra, til).filter(ctx.vises), [fra, til, ctx.vises])
+  // Navnekolonnen er bare så bred som nødvendig; den faste månedsoverskriften og rullingen til en dato starter til høyre for den.
+  const { ramme, hjorne } = useNavnekolonne()
+  const hode = useRef<HTMLTableSectionElement>(null)
+  const [radhoyde, settRadhoyde] = useSkala(RADHOYDE)
+  const [kolonnebredde, settKolonnebredde] = useSkala(KOLONNEBREDDE)
+  useZoomOgPanorering(ramme, hode, kolonnebredde, settKolonnebredde)
+  usePilleslutter(ramme)
+  const synlig = useMemo(() => lagKilde(dag), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const sistSynlig = useRef(onSynlig)
+  sistSynlig.current = onSynlig
+
+  /** Datoen kalenderen sist fikk (eller som sist ble rullet fram); en annen `dag` kommer utenfra. */
+  const meldt = useRef<IsoDate | null>(null)
+  /** Dagen ved venstre kant og hvor den står (px fra rammens kant), som holdes når kolonnene endres. */
+  const anker = useRef<{ dato: IsoDate; x: number } | null>(null)
+  const tegnet = useRef<readonly IsoDate[] | null>(null)
+
+  /** Måler dagen ved venstre kant: ankeret og den synlige dagen. */
+  const merk = (): IsoDate | null => {
+    const r = ramme.current
+    const el = r && overskriftVed(r, venstrekant(r) + KANT + 1)
+    if (!r || !el) return null
+    const d = el.dataset.datoHode!
+    anker.current = { dato: d, x: el.getBoundingClientRect().left - r.getBoundingClientRect().left }
+    synlig.sett(d)
+    return d
+  }
+
+  /** Ruller datoen (eller den første viste dagen etter den) til like til høyre for navnekolonnen. */
+  const rullTil = (x: IsoDate, mykt: boolean) => {
+    const r = ramme.current
+    const vist = dager.find((d) => d >= x) ?? dager[dager.length - 1]
+    const el = r?.querySelector<HTMLElement>(`[data-dato-hode="${vist}"]`)
+    if (!r || !el) return
+    r.scrollTo?.({ left: Math.max(0, el.offsetLeft - (hjorne.current?.offsetWidth ?? 0) - KANT), behavior: mykt ? 'smooth' : 'auto' })
+    if (!mykt) merk()
+  }
+
+  // Før skjermen tegnes: en ny dato utenfra rulles fram når den er tegnet; ellers står dagen ved venstre kant der den
+  // sto når kolonnene er endret (vinduet er flyttet, Helg er skjult eller vist).
+  useLayoutEffect(() => {
+    const r = ramme.current
+    if (!r || !dager.length) return
+    const forste = tegnet.current === null
+    const nye = tegnet.current !== dager
+    tegnet.current = dager
+    if (dag !== meldt.current && dag >= dager[0]! && dag <= dager[dager.length - 1]!) {
+      meldt.current = dag
+      rullTil(dag, !forste && !nye)
+      return
+    }
+    const a = anker.current
+    if (!nye || !a) return
+    const el = r.querySelector<HTMLElement>(`[data-dato-hode="${dager.find((d) => d >= a.dato) ?? dager[dager.length - 1]}"]`)
+    if (!el) return
+    r.scrollLeft += el.getBoundingClientRect().left - r.getBoundingClientRect().left - a.x
+    merk()
+  }, [dager, dag]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Mens det rulles, følger årstallet og hurtignavigasjonen med (én måling per bilde); når rullingen stopper, får
+  // kalenderen dagen.
+  useEffect(() => {
+    const r = ramme.current
+    if (!r) return
+    let bilde = 0
+    let stille = 0
+    const ferdig = () => {
+      const d = merk()
+      if (!d || d === meldt.current) return
+      meldt.current = d
+      sistSynlig.current(d)
+    }
+    const rull = () => {
+      if (!bilde)
+        bilde = requestAnimationFrame(() => {
+          bilde = 0
+          merk()
+        })
+      window.clearTimeout(stille)
+      stille = window.setTimeout(ferdig, STILLE_MS)
+    }
+    r.addEventListener('scroll', rull, { passive: true })
+    return () => {
+      r.removeEventListener('scroll', rull)
+      cancelAnimationFrame(bilde)
+      window.clearTimeout(stille)
+    }
+  }, [ramme]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="tidslinje">
+      <div className="tidslinje__verktoy">
+        <Hurtignavigasjon synlig={synlig} today={today} gaa={(d) => ctx.gaa('tidslinje', d)} />
+      </div>
+      <div className="tidslinje__flate">
+        <div
+          className="rutenett-ramme tidslinje__ramme"
+          ref={ramme}
+          data-rull="0"
+          style={skalastil([RADHOYDE, radhoyde], [KOLONNEBREDDE, kolonnebredde])}
+        >
+          <Tidsrutenett dager={dager} ctx={ctx} ramme={ramme} hode={hode} hjorne={hjorne} synlig={synlig} />
+        </div>
+        <Radhoydehandtak ramme={ramme} verdi={radhoyde} lagre={settRadhoyde} />
+      </div>
+    </div>
+  )
+}
+
+// --- Hurtignavigasjonen og årstallet ----------------------------------------------------------
+
+const MANEDER = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'] as const
+
+/**
+ * Hopp til en måned i et år: årsvelgeren blar mellom årene uten å rulle, og en
+ * måned rulles fram. Året følger tidslinjen når den rulles inn i et annet år.
+ * Måneden som vises, er markert (`aria-current`), og denne måneden har
+ * aksentstreken som før.
+ */
+function Hurtignavigasjon({ synlig, today, gaa }: { synlig: Kilde<IsoDate>; today: IsoDate; gaa: (d: IsoDate) => void }) {
+  const vistMnd = useKilde(synlig, (d) => d.slice(0, 7))
+  const vistAar = Number(vistMnd.slice(0, 4))
+  const [aar, settAar] = useState(vistAar)
+  useEffect(() => settAar(vistAar), [vistAar])
+  return (
+    <div className="tidslinje__hopp" role="group" aria-label="Hopp til måned">
+      <div className="tidslinje__aarvalg">
+        <KIkonknapp ikon="chev" data-retning="forrige" etikett={`Forrige år (${aar - 1})`} onClick={() => settAar((a) => a - 1)} />
+        <span className="tidslinje__aarvalgtall" aria-live="polite">
+          {aar}
+        </span>
+        <KIkonknapp ikon="chev" etikett={`Neste år (${aar + 1})`} onClick={() => settAar((a) => a + 1)} />
+      </div>
+      <div className="tidslinje__maneder">
+        {MANEDER.map((m) => {
+          const forste = `${aar}-${m}-01`
+          const nokkel = forste.slice(0, 7)
+          return (
+            <button
+              key={m}
+              type="button"
+              className="filterpille"
+              aria-current={nokkel === vistMnd ? 'date' : undefined}
+              aria-label={`Gå til ${dato.mnd(forste).toLowerCase()}`}
+              data-denne={nokkel === today.slice(0, 7) ? '' : undefined}
+              onClick={() => gaa(forste)}
+            >
+              {dato.mndKort(forste)}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** Året ved venstre kant, i hjørnet over navnene; ruller inn når det skifter. */
+function Hjorneaar({ synlig }: { synlig: Kilde<IsoDate> }) {
+  const aar = useKilde(synlig, (d) => d.slice(0, 4))
+  return (
+    <span className="tidslinje__aar" key={aar} aria-hidden="true">
+      {aar}
+    </span>
+  )
+}
+
+// --- Rutenettet --------------------------------------------------------------------------------
+
+/**
+ * Selve rutenettet. Det tegnes bare på nytt når dagene eller kalenderen endres,
+ * ikke når tidslinjen rulles eller den synlige dagen meldes.
+ */
+const Tidsrutenett = memo(function Tidsrutenett({
+  dager,
+  ctx,
+  ramme,
+  hode,
+  hjorne,
+  synlig,
+}: {
+  dager: readonly IsoDate[]
+  ctx: Cellehandlinger
+  ramme: RefObject<HTMLDivElement>
+  hode: RefObject<HTMLTableSectionElement>
+  hjorne: RefObject<HTMLTableCellElement>
+  synlig: Kilde<IsoDate>
+}) {
+  const { state, today } = useKalender()
+  const tabell = useRef<HTMLTableElement>(null)
+  useSikte(tabell)
+  const denneUka = startOfWeek(today)
+  const maneder = useMemo(() => lop(dager, (x) => x.slice(0, 7)), [dager])
+  const uker = useMemo(() => lop(dager, startOfWeek), [dager])
+  const ukestart = useMemo(() => new Set(uker.map((u) => u.forste)), [uker])
+  // Den første viste dagen i hvert nytt år: der står årsskiftelinjen.
+  const aarstart = useMemo(() => new Set(dager.filter((x, i) => i > 0 && x.slice(0, 4) !== dager[i - 1]!.slice(0, 4))), [dager])
+  const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
+  const celle = useCeller(ctx)
+  // Musegestene for perioder (#863): bare med en presis peker, og bare når planen og dialogene finnes.
+  const innganger = usePeriodeinnganger()
+  const gester = useFinPeker() && !!innganger
+  const { dekning } = ctx
+  const dagene = useMemo(
+    () =>
+      new Map(
+        dager.map((x) => {
+          const rules = rulesForDate(state, x, today)
+          return [x, { dk: dekning(x), fri: helligdag(rules, x), arbeidsdag: erArbeidsdag(rules, x) }]
+        }),
+      ),
+    [dager, state, today, dekning],
+  )
+  // Én celle tas med Tab (dagens kolonne når den vises); piltastene tar resten.
+  const startKol = Math.max(0, dager.indexOf(today))
+  const kolonne = (x: IsoDate) => [startOfWeek(x) === denneUka ? 'denne-uka' : '', ukestart.has(x) ? 'ukestart' : '', aarstart.has(x) ? 'aarsskifte' : '']
+  const forste = dager[0]
+  const siste = dager[dager.length - 1]
+
+  return (
+    <>
+      <table
+        ref={tabell}
+        className="rutenett rutenett--tidslinje"
+        onKeyDown={piltaster}
+        aria-label={forste && siste ? `Tidslinje, ${dato.dagMnd(forste)} ${forste.slice(0, 4)} til ${dato.dagMnd(siste)} ${siste.slice(0, 4)}` : 'Tidslinje'}
+      >
+        <thead ref={hode} className="tidslinje__tid">
+          <tr>
+            <th className="rutenett__hjorne" rowSpan={3} ref={hjorne}>
+              <span className="kun-skjermleser">Medarbeider</span>
+              <Hjorneaar synlig={synlig} />
+            </th>
+            {maneder.map((m) => {
+              const januar = m.forste.slice(5, 7) === '01'
+              return (
+                <th key={m.nokkel} colSpan={m.antall} className={`tidslinje__mnd${aarstart.has(m.forste) ? ' aarsskifte' : ''}`} scope="colgroup">
+                  <button type="button" className="tidslinje__mndknapp" onClick={() => ctx.gaa('maned', m.forste)} aria-label={dato.mnd(m.forste)}>
+                    {januar ? dato.mnd(m.forste) : dato.mndNavn(m.forste)}
+                  </button>
+                </th>
+              )
+            })}
+          </tr>
+          <tr>
+            {uker.map((u) => {
+              const denne = u.nokkel === denneUka
+              return (
+                <th key={u.nokkel} colSpan={u.antall} className={`tidslinje__uke ukestart${denne ? ' denne-uka' : ''}`} scope="colgroup">
+                  <button
+                    type="button"
+                    className="tidslinje__ukeknapp"
+                    onClick={() => ctx.gaa('uke', u.forste)}
+                    aria-label={`Uke ${isoWeek(u.forste)}${denne ? ', denne uka' : ''}`}
+                  >
+                    {isoWeek(u.forste)}
+                  </button>
+                </th>
+              )
+            })}
+          </tr>
+          <tr>
+            {dager.map((x) => {
+              const { dk, fri, arbeidsdag } = dagene.get(x)!
+              const klasse = ['tidslinje__dato', x === today ? 'idag' : '', arbeidsdag ? '' : 'fridag', ...kolonne(x)]
+              return (
+                <th
+                  key={x}
+                  scope="col"
+                  data-dato-hode={x}
+                  className={klasse.filter(Boolean).join(' ')}
+                  aria-current={x === today ? 'date' : undefined}
+                  data-udekket={dk.udekket.length ? '' : undefined}
+                >
+                  <button
+                    type="button"
+                    className="tidslinje__dagknapp"
+                    data-idag-fokus={x === today ? '' : undefined}
+                    onClick={() => ctx.gaa('dag', x)}
+                    data-hint={[dato.langAar(x), fri, udekketTekst(dk)].filter(Boolean).join('\n')}
+                    aria-label={datoEtikett(x, dk)}
+                  >
+                    <span>{Number(x.slice(8))}</span>
+                    <small>{dato.ukedagKort(x)[0]}</small>
+                  </button>
+                </th>
+              )
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          <AktivitetsradRutenett dager={dager} kompakt klasse={(x) => [x === today ? 'idag' : '', ...kolonne(x)].filter(Boolean).join(' ')} />
+          {ctx.folk.map((p, r) => {
+            const infos = dager.map((x) => celle(p, x))
+            const plasser = pilleplasser(infos, dager, p.id, ctx, today)
+            return (
+              <tr key={p.id} data-periodegester={gester ? '' : undefined}>
+                <th scope="row" className="radhode" data-hint={p.name}>
+                  <Avatar navn={p.name} id={p.id} liten />
+                  <Personnavn navn={p.name} kort={navn.get(p.id)} />
+                </th>
+                {dager.map((x, k) => {
+                  const info = infos[k]!
+                  const pille = plasser.get(k)
+                  return (
+                    <td
+                      key={x}
+                      className={[celleklasse(info, x, today, startOfWeek(x) === denneUka), ukestart.has(x) ? 'ukestart' : '', aarstart.has(x) ? 'aarsskifte' : '', pilleklasse(pille)]
+                        .filter(Boolean)
+                        .join(' ')}
+                    >
+                      <button
+                        className={pille ? 'celle celle--tidslinje celle--pille' : 'celle celle--tidslinje'}
+                        {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, true, p, x) })}
+                      >
+                        <Celleinnhold info={info} ctx={ctx} kompakt pille={pille} />
+                      </button>
+                    </td>
+                  )
+                })}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      {gester && innganger ? <Periodegester ramme={ramme} dager={dager} ctx={ctx} celle={celle} innganger={innganger} /> : null}
+      {!ctx.folk.length ? <p className="kal__tom">Ingen medarbeidere å vise.</p> : null}
+    </>
+  )
+})

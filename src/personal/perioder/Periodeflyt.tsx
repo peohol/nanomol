@@ -1,7 +1,7 @@
 /**
  * Den eneste inngangen til periodeendringer i kalenderen (#860 del D, #864,
  * felles kontrakt §3): statusboblen, og dra, håndtakene og markeringen i
- * årsvisningen (C) kaller `apnePeriodeendring(op, { kilde, anker })`.
+ * tidslinjen (C) kaller `apnePeriodeendring(op, { kilde, anker })`.
  *
  * Planen regnes lokalt av B (`usePeriodeendring().forhandsvis`). Trenger den
  * ingen valg, lagres den med en gang, uten dialog; ellers viser
@@ -35,7 +35,7 @@ export interface Periodeflyt {
   opptatt: boolean
   /**
    * Planen for en operasjon, fra den samme `usePeriodeendring` som inngangen
-   * (forhåndsvisningen under et drag i året, uten en egen henting av seriene).
+   * (forhåndsvisningen under et drag i tidslinjen, uten en egen henting av seriene).
    * `undefined` uten inngang: da finnes ingen periodeendringer.
    */
   forhandsvis?: Periodeendringer['forhandsvis']
