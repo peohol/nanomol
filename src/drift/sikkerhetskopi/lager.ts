@@ -303,7 +303,6 @@ export async function rydd(s3: S3, plan: Oppryddingsplan): Promise<{ slettet: nu
 export interface Forbruk {
   lagerBytes: number
   filer: number
-  /** Det kopien hentet ut av Supabase i natt, og det samme ganget opp til en måned. */
   /** Det kopien hentet ut av Supabase, regnet til ett døgn (`perDogn` i `natt.ts`). */
   trafikkBytes: number
   trafikkManed: number

@@ -1,0 +1,14 @@
+{
+  "id": "20261211-023912-e4e825",
+  "semver": "patch",
+  "opprettet": "2026-12-11T02:39:12Z",
+  "sammendrag": "Sikkerhetskopien henter mindre ut av databasen hver natt",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Revisjonene, kommentarene og innholdselementene deles i en rekkefølge som samler det som endres samme dag, så nattens kopi henter om lag halvparten så mye som før."
+  ]
+}
