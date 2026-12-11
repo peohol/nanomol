@@ -1367,7 +1367,8 @@ bindende detaljspesifikasjon.
 - **Kalenderen** (P3, `src/personal/kalender/`, etter prototypens
   `design/app/Kalender.tsx`, `Statusboble.tsx` og `shared/flytting.tsx`):
   dag, uke (standard), måned og Tidslinje (#894, uten start og slutt, i
-  stedet for årsvisningen) med felles dato, «I dag» (T), D/U/M/L, Alt+←/→
+  stedet for årsvisningen), der egen rad står øverst og er fremhevet i uka
+  og tidslinjen (`megForst`, #901), med felles dato, «I dag» (T), D/U/M/L, Alt+←/→
   og Ctrl+Z/Ctrl+Y, Escape i fast rekkefølge (`escape.ts`) og mellomrom
   holdt som håndverktøy i tidslinjen (`panorering.ts`, #899,
   personal-design.md §4); filtrene Fremhev, medarbeiderne og
