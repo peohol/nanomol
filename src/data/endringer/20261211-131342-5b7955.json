@@ -1,0 +1,18 @@
+{
+  "id": "20261211-131342-5b7955",
+  "semver": "patch",
+  "opprettet": "2026-12-11T13:13:42Z",
+  "sammendrag": "Din egen rad står øverst og er fremhevet i uka og tidslinjen",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "I uka og tidslinjen står din egen rad alltid øverst blant medarbeiderne, rett under aktivitetene, også når du er borte hele uken. De andre står i samme rekkefølge som før.",
+    "Raden har en svak turkis tone hele veien, og navnet ditt har en turkis strek og står litt kraftigere.",
+    "I «Vis som» er det raden til medarbeideren du ser som, som står øverst."
+  ]
+}

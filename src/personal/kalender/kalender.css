@@ -28,6 +28,9 @@
   --kal-idag: var(--aksent);
   --kal-idag-flate: color-mix(in srgb, var(--aksent) 7%, transparent);
   --kal-helg: color-mix(in srgb, var(--linje) 45%, var(--flate-bunn));
+  /* Egen rad (#901): et svakere slør enn i dag og siktet, så de står tydelig over det. */
+  --kal-meg-flate: color-mix(in srgb, var(--aksent) 5%, transparent);
+  --kal-meg-kant: var(--aksent);
 }
 
 :root[data-tema='moerkt'] {
@@ -45,6 +48,7 @@
   --status-blekk-mengde: 78%;
   --kal-idag-flate: color-mix(in srgb, var(--aksent) 12%, transparent);
   --kal-helg: color-mix(in srgb, var(--linje) 35%, var(--flate-bunn));
+  --kal-meg-flate: color-mix(in srgb, var(--aksent) 8%, transparent);
 }
 
 .tone-green { --system-farge: var(--status-green); }

@@ -312,6 +312,16 @@ føres inn her.
   forklaringen (P7c). Ingen ny innstilling og ingen faste forklaringer.
 - Tidslinjen erstatter årsvisningen (Peder 11.12.2026, #894). Den har L som
   hurtigtast, fordi T er «I dag»; verken Å eller H bytter visning.
+- Egen rad øverst (Peder 11.12.2026, #901): i uka og tidslinjen står
+  brukerens egen medarbeiderrad (i «Vis som» den simulerte medarbeiderens)
+  alltid øverst blant medarbeiderne, rett under aktivitetsraden og også foran
+  «Borte hele uken». De andre beholder sorteringen og inndelingen, og et
+  filter som skjuler egen rad, gjelder som for andre. Raden har et svakt
+  turkis slør over hele bredden, også helgen (`--kal-meg-flate`), og
+  navnekolonnen et fastere turkis fyll, en turkis strek innerst og halvfett
+  navn (`--kal-meg-kant`). Sløret er svakere enn i dag, inneværende uke og
+  siktet og ligger under dem, pekeren, utvalget og statusene; i høy kontrast
+  står en kant i navnekolonnen i stedet.
 - I dag (og T) åpner/ruller/fokuserer **selve datoen**, ikke bare perioden;
   vis dagen om den ellers skjules. I tidslinjen ligger dagens celle synlig til
   høyre for fast navnekolonne. Bevar valgt medarbeiderrad der mulig.
