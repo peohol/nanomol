@@ -1375,7 +1375,8 @@ Forskning som perioder.
   som ikke er fravær (Opplæring, Forskning) sier tekstene «en planlagt
   periode» og «avslutt perioden».
 - «Avslutt det planlagte fraværet f.o.m. denne dagen» avslutter perioden
-  dagen før; på periodens første dag slettes hele perioden.
+  dagen før. Den står ikke på periodens første dag, der «Fjern perioden»
+  gjør det samme (§14.7).
 - En dag som er et unntak, viser perioden diskret med «Fjern unntak», som
   knytter dagen til perioden igjen. En fridag statusen ikke kan stå på
   (Opplæring i helgen, `kanIkkeStaa`), er ingen dag i perioden i boblen; en
@@ -1528,6 +1529,37 @@ varigheter av den samme statusen, ikke to systemer.
   hele perioden uten dato, og ellers hver med dagene først: «14.–16., 18.
   des.: Prosjektarbeid · 17. des.: Undervisning».
 
+### 14.7 Perioden som én status (#900, del C av #897)
+
+Bestilt av Peder 11.12.2026 (#897 punkt 3): en periodestatus redigeres og
+slettes som én status, også i flervalget.
+
+- **Statusboblen.** I «Periode» på en dag i en periode står «Status for hele
+  perioden» med statusvalgene. En annen status, ny start og ny slutt lagres
+  som én operasjon (`kanter` med `status`) gjennom den felles inngangen, med
+  de samme konsekvensvalgene og bekreftelsen ved overtakelse. Daterte
+  merknader, klokkeslett og unntak følger med dag for dag; dager som har
+  vært, står. Ny status som kan gjentas, lagres som serie; andre (vakter)
+  som registreringer dag for dag, der statusen kan stå. En periode som
+  gjentas, kan bare få en status som kan gjentas. «Fjern perioden» (eller
+  «Fjern resten av perioden» når den har begynt) fjerner hele perioden fra i
+  dag. «Denne dagen» er uendret.
+- **Flervalget.** De valgte cellene grupperes etter den logiske statusen
+  (`perioder/utvalg.ts`, med forløpet og serien): en periode er én status,
+  en dag uten periode én, en tom celle teller for seg. En periode er hel når
+  alle dagene som vises (en skjult helg teller ikke), er valgt, og hele
+  perioden er hentet og har en slutt; en periode på ubestemt tid blir aldri
+  hel av en markering. En delvis valgt periode fjerner bare de valgte dagene,
+  med mindre «Hele perioden» velges uttrykkelig; en blokk i en periode som
+  gjentas er perioden, og gjentakelsen tas aldri med. «Sett status» på bare
+  hele perioder gir hver av dem den nye statusen som periode; ellers går det
+  dag for dag som før. En forekomst i en vanlig gjentakelse er én dag.
+- **Ett steg.** Flere operasjoner sendes som `flere` til den samme planen
+  (`planleggPeriode`), som slår endringene for den samme medarbeideren og
+  serien sammen. De lagres i én transaksjon og angres og gjøres om som ett
+  steg (`personal_endre_perioder_flere`; databasen i
+  [personal-database.md](personal-database.md)).
+
 ID-ene i tabellen under gjelder bare denne fasiten. `A-PER-01`–`A-PER-03` i
 [personal-akseptmatrise.md](personal-akseptmatrise.md) er personvernkravene og noe annet;
 periodene står i matrisen som A-OVT-04 og A-FLY-10.
@@ -1543,4 +1575,6 @@ periodene står i matrisen som A-OVT-04 og A-FLY-10.
 | A-PER-07 | Perioden i statusboblen og dialogene (#860 D, #864; utformingen i [personal-design.md](personal-design.md) §2): «Denne dagen \| Periode» én gang over statusvalgene for alle statuser, periodemenyen med Fra/Til, klokkeslett, merknad og det som lagres, en dag i en periode med sammendraget i pillens farge og de daterte opplysningene; én inngang (`apnePeriodeendring`) for boblen og årsgestene; konsekvensdialogen med «Erstatt eksisterende statuser» / «Behold eksisterende statuser som unntak», klokkeslettvalget, «Kan ikke lagres» og overtakelsen som eget trinn med rutenettet og «Bekreft overtakelse av N Vakt 1» / «Behold andres vakter som unntak», med fokuset på trinnets tittel, aldri på «Bekreft …»; «Tilbake», «Avbryt» og en foreldet plan vist på nytt; slutten i dag, uke, år og på forsiden for alle statuser. Prøvd i `periodeflyt.test.tsx`, `statusgjentakelse.test.tsx`, `kalendervisning.test.tsx` og nettleserkontrollen (P1–P4, P9, P12–P14). |
 | A-PER-08 | Musegestene i tidslinjen (#860 C, #863; over årsskiftet #894), bare med en presis peker og bare i medarbeiderradene: dra hele perioden fra hvilken som helst dag (ny start = slippdatoen regnet fra grepet, antallet viste dager beholdt med helgene skjult), håndtakene ved den logiske periodens ytterkanter (start og slutt ut og inn, minst én dag, ingen på perioder på ubestemt tid), markering av tomme celler fremover og bakover til statusvalget med datoene; den løftede, gjennomsiktige pillen, den stiplede opprinnelsen, markøren med de eksakte datoene, sammenslåing og konflikter (også overtakelse på andres rader) fra planen uten å endre data, autorulling, Escape og et vanlig klikk som åpner boblen. Prøvd i `periodegester.test.ts` og `periodegesterlag.test.tsx`. |
 | A-PER-09 | Konsolideringen av eksisterende data (#865, §14.4): alle kjedene med statuser som kan gjentas, også før i dag, over helgen og årsskiftet, med de daterte opplysningene som deler; vakter, låste dager, arbeidsdager uten status og gjentakelser uten slutt står; tapsfri (innhold per registrering, unntak, revisjonsspor, kladd og publiseringer) og uendret ved omkjøring, og stopper ved ethvert avvik. Prøvd i `periodekonsolidering.db.test.ts`, med tørrkjøring i produksjonen (bare samletall). |
+| A-PER-11 | En periode som én status i statusboblen (#900, §14.7): «Status for hele perioden» med periodens status valgt, en annen status med nye datoer som én operasjon (serie til serie, celler til celler og mellom dem) med daterte merknader og unntak bevart og dagene som har vært urørt, de vanlige konsekvensvalgene og overtakelsen, serveren som bare godtar at den gamle statusen erstattes innenfor det oppgitte tidsrommet (`bytter`), «Fjern perioden»/«Fjern resten av perioden», og ett steg i Angre og Gjør om. Prøvd i `periodeplan.test.ts`, `periodebytte.db.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (PS1–PS2). |
+| A-PER-12 | Flervalget med perioder (#900, §14.7): antallet logiske statuser med dagene bak, en hel periode som én status («Fjern 1 status?»), en delvis valgt periode med «X av N dager valgt» og «Valgte dager \| Hele perioden», en skjult helg, en periode på ubestemt tid eller utenfor det som er hentet, en blokk i en periode som gjentas, perioder og enkeltdager for flere medarbeidere samlet i én transaksjon med ett steg i Angre og Gjør om, og «Sett status» på hele perioder. Prøvd i `flervalgperioder.test.ts`, `periodeplan.test.ts`, `periodebytte.db.test.ts`, `statusredigering.test.tsx` og nettleserkontrollen (PS3–PS4). |
 | A-PER-10 | Den samlede periodefunksjonaliteten i nettleseren (#860, sluttkontrollen i #865): én periode over helgen og årsskiftet, en vakt som periode uten serie, en arbeidsdag uten status som bryter; merknadene per dag i sammendraget og valget ved ulike merknader; «Erstatt», «Behold som unntak», «Avbryt», «Fjern unntak», delvis overlapp, nye kanter over den gamle plassen og angre/gjør om i ett steg; en plan som blir foreldet mens dialogen står, vist på nytt og lagret én gang; overtakelsen A/B/C og en udekket plass som fylles; gestene i tidslinjen (dra, håndtak, markering, autorulling, flytting over den gamle plassen, og over årsskiftet i GP5g, #894); smal skjerm med berøring og mørkt tema, dag, måned og forsiden. Prøvd i `personalgenerelleperiodernettleser.ts` (GP1–GP4, GP6) og `personalgenerelleperiodergester.ts` (GP5) i det lokale testmiljøet, med fraværs-, kalender-, gjentakelses-, forside- og aktivitetsforløpene. |

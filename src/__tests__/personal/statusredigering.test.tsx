@@ -698,7 +698,7 @@ describe('flervalg (A-FLT-01, A-NY-17/18)', () => {
   })
 })
 
-describe('flervalget med perioder (#900, A-FLT-02)', () => {
+describe('flervalget med perioder (#900, A-PER-12)', () => {
   const THU = addDays(TUE, 2)
   const FRI = addDays(TUE, 3)
   const ref = { medarbeider: 'f1', status: S.duty1, fra: WED, til: FRI }

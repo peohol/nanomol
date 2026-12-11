@@ -87,6 +87,7 @@ describe('katalogvaktene', () => {
       'personal_endre_kalender_med_kladd(fagmiljo uuid, endringer jsonb, kladd_ut jsonb, kladd_inn jsonb)',
       'personal_endre_kladd(fagmiljo uuid, endringer jsonb)',
       'personal_endre_perioder(fagmiljo uuid, endring jsonb, valg jsonb)',
+      'personal_endre_perioder_flere(fagmiljo uuid, endringer jsonb)',
       'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, deler jsonb, kilde jsonb, utelat jsonb, unntak jsonb)',
       'personal_forlop(fagmiljo uuid, fra date, til date)',
       'personal_gjenopprett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, dato date)',

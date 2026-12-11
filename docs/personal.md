@@ -1423,7 +1423,12 @@ bindende detaljspesifikasjon.
   celler med forhåndsvisning. En status som settes uten følger (ingen
   status erstattes, ingen valgt celle hoppes over, ingen vakt blir
   udekket), lagres med en gang uten forhåndsvisning, fortsatt som én
-  endring med én Angre (P7c). I valgmodus velger også et dobbeltklikk bare,
+  endring med én Angre (P7c). En periode i utvalget teller som én status,
+  og fjernes eller får en annen status som periode gjennom den felles
+  periodeendringen; en delvis valgt periode fjerner bare de valgte dagene,
+  med mindre hele perioden velges (#900, `perioder/utvalg.ts`,
+  [personal-aktiviteter.md](personal-aktiviteter.md) §14.7, A-PER-12).
+  I valgmodus velger også et dobbeltklikk bare,
   mens det ellers sletter statusen (A-FLT-01, A-BOB-04). Shift+klikk velger
   rektangelet fra den forrige valgte cellen slik cellene står i visningen
   (sortering, inndeling og Helg-filteret), og bare når den cellen vises;

@@ -733,7 +733,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(api.perioder.at(-1)).toMatchObject({ art: 'kanter', fra: addDays(TUE, -1), til: addDays(TUE, 8) })
   })
 
-  it('A-PER-08 (#900): en annen status for hele perioden og «Fjern perioden» er én operasjon hver', async () => {
+  it('A-PER-11 (#900): en annen status for hele perioden og «Fjern perioden» er én operasjon hver', async () => {
     const forste = addDays(TUE, 1)
     api.serier = [periodeserie(forste, addDays(TUE, 4))]
     vis(med({ personId: 'f1', date: addDays(TUE, 2), statusId: S.vacation, series: 's1' }), { dag: addDays(TUE, 2) })
