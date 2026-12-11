@@ -1746,3 +1746,37 @@ td.utenfor,
     padding-inline: var(--rom-2);
   }
 }
+
+/* --- Egen rad (#901, del D av #897) ---------------------------------------------------------------
+ * Egen rad står øverst i uka og tidslinjen (`megForst`, `tr[data-meg]`) med et svakt slør over hele raden og en
+ * strek og et fyll i navnekolonnen. Sløret ligger på raden, under cellenes egne flater: i dag, inneværende uke og
+ * skraveringen er gjennomsiktige og står over det, og utvalget, siktet og statusene dekker det. Bare helgens
+ * heldekkende flate og pekerens fyll får sløret som et eget lag over seg, så det går ubrutt gjennom hele raden. */
+.rutenett tr[data-meg] {
+  background: var(--kal-meg-flate);
+}
+
+.rutenett tr[data-meg] > td.fridag:not(.utenfor) {
+  background-image: linear-gradient(var(--kal-meg-flate), var(--kal-meg-flate));
+}
+
+/* Navnet står fast over cellene, så fyllet er heldekkende; streken ligger innerst mot rammen. */
+.rutenett tr[data-meg] > .radhode {
+  background: color-mix(in srgb, var(--kal-meg-kant) 11%, var(--flate));
+  box-shadow: inset 3px 0 0 var(--kal-meg-kant);
+}
+
+.rutenett tr[data-meg] > .radhode > span:not(.kavatar) {
+  font-weight: var(--vekt-halvfet);
+}
+
+/* Pekeren: det vanlige fyllet med sløret over, så den synes like godt i egen rad som i de andre. */
+.rutenett tr[data-meg] .celle:not([aria-disabled='true']):hover {
+  background-image: linear-gradient(var(--kal-meg-flate), var(--kal-meg-flate));
+}
+
+@media (forced-colors: active) {
+  .rutenett tr[data-meg] > .radhode {
+    border-left: 3px solid CanvasText;
+  }
+}

@@ -8,7 +8,8 @@
  * Tilstøtende dager i den samme fraværsperioden eller gjentakelsen står som én
  * lang pille med pil og slutten når den går videre (#843, `Pilledel`), og den
  * som er borte alle fagmiljøets arbeidsdager i uka, står nederst under «Borte
- * hele uken» (bare ønsker om fri flytter ingen).
+ * hele uken» (bare ønsker om fri flytter ingen). Egen rad står alltid øverst
+ * og er fremhevet, også når man selv er borte hele uka (#901).
  */
 import { useMemo } from 'react'
 import { addDays, eachDay, isoWeek } from '@delt/personal/dates'
@@ -19,7 +20,7 @@ import type { IsoDate, Person } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { Avatar, Personnavn } from '../deler'
 import { useKalender } from '../Kalenderdata'
-import { dato, erArbeidsdag, helligdag, kortnavn, ukedagDato } from '../visning'
+import { dato, erArbeidsdag, helligdag, kortnavn, megForst, ukedagDato } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Dekningsprikker, pilleklasse, pilleplasser, piltaster, Udekket, useCeller, useNavnekolonne, usePilleslutter } from './celler'
 import { useFullside } from '../fullside'
@@ -27,7 +28,7 @@ import { useFastHode } from './rammehode'
 import { Radhoydehandtak, skalastil, UKEHOYDE, useNavnezoom, useSkala, useTilpassetHoyde } from './tidslinjeskala'
 
 export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger }) {
-  const { state, today } = useKalender()
+  const { state, today, meg } = useKalender()
   const til = addDays(fra, 6)
   const dager = eachDay(fra, til).filter(ctx.vises)
   const celle = useCeller(ctx)
@@ -56,15 +57,16 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
       if (info.type !== 'status' || !isAbsence(info.def)) return undefined
       return info.def.wish ? 'onske' : 'fravaer'
     })
-  const vanlige = ctx.folk.filter((p) => !borte(p))
-  const helUke = ctx.folk.filter(borte)
+  const folk = megForst(ctx.folk, meg)
+  const vanlige = folk.filter((p) => p.id === meg || !borte(p))
+  const helUke = folk.filter((p) => p.id !== meg && borte(p))
   const rader = [...vanlige, ...helUke]
 
   const rad = (p: Person, r: number) => {
     const infos = dager.map((x) => celle(p, x))
     const plasser = pilleplasser(infos, dager, p.id, ctx, today)
     return (
-      <tr key={p.id}>
+      <tr key={p.id} data-meg={p.id === meg ? '' : undefined}>
         {/* Hele navnet ved pekeren bare når det synlige er kortere (personal-design.md §2). */}
         <th scope="row" className="radhode" data-hint={navn.get(p.id) !== p.name ? p.name : undefined}>
           <Avatar navn={p.name} id={p.id} />

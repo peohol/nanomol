@@ -23,6 +23,7 @@
  * - Statusene er avrundede kort inni cellen; Til stede ser tom ut til den
  *   får pekeren eller fokus. Siktet markerer raden og kolonnen (`sikte.ts`,
  *   #646). Tilstøtende dager i samme periode står som én pille (#843).
+ *   Egen rad står øverst og er fremhevet (`data-meg`, #901).
  * - Rammen er bredere enn resten av siden (#701, `visninger.css`).
  *   Radhøyden dras i håndtaket under rammen, og kolonnebredden zoomes (og
  *   tidslinjen panoreres) ved å dra i tidsradene; begge huskes på enheten
@@ -39,7 +40,7 @@ import type { IsoDate } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { Avatar, KIkonknapp, Personnavn } from '../deler'
 import { useKalender } from '../Kalenderdata'
-import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../visning'
+import { dato, erArbeidsdag, helligdag, kortnavn, lop, megForst, udekketTekst } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, pilleklasse, pilleplasser, piltaster, useCeller, useNavnekolonne, usePilleslutter } from './celler'
 import { useSikte } from './sikte'
@@ -365,7 +366,7 @@ const Tidsrutenett = memo(function Tidsrutenett({
   hjorne: RefObject<HTMLTableCellElement>
   synlig: Kilde<IsoDate>
 }) {
-  const { state, today } = useKalender()
+  const { state, today, meg } = useKalender()
   const tabell = useRef<HTMLTableElement>(null)
   useSikte(tabell)
   const denneUka = startOfWeek(today)
@@ -375,6 +376,8 @@ const Tidsrutenett = memo(function Tidsrutenett({
   // Den første viste dagen i hvert nytt år: der står årsskiftelinjen.
   const aarstart = useMemo(() => new Set(dager.filter((x, i) => i > 0 && x.slice(0, 4) !== dager[i - 1]!.slice(0, 4))), [dager])
   const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
+  // Egen rad øverst (#901).
+  const folk = useMemo(() => megForst(ctx.folk, meg), [ctx.folk, meg])
   const celle = useCeller(ctx)
   // Musegestene for perioder (#863): bare med en presis peker, og bare når planen og dialogene finnes.
   const innganger = usePeriodeinnganger()
@@ -469,11 +472,11 @@ const Tidsrutenett = memo(function Tidsrutenett({
         </thead>
         <tbody>
           <AktivitetsradRutenett dager={dager} kompakt klasse={(x) => [x === today ? 'idag' : '', ...kolonne(x)].filter(Boolean).join(' ')} />
-          {ctx.folk.map((p, r) => {
+          {folk.map((p, r) => {
             const infos = dager.map((x) => celle(p, x))
             const plasser = pilleplasser(infos, dager, p.id, ctx, today)
             return (
-              <tr key={p.id} data-periodegester={gester ? '' : undefined}>
+              <tr key={p.id} data-meg={p.id === meg ? '' : undefined} data-periodegester={gester ? '' : undefined}>
                 <th scope="row" className="radhode" data-hint={p.name}>
                   <Avatar navn={p.name} id={p.id} liten />
                   <Personnavn navn={p.name} kort={navn.get(p.id)} />
