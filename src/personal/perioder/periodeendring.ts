@@ -16,14 +16,15 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DomainError } from '@delt/personal/commands'
-import { erUendret, kanLagres, PERIODESPERRE, planleggPeriode, beskrivPeriodeendring, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
+import { kanLagres, PERIODESPERRE, planenErUendret, planleggPeriode, beskrivPeriodeendring, type Periodeendring, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { entryAt } from '@delt/personal/rules'
 import type { Statusserie } from '@delt/personal/statusserier'
+import type { IsoDate } from '@delt/personal/types'
 import { Kalenderfeil } from '../kalender/api'
 import { tikk, useKalender } from '../kalender/Kalenderdata'
 import { useKladd } from '../kalender/Kladdlag'
 import { hentStatusserier, Seriekonflikter } from '../gjentakelse/statusserieapi'
-import { angresteg, endrePerioder, periodekall, tidsrom, vises } from './periodelagring'
+import { angrestegFor, endreAlle, periodekall, samletVises, tidsrom, vises, type Periodekall, type Revisjonskilde } from './periodelagring'
 
 /**
  * Utfallet av en lagring. `uendret`: planen endrer ingenting (for eksempel en flytting til samme start), så
@@ -44,6 +45,12 @@ export interface Periodeendringer {
 }
 
 const VENT = 'Vent til den forrige endringen er lagret.'
+
+/** Tidsrommet alle endringene rører. */
+function samletTidsrom(endringer: readonly Periodeendring[], today: IsoDate): { fra: IsoDate; til: IsoDate } {
+  const t = endringer.map((e) => tidsrom(e, today))
+  return { fra: t.map((x) => x.fra).sort()[0] ?? today, til: t.map((x) => x.til).sort()[t.length - 1] ?? today }
+}
 
 export function usePeriodeendring(): Periodeendringer {
   const k = useKalender()
@@ -82,7 +89,7 @@ export function usePeriodeendring(): Periodeendringer {
     const plan = planleggPeriode(g, op, valg)
     // Datoene som mangler, hentes (etter tegningen); planen står sperret til de er det.
     if (plan.sperret.some((s) => s.grunn === PERIODESPERRE.hentes.grunn)) {
-      const t = tidsrom(plan.endring, k.today)
+      const t = samletTidsrom(plan.endringer, k.today)
       const r = plan.resultat
       const fra = t.fra < r.fra ? t.fra : r.fra
       const til = r.til && r.til > t.til ? r.til : t.til
@@ -94,32 +101,43 @@ export function usePeriodeendring(): Periodeendringer {
   const lagre = useCallback(
     async (plan: Periodeplan): Promise<Periodelagring> => {
       const { k, lag } = ref.current
-      if (!plan.sperret.length && erUendret(plan.endring)) return { utfall: 'uendret' }
+      if (!plan.sperret.length && planenErUendret(plan)) return { utfall: 'uendret' }
       if (!kanLagres(plan)) return { utfall: 'avvist', melding: plan.sperret[0]?.grunn ?? 'Velg hva som skal skje først.' }
       if (k.lagrer() || lag.arbeider) return { utfall: 'avvist', melding: VENT }
-      const e = plan.endring
-      const { fra, til } = tidsrom(e, k.today)
-      let kall
+      const endringer = plan.endringer
+      const { fra, til } = samletTidsrom(endringer, k.today)
+      let kall: Periodekall[]
+      const kilde: Revisjonskilde = {
+        versjon: k.versjon,
+        erstatter: (c) => {
+          if (c.erstatterRevisjon !== undefined) return c.erstatterRevisjon
+          const o = entryAt(lag.operativ, c.personId, c.date)
+          const r = o && k.revisjon(o)
+          if (o && r === undefined) throw new DomainError(VENT)
+          return r ?? null
+        },
+      }
       try {
-        kall = periodekall(e, {
-          versjon: k.versjon,
-          erstatter: (c) => {
-            if (c.erstatterRevisjon !== undefined) return c.erstatterRevisjon
-            const o = entryAt(lag.operativ, c.personId, c.date)
-            const r = o && k.revisjon(o)
-            if (o && r === undefined) throw new DomainError(VENT)
-            return r ?? null
-          },
-        })
+        kall = endringer.map((e) => periodekall(e, kilde))
       } catch (feil) {
         return { utfall: 'avvist', melding: (feil as Error).message }
       }
       const startet = tikk()
       try {
-        const svar = await endrePerioder(k.fagmiljo, kall, plan.valg)
-        k.taImot(vises(kall, svar, startet))
+        const svar = await endreAlle(
+          k.fagmiljo,
+          kall.map((x) => ({ endring: x, valg: plan.valg })),
+        )
+        k.taImot(samletVises(kall.map((x, i) => vises(x, svar[i]!, startet))))
         const label = beskrivPeriodeendring(k.state, plan, k.today)
-        const nr = k.leggTilSteg(label, angresteg(k.fagmiljo, e, plan.valg, kall, svar, k.today))
+        const nr = k.leggTilSteg(
+          label,
+          angrestegFor(
+            k.fagmiljo,
+            endringer.map((e, i) => ({ e, valg: plan.valg, kall: kall[i]!, svar: svar[i]! })),
+            k.today,
+          ),
+        )
         k.notify(label, 'success', nr)
         settSerieklokke((n) => n + 1)
         await k.hentPaNytt(fra, til).catch(() => {})

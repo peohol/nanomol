@@ -18,7 +18,7 @@
 import { Fragment, useId, useRef, type KeyboardEvent } from 'react'
 import { addDays, diffDays, formatRange } from '@delt/personal/dates'
 import { datospenn, kortDato, setning } from '@delt/personal/forlop'
-import type { Periodeandre, Periodeovertakelse, Periodeplan, Periodevalg } from '@delt/personal/periodeplan'
+import { operasjonensHvem, type Periodeandre, type Periodeovertakelse, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { datoliste } from '@delt/personal/perioder'
 import { cellKey, entryIndex, rulesForDate, statusIndex } from '@delt/personal/rules'
 import type { IsoDate, StatusDefinition, TimeRange } from '@delt/personal/types'
@@ -67,8 +67,9 @@ export function Periodekonsekvens({ plan, steg, beholdOvertakelse, foreldet, opp
   const navn = kortnavn(state.people)
   const navnPaa = (id: string) => navn.get(id) ?? state.people.find((p) => p.id === id)?.name ?? 'En kollega'
   const op = plan.operasjon
-  const mottaker = op.art === 'sett' ? op.medarbeider : op.periode.medarbeider
-  const statusId = op.art === 'sett' ? op.status : op.periode.status
+  const hvem = operasjonensHvem(op)
+  const mottaker = hvem?.medarbeider ?? ''
+  const statusId = hvem?.status ?? ''
   const hoved = status(statusId, plan.resultat.fra)
   const tittel = { andre: 'Noen datoer har andre statuser', tid: 'Ulike klokkeslett samme dag', merknad: 'Ulike merknader samme dag', overtakelse: 'Bekreft overtakelse', sperret: 'Kan ikke lagres' }[steg]
   const lukk = () => !opptatt && onAvbryt()
