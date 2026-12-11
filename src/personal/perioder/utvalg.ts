@@ -62,7 +62,7 @@ export interface Utvalgsdel {
 }
 
 /** Perioden en registrering er en del av, slik statusboblen ser den: serieperioden (blokken) eller forløpet. */
-function periodeFor(g: Utvalgsgrunnlag, personId: string, dato: IsoDate, e: CalendarEntry): Utvalgsdel['periode'] | undefined {
+function periodeFor(g: Utvalgsgrunnlag, idx: ReadonlyMap<string, CalendarEntry>, personId: string, dato: IsoDate, e: CalendarEntry): Utvalgsdel['periode'] | undefined {
   const f = g.forlop(personId, dato)
   if (!f || !flereDager(f) || f.status !== e.statusId || e.activity) return undefined
   const s = e.series ? g.serier.find((x) => x.id === e.series) : undefined
@@ -78,7 +78,6 @@ function periodeFor(g: Utvalgsgrunnlag, personId: string, dato: IsoDate, e: Cale
     // En forekomst i en vanlig gjentakelse (ikke en periode) står for seg.
     return undefined
   } else ref = { medarbeider: personId, status: f.status, fra: f.fra, ...(f.apen ? {} : { til: f.til }) }
-  const idx = entryIndex(g.state.entries as CalendarEntry[])
   const slutt = ref.til ?? addDays(g.today, 400)
   const dager = eachDay(ref.fra, slutt).filter((d) => {
     const x = idx.get(cellKey(personId, d))
@@ -97,7 +96,13 @@ export function grupperUtvalg(g: Utvalgsgrunnlag, valgte: readonly Cell[]): Utva
       deler.set(`tom|${c.personId}|${c.date}`, { nokkel: `tom|${c.personId}|${c.date}`, medarbeider: c.personId, valgte: [c.date], hel: true })
       continue
     }
-    const p = periodeFor(g, c.personId, c.date, e)
+    // En dag i en periode som alt er funnet, slår seg til den uten å regne perioden på nytt.
+    const kjent = !e.activity ? [...deler.values()].find((x) => x.medarbeider === c.personId && x.status === e.statusId && x.periode?.dager.includes(c.date)) : undefined
+    if (kjent) {
+      kjent.valgte.push(c.date)
+      continue
+    }
+    const p = periodeFor(g, idx, c.personId, c.date, e)
     const nokkel = p ? `periode|${c.personId}|${p.ref.status}|${p.ref.fra}|${p.ref.serie ?? ''}` : `dag|${c.personId}|${c.date}`
     const d = deler.get(nokkel)
     if (d) d.valgte.push(c.date)

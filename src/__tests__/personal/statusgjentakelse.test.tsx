@@ -733,10 +733,33 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(api.perioder.at(-1)).toMatchObject({ art: 'kanter', fra: addDays(TUE, -1), til: addDays(TUE, 8) })
   })
 
+  it('A-PER-08 (#900): en annen status for hele perioden og «Fjern perioden» er én operasjon hver', async () => {
+    const forste = addDays(TUE, 1)
+    api.serier = [periodeserie(forste, addDays(TUE, 4))]
+    vis(med({ personId: 'f1', date: addDays(TUE, 2), statusId: S.vacation, series: 's1' }), { dag: addDays(TUE, 2) })
+    const fjern = await screen.findByRole('button', { name: 'Fjern perioden' })
+    const ref = { medarbeider: 'f1', status: S.vacation, fra: forste, til: addDays(TUE, 4), serie: 's1' }
+    // Statusvalgene for hele perioden står under datoene; den gjeldende er valgt.
+    const hele = within(screen.getByRole('group', { name: 'Status for hele perioden' }))
+    expect(hele.getByRole('button', { name: /^Ferie/ }).getAttribute('aria-pressed')).toBe('true')
+    await userEvent.click(hele.getByRole('button', { name: /^Borte/ }))
+    expect(document.querySelector('[data-periodeendring]')!.textContent).toMatch(/^Borte .*4 dager i stedet for Ferie$/)
+    // Et nytt klikk på periodens egen status går tilbake.
+    await userEvent.click(hele.getByRole('button', { name: /^Ferie/ }))
+    expect(document.querySelector('[data-periodeendring]')).toBeNull()
+    await userEvent.click(hele.getByRole('button', { name: /^Borte/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
+    expect(api.perioder).toEqual([{ art: 'kanter', periode: ref, fra: forste, til: addDays(TUE, 4), status: S.away }])
+    await userEvent.click(fjern)
+    expect(api.perioder.at(-1)).toEqual({ art: 'fjern', periode: ref, fra: forste })
+  })
+
   it('A-PER-07 (kontrollen av #880): «Ubestemt tid» og ny Fra i Borte sender kanter uten til', async () => {
     api.serier = [periodeserie(addDays(TUE, 1), addDays(TUE, 3), S.away)]
     vis(med({ personId: 'f1', date: addDays(TUE, 1), statusId: S.away, series: 's1' }), { dag: addDays(TUE, 1) })
-    await screen.findByRole('button', { name: 'Avslutt det planlagte fraværet f.o.m. denne dagen' })
+    // På periodens første dag er «Avslutt f.o.m. denne dagen» det samme som å fjerne perioden, og står ikke (#900).
+    await screen.findByRole('button', { name: 'Fjern perioden' })
+    expect(screen.queryByRole('button', { name: 'Avslutt det planlagte fraværet f.o.m. denne dagen' })).toBeNull()
     await userEvent.click(screen.getByLabelText('Ubestemt tid'))
     fireEvent.change(datofelt('Fra')!, { target: { value: addDays(TUE, 2) } })
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
