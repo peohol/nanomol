@@ -403,6 +403,17 @@
   font-weight: var(--vekt-normal);
 }
 
+/* Forhåndsvisningene i flervalget har UI-teksten, så følgene ikke blir større enn spørsmålet (#900). */
+.statusboble__forhandsvisning {
+  color: var(--blekk);
+  font: var(--vekt-normal) var(--tekst-ui) / var(--linjehoyde-ui) var(--skrift-ui);
+}
+
+.statusboble__forhandsvisning > p:first-child > strong {
+  color: var(--blekk-sterk);
+  font-weight: var(--vekt-halvfet);
+}
+
 /*
  * Forhåndsvisningen med perioder (#900): én rad per logisk status. Ikonet står
  * i statusens tone; en delvis valgt periode har ikonet i en stiplet ramme uten
