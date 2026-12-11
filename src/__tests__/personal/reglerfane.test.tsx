@@ -35,6 +35,7 @@ import type { CoverageChange } from '@delt/personal/commands'
 import type { RuleSet } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, migrasjon, settPublisertTil, ALT_PUBLISERT, syntetiskFagmiljo, type Personaldatabase } from './database'
+import { nullstillMellomlageret } from '../hjelp/mellomlager'
 
 const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
@@ -136,7 +137,8 @@ afterAll(async () => {
   await p.db.close()
 })
 
-beforeEach(() => {
+beforeEach(async () => {
+  await nullstillMellomlageret()
   t.bruker = 'arkitektB'
   t.kall = []
   t.foer = null

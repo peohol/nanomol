@@ -24,7 +24,6 @@
  */
 import { useCallback, useId, useMemo } from 'react'
 import { sammenlignForekomster, type Aktivitetsforekomst } from '@delt/personal/aktiviteter'
-import { useProfil } from '../../auth/okt'
 import { Knappeinnhold, knappeklasse } from '../../components/Button'
 import { Ikon } from '../../components/ikon/Ikon'
 import { MAKS_HENDELSER } from '../../components/oppsummering/hendelse'
@@ -33,9 +32,9 @@ import { Panelstatus, type Panelinnhold } from '../../components/oppsummering/Op
 import { Panelhode } from '../../components/Panelhode'
 import { kalenderadresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
-import { useHenting } from '../../hooks/useHenting'
 import { useBevart } from '../../oppdatering/Bevaring'
-import { FinnesIkke, hentGrunnlag } from '../grunnlag'
+import { Foreldet } from '../forside/Foreldet'
+import { useGrunnlag } from '../lagretGrunnlag'
 import { tidssoneFor } from '../kalender/data'
 import { useDagensDato } from '../kalender/klokke'
 import { useAktivitetsangring } from './angring'
@@ -55,11 +54,9 @@ export interface Aktivitetspanelprops extends Modulinnholdprops {
 
 export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitetspanelprops) {
   const tittelId = useId()
-  const bruker = useProfil().id
-  // Uten kalenderen i fagmiljøet (`FinnesIkke`) er grunnlaget `null`, og panelet vises ikke.
-  const hent = useCallback(() => hentGrunnlag(fagmiljo.id).catch((feil: unknown) => (feil instanceof FinnesIkke ? null : Promise.reject(feil))), [fagmiljo.id])
-  const { tilstand: grunnlag, hentPaNytt: hentGrunnlagPaNytt } = useHenting(hent, bruker ? `${fagmiljo.id}:${bruker}` : null)
-  const g = grunnlag.status === 'klar' ? grunnlag.data : null
+  // Grunnlaget fra mellomlageret når det alt er hentet (#898); uten kalenderen i fagmiljøet vises ikke panelet.
+  const { tilstand: grunnlag, hentPaNytt: hentGrunnlagPaNytt } = useGrunnlag(fagmiljo.id)
+  const g = grunnlag.status === 'klar' && grunnlag.data.finnes ? grunnlag.data.grunnlag : null
   const iDag = useDagensDato(useMemo(() => (g ? tidssoneFor(g, fagmiljo.id) : null), [g, fagmiljo.id]))
   const aktiviteter = useAktiviteter(g ? fagmiljo.id : null, iDag, iDag)
   const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>(`aktivitetspanel/${fagmiljo.id}/${kategori ?? 'alle'}/vindu`, null)
@@ -90,6 +87,7 @@ export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitets
         <Panelhode ikon={ikon} id={tittelId}>
           {tittel}
         </Panelhode>
+        {!venter && aktiviteter.status === 'klar' && aktiviteter.foreldet ? <Foreldet utdatert="feilet" provIgjen={onEndret} /> : null}
         {venter ? (
           <Panelstatus innhold={venter} />
         ) : rader.length ? (

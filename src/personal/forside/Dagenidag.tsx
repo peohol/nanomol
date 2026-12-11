@@ -69,7 +69,7 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
           Gå til kalenderen
         </Knappelenke>
       </div>
-      {tilstand.status === 'klar' ? <Foreldet utdatert={tilstand.utdatert} /> : null}
+      {tilstand.status === 'klar' ? <Foreldet utdatert={tilstand.utdatert} provIgjen={tilstand.provIgjen} /> : null}
       {tilstand.status === 'klar' ? (
         <Profilbilder medarbeidere={tilstand.plan.grunnlag.medarbeidere}>
           <Dagen fagmiljo={fagmiljo.id} tidsrom={tilstand.plan.tidsrom} state={tilstand.plan.state} today={today} plan={dagsplan(tilstand.plan.state, dag, today, tilstand.plan.aktivPaa, { planlegger: can(tilstand.plan.grunnlag.rolle, 'editCalendar') })} />

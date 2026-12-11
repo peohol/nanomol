@@ -59,6 +59,8 @@ export async function kall<T>(funksjon: string, argumenter: Record<string, unkno
 
 /** Kalenderen i et tidsrom: oppføringene, og grunnlagets dørklokke da de ble lest (`Kalendergrunnlag.grunnlagsklokke`). */
 export interface Kalendersvar {
+  fra: IsoDate
+  til: IsoDate
   oppforinger: Lestoppforing[]
   grunnlagsklokke: string | null
 }
@@ -67,7 +69,7 @@ export interface Kalendersvar {
 export const hentKalendersvar = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Kalendersvar> =>
   kall('personal_kalender', { fagmiljo, fra, til }, (svar) => {
     const o = objekt(svar)
-    return { oppforinger: lesOppforinger(o.oppforinger), grunnlagsklokke: tekst(o.grunnlagsklokke) }
+    return { fra, til, oppforinger: lesOppforinger(o.oppforinger), grunnlagsklokke: tekst(o.grunnlagsklokke) }
   })
 
 /** Oppføringene i tidsrommet (høyst 400 dager), slik rollen får se dem. */

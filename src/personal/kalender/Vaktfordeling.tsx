@@ -33,6 +33,7 @@ import { OPPDATERES, udekketIPlanen, useKladd, type Grunnlag, type Kladdlag } fr
 import type { SistePublisering } from './kladdmodell'
 import { dato, flertall, kortnavn, toneKlasse } from './visning'
 import './vaktfordeling.css'
+import { Ventefelt } from '../../components/venting/Ventefelt'
 
 export function Vaktfordelingside(innhold: Faneinnhold) {
   return (
@@ -57,9 +58,7 @@ export function Vaktfordeling() {
       {!klar ? (
         // Etter en feil står «Prøv igjen» over, ikke en henting som aldri blir ferdig.
         hentefeil || k.hentefeil ? null : (
-          <p className="gruppeside__ingress" role="status">
-            Henter kladden …
-          </p>
+          <Ventefelt tekst="Henter kladden …" />
         )
       ) : k.kladd && k.plan ? (
         <Kladdpanel k={k} />

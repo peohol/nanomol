@@ -6,7 +6,7 @@
  * forløpet av registreringene slik de vises (også en endring som venter på
  * svar); databasen gir bare det som ligger utenfor.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { delTidsrom } from '@delt/personal/dates'
 import { broDag, forlopRundt, type Forlop } from '@delt/personal/forlop'
 import type { Datert, Periodeopplysninger } from '@delt/personal/perioder'
@@ -15,6 +15,7 @@ import type { CalendarEntry, IsoDate, PlannerState, TimeRange } from '@delt/pers
 import { MAKS_DAGER } from '../aktiviteter/hent'
 import { kall } from './api'
 import { liste, objekt, tall, tekst } from './data'
+import { gjeldendeVisning, lesDelen, naa, skrivDelen, useLagernokkel } from './mellomlager'
 
 function lesDatert<T>(v: unknown, les: (x: unknown) => T | null): Datert<T>[] {
   return liste(v).flatMap((x) => {
@@ -96,12 +97,27 @@ export type Forlopsoppslag = (personId: string, dato: IsoDate) => Omit<Forlop, '
  */
 export function useForlop(fagmiljo: string, state: PlannerState, today: IsoDate, fra: IsoDate, til: IsoDate, klokke: unknown): Forlopsoppslag {
   const { entries } = state
-  const [kjente, settKjente] = useState<{ fagmiljo: string; forlop: Forlop[] }>({ fagmiljo: '', forlop: [] })
+  const k = useLagernokkel(fagmiljo)
+  /** Forløpene for tidsrommet i mellomlageret (#898), med om de er ferske. */
+  const lagret = (f: IsoDate, t: IsoDate) => (k ? lesDelen<Forlop[]>(k, null, 'forlop', f, t) : null)
+  const [kjente, settKjente] = useState<{ fagmiljo: string; forlop: Forlop[] }>(() => ({ fagmiljo, forlop: lagret(fra, til)?.verdi ?? [] }))
+  const forrigeKlokke = useRef(klokke)
   useEffect(() => {
     let aktiv = true
+    const endret = forrigeKlokke.current !== klokke
+    forrigeKlokke.current = klokke
+    const x = lagret(fra, til)
+    if (x) settKjente((f) => (f.forlop === x.verdi ? f : { fagmiljo, forlop: x.verdi }))
+    // Det som ligger i lageret og er ferskt, hentes ikke på nytt, med mindre kalenderen har ringt siden.
+    if (x?.fersk && !endret) return
+    const ved = naa()
+    const visning = k && gjeldendeVisning(k)
     hentForlop(fagmiljo, fra, til)
-      .then((forlop) => aktiv && settKjente({ fagmiljo, forlop }))
-      .catch(() => aktiv && settKjente({ fagmiljo, forlop: [] }))
+      .then((forlop) => {
+        if (k) skrivDelen(k, visning ?? null, 'forlop', fra, til, forlop, ved)
+        if (aktiv) settKjente({ fagmiljo, forlop })
+      })
+      .catch(() => aktiv && !x && settKjente({ fagmiljo, forlop: [] }))
     return () => {
       aktiv = false
     }

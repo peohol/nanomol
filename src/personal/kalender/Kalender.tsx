@@ -45,6 +45,7 @@ import { SerieredigeringProvider } from '../gjentakelse/Serieredigering'
 import { PeriodeflytProvider } from '../perioder/Periodeflyt'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import './kalender.css'
+import { Ventefelt } from '../../components/venting/Ventefelt'
 
 /** Kalender-fanen: dataene for fagmiljøet rundt selve kalenderen. */
 export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
@@ -332,9 +333,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const visningen = useMemo(
     () =>
       !klar ? (
-        <p className="kal__henter" role="status">
-          Henter kalenderen …
-        </p>
+        <Ventefelt tekst="Henter kalenderen …" className="kal__henter" />
       ) : (
         <>
           {visning === 'dag' ? <Dagvisning dag={valgtDato} ctx={ctx} valg={valg.dag} endreValg={endreDag} /> : null}

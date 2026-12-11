@@ -20,6 +20,7 @@ import { statusdef } from '../kalender/visning'
 import { useHarGjentakelser } from './serieredigeringskontekst'
 import { hentStatusserier } from './statusserieapi'
 import './gjentakelse.css'
+import { Ventefelt } from '../../components/venting/Ventefelt'
 
 const ART: Record<Serieunntaksart, string> = {
   utelatt: 'valgt bort',
@@ -87,7 +88,7 @@ export function Gjentakelsesliste({ onLukk, onApne }: { onLukk: () => void; onAp
           {feil}
         </p>
       ) : !serier ? (
-        <p className="dempet">Henter …</p>
+        <Ventefelt tekst="Henter de gjentakende statusene …" />
       ) : !sortert.length ? (
         <p className="dempet">Ingen gjentakende statuser fra i dag.</p>
       ) : (

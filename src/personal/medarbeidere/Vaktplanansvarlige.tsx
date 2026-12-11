@@ -1,6 +1,7 @@
 import { useCallback, useId, useState } from 'react'
 import { useHenting } from '../../hooks/useHenting'
 import { hentMedlemmer, settVaktplanansvarlig } from '../kommandoer'
+import { Ventefelt } from '../../components/venting/Ventefelt'
 
 /**
  * De vaktplanansvarlige (B3, K-TIL-5): den lokale administratoren velger
@@ -39,7 +40,7 @@ export function Vaktplanansvarlige({ fagmiljo, onEndret }: { fagmiljo: string; o
           {feil}
         </p>
       )}
-      {tilstand.status === 'laster' && <p className="personaltomt">Henter medlemmene …</p>}
+      {tilstand.status === 'laster' && <Ventefelt tekst="Henter medlemmene …" />}
       {tilstand.status === 'feil' && (
         <p className="skjemafeil" role="alert">
           {tilstand.melding}

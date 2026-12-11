@@ -38,6 +38,7 @@ import { useAktivitetsklokke, useBortfalt } from './hent'
 import { Aktivitetsdetalj } from './Aktivitetsdetalj'
 import { malgruppegrunnlag } from './Malgruppevalg'
 import { gjeldendeRegler, Statusbortvalg } from './Aktivitetsstatusvalg'
+import { Ventefelt } from '../../components/venting/Ventefelt'
 
 /** En ny aktivitet fra en dato, eller forekomsten med identiteten `id` (`<rot>:<opprinnelig>`) som har datoen `dato`. */
 export type Aktivitetsvalg = { slag: 'ny'; dato: IsoDate } | { slag: 'forekomst'; id: string; dato: IsoDate }
@@ -130,7 +131,7 @@ export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, 
             {nektet ?? (tilstand.status === 'feil' ? tilstand.melding : null)}
           </p>
         ) : (
-          <p role="status">Henter aktiviteten …</p>
+          <Ventefelt tekst="Henter aktiviteten …" />
         )}
       </Modallag>
     )

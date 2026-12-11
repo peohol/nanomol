@@ -5,11 +5,11 @@ import { useFanetittel } from '../components/grupper/gruppedeler'
 import { Lukkeknapp } from '../components/Lukkeknapp'
 import { ToppmenyInnhold } from '../components/toppmeny/Toppmenykilde'
 import { kalenderadresse, type Kalenderfane, type Rute } from '../domain/rute'
-import { useHenting } from '../hooks/useHenting'
 import { useLukkMedEscape } from '../hooks/useLukkMedEscape'
 import { fanerFor } from './faner'
 import { KIkon } from './kalender/deler'
-import { FinnesIkke, hentGrunnlag, type Personalgrunnlag } from './grunnlag'
+import type { Personalgrunnlag } from './grunnlag'
+import { useGrunnlag } from './lagretGrunnlag'
 import { visSom } from './kommandoer'
 import { lesMedarbeidergrunnlag } from './medarbeidere/modell'
 import type { Kalenderrolle } from './roller'
@@ -17,9 +17,6 @@ import { lesSimulering, type Simulering } from './simulering'
 import { VisSom } from './VisSom'
 import '../styles/grupper.css'
 import './personal.css'
-
-/** Grunnlaget, eller at kalenderen ikke finnes for den innloggede. */
-type Svar = { finnes: true; grunnlag: Personalgrunnlag } | { finnes: false }
 
 /**
  * Personalkalenderen (`#/kalender`, docs/personal.md §8.8): fanene rollen
@@ -60,15 +57,7 @@ export function Personalside({
   /** Databasen svarer at kalenderen ikke finnes for den innloggede. */
   onFinnesIkke: () => void
 }) {
-  const hent = useCallback(
-    (): Promise<Svar> =>
-      hentGrunnlag(fagmiljo.id).then(
-        (grunnlag) => ({ finnes: true, grunnlag }),
-        (feil: unknown) => (feil instanceof FinnesIkke ? { finnes: false } : Promise.reject(feil)),
-      ),
-    [fagmiljo.id],
-  )
-  const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo.id)
+  const { tilstand, hentPaNytt } = useGrunnlag(fagmiljo.id)
 
   const finnesIkke = tilstand.status === 'klar' && !tilstand.data.finnes
   useEffect(() => {

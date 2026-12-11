@@ -268,13 +268,31 @@ kjøringen uten at passordet skrives inn.
   rutenettet), dagens kontur i uka når i dag er siste viste dag (med og uten
   aktivitetsraden, kontrollert i pikslene) og datopillen ved peker og fokus
   i lyst og mørkt tema, og smal skjerm med berøring og større skrift. Samme
-  syntetiske Sandkasse som over. Dagens dato settes i nettleseren (fredag og
-  søndag i inneværende uke). Et testmiljø har bare syntetiske medarbeidere
+  syntetiske Sandkasse som over. Profilbildet i måneden prøves på
+  referentpiller, siden måneden bare viser de fremhevede oppgavene med navn
+  (#843, #889). Dagens dato settes i nettleseren (fredag og
+  søndag i inneværende uke). Står den foran den virkelige dagen, ser
+  innloggingen ut til å være utløpt, og står den etter, gjelder databasens
+  dag; derfor er E4 for fredag bare grønn på en fredag og E4 for søndag bare
+  på en søndag (#889). Et testmiljø har bare syntetiske medarbeidere
   uten konto, så profilbildet er et tegnet bilde lastet opp til den
   syntetiske kontoen `qa-bilde-vera`, og nettleseren får stien til det for
   Alma Berg i svaret fra `personal_grunnlag`. Statusene den legger inn og
   bildet fjernes før og etter. `QA_SKJERMBILDER=<mappe>` lagrer
   skjermbildene, `QA_PUNKT=E4` kjører bare punktene som begynner slik.
+- `npx vite-node src/__tests__/qa/personallasting.ts` er
+  nettleserkontrollen av innlastingen og mellomlageret (#898, LA1–LA4,
+  `docs/personal.md` §8.7): kalenderen vises igjen med en gang etter
+  forsiden, uten «Henter kalenderen» og uten nye kall etter månedene eller
+  forløpene, og tidslinjen står der den sto når en annens endring hentes i
+  bakgrunnen; en egen endring står med en gang i «Dagen i dag» mens alle
+  kall til personalfunksjonene holdes igjen i 4 s; «Vis som» Alma og
+  tilbake henter kalenderen for den nye visningen; og en oppdatering som
+  feiler, lar «Dagen i dag» stå med den rolige beskjeden og «Prøv igjen», i
+  lyst og mørkt tema. Sidene byttes med adressen inne i appen, som et klikk,
+  så mellomlageret i minnet står. Samme syntetiske Sandkasse som over;
+  registreringene fra i dag og utover fjernes før og etter.
+  `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/personaltidslinjenettleser.ts` er
   nettleserkontrollen av tidslinjen (#894, TL1–TL6,
   `docs/personal-design.md` §4): årstallet i hjørnet, januar med årstallet
