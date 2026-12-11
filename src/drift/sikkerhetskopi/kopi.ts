@@ -83,6 +83,7 @@ import {
 } from './manifest'
 import {
   FASTE_INNSTILLINGER,
+  DELORDEN,
   delplanSql,
   delteTabellerSql,
   henteskript,
@@ -721,7 +722,9 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
 
     settTrinn('kopien: tabellene som deles')
     const utelatt = krevUtelatte(valg.dbUrl, bilde.navn)
-    const delte = sporring<DeltTabell>(valg.dbUrl, delteTabellerSql(EGNE_SKJEMAER_SQL, utelatt), bilde.navn)
+    const delte = sporring<DeltTabell>(valg.dbUrl, delteTabellerSql(EGNE_SKJEMAER_SQL, utelatt, DELORDEN), bilde.navn)
+    const utenOrden = Object.keys(DELORDEN).filter((navn) => !delte.some((t) => t.tabell === navn && t.orden?.length))
+    if (utenOrden.length) logg(`rekkefølgen i DELORDEN gjelder ikke (tabellen eller kolonnene finnes ikke, eller kan være tomme); deles etter nøkkelen: ${utenOrden.join(', ')}`)
 
     settTrinn('kopien: struktur, data og historikk')
     logg(`forsøk ${forsok}: tar struktur, data og historikk i øyeblikksbildet ${bilde.navn}`)

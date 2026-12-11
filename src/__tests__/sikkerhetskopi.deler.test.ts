@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { holdOyeblikksbilde, sporring, utelattReferanseSql } from '../drift/sikkerhetskopi/kopi'
-import { DELMAL, delplanSql, delteTabellerSql, henteskript, nyeBiter, sekvensSql, tilbakeskript, type Bit, type DeltTabell, type Sekvens } from '../drift/sikkerhetskopi/deler'
+import { DELMAL, DELORDEN, delplanSql, delteTabellerSql, henteskript, nyeBiter, sekvensSql, tilbakeskript, type Bit, type DeltTabell, type Sekvens } from '../drift/sikkerhetskopi/deler'
 import { EGNE_SKJEMAER_SQL, UTELATTE_TABELLER } from '../drift/sikkerhetskopi/manifest'
 import { FINGERAVTRYKK_SQL } from '../drift/sikkerhetskopi/tilpasninger'
 import { psql, SERVER, slettDatabaser, url } from './hjelp/ektepostgres'
@@ -45,10 +45,10 @@ describe.skipIf(!SERVER)('kopien i deler (ekte Postgres)', () => {
   const utelatt = ['public.direktemeldinger']
 
   /** Planen for alle delte tabeller i ett øyeblikksbilde, og bitene hentet til filer. */
-  async function ta(hent: boolean) {
+  async function ta(hent: boolean, orden: Record<string, string[]> = {}) {
     const bilde = await holdOyeblikksbilde(url(kilde))
     try {
-      const delte = sporring<DeltTabell>(url(kilde), delteTabellerSql(EGNE_SKJEMAER_SQL, utelatt), bilde.navn)
+      const delte = sporring<DeltTabell>(url(kilde), delteTabellerSql(EGNE_SKJEMAER_SQL, utelatt, orden), bilde.navn)
       const plan = delte.flatMap((t) => sporring<Bit>(url(kilde), delplanSql(t), bilde.navn).map((b) => ({ t, b })))
       const sekvenser = sporring<Sekvens>(url(kilde), delte.flatMap((t) => t.sekvenser).map(sekvensSql).join(' union all '), bilde.navn)
       const filer = plan.map((p, i) => ({ ...p, fil: join(mappe, `${Date.now()}-${i}.copy`) }))
@@ -128,6 +128,38 @@ describe.skipIf(!SERVER)('kopien i deler (ekte Postgres)', () => {
     expect(etter.filter((i) => for_.includes(i)).length).toBeGreaterThanOrEqual(for_.length - 3)
   }, 60_000)
 
+  it('deler i rekkefølgen fra DELORDEN når kolonnene finnes og ikke kan være tomme, legger tilbake likt og lar de andre tabellene være som før', async () => {
+    const orden = { 'public.revisjoner': ['laget'], 'public.par': ['finnes_ikke'] }
+    const uten = await ta(false)
+    const med = await ta(true, orden)
+    const rev = med.delte.find((t) => t.tabell === 'public.revisjoner')!
+    expect(rev.orden).toEqual([{ navn: 'laget', type: 'timestamp with time zone' }])
+    // En kolonne som ikke finnes, gir nøkkelens rekkefølge, og de samme bitene som før.
+    expect(med.delte.find((t) => t.tabell === 'public.par')!.orden).toEqual([])
+    const identiteter = (p: typeof med.plan, tabell: string) => p.filter((x) => x.t.tabell === tabell).map((x) => x.b.identitet)
+    expect(identiteter(med.plan, 'public.par')).toEqual(identiteter(uten.plan, 'public.par'))
+    // Rekkefølgen inngår i identiteten.
+    expect(identiteter(med.plan, 'public.revisjoner').filter((i) => identiteter(uten.plan, 'public.revisjoner').includes(i))).toEqual([])
+    expect(med.plan.find((p) => p.t.tabell === 'public.revisjoner')!.b.fra).toHaveLength(2)
+
+    const mal2 = `${mal}_orden`
+    psql('postgres', `create database ${mal2};`)
+    try {
+      psql(mal2, STRUKTUR)
+      kjorPsql(mal2, tilbakeskript(med.filer.map((f) => ({ tabell: f.t.tabell, kolonner: f.t.kolonner, fil: f.fil })), med.sekvenser))
+      for (const t of ['public.revisjoner', 'public.par']) expect(sum(mal2, t)).toBe(sum(kilde, t))
+    } finally {
+      slettDatabaser([mal2])
+    }
+
+    // En ny rad med det eldste tidspunktet havner i den første biten i tidsrekkefølge, ikke i den siste.
+    const nr = (p: typeof med.plan) => new Map(p.filter((x) => x.t.tabell === 'public.revisjoner').map((x) => [x.b.identitet, x.b.nr]))
+    const for_ = nr(med.plan)
+    psql(kilde, "insert into public.revisjoner (tekst, laget) values ('eldst', timestamptz '2020-01-01')")
+    const etter = nr((await ta(false, orden)).plan)
+    expect([...etter].filter(([i]) => !for_.has(i)).map(([, n]) => n)).toEqual([0])
+  }, 60_000)
+
   it('regner ikke den midlertidige innloggingsrollen kopijobben får, med medlemskap og innstilling, som en tilpasning', () => {
     const rolle = `cli_login_test_${process.pid}`
     const gruppe = `ousfar_test_gruppe_${process.pid}`
@@ -168,6 +200,9 @@ describe('det som ikke tas med, i databasen migrasjonene bygger', () => {
       expect(delte).toContain('public.direktesamtaler')
       expect(delte).toContain('public.direktesamtale_status')
       for (const t of Object.keys(UTELATTE_TABELLER)) expect(delte).not.toContain(t)
+      // Rekkefølgen i DELORDEN gjelder for hver tabell der, så en endret kolonne merkes her og ikke først i natt.
+      const ordnet = await rader<{ tabell: string; orden: { navn: string }[] }>(delteTabellerSql(EGNE_SKJEMAER_SQL, Object.keys(UTELATTE_TABELLER), DELORDEN))
+      for (const [t, kolonner] of Object.entries(DELORDEN)) expect(ordnet.find((r) => r.tabell === t)?.orden.map((k) => k.navn), t).toEqual(kolonner)
     } finally {
       await db.close()
     }

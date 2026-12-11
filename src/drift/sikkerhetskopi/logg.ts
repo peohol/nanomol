@@ -106,7 +106,7 @@ export function avsluttMedFeil(feil: unknown): never {
     if (feil instanceof Stopp && typeof feil.cause === 'string') console.error(feil.cause)
     process.exit(1)
   }
-  const linje = `Sikkerhetskopien stoppet i trinnet «${trinn}»: ${feiltekst(feil)}.`
+  const linje = `Sikkerhetskopien stoppet i trinnet «${trinn}»: ${feiltekst(feil).replace(/\.$/, '')}.`
   const sted = feil instanceof Stopp ? '' : kodested(feil)
   const detaljer = feil instanceof OffentligStopp ? '' : `${sted ? ` Kodested: ${sted}.` : ''} Detaljene står ikke i den offentlige loggen.`
   try {

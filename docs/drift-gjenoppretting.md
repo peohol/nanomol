@@ -255,6 +255,18 @@ egne tabeller med primærnøkkel i **biter** på databasens side
   `radens størrelse / 2 MiB`, avgjort av en hash av nøkkelen alene. Grensene
   avhenger bare av radene selv, så en ny, endret eller slettet rad endrer bare
   biten den ligger i.
+- Noen tabeller sorteres først etter andre kolonner (`DELORDEN`): nøkkelen
+  er ofte en tilfeldig uuid, så dagens endringer ellers spres over nesten hver
+  bit i tabellen. Revisjonene og kommentarene sorteres etter tidspunktet (de
+  legges bare til, så dagens nye havner i den siste biten), innholdselementene
+  etter siden (de endres side for side). Målt mot produksjonen 11.12.2026:
+  revisjonene gikk fra 26 til 2 MB hentet per døgn, innholdselementene fra 26
+  til 4 MB og kommentarene fra 8 til 1 MB. Mindre biter hjalp lite (endringene
+  er for spredt) og ville gitt mange flere filer og kall. Rekkefølgen inngår i
+  identiteten. Finnes ikke kolonnene, eller kan de være tomme, deles tabellen
+  etter nøkkelen, og loggen sier fra; testene på databasen migrasjonene bygger
+  sjekker at hver tabell i `DELORDEN` har kolonnene. Referansekoblingene
+  (om lag 10 MB per døgn) har ingen kolonne for siden og deles etter nøkkelen.
 - Hver bit får en identitet: sha256 av formatet, tabellen, kolonnene og
   sha256 av hver rad, regnet ut i databasen i det samme øyeblikksbildet som
   resten av kopien. Bare identitetene går over nettet.
