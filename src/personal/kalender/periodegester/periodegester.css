@@ -304,12 +304,25 @@
 }
 
 /* --- Pekeren ----------------------------------------------------------------------------------- */
-.tidslinje__ramme[data-periodepeker='grip'] tr[data-periodegester] .celle {
+/*
+ * Pekeren viser nøyaktig det et drag fra punktet gjør (#892): rammen får gesten i `data-periodepeker`
+ * (`treffVed` i Periodegester.tsx), og alt inni cellene arver cellens peker. Ikonet og «Til stede» har
+ * ellers en egen hånd fra én-dags-flyttingen, som ikke gjelder i radene med gestene.
+ */
+.tidslinje__ramme tr[data-periodegester] .celle * {
+  cursor: inherit;
+}
+
+.tidslinje__ramme[data-periodepeker='flytt'] tr[data-periodegester] .celle {
   cursor: grab;
 }
 
-.tidslinje__ramme[data-periodepeker='kant'] tr[data-periodegester] .celle {
+.tidslinje__ramme:is([data-periodepeker='start'], [data-periodepeker='slutt']) tr[data-periodegester] .celle {
   cursor: ew-resize;
+}
+
+.tidslinje__ramme[data-periodepeker='markering'] tr[data-periodegester] .celle {
+  cursor: cell;
 }
 
 :root[data-periodegest] {

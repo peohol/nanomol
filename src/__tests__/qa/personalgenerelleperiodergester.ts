@@ -14,6 +14,9 @@
  *   statusvalget med datoene; Esc endrer ingenting; et vanlig klikk åpner
  *   boblen for dagen.
  * - GP5d autorulling ved kanten av rutenettet.
+ * - GP5f musepekeren viser det et drag gjør (#892): piksel for piksel over en
+ *   enkeltdag, en periode og tomme celler er pekeren under musen (hånd, ⟷,
+ *   cellemarkør eller vanlig) den samme som gesten et drag derfra begynner.
  * - GP5e en periode med ulik merknad og klokkeslett per dag flyttes over sin
  *   gamle plass, uten revisjonskonflikt, og opplysningene følger dagene (#884).
  * - GP5g over årsskiftet i tidslinjen: årsskiftelinjen, slutten dras inn i det
@@ -289,6 +292,65 @@ try {
     await vent(400)
     krev(dagene(NAVN.ida, d(2), d(9)) === ',,,,,,,', 'markeringen endret noe')
     return `${perioder(NAVN.henrik)}; ${underveis.replace(/\s+/g, ' ')}`
+  })
+
+  await gpunkt('GP5f pekeren viser det et drag gjør, piksel for piksel (#892)', async () => {
+    // Midt i vinduet, så ingen kantrulling flytter rutenettet underveis: en enkeltdag og en periode på tre dager.
+    const fra = dag(49)
+    registrer(NAVN.ida, addDays(fra, 1), 'hjemmekontor')
+    for (const n of [3, 4, 5]) registrer(NAVN.ida, addDays(fra, n), 'forskning')
+    await admin.reload()
+    await tilVisning(admin, 'l', fra)
+    await celle(admin, NAVN.ida, addDays(fra, 3)).first().evaluate((el: HTMLElement) => el.scrollIntoView({ block: 'center', inline: 'center' }))
+    await vent(400)
+    // Klikket etter et avbrutt trykk skal ikke åpne boblen i radene; bare under denne prøven.
+    await admin.evaluate(() => {
+      const w = window as Window & { __stoppKlikk?: (e: Event) => void }
+      w.__stoppKlikk = (e: Event) => {
+        if (!(e.target instanceof Element) || !e.target.closest('tr[data-periodegester]')) return
+        e.stopPropagation()
+        e.preventDefault()
+      }
+      window.addEventListener('click', w.__stoppKlikk, true)
+    })
+    const pekerGest: Record<string, string> = { grab: 'flytt', 'ew-resize': 'kant', cell: 'markering' }
+    const a = (await celle(admin, NAVN.ida, fra).first().boundingBox())!
+    const z = (await celle(admin, NAVN.ida, addDays(fra, 6)).first().boundingBox())!
+    const y = a.y + a.height / 2
+    const avvik: string[] = []
+    const flervalg = admin.getByRole('button', { name: /Velg flere/ }).first()
+    /** Pekeren og draget i hvert punkt; gir gestene draget begynte. */
+    const sveip = async (fra: number, til: number, steg: number, hva: string) => {
+    const gester = new Set<string>()
+    for (let x = fra; x < til; x += steg) {
+      await admin.mouse.move(x, y + 1)
+      await admin.mouse.move(x, y)
+      const peker = await admin.evaluate(([px, py]: number[]) => getComputedStyle(document.elementFromPoint(px!, py!)!).cursor, [x, y])
+      await admin.mouse.down()
+      await admin.mouse.move(x, y + 3)
+      await admin.mouse.move(x, y + 7)
+      const gest = await admin.evaluate(() => document.documentElement.getAttribute('data-periodegest') ?? '')
+      await admin.evaluate(() => window.dispatchEvent(new Event('blur')))
+      await admin.mouse.up()
+      const viser = pekerGest[peker] ?? ''
+      const gjor = gest === 'start' || gest === 'slutt' ? 'kant' : gest
+      gester.add(gjor)
+      if (viser !== gjor) avvik.push(`${hva} ${x - Math.round(a.x)} px: pekeren ${peker}, draget ${gest || 'ingenting'}`)
+    }
+    return gester
+    }
+    const sett = await sveip(Math.round(a.x), z.x + z.width, 2, '')
+    // Med «Velg flere» på gjør et drag ingenting: da står heller ingen hånd, ⟷ eller cellemarkør (#892).
+    await flervalg.click()
+    await innen(3_000, '«Velg flere» på', () => admin.locator('[aria-selected]').count().then((n: number) => n > 0))
+    const iFlervalg = await sveip(Math.round(a.x), z.x + z.width, 6, 'Velg flere:')
+    await flervalg.click()
+    await vent(300)
+    krev([...iFlervalg].join() === '', `draget gjorde noe i «Velg flere»: ${[...iFlervalg].join(', ')}`)
+    await admin.evaluate(() => window.removeEventListener('click', (window as Window & { __stoppKlikk?: (e: Event) => void }).__stoppKlikk!, true))
+    krev(avvik.length === 0, `pekeren og draget er ulike: ${avvik.slice(0, 8).join('; ')}`)
+    krev(['flytt', 'kant', 'markering'].every((g) => sett.has(g)), `ikke alle gestene ble prøvd: ${[...sett].join(', ')}`)
+    return `${[...sett].join(', ')} uten avvik`
   })
 
   await gpunkt('GP5d autorulling ved kanten', async () => {

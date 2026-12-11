@@ -11,6 +11,9 @@
  * - Et vanlig klikk åpner fortsatt boblen: en gest begynner først når musen er
  *   flyttet forbi terskelen (`TRYKK.draTerskel`), og klikket etter en gest går
  *   ikke videre til cellen.
+ * - Musepekeren viser nøyaktig det et drag fra punktet gjør (#892): den samme
+ *   avgjørelsen (`treffVed`) gir både gesten ved trykket og rammens
+ *   `data-periodepeker`, og den regnes ut på nytt når det under musen endres.
  * - Forhåndsvisningen er planen fra del B (`forhandsvis`), regnet på nytt bare
  *   når datoene under pekeren endres, og endrer aldri data: den løftede pillen
  *   (gjennomsiktig, over rutenettet), den stiplede opprinnelige plassen,
@@ -72,6 +75,9 @@ export function useFinPeker(): boolean {
   }, [])
   return fin
 }
+
+/** Tastene som avgjør om et trykk er klikkvalget (Shift, Ctrl/Cmd, Alt) i stedet for en gest. */
+type Taster = Pick<MouseEvent, 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>
 
 /** Et rektangel i rammens innhold (rullet med), i px. */
 interface Boks {
@@ -183,6 +189,8 @@ export function Periodegester({
   const [hover, settHover] = useState<Hover | null>(null)
   /** Hovet slik lytterne ser det, så samme periode ikke tegnes på nytt ved hver bevegelse. */
   const hovret = useRef<Hover | null>(null)
+  /** Regner ut pekeren og hovet på nytt der musen står (satt av lytterne). */
+  const oppfrisk = useRef<() => void>(undefined)
   const indeks = useMemo(() => new Map(dager.map((d, i) => [d, i])), [dager])
 
   // Det gjeldende, for lytterne.
@@ -347,6 +355,7 @@ export function Periodegester({
       if (!behold) {
         fjernMerking()
         settVis(null)
+        oppfrisk.current?.()
       }
     }
 
@@ -458,29 +467,49 @@ export function Periodegester({
       rulling = window.setInterval(rull, KANTRULLING.intervallMs)
     }
 
-    /** Hva et trykk her begynner, eller `null` (vanlig klikk, flytting fra før, eller ingenting). */
-    const gestVed = (e: PointerEvent): Trykk | null => {
-      const c = cellenVed(e.target)
-      if (!c) return null
+    /**
+     * Kan en gest begynne nå? Ikke med en tast holdt nede (klikkvalget), i flervalg («Velg flere»), mens
+     * D viser en dialog, mens rammen zoomes, mens noe annet dras, eller mens et slipp venter.
+     */
+    const ledig = (taster: Taster): boolean =>
+      !(taster.shiftKey || taster.ctrlKey || taster.metaKey || taster.altKey) &&
+      !aktiv &&
+      !venter &&
+      !live.current.innganger.opptatt &&
+      !live.current.ctx.flervalg &&
+      !f.hasAttribute('data-zoomer') &&
+      !document.documentElement.hasAttribute('data-drar')
+
+    /**
+     * Hvilken gest et trykk i punktet begynner, eller `null` (vanlig klikk, eller ingenting å dra).
+     * Den eneste avgjørelsen: både trykket og pekeren (`visPeker`) bruker den, så pekeren viser
+     * nøyaktig det et drag derfra gjør (#892).
+     */
+    const treffVed = (mal: EventTarget | null, clientX: number, taster: Taster): Omit<Trykk, 'start' | 'id'> | null => {
+      if (!ledig(taster)) return null
       const { ctx: k, celle: cl } = live.current
+      const c = cellenVed(mal)
+      if (!c) return null
       const grepet = perioden(c.person, c.dag)
       if (grepet) {
         const p = grepet.periode
         const boks = spenn(c.person, p.fra, p.til)
-        const kantTreff = boks ? handtakVed(innholdX(e.clientX), { venstre: boks.x, hoyre: boks.x + boks.b }, handtakene(p)) : null
+        const kantTreff = boks ? handtakVed(innholdX(clientX), { venstre: boks.x, hoyre: boks.x + boks.b }, handtakene(p)) : null
         const art: Gestart | null = kantTreff ?? (p.til ? 'flytt' : null)
-        return art ? { art, person: c.person, dag: c.dag, grepet, start: { x: e.clientX, y: e.clientY }, id: e.pointerId } : null
+        return art ? { art, person: c.person, dag: c.dag, grepet } : null
       }
       const person = k.folk.find((x) => x.id === c.person)
       if (!person || k.bareLese(c.person)) return null
       const info = cl(person, c.dag)
-      return info.type === 'tilstede' || info.type === 'fri' ? { art: 'markering', person: c.person, dag: c.dag, start: { x: e.clientX, y: e.clientY }, id: e.pointerId } : null
+      return info.type === 'tilstede' || info.type === 'fri' ? { art: 'markering', person: c.person, dag: c.dag } : null
+    }
+    const gestVed = (e: PointerEvent): Trykk | null => {
+      const t = treffVed(e.target, e.clientX, e)
+      return t ? { ...t, start: { x: e.clientX, y: e.clientY }, id: e.pointerId } : null
     }
 
     const ned = (e: PointerEvent) => {
-      if (e.button !== 0 || e.pointerType === 'touch' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
-      if (aktiv || venter || live.current.innganger.opptatt || live.current.ctx.flervalg) return
-      if (f.hasAttribute('data-zoomer') || document.documentElement.hasAttribute('data-drar')) return
+      if (e.button !== 0 || e.pointerType === 'touch') return
       trykk = gestVed(e)
     }
     const beveg = (e: PointerEvent) => {
@@ -524,6 +553,7 @@ export function Periodegester({
         venter = false
         fjernMerking()
         settVis(null)
+        oppfrisk.current?.()
       }
       // Vakten: står periodeflyten uten dialog og uten lagring mens løftet ikke er avgjort,
       // fjernes forhåndsvisningen likevel; gestene skal aldri bli hengende etter et slipp.
@@ -542,6 +572,12 @@ export function Periodegester({
     const avbryt = () => {
       if (aktiv || trykk) rydd()
     }
+    /** En tast som trykkes ned eller slippes, endrer hva et trykk her gjør (klikkvalget med Shift/Ctrl). */
+    const tasteskifte = (e: KeyboardEvent) => {
+      if (!['Shift', 'Control', 'Meta', 'Alt'].includes(e.key)) return
+      husk(e)
+      oppfrisk.current?.()
+    }
     const tast = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && (aktiv || trykk)) {
         e.preventDefault()
@@ -557,25 +593,38 @@ export function Periodegester({
       }
     }
 
-    // Hovet: håndtakene på perioden under pekeren, og pekerens form (grip, kant).
-    const sveve = (e: PointerEvent) => {
-      if (aktiv || trykk || venter || e.pointerType === 'touch') return
-      const c = cellenVed(e.target)
-      const g = c ? perioden(c.person, c.dag) : null
-      if (!c || !g) {
-        delete f.dataset.periodepeker
+    /** Siste kjente posisjon for musen over rammen, så pekeren kan regnes ut på nytt uten en bevegelse. */
+    let sist: { x: number; y: number } | null = null
+    /** Tastene som holdes nede, fra siste peker- eller tastehendelse. */
+    let taster: Taster = { shiftKey: false, ctrlKey: false, metaKey: false, altKey: false }
+    const husk = (e: Taster) => (taster = { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey })
+    const glem = () => {
+      delete f.dataset.periodepeker
+      hovret.current = null
+      settHover(null)
+    }
+
+    /**
+     * Pekerens form (`data-periodepeker` = gesten, se `treffVed`) og håndtakene på perioden under
+     * pekeren. Perioden på ubestemt tid får håndtakene selv om midten ikke kan dras.
+     */
+    const visPeker = (mal: EventTarget | null, clientX: number) => {
+      // Uten gester nå (flervalg, en dialog …) står verken peker eller håndtak: et drag gjør ingenting.
+      if (!ledig(taster)) return glem()
+      const t = treffVed(mal, clientX, taster)
+      if (t) f.dataset.periodepeker = t.art
+      else delete f.dataset.periodepeker
+      const c = cellenVed(mal)
+      const g = c ? (t?.grepet ?? perioden(c.person, c.dag)) : null
+      const p = g?.periode
+      const boks = c && p ? spenn(c.person, p.fra, p.til) : null
+      if (!c || !p || !boks) {
         hovret.current = null
         settHover(null)
         return
       }
-      const p = g.periode
-      const boks = spenn(c.person, p.fra, p.til)
-      if (!boks) return
-      const { dager: ds } = live.current
-      const har = handtakene(p)
-      const kant = handtakVed(innholdX(e.clientX), { venstre: boks.x, hoyre: boks.x + boks.b }, har)
-      f.dataset.periodepeker = kant ? 'kant' : p.til ? 'grip' : ''
       if (hovret.current?.person === c.person && hovret.current.fra === p.fra && hovret.current.til === p.til && hovret.current.boks.x === boks.x && hovret.current.boks.b === boks.b && hovret.current.boks.y === boks.y) return
+      const { dager: ds } = live.current
       const forlop = live.current.ctx.forlop(c.person, c.dag) as Forlopet | undefined
       const unntak = new Set(forlop?.unntak ?? [])
       const fragmenter: Boks[] = []
@@ -586,14 +635,28 @@ export function Periodegester({
           if (b) fragmenter.push(b)
         }
       }
-      hovret.current = { person: c.person, fra: p.fra, til: p.til, boks, ...har, fragmenter }
+      hovret.current = { person: c.person, fra: p.fra, til: p.til, boks, ...handtakene(p), fragmenter }
       settHover(hovret.current)
     }
+    /** Pekeren der musen står nå: etter en gest, et slipp eller en ny tegning endres det under den uten en bevegelse. */
+    oppfrisk.current = () => {
+      if (aktiv || trykk || venter || !sist) return
+      const el = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(sist.x, sist.y) : null
+      if (el && f.contains(el)) visPeker(el, sist.x)
+      else glem()
+    }
+
+    const sveve = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
+      sist = { x: e.clientX, y: e.clientY }
+      husk(e)
+      if (aktiv || trykk || venter) return
+      visPeker(e.target, e.clientX)
+    }
     const ut = () => {
+      sist = null
       if (aktiv) return
-      delete f.dataset.periodepeker
-      hovret.current = null
-      settHover(null)
+      glem()
     }
 
     f.addEventListener('pointerdown', ned)
@@ -604,9 +667,12 @@ export function Periodegester({
     window.addEventListener('pointercancel', avbryt)
     window.addEventListener('blur', avbryt)
     window.addEventListener('keydown', tast, true)
+    window.addEventListener('keydown', tasteskifte)
+    window.addEventListener('keyup', tasteskifte)
     window.addEventListener('click', klikk, true)
     return () => {
       clearInterval(vakt)
+      oppfrisk.current = undefined
       rydd()
       delete f.dataset.periodepeker
       f.removeEventListener('pointerdown', ned)
@@ -617,15 +683,21 @@ export function Periodegester({
       window.removeEventListener('pointercancel', avbryt)
       window.removeEventListener('blur', avbryt)
       window.removeEventListener('keydown', tast, true)
+      window.removeEventListener('keydown', tasteskifte)
+      window.removeEventListener('keyup', tasteskifte)
       window.removeEventListener('click', klikk, true)
     }
   }, [ramme, td, iRammen, spenn, perioden, merk, fjernMerking])
 
-  // Hovet hører til tegningen det ble målt i: en ny tegning (ny dag, zoom) fjerner det til neste bevegelse.
+  // Hovet hører til tegningen det ble målt i: en ny tegning (ny dag, zoom) måler det på nytt der musen står.
   useEffect(() => {
     hovret.current = null
     settHover(null)
+    oppfrisk.current?.()
   }, [dager])
+  // Nye data (en lagring, en annens endring), «Velg flere» av eller på, eller en dialog fra D som åpnes
+  // eller lukkes: pekeren viser det et drag gjør nå, ikke det det gjorde før.
+  useEffect(() => oppfrisk.current?.(), [ctx, celle, innganger.opptatt])
 
   return (
     <div className="periodegester" aria-hidden={vis ? undefined : true}>
