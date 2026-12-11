@@ -18,8 +18,9 @@
  *   den av og på.
  * - Uke og tidslinje fyller høyden med radene (`tilpass`, per visning, huskes på enheten)
  *   til radhøyden justeres for hånd: i håndtaket nederst eller ved å dra i
- *   navnekolonnen (`tidslinjeskala.tsx`). «Tilpass radhøyden» i skuffen slår
- *   det på igjen.
+ *   navnekolonnen (`tidslinjeskala.tsx`), og aldri lavere enn at tabellen
+ *   fyller høyden (#910). «Tilpass radhøyden» i skuffen slår det på igjen.
+ * - Dag og måned står i full høyde og ruller i flaten (`kalender.css`, #910).
  */
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useBevart } from '../../oppdatering/Bevaring'

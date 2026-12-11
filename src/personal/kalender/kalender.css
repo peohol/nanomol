@@ -656,6 +656,20 @@
   padding: var(--rom-4) var(--rom-5) calc(var(--rom-7) + env(safe-area-inset-bottom, 0px));
 }
 
+/* Innholdet står i full høyde og ruller i flaten. Uten dette krymper flex-boksen månedens ramme (`overflow: hidden`
+   for hjørnene gir den minstehøyde 0), og dagene klemmes sammen og klippes (#910). */
+.kalender[data-fullside]:is([data-visning='dag'], [data-visning='maned']) > .kal__flate > * {
+  flex-shrink: 0;
+}
+
+/* Månedens rutenett på bred flate fyller høyden: ukene deler den ledige plassen likt, ukedagene står i sin høyde. */
+@media not all and (max-width: 47.5em) {
+  .kalender[data-fullside] .kal__flate > .maned {
+    flex-grow: 1;
+    grid-template-rows: min-content;
+  }
+}
+
 /* Uke og tidslinje: rutenettet fyller flaten og ruller selv begge veier; overskriftene står fast med `sticky`. */
 .kalender[data-fullside] :is(.tidslinje, .rutenett-flate) {
   display: flex;

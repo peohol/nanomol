@@ -143,8 +143,8 @@ export function Tidslinje({
   // Navnekolonnen er bare så bred som nødvendig; den faste månedsoverskriften og rullingen til en dato starter til høyre for den.
   const { ramme, hjorne } = useNavnekolonne()
   const hode = useRef<HTMLTableSectionElement>(null)
-  // I fullsidevisningen (#902) fyller radene høyden til radhøyden justeres for hånd, som huskes for seg; ellers ruller
-  // siden loddrett, og overskriftene følger med (`useFastHode`).
+  // I fullsidevisningen (#902) fyller radene høyden til radhøyden justeres for hånd, som huskes for seg, og blir aldri
+  // lavere enn det (#910); ellers ruller siden loddrett, og overskriftene følger med (`useFastHode`).
   const fullside = useFullside()
   const vanligHoyde = useSkala(RADHOYDE)
   const fullHoyde = useSkala(RADHOYDE_FULLSIDE)
@@ -154,7 +154,7 @@ export function Tidslinje({
     lagreRadhoyde(ny)
     if (fullside.aktiv) fullside.settTilpass(false)
   }
-  useTilpassetHoyde(ramme, RADHOYDE_FULLSIDE, fullside.aktiv && fullside.tilpass, radhoyde)
+  useTilpassetHoyde(ramme, RADHOYDE_FULLSIDE, fullside.aktiv, fullside.tilpass ? null : radhoyde, radhoyde)
   useNavnezoom(ramme, RADHOYDE_FULLSIDE, fullside.aktiv, settRadhoyde)
   useFastHode(ramme, !fullside.aktiv)
   const [kolonnebredde, settKolonnebredde] = useSkala(KOLONNEBREDDE)

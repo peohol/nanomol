@@ -35,14 +35,15 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
   const { ramme, hjorne } = useNavnekolonne()
   usePilleslutter(ramme)
   // I vanlig visning ruller siden loddrett, og overskriftene følger med; i fullsidevisningen fyller radene høyden til
-  // radhøyden justeres for hånd (i navnekolonnen eller håndtaket nederst), som huskes på enheten (#902).
+  // radhøyden justeres for hånd (i navnekolonnen eller håndtaket nederst), som huskes på enheten (#902), og blir aldri
+  // lavere enn det (#910).
   const fullside = useFullside()
   const [hoyde, lagreHoyde] = useSkala(UKEHOYDE)
   const settHoyde = (ny: number) => {
     lagreHoyde(ny)
     fullside.settTilpass(false)
   }
-  useTilpassetHoyde(ramme, UKEHOYDE, fullside.aktiv && fullside.tilpass, fullside.aktiv ? hoyde : null)
+  useTilpassetHoyde(ramme, UKEHOYDE, fullside.aktiv, fullside.tilpass ? null : hoyde, fullside.aktiv ? hoyde : null)
   useNavnezoom(ramme, UKEHOYDE, fullside.aktiv, settHoyde)
   useFastHode(ramme, !fullside.aktiv)
   const stilling = new Map(state.categories.map((c) => [c.id, c.short]))

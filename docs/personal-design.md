@@ -592,7 +592,8 @@ aldri to loddrette rulleområder inni hverandre.
   kalenderen over hele nettleservinduet eller PWA-en: toppmenyen, fanene,
   «Vis som» og sidens marger er borte, rutenettet står kant til kant, og
   bare kalenderflaten ruller (uke og tidslinje i rammen, dag og måned i
-  flaten). Visningen, datoen, filtrene, tidslinjens posisjon og zoom står
+  flaten). Dag og måned står i full høyde og klemmes aldri sammen (#910);
+  på bred flate fyller månedens uker høyden når hele måneden får plass. Visningen, datoen, filtrene, tidslinjens posisjon og zoom står
   når den slås av og på. Resten av appen kan ikke nås med tastaturet imens.
 - **Listen** øverst, i toppmenyens materiale (halvgjennomsiktig med
   uskarphet), på én rad: Forrige/Neste, I dag og tittelen til venstre;
@@ -615,8 +616,11 @@ aldri to loddrette rulleområder inni hverandre.
   høyden så tabellen når helt ned til bunnen, med overskriftene,
   aktivitetsraden og rullefeltet regnet med. Minste høyde er
   standardhøyden (tidslinjen 1,75 rem, uka 3,25 rem); får ikke alle plass,
-  ruller rutenettet loddrett. Tilpasningen gjelder til radhøyden justeres
-  for hånd, og «Tilpass radhøyden» i skuffen slår den på igjen; valget
+  ruller rutenettet loddrett. Radene kan gjøres høyere for hånd, men
+  aldri lavere enn at tabellen fyller høyden, så det aldri blir luft under
+  den (Peder 11.12.2026, #910): navnekolonnen og håndtaket stopper der, og
+  en lagret lavere høyde, færre rader eller et høyere vindu gir det samme.
+  Tilpasningen gjelder til radhøyden justeres for hånd, og «Tilpass radhøyden» i skuffen slår den på igjen; valget
   gjelder hver visning for seg, så en høyde valgt i uka lar tidslinjen
   fortsatt fylle høyden. Den
   manuelle høyden i fullsidevisningen huskes for seg (opptil åtte ganger

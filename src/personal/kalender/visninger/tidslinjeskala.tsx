@@ -17,7 +17,7 @@
  * settes faktoren rett på rammen, så det store rutenettet ikke tegnes på nytt
  * for hver bevegelse; React får den ferdige verdien når draget slippes.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Kanthandtak, maalLengde } from '../../../components/Kanthandtak'
 import { meldPaaEscape } from '../escape'
 import { panorererNa } from '../panorering'
@@ -80,6 +80,12 @@ export const skalastil = (...par: [Skala, number][]): CSSProperties => Object.fr
 /** Setter faktoren rett på rammen, uten å tegne rutenettet på nytt. */
 export const settPaaRamme = (ramme: HTMLElement, s: Skala, verdi: number) => ramme.style.setProperty(s.variabel, String(verdi))
 
+/**
+ * Den minste faktoren radene i rammen kan få for hånd nå: i fullsidevisningen faktoren som fyller høyden
+ * (`data-fyll`, `useTilpassetHoyde`), så tabellen aldri blir lavere enn visningsområdet (#910); ellers skalaens.
+ */
+export const minsteFaktor = (r: HTMLElement | null, s: Skala): number => Math.max(s.minst, Number(r?.dataset.fyll) || 0)
+
 // --- Høyden ------------------------------------------------------------------------------------
 
 /**
@@ -124,11 +130,13 @@ export function Radhoydehandtak({
         const rader = r?.querySelectorAll('tbody tr').length ?? 0
         const rad = r ? maalLengde(r, basis, 'hoyde') : 0
         per.current = Math.max(1, rad * Math.min(DRAGRADER, Math.max(1, rader)))
-        // Fyller radene høyden (fullsidevisningen), begynner håndtaket der de står.
-        const naa = klemSkala(skala, r ? Number(r.style.getPropertyValue(skala.variabel)) || gjeldende.current : gjeldende.current)
-        return { lengde: naa * per.current, minst: skala.minst * per.current, mest: skala.mest * per.current }
+        // Fyller radene høyden (fullsidevisningen), begynner håndtaket der de står, og går ikke lavere.
+        const bunn = minsteFaktor(r, skala)
+        const mest = Math.max(skala.mest, bunn)
+        const naa = Math.min(mest, Math.max(bunn, r ? Number(r.style.getPropertyValue(skala.variabel)) || gjeldende.current : gjeldende.current))
+        return { lengde: naa * per.current, minst: bunn * per.current, mest: mest * per.current }
       }}
-      onEndre={(lengde) => ramme.current && settPaaRamme(ramme.current, skala, klemSkala(skala, lengde / per.current))}
+      onEndre={(lengde) => ramme.current && settPaaRamme(ramme.current, skala, Math.max(minsteFaktor(ramme.current, skala), klemSkala(skala, lengde / per.current)))}
       onFerdig={(lengde) => lagre(lengde / per.current)}
     />
   )
@@ -340,27 +348,42 @@ export function fyllFaktor(r: HTMLElement, s: Skala, start: number): number {
 }
 
 /**
- * Mens `aktiv`: radene i rammen fyller høyden, regnet på nytt når rammen eller antallet rader endres. Faktoren settes
- * rett på rammen; når tilpasningen slutter, settes `gjenopprett` tilbake (eller faktoren fjernes, med `null`).
+ * Mens `aktiv` (fullsidevisningen) er radene i rammen aldri lavere enn at tabellen fyller høyden, så det aldri blir luft
+ * under den (#910). Uten `valgt` fyller de høyden nøyaktig; en høyde `valgt` for hånd står, men aldri under fyllhøyden.
+ * Regnes på nytt når rammen, antallet rader eller `valgt` endres. Fyllhøyden står på rammen (`data-fyll`) som den
+ * minste høyden håndtaket og navnekolonnen kan gi (`minsteFaktor`). Når tilpasningen slutter, settes `gjenopprett`
+ * tilbake (eller faktoren fjernes, med `null`).
  */
-export function useTilpassetHoyde(ramme: RefObject<HTMLElement | null>, s: Skala, aktiv: boolean, gjenopprett: number | null) {
+export function useTilpassetHoyde(ramme: RefObject<HTMLElement | null>, s: Skala, aktiv: boolean, valgt: number | null, gjenopprett: number | null) {
   const tilbake = useRef(gjenopprett)
   tilbake.current = gjenopprett
+  const valgtNa = useRef(valgt)
+  valgtNa.current = valgt
+  const tilpassNa = useRef<() => void>(() => {})
   useEffect(() => {
     const r = ramme.current
     if (!r || !aktiv) return
     let bilde = 0
-    let faktor = Number(r.style.getPropertyValue(s.variabel)) || s.minst
+    let fyll = s.minst
     const tilpass = () => {
       bilde = 0
-      // Ikke mens radhøyden eller zoomen dras: da bestemmer hånden.
+      // Ikke mens radhøyden eller zoomen dras: da bestemmer hånden (innenfor `minsteFaktor`).
       if (r.dataset.navnezoom !== undefined || r.parentElement?.querySelector('.kanthandtak[data-drar]')) return
-      faktor = fyllFaktor(r, s, faktor)
+      // Målingen gjør radene lavere et øyeblikk; rullingen skal stå når en høyere valgt høyde settes tilbake.
+      const topp = r.scrollTop
+      fyll = fyllFaktor(r, s, fyll)
+      r.dataset.fyll = String(fyll)
+      const v = valgtNa.current
+      if (v !== null && v > fyll) {
+        settPaaRamme(r, s, v)
+        r.scrollTop = topp
+      }
     }
     const planlegg = () => {
       if (!bilde) bilde = requestAnimationFrame(tilpass)
     }
     tilpass()
+    tilpassNa.current = tilpass
     const storrelse = typeof ResizeObserver === 'function' ? new ResizeObserver(planlegg) : null
     storrelse?.observe(r)
     // Rader som kommer og går (filtre, «Borte hele uken», en ny medarbeider) og en ny tabell (vinduet i tidslinjen).
@@ -375,14 +398,18 @@ export function useTilpassetHoyde(ramme: RefObject<HTMLElement | null>, s: Skala
     const tabeller = new MutationObserver(() => (folg(), planlegg()))
     tabeller.observe(r, { childList: true })
     return () => {
+      tilpassNa.current = () => {}
       cancelAnimationFrame(bilde)
       storrelse?.disconnect()
       rader.disconnect()
       tabeller.disconnect()
+      delete r.dataset.fyll
       if (tilbake.current === null) r.style.removeProperty(s.variabel)
       else settPaaRamme(r, s, tilbake.current)
     }
   }, [ramme, s, aktiv])
+  // En ny valgt høyde (eller «Tilpass radhøyden»): med en gang, før skjermen tegnes, så den aldri står under fyllhøyden.
+  useLayoutEffect(() => tilpassNa.current(), [valgt])
 }
 
 // --- Vertikal zoom og panorering i navnekolonnen (fullsidevisningen, #902) ---------------------------
@@ -390,10 +417,13 @@ export function useTilpassetHoyde(ramme: RefObject<HTMLElement | null>, s: Skala
 /** Pikslene sidelengs som gjør radene e ganger høyere (høyre: høyere, venstre: lavere), som `ZOOMLENGDE` i tidsradene. */
 export const RADZOOMLENGDE = 150
 
-/** Faktoren etter et drag på `dx` px sidelengs fra `start`, innenfor skalaen (eller opp til `start`, når radene fylte mer). */
-export const radzoomet = (s: Skala, start: number, dx: number): number => {
+/**
+ * Faktoren etter et drag på `dx` px sidelengs fra `start`, innenfor skalaen (eller opp til `start`, når radene fylte
+ * mer), og aldri under `minst` (fyllhøyden i fullsidevisningen, `minsteFaktor`).
+ */
+export const radzoomet = (s: Skala, start: number, dx: number, minst = s.minst): number => {
   const f = start * Math.exp(dx / RADZOOMLENGDE)
-  return Math.round(Math.min(Math.max(s.mest, start), Math.max(s.minst, f)) * 100) / 100
+  return Math.round(Math.min(Math.max(s.mest, start, minst), Math.max(s.minst, minst, f)) * 100) / 100
 }
 
 /** Raden (`tr`) under `y` blant radene i `r`, eller den nærmeste, og hvor langt ned i den `y` er (0–1). */
@@ -414,6 +444,8 @@ interface Raddrag {
   x0: number
   y0: number
   start: number
+  /** Den minste faktoren (`minsteFaktor`) da draget begynte. */
+  bunn: number
   topp: number
   aktiv: boolean
   /** Raden pekeren tok tak i, og hvor langt ned i den pekeren sto (0–1). */
@@ -445,7 +477,7 @@ export function useNavnezoom(ramme: RefObject<HTMLElement | null>, s: Skala, akt
     const tegn = (d: Raddrag) => {
       d.bilde = 0
       if (!d.anker?.isConnected) return
-      settPaaRamme(r, s, radzoomet(s, d.start, d.x - d.x0))
+      settPaaRamme(r, s, radzoomet(s, d.start, d.x - d.x0, d.bunn))
       const rr = r.getBoundingClientRect()
       const a = d.anker.getBoundingClientRect()
       r.scrollTop = Math.max(0, a.top - rr.top + r.scrollTop + d.andel * a.height - (d.y - rr.top))
@@ -501,7 +533,7 @@ export function useNavnezoom(ramme: RefObject<HTMLElement | null>, s: Skala, akt
       if (e.type === 'pointercancel') return avbryt(d)
       tegn(d)
       rydd(d)
-      lagreRef.current(radzoomet(s, d.start, d.x - d.x0))
+      lagreRef.current(radzoomet(s, d.start, d.x - d.x0, d.bunn))
       svelgKlikk()
     }
 
@@ -510,7 +542,7 @@ export function useNavnezoom(ramme: RefObject<HTMLElement | null>, s: Skala, akt
       const t = e.target instanceof Element ? e.target.closest('tbody th') : null
       if (!t || !r.contains(t)) return
       const start = Number(r.style.getPropertyValue(s.variabel)) || s.minst
-      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, start, topp: r.scrollTop, aktiv: false, anker: null, andel: 0, bilde: 0, meldAv: null }
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, start, bunn: minsteFaktor(r, s), topp: r.scrollTop, aktiv: false, anker: null, andel: 0, bilde: 0, meldAv: null }
       window.addEventListener('pointermove', flytt)
       window.addEventListener('pointerup', slutt)
       window.addEventListener('pointercancel', slutt)
