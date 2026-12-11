@@ -482,7 +482,10 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Enkeltoperasjon, { art: 'sett
   const { state, today } = g;
   const p = op.periode;
   const rules = rulesForDate(state, storst(p.fra, today), today);
-  const periode = somPeriode(s, rules, p.blokk ?? p.fra) ?? { status: p.status, fra: p.fra, ...(p.til ? { til: p.til } : {}) };
+  const somP = somPeriode(s, rules, p.blokk ?? p.fra);
+  const periode = somP ?? { status: p.status, fra: p.fra, ...(p.til ? { til: p.til } : {}) };
+  // Forekomster i en vanlig gjentakelse (ikke en periode, flervalget): tidsrommet er dagene, aldri resten av serien.
+  const forekomster = !somP;
   const blokk = periode.gjentas ? blokkenPaa(periode, p.blokk ?? p.fra) : undefined;
   const h = horisont(today);
   // Fjern uten til i en periode som gjentas: gjentakelsen slutter fra datoen, med alle senere blokker.
@@ -504,7 +507,7 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Enkeltoperasjon, { art: 'sett
   if (op.art === 'fjern') {
     const fra = storst(op.fra ?? gammelFra, today);
     const til = op.til;
-    if ((blokk && !avsluttGjentakelse) || (til && til < gammelSlutt)) {
+    if ((blokk && !avsluttGjentakelse) || forekomster || (til && til < gammelSlutt)) {
       // Bare dagene i tidsrommet (blokken) blir unntak; resten står.
       const slutt = til ?? gammelSlutt;
       const dager = forekomsterI(s.deler, fra, minst(slutt, h)).filter((d) => iPerioden(s, d));

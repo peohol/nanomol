@@ -158,7 +158,7 @@ describe('perioder, enkeltdager og tomme celler sammen', () => {
     // Den tomme cellen hoppes over; enkeltdagen fjernes som en vanlig registrering.
     expect(fjerneoperasjoner(deler, () => 'valgte', I_DAG).operasjoner).toEqual([
       { art: 'fjern', periode: deler[0]!.periode!.ref, fra: MAN },
-      { art: 'fjern', periode: { medarbeider: 'f4', status: S.duty2, fra: TOR, til: TOR } },
+      { art: 'fjern', periode: { medarbeider: 'f4', status: S.duty2, fra: TOR, til: TOR }, fra: TOR, til: TOR },
     ])
   })
 })

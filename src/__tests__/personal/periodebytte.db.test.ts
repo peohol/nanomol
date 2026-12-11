@@ -14,13 +14,15 @@ import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { entryAt } from '@delt/personal/rules'
+import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import type { Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, PlannerState } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Celleversjon } from '../../personal/kalender/data'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
-import { endreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
+import { endreStatusserie, lagreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
 import { angrestegFor, endreAlle, periodekall } from '../../personal/perioder/periodelagring'
+import { fjerneoperasjoner, type Utvalgsdel } from '../../personal/perioder/utvalg'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({ p: null as null | import('./database').Personaldatabase, bruker: 'adminB' as string }))
@@ -291,6 +293,47 @@ describe('en periode som gjentas, med flere deler (#905, kontrollen)', () => {
 })
 
 describe('flere periodeendringer som ett steg (flervalget)', () => {
+  /** Tre forekomster fra `n` dager frem på hverdager uten helligdager: `steg` dager imellom, eller (0) samme dato hver måned. */
+  function forekomster(n: number, steg: number): [string, string, string] {
+    const pluss = (d: string, i: number) => {
+      if (steg) return addDays(d, i * steg)
+      const m = Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)) - 1 + i
+      return `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}${d.slice(7)}`
+    }
+    for (let d = addDays(iDag, n); ; d = addDays(d, 1)) {
+      const dager = [0, 1, 2].map((i) => pluss(d, i))
+      if (Number(d.slice(8)) <= 28 && dager.every((x) => weekdayIndex(x) < 5 && !holidaysForYear(Number(x.slice(0, 4))).has(x))) return dager as [string, string, string]
+    }
+  }
+  const enDag: { hva: string; n: number; regel: (start: string) => Gjentakelse; steg: number }[] = [
+    { hva: 'samme ukedag hver uke (en periode som gjentas)', n: 63, regel: (start) => ({ frekvens: 'uke', intervall: 1, ukedager: [weekdayIndex(start) + 1], slutt: { type: 'aldri' } }), steg: 7 },
+    { hva: 'den samme datoen hver måned (en vanlig gjentakelse)', n: 230, regel: () => ({ frekvens: 'maned', intervall: 1, manedsvalg: 'dato', slutt: { type: 'aldri' } }), steg: 0 },
+  ]
+  it.each(enDag)('en enkeltdag fra $hva som fjernes, blir et unntak i serien, og angre gir den tilbake som en del av gjentakelsen', async ({ n, regel, steg }) => {
+    const dager = forekomster(n, steg)
+    const forste = dager[0]
+    t.bruker = 'adminB'
+    await lagreStatusserie(p.S, J(), [{ fra: forste, anker: forste, regel: regel(forste), status: S_ID.vacation, til: dager[2]! }])
+    const s = (await serieFra(J(), forste))!
+    const for_ = (await celler(forste, dager[2]!, J())).filter((o) => o.serie === s.id)
+    expect(for_.map((o) => o.dato)).toEqual(dager)
+    const v = await se(forste, dager[2]!)
+    const midt = v.state.entries.find((e) => e.personId === J() && e.date === dager[1])!
+    const del: Utvalgsdel = { nokkel: `dag|${J()}|${dager[1]}`, medarbeider: J(), status: S_ID.vacation, valgte: [dager[1]!], entry: midt, hel: true }
+    const { operasjoner } = fjerneoperasjoner([del], () => 'valgte', iDag)
+    const plan = v.plan({ art: 'flere', operasjoner })
+    expect(plan.sperret).toEqual([])
+    // Serien får et unntak og står ellers; ingen celler endres utenom serien.
+    expect(plan.endring.celler).toEqual([])
+    const angre = await v.lagre(plan)
+    expect((await celler(forste, dager[2]!, J())).map((o) => o.dato)).toEqual([dager[0], dager[2]])
+    expect((await serieFra(J(), forste))!.unntak.map((u) => [u.dato, u.art])).toEqual([[dager[1], 'slettet']])
+    await angre()
+    const etter = await celler(forste, dager[2]!, J())
+    expect(etter.map((o) => [o.dato, o.serie])).toEqual(dager.map((d) => [d, s.id]))
+    expect((await serieFra(J(), forste))!.unntak).toEqual([])
+  })
+
   it('fjerner en serieperiode og en vakt hos to medarbeidere i én transaksjon, og angres og gjøres om i ett steg', async () => {
     const [man, , ons, tor] = uke(mandag(49))
     await (await se(man, ons)).lagre((await se(man, ons)).plan({ art: 'sett', medarbeider: A(), status: S_ID.vacation, fra: man, til: ons }))
