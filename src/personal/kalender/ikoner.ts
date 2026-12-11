@@ -158,6 +158,17 @@ export const KALENDERIKONER = {
   klokke: I([C(12, 12, 8.5, 'f1', 'glass'), P('M12 7.5V12l3 2', 'l', 'i-ink')]),
   /** Sorter etter (⇅): en pil opp og en pil ned. */
   sorter: I([P('M8.5 19.5V4.5M4.5 8.5l4-4 4 4', 'l', 'i-ink'), G([P('M15.5 4.5v15M11.5 15.5l4 4 4-4', 'l', 'accent')], 'bumpR')]),
+  // --- Fullsidevisningen (#902) ---
+  /** Fullsidevisning: skjermen med piler ut mot hjørnene. */
+  fullside: I([R(3.5, 3.5, 17, 17, 2.5, 'f1', 'glass'), G([P('M10 10 6 6M6 10V6h4M14 14l4 4M18 14v4h-4', 'l', 'i-ink')], 'pop')]),
+  /** Avslutt fullsidevisning: pilene inn fra hjørnene igjen. */
+  avsluttFullside: I([R(3.5, 3.5, 17, 17, 2.5, 'f1', 'glass'), G([P('M6 6l4 4M10 6v4H6M18 18l-4-4M14 18v-4h4', 'l', 'i-ink')], 'pop')]),
+  /** Radhøyden: to rader og en pil opp og ned ved siden av. */
+  radhoyde: I([
+    R(3.5, 4.5, 10, 6, 1.5, 'f1', 'accent'),
+    R(3.5, 13.5, 10, 6, 1.5, 'f2', 'accent'),
+    G([P('M18 4.5v15M15.5 7l2.5-2.5L20.5 7M15.5 17l2.5 2.5 2.5-2.5', 'l', 'i-ink')], 'pop'),
+  ]),
 } satisfies Record<string, Ikondefinisjon>
 
 export type Kalenderikon = keyof typeof KALENDERIKONER

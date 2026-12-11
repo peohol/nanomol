@@ -168,6 +168,8 @@ async function nySide(valg: Record<string, unknown>, dag?: string): Promise<Side
   await medBilde(side)
   await side.goto(`${miljo.url}/#/`)
   await side.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+  // Fagmiljøet i toppmenyen kommer etter menyen; et tomt navn betyr ennå ikke lest, ikke et annet fagmiljø (#889).
+  await innen(15_000, 'fagmiljøet i toppmenyen', async () => (await arbeidsfagmiljoet(side)) !== '')
   if ((await arbeidsfagmiljoet(side)) !== SANDKASSE) await byttFagmiljo(side, SANDKASSE)
   return side
 }
@@ -225,8 +227,17 @@ function kontrast(a: number[], b: number[]) {
 async function konturen(side: Side, hva: string): Promise<number> {
   const idag = await farge(side, 'var(--kal-idag)')
   await side.mouse.move(2, 2)
+  // I buen er streken tynn og kantutjevnet, og rammens kant kan stå på en brøkdel av en piksel (når siden er rullet):
+  // der holder det at streken treffer én av nabopikslene (#889). Rette streker kontrolleres i punktet.
+  const naboer = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy] as const))
   const sjekk = async (punkter: { x: number; y: number; hvor: string }[]) => {
-    const p = await piksler(side, punkter)
+    const prover = punkter.map((x) => (x.hvor === 'rundingen' ? naboer.map(([dx, dy]) => ({ x: x.x + dx, y: x.y + dy })) : [x]))
+    const alle = await piksler(side, prover.flat())
+    let i = 0
+    const p = prover.map((grupp) => {
+      const farger = alle.slice(i, (i += grupp.length))
+      return farger.reduce((best, f) => (avstand(f, idag) < avstand(best, idag) ? f : best))
+    })
     const feil = punkter.flatMap((x, i) => (avstand(p[i]!, idag) > 80 ? [`${x.hvor} (${Math.round(x.x)},${Math.round(x.y)}) ${p[i]!.join('/')}`] : []))
     krev(!feil.length, `${hva}: konturen mangler ${feil.length} av ${punkter.length} steder (i dag ${idag.join('/')}): ${feil.slice(0, 4).join('; ')}`)
     return punkter.length
@@ -398,7 +409,10 @@ try {
   await epunkt('E3 tidslinjens sidemarger like store på begge sider, regnet fra et åpent chatpanel, og chatboblen aldri over rutenettet', async () => {
     const mal = () =>
       admin.evaluate(() => {
-        const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!.getBoundingClientRect()
+        const rammen = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+        const ramme = rammen.getBoundingClientRect()
+        // Det som er rullet over de faste overskriftene, er klippet bort (#902): den synlige toppen.
+        const klipp = Number(/inset\(([\d.]+)px/.exec(getComputedStyle(rammen).clipPath)?.[1] ?? 0)
         const prove = document.createElement('div')
         prove.style.width = 'var(--kal-tidslinje-sidemarg)'
         document.querySelector('.kalender')!.append(prove)
@@ -409,7 +423,7 @@ try {
         return {
           v: ramme.left,
           h: document.documentElement.clientWidth - ramme.right,
-          o: ramme.top,
+          o: ramme.top + klipp,
           u: ramme.bottom,
           sidemarg,
           rullefelt: innerWidth - document.documentElement.clientWidth,
@@ -596,18 +610,28 @@ try {
     if (for_.akt !== null) krev(hoy.akt! >= 2.8 * for_.akt, `aktivitetsraden er ${hoy.akt} px, var ${for_.akt} px`)
     krev(hoy.hode.every((h: number, i: number) => Math.abs(h - for_.hode[i]!) < 0.5), `tidsradene endret høyde: ${for_.hode.join('/')} → ${hoy.hode.join('/')}`)
     ut.push(`høyde 3: rad ${hoy.rad} px, tidsrader ${hoy.hode.join('/')} px`)
-    // Rullet helt ned står tidsradene fortsatt øverst i rammen.
+    // Med høye rader ruller siden, ikke rammen (ett loddrett rulleområde, #902), og tidsradene står fast øverst i
+    // den synlige delen av rammen når siden er rullet ned til midt i den.
     await admin.evaluate(() => {
-      const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
-      r.scrollTop = r.scrollHeight
-      r.scrollIntoView({ block: 'center' })
+      const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!.getBoundingClientRect()
+      window.scrollBy(0, r.top + r.height / 2 - innerHeight / 3)
     })
-    await vent(200)
-    const nede = await mal()
-    krev(nede.rull > 0, 'rutenettet ruller ikke loddrett med høye rader (for få medarbeidere i Sandkasse?)')
-    krev(Math.abs(nede.topp - for_.topp) < 1.5, `tidsradene står ${nede.topp} px ned i rammen etter rulling, ${for_.topp} px før`)
+    await vent(300)
+    const nede = await admin.evaluate(() => {
+      const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+      const klipp = Number(/inset\(([\d.]+)px/.exec(getComputedStyle(r).clipPath)?.[1] ?? 0)
+      return {
+        rull: r.scrollTop,
+        oy: getComputedStyle(r).overflowY,
+        synlig: r.getBoundingClientRect().top + klipp,
+        hode: r.querySelector<HTMLElement>('thead tr')!.getBoundingClientRect().top,
+        side: scrollY,
+      }
+    })
+    krev(nede.side > 0 && nede.rull === 0 && nede.oy === 'hidden', `siden skal rulle loddrett, ikke rammen: ${JSON.stringify(nede)}`)
+    krev(Math.abs(nede.hode - nede.synlig) < 1.5, `tidsradene står ved ${nede.hode} px, den synlige toppen av rammen ved ${nede.synlig} px`)
     await bilde(admin, 'e10-hoye-rader-rullet')
-    await admin.evaluate(() => (document.querySelector<HTMLElement>('.tidslinje__ramme')!.scrollTop = 0))
+    await admin.evaluate(() => window.scrollTo(0, 0))
 
     // Zoom: dra ned fra i dag; dagen blir stående under pekeren.
     const idag = admin.locator('.tidslinje__dato.idag')
@@ -846,7 +870,8 @@ try {
           side: document.documentElement.scrollWidth,
           vindu: document.documentElement.clientWidth,
           celle,
-          dag: document.querySelector<HTMLElement>('.tidslinje__ramme [data-dato-hode]:not(.ukestart)')!.clientWidth,
+          // Hele kolonnebredden, som standardcellen (clientWidth trekker fra kanten og runder ned, #889).
+          dag: document.querySelector<HTMLElement>('.tidslinje__ramme [data-dato-hode]:not(.ukestart)')!.getBoundingClientRect().width,
         }
       })
       krev(a.side <= a.vindu, `tidslinjen ruller siden sidelengs (${a.side} px i ${a.vindu} px)`)

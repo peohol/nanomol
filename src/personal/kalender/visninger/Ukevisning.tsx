@@ -23,6 +23,9 @@ import { useKalender } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, megForst, ukedagDato } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Dekningsprikker, pilleklasse, pilleplasser, piltaster, Udekket, useCeller, useNavnekolonne, usePilleslutter } from './celler'
+import { useFullside } from '../fullside'
+import { useFastHode } from './rammehode'
+import { Radhoydehandtak, skalastil, UKEHOYDE, useNavnezoom, useSkala, useTilpassetHoyde } from './tidslinjeskala'
 
 export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger }) {
   const { state, today, meg } = useKalender()
@@ -31,6 +34,17 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
   const celle = useCeller(ctx)
   const { ramme, hjorne } = useNavnekolonne()
   usePilleslutter(ramme)
+  // I vanlig visning ruller siden loddrett, og overskriftene følger med; i fullsidevisningen fyller radene høyden til
+  // radhøyden justeres for hånd (i navnekolonnen eller håndtaket nederst), som huskes på enheten (#902).
+  const fullside = useFullside()
+  const [hoyde, lagreHoyde] = useSkala(UKEHOYDE)
+  const settHoyde = (ny: number) => {
+    lagreHoyde(ny)
+    fullside.settTilpass(false)
+  }
+  useTilpassetHoyde(ramme, UKEHOYDE, fullside.aktiv && fullside.tilpass, fullside.aktiv ? hoyde : null)
+  useNavnezoom(ramme, UKEHOYDE, fullside.aktiv, settHoyde)
+  useFastHode(ramme, !fullside.aktiv)
   const stilling = new Map(state.categories.map((c) => [c.id, c.short]))
   const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
   // Én celle i rutenettet tas med Tab (dagens kolonne når den vises); piltastene tar resten.
@@ -79,56 +93,61 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
     )
   }
   return (
-    <div className="rutenett-ramme" ref={ramme} data-rull="0">
-      <table className="rutenett rutenett--uke" onKeyDown={piltaster}>
-        <caption className="kun-skjermleser">{`Uke ${isoWeek(fra)}, ${dato.langAar(fra)} til ${dato.langAar(til)}`}</caption>
-        <thead>
-          <tr>
-            <th className="rutenett__hjorne" scope="col" ref={hjorne}>
-              <span className="kun-skjermleser">Medarbeider</span>
-            </th>
-            {dager.map((x) => {
-              const dk = ctx.dekning(x)
-              const fri = helligdag(rulesForDate(state, x, today), x)
-              return (
-                <th
-                  key={x}
-                  scope="col"
-                  className={x === today ? 'idag' : undefined}
-                  aria-current={x === today ? 'date' : undefined}
-                  data-udekket={dk.udekket.length ? '' : undefined}
-                >
-                  <button
-                    type="button"
-                    className="kolhode"
-                    data-idag-fokus={x === today ? '' : undefined}
-                    onClick={() => ctx.gaa('dag', x)}
-                    aria-label={datoEtikett(x, dk)}
-                  >
-                    <span className="kolhode__dato">{ukedagDato(x)}</span>
-                  </button>
-                  {fri ? <span className="kolhode__fri">{fri}</span> : null}
-                  <Udekket d={dk} />
-                  <Dekningsprikker d={dk} />
-                </th>
-              )
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          <AktivitetsradRutenett dager={dager} klasse={(x) => (x === today ? 'idag' : '')} />
-          {vanlige.map((p) => rad(p, rader.indexOf(p)))}
-          {helUke.length ? (
-            <tr className="rutenett__skille">
-              <th scope="rowgroup" colSpan={dager.length + 1}>
-                Borte hele uken
+    <div className="rutenett-flate">
+      <div className="rutenett-ramme" ref={ramme} data-rull="0" style={fullside.aktiv ? skalastil([UKEHOYDE, hoyde]) : undefined}>
+        <table className="rutenett rutenett--uke" onKeyDown={piltaster}>
+          <caption className="kun-skjermleser">{`Uke ${isoWeek(fra)}, ${dato.langAar(fra)} til ${dato.langAar(til)}`}</caption>
+          <thead>
+            <tr>
+              <th className="rutenett__hjorne" scope="col" ref={hjorne}>
+                <span className="kun-skjermleser">Medarbeider</span>
               </th>
+              {dager.map((x) => {
+                const dk = ctx.dekning(x)
+                const fri = helligdag(rulesForDate(state, x, today), x)
+                return (
+                  <th
+                    key={x}
+                    scope="col"
+                    className={x === today ? 'idag' : undefined}
+                    aria-current={x === today ? 'date' : undefined}
+                    data-udekket={dk.udekket.length ? '' : undefined}
+                  >
+                    <button
+                      type="button"
+                      className="kolhode"
+                      data-idag-fokus={x === today ? '' : undefined}
+                      onClick={() => ctx.gaa('dag', x)}
+                      aria-label={datoEtikett(x, dk)}
+                    >
+                      <span className="kolhode__dato">{ukedagDato(x)}</span>
+                    </button>
+                    {fri ? <span className="kolhode__fri">{fri}</span> : null}
+                    <Udekket d={dk} />
+                    <Dekningsprikker d={dk} />
+                  </th>
+                )
+              })}
             </tr>
-          ) : null}
-          {helUke.map((p) => rad(p, rader.indexOf(p)))}
-        </tbody>
-      </table>
-      {!ctx.folk.length ? <p className="kal__tom">Ingen medarbeidere å vise.</p> : null}
+          </thead>
+          <tbody>
+            <AktivitetsradRutenett dager={dager} klasse={(x) => (x === today ? 'idag' : '')} />
+            {vanlige.map((p) => rad(p, rader.indexOf(p)))}
+            {helUke.length ? (
+              <tr className="rutenett__skille">
+                <th scope="rowgroup" colSpan={dager.length + 1}>
+                  Borte hele uken
+                </th>
+              </tr>
+            ) : null}
+            {helUke.map((p) => rad(p, rader.indexOf(p)))}
+          </tbody>
+        </table>
+        {!ctx.folk.length ? <p className="kal__tom">Ingen medarbeidere å vise.</p> : null}
+      </div>
+      {fullside.aktiv ? (
+        <Radhoydehandtak ramme={ramme} verdi={hoyde} lagre={settHoyde} skala={UKEHOYDE} basis="var(--kal-celle-hoyde)" etikett="Radhøyde i uka" />
+      ) : null}
     </div>
   )
 }
