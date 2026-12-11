@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-10T13:37:17.885Z",
+  "oppdatert_kl": "2026-12-11T04:30:28.596Z",
   "malt_kl": "2026-12-10T12:30:35.258Z",
   "teller": 134,
   "stoffer": {
@@ -4650,7 +4650,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 69.4,
+        "poeng": 69.6,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-04.",
@@ -5227,7 +5227,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 78.4,
+        "poeng": 78.7,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-05.",
@@ -11409,7 +11409,7 @@
           "kjoring": "https://github.com/peohol/nanomol/actions/runs/48558255182"
         }
       },
-      "besvart_commit": "9ec5f5817a2309e04024f4c04aea1fd9c20cb01f",
+      "besvart_commit": "fa48b8dfd02ad5662b090b6210aabdc7b46da781",
       "sist_brukt_kl": "2026-12-10T13:37:17.885Z"
     }
   }

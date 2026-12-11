@@ -1,6 +1,6 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-10T13:37:17.885Z. Stoffene sist lest fra databasen 2026-12-10T12:30:35.258Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-11T04:30:28.596Z. Stoffene sist lest fra databasen 2026-12-10T12:30:35.258Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 89 · Publisert: 45 · Blokkert: 1 · Utenfor køen: 1
 
@@ -106,7 +106,7 @@ Ingen kurateringer venter.
 | 84 | stiripentol | de_novo | 350 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. Siden er ikke målt ennå. |
 | 85 | sultiam | de_novo | 350 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. Siden er ikke målt ennå. |
 | 86 | zonisamid | de_novo | 350 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. Siden er ikke målt ennå. |
-| 87 | kvetiapin | de_novo | 78.4 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
-| 88 | ketamin | de_novo | 69.4 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 50 elementer har ingen kilde. |
+| 87 | kvetiapin | de_novo | 78.7 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
+| 88 | ketamin | de_novo | 69.6 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 50 elementer har ingen kilde. |
 | 89 | thc | de_novo | 66.7 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
 
