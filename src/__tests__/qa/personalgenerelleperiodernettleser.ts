@@ -202,8 +202,12 @@ try {
   await gpunkt('GP3d en periode med ulik merknad per dag endres med Fra/Til i boblen over sin gamle plass, dagene beholder sitt (#884)', async () => {
     const fra = dag(77)
     await tilVisning(admin, 'u', fra)
+    const forPerioden = await angreNavn(admin)
     await nyPeriode(admin, NAVN.henrik, fra, addDays(fra, 3), 'Forskning', 'Prosjektarbeid')
     await innen(10_000, 'perioden', async () => perioder(NAVN.henrik) !== '')
+    // Onsdagen endres bak appen først når kalenderen har fått svaret på lagringen (Angre for den),
+    // så ingen skriving fra lagringen kommer etter.
+    await innen(10_000, 'svaret på lagringen', async () => (await angreNavn(admin)) !== forPerioden)
     await lukkBoble(admin)
     egenOpplysning(NAVN.henrik, addDays(fra, 2), 'Undervisning', [480, 720])
     await tilKalenderen(admin, `#/kalender/dag/${fra}`)
