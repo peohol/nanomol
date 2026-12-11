@@ -621,22 +621,25 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   hentGrunnlagRef.current = hentGrunnlag
   /** Det siste egne kallet: nummeret (stiger for hvert kall), tilkoblingen det begynte ved, og grunnlaget som ble vist da. */
   const grunnlagskall = useRef<{ nr: number; tilkobling: number; ved: Kalendergrunnlag } | null>(null)
-  /** Antall grunnlagskall som er begynt, og det nyeste kallet som er hentet (eller erstattet av et nytt grunnlag). */
+  /** Antall grunnlagskall som er begynt. */
   const grunnlagsnr = useRef(0)
-  const grunnlagHentetNr = useRef(0)
-  /** Avslutter den samlede oppdateringen når alt er hentet (satt nedenfor). */
-  const slippRef = useRef(() => {})
+  /**
+   * Det nyeste grunnlagskallet som er hentet (eller erstattet av et nytt grunnlag), som tilstand: det gjelder først når
+   * grunnlaget kallet ga, er tegnet, så den samlede oppdateringen sammenligner månedene med det grunnlaget som vises.
+   */
+  const [hentetKall, settHentetKall] = useState(0)
+  const hentetKallRef = useRef(hentetKall)
+  hentetKallRef.current = hentetKall
   const grunnlagRef = useRef(grunnlag)
   grunnlagRef.current = grunnlag
   /** Grunnlaget er hentet etter kallet: av dette kallet, eller av et nyere som erstattet det (f.eks. «Vis som»). */
   const grunnlagFerskt = useCallback(
     (k: { nr: number; tilkobling: number }) => {
       grunnlagskall.current = null
-      grunnlagHentetNr.current = Math.max(grunnlagHentetNr.current, k.nr)
       settSanntid((s) => grunnlagHentet(s, k.tilkobling))
       // Mellomlageret gir tilbake det samme grunnlaget når det er uendret (#898): den samlede oppdateringen kan ikke
-      // vente på et nytt objekt, men slippes når kallet er hentet.
-      slippRef.current()
+      // vente på et nytt objekt, men slippes når kallet er hentet og grunnlaget det ga, er tegnet (effekten nedenfor).
+      settHentetKall((n) => Math.max(n, k.nr))
     },
     [settSanntid],
   )
@@ -773,7 +776,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
    */
   const slipp = useCallback(() => {
     const s = samling.current
-    if (!s || !levende.current || s.ved === null || grunnlagHentetNr.current <= s.ved) return
+    if (!s || !levende.current || s.ved === null || hentetKallRef.current <= s.ved) return
     if (henter.current.size || skitne.current.size || utdaterte.current.size) return
     const klokke = klokkeFor(grunnlagRef.current)
     if ([...ref.current.maneder.keys(), ...s.holdt.keys()].some((m) => (s.holdt.get(m) ?? ref.current.maneder.get(m))!.klokke !== klokke)) {
@@ -790,8 +793,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     settSamletGrunnlag(null)
     merk()
   }, [settManeder, merk])
-  slippRef.current = slipp
-  useEffect(() => slipp(), [grunnlag, slipp])
+  useEffect(() => slipp(), [grunnlag, hentetKall, slipp])
 
   /**
    * Henter månedene. `paNytt` er en henting fordi måneden er endret (dørklokken,

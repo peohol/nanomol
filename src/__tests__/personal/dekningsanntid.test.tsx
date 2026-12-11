@@ -255,6 +255,8 @@ async function apneKalenderen() {
       expect(r.result.current.oppdateres).toBe(false)
       expect(mangler(r.result.current.state)).toBe(n)
     }, VENT)
+    // Ingen ny runde underveis ble til en feil («Kalenderen ble endret mens den ble hentet»).
+    expect(r.result.current.hentefeil).toBeNull()
     expect(await forsiden()).toBe(n)
   }
   return { r, vis, viser }
@@ -395,8 +397,13 @@ describe('kalenderen står åpen som kollega: grunnlaget og månedene vises som 
     ring()
     await lestOgSvart(holdt, annen, fra)
     underOppdatering(k, gammel)
+    const [kalender, grunnlaget] = [svar('personal_kalender'), svar('personal_grunnlag')]
     await slipp()
     await k.viser(ny)
+    await act(() => new Promise<void>((ok) => setTimeout(ok, 300)))
+    // Ikke flere kall etter svaret enn før mellomlageret (som på main): rundene som feiler, ville gi flere.
+    expect(svar('personal_kalender') - kalender).toBeLessThanOrEqual(sist === 'grunnlaget' ? 1 : 2)
+    expect(svar('personal_grunnlag') - grunnlaget).toBeLessThanOrEqual(sist === 'grunnlaget' ? 3 : 2)
   })
 
   it('en ny ringing mens den første oppdateringen pågår: bare det som er hentet etter den siste, vises', async () => {
