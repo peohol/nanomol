@@ -1,0 +1,17 @@
+{
+  "id": "20261211-202453-167f80",
+  "semver": "patch",
+  "opprettet": "2026-12-11T20:24:53Z",
+  "sammendrag": "Måneden i fullsidevisningen, og radene i uka og tidslinjen fyller alltid høyden",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Måneden i fullsidevisningen viser hver dag i full høyde og ruller, i stedet for å klemme dagene sammen. På PC fyller ukene høyden når hele måneden får plass.",
+    "I uka og tidslinjen i fullsidevisningen kan radene gjøres høyere, men aldri lavere enn at tabellen fyller høyden, så det aldri blir tom plass under den."
+  ]
+}

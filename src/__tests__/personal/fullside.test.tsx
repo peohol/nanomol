@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FullsideKontekst, Fullsidelist, Kalendergrense, useFullsidevisning } from '../../personal/kalender/fullside'
-import { fyllFaktor, RADHOYDE_FULLSIDE, radzoomet, RADZOOMLENGDE, UKEHOYDE } from '../../personal/kalender/visninger/tidslinjeskala'
+import { fyllFaktor, minsteFaktor, RADHOYDE_FULLSIDE, radzoomet, RADZOOMLENGDE, UKEHOYDE } from '../../personal/kalender/visninger/tidslinjeskala'
 
 afterEach(() => {
   cleanup()
@@ -155,5 +155,24 @@ describe('vertikal zoom i navnekolonnen (radzoomet)', () => {
     expect(radzoomet(UKEHOYDE, 1, -1000)).toBe(UKEHOYDE.minst)
     expect(radzoomet(UKEHOYDE, 1, 1000)).toBe(UKEHOYDE.mest)
     expect(radzoomet(UKEHOYDE, 7, 10)).toBe(7)
+  })
+
+  it('går aldri under fyllhøyden, så det aldri blir luft under tabellen (#910)', () => {
+    expect(radzoomet(RADHOYDE_FULLSIDE, 4, -1000, 2.5)).toBe(2.5)
+    expect(radzoomet(RADHOYDE_FULLSIDE, 2, RADZOOMLENGDE, 2.5)).toBeCloseTo(2 * Math.E, 1)
+    // Fyller radene mer enn skalaens største høyde, står de der.
+    expect(radzoomet(UKEHOYDE, 6, -1000, 6)).toBe(6)
+  })
+})
+
+describe('den minste radhøyden for hånd (minsteFaktor, #910)', () => {
+  it('er fyllhøyden på rammen i fullsidevisningen, ellers skalaens minste', () => {
+    const r = document.createElement('div')
+    expect(minsteFaktor(r, UKEHOYDE)).toBe(UKEHOYDE.minst)
+    r.dataset.fyll = '2.4'
+    expect(minsteFaktor(r, UKEHOYDE)).toBe(2.4)
+    r.dataset.fyll = '0.5'
+    expect(minsteFaktor(r, UKEHOYDE)).toBe(UKEHOYDE.minst)
+    expect(minsteFaktor(null, RADHOYDE_FULLSIDE)).toBe(RADHOYDE_FULLSIDE.minst)
   })
 })

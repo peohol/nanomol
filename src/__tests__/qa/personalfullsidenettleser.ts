@@ -22,7 +22,13 @@
  * - FS6 smal berøringsskjerm i mørkt tema;
  * - FS7 ingen feil i konsollen;
  * - FS8 kalenderens egne vinduer kan brukes i fullsidevisningen: «Ny
- *   aktivitet» fylles ut og lagres, og fullsidevisningen står etterpå.
+ *   aktivitet» fylles ut og lagres, og fullsidevisningen står etterpå;
+ * - FS9 dag og måned i fullsidevisningen står i full høyde (ingen dag klemt
+ *   eller klippet) og ruller i flaten, på PC og mobil; i et høyt vindu fyller
+ *   månedens rutenett høyden (#910);
+ * - FS10 uke og tidslinje: radene blir aldri lavere enn at tabellen fyller
+ *   høyden, verken med navnekolonnen, håndtaket, en lagret lav høyde eller et
+ *   høyere vindu (#910).
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=FS2,FS4] npx vite-node src/__tests__/qa/personalfullsidenettleser.ts
  */
 import { addDays, todayIn } from '@delt/personal/dates'
@@ -59,14 +65,40 @@ const ryddAktivitet = () =>
   )
 const antallOppforinger = () => lokalSql(s, `select count(*) from personal.oppforinger where fagmiljo_id = '${sandkasse}'`)
 
-/** Visningen fra dagsvisningen på datoen (adressen), så tasten (U, L). */
-async function tilVisning(side: Side, tast: 'u' | 'l', dato = I_DAG) {
+/** Det hver visningstast viser. */
+const VISNINGSROT = { d: '.dagvisning', u: '.rutenett--uke', m: '.maned', l: '.rutenett--tidslinje' } as const
+
+/** Visningen fra dagsvisningen på datoen (adressen), så tasten (D, U, M, L). */
+async function tilVisning(side: Side, tast: keyof typeof VISNINGSROT, dato = I_DAG) {
   await tilKalenderen(side, `#/kalender/dag/${dato}`)
   await side.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await side.keyboard.press(tast)
-  await innen(15_000, 'rutenettet', async () => (await side.locator(`.kalender .rutenett--${tast === 'u' ? 'uke' : 'tidslinje'}`).count()) > 0)
+  await innen(15_000, 'visningen', async () => (await side.locator(`.kalender ${VISNINGSROT[tast]}`).count()) > 0)
   await vent(400)
 }
+
+/**
+ * Dag og måned i fullsidevisningen: innholdet står i full høyde (ingen dag eller rad er klemt eller klippet) og ruller
+ * i flaten, ikke på siden.
+ */
+const naturligHoyde = (side: Side, rot: string, deler: string) =>
+  side.evaluate(
+    ([rot, deler]: [string, string]) => {
+      const flate = document.querySelector<HTMLElement>('.kalender[data-fullside] > .kal__flate')!
+      const r = flate.querySelector<HTMLElement>(rot)!
+      const klemte = [...r.querySelectorAll<HTMLElement>(deler)].filter((e) => e.offsetHeight > 0 && e.scrollHeight > e.clientHeight + 1)
+      return {
+        rotKlemt: r.scrollHeight > r.clientHeight + 1,
+        klemte: klemte.length,
+        forste: klemte[0]?.className ?? '',
+        flateRuller: flate.scrollHeight > flate.clientHeight + 1,
+        // Hvor mye av flatens høyde (innenfor margen) innholdet ikke fyller.
+        ledig: Math.round(flate.clientHeight - parseFloat(getComputedStyle(flate).paddingTop) - parseFloat(getComputedStyle(flate).paddingBottom) - r.offsetHeight),
+        sideRuller: document.documentElement.scrollHeight > innerHeight + 1,
+      }
+    },
+    [rot, deler],
+  )
 
 /** Fullsidevisningen på med knappen i verktøylinjen. */
 async function fullsidePa(side: Side) {
@@ -308,6 +340,7 @@ try {
     await vent(200)
     const lavere = await maal(admin)
     krev(lavere.rad < hoy.rad - 4, `radene ble ikke lavere (${hoy.rad} → ${lavere.rad})`)
+    krev(lavere.rad >= fylt.rad - 1 && lavere.rammeInnside - lavere.tabell <= 3, `radene ble lavere enn fyllhøyden (${fylt.rad} → ${lavere.rad}), luft under tabellen (#910)`)
     await bilde(admin, 'fs4-hoye-rader')
     krev(antallOppforinger() === for_, 'gesten endret registreringene')
     // «Tilpass radhøyden» fyller høyden igjen.
@@ -441,6 +474,108 @@ try {
     await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
     ryddAktivitet()
     return 'lagret'
+  })
+
+  await fpunkt('FS9 dag og måned i fullsidevisningen står i full høyde og ruller i flaten, på PC og mobil (#910)', async () => {
+    const mobil = await nySide({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    const lav = await nySide({ viewport: { width: 1280, height: 560 } })
+    const svar: string[] = []
+    for (const [side, navn, fullside] of [
+      [admin, 'pc', () => fullsidePa(admin)],
+      [lav, 'pc-lav', () => fullsidePa(lav)],
+      [mobil, 'mobil', async () => {
+        await mobil.getByRole('button', { name: 'Fullsidevisning (F)' }).tap()
+        await innen(5_000, 'fullsidevisningen', async () => (await mobil.locator('.kalender[data-fullside]').count()) > 0)
+        await vent(400)
+      }],
+    ] as const) {
+      for (const [tast, deler] of [
+        ['m', '.maned__dag'],
+        ['d', '.dag__rad'],
+      ] as const) {
+        await tilVisning(side, tast)
+        await fullside()
+        const m = await naturligHoyde(side, VISNINGSROT[tast], deler)
+        krev(!m.rotKlemt && m.klemte === 0 && !m.sideRuller, `${navn} ${tast}: ${JSON.stringify(m)}`)
+        // Måneden: på mobil og i et lavt vindu ruller listen eller rutenettet i flaten; i et høyt vindu fyller rutenettet høyden.
+        if (tast === 'm') krev(navn === 'pc' ? !m.flateRuller && Math.abs(m.ledig) <= 2 : m.flateRuller, `${navn} måned: ${JSON.stringify(m)}`)
+        await bilde(side, `fs9-${navn}-${tast === 'm' ? 'maned' : 'dag'}`)
+        await side.keyboard.press('f')
+        await innen(5_000, 'F av', async () => (await side.locator('.kalender[data-fullside]').count()) === 0)
+        svar.push(`${navn} ${tast} ok`)
+      }
+    }
+    await mobil.close()
+    await lav.close()
+    return svar.join(', ')
+  })
+
+  await fpunkt('FS10 uke og tidslinje: radene blir aldri lavere enn at tabellen fyller høyden, med navnekolonnen, håndtaket, en lagret lav høyde eller et høyere vindu (#910)', async () => {
+    const svar: string[] = []
+    /** Ingen luft under tabellen: den fyller rammen (eller ruller). */
+    const utenLuft = async (hva: string) => {
+      const m = await maal(admin)
+      krev(m.rammeInnside - m.tabell <= 3, `${hva}: luft under tabellen (${Math.round(m.rammeInnside - m.tabell)} px): ${JSON.stringify(m)}`)
+      return m
+    }
+    for (const [tast, lagret, handtak] of [
+      ['u', 'personal.kalender.fullside.ukehoyde', 'Radhøyde i uka'],
+      ['l', 'personal.kalender.fullside.radhoyde', 'Radhøyde i tidslinjen'],
+    ] as const) {
+      await nullstillEnheten()
+      await tilVisning(admin, tast)
+      await fullsidePa(admin)
+      const fylt = await utenLuft(`${tast} fylt`)
+      // Langt mot venstre i navnekolonnen: radene stopper ved fyllhøyden, også under draget.
+      const navn = admin.locator('.kalender .rutenett tbody tr').filter({ has: admin.locator(`[data-mal-person="${id(JONAS)}"]`) }).locator('th')
+      const b = (await navn.boundingBox())!
+      await admin.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+      await admin.mouse.down()
+      for (let i = 1; i <= 12; i++) {
+        await admin.mouse.move(b.x + b.width / 2 - i * 30, b.y + b.height / 2)
+        await vent(20)
+      }
+      await vent(100)
+      const under = await utenLuft(`${tast} under draget mot venstre`)
+      await admin.mouse.up()
+      await vent(300)
+      const etter = await utenLuft(`${tast} etter draget mot venstre`)
+      krev(Math.abs(under.rad - fylt.rad) <= 1 && Math.abs(etter.rad - fylt.rad) <= 1, `${tast}: radene ble lavere enn fyllhøyden (${fylt.rad} → ${under.rad} → ${etter.rad})`)
+      // Høyere i navnekolonnen, så Home og dobbeltklikk i håndtaket: tilbake til fyllhøyden, ikke lavere.
+      await admin.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+      await admin.mouse.down()
+      for (let i = 1; i <= 8; i++) {
+        await admin.mouse.move(b.x + b.width / 2 + i * 25, b.y + b.height / 2)
+        await vent(20)
+      }
+      await admin.mouse.up()
+      await vent(300)
+      krev((await maal(admin)).rad > fylt.rad + 4, `${tast}: radene ble ikke høyere`)
+      const h = admin.getByRole('separator', { name: handtak })
+      await h.focus()
+      await admin.keyboard.press('Home')
+      await vent(300)
+      const home = await utenLuft(`${tast} Home i håndtaket`)
+      krev(Math.abs(home.rad - fylt.rad) <= 1, `${tast}: Home ga ${home.rad} mot fyllhøyden ${fylt.rad}`)
+      // En lav høyde lagret på enheten (og tilpasningen av) gir fortsatt ingen luft.
+      await admin.evaluate(([k, v]: [string, string]) => (localStorage.setItem(k, '1'), localStorage.setItem(v, 'nei')), [lagret, `personal.kalender.fullside.tilpass.${tast === 'u' ? 'uke' : 'tidslinje'}`])
+      await admin.keyboard.press('Escape')
+      await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+      await tilVisning(admin, tast)
+      await fullsidePa(admin)
+      await utenLuft(`${tast} lagret lav høyde`)
+      // Et høyere vindu: radene vokser med.
+      await admin.setViewportSize({ width: 1440, height: 1100 })
+      await vent(500)
+      const hoyt = await utenLuft(`${tast} høyere vindu`)
+      await admin.setViewportSize({ width: 1440, height: 900 })
+      await vent(300)
+      await admin.keyboard.press('Escape')
+      await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+      svar.push(`${tast}: fylt ${Math.round(fylt.rad)} px, høyere vindu ${Math.round(hoyt.rad)} px`)
+    }
+    await nullstillEnheten()
+    return svar.join('; ')
   })
 
   await fpunkt('FS7 ingen feil i konsollen', async () => {
