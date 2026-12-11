@@ -328,9 +328,11 @@ describe('håndtakene (C2)', () => {
     render(<Rutenett />)
     peker('pointermove', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
     expect([...document.querySelectorAll('[data-periodehandtak]')].map((h) => h.getAttribute('data-periodehandtak'))).toEqual(['start', 'slutt'])
-    expect(screenRamme().dataset.periodepeker).toBe('grip')
+    expect(screenRamme().dataset.periodepeker).toBe('flytt')
     peker('pointermove', knapp('a', '2026-12-15'), X0 + B + 2, radY('a'))
-    expect(screenRamme().dataset.periodepeker).toBe('kant')
+    expect(screenRamme().dataset.periodepeker).toBe('start')
+    peker('pointermove', knapp('a', '2026-12-17'), X0 + 4 * B - 2, radY('a'))
+    expect(screenRamme().dataset.periodepeker).toBe('slutt')
   })
 
   it('venstre håndtak endrer starten, høyre slutten, og slippet går til D som håndtak', () => {
@@ -349,7 +351,7 @@ describe('håndtakene (C2)', () => {
     render(<Rutenett />)
     peker('pointermove', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
     expect([...document.querySelectorAll('[data-periodehandtak]')].map((h) => h.getAttribute('data-periodehandtak'))).toEqual(['start'])
-    expect(screenRamme().dataset.periodepeker).toBe('')
+    expect(screenRamme().dataset.periodepeker).toBeUndefined()
     peker('pointerdown', knapp('a', '2026-12-15'), X0 + B + 2, radY('a'))
     peker('pointermove', window, midtI('2026-12-14'), radY('a'))
     const op = forhandsvis.mock.calls.at(-1)![0] as Periodeoperasjon
@@ -367,6 +369,51 @@ describe('håndtakene (C2)', () => {
     peker('pointerdown', knapp('a', '2026-12-17'), hoyre, radY('a'))
     peker('pointermove', window, midtI('2026-12-15'), radY('a'))
     expect(forhandsvis.mock.calls.at(-1)![0]).toMatchObject({ art: 'kanter', fra: '2026-12-15', til: '2026-12-15' })
+  })
+})
+
+describe('pekeren viser det et drag gjør (#892)', () => {
+  /** Gesten et drag fra punktet faktisk begynner, eller `undefined`; avbrytes med Esc. */
+  function draFra(el: Element, x: number, y: number) {
+    peker('pointerdown', el, x, y)
+    peker('pointermove', window, x, y + 6)
+    const gest = document.documentElement.getAttribute('data-periodegest') ?? undefined
+    fireEvent.keyDown(window, { key: 'Escape' })
+    peker('pointerup', window, x, y + 6)
+    return gest
+  }
+
+  it('er den samme som gesten i hvert punkt over radene: perioden, enkeltdagen og de tomme cellene', () => {
+    render(<Rutenett />)
+    const sett = new Set<string | undefined>()
+    for (const p of FOLK) {
+      for (let x = X0; x < X0 + DAGER.length * B; x++) {
+        const el = knapp(p.id, DAGER[Math.floor((x - X0) / B)]!)
+        peker('pointermove', el, x, radY(p.id))
+        const viser = screenRamme().dataset.periodepeker
+        expect([p.id, x, draFra(el, x, radY(p.id))]).toEqual([p.id, x, viser])
+        sett.add(viser)
+      }
+    }
+    // Alle fire gestene forekommer, så sammenligningen prøver hver av dem.
+    expect([...sett].sort()).toEqual(['flytt', 'markering', 'slutt', 'start'])
+  })
+
+  it('følger med når det under musen endres uten en bevegelse (etter en lagring)', () => {
+    const x = midtI('2026-12-20')
+    const forrige = document.elementFromPoint
+    document.elementFromPoint = () => knapp('a', '2026-12-20')
+    try {
+      const { rerender } = render(<Rutenett />)
+      peker('pointermove', knapp('a', '2026-12-20'), x, radY('a'))
+      expect(screenRamme().dataset.periodepeker).toBe('markering')
+      statuser = { ...statuser, 'a|2026-12-20': 'hjemmekontor' }
+      ctx = { ...ctx }
+      rerender(<Rutenett />)
+      expect(screenRamme().dataset.periodepeker).toBe('flytt')
+    } finally {
+      document.elementFromPoint = forrige
+    }
   })
 })
 

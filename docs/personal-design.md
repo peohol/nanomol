@@ -159,8 +159,11 @@ føres inn her.
     statusen som står der fra før, kan leses; en kollegas vakt som tas,
     stiplet oransje med «⇄». Håndtakene er tynne streker ved de faktiske
     ytterkantene; en periode på ubestemt tid har bare starthåndtaket og dras
-    ikke som helhet. Esc avbryter, og forhåndsvisningen står til slippet er
-    lagret eller avbrutt.
+    ikke som helhet. Musepekeren viser nøyaktig det et drag fra punktet gjør
+    (#892): hånd der perioden flyttes, ⟷ i håndtakssonene, cellemarkøren der
+    tomme dager markeres, og vanlig pekerhånd der et drag ikke gjør noe; den
+    samme avgjørelsen gir pekeren og gesten. Esc avbryter, og
+    forhåndsvisningen står til slippet er lagret eller avbrutt.
   - I dag, uke, år og på forsiden gjelder slutten («t.o.m. …») og pillene
     alle statuser, også vakter som er registrert dag for dag.
 - Alle flater fungerer på PC og mobil, i lyst og mørkt tema, med tastatur
