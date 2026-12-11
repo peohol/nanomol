@@ -1368,7 +1368,9 @@ bindende detaljspesifikasjon.
   `design/app/Kalender.tsx`, `Statusboble.tsx` og `shared/flytting.tsx`):
   dag, uke (standard), måned og Tidslinje (#894, uten start og slutt, i
   stedet for årsvisningen) med felles dato, «I dag» (T), D/U/M/L, Alt+←/→
-  og Ctrl+Z/Ctrl+Y; filtrene Fremhev, medarbeiderne og
+  og Ctrl+Z/Ctrl+Y, Escape i fast rekkefølge (`escape.ts`) og mellomrom
+  holdt som håndverktøy i tidslinjen (`panorering.ts`, #899,
+  personal-design.md §4); filtrene Fremhev, medarbeiderne og
   stillingene og Helg, og inndelingen og sorteringen i dagsvisningen,
   huskes på kontoen per fagmiljø. Datalaget (`data.ts`, `Kalenderdata.tsx`)
   leser grunnlaget og registreringene om til domenets tilstand, så
@@ -1568,6 +1570,7 @@ bindende detaljspesifikasjon.
 | K-UI-2 | Hele arbeidsforløpet går med bare tastatur og med bare berøring |
 | K-UI-3 | Lyst og mørkt tema og smal skjerm er kontrollert for alle flatene |
 | K-UI-4 | Dagen i dag viser bare det rollen kan se, for fagmiljøet man arbeider i, og bare den publiserte planen |
+| K-UI-5 | Ett Escape-trykk i kalenderen gjør én ting: avbryter et drag, ellers lukker en boble, meny eller dialog, ellers avslutter «Velg flere» (utvalget tømmes), ellers fullsidevisningen, og først da tilbake. Mellomrom holdt i tidslinjen panorerer bare og endrer aldri data; i tekstfelt og kontroller utenfor rutenettet virker tasten som før (#899) |
 
 ### 8.9 Varsler
 

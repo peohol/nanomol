@@ -39,7 +39,9 @@ import type { IsoDate, Person, StatusDefinition } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
+import { meldPaaEscape } from '../escape'
 import { KANTRULLING, kantrulling, TRYKK } from '../flytting/peker'
+import { panorererNa, usePanorering } from '../panorering'
 import { toneKlasse } from '../visning'
 import type { Celleinfo } from '../visninger/celler'
 import { dagtall, datoer, flytting, navngitteDager, handtakVed, kanter, kolonneVed, lop, markering, uendret, type Gestart, type Gestperiode } from './gest'
@@ -331,6 +333,8 @@ export function Periodegester({
     let aktiv: (Trykk & { kanter: number[]; op: Periodeoperasjon | null; nokkel: string; sisteX: number; rad: { y: number; h: number } }) | null = null
     let rulling = 0
     let hindreKlikk = 0
+    /** Gesten ble avbrutt med Escape mens knappen var nede: klikket når den slippes, åpner ingenting. */
+    let etterEscape = false
     let venter = false
     /** Vakten etter et slipp som venter på periodeflyten (se `VAKT_MS`). */
     let vakt: ReturnType<typeof setInterval> | undefined
@@ -468,11 +472,13 @@ export function Periodegester({
     }
 
     /**
-     * Kan en gest begynne nå? Ikke med en tast holdt nede (klikkvalget), i flervalg («Velg flere»), mens
-     * D viser en dialog, mens rammen zoomes, mens noe annet dras, eller mens et slipp venter.
+     * Kan en gest begynne nå? Ikke med en tast holdt nede (klikkvalget), med håndverktøyet (mellomrom, #899),
+     * i flervalg («Velg flere»), mens D viser en dialog, mens rammen zoomes, mens noe annet dras, eller mens et
+     * slipp venter.
      */
     const ledig = (taster: Taster): boolean =>
       !(taster.shiftKey || taster.ctrlKey || taster.metaKey || taster.altKey) &&
+      !panorererNa() &&
       !aktiv &&
       !venter &&
       !live.current.innganger.opptatt &&
@@ -509,6 +515,7 @@ export function Periodegester({
     }
 
     const ned = (e: PointerEvent) => {
+      etterEscape = false
       if (e.button !== 0 || e.pointerType === 'touch') return
       trykk = gestVed(e)
     }
@@ -522,6 +529,10 @@ export function Periodegester({
       oppdater(e.clientX)
     }
     const opp = (e: PointerEvent) => {
+      if (etterEscape) {
+        etterEscape = false
+        hindreKlikk = performance.now() + 400
+      }
       if (trykk) {
         // Et klikk uten gest: går videre til cellen, som åpner boblen.
         trykk = null
@@ -578,13 +589,12 @@ export function Periodegester({
       husk(e)
       oppfrisk.current?.()
     }
-    const tast = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && (aktiv || trykk)) {
-        e.preventDefault()
-        e.stopPropagation()
-        rydd()
-      }
-    }
+    // Escape avbryter gesten før alt annet (`escape.ts`, nivået `drag`).
+    const avmeld = meldPaaEscape('drag', () => {
+      if (!aktiv && !trykk) return false
+      rydd()
+      etterEscape = true
+    })
     const klikk = (e: MouseEvent) => {
       if (performance.now() < hindreKlikk) {
         e.preventDefault()
@@ -666,7 +676,6 @@ export function Periodegester({
     window.addEventListener('pointerup', opp)
     window.addEventListener('pointercancel', avbryt)
     window.addEventListener('blur', avbryt)
-    window.addEventListener('keydown', tast, true)
     window.addEventListener('keydown', tasteskifte)
     window.addEventListener('keyup', tasteskifte)
     window.addEventListener('click', klikk, true)
@@ -682,7 +691,7 @@ export function Periodegester({
       window.removeEventListener('pointerup', opp)
       window.removeEventListener('pointercancel', avbryt)
       window.removeEventListener('blur', avbryt)
-      window.removeEventListener('keydown', tast, true)
+      avmeld()
       window.removeEventListener('keydown', tasteskifte)
       window.removeEventListener('keyup', tasteskifte)
       window.removeEventListener('click', klikk, true)
@@ -695,9 +704,10 @@ export function Periodegester({
     settHover(null)
     oppfrisk.current?.()
   }, [dager])
-  // Nye data (en lagring, en annens endring), «Velg flere» av eller på, eller en dialog fra D som åpnes
-  // eller lukkes: pekeren viser det et drag gjør nå, ikke det det gjorde før.
-  useEffect(() => oppfrisk.current?.(), [ctx, celle, innganger.opptatt])
+  // Nye data (en lagring, en annens endring), «Velg flere» av eller på, en dialog fra D som åpnes eller lukkes,
+  // eller håndverktøyet (mellomrom) på eller av: pekeren viser det et drag gjør nå, ikke det det gjorde før.
+  const panorerer = usePanorering()
+  useEffect(() => oppfrisk.current?.(), [ctx, celle, innganger.opptatt, panorerer])
 
   return (
     <div className="periodegester" aria-hidden={vis ? undefined : true}>

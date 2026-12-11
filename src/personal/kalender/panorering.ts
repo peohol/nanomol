@@ -18,6 +18,8 @@
  *   mens et lag ligger over (`lagLiggerOver`). I rutenettet åpner mellomrom
  *   derfor ikke lenger statusboblen og velger ikke i «Velg flere»; Enter gjør
  *   det.
+ * - Escape mens det dras, legger tidslinjen tilbake der draget begynte (nivået
+ *   `drag` i `escape.ts`).
  * - Slippes tasten mens det dras, fullføres draget, og modusen slutter når
  *   museknappen slippes. Tap av fokus, en skjult fane eller et avbrutt trykk
  *   avslutter alt med en gang, så modusen aldri blir hengende.
@@ -25,6 +27,8 @@
 import { useEffect, useSyncExternalStore, type RefObject } from 'react'
 import { fokustype } from '../../domain/tastatur'
 import { fokusertNa, lagLiggerOver } from '../../hooks/useKeyboard'
+import { meldPaaEscape } from './escape'
+import './panorering.css'
 
 export type Panoreringsmodus = 'klar' | 'drar'
 
@@ -99,6 +103,8 @@ export function usePanoreringsmodus(rot: RefObject<HTMLElement | null>, aktiv: b
     let holdt = false
     let drag: { id: number; x0: number; venstre: number; ramme: HTMLElement } | null = null
     let sluttet = 0
+    /** Draget ble avbrutt med Escape mens knappen var nede: klikket når den slippes, svelges også. */
+    let etterEscape = false
 
     const nullstill = () => {
       holdt = false
@@ -128,6 +134,7 @@ export function usePanoreringsmodus(rot: RefObject<HTMLElement | null>, aktiv: b
       if (!drag) settModus(null)
     }
     const pekerNed = (e: PointerEvent) => {
+      etterEscape = false
       if (!modus) return
       const ramme = rammeFor(el, e.target)
       if (!ramme) return
@@ -143,6 +150,10 @@ export function usePanoreringsmodus(rot: RefObject<HTMLElement | null>, aktiv: b
       drag.ramme.scrollLeft = drag.venstre - (e.clientX - drag.x0)
     }
     const pekerOpp = (e: PointerEvent) => {
+      if (etterEscape) {
+        etterEscape = false
+        sluttet = performance.now()
+      }
       if (!drag || e.pointerId !== drag.id) return
       drag = null
       sluttet = performance.now()
@@ -160,6 +171,14 @@ export function usePanoreringsmodus(rot: RefObject<HTMLElement | null>, aktiv: b
       drag = null
       settModus(holdt ? 'klar' : null)
     }
+    // Escape mens det dras: tilbake der draget begynte; museknappen slippes uten at noe skjer.
+    const avmeld = meldPaaEscape('drag', () => {
+      if (!drag) return false
+      drag.ramme.scrollLeft = drag.venstre
+      drag = null
+      etterEscape = true
+      settModus(holdt ? 'klar' : null)
+    })
     const skjult = () => {
       if (document.visibilityState === 'hidden') nullstill()
     }
@@ -177,6 +196,7 @@ export function usePanoreringsmodus(rot: RefObject<HTMLElement | null>, aktiv: b
     document.addEventListener('visibilitychange', skjult)
     return () => {
       nullstill()
+      avmeld()
       if (gjelder === el) gjelder = null
       delete el.dataset.panorering
       window.removeEventListener('keydown', ned, true)

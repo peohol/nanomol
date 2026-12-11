@@ -312,6 +312,31 @@ føres inn her.
   forklaringen (P7c). Ingen ny innstilling og ingen faste forklaringer.
 - Tidslinjen erstatter årsvisningen (Peder 11.12.2026, #894). Den har L som
   hurtigtast, fordi T er «I dag»; verken Å eller H bytter visning.
+- Escape (Peder 11.12.2026, #899, `kalender/escape.ts`): ett trykk gjør
+  én ting, i denne rekkefølgen: avbryter et drag (flytting med mus eller
+  tastatur, periodegestene, zoom og panorering, og håndverktøyet; et drag
+  legges tilbake der det begynte, og museknappen som slippes etterpå, åpner
+  ingenting), lukker en boble, meny eller dialog (lagstakken), avslutter
+  «Velg flere» og tømmer utvalget som «Avslutt», går ut av
+  fullsidevisningen, og først da tilbake dit man kom fra. Ikke fra et
+  tekstfelt.
+- Håndverktøyet i tidslinjen (Peder 11.12.2026, #899,
+  `kalender/panorering.ts`, `panorering.css`): mens mellomrom holdes, er
+  tidslinjetabellen en flate man griper i, som i et tegneprogram. Pekeren
+  er en åpen hånd, og en lukket hånd over hele siden mens det dras;
+  rammens kant får aksentfargen, så modusen synes også med pekeren utenfor.
+  Et drag hvor som helst i tabellen (celler, statuser, navn, tidsradene)
+  panorerer bare vannrett. Innholdet er urørlig imens: ingen
+  fremheving, forklaring, plussknapp, håndtak eller periodepeker, og ingen
+  statusboble, flervalg, områdetrykk, periodegest, flytting eller zoom; et
+  klikk eller dobbeltklikk med hånden gjør ingenting. Slippes tasten under
+  et drag, fullføres draget, og så er alt som før. Tap av fokus, en skjult
+  fane og et avbrutt trykk avslutter modusen. Mellomrom åpner derfor ikke
+  statusboblen og velger ikke i «Velg flere» i tidslinjerutenettet, og
+  flyttingen med tastatur slipper ikke med mellomrom der; Enter gjør det.
+  I tekstfelt, knapper, dialoger og kontroller utenfor rutenettet, og mens
+  en boble eller meny står åpen, virker mellomrom som før. Ingen fast
+  forklaring.
 - I dag (og T) åpner/ruller/fokuserer **selve datoen**, ikke bare perioden;
   vis dagen om den ellers skjules. I tidslinjen ligger dagens celle synlig til
   høyre for fast navnekolonne. Bevar valgt medarbeiderrad der mulig.
