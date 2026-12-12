@@ -400,6 +400,12 @@ describe('lageret med lås og versjoner', () => {
     const gammel = kopi('2026-12-01T02:00:00Z', [del('z')])
     const alt = kopi('2026-12-13T02:00:00Z', [del('p'), del('q'), del('r'), del('s')])
     expect(trafikkSnitt([gammel, ...vanlige])).toBe(20)
+    // Vinduet: et vanlig par der den nyeste kopien er eldre enn sju døgn før den siste, regnes ikke
+    // (uten vinduet ville de 1000 byte gitt 1060 byte over elleve døgn); et par som krysser grensen,
+    // regnes med hele tiden det dekker: 15 + 15 + 25 byte over ti døgn.
+    const forVinduet = [kopi('2026-12-01T02:00:00Z', fire), kopi('2026-12-02T02:00:00Z', [...fire.slice(0, 3), del('x', 1000)])]
+    expect(trafikkSnitt(forVinduet)).toBe(1005)
+    expect(trafikkSnitt([...forVinduet, ...vanlige])).toBe(5.5)
     expect(trafikkSnitt([...vanlige, { ...alt, hel: false }])).toBe(20)
     expect(trafikkSnitt([...vanlige, alt])).toBe(20)
     expect(trafikkSnitt([...vanlige, kopi('2026-12-13T02:00:00Z', vanlige[2]!.signatur.deler, { mottakere: [mottaker()] })])).toBe(20)
