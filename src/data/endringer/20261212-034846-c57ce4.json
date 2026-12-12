@@ -1,0 +1,14 @@
+{
+  "id": "20261212-034846-c57ce4",
+  "semver": "patch",
+  "opprettet": "2026-12-12T03:48:46Z",
+  "sammendrag": "Kontrollene før en endring tas i bruk, får bedre tid",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "De automatiske kontrollene av hver endring ble avbrutt når de tok mer enn en halvtime, selv om alt var i orden. Grensen er hevet. Ingenting er endret i appen."
+  ],
+  "utenVarsel": true
+}
