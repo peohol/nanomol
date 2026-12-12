@@ -158,6 +158,27 @@ export function sporring<T = Record<string, unknown>>(dbUrl: string, sql: string
   return JSON.parse(ut.trim() || '[]') as T[]
 }
 
+/** Det lengste ett argument til psql kan være (Linux: 128 KiB), med god margin. */
+const LENGSTE_SPORRING = 100_000
+
+/**
+ * Radene fra mange spørringer med de samme kolonnene, slått sammen med
+ * `union all` i så få psql-kall som argumentlengden tillater. Hvert kall er en
+ * ny innlogging gjennom tilkoblingspoolen; med én per tabell tok planen og
+ * kontrollsummene over et minutt hver natt bare på det (`innlogging.ts`).
+ */
+export function sporringer<T = Record<string, unknown>>(dbUrl: string, sqler: readonly string[], bilde?: string): T[] {
+  const grupper: string[][] = []
+  let lengde = Infinity
+  for (const sql of sqler) {
+    const n = Buffer.byteLength(sql) + 20
+    if (lengde + n > LENGSTE_SPORRING) grupper.push([]), (lengde = 0)
+    grupper.at(-1)!.push(`(${sql})`)
+    lengde += n
+  }
+  return grupper.flatMap((g) => sporring<T>(dbUrl, g.join(' union all '), bilde))
+}
+
 export function fingeravtrykk(dbUrl: string, bilde?: string): Fingeravtrykk {
   const versjoner: Fingeravtrykk['versjoner'] = {}
   for (const [skjema, tabell] of Object.entries(VERSJONSTABELLER) as [keyof typeof VERSJONSTABELLER, string][]) {
@@ -171,10 +192,12 @@ export function fingeravtrykk(dbUrl: string, bilde?: string): Fingeravtrykk {
 export function tabellsummer(dbUrl: string, bilde?: string, utelatt: readonly string[] = []): Tabellsum[] {
   const tabeller = sporring<{ tabell: string }>(dbUrl, TABELLER_SQL, bilde).map((r) => r.tabell)
   const ute = new Set(utelatt)
+  const summer = new Map(sporringer<Tabellsum>(dbUrl, tabeller.filter((t) => !ute.has(t)).map(tabellsumSql), bilde).map((r) => [r.tabell, r]))
   return tabeller.map((t) => {
     if (ute.has(t)) return { tabell: t, rader: 0, sum: TOM_SUM }
-    const [rad] = sporring<Tabellsum>(dbUrl, tabellsumSql(t), bilde)
-    return { tabell: t, rader: Number(rad!.rader), sum: rad!.sum }
+    const rad = summer.get(t)
+    if (!rad) throw new Stopp(`Fikk ingen kontrollsum for ${t}.`)
+    return { tabell: t, rader: Number(rad.rader), sum: rad.sum }
   })
 }
 
@@ -746,7 +769,8 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
 
     settTrinn('kopien: bitene')
     // Bitene: identitetene regnes ut i databasen, og bare de nye hentes.
-    const plan = delte.flatMap((t) => sporring<Bit>(valg.dbUrl, delplanSql(t), bilde.navn).map((b) => ({ t, b })))
+    const biter = sporringer<Bit>(valg.dbUrl, delte.map(delplanSql), bilde.navn)
+    const plan = delte.flatMap((t) => biter.filter((b) => b.tabell === t.tabell).sort((a, b) => a.nr - b.nr).map((b) => ({ t, b })))
     const kjente = valg.kjente ?? new Map<string, Delfil>()
     const nye = nyeBiter(plan.map((p) => ({ ...p, identitet: p.b.identitet })), new Set(kjente.keys()))
     logg(`${plan.length} biter i ${delte.length} tabeller; ${nye.length} nye, ${plan.length - nye.length} finnes alt i lageret`)

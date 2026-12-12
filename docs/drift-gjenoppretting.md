@@ -480,12 +480,18 @@ Vercels bilde oppdateres hver natt.
 Databasen leses med en midlertidig, skrivebeskyttet innloggingsrolle fra
 Management API-et, den samme Supabase-CLI-en bruker. Den lages først når
 referansen er bygget (det tar flere minutter, og byggingen holder prosessen),
-passordet varer i fem minutter, fornyes hvert tredjedel av levetiden mens
-kopien tas, og rollen slettes til slutt; det finnes intet fast
+passordet varer i fem minutter, fornyes 90 sekunder før det går ut hvis
+kopien fortsatt holder på, og rollen slettes til slutt; det finnes intet fast
 databasepassord hos jobben (`prosjekt.ts`). Tilkoblingspoolen tar i bruk et
 nytt passord først etter en stund, så en innlogging som blir avvist, prøves
 igjen med de samme ventetidene som Supabase-CLI-en (`innlogging.ts`: ni
-forsøk over om lag 2,5 minutter). Feiler en fornying, stopper jobben. Rollen (`cli_login_…`) er ikke en tilpasning og kommer ikke med i
+forsøk over om lag 2,5 minutter), og loggen viser hvert avviste forsøk.
+12.12.2026 brukte poolen over 2,5 minutter på et nytt passord; da passordet
+ble fornyet hvert 100. sekund, slapp kopien aldri inn igjen etter første
+fornying. Derfor fornyes det så sent som mulig, og planen og
+kontrollsummene leses med noen få innlogginger i stedet for én per tabell
+(`sporringer` i `kopi.ts`), så en vanlig kopi er ferdig med databasen før
+passordet må fornyes. Feiler en fornying, stopper jobben. Rollen (`cli_login_…`) er ikke en tilpasning og kommer ikke med i
 kopien. Den arver ikke leserettighetene (`noinherit`): hver økt går først over
 til rollen den er laget for (`supabase_read_only_user`, lest av navnet), med
 `set role` i psql og `--role` i hver `pg_dump`, der CLI-ens `--role "postgres"`
