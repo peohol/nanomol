@@ -1,0 +1,14 @@
+{
+  "id": "20261212-024142-1216bf",
+  "semver": "patch",
+  "opprettet": "2026-12-12T02:41:42Z",
+  "sammendrag": "Sikkerhetskopien blir ikke lenger stengt ute av databasen midt i kopien",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Det midlertidige databasepassordet til nattens kopi fornyes ikke lenger midt i kopien, og kopien logger seg inn langt færre ganger."
+  ]
+}
