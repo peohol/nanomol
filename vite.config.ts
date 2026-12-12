@@ -161,7 +161,8 @@ function bakVeggen(moduler: readonly string[]): boolean {
  */
 const testoppsett = {
   test: {
-    setupFiles: ['./src/__tests__/hjelp/utenProduksjon.ts'],
+    // Sporet av hva testene leser, gjør bare noe i den fullstendige kjøringen (`docs/testing.md`).
+    setupFiles: ['./src/__tests__/hjelp/utenProduksjon.ts', './src/__tests__/hjelp/testspor.ts'],
     // Noen kontroller av katalogene og migrasjonene regner synkront i 5–30 s.
     // Vitest 2 lot slike gå forbi grensen på 5 s; Vitest 5 håndhever den.
     // Grensen gjelder også en test som henger, som da stoppes etter ett minutt.

@@ -610,7 +610,7 @@ fagprotokoll eller faginnhold.
 
 ## Tester
 
-Felles krav for hver PR: `npm test` og `npm run build`, negative tester for
+Felles krav for hver PR: testene og bygget risikoklassen krever ([testing.md](testing.md)), negative tester for
 hver ny inngang (A mot B og B mot A, fremmed ID, uten aktivt medlemskap, med
 gyldig token etter avsluttet medlemskap), samtidighet der to kan endre det
 samme, og at klinisk output er uendret (`fortolkningUendret.test.ts` og

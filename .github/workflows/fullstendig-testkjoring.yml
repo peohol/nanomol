@@ -1,0 +1,90 @@
+# Hele testbatteriet hver natt på main, og ved behov på en hvilken som helst
+# gren (Actions → «Fullstendig testkjøring» → Run workflow), docs/testing.md.
+#
+# Kjøringen sporer hva testene leser, og kontrollerer at testvalget i CI ville
+# tatt med hver test for det den leste. Feiler noe på main, åpnes et Issue
+# (eller det åpne får en kommentar), så det følges opp.
+name: Fullstendig testkjøring
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fullstendig-testkjoring-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tester:
+    uses: ./.github/workflows/tester.yml
+    with:
+      deler: '["1/4","2/4","3/4","4/4"]'
+      spor: true
+
+  testvalg:
+    name: Kontroll av testvalget
+    needs: tester
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # For å hente sporet fra testdelene i denne kjøringen.
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Hent sporet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'testspor-*' --dir "$RUNNER_TEMP/deler"
+          mkdir -p "$RUNNER_TEMP/spor"
+          find "$RUNNER_TEMP/deler" -name '*.spor' -exec mv -t "$RUNNER_TEMP/spor" {} +
+
+      - name: Kontroller testvalget
+        run: npm run -s kontroller:testvalg -- "$RUNNER_TEMP/spor"
+
+  oppfolging:
+    name: Oppfølging av feil
+    needs: [tester, testvalg]
+    if: always() && github.ref == 'refs/heads/main' && (needs.tester.result != 'success' || needs.testvalg.result != 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Åpne eller oppdater Issue-et
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITTEL: 'Fullstendig testkjøring feiler på main'
+          LENKE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TESTER: ${{ needs.tester.result }}
+          TESTVALG: ${{ needs.testvalg.result }}
+        run: |
+          set -euo pipefail
+          tekst="Den fullstendige testkjøringen på main feilet: tester **$TESTER**, kontroll av testvalget **$TESTVALG**. Kjøringen: $LENKE
+
+          Feil her er feil på main som testvalget i CI ikke fanget, eller hull i testvalget. Rett årsaken, eller testvalget (docs/testing.md), i en vanlig PR."
+          nummer=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=ansvar:dev&per_page=100" \
+            --jq "[.[] | select(.pull_request == null and .title == env.TITTEL)][0].number // empty")
+          if [ -n "$nummer" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$nummer/comments" -f body="$tekst" > /dev/null
+            echo "Kommentar på #$nummer" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$TITTEL" -f body="$tekst" -f 'labels[]=ansvar:dev' --jq '"Nytt Issue: #\(.number)"' >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -1,0 +1,14 @@
+{
+  "id": "20261212-043239-7c5ea6",
+  "semver": "patch",
+  "opprettet": "2026-12-12T04:32:39Z",
+  "sammendrag": "Kontrollene før en endring tas inn, velger testene etter risiko",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Små endringer testes nå med de testene de kan påvirke, i stedet for hele testbatteriet; endringer i felleskode, klinisk innhold, database og sikkerhet testes som før med alt. Hele testbatteriet kjøres hver natt, og feil følges opp."
+  ],
+  "utenVarsel": true
+}

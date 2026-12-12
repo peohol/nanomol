@@ -61,10 +61,13 @@ mandat (§7).
    delsystem og sammenstill funnene.
 3. Still spørsmålene i §3 og vurder aksene i §4 som er relevante.
 4. Vurder om testene faktisk dekker den nye regelen og de vesentlige
-   risikoene. Grønne tester er nødvendige, ikke tilstrekkelige. Kjør målrettede
-   tester når det trengs og er mulig. Nettleserkontroller kjøres bare i det
-   lokale testmiljøet ([qa-testmiljo.md](qa-testmiljo.md)). Påstå aldri at noe
-   er sett eller testet når det ikke er det.
+   risikoene. Grønne tester er nødvendige, ikke tilstrekkelige. Vurder om
+   risikoklassen og testvalget i CI-sammendraget («Kontrollomfang») passer med
+   endringen; er de for smale, krev bredere kontroll ([testing.md](testing.md)).
+   Gjenta ikke CI; kjør egne målrettede tester når det gir uavhengig
+   trygghet. Nettleserkontroller kjøres bare i det lokale testmiljøet
+   ([qa-testmiljo.md](qa-testmiljo.md)). Påstå aldri at noe er sett eller
+   testet når det ikke er det.
 5. Gjør en selvstendig andre gjennomgang av de viktigste kjørebanene og
    risikoområdene. Fortsett etter første alvorlige funn og samle alle vesentlige
    funn i samme runde. Ved ny kodeversjon: kontroller tidligere funn, den nye
@@ -248,7 +251,8 @@ merking, sier at den bare gjelder administrativ avklaring.
 - **Peders ja** kreves før sammenslåing der et styrende dokument krever det
   (blant annet destruktive migrasjoner, nøklene i Nanomol Fag, kliniske regler
   som skal aktiveres, nye fagmiljøer og sikkerhetsporter), og for endringer i
-  kontrollørens mandat, fullmaktene, regelsettet, sikkerhetsbarrierer og
+  kontrollørens mandat, fullmaktene, regelsettet, sikkerhetsbarrierer (også
+  endringer som innskrenker hva CI kjører, [testing.md](testing.md)) og
   skillet mellom beslutningene i [prosjektansvar.md](prosjektansvar.md) §7, og
   vesentlige avvik fra en vedtatt plan. Materielle endringer i innlogging,
   tilgangsstyring, personvern eller migrasjoner med betydelig risiko krever
