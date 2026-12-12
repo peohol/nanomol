@@ -35,8 +35,8 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
   const { ramme, hjorne } = useNavnekolonne()
   usePilleslutter(ramme)
   // I vanlig visning ruller siden loddrett, og overskriftene følger med; i fullsidevisningen fyller radene høyden til
-  // radhøyden justeres for hånd (i navnekolonnen eller håndtaket nederst), som huskes på enheten (#902), og blir aldri
-  // lavere enn det (#910).
+  // radhøyden justeres for hånd (i navnekolonnen, eller med tastaturet i håndtaket nederst, som ellers er skjult, #915),
+  // som huskes på enheten (#902), og blir aldri lavere enn det (#910).
   const fullside = useFullside()
   const [hoyde, lagreHoyde] = useSkala(UKEHOYDE)
   const settHoyde = (ny: number) => {

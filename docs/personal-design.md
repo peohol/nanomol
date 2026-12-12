@@ -562,7 +562,8 @@ som viste ett arbeidsår og stanset ved endene.
   navn tilgjengelig ved fokus/berøring/hovering. Bevar historiske rader,
   effektiv tegning og presist slipp ved vannrett rulling.
 - Visningsområdet (Peder 10.12.2026, #859, `tidslinjeskala.tsx`):
-  - Radhøyden dras i et håndtak helt nederst, under rammen og rullefeltet.
+  - Radhøyden dras i et håndtak helt nederst, under rammen og rullefeltet
+    (ikke i fullsidevisningen, #915).
     Bare radene for aktiviteter og medarbeidere blir høyere, fra dagens
     høyde (minst) til tre ganger den (mest). Tidsradene (måned, uke, dag)
     beholder høyden og står fast øverst når siden ruller loddrett (#902).
@@ -618,7 +619,7 @@ aldri to loddrette rulleområder inni hverandre.
   standardhøyden (tidslinjen 1,75 rem, uka 3,25 rem); får ikke alle plass,
   ruller rutenettet loddrett. Radene kan gjøres høyere for hånd, men
   aldri lavere enn at tabellen fyller høyden, så det aldri blir luft under
-  den (Peder 11.12.2026, #910): navnekolonnen og håndtaket stopper der, og
+  den (Peder 11.12.2026, #910): navnekolonnen og tastaturet stopper der, og
   en lagret lavere høyde, færre rader eller et høyere vindu gir det samme.
   Tilpasningen gjelder til radhøyden justeres for hånd, og «Tilpass radhøyden» i skuffen slår den på igjen; valget
   gjelder hver visning for seg, så en høyde valgt i uka lar tidslinjen
@@ -632,8 +633,13 @@ aldri to loddrette rulleområder inni hverandre.
   tillater, og navnet er markert mens det dras. Pekeren er en åpen hånd
   over navnene og en lukket under draget. Et klikk uten bevegelse gjør
   ingenting, Escape setter radhøyden og rullingen tilbake, og med
-  mellomrom holdt nede (håndverktøyet, #899) er gesten av. Håndtaket
-  nederst gjør det samme med tastaturet.
+  mellomrom holdt nede (håndverktøyet, #899) er gesten av.
+- **Ingen høydehåndtak** under rutenettet i fullsidevisningen (Peder
+  12.12.2026, #915): radene fyller høyden, og navnekolonnen endrer
+  radhøyden, så håndtaket fra vanlig visning vises ikke og tar ingen plass.
+  For tastaturet står det fortsatt i tabrekkefølgen og legger seg over
+  bunnen av rutenettet når det får fokus: piltastene, Home og End endrer
+  radhøyden som før.
 
 ## 5. Vaktfordeling: forslag direkte til publisering
 

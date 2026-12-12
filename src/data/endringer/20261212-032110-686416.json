@@ -1,0 +1,16 @@
+{
+  "id": "20261212-032110-686416",
+  "semver": "patch",
+  "opprettet": "2026-12-12T03:21:10Z",
+  "sammendrag": "Uten høydehåndtak under kalenderen i fullsidevisningen",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "I uka og tidslinjen i fullsidevisningen står det ikke lenger et håndtak for radhøyden under tabellen. Radene fyller høyden selv, og de gjøres høyere eller lavere ved å dra sidelengs i navnekolonnen. Med tastaturet virker håndtaket som før."
+  ]
+}

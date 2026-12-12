@@ -695,14 +695,22 @@
   --rutenett-indre-runding: 0px;
 }
 
+/* Håndtaket for radhøyden vises ikke og tar ingen plass (#915): radene fyller høyden, og navnekolonnen gjør dem høyere
+   eller lavere. Det står bare for tastaturet, og legger seg over bunnen av rutenettet når det får fokus derfra. */
 .kalender[data-fullside] .rutenett-flate > .kanthandtak[data-kant='bunn'] {
   bottom: env(safe-area-inset-bottom, 0px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kalender[data-fullside] .rutenett-flate > .kanthandtak[data-kant='bunn']:focus-visible {
+  opacity: 1;
+  background: var(--flate-bunn);
 }
 
 .kalender[data-fullside] .rutenett-flate:has(> .kanthandtak) {
-  padding-bottom: calc(var(--tidslinje-handtak) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--flate);
-  box-shadow: inset 0 calc(-1 * var(--tidslinje-handtak)) 0 var(--flate-bunn);
 }
 
 /* Uka i fullsidevisningen: cellene vokser med radhøyden (`--uke-hoyde`, `tidslinjeskala.tsx`). */
