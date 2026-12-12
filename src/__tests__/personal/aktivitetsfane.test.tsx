@@ -114,6 +114,12 @@ const valgt = (navn: string) => screen.getByRole('slider', { name: navn }).getAt
 /** Knappen som viser eller skjuler gjentakende eller enkeltstående, og om den er trykket inn. */
 const slagknapp = (navn: string) => within(screen.getByRole('group', { name: 'Vis gjentakende og enkeltstående' })).getByRole('button', { name: navn })
 const vises = (navn: string) => slagknapp(navn).getAttribute('aria-pressed') === 'true'
+/**
+ * Venter til perioden i Mine er hentet: dagene står, eller «Ingen aktiviteter …». Uansett ukedag: uka kan ha
+ * aktiviteter på flere dager, eller ingen (søndag, når de begynner i morgen), så ingen bestemt dag forutsettes.
+ */
+const periodenHentet = () =>
+  waitFor(() => expect(screen.queryAllByRole('heading', { level: 4 }).length + screen.queryAllByText(/^Ingen aktiviteter/).length).toBeGreaterThan(0))
 
 beforeAll(async () => {
   medPekerhendelser()
@@ -181,7 +187,7 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     const uke = tittel()
     expect(uke).toMatch(/^Uke \d+$/)
     // I ukesvisningen er uka tittelen; ingen egen ukeoverskrift i lista.
-    await screen.findAllByRole('heading', { level: 4 })
+    await periodenHentet()
     expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0)
     await userEvent.click(screen.getByRole('button', { name: 'Neste' }))
     expect(tittel()).not.toBe(uke)
@@ -213,13 +219,13 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
   it('Mine viser feilen med «Prøv igjen» når neste periode ikke kan hentes, ikke den forrige perioden under den nye tittelen (#793)', async () => {
     await visFane(k.Kari, 'Uke')
     const tittel = () => screen.getByRole('heading', { level: 2 }).firstChild!.textContent
-    await screen.findByRole('heading', { level: 4, name: /^I morgen, |^I dag, / })
+    await periodenHentet()
     t.nettFeil = true
     await userEvent.click(screen.getByRole('button', { name: 'Neste' }))
     const neste = tittel()
     const provIgjen = await screen.findByRole('button', { name: 'Prøv igjen' })
     // Uka som sto, er borte, og det står ingen «Ingen aktiviteter i …» for en uke som ikke er hentet.
-    expect(screen.queryByRole('heading', { level: 4 })).toBeNull()
+    expect(screen.queryAllByRole('heading', { level: 4 })).toHaveLength(0)
     expect(screen.queryByText(/^Ingen aktiviteter/)).toBeNull()
     expect(document.querySelector('[aria-busy]')).toBeNull()
     // Med nettet tilbake henter «Prøv igjen» uka som er bedt om.
@@ -227,7 +233,7 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     await userEvent.click(provIgjen)
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Prøv igjen' })).toBeNull())
     expect(tittel()).toBe(neste)
-    await waitFor(() => expect(screen.queryByRole('heading', { level: 4 }) ?? screen.queryByText(/^Ingen aktiviteter/)).toBeTruthy())
+    await periodenHentet()
   })
 
   it('Mine og Administrer viser og skjuler gjentakende og enkeltstående aktiviteter hver for seg (#750, #793)', async () => {
