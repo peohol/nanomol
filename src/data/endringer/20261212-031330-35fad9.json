@@ -1,0 +1,14 @@
+{
+  "id": "20261212-031330-35fad9",
+  "semver": "patch",
+  "opprettet": "2026-12-12T03:13:30Z",
+  "sammendrag": "Prøvene for aktivitetene i personalkalenderen virker alle ukedager",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "To prøver for aktivitetslista feilet på lørdager og søndager fordi de forutsatte bestemte dager med aktiviteter. Ingenting er endret i appen."
+  ]
+}
