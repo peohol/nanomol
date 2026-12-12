@@ -20,7 +20,8 @@ jobs:
   kontroller:
     name: Migrasjoner, tester og bygg
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Testene alene tar opptil ca. 30 minutter; grensen gir margin, men stopper en kjøring som henger (#917).
+    timeout-minutes: 45
     # Ekte Postgres 17, som produksjonen, for testene som trenger flere
     # samtidige forbindelser (src/__tests__/fagmiljoer.samtidighet.test.ts).
     services:
