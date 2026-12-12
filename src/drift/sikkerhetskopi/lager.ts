@@ -300,10 +300,39 @@ export async function rydd(s3: S3, plan: Oppryddingsplan): Promise<{ slettet: nu
   return { slettet, last, bytes }
 }
 
+/**
+ * Trafikken ut av Supabase per døgn, i snitt over de hele kopiene laget de
+ * siste `dogn` døgnene før den nyeste: det hver kopi la i lageret (kopifila
+ * og bitene forrige kopi ikke hadde; om lag det den hentet), delt på tiden
+ * kopiene dekker, minst ett døgn. Leses av signaturene, uten kall mot
+ * lageret. En kopi der minst halvparten av bitene var nye (den første, nye
+ * mottakere, et nytt format), eller som er kryptert til andre mottakere enn
+ * forrige, er ikke en vanlig natt og regnes ikke med. `undefined` når ingen
+ * kopi kan regnes.
+ */
+export function trafikkSnitt(kopier: readonly Pick<LagretKopi, 'hel' | 'signatur'>[], dogn = KVOTER.trafikkDogn): number | undefined {
+  const hele = kopier.filter((k) => k.hel && k.signatur.deler).map((k) => k.signatur).sort((a, b) => a.laget.localeCompare(b.laget))
+  const nyeste = hele.at(-1)
+  if (!nyeste) return undefined
+  const fra = Date.parse(nyeste.laget) - dogn * DOGN
+  let bytes = 0
+  let tid = 0
+  for (const [i, b] of hele.entries()) {
+    const a = hele[i - 1]
+    if (!a || Date.parse(b.laget) < fra || !sammeMottakere(a.mottakere, b.mottakere ?? [])) continue
+    const kjente = new Set(a.deler!.map((d) => d.identitet))
+    const nye = b.deler!.filter((d) => !kjente.has(d.identitet))
+    if (nye.length * 2 >= b.deler!.length) continue
+    bytes += (b.bytes ?? 0) + nye.reduce((s, d) => s + d.bytes, 0)
+    tid += Date.parse(b.laget) - Date.parse(a.laget)
+  }
+  return tid ? bytes / Math.max(1, tid / DOGN) : undefined
+}
+
 export interface Forbruk {
   lagerBytes: number
   filer: number
-  /** Det kopien hentet ut av Supabase, regnet til ett døgn (`perDogn` i `natt.ts`). */
+  /** Det kopiene henter ut av Supabase per døgn, i snitt (`trafikkSnitt`, ellers `perDogn` i `natt.ts`). */
   trafikkBytes: number
   trafikkManed: number
   /** Kjøringens kall mot lageret etter transaksjonsklasse, når de er talt. */
@@ -326,7 +355,7 @@ export function forbruk(versjoner: readonly Versjon[], trafikkBytes: number, kal
     varsler.push(`Kopilageret bruker ${gb(lagerBytes)} av ${gb(KVOTER.lagerBytes)} uten kostnad.`)
   }
   if (trafikkManed >= KVOTER.trafikkBytesManed * KVOTER.trafikkVarsel) {
-    varsler.push(`Kopiene ville hentet ${gb(trafikkManed)} i måneden ut av Supabase, av ${gb(KVOTER.trafikkBytesManed)} gratis for hele appen.`)
+    varsler.push(`Kopiene ville hentet ${gb(trafikkManed)} i måneden ut av Supabase (snittet de siste ${KVOTER.trafikkDogn} døgnene), av ${gb(KVOTER.trafikkBytesManed)} gratis for hele appen.`)
   }
   for (const [k, grense] of Object.entries(KVOTER.kallDag) as [Klasse, number][]) {
     if (kall && varsleKall && kall[k] >= grense * KVOTER.kallVarsel) {

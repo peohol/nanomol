@@ -1,0 +1,14 @@
+{
+  "id": "20261212-070132-543079",
+  "semver": "patch",
+  "opprettet": "2026-12-12T07:01:32Z",
+  "sammendrag": "Varselet om sikkerhetskopiens trafikk bygger på snittet for en uke",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Varselet om hvor mye sikkerhetskopien henter ut av databasen regnes nå i snitt over de siste sju døgnene, ikke fra én natt, så en enkelt stor natt ikke gir varsel alene."
+  ]
+}

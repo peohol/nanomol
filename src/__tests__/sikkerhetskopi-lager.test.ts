@@ -32,6 +32,7 @@ import {
   sisteHele,
   signaturnavn,
   tilsyn,
+  trafikkSnitt,
   velgVersjon,
 } from '../drift/sikkerhetskopi/lager'
 import { lagSigneringsnokler, signer, type Delfil } from '../drift/sikkerhetskopi/signatur'
@@ -372,6 +373,44 @@ describe('lageret med lås og versjoner', () => {
     expect(perDogn(100, '2026-12-08T02:15:00Z', '2026-12-10T02:15:00Z')).toBe(50)
     // En ekstra kopi samme dag ganges ikke opp.
     expect(perDogn(100, '2026-12-10T01:15:00Z', '2026-12-10T02:15:00Z')).toBe(100)
+  })
+
+  it('regner trafikken i snitt over de siste døgnene, uten nettene der alt ble hentet eller mottakerne byttet', () => {
+    const del = (identitet: string, bytes = 10): Delfil => ({ identitet, sha256: 'a', md5: 'b', bytes })
+    const kopi = (laget: string, deler: Delfil[], { bytes = 5, mottakere = MOTTAKERE, hel = true } = {}) => ({
+      hel,
+      signatur: { versjon: 2 as const, fil: laget, sha256: 'x', laget, bytes, deler, mottakere: [...mottakere].sort(), signatur: '', avsender: '' },
+    })
+    const fire = ['a', 'b', 'c', 'd'].map((x) => del(x))
+    expect(trafikkSnitt([])).toBeUndefined()
+    // Bare én kopi: ingenting å regne fra.
+    expect(trafikkSnitt([kopi('2026-12-10T02:00:00Z', fire)])).toBeUndefined()
+    // To vanlige netter: 5 + 10 og 5 + 20 byte over to døgn.
+    const vanlige = [
+      kopi('2026-12-10T02:00:00Z', fire),
+      kopi('2026-12-11T02:00:00Z', [...fire.slice(0, 3), del('e')]),
+      kopi('2026-12-12T02:00:00Z', [...fire.slice(0, 2), del('e'), del('f'), del('g')]),
+    ]
+    expect(trafikkSnitt(vanlige)).toBe(20)
+    // En stor natt (en ny legemiddelutgave) trekker snittet opp, men ganges ikke opp til en måned alene.
+    expect(trafikkSnitt([...vanlige, kopi('2026-12-13T02:00:00Z', [del('a'), del('e'), del('f'), del('g'), del('h', 60)])])).toBe(35)
+    // En ekstra kopi samme døgn regnes med, men tiden er minst ett døgn.
+    expect(trafikkSnitt([vanlige[0]!, kopi('2026-12-10T03:00:00Z', [...fire.slice(0, 3), del('e')])])).toBe(15)
+    // Eldre enn vinduet, ikke hele, alt nytt eller nye mottakere: regnes ikke.
+    const gammel = kopi('2026-12-01T02:00:00Z', [del('z')])
+    const alt = kopi('2026-12-13T02:00:00Z', [del('p'), del('q'), del('r'), del('s')])
+    expect(trafikkSnitt([gammel, ...vanlige])).toBe(20)
+    // Vinduet: et vanlig par der den nyeste kopien er eldre enn sju døgn før den siste, regnes ikke
+    // (uten vinduet ville de 1000 byte gitt 1060 byte over elleve døgn); et par som krysser grensen,
+    // regnes med hele tiden det dekker: 15 + 15 + 25 byte over ti døgn.
+    const forVinduet = [kopi('2026-12-01T02:00:00Z', fire), kopi('2026-12-02T02:00:00Z', [...fire.slice(0, 3), del('x', 1000)])]
+    expect(trafikkSnitt(forVinduet)).toBe(1005)
+    expect(trafikkSnitt([...forVinduet, ...vanlige])).toBe(5.5)
+    expect(trafikkSnitt([...vanlige, { ...alt, hel: false }])).toBe(20)
+    expect(trafikkSnitt([...vanlige, alt])).toBe(20)
+    expect(trafikkSnitt([...vanlige, kopi('2026-12-13T02:00:00Z', vanlige[2]!.signatur.deler, { mottakere: [mottaker()] })])).toBe(20)
+    expect(forbruk([], 20).varsler).toEqual([])
+    expect(forbruk([], KVOTER.trafikkBytesManed).varsler).toEqual([expect.stringMatching(new RegExp(`snittet de siste ${KVOTER.trafikkDogn} døgnene`))])
   })
 
   it('oppsummerer de nye bitene per tabell, flest først', () => {
