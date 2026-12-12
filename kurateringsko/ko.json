@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-11T22:08:27.053Z",
+  "oppdatert_kl": "2026-12-12T11:53:23.806Z",
   "malt_kl": "2026-12-11T22:08:27.053Z",
   "teller": 134,
   "stoffer": {
@@ -4650,7 +4650,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 69.6,
+        "poeng": 69.9,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-04.",
@@ -8545,7 +8545,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 67,
+        "poeng": 67.3,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-10."
@@ -11253,59 +11253,6 @@
     }
   },
   "okter": {
-    "kurateringsko/okt/20261209-052524": {
-      "ider": [
-        "tilbakestill-3",
-        "fullfort-1",
-        "reserver-1",
-        "tilbakestill-2",
-        "tilbakestill-1"
-      ],
-      "siste": {
-        "id": "tilbakestill-3",
-        "sha256": "587400070dd6317fbe10b61db4ee5fbd435ff740fdec8d16dc7c963654465d27",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "tilbakestill-3",
-          "foresporsel_sha256": "587400070dd6317fbe10b61db4ee5fbd435ff740fdec8d16dc7c963654465d27",
-          "handling": "tilbakestill",
-          "utfall": "ok",
-          "melding": "karvedilol er tilbakestilt.",
-          "behandlet_kl": "2026-12-09T06:11:48.302Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48241774911"
-        }
-      },
-      "besvart_commit": "c4cc772149a9355ce38dbb4ae6c43bc59c533d9f",
-      "sist_brukt_kl": "2026-12-09T06:11:48.302Z"
-    },
-    "kurateringsko/okt/20261209-063000": {
-      "ider": [
-        "fullfort-1",
-        "forny-4",
-        "forny-3",
-        "forny-2",
-        "forny-1",
-        "reserver-2",
-        "reserver-1",
-        "tilbakestill-1"
-      ],
-      "siste": {
-        "id": "fullfort-1",
-        "sha256": "84a98f43c02fcb8043e87a100c28000c7c2d088e8acc29df5241aace51f7d515",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "fullfort-1",
-          "foresporsel_sha256": "84a98f43c02fcb8043e87a100c28000c7c2d088e8acc29df5241aace51f7d515",
-          "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "metamfetamin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-09T10:27:54.039Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48281319477"
-        }
-      },
-      "besvart_commit": "ee3c704ec6178c57a87cebc76e9f29a1d75dc401",
-      "sist_brukt_kl": "2026-12-09T10:27:54.039Z"
-    },
     "kurateringsko/okt/20261210-054900": {
       "ider": [
         "fullfort-1",
