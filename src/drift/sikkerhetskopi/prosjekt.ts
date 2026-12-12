@@ -6,7 +6,8 @@
  * - **Databasen:** en midlertidig, skrivebeskyttet innloggingsrolle fra
  *   Management API-et (`POST /cli/login-role` med `read_only`), den samme
  *   Supabase-CLI-en bruker. Den lages først når referansen er bygget, varer i
- *   noen minutter og fornyes tre ganger i løpet av levetiden mens kopien tas;
+ *   noen minutter (300 s i desember 2026) og fornyes like før det går ut
+ *   (`fornyingshyppighet`) hvis kopien trenger den lenger;
  *   rollen slettes til slutt. Den er ikke en tilpasning (`MIDLERTIDIG_ROLLE`). Forbindelsen går gjennom
  *   tilkoblingspoolen i sesjonsmodus (GitHubs maskiner har ikke IPv6), med
  *   kryptering påkrevd.
@@ -50,8 +51,18 @@ export interface Prosjekttilgang {
   apneDatabase(): Promise<Databasetilgang>
 }
 
-/** Hvor ofte passordet fornyes: tre ganger i løpet av levetiden, så én fornying kan feile uten at det går ut. */
-export const fornyingshyppighet = (ttlSekunder: number) => Math.max(20, Math.floor(ttlSekunder / 3)) * 1000
+/** Hvor lenge før passordet går ut det fornyes. */
+export const FORNYINGSMARGIN_SEKUNDER = 90
+
+/**
+ * Når passordet fornyes: så sent det er trygt, `FORNYINGSMARGIN_SEKUNDER` før
+ * det går ut. Et nytt passord avviser nye tilkoblinger en stund, til
+ * tilkoblingspoolen har tatt det i bruk (`innlogging.ts`); 12.12.2026 varte
+ * det over to minutter, så fornyingen hvert 100. sekund (en tredjedel av
+ * levetiden) stengte kopien ute hver gang. En vanlig kopi er ferdig med
+ * databasen før første fornying.
+ */
+export const fornyingshyppighet = (ttlSekunder: number) => Math.max(20, ttlSekunder - FORNYINGSMARGIN_SEKUNDER) * 1000
 
 /**
  * Leser det kopien trenger fra prosjektet: adressen, nøkkelen til Storage og

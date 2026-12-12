@@ -6,6 +6,9 @@
  * bruker for den samme rollen. Andre feil prøves ikke igjen.
  */
 import { AVVIST_INNLOGGING, Databasefeil } from './feil'
+import { lagLogg } from './logg'
+
+const logg = lagLogg('innlogging')
 
 /** 9 forsøk, 3 s før det andre og 1,5 ganger lenger for hvert, høyst 60 s: om lag 2,5 minutter i alt. */
 export const INNLOGGING = { forsok: 9, forsteMs: 3000, faktor: 1.5, maksMs: 60_000 } as const
@@ -14,6 +17,9 @@ export const INNLOGGING = { forsok: 9, forsteMs: 3000, faktor: 1.5, maksMs: 60_0
 export const ventetid = (nr: number): number => Math.min(INNLOGGING.forsteMs * INNLOGGING.faktor ** (nr - 1), INNLOGGING.maksMs)
 
 const igjen = (e: unknown, nr: number): boolean => e instanceof Databasefeil && e.kategori === AVVIST_INNLOGGING && nr < INNLOGGING.forsok
+
+/** Bare tall, så det kan stå i den offentlige loggen og vise hvor lenge poolen brukte. */
+const avvist = (nr: number) => `innloggingen ble avvist (forsøk ${nr} av ${INNLOGGING.forsok}); prøver igjen om ${Math.round(ventetid(nr) / 1000)} s`
 
 const sov = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms))
 /** Venter uten å gi fra seg tråden, for de synkrone psql-kallene. */
@@ -25,6 +31,7 @@ export async function medInnlogging<T>(forsok: () => Promise<T>, vent: (ms: numb
       return await forsok()
     } catch (e) {
       if (!igjen(e, nr)) throw e
+      logg(avvist(nr))
       await vent(ventetid(nr))
     }
   }
@@ -36,6 +43,7 @@ export function medInnloggingNa<T>(forsok: () => T, vent: (ms: number) => void =
       return forsok()
     } catch (e) {
       if (!igjen(e, nr)) throw e
+      logg(avvist(nr))
       vent(ventetid(nr))
     }
   }
