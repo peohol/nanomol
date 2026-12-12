@@ -435,9 +435,14 @@ En rød kjøring betyr at noe er galt; GitHub varsler da eieren av repoet, som
 for de andre nattjobbene. Nattjobben blir rød når kopien ikke kunne tas eller
 ikke er hel i lageret, og når forbruket nærmer seg en gratiskvote
 (`KVOTER`): når lageret har brukt 70 % av 10 GB i Backblaze, og når kopiene
-alene, regnet fra nattens trafikk, ville brukt 30 % av de 5 GB Supabase gir
-i måneden. Trafikken regnes per døgn: uteble en natt, deles det kopien hentet
-på døgnene siden forrige kopi (`perDogn`). Loggen viser hvor mange nye biter
+alene ville brukt 30 % av de 5 GB Supabase gir i måneden. Trafikken regnes
+i snitt over kopiene de siste sju døgnene (`trafikkSnitt`, lest av
+signaturene): det hver kopi la i lageret, delt på tiden kopiene dekker. Én
+natt alene sier lite: en ny FEST-utgave (om lag annenhver uke) skriver om hele
+legemiddeltabellene, om lag 50 MB den natten (12.12.2026), mot 15–20 MB en
+vanlig natt. Netter der minst halvparten av bitene var nye (første kopi, nye
+mottakere, et nytt format) regnes ikke med. Finnes ingen slik natt å regne
+med, brukes natten alene, delt på døgnene siden forrige kopi (`perDogn`). Loggen viser hvor mange nye biter
 hver tabell ga (`nyePerTabell`), så det er lett å se hva som driver trafikken. Klokka 06:45 UTC kontrollerer jobben (`tilsyn`) at det finnes en
 hel kopi fra de siste 26 timene; ellers blir den rød. Oppsummeringen av hver
 kjøring viser tall og filnavn, aldri innhold eller nøkler.
