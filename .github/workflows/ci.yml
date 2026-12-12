@@ -1,6 +1,9 @@
-# Kontrollene på hver PR mot main: migrasjonsfilene (når PR-en berører dem),
-# testene og bygget (docs/migrasjoner.md). Arbeidsflyten har ingen hemmeligheter
-# og ingen tilgang til produksjonsdatabasen.
+# Kontrollene på hver PR mot main, valgt etter risiko (docs/testing.md):
+# kontrollomfanget avgjør ut fra PR-ens samlede endringer hvilke tester som
+# kjøres og om appen bygges; migrasjonsfilene kontrolleres når PR-en berører
+# dem (docs/migrasjoner.md). Den påkrevde sjekken «Migrasjoner, tester og bygg»
+# blir grønn bare når alt omfanget krever, er kjørt og grønt. Arbeidsflyten har
+# ingen hemmeligheter og ingen tilgang til produksjonsdatabasen.
 name: CI
 
 on:
@@ -17,23 +20,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  kontroller:
-    name: Migrasjoner, tester og bygg
+  omfang:
+    name: Kontrollomfang og migrasjonsfilene
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # Ekte Postgres 17, som produksjonen, for testene som trenger flere
-    # samtidige forbindelser (src/__tests__/fagmiljoer.samtidighet.test.ts).
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 30
+    timeout-minutes: 10
+    outputs:
+      klasse: ${{ steps.omfang.outputs.klasse }}
+      tester: ${{ steps.omfang.outputs.tester }}
+      bygg: ${{ steps.omfang.outputs.bygg }}
+      testfiler: ${{ steps.omfang.outputs.testfiler }}
+      deler: ${{ steps.omfang.outputs.deler }}
     steps:
       # PR-en slått sammen med main; første forelder er main slik den ble slått sammen med.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,9 +44,13 @@ jobs:
 
       - run: npm ci
 
+      - name: Kontrollomfang
+        id: omfang
+        run: npm run -s kontrollomfang -- HEAD^1
+
       # Bare når PR-en endrer migrasjonene eller det kontrollen og utrullingen
       # avhenger av (src/faginnhold/migrasjonsavhengigheter.ts). Feiler dette
-      # steget, kjøres kontrollen likevel, og testene og bygget som før.
+      # steget, kjøres kontrollen likevel.
       - name: Berører PR-en migrasjonene?
         id: berort
         continue-on-error: true
@@ -73,10 +73,31 @@ jobs:
             npm run -s kontroller:migrasjoner -- --mot HEAD^1
           fi
 
-      - name: Tester
-        env:
-          OUSFAR_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/postgres
-        run: npm test
+  tester:
+    needs: omfang
+    if: needs.omfang.outputs.tester != 'ingen'
+    uses: ./.github/workflows/tester.yml
+    with:
+      deler: ${{ needs.omfang.outputs.deler }}
+      testfiler: ${{ needs.omfang.outputs.testfiler }}
+
+  bygg:
+    name: Typekontroll og bygg
+    needs: omfang
+    if: needs.omfang.outputs.bygg == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
 
       # Med oppkoblingen satt, som på Vercel. Uten den fjerner byggingen alt
       # innloggingen gjør, og kontrollen av veggen ville sett en annen app enn
@@ -86,3 +107,33 @@ jobs:
           VITE_SUPABASE_URL: https://plassholder.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_plassholder
         run: npm run build
+
+  # Den påkrevde sjekken (regelsettet «Påkrevde kontroller på main»). Grønn bare
+  # når kontrollomfanget og migrasjonskontrollen er grønne, og testene og
+  # bygget er grønne der omfanget krever dem.
+  kontroller:
+    name: Migrasjoner, tester og bygg
+    needs: [omfang, tester, bygg]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Alt omfanget krever, er grønt
+        env:
+          OMFANG: ${{ needs.omfang.result }}
+          TESTER: ${{ needs.tester.result }}
+          BYGG: ${{ needs.bygg.result }}
+          TESTER_TRENGS: ${{ needs.omfang.outputs.tester != 'ingen' }}
+          BYGG_TRENGS: ${{ needs.omfang.outputs.bygg == 'true' }}
+          KLASSE: ${{ needs.omfang.outputs.klasse }}
+        run: |
+          feil=0
+          krev() { # navn, resultat, trengs
+            if [ "$3" = true ] && [ "$2" != success ]; then echo "::error::$1: $2"; feil=1; fi
+            if [ "$3" != true ] && [ "$2" != skipped ] && [ "$2" != success ]; then echo "::error::$1: $2"; feil=1; fi
+          }
+          krev "Kontrollomfang og migrasjonsfilene" "$OMFANG" true
+          krev "Tester" "$TESTER" "$TESTER_TRENGS"
+          krev "Typekontroll og bygg" "$BYGG" "$BYGG_TRENGS"
+          echo "Klasse: $KLASSE. Tester: $TESTER (trengs: $TESTER_TRENGS). Bygg: $BYGG (trengs: $BYGG_TRENGS)." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $feil

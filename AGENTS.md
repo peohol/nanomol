@@ -32,7 +32,7 @@ Nanomol fortolker og kommenterer farmakologiske analyser og har fagsider og klin
 
 - Les relevante filer før du endrer dem. Er endringen bred, risikofylt eller berører flere systemdeler, undersøk og lag en kort plan først.
 - Følg eksisterende arkitektur og mønstre. Gjør den minste helhetlige endringen, rett årsaken, og refaktorer ikke uvedkommende kode.
-- Fullfør ende-til-ende: implementer, oppdater tester, kjør kontroller, rett feil og gå gjennom diffen. Før en kodeendring er ferdig: `npm test` og `npm run build`, eller si kort hvorfor ikke.
+- Fullfør ende-til-ende: implementer, oppdater tester, kjør kontroller, rett feil og gå gjennom diffen. Test etter risiko ([docs/testing.md](docs/testing.md)): målrettet underveis, `npm run test:berort` før PR-en er klar.
 - Svekk eller slett ikke tester for å få grønt; endret atferd skal verifiseres eksplisitt.
 - Endre kilden eller byggeprosessen, ikke genererte filer. `npm run data` bare når kildedataene endres.
 - Nettleserkontroller (Playwright) kjøres i det lokale testmiljøet med `apneTestmiljo()` ([docs/qa-testmiljo.md](docs/qa-testmiljo.md)), aldri som omfattende kjøringer mot den publiserte appen.
