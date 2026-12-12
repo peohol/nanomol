@@ -11,7 +11,7 @@
  * test og fil det gjelder, så det kan rettes.
  */
 import { appendFileSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { klassifiser, KRAV } from '../src/drift/kontrollomfang/klasser'
 import { byggTestgraf, testvelger } from '../src/drift/kontrollomfang/testvalg'
@@ -32,6 +32,30 @@ for (const fil of readdirSync(mappe).filter((f) => f.endsWith('.spor'))) {
   spor.set(test, new Set([...(spor.get(test) ?? []), ...resten]))
 }
 
+/**
+ * Mapper rammeverket lister av seg selv, uansett hva testen gjør: Vite lister
+ * `public/` (publicDir) hver gang det starter, også i et skript en test kjører
+ * (`initPublicFiles`). En ny fil der betyr bare noe for en test som nevner den,
+ * og det fanger strengene i testvalget.
+ */
+const RAMMEVERKETS_MAPPER = new Set(['public'])
+
+/**
+ * De tenkte endringene en listet mappe prøves med: en ny fil med hver filtype
+ * som alt finnes i mappen, så klassen blir den en reell ny fil ville fått.
+ * Uten filer i mappen prøves de vanligste typene.
+ */
+function nyeFilerI(mappe: string): string[] {
+  let typer: string[] = []
+  try {
+    typer = [...new Set(readdirSync(join(ROT, mappe), { withFileTypes: true }).filter((d) => d.isFile()).map((d) => extname(d.name)))]
+  } catch {
+    // Mappen finnes ikke lenger; de vanlige typene prøves.
+  }
+  if (typer.length === 0) typer = ['.md', '.json', '.ts']
+  return typer.map((type) => `${mappe}/ny-fil-i-mappen${type}`)
+}
+
 const graf = byggTestgraf(ROT)
 const velg = testvelger(graf)
 const valgCache = new Map<string, Map<string, string>>()
@@ -42,11 +66,15 @@ for (const [test, linjer] of spor) {
     const [art, ...stiDeler] = linje.split(' ')
     const sti = stiDeler.join(' ')
     // En ny fil i en listet mappe; en lest fil slik den er.
-    const endret = art === 'liste' ? `${sti}/ny-fil-i-mappen` : sti
-    if (KRAV[klassifiser(endret).klasse].tester === 'alle' || endret === test) continue
-    provd++
-    if (!valgCache.has(endret)) valgCache.set(endret, velg([endret]).valgt)
-    if (!valgCache.get(endret)!.has(test)) hull.push(`- \`${test}\` ${art === 'liste' ? 'lister' : 'leser'} \`${sti}\`, men velges ikke når den endres`)
+    if (art === 'liste' && RAMMEVERKETS_MAPPER.has(sti)) continue
+    for (const endret of art === 'liste' ? nyeFilerI(sti) : [sti]) {
+      if (KRAV[klassifiser(endret).klasse].tester === 'alle' || endret === test) continue
+      provd++
+      if (!valgCache.has(endret)) valgCache.set(endret, velg([endret]).valgt)
+      if (!valgCache.get(endret)!.has(test)) {
+        hull.push(`- \`${test}\` ${art === 'liste' ? `lister \`${sti}\` (ny \`${extname(endret)}\`-fil)` : `leser \`${sti}\``}, men velges ikke når den endres`)
+      }
+    }
   }
 }
 

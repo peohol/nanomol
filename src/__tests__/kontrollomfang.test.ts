@@ -3,11 +3,13 @@
  * hvilke tester en endring velger — prøvd på et lite syntetisk repo og på
  * representative endringer i dette.
  */
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
+import { endredeFiler } from '../drift/kontrollomfang/endringer'
 import { hoyesteKlasse, klassifiser, KRAV, type Risikoklasse } from '../drift/kontrollomfang/klasser'
 import { byggTestgraf, stimonster, strenger, velgTester } from '../drift/kontrollomfang/testvalg'
 
@@ -34,6 +36,9 @@ describe('risikoklassene', () => {
     ['src/regler/thc.ts', 'klinisk'],
     ['src/verktoy/motor/plan.ts', 'klinisk'],
     ['src/domain/bands.ts', 'klinisk'],
+    ['src/enheter/konsentrasjon.ts', 'klinisk'],
+    ['src/forslag/fagside.ts', 'klinisk'],
+    ['docs/verktøy-antiepileptika.md', 'dokumentasjon'],
     ['src/data/analytter.json', 'klinisk'],
     ['originaldata/antihypertensiver.docx', 'klinisk'],
     ['supabase/migrations/20261212000000_ny.sql', 'sikkerhet'],
@@ -66,6 +71,28 @@ describe('risikoklassene', () => {
       klinisk: 'alle true',
       sikkerhet: 'alle true',
     })
+  })
+})
+
+describe('de endrede filene', () => {
+  it('leser filnavn med æ, ø, å og mellomrom uten anførselstegn, også nye filer', () => {
+    const rot = mkdtempSync(join(tmpdir(), 'nanomol-endringer-'))
+    try {
+      const git = (...args: string[]) => execFileSync('git', args, { cwd: rot, stdio: 'pipe' })
+      git('init', '-q')
+      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'grunn')
+      mkdirSync(join(rot, 'docs'))
+      writeFileSync(join(rot, 'docs', 'verktøy-å.md'), 'a')
+      writeFileSync(join(rot, 'docs', 'med mellomrom.md'), 'a')
+      git('add', '.')
+      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'endring')
+      writeFileSync(join(rot, 'docs', 'ny-æ.md'), 'a')
+      const filer = endredeFiler(rot, 'HEAD^1')
+      expect(filer).toEqual(['docs/med mellomrom.md', 'docs/ny-æ.md', 'docs/verktøy-å.md'])
+      expect(hoyesteKlasse(filer.map(klassifiser))).toBe('dokumentasjon')
+    } finally {
+      rmSync(rot, { recursive: true, force: true })
+    }
   })
 })
 
@@ -145,6 +172,13 @@ describe('testvalget i Nanomol', () => {
     const valgt = valg('src/gruppechat/modell.ts')
     expect([...valgt.keys()]).toContain('src/__tests__/gruppechat.test.ts')
     expect(valgt.size).toBeLessThan(graf.tester.length / 4)
+  })
+
+  it('følger de virtuelle modulene til det Vite-oppsettet leser, så en ny føring velger endringsloggtestene', () => {
+    const valgt = [...valg('src/data/endringer/20991231-000000-abcdef.json').keys()]
+    for (const test of ['src/__tests__/endringsloggsider.test.tsx', 'src/__tests__/endringslogg.utproving.test.tsx', 'src/domain/__tests__/endringssider.test.ts']) {
+      expect(valgt).toContain(test)
+    }
   })
 
   it('velger få tester for et stilark', () => {

@@ -58,7 +58,7 @@ export const REGLER: readonly Regel[] = [
   // Klinisk innhold og regler.
   { monster: /^src\/data\/endringer\//, klasse: 'funksjonell', regel: 'endringsloggføring' },
   {
-    monster: /^(originaldata\/|src\/(regler|domain|verktoy|data|faginnhold|legemiddeldata|cypinfo|farmakologiportalen|bivirkninger|kjemi|katalog|kuratering|kurateringsko|kuratorjobb|kuratorprotokoll|stoffregister|datakilder)\/|scripts\/(build_|importer-|lag-|verktoy-|rus-|etg-|analyttkatalog|kurer-))/,
+    monster: /^(originaldata\/|src\/(regler|domain|enheter|forslag|verktoy|data|faginnhold|legemiddeldata|cypinfo|farmakologiportalen|bivirkninger|kjemi|katalog|kuratering|kurateringsko|kuratorjobb|kuratorprotokoll|stoffregister|datakilder)\/|scripts\/(build_|importer-|lag-|verktoy-|rus-|etg-|analyttkatalog|kurer-))/,
     klasse: 'klinisk',
     regel: 'klinisk innhold, regler eller kildedata',
   },

@@ -16,10 +16,11 @@
  * nå, slik arbeidstrådene tester underveis. Kan endringene ikke leses, kjøres
  * alt: omfanget innskrenkes bare når det er sikkert.
  */
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { endredeFiler } from '../src/drift/kontrollomfang/endringer'
 import { hoyesteKlasse, klassifiser, KRAV, type Klassifisering, type Risikoklasse } from '../src/drift/kontrollomfang/klasser'
 import { byggTestgraf, velgTester } from '../src/drift/kontrollomfang/testvalg'
 
@@ -34,11 +35,8 @@ if (!grunn) {
 
 /** Delene hele testbatteriet fordeles på i CI, og testfilene per del i et utvalg. */
 const DELER_FOR_ALLE = 4
-const FILER_PER_DEL = 40
+const FILER_PER_DEL = 20
 
-const git = (...args: string[]) =>
-  execFileSync('git', args, { cwd: ROT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
-const linjer = (tekst: string) => tekst.split('\n').filter(Boolean)
 
 interface Omfang {
   klasse: Risikoklasse
@@ -51,9 +49,7 @@ interface Omfang {
 
 function finnOmfang(): Omfang {
   try {
-    const stamfar = git('merge-base', grunn!, 'HEAD').trim()
-    // Uten omdøpinger: en flyttet fil teller under begge navnene.
-    const endrede = [...new Set([...linjer(git('diff', '--name-only', '--no-renames', stamfar)), ...linjer(git('ls-files', '--others', '--exclude-standard'))])].sort()
+    const endrede = endredeFiler(ROT, grunn!)
     const filer = endrede.map(klassifiser)
     if (filer.length === 0) return { klasse: 'dokumentasjon', tester: 'ingen', bygg: false, filer, testfiler: [], merknad: 'Ingen endrede filer.' }
     const klasse = hoyesteKlasse(filer)

@@ -116,8 +116,8 @@ select public.ta_oppgaver(array[7, 8]) where exists (select 1 from public.oppgav
 
 ## 4. Utfør oppgavene
 
-Følg `AGENTS.md` som i alt annet arbeid: les koden først, test, og kjør
-`npm test` og `npm run build`.
+Følg `AGENTS.md` som i alt annet arbeid: les koden først, test etter risiko
+(`docs/testing.md`), og kjør `npm run test:berort` før PR-en er klar.
 
 - Som standard blir hver oppgave én PR med én føring i endringsloggen. Oppgaver
   som henger tett sammen, kan dele PR og føring. En planlagt oppgave får alltid

@@ -26,6 +26,9 @@ const ALIASER: Readonly<Record<string, string>> = { '@delt/': 'supabase/function
 
 const ENDELSER = ['', '.ts', '.tsx', '.mts', '.js', '.mjs', '.jsx', '.json', '/index.ts', '/index.tsx', '/index.js']
 
+/** Vite-oppsettet som lager de virtuelle modulene, i den rekkefølgen Vite leter. */
+const VITE_OPPSETT = ['vitest.config.ts', 'vite.config.ts', 'vite.config.mts', 'vite.config.js']
+
 /** Kode som leser fra disk eller starter prosesser. */
 const LESER_DISK = /['"](node:)?(fs|fs\/promises|child_process)['"]/
 
@@ -41,12 +44,28 @@ export interface Testgraf {
   tester: string[]
   /** Filene hver fil importerer (relativt til roten). */
   kanter: Map<string, Set<string>>
+  /**
+   * Noder som står for alt de peker på, uten at lukningen går videre derfra:
+   * de virtuelle modulene ({@link VIRTUELLE_MODULER}).
+   */
+  flate: Set<string>
 }
+
+/**
+ * Noden en import av en virtuell modul (`virtual:ousfar-endringer`) peker på.
+ * Modulene lages av Vite-oppsettet, så noden står for oppsettet og alt det
+ * importerer som kode, også det som leser filene modulene bygges av
+ * (føringene i `src/data/endringer/`). Stier oppsettets kode bare nevner
+ * (`'src/main.tsx'` i veggkontrollen), er ikke med: de lager ikke modulene, og
+ * ville tatt med nesten hele appen.
+ */
+export const VIRTUELLE_MODULER = 'virtuelle moduler fra Vite-oppsettet'
 
 const tilRelativ = (rot: string, absolutt: string) => relative(rot, absolutt).split(sep).join('/')
 
 function losOpp(rot: string, fra: string, spesifikasjon: string): string | undefined {
   const uten = spesifikasjon.replace(/[?#].*$/, '')
+  if (uten.startsWith('virtual:')) return VIRTUELLE_MODULER
   let base: string
   const alias = Object.keys(ALIASER).find((a) => uten.startsWith(a))
   if (alias) base = resolve(rot, ALIASER[alias]! + uten.slice(alias.length))
@@ -82,9 +101,11 @@ function globKanter(rot: string, fra: string, tekst: string): string[] {
   return ut
 }
 
-function importerIFil(rot: string, fil: string, tekst: string): Set<string> {
+/** Kantene fra en fil: importene som kode, og stiene kode som leser fra disk, nevner. */
+function importerIFil(rot: string, fil: string, tekst: string): { kode: Set<string>; stier: Set<string> } {
   const ut = new Set<string>()
-  if (!/\.(m|c)?[jt]sx?$/.test(fil)) return ut
+  const stier = new Set<string>()
+  if (!/\.(m|c)?[jt]sx?$/.test(fil)) return { kode: ut, stier }
   const spesifikasjoner = ts.preProcessFile(tekst, true, true).importedFiles.map((i) => i.fileName)
   for (const monster of EKSTRA_KANTER) for (const [, s] of tekst.matchAll(monster)) spesifikasjoner.push(s!)
   for (const s of spesifikasjoner) {
@@ -101,7 +122,7 @@ function importerIFil(rot: string, fil: string, tekst: string): Set<string> {
     for (const [, sti] of strenger(fil, tekst).matchAll(/['"`]([\w./-]+)['"`]/g)) {
       if (/\.(?:m|c)?[jt]sx?$/.test(sti!)) {
         const mal = losOpp(rot, fil, sti!.startsWith('.') ? sti! : `/${sti}`)
-        if (mal && mal !== fil) ut.add(mal)
+        if (mal && mal !== fil && !ut.has(mal)) stier.add(mal)
         continue
       }
       if (!/[A-Za-z]/.test(sti!)) continue
@@ -110,10 +131,10 @@ function importerIFil(rot: string, fil: string, tekst: string): Set<string> {
       // Mapper i appen (`src/`) går testene gjennom som tekst, og den treffer
       // mønstrene i `stimonster`; å følge importene der ville tatt med nesten alt.
       if (!rel || rel.startsWith('..') || /^(node_modules|\.git|dist|src)(\/|$)/.test(rel) || !existsSync(mappe) || !statSync(mappe).isDirectory()) continue
-      for (const kode of readdirSync(mappe)) if (/\.(?:m|c)?[jt]sx?$/.test(kode) && `${rel}/${kode}` !== fil) ut.add(`${rel}/${kode}`)
+      for (const kode of readdirSync(mappe)) if (/\.(?:m|c)?[jt]sx?$/.test(kode) && `${rel}/${kode}` !== fil && !ut.has(`${rel}/${kode}`)) stier.add(`${rel}/${kode}`)
     }
   }
-  return ut
+  return { kode: ut, stier }
 }
 
 /** Bygger grafen fra alle testfilene i repoet. */
@@ -122,29 +143,53 @@ export function byggTestgraf(rot: string): Testgraf {
     .map((t) => t.split(sep).join('/'))
     .sort()
   const kanter = new Map<string, Set<string>>()
-  const ko = [...tester]
+  const kodekanter = new Map<string, Set<string>>()
+  const legg = (start: readonly string[]) => {
+    const ko = [...start]
+    while (ko.length > 0) {
+      const fil = ko.pop()!
+      if (kanter.has(fil) || fil === VIRTUELLE_MODULER) continue
+      let tekst = ''
+      try {
+        tekst = readFileSync(join(rot, fil), 'utf8')
+      } catch {
+        // En fil som ikke kan leses, har ingen kanter.
+      }
+      const { kode, stier } = importerIFil(rot, fil, tekst)
+      kodekanter.set(fil, kode)
+      kanter.set(fil, new Set([...kode, ...stier]))
+      for (const mal of kanter.get(fil)!) if (!kanter.has(mal)) ko.push(mal)
+    }
+  }
+  legg(tester)
+  const flate = new Set<string>()
+  const oppsett = VITE_OPPSETT.find((f) => existsSync(join(rot, f)))
+  if (oppsett && [...kanter.values()].some((k) => k.has(VIRTUELLE_MODULER))) {
+    legg([oppsett])
+    kanter.set(VIRTUELLE_MODULER, lukningLangs(kodekanter, oppsett))
+    flate.add(VIRTUELLE_MODULER)
+  }
+  return { rot, tester, kanter, flate }
+}
+
+function lukningLangs(kanter: Map<string, Set<string>>, start: string, flate: ReadonlySet<string> = new Set()): Set<string> {
+  const sett = new Set<string>([start])
+  const ko = [start]
   while (ko.length > 0) {
     const fil = ko.pop()!
-    if (kanter.has(fil)) continue
-    let tekst = ''
-    try {
-      tekst = readFileSync(join(rot, fil), 'utf8')
-    } catch {
-      // En fil som ikke kan leses, har ingen kanter.
+    for (const mal of kanter.get(fil) ?? []) {
+      if (sett.has(mal)) continue
+      sett.add(mal)
+      if (flate.has(mal)) for (const under of kanter.get(mal) ?? []) sett.add(under)
+      else ko.push(mal)
     }
-    const importer = importerIFil(rot, fil, tekst)
-    kanter.set(fil, importer)
-    for (const mal of importer) if (!kanter.has(mal)) ko.push(mal)
   }
-  return { rot, tester, kanter }
+  return sett
 }
 
 /** Alle filene en test er avhengig av, også seg selv. */
 export function lukning(graf: Testgraf, test: string): Set<string> {
-  const sett = new Set<string>([test])
-  const ko = [test]
-  while (ko.length > 0) for (const mal of graf.kanter.get(ko.pop()!) ?? []) if (!sett.has(mal)) (sett.add(mal), ko.push(mal))
-  return sett
+  return lukningLangs(graf.kanter, test, graf.flate)
 }
 
 /** Et filmønster som regulært uttrykk: `**` er alt, `*` er alt uten `/`. */

@@ -237,7 +237,8 @@ konkrete.
 
 ## 6. Fullfør
 
-Kjør `npm test`. Testene kontrollerer formen på føringen, merkene og sidene i
+Kjør `npm run test:berort` ([testing.md](testing.md)); den tar med testene som
+leser føringene. Testene kontrollerer formen på føringen, merkene og sidene i
 `gjelder`, og at hele loggen henger sammen. `package.json` og
 `package-lock.json` har en fast, intern versjon (`0.0.0`) som ikke endres.
 
@@ -330,7 +331,7 @@ tråden som eier den:
    eventuelle andre endringer PR-en har i `package.json` på nytt.
 2. Lag føringen på nytt med `npm run endring -- <ledd>` og flytt teksten,
    merkene og `gjelder` over. Utelat `versjon` og `dato`.
-3. Fjern versjonsnummeret fra tittelen på PR-en, og kjør `npm test`.
+3. Fjern versjonsnummeret fra tittelen på PR-en, og kjør `npm run test:berort`.
 
 En oppgave som alt er merket utført med et versjonsnummer som ikke ble
 publisert, merkes om med ID-en i en ny migrasjon.

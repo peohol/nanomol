@@ -20,7 +20,7 @@ som er fasit; en fil ingen regel kjenner, gir full kontroll.
 | design | stilark, bilder | Bygg og testene som bruker de endrede filene |
 | funksjonell | kode i én del av appen, endringsloggføringen | Bygg og testene som bruker de endrede filene |
 | felles | felleskomponenter, hooks, oppsett, avhengigheter, skript, testhjelpere | Alle tester og bygg |
-| klinisk | regler, verktøy, kildedata, faginnhold, kuratering | Alle tester og bygg |
+| klinisk | regler, verktøy, enhetsomregning, kildedata, faginnhold, endringsforslag, kuratering | Alle tester og bygg |
 | sikkerhet | database og migrasjoner, edge-funksjoner, server, innlogging, tilgang, arbeidsflytene og testvalget selv | Alle tester, også mot ekte Postgres, bygg og migrasjonskontrollen |
 
 Migrasjonskontrollen kjøres for seg når PR-en berører migrasjonene eller det
@@ -28,8 +28,9 @@ de avhenger av ([migrasjoner.md](migrasjoner.md)).
 
 **Testene som velges** ([`testvalg.ts`](../src/drift/kontrollomfang/testvalg.ts)):
 testfilene som er endret, testene som importerer en endret fil (direkte eller
-gjennom andre filer, også `import.meta.glob`, `vi.mock` og
-`new URL(…, import.meta.url)`), og testene der kode som leser fra disk, har en
+gjennom andre filer, også `import.meta.glob`, `vi.mock`,
+`new URL(…, import.meta.url)` og de virtuelle modulene Vite-oppsettet lager,
+som endringsloggen), og testene der kode som leser fra disk, har en
 streng med stien til en endret fil eller en mappe over den. Antallet følger
 det endringen faktisk når, så et voksende testbatteri gjør ikke små endringer
 tregere.
@@ -42,7 +43,7 @@ tregere.
    migrasjonskontrollen. Sammendraget i kjøringen viser hver endret fil med
    klasse og regel, hver valgt testfil med grunnen, og hvorfor resten ikke
    trengtes.
-2. **Tester**: utvalget i én jobb, eller hele batteriet fordelt på fire
+2. **Tester**: utvalget i én til fire jobber (20 testfiler per jobb), eller hele batteriet fordelt på fire
    parallelle jobber ([`tester.yml`](../.github/workflows/tester.yml)).
 3. **Typekontroll og bygg**, parallelt med testene, når klassen krever det.
 4. **Migrasjoner, tester og bygg**: den påkrevde sjekken på `main`. Grønn bare
@@ -85,7 +86,10 @@ Feiler testene eller kontrollen på `main`, åpnes Issue-et «Fullstendig
 testkjøring feiler på main» (eller det får en kommentar). Det rettes som en
 vanlig oppgave: feilen selv, eller et hull i testvalget. Et hull rettes ved å
 gjøre stien synlig som en streng i koden som leser den (for eksempel
-`join(ROT, 'docs')`), eller med en regel i `klasser.ts`.
+`join(ROT, 'docs')`), eller med en regel i `klasser.ts`. Sporingen ser det
+testprosessene og skriptene de starter leser, ikke det Vite-oppsettet leser
+for å lage de virtuelle modulene; de følger testvalget gjennom
+`VIRTUELLE_MODULER` i `testvalg.ts`.
 
 ## Testdatabasene
 
