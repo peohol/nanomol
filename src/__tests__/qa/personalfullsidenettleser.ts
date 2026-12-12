@@ -28,7 +28,10 @@
  *   månedens rutenett høyden (#910);
  * - FS10 uke og tidslinje: radene blir aldri lavere enn at tabellen fyller
  *   høyden, verken med navnekolonnen, håndtaket, en lagret lav høyde eller et
- *   høyere vindu (#910).
+ *   høyere vindu (#910);
+ * - FS11 uke og tidslinje: håndtaket for radhøyden vises ikke, tar ingen plass
+ *   og fanger ikke pekeren i fullsidevisningen; med tastaturet kommer det fram
+ *   og virker som før (#915). I vanlig visning står det i tidslinjen som før.
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=FS2,FS4] npx vite-node src/__tests__/qa/personalfullsidenettleser.ts
  */
 import { addDays, todayIn } from '@delt/personal/dates'
@@ -573,6 +576,58 @@ try {
       await admin.keyboard.press('Escape')
       await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
       svar.push(`${tast}: fylt ${Math.round(fylt.rad)} px, høyere vindu ${Math.round(hoyt.rad)} px`)
+    }
+    await nullstillEnheten()
+    return svar.join('; ')
+  })
+
+  await fpunkt('FS11 uke og tidslinje: håndtaket for radhøyden er skjult i fullsidevisningen, men virker med tastaturet (#915)', async () => {
+    const svar: string[] = []
+    /** Håndtaket under rammen: om det synes, om pekeren treffer det, og om det tar plass under rammen. */
+    const handtaket = () =>
+      admin.evaluate(() => {
+        const flate = document.querySelector<HTMLElement>('.kalender .rutenett-flate')!
+        const h = flate.querySelector<HTMLElement>(':scope > .kanthandtak')
+        if (!h) return null
+        const b = h.getBoundingClientRect()
+        const ramme = flate.querySelector<HTMLElement>('.rutenett-ramme')!.getBoundingClientRect()
+        const treff = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+        return {
+          synlig: getComputedStyle(h).opacity !== '0',
+          treffes: !!treff && h.contains(treff),
+          plass: Math.round(flate.getBoundingClientRect().bottom - ramme.bottom),
+          fokus: h.matches(':focus-visible'),
+        }
+      })
+    // Vanlig visning: tidslinjen har håndtaket som før, med plass under rammen.
+    await nullstillEnheten()
+    await tilVisning(admin, 'l')
+    const vanlig = await handtaket()
+    krev(!!vanlig && vanlig.treffes && vanlig.plass > 4, `vanlig tidslinje: ${JSON.stringify(vanlig)}`)
+    for (const [tast, navn] of [
+      ['u', 'Radhøyde i uka'],
+      ['l', 'Radhøyde i tidslinjen'],
+    ] as const) {
+      await nullstillEnheten()
+      await tilVisning(admin, tast)
+      await fullsidePa(admin)
+      const skjult = await handtaket()
+      krev(!!skjult && !skjult.synlig && !skjult.treffes && skjult.plass <= 1, `${tast} fullside: ${JSON.stringify(skjult)}`)
+      const fylt = await maal(admin)
+      krev(fylt.rammeInnside - fylt.tabell <= 3, `${tast}: luft under tabellen: ${JSON.stringify(fylt)}`)
+      await bilde(admin, `fs11-${tast === 'u' ? 'uke' : 'tidslinje'}-uten-handtak`)
+      // Med tastaturet: håndtaket kommer fram i fokus, og pil ned (kanten nedover) gjør radene høyere.
+      await admin.keyboard.press('Shift')
+      await admin.getByRole('separator', { name: navn }).focus()
+      const iFokus = await handtaket()
+      krev(!!iFokus && iFokus.fokus && iFokus.synlig, `${tast} i fokus: ${JSON.stringify(iFokus)}`)
+      await bilde(admin, `fs11-${tast === 'u' ? 'uke' : 'tidslinje'}-tastatur`)
+      await admin.keyboard.press('ArrowDown')
+      await vent(300)
+      krev((await maal(admin)).rad > fylt.rad + 1, `${tast}: pil ned gjorde ikke radene høyere`)
+      await admin.keyboard.press('Escape')
+      await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+      svar.push(`${tast}: skjult, ${Math.round(fylt.rad)} px → høyere med tastaturet`)
     }
     await nullstillEnheten()
     return svar.join('; ')
