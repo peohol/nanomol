@@ -227,7 +227,8 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     await userEvent.click(provIgjen)
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Prøv igjen' })).toBeNull())
     expect(tittel()).toBe(neste)
-    await waitFor(() => expect(screen.queryByRole('heading', { level: 4 }) ?? screen.queryByText(/^Ingen aktiviteter/)).toBeTruthy())
+    // Uka kan ha aktiviteter på flere dager (avhenger av hvilken dag testen kjøres), så alle dagoverskriftene telles.
+    await waitFor(() => expect(screen.queryAllByRole('heading', { level: 4 }).length > 0 || !!screen.queryByText(/^Ingen aktiviteter/)).toBe(true))
   })
 
   it('Mine og Administrer viser og skjuler gjentakende og enkeltstående aktiviteter hver for seg (#750, #793)', async () => {

@@ -807,7 +807,8 @@ describe('de tre flatene sier fra når det som vises, kanskje ikke er gjeldende 
     expect(document.querySelector('.dagen__innhold, .dagen__tom')).toBeNull()
     apne()
     await waitFor(() => expect(almasVakt1()).not.toBeNull())
-    expect(document.querySelector('.minevakter__uke')).not.toBeNull()
+    // Flatene hentes hver for seg, så «Mine vakter» kan komme litt etter dagen.
+    await waitFor(() => expect(document.querySelector('.minevakter__uke')).not.toBeNull())
   })
 })
 
