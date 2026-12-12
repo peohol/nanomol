@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { holdOyeblikksbilde, sporring, utelattReferanseSql } from '../drift/sikkerhetskopi/kopi'
+import { holdOyeblikksbilde, sporring, sporringer, utelattReferanseSql } from '../drift/sikkerhetskopi/kopi'
 import { DELMAL, DELORDEN, delplanSql, delteTabellerSql, henteskript, nyeBiter, sekvensSql, tilbakeskript, type Bit, type DeltTabell, type Sekvens } from '../drift/sikkerhetskopi/deler'
 import { EGNE_SKJEMAER_SQL, UTELATTE_TABELLER } from '../drift/sikkerhetskopi/manifest'
 import { FINGERAVTRYKK_SQL } from '../drift/sikkerhetskopi/tilpasninger'
@@ -159,6 +159,13 @@ describe.skipIf(!SERVER)('kopien i deler (ekte Postgres)', () => {
     const etter = nr((await ta(false, orden)).plan)
     expect([...etter].filter(([i]) => !for_.has(i)).map(([, n]) => n)).toEqual([0])
   }, 60_000)
+
+  it('slår spørringene sammen i så få psql-kall som argumentlengden tillater, og mister ingen rader', () => {
+    // Tre spørringer på om lag 60 kB hver: for lange til å stå i ett argument sammen.
+    const sqler = [1, 2, 3].map((n) => `select ${n} as n /* ${'x'.repeat(60_000)} */`)
+    expect(sporringer<{ n: number }>(url(kilde), sqler).map((r) => r.n)).toEqual([1, 2, 3])
+    expect(sporringer(url(kilde), [])).toEqual([])
+  })
 
   it('regner ikke den midlertidige innloggingsrollen kopijobben får, med medlemskap og innstilling, som en tilpasning', () => {
     const rolle = `cli_login_test_${process.pid}`

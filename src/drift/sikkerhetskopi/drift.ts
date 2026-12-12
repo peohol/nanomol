@@ -47,8 +47,14 @@ export const KVOTER = {
   trafikkBytesManed: 5 * 1000 ** 3,
   /** Varsle når lageret har nådd denne andelen. */
   lagerVarsel: 0.7,
-  /** Varsle når kopiene alene ville brukt denne andelen av trafikken i måneden, regnet fra denne natten. */
+  /** Varsle når kopiene alene ville brukt denne andelen av trafikken i måneden, regnet fra snittet over `trafikkDogn` (`trafikkSnitt`). */
   trafikkVarsel: 0.3,
+  /**
+   * Døgnene trafikken regnes i snitt over. Én natt alene sier lite: en ny
+   * FEST-utgave (om lag annenhver uke) skriver om hele legemiddeltabellene,
+   * om lag 50 MB den natten (12.12.2026), mot 15–20 MB en vanlig natt.
+   */
+  trafikkDogn: 7,
   /**
    * Backblaze B2: kall uten kostnad per døgn (UTC) for hele kontoen, i
    * klassene med grense (lesing B og lister C; skriving A er gratis). Kontoen

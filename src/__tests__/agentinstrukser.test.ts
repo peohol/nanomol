@@ -13,6 +13,9 @@ const ROT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const UTENFOR = new Set(['node_modules', '.git', 'dist', 'vendor', 'originaldata'])
 const les = (sti: string) => readFileSync(join(ROT, sti), 'utf8')
 
+/** Testen går gjennom hele repoet, så testvalget tar den med for alt (docs/testing.md). */
+export const LESER = '**'
+
 /** Alle filer med et av navnene i repoet, som stier fra roten. */
 function finn(navn: string[], mappe = ROT): string[] {
   return readdirSync(mappe, { withFileTypes: true }).flatMap((f) => {

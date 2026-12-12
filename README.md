@@ -27,7 +27,8 @@ De fire psykofarmakaverktøyene er implementert i et foreløpig, **administrator
 npm install
 npm run dev        # utviklingsserver
 npm run build      # typesjekk + produksjonsbygg til dist/
-npm test           # enhetstester, inkludert kontrastmåling av paletten
+npm test           # hele testbatteriet, inkludert kontrastmåling av paletten
+npm run test:berort  # bare testene endringene mot origin/main kan påvirke (docs/testing.md)
 npm run data       # bygger datasettene på nytt fra kildene i originaldata/
 ```
 

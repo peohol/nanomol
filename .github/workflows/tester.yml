@@ -1,0 +1,79 @@
+# Testene, fordelt på parallelle deler (docs/testing.md). Brukes av CI med
+# utvalget kontrollomfanget ga, og av den fullstendige kjøringen med alle
+# tester og sporet av hva testene leser. Ingen hemmeligheter og ingen tilgang
+# til produksjonsdatabasen.
+name: Tester
+
+on:
+  workflow_call:
+    inputs:
+      deler:
+        description: Delene som JSON, f.eks. ["1/4","2/4","3/4","4/4"].
+        type: string
+        default: '["1/1"]'
+      testfiler:
+        description: Testfilene som JSON-liste; tom liste betyr alle.
+        type: string
+        default: '[]'
+      spor:
+        description: Spor hva testene leser, og last det opp som artefakt.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  tester:
+    name: Tester ${{ matrix.del }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        del: ${{ fromJSON(inputs.deler) }}
+    # Ekte Postgres 17, som produksjonen, for testene som trenger flere
+    # samtidige forbindelser (src/__tests__/*.samtidighet.test.ts).
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tester
+        env:
+          OUSFAR_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          DEL: ${{ matrix.del }}
+          TESTFILER: ${{ inputs.testfiler }}
+          NANOMOL_TESTSPOR: ${{ inputs.spor && format('{0}/testspor', runner.temp) || '' }}
+        run: |
+          set -euo pipefail
+          [ -n "$NANOMOL_TESTSPOR" ] && mkdir -p "$NANOMOL_TESTSPOR"
+          mapfile -t filer < <(jq -r '.[]' <<< "$TESTFILER")
+          npx vitest run --shard="$DEL" --passWithNoTests "${filer[@]}"
+
+      - name: Last opp sporet
+        if: always() && inputs.spor
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testspor-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/testspor
+          retention-days: 7
+          if-no-files-found: error

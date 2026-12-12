@@ -12,13 +12,18 @@
  * får i `public`, `auth.uid()` og de tabellene migrasjonene bygger på.
  */
 import { PGlite } from '@electric-sql/pglite'
-import { readdirSync, readFileSync } from 'node:fs'
+import { Blob as NodeBlob } from 'node:buffer'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { utenKommentarer } from '../../faginnhold/sqlsetninger'
 
-// Stien bygges uten den globale `URL`, så hjelperen også virker i prøver som kjøres med jsdom.
-const MIGRASJONER = resolve(dirname(fileURLToPath(import.meta.url)), '../../../supabase/migrations')
+// Stiene bygges uten den globale `URL`, så hjelperen også virker i prøver som kjøres med jsdom.
+const HER = dirname(fileURLToPath(import.meta.url))
+const ROT = resolve(HER, '../../..')
+const MIGRASJONER = resolve(ROT, 'supabase/migrations')
 
 const SUPABASE_GRUNNLAG = /* sql */ `
   -- Supabase-prosjektet skriver flyttall med 15 gjeldende sifre
@@ -532,9 +537,93 @@ export async function grunnlagsdatabase(): Promise<PGlite> {
 /**
  * En ny, tom database med migrasjonene kjørt — alle, eller bare dem før
  * `til`, for å prøve hvordan en senere migrasjon møter data som alt finnes.
+ *
+ * Hver kalling får sin egen database, men den bygges fra migrasjonene bare
+ * første gang for det samme grunnlaget; senere er den en kopi av den ferdige
+ * (`fraMellomlager`). Det gir de samme tabellene, dataene og innstillingene
+ * på under ett sekund i stedet for fem (`docs/testing.md`).
  */
 export async function nyDatabase({ til }: { til?: string } = {}): Promise<PGlite> {
-  const db = await grunnlagsdatabase()
-  await kjorMigrasjoner(db, { til })
+  return fraMellomlager(`migrert-${til ?? 'alle'}`, migrasjonsfiler().filter((f) => til === undefined || f < til), async () => {
+    const db = await grunnlagsdatabase()
+    await kjorMigrasjoner(db, { til })
+    return db
+  })
+}
+
+/* --- Ferdig bygde testdatabaser ------------------------------------------- */
+
+/**
+ * Koden som avgjør hva en bygd testdatabase inneholder, utenom migrasjonene:
+ * denne fila og det den importerer fra prosjektet (kontrollert i
+ * `testdatabasekopi.test.ts`). Endres noe av det, bygges databasene på nytt.
+ */
+export const BYGGEKODE: readonly string[] = [fileURLToPath(import.meta.url), resolve(ROT, 'src/faginnhold/sqlsetninger.ts')]
+
+/** Mappen de ferdig bygde databasene lagres i, utenfor Git. */
+export const MELLOMLAGER = resolve(ROT, 'node_modules/.cache/nanomol-testdatabaser')
+
+/**
+ * Settes miljøvariabelen til `ja`, bygges hver database fra migrasjonene
+ * igjen, uten kopier — slik kontrollen av at migrasjonene kan kjøres fra
+ * grunnen av, gjør det.
+ */
+export const FRA_GRUNNEN = 'NANOMOL_TESTDATABASE_FRA_GRUNNEN'
+
+const PGLITE_VERSJON = (JSON.parse(readFileSync(resolve(ROT, 'node_modules/@electric-sql/pglite/package.json'), 'utf8')) as { version: string }).version
+
+/**
+ * Nøkkelen til et grunnlag: et sammendrag av alt som avgjør innholdet —
+ * migrasjonsfilene (navn og tekst), byggekoden og PGlite-versjonen. To like
+ * nøkler gir samme database; endres noe av det, blir nøkkelen en annen.
+ */
+export function grunnlagsnokkel(navn: string, filer: readonly string[]): string {
+  const sammendrag = createHash('sha256').update(`${navn}\0${PGLITE_VERSJON}\0`)
+  for (const kode of BYGGEKODE) sammendrag.update(readFileSync(kode)).update('\0')
+  for (const fil of filer) sammendrag.update(`${fil}\0`).update(readFileSync(`${MIGRASJONER}/${fil}`)).update('\0')
+  return sammendrag.digest('hex').slice(0, 24)
+}
+
+/** Innstillingene økten har fått underveis (`set …`), som ikke følger med kopien. */
+async function oktinnstillinger(db: PGlite): Promise<[string, string][]> {
+  const { rows } = await db.query<{ name: string; setting: string }>(
+    `select name, setting from pg_settings where source = 'session' order by name`,
+  )
+  return rows.map((r) => [r.name, r.setting])
+}
+
+/**
+ * En database for grunnlaget `navn`: en kopi av den lagrede når den finnes,
+ * ellers bygd med `bygg` og lagret til neste gang. Kopien er en egen database,
+ * så det én test endrer, ser ingen andre. Lagringen skjer i en midlertidig
+ * fil som så får sitt navn, så parallelle testprosesser aldri leser en
+ * halvskrevet kopi; eldre kopier av samme grunnlag slettes.
+ */
+async function fraMellomlager(navn: string, filer: readonly string[], bygg: () => Promise<PGlite>): Promise<PGlite> {
+  if (process.env[FRA_GRUNNEN] === 'ja') return bygg()
+  const nokkel = grunnlagsnokkel(navn, filer)
+  const kopi = resolve(MELLOMLAGER, `${navn}-${nokkel}.tar.gz`)
+  const innstillinger = resolve(MELLOMLAGER, `${navn}-${nokkel}.json`)
+  try {
+    const sett = JSON.parse(readFileSync(innstillinger, 'utf8')) as [string, string][]
+    medArrayBuffer()
+    const db = new PGlite({ loadDataDir: new NodeBlob([gunzipSync(readFileSync(kopi))]) as unknown as Blob })
+    for (const [innstilling, verdi] of sett) await db.query('select set_config($1, $2, false)', [innstilling, verdi])
+    return db
+  } catch {
+    // Ingen kopi ennå (eller en ufullstendig): bygg fra migrasjonene.
+  }
+  const db = await bygg()
+  // Pakket raskt (nivå 1): en sjettedel av plassen, og rundt 0,2 s å pakke ut.
+  const data = gzipSync(Buffer.from(await (await db.dumpDataDir('none')).arrayBuffer()), { level: 1 })
+  mkdirSync(MELLOMLAGER, { recursive: true })
+  for (const gammel of readdirSync(MELLOMLAGER)) {
+    if (gammel.startsWith(`${navn}-`) && !gammel.startsWith(`${navn}-${nokkel}`)) rmSync(resolve(MELLOMLAGER, gammel), { force: true })
+  }
+  const midlertidig = `.${process.pid}-${Math.random().toString(36).slice(2)}`
+  writeFileSync(kopi + midlertidig, data)
+  renameSync(kopi + midlertidig, kopi)
+  writeFileSync(innstillinger + midlertidig, JSON.stringify(await oktinnstillinger(db)))
+  renameSync(innstillinger + midlertidig, innstillinger)
   return db
 }

@@ -26,8 +26,7 @@
 
 ## Kontroller
 
-- [ ] `npm test`
-- [ ] `npm run build`
+- [ ] Målrettede tester (`npm run test:berort`); CI kjører resten etter risikoklassen (docs/testing.md)
 - [ ] Endringsloggen er oppdatert — nøyaktig én ny fil i `src/data/endringer/` med leddet (major/minor/patch) og uten versjonsnummer, etter `docs/endringslogg.md` (eller: stille designjustering, ingen føring)
 
 Kjente begrensninger: <!-- Det som ikke er gjort eller ikke er kontrollert, og hvorfor. «Ingen» hvis ingen. -->

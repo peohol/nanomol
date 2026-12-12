@@ -1,0 +1,113 @@
+# Testing etter risiko
+
+Gjelder alle fire prosjektene: arbeidstrådene, PR-kontrolløren og CI. Vi kjører
+de riktige testene til riktig tid, ikke alle tester ved hver endring.
+Kontrollomfanget følger endringens faktiske omfang, avhengigheter og risiko, og
+utvides ved usikkerhet. Fullstendige kjøringer fanger samspillet mellom
+systemdelene. Grunnlag: [app-prinsipper § 3](https://github.com/peohol/app-prinsipper/blob/main/PRINSIPPER.md#3-pr-kontroll-og-testing).
+
+## Risikoklassene
+
+Kontrollomfanget avgjøres av PR-ens samlede endringer mot `main` (hele diffen,
+ikke siste commit, filendelser alene eller agentens beskrivelse). Hver endret
+fil får en klasse etter stien, og PR-en får den høyeste. Reglene står i
+[`src/drift/kontrollomfang/klasser.ts`](../src/drift/kontrollomfang/klasser.ts),
+som er fasit; en fil ingen regel kjenner, gir full kontroll.
+
+| Klasse | Typisk | CI kjører |
+| --- | --- | --- |
+| dokumentasjon | `*.md`, `docs/` | Kontrollene som leser de endrede dokumentene; ikke bygg |
+| design | stilark, bilder | Bygg og testene som bruker de endrede filene |
+| funksjonell | kode i én del av appen, endringsloggføringen | Bygg og testene som bruker de endrede filene |
+| felles | felleskomponenter, hooks, oppsett, avhengigheter, skript, testhjelpere | Alle tester og bygg |
+| klinisk | regler, verktøy, enhetsomregning, kildedata, faginnhold, endringsforslag, kuratering | Alle tester og bygg |
+| sikkerhet | database og migrasjoner, edge-funksjoner, server, innlogging, tilgang, arbeidsflytene og testvalget selv | Alle tester, også mot ekte Postgres, bygg og migrasjonskontrollen |
+
+Migrasjonskontrollen kjøres for seg når PR-en berører migrasjonene eller det
+de avhenger av ([migrasjoner.md](migrasjoner.md)).
+
+**Testene som velges** ([`testvalg.ts`](../src/drift/kontrollomfang/testvalg.ts)):
+testfilene som er endret, testene som importerer en endret fil (direkte eller
+gjennom andre filer, også `import.meta.glob`, `vi.mock`,
+`new URL(…, import.meta.url)` og de virtuelle modulene Vite-oppsettet lager,
+som endringsloggen), og testene der kode som leser fra disk, har en
+streng med stien til en endret fil eller en mappe over den. Antallet følger
+det endringen faktisk når, så et voksende testbatteri gjør ikke små endringer
+tregere.
+
+## CI
+
+[`ci.yml`](../.github/workflows/ci.yml) har fire jobber:
+
+1. **Kontrollomfang og migrasjonsfilene**: klassen, testvalget og
+   migrasjonskontrollen. Sammendraget i kjøringen viser hver endret fil med
+   klasse og regel, hver valgt testfil med grunnen, og hvorfor resten ikke
+   trengtes.
+2. **Tester**: utvalget i én til fire jobber (20 testfiler per jobb), eller hele batteriet fordelt på fire
+   parallelle jobber ([`tester.yml`](../.github/workflows/tester.yml)).
+3. **Typekontroll og bygg**, parallelt med testene, når klassen krever det.
+4. **Migrasjoner, tester og bygg**: den påkrevde sjekken på `main`. Grønn bare
+   når 1 er grønn og 2 og 3 er grønne der omfanget krever dem.
+
+En eldre kjøring for samme PR avbrytes når en ny starter.
+
+## Under utviklingen
+
+- Kjør målrettede tester underveis: `npx vitest run <testfiler>` for det du
+  arbeider med, og `npm run test:berort` før PR-en er klar. Den kjører det CI
+  vil kjøre for endringene mot `origin/main` (også det som ikke er lagt til i
+  Git) og skriver ut klassen og grunnene.
+- Ikke kjør hele testbatteriet eller `npm run build` etter hver rettelse. Kjør
+  bygget når klassen krever det og endringen kan påvirke det (typer, import,
+  oppsett), og hele batteriet bare ved feilsøking på tvers av systemdeler. CI
+  kjører det klassen krever på hver versjon av PR-en.
+- Nettleserkontroller og visuell kontroll gjelder som før
+  ([qa-testmiljo.md](qa-testmiljo.md)); de er ikke en del av CI.
+
+## PR-kontrolløren
+
+Kontrolløren gjentar ikke CI. Den vurderer om klassen og testvalget i
+sammendraget passer med endringen, om testene faktisk dekker den
+([pr-kontrollstandard.md](pr-kontrollstandard.md) §2), og kjører egne
+målrettede tester bare der det gir uavhengig trygghet. Ser endringen mer
+risikofylt ut enn klassen tilsier, krever den bredere kontroll: en fullstendig
+kjøring på PR-grenen (Actions → «Fullstendig testkjøring» → Run workflow), og
+en endring i reglene når klassen var feil.
+
+## Fullstendige kjøringer
+
+[`fullstendig-testkjoring.yml`](../.github/workflows/fullstendig-testkjoring.yml)
+kjører hele batteriet hver natt på `main` og ellers ved behov på en hvilken som
+helst gren. Den sporer hva testene leser fra disk
+([`scripts/testspor.mjs`](../scripts/testspor.mjs)) og kontrollerer at
+testvalget ville tatt med hver test for alt den leste
+([`scripts/kontroller-testvalg.ts`](../scripts/kontroller-testvalg.ts)).
+Feiler testene eller kontrollen på `main`, åpnes Issue-et «Fullstendig
+testkjøring feiler på main» (eller det får en kommentar). Det rettes som en
+vanlig oppgave: feilen selv, eller et hull i testvalget. Et hull rettes ved å
+gjøre stien synlig som en streng i koden som leser den (for eksempel
+`join(ROT, 'docs')`), eller med en regel i `klasser.ts`. Sporingen ser det
+testprosessene og skriptene de starter leser, ikke det Vite-oppsettet leser
+for å lage de virtuelle modulene; de følger testvalget gjennom
+`VIRTUELLE_MODULER` i `testvalg.ts`.
+
+## Testdatabasene
+
+`nyDatabase()` bygger en database fra migrasjonene første gang for et grunnlag
+og lagrer den i `node_modules/.cache/nanomol-testdatabaser/`; senere kall får
+en egen kopi av den (under ett sekund i stedet for rundt fem). Nøkkelen er
+innholdet i migrasjonene, byggekoden og PGlite-versjonen, så en endret
+migrasjon gir alltid en ny bygging fra grunnen av. I CI er lageret tomt, så
+hver kjøring bygger fra grunnen av minst én gang.
+[`testdatabasekopi.test.ts`](../src/__tests__/testdatabasekopi.test.ts)
+kontrollerer at en kopi er lik en database bygd fra grunnen av (struktur,
+rettigheter, radsikkerhet, funksjoner, antall rader og innstillinger), og at
+kopiene står hver for seg. Med `NANOMOL_TESTDATABASE_FRA_GRUNNEN=ja` bygges
+hver database fra grunnen av, som før.
+
+## Endringer i testvalget
+
+Testvalget, klassene og arbeidsflytene er en del av den påkrevde kontrollen.
+En endring i dem er klasse sikkerhet (alle tester), og en endring som
+innskrenker hva som kjøres, krever Peders ja før sammenslåing
+([pr-kontrollstandard.md](pr-kontrollstandard.md) §7).

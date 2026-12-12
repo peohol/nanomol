@@ -32,6 +32,8 @@
     "scripts/importer-intervallregelsett.ts",
     "scripts/kontroller-migrasjoner.ts",
     "scripts/berorer-migrasjoner.ts",
+    "scripts/kontrollomfang.ts",
+    "scripts/kontroller-testvalg.ts",
     "scripts/migrasjonsmappe.ts",
     "scripts/produksjonsmigrering.ts",
     "scripts/edgeutrulling.ts",

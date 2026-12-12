@@ -18,10 +18,11 @@ Edge-funksjonene har sin egen utrulling, som venter på denne
      destruktive setninger uten godkjenning eller ikke kan kjøres i én
      transaksjon (under), og at en ny migrasjon som endrer faginnhold, oppgir
      agenten, og en kuratering rapporten (`docs/innholdsendringer.md`);
-   - `npm test`, som kjører alle migrasjonene i en database i minnet;
-   - `npm run build`.
+   - testene, som kjører alle migrasjonene i en database i minnet, og bygget.
+     En PR som endrer `supabase/` får alltid alle testene og bygget
+     ([testing.md](testing.md)).
 
-   Testene og bygget kjører på hver PR. Kontrollen av migrasjonsfilene kjører
+   Kontrollen av migrasjonsfilene kjører
    bare når PR-en endrer migrasjonene eller noe kontrollen og utrullingen
    avhenger av: lista står i `src/faginnhold/migrasjonsavhengigheter.ts`, og
    `npm run berorer:migrasjoner -- <grunn>` avgjør det. Av pakkefilene teller

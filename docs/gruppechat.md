@@ -576,7 +576,7 @@ til eksterne tjenester for kontroll.
 
 ## Tester og akseptkriterier
 
-Felles krav for hver PR: `npm test`, `npm run build`, negative tester for hver
+Felles krav for hver PR: testene og bygget risikoklassen krever ([testing.md](testing.md)), negative tester for hver
 ny inngang og samtidighet der to kan endre det samme. Akseptkriteriene fra
 bestillingen, med tråden som prøver dem først:
 

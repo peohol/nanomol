@@ -435,9 +435,14 @@ En rød kjøring betyr at noe er galt; GitHub varsler da eieren av repoet, som
 for de andre nattjobbene. Nattjobben blir rød når kopien ikke kunne tas eller
 ikke er hel i lageret, og når forbruket nærmer seg en gratiskvote
 (`KVOTER`): når lageret har brukt 70 % av 10 GB i Backblaze, og når kopiene
-alene, regnet fra nattens trafikk, ville brukt 30 % av de 5 GB Supabase gir
-i måneden. Trafikken regnes per døgn: uteble en natt, deles det kopien hentet
-på døgnene siden forrige kopi (`perDogn`). Loggen viser hvor mange nye biter
+alene ville brukt 30 % av de 5 GB Supabase gir i måneden. Trafikken regnes
+i snitt over kopiene de siste sju døgnene (`trafikkSnitt`, lest av
+signaturene): det hver kopi la i lageret, delt på tiden kopiene dekker. Én
+natt alene sier lite: en ny FEST-utgave (om lag annenhver uke) skriver om hele
+legemiddeltabellene, om lag 50 MB den natten (12.12.2026), mot 15–20 MB en
+vanlig natt. Netter der minst halvparten av bitene var nye (første kopi, nye
+mottakere, et nytt format) regnes ikke med. Finnes ingen slik natt å regne
+med, brukes natten alene, delt på døgnene siden forrige kopi (`perDogn`). Loggen viser hvor mange nye biter
 hver tabell ga (`nyePerTabell`), så det er lett å se hva som driver trafikken. Klokka 06:45 UTC kontrollerer jobben (`tilsyn`) at det finnes en
 hel kopi fra de siste 26 timene; ellers blir den rød. Oppsummeringen av hver
 kjøring viser tall og filnavn, aldri innhold eller nøkler.
@@ -480,12 +485,18 @@ Vercels bilde oppdateres hver natt.
 Databasen leses med en midlertidig, skrivebeskyttet innloggingsrolle fra
 Management API-et, den samme Supabase-CLI-en bruker. Den lages først når
 referansen er bygget (det tar flere minutter, og byggingen holder prosessen),
-passordet varer i fem minutter, fornyes hvert tredjedel av levetiden mens
-kopien tas, og rollen slettes til slutt; det finnes intet fast
+passordet varer i fem minutter, fornyes 90 sekunder før det går ut hvis
+kopien fortsatt holder på, og rollen slettes til slutt; det finnes intet fast
 databasepassord hos jobben (`prosjekt.ts`). Tilkoblingspoolen tar i bruk et
 nytt passord først etter en stund, så en innlogging som blir avvist, prøves
 igjen med de samme ventetidene som Supabase-CLI-en (`innlogging.ts`: ni
-forsøk over om lag 2,5 minutter). Feiler en fornying, stopper jobben. Rollen (`cli_login_…`) er ikke en tilpasning og kommer ikke med i
+forsøk over om lag 2,5 minutter), og loggen viser hvert avviste forsøk.
+12.12.2026 brukte poolen over 2,5 minutter på et nytt passord; da passordet
+ble fornyet hvert 100. sekund, slapp kopien aldri inn igjen etter første
+fornying. Derfor fornyes det så sent som mulig, og planen og
+kontrollsummene leses med noen få innlogginger i stedet for én per tabell
+(`sporringer` i `kopi.ts`), så en vanlig kopi er ferdig med databasen før
+passordet må fornyes. Feiler en fornying, stopper jobben. Rollen (`cli_login_…`) er ikke en tilpasning og kommer ikke med i
 kopien. Den arver ikke leserettighetene (`noinherit`): hver økt går først over
 til rollen den er laget for (`supabase_read_only_user`, lest av navnet), med
 `set role` i psql og `--role` i hver `pg_dump`, der CLI-ens `--role "postgres"`
