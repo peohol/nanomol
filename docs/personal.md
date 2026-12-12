@@ -1577,9 +1577,9 @@ bindende detaljspesifikasjon.
   flere», gjentakelsene, «Tilpass radhøyden» og tidslinjens
   hurtignavigasjon) og «Avslutt». Escape lukker skuffen, så
   fullsidevisningen (etter drag, lag og flervalg, #899). I uke og tidslinje
-  fyller radene høyden til radhøyden justeres for hånd: med håndtaket
-  nederst eller ved å dra i navnekolonnen (opp/ned ruller, sidelengs endrer
-  radhøyden). Om radene fyller høyden (per visning) og den manuelle
+  fyller radene høyden til radhøyden justeres for hånd ved å dra i
+  navnekolonnen (opp/ned ruller, sidelengs endrer radhøyden), eller med
+  tastaturet; håndtaket nederst vises ikke der (#915). Om radene fyller høyden (per visning) og den manuelle
   radhøyden huskes på enheten (visningsinnstillinger, ingen
   personalopplysninger). Kalenderens egne vinduer (som «Ny aktivitet»,
   konsekvensdialogen og omfangsvalget) står innenfor grensen
