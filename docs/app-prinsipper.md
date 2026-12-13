@@ -44,7 +44,6 @@ tjenester krever Peders bestilling.
 
 | Prinsippet sier | Nanomol | Hvorfor |
 | --- | --- | --- |
-| § 8: Vercel lager en forhåndsvisning bare når et menneske skal vurdere en UI-endring før sammenslåing | Hver commit på en vanlig PR får en forhåndsvisning; maskin- og Fag-grenene får ingen ([vercel-bygg.md](vercel-bygg.md)) | Peders vedtak 08.12.2026 (#815). Endres bare etter hans avgjørelse |
 | § 8: Dokumentasjonsendringer uten driftseffekt utløser ikke produksjonsbygg | Hver sammenslåing på `main` bygges og rulles ut | Hver PR som ikke er stille, har en føring i endringsloggen og gir dermed en ny versjon av appen ([endringslogg.md](endringslogg.md)) |
 
 Mangler som ennå ikke er rettet, står som Issues, ikke her.
