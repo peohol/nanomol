@@ -124,7 +124,11 @@ føres inn her.
     sier hva som lagres («Borte 2.–5. des., 4 dager i stedet for Ferie»); et
     nytt klikk på periodens status går tilbake. Dagens eget klokkeslett og
     merknad, og «Til stede» eller en annen status bare denne dagen, står i
-    «Denne dagen».
+    «Denne dagen». I «Periode» gjelder verktøylinjen hele perioden (#923):
+    «Flytt» flytter perioden (dagen som er åpnet, havner på målet, og hele den
+    nye plasseringen markeres med en tynnere ramme enn målet), «Slett» fjerner
+    den, og «Merknad» åpner «Merknad for hele perioden» over datoene; Lås og
+    vaktfritak står bare i «Denne dagen».
   - *Flervalget* (#900): antallet teller statusene, ikke dagene, med dagene
     dempet bak når de er flere («1 valgt (5 dager)»). Når en periode er med,
     viser «Fjern status» og «Sett status» en egen forhåndsvisning: én rad per

@@ -1,0 +1,18 @@
+{
+  "id": "20261213-040742-4c8f2d",
+  "semver": "patch",
+  "opprettet": "2026-12-13T04:07:42Z",
+  "sammendrag": "Flytt, Slett og Merknad gjelder hele perioden når «Periode» er valgt",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "I statusboblen på en dag i en periode, med «Periode» valgt, flytter «Flytt» nå hele perioden. Dagen du åpnet, havner der du trykker, resten av perioden følger, og hele den nye plasseringen markeres mens du velger.",
+    "«Slett» fjerner hele perioden, som «Fjern perioden», og «Merknad» gir én merknad for hele perioden. Lås og vaktfritak gjelder én dag og står bare i «Denne dagen».",
+    "«Flytt» begynner nå alltid i dagen statusen står på. Før kunne kalenderen hoppe til en helt annen dag og medarbeider, særlig i uka og tidslinjen."
+  ]
+}

@@ -611,3 +611,76 @@ describe('flere periodeendringer som ett steg (#900, flervalget)', () => {
     expect(p.endringer[0]!.serier).toHaveLength(1)
   })
 })
+
+describe('merknaden for hele perioden (#923)', () => {
+  const ferie = { medarbeider: 'f1', status: S.vacation, fra: MAN, til: FRE, serie: 's1' }
+  const oppsett = () => {
+    const { s: uten, serie: gammel } = medSerie(periodedeler({ status: S.vacation, fra: MAN, til: FRE }), [MAN, TIR, ONS, TOR, FRE], S.vacation)
+    const serie: Statusserie = { ...gammel, deler: delerFraDager(S.vacation, MAN, FRE, (x) => (x === ONS ? { merknad: 'Hytta' } : {})) }
+    return { serie, s: { ...uten, entries: uten.entries.map((e) => (e.date === ONS ? { ...e, note: 'Hytta' } : e)) } }
+  }
+
+  it('en serieperiode får den samme merknaden hver dag, også over en datert merknad, uten valg', () => {
+    const { s, serie } = oppsett()
+    const p = plan(s, { art: 'kanter', periode: ferie, fra: MAN, til: FRE, merknad: 'Kurs' }, {}, { serier: [serie] })
+    expect(p.sperret).toEqual([])
+    expect(p.trengerValg).toEqual([])
+    expect(kanLagres(p)).toBe(true)
+    const e = p.endring.serier[0]
+    if (e?.art !== 'endre') throw new Error('Serien endres')
+    expect(e.deler).toEqual(periodedeler({ status: S.vacation, fra: MAN, til: FRE, merknad: 'Kurs' }))
+    expect(p.resultat).toMatchObject({ fra: MAN, til: FRE })
+    expect(beskrivPeriodeendring(s, p, I_DAG)).toMatch(/^Merknad for Ferie .+ endret$/)
+  })
+
+  it('en tom merknad fjerner merknadene, og nye datoer flyttes i samme operasjon', () => {
+    const { s, serie } = oppsett()
+    const p = plan(s, { art: 'kanter', periode: ferie, fra: MAN, til: TOR, merknad: null }, {}, { serier: [serie] })
+    const e = p.endring.serier[0]
+    if (e?.art !== 'endre') throw new Error('Serien endres')
+    expect(e.deler).toEqual(periodedeler({ status: S.vacation, fra: MAN, til: TOR }))
+    expect(beskrivPeriodeendring(s, p, I_DAG)).toMatch(/^Ferie endret til /)
+  })
+
+  it('uten merknad i operasjonen beholder dagene sine merknader (som før)', () => {
+    const { s, serie } = oppsett()
+    const p = plan(s, { art: 'kanter', periode: ferie, fra: MAN, til: FRE }, {}, { serier: [serie] })
+    expect(kanLagres(p)).toBe(false)
+  })
+
+  it('i cellelaget får hver dag fra i dag merknaden, og dagene som har vært, står', () => {
+    const I_GAR = addDays(I_DAG, -1)
+    const I_MORGEN = addDays(I_DAG, 1)
+    let s = makeState()
+    s = added(s, d('f1', I_GAR, S.duty1, { note: 'Gammel' }))
+    s = added(s, d('f1', I_DAG, S.duty1, { note: 'Gammel' }))
+    s = added(s, d('f1', I_MORGEN, S.duty1))
+    const p = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.duty1, fra: I_GAR, til: I_MORGEN }, fra: I_GAR, til: I_MORGEN, merknad: 'Ny' })
+    expect(p.sperret).toEqual([])
+    expect(p.merknadskonflikter).toEqual([])
+    const n = etter(s, p)
+    expect(entryAt(n, 'f1', I_GAR)?.note).toBe('Gammel')
+    expect(entryAt(n, 'f1', I_DAG)?.note).toBe('Ny')
+    expect(entryAt(n, 'f1', I_MORGEN)?.note).toBe('Ny')
+  })
+
+  it('sammen med en annen status får den nye perioden merknaden hver dag', () => {
+    const { s, serie } = oppsett()
+    const p = plan(s, { art: 'kanter', periode: ferie, fra: MAN, til: FRE, status: S.away, merknad: 'Kurs' }, {}, { serier: [serie] })
+    const ny = p.endring.serier[1]
+    if (ny?.art !== 'ny') throw new Error('Ny serie')
+    expect(ny.deler.every((x) => x.status === S.away && x.merknad === 'Kurs')).toBe(true)
+  })
+
+  it('en blokk i en periode som gjentas: merknaden gjelder blokken og gjentakelsen videre', () => {
+    const blokker = [MAN, addDays(MAN, 14)]
+    const alle = blokker.flatMap((b) => [0, 1, 2, 3, 4].map((i) => addDays(b, i)))
+    const { s, serie } = medSerie(periodedeler({ status: S.vacation, fra: MAN, til: FRE, gjentas: { uker: 2, til: addDays(FRE, 14) } }), alle, S.vacation)
+    const ref = { ...ferie, blokk: MAN }
+    const p = plan(s, { art: 'kanter', periode: ref, fra: MAN, til: FRE, merknad: 'Kurs' }, {}, { serier: [serie] })
+    expect(p.sperret).toEqual([])
+    const e = p.endring.serier[0]
+    if (e?.art !== 'endre') throw new Error('Serien endres')
+    expect(e.deler.map((x) => [x.fra, x.merknad])).toEqual([[MAN, 'Kurs']])
+  })
+})

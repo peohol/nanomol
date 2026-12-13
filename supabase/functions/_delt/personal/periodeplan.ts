@@ -79,8 +79,12 @@ export type Enkeltoperasjon =
    * daterte merknadene og klokkeslettene og unntakene følger dagene; dagene
    * før i dag står med den gamle statusen. Lagringen følger den nye statusen
    * (en serie eller registreringer dag for dag), og den gamle frigis først.
+   *
+   * `merknad` (#923): én merknad for hele perioden fra i dag, som erstatter
+   * merknadene dagene har (`null` eller tom: ingen merknad); uten følger
+   * merknadene dagene som før.
    */
-  | { art: 'kanter'; periode: Periodereferanse; fra: IsoDate; til?: IsoDate; gjentas?: Periodegjentakelse | null; status?: string }
+  | { art: 'kanter'; periode: Periodereferanse; fra: IsoDate; til?: IsoDate; gjentas?: Periodegjentakelse | null; status?: string; merknad?: string | null }
   /**
    * Fjerner dagene `fra`–`til`. Uten `til`: perioden slutter dagen før `fra`;
    * i en blokk av en periode som gjentas slutter da gjentakelsen, med alle
@@ -261,6 +265,16 @@ interface Innhold {
 
 const sammeTid = (a?: TimeRange, b?: TimeRange) => a?.start === b?.start && a?.end === b?.end;
 const innholdAv = (e: Pick<CalendarEntry, 'time' | 'note'>): Innhold => ({ ...(e.time ? { tid: e.time } : {}), ...(e.note ? { merknad: e.note } : {}) });
+
+/** Innholdet med merknaden en `kanter` setter for hele perioden (#923); `undefined` lar innholdet stå. */
+function medMerknad(i: Innhold, merknad: string | null | undefined): Innhold {
+  if (merknad === undefined) return i;
+  const { tid } = i;
+  return { ...(tid ? { tid } : {}), ...(merknad ? { merknad } : {}) };
+}
+
+/** Merknaden operasjonen setter for hele perioden, eller `undefined` (#923). */
+const nyMerknad = (op: Enkeltoperasjon): string | null | undefined => (op.art === 'kanter' ? op.merknad : undefined);
 
 /** Det som er felles for alle dagene: klokkeslett og merknad bare når de er like hver dag. */
 function felles(dager: readonly Innhold[]): Innhold {
@@ -445,11 +459,13 @@ function tolk(g: Periodegrunnlag, op: Enkeltoperasjon): Tolkning {
   // Cellelaget: perioden er registreringene dag for dag.
   const til = p.til ?? p.fra;
   const gamle = dagerMed(state, medarbeider, status, p.fra, til);
+  // En ny merknad for hele perioden gjelder fra i dag; dagene som har vært, står (#923).
+  const merknad = nyMerknad(op);
   const innhold = (d: IsoDate) => {
     const e = gamle.get(d);
-    return e ? innholdAv(e) : {};
+    return medMerknad(e ? innholdAv(e) : {}, d >= today ? merknad : undefined);
   };
-  const vanlig = felles([...gamle.values()].map(innholdAv));
+  const vanlig = medMerknad(felles([...gamle.values()].map(innholdAv)), merknad);
   if (op.art === 'fjern') {
     const fra = op.fra ?? p.fra;
     const slutt = op.til ?? til;
@@ -494,12 +510,14 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Enkeltoperasjon, { art: 'sett
   const gammelFra = blokk ? blokk.fra : periode.fra;
   const gamle = new Map<IsoDate, CalendarEntry>();
   for (const e of state.entries) if (e.series === s.id && e.date >= storst(gammelFra, today) && e.date <= minst(gammelSlutt, h)) gamle.set(e.date, e);
-  const innholdPaa = (d: IsoDate): Innhold => {
+  const innholdFor = (d: IsoDate): Innhold => {
     const e = gamle.get(d);
     if (e) return innholdAv(e);
     const del = delPaa(s.deler, d);
     return del ? { ...(del.tid ? { tid: del.tid } : {}), ...(del.merknad ? { merknad: del.merknad } : {}) } : {};
   };
+  // En ny merknad for hele perioden erstatter dagenes (#923).
+  const innholdPaa = (d: IsoDate): Innhold => medMerknad(innholdFor(d), nyMerknad(op));
   const base = { gamle, serie: { s, periode }, medarbeider: p.medarbeider, status: p.status, sperret, redigering: false, nytt: {} };
   const unntakUtenfor = (deler: readonly Seriedel[]) => s.unntak.filter((u) => delPaa(deler, u.dato)).map(({ dato, art }) => ({ dato, art }));
   const dagerI = (deler: readonly Seriedel[], fra: IsoDate, til: IsoDate) => new Map(forekomsterI(deler, storst(fra, today), minst(til, h)).map((d) => [d, innholdPaa(d)] as const));
@@ -622,12 +640,16 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
   if (s) {
     for (const e of state.entries) if (e.series === s.id && e.date >= start && e.date <= minst(gammelTil, h)) gamle.set(e.date, e);
   } else for (const [d, e] of dagerMed(state, p.medarbeider, S1, start, gammelTil)) gamle.set(d, e);
-  const innholdPaa = (d: IsoDate): Innhold => {
+  const innholdFor = (d: IsoDate): Innhold => {
     const e = gamle.get(d);
     if (e) return innholdAv(e);
     const del = s && delPaa(s.deler, d);
     return del ? { ...(del.tid ? { tid: del.tid } : {}), ...(del.merknad ? { merknad: del.merknad } : {}) } : {};
   };
+  // En ny merknad for hele perioden erstatter dagenes (#923).
+  const merknad = nyMerknad(op);
+  const innholdPaa = (d: IsoDate): Innhold => medMerknad(innholdFor(d), merknad);
+  const medNyMerknad = (e: Serieendring): Serieendring => (merknad === undefined ? e : { ...e, merknad: merknad || null });
   const vanlig = felles([...gamle.keys()].map(innholdPaa));
   // Unntakene i den gamle serien (en annen status eller valgt bort) blir ikke dager i den nye.
   const unntak = new Set((s?.unntak ?? []).map((u) => u.dato).filter((d) => d >= start && d <= gammelTil));
@@ -671,12 +693,12 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
     let deler: Seriedel[];
     if (bareStatus) {
       // Hver del får den nye statusen med sin egen regel, sitt anker og sitt innhold.
-      deler = loep.map((d) => ({ ...d, ...medEndring(d, { status: S2 }) }));
+      deler = loep.map((d) => ({ ...d, ...medEndring(d, medNyMerknad({ status: S2 })) }));
     } else if (gjentas) {
       const forste = blokk && op.til ? { fra: op.fra, til: op.til } : { fra: op.fra, ...(op.til ? { til: op.til } : {}) };
       // De senere delene den nye gjentakelsen når inn i, beholder hver sitt innhold (merknaden, klokkeslettet).
       const senere = loep.slice(1).filter((d) => d.fra <= gammelTil);
-      const innholdI = (d: Seriedel): Serieendring => ({ tid: d.tid ?? null, merknad: d.merknad ?? null });
+      const innholdI = (d: Seriedel): Serieendring => medNyMerknad({ tid: d.tid ?? null, merknad: d.merknad ?? null });
       const [del] = periodedeler({ ...(senere.length ? medEndring({ status: S2 }, innholdI(loep[0]!)) : seriensInnhold({ status: S2, ...vanlig })), ...forste, gjentas });
       deler = senere.reduce((ds, d) => endreFra(ds, d.fra, { endring: innholdI(d) }), [{ ...del!, fra: storst(del!.fra, today) }]);
     } else {
@@ -1193,6 +1215,8 @@ export function beskrivPeriodeendring(state: PlannerState, plan: Pick<Periodepla
       return `${navn} flyttet til ${spenn}`;
     case 'kanter':
       if (erBytte(op)) return `${statusnavn(op.periode.status)} endret til ${navn} ${spenn}${r.til ? '' : ', inntil videre'}`;
+      // Bare merknaden for hele perioden (#923): datoene står.
+      if (op.merknad !== undefined && op.fra === op.periode.fra && op.til === op.periode.til) return `Merknad for ${navn} ${spenn} ${op.merknad ? 'endret' : 'fjernet'}`;
       return r.til ? `${navn} endret til ${spenn}` : `${navn} ${spenn}, inntil videre`;
     case 'fjern':
       // Uten til: fra datoen og ut (avslutt); fra starten er hele perioden.

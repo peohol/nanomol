@@ -466,6 +466,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
             anker={apen.anker}
             folk={synlige}
             forlop={forlop}
+            vises={vises}
             onLukk={() => settApen(null)}
             // I dagsvisningen er dagen alt åpen, og i måneden åpner datotallet den (P7c).
             onAapneDag={visning === 'uke' || visning === 'tidslinje' ? () => (settApen(null), til('dag', apen.dato)) : undefined}

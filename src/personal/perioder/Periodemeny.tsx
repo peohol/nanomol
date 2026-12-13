@@ -112,6 +112,7 @@ export function Periodeskjema({
   onLagre,
   opptatt,
   hode,
+  merknadApen,
 }: {
   medarbeider: string
   fra: IsoDate
@@ -126,6 +127,8 @@ export function Periodeskjema({
   opptatt?: boolean | undefined
   /** Noe over datoene (bryteren «Denne dagen | Periode» i boblen). */
   hode?: ReactNode
+  /** Merknaden er åpnet utenfra («Merknad» i boblens verktøylinje, #923). */
+  merknadApen?: boolean | undefined
 }) {
   const { state, today, fagmiljo } = useKalender()
   const rett = useRett()
@@ -174,7 +177,7 @@ export function Periodeskjema({
           disabled={opptatt}
         />
       ) : null}
-      <Periodedetaljer u={u} onEndre={endre} disabled={opptatt} />
+      <Periodedetaljer u={merknadApen ? { ...u, merknadApen: true } : u} onEndre={endre} disabled={opptatt} />
       <Statusvalgliste
         // Bare det som gjelder statusen og rollen, ikke dagen: konfliktene i tidsrommet står i planen.
         grupper={grupper.map((x) => ({ ...x, items: x.items.map((v) => ({ ...v, valgt: v.status.id === status, hindring: hindring(v.status) })) }))}
@@ -320,12 +323,51 @@ export function Periodegjentakelse({
   )
 }
 
+/**
+ * «Merknad for hele perioden»: feltet med tegntellingen, eller hva som er
+ * galt. Det samme i en ny periode og i en periode som står (#923).
+ */
+export function Periodemerknad({
+  verdi,
+  onEndre,
+  disabled,
+  merknad,
+}: {
+  verdi: string
+  onEndre: (merknad: string) => void
+  disabled?: boolean | undefined
+  /** En linje under feltet, når den ikke er tegntellingen (at merknaden erstatter dagenes). */
+  merknad?: string | undefined
+}) {
+  const id = useId()
+  const sjekk = checkNote(verdi)
+  return (
+    <div className="felt">
+      <label className="felt__merkelapp" htmlFor={`${id}-merknad`}>
+        Merknad for hele perioden
+      </label>
+      <textarea
+        id={`${id}-merknad`}
+        className="felt__inndata statusboble__merknad"
+        rows={2}
+        autoFocus
+        value={verdi}
+        maxLength={NOTE_MAX_LENGTH + 20}
+        disabled={disabled}
+        onChange={(e) => onEndre(e.target.value)}
+        aria-invalid={sjekk.ok ? undefined : true}
+        aria-describedby={`${id}-hjelp`}
+      />
+      <span id={`${id}-hjelp`} className={sjekk.ok ? 'felt__hjelp' : 'statusboble__feil'}>
+        {sjekk.ok ? [merknad, `${verdi.length}/${NOTE_MAX_LENGTH}`].filter(Boolean).join(' ') : sjekk.error}
+      </span>
+    </div>
+  )
+}
+
 /** Klokkeslett og merknad for hele perioden: «Hele dagen» er standard, merknaden åpnes med en knapp. */
 function Periodedetaljer({ u, onEndre, disabled }: { u: Periodeutkast; onEndre: (u: Periodeutkast) => void; disabled?: boolean | undefined }) {
-  const id = useId()
   const heleDagen = u.heleDagen !== false
-  const merknad = u.merknad ?? ''
-  const sjekk = checkNote(merknad)
   return (
     <div className="periodemeny__detaljer">
       <div className="periodemeny__linje">
@@ -350,28 +392,7 @@ function Periodedetaljer({ u, onEndre, disabled }: { u: Periodeutkast; onEndre: 
           </label>
         </div>
       )}
-      {u.merknadApen ? (
-        <div className="felt">
-          <label className="felt__merkelapp" htmlFor={`${id}-merknad`}>
-            Merknad for hele perioden
-          </label>
-          <textarea
-            id={`${id}-merknad`}
-            className="felt__inndata statusboble__merknad"
-            rows={2}
-            autoFocus
-            value={merknad}
-            maxLength={NOTE_MAX_LENGTH + 20}
-            disabled={disabled}
-            onChange={(e) => onEndre({ merknad: e.target.value })}
-            aria-invalid={sjekk.ok ? undefined : true}
-            aria-describedby={`${id}-hjelp`}
-          />
-          <span id={`${id}-hjelp`} className={sjekk.ok ? 'felt__hjelp' : 'statusboble__feil'}>
-            {sjekk.ok ? `${merknad.length}/${NOTE_MAX_LENGTH}` : sjekk.error}
-          </span>
-        </div>
-      ) : null}
+      {u.merknadApen ? <Periodemerknad verdi={u.merknad ?? ''} onEndre={(merknad) => onEndre({ merknad })} disabled={disabled} /> : null}
     </div>
   )
 }

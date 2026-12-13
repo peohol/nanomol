@@ -143,6 +143,13 @@
   background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--flytt-nei-skravur) 6px 8px) !important;
 }
 
+/* De andre dagene en hel periode får på målet (#923): samme flate som målet, med en tynnere ramme. */
+[data-periodemal]:not([data-slippmal]) {
+  outline: 1px solid var(--flytt-ok) !important;
+  outline-offset: -1px;
+  background-color: var(--flytt-ok-flate) !important;
+}
+
 /* Symbolet i hjørnet av målet: hake, piler og forbudt. */
 .slippmerke {
   position: fixed;

@@ -1544,6 +1544,19 @@ slettes som én status, også i flervalget.
   gjentas, kan bare få en status som kan gjentas. «Fjern perioden» (eller
   «Fjern resten av perioden» når den har begynt) fjerner hele perioden fra i
   dag. «Denne dagen» er uendret.
+- **Verktøylinjen i «Periode»** (#923, Peder 13.12.2026: «Når "Perioden" er
+  valgt, skal alle handler påvirke hele perioden»). På en dag i en periode
+  gjelder verktøylinjen hele perioden: «Flytt» lar brukeren velge målet i
+  kalenderen som når en dag flyttes, og dagen som er åpnet, havner der;
+  resten følger (med antallet viste dager når helgen er skjult, som et drag i
+  tidslinjen), hele den nye plasseringen markeres, og bare medarbeiderens egen
+  rad er et mål. En periode på ubestemt tid eller som har begynt, flyttes
+  ikke; meldingen sier hva som går i stedet. «Slett» er «Fjern perioden»
+  (blokken i en periode som gjentas), og «Merknad» er «Merknad for hele
+  perioden», som lagres med «Lagre periode» og erstatter dagenes merknader
+  fra i dag (`kanter` med `merknad`). Lås og vaktfritak gjelder én dag og
+  står bare i «Denne dagen». «Flytt» begynner alltid i cellen statusen står
+  i, også der dagen står i en pille og ikke kan dras for seg.
 - **Flervalget.** De valgte cellene grupperes etter den logiske statusen
   (`perioder/utvalg.ts`, med forløpet og serien): en periode er én status,
   en dag uten periode én, en tom celle teller for seg. En periode er hel når
@@ -1588,4 +1601,5 @@ periodene står i matrisen som A-OVT-04 og A-FLY-10.
 | A-PER-09 | Konsolideringen av eksisterende data (#865, §14.4): alle kjedene med statuser som kan gjentas, også før i dag, over helgen og årsskiftet, med de daterte opplysningene som deler; vakter, låste dager, arbeidsdager uten status og gjentakelser uten slutt står; tapsfri (innhold per registrering, unntak, revisjonsspor, kladd og publiseringer) og uendret ved omkjøring, og stopper ved ethvert avvik. Prøvd i `periodekonsolidering.db.test.ts`, med tørrkjøring i produksjonen (bare samletall). |
 | A-PER-11 | En periode som én status i statusboblen (#900, §14.7): «Status for hele perioden» med periodens status valgt, en annen status med nye datoer som én operasjon (serie til serie, celler til celler og mellom dem) med daterte merknader og unntak bevart og dagene som har vært urørt, de vanlige konsekvensvalgene og overtakelsen, serveren som bare godtar at den gamle statusen erstattes innenfor det oppgitte tidsrommet (`bytter`), «Fjern perioden»/«Fjern resten av perioden», og ett steg i Angre og Gjør om. Prøvd i `periodeplan.test.ts`, `periodebytte.db.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (PS1–PS2). |
 | A-PER-12 | Flervalget med perioder (#900, §14.7): antallet logiske statuser med dagene bak, en hel periode som én status («Fjern 1 status?»), en delvis valgt periode med «X av N dager valgt» og «Valgte dager \| Hele perioden», en skjult helg, en periode på ubestemt tid eller utenfor det som er hentet, en blokk i en periode som gjentas, perioder og enkeltdager for flere medarbeidere samlet i én transaksjon med ett steg i Angre og Gjør om, og «Sett status» på hele perioder. Prøvd i `flervalgperioder.test.ts`, `periodeplan.test.ts`, `periodebytte.db.test.ts`, `statusredigering.test.tsx` og nettleserkontrollen (PS3–PS4). |
+| A-PER-13 | Verktøylinjen i «Periode» (#923, §14.7): «Flytt» flytter hele perioden med målet valgt i kalenderen (dagen som er åpnet, på målet, hele den nye plasseringen markert, bare egen rad, ikke før i dag, ikke en periode på ubestemt tid eller som har begynt), «Slett» fjerner perioden, «Merknad» er merknaden for hele perioden fra i dag (serie, celler, en annen status og en blokk i en periode som gjentas), ingen lås eller vaktfritak; «Flytt» begynner i cellen statusen står i, også i en pille. Prøvd i `periodeplan.test.ts`, `statusgjentakelse.test.tsx`, `flytting-tastatur.test.tsx` og nettleserkontrollen (PV1–PV3, mobil i PV2). |
 | A-PER-10 | Den samlede periodefunksjonaliteten i nettleseren (#860, sluttkontrollen i #865): én periode over helgen og årsskiftet, en vakt som periode uten serie, en arbeidsdag uten status som bryter; merknadene per dag i sammendraget og valget ved ulike merknader; «Erstatt», «Behold som unntak», «Avbryt», «Fjern unntak», delvis overlapp, nye kanter over den gamle plassen og angre/gjør om i ett steg; en plan som blir foreldet mens dialogen står, vist på nytt og lagret én gang; overtakelsen A/B/C og en udekket plass som fylles; gestene i tidslinjen (dra, håndtak, markering, autorulling, flytting over den gamle plassen, og over årsskiftet i GP5g, #894); smal skjerm med berøring og mørkt tema, dag, måned og forsiden. Prøvd i `personalgenerelleperiodernettleser.ts` (GP1–GP4, GP6) og `personalgenerelleperiodergester.ts` (GP5) i det lokale testmiljøet, med fraværs-, kalender-, gjentakelses-, forside- og aktivitetsforløpene. |

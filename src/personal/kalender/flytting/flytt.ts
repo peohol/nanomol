@@ -63,7 +63,39 @@ export interface Aktivitetskilde {
   forekomst: string
   dag: IsoDate
 }
-export type Flyttkilde = DropSource | Aktivitetskilde
+/**
+ * En hel periode som flyttes med «Flytt» i statusboblen når «Periode» er
+ * valgt (#923). Bare datoene flyttes, i medarbeiderens egen rad: dagen
+ * perioden ble åpnet på (`grep`), legges på målet, og resten følger. Boblen
+ * eier periodereglene (`vurder`) og lagringen (`flytt`, gjennom periodeflyten);
+ * flyttingen velger bare målet.
+ */
+export interface Periodeflyttkilde {
+  kind: 'periode'
+  personId: string
+  grep: IsoDate
+  /** «Ferie 15.–23. des.», til linjen og kunngjøringen. */
+  navn: string
+  /** Datoene perioden får med målet, `null` når den står der den står, eller hvorfor den ikke kan flyttes dit. */
+  vurder: (mal: IsoDate) => { fra: IsoDate; til: IsoDate } | { grunn: string } | null
+  /** Flytter perioden slik at `grep` havner på målet. */
+  flytt: (mal: IsoDate) => void
+}
+export type Flyttkilde = DropSource | Aktivitetskilde | Periodeflyttkilde
+
+/** Slippet for en periode (#923): bare i medarbeiderens egen rad, og etter boblens regler. */
+export function vurderPeriode(k: Periodeflyttkilde, m: DropTarget, navn: (personId: string) => string): Slipp {
+  if (m.personId && m.personId !== k.personId) return { type: 'nei', grunn: `Perioden flyttes bare i datoene. Velg en dag hos ${navn(k.personId)}.` }
+  const v = k.vurder(m.date)
+  if (!v) return { type: 'samme' }
+  if ('grunn' in v) return { type: 'nei', grunn: v.grunn }
+  return { type: 'ok', valg: { kind: 'move', tekst: `Flytt ${k.navn}`, under: [], mulig: true, ikon: 'flytt' } }
+}
+
+/** Målet for en medarbeider og dato i dokumentet (en dato i måneden, uten medarbeider), eller `null`. */
+export function malFor(personId: string, date: IsoDate, rot: ParentNode = document): Mal | null {
+  return alleMal(rot).find((m) => m.target.date === date && (!m.target.personId || m.target.personId === personId)) ?? null
+}
 /** Boblene og flyttelaget tar aldri imot et slipp og kan ikke dras fra. */
 const UTENFOR = '.boble, .ark-slor, .flyttlag, .flyttlinje'
 
