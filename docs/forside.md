@@ -200,8 +200,13 @@ forsiden det som sist ble hentet, i stedet for å vente på nettet (#933,
 app-prinsippene). Panelene fra databasen og oppsettet legges i nettleserens
 mellomlager (`src/auth/mellomlager.ts`, IndexedDB) hver gang de er hentet,
 under nøkkelen `forside:<bruker>:<fagmiljø>:<panel>` og
-`forside-oppsett:<bruker>`. Lageret tømmes ved utlogging og når kontoen står
-uten aktivt medlemskap, som for søket.
+`forside-oppsett:<bruker>`. Lageret tømmes ved utlogging, når appen åpnes
+uten økt og når kontoen står uten aktivt medlemskap, som for søket.
+
+Det gjelder bare når økten huskes («Hold meg innlogget», `forsidelager`).
+Uten det slutter økten uten utlogging når nettleseren lukkes, og forsiden
+holder da det hentede bare i minnet, som før: titler, gruppenavn og navn
+skal ikke bli liggende igjen på en delt maskin.
 
 - **Ingenting før fagmiljøet er kjent.** Det lagrede leses først når
   rettighetene er hentet og fagmiljøet brukeren arbeider i, er kjent, og bare

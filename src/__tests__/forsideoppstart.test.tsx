@@ -16,6 +16,8 @@
  *   et annet bygg tas ikke i bruk.
  * - Oppsettet fra forrige gang gjelder til det lagrede er hentet, og et
  *   hentet oppsett skriver ikke over en endring brukeren gjorde imens.
+ * - Uten «Hold meg innlogget» legges ingenting i nettleserens lager, for
+ *   økten slutter uten utlogging når nettleseren lukkes.
  *
  * Mellomlageret er nettleserens eget (IndexedDB), her `fake-indexeddb`.
  * Gruppene og fagsidene er oppdiktet.
@@ -107,6 +109,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   cleanup()
+  document.cookie = 'nanomol-husk=; max-age=0; path=/'
   vi.clearAllMocks()
   await tomMellomlageret()
 })
@@ -252,5 +255,18 @@ describe('Forsiden ved oppstart', () => {
     await act(async () => oppsett.svar(STANDARDOPPSETT))
     await act(async () => new Promise((ok) => setTimeout(ok, 20)))
     expect(await nettleserlager.les(`forside-oppsett:${tilstand.bruker}`)).toEqual(valgt)
+  })
+
+  it('legger ingenting i nettleserens lager og leser ingenting derfra uten «Hold meg innlogget»', async () => {
+    document.cookie = 'nanomol-husk=0; path=/'
+    await lagre(tilstand.bruker, KF.id, 'fagsider', { fagsider: [fagside('Lagretmol')] })
+    const fagsider = utsatt<Oppsummering>()
+    vi.mocked(api.hentOppsummering).mockImplementation((modul: Databasemodul) => (modul === 'fagsider' ? fagsider.lovnad : Promise.resolve({ ...TOM, grupper: [gruppe('Ny gruppe')] })))
+    render(tegn(verdi, KF.id))
+    await waitFor(() => expect(within(panel('Mine grupper')).getByText('Ny gruppe')).toBeTruthy())
+    expect(within(panel('Oppdaterte fagsider')).getByText(/Henter/)).toBeTruthy()
+    await act(async () => new Promise((ok) => setTimeout(ok, 20)))
+    expect(await lest(tilstand.bruker, KF.id, 'grupper')).toBeUndefined()
+    expect(await nettleserlager.les(`forside-oppsett:${tilstand.bruker}`)).toBeUndefined()
   })
 })

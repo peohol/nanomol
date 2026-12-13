@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { nettleserlager, type Mellomlager } from '../../auth/mellomlager'
+import { husker } from '../../auth/oktlagring'
 import { useProfil } from '../../auth/okt'
 import { useArbeidskontekst } from '../../auth/rettigheter'
 import { erObjekt } from '../../ideer/lesing'
@@ -51,8 +52,18 @@ export type Panelhenting<T> =
  */
 export interface Panellagring<T> {
   les: (lagret: unknown) => T | undefined
-  /** Lageret; uten det nettleserens (testene gir sitt eget). */
-  lager?: Mellomlager
+  /** Lageret; uten det {@link forsidelager} (testene gir sitt eget). */
+  lager?: Mellomlager | null
+}
+
+/**
+ * Lageret forsiden legger det hentede i: nettleserens, bare når økten huskes
+ * («Hold meg innlogget»). Ellers slutter økten uten utlogging når nettleseren
+ * lukkes, og ingenting skal bli liggende igjen; forsiden holder da det hentede
+ * bare i minnet, som før.
+ */
+export function forsidelager(): Mellomlager | null {
+  return typeof document !== 'undefined' && husker(document) ? nettleserlager : null
 }
 
 /** Hvilke paneler (nøkkelen i `FORSIDEMODULER`) brukeren har nå. */
@@ -173,7 +184,7 @@ export function usePanelhenting<T>(modul: string, hent: Panelhenter<T>, utsnitt?
   const nokkel = panelnokkel(bruker, fagmiljo, panel)
   const henter = useRef(hent)
   const leser = useRef(lagring?.les)
-  const lager = lagring ? (lagring.lager ?? nettleserlager) : null
+  const lager = lagring ? (lagring.lager === undefined ? forsidelager() : lagring.lager) : null
   const [tilstand, setTilstand] = useState(() => fraMinnet<T>(nokkel))
   const siste = useRef(0)
 

@@ -157,7 +157,12 @@ export function OktProvider({ children }: { children: ReactNode }) {
       const {
         data: { session },
       } = await klient().auth.getSession()
-      setOkt(session && !oktenErUtlopt() ? session : null)
+      const gyldig = session && !oktenErUtlopt() ? session : null
+      // Uten økt hører ingenting i nettleserens lager til noen: det som ble
+      // lagret under en økt som sluttet uten utlogging (nettleseren lukket en
+      // økt som ikke skulle huskes), slettes.
+      if (!gyldig) void tomMellomlageret()
+      setOkt(gyldig)
     })()
       .catch(() => setOkt(null))
       .finally(() => setOktAvklart(true))

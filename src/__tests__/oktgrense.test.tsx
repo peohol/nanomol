@@ -129,6 +129,19 @@ describe('grensen for en økt uten «Hold meg innlogget»', () => {
     expect(tom).toHaveBeenCalled()
   })
 
+  it('sletter nettleserens lager når appen åpnes uten økt, så ingenting fra en økt som sluttet uten utlogging blir liggende', async () => {
+    tilstand.okt = null
+    await apne()
+    expect(vist()).toBe('innlogging')
+    expect(tom).toHaveBeenCalled()
+  })
+
+  it('lar nettleserens lager stå når appen åpnes med en økt', async () => {
+    await apne()
+    expect(vist()).toBe('app')
+    expect(tom).not.toHaveBeenCalled()
+  })
+
   it('slipper ikke en økt inn igjen med en sen hendelse fra Auth forbi grensen', async () => {
     await apne()
     expect(vist()).toBe('app')

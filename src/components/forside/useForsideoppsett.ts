@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { nettleserlager, type Mellomlager } from '../../auth/mellomlager'
+import type { Mellomlager } from '../../auth/mellomlager'
 import { useProfil } from '../../auth/okt'
 import { oktvakt } from '../../auth/oktskifte'
 import { harFunksjon, useRettigheter, type Rettigheter } from '../../auth/rettigheter'
 import { hentOppsett, lagreOppsett } from '../../forside/api'
 import { erForsidemodul, lesOppsett, STANDARDOPPSETT, tilgangFor, type Forsideoppsett, type Tilgang } from '../../forside/moduler'
 import { naarIkkeDrar } from '../../hooks/useSortering'
-import { glemPanelerUtenTilgang, type Paneltilgang } from './usePanelhenting'
+import { forsidelager, glemPanelerUtenTilgang, type Paneltilgang } from './usePanelhenting'
 
 /** Det siste oppsettet appen kjenner for brukeren, så forsiden står som sist når brukeren kommer tilbake. */
 let sistKjent: { bruker: string; oppsett: Forsideoppsett } | null = null
@@ -27,8 +27,9 @@ export type Endreoppsett = (endring: Oppsettendring, valg?: { etterDrag?: boolea
 /**
  * Brukerens oppsett av forsiden. Standarden (eller det siste kjente) tegnes
  * med en gang, så forsiden aldri venter på valget. Ved oppstart tas oppsettet
- * fra forrige gang i bruk fra nettleserens mellomlager (`lager`) når det er
- * lest, til det lagrede er hentet; da byttes oppsettet uten at fokus flyttes. En endring brukeren gjør før det er
+ * fra forrige gang i bruk fra nettleserens mellomlager (`lager`, bare når
+ * økten huskes, `forsidelager`) når det er lest, til det lagrede er hentet;
+ * da byttes oppsettet uten at fokus flyttes. En endring brukeren gjør før det er
  * hentet, vinner, også når den venter på et drag. Svarer ikke tjenesten, står
  * det som var. Det hentede venter mens noe dras (`naarIkkeDrar`), så lista i
  * «Tilpass forsiden» ikke tegnes om under draget; slippet er da brukerens
@@ -42,7 +43,7 @@ export type Endreoppsett = (endring: Oppsettendring, valg?: { etterDrag?: boolea
 export function useForsideoppsett(
   hent: () => Promise<Forsideoppsett> = hentOppsett,
   lagre: (oppsett: Forsideoppsett) => Promise<void> = lagreOppsett,
-  lager: Mellomlager = nettleserlager,
+  lager: Mellomlager | null = forsidelager(),
 ): [Forsideoppsett, Endreoppsett] {
   const bruker = useProfil().id
   const [oppsett, setOppsett] = useState<Forsideoppsett>(() => (sistKjent && sistKjent.bruker === bruker ? sistKjent.oppsett : STANDARDOPPSETT))
@@ -70,7 +71,7 @@ export function useForsideoppsett(
         setOppsett(nytt)
       })
     // Oppsettet fra forrige gang appen var åpen, mens det hentes; ikke over noe appen alt kjenner.
-    if (sistKjent?.bruker !== bruker)
+    if (lager && sistKjent?.bruker !== bruker)
       void lager.les(lagernokkel(bruker)).then((lagret) => {
         if (Array.isArray(lagret)) ta(lesOppsett(lagret), false)
       })
@@ -78,7 +79,7 @@ export function useForsideoppsett(
       (lagret) => {
         hentet = true
         // Ikke over en endring brukeren har gjort imens, eller på en annen konto.
-        if (gjelder && sammeKonto() && !endret.current) void lager.skriv(lagernokkel(bruker), lagret)
+        if (lager && gjelder && sammeKonto() && !endret.current) void lager.skriv(lagernokkel(bruker), lagret)
         ta(lagret, true)
       },
       () => undefined,
@@ -98,7 +99,7 @@ export function useForsideoppsett(
         naa.current = nytt
         sistKjent = { bruker, oppsett: nytt }
         setOppsett(nytt)
-        void lager.skriv(lagernokkel(bruker), nytt)
+        void lager?.skriv(lagernokkel(bruker), nytt)
         void lagre(nytt).catch(() => undefined)
       }
       if (etterDrag) naarIkkeDrar(bruk)
