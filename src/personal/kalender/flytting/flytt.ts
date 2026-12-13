@@ -73,7 +73,10 @@ export interface Aktivitetskilde {
 export interface Periodeflyttkilde {
   kind: 'periode'
   personId: string
+  /** Dagen som havner på målet: periodens første dag (#926). Flyttingen begynner der. */
   grep: IsoDate
+  /** Dagen boblen ble åpnet på: der flyttingen begynner når `grep` ikke vises. */
+  apnet: IsoDate
   /** «Ferie 15.–23. des.», til linjen og kunngjøringen. */
   navn: string
   /** Datoene perioden får med målet, `null` når den står der den står, eller hvorfor den ikke kan flyttes dit. */
