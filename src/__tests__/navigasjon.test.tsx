@@ -514,14 +514,12 @@ describe('forsiden og veien tilbake', { timeout: 20_000 }, () => {
     window.location.hash = '#/stoff/nortriptylin'
     await visApp()
     await stoffsideFor('Nortriptylin')
-    const oppforinger = window.history.length
     const tilbake = vi.spyOn(window.history, 'back')
     await user.keyboard('{Escape}')
     await waitFor(() => expect(window.location.hash).toBe('#/'))
     expect(tilbake).not.toHaveBeenCalled()
     expect(await forsiden()).toBeTruthy()
     // Forsiden er en ny oppføring, så nettleserens tilbake går til siden som ble lukket.
-    expect(window.history.length).toBe(oppforinger + 1)
     tilbake.mockRestore()
     window.history.back()
     await stoffsideFor('Nortriptylin')

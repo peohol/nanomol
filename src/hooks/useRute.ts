@@ -114,6 +114,12 @@ function merk(fra: string | null, nr: number, sti: () => string[]): void {
 }
 
 /**
+ * Plassen et bytte vakten mot ulagret arbeid alt har sluppet gjennom, går
+ * til ({@link gaaOpp} med `vaktSpurt`), så `useRute` ikke spør en gang til.
+ */
+let sluppetTil: number | null = null
+
+/**
  * Lukk og Escape: ett steg opp i hierarkiet fra siden som står
  * (`domain/hierarki.ts`), langs veien brukeren gikk, uansett hvilken side hen
  * sist var på. Nettleserens tilbakeknapp følger derimot historikken.
@@ -122,15 +128,19 @@ function merk(fra: string | null, nr: number, sti: () => string[]): void {
  * historikken, så den ikke fylles med de samme sidene om igjen. Ellers legges
  * siden over i historikken som en ny oppføring, så tilbakeknappen fortsatt går
  * til siden som ble lukket. Begge går gjennom vakten mot ulagret arbeid
- * (`navigasjonsvakt.ts`), som en lenke.
+ * (`navigasjonsvakt.ts`), som en lenke, med mindre den som lukker, alt har
+ * spurt (`vaktSpurt`), som en arbeidsflate med et skjema der brukeren har
+ * forkastet endringene: skjemaet er da fortsatt endret til det er borte.
  */
-export function gaaOpp(rute: Rute = lesRute(window.location.hash)): void {
+export function gaaOpp(rute: Rute = lesRute(window.location.hash), { vaktSpurt = false }: { vaktSpurt?: boolean } = {}): void {
   const opp = oppAdresse(rute, stiNaa(rute))
   if (inngangsvei() === opp.adresse) {
+    sluppetTil = vaktSpurt ? gjeldendePlass - 1 : null
     window.history.back()
     return
   }
-  // `useRute` ser den nye oppføringen ett steg fram, som en lenke, og spør vakten.
+  sluppetTil = vaktSpurt ? gjeldendePlass + 1 : null
+  // `useRute` ser den nye oppføringen ett steg fram, som en lenke.
   window.history.pushState(
     { [INNGANGSVEI]: window.location.hash || adresse(FORSIDE), [PLASS]: gjeldendePlass + 1, [STI]: opp.sti },
     '',
@@ -228,7 +238,9 @@ export function useRute(
       // framknappen og en lenke: appen går tilbake dit den sto, og spør.
       // En adresse som bare skrives om (samme plass), stoppes ikke.
       const steg = nr === undefined ? 1 : nr - gjeldendePlass
-      if (slipp) slipp = false
+      const sluppet = sluppetTil !== null && nr === sluppetTil
+      sluppetTil = null
+      if (slipp || sluppet) slipp = false
       else if (steg !== 0 && stoppNavigasjon(() => {
           slipp = true
           window.history.go(steg)
