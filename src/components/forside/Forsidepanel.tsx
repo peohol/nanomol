@@ -7,13 +7,13 @@ import { gruppeadresse } from '../../domain/rute'
 import { useFavoritter } from '../../favoritter/Favorittkilde'
 import { hentOppsummering, type Databasemodul } from '../../forside/api'
 import { erInnebygd, FORSIDEMODULER, type Forsidemodul, type Innebygdmodul } from '../../forside/moduler'
-import { lesOppsummering, RADER_PER_PANEL, type Oppsummering } from '../../forside/oppsummering'
+import { RADER_PER_PANEL, type Oppsummering } from '../../forside/oppsummering'
 import { erObjekt } from '../../ideer/lesing'
 import { useAnalyttkatalog } from '../../katalog/Analyttkatalogkilde'
 import { useStoffregisterkilde } from '../../stoffregister/Stoffregisterkilde'
 import { hentEndringsloggstatus, merkVarslerLest, oppfriskVarsler } from '../../varsler/api'
 import { apneVarsler, merkEndringerLestIBjella } from '../../varsler/bjella'
-import { endringsvarsler, lesEndringsloggstatus, startstatus, type Endringsloggstatus, type Endringsvarsel } from '../../varsler/modell'
+import { endringsvarsler, startstatus, type Endringsloggstatus, type Endringsvarsel } from '../../varsler/modell'
 import { visEndringslogg } from '../endringsloggvisning'
 import type { Hendelse } from '../oppsummering/hendelse'
 import { Oppsummeringskort, type OppsummeringskortProps, type Panelinnhold } from '../oppsummering/Oppsummeringskort'
@@ -42,11 +42,20 @@ interface Panelsvar {
 }
 
 /** Panelene fra databasen legges i nettleserens mellomlager og vises med en gang ved neste oppstart (docs/forside.md). */
-const LAGRING: Panellagring<Panelsvar> = {
-  les: (lagret) =>
-    erObjekt(lagret) && erObjekt(lagret.oppsummering)
-      ? { oppsummering: lesOppsummering(lagret.oppsummering), endringslogg: lesEndringsloggstatus(lagret.endringslogg) }
-      : undefined,
+const LAGRING: Panellagring<Panelsvar> = { les: (lagret) => (erPanelsvar(lagret) ? lagret : undefined) }
+
+/** Listene i en oppsummering. */
+const LISTER = ['varsler', 'invitasjoner', 'grupper', 'fagsider', 'oppgaver'] as const
+
+/**
+ * Om det lagrede har formen et svar har. Det er lagret av det samme bygget
+ * (`usePanelhenting`), så formen kontrolleres bare overfladisk; databasens
+ * leser (`lesOppsummering`) passer ikke, for den leser databasens felt.
+ */
+function erPanelsvar(lagret: unknown): lagret is Panelsvar {
+  if (!erObjekt(lagret) || !erObjekt(lagret.oppsummering)) return false
+  const o = lagret.oppsummering
+  return typeof o.lest_kl === 'string' && LISTER.every((l) => Array.isArray(o[l])) && (lagret.endringslogg === null || erObjekt(lagret.endringslogg))
 }
 
 /** Teksten når panelet er tomt, og knappen til resten. */

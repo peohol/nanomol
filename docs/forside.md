@@ -224,11 +224,14 @@ uten aktivt medlemskap, som for søket.
   | Oppdaterte fagsider, Mine oppgaver | Som de var; ingen merker som kan villede |
   | Favorittfagsider | Uendret: favorittene har appen selv |
 
-- **Formen sjekkes.** Det lagrede leses med de samme funksjonene som svaret
-  fra databasen (`lesOppsummering`, `lesEndringsloggstatus`, `lesOppsett`), så
-  noe en eldre versjon lagret, enten brukes som et vanlig svar eller ikke i
-  det hele tatt. Føringene i endringsloggen regnes ut fra versjonen som
-  kjører; bare hvor langt brukeren er kommet, er lagret.
+- **Bare det samme bygget.** Et panel lagres med bygget som lagret det
+  (`KJORER.bygg`, som søket) og leses bare av det samme bygget, så formen er
+  den koden venter; den kontrolleres likevel overfladisk. Første oppstart
+  etter en ny versjon venter derfor på nettet som før. Føringene i
+  endringsloggen regnes ut når panelet tegnes; bare hvor langt brukeren er
+  kommet, er lagret. Oppsettet har formen fra brukerinnstillingene og leses
+  med `lesOppsett`, og et hentet oppsett skrives ikke over en endring
+  brukeren gjorde imens.
 - **Rammeverket.** `usePanelhenting(modul, hent, utsnitt, lagring)` gjør dette
   for et panel som oppgir `lagring` (`Panellagring`: hvordan det lagrede
   leses), og svaret sier da `fraLager` til det nye er kommet. Et registrert

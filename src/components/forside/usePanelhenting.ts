@@ -3,6 +3,7 @@ import { nettleserlager, type Mellomlager } from '../../auth/mellomlager'
 import { useProfil } from '../../auth/okt'
 import { useArbeidskontekst } from '../../auth/rettigheter'
 import { erObjekt } from '../../ideer/lesing'
+import { KJORER } from '../../oppdatering/versjon'
 
 /**
  * Hentingen til ett panel på forsiden, den samme for forsidens egne paneler
@@ -43,9 +44,10 @@ export type Panelhenting<T> =
 
 /**
  * At panelet legges i nettleserens mellomlager, så det kan vises med en gang
- * neste gang appen startes. `les` gjør det lagrede om til et svar, og gir
- * `undefined` når formen ikke stemmer (det kan være lagret av en eldre
- * versjon av appen). Bare for et panel uten `utsnitt`, så lageret ikke vokser.
+ * neste gang appen startes. Det lagrede brukes bare av det samme bygget som
+ * lagret det (`KJORER.bygg`, som søket), så svaret har formen koden venter;
+ * `les` kontrollerer det likevel og gir `undefined` når formen ikke stemmer.
+ * Bare for et panel uten `utsnitt`, så lageret ikke vokser.
  */
 export interface Panellagring<T> {
   les: (lagret: unknown) => T | undefined
@@ -189,7 +191,7 @@ export function usePanelhenting<T>(modul: string, hent: Panelhenter<T>, utsnitt?
     // Det som ble lagret sist, vises til det nye er kommet, når appen ikke alt har noe i minnet.
     if (lager && !hentet.has(nokkel)) {
       void lager.les(lagernokkel(nokkel)).then((lagret) => {
-        const svar = erObjekt(lagret) ? leser.current?.(lagret.svar) : undefined
+        const svar = erObjekt(lagret) && lagret.bygg === KJORER.bygg ? leser.current?.(lagret.svar) : undefined
         if (svar === undefined || !gjelder()) return
         setTilstand((t) => (t.nokkel === nokkel && !t.har && !t.feil ? { nokkel, svar, har: true, fraLager: true, feil: false } : t))
       })
@@ -200,7 +202,7 @@ export function usePanelhenting<T>(modul: string, hent: Panelhenter<T>, utsnitt?
         hentet.set(nokkel, svar)
         if (lager) {
           lagres.set(nokkel, lager)
-          void lager.skriv(lagernokkel(nokkel), { svar })
+          void lager.skriv(lagernokkel(nokkel), { bygg: KJORER.bygg, svar })
         }
         setTilstand({ nokkel, svar, har: true, fraLager: false, feil: false })
       },

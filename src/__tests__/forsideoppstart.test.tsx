@@ -11,18 +11,23 @@
  *   merker vises som det er.
  * - Det nye svaret erstatter det lagrede og legges i lageret. Feiler hentingen,
  *   vises feilen, og det lagrede glemmes.
- * - Noe lagret med feil form (en eldre versjon) tas ikke i bruk.
- * - Oppsettet fra forrige gang gjelder til det lagrede er hentet.
+ * - Det lagrede leses i formen det ble lagret i (et varsel er det samme etter
+ *   en omstart), og bare av bygget som lagret det; noe med feil form eller fra
+ *   et annet bygg tas ikke i bruk.
+ * - Oppsettet fra forrige gang gjelder til det lagrede er hentet, og et
+ *   hentet oppsett skriver ikke over en endring brukeren gjorde imens.
  *
  * Mellomlageret er nettleserens eget (IndexedDB), her `fake-indexeddb`.
  * Gruppene og fagsidene er oppdiktet.
  */
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Fagmiljoreferanse, Rettigheter } from '../auth/rettigheter'
 import type { Databasemodul } from '../forside/api'
 import type { Oppsummering } from '../forside/oppsummering'
+import type { Databasevarsel } from '../varsler/modell'
 
 const tilstand = vi.hoisted(() => ({ bruker: 'leser' }))
 
@@ -42,6 +47,7 @@ const { Forside } = await import('../components/forside/Forside')
 const { INGEN_RETTIGHETER, RettigheterKilde } = await import('../auth/rettigheter')
 const { STANDARDOPPSETT, settSynlig } = await import('../forside/moduler')
 const { nettleserlager, tomMellomlageret } = await import('../auth/mellomlager')
+const { KJORER } = await import('../oppdatering/versjon')
 
 const KF: Fagmiljoreferanse = { id: 'kf', nokkel: 'syntetisk-kf', navn: 'Syntetisk farmakologi', standard: true, apent: true, ikon: 'laboratorium' }
 const RT: Fagmiljoreferanse = { id: 'rt', nokkel: 'syntetisk-rt', navn: 'Syntetisk toksikologi', standard: false, apent: true, ikon: 'laboratorium' }
@@ -61,7 +67,7 @@ const fagside = (navn: string) => ({ side: { id: `s-${navn}`, navn, stoff: navn.
 
 /** Det som ble lagret sist appen var åpen, slik panelet la det i lageret. */
 const lagre = (bruker: string, fagmiljo: string, modul: Databasemodul, oppsummering: Partial<Oppsummering>) =>
-  nettleserlager.skriv(`forside:${bruker}:${fagmiljo}:${modul}`, { svar: { oppsummering: { ...TOM, ...oppsummering }, endringslogg: null } })
+  nettleserlager.skriv(`forside:${bruker}:${fagmiljo}:${modul}`, { bygg: KJORER.bygg, svar: { oppsummering: { ...TOM, ...oppsummering }, endringslogg: null } })
 const lest = (bruker: string, fagmiljo: string, modul: Databasemodul) => nettleserlager.les(`forside:${bruker}:${fagmiljo}:${modul}`)
 
 /** Et svar som henger til testen svarer. */
@@ -84,6 +90,13 @@ beforeAll(() => {
     disconnect() {}
   }
   window.scrollTo = () => undefined
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.removeAttribute('open')
+    this.dispatchEvent(new Event('close'))
+  }
 })
 beforeEach(() => {
   // Hver test er en ny bruker, som appen ikke har noe i minnet for: som en ny oppstart.
@@ -160,12 +173,53 @@ describe('Forsiden ved oppstart', () => {
     await waitFor(async () => expect(await lest(tilstand.bruker, KF.id, 'grupper')).toBeNull())
   })
 
-  it('tar ikke i bruk noe lagret med feil form', async () => {
-    await nettleserlager.skriv(`forside:${tilstand.bruker}:${KF.id}:grupper`, { svar: 'fra en eldre versjon' })
+  it('tar ikke i bruk noe lagret med feil form eller fra et annet bygg', async () => {
+    await nettleserlager.skriv(`forside:${tilstand.bruker}:${KF.id}:grupper`, { bygg: KJORER.bygg, svar: 'feil form' })
+    await nettleserlager.skriv(`forside:${tilstand.bruker}:${KF.id}:fagsider`, {
+      bygg: 'et-annet-bygg',
+      svar: { oppsummering: { ...TOM, fagsider: [fagside('Gammelmol')] }, endringslogg: null },
+    })
     vi.mocked(api.hentOppsummering).mockReturnValue(new Promise(() => undefined))
     render(tegn(verdi, KF.id))
     await act(async () => new Promise((ok) => setTimeout(ok, 20)))
     expect(within(panel('Mine grupper')).getByText(/Henter/)).toBeTruthy()
+    expect(within(panel('Oppdaterte fagsider')).getByText(/Henter/)).toBeTruthy()
+  })
+
+  it('viser et varsel likt etter en omstart, med teksten det hadde', async () => {
+    const forrige = tilstand.bruker
+    const varsel: Databasevarsel = {
+      kilde: 'database',
+      id: 'v1',
+      kategori: 'mine_ideer',
+      ide: { id: 'i1', tittel: 'Mørk modus', forfatterId: forrige, gruppe: null },
+      hendelser: [{ kl: '2026-12-13T10:00:00Z', av: 'ola', kommentar: 'k1', svarTil: null }],
+      oppdatert_kl: '2026-12-13T10:00:00Z',
+      lest: false,
+      arkivert: false,
+    }
+    vi.mocked(api.hentOppsummering).mockImplementation((modul: Databasemodul) => Promise.resolve(modul === 'aktuelt' ? { ...TOM, varsler: [varsel] } : TOM))
+    render(tegn(verdi, KF.id))
+    const rad = await waitFor(() => within(panel('Aktuelt for deg')).getByRole('link', { name: /kommenterte idéen din/ }))
+    const forTekst = rad.textContent
+    const lagret = await waitFor(async () => {
+      const verdi = await lest(forrige, KF.id, 'aktuelt')
+      expect(verdi).toBeTruthy()
+      return verdi
+    })
+    cleanup()
+
+    // Den samme brukeren etter en omstart: appen har ingenting i minnet, bare lageret.
+    tilstand.bruker = `leser-${(teller += 1)}`
+    const omstart = structuredClone(lagret) as { svar: { oppsummering: { varsler: Databasevarsel[] } } }
+    omstart.svar.oppsummering.varsler[0].ide!.forfatterId = tilstand.bruker
+    await nettleserlager.skriv(`forside:${tilstand.bruker}:${KF.id}:aktuelt`, omstart)
+    vi.mocked(api.hentOppsummering).mockReturnValue(new Promise(() => undefined))
+    render(tegn(verdi, KF.id))
+    const etter = await waitFor(() => within(panel('Aktuelt for deg')).getByRole('link', { name: /kommenterte idéen din/ }))
+    // Det samme, bare uten «Ulest»: det kommer når panelet er hentet.
+    expect(etter.textContent).toBe(forTekst?.replace('Ulest: ', ''))
+    expect(within(panel('Aktuelt for deg')).getByText('Oppdateres')).toBeTruthy()
   })
 
   it('bruker oppsettet fra forrige gang til det lagrede er hentet', async () => {
@@ -181,5 +235,22 @@ describe('Forsiden ved oppstart', () => {
     expect(screen.queryByRole('region', { name: 'Mine oppgaver' })).toBeNull()
     expect(panel('Oppdaterte fagsider')).toBeTruthy()
     await waitFor(async () => expect(await nettleserlager.les(`forside-oppsett:${tilstand.bruker}`)).toEqual(STANDARDOPPSETT))
+  })
+
+  it('skriver ikke et hentet oppsett over en endring brukeren gjorde imens', async () => {
+    const oppsett = utsatt<typeof STANDARDOPPSETT>()
+    vi.mocked(api.hentOppsett).mockReturnValue(oppsett.lovnad)
+    render(tegn(verdi, KF.id))
+    await userEvent.click(screen.getByRole('button', { name: 'Tilpass forsiden' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: /Tilpass forsiden/ })).getByRole('switch', { name: 'Mine oppgaver' }))
+    const valgt = await waitFor(async () => {
+      const lagret = (await nettleserlager.les(`forside-oppsett:${tilstand.bruker}`)) as { modul: string; synlig: boolean }[] | undefined
+      expect(lagret?.find((v) => v.modul === 'oppgaver')?.synlig).toBe(true)
+      return lagret
+    })
+
+    await act(async () => oppsett.svar(STANDARDOPPSETT))
+    await act(async () => new Promise((ok) => setTimeout(ok, 20)))
+    expect(await nettleserlager.les(`forside-oppsett:${tilstand.bruker}`)).toEqual(valgt)
   })
 })

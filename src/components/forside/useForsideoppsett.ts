@@ -77,7 +77,8 @@ export function useForsideoppsett(
     hent().then(
       (lagret) => {
         hentet = true
-        void lager.skriv(lagernokkel(bruker), lagret)
+        // Ikke over en endring brukeren har gjort imens, eller på en annen konto.
+        if (gjelder && sammeKonto() && !endret.current) void lager.skriv(lagernokkel(bruker), lagret)
         ta(lagret, true)
       },
       () => undefined,
