@@ -20,18 +20,17 @@
  *   lagre det en annen holdt på med.
  *
  * Det samme bildet tas når økten avsluttes uten at brukeren ba om det: ved
- * tolvtimersgrensen eller fra en annen fane (`taVareVedUtlogging`). Da blir
- * det stående i minnet, uten å lastes på nytt, og venter på at den samme
- * brukeren logger inn igjen; først da begynner de to minuttene. Logger en
- * annen inn, kastes det.
+ * tolvtimersgrensen eller fra en annen fane (`taVareVedUtlogging`). Det står
+ * for seg, i minnet, og venter på at den samme brukeren logger inn igjen;
+ * først da begynner de to minuttene. Logger en annen inn, kastes det. Kommer
+ * en oppdatering mens det venter, legges det i fanen under sin egen nøkkel
+ * ({@link VENTENOKKEL}) ved siden av innloggingssidens eget bilde.
  *
  * Bare det som tåler JSON (tall, tekst, lister og vanlige objekter) tas vare
  * på. En verdi som ikke gjør det, som et `Map`, må få en egen form
  * (`Bevaringsform`), ellers blir den stående igjen i stedet for å komme
  * tilbake ødelagt.
  */
-
-import { slippNesteUtlasting } from '../hooks/navigasjonsvakt'
 
 /** Nøkkelen bildet står under i `sessionStorage`. */
 export const LAGRINGSNOKKEL = 'ousfar.oppdatering'
@@ -42,8 +41,28 @@ export const GYLDIG_I = 2 * 60_000
 /** Et bilde som er eldre enn dette, er ikke fra en oppdatering, og brukes ikke. */
 const FORELDET_ETTER = 5 * 60_000
 
+/** Nøkkelen et bilde fra en utlogging står under i `sessionStorage` gjennom en oppdatering. */
+export const VENTENOKKEL = 'ousfar.oppdatering.utlogging'
+
 /** Hvor lenge det som ble tatt vare på ved en utlogging, venter på at brukeren logger inn igjen. */
 export const VENTER_I = 24 * 60 * 60_000
+
+/** Til da laster appen selv siden på nytt, med det som er skrevet i behold. */
+let slippTil = 0
+
+/**
+ * Om nettleseren skal la være å spørre før siden lastes ut
+ * (`hooks/navigasjonsvakt.ts`): appen laster den på nytt selv og har tatt vare
+ * på det som er skrevet (`oppdaterOgTaVare`).
+ */
+export function utlastingenErSluppet(): boolean {
+  return Date.now() < slippTil
+}
+
+/** Den neste utlastingen, de neste ti sekundene, er appens egen. */
+export function slippNesteUtlasting(): void {
+  slippTil = Date.now() + 10_000
+}
 
 /** Hvor langt ned et lag var rullet: vinduet selv, eller kroppen i et modalt lag (etter tittelen). */
 export interface Rulleplass {
@@ -58,8 +77,6 @@ export interface Oppdateringsbilde {
   eier: string | null
   verdier: Record<string, unknown>
   rulling: Rulleplass[]
-  /** Tatt ved en utlogging, og venter på at eieren logger inn igjen. */
-  venter?: true
 }
 
 /** Den levende tilstanden: nøkkelen og veien til verdien slik den er nå. */
@@ -132,28 +149,43 @@ export function taBilde(): Oppdateringsbilde {
   return { tatt: Date.now(), eier, verdier, rulling: rulling.filter((r) => r.topp > 0) }
 }
 
-/** Bildet som venter på at eieren logger inn igjen, slik det kan legges i fanen. */
+/** Det som ble tatt vare på ved en utlogging, og venter på at eieren logger inn igjen. */
+let venter: Oppdateringsbilde | null = null
+
+/** Om det ventende bildet ble hentet fra fanen etter en oppdatering. */
+let venterLest = false
+
+/** Det ventende bildet, når det ikke har ventet for lenge. */
 function ventende(): Oppdateringsbilde | null {
-  if (!gjenopprettet?.venter || gjenopprettet.eier === null) return null
-  const { tatt, eier: hvem, verdier, rulling } = gjenopprettet
-  return { tatt, eier: hvem, verdier: Object.fromEntries(verdier), rulling, venter: true }
+  if (!venterLest) {
+    venterLest = true
+    try {
+      const tekst = sessionStorage.getItem(VENTENOKKEL)
+      sessionStorage.removeItem(VENTENOKKEL)
+      const bilde = tekst ? (JSON.parse(tekst) as Partial<Oppdateringsbilde>) : null
+      if (bilde && typeof bilde.tatt === 'number' && typeof bilde.eier === 'string') {
+        venter = { tatt: bilde.tatt, eier: bilde.eier, verdier: bilde.verdier ?? {}, rulling: Array.isArray(bilde.rulling) ? bilde.rulling : [] }
+      }
+    } catch {
+      // Et ødelagt bilde betyr bare at ingenting gjenopprettes.
+    }
+  }
+  if (venter && Date.now() - venter.tatt > VENTER_I) venter = null
+  return venter
 }
 
 /**
  * Tar vare på det brukeren holder på med når økten avsluttes uten at brukeren
  * ba om det, før appen låses (`okt.tsx`). Det står i minnet til den samme
- * brukeren logger inn igjen i fanen, høyst {@link VENTER_I}; først da hentes
- * det tilbake, på samme måte som etter en oppdatering. Logger en annen inn,
- * kastes det. Var det ingenting å ta vare på, står alt som før, også et bilde
- * fra en oppdatering som ikke er hentet ennå.
+ * brukeren logger inn igjen i fanen, høyst {@link VENTER_I}; da hentes det
+ * tilbake på samme måte som etter en oppdatering. Logger en annen inn, kastes
+ * det. Var det ingenting å ta vare på, står alt som før.
  */
 export function taVareVedUtlogging(): void {
-  // Et bilde fra oppstarten som ingen har lest, er med i det som står nå, eller utgått.
-  lesBildet()
+  ventende()
   const bilde = taBilde()
   if (bilde.eier === null || Object.keys(bilde.verdier).length === 0) return
-  gjenopprettet = { eier: bilde.eier, verdier: new Map(Object.entries(bilde.verdier)), rulling: bilde.rulling, tatt: bilde.tatt, lest: 0, venter: true }
-  raatt = null
+  venter = bilde
 }
 
 /** Valgene for `oppdaterOgTaVare`. */
@@ -176,8 +208,8 @@ export interface Oppdateringsvalg {
  * med `likevel`. Ellers står siden som den er, med utkastet, og svaret er
  * `false`, så brukeren kan lagre først (`Oppdateringsmelding`).
  *
- * Er ingen logget inn, og et bilde fra en utlogging venter, er det det som
- * legges i fanen, så det fortsatt venter etter oppdateringen.
+ * Venter et bilde fra en utlogging, legges det i fanen ved siden av, så det
+ * fortsatt venter i den nye versjonen.
  */
 export function oppdaterOgTaVare(
   lastInn: () => void = () => window.location.reload(),
@@ -186,11 +218,18 @@ export function oppdaterOgTaVare(
   let bilde: Oppdateringsbilde | null = null
   try {
     bilde = taBilde()
-    if (bilde.eier === null && Object.keys(bilde.verdier).length === 0) bilde = ventende() ?? bilde
     if (!rulling) bilde.rulling = []
     sessionStorage.setItem(LAGRINGSNOKKEL, JSON.stringify(bilde))
   } catch {
     if (!likevel && bilde && Object.keys(bilde.verdier).length > 0) return false
+  }
+  const vent = ventende()
+  if (vent) {
+    try {
+      sessionStorage.setItem(VENTENOKKEL, JSON.stringify(vent))
+    } catch {
+      if (!likevel) return false
+    }
   }
   // Det som er skrevet, er tatt vare på (eller brukeren har valgt å laste likevel).
   slippNesteUtlasting()
@@ -204,12 +243,8 @@ interface Gjenopprettet {
   eier: string | null
   verdier: Map<string, unknown>
   rulling: Rulleplass[]
-  /** Når bildet ble tatt. */
-  tatt: number
-  /** Når bildet ble lest, altså når den nye versjonen startet, eller når eieren logget inn igjen. */
+  /** Når bildet ble lest, altså når den nye versjonen startet. */
   lest: number
-  /** Sant mens bildet fra en utlogging venter på at eieren logger inn igjen. */
-  venter: boolean
 }
 
 let gjenopprettet: Gjenopprettet | null = null
@@ -220,17 +255,14 @@ let raatt: string | null = null
 /** Leser bildet fanen fikk før oppdateringen, én gang, og sletter det straks. */
 function lesBildet(): Gjenopprettet {
   if (gjenopprettet) return gjenopprettet
-  gjenopprettet = { eier: null, verdier: new Map(), rulling: [], tatt: 0, lest: Date.now(), venter: false }
+  gjenopprettet = { eier: null, verdier: new Map(), rulling: [], lest: Date.now() }
   try {
     const tekst = sessionStorage.getItem(LAGRINGSNOKKEL)
     sessionStorage.removeItem(LAGRINGSNOKKEL)
     if (!tekst) return gjenopprettet
     raatt = tekst
     const bilde = JSON.parse(tekst) as Partial<Oppdateringsbilde>
-    const venter = bilde.venter === true && typeof bilde.eier === 'string'
-    if (typeof bilde.tatt !== 'number' || Date.now() - bilde.tatt > (venter ? VENTER_I : FORELDET_ETTER)) return gjenopprettet
-    gjenopprettet.tatt = bilde.tatt
-    gjenopprettet.venter = venter
+    if (typeof bilde.tatt !== 'number' || Date.now() - bilde.tatt > FORELDET_ETTER) return gjenopprettet
     gjenopprettet.eier = typeof bilde.eier === 'string' ? bilde.eier : null
     gjenopprettet.verdier = new Map(Object.entries(bilde.verdier ?? {}))
     gjenopprettet.rulling = Array.isArray(bilde.rulling) ? bilde.rulling : []
@@ -242,14 +274,7 @@ function lesBildet(): Gjenopprettet {
 
 /** Om bildet fortsatt kan brukes. */
 function gyldig(bilde: Gjenopprettet): boolean {
-  return !bilde.venter && Date.now() - bilde.lest <= GYLDIG_I
-}
-
-/** Kaster verdiene og rulleplassene, så ingenting av bildet kommer tilbake. */
-function kast(bilde: Gjenopprettet): void {
-  bilde.verdier.clear()
-  bilde.rulling = []
-  bilde.venter = false
+  return Date.now() - bilde.lest <= GYLDIG_I
 }
 
 /**
@@ -257,23 +282,27 @@ function kast(bilde: Gjenopprettet): void {
  * annen, kastes hele bildet — verdiene og rulleplassene — så ingenting av det
  * kommer tilbake, heller ikke om den første brukeren logger inn igjen.
  *
- * Et bilde fra en utlogging venter så lenge ingen er logget inn. Logger
- * eieren inn igjen, kan det hentes de neste to minuttene; er det for gammelt,
- * kastes det.
+ * Logger noen inn mens et bilde fra en utlogging venter, avgjøres det her:
+ * er det den samme brukeren, blir det bildet som hentes de neste to
+ * minuttene; er det en annen, kastes det.
  */
 function bildetTil(hvem: string | null): Gjenopprettet {
-  const bilde = lesBildet()
-  if (bilde.venter) {
-    if (hvem === null) return bilde
-    if (hvem === bilde.eier && Date.now() - bilde.tatt <= VENTER_I) {
-      bilde.venter = false
-      bilde.lest = Date.now()
-      return bilde
+  const vent = hvem === null ? null : ventende()
+  if (vent) {
+    venter = null
+    if (vent.eier === hvem) {
+      // Et bilde fra oppstarten som ingen har lest, er innloggingssidens eget.
+      lesBildet()
+      gjenopprettet = { eier: hvem, verdier: new Map(Object.entries(vent.verdier)), rulling: vent.rulling, lest: Date.now() }
+      raatt = null
+      return gjenopprettet
     }
-    kast(bilde)
-    return bilde
   }
-  if (bilde.eier !== hvem) kast(bilde)
+  const bilde = lesBildet()
+  if (bilde.eier !== hvem) {
+    bilde.verdier.clear()
+    bilde.rulling = []
+  }
   return bilde
 }
 
@@ -350,14 +379,13 @@ export function gjenopprettRulling(hvem: string | null): () => void {
  * gang til fordi den nye versjonen ikke lot seg hente (`Port.tsx`). Da er
  * ingenting av det hentet ut ennå, og det skal komme tilbake når den gjør det.
  * Etter de første to minuttene er det for sent, som ellers. Et bilde fra en
- * utlogging som venter, legges tilbake slik det står.
+ * utlogging som venter, legges tilbake under sin egen nøkkel.
  */
 export function leggBildetTilbake(): void {
-  const venter = ventende()
-  const tekst = venter ? JSON.stringify(venter) : raatt
-  if (!tekst || !gjenopprettet || (!venter && !gyldig(gjenopprettet))) return
   try {
-    sessionStorage.setItem(LAGRINGSNOKKEL, tekst)
+    const vent = ventende()
+    if (vent) sessionStorage.setItem(VENTENOKKEL, JSON.stringify(vent))
+    if (raatt && gjenopprettet && gyldig(gjenopprettet)) sessionStorage.setItem(LAGRINGSNOKKEL, raatt)
   } catch {
     // Uten lagring i fanen lastes siden likevel på nytt.
   }
@@ -368,5 +396,8 @@ export function glemBildet(): void {
   gjenopprettet = null
   raatt = null
   eier = null
+  venter = null
+  venterLest = false
+  slippTil = 0
   levende.clear()
 }

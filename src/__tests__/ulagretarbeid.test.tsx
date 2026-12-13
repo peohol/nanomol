@@ -16,9 +16,15 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Skjemastatus } from '../components/ideer/useForlatvakt'
-import { harUlagret, slippNesteUtlasting, useSkjemavakt } from '../hooks/navigasjonsvakt'
+import { harUlagret, useSkjemavakt } from '../hooks/navigasjonsvakt'
 import { Bevaringseier, useBevart } from '../oppdatering/Bevaring'
-import { GYLDIG_I, LAGRINGSNOKKEL, VENTER_I, glemBildet, oppdaterOgTaVare, taVareVedUtlogging } from '../oppdatering/bevaring'
+import { GYLDIG_I, LAGRINGSNOKKEL, VENTENOKKEL, VENTER_I, glemBildet, oppdaterOgTaVare, slippNesteUtlasting, taVareVedUtlogging } from '../oppdatering/bevaring'
+
+vi.mock('../auth/okt', () => ({
+  useOkt: () => ({ mangler: false, sendEngangskode: async () => null, loggInnMedKode: async () => null, loggInn: async () => null }),
+}))
+vi.mock('../auth/innloggingsmodus', () => ({ useInnloggingsmodus: () => 'kode' }))
+const { Innlogging } = await import('../components/konto/Innlogging')
 
 function Teller() {
   const [antall, setAntall] = useBevart('teller', 0)
@@ -181,14 +187,26 @@ describe('det brukeren holdt på med da økten ble avsluttet', () => {
     expect(vist()).toBe('2')
   })
 
-  it('venter fortsatt etter en oppdatering mens ingen er logget inn', async () => {
+  it('venter fortsatt etter en oppdatering mens innloggingssiden står, ved siden av innloggingssidens eget', async () => {
     await skrivOgLoggUt()
-    oppdaterOgTaVare(vi.fn())
-    expect(JSON.parse(sessionStorage.getItem(LAGRINGSNOKKEL) ?? '{}')).toMatchObject({ eier: 'kari', venter: true, verdier: { teller: 2 } })
-    // Den nye versjonen starter.
+    // Innloggingssiden står og tar vare på sitt eget.
+    render(<Innlogging />)
+    oppdaterOgTaVare(vi.fn(), { rulling: false })
+    expect(JSON.parse(sessionStorage.getItem(LAGRINGSNOKKEL) ?? '{}')).toMatchObject({ eier: null, verdier: { 'innlogging/passord': false } })
+    expect(JSON.parse(sessionStorage.getItem(VENTENOKKEL) ?? '{}')).toMatchObject({ eier: 'kari', verdier: { teller: 2 } })
+
+    // Den nye versjonen starter med innloggingssiden, og en ny oppdatering kommer før brukeren logger inn.
+    cleanup()
     glemBildet()
+    render(<Innlogging />)
+    oppdaterOgTaVare(vi.fn(), { rulling: false })
+    cleanup()
+    glemBildet()
+
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(Date.now() + 30 * 60_000)
+    vi.setSystemTime(Date.now() + 8 * 60 * 60_000)
+    render(<Innlogging />)
+    cleanup()
     render(
       <Bevaringseier id="kari">
         <Teller />
@@ -196,6 +214,26 @@ describe('det brukeren holdt på med da økten ble avsluttet', () => {
     )
     expect(vist()).toBe('2')
     expect(sessionStorage.getItem(LAGRINGSNOKKEL)).toBeNull()
+    expect(sessionStorage.getItem(VENTENOKKEL)).toBeNull()
+  })
+
+  it('kastes etter en oppdatering når en annen logger inn', async () => {
+    await skrivOgLoggUt()
+    oppdaterOgTaVare(vi.fn())
+    glemBildet()
+    render(
+      <Bevaringseier id="ola">
+        <Teller />
+      </Bevaringseier>,
+    )
+    expect(vist()).toBe('0')
+    cleanup()
+    render(
+      <Bevaringseier id="kari">
+        <Teller />
+      </Bevaringseier>,
+    )
+    expect(vist()).toBe('0')
   })
 
   it('lar et bilde fra en oppdatering stå når det ikke var noe å ta vare på', () => {

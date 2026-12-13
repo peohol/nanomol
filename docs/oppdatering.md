@@ -133,6 +133,6 @@ Auth — tas det samme bildet før appen låses (`taVareVedUtlogging`, kalt fra
 venter på at den samme brukeren logger inn igjen i fanen, høyst et døgn.
 Først da begynner de to minuttene, og alt kommer tilbake som etter en
 oppdatering. Logger en annen inn, kastes det. Kommer en oppdatering mens ingen
-er logget inn, legges det i fanen et øyeblikk som ved enhver oppdatering, og
-venter videre i den nye versjonen. Logger brukeren ut selv, tas ingenting vare
+er logget inn, legges det i fanen et øyeblikk under sin egen nøkkel, ved
+siden av innloggingssidens eget bilde, og venter videre i den nye versjonen. Logger brukeren ut selv, tas ingenting vare
 på. Utkast lagres aldri på serveren for dette.

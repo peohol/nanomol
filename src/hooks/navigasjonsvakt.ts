@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { Forlat, Skjemastatus } from '../components/ideer/useForlatvakt'
+import { utlastingenErSluppet } from '../oppdatering/bevaring'
 
 /**
  * Den felles vakten for skjemaer med endringer som ikke er lagret
@@ -49,19 +50,9 @@ export function harUlagret(): boolean {
   })
 }
 
-/** Til da lastes siden på nytt av appen selv, med det som er skrevet i behold. */
-let slippTil = 0
-
-/**
- * Appen laster siden på nytt selv og tar vare på det som er skrevet
- * (`oppdaterOgTaVare`): nettleseren skal ikke spørre da.
- */
-export function slippNesteUtlasting(): void {
-  slippTil = Date.now() + 10_000
-}
-
 function vedUtlasting(hendelse: BeforeUnloadEvent): void {
-  if (Date.now() < slippTil || !harUlagret()) return
+  // Laster appen selv siden på nytt, har den tatt vare på det som er skrevet.
+  if (utlastingenErSluppet() || !harUlagret()) return
   hendelse.preventDefault()
   // Eldre nettlesere spør bare når `returnValue` er satt.
   hendelse.returnValue = ''
