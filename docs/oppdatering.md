@@ -8,7 +8,7 @@ av appen har tilstand som bør overleve en oppdatering.
 Når en ny versjon er lagt ut, og den har en føring i endringsloggen som
 krever oppdatering (`varsles` i versjonsmodellen), står det en melding
 nederst i vinduet:
-«En ny versjon av OUSFAR er klar», med knappen «Oppdater nå». Den forsvinner
+«En ny versjon av Nanomol er klar», med knappen «Oppdater nå». Den forsvinner
 ikke av seg selv og kan ikke lukkes. Står et vindu åpent, ligger meldingen i
 det. «Oppdater nå» laster siden på nytt, og det brukeren holdt på med kommer
 tilbake: vinduene som sto åpne, skjemaer som var halvveis skrevet, valgene i

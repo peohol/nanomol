@@ -22,7 +22,8 @@ tilgangsstyring, datasynkene, database, migrasjoner, CI, arbeidsflyter og
 regelsettet på `main`, kurateringsverktøyenes kode, de felles
 styringsdokumentene (`AGENTS.md`-filene, `docs/prosjektansvar.md`,
 `docs/prosjektinstrukser.md`, `docs/pr-kontrollstandard.md`, PR- og
-Issue-malen) og prosjektetikettene.
+Issue-malen), innføringen av de felles app-prinsippene
+([app-prinsipper.md](../app-prinsipper.md)) og prosjektetikettene.
 
 Etiketten er `ansvar:dev`. Hver PR fra prosjektet får nøyaktig denne ene
 prosjektetiketten.
@@ -36,19 +37,13 @@ prosjektetiketten.
   arbeidsorganisering, også deres moduler på dashboardet og deres egne
   tilgangsregler: Nanomol Personal.
 
-Eierskapet avgjøres av oppgavens formål, ikke av hvilke filer som endres. Hører
-en oppgave til et annet prosjekt: si det i én setning, lag et Issue med
-mottakerens etikett med hva og hvorfor, og begynn ikke selv.
-
 ## Arbeidsflyten
 
-Koordinatoren, arbeidstrådene og PR-kontrollørene arbeider etter
-[prosjektansvar.md](../prosjektansvar.md) §4–6: Issue med etikett og ansvarlig
-først, så arbeidstråd, PR, en egen PR-kontrollør per PR og sammenslåing av den
-kontrollerte versjonen når «Prosjektansvar» og CI er grønne. Ansvarlig
-systemarkitekt for prosjektet er GitHub-brukeren plattformen oppgir («GitHub
-login» i øktens kontekst); PR-kontrolløren kontrollerer bare PR-er der Issue-et
-har den som assignee. Til overgangen er avsluttet, gjelder også §10 der.
+Etter [prosjektansvar.md](../prosjektansvar.md) §3–6 (og §10 til overgangen er
+avsluttet): Issue med etikett og ansvarlig først, så arbeidstråd, PR, en egen
+PR-kontrollør per PR og sammenslåing av den kontrollerte versjonen når
+«Prosjektansvar» og CI er grønne. Ansvarlig systemarkitekt er GitHub-brukeren
+plattformen oppgir («GitHub login» i øktens kontekst).
 
 ## Særregler
 
@@ -58,6 +53,6 @@ har den som assignee. Til overgangen er avsluttet, gjelder også §10 der.
   ([pr-kontrollstandard.md](../pr-kontrollstandard.md) §7). Andre endringer i
   instruksfilene er vanlige PR-er; de gjelder for alle prosjektene straks de er
   slått sammen.
-- Database og migrasjoner følger [supabase/AGENTS.md](../../supabase/AGENTS.md).
-  Sammenslåing ruller migrasjonene ut i produksjonen
-  ([migrasjoner.md](../migrasjoner.md)).
+- Dev innfører nye versjoner av app-prinsippene for alle prosjektene, sentralt
+  og uten å gjenta dem i prosjektfilene; prosjektspesifikke tiltak overleveres
+  som Issues ([app-prinsipper.md](../app-prinsipper.md)).

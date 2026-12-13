@@ -32,6 +32,11 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
   løse oppgaven. De destruktive setningene utrullingen kjenner igjen, stopper
   den til fila har merket `-- destruktiv-godkjent: <hvem, når, hva>`; skriv det
   bare etter en slik godkjenning.
+- Åpne økter og installerte apper kjører forrige versjon av appen til de
+  oppdateres (`docs/oppdatering.md`). Endrer eller fjerner en migrasjon noe
+  appen kaller (en funksjon, dens argumenter eller svar, en tabell eller
+  kolonne), skal forrige versjon fortsatt virke eller feile forståelig: legg
+  til det nye først, og fjern det gamle i en senere PR.
 - En utsatt utløser (`deferrable initially deferred`) skal ha en
   `security definer`-funksjon. Produksjonen kjører Postgres 17, der den kjøres
   som den innloggede ved slutten av transaksjonen; testdatabasen kjører

@@ -40,18 +40,12 @@ prosjektetiketten.
 - En generell HR-plattform: ikke bestilt, og innføres ikke uten særskilt
   bestilling.
 
-Eierskapet avgjøres av oppgavens formål, ikke av hvilke filer som endres.
-
 ## Arbeidsflyten
 
-Som i [prosjektansvar.md](../prosjektansvar.md) §4–6: Issue med etikett og
-ansvarlig først, så arbeidstråd, PR, en egen PR-kontrollør per PR og
-sammenslåing av den kontrollerte versjonen når «Prosjektansvar» og CI er
-grønne. Ansvarlig systemarkitekt for prosjektet er GitHub-brukeren plattformen
-oppgir («GitHub login» i øktens kontekst); PR-kontrolløren kontrollerer bare
-PR-er der Issue-et har den som assignee. PR-kontrolløren gjør også den
-personvernmessige kontrollen. Til overgangen er avsluttet, gjelder også §10
-der.
+Etter [prosjektansvar.md](../prosjektansvar.md) §3–6 (og §10 til overgangen er
+avsluttet), som i de andre prosjektene. Ansvarlig systemarkitekt er
+GitHub-brukeren plattformen oppgir («GitHub login» i øktens kontekst).
+PR-kontrolløren gjør også den personvernmessige kontrollen.
 
 ## Personvern (viktigst)
 
