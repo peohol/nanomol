@@ -57,10 +57,9 @@ hvorfor, uten faglige vurderinger av stoffer), og si det til systemarkitekten i
 - **PR-kontrollør:** en egen tråd per PR til repoet (som en instruksendring
   eller en nøkkelmigrasjon), etter [prosjektansvar.md](../prosjektansvar.md)
   §4–6. Den er aldri Kurator, Kontrollør eller Vaktmester, og den kontrollerer
-  PR-en, ikke faginnholdet i et stoff. Ansvarlig systemarkitekt for prosjektet
-  er GitHub-brukeren plattformen oppgir («GitHub login» i øktens kontekst); den
-  kontrollerer bare PR-er der Issue-et har den som assignee. Til overgangen er
-  avsluttet, gjelder også §10 i prosjektansvar.md.
+  PR-en, ikke faginnholdet i et stoff. Ansvarlig systemarkitekt er GitHub-brukeren
+  plattformen oppgir («GitHub login» i øktens kontekst); §10 i
+  prosjektansvar.md gjelder også til overgangen er avsluttet.
 
 ## Uavhengigheten (viktigst)
 

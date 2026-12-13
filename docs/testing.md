@@ -4,7 +4,9 @@ Gjelder alle fire prosjektene: arbeidstrådene, PR-kontrolløren og CI. Vi kjør
 de riktige testene til riktig tid, ikke alle tester ved hver endring.
 Kontrollomfanget følger endringens faktiske omfang, avhengigheter og risiko, og
 utvides ved usikkerhet. Fullstendige kjøringer fanger samspillet mellom
-systemdelene. Grunnlag: [app-prinsipper § 3](https://github.com/peohol/app-prinsipper/blob/main/PRINSIPPER.md#3-pr-kontroll-og-testing).
+systemdelene. Grunnlag: app-prinsippene § 3 ([app-prinsipper.md](app-prinsipper.md)). Viktige
+beregninger og regler testes i tillegg mot en fasit laget uavhengig av koden
+(som [thc-syre.md](thc-syre.md) og [scenarioregler.md](scenarioregler.md)).
 
 ## Risikoklassene
 

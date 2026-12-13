@@ -1,0 +1,15 @@
+{
+  "id": "20261213-193810-7da498",
+  "semver": "patch",
+  "opprettet": "2026-12-13T19:38:10Z",
+  "sammendrag": "Utviklingsreglene følger de oppdaterte felles app-prinsippene",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Reglene for kodeagentene er oppdatert etter de felles prinsippene for apputvikling: å ta vare på pågående arbeid, vise tydelig hva et resultat betyr, teste viktige beregninger mot en uavhengig fasit, behandle eksternt innhold som data og innføre nye versjoner trygt.",
+    "Hvilken versjon av prinsippene som gjelder, og de vesentlige avvikene, står nå på ett sted. Instruksene til de fire prosjektene er kortet ned der de gjentok hverandre."
+  ]
+}

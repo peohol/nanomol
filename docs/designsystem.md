@@ -1,6 +1,6 @@
 # Designsystemet og appskallet
 
-OUSFAR bruker designsystemet **OUSFAR Atlas** fra Claude Design. Den
+Nanomol bruker designsystemet **OUSFAR Atlas** fra Claude Design. Den
 gjennomførte [planen for omleggingen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/ux-reimagination.md) står i Git-historikken. Denne filen beskriver
 byggeklossene: tokens, stilarkene, ikoner, knapper, flatene og skjemaene,
 de modale lagene og den faste toppmenyen, og hvordan tekst i grensesnittet
@@ -20,6 +20,9 @@ Fra omleggingen, og avgjøres ikke på nytt i enkelt-PR-er:
 - Klinisk innhold er ikke grensesnittekst («Tekst i grensesnittet» under).
 - Bevegelse gir tilbakemelding; ingen vedvarende pynt i arbeidsflatene.
 - Smal skjerm (mobil) er en referanseflate, ikke en etterkontroll.
+- Systemet vokser med faktiske behov: bruk det som finnes, og lag en ny
+  komponent eller variant bare når et reelt behov ikke dekkes, og før den inn
+  her. Bare vesentlige avvik fra mønstrene dokumenteres.
 
 ## Tokens
 
