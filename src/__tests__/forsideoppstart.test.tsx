@@ -212,7 +212,7 @@ describe('Forsiden ved oppstart', () => {
     // Den samme brukeren etter en omstart: appen har ingenting i minnet, bare lageret.
     tilstand.bruker = `leser-${(teller += 1)}`
     const omstart = structuredClone(lagret) as { svar: { oppsummering: { varsler: Databasevarsel[] } } }
-    omstart.svar.oppsummering.varsler[0].ide!.forfatterId = tilstand.bruker
+    omstart.svar.oppsummering.varsler[0]!.ide!.forfatterId = tilstand.bruker
     await nettleserlager.skriv(`forside:${tilstand.bruker}:${KF.id}:aktuelt`, omstart)
     vi.mocked(api.hentOppsummering).mockReturnValue(new Promise(() => undefined))
     render(tegn(verdi, KF.id))
