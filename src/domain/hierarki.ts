@@ -74,7 +74,7 @@ function plass(rute: Rute): Plass | null {
     case 'forslag':
       return rute.forslag ? { over: (r) => r.side === 'forslag' && !r.forslag, standard: { side: 'forslag' } } : TOPP
     default:
-      // Søket, stoffregisteret, kalenderen og en ukjent adresse.
+      // Søket, stoffregisteret, Personal-sidene (fanene er søsken) og en ukjent adresse.
       return TOPP
   }
 }

@@ -43,7 +43,7 @@ annen side har sidene som kan stå rett over den, og en standardplass:
 
 | Side | Kan stå over | Standardplass |
 | --- | --- | --- |
-| Søket, stoffregisteret, verktøyoversikten, gruppeoversikten, endringsforslagene, kalenderen, «Siden finnes ikke», fortolkningssøket | forsiden | forsiden |
+| Søket, stoffregisteret, verktøyoversikten, gruppeoversikten, endringsforslagene, Personal-sidene, «Siden finnes ikke», fortolkningssøket | forsiden | forsiden |
 | En fagside | søket, stoffregisteret | forsiden |
 | En versjon av en fagside | fagsiden | fagsiden |
 | En kurateringsgren | en fagside, søket, stoffregisteret | forsiden |
