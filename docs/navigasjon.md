@@ -32,33 +32,65 @@ påbegynt fortolkning står der den sto når brukeren går tilbake til den.
 søket; analytten som sto, ligger igjen i historikken. Søkefeltet får fokus
 hver gang fortolkningen kommer fram.
 
-## Tilbake og Lukk: inngangsveien
+## Lukk og Escape: ett steg opp
 
-Hver oppføring i nettleserens historikk merkes med adressen i appen brukeren
-kom fra (`history.state.ousfarFra`, se `src/hooks/useRute.ts`):
+Lukk (×, også på mobil) og Escape tar brukeren ett steg opp i hierarkiet,
+langs veien hen gikk (Issue #928). Nettleserens tilbake- og framknapp (og
+Androids tilbake) følger derimot bare historikken, også til en søskenside.
 
-- en adresse: brukeren kom hit fra den siden i appen;
-- `null`: appen ble åpnet her, fra et bokmerke, en lenke utenfra eller en ny fane.
+**Hierarkiet** står i `src/domain/hierarki.ts`. Forsiden står øverst. Hver
+annen side har sidene som kan stå rett over den, og en standardplass:
 
-`tilbake(reserve)` (fra `useRute`) går ett steg tilbake i historikken bare når
-oppføringen har en adresse i appen å gå til. Ellers erstatter den adressen med
-reserven, som er forsiden med mindre siden sier noe annet. Brukeren sendes
-dermed aldri ut av appen av Lukk eller Escape, og nettleserens egne tilbake-
-og framknapper virker som før.
+| Side | Kan stå over | Standardplass |
+| --- | --- | --- |
+| Søket, stoffregisteret, verktøyoversikten, gruppeoversikten, endringsforslagene, Personal-sidene, «Siden finnes ikke», fortolkningssøket | forsiden | forsiden |
+| En fagside | søket, stoffregisteret | forsiden |
+| En versjon av en fagside | fagsiden | fagsiden |
+| En kurateringsgren | en fagside, søket, stoffregisteret | forsiden |
+| Et verktøy | verktøyoversikten | verktøyoversikten |
+| En gruppe | gruppeoversikten | gruppeoversikten |
+| Et forslag | forslagsoversikten (begge fanene) | «Mine forslag» |
+| En analytt i fortolkningen | fortolkningssøket | fortolkningssøket |
+| Redigeringen av en fortolkning | fortolkningen av analytten | fortolkningen av analytten |
+| Et lag: en arbeidsflate i en gruppe, chatten som helside | hvilken som helst side som ikke er et lag | gruppen / forsiden |
 
-Hver side som kan lukkes, lukkes med `tilbake`, både med Lukk og med Escape
+Forsiden står over alt, og fortolkningen (søket og en analytt) over alle
+sidene utenfor fortolkningen: den står montert bak dem, så det brukeren holdt
+på med, står der når en side åpnet over den lukkes. En side kan også stå
+lenger opp (søket over en versjon, gjennom fagsiden). En ny side er én
+oppføring i `plass` der.
+
+**Veien.** Hver oppføring i nettleserens historikk husker sidene over seg
+(`history.state.ousfarSti`, se `src/hooks/useRute.ts`), fra forsiden og ned.
+Går brukeren til en ny side, blir den nederste av sidene over den hen sto på,
+og den selv, som kan stå over den nye, siden over den (`stiTil`). Søsken
+hoppes dermed over: fra søket til fagsiden for A og videre til B, lukkes B
+til søket, ikke til A. Ble siden åpnet direkte (et bokmerke, en lenke
+utenfra, en ny fane), står standardplassene over den.
+
+**Lukkingen** (`gaaOpp`, og `opp` fra `useRute`) går til siden over, med
+søket og stedet på den slik de sto. Er det siden brukeren kom fra
+(`history.state.ousfarFra`), går appen ett steg tilbake i historikken, så den
+ikke fylles med de samme sidene om igjen. Ellers legges siden over i
+historikken som en ny oppføring, så nettleserens tilbake fortsatt går til
+siden som ble lukket. Brukeren sendes aldri ut av appen av Lukk eller Escape.
+«Tilbake til …» over overskriften (`Tilbakelenke`) gjør det samme, og sier
+hvor den går (`oppover`).
+
+Hver side som kan lukkes, lukkes slik, både med Lukk og med Escape
 (`useLukkMedEscape`), også mens den hentes eller viser en feil. Det gjelder
 også en tidligere versjon av en fagside og en kurateringsgren; «Til fagsiden»
 der er en egen, uttrykkelig handling.
 
 Skriv aldri `window.location.replace` for å bytte side: den nullstiller
-merket. Bruk `gaaTil(rute, { erstatt: true })` i komponentene eller
+merkene. Bruk `gaaTil(rute, { erstatt: true })` i komponentene eller
 `erstattAdressen(adresse)` utenfor React.
 
 ## Gruppene og arbeidsflatene (D3)
 
 `#/grupper` er gruppeoversikten, og Tilbake går til forsiden. Gruppesiden
-`#/grupper/<id>` har reserven `#/grupper`. Den gamle chatsiden
+`#/grupper/<id>` lukkes til gruppeoversikten, eller til forsiden når den ble
+åpnet derfra. Den gamle chatsiden
 `#/grupper/<id>/chat` (D4b) åpner gruppesiden med samtalen i chatmenyen og
 skrives om til `#/grupper/<id>` med `erstattAdressen`, uten en ny oppføring i
 historikken.
@@ -66,13 +98,13 @@ historikken.
 Idéene og oppgavene i en gruppe er arbeidsflater:
 `#/grupper/<id>/ideer[/<idé>]` og `#/grupper/<id>/oppgaver[/<oppgave>]`.
 En arbeidsflate er et stort lag (`Modallag` med `arbeidsflate`) over siden den
-ble åpnet fra (`flatebakgrunn` i `src/components/grupper/arbeidsflate.ts`):
+ble åpnet fra (`flatebakgrunn` i `src/components/grupper/arbeidsflate.ts`), som
+er siden over den i hierarkiet:
 
 - fra en side i appen, som forsiden, et varsel eller gruppesiden: den siden
-  står bak, og Tilbake, ×, Escape og nettleserens tilbake går dit;
-- fra en lenke utenfra, eller fra en annen arbeidsflate: gruppen står bak, og
-  lukkingen erstatter adressen med gruppen (`tilbakeTil`), så brukeren
-  ikke går ut av appen.
+  står bak, og Tilbake, × og Escape går dit, som nettleserens tilbake;
+- fra en lenke utenfra: gruppen står bak, og lukkingen går dit (`gaaOpp`),
+  så brukeren ikke går ut av appen.
 
 Et valg i lista på flaten erstatter adressen (`erstattAdressen`) og legger
 ingenting i historikken; lukkingen går derfor til samme sted uansett hvor
@@ -112,7 +144,7 @@ Til forsiden går brukeren med knappen «Til forsiden» eller snarveien i
 hovedmenyen.
 
 Chatten (D4a) har to lag i stakken: helsiden `#/chat`, der Escape er
-«Gjenopprett» (tilbake etter inngangsveien, med chatmenyen åpen på samme
+«Gjenopprett» (til siden helsiden ligger over, med chatmenyen åpen på samme
 samtale), og chatmenyen mens fokus står i den, der Escape slipper fokus på
 brede flater og lukker på smale. Menyen blir stående til den lukkes med ×.
 Fokus står i menyen når det kom dit med tastaturet, i et felt, eller når appen
@@ -124,7 +156,7 @@ etter tasten selv. Kalenderen (Personal) har i tillegg nivåer som ikke er
 lag: et drag avbrytes før lagene, og «Velg flere» og fullsidevisningen
 avsluttes etter lagene og før siden lukkes (`src/personal/kalender/escape.ts`);
 lagstakken er uendret. Testene står i `src/__tests__/lagstakk.test.tsx` og under
-«forsiden og veien tilbake» i `src/__tests__/navigasjon.test.tsx`.
+«forsiden og veien tilbake» i `src/__tests__/navigasjon.test.tsx`, og hierarkiet i `src/__tests__/hierarki.test.ts`.
 
 ## Hovedmenyen
 

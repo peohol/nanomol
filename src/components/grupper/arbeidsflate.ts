@@ -1,6 +1,7 @@
+import { erArbeidsflate } from '../../domain/hierarki'
 import { lesRute, type Gruppefane, type Rute } from '../../domain/rute'
 import { STOFFREGISTER } from '../../domain/stoffregister'
-import { inngangsvei, type Adressegrunnlag } from '../../hooks/useRute'
+import { oppover, type Adressegrunnlag } from '../../hooks/useRute'
 
 /**
  * Arbeidsflatene i en gruppe: idéene (`#/grupper/<ID>/ideer[/<idé>]`) og
@@ -24,7 +25,7 @@ export interface Arbeidsflate {
 
 /** Arbeidsflaten ruten peker på, eller `null` når den er en vanlig side. */
 export function arbeidsflate(rute: Rute): Arbeidsflate | null {
-  if (rute.side !== 'grupper' || !rute.gruppe || (rute.fane !== 'ideer' && rute.fane !== 'oppgaver')) return null
+  if (!erArbeidsflate(rute)) return null
   return { gruppe: rute.gruppe, fane: rute.fane, ...(rute.element ? { element: rute.element } : {}) }
 }
 
@@ -33,13 +34,13 @@ const gruppen = (flate: Arbeidsflate): Rute => ({ side: 'grupper', gruppe: flate
 
 /**
  * Siden som skal stå i appen: ruten selv, eller for en arbeidsflate siden den
- * ble åpnet fra (`fra`, inngangsveien). Kom flaten fra en annen flate, eller
- * fra ingen side i appen, står gruppen bak, så aldri to flater over
- * hverandre.
+ * ligger over (`fra`), den samme som Lukk går til (`oppover`,
+ * `domain/hierarki.ts`). Er det en annen flate, eller ingen side i appen,
+ * står gruppen bak, så aldri to flater over hverandre.
  */
 export function flatebakgrunn(
   rute: Rute,
-  fra: string | null | undefined = inngangsvei(),
+  fra: string | null | undefined = oppover(rute),
   { register, katalog }: Adressegrunnlag = { register: STOFFREGISTER },
 ): Rute {
   const flate = arbeidsflate(rute)

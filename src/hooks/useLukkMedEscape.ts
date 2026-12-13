@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react'
 import { lagLiggerOver, skrivesIFelt } from './useKeyboard'
 
 /**
- * `Escape` lukker siden — en fagside, søkesiden, en gruppe — og går dit
- * brukeren kom fra (`useRute`, «inngangsveien»), men ikke fra et felt, et åpent
+ * `Escape` lukker siden — en fagside, søkesiden, en gruppe — og går ett steg
+ * opp i hierarkiet, som lukkeknappen (`gaaOpp` i `useRute`), men ikke fra et felt, et åpent
  * redigeringsskjema eller et lag over siden (`lagstakk.ts`). En annen lytter
  * som alt har brukt tasten, går foran.
  */

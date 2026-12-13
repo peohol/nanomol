@@ -220,8 +220,8 @@ function Kalenderflate({
         <h1 id={overskrift} className="kun-skjermleser" tabIndex={-1}>
           Kalender
         </h1>
-        {/* Tilbake dit brukeren kom fra før Personal, som på de andre sidene (#925); «Vis som» i motsatt hjørne. */}
-        <Tilbakelenke reserve="forsiden" onTilbake={onLukk}>
+        {/* Ett steg opp, som Lukk og på de andre sidene (#925, #928); «Vis som» i motsatt hjørne. */}
+        <Tilbakelenke onTilbake={onLukk}>
           {grunnlag && <VisSom simulering={bekreftet ?? lesSimulering(grunnlag)} medarbeidere={syntetiske} last={laas !== null} onVelg={velgVisSom} />}
         </Tilbakelenke>
         {medFaner && (

@@ -394,7 +394,7 @@ try {
     return besokt.join(' → ')
   })
 
-  await punkt('N4 Tilbake etter inngangsveien: fra forsiden, og trygg reserve ved direkte lenke', async () => {
+  await punkt('N4 Lukk ett steg opp: fra forsiden, og standardplassen ved direkte lenke', async () => {
     await fraForsiden(ada)
     await ada.goto(`${miljo.url}/#/`)
     await paForsiden(ada).waitFor({ timeout: 30_000 })

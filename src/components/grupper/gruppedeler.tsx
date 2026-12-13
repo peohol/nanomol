@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
-import { inngangsvei } from '../../hooks/useRute'
+import { oppover } from '../../hooks/useRute'
 import { hentGruppeoversikt } from '../../grupper/api'
 import { useGrupper } from '../../grupper/kilde'
 import type { Gruppeoversikt } from '../../grupper/modell'
@@ -134,14 +134,12 @@ export function useGruppeoversikt(id: string) {
 }
 
 /**
- * Navnet på siden brukeren kom fra, til «Tilbake til …». Gruppene heter det
- * de heter, så lenge den innloggede leser dem.
+ * Navnet på siden Lukk går til (ett steg opp, `useRute`), til «Tilbake til …».
+ * Gruppene heter det de heter, så lenge den innloggede leser dem.
  */
-export function useInngangsnavn(reserve: string): string {
+export function useOppnavn(): string {
   const { grupper } = useGrupper()
-  const fra = inngangsvei()
-  if (!fra) return reserve
-  const rute = lesRute(fra)
+  const rute = lesRute(oppover())
   switch (rute.side) {
     case 'forside':
       return 'forsiden'
@@ -166,13 +164,13 @@ export function useInngangsnavn(reserve: string): string {
 }
 
 /**
- * Raden over overskriften: knappen tilbake dit brukeren kom fra i appen, eller
- * til reserven (docs/navigasjon.md), med navnet på siden den går til. Sidens
- * egne handlinger (`children`) står i motsatt hjørne, så overskriften får
- * hele bredden for seg selv.
+ * Raden over overskriften: knappen ett steg opp, som Lukk og Escape
+ * (docs/navigasjon.md), med navnet på siden den går til. Sidens egne
+ * handlinger (`children`) står i motsatt hjørne, så overskriften får hele
+ * bredden for seg selv.
  */
-export function Tilbakelenke({ reserve, onTilbake, children }: { reserve: string; onTilbake: () => void; children?: ReactNode }) {
-  const navn = useInngangsnavn(reserve)
+export function Tilbakelenke({ onTilbake, children }: { onTilbake: () => void; children?: ReactNode }) {
+  const navn = useOppnavn()
   return (
     <div className="tilbakerad">
       <Button variant="subtle" className="tilbakelenke" icon={<Ikon navn="back" />} onClick={onTilbake}>

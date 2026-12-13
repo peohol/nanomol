@@ -8,7 +8,7 @@ import { arkiverGruppe, avsluttGruppemedlemskap, endreGruppe, inviterTilGruppe, 
 import { useGrupper } from '../../grupper/kilde'
 import { ROLLENAVN, delMedlemmer, gruppetilhorighet, type Gruppemedlem, type Gruppeoversikt, type MinGruppe } from '../../grupper/modell'
 import { useLukkMedEscape } from '../../hooks/useLukkMedEscape'
-import { erstattAdressen, tilbakeTil } from '../../hooks/useRute'
+import { erstattAdressen } from '../../hooks/useRute'
 import { Bevaringsomrade, useBevart } from '../../oppdatering/Bevaring'
 import { Button, Knappelenke } from '../Button'
 import { Ikon } from '../ikon/Ikon'
@@ -55,9 +55,8 @@ export function Grupperside({
   onLukk: () => void
 }) {
   const overskrift = useId()
-  // En gruppe lukkes dit brukeren kom fra, eller til gruppeoversikten.
-  const lukk = gruppe ? () => tilbakeTil(GRUPPER) : onLukk
-  useLukkMedEscape(lukk)
+  // Ett steg opp: fra en gruppe til gruppeoversikten eller forsiden, etter veien brukeren gikk.
+  useLukkMedEscape(onLukk)
 
   // Den gamle adressen til chatten: samtalen i chatmenyen, og adressen til gruppen
   // uten en ny oppføring i historikken (docs/navigasjon.md, «Gruppene og
@@ -78,13 +77,13 @@ export function Grupperside({
   return (
     <section className="gruppeside" aria-labelledby={overskrift}>
       <ToppmenyInnhold spor="lukk">
-        <Lukkeknapp onLukk={lukk} />
+        <Lukkeknapp onLukk={onLukk} />
       </ToppmenyInnhold>
       <Bevaringsomrade navn={gruppe ? `gruppe:${gruppe}` : 'grupper'}>
         {gruppe ? (
-          <Gruppedashboard key={gruppe} id={gruppe} overskrift={overskrift} onLukk={lukk} />
+          <Gruppedashboard key={gruppe} id={gruppe} overskrift={overskrift} onLukk={onLukk} />
         ) : (
-          <Oversikt overskrift={overskrift} onLukk={lukk} />
+          <Oversikt overskrift={overskrift} onLukk={onLukk} />
         )}
       </Bevaringsomrade>
     </section>
@@ -136,7 +135,7 @@ function Oversikt({ overskrift, onLukk }: { overskrift: string; onLukk: () => vo
 
   return (
     <>
-      <Tilbakelenke reserve="forsiden" onTilbake={onLukk} />
+      <Tilbakelenke onTilbake={onLukk} />
       <header className="gruppeside__tittelrad">
         <Tittel id={overskrift}>Grupper</Tittel>
         {kanOpprette && (
@@ -265,7 +264,7 @@ function Gruppedashboard({ id, overskrift, onLukk }: { id: string; overskrift: s
   if (!oversikt) {
     return (
       <>
-        <Tilbakelenke reserve="Grupper" onTilbake={onLukk} />
+        <Tilbakelenke onTilbake={onLukk} />
         <Tittel id={overskrift}>Gruppe</Tittel>
         {lesefeil ? (
           <p className="skjemafeil" role="alert">
@@ -364,7 +363,7 @@ function Gruppedashboard({ id, overskrift, onLukk }: { id: string; overskrift: s
 
   return (
     <>
-      <Tilbakelenke reserve="Grupper" onTilbake={onLukk}>
+      <Tilbakelenke onTilbake={onLukk}>
         {harInnstillinger(g) && (
           <Button variant="subtle" icon={<Ikon navn="gears" />} onClick={() => apne('innstillinger')}>
             Gruppeinnstillinger

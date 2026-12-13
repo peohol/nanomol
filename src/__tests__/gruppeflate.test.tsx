@@ -182,10 +182,13 @@ describe('lukkingen etter inngangsveien', () => {
     window.history.replaceState(null, '', `${IDEER}/${IDE}`)
     render(<Appen />)
     expect(screen.getByTestId('side').textContent).toBe(GRUPPESIDE)
-    const lengde = window.history.length
     await userEvent.click(await screen.findByRole('button', { name: 'Lukk idéer' }))
     await waitFor(() => expect(window.location.hash).toBe(GRUPPESIDE))
-    expect(window.history.length).toBe(lengde)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // Gruppen er en ny oppføring, så nettleserens tilbake går til flaten som ble lukket.
+    window.history.back()
+    await waitFor(() => expect(window.location.hash).toBe(`${IDEER}/${IDE}`))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 })
 
@@ -207,6 +210,25 @@ describe('ulagret tekst', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Forkast endringene' }))
     await waitFor(() => expect(window.location.hash).toBe(GRUPPESIDE))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('spør én gang når flaten åpnet utenfra lukkes med ulagret tekst; forkastes den, står gruppen', async () => {
+    window.history.replaceState(null, '', IDEER)
+    render(<Appen />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Ny idé' }))
+    await userEvent.type(screen.getByLabelText('Overskrift'), 'Halvferdig')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lukk idéer' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Forkast endringene' }))
+    await waitFor(() => expect(window.location.hash).toBe(GRUPPESIDE))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByText('Du har endringer som ikke er lagret.')).toBeNull()
+    expect(screen.getByTestId('side').textContent).toBe(GRUPPESIDE)
+
+    // Gruppen er en ny oppføring: nettleserens tilbake går til flaten igjen.
+    window.history.back()
+    await waitFor(() => expect(window.location.hash).toBe(IDEER))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 
   it('lar nettleserens tilbake gå rett ut av flaten når ingenting er endret', async () => {

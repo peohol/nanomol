@@ -461,8 +461,8 @@ gamle chatsiden» og «Uleste» under.
   tilgangen (livstegnet). Da hentes også «Mine grupper» på nytt.
 - **Helsiden** `#/chat` og `#/chat/gruppe/<ID>` er den samme komponenten
   utvidet, med lista og samtalen side om side (én kolonne på smale flater).
-  «Utvid» går dit; «Gjenopprett» og Escape går tilbake dit brukeren kom fra
-  (`tilbake`, ellers forsiden), med menyen åpen på samme samtale. Å velge en
+  «Utvid» går dit; «Gjenopprett» og Escape går til siden helsiden ligger over
+  (`opp`, docs/navigasjon.md, ellers forsiden), med menyen åpen på samme samtale. Å velge en
   annen samtale der bytter adressen uten ny oppføring i historikken.
 - **Samme samtale overalt.** Alle visningene av en gruppe deler én kontroller
   (`useGruppechat`): menyen og helsiden viser de samme meldingene og ventende

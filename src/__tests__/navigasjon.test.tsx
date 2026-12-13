@@ -514,14 +514,54 @@ describe('forsiden og veien tilbake', { timeout: 20_000 }, () => {
     window.location.hash = '#/stoff/nortriptylin'
     await visApp()
     await stoffsideFor('Nortriptylin')
-    const oppforinger = window.history.length
     const tilbake = vi.spyOn(window.history, 'back')
     await user.keyboard('{Escape}')
     await waitFor(() => expect(window.location.hash).toBe('#/'))
     expect(tilbake).not.toHaveBeenCalled()
-    // Forsiden tar plassen til lenken, så nettleserens tilbake går ut i ett steg.
-    expect(window.history.length).toBe(oppforinger)
     expect(await forsiden()).toBeTruthy()
+    // Forsiden er en ny oppføring, så nettleserens tilbake går til siden som ble lukket.
+    tilbake.mockRestore()
+    window.history.back()
+    await stoffsideFor('Nortriptylin')
+  })
+
+  it('lukker en stoffside ett steg opp, forbi en annen stoffside brukeren gikk via, mens nettleserens tilbake følger historikken', async () => {
+    const user = userEvent.setup()
+    window.location.hash = '#/'
+    await visApp()
+    await forsiden()
+    for (const [stoff, navn] of [['nortriptylin', 'Nortriptylin'], ['amitriptylin', 'Amitriptylin']] as const) {
+      window.location.hash = `#/stoff/${stoff}`
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+      await stoffsideFor(navn)
+    }
+    // Lukk går opp til forsiden, ikke til søskensiden brukeren kom fra.
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(window.location.hash).toBe('#/'))
+    expect(await forsiden()).toBeTruthy()
+    // Nettleserens tilbake går til siden som ble lukket, og så til søskensiden.
+    window.history.back()
+    await stoffsideFor('Amitriptylin')
+    window.history.back()
+    await stoffsideFor('Nortriptylin')
+    // Lukk derfra går også opp, til forsiden.
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(window.location.hash).toBe('#/'))
+  })
+
+  it('lukker en stoffside opp til søket den ble åpnet fra, også etter en annen stoffside', async () => {
+    const user = userEvent.setup()
+    window.location.hash = '#/sok?q=triptylin'
+    await visApp()
+    await screen.findByRole('heading', { level: 1, name: '«triptylin»' })
+    for (const [stoff, navn] of [['nortriptylin', 'Nortriptylin'], ['amitriptylin', 'Amitriptylin']] as const) {
+      window.location.hash = `#/stoff/${stoff}`
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+      await stoffsideFor(navn)
+    }
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(window.location.hash).toBe('#/sok?q=triptylin'))
+    expect(await screen.findByRole('heading', { level: 1, name: '«triptylin»' })).toBeTruthy()
   })
 
   it('følger nettleserens tilbake fra en stoffside til søket den ble åpnet fra', async () => {
