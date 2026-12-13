@@ -105,12 +105,13 @@ samme som forsidens egne:
 - Innholdet settes opp på nytt for hvert fagmiljø, så det aldri viser det
   forrige fagmiljøets. Ellers holder det sin egen tilstand (som en valgt
   dato), også når forsiden tegnes på nytt.
-- `usePanelhenting(modul, hent, utsnitt?)` henter med de samme reglene som
+- `usePanelhenting(modul, hent, utsnitt?, lagring?)` henter med de samme reglene som
   forsidens egne paneler: ingenting før fagmiljøet er kjent, det hentede
   holdes per bruker, fagmiljø og panel (og `utsnitt`, som en dato), en
   henting som er ute deles, panelene hentes alt under et fagmiljøbytte
   (`forhentPaneler`, bare for panelene de nye rettighetene gir), og «Prøv
-  igjen» henter bare panelet.
+  igjen» henter bare panelet. Med `lagring` vises også det som ble hentet
+  forrige gang appen var åpen, mens panelet hentes («Ved oppstart»).
 - Feiler en ny henting, også når serveren avviser tilgangen, vises feilen og
   ikke det som var hentet før, og det glemmes. Mister brukeren et panel,
   glemmes det som er hentet til det (`useGlemPanelerUtenTilgang` i `App`),
@@ -153,9 +154,10 @@ Oppsettet er én ordnet liste `{ modul, synlig }` per bruker, lagret i
 brukerinnstillingene under `forside.moduler` (bare egne rader, RLS). Det er det
 samme på alle maskiner og i alle fagmiljøer; innholdet følger fagmiljøet.
 
-- Standarden (eller det siste kjente) tegnes med en gang; når det lagrede er
-  hentet, byttes oppsettet uten at fokus flyttes. En endring brukeren gjør
-  før det er hentet, vinner.
+- Standarden (eller det siste kjente) tegnes med en gang. Ved oppstart tas
+  oppsettet fra forrige gang i bruk fra nettleserens mellomlager så snart det
+  er lest («Ved oppstart»). Når det lagrede er hentet, byttes oppsettet uten
+  at fokus flyttes. En endring brukeren gjør før det er hentet, vinner.
 - Paneler appen ikke kjenner, hoppes over. Et panel som er kommet til siden
   brukeren lagret, legges nederst og skjult (`lesOppsett`).
 
@@ -191,6 +193,57 @@ så forsiden ikke blinker når brukeren kommer tilbake. Nøkkelen har fagmiljøe
 etter et bytte vises aldri det forrige fagmiljøets innhold, heller ikke mens
 det nye hentes.
 
+## Ved oppstart
+
+Når appen startes på nytt (som den installerte appen om morgenen), viser
+forsiden det som sist ble hentet, i stedet for å vente på nettet (#933,
+app-prinsippene). Panelene fra databasen og oppsettet legges i nettleserens
+mellomlager (`src/auth/mellomlager.ts`, IndexedDB) hver gang de er hentet,
+under nøkkelen `forside:<bruker>:<fagmiljø>:<panel>` og
+`forside-oppsett:<bruker>`. Lageret tømmes ved utlogging, når appen åpnes
+uten økt og når kontoen står uten aktivt medlemskap, som for søket.
+
+Det gjelder bare når økten huskes («Hold meg innlogget», `forsidelager`).
+Uten det slutter økten uten utlogging når nettleseren lukkes, og forsiden
+holder da det hentede bare i minnet, som før: titler, gruppenavn og navn
+skal ikke bli liggende igjen på en delt maskin.
+
+- **Ingenting før fagmiljøet er kjent.** Det lagrede leses først når
+  rettighetene er hentet og fagmiljøet brukeren arbeider i, er kjent, og bare
+  under nøkkelen for den brukeren og det fagmiljøet. Det som er lagret for et
+  annet fagmiljø eller en annen bruker, vises aldri. Panelet hentes på nytt
+  samtidig, som før.
+- **Det nye vinner.** Når panelet er hentet, erstatter svaret det lagrede og
+  legges i lageret. Feiler hentingen, også når serveren avviser tilgangen,
+  vises feilen, og det lagrede glemmes, som det i minnet.
+- **Merkene venter.** Prikken for ulest og antallet nye («2 nye») kan være
+  utdatert fra forrige gang. Til panelet er hentet, vises radene uten dem, og
+  et panel som hadde slike merker, viser den felles venteindikatoren ytterst
+  i hodet (etter 300 ms, med «Oppdateres» for skjermlesere). Per panel blir
+  det slik:
+
+  | Panel | Fra forrige gang |
+  | --- | --- |
+  | Viktig nytt, Aktuelt for deg, Nytt i idébanken, Diskusjoner jeg følger | Radene uten prikken for ulest, og «oppdateres» når noen hadde den |
+  | Mine grupper | Gruppene uten «N nye», og «oppdateres» når noen hadde det |
+  | Oppdaterte fagsider, Mine oppgaver | Som de var; ingen merker som kan villede |
+  | Favorittfagsider | Uendret: favorittene har appen selv |
+
+- **Bare det samme bygget.** Et panel lagres med bygget som lagret det
+  (`KJORER.bygg`, som søket) og leses bare av det samme bygget, så formen er
+  den koden venter; den kontrolleres likevel overfladisk. Første oppstart
+  etter en ny versjon venter derfor på nettet som før. Føringene i
+  endringsloggen regnes ut når panelet tegnes; bare hvor langt brukeren er
+  kommet, er lagret. Oppsettet har formen fra brukerinnstillingene og leses
+  med `lesOppsett`, og et hentet oppsett skrives ikke over en endring
+  brukeren gjorde imens.
+- **Rammeverket.** `usePanelhenting(modul, hent, utsnitt, lagring)` gjør dette
+  for et panel som oppgir `lagring` (`Panellagring`: hvordan det lagrede
+  leses), og svaret sier da `fraLager` til det nye er kommet. Et registrert
+  panel velger det selv. Personals paneler bruker sitt eget mellomlager, som
+  bare ligger i minnet og aldri i nettleserens varige lager
+  (`docs/personal.md`, «Mellomlageret»), og er ikke endret.
+
 ## Filene
 
 - `src/forside/` — panelene, oppsettet og kallene (rene funksjoner og API);
@@ -203,4 +256,4 @@ det nye hentes.
 - Tester: `forside.test.ts` (databasen), `forsidemoduler.test.ts` (oppsettet),
   `forsidevisning.test.tsx` (visningen), `forsidemodulrammeverk.test.tsx`
   (paneler med funksjon, feltet øverst og lasting ved behov, med oppdiktede
-  paneler)
+  paneler), `forsideoppstart.test.tsx` (det lagrede ved oppstart)

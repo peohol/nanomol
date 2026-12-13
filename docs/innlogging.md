@@ -343,6 +343,11 @@ skrevet (eller fylt inn fra e-posten), så valget må være tatt før.
   utloggingen. Ventingen har en grense: utloggingskallet avbrytes etter
   `UTLOGGING_MAKS_MS` (`begrensUtlogging`), og etter høyst det dobbelte
   glemmes økten på enheten uansett.
+- **Nettleserens lager** (`src/auth/mellomlager.ts`, søket og forsiden)
+  tømmes ved utlogging, og også når appen åpnes uten økt, så det som ble
+  lagret under en økt som sluttet uten utlogging (nettleseren lukket en økt
+  som ikke skulle huskes), ikke blir liggende. Forsiden legger bare noe der
+  når økten huskes (`forsidelager`, docs/forside.md «Ved oppstart»).
 
 Slik er det gjort (`src/auth/oktlagring.ts`): økten ligger i kapsler, fordi
 innloggingsveggen må se den. Supabase gir dem alltid 400 dagers levetid, så
