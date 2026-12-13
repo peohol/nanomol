@@ -24,6 +24,7 @@ import { PERIODEMELDING, PERIODEREGEL } from '@delt/personal/fravaersperioder'
 import type { Seriedel, Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, PlannerState } from '@delt/personal/types'
 import type { Periodeflyttkilde } from '../../personal/kalender/flytting/flytt'
+import type { Forlopsoppslag } from '../../personal/kalender/forlop'
 import { INGEN_RETTIGHETER, RettigheterKilde, type Rettigheter } from '../../auth/rettigheter'
 import { glemBildet, taBilde } from '../../oppdatering/bevaring'
 import { dato as datoTekst } from '../../personal/kalender/visning'
@@ -153,13 +154,13 @@ const med = (...entries: Omit<CalendarEntry, 'id' | 'ruleVersion'>[]): PlannerSt
   return { ...s, entries: entries.map((e, i) => ({ id: `t${i}`, ruleVersion: s.rules.version, ...e })) }
 }
 
-function vis(start: PlannerState, { rettigheter = MED, dag = TUE }: { rettigheter?: Rettigheter; dag?: string } = {}) {
+function vis(start: PlannerState, { rettigheter = MED, dag = TUE, forlop }: { rettigheter?: Rettigheter; dag?: string; forlop?: Forlopsoppslag } = {}) {
   const onLukk = vi.fn()
   render(
     <RettigheterKilde verdi={rettigheter}>
       <Fake start={start}>
         <SerieredigeringProvider>
-          <Statusboble personId="f1" dato={dag} anker={null} folk={start.people} onLukk={onLukk} />
+          <Statusboble personId="f1" dato={dag} anker={null} folk={start.people} onLukk={onLukk} forlop={forlop} />
         </SerieredigeringProvider>
       </Fake>
     </RettigheterKilde>,
@@ -807,6 +808,28 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     fireEvent.change(modus(), { target: { value: '0' } })
     await userEvent.click(verktoy().getByRole('button', { name: 'Flytt' }))
     expect(api.flyttet.at(-1)).toBe('t0')
+  })
+
+  it('#923 (Codex): et tømt merknadsfelt fjerner ulike merknader i perioden', async () => {
+    const forste = addDays(TUE, 1)
+    const til = addDays(TUE, 4)
+    api.serier = [periodeserie(forste, til)]
+    const merknader = [
+      { verdi: 'Kurs', spenn: [{ fra: forste, til: forste }] },
+      { verdi: 'Reise', spenn: [{ fra: til, til }] },
+    ]
+    const forlop: Forlopsoppslag = () => ({ status: S.vacation, fra: forste, til, serie: 's1', opplysninger: { merknader, tider: [] } })
+    vis(med({ personId: 'f1', date: forste, statusId: S.vacation, series: 's1' }), { dag: forste, forlop })
+    await screen.findByRole('button', { name: 'Fjern perioden' })
+    await userEvent.click(within(screen.getByRole('toolbar', { name: 'Verktøy' })).getByRole('button', { name: 'Merknad' }))
+    const felt = screen.getByLabelText('Merknad for hele perioden')
+    // Urørt felt: ingenting å lagre.
+    expect(document.querySelector('[data-periodeendring]')).toBeNull()
+    await userEvent.type(felt, 'x')
+    await userEvent.clear(felt)
+    expect(document.querySelector('[data-periodeendring]')!.textContent).toMatch(/uten merknad$/)
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
+    expect(api.perioder.at(-1)).toMatchObject({ art: 'kanter', fra: forste, til, merknad: null })
   })
 
   it('#923: en periode som har begynt, flyttes ikke; meldingen sier hva som går i stedet', async () => {

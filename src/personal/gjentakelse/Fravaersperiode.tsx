@@ -450,7 +450,8 @@ function Periodevisning({
   const [helt] = merknader.length === 1 ? (enMerknad?.spenn ?? []) : []
   const fellesMerknad = enMerknad && helt && enMerknad.spenn.length === 1 && helt.fra <= p.fra && (!p.til || helt.til >= p.til) ? enMerknad.verdi : ''
   const merknadssjekk = checkNote(utkast?.merknad ?? fellesMerknad)
-  const nyMerknad = utkast?.merknad !== undefined && (merknadssjekk.value ?? '') !== fellesMerknad
+  // Ulike merknader har ingen felles verdi å sammenligne med: et redigert felt erstatter dem, også tomt (= fjern dem).
+  const nyMerknad = utkast?.merknad !== undefined && ((merknadssjekk.value ?? '') !== fellesMerknad || (merknader.length > 0 && !fellesMerknad))
   const endret = nyStatus || nyMerknad || fra !== p.fra || til !== (p.til ?? '') || (!!gjentas && (uker !== gjentas.uker || gjentasTil !== (gjentas.til ?? '')))
   const feil =
     (nyMerknad && !merknadssjekk.ok ? (merknadssjekk.error ?? 'Rett merknaden.') : null) ??
