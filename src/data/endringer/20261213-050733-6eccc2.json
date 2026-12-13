@@ -1,0 +1,16 @@
+{
+  "id": "20261213-050733-6eccc2",
+  "semver": "patch",
+  "opprettet": "2026-12-13T05:07:33Z",
+  "sammendrag": "«Flytt» for en hel periode plasserer periodens første dag på datoen du velger",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Når du flytter en hel periode med «Flytt» i statusboblen, havner periodens første dag på datoen du velger, uansett hvilken dag i perioden du åpnet boblen fra. Valget begynner også i periodens første dag."
+  ]
+}

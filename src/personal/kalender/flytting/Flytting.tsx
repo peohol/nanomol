@@ -707,8 +707,12 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       }
       return null
     }
-    const celle = kilde.kind === 'periode' ? { personId: kilde.personId, date: kilde.grep } : kilde.kind === 'presence' ? kilde.cell : e ? { personId: e.personId, date: e.date } : null
-    const forste = fraKilde() ?? (celle ? malFor(celle.personId, celle.date)?.el : null) ?? alleMal()[0]?.el ?? null
+    // En periode begynner i dagen som havner på målet (første dag, #926), ellers i dagen som er åpnet, når den ikke vises.
+    const celler =
+      kilde.kind === 'periode'
+        ? [kilde.grep, kilde.apnet].map((date) => ({ personId: kilde.personId, date }))
+        : [kilde.kind === 'presence' ? kilde.cell : e ? { personId: e.personId, date: e.date } : null]
+    const forste = fraKilde() ?? celler.reduce<HTMLElement | null>((el, c) => el ?? (c ? (malFor(c.personId, c.date)?.el ?? null) : null), null) ?? alleMal()[0]?.el ?? null
     velg(forste, true)
     const hva = tastnavn(kilde, s, navn)
     settKunngjoring(`Flytter ${hva}. Piltastene velger mål, Enter slipper, Escape avbryter.`)

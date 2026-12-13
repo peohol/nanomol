@@ -781,16 +781,17 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     const verktoy = () => within(screen.getByRole('toolbar', { name: 'Verktøy' }))
     expect(verktoy().queryByRole('button', { name: /^Lås/ })).toBeNull()
 
-    // Flytt: målet velges i kalenderen, dagen som er åpnet, havner der, og resten av perioden følger.
+    // Flytt: målet velges i kalenderen, periodens første dag havner der (#926), uansett hvilken dag som er åpnet,
+    // og resten av perioden følger.
     await userEvent.click(verktoy().getByRole('button', { name: 'Flytt' }))
     expect(onLukk).toHaveBeenCalled()
     const k = api.flyttet[0] as Periodeflyttkilde
-    expect(k).toMatchObject({ kind: 'periode', personId: 'f1', grep: dag })
+    expect(k).toMatchObject({ kind: 'periode', personId: 'f1', grep: forste, apnet: dag })
     expect(k.navn).toMatch(/^Ferie /)
-    expect(k.vurder(dag)).toBeNull()
-    expect(k.vurder(addDays(dag, 7))).toEqual({ fra: addDays(forste, 7), til: addDays(til, 7) })
-    expect(k.vurder(TUE)).toEqual({ grunn: 'Perioden kan ikke begynne før i dag.' })
-    k.flytt(addDays(dag, 7))
+    expect(k.vurder(forste)).toBeNull()
+    expect(k.vurder(addDays(forste, 7))).toEqual({ fra: addDays(forste, 7), til: addDays(til, 7) })
+    expect(k.vurder(addDays(TUE, -1))).toEqual({ grunn: 'Perioden kan ikke begynne før i dag.' })
+    k.flytt(addDays(forste, 7))
     expect(api.perioder.at(-1)).toEqual({ art: 'flytt', periode: ref, nyFra: addDays(forste, 7) })
 
     // Slett fjerner hele perioden, som «Fjern perioden».

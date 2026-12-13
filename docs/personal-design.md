@@ -125,7 +125,7 @@ føres inn her.
     nytt klikk på periodens status går tilbake. Dagens eget klokkeslett og
     merknad, og «Til stede» eller en annen status bare denne dagen, står i
     «Denne dagen». I «Periode» gjelder verktøylinjen hele perioden (#923):
-    «Flytt» flytter perioden (dagen som er åpnet, havner på målet, og hele den
+    «Flytt» flytter perioden (periodens første dag havner på målet, #926, og hele den
     nye plasseringen markeres med en tynnere ramme enn målet), «Slett» fjerner
     den, og «Merknad» åpner «Merknad for hele perioden» over datoene; Lås og
     vaktfritak står bare i «Denne dagen».
