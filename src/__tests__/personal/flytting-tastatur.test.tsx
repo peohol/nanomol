@@ -22,6 +22,7 @@ vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => k.ve
 
 const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
 const { kildeFra, malFra } = await import('../../personal/kalender/flytting/flytt')
+type Periodeflyttkilde = import('../../personal/kalender/flytting/flytt').Periodeflyttkilde
 
 const TODAY = '2026-11-24'
 const MON = '2026-11-30'
@@ -38,11 +39,18 @@ function kalender(state: PlannerState, role: Role = 'planner', meg: string | nul
 
 const apnet = vi.fn()
 
-function vis(state: PlannerState, folk: string[], datoer: string[], role: Role = 'planner', meg: string | null = null) {
+function vis(
+  state: PlannerState,
+  folk: string[],
+  datoer: string[],
+  role: Role = 'planner',
+  meg: string | null = null,
+  ekstra: Pick<Parameters<typeof Rutenett>[0], 'pille' | 'perioder'> = {},
+) {
   kalender(state, role, meg)
   const tre = (s: PlannerState) => (
     <FlyttProvider>
-      <Rutenett state={s} folk={folk} datoer={datoer} onApne={apnet} />
+      <Rutenett state={s} folk={folk} datoer={datoer} onApne={apnet} {...ekstra} />
     </FlyttProvider>
   )
   const r = render(tre(state))
@@ -64,6 +72,111 @@ function fasit(): PlannerState {
 
 beforeEach(() => apnet.mockClear())
 afterEach(() => cleanup())
+
+describe('«Flytt» begynner i cellen statusen står i (#923)', () => {
+  it('også når dagen står i en pille og ikke kan dras for seg: ikke den første cellen i visningen', async () => {
+    const s = added(makeState(), d('f3', THU, S.homeOffice))
+    const e = s.entries[0]!
+    vis(s, ['f1', 'f3'], [MON, '2026-12-01', '2026-12-02', THU], 'planner', null, { pille: [e.id] })
+    const u = userEvent.setup()
+    await u.click(screen.getByText(`Flytt f3 ${THU}`))
+    expect(celle('f3', THU).hasAttribute('data-tastmal')).toBe(true)
+    expect(celle('f1', MON).hasAttribute('data-tastmal')).toBe(false)
+  })
+
+  it('med mus følger målet pekeren først når musen flyttes, ikke når boblen lukkes over en annen celle', async () => {
+    const s = added(makeState(), d('f3', THU, S.homeOffice))
+    vis(s, ['f1', 'f3'], [MON, THU])
+    await userEvent.setup().click(screen.getByText(`Flytt f3 ${THU}`))
+    const mus = (type: string, el: Element, x: number, y: number) => {
+      const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y })
+      Object.defineProperty(e, 'pointerType', { value: 'mouse' })
+      act(() => {
+        el.dispatchEvent(e)
+      })
+    }
+    // Nettleseren melder cellen som nå ligger under en musepeker som står stille.
+    mus('pointerover', celle('f1', MON), 50, 50)
+    mus('pointermove', celle('f1', MON), 50, 50)
+    mus('pointermove', celle('f1', MON), 51, 50)
+    expect(celle('f3', THU).hasAttribute('data-tastmal')).toBe(true)
+    // Musen flyttes: målet følger pekeren.
+    mus('pointermove', celle('f1', MON), 60, 52)
+    expect(celle('f1', MON).hasAttribute('data-tastmal')).toBe(true)
+    mus('pointerover', celle('f3', THU), 200, 52)
+    expect(celle('f3', THU).hasAttribute('data-tastmal')).toBe(true)
+  })
+})
+
+describe('en hel periode fra statusboblen i «Periode» (#923)', () => {
+  const TUE = '2026-12-01'
+  const WED = '2026-12-02'
+  const FRI = '2026-12-04'
+  /** Ferie for Siri (f3) mandag–tirsdag, åpnet tirsdag: målet er der tirsdag havner, og onsdag følger. */
+  function periode(): Periodeflyttkilde & { flytt: ReturnType<typeof vi.fn> } {
+    const flytt = vi.fn()
+    return {
+      kind: 'periode',
+      personId: 'f3',
+      grep: TUE,
+      navn: 'Ferie 30. nov.–1. des.',
+      vurder: (mal) => (mal === TUE ? null : mal < TUE ? { grunn: 'Perioden kan ikke begynne før i dag.' } : { fra: dagFor(mal, -1), til: mal }),
+      flytt,
+    }
+  }
+  const dagFor = (dag: string, n: number) => new Date(Date.parse(`${dag}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
+
+  it('begynner i dagen den ble åpnet på, markerer hele den nye plasseringen og flytter med målet', async () => {
+    const p = periode()
+    vis(makeState(), ['f1', 'f3'], [MON, TUE, WED, THU, FRI], 'planner', null, { perioder: [p] })
+    const u = userEvent.setup()
+    await u.click(screen.getByText(`Flytt perioden f3 ${TUE}`))
+    expect(celle('f3', TUE).hasAttribute('data-tastmal')).toBe(true)
+    expect(screen.getByRole('region', { name: 'Flytting' }).textContent).toContain('Velg hvor Ferie 30. nov.–1. des. for')
+
+    await u.keyboard('{ArrowRight}{ArrowRight}')
+    expect(celle('f3', THU).getAttribute('data-slippmal')).toBe('ok')
+    expect(celle('f3', WED).hasAttribute('data-periodemal')).toBe(true)
+    expect(celle('f3', THU).hasAttribute('data-periodemal')).toBe(true)
+    expect(celle('f3', TUE).hasAttribute('data-periodemal')).toBe(false)
+    expect(celle('f1', WED).hasAttribute('data-periodemal')).toBe(false)
+
+    await u.keyboard('{Enter}')
+    expect(p.flytt).toHaveBeenCalledWith(THU)
+    // Bare gjennom periodeflyten: ingen endring av én dag.
+    expect(commit).not.toHaveBeenCalled()
+    expect(velgerMal()).toBe(false)
+    expect(document.querySelector('[data-periodemal], [data-slippmal]')).toBeNull()
+  })
+
+  it('negativt: en annen medarbeiders rad og en start før i dag er ikke mulig, og flyttingen står', async () => {
+    const p = periode()
+    vis(makeState(), ['f1', 'f3'], [MON, TUE, WED], 'planner', null, { perioder: [p] })
+    const u = userEvent.setup()
+    await u.click(screen.getByText(`Flytt perioden f3 ${TUE}`))
+    await u.keyboard('{ArrowUp}')
+    expect(celle('f1', TUE).getAttribute('data-slippmal')).toBe('nei')
+    expect(document.querySelector<HTMLElement>('.slippboble')!.textContent).toContain('Perioden flyttes bare i datoene')
+    await u.keyboard('{Enter}')
+    await u.keyboard('{ArrowDown}{ArrowLeft}')
+    expect(celle('f3', MON).getAttribute('data-slippmal')).toBe('nei')
+    await u.click(celle('f3', MON))
+    expect(p.flytt).not.toHaveBeenCalled()
+    expect(notify).toHaveBeenCalledWith('Perioden kan ikke begynne før i dag.', 'error')
+    expect(velgerMal()).toBe(true)
+  })
+
+  it('Escape avbryter uten endring', async () => {
+    const p = periode()
+    vis(makeState(), ['f3'], [TUE, WED, THU], 'planner', null, { perioder: [p] })
+    const u = userEvent.setup()
+    await u.click(screen.getByText(`Flytt perioden f3 ${TUE}`))
+    await u.keyboard('{ArrowRight}{Escape}')
+    expect(p.flytt).not.toHaveBeenCalled()
+    expect(velgerMal()).toBe(false)
+    expect(document.querySelector('[data-periodemal]')).toBeNull()
+  })
+})
 
 describe('tastaturet: «Flytt», piltaster, Enter og Escape (A-FLY-08)', () => {
   it('piltastene flytter målet, Enter slipper i en tom celle og lagrer én endring', async () => {

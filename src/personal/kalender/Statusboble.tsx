@@ -10,7 +10,8 @@
  * til lesing, uten sperretekst (P7c). Med funksjonen `personal-gjentakelser`
  * kan en status uten bemanning gjentas med «Gjenta»-feltet, og en forekomst
  * endres og slettes her som andre statuser, med valget av omfang først
- * (`Statusgjentakelse` og `Serieredigering`, #701, #752). På smale flater er boblen et ark nedenfra
+ * (`Statusgjentakelse` og `Serieredigering`, #701, #752). I «Periode» på en dag
+ * i en periode gjelder verktøylinjen hele perioden (`usePeriodeboble`, #923). På smale flater er boblen et ark nedenfra
  * (`Boble`). Oppførselen står i `redigering.ts`.
  */
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
@@ -45,9 +46,11 @@ export interface StatusbobleProps {
   onAapneDag?: () => void
   /** Forløpene i visningen (`useForlop`): perioden dagen hører til, også for vakter (#864). */
   forlop?: Forlopsoppslag | undefined
+  /** Dagene visningen viser (Helg-filteret), til «Flytt» av en hel periode (#923). */
+  vises?: ((dag: IsoDate) => boolean) | undefined
 }
 
-export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneDag, forlop }: StatusbobleProps) {
+export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneDag, forlop, vises }: StatusbobleProps) {
   const [valgtPerson, settValgtPerson] = useState(personId)
   const { state } = useKalender()
   const navn = valgtPerson ? state.people.find((p) => p.id === valgtPerson)?.name : undefined
@@ -59,7 +62,7 @@ export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneD
       klasse="statusboble"
     >
       {valgtPerson ? (
-        <Redigering personId={valgtPerson} dag={dag} onLukk={onLukk} onAapneDag={onAapneDag} forlop={forlop} />
+        <Redigering personId={valgtPerson} dag={dag} onLukk={onLukk} onAapneDag={onAapneDag} forlop={forlop} vises={vises} />
       ) : (
         <Personvelger dag={dag} folk={folk} velg={settValgtPerson} />
       )}
@@ -131,18 +134,22 @@ function Redigering({
   onLukk,
   onAapneDag,
   forlop,
+  vises,
 }: {
   personId: string
   dag: IsoDate
   onLukk: () => void
   onAapneDag?: (() => void) | undefined
   forlop?: Forlopsoppslag | undefined
+  vises?: ((dag: IsoDate) => boolean) | undefined
 }) {
   const { state, today } = useKalender()
   const r = useStatusredigering(personId, dag)
-  const periode = usePeriodeboble(personId, dag, r, onLukk, forlop)
-  // I «Periode» erstatter periodedelen dagens klokkeslett, merknad, «Gjenta» og statusvalg (#864).
+  const periode = usePeriodeboble(personId, dag, r, onLukk, { forlop, vises })
+  // I «Periode» erstatter periodedelen dagens klokkeslett, merknad, «Gjenta» og statusvalg (#864), og verktøylinjen
+  // gjelder hele perioden (#923): lås og vaktfritak gjelder én dag og står bare i «Denne dagen».
   const iPeriodemodus = !!periode.innhold
+  const pv = periode.verktoy
   const flytting = useFlytting()
   const gjentakelser = useHarGjentakelser()
   const kilde = useAktivitetsstatuser().kilde
@@ -179,7 +186,9 @@ function Redigering({
       {r.entry?.activity ? <Fraaktivitet entry={r.entry} kilde={kilde} overstyres={r.kanRedigere} /> : null}
       {r.kanRedigere && r.entry ? (
         <div className="statusboble__verktoy" role="toolbar" aria-label="Verktøy">
-          {r.entry.activity ? null : (
+          {pv ? (
+            pv.flytt ? <Verktoy ikon="flytt" tekst="Flytt" onClick={pv.flytt} /> : null
+          ) : r.entry.activity ? null : (
             <Verktoy
               ikon="flytt"
               tekst="Flytt"
@@ -192,24 +201,28 @@ function Redigering({
           <Verktoy
             ikon="merknad"
             tekst="Merknad"
-            trykket={merknadApen}
+            trykket={iPeriodemodus ? periode.merknadApen : merknadApen}
             onClick={() => {
+              if (iPeriodemodus) return periode.veksleMerknad()
               settMerknadApen((m) => !m)
               settAapnetNaa(true)
             }}
           />
-          {r.kanLase ? <Verktoy ikon="lock" tekst={r.laast ? 'Låst' : 'Lås'} trykket={r.laast} onClick={() => r.settLaas(!r.laast)} /> : null}
-          <Verktoy
-            ikon="trash"
-            tekst="Slett"
-            fare
-            onClick={() => {
-              if (periode.fjern() || !r.fjern()) onLukk()
-            }}
-          />
+          {r.kanLase && !iPeriodemodus ? <Verktoy ikon="lock" tekst={r.laast ? 'Låst' : 'Lås'} trykket={r.laast} onClick={() => r.settLaas(!r.laast)} /> : null}
+          {pv && !pv.slett ? null : (
+            <Verktoy
+              ikon="trash"
+              tekst="Slett"
+              fare
+              onClick={() => {
+                if (pv?.slett) return pv.slett()
+                if (periode.fjern() || !r.fjern()) onLukk()
+              }}
+            />
+          )}
         </div>
       ) : null}
-      {r.kanGiFritak ? (
+      {r.kanGiFritak && !iPeriodemodus ? (
         <div className="statusboble__fritak">
           <Bryter pa={r.fritak} onEndre={r.settFritak}>
             Vaktfritak

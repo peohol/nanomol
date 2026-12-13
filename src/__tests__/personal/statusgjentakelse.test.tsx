@@ -23,6 +23,8 @@ import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { PERIODEMELDING, PERIODEREGEL } from '@delt/personal/fravaersperioder'
 import type { Seriedel, Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, PlannerState } from '@delt/personal/types'
+import type { Periodeflyttkilde } from '../../personal/kalender/flytting/flytt'
+import type { Forlopsoppslag } from '../../personal/kalender/forlop'
 import { INGEN_RETTIGHETER, RettigheterKilde, type Rettigheter } from '../../auth/rettigheter'
 import { glemBildet, taBilde } from '../../oppdatering/bevaring'
 import { dato as datoTekst } from '../../personal/kalender/visning'
@@ -38,6 +40,8 @@ const api = vi.hoisted(() => ({
   lagret: [] as string[],
   /** Periodeendringene boblen sender til den felles inngangen (#864). */
   perioder: [] as unknown[],
+  /** Det «Flytt» i boblen begynner å flytte (#923). */
+  flyttet: [] as unknown[],
 }))
 
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
@@ -56,7 +60,7 @@ vi.mock('../../personal/perioder/Periodeflyt', async (original) => ({
     opptatt: false,
   }),
 }))
-vi.mock('../../personal/kalender/flytting/Flytting', () => ({ useFlytting: () => ({ aktiv: null, start: () => {}, avbryt: () => {} }) }))
+vi.mock('../../personal/kalender/flytting/Flytting', () => ({ useFlytting: () => ({ aktiv: null, start: (x: unknown) => api.flyttet.push(x), avbryt: () => {} }) }))
 vi.mock('../../personal/gjentakelse/statusserieapi', async (original) => {
   const ekte = await original<typeof import('../../personal/gjentakelse/statusserieapi')>()
   return {
@@ -114,6 +118,7 @@ beforeEach(() => {
   api.steg = []
   api.lagret = []
   api.perioder = []
+  api.flyttet = []
 })
 afterEach(() => {
   cleanup()
@@ -149,13 +154,13 @@ const med = (...entries: Omit<CalendarEntry, 'id' | 'ruleVersion'>[]): PlannerSt
   return { ...s, entries: entries.map((e, i) => ({ id: `t${i}`, ruleVersion: s.rules.version, ...e })) }
 }
 
-function vis(start: PlannerState, { rettigheter = MED, dag = TUE }: { rettigheter?: Rettigheter; dag?: string } = {}) {
+function vis(start: PlannerState, { rettigheter = MED, dag = TUE, forlop }: { rettigheter?: Rettigheter; dag?: string; forlop?: Forlopsoppslag } = {}) {
   const onLukk = vi.fn()
   render(
     <RettigheterKilde verdi={rettigheter}>
       <Fake start={start}>
         <SerieredigeringProvider>
-          <Statusboble personId="f1" dato={dag} anker={null} folk={start.people} onLukk={onLukk} />
+          <Statusboble personId="f1" dato={dag} anker={null} folk={start.people} onLukk={onLukk} forlop={forlop} />
         </SerieredigeringProvider>
       </Fake>
     </RettigheterKilde>,
@@ -763,6 +768,77 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(api.perioder).toEqual([{ art: 'kanter', periode: ref, fra: forste, til: addDays(TUE, 4), status: S.away }])
     await userEvent.click(fjern)
     expect(api.perioder.at(-1)).toEqual({ art: 'fjern', periode: ref, fra: forste })
+  })
+
+  it('#923: i «Periode» gjelder verktøylinjen hele perioden (Flytt, Slett, Merknad), og lås står bare i «Denne dagen»', async () => {
+    const forste = addDays(TUE, 1)
+    const til = addDays(TUE, 4)
+    const dag = addDays(TUE, 2)
+    api.serier = [periodeserie(forste, til)]
+    const { onLukk } = vis(med({ personId: 'f1', date: dag, statusId: S.vacation, series: 's1' }), { dag })
+    await screen.findByRole('button', { name: 'Fjern perioden' })
+    const ref = { medarbeider: 'f1', status: S.vacation, fra: forste, til, serie: 's1' }
+    const verktoy = () => within(screen.getByRole('toolbar', { name: 'Verktøy' }))
+    expect(verktoy().queryByRole('button', { name: /^Lås/ })).toBeNull()
+
+    // Flytt: målet velges i kalenderen, dagen som er åpnet, havner der, og resten av perioden følger.
+    await userEvent.click(verktoy().getByRole('button', { name: 'Flytt' }))
+    expect(onLukk).toHaveBeenCalled()
+    const k = api.flyttet[0] as Periodeflyttkilde
+    expect(k).toMatchObject({ kind: 'periode', personId: 'f1', grep: dag })
+    expect(k.navn).toMatch(/^Ferie /)
+    expect(k.vurder(dag)).toBeNull()
+    expect(k.vurder(addDays(dag, 7))).toEqual({ fra: addDays(forste, 7), til: addDays(til, 7) })
+    expect(k.vurder(TUE)).toEqual({ grunn: 'Perioden kan ikke begynne før i dag.' })
+    k.flytt(addDays(dag, 7))
+    expect(api.perioder.at(-1)).toEqual({ art: 'flytt', periode: ref, nyFra: addDays(forste, 7) })
+
+    // Slett fjerner hele perioden, som «Fjern perioden».
+    await userEvent.click(verktoy().getByRole('button', { name: 'Slett' }))
+    expect(api.perioder.at(-1)).toEqual({ art: 'fjern', periode: ref, fra: forste })
+
+    // Merknad er merknaden for hele perioden, og lagres med datoene.
+    await userEvent.click(verktoy().getByRole('button', { name: 'Merknad' }))
+    await userEvent.type(screen.getByLabelText('Merknad for hele perioden'), 'Kurs')
+    expect(document.querySelector('[data-periodeendring]')!.textContent).toMatch(/merknad «Kurs»$/)
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
+    expect(api.perioder.at(-1)).toEqual({ art: 'kanter', periode: ref, fra: forste, til, merknad: 'Kurs' })
+
+    // «Denne dagen»: verktøylinjen gjelder dagen som før.
+    fireEvent.change(modus(), { target: { value: '0' } })
+    await userEvent.click(verktoy().getByRole('button', { name: 'Flytt' }))
+    expect(api.flyttet.at(-1)).toBe('t0')
+  })
+
+  it('#923 (Codex): et tømt merknadsfelt fjerner ulike merknader i perioden', async () => {
+    const forste = addDays(TUE, 1)
+    const til = addDays(TUE, 4)
+    api.serier = [periodeserie(forste, til)]
+    const merknader = [
+      { verdi: 'Kurs', spenn: [{ fra: forste, til: forste }] },
+      { verdi: 'Reise', spenn: [{ fra: til, til }] },
+    ]
+    const forlop: Forlopsoppslag = () => ({ status: S.vacation, fra: forste, til, serie: 's1', opplysninger: { merknader, tider: [] } })
+    vis(med({ personId: 'f1', date: forste, statusId: S.vacation, series: 's1' }), { dag: forste, forlop })
+    await screen.findByRole('button', { name: 'Fjern perioden' })
+    await userEvent.click(within(screen.getByRole('toolbar', { name: 'Verktøy' })).getByRole('button', { name: 'Merknad' }))
+    const felt = screen.getByLabelText('Merknad for hele perioden')
+    // Urørt felt: ingenting å lagre.
+    expect(document.querySelector('[data-periodeendring]')).toBeNull()
+    await userEvent.type(felt, 'x')
+    await userEvent.clear(felt)
+    expect(document.querySelector('[data-periodeendring]')!.textContent).toMatch(/uten merknad$/)
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
+    expect(api.perioder.at(-1)).toMatchObject({ art: 'kanter', fra: forste, til, merknad: null })
+  })
+
+  it('#923: en periode som har begynt, flyttes ikke; meldingen sier hva som går i stedet', async () => {
+    api.serier = [periodeserie(addDays(TUE, -1), addDays(TUE, 3))]
+    vis(med({ personId: 'f1', date: addDays(TUE, 1), statusId: S.vacation, series: 's1' }), { dag: addDays(TUE, 1) })
+    await screen.findByRole('button', { name: 'Fjern resten av perioden' })
+    await userEvent.click(within(screen.getByRole('toolbar', { name: 'Verktøy' })).getByRole('button', { name: 'Flytt' }))
+    expect(api.flyttet).toEqual([])
+    expect(api.meldinger.at(-1)).toEqual({ tekst: expect.stringMatching(/^Perioden har begynt.+Endre slutten/), tone: 'error' })
   })
 
   it('A-PER-07 (kontrollen av #880): «Ubestemt tid» og ny Fra i Borte sender kanter uten til', async () => {

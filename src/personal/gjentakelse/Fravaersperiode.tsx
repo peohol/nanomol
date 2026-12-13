@@ -16,6 +16,12 @@
  *   statusen og slutt på perioden), og «Fjern unntak» står på en dag som er
  *   unntak, som i #843.
  *
+ * I «Periode» på en dag i en periode gjelder verktøylinjen hele perioden
+ * (#923): «Flytt» flytter perioden (målet velges i kalenderen, og dagen som
+ * er åpnet, havner der), «Slett» fjerner den som «Fjern perioden», og
+ * «Merknad» er merknaden for hele perioden. Lås og vaktfritak gjelder én dag
+ * og står bare i «Denne dagen».
+ *
  * Alt som lager, flytter, endrer eller fjerner en periode går gjennom
  * `apnePeriodeendring` (én plan, én konsekvensdialog, én lagring); bare
  * spørsmålet ved en annen status på én dag og «Fjern unntak» bruker
@@ -25,12 +31,14 @@
  * `personal-gjentakelser`, for den som kan endre cellen, og fra i dag.
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { diffDays } from '@delt/personal/dates'
+import { addDays, diffDays } from '@delt/personal/dates'
 import { datospenn, flereDager, kortDato, setning, type Forlop } from '@delt/personal/forlop'
 import { blokkenPaa, fraIDag, gjentakelsesfeilForPeriode, iPerioden, kanIkkeStaa, periodefeil, periodeord, periodetekst, somPeriode } from '@delt/personal/fravaersperioder'
 import { GROUP_IDS, isAbsence } from '@delt/personal/catalog'
-import type { Periodereferanse } from '@delt/personal/periodeplan'
+import type { Periodeoperasjon, Periodereferanse } from '@delt/personal/periodeplan'
+import { PERIODESPERRE } from '@delt/personal/periodeplan'
 import { opplysningstekst, ubestemtTid } from '@delt/personal/perioder'
+import { checkNote } from '@delt/personal/privacy'
 import { rulesForDate, statusIndex } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
@@ -38,13 +46,15 @@ import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { KIkon, Knapp, StatusIkon } from '../kalender/deler'
 import type { Forlopsoppslag } from '../kalender/forlop'
+import { useFlytting } from '../kalender/flytting/Flytting'
 import { useKalender } from '../kalender/Kalenderdata'
+import { forskyv, flytting as periodeflytting } from '../kalender/periodegester/gest'
 import { toneKlasse } from '../kalender/visning'
 import { rollehindring, type Statusredigering, type Statusvalggruppe } from '../kalender/redigering'
 import { useRett } from '../kalender/rett'
 import { Statusvalgliste } from '../kalender/Statusboble'
 import { usePeriodeflyt, type Periodeutfall } from '../perioder/Periodeflyt'
-import { Periodedatoer, Periodegjentakelse, Periodeskjema } from '../perioder/Periodemeny'
+import { Periodedatoer, Periodegjentakelse, Periodemerknad, Periodeskjema } from '../perioder/Periodemeny'
 import type { Periodegrunnlag } from './periodehandlinger'
 import { useSerieredigering } from './serieredigeringskontekst'
 import { hentStatusserier } from './statusserieapi'
@@ -63,6 +73,8 @@ interface Utkast {
   uker?: number
   gjentasTil?: IsoDate | ''
   gjentasUbestemt?: boolean
+  /** Merknaden for hele perioden (#923); uten: dagene beholder sine. */
+  merknad?: string
 }
 
 /** En serieperiode dagen hører til: `unntak` når dagen har en annen status eller er valgt bort. */
@@ -121,15 +133,26 @@ function useSerieperiode(aktiv: boolean, personId: string, dag: IsoDate, r: Stat
   return info
 }
 
+/** Det boblen gir periodedelen i tillegg til dagen. */
+export interface Periodebobleval {
+  /** Forløpene i visningen (`useForlop`). */
+  forlop?: Forlopsoppslag | undefined
+  /** Dagene visningen viser (Helg-filteret): en flytting beholder antallet viste dager, som et drag (#923). */
+  vises?: ((dag: IsoDate) => boolean) | undefined
+}
+
 /**
  * Periodedelen av boblen: bryteren, innholdet i «Periode», og hvordan et
- * statusvalg og Slett endres av en periode. Uten funksjonen er alt som før.
+ * statusvalg, verktøylinjen og Slett endres av en periode. Uten funksjonen er alt som før.
  */
-export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusredigering, onLukk: () => void, forlop?: Forlopsoppslag) {
+export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusredigering, onLukk: () => void, { forlop, vises }: Periodebobleval = {}) {
   const k = useKalender()
   const { fagmiljo, today, state } = k
   const sr = useSerieredigering()
   const flyt = usePeriodeflyt()
+  const flyttingen = useFlytting()
+  // «Merknad» i verktøylinjen i «Periode»: merknaden for hele perioden (#923).
+  const [merknadApen, settMerknadApen] = useState(false)
   const handlinger = sr.periode
   const rules = rulesForDate(state, dag, today)
   const statuser = statusIndex(rules)
@@ -174,6 +197,44 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
     onLukk()
   }
 
+  /** Fjerner perioden fra i dag, eller bare blokken i en periode som gjentas («Fjern perioden», Slett). */
+  const fjernPerioden = (p: Visperiode) => {
+    const op: Periodeoperasjon = { art: 'fjern', periode: p.ref, fra: fraIDag(p.fra, today), ...(p.ref.blokk && p.til ? { til: p.til } : {}) }
+    void flyt.apnePeriodeendring(op, { kilde: 'boble' }).then(ferdig)
+  }
+
+  /**
+   * «Flytt» i «Periode» (#923): målet velges i kalenderen som når en dag flyttes, og dagen som er åpnet, havner
+   * der; resten av perioden følger, med antallet viste dager når helgen er skjult (som et drag i tidslinjen).
+   * Den lagres gjennom periodeflyten, med planen og valgene der. En periode på ubestemt tid eller som har
+   * begynt, flyttes ikke (planens sperrer): da sier meldingen hva som går i stedet.
+   */
+  const flyttPerioden = (p: Visperiode) => {
+    const sperre = !p.til ? { grunn: 'Perioden varer inntil videre og kan ikke flyttes.', hva: 'Endre Fra i stedet.' } : p.fra < today ? PERIODESPERRE.begynt : null
+    if (sperre || !p.til) return k.notify(`${sperre?.grunn ?? ''} ${sperre?.hva ?? ''}`.trim(), 'error')
+    const vis = vises ?? (() => true)
+    const gest = { medarbeider: p.ref.medarbeider, status: p.ref.status, fra: p.fra, til: p.til, ...(p.ref.serie ? { serie: p.ref.serie } : {}), ...(p.ref.blokk ? { blokk: p.ref.blokk } : {}) }
+    const op = (mal: IsoDate) => periodeflytting(gest, dag, mal, vis)
+    const lengde = diffDays(p.fra, p.til)
+    flyttingen.start({
+      kind: 'periode',
+      personId,
+      grep: dag,
+      navn: `${p.def?.name ?? 'Perioden'} ${datospenn(p.fra, p.til, today)}`,
+      vurder: (mal) => {
+        const o = op(mal)
+        if (o.nyFra === p.fra) return null
+        if (o.nyFra < today) return { grunn: 'Perioden kan ikke begynne før i dag.' }
+        // Den nye slutten: like mange viste dager når helgen er skjult, ellers like mange dager.
+        const til = o.dagspenn ? forskyv(o.nyFra, o.dagspenn - 1, vis) : addDays(o.nyFra, lengde)
+        return { fra: o.nyFra, til }
+      },
+      flytt: (mal) => void flyt.apnePeriodeendring(op(mal), { kilde: 'boble' }),
+    })
+    settUtkast(null)
+    onLukk()
+  }
+
   /** «Til stede» eller en annen status på en dag i en serieperiode: spørsmålet først. */
   const spor = (s: StatusDefinition | null) => {
     if (!periode?.serie || !r.entry || !handlinger) return
@@ -203,6 +264,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
         // status (#900) følger det den nye statusen.
         ubestemtTillatt={(s) => (s === periode.ref.status ? !!periode.serie : kanGjentas(rules, s)) && ubestemtTid(rules, s)}
         opptatt={opptatt}
+        merknadApen={merknadApen}
         onEndre={endre}
         onLagre={(op) => void flyt.apnePeriodeendring(op, { kilde: 'boble' }).then(ferdig)}
         onAvslutt={() => {
@@ -210,18 +272,10 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
           const fra = periode.ref.blokk ? fraIDag(periode.fra, today) : dag
           void flyt.apnePeriodeendring({ art: 'fjern', periode: periode.ref, fra }, { kilde: 'boble' }).then(ferdig)
         }}
-        onFjern={
-          // Hele perioden (#900), eller det som er igjen av den når den har begynt; en blokk i en periode som
-          // gjentas fjernes med «Fjern bare denne perioden».
-          periode.ref.blokk
-            ? undefined
-            : () => void flyt.apnePeriodeendring({ art: 'fjern', periode: periode.ref, fra: fraIDag(periode.fra, today) }, { kilde: 'boble' }).then(ferdig)
-        }
-        onFjernBlokk={
-          periode.ref.blokk && periode.til
-            ? () => void flyt.apnePeriodeendring({ art: 'fjern', periode: periode.ref, fra: fraIDag(periode.fra, today), til: periode.til! }, { kilde: 'boble' }).then(ferdig)
-            : undefined
-        }
+        // Hele perioden (#900), eller det som er igjen av den når den har begynt; en blokk i en periode som gjentas
+        // fjernes med «Fjern bare denne perioden».
+        onFjern={periode.ref.blokk ? undefined : () => fjernPerioden(periode)}
+        onFjernBlokk={periode.ref.blokk && periode.til ? () => fjernPerioden(periode) : undefined}
       />
     ) : (
       <Periodeskjema
@@ -232,6 +286,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
         status={r.entry?.statusId}
         nokkel={`boble/${personId}/${dag}`}
         opptatt={opptatt}
+        merknadApen={merknadApen}
         onLagre={(op) =>
           flyt.apnePeriodeendring(op, { kilde: 'boble' }).then((u) => {
             ferdig(u)
@@ -263,6 +318,21 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
       spor(null)
       return true
     },
+    /**
+     * Verktøylinjen i «Periode» på en dag i en periode (#923): «Flytt» og «Slett» gjelder hele perioden
+     * (uten mens den hentes), og «Merknad» merknaden for hele perioden. `null` i «Denne dagen», og der «Periode»
+     * lager en ny periode av dagen: da gjelder verktøylinjen dagen som før (dagen er hele perioden).
+     */
+    verktoy:
+      aktiv && modus === 'periode' && iPeriode
+        ? {
+            flytt: periode ? () => flyttPerioden(periode!) : null,
+            slett: periode ? () => fjernPerioden(periode!) : null,
+          }
+        : null,
+    /** «Merknad» i «Periode»: merknaden for hele perioden er åpen. */
+    merknadApen,
+    veksleMerknad: () => settMerknadApen((m) => !m),
     /** «Til stede» først blant de tilstedeværende på en dag i en serieperiode. */
     foran: aktiv && iPeriode && periode?.serie ? { [GROUP_IDS.present]: <TilStede onClick={() => spor(null)} /> } : {},
     /** Linjen om unntaket og meldingen. */
@@ -334,6 +404,7 @@ function Periodevisning({
   grupper,
   ubestemtTillatt,
   opptatt,
+  merknadApen,
   onEndre,
   onLagre,
   onAvslutt,
@@ -350,6 +421,8 @@ function Periodevisning({
   /** Kan perioden med statusen vare inntil videre? */
   ubestemtTillatt: (status: string) => boolean
   opptatt: boolean
+  /** «Merknad» i verktøylinjen er trykket: merknaden for hele perioden (#923). */
+  merknadApen: boolean
   onEndre: (u: Utkast) => void
   onLagre: (op: Parameters<ReturnType<typeof usePeriodeflyt>['apnePeriodeendring']>[0]) => void
   onAvslutt: () => void
@@ -371,8 +444,17 @@ function Periodevisning({
   const uker = utkast?.uker ?? gjentas?.uker ?? 2
   const gjentasUbestemt = !!gjentas && kanUbestemt && (utkast?.gjentasUbestemt ?? !gjentas.til)
   const gjentasTil = gjentasUbestemt ? '' : (utkast?.gjentasTil ?? gjentas?.til ?? '')
-  const endret = nyStatus || fra !== p.fra || til !== (p.til ?? '') || (!!gjentas && (uker !== gjentas.uker || gjentasTil !== (gjentas.til ?? '')))
+  // Merknaden for hele perioden (#923): den som gjelder hver dag står i feltet; ulike merknader erstattes av den nye.
+  const merknader = p.forlop?.opplysninger?.merknader ?? []
+  const [enMerknad] = merknader
+  const [helt] = merknader.length === 1 ? (enMerknad?.spenn ?? []) : []
+  const fellesMerknad = enMerknad && helt && enMerknad.spenn.length === 1 && helt.fra <= p.fra && (!p.til || helt.til >= p.til) ? enMerknad.verdi : ''
+  const merknadssjekk = checkNote(utkast?.merknad ?? fellesMerknad)
+  // Ulike merknader har ingen felles verdi å sammenligne med: et redigert felt erstatter dem, også tomt (= fjern dem).
+  const nyMerknad = utkast?.merknad !== undefined && ((merknadssjekk.value ?? '') !== fellesMerknad || (merknader.length > 0 && !fellesMerknad))
+  const endret = nyStatus || nyMerknad || fra !== p.fra || til !== (p.til ?? '') || (!!gjentas && (uker !== gjentas.uker || gjentasTil !== (gjentas.til ?? '')))
   const feil =
+    (nyMerknad && !merknadssjekk.ok ? (merknadssjekk.error ?? 'Rett merknaden.') : null) ??
     (nyStatus && gjentas && !kanGjentas(rules, status) ? `${nyDef?.name ?? 'Statusen'} kan ikke gjentas. Velg en annen status.` : null) ??
     periodefeil(ubestemt, { fra, ...(til ? { til } : {}) }, iDag, fraFast) ??
     (gjentas ? gjentakelsesfeilForPeriode(gjentasUbestemt, { fra, ...(til ? { til } : {}) }, { uker, ...(gjentasTil ? { til: gjentasTil } : {}) }) : null)
@@ -434,6 +516,14 @@ function Periodevisning({
         </div>
       </div>
       <Periodedatoer fra={fra} til={til} iDag={iDag} ubestemt={ubestemt} kanUbestemt={kanUbestemt && !gjentas} fraFast={fraFast} onEndre={onEndre} disabled={opptatt} />
+      {merknadApen ? (
+        <Periodemerknad
+          verdi={utkast?.merknad ?? fellesMerknad}
+          onEndre={(merknad) => onEndre({ merknad })}
+          disabled={opptatt}
+          merknad={merknader.length && !fellesMerknad ? 'Erstatter merknadene i perioden.' : fraFast ? 'Gjelder fra i dag.' : undefined}
+        />
+      ) : null}
       {gjentas ? (
         <Periodegjentakelse
           g={{ kanVelges: false, gjenta: true, uker, til: gjentasTil, ubestemt: gjentasUbestemt, kanUbestemt }}
@@ -462,6 +552,7 @@ function Periodevisning({
               <strong>{nyDef?.name ?? navn}</strong> {ubestemt ? `fra ${kortDato(nyFra, iDag)}, inntil videre` : til ? `${datospenn(nyFra, til, iDag)}, ${dager(dagerNy ?? 1)}` : ''}
               {/* En annen status i en periode som gjentas, gjelder blokken og gjentakelsen videre (#900). */}
               {nyStatus ? <span className="dempet"> i stedet for {navn}{gjentas ? ', også i gjentakelsen videre' : ''}</span> : null}
+              {nyMerknad ? <span className="dempet">, {merknadssjekk.value ? `merknad «${merknadssjekk.value}»` : 'uten merknad'}</span> : null}
             </span>
           </p>
         ) : null}
@@ -482,6 +573,7 @@ function Periodevisning({
               ...(til ? { til } : {}),
               ...(gjentas ? { gjentas: { uker, ...(gjentasTil ? { til: gjentasTil } : {}) } } : {}),
               ...(nyStatus ? { status } : {}),
+              ...(nyMerknad ? { merknad: merknadssjekk.value || null } : {}),
             } as Parameters<typeof onLagre>[0])
           }
         >
