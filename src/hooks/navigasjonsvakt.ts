@@ -2,17 +2,24 @@ import { useEffect, useRef } from 'react'
 import type { Forlat, Skjemastatus } from '../components/ideer/useForlatvakt'
 
 /**
- * Vakten mot nettleserens tilbake- og framknapp for et skjema som står på
- * sin egen adresse, som et skjema i en arbeidsflate i en gruppe
- * (docs/navigasjon.md, «Ulagret arbeid og nettleserens tilbake»).
+ * Den felles vakten for skjemaer med endringer som ikke er lagret
+ * (docs/navigasjon.md, «Ulagret arbeid»). Skjemaene melder seg på mens de
+ * står, med statusen sin:
  *
- * Adressen er alt byttet når appen får vite om trykket, så `useRute` går
- * tilbake dit brukeren sto, og spør vakten. Forkaster brukeren endringene,
- * går appen dit trykket skulle; ellers står alt som før.
+ * - **Fanen lukkes eller lastes på nytt.** Har et påmeldt skjema endringer som
+ *   ikke er lagret, eller lagrer det, spør nettleseren først (`beforeunload`).
+ *   Lytteren står bare mens noe er påmeldt.
+ * - **Nettleserens tilbake- og framknapp**, for et skjema som står på sin egen
+ *   adresse, som et skjema i en arbeidsflate i en gruppe
+ *   (`useNavigasjonsvakt`). Adressen er alt byttet når appen får vite om
+ *   trykket, så `useRute` går tilbake dit brukeren sto, og spør vakten.
+ *   Forkaster brukeren endringene, går appen dit trykket skulle; ellers står
+ *   alt som før.
  */
 interface Vakt {
   status: () => Skjemastatus
-  forlat: Forlat
+  /** Bare skjemaer som spør selv, kan stoppe nettleserens tilbake og fram. */
+  forlat: Forlat | null
 }
 
 const vakter: Vakt[] = []
@@ -24,26 +31,67 @@ const vakter: Vakt[] = []
  */
 export function stoppNavigasjon(fortsett: () => void): boolean {
   // Den sist meldte vakten som har noe å passe på, spør.
-  const vakt = [...vakter].reverse().find((v) => v.status() !== 'uendret')
-  if (!vakt) return false
+  const vakt = [...vakter].reverse().find((v) => v.forlat && v.status() !== 'uendret')
+  if (!vakt?.forlat) return false
   vakt.forlat(fortsett)
   return true
 }
 
-/**
- * Melder skjemaet på vakten mens det står. Statusen leses når nettleseren
- * bytter adresse, så den er alltid den skjemaet sist ble tegnet med.
- */
-export function useNavigasjonsvakt(status: Skjemastatus, forlat: Forlat): void {
-  const naa = useRef<Vakt>({ status: () => status, forlat })
-  naa.current.status = () => status
-  naa.current.forlat = forlat
-  useEffect(() => {
-    const vakt = naa.current
-    vakter.push(vakt)
-    return () => {
-      const plass = vakter.indexOf(vakt)
-      if (plass >= 0) vakter.splice(plass, 1)
+/** Om et skjema som står, har endringer som ikke er lagret, eller lagrer. */
+export function harUlagret(): boolean {
+  return vakter.some((v) => {
+    try {
+      return v.status() !== 'uendret'
+    } catch {
+      // Et skjema som ikke lar seg lese, regnes som endret.
+      return true
     }
-  }, [])
+  })
+}
+
+/** Til da lastes siden på nytt av appen selv, med det som er skrevet i behold. */
+let slippTil = 0
+
+/**
+ * Appen laster siden på nytt selv og tar vare på det som er skrevet
+ * (`oppdaterOgTaVare`): nettleseren skal ikke spørre da.
+ */
+export function slippNesteUtlasting(): void {
+  slippTil = Date.now() + 10_000
+}
+
+function vedUtlasting(hendelse: BeforeUnloadEvent): void {
+  if (Date.now() < slippTil || !harUlagret()) return
+  hendelse.preventDefault()
+  // Eldre nettlesere spør bare når `returnValue` er satt.
+  hendelse.returnValue = ''
+}
+
+function meldPa(vakt: Vakt): () => void {
+  if (vakter.length === 0) window.addEventListener('beforeunload', vedUtlasting)
+  vakter.push(vakt)
+  return () => {
+    const plass = vakter.indexOf(vakt)
+    if (plass >= 0) vakter.splice(plass, 1)
+    if (vakter.length === 0) window.removeEventListener('beforeunload', vedUtlasting)
+  }
+}
+
+/**
+ * Melder skjemaet på vakten mens det står. Statusen leses når den trengs, så
+ * den er alltid den skjemaet sist ble tegnet med; den kan også være en
+ * funksjon som regner den ut da, for et skjema som sammenligner med
+ * utgangspunktet. Med `forlat` stopper vakten også nettleserens tilbake og
+ * fram og lar skjemaet spørre.
+ */
+export function useSkjemavakt(status: Skjemastatus | (() => Skjemastatus), forlat: Forlat | null = null): void {
+  const naa = useRef<Vakt>({ status: () => 'uendret', forlat })
+  naa.current.status = typeof status === 'function' ? status : () => status
+  naa.current.forlat = forlat
+  useEffect(() => meldPa(naa.current), [])
+}
+
+/** Vakten for et skjema på sin egen adresse: også nettleserens tilbake og fram. */
+export function useNavigasjonsvakt(status: Skjemastatus, forlat: Forlat): void {
+  useSkjemavakt(status, forlat)
 }

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { UTEN_AUTOERSTATT } from '../../autoerstatt/felt'
+import { useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { tekstavtrykk } from '../../oppdatering/fingeravtrykk'
 import {
@@ -128,6 +129,8 @@ function Skjemaramme<T>({
   // vare på to ganger.
   const signatur = () => tekstavtrykk(JSON.stringify([kontroller(), kilder]))
   const [start] = useBevart<string>('utgangspunkt', signatur)
+  // Lukkes eller lastes fanen på nytt, spør nettleseren først når noe ikke er lagret.
+  useSkjemavakt(() => (lagrer ? 'lagrer' : signatur() === start ? 'uendret' : 'ulagret'))
 
   // Der fokus stod da brukeren ville lukke, så «Fortsett å redigere» kan føre det tilbake.
   const fokusFor = useRef<HTMLElement | null>(null)
