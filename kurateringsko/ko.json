@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-13T04:41:31.401Z",
+  "oppdatert_kl": "2026-12-13T05:30:36.738Z",
   "malt_kl": "2026-12-13T04:41:31.401Z",
   "teller": 134,
   "stoffer": {
@@ -11252,30 +11252,5 @@
       ]
     }
   },
-  "okter": {
-    "kurateringsko/okt/20261210-110409": {
-      "ider": [
-        "frigi-2",
-        "forny-2",
-        "forny-1",
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "frigi-2",
-        "sha256": "d039cd8d8ca6c4559fe3dc87350db50b7e313ff65f5007c67787b912c3562757",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "frigi-2",
-          "foresporsel_sha256": "d039cd8d8ca6c4559fe3dc87350db50b7e313ff65f5007c67787b912c3562757",
-          "handling": "frigi",
-          "utfall": "ok",
-          "melding": "tramadol er frigitt og står i køen igjen.",
-          "behandlet_kl": "2026-12-10T13:37:17.885Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48558255182"
-        }
-      },
-      "besvart_commit": "fa48b8dfd02ad5662b090b6210aabdc7b46da781",
-      "sist_brukt_kl": "2026-12-10T13:37:17.885Z"
-    }
-  }
+  "okter": {}
 }
