@@ -4,12 +4,13 @@
  * testmiljøet (docs/qa-testmiljo.md), med bare syntetiske kontoer og de
  * syntetiske medarbeiderne i Sandkasse (`qa-admin` er vaktplanansvarlig der).
  *
- * - PV1 PC, uka: «Flytt» klikket med musen begynner i dagen som er åpnet, også
- *   i «Denne dagen» (ingen hopp til cellen under pekeren), hele den
+ * - PV1 PC, uka: «Flytt» klikket med musen begynner i periodens første dag, som
+ *   havner på målet (#926), og i dagen i «Denne dagen» (ingen hopp til cellen
+ *   under pekeren), hele den
  *   nye plasseringen markeres, og et klikk flytter hele perioden; Angre gir
  *   den tilbake i ett steg.
- * - PV2 mobil (berøring), tidslinjen: «Flytt» begynner i dagen som er åpnet og
- *   står i skjermen, og et trykk på en dag uka etter flytter hele perioden.
+ * - PV2 mobil (berøring), tidslinjen: «Flytt» begynner i periodens første dag og
+ *   står i skjermen, og et trykk på en dag uka etter flytter perioden dit.
  * - PV3 «Merknad» er merknaden for hele perioden, og «Slett» fjerner hele
  *   perioden; Lås står bare i «Denne dagen».
  *
@@ -70,7 +71,7 @@ try {
   if ((await arbeidsfagmiljoet(admin)) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
   const ida = id(NAVN.ida)
 
-  await qa.punkt('PV1 PC: «Flytt» i «Periode» begynner i dagen som er åpnet og flytter hele perioden', async () => {
+  await qa.punkt('PV1 PC: «Flytt» i «Periode» begynner i periodens første dag og flytter hele perioden', async () => {
     await tilVisning(admin, 'u', dag(0))
     await nyPeriode(admin, NAVN.ida, dag(0), dag(2), 'Ferie')
     await innen(10_000, 'Ferie for Ida', async () => perioder(NAVN.ida) === `${dag(0)}..${dag(2)}|ferie`)
@@ -78,21 +79,21 @@ try {
     await apneBoble(admin, NAVN.ida, dag(1))
     await innen(10_000, '«Periode»', () => iPerioden(admin))
     krev((await verktoy(admin).getByRole('button', { name: /^Lås/ }).count()) === 0, 'Lås står i «Periode»')
-    // Med musen (kontrollen av #924): når boblen lukkes, ligger en annen celle under pekeren; målet står likevel i dagen
-    // som er åpnet til musen flyttes.
+    // Med musen (kontrollen av #924): når boblen lukkes, ligger en annen celle under pekeren; målet står likevel i
+    // periodens første dag (den som havner på målet, #926) til musen flyttes, selv om boblen ble åpnet på dag 2.
     await verktoy(admin).getByRole('button', { name: 'Flytt', exact: true }).click()
-    await innen(5_000, 'målet i dagen som er åpnet', async () => (await tastmal(admin)) === `${ida}|${dag(1)}`)
+    await innen(5_000, 'målet i periodens første dag', async () => (await tastmal(admin)) === `${ida}|${dag(0)}`)
     await vent(600)
-    krev((await tastmal(admin)) === `${ida}|${dag(1)}`, `målet hoppet til ${await tastmal(admin)}`)
+    krev((await tastmal(admin)) === `${ida}|${dag(0)}`, `målet hoppet til ${await tastmal(admin)}`)
     const linje = await admin.getByRole('region', { name: 'Flytting' }).innerText()
     krev(/Velg hvor Ferie .* for Ida Strand skal flyttes/.test(linje.replace(/\s+/g, ' ')), `linjen: ${linje}`)
-    // Med musen over torsdag (der onsdag havner) markeres onsdag–fredag.
-    await celle(admin, NAVN.ida, dag(2)).first().hover()
+    // Med musen over onsdag (der mandag, periodens første dag, havner) markeres onsdag–fredag.
     await celle(admin, NAVN.ida, dag(3)).first().hover()
+    await celle(admin, NAVN.ida, dag(2)).first().hover()
     await innen(5_000, 'den nye plasseringen markert', async () => (await markert(admin, ida)) === [dag(2), dag(3), dag(4)].join())
     await bilde(admin, 'pv1-flytt-perioden-pc')
     const forrige = await angreNavn(admin)
-    await celle(admin, NAVN.ida, dag(3)).first().click()
+    await celle(admin, NAVN.ida, dag(2)).first().click()
     await innen(10_000, 'hele perioden flyttet', async () => perioder(NAVN.ida) === `${dag(2)}..${dag(4)}|ferie`)
     krev(dagene(NAVN.ida, dag(0), dag(4)) === ',,ferie,ferie,ferie', `dagene: ${dagene(NAVN.ida, dag(0), dag(4))}`)
     await angreEtter(admin, forrige)
@@ -127,10 +128,10 @@ try {
       await innen(5_000, 'statusboblen', () => boble(mobil).isVisible())
       await innen(10_000, '«Periode»', () => iPerioden(mobil))
       await verktoy(mobil).getByRole('button', { name: 'Flytt', exact: true }).tap()
-      await innen(5_000, 'målet i dagen som er åpnet', async () => (await tastmal(mobil)) === `${ida}|${dag(1)}`)
-      const boks = await celle(mobil, NAVN.ida, dag(1)).first().boundingBox()
+      await innen(5_000, 'målet i periodens første dag', async () => (await tastmal(mobil)) === `${ida}|${dag(0)}`)
+      const boks = await celle(mobil, NAVN.ida, dag(0)).first().boundingBox()
       krev(!!boks && boks.x >= 0 && boks.x + boks.width <= 390 && boks.y >= 0 && boks.y + boks.height <= 844, `dagen står ikke i skjermen: ${JSON.stringify(boks)}`)
-      const mal = celle(mobil, NAVN.ida, dag(8)).first()
+      const mal = celle(mobil, NAVN.ida, dag(7)).first()
       await mal.evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'center', inline: 'center' }))
       await vent(200)
       await bilde(mobil, 'pv2-flytt-perioden-mobil')

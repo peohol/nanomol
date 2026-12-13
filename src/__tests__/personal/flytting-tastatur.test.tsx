@@ -112,34 +112,35 @@ describe('en hel periode fra statusboblen i «Periode» (#923)', () => {
   const TUE = '2026-12-01'
   const WED = '2026-12-02'
   const FRI = '2026-12-04'
-  /** Ferie for Siri (f3) mandag–tirsdag, åpnet tirsdag: målet er der tirsdag havner, og onsdag følger. */
+  /** Ferie for Siri (f3) tirsdag–onsdag, åpnet onsdag: målet er der tirsdag (første dag, #926) havner, og onsdag følger. */
   function periode(): Periodeflyttkilde & { flytt: ReturnType<typeof vi.fn> } {
     const flytt = vi.fn()
     return {
       kind: 'periode',
       personId: 'f3',
       grep: TUE,
-      navn: 'Ferie 30. nov.–1. des.',
-      vurder: (mal) => (mal === TUE ? null : mal < TUE ? { grunn: 'Perioden kan ikke begynne før i dag.' } : { fra: dagFor(mal, -1), til: mal }),
+      apnet: WED,
+      navn: 'Ferie 1.–2. des.',
+      vurder: (mal) => (mal === TUE ? null : mal < TUE ? { grunn: 'Perioden kan ikke begynne før i dag.' } : { fra: mal, til: dagFor(mal, 1) }),
       flytt,
     }
   }
   const dagFor = (dag: string, n: number) => new Date(Date.parse(`${dag}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
 
-  it('begynner i dagen den ble åpnet på, markerer hele den nye plasseringen og flytter med målet', async () => {
+  it('begynner i periodens første dag, markerer hele den nye plasseringen og flytter med målet', async () => {
     const p = periode()
     vis(makeState(), ['f1', 'f3'], [MON, TUE, WED, THU, FRI], 'planner', null, { perioder: [p] })
     const u = userEvent.setup()
     await u.click(screen.getByText(`Flytt perioden f3 ${TUE}`))
     expect(celle('f3', TUE).hasAttribute('data-tastmal')).toBe(true)
-    expect(screen.getByRole('region', { name: 'Flytting' }).textContent).toContain('Velg hvor Ferie 30. nov.–1. des. for')
+    expect(screen.getByRole('region', { name: 'Flytting' }).textContent).toContain('Velg hvor Ferie 1.–2. des. for')
 
     await u.keyboard('{ArrowRight}{ArrowRight}')
     expect(celle('f3', THU).getAttribute('data-slippmal')).toBe('ok')
-    expect(celle('f3', WED).hasAttribute('data-periodemal')).toBe(true)
     expect(celle('f3', THU).hasAttribute('data-periodemal')).toBe(true)
-    expect(celle('f3', TUE).hasAttribute('data-periodemal')).toBe(false)
-    expect(celle('f1', WED).hasAttribute('data-periodemal')).toBe(false)
+    expect(celle('f3', FRI).hasAttribute('data-periodemal')).toBe(true)
+    expect(celle('f3', WED).hasAttribute('data-periodemal')).toBe(false)
+    expect(celle('f1', FRI).hasAttribute('data-periodemal')).toBe(false)
 
     await u.keyboard('{Enter}')
     expect(p.flytt).toHaveBeenCalledWith(THU)
@@ -147,6 +148,14 @@ describe('en hel periode fra statusboblen i «Periode» (#923)', () => {
     expect(commit).not.toHaveBeenCalled()
     expect(velgerMal()).toBe(false)
     expect(document.querySelector('[data-periodemal], [data-slippmal]')).toBeNull()
+  })
+
+  it('vises ikke den første dagen, begynner flyttingen i dagen som er åpnet (#926)', async () => {
+    const p = periode()
+    vis(makeState(), ['f1', 'f3'], [WED, THU, FRI], 'planner', null, { perioder: [p] })
+    await userEvent.setup().click(screen.getByText(`Flytt perioden f3 ${TUE}`))
+    expect(celle('f3', WED).hasAttribute('data-tastmal')).toBe(true)
+    expect(celle('f1', WED).hasAttribute('data-tastmal')).toBe(false)
   })
 
   it('negativt: en annen medarbeiders rad og en start før i dag er ikke mulig, og flyttingen står', async () => {

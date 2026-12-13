@@ -204,8 +204,8 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   }
 
   /**
-   * «Flytt» i «Periode» (#923): målet velges i kalenderen som når en dag flyttes, og dagen som er åpnet, havner
-   * der; resten av perioden følger, med antallet viste dager når helgen er skjult (som et drag i tidslinjen).
+   * «Flytt» i «Periode» (#923): målet velges i kalenderen som når en dag flyttes, og periodens første dag havner
+   * der (#926), uansett hvilken dag boblen ble åpnet på; resten av perioden følger, med antallet viste dager når helgen er skjult (som et drag i tidslinjen).
    * Den lagres gjennom periodeflyten, med planen og valgene der. En periode på ubestemt tid eller som har
    * begynt, flyttes ikke (planens sperrer): da sier meldingen hva som går i stedet.
    */
@@ -214,12 +214,14 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
     if (sperre || !p.til) return k.notify(`${sperre?.grunn ?? ''} ${sperre?.hva ?? ''}`.trim(), 'error')
     const vis = vises ?? (() => true)
     const gest = { medarbeider: p.ref.medarbeider, status: p.ref.status, fra: p.fra, til: p.til, ...(p.ref.serie ? { serie: p.ref.serie } : {}), ...(p.ref.blokk ? { blokk: p.ref.blokk } : {}) }
-    const op = (mal: IsoDate) => periodeflytting(gest, dag, mal, vis)
+    // Periodens første dag havner på målet, uansett hvilken dag boblen ble åpnet på (#926).
+    const op = (mal: IsoDate) => periodeflytting(gest, p.fra, mal, vis)
     const lengde = diffDays(p.fra, p.til)
     flyttingen.start({
       kind: 'periode',
       personId,
-      grep: dag,
+      grep: p.fra,
+      apnet: dag,
       navn: `${p.def?.name ?? 'Perioden'} ${datospenn(p.fra, p.til, today)}`,
       vurder: (mal) => {
         const o = op(mal)
