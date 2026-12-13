@@ -26,6 +26,12 @@ export interface OppsummeringskortProps {
    * når det er noe i panelet. Fører dit som en hendelse ({@link Maal}).
    */
   visAlle?: { tekst: string } & Maal
+  /**
+   * Hendelsene er fra forrige gang appen var åpen, og noe de ikke viser ennå
+   * (som hva som er ulest), kommer når panelet er hentet på nytt. Panelet
+   * viser da den felles venteindikatoren ved tittelen.
+   */
+  oppdateres?: boolean
   /** Annet innhold under hendelsene, som én sekundærknapp i et gruppepanel. */
   children?: ReactNode
 }
@@ -38,11 +44,22 @@ export interface OppsummeringskortProps {
  * Panelet laster, feiler og er tomt for seg selv: en feil her lar resten av
  * siden virke, og «Prøv igjen» henter bare dette panelet på nytt.
  */
-export function Oppsummeringskort({ tittel, ikon, innhold, tomtekst, visAlle, children }: OppsummeringskortProps) {
+export function Oppsummeringskort({ tittel, ikon, innhold, tomtekst, visAlle, oppdateres = false, children }: OppsummeringskortProps) {
   const tittelId = useId()
   return (
     <section className="oppsummering" aria-labelledby={tittelId} aria-busy={innhold.status === 'laster'}>
-      <Panelhode ikon={ikon} id={tittelId}>
+      <Panelhode
+        ikon={ikon}
+        id={tittelId}
+        tillegg={
+          oppdateres && (
+            <span className="oppsummering__oppdateres">
+              <Venteindikator storrelse="tekst" forsinket />
+              <span className="kun-skjermleser">Oppdateres</span>
+            </span>
+          )
+        }
+      >
         {tittel}
       </Panelhode>
       {innhold.status === 'klar' ? <Hendelsesliste hendelser={innhold.hendelser} tomtekst={tomtekst} /> : <Panelstatus innhold={innhold} />}

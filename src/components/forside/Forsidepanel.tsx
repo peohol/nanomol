@@ -7,12 +7,13 @@ import { gruppeadresse } from '../../domain/rute'
 import { useFavoritter } from '../../favoritter/Favorittkilde'
 import { hentOppsummering, type Databasemodul } from '../../forside/api'
 import { erInnebygd, FORSIDEMODULER, type Forsidemodul, type Innebygdmodul } from '../../forside/moduler'
-import { RADER_PER_PANEL, type Oppsummering } from '../../forside/oppsummering'
+import { lesOppsummering, RADER_PER_PANEL, type Oppsummering } from '../../forside/oppsummering'
+import { erObjekt } from '../../ideer/lesing'
 import { useAnalyttkatalog } from '../../katalog/Analyttkatalogkilde'
 import { useStoffregisterkilde } from '../../stoffregister/Stoffregisterkilde'
 import { hentEndringsloggstatus, merkVarslerLest, oppfriskVarsler } from '../../varsler/api'
 import { apneVarsler, merkEndringerLestIBjella } from '../../varsler/bjella'
-import { endringsvarsler, startstatus, type Endringsvarsel } from '../../varsler/modell'
+import { endringsvarsler, lesEndringsloggstatus, startstatus, type Endringsloggstatus, type Endringsvarsel } from '../../varsler/modell'
 import { visEndringslogg } from '../endringsloggvisning'
 import type { Hendelse } from '../oppsummering/hendelse'
 import { Oppsummeringskort, type OppsummeringskortProps, type Panelinnhold } from '../oppsummering/Oppsummeringskort'
@@ -27,12 +28,25 @@ import {
   type Radkontekst,
 } from './hendelser'
 import { Registrertmodul } from './Registrertmodul'
-import { usePanelhenting } from './usePanelhenting'
+import { usePanelhenting, type Panellagring } from './usePanelhenting'
 
-/** Det et panel fra databasen har hentet: oppsummeringen, og for «Viktig nytt» føringene i endringsloggen. */
+/**
+ * Det et panel fra databasen har hentet: oppsummeringen, og for «Viktig nytt»
+ * hvor langt brukeren er kommet i endringsloggen (`null`: ikke hentet, så
+ * starten for en ny bruker gjelder). Føringene selv står i appen og regnes ut
+ * når panelet tegnes, så det lagrede følger versjonen som kjører.
+ */
 interface Panelsvar {
   oppsummering: Oppsummering
-  endringer: Endringsvarsel[]
+  endringslogg: Endringsloggstatus | null
+}
+
+/** Panelene fra databasen legges i nettleserens mellomlager og vises med en gang ved neste oppstart (docs/forside.md). */
+const LAGRING: Panellagring<Panelsvar> = {
+  les: (lagret) =>
+    erObjekt(lagret) && erObjekt(lagret.oppsummering)
+      ? { oppsummering: lesOppsummering(lagret.oppsummering), endringslogg: lesEndringsloggstatus(lagret.endringslogg) }
+      : undefined,
 }
 
 /** Teksten når panelet er tomt, og knappen til resten. */
@@ -59,12 +73,19 @@ const etterUlestOgTid = (a: Hendelse, b: Hendelse) => Number(!!b.ulest) - Number
  * en ny bruker, så panelet aldri feiler for det.
  */
 function hentPanel(modul: Databasemodul): Promise<Panelsvar> {
-  if (modul !== 'viktig_nytt') return hentOppsummering(modul).then((oppsummering) => ({ oppsummering, endringer: [] }))
-  return Promise.all([hentOppsummering(modul), hentEndringsloggstatus().catch(() => null)]).then(([oppsummering, status]) => ({
+  if (modul !== 'viktig_nytt') return hentOppsummering(modul).then((oppsummering) => ({ oppsummering, endringslogg: null }))
+  return Promise.all([hentOppsummering(modul), hentEndringsloggstatus().catch(() => null)]).then(([oppsummering, endringslogg]) => ({
     oppsummering,
-    endringer: endringsvarsler(VARSLEDE_ENDRINGER, status ?? startstatus(ENDRINGSREGISTER)).filter((v) => !v.arkivert),
+    endringslogg,
   }))
 }
+
+/** Føringene i endringsloggen «Viktig nytt» viser. */
+const endringerI = (svar: Panelsvar): Endringsvarsel[] =>
+  endringsvarsler(VARSLEDE_ENDRINGER, svar.endringslogg ?? startstatus(ENDRINGSREGISTER)).filter((v) => !v.arkivert)
+
+/** Om raden har et merke som kan være utdatert når den er fra forrige gang: prikken for ulest eller antallet nye. */
+const harMerke = (h: Hendelse): boolean => !!h.ulest || h.merknad !== undefined
 
 /** Det en rad gjør når den trykkes, ut over å føre brukeren dit: merke det lest. */
 interface Lesing {
@@ -79,7 +100,7 @@ function rader(modul: Databasemodul, svar: Panelsvar, kontekst: Radkontekst, les
   switch (modul) {
     case 'viktig_nytt':
       return [
-        ...svar.endringer.map((v) =>
+        ...endringerI(svar).map((v) =>
           endringsrad(v, () => {
             visEndringslogg(v.endring.versjon)
             if (!v.lest) lest.endring(v)
@@ -138,7 +159,7 @@ function Databasepanel({ modul }: { modul: Databasemodul }) {
   const meg = useProfil()
   const katalog = useAnalyttkatalog()
   const navn = useNavn()
-  const henting = usePanelhenting(modul, () => hentPanel(modul))
+  const henting = usePanelhenting(modul, () => hentPanel(modul), undefined, LAGRING)
   /** Varslene som er merket lest herfra, så prikken går bort med en gang. */
   const [leste, setLeste] = useState<ReadonlySet<string>>(new Set())
   const lesteNa = useRef(leste)
@@ -162,14 +183,16 @@ function Databasepanel({ modul }: { modul: Databasemodul }) {
     }
   }, [])
 
-  const innhold: Panelinnhold = useMemo(() => {
-    if (henting.status !== 'klar') return henting
+  const [innhold, oppdateres]: [Panelinnhold, boolean] = useMemo(() => {
+    if (henting.status !== 'klar') return [henting, false]
     const hendelser = rader(modul, henting.svar, { meg: meg.id, navn, katalog }, lest).map((h) => (leste.has(h.id) ? { ...h, ulest: false } : h))
-    return { status: 'klar', hendelser }
+    if (!henting.fraLager) return [{ status: 'klar', hendelser }, false]
+    // Fra forrige gang (docs/forside.md, «Ved oppstart»): merkene venter til panelet er hentet, og panelet sier at det oppdateres.
+    return [{ status: 'klar', hendelser: hendelser.map((h) => ({ ...h, ulest: false, merknad: undefined })) }, hendelser.some(harMerke)]
   }, [henting, modul, meg.id, navn, katalog, lest, leste])
 
   const { tittel, ikon } = FORSIDEMODULER[modul]
-  return <Oppsummeringskort tittel={tittel} ikon={ikon} innhold={innhold} {...PANELTEKST[modul]} />
+  return <Oppsummeringskort tittel={tittel} ikon={ikon} innhold={innhold} oppdateres={oppdateres} {...PANELTEKST[modul]} />
 }
 
 /** Favorittene har appen alt; de nyeste står først. */

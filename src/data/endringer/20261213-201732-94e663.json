@@ -1,0 +1,16 @@
+{
+  "id": "20261213-201732-94e663",
+  "semver": "patch",
+  "opprettet": "2026-12-13T20:17:32Z",
+  "sammendrag": "Forsiden viser det som sist ble hentet med en gang når appen startes",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Når appen startes på nytt, viser panelene på forsiden det som ble hentet forrige gang, så snart fagmiljøet ditt er kjent, i stedet for å vente på nettet. Panelene oppdateres i bakgrunnen.",
+    "Prikken for ulest og antallet nye i gruppene vises først når panelet er oppdatert, og panelet viser imens at det oppdateres. Det som er lagret i nettleseren, slettes når du logger ut.",
+    "Forsiden har panelene du har valgt, med en gang, i stedet for standardpanelene et øyeblikk."
+  ],
+  "utenVarsel": true
+}

@@ -31,6 +31,12 @@
   gap: var(--rom-3);
 }
 
+/* Hendelsene er fra forrige gang og hentes på nytt: indikatoren står ytterst til høyre i hodet. */
+.oppsummering__oppdateres {
+  display: inline-flex;
+  margin-inline-start: auto;
+}
+
 .oppsummering__feil {
   display: flex;
   flex-wrap: wrap;

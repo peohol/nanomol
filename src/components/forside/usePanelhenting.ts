@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { nettleserlager, type Mellomlager } from '../../auth/mellomlager'
 import { useProfil } from '../../auth/okt'
 import { useArbeidskontekst } from '../../auth/rettigheter'
+import { erObjekt } from '../../ideer/lesing'
 
 /**
  * Hentingen til ett panel på forsiden, den samme for forsidens egne paneler
@@ -20,8 +22,36 @@ import { useArbeidskontekst } from '../../auth/rettigheter'
  * - Mister brukeren et panel, glemmes det som er hentet til det
  *   ({@link glemPanelerUtenTilgang}), og et panel brukeren ikke har, hentes
  *   ikke på forhånd.
+ * - Med {@link Panellagring} vises det som sist ble hentet, også fra en
+ *   tidligere gang appen var åpen, med en gang fagmiljøet er kjent, mens
+ *   panelet hentes på nytt (`fraLager`). Det ligger i nettleserens
+ *   mellomlager (`auth/mellomlager.ts`), som tømmes ved utlogging.
  */
-export type Panelhenting<T> = { status: 'laster' } | { status: 'feil'; provIgjen: () => void } | { status: 'klar'; svar: T }
+export type Panelhenting<T> =
+  | { status: 'laster' }
+  | { status: 'feil'; provIgjen: () => void }
+  | {
+      status: 'klar'
+      svar: T
+      /**
+       * Svaret er det som ble lagret i nettleseren sist appen var åpen, og
+       * det nye er ikke kommet ennå. Det kan være utdatert, så et panel
+       * viser det ikke som sikkert (docs/forside.md, «Ved oppstart»).
+       */
+      fraLager: boolean
+    }
+
+/**
+ * At panelet legges i nettleserens mellomlager, så det kan vises med en gang
+ * neste gang appen startes. `les` gjør det lagrede om til et svar, og gir
+ * `undefined` når formen ikke stemmer (det kan være lagret av en eldre
+ * versjon av appen). Bare for et panel uten `utsnitt`, så lageret ikke vokser.
+ */
+export interface Panellagring<T> {
+  les: (lagret: unknown) => T | undefined
+  /** Lageret; uten det nettleserens (testene gir sitt eget). */
+  lager?: Mellomlager
+}
 
 /** Hvilke paneler (nøkkelen i `FORSIDEMODULER`) brukeren har nå. */
 export type Paneltilgang = (modul: string) => boolean
@@ -44,6 +74,24 @@ const hentet = new Map<string, unknown>()
 
 /** Panelet (`modul`) hver nøkkel over hører til, så det som er hentet til et panel brukeren mister, kan glemmes. */
 const nokkelpanel = new Map<string, string>()
+
+/** Nøklene som er lagt i et mellomlager i nettleseren, med lageret, så de kan glemmes der også. */
+const lagres = new Map<string, Mellomlager>()
+
+/** Det appen har i minnet for nøkkelen: ikke noe fra nettleserens mellomlager. */
+function fraMinnet<T>(nokkel: string) {
+  return { nokkel, svar: hentet.get(nokkel) as T | undefined, har: hentet.has(nokkel), fraLager: false, feil: false }
+}
+
+/** Nøkkelen et panel ligger under i nettleserens mellomlager. */
+const lagernokkel = (nokkel: string) => `forside:${nokkel}`
+
+/** Glemmer panelet i nettleserens mellomlager, om det ligger der. */
+function glemLagret(nokkel: string): void {
+  const lager = lagres.get(nokkel)
+  lagres.delete(nokkel)
+  if (lager) void lager.skriv(lagernokkel(nokkel), null)
+}
 
 /** Panelene som står på forsiden nå, med brukeren og hentingen deres. */
 const viste = new Map<string, { bruker: string; modul: string; panel: string; hent: Panelhenter<unknown> }>()
@@ -85,6 +133,7 @@ export function glemPanelerUtenTilgang(tilgang: Paneltilgang): void {
     underveis.delete(nokkel)
     forhentet.delete(nokkel)
     nokkelpanel.delete(nokkel)
+    glemLagret(nokkel)
   }
 }
 
@@ -111,42 +160,62 @@ export function forhentPaneler(fagmiljo: string | null, tilgang: Paneltilgang): 
  * Henter det panelet `modul` viser, med reglene over. `utsnitt` skiller det
  * panelet viser når det kan bla (for eksempel en dato), så hvert utsnitt
  * holdes for seg; uten det er det ett. `hent` kan være en ny funksjon ved hver
- * tegning: den siste brukes, og hentingen følger bare nøkkelen.
+ * tegning: den siste brukes, og hentingen følger bare nøkkelen. Med `lagring`
+ * vises det som sist ble hentet, også fra forrige gang appen var åpen, til det
+ * nye er kommet ({@link Panellagring}).
  */
-export function usePanelhenting<T>(modul: string, hent: Panelhenter<T>, utsnitt?: string): Panelhenting<T> {
+export function usePanelhenting<T>(modul: string, hent: Panelhenter<T>, utsnitt?: string, lagring?: Panellagring<T>): Panelhenting<T> {
   const bruker = useProfil().id
   const fagmiljo = useArbeidskontekst()
   const panel = utsnitt === undefined ? modul : `${modul}:${utsnitt}`
   const nokkel = panelnokkel(bruker, fagmiljo, panel)
   const henter = useRef(hent)
-  const [tilstand, setTilstand] = useState(() => ({ nokkel, svar: hentet.get(nokkel) as T | undefined, har: hentet.has(nokkel), feil: false }))
+  const leser = useRef(lagring?.les)
+  const lager = lagring ? (lagring.lager ?? nettleserlager) : null
+  const [tilstand, setTilstand] = useState(() => fraMinnet<T>(nokkel))
   const siste = useRef(0)
 
-  // Den siste hentefunksjonen, før hentingen under bruker den.
+  // Den siste hentefunksjonen og lesingen, før hentingen under bruker dem.
   useEffect(() => {
     henter.current = hent
+    leser.current = lagring?.les
   })
 
   const last = useCallback(() => {
     if (fagmiljo === null) return
     const denne = (siste.current += 1)
-    setTilstand((t) =>
-      t.nokkel === nokkel ? { ...t, feil: false } : { nokkel, svar: hentet.get(nokkel) as T | undefined, har: hentet.has(nokkel), feil: false },
-    )
+    const gjelder = () => denne === siste.current
+    setTilstand((t) => (t.nokkel === nokkel ? { ...t, feil: false } : fraMinnet<T>(nokkel)))
+    // Det som ble lagret sist, vises til det nye er kommet, når appen ikke alt har noe i minnet.
+    if (lager && !hentet.has(nokkel)) {
+      void lager.les(lagernokkel(nokkel)).then((lagret) => {
+        const svar = erObjekt(lagret) ? leser.current?.(lagret.svar) : undefined
+        if (svar === undefined || !gjelder()) return
+        setTilstand((t) => (t.nokkel === nokkel && !t.har && !t.feil ? { nokkel, svar, har: true, fraLager: true, feil: false } : t))
+      })
+    }
     hentDelt(nokkel, modul, () => henter.current(fagmiljo)).then(
       (svar) => {
-        if (denne !== siste.current) return
+        if (!gjelder()) return
         hentet.set(nokkel, svar)
-        setTilstand({ nokkel, svar, har: true, feil: false })
+        if (lager) {
+          lagres.set(nokkel, lager)
+          void lager.skriv(lagernokkel(nokkel), { svar })
+        }
+        setTilstand({ nokkel, svar, har: true, fraLager: false, feil: false })
       },
       () => {
-        if (denne !== siste.current) return
-        // Det som var hentet før, vises ikke lenger: svaret kan være at tilgangen er borte.
+        // Det som var hentet eller lagret før, vises ikke lenger: svaret kan være at tilgangen er borte.
+        if (lager) {
+          lagres.set(nokkel, lager)
+          glemLagret(nokkel)
+        }
+        if (!gjelder()) return
         hentet.delete(nokkel)
-        setTilstand({ nokkel, svar: undefined, har: false, feil: true })
+        setTilstand({ nokkel, svar: undefined, har: false, fraLager: false, feil: true })
       },
     )
-  }, [nokkel, modul, fagmiljo])
+  }, [nokkel, modul, fagmiljo, lager])
 
   // Hentes når panelet kommer fram, og på nytt når fagmiljøet eller utsnittet
   // byttes. Et svar som kommer etter at panelet er tatt bort, tas ikke i bruk.
@@ -166,9 +235,9 @@ export function usePanelhenting<T>(modul: string, hent: Panelhenter<T>, utsnitt?
 
   // Det som er hentet for et annet fagmiljø, vises aldri, heller ikke mens det nye hentes.
   const gjelder = tilstand.nokkel === nokkel
-  const { har, svar, feil } = tilstand
+  const { har, svar, fraLager, feil } = tilstand
   return useMemo<Panelhenting<T>>(() => {
-    if (gjelder && har) return { status: 'klar', svar: svar as T }
+    if (gjelder && har) return { status: 'klar', svar: svar as T, fraLager }
     return gjelder && feil ? { status: 'feil', provIgjen: last } : { status: 'laster' }
-  }, [gjelder, har, svar, feil, last])
+  }, [gjelder, har, svar, fraLager, feil, last])
 }
