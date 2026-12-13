@@ -66,8 +66,36 @@ bekreftelsesskjevhet). Derfor:
 | Kurator eller Vaktmester: «Sendt til kontroll: <stoff> (gren <id>, revisjon <n>).» | Til Kontrollør: «<stoff> (gren <id>) er sendt til kontroll.» |
 | Kontrollør: «Vurdert: <stoff> (gren <id>, revisjon <n>): godkjent \| endringer.» | Til tråden som sendte grenen: «Kontrolløren har vurdert <stoff> (gren <id>).» Vaktmesterens grener har et formål som begynner med «Vaktmester:». |
 
+## Timekjøringene og arbeid som står fast
+
 Kurator og Kontrollør har hver sin timekjøring som ser etter i OUSFAR selv,
-så ingenting står stille om et signal uteblir.
+så ingenting står stille om et signal uteblir. Arbeid som ikke kommer videre,
+skal stoppe og få årsaken undersøkt (de felles app-prinsippene,
+`docs/app-prinsipper.md`):
+
+- **Ingenting å gjøre.** En timekjøring ser først etter om noe venter:
+  Kontrollør etter grener som er `klar` (`oversikt`), Kurator i køen
+  (`docs/kurateringsko-instruks.md`, steg 1) og etter egne grener som er
+  vurdert. Er det ingenting, avsluttes kjøringen kort: uten melding, uten
+  hjelpeagenter og uten å lese protokollen og instruksen hele på nytt.
+- **En gren som står stille.** Har det samme hindret arbeidet med en gren i
+  tre kjøringer på rad (samme status og revisjon, og ingen ny vurdering,
+  revisjon eller avgjørelse), prøver tråden ikke det samme en fjerde gang. Den
+  finner årsaken og går videre etter den: noe bare fagansvarlig kan avgjøre,
+  får et valgkort fra tråden som har saken; en feil i appen eller verktøyene
+  blir et Issue med `ansvar:dev` («Ikke ansvar» i `docs/prosjekter/fag.md`);
+  og venter grenen på den andre tråden, sier tråden det i én linje i sin egen
+  tråd (stoffet, grenen og statusen, ikke noe om innholdet), så koordinatoren
+  kan gi signalet på nytt.
+- **Kontrollrunder som ikke fører fram.** Står en sperrende tråd åpen etter
+  to rettingsrunder, eller er grenen ikke godkjent etter tre, sendes den ikke
+  til en ny runde før fagansvarlig har svart på et valgkort fra tråden som har
+  grenen (`docs/kuratorprotokoll.md`, fase 9, «Når rundene ikke fører fram»).
+  Kontrolløren sier i tråden i grenen at saken går til fagansvarlig
+  (`docs/kontrollorinstruks.md`, steg 7).
+
+Uavhengigheten gjelder uendret: koordinatoren gir bare de nøytrale signalene,
+og det eneste som går mellom Kurator og Kontrollør, er trådene i grenen.
 
 ## Prosjektinstruksene
 

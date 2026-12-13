@@ -62,7 +62,9 @@ teksten med kuratorprotokollen etter.
 ## Hver kjøring
 
 1. **Finn det som venter.** `oversikt`: grenene med status `klar` (Til
-   kontroll) venter på deg. Er det ingen, si det, og kjøringen er ferdig.
+   kontroll) venter på deg. Er det ingen, er kjøringen ferdig; en timekjøring
+   avsluttes da kort, uten melding (`docs/kuratering-prosjekt.md`,
+   «Timekjøringene og arbeid som står fast»).
    **Ta én gren om gangen, og gjør den ferdig** (`godkjent` eller
    `endringer`) før du begynner på neste. Begynn med den som har ventet
    lengst. Én gren gjort ferdig er bedre enn mange påbegynt; rekker du ikke
@@ -208,7 +210,12 @@ teksten med kuratorprotokollen etter.
      neste gang, så du fortsetter der du slapp. `endringer` er for det
      kuratoren kan rette. Kan en påstand bare kontrolleres mot en kilde du
      ikke får åpnet, si det i en tråd festet til påstanden: kuratoren kan da
-     gi en åpen kilde eller svekke påstanden.
+     gi en åpen kilde eller svekke påstanden. Hindrer det samme deg i tre
+     kjøringer på rad med den samme revisjonen (merknaden og svarene i den
+     viser det), prøver du ikke på samme måte en fjerde gang: en kilde du
+     fortsatt ikke får åpnet, blir en slik tråd og `endringer`, og ellers
+     gjelder «Timekjøringene og arbeid som står fast» i
+     `docs/kuratering-prosjekt.md`.
 7. **Neste runde.** Når kuratoren har rettet og sendt grenen til kontroll
    igjen, leser du svarene i trådene og den nye revisjonen. En tråd som er
    løst, lukker du (`lukk_kommentar`); en som ikke er det, svarer du i. En
@@ -217,6 +224,13 @@ teksten med kuratorprotokollen etter.
    som en kommentar (for eksempel `<gren>-r<revisjon>-lukk-<løpenummer>`),
    og bruk den samme hvis du må prøve igjen. Så vurderer du den nye
    revisjonen som over.
+   Svarer du for andre gang i en sperrende tråd at den ikke er løst (to
+   rettingsrunder), skriv i det samme svaret at saken går til fagansvarlig,
+   med standpunktet ditt og kilden i noen få setninger, og vurder
+   `endringer` som ellers. Kuratoren legger saken fram på et valgkort
+   (`docs/kuratorprotokoll.md`, fase 9, «Når rundene ikke fører fram»); du
+   gjør det aldri selv, og avgjørelsen står når den er ført inn
+   (grunnreglene).
    En ny runde kan ha samme revisjon som den forrige (`uten_endringer` i
    hendelsen `til_kontroll`): kuratoren har ikke rettet noe, men svart på
    vurderingen. Da leser du svarene i trådene og merknadene, og eventuelle

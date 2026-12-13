@@ -104,10 +104,17 @@ begge i samme PR.
 - Er grenen godkjent, publiserer Kurator den og kjører funksjonstesten. Ber
   Kontrollør om endringer, retter Kurator og sender grenen på nytt.
 - Kurator og Kontrollør har hver sin timekjøring som sjekker Nanomol selv, så
-  ingenting står stille om et signal uteblir.
+  ingenting står stille om et signal uteblir. En kjøring uten noe å gjøre
+  avsluttes kort, uten melding.
 - Er det noe bare Peder kan avgjøre, spør tråden som har saken, ham med et
   valgkort. En avgjørelse føres inn som et svar som begynner med «Avgjort av
   fagansvarlig:», og bare etter Peders eget svar.
+- Står en sperrende tråd åpen etter to rettingsrunder, eller er grenen ikke
+  godkjent etter tre, går den ikke til en ny runde før Peder har svart på et
+  valgkort fra tråden som har grenen. Står en gren stille i tre kjøringer på
+  rad, finner tråden årsaken i stedet for å prøve på nytt
+  ([kuratering-prosjekt.md](../kuratering-prosjekt.md), «Timekjøringene og
+  arbeid som står fast»).
 
 ## Faste regler
 
