@@ -4,12 +4,14 @@
  * innloggingen og databasen erstattet og bare syntetiske fagmiljøer:
  *
  * - Uten personalfunksjonen i fagmiljøet den innloggede arbeider i, er
- *   `#/kalender` nøyaktig som en ukjent adresse, «Personal» står ikke i
+ *   `#/personal/kalender` nøyaktig som en ukjent adresse, «Personal» står ikke i
  *   menyen, databasen spørres ikke, og koden i `src/personal/` hentes ikke
  *   (K-SKJ-2, K-SKJ-8). Det gjelder også en systemarkitekt med funksjonen i
  *   et annet fagmiljø.
- * - Med funksjonen står Kalender under Personal, siden viser fagmiljøet og
- *   fanene rollen databasen gir, og en fane rollen ikke har, blir kalenderen.
+ * - Med funksjonen står sidene rollen ser under Personal i menyen, siden
+ *   viser fagmiljøet og fanene rollen databasen gir, og en fane rollen ikke
+ *   har, blir kalenderen. `#/personal` er siden brukeren sist var på, og de
+ *   eldre adressene under `#/kalender` skrives om (#925).
  * - Svarer databasen «Finnes ikke.» (funksjonen er slått av siden), er siden,
  *   tittelen og menyen igjen som for en ukjent adresse.
  *
@@ -81,6 +83,14 @@ vi.mock('../../auth/klient', async () => {
             },
             error: null,
           }
+        }
+        if (funksjon === 'personal_kan') {
+          // Handlingene rollen gir, som `personal.kan` i databasen (#925).
+          const { can } = await import('@delt/personal/permissions')
+          const g = db.grunnlag
+          return 'feil' in g
+            ? { data: null, error: { code: g.feil, message: 'Finnes ikke.' } }
+            : { data: (argumenter.handlinger as string[]).filter((h) => can(g.rolle as 'reader', h as 'view')), error: null }
         }
         if (funksjon === 'personal_grunnlag') {
           return 'feil' in db.grunnlag
@@ -156,9 +166,9 @@ async function hovedvalgene() {
 }
 
 describe('uten personalfunksjonen i fagmiljøet', () => {
-  it('er #/kalender som en ukjent adresse, uten Personal i menyen, uten kall og uten personalkoden', async () => {
-    await visApp('#/kalender')
-    await somUkjentAdresse('#/kalender')
+  it('er #/personal/kalender som en ukjent adresse, uten Personal i menyen, uten kall og uten personalkoden', async () => {
+    await visApp('#/personal/kalender')
+    await somUkjentAdresse('#/personal/kalender')
     const { navn } = await hovedvalgene()
     expect(navn.some((n) => n.startsWith('Personal'))).toBe(false)
     expect(db.kall.some((k) => k.funksjon.startsWith('personal_'))).toBe(false)
@@ -167,8 +177,8 @@ describe('uten personalfunksjonen i fagmiljøet', () => {
 
   it('er det samme for en systemarkitekt med funksjonen bare i et annet fagmiljø, også på en fane', async () => {
     db.personal = ['annet']
-    await visApp('#/kalender/medarbeidere')
-    await somUkjentAdresse('#/kalender/medarbeidere')
+    await visApp('#/personal/medarbeidere')
+    await somUkjentAdresse('#/personal/medarbeidere')
     const { navn } = await hovedvalgene()
     expect(navn.some((n) => n.startsWith('Personal'))).toBe(false)
     expect(db.kall.some((k) => k.funksjon.startsWith('personal_'))).toBe(false)
@@ -182,8 +192,8 @@ describe('uten personalfunksjonen i fagmiljøet', () => {
     expect(screen.queryByRole('region', { name: 'Dagen i dag' })).toBeNull()
     expect(screen.queryByText('Mine vakter')).toBeNull()
     cleanup()
-    await visApp('#/kalender/dag/2026-12-01')
-    await somUkjentAdresse('#/kalender/dag/2026-12-01')
+    await visApp('#/personal/kalender/dag/2026-12-01')
+    await somUkjentAdresse('#/personal/kalender/dag/2026-12-01')
     expect(db.kall.some((k) => k.funksjon.startsWith('personal_'))).toBe(false)
     expect(db.personalkodeHentet).toBe(false)
     expect(db.forsidekodeHentet).toBe(false)
@@ -198,12 +208,12 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     expect(navn).toContain('Personal')
     await userEvent.click(within(meny).getByRole('button', { name: /^Personal/ }))
     const kalender = within(meny).getByRole('link', { name: 'Kalender' })
-    expect(kalender.getAttribute('href')).toBe('#/kalender')
+    expect(kalender.getAttribute('href')).toBe('#/personal/kalender')
     // Personalkoden hentes først når siden vises.
     expect(db.personalkodeHentet).toBe(false)
 
     act(() => {
-      window.location.hash = '#/kalender'
+      window.location.hash = '#/personal/kalender'
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
     // Første gang hentes og omformes hele personalkoden, som kan ta mer enn standardsekundet på en delt CI-maskin.
@@ -221,12 +231,62 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     // Med fanene er faneknappen «Kalender» den synlige overskriften; overskriften er bare for skjermlesere og fokus (#668).
     expect(screen.getByRole('heading', { level: 1, name: 'Kalender' }).classList.contains('kun-skjermleser')).toBe(true)
     expect(within(faner).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
-      ['Kalender', '#/kalender', 'page'],
-      ['Mine vakter', '#/kalender/mine', null],
-      ['Vaktfordeling', '#/kalender/vaktfordeling', null],
-      ['Medarbeidere', '#/kalender/medarbeidere', null],
-      ['Regler', '#/kalender/regler', null],
+      ['Kalender', '#/personal/kalender', 'page'],
+      ['Mine vakter', '#/personal/mine-vakter', null],
+      ['Vaktfordeling', '#/personal/vaktfordeling', null],
+      ['Medarbeidere', '#/personal/medarbeidere', null],
+      ['Regler', '#/personal/regler', null],
     ])
+  })
+
+  it('har sidene rollen ser under Personal i menyen, de samme som fanene (#925)', async () => {
+    db.personal = ['sandkasse']
+    db.grunnlag = { rolle: 'planner' }
+    await visApp('#/')
+    const { meny } = await hovedvalgene()
+    await userEvent.click(within(meny).getByRole('button', { name: /^Personal/ }))
+    const lenker = () => within(meny).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])
+    await waitFor(() =>
+      expect(lenker()).toEqual([
+        ['Kalender', '#/personal/kalender'],
+        ['Mine vakter', '#/personal/mine-vakter'],
+        ['Vaktfordeling', '#/personal/vaktfordeling'],
+        ['Medarbeidere', '#/personal/medarbeidere'],
+      ]),
+    )
+    expect(db.kall.filter((k) => k.funksjon === 'personal_kan').every((k) => k.argumenter.fagmiljo === 'sandkasse')).toBe(true)
+  })
+
+  it('kommer tilbake til siden brukeren sist var på, og en fane bytter side uten en ny oppføring i historikken (#925)', async () => {
+    db.personal = ['sandkasse']
+    await visApp('#/personal/kalender')
+    const faner = await screen.findByRole('navigation', { name: 'Kalender' }, { timeout: 10_000 })
+    // «Tilbake til …» øverst, som på de andre sidene.
+    expect(screen.getByRole('button', { name: /^Tilbake til / })).toBeTruthy()
+    const lengde = window.history.length
+    await userEvent.click(within(faner).getByRole('link', { name: 'Vaktfordeling' }))
+    await waitFor(() => expect(window.location.hash).toBe('#/personal/vaktfordeling'))
+    expect(window.history.length).toBe(lengde)
+    const gaaTil = (adresse: string) =>
+      act(() => {
+        window.location.hash = adresse
+        window.dispatchEvent(new HashChangeEvent('hashchange'))
+      })
+    gaaTil('#/')
+    await waitFor(() => expect(document.querySelector('.personalside')).toBeNull())
+    // `#/personal`, som varselet på enheten og menyen åpner: siden brukeren sist var på.
+    gaaTil('#/personal')
+    await waitFor(() => expect(window.location.hash).toBe('#/personal/vaktfordeling'))
+    const igjen = await screen.findByRole('navigation', { name: 'Kalender' })
+    expect(within(igjen).getByRole('link', { name: 'Vaktfordeling' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('skriver de eldre adressene under #/kalender om til sidene i Personal (#925)', async () => {
+    db.personal = ['sandkasse']
+    await visApp('#/kalender/mine')
+    await waitFor(() => expect(window.location.hash).toBe('#/personal/mine-vakter'))
+    const faner = await screen.findByRole('navigation', { name: 'Kalender' }, { timeout: 10_000 })
+    expect(within(faner).getByRole('link', { name: 'Mine vakter' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('har Dagen i dag øverst og Mine vakter blant panelene på forsiden, uten å hente kladden', async () => {
@@ -246,18 +306,18 @@ describe('med personalfunksjonen i fagmiljøet', () => {
   it('viser Medarbeidere for vaktplanansvarlige, med adressen til fanen', async () => {
     db.personal = ['sandkasse']
     db.grunnlag = { rolle: 'planner' }
-    await visApp('#/kalender/medarbeidere')
+    await visApp('#/personal/medarbeidere')
     const faner = await screen.findByRole('navigation', { name: 'Kalender' })
     expect(within(faner).getByRole('link', { name: 'Medarbeidere' }).getAttribute('aria-current')).toBe('page')
     expect(await screen.findByText('Ingen medarbeidere ennå.')).toBeTruthy()
-    expect(window.location.hash).toBe('#/kalender/medarbeidere')
+    expect(window.location.hash).toBe('#/personal/medarbeidere')
   })
 
   it('gir en vaktplanansvarlig ikke Regler: adressen blir kalenderen (P4e)', async () => {
     db.personal = ['sandkasse']
     db.grunnlag = { rolle: 'planner' }
-    await visApp('#/kalender/regler')
-    await waitFor(() => expect(window.location.hash).toBe('#/kalender'))
+    await visApp('#/personal/regler')
+    await waitFor(() => expect(window.location.hash).toBe('#/personal/kalender'))
     const faner = await screen.findByRole('navigation', { name: 'Kalender' })
     expect(within(faner).queryByRole('link', { name: 'Regler' })).toBeNull()
     expect(db.kall.some((k) => ['personal_virkningsgrunnlag', 'personal_lagre_regler', 'personal_lagre_oppsett'].includes(k.funksjon))).toBe(false)
@@ -266,9 +326,9 @@ describe('med personalfunksjonen i fagmiljøet', () => {
   it('gir en kollega kalenderen og Mine vakter, og en fane hen ikke har, blir kalenderen', async () => {
     db.personal = ['sandkasse']
     db.grunnlag = { rolle: 'reader' }
-    await visApp('#/kalender/medarbeidere')
+    await visApp('#/personal/medarbeidere')
     expect(await screen.findByText('Kalenderen har ikke noe oppsett ennå.')).toBeTruthy()
-    await waitFor(() => expect(window.location.hash).toBe('#/kalender'))
+    await waitFor(() => expect(window.location.hash).toBe('#/personal/kalender'))
     const faner = await screen.findByRole('navigation', { name: 'Kalender' })
     expect(within(faner).getAllByRole('link').map((a) => a.textContent)).toEqual(['Kalender', 'Mine vakter'])
     expect(screen.queryByText('Ingen medarbeidere ennå.')).toBeNull()
@@ -277,10 +337,10 @@ describe('med personalfunksjonen i fagmiljøet', () => {
   it.each(['P0002', '42501'])('er en ukjent adresse, også i menyen, når databasen svarer %s for kalenderen', async (kode) => {
     db.personal = ['sandkasse']
     db.grunnlag = { feil: kode }
-    await visApp('#/kalender')
+    await visApp('#/personal/kalender')
     const rettighetskall = () => db.kall.filter((k) => k.funksjon === 'mine_rettigheter').length
     const forAvvisningen = rettighetskall()
-    await somUkjentAdresse('#/kalender')
+    await somUkjentAdresse('#/personal/kalender')
     expect(screen.queryByRole('heading', { level: 1, name: 'Kalender' })).toBeNull()
     // Rettighetene hentes på nytt, og menyen har ikke Personal, selv om de
     // gamle rettighetene fortsatt sier at funksjonen finnes.
@@ -294,7 +354,7 @@ describe('med personalfunksjonen i fagmiljøet', () => {
   it('viser feilen med Prøv igjen når grunnlaget ikke kunne hentes', async () => {
     db.personal = ['sandkasse']
     db.grunnlag = { feil: 'XX000' }
-    await visApp('#/kalender')
+    await visApp('#/personal/kalender')
     expect((await screen.findByRole('alert')).textContent).toMatch(/^Noe gikk galt/)
     // Heller ikke uten fanene står overskriften synlig; siden har navnet for skjermlesere (#853).
     expect(screen.getByRole('heading', { level: 1, name: 'Kalender' }).classList.contains('kun-skjermleser')).toBe(true)

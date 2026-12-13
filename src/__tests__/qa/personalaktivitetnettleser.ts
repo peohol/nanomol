@@ -113,7 +113,7 @@ try {
   await gpunkt('AK1 fanen «Aktiviteter»: en ny aktivitet hver uke, i databasen og i Mine', async () => {
     await tilKalenderen(admin)
     await visSomKollega(admin, ALMA)
-    await admin.goto(`${miljo.url}/#/kalender/aktiviteter`)
+    await admin.goto(`${miljo.url}/#/personal/aktiviteter`)
     await innen(15_000, 'fanen', () => admin.getByRole('tab', { name: 'Mine' }).isVisible())
     await nyAktivitet(admin, QA, TIR, /^Hver uke på tirsdag$/)
     await innen(10_000, 'forekomstene', async () => forekomster().length >= 10)
@@ -125,7 +125,7 @@ try {
   })
 
   await gpunkt('AK2 kalenderen: raden i uka og tidslinjen, titlene i måneden og seksjonen i dagen', async () => {
-    await tilKalenderen(admin, `#/kalender/dag/${TIR}`)
+    await tilKalenderen(admin, `#/personal/kalender/dag/${TIR}`)
     await innen(10_000, 'seksjonen i dagen', () => admin.locator('.kalakt--dag', { hasText: QA }).isVisible())
     await bilde(admin, 'ak2-dag')
     await admin.keyboard.press('u')
@@ -145,7 +145,7 @@ try {
 
   await gpunkt('AK3 «Bare denne» fra kalenderen: én forekomst endres, de andre står', async () => {
     const dag = addDays(TIR, 7)
-    await tilKalenderen(admin, `#/kalender/dag/${dag}`)
+    await tilKalenderen(admin, `#/personal/kalender/dag/${dag}`)
     await admin.locator('.kalakt--dag .aktivitetsrad', { hasText: QA }).click()
     const d = dialog(admin, 'Endre aktivitet')
     await innen(10_000, 'redigeringen', () => d.isVisible())
@@ -162,7 +162,7 @@ try {
   })
 
   await gpunkt('AK4 forsiden: «Dagens aktiviteter» viser en aktivitet i dag, og den åpnes', async () => {
-    await admin.goto(`${miljo.url}/#/kalender/aktiviteter`)
+    await admin.goto(`${miljo.url}/#/personal/aktiviteter`)
     await innen(15_000, 'fanen', () => admin.getByRole('tab', { name: 'Mine' }).isVisible())
     await nyAktivitet(admin, 'QA I dag', I_DAG)
     await admin.goto(`${miljo.url}/#/`)
@@ -182,7 +182,7 @@ try {
       await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
       await vent(1_500)
       krev((await admin.getByRole('region', { name: 'Dagens aktiviteter' }).count()) === 0, 'panelet står')
-      await tilKalenderen(admin, `#/kalender/dag/${TIR}`)
+      await tilKalenderen(admin, `#/personal/kalender/dag/${TIR}`)
       krev((await admin.getByRole('tab', { name: /Aktiviteter/ }).count()) === 0, 'fanen står')
       krev((await admin.locator('.kalakt').count()) === 0, 'aktivitetene står i kalenderen')
       await bilde(admin, 'ak5-av')
@@ -198,7 +198,7 @@ try {
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     try {
       await mobil.emulateMedia({ colorScheme: 'dark' })
-      await tilKalenderen(mobil, `#/kalender/dag/${TIR}`)
+      await tilKalenderen(mobil, `#/personal/kalender/dag/${TIR}`)
       const brikke = mobil.locator('.kalakt--dag .aktivitetsrad', { hasText: QA })
       await innen(15_000, 'aktiviteten i dagen', () => brikke.isVisible())
       await brikke.tap()

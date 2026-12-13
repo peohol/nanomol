@@ -8,7 +8,7 @@
   ],
   "omfang": "Minimalt omfang",
   "gjelder": [
-    "kalender"
+    "personal"
   ],
   "punkter": [
     "I uka og tidslinjen i fullsidevisningen står det ikke lenger et håndtak for radhøyden under tabellen. Radene fyller høyden selv, og de gjøres høyere eller lavere ved å dra sidelengs i navnekolonnen. Med tastaturet virker håndtaket som før."

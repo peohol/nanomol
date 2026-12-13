@@ -8,7 +8,7 @@
   ],
   "omfang": "Minimalt omfang",
   "gjelder": [
-    "kalender"
+    "personal"
   ],
   "punkter": [
     "Kalenderen henter de gjentakende statusene først når du endrer en periode eller bruker flervalget, og ikke i fagmiljøer uten gjentakelser. Der ga kalenderen tidligere en feil i bakgrunnen.",

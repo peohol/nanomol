@@ -9,7 +9,7 @@ import { useGrupper } from '../grupper/kilde'
 import { hentEndringer, VERSJON } from '../data/endringslogg'
 import { ENDRINGER_PER_SIDE } from '../domain/versjon'
 import { useBevart } from '../oppdatering/Bevaring'
-import { personalvalg } from '../personaltilgang'
+import { usePersonalvalg } from '../personaltilgang'
 import { VERKTOY } from '../verktoy/register'
 import { useVerktoyeneVises } from '../verktoy/synlighet'
 import { CHATIKON } from './chat/chatvisning'
@@ -59,6 +59,7 @@ export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
   const visVerktoy = useVerktoyeneVises()
   const [visUnderkategorier, setVisUnderkategorier] = useBevart('sidemeny/underkategorier', true)
   const behandler = rettigheter.behandlerForslag
+  const personal = usePersonalvalg(rettigheter, rute, apen)
   const [tilMeg, setTilMeg] = useState(0)
   useEffect(() => {
     if (!apen) return
@@ -103,14 +104,14 @@ export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
     { id: 'forside', navn: 'Forsiden', ikon: 'hjem', adresse: FORSIDEADRESSE, gjeldende: rute.side === 'forside' },
     { id: 'fortolkning', navn: 'Fortolkning', ikon: 'interp', adresse: FORTOLKNINGSADRESSE, gjeldende: rute.side === 'fortolkning' },
     fag,
-    // OUSFAR Personals valg, som Kalender, bare for dem med personalfunksjonen
-    // i fagmiljøet de arbeider i (`src/personaltilgang.ts`, #606). Uten valg
-    // vises ikke grenen.
+    // OUSFAR Personals sider, de samme som fanene der, bare for dem med
+    // personalfunksjonen i fagmiljøet de arbeider i (`src/personaltilgang.ts`,
+    // #606, #925). Uten valg vises ikke grenen.
     {
       id: 'personal',
       navn: 'Personal',
       ikon: 'kalender',
-      undermeny: { navn: 'Personal', avsnitt: [{ id: 'personal', punkter: personalvalg(rettigheter, rute) }] },
+      undermeny: { navn: 'Personal', avsnitt: [{ id: 'personal', punkter: personal }] },
     },
     {
       id: 'grupper',

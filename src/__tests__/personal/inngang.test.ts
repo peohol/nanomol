@@ -1,6 +1,6 @@
 /**
  * Inngangen til personalfunksjonene (#606, docs/personal.md §8.3 og §8.8):
- * adressen `#/kalender`, hvem som ser den, menyvalget under «Personal», og at
+ * adressene under `#/personal` (#925), hvem som ser den, menyvalget under «Personal», og at
  * koden i `src/personal/` bare nås gjennom den ene lastingen i
  * `src/sidekode.ts` (K-SKJ-2, K-SKJ-8). Bare syntetiske fagmiljøer.
  */
@@ -9,9 +9,9 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { INGEN_RETTIGHETER, type Fagmiljoreferanse, type Rettigheter } from '../../auth/rettigheter'
-import { adresse, KALENDERFANER, kalenderadresse, lesRute, sidesti, type Rute } from '../../domain/rute'
+import { adresse, kanoniskAdresse, lesRute, PERSONALFANER, personaladresse, sidesti, type Rute } from '../../domain/rute'
 import { KALENDERFANEDEFINISJONER, fanerFor } from '../../personal/faner'
-import { kalenderbytte, personalfagmiljo, personalvalg, synligRute, utenPersonal } from '../../personaltilgang'
+import { kalenderbytte, PERSONALSIDER, personalfagmiljo, personalvalg, synligRute, utenPersonal } from '../../personaltilgang'
 
 const fagmiljo = (id: string, navn: string): Fagmiljoreferanse => ({ id, nokkel: id, navn, standard: false, apent: true, ikon: 'laboratorium' })
 const SANDKASSE = fagmiljo('sandkasse', 'Sandkasse')
@@ -26,56 +26,84 @@ const rettigheter = (arbeid: Fagmiljoreferanse | null, med: readonly string[], f
   funksjoner: med.map((f) => ({ funksjon, fagmiljo: f })),
 })
 
-describe('adressen til kalenderen', () => {
-  it('leser og skriver #/kalender og fanene, og sidestien følger adressen', () => {
-    expect(lesRute('#/kalender')).toEqual({ side: 'kalender' })
-    expect(lesRute('#/kalender/')).toEqual({ side: 'kalender' })
-    expect(lesRute('#/Kalender/Medarbeidere')).toEqual({ side: 'kalender', fane: 'medarbeidere' })
-    for (const fane of KALENDERFANER) {
-      const rute: Rute = { side: 'kalender', fane }
+describe('adressene i Personal (#925)', () => {
+  it('leser og skriver #/personal og sidene, og sidestien følger adressen', () => {
+    expect(lesRute('#/personal')).toEqual({ side: 'personal' })
+    expect(lesRute('#/personal/')).toEqual({ side: 'personal' })
+    expect(lesRute('#/Personal/Medarbeidere')).toEqual({ side: 'personal', fane: 'medarbeidere' })
+    for (const fane of PERSONALFANER) {
+      const rute: Rute = { side: 'personal', fane }
       expect(lesRute(adresse(rute))).toEqual(rute)
-      expect(sidesti(rute)).toBe(`kalender/${fane}`)
+      expect(adresse(rute)).toBe(`#/personal/${fane}`)
+      expect(sidesti(rute)).toBe(`personal/${fane}`)
     }
-    expect(adresse({ side: 'kalender' })).toBe('#/kalender')
-    expect(sidesti({ side: 'kalender' })).toBe('kalender')
+    expect(adresse({ side: 'personal' })).toBe('#/personal')
+    expect(sidesti({ side: 'personal' })).toBe('personal')
   })
 
   it('leser og skriver en dag i dagsvisningen, som er den samme siden som kalenderen', () => {
-    const rute: Rute = { side: 'kalender', dag: '2026-12-01' }
-    expect(lesRute('#/kalender/dag/2026-12-01')).toEqual(rute)
-    expect(lesRute('#/kalender/dag/2026-12-01/')).toEqual(rute)
-    expect(adresse(rute)).toBe('#/kalender/dag/2026-12-01')
-    expect(kalenderadresse(undefined, '2026-12-01')).toBe('#/kalender/dag/2026-12-01')
+    const rute: Rute = { side: 'personal', fane: 'kalender', dag: '2026-12-01' }
+    expect(lesRute('#/personal/kalender/dag/2026-12-01')).toEqual(rute)
+    expect(lesRute('#/personal/kalender/dag/2026-12-01/')).toEqual(rute)
+    expect(adresse(rute)).toBe('#/personal/kalender/dag/2026-12-01')
+    expect(personaladresse('kalender', '2026-12-01')).toBe('#/personal/kalender/dag/2026-12-01')
     // Å bla til en dag er ikke å gå til en annen side.
-    expect(sidesti(rute)).toBe('kalender')
+    expect(sidesti(rute)).toBe('personal/kalender')
     // Bare en dag som finnes.
-    for (const ugyldig of ['#/kalender/dag/2026-02-30', '#/kalender/dag/2026-13-01', '#/kalender/dag/26-12-01', '#/kalender/dag', '#/kalender/dag/2026-12-01/x'])
+    for (const ugyldig of ['#/personal/kalender/dag/2026-02-30', '#/personal/kalender/dag/2026-13-01', '#/personal/kalender/dag/26-12-01', '#/personal/kalender/dag', '#/personal/kalender/dag/2026-12-01/x', '#/personal/dag/2026-12-01'])
       expect(lesRute(ugyldig)).toEqual({ side: 'ukjent', adresse: ugyldig })
     // Uten tilgang er dagen som en ukjent adresse, med adressen slik den sto.
-    expect(synligRute(rute, null)).toEqual({ side: 'ukjent', adresse: '#/kalender/dag/2026-12-01' })
+    expect(synligRute(rute, null)).toEqual({ side: 'ukjent', adresse: '#/personal/kalender/dag/2026-12-01' })
   })
 
   it('leser og skriver fagmiljøet et varsel gjelder, til slutt i adressen (P6)', () => {
     const A = '0b7c2a4e-1f3d-4c5b-9a8e-7d6c5b4a3f21'
-    const dag: Rute = { side: 'kalender', dag: '2026-12-01', fagmiljo: A }
-    const mine: Rute = { side: 'kalender', fane: 'mine', fagmiljo: A }
-    expect(lesRute(`#/kalender/dag/2026-12-01/${A}`)).toEqual(dag)
-    expect(lesRute(`#/kalender/dag/2026-12-01/${A.toUpperCase()}/`)).toEqual(dag)
-    expect(lesRute(`#/kalender/mine/${A}`)).toEqual(mine)
-    expect(adresse(dag)).toBe(`#/kalender/dag/2026-12-01/${A}`)
-    expect(adresse(mine)).toBe(`#/kalender/mine/${A}`)
-    expect(kalenderadresse('mine', undefined, A)).toBe(`#/kalender/mine/${A}`)
-    // Den samme siden som kalenderen.
-    expect(sidesti(dag)).toBe('kalender')
-    expect(sidesti(mine)).toBe('kalender/mine')
-    // Bare en fagmiljø-ID, og bare én.
-    for (const ugyldig of [`#/kalender/dag/2026-12-01/${A}/${A}`, '#/kalender/mine/sandkasse', `#/kalender/dag/2026-02-30/${A}`])
+    const dag: Rute = { side: 'personal', fane: 'kalender', dag: '2026-12-01', fagmiljo: A }
+    const mine: Rute = { side: 'personal', fane: 'mine-vakter', fagmiljo: A }
+    expect(lesRute(`#/personal/kalender/dag/2026-12-01/${A}`)).toEqual(dag)
+    expect(lesRute(`#/personal/kalender/dag/2026-12-01/${A.toUpperCase()}/`)).toEqual(dag)
+    expect(lesRute(`#/personal/mine-vakter/${A}`)).toEqual(mine)
+    expect(adresse(dag)).toBe(`#/personal/kalender/dag/2026-12-01/${A}`)
+    expect(adresse(mine)).toBe(`#/personal/mine-vakter/${A}`)
+    expect(personaladresse('mine-vakter', undefined, A)).toBe(`#/personal/mine-vakter/${A}`)
+    // Den samme siden.
+    expect(sidesti(dag)).toBe('personal/kalender')
+    expect(sidesti(mine)).toBe('personal/mine-vakter')
+    // Bare en fagmiljø-ID, bare én, og bare etter en side.
+    for (const ugyldig of [`#/personal/kalender/dag/2026-12-01/${A}/${A}`, '#/personal/mine-vakter/sandkasse', `#/personal/kalender/dag/2026-02-30/${A}`, `#/personal/${A}`])
       expect(lesRute(ugyldig)).toEqual({ side: 'ukjent', adresse: ugyldig })
   })
 
-  it('gir en ukjent adresse for et ledd som ikke er en fane', () => {
-    expect(lesRute('#/kalender/noe-annet')).toEqual({ side: 'ukjent', adresse: '#/kalender/noe-annet' })
-    expect(lesRute('#/kalender/medarbeidere/x')).toEqual({ side: 'ukjent', adresse: '#/kalender/medarbeidere/x' })
+  it('leser de eldre adressene under #/kalender, også fra varsler som alt er sendt, og skriver dem om til de nye', () => {
+    const A = '0b7c2a4e-1f3d-4c5b-9a8e-7d6c5b4a3f21'
+    const eldre: Record<string, string> = {
+      '#/kalender': '#/personal/kalender',
+      '#/kalender/': '#/personal/kalender',
+      '#/kalender/mine': '#/personal/mine-vakter',
+      '#/Kalender/Medarbeidere': '#/personal/medarbeidere',
+      '#/kalender/aktiviteter': '#/personal/aktiviteter',
+      '#/kalender/vaktfordeling': '#/personal/vaktfordeling',
+      '#/kalender/regler': '#/personal/regler',
+      '#/kalender/dag/2026-12-01': '#/personal/kalender/dag/2026-12-01',
+      // Adressene påminnelsene har fra databasen (`personal.dagsti`, `personal.mine_vakter_sti`).
+      [`#/kalender/dag/2026-12-01/${A}`]: `#/personal/kalender/dag/2026-12-01/${A}`,
+      [`#/kalender/mine/${A}`]: `#/personal/mine-vakter/${A}`,
+    }
+    for (const [gammel, ny] of Object.entries(eldre)) {
+      expect(adresse(lesRute(gammel)), gammel).toBe(ny)
+      expect(kanoniskAdresse(gammel), gammel).toBe(ny)
+    }
+    // De nye adressene skrives ikke om.
+    for (const ny of Object.values(eldre)) expect(kanoniskAdresse(ny), ny).toBeNull()
+    for (const ugyldig of ['#/kalender/noe-annet', '#/kalender/mine-vakter', '#/kalender/medarbeidere/x', '#/kalender/dag/2026-02-30']) {
+      expect(lesRute(ugyldig)).toEqual({ side: 'ukjent', adresse: ugyldig })
+      expect(kanoniskAdresse(ugyldig)).toBeNull()
+    }
+  })
+
+  it('gir en ukjent adresse for et ledd som ikke er en side', () => {
+    expect(lesRute('#/personal/noe-annet')).toEqual({ side: 'ukjent', adresse: '#/personal/noe-annet' })
+    expect(lesRute('#/personal/medarbeidere/x')).toEqual({ side: 'ukjent', adresse: '#/personal/medarbeidere/x' })
   })
 })
 
@@ -102,7 +130,7 @@ describe('hvem som ser personalfunksjonene', () => {
   })
 
   it('gjør kalenderen til en ukjent adresse, med adressen slik den sto, for den uten tilgang', () => {
-    for (const rute of [{ side: 'kalender' }, { side: 'kalender', fane: 'medarbeidere' }] as Rute[]) {
+    for (const rute of [{ side: 'personal' }, { side: 'personal', fane: 'medarbeidere' }] as Rute[]) {
       expect(synligRute(rute, null)).toEqual({ side: 'ukjent', adresse: adresse(rute) })
       expect(synligRute(rute, SANDKASSE)).toBe(rute)
     }
@@ -112,7 +140,7 @@ describe('hvem som ser personalfunksjonene', () => {
   })
 
   it('åpner et varsel fra et annet fagmiljø bare etter et bytte dit, og bare med kalenderen der (P6)', () => {
-    const dagI = (f: Fagmiljoreferanse): Rute => ({ side: 'kalender', dag: '2026-12-01', fagmiljo: f.id })
+    const dagI = (f: Fagmiljoreferanse): Rute => ({ side: 'personal', fane: 'kalender', dag: '2026-12-01', fagmiljo: f.id })
     const iAnnet = { ...rettigheter(ANNET, ['sandkasse', 'annet']), velgbareFagmiljoer: [SANDKASSE, ANNET] }
     // Arbeider i ANNET, varselet gjelder SANDKASSE: byttet tilbys, og kalenderen i ANNET vises ikke.
     expect(kalenderbytte(iAnnet, dagI(SANDKASSE))).toBe(SANDKASSE)
@@ -129,22 +157,40 @@ describe('hvem som ser personalfunksjonene', () => {
       expect(synligRute(dagI(SANDKASSE), personalfagmiljo(uten), kalenderbytte(uten, dagI(SANDKASSE)))).toEqual({ side: 'ukjent', adresse: adresse(dagI(SANDKASSE)) })
     }
     // Uten fagmiljø i adressen: som før.
-    expect(kalenderbytte(iAnnet, { side: 'kalender' })).toBeNull()
+    expect(kalenderbytte(iAnnet, { side: 'personal' })).toBeNull()
   })
 
-  it('har Kalender under Personal bare med tilgang, merket når brukeren står i kalenderen', () => {
-    expect(personalvalg(rettigheter(ANNET, ['sandkasse']), { side: 'kalender' })).toEqual([])
-    expect(personalvalg(INGEN_RETTIGHETER, { side: 'forside' })).toEqual([])
-    const [kalender, ...andre] = personalvalg(rettigheter(SANDKASSE, ['sandkasse']), { side: 'kalender', fane: 'medarbeidere' })
-    expect(andre).toEqual([])
-    expect(kalender).toMatchObject({ id: 'kalender', navn: 'Kalender', ikon: 'kalender', adresse: '#/kalender', gjeldende: true })
-    expect(personalvalg(rettigheter(SANDKASSE, ['sandkasse']), { side: 'forside' })[0]?.gjeldende).toBe(false)
+  it('har sidene under Personal bare med tilgang, etter handlingene rollen har, merket når brukeren står på dem (#925)', () => {
+    const r = rettigheter(SANDKASSE, ['sandkasse'])
+    const alle = ['view', 'createActivity', 'editCalendar', 'editPeople', 'editRules']
+    expect(personalvalg(rettigheter(ANNET, ['sandkasse']), { side: 'personal' }, alle)).toEqual([])
+    expect(personalvalg(INGEN_RETTIGHETER, { side: 'forside' }, alle)).toEqual([])
+    const navn = (kan: string[], rr = r) => personalvalg(rr, { side: 'forside' }, kan).map((p) => p.navn)
+    // Til databasen har svart, står sidene alle ser.
+    expect(navn(['view'])).toEqual(['Kalender', 'Mine vakter'])
+    expect(navn(['view', 'createActivity'])).toEqual(['Kalender', 'Mine vakter'])
+    expect(navn(['view', 'createActivity', 'editCalendar', 'editPeople'])).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere'])
+    expect(navn(alle)).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere', 'Regler'])
+    // Aktiviteter bare med funksjonen personal-aktiviteter i fagmiljøet.
+    const medAktiviteter = { ...r, funksjoner: [...r.funksjoner, { funksjon: 'personal-aktiviteter', fagmiljo: 'sandkasse' }] }
+    expect(navn(['view', 'createActivity'], medAktiviteter)).toEqual(['Kalender', 'Mine vakter', 'Aktiviteter'])
+    expect(navn(['view'], medAktiviteter)).toEqual(['Kalender', 'Mine vakter'])
+    const fraForsiden = personalvalg(r, { side: 'forside' }, alle)
+    expect(fraForsiden[0]).toMatchObject({ id: 'kalender', navn: 'Kalender', ikon: 'kalender', adresse: '#/personal/kalender', gjeldende: false, erstatt: false })
+    // I Personal: siden brukeren står på er merket, og et valg bytter side uten en ny oppføring i historikken.
+    const iPersonal = personalvalg(r, { side: 'personal', fane: 'medarbeidere' }, alle)
+    expect(iPersonal.filter((p) => p.gjeldende).map((p) => p.id)).toEqual(['medarbeidere'])
+    expect(iPersonal.every((p) => p.erstatt)).toBe(true)
+  })
+
+  it('har én side i Personal for hvert ledd i adressen, med ikoner menyen har', () => {
+    expect(PERSONALSIDER.map((s) => s.id)).toEqual([...PERSONALFANER])
   })
 })
 
 describe('fanene i kalenderen', () => {
   it('har én fane for selve kalenderen og én for hver fane i adressen', () => {
-    expect(KALENDERFANEDEFINISJONER.map((f) => f.id)).toEqual([undefined, ...KALENDERFANER])
+    expect(KALENDERFANEDEFINISJONER.map((f) => f.id)).toEqual([...PERSONALFANER])
   })
 
   it('viser Mine vakter for alle, Vaktfordeling og Medarbeidere bare for vaktplanansvarlige og lokale administratorer, og Regler bare for lokale administratorer', () => {

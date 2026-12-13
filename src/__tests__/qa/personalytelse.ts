@@ -173,7 +173,7 @@ try {
   await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
   if ((await arbeidsfagmiljoet(admin)) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
   // Første innlasting av kalenderkoden telles ikke med.
-  await admin.goto(`${miljo.url}/#/kalender`)
+  await admin.goto(`${miljo.url}/#/personal/kalender`)
   await innen(30_000, 'kalenderen', () => ferdig(admin))
 
   await punkt('Y1 tidslinjen med 30 medarbeidere: alle radene står, og vinduet hentes på under ett sekund (K-DAT-6, #894)', async () => {
@@ -244,7 +244,7 @@ try {
 
   await punkt('Y5 smal skjerm med berøring: dagsvisningen og tidslinjen', async () => {
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
-    await mobil.goto(`${miljo.url}/#/kalender`)
+    await mobil.goto(`${miljo.url}/#/personal/kalender`)
     await innen(30_000, 'kalenderen på smal skjerm', () => ferdig(mobil))
     const svar: string[] = []
     for (const [tast, navn] of [

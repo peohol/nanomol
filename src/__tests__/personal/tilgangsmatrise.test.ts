@@ -129,6 +129,12 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo],
     svar: (g: { enhet: { id: string }; rolle: string }, k) => g.enhet.id === k.fagmiljo && g.rolle === 'reader',
   },
+  // #925: hvilke sider rollen ser; en leser får bare det lesere har.
+  'personal_kan(fagmiljo uuid, handlinger text[])': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, ['view', 'editCalendar', 'createActivity', 'editRules']],
+    svar: (kan: string[]) => JSON.stringify(kan) === JSON.stringify(['view', 'createActivity']),
+  },
   'personal_kalender(fagmiljo uuid, fra date, til date)': {
     minste: 'reader',
     argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 6)],

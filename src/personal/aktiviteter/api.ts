@@ -18,7 +18,7 @@ import { uventetFeil, type Databasefeil } from '../../auth/databasefeil'
 import { Kalenderfeil } from '../kalender/api'
 
 /** Nøkkelen til funksjonen i katalogen over funksjoner (`public.funksjoner`). */
-export const AKTIVITETSFUNKSJON = 'personal-aktiviteter'
+export { AKTIVITETSFUNKSJON } from '../../personaltilgang'
 
 /** Aktivitetene er slått av for den innloggede, eller aktiviteten finnes ikke lenger (`P0002`). */
 export class AktivitetFinnesIkke extends Error {

@@ -214,7 +214,11 @@ oppgave, et varsel eller forsiden (`visEndringslogg`).
   et valg er ingen tilgangskontroll: databasen, Edge-funksjonene og sidene
   kontrollerer selv (adressen til et verktøy fører fortsatt til forsiden for
   den som ikke ser verktøyene).
-- **Personal** har Kalender (`#/kalender`, #606), og vises bare for den som
+- **Personal** har sidene under `#/personal/` (#606, #925): Kalender, Mine
+  vakter, Aktiviteter, og etter rollen Vaktfordeling, Medarbeidere og
+  Regler, de samme som fanene på siden (`PERSONALSIDER` og
+  `usePersonalvalg`). Et valg her når Personal alt er åpen, bytter fane uten
+  en ny oppføring i historikken (`erstatt` på menyvalget). Grenen vises bare for den som
   har funksjonen `personal` i fagmiljøet hen arbeider i, etter
   funksjonsbryterne per fagmiljø (#598). Under utprøvingen er det
   systemarkitekter som selv er medlemmer av Sandkasse. Valgene og hvem som

@@ -24,6 +24,12 @@ export interface Menypunkt {
   beskrivelse?: string
   /** En side i appen. Står som lenke, så den også kan åpnes i en ny fane. */
   adresse?: string
+  /**
+   * Lenken bytter bare innhold på siden brukeren alt står på, som en annen
+   * side i Personal: adressen skrives om uten en ny oppføring i historikken
+   * (`erstattAdressen`), så tilbake går dit brukeren kom fra før siden.
+   */
+  erstatt?: boolean
   /** Noe som åpnes over siden, som et vindu eller chatmenyen. Menyen lukkes først. */
   handling?: () => void
   /** Nivået valget fører til. Erstatter innholdet i panelet. */

@@ -13,7 +13,11 @@ import { delAvAppen, FAST_VARSEL, MAKS_STI, MAKS_TEKST, MAKS_TITTEL, tilEnheten,
 import { BINDINGSBASE, BINDINGSLAGER, BINDINGSNOKKEL, bindEnheten, bindingFor, lesBinding, losEnheten } from '../chatvarsler/binding'
 import { AnnenKonto } from '../auth/annenkonto'
 import { APNE_MELDING, EIERNOKKEL, IKKE_AVSLUTTET, TIDLIGERE_EIERNOKKEL, TJENESTEARBEIDER } from '../chatvarsler/enhet'
-import { kalenderadresse, lesRute } from '../domain/rute'
+import { lesRute } from '../domain/rute'
+
+/** Adressene påminnelsene i kalenderen har fra databasen (`personal.dagsti`, `personal.mine_vakter_sti`); appen leser dem som sidene i Personal (#925). */
+const kalenderadresse = (side: 'mine' | undefined, dag: string | undefined, fagmiljo: string) =>
+  side ? `#/kalender/${side}/${fagmiljo}` : `#/kalender/dag/${dag}/${fagmiljo}`
 import { falskNettleser, NOKKEL, NYTT, port, type Nettleseroppsett } from './hjelp/pushnettleser'
 
 const A = 'https://fcm.googleapis.com/fcm/send/a'

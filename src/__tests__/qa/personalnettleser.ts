@@ -6,7 +6,7 @@
  *
  * - en vanlig bruker (`qa-personal-vanlig`), også som medlem av Sandkasse,
  *   og systemarkitekten `qa-admin` i et fagmiljø uten funksjonen: ingen
- *   Personal i menyen, `#/kalender` er «Siden finnes ikke», og koden til
+ *   Personal i menyen, `#/personal/kalender` er «Siden finnes ikke», og koden til
  *   personalsiden hentes ikke;
  * - `qa-admin` etter bytte til Sandkasse (testmiljø, funksjonen på
  *   `utprøving`): Kalender under Personal, siden med fanene (fagmiljøet i toppmenyen),
@@ -72,7 +72,7 @@ function lytt(side: Side) {
 const medarbeidertabell = (side: Side) => side.locator('table.personaltabell')
 /** Åpner Medarbeidere i Sandkasse, hentet på nytt, og venter på tabellen. */
 async function tilMedarbeidere(side: Side) {
-  await side.goto(`${miljo.url}/#/kalender/medarbeidere`)
+  await side.goto(`${miljo.url}/#/personal/medarbeidere`)
   // Bare adressen etter # endres fra en annen fane i kalenderen; grunnlaget hentes først ved en ny innlasting.
   await side.reload()
   await innen(15_000, 'tabellen i Medarbeidere', () => medarbeidertabell(side).isVisible())
@@ -255,13 +255,13 @@ try {
   await vanlig.goto(`${miljo.url}/#/`)
   await vanlig.locator('button.menyknapp').waitFor({ timeout: 30_000 })
 
-  await punkt('P1 vanlig bruker: ingen Personal i menyen, #/kalender er en ukjent adresse, ingen personalkode', async () => {
+  await punkt('P1 vanlig bruker: ingen Personal i menyen, #/personal/kalender er en ukjent adresse, ingen personalkode', async () => {
     const valg = await hovedvalgene(vanlig)
     krev(!valg.includes('Personal'), `menyen: ${valg.join(' | ')}`)
-    await tilAdressen(vanlig, '#/kalender')
-    await somUkjent(vanlig, '#/kalender')
-    await vanlig.goto(`${miljo.url}/#/kalender/medarbeidere`)
-    await somUkjent(vanlig, '#/kalender/medarbeidere')
+    await tilAdressen(vanlig, '#/personal/kalender')
+    await somUkjent(vanlig, '#/personal/kalender')
+    await vanlig.goto(`${miljo.url}/#/personal/medarbeidere`)
+    await somUkjent(vanlig, '#/personal/medarbeidere')
     await bilde(vanlig, '01-vanlig-kalender-ukjent')
     krev(vanligSpor.kode.length === 0 && vanligSpor.kall.length === 0, `hentet: ${[...vanligSpor.kode, ...vanligSpor.kall].join(', ')}`)
     return valg.join(' | ')
@@ -271,8 +271,8 @@ try {
     await byttFagmiljo(vanlig, SANDKASSE)
     const valg = await hovedvalgene(vanlig)
     krev(!valg.includes('Personal'), `menyen: ${valg.join(' | ')}`)
-    await tilAdressen(vanlig, '#/kalender')
-    await somUkjent(vanlig, '#/kalender')
+    await tilAdressen(vanlig, '#/personal/kalender')
+    await somUkjent(vanlig, '#/personal/kalender')
     krev(vanligSpor.kode.length === 0 && vanligSpor.kall.length === 0, `hentet: ${[...vanligSpor.kode, ...vanligSpor.kall].join(', ')}`)
     await byttFagmiljo(vanlig, STANDARD)
   })
@@ -298,8 +298,8 @@ try {
   await punkt('P3 systemarkitekt i et fagmiljø uten funksjonen: det samme som for en vanlig bruker', async () => {
     const valg = await hovedvalgene(admin)
     krev(!valg.includes('Personal'), `menyen: ${valg.join(' | ')}`)
-    await admin.goto(`${miljo.url}/#/kalender`)
-    await somUkjent(admin, '#/kalender')
+    await admin.goto(`${miljo.url}/#/personal/kalender`)
+    await somUkjent(admin, '#/personal/kalender')
     krev(adminSpor.kode.length === 0 && adminSpor.kall.length === 0, `hentet: ${[...adminSpor.kode, ...adminSpor.kall].join(', ')}`)
   })
 
@@ -315,7 +315,7 @@ try {
     await meny.getByRole('link', { name: 'Kalender' }).click()
     await innen(10_000, 'siden Kalender', async () => (await admin.getByRole('heading', { level: 1, name: 'Kalender' }).count()) > 0)
     const t: { hash: string; tittel: string } = await admin.evaluate(() => ({ hash: location.hash, tittel: document.title }))
-    krev(t.hash === '#/kalender' && t.tittel === 'Kalender – Nanomol', JSON.stringify(t))
+    krev(t.hash === '#/personal/kalender' && t.tittel === 'Kalender – Nanomol', JSON.stringify(t))
     // Fagmiljøet står i toppmenyen, ikke over kalenderen (#667).
     krev((await arbeidsfagmiljoet(admin)) === SANDKASSE, `toppmenyen: ${await arbeidsfagmiljoet(admin)}`)
     krev(!(await admin.locator('.personalside .gruppeside__hode').innerText()).includes(SANDKASSE), 'fagmiljøet står over kalenderen')
@@ -330,7 +330,7 @@ try {
   })
 
   await punkt('P5 direkte adresse til fanen Medarbeidere, også etter ny innlasting', async () => {
-    await admin.goto(`${miljo.url}/#/kalender/medarbeidere`)
+    await admin.goto(`${miljo.url}/#/personal/medarbeidere`)
     await innen(15_000, 'fanen Medarbeidere', async () =>
       (await admin.getByRole('navigation', { name: 'Kalender' }).getByRole('link', { name: 'Medarbeidere' }).getAttribute('aria-current')) === 'page',
     )
@@ -359,8 +359,8 @@ try {
       await admin.reload()
       await innen(15_000, 'kollega etter ny innlasting', async () => (await rolle.inputValue()) === 'reader' && (await medarbeiderfaner()) === 0)
       // En direkte adresse til fanen er selve kalenderen for en kollega.
-      await tilAdressen(admin, '#/kalender/medarbeidere')
-      await innen(10_000, 'adressen skrevet om til #/kalender', async () => (await admin.evaluate(() => location.hash)) === '#/kalender')
+      await tilAdressen(admin, '#/personal/medarbeidere')
+      await innen(10_000, 'adressen skrevet om til #/personal/kalender', async () => (await admin.evaluate(() => location.hash)) === '#/personal/kalender')
       krev((await medarbeidertabell(admin).count()) === 0, 'tabellen i Medarbeidere vises for en kollega')
     } finally {
       // Valget avsluttes også når en kontroll feiler, så resten av kjøringen er som lokal administrator.
@@ -373,8 +373,8 @@ try {
 
   await punkt('P6 bytte tilbake fra kalenderen: siden blir ukjent, og menyen mister Personal', async () => {
     await byttFagmiljo(admin, STANDARD)
-    await admin.goto(`${miljo.url}/#/kalender`)
-    await somUkjent(admin, '#/kalender')
+    await admin.goto(`${miljo.url}/#/personal/kalender`)
+    await somUkjent(admin, '#/personal/kalender')
     const valg = await hovedvalgene(admin)
     krev(!valg.includes('Personal'), `menyen: ${valg.join(' | ')}`)
     await bilde(admin, '05-tilbake-ukjent')

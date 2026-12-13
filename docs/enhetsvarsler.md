@@ -312,7 +312,8 @@ bryter for enheten (`Kalendervarsler`, #687): å slå en på slår først på
 enheten, og den står på bare når enheten er på. Valgene er fortsatt
 kontoens: et avslag der gjelder alle enhetene, og når enheten slås på, gjelder
 også de andre formålene kontoen har valgt (et info-ikon sier det). Adressene har fagmiljøet med (`#/kalender/dag/<dato>/<fagmiljø-ID>`,
-`#/kalender/mine/<fagmiljø-ID>`), så et varsel aldri åpner kalenderen i et annet
+`#/kalender/mine/<fagmiljø-ID>`, som appen skriver om til sidene under
+`#/personal/`, #925), så et varsel aldri åpner kalenderen i et annet
 fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
 På en bundet enhet viser varselet Personals tittel og tekst, som i dag er
 nøytrale (B7: «Påminnelse fra kalenderen», «Planen din er endret»), og åpner

@@ -23,6 +23,7 @@ Migrasjonene, i den rekkefølgen trinnene i personal.md §8.11 la dem til:
 | #849 | `*_personal_periodestatuser.sql` | Opplæring og Forskning som perioder, omgjøringen også før i dag, og forløpene over tomme fridager («Fraværsperioder og forløp» under) |
 | #860 ([#861](https://github.com/peohol/nanomol/issues/861), [#862](https://github.com/peohol/nanomol/issues/862), [#865](https://github.com/peohol/nanomol/issues/865)) | `*_personal_generelle_perioder.sql`, `*_personal_endre_perioder.sql`, `*_personal_konsolider_perioder.sql` | Den felles periodemodellen: ubestemt tid i oppsettet, normaliseringen i alle skrivestiene og forløpene med opplysningene; periodeendringen i én transaksjon med bekreftet overtakelse; konsolideringen av eksisterende data med tapskontroll («Den felles periodemodellen», «Periodeendringen» og «Konsolideringen av eksisterende data» under) |
 | #897 ([#900](https://github.com/peohol/nanomol/issues/900)) | `*_personal_perioder_som_en_status.sql` | En annen status for hele perioden og flere periodeendringer i én transaksjon («Perioden som én status» under) |
+| [#925](https://github.com/peohol/nanomol/issues/925) | `*_personal_sidetilgang.sql` | Hvilke handlinger rollen har, for menyen («Lesemodellen» under) |
 
 Senere migrasjoner med `personal` i navnet retter eller utvider disse og sier
 selv øverst hva de gjør; de som endrer reglene, er omtalt i avsnittet de
@@ -328,6 +329,13 @@ simuleringen (`simulering`), og per medarbeider periodene, revisjonen og
 vaktandelen. Fra 3.12.2026 også profilbildet (`bilde`: stien i bøtta
 `avatarer` og når profilen sist ble endret) for de aktive medlemmene som har
 et; nettleseren får lenken som ellers i appen (personal-pilot.md §1.6).
+
+`public.personal_kan(fagmiljø, handlinger)` (#925) gir de av handlingene
+(`view`, `createActivity`, `editCalendar` osv.) rollen har i fagmiljøet, i
+samme rekkefølge, etter den samme porten (`view`) og `personal.kan`. Menyen
+i appen bruker den til å vise de samme sidene som fanene uten å hente
+personalkoden; den sier ingenting om medarbeiderne og gir bare en liste
+med handlinger.
 
 ## Kalenderen (K-DAT-1–3, K-TIL-4)
 
@@ -1461,7 +1469,7 @@ gang, også det som ble vist før, og rettighetene hentes på nytt
 (`useAktiviteter` og `useBortfalt` i `hent.ts`, også i «Administrer», med
 dørklokken og en ny henting ved ny tilkobling).
 
-- **Fanen «Aktiviteter»** (`#/kalender/aktiviteter`, `Aktiviteterside`) for
+- **Fanen «Aktiviteter»** (`#/personal/aktiviteter`, `Aktiviteterside`) for
   alle rollene med `createActivity`: «Mine» viser forekomstene én uke,
   fire uker eller resten av året om gangen, med Forrige, Neste og «I dag»
   (#793), gruppert på dag med tiden foran kortet, og med kategorifilteret

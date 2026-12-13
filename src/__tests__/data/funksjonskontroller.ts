@@ -280,6 +280,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'sett_testmiljo(fagmiljo uuid, testmiljo boolean, begrunnelse text)': 'systemarkitekt',
   // #616: personalkalenderen, etter funksjonen og rollen i kalenderen.
   'personal_grunnlag(fagmiljo uuid)': 'personal',
+  // #925: hvilke av sidene i Personal rollen gir, til menyen.
+  'personal_kan(fagmiljo uuid, handlinger text[])': 'personal',
   'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)': 'personal',
   'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)': 'personal',
   'personal_kalender(fagmiljo uuid, fra date, til date)': 'personal',

@@ -51,7 +51,7 @@ export function periodehjelp(s: Status, sandkasse: string, k: ReturnType<typeof 
     )
 
   async function tilVisning(side: Side, visning: 'd' | 'u' | 'm' | 'l', dato: string) {
-    await tilKalenderen(side, `#/kalender/dag/${dato}`)
+    await tilKalenderen(side, `#/personal/kalender/dag/${dato}`)
     if (visning !== 'd') await side.keyboard.press(visning)
     await vent(400)
   }

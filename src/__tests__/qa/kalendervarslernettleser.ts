@@ -129,7 +129,7 @@ sql(
 sql(`insert into personal.vis_som (bruker_id, fagmiljo_id, rolle, medarbeider_id) values ('${adminId}', '${sandkasse}', 'reader', '${alma}')`)
 logg(`Sandkasse ${sandkasse}, Alma har Vakt 1 ${TIR}`)
 
-const MINE = '#/kalender/mine'
+const MINE = '#/personal/mine-vakter'
 /** Varselinnstillingene (bjella → ⚙), med bryteren for enheten. */
 const varsler = (side: Side) => side.getByRole('dialog', { name: 'Varselinnstillinger' })
 const enheten = (side: Side) => varsler(side).getByRole('switch', { name: /Varsler på denne enheten/ })

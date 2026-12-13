@@ -556,7 +556,7 @@ try {
     await admin.setViewportSize({ width: 1440, height: 900 })
     // Desember i år, så Neste går over årsskiftet.
     const aar = Number(new Date().toISOString().slice(0, 4))
-    await tilKalenderen(admin, `#/kalender/dag/${aar}-12-01`)
+    await tilKalenderen(admin, `#/personal/kalender/dag/${aar}-12-01`)
     await visning(admin, 'l')
     const tittel = async () => (await admin.locator('.kal__tittel').innerText()).split('\n')[0]!
     /** Datoen tidslinjen regner som den synlige (52 px til høyre for navnekolonnen), og årstallet i hjørnet. */

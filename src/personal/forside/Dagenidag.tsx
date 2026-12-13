@@ -20,7 +20,7 @@ import type { IsoDate, PlannerState } from '@delt/personal/types'
 import { Knappelenke } from '../../components/Button'
 import { Ikon } from '../../components/ikon/Ikon'
 import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
-import { kalenderadresse } from '../../domain/rute'
+import { personaladresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import type { Kalendergrunnlag } from '../kalender/data'
 import { Profilbilder } from '../profilbilder'
@@ -65,7 +65,7 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
             </Knapp>
           ) : null}
         </div>
-        <Knappelenke variant="primary" href={kalenderadresse(undefined, dag)} icon={<Ikon navn="chev" />}>
+        <Knappelenke variant="primary" href={personaladresse('kalender', dag)} icon={<Ikon navn="chev" />}>
           Gå til kalenderen
         </Knappelenke>
       </div>

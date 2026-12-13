@@ -22,7 +22,7 @@ import { Modallag } from '../../components/Modallag'
 import { Panelhode } from '../../components/Panelhode'
 import { Bryter } from '../../components/Bryter'
 import { Trinnbryter, type Trinnvalg } from '../../components/Trinnbryter'
-import { useBevart } from '../../oppdatering/Bevaring'
+import { useHusket } from '../husk'
 import type { Faneinnhold } from '../faner'
 import { Belastning } from './Belastning'
 import { Fordelingsforklaring } from './Fordelingsforklaring'
@@ -173,7 +173,7 @@ export function beregnetPeriode(kladd: Kladd, today: IsoDate): { from: IsoDate; 
 /** «Lag forslag» for en periode: modusen, og tillatelsen til å endre publisert plan når perioden har publiserte dager. */
 function Forslagsskjema({ k }: { k: Kladdlag }) {
   const { today, fagmiljo } = useKalender()
-  const [skjema, settSkjema] = useBevart(`personal-forslag-${fagmiljo}`, () => ({
+  const [skjema, settSkjema] = useHusket(`personal-forslag-${fagmiljo}`, () => ({
     fra: today,
     til: endOfMonth(addMonths(today, 1)),
     modus: 'repair' as AllocationMode,

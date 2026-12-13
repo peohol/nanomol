@@ -18,6 +18,7 @@
  */
 import { createElement, type ComponentType } from 'react'
 import type { Ikonnavn } from '../components/ikon/register'
+import { AKTIVITETSFUNKSJON } from '../personaltilgang'
 import { Aktivitetspanel, Dagenidag, Minevakterpanel } from '../sidekode'
 import type { Moduldefinisjon, Modulinnholdprops } from './moduler'
 
@@ -30,7 +31,7 @@ export type Registrertmodul = Moduldefinisjon & Required<Pick<Moduldefinisjon, '
  */
 function aktivitetspanel(tittel: string, ikon: Ikonnavn, kategori?: string): Registrertmodul {
   const innhold: ComponentType<Modulinnholdprops> = (p) => createElement(Aktivitetspanel, { ...p, kategori })
-  return { tittel, ikon, standard: !kategori, funksjon: 'personal-aktiviteter', innhold }
+  return { tittel, ikon, standard: !kategori, funksjon: AKTIVITETSFUNKSJON, innhold }
 }
 
 export const REGISTRERTE_MODULER = {
