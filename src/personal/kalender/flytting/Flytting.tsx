@@ -123,6 +123,8 @@ interface Dialog {
 
 /** Står i valgboblen når valgene er regnet ut på nytt. */
 const ENDRET = 'Kalenderen er endret. Velg på nytt.'
+/** Så langt (px) må musen flyttes før målet følger pekeren i tastaturflyttingen (#923). */
+const MUSEROM = 3
 
 const midt = (r: DOMRect): Punkt => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
 const stille = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -756,11 +758,26 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       velg(m.el, false)
       slippHer(m.el, { x: ev.clientX, y: ev.clientY })
     }
-    // Med mus markeres målet under pekeren, som under dra.
-    const over = (ev: PointerEvent) => {
+    // Med mus markeres målet under pekeren, som under dra, men først når musen faktisk er flyttet (#923):
+    // når boblen lukkes, sender nettleseren pointerover/pointermove for det som nå ligger under en musepeker
+    // som står stille, og da skulle målet hoppe fra dagen som er åpnet til en tilfeldig celle.
+    let ro: Punkt | null = null
+    let fulgt = false
+    const folg = (ev: PointerEvent) => {
       if (ev.pointerType !== 'mouse' || live.current.dialog) return
       const m = malFra(ev.target as Element)
       if (m && m.el !== tastMal.current) velg(m.el, false)
+    }
+    const over = (ev: PointerEvent) => {
+      if (fulgt) folg(ev)
+    }
+    const beveg = (ev: PointerEvent) => {
+      if (fulgt || ev.pointerType !== 'mouse') return
+      const her = { x: ev.clientX, y: ev.clientY }
+      ro ??= her
+      if (!ev.movementX && !ev.movementY && Math.hypot(her.x - ro.x, her.y - ro.y) < MUSEROM) return
+      fulgt = true
+      folg(ev)
     }
     const fokus = (ev: FocusEvent) => {
       const m = malFra(ev.target as Element)
@@ -770,6 +787,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     window.addEventListener('keydown', tastNed, true)
     window.addEventListener('click', klikk, true)
     document.addEventListener('pointerover', over)
+    document.addEventListener('pointermove', beveg)
     document.addEventListener('focusin', fokus)
     window.addEventListener('scroll', plasser, true)
     window.addEventListener('resize', plasser)
@@ -783,6 +801,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('keydown', tastNed, true)
       window.removeEventListener('click', klikk, true)
       document.removeEventListener('pointerover', over)
+      document.removeEventListener('pointermove', beveg)
       document.removeEventListener('focusin', fokus)
       window.removeEventListener('scroll', plasser, true)
       window.removeEventListener('resize', plasser)

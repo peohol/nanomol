@@ -4,7 +4,8 @@
  * testmiljøet (docs/qa-testmiljo.md), med bare syntetiske kontoer og de
  * syntetiske medarbeiderne i Sandkasse (`qa-admin` er vaktplanansvarlig der).
  *
- * - PV1 PC, uka: «Flytt» begynner i dagen som er åpnet (ingen hopp), hele den
+ * - PV1 PC, uka: «Flytt» klikket med musen begynner i dagen som er åpnet, også
+ *   i «Denne dagen» (ingen hopp til cellen under pekeren), hele den
  *   nye plasseringen markeres, og et klikk flytter hele perioden; Angre gir
  *   den tilbake i ett steg.
  * - PV2 mobil (berøring), tidslinjen: «Flytt» begynner i dagen som er åpnet og
@@ -77,9 +78,12 @@ try {
     await apneBoble(admin, NAVN.ida, dag(1))
     await innen(10_000, '«Periode»', () => iPerioden(admin))
     krev((await verktoy(admin).getByRole('button', { name: /^Lås/ }).count()) === 0, 'Lås står i «Periode»')
-    // Med tastaturet: musen står fortsatt over dagen som er åpnet (med musen følger målet pekeren, som når en dag flyttes).
-    await verktoy(admin).getByRole('button', { name: 'Flytt', exact: true }).press('Enter')
+    // Med musen (kontrollen av #924): når boblen lukkes, ligger en annen celle under pekeren; målet står likevel i dagen
+    // som er åpnet til musen flyttes.
+    await verktoy(admin).getByRole('button', { name: 'Flytt', exact: true }).click()
     await innen(5_000, 'målet i dagen som er åpnet', async () => (await tastmal(admin)) === `${ida}|${dag(1)}`)
+    await vent(600)
+    krev((await tastmal(admin)) === `${ida}|${dag(1)}`, `målet hoppet til ${await tastmal(admin)}`)
     const linje = await admin.getByRole('region', { name: 'Flytting' }).innerText()
     krev(/Velg hvor Ferie .* for Ida Strand skal flyttes/.test(linje.replace(/\s+/g, ' ')), `linjen: ${linje}`)
     // Med musen over torsdag (der onsdag havner) markeres onsdag–fredag.
@@ -93,6 +97,17 @@ try {
     krev(dagene(NAVN.ida, dag(0), dag(4)) === ',,ferie,ferie,ferie', `dagene: ${dagene(NAVN.ida, dag(0), dag(4))}`)
     await angreEtter(admin, forrige)
     await innen(10_000, 'perioden tilbake', async () => perioder(NAVN.ida) === `${dag(0)}..${dag(2)}|ferie`)
+    // «Denne dagen»: også der står målet i dagen etter et museklikk på «Flytt».
+    await lukkBoble(admin)
+    await apneBoble(admin, NAVN.ida, dag(1))
+    await innen(10_000, '«Periode»', () => iPerioden(admin))
+    await boble(admin).locator('.trinnbryter__valg', { hasText: 'Denne dagen' }).click()
+    await verktoy(admin).getByRole('button', { name: 'Flytt', exact: true }).click()
+    await innen(5_000, 'målet i dagen («Denne dagen»)', async () => (await tastmal(admin)) === `${ida}|${dag(1)}`)
+    await vent(600)
+    krev((await tastmal(admin)) === `${ida}|${dag(1)}`, `målet hoppet til ${await tastmal(admin)} («Denne dagen»)`)
+    await admin.keyboard.press('Escape')
+    await innen(5_000, 'flyttingen avbrutt', async () => (await tastmal(admin)) === '')
     return perioder(NAVN.ida)
   })
 

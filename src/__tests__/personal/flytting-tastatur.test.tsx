@@ -83,6 +83,29 @@ describe('«Flytt» begynner i cellen statusen står i (#923)', () => {
     expect(celle('f3', THU).hasAttribute('data-tastmal')).toBe(true)
     expect(celle('f1', MON).hasAttribute('data-tastmal')).toBe(false)
   })
+
+  it('med mus følger målet pekeren først når musen flyttes, ikke når boblen lukkes over en annen celle', async () => {
+    const s = added(makeState(), d('f3', THU, S.homeOffice))
+    vis(s, ['f1', 'f3'], [MON, THU])
+    await userEvent.setup().click(screen.getByText(`Flytt f3 ${THU}`))
+    const mus = (type: string, el: Element, x: number, y: number) => {
+      const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y })
+      Object.defineProperty(e, 'pointerType', { value: 'mouse' })
+      act(() => {
+        el.dispatchEvent(e)
+      })
+    }
+    // Nettleseren melder cellen som nå ligger under en musepeker som står stille.
+    mus('pointerover', celle('f1', MON), 50, 50)
+    mus('pointermove', celle('f1', MON), 50, 50)
+    mus('pointermove', celle('f1', MON), 51, 50)
+    expect(celle('f3', THU).hasAttribute('data-tastmal')).toBe(true)
+    // Musen flyttes: målet følger pekeren.
+    mus('pointermove', celle('f1', MON), 60, 52)
+    expect(celle('f1', MON).hasAttribute('data-tastmal')).toBe(true)
+    mus('pointerover', celle('f3', THU), 200, 52)
+    expect(celle('f3', THU).hasAttribute('data-tastmal')).toBe(true)
+  })
 })
 
 describe('en hel periode fra statusboblen i «Periode» (#923)', () => {
