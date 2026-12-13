@@ -1,5 +1,5 @@
 /**
- * Fanen «Aktiviteter» i kalenderen (`#/kalender/aktiviteter`, #701, B3, §4.2
+ * Fanen «Aktiviteter» i kalenderen (`#/personal/aktiviteter`, #701, B3, §4.2
  * i docs/personal-aktiviteter.md). Vises bare med funksjonen
  * `personal-aktiviteter` (`faner.tsx`), og serveren kontrollerer hvert kall.
  *
@@ -35,6 +35,7 @@ import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
 import { useProfil } from '../../auth/okt'
 import { useHenting } from '../../hooks/useHenting'
 import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
+import { useHusket } from '../husk'
 import type { Faneinnhold } from '../faner'
 import { tidssoneFor } from '../kalender/data'
 import { KIkon, Knapp, Periodenavigasjon, usePeriodetaster, useSmal, Visknapp } from '../kalender/deler'
@@ -119,14 +120,14 @@ const DELER = [
 
 export function Aktiviteterside({ fagmiljo, grunnlag }: Faneinnhold) {
   const felles = useId()
-  const [del, settDel] = useBevart<Del>('aktiviteter/del', 'mine')
+  const [del, settDel] = useHusket<Del>('aktiviteter/del', 'mine')
   const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>(`aktiviteter/${fagmiljo.id}/vindu`, null)
   const iDag = useDagensDato(useMemo(() => tidssoneFor(grunnlag, fagmiljo.id), [grunnlag, fagmiljo.id]))
   const [endringer, settEndringer] = useState(0)
   const endret = useCallback(() => settEndringer((n) => n + 1), [])
   const { utfort, melding } = useAktivitetsangring(fagmiljo.id, endret)
   const lukk = useCallback(() => settVindu(null), [settVindu])
-  const [slag, settSlag] = useBevart<Aktivitetsslag[]>(`aktiviteter/${fagmiljo.id}/slag`, () => [...ALLE_SLAG], SLAGFORM)
+  const [slag, settSlag] = useHusket<Aktivitetsslag[]>(`aktiviteter/${fagmiljo.id}/slag`, () => [...ALLE_SLAG], SLAGFORM)
   const slagvalg = <Slagvalg vis={slag} onEndre={settSlag} />
   return (
     <div className="gruppeside__del aktiviteter">
@@ -172,12 +173,12 @@ function Mine({
 }: { fagmiljo: string; iDag: IsoDate; endringer: number; onApne: (f: Aktivitetsforekomst) => void } & Slagfilter) {
   const id = useId()
   const smal = useSmal()
-  const [visning, settVisning] = useBevart<Aktivitetsvisning>(`aktiviteter/${fagmiljo}/visning`, 'uke', VISNINGSFORM)
+  const [visning, settVisning] = useHusket<Aktivitetsvisning>(`aktiviteter/${fagmiljo}/visning`, 'uke', VISNINGSFORM)
   // Uten et valgt anker følger perioden dagen, også når datoen skifter.
-  const [lagretAnker, settAnker] = useBevart<IsoDate | null>(`aktiviteter/${fagmiljo}/anker`, null)
+  const [lagretAnker, settAnker] = useHusket<IsoDate | null>(`aktiviteter/${fagmiljo}/anker`, null)
   const anker = lagretAnker ?? iDag
   const p = aktivitetsperiode(visning, anker, iDag)
-  const [kategori, settKategori] = useBevart<string>(`aktiviteter/${fagmiljo}/kategori`, '')
+  const [kategori, settKategori] = useHusket<string>(`aktiviteter/${fagmiljo}/kategori`, '')
   const tilstand = useAktiviteter(fagmiljo, p.fra, p.til)
   useEtterEndring(endringer, tilstand.hentPaNytt)
   const bla = (retning: 1 | -1) => settAnker(blaAktiviteter(visning, anker, retning))

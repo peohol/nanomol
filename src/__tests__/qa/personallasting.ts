@@ -99,7 +99,7 @@ try {
   if ((await arbeidsfagmiljoet(admin)) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
 
   await lpunkt('LA1 kalenderen vises igjen med en gang etter forsiden, uten «Henter» og uten nye månedskall', async () => {
-    await tilAdressen(admin, '#/kalender')
+    await tilAdressen(admin, '#/personal/kalender')
     await innen(20_000, 'kalenderen', async () => (await admin.locator('.kalender').count()) > 0 && (await admin.locator('.kal__henter').count()) === 0)
     await trykkTast(admin, 'l')
     await innen(10_000, 'tidslinjen', async () => (await admin.locator('.tidslinje__ramme [data-mal-person]').count()) > 0)
@@ -111,7 +111,7 @@ try {
     kall.length = 0
     await fangHenter(admin)
     const t = Date.now()
-    await tilAdressen(admin, '#/kalender')
+    await tilAdressen(admin, '#/personal/kalender')
     await innen(5_000, 'tidslinjen igjen', async () => (await admin.locator('.tidslinje__ramme [data-mal-person]').count()) > 0)
     const ms = Date.now() - t
     await vent(1500)
@@ -171,7 +171,7 @@ try {
   })
 
   await lpunkt('LA3 «Vis som» en kollega og tilbake henter kalenderen for den nye visningen', async () => {
-    await tilAdressen(admin, '#/kalender')
+    await tilAdressen(admin, '#/personal/kalender')
     await innen(10_000, 'kalenderen', async () => (await admin.locator('.kalender').count()) > 0)
     kall.length = 0
     await visSomKollega(admin, ALMA)
@@ -210,13 +210,13 @@ try {
   })
 
   await lpunkt('LA5 kan rollen ikke bekreftes på nytt ved retur til kalenderen, låses siden til «Prøv igjen» lykkes', async () => {
-    await tilAdressen(admin, '#/kalender')
+    await tilAdressen(admin, '#/personal/kalender')
     await innen(15_000, 'kalenderen', async () => (await admin.locator('.kalender').count()) > 0)
     await tilAdressen(admin, '#/')
     await innen(10_000, 'Dagen i dag', async () => (await dagen(admin).locator('.dagen__innhold').count()) > 0)
     await admin.route('**/rest/v1/rpc/personal_grunnlag', (rute: Side) => rute.abort())
     try {
-      await tilAdressen(admin, '#/kalender')
+      await tilAdressen(admin, '#/personal/kalender')
       await innen(10_000, 'låsen', async () => (await admin.getByText(/kunne ikke bekreftes på nytt/).count()) > 0)
       krev((await admin.locator('.kalender').count()) === 0, 'kalenderen står med en rolle som ikke er bekreftet')
       krev((await admin.locator('.kalenderfane').count()) === 0, 'fanene står med en rolle som ikke er bekreftet')

@@ -78,7 +78,7 @@ const perioder = (navn: string): string =>
   )
 
 async function tilVisning(side: Side, tast: string, dag: string) {
-  await tilKalenderen(side, `#/kalender/dag/${dag}`)
+  await tilKalenderen(side, `#/personal/kalender/dag/${dag}`)
   if (tast !== 'd') await side.keyboard.press(tast)
   await vent(400)
 }

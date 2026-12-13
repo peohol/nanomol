@@ -98,7 +98,7 @@ const radcelle = (side: Side, dag: string) => side.locator('tr.kalakt--rad td').
 const pillen = (side: Side, dag: string) => radcelle(side, dag).locator('.kalakt__brikke', { hasText: QA })
 
 async function uka(side: Side, dag = ONS) {
-  await tilKalenderen(side, `#/kalender/dag/${dag}`)
+  await tilKalenderen(side, `#/personal/kalender/dag/${dag}`)
   await side.keyboard.press('u')
   await innen(10_000, 'aktivitetsraden i uka', () => side.locator('tr.kalakt--rad').isVisible())
 }
@@ -120,7 +120,7 @@ try {
 
   /** Ny aktivitet i fanen Aktiviteter: redigeringen, med «Personer» og bare de valgte (`navn`) avkrysset. */
   const nyForPersoner = async (...navn: string[]) => {
-    await admin.goto(`${miljo.url}/#/kalender/aktiviteter`)
+    await admin.goto(`${miljo.url}/#/personal/aktiviteter`)
     await innen(15_000, 'fanen', () => admin.getByRole('tab', { name: 'Mine' }).isVisible())
     await admin.getByRole('button', { name: 'Ny aktivitet' }).first().click()
     const d = dialog(admin, 'Ny aktivitet')

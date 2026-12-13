@@ -8,7 +8,7 @@
   ],
   "omfang": "Mindre omfang",
   "gjelder": [
-    "kalender"
+    "personal"
   ],
   "punkter": [
     "Når du flytter en hel periode med «Flytt» i statusboblen, havner periodens første dag på datoen du velger, uansett hvilken dag i perioden du åpnet boblen fra. Valget begynner også i periodens første dag."

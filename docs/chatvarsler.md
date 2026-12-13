@@ -216,7 +216,7 @@ nytt ja fra Peder (`gruppechat-personvern.md`,
    `binding`, nøkkelen `enhet`, `{ konto, utloper }`), og bindingen er ikke
    gått ut. Ellers, og når noe mangler, ikke har formen eller lageret ikke
    svarer innen to sekunder, viser den den faste teksten og åpner bare den
-   delen av appen (`#/chat`, `#/kalender`), og forsiden når adressen ikke er
+   delen av appen (`#/chat`, `#/personal/kalender`), og forsiden når adressen ikke er
    godkjent. Bindingen kontrolleres på nytt når varselet trykkes på; appen
    kontrollerer tilgangen til det den åpner, som ellers.
    Appen binder enheten når en konto er logget inn og kapslene sier den

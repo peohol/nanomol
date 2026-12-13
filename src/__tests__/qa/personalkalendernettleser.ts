@@ -295,7 +295,7 @@ try {
         // Rundt radens brytepunkt (kortet 24rem = 384 px) fra begge sider: kort à ca. 358, 380, 381, 382 og 386 px.
         [mobil, 'mobil', [390, 412, 415, 416, 420]],
       ] as const) {
-        await tilKalenderen(side, `#/kalender/dag/${MAN}`)
+        await tilKalenderen(side, `#/personal/kalender/dag/${MAN}`)
         await innen(10_000, 'statusene', async () => (await side.locator('.dag__rad .statusmerke__navn').count()) >= navn.length)
         for (const bredde of bredder) {
           await side.setViewportSize({ width: bredde, height: side === admin ? 900 : 844 })
@@ -925,7 +925,7 @@ try {
     rydd()
     const versjon = () => Number(lokalSql(s, `select max(versjon) from personal.oppsett where fagmiljo_id = '${sandkasse}'`))
     const for_ = versjon()
-    await admin.goto(`${miljo.url}/#/kalender/regler`)
+    await admin.goto(`${miljo.url}/#/personal/regler`)
     await admin.reload()
     await innen(20_000, 'fanen Regler', () => admin.getByRole('table', { name: 'Statuser' }).isVisible())
     const katalog = admin.getByRole('table', { name: 'Statuser' })
@@ -980,7 +980,7 @@ try {
     const visSom = admin.getByRole('group', { name: 'Vis som' })
     await visSom.getByRole('combobox', { name: 'Rolle' }).selectOption({ label: 'Vaktplanansvarlig' })
     await innen(15_000, 'som vaktplanansvarlig', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'planner')
-    await innen(10_000, 'adressen blir kalenderen', async () => admin.url().endsWith('#/kalender'))
+    await innen(10_000, 'adressen blir kalenderen', async () => admin.url().endsWith('#/personal/kalender'))
     krev((await admin.getByRole('navigation', { name: 'Kalender' }).getByRole('link', { name: 'Regler' }).count()) === 0, 'vaktplanansvarlig ser Regler')
     await avsluttVisSom(admin)
     krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
@@ -999,7 +999,7 @@ try {
     krev(versjon() === for_ + 1, 'migrasjonen ga ingen ny versjon med fast bemanning')
     try {
       await admin.setViewportSize({ width: 1440, height: 900 })
-      await admin.goto(`${miljo.url}/#/kalender/regler`)
+      await admin.goto(`${miljo.url}/#/personal/regler`)
       await admin.reload()
       await innen(20_000, 'fanen Regler', () => admin.getByRole('table', { name: 'Statuser' }).isVisible())
       krev((await admin.getByRole('heading', { name: 'Bemanningsbehov' }).count()) === 0, 'bemanningen kan endres')
@@ -1056,7 +1056,7 @@ try {
       // og «Forkast endringer» tar utkastet bort.
       const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
       try {
-        await mobil.goto(`${miljo.url}/#/kalender/regler`)
+        await mobil.goto(`${miljo.url}/#/personal/regler`)
         await innen(20_000, 'fanen Regler på mobil', () => mobil.getByRole('table', { name: 'Statuser' }).isVisible())
         await mobil.getByText('Avanserte valg').tap()
         await mobil.getByRole('button', { name: 'Om belastning for Vakt 1' }).tap()

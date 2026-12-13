@@ -109,27 +109,34 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  *   #/forslag/til-behandling
  *   #/forslag/<forslags-ID>
  *
- * Personalkalenderen (OUSFAR Personal, docs/personal.md §8.8) har sin side,
- * med fanene etter {@link KALENDERFANER}:
+ * Personal (OUSFAR Personal, docs/personal.md §8.8) har sidene etter
+ * {@link PERSONALFANER}, side om side under `#/personal/` (#925):
  *
- *   #/kalender
- *   #/kalender/mine
- *   #/kalender/aktiviteter
- *   #/kalender/vaktfordeling
- *   #/kalender/medarbeidere
- *   #/kalender/regler
+ *   #/personal/kalender
+ *   #/personal/mine-vakter
+ *   #/personal/aktiviteter
+ *   #/personal/vaktfordeling
+ *   #/personal/medarbeidere
+ *   #/personal/regler
  *
- * og en dag i dagsvisningen, som forsiden og «Mine vakter» lenker til:
+ * `#/personal` alene er stedet brukeren sist var i Personal (siden, og i
+ * kalenderen visningen og datoen), eller kalenderen første gang. En dag i
+ * dagsvisningen, som forsiden og «Mine vakter» lenker til:
  *
- *   #/kalender/dag/2026-12-01
+ *   #/personal/kalender/dag/2026-12-01
  *
  * Adressen et varsel fra kalenderen (P6) har hos serveren, legger fagmiljøet
  * det gjelder, til slutt, så den aldri åpner kalenderen i et annet fagmiljø
- * enn sitt eget (selve varselet på enheten åpner bare `#/kalender`,
+ * enn sitt eget (selve varselet på enheten åpner bare `#/personal`,
  * docs/chatvarsler.md, «Hva varselet viser»):
  *
- *   #/kalender/dag/2026-12-01/<fagmiljø-ID>
- *   #/kalender/mine/<fagmiljø-ID>
+ *   #/personal/kalender/dag/2026-12-01/<fagmiljø-ID>
+ *   #/personal/mine-vakter/<fagmiljø-ID>
+ *
+ * De eldre adressene under `#/kalender` (fram til #925, også i varsler som
+ * alt er sendt) leses fortsatt og skrives om til de nye
+ * ({@link kanoniskAdresse}): `#/kalender` er kalenderen, `#/kalender/mine`
+ * «Mine vakter» og `#/kalender/<side>` de andre sidene.
  *
  * Bare den som har personalfunksjonen i fagmiljøet hen arbeider i, ser den.
  * For alle andre er adressen nøyaktig som en ukjent adresse
@@ -210,10 +217,10 @@ export type Rute =
     }
 
   | {
-      side: 'kalender'
-      /** Fanen i personalkalenderen. Utelatt for selve kalenderen. */
-      fane?: Kalenderfane
-      /** Dagen kalenderen åpner på, i dagsvisningen. Bare for selve kalenderen. */
+      side: 'personal'
+      /** Siden i Personal. Utelatt: stedet brukeren sist var i Personal (`#/personal`). */
+      fane?: Personalfane
+      /** Dagen kalenderen åpner på, i dagsvisningen. Bare med `fane: 'kalender'`. */
       dag?: string
       /**
        * Fagmiljøet adressen gjelder (fra et varsel). Utelatt: fagmiljøet
@@ -224,11 +231,12 @@ export type Rute =
     }
 
 /**
- * Fanene i personalkalenderen utenom selve kalenderen, slik de står i
- * adressen. Hvem som ser hver av dem, står ved fanene (`src/personal/faner.tsx`).
+ * Sidene i Personal, slik de står i adressen og i rekkefølgen de står i
+ * fanerekken og menyen. Navnene, ikonene og hvem som ser hver av dem, står i
+ * `PERSONALSIDER` (`src/personaltilgang.ts`).
  */
-export const KALENDERFANER = ['mine', 'aktiviteter', 'vaktfordeling', 'medarbeidere', 'regler'] as const
-export type Kalenderfane = (typeof KALENDERFANER)[number]
+export const PERSONALFANER = ['kalender', 'mine-vakter', 'aktiviteter', 'vaktfordeling', 'medarbeidere', 'regler'] as const
+export type Personalfane = (typeof PERSONALFANER)[number]
 
 /** Fanene på forslagsoversikten utenom «Mine forslag». */
 export type Forslagsfane = 'behandling'
@@ -326,8 +334,19 @@ const TIL_BEHANDLING = 'til-behandling'
 
 const FORSLAG = new RegExp(`^#\\/forslag(?:\\/(${ID}|${TIL_BEHANDLING}))?\\/?$`, 'i')
 
-const KALENDER = new RegExp(`^#\\/kalender(?:\\/(${KALENDERFANER.join('|')}))?(?:\\/(${ID}))?\\/?$`, 'i')
-const KALENDERDAG = new RegExp(`^#\\/kalender\\/dag\\/(\\d{4}-\\d{2}-\\d{2})(?:\\/(${ID}))?\\/?$`, 'i')
+const PERSONAL = new RegExp(`^#\\/personal(?:\\/(${PERSONALFANER.join('|')})(?:\\/(${ID}))?)?\\/?$`, 'i')
+const PERSONALDAG = new RegExp(`^#\\/personal\\/kalender\\/dag\\/(\\d{4}-\\d{2}-\\d{2})(?:\\/(${ID}))?\\/?$`, 'i')
+
+/** Sidene under de eldre adressene `#/kalender/<side>` (før #925), med siden de er i dag. */
+const GAMLE_KALENDERFANER: Readonly<Record<string, Personalfane>> = {
+  mine: 'mine-vakter',
+  aktiviteter: 'aktiviteter',
+  vaktfordeling: 'vaktfordeling',
+  medarbeidere: 'medarbeidere',
+  regler: 'regler',
+}
+const GAMMEL_KALENDER = new RegExp(`^#\\/kalender(?:\\/(${Object.keys(GAMLE_KALENDERFANER).join('|')}))?(?:\\/(${ID}))?\\/?$`, 'i')
+const GAMMEL_KALENDERDAG = new RegExp(`^#\\/kalender\\/dag\\/(\\d{4}-\\d{2}-\\d{2})(?:\\/(${ID}))?\\/?$`, 'i')
 
 /** En dag som finnes (`2026-12-01`), ikke bare med formen til en. */
 function erDato(dag: string): boolean {
@@ -336,17 +355,29 @@ function erDato(dag: string): boolean {
 }
 
 /**
- * Adressen til personalkalenderen, til en fane i den, eller til en dag i
- * dagsvisningen, med fagmiljøet til slutt når den gjelder et bestemt.
+ * Adressen til en side i Personal, til en dag i kalenderens dagsvisning, eller
+ * uten side til stedet brukeren sist var (`#/personal`), med fagmiljøet til
+ * slutt når den gjelder et bestemt.
  */
-export function kalenderadresse(fane?: Kalenderfane, dag?: string, fagmiljo?: string): string {
-  const sti = fane ? `#/kalender/${fane}` : dag ? `#/kalender/dag/${dag}` : '#/kalender'
+export function personaladresse(fane?: Personalfane, dag?: string, fagmiljo?: string): string {
+  const sti = dag ? `#/personal/kalender/dag/${dag}` : fane ? `#/personal/${fane}` : '#/personal'
   return fagmiljo ? `${sti}/${fagmiljo}` : sti
 }
 
-/** Kalenderruten, med fagmiljøet fra adressen når den har et. */
-function kalenderrute(del: { fane?: Kalenderfane; dag?: string }, fagmiljo: string | undefined): Rute {
-  return { side: 'kalender', ...del, ...(fagmiljo ? { fagmiljo: fagmiljo.toLowerCase() } : {}) }
+/** Ruten til en side i Personal, med fagmiljøet fra adressen når den har et. En dag er alltid i kalenderen. */
+function personalrute(del: { fane?: Personalfane; dag?: string }, fagmiljo: string | undefined): Rute {
+  return { side: 'personal', ...(del.dag ? { fane: 'kalender', dag: del.dag } : del), ...(fagmiljo ? { fagmiljo: fagmiljo.toLowerCase() } : {}) }
+}
+
+/** Ruten for en adresse i Personal, også de eldre under `#/kalender`, eller `undefined`. */
+function lesPersonal(hash: string): Rute | undefined {
+  const dag = PERSONALDAG.exec(hash) ?? GAMMEL_KALENDERDAG.exec(hash)
+  if (dag) return erDato(dag[1]!) ? personalrute({ dag: dag[1]! }, dag[2]) : undefined
+  const side = PERSONAL.exec(hash)
+  if (side) return personalrute(side[1] ? { fane: side[1].toLowerCase() as Personalfane } : {}, side[1] ? side[2] : undefined)
+  const gammel = GAMMEL_KALENDER.exec(hash)
+  if (gammel) return personalrute({ fane: gammel[1] ? GAMLE_KALENDERFANER[gammel[1].toLowerCase()]! : 'kalender' }, gammel[2])
+  return undefined
 }
 
 /** Adressen til helsiden for stoffregisteret. */
@@ -400,10 +431,8 @@ export function lesRute(hash: string, register: Stoffregister = STOFFREGISTER, k
     if (!ledd) return { side: 'forslag' }
     return ledd === TIL_BEHANDLING ? { side: 'forslag', fane: 'behandling' } : { side: 'forslag', forslag: ledd }
   }
-  const kalenderdag = KALENDERDAG.exec(hash)
-  if (kalenderdag && erDato(kalenderdag[1]!)) return kalenderrute({ dag: kalenderdag[1]! }, kalenderdag[2])
-  const kalender = KALENDER.exec(hash)
-  if (kalender) return kalenderrute(kalender[1] ? { fane: kalender[1].toLowerCase() as Kalenderfane } : {}, kalender[2])
+  const personal = lesPersonal(hash)
+  if (personal) return personal
   const fortolkning = FORTOLKNINGSSIDE.exec(hash)
   if (fortolkning?.[1]) {
     const analytt = fortolkning[1].toLowerCase()
@@ -442,6 +471,10 @@ function stoffrute(stoff: string, sted?: readonly string[]): Rute {
  */
 export function kanoniskAdresse(hash: string, register: Stoffregister = STOFFREGISTER, katalog?: Analyttkatalog): string | null {
   if (GAMMEL_ANALYTT.test(hash)) return adresse(lesRute(hash, register, katalog))
+  if (GAMMEL_KALENDER.test(hash) || GAMMEL_KALENDERDAG.test(hash)) {
+    const rute = lesPersonal(hash)
+    return rute ? adresse(rute) : null
+  }
   if (LENKEDEL.test(hash)) return FORSIDEADRESSE
   if (!STOFF.test(hash)) return null
   const rute = lesRute(hash, register, katalog)
@@ -504,8 +537,8 @@ export function adresse(rute: Rute): string {
       return forslagsadresse(rute.forslag, rute.fane)
     case 'chat':
       return chatadresse(rute.samtale)
-    case 'kalender':
-      return kalenderadresse(rute.fane, rute.dag, rute.fagmiljo)
+    case 'personal':
+      return personaladresse(rute.fane, rute.dag, rute.fagmiljo)
     default:
       if (!rute.analytt) return FORTOLKNINGSADRESSE
       if (!rute.rediger) return `#/fortolkning/${rute.analytt}`
@@ -555,7 +588,7 @@ export function stoffadresse(slug: string, sted: readonly string[] = []): string
  * Siden ruten står på, uten stedet på den og uten søket: `forside`, `ukjent`, `fortolkning`,
  * `fortolkning/hbup`, `fortolkning/hbup/rediger`, `stoff/bupropion`, `sok`,
  * `stoffregister`, `verktoy`, `verktoy/<ID>`, `versjon/bupropion/3`, `kuratering/<gren-ID>`,
- * `grupper`, `grupper/<gruppe-ID>`, `chat`, `forslag`, `forslag/til-behandling`, `forslag/<forslags-ID>`, `kalender` og `kalender/<fane>`. Det er formen områdene i endringsloggen skrives på
+ * `grupper`, `grupper/<gruppe-ID>`, `chat`, `forslag`, `forslag/til-behandling`, `forslag/<forslags-ID>`, `personal` og `personal/<side>`. Det er formen områdene i endringsloggen skrives på
  * (`src/oppdatering/sider.ts`), og det som skifter når brukeren går til en
  * annen side — ikke når en seksjon åpnes eller søket skrives om.
  */
@@ -571,9 +604,9 @@ export function sidesti(rute: Rute): string {
       return rute.verktoy ? `verktoy/${rute.verktoy}` : 'verktoy'
     case 'grupper':
       return rute.gruppe ? `grupper/${rute.gruppe}` : 'grupper'
-    case 'kalender':
+    case 'personal':
       // En dag er den samme siden som kalenderen: å bla til en dag er ikke å gå til en annen side.
-      return kalenderadresse(rute.fane).slice(2)
+      return personaladresse(rute.fane).slice(2)
     case 'forslag':
       return adresse(rute).slice(2)
     case 'fortolkning':

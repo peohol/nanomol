@@ -6,7 +6,8 @@
  * flyttingen i `flytting/`; her står det som binder dem sammen.
  *
  * Valget av visning og filtrene lagres på kontoen (`visningsvalg.ts`), datoen
- * bare når appen oppdateres. Kalenderen åpner ellers på i dag.
+ * i fanen (`husk.ts`): går brukeren ut av Personal og inn igjen, står
+ * kalenderen der den sto (#925). Første gang i fanen åpner den på i dag.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { statusFamily } from '@delt/personal/catalog'
@@ -15,7 +16,7 @@ import { startOfWeek } from '@delt/personal/dates'
 import { entryAt, type Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { Trinnbryter } from '../../components/Trinnbryter'
-import { useBevart } from '../../oppdatering/Bevaring'
+import { useHusket } from '../husk'
 import { AktivitetsstatusProvider } from '../aktiviteter/Aktivitetsstatus'
 import { useAktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { Aktivitetskilde, useAktivitetsflate } from '../aktiviteter/Kalenderaktiviteter'
@@ -99,7 +100,7 @@ function fokuserIDag(rot: HTMLElement | null, rad: string | null, iDag: IsoDate)
 }
 
 /**
- * Kalenderen. `apneDag` (fra forsiden og «Mine vakter», `#/kalender/dag/…`)
+ * Kalenderen. `apneDag` (fra forsiden og «Mine vakter», `#/personal/kalender/dag/…`)
  * åpner den dagen i dagsvisningen; `dagApnet` sier at det er gjort.
  */
 export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: () => void } = {}) {
@@ -112,10 +113,11 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const aktivitetsstatus = useAktivitetsstatuser()
   const smal = useSmal()
   const [valg, endreValg] = useVisningsvalg(fagmiljo)
-  const [valgtDato, settDato] = useBevart<IsoDate>(`personal.kalender.${fagmiljo}.dato`, today)
+  // Datoen og om en dag åpnet fra en lenke vises, huskes når brukeren går ut av Personal og inn igjen (#925).
+  const [valgtDato, settDato] = useHusket<IsoDate>(`personal.kalender.${fagmiljo}.dato`, today)
   // En dag åpnet fra en lenke vises i dagsvisningen uten å endre visningen brukeren har valgt
   // (den lagres på kontoen); neste valg av visning gjelder igjen.
-  const [lenkedag, settLenkedag] = useBevart<boolean>(`personal.kalender.${fagmiljo}.lenkedag`, false)
+  const [lenkedag, settLenkedag] = useHusket<boolean>(`personal.kalender.${fagmiljo}.lenkedag`, false)
   const [apen, settApen] = useState<Apen | null>(null)
   const [flervalgPa, settFlervalg] = useState(false)
   const [valgte, settValgte] = useState<Cell[]>([])

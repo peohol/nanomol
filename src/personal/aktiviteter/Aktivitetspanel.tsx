@@ -30,7 +30,7 @@ import { MAKS_HENDELSER } from '../../components/oppsummering/hendelse'
 import { Maallenke } from '../../components/oppsummering/Maallenke'
 import { Panelstatus, type Panelinnhold } from '../../components/oppsummering/Oppsummeringskort'
 import { Panelhode } from '../../components/Panelhode'
-import { kalenderadresse } from '../../domain/rute'
+import { personaladresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Foreldet } from '../forside/Foreldet'
@@ -45,7 +45,7 @@ import { iKategori } from './visning'
 import './aktiviteter.css'
 
 /** Lenken til fanen med alle aktivitetene. */
-const ALLE = kalenderadresse('aktiviteter')
+const ALLE = personaladresse('aktiviteter')
 
 export interface Aktivitetspanelprops extends Modulinnholdprops {
   /** Kategoriens nøkkel for et kategoripanel; uten den alle. */

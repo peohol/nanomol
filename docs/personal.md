@@ -1279,14 +1279,29 @@ Designretningen er valgt 27.11.2026 (B1): forsiden fra B, resten fra A,
 med endringene i [personal-design.md](personal-design.md), som er
 bindende detaljspesifikasjon.
 
-- **Kalender** (`#/kalender`) under Personal i hovedmenyen (#606). Inne i den:
-  kalenderen, og for planleggerne Vaktfordeling og Medarbeidere.
-  Innstillinger etter myndighet.
+- **Personal** i hovedmenyen (#606, #925) har én side per fane, med
+  adressen `#/personal/<side>`: Kalender (`#/personal/kalender`), Mine
+  vakter (`#/personal/mine-vakter`), Aktiviteter, og for planleggerne
+  Vaktfordeling, Medarbeidere og Regler. Menyen viser de samme sidene som
+  fanene, etter rollen (se «Fanene»). Innstillinger etter myndighet.
+- **Navigasjonen** (#925). `#/personal` åpner siden brukeren sist var på i
+  fagmiljøet. Et bytte av fane, og et valg i Personal-menyen når Personal
+  alt er åpen, erstatter adressen uten en ny oppføring i historikken, så
+  Personal er ett steg: «Tilbake til forsiden» øverst (`Tilbakelenke`) og
+  nettleserens tilbake går dit brukeren kom fra. Siden, datoen og visningen
+  i kalenderen, fullsidevisningen, visningen og filtrene i Aktiviteter og
+  skjemaet i Vaktfordeling huskes i økten per innlogging (`useHusket` og
+  `useSisteSide` i `src/personal/husk.ts`, `sessionStorage`), så den som
+  går til en fagside eller forsiden og inn igjen, kommer tilbake nøyaktig
+  dit hen var. De eldre adressene under `#/kalender` (fram til #925)
+  virker fortsatt og skrives om (`kanoniskAdresse`); varslene fra
+  databasen (`personal.dagsti`, `personal.mine_vakter_sti`) bruker dem
+  fortsatt.
 - **Inngangen** (#606, P2c). Menyvalget og siden gjelder fagmiljøet den
   innloggede arbeider i, og vises bare når hen har funksjonen `personal`
   der (`harFunksjon`, `src/personaltilgang.ts`); funksjonen i et annet
   fagmiljø gir ingenting før hen bytter til det (K-TIL-1). For alle andre
-  er `#/kalender` og fanene nøyaktig som en ukjent adresse: samme side,
+  er `#/personal` og sidene under nøyaktig som en ukjent adresse: samme side,
   tittel og sidesti, ingen kall til databasen (K-SKJ-2). Svarer databasen
   «Finnes ikke.» (funksjonen slått av siden rettighetene ble hentet, eller
   avsluttet medlemskap), er siden det samme. Koden ligger i `src/personal/`
@@ -1294,15 +1309,19 @@ bindende detaljspesifikasjon.
   forsidepanelene `Dagenidag` og `Minevakterpanel`), aldri på forhånd
   (K-SKJ-8); en test følger importtreet fra inngangen og hver side og
   feiler på en statisk import av personalkoden.
-- **Fanene** står i `src/personal/faner.tsx`, én oppføring per fane, med
-  leddet i adressen (`KALENDERFANER` i `src/domain/rute.ts`,
-  `#/kalender/medarbeidere`) og rollene som ser den, etter rollen
+- **Fanene** står i `PERSONALSIDER` i `src/personaltilgang.ts`, én
+  oppføring per side med leddet i adressen (`PERSONALFANER` i
+  `src/domain/rute.ts`, `#/personal/medarbeidere`), navnet, ikonet og
+  handlingen som kreves; `src/personal/faner.tsx` legger til innholdet.
+  Menyen og fanene bruker den samme lista: menyen spør databasen hvilke
+  handlinger rollen har (`public.personal_kan`), siden personalkoden ikke
+  er hentet der. Rollene som ser en side, etter rollen
   `public.personal_grunnlag` gir: Kalender og Mine vakter for alle,
   Vaktfordeling og Medarbeidere for vaktplanansvarlige og lokale
   administratorer, og Regler for lokale administratorer. En fane rollen ikke
   har, blir kalenderen.
-  `#/kalender/dag/<dato>` (P5) er selve kalenderen åpnet på dagen i
-  dagsvisningen; adressen skrives om til `#/kalender` når dagen er åpnet,
+  `#/personal/kalender/dag/<dato>` (P5) er selve kalenderen åpnet på dagen i
+  dagsvisningen; adressen skrives om til `#/personal/kalender` når dagen er åpnet,
   og visningen brukeren har lagret, endres ikke før hen velger en annen.
 - **Regler** (P4e, forenklet i P7c, #672, `src/personal/regler/`, etter
   prototypens `RulesPage.tsx`): én generell motor, men en enkel og
@@ -1626,11 +1645,11 @@ bindende detaljspesifikasjon.
 - **Mine vakter** (P5, `src/personal/mine/`): egne kommende vakter og
   oppgaver (statusene i gruppen til stede) i den publiserte planen, fra i
   dag og et år fram, hentet og holdt fersk som Dagen i dag. På forsiden de
-  tre neste med «Alle mine vakter», også når det neste året er tomt; i fanen `#/kalender/mine` uke for uke,
+  tre neste med «Alle mine vakter», også når det neste året er tomt; i fanen `#/personal/mine-vakter` uke for uke,
   med «Til og med <dato>» og «Vis et år til», så alle kommende kan nås, også
   oppgaver langt etter publisert plan. Fanen henter sidens grunnlag på nytt
   når noe utenfor planen kan være endret, så tilgangen til fanen følger med.
-  Hver rad lenker til `#/kalender/dag/<dato>`. Fanen viser bare egne vakter:
+  Hver rad lenker til `#/personal/kalender/dag/<dato>`. Fanen viser bare egne vakter:
   vakttallene for alle kollegene (A-BEL-06) er tatt bort etter Peders
   beslutning 2.12.2026 (#687), siden oversikten hører til vaktplanansvarlig
   og administrator, som har vaktbelastningen. Under lista står «Varsler på
@@ -1684,7 +1703,8 @@ samme dag til sju dager før. Til avklaringen i §3.4 viser påminnelsen verken
 oppgaven eller dagen, og endringsvarselet er alltid nøytralt. Fra #805
 (8.12.2026) viser enheten Personals egen tittel og tekst, og et trykk åpner
 adressen serveren lager, med dagen og fagmiljøet
-(`#/kalender/dag/<dato>/<fagmiljø-ID>`, med tilbud om bytte), men bare når
+(`#/kalender/dag/<dato>/<fagmiljø-ID>`, som appen skriver om til
+`#/personal/kalender/dag/…`, med tilbud om bytte), men bare når
 enheten er bundet til mottakeren; ellers den faste teksten «Nanomol: Du har
 et nytt varsel» og bare Kalender (docs/chatvarsler.md, «Hva varselet
 viser»). Oppgave og dag kommer fortsatt bare med `personal.varselinnhold`

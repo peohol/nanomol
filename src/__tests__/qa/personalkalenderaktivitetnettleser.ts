@@ -139,7 +139,7 @@ try {
   await visSomKollega(admin, ALMA)
 
   await gpunkt('KA1 dagen: seksjonen under medarbeiderne, med beskrivelsen og «Ny aktivitet», også i fortiden', async () => {
-    await tilKalenderen(admin, `#/kalender/dag/${TIR}`)
+    await tilKalenderen(admin, `#/personal/kalender/dag/${TIR}`)
     const seksjon = admin.getByRole('region', { name: /^Aktiviteter/ })
     await innen(15_000, 'seksjonen', () => seksjon.getByText('QA Fagmøte').isVisible())
     const rekke = await admin.evaluate(() => {
@@ -152,13 +152,13 @@ try {
     krev(await seksjon.getByText('Andre linje med mer tekst.', { exact: false }).isVisible(), 'beskrivelsen vises ikke')
     krev(await seksjon.getByRole('button', { name: 'Ny aktivitet' }).isVisible(), '«Ny aktivitet» mangler')
     await bilde(admin, 'ka1-dag')
-    await tilKalenderen(admin, `#/kalender/dag/${addDays(I_DAG, -1)}`)
+    await tilKalenderen(admin, `#/personal/kalender/dag/${addDays(I_DAG, -1)}`)
     await innen(10_000, 'seksjonen i går', () => admin.getByRole('region', { name: /^Aktiviteter/ }).isVisible())
     krev(await admin.getByRole('region', { name: /^Aktiviteter/ }).getByRole('button', { name: 'Ny aktivitet' }).isVisible(), '«Ny aktivitet» mangler i fortiden')
   })
 
   await gpunkt('KA2 uka: radhodet, pillene, indikatorene, «+», boblen og dagslista', async () => {
-    await tilKalenderen(admin, `#/kalender/dag/${TIR}`)
+    await tilKalenderen(admin, `#/personal/kalender/dag/${TIR}`)
     await admin.keyboard.press('u')
     await innen(10_000, 'raden i uka', () => admin.locator('tr.kalakt--rad').getByText('QA Fagmøte').isVisible())
     // Ikonet og ordet på én linje.
@@ -297,7 +297,7 @@ try {
   })
 
   await gpunkt('KA5 større skrift: uka komprimerer tidligere, ingenting flyter over', async () => {
-    await tilKalenderen(admin, `#/kalender/dag/${TIR}`)
+    await tilKalenderen(admin, `#/personal/kalender/dag/${TIR}`)
     await admin.keyboard.press('u')
     await innen(10_000, 'raden i uka', () => admin.locator('tr.kalakt--rad').isVisible())
     await admin.evaluate(() => (document.documentElement.style.fontSize = '150%'))
@@ -315,7 +315,7 @@ try {
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     try {
       await mobil.emulateMedia({ colorScheme: 'dark' })
-      await tilKalenderen(mobil, `#/kalender/dag/${TOR}`)
+      await tilKalenderen(mobil, `#/personal/kalender/dag/${TOR}`)
       await innen(15_000, 'dagen', () => mobil.getByRole('region', { name: /^Aktiviteter/ }).getByText('QA Lunsj').isVisible())
       await bilde(mobil, 'ka6-dag-smal-mork')
       await mobil.keyboard.press('m')
@@ -341,7 +341,7 @@ try {
   await gpunkt('KA7 funksjonen av: ingen aktivitetsflate, og måneden har bare «+» for status', async () => {
     settBryter('av')
     try {
-      await tilKalenderen(admin, `#/kalender/dag/${TOR}`)
+      await tilKalenderen(admin, `#/personal/kalender/dag/${TOR}`)
       await admin.keyboard.press('m')
       await innen(10_000, 'måneden', () => admin.locator('.maned').isVisible())
       await vent(1_500)

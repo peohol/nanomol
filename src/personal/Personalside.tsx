@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { harFunksjon, useRettigheter, type Fagmiljoreferanse } from '../auth/rettigheter'
 import { Button } from '../components/Button'
-import { useFanetittel } from '../components/grupper/gruppedeler'
+import { Tilbakelenke, useFanetittel } from '../components/grupper/gruppedeler'
 import { Lukkeknapp } from '../components/Lukkeknapp'
 import { ToppmenyInnhold } from '../components/toppmeny/Toppmenykilde'
-import { kalenderadresse, type Kalenderfane, type Rute } from '../domain/rute'
+import { can } from '@delt/personal/permissions'
+import { personaladresse, type Personalfane, type Rute } from '../domain/rute'
 import { useLukkMedEscape } from '../hooks/useLukkMedEscape'
+import { meldPersonalhandlinger } from '../personaltilgang'
 import { fanerFor } from './faner'
+import { useSisteSide } from './husk'
 import { KIkon } from './kalender/deler'
 import type { Personalgrunnlag } from './grunnlag'
 import { useGrunnlag } from './lagretGrunnlag'
@@ -19,8 +22,12 @@ import '../styles/grupper.css'
 import './personal.css'
 
 /**
- * Personalkalenderen (`#/kalender`, docs/personal.md §8.8): fanene rollen
- * ser (`faner.tsx`) og den valgte fanen. Fagmiljøet står i toppmenyen
+ * Personal (`#/personal/<side>`, docs/personal.md §8.8): fanene rollen ser
+ * (`faner.tsx`) og den valgte fanen. Uten side i adressen (`#/personal`)
+ * åpnes siden brukeren sist var på i fagmiljøet, eller kalenderen (#925); en
+ * side rollen ikke ser, er kalenderen. Et bytte av fane skriver adressen om
+ * uten en ny oppføring i historikken, så Personal er ett sted: tilbake, og
+ * «Tilbake til …» øverst, går dit brukeren kom fra før Personal. Fagmiljøet står i toppmenyen
  * (`Fagmiljomeny`), ikke øverst på siden. Vises bare for den som
  * har personalfunksjonen i fagmiljøet hen arbeider i (`src/personaltilgang.ts`);
  * rollen kommer fra databasen. Svarer databasen at kalenderen ikke finnes —
@@ -49,8 +56,8 @@ export function Personalside({
   onFinnesIkke,
 }: {
   fagmiljo: Fagmiljoreferanse
-  fane?: Kalenderfane
-  /** Dagen kalenderen åpner på i dagsvisningen (`#/kalender/dag/…`, fra forsiden og «Mine vakter»). */
+  fane?: Personalfane
+  /** Dagen kalenderen åpner på i dagsvisningen (`#/personal/kalender/dag/…`, fra forsiden og «Mine vakter»). */
   dag?: string
   onGaaTil: (rute: Rute, valg?: { erstatt?: boolean }) => void
   onLukk: () => void
@@ -106,7 +113,7 @@ function Kalenderflate({
   onLukk,
 }: {
   fagmiljo: Fagmiljoreferanse
-  fane?: Kalenderfane
+  fane?: Personalfane
   dag?: string
   /** `null` til grunnlaget er hentet, eller når det ikke kunne hentes (`feil`). */
   grunnlag: Personalgrunnlag | null
@@ -177,15 +184,31 @@ function Kalenderflate({
   const har = useCallback((funksjon: string) => harFunksjon(rettigheter, funksjon, fagmiljo.id), [rettigheter, fagmiljo.id])
   const faner = grunnlag && !laas ? fanerFor(grunnlag.rolle, har) : []
   const valgt = faner.find((f) => f.id === fane)
-  // En fane rollen ikke ser, er selve kalenderen, og adressen skrives om til den.
-  const ikkeForRollen = grunnlag !== null && !laas && fane !== undefined && !valgt
+  const [sisteSide, huskSide] = useSisteSide<Personalfane>(fagmiljo.id)
+  // Uten side i adressen: siden brukeren sist var på, når rollen fortsatt ser den. En side rollen ikke ser, er
+  // kalenderen. Den vises med en gang, og adressen skrives om til den uten en ny oppføring i historikken.
+  const vist = valgt ?? (fane === undefined ? faner.find((f) => f.id === sisteSide()) : undefined) ?? faner[0]
+  const omTil = grunnlag !== null && !laas && !valgt && vist ? vist.id : null
   useEffect(() => {
-    if (ikkeForRollen) onGaaTil({ side: 'kalender' }, { erstatt: true })
-  }, [ikkeForRollen, onGaaTil])
-  const vist = valgt ?? faner[0]
+    if (omTil) onGaaTil({ side: 'personal', fane: omTil }, { erstatt: true })
+  }, [omTil, onGaaTil])
+  useEffect(() => {
+    if (vist) huskSide(vist.id)
+  }, [vist, huskSide])
+  // Menyen under «Personal» viser de samme sidene som fanerekken, med rollen siden bygger på.
+  const rolle = grunnlag && !laas ? grunnlag.rolle : null
+  useEffect(() => {
+    if (rolle) meldPersonalhandlinger(fagmiljo.id, (h) => can(rolle, h))
+  }, [rolle, fagmiljo.id])
   const medFaner = faner.length > 1
   // Dagen er åpnet i kalenderen: adressen blir kalenderens, så den ikke åpner dagen igjen ved neste besøk.
-  const dagApnet = useCallback(() => onGaaTil({ side: 'kalender' }, { erstatt: true }), [onGaaTil])
+  const dagApnet = useCallback(() => onGaaTil({ side: 'personal', fane: 'kalender' }, { erstatt: true }), [onGaaTil])
+  /** Et vanlig klikk på en fane bytter side uten en ny oppføring i historikken; med en modifikator åpnes den et annet sted. */
+  const byttFane = (id: Personalfane) => (e: MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    onGaaTil({ side: 'personal', fane: id }, { erstatt: true })
+  }
 
   return (
     <section className="gruppeside personalside" aria-labelledby={overskrift} aria-busy={!grunnlag && !feil}>
@@ -197,13 +220,16 @@ function Kalenderflate({
         <h1 id={overskrift} className="kun-skjermleser" tabIndex={-1}>
           Kalender
         </h1>
-        {grunnlag && <VisSom simulering={bekreftet ?? lesSimulering(grunnlag)} medarbeidere={syntetiske} last={laas !== null} onVelg={velgVisSom} />}
+        {/* Tilbake dit brukeren kom fra før Personal, som på de andre sidene (#925); «Vis som» i motsatt hjørne. */}
+        <Tilbakelenke reserve="forsiden" onTilbake={onLukk}>
+          {grunnlag && <VisSom simulering={bekreftet ?? lesSimulering(grunnlag)} medarbeidere={syntetiske} last={laas !== null} onVelg={velgVisSom} />}
+        </Tilbakelenke>
         {medFaner && (
           <nav aria-label="Kalender" className="kalenderfaner">
             <ul className="kalenderfaner__liste">
               {faner.map((f) => (
-                <li key={f.id ?? ''}>
-                  <a className="kalenderfane" href={kalenderadresse(f.id)} aria-current={f === vist ? 'page' : undefined} data-ih="">
+                <li key={f.id}>
+                  <a className="kalenderfane" href={personaladresse(f.id)} onClick={byttFane(f.id)} aria-current={f === vist ? 'page' : undefined} data-ih="">
                     <KIkon navn={f.ikon} storrelse="ui" />
                     {f.navn}
                   </a>
@@ -242,7 +268,7 @@ function Kalenderflate({
           </div>
         </div>
       )}
-      {grunnlag && vist && <vist.Innhold fagmiljo={fagmiljo} grunnlag={grunnlag} hentPaNytt={hentForFane} {...(dag && !vist.id ? { dag, dagApnet } : {})} />}
+      {grunnlag && vist && <vist.Innhold fagmiljo={fagmiljo} grunnlag={grunnlag} hentPaNytt={hentForFane} {...(dag && vist.id === 'kalender' ? { dag, dagApnet } : {})} />}
     </section>
   )
 }

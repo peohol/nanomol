@@ -73,7 +73,7 @@ const VISNINGSROT = { d: '.dagvisning', u: '.rutenett--uke', m: '.maned', l: '.r
 
 /** Visningen fra dagsvisningen på datoen (adressen), så tasten (D, U, M, L). */
 async function tilVisning(side: Side, tast: keyof typeof VISNINGSROT, dato = I_DAG) {
-  await tilKalenderen(side, `#/kalender/dag/${dato}`)
+  await tilKalenderen(side, `#/personal/kalender/dag/${dato}`)
   await side.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await side.keyboard.press(tast)
   await innen(15_000, 'visningen', async () => (await side.locator(`.kalender ${VISNINGSROT[tast]}`).count()) > 0)
@@ -429,7 +429,7 @@ try {
     await admin.keyboard.press('Escape')
     await innen(2_000, 'fullsidevisningen avsluttet med Escape', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
     await vent(300)
-    krev(admin.url().includes('#/kalender'), `Escape gikk videre fra kalenderen (${admin.url()})`)
+    krev(admin.url().includes('#/personal/kalender'), `Escape gikk videre fra kalenderen (${admin.url()})`)
     await admin.keyboard.press('f')
     await innen(5_000, 'F igjen', async () => (await admin.locator('.kalender[data-fullside]').count()) > 0)
     await admin.keyboard.press('f')

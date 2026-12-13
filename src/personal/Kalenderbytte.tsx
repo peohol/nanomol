@@ -10,7 +10,7 @@ import './personal.css'
 
 /**
  * Et varsel fra kalenderen i et annet fagmiljø enn det brukeren arbeider i
- * (P6, `#/kalender/dag/<dato>/<fagmiljø>`): kalenderen i det andre fagmiljøet
+ * (P6, `#/personal/kalender/dag/<dato>/<fagmiljø>`): kalenderen i det andre fagmiljøet
  * vises først når brukeren har byttet til det. Byttet går gjennom databasen
  * som ellers (`useFagmiljobytte`), og kalenderen der hentes etterpå med
  * tilgangskontrollen for det fagmiljøet. Etter byttet viser den samme

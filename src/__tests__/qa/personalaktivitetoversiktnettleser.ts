@@ -118,7 +118,7 @@ const oppforing = (side: Side, tittel: string, i: Side = side) =>
  * standard).
  */
 async function tilFanen(side: Side, vent = true) {
-  await side.goto(`${miljo.url}/#/kalender/aktiviteter`)
+  await side.goto(`${miljo.url}/#/personal/aktiviteter`)
   await innen(15_000, 'fanen', () => side.getByRole('tab', { name: 'Mine' }).isVisible())
   if (!vent) return
   await innen(15_000, 'periodevalget', () => side.getByRole('slider', { name: 'Vis', exact: true }).isVisible())
@@ -325,7 +325,7 @@ try {
   })
 
   await punkt('AO8 periodene: uke, fire uker og resten av året, Forrige/Neste/«I dag», dagene og tiden foran kortet (#793)', async () => {
-    await admin.goto(`${miljo.url}/#/kalender/aktiviteter`)
+    await admin.goto(`${miljo.url}/#/personal/aktiviteter`)
     const tittel = admin.locator('.aktiviteter .kal__tittel')
     await innen(15_000, 'uka', async () => /^Uke \d+/.test(await tittel.innerText()))
     krev((await valgtPa(admin, 'Vis')) === 'Uke', 'uka er standard')

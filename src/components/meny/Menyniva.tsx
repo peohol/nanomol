@@ -1,5 +1,6 @@
 import { useId, type MouseEvent } from 'react'
 import { Bryter } from '../Bryter'
+import { erstattAdressen } from '../../hooks/useRute'
 import { Ikon } from '../ikon/Ikon'
 import { Markorlinjer } from '../markor/Markor'
 import { gjeldendeUnder, markeringerVed, type Menyavsnitt, type Menypunkt, type Menyniva as Niva } from './menytre'
@@ -140,7 +141,18 @@ function Menyvalg({ punkt: p, onInn, onLenke }: { punkt: Menypunkt } & Pick<Meny
 
   if (p.adresse)
     return (
-      <a {...felles} href={p.adresse} onClick={(e) => iSammeFane(e) && onLenke()}>
+      <a
+        {...felles}
+        href={p.adresse}
+        onClick={(e) => {
+          if (!iSammeFane(e)) return
+          if (p.erstatt) {
+            e.preventDefault()
+            erstattAdressen(p.adresse!)
+          }
+          onLenke()
+        }}
+      >
         {innhold}
       </a>
     )

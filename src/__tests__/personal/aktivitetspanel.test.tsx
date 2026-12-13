@@ -21,6 +21,7 @@ import { addDays } from '@delt/personal/dates'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import { avsluttMedlemskap } from '../hjelp/persongalleri'
 import { byggPersonaldatabase, syntetiskFagmiljo, type Personaldatabase } from './database'
+import { nullstillMellomlageret } from '../hjelp/mellomlager'
 
 const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
@@ -108,9 +109,10 @@ beforeAll(async () => {
   await opprett(aktivitet({ tittel: 'I morgen', start: addDays(iDag, 1) }))
 }, 120_000)
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
   t.kall.length = 0
+  await nullstillMellomlageret()
 })
 afterAll(async () => {
   await p?.db.close()
@@ -127,7 +129,7 @@ describe('panelene for de felles aktivitetene (#701, A-AKT-06)', () => {
     // En aktivitet for andre gir verken rad eller telling; i morgen står ikke.
     expect(within(kort).queryByText('Bare for Ola')).toBeNull()
     expect(within(kort).queryByText('I morgen')).toBeNull()
-    expect(within(kort).getByRole('link', { name: /Alle aktiviteter/ }).getAttribute('href')).toBe('#/kalender/aktiviteter')
+    expect(within(kort).getByRole('link', { name: /Alle aktiviteter/ }).getAttribute('href')).toBe('#/personal/aktiviteter')
   })
 
   it('radene har beskrivelsen og tiden i dag; flere enn tre gir lenken med antallet (§10.2)', async () => {
@@ -145,7 +147,7 @@ describe('panelene for de felles aktivitetene (#701, A-AKT-06)', () => {
       // Høyst tre rader; lenken sier hvor mange flere det er i dag.
       expect(within(kort).getAllByRole('listitem').length).toBe(3)
       expect(within(kort).queryByText('Sent møte')).toBeNull()
-      expect(within(kort).getByRole('link', { name: 'Alle aktiviteter (1 til i dag)' }).getAttribute('href')).toBe('#/kalender/aktiviteter')
+      expect(within(kort).getByRole('link', { name: 'Alle aktiviteter (1 til i dag)' }).getAttribute('href')).toBe('#/personal/aktiviteter')
     } finally {
       for (const svar of ekstra as { serier: { id: string; revisjon: number }[] }[])
         await p.kall(k.Ada, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q.id, svar.serier[0]!.id, svar.serier[0]!.revisjon, 'hele', null])

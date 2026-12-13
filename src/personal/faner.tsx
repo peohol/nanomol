@@ -1,8 +1,9 @@
 /**
- * Fanene i personalkalenderen (`#/kalender`, docs/personal.md §8.8), i den
- * rekkefølgen de står. En ny fane er én oppføring her og ett ledd i
- * `KALENDERFANER` (`src/domain/rute.ts`); siden, adressen og fanelista følger
- * av den.
+ * Fanene i Personal (`#/personal/<side>`, docs/personal.md §8.8), i den
+ * rekkefølgen de står. Sidene, navnene, ikonene og hvem som ser dem, står i
+ * `PERSONALSIDER` (`src/personaltilgang.ts`), som menyen under «Personal»
+ * også bygger på; her kommer innholdet til. En ny side er én oppføring der,
+ * ett ledd i `PERSONALFANER` (`src/domain/rute.ts`) og innholdet her.
  *
  * `vis` sier hvilke roller som ser fanen, etter rollen databasen gir
  * (`personal.kan`), og hvilke funksjoner den krever i fagmiljøet utover
@@ -14,10 +15,10 @@ import type { ComponentType } from 'react'
 import { can } from '@delt/personal/permissions'
 import type { IsoDate, Role } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../auth/rettigheter'
-import type { Kalenderfane } from '../domain/rute'
+import type { Personalfane } from '../domain/rute'
+import { PERSONALSIDER, type Personalsidedefinisjon } from '../personaltilgang'
 import type { Personalgrunnlag } from './grunnlag'
 import type { Kikonnavn } from './kalender/deler'
-import { AKTIVITETSFUNKSJON } from './aktiviteter/api'
 import { Aktiviteterside } from './aktiviteter/Aktiviteterside'
 import { Kalenderside } from './kalender/Kalender'
 import { Vaktfordelingside } from './kalender/Vaktfordeling'
@@ -39,30 +40,29 @@ export interface Faneinnhold {
 /** Om den innloggede har funksjonen i fagmiljøet kalenderen gjelder. */
 export type Harfunksjon = (funksjon: string) => boolean
 
-export interface Kalenderfanedefinisjon {
-  /** Leddet i adressen; `undefined` for selve kalenderen (`#/kalender`). */
-  id: Kalenderfane | undefined
-  navn: string
-  /** Ikonet foran navnet i fanerekken. */
+export interface Kalenderfanedefinisjon extends Omit<Personalsidedefinisjon, 'ikon'> {
+  /** Ikonet foran navnet i fanerekken; kalenderen har sin egen tegning av kalenderarket. */
   ikon: Kikonnavn
   vis: (rolle: Role, har: Harfunksjon) => boolean
   Innhold: ComponentType<Faneinnhold>
 }
 
-export const KALENDERFANEDEFINISJONER: readonly Kalenderfanedefinisjon[] = [
-  { id: undefined, navn: 'Kalender', ikon: 'kalender', vis: (rolle) => can(rolle, 'view'), Innhold: Kalenderside },
-  { id: 'mine', navn: 'Mine vakter', ikon: 'minevakter', vis: (rolle) => can(rolle, 'view'), Innhold: Minevakterside },
-  {
-    id: 'aktiviteter',
-    navn: 'Aktiviteter',
-    ikon: 'aktiviteter',
-    vis: (rolle, har) => can(rolle, 'createActivity') && har(AKTIVITETSFUNKSJON),
-    Innhold: Aktiviteterside,
-  },
-  { id: 'vaktfordeling', navn: 'Vaktfordeling', ikon: 'vaktfordeling', vis: (rolle) => can(rolle, 'editCalendar'), Innhold: Vaktfordelingside },
-  { id: 'medarbeidere', navn: 'Medarbeidere', ikon: 'grupper', vis: (rolle) => can(rolle, 'editPeople'), Innhold: Medarbeidere },
-  { id: 'regler', navn: 'Regler', ikon: 'regler', vis: (rolle) => can(rolle, 'editRules'), Innhold: Regler },
-]
+/** Innholdet på hver side. */
+const INNHOLD: Readonly<Record<Personalfane, ComponentType<Faneinnhold>>> = {
+  kalender: Kalenderside,
+  'mine-vakter': Minevakterside,
+  aktiviteter: Aktiviteterside,
+  vaktfordeling: Vaktfordelingside,
+  medarbeidere: Medarbeidere,
+  regler: Regler,
+}
+
+export const KALENDERFANEDEFINISJONER: readonly Kalenderfanedefinisjon[] = PERSONALSIDER.map((side) => ({
+  ...side,
+  // `can` tar handlingene i kalenderen, så typen holder navnene i `Sidehandling` like dem.
+  vis: (rolle: Role, har: Harfunksjon) => can(rolle, side.krever) && (!side.funksjon || har(side.funksjon)),
+  Innhold: INNHOLD[side.id],
+}))
 
 /** Fanene rollen ser, med funksjonene den innloggede har. Selve kalenderen ser alle som ser siden. */
 export const fanerFor = (rolle: Role, har: Harfunksjon = () => false) => KALENDERFANEDEFINISJONER.filter((f) => f.vis(rolle, har))

@@ -62,7 +62,7 @@ const dialog = (side: Side, navn: RegExp | string) => side.getByRole('dialog', {
 
 /** Åpner QA-aktiviteten fra dagsvisningen og gir vinduet. */
 async function apneFraDagen(side: Side, tittel = QA, trykk = false) {
-  await tilKalenderen(side, `#/kalender/dag/${TIR}`)
+  await tilKalenderen(side, `#/personal/kalender/dag/${TIR}`)
   const brikke = side.locator('.kalakt--dag .aktivitetsrad', { hasText: tittel })
   await innen(15_000, 'aktiviteten i dagen', () => brikke.isVisible())
   await (trykk ? brikke.tap() : brikke.click())
@@ -109,7 +109,7 @@ try {
   await gpunkt('AT1 «som» Alma (kollega): en ny aktivitet, med Alma som eier', async () => {
     await tilKalenderen(admin)
     await visSomKollega(admin, ALMA)
-    await admin.goto(`${miljo.url}/#/kalender/aktiviteter`)
+    await admin.goto(`${miljo.url}/#/personal/aktiviteter`)
     await innen(15_000, 'fanen', () => admin.getByRole('tab', { name: 'Mine' }).isVisible())
     await admin.getByRole('button', { name: 'Ny aktivitet' }).first().click()
     const d = dialog(admin, 'Ny aktivitet')
@@ -129,7 +129,7 @@ try {
     await krevLesevisning(d)
     await bilde(admin, 'at2-jonas-lesevisning')
     await d.getByRole('button', { name: /Lukk/ }).first().click()
-    await admin.goto(`${miljo.url}/#/kalender/aktiviteter`)
+    await admin.goto(`${miljo.url}/#/personal/aktiviteter`)
     const fane = admin.getByRole('tab', { name: 'Administrer' })
     await innen(15_000, 'fanen Administrer', () => fane.isVisible())
     await fane.click()

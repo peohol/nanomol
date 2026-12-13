@@ -108,7 +108,7 @@ try {
 
   await punkt('T3 kalenderen: uten fagmiljønavn, like tett under toppmenyen som forsiden', async () => {
     paa(admin)
-    await admin.evaluate(() => (window.location.hash = '#/kalender'))
+    await admin.evaluate(() => (window.location.hash = '#/personal/kalender'))
     await innen(20_000, 'kalenderen', async () => (await admin.locator('.personalside .gruppeside__hode').count()) > 0)
     const hode: string = await admin.locator('.personalside .gruppeside__hode').innerText()
     krev(!hode.includes(SANDKASSE), `«${SANDKASSE}» står over kalenderen`)
@@ -139,7 +139,7 @@ try {
         await mobil.getByRole('button', { name: FAGMILJOKNAPP }).click()
         await bilde(mobil, 't4-meny-apen-390-moerkt')
         await mobil.keyboard.press('Escape')
-        await mobil.evaluate(() => (window.location.hash = '#/kalender'))
+        await mobil.evaluate(() => (window.location.hash = '#/personal/kalender'))
         await innen(20_000, 'kalenderen', async () => (await mobil.locator('.personalside .gruppeside__hode').count()) > 0)
         krev(!(await sidelengs(mobil)), 'kalenderen ruller sidelengs')
         await bilde(mobil, 't4-kalender-390-moerkt')
