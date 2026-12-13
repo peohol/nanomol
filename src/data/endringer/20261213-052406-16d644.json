@@ -1,0 +1,19 @@
+{
+  "id": "20261213-052406-16d644",
+  "semver": "patch",
+  "opprettet": "2026-12-13T05:24:06Z",
+  "sammendrag": "Lukk og Esc går ett steg opp, mens nettleserens tilbakeknapp går til forrige side",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "hele appen"
+  ],
+  "punkter": [
+    "Lukk (×) og Esc tar deg nå ett steg opp: fra en fagside til søket, stoffregisteret eller forsiden du åpnet den fra, fra en versjon av en fagside til fagsiden, fra et verktøy til verktøyoversikten og fra en gruppe til gruppeoversikten. Har du gått fra én fagside til en annen, går du ikke tilbake til den første.",
+    "Sider du åpner over fortolkningen, lukkes fortsatt tilbake til fortolkningen, der du var.",
+    "Nettleserens tilbakeknapp (og tilbake på Android) tar deg til siden du sist var på, også etter at du har lukket en side.",
+    "«Tilbake til …» øverst på gruppesidene går samme vei som Lukk."
+  ]
+}

@@ -33,7 +33,7 @@ export type Utgavesideprops = Pick<StoffsideProps, 'register'> & {
   /** Går til en annen side i appen. */
   onGaaTil: (rute: Rute) => void
   /**
-   * Lukker siden: tilbake dit brukeren kom fra i appen, ellers til forsiden
+   * Lukker siden: ett steg opp, til fagsiden eller dit brukeren kom fra
    * (`docs/navigasjon.md`). «Til fagsiden» er en egen handling.
    */
   onLukk: () => void

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { malFraAdresse, type Lenkemal } from '../direktelenker/mal'
 import type { Analyttkatalog } from '../domain/analyttkatalog'
+import { oppAdresse, standardsti, stiTil } from '../domain/hierarki'
 import { adresse, FORSIDE, kanoniskAdresse, lesRute, sammeRute, type Rute } from '../domain/rute'
 import { STOFFREGISTER, type Stoffregister } from '../domain/stoffregister'
 import { stoppNavigasjon } from './navigasjonsvakt'
@@ -56,32 +57,91 @@ function plass(): number | undefined {
 /** Plassen til oppføringen appen sist viste. */
 let gjeldendePlass = 0
 
-/** Tilstanden i historikken med inngangsveien `fra` og plassen `nr`, og det andre som sto der. */
-function medInngangsvei(fra: string | null, nr: number): Record<string, unknown> {
+/**
+ * Nøkkelen for sidene over oppføringen i hierarkiet, etter veien brukeren
+ * gikk (`domain/hierarki.ts`): adressene fra forsiden og ned. Lukk og Escape
+ * går til den nederste av dem ({@link gaaOpp}).
+ */
+const STI = 'ousfarSti'
+
+/** Sidene over oppføringen som står nå, eller `undefined` når appen ikke har merket den. */
+function lagretSti(): string[] | undefined {
   const tilstand: unknown = window.history.state
-  return { ...(tilstand && typeof tilstand === 'object' ? tilstand : {}), [INNGANGSVEI]: fra, [PLASS]: nr }
+  const sti = tilstand && typeof tilstand === 'object' ? (tilstand as Record<string, unknown>)[STI] : undefined
+  return Array.isArray(sti) && sti.every((a) => typeof a === 'string') ? sti : undefined
+}
+
+/** Sidene over oppføringen appen sist viste. */
+let gjeldendeSti: string[] = []
+
+/**
+ * Tilstanden i historikken med inngangsveien `fra`, plassen `nr` og sidene
+ * over i hierarkiet, og det andre som sto der.
+ */
+function medInngangsvei(fra: string | null, nr: number, sti: string[]): Record<string, unknown> {
+  const tilstand: unknown = window.history.state
+  return { ...(tilstand && typeof tilstand === 'object' ? tilstand : {}), [INNGANGSVEI]: fra, [PLASS]: nr, [STI]: sti }
 }
 
 /**
- * Merker oppføringen som står nå med inngangsveien og plassen, om den ikke
- * alt har dem. En ny oppføring står rett etter den appen sist viste.
+ * Sidene over oppføringen som står nå: de som er lagret ved den, eller for en
+ * oppføring fra før appen lagret dem, siden brukeren kom fra (når den kan
+ * stå over) og standardplassen.
  */
-function merk(fra: string | null, nr: number): void {
+function stiNaa(rute: Rute): string[] {
+  const lagret = lagretSti()
+  if (lagret) return lagret
+  const fra = inngangsvei()
+  return fra ? stiTil(rute, [...standardsti(lesRute(fra)), fra]) : standardsti(rute)
+}
+
+/**
+ * Merker oppføringen som står nå med inngangsveien, plassen og sidene over
+ * den, om den ikke alt har dem. En ny oppføring står rett etter den appen
+ * sist viste, og `sti` er sidene over den.
+ */
+function merk(fra: string | null, nr: number, sti: () => string[]): void {
   const vei = inngangsvei()
   const naa = plass()
-  if (vei === undefined || naa === undefined) window.history.replaceState(medInngangsvei(vei === undefined ? fra : vei, naa ?? nr), '')
+  const lagret = lagretSti()
+  if (vei === undefined || naa === undefined || lagret === undefined) {
+    // En oppføring appen har sett før, får sidene over seg etter sin egen inngangsvei.
+    const over = lagret ?? (vei === undefined ? sti() : stiNaa(lesRute(window.location.hash)))
+    window.history.replaceState(medInngangsvei(vei === undefined ? fra : vei, naa ?? nr, over), '')
+  }
   gjeldendePlass = plass() ?? nr
+  gjeldendeSti = lagretSti() ?? []
 }
 
 /**
- * Går tilbake dit brukeren kom fra i appen, som `tilbake` fra {@link useRute},
- * eller til `reserve` (en adresse) når siden ble åpnet direkte. For det som
- * lukkes utenfor `App`, som en arbeidsflate i en gruppe, der reserven er
- * gruppen og ikke forsiden.
+ * Lukk og Escape: ett steg opp i hierarkiet fra siden som står
+ * (`domain/hierarki.ts`), langs veien brukeren gikk, uansett hvilken side hen
+ * sist var på. Nettleserens tilbakeknapp følger derimot historikken.
+ *
+ * Er siden over den samme som brukeren kom fra, går appen ett steg tilbake i
+ * historikken, så den ikke fylles med de samme sidene om igjen. Ellers legges
+ * siden over i historikken som en ny oppføring, så tilbakeknappen fortsatt går
+ * til siden som ble lukket. Begge går gjennom vakten mot ulagret arbeid
+ * (`navigasjonsvakt.ts`), som en lenke.
  */
-export function tilbakeTil(reserve: string): void {
-  if (inngangsvei()) window.history.back()
-  else erstattAdressen(reserve)
+export function gaaOpp(rute: Rute = lesRute(window.location.hash)): void {
+  const opp = oppAdresse(rute, stiNaa(rute))
+  if (inngangsvei() === opp.adresse) {
+    window.history.back()
+    return
+  }
+  // `useRute` ser den nye oppføringen ett steg fram, som en lenke, og spør vakten.
+  window.history.pushState(
+    { [INNGANGSVEI]: window.location.hash || adresse(FORSIDE), [PLASS]: gjeldendePlass + 1, [STI]: opp.sti },
+    '',
+    opp.adresse,
+  )
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+}
+
+/** Adressen Lukk og Escape går til fra siden som står ({@link gaaOpp}), for «Tilbake til …». */
+export function oppover(rute: Rute = lesRute(window.location.hash)): string {
+  return oppAdresse(rute, stiNaa(rute)).adresse
 }
 
 /**
@@ -100,12 +160,8 @@ export function erstattAdressen(hash: string): void {
 export type Ruteveier = [
   rute: Rute,
   gaaTil: (rute: Rute, valg?: { erstatt?: boolean }) => void,
-  /**
-   * Tilbake dit brukeren kom fra i appen, som nettleserens tilbakeknapp. Ble
-   * siden åpnet direkte, går den til `reserve` (forsiden) og skriver
-   * adressen om, så brukeren aldri sendes ut av appen.
-   */
-  tilbake: (reserve?: Rute) => void,
+  /** Lukk og Escape: ett steg opp i hierarkiet ({@link gaaOpp}). */
+  opp: () => void,
 ]
 
 /**
@@ -126,10 +182,10 @@ export type Ruteveier = [
  * Hver oppføring i historikken husker adressen brukeren kom fra i appen
  * ({@link inngangsvei}). En oppføring appen lager selv, eller som kommer av en
  * lenke i appen, får siden brukeren sto på; den appen ble åpnet på, får
- * ingen. Tilstanden følger oppføringen, så tilbake- og framknappen og en
- * oppdatering av siden bevarer den. `tilbake` går derfor ett steg tilbake i
- * historikken bare når forrige oppføring er en side i appen, og ellers til
- * forsiden.
+ * ingen. Den husker også sidene over seg i hierarkiet, etter veien brukeren
+ * gikk. Tilstanden følger oppføringen, så tilbake- og framknappen og en
+ * oppdatering av siden bevarer den. `opp` (Lukk og Escape) går ett steg opp i
+ * hierarkiet, og sender aldri brukeren ut av appen.
  */
 export function useRute(
   onDirektelenke?: (mal: Lenkemal) => void,
@@ -157,7 +213,7 @@ export function useRute(
     }
     if (!folgLenke()) rettAdressen(tolkning.current)
     // Oppføringen appen ble åpnet på, har ingen side i appen foran seg.
-    merk(null, 0)
+    merk(null, 0, () => standardsti(gjeldende.current))
     /** Plassen appen går tilbake til etter et byttet en vakt stoppet, så den ikke spør igjen. */
     let vender: number | null = null
     /** Byttet brukeren har sagt ja til etter at vakten spurte. */
@@ -184,7 +240,9 @@ export function useRute(
       // En ny oppføring fra en lenke i appen eller adressefeltet: brukeren kom
       // fra siden som sto. En oppføring tilbake- eller framknappen går til, er
       // alt merket og beholder sin.
-      merk(adresse(gjeldende.current), gjeldendePlass + 1)
+      const fra = adresse(gjeldende.current)
+      const kjede = [...gjeldendeSti, fra]
+      merk(fra, gjeldendePlass + 1, () => stiTil(lesRute(window.location.hash, tolkning.current.register, tolkning.current.katalog), kjede))
       if (folgLenke()) return
       rettAdressen(tolkning.current)
       setRute((forrige) => {
@@ -201,20 +259,16 @@ export function useRute(
       if (erstatt) window.history.replaceState(window.history.state, '', adresse(ny))
       else {
         gjeldendePlass += 1
-        window.history.pushState(medInngangsvei(adresse(gjeldende.current), gjeldendePlass), '', adresse(ny))
+        const fra = adresse(gjeldende.current)
+        gjeldendeSti = stiTil(ny, [...gjeldendeSti, fra])
+        window.history.pushState(medInngangsvei(fra, gjeldendePlass, gjeldendeSti), '', adresse(ny))
       }
     }
     gjeldende.current = ny
     setRute((forrige) => (sammeRute(forrige, ny) ? forrige : ny))
   }, [])
 
-  const tilbake = useCallback(
-    (reserve: Rute = FORSIDE) => {
-      if (inngangsvei()) window.history.back()
-      else gaaTil(reserve, { erstatt: true })
-    },
-    [gaaTil],
-  )
+  const opp = useCallback(() => gaaOpp(gjeldende.current), [])
 
-  return [rute, gaaTil, tilbake]
+  return [rute, gaaTil, opp]
 }

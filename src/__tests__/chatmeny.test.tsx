@@ -104,7 +104,7 @@ function App({ start, gaaTilSpion, tilbakeSpion, grupper = GRUPPER, oppdaterGrup
             gaaTilSpion(r, valg)
             setRute(r)
           }}
-          tilbake={() => {
+          opp={() => {
             tilbakeSpion()
             setRute({ side: 'forside' })
           }}

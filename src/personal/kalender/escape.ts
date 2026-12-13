@@ -8,7 +8,7 @@
  *    dialogvinduene, som lukkes av seg selv.
  * 3. `flervalg`: avslutter «Velg flere» og tømmer utvalget, som «Avslutt».
  * 4. `fullside`: går ut av fullsidevisningen (#902).
- * 5. Ellers siden selv (`useLukkMedEscape`): tilbake dit brukeren kom fra.
+ * 5. Ellers siden selv (`useLukkMedEscape`): ett steg opp (docs/navigasjon.md).
  *
  * Den som handler, kaller `preventDefault()`, og lagstakken og siden ser bort
  * fra et trykk som alt er brukt. Lagstakken (`hooks/lagstakk.ts`) er uendret:

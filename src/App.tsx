@@ -111,7 +111,7 @@ import {
   VIST_FORTOLKNING,
   useKeyboard,
 } from './hooks/useKeyboard'
-import { inngangsvei, useRute } from './hooks/useRute'
+import { oppover, useRute } from './hooks/useRute'
 import {
   AnalyttkatalogKilde,
   katalogkildeFor,
@@ -516,7 +516,7 @@ function Arbeidsflate({
   const { register, hentPaNytt: hentStoffsiderPaNytt } = stoffregister
   // En gammel adresse til en analytt fører til fortolkningen, etter katalogen.
   const adressegrunnlag = useMemo(() => ({ register, katalog }), [register, katalog])
-  const [adresserute, gaaTil, tilbake] = useRute(apneFraAdressen, adressegrunnlag)
+  const [adresserute, gaaTil, opp] = useRute(apneFraAdressen, adressegrunnlag)
   // En arbeidsflate i en gruppe (idéene, oppgavene) legger seg over siden den
   // ble åpnet fra; appen viser den siden bak flaten (`components/grupper/arbeidsflate.ts`).
   const flate = arbeidsflate(adresserute)
@@ -539,7 +539,7 @@ function Arbeidsflate({
     setPersonalAvvist(true)
     oppdaterRettigheter()
   }, [oppdaterRettigheter])
-  const fraAdressen = flate ? flatebakgrunn(adresserute, inngangsvei(), adressegrunnlag) : adresserute
+  const fraAdressen = flate ? flatebakgrunn(adresserute, oppover(adresserute), adressegrunnlag) : adresserute
   // Et varsel fra kalenderen i et annet fagmiljø enn det brukeren arbeider i (P6).
   const personalbytte = kalenderbytte(synligeRettigheter, fraAdressen)
   const rute = synligRute(fraAdressen, personal, personalbytte)
@@ -717,15 +717,15 @@ function Arbeidsflate({
   )
 
   /**
-   * Lukker siden som står: tilbake dit brukeren kom fra i appen, eller til
-   * forsiden når siden ble åpnet direkte (`useRute`, «inngangsveien»).
+   * Lukker siden som står: ett steg opp i hierarkiet, langs veien brukeren
+   * gikk (`useRute`, `domain/hierarki.ts`). Nettleserens tilbake følger historikken.
    */
-  const lukkInfoside = useCallback(() => tilbake(), [tilbake])
+  const lukkInfoside = opp
   /** Forsidens hovedhandling: alltid søket, som snarveien i menyen. */
   const apneFortolkning = useCallback(() => gaaTil(fortolkningsrute()), [gaaTil])
   const tilForsiden = useCallback(() => gaaTil(FORSIDE), [gaaTil])
-  /** Redigeringen av en fortolkning går tilbake dit, eller til fortolkningen når den ble åpnet direkte. */
-  const avsluttRedigering = useCallback(() => tilbake(fortolkningsrute(state.analyte?.kode)), [tilbake, state.analyte])
+  /** Redigeringen av en fortolkning går opp til fortolkningen av analytten. */
+  const avsluttRedigering = opp
 
   /**
    * Fortolkningen av en analytt har sin egen adresse (`#/fortolkning/<nøkkel>`),
@@ -1273,7 +1273,7 @@ function Arbeidsflate({
                 <Diskusjonsmeny side={diskusjonsside} emne={diskusjonsemne} sider={sider} />
               </Suspense>
             )}
-            <Chatmeny rute={rute} gaaTil={gaaTil} tilbake={tilbake} />
+            <Chatmeny rute={rute} gaaTil={gaaTil} opp={opp} />
             <Chatvarselvakt brukerId={profil.id} />
             {/* Lenken fra QR-koden når en PC skal logges inn med mobilen (#757). */}
             <Mobilgodkjenningsvakt />

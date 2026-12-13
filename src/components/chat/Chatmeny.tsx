@@ -4,7 +4,7 @@ import { hentInnstilling, lagreSisteValg, lengdeinnstilling } from '../../auth/i
 import { useProfil } from '../../auth/okt'
 import { motpartnavn, sokIDirektesamtaler, ulesteDirekte } from '../../direktemeldinger/modell'
 import { direktemeldingene, useDirekte, type Direktemeldinger } from '../../direktemeldinger/useDirekte'
-import { FORSIDE, gruppeadresse, type Rute, type Samtalenokkel } from '../../domain/rute'
+import { gruppeadresse, type Rute, type Samtalenokkel } from '../../domain/rute'
 import { alleUleste, sokISamtaler, useGruppesamtaler, type Gruppesamtale } from '../../gruppechat/samtaler'
 import { useGruppechat } from '../../gruppechat/useGruppechat'
 import { useGrupper } from '../../grupper/kilde'
@@ -89,11 +89,12 @@ type Oversiktsvisning = 'liste' | 'ny' | 'innstillinger'
 export function Chatmeny({
   rute,
   gaaTil,
-  tilbake,
+  opp,
 }: {
   rute: Rute
   gaaTil: (rute: Rute, valg?: { erstatt?: boolean }) => void
-  tilbake: (reserve?: Rute) => void
+  /** Ut av helsiden, til siden den ligger over (`domain/hierarki.ts`). */
+  opp: () => void
 }) {
   const meg = useProfil()
   const grupper = useGrupper()
@@ -201,19 +202,19 @@ export function Chatmeny({
     else settApen(true)
   }, [setMobilApen, settApen])
 
-  /** Lukkeknappen: helt lukket. Fra helsiden går den også tilbake dit brukeren kom fra. */
+  /** Lukkeknappen: helt lukket. Fra helsiden går den også til siden helsiden ligger over. */
   const lukk = () => {
     settApen(false)
     setMobilApen(false)
     setFokus(false)
-    if (helside) tilbake(FORSIDE)
+    if (helside) opp()
     else flyttFokus('.chatboble')
   }
 
   /** Fra helsiden til siden brukeren kom fra, med menyen åpen på samme samtale. */
   const gjenopprett = () => {
     if (aktivert) apne()
-    tilbake(FORSIDE)
+    opp()
     flyttFokus(vistSamtale ? '.chatsamtale__tilbake' : '.chatpanel__lukk')
   }
 

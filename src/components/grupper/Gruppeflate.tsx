@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type MutableRefObject } from 'react'
 import { gruppeadresse, lesRute } from '../../domain/rute'
-import { tilbakeTil } from '../../hooks/useRute'
+import { gaaOpp } from '../../hooks/useRute'
 import { Bevaringsomrade } from '../../oppdatering/Bevaring'
 import type { Forlat } from '../ideer/useForlatvakt'
 import { Modallag } from '../Modallag'
@@ -32,7 +32,7 @@ export function Gruppeflate({ gruppe, fane, element }: Arbeidsflate) {
   // et steg til.
   const lukk = useCallback(() => {
     const naa = arbeidsflate(lesRute(window.location.hash))
-    if (naa?.gruppe === gruppe && naa.fane === fane) tilbakeTil(gruppeadresse(gruppe))
+    if (naa?.gruppe === gruppe && naa.fane === fane) gaaOpp()
   }, [gruppe, fane])
 
   // Det som kommer utenfra, som et varsel eller en direktelenke, går gjennom den samme vakten.
