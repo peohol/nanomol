@@ -110,15 +110,30 @@ Et valg i lista på flaten erstatter adressen (`erstattAdressen`) og legger
 ingenting i historikken; lukkingen går derfor til samme sted uansett hvor
 mange idéer brukeren har sett på.
 
-## Ulagret arbeid og nettleserens tilbake
+## Ulagret arbeid
 
-Hver oppføring merkes også med sin plass i historikken
-(`history.state.ousfarNr`). Et skjema med ulagrede endringer melder seg som
-navigasjonsvakt (`useNavigasjonsvakt`, `src/hooks/navigasjonsvakt.ts`). Går
-brukeren tilbake eller fram i nettleseren mens en vakt har endringer, setter
-`useRute` adressen tilbake der den sto og lar vakten spørre; forkaster
-brukeren endringene, tas det samme steget igjen. Tilbake, × og Escape går
-gjennom den samme vakten.
+Skjemaene melder seg på én felles vakt mens de står (`useSkjemavakt`,
+`src/hooks/navigasjonsvakt.ts`), med statusen sin: uendret, ulagret eller
+lagrer. Skjemaer som alt vet om de er endret, melder seg på der de vet det:
+`useForlatvakt` (idéer, oppgaver og grupper), redigeringsvinduene på
+fagsidene og i fortolkningsreglene (`Skjemaramme`) og forslagsskjemaet. Et nytt
+skjema med en `Forlatvarsel` melder seg på på samme måte.
+
+- **Fanen lukkes eller lastes på nytt.** Har et påmeldt skjema endringer som
+  ikke er lagret, eller lagrer det, spør nettleseren først. Når appen selv
+  laster på nytt ved en oppdatering, tas det som er skrevet, vare på i stedet
+  (`oppdaterOgTaVare`, [oppdatering.md](oppdatering.md)), og nettleseren
+  spør ikke.
+- **Nettleserens tilbake og fram.** Hver oppføring merkes også med sin plass
+  i historikken (`history.state.ousfarNr`). Et skjema på sin egen adresse
+  melder seg i tillegg som navigasjonsvakt (`useNavigasjonsvakt`). Går
+  brukeren tilbake eller fram i nettleseren mens en vakt har endringer,
+  setter `useRute` adressen tilbake der den sto og lar vakten spørre;
+  forkaster brukeren endringene, tas det samme steget igjen. Tilbake, × og
+  Escape går gjennom den samme vakten.
+- **Økten avsluttes** ved tolvtimersgrensen eller fra en annen fane: det
+  brukeren holdt på med, kommer tilbake når den samme brukeren logger inn
+  igjen ([oppdatering.md](oppdatering.md), «Når økten avsluttes»).
 
 ## Escape: lagstakken
 

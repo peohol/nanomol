@@ -123,3 +123,16 @@ versjonen har lest det. Det hører til brukeren som var logget inn: er en annen
 logget inn når den nye versjonen starter (økten gikk ut, og noen andre logget
 inn i den samme fanen), kastes alt, også hvor langt siden var rullet. Rullingen
 tilbake stopper straks brukeren logger ut eller byttes ut.
+
+### Når økten avsluttes
+
+Avsluttes økten uten at brukeren ba om det — ved tolvtimersgrensen uten «Hold
+meg innlogget», eller fordi brukeren ble logget ut i en annen fane eller av
+Auth — tas det samme bildet før appen låses (`taVareVedUtlogging`, kalt fra
+`src/auth/okt.tsx`). Det blir stående i minnet i fanen, ikke i lagringen, og
+venter på at den samme brukeren logger inn igjen i fanen, høyst et døgn.
+Først da begynner de to minuttene, og alt kommer tilbake som etter en
+oppdatering. Logger en annen inn, kastes det. Kommer en oppdatering mens ingen
+er logget inn, legges det i fanen et øyeblikk under sin egen nøkkel, ved
+siden av innloggingssidens eget bilde, og venter videre i den nye versjonen. Logger brukeren ut selv, tas ingenting vare
+på. Utkast lagres aldri på serveren for dette.
