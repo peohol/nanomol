@@ -293,14 +293,14 @@ describe('Dagen i dag på forsiden', () => {
     await dagen('vanligB')
     const u = userEvent.setup()
     const lenke = () => screen.getByRole('link', { name: 'Gå til kalenderen' }).getAttribute('href')
-    expect(lenke()).toBe(`#/kalender/dag/${iDag}`)
+    expect(lenke()).toBe(`#/personal/kalender/dag/${iDag}`)
     expect(screen.queryByRole('button', { name: 'I dag' })).toBeNull()
     // Over månedsskiftet hentes en ny måned; pilene står imens, så fokus blir der det var.
     for (let i = 0; i < 35; i++) await u.click(screen.getByRole('button', { name: 'Neste dag' }))
     const fram = addDays(iDag, 35)
     await waitFor(() => expect(document.querySelector('.dagen__dato')?.textContent).toBe(dato.lang(fram)))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Neste dag' }))
-    expect(lenke()).toBe(`#/kalender/dag/${fram}`)
+    expect(lenke()).toBe(`#/personal/kalender/dag/${fram}`)
     await u.click(screen.getByRole('button', { name: 'Forrige dag' }))
     expect(document.querySelector('.dagen__dato')?.textContent).toBe(dato.lang(addDays(fram, -1)))
     await u.click(screen.getByRole('button', { name: 'I dag' }))
@@ -366,11 +366,11 @@ describe('Mine vakter', () => {
     await vis('vanligB', <Minevakterpanel fagmiljo={fagmiljo} tittel="Mine vakter" ikon="kalender" />, () => document.querySelector('.hendelser, .oppsummering__tom'))
     const rader = [...document.querySelectorAll<HTMLAnchorElement>('.hendelse')]
     expect(rader.map((a) => [a.querySelector('.hendelse__tittel')?.textContent, a.getAttribute('href')])).toEqual([
-      ['Vakt 1', `#/kalender/dag/${dag[0]}`],
-      ['Vakt 2', `#/kalender/dag/${dag[2]}`],
-      ['Vakt 1', `#/kalender/dag/${dag[3]}`],
+      ['Vakt 1', `#/personal/kalender/dag/${dag[0]}`],
+      ['Vakt 2', `#/personal/kalender/dag/${dag[2]}`],
+      ['Vakt 1', `#/personal/kalender/dag/${dag[3]}`],
     ])
-    expect(screen.getByRole('link', { name: 'Alle mine vakter' }).getAttribute('href')).toBe('#/kalender/mine')
+    expect(screen.getByRole('link', { name: 'Alle mine vakter' }).getAttribute('href')).toBe('#/personal/mine-vakter')
     expect(t.kall).not.toContain('personal_kladd')
   })
 
@@ -378,7 +378,7 @@ describe('Mine vakter', () => {
     const g = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p, 'vanligB')), p.S)
     const entry: CalendarEntry = { id: 'syntetisk', personId: id('Alma Berg'), date: dag[0]!, statusId: V1, ruleVersion: 1 }
     const tidsrom = mineTidsrom(g)
-    expect(minehendelser(lesbarplan(g, [entry], tidsrom)).map((h) => h.til)).toEqual([`#/kalender/dag/${dag[0]}`])
+    expect(minehendelser(lesbarplan(g, [entry], tidsrom)).map((h) => h.til)).toEqual([`#/personal/kalender/dag/${dag[0]}`])
     expect(minehendelser(lesbarplan({ ...g, meg: null }, [entry], tidsrom))).toEqual([])
   })
 
@@ -391,7 +391,7 @@ describe('Mine vakter', () => {
     await vis('vanligB', <Minevakterside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />, () => document.querySelector('.minevakter__uke, .oppsummering__tom'))
     const uker = [...new Set([dag[0]!, dag[6]!, senere].map(startOfWeek))]
     expect([...document.querySelectorAll('.minevakter__ukenavn')].map((h) => h.textContent)).toEqual(uker.map((u) => `Uke ${isoWeek(u)}`))
-    expect([...document.querySelectorAll('.hendelse')].map((a) => a.getAttribute('href'))).toEqual([dag[0], dag[6], senere].map((d) => `#/kalender/dag/${d}`))
+    expect([...document.querySelectorAll('.hendelse')].map((a) => a.getAttribute('href'))).toEqual([dag[0], dag[6], senere].map((d) => `#/personal/kalender/dag/${d}`))
     // Fanen henter grunnlaget selv, før og etter vaktene, så de hører til samme publisering.
     expect(t.kall.filter((k) => k === 'personal_grunnlag').length).toBeGreaterThanOrEqual(2)
     expect(t.kall).not.toContain('personal_kladd')
@@ -409,7 +409,7 @@ describe('fanen Mine vakter viser bare egne vakter (#687)', () => {
     expect(fane.querySelector('table')).toBeNull()
     expect(screen.queryByRole('heading', { name: /Vakttall/ })).toBeNull()
     expect(fane.textContent).not.toContain('Maja Holte')
-    expect([...fane.querySelectorAll('.hendelse')].map((a) => a.getAttribute('href'))).toEqual([`#/kalender/dag/${dag[0]}`])
+    expect([...fane.querySelectorAll('.hendelse')].map((a) => a.getAttribute('href'))).toEqual([`#/personal/kalender/dag/${dag[0]}`])
     // Fanen henter aldri kladden.
     expect(t.kall).not.toContain('personal_kladd')
   })
@@ -620,11 +620,11 @@ describe('fanen Mine vakter når alle kommende og følger tilgangen', () => {
     // Opplæring fordeles ikke, så den står i den operative planen uten publisert omfang.
     await operativt(['Alma Berg', om90, S_ID.training], ['Alma Berg', om400, S_ID.training])
     await fanen()
-    expect(lenker()).toEqual([`#/kalender/dag/${om90}`])
+    expect(lenker()).toEqual([`#/personal/kalender/dag/${om90}`])
     const ettAr = addDays(iDag, MINE_DAGER - 1)
     expect(document.querySelector('.minevakter__videre')?.textContent).toContain(`Til og med ${dato.dagMnd(ettAr)} ${ettAr.slice(0, 4)}`)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Vis et år til' }))
-    await waitFor(() => expect(lenker()).toEqual([om90, om400].map((d) => `#/kalender/dag/${d}`)))
+    await waitFor(() => expect(lenker()).toEqual([om90, om400].map((d) => `#/personal/kalender/dag/${d}`)))
     expect(t.kall).not.toContain('personal_kladd')
   })
 
@@ -727,7 +727,7 @@ describe('de tre flatene sier fra når det som vises, kanskje ikke er gjeldende 
     )
   }
   const beskjeder = (tekst: string) => screen.queryAllByText(tekst, { exact: false }).length
-  const almasVakt1 = () => document.querySelector(`.oppsummering a.hendelse[href="#/kalender/dag/${dag[0]}"]`)
+  const almasVakt1 = () => document.querySelector(`.oppsummering a.hendelse[href="#/personal/kalender/dag/${dag[0]}"]`)
   let slipp = () => {}
   const sperr = () => {
     t.sperre = new Promise<void>((r) => (slipp = r))
@@ -819,12 +819,12 @@ describe('veien fra forsiden til en oppgave etter det første året', () => {
     await vis('vanligB', <Minevakterpanel fagmiljo={fagmiljo} tittel="Mine vakter" ikon="kalender" />, () => document.querySelector('.oppsummering__tom'))
     const ettAr = addDays(iDag, MINE_DAGER - 1)
     expect(document.querySelector('.oppsummering__tom')?.textContent).toBe(`Ingen publiserte vakter eller oppgaver til og med ${dato.dagMnd(ettAr)} ${ettAr.slice(0, 4)}.`)
-    expect(screen.getByRole('link', { name: 'Alle mine vakter' }).getAttribute('href')).toBe('#/kalender/mine')
+    expect(screen.getByRole('link', { name: 'Alle mine vakter' }).getAttribute('href')).toBe('#/personal/mine-vakter')
 
     const g = lesGrunnlag(await grunnlag(p, 'vanligB'))
     await vis('vanligB', <Minevakterside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />, () => document.querySelector('.minevakter__videre'))
     await userEvent.setup().click(screen.getByRole('button', { name: 'Vis et år til' }))
-    await waitFor(() => expect(document.querySelector(`.minevakter__uke a.hendelse[href="#/kalender/dag/${om400}"]`)).not.toBeNull())
+    await waitFor(() => expect(document.querySelector(`.minevakter__uke a.hendelse[href="#/personal/kalender/dag/${om400}"]`)).not.toBeNull())
   })
 })
 

@@ -98,7 +98,7 @@ const gpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
 
 /** Til fanen «Aktiviteter» og «Ny aktivitet». */
 async function nyEditor(side: Side) {
-  await side.goto(`${miljo.url}/#/kalender/aktiviteter`)
+  await side.goto(`${miljo.url}/#/personal/aktiviteter`)
   await innen(15_000, 'fanen', () => side.getByRole('tab', { name: 'Mine' }).isVisible())
   await side.getByRole('button', { name: 'Ny aktivitet' }).first().click()
   const d = dialog(side, 'Ny aktivitet')
@@ -335,7 +335,7 @@ try {
     }
 
     // Eieren, utenfor målgruppen: fra «Administrer», med tidsrommet bakover.
-    await admin.goto(`${miljo.url}/#/kalender/aktiviteter`)
+    await admin.goto(`${miljo.url}/#/personal/aktiviteter`)
     const fane = admin.getByRole('tab', { name: 'Administrer' })
     await innen(15_000, 'fanen Administrer', () => fane.isVisible())
     await fane.click()
@@ -356,7 +356,7 @@ try {
 
     // Leseren i målgruppen: fra dagen i kalenderen.
     await visSomKollega(admin, JONAS)
-    await tilKalenderen(admin, `#/kalender/dag/${FOR}`)
+    await tilKalenderen(admin, `#/personal/kalender/dag/${FOR}`)
     const brikke = admin.locator('.kalakt--dag .aktivitetsrad', { hasText: TITTEL })
     await innen(15_000, 'aktiviteten i dagen', () => brikke.isVisible())
     await brikke.click()

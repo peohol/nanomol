@@ -89,7 +89,7 @@ async function midten(side: Side, navn: string, dato: string) {
 }
 const rull = (side: Side): Promise<number> => side.evaluate(() => Math.round(document.querySelector<HTMLElement>('.tidslinje__ramme')!.scrollLeft))
 const modus = (side: Side): Promise<string | null> => side.evaluate(() => document.querySelector<HTMLElement>('.kalender')!.dataset.panorering ?? null)
-const iKalenderen = async (side: Side) => (await side.evaluate(() => location.hash)).startsWith('#/kalender')
+const iKalenderen = async (side: Side) => (await side.evaluate(() => location.hash)).startsWith('#/personal/kalender')
 const flervalgPa = async (side: Side) => (await side.getByRole('button', { name: 'Velg flere' }).getAttribute('aria-pressed')) === 'true'
 const valgte = (side: Side): Promise<number> => side.locator('.kalender [aria-selected="true"]').count()
 const bobler = (side: Side): Promise<number> => side.locator('[role="dialog"]').count()
@@ -169,7 +169,7 @@ try {
     krev(Math.abs(etter - bredde0) < 1 && Math.abs((await rull(admin)) - r0) <= 1, `Escape la ikke tilbake bredden/rullingen (${bredde0}/${r0} → ${etter}/${await rull(admin)})`)
     await admin.mouse.up()
     await vent(400)
-    krev((await admin.evaluate(() => location.hash)) === '#/kalender' && (await admin.locator('.rutenett--tidslinje').count()) === 1, 'slippet etter Escape åpnet dagen')
+    krev((await admin.evaluate(() => location.hash)) === '#/personal/kalender' && (await admin.locator('.rutenett--tidslinje').count()) === 1, 'slippet etter Escape åpnet dagen')
     return `periodegest og zoom avbrutt, ingenting endret (zoom ${Math.round(bredde0)} → ${Math.round(zoomet)} → ${Math.round(etter)} px)`
   })
 

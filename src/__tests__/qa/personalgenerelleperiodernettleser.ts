@@ -210,7 +210,7 @@ try {
     await innen(10_000, 'svaret på lagringen', async () => (await angreNavn(admin)) !== forPerioden)
     await lukkBoble(admin)
     egenOpplysning(NAVN.henrik, addDays(fra, 2), 'Undervisning', [480, 720])
-    await tilKalenderen(admin, `#/kalender/dag/${fra}`)
+    await tilKalenderen(admin, `#/personal/kalender/dag/${fra}`)
     await admin.keyboard.press('u')
     await vent(400)
     await apneBoble(admin, NAVN.henrik, fra)
@@ -332,7 +332,7 @@ try {
   await gpunkt('GP6a smal skjerm med berøring og mørk modus: perioden i boblen, ingen gester', async () => {
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark' })
     try {
-      await tilKalenderen(mobil, `#/kalender/dag/${dag(70)}`)
+      await tilKalenderen(mobil, `#/personal/kalender/dag/${dag(70)}`)
       krev((await mobil.locator('[data-periodegester]').count()) === 0, 'gestene er på med berøring')
       await mobil.keyboard.press('u')
       await vent(400)

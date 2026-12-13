@@ -53,7 +53,7 @@ function rydd() {
 
 /** Tidslinjen på datoen (åpnet som dag fra adressen, så L). */
 async function tilTidslinjen(side: Side, dato: string) {
-  await tilKalenderen(side, `#/kalender/dag/${dato}`)
+  await tilKalenderen(side, `#/personal/kalender/dag/${dato}`)
   await side.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await side.keyboard.press('l')
   await innen(15_000, 'tidslinjen', async () => (await side.locator('.kalender .rutenett--tidslinje').count()) > 0)

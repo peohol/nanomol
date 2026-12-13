@@ -8,7 +8,7 @@
   ],
   "omfang": "Minimalt omfang",
   "gjelder": [
-    "kalender"
+    "personal"
   ],
   "punkter": [
     "Når du gir en status i personalkalenderen, står «Hele dagen» med klokkeslettet nå alltid i menyen, så du kan oppgi et tidsrom uten å trykke på «Merknad» først. «Merknad» åpner bare feltet for en kort tekst.",

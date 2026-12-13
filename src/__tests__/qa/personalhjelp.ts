@@ -291,9 +291,9 @@ export function kalenderhjelp(s: Status, sandkasse: string, url: () => string) {
   const boble = (side: Side) => side.locator('[role="dialog"]').last()
   /**
    * Kalenderen lastet på nytt med adressen. Siden lastes fra en tom side, ikke med `reload`: en dag i adressen
-   * (`#/kalender/dag/…`) erstattes av `#/kalender` når den er åpnet, og en ny innlasting etterpå ville mistet den.
+   * (`#/personal/kalender/dag/…`) erstattes av `#/personal/kalender` når den er åpnet, og en ny innlasting etterpå ville mistet den.
    */
-  async function tilKalenderen(side: Side, adresse = '#/kalender') {
+  async function tilKalenderen(side: Side, adresse = '#/personal/kalender') {
     await side.goto('about:blank')
     await side.goto(`${url()}/${adresse}`)
     await innen(20_000, 'kalenderen', async () => (await side.locator('.kalender').count()) > 0 && (await side.locator('.kal__henter').count()) === 0)
@@ -341,7 +341,7 @@ export function kalenderhjelp(s: Status, sandkasse: string, url: () => string) {
   }
   /** Til fanen Vaktfordeling, når kladden er hentet. */
   async function tilVaktfordelingen(side: Side) {
-    await side.goto(`${url()}/#/kalender/vaktfordeling`)
+    await side.goto(`${url()}/#/personal/vaktfordeling`)
     await side.reload()
     await innen(20_000, 'vaktfordelingen', async () => (await side.locator('.vaktfordeling[aria-busy="false"]').count()) > 0)
   }

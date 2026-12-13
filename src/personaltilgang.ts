@@ -1,6 +1,7 @@
 /**
  * Inngangen til personalfunksjonene (OUSFAR Personal, docs/personal.md §8.3
- * og §8.8): hvem som ser dem, og menyvalgene under «Personal».
+ * og §8.8): hvem som ser dem, sidene i Personal og menyvalgene under
+ * «Personal».
  *
  * Personalfunksjonene vises bare i fagmiljøet den innloggede arbeider i, og
  * bare når hen har funksjonen `personal` der (`public.mine_funksjoner()`,
@@ -16,12 +17,66 @@
  * på hvert kall fra den som ikke har funksjonen (`personal.krev_tilgang`,
  * K-SKJ-3).
  */
+import { useEffect } from 'react'
+import { klient } from './auth/klient'
 import { harFunksjon, type Fagmiljoreferanse, type Rettigheter } from './auth/rettigheter'
+import type { Ikonnavn } from './components/ikon/register'
 import type { Menypunkt } from './components/meny/menytre'
-import { kalenderadresse, ukjent, adresse, type Rute } from './domain/rute'
+import { adresse, personaladresse, ukjent, type Personalfane, type Rute } from './domain/rute'
+import { lagDeltTilstand } from './hooks/deltTilstand'
 
 /** Nøkkelen til personalfunksjonen i katalogen over funksjoner (`public.funksjoner`). */
 export const PERSONALFUNKSJON = 'personal'
+
+/** Funksjonen for de felles aktivitetene i fagmiljøet (#701), i tillegg til `personal`. */
+export const AKTIVITETSFUNKSJON = 'personal-aktiviteter'
+
+/**
+ * Handlingene i kalenderen som avgjør hvilke sider en rolle ser: navnene i
+ * `Permission` (`@delt/personal/types`) og `personal.kan` i databasen.
+ */
+export type Sidehandling = 'view' | 'createActivity' | 'editCalendar' | 'editPeople' | 'editRules'
+
+export interface Personalsidedefinisjon {
+  id: Personalfane
+  navn: string
+  /** Ikonet i menyen og i fanerekken. */
+  ikon: Ikonnavn
+  /** Handlingen rollen må ha i kalenderen for å se siden. */
+  krever: Sidehandling
+  /** En funksjon i fagmiljøet siden krever i tillegg til `personal`. */
+  funksjon?: string
+}
+
+/**
+ * Sidene i Personal, i rekkefølgen de står i fanerekken og i menyen under
+ * «Personal», og hvem som ser hver av dem (#925). Fanene i
+ * `src/personal/faner.tsx` legger innholdet til; en ny side er én oppføring
+ * her, ett ledd i `PERSONALFANER` (`src/domain/rute.ts`) og innholdet der.
+ *
+ * Det er et grensesnitt, ikke en kontroll: hver kommando kontrollerer rollen
+ * og funksjonen på nytt på serveren (K-TIL-2).
+ */
+export const PERSONALSIDER: readonly Personalsidedefinisjon[] = [
+  { id: 'kalender', navn: 'Kalender', ikon: 'kalender', krever: 'view' },
+  { id: 'mine-vakter', navn: 'Mine vakter', ikon: 'minevakter', krever: 'view' },
+  { id: 'aktiviteter', navn: 'Aktiviteter', ikon: 'aktiviteter', krever: 'createActivity', funksjon: AKTIVITETSFUNKSJON },
+  { id: 'vaktfordeling', navn: 'Vaktfordeling', ikon: 'vaktfordeling', krever: 'editCalendar' },
+  { id: 'medarbeidere', navn: 'Medarbeidere', ikon: 'grupper', krever: 'editPeople' },
+  { id: 'regler', navn: 'Regler', ikon: 'regler', krever: 'editRules' },
+]
+
+/** Handlingene sidene krever, uten gjentakelser: det menyen spør databasen om. */
+const SIDEHANDLINGER = [...new Set(PERSONALSIDER.map((s) => s.krever))]
+
+/**
+ * Sidene den innloggede ser i fagmiljøet, med handlingene rollen har i
+ * kalenderen (`kan`) og funksjonene i fagmiljøet. Fanerekken og menyen viser
+ * de samme.
+ */
+export function synligeSider(r: Rettigheter, fagmiljo: string, kan: (handling: Sidehandling) => boolean): Personalsidedefinisjon[] {
+  return PERSONALSIDER.filter((s) => kan(s.krever) && (!s.funksjon || harFunksjon(r, s.funksjon, fagmiljo)))
+}
 
 /**
  * Fagmiljøet personalfunksjonene gjelder: det den innloggede arbeider i, når
@@ -51,13 +106,13 @@ export function utenPersonal(r: Rettigheter): Rettigheter {
  * versjon — ser da det samme som for en adresse appen ikke kjenner.
  */
 export function synligRute(rute: Rute, fagmiljo: Fagmiljoreferanse | null, bytte: Fagmiljoreferanse | null = null): Rute {
-  if (rute.side !== 'kalender') return rute
+  if (rute.side !== 'personal') return rute
   const synlig = rute.fagmiljo && rute.fagmiljo !== fagmiljo?.id ? bytte?.id === rute.fagmiljo : fagmiljo
   return synlig ? rute : ukjent(adresse(rute))
 }
 
 /**
- * Fagmiljøet en kalenderadresse fra et varsel gjelder (`#/kalender/dag/<dato>/<fagmiljø>`,
+ * Fagmiljøet en adresse i Personal fra et varsel gjelder (`#/personal/kalender/dag/<dato>/<fagmiljø>`,
  * P6), når det ikke er det personalfunksjonene gjelder nå: brukeren får
  * tilbud om å bytte til det, og ser kalenderen der først etter byttet, som
  * databasen kontrollerer. Bare når hen fortsatt kan velge fagmiljøet og har
@@ -65,16 +120,65 @@ export function synligRute(rute: Rute, fagmiljo: Fagmiljoreferanse | null, bytte
  * medlemskapet er avsluttet.
  */
 export function kalenderbytte(r: Rettigheter, rute: Rute): Fagmiljoreferanse | null {
-  if (rute.side !== 'kalender' || !rute.fagmiljo || rute.fagmiljo === personalfagmiljo(r)?.id) return null
+  if (rute.side !== 'personal' || !rute.fagmiljo || rute.fagmiljo === personalfagmiljo(r)?.id) return null
   const fagmiljo = r.velgbareFagmiljoer.find((f) => f.id === rute.fagmiljo)
   return fagmiljo && harFunksjon(r, PERSONALFUNKSJON, fagmiljo.id) ? fagmiljo : null
 }
 
 /**
- * Valgene under «Personal» i hovedmenyen (#606). Uten funksjonen er lista
- * tom, og grenen «Personal» vises ikke (`rensNiva`).
+ * Handlingene rollen har i kalenderen i fagmiljøet, slik databasen sist sa
+ * det: fra personalsiden, som får rollen med grunnlaget, eller fra menyen
+ * selv (`usePersonalvalg`). Bare i minnet; en annen innlogging eller et
+ * annet fagmiljø spør på nytt.
  */
-export function personalvalg(r: Rettigheter, rute: Rute): Menypunkt[] {
-  if (!personalfagmiljo(r)) return []
-  return [{ id: 'kalender', navn: 'Kalender', ikon: 'kalender', adresse: kalenderadresse(), gjeldende: rute.side === 'kalender' }]
+type Personalhandlinger = { fagmiljo: string; kan: readonly string[] } | null
+const handlinger = lagDeltTilstand<Personalhandlinger>(
+  null,
+  (a, b) => a?.fagmiljo === b?.fagmiljo && a?.kan.length === b?.kan.length && !!a?.kan.every((h, i) => b?.kan[i] === h),
+)
+
+/** Personalsiden melder handlingene rollen har, når grunnlaget er hentet (også etter et valg i «Vis som»). */
+export function meldPersonalhandlinger(fagmiljo: string, kan: (handling: Sidehandling) => boolean): void {
+  handlinger.sett({ fagmiljo, kan: SIDEHANDLINGER.filter(kan) })
+}
+
+/** Spør databasen hvilke av handlingene sidene krever, rollen har (`public.personal_kan`). Feiler det, står det som var. */
+async function hentPersonalhandlinger(fagmiljo: string): Promise<void> {
+  const { data, error } = await klient().rpc('personal_kan', { fagmiljo, handlinger: SIDEHANDLINGER })
+  if (!error && Array.isArray(data)) handlinger.sett({ fagmiljo, kan: data.filter((h): h is string => typeof h === 'string') })
+}
+
+/**
+ * Valgene under «Personal» i hovedmenyen (#606, #925): sidene den innloggede
+ * ser, som i fanerekken. Uten funksjonen er lista tom, og grenen «Personal»
+ * vises ikke (`rensNiva`). Hvilke sider rollen gir, spør menyen databasen om
+ * når fagmiljøet er kjent og hver gang menyen åpnes; til svaret er kommet,
+ * står sidene alle ser. Står brukeren alt i Personal, bytter et valg side
+ * uten en ny oppføring i historikken, så tilbake går ut av Personal.
+ */
+export function usePersonalvalg(r: Rettigheter, rute: Rute, apen: boolean): Menypunkt[] {
+  const fagmiljo = personalfagmiljo(r)?.id
+  useEffect(() => {
+    if (fagmiljo) void hentPersonalhandlinger(fagmiljo).catch(() => undefined)
+  }, [fagmiljo])
+  useEffect(() => {
+    if (fagmiljo && apen) void hentPersonalhandlinger(fagmiljo).catch(() => undefined)
+  }, [fagmiljo, apen])
+  const kjent = handlinger.bruk()
+  return fagmiljo ? personalvalg(r, rute, kjent?.fagmiljo === fagmiljo ? kjent.kan : ['view']) : []
+}
+
+/** Valgene under «Personal» med handlingene rollen har (`kan`). */
+export function personalvalg(r: Rettigheter, rute: Rute, kan: readonly string[]): Menypunkt[] {
+  const fagmiljo = personalfagmiljo(r)
+  if (!fagmiljo) return []
+  const her = rute.side === 'personal'
+  return synligeSider(r, fagmiljo.id, (h) => kan.includes(h)).map((s) => ({
+    id: s.id,
+    navn: s.navn,
+    ikon: s.ikon,
+    adresse: personaladresse(s.id),
+    gjeldende: her && rute.fane === s.id,
+    erstatt: her,
+  }))
 }

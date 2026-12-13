@@ -1127,7 +1127,7 @@ function Arbeidsflate({
               </main>
             )}
 
-            {rute.side === 'kalender' && personalbytte && (
+            {rute.side === 'personal' && personalbytte && (
               <main className="scene scene--infoside">
                 <Senere>
                   <Kalenderbytte fagmiljo={personalbytte} gjeldende={synligeRettigheter.arbeidsfagmiljo} onLukk={lukkInfoside} />
@@ -1135,7 +1135,7 @@ function Arbeidsflate({
               </main>
             )}
 
-            {rute.side === 'kalender' && personal && !personalbytte && (
+            {rute.side === 'personal' && personal && !personalbytte && (
               <main className="scene scene--infoside">
                 <Senere>
                   <Personalside

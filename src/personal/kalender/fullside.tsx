@@ -23,7 +23,7 @@
  * - Dag og måned står i full høyde og ruller i flaten (`kalender.css`, #910).
  */
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { useBevart } from '../../oppdatering/Bevaring'
+import { useHusket } from '../husk'
 import { useEscapelag } from '../../hooks/lagstakk'
 import { useRestenInert } from '../../hooks/useRestenInert'
 import { KIkon, KIkonknapp, useSmal } from './deler'
@@ -74,12 +74,12 @@ export function Kalendergrense({ children }: { children: ReactNode }) {
 }
 
 /**
- * Fullsidevisningen for kalenderen i fagmiljøet: om den er på (bevart når appen oppdateres), om radene fyller høyden,
+ * Fullsidevisningen for kalenderen i fagmiljøet: om den er på (husket i fanen, `husk.ts`), om radene fyller høyden,
  * og plassen til hurtignavigasjonen. Mens den er på, er resten av appen inert, og Escape slår den av når ingenting
  * annet har tasten.
  */
 export function useFullsidevisning(fagmiljo: string, visning: string, rot: RefObject<HTMLElement | null>) {
-  const [aktiv, settAktiv] = useBevart<boolean>(`personal.kalender.${fagmiljo}.fullside`, false)
+  const [aktiv, settAktiv] = useHusket<boolean>(`personal.kalender.${fagmiljo}.fullside`, false)
   // Per visning: en høyde valgt for hånd i uka lar tidslinjen fortsatt fylle høyden.
   const [valgt, settValgt] = useState<Record<string, boolean>>({})
   const tilpass = valgt[visning] ?? lesTilpass(visning)

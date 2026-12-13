@@ -8,7 +8,7 @@
   ],
   "omfang": "Minimalt omfang",
   "gjelder": [
-    "kalender"
+    "personal"
   ],
   "punkter": [
     "I årsvisningen viser musepekeren nå nøyaktig det et drag derfra gjør: en hånd der statusen flyttes, ⟷ der starten eller slutten dras, et kryss der tomme dager markeres, og den vanlige pekeren for klikk der et drag ikke gjør noe. Før kunne hånden stå over ikonet på en enkeltdag selv om draget endret starten eller slutten."

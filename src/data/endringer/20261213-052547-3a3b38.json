@@ -1,0 +1,20 @@
+{
+  "id": "20261213-052547-3a3b38",
+  "semver": "minor",
+  "opprettet": "2026-12-13T05:25:47Z",
+  "sammendrag": "Personal husker hvor du var, og alle sidene står i menyen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal",
+    "hele appen"
+  ],
+  "punkter": [
+    "Går du fra kalenderen til forsiden, en fagside eller noe annet og inn igjen, kommer du tilbake nøyaktig der du var: samme side, samme visning og samme dato, også filtrene i Aktiviteter og skjemaet i Vaktfordeling.",
+    "Personal i sidemenyen har nå Kalender, Mine vakter og Aktiviteter, og for vaktplanansvarlige og administratorer også Vaktfordeling, Medarbeidere og Regler, så du kommer rett dit.",
+    "«Tilbake til forsiden» står øverst i Personal, som på de andre sidene. Bytter du mellom fanene, går både knappen og nettleserens tilbake rett til der du kom fra.",
+    "Adressene er nå under #/personal/, som #/personal/kalender og #/personal/aktiviteter. Gamle lenker og varsler virker fortsatt."
+  ]
+}

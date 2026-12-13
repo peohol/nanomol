@@ -176,7 +176,7 @@ try {
     const for_ = { rull: await rull(admin), kant: await kantdato(admin), zoom: await zoom(admin) }
     krev(for_.zoom === '2', `zoomen er ${for_.zoom}`)
     // En egen endring i kalenderen (Maja Hjemmekontor i dag), så til forsiden.
-    await tilAdressen(admin, `#/kalender/dag/${I_DAG}`)
+    await tilAdressen(admin, `#/personal/kalender/dag/${I_DAG}`)
     await innen(10_000, 'dagsvisningen', async () => (await admin.locator('.kalender .dagvisning').count()) > 0)
     await k.settStatus(admin, MAJA, I_DAG, 'Hjemmekontor')
     await k.iDb(MAJA, I_DAG, 'hjemmekontor', admin)
@@ -195,7 +195,7 @@ try {
     await innen(10_000, '«Dagen i dag» med Hjemmekontor', async () => /Hjemmekontor/.test((await admin.locator('.dagen').innerText().catch(() => '')) ?? ''))
     ut.push('egen endring straks i «Dagen i dag»')
     // Tilbake: vist med en gang, uten venteindikator, med samme zoom, posisjon og fullsidevisning.
-    await tilAdressen(admin, '#/kalender')
+    await tilAdressen(admin, '#/personal/kalender')
     const start = Date.now()
     let sattHenter = false
     while (Date.now() - start < 1_500) {
@@ -230,7 +230,7 @@ try {
     await tilAdressen(admin, '#/')
     await innen(15_000, '«Dagen i dag» med Majas Ferie', async () => /Ferie/.test((await admin.locator('.dagen').innerText().catch(() => '')) ?? ''))
     ut.push('andres endring på forsiden')
-    await tilAdressen(admin, '#/kalender')
+    await tilAdressen(admin, '#/personal/kalender')
     await innen(10_000, 'kalenderen', async () => (await admin.locator('.kalender .rutenett--tidslinje').count()) > 0)
     return ut.join('; ')
   })
@@ -263,7 +263,7 @@ try {
     await innen(5_000, 'skuffen åpen', () => skuffApen(admin))
     await bilde(admin, 'fr2-skuff-flervalg-fullside')
     const steg: string[] = []
-    const tilstand = async () => `${(await skuffApen(admin)) ? 'skuff' : '-'}|${(await linje(admin).count()) ? 'flervalg' : '-'}|${(await fullside(admin)) ? 'fullside' : '-'}|${(await adressen(admin)).startsWith('#/kalender') ? 'kalender' : 'forsiden'}`
+    const tilstand = async () => `${(await skuffApen(admin)) ? 'skuff' : '-'}|${(await linje(admin).count()) ? 'flervalg' : '-'}|${(await fullside(admin)) ? 'fullside' : '-'}|${(await adressen(admin)).startsWith('#/personal/kalender') ? 'kalender' : 'forsiden'}`
     for (const venter of ['-|flervalg|fullside|kalender', '-|-|fullside|kalender', '-|-|-|kalender', '-|-|-|forsiden']) {
       await admin.keyboard.press('Escape')
       await innen(5_000, `etter Escape: ${venter}`, async () => (await tilstand()) === venter)
@@ -274,7 +274,7 @@ try {
     krev(alt() === data, 'Escape eller håndverktøyet endret data')
     ut.push(`Escape: ${steg.join(' → ')}`)
     // Utvalget er tømt: «Velg flere» på igjen gir 0 valgt.
-    await tilAdressen(admin, '#/kalender')
+    await tilAdressen(admin, '#/personal/kalender')
     await innen(10_000, 'kalenderen', async () => (await admin.locator('.kalender .rutenett--tidslinje').count()) > 0)
     await velgFlere(admin)
     krev(!/[1-9]/.test(await antallValgt(admin)), `utvalget ble ikke tømt: ${await antallValgt(admin)}`)

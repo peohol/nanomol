@@ -4,11 +4,11 @@
  * flater med det samme innholdet:
  *
  * - panelet «Mine vakter» på forsiden, med de neste tre og «Alle mine vakter»;
- * - fanen `#/kalender/mine`, med de kommende uke for uke, et år fram og et
+ * - fanen `#/personal/mine-vakter`, med de kommende uke for uke, et år fram og et
  *   år til om gangen, så alle kan nås.
  *
  * Hver rad er en lenke til dagen i kalenderens dagsvisning
- * (`#/kalender/dag/<dato>`). Under lista i fanen står varslene fra kalenderen
+ * (`#/personal/kalender/dag/<dato>`). Under lista i fanen står varslene fra kalenderen
  * (`Kalendervarsler`, P6), med oppgavetypene vist med statusikonene fra planen.
  * Fanen viser bare den innloggedes egne vakter, ingen tall for andre (#687).
  */
@@ -22,7 +22,7 @@ import { Maallenke } from '../../components/oppsummering/Maallenke'
 import { Hendelsesliste } from '../../components/oppsummering/Hendelsesliste'
 import type { Hendelse } from '../../components/oppsummering/hendelse'
 import { Oppsummeringskort, Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
-import { kalenderadresse } from '../../domain/rute'
+import { personaladresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import type { Faneinnhold } from '../faner'
 import type { Kalendergrunnlag } from '../kalender/data'
@@ -51,7 +51,7 @@ export function minehendelser(plan: Lesbarplan): (Hendelse & { dato: IsoDate })[
     tittel: o.status.name,
     hvor: detaljtekst(o.entry) ?? '',
     merknad: dato.relativ(o.dato, today),
-    til: kalenderadresse(undefined, o.dato),
+    til: personaladresse('kalender', o.dato),
   }))
 }
 
@@ -66,7 +66,7 @@ function useMineplan(fagmiljo: string, steg: number, vedOppdatering?: () => void
 }
 
 /** Lenken til fanen med alle egne kommende. */
-const ALLE = { tekst: 'Alle mine vakter', til: kalenderadresse('mine') }
+const ALLE = { tekst: 'Alle mine vakter', til: personaladresse('mine-vakter') }
 
 /** Panelet på forsiden: de neste tre, og «Alle mine vakter», også når det neste året er tomt. */
 export function Minevakterpanel({ fagmiljo, tittel, ikon }: Modulinnholdprops) {

@@ -160,7 +160,7 @@ async function main(): Promise<void> {
       await side.goto(`${miljo.url}/${adresse}`)
       await rolig()
     }
-    const tilKalenderen = async (adresse = '#/kalender') => {
+    const tilKalenderen = async (adresse = '#/personal/kalender') => {
       await til(adresse)
       await innen(20_000, 'kalenderen', async () => (await side.locator('.kalender').count()) > 0 && (await side.locator('.kal__henter').count()) === 0)
       await vent(500)
@@ -238,11 +238,11 @@ async function main(): Promise<void> {
       await velgVisning('Uke')
     })
     await steg('navigere-6', async () => {
-      await til('#/kalender/mine')
+      await til('#/personal/mine-vakter')
       await bilde(side, 'navigere-6-mine')
     })
     await steg('navigere-7', async () => {
-      await til('#/kalender/aktiviteter')
+      await til('#/personal/aktiviteter')
       await bilde(side, 'navigere-7-aktiviteter', { ring: [side.locator('.aktiviteter__mine .kal__verktoy')] })
     })
 
@@ -276,7 +276,7 @@ async function main(): Promise<void> {
       await velgVisning('Uke')
     })
     await steg('filter-6', async () => {
-      await til('#/kalender/aktiviteter')
+      await til('#/personal/aktiviteter')
       await bilde(side, 'filter-6-aktiviteter', { ring: [bryter('Vis kategori'), side.getByRole('group', { name: /gjentakende og enkeltstående/ })] })
     })
 
@@ -332,7 +332,7 @@ async function main(): Promise<void> {
     })
 
     await steg('aktivitet-1', async () => {
-      await til('#/kalender/aktiviteter')
+      await til('#/personal/aktiviteter')
       await knapp('Ny aktivitet').click()
       const vindu = side.getByRole('dialog', { name: 'Ny aktivitet' })
       await vindu.getByLabel('Tittel').fill('Lesegruppe')
@@ -408,7 +408,7 @@ async function main(): Promise<void> {
 
     // ── Del 5: varsler ────────────────────────────────────────────────
     await steg('varsler', async () => {
-      await til('#/kalender/mine')
+      await til('#/personal/mine-vakter')
       const overskrift = side.getByRole('heading', { name: 'Varsler på denne enheten' })
       await overskrift.scrollIntoViewIfNeeded()
       await bilde(side, 'varsler-1-mine', { ring: [overskrift] })

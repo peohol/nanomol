@@ -238,7 +238,7 @@ try {
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     try {
       await mobil.emulateMedia({ colorScheme: 'dark' })
-      await tilKalenderen(mobil, `#/kalender/dag/${TOR}`)
+      await tilKalenderen(mobil, `#/personal/kalender/dag/${TOR}`)
       await mobil.locator(`button[data-mal-person="${id(NAVN.sanna)}"][data-mal-dato="${TOR}"]`).first().tap()
       const ark = mobil.locator('[role="dialog"][data-ark]')
       await innen(5_000, 'arket', () => ark.isVisible())

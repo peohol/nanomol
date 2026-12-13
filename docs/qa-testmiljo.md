@@ -191,7 +191,7 @@ kjøringen uten at passordet skrives inn.
   nettleserkontrollen av inngangen til personalkalenderen (#606,
   `docs/personal.md` §8.8): en vanlig bruker (`qa-personal-vanlig`), også i
   Sandkasse, og systemarkitekten i et fagmiljø uten funksjonen ser ingen
-  Personal i menyen, `#/kalender` er «Siden finnes ikke», og koden til
+  Personal i menyen, `#/personal` er «Siden finnes ikke», og koden til
   personalsiden hentes ikke; etter bytte til Sandkasse står Kalender under
   Personal, siden viser fanene (fagmiljøet står i toppmenyen), og koden hentes først da; en
   direkte adresse til en fane, og bytte tilbake. Skriptet lager et syntetisk
@@ -312,6 +312,14 @@ kjøringen uten at passordet skrives inn.
   mellomrom og fullsidevisningen, en periode over årsskiftet endret og
   fjernet med Angre/Gjør om, «Vis som» kollega i fullsidevisningen, og ett
   rulleområde i høyt og lavt vindu og på mobil).
+- `npx vite-node src/__tests__/qa/personalnavigasjonnettleser.ts` er
+  nettleserkontrollen av navigasjonen i Personal (#925, NV1–NV6,
+  `docs/personal.md` §8.8): menyen under Personal med de samme sidene som
+  fanene, for administratoren og en kollega i «Vis som»; «Tilbake til
+  forsiden» og fanebytter uten nye oppføringer i historikken; tidslinjen på
+  samme dato etter en fagside og forsiden, og `#/personal` til siden man
+  sist var på; de eldre adressene under `#/kalender`; mobil i mørkt tema;
+  og ingen feil i konsollen.
 - `npx vite-node src/__tests__/qa/personaltidslinjenettleser.ts` er
   nettleserkontrollen av tidslinjen (#894, TL1–TL6,
   `docs/personal-design.md` §4): årstallet i hjørnet, januar med årstallet

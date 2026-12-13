@@ -5,7 +5,7 @@
   "sammendrag": "Kalenderen fortsetter over årsskiftet",
   "typer": ["Funksjonalitet"],
   "omfang": "Minimalt omfang",
-  "gjelder": ["kalender"],
+  "gjelder": ["personal"],
   "punkter": [
     "Blar du til neste år i årsvisningen i personalkalenderen, havner du i januar, og blar du til forrige år, havner du i desember. Slik fortsetter kalenderen der du krysser årsskiftet, i stedet for å gå til samme dag et år fram eller tilbake."
   ]

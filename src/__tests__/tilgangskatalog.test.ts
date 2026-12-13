@@ -95,6 +95,7 @@ describe('katalogvaktene', () => {
       'personal_grunnlag(fagmiljo uuid)',
       'personal_historikk(fagmiljo uuid, fra date, til date)',
       'personal_kalender(fagmiljo uuid, fra date, til date)',
+      'personal_kan(fagmiljo uuid, handlinger text[])',
       'personal_kladd(fagmiljo uuid)',
       'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)',
       'personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb, forventet_versjon text)',

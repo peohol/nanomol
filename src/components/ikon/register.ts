@@ -1438,6 +1438,36 @@ const REGISTER = {
       G([P('M12 11.2l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z', 'f1', 'signal')], 'pop'),
     ],
   },
+  // OUSFAR Personal: sidene Mine vakter, Vaktfordeling og Regler (#925). Står
+  // her fordi menyen under «Personal» også bruker dem.
+  /** Mine vakter: en person med vaktskjoldet. */
+  minevakter: {
+    vb: 24,
+    parts: [
+      C(9.5, 8, 3.5, 'f2', 'info'),
+      P('M3 20a6.5 6.5 0 0 1 13 0z', 'f2', 'info'),
+      G([P('M17.5 10.5l4 1.6v3c0 2.3-1.7 4.2-4 5.1-2.3-.9-4-2.8-4-5.1v-3z', 'f1', 'info'), P('M16 15.4l1.2 1.2 2.4-2.4', 'l', 'i-ink')], 'pop'),
+    ],
+  },
+  /** Vaktfordeling: en vaktplan med navn til venstre og vakter i rutene. */
+  vaktfordeling: {
+    vb: 24,
+    parts: [
+      R(3.5, 4, 17, 16, 2.5, 'f1', 'glass'),
+      P('M3.5 9h17M9 4v16', 'l', 'i-ink'),
+      R(11.25, 11, 3, 3, 0.7, 'f1', 'accent'),
+      G([R(15.5, 15.25, 3, 3, 0.7, 'f1', 'accent')], 'pop'),
+    ],
+  },
+  /** Regler: et oppsett med to skyveknapper, for bemanningsbehovet og fordelingen. */
+  regler: {
+    vb: 24,
+    parts: [
+      R(3.5, 4, 17, 16, 2.5, 'f1', 'glass'),
+      P('M7 9.5h10M7 14.5h10', 'l', 'i-ink'),
+      G([C(10, 9.5, 1.9, 'f1', 'rosa'), C(14.5, 14.5, 1.9, 'f1', 'rosa')], 'pop'),
+    ],
+  },
   stoffregister: {
     vb: 24,
     parts: [
