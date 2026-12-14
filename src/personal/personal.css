@@ -92,6 +92,15 @@
 }
 
 /*
+ * I Personal står fanene rett under «Tilbake til …», ikke en synlig overskrift
+ * (den er bare for skjermlesere), så raden får vanlig luft under seg i stedet
+ * for den tette avstanden over en overskrift (`.tilbakerad`, #947).
+ */
+.personalside .tilbakerad {
+  margin-bottom: 0;
+}
+
+/*
  * Fanene i kalenderen (#652): faneark som står på en felles grunnlinje, hver
  * med sitt ikon. Fanen man er inne på er et turkist ark med tykk turkis
  * underkant, i samme turkis som dagens ramme i kalenderen; de andre er dempet
