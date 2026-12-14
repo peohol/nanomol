@@ -970,6 +970,26 @@ describe('sammenhengende statuser (#843, personal-aktiviteter.md §14.3)', () =>
     ])
   })
 
+  it('#951: to registreringer over helgen som ikke er én periode, er ingen pille, heller ikke med helgen skjult', () => {
+    // Hjemmekontor fredag og mandag uten serie; forløpene er fredag og mandag hver for seg.
+    const fre = addDays(UKA, 4)
+    const man = addDays(UKA, 7)
+    const status = (d: IsoDate) => ({ type: 'status', entry: { personId: 'f1', date: d, statusId: S.homeOffice }, def: { id: S.homeOffice, name: 'Hjemmekontor' } })
+    const forlop = (_: string, d: IsoDate) => ({ status: S.homeOffice, fra: d, til: d })
+    // Med helgen: fredag, to tomme brodager og mandag.
+    const medHelg = [fre, addDays(fre, 1), addDays(fre, 2), man]
+    const infos = medHelg.map((d, i) => (i === 0 || i === 3 ? status(d) : { type: 'fri', bro: true })) as never[]
+    expect([...pilleplasser(infos, medHelg, 'f1', { forlop }, I_DAG)]).toEqual([])
+    // Helgen skjult: fredag og mandag ved siden av hverandre.
+    expect([...pilleplasser([status(fre), status(man)] as never[], [fre, man], 'f1', { forlop }, I_DAG)]).toEqual([])
+    // Er de ett forløp (minst to arbeidsdager på hver side), er de én pille som før.
+    const ett = () => ({ status: S.homeOffice, fra: fre, til: man })
+    expect([...pilleplasser([status(fre), status(man)] as never[], [fre, man], 'f1', { forlop: ett }, I_DAG)].map(([i, x]) => [i, x.del])).toEqual([
+      [0, 'start'],
+      [1, 'slutt'],
+    ])
+  })
+
   it('A-PER-03 (#849): målingen av pillene leser alt før den skriver, og skriver ingenting som er uendret', () => {
     const { ctx } = oppsett({ registreringer })
     render(<Ukevisning fra={UKA} ctx={ctx} />)

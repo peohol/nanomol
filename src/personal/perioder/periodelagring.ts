@@ -16,6 +16,7 @@
  */
 import { addDays } from '@delt/personal/dates'
 import { erForekomst } from '@delt/personal/gjentakelse'
+import type { Uttrykkelig } from '@delt/personal/forlop'
 import type { Kladd, Kladdcelle } from '@delt/personal/kladd'
 import type { Periodeendring, Periodevalg } from '@delt/personal/periodeplan'
 import { cellKey } from '@delt/personal/rules'
@@ -49,6 +50,8 @@ export interface Periodekall {
   overtakelser: { medarbeider: string; dato: IsoDate }[]
   /** En annen status for hele perioden (#900): den gamle statusen og tidsrommet den erstattes i. */
   bytter?: { status: string; fra: IsoDate; til?: IsoDate }
+  /** Periodene brukeren uttrykkelig har laget dag for dag over fridager (#951): én periode over fridagene. */
+  uttrykkelig?: Uttrykkelig[]
   angre?: true
 }
 
@@ -112,6 +115,7 @@ export function periodekall(e: Periodeendring, r: Revisjonskilde): Periodekall {
     serier: e.serier.map(serieKall),
     overtakelser: e.overtakelser.map((o) => ({ medarbeider: o.fra, dato: o.dato })),
     ...(e.bytter ? { bytter: e.bytter } : {}),
+    ...(e.uttrykkelig ? { uttrykkelig: e.uttrykkelig } : {}),
   }
 }
 
@@ -145,6 +149,8 @@ interface Periodesteg {
   /** Et bytte av status (#900): den gamle statusen, og seriene som frigis før cellene (og settes tilbake etter dem ved angre). */
   bytter?: { status: string; fra: IsoDate; til?: IsoDate }
   forst: ReadonlySet<string>
+  /** Begge veier: den gamle perioden ved angre, den nye ved gjør om (#951). */
+  uttrykkelig?: Uttrykkelig[]
 }
 
 /** Er datoen en forekomst i serien (innenfor delene, ikke et unntak)? */
@@ -198,6 +204,7 @@ function kallMot(steg: Periodesteg, mal: Side, kjent: Kjent, angre: boolean): Pe
       ? []
       : celler.filter((c) => c.medarbeider !== steg.medarbeider && c.status === null).map((c) => ({ medarbeider: c.medarbeider, dato: c.dato })),
     ...(steg.bytter && !angre ? { bytter: steg.bytter } : {}),
+    ...(steg.uttrykkelig ? { uttrykkelig: steg.uttrykkelig } : {}),
     ...(angre ? { angre: true as const } : {}),
   }
 }
@@ -310,6 +317,7 @@ export function angrestegFor(fagmiljo: string, deler: readonly Lagretdel[], toda
       kladdUt: e.kladdUt,
       ...tidsrom(e, today),
       ...(e.bytter ? { bytter: e.bytter } : {}),
+      ...(e.uttrykkelig ? { uttrykkelig: e.uttrykkelig } : {}),
       forst,
     }
     const kjent: Kjent = {

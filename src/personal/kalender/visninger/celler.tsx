@@ -25,7 +25,7 @@
  * Flyttingen setter selv `data-slippmal` på målet og `data-flyttes` på kilden.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
-import { broDag, flereDager, piller, sluttekst } from '@delt/personal/forlop'
+import { broDag, flereDager, piller, sluttekst, type Forlop } from '@delt/personal/forlop'
 import { presenceDraggable } from '@delt/personal/move'
 import { entryIndex, cellKey, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, RuleSet, StatusDefinition } from '@delt/personal/types'
@@ -198,11 +198,15 @@ export interface Pilleplass {
 
 /**
  * Nøkkelen som binder cellene i en pille: serien og statusen, og for en
- * periode av vanlige registreringer (vakter o.l., #864) statusen alene; ikke
- * kladd eller konflikt.
+ * periode av vanlige registreringer (vakter o.l., #864) statusen og forløpet
+ * (`fra`), så to registreringer over en helg som ikke er én periode (#951),
+ * heller ikke er én pille når helgen er skjult; ikke kladd eller konflikt.
  */
-const pillenokkel = (info: Celleinfo): string | undefined =>
-  info.type === 'status' && !info.kladd && !info.konflikt ? `${info.entry.series ?? ''}|${info.entry.statusId}` : undefined
+const pillenokkel = (info: Celleinfo, forlop: () => Pick<Forlop, 'fra'> | undefined): string | undefined => {
+  if (info.type !== 'status' || info.kladd || info.konflikt) return undefined
+  const { series, statusId } = info.entry
+  return series ? `${series}|${statusId}` : `|${statusId}|${forlop()?.fra ?? info.entry.date}`
+}
 
 /**
  * Pillene i en rad: plassen per kolonne. `forlop` gir slutten, også når
@@ -220,7 +224,9 @@ export function pilleplasser(
   const ut = new Map<number, Pilleplass>()
   const bro = (x: Celleinfo) => x.type === 'fri' && !!x.bro
   const kant = dager.length - 1
-  for (const p of piller(infos, pillenokkel, bro)) {
+  const kolonner = infos.map((_, i) => i)
+  const nokkel = (i: number) => pillenokkel(infos[i]!, () => ctx.forlop(personId, dager[i]!))
+  for (const p of piller(kolonner, nokkel, (i) => bro(infos[i]!))) {
     const { start } = p
     let siste = start + p.lengde - 1
     const f = ctx.forlop(personId, dager[siste]!)

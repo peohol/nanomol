@@ -29,6 +29,7 @@ import { Flervalgslinje } from './Flervalgslinje'
 import { FullsideKontekst, Fullsideknapp, Fullsidelist, Kalendergrense, useFullsidevisning } from './fullside'
 import { FlyttProvider } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
+import { useKladd } from './Kladdlag'
 import { Kalenderramme } from './Kalenderramme'
 import { useKalenderEscape } from './escape'
 import { useOmradetrykk } from './omradetrykk'
@@ -345,7 +346,8 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, planlegger), [state, today, planlegger])
   const forsteDag = data.forsteDag
   // Sluttdatoene for sammenhengende statuser, også utenfor tidsrommet (#843).
-  const forlop = useForlop(data.fagmiljo, state, today, rom.fra, rom.til, data.endringsklokke)
+  const { uttrykkelige } = useKladd()
+  const forlop = useForlop(data.fagmiljo, state, today, rom.fra, rom.til, data.endringsklokke, uttrykkelige)
   const ctx = useMemo<Cellehandlinger>(
     () => ({ folk: synlige, alle: folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag, forlop }),
     [synlige, folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, til, dekning, aktivPaa, forsteDag, forlop],

@@ -1173,7 +1173,8 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   tidsrommet, med den faktiske starten og slutten utenfor det, og `apen` når
   det siste er en forekomst av en serie uten slutt. Med `periodsBridgeDaysOff`
   går et forløp over dager uten arbeid som er tomme for medarbeideren (#849,
-  som `broDag` i appen). Lesing med rollen `view`. Klienten bruker den til
+  som `broDag` i appen), fra #951 bare etter regelen for oppholdet
+  (`personal.kjeden_bindes`, under). Lesing med rollen `view`. Klienten bruker den til
   sluttdatoene i visningene (`forlop.ts`).
 - **Prøvene**: `perioder.db.test.ts` (se under), `fravaersperioder.test.ts`
   og tilgangsmatrisen.
@@ -1218,6 +1219,38 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
 - **`public.personal_forlop`** går også over unntak i serien til
   registreringen på en av sidene, og gir `serie` (når hele forløpet er én),
   `unntak` og `opplysninger` (merknader og klokkeslett med spennene).
+- **Oppholdet over fridagene** (#951, `*_personal_opphold_over_fridager.sql`,
+  docs/personal-aktiviteter.md §14.1). `personal.kjeden_bindes`, som både
+  normaliseringen og `personal_forlop` bruker, binder to registreringer med
+  den samme statusen over tomme brodager bare i den samme serien, i en
+  uttrykkelig periode (`personal.uttrykkelige_perioder`, se under), eller med
+  minst `personal.arbeidsdager_ved_opphold()` (2, som
+  `ARBEIDSDAGER_VED_OPPHOLD` i forlop.ts) sammenhengende arbeidsdager med
+  statusen rett inntil fridagene på hver side
+  (`personal.arbeidsdager_inntil`: fridager i kanten med statusen hører til
+  oppholdet, letet gjennom i inntil 31 dager; neste fridag eller en dag uten
+  statusen stopper tellingen). Funksjonen avgjør dag for dag og stopper ved
+  første dag som avgjør, så et fredag/mandag-par koster noen få oppslag (en
+  prøve i `perioder.db.test.ts` holder det). Dager imellom som bare er unntak
+  i serien, og direkte etterfølgende dager, binder som før. Ingenting ble
+  kjørt over dataene som sto: lagrede perioder er serier og binder som før.
+- **`personal.uttrykkelige_perioder`** (#951): én rad (medarbeider, status,
+  fra, til) per periode brukeren har laget dag for dag over fridager
+  (`uttrykkelig` i `personal_endre_perioder`). For vakter, som aldri er
+  serier, er raden det eneste som holder perioden sammen. Raden gjelder så
+  lenge minst én dag i tidsrommet har statusen i kalenderen eller i kladden
+  (`personal.uttrykkelig_har_dager`; vakter etter det publiserte står bare i
+  kladden). De utsatte triggerne `oppforinger_uttrykkelige_perioder` og
+  `kladdceller_uttrykkelige_perioder` (`personal.rydd_uttrykkelige_perioder`,
+  kjørt ved slutten av transaksjonen, så publiseringen som flytter
+  kladdcellene til kalenderen ikke tar perioden med seg) sletter den med den
+  siste dagen (også når kladden forkastes og i oppbevaringsryddingen), og
+  `personal_endre_perioder` sletter en som ikke har noen dag. Ingen tilgang
+  for roller; RLS på. `personal_forlop` gir radene som berører et forløp som
+  `uttrykkelig: [{fra, til}]`, og kladden (`personal.kladd_json`, bare for
+  dem som ser kladden) radene med dager i kladden som `uttrykkelige:
+  [{medarbeider, status, fra, til}]`; appen (`forlopRundt`, `useForlop`)
+  binder med dem som databasen.
 - **Prøvene**: `perioder.db.test.ts` (oppsettet og migrasjonsblokken,
   normaliseringen lik TypeScript, skrivestiene, unntakene, sammenslåingen,
   angre, Opplæring over helgen og forløpene) og `perioder.test.ts`.
@@ -1270,6 +1303,14 @@ A-PER-11 og A-PER-12).
   er merket `fase: 'for'`. Utenfor tidsrommet og for andre statuser gjelder
   kontrollene som før; et tidsrom uten gyldige datoer eller med den samme
   statusen avvises (`22023`).
+- **Uttrykkelige perioder** (#951). `endring.uttrykkelig = [{status, fra,
+  til}]` er periodene brukeren lager, flytter eller utvider dag for dag over
+  fridager (før i dag), og den gamle perioden, så Angre setter den sammen
+  igjen. Planen sender dem bare når de finnes. De lagres i
+  `personal.uttrykkelige_perioder` før cellene, så dagene blir én periode
+  over fridagene uansett antallet arbeidsdager på hver side, også for vakter
+  og etter lagringen. En annen
+  status enn periodens eller ugyldige datoer avvises (`22023`).
 - **Rekkefølgen** er fasene `for` (den gamle statusens serie frigis), cellene,
   kladden og `etter` (de nye seriene). Uten `fase` er en serie `etter`, og
   med `endring.angre` `for`, som før. Svaret har seriene i rekkefølgen de ble

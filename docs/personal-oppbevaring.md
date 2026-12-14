@@ -81,6 +81,7 @@ slettingen.
 | --- | --- | --- |
 | `oppforinger` (registreringene) | Dato før grensen | 24 mnd |
 | `dager` (låsen og tellingen per dato) | Dato før grensen | 24 mnd |
+| `uttrykkelige_perioder` (#951) | Med den siste registreringen med statusen i perioden (triggeren på `oppforinger`) | 24 mnd |
 | `kladdceller` | Dato før grensen; en kladd uten celler som sluttet før grensen | 24 mnd |
 | `endringer` (kalenderens historikk) | Skrevet før logggrensen, eller dato før grensen | 12 mnd |
 | `innstillingslogg` | Skrevet før logggrensen | 12 mnd |

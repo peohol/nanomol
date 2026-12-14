@@ -251,6 +251,18 @@ export const settPublisertTil = (p: Personaldatabase, dato: string | null, fagmi
     ),
   )
 
+/** Gir fagmiljøet en ny versjon av oppsettet fra i dag med `endre` (rett i databasen, som en migrasjon). */
+export const nyOppsettversjon = (p: Personaldatabase, endre: (r: Record<string, unknown>) => Record<string, unknown>, fagmiljo = p.S) =>
+  p.somServer(async (tx) => {
+    const { rows } = await tx.query<{ regler: Record<string, unknown> }>('select regler from personal.oppsett where fagmiljo_id = $1 order by versjon desc limit 1', [fagmiljo])
+    await tx.query(
+      `insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
+       select fagmiljo_id, versjon + 1, greatest(personal.i_dag(fagmiljo_id), gjelder_fra), tidssone, arbeidsaar_start, skjul_helg, $2
+       from personal.oppsett where fagmiljo_id = $1 order by versjon desc limit 1`,
+      [fagmiljo, JSON.stringify(endre(rows[0]!.regler))],
+    )
+  })
+
 /** Grunnlaget for kalenderen slik personen får det (`public.personal_grunnlag`). */
 export interface Grunnlag {
   rolle: string

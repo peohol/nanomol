@@ -8,11 +8,12 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { delTidsrom } from '@delt/personal/dates'
-import { broDag, forlopRundt, type Forlop } from '@delt/personal/forlop'
+import { broDag, forlopRundt, type Forlop, type Uttrykkelig } from '@delt/personal/forlop'
 import type { Datert, Periodeopplysninger } from '@delt/personal/perioder'
 import { cellKey, entryIndex, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, TimeRange } from '@delt/personal/types'
 import { MAKS_DAGER } from '../aktiviteter/hent'
+import type { UttrykkeligFor } from './kladdmodell'
 import { kall } from './api'
 import { liste, objekt, tall, tekst } from './data'
 import { gjeldendeVisning, lesDelen, naa, skrivDelen, useLagernokkel } from './mellomlager'
@@ -68,6 +69,11 @@ const hentForlopBit = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Fo
       const serie = tekst(o.serie)
       const unntak = liste(o.unntak).flatMap((u) => tekst(u) ?? [])
       const opplysninger = lesOpplysninger(o.opplysninger)
+      const uttrykkelig = liste(o.uttrykkelig).flatMap((u) => {
+        const fra = tekst(objekt(u).fra)
+        const til = tekst(objekt(u).til)
+        return fra && til ? [{ fra, til }] : []
+      })
       return medarbeider && status && f && t
         ? [
             {
@@ -79,11 +85,14 @@ const hentForlopBit = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Fo
               ...(serie ? { serie } : {}),
               ...(unntak.length ? { unntak } : {}),
               ...(opplysninger ? { opplysninger } : {}),
+              ...(uttrykkelig.length ? { uttrykkelig } : {}),
             },
           ]
         : []
     }),
   )
+
+const INGEN: readonly UttrykkeligFor[] = []
 
 /** Forløpet for en medarbeider og dag, eller `undefined` uten status. */
 export type Forlopsoppslag = (personId: string, dato: IsoDate) => Omit<Forlop, 'medarbeider'> | undefined
@@ -95,7 +104,16 @@ export type Forlopsoppslag = (personId: string, dato: IsoDate) => Omit<Forlop, '
  * forrige. Feiler hentingen, regnes forløpene bare av det som er hentet. Forløpene går over tomme fridager der
  * periodene går over fridagene (`broDag`, #849).
  */
-export function useForlop(fagmiljo: string, state: PlannerState, today: IsoDate, fra: IsoDate, til: IsoDate, klokke: unknown): Forlopsoppslag {
+export function useForlop(
+  fagmiljo: string,
+  state: PlannerState,
+  today: IsoDate,
+  fra: IsoDate,
+  til: IsoDate,
+  klokke: unknown,
+  /** De uttrykkelige periodene med dager i kladden (`personal_kladd`), for kladdvisningen (#951). */
+  iKladden: readonly UttrykkeligFor[] = INGEN,
+): Forlopsoppslag {
   const { entries } = state
   const k = useLagernokkel(fagmiljo)
   /** Forløpene for tidsrommet i mellomlageret (#898), med om de er ferske. */
@@ -136,13 +154,16 @@ export function useForlop(fagmiljo: string, state: PlannerState, today: IsoDate,
       if (b === undefined) broer.set(d, (b = broDag(rulesForDate(state, d, today), d)))
       return b
     }
-    // De eksplisitte unntakene i serieperiodene databasen kjenner (#860 A), per medarbeider og status.
+    // De eksplisitte unntakene i serieperiodene (#860 A) og de uttrykkelige periodene over fridagene (#951) databasen
+    // kjenner, per medarbeider og status.
     const unntak = new Map<string, Set<string>>()
-    for (const f of brukbare)
-      for (const u of f.unntak ?? []) {
-        const n = `${f.medarbeider}|${f.status}`
-        unntak.set(n, (unntak.get(n) ?? new Set()).add(u))
-      }
+    const uttrykkelig = new Map<string, Uttrykkelig[]>()
+    for (const f of brukbare) {
+      const n = `${f.medarbeider}|${f.status}`
+      for (const u of f.unntak ?? []) unntak.set(n, (unntak.get(n) ?? new Set()).add(u))
+      for (const u of f.uttrykkelig ?? []) uttrykkelig.set(n, [...(uttrykkelig.get(n) ?? []), { status: f.status, ...u }])
+    }
+    for (const { medarbeider, ...u } of iKladden) uttrykkelig.set(`${medarbeider}|${u.status}`, [...(uttrykkelig.get(`${medarbeider}|${u.status}`) ?? []), u])
     return (personId, dato) => {
       const k = cellKey(personId, dato)
       if (husket.has(k)) return husket.get(k)
@@ -158,6 +179,7 @@ export function useForlop(fagmiljo: string, state: PlannerState, today: IsoDate,
             return { ...(e?.time ? { tid: e.time } : {}), ...(e?.note ? { merknad: e.note } : {}), ...(e?.series ? { serie: e.series } : {}) }
           },
           unntak: (d, status) => !!unntak.get(`${personId}|${status}`)?.has(d) && celle(d)?.statusId !== status,
+          uttrykkelig: (status) => uttrykkelig.get(`${personId}|${status}`) ?? [],
         },
         dato,
         perPerson.get(personId),
@@ -165,5 +187,5 @@ export function useForlop(fagmiljo: string, state: PlannerState, today: IsoDate,
       husket.set(k, f)
       return f
     }
-  }, [state, today, entries, kjente, fagmiljo, fra, til])
+  }, [state, today, entries, kjente, fagmiljo, fra, til, iKladden])
 }

@@ -25,7 +25,7 @@ import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { lagreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
 import { angresteg, endrePerioder, periodekall, type Periodekall } from '../../personal/perioder/periodelagring'
 import type { Person } from '../hjelp/persongalleri'
-import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, nyOppsettversjon, publiserKladden, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({ p: null as null | import('./database').Personaldatabase, bruker: 'adminB' as string }))
 
@@ -418,5 +418,143 @@ describe('en periode inntil videre (#863/#864)', () => {
     const etter = await borte()
     expect([etter?.deler[0]?.fra, etter?.deler.at(-1)?.til]).toEqual([man, undefined])
     expect((await celler(man, tor)).filter((o) => o.medarbeider === M).map((o) => [o.dato, o.status])).toEqual([man, tir, ons, tor].map((d) => [d, S_ID.away]))
+  })
+})
+
+// Sist i fila: periodene går over fridagene herfra, som i piloten.
+describe('en uttrykkelig periode over helgen (#951)', () => {
+  beforeAll(() => nyOppsettversjon(p, (r) => ({ ...r, periodsBridgeDaysOff: true })))
+
+  it('lager Opplæring fredag–mandag før i dag dag for dag som én periode over helgen, og angre og gjør om gir det samme', async () => {
+    const M = id('Ida Strand')
+    const man = mandag(-63)
+    const [fre, nesteMan] = [addDays(man, 4), addDays(man, 7)]
+    const v = await se('adminB', man, addDays(man, 13), 'planner')
+    const plan = v.plan({ art: 'sett', medarbeider: M, status: S_ID.training, fra: fre, til: nesteMan })
+    // Dag for dag (før i dag), uten helgen (Opplæring gjelder arbeidsdager), og med perioden som uttrykkelig.
+    expect([plan.sperret, plan.endring.serier, plan.resultat.datoer]).toEqual([[], [], [fre, nesteMan]])
+    expect(plan.endring.uttrykkelig).toEqual([{ status: S_ID.training, fra: fre, til: nesteMan }])
+    const kall = v.kall(plan)
+    // Serveren tar bare imot periodens egen status.
+    expect(await kode('adminB', { ...kall, uttrykkelig: [{ status: S_ID.vacation, fra: fre, til: nesteMan }] }, plan.valg)).toBe('22023')
+    t.bruker = 'adminB'
+    const angre = angresteg(p.S, plan.endring, plan.valg, kall, await endrePerioder(p.S, kall, plan.valg), iDag)
+    // Én serieperiode fredag–mandag med helgen hoppet over, og ett forløp.
+    const enPeriode = async () => {
+      const dager = (await celler(fre, nesteMan)).filter((o) => o.medarbeider === M)
+      expect(dager.map((o) => o.dato)).toEqual([fre, nesteMan])
+      const serie = (dager[0] as Oppforing & { serie?: string }).serie
+      expect(serie).toBeTruthy()
+      expect(dager.map((o) => (o as Oppforing & { serie?: string }).serie)).toEqual([serie, serie])
+      const forlop = (await p.kall<{ medarbeider: string; fra: string; til: string }[]>('adminB', 'select public.personal_forlop($1, $2, $3)', [p.S, fre, fre])).filter((f) => f.medarbeider === M)
+      expect(forlop.map((f) => [f.fra, f.til])).toEqual([[fre, nesteMan]])
+    }
+    await enPeriode()
+    const gjorOm = await angre()
+    expect((await celler(fre, nesteMan)).filter((o) => o.medarbeider === M)).toEqual([])
+    await gjorOm.motsteg()
+    await enPeriode()
+
+    // De samme to dagene registrert hver for seg er to enkeltdager.
+    const andre = addDays(man, 14)
+    await sett(M, addDays(andre, 4), S_ID.training)
+    await sett(M, addDays(andre, 7), S_ID.training)
+    expect((await celler(addDays(andre, 4), addDays(andre, 7))).filter((o) => o.medarbeider === M).map((o) => o.serie ?? null)).toEqual([null, null])
+  })
+
+  it('lar Vakt 1 lagret som periode fredag–mandag stå som én periode etter lagringen, angre og gjør om, uten serie', async () => {
+    const M = A()
+    const man = mandag(70)
+    const [fre, nesteMan] = [addDays(man, 4), addDays(man, 7)]
+    const v = await se('adminB', man, addDays(man, 13), 'planner')
+    const plan = v.plan({ art: 'sett', medarbeider: M, status: S_ID.duty1, fra: fre, til: nesteMan })
+    expect([plan.endring.serier, plan.resultat.datoer, plan.endring.uttrykkelig]).toEqual([[], [fre, nesteMan], [{ status: S_ID.duty1, fra: fre, til: nesteMan }]])
+    const lagret = async () =>
+      (await p.somServer((tx) => tx.query<{ fra: string; til: string }>(`select fra::text, til::text from personal.uttrykkelige_perioder where medarbeider_id = $1`, [M]))).rows
+    const forlop = async () =>
+      (await p.kall<{ medarbeider: string; fra: string; til: string; uttrykkelig?: unknown }[]>('adminB', 'select public.personal_forlop($1, $2, $3)', [p.S, man, addDays(man, 13)]))
+        .filter((f) => f.medarbeider === M)
+        .map((f) => [f.fra, f.til, f.uttrykkelig ?? null])
+    const enPeriode = async () => {
+      expect((await celler(fre, nesteMan)).filter((o) => o.medarbeider === M).map((o) => [o.dato, o.status, o.serie ?? null])).toEqual([
+        [fre, S_ID.duty1, null],
+        [nesteMan, S_ID.duty1, null],
+      ])
+      expect(await lagret()).toEqual([{ fra: fre, til: nesteMan }])
+      expect(await forlop()).toEqual([[fre, nesteMan, [{ fra: fre, til: nesteMan }]]])
+    }
+    const angre = await lagre('adminB', plan)
+    await enPeriode()
+    // Angre fjerner vaktene, og med dem den uttrykkelige perioden; gjør om gir den tilbake.
+    const gjorOm = await angre()
+    expect(await lagret()).toEqual([])
+    await gjorOm.motsteg()
+    await enPeriode()
+    // Fjernes én av dagene, står perioden til den siste er borte (som en serie).
+    await sett(M, fre, null, (await celle(M, fre))!.revisjon)
+    expect(await lagret()).toEqual([{ fra: fre, til: nesteMan }])
+    await sett(M, nesteMan, null, (await celle(M, nesteMan))!.revisjon)
+    expect(await lagret()).toEqual([])
+    // De samme dagene registrert hver for seg er to enkeltdager.
+    await sett(M, fre, S_ID.duty1)
+    await sett(M, nesteMan, S_ID.duty1)
+    expect(await forlop()).toEqual([
+      [fre, fre, null],
+      [nesteMan, nesteMan, null],
+    ])
+  })
+
+  /** Forkaster kladden prøvene over har latt stå, så bare den nye publiseres. */
+  const forkastKladden = async () => {
+    const { kladd } = await p.kall<{ kladd: { revisjon: number } | null }>('adminB', 'select public.personal_kladd($1)', [p.S])
+    if (kladd) await p.kall('adminB', 'select public.personal_avbryt_kladd($1, $2)', [p.S, kladd.revisjon])
+  }
+
+  it('lar Vakt 1 fredag–mandag i kladden (etter det publiserte) være én periode i kladden og etter publiseringen', async () => {
+    const M = C()
+    const man = mandag(112)
+    const [fre, nesteMan] = [addDays(man, 4), addDays(man, 7)]
+    await forkastKladden()
+    await settPublisertTil(p, addDays(man, -1))
+    try {
+      const v = await se('adminB', man, addDays(man, 13), 'planner')
+      const plan = v.plan({ art: 'sett', medarbeider: M, status: S_ID.duty1, fra: fre, til: nesteMan })
+      expect([plan.endring.celler, plan.endring.uttrykkelig]).toEqual([[], [{ status: S_ID.duty1, fra: fre, til: nesteMan }]])
+      await lagre('adminB', plan)
+      const rad = [{ medarbeider: M, status: S_ID.duty1, fra: fre, til: nesteMan }]
+      // Bare i kladden: perioden står og gis til kladdvisningen.
+      const kladd = () =>
+        p.kall<{ kladd: { celler: { medarbeider: string; dato: string }[] } | null; uttrykkelige: unknown[] }>('adminB', 'select public.personal_kladd($1)', [p.S])
+      expect((await kladd()).kladd!.celler.filter((c) => c.medarbeider === M).map((c) => c.dato)).toEqual([fre, nesteMan])
+      expect((await kladd()).uttrykkelige).toEqual(rad)
+      expect((await celler(fre, nesteMan)).filter((o) => o.medarbeider === M)).toEqual([])
+      // Publisert: én periode i kalenderen, og ikke lenger noe i kladden.
+      const publisert = await publiserKladden(p)
+      expect(publisert instanceof Error ? `${publisert.message} ${(publisert as { detail?: string }).detail}` : null).toBeNull()
+      expect((await kladd()).uttrykkelige).toEqual([])
+      const forlop = (await p.kall<{ medarbeider: string; fra: string; til: string; uttrykkelig?: unknown }[]>('adminB', 'select public.personal_forlop($1, $2, $3)', [p.S, man, addDays(man, 13)]))
+        .filter((f) => f.medarbeider === M)
+        .map((f) => [f.fra, f.til, f.uttrykkelig])
+      expect(forlop).toEqual([[fre, nesteMan, [{ fra: fre, til: nesteMan }]]])
+    } finally {
+      await settPublisertTil(p, ALT_PUBLISERT)
+    }
+  })
+
+  it('rydder en uttrykkelig periode i kladden når kladden forkastes', async () => {
+    const M = C()
+    const man = mandag(140)
+    const [fre, nesteMan] = [addDays(man, 4), addDays(man, 7)]
+    await settPublisertTil(p, addDays(man, -1))
+    try {
+      const v = await se('adminB', man, addDays(man, 13), 'planner')
+      await lagre('adminB', v.plan({ art: 'sett', medarbeider: M, status: S_ID.duty1, fra: fre, til: nesteMan }))
+      const rader = async () => (await p.somServer((tx) => tx.query(`select 1 from personal.uttrykkelige_perioder where medarbeider_id = $1 and fra = $2`, [M, fre]))).rows.length
+      expect(await rader()).toBe(1)
+      await forkastKladden()
+      expect(await rader()).toBe(0)
+    } finally {
+      await settPublisertTil(p, ALT_PUBLISERT)
+    }
   })
 })

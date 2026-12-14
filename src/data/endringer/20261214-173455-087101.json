@@ -1,0 +1,18 @@
+{
+  "id": "20261214-173455-087101",
+  "semver": "patch",
+  "opprettet": "2026-12-14T17:34:55Z",
+  "sammendrag": "Kalenderen: like statuser slås bare sammen over helgen når det er minst to arbeidsdager på hver side",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Registrerer du samme status på en fredag og mandagen etter, blir det to enkeltdager, ikke én periode. Det samme gjelder over helligdager.",
+    "Har du minst to arbeidsdager med samme status på hver side av helgen (for eksempel torsdag–fredag og mandag–tirsdag), blir det fortsatt én periode, uansett hvilken rekkefølge du registrerer dagene i.",
+    "En periode du selv lager, flytter eller utvider over helgen, er fortsatt én periode. Perioder som alt står i kalenderen, er uendret."
+  ]
+}

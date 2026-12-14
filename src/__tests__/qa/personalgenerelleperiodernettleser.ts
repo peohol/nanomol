@@ -6,7 +6,8 @@
  * Årsgestene med musen har sitt eget forløp (`personalgenerelleperiodergester.ts`).
  *
  * - GP1 sammenslåingen: Ferie man.–fre. og så samme status neste mandag blir
- *   én periode og én pille over helgen; over årsskiftet; Vakt 1 som periode
+ *   ikke slått sammen over helgen, men med tirsdagen (to arbeidsdager på hver
+ *   side, #951) blir det én periode og én pille; over årsskiftet; Vakt 1 som periode
  *   blir ett forløp uten serie; en arbeidsdag uten status bryter.
  * - GP2 opplysningene: ulike merknader i perioden står daterte og gruppert i
  *   sammendraget, dagen viser bare sin egen; en ny merknad over en dag med en
@@ -44,7 +45,7 @@ kjorMigrasjon(s, 'personal_gjentakelse_utproving')
 sikrePeriodeoppsett(s, sandkasse)
 
 const k = kalenderhjelp(s, sandkasse, () => miljo.url)
-const { sql, id, statusI, celle, boble, tilKalenderen, angreNavn, angreEtter, lukkBoble } = k
+const { sql, id, statusI, celle, boble, tilKalenderen, angreNavn, angreEtter, gjorOm, lukkBoble } = k
 const { I_DAG, MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, registrer, egenOpplysning, tilVisning, apneBoble, tilPeriode, periodegruppe, nyPeriode, dialog, velg, pillene } = periodehjelp(s, sandkasse, k, adminId)
 
 rydd()
@@ -72,16 +73,21 @@ try {
   await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
   if ((await arbeidsfagmiljoet(admin)) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
 
-  await gpunkt('GP1a Ferie man.–fre. og så neste mandag blir én periode over helgen', async () => {
+  await gpunkt('GP1a Ferie man.–fre., neste mandag for seg, og med tirsdagen én periode over helgen (#951)', async () => {
     await tilVisning(admin, 'u', MAN)
     await nyPeriode(admin, NAVN.jonas, dag(0), dag(4), 'Ferie')
     await innen(10_000, 'perioden', async () => perioder(NAVN.jonas) === `${dag(0)}..${dag(4)}|ferie`)
     await lukkBoble(admin)
     await tilVisning(admin, 'u', dag(7))
-    await apneBoble(admin, NAVN.jonas, dag(7))
-    await boble(admin).getByRole('button', { name: 'Ferie', exact: true }).click()
-    await innen(10_000, 'én periode over helgen', async () => perioder(NAVN.jonas) === `${dag(0)}..${dag(7)}|ferie` && antallSerier(NAVN.jonas) === 1)
-    await lukkBoble(admin)
+    for (const [d, ferdig] of [
+      [dag(7), async () => statusI(NAVN.jonas, dag(7)) === 'ferie' && perioder(NAVN.jonas).startsWith(`${dag(0)}..${dag(4)}|ferie`)],
+      [dag(8), async () => perioder(NAVN.jonas) === `${dag(0)}..${dag(8)}|ferie` && antallSerier(NAVN.jonas) === 1],
+    ] as const) {
+      await apneBoble(admin, NAVN.jonas, d)
+      await boble(admin).getByRole('button', { name: 'Ferie', exact: true }).click()
+      await innen(10_000, d === dag(7) ? 'mandagen for seg' : 'én periode over helgen', ferdig)
+      await lukkBoble(admin)
+    }
     await tilVisning(admin, 'l', dag(0))
     await innen(10_000, 'én pille', async () => (await pillene(admin, NAVN.jonas).count()) === 1)
     await bilde(admin, 'gp1a-en-pille-over-helgen')
@@ -195,7 +201,7 @@ try {
     await lukkBoble(admin)
     await angreEtter(admin, for_)
     await innen(10_000, 'hele operasjonen angret', async () => dagene(NAVN.maja, neste, addDays(neste, 4)) === ',opplaering,,hjemmekontor,')
-    await admin.keyboard.press('Control+Shift+z')
+    await gjorOm(admin)
     await innen(10_000, 'gjort om', async () => dagene(NAVN.maja, neste, addDays(neste, 4)) === 'forskning,forskning,forskning,forskning,forskning')
   })
 
