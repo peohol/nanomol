@@ -18,6 +18,8 @@
  * - TL5 smal berøringsskjerm i mørkt tema: hurtignavigasjonen bryter linjen
  *   uten sidelengs rulling av siden, og årstallet følger rullingen over
  *   årsskiftet;
+ * - TL7 ingen biter av statuser blir liggende igjen ved venstre kant når
+ *   tidslinjen panoreres til høyre forbi mange piller (#943);
  * - TL6 ingen feil i konsollen.
  *
  * Periodegestene over årsskiftet står i `personalgenerelleperiodergester.ts`
@@ -342,6 +344,54 @@ try {
     await bilde(mobil, 'tl5-mobil-etter')
     await mobil.close()
     return `${for_.dato} ${for_.aar} → ${etter.dato} ${etter.aar}`
+  })
+
+  await tpunkt('TL7 ingen biter av statuser blir liggende igjen ved venstre kant når tidslinjen panoreres til høyre (#943)', async () => {
+    const side = await nySide({ viewport: { width: 1440, height: 900 } })
+    qa.side = side
+    // Tredagers ferier for Alma og Jonas hver uke i et halvt år: mange piller som rulles forbi navnekolonnen.
+    const rader: string[] = []
+    for (const [i, navn] of [ALMA, JONAS].entries())
+      for (let u = 0; u < 26; u++)
+        for (let k = 0; k < 3; k++) {
+          const d = addDays(I_DAG, u * 7 + i * 2 + k)
+          rader.push(`('${sandkasse}', '${id(navn)}', '${d}', 'ferie', (personal.oppsett_for('${sandkasse}', '${d}')).versjon)`)
+        }
+    sql(
+      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values ${rader.join(', ')} on conflict (medarbeider_id, dato) do update set status_id = excluded.status_id`,
+    )
+    await tilTidslinjen(side, I_DAG)
+    /** Innhold i en pille som synes utenfor pillen selv, i den synlige delen av rammen (til høyre for navnekolonnen). */
+    const rusk = () =>
+      side.evaluate(() => {
+        const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+        const rr = r.getBoundingClientRect()
+        const venstre = rr.left + (Number(r.dataset.rull) || 0)
+        const funn: string[] = []
+        for (const inn of r.querySelectorAll<HTMLElement>('.statuspille__innhold')) {
+          const pille = inn.parentElement!
+          const p = pille.getBoundingClientRect()
+          const klippet = getComputedStyle(pille).overflow !== 'visible'
+          const i = inn.getBoundingClientRect()
+          // Det av innholdet som synes: innenfor rammens synlige del, og innenfor pillen når den klipper.
+          const fra = Math.max(i.left, venstre, klippet ? p.left : -Infinity)
+          const til = Math.min(i.right, rr.right, klippet ? p.right : Infinity)
+          const utenfor = Math.max(0, Math.min(til, p.left) - fra) + Math.max(0, til - Math.max(fra, p.right))
+          if (til - fra > 0.5 && utenfor > 0.5) funn.push(`${Math.round(fra)}–${Math.round(til)} utenfor ${Math.round(p.left)}–${Math.round(p.right)}`)
+        }
+        return funn
+      })
+    const ved: string[] = []
+    for (let i = 0; i < 16; i++) {
+      await side.locator('.tidslinje__ramme').evaluate((r: HTMLElement) => (r.scrollLeft += 350))
+      await vent(120)
+      ved.push(...(await rusk()))
+    }
+    await vent(400)
+    ved.push(...(await rusk()))
+    await bilde(side, 'tl7-etter-panorering')
+    krev(ved.length === 0, `${ved.length} biter utenfor pillene: ${ved.slice(0, 5).join('; ')}`)
+    return `16 steg à 350 px uten rusk`
   })
 
   await tpunkt('TL6 ingen feil i konsollen', async () => {

@@ -6,12 +6,17 @@
  * `--kal-tidslinje-kol` (dagene) av dem (`visninger.css`). Tidsradene øverst
  * beholder høyden og står fast når rutenettet ruller loddrett.
  *
- * - Høyden dras i håndtaket under rammen (`Radhoydehandtak`, felles
- *   `Kanthandtak`): fra standardhøyden til tre ganger den.
+ * - Høyden endres ved å dra sidelengs i navnekolonnen (`useNavnezoom`): mot
+ *   høyre høyere, mot venstre lavere, fra standardhøyden til tre ganger den
+ *   (#943). Håndtaket under rammen (`Radhoydehandtak`, felles `Kanthandtak`)
+ *   synes ikke og står bare for tastaturet.
  * - Bredden zoomes, og tidslinjen panoreres, ved å dra i tidsradene
  *   (`useZoomOgPanorering`), som i et videoredigeringsprogram: sidelengs
  *   flytter tidslinjen (den følger pekeren), ned zoomer inn (bredere kolonner) og
  *   opp zoomer ut. Dagen under pekeren blir stående under pekeren.
+ * - Begge zoomene går mot den minste størrelsen der det er lite plass til
+ *   pekeren (opp mot vinduets topp, mot venstre fra navnekolonnen): så raskt
+ *   at den minste nås ved vinduets kant (`dragfaktor`).
  *
  * Begge huskes på enheten (`localStorage`), ikke på kontoen. Mens det dras,
  * settes faktoren rett på rammen, så det store rutenettet ikke tegnes på nytt
@@ -20,7 +25,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Kanthandtak, maalLengde } from '../../../components/Kanthandtak'
 import { meldPaaEscape } from '../escape'
-import { panorererNa } from '../panorering'
+import { loddrettRulleflate, panorererNa } from '../panorering'
 import { malPiller } from './celler'
 
 /** En faktor som kan justeres, og hvor den huskes på enheten. */
@@ -96,7 +101,9 @@ export const minsteFaktor = (r: HTMLElement | null, s: Skala): number => Math.ma
 const DRAGRADER = 8
 
 /**
- * Håndtaket under rammen som gjør radene høyere eller lavere. Lengden
+ * Håndtaket under rammen som gjør radene høyere eller lavere, med tastaturet: det synes ikke og tar ingen plass, og
+ * kommer fram over bunnen av rutenettet når det får fokus (#915, #943). Med pekeren endres høyden i navnekolonnen
+ * (`useNavnezoom`). Lengden
  * håndtaket arbeider med, er faktoren ganger pikslene ett steg i faktoren
  * tilsvarer (`per`). `skala` og `basis` (standardhøyden i CSS) er tidslinjens
  * med mindre annet er gitt (uka i fullsidevisningen, #902).
@@ -148,9 +155,25 @@ export function Radhoydehandtak({
 export const ZOOMLENGDE = 150
 /** Så langt pekeren må flytte seg før et trykk blir et drag og ikke et klikk. */
 const DRAGTERSKEL = 4
+/** Så langt fra vinduets kant den minste faktoren nås (`dragfaktor`), så den nås også når kanten er vanskelig å treffe. */
+const KANTMARG = 8
 
-/** Kolonnebredden etter et loddrett drag på `dy` px fra `start`. */
-export const zoomet = (start: number, dy: number): number => klemSkala(KOLONNEBREDDE, start * Math.exp(dy / ZOOMLENGDE))
+/**
+ * Faktoren etter et drag på `d` px fra `start`: e ganger større for hver `lengde` px i den ene retningen (positiv `d`).
+ * Den andre veien har pekeren ofte lite plass (`rom`, px til vinduets kant): der går det minst like raskt, og så raskt
+ * at `minst` nås ved kanten, så det aldri trengs flere drag for å komme helt ned (#943). Uten `rom` er begge veier like.
+ */
+export function dragfaktor(start: number, d: number, lengde: number, rom = Infinity, minst = 0): number {
+  if (d >= 0) return start * Math.exp(d / lengde)
+  const helt = minst > 0 && start > minst ? Math.log(start / minst) / Math.max(1, rom) : 0
+  return start * Math.exp(d * Math.max(1 / lengde, helt))
+}
+
+/** Plassen pekeren har mot vinduets kant fra `fra` (px fra kanten), før den minste faktoren skal være nådd. */
+export const romTilKant = (fra: number): number => Math.max(1, fra - KANTMARG)
+
+/** Kolonnebredden etter et loddrett drag på `dy` px fra `start`, med `rom` px over pekeren da draget begynte. */
+export const zoomet = (start: number, dy: number, rom?: number): number => klemSkala(KOLONNEBREDDE, dragfaktor(start, dy, ZOOMLENGDE, rom, KOLONNEBREDDE.minst))
 
 /**
  * Hvor langt rammen skal være rullet for at punktet `andel` inn i dagen
@@ -217,7 +240,7 @@ export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: 
       const r = ramme.current
       d.bilde = 0
       if (!r || !d.anker?.isConnected) return
-      settPaaRamme(r, KOLONNEBREDDE, zoomet(d.start, d.y - d.y0))
+      settPaaRamme(r, KOLONNEBREDDE, zoomet(d.start, d.y - d.y0, romTilKant(d.y0)))
       malPiller(r)
       const rr = r.getBoundingClientRect()
       const a = d.anker.getBoundingClientRect()
@@ -277,7 +300,7 @@ export function useZoomOgPanorering(ramme: RefObject<HTMLElement | null>, hode: 
       }
       if (!r) return
       tegn(d)
-      lagreRef.current(zoomet(d.start, d.y - d.y0))
+      lagreRef.current(zoomet(d.start, d.y - d.y0, romTilKant(d.y0)))
       // Klikket som følger et drag, skal ikke åpne måneden, uka eller dagen.
       svelgKlikk()
     }
@@ -412,18 +435,20 @@ export function useTilpassetHoyde(ramme: RefObject<HTMLElement | null>, s: Skala
   useLayoutEffect(() => tilpassNa.current(), [valgt])
 }
 
-// --- Vertikal zoom og panorering i navnekolonnen (fullsidevisningen, #902) ---------------------------
+// --- Vertikal zoom og panorering i navnekolonnen (#902, i vanlig visning fra #943) ------------------------
 
 /** Pikslene sidelengs som gjør radene e ganger høyere (høyre: høyere, venstre: lavere), som `ZOOMLENGDE` i tidsradene. */
 export const RADZOOMLENGDE = 150
 
 /**
  * Faktoren etter et drag på `dx` px sidelengs fra `start`, innenfor skalaen (eller opp til `start`, når radene fylte
- * mer), og aldri under `minst` (fyllhøyden i fullsidevisningen, `minsteFaktor`).
+ * mer), og aldri under `minst` (fyllhøyden i fullsidevisningen, `minsteFaktor`). Med `rom` (px til vinduets venstre
+ * kant da draget begynte) nås den minste høyden senest ved kanten (`dragfaktor`).
  */
-export const radzoomet = (s: Skala, start: number, dx: number, minst = s.minst): number => {
-  const f = start * Math.exp(dx / RADZOOMLENGDE)
-  return Math.round(Math.min(Math.max(s.mest, start, minst), Math.max(s.minst, minst, f)) * 100) / 100
+export const radzoomet = (s: Skala, start: number, dx: number, minst = s.minst, rom?: number): number => {
+  const bunn = Math.max(s.minst, minst)
+  const f = dragfaktor(start, dx, RADZOOMLENGDE, rom, bunn)
+  return Math.round(Math.min(Math.max(s.mest, start, minst), Math.max(bunn, f)) * 100) / 100
 }
 
 /** Raden (`tr`) under `y` blant radene i `r`, eller den nærmeste, og hvor langt ned i den `y` er (0–1). */
@@ -446,6 +471,8 @@ interface Raddrag {
   start: number
   /** Den minste faktoren (`minsteFaktor`) da draget begynte. */
   bunn: number
+  /** Det som ruller loddrett (`loddrettRulleflate`), og hvor langt det var rullet da draget begynte. */
+  flate: HTMLElement
   topp: number
   aktiv: boolean
   /** Raden pekeren tok tak i, og hvor langt ned i den pekeren sto (0–1). */
@@ -458,11 +485,13 @@ interface Raddrag {
 }
 
 /**
- * Dra i navnekolonnen (radoverskriftene i `tbody`) mens `aktiv` (fullsidevisningen): opp og ned ruller rammen loddrett
- * (raden man tok tak i, følger pekeren), sidelengs gjør radene høyere (høyre) eller lavere (venstre), og begge i samme
- * bevegelse. Speilvendt av zoomen i tidsradene (`useZoomOgPanorering`). Et kort trykk uten bevegelse er et vanlig
- * klikk; klikket etter et drag svelges, så gesten aldri endrer noe i kalenderen. Escape avbryter draget og setter
- * radhøyden og rullingen tilbake. Med håndverktøyet (mellomrom, `panorererNa`) er gesten av.
+ * Dra i navnekolonnen (radoverskriftene i `tbody`) mens `aktiv`: opp og ned ruller loddrett (rammen i
+ * fullsidevisningen, ellers siden; raden man tok tak i, følger pekeren), sidelengs gjør radene høyere (høyre) eller
+ * lavere (venstre), og begge i samme bevegelse. Mot venstre er det lite plass, så den minste høyden nås senest ved
+ * vinduets kant (`radzoomet` med `rom`, #943). Speilvendt av zoomen i tidsradene (`useZoomOgPanorering`). Et kort
+ * trykk uten bevegelse er et vanlig klikk; klikket etter et drag svelges, så gesten aldri endrer noe i kalenderen.
+ * Escape avbryter draget og setter radhøyden og rullingen tilbake. Med håndverktøyet (mellomrom, `panorererNa`) er
+ * gesten av. Rammen har `data-navnegrep` mens gesten virker (pekeren og berøringen i CSS).
  */
 export function useNavnezoom(ramme: RefObject<HTMLElement | null>, s: Skala, aktiv: boolean, lagre: (ny: number) => void) {
   const lagreRef = useRef(lagre)
@@ -473,14 +502,15 @@ export function useNavnezoom(ramme: RefObject<HTMLElement | null>, s: Skala, akt
     if (!r || !aktiv) return
     let drag: Raddrag | null = null
 
+    const faktor = (d: Raddrag) => radzoomet(s, d.start, d.x - d.x0, d.bunn, romTilKant(d.x0))
+
     /** Setter radhøyden draget gir nå, og ruller så raden man tok tak i, står under pekeren. */
     const tegn = (d: Raddrag) => {
       d.bilde = 0
       if (!d.anker?.isConnected) return
-      settPaaRamme(r, s, radzoomet(s, d.start, d.x - d.x0, d.bunn))
-      const rr = r.getBoundingClientRect()
+      settPaaRamme(r, s, faktor(d))
       const a = d.anker.getBoundingClientRect()
-      r.scrollTop = Math.max(0, a.top - rr.top + r.scrollTop + d.andel * a.height - (d.y - rr.top))
+      d.flate.scrollTop = Math.max(0, d.flate.scrollTop + a.top + d.andel * a.height - d.y)
     }
 
     const rydd = (d: Raddrag) => {
@@ -497,7 +527,7 @@ export function useNavnezoom(ramme: RefObject<HTMLElement | null>, s: Skala, akt
     const avbryt = (d: Raddrag) => {
       rydd(d)
       settPaaRamme(r, s, d.start)
-      r.scrollTop = d.topp
+      d.flate.scrollTop = d.topp
       svelgKlikk()
     }
 
@@ -533,7 +563,7 @@ export function useNavnezoom(ramme: RefObject<HTMLElement | null>, s: Skala, akt
       if (e.type === 'pointercancel') return avbryt(d)
       tegn(d)
       rydd(d)
-      lagreRef.current(radzoomet(s, d.start, d.x - d.x0, d.bunn))
+      lagreRef.current(faktor(d))
       svelgKlikk()
     }
 
@@ -542,15 +572,18 @@ export function useNavnezoom(ramme: RefObject<HTMLElement | null>, s: Skala, akt
       const t = e.target instanceof Element ? e.target.closest('tbody th') : null
       if (!t || !r.contains(t)) return
       const start = Number(r.style.getPropertyValue(s.variabel)) || s.minst
-      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, start, bunn: minsteFaktor(r, s), topp: r.scrollTop, aktiv: false, anker: null, andel: 0, bilde: 0, meldAv: null }
+      const flate = loddrettRulleflate(r)
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, start, bunn: minsteFaktor(r, s), flate, topp: flate.scrollTop, aktiv: false, anker: null, andel: 0, bilde: 0, meldAv: null }
       window.addEventListener('pointermove', flytt)
       window.addEventListener('pointerup', slutt)
       window.addEventListener('pointercancel', slutt)
     }
 
     r.addEventListener('pointerdown', ned)
+    r.dataset.navnegrep = ''
     return () => {
       r.removeEventListener('pointerdown', ned)
+      delete r.dataset.navnegrep
       if (drag) avbryt(drag)
       drag = null
     }

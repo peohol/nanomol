@@ -25,7 +25,8 @@
  * - E9 tidslinjen går over årsskiftet: «Neste» og «Forrige» blar én måned,
  *   også fra desember til januar og tilbake, med årstallet i hjørnet, og T
  *   går tilbake til i dag (#894, før #781);
- * - E10 visningsområdet i tidslinjen (#859): håndtaket under rammen gjør
+ * - E10 visningsområdet i tidslinjen (#859): et drag mot høyre i navnekolonnen
+ *   (#943; håndtaket under rammen synes ikke) gjør
  *   radene for aktiviteter og medarbeidere opptil tre ganger høyere (ikke
  *   tidsradene, som står fast når rutenettet ruller loddrett), og et drag i
  *   tidsradene zoomer (ned: bredere kolonner) med dagen under pekeren og
@@ -588,7 +589,7 @@ try {
     return ut.join('; ')
   })
 
-  await epunkt('E10 radhøyden i håndtaket under rammen og zoom/panorering i tidsradene, husket på enheten (#859)', async () => {
+  await epunkt('E10 radhøyden i navnekolonnen (#943) og zoom/panorering i tidsradene, husket på enheten (#859)', async () => {
     gjeldende = admin
     await admin.setViewportSize({ width: 1440, height: 900 })
     const nokler = ['personal.kalender.tidslinje.radhoyde', 'personal.kalender.tidslinje.kolonnebredde']
@@ -612,18 +613,18 @@ try {
     const ut: string[] = [`før: rad ${for_.rad} px, dag ${for_.dag} px`]
 
 
-    // Håndtaket står under rammen (og rullefeltet), ikke over kanten.
-    const handtak = admin.locator('.tidslinje__flate > .kanthandtak')
-    const plass = await admin.evaluate(() => ({
-      h: document.querySelector('.tidslinje__flate > .kanthandtak')!.getBoundingClientRect().toJSON(),
-      r: document.querySelector('.tidslinje__ramme')!.getBoundingClientRect().toJSON(),
-    }))
-    krev(plass.h.top >= plass.r.bottom - 0.5, `håndtaket (topp ${plass.h.top}) står over rammens bunn (${plass.r.bottom})`)
-    await handtak.scrollIntoViewIfNeeded()
-    const hb = (await handtak.boundingBox())!
-    await admin.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2)
+    // Håndtaket under rammen synes ikke og tar ingen plass (#943); radhøyden endres i navnekolonnen.
+    const plass = await admin.evaluate(() => {
+      const h = document.querySelector<HTMLElement>('.tidslinje__flate > .kanthandtak')!
+      return { synlig: getComputedStyle(h).opacity, luft: getComputedStyle(h.parentElement!).paddingBottom }
+    })
+    krev(plass.synlig === '0' && plass.luft === '0px', `håndtaket synes eller tar plass: ${JSON.stringify(plass)}`)
+    const navn = admin.locator('.tidslinje__ramme tbody tr:not(.kalakt) > th').first()
+    await navn.scrollIntoViewIfNeeded()
+    const nb = (await navn.boundingBox())!
+    await admin.mouse.move(nb.x + nb.width / 2, nb.y + nb.height / 2)
     await admin.mouse.down()
-    for (let i = 1; i <= 12; i++) await admin.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2 + i * 60)
+    for (let i = 1; i <= 12; i++) await admin.mouse.move(nb.x + nb.width / 2 + i * 60, nb.y + nb.height / 2)
     await admin.mouse.up()
     await vent(300)
     const hoy = await mal()

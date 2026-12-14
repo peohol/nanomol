@@ -31,7 +31,10 @@
  *   høyere vindu (#910);
  * - FS11 uke og tidslinje: håndtaket for radhøyden vises ikke, tar ingen plass
  *   og fanger ikke pekeren i fullsidevisningen; med tastaturet kommer det fram
- *   og virker som før (#915). I vanlig visning står det i tidslinjen som før.
+ *   og virker som før (#915), også i vanlig visning (#943);
+ * - FS12 navnekolonnen endrer radhøyden også i vanlig tidslinje, og ett drag
+ *   mot vinduets venstre kant gir den laveste høyden (fyllhøyden i
+ *   fullsidevisningen), selv om navnet står nær kanten (#943).
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=FS2,FS4] npx vite-node src/__tests__/qa/personalfullsidenettleser.ts
  */
 import { addDays, todayIn } from '@delt/personal/dates'
@@ -581,7 +584,7 @@ try {
     return svar.join('; ')
   })
 
-  await fpunkt('FS11 uke og tidslinje: håndtaket for radhøyden er skjult i fullsidevisningen, men virker med tastaturet (#915)', async () => {
+  await fpunkt('FS11 uke og tidslinje: håndtaket for radhøyden er skjult, også i vanlig visning, men virker med tastaturet (#915, #943)', async () => {
     const svar: string[] = []
     /** Håndtaket under rammen: om det synes, om pekeren treffer det, og om det tar plass under rammen. */
     const handtaket = () =>
@@ -599,11 +602,11 @@ try {
           fokus: h.matches(':focus-visible'),
         }
       })
-    // Vanlig visning: tidslinjen har håndtaket som før, med plass under rammen.
+    // Vanlig visning: heller ikke der synes håndtaket eller tar plass (#943); radhøyden endres i navnekolonnen (FS12).
     await nullstillEnheten()
     await tilVisning(admin, 'l')
     const vanlig = await handtaket()
-    krev(!!vanlig && vanlig.treffes && vanlig.plass > 4, `vanlig tidslinje: ${JSON.stringify(vanlig)}`)
+    krev(!!vanlig && !vanlig.synlig && !vanlig.treffes && vanlig.plass <= 1, `vanlig tidslinje: ${JSON.stringify(vanlig)}`)
     for (const [tast, navn] of [
       ['u', 'Radhøyde i uka'],
       ['l', 'Radhøyde i tidslinjen'],
@@ -629,6 +632,69 @@ try {
       await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
       svar.push(`${tast}: skjult, ${Math.round(fylt.rad)} px → høyere med tastaturet`)
     }
+    await nullstillEnheten()
+    return svar.join('; ')
+  })
+
+  await fpunkt('FS12 navnekolonnen endrer radhøyden også i vanlig visning, og ett drag mot vinduets venstre kant gir den laveste (#943)', async () => {
+    const svar: string[] = []
+    const for_ = antallOppforinger()
+    /** Drar fra midt i Jonas' navn til `tilX` (og `dy` loddrett) i små steg. */
+    const dra = async (tilX: (x: number) => number, dy = 0) => {
+      const b = (await admin.locator('.kalender .rutenett tbody tr').filter({ has: admin.locator(`[data-mal-person="${id(JONAS)}"]`) }).locator('th').boundingBox())!
+      const x = b.x + b.width / 2
+      const y = b.y + b.height / 2
+      await admin.mouse.move(x, y)
+      await admin.mouse.down()
+      const mal = tilX(x)
+      for (let i = 1; i <= 12; i++) {
+        await admin.mouse.move(x + ((mal - x) * i) / 12, y + (dy * i) / 12)
+        await vent(20)
+      }
+      await vent(100)
+      await admin.mouse.up()
+      await vent(250)
+      return x
+    }
+    const lagret = (k: string) => admin.evaluate((k: string) => localStorage.getItem(k), k)
+
+    // Vanlig tidslinje: navnekolonnen kan gripes, mot høyre høyere rader (opptil tre ganger), husket på enheten.
+    await nullstillEnheten()
+    await tilVisning(admin, 'l')
+    const standard = await maal(admin)
+    const peker = await admin.locator('.kalender .rutenett tbody th').first().evaluate((th: HTMLElement) => getComputedStyle(th).cursor)
+    krev(peker === 'grab', `pekeren over navnekolonnen er «${peker}», ikke en hånd`)
+    await dra((x) => x + 240)
+    const hoy = await maal(admin)
+    krev(hoy.rad >= 2.8 * standard.rad && (await lagret('personal.kalender.tidslinje.radhoyde')) === '3', `vanlig: ${standard.rad} → ${hoy.rad} px, lagret ${await lagret('personal.kalender.tidslinje.radhoyde')}`)
+    krev(hoy.rammeOy === 'hidden' && !hoy.rammeRuller, 'rammen i vanlig visning ruller loddrett')
+    await bilde(admin, 'fs12-vanlig-hoye-rader')
+    // Mot venstre: navnet står bare noen titalls punkter fra vinduets kant, men ett drag dit gir den laveste høyden.
+    const x0 = await dra(() => 8)
+    const lav = await maal(admin)
+    krev(Math.abs(lav.rad - standard.rad) <= 1 && (await lagret('personal.kalender.tidslinje.radhoyde')) === '1', `vanlig ut fra ${Math.round(x0)} px: ${hoy.rad} → ${lav.rad} px (standard ${standard.rad})`)
+    svar.push(`vanlig: ${standard.rad} → ${hoy.rad} px, og tilbake med ${Math.round(x0 - 8)} px til venstre`)
+    // Et kort drag mot venstre gjør radene litt lavere, ikke straks lavest.
+    await dra((x) => x + 240)
+    await dra((x) => x - 10)
+    const litt = Number(await lagret('personal.kalender.tidslinje.radhoyde'))
+    krev(litt > 1.3 && litt < 3, `10 px mot venstre ga radhøyden ${litt}`)
+
+    // Fullsidevisningen: fra høye rader tilbake til fyllhøyden i ett drag mot kanten.
+    await nullstillEnheten()
+    await tilVisning(admin, 'l')
+    await fullsidePa(admin)
+    const fylt = await maal(admin)
+    await dra((x) => x + 300)
+    const full = await maal(admin)
+    krev(full.rad > fylt.rad * 2, `fullside: radene ble ikke høyere (${fylt.rad} → ${full.rad})`)
+    await dra(() => 8)
+    const tilbake = await maal(admin)
+    krev(Math.abs(tilbake.rad - fylt.rad) <= 1, `fullside: ${full.rad} px tilbake til ${tilbake.rad} px, fyllhøyden er ${fylt.rad} px`)
+    svar.push(`fullside: ${fylt.rad} → ${full.rad} → ${tilbake.rad} px`)
+    await admin.keyboard.press('Escape')
+    await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+    krev(antallOppforinger() === for_, 'gesten endret registreringene')
     await nullstillEnheten()
     return svar.join('; ')
   })

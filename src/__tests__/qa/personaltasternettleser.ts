@@ -11,7 +11,7 @@
  *   bare draget: ingenting endres, flervalget og siden står, og museknappen
  *   som slippes etterpå, åpner ingen boble.
  * - TA3 håndverktøyet: mellomrom holdt gir åpen hånd og aksentkant, et drag
- *   over statuser og tomme celler panorerer tidslinjen vannrett (lukket hånd)
+ *   over statuser og tomme celler panorerer tidslinjen (lukket hånd)
  *   uten å endre noe eller åpne noe, og når tasten slippes, er alt som før;
  *   lyst og mørkt tema.
  * - TA4 mellomrom åpner ikke statusboblen og velger ikke i rutenettet (Enter
@@ -22,6 +22,9 @@
  *   hopp, og Escape midt i et langt drag tilbake der det begynte.
  * - TA8 mellomrom under en periodegest gir ingen hånd; gesten fortsetter, og
  *   først et nytt trykk på tasten gir hånden.
+ * - TA9 håndverktøyet på skrå (#943): vannrett i rammen og loddrett på siden
+ *   (vanlig visning) eller i rutenettet (fullsidevisningen), i samme drag;
+ *   Escape setter begge tilbake.
  * - TA6 ingen feil i konsollen.
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=TA1,TA3] npx vite-node src/__tests__/qa/personaltasternettleser.ts
  */
@@ -382,6 +385,80 @@ try {
     krev((await modus(admin)) === 'klar', 'et nytt trykk ga ikke hånden')
     await admin.keyboard.up(' ')
     return `kant under gesten ${kant}; ${perioder(ALMA)}`
+  })
+
+  await punkt('TA9 håndverktøyet på skrå: vannrett i rammen og loddrett på siden, eller i rutenettet i fullsidevisningen; Escape setter begge tilbake (#943)', async () => {
+    const ut: string[] = []
+    /** Rullingen vannrett i rammen og loddrett der det ruller loddrett: siden, eller rammen i fullsidevisningen. */
+    const rulling = (side: Side) =>
+      side.evaluate(() => {
+        const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+        const fullside = !!r.closest('.kalender[data-fullside]')
+        return { x: r.scrollLeft, y: fullside ? r.scrollTop : scrollY }
+      })
+    /** Holder mellomrom og drar fra midt i Almas celle med (dx, dy) i små steg; `escape` avbryter før slippet. */
+    async function draMedHand(dx: number, dy: number, escape = false) {
+      // Fokus i rutenettet først (det kan rulle), så cellen midt i vinduet.
+      await celle(admin, JONAS, dag(5)).first().focus()
+      const fra = await midten(admin, ALMA, dag(2))
+      await admin.mouse.move(fra.x, fra.y)
+      const r0 = await rulling(admin)
+      await admin.keyboard.down(' ')
+      await vent(100)
+      await admin.mouse.down()
+      await admin.mouse.move(fra.x + dx, fra.y + dy, { steps: 15 })
+      const r1 = await rulling(admin)
+      if (escape) await admin.keyboard.press('Escape')
+      await admin.mouse.up()
+      await admin.keyboard.up(' ')
+      await vent(300)
+      return { r0, r1, r2: await rulling(admin) }
+    }
+    const for_ = alt()
+
+    // Vanlig visning i et lavt vindu: siden er høyere enn vinduet og ruller loddrett.
+    await admin.setViewportSize({ width: 1440, height: 560 })
+    await tilVisning(admin, 'l', dag(2))
+    await admin.evaluate(() => window.scrollTo(0, 0))
+    const plass = await admin.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+    krev(plass > 120, `siden ruller ikke loddrett nok til prøven (${plass} px)`)
+    // midten() ruller cellen til midt i vinduet; et drag opp og til venstre flytter innholdet med pekeren.
+    const vanlig = await draMedHand(-160, -90)
+    krev(Math.abs(vanlig.r1.x - vanlig.r0.x - 160) <= 2, `vannrett ${vanlig.r0.x} → ${vanlig.r1.x}, ikke +160`)
+    krev(Math.abs(vanlig.r1.y - vanlig.r0.y - 90) <= 2, `loddrett (siden) ${vanlig.r0.y} → ${vanlig.r1.y}, ikke +90`)
+    ut.push(`vanlig: +${vanlig.r1.x - vanlig.r0.x}/+${vanlig.r1.y - vanlig.r0.y} px`)
+    await bilde(admin, 'ta9-skraa-vanlig')
+    // Escape midt i draget: begge tilbake.
+    const avbrutt = await draMedHand(-120, 60, true)
+    krev(Math.abs(avbrutt.r2.x - avbrutt.r0.x) <= 1 && Math.abs(avbrutt.r2.y - avbrutt.r0.y) <= 1, `Escape: ${JSON.stringify(avbrutt)}`)
+
+    // Fullsidevisningen med høye rader: rutenettet ruller loddrett.
+    await admin.evaluate(() => {
+      localStorage.setItem('personal.kalender.fullside.tilpass.tidslinje', 'nei')
+      localStorage.setItem('personal.kalender.fullside.radhoyde', '6')
+    })
+    await tilVisning(admin, 'l', dag(2))
+    await admin.getByRole('button', { name: 'Fullsidevisning (F)' }).click()
+    await innen(5_000, 'fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) > 0)
+    await vent(400)
+    const ruller = await admin.evaluate(() => {
+      const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+      return r.scrollHeight - r.clientHeight
+    })
+    krev(ruller > 120, `rutenettet ruller ikke loddrett i fullsidevisningen (${ruller} px)`)
+    const full = await draMedHand(-140, -100)
+    krev(Math.abs(full.r1.x - full.r0.x - 140) <= 2 && Math.abs(full.r1.y - full.r0.y - 100) <= 2, `fullside: ${JSON.stringify(full)}`)
+    ut.push(`fullside: +${full.r1.x - full.r0.x}/+${full.r1.y - full.r0.y} px`)
+    await bilde(admin, 'ta9-skraa-fullside')
+    await admin.keyboard.press('Escape')
+    await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+    await admin.evaluate(() => {
+      localStorage.removeItem('personal.kalender.fullside.tilpass.tidslinje')
+      localStorage.removeItem('personal.kalender.fullside.radhoyde')
+    })
+    await admin.setViewportSize({ width: 1440, height: 900 })
+    krev(alt() === for_, `håndverktøyet endret noe: ${alt()}`)
+    return ut.join('; ')
   })
 
   await punkt('TA6 ingen feil i konsollen', async () => {

@@ -17,8 +17,8 @@
  *   (`useKalenderEscape('fullside')`, etter drag, lag og flervalg). F slår
  *   den av og på.
  * - Uke og tidslinje fyller høyden med radene (`tilpass`, per visning, huskes på enheten)
- *   til radhøyden justeres for hånd: i håndtaket nederst eller ved å dra i
- *   navnekolonnen (`tidslinjeskala.tsx`), og aldri lavere enn at tabellen
+ *   til radhøyden justeres for hånd: ved å dra i navnekolonnen, eller med
+ *   tastaturet i det skjulte håndtaket nederst (`tidslinjeskala.tsx`), og aldri lavere enn at tabellen
  *   fyller høyden (#910). «Tilpass radhøyden» i skuffen slår det på igjen.
  * - Dag og måned står i full høyde og ruller i flaten (`kalender.css`, #910).
  */
@@ -244,7 +244,7 @@ export function Fullsidelist({
               className="filterpille"
               aria-pressed={tilpass}
               onClick={() => settTilpass(!tilpass)}
-              data-hint={tilpass ? 'Radene fyller høyden. Dra i navnekolonnen eller håndtaket nederst for å justere selv.' : 'La radene fylle høyden igjen'}
+              data-hint={tilpass ? 'Radene fyller høyden. Dra sidelengs i navnekolonnen for å justere selv.' : 'La radene fylle høyden igjen'}
             >
               <KIkon navn="radhoyde" /> Tilpass radhøyden
             </button>

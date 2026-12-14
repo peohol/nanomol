@@ -695,17 +695,9 @@
   --rutenett-indre-runding: 0px;
 }
 
-/* Håndtaket for radhøyden vises ikke og tar ingen plass (#915): radene fyller høyden, og navnekolonnen gjør dem høyere
-   eller lavere. Det står bare for tastaturet, og legger seg over bunnen av rutenettet når det får fokus derfra. */
+/* Håndtaket for radhøyden (bare for tastaturet, `visninger.css`) står over hjemindikatoren. */
 .kalender[data-fullside] .rutenett-flate > .kanthandtak[data-kant='bunn'] {
   bottom: env(safe-area-inset-bottom, 0px);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.kalender[data-fullside] .rutenett-flate > .kanthandtak[data-kant='bunn']:focus-visible {
-  opacity: 1;
-  background: var(--flate-bunn);
 }
 
 .kalender[data-fullside] .rutenett-flate:has(> .kanthandtak) {
@@ -716,24 +708,6 @@
 /* Uka i fullsidevisningen: cellene vokser med radhøyden (`--uke-hoyde`, `tidslinjeskala.tsx`). */
 .kalender[data-fullside] .rutenett--uke .celle {
   min-height: calc(var(--kal-celle-hoyde) * var(--uke-hoyde, 1));
-}
-
-/* Navnekolonnen kan gripes: opp og ned ruller, sidelengs endrer radhøyden. Raden man holder i, er markert. */
-.kalender[data-fullside] .rutenett tbody th {
-  touch-action: none;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.kalender[data-fullside] .rutenett-ramme[data-navnezoom],
-.kalender[data-fullside] .rutenett-ramme[data-navnezoom] * {
-  cursor: grabbing;
-}
-
-.kalender[data-fullside] .rutenett tr[data-grepet] > th {
-  background: color-mix(in srgb, var(--aksent) 14%, var(--flate));
-  box-shadow: inset calc(-1 * var(--kant-tykk)) 0 0 var(--aksent);
 }
 
 .kalender[data-fullside] .kal__henter {

@@ -348,7 +348,10 @@ føres inn her.
   er en åpen hånd, og en lukket hånd over hele siden mens det dras;
   rammens kant får aksentfargen, så modusen synes også med pekeren utenfor.
   Et drag hvor som helst i tabellen (celler, statuser, navn, tidsradene)
-  panorerer bare vannrett. Innholdet er urørlig imens: ingen
+  panorerer: vannrett, og loddrett når rutenettet er høyere enn det som får
+  plass (siden i vanlig visning, rutenettet i fullsidevisningen); på skrå
+  begge veier samtidig (Peder 14.12.2026, #943). Escape under draget setter
+  begge tilbake. Innholdet er urørlig imens: ingen
   fremheving, forklaring, plussknapp, håndtak eller periodepeker, og ingen
   statusboble, flervalg, områdetrykk, periodegest, flytting eller zoom; et
   klikk eller dobbeltklikk med hånden gjør ingenting. Slippes tasten under
@@ -566,12 +569,14 @@ som viste ett arbeidsår og stanset ved endene.
   navn tilgjengelig ved fokus/berøring/hovering. Bevar historiske rader,
   effektiv tegning og presist slipp ved vannrett rulling.
 - Visningsområdet (Peder 10.12.2026, #859, `tidslinjeskala.tsx`):
-  - Radhøyden dras i et håndtak helt nederst, under rammen og rullefeltet
-    (ikke i fullsidevisningen, #915).
+  - Radhøyden endres ved å dra sidelengs i navnekolonnen, som i
+    fullsidevisningen (Peder 14.12.2026, #943; se «Vertikal zoom og
+    panorering» under). Det synlige håndtaket under rammen er fjernet.
     Bare radene for aktiviteter og medarbeidere blir høyere, fra dagens
     høyde (minst) til tre ganger den (mest). Tidsradene (måned, uke, dag)
     beholder høyden og står fast øverst når siden ruller loddrett (#902).
-    Håndtaket kan også flyttes med piltastene, Home og End.
+    For tastaturet står håndtaket i tabrekkefølgen og legger seg over bunnen
+    av rutenettet når det får fokus: piltastene, Home og End.
   - Zoom og panorering som i et videoredigeringsprogram: klikk og hold i
     tidsradene og dra. Sidelengs flytter tidslinjen (den følger pekeren), ned
     zoomer inn (bredere kolonner, opptil seks ganger) og opp zoomer ut til
@@ -580,6 +585,11 @@ som viste ett arbeidsår og stanset ved endene.
     uten bevegelse åpner måneden, uka eller dagen som før. Vinduet flyttes
     ikke mens man zoomer, drar eller endrer en periode; det venter til
     gesten er ferdig.
+  - Utzoom der pekeren har lite plass (Peder 14.12.2026, #943): mot den
+    minste størrelsen (opp i tidsradene, mot venstre i navnekolonnen) går
+    zoomen minst like raskt som den andre veien, og så raskt at den minste
+    nås når pekeren kommer til vinduets kant (8 px før). Ett drag er alltid
+    nok til å zoome helt ut.
   - Begge huskes på enheten, ikke på kontoen.
 
 ### Rulling og fullsidevisning
@@ -630,17 +640,18 @@ aldri to loddrette rulleområder inni hverandre.
   fortsatt fylle høyden. Den
   manuelle høyden i fullsidevisningen huskes for seg (opptil åtte ganger
   standardhøyden i tidslinjen og fem i uka), på enheten.
-- **Vertikal zoom og panorering** i navnekolonnen i fullsidevisningen,
-  speilvendt av tidsradene: klikk og dra opp eller ned for å rulle, mot
+- **Vertikal zoom og panorering** i navnekolonnen, i fullsidevisningen og
+  (fra #943) i vanlig tidslinje, speilvendt av tidsradene: klikk og dra opp
+  eller ned for å rulle (rutenettet i fullsidevisningen, ellers siden), mot
   høyre for høyere rader og mot venstre for lavere, også i samme bevegelse.
   Medarbeideren man tok tak i, står under pekeren så langt rullingen
   tillater, og navnet er markert mens det dras. Pekeren er en åpen hånd
   over navnene og en lukket under draget. Et klikk uten bevegelse gjør
   ingenting, Escape setter radhøyden og rullingen tilbake, og med
   mellomrom holdt nede (håndverktøyet, #899) er gesten av.
-- **Ingen høydehåndtak** under rutenettet i fullsidevisningen (Peder
-  12.12.2026, #915): radene fyller høyden, og navnekolonnen endrer
-  radhøyden, så håndtaket fra vanlig visning vises ikke og tar ingen plass.
+- **Ingen høydehåndtak** under rutenettet (Peder 12.12.2026, #915, og i
+  vanlig visning 14.12.2026, #943): navnekolonnen endrer radhøyden, så
+  håndtaket vises ikke og tar ingen plass.
   For tastaturet står det fortsatt i tabrekkefølgen og legger seg over
   bunnen av rutenettet når det får fokus: piltastene, Home og End endrer
   radhøyden som før.
