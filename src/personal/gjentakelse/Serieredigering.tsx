@@ -33,7 +33,7 @@ import type { Endringsomfang } from '@delt/personal/aktiviteter'
 import { diffDays, formatDateNo, formatTime } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { setning } from '@delt/personal/forlop'
-import { periodedeler, periodeFraRegel, periodetekst } from '@delt/personal/fravaersperioder'
+import { periodedeler, periodeFraRegel, periodetekst, somPeriode } from '@delt/personal/fravaersperioder'
 import { entryAt, rulesForDate, statusIndex } from '@delt/personal/rules'
 import { flytteomfang, forskyvSerie, forsteForekomst, heleFra, kanGjentas, nySerie, serieendringFra, statusomfang, type Serieendring, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
@@ -104,6 +104,8 @@ export function slaSammen(a: Serieforesporsel, b: Serieforesporsel): Serieforesp
 interface Jobb {
   f: Serieforesporsel
   avbrutt: (() => void)[]
+  /** En flytting av en dag i en periode, ikke en forekomst i en vanlig gjentakelse: slik den gjøres uten omfang. */
+  ellers?: () => void
   /** Omfanget er valgt, og endringen lagres: det som kommer nå, venter på tur. */
   valgt?: boolean
 }
@@ -155,6 +157,11 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
           if (aktiv.current !== j) return
           const serie = alle.find((s) => s.id === j.f.entry.series)
           if (!serie) throw new Error('Gjentakelsen finnes ikke lenger. Last kalenderen på nytt.')
+          // En dag i en periode flyttes alene som før; omfanget gjelder bare en vanlig gjentakelse (#945).
+          if (j.f.handling === 'flytte' && j.ellers && somPeriode(serie, rulesForDate(state, j.f.entry.date, today), j.f.entry.date)) {
+            j.ellers()
+            return ferdig()
+          }
           // `j.f` kan ha fått flere felt mens serien ble hentet.
           const tillatt = omfang(j.f, serie)
           if (!tillatt.length) throw new Error('Gjentakelsen kan bare endres fra i dag.')
@@ -170,12 +177,12 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
         })
         .finally(() => settHenter(false))
     },
-    [fagmiljo, omfang, k, settVentende, ferdig],
+    [fagmiljo, omfang, k, settVentende, ferdig, state, today],
   )
 
   const spor = useCallback(
     (f: Serieforesporsel, h: Seriehendelser = {}) => {
-      const j: Jobb = { f, avbrutt: h.onAvbryt ? [h.onAvbryt] : [] }
+      const j: Jobb = { f, avbrutt: h.onAvbryt ? [h.onAvbryt] : [], ...(h.ellers ? { ellers: h.ellers } : {}) }
       const a = aktiv.current
       const samlet = a && !a.valgt ? slaSammen(a.f, f) : null
       if (a && samlet) {

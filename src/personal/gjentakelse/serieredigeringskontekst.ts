@@ -39,6 +39,11 @@ export interface Serieforesporsel {
 export interface Seriehendelser {
   /** Brukeren avbrøt, eller endringen ble ikke gjort: feltene kan vise det som står. */
   onAvbryt?: () => void
+  /**
+   * En flytting av en dag i en periode (serien er en periode, ikke en vanlig gjentakelse): slik den gjøres uten
+   * spørsmål om omfang (#945). Uten: «Bare denne».
+   */
+  ellers?: () => void
 }
 
 export interface Serieredigering {

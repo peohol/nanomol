@@ -283,13 +283,13 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
   })
 
   /** En flytting av forekomsten til `til`, slik dra og slipp, «Flytt» og tidslinjen sender den (#945). */
-  const flytt = async (til: string) => {
-    api.serier = [serie]
+  const flytt = async (til: string, s: Statusserie = serie, ellers?: () => void) => {
+    api.serier = [s]
     const start = forekomst()
     function Flytt() {
       const sr = useSerieredigering()
       return (
-        <button type="button" onClick={() => sr.spor({ entry: start.entries[0]!, handling: 'flytte', til })}>
+        <button type="button" onClick={() => sr.spor({ entry: start.entries[0]!, handling: 'flytte', til }, ellers ? { ellers } : {})}>
           Flytt hit
         </button>
       )
@@ -335,6 +335,15 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.click(d.getByRole('button', { name: 'Flytt' }))
     // Datoene før i dag står; fra i dag flyttes serien.
     expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, serie, [{ ...del, til: addDays(TUE, -1) }, { ...del, fra: addDays(TUE, 1), anker: addDays(del.anker, 1), regel: onsdag }], undefined, [], [])
+  })
+
+  it('#945 (kontrollen): en dag i en periode flyttes som før, uten spørsmål om omfang', async () => {
+    const ellers = vi.fn()
+    const ferie: Statusserie = { ...serie, deler: [{ fra: TUE, anker: TUE, til: addDays(NESTE, 2), status: S.homeOffice, regel: PERIODEREGEL }] }
+    await flytt(addDays(NESTE, 5), ferie, ellers)
+    await waitFor(() => expect(ellers).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog', { name: /Flytte gjentakende/ })).toBeNull()
+    expect([api.lagret, api.endre.mock.calls]).toEqual([[], []])
   })
 
   it('#945: til en dato før i dag flyttes bare denne, uten spørsmål', async () => {

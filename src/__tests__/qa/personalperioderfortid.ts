@@ -15,6 +15,8 @@
  * - PF4 PC, tidslinjen: en forekomst dras til før i dag; den flyttes alene som
  *   én dag (ingen periode på 0 dager), og resten av serien står.
  * - PF5 mobil: spørsmålet i arket nedenfra.
+ * - PF6 PC: «Bare denne dagen» og «Flytt» i en periode flytter bare dagen, uten
+ *   valget av omfang (kontrollen av #946).
  *
  * Seriene, registreringene og kladden i Sandkasse fra 70 dager før i dag
  * fjernes før og etter.
@@ -176,6 +178,19 @@ try {
     krev((await admin.getByRole('dialog', { name: /Flytte gjentakende/ }).count()) === 0, 'valget av omfang kom til en dato før i dag')
     krev(forekomster(NAVN.alma, TIR0, tir(2)) === [tir(0), tir(2)].join(), `serien: ${forekomster(NAVN.alma, TIR0, tir(2))}`)
     await bilde(admin, 'pf4-forekomst-forbi')
+  })
+
+  await qa.punkt('PF6 PC: «Bare denne dagen» og «Flytt» i en periode flytter bare dagen, uten valget av omfang', async () => {
+    await tilVisning(admin, 'u', dag(7))
+    await nyPeriode(admin, NAVN.henrik, dag(7), dag(9), 'Ferie')
+    await innen(10_000, 'Ferie for Henrik', async () => dagene(NAVN.henrik, dag(7), dag(11)) === 'ferie,ferie,ferie,,')
+    await lukkBoble(admin).catch(() => undefined)
+    await apneBoble(admin, NAVN.henrik, dag(8), 'Bare denne dagen')
+    await verktoy(admin).getByRole('button', { name: 'Flytt', exact: true }).click()
+    await celle(admin, NAVN.henrik, dag(11)).first().click()
+    await innen(10_000, 'bare dagen flyttet', async () => dagene(NAVN.henrik, dag(7), dag(11)) === 'ferie,,ferie,,ferie')
+    krev((await admin.getByRole('dialog', { name: /Flytte gjentakende/ }).count()) === 0, 'valget av omfang kom for en dag i en periode')
+    await bilde(admin, 'pf6-dag-i-periode-flyttet')
   })
 
   await qa.punkt('PF5 mobil: spørsmålet i arket', async () => {

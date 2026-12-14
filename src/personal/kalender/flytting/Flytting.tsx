@@ -330,26 +330,30 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       const { state: naa, today: t, rett: r, serieredigering: sr } = live.current
       const s = grunnlag ?? naa
       avslutt()
-      // En forekomst i en gjentakelse til en ledig dag hos samme medarbeider: «Bare denne», «Denne og alle
-      // fremtidige» eller «Hele serien» (#945). Omfanget velges i serieredigeringen, som også lagrer.
+      const flytt = () => {
+        try {
+          const x = gjennomfor(s, r.domeneRolle, k, m, v, t, r.sperreFor)
+          const n = endringsmelding(x.label, x.uncovered)
+          // Vanlig vellykket flytting trenger ingen melding; udekkede behov varsles når den er lagret (A-FLY-06).
+          const lagret = commit(x.label, x.state, s, n.tone === 'warning' ? { tekst: n.text, tone: n.tone } : undefined)
+          void lagret.then((ok) => {
+            if (ok) settKunngjoring(n.text)
+          })
+        } catch (e) {
+          const tekst = (e as Error).message
+          notify(tekst, 'error')
+          settKunngjoring(tekst)
+        }
+      }
+      // En forekomst i en vanlig gjentakelse til en ledig dag hos samme medarbeider: «Bare denne», «Denne og alle
+      // fremtidige» eller «Hele serien» (#945). Omfanget velges i serieredigeringen, som også lagrer. Er serien en
+      // periode, flyttes bare dagen som før (`ellers`): serien er ikke hentet her.
       const forekomst = k.kind === 'entry' && v.kind === 'move' ? s.entries.find((e) => e.id === k.entryId) : undefined
       if (forekomst && sr.gjelder(forekomst) && (!m.personId || m.personId === forekomst.personId) && m.date !== forekomst.date) {
-        sr.spor({ entry: forekomst, handling: 'flytte', til: m.date })
+        sr.spor({ entry: forekomst, handling: 'flytte', til: m.date }, { ellers: flytt })
         return
       }
-      try {
-        const x = gjennomfor(s, r.domeneRolle, k, m, v, t, r.sperreFor)
-        const n = endringsmelding(x.label, x.uncovered)
-        // Vanlig vellykket flytting trenger ingen melding; udekkede behov varsles når den er lagret (A-FLY-06).
-        const lagret = commit(x.label, x.state, s, n.tone === 'warning' ? { tekst: n.text, tone: n.tone } : undefined)
-        void lagret.then((ok) => {
-          if (ok) settKunngjoring(n.text)
-        })
-      } catch (e) {
-        const tekst = (e as Error).message
-        notify(tekst, 'error')
-        settKunngjoring(tekst)
-      }
+      flytt()
     },
     [avslutt, commit, notify],
   )
