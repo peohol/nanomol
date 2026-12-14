@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
-import { beskrivSerie, delenFor, delerFra, endreFra, erAktiv, forsteForekomst, gjeldendeRegel, heleFra, serieendringFra, nySerie, statusomfang, type Seriedel } from '@delt/personal/statusserier'
+import { beskrivSerie, delenFor, delerFra, endreFra, erAktiv, flytteomfang, forskyvRegel, forskyvSerie, forsteForekomst, gjeldendeRegel, heleFra, serieendringFra, nySerie, statusomfang, type Seriedel } from '@delt/personal/statusserier'
 
 const TIRSDAG = '2026-12-01'
 const annenhver: Gjentakelse = { frekvens: 'uke', intervall: 2, ukedager: [2], slutt: { type: 'antall', antall: 6 } }
@@ -189,5 +189,44 @@ describe('hvor serien står fra i dag', () => {
     expect(beskrivSerie({ deler: [del(TIRSDAG, ukentlig)] }, TIRSDAG)).toBe('Hver uke på tirsdag')
     expect(beskrivSerie({ deler: [{ ...del(TIRSDAG, ukentlig), til: '2026-12-29' }] }, TIRSDAG)).toBe('Hver uke på tirsdag, til og med 29.12.2026')
     expect(beskrivSerie({ deler: [] }, TIRSDAG)).toBe('Gjentas ikke lenger')
+  })
+})
+
+describe('flytting av en forekomst med omfang (#945)', () => {
+  const s = { deler: [del(TIRSDAG, ukentlig)], unntak: [{ dato: addDays(TIRSDAG, 21), art: 'slettet' as const }] }
+  const flytt = (omfang: 'fremtidige' | 'hele', dager: number) => forskyvSerie(s, { omfang, dato: addDays(TIRSDAG, 14), til: addDays(TIRSDAG, 14 + dager), iDag: TIRSDAG })
+
+  it('regelen flyttes like mange dager: ukedagene følger, og ankeret er den første forekomsten flyttet', () => {
+    expect(forskyvRegel(TIRSDAG, ukentlig, 6)).toEqual({ anker: addDays(TIRSDAG, 6), regel: { ...ukentlig, ukedager: [1] } })
+    expect(forskyvRegel(TIRSDAG, { ...ukentlig, slutt: { type: 'dato', dato: '2027-01-05' } }, 1)?.regel.slutt).toEqual({ type: 'dato', dato: '2027-01-06' })
+    // Annenhver uke med dager som havner i ulike uker, kan ikke flyttes.
+    expect(forskyvRegel(TIRSDAG, { ...annenhver, ukedager: [2, 5] }, 3)).toBeNull()
+  })
+
+  it('«Denne og alle fremtidige» flytter forekomstene fra datoen og et slettet unntak med; det før står', () => {
+    expect(flytt('fremtidige', 1)).toEqual({
+      deler: [
+        { ...del(TIRSDAG, ukentlig), til: addDays(TIRSDAG, 13) },
+        { ...del(addDays(TIRSDAG, 15), { ...ukentlig, ukedager: [3] }), anker: addDays(TIRSDAG, 1) },
+      ],
+      unntak: [{ dato: addDays(TIRSDAG, 22), art: 'slettet' }],
+      fra: addDays(TIRSDAG, 14),
+      dager: 1,
+    })
+    // Tidligere: bare så langt at ingen forekomst før datoen hoppes over.
+    expect(flytt('fremtidige', -1)?.deler.at(-1)).toMatchObject({ fra: addDays(TIRSDAG, 13), regel: { ukedager: [1] } })
+    expect(flytt('fremtidige', -8)).toBeNull()
+  })
+
+  it('«Hele serien» flytter fra den første forekomsten', () => {
+    expect(flytt('hele', 1)).toMatchObject({ deler: [{ ...del(addDays(TIRSDAG, 1), { ...ukentlig, ukedager: [3] }) }], fra: TIRSDAG, dager: 1 })
+    expect(flytt('hele', -1)).toBeNull()
+  })
+
+  it('omfangene: alle tre der serien kan flyttes, ellers bare denne (også til før i dag)', () => {
+    const omfang = (dager: number) => flytteomfang(s, { dato: addDays(TIRSDAG, 14), til: addDays(TIRSDAG, 14 + dager), iDag: TIRSDAG })
+    expect(omfang(1)).toEqual(['bare_denne', 'fremtidige', 'hele'])
+    expect(omfang(-17)).toEqual(['bare_denne'])
+    expect(omfang(-8)).toEqual(['bare_denne'])
   })
 })

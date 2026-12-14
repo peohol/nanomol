@@ -19,7 +19,8 @@ export interface SerievalgProps {
   apen: boolean
   /** Navnet valget tas vare på under ved en oppdatering av appen. */
   navn: string
-  handling: 'endre' | 'slette'
+  /** `flytte`: en forekomst flyttes til en annen dag (#945). */
+  handling: 'endre' | 'slette' | 'flytte'
   /** Forekomsten brukeren står på. */
   dato: IsoDate
   /** I dag i fagmiljøets tidssone. */
@@ -39,6 +40,13 @@ export interface SerievalgProps {
   onVelg: (omfang: Serieomfang) => void
   onLukk: () => void
 }
+
+const TITTEL: Record<SerievalgProps['handling'], string> = {
+  endre: 'Endre gjentakende oppføring',
+  slette: 'Slette gjentakende oppføring',
+  flytte: 'Flytte gjentakende oppføring',
+}
+const SPORSMAL: Record<SerievalgProps['handling'], string> = { endre: 'Hva skal endres?', slette: 'Hva skal slettes?', flytte: 'Hva skal flyttes?' }
 
 const TEKST: Record<Serieomfang, (dato: IsoDate, iDag: IsoDate) => string> = {
   bare_denne: (dato) => `Bare denne (${formatDateNo(dato)})`,
@@ -68,7 +76,7 @@ function Innhold({ navn, handling, dato, iDag, tillatt, grense, forklar, knapp, 
   return (
     <Modallag
       apen
-      tittel={handling === 'endre' ? 'Endre gjentakende oppføring' : 'Slette gjentakende oppføring'}
+      tittel={TITTEL[handling]}
       ikon="kalender"
       onLukk={onLukk}
       autofokus="input:checked"
@@ -90,7 +98,7 @@ function Innhold({ navn, handling, dato, iDag, tillatt, grense, forklar, knapp, 
         }}
       >
         <fieldset className="gjenta__serie" aria-describedby={forklaring ? `${id}-forklaring` : undefined}>
-          <legend className="gjenta__merke">{handling === 'endre' ? 'Hva skal endres?' : 'Hva skal slettes?'}</legend>
+          <legend className="gjenta__merke">{SPORSMAL[handling]}</legend>
           {tillatt.map((o) => (
             <label key={o} className="gjenta__valg">
               <input type="radio" name={`${id}-omfang`} checked={gjeldende === o} onChange={() => settValgt(o)} />

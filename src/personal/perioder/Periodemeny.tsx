@@ -58,7 +58,16 @@ const dager = (n: number) => (n === 1 ? '1 dag' : `${n} dager`)
  */
 export function periodeoperasjon(
   u: Periodeutkast,
-  g: { medarbeider: string; fra: IsoDate; til?: IsoDate; iDag: IsoDate; ubestemtTillatt: (s: string) => boolean; gjentasTillatt: (s: string) => boolean },
+  g: {
+    medarbeider: string
+    fra: IsoDate
+    til?: IsoDate
+    iDag: IsoDate
+    ubestemtTillatt: (s: string) => boolean
+    gjentasTillatt: (s: string) => boolean
+    /** Vaktplanansvarlige og lokale administratorer: en periode med slutt også før i dag (#945). */
+    bakover?: boolean
+  },
 ): { op: Sett | null; feil: string | null } {
   const status = u.status
   const fra = u.fra ?? g.fra
@@ -66,10 +75,11 @@ export function periodeoperasjon(
   const til = ubestemt ? undefined : (u.til ?? g.til ?? '') || undefined
   if (!status) return { op: null, feil: 'Velg en status.' }
   // Datoene og gjentakelsen prøves som før (#843/#849), med de felles meldingene.
-  const datofeil = periodefeil(ubestemt, { fra, ...(til ? { til } : {}) }, g.iDag)
+  const gjenta = !!u.gjenta && g.gjentasTillatt(status)
+  const datofeil = periodefeil(ubestemt, { fra, ...(til ? { til } : {}) }, g.iDag, false, !!g.bakover && !gjenta)
   if (datofeil) return { op: null, feil: datofeil }
   let gjentas: Periodegjentakelse | undefined
-  if (u.gjenta && g.gjentasTillatt(status)) {
+  if (gjenta) {
     const gUbestemt = !!u.gjentasUbestemt && g.ubestemtTillatt(status)
     const gt = gUbestemt ? undefined : u.gjentasTil || undefined
     gjentas = { uker: u.uker ?? 2, ...(gt ? { til: gt } : {}) }
@@ -142,6 +152,7 @@ export function Periodeskjema({
     iDag: today,
     ubestemtTillatt: (s: string) => ubestemtTid(rules, s),
     gjentasTillatt: (s: string) => kanGjentas(rules, s),
+    bakover: rett.planlegger,
   }
   const { op, feil } = periodeoperasjon(u, g)
   const fra = u.fra ?? startFra
@@ -164,6 +175,7 @@ export function Periodeskjema({
         iDag={today}
         ubestemt={ubestemt}
         kanUbestemt={kanUbestemt && !u.gjenta}
+        bakover={rett.planlegger && !u.gjenta && !ubestemt}
         onEndre={(x) => endre(x)}
         disabled={opptatt}
       />
@@ -224,6 +236,7 @@ export function Periodedatoer({
   ubestemt,
   kanUbestemt,
   fraFast,
+  bakover,
   feilId,
   onEndre,
   disabled,
@@ -234,6 +247,8 @@ export function Periodedatoer({
   ubestemt: boolean
   kanUbestemt: boolean
   fraFast?: boolean
+  /** Datoene kan også være før i dag (vaktplanansvarlige, en periode med slutt, #945). */
+  bakover?: boolean
   feilId?: string | undefined
   onEndre: (u: { fra?: IsoDate; til?: IsoDate | ''; ubestemt?: boolean }) => void
   disabled?: boolean | undefined
@@ -243,12 +258,12 @@ export function Periodedatoer({
       <div className="periode__datoer">
         <label className="felt">
           <span className="felt__merkelapp">Fra</span>
-          <Datofelt value={fra} min={fraFast ? undefined : iDag} disabled={disabled || fraFast} onChange={(e) => e.target.value && onEndre({ fra: e.target.value })} />
+          <Datofelt value={fra} min={fraFast || bakover ? undefined : iDag} disabled={disabled || fraFast} onChange={(e) => e.target.value && onEndre({ fra: e.target.value })} />
         </label>
         {ubestemt ? null : (
           <label className="felt">
             <span className="felt__merkelapp">Til og med</span>
-            <Datofelt value={til} min={fra > iDag ? fra : iDag} disabled={disabled} required onChange={(e) => onEndre({ til: e.target.value })} aria-describedby={feilId} />
+            <Datofelt value={til} min={fra > iDag || bakover ? fra : iDag} disabled={disabled} required onChange={(e) => onEndre({ til: e.target.value })} aria-describedby={feilId} />
           </label>
         )}
       </div>

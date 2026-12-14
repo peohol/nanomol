@@ -1,0 +1,19 @@
+{
+  "id": "20261214-112000-057a80",
+  "semver": "minor",
+  "opprettet": "2026-12-14T11:20:00Z",
+  "sammendrag": "Kalenderen: perioder før i dag for vaktplanansvarlige, flytting av gjentakelser med valg, og «Hva vil du redigere?»",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Vaktplanansvarlige og lokale administratorer kan nå lage, flytte, endre og fjerne perioder også før i dag, som enkeltdager.",
+    "Når du flytter én dato i en gjentakelse, spør kalenderen om det gjelder bare denne, denne og alle fremtidige, eller hele serien. Velger du flere, flyttes alle like mange dager. Før kunne de senere datoene forsvinne.",
+    "En gjentakelse som flyttes til før i dag, blir én dag, ikke en periode på 0 dager.",
+    "Klikker du på en dag i en periode, spør boblen først «Hva vil du redigere?»: hele perioden eller bare denne dagen. Valget kan endres i bryteren etterpå."
+  ]
+}

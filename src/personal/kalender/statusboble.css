@@ -496,3 +496,15 @@
     min-height: var(--hoyde-trykk);
   }
 }
+
+/* «Hva vil du redigere?» på en dag i en periode (#945): spørsmålet, perioden og de to valgene under hverandre. */
+.statusboble__hva {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+}
+
+.statusboble__hvaperiode {
+  margin-bottom: var(--rom-1);
+  font-size: var(--tekst-ui);
+}

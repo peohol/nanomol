@@ -57,15 +57,16 @@ export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
     <Kalendergrense>
       <Kalenderramme {...innhold}>
         <Aktivitetskilde fagmiljo={innhold.fagmiljo.id} grunnlag={innhold.grunnlag}>
-          <FlyttProvider>
-            <AktivitetsstatusProvider>
-              <SerieredigeringProvider>
+          {/* Flyttingen spør om omfanget for en forekomst i en gjentakelse (#945), så den står inni serieredigeringen. */}
+          <AktivitetsstatusProvider>
+            <SerieredigeringProvider>
+              <FlyttProvider>
                 <PeriodeflytProvider>
                   <Kalender apneDag={dag} dagApnet={dagApnet} />
                 </PeriodeflytProvider>
-              </SerieredigeringProvider>
-            </AktivitetsstatusProvider>
-          </FlyttProvider>
+              </FlyttProvider>
+            </SerieredigeringProvider>
+          </AktivitetsstatusProvider>
         </Aktivitetskilde>
       </Kalenderramme>
     </Kalendergrense>

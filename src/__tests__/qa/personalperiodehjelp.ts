@@ -10,7 +10,7 @@ import { lokalSql, type Status } from './lokalmiljo'
 import { glemVisSom, innen, vent, type kalenderhjelp, type Side } from './personalhjelp'
 
 export function periodehjelp(s: Status, sandkasse: string, k: ReturnType<typeof kalenderhjelp>, adminId: string) {
-  const { sql, id, statusI, celle, boble, tilKalenderen } = k
+  const { sql, id, statusI, celle, boble, tilKalenderen, svarHva } = k
   const I_DAG = todayIn('Europe/Oslo')
   /** Mandagen om to uker, så hele forløpet ligger frem i tid. */
   const MAN = startOfWeek(addDays(I_DAG, 14))
@@ -55,9 +55,11 @@ export function periodehjelp(s: Status, sandkasse: string, k: ReturnType<typeof 
     if (visning !== 'd') await side.keyboard.press(visning)
     await vent(400)
   }
-  async function apneBoble(side: Side, navn: string, dato: string) {
+  /** Boblen på dagen; «Hva vil du redigere?» besvares med `hva` (ellers forslaget, `false`: ikke, #945). */
+  async function apneBoble(side: Side, navn: string, dato: string, hva?: Parameters<typeof svarHva>[1]) {
     await celle(side, navn, dato).first().click()
     await innen(5_000, 'statusboblen', () => boble(side).isVisible())
+    await svarHva(side, hva)
   }
   /** Bryteren «Varighet» til «Periode». */
   const tilPeriode = (side: Side) =>

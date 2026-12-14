@@ -35,6 +35,7 @@ import { skrivesIFelt } from '../../../hooks/useKeyboard'
 import { meldPaaEscape } from '../escape'
 import { erPanoreringstast, panorererNa } from '../panorering'
 import { useAktivitetsflate } from '../../aktiviteter/kalender/flate'
+import { useSerieredigering } from '../../gjentakelse/serieredigeringskontekst'
 import {
   aktivitetsstart,
   alleMal,
@@ -200,14 +201,16 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
   const rett = useRett()
   // De felles aktivitetene, som også kan dras (#828); `null` uten funksjonen.
   const flate = useAktivitetsflate()
+  // En forekomst i en gjentakelse som flyttes til en annen dag, spør om omfanget først (#945).
+  const serieredigering = useSerieredigering()
   const kanFlytteNoe = rett.planlegger || rett.egne
   const [tast, settTast] = useState<Tastkilde | null>(null)
   const [dialog, settDialog] = useState<Dialog | null>(null)
   const [kunngjoring, settKunngjoring] = useState('')
 
   // Det gjeldende, for lytterne og for vurderingen rett før lagring (A-FLY-04).
-  const live = useRef({ state, today, rett, dialog, flate })
-  live.current = { state, today, rett, dialog, flate }
+  const live = useRef({ state, today, rett, dialog, flate, serieredigering })
+  live.current = { state, today, rett, dialog, flate, serieredigering }
   const aktiviteten = useCallback((k: Aktivitetskilde) => live.current.flate?.paDag(k.dag).find((f) => f.id === k.forekomst) ?? null, [])
 
   const navn = useCallback((id: string) => personById(live.current.state, id)?.name ?? 'ukjent', [])
@@ -324,9 +327,16 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
    */
   const lagre = useCallback(
     (k: DropSource, m: DropTarget, v: Pick<Valg, 'kind' | 'motpart'>, grunnlag?: PlannerState) => {
-      const { state: naa, today: t, rett: r } = live.current
+      const { state: naa, today: t, rett: r, serieredigering: sr } = live.current
       const s = grunnlag ?? naa
       avslutt()
+      // En forekomst i en gjentakelse til en ledig dag hos samme medarbeider: «Bare denne», «Denne og alle
+      // fremtidige» eller «Hele serien» (#945). Omfanget velges i serieredigeringen, som også lagrer.
+      const forekomst = k.kind === 'entry' && v.kind === 'move' ? s.entries.find((e) => e.id === k.entryId) : undefined
+      if (forekomst && sr.gjelder(forekomst) && (!m.personId || m.personId === forekomst.personId) && m.date !== forekomst.date) {
+        sr.spor({ entry: forekomst, handling: 'flytte', til: m.date })
+        return
+      }
       try {
         const x = gjennomfor(s, r.domeneRolle, k, m, v, t, r.sperreFor)
         const n = endringsmelding(x.label, x.uncovered)

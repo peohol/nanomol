@@ -126,6 +126,7 @@ try {
       await c.evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'center', inline: 'center' }))
       await c.tap()
       await innen(5_000, 'statusboblen', () => boble(mobil).isVisible())
+      await k.svarHva(mobil, 'Hele perioden')
       await innen(10_000, '«Periode»', () => iPerioden(mobil))
       await verktoy(mobil).getByRole('button', { name: 'Flytt', exact: true }).tap()
       await innen(5_000, 'målet i periodens første dag', async () => (await tastmal(mobil)) === `${ida}|${dag(0)}`)

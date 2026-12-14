@@ -8,7 +8,7 @@
 import { createContext, useContext } from 'react'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import type { Serieendring } from '@delt/personal/statusserier'
-import type { CalendarEntry } from '@delt/personal/types'
+import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { useKalender } from '../kalender/Kalenderdata'
 import type { Periodehandlinger } from './periodehandlinger'
@@ -25,7 +25,10 @@ export function useHarGjentakelser(): boolean {
 export interface Serieforesporsel {
   /** Forekomsten slik den var da brukeren endret den. */
   entry: CalendarEntry
-  handling: 'endre' | 'slette'
+  /** `flytte` (#945): forekomsten flyttes til `til` hos samme medarbeider. */
+  handling: 'endre' | 'slette' | 'flytte'
+  /** Den nye datoen ved en flytting. */
+  til?: IsoDate
   /** Feltene som endres (statusen, klokkeslettet, merknaden). */
   endring?: Serieendring
   /** En ny regel, eller `null` for «Gjentas ikke»; uten: regelen står. */

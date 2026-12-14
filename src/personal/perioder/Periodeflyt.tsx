@@ -19,7 +19,10 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PERIODESPERRE, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
+import { somPeriode } from '@delt/personal/fravaersperioder'
+import { entryAt, rulesForDate } from '@delt/personal/rules'
 import { useBevart } from '../../oppdatering/Bevaring'
+import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import { useKalender } from '../kalender/Kalenderdata'
 import { Periodekonsekvens, type Periodesteg } from './Periodekonsekvens'
 import { usePeriodeendring, type Periodeendringer } from './periodeendring'
@@ -85,6 +88,7 @@ const samlet = (valg: readonly Periodevalg[]): Periodevalg => Object.assign({}, 
 export function PeriodeflytProvider({ children }: { children: ReactNode }) {
   const k = useKalender()
   const endring = usePeriodeendring()
+  const sr = useSerieredigering()
   const [ventende, settVentende] = useBevart<Ventende | null>(`periodeflyt/${k.fagmiljo}`, null)
   const [lagrer, settLagrer] = useState(false)
   // Regner planen på nytt mens den venter på det som hentes (seriene endrer ikke kalenderen).
@@ -145,9 +149,32 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
     [endring, lagre, settVentende],
   )
 
+  /**
+   * Forekomsten i en vanlig gjentakelse (ikke en periode) som flyttes til en annen dag, når omfanget skal velges
+   * (#945): et drag i tidslinjen. Er seriene ikke hentet, flytter planen bare den ene dagen.
+   */
+  const { state, today } = k
+  const hentedeSerier = endring.serier
+  const forekomst = useCallback(
+    (op: Periodeoperasjon) => {
+      if (op.art !== 'flytt' || !op.periode.serie || op.periode.til !== op.periode.fra || op.nyFra === op.periode.fra) return null
+      const e = entryAt(state, op.periode.medarbeider, op.periode.fra)
+      const s = hentedeSerier?.find((x) => x.id === op.periode.serie)
+      if (!e || !s || e.series !== s.id || !sr.gjelder(e) || somPeriode(s, rulesForDate(state, e.date, today), e.date)) return null
+      return { entry: e, til: op.nyFra }
+    },
+    [state, today, hentedeSerier, sr],
+  )
+
   const apnePeriodeendring = useCallback<Periodeflyt['apnePeriodeendring']>(
     (op, hvor) =>
       new Promise<Periodeutfall>((ut) => {
+        const f = forekomst(op)
+        if (f) {
+          // Omfanget velges og lagres i serieredigeringen; draget her er ferdig.
+          sr.spor({ ...f, handling: 'flytte' })
+          return ut('avbrutt')
+        }
         // En ny endring før den forrige er avgjort, avbryter den forrige synlig, ikke stille.
         if (svar.current) avgjort('avbrutt')
         svar.current = ut
@@ -155,7 +182,7 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
         if (op.art === 'sett' && !op.status) return settVentende({ op, valg: [], meny: true })
         videre(op, [])
       }),
-    [avgjort, videre, settVentende],
+    [avgjort, videre, settVentende, forekomst, sr],
   )
 
   const plan = useMemo(
