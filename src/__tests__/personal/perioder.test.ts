@@ -227,9 +227,10 @@ describe('normaliseringen', () => {
 
   it('beholder halen av en periode på ubestemt tid, og rører bare kjedene rundt tidsrommet', () => {
     const borte: Periodeserie = { id: 'x', deler: [del('2026-12-14', undefined, { status: S.away })], unntak: [], materialisertTil: '2026-12-16' }
-    const c = [...celler('2026-12-11', '2026-12-11', { status: S.away }), ...celler('2026-12-14', '2026-12-16', { status: S.away, serie: 'x' })]
+    // Torsdag og fredag foran (minst to arbeidsdager før helgen, #951).
+    const c = [...celler('2026-12-10', '2026-12-11', { status: S.away }), ...celler('2026-12-14', '2026-12-16', { status: S.away, serie: 'x' })]
     const n = normaliserPerioder(grunnlag(c, [borte]))
-    expect(n.perioder.map((p) => [p.serie, p.fra, p.til, p.deler])).toEqual([['x', '2026-12-11', undefined, [del('2026-12-11', undefined, { status: S.away })]]])
+    expect(n.perioder.map((p) => [p.serie, p.fra, p.til, p.deler])).toEqual([['x', '2026-12-10', undefined, [del('2026-12-10', undefined, { status: S.away })]]])
     // Før perioden (som berører alt etter den): ingenting.
     expect(normaliserPerioder(grunnlag(c, [borte], '2026-11-01', '2026-11-02'))).toEqual({ perioder: [], tommes: [], losrives: [] })
   })
@@ -257,13 +258,146 @@ describe('normaliseringen', () => {
       materialisertTil: '2026-12-17',
     }
     const c = [
-      ...celler('2026-12-11', '2026-12-11', { status: S.away, merknad: 'Kurs' }),
+      ...celler('2026-12-10', '2026-12-11', { status: S.away, merknad: 'Kurs' }),
       ...celler('2026-12-14', '2026-12-15', { status: S.away, merknad: 'Kurs', serie: 'y' }),
       ...celler('2026-12-16', '2026-12-17', { status: S.away, serie: 'y' }),
     ]
     const n = normaliserPerioder(grunnlag(c, [daglig]))
     expect(n.perioder.map((p) => [p.serie, p.fra, p.til, p.deler, p.nye])).toEqual([
-      ['y', '2026-12-11', undefined, [del('2026-12-11', '2026-12-15', { status: S.away, merknad: 'Kurs' }), del('2026-12-16', undefined, { status: S.away })], ['2026-12-12', '2026-12-13']],
+      ['y', '2026-12-10', undefined, [del('2026-12-10', '2026-12-15', { status: S.away, merknad: 'Kurs' }), del('2026-12-16', undefined, { status: S.away })], ['2026-12-12', '2026-12-13']],
     ])
+  })
+})
+
+describe('sammenslåingen over fridager (#951)', () => {
+  // Desember 2026: mandag 30. nov., 7., 14. og 21. des. Påsken 2027: skjærtorsdag 25. mars til andre påskedag 29. mars.
+  const H = S.homeOffice
+  const reg = (...spenn: [IsoDate, IsoDate?][]) => spenn.flatMap(([fra, til]) => dager(fra, til ?? fra).filter((d) => !erHelg(d)))
+  const erHelg = (d: IsoDate) => [0, 6].includes(new Date(`${d}T12:00:00Z`).getUTCDay())
+  /** Utfallet for separate dagsregistreringer: periodene (fra–til) og enkeltdagene som står for seg. */
+  const utfall = (datoer: IsoDate[], ekstra: Partial<Normaliseringsgrunnlag> = {}) => {
+    const c = datoer.map((dato): Periodecelle => ({ dato, status: H }))
+    const n = normaliserPerioder({ ...grunnlag(c, [], '2026-11-01', '2027-12-31'), ...ekstra })
+    const perioder = n.perioder.map((p) => `${p.fra}–${p.til}`)
+    const enkeltdager = datoer.filter((d) => !n.perioder.some((p) => p.rader.includes(d)))
+    return { perioder, enkeltdager }
+  }
+
+  it('gir eksemplene i bestillingen (ordinær uke mandag–fredag)', () => {
+    // Mandag + tirsdag → én periode.
+    expect(utfall(reg(['2026-12-14', '2026-12-15']))).toEqual({ perioder: ['2026-12-14–2026-12-15'], enkeltdager: [] })
+    // Fredag + mandag → to enkeltdager.
+    expect(utfall(reg(['2026-12-11'], ['2026-12-14']))).toEqual({ perioder: [], enkeltdager: ['2026-12-11', '2026-12-14'] })
+    // Torsdag–fredag + mandag → én periode og én enkeltdag.
+    expect(utfall(reg(['2026-12-10', '2026-12-11'], ['2026-12-14']))).toEqual({ perioder: ['2026-12-10–2026-12-11'], enkeltdager: ['2026-12-14'] })
+    // Fredag + mandag–tirsdag → én enkeltdag og én periode.
+    expect(utfall(reg(['2026-12-11'], ['2026-12-14', '2026-12-15']))).toEqual({ perioder: ['2026-12-14–2026-12-15'], enkeltdager: ['2026-12-11'] })
+    // Torsdag–fredag + mandag–tirsdag → én periode.
+    expect(utfall(reg(['2026-12-10', '2026-12-11'], ['2026-12-14', '2026-12-15']))).toEqual({ perioder: ['2026-12-10–2026-12-15'], enkeltdager: [] })
+    // Mandag–fredag + påfølgende mandag → én periode og én enkeltdag.
+    expect(utfall(reg(['2026-12-07', '2026-12-11'], ['2026-12-14']))).toEqual({ perioder: ['2026-12-07–2026-12-11'], enkeltdager: ['2026-12-14'] })
+    // Mandag–fredag + påfølgende mandag–tirsdag → én periode.
+    expect(utfall(reg(['2026-12-07', '2026-12-11'], ['2026-12-14', '2026-12-15']))).toEqual({ perioder: ['2026-12-07–2026-12-15'], enkeltdager: [] })
+    // To og tre hele arbeidsuker på rad → én periode.
+    expect(utfall(reg(['2026-12-07', '2026-12-18']))).toEqual({ perioder: ['2026-12-07–2026-12-18'], enkeltdager: [] })
+    expect(utfall(reg(['2026-11-30', '2026-12-18']))).toEqual({ perioder: ['2026-11-30–2026-12-18'], enkeltdager: [] })
+  })
+
+  it('skriver helgen inn bare der perioden går over den', () => {
+    const c = reg(['2026-12-10', '2026-12-11'], ['2026-12-14', '2026-12-15']).map((dato): Periodecelle => ({ dato, status: H }))
+    expect(normaliserPerioder(grunnlag(c)).perioder.map((p) => p.nye)).toEqual([['2026-12-12', '2026-12-13']])
+  })
+
+  it('gjelder også helligdager og lengre opphold (påsken)', () => {
+    // Tirsdag–onsdag før påske og tirsdag–onsdag etter: én periode over fem fridager.
+    expect(utfall(reg(['2027-03-23', '2027-03-24'], ['2027-03-30', '2027-03-31']))).toEqual({ perioder: ['2027-03-23–2027-03-31'], enkeltdager: [] })
+    // Onsdag før påske alene: for seg.
+    expect(utfall(reg(['2027-03-24'], ['2027-03-30', '2027-03-31']))).toEqual({ perioder: ['2027-03-30–2027-03-31'], enkeltdager: ['2027-03-24'] })
+  })
+
+  it('teller bare arbeidsdagene rett ved oppholdet, ikke en sammenslåing over en annen helg', () => {
+    // Fredag 11. har torsdag 10. foran, men mandag 14. er alene før en ny helg: fredag 18. teller ikke inn i den.
+    // Torsdag–fredag 10.–11. og mandag 14. blir ikke én; mandag 14. og torsdag–fredag 17.–18. heller ikke (tirsdag–onsdag er tomme arbeidsdager).
+    expect(utfall(reg(['2026-12-10', '2026-12-11'], ['2026-12-14'], ['2026-12-21', '2026-12-22']))).toEqual({
+      perioder: ['2026-12-10–2026-12-11', '2026-12-21–2026-12-22'],
+      enkeltdager: ['2026-12-14'],
+    })
+    // Kristi himmelfartsdag torsdag 6. mai 2027: fredag 7. har en fridag på hver side og binder ingen vei.
+    expect(utfall(reg(['2027-05-04', '2027-05-05'], ['2027-05-07'], ['2027-05-10', '2027-05-11']))).toEqual({
+      perioder: ['2027-05-04–2027-05-05', '2027-05-10–2027-05-11'],
+      enkeltdager: ['2027-05-07'],
+    })
+  })
+
+  it('slår sammen hele forløpet når registreringen som oppfyller kravet kommer, uansett rekkefølge', () => {
+    const alle = reg(['2026-12-10', '2026-12-11'], ['2026-12-14', '2026-12-15'])
+    // Hvert delsett mangler én dag (ingen periode over helgen); det fulle settet er én periode, i hvilken rekkefølge det enn kom.
+    for (const mangler of alle) {
+      const u = utfall(alle.filter((d) => d !== mangler))
+      expect(u.perioder.every((p) => !p.includes('2026-12-10') || !p.endsWith('2026-12-15'))).toBe(true)
+    }
+    for (const rekkefolge of [alle, [...alle].reverse(), ['2026-12-14', '2026-12-11', '2026-12-15', '2026-12-10']]) {
+      const c = rekkefolge.map((dato): Periodecelle => ({ dato, status: H }))
+      // Tidsrommet som endres er bare den siste registreringen (og dagen før og etter).
+      const sist = rekkefolge[rekkefolge.length - 1]!
+      expect(normaliserPerioder(grunnlag(c, [], sist, sist)).perioder.map((p) => [p.fra, p.til, p.rader])).toEqual([['2026-12-10', '2026-12-15', alle]])
+    }
+  })
+
+  it('lar en lagret periode over helgen stå (en uttrykkelig periode eller en sammenslåing fra før), og bryter den aldri opp', () => {
+    // Fredag–mandag lagret som én serie med helgen: står som den er.
+    const x: Periodeserie = { id: 'x', deler: [del('2026-12-11', '2026-12-14', { status: H })], unntak: [], materialisertTil: '2027-06-01' }
+    const c = dager('2026-12-11', '2026-12-14').map((dato): Periodecelle => ({ dato, status: H, serie: 'x' }))
+    expect(normaliserPerioder(grunnlag(c, [x]))).toEqual({ perioder: [], tommes: [], losrives: [] })
+    // Opplæring fredag–mandag, der helgen er utelatt i serien: også én.
+    const o: Periodeserie = {
+      id: 'o',
+      deler: [del('2026-12-11', '2026-12-14', { status: S.training })],
+      unntak: [
+        { dato: '2026-12-12', art: 'hoppet_over' },
+        { dato: '2026-12-13', art: 'hoppet_over' },
+      ],
+      materialisertTil: '2027-06-01',
+    }
+    const t = ['2026-12-11', '2026-12-14'].map((dato): Periodecelle => ({ dato, status: S.training, serie: 'o' }))
+    expect(normaliserPerioder(grunnlag(t, [o]))).toEqual({ perioder: [], tommes: [], losrives: [] })
+    // En serie alle arbeidsdager (over helgene) står også, selv der en helligdag gir én dag på en side.
+    const hverdager = { frekvens: 'uke' as const, intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'aldri' as const } }
+    const u: Periodeserie = { id: 'u', deler: [del('2027-05-03', '2027-05-14', { status: H, regel: hverdager })], unntak: [], materialisertTil: '2027-06-01' }
+    const ud = reg(['2027-05-03', '2027-05-14']).filter((d) => d !== '2027-05-06')
+    const n = normaliserPerioder(grunnlag(ud.map((dato): Periodecelle => ({ dato, status: H, serie: 'u' })), [u], '2027-05-01', '2027-05-31'))
+    expect(n.perioder.map((p) => [p.serie, p.fra, p.til])).toEqual([['u', '2027-05-03', '2027-05-14']])
+  })
+
+  it('slår en uttrykkelig periode fredag–mandag lagret dag for dag sammen over helgen', () => {
+    const datoer = ['2026-12-11', '2026-12-14']
+    expect(utfall(datoer).perioder).toEqual([])
+    expect(utfall(datoer, { uttrykkelig: [{ status: H, fra: '2026-12-11', til: '2026-12-14' }] })).toEqual({ perioder: ['2026-12-11–2026-12-14'], enkeltdager: [] })
+    // Bare for statusen og dagene i den.
+    expect(utfall(datoer, { uttrykkelig: [{ status: S.vacation, fra: '2026-12-11', til: '2026-12-14' }] }).perioder).toEqual([])
+    expect(utfall([...datoer, '2026-12-18', '2026-12-21'], { uttrykkelig: [{ status: H, fra: '2026-12-11', til: '2026-12-14' }] }).perioder).toEqual(['2026-12-11–2026-12-14'])
+  })
+
+  it('gir forløpene det samme: to enkeltdager over helgen er to forløp, minst to dager på hver side ett, og en serie alltid ett', () => {
+    const k = (datoer: IsoDate[], serie?: string) => ({
+      status: (d: IsoDate) => (datoer.includes(d) ? H : undefined),
+      fra: '2026-12-01',
+      til: '2026-12-31',
+      bro: (d: IsoDate) => erHelg(d),
+      innhold: (d: IsoDate) => (serie && datoer.includes(d) ? { serie } : {}),
+    })
+    const spenn = (datoer: IsoDate[], dato: IsoDate, serie?: string) => {
+      const f = forlopRundt(k(datoer, serie), dato)!
+      return `${f.fra}–${f.til}`
+    }
+    expect(spenn(['2026-12-11', '2026-12-14'], '2026-12-11')).toBe('2026-12-11–2026-12-11')
+    expect(spenn(['2026-12-11', '2026-12-14'], '2026-12-14')).toBe('2026-12-14–2026-12-14')
+    expect(spenn(['2026-12-10', '2026-12-11', '2026-12-14'], '2026-12-14')).toBe('2026-12-14–2026-12-14')
+    expect(spenn(['2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15'], '2026-12-10')).toBe('2026-12-10–2026-12-15')
+    expect(spenn(['2026-12-11', '2026-12-14'], '2026-12-14', 'x')).toBe('2026-12-11–2026-12-14')
+    // Utenfor det som er hentet avgjør databasens forløp: torsdag 10. er ikke hentet, men forløpet går fra den.
+    const kant = { ...k(['2026-12-11', '2026-12-14', '2026-12-15']), fra: '2026-12-11' }
+    expect(forlopRundt(kant, '2026-12-14', [{ status: H, fra: '2026-12-10', til: '2026-12-15' }])).toMatchObject({ fra: '2026-12-10', til: '2026-12-15' })
+    expect(forlopRundt(kant, '2026-12-14', [])).toMatchObject({ fra: '2026-12-14', til: '2026-12-15' })
   })
 })

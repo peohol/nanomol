@@ -1173,7 +1173,8 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   tidsrommet, med den faktiske starten og slutten utenfor det, og `apen` når
   det siste er en forekomst av en serie uten slutt. Med `periodsBridgeDaysOff`
   går et forløp over dager uten arbeid som er tomme for medarbeideren (#849,
-  som `broDag` i appen). Lesing med rollen `view`. Klienten bruker den til
+  som `broDag` i appen), fra #951 bare etter regelen for oppholdet
+  (`personal.kjeden_bindes`, under). Lesing med rollen `view`. Klienten bruker den til
   sluttdatoene i visningene (`forlop.ts`).
 - **Prøvene**: `perioder.db.test.ts` (se under), `fravaersperioder.test.ts`
   og tilgangsmatrisen.
@@ -1218,6 +1219,17 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
 - **`public.personal_forlop`** går også over unntak i serien til
   registreringen på en av sidene, og gir `serie` (når hele forløpet er én),
   `unntak` og `opplysninger` (merknader og klokkeslett med spennene).
+- **Oppholdet over fridagene** (#951, `*_personal_opphold_over_fridager.sql`,
+  docs/personal-aktiviteter.md §14.1). `personal.kjeden_bindes`, som både
+  normaliseringen og `personal_forlop` bruker, binder to registreringer med
+  den samme statusen over tomme brodager bare i den samme serien, i en
+  uttrykkelig periode i transaksjonen (`personal.uttrykkelige_perioder`, satt
+  av `personal_endre_perioder`), eller med minst
+  `personal.arbeidsdager_ved_opphold()` (2, som `ARBEIDSDAGER_VED_OPPHOLD` i
+  forlop.ts) sammenhengende arbeidsdager med statusen på hver side; en fridag
+  stopper tellingen. Dager imellom som bare er unntak i serien, og direkte
+  etterfølgende dager, binder som før. Ingenting ble kjørt over dataene som
+  sto: lagrede perioder er serier og binder som før.
 - **Prøvene**: `perioder.db.test.ts` (oppsettet og migrasjonsblokken,
   normaliseringen lik TypeScript, skrivestiene, unntakene, sammenslåingen,
   angre, Opplæring over helgen og forløpene) og `perioder.test.ts`.
@@ -1270,6 +1282,13 @@ A-PER-11 og A-PER-12).
   er merket `fase: 'for'`. Utenfor tidsrommet og for andre statuser gjelder
   kontrollene som før; et tidsrom uten gyldige datoer eller med den samme
   statusen avvises (`22023`).
+- **Uttrykkelige perioder** (#951). `endring.uttrykkelig = [{status, fra,
+  til}]` er periodene brukeren lager, flytter eller utvider dag for dag over
+  fridager (før i dag), og den gamle perioden, så Angre setter den sammen
+  igjen. Planen sender dem bare når de finnes. De gis til normaliseringen i
+  transaksjonen som `personal.uttrykkelige_perioder`, så dagene blir én
+  periode over fridagene uansett antallet arbeidsdager på hver side. En annen
+  status enn periodens eller ugyldige datoer avvises (`22023`).
 - **Rekkefølgen** er fasene `for` (den gamle statusens serie frigis), cellene,
   kladden og `etter` (de nye seriene). Uten `fase` er en serie `etter`, og
   med `endring.angre` `for`, som før. Svaret har seriene i rekkefølgen de ble

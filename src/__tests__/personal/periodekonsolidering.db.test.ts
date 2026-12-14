@@ -377,8 +377,8 @@ describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
     man = mandag(140)
     fortid = mandag(-70)
     for (const n of ['Maja Holte', 'Sanna Myhre']) await medLenge(n)
-    // 1. Ferie man.–fre. og neste mandag, enkeltdager før i dag (helgen tom).
-    await direkte('Maja Holte', [...hverdager(fortid), addDays(fortid, 7)], S_ID.vacation)
+    // 1. Ferie man.–fre. og man.–tir. uka etter, enkeltdager før i dag (helgen tom; minst to arbeidsdager på hver side, #951).
+    await direkte('Maja Holte', [...hverdager(fortid), addDays(fortid, 7), addDays(fortid, 8)], S_ID.vacation)
     // 2. Forskning tre dager med to ulike merknader og et klokkeslett én dag.
     await direkte('Sanna Myhre', [fortid, addDays(fortid, 1)], S_ID.research, { merknad: 'Prosjektarbeid' })
     await direkte('Sanna Myhre', [addDays(fortid, 2)], S_ID.research, { merknad: 'Undervisning', tid: [480, 720] })
@@ -419,7 +419,7 @@ describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
   })
 
   it('slår sammen kjedene, også over helgen og årsskiftet, med de daterte opplysningene i delene', async () => {
-    expect(await perioder('Maja Holte')).toEqual([`${fortid}..${addDays(fortid, 7)}|${S_ID.vacation}|`])
+    expect(await perioder('Maja Holte')).toEqual([`${fortid}..${addDays(fortid, 8)}|${S_ID.vacation}|`])
     expect(await perioder('Sanna Myhre')).toEqual([
       `${fortid}..${addDays(fortid, 1)}|${S_ID.research}|Prosjektarbeid,${addDays(fortid, 2)}..${addDays(fortid, 2)}|${S_ID.research}|Undervisning`,
     ])

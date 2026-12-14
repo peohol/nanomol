@@ -1348,16 +1348,48 @@ Forskning som perioder.
   Fra #860 har perioden én del for hvert sammenhengende like innhold, så
   hver dag beholder sitt klokkeslett og sin merknad (§14.6).
 - **Over fridagene.** `periodsBridgeDaysOff` i oppsettet sier at en periode
-  går over dagene uten arbeid (helger og helligdager), så like statuser
-  mandag–fredag flere uker på rad blir én periode. Satt bare for OUS
-  Klinisk farmakologi (der ingen jobber i helgen) og Sandkasse; andre
-  fagmiljøer får egne periodeuker til de bestemmer noe annet. Fraværet
-  skrives også på fridagene i perioden. En status som bare gjelder
-  arbeidsdager (Opplæring), hoppes over der ved lagringen uten å spørre
-  (`periodensFridager`), men forløpet og pillen går over de tomme fridagene
-  (`broDag`, #849), så to uker med
-  Opplæring er ett forløp «t.o.m.» den siste dagen. En registrering på
-  fridagen bryter.
+  kan gå over dagene uten arbeid i fagmiljøets arbeidskalender (helger og
+  helligdager). Satt bare for OUS Klinisk farmakologi (der ingen jobber i
+  helgen) og Sandkasse; andre fagmiljøer får egne periodeuker til de
+  bestemmer noe annet. Fraværet skrives også på fridagene i perioden. En
+  status som bare gjelder arbeidsdager (Opplæring), hoppes over der ved
+  lagringen uten å spørre (`periodensFridager`), men forløpet og pillen går
+  over de tomme fridagene (`broDag`, #849), så to uker med Opplæring er ett
+  forløp «t.o.m.» den siste dagen. En registrering på fridagen bryter.
+- **Når separate registreringer slås sammen over fridagene** (#951, Peder
+  14.12.2026; erstatter regelen fra #860 om at like statuser på hver side
+  av et opphold alltid ble én periode). En medarbeider påpekte at
+  hjemmekontor en fredag og mandagen etter kan være helt uavhengige.
+  - Like statuser på direkte etterfølgende kalenderdager slås sammen som før.
+  - Over et opphold av tomme fridager (helg, helligdager, eller flere på
+    rad) slås to registreringer automatisk sammen bare når det er minst to
+    sammenhengende arbeidsdager med statusen rett før oppholdet og minst to
+    rett etter (`ARBEIDSDAGER_VED_OPPHOLD`). Tellingen stopper ved en fridag,
+    så dager som alt er slått sammen over en annen helg, ikke teller med.
+    Regelen gjelder alle statuser, i forløpene, pillene og normaliseringen
+    (§14.6), og bare der `periodsBridgeDaysOff` er på.
+  - Når en registrering gjør at kravet er oppfylt, slås hele forløpet sammen
+    med en gang, så resultatet er det samme uansett i hvilken rekkefølge
+    dagene ble registrert.
+  - En periode brukeren uttrykkelig lager, flytter eller utvider over
+    fridager, er én periode uansett antallet arbeidsdager på hver side. En
+    periode fra i dag er en serie, og dagene i den samme serien binder alltid.
+    En periode som lagres dag for dag (før i dag, `fortiden`), sendes med
+    dagene som `uttrykkelig`, så databasen slår dem sammen i den samme
+    transaksjonen, også ved Angre og Gjør om.
+  - Perioder som alt står, røres ikke: de er serier, og ingenting er delt
+    opp. Statuser som lagres dag for dag uten serie (vakter), har ingen
+    lagret periode; forløpet deres følger regelen.
+  - Ingen ny innstilling, dialog eller deling av perioder.
+
+  Eksempler (uke mandag–fredag, separate registreringer av samme status):
+  mandag + tirsdag → én periode; fredag + mandag → to enkeltdager;
+  torsdag–fredag + mandag → én periode og én enkeltdag; fredag +
+  mandag–tirsdag → én enkeltdag og én periode; torsdag–fredag +
+  mandag–tirsdag → én periode; mandag–fredag + mandagen etter → én periode
+  og én enkeltdag; mandag–fredag + mandag–tirsdag → én periode; to eller
+  flere hele uker → én periode; en uttrykkelig periode fredag–mandag → én
+  periode. Det samme over påsken og andre helligdager.
 
 ### 14.2 Statusboblen
 
@@ -1480,10 +1512,12 @@ Bestilt av Peder 10.12.2026 (#860, delsak #861): enkeltdag og periode er
 varigheter av den samme statusen, ikke to systemer.
 
 - **Perioden er forløpet**: den samme statusen for den samme medarbeideren
-  dag etter dag, over tomme brodager der periodene går over fridagene, og
-  over eksplisitte unntak i en serieperiode (en dag med en annen status
-  eller ingen). En arbeidsdag uten status eller med en annen status bryter
-  ellers (`forlopRundt`, `public.personal_forlop`).
+  dag etter dag, over tomme brodager der periodene går over fridagene (etter
+  regelen for oppholdet i §14.1, #951: i den samme serien, i en uttrykkelig
+  periode eller med minst to arbeidsdager på hver side; `overOpphold`,
+  `personal.kjeden_bindes`), og over eksplisitte unntak i en serieperiode (en
+  dag med en annen status eller ingen). En arbeidsdag uten status eller med
+  en annen status bryter ellers (`forlopRundt`, `public.personal_forlop`).
 - **Lagringen følger statusen.** En status som kan gjentas, lagres over to
   dager eller mer som én statusserie med daglige, sammenhengende deler, én
   del for hvert sammenhengende like innhold (`periodeform`). Én dag er en
@@ -1629,7 +1663,7 @@ periodene står i matrisen som A-OVT-04 og A-FLY-10.
 | ID | Fasit / krav |
 | --- | --- |
 | A-PER-01 | Periode med Fra/Til for alle statuser, med bryteren «Denne dagen \| Periode» (etiketten «Varighet») én gang over statusvalgene (#864), og «Ubestemt tid» bare for statuser som kan gjelde på ubestemt tid; en dag i perioden åpner perioden med datoene og sammendraget, en annen status spør, unntak og «Fjern unntak», avslutningen (hele perioden på første dag), og «Hver dag» som blir en periode med beskjed. Prøvd i `fravaersperioder.test.ts`, `statusgjentakelse.test.tsx`, `periodeflyt.test.tsx` og nettleserkontrollen (P1, P3–P5, P15; GP6 på mobil). |
-| A-PER-02 | Sammenslåingen (§14.4, §14.6): over helgen bare med `periodsBridgeDaysOff`, ulik merknad eller ulikt klokkeslett som egne deler (§14.6), serier hver dag og alle arbeidsdager, også før i dag med helgene skrevet inn, Opplæring over helgen som ett forløp uten statusen i helgen, og bare én gang. Prøvd i `perioder.db.test.ts`, `fravaersperioder.test.ts` og nettleserkontrollen (P11, P12). |
+| A-PER-02 | Sammenslåingen (§14.4, §14.6): over helgen bare med `periodsBridgeDaysOff` og etter regelen for oppholdet (§14.1, A-PER-17), ulik merknad eller ulikt klokkeslett som egne deler (§14.6), serier hver dag og alle arbeidsdager, også før i dag med helgene skrevet inn, Opplæring over helgen som ett forløp uten statusen i helgen, og bare én gang. Prøvd i `perioder.db.test.ts`, `fravaersperioder.test.ts` og nettleserkontrollen (P11, P12). |
 | A-PER-05 | Den felles periodemodellen (#860 A, §14.6): ubestemt tid bare for statuser som kan gjentas, normaliseringen lik i TypeScript og databasen og i den samme transaksjonen som kommandoene, ulikt innhold som egne deler, serier uten slutt urørt (bare forlenget bakover der statusen kan gjelde på ubestemt tid), unntak aldri fylt inn, en låst dag som bryter, merknaden per dag og konflikten ved ulike merknader og klokkeslett, og forløpet med serien, unntakene og de daterte opplysningene. Prøvd i `perioder.test.ts` og `perioder.db.test.ts`. |
 | A-PER-03 | «t.o.m.»/«inntil videre» i dagen og de relative datoene på forsiden, én jevn pille uten skillelinjer med slutten til høyre for pilspissen og bare når den ikke synes, «Borte hele uken» i uka, ikoner med antall i måneden. Prøvd i `fravaersperioder.test.ts`, `kalendervisning.test.tsx` og nettleserkontrollen (P2, P8, P10, P12; skjermbilder). |
 | A-PER-04 | En periode som gjentas (#851): ny med «Gjenta perioden», hver N. uke og slutten, bare innenfor én uke; lest tilbake fra serien, blokken dagen er i, endring fremover, «Fjern bare denne perioden» og avslutningen. Prøvd i `fravaersperioder.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (P14). |
@@ -1643,4 +1677,5 @@ periodene står i matrisen som A-OVT-04 og A-FLY-10.
 | A-PER-14 | Bakover i tid for vaktplanansvarlige (#945, §14.8): en ny periode som begynner før i dag, «Flytt» og dra til og fra datoer før i dag, Fra og Til bakover, «Fjern perioden» og «Status for hele perioden» for hele perioden, dag for dag og satt sammen igjen i databasen, og ett steg i Angre; en medarbeider endrer fortsatt bare fra i dag, og en periode på ubestemt tid eller som gjentas bare fra i dag. Prøvd i `periodeplan.test.ts`, `fravaersperioder.test.ts`, `periodeendring.db.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (PF2). |
 | A-PER-15 | En forekomst i en vanlig gjentakelse som flyttes (#945, §14.8): én dag, aldri en periode på 0 dager, og resten av serien står; valget av omfang ved dra, «Flytt» og gestene i tidslinjen; «Denne og alle fremtidige» og «Hele serien» forskyver forekomstene like mye, bare der det går; til før i dag bare denne. Prøvd i `periodeplan.test.ts`, `statusserier.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (PF3, PF4; en dag i en periode flyttes alene som før, PF6). |
 | A-PER-16 | «Hva vil du redigere?» (#945, §14.8): på en dag i en periode først spørsmålet med perioden og «Hele perioden»/«Bare denne dagen», fokus på forslaget, så boblen med valget i bryteren, som kan endres. Prøvd i `statusgjentakelse.test.tsx` og nettleserkontrollen (PF1, PF5 på mobil). |
+| A-PER-17 | Sammenslåingen over fridager (#951, §14.1): eksemplene i bestillingen (mandag + tirsdag, fredag + mandag, torsdag–fredag + mandag, fredag + mandag–tirsdag, torsdag–fredag + mandag–tirsdag, en uke + mandag, en uke + mandag–tirsdag, to og tre hele uker, en uttrykkelig periode fredag–mandag) og påsken; tellingen som stopper ved en fridag (en sammenslåing over en annen helg teller ikke, Kristi himmelfartsdag); hele forløpet slått sammen når kravet blir oppfylt, i hvilken rekkefølge dagene enn registreres; lagrede perioder over helgen som står; forløpene og pillene (også med helgen skjult) som normaliseringen; en uttrykkelig periode før i dag lagret dag for dag som én periode, også etter Angre og Gjør om. Prøvd i `perioder.test.ts`, `perioder.db.test.ts`, `periodeendring.db.test.ts`, `periodeplan.test.ts` og `kalendervisning.test.tsx`. |
 | A-PER-10 | Den samlede periodefunksjonaliteten i nettleseren (#860, sluttkontrollen i #865): én periode over helgen og årsskiftet, en vakt som periode uten serie, en arbeidsdag uten status som bryter; merknadene per dag i sammendraget og valget ved ulike merknader; «Erstatt», «Behold som unntak», «Avbryt», «Fjern unntak», delvis overlapp, nye kanter over den gamle plassen og angre/gjør om i ett steg; en plan som blir foreldet mens dialogen står, vist på nytt og lagret én gang; overtakelsen A/B/C og en udekket plass som fylles; gestene i tidslinjen (dra, håndtak, markering, autorulling, flytting over den gamle plassen, og over årsskiftet i GP5g, #894); smal skjerm med berøring og mørkt tema, dag, måned og forsiden. Prøvd i `personalgenerelleperiodernettleser.ts` (GP1–GP4, GP6) og `personalgenerelleperiodergester.ts` (GP5) i det lokale testmiljøet, med fraværs-, kalender-, gjentakelses-, forside- og aktivitetsforløpene. |

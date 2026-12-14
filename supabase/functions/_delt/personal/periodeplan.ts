@@ -1,7 +1,7 @@
 import { workCalendarOf } from './catalog.ts';
 import { DomainError, newId } from './commands.ts';
 import { addDays, diffDays, eachDay, formatDateNo, weekdayIndex } from './dates.ts';
-import { broDag, datospenn, forlopRundt, kortDato, type Kjent } from './forlop.ts';
+import { broDag, brodager, datospenn, forlopRundt, kortDato, overOpphold, type Kjent, type Uttrykkelig } from './forlop.ts';
 import { blokkenPaa, endrePeriodeFra, fraIDag, iPerioden, kanIkkeStaa, PERIODEMELDING, PERIODEREGEL, periodedeler, somPeriode, type Fravaersperiode, type Periodegjentakelse } from './fravaersperioder.ts';
 import { erForekomst } from './gjentakelse.ts';
 import { overlappsinnhold, ubestemtTid, type Overlappsvalg } from './perioder.ts';
@@ -187,6 +187,11 @@ export interface Periodeendring {
    * tidsrommet erstattes uten valget `andre`, og den gamle statusens serie kan skrives (`forst`).
    */
   bytter?: { status: string; fra: IsoDate; til?: IsoDate };
+  /**
+   * Periodene brukeren uttrykkelig lager, flytter eller utvider dag for dag over fridager uten statusen (#951):
+   * databasen slår dem sammen over fridagene uansett antallet arbeidsdager på hver side. Bare når de finnes.
+   */
+  uttrykkelig?: Uttrykkelig[];
 }
 
 export interface Periodeplan {
@@ -776,6 +781,10 @@ function periodeFor(state: PlannerState, e: CalendarEntry): Periodereferanse {
     fra: addDays(e.date, -400),
     til: addDays(e.date, 400),
     bro: (d) => broDag(state.rules, d),
+    innhold: (d) => {
+      const x = entryAt(state, e.personId, d)?.series;
+      return x ? { serie: x } : {};
+    },
   };
   const f = forlopRundt(k, e.date);
   return { medarbeider: e.personId, status: e.statusId, fra: f?.fra ?? e.date, til: f?.til ?? e.date, ...(e.series ? { serie: e.series } : {}) };
@@ -1009,16 +1018,34 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   const resultat = { ...t.resultat, dager: sorterteDatoer.length, datoer: sorterteDatoer };
   if (!sperret.length && op.art !== 'fjern' && !sorterteDatoer.length && !andre.length && !overtakelser.length && (!t.serie || t.bytte)) sperret.push(PERIODESPERRE.tom);
 
-  // Like statuser ved siden av som blir én periode med denne.
+  // En periode brukeren lager, flytter eller utvider dag for dag (bakover i tid, eller en vakt) over fridager uten
+  // statusen er én periode uansett antallet arbeidsdager på hver side (#951): serveren får dagene med, og den
+  // gamle perioden også, så Angre setter den sammen igjen.
+  const fridag = brodager(state.rules, (d) => rulesForDate(state, d, today));
+  const uttrykkelig: Uttrykkelig[] = [];
+  const medOpphold = (fra: IsoDate, til: IsoDate, x: PlannerState) => {
+    if (eachDay(fra, til).some((d) => fridag(d) && entryAt(x, M, d)?.statusId !== S)) uttrykkelig.push({ status: S, fra, til });
+  };
+  if (!serielag && !t.redigering) {
+    if (op.art !== 'sett' && op.periode.status === S) medOpphold(op.periode.fra, op.periode.til ?? op.periode.fra, state);
+    if (op.art !== 'fjern' && sorterteDatoer.length) medOpphold(sorterteDatoer[0]!, sorterteDatoer[sorterteDatoer.length - 1]!, neste);
+  }
+
+  // Like statuser ved siden av som blir én periode med denne: over fridager uten statusen bare etter regelen for
+  // oppholdet (#951).
   const naboer: Periodereferanse[] = [];
   if (sorterteDatoer.length) {
     const forste = sorterteDatoer[0]!;
     const siste = sorterteDatoer[sorterteDatoer.length - 1]!;
+    const har = (d: IsoDate) => entryAt(neste, M, d)?.statusId === S;
+    const egen = t.serie?.s.id;
     for (const [d, steg] of [[forste, -1], [siste, 1]] as const) {
       let x = addDays(d, steg);
-      while (!entryAt(neste, M, x) && broDag(rulesForDate(state, x, today), x) && Math.abs(diffDays(d, x)) < 14) x = addDays(x, steg);
+      while (!entryAt(neste, M, x) && fridag(x) && Math.abs(diffDays(d, x)) < 14) x = addDays(x, steg);
       const e = entryAt(state, M, x);
-      if (e && e.statusId === S && !gamleIder.has(e.id) && !e.activity) naboer.push(periodeFor(state, e));
+      if (!e || e.statusId !== S || gamleIder.has(e.id) || e.activity) continue;
+      const [a, b] = steg > 0 ? [{ dato: d, serie: egen }, { dato: x, serie: e.series }] : [{ dato: x, serie: e.series }, { dato: d, serie: egen }];
+      if (x === addDays(d, steg) || overOpphold(S, a, b, har, fridag, uttrykkelig)) naboer.push(periodeFor(state, e));
     }
   }
 
@@ -1032,6 +1059,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
     serier,
     overtakelser,
     ...(t.bytte ? { bytter: { status: t.bytte.status, fra: t.bytte.fra, ...(t.bytte.til ? { til: t.bytte.til } : {}) } } : {}),
+    ...(uttrykkelig.length ? { uttrykkelig } : {}),
   };
   return {
     plan: {
@@ -1098,7 +1126,7 @@ function samleEndringer(alle: readonly Periodeendring[]): Periodeendring[] {
     const forrige = [...ut].reverse().find((x) => nokkel(x) === nokkel(e));
     const nyeSerier = e.serier.filter((s) => s.art === 'ny' || !forrige?.serier.some((x) => x.art === 'endre' && x.serie.id === s.serie.id));
     if (!forrige || forrige.serier.length + nyeSerier.length > SERIER_PER_ENDRING || !!forrige.bytter !== !!e.bytter) {
-      ut.push({ ...e, celler: [...e.celler], kladdUt: [...e.kladdUt], serier: [...e.serier], overtakelser: [...e.overtakelser] });
+      ut.push({ ...e, celler: [...e.celler], kladdUt: [...e.kladdUt], serier: [...e.serier], overtakelser: [...e.overtakelser], ...(e.uttrykkelig ? { uttrykkelig: [...e.uttrykkelig] } : {}) });
       continue;
     }
     for (const c of e.celler) {
@@ -1115,6 +1143,7 @@ function samleEndringer(alle: readonly Periodeendring[]): Periodeendring[] {
       else forrige.serier.push(s);
     }
     forrige.overtakelser.push(...e.overtakelser);
+    if (e.uttrykkelig) forrige.uttrykkelig = [...(forrige.uttrykkelig ?? []), ...e.uttrykkelig];
     if (e.bytter && forrige.bytter) forrige.bytter = { status: forrige.bytter.status, fra: minst(forrige.bytter.fra, e.bytter.fra), ...(forrige.bytter.til && e.bytter.til ? { til: storst(forrige.bytter.til, e.bytter.til) } : {}) };
   }
   return ut;

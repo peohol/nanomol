@@ -12,8 +12,9 @@ import type { IsoDate, RuleSet } from './types.ts';
  *   eller enkeltregistreringer. Slutten på forløpet er det statuskortene og
  *   pillene sier («t.o.m. 14. des.», «inntil videre»). Forløpet er den logiske
  *   perioden (#860 A): det går over et eksplisitt unntak i serieperioden
- *   (`unntak`), men en arbeidsdag uten status eller med en annen status
- *   avslutter det ellers. Det har også periodens daterte merknader og
+ *   (`unntak`) og over tomme fridager etter regelen for oppholdet
+ *   (`overOpphold`, #951), men en arbeidsdag uten status eller med en annen
+ *   status avslutter det ellers. Det har også periodens daterte merknader og
  *   klokkeslett (`opplysninger`).
  * - En **pille** er tilstøtende dager i en visning som hører til den samme
  *   serien (fraværsperiode eller gjentakelse) med den samme statusen; et
@@ -78,6 +79,69 @@ export function broDag(rules: RuleSet, dato: IsoDate): boolean {
 }
 
 /**
+ * Brodagene slik databasen ser dem (`personal.er_brodag`): om periodene går
+ * over fridagene etter oppsettet som gjelder nå (`regler`), og fridagene etter
+ * arbeidskalenderen for datoen (`reglerFor`).
+ */
+export const brodager =
+  (regler: RuleSet, reglerFor: (dato: IsoDate) => RuleSet) =>
+  (dato: IsoDate): boolean =>
+    !!regler.periodsBridgeDaysOff && broDag({ ...reglerFor(dato), periodsBridgeDaysOff: true }, dato);
+
+/**
+ * Arbeidsdagene med statusen som må stå rett før og rett etter et opphold av
+ * tomme fridager for at to registreringer slås sammen over det (#951).
+ */
+export const ARBEIDSDAGER_VED_OPPHOLD = 2;
+
+/**
+ * Om to registreringer med den samme statusen, `a` rett før og `b` rett etter
+ * et opphold av tomme fridager (helg, helligdager), er én periode over
+ * oppholdet (#951, docs/personal-aktiviteter.md §14.1): bare med minst
+ * `ARBEIDSDAGER_VED_OPPHOLD` sammenhengende arbeidsdager med statusen som
+ * slutter i `a`, og like mange som begynner i `b`. Tellingen stopper ved en
+ * fridag, så en tidligere sammenslåing over en annen helg teller ikke.
+ * `har`: dagen har en registrering med statusen; `fridag`: dagen er ingen
+ * arbeidsdag i fagmiljøets arbeidskalender (`broDag`). Som
+ * `personal.kjeden_bindes` i databasen.
+ */
+function oppholdBindes(a: IsoDate, b: IsoDate, har: (dato: IsoDate) => boolean, fridag: (dato: IsoDate) => boolean): boolean {
+  const side = (fra: IsoDate, steg: 1 | -1) => {
+    for (let n = 0, x = fra; n < ARBEIDSDAGER_VED_OPPHOLD; n++, x = addDays(x, steg)) if (!har(x) || fridag(x)) return false;
+    return true;
+  };
+  return side(a, -1) && side(b, 1);
+}
+
+/** En periode brukeren uttrykkelig har laget, flyttet eller utvidet dag for dag: statusen og dagene (#951). */
+export interface Uttrykkelig {
+  status: string;
+  fra: IsoDate;
+  til: IsoDate;
+}
+
+/**
+ * Om to registreringer med statusen, `a` og `b` med tomme fridager imellom, er
+ * én periode (#951, docs/personal-aktiviteter.md §14.1): i den samme serien
+ * (en lagret periode, også en sammenslåing som alt står), i en periode
+ * brukeren uttrykkelig har laget i den samme endringen, eller med minst to
+ * arbeidsdager med statusen på hver side (`oppholdBindes`). Som
+ * `personal.kjeden_bindes` i databasen.
+ */
+export function overOpphold(
+  status: string,
+  a: { dato: IsoDate; serie?: string },
+  b: { dato: IsoDate; serie?: string },
+  har: (dato: IsoDate) => boolean,
+  fridag: (dato: IsoDate) => boolean,
+  uttrykkelig: readonly Uttrykkelig[] = [],
+): boolean {
+  if (a.serie && a.serie === b.serie) return true;
+  if (uttrykkelig.some((u) => u.status === status && u.fra <= a.dato && u.til >= b.dato)) return true;
+  return oppholdBindes(a.dato, b.dato, har, fridag);
+}
+
+/**
  * Forløpet dagen `dato` er en del av, for én medarbeider: innenfor det kjente
  * utsnittet regnet ut her, og ved kantene videre med databasens forløp for
  * den samme statusen (`kjente`, den samme medarbeideren). `undefined` uten
@@ -87,13 +151,25 @@ export function forlopRundt(k: Kjent, dato: IsoDate, kjente: readonly Omit<Forlo
   const status = k.status(dato);
   if (!status) return undefined;
   // En dag forløpet går over: en tom brodag, eller et eksplisitt unntak i serieperioden.
-  const over = (d: IsoDate) => (!k.status(d) && !!k.bro?.(d)) || !!k.unntak?.(d, status);
+  const unntak = (d: IsoDate) => !!k.unntak?.(d, status);
+  const over = (d: IsoDate) => (!k.status(d) && !!k.bro?.(d)) || unntak(d);
   const inne = (d: IsoDate, steg: 1 | -1) => (steg > 0 ? d <= k.til : d >= k.fra);
+  const iVinduet = (d: IsoDate) => d >= k.fra && d <= k.til;
+  // Over tomme brodager mellom `a` og `b` (#951): i den samme serien (en lagret periode), ellers med minst to
+  // arbeidsdager med statusen på hver side. Det som ikke er hentet, avgjør databasens forløp.
+  const bindes = (a: IsoDate, b: IsoDate) => {
+    const side = (d: IsoDate) => ({ dato: d, serie: k.innhold?.(d)?.serie });
+    if (overOpphold(status, side(a), side(b), (d) => iVinduet(d) && k.status(d) === status, (d) => !!k.bro?.(d))) return true;
+    const sidene = iVinduet(addDays(a, 1 - ARBEIDSDAGER_VED_OPPHOLD)) && iVinduet(addDays(b, ARBEIDSDAGER_VED_OPPHOLD - 1));
+    return !sidene && kjente.some((f) => f.status === status && f.fra <= a && f.til >= b);
+  };
   // Neste dag med statusen i retningen, over brodager og unntak; `undefined` ved kanten eller et brudd.
   const neste = (d: IsoDate, steg: 1 | -1): IsoDate | undefined => {
     let x = addDays(d, steg);
-    while (inne(x, steg) && k.status(x) !== status && over(x)) x = addDays(x, steg);
-    return inne(x, steg) && k.status(x) === status ? x : undefined;
+    let opphold = false;
+    for (; inne(x, steg) && k.status(x) !== status && over(x); x = addDays(x, steg)) opphold ||= !unntak(x);
+    if (!inne(x, steg) || k.status(x) !== status) return undefined;
+    return !opphold || (steg > 0 ? bindes(d, x) : bindes(x, d)) ? x : undefined;
   };
   // Bare dager forløpet går over mellom dagen og kanten: forløpet kan fortsette utenfor.
   const tilKanten = (d: IsoDate, steg: 1 | -1): boolean => {
@@ -122,18 +198,18 @@ export function forlopRundt(k: Kjent, dato: IsoDate, kjente: readonly Omit<Forlo
   }
   // Det som er kjent her, og databasens forløp utenfor det hentede tidsrommet.
   const dager: Dagsopplysning[] = [];
-  const unntak = new Set<IsoDate>();
+  const unntaksdager = new Set<IsoDate>();
   const serier = new Set<string | undefined>();
   for (let x = lokalFra; x <= lokalTil; x = addDays(x, 1)) {
     if (k.status(x) === status) {
       const i = k.innhold?.(x);
       dager.push({ dato: x, ...(i?.tid ? { tid: i.tid } : {}), ...(i?.merknad ? { merknad: i.merknad } : {}) });
       serier.add(i?.serie);
-    } else if (k.unntak?.(x, status)) unntak.add(x);
+    } else if (unntak(x)) unntaksdager.add(x);
   }
   for (const f of [foer, etter]) {
     if (!f) continue;
-    for (const u of f.unntak ?? []) if (u < k.fra || u > k.til) unntak.add(u);
+    for (const u of f.unntak ?? []) if (u < k.fra || u > k.til) unntaksdager.add(u);
     if (f.serie || f.opplysninger) serier.add(f.serie);
   }
   const ytre = [foer, etter].filter((f): f is Omit<Forlop, 'medarbeider'> => !!f);
@@ -144,7 +220,7 @@ export function forlopRundt(k: Kjent, dato: IsoDate, kjente: readonly Omit<Forlo
   }
   // Dagene utenfor uten opplysninger teller også med når «hele perioden» avgjøres: databasen gir dem som spenn, ikke dag for dag.
   const alle = [...per.values()].sort((a, b) => (a.dato < b.dato ? -1 : 1));
-  const o = ytre.length ? opplysningerMedUtenfor(alle, fra, til, k, unntak, status) : opplysninger(alle, k.bro);
+  const o = ytre.length ? opplysningerMedUtenfor(alle, fra, til, k, unntaksdager, status) : opplysninger(alle, k.bro);
   const serie = serier.size === 1 ? [...serier][0] : undefined;
   return {
     status,
@@ -152,7 +228,7 @@ export function forlopRundt(k: Kjent, dato: IsoDate, kjente: readonly Omit<Forlo
     til,
     ...(apen ? { apen } : {}),
     ...(serie ? { serie } : {}),
-    ...(unntak.size ? { unntak: [...unntak].sort() } : {}),
+    ...(unntaksdager.size ? { unntak: [...unntaksdager].sort() } : {}),
     ...(o.merknader.length || o.tider.length ? { opplysninger: o } : {}),
   };
 }

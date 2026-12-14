@@ -1,6 +1,6 @@
 import { workCalendarOf } from './catalog.ts';
 import { addDays, formatRange } from './dates.ts';
-import { broDag, kortDato } from './forlop.ts';
+import { brodager, kortDato, overOpphold, type Uttrykkelig } from './forlop.ts';
 import type { Gjentakelse } from './gjentakelse.ts';
 import { dayKind } from './people.ts';
 import { delPaa, kanGjentas, seriensInnhold, type Seriedel, type Serieinnhold, type Serieunntak } from './statusserier.ts';
@@ -359,7 +359,13 @@ export interface Normaliseringsgrunnlag {
   /** Tidsrommet som er endret: kjedene som berører det (eller dagen før og etter), normaliseres. */
   fra: IsoDate;
   til: IsoDate;
+  /**
+   * Periodene brukeren uttrykkelig har laget, flyttet eller utvidet dag for dag i den samme endringen (#951,
+   * `uttrykkelig` i `Periodeendring`): de er én periode over fridagene uansett antallet arbeidsdager på hver side.
+   */
+  uttrykkelig?: readonly Uttrykkelig[];
 }
+
 
 /** En periode som endres til normalformen. */
 export interface Normalperiode {
@@ -432,7 +438,7 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
   const serier = new Map(g.serier.map((s) => [s.id, s]));
   const rad = new Map(g.celler.map((c) => [c.dato, c]));
   const unntak = new Map(g.serier.map((s) => [s.id, new Set(s.unntak.map((u) => u.dato))]));
-  const bro = (d: IsoDate) => !!regler.periodsBridgeDaysOff && broDag({ ...reglerFor(d), periodsBridgeDaysOff: true }, d);
+  const bro = brodager(regler, reglerFor);
   // Det endrede tidsrommet og dagen før og etter.
   const nabo = (fra: IsoDate, til: IsoDate | undefined) => fra <= addDays(g.til, 1) && (!til || til >= addDays(g.fra, -1));
   const ut: Normalform = { perioder: [], tommes: [], losrives: [] };
@@ -442,7 +448,8 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
     const periodeserier = new Set(g.serier.filter((s) => periodeform(s.deler, regler) === status).map((s) => s.id));
     const erMedlem = (c: Periodecelle) => c.status === status && !c.laast && !c.aktivitet && (!c.serie || periodeserier.has(c.serie));
     const medlemmer = g.celler.filter(erMedlem).sort((a, b) => (a.dato < b.dato ? -1 : 1));
-    // Kjedene: tilstøtende medlemmer, over brodager og over unntak i en av de to seriene.
+    // Kjedene: tilstøtende medlemmer, over unntak i en av de to seriene, og over tomme brodager (`overOpphold`, #951).
+    const har = (x: IsoDate) => rad.get(x)?.status === status;
     const kjeder: Kjede[] = [];
     for (const c of medlemmer) {
       const k = kjeder[kjeder.length - 1];
@@ -450,11 +457,14 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
       const bindes =
         !!forrige &&
         (() => {
+          let opphold = false;
           for (let x = addDays(forrige.dato, 1); x < c.dato; x = addDays(x, 1)) {
             const iUnntak = (s?: string) => !!s && !!unntak.get(s)?.has(x);
-            if (!(iUnntak(forrige.serie) || iUnntak(c.serie) || (!rad.has(x) && bro(x)))) return false;
+            if (iUnntak(forrige.serie) || iUnntak(c.serie)) continue;
+            if (rad.has(x) || !bro(x)) return false;
+            opphold = true;
           }
-          return true;
+          return !opphold || overOpphold(status, forrige, c, har, bro, g.uttrykkelig);
         })();
       if (bindes) k!.medlemmer.push(c);
       else kjeder.push({ medlemmer: [c], serier: [] });

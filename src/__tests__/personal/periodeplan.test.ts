@@ -755,3 +755,33 @@ describe('vaktplanansvarlige også før i dag, og en forekomst i en vanlig gjent
     }
   })
 })
+
+describe('like statuser over helgen (#951)', () => {
+  const medBro = (s: PlannerState): PlannerState => ({ ...s, rules: { ...s.rules, periodsBridgeDaysOff: true } })
+  const hjemme = (fra: string, til: string): Periodeoperasjon => ({ art: 'sett', medarbeider: 'f3', status: S.homeOffice, fra, til })
+
+  it('viser en lik status over helgen som en sammenslåing bare med minst to arbeidsdager på hver side', () => {
+    let s = medBro(makeState())
+    s = added(s, d('f3', FRE, S.homeOffice))
+    // Mandag–tirsdag med fredag alene foran: ingen sammenslåing.
+    expect(plan(s, hjemme(NESTE_MAN, addDays(NESTE_MAN, 1))).sammenslaas).toEqual([])
+    s = added(s, d('f3', TOR, S.homeOffice))
+    // Torsdag–fredag foran: én periode.
+    expect(plan(s, hjemme(NESTE_MAN, addDays(NESTE_MAN, 1))).sammenslaas).toEqual([expect.objectContaining({ fra: TOR, til: FRE })])
+    // Bare mandag: står for seg.
+    expect(plan(s, hjemme(NESTE_MAN, NESTE_MAN)).sammenslaas).toEqual([])
+  })
+
+  it('sender en uttrykkelig periode som lagres dag for dag over fridager, så databasen slår den sammen', () => {
+    // Før i dag (24. nov.): vaktplanansvarlig lager Opplæring fredag 20.–mandag 23. nov., dag for dag uten helgen.
+    const op: Periodeoperasjon = { art: 'sett', medarbeider: 'f3', status: S.training, fra: '2026-11-20', til: '2026-11-23' }
+    const p = plan(medBro(makeState()), op)
+    expect([p.sperret, p.endring.serier, p.resultat.datoer]).toEqual([[], [], ['2026-11-20', '2026-11-23']])
+    expect(p.endring.uttrykkelig).toEqual([{ status: S.training, fra: '2026-11-20', til: '2026-11-23' }])
+    // Uten fridager imellom, eller der periodene ikke går over fridagene: ingenting å sende.
+    expect(plan(medBro(makeState()), { ...op, fra: '2026-11-17', til: '2026-11-19' }).endring.uttrykkelig).toBeUndefined()
+    expect(plan(makeState(), op).endring.uttrykkelig).toBeUndefined()
+    // En periode i en serie (fra i dag) trenger det ikke: serien er perioden.
+    expect(plan(medBro(makeState()), hjemme(FRE, NESTE_MAN)).endring.uttrykkelig).toBeUndefined()
+  })
+})
