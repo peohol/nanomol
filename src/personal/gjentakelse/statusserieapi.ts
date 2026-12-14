@@ -47,7 +47,8 @@ export type Unntaksvalg = Pick<Serieunntak, 'dato' | 'art'>
 /** Unntakene fra i dag slik angre og gjør om sender dem. */
 export const unntaksvalg = (s: Pick<Statusserie, 'unntak'> | null): Unntaksvalg[] => (s?.unntak ?? []).map(({ dato, art }) => ({ dato, art }))
 
-function lesDel(v: unknown): Seriedel | null {
+/** Én del slik `personal.seriedel_json` gir den, eller `null` når den mangler noe. */
+export function lesDel(v: unknown): Seriedel | null {
   const o = objekt(v)
   const fra = tekst(o.fra)
   const anker = tekst(o.anker)
