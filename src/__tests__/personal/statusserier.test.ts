@@ -201,6 +201,10 @@ describe('flytting av en forekomst med omfang (#945)', () => {
     expect(forskyvRegel(TIRSDAG, { ...ukentlig, slutt: { type: 'dato', dato: '2027-01-05' } }, 1)?.regel.slutt).toEqual({ type: 'dato', dato: '2027-01-06' })
     // Annenhver uke med dager som havner i ulike uker, kan ikke flyttes.
     expect(forskyvRegel(TIRSDAG, { ...annenhver, ukedager: [2, 5] }, 3)).toBeNull()
+    // Månedlig og årlig: månedene er ulike lange, så forekomstene ville flyttet ulikt (kontrollen av #946).
+    for (const frekvens of ['maned', 'ar'] as const) expect(forskyvRegel('2027-01-31', { frekvens, intervall: 1, manedsvalg: 'dato', slutt: { type: 'antall', antall: 3 } }, 1)).toBeNull()
+    const manedlig = { deler: [del('2027-01-31', { frekvens: 'maned', intervall: 1, manedsvalg: 'dato', slutt: { type: 'aldri' } })], unntak: [] }
+    expect(flytteomfang(manedlig, { dato: '2027-03-31', til: '2027-04-01', iDag: TIRSDAG })).toEqual(['bare_denne'])
   })
 
   it('«Denne og alle fremtidige» flytter forekomstene fra datoen og et slettet unntak med; det før står', () => {

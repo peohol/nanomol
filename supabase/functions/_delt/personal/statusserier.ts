@@ -259,9 +259,13 @@ export function statusomfang(a: { dato: IsoDate; iDag: IsoDate; forste: IsoDate;
  * forekomsten flyttet like langt, så takten og antallet telles som før; en
  * stoppdato flyttes like langt, og ukedagene i en ukentlig regel følger med.
  * En ukentlig regel med lengre takt enn hver uke der bare noen av dagene går
- * over i en annen uke, ville gitt andre uker, og kan ikke flyttes slik.
+ * over i en annen uke, ville gitt andre uker, og kan ikke flyttes slik. Det
+ * kan heller ikke en månedlig eller årlig regel: månedene er ulike lange, så
+ * forekomstene ville flyttet ulikt (31.01, 31.03 … én dag frem er ikke 01.02,
+ * 01.03 …).
  */
 export function forskyvRegel(anker: IsoDate, regel: Gjentakelse, n: number): { anker: IsoDate; regel: Gjentakelse } | null {
+  if (regel.frekvens === 'maned' || regel.frekvens === 'ar') return null;
   const forste = nesteForekomst(anker, regel, anker) ?? anker;
   const slutt = regel.slutt.type === 'dato' ? { type: 'dato' as const, dato: addDays(regel.slutt.dato, n) } : regel.slutt;
   if (regel.frekvens !== 'uke' || !regel.ukedager?.length) return { anker: addDays(forste, n), regel: { ...regel, slutt } };

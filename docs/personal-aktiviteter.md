@@ -1612,8 +1612,9 @@ Bestilt av Peder 14.12.2026.
   ukedagene og slutten flyttet tilsvarende (`forskyvSerie` i
   `statusserier.ts`), og et slettet unntak følger med. De tilbys bare der
   det går: ikke til en dato før i dag, ikke når forekomster ville hoppet over
-  hverandre, og ikke når en regel annenhver uke ville fått ukedagene i ulike
-  uker. Til en dato før i dag flyttes bare denne, uten spørsmål.
+  hverandre, ikke når en regel annenhver uke ville fått ukedagene i ulike
+  uker, og ikke for en månedlig eller årlig gjentakelse (månedene er ulike
+  lange, så datoene ville flyttet ulikt). Til en dato før i dag flyttes bare denne, uten spørsmål.
 - **«Hva vil du redigere?»** Et klikk på en dag i en periode åpner først
   spørsmålet, med perioden og valgene «Hele perioden» og «Bare denne
   dagen» (det boblen ellers ville valgt, har fokus). Svaret åpner boblen med
