@@ -114,7 +114,8 @@ For hver fagside (flere sider kan være til kontroll samtidig):
    tall utenfor regelen).
 5. **Til kontroll.** `til_kontroll`, og én linje i tråden:
    «Sendt til kontroll: <stoff> (gren <id>, revisjon <n>).»
-6. **Kontrollrundene** som i protokollen (fase 9). Et forslag fra kontrolløren
+6. **Kontrollrundene** som i protokollen (fase 9), også «Når rundene ikke
+   fører fram»: da er det du som spør fagansvarlig. Et forslag fra kontrolløren
    som ligger innenfor oppdraget, tas i en ny vaktmestergren; et faglig
    forslag føres i `faglige-funn.md`.
 7. **Publiseringen.** Når den siste revisjonen er godkjent: `publiser`, og

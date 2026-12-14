@@ -1,0 +1,15 @@
+{
+  "id": "20261213-201427-7ae731",
+  "semver": "patch",
+  "opprettet": "2026-12-13T20:14:27Z",
+  "sammendrag": "Kurateringen stopper kontrollrunder som ikke fører fram",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Står samme innvending fra kontrolløren igjen etter to rettingsrunder, eller er en fagside ikke godkjent etter tre, legges saken fram for fagansvarlig før en ny runde.",
+    "En planlagt kjøring i kurateringen som ikke finner noe å gjøre, avsluttes kort og uten melding, og en kuratering som står stille, får årsaken undersøkt i stedet for et nytt likt forsøk."
+  ]
+}

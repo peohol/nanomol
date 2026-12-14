@@ -196,6 +196,31 @@ Kuratoren melder hva den gjør med `aktivitet` (med seksjonen og kortet), så
    fagansvarlig:», er funn fra ChatGPT-kontrolløren som kuratoren førte inn i
    det tidligere oppsettet. Den besvares som en tråd fra kontrolløren, og
    publiserer ingenting.
+
+   **Når rundene ikke fører fram.** En rettingsrunde er hver gang grenen
+   sendes til kontroll igjen etter `endringer`, med eller uten ny revisjon.
+   `runde` i `les` og `status` teller alle kontrollrundene, også den første,
+   så etter tre rettingsrunder står den på 4. Tråden som har grenen (Kurator
+   eller Vaktmester), sender den ikke til en ny runde før fagansvarlig har
+   svart på et valgkort når
+   - en sperrende tråd står åpen etter to rettingsrunder, det vil si at
+     kontrolløren to ganger har svart i den at den ikke er løst (også om den
+     er lukket og åpnet igjen underveis): et tredje forsøk på det samme fører
+     sjelden fram, og uenigheten er fagansvarliges å avgjøre. Kortet legger
+     fram begge standpunktene med kildene, ett spørsmål per kort, så han kan
+     avgjøre uten å åpne grenen; eller
+   - grenen ikke er godkjent etter tre rettingsrunder, fordi det kommer nye
+     funn: kuratoren finner først årsaken (ofte en retting som innfører en ny
+     feil, dokumenter som ikke følger teksten, eller en del av siden som ikke
+     ble kontrollert i første runde), og kortet spør om grenen skal gjennom en
+     runde til med fremgangsmåten endret etter årsaken, eller legges til side.
+
+   Kuratoren melder stoffet `blokkert` i køen (kuratorskillen, «Når noe
+   stopper deg»); Vaktmesteren bruker ikke køen.
+   Det andre som kan rettes, rettes imens. Svaret føres inn med «Avgjort av
+   fagansvarlig:» som andre avgjørelser, og etter et ja til en ny runde telles
+   rundene fra den. Koordinatoren gir fortsatt bare de nøytrale signalene
+   (`docs/kuratering-prosjekt.md`).
 10. **Publiseringen.** Når den siste revisjonen er godkjent og ingenting
     hindrer det, publiserer kuratoren (`publiser`). Etterpå kjøres
     funksjonstesten mot den publiserte siden, samlet for sidene som er
@@ -753,3 +778,10 @@ holder dem i takt med modellen og piloten).
   bare det som gjelder, siden visningen har vært slått på for alle siden
   2026-11-23. Ingen krav er svekket eller endret: reglene står som før, og
   regelen for fasen der bare systemarkitektene ser CYPinfo, står i én setning.
+- 2026-12-13: «Når rundene ikke fører fram» i fase 9 (sak #934, etter de
+  felles app-prinsippene om arbeid som står fast). Står en sperrende tråd
+  åpen etter to rettingsrunder, eller er grenen ikke godkjent etter tre, går
+  saken til fagansvarlig på et valgkort før en ny runde. Grensene er de samme
+  som for PR-kontrollen (`docs/pr-kontrollstandard.md` §8). Ingen krav er
+  svekket: kontrolløren godkjenner fortsatt bare det den selv har
+  kontrollert, og en avgjørelse fra fagansvarlig føres inn og følges som før.
