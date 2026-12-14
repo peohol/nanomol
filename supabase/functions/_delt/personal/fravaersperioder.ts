@@ -186,12 +186,15 @@ export function endrePeriodeFra(deler: readonly Seriedel[], kutt: IsoDate, p: Fr
 /**
  * Hvorfor periodevalgene ikke kan lagres, eller `null`. `fraFast`: perioden
  * har alt begynt (fra-datoen kan ikke endres, også når den er før i dag).
+ * `bakover` (#945): vaktplanansvarlige og lokale administratorer kan legge en
+ * periode med slutt (som ikke gjentas) også før i dag.
  */
-export function periodefeil(ubestemt: boolean, p: { fra: IsoDate; til?: IsoDate }, iDag: IsoDate, fraFast = false): string | null {
-  if (!fraFast && p.fra < iDag) return PERIODEMELDING.start;
+export function periodefeil(ubestemt: boolean, p: { fra: IsoDate; til?: IsoDate }, iDag: IsoDate, fraFast = false, bakover = false): string | null {
+  const fortid = bakover && !ubestemt;
+  if (!fraFast && !fortid && p.fra < iDag) return PERIODEMELDING.start;
   if (!p.til) return ubestemt ? null : PERIODEMELDING.tilMangler;
   if (p.til < p.fra) return PERIODEMELDING.tilForFra;
-  if (p.til < iDag) return PERIODEMELDING.tilForIDag;
+  if (!fortid && p.til < iDag) return PERIODEMELDING.tilForIDag;
   return null;
 }
 

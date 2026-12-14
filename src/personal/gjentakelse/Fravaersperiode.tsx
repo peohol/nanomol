@@ -28,9 +28,10 @@
  * `periodehandlinger.tsx`. Perioden dagen hører til, er en serieperiode
  * (`somPeriode`, med unntakene) eller forløpet av vanlige registreringer
  * (vakter og andre bemannede statuser, `useForlop`). Bare med funksjonen
- * `personal-gjentakelser`, for den som kan endre cellen, og fra i dag.
+ * `personal-gjentakelser`, for den som kan endre cellen, og fra i dag; for
+ * vaktplanansvarlige og lokale administratorer også før i dag (#945).
  */
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { addDays, diffDays } from '@delt/personal/dates'
 import { datospenn, flereDager, kortDato, setning, type Forlop } from '@delt/personal/forlop'
 import { blokkenPaa, fraIDag, gjentakelsesfeilForPeriode, iPerioden, kanIkkeStaa, periodefeil, periodeord, periodetekst, somPeriode } from '@delt/personal/fravaersperioder'
@@ -154,9 +155,11 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   // «Merknad» i verktøylinjen i «Periode»: merknaden for hele perioden (#923).
   const [merknadApen, settMerknadApen] = useState(false)
   const handlinger = sr.periode
+  const rett = useRett()
   const rules = rulesForDate(state, dag, today)
   const statuser = statusIndex(rules)
-  const aktiv = !!handlinger && r.kanRedigere && dag >= today
+  // Vaktplanansvarlige og lokale administratorer endrer perioder også bakover i tid (#945).
+  const aktiv = !!handlinger && r.kanRedigere && (dag >= today || rett.planlegger)
   const serie = useSerieperiode(aktiv, personId, dag, r)
   const [utkast, settUtkast] = useBevart<Utkast | null>(`periode/${fagmiljo}/${personId}/${dag}`, null)
   const [melding, settMelding] = useState<string | null>(null)
@@ -193,13 +196,20 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   }
   const ferdig = (u: Periodeutfall) => {
     if (u !== 'lagret') return
-    settUtkast(null)
+    // Valget i «Hva vil du redigere?» står til boblen er lukket.
+    settUtkast({ modus })
     onLukk()
   }
 
-  /** Fjerner perioden fra i dag, eller bare blokken i en periode som gjentas («Fjern perioden», Slett). */
+  /**
+   * Kan perioden endres også før i dag (#945)? Vaktplanansvarlige og lokale administratorer, for en periode med
+   * slutt som ikke gjentas (planen gjør den dag for dag, `fortiden` i periodeplan.ts).
+   */
+  const bakover = (p: Visperiode) => rett.planlegger && !!p.til && !p.ref.blokk && !p.serie?.periode.gjentas
+
+  /** Fjerner perioden fra i dag (hele, bakover i tid), eller bare blokken i en periode som gjentas («Fjern perioden», Slett). */
   const fjernPerioden = (p: Visperiode) => {
-    const op: Periodeoperasjon = { art: 'fjern', periode: p.ref, fra: fraIDag(p.fra, today), ...(p.ref.blokk && p.til ? { til: p.til } : {}) }
+    const op: Periodeoperasjon = { art: 'fjern', periode: p.ref, fra: bakover(p) ? p.fra : fraIDag(p.fra, today), ...(p.ref.blokk && p.til ? { til: p.til } : {}) }
     void flyt.apnePeriodeendring(op, { kilde: 'boble' }).then(ferdig)
   }
 
@@ -210,7 +220,8 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
    * begynt, flyttes ikke (planens sperrer): da sier meldingen hva som går i stedet.
    */
   const flyttPerioden = (p: Visperiode) => {
-    const sperre = !p.til ? { grunn: 'Perioden varer inntil videre og kan ikke flyttes.', hva: 'Endre Fra i stedet.' } : p.fra < today ? PERIODESPERRE.begynt : null
+    const fortid = bakover(p)
+    const sperre = !p.til ? { grunn: 'Perioden varer inntil videre og kan ikke flyttes.', hva: 'Endre Fra i stedet.' } : p.fra < today && !fortid ? PERIODESPERRE.begynt : null
     if (sperre || !p.til) return k.notify(`${sperre?.grunn ?? ''} ${sperre?.hva ?? ''}`.trim(), 'error')
     const vis = vises ?? (() => true)
     const gest = { medarbeider: p.ref.medarbeider, status: p.ref.status, fra: p.fra, til: p.til, ...(p.ref.serie ? { serie: p.ref.serie } : {}), ...(p.ref.blokk ? { blokk: p.ref.blokk } : {}) }
@@ -226,14 +237,14 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
       vurder: (mal) => {
         const o = op(mal)
         if (o.nyFra === p.fra) return null
-        if (o.nyFra < today) return { grunn: 'Perioden kan ikke begynne før i dag.' }
+        if (o.nyFra < today && !fortid) return { grunn: 'Perioden kan ikke begynne før i dag.' }
         // Den nye slutten: like mange viste dager når helgen er skjult, ellers like mange dager.
         const til = o.dagspenn ? forskyv(o.nyFra, o.dagspenn - 1, vis) : addDays(o.nyFra, lengde)
         return { fra: o.nyFra, til }
       },
       flytt: (mal) => void flyt.apnePeriodeendring(op(mal), { kilde: 'boble' }),
     })
-    settUtkast(null)
+    settUtkast({ modus })
     onLukk()
   }
 
@@ -242,6 +253,18 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
     if (!periode?.serie || !r.entry || !handlinger) return
     handlinger.velg({ ...periode.serie, entry: r.entry, status: s && { id: s.id, navn: s.name } })
   }
+
+  // «Hva vil du redigere?» (#945): en dag i en periode spør først om hele perioden eller bare dagen; svaret står så i
+  // bryteren, der det kan endres. Spørsmålet kommer hver gang boblen åpnes (utkastet lever bare så lenge boblen er åpen).
+  // Mens serien hentes, vet boblen ikke om dagen er i en periode: spørsmålet venter på svaret.
+  const sporsmal =
+    aktiv && !!periode && !!r.entry && !utkast?.modus ? (
+      <Hvasporsmal
+        hva={periodetekst(periode, periode.def?.name ?? 'Perioden', today)}
+        valgt={modus}
+        onVelg={(m) => endre({ modus: m })}
+      />
+    ) : null
 
   const bryter = aktiv ? (
     <div className="statusboble__varighet">
@@ -261,6 +284,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
         utkast={utkast}
         iDag={today}
         dag={dag}
+        bakover={bakover(periode)}
         grupper={r.grupper}
         // Ubestemt tid er en serie: registreringer dag for dag får en til-dato (kontrakten §2.1). Med en annen
         // status (#900) følger det den nye statusen.
@@ -304,6 +328,8 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
     modus,
     /** Bryteren «Denne dagen | Periode», over statusvalgene. */
     bryter,
+    /** «Hva vil du redigere?» før resten av boblen, på en dag i en periode (#945); `null` når valget er gjort. */
+    sporsmal,
     /** Innholdet i «Periode», som erstatter statusvalgene og dagens klokkeslett og merknad; `null` i «Denne dagen». */
     innhold,
     /** Er dagen en del av en periode (ikke et unntak)? «Gjenta» står da ikke. */
@@ -361,6 +387,49 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   }
 }
 
+/**
+ * «Hva vil du redigere?» (#945): «Hele perioden» eller «Bare denne dagen», før statusboblen. Valget boblen ellers ville
+ * åpnet i, har fokus; når valget er gjort, får bryteren «Varighet» fokus, så tastaturet ikke faller ut av boblen.
+ */
+function Hvasporsmal({ hva, valgt, onVelg }: { hva: string; valgt: Modus; onVelg: (m: Modus) => void }) {
+  const id = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const boble = ref.current?.closest<HTMLElement>('.boble')
+    ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true })
+    return () => {
+      requestAnimationFrame(() => {
+        if (!boble?.isConnected || boble.contains(document.activeElement)) return
+        ;(boble.querySelector<HTMLElement>('.statusboble__varighet input') ?? boble).focus({ preventScroll: true })
+      })
+    }
+  }, [])
+  return (
+    <div ref={ref} className="statusboble__hva" role="group" aria-labelledby={id}>
+      <p id={id} className="statusboble__vaktsporsmal">
+        Hva vil du redigere?
+      </p>
+      <p className="statusboble__hvaperiode dempet">{hva}</p>
+      {HVA.map((v) => (
+        <Knapp
+          key={v.verdi}
+          variant={v.verdi === valgt ? 'primary' : 'sekundar'}
+          className="knapp--kompakt"
+          onClick={() => onVelg(v.verdi)}
+          data-autofocus={v.verdi === valgt ? '' : undefined}
+        >
+          {v.merke}
+        </Knapp>
+      ))}
+    </div>
+  )
+}
+
+const HVA = [
+  { verdi: 'periode' as const, merke: 'Hele perioden' },
+  { verdi: 'dag' as const, merke: 'Bare denne dagen' },
+]
+
 /** «Til stede» på en dag i perioden: ingen status, bare spørsmålet om dagen eller resten av perioden. */
 function TilStede({ onClick }: { onClick: () => void }) {
   return (
@@ -403,6 +472,7 @@ function Periodevisning({
   utkast,
   iDag,
   dag,
+  bakover,
   grupper,
   ubestemtTillatt,
   opptatt,
@@ -418,6 +488,8 @@ function Periodevisning({
   iDag: IsoDate
   /** Dagen boblen er åpnet på. */
   dag: IsoDate
+  /** Hele perioden kan endres, også før i dag (vaktplanansvarlige, #945). */
+  bakover: boolean
   /** Statusvalgene (som i «Denne dagen»), til en annen status for hele perioden. */
   grupper: Statusvalggruppe[]
   /** Kan perioden med statusen vare inntil videre? */
@@ -435,7 +507,7 @@ function Periodevisning({
   const rett = useRett()
   const rules = rulesForDate(state, p.fra > iDag ? p.fra : iDag, iDag)
   const gjentas = p.serie?.periode.gjentas
-  const fraFast = p.fra < iDag
+  const fraFast = p.fra < iDag && !bakover
   const status = utkast?.status ?? p.ref.status
   const nyStatus = status !== p.ref.status
   const nyDef = statusIndex(rules).get(status)
@@ -458,13 +530,13 @@ function Periodevisning({
   const feil =
     (nyMerknad && !merknadssjekk.ok ? (merknadssjekk.error ?? 'Rett merknaden.') : null) ??
     (nyStatus && gjentas && !kanGjentas(rules, status) ? `${nyDef?.name ?? 'Statusen'} kan ikke gjentas. Velg en annen status.` : null) ??
-    periodefeil(ubestemt, { fra, ...(til ? { til } : {}) }, iDag, fraFast) ??
+    periodefeil(ubestemt, { fra, ...(til ? { til } : {}) }, iDag, fraFast, bakover) ??
     (gjentas ? gjentakelsesfeilForPeriode(gjentasUbestemt, { fra, ...(til ? { til } : {}) }, { uker, ...(gjentasTil ? { til: gjentasTil } : {}) }) : null)
   const navn = p.def?.name ?? 'Perioden'
   const o = p.forlop?.opplysninger ? opplysningstekst(p.forlop.opplysninger, { fra: p.forlop.fra, ...(p.forlop.apen ? {} : { til: p.forlop.til }) }, iDag) : null
   const ord = periodeord(p.serie ? p.serie.fravaer : isAbsence(p.def))
   // «Avslutt … f.o.m. denne dagen» bare når det er noe annet enn å fjerne perioden.
-  const start = fraIDag(p.fra, iDag)
+  const start = bakover ? p.fra : fraIDag(p.fra, iDag)
   const visAvslutt = !!gjentas || !onFjern || dag > start
   // Det som lagres, når noe er endret: den nye statusen og datoene.
   const dagerNy = til && til >= fra ? diffDays(fra > iDag || !fraFast ? fra : iDag, til) + 1 : null
@@ -517,7 +589,7 @@ function Periodevisning({
           ) : null}
         </div>
       </div>
-      <Periodedatoer fra={fra} til={til} iDag={iDag} ubestemt={ubestemt} kanUbestemt={kanUbestemt && !gjentas} fraFast={fraFast} onEndre={onEndre} disabled={opptatt} />
+      <Periodedatoer fra={fra} til={til} iDag={iDag} ubestemt={ubestemt} kanUbestemt={kanUbestemt && !gjentas} fraFast={fraFast} bakover={bakover && !ubestemt} onEndre={onEndre} disabled={opptatt} />
       {merknadApen ? (
         <Periodemerknad
           verdi={utkast?.merknad ?? fellesMerknad}

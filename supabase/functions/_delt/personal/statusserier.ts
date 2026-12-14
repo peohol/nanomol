@@ -1,4 +1,4 @@
-import { addDays, formatDateNo } from './dates.ts';
+import { addDays, diffDays, formatDateNo } from './dates.ts';
 import { beskrivGjentakelse, nesteForekomst, sisteForekomst, type Gjentakelse } from './gjentakelse.ts';
 import type { Endringsomfang } from './aktiviteter.ts';
 import type { IsoDate, RuleSet, TimeRange } from './types.ts';
@@ -251,6 +251,90 @@ export function statusomfang(a: { dato: IsoDate; iDag: IsoDate; forste: IsoDate;
   if (a.dato < a.iDag || a.kanGjentas === false) return a.regel ? [] : ['bare_denne'];
   const serie: Endringsomfang[] = a.dato <= a.forste ? ['hele'] : ['fremtidige', 'hele'];
   return a.regel ? serie : ['bare_denne', ...serie];
+}
+
+/**
+ * Regelen og ankeret når alle forekomstene flyttes `n` dager (#945), eller
+ * `null` når det ikke kan uttrykkes med en regel. Ankeret blir den første
+ * forekomsten flyttet like langt, så takten og antallet telles som før; en
+ * stoppdato flyttes like langt, og ukedagene i en ukentlig regel følger med.
+ * En ukentlig regel med lengre takt enn hver uke der bare noen av dagene går
+ * over i en annen uke, ville gitt andre uker, og kan ikke flyttes slik. Det
+ * kan heller ikke en månedlig eller årlig regel: månedene er ulike lange, så
+ * forekomstene ville flyttet ulikt (31.01, 31.03 … én dag frem er ikke 01.02,
+ * 01.03 …).
+ */
+export function forskyvRegel(anker: IsoDate, regel: Gjentakelse, n: number): { anker: IsoDate; regel: Gjentakelse } | null {
+  if (regel.frekvens === 'maned' || regel.frekvens === 'ar') return null;
+  const forste = nesteForekomst(anker, regel, anker) ?? anker;
+  const slutt = regel.slutt.type === 'dato' ? { type: 'dato' as const, dato: addDays(regel.slutt.dato, n) } : regel.slutt;
+  if (regel.frekvens !== 'uke' || !regel.ukedager?.length) return { anker: addDays(forste, n), regel: { ...regel, slutt } };
+  const uker = regel.ukedager.map((u) => Math.floor((u - 1 + n) / 7));
+  if (regel.intervall > 1 && uker.some((u) => u !== uker[0])) return null;
+  const ukedager = [...new Set(regel.ukedager.map((u) => ((((u - 1 + n) % 7) + 7) % 7) + 1))].sort((a, b) => a - b);
+  return { anker: addDays(forste, n), regel: { ...regel, ukedager, slutt } };
+}
+
+/** Har serien en forekomst (som ikke er et unntak) fra og med `fra` til og med `til`? */
+function harForekomst(s: Pick<Statusserie, 'deler'> & { unntak: readonly { dato: IsoDate }[] }, fra: IsoDate, til: IsoDate): boolean {
+  const unntatt = new Set(s.unntak.map((u) => u.dato));
+  for (const d of s.deler) {
+    const a = d.fra > fra ? d.fra : fra;
+    const b = d.til && d.til < til ? d.til : til;
+    for (let x = a <= b ? nesteForekomst(d.anker, d.regel, a, b) : null; x; x = nesteForekomst(d.anker, d.regel, addDays(x, 1), b)) {
+      if (!unntatt.has(x)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * «Denne og alle fremtidige» eller «Hele serien» flyttet fra forekomsten
+ * `dato` til `til` (#945): forekomstene fra der (fra den første fra i dag for
+ * «Hele serien») flyttes like mange dager, og det før står. Hver del
+ * beholder regelen og innholdet (`forskyvRegel`), og en forekomst som er
+ * slettet eller løsrevet (den står for seg der den står), følger med som et
+ * slettet unntak, så den ikke kommer tilbake. Det som ble valgt bort eller
+ * hoppet over, vurderes på nytt på de nye datoene. `null` når det ikke går:
+ * de flyttede datoene ville begynt før i dag, serien har forekomster mellom
+ * den nye og den gamle starten (de ville byttet plass), eller en regel kan
+ * ikke flyttes.
+ */
+export function forskyvSerie(
+  s: Pick<Statusserie, 'deler'> & { unntak: readonly Pick<Serieunntak, 'dato' | 'art'>[] },
+  a: { omfang: 'fremtidige' | 'hele'; dato: IsoDate; til: IsoDate; iDag: IsoDate },
+): { deler: Seriedel[]; unntak: Pick<Serieunntak, 'dato' | 'art'>[]; fra: IsoDate; dager: number } | null {
+  const n = diffDays(a.dato, a.til);
+  const start = a.omfang === 'hele' ? heleFra(s, a.iDag) : a.dato;
+  const nyStart = addDays(start, n);
+  if (n === 0 || nyStart < a.iDag) return null;
+  if (n < 0 && harForekomst(s, nyStart, addDays(start, -1))) return null;
+  const flyttet: Seriedel[] = [];
+  for (const d of delerFra(s.deler, start)) {
+    const r = forskyvRegel(d.anker, d.regel, n);
+    if (!r) return null;
+    flyttet.push({ ...d, fra: addDays(d.fra, n), ...(d.til ? { til: addDays(d.til, n) } : {}), anker: r.anker, regel: r.regel });
+  }
+  const deler = [...endreFra(s.deler, n < 0 ? nyStart : start, null), ...flyttet];
+  const unntak = [
+    ...s.unntak.filter((u) => u.dato < (n < 0 ? nyStart : start)),
+    ...s.unntak.filter((u) => u.dato >= start && (u.art === 'slettet' || u.art === 'endret')).map((u) => ({ dato: addDays(u.dato, n), art: 'slettet' as const })),
+  ]
+    .filter((u) => delPaa(deler, u.dato))
+    .map(({ dato, art }) => ({ dato, art }));
+  const fra = a.omfang === 'hele' ? (forsteForekomst({ deler: s.deler, unntak: s.unntak }, a.iDag) ?? start) : a.dato;
+  return { deler, unntak, fra, dager: n };
+}
+
+/**
+ * Omfangene en flytting av forekomsten `dato` til `til` kan gjelde (#945): som
+ * for en endring (`statusomfang`), men «Denne og alle fremtidige» og «Hele
+ * serien» bare der serien kan flyttes like langt (`forskyvSerie`). Til en dato
+ * før i dag flyttes bare denne.
+ */
+export function flytteomfang(s: Pick<Statusserie, 'deler'> & { unntak: readonly Pick<Serieunntak, 'dato' | 'art'>[] }, a: { dato: IsoDate; til: IsoDate; iDag: IsoDate }): Endringsomfang[] {
+  const forste = forsteForekomst(s, a.iDag) ?? heleFra(s, a.iDag);
+  return statusomfang({ dato: a.dato, iDag: a.iDag, forste }).filter((o) => o === 'bare_denne' || (a.til >= a.iDag && !!forskyvSerie(s, { omfang: o, dato: a.dato, til: a.til, iDag: a.iDag })));
 }
 
 /** En ny serie fra `start` (den første delen). */

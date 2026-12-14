@@ -298,9 +298,22 @@ export function kalenderhjelp(s: Status, sandkasse: string, url: () => string) {
     await side.goto(`${url()}/${adresse}`)
     await innen(20_000, 'kalenderen', async () => (await side.locator('.kalender').count()) > 0 && (await side.locator('.kal__henter').count()) === 0)
   }
+  /**
+   * «Hva vil du redigere?» på en dag i en periode (#945): svarer med `svar`, eller med valget boblen foreslår
+   * (det som har fokus). Venter til boblen vet om dagen er i en periode (seriene hentet); `false` svarer ikke.
+   */
+  async function svarHva(side: Side, svar?: 'Hele perioden' | 'Bare denne dagen' | false) {
+    const sporsmal = boble(side).getByRole('group', { name: 'Hva vil du redigere?' })
+    const ferdig = async () =>
+      (await sporsmal.isVisible()) || ((await boble(side).getByRole('slider', { name: 'Varighet', exact: true }).isVisible()) && !(await boble(side).getByText('Henter perioden …').isVisible()))
+    await innen(5_000, 'statusboblen hentet', ferdig).catch(() => undefined)
+    if (svar === false || !(await sporsmal.isVisible())) return
+    await (svar ? sporsmal.getByRole('button', { name: svar, exact: true }) : sporsmal.locator('[data-autofocus]')).click()
+  }
   async function settStatus(side: Side, navn: string, dag: string, status: string) {
     await celle(side, navn, dag).click()
     await innen(5_000, 'statusboblen', () => boble(side).isVisible())
+    await svarHva(side)
     await boble(side).getByRole('button', { name: status, exact: true }).click()
   }
   /** Det Ctrl+Z angrer nå, slik knappen sier det. */
@@ -378,6 +391,7 @@ export function kalenderhjelp(s: Status, sandkasse: string, url: () => string) {
     kladden,
     celle,
     boble,
+    svarHva,
     tilKalenderen,
     settStatus,
     angreNavn,

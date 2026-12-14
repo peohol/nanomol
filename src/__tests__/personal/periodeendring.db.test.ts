@@ -327,6 +327,32 @@ describe('en periode som serie', () => {
   })
 })
 
+describe('vaktplanansvarlige også før i dag (#945)', () => {
+  it('lager en periode som har vært, flytter den tidligere dag for dag, og angre gir den tilbake', async () => {
+    const M = id('Noor Aasen')
+    const [man, tir, ons] = uke(mandag(-35))
+    const ny = (await se('adminB', man, ons, 'planner')).plan({ art: 'sett', medarbeider: M, status: S_ID.vacation, fra: man, til: ons })
+    expect([ny.sperret, ny.endring.serier]).toEqual([[], []])
+    await lagre('adminB', ny)
+    const dager = async (fra: string, til: string) => (await celler(fra, til)).filter((o) => o.medarbeider === M).map((o) => [o.dato, o.status])
+    expect(await dager(man, ons)).toEqual([man, tir, ons].map((d) => [d, S_ID.vacation]))
+    // Databasen kan ha gjort dagene til en serieperiode; flyttingen går dag for dag uansett.
+    const s = (await serier(M)).find((x) => x.deler.some((d) => d.fra === man))
+    const forst = addDays(man, -7)
+    const v = await se('adminB', forst, ons, 'planner')
+    const plan = v.plan({ art: 'flytt', periode: { medarbeider: M, status: S_ID.vacation, fra: man, til: ons, ...(s ? { serie: s.id } : {}) }, nyFra: forst })
+    expect(plan.sperret).toEqual([])
+    expect(kanLagres(plan)).toBe(true)
+    // Lagret som klienten gjør det, med kalenderen over både de gamle og de nye dagene.
+    t.bruker = 'adminB'
+    const kall = v.kall(plan)
+    const angre = angresteg(p.S, plan.endring, plan.valg, kall, await endrePerioder(p.S, kall, plan.valg), iDag)
+    expect(await dager(forst, ons)).toEqual([forst, addDays(tir, -7), addDays(ons, -7)].map((d) => [d, S_ID.vacation]))
+    await angre()
+    expect(await dager(forst, ons)).toEqual([man, tir, ons].map((d) => [d, S_ID.vacation]))
+  })
+})
+
 describe('kladden', () => {
   it('legger vakter etter det publiserte i kladden, og tar en vakt i kladden bare med bekreftelse', async () => {
     const [man, tir, ons] = uke(mandag(70))

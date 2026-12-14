@@ -648,18 +648,21 @@ describe('merknaden for hele perioden (#923)', () => {
     expect(kanLagres(p)).toBe(false)
   })
 
-  it('i cellelaget får hver dag fra i dag merknaden, og dagene som har vært, står', () => {
+  it.each([
+    ['en medarbeider', 'reader', 'Gammel'],
+    ['vaktplanansvarlige (#945)', 'planner', 'Ny'],
+  ] as const)('i cellelaget får hver dag fra i dag merknaden; dagene som har vært, står for %s', (_, role, forIDag) => {
     const I_GAR = addDays(I_DAG, -1)
     const I_MORGEN = addDays(I_DAG, 1)
     let s = makeState()
-    s = added(s, d('f1', I_GAR, S.duty1, { note: 'Gammel' }))
-    s = added(s, d('f1', I_DAG, S.duty1, { note: 'Gammel' }))
-    s = added(s, d('f1', I_MORGEN, S.duty1))
-    const p = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.duty1, fra: I_GAR, til: I_MORGEN }, fra: I_GAR, til: I_MORGEN, merknad: 'Ny' })
+    s = added(s, d('f1', I_GAR, S.homeOffice, { note: 'Gammel' }))
+    s = added(s, d('f1', I_DAG, S.homeOffice, { note: 'Gammel' }))
+    s = added(s, d('f1', I_MORGEN, S.homeOffice))
+    const p = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.homeOffice, fra: I_GAR, til: I_MORGEN }, fra: I_GAR, til: I_MORGEN, merknad: 'Ny' }, {}, { role, meg: 'f1' })
     expect(p.sperret).toEqual([])
     expect(p.merknadskonflikter).toEqual([])
     const n = etter(s, p)
-    expect(entryAt(n, 'f1', I_GAR)?.note).toBe('Gammel')
+    expect(entryAt(n, 'f1', I_GAR)?.note).toBe(forIDag)
     expect(entryAt(n, 'f1', I_DAG)?.note).toBe('Ny')
     expect(entryAt(n, 'f1', I_MORGEN)?.note).toBe('Ny')
   })
@@ -682,5 +685,73 @@ describe('merknaden for hele perioden (#923)', () => {
     const e = p.endring.serier[0]
     if (e?.art !== 'endre') throw new Error('Serien endres')
     expect(e.deler.map((x) => [x.fra, x.merknad])).toEqual([[MAN, 'Kurs']])
+  })
+})
+
+describe('vaktplanansvarlige også før i dag, og en forekomst i en vanlig gjentakelse (#945)', () => {
+  const FORBI = ['2026-11-17', '2026-11-18', '2026-11-19']
+  const ferie = { medarbeider: 'f1', status: S.vacation, fra: FORBI[0]!, til: FORBI[2]!, serie: 's1' }
+  const forbi = () => medSerie(periodedeler({ status: S.vacation, fra: FORBI[0]!, til: FORBI[2]! }), FORBI, S.vacation)
+  /** Datoene f1 har statusen etter planen. */
+  const dager = (s: PlannerState, p: ReturnType<typeof plan>, status: string = S.vacation) =>
+    etter(s, p)
+      .entries.filter((e) => e.personId === 'f1' && e.statusId === status)
+      .map((e) => e.date)
+      .sort()
+
+  it('en periode som har vært, flyttes dag for dag, også til før i dag; serien bygges av databasen', () => {
+    const { s, serie } = forbi()
+    const p = plan(s, { art: 'flytt', periode: ferie, nyFra: '2026-11-10' }, {}, { serier: [serie] })
+    expect(p.sperret).toEqual([])
+    expect(p.endring.serier).toEqual([])
+    expect(dager(s, p)).toEqual(['2026-11-10', '2026-11-11', '2026-11-12'])
+    expect(kanLagres(p)).toBe(true)
+    // Fra en dag som har vært, til fremtiden.
+    const frem = plan(s, { art: 'flytt', periode: ferie, nyFra: MAN }, {}, { serier: [serie] })
+    expect([frem.sperret, frem.endring.serier]).toEqual([[], []])
+    expect(dager(s, frem)).toEqual([MAN, TIR, ONS])
+  })
+
+  it('en periode i fremtiden flyttes til før i dag, og en ny periode kan begynne før i dag', () => {
+    const { s, serie } = medSerie(periodedeler({ status: S.vacation, fra: MAN, til: ONS }), [MAN, TIR, ONS], S.vacation)
+    const p = plan(s, { art: 'flytt', periode: { ...ferie, fra: MAN, til: ONS }, nyFra: '2026-11-20' }, {}, { serier: [serie] })
+    expect([p.sperret, p.endring.serier]).toEqual([[], []])
+    expect(dager(s, p)).toEqual(['2026-11-20', '2026-11-21', '2026-11-22'])
+    const ny = plan(makeState(), { art: 'sett', medarbeider: 'f1', status: S.vacation, fra: '2026-11-20', til: TIR })
+    expect([ny.sperret, ny.endring.serier]).toEqual([[], []])
+    expect(ny.resultat).toMatchObject({ fra: '2026-11-20', til: TIR })
+  })
+
+  it('kantene og fjerningen gjelder også dagene som har vært', () => {
+    const { s, serie } = forbi()
+    const kanter = plan(s, { art: 'kanter', periode: ferie, fra: '2026-11-16', til: '2026-11-18' }, {}, { serier: [serie] })
+    expect([kanter.sperret, kanter.endring.serier]).toEqual([[], []])
+    expect(dager(s, kanter)).toEqual(['2026-11-16', '2026-11-17', '2026-11-18'])
+    const bytte = plan(s, { art: 'kanter', periode: ferie, fra: ferie.fra, til: ferie.til, status: S.away }, {}, { serier: [serie] })
+    expect(bytte.sperret).toEqual([])
+    expect(dager(s, bytte, S.away)).toEqual(FORBI)
+    const fjern = plan(s, { art: 'fjern', periode: ferie, fra: ferie.fra }, {}, { serier: [serie] })
+    expect([fjern.sperret, fjern.endring.serier]).toEqual([[], []])
+    expect(dager(s, fjern)).toEqual([])
+  })
+
+  it('en medarbeider endrer fortsatt bare fra i dag', () => {
+    const { s, serie } = forbi()
+    const p = plan(s, { art: 'flytt', periode: ferie, nyFra: '2026-11-10' }, {}, { serier: [serie], role: 'reader', meg: 'f1' })
+    expect(kanLagres(p)).toBe(false)
+  })
+
+  it('en forekomst i en vanlig gjentakelse er én dag: den flyttes alene, også til før i dag, og resten av serien står', () => {
+    const regel = { frekvens: 'uke' as const, intervall: 1, ukedager: [1], slutt: { type: 'aldri' as const } }
+    const forekomster = [MAN, NESTE_MAN, addDays(NESTE_MAN, 7)]
+    const { s, serie } = medSerie([{ fra: MAN, anker: MAN, status: S.homeOffice, regel }], forekomster, S.homeOffice)
+    const ref = { medarbeider: 'f1', status: S.homeOffice, fra: NESTE_MAN, til: NESTE_MAN, serie: 's1' }
+    for (const nyFra of [addDays(NESTE_MAN, 2), '2026-11-18']) {
+      const p = plan(s, { art: 'flytt', periode: ref, nyFra }, {}, { serier: [serie] })
+      expect(p.sperret).toEqual([])
+      expect(p.endring.serier).toEqual([])
+      expect(p.resultat).toMatchObject({ fra: nyFra, til: nyFra, dager: 1 })
+      expect(dager(s, p, S.homeOffice)).toEqual([nyFra, MAN, addDays(NESTE_MAN, 7)].sort())
+    }
   })
 })

@@ -191,6 +191,10 @@ describe('periodene', () => {
     expect(periodefeil(true, { fra: I_DAG }, I_DAG)).toBeNull()
     expect(periodefeil(true, { fra: '2026-12-12', til: '2026-12-11' }, I_DAG)).toBe(PERIODEMELDING.tilForFra)
     expect(periodefeil(false, { fra: '2026-12-01', til: '2026-12-08' }, I_DAG, true)).toBe(PERIODEMELDING.tilForIDag)
+    // Vaktplanansvarlige (#945): en periode med slutt kan ligge før i dag; på ubestemt tid begynner den fortsatt fra i dag.
+    expect(periodefeil(false, { fra: '2026-12-01', til: '2026-12-03' }, I_DAG, false, true)).toBeNull()
+    expect(periodefeil(false, { fra: '2026-12-03', til: '2026-12-01' }, I_DAG, false, true)).toBe(PERIODEMELDING.tilForFra)
+    expect(periodefeil(true, { fra: '2026-12-01' }, I_DAG, false, true)).toBe(PERIODEMELDING.start)
   })
 
   it('avslutningen slutter dagen før, og sletter alt fra i dag på den første dagen', () => {

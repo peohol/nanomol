@@ -24,6 +24,7 @@ import {
   type BulkResult,
 } from '@delt/personal/commands'
 import { setEntryLocked } from '@delt/personal/allocation/proposal'
+import { analyzeDrop, commitDrop, describeMove } from '@delt/personal/move'
 import { dutyChoices, statusFamily } from '@delt/personal/catalog'
 import { formatTime, isValidRange, parseTime } from '@delt/personal/dates'
 import { can } from '@delt/personal/permissions'
@@ -152,7 +153,20 @@ export function useCelleendring() {
       const entries = r.state.entries.map((x) => (x.personId === personId && x.date === date ? { ...x, series: serie } : x))
       return lagre(`${navn} for ${hvorFor(personById(state, personId)?.name, date)}`, { ...r, state: { ...r.state, entries } }, state, { knytt: true })
     })
-  return { endre, fjern, knytt }
+  /**
+   * Flytter registreringen til en annen dag hos samme medarbeider, som et drag til en ledig dag («Bare denne» for
+   * en forekomst i en gjentakelse, #945). Er dagen opptatt, sier den hva som går i stedet.
+   */
+  const flytt = (entry: CalendarEntry, til: IsoDate): string | null =>
+    kjor(() => {
+      const kilde = { kind: 'entry' as const, entryId: entry.id }
+      const mal = { personId: entry.personId, date: til }
+      const a = analyzeDrop(state, rett.domeneRolle, kilde, mal, today)
+      if (a.outcome === 'same') return null
+      if (a.outcome !== 'ok') return a.blocker ? `${dato.dagMnd(til)} har alt en status. Dra statusen dit for å bytte eller erstatte den.` : (a.reasons[0] ?? 'Statusen kan ikke flyttes dit.')
+      return lagre(describeMove(state, a, 'move'), commitDrop(state, rett.domeneRolle, kilde, mal, 'move', undefined, today), state)
+    })
+  return { endre, fjern, knytt, flytt }
 }
 
 // --- Statusboblen ----------------------------------------------------------------------------

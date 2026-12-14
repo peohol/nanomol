@@ -11,7 +11,8 @@
  * kan en status uten bemanning gjentas med «Gjenta»-feltet, og en forekomst
  * endres og slettes her som andre statuser, med valget av omfang først
  * (`Statusgjentakelse` og `Serieredigering`, #701, #752). I «Periode» på en dag
- * i en periode gjelder verktøylinjen hele perioden (`usePeriodeboble`, #923). På smale flater er boblen et ark nedenfra
+ * i en periode gjelder verktøylinjen hele perioden (`usePeriodeboble`, #923); der spør boblen først «Hva vil du
+ * redigere?» (hele perioden eller bare dagen, #945). På smale flater er boblen et ark nedenfra
  * (`Boble`). Oppførselen står i `redigering.ts`.
  */
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
@@ -177,6 +178,15 @@ function Redigering({
       <div className="statusboble__redigering">
         {hode}
         <Overta o={r.overtakelse} />
+      </div>
+    )
+  }
+  // En dag i en periode: «Hva vil du redigere?» først (#945), så boblen med svaret i bryteren «Varighet».
+  if (periode.sporsmal) {
+    return (
+      <div className="statusboble__redigering">
+        {hode}
+        {periode.sporsmal}
       </div>
     )
   }

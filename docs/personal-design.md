@@ -106,9 +106,12 @@ føres inn her.
     «Hele dagen»/klokkeslett og «Merknad» for hele perioden, statusvalgene
     (som da velger) og en fot som står fast nederst med det som lagres
     («Ferie 14.–18. des., 5 dager») og «Lagre periode». Statusen dagen har,
-    er valgt fra start. En dag i en periode som er en serie (fravær,
-    Opplæring o.l.) åpner i «Periode»; en dag i vakter registrert dag for dag
-    åpner i «Denne dagen», der enkeltdager oftest endres. På en dag i en periode står perioden øverst i
+    er valgt fra start. En dag i en periode åpner først med spørsmålet «Hva
+    vil du redigere?» under hodet (#945): perioden i dempet tekst og to
+    knapper under hverandre, «Hele perioden» og «Bare denne dagen». Forslaget
+    er den fylte knappen med fokus: «Hele perioden» i en periode som er en
+    serie (fravær, Opplæring o.l.), «Bare denne dagen» i vakter registrert
+    dag for dag, der enkeltdager oftest endres. Svaret står så i bryteren. På en dag i en periode står perioden øverst i
     pillens farge, så den leses som pillen i kalenderen: statusen, datoene og
     antall dager, gjentakelsen, det daterte sammendraget av merknader og
     klokkeslett (datoene først, «14.–16., 18. des.: Prosjektarbeid ·

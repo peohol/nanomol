@@ -32,6 +32,17 @@ import type { CalendarEntry, IsoDate, PlannerState, Role, RuleSet, TimeRange } f
  * siden av gjør databasen (`personal.normaliser_perioder`, del A) i samme
  * transaksjon.
  *
+ * To tilfeller går alltid i cellelaget (#945):
+ *
+ * - En forekomst i en vanlig gjentakelse (ikke en periode) er én dag: en
+ *   flytting eller nye kanter gjelder bare den («Bare denne»), aldri resten
+ *   av serien. Et annet omfang velges før planen (`forskyvSerie` i
+ *   statusserier.ts).
+ * - Vaktplanansvarlige og lokale administratorer endrer alt også bakover i
+ *   tid (B15b, `fortiden`): en periode med en slutt som ikke gjentas, og som
+ *   endres på en dag før i dag, planlegges dag for dag, siden seriene aldri
+ *   endres før i dag. Normaliseringen gjør dagene til én periode igjen.
+ *
  * Konfliktene samles i planen, aldri i én dialog per dag:
  *
  * - `andre`: medarbeiderens egne andre statuser i tidsrommet. «Erstatt»
@@ -432,7 +443,8 @@ function tolk(g: Periodegrunnlag, op: Enkeltoperasjon): Tolkning {
   if (op.art === 'sett') {
     const nytt: Innhold = { ...(op.tid ? { tid: op.tid } : {}), ...(op.merknad ? { merknad: op.merknad } : {}) };
     if (somSerie(rules, op, today)) {
-      if (op.fra < today) sperret.push({ grunn: PERIODEMELDING.start, hva: 'Velg en fra-dato fra i dag.' });
+      // Bakover i tid går bare en periode med slutt som ikke gjentas (dag for dag, #945).
+      if (op.fra < today) sperret.push({ grunn: PERIODEMELDING.start, hva: can(g.role, 'editCalendar') ? 'Velg en fra-dato fra i dag, eller en til-dato uten gjentakelse.' : 'Velg en fra-dato fra i dag.' });
       if (!op.til && !op.gjentas && !ubestemtTid(rules, status)) sperret.push({ grunn: PERIODEMELDING.ubestemt, hva: 'Velg en til-dato.' });
       const p: Fravaersperiode = { status, fra: op.fra, ...(op.til ? { til: op.til } : {}), ...(op.tid ? { tid: op.tid } : {}), ...(op.merknad ? { merknad: op.merknad } : {}), ...(op.gjentas ? { gjentas: op.gjentas } : {}) };
       const deler = periodedeler(p);
@@ -453,17 +465,21 @@ function tolk(g: Periodegrunnlag, op: Enkeltoperasjon): Tolkning {
     sperret.push(PERIODESPERRE.serien);
     return t({ gamle: new Map(), maal: new Map(), resultat: { fra: p.fra, ...(p.til ? { til: p.til } : {}) }, vindu: { fra: p.fra, til: p.til ?? p.fra } });
   }
-  if (erBytte(op)) return tolkBytte(g, op, s, sperret);
-  if (s) return tolkSerie(g, op as Exclude<Enkeltoperasjon, { art: 'sett' }>, s, sperret);
+  // En forekomst i en vanlig gjentakelse er én dag, og en endring bakover i tid går dag for dag (#945).
+  const regler = rulesForDate(state, storst(p.fra, today), today);
+  const forekomst = !!s && !somPeriode(s, regler, p.blokk ?? p.fra);
+  const bakover = fortiden(g, op as Exclude<Enkeltoperasjon, { art: 'sett' }>, s, regler);
+  if (erBytte(op)) return bakover ? tolkBytte(g, op, undefined, sperret, true) : tolkBytte(g, op, s, sperret);
+  if (s && !bakover && !(forekomst && op.art !== 'fjern')) return tolkSerie(g, op as Exclude<Enkeltoperasjon, { art: 'sett' }>, s, sperret);
 
   // Cellelaget: perioden er registreringene dag for dag.
   const til = p.til ?? p.fra;
   const gamle = dagerMed(state, medarbeider, status, p.fra, til);
-  // En ny merknad for hele perioden gjelder fra i dag; dagene som har vært, står (#923).
+  // En ny merknad for hele perioden gjelder fra i dag; dagene som har vært, står (#923), unntatt bakover i tid.
   const merknad = nyMerknad(op);
   const innhold = (d: IsoDate) => {
     const e = gamle.get(d);
-    return medMerknad(e ? innholdAv(e) : {}, d >= today ? merknad : undefined);
+    return medMerknad(e ? innholdAv(e) : {}, bakover || d >= today ? merknad : undefined);
   };
   const vanlig = medMerknad(felles([...gamle.values()].map(innholdAv)), merknad);
   if (op.art === 'fjern') {
@@ -491,6 +507,27 @@ function tolk(g: Periodegrunnlag, op: Enkeltoperasjon): Tolkning {
     if (ny <= nyTil && kanStaa(state, medarbeider, status, ny, today)) maal.set(ny, { ...innholdAv(e), ...(e.locked ? { laast: true } : {}) });
   }
   return t({ gamle, maal, resultat: { fra: op.nyFra, til: nyTil }, vindu: { fra: minst(op.nyFra, p.fra), til: storst(nyTil, til) } });
+}
+
+/**
+ * Gjelder operasjonen dager før i dag for en som kan endre dem (#945)? Vaktplanansvarlige og lokale administratorer
+ * (`editCalendar`, B15b) kan gjøre alt bakover i tid som fra i dag. Seriene endres aldri før i dag, så en periode
+ * med en slutt (innenfor horisonten) som ikke gjentas, planlegges da dag for dag, også når den er en serie. En
+ * periode på ubestemt tid eller som gjentas, endres fortsatt fra i dag.
+ */
+function fortiden(g: Periodegrunnlag, op: Exclude<Enkeltoperasjon, { art: 'sett' }>, s: Statusserie | undefined, rules: RuleSet): boolean {
+  const { today } = g;
+  const p = op.periode;
+  if (!can(g.role, 'editCalendar') || !p.til || p.blokk || p.til > horisont(today)) return false;
+  const sp = s ? somPeriode(s, rules, p.fra) : null;
+  if (sp && (sp.gjentas || !sp.til)) return false;
+  if (op.art === 'flytt') return p.fra < today || op.nyFra < today;
+  if (op.art === 'fjern') return (op.fra ?? p.fra) < today;
+  if (!op.til || op.gjentas) return false;
+  // Nye kanter: en kant som flyttes før i dag, eller en annen status eller merknad i en periode som har begynt (for
+  // vaktplanansvarlige gjelder «Status for hele perioden» og merknaden hele perioden, også dagene som har vært).
+  const innhold = erBytte(op) || op.merknad !== undefined;
+  return (minst(op.fra, p.fra) < today && (op.fra !== p.fra || innhold)) || (op.til !== p.til && minst(op.til, p.til) < today);
 }
 
 /** Tolkningen når perioden er en serie (serielaget). */
@@ -597,8 +634,11 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Enkeltoperasjon, { art: 'sett
  * gjentas, ellers registreringer dag for dag. Klokkeslett og merknad følger
  * dagene, og unntakene i perioden (dager med en annen status eller valgt bort)
  * blir ikke en del av den nye.
+ *
+ * `bakover` (#945, `fortiden`): hele perioden byttes, også dagene som har vært,
+ * dag for dag (`s` er da ikke med: forekomstene er registreringene).
  */
-function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kanter' }> & { status: string }, s: Statusserie | undefined, sperret: Periodesperre[]): Tolkning {
+function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kanter' }> & { status: string }, s: Statusserie | undefined, sperret: Periodesperre[], bakover = false): Tolkning {
   const { state, today } = g;
   const p = op.periode;
   const S1 = p.status;
@@ -611,7 +651,7 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
   const periode = s ? (somPeriode(s, rulesForDate(state, storst(p.fra, today), today), p.blokk ?? p.fra) ?? undefined) : undefined;
   const blokk = periode?.gjentas ? blokkenPaa(periode, p.blokk ?? p.fra) : undefined;
   const gammelFra = blokk?.fra ?? periode?.fra ?? p.fra;
-  const start = storst(gammelFra, today);
+  const start = bakover ? gammelFra : storst(gammelFra, today);
   // Seriens deler fra start med den gamle statusen etter hverandre (en periode som gjentas kan ha flere, etter
   // «Denne og alle fremtidige»), og om bare statusen byttes: samme datoer og samme gjentakelse.
   const fraStart = s ? endreFra(s.deler, start, { endring: {} }).filter((d) => d.fra >= start) : [];
@@ -663,11 +703,11 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
     : undefined;
 
   // De nye datoene.
-  const begynt = gammelFra < today;
+  const begynt = gammelFra < today && !bakover;
   if (begynt && op.fra !== gammelFra) sperret.push(PERIODESPERRE.begynt);
-  if (!begynt && op.fra < today) sperret.push({ grunn: PERIODEMELDING.start, hva: 'Velg en dato fra i dag.' });
-  const nyFra = storst(op.fra, today);
-  const serie = kanGjentas(rules, S2) && (!!gjentas || !op.til || op.til > nyFra);
+  if (!begynt && !bakover && op.fra < today) sperret.push({ grunn: PERIODEMELDING.start, hva: 'Velg en dato fra i dag.' });
+  const nyFra = bakover ? op.fra : storst(op.fra, today);
+  const serie = !bakover && kanGjentas(rules, S2) && (!!gjentas || !op.til || op.til > nyFra);
   if (gjentas && !kanGjentas(rules, S2)) sperret.push({ grunn: `${navn} kan ikke gjentas.`, hva: 'Velg en annen status, eller slutt å gjenta perioden.' });
   if (!op.til && !gjentas && !(serie && ubestemtTid(rules, S2))) sperret.push({ grunn: PERIODEMELDING.ubestemt, hva: 'Velg en til-dato.' });
   const nyTil = op.til ?? h;

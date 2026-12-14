@@ -86,6 +86,7 @@ const { Statusboble } = await import('../../personal/kalender/Statusboble')
 const { Gjentakelsesknapp } = await import('../../personal/gjentakelse/Gjentakelsesliste')
 const { SerieredigeringProvider } = await import('../../personal/gjentakelse/Serieredigering')
 const { Seriekonflikter } = await import('../../personal/gjentakelse/statusserieapi')
+const { useSerieredigering } = await import('../../personal/gjentakelse/serieredigeringskontekst')
 
 const TUE = TEST_TODAY
 const FAGMILJO = 'test'
@@ -126,13 +127,13 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
-function Fake({ start, children }: { start: PlannerState; children: ReactNode }) {
+function Fake({ start, medarbeider, children }: { start: PlannerState; medarbeider?: boolean | undefined; children: ReactNode }) {
   const [state, settState] = useState(start)
   const verdi = {
     state,
-    role: 'planner',
+    role: medarbeider ? 'reader' : 'planner',
     today: TUE,
-    meg: null,
+    meg: medarbeider ? 'f1' : null,
     fagmiljo: FAGMILJO,
     endringsklokke: 0,
     aktivPaa: () => true,
@@ -154,11 +155,12 @@ const med = (...entries: Omit<CalendarEntry, 'id' | 'ruleVersion'>[]): PlannerSt
   return { ...s, entries: entries.map((e, i) => ({ id: `t${i}`, ruleVersion: s.rules.version, ...e })) }
 }
 
-function vis(start: PlannerState, { rettigheter = MED, dag = TUE, forlop }: { rettigheter?: Rettigheter; dag?: string; forlop?: Forlopsoppslag } = {}) {
+/** `medarbeider`: f1 selv uten vaktplanansvar; ellers vaktplanansvarlig, som også endrer dagene som har vært (#945). */
+function vis(start: PlannerState, { rettigheter = MED, dag = TUE, forlop, medarbeider }: { rettigheter?: Rettigheter; dag?: string; forlop?: Forlopsoppslag; medarbeider?: boolean } = {}) {
   const onLukk = vi.fn()
   render(
     <RettigheterKilde verdi={rettigheter}>
-      <Fake start={start}>
+      <Fake start={start} medarbeider={medarbeider}>
         <SerieredigeringProvider>
           <Statusboble personId="f1" dato={dag} anker={null} folk={start.people} onLukk={onLukk} forlop={forlop} />
         </SerieredigeringProvider>
@@ -280,6 +282,78 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     expect(api.steg.map((x) => x.label)).toEqual(['Gjentakelse slettet'])
   })
 
+  /** En flytting av forekomsten til `til`, slik dra og slipp, «Flytt» og tidslinjen sender den (#945). */
+  const flytt = async (til: string, s: Statusserie = serie, ellers?: () => void) => {
+    api.serier = [s]
+    const start = forekomst()
+    function Flytt() {
+      const sr = useSerieredigering()
+      return (
+        <button type="button" onClick={() => sr.spor({ entry: start.entries[0]!, handling: 'flytte', til }, ellers ? { ellers } : {})}>
+          Flytt hit
+        </button>
+      )
+    }
+    render(
+      <RettigheterKilde verdi={MED}>
+        <Fake start={start}>
+          <SerieredigeringProvider>
+            <Flytt />
+          </SerieredigeringProvider>
+        </Fake>
+      </RettigheterKilde>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Flytt hit' }))
+  }
+
+  it('#945: en flyttet forekomst spør om omfanget; «Bare denne» flytter bare datoen, og resten av serien står', async () => {
+    const til = addDays(NESTE, 1)
+    await flytt(til)
+    const d = await valg(/Flytte gjentakende oppføring/)
+    expect(omfang(d)).toEqual([`Bare denne (${norsk(NESTE)})`, 'Denne og alle fremtidige', 'Hele serien'])
+    expect(d.getByText(`Bare ${norsk(NESTE)} flyttes, til ${norsk(til)}. De andre datoene står.`)).toBeTruthy()
+    await userEvent.click(d.getByRole('button', { name: 'Flytt' }))
+    expect(api.lagret).toHaveLength(1)
+    expect(api.endre).not.toHaveBeenCalled()
+  })
+
+  it('#945: «Denne og alle fremtidige» og «Hele serien» flytter alle datoene like mange dager', async () => {
+    const til = addDays(NESTE, 1)
+    await flytt(til)
+    let d = await valg(/Flytte gjentakende oppføring/)
+    await userEvent.click(d.getByLabelText('Denne og alle fremtidige'))
+    expect(d.getByText(`${norsk(NESTE)} og alle senere datoer flyttes 1 dag senere. Tidligere datoer står som før.`)).toBeTruthy()
+    await userEvent.click(d.getByRole('button', { name: 'Flytt' }))
+    const onsdag = { ...UKENTLIG, ukedager: [3] }
+    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, serie, [{ ...del, til: addDays(NESTE, -1) }, { ...del, fra: til, anker: addDays(del.anker, 1), regel: onsdag }], undefined, [], [])
+    expect(api.meldinger.at(-1)?.tekst).toMatch(/^Gjentakelsen er flyttet/)
+    expect(api.lagret).toEqual([])
+    cleanup()
+    await flytt(til)
+    d = await valg(/Flytte gjentakende oppføring/)
+    await userEvent.click(d.getByLabelText('Hele serien'))
+    await userEvent.click(d.getByRole('button', { name: 'Flytt' }))
+    // Datoene før i dag står; fra i dag flyttes serien.
+    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, serie, [{ ...del, til: addDays(TUE, -1) }, { ...del, fra: addDays(TUE, 1), anker: addDays(del.anker, 1), regel: onsdag }], undefined, [], [])
+  })
+
+  it('#945 (kontrollen): en dag i en periode flyttes som før, uten spørsmål om omfang', async () => {
+    const ellers = vi.fn()
+    const ferie: Statusserie = { ...serie, deler: [{ fra: TUE, anker: TUE, til: addDays(NESTE, 2), status: S.homeOffice, regel: PERIODEREGEL }] }
+    await flytt(addDays(NESTE, 5), ferie, ellers)
+    await waitFor(() => expect(ellers).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog', { name: /Flytte gjentakende/ })).toBeNull()
+    expect([api.lagret, api.endre.mock.calls]).toEqual([[], []])
+  })
+
+  it('#945: til en dato før i dag flyttes bare denne, uten spørsmål', async () => {
+    const til = addDays(TUE, -3)
+    await flytt(til)
+    await waitFor(() => expect(api.lagret).toHaveLength(1))
+    expect(screen.queryByRole('dialog', { name: /Flytte gjentakende/ })).toBeNull()
+    expect(api.endre).not.toHaveBeenCalled()
+  })
+
   it('Slett med «Bare denne» er en vanlig sletting av cellen; «Hele serien» sletter fra den første datoen fra i dag', async () => {
     await aapne()
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
@@ -324,7 +398,8 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     api.serier = [serie]
     vis(forekomst(forbi), { dag: forbi })
     expect(gjenta()).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Forskning' }))
+    // Vaktplanansvarlige endrer også dager som har vært (#945); boblen ser først etter en periode.
+    await userEvent.click(await screen.findByRole('button', { name: 'Forskning' }))
     expect(screen.queryByRole('dialog', { name: /gjentakende/ })).toBeNull()
     expect(api.lagret).toEqual([`Hjemmekontor byttet til Forskning for Kari Prøvesen, ${dagMnd(forbi)}`])
   })
@@ -676,6 +751,8 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     unntak: [],
   })
   const modus = () => screen.getByRole('slider', { name: 'Varighet' })
+  // «Hva vil du redigere?» på en dag i en periode (#945): «Hele perioden».
+  const hele = async () => userEvent.click(await screen.findByRole('button', { name: 'Hele perioden' }))
   const datofelt = (navn: string) => within(screen.getByRole('group', { name: 'Periode' })).queryByLabelText(navn) as HTMLInputElement | null
 
   it('A-PER-01: en ny periode med Fra og Til for alle statuser, og Borte på ubestemt tid, går til den felles inngangen', async () => {
@@ -711,9 +788,17 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
   it('A-PER-01: en dag i perioden viser perioden; «Til stede» spør, og avslutningen går til inngangen fra dagen', async () => {
     const neste = addDays(TUE, 2)
     api.serier = [periodeserie(addDays(TUE, -1), addDays(TUE, 5))]
-    vis(med({ personId: 'f1', date: neste, statusId: S.vacation, series: 's1' }), { dag: neste })
+    vis(med({ personId: 'f1', date: neste, statusId: S.vacation, series: 's1' }), { dag: neste, medarbeider: true })
+    // «Hva vil du redigere?» først (#945): perioden, og «Hele perioden» har fokus.
+    const sporsmal = within(await screen.findByRole('group', { name: 'Hva vil du redigere?' }))
+    expect(sporsmal.getByText(/^Ferie /)).toBeTruthy()
+    expect(sporsmal.getAllByRole('button').map((b) => b.textContent)).toEqual(['Hele perioden', 'Bare denne dagen'])
+    expect(document.activeElement).toBe(sporsmal.getByRole('button', { name: 'Hele perioden' }))
+    expect(screen.queryByRole('slider', { name: 'Varighet' })).toBeNull()
+    await hele()
     await screen.findByRole('button', { name: 'Avslutt det planlagte fraværet f.o.m. denne dagen' })
     expect(modus().getAttribute('aria-valuetext')).toBe('Periode')
+    await waitFor(() => expect(document.activeElement).toBe(modus()))
     expect(document.querySelector('[data-periodesammendrag]')!.textContent).toMatch(/^Ferie .*7 dager/)
     // Perioden begynte i går: Fra står fast.
     expect([datofelt('Fra')!.value, datofelt('Fra')!.disabled, datofelt('Til og med')!.value]).toEqual([addDays(TUE, -1), true, addDays(TUE, 5)])
@@ -741,7 +826,8 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
 
     // En annen status gjelder fra i dag (#900): foten viser dagene fra i dag, ikke fra periodens start.
     api.serier = [periodeserie(addDays(TUE, -1), addDays(TUE, 5))]
-    vis(med({ personId: 'f1', date: neste, statusId: S.vacation, series: 's1' }), { dag: neste })
+    vis(med({ personId: 'f1', date: neste, statusId: S.vacation, series: 's1' }), { dag: neste, medarbeider: true })
+    await hele()
     await screen.findByRole('button', { name: 'Fjern resten av perioden' })
     await userEvent.click(within(screen.getByRole('group', { name: 'Status for hele perioden' })).getByRole('button', { name: /^Borte/ }))
     const fot = document.querySelector('[data-periodeendring]')!.textContent!
@@ -749,21 +835,51 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(fot.startsWith(`Borte ${datospenn(TUE, addDays(TUE, 5), TEST_TODAY)}`)).toBe(true)
   })
 
+  it('#945: «Bare denne dagen» åpner «Denne dagen»; vaktplanansvarlige endrer en periode som har begynt, også bakover', async () => {
+    const forste = addDays(TUE, -3)
+    const til = addDays(TUE, 2)
+    const ref = { medarbeider: 'f1', status: S.vacation, fra: forste, til, serie: 's1' }
+    api.serier = [periodeserie(forste, til)]
+    vis(med({ personId: 'f1', date: TUE, statusId: S.vacation, series: 's1' }), { dag: TUE })
+    await userEvent.click(await screen.findByRole('button', { name: 'Bare denne dagen' }))
+    expect(modus().getAttribute('aria-valuetext')).toBe('Denne dagen')
+    expect(screen.queryByRole('group', { name: 'Hva vil du redigere?' })).toBeNull()
+    // Valget kan endres i bryteren.
+    fireEvent.change(modus(), { target: { value: '1' } })
+    await screen.findByRole('button', { name: 'Fjern perioden' })
+    // Fra kan flyttes, også tidligere; «Fjern perioden» gjelder hele perioden.
+    expect(datofelt('Fra')!.disabled).toBe(false)
+    fireEvent.change(datofelt('Fra')!, { target: { value: addDays(forste, -2) } })
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
+    expect(api.perioder.at(-1)).toEqual({ art: 'kanter', periode: ref, fra: addDays(forste, -2), til })
+    await userEvent.click(screen.getByRole('button', { name: 'Fjern perioden' }))
+    expect(api.perioder.at(-1)).toEqual({ art: 'fjern', periode: ref, fra: forste })
+    cleanup()
+
+    // En dag som har vært, i en periode som er over: boblen spør også der.
+    const forbi = addDays(TUE, -10)
+    api.serier = [periodeserie(forbi, addDays(forbi, 2))]
+    vis(med({ personId: 'f1', date: forbi, statusId: S.vacation, series: 's1' }), { dag: forbi })
+    await hele()
+    await screen.findByRole('button', { name: 'Fjern perioden' })
+  })
+
   it('A-PER-11 (#900): en annen status for hele perioden og «Fjern perioden» er én operasjon hver', async () => {
     const forste = addDays(TUE, 1)
     api.serier = [periodeserie(forste, addDays(TUE, 4))]
     vis(med({ personId: 'f1', date: addDays(TUE, 2), statusId: S.vacation, series: 's1' }), { dag: addDays(TUE, 2) })
+    await hele()
     const fjern = await screen.findByRole('button', { name: 'Fjern perioden' })
     const ref = { medarbeider: 'f1', status: S.vacation, fra: forste, til: addDays(TUE, 4), serie: 's1' }
     // Statusvalgene for hele perioden står under datoene; den gjeldende er valgt.
-    const hele = within(screen.getByRole('group', { name: 'Status for hele perioden' }))
-    expect(hele.getByRole('button', { name: /^Ferie/ }).getAttribute('aria-pressed')).toBe('true')
-    await userEvent.click(hele.getByRole('button', { name: /^Borte/ }))
+    const alle = within(screen.getByRole('group', { name: 'Status for hele perioden' }))
+    expect(alle.getByRole('button', { name: /^Ferie/ }).getAttribute('aria-pressed')).toBe('true')
+    await userEvent.click(alle.getByRole('button', { name: /^Borte/ }))
     expect(document.querySelector('[data-periodeendring]')!.textContent).toMatch(/^Borte .*4 dager i stedet for Ferie$/)
     // Et nytt klikk på periodens egen status går tilbake.
-    await userEvent.click(hele.getByRole('button', { name: /^Ferie/ }))
+    await userEvent.click(alle.getByRole('button', { name: /^Ferie/ }))
     expect(document.querySelector('[data-periodeendring]')).toBeNull()
-    await userEvent.click(hele.getByRole('button', { name: /^Borte/ }))
+    await userEvent.click(alle.getByRole('button', { name: /^Borte/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
     expect(api.perioder).toEqual([{ art: 'kanter', periode: ref, fra: forste, til: addDays(TUE, 4), status: S.away }])
     await userEvent.click(fjern)
@@ -776,6 +892,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     const dag = addDays(TUE, 2)
     api.serier = [periodeserie(forste, til)]
     const { onLukk } = vis(med({ personId: 'f1', date: dag, statusId: S.vacation, series: 's1' }), { dag })
+    await hele()
     await screen.findByRole('button', { name: 'Fjern perioden' })
     const ref = { medarbeider: 'f1', status: S.vacation, fra: forste, til, serie: 's1' }
     const verktoy = () => within(screen.getByRole('toolbar', { name: 'Verktøy' }))
@@ -790,7 +907,8 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(k.navn).toMatch(/^Ferie /)
     expect(k.vurder(forste)).toBeNull()
     expect(k.vurder(addDays(forste, 7))).toEqual({ fra: addDays(forste, 7), til: addDays(til, 7) })
-    expect(k.vurder(addDays(TUE, -1))).toEqual({ grunn: 'Perioden kan ikke begynne før i dag.' })
+    // Vaktplanansvarlige flytter perioden også før i dag (#945).
+    expect(k.vurder(addDays(TUE, -2))).toEqual({ fra: addDays(TUE, -2), til: addDays(TUE, 1) })
     k.flytt(addDays(forste, 7))
     expect(api.perioder.at(-1)).toEqual({ art: 'flytt', periode: ref, nyFra: addDays(forste, 7) })
 
@@ -821,6 +939,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     ]
     const forlop: Forlopsoppslag = () => ({ status: S.vacation, fra: forste, til, serie: 's1', opplysninger: { merknader, tider: [] } })
     vis(med({ personId: 'f1', date: forste, statusId: S.vacation, series: 's1' }), { dag: forste, forlop })
+    await hele()
     await screen.findByRole('button', { name: 'Fjern perioden' })
     await userEvent.click(within(screen.getByRole('toolbar', { name: 'Verktøy' })).getByRole('button', { name: 'Merknad' }))
     const felt = screen.getByLabelText('Merknad for hele perioden')
@@ -835,7 +954,8 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
 
   it('#923: en periode som har begynt, flyttes ikke; meldingen sier hva som går i stedet', async () => {
     api.serier = [periodeserie(addDays(TUE, -1), addDays(TUE, 3))]
-    vis(med({ personId: 'f1', date: addDays(TUE, 1), statusId: S.vacation, series: 's1' }), { dag: addDays(TUE, 1) })
+    vis(med({ personId: 'f1', date: addDays(TUE, 1), statusId: S.vacation, series: 's1' }), { dag: addDays(TUE, 1), medarbeider: true })
+    await hele()
     await screen.findByRole('button', { name: 'Fjern resten av perioden' })
     await userEvent.click(within(screen.getByRole('toolbar', { name: 'Verktøy' })).getByRole('button', { name: 'Flytt' }))
     expect(api.flyttet).toEqual([])
@@ -845,6 +965,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
   it('A-PER-07 (kontrollen av #880): «Ubestemt tid» og ny Fra i Borte sender kanter uten til', async () => {
     api.serier = [periodeserie(addDays(TUE, 1), addDays(TUE, 3), S.away)]
     vis(med({ personId: 'f1', date: addDays(TUE, 1), statusId: S.away, series: 's1' }), { dag: addDays(TUE, 1) })
+    await hele()
     // På periodens første dag er «Avslutt f.o.m. denne dagen» det samme som å fjerne perioden, og står ikke (#900).
     await screen.findByRole('button', { name: 'Fjern perioden' })
     expect(screen.queryByRole('button', { name: 'Avslutt det planlagte fraværet f.o.m. denne dagen' })).toBeNull()
@@ -867,6 +988,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     const neste = addDays(TUE, 1)
     api.serier = [periodeserie(TUE, addDays(TUE, 4), S.research)]
     vis(med({ personId: 'f1', date: neste, statusId: S.research, series: 's1' }), { dag: neste })
+    await hele()
     await screen.findByRole('button', { name: 'Avslutt perioden f.o.m. denne dagen' })
     fireEvent.change(modus(), { target: { value: '0' } })
     await userEvent.click(screen.getByRole('button', { name: /Hjemmekontor/ }))
@@ -879,6 +1001,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     const neste = addDays(TUE, 2)
     api.serier = [periodeserie(TUE, addDays(TUE, 5))]
     vis(med({ personId: 'f1', date: neste, statusId: S.vacation, series: 's1' }), { dag: neste })
+    await hele()
     await screen.findByRole('button', { name: 'Lagre periode' })
     fireEvent.change(modus(), { target: { value: '0' } })
     await userEvent.click(screen.getByRole('button', { name: /Hjemmekontor/ }))
@@ -934,6 +1057,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     const ref = { medarbeider: 'f1', status: S.vacation, fra: blokk, til: addDays(blokk, 3), serie: 's1', blokk }
     api.serier = [serie()]
     vis(med({ personId: 'f1', date: addDays(blokk, 1), statusId: S.vacation, series: 's1' }), { dag: addDays(blokk, 1) })
+    await hele()
     const fjern = await screen.findByRole('button', { name: 'Fjern bare denne perioden' })
     expect([datofelt('Fra')!.value, datofelt('Til og med')!.value]).toEqual([blokk, addDays(blokk, 3)])
     expect(screen.getByText(/^Gjentas hver 2\. uke t\.o\.m\. /)).toBeTruthy()
@@ -944,6 +1068,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     // Hver 3. uke fra blokken: «kanter» med den nye takten.
     api.serier = [serie()]
     vis(med({ personId: 'f1', date: blokk, statusId: S.vacation, series: 's1' }), { dag: blokk })
+    await hele()
     await screen.findByRole('button', { name: 'Avslutt gjentakelsen f.o.m. denne perioden' })
     await userEvent.selectOptions(within(screen.getByRole('group', { name: 'Gjentakelse' })).getByLabelText('Gjentas'), 'Hver 3. uke')
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
@@ -953,6 +1078,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     // Blokken flyttet en uke frem (kontrollen av #852): de nye datoene går videre; planen kutter og starter takten der.
     api.serier = [serie()]
     vis(med({ personId: 'f1', date: blokk, statusId: S.vacation, series: 's1' }), { dag: blokk })
+    await hele()
     await screen.findByRole('button', { name: 'Avslutt gjentakelsen f.o.m. denne perioden' })
     fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(blokk, 10) } })
     fireEvent.change(datofelt('Fra')!, { target: { value: addDays(blokk, 7) } })
@@ -963,6 +1089,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     // En annen status for perioden gjelder gjentakelsen videre, og foten sier det (#900).
     api.serier = [serie()]
     vis(med({ personId: 'f1', date: blokk, statusId: S.vacation, series: 's1' }), { dag: blokk })
+    await hele()
     await screen.findByRole('button', { name: 'Avslutt gjentakelsen f.o.m. denne perioden' })
     await userEvent.click(within(screen.getByRole('group', { name: 'Status for hele perioden' })).getByRole('button', { name: /^Borte/ }))
     expect(document.querySelector('[data-periodeendring]')!.textContent).toMatch(/i stedet for Ferie, også i gjentakelsen videre$/)
@@ -975,6 +1102,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     api.serier = [{ id: 's1', medarbeider: 'f1', revisjon: 9, deler: [del], unntak: [] }]
     const torsdag = addDays(TUE, 2)
     vis(med({ personId: 'f1', date: torsdag, statusId: S.vacation, series: 's1' }), { dag: torsdag })
+    await hele()
     await userEvent.click(await screen.findByRole('button', { name: 'Avslutt gjentakelsen f.o.m. denne perioden' }))
     expect(api.perioder).toEqual([{ art: 'fjern', periode: expect.objectContaining({ serie: 's1' }), fra: TUE }])
   })
