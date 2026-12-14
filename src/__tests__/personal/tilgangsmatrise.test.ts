@@ -151,6 +151,12 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, k.borte.dato, k.borte.dato],
     svar: (h: { dato: string }[], k) => h.some((x) => x.dato === k.borte.dato),
   },
+  // #955: hvem som la inn en annens status krever planleggeren (medarbeideren selv er prøvd i statusopphav.db.test.ts).
+  'personal_statusopphav(fagmiljo uuid, medarbeider uuid, dato date)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.borte.medarbeider, k.borte.dato],
+    svar: (o: { lagt_inn?: { slag: string } }) => !!o.lagt_inn?.slag,
+  },
   // En kollega endrer bare egne statuser (A-NY-17); en annens celle krever planleggeren.
   'personal_endre_kalender(fagmiljo uuid, endringer jsonb)': {
     minste: 'planner',

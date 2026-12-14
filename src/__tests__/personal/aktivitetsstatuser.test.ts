@@ -135,6 +135,9 @@ describe('hvem som kan gi status (docs/personal.md §8.4)', () => {
 
     await opprett(k.Kari, aktivitet({ tittel: 'Eget', start: d, malgruppe: { type: 'personer', personer: personer('Kari'), status: STATUS_IDS.away } }))
     expect((await celle('Kari', d))?.status).toBe(STATUS_IDS.away)
+    // #955: statusen står som lagt inn av aktiviteten, og Kari ser det for sin egen status.
+    const opphav = await p.kall<{ lagt_inn?: { slag: string } }>(k.Kari, 'select public.personal_statusopphav($1, $2, $3)', [Q, m.Kari, d])
+    expect(opphav.lagt_inn?.slag).toBe('aktivitet')
     await opprett(k.Per, aktivitet({ tittel: 'Kurs', start: d, malgruppe: { type: 'personer', personer: personer('Ola'), status: STATUS_IDS.away } }))
     expect((await celle('Ola', d))?.status).toBe(STATUS_IDS.away)
     await opprett(k.Ada, aktivitet({ tittel: 'Kurs', start: d, malgruppe: { type: 'personer', personer: personer('Lis'), status: STATUS_IDS.away } }))

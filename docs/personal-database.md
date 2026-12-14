@@ -482,6 +482,36 @@ gir den til rollene som redigerer kalenderen (antakelse: kollegaer ser den
 ikke). Uten `manageExemption` er fritaket tatt ut, og en endring av bare
 fritaket er borte.
 
+### Opphavet til en status (#955)
+
+Endringsloggen fører også opphavet: `aktor_medarbeider` er medarbeideren den
+som endret, var i kalenderen (`personal.meg`, så «Vis som» i et testmiljø gir
+den syntetiske), og `opphav` er `fordeling` (en celle publisert fra det
+automatiske forslaget), `aktivitet` (en status fra en aktivitet),
+`gjentakelse` (en forekomst skrevet uten innlogget bruker, eller av
+utvidelsen `personal.utvid_fagmiljoets_serier`, som setter `personal.opphav`
+også når `personal_seriedekning` kjører den i en planleggers økt; den føres
+som den som la inn den gjentakende statusen) eller `system`
+(ellers uten innlogget bruker), tom når en person gjorde endringen selv.
+Hvilke kladdceller som er forslagets, står i `kladdceller.fra_forslag`:
+`personal_lagre_forslag` setter `personal.opphav` mens forslaget legges i
+kladden, og en manuell endring av innholdet tar merket bort. Publiseringen
+setter `personal.publiserer` til kladden, så loggen kan føre de cellene med
+opphavet `fordeling` og publisereren som aktør. Rader fra før 14.12.2026 har
+begge tomme og leses av kontoen alene (en publisert vakt fra et forslag står
+da som planleggerens).
+
+`public.personal_statusopphav(fagmiljø, medarbeider, dato)` gir lokale
+administratorer, vaktplanansvarlige og medarbeideren selv (også «Vis som»)
+`lagt_inn` (siste gang cellen fikk statusen den har nå) og `endret` (siste
+synlige endring etter det), hver med tidspunktet, `slag` (`egen`,
+`planlegger`, `fordeling`, `aktivitet`, `gjentakelse`, `system` eller
+`ukjent`), medarbeideren og navnet når de er kjent, og rollen i kalenderen
+(`localAdmin` nå, ellers `planner` da endringen ble gjort). Andre kolleger får
+`42501`. Uten `manageExemption` teller en endring av bare fritaket ikke, som i
+`personal_historikk` (K-TIL-4). Prøvd i `statusopphav.db.test.ts` og QA SO1–SO3
+(`src/__tests__/qa/personalstatusopphav.ts`).
+
 ### Samtidighet (K-DAT-3)
 
 Alle endringer, også rett i tabellen, tar låsene i den samme rekkefølgen, så
