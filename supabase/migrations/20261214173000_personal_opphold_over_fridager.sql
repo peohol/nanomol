@@ -44,8 +44,10 @@ revoke all on function personal.arbeidsdager_ved_opphold() from public, anon, au
 -- Over tomme brodager (#951) bare i den samme serien, i en uttrykkelig periode
 -- i transaksjonen (`personal.uttrykkelige_perioder`), eller med minst
 -- `personal.arbeidsdager_ved_opphold()` sammenhengende arbeidsdager med
--- statusen som slutter i `a` og som begynner i `b` (en fridag stopper
--- tellingen, så en sammenslåing over en annen helg teller ikke).
+-- statusen rett inntil fridagene på hver side. Fridager i kanten som alt har
+-- statusen (en helligdag i en ferieperiode), hører til oppholdet; tellingen
+-- stopper ved neste fridag, så en sammenslåing over en annen helg teller ikke.
+-- Fridagene letes gjennom i inntil 31 dager (`LENGSTE_FRIDAGSRUNDE`).
 create or replace function personal.kjeden_bindes(fagmiljo uuid, medarbeider uuid, bro boolean, a date, serie_a uuid, b date, serie_b uuid)
 returns boolean
 language sql
@@ -66,6 +68,14 @@ as $$
   ),
   uttr as (
     select nullif(current_setting('personal.uttrykkelige_perioder', true), '')::jsonb as v
+  ),
+  -- Arbeidsdagene rett inntil fridagene på hver side.
+  kanter as (
+    select
+      (select max(g.x::date) from generate_series(kjeden_bindes.a - 31, kjeden_bindes.a, interval '1 day') g (x)
+        where not personal.er_brodag(kjeden_bindes.fagmiljo, kjeden_bindes.bro, g.x::date)) as foran,
+      (select min(g.x::date) from generate_series(kjeden_bindes.b, kjeden_bindes.b + 31, interval '1 day') g (x)
+        where not personal.er_brodag(kjeden_bindes.fagmiljo, kjeden_bindes.bro, g.x::date)) as etter
   )
   select kjeden_bindes.b = kjeden_bindes.a + 1 or (
     not exists (
@@ -83,8 +93,9 @@ as $$
           and (p ->> 'fra')::date <= kjeden_bindes.a and (p ->> 'til')::date >= kjeden_bindes.b)
       or (
         select count(*) from st
+        cross join kanter
         cross join generate_series(0, personal.arbeidsdager_ved_opphold() - 1) i (n)
-        cross join lateral (values (kjeden_bindes.a - i.n), (kjeden_bindes.b + i.n)) y (dato)
+        cross join lateral (values (kanter.foran - i.n), (kanter.etter + i.n)) y (dato)
         join personal.oppforinger o
           on o.medarbeider_id = kjeden_bindes.medarbeider and o.dato = y.dato and o.status_id = st.status_id
         where not personal.er_brodag(kjeden_bindes.fagmiljo, kjeden_bindes.bro, y.dato)

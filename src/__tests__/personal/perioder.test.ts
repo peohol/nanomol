@@ -315,6 +315,13 @@ describe('sammenslåingen over fridager (#951)', () => {
     expect(utfall(reg(['2027-03-24'], ['2027-03-30', '2027-03-31']))).toEqual({ perioder: ['2027-03-30–2027-03-31'], enkeltdager: ['2027-03-24'] })
   })
 
+  it('regner en helligdag i kanten som alt har statusen, til oppholdet (nyttårsdagen fredag 1. jan. 2027)', () => {
+    // Onsdag–torsdag og nyttårsdagen, så mandag–tirsdag: arbeidsdagene inntil fridagene er onsdag–torsdag og mandag–tirsdag.
+    expect(utfall(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-04', '2027-01-05'])).toEqual({ perioder: ['2026-12-30–2027-01-05'], enkeltdager: [] })
+    // Bare torsdag og nyttårsdagen foran: én arbeidsdag, ikke nok.
+    expect(utfall(['2026-12-31', '2027-01-01', '2027-01-04', '2027-01-05']).perioder).not.toContain('2026-12-31–2027-01-05')
+  })
+
   it('teller bare arbeidsdagene rett ved oppholdet, ikke en sammenslåing over en annen helg', () => {
     // Fredag 11. har torsdag 10. foran, men mandag 14. er alene før en ny helg: fredag 18. teller ikke inn i den.
     // Torsdag–fredag 10.–11. og mandag 14. blir ikke én; mandag 14. og torsdag–fredag 17.–18. heller ikke (tirsdag–onsdag er tomme arbeidsdager).

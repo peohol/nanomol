@@ -1226,8 +1226,9 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   uttrykkelig periode i transaksjonen (`personal.uttrykkelige_perioder`, satt
   av `personal_endre_perioder`), eller med minst
   `personal.arbeidsdager_ved_opphold()` (2, som `ARBEIDSDAGER_VED_OPPHOLD` i
-  forlop.ts) sammenhengende arbeidsdager med statusen på hver side; en fridag
-  stopper tellingen. Dager imellom som bare er unntak i serien, og direkte
+  forlop.ts) sammenhengende arbeidsdager med statusen rett inntil fridagene
+  på hver side (fridager i kanten med statusen hører til oppholdet, letet
+  gjennom i inntil 31 dager); neste fridag stopper tellingen. Dager imellom som bare er unntak i serien, og direkte
   etterfølgende dager, binder som før. Ingenting ble kjørt over dataene som
   sto: lagrede perioder er serier og binder som før.
 - **Prøvene**: `perioder.db.test.ts` (oppsettet og migrasjonsblokken,

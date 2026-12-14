@@ -698,6 +698,15 @@ describe('sammenslåingen over fridager (#951)', () => {
     expect((await rader(m, datoer[2]!, datoer[2]!)).get(datoer[2]!)!.serie).toBeUndefined()
   })
 
+  it('regner en helligdag i kanten som alt har statusen, til oppholdet, som TypeScript (fredag 1. mai 2026)', async () => {
+    const m = id('Live Rønning')
+    // Onsdag–torsdag, 1. mai og mandag–tirsdag: én periode over helligdagen og helgen.
+    const datoer = ['2026-04-29', '2026-04-30', '2026-05-01', '2026-05-04', '2026-05-05']
+    await direkte(m, datoer, H)
+    const n = await sammeSomTypeScript(m, datoer[0]!, datoer.at(-1)!)
+    expect(n.perioder.map((x) => [x.fra, x.til])).toEqual([[datoer[0], datoer.at(-1)]])
+  })
+
   it('lar en lagret periode fredag–mandag stå som én periode, og bryter ingen eksisterende periode opp', async () => {
     const m = id('Alma Berg')
     const man = mandag(300)

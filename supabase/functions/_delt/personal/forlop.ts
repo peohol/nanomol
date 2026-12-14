@@ -93,21 +93,26 @@ export const brodager =
  * tomme fridager for at to registreringer slås sammen over det (#951).
  */
 export const ARBEIDSDAGER_VED_OPPHOLD = 2;
+/** Hvor langt fridagene rundt et opphold letes gjennom etter arbeidsdagene inntil (som i `personal.kjeden_bindes`). */
+const LENGSTE_FRIDAGSRUNDE = 31;
 
 /**
  * Om to registreringer med den samme statusen, `a` rett før og `b` rett etter
  * et opphold av tomme fridager (helg, helligdager), er én periode over
  * oppholdet (#951, docs/personal-aktiviteter.md §14.1): bare med minst
- * `ARBEIDSDAGER_VED_OPPHOLD` sammenhengende arbeidsdager med statusen som
- * slutter i `a`, og like mange som begynner i `b`. Tellingen stopper ved en
- * fridag, så en tidligere sammenslåing over en annen helg teller ikke.
- * `har`: dagen har en registrering med statusen; `fridag`: dagen er ingen
- * arbeidsdag i fagmiljøets arbeidskalender (`broDag`). Som
+ * `ARBEIDSDAGER_VED_OPPHOLD` sammenhengende arbeidsdager med statusen rett
+ * inntil fridagene på hver side. Fridager i kanten som alt har statusen (en
+ * helligdag i en ferieperiode), hører til oppholdet og telles ikke. Tellingen
+ * stopper ved neste fridag, så en tidligere sammenslåing over en annen helg
+ * teller ikke. `har`: dagen har en registrering med statusen; `fridag`: dagen
+ * er ingen arbeidsdag i fagmiljøets arbeidskalender (`broDag`). Som
  * `personal.kjeden_bindes` i databasen.
  */
 function oppholdBindes(a: IsoDate, b: IsoDate, har: (dato: IsoDate) => boolean, fridag: (dato: IsoDate) => boolean): boolean {
   const side = (fra: IsoDate, steg: 1 | -1) => {
-    for (let n = 0, x = fra; n < ARBEIDSDAGER_VED_OPPHOLD; n++, x = addDays(x, steg)) if (!har(x) || fridag(x)) return false;
+    let x = fra;
+    for (let i = 0; i < LENGSTE_FRIDAGSRUNDE && fridag(x); i++) x = addDays(x, steg);
+    for (let n = 0; n < ARBEIDSDAGER_VED_OPPHOLD; n++, x = addDays(x, steg)) if (!har(x) || fridag(x)) return false;
     return true;
   };
   return side(a, -1) && side(b, 1);
