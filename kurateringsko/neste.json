@@ -1,11 +1,11 @@
 {
-  "oppdatert_kl": "2026-12-14T22:33:16.756Z",
+  "oppdatert_kl": "2026-12-14T23:28:37.931Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "antall": {
-    "klar": 87,
+    "klar": 88,
     "reservert": 1,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 1,
+    "venter_godkjenning": 0,
     "sammenslatt": 0,
     "publisert": 45,
     "blokkert": 1,
@@ -23,6 +23,20 @@
   ],
   "holdes_tilbake": null,
   "neste": [
+    {
+      "stoff": "tramadol",
+      "modus": "de_novo",
+      "poeng": 1374.1,
+      "grunner": [
+        "Fortsetter den avbrutte kurateringen tramadol-0135.",
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "3 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 47 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
     {
       "stoff": "eslikarbazepin",
       "modus": "de_novo",
@@ -139,29 +153,9 @@
         "Bare 0 referanser."
       ],
       "tidligst_kl": null
-    },
-    {
-      "stoff": "retigabin",
-      "modus": "de_novo",
-      "poeng": 470,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "13 av 13 redaksjonelle seksjoner er tomme.",
-        "Bare 0 referanser."
-      ],
-      "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [
-    {
-      "stoff": "tramadol",
-      "gren": "7cdb589f-add1-4325-b7ba-1bf7d6787b6e",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
-    }
-  ],
+  "til_gjennomgang": [],
   "blokkert": [
     {
       "stoff": "okskarbazepin",

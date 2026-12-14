@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-14T22:33:16.756Z",
+  "oppdatert_kl": "2026-12-14T23:28:37.931Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "teller": 136,
   "stoffer": {
@@ -8829,11 +8829,18 @@
     "tramadol": {
       "stoff": "tramadol",
       "navn": "Tramadol",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1374.1,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen tramadol-0135.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "3 av 13 redaksjonelle seksjoner er tomme.",
+          "1 av 47 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-14T21:28:33.928Z",
@@ -8845,9 +8852,20 @@
         "elementer_uten_kilde": 1
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
+      "gjenoppta": {
+        "oppgave": "tramadol-0135",
+        "okt": "kurateringsko/okt/20261214-204500",
+        "avbrutt_kl": "2026-12-14T23:28:37.931Z",
+        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 1.",
+        "fase": null,
+        "jobbgren": "kuratorjobb/tramadol-0134",
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "7cdb589f-add1-4325-b7ba-1bf7d6787b6e",
+        "kunnskapsgrense": "2026-12-14"
+      },
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -8916,20 +8934,21 @@
           "hendelse": "gren_klar",
           "oppgave": "tramadol-0135",
           "melding": "Grenen: klar, revisjon 4, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-14T23:28:37.931Z",
+          "hendelse": "gren_tilbakemelding",
+          "oppgave": "tramadol-0135",
+          "melding": "Grenen: tilbakemelding, revisjon 4, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-14T23:28:37.931Z",
+          "hendelse": "retting",
+          "oppgave": "tramadol-0135",
+          "melding": "Kontrolløren har bedt om endringer i kontrollrunde 1."
         }
       ],
-      "appgren": {
-        "id": "7cdb589f-add1-4325-b7ba-1bf7d6787b6e",
-        "oppgave": "tramadol-0135",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-14",
-        "jobbgren": "kuratorjobb/tramadol-0134",
-        "registrert_kl": "2026-12-14T22:29:17.306Z",
-        "status": "klar",
-        "revisjon": 4,
-        "kontrollrunde": 1
-      }
+      "appgren": null
     },
     "trimipramin": {
       "stoff": "trimipramin",
@@ -11367,7 +11386,7 @@
           }
         }
       },
-      "besvart_commit": null,
+      "besvart_commit": "a263f75ece73752662d2f5e99159bd417ad222c0",
       "sist_brukt_kl": "2026-12-14T22:33:16.756Z"
     }
   }
