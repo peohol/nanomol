@@ -600,6 +600,9 @@ export interface Gjenopprettingsforslag {
   fraAktivitet?: boolean;
 }
 
+/** Er versjonen den eldste: slik det sto før den eldste endringen som er oppbevart (ingen handling er kjent)? */
+export const erEldste = (v: Pick<Versjon, 'i'>): boolean => v.i < 0;
+
 /** Omfangene som gir mening for versjonen, i rekkefølgen de tilbys (#957 §5–7). */
 export function gjenopprettingsomfang(versjoner: readonly Versjon[], k: number, dato: IsoDate, iDag: IsoDate): Gjenopprettingsomfang[] {
   const v = versjoner[k];
@@ -611,6 +614,10 @@ export function gjenopprettingsomfang(versjoner: readonly Versjon[], k: number, 
     const sammenhengende = versjoner.slice(0, k).every((x) => x.registrering);
     return sammenhengende && flereDager(naa) && !naa?.gjentakelse ? ['dag', 'periode'] : ['dag'];
   }
+  // Den eldste versjonen er lest av det som sto før den eldste endringen som er oppbevart. Innholdet dag for dag er
+  // sikkert, men hva dagene hørte til (perioden, gjentakelsen), er ikke ført så langt tilbake: bare dagen tilbys,
+  // ingen periode satt sammen på nytt (#957 §11).
+  if (erEldste(v)) return maal.dager.some((d) => d.dato === dato) ? ['dag'] : [];
   if (maal.gjentakelse) {
     const ut: Gjenopprettingsomfang[] = ['forekomst'];
     if (flereDager(maal)) ut.push('periode');
@@ -889,7 +896,60 @@ function periodeMedUnntak(h: Registreringshistorikk, dato: IsoDate, status: stri
   return null;
 }
 
+/**
+ * Omfangene som endrer noe for versjonen (#957 §7: bare valg som gir mening).
+ * «Bare denne dagen» tilbys ikke når dagen selv står som den gjorde og det er
+ * perioden rundt som er endret. Kan ingenting endres fordi dagen nå har en
+ * status fra en felles aktivitet, står det omfanget igjen, så
+ * forhåndsvisningen kan si hvorfor. En tom liste: versjonen kan ikke
+ * gjenopprettes (kalenderen står alt slik).
+ */
+export function aktuelleOmfang(h: Registreringshistorikk, versjoner: readonly Versjon[], k: number, dato: IsoDate, iDag: IsoDate): Gjenopprettingsomfang[] {
+  const alle = gjenopprettingsomfang(versjoner, k, dato, iDag);
+  const forslag = alle.map((o) => gjenoppretting(h, versjoner, k, o, dato, iDag));
+  const virksomme = alle.filter((_, i) => forslag[i]!.operasjon);
+  if (virksomme.length) return virksomme;
+  return alle.filter((_, i) => forslag[i]!.fraAktivitet).slice(0, 1);
+}
+
 // --- Den samlede oversikten ---------------------------------------------------------------------
+
+/** Så lenge oppbevares loggene (docs/personal-oppbevaring.md): oversikten henter ikke lenger tilbake. */
+export const LOGGOPPBEVARING_MND = 12;
+/** Det lengste tidsrommet ett kall til `personal_endringshistorikk` kan gjelde. */
+export const LENGSTE_SOK_DOGN = 92;
+/** Tidsrommet oversikten viser når den åpnes (#957 §4). */
+export const STANDARD_SOK_DAGER = 7;
+
+/**
+ * Flere svar fra `personal_endringshistorikk` (sidene av ett søk) som ett: radene én gang hver, og aktørene i
+ * én felles liste, så `oversikt` grupperer over sidegrensene.
+ */
+export function samletHistorikk(sider: readonly Historikkdata[]): Historikkdata {
+  const aktorer: Aktor[] = [];
+  const plass = new Map<string, number>();
+  const rader = new Map<number, Loggrad>();
+  const unike = <T>(alle: T[]): T[] => [...new Map(alle.map((x) => [JSON.stringify(x), x] as const)).values()];
+  for (const side of sider) {
+    const ny = side.aktorer.map((a) => {
+      const k = JSON.stringify([a.medarbeider ?? null, a.navn ?? null, a.rolle ?? null]);
+      if (!plass.has(k)) plass.set(k, aktorer.push(a) - 1);
+      return plass.get(k)!;
+    });
+    for (const r of side.rader) {
+      if (rader.has(r.id)) continue;
+      const { aktor, ...resten } = r;
+      rader.set(r.id, { ...resten, ...(aktor !== undefined && ny[aktor] !== undefined ? { aktor: ny[aktor]! } : {}) });
+    }
+  }
+  return {
+    rader: [...rader.values()],
+    aktorer,
+    serier: unike(sider.flatMap((s) => s.serier)),
+    publiseringer: unike(sider.flatMap((s) => s.publiseringer)),
+    gjenopprettinger: unike(sider.flatMap((s) => s.gjenopprettinger)),
+  };
+}
 
 /** Hva en hendelse i oversikten er (filteret «opprettelser, endringer, slettinger og gjenopprettinger»). */
 export type Oversiktsart = 'opprettet' | 'endret' | 'slettet' | 'gjenopprettet';

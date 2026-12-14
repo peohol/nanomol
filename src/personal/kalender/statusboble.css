@@ -104,6 +104,54 @@
   inset: calc((24px - var(--hoyde-trykk)) / 2);
 }
 
+/* Knappene øverst til høyre i hodet: «Vis historikk» (#957) og infoknappen
+   (#955), også når bare én av dem står der. Trykkflatene deler mellomrommet
+   mellom seg, så ingen av dem ligger over den andre. */
+.statusboble__hodeknapper {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--rom-3);
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.statusboble__hodeknapper:empty {
+  display: none;
+}
+
+.statusboble .statusboble__hodeknapper .statusboble__opphav {
+  margin: 0;
+}
+
+.statusboble .ikonknapp.statusboble__historikk {
+  position: relative;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  background: none;
+  color: var(--blekk-dempet);
+}
+
+.statusboble .ikonknapp.statusboble__historikk:hover,
+.statusboble .ikonknapp.statusboble__historikk:focus-visible {
+  color: var(--aksent);
+}
+
+.statusboble__historikk::before {
+  content: '';
+  position: absolute;
+  inset: calc((1.5rem - var(--hoyde-trykk)) / 2);
+}
+
+.statusboble__historikk:not(:last-child)::before {
+  inset-inline-end: calc(var(--rom-3) / -2);
+}
+
+.statusboble__historikk + .statusboble__opphav::before {
+  inset-inline-start: calc(var(--rom-3) / -2);
+}
+
 .statusopphav {
   display: grid;
   gap: var(--rom-1);

@@ -1,0 +1,324 @@
+/*
+ * Endringshistorikken i kalenderen (#957, docs/personal-design.md §4):
+ * historikken for én registrering, forhåndsvisningen av en gjenoppretting og
+ * den samlede oversikten. Vinduene er `Modallag`; her står bare innholdet.
+ * Valgene i forhåndsvisningen bruker klassene til den felles
+ * gjentakelsesdialogen (`gjenta__serie`, `gjenta__valg`), og konfliktlinjene
+ * dem fra konsekvensdialogen (`periodekonsekvens__liste`).
+ */
+
+.kalenderhistorikk,
+.gjenoppretting {
+  display: grid;
+  gap: var(--rom-4);
+  min-inline-size: 0;
+}
+
+.kalenderhistorikk p,
+.gjenoppretting p {
+  margin: 0;
+}
+
+.kalenderhistorikk__hvem,
+.gjenoppretting__hvem {
+  color: var(--blekk-dempet);
+  font-weight: var(--vekt-medium);
+}
+
+/* --- Listen: en tilstand eller en hendelse per rad, den nyeste øverst ----------------- */
+
+.kalenderhistorikk__liste {
+  display: grid;
+  gap: var(--rom-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kalenderhistorikk__rad {
+  display: grid;
+  gap: var(--rom-1);
+  padding-block-end: var(--rom-3);
+  border-block-end: var(--kant) solid var(--linje);
+}
+
+.kalenderhistorikk__rad:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+/* En tilstand i historikken for en registrering: tegnet, det som sto og hendelsen, og «Gjenopprett» til høyre. */
+.kalenderhistorikk__rad--tilstand {
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--rom-3);
+}
+
+.kalenderhistorikk__tilstand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--rom-2) var(--rom-3);
+}
+
+.kalenderhistorikk__tegn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: 1.5rem;
+  padding-block-start: 0.1rem;
+}
+
+/* «Ingen registrering» har ikke noe statusikon: en tom ring holder plassen. */
+.kalenderhistorikk__rad[data-tom] .kalenderhistorikk__tegn::before {
+  content: '';
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  border: var(--kant) dashed var(--linje-sterk);
+  border-radius: 50%;
+}
+
+.kalenderhistorikk__hva {
+  display: grid;
+  gap: 0.15rem;
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.kalenderhistorikk__tittel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-1) var(--rom-2);
+}
+
+.kalenderhistorikk__tittel strong {
+  font-weight: var(--vekt-halvfet);
+}
+
+.kalenderhistorikk__rad[data-tom] .kalenderhistorikk__tittel strong {
+  font-weight: var(--vekt-medium);
+  color: var(--blekk-dempet);
+}
+
+.kalenderhistorikk__detaljer,
+.kalenderhistorikk__handling,
+.kalenderhistorikk__forbehold,
+.kalenderhistorikk__gjelder,
+.kalenderhistorikk__antall,
+.kalenderhistorikk__tomt {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.kalenderhistorikk__handling {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem var(--rom-2);
+}
+
+/* Tidspunktet står for seg, etter hvem: det er når endringen ble gjort, aldri datoen den gjelder. */
+.kalenderhistorikk__tid {
+  font-variant-numeric: tabular-nums;
+}
+
+.kalenderhistorikk__tid::before {
+  content: '· ';
+}
+
+.kalenderhistorikk__ledd summary {
+  inline-size: fit-content;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  cursor: pointer;
+}
+
+.kalenderhistorikk__ledd ol {
+  display: grid;
+  gap: var(--rom-1);
+  margin: var(--rom-2) 0 0;
+  padding-inline-start: var(--rom-4);
+  border-inline-start: var(--kant) solid var(--linje);
+  list-style: none;
+  font-size: var(--tekst-liten);
+}
+
+.kalenderhistorikk__ledd li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-1) var(--rom-3);
+}
+
+.kalenderhistorikk__uendrede {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-block-size: var(--hoyde-trykk);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  cursor: pointer;
+}
+
+.kalenderhistorikk__uendrede input {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  margin: 0;
+  accent-color: var(--aksent);
+}
+
+.kalenderhistorikk__feil,
+.gjenoppretting__feil {
+  color: var(--alvorlig-blekk);
+}
+
+.kalenderhistorikk__feil {
+  display: grid;
+  justify-items: start;
+  gap: var(--rom-2);
+}
+
+.kalenderhistorikk__mer {
+  display: flex;
+  justify-content: center;
+}
+
+/* --- Den samlede oversikten: filtrene og linjene --------------------------------------- */
+
+.kalenderhistorikk__filtre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--rom-3);
+  padding-block-end: var(--rom-4);
+  border-block-end: var(--kant) solid var(--linje);
+}
+
+/* Valgene deler bredden likt; de to tidsrommene får plass til begge datoene på én linje der det er rom. */
+.kalenderhistorikk__filtre > .felt {
+  flex: 1 1 11rem;
+  min-inline-size: 0;
+}
+
+.kalenderhistorikk__filtergruppe {
+  display: flex;
+  flex: 1 1 26rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kalenderhistorikk__filtergruppe legend {
+  inline-size: 100%;
+  margin-block-end: var(--rom-2);
+  padding: 0;
+}
+
+.kalenderhistorikk__linjer {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--tekst-ui);
+}
+
+.kalenderhistorikk__linjer strong {
+  font-weight: var(--vekt-halvfet);
+}
+
+.kalenderhistorikk__fra {
+  color: var(--blekk-dempet);
+}
+
+.kalenderhistorikk__gjelder::before {
+  content: ' · ';
+}
+
+li.kalenderhistorikk__gjelder::before {
+  content: none;
+}
+
+/* --- Forhåndsvisningen av en gjenoppretting ------------------------------------------- */
+
+.gjenoppretting {
+  gap: var(--rom-3);
+}
+
+.gjenoppretting__endring {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-1) var(--rom-2);
+  font-size: var(--tekst-seksjon, 1.125rem);
+}
+
+.gjenoppretting__tilstand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.gjenoppretting__tilstand strong {
+  font-weight: var(--vekt-halvfet);
+}
+
+.gjenoppretting__pil {
+  color: var(--blekk-dempet);
+}
+
+.gjenoppretting__detalj {
+  color: var(--blekk-dempet);
+}
+
+.gjenoppretting__merknad {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.gjenoppretting__valg {
+  gap: 0;
+}
+
+.gjenoppretting__valg label {
+  cursor: pointer;
+}
+
+.gjenoppretting__konflikt {
+  display: grid;
+  gap: var(--rom-2);
+  padding: var(--rom-3);
+  border-radius: var(--runding-felt);
+  background: var(--flate-hevet);
+}
+
+.gjenoppretting__konsekvenser {
+  display: grid;
+  gap: var(--rom-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gjenoppretting__foreldet {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  padding: var(--rom-2) var(--rom-3);
+  border-radius: var(--runding-felt);
+  background: var(--flate-hevet);
+  font-weight: var(--vekt-halvfet);
+}
+
+.gjenoppretting__fot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--rom-3);
+}

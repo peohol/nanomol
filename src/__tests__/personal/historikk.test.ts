@@ -9,7 +9,21 @@
  * historikken. Gjenopprettingen mot databasen er prøvd i
  * endringshistorikk.db.test.ts.
  */
-import { GRUPPERINGSTID_MS, hendelser, lesHistorikk, oversikt, oversiktsstatuser, type Celletilstand, type Loggrad, type Registreringsdata } from '@delt/personal/historikk'
+import {
+  GRUPPERINGSTID_MS,
+  aktuelleOmfang,
+  erEldste,
+  gjenopprettingsomfang,
+  hendelser,
+  lesHistorikk,
+  oversikt,
+  oversiktsstatuser,
+  samletHistorikk,
+  type Celletilstand,
+  type Historikkdata,
+  type Loggrad,
+  type Registreringsdata,
+} from '@delt/personal/historikk'
 import { describe, expect, it } from 'vitest'
 
 const M = 'medarbeider-1'
@@ -49,7 +63,7 @@ function historikk(rader: Loggrad[], ekstra: Partial<Registreringsdata> = {}) {
   }
   const h = lesHistorikk(data, { fridag: () => false })
   const versjoner = h.versjoner(DAG)
-  return { data, versjoner, hendelser: hendelser(versjoner) }
+  return { h, data, versjoner, hendelser: hendelser(versjoner) }
 }
 const kort = (r: { status: string; dager: { merknad?: string }[] } | null) => (r ? `${r.status}${r.dager[0]?.merknad ? ` [${r.dager[0].merknad}]` : ''}` : 'ingen')
 
@@ -215,5 +229,69 @@ describe('den samlede oversikten (#957 §4)', () => {
       ['publisering', 'endret', null, 0],
       ['manuell', 'opprettet', null, 0],
     ])
+  })
+})
+
+describe('hva som kan gjenopprettes (#957 §5–7 og §11)', () => {
+  const UKE = ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15']
+  const I_DAG = '2027-01-04'
+  // Ferie hele uka lagt inn i én handling; en time senere er torsdagen og fredagen fjernet.
+  const forkortet = () => historikk([...UKE.map((dato) => rad('08:00:00', undefined, s('ferie'), { dato })), ...UKE.slice(3).map((dato) => rad('09:00:00', s('ferie'), undefined, { dato }))])
+
+  it('tilbyr bare omfang som endrer noe: en dag som står som den gjorde, kan ikke gjenopprettes for seg', () => {
+    const { h } = forkortet()
+    // Mandagen har Ferie nå som da; det er perioden som er forkortet.
+    const man = h.versjoner(UKE[0]!)
+    expect(man.map((v) => (v.registrering ? `${v.registrering.fra}–${v.registrering.til}` : 'ingen'))).toEqual(['2027-01-11–2027-01-13', '2027-01-11–2027-01-15', 'ingen'])
+    expect(gjenopprettingsomfang(man, 1, UKE[0]!, I_DAG)).toEqual(['dag', 'periode'])
+    expect(aktuelleOmfang(h, man, 1, UKE[0]!, I_DAG)).toEqual(['periode'])
+    // Torsdagen er tom nå: både dagen og hele perioden gir mening.
+    const tor = h.versjoner(UKE[3]!)
+    expect(aktuelleOmfang(h, tor, 1, UKE[3]!, I_DAG)).toEqual(['dag', 'periode'])
+    // Slik det står nå, er aldri noe å gjenopprette.
+    expect(aktuelleOmfang(h, man, 0, UKE[0]!, I_DAG)).toEqual([])
+  })
+
+  it('gjenoppretter bare dagen fra tilstanden før den eldste endringen som er oppbevart: perioden den hørte til, er ikke kjent', () => {
+    // Ferien sto der før den eldste raden; hele uka ble fjernet i én handling.
+    const eldst = historikk(UKE.map((dato) => rad('09:00:00', s('ferie'), undefined, { dato })))
+    expect(eldst.versjoner.map((v) => [erEldste(v), v.registrering?.dager.length ?? 0])).toEqual([
+      [false, 0],
+      [true, 5],
+    ])
+    expect(gjenopprettingsomfang(eldst.versjoner, 1, DAG, I_DAG)).toEqual(['dag'])
+    expect(aktuelleOmfang(eldst.h, eldst.versjoner, 1, DAG, I_DAG)).toEqual(['dag'])
+    // Den samme uka lagt inn i en handling som er oppbevart: hele perioden kan gjenopprettes.
+    const kjent = historikk([...UKE.map((dato) => rad('08:00:00', undefined, s('ferie'), { dato })), ...UKE.map((dato) => rad('09:00:00', s('ferie'), undefined, { dato }))])
+    expect(kjent.versjoner.map((v) => erEldste(v))).toEqual([false, false, true])
+    expect(aktuelleOmfang(kjent.h, kjent.versjoner, 1, DAG, I_DAG)).toEqual(['dag', 'periode'])
+  })
+})
+
+describe('flere sider av ett søk som én historikk (#957 §4)', () => {
+  it('tar hver rad én gang og samler aktørene, så en hendelse over sidegrensen blir én', () => {
+    const felles = { serier: [], publiseringer: [], gjenopprettinger: [] }
+    const a = rad('09:00:00', undefined, s('ferie'), { aktor: 1 })
+    const b = rad('09:00:30', s('ferie'), s('ferie', 'Halv dag'), { aktor: 0 })
+    const c = rad('11:00:00', undefined, s('hjemmekontor'), { medarbeider: N, aktor: 1 })
+    // Den nyeste siden først; aktørene står i ulik rekkefølge i de to svarene, og raden b er med i begge.
+    const nyest: Historikkdata = { ...felles, rader: [c, b], aktorer: [{ medarbeider: M }, { medarbeider: N, rolle: 'planner' }], gjenopprettinger: [{ medarbeider: M, kl: kl('12:00:00'), omfang: 'dag', fra: DAG, tilstand: kl('09:00:00') }] }
+    const eldre: Historikkdata = { ...felles, rader: [b, a].map((r) => ({ ...r, aktor: 1 - r.aktor! })), aktorer: [{ medarbeider: N, rolle: 'planner' }, { medarbeider: M }], gjenopprettinger: [...nyest.gjenopprettinger] }
+    // I den eldre siden peker a på aktør 0 (N) og b på aktør 1 (M): de samme personene som i den nyeste.
+    const samlet = samletHistorikk([nyest, eldre])
+    expect(samlet.aktorer).toEqual([{ medarbeider: M }, { medarbeider: N, rolle: 'planner' }])
+    expect(samlet.rader.map((r) => [r.id, r.aktor])).toEqual([
+      [c.id, 1],
+      [b.id, 0],
+      [a.id, 1],
+    ])
+    expect(samlet.gjenopprettinger).toHaveLength(1)
+    // a og b er av to ulike personer: to hendelser. Var b talt to ganger, ville den stått dobbelt.
+    expect(oversikt(samlet).map((x) => [x.medarbeider, x.aktor, x.handlinger])).toEqual([
+      [N, 1, 1],
+      [M, 0, 1],
+      [M, 1, 1],
+    ])
+    expect(samletHistorikk([])).toEqual({ rader: [], aktorer: [], ...felles })
   })
 })

@@ -520,8 +520,11 @@ function Netto({ n }: { n: number }) {
 /** Grunnen uten datoen foran (regelbruddene fra domenet begynner med «01.01.2027: »); datoene står samlet under. */
 const utenDato = (grunn: string) => grunn.replace(/^\d{2}\.\d{2}\.\d{4}:\s*/, '')
 
-/** Sperrene, én linje per grunn med datoene samlet, så tre helgedager ikke blir tre like linjer. */
-function Sperret({ plan, iDag }: { plan: Periodeplan; iDag: IsoDate }) {
+/**
+ * Sperrene, én linje per grunn med datoene samlet, så tre helgedager ikke blir tre like linjer. Også i
+ * forhåndsvisningen av en gjenoppretting (#957).
+ */
+export function Sperret({ plan, iDag }: { plan: Pick<Periodeplan, 'sperret'>; iDag: IsoDate }) {
   const grupper = new Map<string, { grunn: string; hva: string; datoer: IsoDate[] }>()
   for (const s of plan.sperret) {
     const grunn = s.dato ? utenDato(s.grunn) : s.grunn
