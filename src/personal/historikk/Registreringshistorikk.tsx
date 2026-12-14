@@ -243,7 +243,12 @@ function Rad({ versjon, hendelse, gjeldende, uendrede = 0, medarbeider, aktorer,
                     <span>
                       <strong>{t.tittel}</strong>
                       {t.detaljer.length ? ` · ${t.detaljer.join(' · ')}` : ''}
-                      {v.handling ? <span className="kalenderhistorikk__tid"> {opphavstid(v.handling.kl, g.tidssone)}</span> : null}
+                      {v.handling ? (
+                        <>
+                          {' '}
+                          <span className="kalenderhistorikk__tid">{opphavstid(v.handling.kl, g.tidssone)}</span>
+                        </>
+                      ) : null}
                     </span>
                     {n > 0 && kanGjenopprettes(v) ? (
                       <Knapp variant="subtle" onClick={() => onGjenopprett(v)} aria-label={`Gjenopprett ${t.tittel}`}>

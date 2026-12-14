@@ -1247,10 +1247,16 @@ før (K-KLA-8).
   senere har fått en annen status, er fjernet for seg eller har fått et annet
   klokkeslett eller en annen merknad, vises samlet, med «Behold nyere
   registreringer som unntak i perioden» forhåndsvalgt og «Erstatt nyere
-  registreringer» som det andre valget. En tom celle er ikke nødvendigvis en
-  urørt celle: en dag som er fjernet med vilje etter at perioden selv sist ble
-  endret, er en nyere endring. En vakt som nå står hos en kollega, tas bare
-  tilbake med «Bekreft overtakelse», som ellers (A-OVT-01).
+  registreringer» som det andre valget. Det gjelder også en dag som fortsatt
+  er med i perioden: med «Behold» står den i den gjenopprettede perioden med
+  klokkeslettet og merknaden den har nå. En dag er endret for seg når
+  endringen bare gjaldt enkeltdager i perioden (ikke starten, slutten,
+  statusen eller alle dagene), eller ble gjort mens dagen ikke var en del av
+  den. En tom celle er ikke nødvendigvis en urørt celle: en dag som er
+  fjernet for seg, er en nyere endring. Er slike enkeltdager det eneste som
+  skiller perioden fra tilstanden som gjenopprettes, er det dem som
+  gjenopprettes, og forhåndsvisningen sier hvilke. En vakt som nå står hos en
+  kollega, tas bare tilbake med «Bekreft overtakelse», som ellers (A-OVT-01).
 - **Det som ikke gjenopprettes.** Administrativt vaktfritak er aldri en del av
   en tilstand; det gis og fjernes i statusboblen. En status som kom fra en
   felles aktivitet, gjenopprettes som en vanlig status, og en status dagen nå
@@ -1339,7 +1345,7 @@ tidslinjens del av #897.
 | K-DAT-6 | Tidslinjen for 30 medarbeidere hentes på under ett sekund i produksjonslik database (vinduet; det som kommer til ved rulling, hentes på forhånd) |
 | K-HIS-1 | Historikken for en registrering viser tilstandene nyest først med hvem, når og hva slags (manuell, automatisk, publisering, tilbaketrekking, gjenoppretting, vakt mellom medarbeidere), også for en tom celle. Grupperingen følger regelen over, prøvd mot bestillingens eksempel og ved to-minuttersgrensen |
 | K-HIS-2 | En gjenoppretting endrer bare det valgte omfanget, lagres som én validert periodeendring og angres og gjøres om som ett steg; uten tilstanden i historikken, for en annen medarbeider eller mot en endret kalender lagres ingenting |
-| K-HIS-3 | Perioder gjenopprettes som én sammenhengende registrering (forkortet, forlenget, flyttet, annen status, unntak, ubestemt tid, før i dag), uten duplikater; nyere registreringer i perioden beholdes som unntak med mindre brukeren velger å erstatte dem |
+| K-HIS-3 | Perioder gjenopprettes som én sammenhengende registrering (forkortet, forlenget, flyttet, annen status, unntak, ubestemt tid, før i dag), uten duplikater; nyere registreringer i perioden, også en nyere merknad eller et nyere klokkeslett på en dag som fortsatt er med, beholdes med mindre brukeren velger å erstatte dem |
 | K-HIS-4 | Gjentakende statuser gjenopprettes per forekomst, fra en dato eller i sin helhet, med regelen og unntakene de hadde; en gjentakelse uten slutt gir aldri en ubegrenset liste |
 | K-HIS-5 | En vakt som står hos en annen, tas aldri tilbake uten uttrykkelig bekreftelse, verken i klienten eller på serveren |
 | K-HIS-6 | Bare lokale administratorer og vaktplanansvarlige i fagmiljøet får historikken og gjenopprettingen; ingenting lekker mellom fagmiljøer; svarene er like med og uten fritak for den som ikke kan gi fritak |

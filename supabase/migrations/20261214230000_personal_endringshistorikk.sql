@@ -467,7 +467,8 @@ grant execute on function public.personal_endringshistorikk(uuid, jsonb) to auth
 -- gjenoppretting og av hvilken tilstand. Alt i én transaksjon, eller ingenting.
 -- `gjenoppretting`: `{medarbeider, omfang, fra, til?, tilstand_kl, tilstand_foer?}`.
 -- Endringene må gjelde medarbeideren, og tilstanden må finnes i historikken
--- (et tidspunkt i endringsloggen eller i revisjonene av medarbeiderens serier).
+-- slik rollen ser den (et tidspunkt i endringsloggen, lest gjennom den samme
+-- skjermingen som historikken, eller i revisjonene av medarbeiderens serier).
 --
 -- En endring kan ha `tomme` ved siden av `endring` og `valg`: datoene i en
 -- periode som skal stå uten registrering (et unntak perioden hadde, eller en
@@ -485,6 +486,7 @@ as $$
 declare
   f constant uuid := personal_gjenopprett.fagmiljo;
   r constant text := personal.krev_skrivetilgang(f, 'editCalendar');
+  med_fritak constant boolean := personal.kan(r, 'manageExemption');
   g constant jsonb := personal_gjenopprett.gjenoppretting;
   m uuid;
   g_omfang text;
@@ -535,7 +537,7 @@ begin
     raise exception 'Gjenopprettingen har feil form.' using errcode = '22023';
   end if;
   if g_tilstand > now() or not (
-    exists (select 1 from personal.endringer e where e.fagmiljo_id = f and e.medarbeider_id = m and e.kl = g_tilstand)
+    exists (select 1 from personal.synlige_endringer(f, med_fritak) e where e.medarbeider_id = m and e.kl = g_tilstand)
     or exists (
       select 1 from personal.statusserier s join personal.statusseriehistorikk h on h.serie_id = s.id
       where s.fagmiljo_id = f and s.medarbeider_id = m and h.kl = g_tilstand

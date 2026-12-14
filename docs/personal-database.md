@@ -563,8 +563,10 @@ periodeendring.
   `personal.gjenopprettinger` i den samme transaksjonen. `gjenoppretting` er
   `{medarbeider, omfang, fra, til?, tilstand_kl, tilstand_foer?}`: alle
   endringene må gjelde den medarbeideren, og `tilstand_kl` må være et
-  tidspunkt i endringsloggen eller i revisjonene av medarbeiderens serier
-  (ellers `22023`). En endring kan ha `tomme`: datoene i en periode som skal
+  tidspunkt i endringsloggen slik rollen ser den (gjennom
+  `personal.synlige_endringer`, så en endring av bare fritaket ikke kan
+  brukes av den som ikke kan gi fritak) eller i revisjonene av
+  medarbeiderens serier (ellers `22023`). En endring kan ha `tomme`: datoene i en periode som skal
   stå uten registrering (et unntak perioden hadde, eller en nyere sletting
   som beholdes). En ny serie fyller de ledige dagene, så forekomstene på de
   datoene fjernes igjen som vanlige endringer av kalenderen og blir unntak i

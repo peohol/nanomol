@@ -15,7 +15,7 @@
  */
 import { useId, useMemo, useState } from 'react'
 import { aktuelleOmfang, flereDager, gjenoppretting, type Gjenopprettingsforslag, type Gjenopprettingsomfang, type Registrering, type Registreringshistorikk, type Versjon } from '@delt/personal/historikk'
-import type { Periodeplan, Periodevalg } from '@delt/personal/periodeplan'
+import { planenErUendret, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { entryAt } from '@delt/personal/rules'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { MODALLAGTITTEL, Modallag } from '../../components/Modallag'
@@ -47,6 +47,7 @@ export interface GjenopprettingProps {
 const STAAR_SLIK = 'Kalenderen står allerede slik.'
 const UTEN_OPPLYSNINGER = 'uten klokkeslett og merknad'
 const UTEN_PERIODEENDRINGER = 'Gjenoppretting er ikke slått på i dette fagmiljøet ennå.'
+const INGENTING_IGJEN = 'Når de nyere registreringene beholdes, er det ingenting å gjenopprette. Velg «Erstatt nyere registreringer» for å gjenopprette også disse dagene.'
 
 /** En dag med noe nyere enn det som gjenopprettes: en annen status, eller dagen er fjernet eller endret for seg. */
 interface Konfliktlinje {
@@ -126,7 +127,9 @@ export function Gjenoppretting({ h, versjoner, k, dato, foreldet, onAvbryt, onLa
   const naadetaljer = naaDag && naa ? registreringstekst({ status: naa.status, fra: dato, til: dato, dager: [naaDag], unntak: [] }, g).detaljer : null
   const kladdUt = plan?.endringer.flatMap((e) => e.kladdUt) ?? []
   const antallKonflikter = konflikter.reduce((n, l) => n + l.datoer.length, 0)
-  const klar = kan && !!plan && (steg === null || steg === 'overtakelse') && !lagrer
+  // Med alt det nyere beholdt kan det hende ingenting står igjen å gjenopprette: da sier forhåndsvisningen det.
+  const ingentingIgjen = !!planer?.spor && andre === 'behold' && !!plan && steg === null && planenErUendret(plan)
+  const klar = kan && !!plan && (steg === null || steg === 'overtakelse') && !lagrer && !ingentingIgjen
 
   const utfor = async (ekstra: Periodevalg = {}) => {
     const op = forslag.operasjon
@@ -252,6 +255,11 @@ export function Gjenoppretting({ h, versjoner, k, dato, foreldet, onAvbryt, onLa
                       Erstatt nyere registreringer
                     </label>
                   </fieldset>
+                  {ingentingIgjen ? (
+                    <p className="gjenoppretting__merknad" role="status">
+                      {INGENTING_IGJEN}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
               <Konsekvenser forslag={forslag} opprinnelig={versjoner[k]?.registrering ?? null} plan={plan} dato={dato} statusnavn={statusnavn} g={g} />
@@ -303,6 +311,9 @@ function Tilstand({ def, tekst }: { def: StatusDefinition | undefined; tekst: st
   )
 }
 
+/** Setningen med punktum til slutt, uten to når den ender på en forkortet måned («4. des.»). */
+const setning = (tekst: string) => (tekst.endsWith('.') ? tekst : `${tekst}.`)
+
 /**
  * Det gjenopprettingen gjør med dagene, slik planen har regnet det: hvilke
  * som får statusen (også der registreringen sto før den ble flyttet), hvilke
@@ -334,15 +345,15 @@ function Konsekvenser({
   if (smaa && berorte.size <= 1) {
     linjer.push(forslag.omfang === 'forekomst' ? 'Endringen gjelder bare denne forekomsten.' : 'Endringen gjelder bare denne dagen.')
   } else if (v) {
-    if (v.faar.length) linjer.push(`Får ${statusnavn ?? 'statusen'}: ${kortDatoliste(v.faar, g.iDag, g.fridag)}${forslag.maal?.apen ? ', og videre inntil videre' : ''}.`)
-    if (v.endres.length) linjer.push(`Får klokkeslettet og merknaden fra da: ${kortDatoliste(v.endres, g.iDag, g.fridag)}.`)
+    if (v.faar.length) linjer.push(setning(`Får ${statusnavn ?? 'statusen'}: ${kortDatoliste(v.faar, g.iDag, g.fridag)}${forslag.maal?.apen ? ', og videre inntil videre' : ''}`))
+    if (v.endres.length) linjer.push(setning(`Får klokkeslettet og merknaden fra da: ${kortDatoliste(v.endres, g.iDag, g.fridag)}`))
     // Det som er kommet til etter versjonen, står for seg (under): dagene nevnes én gang.
     const senere = new Set(forslag.fjernes)
     const mister = v.mister.filter((d) => !senere.has(d))
-    if (mister.length) linjer.push(`Blir uten registrering: ${kortDatoliste(mister, g.iDag, g.fridag)}.`)
+    if (mister.length) linjer.push(setning(`Blir uten registrering: ${kortDatoliste(mister, g.iDag, g.fridag)}`))
   }
   // Det som er kommet til etter versjonen, forsvinner aldri uten at det står her.
-  if (forslag.fjernes.length) linjer.push(`Dagene som er lagt til eller flyttet hit senere, blir uten registrering: ${kortDatoliste(forslag.fjernes, g.iDag, g.fridag)}.`)
+  if (forslag.fjernes.length) linjer.push(setning(`Dagene som er lagt til eller flyttet hit senere, blir uten registrering: ${kortDatoliste(forslag.fjernes, g.iDag, g.fridag)}`))
   // Tilknytningen: dagen eller forekomsten hører til perioden eller gjentakelsen igjen når det fortsatt er mulig;
   // ellers står konsekvensen her før bekreftelsen (#957 §5). Før i dag er hver dag en registrering for seg.
   if (smaa && en && forslag.maal && dato >= g.iDag) {

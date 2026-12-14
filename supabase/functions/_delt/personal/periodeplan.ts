@@ -126,8 +126,10 @@ export interface Gjenopprettingsdag {
  *   en serie (`serie`) skrives serien om; ellers fjernes `fjernes`, og med en
  *   annen status erstattes den uten valget `andre` (den er registreringen selv).
  * - `nyere`: dagene som er endret for seg etter versjonen (fjernet, eller med
- *   et annet innhold): med valget `andre` = `behold` står de som de er.
- *   Dager med en annen status finner planen selv (`andre`).
+ *   et annet innhold): med valget `andre` = `behold` står de som de er, også
+ *   en dag som fortsatt er med i perioden (den beholder klokkeslettet og
+ *   merknaden den har nå). Dager med en annen status finner planen selv
+ *   (`andre`).
  * - `gjentakelse`: en vanlig gjentakelse. Med `til` knyttes forekomstene i
  *   `dager` til gjentakelsen igjen (unntakene for datoene fjernes); uten
  *   gjelder delene og unntakene (slik de sto) fra `fra`, og det som gjaldt
@@ -452,8 +454,11 @@ interface Tolkning {
   bytte?: { status: string; fra: IsoDate; til?: IsoDate; serie?: { s: Statusserie; deler: Seriedel[]; unntak: Pick<Serieunntak, 'dato' | 'art'>[] } };
   /** Datoene den nye serien ikke skal få (unntakene i perioden som byttes): de blir unntak i den. */
   utelat?: IsoDate[];
-  /** En gjenoppretting (#957): innholdet fra versjonen gjelder, og dagene med nyere endringer er et valg. */
-  gjenoppretter?: { nyere: ReadonlySet<IsoDate> };
+  /**
+   * En gjenoppretting (#957): innholdet fra versjonen gjelder, og dagene med nyere endringer er et valg. `staar`:
+   * dagene av dem serien selv har og beholder med innholdet de har nå når valget er «Behold».
+   */
+  gjenoppretter?: { nyere: ReadonlySet<IsoDate>; staar?: ReadonlySet<IsoDate> };
 }
 
 const medarbeiderAv = (op: Enkeltoperasjon) => (op.art === 'sett' || op.art === 'gjenopprett' ? op.medarbeider : op.periode.medarbeider);
@@ -500,12 +505,12 @@ function forekomsterI(deler: readonly Seriedel[], fra: IsoDate, til: IsoDate): I
   });
 }
 
-function tolk(g: Periodegrunnlag, op: Enkeltoperasjon): Tolkning {
+function tolk(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): Tolkning {
   const { state, today } = g;
   const medarbeider = medarbeiderAv(op);
   const status = statusAv(op);
   const sperret: Periodesperre[] = [];
-  if (op.art === 'gjenopprett') return tolkGjenoppretting(g, op, sperret);
+  if (op.art === 'gjenopprett') return tolkGjenoppretting(g, op, sperret, valg.andre === 'behold');
   const rules = rulesForDate(state, op.art === 'sett' ? op.fra : op.periode.fra, today);
   const t = (x: Omit<Tolkning, 'medarbeider' | 'status' | 'sperret' | 'redigering' | 'nytt'> & Partial<Pick<Tolkning, 'redigering' | 'nytt'>>): Tolkning => ({
     medarbeider,
@@ -874,7 +879,7 @@ function utenSkjoter(deler: readonly Seriedel[]): Seriedel[] {
  *    har flere dager fra i dag eller ubestemt slutt, ellers registreringer
  *    dag for dag (også alt før i dag, og vakter).
  */
-function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sperret: Periodesperre[]): Tolkning {
+function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sperret: Periodesperre[], behold: boolean): Tolkning {
   const { state, today } = g;
   const M = op.medarbeider;
   const S = op.status;
@@ -956,8 +961,10 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
     if (apen && !ubestemtTid(rules, S)) sperret.push(ubestemtSperre);
     const gamle = serieceller(s.id, today);
     const beholdes = (d: IsoDate) => gamle.has(d) && !fjernes.has(d);
+    // Med «Behold» står en dag serien har, som er endret for seg etter versjonen, i serien med innholdet den har nå.
+    const staar = new Set(behold ? [...base.gjenoppretter.nyere].filter(beholdes) : []);
     const innholdPaa = (d: IsoDate): Innhold | undefined => {
-      const m = dager.get(d);
+      const m = staar.has(d) ? undefined : dager.get(d);
       return m ? utenLaas(m) : beholdes(d) ? innholdAv(gamle.get(d)!) : undefined;
     };
     const vindusdager = eachDay(forste, minst(nyTil, h));
@@ -990,6 +997,7 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
     const fra = begynt ? s.deler[0]!.fra : forste;
     return {
       ...base,
+      gjenoppretter: { ...base.gjenoppretter, staar },
       gamle,
       maal,
       resultat: { fra, ...(apen ? {} : { til: nyTil }) },
@@ -1100,7 +1108,7 @@ interface Etterlater {
 
 function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): { plan: Periodeplan } & Etterlater {
   const { state, today, role } = g;
-  const t = tolk(g, op);
+  const t = tolk(g, op, valg);
   const M = t.medarbeider;
   const S = t.status;
   const sperret = [...t.sperret];
@@ -1160,7 +1168,8 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
     if (gj?.nyere.has(d)) {
       nyere.push(d);
       if (andreValg === 'behold') {
-        if (serielag) utelat.push(d);
+        // Serien skriver ikke på dagen; en dag den selv har, står i den med innholdet den har nå.
+        if (serielag && !gj.staar?.has(d)) utelat.push(d);
         continue;
       }
     }

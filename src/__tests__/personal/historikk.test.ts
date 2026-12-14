@@ -12,7 +12,9 @@
 import {
   GRUPPERINGSTID_MS,
   aktuelleOmfang,
+  bareEnkeltdager,
   erEldste,
+  gjenoppretting,
   gjenopprettingsomfang,
   hendelser,
   lesHistorikk,
@@ -265,6 +267,66 @@ describe('hva som kan gjenopprettes (#957 §5–7 og §11)', () => {
     const kjent = historikk([...UKE.map((dato) => rad('08:00:00', undefined, s('ferie'), { dato })), ...UKE.map((dato) => rad('09:00:00', s('ferie'), undefined, { dato }))])
     expect(kjent.versjoner.map((v) => erEldste(v))).toEqual([false, false, true])
     expect(aktuelleOmfang(kjent.h, kjent.versjoner, 1, DAG, I_DAG)).toEqual(['dag', 'periode'])
+  })
+
+  describe('dager som er endret for seg etter versjonen (#957 §6, kontrollen av #958)', () => {
+    const [MAN, TIR, ONS] = UKE as [string, string, string]
+    const lagtInn = () => UKE.map((dato) => rad('08:00:00', undefined, s('ferie'), { dato }))
+    const forkortet = (tid: string, foer = s('ferie')) => UKE.slice(3).map((dato) => rad(tid, foer, undefined, { dato }))
+    /** En annen person gir dagen en merknad. */
+    const merket = (tid: string, dato: string, merknad = 'Fra kl. 12') => rad(tid, s('ferie'), s('ferie', merknad), { dato, aktor: 1 })
+    /** Dagene med nyere endringer når ferien mandag–fredag uten merknader gjenopprettes som hele perioden. */
+    const nyere = (rader: Loggrad[]) => {
+      const { h } = historikk(rader)
+      const versjoner = h.versjoner(MAN)
+      const k = versjoner.findIndex((v) => v.registrering?.dager.length === 5 && v.registrering.dager.every((d) => !d.merknad))
+      const f = gjenoppretting(h, versjoner, k, 'periode', MAN, I_DAG)
+      return { nyere: f.nyere, operasjon: f.operasjon }
+    }
+
+    it('er nyere endringer også når dagen fortsatt er med i perioden: merknaden kom etter at perioden ble forkortet', () => {
+      const f = nyere([...lagtInn(), ...forkortet('09:00:00'), merket('10:00:00', TIR)])
+      expect(f.nyere).toEqual([TIR])
+      expect(f.operasjon).toMatchObject({ art: 'gjenopprett', nyere: [TIR] })
+    })
+
+    it('er nyere endringer uansett rekkefølgen: merknaden kom før perioden ble forkortet', () => {
+      expect(nyere([...lagtInn(), merket('09:00:00', TIR), ...forkortet('10:00:00')]).nyere).toEqual([TIR])
+    })
+
+    it('samler flere dager som er endret hver for seg', () => {
+      const rader = [...lagtInn(), ...forkortet('09:00:00'), merket('10:00:00', TIR), rad('11:00:00', s('ferie'), { status: 'ferie', tid: { start: 480, end: 720 } }, { dato: ONS })]
+      expect(nyere(rader).nyere).toEqual([TIR, ONS])
+    })
+
+    it('er ikke nyere endringer når hele perioden fikk innholdet i én handling: det er perioden selv som er endret', () => {
+      const alle = [MAN, TIR, ONS].map((dato) => merket('10:00:00', dato, 'Hytta'))
+      expect(nyere([...lagtInn(), ...forkortet('09:00:00'), ...alle]).nyere).toEqual([])
+      // Heller ikke en enkeltdag som hele perioden senere er skrevet over.
+      const over = [MAN, TIR, ONS].map((dato) => rad('11:00:00', s('ferie', dato === TIR ? 'Fra kl. 12' : undefined), s('ferie', 'Hytta'), { dato }))
+      expect(nyere([...lagtInn(), ...forkortet('09:00:00'), merket('10:00:00', TIR), ...over]).nyere).toEqual([])
+    })
+
+    it('er det som gjenopprettes når enkeltdagene er det eneste som skiller', () => {
+      const f = nyere([...lagtInn(), merket('09:00:00', TIR)])
+      expect(f.nyere).toEqual([])
+      expect(f.operasjon).toMatchObject({ art: 'gjenopprett', dager: UKE.map((dato) => ({ dato })) })
+    })
+
+    it('skiller en endring av enkeltdager fra en endring av hele registreringen', () => {
+      const r = (dager: { dato: string; merknad?: string }[], til = dager.at(-1)!.dato) => ({ status: 'ferie', fra: dager[0]!.dato, til, dager, unntak: [] })
+      const uke = UKE.map((dato) => ({ dato }))
+      const medMerknad = uke.map((d) => (d.dato === TIR ? { ...d, merknad: 'Fra kl. 12' } : d))
+      // Et annet innhold på én dag, eller en dag tatt ut av perioden (et unntak): enkeltdager.
+      expect(bareEnkeltdager(r(uke), r(medMerknad))).toBe(true)
+      expect(bareEnkeltdager(r(uke), r(uke.filter((d) => d.dato !== TIR), UKE[4]!))).toBe(true)
+      // Alle dagene, en annen slutt, en annen status, ingen forskjell eller ingen registrering: ikke enkeltdager.
+      expect(bareEnkeltdager(r(uke), r(uke.map((d) => ({ ...d, merknad: 'Hytta' }))))).toBe(false)
+      expect(bareEnkeltdager(r(uke), r(medMerknad.slice(0, 3)))).toBe(false)
+      expect(bareEnkeltdager(r(uke), { ...r(medMerknad), status: 'avspasering' })).toBe(false)
+      expect(bareEnkeltdager(r(uke), r(uke))).toBe(false)
+      expect(bareEnkeltdager(r(uke), null)).toBe(false)
+    })
   })
 })
 

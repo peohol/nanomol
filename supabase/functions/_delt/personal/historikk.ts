@@ -185,17 +185,44 @@ const sammeDag = (a: Registreringsdag, b: Registreringsdag) => a.dato === b.dato
  */
 export function sammeRegistrering(a: Registrering | null, b: Registrering | null): boolean {
   if (!a || !b) return a === b;
-  if (a.status !== b.status || a.fra !== b.fra || !!a.apen !== !!b.apen || !!a.aktivitet !== !!b.aktivitet) return false;
   if (JSON.stringify(a.gjentakelse ?? null) !== JSON.stringify(b.gjentakelse ?? null)) return false;
+  const par = sammeRamme(a, b);
+  if (!par) return false;
+  const [x, y] = par;
+  return x.dager.length === y.dager.length && x.dager.every((d, i) => sammeDag(d, y.dager[i]!)) && x.unntak.join() === y.unntak.join();
+}
+
+type Innenfor = Pick<Registrering, 'dager' | 'unntak'>;
+
+/**
+ * Dagene og unntakene i to versjoner med den samme rammen (statusen, starten, slutten og opphavet), ellers `null`.
+ * To versjoner på ubestemt tid gis så langt begge er skrevet.
+ */
+function sammeRamme(a: Registrering, b: Registrering): [Innenfor, Innenfor] | null {
+  if (a.status !== b.status || a.fra !== b.fra || !!a.apen !== !!b.apen || !!a.aktivitet !== !!b.aktivitet) return null;
   const felles = a.apen ? (a.til < b.til ? a.til : b.til) : undefined;
-  if (!felles && a.til !== b.til) return false;
-  const til = (r: Registrering) => ({
+  if (!felles && a.til !== b.til) return null;
+  const til = (r: Registrering): Innenfor => ({
     dager: felles ? r.dager.filter((d) => d.dato <= felles) : r.dager,
     unntak: felles ? r.unntak.filter((d) => d <= felles) : r.unntak,
   });
-  const x = til(a);
-  const y = til(b);
-  return x.dager.length === y.dager.length && x.dager.every((d, i) => sammeDag(d, y.dager[i]!)) && x.unntak.join() === y.unntak.join();
+  return [til(a), til(b)];
+}
+
+/**
+ * Om forskjellen mellom to versjoner bare er enkeltdager: rammen og gjentakelsens regel er de samme, og noen, men
+ * ikke alle, dagene har et annet klokkeslett, en annen merknad eller lås, eller er tatt ut eller inn (et unntak i
+ * perioden). Da er det dagene som er endret for seg, ikke registreringen (#957 §6).
+ */
+export function bareEnkeltdager(a: Registrering | null, b: Registrering | null): boolean {
+  if (!a || !b) return false;
+  if (a.gjentakelse?.serie !== b.gjentakelse?.serie || JSON.stringify(a.gjentakelse?.deler ?? null) !== JSON.stringify(b.gjentakelse?.deler ?? null)) return false;
+  const par = sammeRamme(a, b);
+  if (!par) return false;
+  const [x, y] = par.map((r) => new Map(r.dager.map((d) => [d.dato, d] as const))) as [Map<IsoDate, Registreringsdag>, Map<IsoDate, Registreringsdag>];
+  const alle = new Set([...x.keys(), ...y.keys()]);
+  const endret = [...alle].filter((d) => !x.has(d) || !y.has(d) || !sammeInnhold(x.get(d)!, y.get(d)!)).length;
+  return endret > 0 && endret < alle.size;
 }
 
 /** Er registreringen flere dager (eller på ubestemt tid)? */
@@ -588,7 +615,11 @@ export interface Gjenopprettingsforslag {
   merke: Gjenopprettingsmerke;
   /** Dagene registreringen har nå som ikke var med (lagt til eller flyttet hit senere): de fjernes. */
   fjernes: IsoDate[];
-  /** Dagene med nyere endringer som ikke er en annen status (fjernet eller endret for seg senere). */
+  /**
+   * Dagene som er endret for seg etter versjonen uten å ha fått en annen status: fjernet, eller med et annet
+   * klokkeslett eller en annen merknad (også dager som fortsatt er med i registreringen). Tom når de er det eneste
+   * som skiller: da er det dem som gjenopprettes.
+   */
   nyere: IsoDate[];
   /** Dagene registreringen har nå med en annen status, som får den tidligere statusen tilbake. */
   erstattes: IsoDate[];
@@ -659,8 +690,11 @@ function grupper(datoer: readonly IsoDate[], alle: readonly IsoDate[]): { fra: I
  * - `periode`: registreringen blir slik den sto. Dagene den senere har fått
  *   (forlenget, flyttet) fjernes, unntatt dager som alt hadde statusen da (en
  *   annen registrering den senere er slått sammen med). Dager som senere er
- *   endret for seg (en annen status, eller fjernet eller endret etter at
- *   perioden selv ble endret), er nyere registreringer: planen spør.
+ *   endret for seg (en annen status, fjernet, eller med et annet klokkeslett
+ *   eller en annen merknad, også når de fortsatt er med i perioden), er
+ *   nyere registreringer: planen spør, og med «Behold» står de som de er.
+ *   Er slike enkeltdager det eneste som skiller, er det dem som
+ *   gjenopprettes.
  * - `forekomst`, `fremtidige`, `gjentakelse`: forekomsten knyttes til
  *   gjentakelsen igjen, eller regelen og unntakene settes tilbake fra datoen
  *   (fra i dag for hele gjentakelsen).
@@ -752,28 +786,41 @@ export function gjenoppretting(h: Registreringshistorikk, versjoner: readonly Ve
   // En periode på ubestemt tid fortsetter etter den siste dagen som var skrevet.
   const iMaal = (d: IsoDate) => maaldager.has(d) || (!!maal?.apen && d > maal.til);
   const naadatoer = (naa?.dager ?? []).map((d) => d.dato);
-  const naadager = new Set(naadatoer);
   const annen = !!naa && !!maal && naa.status !== maal.status;
   // En dag registreringen har nå, som ikke var med, men som alt hadde statusen da: en annen registrering den er slått sammen med.
   const beholdt = new Set(naadatoer.filter((d) => !iMaal(d) && h.tilstand(d, iT)?.status === naa!.status));
   const fjernes = naadatoer.filter((d) => !iMaal(d) && !beholdt.has(d));
   const erstattes = annen ? naadatoer.filter(iMaal) : [];
-  /** Er den siste endringen av dagen registreringens egen (dagen var en del av den før handlingen som endret den)? */
+  /**
+   * Er den siste endringen av dagen etter versjonen registreringens egen? Det er den når handlingen endret hele
+   * registreringen og dagen var med i den (før eller etter). Ellers er dagen endret for seg: handlingen endret bare
+   * enkeltdager i registreringen (`bareEnkeltdager`), eller den gjaldt ikke registreringen.
+   */
   const egenEndring = (d: IsoDate): boolean => {
     const etter = h.endretEtter(d, iT);
     const sist = etter[etter.length - 1];
     if (sist === undefined) return true;
     const x = versjoner.findIndex((y) => y.i === sist);
     if (x < 0 || x >= k) return false;
-    return !!versjoner[x + 1]?.registrering?.dager.some((y) => y.dato === d);
+    const foer = versjoner[x + 1]?.registrering ?? null;
+    const da = versjoner[x]!.registrering;
+    if (![foer, da].some((r) => r?.dager.some((y) => y.dato === d))) return false;
+    return !bareEnkeltdager(foer, da);
   };
-  const nyere = [...maaldager.keys()].filter((d) => {
-    if (naadager.has(d)) return false;
+  /** Står dagen nå med statusen og innholdet fra versjonen? */
+  const somDa = (d: IsoDate): boolean => {
     const c = h.tilstand(d, sisteI);
-    if (c && c.status !== maal!.status) return false; // En annen status: planen spør (`andre`).
-    if (c && sammeInnhold(c, maaldager.get(d)!)) return false;
-    return !egenEndring(d);
+    return !!c && c.status === maal!.status && sammeInnhold(c, maaldager.get(d)!);
+  };
+  // Dagene som er endret for seg etter versjonen: fjernet, eller med et annet klokkeslett eller en annen merknad,
+  // også når de fortsatt er en del av registreringen. En annen status finner planen selv (`andre`).
+  const forSeg = [...maaldager.keys()].filter((d) => {
+    const c = h.tilstand(d, sisteI);
+    return (!c || c.status === maal!.status) && !somDa(d) && !egenEndring(d);
   });
+  // Er de det eneste som skiller, er det dem som gjenopprettes: det er ikke noe annet å beholde dem i.
+  const annet = !naa || annen || !!maal?.apen !== !!naa.apen || fjernes.length > 0 || [...maaldager.keys()].some((d) => !forSeg.includes(d) && !somDa(d));
+  const nyere = annet ? forSeg : [];
 
   const ops: Enkeltoperasjon[] = [];
   const status = maal?.status ?? naa?.status ?? '';

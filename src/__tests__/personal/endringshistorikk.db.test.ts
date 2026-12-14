@@ -15,7 +15,7 @@
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { brodager } from '@delt/personal/forlop'
-import { gjenoppretting, gjenopprettingsomfang, hendelser, lesHistorikk, oversikt, type Gjenopprettingsforslag, type Gjenopprettingsomfang, type Versjon } from '@delt/personal/historikk'
+import { aktuelleOmfang, gjenoppretting, gjenopprettingsomfang, hendelser, lesHistorikk, oversikt, type Gjenopprettingsforslag, type Gjenopprettingsomfang, type Versjon } from '@delt/personal/historikk'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodereferanse, type Periodevalg } from '@delt/personal/periodeplan'
@@ -307,6 +307,110 @@ describe('perioder (#957 §6)', () => {
     await sett(A(), tor, null)
     await gjenopprett(A(), man, 1, 'periode', { andre: 'erstatt' })
     expect(await dager(A(), man, fre)).toEqual([man, tir, ons, tor, fre].map((d) => `${d} ferie`))
+  })
+
+  describe('en dag i perioden som er endret for seg etter versjonen (kontrollen av #958)', () => {
+    /** Ferie mandag–fredag som forkortes til onsdag; deretter endres tirsdagen for seg av medarbeideren selv. */
+    async function forkortetMedEndretTirsdag(ekstra: Record<string, unknown>) {
+      const dagene = uke(mandag(A()))
+      const [man, tir, ons, , fre] = dagene
+      await endre({ art: 'sett', medarbeider: A(), status: S_ID.vacation, fra: man, til: fre })
+      const [serie] = (await serier(A())).filter((s) => s.deler[0]!.fra === man)
+      await endre({ art: 'kanter', periode: { medarbeider: A(), status: S_ID.vacation, fra: man, til: fre, serie: serie!.id }, fra: man, til: ons })
+      await sett(A(), tir, S_ID.vacation, ekstra, 'vanligB')
+      const { versjoner } = await historikk(A(), ons)
+      expect(kort(versjoner)).toEqual([`ferie ${man}–${ons}`, `ferie ${man}–${ons}`, `ferie ${man}–${fre}`, 'ingen'])
+      return { dagene, serie: serie! }
+    }
+
+    it('samler en nyere merknad til valget, og «Behold» lar dagen stå med merknaden i den gjenopprettede perioden', async () => {
+      const { dagene, serie } = await forkortetMedEndretTirsdag({ merknad: 'Fra kl. 12' })
+      const [man, tir, ons, tor, fre] = dagene
+      const uten = await forslag(A(), ons, 2, 'periode')
+      expect(uten.f.nyere).toEqual([tir])
+      expect(uten.plan!.gjenoppretting!.nyere).toEqual([tir])
+      expect(uten.plan!.trengerValg).toEqual(['andre'])
+      expect(kanLagres(uten.plan!)).toBe(false)
+
+      const { plan } = await gjenopprett(A(), ons, 2, 'periode', { andre: 'behold' })
+      expect(plan.gjenoppretting).toMatchObject({ faar: [tor, fre], mister: [], endres: [], nyere: [tir] })
+      expect(await dager(A(), man, fre)).toEqual([`${man} ferie`, `${tir} ferie [Fra kl. 12]`, `${ons} ferie`, `${tor} ferie`, `${fre} ferie`])
+      // Én periode i den samme serien, også dagen som ble beholdt: serien har den med merknaden.
+      const etter = await serierI(A(), man, fre)
+      expect(etter.map((s) => s.id)).toEqual([serie.id])
+      expect(etter[0]!.deler.map((d) => [d.fra, d.til, d.merknad ?? null])).toEqual([[man, man, null], [tir, tir, 'Fra kl. 12'], [ons, fre, null]])
+      expect(unntakAv(etter[0]!)).toEqual([])
+      expect((await celler(man, fre)).filter((o) => o.medarbeider === A()).every((o) => o.serie === serie.id)).toBe(true)
+      const { versjoner } = await historikk(A(), tir)
+      expect(kort(versjoner)[0]).toBe(`ferie ${man}–${fre}`)
+    })
+
+    it('gir dagen klokkeslettet og merknaden fra versjonen med «Erstatt»', async () => {
+      const { dagene } = await forkortetMedEndretTirsdag({ tid: { start: 720, end: 900 } })
+      const [man, tir, ons, tor, fre] = dagene
+      expect((await forslag(A(), ons, 2, 'periode')).f.nyere).toEqual([tir])
+      const { plan } = await gjenopprett(A(), ons, 2, 'periode', { andre: 'erstatt' })
+      expect(plan.gjenoppretting).toMatchObject({ faar: [tor, fre], endres: [tir], nyere: [tir] })
+      expect((await celler(man, fre)).filter((o) => o.medarbeider === A()).map((o) => [o.dato, o.status, o.tid ?? null])).toEqual(dagene.map((d) => [d, S_ID.vacation, null]))
+    })
+
+    it('lar en dag som er fjernet for seg etter forkortingen, stå tom som unntak med «Behold», og fyller den med «Erstatt»', async () => {
+      const [man, tir, ons, tor, fre] = uke(mandag(A()))
+      await endre({ art: 'sett', medarbeider: A(), status: S_ID.vacation, fra: man, til: fre })
+      const serie = (await serieFra(A(), man))!
+      const periode = (til: string): Periodereferanse => ({ medarbeider: A(), status: S_ID.vacation, fra: man, til, serie: serie.id })
+      await endre({ art: 'kanter', periode: periode(fre), fra: man, til: tor })
+      await endre({ art: 'fjern', periode: periode(tor), fra: tir, til: tir })
+      const { versjoner } = await historikk(A(), man)
+      expect(kort(versjoner)).toEqual([`ferie ${man}–${tor}`, `ferie ${man}–${tor}`, `ferie ${man}–${fre}`, 'ingen'])
+      expect(versjoner[0]!.registrering!.unntak).toEqual([tir])
+
+      const uten = await forslag(A(), man, 2, 'periode')
+      expect(uten.f.nyere).toEqual([tir])
+      expect(uten.plan!.trengerValg).toEqual(['andre'])
+      const behold = await gjenopprett(A(), man, 2, 'periode', { andre: 'behold' })
+      expect(behold.plan.gjenoppretting).toMatchObject({ faar: [fre], mister: [], nyere: [tir] })
+      expect(await dager(A(), man, fre)).toEqual([man, ons, tor, fre].map((d) => `${d} ferie`))
+      const etter = await serierI(A(), man, fre)
+      expect(etter.map((x) => x.id)).toEqual([serie.id])
+      expect(unntakAv(etter[0]!)).toEqual([{ dato: tir, art: 'slettet' }])
+
+      // Nå er tirsdagen det eneste som skiller fra den første versjonen: da er det den som gjenopprettes, uten valg.
+      const igjen = await historikk(A(), man)
+      const k = igjen.versjoner.findIndex((v) => v.registrering?.dager.length === 5)
+      expect(k).toBeGreaterThan(0)
+      const alene = await forslag(A(), man, k, 'periode')
+      expect([alene.f.nyere, alene.plan!.trengerValg]).toEqual([[], []])
+      await gjenopprett(A(), man, k, 'periode')
+      expect(await dager(A(), man, fre)).toEqual([man, tir, ons, tor, fre].map((d) => `${d} ferie`))
+    })
+
+    it('gjenoppretter merknaden når den er det eneste som er endret: da er det ingenting annet å beholde den i', async () => {
+      const [man, tir, ons, , fre] = uke(mandag(A()))
+      await endre({ art: 'sett', medarbeider: A(), status: S_ID.vacation, fra: man, til: fre })
+      await sett(A(), tir, S_ID.vacation, { merknad: 'Fra kl. 12' }, 'vanligB')
+      const { h, versjoner } = await historikk(A(), ons)
+      expect(kort(versjoner)).toEqual([`ferie ${man}–${fre}`, `ferie ${man}–${fre}`, 'ingen'])
+      expect(aktuelleOmfang(h, versjoner, 1, ons, iDag)).toEqual(['periode'])
+      const uten = await forslag(A(), ons, 1, 'periode')
+      expect([uten.f.nyere, uten.plan!.trengerValg]).toEqual([[], []])
+      const { plan } = await gjenopprett(A(), ons, 1, 'periode')
+      expect(plan.gjenoppretting).toMatchObject({ faar: [], mister: [], endres: [tir] })
+      expect(await dager(A(), man, fre)).toEqual(uke(man).map((d) => `${d} ferie`))
+    })
+
+    it('verner en nyere merknad også i en periode før i dag, som er lagret dag for dag', async () => {
+      const [d1, d2, d3] = treDagerFor(5)
+      await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [p.S, JSON.stringify([d1, d2, d3].map((dato) => ({ medarbeider: F(), dato, revisjon: null, status: S_ID.vacation })))])
+      await sett(F(), d3, null)
+      await sett(F(), d1, S_ID.vacation, { merknad: 'Halv dag' })
+      const { versjoner } = await historikk(F(), d2)
+      expect(kort(versjoner)).toEqual([`ferie ${d1}–${d2}`, `ferie ${d1}–${d2}`, `ferie ${d1}–${d3}`, 'ingen'])
+      const uten = await forslag(F(), d2, 2, 'periode')
+      expect([uten.f.nyere, uten.plan!.trengerValg]).toEqual([[d1], ['andre']])
+      await gjenopprett(F(), d2, 2, 'periode', { andre: 'behold' })
+      expect(await dager(F(), d1, d3)).toEqual([`${d1} ferie [Halv dag]`, `${d2} ferie`, `${d3} ferie`])
+    })
   })
 
   it('setter en flyttet periode tilbake der den sto, uten at den blir stående begge steder', async () => {
@@ -654,6 +758,14 @@ describe('tilgang og skjerming (#957 §9)', () => {
     const planlegger = await forslag(H(), man, 1, 'dag')
     expect(planlegger.f.utenFritak).toBeUndefined()
     expect(JSON.stringify(planlegger.f)).not.toContain('fritak')
+    // Tidspunktet da bare fritaket ble endret, finnes ikke i historikken vaktplanansvarlig ser: det kan ikke
+    // brukes som henvisning, mens tilstanden fra historikken kan.
+    const fritakKl = admin.registrering.rader.at(-1)!.kl
+    const medHenvisning = (tilstand_kl: string) =>
+      p.feilkode('adminB', 'select public.personal_gjenopprett($1, $2, $3)', [p.S, JSON.stringify(planlegger.kall), JSON.stringify({ ...planlegger.f.merke, tilstand_kl })])
+    expect(fritakKl).not.toBe(planlegger.f.merke.tilstand_kl)
+    expect(await medHenvisning(fritakKl)).toBe('22023')
+    expect(await medHenvisning(planlegger.f.merke.tilstand_kl)).toBeNull()
   })
 
   it('leser endringsloggen gjennom indeksene (funksjonen som skjermer, legges rett inn i spørringen)', async () => {

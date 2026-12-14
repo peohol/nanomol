@@ -23,6 +23,7 @@ import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { endreStatusserie, lagreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
 import { angrestegFor, endreAlle, periodekall } from '../../personal/perioder/periodelagring'
 import { fjerneoperasjoner, type Utvalgsdel } from '../../personal/perioder/utvalg'
+import { ukefordeler } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({ p: null as null | import('./database').Personaldatabase, bruker: 'adminB' as string }))
@@ -39,15 +40,12 @@ const A = () => id('Alma Berg')
 const B = () => id('Maja Holte')
 const J = () => id('Jonas Vik')
 
-/** En mandag minst `n` dager frem der de `uker` neste ukene (standard to) er uten helligdager. */
-function mandag(n: number, uker = 2): string {
-  let d = addDays(iDag, n)
-  for (;;) {
-    while (weekdayIndex(d) !== 0) d = addDays(d, 1)
-    if (!Array.from({ length: 7 * uker }, (_, i) => addDays(d, i)).some((x) => holidaysForYear(Number(x.slice(0, 4))).has(x))) return d
-    d = addDays(d, 7)
-  }
-}
+/**
+ * En mandag minst `n` dager frem der de `uker` neste ukene (standard to) er uten helligdager. Ulike forskyvninger
+ * får aldri uker som overlapper (`ukefordeler`), så prøvene ikke møter hverandres registreringer.
+ */
+const ukene = ukefordeler(() => iDag)
+const mandag = ukene.mandag
 const uke = (man: string) => Array.from({ length: 5 }, (_, i) => addDays(man, i)) as [string, string, string, string, string]
 
 const endre = (endringer: object[]) => p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [p.S, JSON.stringify(endringer)])
@@ -302,7 +300,11 @@ describe('flere periodeendringer som ett steg (flervalget)', () => {
     }
     for (let d = addDays(iDag, n); ; d = addDays(d, 1)) {
       const dager = [0, 1, 2].map((i) => pluss(d, i))
-      if (Number(d.slice(8)) <= 28 && dager.every((x) => weekdayIndex(x) < 5 && !holidaysForYear(Number(x.slice(0, 4))).has(x))) return dager as [string, string, string]
+      if (Number(d.slice(8)) > 28 || !dager.every((x) => weekdayIndex(x) < 5 && !holidaysForYear(Number(x.slice(0, 4))).has(x))) continue
+      // Ikke i ukene en annen prøve har fått (medarbeideren er den samme), og ingen får disse dagene etterpå.
+      if (!ukene.ledige(dager)) continue
+      ukene.holdAv(dager)
+      return dager as [string, string, string]
     }
   }
   const enDag: { hva: string; n: number; regel: (start: string) => Gjentakelse; steg: number }[] = [

@@ -278,8 +278,13 @@ describe('historikken for en registrering (#957 §2 og §3)', () => {
     expect(tekst(ledd.querySelector('summary')!)).toBe('Vis de 2 endringene')
     const steg = [...ledd.querySelectorAll('ol > li')]
     expect(steg).toHaveLength(2)
-    expect(tekst(steg[0]!)).toMatch(/^Ferie 1\. des\. · Merknad: Fra kl\. 12 ?23\. nov\. 2026, 10:12$/)
-    expect(tekst(steg[1]!)).toMatch(/^Ferie 1\. des\. ?23\. nov\. 2026, 10:12Gjenopprett$/)
+    expect(tekst(steg[0]!)).toMatch(/^Ferie 1\. des\. · Merknad: Fra kl\. 12 23\. nov\. 2026, 10:12$/)
+    expect(tekst(steg[1]!)).toMatch(/^Ferie 1\. des\. 23\. nov\. 2026, 10:12Gjenopprett$/)
+    // Mellomrommet står foran tidspunktet, ikke inni det: skilletegnet «·» (fra stilarket) får luft på begge sider.
+    for (const li of steg) {
+      const tid = li.querySelector('.kalenderhistorikk__tid')!
+      expect([tid.previousSibling?.textContent, /^\d/.test(tid.textContent!)]).toEqual([' ', true])
+    }
     // Det Kari la inn selv, og utgangspunktet.
     expect(tekst(r[1]!)).toMatch(/^Hjemmekontor 1\. des\.Lagt inn av Kari Prøvesen selv23\. nov\. 2026, 09:00Gjenopprett$/)
     expect(tekst(r[2]!)).toBe('Ingen registreringFør den første endringen.Gjenopprett')
@@ -376,7 +381,8 @@ describe('forhåndsvisningen og gjenopprettingen (#957 §5, §6 og §10)', () =>
     expect(within(f).queryByRole('radio', { name: /^Gjenopprett / })).toBeNull()
     expect(tekst(f)).toMatch(/1 dag har nyere registreringer eller endringer som ikke er en del av det du gjenoppretter:3\. des\.Hjemmekontor/)
     expect((within(f).getByRole('radio', { name: 'Behold nyere registreringer som unntak i perioden' }) as HTMLInputElement).checked).toBe(true)
-    expect(tekst(f)).toMatch(/Får ferie: 4\. des\./)
+    // Ett punktum etter den forkortede måneden.
+    expect(tekst(f)).toMatch(/Får ferie: 4\. des\.(?!\.)/)
     await userEvent.click(within(f).getByRole('button', { name: 'Gjenopprett' }))
     await ferdig()
     expect(t.lagret[0]!.plan.valg).toMatchObject({ andre: 'behold' })
@@ -398,6 +404,64 @@ describe('forhåndsvisningen og gjenopprettingen (#957 §5, §6 og §10)', () =>
     await userEvent.click(within(h).getByRole('radio', { name: 'Erstatt nyere registreringer' }))
     await userEvent.click(within(h).getByRole('button', { name: 'Gjenopprett' }))
     await ferdig()
+    expect(t.lagret[0]!.plan.valg).toMatchObject({ andre: 'erstatt' })
+  })
+
+  it('en nyere merknad på en dag som fortsatt er i perioden, står blant de nyere endringene: «Behold» lar den stå, «Erstatt» gir dagen innholdet fra da', async () => {
+    // Ferie hele uka; torsdagen og fredagen fjernes en time senere, og så gir Ola tirsdagen en merknad.
+    const ferie = [
+      ...UKE.map((dato) => rad('08:00:00', undefined, s(S.vacation), { dato })),
+      ...[TOR, FRE].map((dato) => rad('09:00:00', s(S.vacation), undefined, { dato })),
+      rad('10:00:00', s(S.vacation), s(S.vacation, 'Fra kl. 12'), { dato: TIR, aktor: 1 }),
+    ]
+    /** Dagene planen skriver eller fjerner som celler, og dagene den nye serien ikke skal skrive på. */
+    const skrevet = () => {
+      const { plan } = t.lagret[0]!
+      return { celler: plan.endringer.flatMap((e) => e.celler.map((c) => [c.date, c.etter?.note ?? null])), utelat: plan.endringer.flatMap((e) => e.serier.flatMap((x) => x.utelat)) }
+    }
+    oppsett(ferie)
+    await apne(MAN)
+    await velg(/^Ferie 30\. nov\.–4\. des\./)
+    const f = vindu('Gjenopprett ferie 30. nov.–4. des.?')
+    expect(tekst(f)).toMatch(/1 dag har nyere registreringer eller endringer som ikke er en del av det du gjenoppretter:1\. des\.Klokkeslett eller merknad endret senere/)
+    expect((within(f).getByRole('radio', { name: 'Behold nyere registreringer som unntak i perioden' }) as HTMLInputElement).checked).toBe(true)
+    expect(tekst(f)).toMatch(/Får ferie: 3\.–4\. des\.(?!\.)/)
+    expect(tekst(f)).not.toMatch(/Får klokkeslettet og merknaden fra da/)
+    await userEvent.click(within(f).getByRole('button', { name: 'Gjenopprett' }))
+    await ferdig()
+    expect(t.lagret[0]!.plan.valg).toMatchObject({ andre: 'behold' })
+    // Tirsdagen røres ikke: den skrives ikke som celle, og serien skriver ikke på den.
+    expect(skrevet()).toEqual({ celler: [], utelat: [TIR] })
+    cleanup()
+
+    t.lagret = []
+    oppsett(ferie)
+    await apne(MAN)
+    await velg(/^Ferie 30\. nov\.–4\. des\./)
+    const g = vindu('Gjenopprett ferie 30. nov.–4. des.?')
+    await userEvent.click(within(g).getByRole('radio', { name: 'Erstatt nyere registreringer' }))
+    expect(tekst(g)).toMatch(/Får klokkeslettet og merknaden fra da: 1\. des\./)
+    await userEvent.click(within(g).getByRole('button', { name: 'Gjenopprett' }))
+    await ferdig()
+    expect(t.lagret[0]!.plan.valg).toMatchObject({ andre: 'erstatt' })
+    expect(skrevet()).toEqual({ celler: [[TIR, null]], utelat: [] })
+  })
+
+  it('sier fra når ingenting står igjen å gjenopprette med de nyere registreringene beholdt, og lagrer ikke før «Erstatt» er valgt', async () => {
+    // Ferie hele uka før denne (dag for dag, som alt før i dag); senere får onsdagen Hjemmekontor. Det er det eneste som skiller.
+    const FORRIGE = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'] as const
+    oppsett([...FORRIGE.map((dato) => rad('08:00:00', undefined, s(S.vacation), { dato })), rad('09:00:00', s(S.vacation), s(S.homeOffice), { dato: FORRIGE[2], aktor: 1 })])
+    await apne(FORRIGE[0])
+    await velg(/^Ferie 16\.–20\. nov\./)
+    const f = vindu('Gjenopprett ferie 16.–20. nov.?')
+    expect(tekst(f)).toMatch(/1 dag har nyere registreringer eller endringer som ikke er en del av det du gjenoppretter:18\. nov\.Hjemmekontor/)
+    expect(tekst(f)).toMatch(/Når de nyere registreringene beholdes, er det ingenting å gjenopprette\./)
+    expect((within(f).getByRole('button', { name: 'Gjenopprett' }) as HTMLButtonElement).disabled).toBe(true)
+    await userEvent.click(within(f).getByRole('radio', { name: 'Erstatt nyere registreringer' }))
+    expect(tekst(f)).not.toMatch(/ingenting å gjenopprette/)
+    await userEvent.click(within(f).getByRole('button', { name: 'Gjenopprett' }))
+    await ferdig()
+    expect(t.lagret).toHaveLength(1)
     expect(t.lagret[0]!.plan.valg).toMatchObject({ andre: 'erstatt' })
   })
 

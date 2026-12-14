@@ -115,7 +115,12 @@ føres inn her.
   fått nyere registreringer, står de samlet («3 dager har nyere
   registreringer eller endringer som ikke er en del av det du
   gjenoppretter») med «Behold nyere registreringer som unntak i perioden»
-  forhåndsvalgt og «Erstatt nyere registreringer» under. Følger for
+  forhåndsvalgt og «Erstatt nyere registreringer» under. Linjene sier hva
+  som er nyere: statusen dagen har fått, «Fjernet senere» eller «Klokkeslett
+  eller merknad endret senere». Står ingenting igjen å gjenopprette når de
+  beholdes, sier forhåndsvisningen det («Når de nyere registreringene
+  beholdes, er det ingenting å gjenopprette. …»), og «Gjenopprett» er ikke
+  tilgjengelig før «Erstatt nyere registreringer» er valgt. Følger for
   vaktdekningen, kladden og andre perioder står som korte linjer, som i
   konsekvensdialogen for perioder. Knappene er «Avbryt» og «Gjenopprett»;
   en vakt som står hos en annen, får det vanlige steget «Bekreft
