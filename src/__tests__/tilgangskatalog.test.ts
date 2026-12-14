@@ -112,6 +112,7 @@ describe('katalogvaktene', () => {
       'personal_sett_kvalifikasjoner(fagmiljo uuid, medarbeider uuid, statuser jsonb, forventet_revisjon bigint)',
       'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)',
       'personal_slett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date)',
+      'personal_statusopphav(fagmiljo uuid, medarbeider uuid, dato date)',
       'personal_statusserier(fagmiljo uuid)',
       'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)',
       'personal_velg_bort_aktivitet(fagmiljo uuid, forekomst text, dato date, alle boolean, bort boolean)',

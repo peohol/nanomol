@@ -35,6 +35,9 @@ const fake = vi.hoisted(() => ({
   utenfra: (_s: unknown) => {},
   /** Den felles periodeinngangen i flervalget (#900); `null`: ingen inngang, som før. */
   flyt: null as unknown,
+  /** Oppslagene av hvem som la inn en status (#955), og svaret. */
+  opphav: [] as string[],
+  opphavsvar: {} as unknown,
 }))
 
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
@@ -45,6 +48,13 @@ vi.mock('../../personal/kalender/Kalenderdata', async () => {
 vi.mock('../../personal/perioder/Periodeflyt', async (original) => ({
   ...(await original<object>()),
   usePeriodeflyt: () => fake.flyt ?? { apnePeriodeendring: () => Promise.resolve('avbrutt'), opptatt: false },
+}))
+vi.mock('../../personal/kalender/api', async (original) => ({
+  ...(await original<object>()),
+  hentStatusopphav: (fagmiljo: string, medarbeider: string, dato: string) => {
+    fake.opphav.push(`${fagmiljo} ${medarbeider} ${dato}`)
+    return Promise.resolve(fake.opphavsvar)
+  },
 }))
 vi.mock('../../personal/kalender/flytting/Flytting', () => ({
   useFlytting: () => ({ aktiv: null, start: (id: string) => fake.flyttet.push(id), avbryt: () => {} }),
@@ -72,6 +82,7 @@ beforeEach(() => {
   fake.flyttet = []
   fake.kast = null
   fake.flyt = null
+  fake.opphav = []
 })
 afterEach(cleanup)
 
@@ -815,5 +826,47 @@ describe('Møte og «Kan du ha vakt denne dagen?» (#878)', () => {
     await userEvent.click(valg('Vakt 1'))
     expect(status('f1')).toMatchObject({ statusId: S.duty1, note: 'Møte 12:00–14:00' })
     expect(status('f1')?.time).toBeUndefined()
+  })
+})
+
+describe('hvem som la inn statusen (#955)', () => {
+  const OPPHAV = 'Hvem la inn statusen?'
+  const medStatus = () => medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.homeOffice })
+
+  it('vises for planleggeren og medarbeideren selv, ikke for en annen kollega eller uten status', () => {
+    visBoble(medStatus())
+    expect(screen.getByRole('button', { name: OPPHAV })).toBeTruthy()
+    cleanup()
+    visBoble(medStatus(), { role: 'reader', meg: 'f1' })
+    expect(screen.getByRole('button', { name: OPPHAV })).toBeTruthy()
+    cleanup()
+    visBoble(medStatus(), { role: 'reader', meg: 'f2' })
+    expect(screen.queryByRole('button', { name: OPPHAV })).toBeNull()
+    cleanup()
+    visBoble(makeState())
+    expect(screen.queryByRole('button', { name: OPPHAV })).toBeNull()
+  })
+
+  it('henter opplysningene først når knappen brukes, og sier hvem og når', async () => {
+    fake.opphavsvar = {
+      lagtInn: { kl: '2026-03-02T08:15:00Z', slag: 'egen', medarbeider: 'f1' },
+      endret: { kl: '2026-03-03T13:40:00Z', slag: 'planlegger', medarbeider: 'f2', rolle: 'planner' },
+    }
+    visBoble(medStatus(), { role: 'reader', meg: 'f1' })
+    expect(fake.opphav).toEqual([])
+    const knapp = screen.getByRole('button', { name: OPPHAV })
+    await act(async () => fireEvent.click(knapp))
+    expect(fake.opphav).toEqual([`test f1 ${TUE}`])
+    const beskrivelse = document.getElementById(knapp.getAttribute('aria-describedby')!)!
+    expect(beskrivelse.textContent).toContain('Lagt innAv deg')
+    expect(beskrivelse.textContent).toContain('Sist endretAv Ola Testmann (vaktplanansvarlig)')
+    // Et nytt klikk henter ikke på nytt så lenge statusen er den samme.
+    await act(async () => fireEvent.click(knapp))
+    expect(fake.opphav).toHaveLength(1)
+    // En ny henting av kalenderen med det samme innholdet henter ikke på nytt; en endret status gjør det, med en gang.
+    await act(async () => fake.utenfra({ ...naa(), entries: naa().entries.map((e) => ({ ...e })) }))
+    expect(fake.opphav).toHaveLength(1)
+    await act(async () => fake.utenfra({ ...naa(), entries: naa().entries.map((e) => (e.personId === 'f1' ? { ...e, note: 'Ny merknad' } : e)) }))
+    expect(fake.opphav).toHaveLength(2)
   })
 })
