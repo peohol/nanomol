@@ -1232,8 +1232,18 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   statusen stopper tellingen). Funksjonen avgjør dag for dag og stopper ved
   første dag som avgjør, så et fredag/mandag-par koster noen få oppslag (en
   prøve i `perioder.db.test.ts` holder det). Dager imellom som bare er unntak
-  i serien, og direkte etterfølgende dager, binder som før. Ingenting ble
-  kjørt over dataene som sto: lagrede perioder er serier og binder som før.
+  i serien, og direkte etterfølgende dager, binder som før. Lagrede
+  perioder er serier og binder som før.
+- **Helgene som sto** (#953, `*_personal_helgene_etter_regelen.sql`): en
+  kontrollert datamigrasjon fjernet registreringene på lørdager og søndager
+  (ikke låste eller fra aktiviteter, bare med `periodsBridgeDaysOff`) der
+  ikke torsdag, fredag, mandag og tirsdag rundt helgen hadde den samme
+  statusen. Dagene etter den første fjernede helgen i en serie ble løsrevet
+  (som en serieoperasjon, så de fjernede dagene ikke ble unntak som bandt
+  dem sammen igjen), og `normaliser_perioder_kjerne` bygde periodene på
+  nytt. Den avbryter ved avvik: en serie uten slutt som ville miste en helg,
+  andre registreringer som er endret, nye registreringer på arbeidsdager,
+  helger som står igjen, eller en normalisering som ikke er ferdig.
 - **`personal.uttrykkelige_perioder`** (#951): én rad (medarbeider, status,
   fra, til) per periode brukeren har laget dag for dag over fridager
   (`uttrykkelig` i `personal_endre_perioder`). For vakter, som aldri er
