@@ -272,10 +272,14 @@ describe('historikken for en registrering (#957 §2 og §3)', () => {
     // Slik det står nå: Olas to endringer som én hendelse, med tiden for dem og uten «Gjenopprett».
     expect(tekst(r[0]!)).toMatch(/^Ferie 1\. des\.Slik det står nåMerknad: Fra kl\. 12Endret av deg23\. nov\. 2026, 10:12/)
     expect(r[0]!.querySelector(':scope > [data-gjenopprett-versjon]')).toBeNull()
-    // Mellomtilstanden (uten merknaden) står når hendelsen utvides, og kan gjenopprettes.
+    // Begge leddene står når hendelsen utvides, nyest først. Det nyeste er raden selv; mellomtilstanden (uten
+    // merknaden) kan gjenopprettes.
     const ledd = r[0]!.querySelector('details')!
     expect(tekst(ledd.querySelector('summary')!)).toBe('Vis de 2 endringene')
-    expect(tekst(ledd.querySelector('ol')!)).toMatch(/^Ferie 1\. des\.23\. nov\. 2026, 10:12Gjenopprett$/)
+    const steg = [...ledd.querySelectorAll('ol > li')]
+    expect(steg).toHaveLength(2)
+    expect(tekst(steg[0]!)).toMatch(/^Ferie 1\. des\. · Merknad: Fra kl\. 12 ?23\. nov\. 2026, 10:12$/)
+    expect(tekst(steg[1]!)).toMatch(/^Ferie 1\. des\. ?23\. nov\. 2026, 10:12Gjenopprett$/)
     // Det Kari la inn selv, og utgangspunktet.
     expect(tekst(r[1]!)).toMatch(/^Hjemmekontor 1\. des\.Lagt inn av Kari Prøvesen selv23\. nov\. 2026, 09:00Gjenopprett$/)
     expect(tekst(r[2]!)).toBe('Ingen registreringFør den første endringen.Gjenopprett')

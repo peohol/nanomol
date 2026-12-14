@@ -208,8 +208,9 @@ function Rad({ versjon, hendelse, gjeldende, uendrede = 0, medarbeider, aktorer,
   const siste = hendelse?.etter.handling
   const merke = siste ? hendelsesmerke(siste) : null
   const kan = !gjeldende && kanGjenopprettes(versjon)
-  // Leddene i en sammenslått hendelse, nyest først; det siste er tilstanden raden viser.
-  const mellom = hendelse && hendelse.ledd.length > 1 ? hendelse.ledd.slice(0, -1).reverse() : []
+  // Leddene i en sammenslått hendelse, nyest først. Det nyeste er tilstanden raden selv viser, så bare de
+  // tidligere leddene kan gjenopprettes herfra.
+  const ledd = hendelse && hendelse.ledd.length > 1 ? [...hendelse.ledd].reverse() : []
   const eldst = hendelse && siste ? null : eldstetekst(versjon, gjeldende, uendrede)
   return (
     <li className="kalenderhistorikk__rad kalenderhistorikk__rad--tilstand" data-gjeldende={gjeldende ? '' : undefined} data-tom={r ? undefined : ''}>
@@ -231,20 +232,20 @@ function Rad({ versjon, hendelse, gjeldende, uendrede = 0, medarbeider, aktorer,
         ) : null}
         {eldst ? <p className="kalenderhistorikk__handling">{eldst.tekst}</p> : null}
         {eldst?.forbehold ? <p className="kalenderhistorikk__forbehold">{eldst.forbehold}</p> : null}
-        {mellom.length ? (
+        {ledd.length ? (
           <details className="kalenderhistorikk__ledd">
-            <summary>Vis de {hendelse!.ledd.length} endringene</summary>
+            <summary>Vis de {ledd.length} endringene</summary>
             <ol>
-              {mellom.map((v) => {
+              {ledd.map((v, n) => {
                 const t = registreringstekst(v.registrering, g)
                 return (
                   <li key={nokkelAv(v)}>
                     <span>
                       <strong>{t.tittel}</strong>
                       {t.detaljer.length ? ` · ${t.detaljer.join(' · ')}` : ''}
-                      <span className="kalenderhistorikk__tid">{v.handling ? opphavstid(v.handling.kl, g.tidssone) : ''}</span>
+                      {v.handling ? <span className="kalenderhistorikk__tid"> {opphavstid(v.handling.kl, g.tidssone)}</span> : null}
                     </span>
-                    {kanGjenopprettes(v) ? (
+                    {n > 0 && kanGjenopprettes(v) ? (
                       <Knapp variant="subtle" onClick={() => onGjenopprett(v)} aria-label={`Gjenopprett ${t.tittel}`}>
                         Gjenopprett
                       </Knapp>

@@ -582,8 +582,10 @@ periodeendring.
   ([personal-oppbevaring.md](personal-oppbevaring.md) §3.1).
 - **Det eldste.** Tilstanden før den eldste raden som finnes, er `foer` i den
   raden. Den har ingen aktør og ingen tilknytning, og klienten tilbyr den
-  bare som dag. Revisjonene av en serie slettes med serien; cellene den skrev,
-  står i endringsloggen og vises som de sto.
+  bare som dag. Revisjonene av en serie står så lenge serien finnes, også
+  etter at brukeren har fjernet den (raden står uten deler), og ryddes først
+  etter oppbevaringstiden (`personal.rydd_statusserier`); cellene serien
+  skrev, står i endringsloggen og vises som de sto.
 - **Eldre klienter** merker ingenting: migrasjonen
   (`20261214230000_personal_endringshistorikk`) legger bare til to indekser,
   én tabell og nye funksjoner.

@@ -64,7 +64,8 @@ sql(`insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${san
 logg(`Sandkasse ${sandkasse}, uka fra ${dag(0)}`)
 
 const qa = qapunkter()
-const miljo = await apneTestmiljo()
+// Norsk nettleserspråk, så datofeltene i oversikten viser datoene som brukerne ser dem.
+const miljo = await apneTestmiljo({ sprak: 'nb' })
 
 const historikkknapp = (side: Side) => boble(side).getByRole('button', { name: 'Vis historikk' })
 const vindu = (side: Side) => side.getByRole('dialog', { name: 'Historikk', exact: true })
