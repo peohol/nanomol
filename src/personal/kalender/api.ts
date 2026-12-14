@@ -93,3 +93,42 @@ export const lesEndredeCeller = (svar: unknown): Endretcelle[] =>
 /** Endringene, lagret samlet eller ikke i det hele tatt; svaret er cellene etterpå. */
 export const endreKalender = (fagmiljo: string, endringer: readonly Endring[]): Promise<Endretcelle[]> =>
   kall('personal_endre_kalender', { fagmiljo, endringer }, lesEndredeCeller)
+
+/** Hva slags opphav en endring av en status har (`personal.opphavsrad`, #955). */
+export type Opphavsslag = 'egen' | 'planlegger' | 'fordeling' | 'aktivitet' | 'gjentakelse' | 'system' | 'ukjent'
+const OPPHAVSSLAG: readonly Opphavsslag[] = ['egen', 'planlegger', 'fordeling', 'aktivitet', 'gjentakelse', 'system', 'ukjent']
+
+/** Én endring i opphavet: når, hva slags, og hvem (medarbeideren, navnet og rollen i kalenderen da, når de er kjent). */
+export interface Opphavsrad {
+  kl: string
+  slag: Opphavsslag
+  medarbeider?: string
+  navn?: string
+  rolle?: 'localAdmin' | 'planner'
+}
+
+/** Hvem som la inn statusen og når, og den siste endringen etter det. Begge kan mangle (#955). */
+export interface Statusopphav {
+  lagtInn?: Opphavsrad
+  endret?: Opphavsrad
+}
+
+const lesOpphavsrad = (v: unknown): Opphavsrad | undefined => {
+  const o = objekt(v)
+  const kl = tekst(o.kl)
+  const slag = OPPHAVSSLAG.find((s) => s === o.slag)
+  if (!kl || !slag) return undefined
+  const medarbeider = tekst(o.medarbeider)
+  const navn = tekst(o.navn)
+  const rolle = o.rolle === 'localAdmin' || o.rolle === 'planner' ? o.rolle : undefined
+  return { kl, slag, ...(medarbeider ? { medarbeider } : {}), ...(navn ? { navn } : {}), ...(rolle ? { rolle } : {}) }
+}
+
+/** Opphavet til statusen medarbeideren har på dagen; bare for planleggerne og medarbeideren selv (`personal_statusopphav`). */
+export const hentStatusopphav = (fagmiljo: string, medarbeider: string, dato: IsoDate): Promise<Statusopphav> =>
+  kall('personal_statusopphav', { fagmiljo, medarbeider, dato }, (svar) => {
+    const o = objekt(svar)
+    const lagtInn = lesOpphavsrad(o.lagt_inn)
+    const endret = lesOpphavsrad(o.endret)
+    return { ...(lagtInn ? { lagtInn } : {}), ...(endret ? { endret } : {}) }
+  })

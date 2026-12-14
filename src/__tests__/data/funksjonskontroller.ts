@@ -286,6 +286,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)': 'personal',
   'personal_kalender(fagmiljo uuid, fra date, til date)': 'personal',
   'personal_historikk(fagmiljo uuid, fra date, til date)': 'personal',
+  // #955: hvem som la inn en status, for planleggerne og medarbeideren selv.
+  'personal_statusopphav(fagmiljo uuid, medarbeider uuid, dato date)': 'personal',
   'personal_endre_kalender(fagmiljo uuid, endringer jsonb)': 'personal',
   'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint)': 'personal',
   // #620 (P2c): medarbeiderinnstillingene, medlemmene for utpekingen og «Vis som».

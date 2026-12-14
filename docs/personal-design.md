@@ -71,6 +71,22 @@ føres inn her.
   Nei) rett under klokkeslettet. Statusen står én gang blant valgene, og et
   nytt svar lagres som et statusbytte som kan angres. Lesevisningen viser
   svaret med merknaden («Kan ha vakt: Bare vakt 2»).
+- Hvem som la inn statusen, vises ikke som standard (Peder 14.12.2026,
+  #955). En diskret infoknapp (i i en sirkel, som `Infoikon`) står øverst
+  til høyre i hodet til statusboblen for lokale administratorer,
+  vaktplanansvarlige og medarbeideren selv, når cellen har en status. Ved
+  hover, tastaturfokus eller trykk viser tipsboblen «Lagt inn» og eventuelt
+  «Sist endret», hver med hvem eller hva («Av deg», «Av Kari Hansen selv»,
+  «Av Ola Berg (vaktplanansvarlig)», «Automatisk av vaktfordelingen,
+  publisert av …», «Automatisk fra en aktivitet», «Automatisk fra en
+  gjentakende status som … la inn», «Automatisk av systemet») og tidspunktet
+  i fagmiljøets tidssone. «Lagt inn» er siste gang cellen fikk den statusen
+  den har nå; en ny status (også et nytt svar på vaktvalget) er en ny
+  status, mens merknad, klokkeslett og lås er endringer. Opplysningene
+  hentes første gang knappen brukes, og på nytt når databasen har bekreftet
+  en ny endring («Endringen lagres …» mens den lagres). En celle i kladden har
+  ingen knapp: den har ingen historie før den publiseres
+  (docs/personal-database.md, «Opphavet til en status»).
 - Korte forklaringer på knapper og ikoner (f.eks. «Legg til status») vises
   som en liten snakkeboble over elementet, med en gang ved hover eller
   tastaturfokus, aldri som nettleserens forsinkede title-tekst. Ingen

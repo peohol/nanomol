@@ -87,6 +87,47 @@
   inset: calc((1.5rem - var(--hoyde-trykk)) / 2);
 }
 
+/* Infoknappen for hvem som la inn statusen (#955): diskret, øverst til høyre
+   i hodet. Den synlige sirkelen er liten; trykkflaten er like stor som de
+   andre knappene. Klassen står sammen med `.statusboble`, så den vinner over
+   margen til `.infoikon` uansett hvilket stilark som lastes sist. */
+.statusboble .statusboble__opphav {
+  position: relative;
+  align-self: flex-start;
+  margin: 0 0 0 auto;
+  flex: none;
+}
+
+.statusboble__opphav::before {
+  content: '';
+  position: absolute;
+  inset: calc((24px - var(--hoyde-trykk)) / 2);
+}
+
+.statusopphav {
+  display: grid;
+  gap: var(--rom-1);
+  margin: 0;
+}
+
+.statusopphav dt {
+  font-weight: var(--vekt-halvfet);
+}
+
+.statusopphav dd {
+  margin: 0;
+}
+
+.statusopphav dd + dt {
+  margin-top: var(--rom-2);
+}
+
+/* Tipsboblen har snudde farger: tidspunktet dempes fra bobleteksten selv. */
+.statusopphav__tid {
+  display: block;
+  opacity: 0.75;
+}
+
 /* --- Verktøylinjen ------------------------------------------------------------------- */
 .statusboble__verktoy {
   display: flex;

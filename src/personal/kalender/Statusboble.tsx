@@ -13,7 +13,8 @@
  * (`Statusgjentakelse` og `Serieredigering`, #701, #752). I «Periode» på en dag
  * i en periode gjelder verktøylinjen hele perioden (`usePeriodeboble`, #923); der spør boblen først «Hva vil du
  * redigere?» (hele perioden eller bare dagen, #945). På smale flater er boblen et ark nedenfra
- * (`Boble`). Oppførselen står i `redigering.ts`.
+ * (`Boble`). Infoknappen øverst til høyre viser hvem som la inn statusen og
+ * når (`Statusopphavsknapp`, #955). Oppførselen står i `redigering.ts`.
  */
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { DUTY_QUESTION, dutyChoices, type DutyChoice } from '@delt/personal/catalog'
@@ -32,6 +33,7 @@ import { useKalender } from './Kalenderdata'
 import { udekketListe } from './meldingstekst'
 import { useDetaljer, useStatusredigering, type Overtakelse, type Statusvalggruppe } from './redigering'
 import { useRett } from './rett'
+import { Statusopphavsknapp } from './Statusopphav'
 import { dato, kortnavn, statusdef, toneKlasse } from './visning'
 import './statusboble.css'
 
@@ -171,6 +173,8 @@ function Redigering({
           <AapneDag onAapneDag={onAapneDag} />
         </p>
       </div>
+      {/* Hvem som la inn statusen, bak en diskret infoknapp øverst til høyre (#955). */}
+      {r.entry ? <Statusopphavsknapp entry={r.entry} /> : null}
     </div>
   )
   if (r.overtakelse) {

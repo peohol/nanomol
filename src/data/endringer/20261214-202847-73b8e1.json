@@ -1,0 +1,18 @@
+{
+  "id": "20261214-202847-73b8e1",
+  "semver": "minor",
+  "opprettet": "2026-12-14T20:28:47Z",
+  "sammendrag": "Kalenderen: se hvem som la inn en status, og når",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Statusboblen har en liten infoknapp øverst til høyre. Den viser om statusen ble lagt inn av medarbeideren selv, av en vaktplanansvarlig eller lokal administrator, eller automatisk av vaktfordelingen, når det skjedde, og når statusen sist ble endret og av hvem.",
+    "Knappen står bare for vaktplanansvarlige, lokale administratorer og medarbeideren selv. Andre kolleger ser den ikke.",
+    "For vakter som ble publisert fra et automatisk forslag før denne versjonen, står den som publiserte, som den som la dem inn."
+  ]
+}
