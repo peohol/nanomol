@@ -84,6 +84,7 @@ slettingen.
 | `uttrykkelige_perioder` (#951) | Med den siste registreringen med statusen i perioden (triggeren på `oppforinger`) | 24 mnd |
 | `kladdceller` | Dato før grensen; en kladd uten celler som sluttet før grensen | 24 mnd |
 | `endringer` (kalenderens historikk) | Skrevet før logggrensen, eller dato før grensen | 12 mnd |
+| `gjenopprettinger` (#957: hvem som gjenopprettet hva, med henvisningen til tilstanden som ble valgt, uten innhold) | Skrevet før logggrensen, eller siste dato (`til`, ellers `fra`) før grensen | 12 mnd |
 | `innstillingslogg` | Skrevet før logggrensen | 12 mnd |
 | `publiseringer` og `publiseringsceller` | Publisert før logggrensen | 12 mnd |
 | `kvalifikasjoner` | Sluttet før grensen | 24 mnd |
@@ -125,7 +126,7 @@ skal gjøre, eller ville gjort ryddingen til nye opplysninger:
 | `oppforinger_for` og kontrollene av bemanningen | Avviser endringer av tidligere dager | Slipper gjennom slettingen av dager før grensen |
 | `kontroller_medarbeiderperiode()` | Avviser sletting | Slipper gjennom perioder som sluttet før grensen |
 | `kontroller_vaktandel()` | Avviser endringer bakover | Slipper gjennom delene før grensen og raden etter regelen over |
-| `kontroller_endring()`, `innstillingslogg_uendret` og aktivitetsloggens vern | Loggene kan ikke endres eller slettes | Slipper gjennom rader før logggrensen |
+| `kontroller_endring()`, `innstillingslogg_uendret`, `gjenopprettinger_uendret` (#957) og aktivitetsloggens vern | Loggene kan ikke endres eller slettes | Slipper gjennom rader før logggrensen |
 
 Ryddemodusen er bundet til transaksjonen, ikke til en innstilling klienten
 kan sette: ryddefunksjonen fører `pg_current_xact_id()` inn i en intern tabell
@@ -143,7 +144,7 @@ fagmiljø, medarbeider, dato for enkeltpersoner eller konto. Det viser at og
 når opplysningene ble slettet, uten å gjenskape dem.
 
 **Det som peker på en medarbeider:** en medarbeiderrad kan bare slettes når
-ingen rad i `oppforinger`, `endringer`, `innstillingslogg`,
+ingen rad i `oppforinger`, `endringer`, `gjenopprettinger`, `innstillingslogg`,
 `publiseringsceller`, `kladdceller`, `statusserier`, `kvalifikasjoner`,
 `medarbeiderperioder`, `tidligere_stillinger` eller `vaktandeler` viser til
 den. Målgruppene i aktivitetene («utvalgte medarbeidere») er lister i `jsonb`
@@ -237,6 +238,7 @@ Syntetiske fagmiljøer og medarbeidere, i testdatabasen
 | OPP-10 | Publisering og tilbaketrekking virker etter en rydding |
 | OPP-11 | Ingen andre fagmiljøer påvirkes av grenser regnet for ett (grensene er felles, men testen har fagmiljøer på begge sider) |
 | OPP-12 | Det som skal stå, står: regelversjonene registreringene viser til, med `lagret_av` nullet etter logggrensen; aktive aktiviteter med eier og målgruppe; en serie som fortsetter. Ingen utløpt personkobling står uten en av grunnene i §3.1 |
+| OPP-13 | Gjenopprettingene (#957): rader skrevet før logggrensen eller med siste dato før grensen er borte, de andre står uendret; vernet slipper bare gjennom i ryddingen; en rad hindrer ikke at medarbeideren den gjelder, ryddes når alt annet er borte; endringshistorikken i appen viser det som står igjen, uten feil (en gjenoppretting uten rad vises som en vanlig endring) |
 
 ## 5. Gjennomføringen
 

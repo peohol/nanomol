@@ -87,6 +87,51 @@ føres inn her.
   en ny endring («Endringen lagres …» mens den lagres). En celle i kladden har
   ingen knapp: den har ingen historie før den publiseres
   (docs/personal-database.md, «Opphavet til en status»).
+- Endringshistorikk og gjenoppretting (Peder 14.12.2026, #957; reglene i
+  personal.md §8.7). For lokale administratorer og vaktplanansvarlige står
+  en like diskret knapp med en klokke med pil («Vis historikk») til venstre
+  for infoknappen i hodet til statusboblen, også for en tom celle, ikke for
+  en celle i kladden. Ingenting annet i kalenderen viser historikken, og
+  ingenting hentes før knappen brukes. Boblen lukkes, og vinduet
+  «Historikk» åpner (et ark på mobil): navnet og datoen øverst, så
+  tilstandene nyest først. Den øverste er merket «Slik det står nå». Hver
+  rad har statusikonet, statusen med datoen eller perioden, klokkeslettet
+  og merknaden, og under den, dempet, hva som skjedde, av hvem og når
+  («Endret av Ola Berg (vaktplanansvarlig), 14. des. kl. 09.12–09.15»).
+  Endringer den samme personen gjorde rett etter hverandre, er én rad, og
+  mellomleddene ligger lukket under «Vis de 3 endringene». Endringer
+  som ble gjort om med en gang, vises først med «Vis også endringer som ble
+  gjort om med en gang». Publiseringer, tilbaketrekkinger, gjenopprettinger
+  og vakter som går mellom medarbeidere, har eget merke. «Gjenopprett» står
+  til høyre i raden, bare der det ville endret noe. Den eldste tilstanden
+  som er oppbevart, sier kort hva som ikke er kjent så langt tilbake.
+- Forhåndsvisningen av en gjenoppretting er en kort bekreftelse, ikke et
+  skjema: overskriften er spørsmålet («Gjenopprett tidligere status?»,
+  «Gjenopprett ferie 4.–17. jan.?», «Gjenopprett til ingen
+  registrering?»), så navnet og datoen, «fra → til» med
+  merknad og klokkeslett, og én linje om hva endringen gjelder («Endringen
+  gjelder bare denne dagen.»). «Hva vil du gjenopprette?» vises bare når
+  flere omfang gir mening, med de konkrete datoene i valgene. Har perioden
+  fått nyere registreringer, står de samlet («3 dager har nyere
+  registreringer eller endringer som ikke er en del av det du
+  gjenoppretter») med «Behold nyere registreringer som unntak i perioden»
+  forhåndsvalgt og «Erstatt nyere registreringer» under. Følger for
+  vaktdekningen, kladden og andre perioder står som korte linjer, som i
+  konsekvensdialogen for perioder. Knappene er «Avbryt» og «Gjenopprett»;
+  en vakt som står hos en annen, får det vanlige steget «Bekreft
+  overtakelse». Er kalenderen endret imens, står «Kalenderen er endret
+  mens du så på dette. Se over forhåndsvisningen på nytt.» over den nye
+  forhåndsvisningen, og ingenting er lagret. Etter lagringen
+  lukkes vinduene, og det vanlige varselet med Angre vises.
+- «Endringshistorikk» under «Filtre og valg» (samme knapperad som
+  gjentakelsene) åpner et bredt vindu: filtrene øverst («Utført (når
+  endringen ble gjort)», «Gjelder datoene (i kalenderen)», «Medarbeider»,
+  «Utført av», «Hva», «Endring» og «Nullstill filtrene»), så antallet og
+  radene nyest først: navnet, merket (Opprettet, Endret, Slettet,
+  Gjenopprettet), «fra → til» med «Gjelder» og datoene, og dempet «Utført»
+  med tidspunktet og hvem. «Vis historikk» i raden åpner historikken for
+  registreringen, og tilbake fører til oversikten som den sto. «Vis eldre
+  endringer» henter videre bakover.
 - Korte forklaringer på knapper og ikoner (f.eks. «Legg til status») vises
   som en liten snakkeboble over elementet, med en gang ved hover eller
   tastaturfokus, aldri som nettleserens forsinkede title-tekst. Ingen

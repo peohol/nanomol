@@ -28,7 +28,8 @@ import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { endreStatusserie, lagreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
 import { hentEndringshistorikk, hentRegistreringshistorikk } from '../../personal/historikk/api'
 import { angrestegFor, endreAlle, gjenopprettingsdeler, gjenopprettPerioder, periodekall } from '../../personal/perioder/periodelagring'
-import type { Person } from '../hjelp/persongalleri'
+import { opprettMedlem, type Person } from '../hjelp/persongalleri'
+import { feilFra, opprettBruker } from '../hjelp/testdatabase'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, nyOppsettversjon, settPublisertTil, syntetiskFagmiljo, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({ p: null as null | import('./database').Personaldatabase, bruker: 'adminB' as string }))
@@ -731,5 +732,37 @@ describe('perioder på ubestemt tid (#957 §6)', () => {
     expect(gjenopprettingsomfang(igjen.versjoner, tom, man, iDag)).toEqual(['dag', 'periode'])
     await gjenopprett(D(), man, tom, 'periode')
     expect(await dager(D(), man, senere)).toEqual([])
+  })
+})
+
+describe('kontosletting og oppbevaring (#957 §9)', () => {
+  it('lar den som har gjenopprettet, slettes som før: gjenopprettingen står uten konto, og raden kan ellers ikke endres', async () => {
+    // En egen lokal administrator i Sandkasse, så de andre kontoene står.
+    const konto = await opprettBruker(p.db, { brukernavn: 'test.gjenoppretter', fornavn: 'Test', etternavn: 'Gjenoppretter', rolle: 'user' })
+    await opprettMedlem(p.db, konto, p.S)
+    await p.somServer((tx) => tx.query('insert into public.fagmiljoadministratorer (bruker_id, fagmiljo_id) values ($1, $2)', [konto, p.S]))
+    const person = konto as Person
+    const [man] = uke(mandag(F()))
+    await sett(F(), man, S_ID.homeOffice)
+    await sett(F(), man, S_ID.research)
+    const foer = await antallGjenopprettinger()
+    await gjenopprett(F(), man, 1, 'dag', {}, person)
+    const rad = async () => (await p.db.query<{ aktor: string | null; omfang: string; fra: string }>(`select aktor, omfang, fra::text from personal.gjenopprettinger where medarbeider_id = $1 and fra = $2`, [F(), man])).rows
+    expect(await rad()).toEqual([{ aktor: konto, omfang: 'dag', fra: man }])
+
+    expect(await feilFra(() => p.somServer((tx) => tx.query('delete from auth.users where id = $1', [konto])))).toBeNull()
+
+    // Bare hvem som gjorde det, er nullet: gjenopprettingen står, og historikken viser den fortsatt som en gjenoppretting.
+    expect(await rad()).toEqual([{ aktor: null, omfang: 'dag', fra: man }])
+    expect(await antallGjenopprettinger()).toBe(foer + 1)
+    const { versjoner } = await historikk(F(), man)
+    expect(versjoner[0]!.handling).toMatchObject({ art: 'gjenoppretting', gjenoppretting: { omfang: 'dag', fra: man } })
+    expect(versjoner[0]!.handling!.aktor).toBeUndefined()
+    expect(await dager(F(), man, man)).toEqual([`${man} hjemmekontor`])
+    // Raden kan ikke endres eller fjernes, heller ikke til tomt for en konto som finnes (en ny gjenoppretting av en som står).
+    await gjenopprett(F(), man, 1, 'dag')
+    for (const sql of ['update personal.gjenopprettinger set aktor = null where aktor is not null', `update personal.gjenopprettinger set omfang = 'periode' where aktor is null`, 'delete from personal.gjenopprettinger']) {
+      expect((await feilFra(() => p.somServer((tx) => tx.query(sql))))?.code, sql).toBe('42501')
+    }
   })
 })

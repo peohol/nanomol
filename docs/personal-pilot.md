@@ -106,7 +106,7 @@ overtid, lønn eller kontaktopplysninger. Fritak lagres uten grunn.
 | Hva | Oppbevares | Begrunnelse |
 | --- | --- | --- |
 | Registreringene i kalenderen | 24 måneder etter dagen de gjelder | Fordelingen ser 365 dager bakover (§6.1), og «År»-visningen og eventuelle spørsmål om fordelingen trenger noe mer |
-| Endringsloggen, publiseringene og innstillingsloggen | 12 måneder | Nok til å etterprøve endringer; samme lengde som gruppechat og direktemeldinger |
+| Endringsloggen (med gjenopprettingene, #957), publiseringene og innstillingsloggen | 12 måneder | Nok til å etterprøve endringer; samme lengde som gruppechat og direktemeldinger |
 | Kvalifikasjoner og vaktandel | Så lenge personen er medlem, deretter som registreringene | Trengs for å forklare tidligere fordelinger |
 | Ved slettet konto (B9) | Ingenting som peker på personen: fremover slettes alt, bakover står registreringene uten navn som «Tidligere medarbeider» til oppbevaringstiden er ute | Se under |
 
@@ -152,12 +152,13 @@ personaltabellene i produksjonen, heller ikke på bestilling (skjerpet
 
 | Spor | Innhold | Hvem ser det |
 | --- | --- | --- |
-| Kalenderens historikk | Hvem, når, før og etter for hver registrering | Vaktplanansvarlige og lokale administratorer. Fritaket og endringer som bare gjelder fritaket, bare lokal administrator |
+| Kalenderens historikk | Hvem, når, før og etter for hver registrering, og for en gjenoppretting hvilken tidligere tilstand som ble valgt (#957) | Vaktplanansvarlige og lokale administratorer, i «Vis historikk» og «Endringshistorikk» i kalenderen (#957). Medarbeideren ser bare hvem som la inn egne statuser, og når (#955). Fritaket og endringer som bare gjelder fritaket, bare lokal administrator |
 | Innstillingsloggen | Medlemskap, kvalifikasjoner og vaktandel | Ingen i appen, bare i databasen |
 | Publiseringene | Før og etter for siste publisering | Brukes bare av serveren for tilbaketrekking |
 | Tilgangsloggen (felles) | Funksjonsbryteren med begrunnelse, og utpeking av vaktplanansvarlige | Ingen i appen, bare i databasen |
 
-Ingen spor kan endres eller slettes i appen.
+Ingen spor kan endres eller slettes i appen. En gjenoppretting (#957) er en
+ny endring som føres i sporet som alle andre; den tar ingenting ut av det.
 
 **Anbefaling:** godta, med oppbevaringstiden i §1.3. Innstillingsloggen
 trenger ingen visning nå.

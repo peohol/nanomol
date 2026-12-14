@@ -512,6 +512,86 @@ synlige endring etter det), hver med tidspunktet, `slag` (`egen`,
 `personal_historikk` (K-TIL-4). Prøvd i `statusopphav.db.test.ts` og QA SO1–SO3
 (`src/__tests__/qa/personalstatusopphav.ts`).
 
+### Endringshistorikken og gjenopprettingen (#957)
+
+Reglene står i [personal.md](personal.md) §8.7. Ingenting nytt loggføres om
+selve endringene: historikken leses av `personal.endringer` (cellene, før og
+etter, med aktør og opphav), `personal.statusseriehistorikk` (delene og
+unntakene per revisjon) og `personal.publiseringer`. Alt én handling skriver i
+én transaksjon, har det samme tidspunktet (`kl` er `now()`), så radene fra en
+handling finner hverandre uten en egen nøkkel. Databasen gir de skjermede
+radene; versjonene av en registrering, grupperingen (samme person, to
+minutter), oversikten og forslaget til gjenoppretting regnes i
+`_delt/personal/historikk.ts`, og gjenopprettingen planlegges av
+`planleggPeriode` (`periodeplan.ts`, art `gjenopprett`) som enhver annen
+periodeendring.
+
+- **Skjermingen.** Alle oppslagene går gjennom
+  `personal.synlige_endringer(fagmiljø, med_fritak)`: uten `manageExemption`
+  er fritaket tatt ut av før og etter, og en rad som da er uten endring,
+  finnes ikke, verken i svaret, i utvidelsen av tidsrommet, i sidegrensen
+  eller i antallene (K-TIL-4, K-DAT-1). Funksjonen er med vilje uten
+  `security definer` og `set search_path`, så Postgres legger den rett inn i
+  spørringen og bruker indeksene `endringer_medarbeider_idx` (fagmiljø,
+  medarbeider, dato) og `endringer_kl_idx` (fagmiljø, tidspunkt); alt i den er
+  skjemakvalifisert, og ingen rolle kan kalle den.
+- **`public.personal_registreringshistorikk(fagmiljø, medarbeider, fra, til)`**
+  (`editCalendar`): radene for medarbeideren rundt tidsrommet (høyst 400
+  dager), utvidet til hele handlingene som rører det, så en periode som er
+  flyttet, forkortet eller fjernet, kommer med der den sto. Svaret har også
+  motparten i den samme handlingen (en annen medarbeider med den samme
+  statusen på den samme datoen: hvem en vakt ble tatt over fra), `celler`
+  slik de står nå, `serier` (revisjonene av medarbeiderens gjentakende
+  statuser, bare når gjentakelsene er på), `publiseringer` (tidspunktene) og
+  `gjenopprettinger`. `aktor` i en rad er plassen i `aktorer` (medarbeideren,
+  navnet og rollen, slått opp én gang per aktør, som i
+  `personal_statusopphav`).
+- **`public.personal_endringshistorikk(fagmiljø, søk)`** (`editCalendar`):
+  den samlede oversikten, etter når endringene ble gjort. `søk` har `kl_fra`
+  og `kl_til` (til, men ikke med; høyst 92 døgn per kall) og valgfritt
+  `medarbeidere`, `dato_fra` og `dato_til` (datoene endringene gjelder) og
+  `grense` (1–5000 rader, ellers 2000). De nyeste kommer først, alltid hele
+  handlinger; `neste` er tidspunktet neste kall går til. Klienten deler et
+  lengre tidsrom i flere kall og filtrerer resten (hvem som gjorde endringen,
+  hva og slag) på det som er hentet. Feil form gir `22023`.
+- **`public.personal_gjenopprett(fagmiljø, endringer, gjenoppretting)`**
+  (`editCalendar`, skrivetilgang): lagrer endringene med
+  `personal_endre_perioder_flere`, altså med alle kontrollene der
+  (rettighetene, reglene, revisjonene med `PT409`, bekreftelsen av en
+  overtakelse med `42501` og av en erstattet annen status med `22023`,
+  bemanningen, kladden og varslene), og fører én rad i
+  `personal.gjenopprettinger` i den samme transaksjonen. `gjenoppretting` er
+  `{medarbeider, omfang, fra, til?, tilstand_kl, tilstand_foer?}`: alle
+  endringene må gjelde den medarbeideren, og `tilstand_kl` må være et
+  tidspunkt i endringsloggen eller i revisjonene av medarbeiderens serier
+  (ellers `22023`). En endring kan ha `tomme`: datoene i en periode som skal
+  stå uten registrering (et unntak perioden hadde, eller en nyere sletting
+  som beholdes). En ny serie fyller de ledige dagene, så forekomstene på de
+  datoene fjernes igjen som vanlige endringer av kalenderen og blir unntak i
+  serien. Svaret er det samme som fra periodeendringen, med seriene slik de
+  står etterpå, så Angre har revisjonene. Angre og gjør om går gjennom
+  `periodelagring.ts` som ett steg; gjør om fører gjenopprettingen på nytt.
+- **`personal.gjenopprettinger`**: fagmiljøet, medarbeideren, tidspunktet
+  (det samme som radene handlingen skrev i `endringer`), kontoen (`aktor`,
+  nulles når kontoen slettes), omfanget (`dag`, `periode`, `forekomst`,
+  `fremtidige` eller `gjentakelse`), datoene og henvisningen til tilstanden
+  som ble valgt (`tilstand_kl`, og `tilstand_foer` når det er tilstanden rett
+  før handlingen). Ingen kopi av innholdet. RLS uten policyer; raden kan ikke
+  endres eller slettes (`gjenopprettinger_uendret`,
+  `personal.kontroller_gjenoppretting()`), og følger loggenes oppbevaringstid
+  ([personal-oppbevaring.md](personal-oppbevaring.md) §3.1).
+- **Det eldste.** Tilstanden før den eldste raden som finnes, er `foer` i den
+  raden. Den har ingen aktør og ingen tilknytning, og klienten tilbyr den
+  bare som dag. Revisjonene av en serie slettes med serien; cellene den skrev,
+  står i endringsloggen og vises som de sto.
+- **Eldre klienter** merker ingenting: migrasjonen
+  (`20261214230000_personal_endringshistorikk`) legger bare til to indekser,
+  én tabell og nye funksjoner.
+
+Prøvd i `endringshistorikk.db.test.ts`, `historikk.test.ts`,
+`historikktekst.test.ts`, `historikkvinduer.test.tsx` og QA EH1–EH7
+(`src/__tests__/qa/personalendringshistorikk.ts`); se «Testene».
+
 ### Samtidighet (K-DAT-3)
 
 Alle endringer, også rett i tabellen, tar låsene i den samme rekkefølgen, så
@@ -1753,6 +1833,29 @@ Administrer med «Hele serien» og historikken, og aktivitetene i kalenderens
 rad og dager, også over flere dager) og `aktivitetspanel.test.tsx`
 (panelene: målgruppen, kategorien, tom dag, åpning, dørklokken, `P0002`
 uten funksjonen eller medlemskapet, og et panel per standardkategori).
+
+`src/__tests__/personal/endringshistorikk.db.test.ts` (#957), med Sandkasse
+og et andre syntetisk fagmiljø: versjonene av en dag og gjenoppretting av én
+tidligere tilstand uten å røre resten, en tom celle og en dag før i dag;
+perioder (forkortet, flyttet, fjernet med unntak, annen status, før i dag og
+på ubestemt tid) som én sammenhengende registrering uten duplikater, med
+nyere registreringer beholdt som unntak eller erstattet; gjentakende
+statuser per forekomst, fra en dato og i sin helhet med unntakene; en vakt
+hos en annen bare med bekreftelse, også på serveren; avvisning uten
+tilstanden i historikken, for en annen medarbeider og mot en endret kalender;
+angre og gjør om som ett steg; tilgangen for hver rolle og på tvers av
+fagmiljøer; likt svar med og uten fritak; at oppslagene bruker indeksene; den
+samlede oversikten med filtre og sidevis henting; og kontosletting av den
+som har gjenopprettet. `historikk.test.ts` prøver grupperingen (bestillingens
+eksempel, to-minuttersgrensen, en annen person, endringer som ender der de
+begynte, handlinger som alltid står for seg), omfangene som tilbys, og et
+søk over flere sider. `historikktekst.test.ts` prøver tekstene og
+tidspunktene (også over sommertid), og `historikkvinduer.test.tsx` vinduene:
+knappen i statusboblen etter rolle og for kladdceller, radene, forbeholdet
+for den eldste tilstanden, forhåndsvisningen med omfang og konfliktvalg, en
+kalender som er endret imens, og oversikten med filtrene.
+Tilgangsmatrisen (`tilgangsmatrise.test.ts`) prøver de tre funksjonene for
+hver rolle og fagmiljø.
 
 `src/__tests__/personal.samtidighet.test.ts` kjører de samtidige endringene
 med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
