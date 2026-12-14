@@ -456,7 +456,9 @@ export function malPiller(r: HTMLElement) {
     const utenfor = el.dataset.videre !== undefined || (p.width > 0 && p.right > hoyre + 1)
     if (utenfor !== (el.dataset.utenfor !== undefined)) el.toggleAttribute('data-utenfor', utenfor)
     if (!p.width) return
-    settStil(el, '--fra', `${Math.max(0, venstre - p.left)}px`)
+    // Aldri forbi pillens slutt: en pille som er rullet helt forbi navnekolonnen, har ingen synlig del (#943), og
+    // verdien står da stille, så rullingen ikke skriver til alle pillene den har passert.
+    settStil(el, '--fra', `${Math.min(p.width, Math.max(0, venstre - p.left))}px`)
     settStil(el, '--synlig', `${Math.max(0, Math.min(p.right, hoyre) - Math.max(p.left, venstre))}px`)
   })
 }

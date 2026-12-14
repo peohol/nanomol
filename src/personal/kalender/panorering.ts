@@ -1,7 +1,10 @@
 /**
  * Håndverktøyet i tidslinjen (#899, felles kontrakt #897 §3): mens
  * mellomromstasten holdes nede, panorerer et drag hvor som helst i
- * tidslinjetabellen den vannrett, som i et tegneprogram.
+ * tidslinjetabellen den, som i et tegneprogram: vannrett i rammen, og
+ * loddrett i det som ruller loddrett ({@link loddrettRulleflate}: rammen i
+ * fullsidevisningen, ellers siden) når rutenettet er høyere enn det som
+ * får plass. Et drag på skrå flytter begge veier samtidig (#943).
  *
  * - Roten (`.kalender`) har `data-panorering="klar"` mens tasten holdes og
  *   `"drar"` mens det dras. CSS-en (`kalender.css`) gir pekeren en åpen og en
@@ -73,6 +76,47 @@ export function usePanorering(): boolean {
   )
 }
 
+/**
+ * Det som ruller loddrett rundt `el` (`el` selv medregnet): det nærmeste med `overflow-y` `auto` eller `scroll`, eller
+ * siden. Rammen i vanlig visning ruller bare vannrett (`overflow-y: hidden`) og hoppes over; der ruller siden. I
+ * fullsidevisningen ruller rammen selv begge veier (#902).
+ */
+export function loddrettRulleflate(el: HTMLElement): HTMLElement {
+  for (let e: HTMLElement | null = el; e; e = e.parentElement) {
+    const { overflowY } = getComputedStyle(e)
+    if (overflowY === 'auto' || overflowY === 'scroll') return e
+  }
+  return (el.ownerDocument.scrollingElement as HTMLElement | null) ?? el.ownerDocument.documentElement
+}
+
+/**
+ * Én akse i et drag med hånden: flaten som rulles, der pekeren sist var, resten av en avrundet rulling og hvor langt
+ * flaten faktisk er rullet i draget (som Escape ruller tilbake).
+ */
+interface Akse {
+  flate: HTMLElement
+  side: 'scrollLeft' | 'scrollTop'
+  peker: 'clientX' | 'clientY'
+  forrige: number
+  rest: number
+  rullet: number
+}
+
+const akse = (flate: HTMLElement, side: Akse['side'], peker: Akse['peker'], e: PointerEvent): Akse => ({ flate, side, peker, forrige: e[peker], rest: 0, rullet: 0 })
+
+/**
+ * Flytter aksen med pekerens bevegelse siden forrige gang. Nettleseren runder rullingen til hele (eller halve)
+ * piksler: resten tas med til neste bevegelse, så hånden følger pekeren nøyaktig også over mange små steg.
+ */
+function flyttAkse(a: Akse, e: PointerEvent) {
+  const for_ = a.flate[a.side]
+  const onsket = for_ - (e[a.peker] - a.forrige) + a.rest
+  a.flate[a.side] = onsket
+  a.rest = Math.max(-1, Math.min(1, onsket - a.flate[a.side]))
+  a.rullet += a.flate[a.side] - for_
+  a.forrige = e[a.peker]
+}
+
 /** Den vannrette rammen (`data-rull`) i kalenderen `rot` som `el` står i, eller `null`. */
 const rammeFor = (rot: HTMLElement, el: EventTarget | null): HTMLElement | null => {
   const r = el instanceof Element ? el.closest<HTMLElement>('[data-rull]') : null
@@ -117,11 +161,11 @@ export function usePanoreringsmodus(rot: RefObject<HTMLElement | null>, aktiv: b
     /** Tasten holdes nede, og trykket var vårt. */
     let holdt = false
     /**
-     * Draget med hånden: der pekeren sist var, og hvor langt rammen faktisk er rullet i draget. Rullingen flyttes
-     * med forskjellen fra forrige bevegelse, ikke fra en fast start, så den fortsetter jevnt når tidslinjen tegner
-     * nye måneder og selv justerer rullingen (vinduet, `tidslinjevindu.ts`); Escape ruller det samme tilbake.
+     * Draget med hånden: rammen vannrett og det som ruller loddrett (`Akse`). Rullingen flyttes med forskjellen fra
+     * forrige bevegelse, ikke fra en fast start, så den fortsetter jevnt når tidslinjen tegner nye måneder og selv
+     * justerer rullingen (vinduet, `tidslinjevindu.ts`); Escape ruller det samme tilbake.
      */
-    let drag: { id: number; x: number; rest: number; rullet: number; ramme: HTMLElement } | null = null
+    let drag: { id: number; akser: readonly Akse[] } | null = null
     /** Mellomrom ble trykket mens noe annet pågikk: trykket svelges, men modusen kommer ikke før neste trykk. */
     let undertrykt = false
     /** Pekerne som er nede nå, også utenfor kalenderen: et trykk som ennå ikke er et drag, er et drag som kan begynne. */
@@ -177,21 +221,13 @@ export function usePanoreringsmodus(rot: RefObject<HTMLElement | null>, aktiv: b
       e.preventDefault()
       e.stopImmediatePropagation()
       if (drag || e.button !== 0) return
-      drag = { id: e.pointerId, x: e.clientX, rest: 0, rullet: 0, ramme }
+      drag = { id: e.pointerId, akser: [akse(ramme, 'scrollLeft', 'clientX', e), akse(loddrettRulleflate(ramme), 'scrollTop', 'clientY', e)] }
       settModus('drar')
     }
     const pekerFlytt = (e: PointerEvent) => {
       if (!drag || e.pointerId !== drag.id) return
       e.preventDefault()
-      const { ramme } = drag
-      const for_ = ramme.scrollLeft
-      // Nettleseren runder rullingen til hele (eller halve) piksler: resten tas med til neste bevegelse, så hånden
-      // følger pekeren nøyaktig også over mange små steg.
-      const onsket = for_ - (e.clientX - drag.x) + drag.rest
-      ramme.scrollLeft = onsket
-      drag.rest = Math.max(-1, Math.min(1, onsket - ramme.scrollLeft))
-      drag.rullet += ramme.scrollLeft - for_
-      drag.x = e.clientX
+      for (const a of drag.akser) flyttAkse(a, e)
     }
     const sluppet = (e: PointerEvent) => {
       nede.delete(e.pointerId)
@@ -221,7 +257,7 @@ export function usePanoreringsmodus(rot: RefObject<HTMLElement | null>, aktiv: b
     // Escape mens det dras: tilbake der draget begynte; museknappen slippes uten at noe skjer.
     const avmeld = meldPaaEscape('drag', () => {
       if (!drag) return false
-      drag.ramme.scrollLeft -= drag.rullet
+      for (const a of drag.akser) a.flate[a.side] -= a.rullet
       drag = null
       etterEscape = true
       settModus(holdt ? 'klar' : null)

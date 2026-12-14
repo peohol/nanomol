@@ -1,0 +1,20 @@
+{
+  "id": "20261214-080642-0e42b7",
+  "semver": "minor",
+  "opprettet": "2026-12-14T08:06:42Z",
+  "sammendrag": "Tidslinjen: ingen rester av statuser ved kanten, og radhøyden endres i navnekolonnen",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Små biter av statuser blir ikke lenger liggende igjen ved venstre kant når du blar tidslinjen til høyre.",
+    "Med mellomrom holdt nede kan du nå dra tidslinjen opp og ned også, og på skrå, når den er høyere enn skjermen.",
+    "Radhøyden i tidslinjen endres ved å dra sidelengs i navnekolonnen, også utenfor fullsidevisningen: mot høyre blir radene høyere, mot venstre lavere. Håndtaket under tabellen er borte (det kan fortsatt brukes med tastaturet).",
+    "Ett drag mot venstre skjermkant er alltid nok til å gjøre radene så lave som mulig, selv om det er lite plass til venstre for navnene. Det samme gjelder å zoome ut i datoradene øverst."
+  ]
+}

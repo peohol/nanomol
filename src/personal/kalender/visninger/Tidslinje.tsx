@@ -25,9 +25,9 @@
  *   #646). Tilstøtende dager i samme periode står som én pille (#843).
  *   Egen rad står øverst og er fremhevet (`data-meg`, #901).
  * - Rammen er bredere enn resten av siden (#701, `visninger.css`).
- *   Radhøyden dras i håndtaket under rammen, og kolonnebredden zoomes (og
- *   tidslinjen panoreres) ved å dra i tidsradene; begge huskes på enheten
- *   (#859, `tidslinjeskala.tsx`).
+ *   Radhøyden endres ved å dra sidelengs i navnekolonnen (#943), og
+ *   kolonnebredden zoomes (og tidslinjen panoreres) ved å dra i tidsradene;
+ *   begge huskes på enheten (#859, `tidslinjeskala.tsx`).
  * - Med en presis peker kan perioder dras, forlenges og forkortes i
  *   håndtakene, og tomme celler markeres til en ny periode, også over
  *   årsskiftet (`data-periodegester`, #863, `periodegester/`).
@@ -155,7 +155,8 @@ export function Tidslinje({
     if (fullside.aktiv) fullside.settTilpass(false)
   }
   useTilpassetHoyde(ramme, RADHOYDE_FULLSIDE, fullside.aktiv, fullside.tilpass ? null : radhoyde, radhoyde)
-  useNavnezoom(ramme, RADHOYDE_FULLSIDE, fullside.aktiv, settRadhoyde)
+  // Navnekolonnen endrer radhøyden i begge visningene (#943); håndtaket under rammen står bare for tastaturet.
+  useNavnezoom(ramme, hoydeskala, true, settRadhoyde)
   useFastHode(ramme, !fullside.aktiv)
   const [kolonnebredde, settKolonnebredde] = useSkala(KOLONNEBREDDE)
   useZoomOgPanorering(ramme, hode, kolonnebredde, settKolonnebredde)

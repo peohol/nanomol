@@ -1244,19 +1244,41 @@ td.utenfor,
   --kal-tidslinje-kol: calc(var(--kal-tidslinje-kol-standard) * var(--tidslinje-bredde));
 }
 
-/* Håndtaket ligger helt under rammen, ikke over kanten og rullefeltet (i uka bare i fullsidevisningen, #902). */
-.rutenett-flate {
-  --tidslinje-handtak: 0.75rem;
-}
-
+/* Håndtaket for radhøyden (i uka bare i fullsidevisningen, #902) synes ikke og tar ingen plass (#915, #943): med pekeren
+   endres radhøyden i navnekolonnen. Det står bare for tastaturet, og legger seg over bunnen av rutenettet når det får
+   fokus derfra. */
 .rutenett-flate:has(> .kanthandtak) {
   position: relative;
-  padding-bottom: var(--tidslinje-handtak);
 }
 
 .rutenett-flate > .kanthandtak[data-kant='bunn'] {
-  --kanthandtak-treff: var(--tidslinje-handtak);
   bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rutenett-flate > .kanthandtak[data-kant='bunn']:focus-visible {
+  opacity: 1;
+  background: var(--flate-bunn);
+}
+
+/* Navnekolonnen kan gripes (`useNavnezoom`): opp og ned ruller, sidelengs endrer radhøyden. Raden man holder i, er
+   markert. */
+.rutenett-ramme[data-navnegrep] tbody th {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rutenett-ramme[data-navnezoom],
+.rutenett-ramme[data-navnezoom] * {
+  cursor: grabbing;
+}
+
+.rutenett-ramme[data-navnegrep] tr[data-grepet] > th {
+  background: color-mix(in srgb, var(--aksent) 14%, var(--flate));
+  box-shadow: inset calc(-1 * var(--kant-tykk)) 0 0 var(--aksent);
 }
 
 /* Dra i tidsradene for å panorere og zoome; pekeren viser at de kan gripes. */
@@ -1511,6 +1533,9 @@ td.utenfor,
   width: calc(var(--spenn, var(--lengde) * 100% + (var(--lengde) - 1) * var(--kant)) - var(--pille-inn-v) - var(--pille-inn-h));
   height: var(--pille-hoyde);
   border-radius: var(--pille-runding);
+  /* Innholdet står i den synlige delen; når pillen er rullet forbi navnekolonnen, står det utenfor pillen og skal ikke
+     synes (ellers blir biter av ikonet liggende igjen ved venstre kant, #943). */
+  overflow: hidden;
   background: var(--status-flate);
   color: var(--status-blekk);
   font-size: var(--tekst-liten);
