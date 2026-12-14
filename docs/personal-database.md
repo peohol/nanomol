@@ -1238,13 +1238,19 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   fra, til) per periode brukeren har laget dag for dag over fridager
   (`uttrykkelig` i `personal_endre_perioder`). For vakter, som aldri er
   serier, er raden det eneste som holder perioden sammen. Raden gjelder så
-  lenge minst én dag i tidsrommet har statusen; triggeren
-  `oppforinger_uttrykkelige_perioder` (`personal.rydd_uttrykkelige_perioder`)
-  sletter den med den siste (også i oppbevaringsryddingen), og
-  `personal_endre_perioder` sletter en som ikke har noen dag i kalenderen.
-  Ingen tilgang for roller; RLS på. `personal_forlop` gir radene som berører
-  et forløp som `uttrykkelig: [{fra, til}]`, og appen (`forlopRundt`) binder
-  med dem som databasen.
+  lenge minst én dag i tidsrommet har statusen i kalenderen eller i kladden
+  (`personal.uttrykkelig_har_dager`; vakter etter det publiserte står bare i
+  kladden). De utsatte triggerne `oppforinger_uttrykkelige_perioder` og
+  `kladdceller_uttrykkelige_perioder` (`personal.rydd_uttrykkelige_perioder`,
+  kjørt ved slutten av transaksjonen, så publiseringen som flytter
+  kladdcellene til kalenderen ikke tar perioden med seg) sletter den med den
+  siste dagen (også når kladden forkastes og i oppbevaringsryddingen), og
+  `personal_endre_perioder` sletter en som ikke har noen dag. Ingen tilgang
+  for roller; RLS på. `personal_forlop` gir radene som berører et forløp som
+  `uttrykkelig: [{fra, til}]`, og kladden (`personal.kladd_json`, bare for
+  dem som ser kladden) radene med dager i kladden som `uttrykkelige:
+  [{medarbeider, status, fra, til}]`; appen (`forlopRundt`, `useForlop`)
+  binder med dem som databasen.
 - **Prøvene**: `perioder.db.test.ts` (oppsettet og migrasjonsblokken,
   normaliseringen lik TypeScript, skrivestiene, unntakene, sammenslåingen,
   angre, Opplæring over helgen og forløpene) og `perioder.test.ts`.

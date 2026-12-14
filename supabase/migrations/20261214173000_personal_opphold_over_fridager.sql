@@ -17,7 +17,9 @@
 --   `personal.uttrykkelige_perioder`, så de står som én periode også for
 --   statuser uten serie. Uten er alt som før.
 -- - `public.personal_forlop` gir de uttrykkelige periodene som berører hvert
---   forløp (`uttrykkelig`), så appen binder dagene likt.
+--   forløp (`uttrykkelig`), og kladden (`personal.kladd_json`) dem med dager i
+--   kladden (`uttrykkelige`), så appen binder dagene likt. En periode står så
+--   lenge kalenderen eller kladden har en dag med statusen i den.
 --
 -- Eksisterende perioder røres ikke: dagene i en serie binder som før, og
 -- ingenting kjøres over dataene som alt står.
@@ -25,8 +27,9 @@
 -- Tilbakeføring: `personal.kjeden_bindes` og `personal_forlop` som i
 -- 20261210100000_personal_generelle_perioder.sql og
 -- `personal_endre_perioder` som i
--- 20261211110000_personal_perioder_som_en_status.sql; triggeren, tabellen og
--- de nye funksjonene fjernes.
+-- 20261211110000_personal_perioder_som_en_status.sql, `personal.kladd_json`
+-- som i 20261201150000_personal_forslagets_celleklokke.sql; triggerne,
+-- tabellen og de nye funksjonene fjernes.
 
 -- --- 1. Regelen for oppholdet -------------------------------------------------------
 
@@ -48,8 +51,8 @@ revoke all on function personal.arbeidsdager_ved_opphold() from public, anon, au
 -- `personal_endre_perioder`), så den står som én periode også etter lagringen.
 -- For statuser uten serie (vakter) er raden det eneste som holder perioden
 -- sammen; statuser som kan gjentas, får i tillegg en serie av normaliseringen.
--- En rad gjelder så lenge minst én dag i tidsrommet har statusen (som en
--- serie), og ryddes av `personal.rydd_uttrykkelige_perioder` når den siste er
+-- En rad gjelder så lenge minst én dag i tidsrommet har statusen i kalenderen
+-- eller kladden (som en serie), og ryddes av `personal.rydd_uttrykkelige_perioder` når den siste er
 -- borte.
 create table personal.uttrykkelige_perioder (
   fagmiljo_id uuid not null,
@@ -69,8 +72,32 @@ revoke all on personal.uttrykkelige_perioder from public, anon, authenticated, s
 comment on table personal.uttrykkelige_perioder is
   'Periodene over fridager brukeren uttrykkelig har laget dag for dag, som binder dagene sammen over fridagene, også for statuser uten serie (#951, docs/personal-database.md).';
 
--- En uttrykkelig periode går bort med den siste registreringen med statusen i
--- tidsrommet (sletting, en annen status, oppbevaringsryddingen).
+-- Om en uttrykkelig periode har dager: minst én dag i tidsrommet med statusen
+-- i kalenderen eller i kladden (vakter etter det publiserte står bare der).
+create function personal.uttrykkelig_har_dager(medarbeider uuid, status text, fra date, til date)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+      select 1 from personal.oppforinger o
+      where o.medarbeider_id = uttrykkelig_har_dager.medarbeider and o.dato between uttrykkelig_har_dager.fra and uttrykkelig_har_dager.til
+        and o.status_id = uttrykkelig_har_dager.status)
+    or exists (
+      select 1 from personal.kladdceller c
+      where c.medarbeider_id = uttrykkelig_har_dager.medarbeider and c.dato between uttrykkelig_har_dager.fra and uttrykkelig_har_dager.til
+        and c.status_id = uttrykkelig_har_dager.status)
+$$;
+
+revoke all on function personal.uttrykkelig_har_dager(uuid, text, date, date) from public, anon, authenticated, service_role;
+
+-- En uttrykkelig periode går bort med den siste dagen med statusen i
+-- tidsrommet, i kalenderen og i kladden (sletting, en annen status,
+-- publiseringen som flytter kladdcellene, en kladd som forkastes,
+-- oppbevaringsryddingen). Utsatt til slutten av transaksjonen, så en dag som
+-- flyttes fra kladden til kalenderen, ikke tar perioden med seg.
 create function personal.rydd_uttrykkelige_perioder()
 returns trigger
 language plpgsql
@@ -80,17 +107,21 @@ as $$
 begin
   delete from personal.uttrykkelige_perioder u
   where u.medarbeider_id = old.medarbeider_id and u.status_id = old.status_id and old.dato between u.fra and u.til
-    and not exists (
-      select 1 from personal.oppforinger o
-      where o.medarbeider_id = u.medarbeider_id and o.dato between u.fra and u.til and o.status_id = u.status_id);
+    and not personal.uttrykkelig_har_dager(u.medarbeider_id, u.status_id, u.fra, u.til);
   return null;
 end;
 $$;
 
 revoke all on function personal.rydd_uttrykkelige_perioder() from public, anon, authenticated, service_role;
 
-create trigger oppforinger_uttrykkelige_perioder
+create constraint trigger oppforinger_uttrykkelige_perioder
 after delete or update of status_id, dato, medarbeider_id on personal.oppforinger
+deferrable initially deferred
+for each row execute function personal.rydd_uttrykkelige_perioder();
+
+create constraint trigger kladdceller_uttrykkelige_perioder
+after delete or update of status_id, dato, medarbeider_id on personal.kladdceller
+deferrable initially deferred
 for each row execute function personal.rydd_uttrykkelige_perioder();
 
 -- Om det står minst `personal.arbeidsdager_ved_opphold()` sammenhengende
@@ -434,12 +465,10 @@ begin
       perform set_config('personal.periodevalg', '', true);
     end if;
   end loop;
-  -- En uttrykkelig periode uten dager med statusen i kalenderen (bare i kladden, eller alt fjernet) står ikke.
+  -- En uttrykkelig periode uten dager med statusen i kalenderen eller kladden står ikke.
   delete from personal.uttrykkelige_perioder u
   where u.medarbeider_id = m and u.status_id = status
-    and not exists (
-      select 1 from personal.oppforinger o
-      where o.medarbeider_id = u.medarbeider_id and o.dato between u.fra and u.til and o.status_id = u.status_id);
+    and not personal.uttrykkelig_har_dager(u.medarbeider_id, u.status_id, u.fra, u.til);
   seriesvar := coalesce((select jsonb_agg(fasesvar -> n::text order by n) from generate_series(1, jsonb_array_length(serier)) n), '[]');
   return svar || jsonb_build_object('serier', seriesvar);
 end;
@@ -537,3 +566,55 @@ begin
 end;
 $$;
 
+-- --- 4. Kladden med de uttrykkelige periodene ---------------------------------------------
+
+-- Som i 20261201150000_personal_forslagets_celleklokke.sql, med `uttrykkelige`:
+-- periodene med dager i kladden, for kladdvisningen (`useForlop`).
+create or replace function personal.kladd_json(fagmiljo uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'publisertTil', personal.publisert_til(kladd_json.fagmiljo),
+    'kladd', (
+      select jsonb_build_object(
+        'id', k.id,
+        'fra', k.fra,
+        'til', k.til,
+        'tillatPublisert', k.tillat_publisert,
+        'revisjon', k.revisjon,
+        'celler', coalesce((
+          select jsonb_agg(personal.kladdcelle_json(c) order by c.dato, c.medarbeider_id)
+          from personal.kladdceller c where c.kladd_id = k.id
+        ), '[]'::jsonb)
+      ) || case when k.forslag is null then '{}'::jsonb else jsonb_build_object('forslag', jsonb_build_object(
+        'request', k.forslag -> 'request',
+        'notater', coalesce(k.forslag -> 'notater', '[]'::jsonb),
+        'laget', k.forslag -> 'laget',
+        'foreldet', personal.forslag_foreldet(k)
+      ) || case when k.forslag ? 'celleklokke' then jsonb_build_object('celleklokke', k.forslag -> 'celleklokke') else '{}'::jsonb end) end
+      from personal.kladder k where k.fagmiljo_id = kladd_json.fagmiljo
+    ),
+    'sistePublisering', (
+      select jsonb_build_object('id', p.id, 'kl', p.kl, 'fra', p.fra, 'til', p.til, 'frist', p.kl + interval '24 hours')
+      from (
+        select * from personal.publiseringer x where x.fagmiljo_id = kladd_json.fagmiljo order by x.id desc limit 1
+      ) p
+      where p.trukket_tilbake_kl is null and now() < p.kl + interval '24 hours'
+    ),
+    -- De uttrykkelige periodene over fridager med dager i kladden (#951), så kladdvisningen binder dem.
+    'uttrykkelige', coalesce((
+      select jsonb_agg(jsonb_build_object('medarbeider', u.medarbeider_id, 'status', u.status_id, 'fra', u.fra, 'til', u.til)
+        order by u.medarbeider_id, u.fra)
+      from personal.uttrykkelige_perioder u
+      where u.fagmiljo_id = kladd_json.fagmiljo
+        and exists (
+          select 1 from personal.kladdceller c
+          where c.fagmiljo_id = kladd_json.fagmiljo and c.medarbeider_id = u.medarbeider_id and c.status_id = u.status_id
+            and c.dato between u.fra and u.til)
+    ), '[]'::jsonb)
+  )
+$$;

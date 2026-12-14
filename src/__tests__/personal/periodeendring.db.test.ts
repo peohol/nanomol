@@ -25,7 +25,7 @@ import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { lagreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
 import { angresteg, endrePerioder, periodekall, type Periodekall } from '../../personal/perioder/periodelagring'
 import type { Person } from '../hjelp/persongalleri'
-import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, nyOppsettversjon, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, nyOppsettversjon, publiserKladden, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({ p: null as null | import('./database').Personaldatabase, bruker: 'adminB' as string }))
 
@@ -502,5 +502,59 @@ describe('en uttrykkelig periode over helgen (#951)', () => {
       [fre, fre, null],
       [nesteMan, nesteMan, null],
     ])
+  })
+
+  /** Forkaster kladden prøvene over har latt stå, så bare den nye publiseres. */
+  const forkastKladden = async () => {
+    const { kladd } = await p.kall<{ kladd: { revisjon: number } | null }>('adminB', 'select public.personal_kladd($1)', [p.S])
+    if (kladd) await p.kall('adminB', 'select public.personal_avbryt_kladd($1, $2)', [p.S, kladd.revisjon])
+  }
+
+  it('lar Vakt 1 fredag–mandag i kladden (etter det publiserte) være én periode i kladden og etter publiseringen', async () => {
+    const M = C()
+    const man = mandag(112)
+    const [fre, nesteMan] = [addDays(man, 4), addDays(man, 7)]
+    await forkastKladden()
+    await settPublisertTil(p, addDays(man, -1))
+    try {
+      const v = await se('adminB', man, addDays(man, 13), 'planner')
+      const plan = v.plan({ art: 'sett', medarbeider: M, status: S_ID.duty1, fra: fre, til: nesteMan })
+      expect([plan.endring.celler, plan.endring.uttrykkelig]).toEqual([[], [{ status: S_ID.duty1, fra: fre, til: nesteMan }]])
+      await lagre('adminB', plan)
+      const rad = [{ medarbeider: M, status: S_ID.duty1, fra: fre, til: nesteMan }]
+      // Bare i kladden: perioden står og gis til kladdvisningen.
+      const kladd = () =>
+        p.kall<{ kladd: { celler: { medarbeider: string; dato: string }[] } | null; uttrykkelige: unknown[] }>('adminB', 'select public.personal_kladd($1)', [p.S])
+      expect((await kladd()).kladd!.celler.filter((c) => c.medarbeider === M).map((c) => c.dato)).toEqual([fre, nesteMan])
+      expect((await kladd()).uttrykkelige).toEqual(rad)
+      expect((await celler(fre, nesteMan)).filter((o) => o.medarbeider === M)).toEqual([])
+      // Publisert: én periode i kalenderen, og ikke lenger noe i kladden.
+      const publisert = await publiserKladden(p)
+      expect(publisert instanceof Error ? `${publisert.message} ${(publisert as { detail?: string }).detail}` : null).toBeNull()
+      expect((await kladd()).uttrykkelige).toEqual([])
+      const forlop = (await p.kall<{ medarbeider: string; fra: string; til: string; uttrykkelig?: unknown }[]>('adminB', 'select public.personal_forlop($1, $2, $3)', [p.S, man, addDays(man, 13)]))
+        .filter((f) => f.medarbeider === M)
+        .map((f) => [f.fra, f.til, f.uttrykkelig])
+      expect(forlop).toEqual([[fre, nesteMan, [{ fra: fre, til: nesteMan }]]])
+    } finally {
+      await settPublisertTil(p, ALT_PUBLISERT)
+    }
+  })
+
+  it('rydder en uttrykkelig periode i kladden når kladden forkastes', async () => {
+    const M = C()
+    const man = mandag(140)
+    const [fre, nesteMan] = [addDays(man, 4), addDays(man, 7)]
+    await settPublisertTil(p, addDays(man, -1))
+    try {
+      const v = await se('adminB', man, addDays(man, 13), 'planner')
+      await lagre('adminB', v.plan({ art: 'sett', medarbeider: M, status: S_ID.duty1, fra: fre, til: nesteMan }))
+      const rader = async () => (await p.somServer((tx) => tx.query(`select 1 from personal.uttrykkelige_perioder where medarbeider_id = $1 and fra = $2`, [M, fre]))).rows.length
+      expect(await rader()).toBe(1)
+      await forkastKladden()
+      expect(await rader()).toBe(0)
+    } finally {
+      await settPublisertTil(p, ALT_PUBLISERT)
+    }
   })
 })

@@ -6,6 +6,7 @@
  * (`src/personal/fordeling`); kallene står i `kladd.ts`.
  */
 import { sammeInnhold, type Kladd, type Kladdcelle, type Kladdforslag } from '@delt/personal/kladd'
+import type { Uttrykkelig } from '@delt/personal/forlop'
 import type { IsoDate, TimeRange } from '@delt/personal/types'
 import { liste, lesOppforing, nokkelFor, objekt, tall, tekst } from './data'
 
@@ -26,7 +27,12 @@ export interface Kladdsvar {
   publisertTil: IsoDate | null
   kladd: Kladd | null
   sistePublisering: SistePublisering | null
+  /** De uttrykkelige periodene over fridager med dager i kladden (#951), per medarbeider. */
+  uttrykkelige: UttrykkeligFor[]
 }
+
+/** En uttrykkelig periode over fridager for en medarbeider (#951, `personal.uttrykkelige_perioder`). */
+export type UttrykkeligFor = Uttrykkelig & { medarbeider: string }
 
 function lesCelle(v: unknown): Kladdcelle | null {
   const o = objekt(v)
@@ -95,7 +101,12 @@ function lesSistePublisering(v: unknown): SistePublisering | null {
 
 export function lesKladdsvar(v: unknown): Kladdsvar {
   const o = objekt(v)
-  return { publisertTil: tekst(o.publisertTil), kladd: lesKladd(o.kladd), sistePublisering: lesSistePublisering(o.sistePublisering) }
+  const uttrykkelige = liste(o.uttrykkelige).flatMap((x) => {
+    const u = objekt(x)
+    const [medarbeider, status, fra, til] = [tekst(u.medarbeider), tekst(u.status), tekst(u.fra), tekst(u.til)]
+    return medarbeider && status && fra && til ? [{ medarbeider, status, fra, til }] : []
+  })
+  return { publisertTil: tekst(o.publisertTil), kladd: lesKladd(o.kladd), sistePublisering: lesSistePublisering(o.sistePublisering), uttrykkelige }
 }
 
 /** Én endring slik `personal_endre_kladd` tar imot den (`personal.kladdform`). */

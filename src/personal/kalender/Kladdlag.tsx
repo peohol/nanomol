@@ -78,7 +78,7 @@ import {
   type Varsel,
 } from './Kalenderdata'
 import { avbrytKladd, endreKladd, hentKladd, lagForslag as lagForslagKall, publiserKladd, trekkTilbake as trekkTilbakeKall } from './kladd'
-import { endredeCeller, kladdceller, kladdendringer, type Kladdsvar, type SistePublisering } from './kladdmodell'
+import { endredeCeller, kladdceller, kladdendringer, type Kladdsvar, type SistePublisering, type UttrykkeligFor } from './kladdmodell'
 import { dato, flertall } from './visning'
 import type { Forslagsvisning } from '../fordeling/forslag'
 
@@ -137,6 +137,8 @@ export interface Kladdlag {
   fjernet: (dag: IsoDate) => Kladdcelle[]
   gjeldende: Gjeldende
   sistePublisering: SistePublisering | null
+  /** De uttrykkelige periodene over fridager med dager i kladden (#951), så forløpene binder dem. */
+  uttrykkelige: readonly UttrykkeligFor[]
   /** Hva «Publiser forslag» vil gjøre nå. */
   plan: Publiseringsplan | null
   /** Kladden og planen slik de vises nå, for en bekreftelse. */
@@ -198,6 +200,7 @@ function operativtLag(state: PlannerState, planlegger = false): Kladdlag {
     fjernet: ingenListe,
     gjeldende: () => true,
     sistePublisering: null,
+    uttrykkelige: [],
     plan: null,
     grunnlag: null,
     arbeider: false,
@@ -747,6 +750,7 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
       fjernet: (d) => fjernet.get(d) ?? [],
       gjeldende,
       sistePublisering: svar?.sistePublisering ?? null,
+      uttrykkelige: svar?.uttrykkelige ?? [],
       plan,
       grunnlag,
       arbeider,

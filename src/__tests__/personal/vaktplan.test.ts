@@ -190,7 +190,7 @@ describe('kladden (A-PUB-01, A-PUB-05, A-PUB-06, A-PUB-08, K-KLA-1)', () => {
       expect(await p.feilkode(person, PUBLISER, [p.S, 1, 0])).toBe('42501')
       expect(await p.feilkode(person, TREKK, [p.S, 1])).toBe('42501')
     }
-    expect(await kladd()).toEqual({ publisertTil: null, kladd: null, sistePublisering: null })
+    expect(await kladd()).toEqual({ publisertTil: null, kladd: null, sistePublisering: null, uttrykkelige: [] })
   })
 
   it('en vakt i kladden endrer ikke den operative planen og er usynlig for kollegene', async () => {
