@@ -9,11 +9,18 @@
  * det sjelden må ventes. Når vinduet flyttes, holder tidslinjen dagen som sto
  * ved venstre kant, på samme sted (`Tidslinje.tsx`), så det ikke synes.
  *
+ * Mens håndtaket i rullefeltet dras, står vinduet stille (`useRullefeltdrag`,
+ * #949): nettleseren setter da rullingen etter hvor pekeren står i feltet, så
+ * ankeret ville bli rullet tilbake ved neste pekerbevegelse, til en dato
+ * måneder lenger bak eller frem, og vinduet ville flyttes igjen og igjen.
+ * Feltet dekker vinduet som sto da man begynte å dra; når det slippes,
+ * flyttes vinduet, og man kan dra videre.
+ *
  * Med en vanlig skjerm er vinduet under et år (raskere enn årsvisningen var);
  * forløpene og aktivitetene hentes i biter på høyst 400 dager når det er
  * større.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { addMonths, endOfMonth, startOfMonth } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 
@@ -62,13 +69,48 @@ export const utvidet = (v: Tidsrom, n: number): Tidsrom => ({ fra: addMonths(sta
 
 const like = (a: Tidsrom | null, b: Tidsrom | null) => a === b || (!!a && !!b && a.fra === b.fra && a.til === b.til)
 
+/** Satt på tidslinjens ramme mens håndtaket i rullefeltet dras. */
+const RULLEFELT = 'data-rullefelt'
+
 /**
- * Er en gest, en flytting, en periodeendring eller en zoom i gang i kalenderen? Da står vinduet stille til den er
- * ferdig: de har målt kolonnene som står nå.
+ * Er en gest, en flytting, en periodeendring, en zoom eller et drag i rullefeltet i gang i kalenderen? Da står vinduet
+ * stille til den er ferdig: de har målt kolonnene som står nå, og rullefeltet tar rullingen fra pekeren.
  */
 function opptatt(): boolean {
   if (typeof document === 'undefined') return false
-  return document.documentElement.hasAttribute('data-drar') || !!document.querySelector('.periodegester:not([aria-hidden]), [data-zoomer]')
+  return document.documentElement.hasAttribute('data-drar') || !!document.querySelector(`.periodegester:not([aria-hidden]), [data-zoomer], [${RULLEFELT}]`)
+}
+
+/**
+ * Merker `ramme` mens rullefeltet dras: et trykk rett på rammen og ikke på innholdet er i rullefeltet. Merket fjernes
+ * når pekeren slippes, avbrytes eller beveger seg uten knapp (nettleseren melder ikke alltid at et drag i rullefeltet
+ * er sluppet), og når vinduet mister fokus.
+ */
+export function useRullefeltdrag(ramme: RefObject<HTMLElement>) {
+  useEffect(() => {
+    const r = ramme.current
+    if (!r) return
+    const slipp = () => r.removeAttribute(RULLEFELT)
+    const ned = (e: PointerEvent) => {
+      if (e.target === r) r.setAttribute(RULLEFELT, '')
+    }
+    const flytt = (e: PointerEvent) => {
+      if (!e.buttons && r.hasAttribute(RULLEFELT)) slipp()
+    }
+    r.addEventListener('pointerdown', ned)
+    window.addEventListener('pointerup', slipp, true)
+    window.addEventListener('pointercancel', slipp, true)
+    window.addEventListener('pointermove', flytt, true)
+    window.addEventListener('blur', slipp)
+    return () => {
+      slipp()
+      r.removeEventListener('pointerdown', ned)
+      window.removeEventListener('pointerup', slipp, true)
+      window.removeEventListener('pointercancel', slipp, true)
+      window.removeEventListener('pointermove', flytt, true)
+      window.removeEventListener('blur', slipp)
+    }
+  }, [ramme])
 }
 
 /** Hvor ofte et vindu som venter på en gest, prøves igjen. */

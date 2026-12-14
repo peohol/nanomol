@@ -1,0 +1,17 @@
+{
+  "id": "20261214-135511-1fae1d",
+  "semver": "patch",
+  "opprettet": "2026-12-14T13:55:11Z",
+  "sammendrag": "Kalenderen: tidslinjen hopper ikke lenger langt bakover når du drar i rullefeltet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Drar du i rullefeltet under tidslinjen, beveger den seg bare så langt du drar. Før kunne den plutselig hoppe mer enn et år bakover.",
+    "Kommer du til enden av rullefeltet, slipper du og drar videre: da er flere måneder lagt til."
+  ]
+}
