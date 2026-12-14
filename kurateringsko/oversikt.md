@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-14T23:28:37.931Z. Stoffene sist lest fra databasen 2026-12-14T21:28:33.064Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-14T23:34:32.289Z. Stoffene sist lest fra databasen 2026-12-14T21:28:33.064Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 88 · Reservert: 1 · Publisert: 45 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **brivaracetam** (brivaracetam-0136), frist 2026-12-15T01:33:16.756Z: Grenen apnet
+- **brivaracetam** (brivaracetam-0136), frist 2026-12-15T02:34:32.289Z: Blindfasens kildesok ferdig i sju domener
 
 ## Til gjennomgang
 

@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-14T23:28:37.931Z",
+  "oppdatert_kl": "2026-12-14T23:34:32.289Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "teller": 136,
   "stoffer": {
@@ -10592,9 +10592,9 @@
         "okt": "kurateringsko/okt/20261214-223109",
         "modus": "de_novo",
         "reservert_kl": "2026-12-14T22:31:33.396Z",
-        "fornyet_kl": "2026-12-14T22:33:16.756Z",
-        "frist_kl": "2026-12-15T01:33:16.756Z",
-        "fase": "Grenen apnet",
+        "fornyet_kl": "2026-12-14T23:34:32.289Z",
+        "frist_kl": "2026-12-15T02:34:32.289Z",
+        "fase": "Blindfasens kildesok ferdig i sju domener",
         "jobbgren": "kuratorjobb/brivaracetam-0136",
         "kurateringsgren": "kuratering/brivaracetam-0136",
         "pr": null,
@@ -10641,6 +10641,13 @@
           "oppgave": "brivaracetam-0136",
           "okt": "kurateringsko/okt/20261214-223109",
           "melding": "Grenen apnet"
+        },
+        {
+          "kl": "2026-12-14T23:34:32.289Z",
+          "hendelse": "fornyet",
+          "oppgave": "brivaracetam-0136",
+          "okt": "kurateringsko/okt/20261214-223109",
+          "melding": "Blindfasens kildesok ferdig i sju domener"
         }
       ]
     },
@@ -11342,28 +11349,29 @@
     },
     "kurateringsko/okt/20261214-223109": {
       "ider": [
+        "forny-2",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-1",
-        "sha256": "c7d73e8f2491cd2ffbbc03cc5c0a3936a008e8692539424e521b1e0bd1ac288f",
+        "id": "forny-2",
+        "sha256": "74962728a21c6ae39046b4b716fee9a185be930a16115adee8f09c0dd2e44e57",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-1",
-          "foresporsel_sha256": "c7d73e8f2491cd2ffbbc03cc5c0a3936a008e8692539424e521b1e0bd1ac288f",
+          "foresporsel_id": "forny-2",
+          "foresporsel_sha256": "74962728a21c6ae39046b4b716fee9a185be930a16115adee8f09c0dd2e44e57",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av brivaracetam varer til 2026-12-15T01:33:16.756Z.",
-          "behandlet_kl": "2026-12-14T22:33:16.756Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49409782052",
+          "melding": "Reservasjonen av brivaracetam varer til 2026-12-15T02:34:32.289Z.",
+          "behandlet_kl": "2026-12-14T23:34:32.289Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49420640936",
           "oppgave": {
             "oppgave": "brivaracetam-0136",
             "stoff": "brivaracetam",
             "navn": "Brivaracetam",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-15T01:33:16.756Z",
+            "frist_kl": "2026-12-15T02:34:32.289Z",
             "jobbgren": "kuratorjobb/brivaracetam-0136",
             "kurateringsgren": "kuratering/brivaracetam-0136",
             "pr": null,
@@ -11387,7 +11395,7 @@
         }
       },
       "besvart_commit": "a263f75ece73752662d2f5e99159bd417ad222c0",
-      "sist_brukt_kl": "2026-12-14T22:33:16.756Z"
+      "sist_brukt_kl": "2026-12-14T23:34:32.289Z"
     }
   }
 }
