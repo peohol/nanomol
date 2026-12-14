@@ -22,10 +22,7 @@ mandat (§7).
   «Arbeidsoppgave» har egen systemarkitekt som assignee, det vil si GitHub-brukeren
   plattformen oppgir for prosjektet (i Claude Code Projects: «GitHub login» i
   øktens kontekst). Andre prosjekters og den andre systemarkitektens PR-er
-  kontrolleres ikke, heller ikke parallelt; oppgi bare riktig eier kort. En PR
-  med etiketten «Til ChatGPT-kontroll – ikke merge» følger den gamle ordningen
-  i overgangen og kontrolleres ikke her ([prosjektansvar.md](prosjektansvar.md)
-  §10).
+  kontrolleres ikke, heller ikke parallelt; oppgi bare riktig eier kort.
 - **I Nanomol Fag** er PR-kontrolløren adskilt fra Kontrolløren som
   blindkontrollerer faginnholdet, og følger uavhengighetsreglene i
   [prosjekter/fag.md](prosjekter/fag.md).
@@ -239,7 +236,7 @@ merking, sier at den bare gjelder administrativ avklaring.
   bygg» (CI), som regelsettet på `main` krever. Bekreft fra GitHub at
   regelsettet «Påkrevde kontroller på main» er aktivt, krever begge og ikke har
   unntak; er det svekket, slå ikke sammen, og si fra til koordinatoren
-  ([prosjektansvar.md](prosjektansvar.md) §10). Følg også relevante øvrige
+  ([prosjektansvar.md](prosjektansvar.md) §6, punkt 8). Følg også relevante øvrige
   sjekker. Omgå aldri regelsettet, svekk ikke tester og marker ikke uavklarte
   kontrolltråder som løst for å få grønt.
 - Kontroller HEAD-SHA rett før sammenslåing og slå sammen med squash, bundet til

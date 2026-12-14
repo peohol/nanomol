@@ -58,8 +58,7 @@ hvorfor, uten faglige vurderinger av stoffer), og si det til systemarkitekten i
   eller en nøkkelmigrasjon), etter [prosjektansvar.md](../prosjektansvar.md)
   §4–6. Den er aldri Kurator, Kontrollør eller Vaktmester, og den kontrollerer
   PR-en, ikke faginnholdet i et stoff. Ansvarlig systemarkitekt er GitHub-brukeren
-  plattformen oppgir («GitHub login» i øktens kontekst); §10 i
-  prosjektansvar.md gjelder også til overgangen er avsluttet.
+  plattformen oppgir («GitHub login» i øktens kontekst).
 
 ## Uavhengigheten (viktigst)
 

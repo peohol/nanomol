@@ -63,8 +63,7 @@ prosjektetiketten.
 
 ## Arbeidsflyten
 
-Etter [prosjektansvar.md](../prosjektansvar.md) §3–6 (og §10 til overgangen er
-avsluttet), som i de andre prosjektene. Ansvarlig systemarkitekt er
+Etter [prosjektansvar.md](../prosjektansvar.md) §3–6, som i de andre prosjektene. Ansvarlig systemarkitekt er
 GitHub-brukeren plattformen oppgir («GitHub login» i øktens kontekst).
 
 ## Klinisk kvalitet

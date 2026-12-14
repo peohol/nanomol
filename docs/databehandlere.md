@@ -148,8 +148,8 @@ varsler ikke tilbys i Firefox. Ingenting skal signeres og ingenting koster noe.
 
 - **Hva:** Claude Code-agentene arbeider på Peders claude.ai-konto og har
   teknisk tilgang til produksjonen ([s4-pilotplan.md](s4-pilotplan.md) §2.4,
-  «Hemmeligheter»). ChatGPT og Codex kontrollerer PR-er i det offentlige
-  repoet. ChatGPT kan også ha tilkoblede verktøy med teknisk tilgang til
+  «Hemmeligheter»). Codex kontrollerer PR-er automatisk i det offentlige
+  repoet, som supplement til PR-kontrolløren i Claude. ChatGPT kan også ha tilkoblede verktøy med teknisk tilgang til
   tjenestene (for eksempel GitHub eller Supabase), og regelen i §3 gjelder
   all faktisk bruk av slike verktøy.
 - **Vilkårene:** Anthropics kommersielle vilkår (Team, Enterprise og API) har
