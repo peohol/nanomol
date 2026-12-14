@@ -198,8 +198,9 @@ Kuratoren melder hva den gjør med `aktivitet` (med seksjonen og kortet), så
    publiserer ingenting.
 
    **Når rundene ikke fører fram.** En rettingsrunde er hver gang grenen
-   sendes til kontroll igjen etter `endringer`, med eller uten ny revisjon
-   (`runde` i `les` og `status` teller dem). Tråden som har grenen (Kurator
+   sendes til kontroll igjen etter `endringer`, med eller uten ny revisjon.
+   `runde` i `les` og `status` teller alle kontrollrundene, også den første,
+   så etter tre rettingsrunder står den på 4. Tråden som har grenen (Kurator
    eller Vaktmester), sender den ikke til en ny runde før fagansvarlig har
    svart på et valgkort når
    - en sperrende tråd står åpen etter to rettingsrunder, det vil si at
@@ -214,7 +215,8 @@ Kuratoren melder hva den gjør med `aktivitet` (med seksjonen og kortet), så
      ble kontrollert i første runde), og kortet spør om grenen skal gjennom en
      runde til med fremgangsmåten endret etter årsaken, eller legges til side.
 
-   Stoffet meldes `blokkert` i køen (kuratorskillen, «Når noe stopper deg»).
+   Kuratoren melder stoffet `blokkert` i køen (kuratorskillen, «Når noe
+   stopper deg»); Vaktmesteren bruker ikke køen.
    Det andre som kan rettes, rettes imens. Svaret føres inn med «Avgjort av
    fagansvarlig:» som andre avgjørelser, og etter et ja til en ny runde telles
    rundene fra den. Koordinatoren gir fortsatt bare de nøytrale signalene
