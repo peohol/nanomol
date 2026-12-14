@@ -30,6 +30,7 @@ import { tomMellomlageret } from './mellomlager'
 import { meldOktskifte } from './oktskifte'
 import { vedAvsluttetTilgang } from './tilgangsstans'
 import { useJevnligSjekk } from '../hooks/useJevnligSjekk'
+import { taVareVedUtlogging } from '../oppdatering/bevaring'
 
 interface Oktverdi {
   /** Hva som skal vises nå. Se `domain/tilgang.ts`. */
@@ -114,10 +115,12 @@ export function OktProvider({ children }: { children: ReactNode }) {
    * En økt uten «Hold meg innlogget» som har nådd grensen (`oktlagring.ts`):
    * appen låses før noe annet, og utloggingen går som en vanlig. Kontoen
    * leses fra kapslene når økten ikke er lastet ennå, så varslene på enheten
-   * avsluttes også da.
+   * avsluttes også da. Det brukeren holdt på med, tas vare på til den samme
+   * brukeren logger inn igjen (`taVareVedUtlogging`).
    */
   const avsluttUtlopt = useCallback(
     async (bruker: string | null) => {
+      taVareVedUtlogging()
       // Låst med én gang, også mens kontoen leses fra kapslene.
       setUtlogging(true)
       setOkt(null)
@@ -141,6 +144,9 @@ export function OktProvider({ children }: { children: ReactNode }) {
         void avsluttUtlopt(ny.user.id)
         return
       }
+      // Logget ut fra en annen fane, eller av Auth: det brukeren holdt på
+      // med, tas vare på før appen låses. Ikke når brukeren logget ut her.
+      if (hendelse === 'SIGNED_OUT' && !avslutter.current) taVareVedUtlogging()
       // Det som er lagret i nettleseren, hører til den som var logget inn.
       if (hendelse === 'SIGNED_OUT') void tomMellomlageret()
       // Det som er husket i minnet, også, når en annen konto tar over.
@@ -157,7 +163,12 @@ export function OktProvider({ children }: { children: ReactNode }) {
       const {
         data: { session },
       } = await klient().auth.getSession()
-      setOkt(session && !oktenErUtlopt() ? session : null)
+      const gyldig = session && !oktenErUtlopt() ? session : null
+      // Uten økt hører ingenting i nettleserens lager til noen: det som ble
+      // lagret under en økt som sluttet uten utlogging (nettleseren lukket en
+      // økt som ikke skulle huskes), slettes.
+      if (!gyldig) void tomMellomlageret()
+      setOkt(gyldig)
     })()
       .catch(() => setOkt(null))
       .finally(() => setOktAvklart(true))

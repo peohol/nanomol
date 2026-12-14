@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { UTEN_AUTOERSTATT } from '../../autoerstatt/felt'
 import { forslagsadresse } from '../../domain/rute'
+import { useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { hentSideversjon, sendForslag } from '../../forslag/api'
 import { GRENSER, TOM_KILDE, finnKildefeil, kilderTilLagring, type Kildeutkast } from '../../forslag/modell'
 import { useBevart } from '../../oppdatering/Bevaring'
@@ -85,6 +86,8 @@ export function Forslagsskjema({ apning, onLukk }: { apning: Forslagsapning; onL
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apning.fagside])
   const skrevet = forslag.trim() !== '' || begrunnelse.trim() !== '' || kilderTilLagring(kilder).length > 0
+  // Lukkes eller lastes fanen på nytt, spør nettleseren først når noe ikke er sendt.
+  useSkjemavakt(sender ? 'lagrer' : skrevet && !sendt ? 'ulagret' : 'uendret')
 
   const vedLukking = () => {
     if (sender) return false

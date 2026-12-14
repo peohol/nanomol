@@ -1,42 +1,58 @@
-# Vercel-bygg: PR-only og maskingrenene
+# Vercel-bygg: forhåndsvisning bare ved behov
 
-Vedtatt av Peder 08.12.2026 (Issue #815). Vercel bygger appen bare når
-bygget trengs: når `main` skal i produksjonen, og når en vanlig PR skal ha en
-forhåndsvisning. Fagkontrollen, CI («Migrasjoner, tester og bygg» i GitHub
-Actions) og den ordinære produksjonssettingen er uendret; ingen av dem bruker
-Vercels forhåndsvisninger.
+Vercel bygger appen bare når bygget trengs: når `main` skal i produksjonen,
+og når noen skal se på en forhåndsvisning. Det siste vedtok Peder 13.12.2026
+(Issue #936: «bare … en forhåndsvisning hvis noen skal se på den»); det
+erstatter regelen fra 08.12.2026 (#815) om en forhåndsvisning for hver commit
+på en åpen PR. Fagkontrollen, CI («Migrasjoner, tester og bygg» i GitHub
+Actions), PR-kontrollen og den ordinære produksjonssettingen er uendret; ingen
+av dem bruker Vercels forhåndsvisninger. Forhåndsvisningene bruker dessuten
+produksjonsdatabasen ([qa-testmiljo.md](qa-testmiljo.md)).
 
 ## Regelen
 
 | Gren | Bygges av Vercel | Hvorfor |
 | --- | --- | --- |
 | `main` | Ja, til produksjonen (nanomol.no og ousfar.vercel.app) | Ordinær produksjonssetting |
-| En gren med åpen PR | Ja, forhåndsvisning for hver ny commit | Vanlige PR-er kan sees før sammenslåing |
-| En gren uten åpen PR | Nei | PR-only |
-| `kurateringsko/tilstand`, `kurateringsko/okt/**` | Nei, heller ikke med PR | Køen kjører i GitHub Actions ([kurateringsko.md](kurateringsko.md)) |
-| `kuratorjobb/**` | Nei, heller ikke med PR | Jobbene kjører i GitHub Actions mot produksjonen ([kuratorjobber.md](kuratorjobber.md)) |
-| `fag/**` | Nei, heller ikke med PR | Nanomol Fags samle-PR-er (under) |
-| `fag/forhandsvisning/**` | Ja, som en vanlig PR-gren | Fags unntak når en visuell kontroll krever en forhåndsvisning |
+| En annen gren, med eller uten PR | Bare commits med `[forhåndsvisning]` i commit-meldingen | Noen skal se på endringen før sammenslåingen |
+| `kurateringsko/tilstand`, `kurateringsko/okt/**` | Nei, heller ikke med merket | Køen kjører i GitHub Actions ([kurateringsko.md](kurateringsko.md)) |
+| `kuratorjobb/**` | Nei, heller ikke med merket | Jobbene kjører i GitHub Actions mot produksjonen ([kuratorjobber.md](kuratorjobber.md)) |
+| `fag/**` | Nei, heller ikke med merket | Nanomol Fags samle-PR-er (under) |
+| `fag/forhandsvisning/**` | Ja, hver commit | Fags unntak når en visuell kontroll krever en forhåndsvisning |
 
-Reglene står to steder, og hvert sted dekker det det andre ikke kan:
+## Slik bestilles en forhåndsvisning
 
-1. **PR-only** er Vercels prosjektinnstilling for prosjektet `nanomol`:
-   *Settings → Build and Deployment → Ignored Build Step → Behavior: «Only
-   build previews for pull requests»*. Den hopper over forhåndsvisninger for
-   grener uten åpen PR, før de bruker Build CPU-minutter, og gjelder alle
-   grener uansett hva som står i dem, også eldre maskingrener. `main` bygges
-   alltid. `vercel.json` skal derfor ikke ha `ignoreCommand`, som ville
-   overstyrt innstillingen (en test passer på det).
-2. **Grenunntakene** står i `git.deploymentEnabled` i `vercel.json`, fra
-   `src/drift/vercelbygg.ts` (`GRENREGLER`, holdt like av en test). De
-   stopper bygg også når grenen har en åpen PR, som PR-only ikke gjør. Treffer
-   en gren flere mønstre, bygges den når ett av dem sier `true`.
+Skal et menneske (en systemarkitekt eller en fagansvarlig) se på endringen
+før sammenslåingen, skriver agenten `[forhåndsvisning]` i commit-meldingen
+til commiten som skal vises, og gir personen lenken Vercel legger i PR-en
+(eller i deploymentet for grenen). Er alt skjøvet, bestilles den med en
+tom commit: `git commit --allow-empty -m "Forhåndsvisning [forhåndsvisning]"`.
+Senere commits uten merket bygges ikke; grenens faste adresse viser da den
+siste forhåndsvisningen, så bestill på nytt hvis personen skal se det nyeste.
+Agentenes egne kontroller bruker det lokale testmiljøet, ikke
+forhåndsvisninger, og PR-kontrollen trenger ingen.
+
+## Hvor regelen står
+
+1. **Grenunntakene** står i `git.deploymentEnabled` i `vercel.json`, fra
+   `src/drift/vercelbygg.ts` (`GRENREGLER`, holdt like av en test). En gren
+   med `false` bygges aldri, og Vercel stopper den før noe annet. Treffer en
+   gren flere mønstre, bygges den når ett av dem sier `true`.
+2. **Bestillingen** avgjøres av `scripts/vercel-bygg.mjs`, som er
+   `ignoreCommand` i `vercel.json` (Vercels *Ignored Build Step*). Det bygger
+   alt som ikke er en forhåndsvisning, forhåndsvisninger av grener med et
+   `true`-mønster, og forhåndsvisninger av commits med merket (også skrevet
+   `[forhandsvisning]`). Alt annet stoppes etter noen sekunder, før
+   installasjonen og bygget. Skriptet skriver grunnen i Vercels logg, og
+   feiler det, bygges commiten. `ignoreCommand` overstyrer prosjektinnstillingen
+   *Ignored Build Step* («Only build previews for pull requests», satt
+   08.12); den gjelder nå bare eldre grener uten skriptet.
 
 Vercel leser `vercel.json` i commiten som skyves, ikke på `main`:
 
 - Øktgrenene, jobbgrenene og Fags grener lages fra `main` og arver reglene.
-  En slik gren laget før regelen kom, har den gamle `vercel.json`; den
-  dekkes av PR-only til den ryddes bort (øktgrener etter 2 døgn, jobbgrener
+  En slik gren laget før en regel kom, har den gamle `vercel.json`; den
+  dekkes av prosjektinnstillingen (PR-only) til den ryddes bort (øktgrener etter 2 døgn, jobbgrener
   innen timer, [grenrydding.md](grenrydding.md)).
 - Køgrenen har sin egen historikk uten appen. Køen legger derfor sin egen
   `vercel.json` der (`{"git":{"deploymentEnabled":false}}`,
@@ -60,30 +76,35 @@ eneste fra Fag som rulles ut, er PR-er til repoet: bivirkningsimporter
   produksjonsutrulling for økten. Samle-PR-en venter ikke på og holder ikke
   igjen andre prosjekters PR-er.
 - Trengs en forhåndsvisning for en konkret visuell kontroll, åpnes PR-en fra
-  en gren under `fag/forhandsvisning/` i stedet. Da bygges den som en vanlig
-  PR.
+  en gren under `fag/forhandsvisning/` i stedet. Da bygges hver commit på
+  den uten bestilling.
 
 ## Kontrollen av regelen
 
-- `src/__tests__/vercelbygg.test.ts`: `vercel.json` har grenreglene og ingen
-  `ignoreCommand`, og grenene over bygges eller bygges ikke som tabellen sier.
+- `src/__tests__/vercelbygg.test.ts`: `vercel.json` har grenreglene og
+  skriptet, grenene over bygges eller bygges ikke som tabellen sier, og
+  skriptet gir Vercels avslutningskoder for produksjonen, for en commit med
+  og uten bestilling og for Fags forhåndsvisningsgrener.
 - `src/__tests__/kurateringsko.test.ts`: køgrenen får `vercel.json`, også en
   eldre køgren uten den.
 - I drift: Vercels liste over deployments for prosjektet skal ikke ha noen
   fra `kurateringsko/`, `kuratorjobb/` eller `fag/` (utenom
-  `fag/forhandsvisning/`), og ingen fra grener uten åpen PR.
+  `fag/forhandsvisning/`). Forhåndsvisninger som ikke er bestilt, står som
+  avbrutt («Canceled») med grunnen fra skriptet i loggen.
 
 ## Tallene før
 
-Døgnet 7.12 08:00 – 8.12 08:00 UTC (Vercels fakturadøgn) ga 441 bygg:
+Før #815, døgnet 7.12 08:00 – 8.12 08:00 UTC (Vercels fakturadøgn) ga 441 bygg:
 100 fra køgrenen, 195 fra øktgrenene, 55 fra jobbgrenene, 73 andre
 forhåndsvisninger og 18 produksjonsutrullinger, og 3 132 fakturerte Build
 CPU-minutter. Vanlige døgn 30.11–7.12 ga 16–64 bygg og 124–500 minutter.
 
 ## Slik reverseres regelen
 
-- **PR-only:** sett *Ignored Build Step → Behavior* tilbake til
-  «Automatic» i Vercel og lagre.
+- **Bestillingen:** fjern `ignoreCommand` fra `vercel.json` og
+  `scripts/vercel-bygg.mjs`. Da gjelder prosjektinnstillingen igjen (PR-only:
+  en forhåndsvisning for hver commit på en åpen PR); sett den til «Automatic»
+  i Vercel for å bygge alle grener.
 - **Grenunntakene:** fjern `git` fra `vercel.json` og tøm `GRENREGLER`. Nye
   grener fra `main` bygges da igjen.
 - **Køgrenen:** sett `KOGRENENS_VERCEL` til

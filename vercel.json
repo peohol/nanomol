@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["arn1"],
+  "ignoreCommand": "node scripts/vercel-bygg.mjs",
   "git": {
     "deploymentEnabled": {
       "kurateringsko/tilstand": false,

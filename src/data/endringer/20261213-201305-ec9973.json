@@ -1,0 +1,14 @@
+{
+  "id": "20261213-201305-ec9973",
+  "semver": "patch",
+  "opprettet": "2026-12-13T20:13:05Z",
+  "sammendrag": "Forhåndsvisninger lages bare når noen skal se på dem",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Vercel lager nå en forhåndsvisning av en endring bare når den er bestilt fordi noen skal se på den, ikke for hver endring som venter på kontroll. Det sparer byggetid. Den publiserte appen bygges som før."
+  ]
+}

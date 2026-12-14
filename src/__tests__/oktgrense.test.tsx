@@ -45,10 +45,12 @@ const api = vi.hoisted(() => ({
 const varsler = vi.hoisted(() => vi.fn(async (_bruker: string | null) => {}))
 const tom = vi.hoisted(() => vi.fn(async () => {}))
 const glem = vi.hoisted(() => vi.fn(() => {}))
+const taVare = vi.hoisted(() => vi.fn(() => {}))
 
 vi.mock('../auth/api', () => api)
 vi.mock('../auth/mellomlager', () => ({ tomMellomlageret: tom }))
 vi.mock('../auth/oktskifte', () => ({ meldOktskifte: () => {} }))
+vi.mock('../oppdatering/bevaring', () => ({ taVareVedUtlogging: taVare }))
 vi.mock('../chatvarsler/api', () => ({ avsluttVarslerVedUtlogging: varsler, bindTilInnlogget: async () => {} }))
 vi.mock('../auth/klient', () => ({
   erKonfigurert: () => true,
@@ -129,6 +131,19 @@ describe('grensen for en økt uten «Hold meg innlogget»', () => {
     expect(tom).toHaveBeenCalled()
   })
 
+  it('sletter nettleserens lager når appen åpnes uten økt, så ingenting fra en økt som sluttet uten utlogging blir liggende', async () => {
+    tilstand.okt = null
+    await apne()
+    expect(vist()).toBe('innlogging')
+    expect(tom).toHaveBeenCalled()
+  })
+
+  it('lar nettleserens lager stå når appen åpnes med en økt', async () => {
+    await apne()
+    expect(vist()).toBe('app')
+    expect(tom).not.toHaveBeenCalled()
+  })
+
   it('slipper ikke en økt inn igjen med en sen hendelse fra Auth forbi grensen', async () => {
     await apne()
     expect(vist()).toBe('app')
@@ -172,6 +187,37 @@ describe('grensen for en økt uten «Hold meg innlogget»', () => {
     await act(async () => screen.getByRole('button', { name: 'Logg ut' }).click())
     await waitFor(() => expect(vist()).toBe('innlogging'))
     expect(tom).toHaveBeenCalled()
+  })
+})
+
+describe('det brukeren holdt på med, når økten avsluttes (#932)', () => {
+  it('tas vare på ved grensen, før appen låses', async () => {
+    let tilgangDa: string | null | undefined
+    taVare.mockImplementationOnce(() => {
+      tilgangDa = vist()
+    })
+    await apne()
+    tilstand.utlopt = true
+    act(() => tilstand.lytter?.('TOKEN_REFRESHED', OKT))
+    await waitFor(() => expect(vist()).toBe('innlogging'))
+    expect(taVare).toHaveBeenCalledOnce()
+    expect(tilgangDa).toBe('app')
+  })
+
+  it('tas vare på når økten avsluttes fra en annen fane', async () => {
+    await apne()
+    act(() => tilstand.lytter?.('SIGNED_OUT', null))
+    await waitFor(() => expect(vist()).toBe('innlogging'))
+    expect(taVare).toHaveBeenCalledOnce()
+  })
+
+  it('tas ikke vare på når brukeren logger ut selv', async () => {
+    api.loggUt.mockImplementationOnce(async () => tilstand.lytter?.('SIGNED_OUT', null))
+    await apne()
+    await act(async () => screen.getByRole('button', { name: 'Logg ut' }).click())
+    await waitFor(() => expect(vist()).toBe('innlogging'))
+    expect(api.loggUt).toHaveBeenCalled()
+    expect(taVare).not.toHaveBeenCalled()
   })
 })
 

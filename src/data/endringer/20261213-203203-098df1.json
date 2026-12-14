@@ -1,0 +1,17 @@
+{
+  "id": "20261213-203203-098df1",
+  "semver": "patch",
+  "opprettet": "2026-12-13T20:32:03Z",
+  "sammendrag": "Ulagret arbeid går ikke lenger tapt når fanen lukkes eller innloggingen avsluttes",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "hele appen"
+  ],
+  "punkter": [
+    "Prøver du å lukke eller laste fanen på nytt mens du har endringer som ikke er lagret, spør nettleseren først.",
+    "Blir du logget ut fordi innloggingen har nådd grensen sin, eller fra en annen fane, får du tilbake det du holdt på med når du logger inn igjen i den samme fanen. Logger noen andre inn, kastes det."
+  ]
+}

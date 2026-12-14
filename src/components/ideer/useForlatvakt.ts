@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type MutableRefObject } from 'react'
+import { useSkjemavakt } from '../../hooks/navigasjonsvakt'
 
 /**
  * `lagrer`: lagringen er sendt, og skjemaet kan ikke forlates før svaret har
@@ -13,10 +14,12 @@ export type Forlat = (handling: () => void) => void
  * Vakten for et skjema i et lag, som idéskjemaet og prompten til en oppgave:
  * med endringer som ikke er lagret, spør det før det forlates, enten det er
  * tilbake, til en annen side eller ut av laget. Mens det lagrer, blir det
- * stående til svaret har kommet.
+ * stående til svaret har kommet. Lukkes eller lastes fanen på nytt i
+ * mellomtiden, spør nettleseren (`useSkjemavakt`).
  */
 export function useForlatvakt() {
   const [status, setStatus] = useState<Skjemastatus>('uendret')
+  useSkjemavakt(status)
   /** Det som skal skje om brukeren forkaster endringene. */
   const [forlater, setForlater] = useState<(() => void) | null>(null)
 
