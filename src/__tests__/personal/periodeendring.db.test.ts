@@ -461,4 +461,46 @@ describe('en uttrykkelig periode over helgen (#951)', () => {
     await sett(M, addDays(andre, 7), S_ID.training)
     expect((await celler(addDays(andre, 4), addDays(andre, 7))).filter((o) => o.medarbeider === M).map((o) => o.serie ?? null)).toEqual([null, null])
   })
+
+  it('lar Vakt 1 lagret som periode fredag–mandag stå som én periode etter lagringen, angre og gjør om, uten serie', async () => {
+    const M = A()
+    const man = mandag(70)
+    const [fre, nesteMan] = [addDays(man, 4), addDays(man, 7)]
+    const v = await se('adminB', man, addDays(man, 13), 'planner')
+    const plan = v.plan({ art: 'sett', medarbeider: M, status: S_ID.duty1, fra: fre, til: nesteMan })
+    expect([plan.endring.serier, plan.resultat.datoer, plan.endring.uttrykkelig]).toEqual([[], [fre, nesteMan], [{ status: S_ID.duty1, fra: fre, til: nesteMan }]])
+    const lagret = async () =>
+      (await p.somServer((tx) => tx.query<{ fra: string; til: string }>(`select fra::text, til::text from personal.uttrykkelige_perioder where medarbeider_id = $1`, [M]))).rows
+    const forlop = async () =>
+      (await p.kall<{ medarbeider: string; fra: string; til: string; uttrykkelig?: unknown }[]>('adminB', 'select public.personal_forlop($1, $2, $3)', [p.S, man, addDays(man, 13)]))
+        .filter((f) => f.medarbeider === M)
+        .map((f) => [f.fra, f.til, f.uttrykkelig ?? null])
+    const enPeriode = async () => {
+      expect((await celler(fre, nesteMan)).filter((o) => o.medarbeider === M).map((o) => [o.dato, o.status, o.serie ?? null])).toEqual([
+        [fre, S_ID.duty1, null],
+        [nesteMan, S_ID.duty1, null],
+      ])
+      expect(await lagret()).toEqual([{ fra: fre, til: nesteMan }])
+      expect(await forlop()).toEqual([[fre, nesteMan, [{ fra: fre, til: nesteMan }]]])
+    }
+    const angre = await lagre('adminB', plan)
+    await enPeriode()
+    // Angre fjerner vaktene, og med dem den uttrykkelige perioden; gjør om gir den tilbake.
+    const gjorOm = await angre()
+    expect(await lagret()).toEqual([])
+    await gjorOm.motsteg()
+    await enPeriode()
+    // Fjernes én av dagene, står perioden til den siste er borte (som en serie).
+    await sett(M, fre, null, (await celle(M, fre))!.revisjon)
+    expect(await lagret()).toEqual([{ fra: fre, til: nesteMan }])
+    await sett(M, nesteMan, null, (await celle(M, nesteMan))!.revisjon)
+    expect(await lagret()).toEqual([])
+    // De samme dagene registrert hver for seg er to enkeltdager.
+    await sett(M, fre, S_ID.duty1)
+    await sett(M, nesteMan, S_ID.duty1)
+    expect(await forlop()).toEqual([
+      [fre, fre, null],
+      [nesteMan, nesteMan, null],
+    ])
+  })
 })

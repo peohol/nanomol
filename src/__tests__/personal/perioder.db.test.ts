@@ -707,6 +707,26 @@ describe('sammenslåingen over fridager (#951)', () => {
     expect(n.perioder.map((x) => [x.fra, x.til])).toEqual([[datoer[0], datoer.at(-1)]])
   })
 
+  it('avgjør fredag/mandag-par som ikke slås sammen, med få oppslag (ytelsen, kontrollfunn i PR #952)', async () => {
+    // Hjemmekontor fredag og mandag i 52 uker: hvert par avgjøres ved den første dagen uten statusen.
+    const m = id('Henrik Dahl')
+    const start = mandag(420)
+    const fredager = Array.from({ length: 52 }, (_, i) => addDays(start, 4 + 7 * i))
+    // Bare disse dagene (prøvene over kan ha skrevet serier fram i tid).
+    await p.somServer((tx) => tx.query('delete from personal.oppforinger where medarbeider_id = $1 and dato >= $2', [m, start]))
+    await direkte(m, fredager.flatMap((f) => [f, addDays(f, 3)]), H)
+    const t0 = performance.now()
+    const { rows } = await p.somServer((tx) =>
+      tx.query<{ n: number }>(`select count(*) filter (where personal.kjeden_bindes($1, $2, true, f, null, f + 3, null))::int as n from unnest($3::date[]) f`, [p.S, m, fredager]),
+    )
+    const ms = performance.now() - t0
+    expect(rows[0]!.n).toBe(0)
+    // Rundt 30 ms i PGlite (som før #951); å lete gjennom hele vinduet for hvert par tok over 3 s.
+    expect(ms).toBeLessThan(1500)
+    const ff = await forlop(m, fredager[0]!, addDays(fredager.at(-1)!, 3))
+    expect([ff.length, ff.every((f) => f.fra === f.til)]).toEqual([104, true])
+  })
+
   it('lar en lagret periode fredag–mandag stå som én periode, og bryter ingen eksisterende periode opp', async () => {
     const m = id('Alma Berg')
     const man = mandag(300)
@@ -717,3 +737,4 @@ describe('sammenslåingen over fridager (#951)', () => {
     expect(await forlop(m, fre, fre)).toMatchObject([{ fra: fre, til: nesteMan, serie: s.id }])
   })
 })
+

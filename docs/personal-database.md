@@ -1223,14 +1223,28 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   docs/personal-aktiviteter.md §14.1). `personal.kjeden_bindes`, som både
   normaliseringen og `personal_forlop` bruker, binder to registreringer med
   den samme statusen over tomme brodager bare i den samme serien, i en
-  uttrykkelig periode i transaksjonen (`personal.uttrykkelige_perioder`, satt
-  av `personal_endre_perioder`), eller med minst
-  `personal.arbeidsdager_ved_opphold()` (2, som `ARBEIDSDAGER_VED_OPPHOLD` i
-  forlop.ts) sammenhengende arbeidsdager med statusen rett inntil fridagene
-  på hver side (fridager i kanten med statusen hører til oppholdet, letet
-  gjennom i inntil 31 dager); neste fridag stopper tellingen. Dager imellom som bare er unntak i serien, og direkte
-  etterfølgende dager, binder som før. Ingenting ble kjørt over dataene som
-  sto: lagrede perioder er serier og binder som før.
+  uttrykkelig periode (`personal.uttrykkelige_perioder`, se under), eller med
+  minst `personal.arbeidsdager_ved_opphold()` (2, som
+  `ARBEIDSDAGER_VED_OPPHOLD` i forlop.ts) sammenhengende arbeidsdager med
+  statusen rett inntil fridagene på hver side
+  (`personal.arbeidsdager_inntil`: fridager i kanten med statusen hører til
+  oppholdet, letet gjennom i inntil 31 dager; neste fridag eller en dag uten
+  statusen stopper tellingen). Funksjonen avgjør dag for dag og stopper ved
+  første dag som avgjør, så et fredag/mandag-par koster noen få oppslag (en
+  prøve i `perioder.db.test.ts` holder det). Dager imellom som bare er unntak
+  i serien, og direkte etterfølgende dager, binder som før. Ingenting ble
+  kjørt over dataene som sto: lagrede perioder er serier og binder som før.
+- **`personal.uttrykkelige_perioder`** (#951): én rad (medarbeider, status,
+  fra, til) per periode brukeren har laget dag for dag over fridager
+  (`uttrykkelig` i `personal_endre_perioder`). For vakter, som aldri er
+  serier, er raden det eneste som holder perioden sammen. Raden gjelder så
+  lenge minst én dag i tidsrommet har statusen; triggeren
+  `oppforinger_uttrykkelige_perioder` (`personal.rydd_uttrykkelige_perioder`)
+  sletter den med den siste (også i oppbevaringsryddingen), og
+  `personal_endre_perioder` sletter en som ikke har noen dag i kalenderen.
+  Ingen tilgang for roller; RLS på. `personal_forlop` gir radene som berører
+  et forløp som `uttrykkelig: [{fra, til}]`, og appen (`forlopRundt`) binder
+  med dem som databasen.
 - **Prøvene**: `perioder.db.test.ts` (oppsettet og migrasjonsblokken,
   normaliseringen lik TypeScript, skrivestiene, unntakene, sammenslåingen,
   angre, Opplæring over helgen og forløpene) og `perioder.test.ts`.
@@ -1286,9 +1300,10 @@ A-PER-11 og A-PER-12).
 - **Uttrykkelige perioder** (#951). `endring.uttrykkelig = [{status, fra,
   til}]` er periodene brukeren lager, flytter eller utvider dag for dag over
   fridager (før i dag), og den gamle perioden, så Angre setter den sammen
-  igjen. Planen sender dem bare når de finnes. De gis til normaliseringen i
-  transaksjonen som `personal.uttrykkelige_perioder`, så dagene blir én
-  periode over fridagene uansett antallet arbeidsdager på hver side. En annen
+  igjen. Planen sender dem bare når de finnes. De lagres i
+  `personal.uttrykkelige_perioder` før cellene, så dagene blir én periode
+  over fridagene uansett antallet arbeidsdager på hver side, også for vakter
+  og etter lagringen. En annen
   status enn periodens eller ugyldige datoer avvises (`22023`).
 - **Rekkefølgen** er fasene `for` (den gamle statusens serie frigis), cellene,
   kladden og `etter` (de nye seriene). Uten `fase` er en serie `etter`, og

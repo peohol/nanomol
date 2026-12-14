@@ -5,24 +5,28 @@
 -- - `personal.kjeden_bindes` (normaliseringen og `personal_forlop`): to
 --   registreringer med den samme statusen og tomme fridager imellom er én
 --   periode bare i den samme serien (en lagret periode, også en sammenslåing
---   som alt står), i en periode brukeren uttrykkelig lager i den samme
---   endringen, eller med minst `personal.arbeidsdager_ved_opphold()`
---   sammenhengende arbeidsdager med statusen på hver side. Dager imellom som
---   bare er unntak i serien, og direkte etterfølgende dager, binder som før.
---   Som `overOpphold` i forlop.ts.
+--   som alt står), i en periode brukeren uttrykkelig har laget
+--   (`personal.uttrykkelige_perioder`), eller med minst
+--   `personal.arbeidsdager_ved_opphold()` sammenhengende arbeidsdager med
+--   statusen rett inntil fridagene på hver side (`personal.arbeidsdager_inntil`).
+--   Dager imellom som bare er unntak i serien, og direkte etterfølgende dager,
+--   binder som før. Som `overOpphold` i forlop.ts.
 -- - `public.personal_endre_perioder` tar imot `uttrykkelig`
 --   ([{ status, fra, til }]): periodene brukeren lager, flytter eller utvider
---   dag for dag (bakover i tid). De gis til normaliseringen i transaksjonen
---   gjennom `personal.uttrykkelige_perioder`. Uten er alt som før.
+--   dag for dag over fridagene (bakover i tid, og vakter). De lagres i
+--   `personal.uttrykkelige_perioder`, så de står som én periode også for
+--   statuser uten serie. Uten er alt som før.
+-- - `public.personal_forlop` gir de uttrykkelige periodene som berører hvert
+--   forløp (`uttrykkelig`), så appen binder dagene likt.
 --
 -- Eksisterende perioder røres ikke: dagene i en serie binder som før, og
 -- ingenting kjøres over dataene som alt står.
 --
--- Tilbakeføring: `personal.kjeden_bindes` som i
+-- Tilbakeføring: `personal.kjeden_bindes` og `personal_forlop` som i
 -- 20261210100000_personal_generelle_perioder.sql og
 -- `personal_endre_perioder` som i
--- 20261211110000_personal_perioder_som_en_status.sql; den nye funksjonen
--- fjernes.
+-- 20261211110000_personal_perioder_som_en_status.sql; triggeren, tabellen og
+-- de nye funksjonene fjernes.
 
 -- --- 1. Regelen for oppholdet -------------------------------------------------------
 
@@ -39,69 +43,143 @@ $$;
 
 revoke all on function personal.arbeidsdager_ved_opphold() from public, anon, authenticated, service_role;
 
--- Om to registreringer med den samme statusen hører til den samme perioden:
--- hver dag imellom er et unntak i serien til en av dem, eller en tom brodag.
--- Over tomme brodager (#951) bare i den samme serien, i en uttrykkelig periode
--- i transaksjonen (`personal.uttrykkelige_perioder`), eller med minst
--- `personal.arbeidsdager_ved_opphold()` sammenhengende arbeidsdager med
--- statusen rett inntil fridagene på hver side. Fridager i kanten som alt har
--- statusen (en helligdag i en ferieperiode), hører til oppholdet; tellingen
--- stopper ved neste fridag, så en sammenslåing over en annen helg teller ikke.
--- Fridagene letes gjennom i inntil 31 dager (`LENGSTE_FRIDAGSRUNDE`).
-create or replace function personal.kjeden_bindes(fagmiljo uuid, medarbeider uuid, bro boolean, a date, serie_a uuid, b date, serie_b uuid)
+-- De uttrykkelige periodene over fridager: én rad per periode brukeren lager,
+-- flytter eller utvider dag for dag over tomme fridager (`uttrykkelig` i
+-- `personal_endre_perioder`), så den står som én periode også etter lagringen.
+-- For statuser uten serie (vakter) er raden det eneste som holder perioden
+-- sammen; statuser som kan gjentas, får i tillegg en serie av normaliseringen.
+-- En rad gjelder så lenge minst én dag i tidsrommet har statusen (som en
+-- serie), og ryddes av `personal.rydd_uttrykkelige_perioder` når den siste er
+-- borte.
+create table personal.uttrykkelige_perioder (
+  fagmiljo_id uuid not null,
+  medarbeider_id uuid not null,
+  status_id text not null,
+  fra date not null,
+  til date not null,
+  primary key (medarbeider_id, status_id, fra, til),
+  constraint uttrykkelige_perioder_tidsrom check (til >= fra),
+  constraint uttrykkelige_perioder_medarbeider foreign key (medarbeider_id, fagmiljo_id)
+    references personal.medarbeidere (id, fagmiljo_id) on delete cascade
+);
+
+alter table personal.uttrykkelige_perioder enable row level security;
+revoke all on personal.uttrykkelige_perioder from public, anon, authenticated, service_role;
+
+comment on table personal.uttrykkelige_perioder is
+  'Periodene over fridager brukeren uttrykkelig har laget dag for dag, som binder dagene sammen over fridagene, også for statuser uten serie (#951, docs/personal-database.md).';
+
+-- En uttrykkelig periode går bort med den siste registreringen med statusen i
+-- tidsrommet (sletting, en annen status, oppbevaringsryddingen).
+create function personal.rydd_uttrykkelige_perioder()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from personal.uttrykkelige_perioder u
+  where u.medarbeider_id = old.medarbeider_id and u.status_id = old.status_id and old.dato between u.fra and u.til
+    and not exists (
+      select 1 from personal.oppforinger o
+      where o.medarbeider_id = u.medarbeider_id and o.dato between u.fra and u.til and o.status_id = u.status_id);
+  return null;
+end;
+$$;
+
+revoke all on function personal.rydd_uttrykkelige_perioder() from public, anon, authenticated, service_role;
+
+create trigger oppforinger_uttrykkelige_perioder
+after delete or update of status_id, dato, medarbeider_id on personal.oppforinger
+for each row execute function personal.rydd_uttrykkelige_perioder();
+
+-- Om det står minst `personal.arbeidsdager_ved_opphold()` sammenhengende
+-- arbeidsdager med statusen rett inntil fridagene på den ene siden av et
+-- opphold: fra kanten `dato` i retningen `steg` (-1 bakover, 1 framover),
+-- forbi fridagene i kanten (en helligdag med statusen hører til oppholdet,
+-- letet gjennom i inntil 31 dager), og så dag for dag til neste fridag eller
+-- en dag uten statusen. Som `telledager`/`oppholdBindes` i forlop.ts.
+create function personal.arbeidsdager_inntil(fagmiljo uuid, medarbeider uuid, status text, bro boolean, dato date, steg integer)
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  with dager as (
-    select g.x::date as x,
-      exists (
-        select 1 from personal.statusserieunntak u
-        where u.serie_id in (kjeden_bindes.serie_a, kjeden_bindes.serie_b) and u.dato = g.x::date) as unntak
-    from generate_series(kjeden_bindes.a + 1, kjeden_bindes.b - 1, interval '1 day') g (x)
-  ),
-  st as (
-    select o.status_id from personal.oppforinger o
-    where o.medarbeider_id = kjeden_bindes.medarbeider and o.dato = kjeden_bindes.a
-  ),
-  uttr as (
-    select nullif(current_setting('personal.uttrykkelige_perioder', true), '')::jsonb as v
-  ),
-  -- Arbeidsdagene rett inntil fridagene på hver side.
-  kanter as (
-    select
-      (select max(g.x::date) from generate_series(kjeden_bindes.a - 31, kjeden_bindes.a, interval '1 day') g (x)
-        where not personal.er_brodag(kjeden_bindes.fagmiljo, kjeden_bindes.bro, g.x::date)) as foran,
-      (select min(g.x::date) from generate_series(kjeden_bindes.b, kjeden_bindes.b + 31, interval '1 day') g (x)
-        where not personal.er_brodag(kjeden_bindes.fagmiljo, kjeden_bindes.bro, g.x::date)) as etter
-  )
-  select kjeden_bindes.b = kjeden_bindes.a + 1 or (
-    not exists (
-      select 1 from dager d
-      where not d.unntak
-        and not (personal.er_brodag(kjeden_bindes.fagmiljo, kjeden_bindes.bro, d.x)
-          and not exists (select 1 from personal.oppforinger o where o.medarbeider_id = kjeden_bindes.medarbeider and o.dato = d.x))
-    )
-    and (
-      not exists (select 1 from dager d where not d.unntak)
-      or kjeden_bindes.serie_a = kjeden_bindes.serie_b
-      or exists (
-        select 1 from uttr, st, jsonb_array_elements(uttr.v -> 'perioder') p
-        where (uttr.v ->> 'medarbeider')::uuid = kjeden_bindes.medarbeider and p ->> 'status' = st.status_id
-          and (p ->> 'fra')::date <= kjeden_bindes.a and (p ->> 'til')::date >= kjeden_bindes.b)
-      or (
-        select count(*) from st
-        cross join kanter
-        cross join generate_series(0, personal.arbeidsdager_ved_opphold() - 1) i (n)
-        cross join lateral (values (kanter.foran - i.n), (kanter.etter + i.n)) y (dato)
-        join personal.oppforinger o
-          on o.medarbeider_id = kjeden_bindes.medarbeider and o.dato = y.dato and o.status_id = st.status_id
-        where not personal.er_brodag(kjeden_bindes.fagmiljo, kjeden_bindes.bro, y.dato)
-      ) = 2 * personal.arbeidsdager_ved_opphold()
-    )
-  )
+declare
+  x date := arbeidsdager_inntil.dato;
+  i integer := 0;
+begin
+  while personal.er_brodag(arbeidsdager_inntil.fagmiljo, arbeidsdager_inntil.bro, x) loop
+    i := i + 1;
+    if i >= 31 then
+      return false;
+    end if;
+    x := x + arbeidsdager_inntil.steg;
+  end loop;
+  -- `x` er en arbeidsdag; de neste må ha statusen før de slås opp i arbeidskalenderen.
+  for n in 1 .. personal.arbeidsdager_ved_opphold() loop
+    if not exists (
+      select 1 from personal.oppforinger o
+      where o.medarbeider_id = arbeidsdager_inntil.medarbeider and o.dato = x and o.status_id = arbeidsdager_inntil.status) then
+      return false;
+    end if;
+    if n > 1 and personal.er_brodag(arbeidsdager_inntil.fagmiljo, arbeidsdager_inntil.bro, x) then
+      return false;
+    end if;
+    x := x + arbeidsdager_inntil.steg;
+  end loop;
+  return true;
+end;
+$$;
+
+revoke all on function personal.arbeidsdager_inntil(uuid, uuid, text, boolean, date, integer) from public, anon, authenticated, service_role;
+
+-- Om to registreringer med den samme statusen hører til den samme perioden:
+-- hver dag imellom er et unntak i serien til en av dem, eller en tom brodag.
+-- Over tomme brodager (#951) bare i den samme serien, i en uttrykkelig periode
+-- (`personal.uttrykkelige_perioder`), eller med minst
+-- `personal.arbeidsdager_ved_opphold()` arbeidsdager med statusen rett inntil
+-- fridagene på hver side (`personal.arbeidsdager_inntil`). Det billige
+-- avgjøres først, og hver del stopper ved første dag som avgjør den.
+create or replace function personal.kjeden_bindes(fagmiljo uuid, medarbeider uuid, bro boolean, a date, serie_a uuid, b date, serie_b uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  opphold boolean := false;
+  status text;
+  x date;
+begin
+  if kjeden_bindes.b = kjeden_bindes.a + 1 then
+    return true;
+  end if;
+  for i in 1 .. kjeden_bindes.b - kjeden_bindes.a - 1 loop
+    x := kjeden_bindes.a + i;
+    continue when exists (
+      select 1 from personal.statusserieunntak u
+      where u.serie_id in (kjeden_bindes.serie_a, kjeden_bindes.serie_b) and u.dato = x);
+    if exists (select 1 from personal.oppforinger o where o.medarbeider_id = kjeden_bindes.medarbeider and o.dato = x)
+       or not personal.er_brodag(kjeden_bindes.fagmiljo, kjeden_bindes.bro, x) then
+      return false;
+    end if;
+    opphold := true;
+  end loop;
+  if not opphold or kjeden_bindes.serie_a = kjeden_bindes.serie_b then
+    return true;
+  end if;
+  select o.status_id into status from personal.oppforinger o
+  where o.medarbeider_id = kjeden_bindes.medarbeider and o.dato = kjeden_bindes.a;
+  return exists (
+      select 1 from personal.uttrykkelige_perioder u
+      where u.medarbeider_id = kjeden_bindes.medarbeider and u.status_id = status
+        and u.fra <= kjeden_bindes.a and u.til >= kjeden_bindes.b)
+    or (personal.arbeidsdager_inntil(kjeden_bindes.fagmiljo, kjeden_bindes.medarbeider, status, kjeden_bindes.bro, kjeden_bindes.a, -1)
+      and personal.arbeidsdager_inntil(kjeden_bindes.fagmiljo, kjeden_bindes.medarbeider, status, kjeden_bindes.bro, kjeden_bindes.b, 1));
+end;
 $$;
 
 revoke all on function personal.kjeden_bindes(uuid, uuid, boolean, date, uuid, date, uuid) from public, anon, authenticated, service_role;
@@ -308,10 +386,12 @@ begin
   -- sine tilbake, så cellene kan settes slik de var (med revisjonen `null`). Ved et bytte (#900) frigis den
   -- gamle statusens serie først, og når det angres, settes den tilbake sist. Svaret har seriene i rekkefølgen
   -- de ble sendt.
-  -- Normaliseringen i samme transaksjon slår dagene i en uttrykkelig periode sammen over fridagene uansett
-  -- antallet arbeidsdager på hver side (`personal.kjeden_bindes`, #951).
-  perform set_config('personal.uttrykkelige_perioder',
-    case when uttrykkelig is null then '' else jsonb_build_object('medarbeider', m, 'perioder', uttrykkelig)::text end, true);
+  -- En uttrykkelig periode over fridagene lagres før cellene, så normaliseringen og forløpene binder dagene
+  -- sammen over fridagene uansett antallet arbeidsdager på hver side (`personal.kjeden_bindes`, #951). Den går
+  -- bort med den siste dagen med statusen (`personal.rydd_uttrykkelige_perioder`).
+  insert into personal.uttrykkelige_perioder (fagmiljo_id, medarbeider_id, status_id, fra, til)
+  select f, m, status, (u ->> 'fra')::date, (u ->> 'til')::date from jsonb_array_elements(coalesce(uttrykkelig, '[]')) u
+  on conflict do nothing;
   for del in select unnest(array['for', 'celler', 'kladd', 'etter']) loop
     if del = 'celler' then
       if jsonb_array_length(celler) > 0 then
@@ -354,7 +434,12 @@ begin
       perform set_config('personal.periodevalg', '', true);
     end if;
   end loop;
-  perform set_config('personal.uttrykkelige_perioder', '', true);
+  -- En uttrykkelig periode uten dager med statusen i kalenderen (bare i kladden, eller alt fjernet) står ikke.
+  delete from personal.uttrykkelige_perioder u
+  where u.medarbeider_id = m and u.status_id = status
+    and not exists (
+      select 1 from personal.oppforinger o
+      where o.medarbeider_id = u.medarbeider_id and o.dato between u.fra and u.til and o.status_id = u.status_id);
   seriesvar := coalesce((select jsonb_agg(fasesvar -> n::text order by n) from generate_series(1, jsonb_array_length(serier)) n), '[]');
   return svar || jsonb_build_object('serier', seriesvar);
 end;
@@ -362,3 +447,93 @@ $$;
 
 comment on function public.personal_endre_perioder(uuid, jsonb, jsonb) is
   'En periodeendring (opprette, flytte, endre start og slutt, bytte status, fjerne) lagret samlet: cellene, kladden og seriene, med overtakelse av andres vakter bare etter uttrykkelig bekreftelse (docs/personal-database.md).';
+
+-- --- 3. Forløpene med de uttrykkelige periodene -------------------------------------------
+
+-- Som i 20261210100000_personal_generelle_perioder.sql, med `uttrykkelig`: de
+-- uttrykkelige periodene som berører forløpet, så appen binder dagene likt
+-- (`forlopRundt`).
+create or replace function public.personal_forlop(fagmiljo uuid, fra date, til date)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  r constant text := personal.krev_tilgang(personal_forlop.fagmiljo, 'view');
+  serier constant boolean := intern.funksjon_tilgjengelig('personal-gjentakelser', personal_forlop.fagmiljo);
+  bro constant boolean := coalesce(((personal.gjeldende_oppsett(personal_forlop.fagmiljo)).regler -> 'periodsBridgeDaysOff') = 'true'::jsonb, false);
+  start date;
+  slutt date;
+begin
+  perform personal.krev_tidsrom(personal_forlop.fra, personal_forlop.til);
+  start := greatest(date '2000-01-01', personal_forlop.fra - 400);
+  slutt := least(date '2099-12-31', greatest(personal_forlop.til, personal.seriehorisont(personal_forlop.fagmiljo)) + 1);
+  return coalesce((
+    with n as (
+      select x.medarbeider_id, x.status_id, x.dato, case when serier then x.serie end as serie,
+        lag(x.dato) over w as forrige,
+        lag(case when serier then x.serie end) over w as forrige_serie
+      from personal.oppforinger x
+      where x.fagmiljo_id = personal_forlop.fagmiljo and x.dato between start and slutt
+      window w as (partition by x.medarbeider_id, x.status_id order by x.dato)
+    ),
+    -- Et nytt forløp der det er et hull, men ikke over tomme dager uten arbeid
+    -- der periodene går over fridagene (#849), og ikke over unntak i serien
+    -- til registreringen på en av sidene (#860).
+    s as (
+      select n.*,
+        case
+          when n.forrige is null then 1
+          when n.forrige = n.dato - 1 then 0
+          when (n.dato - n.forrige <= 10 or n.serie is not null or n.forrige_serie is not null)
+            and personal.kjeden_bindes(personal_forlop.fagmiljo, n.medarbeider_id, bro, n.forrige, n.forrige_serie, n.dato, n.serie) then 0
+          else 1
+        end as ny
+      from n
+    ),
+    o as (
+      select s.*, sum(s.ny) over (partition by s.medarbeider_id, s.status_id order by s.dato) as gruppe
+      from s
+    ),
+    f as (
+      select o.medarbeider_id, o.status_id, min(o.dato) as fra, max(o.dato) as til, count(*) as antall,
+        array_agg(o.dato order by o.dato) as datoer,
+        case when count(o.serie) = count(*) and count(distinct o.serie) = 1 then (array_agg(o.serie))[1] end as serie,
+        array_agg(distinct o.serie) filter (where o.serie is not null) as alle_serier
+      from o
+      group by o.medarbeider_id, o.status_id, o.gruppe
+      having min(o.dato) <= personal_forlop.til and max(o.dato) >= personal_forlop.fra
+    )
+    -- Når forløpet når dagen serien er skrevet til, gir serien slutten: den siste
+    -- forekomsten (`siste`) for en serie med slutt, ellers «inntil videre».
+    select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+        'medarbeider', f.medarbeider_id,
+        'status', f.status_id,
+        'fra', f.fra,
+        'til', case when k.kant and k.siste > f.til then k.siste else f.til end,
+        'apen', case when k.kant and k.siste is null then true end,
+        'serie', f.serie,
+        'unntak', (
+          select jsonb_agg(distinct u.dato order by u.dato) from personal.statusserieunntak u
+          where u.serie_id = any (f.alle_serier) and u.dato between f.fra and f.til and not u.dato = any (f.datoer)),
+        'opplysninger', case when f.antall > 1 then
+          personal.periodeopplysninger(personal_forlop.fagmiljo, bro, f.medarbeider_id, f.status_id, f.fra, f.til) end,
+        'uttrykkelig', case when f.antall > 1 then (
+          select jsonb_agg(jsonb_build_object('fra', u.fra, 'til', u.til) order by u.fra, u.til)
+          from personal.uttrykkelige_perioder u
+          where u.medarbeider_id = f.medarbeider_id and u.status_id = f.status_id and u.fra < f.til and u.til > f.fra) end
+      )) order by f.medarbeider_id, f.fra)
+    from f
+    left join lateral (
+      select s.siste, true as kant
+      from personal.oppforinger x
+      join personal.statusserier s on s.id = x.serie
+      where serier and x.fagmiljo_id = personal_forlop.fagmiljo and x.medarbeider_id = f.medarbeider_id and x.dato = f.til
+        and f.til >= s.materialisert_til
+    ) k on true
+  ), '[]'::jsonb);
+end;
+$$;
+

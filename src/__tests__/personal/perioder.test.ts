@@ -406,5 +406,13 @@ describe('sammenslåingen over fridager (#951)', () => {
     const kant = { ...k(['2026-12-11', '2026-12-14', '2026-12-15']), fra: '2026-12-11' }
     expect(forlopRundt(kant, '2026-12-14', [{ status: H, fra: '2026-12-10', til: '2026-12-15' }])).toMatchObject({ fra: '2026-12-10', til: '2026-12-15' })
     expect(forlopRundt(kant, '2026-12-14', [])).toMatchObject({ fra: '2026-12-14', til: '2026-12-15' })
+    // En helligdag ved kanten av det hentede: dagene regelen teller (onsdag 30. des.) er ikke hentet, så databasen avgjør.
+    const nyttaar = ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-04', '2027-01-05']
+    const helligdag = { ...k(nyttaar), fra: '2026-12-31', til: '2027-01-10', bro: (d: IsoDate) => erHelg(d) || d === '2027-01-01' }
+    expect(forlopRundt(helligdag, '2027-01-04', [{ status: H, fra: '2026-12-30', til: '2027-01-05' }])).toMatchObject({ fra: '2026-12-30', til: '2027-01-05' })
+    expect(forlopRundt({ ...helligdag, fra: '2026-12-01' }, '2027-01-04')).toMatchObject({ fra: '2026-12-30', til: '2027-01-05' })
+    // En uttrykkelig periode databasen har lagret (vakter uten serie), binder fredag og mandag.
+    const fm = { ...k(['2026-12-11', '2026-12-14']), uttrykkelig: (s: string) => (s === H ? [{ status: H, fra: '2026-12-11', til: '2026-12-14' }] : []) }
+    expect(forlopRundt(fm, '2026-12-14')).toMatchObject({ fra: '2026-12-11', til: '2026-12-14' })
   })
 })

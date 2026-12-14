@@ -39,6 +39,8 @@ export interface Forlop {
   unntak?: IsoDate[];
   /** Merknadene og klokkeslettene i forløpet, med dagene de gjelder (`opplysningstekst` viser dem). */
   opplysninger?: Periodeopplysninger;
+  /** De uttrykkelige periodene over fridager (#951) som berører forløpet, lagret uten serie (vakter). */
+  uttrykkelig?: { fra: IsoDate; til: IsoDate }[];
 }
 
 /** Utsnittet av kalenderen appen kjenner: statusen en dag (eller ingen), og tidsrommet det er hentet for. */
@@ -52,6 +54,8 @@ export interface Kjent {
   innhold?: (dato: IsoDate) => Omit<Dagsopplysning, 'dato'> & { serie?: string };
   /** Om dagen er et eksplisitt unntak i en serieperiode med statusen (#860 A). */
   unntak?: (dato: IsoDate, status: string) => boolean;
+  /** De uttrykkelige periodene over fridager med statusen som databasen har lagret (#951). */
+  uttrykkelig?: (status: string) => readonly Uttrykkelig[];
 }
 
 /** De daterte opplysningene utenfor tidsrommet `fra`–`til`, dag for dag. */
@@ -109,13 +113,22 @@ const LENGSTE_FRIDAGSRUNDE = 31;
  * `personal.kjeden_bindes` i databasen.
  */
 function oppholdBindes(a: IsoDate, b: IsoDate, har: (dato: IsoDate) => boolean, fridag: (dato: IsoDate) => boolean): boolean {
-  const side = (fra: IsoDate, steg: 1 | -1) => {
+  return [...telledager(a, b, fridag)].every((x) => har(x) && !fridag(x));
+}
+
+/**
+ * Dagene `oppholdBindes` teller: fra kanten `a` bakover og `b` framover forbi
+ * fridagene i kanten, og så `ARBEIDSDAGER_VED_OPPHOLD` dager på hver side.
+ */
+function* telledager(a: IsoDate, b: IsoDate, fridag: (dato: IsoDate) => boolean): Generator<IsoDate> {
+  for (const [fra, steg] of [
+    [a, -1],
+    [b, 1],
+  ] as const) {
     let x = fra;
     for (let i = 0; i < LENGSTE_FRIDAGSRUNDE && fridag(x); i++) x = addDays(x, steg);
-    for (let n = 0; n < ARBEIDSDAGER_VED_OPPHOLD; n++, x = addDays(x, steg)) if (!har(x) || fridag(x)) return false;
-    return true;
-  };
-  return side(a, -1) && side(b, 1);
+    for (let n = 0; n < ARBEIDSDAGER_VED_OPPHOLD; n++, x = addDays(x, steg)) yield x;
+  }
 }
 
 /** En periode brukeren uttrykkelig har laget, flyttet eller utvidet dag for dag: statusen og dagene (#951). */
@@ -129,7 +142,8 @@ export interface Uttrykkelig {
  * Om to registreringer med statusen, `a` og `b` med tomme fridager imellom, er
  * én periode (#951, docs/personal-aktiviteter.md §14.1): i den samme serien
  * (en lagret periode, også en sammenslåing som alt står), i en periode
- * brukeren uttrykkelig har laget i den samme endringen, eller med minst to
+ * brukeren uttrykkelig har laget over fridagene (i endringen, eller lagret i
+ * `personal.uttrykkelige_perioder` for statuser uten serie), eller med minst to
  * arbeidsdager med statusen på hver side (`oppholdBindes`). Som
  * `personal.kjeden_bindes` i databasen.
  */
@@ -164,8 +178,10 @@ export function forlopRundt(k: Kjent, dato: IsoDate, kjente: readonly Omit<Forlo
   // arbeidsdager med statusen på hver side. Det som ikke er hentet, avgjør databasens forløp.
   const bindes = (a: IsoDate, b: IsoDate) => {
     const side = (d: IsoDate) => ({ dato: d, serie: k.innhold?.(d)?.serie });
-    if (overOpphold(status, side(a), side(b), (d) => iVinduet(d) && k.status(d) === status, (d) => !!k.bro?.(d))) return true;
-    const sidene = iVinduet(addDays(a, 1 - ARBEIDSDAGER_VED_OPPHOLD)) && iVinduet(addDays(b, ARBEIDSDAGER_VED_OPPHOLD - 1));
+    const fridag = (d: IsoDate) => !!k.bro?.(d);
+    if (overOpphold(status, side(a), side(b), (d) => iVinduet(d) && k.status(d) === status, fridag, k.uttrykkelig?.(status))) return true;
+    // Er alle dagene regelen teller hentet, er svaret her; ellers avgjør databasens forløp.
+    const sidene = [...telledager(a, b, fridag)].every(iVinduet);
     return !sidene && kjente.some((f) => f.status === status && f.fra <= a && f.til >= b);
   };
   // Neste dag med statusen i retningen, over brodager og unntak; `undefined` ved kanten eller et brudd.
