@@ -302,6 +302,10 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_endre_perioder(fagmiljo uuid, endring jsonb, valg jsonb)': 'personal',
   // #900: flere periodeendringer (flervalget) i én transaksjon, hver gjennom personal_endre_perioder.
   'personal_endre_perioder_flere(fagmiljo uuid, endringer jsonb)': 'personal',
+  // #957: endringshistorikken og gjenopprettingen, for dem som redigerer kalenderen.
+  'personal_registreringshistorikk(fagmiljo uuid, medarbeider uuid, fra date, til date)': 'personal',
+  'personal_endringshistorikk(fagmiljo uuid, sok jsonb)': 'personal',
+  'personal_gjenopprett(fagmiljo uuid, endringer jsonb, gjenoppretting jsonb)': 'personal',
   'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)': 'personal',
   'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)': 'personal',
   'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': 'personal',

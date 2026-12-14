@@ -68,6 +68,8 @@ interface Kontekst {
   dag: string
   /** Revisjonene av en «Borte» den lokale administratoren kan gi fritak på. */
   borte: { medarbeider: string; dato: string; revisjon: number; fritak_revisjon: number }
+  /** Tidspunktet i endringsloggen da «Borte» ble lagt inn: en tilstand en gjenoppretting kan vise til (#957). */
+  tilstand: string
   kladdrevisjon: number
   publisering: number
   oppsettversjon: number
@@ -156,6 +158,27 @@ const INNGANGER: Record<string, Inngang> = {
     minste: 'planner',
     argumenter: (k) => [k.fagmiljo, k.borte.medarbeider, k.borte.dato],
     svar: (o: { lagt_inn?: { slag: string } }) => !!o.lagt_inn?.slag,
+  },
+  // #957: historikken for en registrering, den samlede oversikten og gjenopprettingen (en periodeendring med
+  // henvisningen til tilstanden) krever planleggeren. Skjermingen av fritaket er prøvd i endringshistorikk.db.test.ts.
+  'personal_registreringshistorikk(fagmiljo uuid, medarbeider uuid, fra date, til date)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.borte.medarbeider, k.borte.dato, k.borte.dato],
+    svar: (o: { rader: { dato: string; kl: string }[] }, k) => o.rader.some((x) => x.dato === k.borte.dato && x.kl === k.tilstand),
+  },
+  'personal_endringshistorikk(fagmiljo uuid, sok jsonb)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify({ kl_fra: new Date(Date.parse(k.tilstand) - 3_600_000).toISOString(), kl_til: new Date(Date.parse(k.tilstand) + 3_600_000).toISOString() })],
+    svar: (o: { rader: { dato: string }[] }, k) => o.rader.some((x) => x.dato === k.borte.dato),
+  },
+  'personal_gjenopprett(fagmiljo uuid, endringer jsonb, gjenoppretting jsonb)': {
+    minste: 'planner',
+    argumenter: (k) => [
+      k.fagmiljo,
+      JSON.stringify([{ endring: { medarbeider: k.annen, status: S_ID.homeOffice, celler: [ny(k, k.annen, S_ID.homeOffice)] }, valg: null }]),
+      JSON.stringify({ medarbeider: k.annen, omfang: 'dag', fra: k.dag, til: k.dag, tilstand_kl: k.tilstand }),
+    ],
+    endrer: ['oppforinger', 'endringer', 'gjenopprettinger'],
   },
   // En kollega endrer bare egne statuser (A-NY-17); en annens celle krever planleggeren.
   'personal_endre_kalender(fagmiljo uuid, endringer jsonb)': {
@@ -577,6 +600,7 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
     annen,
     dag,
     borte: { medarbeider: annen, dato: borteDag, revisjon: borte.revisjon, fritak_revisjon: borte.fritak_revisjon! },
+    tilstand: (await p.kall<{ rader: { dato: string; kl: string }[] }>(admin, 'select public.personal_registreringshistorikk($1, $2, $3, $3)', [fagmiljo, annen, borteDag])).rader.find((x) => x.dato === borteDag)!.kl,
     kladdrevisjon: k.kladd!.revisjon,
     publisering: k.sistePublisering!.id,
     oppsettversjon: regler.version,
