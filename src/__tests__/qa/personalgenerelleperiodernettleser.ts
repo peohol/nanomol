@@ -45,7 +45,7 @@ kjorMigrasjon(s, 'personal_gjentakelse_utproving')
 sikrePeriodeoppsett(s, sandkasse)
 
 const k = kalenderhjelp(s, sandkasse, () => miljo.url)
-const { sql, id, statusI, celle, boble, tilKalenderen, angreNavn, angreEtter, lukkBoble } = k
+const { sql, id, statusI, celle, boble, tilKalenderen, angreNavn, angreEtter, gjorOm, lukkBoble } = k
 const { I_DAG, MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, registrer, egenOpplysning, tilVisning, apneBoble, tilPeriode, periodegruppe, nyPeriode, dialog, velg, pillene } = periodehjelp(s, sandkasse, k, adminId)
 
 rydd()
@@ -201,7 +201,7 @@ try {
     await lukkBoble(admin)
     await angreEtter(admin, for_)
     await innen(10_000, 'hele operasjonen angret', async () => dagene(NAVN.maja, neste, addDays(neste, 4)) === ',opplaering,,hjemmekontor,')
-    await admin.keyboard.press('Control+Shift+z')
+    await gjorOm(admin)
     await innen(10_000, 'gjort om', async () => dagene(NAVN.maja, neste, addDays(neste, 4)) === 'forskning,forskning,forskning,forskning,forskning')
   })
 

@@ -330,6 +330,15 @@ export function kalenderhjelp(s: Status, sandkasse: string, url: () => string) {
     await innen(10_000, 'Angre for den nye endringen', async () => (await angreNavn(side)) !== forrige)
     await side.keyboard.press('Control+z')
   }
+  /**
+   * Ctrl+Shift+Z når kalenderen har fått svaret på angringen (knappen sier hva som gjøres om), ikke bare når
+   * databasen har det: før det ber kalenderen om å vente.
+   */
+  async function gjorOm(side: Side) {
+    const knapp = side.getByRole('button', { name: /^(Gjør om: |Ingenting å gjøre om)/ }).first()
+    await innen(10_000, 'Gjør om for angringen', async () => /^Gjør om: /.test((await knapp.getAttribute('aria-label')) ?? ''))
+    await side.keyboard.press('Control+Shift+z')
+  }
   async function lukkBoble(side: Side) {
     if (await boble(side).count()) await side.keyboard.press('Escape')
     await innen(5_000, 'boblen lukket', async () => (await side.locator('[role="dialog"]').count()) === 0)
@@ -396,6 +405,7 @@ export function kalenderhjelp(s: Status, sandkasse: string, url: () => string) {
     settStatus,
     angreNavn,
     angreEtter,
+    gjorOm,
     lukkBoble,
     visSomKollega,
     visSomRolle,
