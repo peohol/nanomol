@@ -39,8 +39,7 @@ prosjektetiketten.
 
 ## Arbeidsflyten
 
-Etter [prosjektansvar.md](../prosjektansvar.md) §3–6 (og §10 til overgangen er
-avsluttet): Issue med etikett og ansvarlig først, så arbeidstråd, PR, en egen
+Etter [prosjektansvar.md](../prosjektansvar.md) §3–6: Issue med etikett og ansvarlig først, så arbeidstråd, PR, en egen
 PR-kontrollør per PR og sammenslåing av den kontrollerte versjonen når
 «Prosjektansvar» og CI er grønne. Ansvarlig systemarkitekt er GitHub-brukeren
 plattformen oppgir («GitHub login» i øktens kontekst).
