@@ -8,6 +8,9 @@
  *   kladdendringer (`kladdendringer`) og kladdcellene en operativ endring
  *   tar ut (`kladdUt`), som når de lagres hver for seg.
  * - En serie skrives samlet: ny, eller nye deler og unntak mot revisjonen.
+ * - En gjenoppretting (#957) er den samme endringen lagret med
+ *   `personal_gjenopprett`, som også fører henvisningen til tilstanden som
+ *   ble valgt. Angre er et vanlig steg; gjør om fører gjenopprettingen igjen.
  * - Angre gir cellene, kladden og seriene innholdet de hadde, mot
  *   revisjonene lagringen ga (serveren tar seriene først, så datoene en ny
  *   serie tok, er tomme igjen når cellene settes); gjør om gjør det samme
@@ -17,6 +20,7 @@
 import { addDays } from '@delt/personal/dates'
 import { erForekomst } from '@delt/personal/gjentakelse'
 import type { Uttrykkelig } from '@delt/personal/forlop'
+import type { Gjenopprettingsmerke } from '@delt/personal/historikk'
 import type { Kladd, Kladdcelle } from '@delt/personal/kladd'
 import type { Periodeendring, Periodevalg } from '@delt/personal/periodeplan'
 import { cellKey } from '@delt/personal/rules'
@@ -82,6 +86,25 @@ export const endreFlerePerioder = (fagmiljo: string, deler: readonly { endring: 
 /** Lagrer én endring med `personal_endre_perioder`, flere samlet med `personal_endre_perioder_flere`. */
 export const endreAlle = async (fagmiljo: string, deler: readonly { endring: Periodekall; valg: Periodevalg | null }[]): Promise<Periodesvar[]> =>
   deler.length === 1 ? [await endrePerioder(fagmiljo, deler[0]!.endring, deler[0]!.valg)] : endreFlerePerioder(fagmiljo, deler)
+
+/** En endring i en gjenoppretting: kallet, valgene, og datoene en ny serie skal stå uten (`Periodeendring.tomme`). */
+export interface Gjenopprettingsdel {
+  endring: Periodekall
+  valg: Periodevalg | null
+  tomme?: readonly IsoDate[]
+}
+
+/**
+ * Lagrer en gjenoppretting (#957): periodeendringene i én transaksjon, med
+ * henvisningen til tilstanden som ble valgt (`personal_gjenopprett`). Feilene
+ * er de samme som for en vanlig periodeendring.
+ */
+export const gjenopprettPerioder = (fagmiljo: string, deler: readonly Gjenopprettingsdel[], merke: Gjenopprettingsmerke): Promise<Periodesvar[]> =>
+  kall('personal_gjenopprett', { fagmiljo, endringer: deler, gjenoppretting: merke }, (v) => liste(v).map(lesPeriodesvar))
+
+/** Kallene for planens endringer slik en gjenoppretting sender dem. */
+export const gjenopprettingsdeler = (endringer: readonly Periodeendring[], kall: readonly Periodekall[], valg: Periodevalg): Gjenopprettingsdel[] =>
+  kall.map((endring, i) => ({ endring, valg, ...(endringer[i]?.tomme?.length ? { tomme: endringer[i]!.tomme } : {}) }))
 
 /** Det kallet trenger fra kalenderen: revisjonene brukeren så. */
 export interface Revisjonskilde {
@@ -226,24 +249,23 @@ export function vises(kall: Periodekall, svar: Periodesvar, startet: number): Sa
 }
 
 /** Stegene som gir sidene `mal` (alle i én transaksjon, baklengs ved angre) og så kan snus. */
-function motsteg(fagmiljo: string, steg: readonly Periodesteg[], kjent: readonly Kjent[], retning: 'angre' | 'gjorom'): Motsteg {
+function motsteg(fagmiljo: string, steg: readonly Periodesteg[], kjent: readonly Kjent[], retning: 'angre' | 'gjorom', merke?: Gjenopprettingsmerke): Motsteg {
   return async () => {
     const angre = retning === 'angre'
     const rekkefolge = steg.map((_, i) => i)
     if (angre) rekkefolge.reverse()
     const kall = rekkefolge.map((i) => kallMot(steg[i]!, angre ? steg[i]!.for : steg[i]!.etter, kjent[i]!, angre))
     const startet = tikk()
-    const svar = await endreAlle(
-      fagmiljo,
-      kall.map((k, j) => ({ endring: k, valg: angre ? null : steg[rekkefolge[j]!]!.valg })),
-    )
+    const deler = kall.map((k, j) => ({ endring: k, valg: angre ? null : steg[rekkefolge[j]!]!.valg }))
+    // Gjør om av en gjenoppretting er en gjenoppretting igjen (seriene får unntakene sine fra etter-siden).
+    const svar = await (merke && !angre ? gjenopprettPerioder(fagmiljo, deler, merke) : endreAlle(fagmiljo, deler))
     const nyKjent = [...kjent]
     rekkefolge.forEach((i, j) => (nyKjent[i] = etterSvar(kjent[i]!, kall[j]!, svar[j]!)))
     const fra = steg.map((x) => x.fra).sort()[0]!
     const til = steg.map((x) => x.til).sort()[steg.length - 1]!
     const synlig = kall.map((k, j) => vises(k, svar[j]!, startet))
     return {
-      motsteg: motsteg(fagmiljo, steg, nyKjent, angre ? 'gjorom' : 'angre'),
+      motsteg: motsteg(fagmiljo, steg, nyKjent, angre ? 'gjorom' : 'angre', merke),
       fra,
       til,
       ...samletVises(synlig),
@@ -285,7 +307,7 @@ export function angresteg(fagmiljo: string, e: Periodeendring, valg: Periodevalg
   return angrestegFor(fagmiljo, [{ e, valg, kall, svar }], today)
 }
 
-export function angrestegFor(fagmiljo: string, deler: readonly Lagretdel[], today: IsoDate): Motsteg {
+export function angrestegFor(fagmiljo: string, deler: readonly Lagretdel[], today: IsoDate, merke?: Gjenopprettingsmerke): Motsteg {
   const par = deler.map(({ e, valg, kall, svar }) => {
     const kladdFor = kladdceller(e.kladd?.for ?? null)
     const kladdEtter = kladdceller(svar.kladd?.kladd ?? null)
@@ -332,5 +354,6 @@ export function angrestegFor(fagmiljo: string, deler: readonly Lagretdel[], toda
     par.map((p) => p.steg),
     par.map((p) => p.kjent),
     'angre',
+    merke,
   )
 }

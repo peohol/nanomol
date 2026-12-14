@@ -1,8 +1,9 @@
 /**
  * Kallene for endringshistorikken og gjenopprettingen (#957,
  * docs/personal-database.md «Endringshistorikken og gjenopprettingen»):
- * historikken for én registrering, den samlede oversikten, og lagringen av en
- * gjenoppretting. Databasen kontrollerer rollen ved hvert kall (lokale
+ * historikken for én registrering og den samlede oversikten (lagringen av en
+ * gjenoppretting står i `../perioder/periodelagring`, med de andre
+ * periodeendringene). Databasen kontrollerer rollen ved hvert kall (lokale
  * administratorer og vaktplanansvarlige) og skjermer fritaket; det som leses
  * her, er radene slik de står, og `@delt/personal/historikk` gjør dem om til
  * det brukeren ser.
@@ -10,7 +11,6 @@
 import type {
   Aktor,
   Celletilstand,
-  Gjenopprettingsmerke,
   Gjenopprettingsomfang,
   Gjenopprettingsrad,
   Historikkdata,
@@ -22,13 +22,11 @@ import type {
   Seriebilde,
   Seriehendelse,
 } from '@delt/personal/historikk'
-import type { Periodevalg } from '@delt/personal/periodeplan'
 import type { Seriedel, Serieunntak } from '@delt/personal/statusserier'
 import type { IsoDate } from '@delt/personal/types'
 import { kall as les } from '../kalender/api'
 import { liste, objekt, tall, tekst } from '../kalender/data'
-import { kall, lesDel } from '../gjentakelse/statusserieapi'
-import { lesPeriodesvar, type Periodekall, type Periodesvar } from '../perioder/periodelagring'
+import { lesDel } from '../gjentakelse/statusserieapi'
 
 const OPPHAV = new Set<string>(['fordeling', 'aktivitet', 'gjentakelse', 'system'])
 const HENDELSER = new Set<string>(['endring', 'unntak', 'gjenopprettet', 'utvidelse', 'avsluttet'])
@@ -186,16 +184,3 @@ export function lesEndringshistorikk(v: unknown): Endringshistorikk {
 }
 
 export const hentEndringshistorikk = (fagmiljo: string, sok: Historikksok): Promise<Endringshistorikk> => les('personal_endringshistorikk', { fagmiljo, sok }, lesEndringshistorikk)
-
-/**
- * Lagrer en gjenoppretting: periodeendringene i én transaksjon, med
- * henvisningen til tilstanden som ble valgt (`personal_gjenopprett`). `tomme`
- * er datoene en ny serie skal stå uten (`Periodeendring.tomme`). Feilene er de
- * samme som for en vanlig periodeendring.
- */
-export const gjenopprettPerioder = (
-  fagmiljo: string,
-  deler: readonly { endring: Periodekall; valg: Periodevalg | null; tomme?: readonly IsoDate[] }[],
-  merke: Gjenopprettingsmerke,
-): Promise<Periodesvar[]> =>
-  kall('personal_gjenopprett', { fagmiljo, endringer: deler, gjenoppretting: merke }, (v) => liste(v).map(lesPeriodesvar))

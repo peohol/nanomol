@@ -2,7 +2,7 @@ import { addDays, diffDays, eachDay } from './dates.ts';
 import { forlopRundt, type Kjent, type Uttrykkelig } from './forlop.ts';
 import { erForekomst } from './gjentakelse.ts';
 import type { Enkeltoperasjon, Gjenopprettingsdag, Periodeoperasjon, Periodereferanse, Periodevalg } from './periodeplan.ts';
-import { delerFra, delPaa, endreFra, type Seriedel, type Serieunntak } from './statusserier.ts';
+import { delerFra, delPaa, type Seriedel, type Serieunntak } from './statusserier.ts';
 import type { IsoDate, TimeRange } from './types.ts';
 
 /**

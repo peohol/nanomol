@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DomainError } from '@delt/personal/commands'
 import { kanLagres, PERIODESPERRE, planenErUendret, planleggPeriode, beskrivPeriodeendring, type Periodeendring, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { entryAt } from '@delt/personal/rules'
+import type { Gjenopprettingsmerke } from '@delt/personal/historikk'
 import type { Statusserie } from '@delt/personal/statusserier'
 import type { IsoDate } from '@delt/personal/types'
 import { Kalenderfeil } from '../kalender/api'
@@ -25,7 +26,7 @@ import { tikk, useKalender } from '../kalender/Kalenderdata'
 import { useKladd } from '../kalender/Kladdlag'
 import { hentStatusserier, Seriekonflikter } from '../gjentakelse/statusserieapi'
 import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
-import { angrestegFor, endreAlle, periodekall, samletVises, tidsrom, vises, type Periodekall, type Revisjonskilde } from './periodelagring'
+import { angrestegFor, endreAlle, gjenopprettingsdeler, gjenopprettPerioder, periodekall, samletVises, tidsrom, vises, type Periodekall, type Revisjonskilde } from './periodelagring'
 
 /**
  * Utfallet av en lagring. `uendret`: planen endrer ingenting (for eksempel en flytting til samme start), så
@@ -41,8 +42,11 @@ export type Periodelagring =
 export interface Periodeendringer {
   /** Planen for operasjonen med valgene, regnet lokalt og synkront. Endrer ingenting. */
   forhandsvis: (op: Periodeoperasjon, valg?: Periodevalg) => Periodeplan
-  /** Lagrer planen som én endring med ett steg i Angre/Gjør om. */
-  lagre: (plan: Periodeplan) => Promise<Periodelagring>
+  /**
+   * Lagrer planen som én endring med ett steg i Angre/Gjør om. Med `gjenoppretting` (#957) lagres den som en
+   * gjenoppretting av tilstanden merket viser til, med teksten i angrelisten og meldingen.
+   */
+  lagre: (plan: Periodeplan, gjenoppretting?: Gjenoppretting) => Promise<Periodelagring>
   /** Statusseriene fra i dag planen regnes mot; `null` til de er hentet. */
   serier: readonly Statusserie[] | null
   /**
@@ -52,6 +56,12 @@ export interface Periodeendringer {
   trengSerier: () => void
   /** Periodeendringene er i bruk: funksjonen `personal-gjentakelser` er på i fagmiljøet. */
   aktiv: boolean
+}
+
+/** En gjenoppretting slik den lagres: henvisningen til tilstanden, og teksten i angrelisten og meldingen. */
+export interface Gjenoppretting {
+  merke: Gjenopprettingsmerke
+  tekst: string
 }
 
 const VENT = 'Vent til den forrige endringen er lagret.'
@@ -121,7 +131,7 @@ export function usePeriodeendring(): Periodeendringer {
   }, [trengSerier])
 
   const lagre = useCallback(
-    async (plan: Periodeplan): Promise<Periodelagring> => {
+    async (plan: Periodeplan, gjenoppretting?: Gjenoppretting): Promise<Periodelagring> => {
       const { k, lag } = ref.current
       if (!plan.sperret.length && planenErUendret(plan)) return { utfall: 'uendret' }
       if (!kanLagres(plan)) return { utfall: 'avvist', melding: plan.sperret[0]?.grunn ?? 'Velg hva som skal skje først.' }
@@ -146,18 +156,21 @@ export function usePeriodeendring(): Periodeendringer {
       }
       const startet = tikk()
       try {
-        const svar = await endreAlle(
-          k.fagmiljo,
-          kall.map((x) => ({ endring: x, valg: plan.valg })),
-        )
+        const svar = await (gjenoppretting
+          ? gjenopprettPerioder(k.fagmiljo, gjenopprettingsdeler(endringer, kall, plan.valg), gjenoppretting.merke)
+          : endreAlle(
+              k.fagmiljo,
+              kall.map((x) => ({ endring: x, valg: plan.valg })),
+            ))
         k.taImot(samletVises(kall.map((x, i) => vises(x, svar[i]!, startet))))
-        const label = beskrivPeriodeendring(k.state, plan, k.today)
+        const label = gjenoppretting?.tekst ?? beskrivPeriodeendring(k.state, plan, k.today)
         const nr = k.leggTilSteg(
           label,
           angrestegFor(
             k.fagmiljo,
             endringer.map((e, i) => ({ e, valg: plan.valg, kall: kall[i]!, svar: svar[i]! })),
             k.today,
+            gjenoppretting?.merke,
           ),
         )
         k.notify(label, 'success', nr)
