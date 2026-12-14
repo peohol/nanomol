@@ -83,8 +83,10 @@ føres inn her.
   i fagmiljøets tidssone. «Lagt inn» er siste gang cellen fikk den statusen
   den har nå; en ny status (også et nytt svar på vaktvalget) er en ny
   status, mens merknad, klokkeslett og lås er endringer. Opplysningene
-  hentes første gang knappen brukes (docs/personal-database.md, «Opphavet
-  til en status»).
+  hentes første gang knappen brukes, og på nytt når databasen har bekreftet
+  en ny endring («Endringen lagres …» mens den lagres). En celle i kladden har
+  ingen knapp: den har ingen historie før den publiseres
+  (docs/personal-database.md, «Opphavet til en status»).
 - Korte forklaringer på knapper og ikoner (f.eks. «Legg til status») vises
   som en liten snakkeboble over elementet, med en gang ved hover eller
   tastaturfokus, aldri som nettleserens forsinkede title-tekst. Ingen

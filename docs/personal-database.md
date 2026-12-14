@@ -488,7 +488,10 @@ Endringsloggen fører også opphavet: `aktor_medarbeider` er medarbeideren den
 som endret, var i kalenderen (`personal.meg`, så «Vis som» i et testmiljø gir
 den syntetiske), og `opphav` er `fordeling` (en celle publisert fra det
 automatiske forslaget), `aktivitet` (en status fra en aktivitet),
-`gjentakelse` (en forekomst skrevet uten innlogget bruker) eller `system`
+`gjentakelse` (en forekomst skrevet uten innlogget bruker, eller av
+utvidelsen `personal.utvid_fagmiljoets_serier`, som setter `personal.opphav`
+også når `personal_seriedekning` kjører den i en planleggers økt; den føres
+som den som la inn den gjentakende statusen) eller `system`
 (ellers uten innlogget bruker), tom når en person gjorde endringen selv.
 Hvilke kladdceller som er forslagets, står i `kladdceller.fra_forslag`:
 `personal_lagre_forslag` setter `personal.opphav` mens forslaget legges i

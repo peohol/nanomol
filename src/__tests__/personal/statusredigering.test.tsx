@@ -38,6 +38,10 @@ const fake = vi.hoisted(() => ({
   /** Oppslagene av hvem som la inn en status (#955), og svaret. */
   opphav: [] as string[],
   opphavsvar: {} as unknown,
+  /** Revisjonen databasen har bekreftet for hver registrering (standard 1); `null`: endringen lagres ennå. */
+  revisjoner: new Map<string, number | null>(),
+  /** Registreringene som er celler i kladden (Kladdlag). */
+  kladdIder: new Set<string>(),
 }))
 
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
@@ -56,6 +60,16 @@ vi.mock('../../personal/kalender/api', async (original) => ({
     return Promise.resolve(fake.opphavsvar)
   },
 }))
+vi.mock('../../personal/kalender/Kladdlag', async (original) => {
+  const ekte = await original<typeof import('../../personal/kalender/Kladdlag')>()
+  return {
+    ...ekte,
+    useKladd: () => {
+      const lag = ekte.useKladd()
+      return fake.kladdIder.size ? { ...lag, erKladd: (e: CalendarEntry | undefined) => !!e && fake.kladdIder.has(e.id) } : lag
+    },
+  }
+})
 vi.mock('../../personal/kalender/flytting/Flytting', () => ({
   useFlytting: () => ({ aktiv: null, start: (id: string) => fake.flyttet.push(id), avbryt: () => {} }),
 }))
@@ -83,6 +97,8 @@ beforeEach(() => {
   fake.kast = null
   fake.flyt = null
   fake.opphav = []
+  fake.revisjoner = new Map()
+  fake.kladdIder = new Set()
 })
 afterEach(cleanup)
 
@@ -134,6 +150,10 @@ function Fake({ start, role, meg, children }: { start: PlannerState; role: Role;
     notify: (tekst: string, tone?: string) => fake.meldinger.push({ tekst, tone }),
     dismiss: () => {},
     angreFra: () => {},
+    revisjon: (e: CalendarEntry) => {
+      const r = fake.revisjoner.get(e.id)
+      return r === null ? undefined : (r ?? 1)
+    },
   }
   return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
 }
@@ -863,10 +883,25 @@ describe('hvem som la inn statusen (#955)', () => {
     // Et nytt klikk henter ikke på nytt så lenge statusen er den samme.
     await act(async () => fireEvent.click(knapp))
     expect(fake.opphav).toHaveLength(1)
-    // En ny henting av kalenderen med det samme innholdet henter ikke på nytt; en endret status gjør det, med en gang.
+    // En ny henting av kalenderen med samme revisjon henter ikke på nytt.
     await act(async () => fake.utenfra({ ...naa(), entries: naa().entries.map((e) => ({ ...e })) }))
     expect(fake.opphav).toHaveLength(1)
-    await act(async () => fake.utenfra({ ...naa(), entries: naa().entries.map((e) => (e.personId === 'f1' ? { ...e, note: 'Ny merknad' } : e)) }))
+    // Mens en endring lagres, hentes ingenting (loggen ville vist den forrige); når databasen har bekreftet den, med en gang.
+    const id = naa().entries.find((e) => e.personId === 'f1')!.id
+    fake.revisjoner.set(id, null)
+    await act(async () => fake.utenfra({ ...naa(), entries: naa().entries.map((e) => (e.id === id ? { ...e, note: 'Ny merknad' } : e)) }))
+    expect(fake.opphav).toHaveLength(1)
+    expect(beskrivelse.textContent).toBe('Endringen lagres …')
+    fake.revisjoner.set(id, 2)
+    await act(async () => fake.utenfra({ ...naa(), entries: naa().entries.map((e) => ({ ...e })) }))
     expect(fake.opphav).toHaveLength(2)
+    expect(beskrivelse.textContent).toContain('Lagt innAv deg')
+  })
+
+  it('vises ikke for en celle i kladden, som ennå ikke har noen historie', () => {
+    const state = medStatus()
+    fake.kladdIder = new Set(state.entries.filter((e) => e.personId === 'f1').map((e) => e.id))
+    visBoble(state)
+    expect(screen.queryByRole('button', { name: OPPHAV })).toBeNull()
   })
 })

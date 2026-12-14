@@ -18,6 +18,10 @@
 --    endring av innholdet tar det bort. Publiseringen sier hvilken kladd som
 --    publiseres (`personal.publiserer`), så loggen kan føre de cellene med
 --    opphavet `fordeling` og publisereren som aktør.
+--    Utvidelsen av de gjentakende statusene (`personal.utvid_fagmiljoets_serier`,
+--    fra pg_cron eller `personal_seriedekning` i en planleggers økt) setter
+--    `personal.opphav` = `gjentakelse`, så forekomstene den skriver føres som
+--    gjentakelsens, ikke planleggerens.
 -- 3. `public.personal_statusopphav(fagmiljø, medarbeider, dato)`: «lagt inn»
 --    (siste gang cellen fikk den statusen den har nå) og «sist endret» (siste
 --    synlige endring etter det). Uten myndighet over vaktfritak teller en
@@ -29,8 +33,9 @@
 --
 -- Tilbakeføring: en ny migrasjon som fjerner `personal_statusopphav`,
 -- utløseren `kladdceller_fra_forslag` med funksjonen, kolonnene, og legger
--- `personal.logg_oppforing` (20261127220000), `personal_lagre_forslag` og
--- `personal_publiser_kladd` (20261129120000) tilbake slik de var.
+-- `personal.logg_oppforing` (20261127220000), `personal_lagre_forslag`,
+-- `personal_publiser_kladd` (20261129120000) og
+-- `personal.utvid_fagmiljoets_serier` (20261204140000) tilbake slik de var.
 
 -- --- 1. Opphavet i endringsloggen ----------------------------------------------------------
 
@@ -96,7 +101,8 @@ begin
         where c.kladd_id = publiserer::uuid and c.medarbeider_id = rad.medarbeider_id and c.dato = rad.dato and c.fra_forslag
       ) then 'fordeling'
       when tg_op <> 'DELETE' and new.aktivitet_rot is not null then 'aktivitet'
-      when tg_op <> 'DELETE' and bruker is null and new.serie is not null then 'gjentakelse'
+      when tg_op <> 'DELETE' and new.serie is not null
+        and (bruker is null or current_setting('personal.opphav', true) = 'gjentakelse') then 'gjentakelse'
       when bruker is null then 'system'
     end;
     insert into personal.endringer (fagmiljo_id, medarbeider_id, dato, aktor, aktor_medarbeider, opphav, foer, etter)
@@ -107,7 +113,7 @@ begin
 end;
 $$;
 
--- --- 2. Forslaget og publiseringen ---------------------------------------------------------
+-- --- 2. Forslaget, publiseringen og gjentakelsene ---------------------------------------
 
 -- `personal_lagre_forslag` fra 20261129120000: cellene forslaget legger i
 -- kladden, merkes som fordelingens (#955). Ellers uendret.
@@ -326,6 +332,60 @@ begin
 end;
 $$;
 
+-- `personal.utvid_fagmiljoets_serier` fra 20261204140000: forekomstene
+-- utvidelsen skriver, føres med opphavet `gjentakelse` (#955), også når
+-- `personal_seriedekning` kjører den i en planleggers økt. Ellers uendret.
+create or replace function personal.utvid_fagmiljoets_serier(fagmiljo uuid)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  s personal.statusserier;
+  serier personal.statusserier[];
+  i_dag date;
+  horisont date;
+  antall integer := 0;
+begin
+  if not personal.serier_i_drift(utvid_fagmiljoets_serier.fagmiljo) then
+    return 0;
+  end if;
+  perform personal.las_oppsett(utvid_fagmiljoets_serier.fagmiljo);
+  i_dag := personal.i_dag(utvid_fagmiljoets_serier.fagmiljo);
+  horisont := personal.seriehorisont(utvid_fagmiljoets_serier.fagmiljo);
+  -- 1. Seriene, etter id.
+  select coalesce(array_agg(x order by x.id), '{}') into serier from (
+    select * from personal.statusserier x
+    where x.fagmiljo_id = utvid_fagmiljoets_serier.fagmiljo
+      and x.materialisert_til < horisont
+      and (x.siste is null or x.siste > greatest(x.materialisert_til, i_dag - 1))
+    order by x.id
+    for no key update
+  ) x;
+  -- 2. Alle datoene, i stigende rekkefølge.
+  perform personal.las_dag(utvid_fagmiljoets_serier.fagmiljo, d.dato)
+  from (
+    select distinct t.dato
+    from unnest(serier) x
+    cross join lateral personal.las_seriedager_datoer(x, greatest(x.materialisert_til + 1, i_dag), horisont) t
+    order by 1
+  ) d;
+  -- 3. Forekomstene.
+  perform set_config('personal.opphav', 'gjentakelse', true); -- #955
+  foreach s in array serier loop
+    if personal.skriv_statusserie(s, greatest(s.materialisert_til + 1, i_dag), horisont, '{}', true, null, null, '{}') > 0 then
+      perform personal.ny_serierevisjon(s.id, 'utvidelse');
+    end if;
+    update personal.statusserier x set materialisert_til = horisont where x.id = s.id;
+    antall := antall + 1;
+  end loop;
+  perform set_config('personal.opphav', '', true); -- #955
+  return antall;
+end;
+$$;
+
 -- --- 3. Oppslaget ----------------------------------------------------------------------------
 
 -- Én rad i endringsloggen som det oppslaget viser: når, hva slags opphav,
@@ -346,7 +406,8 @@ declare
   konto uuid := e.aktor;
   slag text;
 begin
-  if e.opphav = 'gjentakelse' and konto is null then
+  -- En forekomst føres som den som la inn den gjentakende statusen, også når en planleggers økt skrev den.
+  if e.opphav = 'gjentakelse' then
     select s.laget_av into konto from personal.statusserier s where s.id = opphavsrad.serie;
   end if;
   select m.* into person from personal.medarbeidere m

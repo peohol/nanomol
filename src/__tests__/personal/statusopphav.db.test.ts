@@ -3,7 +3,7 @@
  * «Opphavet til en status»): `public.personal_statusopphav` for de lokale
  * administratorene, de vaktplanansvarlige og medarbeideren selv, med
  * opphavet endringsloggen fører (medarbeideren selv, en planlegger,
- * vaktfordelingen, systemet), «sist endret», og at en endring av bare
+ * vaktfordelingen, en gjentakende status, systemet), «sist endret», og at en endring av bare
  * vaktfritaket ikke teller uten myndighet over det (K-TIL-4).
  *
  * I Sandkasse (S, funksjonen på) er arkitektB lokal administrator og adminB
@@ -188,6 +188,42 @@ describe('hvem som la inn en status (#955)', () => {
     expect((await opphav('adminB', noor, dag)).lagt_inn).toMatchObject({ slag: 'fordeling', rolle: 'planner' })
     expect((await opphav('adminB', noor, dag)).lagt_inn!.navn).toBeTruthy()
     expect((await opphav('adminB', maja, dag)).lagt_inn).toMatchObject({ slag: 'planlegger', rolle: 'planner' })
+  })
+
+  it('fører forekomster av en gjentakende status som gjentakelsens, også når en planleggers økt flytter horisonten', async () => {
+    const alma = id('Alma Berg')
+    const start = arbeidsdag(20)
+    await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-gjentakelser', $1, 'på', 'Testmiljø i testen')`, [p.S])
+    const del = { fra: start, anker: start, status: S_ID.homeOffice, regel: { frekvens: 'uke', intervall: 1, ukedager: [weekdayIndex(start) + 1], slutt: { type: 'aldri' } } }
+    const LAGRE = 'select public.personal_lagre_statusserie($1, $2, $3, null, $4)'
+    // Er noen dager i året fremover opptatt (helligdager), velges de bort, som i boblen.
+    const f = await p.feil('vanligB', LAGRE, [p.S, alma, JSON.stringify([del]), null])
+    if (f) await p.kall('vanligB', LAGRE, [p.S, alma, JSON.stringify([del]), JSON.stringify(JSON.parse(f.detail!).konflikter.map((k: { dato: string }) => k.dato))])
+    const serie = (await p.somServer((tx) => tx.query<{ id: string }>('select id from personal.statusserier where medarbeider_id = $1', [alma]))).rows[0]!
+    // Som om pg_cron ikke hadde rukket å flytte horisonten: de siste fire ukene er ikke skrevet ennå.
+    const grense = await p.somServer(async (tx) => {
+      const h = (await tx.query<{ h: string }>('select (personal.seriehorisont($1) - 28)::text as h', [p.S])).rows[0]!.h
+      await tx.query(`select set_config('personal.serieoperasjon', 'ja', true)`)
+      await tx.query('delete from personal.oppforinger where serie = $1 and dato > $2', [serie.id, h])
+      await tx.query('update personal.statusserier set materialisert_til = $2 where id = $1', [serie.id, h])
+      return h
+    })
+    // Fordelingen ber om dekningen som den vaktplanansvarlige, før forslaget.
+    await p.kall('adminB', 'select public.personal_seriedekning($1)', [p.S])
+    const siste = (
+      await p.somServer((tx) =>
+        tx.query<{ d: string }>(`select max(dato)::text as d from personal.oppforinger where serie = $1`, [serie.id]),
+      )
+    ).rows[0]!.d
+    expect(siste > grense).toBe(true)
+    // Uten opphavet ville den stått som den vaktplanansvarliges («Av … (vaktplanansvarlig)»). Navnet er kontoen som la inn
+    // serien (med «Vis som» i Sandkasse er det kollegaens, ikke Almas).
+    const lagtInn = (await opphav('adminB', alma, siste)).lagt_inn!
+    expect(lagtInn).toMatchObject({ slag: 'gjentakelse' })
+    expect(lagtInn.navn).toBeTruthy()
+    expect(lagtInn.rolle).toBeUndefined()
+    // Den første forekomsten la Alma inn selv, med serien.
+    expect((await opphav('vanligB', alma, start)).lagt_inn).toMatchObject({ slag: 'egen', medarbeider: alma })
   })
 
   it('viser en status lagt inn uten innlogget bruker (en migrasjon eller en jobb) som systemets', async () => {
