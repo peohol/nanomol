@@ -1,0 +1,17 @@
+{
+  "id": "20261214-200327-da18ba",
+  "semver": "patch",
+  "opprettet": "2026-12-14T20:03:27Z",
+  "sammendrag": "Kalenderen: helgedager som ble tatt med i en periode etter den gamle regelen, er fjernet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "En lørdag eller søndag med samme status som dagene rundt er fjernet når det ikke var minst to like dager på hver side av helgen (torsdag–fredag og mandag–tirsdag). Perioden er delt der, som om dagene var registrert etter den nye regelen.",
+    "Helgene i perioder med minst to like dager på hver side står som før, og ingen andre dager er endret."
+  ]
+}
