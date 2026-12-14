@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-14T22:31:33.396Z. Stoffene sist lest fra databasen 2026-12-14T21:28:33.064Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-14T22:33:16.756Z. Stoffene sist lest fra databasen 2026-12-14T21:28:33.064Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 87 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 45 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **brivaracetam** (brivaracetam-0136), frist 2026-12-15T01:31:33.396Z
+- **brivaracetam** (brivaracetam-0136), frist 2026-12-15T01:33:16.756Z: Grenen apnet
 
 ## Til gjennomgang
 

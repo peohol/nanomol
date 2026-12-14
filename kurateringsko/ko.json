@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-14T22:31:33.396Z",
+  "oppdatert_kl": "2026-12-14T22:33:16.756Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "teller": 136,
   "stoffer": {
@@ -10573,13 +10573,13 @@
         "okt": "kurateringsko/okt/20261214-223109",
         "modus": "de_novo",
         "reservert_kl": "2026-12-14T22:31:33.396Z",
-        "fornyet_kl": "2026-12-14T22:31:33.396Z",
-        "frist_kl": "2026-12-15T01:31:33.396Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-14T22:33:16.756Z",
+        "frist_kl": "2026-12-15T01:33:16.756Z",
+        "fase": "Grenen apnet",
         "jobbgren": "kuratorjobb/brivaracetam-0136",
         "kurateringsgren": "kuratering/brivaracetam-0136",
         "pr": null,
-        "gren": null,
+        "gren": "01da1be8-f790-4994-b00b-9266d8b6a403",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -10609,6 +10609,19 @@
           "oppgave": "brivaracetam-0136",
           "okt": "kurateringsko/okt/20261214-223109",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-14T22:33:16.756Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "brivaracetam-0136",
+          "melding": "Fant kurateringsgrenen 01da1be8-f790-4994-b00b-9266d8b6a403."
+        },
+        {
+          "kl": "2026-12-14T22:33:16.756Z",
+          "hendelse": "fornyet",
+          "oppgave": "brivaracetam-0136",
+          "okt": "kurateringsko/okt/20261214-223109",
+          "melding": "Grenen apnet"
         }
       ]
     },
@@ -11310,31 +11323,32 @@
     },
     "kurateringsko/okt/20261214-223109": {
       "ider": [
+        "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-1",
-        "sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
+        "id": "forny-1",
+        "sha256": "c7d73e8f2491cd2ffbbc03cc5c0a3936a008e8692539424e521b1e0bd1ac288f",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
-          "handling": "reserver",
+          "foresporsel_id": "forny-1",
+          "foresporsel_sha256": "c7d73e8f2491cd2ffbbc03cc5c0a3936a008e8692539424e521b1e0bd1ac288f",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "brivaracetam er reservert til 2026-12-15T01:31:33.396Z.",
-          "behandlet_kl": "2026-12-14T22:31:33.396Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49409476297",
+          "melding": "Reservasjonen av brivaracetam varer til 2026-12-15T01:33:16.756Z.",
+          "behandlet_kl": "2026-12-14T22:33:16.756Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49409782052",
           "oppgave": {
             "oppgave": "brivaracetam-0136",
             "stoff": "brivaracetam",
             "navn": "Brivaracetam",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-15T01:31:33.396Z",
+            "frist_kl": "2026-12-15T01:33:16.756Z",
             "jobbgren": "kuratorjobb/brivaracetam-0136",
             "kurateringsgren": "kuratering/brivaracetam-0136",
             "pr": null,
-            "gren": null,
+            "gren": "01da1be8-f790-4994-b00b-9266d8b6a403",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -11347,20 +11361,14 @@
               "elementer_uten_kilde": 0
             },
             "prioritet": {
-              "poeng": 470,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "13 av 13 redaksjonelle seksjoner er tomme.",
-                "Bare 0 referanser."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-14T22:31:33.396Z"
+      "sist_brukt_kl": "2026-12-14T22:33:16.756Z"
     }
   }
 }
