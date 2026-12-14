@@ -498,6 +498,11 @@ som viste ett arbeidsår og stanset ved endene.
   Dagen ved venstre kant står der den sto når vinduet flyttes, når Helg
   skjules eller vises, når en status endres og når en annen endrer
   kalenderen, så nye datoer kommer til uten synlige hopp.
+- Rullefeltet: mens håndtaket dras, flyttes ikke vinduet (#949). Nettleseren
+  setter da rullingen etter hvor pekeren står i feltet, så et vindu som
+  flyttes underveis, ga hopp på flere år bakover. Feltet dekker vinduet som
+  sto da man begynte å dra; når det slippes, flyttes vinduet, og man kan dra
+  videre.
 - Den synlige dagen er dagen litt til høyre for navnekolonnen: en dato man
   går til, rulles dit, utenfor sonen der et drag ruller tidslinjen, så
   starten av en periode der kan dras. Vinduet regnes ut fra begge kantene av

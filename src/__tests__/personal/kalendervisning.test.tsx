@@ -8,7 +8,7 @@
  * (før det: «Ikke registrert»), Per slutter 29. desember (etter det: «Ikke
  * aktiv»), og 1. januar er helligdag.
  */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S, workCalendarOf } from '@delt/personal/catalog'
@@ -26,7 +26,7 @@ const { Dagvisning } = await import('../../personal/kalender/visninger/Dagvisnin
 const { Manedsvisning } = await import('../../personal/kalender/visninger/Manedsvisning')
 const { Tidslinje } = await import('../../personal/kalender/visninger/Tidslinje')
 const { KOLONNEBREDDE, RADHOYDE, ZOOMLENGDE, dagUnder, klemSkala, rullFor, zoomet } = await import('../../personal/kalender/visninger/tidslinjeskala')
-const { flyttVindu, tidslinjevindu, utvidet } = await import('../../personal/kalender/visninger/tidslinjevindu')
+const { flyttVindu, tidslinjevindu, useTidslinjevindu, utvidet } = await import('../../personal/kalender/visninger/tidslinjevindu')
 const { Filtervalg } = await import('../../personal/kalender/Filtervalg')
 const { iDagMaal, malPiller, pilleplasser, radenTil } = await import('../../personal/kalender/visninger/celler')
 const visning = await import('../../personal/kalender/visning')
@@ -666,6 +666,43 @@ describe('tidslinjen (#894)', () => {
     const a = utvidet(v, 1)
     expect(a).toEqual({ fra: '2026-08-01', til: '2027-07-31' })
     expect((Date.parse(a.til) - Date.parse(a.fra)) / 86_400_000 + 1).toBeLessThanOrEqual(400)
+  })
+
+  it('#949: mens rullefeltet dras, står vinduet stille; når det slippes, flyttes det', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const { ctx } = oppsett()
+      const p = ar()
+      render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
+      const ramme = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+      // Et trykk i innholdet er ikke rullefeltet; et trykk rett på rammen er det, til pekeren slippes.
+      fireEvent.pointerDown(document.querySelector('[data-dato-hode]')!)
+      expect(ramme.hasAttribute('data-rullefelt')).toBe(false)
+      fireEvent.pointerDown(ramme)
+      expect(ramme.hasAttribute('data-rullefelt')).toBe(true)
+      fireEvent.pointerUp(window)
+      expect(ramme.hasAttribute('data-rullefelt')).toBe(false)
+      // Uten et sluppet-varsel fra nettleseren: den første pekerbevegelsen uten knapp.
+      fireEvent.pointerDown(ramme)
+      fireEvent.pointerMove(window, { buttons: 1 })
+      expect(ramme.hasAttribute('data-rullefelt')).toBe(true)
+      fireEvent.pointerMove(window, { buttons: 0 })
+      expect(ramme.hasAttribute('data-rullefelt')).toBe(false)
+
+      // Vinduet: det synlige nær starten ønsker et nytt, men det vises først når rullefeltet er sluppet.
+      const v = renderHook(() => useTidslinjevindu('2026-12-29', () => true, true))
+      const for_ = v.result.current.vist
+      expect(for_).toEqual(tidslinjevindu('2026-12-29'))
+      fireEvent.pointerDown(ramme)
+      act(() => v.result.current.meld({ fra: '2026-10-01', til: '2026-11-15' }))
+      act(() => void vi.advanceTimersByTime(1000))
+      expect(v.result.current.vist).toBe(for_)
+      fireEvent.pointerUp(window)
+      act(() => void vi.advanceTimersByTime(400))
+      expect(v.result.current.vist!.fra < for_!.fra).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('#894: en dato utenfra rulles fram, og den synlige dagen meldes når rullingen stopper', async () => {

@@ -20,6 +20,8 @@
  *   årsskiftet;
  * - TL7 ingen biter av statuser blir liggende igjen ved venstre kant når
  *   tidslinjen panoreres til høyre forbi mange piller (#943);
+ * - TL8 rullefeltet dras bakover og fremover forbi enden av det tegnede uten
+ *   hopp: tidslinjen går bare så langt pekeren drar (#949);
  * - TL6 ingen feil i konsollen.
  *
  * Periodegestene over årsskiftet står i `personalgenerelleperiodergester.ts`
@@ -128,7 +130,8 @@ const dagerMellom = (a: string, b: string) => Math.round((Date.parse(b) - Date.p
 
 const qa = qapunkter()
 const tpunkt = qa.punkt
-const miljo = await apneTestmiljo()
+// Rullefeltene tegnes, så TL8 kan dra i dem.
+const miljo = await apneTestmiljo({ rullefelt: true })
 const konsoll: string[] = []
 const lyttEtterFeil = (side: Side) => {
   side.on('pageerror', (e: Error) => konsoll.push(e.message))
@@ -392,6 +395,66 @@ try {
     await bilde(side, 'tl7-etter-panorering')
     krev(ved.length === 0, `${ved.length} biter utenfor pillene: ${ved.slice(0, 5).join('; ')}`)
     return `16 steg à 350 px uten rusk`
+  })
+
+  await tpunkt('TL8 rullefeltet dras bakover og fremover over vinduets ende uten hopp (#949)', async () => {
+    const side = await nySide({ viewport: { width: 1440, height: 900 } })
+    qa.side = side
+    await tilTidslinjen(side, I_DAG)
+    const r = side.locator('.tidslinje__ramme')
+    const felt = await r.evaluate((el: HTMLElement) => el.offsetHeight - el.clientHeight - el.clientTop * 2)
+    krev(felt > 0, 'rammen har ikke noe rullefelt å dra i (nettleseren skjuler det)')
+    /** Midten av håndtaket i rullefeltet, regnet ut av rullingen (skinnen er trukket inn fra endene). */
+    const handtak = () =>
+      r.evaluate((el: HTMLElement) => {
+        const b = el.getBoundingClientRect()
+        const innrykk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--runding-kort')) || 0
+        const skinne = el.clientWidth - 2 * innrykk
+        const lengde = Math.max(20, (skinne * el.clientWidth) / el.scrollWidth)
+        const maks = el.scrollWidth - el.clientWidth
+        return { x: b.left + el.clientLeft + innrykk + (maks ? (el.scrollLeft / maks) * (skinne - lengde) : 0) + lengde / 2, y: b.bottom - el.clientTop - (el.offsetHeight - el.clientHeight - el.clientTop * 2) / 2 }
+      })
+    const ut: string[] = []
+    // Bakover til enden av det tegnede, slipp og bakover igjen (vinduet er flyttet), så fremover.
+    const ender: string[] = []
+    for (const retning of [-1, -1, 1] as const) {
+      const for_ = await sikt(side)
+      const h = await handtak()
+      await side.mouse.move(h.x, h.y)
+      const { maal } = await maalUnderveis(side, async () => {
+        await side.mouse.down()
+        // Pekeren dras sakte mot enden av feltet og holdes der en stund, som når man leter seg bakover.
+        for (let i = 1; i <= 60; i++) {
+          await side.mouse.move(h.x + retning * Math.min(i * 12, 700), h.y)
+          await vent(30)
+        }
+        for (let i = 0; i < 20; i++) {
+          await side.mouse.move(h.x + retning * (700 + (i % 2)), h.y)
+          await vent(60)
+        }
+        await side.mouse.up()
+        await vent(800)
+      })
+      const etter = await sikt(side)
+      let verst = 0
+      for (let i = 1; i < maal.length; i++) {
+        const d = dagerMellom(maal[i - 1]!.dato, maal[i]!.dato) * retning
+        krev(d >= -1, `datoen ved kanten gikk feil vei: ${maal[i - 1]!.dato} → ${maal[i]!.dato}`)
+        verst = Math.max(verst, d)
+      }
+      const lengst = dagerMellom(for_.dato, etter.dato) * retning
+      krev(lengst > 0, `tidslinjen flyttet seg ikke: ${for_.dato} → ${etter.dato}`)
+      // Rullefeltet dekker høyst vinduet som sto da man begynte å dra (under et år).
+      krev(lengst <= 300, `tidslinjen hoppet ${lengst} dager: ${for_.dato} → ${etter.dato}`)
+      krev(verst <= 40, `hopp på ${verst} dager mellom to bilderuter`)
+      await bilde(side, `tl8-rullefelt-${ender.length + 1}-${retning === 1 ? 'frem' : 'tilbake'}`)
+      ut.push(`${for_.dato} → ${etter.dato} (${lengst} d, største steg ${verst} d)`)
+      ender.push(etter.dato)
+    }
+    krev(ender[1]! < ender[0]!, `kom ikke lenger bakover etter at feltet var sluppet: ${ender[0]} → ${ender[1]}`)
+    await side.close()
+    qa.side = admin
+    return ut.join('; ')
   })
 
   await tpunkt('TL6 ingen feil i konsollen', async () => {

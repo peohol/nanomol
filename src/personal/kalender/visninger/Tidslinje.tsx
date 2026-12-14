@@ -8,6 +8,7 @@
  *   `tidslinjevindu.ts`). Når vinduet flyttes, står dagen ved venstre kant
  *   der den sto (`anker`), så nye datoer kommer til uten synlige hopp. Det
  *   samme gjelder når Helg skjules eller vises og når dataene oppdateres.
+ *   Mens rullefeltet dras, flyttes ikke vinduet (#949).
  * - Dagen ved venstre kant er den synlige dagen (`synlig`): årstallet i
  *   hjørnet og hurtignavigasjonen følger den mens det rulles, og når
  *   rullingen stopper, får kalenderen den som valgt dato (`onSynlig`), så
@@ -60,7 +61,7 @@ import {
   useTilpassetHoyde,
   useZoomOgPanorering,
 } from './tidslinjeskala'
-import type { Tidsrom } from './tidslinjevindu'
+import { useRullefeltdrag, type Tidsrom } from './tidslinjevindu'
 
 // --- Den synlige dagen -----------------------------------------------------------------------
 
@@ -161,6 +162,8 @@ export function Tidslinje({
   const [kolonnebredde, settKolonnebredde] = useSkala(KOLONNEBREDDE)
   useZoomOgPanorering(ramme, hode, kolonnebredde, settKolonnebredde)
   usePilleslutter(ramme)
+  // Mens rullefeltet dras, står vinduet stille (#949).
+  useRullefeltdrag(ramme)
   const synlig = useMemo(() => lagKilde(dag), []) // eslint-disable-line react-hooks/exhaustive-deps
   const sistSynlig = useRef(onSynlig)
   sistSynlig.current = onSynlig

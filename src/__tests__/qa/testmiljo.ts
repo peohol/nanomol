@@ -155,6 +155,11 @@ export interface Testmiljovalg {
    * datofelt viser datoen, som `locale` i konteksten ikke endrer.
    */
   sprak?: string
+  /**
+   * Rullefeltene tegnes, så de kan dras i. Playwright skjuler dem ellers i den
+   * hodeløse nettleseren (`--hide-scrollbars`).
+   */
+  rullefelt?: boolean
 }
 
 export async function apneTestmiljo(valg: Testmiljovalg = {}): Promise<Testmiljo> {
@@ -177,6 +182,7 @@ export async function apneTestmiljo(valg: Testmiljovalg = {}): Promise<Testmiljo
   const nettleser = await chromium.launch({
     ...(valg.helChromium ? { channel: 'chromium' } : {}),
     ...(valg.sprak ? { args: [`--lang=${valg.sprak}`], env: { ...process.env, LANGUAGE: valg.sprak } } : {}),
+    ...(valg.rullefelt ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {}),
   })
   let kontekst: Pw = null
   let innlogging: unknown = null
