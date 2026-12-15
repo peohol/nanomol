@@ -186,6 +186,7 @@ describe('administrasjonen', () => {
     expect(oversikt.funksjoner).toEqual([
       expect.objectContaining({ nokkel: 'personal-aktiviteter', godkjente_fagmiljoer: [], brytere: [] }),
       expect.objectContaining({ nokkel: 'personal-gjentakelser', godkjente_fagmiljoer: [], brytere: [] }),
+      expect.objectContaining({ nokkel: 'personal-kalenderabonnement', godkjente_fagmiljoer: [], brytere: [] }),
       expect.objectContaining({ nokkel: 'personal', godkjente_fagmiljoer: [], brytere: [] }),
       expect.objectContaining({ nokkel: FUNKSJON, navn: 'Testfunksjon', godkjente_fagmiljoer: [], brytere: [] }),
     ])

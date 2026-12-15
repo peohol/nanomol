@@ -206,6 +206,14 @@ varsler ikke tilbys i Firefox. Ingenting skal signeres og ingenting koster noe.
 
 - **Datakildene** (FEST, Farmakologiportalen, CYPinfo og PubChem): Nanomol
   henter fra dem og sender ingen personopplysninger.
+- **Kalendertjenestene** (Microsoft 365, Google, Apple/iCloud m.fl.) for
+  kalenderabonnementet (#993, avslått til Peder godkjenner det): medarbeideren
+  velger selv tjenesten og legger inn sin personlige lenke, og tjenesten henter
+  egne vakter, statuser og aktiviteter derfra. Mottakeren er medarbeideren,
+  ikke en databehandler for Nanomol, så ingen avtale trengs fra Nanomols side.
+  Lenken står i Vercels kjøringslogg i loggens oppbevaringstid (ett døgn på
+  Pro-planen). Vurderingen og avklaringene før aktivering:
+  [personal-kalenderabonnement.md](personal-kalenderabonnement.md) §5.
 
 ## 3. KI-agentene og reelle personopplysninger
 

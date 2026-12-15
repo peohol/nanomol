@@ -24,6 +24,8 @@ aktivitetsmodell og samme gjentakelsessystem, og samlet personlig oversikt.
 Forbered dette fra starten, men ikke bygg eller aktiver gruppeintegrasjonen
 nå. Ingen synkronisering med eksterne kalendere, møteinnkallinger,
 deltakerbekreftelser, oppmøtekontroll eller nye pushvarsler er bestilt.
+(Enveis abonnement på egne vakter, statuser og aktiviteter i eksterne
+kalenderapper ble bestilt senere, 15.12.2026: [personal-kalenderabonnement.md](personal-kalenderabonnement.md).)
 
 Skill mellom **medarbeiderstatus** (én person per dato, betydning for
 tilgjengelighet/vaktfordeling) og **felles aktivitet** (ett organisatorisk

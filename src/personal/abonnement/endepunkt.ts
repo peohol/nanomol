@@ -8,9 +8,17 @@
  * av innholdet, så en app som spør om det samme igjen, får `304` uten
  * innhold. Ingenting her skriver adressen, nøkkelen eller innholdet til
  * loggen.
+ *
+ * En abonnementslenke er `/api/kalender/<nøkkel>.ics`, med en nøkkel på 64
+ * heksadesimale tegn. Nøkkelen forlater aldri serveren: databasen får bare
+ * SHA-256 av den (`public.personal_kalenderabonnement_hent`, bare
+ * tjenesterollen), og kontrollerer lenken, medlemskapet og tilgangen ved hver
+ * henting. Alt som ikke er en gyldig lenke, svarer det samme: «finnes ikke».
  */
+import { serverklient, type Miljo } from '../../server/tilgang'
 import { provekalender } from './provekalender'
 import { lagIcs } from './ics'
+import { abonnementskalender, lesAbonnementsgrunnlag } from './innhold'
 
 /** Navnet på prøvekalenderen i adressen: `/api/kalender/prove.ics`. */
 export const PROVEFIL = 'prove.ics'
@@ -64,9 +72,48 @@ export function filnavn(foresporsel: Request): string | null {
   return /^[A-Za-z0-9_-]{1,100}\.ics$/.test(fil) ? fil : null
 }
 
-export async function behandleKalender(foresporsel: Request, naa: () => Date = () => new Date()): Promise<Response> {
+/** En hemmelig nøkkel i lenken: 64 heksadesimale tegn (`personal.ny_kalendernokkel`). */
+const NOKKEL = /^([0-9a-f]{64})\.ics$/
+
+/** Henter innholdet med SHA-256 av nøkkelen; svaret er databasens, eller en feil. Byttes ut i testene. */
+export type Abonnementshenting = (nokkelHash: string) => Promise<{ data: unknown; error: unknown }>
+
+/** Hentingen mot Supabase med tjenesterollen, eller `null` når oppsettet mangler. */
+export function supabasehenting(miljo: Miljo): Abonnementshenting | null {
+  const k = serverklient(miljo)
+  return k ? async (nokkelHash) => await k.rpc('personal_kalenderabonnement_hent', { nokkel_hash: nokkelHash }) : null
+}
+
+async function sha256hex(tekst: string): Promise<string> {
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tekst)))
+  return Array.from(sum, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** Hvor lenge en app som henter for ofte, bes vente (bremsen gjelder ti minutter). */
+const VENT_SEKUNDER = '600'
+
+const FINNES_IKKE = 'Kalenderen finnes ikke.'
+
+export async function behandleKalender(
+  foresporsel: Request,
+  miljo: Miljo = {},
+  naa: () => Date = () => new Date(),
+  henting: Abonnementshenting | null = supabasehenting(miljo),
+): Promise<Response> {
   if (foresporsel.method !== 'GET' && foresporsel.method !== 'HEAD') return tekstsvar(405, 'Ukjent forespørsel.', { allow: 'GET, HEAD' })
   const fil = filnavn(foresporsel)
-  if (fil === PROVEFIL) return kalendersvar(foresporsel, lagIcs(provekalender(naa(), new URL(foresporsel.url).origin)))
-  return tekstsvar(404, 'Kalenderen finnes ikke.')
+  const opphav = new URL(foresporsel.url).origin
+  if (fil === PROVEFIL) return kalendersvar(foresporsel, lagIcs(provekalender(naa(), opphav)))
+  const nokkel = fil ? NOKKEL.exec(fil)?.[1] : undefined
+  if (!nokkel) return tekstsvar(404, FINNES_IKKE)
+  if (!henting) return tekstsvar(503, 'Kalenderen er ikke tilgjengelig akkurat nå.', { 'retry-after': VENT_SEKUNDER })
+  // Feilen fra databasen nevner aldri nøkkelen; den skrives likevel ikke ut.
+  const { data, error } = await henting(await sha256hex(nokkel)).catch(() => ({ data: null, error: true }))
+  if (error) return tekstsvar(503, 'Kalenderen er ikke tilgjengelig akkurat nå.', { 'retry-after': VENT_SEKUNDER })
+  if (data && typeof data === 'object' && (data as Record<string, unknown>).for_mange === true) {
+    return tekstsvar(429, 'Kalenderen er hentet for ofte. Prøv igjen senere.', { 'retry-after': VENT_SEKUNDER })
+  }
+  const grunnlag = lesAbonnementsgrunnlag(data)
+  if (!grunnlag) return tekstsvar(404, FINNES_IKKE)
+  return kalendersvar(foresporsel, lagIcs(abonnementskalender(grunnlag, opphav)))
 }

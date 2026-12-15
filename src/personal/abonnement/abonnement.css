@@ -1,0 +1,85 @@
+/* «Abonner på kalender» (#993): vinduet med valgene, lenken og veiledningen. */
+
+.abonnement {
+  display: grid;
+  gap: var(--rom-5);
+}
+
+.abonnement__del {
+  display: grid;
+  gap: var(--rom-4);
+}
+
+.abonnement__ingress {
+  margin: 0;
+}
+
+.abonnement__overskrift {
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-medium);
+}
+
+.abonnement__valg {
+  display: grid;
+  gap: var(--rom-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.abonnement__valg > legend {
+  margin-bottom: var(--rom-3);
+  padding: 0;
+}
+
+.abonnement__statuser {
+  display: grid;
+  gap: var(--rom-3);
+  padding-top: var(--rom-3);
+}
+
+.abonnement__lenke {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-3);
+  align-items: center;
+}
+
+.abonnement__lenkefelt {
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-family: var(--skrift-mono);
+  font-size: var(--tekst-etikett);
+}
+
+.abonnement__veiledning {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--rom-2);
+}
+
+.abonnement__aktiv {
+  display: flex;
+  gap: var(--rom-3);
+  align-items: center;
+  margin: 0;
+  font-weight: var(--vekt-medium);
+}
+
+.abonnement__dempet {
+  margin: 0;
+  font-size: var(--tekst-etikett);
+  color: var(--blekk-dempet);
+}
+
+.abonnement__handlinger,
+.abonnement__fot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-3);
+}
+
+.abonnement__fot {
+  justify-content: flex-end;
+}

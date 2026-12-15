@@ -31,6 +31,9 @@ export const PERSONALFUNKSJON = 'personal'
 /** Funksjonen for de felles aktivitetene i fagmiljøet (#701), i tillegg til `personal`. */
 export const AKTIVITETSFUNKSJON = 'personal-aktiviteter'
 
+/** Funksjonen for kalenderabonnementet (#993), i tillegg til `personal`. */
+export const ABONNEMENTSFUNKSJON = 'personal-kalenderabonnement'
+
 /**
  * Handlingene i kalenderen som avgjør hvilke sider en rolle ser: navnene i
  * `Permission` (`@delt/personal/types`) og `personal.kan` i databasen.

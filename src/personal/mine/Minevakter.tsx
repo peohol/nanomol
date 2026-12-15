@@ -26,6 +26,7 @@ import { personaladresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import type { Faneinnhold } from '../faner'
 import type { Kalendergrunnlag } from '../kalender/data'
+import { Abonnementsknapp } from '../abonnement/Abonnement'
 import { dato, detaljtekst, mineOppgaver } from '../kalender/visning'
 import { Foreldet } from '../forside/Foreldet'
 import { useLesbarplan, type Lesbarplan, type Plantilstand, type Tidsrom } from '../forside/plan'
@@ -136,6 +137,8 @@ export function Minevakterside({ fagmiljo, hentPaNytt }: Faneinnhold) {
             <Button variant="kant" disabled={tilstand.henter} onClick={() => settSteg((n) => n + 1)}>
               Vis et år til
             </Button>
+            {/* #993: de samme vaktene, og mer, i kalenderappen. */}
+            <Abonnementsknapp fagmiljo={fagmiljo.id} regler={rules} form="knapp" />
           </div>
         </>
       ) : tilstand.status === 'finnesIkke' ? null : (

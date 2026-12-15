@@ -143,17 +143,17 @@ describe('endepunktet', () => {
 
   it('gir prøvekalenderen uten mellomlagring hos andre, og 304 når den er uendret', async () => {
     const naa = () => new Date('2026-12-16T09:14:00Z')
-    const svar = await behandleKalender(new Request(adresse(PROVEFIL)), naa)
+    const svar = await behandleKalender(new Request(adresse(PROVEFIL)), {}, naa)
     expect(svar.status).toBe(200)
     expect(svar.headers.get('content-type')).toBe('text/calendar; charset=utf-8')
     expect(svar.headers.get('cache-control')).toBe('private, no-cache')
     expect(svar.headers.get('vercel-cdn-cache-control')).toBe('no-store')
     const etag = svar.headers.get('etag')!
     expect((await svar.text()).startsWith('BEGIN:VCALENDAR\r\n')).toBe(true)
-    const igjen = await behandleKalender(new Request(adresse(PROVEFIL), { headers: { 'if-none-match': `W/${etag}` } }), naa)
+    const igjen = await behandleKalender(new Request(adresse(PROVEFIL), { headers: { 'if-none-match': `W/${etag}` } }), {}, naa)
     expect(igjen.status).toBe(304)
     expect(await igjen.text()).toBe('')
-    const hode = await behandleKalender(new Request(adresse(PROVEFIL), { method: 'HEAD' }), naa)
+    const hode = await behandleKalender(new Request(adresse(PROVEFIL), { method: 'HEAD' }), {}, naa)
     expect([hode.status, await hode.text(), hode.headers.get('etag')]).toEqual([200, '', etag])
   })
 

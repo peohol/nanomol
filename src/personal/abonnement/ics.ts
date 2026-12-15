@@ -57,6 +57,11 @@ const FAST_STEMPEL = '20260101T000000Z'
 
 const PRODUKT = '-//Nanomol//Personalkalender//NO'
 
+const SEKVENS_FRA = Date.UTC(2026, 0, 1)
+
+/** Versjonsnummeret for en hendelse endret `endret`: øker med tiden, 0 før 2026. */
+export const sekvens = (endret: Date): number => Math.max(0, Math.floor((endret.getTime() - SEKVENS_FRA) / 60000))
+
 /** Fjerner kontrolltegn (også linjeskift) og maskerer det iCalendar gir mening i tekst. */
 export function icsTekst(verdi: string): string {
   return verdi
@@ -158,7 +163,9 @@ function hendelseslinjer(h: Kalenderhendelse, tidssone: string): string[] {
   linjer.push(`SUMMARY:${tittel}`)
   if (h.kategori) linjer.push(`CATEGORIES:${icsTekst(h.kategori)}`)
   if (h.url && /^https:\/\/[^\s"<>\\]+$/.test(h.url)) linjer.push(`URL:${h.url}`)
-  if (endret && !Number.isNaN(endret.getTime())) linjer.push(`LAST-MODIFIED:${stempel}`)
+  // Noen apper (særlig Google) oppdaterer en hendelse med samme UID bare når
+  // versjonen øker: `SEQUENCE` følger endringstidspunktet (minutter siden 2026).
+  if (endret && !Number.isNaN(endret.getTime())) linjer.push(`LAST-MODIFIED:${stempel}`, `SEQUENCE:${sekvens(endret)}`)
   // Abonnementet er til orientering: det skal ikke gjøre noen opptatt i møteplanleggingen.
   linjer.push('TRANSP:TRANSPARENT', 'X-MICROSOFT-CDO-BUSYSTATUS:FREE', 'END:VEVENT')
   return linjer

@@ -24,6 +24,7 @@ Migrasjonene, i den rekkefølgen trinnene i personal.md §8.11 la dem til:
 | #860 ([#861](https://github.com/peohol/nanomol/issues/861), [#862](https://github.com/peohol/nanomol/issues/862), [#865](https://github.com/peohol/nanomol/issues/865)) | `*_personal_generelle_perioder.sql`, `*_personal_endre_perioder.sql`, `*_personal_konsolider_perioder.sql` | Den felles periodemodellen: ubestemt tid i oppsettet, normaliseringen i alle skrivestiene og forløpene med opplysningene; periodeendringen i én transaksjon med bekreftet overtakelse; konsolideringen av eksisterende data med tapskontroll («Den felles periodemodellen», «Periodeendringen» og «Konsolideringen av eksisterende data» under) |
 | #897 ([#900](https://github.com/peohol/nanomol/issues/900)) | `*_personal_perioder_som_en_status.sql` | En annen status for hele perioden og flere periodeendringer i én transaksjon («Perioden som én status» under) |
 | [#925](https://github.com/peohol/nanomol/issues/925) | `*_personal_sidetilgang.sql` | Hvilke handlinger rollen har, for menyen («Lesemodellen» under) |
+| [#993](https://github.com/peohol/nanomol/issues/993) | `*_personal_kalenderabonnement.sql`, `*_personal_kalenderabonnement_utproving.sql` | Kalenderabonnementet: funksjonen uten godkjenning, abonnementene med bare hashen av nøkkelen, og hentingen for serveren («Kalenderabonnementet» under) |
 
 Senere migrasjoner med `personal` i navnet retter eller utvider disse og sier
 selv øverst hva de gjør; de som endrer reglene, er omtalt i avsnittet de
@@ -1756,6 +1757,40 @@ dørklokken og en ny henting ved ny tilkobling).
 - **Ikonene** er navn i appens ikonregister (§3.1): `grupper`, `cup`,
   `bell` og `info2`. Kalenderens rad har i tillegg sitt eget
   `aktiviteter`-ikon.
+
+## Kalenderabonnementet (#993)
+
+Helheten, innholdet og sikkerheten står i
+[personal-kalenderabonnement.md](personal-kalenderabonnement.md); her det som
+er i databasen (`*_personal_kalenderabonnement.sql`):
+
+- **`personal.kalenderabonnementer`:** ett per bruker og fagmiljø
+  (`unique (fagmiljo_id, bruker_id)`), bundet til medlemskapet det ble laget i
+  (`medlemskap_id`), med valgene (`valg`, kontrollert av
+  `personal.abonnementsvalg_feil`, som `abonnementsvalgfeil` i
+  `_delt/personal/kalenderabonnement.ts`), SHA-256 av nøkkelen (`nokkel_hash`,
+  unik), tidspunktene og bremsen (`hentinger_fra`, `hentinger`). RLS på og
+  ingen rettigheter.
+- **Utløseren `medlemskap_kalenderabonnement`** på `public.medlemskap` sletter
+  abonnementet når medlemskapet ikke lenger er aktivt.
+- **For nettleseren**, bak `personal.krev_tilgang('view')` /
+  `krev_skrivetilgang` og `intern.krev_funksjon('personal-kalenderabonnement')`:
+  `personal_kalenderabonnement(fagmiljo)` (abonnementet uten nøkkel, og om den
+  innloggede er medarbeider), `personal_lagre_kalenderabonnement(fagmiljo,
+  valg, ny_lenke, forventet)` (lager eller lagrer; ny nøkkel i svaret første
+  gang og med `ny_lenke`; avvises med `PT409` når abonnementets `endret` ikke
+  er `forventet`, så en eldre kopi i et annet vindu ikke overskriver nyere
+  valg) og `personal_avslutt_kalenderabonnement(fagmiljo)` (krever bare
+  kalenderen, så det går også med funksjonen av).
+- **For serveren**, bare tjenesterollen:
+  `personal_kalenderabonnement_hent(nokkel_hash)`. Den slår opp hashen
+  (`for update`), sjekker medlemskapet og bremsen, setter
+  `request.jwt.claims` til medarbeideren i transaksjonen og leser gjennom
+  porten og kalenderens egne funksjoner (`personal_forlop`,
+  `personal_aktiviteter`) pluss egne rader i `personal.oppforinger` (uten
+  merknad og fritak) og siste endring per dag i `personal.endringer`. Svaret
+  er `null` for alt som ikke gir tilgang, eller `{"for_mange": true}`.
+- Prøves i `kalenderabonnement.db.test.ts` og `tilgangsmatrise.test.ts`.
 
 ## Sandkasse
 

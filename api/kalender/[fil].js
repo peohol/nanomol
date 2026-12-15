@@ -8,9 +8,9 @@
 import { behandleKalender } from '../../bygg/server/kalender.mjs'
 
 export function GET(request) {
-  return behandleKalender(request)
+  return behandleKalender(request, process.env)
 }
 
 export function HEAD(request) {
-  return behandleKalender(request)
+  return behandleKalender(request, process.env)
 }
