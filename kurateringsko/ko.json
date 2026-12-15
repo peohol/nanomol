@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T04:34:02.872Z",
+  "oppdatert_kl": "2026-12-15T04:57:03.561Z",
   "malt_kl": "2026-12-15T03:20:49.853Z",
   "teller": 139,
   "stoffer": {
@@ -10905,13 +10905,13 @@
         "okt": "kurateringsko/okt/20261215-035131",
         "modus": "de_novo",
         "reservert_kl": "2026-12-15T03:51:49.464Z",
-        "fornyet_kl": "2026-12-15T03:51:49.464Z",
-        "frist_kl": "2026-12-15T06:51:49.464Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-15T04:57:03.561Z",
+        "frist_kl": "2026-12-15T07:57:03.561Z",
+        "fase": "Blindfasen: kildesoek i alle domener er ferdig",
         "jobbgren": "kuratorjobb/felbamat-0139",
         "kurateringsgren": "kuratering/felbamat-0139",
         "pr": null,
-        "gren": null,
+        "gren": "b30c1660-d091-4b24-a629-baec6f76a88e",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -10941,6 +10941,19 @@
           "oppgave": "felbamat-0139",
           "okt": "kurateringsko/okt/20261215-035131",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-15T04:57:03.561Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "felbamat-0139",
+          "melding": "Fant kurateringsgrenen b30c1660-d091-4b24-a629-baec6f76a88e."
+        },
+        {
+          "kl": "2026-12-15T04:57:03.561Z",
+          "hendelse": "fornyet",
+          "oppgave": "felbamat-0139",
+          "okt": "kurateringsko/okt/20261215-035131",
+          "melding": "Blindfasen: kildesoek i alle domener er ferdig"
         }
       ]
     },
@@ -11638,31 +11651,32 @@
     },
     "kurateringsko/okt/20261215-035131": {
       "ider": [
+        "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-1",
-        "sha256": "2a6e97d2ac6daf3bab16348c564935896738d30d589c1bb7e30956caf02bc157",
+        "id": "forny-1",
+        "sha256": "a44709c5c04af294e600873bd6d3f9519a537ecbd0f36c2c4d3c75cfe7248049",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "2a6e97d2ac6daf3bab16348c564935896738d30d589c1bb7e30956caf02bc157",
-          "handling": "reserver",
+          "foresporsel_id": "forny-1",
+          "foresporsel_sha256": "a44709c5c04af294e600873bd6d3f9519a537ecbd0f36c2c4d3c75cfe7248049",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "felbamat er reservert til 2026-12-15T06:51:49.464Z.",
-          "behandlet_kl": "2026-12-15T03:51:49.464Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49458336662",
+          "melding": "Reservasjonen av felbamat varer til 2026-12-15T07:57:03.561Z.",
+          "behandlet_kl": "2026-12-15T04:57:03.561Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49467024447",
           "oppgave": {
             "oppgave": "felbamat-0139",
             "stoff": "felbamat",
             "navn": "Felbamat",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-15T06:51:49.464Z",
+            "frist_kl": "2026-12-15T07:57:03.561Z",
             "jobbgren": "kuratorjobb/felbamat-0139",
             "kurateringsgren": "kuratering/felbamat-0139",
             "pr": null,
-            "gren": null,
+            "gren": "b30c1660-d091-4b24-a629-baec6f76a88e",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -11675,20 +11689,14 @@
               "elementer_uten_kilde": 0
             },
             "prioritet": {
-              "poeng": 470,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "13 av 13 redaksjonelle seksjoner er tomme.",
-                "Bare 0 referanser."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": "cafffb8f2e8eb876f860d2a69718aeb9ec0db6be",
-      "sist_brukt_kl": "2026-12-15T03:51:49.464Z"
+      "sist_brukt_kl": "2026-12-15T04:57:03.561Z"
     }
   }
 }

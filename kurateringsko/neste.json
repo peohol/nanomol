@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-15T04:34:02.872Z",
+  "oppdatert_kl": "2026-12-15T04:57:03.561Z",
   "malt_kl": "2026-12-15T03:20:49.853Z",
   "antall": {
     "klar": 85,
@@ -24,8 +24,8 @@
       "stoff": "felbamat",
       "oppgave": "felbamat-0139",
       "okt": "kurateringsko/okt/20261215-035131",
-      "frist_kl": "2026-12-15T06:51:49.464Z",
-      "fase": null
+      "frist_kl": "2026-12-15T07:57:03.561Z",
+      "fase": "Blindfasen: kildesoek i alle domener er ferdig"
     }
   ],
   "holdes_tilbake": null,
