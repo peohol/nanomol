@@ -4,11 +4,13 @@ import { NANOGRENSER, type Nanomelding, type Nanosamtaleendring, type Nanoside }
 import { enLinje, fraDokument, kortAdresse, lengde, lenkeadresse, tekstbiter, tilDokument, type Tekstnode } from '../nanomeldinger/tekst'
 import {
   altLest,
+  dekker,
   fraSide,
   medEldre,
   medEndringer,
   medMelding,
   nesteUtlop,
+  tarEldre,
   utenMelding,
   utenUleste,
   utenUtgatte,
@@ -214,10 +216,52 @@ describe('sammenflettingen av en samtale', () => {
 
   it('legger eldre meldinger foran uten å flytte endringstelleren', () => {
     const start = fraSide(side([melding(5), melding(6)], { flere_eldre: true }))
-    const etter = medEldre(start, side([melding(3), melding(4)], { flere_eldre: false, siste_endring: 99 }))
+    const etter = medEldre(start, side([melding(3), melding(4)], { flere_eldre: false, siste_endring: 99 }), 5)
     expect(etter.meldinger.map((m) => m.nr)).toEqual([3, 4, 5, 6])
     expect(etter.flereEldre).toBe(false)
     expect(etter.sisteEndring).toBe(6)
+  })
+
+  it('tar ikke inn en eldre side som er lest før en sletting samtalen alt har fått med seg', () => {
+    const start = { ...fraSide(side([melding(5), melding(6)], { flere_eldre: true })), henterEldre: true }
+    // Melding 4 slettes (endring 7) mens siden med 3 og 4, lest ved endring 6, er underveis.
+    const slettet = medEndringer(start, endring({ levende: [5, 6], siste_endring: 7 }), 5)
+    const foreldet = side([melding(3), melding(4)], { flere_eldre: false, siste_endring: 6 })
+    expect(tarEldre(slettet, foreldet, 5)).toBe(false)
+    const etter = medEldre(slettet, foreldet, 5)
+    expect(etter.meldinger.map((m) => m.nr)).toEqual([5, 6])
+    // Det er fortsatt eldre å hente, og hentingen står ikke som pågående.
+    expect(etter.flereEldre).toBe(true)
+    expect(etter.henterEldre).toBe(false)
+    // Senere endringer sier ikke lenger hva som lever, så den slettede hadde blitt stående.
+    expect(medEndringer(etter, endring({ siste_endring: 7 }), 5).meldinger.map((m) => m.nr)).toEqual([5, 6])
+    // Den samme siden lest på nytt har slettingen med seg.
+    const fersk = medEldre(etter, side([melding(3)], { flere_eldre: false, siste_endring: 7 }), 5)
+    expect(fersk.meldinger.map((m) => m.nr)).toEqual([3, 5, 6])
+  })
+
+  it('tar ikke inn en eldre side som er hentet for noe annet enn det som nå er eldst', () => {
+    const start = fraSide(side([melding(5), melding(6)], { flere_eldre: true }))
+    const sidenFor8 = side([melding(6), melding(7)], { flere_eldre: true, siste_endring: 9 })
+    expect(medEldre(start, sidenFor8, 8)).toBe(start)
+    expect(medEldre(start, side([melding(3)], { samtale: 's2', siste_endring: 9 }), 5)).toBe(start)
+  })
+
+  it('lar et endringssvar som ble bedt om før de eldre kom, bare gjelde det det ble bedt om', () => {
+    const start = fraSide(side([melding(5), melding(6)], { flere_eldre: true }))
+    const utvidet = medEldre(start, side([melding(3), melding(4)], { flere_eldre: false, siste_endring: 6 }), 5)
+    // Svaret ble bedt om fra og med 5: melding 6 er slettet, og melding 4 er endret uten at svaret har den.
+    const svar = endring({ levende: [5], siste_endring: 8 })
+    expect(dekker(utvidet, 5)).toBe(false)
+    const delvis = medEndringer(utvidet, svar, 5)
+    expect(delvis.meldinger.map((m) => m.nr)).toEqual([3, 4, 5])
+    // Telleren står, så neste henting ber om det samme med alt.
+    expect(delvis.sisteEndring).toBe(6)
+    const alt = medEndringer(delvis, endring({ meldinger: [melding(4, { endring: 8, tekst: 'Endret' })], levende: [3, 4, 5], siste_endring: 8 }), 3)
+    expect(alt.meldinger.map((m) => m.tekst)).toEqual(['Syntetisk melding 3', 'Endret', 'Syntetisk melding 5'])
+    expect(alt.sisteEndring).toBe(8)
+    expect(dekker(start, null)).toBe(true)
+    expect(dekker(start, 5)).toBe(true)
   })
 
   it('lar en endret melding eldre enn det som er hentet, vente til de eldre hentes', () => {

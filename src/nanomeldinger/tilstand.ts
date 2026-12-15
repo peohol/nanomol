@@ -12,6 +12,12 @@
  *   i lista;
  * - en melding som er slettet, fjernes når endringene sier hva som lever
  *   (`levende`), og en utgått når levetiden er ute, uten å vente på serveren;
+ * - en side med eldre meldinger tas bare inn når den er minst like ny som
+ *   samtalen (`tarEldre`), så en melding som er slettet imens, ikke kommer
+ *   tilbake;
+ * - et endringssvar som ble bedt om før samtalen fikk eldre meldinger,
+ *   gjelder bare det det ble bedt om (`dekker`), og endringstelleren står
+ *   til et svar dekker alt;
  * - det brukeren har sett på denne enheten, blir aldri ulest igjen av et
  *   svar som var underveis.
  *
@@ -88,24 +94,52 @@ export function fraSide(side: Nanoside, forrige: Nanosamtale | null = null): Nan
   )
 }
 
-/** En side med eldre meldinger, lagt foran. Endringstelleren flyttes ikke. */
-export function medEldre(s: Nanosamtale, side: Nanoside): Nanosamtale {
+/**
+ * Om siden med meldingene før `forNr` kan legges foran. Den må være hentet
+ * for det som nå er eldst, og være minst like ny som samtalen: en side lest
+ * før en sletting samtalen alt har fått med seg, ville ellers lagt den
+ * slettede meldingen inn igjen, og ingen senere henting ville tatt den ut.
+ */
+export function tarEldre(s: Nanosamtale, side: Nanoside, forNr: number): boolean {
+  return side.samtale === s.id && eldsteNr(s) === forNr && side.siste_endring >= s.sisteEndring
+}
+
+/**
+ * En side med eldre meldinger, hentet før `forNr`, lagt foran.
+ * Endringstelleren flyttes ikke. En side som ikke kan tas inn (`tarEldre`),
+ * legges bort; kontrolleren henter den på nytt.
+ */
+export function medEldre(s: Nanosamtale, side: Nanoside, forNr: number): Nanosamtale {
+  if (!tarEldre(s, side, forNr)) return s.henterEldre ? { ...s, henterEldre: false } : s
   return { ...medMeldinger(s, flett(s.meldinger, side.meldinger)), flereEldre: side.flere_eldre, henterEldre: false }
 }
 
 /**
- * Endringene siden `sisteEndring`. Med `levende` fjernes meldingene som ikke
- * lenger finnes; en melding som er nyere enn svaret (lagt til av et eget
- * kall imens), står.
+ * Om et endringssvar som ble bedt om fra og med `fraNr` (`null`: hele
+ * samtalen), gjelder alt samtalen har nå. Det gjør det ikke når eldre
+ * meldinger er lagt foran etter at det ble bedt om.
  */
-export function medEndringer(s: Nanosamtale, e: Nanosamtaleendring): Nanosamtale {
+export function dekker(s: Pick<Nanosamtale, 'meldinger'>, fraNr: number | null): boolean {
+  return fraNr === null || (eldsteNr(s) ?? fraNr) >= fraNr
+}
+
+/**
+ * Endringene siden `sisteEndring`, bedt om fra og med `fraNr`. Med `levende`
+ * fjernes meldingene som ikke lenger finnes; en melding som er nyere enn
+ * svaret (lagt til av et eget kall imens), står. Dekker ikke svaret hele
+ * samtalen (`dekker`), røres ikke det som er eldre enn `fraNr`, og
+ * endringstelleren står, så neste henting tar det samme med alt.
+ */
+export function medEndringer(s: Nanosamtale, e: Nanosamtaleendring, fraNr: number | null = null): Nanosamtale {
+  const alt = dekker(s, fraNr)
+  const utenfor = (m: Nanomelding) => !alt && fraNr !== null && m.nr < fraNr
   let meldinger = flett(s.meldinger, e.meldinger, s.flereEldre ? eldsteNr(s) : null)
   if (e.levende) {
     const lever = new Set(e.levende)
-    const igjen = meldinger.filter((m) => lever.has(m.nr) || m.endring > e.siste_endring)
+    const igjen = meldinger.filter((m) => lever.has(m.nr) || m.endring > e.siste_endring || utenfor(m))
     if (igjen.length !== meldinger.length) meldinger = igjen
   }
-  const neste = medMeldinger(s, meldinger, Math.max(s.sisteEndring, e.siste_endring))
+  const neste = medMeldinger(s, meldinger, alt ? Math.max(s.sisteEndring, e.siste_endring) : s.sisteEndring)
   return medUleste(neste.kanModerere === e.kan_moderere ? neste : { ...neste, kanModerere: e.kan_moderere }, e)
 }
 

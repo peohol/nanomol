@@ -170,6 +170,16 @@ står åpent:
   ett kall. Tallet på uleste i fanen som ikke vises, følger derfor med.
 - Egne meldinger sendes én om gangen, i rekkefølgen de ble skrevet, med en
   `klient_id` som gjør at et nytt forsøk aldri gir en melding til.
+- Forlater brukeren forsiden mens en sending pågår, leses ikke svaret. Når
+  panelet åpnes igjen, sendes det som ikke er bekreftet, på nytt med samme
+  `klient_id`; går det ikke, står meldingen som usendt og kan prøves igjen
+  eller forkastes. En melding blir aldri stående som «Sender …».
+- En side med eldre meldinger tas bare inn når den er minst like ny som
+  samtalen (`tarEldre`). Er noe endret mens den ble hentet, leses den på
+  nytt, så en melding som er slettet imens, ikke kommer tilbake.
+- Et endringssvar som ble bedt om før eldre meldinger ble lagt foran, gjelder
+  bare det det ble bedt om (`dekker`): endringstelleren står, og endringene
+  hentes en gang til med alt.
 - Svarer databasen at brukeren ikke leser en samtale lenger, åpnes alt på
   nytt; uten aktivt medlemskap er panelet stengt og tømt.
 
@@ -263,6 +273,9 @@ nettleseren, så feltet gir den videre (`lukkVinduetRundt`).
   fødselsnumre)
 - `src/__tests__/nanomeldinger.klient.test.ts`: teksten, flettingen og
   visningsreglene uten database
+- `src/__tests__/nanomeldinger.kontroller.test.ts`: kontrolleren med falske
+  kall, når svar kommer i en annen rekkefølge enn de ble bedt om, og når
+  panelet lukkes mens noe er underveis
 - `src/__tests__/qa/nanomeldingernettleser.ts`: hele flaten i nettleseren mot
   det lokale testmiljøet, på PC og mobil, med syntetiske samtaler
   ([qa-testmiljo.md](qa-testmiljo.md))

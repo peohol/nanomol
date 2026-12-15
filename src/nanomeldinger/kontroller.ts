@@ -17,6 +17,10 @@
  *   alt på nytt; uten aktivt medlemskap er panelet stengt og tømt.
  * - Egne meldinger sendes én om gangen, i den rekkefølgen de ble skrevet,
  *   med en `klient_id` som gjør at et nytt forsøk aldri gir en melding til.
+ *   En sending som ikke var bekreftet da panelet ble lukket, sendes på nytt
+ *   med samme `klient_id` når det åpnes igjen.
+ * - En side med eldre meldinger som er lest før noe samtalen alt har fått med
+ *   seg, hentes på nytt i stedet for å flettes inn.
  * - En melding fjernes når levetiden er ute, etter serverens klokke, uten å
  *   vente på noe svar.
  * - Lesingen merkes med en gang her, og skrives samlet til databasen like
@@ -43,6 +47,7 @@ import {
 } from './modell'
 import {
   altLest,
+  dekker,
   eldsteNr,
   fraSide,
   medEldre,
@@ -50,6 +55,7 @@ import {
   medMelding,
   medUleste,
   nesteUtlop,
+  tarEldre,
   utenMelding,
   utenUleste,
   utenUtgatte,
@@ -65,6 +71,8 @@ export const SIDESTORRELSE = 40
 export const LESEPAUSE_MS = 400
 /** Flest sider som hentes for å nå en eldre melding. */
 const FLEST_SIDER = 12
+/** Flest forsøk på en side med eldre meldinger når samtalen endrer seg mens den hentes. */
+const FLEST_SIDEFORSOK = 3
 
 export interface Nanoavhengigheter {
   apne: (antall: number) => Promise<Nanoapning>
@@ -316,9 +324,15 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
         stillKlokka(svar.tid)
         let apnePaNytt = false
         for (const e of svar.samtaler) {
+          const fraNr = tilstand.find((x) => x.samtale === e.samtale)?.fra_nr ?? null
           if (!e.tilgang) apnePaNytt = true
           else if (e.forny) await fornySamtale(e.samtale, min)
-          else iSamtale(e.samtale, (s) => medEndringer(s, e))
+          else
+            iSamtale(e.samtale, (s) => {
+              // Eldre meldinger er lagt foran mens svaret var underveis: det hentes en gang til, med alt.
+              if (!dekker(s, fraNr)) synkIgjen = true
+              return medEndringer(s, e, fraNr)
+            })
           if (!aktiv || runde !== min) return
         }
         fjernUtgatte()
@@ -396,8 +410,26 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
     }
   }
 
+  /** Stiller sendingen i køen. Det som står i køen når panelet lukkes, sendes ikke av den køen. */
   const iKo = (samtale: string, klientId: string) => {
-    sendekjede = sendekjede.then(() => sendNa(samtale, klientId))
+    const min = runde
+    sendekjede = sendekjede.then(() => (runde === min ? sendNa(samtale, klientId) : undefined))
+  }
+
+  /**
+   * Sender på nytt det som ikke var bekreftet da panelet ble lukket, i den
+   * rekkefølgen det ble skrevet. Svaret på den første sendingen ble ikke
+   * lest, så ingen vet om den kom fram; databasen gir den samme meldingen for
+   * samme `klient_id`, og en sending som ikke går, kan prøves igjen eller
+   * forkastes.
+   */
+  const gjenopptaSendinger = () => {
+    PLASSER.flatMap((p) => {
+      const s = t[p]
+      return s ? s.ventende.filter((v) => v.status === 'sender').map((v) => ({ samtale: s.id, v })) : []
+    })
+      .sort((a, b) => a.v.sendt_kl.localeCompare(b.v.sendt_kl))
+      .forEach(({ samtale, v }) => iKo(samtale, v.klient_id))
   }
 
   const send = (samtale: string, utkast: Nanoutkast) => {
@@ -523,17 +555,29 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
   /* --- Eldre ---------------------------------------------------------------- */
 
   const hentEldre = async (samtale: string) => {
-    const plass = plassFor(samtale)
-    const s = plass && t[plass]
-    const for_ = s ? eldsteNr(s) : null
-    if (!aktiv || t.status !== 'klar' || !s || !s.flereEldre || s.henterEldre || for_ === null) return
+    const samtalen = () => {
+      const plass = plassFor(samtale)
+      return (plass && t[plass]) || null
+    }
+    const s = samtalen()
+    if (!aktiv || t.status !== 'klar' || !s || !s.flereEldre || s.henterEldre || eldsteNr(s) === null) return
     iSamtale(samtale, (x) => ({ ...x, henterEldre: true }))
     const min = runde
     try {
-      const side = await avh.les(samtale, for_, SIDESTORRELSE)
-      if (!aktiv || runde !== min) return
-      iSamtale(samtale, (x) => medEldre(x, side))
-      fjernUtgatte()
+      // Endrer samtalen seg mens siden hentes, kan siden mangle en sletting samtalen har fått: den hentes på nytt.
+      for (let forsok = 0; forsok < FLEST_SIDEFORSOK; forsok++) {
+        const na = samtalen()
+        const forNr = na && na.flereEldre ? eldsteNr(na) : null
+        if (!na || forNr === null) break
+        const side = await avh.les(samtale, forNr, SIDESTORRELSE)
+        if (!aktiv || runde !== min) return
+        const tatt = samtalen()
+        if (!tatt || !tarEldre(tatt, side, forNr)) continue
+        iSamtale(samtale, (x) => medEldre(x, side, forNr))
+        fjernUtgatte()
+        return
+      }
+      iSamtale(samtale, (x) => (x.henterEldre ? { ...x, henterEldre: false } : x))
     } catch (feil) {
       if (!aktiv || runde !== min) return
       iSamtale(samtale, (x) => ({ ...x, henterEldre: false }))
@@ -627,6 +671,7 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
     if (harFraFor) {
       fjernUtgatte()
       void synk()
+      gjenopptaSendinger()
     } else void apne()
   }
 
@@ -636,7 +681,7 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
     for (const [samtale, numre] of lesteko) void avh.merkLest(samtale, [...numre]).catch(() => undefined)
     lesteko.clear()
     frigjor()
-    // Ventende meldinger som ikke er bekreftet, kan ikke følges opp uten henting; de som feilet, står.
+    // Ventende meldinger står: de som feilet, kan prøves igjen, og de som ikke er bekreftet, sendes på nytt ved neste start.
     for (const p of PLASSER) {
       const s = t[p]
       if (s?.henterEldre) t = { ...t, [p]: { ...s, henterEldre: false } }
