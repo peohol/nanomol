@@ -85,12 +85,8 @@ export const skalastil = (...par: [Skala, number][]): CSSProperties => Object.fr
 /** Setter faktoren rett på rammen, uten å tegne rutenettet på nytt. */
 export const settPaaRamme = (ramme: HTMLElement, s: Skala, verdi: number) => ramme.style.setProperty(s.variabel, String(verdi))
 
-/**
- * En valgt høyde som er så lite over fyllhøyden (andelen), fyller høyden i stedet: forskjellen synes ikke på radene, men
- * ville gitt et loddrett rullefelt som nesten ikke ruller (#965), for eksempel når vinduet er blitt litt lavere siden
- * høyden ble valgt.
- */
-const NAER_FYLL = 0.02
+/** Navnekolonnen runder radhøyden til hundredeler (`radzoomet`). */
+const AVRUNDING = 100
 
 /**
  * Den minste faktoren radene i rammen kan få for hånd nå: i fullsidevisningen faktoren som fyller høyden
@@ -99,11 +95,11 @@ const NAER_FYLL = 0.02
 export const minsteFaktor = (r: HTMLElement | null, s: Skala): number => Math.max(s.minst, Number(r?.dataset.fyll) || 0)
 
 /**
- * Høyden som lagres etter et drag (navnekolonnen eller håndtaket): ned til den minste (eller nesten, `NAER_FYLL`) lagres
- * skalaens minste, så radene i fullsidevisningen fortsatt fyller høyden når vinduet blir lavere eller radene flere,
- * i stedet for å gi et rullefelt (#965).
+ * Høyden som lagres etter et drag (navnekolonnen eller håndtaket): helt ned til den minste (innenfor avrundingen i
+ * `radzoomet`) lagres skalaens minste, så radene i fullsidevisningen fortsatt fyller høyden når vinduet blir lavere eller
+ * radene flere, i stedet for å gi et rullefelt (#965). Ethvert steg opp fra bunnen (tastaturet: minst 16 px) står.
  */
-export const tilLagring = (r: HTMLElement | null, s: Skala, ny: number): number => (ny <= minsteFaktor(r, s) * (1 + NAER_FYLL) ? s.minst : ny)
+export const tilLagring = (r: HTMLElement | null, s: Skala, ny: number): number => (ny <= minsteFaktor(r, s) + 0.5 / AVRUNDING ? s.minst : ny)
 
 // --- Høyden ------------------------------------------------------------------------------------
 
@@ -394,8 +390,8 @@ export function fyllFaktor(r: HTMLElement, s: Skala, start: number): number {
 
 /**
  * Mens `aktiv` (fullsidevisningen) er radene i rammen aldri lavere enn at tabellen fyller høyden, så det aldri blir luft
- * under den (#910). Uten `valgt` fyller de høyden nøyaktig; en høyde `valgt` for hånd står, men aldri under fyllhøyden,
- * og fyller høyden når den bare er en brøkdel over (`NAER_FYLL`). Regnes på nytt når rammen eller `valgt` endres, og når
+ * under den (#910). Uten `valgt` fyller de høyden nøyaktig; en høyde `valgt` for hånd står, men aldri under fyllhøyden.
+ * Regnes på nytt når rammen eller `valgt` endres, og når
  * tabellen blir høyere eller lavere av noe annet enn tilpasningen: rader som kommer og går, innhold som kommer etter
  * hvert (aktiviteter, skrift), eller en ny tabell (vinduet i tidslinjen). Ellers ville et loddrett rullefelt stått uten
  * noe å rulle til (#965). Fyllhøyden står på rammen (`data-fyll`) som den minste høyden håndtaket og navnekolonnen kan
@@ -425,7 +421,7 @@ export function useTilpassetHoyde(ramme: RefObject<HTMLElement | null>, s: Skala
       fyll = fyllFaktor(r, s, fyll)
       r.dataset.fyll = String(fyll)
       const v = valgtNa.current
-      const valgtHoyere = v !== null && v > fyll * (1 + NAER_FYLL)
+      const valgtHoyere = v !== null && v > fyll
       if (valgtHoyere) {
         settPaaRamme(r, s, v)
         r.scrollTop = topp
@@ -494,7 +490,7 @@ export const radzoomet = (s: Skala, start: number, dx: number, minst = s.minst, 
   const bunn = Math.max(s.minst, minst)
   const f = dragfaktor(start, dx, RADZOOMLENGDE, rom, bunn)
   // Avrundet, men aldri under bunnen (da ville det blitt luft under tabellen).
-  return Math.max(bunn, Math.round(Math.min(Math.max(s.mest, start, minst), Math.max(bunn, f)) * 100) / 100)
+  return Math.max(bunn, Math.round(Math.min(Math.max(s.mest, start, minst), Math.max(bunn, f)) * AVRUNDING) / AVRUNDING)
 }
 
 /** Raden (`tr`) under `y` blant radene i `r`, eller den nærmeste, og hvor langt ned i den `y` er (0–1). */

@@ -36,9 +36,9 @@
  *   mot vinduets venstre kant gir den laveste høyden (fyllhøyden i
  *   fullsidevisningen), selv om navnet står nær kanten (#943);
  * - FS13 uke og tidslinje: når tabellen får plass, står det ikke noe loddrett
- *   rullefelt, heller ikke når innhold kommer etter hvert, når en lagret høyde
- *   bare er litt over fyllhøyden, eller når vinduet blir lavere etter et drag
- *   til bunnen; med tydelig høyere rader ruller rammen (#965).
+ *   rullefelt, heller ikke når innhold kommer etter hvert eller når vinduet
+ *   blir lavere etter et drag til bunnen; med høyere rader ruller rammen
+ *   (#965).
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=FS2,FS4] npx vite-node src/__tests__/qa/personalfullsidenettleser.ts
  */
 import { addDays, todayIn } from '@delt/personal/dates'
@@ -708,7 +708,7 @@ try {
     return svar.join('; ')
   })
 
-  await fpunkt('FS13 uke og tidslinje: uten loddrett rullefelt når tabellen får plass, også når innhold kommer etter hvert, en lagret høyde nesten er fyllhøyden eller vinduet blir lavere; høyere rader ruller (#965)', async () => {
+  await fpunkt('FS13 uke og tidslinje: uten loddrett rullefelt når tabellen får plass, også når innhold kommer etter hvert eller vinduet blir lavere etter et drag til bunnen; høyere rader ruller (#965)', async () => {
     const svar: string[] = []
     /** Rammen fyller høyden uten noe å rulle til, og uten rullefelt (`overflow-y: hidden`). */
     const utenRullefelt = async (hva: string) => {
@@ -723,9 +723,9 @@ try {
       await tilVisning(admin, tast)
       await fullsidePa(admin)
     }
-    for (const [tast, lagret, visning] of [
-      ['l', 'personal.kalender.fullside.radhoyde', 'tidslinje'],
-      ['u', 'personal.kalender.fullside.ukehoyde', 'uke'],
+    for (const [tast, lagret, visning, handtak] of [
+      ['l', 'personal.kalender.fullside.radhoyde', 'tidslinje', 'Radhøyde i tidslinjen'],
+      ['u', 'personal.kalender.fullside.ukehoyde', 'uke', 'Radhøyde i uka'],
     ] as const) {
       await nullstillEnheten()
       await tilVisning(admin, tast)
@@ -744,12 +744,8 @@ try {
       await vent(400)
       const fylt = await utenRullefelt(`${visning} etter at innholdet ble borte`)
       const fyll = Number(await admin.locator('.kalender .rutenett-ramme').getAttribute('data-fyll'))
-      // En lagret høyde litt over fyllhøyden (og tilpasningen av): radene fyller høyden.
-      await admin.evaluate(([k, v, t]: [string, string, string]) => (localStorage.setItem(k, v), localStorage.setItem(t, 'nei')), [lagret, String(Math.ceil(fyll * 101) / 100), `personal.kalender.fullside.tilpass.${visning}`])
-      await innIgjen(tast)
-      await utenRullefelt(`${visning} lagret høyde 1 % over fyllhøyden`)
-      // Tydelig høyere: rammen ruller loddrett.
-      await admin.evaluate(([k, v]: [string, string]) => localStorage.setItem(k, v), [lagret, String(Math.ceil(fyll * 150) / 100)])
+      // En lagret høyere høyde (og tilpasningen av): rammen ruller loddrett.
+      await admin.evaluate(([k, v, t]: [string, string, string]) => (localStorage.setItem(k, v), localStorage.setItem(t, 'nei')), [lagret, String(Math.ceil(fyll * 150) / 100), `personal.kalender.fullside.tilpass.${visning}`])
       await innIgjen(tast)
       const hoy = await maal(admin)
       krev(hoy.rammeRuller && hoy.rammeOy === 'auto', `${visning} høyere rader ruller ikke: ${JSON.stringify(hoy)}`)
@@ -762,6 +758,16 @@ try {
       const lavere = await utenRullefelt(`${visning} lavere vindu etter draget`)
       await admin.setViewportSize({ width: 1440, height: 900 })
       await vent(300)
+      // Fra fyllhøyden: hvert trykk på tastaturet gjør radene høyere, også små steg (Codex på PR #968).
+      const fra = await utenRullefelt(`${visning} tilbake i høyere vindu`)
+      await admin.getByRole('separator', { name: handtak }).focus()
+      await admin.keyboard.press('ArrowDown')
+      await vent(300)
+      const ett = await maal(admin)
+      await admin.keyboard.press('ArrowDown')
+      await vent(300)
+      const to = await maal(admin)
+      krev(ett.rad > fra.rad + 0.5 && to.rad > ett.rad + 0.5, `${visning}: tastaturet ga ${fra.rad} → ${ett.rad} → ${to.rad} px`)
       await bilde(admin, `fs13-${visning}`)
       await admin.keyboard.press('Escape')
       await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)

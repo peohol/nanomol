@@ -157,12 +157,19 @@ describe('radene fyller høyden (fyllFaktor)', () => {
 })
 
 describe('høyden som lagres etter et drag (tilLagring, #965)', () => {
-  it('lagrer den minste ved (eller nesten ved) fyllhøyden, så radene fortsatt fyller høyden i et lavere vindu', () => {
+  it('lagrer den minste ved fyllhøyden (innenfor avrundingen), så radene fortsatt fyller høyden i et lavere vindu', () => {
     const r = document.createElement('div')
-    r.dataset.fyll = '2.03'
+    r.dataset.fyll = '2.0281'
+    expect(tilLagring(r, RADHOYDE_FULLSIDE, 2.0281)).toBe(RADHOYDE_FULLSIDE.minst)
     expect(tilLagring(r, RADHOYDE_FULLSIDE, 2.03)).toBe(RADHOYDE_FULLSIDE.minst)
-    expect(tilLagring(r, RADHOYDE_FULLSIDE, 2.05)).toBe(RADHOYDE_FULLSIDE.minst)
     expect(tilLagring(r, RADHOYDE_FULLSIDE, 2.5)).toBe(2.5)
+  })
+
+  it('beholder et lite steg opp fra fyllhøyden, som ett trykk på tastaturet (16 px)', () => {
+    const r = document.createElement('div')
+    r.dataset.fyll = '3.5'
+    // Fem ukerader à 52 px: 16 px er 16 / 260 av én faktor.
+    expect(tilLagring(r, UKEHOYDE, 3.5 + 16 / 260)).toBeCloseTo(3.5615, 3)
   })
 
   it('endrer ingenting utenfor fullsidevisningen ut over den minste', () => {

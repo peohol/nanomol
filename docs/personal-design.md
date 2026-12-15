@@ -730,9 +730,8 @@ aldri to loddrette rulleområder inni hverandre.
   en lagret lavere høyde, færre rader eller et høyere vindu gir det samme.
   Får tabellen plass, står det ikke noe loddrett rullefelt (Peder
   15.12.2026, #965): høyden regnes på nytt også når innhold kommer etter
-  hvert, en høyde for hånd som bare er litt (under 2 %) over fyllhøyden
-  fyller høyden, og dras radene ned til bunnen, huskes det som den laveste,
-  så de fortsatt fyller høyden i et lavere vindu.
+  hvert, og dras radene ned til bunnen, huskes det som den laveste, så de
+  fortsatt fyller høyden i et lavere vindu.
   Tilpasningen gjelder til radhøyden justeres for hånd, og «Tilpass radhøyden» i skuffen slår den på igjen; valget
   gjelder hver visning for seg, så en høyde valgt i uka lar tidslinjen
   fortsatt fylle høyden. Den
