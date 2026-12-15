@@ -11,7 +11,7 @@ export type KeyHandler = (event: KeyboardEvent) => void
  * ikke modal, og snarveiene som gjelder hele appen skal virke mens den står
  * åpen.
  */
-export function modaltLagLiggerOver(): boolean {
+function modaltLagLiggerOver(): boolean {
   return document.querySelector('dialog[open]') !== null
 }
 
@@ -25,10 +25,39 @@ export function modaltLagLiggerOver(): boolean {
  *
  * Endringsloggen er en `<dialog>` og kjennes på den. Sidemenyen er ikke en
  * dialog — den skal kunne stå åpen mens appen bak er synlig — og sier fra med
- * `data-lag` i stedet.
+ * `data-lag` i stedet. Det samme gjør fagsøket og diskusjonsmenyen mens fokus
+ * står i dem: så lenge man skriver i et innlegg, en overskrift eller et
+ * kategorinavn, er ingen av sidens hurtigtaster aktive (#975). Hver hurtigtast
+ * som henger på vinduet, på en hvilken som helst side, spør derfor denne eller
+ * {@link lagOverSiden}.
  */
 export function lagLiggerOver(): boolean {
-  return modaltLagLiggerOver() || lagErApne() || document.querySelector('[data-lag]') !== null
+  return lagOverSiden() || lagErApne()
+}
+
+/**
+ * Sant når et lag ligger over hele siden: et modalt vindu, eller et lag som
+ * sier fra med `data-lag` — sidemenyen, og fagsøket og diskusjonsmenyen mens
+ * fokus står i dem. Lagene siden selv åpner og lukker med Escape
+ * (lagstakken, som kalenderens bobler og flervalg), teller ikke her, så en
+ * side kan bruke denne for hurtigtaster som skal virke mens dens egne lag
+ * står åpne. Ellers gjelder {@link lagLiggerOver}.
+ */
+export function lagOverSiden(): boolean {
+  return modaltLagLiggerOver() || document.querySelector('[data-lag]') !== null
+}
+
+/**
+ * Feltene man skriver eller velger i: inndatafelt, tekstområder,
+ * nedtrekkslister og redigerbare områder (`contenteditable`, som
+ * innleggsfeltet i diskusjonene). Alle tastene der hører til feltet, aldri til
+ * sidens hurtigtaster.
+ */
+export const SKRIVEFELT = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+
+/** Sant når `mal` er et skrivefelt eller ligger i et ({@link SKRIVEFELT}). */
+export function iSkrivefelt(mal: EventTarget | null): boolean {
+  return mal instanceof Element && mal.closest(SKRIVEFELT) !== null
 }
 
 /**

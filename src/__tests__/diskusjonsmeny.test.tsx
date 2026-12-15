@@ -168,6 +168,7 @@ vi.mock('../auth/api', () => ({ hentProfilkort: vi.fn(async () => [KARI, OLA, AD
 
 const { Diskusjonsmeny } = await import('../components/diskusjoner/Diskusjonsmeny')
 const { sidenSomVises, taDiskusjon, visDiskusjon } = await import('../components/diskusjoner/diskusjonsvisning')
+const { usePeriodetaster } = await import('../personal/kalender/deler')
 
 beforeAll(() => {
   Element.prototype.scrollIntoView ??= function () {}
@@ -518,6 +519,43 @@ describe('en ny tråd', () => {
     await bruker.click(within(biv).getByRole('button', { name: 'Ny tråd' }))
     const valg = within(panel()).getByRole('combobox', { name: 'Kategori' }) as HTMLSelectElement
     expect(valg.value).toBe('biv')
+  })
+})
+
+describe('sidens hurtigtaster', () => {
+  /** En hurtigtast på siden bak, som D for dagsvisningen i kalenderen. */
+  function Sidetaster({ dag }: { dag: () => void }) {
+    usePeriodetaster(
+      () => undefined,
+      () => undefined,
+      { d: dag },
+    )
+    return null
+  }
+
+  it('er ikke aktive i noen av skrivefeltene i diskusjonene, heller ikke innleggsfeltet (#975)', async () => {
+    const dag = vi.fn()
+    render(<Sidetaster dag={dag} />)
+    const bruker = await apne()
+    await bruker.click(within(panel()).getAllByRole('button', { name: 'Ny tråd' }).at(-1)!)
+    const skjema = within(panel()).getByRole('form', { name: 'Ny tråd' })
+    const innlegg = skjema.querySelector<HTMLElement>('[contenteditable="true"]')!
+    expect(innlegg).not.toBeNull()
+    innlegg.focus()
+    for (const felt of [innlegg, within(skjema).getByRole('textbox', { name: 'Overskrift' })]) {
+      felt.focus()
+      fireEvent.keyDown(felt, { key: 'd' })
+    }
+    await bruker.selectOptions(within(skjema).getByRole('combobox', { name: 'Kategori' }), '＋ Ny kategori …')
+    const kategori = within(skjema).getByRole('textbox', { name: 'Kategori' })
+    kategori.focus()
+    fireEvent.keyDown(kategori, { key: 'd' })
+    expect(dag).not.toHaveBeenCalled()
+
+    // Utenfor diskusjonene virker tasten som før.
+    act(() => kategori.blur())
+    fireEvent.keyDown(document.body, { key: 'd' })
+    expect(dag).toHaveBeenCalledTimes(1)
   })
 })
 

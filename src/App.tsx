@@ -15,7 +15,7 @@ import { KontrollStep } from './components/KontrollStep'
 import { PasteStep } from './components/PasteStep'
 import { RusStep } from './components/RusStep'
 import { useHentScenarioregler } from './components/regler/Scenarioreglerkilde'
-import { Sidemeny, sidemenyenErApen } from './components/Sidemeny'
+import { Sidemeny } from './components/Sidemeny'
 import { ThcStep } from './components/ThcStep'
 import { BeUrinStep } from './components/BeUrinStep'
 import { CopyFlash } from './components/CopyFlash'
@@ -107,7 +107,7 @@ import { usePubliserteRegler } from './hooks/usePubliserteRegler'
 import {
   digitToIndex,
   erBekreftelse,
-  modaltLagLiggerOver,
+  lagOverSiden,
   SKJULT_FORTOLKNING,
   VIST_FORTOLKNING,
   useKeyboard,
@@ -829,8 +829,10 @@ function Arbeidsflate({
    * og ikke `event.key`, siden Alt gjør om tegnet på flere tastaturoppsett —
    * det er den fysiske talltasten som gjelder.
    *
-   * Endringsloggen fanger tastaturet for seg, og sidemenyen —
-   * stoffregisteret — filtrerer ikke søket.
+   * Ligger et lag over siden (`lagOverSiden`), hviler snarveien: endringsloggen
+   * fanger tastaturet for seg, sidemenyen — stoffregisteret — filtrerer ikke
+   * søket, og i fagsøket og diskusjonene skriver Alt + et tall et tegn (som en klamme)
+   * på flere tastaturoppsett.
    */
   useEffect(() => {
     function paaTast(event: KeyboardEvent) {
@@ -838,7 +840,7 @@ function Arbeidsflate({
       const truffet = /^Digit(\d)$/.exec(event.code)
       if (!truffet?.[1]) return
       const tall = Number(truffet[1])
-      if (tall > katalog.metoder.length || modaltLagLiggerOver() || sidemenyenErApen()) return
+      if (tall > katalog.metoder.length || lagOverSiden()) return
       event.preventDefault()
       dispatch({
         type: 'sett-metodefilter',

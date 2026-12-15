@@ -184,6 +184,15 @@ siden fra knappen «Diskusjoner» i toppmenyen, eller av seg selv når et
 varsel leder til en tråd. Mens fokus er i menyen, er den et
 lag (`data-lag`), så appens hurtigtaster venter.
 
+**Prinsipp (Peder 15.12.2026, #975):** ingen av sidens hurtigtaster er aktive
+mens fokus står i et skrivefelt i diskusjonene — innlegget, en kommentar,
+overskriften, kategorinavnet eller søket — på hvilken som helst side.
+Regelen står ett sted: hver hurtigtast som henger på vinduet, spør
+`lagLiggerOver()` (eller `lagOverSiden()`, der sidens egne bobler ikke skal
+stoppe tastene), og tar ikke tastene fra et skrivefelt (`iSkrivefelt`,
+`SKRIVEFELT` i `src/hooks/useKeyboard.ts`; det redigerbare innleggsfeltet
+teller med). En ny side med egne hurtigtaster bruker de samme to.
+
 «Maksimer», til venstre for lukkeknappen, viser menyen som **helside** over
 hele vinduet (`data-helside`), med det som stod åpent — oversikten eller en
 tråd — i en lesebredde midt på (`--diskusjonshelside`). Det er en tilstand over
