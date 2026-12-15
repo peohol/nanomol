@@ -3,11 +3,12 @@
  * siden (issue #978, docs/forside.md): to kolonner, ⋯-håndtaket øverst på
  * kortet og × i hjørnet når pekeren står over det, en plassholder der
  * panelet havner mens de andre viker, og det som dras, holdes inne i
- * kolonnene (D1–D4). Tastaturet løfter med håndtaket (D5). × tar bort og +
+ * kolonnene (D1–D4); mens noe dras, er alle panelene foldet til overskriften
+ * (#985). Tastaturet løfter med håndtaket (D5). × tar bort og +
  * legger til (D6). Et slipp tas i bruk og lagres også når en knapp trykkes
  * eller det lagrede oppsettet kommer midt i draget (D7–D8). På mobil dras
- * det med fingeren (D9), og i Sandkasse er «Dagen i dag» et panel som de
- * andre, så Nanomeldinger kan stå til høyre for den (D10). I det lokale
+ * det med fingeren (D9), også et høyt panel forbi alle de andre (D10), og i Sandkasse er «Dagen i dag» et panel som de andre, så
+ * Nanomeldinger kan stå til høyre for den (D11). I det lokale
  * testmiljøet (docs/qa-testmiljo.md):
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/forsidedranettleser.ts
  */
@@ -71,9 +72,26 @@ async function underveis(side: Side) {
       kolonne: (holdere[0]?.parentElement as HTMLElement | undefined)?.dataset.dndContainer ?? '',
       kant: holdere[0] ? getComputedStyle(holdere[0]).borderTopStyle : '',
       ramme: rute(document.querySelector('.forside__paneler')),
+      // Alle panelene foldet til overskriften (#985): det høyeste kortet, også det som dras.
+      samlet: document.querySelector('.forside__paneler')?.hasAttribute('data-samlet') ?? false,
+      hoyest: Math.max(...[...document.querySelectorAll('.forside__modul')].map((e) => e.getBoundingClientRect().height)),
     }
   })
 }
+
+/** Et foldet kort er ikke høyere enn overskriften med luften rundt. */
+const FOLDET = 130
+/** «Dagen i dag» beholder datoen og «Gå til kalenderen» som overskrift. */
+const FOLDET_MED_DATO = 180
+
+/** Etter draget: panelene er foldet ut igjen, og flaten har ikke noe igjen av draget. */
+const foldetUt = (side: Side) =>
+  innen(3_000, 'panelene foldet ut igjen', async () =>
+    side.evaluate(() => {
+      const flate = document.querySelector<HTMLElement>('.forside__paneler')!
+      return !flate.hasAttribute('data-samlet') && flate.style.minHeight === '' && flate.style.paddingTop === ''
+    }),
+  )
 
 const inni = (r: Rute, ramme: Rute) =>
   r.x >= ramme.x - 2 && r.y >= ramme.y - 2 && r.x + r.width <= ramme.x + ramme.width + 2 && r.y + r.height <= ramme.y + ramme.height + 2
@@ -95,10 +113,12 @@ async function draMedMus(side: Side, modul: string, til: (start: { x: number; y:
   const boks = await handtak(side, modul).boundingBox()
   krev(boks, `fant ikke håndtaket til ${modul}`)
   const start = { x: boks.x + boks.width / 2, y: boks.y + boks.height / 2 }
-  const mal = await til(start)
   await side.mouse.move(start.x, start.y)
   await side.mouse.down()
   await side.mouse.move(start.x, start.y + 8, { steps: 2 })
+  // Målet leses når panelene er foldet sammen, slik brukeren ser dem da.
+  await vent(150)
+  const mal = await til(start)
   await side.mouse.move(mal.x, mal.y, { steps: 30 })
   await vent(450)
   const sett = await underveis(side)
@@ -212,6 +232,8 @@ try {
     paa(pc)
     const sett = await draMedMus(pc, 'viktig_nytt', () => punktVed(pc, 'favoritter', 'under'), 'slipp', { bilde: '02-dra-ned-pc' })
     krev(sett.dras && sett.plassholdere === 1 && sett.kant === 'dashed', `plassholder: ${JSON.stringify(sett)}`)
+    krev(sett.samlet && sett.hoyest <= FOLDET, `panelene var ikke foldet sammen under draget (høyeste ${Math.round(sett.hoyest)} px)`)
+    await foldetUt(pc)
     const etter = await kolonner(pc)
     krev(lik(etter, { venstre: ['aktuelt', 'favoritter', 'viktig_nytt'], hoyre: ['grupper', 'oppgaver'] }), vis(etter))
     await erLagret(ada, etter)
@@ -389,13 +411,15 @@ try {
       await bilde(side, '06-forside-mobil')
       const boks = (await handtak(side, 'viktig_nytt').boundingBox())!
       const [x, y] = [boks.x + boks.width / 2, boks.y + boks.height / 2]
-      const mal = await punktVed(side, 'aktuelt', 'under')
       const cdp = await side.context().newCDPSession(side)
       const beroring = (type: string, px?: number, py?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: px === undefined ? [] : [{ x: px, y: py, id: 1 }] })
       await beroring('touchStart', x, y)
       await vent(350)
+      await beroring('touchMove', x, y + 6)
+      await vent(150)
+      const mal = await punktVed(side, 'aktuelt', 'under')
       for (let i = 1; i <= 20; i++) {
-        await beroring('touchMove', x + i * 15, y + ((mal.y - y) * i) / 20)
+        await beroring('touchMove', x + i * 15, y + 6 + ((mal.y - y - 6) * i) / 20)
         await vent(16)
       }
       await vent(400)
@@ -415,7 +439,78 @@ try {
     }
   })
 
-  await punkt('D10 PC i Sandkasse: «Dagen i dag» øverst til venstre som et panel, og Nanomeldinger dras til høyre for den', async () => {
+  await punkt('D10 mobil: et høyt panel dras forbi alle de andre, også dem under kanten; alle foldes til overskriften, panelet blir under fingeren, og de foldes ut igjen', async () => {
+    // Nanomeldinger, det høyeste panelet, øverst.
+    await settOppsett([{ modul: 'nanomeldinger', synlig: true, kolonne: 'venstre' }, ...OPPSETT.filter((v) => v.modul !== 'nanomeldinger')])
+    const side: Side = paa(await miljo.brukerside('qa-chat-ada', passord, MOBIL))
+    try {
+      await nyForside(side)
+      await side.locator('.nanopanel').waitFor({ timeout: 30_000 })
+      await vent(800)
+      const for_ = await kolonner(side)
+      krev(for_.venstre[0] === 'nanomeldinger', vis(for_))
+      const hoydeFor = (await kort(side, 'nanomeldinger').boundingBox())!.height
+      const boks = (await handtak(side, 'nanomeldinger').boundingBox())!
+      const [x, y] = [boks.x + boks.width / 2, boks.y + boks.height / 2]
+      const cdp = await side.context().newCDPSession(side)
+      const beroring = (type: string, px?: number, py?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: px === undefined ? [] : [{ x: px, y: py, id: 1 }] })
+      await beroring('touchStart', x, y)
+      await vent(350)
+      await beroring('touchMove', x, y + 6)
+      await vent(200)
+      // Grepet holder: håndtaket står fortsatt under fingeren etter sammenfoldingen.
+      const loftet = (await handtak(side, 'nanomeldinger').boundingBox())!
+      const avvik = Math.abs(loftet.y + loftet.height / 2 - (y + 6))
+      await bilde(side, '12-loftet-mobil')
+      const loftetSett = await underveis(side)
+      // Kolonnene står tett under hverandre også når flaten holdes høy.
+      const glipe = await side.evaluate(() => {
+        const [v, h] = ['venstre', 'hoyre'].map((k) => document.querySelector(`[data-dnd-container="${k}"]`)!.getBoundingClientRect())
+        return h!.top - v!.bottom
+      })
+      // Ned mot kanten, der siden ruller av seg selv, til det siste panelet er passert.
+      const sist = for_.hoyre.at(-1) ?? for_.venstre.at(-1)!
+      const bunn = side.viewportSize()!.height - 24
+      let [px, py] = [x, y + 6]
+      const flytt = async (nx: number, ny: number, steg: number) => {
+        for (let i = 1; i <= steg; i++) {
+          await beroring('touchMove', px + ((nx - px) * i) / steg, py + ((ny - py) * i) / steg)
+          await vent(16)
+        }
+        ;[px, py] = [nx, ny]
+      }
+      await flytt(x, bunn, 25)
+      await innen(8_000, 'det siste panelet er rullet fram', async () => {
+        await flytt(px, py === bunn ? bunn - 1 : bunn, 1)
+        const forbi = await underveis(side)
+        return forbi.plassholder !== null && (await punktVed(side, sist, 'under')).y < bunn - 40
+      })
+      const mal = await punktVed(side, sist, 'under')
+      await flytt(x, Math.min(bunn, mal.y + 40), 15)
+      await vent(400)
+      const sett = await underveis(side)
+      await bilde(side, '12-hoyt-panel-mobil')
+      await beroring('touchEnd')
+      await draetErOver(side)
+      await cdp.detach()
+      krev(loftetSett.samlet && loftetSett.hoyest <= FOLDET, `panelene var ikke foldet sammen (høyeste ${Math.round(loftetSett.hoyest)} px, høyden før ${Math.round(hoydeFor)} px)`)
+      krev(glipe <= 40, `${Math.round(glipe)} px tom luft mellom kolonnene mens panelene var foldet`)
+      krev(avvik <= 3, `håndtaket flyttet seg ${Math.round(avvik)} px fra fingeren da panelene ble foldet`)
+      await foldetUt(side)
+      const etter = await kolonner(side)
+      const alle = [...etter.venstre, ...etter.hoyre]
+      krev(alle.at(-1) === 'nanomeldinger', `Nanomeldinger havnet ikke nederst: ${vis(etter)}`)
+      await erLagret(ada, etter)
+      const hoydeEtter = (await kort(side, 'nanomeldinger').boundingBox())!.height
+      krev(Math.abs(hoydeEtter - hoydeFor) <= 2, `Nanomeldinger ble ikke like høyt igjen (${Math.round(hoydeFor)} → ${Math.round(hoydeEtter)} px)`)
+      krev(sett.samlet, 'panelene ble foldet ut før slippet')
+      return `${Math.round(hoydeFor)} px høyt panel; sammenfoldet høyeste ${Math.round(loftetSett.hoyest)} px; grepet ${Math.round(avvik)} px; ${vis(etter)}`
+    } finally {
+      await side.close()
+    }
+  })
+
+  await punkt('D11 PC i Sandkasse: «Dagen i dag» øverst til venstre som et panel, og Nanomeldinger dras til høyre for den', async () => {
     const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
     sikreSandkasse(s, adminId)
     kjorMigrasjon(s, 'personal_gjentakelse_utproving')
@@ -434,7 +529,10 @@ try {
       const for_ = await kolonner(side)
       krev(for_.venstre[0] === 'personal_dagen', `øverst til venstre: ${vis(for_)}`)
       await bilde(side, '08-sandkasse-standard-pc')
-      await draMedMus(side, 'nanomeldinger', () => punktVed(side, for_.hoyre[0]!, 'over'), 'slipp', { bilde: '09-sandkasse-dra-pc' })
+      const sett = await draMedMus(side, 'nanomeldinger', () => punktVed(side, for_.hoyre[0]!, 'over'), 'slipp', { bilde: '09-sandkasse-dra-pc' })
+      // Også Personals paneler foldes: «Dagen i dag» til datoen, aktivitetene til overskriften.
+      krev(sett.samlet && sett.hoyest <= FOLDET_MED_DATO, `panelene var ikke foldet sammen i Sandkasse (høyeste ${Math.round(sett.hoyest)} px)`)
+      await foldetUt(side)
       const etter = await kolonner(side)
       krev(etter.venstre[0] === 'personal_dagen' && etter.hoyre[0] === 'nanomeldinger', vis(etter))
       await erLagret(admin, etter, () => true)

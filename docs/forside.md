@@ -184,6 +184,16 @@ Brukeren tilpasser forsiden rett på siden (Peder 15.12.2026, #978;
   venstre), så kortet selv ikke blir én knapp for skjermlesere. Slippet gir
   plassen blant panelene som vises i kolonnen (`flyttTil`); panelene brukeren
   ikke har eller har tatt bort, står der de sto.
+- **Foldet mens det dras** (Peder 15.12.2026, #985, som i Huskis). I det
+  draget begynner, før dnd-kit måler, foldes alle panelene, også det som
+  dras, til overskriften (`data-samlet` på flaten, veilederen `samlet`), så
+  også et panel som er høyere enn skjermen, kan dras forbi de andre, også på
+  mobil. Kortet er det første panelet tegner (i `.forside__innhold`, eller
+  ett lag lenger inne i `.forside__omrade` for et panel med egen overskrift),
+  og overskriften det første i kortet. Alt etter kortet (som en angremelding)
+  og alt under overskriften skjules, men står montert. Panelet man tok i, blir liggende under pekeren,
+  og flaten holdes like høy til draget er over (`holdGrepet`), så siden ikke
+  blir kortere under fingeren. Når draget er over, foldes de ut igjen.
 - **Ta bort.** × tar panelet bort (`skjul`), og fokus går til håndtaket på
   panelet under (eller over).
 - **Legg til.** + under panelene åpner en meny med panelene brukeren har tatt

@@ -1,0 +1,17 @@
+{
+  "id": "20261215-095731-219c8e",
+  "semver": "minor",
+  "opprettet": "2026-12-15T09:57:31Z",
+  "sammendrag": "Forsiden: panelene foldes til overskriften mens ett dras",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "forside"
+  ],
+  "punkter": [
+    "Når du drar et panel på forsiden, foldes alle panelene til overskriften, også det du holder i. Da er det kort vei forbi et høyt panel, også på mobil.",
+    "Panelet du holder i, blir under fingeren eller pekeren, og panelene foldes ut igjen når du slipper."
+  ]
+}

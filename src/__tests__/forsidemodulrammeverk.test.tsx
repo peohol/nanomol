@@ -18,6 +18,8 @@
  */
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { useState } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Fagmiljoreferanse, Rettigheter } from '../auth/rettigheter'
@@ -85,28 +87,35 @@ function Toppinnhold({ fagmiljo }: Modulinnholdprops) {
   const [dag, setDag] = useState(0)
   const henting = usePanelhenting('syntetisk_topp', (f) => kode.hent('topp', f, dag), String(dag))
   return (
-    <div>
-      <p>
-        {fagmiljo.navn}, dag {dag}
-      </p>
-      <button type="button" onClick={() => setDag((d) => d + 1)}>
-        Neste dag
-      </button>
-      {henting.status === 'klar' ? <p>{henting.svar}</p> : <Panelstatus innhold={henting} />}
-    </div>
+    <>
+      <div>
+        <p>
+          {fagmiljo.navn}, dag {dag}
+        </p>
+        <button type="button" onClick={() => setDag((d) => d + 1)}>
+          Neste dag
+        </button>
+        {henting.status === 'klar' ? <p>{henting.svar}</p> : <Panelstatus innhold={henting} />}
+      </div>
+      <p>Etter dagen</p>
+    </>
   )
 }
 
 /** Et vanlig panel, som forsidens egne. */
 function Panelinnhold({ tittel, ikon }: Modulinnholdprops) {
   const henting = usePanelhenting('syntetisk_panel', (f) => kode.hent('panel', f, 0))
+  // Noe etter kortet, som angremeldingen i Personals aktivitetspanel.
   return (
-    <Oppsummeringskort
-      tittel={tittel}
-      ikon={ikon}
-      innhold={henting.status === 'klar' ? { status: 'klar', hendelser: [] } : henting}
-      tomtekst={henting.status === 'klar' ? henting.svar : undefined}
-    />
+    <>
+      <Oppsummeringskort
+        tittel={tittel}
+        ikon={ikon}
+        innhold={henting.status === 'klar' ? { status: 'klar', hendelser: [] } : henting}
+        tomtekst={henting.status === 'klar' ? henting.svar : undefined}
+      />
+      <p>Etter kortet</p>
+    </>
   )
 }
 
@@ -305,6 +314,35 @@ describe('forsiden med paneler som hører til en funksjon', () => {
     expect(await within(panel).findByText('panel kf 0')).toBeTruthy()
     expect(omrade('Aldri sett')).toBeNull()
     expect(kode.hentet).not.toContain('Aldriinnhold')
+  })
+
+  it('folder alle panelene til overskriften mens ett dras, også det de tegner etter kortet (#985)', async () => {
+    vis(MED_SYNTETISK)
+    const topp = await screen.findByRole('region', { name: 'Syntetisk dag' })
+    await within(topp).findByText('topp kf 0', undefined, { timeout: 5_000 })
+    const panel = await screen.findByRole('region', { name: 'Syntetisk panel' })
+    await within(panel).findByText('panel kf 0', undefined, { timeout: 5_000 })
+    const stil = document.createElement('style')
+    stil.textContent = readFileSync(resolve(__dirname, '../styles/forside.css'), 'utf8')
+    document.head.append(stil)
+    try {
+      const skjult = (tekst: string) => getComputedStyle(screen.getByText(tekst)).display === 'none'
+      const flate = document.querySelector<HTMLElement>('.forside__paneler')!
+      const alt = ['Etter kortet', 'panel kf 0', 'Etter dagen', 'Neste dag']
+      expect(alt.filter(skjult)).toEqual([])
+      flate.dataset.samlet = ''
+      // Overskriften står; det under den og det etter kortet er skjult.
+      expect(getComputedStyle(within(panel).getByRole('heading', { name: 'Syntetisk panel' }).closest('.panelhode')!).display).not.toBe('none')
+      expect(skjult('Syntetisk farmakologi, dag 0')).toBe(false)
+      expect(skjult('Etter kortet')).toBe(true)
+      expect(skjult('Neste dag')).toBe(true)
+      expect(skjult('Etter dagen')).toBe(true)
+      expect(getComputedStyle(within(panel).getByText('panel kf 0').closest('.oppsummering > *')!).display).toBe('none')
+      delete flate.dataset.samlet
+      expect(alt.filter(skjult)).toEqual([])
+    } finally {
+      stil.remove()
+    }
   })
 
   it('lar brukeren flytte og ta bort panelet som står først, som de andre, og legge det til igjen', async () => {
