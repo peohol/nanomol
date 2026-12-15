@@ -217,8 +217,11 @@ try {
   }
 
   await k.punkt('NM1 panelet står på forsiden, med fagmiljøets samtale og de nyeste meldingene', async () => {
-    const titler: string[] = await ada.locator('.forside__paneler section h2').evaluateAll((el: Element[]) => el.map((e) => (e.textContent ?? '').trim()))
-    krev(titler.indexOf('Nanomeldinger') >= 0 && titler.indexOf('Nanomeldinger') <= 1, `panelet står høyt blant panelene (${titler.join(', ')})`)
+    // Panelene står i to kolonner (#978): Nanomeldinger øverst eller nest øverst i sin.
+    const kolonne: string[] = await ada
+      .locator('.forside__kolonne:has([data-dnd-id="nanomeldinger"]) > [data-dnd-id]')
+      .evaluateAll((el: Element[]) => el.map((e) => e.getAttribute('data-dnd-id') ?? ''))
+    krev(kolonne.indexOf('nanomeldinger') >= 0 && kolonne.indexOf('nanomeldinger') <= 1, `panelet står høyt i kolonnen (${kolonne.join(', ')})`)
     krev((await fane(ada, KF).getAttribute('aria-selected')) === 'true', 'fagmiljøets fane er valgt først')
     krev((await nano(ada).locator('.nanofelt__plassholder').innerText()) === `Skriv til ${KF} …`, 'det tomme feltet sier hvem meldingen går til')
     krev((await nano(ada).locator('.nanoskriving__synlig').innerText()) === `Synlig for ${KF} i sju dager.`, 'det står at meldingene forsvinner etter sju dager')

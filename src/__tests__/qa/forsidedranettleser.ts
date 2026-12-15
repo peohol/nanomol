@@ -8,7 +8,8 @@
  * legger til (D6). Et slipp tas i bruk og lagres også når en knapp trykkes
  * eller det lagrede oppsettet kommer midt i draget (D7–D8). På mobil dras
  * det med fingeren (D9), også et høyt panel forbi alle de andre (D10), og i Sandkasse er «Dagen i dag» et panel som de andre, så
- * Nanomeldinger kan stå til høyre for den (D11). I det lokale
+ * Nanomeldinger kan stå til høyre for den (D11). Et panel som dras over i den andre
+ * kolonnen, settes ikke opp på nytt, og Nanomeldinger står der lista var rullet (D12). I det lokale
  * testmiljøet (docs/qa-testmiljo.md):
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/forsidedranettleser.ts
  */
@@ -551,6 +552,61 @@ try {
       if (for_lagret) await admin.from('brukerinnstillinger').upsert({ nokkel: 'forside.moduler', verdi: for_lagret.verdi }, { onConflict: 'bruker_id,nokkel' })
       else await admin.from('brukerinnstillinger').delete().eq('nokkel', 'forside.moduler')
     }
+  })
+
+  await punkt('D12 PC: Nanomeldinger dras til den andre kolonnen: panelet settes ikke opp på nytt, og lista står der den var rullet', async () => {
+    paa(pc)
+    // Førti syntetiske meldinger fra Ada i fagmiljøets samtale, alle lest, så lista ruller.
+    const adaId = lokalSql(s, `select id from public.profiles where username = 'qa-chat-ada'`)
+    const fagmiljo = lokalSql(s, `select fagmiljo_id from public.medlemskap where bruker_id = '${adaId}' order by primaer desc limit 1`)
+    lokalSql(
+      s,
+      `insert into public.nanosamtaler (fagmiljo_id) values ('${fagmiljo}') on conflict do nothing;
+       do $$ declare samtale uuid := (select id from public.nanosamtaler where fagmiljo_id = '${fagmiljo}'); begin
+         for i in 1..40 loop
+           with c as (update public.nanosamtaler set siste_nr = siste_nr + 1, siste_endring = siste_endring + 1, endret_kl = now() where id = samtale returning siste_nr, siste_endring)
+           insert into public.nanomeldinger (samtale_id, nr, forfatter_id, fagmiljo_id, klient_id, tekst, format, skrevet_kl, endring)
+           select samtale, c.siste_nr, '${adaId}', '${fagmiljo}', gen_random_uuid(), 'Prøvemelding ' || c.siste_nr, '[]'::jsonb, now() - make_interval(mins => 120 - i), c.siste_endring from c;
+         end loop;
+         insert into public.nanolest (samtale_id, bruker_id, lest)
+         select samtale, '${adaId}', int8multirange(int8range(1, siste_nr + 1)) from public.nanosamtaler where id = samtale
+         on conflict (samtale_id, bruker_id) do update set lest = excluded.lest;
+       end $$;`,
+    )
+    await settOppsett([{ modul: 'nanomeldinger', synlig: true, kolonne: 'venstre' }, ...OPPSETT.filter((v) => v.modul !== 'nanomeldinger')])
+    await nyForside()
+    const logg = pc.locator('.nanopanel .nanologg').first()
+    await logg.waitFor({ timeout: 30_000 })
+    await innen(10_000, 'meldingene er hentet', async () => (await logg.locator('[data-nr]').count()) >= 20)
+    // Rullet et stykke opp, ikke nederst, og panelet merket, så det ses om det settes opp på nytt.
+    const plass = () =>
+      pc.evaluate(() => {
+        const el = document.querySelector<HTMLElement>('.nanopanel .nanologg')!
+        const rader = [...el.querySelectorAll<HTMLElement>('[data-nr]')]
+        const topp = rader.find((r) => r.getBoundingClientRect().bottom > el.getBoundingClientRect().top + 1)!
+        return { nr: topp.dataset.nr, fra: Math.round(topp.getBoundingClientRect().top - el.getBoundingClientRect().top), nederst: el.scrollHeight - el.scrollTop - el.clientHeight < 8 }
+      })
+    await pc.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('.nanopanel .nanologg')!
+      el.scrollTop = Math.round((el.scrollHeight - el.clientHeight) / 2)
+      ;(document.querySelector('.nanopanel') as HTMLElement & { qaMerke?: boolean }).qaMerke = true
+    })
+    await vent(600)
+    const for_ = await plass()
+    krev(!for_.nederst, `lista står nederst før draget: ${JSON.stringify(for_)}`)
+    const sett = await draMedMus(pc, 'nanomeldinger', () => punktVed(pc, 'grupper', 'over'), 'slipp')
+    krev(sett.samlet && sett.kolonne === 'hoyre', `draget: ${JSON.stringify(sett)}`)
+    await foldetUt(pc)
+    const etter = await kolonner(pc)
+    krev(etter.hoyre[0] === 'nanomeldinger', vis(etter))
+    await vent(600)
+    const samme = await pc.evaluate(() => (document.querySelector('.nanopanel') as HTMLElement & { qaMerke?: boolean }).qaMerke === true)
+    krev(samme, 'Nanomeldinger ble satt opp på nytt da panelet kom over i den andre kolonnen')
+    const naa = await plass()
+    await bilde(pc, '13-nanomeldinger-rullet-etter-drag-pc')
+    krev(naa.nr === for_.nr && Math.abs(naa.fra - for_.fra) <= 3, `lista flyttet seg: ${JSON.stringify(for_)} → ${JSON.stringify(naa)}`)
+    await erLagret(ada, etter)
+    return `øverst melding ${naa.nr} (${for_.fra} → ${naa.fra} px); ${vis(etter)}`
   })
 } catch (e) {
   oppsettFeilet(e)

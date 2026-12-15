@@ -129,11 +129,13 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
     bilde.current = null
     const el = logg.current
     if (!el) return
-    if (!plassert.current) {
-      // Lista er ikke tegnet ennå (det store vinduet åpner): plassen settes når den har fått høyde.
-      if (el.clientHeight === 0) return
-      plasser.current()
+    // Lista er ikke tegnet ennå (det store vinduet åpner), eller skjult (forsidepanelene er foldet mens ett dras):
+    // plassen settes, fra der den sist sto synlig, når den har fått høyde igjen. Skjult ser den ut som nederst.
+    if (el.clientHeight === 0) {
+      plassert.current = false
+      return
     }
+    if (!plassert.current) plasser.current()
     // Høyden er endret siden sist (vinduet, tastaturet): sto lista nederst, blir den der.
     if (el.clientHeight !== hoyde.current) {
       hoyde.current = el.clientHeight
@@ -256,6 +258,8 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
     const el = logg.current
     if (!el) return
     planleggLesing()
+    // Rullingen fra en skjult lista, før plassen er satt igjen, henter ikke eldre.
+    if (!plassert.current) return
     if (el.scrollTop <= ELDRE_INNEN && samtale.flereEldre && !samtale.henterEldre && !anker.current && !hopp) hentEldre()
   }
 
