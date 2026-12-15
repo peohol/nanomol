@@ -886,7 +886,7 @@ PR-ene er slått sammen og publisert:
 | ID | Krav |
 | --- | --- |
 | K-SKJ-1 | Til kalenderen er godkjent for ordinær bruk i et fagmiljø, er personalfunksjonene der bare tilgjengelige for **systemarkitekter som selv er aktive medlemmer** av fagmiljøet |
-| K-SKJ-2 | Andre ser **ingen spor**: ingen meny, ingen modul på forsiden eller i «Tilpass forsiden», ingen varselinnstilling, ingen føring i endringsloggen som røper funksjonen, og adressen gir «Siden finnes ikke», som en ukjent adresse |
+| K-SKJ-2 | Andre ser **ingen spor**: ingen meny, ingen modul på forsiden eller under + («Legg til panel»), ingen varselinnstilling, ingen føring i endringsloggen som røper funksjonen, og adressen gir «Siden finnes ikke», som en ukjent adresse |
 | K-SKJ-3 | Begrensningen **håndheves på serversiden**: alle funksjoner svarer som om funksjonen ikke fantes, også ved direkte kall med gyldig token |
 | K-SKJ-4 | Systemarkitektene kan prøve **hele** funksjonaliteten med **syntetiske medarbeidere**, også ulike roller (`Vis som`, K-SKJ-7) |
 | K-SKJ-5 | Systemarkitektrollen gir **ikke i seg selv** tilgang til reelle personalopplysninger (§3.3) |
@@ -1746,7 +1746,8 @@ bindende detaljspesifikasjon.
   betyr planlagt til stede, ikke registrert oppmøte. Bare operativ plan,
   aldri kladd; tomme plasser som i kalenderen (P7c). Bygd i P5
   (`src/personal/forside/Dagenidag.tsx`), registrert i
-  `src/forside/registrerte.ts` med funksjonen `personal` og `plass: 'topp'`.
+  `src/forside/registrerte.ts` med funksjonen `personal`, `forst` og `egenOverskrift`
+  (#978): et panel som de andre, øverst til venstre i standarden.
   Planen hentes med `personal_grunnlag` og `personal_kalender` for måneden
   som vises (`src/personal/forside/plan.ts`), aldri `personal_kladd`.
   Grunnlaget og kalenderens dørklokke (`public.personal_klokker`, siste

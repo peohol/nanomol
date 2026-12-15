@@ -81,7 +81,7 @@ try {
       await serUtSomKnapp(pc, 'Gå til gruppeoversikten', 'link'),
       // «Alle varsler» åpner varselvinduet, så den er en knapp og ikke en lenke.
       await serUtSomKnapp(pc, 'Alle varsler'),
-      await serUtSomKnapp(pc, 'Tilpass forsiden'),
+      await serUtSomKnapp(pc, 'Legg til panel'),
     ]
     await bilde(pc, '01-forside-pc')
     return svar.join(', ')
@@ -162,7 +162,7 @@ try {
     paa(pc)
     await pc.emulateMedia({ colorScheme: 'dark' })
     await pc.goto(`${miljo.url}/#/`)
-    const svar = [await serUtSomKnapp(pc, 'Gå til gruppeoversikten', 'link'), await serUtSomKnapp(pc, 'Tilpass forsiden')]
+    const svar = [await serUtSomKnapp(pc, 'Gå til gruppeoversikten', 'link'), await serUtSomKnapp(pc, 'Legg til panel')]
     await bilde(pc, '09-forside-pc-moerkt')
     await pc.goto(`${miljo.url}/#/grupper/${gruppe}`)
     svar.push(await serUtSomKnapp(pc, /^Tilbake til/))

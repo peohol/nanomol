@@ -172,13 +172,11 @@ const Nanopanel = senere(() => import('../nanomeldinger/Nanopanel'), 'Nanopanel'
 function Nanomodul() {
   const { tittel, ikon } = FORSIDEMODULER.nanomeldinger
   return (
-    <div className="forside__modul">
-      <Panelfeil vis={(provIgjen) => <Oppsummeringskort tittel={tittel} ikon={ikon} innhold={{ status: 'feil', provIgjen }} />}>
-        <Suspense fallback={<Oppsummeringskort tittel={tittel} ikon={ikon} innhold={{ status: 'laster' }} />}>
-          <Nanopanel />
-        </Suspense>
-      </Panelfeil>
-    </div>
+    <Panelfeil vis={(provIgjen) => <Oppsummeringskort tittel={tittel} ikon={ikon} innhold={{ status: 'feil', provIgjen }} />}>
+      <Suspense fallback={<Oppsummeringskort tittel={tittel} ikon={ikon} innhold={{ status: 'laster' }} />}>
+        <Nanopanel />
+      </Suspense>
+    </Panelfeil>
   )
 }
 

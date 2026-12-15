@@ -3,13 +3,13 @@
  * (docs/forside.md). Rene funksjoner: hvilke paneler som finnes, hva som er
  * standard, hvem som har dem, og hvordan et lagret oppsett leses og endres.
  *
- * Oppsettet er én ordnet liste `{ modul, synlig }` per bruker, lagret i
- * brukerinnstillingene (`forside.moduler`). Det er det samme på alle maskiner
- * og i alle fagmiljøer; innholdet i panelene følger fagmiljøet.
+ * Oppsettet er én ordnet liste `{ modul, synlig, kolonne }` per bruker,
+ * lagret i brukerinnstillingene (`forside.moduler`). Det er det samme på alle
+ * maskiner og i alle fagmiljøer; innholdet i panelene følger fagmiljøet.
  *
  * Et panel kan høre til en funksjon (funksjonsbryterne, docs/fagmiljoer.md).
  * Det finnes da bare for den som har funksjonen i fagmiljøet hen arbeider i:
- * for andre er det verken på forsiden eller i «Tilpass forsiden», og valget
+ * for andre er det verken på forsiden eller blant det som kan legges til, og valget
  * brukeren har lagret for det, står urørt til det kommer tilbake. Funksjonene
  * her tar derfor hvilke paneler brukeren har ({@link Tilgang}); uten den har
  * brukeren alle.
@@ -19,8 +19,12 @@ import type { Fagmiljoreferanse } from '../auth/rettigheter'
 import type { Ikonnavn } from '../components/ikon/register'
 import { REGISTRERTE_MODULER } from './registrerte'
 
-/** Hvor panelet står: blant panelene, eller i feltet øverst, under fortolkningen. */
-export type Modulplass = 'paneler' | 'topp'
+/** Kolonnene panelene står i, venstre og høyre (under hverandre på smal skjerm). */
+export const KOLONNER = ['venstre', 'hoyre'] as const
+
+export type Kolonne = (typeof KOLONNER)[number]
+
+export const erKolonne = (verdi: unknown): verdi is Kolonne => (KOLONNER as readonly unknown[]).includes(verdi)
 
 /** Det et panel fra et eierprosjekt får å vise innholdet med. */
 export interface Modulinnholdprops {
@@ -44,8 +48,18 @@ export interface Moduldefinisjon {
    * det for alle.
    */
   funksjon?: string
-  /** Standard er blant panelene. */
-  plass?: Modulplass
+  /**
+   * Står først: øverst til venstre i standarden, og i et oppsett som er
+   * lagret før panelene fikk kolonner, som «Dagen i dag», som før hadde et
+   * eget felt øverst ({@link lesOppsett}).
+   */
+  forst?: boolean
+  /**
+   * Innholdet har sin egen overskrift i stedet for panelets navn, som datoen
+   * i «Dagen i dag»: forsiden gir panelet navnet for skjermlesere. Innholdet
+   * tegner uansett hele kortet, gjerne med `Oppsummeringskort`.
+   */
+  egenOverskrift?: boolean
   /** Kan ikke skjules: står alltid der når brukeren har det. */
   fast?: boolean
   /**
@@ -89,7 +103,8 @@ export type Forsidemodul = keyof typeof MODULENE
 /** Alle panelene: forsidens egne, så de eierprosjektene har registrert. */
 export const FORSIDEMODULER: Readonly<Record<Forsidemodul, Moduldefinisjon>> = MODULENE
 
-export const MODULREKKEFOLGE = Object.keys(FORSIDEMODULER) as Forsidemodul[]
+/** Panelene i standardrekkefølgen: de som står først (`forst`), så de andre slik de er ført opp. */
+export const MODULREKKEFOLGE = (Object.keys(FORSIDEMODULER) as Forsidemodul[]).sort((a, b) => Number(!!FORSIDEMODULER[b].forst) - Number(!!FORSIDEMODULER[a].forst))
 
 export const erForsidemodul = (verdi: unknown): verdi is Forsidemodul =>
   typeof verdi === 'string' && Object.hasOwn(FORSIDEMODULER, verdi)
@@ -97,11 +112,15 @@ export const erForsidemodul = (verdi: unknown): verdi is Forsidemodul =>
 /** Om panelet er et av forsidens egne, som forsiden selv viser innholdet til. */
 export const erInnebygd = (modul: Forsidemodul): modul is Innebygdmodul => Object.hasOwn(INNEBYGDE_MODULER, modul)
 
-export const plassFor = (modul: Forsidemodul): Modulplass => FORSIDEMODULER[modul].plass ?? 'paneler'
-
 export interface Modulvalg {
   modul: Forsidemodul
   synlig: boolean
+  /**
+   * Kolonnen panelet står i. Uten den (standarden, og et oppsett fra før
+   * panelene fikk kolonner) får panelet kolonnen med færrest paneler foran
+   * det, så panelene står annethvert til venstre og høyre ({@link kolonnene}).
+   */
+  kolonne?: Kolonne
 }
 
 export type Forsideoppsett = readonly Modulvalg[]
@@ -145,9 +164,11 @@ const nyttValg = (modul: Forsidemodul): boolean => FORSIDEMODULER[modul].funksjo
  * Et lagret oppsett slik appen bruker det. Moduler appen ikke kjenner (fra en
  * nyere eller eldre versjon), og dobbeltføringer, hoppes over. Moduler som
  * mangler, legges nederst ({@link nyttValg}); et panel som er innført for alle
- * (`innfort`), vises i stedet høyt oppe. Uten noe lagret, eller med feil
- * form, gjelder standarden. Panelene brukeren ikke har nå, står med i
- * oppsettet, så valget for dem tåler at tilgangen forsvinner og kommer tilbake.
+ * (`innfort`), vises i stedet høyt oppe. Er oppsettet lagret før panelene fikk
+ * kolonner, står panelene som skal stå først (`forst`), først. Uten noe
+ * lagret, eller med feil form, gjelder standarden. Panelene brukeren ikke har
+ * nå, står med i oppsettet, så valget for dem tåler at tilgangen forsvinner og
+ * kommer tilbake.
  */
 export function lesOppsett(lagret: unknown): Forsideoppsett {
   if (!Array.isArray(lagret)) return STANDARDOPPSETT
@@ -155,74 +176,109 @@ export function lesOppsett(lagret: unknown): Forsideoppsett {
   const kjente: Modulvalg[] = []
   for (const valg of lagret) {
     if (typeof valg !== 'object' || valg === null) continue
-    const { modul, synlig } = valg as Record<string, unknown>
+    const { modul, synlig, kolonne } = valg as Record<string, unknown>
     if (!erForsidemodul(modul) || sett.has(modul) || typeof synlig !== 'boolean') continue
     sett.add(modul)
-    kjente.push({ modul, synlig })
+    kjente.push(erKolonne(kolonne) ? { modul, synlig, kolonne } : { modul, synlig })
   }
+  // Fra før kolonnene: det som skal stå først, står først, i rekkefølgen det hadde.
+  const oppsett = kjente.some((v) => v.kolonne) ? kjente : [...kjente.filter((v) => FORSIDEMODULER[v.modul].forst), ...kjente.filter((v) => !FORSIDEMODULER[v.modul].forst)]
   const nye = MODULREKKEFOLGE.filter((m) => !sett.has(m))
   // Et panel som er innført for alle, vises rett etter det første panelet brukeren selv har framme,
   // og øverst når hen ikke har noen framme.
-  const oppsett = [...kjente]
   for (const modul of nye.filter((m) => FORSIDEMODULER[m].innfort)) {
-    const forste = oppsett.findIndex((v) => v.synlig && plassFor(v.modul) === plassFor(modul))
-    oppsett.splice(forste + 1, 0, { modul, synlig: true })
+    oppsett.splice(oppsett.findIndex((v) => v.synlig) + 1, 0, { modul, synlig: true })
   }
   oppsett.push(...nye.filter((m) => !FORSIDEMODULER[m].innfort).map((modul) => ({ modul, synlig: nyttValg(modul) })))
   return oppsett
 }
 
-/** Valgene brukeren ser i «Tilpass forsiden»: bare for panelene hen har, i rekkefølgen. */
-export const tilgjengeligeValg = (oppsett: Forsideoppsett, tilgang: Tilgang = ALLE): Modulvalg[] => oppsett.filter((v) => tilgang(v.modul))
+/** Valgene for panelene brukeren har, i rekkefølgen. */
+const tilgjengeligeValg = (oppsett: Forsideoppsett, tilgang: Tilgang = ALLE): Modulvalg[] => oppsett.filter((v) => tilgang(v.modul))
 
-/** Oppsettet med `modul` vist eller skjult. */
-export function settSynlig(oppsett: Forsideoppsett, modul: Forsidemodul, synlig: boolean): Forsideoppsett {
-  return oppsett.map((v) => (v.modul === modul ? { modul, synlig } : v))
-}
+/** Om panelet vises: brukeren har det, og har valgt det, eller det kan ikke skjules. */
+const vises = (v: Modulvalg, tilgang: Tilgang) => tilgang(v.modul) && (v.synlig || FORSIDEMODULER[v.modul].fast === true)
 
 /**
- * Oppsettet med `modul` på plass `indeks` blant panelene brukeren har på samme
- * plass, slik de står i «Tilpass forsiden» (`tilgjengeligeValg`). De andre
- * panelene der flytter seg ett steg for å gi plass; panelene hen ikke har, og
- * dem på en annen plass, står der de sto. En plass utenfor lista gir den
- * ytterste. Er plassen den samme som før, er oppsettet uendret.
+ * Oppsettet med kolonnen skrevet inn for hvert panel som vises. Et panel uten
+ * kolonne får den med færrest paneler foran det, venstre når de er like, så
+ * standarden og et oppsett fra før kolonnene står annethvert til venstre og
+ * høyre, slik forsiden så ut da. Brukerens endringer bygger på dette, så de
+ * andre panelene står der de stod.
  */
-export function flyttTil(oppsett: Forsideoppsett, modul: Forsidemodul, indeks: number, tilgang: Tilgang = ALLE): Forsideoppsett {
-  const plass = plassFor(modul)
-  const plasser = oppsett.flatMap((v, i) => (tilgang(v.modul) && plassFor(v.modul) === plass ? [i] : []))
-  const fra = plasser.findIndex((i) => oppsett[i]!.modul === modul)
-  const til = Math.max(0, Math.min(plasser.length - 1, Math.trunc(indeks)))
-  if (fra < 0 || fra === til) return oppsett
-  const rekke = plasser.map((i) => oppsett[i]!)
-  rekke.splice(til, 0, ...rekke.splice(fra, 1))
-  const nytt = [...oppsett]
-  plasser.forEach((i, n) => {
-    nytt[i] = rekke[n]!
+function medKolonner(oppsett: Forsideoppsett, tilgang: Tilgang): Modulvalg[] {
+  const antall: Record<Kolonne, number> = { venstre: 0, hoyre: 0 }
+  return oppsett.map((v) => {
+    if (!vises(v, tilgang)) return v
+    const kolonne = v.kolonne ?? (antall.hoyre < antall.venstre ? 'hoyre' : 'venstre')
+    antall[kolonne]++
+    return v.kolonne === kolonne ? v : { ...v, kolonne }
   })
-  return nytt
+}
+
+/** Panelene som vises, per kolonne, i brukerens rekkefølge ovenfra og ned. */
+export function kolonnene(oppsett: Forsideoppsett, tilgang: Tilgang = ALLE): Record<Kolonne, Forsidemodul[]> {
+  const kolonner: Record<Kolonne, Forsidemodul[]> = { venstre: [], hoyre: [] }
+  for (const v of medKolonner(oppsett, tilgang)) if (vises(v, tilgang)) kolonner[v.kolonne!].push(v.modul)
+  return kolonner
+}
+
+/** Panelene som vises, kolonne for kolonne: rekkefølgen for tastatur og skjermleser. */
+export const synligeModuler = (oppsett: Forsideoppsett, tilgang: Tilgang = ALLE): Forsidemodul[] => KOLONNER.flatMap((k) => kolonnene(oppsett, tilgang)[k])
+
+/** Panelene brukeren har, men ikke viser, i standardrekkefølgen: det som kan legges til. */
+export const skjulteModuler = (oppsett: Forsideoppsett, tilgang: Tilgang = ALLE): Forsidemodul[] => {
+  const skjult = new Set(oppsett.filter((v) => tilgang(v.modul) && !vises(v, tilgang)).map((v) => v.modul))
+  return MODULREKKEFOLGE.filter((m) => skjult.has(m))
 }
 
 /**
- * Oppsettet med `modul` ett steg opp (`-1`) eller ned (`1`) blant panelene
- * brukeren har på samme plass. Panelene hen ikke har, står der de sto. Står
- * den alt ytterst, er det uendret.
+ * Oppsettet med `modul` på plass `indeks` i `kolonne`, blant panelene som
+ * vises der. De andre panelene i kolonnen flytter seg ett steg for å gi
+ * plass; panelene i den andre kolonnen, de skjulte og dem brukeren ikke har,
+ * står der de sto. En plass utenfor kolonnen gir den ytterste. Er plassen den
+ * samme som før, er oppsettet uendret.
  */
-export function flytt(oppsett: Forsideoppsett, modul: Forsidemodul, retning: -1 | 1, tilgang: Tilgang = ALLE): Forsideoppsett {
-  const fra = tilgjengeligeValg(oppsett, tilgang)
-    .filter((v) => plassFor(v.modul) === plassFor(modul))
-    .findIndex((v) => v.modul === modul)
-  return fra < 0 ? oppsett : flyttTil(oppsett, modul, fra + retning, tilgang)
+export function flyttTil(oppsett: Forsideoppsett, modul: Forsidemodul, kolonne: Kolonne, indeks: number, tilgang: Tilgang = ALLE): Forsideoppsett {
+  const fast = medKolonner(oppsett, tilgang)
+  const fra = fast.findIndex((v) => v.modul === modul)
+  if (fra < 0 || !vises(fast[fra]!, tilgang)) return oppsett
+  const iKolonnen = (o: readonly Modulvalg[]) => o.flatMap((v, i) => (vises(v, tilgang) && v.kolonne === kolonne ? [i] : []))
+  const uten = fast.filter((_, i) => i !== fra)
+  const plasser = iKolonnen(uten)
+  const til = Math.max(0, Math.min(plasser.length, Math.trunc(indeks)))
+  if (fast[fra]!.kolonne === kolonne && iKolonnen(fast).indexOf(fra) === til) return oppsett
+  const plass = til < plasser.length ? plasser[til]! : plasser.length > 0 ? plasser.at(-1)! + 1 : uten.length
+  uten.splice(plass, 0, { ...fast[fra]!, kolonne })
+  return uten
+}
+
+/** Oppsettet med `modul` vist eller skjult, uten mer. */
+export function settSynlig(oppsett: Forsideoppsett, modul: Forsidemodul, synlig: boolean): Forsideoppsett {
+  return oppsett.map((v) => (v.modul === modul ? { ...v, synlig } : v))
+}
+
+/** Oppsettet med `modul` skjult. De andre panelene står der de sto, og panelet får plassen sin igjen om det legges til. */
+export const skjul = (oppsett: Forsideoppsett, modul: Forsidemodul, tilgang: Tilgang = ALLE): Forsideoppsett =>
+  FORSIDEMODULER[modul].fast ? oppsett : medKolonner(oppsett, tilgang).map((v) => (v.modul === modul ? { ...v, synlig: false } : v))
+
+/** Oppsettet med `modul` vist nederst i `kolonne`. De andre panelene står der de sto. */
+export function leggTil(oppsett: Forsideoppsett, modul: Forsidemodul, kolonne: Kolonne, tilgang: Tilgang = ALLE): Forsideoppsett {
+  if (!tilgang(modul)) return oppsett
+  const vist = medKolonner(oppsett, tilgang).map((v) => (v.modul === modul ? { modul, synlig: true, kolonne } : v))
+  return flyttTil(vist, modul, kolonne, Infinity, tilgang)
 }
 
 /**
  * Om oppsettet er standarden for panelene brukeren har, så «Gjenopprett
- * standard» ikke har noe å gjøre. Panelene hen ikke har, teller ikke: det
- * skal ikke merkes at de finnes.
+ * standard» ikke har noe å gjøre: de samme panelene i de samme kolonnene, i
+ * samme rekkefølge. Panelene hen ikke har, teller ikke: det skal ikke merkes
+ * at de finnes.
  */
 export function erStandard(oppsett: Forsideoppsett, tilgang: Tilgang = ALLE): boolean {
-  const mine = tilgjengeligeValg(oppsett, tilgang)
-  const standard = tilgjengeligeValg(STANDARDOPPSETT, tilgang)
-  return mine.length === standard.length && mine.every((v, i) => v.modul === standard[i]!.modul && v.synlig === standard[i]!.synlig)
+  const mine = kolonnene(oppsett, tilgang)
+  const standard = kolonnene(STANDARDOPPSETT, tilgang)
+  return KOLONNER.every((k) => mine[k].length === standard[k].length && mine[k].every((m, i) => m === standard[k][i]))
 }
 
 /**
@@ -237,10 +293,3 @@ export function gjenopprettStandard(oppsett: Forsideoppsett, tilgang: Tilgang = 
   nytt.push(...standard.slice(neste))
   return nytt.length === STANDARDOPPSETT.length && nytt.every((v, i) => v === STANDARDOPPSETT[i]) ? STANDARDOPPSETT : nytt
 }
-
-/** Om panelet vises: brukeren har det, og har valgt det, eller det kan ikke skjules. */
-const vises = (v: Modulvalg, tilgang: Tilgang) => tilgang(v.modul) && (v.synlig || FORSIDEMODULER[v.modul].fast === true)
-
-/** Panelene som vises, i brukerens rekkefølge, eventuelt bare på én plass. */
-export const synligeModuler = (oppsett: Forsideoppsett, tilgang: Tilgang = ALLE, plass?: Modulplass): Forsidemodul[] =>
-  oppsett.filter((v) => vises(v, tilgang) && (plass === undefined || plassFor(v.modul) === plass)).map((v) => v.modul)

@@ -1,18 +1,14 @@
-import { useCallback, useEffect, useId, useRef } from 'react'
-import { synligeModuler } from '../../forside/moduler'
-import { useMurverk } from '../../hooks/useMurverk'
-import { useBevart } from '../../oppdatering/Bevaring'
+import { useEffect, useId, useRef } from 'react'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
-import { Forsidepanel } from './Forsidepanel'
-import { Tilpassforsiden } from './Tilpassforsiden'
+import { Forsidepaneler } from './Forsidepaneler'
 import { useForsideoppsett, useModultilgang } from './useForsideoppsett'
 
 /**
  * Den personlige forsiden (`#/`), der appen åpner (docs/forside.md): veien
- * inn til fortolkningen som den ene hovedhandlingen, feltet øverst for et panel som
- * hører til fagmiljøet, panelene brukeren har valgt, hvert med inntil tre
- * hendelser, og «Tilpass forsiden» under dem. Paneler brukeren ikke har
+ * inn til fortolkningen som den ene hovedhandlingen, og under den panelene
+ * brukeren har valgt, i to kolonner, som brukeren flytter, tar bort og legger
+ * til rett på siden (`Forsidepaneler`). Paneler brukeren ikke har
  * (`useModultilgang`), finnes ikke her. Fagmiljøet står i toppmenyen
  * (`Fagmiljomeny`), ikke øverst på siden, så innholdet begynner rett under
  * menyen; overskriften er bare for skjermlesere.
@@ -25,9 +21,6 @@ export function Forside({ onApneFortolkning }: { onApneFortolkning: () => void }
   const tittelId = useId()
   const knapp = useRef<HTMLButtonElement>(null)
   const [oppsett, endreOppsett] = useForsideoppsett()
-  const [tilpass, setTilpass] = useBevart('forside/tilpass', false)
-  // Fast identitet: `Modallag` kobler den til lukkehendelsen på dialogen.
-  const lukkTilpass = useCallback(() => setTilpass(false), [setTilpass])
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -35,9 +28,6 @@ export function Forside({ onApneFortolkning }: { onApneFortolkning: () => void }
   }, [])
 
   const tilgang = useModultilgang()
-  const topp = synligeModuler(oppsett, tilgang, 'topp')
-  const paneler = synligeModuler(oppsett, tilgang, 'paneler')
-  const murverk = useMurverk()
 
   return (
     <div className="forside">
@@ -56,22 +46,7 @@ export function Forside({ onApneFortolkning }: { onApneFortolkning: () => void }
           Åpne fortolkning
         </Button>
       </section>
-      {topp.map((modul) => (
-        <Forsidepanel key={modul} modul={modul} />
-      ))}
-      {paneler.length > 0 && (
-        <div ref={murverk} className="forside__paneler">
-          {paneler.map((modul) => (
-            <Forsidepanel key={modul} modul={modul} />
-          ))}
-        </div>
-      )}
-      <div className="forside__fot">
-        <Button variant="subtle" className="forside__tilpass" icon={<Ikon navn="gears" />} aria-haspopup="dialog" onClick={() => setTilpass(true)}>
-          Tilpass forsiden
-        </Button>
-      </div>
-      <Tilpassforsiden apen={tilpass} onLukk={lukkTilpass} oppsett={oppsett} tilgang={tilgang} onEndre={endreOppsett} />
+      <Forsidepaneler oppsett={oppsett} tilgang={tilgang} onEndre={endreOppsett} />
     </div>
   )
 }

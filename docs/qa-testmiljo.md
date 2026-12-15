@@ -149,7 +149,7 @@ kjøringen uten at passordet skrives inn.
   de to fanene med hver sin teller, lesing først når meldingen har stått i
   bildet, sanntid mellom to brukere, utkast, skriving og formatering,
   reaksjoner, svar, endring og sletting, rulling og uleste, en avvist melding,
-  det store vinduet, «Tilpass forsiden», mobil med skjermtastatur, levetiden i
+  det store vinduet, × og + på panelet, mobil med skjermtastatur, levetiden i
   en åpen klient, langt fagmiljønavn i mørkt utseende, og tilgang som tas mens
   appen er åpen. Samtalene er syntetiske, med et oppdiktet fagmiljø som bare
   finnes i den lokale databasen. `QA_SKJERMBILDER=<mappe>` lagrer bildene.
@@ -175,7 +175,7 @@ kjøringen uten at passordet skrives inn.
   nettleserkontrollen av sidetoppen (#667, `docs/designsystem.md`,
   «Toppmenyen»): en konto med bare ett fagmiljø (`qa-sidetopp-vanlig`) ser
   ingen fagmiljøknapp og intet fagmiljønavn, forsiden og kalenderen begynner
-  rett under toppmenyen, «Tilpass forsiden» står under panelene, og
+  rett under toppmenyen, + («Legg til panel») står under panelene, og
   systemarkitekten bytter fagmiljø fra ikonet og navnet foran kontoen; på
   mobil (390 og 320 px) og i mørkt tema er knappen bare ikonet, uten
   sidelengs rulling. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.

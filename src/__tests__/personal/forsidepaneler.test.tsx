@@ -238,10 +238,10 @@ const synligNavn = (el: Element | null | undefined) => el?.querySelector(':scope
 const plass = (navn: string) => [...document.querySelectorAll<HTMLElement>('.dagen__plass')].filter((el) => el.querySelector('.dagen__plasstype')?.textContent === navn)
 
 describe('Dagen i dag på forsiden', () => {
-  it('er registrert øverst på forsiden for dem som har personalfunksjonen, og Mine vakter blant panelene', () => {
-    expect(REGISTRERTE_MODULER.personal_dagen).toMatchObject({ funksjon: 'personal', plass: 'topp', standard: true })
+  it('er registrert øverst til venstre på forsiden, med egen overskrift, for dem som har personalfunksjonen, og Mine vakter blant panelene', () => {
+    expect(REGISTRERTE_MODULER.personal_dagen).toMatchObject({ funksjon: 'personal', forst: true, egenOverskrift: true, standard: true })
     expect(REGISTRERTE_MODULER.personal_mine_vakter).toMatchObject({ funksjon: 'personal', standard: true })
-    expect('plass' in REGISTRERTE_MODULER.personal_mine_vakter).toBe(false)
+    expect('forst' in REGISTRERTE_MODULER.personal_mine_vakter).toBe(false)
   })
 
   it('viser bare den publiserte planen, også for vaktplanansvarlig: kladden hentes aldri, og en upublisert plass står ikke (P7c)', async () => {

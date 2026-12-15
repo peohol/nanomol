@@ -186,8 +186,8 @@ Alle ikoner i appen er `Ikon`. Det finnes ingen andre ikonsett.
     gruppeoversikten», «Til gruppen», «Åpne idéer» og «Åpne hele
     stoffregisteret»: samme form, på aksentens lyse flate. Standard for
     `Knappelenke`, med pilen (`chev`) når ikke noe annet ikon sier mer.
-  - `subtle`: det som står ved siden av, som «Avbryt», «Tilbake til …» og
-    «Tilpass forsiden»: samme form på en rolig, hevet flate.
+  - `subtle`: det som står ved siden av, som «Avbryt», «Tilbake til …»:
+    samme form på en rolig, hevet flate.
   - `kant`: liten pille med tynn kant og ikonet rett foran teksten, for
     handlinger på en rad, som «Nytt passord» i brukerlista og «Ny tråd».
 

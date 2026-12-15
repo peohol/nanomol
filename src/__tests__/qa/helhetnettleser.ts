@@ -42,6 +42,11 @@ const paneltitler = (side: Side): Promise<string[]> =>
   side
     .locator('.forside__paneler section.oppsummering')
     .evaluateAll((e: Element[]) => e.map((x) => document.getElementById(x.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ?? ''))
+/** «Gjenopprett standard» i menyen under +, som bare står der når oppsettet ikke er standarden. */
+async function gjenopprettStandard(side: Side) {
+  await side.getByRole('button', { name: 'Legg til panel' }).click()
+  await side.getByRole('group', { name: 'Legg til panel' }).getByRole('button', { name: 'Gjenopprett standard' }).click()
+}
 /** Radene i et oppsummeringspanel, når det er ferdig hentet. */
 async function panelrader(side: Side, tittel: string): Promise<string[]> {
   const p = panel(side, tittel)
@@ -171,19 +176,26 @@ try {
     await innen(5_000, 'tilbake på forsiden', async () => hash(ada) === '#/')
   })
 
-  await punkt('F4 Tilpass forsiden: skjul og flytt, valget følger kontoen til en ny maskin, Gjenopprett standard', async () => {
-    await ada.getByRole('button', { name: 'Tilpass forsiden' }).click()
-    const vindu = ada.getByRole('dialog', { name: 'Tilpass forsiden' })
-    await vindu.waitFor()
-    await vindu.getByRole('switch', { name: 'Oppdaterte fagsider' }).click()
-    await vindu.getByRole('button', { name: 'Flytt Mine grupper opp' }).click()
-    await vindu.getByRole('switch', { name: 'Mine oppgaver' }).press('Space')
-    await bilde(ada, '03-tilpass-pc')
-    await ada.keyboard.press('Escape')
-    await innen(3_000, 'vinduet lukket', async () => !(await vindu.isVisible()))
+  await punkt('F4 tilpasning rett på forsiden: ta bort (×), legg til (+) og flytt (⋯), valget følger kontoen til en ny maskin, Gjenopprett standard', async () => {
     const titler = () => paneltitler(ada)
+    const standard = await titler()
+    // × på kortet, + under panelene og tastaturet på ⋯-håndtaket (#978).
+    await panel(ada, 'Oppdaterte fagsider').hover()
+    await ada.getByRole('button', { name: 'Ta bort Oppdaterte fagsider fra forsiden' }).click()
+    await ada.getByRole('button', { name: 'Legg til panel' }).click()
+    await ada.getByRole('group', { name: 'Legg til panel' }).getByRole('button', { name: 'Mine oppgaver' }).click()
+    const handtak = ada.getByRole('button', { name: 'Flytt Mine oppgaver', exact: true })
+    await handtak.focus()
+    await ada.keyboard.press('Space')
+    await vent(250)
+    await ada.keyboard.press('ArrowUp')
+    await vent(400)
+    await ada.keyboard.press('Space')
+    await innen(5_000, 'draget ferdig', async () => (await ada.locator('[data-dnd-dragging], [data-dnd-placeholder]').count()) === 0)
+    await bilde(ada, '03-tilpass-pc')
     const her = await titler()
-    krev(her.join('|') === 'Viktig nytt|Mine grupper|Aktuelt for deg|Mine oppgaver', `her: ${her.join(' | ')}`)
+    krev(!her.includes('Oppdaterte fagsider') && her.includes('Mine oppgaver'), `her: ${her.join(' | ')}`)
+    krev(her.indexOf('Mine oppgaver') < standard.length - 1, `Mine oppgaver ble ikke flyttet opp: ${her.join(' | ')}`)
     await innen(5_000, 'lagret i databasen', async () => lokalSql(s, `select count(*) from public.brukerinnstillinger where bruker_id = '${adaId}' and nokkel = 'forside.moduler'`) === '1')
     const annen: Side = await miljo.brukerside('qa-d7-ada', pw.ada, PC)
     await paForsiden(annen).waitFor({ timeout: 30_000 })
@@ -193,10 +205,8 @@ try {
     const oppgaver = (await panelrader(annen, 'Mine oppgaver')).join(' / ')
     krev(oppgaver.includes(oppgaveTittel), `Mine oppgaver: ${oppgaver}`)
     await annen.context().close()
-    await ada.getByRole('button', { name: 'Tilpass forsiden' }).click()
-    await vindu.getByRole('button', { name: 'Gjenopprett standard' }).click()
-    await vindu.getByRole('button', { name: 'Ferdig' }).click()
-    await innen(5_000, 'standard igjen', async () => (await titler()).join('|') === 'Viktig nytt|Aktuelt for deg|Mine grupper|Oppdaterte fagsider')
+    await gjenopprettStandard(ada)
+    await innen(5_000, 'standard igjen', async () => (await titler()).join('|') === standard.join('|'))
     return her.join(' | ')
   })
 
@@ -260,19 +270,15 @@ try {
     await bo.context().close()
   })
 
-  await punkt('F8 bjella har de samme uleste når «Viktig nytt» er slått av', async () => {
+  await punkt('F8 bjella har de samme uleste når «Viktig nytt» er tatt bort', async () => {
     const bjella = ada.getByRole('button', { name: /^Varsler/ }).first()
     await vent(1500)
     const for_ = await bjella.getAttribute('aria-label')
-    await ada.getByRole('button', { name: 'Tilpass forsiden' }).click()
-    const vindu = ada.getByRole('dialog', { name: 'Tilpass forsiden' })
-    await vindu.getByRole('switch', { name: 'Viktig nytt' }).click()
-    await vindu.getByRole('button', { name: 'Ferdig' }).click()
+    await panel(ada, 'Viktig nytt').hover()
+    await ada.getByRole('button', { name: 'Ta bort Viktig nytt fra forsiden' }).click()
     await vent(1500)
     const etter = await bjella.getAttribute('aria-label')
-    await ada.getByRole('button', { name: 'Tilpass forsiden' }).click()
-    await vindu.getByRole('button', { name: 'Gjenopprett standard' }).click()
-    await vindu.getByRole('button', { name: 'Ferdig' }).click()
+    await gjenopprettStandard(ada)
     krev(for_ === etter, `bjella før: ${for_}, etter: ${etter}`)
     return etter ?? ''
   })

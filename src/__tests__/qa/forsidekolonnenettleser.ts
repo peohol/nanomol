@@ -1,14 +1,15 @@
 /**
- * Nettleserkontrollen av forsidens kolonner (issue #534, docs/forside.md):
+ * Nettleserkontrollen av forsidens kolonner (issue #534 og #978, docs/forside.md):
  * panelene står i to uavhengige kolonner på PC, så et høyt panel til høyre
- * ikke gir tom luft under panelet til venstre, og i én kolonne på mobil, i
- * brukerens rekkefølge. I det lokale testmiljøet (docs/qa-testmiljo.md):
+ * ikke gir tom luft under panelet til venstre, og i én kolonne på mobil:
+ * venstre kolonne først, så høyre. I det lokale testmiljøet (docs/qa-testmiljo.md):
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/forsidekolonnenettleser.ts
  *
- * Oppsettet gjør høyre kolonne høy øverst: «Mine grupper» (tre grupper) står
- * som panel nr. 2, de korte panelene som nr. 1, 3 og 5. Panelene flyttes ikke
- * i siden, så tastaturet følger brukerens rekkefølge, og når bredden krysser
- * grensen for én kolonne, står panelene og fokus (F6).
+ * Oppsettet er lagret uten kolonner, så de fordeles annethvert (#978):
+ * «Mine grupper» (tre grupper) havner øverst til høyre og gjør den kolonnen
+ * høy. Rekkefølgen i siden er kolonne for kolonne, så tastaturet følger det
+ * brukeren ser, og når bredden krysser grensen for én kolonne, står panelene
+ * og fokus (F6).
  */
 import { randomBytes } from 'node:crypto'
 import { arkiverTidligereGrupper, klient, krev, lagKontroll, rpc, vent, type Side } from './kontroll'
@@ -24,6 +25,8 @@ const MOBIL = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch:
 /** Brukerens rekkefølge; resten er skjult. */
 const SYNLIGE = ['aktuelt', 'grupper', 'oppgaver', 'viktig_nytt', 'favoritter'] as const
 const SKJULTE = ['fagsider', 'ideer', 'diskusjoner'] as const
+/** Panelene i siden: venstre kolonne (nr. 1, 3 og 5), så høyre (nr. 2 og 4). */
+const KOLONNE_FOR_KOLONNE = ['Aktuelt for deg', 'Mine oppgaver', 'Favorittfagsider', 'Mine grupper', 'Viktig nytt']
 
 interface Panel {
   tittel: string
@@ -92,7 +95,7 @@ try {
 
   const pc: Side = paa(await miljo.brukerside('qa-chat-ada', passord, PC))
 
-  await punkt('F1 PC: to uavhengige kolonner, annethvert i brukerens rekkefølge, uten ekstra luft', async () => {
+  await punkt('F1 PC: to uavhengige kolonner, et oppsett uten kolonner fordelt annethvert, uten ekstra luft', async () => {
     paa(pc)
     await pc.goto(`${miljo.url}/#/`)
     await pc.getByText(`${PREFIKS} 3`).waitFor({ timeout: 30_000 })
@@ -110,13 +113,13 @@ try {
     return `${svar}; «Mine oppgaver» ${Math.round(g.bunn - venstre[1]!.topp)} px høyere opp enn før`
   })
 
-  await punkt('F2 PC: rekkefølgen i siden (tastatur og skjermleser) er brukerens', async () => {
+  await punkt('F2 PC: rekkefølgen i siden (tastatur og skjermleser) er venstre kolonne, så høyre', async () => {
     paa(pc)
     const rekkefolge: string[] = await pc
       .locator('.forside__paneler section.oppsummering')
       .evaluateAll((e: Element[]) => e.map((s) => document.getElementById(s.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ?? ''))
     krev(
-      JSON.stringify(rekkefolge) === JSON.stringify(['Aktuelt for deg', 'Mine grupper', 'Mine oppgaver', 'Viktig nytt', 'Favorittfagsider']),
+      JSON.stringify(rekkefolge) === JSON.stringify(KOLONNE_FOR_KOLONNE),
       `rekkefølgen i siden: ${rekkefolge}`,
     )
     return rekkefolge.join(' → ')
@@ -136,7 +139,7 @@ try {
     paa(pc)
     await pc.setViewportSize(PC.viewport)
     await pc.goto(`${miljo.url}/#/`)
-    const rad = pc.locator('.forside__paneler section.oppsummering').nth(1).getByRole('link').first()
+    const rad = pc.getByRole('region', { name: 'Mine grupper', exact: true }).getByRole('link').first()
     await rad.waitFor({ timeout: 30_000 })
     await rad.evaluate((e: HTMLElement & { merke?: string }) => {
       e.merke = 'samme'
@@ -160,15 +163,14 @@ try {
     ['F4', 'nettbrett', NETTBRETT],
     ['F5', 'mobil', MOBIL],
   ] as const) {
-    await punkt(`${kode} ${navn}: én kolonne i brukerens rekkefølge`, async () => {
+    await punkt(`${kode} ${navn}: én kolonne, venstre kolonne først`, async () => {
       const side: Side = paa(await miljo.brukerside('qa-chat-ada', passord, valg))
       try {
         await side.goto(`${miljo.url}/#/`)
         await side.getByText(`${PREFIKS} 3`).waitFor({ timeout: 30_000 })
         const p = await paneler(side)
         krev(new Set(p.map((x) => x.kolonne)).size === 1 && new Set(p.map((x) => x.x)).size === 1, `${new Set(p.map((x) => x.x)).size} kolonner`)
-        const ventet = ['Aktuelt for deg', 'Mine grupper', 'Mine oppgaver', 'Viktig nytt', 'Favorittfagsider']
-        krev(JSON.stringify(titler(p)) === JSON.stringify(ventet), `rekkefølgen: ${titler(p)}`)
+        krev(JSON.stringify(titler(p)) === JSON.stringify(KOLONNE_FOR_KOLONNE), `rekkefølgen: ${titler(p)}`)
         const svar = utenEkstraLuft(p, await luft(side))
         await bilde(side, `0${kode === 'F4' ? 3 : 4}-forside-${navn}`)
         return svar

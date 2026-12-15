@@ -1,0 +1,21 @@
+{
+  "id": "20261215-083428-c72be9",
+  "semver": "minor",
+  "opprettet": "2026-12-15T08:34:28Z",
+  "sammendrag": "Forsiden tilpasses rett på siden: dra, ta bort og legg til paneler",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Større omfang",
+  "gjelder": [
+    "forside"
+  ],
+  "punkter": [
+    "Knappen «Tilpass forsiden» er borte. Panelene tilpasses i stedet der de står.",
+    "Hold pekeren over et panel: dra i ⋯ øverst på kortet for å flytte det, opp, ned eller over i den andre kolonnen. De andre panelene viker for å gi plass, og panelet kan ikke dras utenfor kolonnene.",
+    "× i hjørnet av et panel tar det bort. + under panelene legger det til igjen, nederst i den korteste kolonnen, og har også «Gjenopprett standard».",
+    "På mobil og nettbrett står ⋯ og × alltid fremme. Med tastaturet løftes panelet med mellomrom på ⋯ og flyttes med piltastene.",
+    "«Dagen i dag» er et panel som de andre og kan flyttes, for eksempel med Nanomeldinger ved siden av."
+  ]
+}
