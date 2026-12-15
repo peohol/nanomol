@@ -53,11 +53,14 @@ export function heleTidspunktet(iso: string): string {
   return tid ? FULLT.format(tid) : ''
 }
 
+/** Det som avgjør om to meldinger henger sammen: hvem som skrev, og når. */
+export type Tidfestet = Pick<Gruppemelding, 'forfatter' | 'skrevet_kl'>
+
 /**
  * Meldingen står rett under den forrige fra samme avsender, samme dag og
  * innen {@link SAMMENHENGENDE_MS}, og trenger ikke navnet på nytt.
  */
-export function henger(forrige: Gruppemelding | undefined, melding: Gruppemelding): boolean {
+export function henger(forrige: Tidfestet | undefined, melding: Tidfestet): boolean {
   if (!forrige || !forrige.forfatter || !melding.forfatter) return false
   if (forrige.forfatter.id !== melding.forfatter.id) return false
   if (dagsnokkel(forrige.skrevet_kl) !== dagsnokkel(melding.skrevet_kl)) return false
@@ -70,7 +73,11 @@ export function henger(forrige: Gruppemelding | undefined, melding: Gruppemeldin
  * så hvor mange tegn som er igjen, eller hvor mange for mye.
  */
 export function tegnteller(tekst: string, maks: number): { tekst: string; over: boolean } | null {
-  const lengde = tekst.trim().length
+  return tellertekst(tekst.trim().length, maks)
+}
+
+/** Telleren for en tekst med `lengde` tegn, for felt som teller tegnene selv (nanomeldingene teller kodepunkter). */
+export function tellertekst(lengde: number, maks: number): { tekst: string; over: boolean } | null {
   if (lengde < maks * TELLER_FRA) return null
   const igjen = maks - lengde
   if (igjen >= 0) return { tekst: igjen === 1 ? '1 tegn igjen' : `${igjen} tegn igjen`, over: false }

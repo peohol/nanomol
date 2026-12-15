@@ -42,6 +42,9 @@ export const KONTROLLKOLONNER: Readonly<Record<string, readonly string[]>> = {
 export const UTELATTE_TABELLER: Readonly<Record<string, string>> = {
   'public.direktemeldinger':
     'Meldingene i direktemeldingene tas ikke med i kopiene (Peder, beslutning 3, 18.11.2026, docs/direktemeldinger-personvern.md). Samtalene, lest-statusen, valgene (chatvalg) og blokkeringene tas med, så de står etter et datatap, uten meldinger',
+  'public.nanomeldinger':
+    'Nanomeldingene slettes helt etter 168 timer og skal ikke leve videre i kopiene (Peder 15.12.2026, docs/nanomeldinger.md). Samtaleradene og lesingen tas med; de har ingen tekst',
+  'public.nanoreaksjoner': 'Reaksjonene på nanomeldingene. Forsvinner med meldingene, og kan ikke stå uten dem',
   'intern.chatvarselko': 'Flyktig kø for chatvarsler (bare ID-er, høyst ti minutter gammel). Et varsel om en gammel melding etter en gjenoppretting ville vært feil',
   'intern.chatvarselutsendinger': 'Flyktig kø for chatvarsler som venter på push-tjenesten. Samme grunn',
   'intern.enhetsvarsler':

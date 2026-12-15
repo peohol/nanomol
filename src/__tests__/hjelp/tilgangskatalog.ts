@@ -133,6 +133,11 @@ export const REKKEVIDDEHJELPERE = [
   'krev_gruppechat',
   'krev_gruppemelding',
   'las_gruppechat',
+  // Nanomeldingene (supabase/migrations/*_nanomeldinger.sql).
+  'kan_lese_nanosamtale',
+  'krev_nanosamtale',
+  'krev_nanomelding',
+  'las_nanosamtale',
 ] as const
 const KALLER_REKKEVIDDEKONTROLL = new RegExp(
   `\\bintern\\s*\\.\\s*(${REKKEVIDDEHJELPERE.join('|')})\\s*\\(|\\bmine_(lesbare|egne)_fagmiljoer\\s*\\(`,

@@ -1,0 +1,1143 @@
+/**
+ * Nanomeldingene på forsiden (`src/components/nanomeldinger/`,
+ * docs/nanomeldinger.md): panelet med to faner, meldingene uten bobler og
+ * skrivefeltet nederst. Alle farger er tokens.
+ *
+ * Hver samtale har sin farge (`--nano-tone`): fagmiljøets er aksenten, og
+ * hele Nanomols er den sekundære. Den valgte fanen, rammen om skrivefeltet,
+ * ikonet foran teksten og sendeknappen har samtalens farge, så det alltid
+ * synes hvor en melding havner.
+ */
+
+.nano {
+  --nano-tone: var(--aksent);
+  --nano-tone-flate: var(--aksent-flate);
+  /* Margen til venstre for meldingene, der bildet står. */
+  --nano-marg: var(--avatar-liten);
+  /* Så høy blir lista i panelet før den ruller for seg. */
+  --nano-hoyde: clamp(13rem, 44dvh, 25rem);
+  /* Flaten under raden pekeren står over. */
+  --nano-rad-flate: color-mix(in oklab, var(--flate-hevet) 50%, transparent);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+.nano[data-fane='nasjonal'] {
+  --nano-tone: var(--aksent-2);
+  --nano-tone-flate: var(--aksent-2-flate);
+}
+
+/* --- Panelet på forsiden --------------------------------------------------- */
+.nanopanel {
+  gap: var(--rom-4);
+}
+
+.nanopanel__valg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  margin-inline-start: auto;
+  /* Knappene er høyere enn tittelen; de skal ikke gjøre hodet høyere. */
+  margin-block: calc(-1 * var(--rom-2));
+}
+
+.nanopanel__venter {
+  min-height: 9rem;
+}
+
+/* --- Det store vinduet -------------------------------------------------------
+   Arbeidsflaten i full høyde, men smalere: en samtale leses i én spalte. */
+.modallag__panel--arbeidsflate:has(.nano[data-stor]) {
+  width: min(100%, 50rem);
+}
+
+.nano[data-stor] {
+  flex: 1;
+  height: 100%;
+  padding: var(--rom-5) var(--rom-7) var(--rom-6);
+}
+
+@media (max-width: 47.5em) {
+  .nano[data-stor] {
+    padding: var(--rom-4) var(--rom-5) var(--rom-5);
+  }
+
+  /* Tastaturet på skjermen: vinduet holder seg i den delen av skjermen som synes
+     (`useSynligHoyde`), så skrivefeltet står rett over tastaturet. */
+  .modallag--arbeidsflate:has(.nano[data-stor]) {
+    inset-block: var(--nano-synlig-topp, 0) auto;
+    height: var(--nano-synlig-hoyde, 100%);
+  }
+}
+
+/* --- Fanene ------------------------------------------------------------------
+   To like brede felt i ett spor. Den valgte står på panelets flate med
+   samtalens farge i kanten, teksten og ikonet. */
+.nano__topp {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.nanofaner {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: var(--rom-1);
+  padding: var(--rom-1);
+  background: var(--flate-hevet);
+  border-radius: var(--runding-pille);
+}
+
+.nanofane {
+  --fane-tone: var(--aksent);
+
+  display: inline-flex;
+  /* Fagmiljøets navn får plassen det trenger; bare det kortes ned når det er trangt. */
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rom-2);
+  min-width: 0;
+  min-height: var(--hoyde-liten);
+  padding: 0 var(--rom-4);
+  font: inherit;
+  font-size: var(--tekst-etikett);
+  font-weight: var(--vekt-medium);
+  color: var(--blekk-dempet);
+  background: transparent;
+  border: var(--kant-aktiv) solid transparent;
+  border-radius: var(--runding-pille);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--fart-rask) var(--kurve),
+    background-color var(--fart-rask) var(--kurve),
+    border-color var(--fart-rask) var(--kurve);
+}
+
+.nanofane[id$='-fane-nasjonal'] {
+  --fane-tone: var(--aksent-2);
+
+  flex-shrink: 0;
+}
+
+.nanofane > svg {
+  flex: none;
+}
+
+/* Et langt fagmiljønavn går over to linjer før det kortes ned. */
+.nanofane .fane__navn {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: var(--linjehoyde-titler);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.nanofane[id$='-fane-nasjonal'] .fane__navn {
+  white-space: nowrap;
+}
+
+.nanofane:hover {
+  color: var(--blekk);
+}
+
+.nanofane[aria-selected='true'] {
+  font-weight: var(--vekt-halvfet);
+  color: var(--fane-tone);
+  background: var(--flate);
+  border-color: var(--fane-tone);
+}
+
+.nanofane:focus-visible {
+  border-radius: var(--runding-pille);
+}
+
+/* Tallet på uleste, i samtalens farge også når den andre fanen er valgt. */
+.nanofane__uleste {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 var(--rom-1);
+  font-size: var(--tekst-merke);
+  font-weight: var(--vekt-fet);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--linjehoyde-tett);
+  color: var(--paa-aksent);
+  background: var(--fane-tone);
+  border-radius: var(--runding-pille);
+}
+
+@media (pointer: coarse) {
+  .nanofane {
+    min-height: var(--hoyde-trykk);
+  }
+}
+
+/* Smalt: navnet på fagmiljøet får plassen ikonet ellers tar. */
+@media (max-width: 30em) {
+  .nanofane {
+    gap: var(--rom-1);
+    padding-inline: var(--rom-3);
+  }
+
+  .nanofane:not([id$='-fane-nasjonal']) > svg {
+    display: none;
+  }
+}
+
+.nano__tilkobling {
+  margin: 0;
+  font-size: var(--tekst-meta);
+  color: var(--blekk-dempet);
+  text-align: center;
+}
+
+.nano__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.nano__laast {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-3);
+  margin: 0;
+  padding: var(--rom-6) var(--rom-2);
+  font-size: var(--tekst-ui);
+  color: var(--blekk-dempet);
+}
+
+/* --- Samtalen ---------------------------------------------------------------- */
+.nanosamtale {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--rom-3);
+  min-height: 0;
+}
+
+.nanosamtale__ramme {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  /* Radene går litt ut i panelets luft, så flaten under en rad får plass rundt teksten. */
+  margin-inline: calc(-1 * var(--rom-3));
+}
+
+.nanologg {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 7.5rem;
+  max-height: var(--nano-hoyde);
+  overflow-y: auto;
+  /* Plasseringen holdes i skript når eldre meldinger kommer over (`Nanosamtalevisning`). */
+  overflow-anchor: none;
+  padding-block: var(--rom-5) var(--rom-2);
+  /* Det som ruller ut øverst, tones bort i stedet for å kuttes. */
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--rom-5));
+}
+
+.nano[data-stor] .nanologg {
+  max-height: none;
+  overscroll-behavior: contain;
+}
+
+.nanologg:focus-visible {
+  outline-offset: calc(-1 * var(--fokusring));
+}
+
+/* Få meldinger står nederst, ved skrivefeltet. */
+.nanologg__liste {
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nanologg__eldre {
+  display: flex;
+  justify-content: center;
+  padding-bottom: var(--rom-4);
+}
+
+.nanologg__tom {
+  margin: auto 0;
+  padding: var(--rom-5) var(--rom-3);
+  color: var(--blekk-dempet);
+  font-family: var(--skrift-display);
+  font-size: var(--tekst-ingress);
+  font-style: italic;
+  line-height: var(--linjehoyde-ui);
+  text-align: center;
+}
+
+/* Dagen og skillet før de nye: en hårlinje med teksten midt på. */
+.nanologg__dag,
+.nanologg__nye {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-4);
+  padding: var(--rom-5) var(--rom-3) var(--rom-1);
+}
+
+.nanologg__dag:first-child {
+  padding-top: 0;
+}
+
+.nanologg__dag::before,
+.nanologg__dag::after,
+.nanologg__nye::before,
+.nanologg__nye::after {
+  content: '';
+  flex: 1;
+  border-top: var(--kant) solid var(--linje);
+}
+
+.nanologg__dagnavn,
+.nanologg__nye > span {
+  margin: 0;
+  font-family: var(--skrift-ui);
+  font-size: var(--tekst-meta);
+  font-weight: var(--vekt-medium);
+  color: var(--blekk-dempet);
+}
+
+.nanologg__nye::before,
+.nanologg__nye::after {
+  border-top-color: var(--nano-tone);
+}
+
+.nanologg__nye > span {
+  font-weight: var(--vekt-halvfet);
+  color: var(--nano-tone);
+}
+
+/* --- Én melding --------------------------------------------------------------
+   Venstrejustert, uten boble: bildet i margen, navnet og klokkeslettet over
+   teksten. En melding rett etter en fra samme avsender står tett under, uten
+   navnet; klokkeslettet står da i margen når raden er framme. */
+.nanomelding {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--nano-marg) minmax(0, 1fr);
+  column-gap: var(--rom-3);
+  align-items: start;
+  padding: var(--rom-1) var(--rom-3);
+  border-radius: var(--runding-felt);
+  scroll-margin-block: var(--rom-6);
+  transition: background-color var(--fart-rask) var(--kurve);
+}
+
+.nanomelding:not([data-sammen]) {
+  margin-top: var(--rom-3);
+}
+
+.nanomelding[data-aktiv] {
+  background: var(--nano-rad-flate);
+}
+
+.nanomelding:focus-visible {
+  outline-offset: calc(-1 * var(--fokusring));
+  border-radius: var(--runding-felt);
+}
+
+/* Meldingen et svar viste til: samtalens farge et øyeblikk. */
+.nanomelding[data-uthevet] {
+  animation: nano-uthevet 1.8s var(--kurve);
+}
+
+@keyframes nano-uthevet {
+  0%,
+  45% {
+    background: var(--nano-tone-flate);
+  }
+
+  100% {
+    background: transparent;
+  }
+}
+
+.nanomelding[data-venter='sender'] .nanomelding__tekst {
+  color: var(--blekk-dempet);
+}
+
+.nanomelding__marg {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  padding-top: var(--rom-1);
+}
+
+.nanomelding[data-sammen] .nanomelding__marg {
+  padding-top: 0;
+}
+
+.nanomelding__innhold {
+  min-width: 0;
+}
+
+.nanomelding__hode {
+  display: flex;
+  align-items: baseline;
+  gap: 0 var(--rom-3);
+  margin: 0;
+  line-height: var(--linjehoyde-ui);
+}
+
+.nanomelding__navn {
+  flex: none;
+  max-width: 75%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--tekst-etikett);
+  font-weight: var(--vekt-halvfet);
+  color: var(--blekk);
+}
+
+.nanomelding__fagmiljo {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--tekst-meta);
+  color: var(--blekk-dempet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Et langt fagmiljønavn kortes ned på linjen; den valgte meldingen viser hele. */
+.nanomelding[data-valgt] .nanomelding__hode {
+  flex-wrap: wrap;
+}
+
+.nanomelding[data-valgt] .nanomelding__fagmiljo {
+  white-space: normal;
+}
+
+.nanomelding__hode .nanomelding__tid {
+  flex: none;
+}
+
+.nanomelding__tid,
+.nanomelding__redigert {
+  font-size: var(--tekst-meta);
+  font-weight: var(--vekt-normal);
+  font-variant-numeric: tabular-nums;
+  color: var(--blekk-dempet);
+}
+
+/* Klokkeslettet i margen på en melding uten hode: bare når raden er framme. */
+.nanomelding__marg .nanomelding__tid {
+  font-size: var(--tekst-merke);
+  line-height: calc(var(--tekst-ui) * var(--linjehoyde-lesing));
+  opacity: 0;
+  transition: opacity var(--fart-rask) var(--kurve);
+}
+
+.nanomelding[data-aktiv] .nanomelding__marg .nanomelding__tid {
+  opacity: 1;
+}
+
+.nanomelding__tekst {
+  margin: 0;
+  font-size: var(--tekst-ui);
+  line-height: var(--linjehoyde-lesing);
+  color: var(--blekk);
+  overflow-wrap: anywhere;
+}
+
+.nanotekst__lenke {
+  color: var(--nano-tone);
+  text-decoration: underline;
+  text-decoration-thickness: var(--kant);
+  text-underline-offset: 0.18em;
+}
+
+.nanotekst__lenke:hover {
+  text-decoration-thickness: var(--kant-tykk);
+}
+
+/* En lenke til et sted i Nanomol står med navnet på stedet og ikonet foran. */
+.nanotekst__lenke[data-intern] {
+  font-weight: var(--vekt-medium);
+}
+
+.nanotekst__lenkeikon {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-inline-end: var(--rom-1);
+  vertical-align: -0.18em;
+}
+
+/* Sitatet over et svar: én linje, og en knapp til meldingen det svares på. */
+.nanosvar {
+  display: flex;
+  align-items: baseline;
+  gap: var(--rom-2);
+  max-width: 100%;
+  margin: var(--rom-1) 0;
+  padding: 0 0 0 var(--rom-3);
+  font: inherit;
+  font-size: var(--tekst-liten);
+  line-height: var(--linjehoyde-ui);
+  color: var(--blekk-dempet);
+  text-align: start;
+  background: none;
+  border: 0;
+  border-inline-start: var(--kant-tykk) solid var(--linje-sterk);
+  border-radius: 0;
+  cursor: pointer;
+  transition:
+    color var(--fart-rask) var(--kurve),
+    border-color var(--fart-rask) var(--kurve);
+}
+
+.nanosvar:hover {
+  color: var(--blekk);
+  border-inline-start-color: var(--nano-tone);
+}
+
+.nanosvar__pil,
+.nanosvar__navn {
+  flex: none;
+}
+
+.nanosvar__navn {
+  font-weight: var(--vekt-halvfet);
+  color: var(--blekk);
+}
+
+.nanosvar__tekst {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Reaksjonene ------------------------------------------------------------- */
+.nanoreaksjoner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-1);
+  margin: var(--rom-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nanoreaksjon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  min-height: 1.625rem;
+  padding: 0 var(--rom-3) 0 var(--rom-2);
+  font: inherit;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  font-variant-numeric: tabular-nums;
+  color: var(--blekk-dempet);
+  background: var(--flate-hevet);
+  border: var(--kant) solid transparent;
+  border-radius: var(--runding-pille);
+  cursor: pointer;
+  transition:
+    background-color var(--fart-rask) var(--kurve),
+    border-color var(--fart-rask) var(--kurve);
+}
+
+.nanoreaksjon:hover {
+  border-color: var(--linje-kontroll);
+}
+
+/* Den innloggedes egen: samtalens farge. */
+.nanoreaksjon[aria-pressed='true'] {
+  color: var(--nano-tone);
+  background: var(--nano-tone-flate);
+  border-color: var(--nano-tone);
+}
+
+.nanoreaksjon:focus-visible {
+  border-radius: var(--runding-pille);
+}
+
+.nanoreaksjon__tegn {
+  font-size: var(--tekst-ui);
+  line-height: var(--linjehoyde-tett);
+}
+
+/* Hvem som har reagert, skrevet ut når raden er valgt (trykk eller tastatur). */
+.nanomelding__hvem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+  margin: var(--rom-2) 0 0;
+  padding: 0;
+  font-size: var(--tekst-liten);
+  line-height: var(--linjehoyde-ui);
+  color: var(--blekk-dempet);
+  list-style: none;
+}
+
+/* --- Handlingene på en melding ------------------------------------------------
+   Ikke fast ved hver melding: de står i øvre høyre hjørne av raden pekeren er
+   over eller som har fokus, og under meldingen når den er trykket på. */
+.nanohandlinger {
+  position: absolute;
+  /* Over raden, så navnet og klokkeslettet på meldingen ikke dekkes. */
+  inset-block-start: calc(-1 * var(--rom-8));
+  inset-inline-end: var(--rom-3);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: var(--rom-1);
+  background: var(--flate);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-pille);
+}
+
+.nanohandlinger__tegnrad,
+.nanohandlinger__valg {
+  display: flex;
+  align-items: center;
+}
+
+/* Navnet på handlingen står ved ikonet bare på berøringsskjerm (under). */
+.nanohandlinger__navn {
+  display: none;
+}
+
+.nanohandlinger__tegn {
+  display: grid;
+  place-items: center;
+  width: var(--nano-handling);
+  height: var(--nano-handling);
+  padding: 0;
+  font: inherit;
+  font-size: var(--tekst-ui);
+  line-height: var(--linjehoyde-tett);
+  background: transparent;
+  border: 0;
+  border-radius: var(--runding-pille);
+  cursor: pointer;
+  transition:
+    background-color var(--fart-rask) var(--kurve),
+    transform var(--fart-rask) var(--kurve);
+}
+
+.nanohandlinger {
+  --nano-handling: 1.875rem;
+}
+
+.nanohandlinger__tegn:hover {
+  background: var(--flate-hevet);
+  transform: scale(1.18);
+}
+
+.nanohandlinger__tegn[aria-pressed='true'] {
+  background: var(--nano-tone-flate);
+}
+
+.nanohandlinger__tegn:focus-visible,
+.nanohandlinger .ikonknapp:focus-visible {
+  border-radius: var(--runding-pille);
+}
+
+.nanohandlinger__skille {
+  align-self: stretch;
+  margin: var(--rom-1) var(--rom-1);
+  border-inline-start: var(--kant) solid var(--linje);
+}
+
+.nanohandlinger .ikonknapp {
+  width: var(--nano-handling);
+  height: var(--nano-handling);
+}
+
+/* Berøring og smale flater: handlingene står under meldingen, med store nok flater å treffe. */
+@media (pointer: coarse), (max-width: 30em) {
+  /* To rader i hele meldingens bredde: reaksjonene, så handlingene med navn. */
+  .nanohandlinger {
+    --nano-handling: var(--hoyde-trykk);
+
+    position: static;
+    grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 22rem;
+    margin-top: var(--rom-2);
+    border-radius: var(--runding-kort);
+  }
+
+  .nanohandlinger__tegnrad {
+    justify-content: space-between;
+  }
+
+  .nanohandlinger__tegn {
+    font-size: var(--tekst-lesing);
+  }
+
+  .nanohandlinger__skille {
+    margin: var(--rom-1) var(--rom-2);
+    border-inline-start: 0;
+    border-block-start: var(--kant) solid var(--linje);
+  }
+
+  .nanohandlinger__valg {
+    gap: var(--rom-1);
+  }
+
+  .nanohandlinger .ikonknapp {
+    display: inline-flex;
+    gap: var(--rom-2);
+    align-items: center;
+    width: auto;
+    padding-inline: var(--rom-3) var(--rom-4);
+    font-size: var(--tekst-etikett);
+    font-weight: var(--vekt-medium);
+    color: var(--blekk);
+  }
+
+  .nanohandlinger__navn {
+    display: inline;
+  }
+
+  .nanoreaksjon {
+    min-height: var(--hoyde-liten);
+    padding-inline: var(--rom-3) var(--rom-4);
+  }
+
+  .nanomelding[data-aktiv] .nanomelding__marg .nanomelding__tid,
+  .nanomelding__marg .nanomelding__tid {
+    opacity: 1;
+  }
+}
+
+.nanomelding__slett {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+  margin-top: var(--rom-2);
+  font-size: var(--tekst-liten);
+  color: var(--blekk);
+}
+
+/* Grunnen på én linje for seg, og valgene samlet under. */
+.nanomelding__usendt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+  margin-top: var(--rom-2);
+  font-size: var(--tekst-liten);
+  color: var(--alvorlig-blekk);
+}
+
+.nanomelding__grunn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rom-2);
+  margin: 0;
+}
+
+.nanomelding__grunn > .ikon {
+  flex: none;
+}
+
+.nanomelding__valg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+}
+
+.nanomelding__slett > p {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.nanomelding__feil,
+.nanoskriving__feil {
+  margin: var(--rom-1) 0 0;
+  font-size: var(--tekst-liten);
+  color: var(--alvorlig-blekk);
+}
+
+/* --- «N uleste» og «N nye meldinger» -----------------------------------------
+   Svever over lista, øverst og nederst, i samtalens farge. */
+.nanohopp {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  width: max-content;
+  min-height: var(--hoyde-liten);
+  margin-inline: auto;
+  padding: 0 var(--rom-5) 0 var(--rom-4);
+  font: inherit;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  font-variant-numeric: tabular-nums;
+  color: var(--paa-aksent);
+  background: var(--nano-tone);
+  border: 0;
+  border-radius: var(--runding-pille);
+  box-shadow: var(--skygge-toppmeny);
+  cursor: pointer;
+}
+
+.nanohopp--opp {
+  inset-block-start: var(--rom-2);
+}
+
+.nanohopp--ned {
+  inset-block-end: var(--rom-3);
+}
+
+/* Uten nye meldinger: bare veien ned til de nyeste, i hjørnet. */
+.nanohopp--stille {
+  inset-inline: auto var(--rom-4);
+  justify-content: center;
+  width: var(--hoyde-liten);
+  padding: 0;
+  color: var(--blekk);
+  background: var(--flate);
+  border: var(--kant) solid var(--linje);
+}
+
+.nanohopp:focus-visible {
+  border-radius: var(--runding-pille);
+}
+
+/* --- Skrivefeltet ------------------------------------------------------------- */
+.nanoskriving {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+}
+
+/* Svaret eller endringen over feltet, med krysset som avbryter. */
+.nanoskriving__over {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-3);
+  min-width: 0;
+  padding: var(--rom-1) var(--rom-1) var(--rom-1) var(--rom-4);
+  font-size: var(--tekst-liten);
+  line-height: var(--linjehoyde-ui);
+  color: var(--blekk-dempet);
+  background: var(--nano-tone-flate);
+  border-radius: var(--runding-felt);
+}
+
+.nanoskriving__hva {
+  flex: none;
+  color: var(--blekk);
+}
+
+.nanoskriving__hva > strong {
+  font-weight: var(--vekt-halvfet);
+}
+
+.nanoskriving__sitat {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nanoskriving__over .ikonknapp {
+  margin-inline-start: auto;
+}
+
+.nanoskriving__rad {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--rom-2);
+}
+
+.nanofelt {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--rom-3);
+  min-width: 0;
+  min-height: var(--hoyde-felt);
+  padding: var(--rom-2) var(--rom-5) var(--rom-2) var(--rom-2);
+  background: var(--flate-bunn);
+  border: var(--kant) solid var(--linje-kontroll);
+  border-radius: var(--runding-panel);
+  cursor: text;
+  transition:
+    border-color var(--fart-rask) var(--kurve),
+    background-color var(--fart-rask) var(--kurve);
+}
+
+.nanofelt:focus-within {
+  background: var(--flate);
+  border-color: var(--nano-tone);
+  outline: var(--kant) solid var(--nano-tone);
+}
+
+/* Samtalens ikon foran teksten: hvem meldingen går til, også mens det skrives. */
+.nanofelt__til {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--hoyde-felt) - 2 * var(--rom-2) - 2 * var(--kant));
+  height: calc(var(--hoyde-felt) - 2 * var(--rom-2) - 2 * var(--kant));
+  background: var(--nano-tone-flate);
+  border-radius: var(--runding-pille);
+}
+
+.nanofelt__skriv {
+  position: relative;
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+}
+
+.nanofelt__plassholder {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  line-height: var(--linjehoyde-lesing);
+  color: var(--blekk-dempet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.nanofelt__tekst {
+  position: relative;
+  min-height: calc(1rem * var(--linjehoyde-lesing));
+  max-height: calc(5rem * var(--linjehoyde-lesing));
+  overflow-y: auto;
+  font-size: 1rem;
+  line-height: var(--linjehoyde-lesing);
+  color: var(--blekk);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  outline: none;
+}
+
+.nanofelt__tekst p {
+  margin: 0;
+}
+
+.nanofelt__tekst a {
+  color: var(--nano-tone);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* Sendeknappen er appens hovedknapp i samtalens farge. */
+.knapp--primary.nanosend {
+  flex: none;
+  background: var(--nano-tone);
+}
+
+.knapp--primary.nanosend:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--nano-tone) 88%, var(--blekk));
+}
+
+.nanoskriving__under {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--rom-3);
+  margin: 0;
+  padding-inline: var(--rom-3);
+  font-size: var(--tekst-meta);
+  line-height: var(--linjehoyde-ui);
+  color: var(--blekk-dempet);
+}
+
+.nanoskriving__teller {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.nanoskriving__teller[data-over] {
+  font-weight: var(--vekt-halvfet);
+  color: var(--alvorlig-blekk);
+}
+
+/* --- Formateringen av det som er markert ---------------------------------------
+   Med mus over markeringen, i det øverste laget; på smal skjerm og berøring som
+   en egen rad over skrivefeltet, der nettleserens egen meny står over markeringen. */
+.nanoskriving__format:empty {
+  display: none;
+}
+
+.nanoformat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--rom-3));
+  padding: var(--rom-1);
+  color: var(--blekk);
+  background: var(--flate);
+  border: var(--kant) solid var(--linje-kontroll);
+  border-radius: var(--runding-pille);
+}
+
+.nanoformat[data-plass='over'] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-shadow: var(--skygge-toppmeny);
+  /* Usynlig til plassen er regnet ut, så den ikke blinker i hjørnet. */
+  visibility: hidden;
+}
+
+.nanoformat[data-plass='over'][data-klar] {
+  visibility: visible;
+}
+
+.nanoformat[data-plass='fast'] {
+  --nano-valg: var(--hoyde-trykk);
+  display: flex;
+  width: auto;
+  max-width: none;
+  background: var(--flate-bunn);
+  border-color: var(--linje);
+  border-radius: var(--runding-felt);
+}
+
+.nanoformat[data-plass='fast'] .nanoformat__lenke {
+  flex: 1;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.nanoformat[data-plass='fast'] .nanoformat__lenke:has(.nanoformat__feil) {
+  flex-wrap: wrap;
+}
+
+.nanoformat[data-plass='fast'] .nanoformat__adresse {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.nanoformat__knapp,
+.nanoformat__tekstknapp {
+  display: grid;
+  place-items: center;
+  min-width: var(--nano-valg, var(--hoyde-liten));
+  height: var(--nano-valg, var(--hoyde-liten));
+  padding: 0 var(--rom-3);
+  font: inherit;
+  font-size: var(--tekst-ui);
+  color: var(--blekk);
+  background: transparent;
+  border: 0;
+  border-radius: var(--runding-pille);
+  cursor: pointer;
+}
+
+.nanoformat__knapp:hover,
+.nanoformat__tekstknapp:hover {
+  background: var(--flate-hevet);
+}
+
+.nanoformat__knapp[aria-pressed='true'],
+.nanoformat__tekstknapp[aria-pressed='true'] {
+  color: var(--nano-tone, var(--aksent));
+  background: var(--nano-tone-flate, var(--aksent-flate));
+}
+
+.nanoformat__knapp:focus-visible,
+.nanoformat__tekstknapp:focus-visible {
+  border-radius: var(--runding-pille);
+}
+
+.nanoformat__knapp--fet {
+  font-weight: var(--vekt-fet);
+}
+
+.nanoformat__knapp--kursiv {
+  font-family: var(--skrift-display);
+  font-style: italic;
+  font-weight: var(--vekt-medium);
+}
+
+.nanoformat__knapp--strek {
+  text-decoration: line-through;
+}
+
+.nanoformat__tekstknapp {
+  font-size: var(--tekst-etikett);
+  font-weight: var(--vekt-halvfet);
+}
+
+.nanoformat__skille {
+  align-self: stretch;
+  margin-block: var(--rom-2);
+  border-inline-start: var(--kant) solid var(--linje);
+}
+
+.nanoformat__lenke {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-1);
+}
+
+.nanoformat__adresse {
+  width: min(16rem, 52vw);
+  height: var(--nano-valg, var(--hoyde-liten));
+  padding: 0 var(--rom-4);
+  font: inherit;
+  font-size: var(--tekst-etikett);
+  color: var(--blekk);
+  background: var(--flate-bunn);
+  border: var(--kant) solid var(--linje-kontroll);
+  border-radius: var(--runding-pille);
+}
+
+.nanoformat__adresse:focus {
+  border-color: var(--nano-tone, var(--aksent));
+  outline: none;
+}
+
+.nanoformat__adresse[aria-invalid='true'] {
+  border-color: var(--alvorlig-kant);
+}
+
+.nanoformat__feil {
+  flex-basis: 100%;
+  padding-inline: var(--rom-4);
+  font-size: var(--tekst-meta);
+  color: var(--alvorlig-blekk);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nanomelding[data-uthevet] {
+    animation: none;
+    background: var(--nano-tone-flate);
+  }
+
+  .nanohandlinger__tegn:hover {
+    transform: none;
+  }
+}

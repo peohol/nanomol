@@ -31,7 +31,14 @@ export interface Meldingstilstand {
 
 export const TOM_MELDINGSTILSTAND: Meldingstilstand = { meldinger: [], ventende: [], sisteEndring: 0, flereEldre: false }
 
-const etterNr = (a: Gruppemelding, b: Gruppemelding) => a.nr - b.nr || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+/** Det flettingen trenger av en melding; nanomeldingene (`src/nanomeldinger/tilstand.ts`) flettes med de samme reglene. */
+export interface Flettbar {
+  id: string
+  nr: number
+  endring: number
+}
+
+const etterNr = (a: Flettbar, b: Flettbar) => a.nr - b.nr || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
 /**
  * Fletter `nye` inn i `liste`. Med `fraNr` tas bare meldinger fra og med det
@@ -39,12 +46,8 @@ const etterNr = (a: Gruppemelding, b: Gruppemelding) => a.nr - b.nr || (a.id < b
  * som er hentet, ville ellers stått alene over et hull i samtalen. Den hentes
  * i riktig versjon når eldre meldinger hentes.
  */
-export function flettMeldinger(
-  liste: readonly Gruppemelding[],
-  nye: readonly Gruppemelding[],
-  fraNr: number | null = null,
-): Gruppemelding[] {
-  if (nye.length === 0) return liste as Gruppemelding[]
+export function flettMeldinger<M extends Flettbar = Gruppemelding>(liste: readonly M[], nye: readonly M[], fraNr: number | null = null): M[] {
+  if (nye.length === 0) return liste as M[]
   const kart = new Map(liste.map((m) => [m.id, m]))
   let endret = false
   for (const ny of nye) {
@@ -53,15 +56,15 @@ export function flettMeldinger(
     kart.set(ny.id, ny)
     endret = true
   }
-  return endret ? [...kart.values()].sort(etterNr) : (liste as Gruppemelding[])
+  return endret ? [...kart.values()].sort(etterNr) : (liste as M[])
 }
 
 /** De ventende som ikke er bekreftet av en melding i lista. */
-export function ubekreftede(ventende: readonly Ventende[], meldinger: readonly Gruppemelding[]): Ventende[] {
-  if (ventende.length === 0) return ventende as Ventende[]
+export function ubekreftede<V extends { klient_id: string } = Ventende>(ventende: readonly V[], meldinger: readonly { klient_id: string | null }[]): V[] {
+  if (ventende.length === 0) return ventende as V[]
   const bekreftet = new Set(meldinger.map((m) => m.klient_id).filter((id): id is string => id !== null))
   const igjen = ventende.filter((v) => !bekreftet.has(v.klient_id))
-  return igjen.length === ventende.length ? (ventende as Ventende[]) : igjen
+  return igjen.length === ventende.length ? (ventende as V[]) : igjen
 }
 
 /** Nummeret på den eldste meldingen som er hentet, eller `null` uten meldinger. */

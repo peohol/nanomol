@@ -49,7 +49,7 @@ export function Registrertmodul({ modul }: { modul: Forsidemodul }) {
  * panelets feil med «Prøv igjen», som setter det opp på nytt (koden hentes da
  * igjen, `senere`).
  */
-class Panelfeil extends Component<{ vis: (provIgjen: () => void) => ReactNode; children: ReactNode }, { feilet: boolean }> {
+export class Panelfeil extends Component<{ vis: (provIgjen: () => void) => ReactNode; children: ReactNode }, { feilet: boolean }> {
   override state = { feilet: false }
 
   static getDerivedStateFromError() {

@@ -14,6 +14,9 @@ import { feilFra, nyDatabase } from './hjelp/testdatabase'
 /** Migrasjonen som gir kontrollen rettighetene den trenger. */
 const RETTIGHETSMIGRASJON = '20261206053517'
 
+/** Jobbene som fantes da migrasjonen kom; de senere får rettigheten i sin egen migrasjon. */
+const FOR_RETTIGHETSMIGRASJONEN = LAGRINGSJOBBER.filter((jobb) => jobb.navn !== 'Nanomeldinger')
+
 /** Kjører `sporring` slik Management API kjører en skrivebeskyttet spørring. */
 const skrivebeskyttet = <T>(db: PGlite, sporring: string) =>
   db.transaction(async (tx) => {
@@ -44,7 +47,7 @@ describe('den nattlige lagringstidsjobben', () => {
     },
   )
 
-  it.each(LAGRINGSJOBBER.map((jobb) => [jobb.navn, jobb] as const))(
+  it.each(FOR_RETTIGHETSMIGRASJONEN.map((jobb) => [jobb.navn, jobb] as const))(
     '%s: uten migrasjonen nektet databasen kontrollen (feilen fra 18.11.2026)',
     async (_navn, jobb) => {
       const feil = await feilFra(() => skrivebeskyttet(forMigrasjonen, jobb.kontroll))
