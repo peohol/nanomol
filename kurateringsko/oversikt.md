@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-15T03:52:26.020Z. Stoffene sist lest fra databasen 2026-12-15T03:20:49.853Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-15T03:53:17.097Z. Stoffene sist lest fra databasen 2026-12-15T03:20:49.853Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 84 · Reservert: 2 · Venter på godkjenning: 1 · Publisert: 47 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **etosuksimid** (etosuksimid-0138), frist 2026-12-15T06:51:49.464Z
+- **etosuksimid** (etosuksimid-0138), frist 2026-12-15T06:53:17.097Z: Blindfasen: kildesoek i alle domener
 - **felbamat** (felbamat-0139), frist 2026-12-15T06:51:49.464Z
 
 ## Til gjennomgang

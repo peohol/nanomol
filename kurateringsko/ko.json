@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T03:52:26.020Z",
+  "oppdatert_kl": "2026-12-15T03:53:17.097Z",
   "malt_kl": "2026-12-15T03:20:49.853Z",
   "teller": 139,
   "stoffer": {
@@ -10811,13 +10811,13 @@
         "okt": "kurateringsko/okt/20261215-035127",
         "modus": "de_novo",
         "reservert_kl": "2026-12-15T03:51:49.464Z",
-        "fornyet_kl": "2026-12-15T03:51:49.464Z",
-        "frist_kl": "2026-12-15T06:51:49.464Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-15T03:53:17.097Z",
+        "frist_kl": "2026-12-15T06:53:17.097Z",
+        "fase": "Blindfasen: kildesoek i alle domener",
         "jobbgren": "kuratorjobb/etosuksimid-0138",
         "kurateringsgren": "kuratering/etosuksimid-0138",
         "pr": null,
-        "gren": null,
+        "gren": "b38a0089-8876-41e0-a327-c9b5d1569dc1",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -10847,6 +10847,19 @@
           "oppgave": "etosuksimid-0138",
           "okt": "kurateringsko/okt/20261215-035127",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-15T03:53:17.097Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "etosuksimid-0138",
+          "melding": "Fant kurateringsgrenen b38a0089-8876-41e0-a327-c9b5d1569dc1."
+        },
+        {
+          "kl": "2026-12-15T03:53:17.097Z",
+          "hendelse": "fornyet",
+          "oppgave": "etosuksimid-0138",
+          "okt": "kurateringsko/okt/20261215-035127",
+          "melding": "Blindfasen: kildesoek i alle domener"
         }
       ]
     },
@@ -11557,31 +11570,32 @@
     },
     "kurateringsko/okt/20261215-035127": {
       "ider": [
+        "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-1",
-        "sha256": "fb8aac563c7f8a190c71d800d4a904958b23702c0da3ef12d786fb89a8ad076b",
+        "id": "forny-1",
+        "sha256": "e2da42ac4393fad4aa99d15d1a489a0c8c60c8820644c0b1c2c521f213fee558",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "fb8aac563c7f8a190c71d800d4a904958b23702c0da3ef12d786fb89a8ad076b",
-          "handling": "reserver",
+          "foresporsel_id": "forny-1",
+          "foresporsel_sha256": "e2da42ac4393fad4aa99d15d1a489a0c8c60c8820644c0b1c2c521f213fee558",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "etosuksimid er reservert til 2026-12-15T06:51:49.464Z.",
-          "behandlet_kl": "2026-12-15T03:51:49.464Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49458336662",
+          "melding": "Reservasjonen av etosuksimid varer til 2026-12-15T06:53:17.097Z.",
+          "behandlet_kl": "2026-12-15T03:53:17.097Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49458544237",
           "oppgave": {
             "oppgave": "etosuksimid-0138",
             "stoff": "etosuksimid",
             "navn": "Etosuksimid",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-15T06:51:49.464Z",
+            "frist_kl": "2026-12-15T06:53:17.097Z",
             "jobbgren": "kuratorjobb/etosuksimid-0138",
             "kurateringsgren": "kuratering/etosuksimid-0138",
             "pr": null,
-            "gren": null,
+            "gren": "b38a0089-8876-41e0-a327-c9b5d1569dc1",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -11594,20 +11608,14 @@
               "elementer_uten_kilde": 0
             },
             "prioritet": {
-              "poeng": 470,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "13 av 13 redaksjonelle seksjoner er tomme.",
-                "Bare 0 referanser."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": "a9f11bd0640815c5ca716a450a67e708d3222a34",
-      "sist_brukt_kl": "2026-12-15T03:51:49.464Z"
+      "sist_brukt_kl": "2026-12-15T03:53:17.097Z"
     },
     "kurateringsko/okt/20261215-035131": {
       "ider": [

@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-15T03:52:26.020Z",
+  "oppdatert_kl": "2026-12-15T03:53:17.097Z",
   "malt_kl": "2026-12-15T03:20:49.853Z",
   "antall": {
     "klar": 84,
@@ -17,8 +17,8 @@
       "stoff": "etosuksimid",
       "oppgave": "etosuksimid-0138",
       "okt": "kurateringsko/okt/20261215-035127",
-      "frist_kl": "2026-12-15T06:51:49.464Z",
-      "fase": null
+      "frist_kl": "2026-12-15T06:53:17.097Z",
+      "fase": "Blindfasen: kildesoek i alle domener"
     },
     {
       "stoff": "felbamat",
