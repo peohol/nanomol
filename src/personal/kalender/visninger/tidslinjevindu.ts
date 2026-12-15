@@ -7,7 +7,9 @@
  * uansett bredden på skjermen, helgen og zoomen. Det nye vinduet vises først
  * når månedene det trenger, er hentet; månedene rundt hentes på forhånd, så
  * det sjelden må ventes. Når vinduet flyttes, holder tidslinjen dagen som sto
- * ved venstre kant, på samme sted (`Tidslinje.tsx`), så det ikke synes.
+ * ved venstre kant, på samme sted (`Tidslinje.tsx`), så det ikke synes. Må
+ * det likevel ventes, sier `laster` hvor, og tidslinjen viser venteindikatoren
+ * ved den kanten (#974).
  *
  * Mens håndtaket i rullefeltet dras, står vinduet stille (`useRullefeltdrag`,
  * #949): nettleseren setter da rullingen etter hvor pekeren står i feltet, så
@@ -117,15 +119,24 @@ export function useRullefeltdrag(ramme: RefObject<HTMLElement>) {
 const VENT_MS = 300
 
 /**
+ * Et nytt vindu som venter på at månedene det trenger, hentes: i hvilken retning det ligger (-1 bakover, 1 fremover),
+ * og om det er et hopp til en dato utenfor vinduet (`hopp`) eller rullingen som har nådd en ende.
+ */
+export interface Vinduslasting {
+  retning: 1 | -1
+  hopp: boolean
+}
+
+/**
  * Vinduet tidslinjen viser (`vist`, null til det første er hentet) og det som skal hentes. Et nytt vindu ønskes når
  * tidslinjen melder at det synlige nærmer seg en ende (`meld`, i hver bilderute mens det rulles), og når kalenderen
  * går til en dato utenfor vinduet (`dag`: hurtignavigasjonen, Forrige/Neste, I dag, en annen visning). Det ønskede
- * vinduet vises når det er hentet. `hentet` sier om et tidsrom er hentet. Uten `aktiv` (en annen visning) glemmes
- * vinduet.
+ * vinduet vises når det er hentet; imens sier `laster` hvor det ligger, så tidslinjen kan vise venteindikatoren der.
+ * `hentet` sier om et tidsrom er hentet. Uten `aktiv` (en annen visning) glemmes vinduet.
  */
 export function useTidslinjevindu(dag: IsoDate, hentet: (fra: IsoDate, til: IsoDate) => boolean, aktiv: boolean) {
   const [vist, settVist] = useState<Tidsrom | null>(null)
-  const [onsket, settOnsket] = useState<Tidsrom | null>(null)
+  const [onsket, settOnsket] = useState<(Tidsrom & { hopp?: boolean }) | null>(null)
   const [forsok, settForsok] = useState(0)
   const forrige = aktiv ? vist : null
   const sist = useRef(forrige)
@@ -135,7 +146,7 @@ export function useTidslinjevindu(dag: IsoDate, hentet: (fra: IsoDate, til: IsoD
   const [kjentDag, settKjentDag] = useState(dag)
   if (dag !== kjentDag) {
     settKjentDag(dag)
-    if (forrige && (dag < forrige.fra || dag > forrige.til)) settOnsket(tidslinjevindu(dag))
+    if (forrige && (dag < forrige.fra || dag > forrige.til)) settOnsket({ ...tidslinjevindu(dag), hopp: true })
   }
 
   const neste = (aktiv && onsket) || forrige || tidslinjevindu(dag)
@@ -151,7 +162,7 @@ export function useTidslinjevindu(dag: IsoDate, hentet: (fra: IsoDate, til: IsoD
       const t = window.setTimeout(() => settForsok((n) => n + 1), VENT_MS)
       return () => window.clearTimeout(t)
     }
-    settVist(neste)
+    settVist({ fra: neste.fra, til: neste.til })
     settOnsket(null)
   }, [aktiv, neste.fra, neste.til, klar, forsok]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -163,15 +174,20 @@ export function useTidslinjevindu(dag: IsoDate, hentet: (fra: IsoDate, til: IsoD
     settOnsket((f) => (ny === v ? f : like(f, ny) ? f : ny))
   }, [])
 
+  const venter = !!forrige && !!onsket && aktiv && !klar && !like(onsket, forrige)
+  const retning = venter && onsket!.fra > forrige!.fra ? 1 : -1
+  const hopp = venter && !!onsket!.hopp
   return useMemo(
     () => ({
       vist: forrige,
       meld,
+      /** Det nye vinduet som venter på data, eller null. */
+      laster: venter ? ({ retning, hopp } satisfies Vinduslasting) : null,
       /** Registreringene som hentes: bare vinduet første gang, så det vises raskt, deretter også månedene rundt. */
       hent: forrige ? utvidet(neste, FORHENT) : neste,
       /** Aktivitetene som hentes. */
       aktiviteter: utvidet(neste, AKTIVITETER),
     }),
-    [forrige, neste.fra, neste.til, meld], // eslint-disable-line react-hooks/exhaustive-deps
+    [forrige, neste.fra, neste.til, meld, venter, retning, hopp], // eslint-disable-line react-hooks/exhaustive-deps
   )
 }

@@ -119,8 +119,19 @@ export function useSmal(): boolean {
  * mot i dag, så den ikke kan forveksles med en merking av dagen som vises.
  * Inneholder perioden i dag, står kalenderikonet i stedet for pilen. Tastemerket (T) står ikke på smale flater.
  */
-export function TilIDag({ vist, today, onClick }: { vist: { fra: string; til: string }; today: string; onClick: () => void }) {
-  const retning = today < vist.fra ? 'forrige' : today > vist.til ? 'neste' : undefined
+export function TilIDag({
+  vist,
+  today,
+  onClick,
+  retning: gitt,
+}: {
+  vist: { fra: string; til: string }
+  today: string
+  onClick: () => void
+  /** Retningen til i dag når den ikke følger av `vist` (null: i dag synes), som i tidslinjen. */
+  retning?: 'forrige' | 'neste' | null | undefined
+}) {
+  const retning = gitt !== undefined ? (gitt ?? undefined) : today < vist.fra ? 'forrige' : today > vist.til ? 'neste' : undefined
   // Som i visningsvelgeren står ingen tastemerker på smale flater (#686).
   const smal = useSmal()
   return (
@@ -141,9 +152,12 @@ export function Periodenavigasjon({
   onIDag,
   etterTittel,
   idagFokus,
+  iDagRetning,
 }: {
   vist: { fra: string; til: string; tittel: string; under?: string | undefined }
   today: string
+  /** Retningen til i dag når den ikke følger av perioden (`TilIDag`). */
+  iDagRetning?: 'forrige' | 'neste' | null | undefined
   onBla: (retning: 1 | -1) => void
   onIDag: () => void
   etterTittel?: ReactNode
@@ -154,7 +168,7 @@ export function Periodenavigasjon({
     <div className="kal__nav">
       <KIkonknapp ikon="chev" data-retning="forrige" etikett="Forrige" aria-keyshortcuts="Alt+ArrowLeft" onClick={() => onBla(-1)} />
       <KIkonknapp ikon="chev" etikett="Neste" aria-keyshortcuts="Alt+ArrowRight" onClick={() => onBla(1)} />
-      <TilIDag vist={vist} today={today} onClick={onIDag} />
+      <TilIDag vist={vist} today={today} onClick={onIDag} retning={iDagRetning} />
       <h2 className="kal__tittel" aria-live="polite" tabIndex={-1} data-idag-fokus={idagFokus ? '' : undefined}>
         {vist.tittel}
         {vist.under ? <small>{vist.under}</small> : null}

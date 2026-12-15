@@ -22,6 +22,12 @@
  *   tidslinjen panoreres til høyre forbi mange piller (#943);
  * - TL8 rullefeltet dras bakover og fremover forbi enden av det tegnede uten
  *   hopp: tidslinjen går bare så langt pekeren drar (#949);
+ * - TL9 «I dag» ruller dagen i dag til midten av det som synes, både fra et
+ *   annet år og fra en dato i det samme vinduet, og «I dag» peker ikke lenger
+ *   noen vei (#974);
+ * - TL10 når rullingen når enden av det tegnede før månedene bak den er
+ *   hentet, står venteindikatoren ved den kanten til de kommer, og et hopp
+ *   viser den med en gang på siden det hoppes mot (#974);
  * - TL6 ingen feil i konsollen.
  *
  * Periodegestene over årsskiftet står i `personalgenerelleperiodergester.ts`
@@ -452,6 +458,115 @@ try {
       ender.push(etter.dato)
     }
     krev(ender[1]! < ender[0]!, `kom ikke lenger bakover etter at feltet var sluppet: ${ender[0]} → ${ender[1]}`)
+    await side.close()
+    qa.side = admin
+    return ut.join('; ')
+  })
+
+  /** Hvor langt dagen i dag står fra midten av det som synes til høyre for navnekolonnen, og kolonnebredden, i px. */
+  const fraMidten = (side: Side) =>
+    side.evaluate((d: string) => {
+      const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+      const rr = r.getBoundingClientRect()
+      const midt = (rr.left + (Number(r.dataset.rull) || 0) + rr.left + r.clientWidth) / 2
+      const th = r.querySelector<HTMLElement>(`[data-dato-hode="${d}"]`)
+      if (!th) return null
+      const b = th.getBoundingClientRect()
+      return { avvik: Math.round(b.left + b.width / 2 - midt), bredde: Math.round(b.width) }
+    }, I_DAG)
+
+  await tpunkt('TL9 «I dag» ruller dagen i dag til midten, fra et annet år og fra det samme vinduet (#974)', async () => {
+    const ut: string[] = []
+    for (const [navn, fra] of [
+      ['annet år', `${AAR + 2}-03-01`],
+      ['samme vindu', addDays(I_DAG, 40)],
+    ] as const) {
+      await tilTidslinjen(admin, fra)
+      await admin.getByRole('button', { name: 'I dag', exact: true }).click()
+      await innen(15_000, `i dag midt i (${navn})`, async () => {
+        const m = await fraMidten(admin)
+        return !!m && Math.abs(m.avvik) <= m.bredde
+      })
+      // Den myke rullingen er ferdig og står der.
+      await vent(800)
+      const m = (await fraMidten(admin))!
+      krev(Math.abs(m.avvik) <= m.bredde, `i dag står ${m.avvik} px fra midten (${navn})`)
+      const pil = await admin.getByRole('button', { name: 'I dag', exact: true }).getAttribute('data-retning')
+      krev(!pil, `«I dag» peker ${pil} når dagen i dag synes (${navn})`)
+      await bilde(admin, `tl9-i-dag-${navn === 'annet år' ? 'fra-annet-aar' : 'samme-vindu'}`)
+      ut.push(`${navn}: ${m.avvik} px fra midten (kolonne ${m.bredde} px)`)
+    }
+    // På en smal skjerm.
+    const mobil = await nySide({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    await tilTidslinjen(mobil, addDays(I_DAG, 60))
+    await mobil.getByRole('button', { name: 'I dag', exact: true }).click()
+    await innen(15_000, 'i dag midt i (mobil)', async () => {
+      const m = await fraMidten(mobil)
+      return !!m && Math.abs(m.avvik) <= m.bredde
+    })
+    await vent(800)
+    const m = (await fraMidten(mobil))!
+    krev(Math.abs(m.avvik) <= m.bredde, `i dag står ${m.avvik} px fra midten på mobil`)
+    await bilde(mobil, 'tl9-i-dag-mobil')
+    await mobil.close()
+    ut.push(`mobil: ${m.avvik} px`)
+    return ut.join('; ')
+  })
+
+  await tpunkt('TL10 venteindikatoren ved kanten som hentes, når rullingen når enden og ved et hopp (#974)', async () => {
+    const side = await nySide({ viewport: { width: 1440, height: 900 } })
+    qa.side = side
+    await tilTidslinjen(side, I_DAG)
+    await vent(1500)
+    // Kalenderen hentes tregt herfra, så rullingen når enden av det tegnede før de neste månedene er hentet.
+    const TREG = '**/rest/v1/rpc/personal_kalender'
+    await side.route(TREG, async (rute: Side) => {
+      await vent(3000)
+      await rute.continue().catch(() => undefined)
+    })
+    const lasting = (sideNavn: 'venstre' | 'hoyre') => side.locator(`.tidslinje__lasting[data-side="${sideNavn}"] .ventefelt__tekst`)
+    const r = (await side.locator('.tidslinje__ramme').boundingBox())!
+    await side.mouse.move(r.x + r.width / 2, r.y + r.height / 2)
+    const ut: string[] = []
+    let funnet = false
+    for (let i = 0; i < 600 && !funnet; i++) {
+      await side.mouse.wheel(240, 0)
+      await vent(16)
+      if (i % 10 === 9) funnet = await lasting('hoyre').isVisible()
+    }
+    await innen(3_000, 'venteindikatoren til høyre', () => lasting('hoyre').isVisible())
+    const ved = await side.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+      return { rull: Math.round(el.scrollLeft), maks: el.scrollWidth - el.clientWidth }
+    })
+    krev(ved.rull >= ved.maks - 48, `indikatoren står før rullingen er ved enden (${ved.rull}/${ved.maks})`)
+    krev((await lasting('hoyre').innerText()).includes('Henter senere måneder'), 'feil tekst ved indikatoren')
+    await bilde(side, 'tl10-kant-hoyre')
+    for (const tema of ['dark'] as const) {
+      await side.emulateMedia({ colorScheme: tema })
+      await bilde(side, 'tl10-kant-hoyre-moerkt')
+    }
+    await side.emulateMedia({ colorScheme: 'light' })
+    // Når månedene er hentet, forsvinner den, og man kan rulle videre.
+    await innen(15_000, 'indikatoren borte', async () => (await side.locator('.tidslinje__lasting').count()) === 0)
+    const etter = await side.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+      return { rull: Math.round(el.scrollLeft), maks: el.scrollWidth - el.clientWidth }
+    })
+    krev(etter.rull < etter.maks - 48, `kan ikke rulle videre etter hentingen (${etter.rull}/${etter.maks})`)
+    ut.push(`høyre ved ${ved.rull}/${ved.maks}, så ${etter.rull}/${etter.maks}`)
+    // Et hopp langt bakover: indikatoren til venstre med en gang (etter den korte ventetiden).
+    const hopp = side.getByRole('group', { name: 'Hopp til måned' })
+    await hopp.getByRole('button', { name: /^Forrige år/ }).click()
+    await hopp.getByRole('button', { name: /^Forrige år/ }).click()
+    await hopp.getByRole('button', { name: `Gå til mars ${AAR - 1}` }).click()
+    await innen(3_000, 'venteindikatoren til venstre', () => lasting('venstre').isVisible())
+    krev((await lasting('venstre').innerText()).includes('Henter tidligere måneder'), 'feil tekst ved indikatoren til venstre')
+    await bilde(side, 'tl10-hopp-venstre')
+    await innen(15_000, `mars ${AAR - 1} ved venstre kant`, async () => (await sikt(side)).dato === `${AAR - 1}-03-01`)
+    krev((await side.locator('.tidslinje__lasting').count()) === 0, 'indikatoren står igjen etter hoppet')
+    ut.push('hopp til venstre')
+    await side.unroute(TREG)
     await side.close()
     qa.side = admin
     return ut.join('; ')
