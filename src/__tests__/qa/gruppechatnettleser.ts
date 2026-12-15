@@ -1,6 +1,6 @@
 /**
  * Nettleserkontrollen av gruppechatten (docs/p7-testplan.md, avsnitt 6,
- * N1–N10) i det lokale testmiljøet, med Supabase Realtime og bryteren slått
+ * N1–N10, og handlingsmenyen i N11–N12) i det lokale testmiljøet, med Supabase Realtime og bryteren slått
  * på i den lokale databasen mens kontrollen går. Aldri mot produksjonen:
  * `brukerside()` finnes bare lokalt.
  *
@@ -20,7 +20,7 @@ import { internAuthAdresse } from '@delt/brukernavn'
 import { PASIENTREGEL } from '@delt/pasientopplysninger'
 import { syntetiskPersonnummer } from '../hjelp/syntetiskPersonnummer'
 import { sikreAdministrator, sikreTestkonto, slaPaFunksjoner, startLokalDatabase, type Status } from './lokalmiljo'
-import { arkiverTidligereGrupper, chatabonnementer, lagAvslagsvakt, lukkChatmenyen } from './kontroll'
+import { arkiverTidligereGrupper, chatabonnementer, lagAvslagsvakt, lukkChatmenyen, menyenSynes, rullTilToppen } from './kontroll'
 import { apneTestmiljo } from './testmiljo'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -203,6 +203,7 @@ try {
     await bos.locator('.chatmelding__boble').hover()
     const meny = bos.locator('.meldingshandlinger')
     await meny.waitFor({ timeout: 5_000 })
+    krev((await menyenSynes(bos)) === 'over', 'menyen står over meldingen på PC')
     if (skjermbilder) await ada.screenshot({ path: join(skjermbilder, 'N11-meny-pc.png') })
     await meny.getByRole('button', { name: 'Reager med 👍' }).click()
     const hosBo = bo.locator('.chatmelding', { hasText: 'Syntetisk svar fra Bo' }).locator('.reaksjon', { hasText: '👍' })
@@ -224,6 +225,28 @@ try {
     await svaret.locator('.svarhenvisning').click()
     await innen(3_000, 'originalen utheves', async () => (await meldingen(ada, 'Syntetisk hei fra Ada').getAttribute('data-uthevet')) !== null)
     return `reaksjonen hos Bo etter ${tid} ms`
+  })
+
+  await punkt('N12', 'menyen synes ved den øverste meldingen på PC (#990)', { ada }, async () => {
+    const storrelse = ada.viewportSize()
+    // Lav nok til at lista rulles, så en melding kan stå helt øverst i den.
+    await ada.setViewportSize({ width: storrelse.width, height: 560 })
+    try {
+      const rad = meldingen(ada, 'Syntetisk hei fra Ada')
+      await rullTilToppen(rad)
+      await rad.locator('.chatmelding__boble').hover()
+      const meny = rad.locator('.meldingshandlinger')
+      await meny.waitFor({ timeout: 5_000 })
+      const side = await menyenSynes(rad)
+      krev(side === 'under', `menyen står under den øverste meldingen (står ${side})`)
+      if (skjermbilder) await ada.screenshot({ path: join(skjermbilder, 'N12-overst-pc.png') })
+      // Pekeren går fra meldingen til menyen uten å miste den.
+      await meny.getByRole('button', { name: 'Reager med 🎉' }).hover()
+      krev((await meny.count()) === 1, 'menyen står mens pekeren går til den')
+    } finally {
+      await ada.mouse.move(0, 0)
+      await ada.setViewportSize(storrelse)
+    }
   })
 
   await punkt('N6', 'hele flyten med tastatur', begge, async () => {
@@ -351,6 +374,14 @@ try {
     await innen(10_000, 'reaksjonen fra mobilen hos Ada', async () => (await meldingen(ada, 'Syntetisk hei fra Ada').locator('.reaksjon', { hasText: '❤️' }).count()) === 1)
     await melding.locator('.chatmelding__boble').tap()
     await innen(3_000, 'et trykk til lukker menyen', async () => (await meny.count()) === 0)
+    // Den nederste meldingen: menyen står over den, ikke under lista (#990).
+    const nederst = mobil.locator('[role=log] .chatmelding').last()
+    await nederst.locator('.chatmelding__boble').tap()
+    await nederst.locator('.meldingshandlinger').waitFor({ timeout: 5_000 })
+    const side = await menyenSynes(nederst)
+    krev(side === 'over', `menyen står over den nederste meldingen (står ${side})`)
+    if (skjermbilder) await mobil.screenshot({ path: join(skjermbilder, 'N7-mobil-nederst.png') })
+    await nederst.locator('.chatmelding__boble').tap()
   })
 
   await punkt('N3', 'Bo fjernes mens chatten står åpen', begge, async () => {

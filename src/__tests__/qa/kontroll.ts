@@ -207,3 +207,58 @@ export function lagAvslagsvakt(kjente: readonly string[] = ['P0002', '54000', '5
     },
   }
 }
+
+/**
+ * Handlingsmenyen ved meldingen står helt innenfor den delen av lista som
+ * synes, ingenting ligger over den, og pilen peker på meldingsteksten
+ * (#990). Gir siden den står på.
+ */
+export async function menyenSynes(melding: Side): Promise<string> {
+  const svar: { feil: string; side: string } = await melding.evaluate((rad: HTMLElement) => {
+    const meny = rad.querySelector<HTMLElement>('.meldingshandlinger')
+    if (!meny) return { feil: 'ingen meny ved meldingen', side: '' }
+    const m = meny.getBoundingClientRect()
+    let flate = { topp: 0, bunn: innerHeight, venstre: 0, hoyre: innerWidth }
+    for (let b = rad.parentElement; b && b !== document.documentElement; b = b.parentElement) {
+      const stil = getComputedStyle(b)
+      if (stil.overflowX === 'visible' && stil.overflowY === 'visible') continue
+      const r = b.getBoundingClientRect()
+      flate = { topp: Math.max(flate.topp, r.top), bunn: Math.min(flate.bunn, r.bottom), venstre: Math.max(flate.venstre, r.left), hoyre: Math.min(flate.hoyre, r.right) }
+    }
+    const tall = Math.round
+    if (m.top < flate.topp - 1 || m.bottom > flate.bunn + 1 || m.left < flate.venstre - 1 || m.right > flate.hoyre + 1)
+      return {
+        feil: `menyen ${tall(m.top)}–${tall(m.bottom)} × ${tall(m.left)}–${tall(m.right)} er utenfor lista ${tall(flate.topp)}–${tall(flate.bunn)} × ${tall(flate.venstre)}–${tall(flate.hoyre)}`,
+        side: '',
+      }
+    // Innenfor rundingen i hjørnene, og midt i.
+    for (const [x, y] of [
+      [m.left + 16, m.top + 16],
+      [m.right - 16, m.bottom - 16],
+      [m.left + m.width / 2, m.top + m.height / 2],
+    ] as const) {
+      if (!meny.contains(document.elementFromPoint(x, y))) return { feil: `noe ligger over menyen ved (${tall(x)}, ${tall(y)})`, side: '' }
+    }
+    // Pilen peker på meldingsteksten, som på en snakkeboble.
+    const tekst = rad.querySelector('[data-meldingstekst]')
+    const pil = Number.parseFloat(meny.style.getPropertyValue('--meny-pil'))
+    if (tekst) {
+      const omrade = document.createRange()
+      omrade.selectNodeContents(tekst)
+      const t = omrade.getBoundingClientRect()
+      const x = m.left + pil
+      if (!(x >= t.left && x <= t.right)) return { feil: `pilen (x ${tall(x)}) peker ikke på teksten (${tall(t.left)}–${tall(t.right)})`, side: '' }
+    }
+    return { feil: '', side: meny.dataset.side ?? '' }
+  })
+  krev(svar.feil === '', svar.feil)
+  return svar.side
+}
+
+/** Ruller lista så raden står helt øverst i den delen som synes. */
+export const rullTilToppen = (melding: Side): Promise<void> =>
+  melding.evaluate((rad: HTMLElement) => {
+    let liste = rad.parentElement
+    while (liste && !/(auto|scroll)/.test(getComputedStyle(liste).overflowY)) liste = liste.parentElement
+    if (liste) liste.scrollTop += rad.getBoundingClientRect().top - liste.getBoundingClientRect().top
+  })

@@ -5,9 +5,13 @@
  * skrivefeltet. Fargen er `--melding-tone` (og `--melding-tone-flate`), som
  * hver flate setter selv; uten den er det aksenten.
  *
- * Menyen står i øvre hjørne av raden den hører til (raden må ha
- * `position: relative`), og under meldingen i hele bredden på
- * berøringsskjerm og smale flater (raden er et rutenett).
+ * Menyen flyter i det øverste laget og plasseres ved raden den hører til
+ * (`useMenyplassering`), innenfor den delen av lista som synes: på PC over
+ * raden, på berøringsskjerm og smale flater under meldingen. Er det ikke
+ * plass der, står den på den andre siden. Som en snakkeboble har den en pil
+ * mot meldingsteksten (`--meny-pil`). Stilarket gir siden og justeringen
+ * (`--meny-side`, `--meny-justering`, `--meny-luft`), aldri `top` eller
+ * `left`.
  */
 
 /* Meldingen et sitat viste til, et øyeblikk i flatens farge etter hoppet. */
@@ -143,22 +147,69 @@
 }
 
 /* --- Handlingene på en melding ------------------------------------------------
-   Ikke fast ved hver melding: de står i øvre høyre hjørne av raden pekeren er
-   over eller som har fokus, og under meldingen når den er trykket på. */
+   Ikke fast ved hver melding: de står ved raden pekeren er over eller som har
+   fokus, og ved meldingen som er trykket på. */
 .meldingshandlinger {
   --melding-handling: 1.875rem;
+  --melding-pil: 0.625rem;
+  /* Over raden, så navnet og klokkeslettet ikke dekkes, i flukt med starten
+     av teksten, med luft til pilen. */
+  --meny-side: over;
+  --meny-justering: start;
+  --meny-luft: var(--rom-3);
 
-  position: absolute;
-  /* Over raden, så navnet og klokkeslettet på meldingen ikke dekkes. */
-  inset-block-start: calc(-1 * var(--rom-8));
-  inset-inline-end: var(--rom-3);
-  z-index: 1;
+  position: fixed;
+  /* Over toppmenyen der nettleseren ikke har det øverste laget. */
+  z-index: var(--lag-popover);
   display: flex;
   align-items: center;
   padding: var(--rom-1);
   background: var(--flate);
   border: var(--kant) solid var(--linje);
   border-radius: var(--runding-pille);
+  box-shadow: var(--skygge-toppmeny);
+}
+
+/* Pilen mot meldingsteksten, som på en snakkeboble: en dreid firkant i
+   menyens farge og kant, midt på kanten som vender mot raden. */
+.meldingshandlinger::after {
+  content: '';
+  position: absolute;
+  left: var(--meny-pil, 50%);
+  width: var(--melding-pil);
+  height: var(--melding-pil);
+  background: var(--flate);
+  border: 0 solid var(--linje);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.meldingshandlinger[data-side='over']::after {
+  top: calc(100% + var(--kant) / 2 - var(--melding-pil) / 2);
+  border-right-width: var(--kant);
+  border-bottom-width: var(--kant);
+}
+
+.meldingshandlinger[data-side='under']::after {
+  bottom: calc(100% + var(--kant) / 2 - var(--melding-pil) / 2);
+  border-top-width: var(--kant);
+  border-left-width: var(--kant);
+}
+
+/* Usynlig bro over luften mot raden, så pekeren går fra meldingen til menyen
+   uten å komme innom en annen melding. */
+.meldingshandlinger::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: calc(var(--meny-luft) + var(--kant));
+}
+
+.meldingshandlinger[data-side='over']::before {
+  top: 100%;
+}
+
+.meldingshandlinger[data-side='under']::before {
+  bottom: 100%;
 }
 
 .meldingshandlinger__tegnrad,
@@ -217,17 +268,16 @@
 
 /* Berøring og smale flater: handlingene står under meldingen, med store nok flater å treffe. */
 @media (pointer: coarse), (max-width: 30em) {
-  /* To rader i hele meldingens bredde: reaksjonene, så handlingene med navn. */
+  /* To rader ved meldingen: reaksjonene, så handlingene med navn. */
   .meldingshandlinger {
     --melding-handling: var(--hoyde-trykk);
+    --meny-side: under;
 
-    position: static;
-    grid-column: 1 / -1;
     flex-direction: column;
     align-items: stretch;
-    max-width: 22rem;
-    margin-top: var(--rom-2);
+    width: min(22rem, calc(100vw - 2 * var(--rom-side)));
     border-radius: var(--runding-kort);
+    box-shadow: var(--skygge-modal);
   }
 
   .meldingshandlinger__tegnrad {

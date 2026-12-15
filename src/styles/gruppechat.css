@@ -162,9 +162,10 @@
   animation: melding-uthevet 1.8s var(--kurve);
 }
 
-/* Handlingsmenyen står på siden der det er luft: over enden av raden for andres meldinger, over starten for egne. */
+/* Handlingsmenyen flukter med boblen den peker på: med starten for andres
+   meldinger, med enden for egne. */
 .chatmelding[data-egen] > .meldingshandlinger {
-  inset-inline: var(--rom-3) auto;
+  --meny-justering: slutt;
 }
 
 .chatmelding[data-egen] {

@@ -143,7 +143,7 @@ export const Nanomeldingsrad = memo(function Nanomeldingsrad({
 
         {melding.svar_til && <Svarhenvisning navn={sitatnavn ?? ''} tekst={melding.svar_til.tekst} onHopp={() => handlinger.hopp(melding.svar_til!.nr)} />}
 
-        <p className="nanomelding__tekst">
+        <p className="nanomelding__tekst" data-meldingstekst="">
           <Nanotekst tekst={melding.tekst} format={melding.format} />
           {redigert && (
             <span className="nanomelding__redigert" title={`Endret ${heleTidspunktet(melding.redigert_kl!)}`}>
