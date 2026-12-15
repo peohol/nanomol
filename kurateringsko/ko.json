@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T03:01:14.462Z",
+  "oppdatert_kl": "2026-12-15T03:02:13.901Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "teller": 137,
   "stoffer": {
@@ -11435,6 +11435,7 @@
     },
     "kurateringsko/okt/20261214-223109": {
       "ider": [
+        "reserver-3",
         "forny-5",
         "forny-4",
         "reserver-2",
@@ -11445,17 +11446,17 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-5",
-        "sha256": "5b4a1b74de7223238ed800024b15c8723ff4401f11ff6f0058affe8d28bac5ec",
+        "id": "reserver-3",
+        "sha256": "ec4d7bee1e80ac3f91807d83ef849e049cce05a3a503c2517dfb3025c841f1ef",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-5",
-          "foresporsel_sha256": "5b4a1b74de7223238ed800024b15c8723ff4401f11ff6f0058affe8d28bac5ec",
-          "handling": "forny",
+          "foresporsel_id": "reserver-3",
+          "foresporsel_sha256": "ec4d7bee1e80ac3f91807d83ef849e049cce05a3a503c2517dfb3025c841f1ef",
+          "handling": "reserver",
           "utfall": "ok",
-          "melding": "Reservasjonen av eslikarbazepin varer til 2026-12-15T06:01:14.462Z.",
-          "behandlet_kl": "2026-12-15T03:01:14.462Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49451520606",
+          "melding": "Økten har allerede reservert eslikarbazepin; fortsett med den.",
+          "behandlet_kl": "2026-12-15T03:02:13.901Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49451668236",
           "oppgave": {
             "oppgave": "eslikarbazepin-0137",
             "stoff": "eslikarbazepin",
@@ -11486,7 +11487,7 @@
         }
       },
       "besvart_commit": "26d40f99fb34d8e9c2753fb720c321fc799c3b03",
-      "sist_brukt_kl": "2026-12-15T03:01:14.462Z"
+      "sist_brukt_kl": "2026-12-15T03:02:13.901Z"
     }
   }
 }
