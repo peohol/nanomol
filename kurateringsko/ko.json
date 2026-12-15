@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T12:37:47.701Z",
+  "oppdatert_kl": "2026-12-15T13:31:32.351Z",
   "malt_kl": "2026-12-15T03:20:49.853Z",
   "teller": 139,
   "stoffer": {
@@ -10581,7 +10581,7 @@
     "brivaracetam": {
       "stoff": "brivaracetam",
       "navn": "Brivaracetam",
-      "status": "blokkert",
+      "status": "publisert",
       "modus": null,
       "prioritet": {
         "poeng": 0,
@@ -10602,14 +10602,7 @@
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-15T12:37:47.701Z",
-          "kilde": "system"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": {
         "kl": "2026-12-15T03:19:35.346168+00:00",
         "modus": "de_novo",
