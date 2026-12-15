@@ -686,6 +686,52 @@ describe('den samlede endringshistorikken (#957 §4)', () => {
     expect(within(o).getByRole('button', { name: 'Vis eldre endringer' })).toBeTruthy()
   })
 
+  it('beholder de eldre endringene som er hentet fram, når kalenderen endres: lista hentes på nytt like langt tilbake', async () => {
+    const [a, b, c, e] = blandet().rader as [Loggrad, Loggrad, Loggrad, Loggrad]
+    // Tre sider: den nyeste endringen, de to fra Ola, og den eldste.
+    t.sider = [side([e], { neste: kl('10:00:00') }), side([c, b], { neste: kl('09:00:00') }), side([a])]
+    await apne()
+    const o = vindu('Endringshistorikk')
+    await userEvent.click(within(o).getByRole('button', { name: 'Vis eldre endringer' }))
+    await ferdig()
+    expect(within(o).getByRole('status').textContent).toBe('3 endringer, hentet tilbake til 23. nov. 2026, 10:00')
+
+    // En kollega legger inn noe mens vinduet står åpent: den nye raden kommer øverst, og de eldre står.
+    const ny = rad('11:00:00', undefined, s(S.vacation), { medarbeider: 'f4', dato: FRE, aktor: 1 })
+    t.sok = []
+    t.sider = [side([ny, e], { neste: kl('10:00:00') }), side([c, b])]
+    act(() => settKlokke(++klokke))
+    await ferdig()
+    // Hentet fra grensen for det som alt var hentet, slik databasen ga den, og side for side fram til nå.
+    expect(t.sok).toEqual([
+      { kl_fra: kl('09:00:00'), kl_til: '2026-11-24T23:00:00.000Z' },
+      { kl_fra: kl('09:00:00'), kl_til: kl('10:00:00') },
+    ])
+    expect(linjer()).toHaveLength(4)
+    expect(linjer()[0]).toMatch(/^Per HansenOpprettetingen registrering → ble Ferie/)
+    expect(within(o).getByRole('status').textContent).toBe('4 endringer, hentet tilbake til 23. nov. 2026, 10:00')
+
+    // «Vis eldre endringer» fortsetter fra det samme stedet som før.
+    t.sider = [side([a])]
+    await userEvent.click(within(o).getByRole('button', { name: 'Vis eldre endringer' }))
+    await ferdig()
+    expect(t.sok.at(-1)).toEqual({ kl_fra: '2026-11-17T23:00:00.000Z', kl_til: kl('09:00:00') })
+    expect(linjer()).toHaveLength(5)
+    expect(within(o).queryByRole('button', { name: 'Vis eldre endringer' })).toBeNull()
+
+    // Alt er hentet: da hentes hele tidsrommet på nytt, også når databasen gir det i flere sider.
+    t.sok = []
+    t.sider = [side([ny, e], { neste: kl('10:00:00') }), side([c, b, a])]
+    act(() => settKlokke(++klokke))
+    await ferdig()
+    expect(t.sok).toEqual([
+      { kl_fra: '2026-11-17T23:00:00.000Z', kl_til: '2026-11-24T23:00:00.000Z' },
+      { kl_fra: '2026-11-17T23:00:00.000Z', kl_til: kl('10:00:00') },
+    ])
+    expect(linjer()).toHaveLength(5)
+    expect(within(o).queryByRole('button', { name: 'Vis eldre endringer' })).toBeNull()
+  })
+
   it('åpner historikken for registreringen fra en rad, og går tilbake med filtrene i behold', async () => {
     t.sider = [blandet()]
     await apne()
@@ -861,6 +907,62 @@ describe('den samlede endringshistorikken (#957 §4)', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Endringshistorikk' }))
       await ferdig()
       expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    })
+
+    it('lar historikken for en aktivitet stå når lista hentes på nytt, også når aktiviteten bare er blant de eldre endringene', async () => {
+      const [a, b, c, e] = blandet().rader as [Loggrad, Loggrad, Loggrad, Loggrad]
+      // Julebordet fikk et nytt navn. Begge endringene av det er eldre enn grensen for den første siden med statuser.
+      const JULEFEST = [{ ...JULEBORD[0]!, tittel: 'Julefest' }]
+      const loggen: Aktivitetsendringer = { rader: [...logg().rader, endring('r2', kl('09:40:00'), JULEBORD, JULEFEST, { aktor: ADA })], revisjoner: { r1: 7, r2: 2 } }
+      const sider = () => [side([e], { neste: kl('10:00:00') }), side([c, b, a])]
+      t.aktiviteter = true
+      t.aktivitetslogg = loggen
+      t.sider = sider()
+      await apne()
+      const o = vindu('Endringshistorikk')
+      expect(aktiviteter()).toEqual(['Fagråd'])
+      await userEvent.click(within(o).getByRole('button', { name: 'Vis eldre endringer' }))
+      await ferdig()
+      expect(aktiviteter()).toEqual(['Fagråd', 'Julefest', 'Julebord', 'Fagmøte'])
+      await userEvent.click(within(o).getByRole('button', { name: 'Vis historikk for aktiviteten Julefest' }))
+      const historikk = await screen.findByRole('dialog', { name: /^Historikk/ })
+      expect(t.loggoppslag).toEqual(['r2'])
+
+      // Noen endrer aktiviteten imens: begge sidene hentes på nytt, og historikken står åpen.
+      t.aktivitetslogg = { ...loggen, revisjoner: { r1: 7, r2: 3 } }
+      t.sider = sider()
+      t.sok = []
+      await ring()
+      expect(t.sok).toHaveLength(2)
+      expect(aktiviteter()).toEqual(['Fagråd', 'Julefest', 'Julebord', 'Fagmøte'])
+      expect(screen.getByRole('dialog', { name: /^Historikk/ })).toBe(historikk)
+
+      // En gjenoppretting derfra sendes med revisjonen aktiviteten har nå.
+      const opprettet = [...historikk.querySelectorAll<HTMLElement>('.kalenderhistorikk__liste > li')].at(-1)!
+      await userEvent.click(within(opprettet).getByRole('button', { name: /^Gjenopprett Julebord slik/ }))
+      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Gjenopprett aktiviteten?' })).getByRole('button', { name: 'Gjenopprett' }))
+      await ferdig()
+      expect(t.gjenopprettet).toEqual([{ logg: loggen.rader[1]!.id, foer: false, revisjon: 3 }])
+    })
+
+    it('glemmer aktiviteten historikken sto åpen for, når den ikke lenger er med i det som er hentet', async () => {
+      const loggen = logg()
+      const o = await apneMed(loggen)
+      await userEvent.click(within(o).getByRole('button', { name: 'Vis historikk for aktiviteten Julebord' }))
+      await screen.findByRole('dialog', { name: /^Historikk/ })
+
+      // Lesingen av julebordet faller bort: historikken lukkes, og oversikten står.
+      t.aktivitetslogg = { rader: loggen.rader.filter((r) => r.rot !== 'r2'), revisjoner: { r1: 7 } }
+      await ring()
+      expect(aktiviteter()).toEqual(['Fagråd', 'Fagmøte'])
+      expect(screen.queryByRole('dialog', { name: /^Historikk/ })).toBeNull()
+      expect(vindu('Endringshistorikk')).toBe(o)
+
+      // Kommer det med igjen senere, åpner historikken seg ikke av seg selv.
+      t.aktivitetslogg = loggen
+      await ring()
+      expect(aktiviteter()).toEqual(['Fagråd', 'Julebord', 'Fagmøte'])
+      expect(screen.queryByRole('dialog', { name: /^Historikk/ })).toBeNull()
     })
 
     it('gir grensen for en side videre som databasen ga den, med mikrosekundene, og holder hvert kall innenfor 92 døgn', async () => {

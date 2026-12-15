@@ -1914,7 +1914,7 @@ med flere føringer på det samme tidspunktet) og avvisningen av et ugyldig
 søk. `aktivitetshistorikk.test.ts` prøver hendelsene for flere aktiviteter og
 datoene og målgruppene en endring gjelder, og `historikkvinduer.test.tsx`
 radene, filtrene, «Vis historikk» med gjenopprettingen og sidegrensen i
-vinduet. Nettleserforløpet er QA AH1–AH10
+vinduet. Nettleserforløpet er QA AH1–AH11
 (`src/__tests__/qa/personalaktivitetshistorikk.ts`).
 
 `src/__tests__/personal/endringshistorikk.db.test.ts` (#957), med Sandkasse

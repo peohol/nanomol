@@ -1357,7 +1357,7 @@ tidslinjens del av #897.
 | K-HIS-4 | Gjentakende statuser gjenopprettes per forekomst, fra en dato eller i sin helhet, med regelen og unntakene de hadde; en gjentakelse uten slutt gir aldri en ubegrenset liste |
 | K-HIS-5 | En vakt som står hos en annen, tas aldri tilbake uten uttrykkelig bekreftelse, verken i klienten eller på serveren |
 | K-HIS-6 | Bare lokale administratorer og vaktplanansvarlige i fagmiljøet får historikken og gjenopprettingen; ingenting lekker mellom fagmiljøer; svarene er like med og uten fritak for den som ikke kan gi fritak |
-| K-HIS-7 | Den samlede endringshistorikken åpner med de siste sju dagene, skiller når endringen ble gjort fra datoene den gjelder, og hentes først når vinduet åpnes, sidevis gjennom indeksene; grensen mellom to sider gis videre som databasen ga den, så ingen endring mistes eller gjentas. Endringene av de felles aktivitetene står i den samme lista (A-AKT-HI-09 og A-AKT-HI-10) |
+| K-HIS-7 | Den samlede endringshistorikken åpner med de siste sju dagene, skiller når endringen ble gjort fra datoene den gjelder, og hentes først når vinduet åpnes, sidevis gjennom indeksene; grensen mellom to sider gis videre som databasen ga den, så ingen endring mistes eller gjentas. Etter en endring i kalenderen hentes oversikten på nytt like langt tilbake som den var hentet (#964). Endringene av de felles aktivitetene står i den samme lista (A-AKT-HI-09 og A-AKT-HI-10) |
 | K-HIS-8 | Raden for en gjenoppretting kan ikke endres; kontosletting nuller bare hvem som gjorde den, og raden følger loggenes oppbevaringstid |
 | K-KLA-1 | Bare planleggerne ser kladden i eksplisitte planleggerflater; Dagen i dag, Mine vakter, ordinær statistikk og varsler viser operativ plan for alle roller; ingen kladd i kollegers API-svar |
 | K-KLA-2 | En medarbeiders nye status på en dag med egen kladdevakt lagres, og kladdevakten markeres som i konflikt, teller ikke i dekningen og regnes som udekket; bare gyldige kladdevakter kan publiseres |
@@ -1727,6 +1727,9 @@ bindende detaljspesifikasjon.
   historikken for registreringen eller for aktiviteten, og tilbake fører til
   oversikten med filtrene som de sto. Ingenting hentes før et vindu åpnes;
   vinduet henter på nytt bare når kalenderen eller aktivitetene er endret.
+  Oversikten hentes da like langt tilbake som brukeren har hentet den med
+  «Vis eldre endringer» (#964): det som står på skjermen, og historikken
+  som står åpen for en aktivitet, blir stående.
   Samme vinduer på mobil (ark) og PC, i lyst og mørkt tema.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én

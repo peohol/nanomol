@@ -1788,7 +1788,11 @@ eller alt som er gjort i et tidsrom.
   endret, ellers hele aktiviteten fra den første dagen til den siste, slik
   den var og slik den ble (`endringsomrade`). «Vis historikk» i raden åpner
   historikken for aktiviteten over oversikten; en gjenoppretting derfra
-  lukker begge vinduene og står i kalenderens angreliste.
+  lukker begge vinduene og står i kalenderens angreliste. Historikken står
+  åpen mens oversikten hentes på nytt etter en endring (like langt tilbake
+  som den var hentet, #964), og gjenopprettingen sendes med revisjonen
+  aktiviteten har da. Er aktiviteten ikke lenger med i det som er hentet,
+  lukkes historikken og åpner seg ikke igjen av seg selv.
 - **Hentes ved behov.** Historikken hentes når vinduet åpnes, de slettede
   aktivitetene når lista åpnes, og endringene i oversikten når den åpnes, for
   tidsrommet den viser; ingenting av det hentes med kalenderen eller fanen
@@ -1871,5 +1875,5 @@ eller alt som er gjort i et tidsrom.
 | A-AKT-HI-06 | Statusen en aktivitet gir, kommer tilbake for dem den gjelder når aktiviteten gjenopprettes, og en egen status og «Slå av for meg» står; forhåndsvisningen sier det. Prøvd i `aktivitetshistorikk.db.test.ts`, `aktivitetshistorikk.test.ts` og QA AH4. |
 | A-AKT-HI-07 | Tilgangen: en kollega, en vaktplanansvarlig uten eierskap og en fra et annet fagmiljø får verken historikken, de slettede aktivitetene eller gjenopprettingen; merket kan ikke endres, og følger føringen når loggen ryddes. Prøvd i `aktivitetshistorikk.db.test.ts`, tilgangsmatrisen og QA AH6. |
 | A-AKT-HI-08 | Historikken fra aktivitetsvinduet i kalenderen, med gjenopprettingen i kalenderens angreliste; smal berøringsskjerm og mørkt tema uten sidelengs rulling og med trykkflater på minst 44 px. Prøvd i `aktivitetsfane.test.tsx` og QA AH5 og AH7 (`personalaktivitetshistorikk.ts`). |
-| A-AKT-HI-09 | Den samlede endringshistorikken viser endringene av aktivitetene i den samme lista som statusene, nyest først, med hva som ble endret, datoene det gjelder og hvem; filtrene «Hva», «Endring», «Utført av», «Medarbeider» og «Gjelder datoene» gjelder dem; «Vis historikk» åpner historikken for aktiviteten, og en gjenoppretting derfra lukker vinduene og står i kalenderens angreliste; sidene henger nøyaktig sammen, også for endringer i det samme millisekundet. Uten aktivitetene i fagmiljøet hentes ingenting om dem. Prøvd i `aktivitetshistorikk.test.ts`, `historikkvinduer.test.tsx`, `aktivitetshistorikk.db.test.ts` og QA AH8 og AH10. |
+| A-AKT-HI-09 | Den samlede endringshistorikken viser endringene av aktivitetene i den samme lista som statusene, nyest først, med hva som ble endret, datoene det gjelder og hvem; filtrene «Hva», «Endring», «Utført av», «Medarbeider» og «Gjelder datoene» gjelder dem; «Vis historikk» åpner historikken for aktiviteten, og en gjenoppretting derfra lukker vinduene og står i kalenderens angreliste; sidene henger nøyaktig sammen, også for endringer i det samme millisekundet. Hentes lista på nytt etter en endring, hentes den like langt tilbake som den var hentet, og historikken som står åpen for en aktivitet, blir stående (#964). Uten aktivitetene i fagmiljøet hentes ingenting om dem. Prøvd i `aktivitetshistorikk.test.ts`, `historikkvinduer.test.tsx`, `aktivitetshistorikk.db.test.ts` og QA AH8, AH10 og AH11. |
 | A-AKT-HI-10 | Tilgangen i oversikten: den lokale administratoren får føringene for alle aktivitetene; en vaktplanansvarlig og andre bare endringene av delene de eier, også etter en sletting og ikke etter en overføring fra dem; et annet fagmiljø og et fagmiljø uten aktivitetene gir ingenting (`P0002`); et søk over 92 døgn eller med ukjente felt avvises (`22023`). Prøvd i `aktivitetshistorikk.db.test.ts`, tilgangsmatrisen og QA AH9. |

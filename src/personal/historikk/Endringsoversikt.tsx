@@ -112,6 +112,8 @@ interface Tidsgrense {
   kl?: string
 }
 const somKl = (g: Tidsgrense): string => g.kl ?? new Date(g.ms).toISOString()
+/** Er grensen `a` senere enn `b`? Nøyaktig når begge står som databasen ga dem, ellers på millisekundet. */
+const erSenere = (a: Tidsgrense, b: Tidsgrense): boolean => (a.kl && b.kl ? sammenlignKl(a.kl, b.kl) > 0 : a.ms > b.ms)
 
 /** En rad i lista: en hendelse for en medarbeiders registreringer, eller for en felles aktivitet. */
 type Rad = { slag: 'registrering'; kl: string; h: Oversiktshendelse } | { slag: 'aktivitet'; kl: string; a: Oversiktsaktivitet }
@@ -160,8 +162,13 @@ export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktP
   // Bare svaret på det siste søket legges inn.
   const lopenr = useRef(0)
 
+  /**
+   * Henter fra `videre.til` (ellers fra slutten av tidsrommet) og bakover til noe er funnet. Med `ned` hentes i stedet
+   * alt ned til den grensen (`null`: til starten av tidsrommet): det som alt var hentet, hentes på nytt like langt
+   * tilbake, og «Vis eldre endringer» fortsetter derfra som før.
+   */
   const hent = useCallback(
-    async (videre?: { sider: Side[]; til: Tidsgrense }) => {
+    async (videre?: { sider: Side[]; til: Tidsgrense }, ned?: Tidsgrense | null) => {
       const nr = ++lopenr.current
       settHenter(true)
       settFeil(null)
@@ -170,11 +177,13 @@ export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktP
         let til: Tidsgrense = videre?.til ?? { ms: sok.klTil }
         const nye: Side[] = []
         const { klFra: _a, klTil: _b, ...filtre } = sok
+        const gulv: Tidsgrense = ned ?? { ms: sok.klFra }
         // Ett kall gjelder høyst 92 døgn: tomme tidsrom hoppes over, til noe er funnet eller alt er lest.
-        while (til.ms > sok.klFra) {
+        while (erSenere(til, gulv)) {
           // Grensen fra databasen ligger inntil ett millisekund etter `ms`: da begynner tidsrommet tilsvarende senere.
-          const start = Math.max(sok.klFra, til.ms + (til.kl ? 1 : 0) - LENGSTE_SOK_DOGN * DOGN_MS)
-          const tidsrom = { kl_fra: new Date(start).toISOString(), kl_til: somKl(til) }
+          const start = Math.max(gulv.ms, til.ms + (til.kl ? 1 : 0) - LENGSTE_SOK_DOGN * DOGN_MS)
+          const nederst = start === gulv.ms
+          const tidsrom = { kl_fra: nederst ? somKl(gulv) : new Date(start).toISOString(), kl_til: somKl(til) }
           const [svar, alle] = await Promise.all([
             hentEndringshistorikk(fagmiljo, { ...filtre, ...tidsrom }),
             medAktiviteter ? hentOversiktsaktiviteter(fagmiljo, tidsrom.kl_fra, tidsrom.kl_til) : INGEN_AKTIVITETSENDRINGER,
@@ -183,10 +192,12 @@ export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktP
           // Aktivitetene bare så langt tilbake som statusene er hentet: resten kommer med den neste siden.
           const aktiviteter = svar.neste ? { ...alle, rader: alle.rader.filter((r) => sammenlignKl(r.tid, svar.neste!) >= 0) } : alle
           nye.push({ statuser: svar, aktiviteter })
-          til = svar.neste ? { ms: Date.parse(svar.neste), kl: svar.neste } : { ms: start }
-          if (svar.rader.length || aktiviteter.rader.length) break
+          const forrige = til
+          til = svar.neste ? { ms: Date.parse(svar.neste), kl: svar.neste } : nederst ? gulv : { ms: start }
+          // Noe er funnet, eller grensen går ikke bakover (da ville hentingen aldri blitt ferdig).
+          if ((ned === undefined && (svar.rader.length || aktiviteter.rader.length)) || !erSenere(forrige, til)) break
         }
-        settHentet({ sider: [...sider, ...nye], neste: til.ms > sok.klFra ? til : null })
+        settHentet({ sider: [...sider, ...nye], neste: ned !== undefined ? ned : til.ms > sok.klFra ? til : null })
       } catch (e) {
         if (nr === lopenr.current) settFeil(e instanceof Error ? e.message : String(e))
       } finally {
@@ -200,8 +211,11 @@ export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktP
     settHentet(null)
     void hent()
   }, [hent])
-  // Endringer i kalenderen og av aktivitetene (også fra andre) er nye rader: det som vises, står til det nye er hentet.
-  const hentIgjen = useCallback(() => void hent(), [hent])
+  // Endringer i kalenderen og av aktivitetene (også fra andre) er nye rader: det som vises, står til det nye er hentet,
+  // like langt tilbake som før. Ellers ville de eldre endringene brukeren har hentet fram, forsvunnet for hver endring.
+  const sist = useRef(hentet)
+  sist.current = hentet
+  const hentIgjen = useCallback(() => void hent(undefined, sist.current ? sist.current.neste : undefined), [hent])
   useVedKalenderendring(hentIgjen)
   useAktivitetsklokke(medAktiviteter ? fagmiljo : null, hentIgjen)
 
@@ -255,6 +269,13 @@ export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktP
       }),
     [rader, filter, slagAv, stilling, data],
   )
+
+  // Historikken står åpen bare for en aktivitet som er med i det som er hentet. Er den ikke det (lesingen av den er
+  // falt bort, eller vinduet er hentet fram igjen etter en oppdatering av appen), glemmes valget: ellers ville
+  // historikken åpnet seg av seg selv når aktiviteten senere kom med.
+  useEffect(() => {
+    if (aktivitet && aktiviteter && !henter && !aktiviteter.revisjoner.has(aktivitet.rot)) settAktivitet(null)
+  }, [aktivitet, aktiviteter, henter, settAktivitet])
 
   const folk = useMemo(() => [...state.people].sort((a, b) => sammenlign(a.name, b.name)), [state.people])
   const filtrert = filter !== TOMT && Object.values(filter).some(Boolean)
@@ -337,7 +358,7 @@ export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktP
           {feil ? (
             <div className="kalenderhistorikk__feil" role="alert">
               <p>Endringshistorikken kunne ikke hentes. {feil}</p>
-              <Knapp variant="kant" onClick={() => void hent()}>
+              <Knapp variant="kant" onClick={hentIgjen}>
                 Prøv igjen
               </Knapp>
             </div>
