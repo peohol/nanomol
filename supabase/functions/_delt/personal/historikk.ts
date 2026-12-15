@@ -791,21 +791,24 @@ export function gjenoppretting(h: Registreringshistorikk, versjoner: readonly Ve
   const beholdt = new Set(naadatoer.filter((d) => !iMaal(d) && h.tilstand(d, iT)?.status === naa!.status));
   const fjernes = naadatoer.filter((d) => !iMaal(d) && !beholdt.has(d));
   const erstattes = annen ? naadatoer.filter(iMaal) : [];
+  /** Er to tilstander av en dag like: begge tomme, eller den samme statusen med det samme innholdet? */
+  const sammeCelle = (a: Celletilstand | undefined, b: Celletilstand | undefined): boolean => (!a && !b) || (!!a && !!b && a.status === b.status && sammeInnhold(a, b));
   /**
-   * Er den siste endringen av dagen etter versjonen registreringens egen? Det er den når handlingen endret hele
-   * registreringen og dagen var med i den (før eller etter). Ellers er dagen endret for seg: handlingen endret bare
-   * enkeltdager i registreringen (`bareEnkeltdager`), eller den gjaldt ikke registreringen.
+   * Er dagen, slik den står nå, satt for seg etter versjonen? Det er den når en handling som ga den dette innholdet,
+   * bare endret enkeltdager i registreringen (`bareEnkeltdager`) eller ikke gjaldt registreringen. Det holder at én
+   * slik handling finnes: når en gjenoppretting angres, står dagen igjen slik den ble satt for seg, selv om det er
+   * angringen, som gjelder hele registreringen, som skrev den sist.
    */
-  const egenEndring = (d: IsoDate): boolean => {
-    const etter = h.endretEtter(d, iT);
-    const sist = etter[etter.length - 1];
-    if (sist === undefined) return true;
-    const x = versjoner.findIndex((y) => y.i === sist);
-    if (x < 0 || x >= k) return false;
-    const foer = versjoner[x + 1]?.registrering ?? null;
-    const da = versjoner[x]!.registrering;
-    if (![foer, da].some((r) => r?.dager.some((y) => y.dato === d))) return false;
-    return !bareEnkeltdager(foer, da);
+  const sattForSeg = (d: IsoDate): boolean => {
+    const naacelle = h.tilstand(d, sisteI);
+    return h.endretEtter(d, iT).some((i) => {
+      if (!sammeCelle(h.tilstand(d, i), naacelle)) return false;
+      const x = versjoner.findIndex((y) => y.i === i);
+      if (x < 0 || x >= k) return true;
+      const foer = versjoner[x + 1]?.registrering ?? null;
+      const da = versjoner[x]!.registrering;
+      return ![foer, da].some((r) => r?.dager.some((y) => y.dato === d)) || bareEnkeltdager(foer, da);
+    });
   };
   /** Står dagen nå med statusen og innholdet fra versjonen? */
   const somDa = (d: IsoDate): boolean => {
@@ -816,7 +819,7 @@ export function gjenoppretting(h: Registreringshistorikk, versjoner: readonly Ve
   // også når de fortsatt er en del av registreringen. En annen status finner planen selv (`andre`).
   const forSeg = [...maaldager.keys()].filter((d) => {
     const c = h.tilstand(d, sisteI);
-    return (!c || c.status === maal!.status) && !somDa(d) && !egenEndring(d);
+    return (!c || c.status === maal!.status) && !somDa(d) && sattForSeg(d);
   });
   // Er de det eneste som skiller, er det dem som gjenopprettes: det er ikke noe annet å beholde dem i.
   const annet = !naa || annen || !!maal?.apen !== !!naa.apen || fjernes.length > 0 || [...maaldager.keys()].some((d) => !forSeg.includes(d) && !somDa(d));

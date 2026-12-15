@@ -13,6 +13,9 @@
  * - EH3 en periode som er forkortet og har fått en annen status på én dag:
  *   «bare denne dagen» eller «hele perioden», konflikten samlet med «Behold
  *   nyere registreringer» valgt, og «Erstatt».
+ * - EH3b en dag som fortsatt er med i perioden, har fått en egen merknad
+ *   etterpå: den vises som en nyere endring, står med «Behold» (også etter
+ *   Angre) og får innholdet fra tilstanden med «Erstatt».
  * - EH4 en vakt som er gått til en kollega: gjenopprettingen krever
  *   «Bekreft overtakelse».
  * - EH5 «Endringshistorikk» under filtrene: de siste sju dagene, filteret på
@@ -30,6 +33,7 @@ import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, q
 import { periodehjelp } from './personalperiodehjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
+import { datospenn, kortDato } from '@delt/personal/forlop'
 
 const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
@@ -40,7 +44,9 @@ sikrePeriodeoppsett(s, sandkasse)
 
 const k = kalenderhjelp(s, sandkasse, () => miljo.url)
 const { sql, id, boble, celle, lukkBoble, settStatus, iDb, angreNavn, angreEtter, visSomKollega, avsluttVisSom } = k
-const { dag, NAVN, rydd, dagene, registrer, tilVisning, apneBoble, nyPeriode, periodegruppe, dialog } = periodehjelp(s, sandkasse, k, adminId)
+const { I_DAG, dag, NAVN, rydd, dagene, registrer, tilVisning, apneBoble, nyPeriode, periodegruppe, dialog, velg } = periodehjelp(s, sandkasse, k, adminId)
+/** Datoene slik historikken skriver dem («4.–8. jan. 2027»), uansett når forløpet kjøres. */
+const spenn = (fra: string, til: string) => datospenn(fra, til, I_DAG)
 
 /** Historikken i Sandkasse: loggene står ellers for alltid, så de fjernes bak vernet (bare i den lokale databasen). */
 const utenVern = (q: string) => lokalSql(s, `begin; set local session_replication_role = replica; ${q}; commit;`)
@@ -82,9 +88,9 @@ async function apneHistorikk(side: Side, navn: string, dato: string, trykk: 'cli
   await historikkknapp(side)[trykk]()
   await innen(10_000, 'historikken', async () => (await rader(side).count()) > 0)
 }
-/** «Gjenopprett» på raden med teksten, og forhåndsvisningen åpen. */
-async function velgVersjon(side: Side, tekst: RegExp, trykk: 'click' | 'tap' = 'click') {
-  await rader(side).filter({ hasText: tekst }).first().getByRole('button', { name: /^Gjenopprett/ })[trykk]()
+/** «Gjenopprett» på raden med teksten (den nyeste slike, eller den eldste), og forhåndsvisningen åpen. */
+async function velgVersjon(side: Side, tekst: RegExp, trykk: 'click' | 'tap' = 'click', hvilken: 'first' | 'last' = 'first') {
+  await rader(side).filter({ hasText: tekst })[hvilken]().getByRole('button', { name: /^Gjenopprett/ })[trykk]()
   await innen(5_000, 'forhåndsvisningen', () => forhandsvisning(side).isVisible())
   // Planen regnes når kalenderen for datoene er hentet: først da står konsekvensene der.
   await innen(10_000, 'forhåndsvisningen regnet', () => forhandsvisning(side).locator('[data-gjenopprett]').isEnabled())
@@ -228,9 +234,9 @@ try {
     // Konflikten: torsdagen har fått en annen status. «Behold» er valgt.
     await innen(5_000, 'konflikten', async () => /1 dag har nyere registreringer/.test(await tekstI(forhandsvisning(admin))))
     const f = await tekstI(forhandsvisning(admin))
-    krev(/^Gjenopprett ferie 4\.–8\. jan\. 2027\?/.test(f), `tittelen sier ikke hvilken periode: ${f}`)
+    krev(f.startsWith(`Gjenopprett ferie ${spenn(man, fre)}?`), `tittelen sier ikke hvilken periode: ${f}`)
     krev((await forhandsvisning(admin).getByRole('radio', { name: /^Gjenopprett / }).count()) === 0, `omfanget spørres det om når bare ett gir mening: ${f}`)
-    krev(/Hjemmekontor/.test(f) && /7\. jan/.test(f), `konflikten sier ikke hva som står hvor: ${f}`)
+    krev(/Hjemmekontor/.test(f) && f.includes(kortDato(dag(10), I_DAG)), `konflikten sier ikke hva som står hvor: ${f}`)
     krev(await forhandsvisning(admin).getByRole('radio', { name: /^Behold nyere registreringer som unntak i perioden/ }).isChecked(), '«Behold» er ikke forhåndsvalgt')
     await bilde(admin, 'eh3-konflikt')
     const forrige = await angreNavn(admin)
@@ -248,13 +254,85 @@ try {
     await apneHistorikk(admin, NAVN.alma, dag(10))
     await velgVersjon(admin, /^Ferie /)
     const omfang = await tekstI(forhandsvisning(admin).locator('fieldset').first())
-    krev(/Gjenopprett bare denne dagen/.test(omfang) && /Gjenopprett hele perioden \(4\.–8\. jan\. 2027\)/.test(omfang), `omfangene: ${omfang}`)
+    krev(/Gjenopprett bare denne dagen/.test(omfang) && omfang.includes(`Gjenopprett hele perioden (${spenn(man, fre)})`), `omfangene: ${omfang}`)
     krev(await forhandsvisning(admin).getByRole('radio', { name: 'Gjenopprett bare denne dagen' }).isChecked(), '«bare denne dagen» er ikke forhåndsvalgt')
     await bilde(admin, 'eh3-omfang')
     await forhandsvisning(admin).getByRole('radio', { name: /hele perioden/ }).check()
     await forhandsvisning(admin).getByRole('radio', { name: 'Erstatt nyere registreringer' }).check()
     await bekreft(admin)
     await innen(10_000, 'hele perioden', async () => dagene(NAVN.alma, man, fre) === 'ferie,ferie,ferie,ferie,ferie')
+    await lukket(admin)
+    return f
+  })
+
+  await qa.punkt('EH3b en egen merknad på en dag som fortsatt er med i perioden: nyere endring, «Behold», Angre og «Erstatt»', async () => {
+    const man = dag(28)
+    const tir = dag(29)
+    const fre = dag(32)
+    const MERKNAD = 'Kan nås på telefon'
+    const hele = 'ferie,ferie,ferie,ferie,ferie'
+    await tilVisning(admin, 'u', man)
+    await nyPeriode(admin, NAVN.alma, man, fre, 'Ferie')
+    await innen(10_000, 'perioden', async () => dagene(NAVN.alma, man, fre) === hele)
+    await lukkBoble(admin).catch(() => undefined)
+    eldre()
+    // Perioden forkortes til onsdag. Etterpå får tirsdagen, som fortsatt er med, en merknad for seg.
+    await tilVisning(admin, 'u', man)
+    await apneBoble(admin, NAVN.alma, tir, 'Hele perioden')
+    await periodegruppe(admin).getByLabel('Til og med').fill(dag(30))
+    await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
+    await innen(10_000, 'forkortet', async () => dagene(NAVN.alma, man, fre) === 'ferie,ferie,ferie,,')
+    await lukkBoble(admin).catch(() => undefined)
+    eldre()
+    await tilVisning(admin, 'u', man)
+    await apneBoble(admin, NAVN.alma, tir, 'Bare denne dagen')
+    await boble(admin).getByRole('button', { name: 'Merknad', exact: true }).click()
+    await boble(admin).getByRole('textbox', { name: 'Merknad' }).fill(MERKNAD)
+    await boble(admin).getByRole('textbox', { name: 'Merknad' }).press('Enter')
+    // Dagen hører til en periode, så kalenderen spør hva som skal endres: bare denne dagen.
+    await velg(admin, 'Endre gjentakende oppføring', 'Lagre')
+    await innen(10_000, 'merknaden lagret', async () => merknadI(NAVN.alma, tir) === MERKNAD)
+    await lukkBoble(admin).catch(() => undefined)
+    eldre()
+
+    // Den første tilstanden: ferie hele uka, uten merknader. Den eldste slike raden; gjenopprettingen med «Erstatt» gir en til.
+    const forst = new RegExp(`^Ferie ${spenn(man, fre).replace(/\./g, '\\.')}(?!.*Merknad)`)
+    const konflikt = async () => {
+      await tilVisning(admin, 'u', man)
+      await apneHistorikk(admin, NAVN.alma, man)
+      await velgVersjon(admin, forst, 'click', 'last')
+      await innen(5_000, 'konflikten', async () => /1 dag har nyere registreringer/.test(await tekstI(forhandsvisning(admin))))
+      const f = await tekstI(forhandsvisning(admin))
+      krev(/Klokkeslett eller merknad endret senere/.test(f) && f.includes(kortDato(tir, I_DAG)), `merknaden på tirsdagen er ikke en nyere endring: ${f}`)
+      krev(await forhandsvisning(admin).getByRole('radio', { name: /^Behold nyere registreringer som unntak i perioden/ }).isChecked(), '«Behold» er ikke forhåndsvalgt')
+      return f
+    }
+    const f = await konflikt()
+    await bilde(admin, 'eh3b-konflikt')
+    const forrige = await angreNavn(admin)
+    await bekreft(admin)
+    await innen(10_000, 'hele perioden med merknaden på tirsdagen', async () => dagene(NAVN.alma, man, fre) === hele)
+    await lukket(admin)
+    krev(merknadI(NAVN.alma, tir) === MERKNAD, `«Behold» tok merknaden: «${merknadI(NAVN.alma, tir)}»`)
+    await bilde(admin, 'eh3b-beholdt')
+    await angreEtter(admin, forrige)
+    await innen(10_000, 'angret', async () => dagene(NAVN.alma, man, fre) === 'ferie,ferie,ferie,,' && merknadI(NAVN.alma, tir) === MERKNAD)
+    eldre()
+
+    // Etter Angre er merknaden fortsatt en nyere endring. «Erstatt» gir tirsdagen innholdet fra tilstanden.
+    await konflikt()
+    await forhandsvisning(admin).getByRole('radio', { name: 'Erstatt nyere registreringer' }).check()
+    const forrige2 = await angreNavn(admin)
+    await bekreft(admin)
+    await innen(10_000, 'hele perioden uten merknaden', async () => dagene(NAVN.alma, man, fre) === hele && merknadI(NAVN.alma, tir) === '')
+    await lukket(admin)
+    // Også etter at «Erstatt» er angret, står merknaden som en nyere endring.
+    await angreEtter(admin, forrige2)
+    await innen(10_000, 'angret igjen', async () => dagene(NAVN.alma, man, fre) === 'ferie,ferie,ferie,,' && merknadI(NAVN.alma, tir) === MERKNAD)
+    eldre()
+    await konflikt()
+    await forhandsvisning(admin).getByRole('button', { name: 'Avbryt' }).click()
+    await admin.keyboard.press('Escape')
     await lukket(admin)
     return f
   })

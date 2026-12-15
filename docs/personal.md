@@ -1252,9 +1252,11 @@ før (K-KLA-8).
   klokkeslettet og merknaden den har nå. En dag er endret for seg når
   endringen bare gjaldt enkeltdager i perioden (ikke starten, slutten,
   statusen eller alle dagene), eller ble gjort mens dagen ikke var en del av
-  den. En tom celle er ikke nødvendigvis en urørt celle: en dag som er
-  fjernet for seg, er en nyere endring. Er slike enkeltdager det eneste som
-  skiller perioden fra tilstanden som gjenopprettes, er det dem som
+  den. Det avgjørende er at dagen står slik den ble satt for seg: angres en
+  gjenoppretting, er dagen fortsatt en nyere endring neste gang den samme
+  tilstanden velges. En tom celle er ikke nødvendigvis en urørt celle: en dag
+  som er fjernet for seg, er en nyere endring. Er slike enkeltdager det eneste
+  som skiller perioden fra tilstanden som gjenopprettes, er det dem som
   gjenopprettes, og forhåndsvisningen sier hvilke. En vakt som nå står hos en
   kollega, tas bare tilbake med «Bekreft overtakelse», som ellers (A-OVT-01).
 - **Det som ikke gjenopprettes.** Administrativt vaktfritak er aldri en del av

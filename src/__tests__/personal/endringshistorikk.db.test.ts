@@ -354,6 +354,27 @@ describe('perioder (#957 §6)', () => {
       expect((await celler(man, fre)).filter((o) => o.medarbeider === A()).map((o) => [o.dato, o.status, o.tid ?? null])).toEqual(dagene.map((d) => [d, S_ID.vacation, null]))
     })
 
+    it.each(['erstatt', 'behold'] as const)('verner dagen også etter at gjenopprettingen med «%s» er angret', async (andre) => {
+      const { dagene } = await forkortetMedEndretTirsdag({ merknad: 'Fra kl. 12' })
+      const [man, tir, ons, , fre] = dagene
+      const forkortet = [`${man} ferie`, `${tir} ferie [Fra kl. 12]`, `${ons} ferie`]
+      const { f, plan, kall } = await forslag(A(), ons, 2, 'periode', { andre })
+      t.bruker = 'adminB'
+      const deler = gjenopprettingsdeler(plan!.endringer, kall.map((k) => k.endring), plan!.valg)
+      const svar = await gjenopprettPerioder(p.S, deler, f.merke)
+      expect(await dager(A(), man, fre)).toHaveLength(5)
+      await angrestegFor(p.S, plan!.endringer.map((e, i) => ({ e, valg: plan!.valg, kall: deler[i]!.endring, svar: svar[i]! })), iDag, f.merke)()
+      expect(await dager(A(), man, fre)).toEqual(forkortet)
+
+      // Den første versjonen (mandag–fredag uten merknader) velges på nytt: merknaden er fortsatt en nyere endring.
+      const { versjoner } = await historikk(A(), ons)
+      const k = versjoner.map((v) => v.registrering?.dager.length === 5).lastIndexOf(true)
+      expect(versjoner[k]!.registrering!.dager.every((d) => !d.merknad)).toBe(true)
+      const igjen = await forslag(A(), ons, k, 'periode')
+      expect(igjen.f.nyere).toEqual([tir])
+      expect(igjen.plan!.trengerValg).toEqual(['andre'])
+    })
+
     it('lar en dag som er fjernet for seg etter forkortingen, stå tom som unntak med «Behold», og fyller den med «Erstatt»', async () => {
       const [man, tir, ons, tor, fre] = uke(mandag(A()))
       await endre({ art: 'sett', medarbeider: A(), status: S_ID.vacation, fra: man, til: fre })

@@ -14,6 +14,7 @@
  * lagres, lagres ingenting, og forhåndsvisningen regnes på nytt.
  */
 import { useId, useMemo, useState } from 'react'
+import { setning } from '@delt/personal/forlop'
 import { aktuelleOmfang, flereDager, gjenoppretting, type Gjenopprettingsforslag, type Gjenopprettingsomfang, type Registrering, type Registreringshistorikk, type Versjon } from '@delt/personal/historikk'
 import { planenErUendret, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { entryAt } from '@delt/personal/rules'
@@ -310,9 +311,6 @@ function Tilstand({ def, tekst }: { def: StatusDefinition | undefined; tekst: st
     </span>
   )
 }
-
-/** Setningen med punktum til slutt, uten to når den ender på en forkortet måned («4. des.»). */
-const setning = (tekst: string) => (tekst.endsWith('.') ? tekst : `${tekst}.`)
 
 /**
  * Det gjenopprettingen gjør med dagene, slik planen har regnet det: hvilke

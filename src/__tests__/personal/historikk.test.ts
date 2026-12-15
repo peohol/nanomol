@@ -275,11 +275,12 @@ describe('hva som kan gjenopprettes (#957 §5–7 og §11)', () => {
     const forkortet = (tid: string, foer = s('ferie')) => UKE.slice(3).map((dato) => rad(tid, foer, undefined, { dato }))
     /** En annen person gir dagen en merknad. */
     const merket = (tid: string, dato: string, merknad = 'Fra kl. 12') => rad(tid, s('ferie'), s('ferie', merknad), { dato, aktor: 1 })
-    /** Dagene med nyere endringer når ferien mandag–fredag uten merknader gjenopprettes som hele perioden. */
-    const nyere = (rader: Loggrad[]) => {
+    /** Dagene med nyere endringer når ferien mandag–fredag uten merknader gjenopprettes som hele perioden (den nyeste slike versjonen, eller den eldste). */
+    const nyere = (rader: Loggrad[], eldste = false) => {
       const { h } = historikk(rader)
       const versjoner = h.versjoner(MAN)
-      const k = versjoner.findIndex((v) => v.registrering?.dager.length === 5 && v.registrering.dager.every((d) => !d.merknad))
+      const slik = (v: (typeof versjoner)[number]) => v.registrering?.dager.length === 5 && v.registrering.dager.every((d) => !d.merknad)
+      const k = eldste ? versjoner.map(slik).lastIndexOf(true) : versjoner.findIndex(slik)
       const f = gjenoppretting(h, versjoner, k, 'periode', MAN, I_DAG)
       return { nyere: f.nyere, operasjon: f.operasjon }
     }
@@ -305,6 +306,19 @@ describe('hva som kan gjenopprettes (#957 §5–7 og §11)', () => {
       // Heller ikke en enkeltdag som hele perioden senere er skrevet over.
       const over = [MAN, TIR, ONS].map((dato) => rad('11:00:00', s('ferie', dato === TIR ? 'Fra kl. 12' : undefined), s('ferie', 'Hytta'), { dato }))
       expect(nyere([...lagtInn(), ...forkortet('09:00:00'), merket('10:00:00', TIR), ...over]).nyere).toEqual([])
+    })
+
+    it('er nyere endringer også etter at en gjenoppretting er angret: dagen står igjen slik den ble satt for seg', () => {
+      const [TOR, FRE] = UKE.slice(3) as [string, string]
+      const forst = [...lagtInn(), ...forkortet('09:00:00'), merket('10:00:00', TIR)]
+      // Gjenopprettingen med «Erstatt» tok merknaden og la til torsdag og fredag; angringen satte alt tilbake.
+      const erstattet = [rad('11:00:00', s('ferie', 'Fra kl. 12'), s('ferie'), { dato: TIR }), ...[TOR, FRE].map((dato) => rad('11:00:00', undefined, s('ferie'), { dato }))]
+      const angret = [rad('12:00:00', s('ferie'), s('ferie', 'Fra kl. 12'), { dato: TIR }), ...forkortet('12:00:00')]
+      expect(nyere([...forst, ...erstattet, ...angret], true).nyere).toEqual([TIR])
+      // Med «Behold» ble dagen skrevet på nytt med det samme innholdet, av gjenopprettingen og av angringen.
+      const skrevet = (tid: string) => rad(tid, s('ferie', 'Fra kl. 12'), s('ferie', 'Fra kl. 12'), { dato: TIR })
+      const beholdt = [skrevet('11:00:00'), ...[TOR, FRE].map((dato) => rad('11:00:00', undefined, s('ferie'), { dato })), skrevet('12:00:00'), ...forkortet('12:00:00')]
+      expect(nyere([...forst, ...beholdt], true).nyere).toEqual([TIR])
     })
 
     it('er det som gjenopprettes når enkeltdagene er det eneste som skiller', () => {
