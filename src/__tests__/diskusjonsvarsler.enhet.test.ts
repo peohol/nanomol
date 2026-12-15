@@ -15,7 +15,7 @@ import { delAvAppen } from '@delt/enhetsvarsel'
 import { navneliste } from '@delt/oppramsing'
 import { kortnavn } from '@delt/profil'
 import { fortolkningsnokkel, kanoniskAdresse, lesRute } from '../domain/rute'
-import { diskusjonsoverskrift, fortolkningsemne, gruppeside, STOFFREGISTERSIDE, type Diskusjonsside } from '../diskusjoner/modell'
+import { diskusjonsoverskrift, fortolkningsemne, gruppeside, PERSONALNAVN, personalside, STOFFREGISTERSIDE, type Diskusjonsside } from '../diskusjoner/modell'
 import { syntetiskeFagsiderSql } from './hjelp/syntetiskeFagsider'
 import { avsluttMedlemskap, byggPersongalleri, leggInnTestdata, opprettMedlem, type Person, type Persongalleri, type Testdata } from './hjelp/persongalleri'
 import { nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
@@ -353,6 +353,10 @@ describe('stedet', () => {
     expect(await sted(STOFFREGISTERSIDE)).toBe(somAppen(STOFFREGISTERSIDE, 'Stoffregisteret'))
     const gruppe = (await kall('adminA', 'select public.opprett_gruppe($1, $2, $3) as g', ['Lithiumgruppen', 'Syntetisk', galleri.fagmiljo.A]))!.g as string
     expect(await sted(gruppeside(gruppe))).toBe(somAppen(gruppeside(gruppe), 'Lithiumgruppen'))
+
+    // Personal i et fagmiljø (#970).
+    const personal = personalside(galleri.fagmiljo.B)
+    expect(await sted(personal, galleri.fagmiljo.B)).toBe(somAppen(personal, PERSONALNAVN))
   })
 
   it('er det generelle når siden ikke finnes', async () => {

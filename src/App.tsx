@@ -48,6 +48,7 @@ import {
   fortolkningssidenavn,
   gruppeForSide,
   gruppesidenavn,
+  PERSONALNAVN,
 } from './diskusjoner/modell'
 import { GruppekildeProvider, useMineGrupper, type Gruppekilde } from './grupper/kilde'
 import { FavorittkildeProvider } from './favoritter/Favorittkilde'
@@ -938,10 +939,11 @@ function Arbeidsflate({
   const vist = dveler ?? stage
 
   // Diskusjonene hører til siden som står åpen: en fagside, fortolkningen
-  // av én analytt, stoffregisteret eller en gruppe den innloggede leser.
-  // Forsiden har ingen.
+  // av én analytt, stoffregisteret, en gruppe den innloggede leser, eller
+  // Personal i fagmiljøet (ett sett for alle sidene der, #970). Forsiden har
+  // ingen.
   const sidensGruppe = rute.side === 'grupper' && rute.gruppe ? grupper.grupper.find((g) => g.id === rute.gruppe) : undefined
-  const sidesDiskusjoner = diskusjonssideFor(rute)
+  const sidesDiskusjoner = diskusjonssideFor(rute, personalbytte ? null : (personal?.id ?? null))
   const diskusjonsside =
     sidesDiskusjoner && gruppeForSide(sidesDiskusjoner) && sidensGruppe?.status !== 'aktiv' ? null : sidesDiskusjoner
   const sidenavn =
@@ -958,7 +960,9 @@ function Arbeidsflate({
   // Til analytten er lest, står overskriften uten den.
   const diskusjonsemne = sidensGruppe
     ? sidensGruppe.navn
-    : rute.side === 'fortolkning'
+    : rute.side === 'personal'
+      ? PERSONALNAVN
+      : rute.side === 'fortolkning'
       ? state.analyte
         ? fortolkningsemne(state.analyte)
         : ''

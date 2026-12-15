@@ -69,8 +69,13 @@ describe('adressene i Personal (#925)', () => {
     // Den samme siden.
     expect(sidesti(dag)).toBe('personal/kalender')
     expect(sidesti(mine)).toBe('personal/mine-vakter')
-    // Bare en fagmiljø-ID, bare én, og bare etter en side.
-    for (const ugyldig of [`#/personal/kalender/dag/2026-12-01/${A}/${A}`, '#/personal/mine-vakter/sandkasse', `#/personal/kalender/dag/2026-02-30/${A}`, `#/personal/${A}`])
+    // Uten side: stedet brukeren sist var i Personal i fagmiljøet, som varslene om diskusjonene der lenker til (#970).
+    const sist: Rute = { side: 'personal', fagmiljo: A }
+    expect(lesRute(`#/personal/${A}`)).toEqual(sist)
+    expect(adresse(sist)).toBe(`#/personal/${A}`)
+    expect(sidesti(sist)).toBe('personal')
+    // Bare en fagmiljø-ID, og bare én.
+    for (const ugyldig of [`#/personal/kalender/dag/2026-12-01/${A}/${A}`, '#/personal/mine-vakter/sandkasse', `#/personal/kalender/dag/2026-02-30/${A}`, `#/personal/${A}/${A}`, '#/personal/sandkasse'])
       expect(lesRute(ugyldig)).toEqual({ side: 'ukjent', adresse: ugyldig })
   })
 

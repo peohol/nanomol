@@ -25,13 +25,18 @@ import {
   lesDiskusjonsside,
   lesDiskusjonstekster,
   lesDiskusjonstraad,
+  navnPaaSide,
+  personalForSide,
+  personalside,
   ruteForSide,
   siderekkevidde,
   sokIDiskusjoner,
+  viserSiden,
   type Diskusjon,
   type Diskusjonskategori,
   type Diskusjonsoversikt,
 } from '../diskusjoner/modell'
+import { lesRute } from '../domain/rute'
 
 const kategori = (id: string, navn: string, emoji: string, posisjon: number): Diskusjonskategori => ({ id, navn, emoji, posisjon })
 
@@ -64,6 +69,9 @@ const OVERSIKT: Diskusjonsoversikt = {
   ],
   kan_moderere: false,
 }
+
+const FAGMILJO = '3f1e2d4c-0000-4000-8000-0000000000aa'
+const ANNET = '3f1e2d4c-0000-4000-8000-0000000000bb'
 
 describe('sidene', () => {
   it('har diskusjoner på fagsidene og på fortolkningen av én analytt, ikke på forsiden eller søkesiden', () => {
@@ -133,6 +141,44 @@ describe('sidene', () => {
   })
 })
 
+describe('Personal', () => {
+  const side = personalside(FAGMILJO)
+
+  it('har ett sett diskusjoner for alle sidene i Personal, i fagmiljøet personalfunksjonene gjelder', () => {
+    expect(side).toBe(`personal:${FAGMILJO}`)
+    expect(personalForSide(side)).toBe(FAGMILJO)
+    expect(personalForSide('stoff:litium')).toBeNull()
+    for (const rute of [{ side: 'personal' }, { side: 'personal', fane: 'kalender' }, { side: 'personal', fane: 'aktiviteter' }, { side: 'personal', fane: 'regler', fagmiljo: FAGMILJO }] as const) {
+      expect(diskusjonssideFor(rute, FAGMILJO)).toBe(side)
+      // En lenke til en tråd her åpner den i menyen som står.
+      expect(viserSiden(rute, side, side)).toBe(true)
+    }
+    // Uten funksjonen, og når adressen gjelder et annet fagmiljø (tilbudet om å bytte), ingen.
+    expect(diskusjonssideFor({ side: 'personal' })).toBeNull()
+    expect(diskusjonssideFor({ side: 'personal', fane: 'kalender', fagmiljo: ANNET }, FAGMILJO)).toBeNull()
+    expect(viserSiden({ side: 'personal', fane: 'kalender', fagmiljo: ANNET }, side, side)).toBe(false)
+    expect(viserSiden({ side: 'stoff', stoff: 'litium' }, side)).toBe(false)
+    // En tråd i Personal i et annet fagmiljø enn det menyen viser, fører dit, også fra en adresse uten fagmiljø.
+    expect(viserSiden({ side: 'personal', fane: 'kalender' }, side, personalside(ANNET))).toBe(false)
+    expect(viserSiden({ side: 'personal', fane: 'kalender' }, side, null)).toBe(false)
+    expect(viserSiden({ side: 'personal', fane: 'kalender', fagmiljo: FAGMILJO }, side, null)).toBe(true)
+  })
+
+  it('leder til Personal i fagmiljøet, og heter «Personal»', () => {
+    expect(adresseForSide(side)).toBe(`#/personal/${FAGMILJO}`)
+    expect(ruteForSide(side)).toEqual({ side: 'personal', fagmiljo: FAGMILJO })
+    expect(lesRute(adresseForSide(side))).toEqual(ruteForSide(side))
+    expect(diskusjonsoverskrift(side, 'Personal')).toBe('Diskusjoner i Personal')
+    expect(navnPaaSide(diskusjonssider([], []), side)).toBe('Personal')
+  })
+
+  it('godtar bare et fagmiljø som siden', () => {
+    expect(lesDiskusjonsside(side)).toBe(side)
+    expect(lesDiskusjonsside('personal:kalender')).toBeNull()
+    expect(lesDiskusjonsside('personal:')).toBeNull()
+  })
+})
+
 describe('slettingen', () => {
   const kommentar = (forfatter_id: string | null, slettet = false) => ({ forfatter_id, slettet })
   const traadMed = (ekstra: Partial<{ forfatter_id: string | null; arkivert_kl: string | null; kommentarer: { forfatter_id: string | null; slettet: boolean }[] }> = {}) =>
@@ -164,6 +210,8 @@ describe('styringen', () => {
     expect(siderekkevidde('stoff:litium')).toBe('felles')
     expect(siderekkevidde(STOFFREGISTERSIDE)).toBe('felles')
     expect(siderekkevidde('fortolkning:li')).toBe('fortolkning')
+    // Personal i et fagmiljø er sin egen: en tråd der kan ikke flyttes noe sted.
+    expect(siderekkevidde(personalside(FAGMILJO))).toBe(`personal:${FAGMILJO}`)
   })
 })
 

@@ -167,7 +167,7 @@ vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
 vi.mock('../auth/api', () => ({ hentProfilkort: vi.fn(async () => [KARI, OLA, ADMIN]) }))
 
 const { Diskusjonsmeny } = await import('../components/diskusjoner/Diskusjonsmeny')
-const { taDiskusjon, visDiskusjon } = await import('../components/diskusjoner/diskusjonsvisning')
+const { sidenSomVises, taDiskusjon, visDiskusjon } = await import('../components/diskusjoner/diskusjonsvisning')
 
 beforeAll(() => {
   Element.prototype.scrollIntoView ??= function () {}
@@ -331,6 +331,17 @@ describe('boblen', () => {
     const valgt = document.documentElement.style.getPropertyValue('--diskusjonsbredde')
     await act(async () => svar(600))
     expect(document.documentElement.style.getPropertyValue('--diskusjonsbredde')).toBe(valgt)
+  })
+})
+
+describe('siden menyen viser', () => {
+  it('meldes så lenge menyen står, så en lenke til en tråd vet om den alt er der (#970)', async () => {
+    const { unmount, rerender } = render(<Diskusjonsmeny side="personal:3f1e2d4c-0000-4000-8000-0000000000aa" emne="Personal" sider={SIDER} />)
+    expect(sidenSomVises()).toBe('personal:3f1e2d4c-0000-4000-8000-0000000000aa')
+    rerender(<Diskusjonsmeny side="stoff:litium" emne="Litium" sider={SIDER} />)
+    expect(sidenSomVises()).toBe('stoff:litium')
+    unmount()
+    expect(sidenSomVises()).toBeNull()
   })
 })
 
