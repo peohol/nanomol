@@ -9,20 +9,18 @@ import { PRODUKSJONSADRESSER } from '@delt/identitet'
 import type { Analyttkatalog } from '../../domain/analyttkatalog'
 import { fortolkningsnokkel, lesRute } from '../../domain/rute'
 import type { Stoffregister } from '../../domain/stoffregister'
-import type { Nanomelding, Nanoreaksjon, Nanosvar } from '../../nanomeldinger/modell'
+import type { Nanomelding } from '../../nanomeldinger/modell'
 import type { Nanosamtale } from '../../nanomeldinger/tilstand'
 import { verktoyFor } from '../../verktoy/register'
 import type { Ikonnavn } from '../ikon/register'
 import { henger } from '../grupper/gruppechatvisning'
+import { SLETTET_KONTO } from '../meldinger/meldingsvisning'
 
 /** De to samtalene: fagmiljøets egen og den for hele Nanomol. */
 export type Nanofane = 'lokal' | 'nasjonal'
 
 /** Navnet på den nasjonale samtalen, i fanen og ved skrivefeltet. */
 export const HELE_NANOMOL = 'Hele Nanomol'
-
-/** Navnet en slettet konto står med. */
-export const SLETTET_KONTO = 'Slettet bruker'
 
 /** Så lenge må en melding ha stått synlig før den er lest. */
 export const LEST_ETTER_MS = 800
@@ -48,26 +46,12 @@ export function navnene(meldinger: readonly Nanomelding[], fane: Nanofane): (mel
   }
 }
 
-/** Navnet i sitatet over et svar: fornavnet, eller hele navnet når fornavnet mangler. */
-export function sitatnavn(svar: Nanosvar, meg: string): string {
-  if (!svar.forfatter) return SLETTET_KONTO
-  if (svar.forfatter.id === meg) return 'Du'
-  return svar.forfatter.first_name.trim() || visningsnavn({ ...svar.forfatter, username: '' })
-}
-
 /**
  * Meldingen står rett under den forrige fra samme avsender (`henger`), med
  * samme fagmiljø, og trenger ikke navnet på nytt.
  */
 export function hengerSammen(forrige: Nanomelding | undefined, melding: Nanomelding): boolean {
   return henger(forrige, melding) && forrige?.fagmiljo === melding.fagmiljo
-}
-
-/** Hvem som har gitt reaksjonen: «Du, Kari Nordmann og Ola Hansen». */
-export function reaksjonsnavn(reaksjon: Pick<Nanoreaksjon, 'min' | 'hvem'>): string {
-  const navn = [...(reaksjon.min ? ['Du'] : []), ...reaksjon.hvem]
-  if (navn.length <= 1) return navn[0] ?? ''
-  return `${navn.slice(0, -1).join(', ')} og ${navn.at(-1)}`
 }
 
 /** «1 ulest», «12 uleste». */

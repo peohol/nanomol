@@ -24,12 +24,10 @@ import {
   internlenke,
   navnene,
   plassholder,
-  reaksjonsnavn,
-  sitatnavn,
-  SLETTET_KONTO,
   ulesteOver,
   ulesteUnder,
 } from '../components/nanomeldinger/nanovisning'
+import { reaksjonsnavn, sitatnavn, SLETTET_KONTO } from '../components/meldinger/meldingsvisning'
 
 /**
  * Klientens del av nanomeldingene uten database og uten nettleser

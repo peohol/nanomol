@@ -40,7 +40,7 @@ const side = (meldinger: Gruppemelding[], ekstra: Partial<Chatside> = {}): Chats
   ...ekstra,
 })
 
-const ventende = (klient_id: string): Ventende => ({ klient_id, tekst: 'Syntetisk', sendt_kl: '2026-11-17T08:00:00Z', status: 'sender', feil: null })
+const ventende = (klient_id: string): Ventende => ({ klient_id, tekst: 'Syntetisk', sendt_kl: '2026-11-17T08:00:00Z', svar_til: null, status: 'sender', feil: null })
 
 const nr = (t: { meldinger: Gruppemelding[] } | Gruppemelding[]) => (Array.isArray(t) ? t : t.meldinger).map((x) => x.nr)
 

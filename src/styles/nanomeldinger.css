@@ -12,6 +12,9 @@
 .nano {
   --nano-tone: var(--aksent);
   --nano-tone-flate: var(--aksent-flate);
+  /* Handlingsmenyen, reaksjonene og sitatene (meldingshandlinger.css) i samtalens farge. */
+  --melding-tone: var(--nano-tone);
+  --melding-tone-flate: var(--nano-tone-flate);
   /* Margen til venstre for meldingene, der bildet står. */
   --nano-marg: var(--avatar-liten);
   /* Så høy blir lista i panelet før den ruller for seg. */
@@ -356,20 +359,9 @@
   border-radius: var(--runding-felt);
 }
 
-/* Meldingen et svar viste til: samtalens farge et øyeblikk. */
+/* Meldingen et svar viste til: samtalens farge et øyeblikk (`melding-uthevet`). */
 .nanomelding[data-uthevet] {
-  animation: nano-uthevet 1.8s var(--kurve);
-}
-
-@keyframes nano-uthevet {
-  0%,
-  45% {
-    background: var(--nano-tone-flate);
-  }
-
-  100% {
-    background: transparent;
-  }
+  animation: melding-uthevet 1.8s var(--kurve);
 }
 
 .nanomelding[data-venter='sender'] .nanomelding__tekst {
@@ -485,242 +477,8 @@
   vertical-align: -0.18em;
 }
 
-/* Sitatet over et svar: én linje, og en knapp til meldingen det svares på. */
-.nanosvar {
-  display: flex;
-  align-items: baseline;
-  gap: var(--rom-2);
-  max-width: 100%;
-  margin: var(--rom-1) 0;
-  padding: 0 0 0 var(--rom-3);
-  font: inherit;
-  font-size: var(--tekst-liten);
-  line-height: var(--linjehoyde-ui);
-  color: var(--blekk-dempet);
-  text-align: start;
-  background: none;
-  border: 0;
-  border-inline-start: var(--kant-tykk) solid var(--linje-sterk);
-  border-radius: 0;
-  cursor: pointer;
-  transition:
-    color var(--fart-rask) var(--kurve),
-    border-color var(--fart-rask) var(--kurve);
-}
-
-.nanosvar:hover {
-  color: var(--blekk);
-  border-inline-start-color: var(--nano-tone);
-}
-
-.nanosvar__pil,
-.nanosvar__navn {
-  flex: none;
-}
-
-.nanosvar__navn {
-  font-weight: var(--vekt-halvfet);
-  color: var(--blekk);
-}
-
-.nanosvar__tekst {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* --- Reaksjonene ------------------------------------------------------------- */
-.nanoreaksjoner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--rom-1);
-  margin: var(--rom-1) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.nanoreaksjon {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--rom-1);
-  min-height: 1.625rem;
-  padding: 0 var(--rom-3) 0 var(--rom-2);
-  font: inherit;
-  font-size: var(--tekst-liten);
-  font-weight: var(--vekt-halvfet);
-  font-variant-numeric: tabular-nums;
-  color: var(--blekk-dempet);
-  background: var(--flate-hevet);
-  border: var(--kant) solid transparent;
-  border-radius: var(--runding-pille);
-  cursor: pointer;
-  transition:
-    background-color var(--fart-rask) var(--kurve),
-    border-color var(--fart-rask) var(--kurve);
-}
-
-.nanoreaksjon:hover {
-  border-color: var(--linje-kontroll);
-}
-
-/* Den innloggedes egen: samtalens farge. */
-.nanoreaksjon[aria-pressed='true'] {
-  color: var(--nano-tone);
-  background: var(--nano-tone-flate);
-  border-color: var(--nano-tone);
-}
-
-.nanoreaksjon:focus-visible {
-  border-radius: var(--runding-pille);
-}
-
-.nanoreaksjon__tegn {
-  font-size: var(--tekst-ui);
-  line-height: var(--linjehoyde-tett);
-}
-
-/* Hvem som har reagert, skrevet ut når raden er valgt (trykk eller tastatur). */
-.nanomelding__hvem {
-  display: flex;
-  flex-direction: column;
-  gap: var(--rom-1);
-  margin: var(--rom-2) 0 0;
-  padding: 0;
-  font-size: var(--tekst-liten);
-  line-height: var(--linjehoyde-ui);
-  color: var(--blekk-dempet);
-  list-style: none;
-}
-
-/* --- Handlingene på en melding ------------------------------------------------
-   Ikke fast ved hver melding: de står i øvre høyre hjørne av raden pekeren er
-   over eller som har fokus, og under meldingen når den er trykket på. */
-.nanohandlinger {
-  position: absolute;
-  /* Over raden, så navnet og klokkeslettet på meldingen ikke dekkes. */
-  inset-block-start: calc(-1 * var(--rom-8));
-  inset-inline-end: var(--rom-3);
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  padding: var(--rom-1);
-  background: var(--flate);
-  border: var(--kant) solid var(--linje);
-  border-radius: var(--runding-pille);
-}
-
-.nanohandlinger__tegnrad,
-.nanohandlinger__valg {
-  display: flex;
-  align-items: center;
-}
-
-/* Navnet på handlingen står ved ikonet bare på berøringsskjerm (under). */
-.nanohandlinger__navn {
-  display: none;
-}
-
-.nanohandlinger__tegn {
-  display: grid;
-  place-items: center;
-  width: var(--nano-handling);
-  height: var(--nano-handling);
-  padding: 0;
-  font: inherit;
-  font-size: var(--tekst-ui);
-  line-height: var(--linjehoyde-tett);
-  background: transparent;
-  border: 0;
-  border-radius: var(--runding-pille);
-  cursor: pointer;
-  transition:
-    background-color var(--fart-rask) var(--kurve),
-    transform var(--fart-rask) var(--kurve);
-}
-
-.nanohandlinger {
-  --nano-handling: 1.875rem;
-}
-
-.nanohandlinger__tegn:hover {
-  background: var(--flate-hevet);
-  transform: scale(1.18);
-}
-
-.nanohandlinger__tegn[aria-pressed='true'] {
-  background: var(--nano-tone-flate);
-}
-
-.nanohandlinger__tegn:focus-visible,
-.nanohandlinger .ikonknapp:focus-visible {
-  border-radius: var(--runding-pille);
-}
-
-.nanohandlinger__skille {
-  align-self: stretch;
-  margin: var(--rom-1) var(--rom-1);
-  border-inline-start: var(--kant) solid var(--linje);
-}
-
-.nanohandlinger .ikonknapp {
-  width: var(--nano-handling);
-  height: var(--nano-handling);
-}
-
-/* Berøring og smale flater: handlingene står under meldingen, med store nok flater å treffe. */
+/* Berøring og smale flater: klokkeslettet i margen står alltid. */
 @media (pointer: coarse), (max-width: 30em) {
-  /* To rader i hele meldingens bredde: reaksjonene, så handlingene med navn. */
-  .nanohandlinger {
-    --nano-handling: var(--hoyde-trykk);
-
-    position: static;
-    grid-column: 1 / -1;
-    flex-direction: column;
-    align-items: stretch;
-    max-width: 22rem;
-    margin-top: var(--rom-2);
-    border-radius: var(--runding-kort);
-  }
-
-  .nanohandlinger__tegnrad {
-    justify-content: space-between;
-  }
-
-  .nanohandlinger__tegn {
-    font-size: var(--tekst-lesing);
-  }
-
-  .nanohandlinger__skille {
-    margin: var(--rom-1) var(--rom-2);
-    border-inline-start: 0;
-    border-block-start: var(--kant) solid var(--linje);
-  }
-
-  .nanohandlinger__valg {
-    gap: var(--rom-1);
-  }
-
-  .nanohandlinger .ikonknapp {
-    display: inline-flex;
-    gap: var(--rom-2);
-    align-items: center;
-    width: auto;
-    padding-inline: var(--rom-3) var(--rom-4);
-    font-size: var(--tekst-etikett);
-    font-weight: var(--vekt-medium);
-    color: var(--blekk);
-  }
-
-  .nanohandlinger__navn {
-    display: inline;
-  }
-
-  .nanoreaksjon {
-    min-height: var(--hoyde-liten);
-    padding-inline: var(--rom-3) var(--rom-4);
-  }
-
   .nanomelding[data-aktiv] .nanomelding__marg .nanomelding__tid,
   .nanomelding__marg .nanomelding__tid {
     opacity: 1;
@@ -831,40 +589,6 @@
   gap: var(--rom-2);
 }
 
-/* Svaret eller endringen over feltet, med krysset som avbryter. */
-.nanoskriving__over {
-  display: flex;
-  align-items: center;
-  gap: var(--rom-3);
-  min-width: 0;
-  padding: var(--rom-1) var(--rom-1) var(--rom-1) var(--rom-4);
-  font-size: var(--tekst-liten);
-  line-height: var(--linjehoyde-ui);
-  color: var(--blekk-dempet);
-  background: var(--nano-tone-flate);
-  border-radius: var(--runding-felt);
-}
-
-.nanoskriving__hva {
-  flex: none;
-  color: var(--blekk);
-}
-
-.nanoskriving__hva > strong {
-  font-weight: var(--vekt-halvfet);
-}
-
-.nanoskriving__sitat {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.nanoskriving__over .ikonknapp {
-  margin-inline-start: auto;
-}
 
 .nanoskriving__rad {
   display: flex;
@@ -1137,7 +861,4 @@
     background: var(--nano-tone-flate);
   }
 
-  .nanohandlinger__tegn:hover {
-    transform: none;
-  }
 }

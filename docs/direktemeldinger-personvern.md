@@ -187,8 +187,12 @@ samtaler i timen teller etter den.
 **`direktemeldinger`** — som `gruppemeldinger`: `id`, `samtale_id`, `nr`,
 `forfatter_id` (`on delete set null`), `klient_id` (unik per samtale og
 forfatter), `tekst` (null når slettet), `skrevet_kl`, `redigert_kl`,
-`slettet_kl`, `slettet_som` (`forfatter` eller `motpart`), `endring`. Ingen
-direkte tilgang.
+`slettet_kl`, `slettet_som` (`forfatter` eller `motpart`), `endring`,
+`svar_til` (#976). Ingen direkte tilgang.
+
+**`direktereaksjoner`** (#976) — (`melding_id`, `bruker_id`, `emoji`) med
+`kl`, begge `on delete cascade`. Ingen direkte tilgang. Ikke med i
+sikkerhetskopiene, som meldingene.
 
 **`direktesamtale_status`** — (`samtale_id`, `bruker_id`) → `lest_til_nr`,
 `dempet`, `skjult_til_nr`. Ingen direkte tilgang.
@@ -219,9 +223,10 @@ systemarkitektene eller administratorene noe ekstra.
 | `mine_direktesamtaler()` | Samtalene: ID, den andres profilkort (null for slettet konto), `siste_melding_kl`, antall uleste, `dempet`, `kan_skrive`. Ingen tekst, ikke de skjulte |
 | `les_direktesamtale(samtale, for_nr, antall)` | Som `les_gruppechat`, med `motpart`, `kan_skrive`, `sperre` (`null`, `selv_av`, `selv_blokkert` eller `mottaker` — den siste uten grunn) og `lesere: 2` |
 | `direktesamtale_endringer(samtale, etter, antall)` | Som `gruppechat_endringer` |
-| `send_direktemelding(samtale, klient_id, tekst)` | Vaktene: tekst og lengde (`22023`), fødselsnummer (`22023`), takten (`PT429`), så låsene og sendevilkårene (`PT409` «Kan ikke motta nye direktemeldinger.» eller egen grunn) |
+| `send_direktemelding(samtale, klient_id, tekst, svar_til default null)` | Svar se [gruppechat.md](gruppechat.md), «Reaksjoner og svar». Vaktene: tekst og lengde (`22023`), fødselsnummer (`22023`), takten (`PT429`), så låsene og sendevilkårene (`PT409` «Kan ikke motta nye direktemeldinger.» eller egen grunn) |
 | `endre_direktemelding(melding, tekst)` | Bare forfatteren, bare når det kan sendes |
 | `slett_direktemelding(melding)` | Begge deltakerne; idempotent |
+| `reager_direktemelding(melding, emoji)` | Gir eller tar bort egen reaksjon; begge deltakerne, bare når det kan sendes (`PT409`) |
 | `merk_direktesamtale_lest(samtale, til_nr)` | Flytter bare framover |
 | `demp_direktesamtale(samtale, dempet)` / `skjul_direktesamtale(samtale)` | Egen status |
 | `blokker_bruker(bruker)` / `opphev_blokkering(bruker)` / `mine_blokkeringer()` | Som beskrevet over; blokkeringslista gir profilkortene |

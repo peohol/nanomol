@@ -1,0 +1,21 @@
+{
+  "id": "20261215-081339-c3f4cd",
+  "semver": "minor",
+  "opprettet": "2026-12-15T08:13:39Z",
+  "sammendrag": "Reaksjoner og svar i chatten, med samme meny som nanomeldingene",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "hele appen",
+    "forside"
+  ],
+  "punkter": [
+    "I gruppechattene og direktemeldingene kan du nå reagere på en melding med 👍 ❤️ 😂 😮 😢 🎉 og svare på en bestemt melding, som i nanomeldingene.",
+    "Reaksjonene står under meldingen med antallet. Hvem som har reagert, ser du når du holder pekeren over, eller når du trykker på meldingen.",
+    "Et svar viser hvem og hva det svares på. Trykk på det for å gå til meldingen det svares på.",
+    "«…»-knappen ved meldingene er borte. Reaksjonene, «Svar», «Endre» og «Slett» kommer fram når du holder pekeren over en melding, og på mobil når du trykker på den.",
+    "Reaksjoner gir ingen varsler."
+  ]
+}

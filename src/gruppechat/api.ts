@@ -14,5 +14,6 @@ export const {
   sendGruppemelding,
   endreGruppemelding,
   slettGruppemelding,
+  reagerGruppemelding,
   merkGruppechatLest,
 } = lagChatapi(klient)

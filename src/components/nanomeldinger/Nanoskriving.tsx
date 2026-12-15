@@ -9,7 +9,7 @@ import { Button } from '../Button'
 import { tellertekst } from '../grupper/gruppechatvisning'
 import { Ikon } from '../ikon/Ikon'
 import type { Ikonnavn } from '../ikon/register'
-import { Ikonknapp } from '../Ikonknapp'
+import { Svarlinje } from '../meldinger/Meldingshandlinger'
 import type { Nanofelthandtak } from './Nanofelt'
 import { plassholder, synlighet, type Nanofane } from './nanovisning'
 
@@ -150,22 +150,7 @@ export const Nanoskriving = forwardRef<Nanoskrivinghandtak, NanoskrivingProps>(f
         void send()
       }}
     >
-      {(endrer || svarTil) && (
-        <div className="nanoskriving__over">
-          <span className="nanoskriving__hva">
-            {endrer ? (
-              'Redigerer meldingen'
-            ) : (
-              <>
-                <span aria-hidden="true">↪ </span>
-                Svarer <strong>{svarnavn}</strong>
-              </>
-            )}
-          </span>
-          {svarTil && <span className="nanoskriving__sitat">{svarTil.tekst}</span>}
-          <Ikonknapp ikon="close" etikett={endrer ? 'Avbryt endringen' : 'Avbryt svaret'} variant="stille" storrelse="liten" onClick={avbryt} />
-        </div>
-      )}
+      {(endrer || svarTil) && <Svarlinje navn={svarnavn} sitat={svarTil?.tekst ?? null} endrer={endrer !== null} onAvbryt={avbryt} />}
       <div ref={setFormatplass} className="nanoskriving__format" />
       <div className="nanoskriving__rad">
         <div className="nanofelt" data-tom={tom || undefined} onPointerDown={() => setVilSkrive(true)}>

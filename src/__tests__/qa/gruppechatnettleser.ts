@@ -204,18 +204,24 @@ try {
     await innen(10_000, 'flerlinjemeldingen hos Bo', async () => (await logglinjer(bo)).some((t) => t === 'Syntetisk linje 1\nSyntetisk linje 2'))
     krev(await felt.evaluate((el: HTMLElement) => el === document.activeElement), 'fokus står i skrivefeltet etter sending')
     krev((await felt.inputValue()) === '', 'skrivefeltet er tømt')
-    // Menyen på en egen melding nås med tastaturet: Shift+Tab fra feltet går bakover gjennom lista.
-    let navnet = ''
-    for (let i = 0; i < 40 && !navnet.startsWith('Handlinger for meldingen din'); i++) {
+    // Meldingene nås med tastaturet: Shift+Tab fra feltet går til den siste, og handlingsmenyen står ved den.
+    const fokusert = () => ada.evaluate(() => ({ melding: document.activeElement?.hasAttribute('data-melding') ?? false, navn: document.activeElement?.getAttribute('aria-label') ?? '' }))
+    let her = await fokusert()
+    for (let i = 0; i < 10 && !her.melding; i++) {
       await ada.keyboard.press('Shift+Tab')
-      navnet = await ada.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')
+      her = await fokusert()
     }
-    krev(navnet.startsWith('Handlinger for meldingen din'), 'menyknappen på en egen melding nås med Shift+Tab')
+    krev(her.melding, 'den siste meldingen nås med Shift+Tab')
+    await ada.locator('[data-melding][data-aktiv] .meldingshandlinger').waitFor({ timeout: 5_000 })
+    for (let i = 0; i < 15 && her.navn !== 'Endre'; i++) {
+      await ada.keyboard.press('Tab')
+      her = await fokusert()
+    }
+    krev(her.navn === 'Endre', '«Endre» i handlingsmenyen nås med Tab')
     await ada.keyboard.press('Enter')
-    await ada.getByRole('menuitem', { name: /Endre/ }).or(ada.getByRole('button', { name: /^Endre/ })).first().waitFor({ timeout: 5_000 })
+    await ada.getByRole('textbox', { name: 'Meldingen' }).waitFor({ timeout: 5_000 })
     await ada.keyboard.press('Escape')
-    const fokus: string = await ada.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName ?? '')
-    krev(fokus.startsWith('Handlinger for meldingen din'), `fokus tilbake på menyknappen etter Escape (står på «${fokus}»)`)
+    await innen(5_000, 'fokus tilbake på meldingen etter Escape', async () => (await fokusert()).melding)
   })
 
   await punkt('N9', 'tekst med et syntetisk fødselsnummer', begge, async () => {

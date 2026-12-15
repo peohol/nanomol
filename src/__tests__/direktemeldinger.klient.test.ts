@@ -153,7 +153,7 @@ describe('tekstene i samtalen', () => {
 
     const andres = slettetekster('Kari Testesen', false, true)
     expect(andres.tittel).toBe('Fjerne meldingen fra Kari Testesen?')
-    expect(`${andres.forklaring} ${andres.tekst}`).not.toMatch(/moderator/i)
+    expect(andres.tekst).not.toMatch(/moderator/i)
     expect(andres.tekst).toContain('dere begge')
     expect(slettetekster('Kari Testesen', false, false).tekst).toContain('en moderator fjernet den')
     expect(slettetekster('Meg', true, true)).toMatchObject({ meny: 'Slett', tittel: 'Slette meldingen?' })
@@ -197,9 +197,9 @@ describe('en åpen samtale følger sperren', () => {
         kan_skrive: tilstand.sperre === null,
         direkte: { motpart: { ...kari }, sperre: tilstand.sperre, dempet: false },
       }),
-      sendGruppemelding: async (g, id, t) => {
+      sendGruppemelding: async (g, id, t, s) => {
         if (tilstand.sperre) throw new Sperret('Kan ikke motta nye direktemeldinger.')
-        return avh.sendGruppemelding(g, id, t)
+        return avh.sendGruppemelding(g, id, t, s)
       },
     })
     aapen = k

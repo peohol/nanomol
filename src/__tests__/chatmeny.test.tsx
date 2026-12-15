@@ -244,8 +244,9 @@ describe('chatmenyen', () => {
     expect(within(logg).getAllByRole('heading', { level: 3 }).length).toBeGreaterThan(0)
     expect(logg.querySelectorAll('.chatmelding').length).toBe(5)
     expect(within(logg).getByRole('button', { name: 'Vis eldre meldinger' })).toBeTruthy()
-    // Egne meldinger kan endres og slettes fra menyen på meldingen.
-    expect(within(logg).getAllByRole('button', { name: /^Handlinger for meldingen/ }).length).toBeGreaterThan(0)
+    // Handlingsmenyen (reaksjoner, svar, endre, slett) står ved meldingen pekeren er over.
+    await userEvent.hover(logg.querySelector<HTMLElement>('.chatmelding__boble')!)
+    expect(within(logg).getByRole('group', { name: /^Handlinger for meldingen/ })).toBeTruthy()
     // Skrivefeltet, med utkastet som følger gruppen.
     expect(within(chat).getByRole('textbox', { name: 'Melding til Sandkassegruppen' })).toBeTruthy()
   })

@@ -19,6 +19,7 @@ import {
   merkGruppechatLest,
   sendGruppemelding,
   slettGruppemelding,
+  reagerGruppemelding,
 } from './api'
 import { lagChatkontroller, type Chatavhengigheter, type Chatkontroller } from './kontroller'
 import type { Gruppechat } from './modell'
@@ -86,6 +87,7 @@ export const useGruppechat = lagChatkrok({
   sendGruppemelding,
   endreGruppemelding,
   slettGruppemelding,
+  reagerGruppemelding,
   merkGruppechatLest,
   abonner: abonnerPaGruppechat,
   nyKlientId: () => crypto.randomUUID(),

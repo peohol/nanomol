@@ -259,8 +259,8 @@ describe('sending', () => {
     const avh = server.for(MEG)
     let gaarIkke = true
     const k = aapne_(server, MEG, {
-      sendGruppemelding: async (g: string, id: string, t: string) => {
-        const svar = await avh.sendGruppemelding(g, id, t)
+      sendGruppemelding: async (g: string, id: string, t: string, s: string | null) => {
+        const svar = await avh.sendGruppemelding(g, id, t, s)
         if (gaarIkke) {
           gaarIkke = false
           throw new Error('Kunne ikke nå serveren.')
