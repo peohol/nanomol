@@ -1233,6 +1233,41 @@ td.utenfor,
 }
 
 /*
+ * Venteindikatoren ved kanten der tidslinjen henter flere måneder (`Kantlasting` i `Tidslinje.tsx`): et smalt felt over
+ * dagene ved den kanten, under overskriftene og til høyre for navnekolonnen, som tones ut innover. Det tar ikke imot
+ * trykk. Indikatoren står midt i høyden, men aldri utenfor skjermen når rutenettet er høyere enn den.
+ */
+.tidslinje__lasting {
+  --kantlasting-bredde: 9rem;
+
+  position: absolute;
+  z-index: 3;
+  inset-block: calc(var(--kant) + var(--kantlasting-topp, 0px)) calc(var(--kant) + var(--kantlasting-bunn, 0px));
+  inline-size: var(--kantlasting-bredde);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.tidslinje__lasting[data-side='venstre'] {
+  inset-inline-start: calc(var(--kant) + var(--kantlasting-navn, 0px));
+  background: linear-gradient(to right, var(--flate) 55%, transparent);
+}
+
+.tidslinje__lasting[data-side='hoyre'] {
+  inset-inline-end: var(--kant);
+  background: linear-gradient(to left, var(--flate) 55%, transparent);
+}
+
+.tidslinje__lastefelt {
+  position: sticky;
+  inset-block: var(--rom-6);
+  min-block-size: 0;
+  padding-inline: var(--rom-2);
+}
+
+/*
  * Visningsområdet (#859, `tidslinjeskala.tsx`): radhøyden og kolonnebredden er faktorer av standardcellen, satt på
  * rammen. Bare radene for aktiviteter og medarbeidere blir høyere (`--kal-tidslinje-rad`); tidsradene øverst beholder
  * høyden og står fast når rutenettet ruller loddrett. Dagene blir bredere med zoomen (`--kal-tidslinje-kol`).

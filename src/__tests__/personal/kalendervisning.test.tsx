@@ -705,6 +705,95 @@ describe('tidslinjen (#894)', () => {
     }
   })
 
+  it('#974: vinduet sier hvor det venter på data, og om det er et hopp', () => {
+    let hentet = false
+    const v = renderHook(({ dag }) => useTidslinjevindu(dag, (fra, til) => hentet || (fra >= '2026-09-01' && til <= '2027-06-30'), true), { initialProps: { dag: '2026-12-29' as IsoDate } })
+    expect(v.result.current.laster).toBeNull()
+    // Det synlige nær slutten: et nytt vindu fremover som ikke er hentet ennå.
+    act(() => v.result.current.meld({ fra: '2027-03-01', til: '2027-05-01' }))
+    expect(v.result.current.laster).toEqual({ retning: 1, hopp: false })
+    // Et hopp til en dato langt bak.
+    v.rerender({ dag: '2025-03-03' })
+    expect(v.result.current.laster).toEqual({ retning: -1, hopp: true })
+    // Når det er hentet, vises det, og ingenting venter.
+    hentet = true
+    v.rerender({ dag: '2025-03-03' })
+    expect(v.result.current.laster).toBeNull()
+    expect(v.result.current.vist).toEqual(tidslinjevindu('2025-03-03'))
+  })
+
+  it('#974: venteindikatoren står ved kanten som hentes, når rullingen står der eller ved et hopp', () => {
+    const { ctx } = oppsett()
+    const p = ar()
+    // Det er mer å rulle til høyre, og rullingen står ved venstre ende (jsdom ruller ikke).
+    const bredde = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(5000)
+    const synlig = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000)
+    try {
+      const vis = (laster: { retning: 1 | -1; hopp: boolean } | null) => (
+        <Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} laster={laster} />
+      )
+      const { rerender } = render(vis(null))
+      const lasting = () => document.querySelector<HTMLElement>('.tidslinje__lasting')
+      expect(lasting()).toBeNull()
+      // Henter bakover og står ved venstre ende: indikatoren til venstre, som et statusområde.
+      rerender(vis({ retning: -1, hopp: false }))
+      expect(lasting()?.dataset.side).toBe('venstre')
+      expect(lasting()?.querySelector('[role="status"]')).not.toBeNull()
+      // Henter fremover, men rullingen står ikke ved høyre ende: ingenting ennå.
+      rerender(vis({ retning: 1, hopp: false }))
+      expect(lasting()).toBeNull()
+      // Et hopp viser den med en gang, på siden det hoppes mot.
+      rerender(vis({ retning: 1, hopp: true }))
+      expect(lasting()?.dataset.side).toBe('hoyre')
+      rerender(vis(null))
+      expect(lasting()).toBeNull()
+    } finally {
+      bredde.mockRestore()
+      synlig.mockRestore()
+    }
+  })
+
+  it('#974: «I dag» ruller dagen i dag til midten av det som synes, andre datoer til venstre kant', () => {
+    const { ctx } = oppsett()
+    const p = ar()
+    const rullet: ScrollToOptions[] = []
+    const forrige = Element.prototype.scrollTo
+    // Dagene står 30 px brede etter hverandre fra rammens venstre kant, og rammen viser 1000 px.
+    const rekt = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const d = (this as HTMLElement).dataset?.datoHode
+      const i = d ? (Date.parse(d) - Date.parse(p.fra)) / 86_400_000 : 0
+      return { left: i * 30, right: i * 30 + 30, width: d ? 30 : 1000, top: 0, bottom: 0, height: 0, x: i * 30, y: 0, toJSON: () => ({}) } as DOMRect
+    })
+    const synlig = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000)
+    Element.prototype.scrollTo = function (this: Element, o?: ScrollToOptions | number) {
+      if (typeof o === 'object') rullet.push(o)
+    } as typeof Element.prototype.scrollTo
+    const x = (d: IsoDate) => ((Date.parse(d) - Date.parse(p.fra)) / 86_400_000) * 30
+    try {
+      const vis = (dag: IsoDate, midtstill: number) => (
+        <Tidslinje fra={p.fra} til={p.til} dag={dag} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} midtstill={midtstill} />
+      )
+      const { rerender } = render(vis('2027-02-01', 0))
+      // En dato utenfra: til venstre kant, utenfor sonen der et drag ruller (48 px).
+      expect(rullet.at(-1)?.left).toBe(x('2027-02-01') - 48)
+      // «I dag»: midt i de 1000 px (dagen er 30 px bred).
+      rerender(vis(I_DAG, 1))
+      expect(rullet.at(-1)).toEqual({ left: x(I_DAG) - 485, behavior: 'smooth' })
+      // «I dag» igjen, også når datoen er den samme.
+      const antall = rullet.length
+      rerender(vis(I_DAG, 2))
+      expect(rullet).toHaveLength(antall + 1)
+      expect(rullet.at(-1)?.left).toBe(x(I_DAG) - 485)
+      // En annen dato etterpå: til venstre kant igjen.
+      rerender(vis('2027-03-01', 2))
+      expect(rullet.at(-1)?.left).toBe(x('2027-03-01') - 48)
+    } finally {
+      Element.prototype.scrollTo = forrige
+      rekt.mockRestore()
+      synlig.mockRestore()
+    }
+  })
+
   it('#894: en dato utenfra rulles fram, og den synlige dagen meldes når rullingen stopper', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {

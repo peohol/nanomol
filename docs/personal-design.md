@@ -466,8 +466,8 @@ føres inn her.
   siktet og ligger under dem, pekeren, utvalget og statusene; i høy kontrast
   står en kant i navnekolonnen i stedet.
 - I dag (og T) åpner/ruller/fokuserer **selve datoen**, ikke bare perioden;
-  vis dagen om den ellers skjules. I tidslinjen ligger dagens celle synlig til
-  høyre for fast navnekolonne. Bevar valgt medarbeiderrad der mulig.
+  vis dagen om den ellers skjules. I tidslinjen står dagens celle midt i det
+  som synes til høyre for den faste navnekolonnen (#974). Bevar valgt medarbeiderrad der mulig.
 
 ### Dag
 
@@ -583,6 +583,14 @@ som viste ett arbeidsår og stanset ved endene.
   Dagen ved venstre kant står der den sto når vinduet flyttes, når Helg
   skjules eller vises, når en status endres og når en annen endrer
   kalenderen, så nye datoer kommer til uten synlige hopp.
+- Venteindikatoren ved kanten (Peder 15.12.2026, #974): når rullingen når
+  enden av det tegnede før månedene bak den er hentet, står appens
+  venteindikator med «Henter senere måneder …» eller «Henter tidligere
+  måneder …» ved den kanten, over dagene og under overskriftene, tonet ut
+  innover og uten å ta imot trykk, til de er hentet og man kan rulle videre.
+  Et hopp utenfor vinduet (hurtignavigasjonen, «I dag», Forrige/Neste) viser
+  den med en gang på siden det hoppes mot. Som ellers kommer den først etter
+  300 ms (`docs/venteindikator.md`), så rask henting ikke blinker.
 - Rullefeltet: mens håndtaket dras, flyttes ikke vinduet (#949). Nettleseren
   setter da rullingen etter hvor pekeren står i feltet, så et vindu som
   flyttes underveis, ga hopp på flere år bakover. Feltet dekker vinduet som
@@ -597,6 +605,9 @@ som viste ett arbeidsår og stanset ved endene.
   hjørnet og hurtignavigasjonen følger den mens det rulles, og når
   rullingen stopper, blir den kalenderens valgte dato: tittelen, «I dag»,
   de andre visningene og en ny innlasting av appen åpner der man er.
+- «I dag» (og T) ruller dagen i dag til midten av det som synes til høyre for
+  navnekolonnen (Peder 15.12.2026, #974), mykt når den alt er tegnet. Pilen i
+  «I dag» følger da det som faktisk synes, ikke måneden ved venstre kant.
 - Kalenderhodet: årstallet står i hjørnet over navnekolonnen, i
   overskriftsskriften, og ruller kort inn når året skifter (uten bevegelse
   med redusert bevegelse). Januar har årstallet i månedsoverskriften

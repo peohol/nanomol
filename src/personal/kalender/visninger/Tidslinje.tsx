@@ -13,8 +13,12 @@
  *   hjørnet og hurtignavigasjonen følger den mens det rulles, og når
  *   rullingen stopper, får kalenderen den som valgt dato (`onSynlig`), så
  *   andre visninger, «I dag» og en oppdatering av appen åpner der man er.
- *   En annen dato utenfra (hurtignavigasjonen, Forrige/Neste, I dag, en
- *   annen visning) rulles fram, mykt når den alt er tegnet.
+ *   En annen dato utenfra (hurtignavigasjonen, Forrige/Neste, en annen
+ *   visning) rulles fram til venstre kant, mykt når den alt er tegnet; «I dag»
+ *   ruller dagen i dag til midten (`midtstill`).
+ * - Når rullingen når en ende av vinduet før månedene bak den er hentet, eller
+ *   et hopp venter på dem, står venteindikatoren ved den kanten
+ *   (`Kantlasting`), så det synes hvorfor rullingen stopper.
  * - Overskriftene er måneder (januar med årstallet), ISO-uker (én celle over
  *   alle viste dager i uka, også over årsskiftet) og dager; et klikk åpner
  *   måneden, uka eller dagen. Årsskiftet er en diskret loddrett linje
@@ -33,7 +37,7 @@
  *   håndtakene, og tomme celler markeres til en ny periode, også over
  *   årsskiftet (`data-periodegester`, #863, `periodegester/`).
  */
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { eachDay, isoWeek, startOfWeek } from '@delt/personal/dates'
 import { rulesForDate } from '@delt/personal/rules'
@@ -61,7 +65,8 @@ import {
   useTilpassetHoyde,
   useZoomOgPanorering,
 } from './tidslinjeskala'
-import { useRullefeltdrag, type Tidsrom } from './tidslinjevindu'
+import { Ventefelt } from '../../../components/venting/Ventefelt'
+import { useRullefeltdrag, type Tidsrom, type Vinduslasting } from './tidslinjevindu'
 
 // --- Den synlige dagen -----------------------------------------------------------------------
 
@@ -104,6 +109,16 @@ const SLINGRING = 4
 /** Rullingen regnes som ferdig når den har stått stille så lenge. */
 const STILLE_MS = 150
 
+/** Rullingen står ved en ende (-1 venstre, 1 høyre) når det er mindre enn så mye igjen dit, i px. */
+const ENDE = KANT
+
+/** Hvilken ende av rammen rullingen står ved: -1 venstre, 1 høyre, 0 ingen (eller begge, når alt får plass). */
+function endeVed(r: HTMLElement): -1 | 0 | 1 {
+  const igjen = r.scrollWidth - r.clientWidth
+  if (igjen <= 0) return 0
+  return r.scrollLeft <= ENDE ? -1 : r.scrollLeft >= igjen - ENDE ? 1 : 0
+}
+
 /** Datooverskriften som står ved `x` (vinduets koordinater), eller den nærmeste; overskriftene står i rekkefølge. */
 export function overskriftVed(r: HTMLElement, x: number): HTMLElement | null {
   const alle = r.querySelectorAll<HTMLElement>('[data-dato-hode]')
@@ -130,6 +145,8 @@ export function Tidslinje({
   ctx,
   onSynlig,
   onUtsnitt,
+  midtstill = 0,
+  laster = null,
 }: {
   fra: IsoDate
   til: IsoDate
@@ -138,6 +155,10 @@ export function Tidslinje({
   onSynlig: (d: IsoDate) => void
   /** Det synlige, fra dagen ved venstre kant til dagen ved høyre, i hver bilderute mens det rulles (`tidslinjevindu.ts`). */
   onUtsnitt: (u: Tidsrom) => void
+  /** Øker for hvert «I dag»: da rulles `dag` (dagen i dag) til midten i stedet for til venstre kant. */
+  midtstill?: number
+  /** Et nytt vindu som venter på data (`tidslinjevindu.ts`), eller null. */
+  laster?: Vinduslasting | null
 }) {
   const { today } = useKalender()
   const dager = useMemo(() => eachDay(fra, til).filter(ctx.vises), [fra, til, ctx.vises])
@@ -165,6 +186,8 @@ export function Tidslinje({
   // Mens rullefeltet dras, står vinduet stille (#949).
   useRullefeltdrag(ramme)
   const synlig = useMemo(() => lagKilde(dag), []) // eslint-disable-line react-hooks/exhaustive-deps
+  /** Enden av rammen rullingen står ved (`endeVed`); venteindikatoren står der når vinduet venter på data. */
+  const ende = useMemo(() => lagKilde<-1 | 0 | 1>(0), [])
   const sistSynlig = useRef(onSynlig)
   sistSynlig.current = onSynlig
   const sistUtsnitt = useRef(onUtsnitt)
@@ -175,8 +198,15 @@ export function Tidslinje({
   /** Dagen ved venstre kant og hvor den står (px fra rammens kant), som holdes når kolonnene endres. */
   const anker = useRef<{ dato: IsoDate; x: number } | null>(null)
   const tegnet = useRef<readonly IsoDate[] | null>(null)
-  /** Datoen en myk rulling er på vei til; den rulles videre dit om vinduet flyttes underveis. */
-  const paaVei = useRef<IsoDate | null>(null)
+  /** Datoen en myk rulling er på vei til, og om den skal midt i; den rulles videre dit om vinduet flyttes underveis. */
+  const paaVei = useRef<{ dato: IsoDate; midt: boolean } | null>(null)
+  /** Datoen et «I dag» skal rulle til midten når den er tegnet; en annen dato utenfra avlyser det. */
+  const midtVenter = useRef<IsoDate | null>(null)
+  const midtNr = useRef(midtstill)
+  if (midtstill !== midtNr.current) {
+    midtNr.current = midtstill
+    midtVenter.current = dag
+  }
 
   /** Måler dagen ved venstre kant og hvor den står: ankeret. */
   const maalAnker = (): IsoDate | null => {
@@ -194,6 +224,7 @@ export function Tidslinje({
   /** Måler dagen ved venstre kant (ankeret og den synlige dagen) og melder det synlige. */
   const merk = (): IsoDate | null => {
     const r = ramme.current
+    if (r) ende.sett(endeVed(r))
     const d = maalAnker()
     if (!r || !d) return null
     synlig.sett(d)
@@ -202,14 +233,19 @@ export function Tidslinje({
     return d
   }
 
-  /** Ruller datoen (eller den første viste dagen etter den) til like til høyre for navnekolonnen. */
-  const rullTil = (x: IsoDate, mykt: boolean) => {
+  /**
+   * Ruller datoen (eller den første viste dagen etter den) til like til høyre for navnekolonnen, eller med `midt` til
+   * midten av det som synes til høyre for den.
+   */
+  const rullTil = (x: IsoDate, mykt: boolean, midt = false) => {
     const r = ramme.current
     const vist = dager.find((d) => d >= x) ?? dager[dager.length - 1]
     const el = r?.querySelector<HTMLElement>(`[data-dato-hode="${vist}"]`)
     if (!r || !el) return
-    r.scrollTo?.({ left: Math.max(0, r.scrollLeft + el.getBoundingClientRect().left - venstrekant(r) - KANT), behavior: mykt ? 'smooth' : 'auto' })
-    paaVei.current = mykt ? x : null
+    const kant = venstrekant(r)
+    const plass = midt ? (r.getBoundingClientRect().left + r.clientWidth - kant - el.getBoundingClientRect().width) / 2 : KANT
+    r.scrollTo?.({ left: Math.max(0, r.scrollLeft + el.getBoundingClientRect().left - kant - plass), behavior: mykt ? 'smooth' : 'auto' })
+    paaVei.current = mykt ? { dato: x, midt } : null
     if (!mykt) merk()
   }
 
@@ -221,9 +257,12 @@ export function Tidslinje({
     const forste = tegnet.current === null
     const nye = tegnet.current !== dager
     tegnet.current = dager
-    if (dag !== meldt.current && dag >= dager[0]! && dag <= dager[dager.length - 1]!) {
+    if (midtVenter.current !== dag) midtVenter.current = null
+    const midt = midtVenter.current === dag
+    if ((dag !== meldt.current || midt) && dag >= dager[0]! && dag <= dager[dager.length - 1]!) {
       meldt.current = dag
-      rullTil(dag, !forste && !nye)
+      midtVenter.current = null
+      rullTil(dag, !forste && !nye, midt)
       return
     }
     const a = anker.current
@@ -232,9 +271,9 @@ export function Tidslinje({
     if (!el) return
     r.scrollLeft += el.getBoundingClientRect().left - r.getBoundingClientRect().left - a.x
     // En myk rulling som var på vei et sted, stanses av at rullingen settes; den fortsetter dit.
-    if (paaVei.current) rullTil(paaVei.current, true)
+    if (paaVei.current) rullTil(paaVei.current.dato, true, paaVei.current.midt)
     else merk()
-  }, [dager, dag]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dager, dag, midtstill]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mens det rulles, følger årstallet og hurtignavigasjonen med (én måling per bilde); når rullingen stopper, får
   // kalenderen dagen.
@@ -286,8 +325,43 @@ export function Tidslinje({
         >
           <Tidsrutenett dager={dager} ctx={ctx} ramme={ramme} hode={hode} hjorne={hjorne} synlig={synlig} />
         </div>
+        <Kantlasting laster={laster} ende={ende} ramme={ramme} hode={hode} />
         <Radhoydehandtak ramme={ramme} verdi={radhoyde} lagre={settRadhoyde} skala={hoydeskala} />
       </div>
+    </div>
+  )
+}
+
+// --- Venteindikatoren ved kanten ----------------------------------------------------------------
+
+/**
+ * Venteindikatoren ved kanten der tidslinjen henter flere måneder: når rullingen har nådd den enden av vinduet, eller
+ * med en gang ved et hopp (som «I dag» langt unna). Den dekker bare dagene, under overskriftene og til høyre for
+ * navnekolonnen, og tar ikke imot trykk; `Ventefelt` viser den først etter en kort stund, så rask henting ikke blinker.
+ */
+function Kantlasting({
+  laster,
+  ende,
+  ramme,
+  hode,
+}: {
+  laster: Vinduslasting | null
+  ende: Kilde<-1 | 0 | 1>
+  ramme: RefObject<HTMLDivElement>
+  hode: RefObject<HTMLTableSectionElement>
+}) {
+  const ved = useKilde(ende, (e) => e)
+  if (!laster || (!laster.hopp && ved !== laster.retning)) return null
+  const r = ramme.current
+  // Under overskriftene, til høyre for navnekolonnen og over rullefeltet.
+  const stil = {
+    '--kantlasting-topp': `${hode.current?.offsetHeight ?? 0}px`,
+    '--kantlasting-navn': `${Number(r?.dataset.rull) || 0}px`,
+    '--kantlasting-bunn': `${r ? Math.max(0, r.offsetHeight - r.clientHeight - 2 * r.clientTop) : 0}px`,
+  } as CSSProperties
+  return (
+    <div className="tidslinje__lasting" data-side={laster.retning < 0 ? 'venstre' : 'hoyre'} style={stil}>
+      <Ventefelt tekst={laster.retning < 0 ? 'Henter tidligere måneder …' : 'Henter senere måneder …'} className="tidslinje__lastefelt" />
     </div>
   )
 }

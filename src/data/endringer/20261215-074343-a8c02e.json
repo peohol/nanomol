@@ -1,0 +1,17 @@
+{
+  "id": "20261215-074343-a8c02e",
+  "semver": "patch",
+  "opprettet": "2026-12-15T07:43:43Z",
+  "sammendrag": "Kalenderen: tidslinjen viser når den henter flere måneder, og «I dag» setter dagen i dag midt i",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Ruller du i tidslinjen til et sted der flere måneder må hentes før du kan rulle videre, står venteindikatoren ved den kanten til de er hentet. Det samme gjelder når du hopper langt fram eller tilbake.",
+    "«I dag» i tidslinjen setter dagen i dag midt i det som synes, så du ser dagene både før og etter."
+  ]
+}

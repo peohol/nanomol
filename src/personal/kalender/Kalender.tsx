@@ -39,7 +39,7 @@ import { useRett } from './rett'
 import { Statusboble } from './Statusboble'
 import { Dagvisning } from './visninger/Dagvisning'
 import { Tidslinje } from './visninger/Tidslinje'
-import { useTidslinjevindu } from './visninger/tidslinjevindu'
+import { useTidslinjevindu, type Tidsrom } from './visninger/tidslinjevindu'
 import { Manedsvisning } from './visninger/Manedsvisning'
 import { iDagMaal, radenTil } from './visninger/celler'
 import { Ukevisning } from './visninger/Ukevisning'
@@ -89,19 +89,31 @@ interface Apen {
 }
 
 /**
- * Fokuser og vis dagens dato, også til høyre for en fast navnekolonne: i raden til medarbeideren som sist hadde fokus
- * når den vises, ellers datoen (A-DAG-03).
+ * Fokuser og vis dagens dato, midt i det som synes til høyre for en fast navnekolonne (#974): i raden til medarbeideren
+ * som sist hadde fokus når den vises, ellers datoen (A-DAG-03). Synes den alt, rulles ingenting her: tidslinjen ruller
+ * den selv mykt til midten, og i Chromium stanser `scrollIntoView` en myk rulling i rammen for godt, også når den ikke
+ * flytter noe. Står den utenfor, settes den midt i med det samme.
  */
 function fokuserIDag(rot: HTMLElement | null, rad: string | null, iDag: IsoDate) {
   const el = rot && iDagMaal(rot, rad, iDag)
   if (!el) return
   const ramme = el.closest<HTMLElement>('[data-rull]')
-  if (ramme) {
-    const navn = Number(ramme.dataset.rull) || 0
-    const venstre = el.getBoundingClientRect().left - ramme.getBoundingClientRect().left
-    if (venstre < navn || venstre > ramme.clientWidth - el.offsetWidth) ramme.scrollLeft += venstre - navn - 24
+  if (!ramme) {
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    el.focus({ preventScroll: true })
+    return
   }
-  el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  const navn = Number(ramme.dataset.rull) || 0
+  const b = el.getBoundingClientRect()
+  const r = ramme.getBoundingClientRect()
+  const venstre = b.left - r.left
+  const vannrett = venstre >= navn && venstre <= ramme.clientWidth - el.offsetWidth
+  const loddrett = b.top >= Math.max(0, r.top) && b.bottom <= Math.min(window.innerHeight, r.bottom)
+  if (!vannrett || !loddrett) {
+    const midt = ramme.scrollLeft + venstre - navn - (ramme.clientWidth - navn - el.offsetWidth) / 2
+    if (!loddrett) el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    ramme.scrollLeft = Math.max(0, midt)
+  }
   el.focus({ preventScroll: true })
 }
 
@@ -155,6 +167,16 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const visAktiviteter = useAktivitetsflate()?.vis
   useEffect(() => visAktiviteter?.(aktivitetsrom.fra, aktivitetsrom.til), [visAktiviteter, aktivitetsrom.fra, aktivitetsrom.til])
   const klar = (visning !== 'tidslinje' || !!tidslinje.vist) && data.hentet(rom.fra, rom.til)
+  // I tidslinjen peker «I dag» mot dagen i dag etter det som faktisk synes, ikke måneden ved venstre kant (tittelen):
+  // etter «I dag» står dagen midt i, og måneden ved venstre kant kan være en annen.
+  const [iDagSide, settIDagSide] = useState<'forrige' | 'neste' | null>(null)
+  const meldUtsnitt = useCallback(
+    (u: Tidsrom) => {
+      tidslinje.meld(u)
+      settIDagSide(today < u.fra ? 'forrige' : today > u.til ? 'neste' : null)
+    },
+    [tidslinje.meld, today], // eslint-disable-line react-hooks/exhaustive-deps
+  )
 
   const folk = useMemo(() => periodefolk(state, rom.fra, rom.til, today, aktivPaa), [state, rom.fra, rom.til, today, aktivPaa])
   const synlige = useMemo(() => folk.filter((x) => !filter.skjult.includes(x.id)), [folk, filter.skjult])
@@ -369,10 +391,21 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
           {visning === 'dag' ? <Dagvisning dag={valgtDato} ctx={ctx} valg={valg.dag} endreValg={endreDag} /> : null}
           {visning === 'uke' ? <Ukevisning fra={p.fra} ctx={ctx} /> : null}
           {visning === 'maned' ? <Manedsvisning dag={valgtDato} ctx={ctx} /> : null}
-          {visning === 'tidslinje' ? <Tidslinje fra={rom.fra} til={rom.til} dag={valgtDato} ctx={ctx} onSynlig={settDato} onUtsnitt={tidslinje.meld} /> : null}
+          {visning === 'tidslinje' ? (
+            <Tidslinje
+              fra={rom.fra}
+              til={rom.til}
+              dag={valgtDato}
+              ctx={ctx}
+              onSynlig={settDato}
+              onUtsnitt={meldUtsnitt}
+              midtstill={fokus}
+              laster={tidslinje.laster}
+            />
+          ) : null}
         </>
       ),
-    [klar, visning, valgtDato, ctx, valg.dag, endreDag, p.fra, rom.fra, rom.til, settDato, tidslinje.meld],
+    [klar, visning, valgtDato, ctx, valg.dag, endreDag, p.fra, rom.fra, rom.til, settDato, meldUtsnitt, fokus, tidslinje.laster],
   )
 
   // Verktøylinjen: de samme kontrollene i vanlig visning og i fullsidevisningens list og skuff.
@@ -380,6 +413,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     <Periodenavigasjon
       vist={p}
       today={today}
+      iDagRetning={visning === 'tidslinje' ? iDagSide : undefined}
       onBla={blaa}
       onIDag={iDag}
       idagFokus={visning === 'dag' && valgtDato === today}
