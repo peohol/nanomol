@@ -89,19 +89,31 @@ interface Apen {
 }
 
 /**
- * Fokuser og vis dagens dato, midt i det som synes til høyre for en fast navnekolonne: i raden til medarbeideren som sist hadde fokus
- * når den vises, ellers datoen (A-DAG-03).
+ * Fokuser og vis dagens dato, midt i det som synes til høyre for en fast navnekolonne (#974): i raden til medarbeideren
+ * som sist hadde fokus når den vises, ellers datoen (A-DAG-03). Synes den alt, rulles ingenting her: tidslinjen ruller
+ * den selv mykt til midten, og i Chromium stanser `scrollIntoView` en myk rulling i rammen for godt, også når den ikke
+ * flytter noe. Står den utenfor, settes den midt i med det samme.
  */
 function fokuserIDag(rot: HTMLElement | null, rad: string | null, iDag: IsoDate) {
   const el = rot && iDagMaal(rot, rad, iDag)
   if (!el) return
   const ramme = el.closest<HTMLElement>('[data-rull]')
-  if (ramme) {
-    const navn = Number(ramme.dataset.rull) || 0
-    const venstre = el.getBoundingClientRect().left - ramme.getBoundingClientRect().left
-    if (venstre < navn || venstre > ramme.clientWidth - el.offsetWidth) ramme.scrollLeft += venstre - navn - (ramme.clientWidth - navn - el.offsetWidth) / 2
+  if (!ramme) {
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    el.focus({ preventScroll: true })
+    return
   }
-  el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  const navn = Number(ramme.dataset.rull) || 0
+  const b = el.getBoundingClientRect()
+  const r = ramme.getBoundingClientRect()
+  const venstre = b.left - r.left
+  const vannrett = venstre >= navn && venstre <= ramme.clientWidth - el.offsetWidth
+  const loddrett = b.top >= Math.max(0, r.top) && b.bottom <= Math.min(window.innerHeight, r.bottom)
+  if (!vannrett || !loddrett) {
+    const midt = ramme.scrollLeft + venstre - navn - (ramme.clientWidth - navn - el.offsetWidth) / 2
+    if (!loddrett) el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    ramme.scrollLeft = Math.max(0, midt)
+  }
   el.focus({ preventScroll: true })
 }
 

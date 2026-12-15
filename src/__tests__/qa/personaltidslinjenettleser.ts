@@ -22,8 +22,9 @@
  *   tidslinjen panoreres til høyre forbi mange piller (#943);
  * - TL8 rullefeltet dras bakover og fremover forbi enden av det tegnede uten
  *   hopp: tidslinjen går bare så langt pekeren drar (#949);
- * - TL9 «I dag» ruller dagen i dag til midten av det som synes, både fra et
- *   annet år og fra en dato i det samme vinduet, og «I dag» peker ikke lenger
+ * - TL9 «I dag» ruller dagen i dag til midten av det som synes, fra et annet
+ *   år, fra en dato i det samme vinduet og når dagen i dag alt synes (ved
+ *   venstre kant og litt inn), og «I dag» peker ikke lenger
  *   noen vei (#974);
  * - TL10 når rullingen når enden av det tegnede før månedene bak den er
  *   hentet, står venteindikatoren ved den kanten til de kommer, og et hopp
@@ -475,11 +476,15 @@ try {
       return { avvik: Math.round(b.left + b.width / 2 - midt), bredde: Math.round(b.width) }
     }, I_DAG)
 
-  await tpunkt('TL9 «I dag» ruller dagen i dag til midten, fra et annet år og fra det samme vinduet (#974)', async () => {
+  await tpunkt('TL9 «I dag» ruller dagen i dag til midten, fra et annet år, fra det samme vinduet og når den alt synes (#974)', async () => {
     const ut: string[] = []
-    for (const [navn, fra] of [
-      ['annet år', `${AAR + 2}-03-01`],
-      ['samme vindu', addDays(I_DAG, 40)],
+    for (const [navn, fra, fil] of [
+      ['annet år', `${AAR + 2}-03-01`, 'fra-annet-aar'],
+      ['samme vindu', addDays(I_DAG, 40), 'samme-vindu'],
+      // Dagen i dag synes alt: ved venstre kant (slik tidslinjen åpner på i dag) og litt inn.
+      ['synlig ved kanten', I_DAG, 'synlig-ved-kanten'],
+      ['synlig 10 dager unna', addDays(I_DAG, -10), 'synlig-10-dager'],
+      ['synlig 25 dager unna', addDays(I_DAG, -25), 'synlig-25-dager'],
     ] as const) {
       await tilTidslinjen(admin, fra)
       await admin.getByRole('button', { name: 'I dag', exact: true }).click()
@@ -493,7 +498,7 @@ try {
       krev(Math.abs(m.avvik) <= m.bredde, `i dag står ${m.avvik} px fra midten (${navn})`)
       const pil = await admin.getByRole('button', { name: 'I dag', exact: true }).getAttribute('data-retning')
       krev(!pil, `«I dag» peker ${pil} når dagen i dag synes (${navn})`)
-      await bilde(admin, `tl9-i-dag-${navn === 'annet år' ? 'fra-annet-aar' : 'samme-vindu'}`)
+      await bilde(admin, `tl9-i-dag-${fil}`)
       ut.push(`${navn}: ${m.avvik} px fra midten (kolonne ${m.bredde} px)`)
     }
     // På en smal skjerm.
