@@ -1,13 +1,13 @@
 {
-  "oppdatert_kl": "2026-12-14T23:34:32.289Z",
+  "oppdatert_kl": "2026-12-15T00:02:18.913Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "antall": {
-    "klar": 88,
+    "klar": 87,
     "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
-    "publisert": 45,
+    "publisert": 46,
     "blokkert": 1,
     "utenfor": 1
   },
@@ -17,26 +17,12 @@
       "stoff": "brivaracetam",
       "oppgave": "brivaracetam-0136",
       "okt": "kurateringsko/okt/20261214-223109",
-      "frist_kl": "2026-12-15T02:34:32.289Z",
-      "fase": "Blindfasens kildesok ferdig i sju domener"
+      "frist_kl": "2026-12-15T03:02:18.913Z",
+      "fase": "Blindfasen avsluttet, kortene skrives"
     }
   ],
   "holdes_tilbake": null,
   "neste": [
-    {
-      "stoff": "tramadol",
-      "modus": "de_novo",
-      "poeng": 1374.1,
-      "grunner": [
-        "Fortsetter den avbrutte kurateringen tramadol-0135.",
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "3 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 47 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
     {
       "stoff": "eslikarbazepin",
       "modus": "de_novo",
@@ -143,6 +129,19 @@
     },
     {
       "stoff": "primidon",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "retigabin",
       "modus": "de_novo",
       "poeng": 470,
       "grunner": [

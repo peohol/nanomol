@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-14T23:34:32.289Z",
+  "oppdatert_kl": "2026-12-15T00:02:18.913Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "teller": 136,
   "stoffer": {
@@ -8829,18 +8829,11 @@
     "tramadol": {
       "stoff": "tramadol",
       "navn": "Tramadol",
-      "status": "klar",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
-        "poeng": 1374.1,
-        "grunner": [
-          "Fortsetter den avbrutte kurateringen tramadol-0135.",
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "3 av 13 redaksjonelle seksjoner er tomme.",
-          "1 av 47 elementer har ingen kilde."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-14T21:28:33.928Z",
@@ -8854,21 +8847,31 @@
       "reservasjon": null,
       "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": {
-        "oppgave": "tramadol-0135",
-        "okt": "kurateringsko/okt/20261214-204500",
-        "avbrutt_kl": "2026-12-14T23:28:37.931Z",
-        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 1.",
-        "fase": null,
-        "jobbgren": "kuratorjobb/tramadol-0134",
-        "kurateringsgren": null,
-        "pr": null,
-        "gren": "7cdb589f-add1-4325-b7ba-1bf7d6787b6e",
-        "kunnskapsgrense": "2026-12-14"
-      },
+      "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-15T00:00:50.247159+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-14",
+        "runde": 2,
+        "pr": null,
+        "gren": "7cdb589f-add1-4325-b7ba-1bf7d6787b6e",
+        "kilde": "ko",
+        "utsatte": [
+          "viktige_data/toksisk_omrade",
+          "viktige_data/alvorlig_intoksikasjon",
+          "virkninger/Fenomenologi",
+          "toksisitet_forgiftning",
+          "toksisitet_forgiftning/Toksisk dose og eksponering",
+          "toksisitet_forgiftning/Toksiske konsentrasjoner",
+          "toksisitet_forgiftning/Klinisk forgiftningsbilde",
+          "toksisitet_forgiftning/Alvorlige komplikasjoner",
+          "toksisitet_forgiftning/Toksikokinetiske særtrekk",
+          "toksisitet_forgiftning/Behandling ved forgiftning"
+        ],
+        "utsatt_kl": "2026-12-15T00:00:50.247159+00:00"
+      },
       "siste_kjoring": {
         "oppgave": "tramadol-0135",
         "okt": "kurateringsko/okt/20261214-204500",
@@ -8946,6 +8949,12 @@
           "hendelse": "retting",
           "oppgave": "tramadol-0135",
           "melding": "Kontrolløren har bedt om endringer i kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-15T00:02:18.913Z",
+          "hendelse": "publisert",
+          "oppgave": "tramadol-0135",
+          "melding": "Kurateringsgrenen er publisert (revisjon 5). 10 kontrollpunkter stoppet av sikkerhetsfilteret står igjen til en oppfølging."
         }
       ],
       "appgren": null
@@ -10592,9 +10601,9 @@
         "okt": "kurateringsko/okt/20261214-223109",
         "modus": "de_novo",
         "reservert_kl": "2026-12-14T22:31:33.396Z",
-        "fornyet_kl": "2026-12-14T23:34:32.289Z",
-        "frist_kl": "2026-12-15T02:34:32.289Z",
-        "fase": "Blindfasens kildesok ferdig i sju domener",
+        "fornyet_kl": "2026-12-15T00:02:18.913Z",
+        "frist_kl": "2026-12-15T03:02:18.913Z",
+        "fase": "Blindfasen avsluttet, kortene skrives",
         "jobbgren": "kuratorjobb/brivaracetam-0136",
         "kurateringsgren": "kuratering/brivaracetam-0136",
         "pr": null,
@@ -10648,6 +10657,13 @@
           "oppgave": "brivaracetam-0136",
           "okt": "kurateringsko/okt/20261214-223109",
           "melding": "Blindfasens kildesok ferdig i sju domener"
+        },
+        {
+          "kl": "2026-12-15T00:02:18.913Z",
+          "hendelse": "fornyet",
+          "oppgave": "brivaracetam-0136",
+          "okt": "kurateringsko/okt/20261214-223109",
+          "melding": "Blindfasen avsluttet, kortene skrives"
         }
       ]
     },
@@ -11349,29 +11365,30 @@
     },
     "kurateringsko/okt/20261214-223109": {
       "ider": [
+        "forny-3",
         "forny-2",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-2",
-        "sha256": "74962728a21c6ae39046b4b716fee9a185be930a16115adee8f09c0dd2e44e57",
+        "id": "forny-3",
+        "sha256": "339c4e8a3d9a673e12cc80fac30f3166eec402bbc938f6dafccbfc89264c47f4",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-2",
-          "foresporsel_sha256": "74962728a21c6ae39046b4b716fee9a185be930a16115adee8f09c0dd2e44e57",
+          "foresporsel_id": "forny-3",
+          "foresporsel_sha256": "339c4e8a3d9a673e12cc80fac30f3166eec402bbc938f6dafccbfc89264c47f4",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av brivaracetam varer til 2026-12-15T02:34:32.289Z.",
-          "behandlet_kl": "2026-12-14T23:34:32.289Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49420640936",
+          "melding": "Reservasjonen av brivaracetam varer til 2026-12-15T03:02:18.913Z.",
+          "behandlet_kl": "2026-12-15T00:02:18.913Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49425161960",
           "oppgave": {
             "oppgave": "brivaracetam-0136",
             "stoff": "brivaracetam",
             "navn": "Brivaracetam",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-15T02:34:32.289Z",
+            "frist_kl": "2026-12-15T03:02:18.913Z",
             "jobbgren": "kuratorjobb/brivaracetam-0136",
             "kurateringsgren": "kuratering/brivaracetam-0136",
             "pr": null,
@@ -11395,7 +11412,7 @@
         }
       },
       "besvart_commit": "a263f75ece73752662d2f5e99159bd417ad222c0",
-      "sist_brukt_kl": "2026-12-14T23:34:32.289Z"
+      "sist_brukt_kl": "2026-12-15T00:02:18.913Z"
     }
   }
 }
