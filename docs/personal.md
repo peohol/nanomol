@@ -1197,10 +1197,95 @@ står i [personal-design.md](personal-design.md) §5:
   som står 5 s etter at den siste har sluttet å lytte, så et sidebytte ikke
   kobler ned og opp og henter alt på nytt (#898).
 
+**Endringshistorikk og gjenoppretting** (#957, Peder 14.12.2026). Lokale
+administratorer og vaktplanansvarlige ser hva som har skjedd med en
+registrering, hvem som gjorde det og når, og kan gjenopprette én bestemt
+tidligere tilstand uten å rulle tilbake noe annet. Det er ingen funksjon for å
+rulle tilbake hele kalenderen, en publisert vaktplan eller en vilkårlig samling
+endringer; tilbaketrekkingen av en publisering og 24-timersgrensen står som
+før (K-KLA-8).
+
+- **Ingen ny loggføring.** Historikken leses av det som alt føres:
+  endringsloggen (før og etter per celle, med aktør og opphav, #955),
+  revisjonene av gjentakelsene og periodene, og publiseringene. Alt én handling
+  skriver, har det samme tidspunktet, så handlingen finnes igjen uten en egen
+  nøkkel. Det eneste nye som lagres, er én rad per gjenoppretting med
+  henvisningen til tilstanden som ble valgt (docs/personal-database.md,
+  «Endringshistorikken og gjenopprettingen»).
+- **Den logiske registreringen er enheten:** en enkeltdag, en periode, en
+  forekomst i en gjentakende status eller gjentakelsen selv, slik brukeren ser
+  den (§14 i personal-aktiviteter.md). En periode som er flyttet, forkortet
+  eller slått sammen, følges dit den sto. Historikken for en forekomst viser
+  også endringene av gjentakelsen den hører til.
+- **Grupperingen** gjelder visningen, aldri lagringen. Endringer av den samme
+  registreringen av den samme personen er én hendelse til det har gått to
+  minutter uten nye endringer (`GRUPPERINGSTID_MS`). En annen person avslutter
+  hendelsen med en gang. Hendelsen viser tilstanden før den første og etter den
+  siste endringen; mellomleddene vises når den utvides. Ender den der den
+  begynte, er den ikke med i den vanlige historikken («Vis også endringer som
+  ble gjort om med en gang»). Vaktbytter, vaktovertakelser, publiseringer,
+  tilbaketrekkinger og gjenopprettinger står alltid for seg. Automatiske
+  følgeendringer (en forekomst fra en gjentakelse, en status fra en aktivitet)
+  hører til handlingen de kom i, og er merket som automatiske.
+- **Gjenopprettingen er en ny, vanlig endring** av den operative kalenderen,
+  regnet av den samme periodeplanen og kontrollert av den samme serveren som
+  alle andre periodeendringer (§14.6 i personal-aktiviteter.md): rettighetene,
+  reglene, revisjonene (er kalenderen endret siden forhåndsvisningen, lagres
+  ingenting, og forhåndsvisningen regnes på nytt), bemanningen, kladden og
+  varslene. Den er ett steg i Angre og gjør om, alt eller ingenting, og den
+  føres i historikken som en gjenoppretting med henvisning til tilstanden som
+  ble valgt.
+- **Omfanget.** Bare valg som endrer noe, tilbys: «bare denne dagen» eller
+  «hele perioden» (med datoene); for en gjentakende status «bare denne
+  forekomsten», perioden i gjentakelsen, «denne og fremtidige» eller «hele
+  gjentakelsen» (fra i dag: tidligere datoer står). «Ingen registrering» kan
+  også gjenopprettes. En dag eller forekomst knyttes til perioden eller
+  gjentakelsen igjen når det fortsatt er mulig; ellers står konsekvensen i
+  forhåndsvisningen. Dager registreringen har fått senere, forsvinner aldri
+  uten at det står der.
+- **Nyere registreringer overskrives ikke stille.** Dager i perioden som
+  senere har fått en annen status, er fjernet for seg eller har fått et annet
+  klokkeslett eller en annen merknad, vises samlet, med «Behold nyere
+  registreringer som unntak i perioden» forhåndsvalgt og «Erstatt nyere
+  registreringer» som det andre valget. Det gjelder også en dag som fortsatt
+  er med i perioden: med «Behold» står den i den gjenopprettede perioden med
+  klokkeslettet og merknaden den har nå. En dag er endret for seg når
+  endringen bare gjaldt enkeltdager i perioden (ikke starten, slutten,
+  statusen eller alle dagene), eller ble gjort mens dagen ikke var en del av
+  den. Det avgjørende er at dagen står slik den ble satt for seg: angres en
+  gjenoppretting, er dagen fortsatt en nyere endring neste gang den samme
+  tilstanden velges. En tom celle er ikke nødvendigvis en urørt celle: en dag
+  som er fjernet for seg, er en nyere endring. Er slike enkeltdager det eneste
+  som skiller perioden fra tilstanden som gjenopprettes, er det dem som
+  gjenopprettes, og forhåndsvisningen sier hvilke. En vakt som nå står hos en
+  kollega, tas bare tilbake med «Bekreft overtakelse», som ellers (A-OVT-01).
+- **Det som ikke gjenopprettes.** Administrativt vaktfritak er aldri en del av
+  en tilstand; det gis og fjernes i statusboblen. En status som kom fra en
+  felles aktivitet, gjenopprettes som en vanlig status, og en status dagen nå
+  har fra en aktivitet, fjernes ikke herfra (medarbeideren slår den av for
+  seg). Celler i vaktplankladden har ingen historie før de er publisert.
+- **Eldre data.** Endringsloggen har ført før og etter for hver celle siden
+  kalenderen kom (27.11.2026), og revisjonene av gjentakelsene siden de kom
+  (4.12.2026), så alt som finnes, kan gjenopprettes sikkert. Tilstanden før
+  den eldste endringen som er oppbevart, vises som den sto, men hvem som la den
+  inn og hva den hørte til, er da ikke kjent: den kan bare gjenopprettes dag
+  for dag, og historikken sier det. Ingenting konstrueres.
+- **Tilgang og personvern.** Historikken og gjenopprettingen følger
+  `editCalendar` i fagmiljøet. Medarbeideren ser fortsatt hvem som la inn egne
+  statuser (#955), men ikke historikken. Fritaket og endringer som bare gjelder
+  fritaket, er skjermet som ellers (K-TIL-4), også i filtrene, antallene,
+  konfliktene og forhåndsvisningen. Radene følger loggenes oppbevaringstid på
+  12 måneder (docs/personal-oppbevaring.md), og kontoen nulles når den slettes.
+- **Felles aktiviteter** har sin egen revisjonshistorikk og gjenoppretting
+  (§9.5 i personal-aktiviteter.md). Den følger de samme prinsippene og de
+  rettighetene aktivitetene har (eierne og lokale administratorer), og er en
+  egen leveranse i #957, etter statusene i kalenderen.
+
 **Ytelse.** Kalenderen henter bare tidsrommet som vises (dag, uke, måned, eller
 vinduet i tidslinjen med noen måneder på hver side), med indeks på fagmiljø og
-dato. Ingen henting av hele historikken. Månedsgruppene hentes samtidig, ikke
-etter hverandre.
+dato. Ingen henting av hele historikken sammen med kalenderen:
+endringshistorikken hentes først når et historikkvindu åpnes, gjennom egne
+indekser. Månedsgruppene hentes samtidig, ikke etter hverandre.
 
 **Mellomlageret** (#898, `kalender/mellomlager.ts`). Det som alt er hentet
 (grunnlaget, månedene, forløpene og aktivitetene), vises med en gang når en
@@ -1260,6 +1345,14 @@ tidslinjens del av #897.
 | K-DAT-4 | Angre og gjør om respekterer rettighetene og vaktandelens historikk, også over midnatt |
 | K-DAT-5 | Et forslag med foreldet beregningsgrunnlag kan ikke publiseres uten ny gyldig vurdering |
 | K-DAT-6 | Tidslinjen for 30 medarbeidere hentes på under ett sekund i produksjonslik database (vinduet; det som kommer til ved rulling, hentes på forhånd) |
+| K-HIS-1 | Historikken for en registrering viser tilstandene nyest først med hvem, når og hva slags (manuell, automatisk, publisering, tilbaketrekking, gjenoppretting, vakt mellom medarbeidere), også for en tom celle. Grupperingen følger regelen over, prøvd mot bestillingens eksempel og ved to-minuttersgrensen |
+| K-HIS-2 | En gjenoppretting endrer bare det valgte omfanget, lagres som én validert periodeendring og angres og gjøres om som ett steg; uten tilstanden i historikken, for en annen medarbeider eller mot en endret kalender lagres ingenting |
+| K-HIS-3 | Perioder gjenopprettes som én sammenhengende registrering (forkortet, forlenget, flyttet, annen status, unntak, ubestemt tid, før i dag), uten duplikater; nyere registreringer i perioden, også en nyere merknad eller et nyere klokkeslett på en dag som fortsatt er med, beholdes med mindre brukeren velger å erstatte dem |
+| K-HIS-4 | Gjentakende statuser gjenopprettes per forekomst, fra en dato eller i sin helhet, med regelen og unntakene de hadde; en gjentakelse uten slutt gir aldri en ubegrenset liste |
+| K-HIS-5 | En vakt som står hos en annen, tas aldri tilbake uten uttrykkelig bekreftelse, verken i klienten eller på serveren |
+| K-HIS-6 | Bare lokale administratorer og vaktplanansvarlige i fagmiljøet får historikken og gjenopprettingen; ingenting lekker mellom fagmiljøer; svarene er like med og uten fritak for den som ikke kan gi fritak |
+| K-HIS-7 | Den samlede endringshistorikken åpner med de siste sju dagene, skiller når endringen ble gjort fra datoene den gjelder, og hentes først når vinduet åpnes, sidevis gjennom indeksene |
+| K-HIS-8 | Raden for en gjenoppretting kan ikke endres; kontosletting nuller bare hvem som gjorde den, og raden følger loggenes oppbevaringstid |
 | K-KLA-1 | Bare planleggerne ser kladden i eksplisitte planleggerflater; Dagen i dag, Mine vakter, ordinær statistikk og varsler viser operativ plan for alle roller; ingen kladd i kollegers API-svar |
 | K-KLA-2 | En medarbeiders nye status på en dag med egen kladdevakt lagres, og kladdevakten markeres som i konflikt, teller ikke i dekningen og regnes som udekket; bare gyldige kladdevakter kan publiseres |
 | K-KLA-3 | En kladd med konflikt kan ikke publiseres; serveren kontrollerer på nytt ved publisering, også når to planleggere publiserer samtidig |
@@ -1606,6 +1699,28 @@ bindende detaljspesifikasjon.
   (`Kalendergrense` rundt `Kalenderside`) og kan brukes som ellers.
   Fullsidevisningen er på til den slås av (bevart når appen oppdateres).
   «Vis som» står ikke i fullsidevisningen; den avsluttes for å bytte.
+- **Endringshistorikk** (#957, `src/personal/historikk/`, reglene i §8.7).
+  For lokale administratorer og vaktplanansvarlige. I hodet på statusboblen
+  står «Vis historikk» ved siden av infoknappen (#955), også for en tom
+  celle, ikke for celler i kladden. Vinduet viser tilstandene for dagen
+  nyest først: «Nå» øverst, og for hver tidligere tilstand hva den var, hvem
+  som endret den, når og hvordan (lagt inn, endret, fjernet, automatisk,
+  publisert, trukket tilbake, gjenopprettet, overtatt), med datoen eller
+  perioden, klokkeslettet og merknaden. Endringer som hører sammen, er én
+  rad som kan utvides. «Gjenopprett» står bare der det endrer noe, og åpner
+  en kort forhåndsvisning: hvem og hvilke datoer, fra og til, omfanget når
+  flere gir mening, nyere registreringer samlet med «Behold» forhåndsvalgt,
+  og følgene for vaktdekningen og kladden. Er kalenderen endret imens, vises
+  forhåndsvisningen på nytt før noe lagres; en vakt som står hos en annen,
+  krever «Bekreft overtakelse». Under «Filtre og valg» står
+  «Endringshistorikk»: de siste sju dagene som standard, lenger tilbake
+  innenfor oppbevaringstiden, med filtrene «Utført (når endringen ble
+  gjort)», «Gjelder datoene (i kalenderen)», «Medarbeider», «Utført av»,
+  «Hva» (statuser, vakter, fra aktiviteter) og «Endring» (opprettet,
+  endret, slettet, gjenopprettet). Hver rad åpner historikken for registreringen,
+  og tilbake fører til oversikten med filtrene som de sto. Ingenting
+  hentes før et vindu åpnes; vinduet henter på nytt bare når kalenderen er
+  endret. Samme vinduer på mobil (ark) og PC, i lyst og mørkt tema.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én
   syntetisk medarbeider, og «Avslutt». Valget lagres og håndheves på

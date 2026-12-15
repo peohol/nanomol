@@ -12,7 +12,7 @@
  * syntetiske kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays } from '@delt/personal/dates'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { delerFraDager, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { entryAt } from '@delt/personal/rules'
@@ -25,6 +25,7 @@ import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { lagreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
 import { angresteg, endrePerioder, periodekall, type Periodekall } from '../../personal/perioder/periodelagring'
 import type { Person } from '../hjelp/persongalleri'
+import { ukefordeler } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, nyOppsettversjon, publiserKladden, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({ p: null as null | import('./database').Personaldatabase, bruker: 'adminB' as string }))
@@ -42,15 +43,11 @@ const A = () => id('Alma Berg')
 const B = () => id('Maja Holte')
 const C = () => id('Jonas Vik')
 
-/** En mandag minst `n` dager frem der uka og den neste er uten helligdager. */
-function mandag(n: number): string {
-  let d = addDays(iDag, n)
-  for (;;) {
-    while (weekdayIndex(d) !== 0) d = addDays(d, 1)
-    if (!Array.from({ length: 14 }, (_, i) => addDays(d, i)).some((x) => holidaysForYear(Number(x.slice(0, 4))).has(x))) return d
-    d = addDays(d, 7)
-  }
-}
+/**
+ * En mandag minst `n` dager frem (eller tilbake) der uka og den neste er uten helligdager. Ulike forskyvninger får
+ * aldri uker som overlapper (`ukefordeler`), så prøvene ikke møter hverandres registreringer.
+ */
+const { mandag } = ukefordeler(() => iDag)
 const uke = (man: string) => Array.from({ length: 5 }, (_, i) => addDays(man, i)) as [string, string, string, string, string]
 
 const sett = (medarbeider: string, dato: string, status: string | null, revisjon: number | null = null) =>

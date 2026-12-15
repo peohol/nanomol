@@ -1,0 +1,21 @@
+{
+  "id": "20261214-225555-2f2bcd",
+  "semver": "minor",
+  "opprettet": "2026-12-14T22:55:55Z",
+  "sammendrag": "Kalenderen: endringshistorikk og gjenoppretting av tidligere statuser",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Vaktplanansvarlige og lokale administratorer har fått «Vis historikk» i statusboblen, ved siden av infoknappen, også for dager uten status. Historikken viser hvordan dagen har stått, nyest først, med hvem som endret den, når og hvordan.",
+    "Endringer den samme personen gjør rett etter hverandre, vises som én endring. Vaktbytter, overtakelser, publiseringer, tilbaketrekkinger og gjenopprettinger står alltid for seg.",
+    "En tidligere tilstand kan gjenopprettes uten at noe annet rulles tilbake: en enkeltdag, en hel periode eller en gjentakende status. Du ser hva som endres før du bekrefter, og gjenopprettingen kan angres som ett steg.",
+    "Har en periode fått nyere registreringer, vises de samlet. De beholdes som unntak i perioden med mindre du velger å erstatte dem. En vakt som nå står hos en kollega, tas bare tilbake med en egen bekreftelse.",
+    "Under «Filtre og valg» står «Endringshistorikk»: endringene de siste sju dagene, og lenger tilbake ved behov, med filtre for medarbeider, hvem som gjorde endringen, datoene den gjelder, når den ble gjort og hva slags endring det var.",
+    "Medarbeidere uten planleggerrolle ser som før bare hvem som la inn egne statuser. Administrativt vaktfritak er skjermet også i historikken."
+  ]
+}

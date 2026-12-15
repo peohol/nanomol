@@ -48,6 +48,7 @@ import { useVisningsvalg } from './visningsvalg'
 import { Gjentakelsesknapp } from '../gjentakelse/Gjentakelsesliste'
 import { SerieredigeringProvider } from '../gjentakelse/Serieredigering'
 import { PeriodeflytProvider } from '../perioder/Periodeflyt'
+import { Endringshistorikkknapp, HistorikkProvider } from '../historikk/Historikkflyt'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import './kalender.css'
 import { Ventefelt } from '../../components/venting/Ventefelt'
@@ -63,7 +64,10 @@ export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
             <SerieredigeringProvider>
               <FlyttProvider>
                 <PeriodeflytProvider>
-                  <Kalender apneDag={dag} dagApnet={dagApnet} />
+                  {/* Gjenopprettingen i historikken er en periodeendring (#957), så den står inni periodeflyten. */}
+                  <HistorikkProvider>
+                    <Kalender apneDag={dag} dagApnet={dagApnet} />
+                  </HistorikkProvider>
                 </PeriodeflytProvider>
               </FlyttProvider>
             </SerieredigeringProvider>
@@ -419,6 +423,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
         </button>
       ) : null}
       <Gjentakelsesknapp onApne={apneForekomst} />
+      <Endringshistorikkknapp />
     </>
   )
 
