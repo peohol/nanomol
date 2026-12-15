@@ -1,8 +1,8 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T00:44:38.485Z",
+  "oppdatert_kl": "2026-12-15T00:46:04.751Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
-  "teller": 136,
+  "teller": 137,
   "stoffer": {
     "alprazolam": {
       "stoff": "alprazolam",
@@ -10681,17 +10681,11 @@
     "eslikarbazepin": {
       "stoff": "eslikarbazepin",
       "navn": "Eslikarbazepin",
-      "status": "klar",
+      "status": "reservert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-14T21:28:33.928Z",
@@ -10702,21 +10696,47 @@
         "referanser": 0,
         "elementer_uten_kilde": 0
       },
-      "reservasjon": null,
-      "forsok": 0,
+      "reservasjon": {
+        "oppgave": "eslikarbazepin-0137",
+        "okt": "kurateringsko/okt/20261214-223109",
+        "modus": "de_novo",
+        "reservert_kl": "2026-12-15T00:46:04.751Z",
+        "fornyet_kl": "2026-12-15T00:46:04.751Z",
+        "frist_kl": "2026-12-15T03:46:04.751Z",
+        "fase": null,
+        "jobbgren": "kuratorjobb/eslikarbazepin-0137",
+        "kurateringsgren": "kuratering/eslikarbazepin-0137",
+        "pr": null,
+        "gren": null,
+        "kunnskapsgrense": null
+      },
+      "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
       "blokkeringer": [],
       "sist_kuratert": null,
-      "siste_kjoring": null,
+      "siste_kjoring": {
+        "oppgave": "eslikarbazepin-0137",
+        "okt": "kurateringsko/okt/20261214-223109",
+        "startet_kl": "2026-12-15T00:46:04.751Z",
+        "avsluttet_kl": null,
+        "utfall": "reservert"
+      },
       "aktiv": true,
       "historikk": [
         {
           "kl": "2026-12-10T12:30:35.258Z",
           "hendelse": "oppdaget",
           "melding": "Nytt stoff i stoffregisteret."
+        },
+        {
+          "kl": "2026-12-15T00:46:04.751Z",
+          "hendelse": "reservert",
+          "oppgave": "eslikarbazepin-0137",
+          "okt": "kurateringsko/okt/20261214-223109",
+          "melding": "Forsøk 1, de_novo."
         }
       ]
     },
@@ -11376,6 +11396,7 @@
     },
     "kurateringsko/okt/20261214-223109": {
       "ider": [
+        "reserver-2",
         "fullfort-1",
         "forny-3",
         "forny-2",
@@ -11383,21 +11404,54 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "fullfort-1",
-        "sha256": "d570e924ba7ff370e23a05bc6c18d5d7c6da04ea5322e080b295e15e2c519da3",
+        "id": "reserver-2",
+        "sha256": "ae38887899ffa7fa65b602c5091e7faddef06d70ef549e504f933e38ee2d1936",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-1",
-          "foresporsel_sha256": "d570e924ba7ff370e23a05bc6c18d5d7c6da04ea5322e080b295e15e2c519da3",
-          "handling": "fullfort",
+          "foresporsel_id": "reserver-2",
+          "foresporsel_sha256": "ae38887899ffa7fa65b602c5091e7faddef06d70ef549e504f933e38ee2d1936",
+          "handling": "reserver",
           "utfall": "ok",
-          "melding": "brivaracetam er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-15T00:44:38.485Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49431812647"
+          "melding": "eslikarbazepin er reservert til 2026-12-15T03:46:04.751Z.",
+          "behandlet_kl": "2026-12-15T00:46:04.751Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49432041375",
+          "oppgave": {
+            "oppgave": "eslikarbazepin-0137",
+            "stoff": "eslikarbazepin",
+            "navn": "Eslikarbazepin",
+            "modus": "de_novo",
+            "forsok": 1,
+            "frist_kl": "2026-12-15T03:46:04.751Z",
+            "jobbgren": "kuratorjobb/eslikarbazepin-0137",
+            "kurateringsgren": "kuratering/eslikarbazepin-0137",
+            "pr": null,
+            "gren": null,
+            "gjenoppta": null,
+            "sist_kuratert": null,
+            "maal": {
+              "kl": "2026-12-14T21:28:33.928Z",
+              "side": true,
+              "elementer": 0,
+              "redaksjonelle_paneler": 13,
+              "paneler_med_innhold": 0,
+              "referanser": 0,
+              "elementer_uten_kilde": 0
+            },
+            "prioritet": {
+              "poeng": 470,
+              "grunner": [
+                "De novo-kuratering i runden som gjelder.",
+                "Aldri kuratert.",
+                "Ingen kuratering å regne alderen fra.",
+                "13 av 13 redaksjonelle seksjoner er tomme.",
+                "Bare 0 referanser."
+              ]
+            }
+          }
         }
       },
       "besvart_commit": "a263f75ece73752662d2f5e99159bd417ad222c0",
-      "sist_brukt_kl": "2026-12-15T00:44:38.485Z"
+      "sist_brukt_kl": "2026-12-15T00:46:04.751Z"
     }
   }
 }
