@@ -11,8 +11,10 @@
  * - **Administrer:** seriene hen kan administrere: egne, eller alle i
  *   fagmiljøet for den lokale administratoren, i et valgt tidsrom (fra i dag
  *   og et år fram først; også sjeldne serier og forekomster som er flyttet
- *   inn i det), med målgruppe, eier, historikk, overføring av eierskapet og
- *   de slettede forekomstene, som kan gjenopprettes.
+ *   inn i det), med målgruppe, eier, historikk med gjenoppretting av
+ *   tidligere versjoner (`Aktivitetshistorikk`, #957), overføring av
+ *   eierskapet og de slettede forekomstene, som kan gjenopprettes. Nederst
+ *   står de slettede aktivitetene (`SlettedeAktiviteter`).
  *
  * Begge har knappene «Gjentakende» og «Enkeltstående», som viser og skjuler
  * aktivitetene som gjentas og dem som står for seg selv, hver for seg (#750, #793).
@@ -45,11 +47,13 @@ import { ALLE_KATEGORIER, Kategorivalg } from './Kategorivalg'
 import { aktivitetslabel, useAktivitetsangring, type Utfort } from './angring'
 import { erBortfalt, gjenopprettAktivitet, hentAdministrasjon } from './api'
 import { Aktivitetsbeskrivelse } from './Aktivitetsbeskrivelse'
+import { Aktivitetshistorikk, useAktivitetstekstgrunnlag } from './Aktivitetshistorikk'
 import { Aktivitetsrad } from './Aktivitetsrad'
-import { Aktivitetsvindu, forekomstvalg, malgruppegrunnlag, serietekst, type Aktivitetsvalg } from './Aktivitetsvindu'
-import { MAKS_DAGER, useAktiviteter, useAktivitetsklokke, useBortfalt } from './hent'
+import { Aktivitetsvindu, forekomstvalg, serietekst, type Aktivitetsvalg } from './Aktivitetsvindu'
+import { MAKS_DAGER, useAktiviteter, useAktivitetsklokke, useBortfalt, useEtterEndring } from './hent'
 import { forekomsterI, malgruppetekst, segmenttekst } from './modell'
-import { Aktivitetslogg, Overforing } from './Seriehandlinger'
+import { Overforing } from './Seriehandlinger'
+import { SlettedeAktiviteter } from './SlettedeAktiviteter'
 import {
   ALLE_SLAG,
   ALT_SKJULT,
@@ -148,13 +152,6 @@ export function Aktiviteterside({ fagmiljo, grunnlag }: Faneinnhold) {
       {melding}
     </div>
   )
-}
-
-/** Henter på nytt når `endringer` øker (etter en lagring her), i tillegg til dørklokken. */
-function useEtterEndring(endringer: number, hentPaNytt: () => Promise<boolean>) {
-  useEffect(() => {
-    if (endringer) void hentPaNytt()
-  }, [endringer, hentPaNytt])
 }
 
 /** Slagene som vises, og filteret for dem, delt av Mine og Administrer. */
@@ -297,7 +294,8 @@ function Administrer({
   // Bare identiteten tas vare på; raden slås opp i det som er hentet, og handlingen lukkes når den er borte.
   const [handling, settHandling] = useBevart<{ slag: 'logg' | 'overfor'; serie: string } | null>(`aktiviteter/${fagmiljo}/handling`, null)
   const [feil, settFeil] = useState<string | null>(null)
-  const stillinger = useMemo(() => malgruppegrunnlag(grunnlag).stillinger, [grunnlag])
+  const tekstgrunnlag = useAktivitetstekstgrunnlag(grunnlag, fagmiljo, iDag)
+  const stillinger = tekstgrunnlag.stillinger
   const adm = tilstand.status === 'klar' ? tilstand.data : null
   // Radene med forekomster i tidsrommet, og de med forekomster som er slettet der (de kan gjenopprettes, også når
   // ingen annen forekomst er igjen, og også på en tidligere dato, §13).
@@ -418,7 +416,19 @@ function Administrer({
           })}
         </ul>
       )}
-      {valgt && handling?.slag === 'logg' && <Aktivitetslogg fagmiljo={fagmiljo} serie={valgt} onLukk={() => settHandling(null)} />}
+      <SlettedeAktiviteter fagmiljo={fagmiljo} g={tekstgrunnlag} alle={adm.kan.administrere_alle} endringer={endringer} onEndret={onEndret} onUtfort={onUtfort} />
+      {valgt && handling?.slag === 'logg' && (
+        <Aktivitetshistorikk
+          fagmiljo={fagmiljo}
+          rot={valgt.rot}
+          tittel={valgt.tittel}
+          revisjon={valgt.revisjon}
+          g={tekstgrunnlag}
+          onEndret={onEndret}
+          onUtfort={onUtfort}
+          onLukk={() => settHandling(null)}
+        />
+      )}
       {valgt && handling?.slag === 'overfor' && (
         <Overforing fagmiljo={fagmiljo} serie={valgt} iDag={iDag} onEndret={onEndret} onUtfort={onUtfort} onLukk={() => settHandling(null)} />
       )}

@@ -21,8 +21,11 @@
  *   aktivitetene slått av), lukkes vinduet.
  * - Nekter databasen tilgangen (medlemskapet avsluttet), vises bare meldingen,
  *   og ingenting av det som ble vist før, og rettighetene hentes på nytt.
+ * - Den som kan endre aktiviteten, åpner historikken for den fra hodet i
+ *   redigeringen og gjenoppretter en tidligere versjon der (#957,
+ *   `Aktivitetshistorikk`).
  */
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type Aktivitetsadministrasjon, type Aktivitetsforekomst, type Aktivitetsserie } from '@delt/personal/aktiviteter'
 import { beskrivGjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
@@ -36,6 +39,7 @@ import { Aktivitetsredigering } from './Aktivitetsredigering'
 import { forekomsterI } from './modell'
 import { useAktivitetsklokke, useBortfalt } from './hent'
 import { Aktivitetsdetalj } from './Aktivitetsdetalj'
+import { Aktivitetshistorikk, useAktivitetstekstgrunnlag } from './Aktivitetshistorikk'
 import { malgruppegrunnlag } from './Malgruppevalg'
 import { gjeldendeRegler, Statusbortvalg } from './Aktivitetsstatusvalg'
 import { Ventefelt } from '../../components/venting/Ventefelt'
@@ -122,6 +126,9 @@ export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, 
   useEffect(() => {
     if (borte) onLukk()
   }, [borte, onLukk])
+  // Historikken for aktiviteten, over redigeringen (#957): for den som kan endre den.
+  const [historikk, settHistorikk] = useState(false)
+  const tekstgrunnlag = useAktivitetstekstgrunnlag(grunnlag, fagmiljo, oppslag?.adm.i_dag ?? valg.dato)
 
   if (tilstand.status !== 'klar' || nektet !== null) {
     return (
@@ -144,19 +151,36 @@ export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, 
   ) : null
   if (rot && !serie) return <Aktivitetsdetalj forekomst={oppslag.forekomst!} tillegg={tillegg} onLukk={onLukk} />
   return (
-    <Aktivitetsredigering
-      key={serie ? `${serie.id}:${serie.revisjon}` : 'ny'}
-      fagmiljo={fagmiljo}
-      maal={serie ? { slag: 'forekomst', serie, opprinnelig } : { slag: 'ny', dato: valg.dato }}
-      iDag={adm.i_dag}
-      kategorier={adm.kategorier}
-      malgrupper={mal}
-      regler={regler}
-      tillegg={tillegg}
-      onEndret={endret}
-      onUtfort={onUtfort}
-      onLukk={onLukk}
-    />
+    <>
+      <Aktivitetsredigering
+        key={serie ? `${serie.id}:${serie.revisjon}` : 'ny'}
+        fagmiljo={fagmiljo}
+        maal={serie ? { slag: 'forekomst', serie, opprinnelig } : { slag: 'ny', dato: valg.dato }}
+        iDag={adm.i_dag}
+        kategorier={adm.kategorier}
+        malgrupper={mal}
+        regler={regler}
+        tillegg={tillegg}
+        onEndret={endret}
+        onUtfort={onUtfort}
+        onHistorikk={() => settHistorikk(true)}
+        onLukk={onLukk}
+      />
+      {/* En gjenoppretting gir en ny revisjon: redigeringen lukkes med historikken, så ingen eldre kopi står igjen. */}
+      {serie && historikk ? (
+        <Aktivitetshistorikk
+          fagmiljo={fagmiljo}
+          rot={serie.rot}
+          tittel={serie.tittel}
+          revisjon={serie.revisjon}
+          g={tekstgrunnlag}
+          onEndret={endret}
+          onUtfort={onUtfort}
+          onGjenopprettet={onLukk}
+          onLukk={() => settHistorikk(false)}
+        />
+      ) : null}
+    </>
   )
 }
 

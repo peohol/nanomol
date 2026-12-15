@@ -164,3 +164,10 @@ export function useAktiviteter(fagmiljo: string | null, fra: IsoDate | null, til
     return { status: 'klar', ...data, foreldet: foreldet && !annetTidsrom, hentPaNytt: endret }
   }, [tilstand, endret, igjen, feilet, foreldet, fra, til])
 }
+
+/** Henter på nytt når `endringer` øker (etter en lagring i flaten), i tillegg til dørklokken. */
+export function useEtterEndring(endringer: number, hentPaNytt: () => Promise<boolean>): void {
+  useEffect(() => {
+    if (endringer) void hentPaNytt()
+  }, [endringer, hentPaNytt])
+}

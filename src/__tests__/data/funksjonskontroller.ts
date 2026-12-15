@@ -323,6 +323,10 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_aktivitetsserier(fagmiljo uuid, fra date, til date)': 'personal',
   'personal_endre_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date, aktivitet jsonb)': 'personal',
   'personal_gjenopprett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, dato date)': 'personal',
+  // #957 (del 2): tidligere versjoner, enkeltforekomster og slettede aktiviteter, etter eierskapet som ellers.
+  'personal_gjenopprett_aktivitetsforekomst(fagmiljo uuid, logg bigint, foer boolean, serie uuid, dato date, revisjon integer)': 'personal',
+  'personal_gjenopprett_aktivitetsversjon(fagmiljo uuid, logg bigint, foer boolean, revisjon integer)': 'personal',
+  'personal_slettede_aktiviteter(fagmiljo uuid)': 'personal',
   'personal_angre_aktivitet(fagmiljo uuid, logg bigint)': 'personal',
   'personal_opprett_aktivitet(fagmiljo uuid, aktivitet jsonb)': 'personal',
   'personal_overfor_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, fra date, ny_eier uuid)': 'personal',

@@ -85,6 +85,7 @@ slettingen.
 | `kladdceller` | Dato før grensen; en kladd uten celler som sluttet før grensen | 24 mnd |
 | `endringer` (kalenderens historikk) | Skrevet før logggrensen, eller dato før grensen | 12 mnd |
 | `gjenopprettinger` (#957: hvem som gjenopprettet hva, med henvisningen til tilstanden som ble valgt, uten innhold) | Skrevet før logggrensen, eller siste dato (`til`, ellers `fra`) før grensen | 12 mnd |
+| `aktivitetsgjenopprettinger` (#957: merket for at en føring i aktivitetsloggen var en gjenoppretting, med henvisningen til versjonen, uten innhold og uten konto) | Med føringen i aktivitetsloggen den hører til (`on delete cascade`), som `rydd_aktiviteter` fjerner før logggrensen | 12 mnd |
 | `innstillingslogg` | Skrevet før logggrensen | 12 mnd |
 | `publiseringer` og `publiseringsceller` | Publisert før logggrensen | 12 mnd |
 | `kvalifikasjoner` | Sluttet før grensen | 24 mnd |
@@ -126,14 +127,15 @@ skal gjøre, eller ville gjort ryddingen til nye opplysninger:
 | `oppforinger_for` og kontrollene av bemanningen | Avviser endringer av tidligere dager | Slipper gjennom slettingen av dager før grensen |
 | `kontroller_medarbeiderperiode()` | Avviser sletting | Slipper gjennom perioder som sluttet før grensen |
 | `kontroller_vaktandel()` | Avviser endringer bakover | Slipper gjennom delene før grensen og raden etter regelen over |
-| `kontroller_endring()`, `innstillingslogg_uendret`, `gjenopprettinger_uendret` (#957) og aktivitetsloggens vern | Loggene kan ikke endres eller slettes | Slipper gjennom rader før logggrensen |
+| `kontroller_endring()`, `innstillingslogg_uendret`, `gjenopprettinger_uendret` (#957) og aktivitetsloggens vern, med vernet for merkene (`aktivitetsgjenopprettinger_uforanderlig`, #957) | Loggene kan ikke endres eller slettes | Slipper gjennom rader før logggrensen |
 
 Ryddemodusen er bundet til transaksjonen, ikke til en innstilling klienten
 kan sette: ryddefunksjonen fører `pg_current_xact_id()` inn i en intern tabell
 (`personal.ryddinger`, som `fritaksringer`, uten rettigheter for noen rolle),
 og hver utløser over slipper gjennom bare når transaksjonen står der **og**
 raden er før grensen den gjelder. Alt annet, også i samme transaksjon, går
-som før. Flagget `personal.rydder_aktiviteter` i `rydd_aktiviteter` erstattes
+som før. Flagget `personal.rydder_aktiviteter` i `rydd_aktiviteter` (som også
+vernet for merkene i `aktivitetsgjenopprettinger` leser) erstattes
 av den samme mekanismen, så det bare finnes én vei forbi vernene. Ordinære
 brukere og kommandoene kan aldri komme inn i ryddemodus, og det prøves
 (OPP-07).
@@ -238,7 +240,7 @@ Syntetiske fagmiljøer og medarbeidere, i testdatabasen
 | OPP-10 | Publisering og tilbaketrekking virker etter en rydding |
 | OPP-11 | Ingen andre fagmiljøer påvirkes av grenser regnet for ett (grensene er felles, men testen har fagmiljøer på begge sider) |
 | OPP-12 | Det som skal stå, står: regelversjonene registreringene viser til, med `lagret_av` nullet etter logggrensen; aktive aktiviteter med eier og målgruppe; en serie som fortsetter. Ingen utløpt personkobling står uten en av grunnene i §3.1 |
-| OPP-13 | Gjenopprettingene (#957): rader skrevet før logggrensen eller med siste dato før grensen er borte, de andre står uendret; vernet slipper bare gjennom i ryddingen; en rad hindrer ikke at medarbeideren den gjelder, ryddes når alt annet er borte; endringshistorikken i appen viser det som står igjen, uten feil (en gjenoppretting uten rad vises som en vanlig endring) |
+| OPP-13 | Gjenopprettingene (#957): rader skrevet før logggrensen eller med siste dato før grensen er borte, de andre står uendret; vernet slipper bare gjennom i ryddingen; en rad hindrer ikke at medarbeideren den gjelder, ryddes når alt annet er borte; endringshistorikken i appen viser det som står igjen, uten feil (en gjenoppretting uten rad vises som en vanlig endring). Merket for en gjenoppretting av en aktivitet er borte med føringen det hører til, og står ellers (prøvd alt nå i `aktivitetshistorikk.db.test.ts`) |
 
 ## 5. Gjennomføringen
 

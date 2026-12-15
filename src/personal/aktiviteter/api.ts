@@ -12,6 +12,7 @@
  * (`FinnesIkke` brukes ikke, for den skjuler hele kalenderen).
  */
 import type { Aktivitetsadministrasjon, Aktivitetsforekomst, Aktivitetsinndata, Aktivitetsserie, Endringsomfang } from '@delt/personal/aktiviteter'
+import type { Aktivitetsbilde, Aktivitetsloggrad } from '@delt/personal/aktivitetshistorikk'
 import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
 import { uventetFeil, type Databasefeil } from '../../auth/databasefeil'
@@ -58,17 +59,27 @@ export const hentAktiviteter = (fagmiljo: string, fra: IsoDate, til: IsoDate): P
 export const hentAdministrasjon = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Aktivitetsadministrasjon> =>
   kall('personal_aktivitetsserier', { fagmiljo, fra, til })
 
-export interface Loggrad {
-  id: number
+/**
+ * Føringene i loggen for aktiviteten (roten), eldst først, med aktiviteten før og etter hver (#957,
+ * docs/personal-aktiviteter.md §15). For eieren og den lokale administratoren; eieren av en del får bare sine deler,
+ * og den som eide en aktivitet da den ble slettet, leser den fortsatt.
+ */
+export const hentLogg = (fagmiljo: string, rot: string): Promise<Aktivitetsloggrad[]> =>
+  kall<unknown>('personal_aktivitetslogg', { fagmiljo, rot }).then(liste<Aktivitetsloggrad>)
+
+/** En aktivitet som er slettet i sin helhet, slik den sto: roten og revisjonen, føringen som slettet den, og radene. */
+export interface SlettetAktivitet {
+  rot: string
+  revisjon: number
+  logg: number
   tid: string
-  handling: 'opprettet' | 'endret' | 'slettet' | 'gjenopprettet' | 'overfort' | 'angret'
-  omfang: Endringsomfang | null
-  dato: IsoDate | null
   aktor: { id: string; navn?: string } | null
+  serier: Aktivitetsbilde
 }
 
-export const hentLogg = (fagmiljo: string, rot: string): Promise<Loggrad[]> =>
-  kall<unknown>('personal_aktivitetslogg', { fagmiljo, rot }).then(liste<Loggrad>)
+/** De slettede aktivitetene loggen fortsatt har, nyeste først: egne, eller alle for den lokale administratoren. */
+export const hentSlettede = (fagmiljo: string): Promise<SlettetAktivitet[]> =>
+  kall<unknown>('personal_slettede_aktiviteter', { fagmiljo }).then(liste<SlettetAktivitet>)
 
 /**
  * Svaret på en kommando: radene i roten den innloggede kan administrere
@@ -99,6 +110,23 @@ export const slettAktivitet = (fagmiljo: string, m: Aktivitetsmaal, omfang: Endr
 /** Fjerner unntaket for forekomsten, så den følger serien igjen. */
 export const gjenopprettAktivitet = (fagmiljo: string, m: Aktivitetsmaal, dato: IsoDate): Promise<Kommandosvar> =>
   kommando('personal_gjenopprett_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, dato })
+
+/** Versjonen en gjenoppretting viser til: føringen i loggen, og om det er aktiviteten rett før den. */
+export interface Versjonsmaal {
+  logg: number
+  foer: boolean
+}
+
+/**
+ * Setter aktiviteten tilbake til versjonen, som en ny kommando: databasen kontrollerer revisjonen (`PT409`),
+ * myndigheten og innholdet på nytt, endrer aldri eierskapet, og fører gjenopprettingen i loggen (§15).
+ */
+export const gjenopprettAktivitetsversjon = (fagmiljo: string, v: Versjonsmaal, revisjon: number): Promise<Kommandosvar> =>
+  kommando('personal_gjenopprett_aktivitetsversjon', { fagmiljo, logg: v.logg, foer: v.foer, revisjon })
+
+/** Setter én forekomst (den opprinnelige datoen i serien) tilbake til det den var i versjonen. */
+export const gjenopprettAktivitetsforekomst = (fagmiljo: string, v: Versjonsmaal, m: Aktivitetsmaal, dato: IsoDate): Promise<Kommandosvar> =>
+  kommando('personal_gjenopprett_aktivitetsforekomst', { fagmiljo, logg: v.logg, foer: v.foer, serie: m.serie, dato, revisjon: m.revisjon })
 
 export const overforAktivitet = (fagmiljo: string, m: Aktivitetsmaal, fra: IsoDate, nyEier: string): Promise<Kommandosvar> =>
   kommando('personal_overfor_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, fra, ny_eier: nyEier })

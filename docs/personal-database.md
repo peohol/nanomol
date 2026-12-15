@@ -1582,6 +1582,41 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   bildene bare med dem. Ved kontosletting nulles eieren, den som opprettet og
   den som handlet, også i bildene (`personal.aktivitetslogg_uten_konto`, den
   eneste endringen loggen tillater).
+- **Historikken og gjenopprettingen (#957,
+  [personal-aktiviteter.md](personal-aktiviteter.md) §15)** leser loggen;
+  ingenting nytt loggføres.
+  - `personal.aktivitetsgjenopprettinger` (`logg_id` til føringen, `versjon`,
+    `versjon_foer`, `omfang`) merker en føring som en gjenoppretting av
+    versjonen i en annen føring: slik aktiviteten sto etter den, eller rett
+    før den. Ingen kopi av innholdet og ingen konto. Raden kan ikke endres
+    eller slettes (`aktivitetsgjenopprettinger_uforanderlig`, `23514`) og
+    følger føringen når loggen ryddes (`on delete cascade`).
+  - `personal_aktivitetslogg` gir merket som `gjenoppretting` på føringen, og
+    lar den som eide en del av en aktivitet da den ble slettet, fortsatt lese
+    loggen for den (`personal.aktivitetens_sletting`).
+  - `personal_slettede_aktiviteter(fagmiljø)` gir røttene uten rader slik de
+    sto i føringen som slettet dem, med roten, revisjonen, føringen, når og av
+    hvem: alle for den lokale administratoren, ellers delene den innloggede
+    eide.
+  - `personal_gjenopprett_aktivitetsversjon(fagmiljø, logg, foer, revisjon)`
+    setter radene som er ulike i versjonen og nå, til det de var
+    (`personal.skriv_aktivitetsrader`, som angringen også bruker), men bare
+    dem den innloggede har myndighet over både nå og i versjonen (`42501` når
+    det ikke er noen). Den avviser en annen revisjon (`PT409`), en ukjent
+    føring (`P0002`), og med `22023` en versjon som alt står, en der
+    aktiviteten ikke fantes, en fra før et eierbytte for de samme dagene, en
+    kategori som ikke finnes lenger, og et resultat som bryter invarianten
+    for roten. Innholdet kontrolleres med `personal.krev_gyldig_aktivitet`,
+    som ved en vanlig lagring.
+  - `personal_gjenopprett_aktivitetsforekomst(fagmiljø, logg, foer, serie,
+    dato, revisjon)` setter unntaket for én forekomst til det det var i
+    versjonen (ingen, `slettet` eller `endret`); databasen leser selv av
+    versjonen hva det var. En forekomst som står for seg selv, eller som ikke
+    finnes i serien nå, avvises (`22023`).
+  - Begge er én føring med handlingen `gjenopprettet` og omfanget (`hele`
+    eller `bare_denne`), med merket i den samme transaksjonen, og angres og
+    gjøres om med `personal_angre_aktivitet`. Statusene aktiviteten gir,
+    stemmes av når transaksjonen avsluttes, som ellers (#828).
 - **Oppbevaringen:** `personal.rydd_aktiviteter(grense, logg_grense)` fjerner
   aktivitetene og loggen før en grense etter datoene forekomstene faktisk
   har: en forekomst flyttet fra før grensen til en dato som fortsatt er med,
@@ -1837,6 +1872,22 @@ Administrer med «Hele serien» og historikken, og aktivitetene i kalenderens
 rad og dager, også over flere dager) og `aktivitetspanel.test.tsx`
 (panelene: målgruppen, kategorien, tom dag, åpning, dørklokken, `P0002`
 uten funksjonen eller medlemskapet, og et panel per standardkategori).
+
+`src/__tests__/personal/aktivitetshistorikk.db.test.ts` (#957 del 2), med et
+syntetisk fagmiljø og et annet ved siden av: versjonene og hendelsene av
+loggen, gjenoppretting av en tidligere versjon som én loggført kommando med
+merket, angre og gjør om, avvisningene (`PT409`, `P0002`, `22023`), en
+slettet aktivitet for eieren og den lokale administratoren med den samme
+eieren, ingen tilgang for andre eller på tvers av fagmiljøer, eierskapet som
+aldri endres, eieren av en del som bare gjenoppretter sin del, én forekomst
+(slettet, endret for seg og tilbake i serien) som én føring, statusene
+aktiviteten gir, med egne statuser og bortvalg stående, og merket som ikke kan
+endres og følger føringen når loggen ryddes. `aktivitetshistorikk.test.ts`
+prøver versjonene, grupperingen, hva som kan gjenopprettes og tekstene uten
+database, mot en fasit skrevet for hånd, og `aktivitetsfane.test.tsx` vinduene
+(historikken, forhåndsvisningen, de slettede aktivitetene og knappen i
+aktivitetsvinduet). Nettleserforløpet er QA AH1–AH7
+(`src/__tests__/qa/personalaktivitetshistorikk.ts`).
 
 `src/__tests__/personal/endringshistorikk.db.test.ts` (#957), med Sandkasse
 og et andre syntetisk fagmiljø: versjonene av en dag og gjenoppretting av én

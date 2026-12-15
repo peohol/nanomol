@@ -258,15 +258,18 @@ export interface Versjon {
   flyttet?: boolean;
 }
 
-/** En hendelse i historikken: én eller flere handlinger slått sammen, med tilstanden før og etter. */
-export interface Hendelse {
-  foer: Versjon;
-  etter: Versjon;
+/** En hendelse i en historikk: én eller flere handlinger slått sammen, med tilstanden før og etter. */
+export interface Samlet<V> {
+  foer: V;
+  etter: V;
   /** Handlingene i hendelsen, eldst først (flere når de er slått sammen). */
-  ledd: Versjon[];
+  ledd: V[];
   /** Sluttresultatet er likt utgangspunktet: vises ikke i den vanlige historikken. */
   uendret: boolean;
 }
+
+/** En hendelse i historikken for en registrering i kalenderen. */
+export type Hendelse = Samlet<Versjon>;
 
 export interface Historikkvalg {
   /** En dag uten arbeid som forløpene går over når den er tom (`brodager` i forlop.ts). */
@@ -571,24 +574,38 @@ export function lesHistorikk(data: Registreringsdata, valg: Historikkvalg): Regi
 
 /** Om to handlinger etter hverandre vises som én hendelse (#957 §2). */
 function slaasSammen(a: Handling, b: Handling): boolean {
-  return a.art === 'manuell' && b.art === 'manuell' && !a.motpart && !b.motpart && a.aktor !== undefined && a.aktor === b.aktor && ms(b.kl) - ms(a.kl) < GRUPPERINGSTID_MS;
+  return a.art === 'manuell' && b.art === 'manuell' && !a.motpart && !b.motpart && a.aktor !== undefined && a.aktor === b.aktor && innenGrupperingstiden(a.kl, b.kl);
 }
 
-/** Hendelsene historikken viser, nyest først, av versjonene (`Registreringshistorikk.versjoner`). */
-export function hendelser(versjoner: readonly Versjon[]): Hendelse[] {
-  const ut: Hendelse[] = [];
+/** Om to endringer av den samme personen er så nær hverandre i tid at de vises som én (#957 §2). */
+export const innenGrupperingstiden = (foerste: string, neste: string): boolean => ms(neste) - ms(foerste) < GRUPPERINGSTID_MS;
+
+/**
+ * Hendelsene en historikk viser, nyest først, av versjonene (nyest først, den eldste uten handling). To versjoner
+ * etter hverandre blir én hendelse når `sammen` sier det; `like` sier om sluttresultatet er utgangspunktet. Den
+ * samme grupperingen for registreringene i kalenderen og for de felles aktivitetene.
+ */
+export function samleHendelser<V>(versjoner: readonly V[], sammen: (forrige: V, denne: V) => boolean, like: (a: V, b: V) => boolean): Samlet<V>[] {
+  const ut: Samlet<V>[] = [];
   for (let k = versjoner.length - 2; k >= 0; k--) {
     const denne = versjoner[k]!;
     const forrige = ut[ut.length - 1];
-    const sisteLedd = forrige?.ledd[forrige.ledd.length - 1];
-    if (forrige && sisteLedd?.handling && denne.handling && slaasSammen(sisteLedd.handling, denne.handling)) {
+    if (forrige && sammen(forrige.ledd[forrige.ledd.length - 1]!, denne)) {
       forrige.ledd.push(denne);
       forrige.etter = denne;
     } else ut.push({ foer: versjoner[k + 1]!, etter: denne, ledd: [denne], uendret: false });
   }
-  for (const h of ut) h.uendret = sammeRegistrering(h.foer.registrering, h.etter.registrering);
+  for (const h of ut) h.uendret = like(h.foer, h.etter);
   return ut.reverse();
 }
+
+/** Hendelsene historikken viser, nyest først, av versjonene (`Registreringshistorikk.versjoner`). */
+export const hendelser = (versjoner: readonly Versjon[]): Hendelse[] =>
+  samleHendelser(
+    versjoner,
+    (a, b) => !!a.handling && !!b.handling && slaasSammen(a.handling, b.handling),
+    (a, b) => sammeRegistrering(a.registrering, b.registrering),
+  );
 
 // --- Gjenopprettingen ---------------------------------------------------------------------------
 

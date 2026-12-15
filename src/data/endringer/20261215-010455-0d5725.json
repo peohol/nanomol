@@ -1,0 +1,21 @@
+{
+  "id": "20261215-010455-0d5725",
+  "semver": "minor",
+  "opprettet": "2026-12-15T01:04:55Z",
+  "sammendrag": "Aktiviteter: historikk og gjenoppretting av tidligere versjoner og slettede aktiviteter",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Under «Administrer» i Aktiviteter viser «Historikk» hvordan en aktivitet har stått, nyest først: hva som ble endret, av hvem og når. Endringer rett etter hverandre vises som én endring.",
+    "En tidligere versjon kan gjenopprettes: hele aktiviteten, eller bare én forekomst som er slettet eller endret. Du ser hva som endres før du bekrefter, og gjenopprettingen kan angres.",
+    "Nederst under «Administrer» står «Vis slettede aktiviteter». En slettet aktivitet kan gjenopprettes slik den sto, med den samme eieren.",
+    "Gir aktiviteten en status, får de den gjelder statusen igjen når aktiviteten gjenopprettes. Egne statuser og «Slå av for meg» står som de er.",
+    "Den som kan endre en aktivitet, åpner også historikken med klokkeknappen øverst i aktivitetsvinduet.",
+    "Som før er det eieren og den lokale administratoren som ser historikken og kan gjenopprette. Eierskapet endres aldri av en gjenoppretting."
+  ]
+}

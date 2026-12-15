@@ -1,7 +1,8 @@
 /*
  * Endringshistorikken i kalenderen (#957, docs/personal-design.md §4):
- * historikken for én registrering, forhåndsvisningen av en gjenoppretting og
- * den samlede oversikten. Vinduene er `Modallag`; her står bare innholdet.
+ * historikken for én registrering eller én felles aktivitet,
+ * forhåndsvisningen av en gjenoppretting og den samlede oversikten. Vinduene
+ * er `Modallag`; her står bare innholdet.
  * Valgene i forhåndsvisningen bruker klassene til den felles
  * gjentakelsesdialogen (`gjenta__serie`, `gjenta__valg`), og konfliktlinjene
  * dem fra konsekvensdialogen (`periodekonsekvens__liste`).
@@ -126,6 +127,16 @@
 
 .kalenderhistorikk__tid::before {
   content: '· ';
+}
+
+/* Det en hendelse endret i en aktivitet: korte linjer under hvem og når. */
+.kalenderhistorikk__endret {
+  display: grid;
+  gap: 0.15rem;
+  margin: var(--rom-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--tekst-liten);
 }
 
 .kalenderhistorikk__ledd summary {

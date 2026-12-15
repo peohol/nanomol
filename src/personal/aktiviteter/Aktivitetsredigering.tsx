@@ -17,12 +17,13 @@
  * hentes på nytt. En utført kommando meldes til `onUtfort`, som tilbyr Angre
  * (`angring.tsx`). Serievalget sier hvor langt valget faktisk gjelder når en
  * senere del har en annen eier, og en forekomst som er endret for seg, kan
- * følge serien igjen.
+ * følge serien igjen. Historikken for aktiviteten åpnes fra hodet (#957).
  */
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { aktivitetsfeil, AKTIVITET, kanGiStatusTil, medTillegg, STATUS_BARE_EGEN, type Aktivitetsinndata, type Aktivitetskategori, type Aktivitetsserie, type Endringsomfang } from '@delt/personal/aktiviteter'
 import type { IsoDate, RuleSet } from '@delt/personal/types'
 import { Button } from '../../components/Button'
+import { Ikonknapp } from '../../components/Ikonknapp'
 import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Datofelt } from '../Datofelt'
@@ -67,12 +68,14 @@ export interface AktivitetsredigeringProps {
   onEndret: () => void
   /** En utført kommando, så den kan angres. */
   onUtfort?: Utfort
+  /** Åpner historikken for aktiviteten (#957): knappen står i hodet når aktiviteten finnes. */
+  onHistorikk?: (() => void) | undefined
   onLukk: () => void
 }
 
 const navnFor = (fagmiljo: string, m: Redigeringsmaal) => `aktivitet/${fagmiljo}/${m.slag === 'ny' ? 'ny' : `${m.serie.rot}/${m.opprinnelig}`}`
 
-export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrupper, regler = null, tillegg, onEndret, onUtfort, onLukk }: AktivitetsredigeringProps) {
+export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrupper, regler = null, tillegg, onEndret, onUtfort, onHistorikk, onLukk }: AktivitetsredigeringProps) {
   const id = useId()
   const navn = navnFor(fagmiljo, maal)
   const serie = maal.slag === 'forekomst' ? maal.serie : null
@@ -164,6 +167,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
         ikon="kalender"
         onLukk={onLukk}
         autofokus="input"
+        {...(serie && onHistorikk ? { handling: <Ikonknapp ikon="history" etikett="Vis historikk" variant="stille" onClick={onHistorikk} /> } : {})}
         fot={
           <div className="aktred__knapper">
             {serie && (

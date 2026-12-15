@@ -14,6 +14,10 @@
  *   historikken; en slettet forekomst gjenopprettes, også den eneste i en
  *   serie (den står i lista med Gjenopprett); tidsrommet avgrenser;
  *   en kollega ser bare sine egne (A-AKT-02, A-AKT-03, A-AKT-07, §9.3).
+ * - **Historikk og gjenoppretting (#957 del 2):** historikken for en aktivitet
+ *   med hva hver hendelse endret, gjenoppretting av én forekomst og av hele
+ *   aktiviteten gjennom forhåndsvisningen, avvisningen når aktiviteten er
+ *   endret imens, de slettede aktivitetene, og historikken fra redigeringen.
  * - **Nektet tilgang:** når databasen nekter (`42501`, medlemskapet er
  *   avsluttet), forsvinner det som ble vist i Mine og Administrer.
  * - **Kalenderen:** titlene står i dagen og i raden i rutenettet, også hver
@@ -28,6 +32,7 @@ import { useEffect } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Aktivitetsinndata } from '@delt/personal/aktiviteter'
 import { addDays } from '@delt/personal/dates'
+import { kortDato } from '@delt/personal/forlop'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import { nullstillMellomlageret } from '../hjelp/mellomlager'
 import { medPekerhendelser, trykkPaaValg } from '../hjelp/pekerhendelser'
@@ -328,7 +333,12 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     const ny = (await screen.findByText('Fagmøte med lunsj')).closest('li')!
     await userEvent.click(within(ny).getByRole('button', { name: 'Historikk' }))
     const logg = await screen.findByRole('dialog', { name: /Historikk/ })
-    await waitFor(() => expect(within(logg).getAllByText('Angret eller gjort om').length).toBe(2))
+    // Endringen, angringen og «Gjør om» er gjort rett etter hverandre av den samme: én hendelse, med leddene under (#957 §2).
+    const rad = (await within(logg).findByText('Slik den står nå')).closest('li')!
+    expect(within(rad).getByText('Fagmøte med lunsj')).toBeTruthy()
+    expect(within(rad).getByText(/^Vis de \d endringene$/)).toBeTruthy()
+    expect(within(rad).getByText('Angret')).toBeTruthy()
+    expect(within(rad).getByText('Gjort om')).toBeTruthy()
     await userEvent.click(within(logg).getByRole('button', { name: /Lukk/ }))
     // Tidsrommet avgrenser lista: bare i dag har ikke fagmøtet.
     fireEvent.change(screen.getByLabelText('Til og med'), { target: { value: iDag } })
@@ -392,6 +402,139 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     expect(within(serie).queryByRole('button', { name: 'Endre' })).toBeNull()
     await userEvent.click(within(serie).getByRole('button', { name: /^Gjenopprett Eneste/ }))
     await waitFor(() => expect(within((screen.getByText('Eneste')).closest('li')!).getByRole('button', { name: 'Endre' })).toBeTruthy())
+  })
+})
+
+describe('historikken og gjenopprettingen for en aktivitet (#957 del 2, §15)', () => {
+  type Svar = { serier: { id: string; rot: string; revisjon: number }[]; logg: number }
+  const UKENTLIG = { frekvens: 'dag', intervall: 7, slutt: { type: 'antall', antall: 4 } } as never
+  const start = () => addDays(iDag, 4)
+  const klubb = (a: Partial<Aktivitetsinndata> = {}) => aktivitet({ tittel: 'Journalklubb', start: start(), regel: UKENTLIG, ...a })
+  const revisjon = async (rot: string) => (await p.db.query<{ revisjon: number }>('select revisjon from personal.aktivitetsrotter where rot = $1', [rot])).rows[0]!.revisjon
+  const endre = async (som: string, s: { id: string; rot: string }, a: Aktivitetsinndata) =>
+    p.kall<Svar>(som, 'select public.personal_endre_aktivitet($1, $2, $3, $4, $5, $6)', [Q.id, s.id, await revisjon(s.rot), 'hele', null, JSON.stringify(a)])
+  const slett = async (som: string, s: { id: string; rot: string }, omfang: 'bare_denne' | 'hele', dato: string | null) =>
+    p.kall<Svar>(som, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q.id, s.id, await revisjon(s.rot), omfang, dato])
+  const unntak = async (serie: string) => (await p.db.query<{ t: string }>(`select dato::text || ' ' || art as t from personal.aktivitetsunntak where serie_id = $1 order by dato`, [serie])).rows.map((x) => x.t)
+  const titler = async (rot: string) => (await p.db.query<{ tittel: string }>('select tittel from personal.aktivitetsserier where rot = $1 order by start', [rot])).rows.map((x) => x.tittel)
+  let s: { id: string; rot: string }
+  const uke2 = () => addDays(start(), 7)
+  /** Åpner Administrer som `som` og gir kortet for aktiviteten med tittelen. */
+  const administrer = async (som: string, tittel: string) => {
+    await visFane(som)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Administrer' }))
+    return (await screen.findByText(tittel)).closest('li')!
+  }
+  const historikk = async (kort: HTMLElement) => {
+    await userEvent.click(within(kort).getByRole('button', { name: 'Historikk' }))
+    const vindu = await screen.findByRole('dialog', { name: /Historikk/ })
+    await within(vindu).findByText('Slik den står nå')
+    return { vindu, rader: [...vindu.querySelectorAll<HTMLElement>('.kalenderhistorikk__liste > li')] }
+  }
+
+  it('viser hendelsene nyest først, med hva hver endret, hvem og når, og «Gjenopprett» bare der noe skiller', async () => {
+    // Eieren lager serien, den lokale administratoren endrer tittelen, og eieren sletter én forekomst.
+    s = (await p.kall<Svar>(k.Kari, 'select public.personal_opprett_aktivitet($1, $2)', [Q.id, JSON.stringify(klubb())])).serier[0]!
+    await endre(k.Ada, s, klubb({ tittel: 'Journalklubb i auditoriet' }))
+    await slett(k.Kari, s, 'bare_denne', uke2())
+    const { rader } = await historikk(await administrer(k.Kari, 'Journalklubb i auditoriet'))
+    expect(rader).toHaveLength(3)
+    const [naa, endret, opprettet] = rader as [HTMLElement, HTMLElement, HTMLElement]
+    expect(within(naa).getByText('Journalklubb i auditoriet')).toBeTruthy()
+    expect(within(naa).getByText(/^Endret av deg$/)).toBeTruthy()
+    expect(within(naa).getByText(`Forekomsten ${kortDato(uke2(), iDag)} er slettet.`)).toBeTruthy()
+    expect(within(naa).getByText(/1 forekomst slettet/)).toBeTruthy()
+    expect(within(naa).queryByRole('button', { name: /^Gjenopprett/ })).toBeNull()
+    expect(within(endret).getByText(/^Endret av Ada/)).toBeTruthy()
+    expect(within(endret).getByText('Tittel: «Journalklubb» → «Journalklubb i auditoriet».')).toBeTruthy()
+    expect(within(opprettet).getByText('Journalklubb')).toBeTruthy()
+    expect(within(opprettet).getByText(/^Opprettet av deg$/)).toBeTruthy()
+    // Før aktiviteten ble opprettet, fantes den ikke: ingen rad, og ingenting å gjenopprette.
+    expect(within(endret).getByRole('button', { name: /^Gjenopprett Journalklubb i auditoriet/ })).toBeTruthy()
+    expect(within(opprettet).getByRole('button', { name: /^Gjenopprett Journalklubb slik/ })).toBeTruthy()
+  })
+
+  it('gjenoppretter én forekomst uten å spørre om omfanget når bare den skiller, og Angre gir slettingen tilbake', async () => {
+    const { rader } = await historikk(await administrer(k.Kari, 'Journalklubb i auditoriet'))
+    await userEvent.click(within(rader[1]!).getByRole('button', { name: /^Gjenopprett/ }))
+    const vindu = await screen.findByRole('dialog', { name: 'Gjenopprett forekomsten?' })
+    expect(within(vindu).queryByRole('radio')).toBeNull()
+    expect(within(vindu).getByText(`Forekomsten ${kortDato(uke2(), iDag)}: slettet → følger serien.`)).toBeTruthy()
+    await userEvent.click(within(vindu).getByRole('button', { name: 'Gjenopprett' }))
+    expect(await screen.findByText(`Journalklubb i auditoriet ${kortDato(uke2(), iDag)} er gjenopprettet.`)).toBeTruthy()
+    // Historikken lukkes med forhåndsvisningen, og forekomsten følger serien igjen.
+    expect(screen.queryByRole('dialog', { name: /Historikk/ })).toBeNull()
+    expect(await unntak(s.id)).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Angre' }))
+    await waitFor(async () => expect(await unntak(s.id)).toEqual([`${uke2()} slettet`]))
+  })
+
+  it('gjenoppretter hele aktiviteten slik den var, med valget mellom hele og forekomsten, og sier fra når den er endret imens', async () => {
+    const kort = await administrer(k.Kari, 'Journalklubb i auditoriet')
+    const { vindu: logg, rader } = await historikk(kort)
+    // Gjenopprettingen av forekomsten står for seg i historikken, og angringen etter den.
+    expect(within(logg).getByText(/^Gjenopprettet av deg$/)).toBeTruthy()
+    expect(within(logg).getByText(/^Angret av deg$/)).toBeTruthy()
+    await userEvent.click(within(rader[rader.length - 1]!).getByRole('button', { name: /^Gjenopprett Journalklubb slik/ }))
+    const vindu = await screen.findByRole('dialog', { name: 'Gjenopprett aktiviteten?' })
+    expect(within(vindu).getAllByRole('radio').map((r) => r.closest('label')!.textContent)).toEqual([
+      'Hele aktiviteten, slik den var',
+      `Bare forekomsten ${kortDato(uke2(), iDag)} (følger serien igjen)`,
+    ])
+    expect((within(vindu).getByRole('radio', { name: 'Hele aktiviteten, slik den var' }) as HTMLInputElement).checked).toBe(true)
+    expect(within(vindu).getByText('Tittel: «Journalklubb i auditoriet» → «Journalklubb».')).toBeTruthy()
+    expect(within(vindu).getByText(`Forekomsten ${kortDato(uke2(), iDag)} følger serien igjen.`)).toBeTruthy()
+    // Den lokale administratoren endrer aktiviteten mens forhåndsvisningen står: ingenting lagres, og den regnes på nytt.
+    await endre(k.Ada, s, klubb({ tittel: 'Journalklubb i auditoriet', beskrivelse: 'Ta med artikkelen.' }))
+    await userEvent.click(within(vindu).getByRole('button', { name: 'Gjenopprett' }))
+    expect(await screen.findByText(/^Aktiviteten er endret mens du så på dette/)).toBeTruthy()
+    expect(await titler(s.rot)).toEqual(['Journalklubb i auditoriet'])
+    const ny = await screen.findByRole('dialog', { name: 'Gjenopprett aktiviteten?' })
+    expect(await within(ny).findByText('Beskrivelse er endret.')).toBeTruthy()
+    // Revisjonen hentes på nytt med lista: nå lagres gjenopprettingen.
+    await waitFor(async () => {
+      await userEvent.click(within(ny).getByRole('button', { name: 'Gjenopprett' }))
+      expect(await titler(s.rot)).toEqual(['Journalklubb'])
+    })
+    expect(await screen.findByText('Journalklubb er gjenopprettet.')).toBeTruthy()
+    expect(await unntak(s.id)).toEqual([])
+  })
+
+  it('viser de slettede aktivitetene først når de åpnes, og gjenoppretter en slettet aktivitet med den samme eieren', async () => {
+    await slett(k.Kari, s, 'hele', null)
+    expect(await titler(s.rot)).toEqual([])
+    await visFane(k.Kari)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Administrer' }))
+    const apne = await screen.findByRole('button', { name: 'Vis slettede aktiviteter' })
+    expect(screen.queryByText('Journalklubb')).toBeNull()
+    await userEvent.click(apne)
+    const slettede = screen.getByRole('region', { name: 'Slettede aktiviteter' })
+    const kort = (await within(slettede).findByText('Journalklubb')).closest('li')!
+    expect(within(kort).getByText(/Slettet av deg/)).toBeTruthy()
+    // Historikken for den slettede aktiviteten kan åpnes herfra.
+    await userEvent.click(within(kort).getByRole('button', { name: 'Historikk for Journalklubb' }))
+    const logg = await screen.findByRole('dialog', { name: /Historikk/ })
+    expect((await within(logg).findByText('Slik den står nå')).closest('li')!.textContent).toContain('Slettet')
+    await userEvent.click(within(logg).getByRole('button', { name: /Lukk/ }))
+    await userEvent.click(within(kort).getByRole('button', { name: 'Gjenopprett Journalklubb' }))
+    const vindu = await screen.findByRole('dialog', { name: 'Gjenopprett den slettede aktiviteten?' })
+    expect(within(vindu).getByText('Aktiviteten vises igjen for dem den gjaldt, med den samme eieren.')).toBeTruthy()
+    await userEvent.click(within(vindu).getByRole('button', { name: 'Gjenopprett' }))
+    expect(await within(slettede).findByText('Ingen slettede aktiviteter.')).toBeTruthy()
+    expect(await titler(s.rot)).toEqual(['Journalklubb'])
+    expect((await p.db.query<{ eier: string }>('select eier::text from personal.aktivitetsserier where rot = $1', [s.rot])).rows[0]!.eier).toBe(k.Kari)
+    // Aktiviteten står igjen i lista over dem eieren administrerer.
+    await waitFor(() => expect(screen.getAllByText('Journalklubb').length).toBeGreaterThan(0))
+  })
+
+  it('åpner historikken fra redigeringen av aktiviteten', async () => {
+    const kort = await administrer(k.Kari, 'Journalklubb')
+    await userEvent.click(within(kort).getByRole('button', { name: 'Endre' }))
+    const redigering = await screen.findByRole('dialog', { name: 'Endre aktivitet' })
+    await userEvent.click(within(redigering).getByRole('button', { name: 'Vis historikk' }))
+    const logg = await screen.findByRole('dialog', { name: /Historikk/ })
+    expect(await within(logg).findByText('Slik den står nå')).toBeTruthy()
+    expect(within(logg).getAllByText(/^Gjenopprettet av deg$/).length).toBeGreaterThan(0)
   })
 })
 
