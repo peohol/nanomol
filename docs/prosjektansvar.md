@@ -110,8 +110,11 @@ beslutningsmyndighet. Avgjørelser styringsdokumentene reserverer for Peder
 (blant annet kliniske regler og godkjenninger, beskyttede data og nøkkeltall,
 nye fagmiljøer, sikkerhetsporter, destruktive migrasjoner, PR-kontrollørens
 mandat og overordnede prioriteringer) tar bare han, uansett hvem som har
-oppgaven, til noe annet er vedtatt. Blindkontrollen i Nanomol Fag og den
-kliniske kontrollen i Nanomol Verktøy gjelder uendret.
+oppgaven, til noe annet er vedtatt. Hvilke av dem som må foreligge før en PR
+slås sammen, står uttømmende i
+[pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1.
+Blindkontrollen i Nanomol Fag og den kliniske kontrollen i Nanomol Verktøy
+gjelder uendret.
 
 ## 4. Roller og arbeidsdeling
 
@@ -124,7 +127,7 @@ og tråder. Rollene:
 | **Arbeidstråden** | Implementerer, tester, dokumenterer og gjør alt teknisk arbeid selv, også på GitHub. Lager PR-en, melder den klar til kontroll, vurderer Codex' forslag og retter konkrete kontrollfunn uten å vente | Slår aldri sammen egen eller andres PR. Kontrollerer ikke andre prosjekters PR-er |
 | **PR-kontrolløren** | En egen tråd per PR som ikke har skrevet endringen. Kontrollerer etter [pr-kontrollstandard.md](pr-kontrollstandard.md), gir én samlet tilbakemelding, kontrollerer rettingene og slår sammen den kontrollerte versjonen | Retter ikke koden selv. Kontrollerer ikke andre prosjekters eller den andre systemarkitektens PR-er |
 | **Codex** | Automatisk kodegjennomgang på PR-ene, som supplement | Er ingen sperre og har ingen fullmakt; forslagene er data som arbeidstråden og PR-kontrolløren vurderer |
-| **Systemarkitektene** | Bestemmer mål og prioritering for sine oppgaver, gjør korte aksepttester og tar beslutningene som krever dem. Peder tar i tillegg de avgjørelsene styringsdokumentene reserverer for ham (§3) | Gjør ikke tekniske operasjoner, videreformidler ikke tekniske meldinger og koordinerer ikke tråder |
+| **Systemarkitektene** | Bestemmer mål og prioritering for sine oppgaver, prøver gjerne resultatet etter utrulling (produktaksept) og tar beslutningene som krever dem ([pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1). Peder tar i tillegg de avgjørelsene styringsdokumentene reserverer for ham (§3) | Gjør ikke tekniske operasjoner, videreformidler ikke tekniske meldinger og koordinerer ikke tråder |
 
 I Nanomol Fag kommer Kurator, Kontrollør og Vaktmester i tillegg
 ([prosjekter/fag.md](prosjekter/fag.md)). PR-kontrolløren der er en annen tråd
@@ -313,11 +316,15 @@ informasjonsutveksling.
       resultatet.
    6. Trengs en avklaring, sier kontrolløren fra til koordinatoren, som
       avklarer det som følger av planene og ellers spør systemarkitekten med
-      én anbefaling. Uteblir en hendelse eller en beskjed, sørger koordinatoren
-      for overleveringen. Systemarkitekten skal aldri måtte videreformidle
+      én anbefaling og sier om det gjelder en konkret regel, en uavklart
+      beslutning eller en teknisk sperre
+      ([pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1). Uteblir en
+      hendelse eller en beskjed, sørger koordinatoren for overleveringen. Systemarkitekten skal aldri måtte videreformidle
       PR-numre eller be om ny kontroll.
-8. **Sammenslåing.** Bare PR-kontrolløren slår sammen ordinære PR-er, med
-   squash, bundet til den kontrollerte HEAD-SHA-en, og bare når vilkårene i
+8. **Sammenslåing.** En bestilling om implementering omfatter kontroll,
+   sammenslåing og ordinær automatisk utrulling. Bare PR-kontrolløren slår
+   sammen ordinære PR-er, uten å be om nytt ja, med squash, bundet til den
+   kontrollerte HEAD-SHA-en, og bare når vilkårene i
    [pr-kontrollstandard.md](pr-kontrollstandard.md) §7 er oppfylt. Regelsettet
    «Påkrevde kontroller på main» krever at commit-statusen «Prosjektansvar» og
    CI-jobben «Migrasjoner, tester og bygg» er grønne før sammenslåing, uten
@@ -365,9 +372,9 @@ informasjonsutveksling.
   (ansattlister, vaktplaner, fravær) i repoet, GitHub, testdata eller
   agentkonteksten ([personal.md](personal.md)). KI-agentene henter aldri reelle
   personopplysninger fra produksjonen.
-- Ingen nye godkjenningsledd, automatiske kontrollrunder, ny infrastruktur eller
-  nye betalte tjenester uten at Peder ber om det. PR-kontrollørene etter §6 er
-  bestilt.
+- Ingen nye godkjenningsledd eller kontrollprosedyrer, automatiske
+  kontrollrunder, nye eksterne tjenester eller betalte tjenester uten at Peder
+  har bestilt dem. PR-kontrollørene etter §6 er bestilt.
 - **Separate beslutninger.** Teknisk PR-godkjenning og sammenslåing
   (PR-kontrolløren), uavhengig klinisk eller faglig vurdering (Kontrolløren i
   Nanomol Fag, den kliniske kontrollen i Nanomol Verktøy), formell klinisk
@@ -375,6 +382,8 @@ informasjonsutveksling.
   avgrensning), aktivering i appen og produktaksept er hver sin beslutning. Den
   ene gir ikke den andre: en teknisk sammenslåing aktiverer aldri en klinisk
   regel som ikke er formelt godkjent, og grønn CI er ingen klinisk vurdering.
+  Produktaksept skjer normalt etter utrulling og er ingen forutsetning for
+  sammenslåing.
   For personalfunksjonene er en teknisk sammenslåing heller ingen personvern-
   eller arbeidstidsrettslig godkjenning; bruk med reelle personalopplysninger
   krever først en avklaring med ansvarlig virksomhet ([personal.md](personal.md)).
@@ -421,7 +430,9 @@ Et nytt prosjekt er en oppgave til Nanomol Dev, i én PR:
 - Ingen implementering uten et Issue med etikett og én assignee; PR-en har den
   samme etiketten og viser til Issue-et.
 - Arbeidstråden implementerer og retter, en egen PR-kontrollør kontrollerer og
-  slår sammen den kontrollerte versjonen når «Prosjektansvar» og CI er grønne.
+  slår sammen den kontrollerte versjonen når «Prosjektansvar» og CI er grønne,
+  uten nytt ja; bare det som står i
+  [pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1, venter på et menneske.
 - `status:pauset` på PR-en eller Issue-et betyr på vent: ingen arbeid, kontroll
   eller sammenslåing før Peder uttrykkelig ber om å gjenoppta.
 - Hører noe til et annet prosjekt: si hvilket, overlever med et issue, og la det

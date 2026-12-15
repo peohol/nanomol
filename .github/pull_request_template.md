@@ -4,7 +4,7 @@
 
 - **Hva er gjort:** <!-- Også hva brukerne vil merke, eller «ingen endring i appen». -->
 - **Hvorfor:**
-- **Må en menneskelig systemarkitekt ta stilling til noe?** <!-- «Nei», eller hva som må avgjøres, med valgene i vanlig språk. -->
+- **Må en menneskelig systemarkitekt ta stilling til noe før sammenslåing?** <!-- Normalt «Nei»: kontrolløren slår sammen uten nytt ja. Ellers hvilken konkret regel, uavklart beslutning eller teknisk sperre i docs/pr-kontrollstandard.md §7.1, med valgene i vanlig språk. Tilbakemeldinger etter utrulling hører ikke hit. -->
 
 ## Arbeidsoppgave
 

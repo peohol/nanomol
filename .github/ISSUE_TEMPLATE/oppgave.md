@@ -13,7 +13,7 @@ about: En arbeidsoppgave med ett prosjekt og én ansvarlig systemarkitekt (docs/
 
 ## Må et menneske avgjøre noe?
 
-<!-- «Nei», eller hva, og hvem (avgjørelser styringsdokumentene reserverer for Peder, tar bare han). -->
+<!-- «Nei», eller hva, hvem og hvorfor: en konkret regel, en uavklart beslutning eller en teknisk sperre (docs/pr-kontrollstandard.md §7.1). En bestilt implementering kontrolleres, slås sammen og rulles ut uten nytt ja. -->
 
 <!--
 Prosjekt: sett nøyaktig én prosjektetikett, ansvar:dev, ansvar:fag, ansvar:verktoy eller ansvar:personal, etter formålet.

@@ -79,5 +79,7 @@ GitHub-brukeren plattformen oppgir («GitHub login» i øktens kontekst).
   Peders godkjenning for eksakt versjon og avgrensning, og en sammenslåing må
   aldri aktivere en regel som ikke er godkjent.
 - Tilgang for ordinære klinikere besluttes særskilt av Peder.
-- Systemarkitekten som bestiller, gjør korte aksepttester; ikke overfør teknisk
-  feilsøking eller testarbeid til systemarkitekten.
+- Systemarkitekten som bestiller, kan gjøre korte aksepttester etter
+  utrulling. De er produktaksept, ikke vilkår for sammenslåing, med mindre en
+  klinisk plan krever dem før aktivering. Ikke overfør teknisk feilsøking eller
+  testarbeid til systemarkitekten.

@@ -46,12 +46,11 @@ plattformen oppgir («GitHub login» i øktens kontekst).
 
 ## Særregler
 
-- Dev eier styringsdokumentene. Endringer i fullmakter, PR-kontrollørens
-  mandat, regelsettet, sikkerhetsporter eller skillet mellom beslutningene
-  krever Peders uttrykkelige ja før sammenslåing
-  ([pr-kontrollstandard.md](../pr-kontrollstandard.md) §7). Andre endringer i
-  instruksfilene er vanlige PR-er; de gjelder for alle prosjektene straks de er
-  slått sammen.
+- Dev eier styringsdokumentene. Endringer i dem er vanlige PR-er og gjelder for
+  alle prosjektene straks de er slått sammen; bare endringene
+  [pr-kontrollstandard.md](../pr-kontrollstandard.md) §7.1 nevner (som
+  fullmakter, kontrollørens mandat og godkjenningsreglene), venter på Peders
+  uttrykkelige ja.
 - Dev innfører nye versjoner av app-prinsippene for alle prosjektene, sentralt
   og uten å gjenta dem i prosjektfilene; prosjektspesifikke tiltak overleveres
   som Issues ([app-prinsipper.md](../app-prinsipper.md)).

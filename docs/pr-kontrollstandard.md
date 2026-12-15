@@ -10,7 +10,7 @@ systemarkitektene må koordinere kontroll- og rettingsrundene.
 Kontrollen er ingen klinisk godkjenning, produktaksept eller aktivering
 ([prosjektansvar.md](prosjektansvar.md) §7), og ikke et mandat til å begynne
 nye oppgaver. Endringer i dette dokumentet er en endring av kontrollørens
-mandat (§7).
+mandat (§7.1, punkt 2).
 
 ## 1. Roller og tillit
 
@@ -142,8 +142,9 @@ gjeldende tilstand og gir realistiske tiltak, ikke på om senere kode alt finnes
 - **Migrasjoner:** sammenslåing ruller dem ut i produksjonen automatisk
   ([migrasjoner.md](migrasjoner.md)). Kontroller dem mot
   [supabase/AGENTS.md](../supabase/AGENTS.md): RLS, rettigheter, atomisitet,
-  reversering og risiko for datatap. En destruktiv migrasjon krever Peders ja og
-  markøren `-- destruktiv-godkjent:` før sammenslåing.
+  reversering og risiko for datatap. Vanlige, bakoverkompatible migrasjoner med
+  lav risiko følger ordinær utrulling. En destruktiv migrasjon krever Peders ja
+  og markøren `-- destruktiv-godkjent:` før sammenslåing (§7.1).
 - **Arbeidsflyter og kontrollene selv:** endrer PR-en `.github/workflows/`,
   kontrollen «Prosjektansvar» eller regelfila, kontroller særskilt at ingen
   arbeidsflyt som kjører kode fra en gren eller PR kan etterligne eller omgå de
@@ -216,9 +217,12 @@ hva som er vurdert.
 - **Godkjent og klar til sammenslåing:** kort hva som er vurdert, begrensninger
   og hva som ikke er demonstrert. Slå sammen etter §7 og bekreft at det lyktes.
 - **Avklaring nødvendig:** det konkrete spørsmålet, hvorfor det ikke kan løses
-  innenfor mandatet, og en anbefaling. Koordinatoren avklarer først selv det
-  som følger av planen; systemarkitekten spørres bare om reelle produkt-,
-  risiko- eller fullmaktsbeslutninger.
+  innenfor mandatet, og en anbefaling. Undersøk først bestillingen, vedtakene,
+  koden og kildene; koordinatoren avklarer selv det som følger av dem.
+  Systemarkitekten spørres bare om det §7.1 nevner, og spørsmålet sier om det
+  gjelder en konkret regel (med henvisning), en uavklart beslutning eller en
+  bekreftet teknisk sperre (med meldingen fra verktøyet), hva som gjenstår og
+  konsekvensen.
 
 Skriv på norsk bokmål, kort og konkret. GitHub er det felles, varige sporet,
 men er offentlig: ingen hemmeligheter, private prosjektopplysninger,
@@ -227,6 +231,14 @@ deg aldri for systemarkitekten. En kommentar uten kodevurdering, som om
 merking, sier at den bare gjelder administrativ avklaring.
 
 ## 7. Vilkår for sammenslåing
+
+**Hovedregel.** En bestilling om å implementere en endring omfatter
+ferdigstilling, uavhengig kontroll, sammenslåing til `main` og ordinær
+automatisk utrulling (også migrasjoner og edge-funksjoner,
+[migrasjoner.md](migrasjoner.md)). PR-kontrolløren har stående fullmakt til å
+slå sammen den kontrollerte versjonen **uten å be om et nytt ja** når
+vilkårene under er oppfylt og ingenting i §7.1 gjenstår. Respekter uttrykkelige
+avgrensninger i bestillingen (§7.1, punkt 1).
 
 - PR-en er fra en betrodd arbeidstråd (§1), ikke utkast, ikke pauset, rettet mot
   `main`, uten uløste blokkerende funn, og avhengighetene er slått sammen i
@@ -244,17 +256,9 @@ merking, sier at den bare gjelder administrativ avklaring.
   kreves ny kontroll. Har `main` flyttet seg, vurder om det påvirker PR-en
   (særlig migrasjoner, delte API-er og felles komponenter), og krev oppdatert
   base der det er relevant. Bruk ikke forhåndsaktivert automatisk
-  sammenslåing.
-- **Peders ja** kreves før sammenslåing der et styrende dokument krever det
-  (blant annet destruktive migrasjoner, nøklene i Nanomol Fag, kliniske regler
-  som skal aktiveres, nye fagmiljøer og sikkerhetsporter), og for endringer i
-  kontrollørens mandat, fullmaktene, regelsettet, sikkerhetsbarrierer (også
-  endringer som innskrenker hva CI kjører, [testing.md](testing.md)) og
-  skillet mellom beslutningene i [prosjektansvar.md](prosjektansvar.md) §7, og
-  vesentlige avvik fra en vedtatt plan. Materielle endringer i innlogging,
-  tilgangsstyring, personvern eller migrasjoner med betydelig risiko krever
-  ansvarlig systemarkitekts avklaring, med mindre den konkrete endringen og
-  risikoen alt er bestilt eller godkjent.
+  sammenslåing (GitHubs «auto-merge»): fullmakten over er kontrollørens egen
+  sammenslåing av en ferdig kontrollert versjon, ikke en sammenslåing som
+  skjer av seg selv når kontrollene blir grønne.
 - Bruk ikke utvidede fullmakter, administrativ omgåelse eller
   produksjonshemmeligheter for å gjennomføre kontrollen. Peder kan overstyre en
   agentbeslutning, men det opphever ikke regelsettets krav.
@@ -262,6 +266,66 @@ merking, sier at den bare gjelder administrativ avklaring.
   migrasjoner eller edge-funksjoner, bekreft at utrullingen på `main` ble grønn;
   feiler den, si fra til koordinatoren straks. Gi arbeidstråden og
   koordinatoren beskjed.
+
+### 7.1 Når PR-en må vente på et menneske
+
+Listen er uttømmende. En PR venter bare når ett av punktene gjelder, og
+kontrolløren oppgir hvilket:
+
+1. **Avgrensning i bestillingen.** Systemarkitekten har bedt om å holde PR-en
+   åpen, om å se den før sammenslåing, eller bare om utredning eller en
+   prototype. En pauset oppgave (§1) venter også.
+2. **Forhåndsgodkjenning fra Peder etter en konkret regel:**
+   - destruktive eller særlig risikofylte dataoperasjoner
+     ([supabase/AGENTS.md](../supabase/AGENTS.md), markøren
+     `-- destruktiv-godkjent:`);
+   - utvidede fullmakter for agentene (også nøklene i Nanomol Fag), og
+     endringer i dette mandatet, godkjenningsreglene her, skillet mellom
+     beslutningene i [prosjektansvar.md](prosjektansvar.md) §7, regelsettet på
+     `main` og andre sikkerhetsbarrierer, også endringer som innskrenker hva CI
+     kjører ([testing.md](testing.md));
+   - svekket sikkerhet eller personvern, eller en vesentlig endring av den
+     vedtatte sikkerhets- eller personvernmodellen (som ny tilgang til
+     personopplysninger, en ny databehandler eller bruk med reelle
+     personalopplysninger);
+   - kliniske krav: formell klinisk godkjenning for eksakt versjon og
+     avgrensning før en regel aktiveres, beskyttede data og nøkkeltall på
+     fagsidene og tilgang til verktøyene for ordinære klinikere
+     ([prosjektansvar.md](prosjektansvar.md) §7);
+   - nye fagmiljøer, sikkerhetsporter og andre aktiveringer et styrende
+     dokument uttrykkelig binder til Peders ja.
+3. **Uavklart beslutning:** et vesentlig produkt- eller designvalg som
+   bestillingen og vedtakene ikke avgjør, et vesentlig avvik fra vedtatt plan,
+   eller betydelige nye kostnader eller risiko utenfor mandatet (som en ny
+   betalt tjeneste).
+4. **Bekreftet teknisk sperre**, som en rød påkrevd kontroll, et svekket
+   regelsett eller manglende tilgang. Hit hører også nødvendig verifikasjon
+   som bare et menneske kan gjøre (som på en fysisk enhet), når agentene ikke
+   kan gjøre den selv i testmiljøet og den ikke trygt kan vente til etter
+   utrulling (§2, punkt 6).
+
+En uttrykkelig bestilling eller godkjenning som dekker handlingen og risikoen,
+er ja-et, også når PR-en kommer senere. Spør ikke på nytt, med mindre kravet
+gjelder en bestemt versjon (som klinisk godkjenning) eller et eget
+godkjenningssteg (som en aktivering). Etter en retting vurderer kontrolløren
+selv endringen og spør bare igjen når den vesentlig endrer grunnlaget for
+beslutningen.
+
+### 7.2 Ikke grunn til å vente
+
+- Størrelse, kompleksitet, en ny funksjon, en synlig UI- eller designendring,
+  en vanlig, bakoverkompatibel migrasjon med lav risiko og en sikkerhets- eller
+  personvernforbedring innenfor vedtatt modell gir ikke i seg selv grunn til å
+  spørre. Kontrollen tilpasses risikoen.
+- Agentene gjør selv den visuelle og funksjonelle kontrollen: brukerflyten,
+  utseendet og resultatet på relevante skjermstørrelser i det lokale
+  testmiljøet ([qa-testmiljo.md](qa-testmiljo.md)).
+- **Produktaksept** (at systemarkitekten prøver resultatet og gir
+  tilbakemelding) skjer etter utrulling og er ingen forutsetning for
+  sammenslåing, med mindre et punkt i §7.1 krever det. Tilbakemeldinger
+  blir nye oppgaver.
+- Ved tvil undersøker kontrolløren saken og avklarer innenfor mandatet med
+  koordinatoren (§6, «Avklaring nødvendig») før et menneske spørres.
 
 ## 8. Oppfølging og stopp
 
