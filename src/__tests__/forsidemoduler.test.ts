@@ -1,10 +1,26 @@
 /**
  * Brukerens oppsett av panelene på forsiden (`src/forside/moduler.ts`): det
  * lagrede leses slik at ukjente og manglende paneler aldri velter forsiden,
- * og endringene i «Tilpass forsiden» er rene funksjoner.
+ * og endringene på forsiden (dra, ta bort, legg til) er rene funksjoner.
  */
 import { describe, expect, it } from 'vitest'
-import { erStandard, flytt, flyttTil, INNEBYGDE_MODULER, lesOppsett, MODULREKKEFOLGE, plassFor, settSynlig, STANDARDOPPSETT, synligeModuler } from '../forside/moduler'
+import {
+  erStandard,
+  flyttTil,
+  FORSIDEMODULER,
+  gjenopprettStandard,
+  INNEBYGDE_MODULER,
+  kolonnene,
+  leggTil,
+  lesOppsett,
+  MODULREKKEFOLGE,
+  skjul,
+  skjulteModuler,
+  STANDARDOPPSETT,
+  synligeModuler,
+  type Forsidemodul,
+  type Forsideoppsett,
+} from '../forside/moduler'
 import { REGISTRERTE_MODULER } from '../forside/registrerte'
 
 /**
@@ -14,12 +30,20 @@ import { REGISTRERTE_MODULER } from '../forside/registrerte'
 const REGISTRERT_PAA = (Object.entries(REGISTRERTE_MODULER) as [string, { standard: boolean; funksjon?: string }][])
   .filter(([, d]) => d.standard)
   .map(([m]) => m)
-const SISTE = MODULREKKEFOLGE[MODULREKKEFOLGE.length - 1]!
+/** Panelene som står først (`forst`), som «Dagen i dag». */
+const FORST = MODULREKKEFOLGE.filter((m) => FORSIDEMODULER[m].forst)
+/** Panelene som vises i oppsettet, i rekkefølgen i lista (ikke kolonnevis). */
+const vist = (o: Forsideoppsett) => o.filter((v) => v.synlig).map((v) => v.modul)
 
 describe('Forsideoppsett', () => {
-  it('har de fem standardpanelene på og de valgfrie av, i fast rekkefølge', () => {
-    expect(synligeModuler(STANDARDOPPSETT)).toEqual(['viktig_nytt', 'nanomeldinger', 'aktuelt', 'grupper', 'fagsider', ...REGISTRERT_PAA])
+  it('har de fem standardpanelene på og de valgfrie av, i fast rekkefølge, annethvert til venstre og høyre', () => {
+    const rekke = [...FORST, ...['viktig_nytt', 'nanomeldinger', 'aktuelt', 'grupper', 'fagsider', ...REGISTRERT_PAA].filter((m) => !FORST.includes(m as Forsidemodul))]
+    expect(vist(STANDARDOPPSETT)).toEqual(rekke)
     expect(STANDARDOPPSETT.map((v) => v.modul)).toEqual(MODULREKKEFOLGE)
+    const { venstre, hoyre } = kolonnene(STANDARDOPPSETT)
+    expect(venstre).toEqual(rekke.filter((_, i) => i % 2 === 0))
+    expect(hoyre).toEqual(rekke.filter((_, i) => i % 2 === 1))
+    expect(synligeModuler(STANDARDOPPSETT)).toEqual([...venstre, ...hoyre])
     expect(erStandard(STANDARDOPPSETT)).toBe(true)
   })
 
@@ -54,7 +78,7 @@ describe('Forsideoppsett', () => {
       { modul: 'viktig_nytt', synlig: false },
     ])
     // Et registrert panel med funksjon er nytt fordi funksjonen er det, og får standardvalget sitt.
-    expect(synligeModuler(oppsett)).toEqual(['fagsider', 'nanomeldinger', ...REGISTRERT_PAA.filter((m) => (REGISTRERTE_MODULER as Record<string, { funksjon?: string }>)[m]!.funksjon)])
+    expect(vist(oppsett)).toEqual(['fagsider', 'nanomeldinger', ...REGISTRERT_PAA.filter((m) => (REGISTRERTE_MODULER as Record<string, { funksjon?: string }>)[m]!.funksjon)])
     const lagtTil = oppsett.filter((v) => !['fagsider', 'viktig_nytt', 'nanomeldinger'].includes(v.modul))
     expect(lagtTil.filter((v) => Object.hasOwn(INNEBYGDE_MODULER, v.modul)).every((v) => !v.synlig)).toBe(true)
     expect(lagtTil.map((v) => v.modul)).toEqual(MODULREKKEFOLGE.filter((m) => !['fagsider', 'viktig_nytt', 'nanomeldinger'].includes(m)))
@@ -84,52 +108,101 @@ describe('Forsideoppsett', () => {
     ])
   })
 
-  it('skrur paneler av og på, og flytter dem ett steg om gangen', () => {
-    const uten = settSynlig(STANDARDOPPSETT, 'aktuelt', false)
-    expect(synligeModuler(uten)).toEqual(['viktig_nytt', 'nanomeldinger', 'grupper', 'fagsider', ...REGISTRERT_PAA])
-    expect(erStandard(uten)).toBe(false)
-
-    const opp = flytt(STANDARDOPPSETT, 'grupper', -1)
-    expect(synligeModuler(opp)).toEqual(['viktig_nytt', 'nanomeldinger', 'grupper', 'aktuelt', 'fagsider', ...REGISTRERT_PAA])
-    expect(flytt(opp, 'grupper', 1)).toEqual(STANDARDOPPSETT)
-    // Ytterst står panelet stille.
-    expect(flytt(STANDARDOPPSETT, 'viktig_nytt', -1)).toBe(STANDARDOPPSETT)
-    expect(flytt(STANDARDOPPSETT, SISTE, 1)).toBe(STANDARDOPPSETT)
+  it('leser kolonnen, og setter det som står først, først i et oppsett fra før kolonnene (#978)', () => {
+    const forst = FORST[0]
+    if (!forst) return
+    // Fra før: «Dagen i dag» stod i et eget felt øverst og står nå først, øverst til venstre.
+    const eldre = lesOppsett([
+      { modul: 'grupper', synlig: true },
+      { modul: 'nanomeldinger', synlig: true },
+      { modul: forst, synlig: true },
+    ])
+    expect(eldre.slice(0, 3).map((v) => v.modul)).toEqual([forst, 'grupper', 'nanomeldinger'])
+    expect(kolonnene(eldre).venstre.slice(0, 2)).toEqual([forst, 'nanomeldinger'])
+    expect(kolonnene(eldre).hoyre[0]).toBe('grupper')
+    // Med kolonner står alt der brukeren satte det; en kolonne med feil form er ingen kolonne.
+    const ny = lesOppsett([
+      { modul: 'grupper', synlig: true, kolonne: 'hoyre' },
+      { modul: forst, synlig: true, kolonne: 'hoyre' },
+      { modul: 'nanomeldinger', synlig: true, kolonne: 'midten' },
+    ])
+    expect(ny.slice(0, 3)).toEqual([
+      { modul: 'grupper', synlig: true, kolonne: 'hoyre' },
+      { modul: forst, synlig: true, kolonne: 'hoyre' },
+      { modul: 'nanomeldinger', synlig: true },
+    ])
+    expect(kolonnene(ny).venstre[0]).toBe('nanomeldinger')
+    expect(kolonnene(ny).hoyre.slice(0, 2)).toEqual(['grupper', forst])
   })
 
-  it('flytter et panel til en plass med dra og slipp, og lar de andre gi plass (#706)', () => {
-    const paneler = () => STANDARDOPPSETT.filter((v) => plassFor(v.modul) === 'paneler').map((v) => v.modul)
-    const [forste, andre, tredje] = paneler()
-    const ned = flyttTil(STANDARDOPPSETT, forste!, 2)
-    expect(ned.filter((v) => plassFor(v.modul) === 'paneler').map((v) => v.modul).slice(0, 3)).toEqual([andre, tredje, forste])
-    expect(flyttTil(ned, forste!, 0)).toEqual(STANDARDOPPSETT)
-    // Samme plass, eller et panel som ikke finnes: uendret.
-    expect(flyttTil(STANDARDOPPSETT, andre!, 1)).toBe(STANDARDOPPSETT)
-    // Utenfor lista gir den ytterste plassen.
-    expect(flyttTil(STANDARDOPPSETT, forste!, 99).filter((v) => plassFor(v.modul) === 'paneler').at(-1)!.modul).toBe(forste)
-    expect(flyttTil(STANDARDOPPSETT, forste!, -5)).toBe(STANDARDOPPSETT)
-    // Ett steg med flyttTil er det samme som flytt.
-    expect(flyttTil(STANDARDOPPSETT, forste!, 1)).toEqual(flytt(STANDARDOPPSETT, forste!, 1))
+  it('flytter et panel innen kolonnen og til den andre, og lar de andre gi plass (#978)', () => {
+    const { venstre, hoyre } = kolonnene(STANDARDOPPSETT)
+    const [v0, v1, v2] = venstre
+    // Ned i samme kolonne.
+    const ned = flyttTil(STANDARDOPPSETT, v0!, 'venstre', 2)
+    expect(kolonnene(ned).venstre.slice(0, 3)).toEqual([v1, v2, v0])
+    expect(kolonnene(ned).hoyre).toEqual(hoyre)
+    expect(kolonnene(flyttTil(ned, v0!, 'venstre', 0))).toEqual(kolonnene(STANDARDOPPSETT))
+    // Til høyre for det øverste: øverst i den andre kolonnen. Den andre kolonnen står ellers som før.
+    const over = flyttTil(STANDARDOPPSETT, v1!, 'hoyre', 0)
+    expect(kolonnene(over)).toEqual({ venstre: venstre.filter((m) => m !== v1), hoyre: [v1, ...hoyre] })
+    // Samme plass, eller et panel som ikke vises: uendret.
+    expect(flyttTil(STANDARDOPPSETT, v1!, 'venstre', 1)).toBe(STANDARDOPPSETT)
+    expect(flyttTil(STANDARDOPPSETT, 'favoritter', 'venstre', 0)).toBe(STANDARDOPPSETT)
+    // Utenfor kolonnen gir den ytterste plassen.
+    expect(kolonnene(flyttTil(STANDARDOPPSETT, v0!, 'hoyre', 99)).hoyre.at(-1)).toBe(v0)
+    expect(flyttTil(STANDARDOPPSETT, v0!, 'venstre', -5)).toBe(STANDARDOPPSETT)
+    // Til en tom kolonne.
+    const alleTilVenstre = hoyre.reduce<Forsideoppsett>((o, m) => flyttTil(o, m, 'venstre', 99), STANDARDOPPSETT)
+    expect(kolonnene(alleTilVenstre).hoyre).toEqual([])
+    expect(kolonnene(flyttTil(alleTilVenstre, v0!, 'hoyre', 0)).hoyre).toEqual([v0])
   })
 
-  it('lar panelene brukeren ikke har, stå der de sto når et panel dras (#706)', () => {
-    const [forste, andre, tredje, fjerde] = STANDARDOPPSETT.filter((v) => plassFor(v.modul) === 'paneler').map((v) => v.modul)
+  it('lar panelene brukeren ikke har, stå der de sto når et panel dras', () => {
+    const [forste, andre] = kolonnene(STANDARDOPPSETT).venstre
     const tilgang = (m: string) => m !== andre
-    const nytt = flyttTil(STANDARDOPPSETT, forste!, 2, tilgang)
-    const plass = (o: typeof STANDARDOPPSETT, m: string) => o.findIndex((v) => v.modul === m)
-    // Det skjulte panelet har samme plass i oppsettet; de andre har byttet rundt det.
-    expect(plass(nytt, andre!)).toBe(plass(STANDARDOPPSETT, andre!))
-    expect(nytt.filter((v) => tilgang(v.modul) && plassFor(v.modul) === 'paneler').map((v) => v.modul).slice(0, 3)).toEqual([tredje, fjerde, forste])
+    const nytt = flyttTil(STANDARDOPPSETT, forste!, 'venstre', 1, tilgang)
+    expect(kolonnene(nytt, tilgang).venstre.slice(0, 2)).toEqual([kolonnene(STANDARDOPPSETT, tilgang).venstre[1], forste])
+    // Panelet brukeren ikke har, er urørt, og står i samme rekkefølge blant de andre.
+    expect(nytt.find((v) => v.modul === andre)).toBe(STANDARDOPPSETT.find((v) => v.modul === andre))
+    const uten = (o: Forsideoppsett) => o.map((v) => v.modul).filter((m) => m !== forste)
+    expect(uten(nytt)).toEqual(uten(STANDARDOPPSETT))
+  })
+
+  it('tar bort og legger til paneler uten at de andre flytter seg (#978)', () => {
+    const { venstre, hoyre } = kolonnene(STANDARDOPPSETT)
+    // Tatt bort: de andre står i sine kolonner, og panelet kan legges til.
+    const uten = skjul(STANDARDOPPSETT, venstre[0]!)
+    expect(kolonnene(uten)).toEqual({ venstre: venstre.slice(1), hoyre })
+    expect(skjulteModuler(uten)).toContain(venstre[0])
+    expect(erStandard(uten)).toBe(false)
+    // Lagt til: nederst i kolonnen det legges i.
+    const igjen = leggTil(uten, venstre[0]!, 'hoyre')
+    expect(kolonnene(igjen)).toEqual({ venstre: venstre.slice(1), hoyre: [...hoyre, venstre[0]] })
+    expect(skjulteModuler(igjen)).not.toContain(venstre[0])
+    const valgfritt = leggTil(STANDARDOPPSETT, 'oppgaver', 'venstre')
+    expect(kolonnene(valgfritt)).toEqual({ venstre: [...venstre, 'oppgaver'], hoyre })
+    // Et panel brukeren ikke har, legges ikke til.
+    expect(leggTil(STANDARDOPPSETT, 'oppgaver', 'venstre', (m) => m !== 'oppgaver')).toBe(STANDARDOPPSETT)
+    // Standarden gjenopprettes.
+    expect(gjenopprettStandard(igjen)).toBe(STANDARDOPPSETT)
+    expect(erStandard(STANDARDOPPSETT)).toBe(true)
+  })
+
+  it('regner et oppsett der bare kolonnene er skrevet inn, som standarden', () => {
+    const skrevet = skjul(STANDARDOPPSETT, 'oppgaver')
+    expect(skrevet).not.toBe(STANDARDOPPSETT)
+    expect(erStandard(skrevet)).toBe(true)
   })
 
   it('har registrerte paneler med eget navn og innhold, etter forsidens egne (#599)', () => {
-    const registrerte = Object.entries(REGISTRERTE_MODULER) as [string, { innhold?: unknown; plass?: string }][]
+    const registrerte = Object.entries(REGISTRERTE_MODULER) as [string, { innhold?: unknown }][]
     for (const [modul, definisjon] of registrerte) {
       expect(Object.hasOwn(INNEBYGDE_MODULER, modul), modul).toBe(false)
       expect(typeof definisjon.innhold, modul).toBe('function')
-      expect(['paneler', 'topp', undefined], modul).toContain(definisjon.plass)
     }
-    expect(MODULREKKEFOLGE).toEqual([...Object.keys(INNEBYGDE_MODULER), ...registrerte.map(([m]) => m)])
+    const iRekkefolge = [...Object.keys(INNEBYGDE_MODULER), ...registrerte.map(([m]) => m)] as Forsidemodul[]
+    expect(MODULREKKEFOLGE).toEqual([...iRekkefolge.filter((m) => FORSIDEMODULER[m].forst), ...iRekkefolge.filter((m) => !FORSIDEMODULER[m].forst)])
     // Forsidens egne paneler finnes for alle og viser innholdet selv.
     for (const definisjon of Object.values(INNEBYGDE_MODULER)) expect(definisjon).not.toHaveProperty('funksjon')
   })

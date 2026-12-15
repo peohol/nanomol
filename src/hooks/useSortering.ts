@@ -48,6 +48,13 @@ export interface Sorteringsvalg {
   /** Hvor et drag begynner med mus og finger. Standard er håndtaket (`HANDTAK`). */
   handtak?: string
   /**
+   * Hva tastaturet løfter med mellomrom: hele raden (standard), eller bare
+   * håndtaket, som da tar fokus. Et kort med lenker og knapper inne løfter
+   * med håndtaket, så kortet selv ikke blir én knapp for skjermlesere.
+   */
+  aktivator?: 'rad' | 'handtak'
+
+  /**
    * Rammen det som dras, holdes inne i: det nærmeste rundt lista som passer
    * til velgeren, som panelet i et vindu (`.modallag__panel`). Uten den holdes
    * det bare inne i nettleservinduet. Hvor det havner, avgjøres fortsatt av
@@ -62,6 +69,8 @@ const ELEMENT = '[data-dnd-id]'
 const LISTE = '[data-dnd-container]'
 /** Håndtaket en drag begynner fra med mus og finger. Tastaturet løfter hele raden. */
 export const HANDTAK = '.draghandtak'
+/** Det dnd-kit setter på den som løfter med tastaturet: håndtaket, ikke raden rundt. */
+const RADMERKER = ['role', 'aria-roledescription', 'aria-describedby', 'aria-pressed', 'aria-grabbed', 'aria-disabled'] as const
 
 /** Dragene som er i gang nå, til dnd-kit har ryddet etter slippet, og det som venter på at de er over. */
 const pagaende = new Set<object>()
@@ -117,7 +126,7 @@ export function useEtterDrag<T>(verdi: T): T {
  * Dra-og-slipp i lister, med Smett (`@peohol/smett`) over dnd-kit: loddrett,
  * innenfor en liste og mellom lister. Diskusjonsmenyen sorterer kategoriene og
  * trådene med den, helsiden for stoffregisteret kategoriene og stoffene, og
- * «Tilpass forsiden» panelene.
+ * forsiden panelene i to kolonner.
  *
  * Hvilke lister som tar imot hva, står i markeringen: `data-slag` på det som
  * dras og `data-tar` på lista. En liste uten `data-tar` tar ikke imot noe,
@@ -150,7 +159,7 @@ export function useSortering(
   onFlytt: (flytting: Flytting) => void,
   navnPaaListe: (liste: string) => string,
   aktiv = true,
-  { rullInne = true, loddrett = true, handtak = HANDTAK, innenfor, veileder }: Sorteringsvalg = {},
+  { rullInne = true, loddrett = true, handtak = HANDTAK, aktivator = 'rad', innenfor, veileder }: Sorteringsvalg = {},
 ): void {
   const siste = useRef({ onFlytt, navnPaaListe, veileder })
   siste.current = { onFlytt, navnPaaListe, veileder }
@@ -221,8 +230,13 @@ export function useSortering(
           // vinduet lukkes rett etter slippet): brettet står til det er gjort.
           // Er komponenten borte eller kontoen en annen, legges lista bare tilbake.
           onCommit: (resultat) => (slipp = taIBruk(resultat)),
+          // dnd-kit legger ikke alltid et avbrutt drag mellom to lister tilbake
+          // (Escape etter at kortet er dratt over i den andre kolonnen): rekkefølgen
+          // fra draget begynte, settes da tilbake når dnd-kit har ryddet.
           onCancel: () => {
+            const fra = rekkefolge
             rekkefolge = null
+            if (fra) void sluppet().then(() => restoreOrder(fra))
           },
         })
         const taIBruk = async (resultat: DropResult) => {
@@ -244,6 +258,20 @@ export function useSortering(
           brett.manager.registry.modifiers.register(ramme.plugin, ramme.options)
         }
         if (rullInne) holdRullingenInne(brett.manager.registry.plugins.get(Scroller))
+        // Tastaturet løfter med håndtaket: dnd-kit gir det fokus, rollen og tastene, og ikke raden.
+        // Rakk dnd-kit å merke raden før håndtaket var knyttet, tas merkene bort
+        // igjen, så raden ikke blir en knapp rundt sine egne knapper.
+        const knyttHandtak = () => {
+          if (aktivator !== 'handtak' || !brett) return
+          for (const d of brett.manager.registry.draggables) {
+            const h = d.element?.querySelector<HTMLElement>(handtak) ?? undefined
+            if (d.handle !== h) d.handle = h
+            if (h && d.element?.hasAttribute('aria-roledescription')) for (const navn of RADMERKER) d.element.removeAttribute(navn)
+          }
+        }
+        knyttHandtak()
+        const nyeElementer = aktivator === 'handtak' ? new MutationObserver(() => queueMicrotask(knyttHandtak)) : null
+        nyeElementer?.observe(element, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-roledescription'] })
         const { monitor, dragOperation } = brett.manager
         const kilde = () => {
           const el = dragOperation.source?.element
@@ -286,6 +314,7 @@ export function useSortering(
           }),
         ]
         stopp = () => {
+          nyeElementer?.disconnect()
           for (const s of stoppere) s()
           vakt?.()
         }
@@ -308,7 +337,7 @@ export function useSortering(
         if (avsluttes.get(element) === ferdigSluppet) avsluttes.delete(element)
       })
     }
-  }, [rot, aktiv, rullInne, loddrett, handtak, innenfor])
+  }, [rot, aktiv, rullInne, loddrett, handtak, aktivator, innenfor])
 }
 
 /**

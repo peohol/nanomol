@@ -1,26 +1,22 @@
 # Den personlige forsiden
 
 Forsiden (`#/`) er der appen åpner. Den begynner rett under toppmenyen, uten
-synlig tittel (Peder 1.12.2026: mest mulig innhold uten rulling), og har fire
+synlig tittel (Peder 1.12.2026: mest mulig innhold uten rulling), og har tre
 deler, ovenfra og ned:
 
 1. **Fortolkningen**, som den ene hovedhandlingen. «Åpne fortolkning» har fokus
    når siden åpnes, så `Enter` tar brukeren rett inn, og virker før panelene er
    hentet. Den kan ikke skjules eller flyttes.
-2. **Feltet øverst**, under fortolkningen og over panelene, i hele bredden,
-   for et panel som hører til fagmiljøet (som Personals «Dagen i dag»). Det
-   står bare der når brukeren har et slikt panel og ikke har skjult det
-   (se «Paneler fra et eierprosjekt»).
-3. **Panelene** brukeren har valgt, i to uavhengige kolonner (én på smal
-   skjerm, under 56em): brukerens rekkefølge fordeles annethvert, første
-   øverst til venstre og andre øverst til høyre, og hvert panel står rett
-   under det forrige i sin kolonne, så et høyt panel ikke gir luft i
-   nabokolonnen (`useMurverk`). Panelene flyttes ikke i siden, så tastatur og
-   skjermleser følger brukerens rekkefølge. Hvert panel har inntil tre
-   hendelser i `Oppsummeringskort` (`src/components/oppsummering/`). Hele raden fører til selve hendelsen:
-   idéen eller kommentaren, tråden, forslaget, oppgaven, gruppen eller delen av
-   fagsiden, ikke til en liste.
-4. **«Tilpass forsiden»**, til høyre under panelene.
+2. **Panelene** brukeren har valgt, i to kolonner (under hverandre på smal
+   skjerm, under 56em). Hvert panel står rett under det forrige i sin kolonne,
+   så et høyt panel ikke gir luft i den andre. Brukeren flytter, tar bort og
+   legger til panelene rett på siden (Peder 15.12.2026, #978; se «Brukerens
+   oppsett»). Tastatur og skjermleser følger kolonnene, venstre først. Hvert
+   av forsidens egne paneler har inntil tre hendelser i `Oppsummeringskort`
+   (`src/components/oppsummering/`). Hele raden fører til selve hendelsen:
+   idéen eller kommentaren, tråden, forslaget, oppgaven, gruppen eller delen
+   av fagsiden, ikke til en liste.
+3. **+** under panelene, som legger til et panel brukeren har tatt bort.
 
 Fagmiljøet brukeren arbeider i, står ikke på forsiden, men i toppmenyen
 (`Fagmiljomeny`, foran kontoen), og bare for den som har flere å velge mellom
@@ -63,16 +59,17 @@ meldinger står i bjella uansett om «Viktig nytt» er skrudd av.
 
 Et annet prosjekt (som Nanomol Personal) kan registrere et panel på forsiden
 uten å endre rammeverket: én oppføring i `REGISTRERTE_MODULER`
-(`src/forside/registrerte.ts`) med tittel, ikon, standard, eventuelt funksjon
-og plass, og innholdet. Eierprosjektet eier innholdet, dataene og reglene for
+(`src/forside/registrerte.ts`) med tittel, ikon, standard, eventuelt funksjon,
+og innholdet. Eierprosjektet eier innholdet, dataene og reglene for
 hvem som ser hva; rammeverket eier resten (#599, `docs/prosjektansvar.md` §2).
 
 | Felt | Betyr |
 | --- | --- |
-| `tittel`, `ikon` | Navnet i «Tilpass forsiden» og på panelet. I feltet øverst er tittelen navnet på området, ikke en synlig overskrift |
+| `tittel`, `ikon` | Navnet på panelet, i menyen under + og på håndtaket og × |
 | `standard` | Vist når brukeren ikke har valgt noe |
 | `funksjon` | Funksjonen i katalogen over funksjoner (funksjonsbryterne, `docs/fagmiljoer.md`). Panelet finnes da bare for den som har funksjonen i fagmiljøet hen arbeider i |
-| `plass` | `topp` for feltet øverst; ellers blant panelene |
+| `forst` | Står først: øverst til venstre i standarden, og i et oppsett som er lagret før panelene fikk kolonner (som «Dagen i dag», som før hadde et eget felt øverst) |
+| `egenOverskrift` | Innholdet har sin egen overskrift (som datoen i «Dagen i dag»); tittelen er da navnet på området for skjermlesere |
 | `fast` | Kan ikke skjules: står alltid der når brukeren har panelet |
 | `innhold` | Komponenten, registrert med `senere(() => import(…), 'Navn')`, så koden hentes først når panelet vises |
 
@@ -81,21 +78,21 @@ hvem som ser hva; rammeverket eier resten (#599, `docs/prosjektansvar.md` §2).
 funksjon har alle, et med funksjon bare den som har funksjonen der hen
 arbeider (`public.mine_funksjoner()`), og et registrert panel krever et
 fagmiljø å arbeide i. For alle andre finnes panelet ikke: verken på forsiden,
-i «Tilpass forsiden» (heller ikke i «Gjenopprett standard») eller i koden som
+i menyen under + (heller ikke i «Gjenopprett standard») eller i koden som
 hentes. Det er et grensesnitt, ikke en kontroll; det eierprosjektet henter,
 kontrollerer tilgangen på nytt på serveren.
 
 **Valget står.** Oppsettet har med panelene brukeren ikke har nå, med valget
 hen hadde, så det tåler at funksjonen forsvinner og kommer tilbake:
-opp/ned og dra og slipp flytter bare blant panelene brukeren har, og «Gjenopprett standard»
+dra og slipp, × og + endrer bare panelene brukeren har, og «Gjenopprett standard»
 gjelder bare dem. Et panel med funksjon som mangler i det lagrede, får
 standardvalget sitt, for det er nytt fordi funksjonen er det; et vanlig nytt
 panel legges skjult nederst som før.
 
-**Feltet øverst.** Står rett under fortolkningen, over panelene. I «Tilpass
-forsiden» står det under «Fortolkning», merket «Øverst», med bryter men uten
-opp/ned. Forslaget for kalenderen er standard på og mulig å skjule
-(#599); skal det ikke kunne skjules, settes `fast`.
+**Ingen faste plasser.** Alle panelene flyttes, tas bort og legges til på
+samme måte, også «Dagen i dag», som til 15.12.2026 hadde et eget felt øverst
+i hele bredden (#978). Et panel står derfor i halv bredde på PC, og innholdet
+må tåle det. Skal et panel ikke kunne tas bort, settes `fast`.
 
 **Innholdet** får `fagmiljo` (fagmiljøet brukeren arbeider i), `tittel` og
 `ikon` (`Modulinnholdprops`). Rammeverket gir hvert registrert panel det
@@ -117,12 +114,12 @@ samme som forsidens egne:
   ikke det som var hentet før, og det glemmes. Mister brukeren et panel,
   glemmes det som er hentet til det (`useGlemPanelerUtenTilgang` i `App`),
   så det aldri vises når panelet kommer tilbake.
-- Blant panelene tegner innholdet hele kortet, gjerne med
-  `Oppsummeringskort`; i feltet øverst tegner det alt inne i området.
+- Innholdet tegner hele kortet, gjerne med `Oppsummeringskort`. Rammeverket
+  legger håndtaket og × på kortet.
 
 Er eierprosjektets kode skjermet, som personalkoden (K-SKJ-8 i
 `docs/personal.md`), må importgrensetesten deres godta denne ene lastingen.
-Personals paneler («Dagen i dag» øverst, «Mine vakter» og panelene for de
+Personals paneler («Dagen i dag», «Mine vakter» og panelene for de
 felles aktivitetene, #701) er derfor ført opp
 med `senere` i `src/sidekode.ts`, sammen med personalsiden, og
 `registrerte.ts` tar dem derfra.
@@ -151,7 +148,7 @@ Testene står i `src/__tests__/forside.test.ts`.
 
 ## Brukerens oppsett
 
-Oppsettet er én ordnet liste `{ modul, synlig }` per bruker, lagret i
+Oppsettet er én ordnet liste `{ modul, synlig, kolonne }` per bruker, lagret i
 brukerinnstillingene under `forside.moduler` (bare egne rader, RLS). Det er det
 samme på alle maskiner og i alle fagmiljøer; innholdet følger fagmiljøet.
 
@@ -165,25 +162,47 @@ samme på alle maskiner og i alle fagmiljøer; innholdet følger fagmiljøet.
   15.12.2026), vises i stedet også hos dem som alt har lagret et oppsett: rett
   etter det første panelet brukeren har framme. Skjuler eller flytter brukeren
   det etterpå, står valget som for andre paneler.
+- `kolonne` er `venstre` eller `hoyre`. Et panel uten kolonne (standarden, og
+  et oppsett fra før kolonnene) får den med færrest paneler foran det, så
+  panelene står annethvert, slik forsiden så ut før #978; i et slikt oppsett
+  står panelene med `forst` først. Den første endringen brukeren gjør,
+  skriver kolonnen inn for alle panelene som vises, så de andre står der de
+  stod.
 
-«Tilpass forsiden» (`Modallag`) har én bryter og opp/ned per panel, og
-«Gjenopprett standard». Panelene kan også dras i ⋮-håndtaket til venstre
-(#706), med det felles dra-og-slippet (`useSortering`, Smett over dnd-kit):
-bare loddrett, inne i vinduets ramme (`innenfor`), og med en plassholder der
-panelet havner. Fortolkningen og feltet øverst står fast. Slippet gir plassen
-blant panelene brukeren har (`flyttTil`), så panelene hen ikke har, står der
-de sto, som med opp/ned (`flytt`, som er det samme ett steg om gangen).
-Opp/ned er det samme med ett trykk, og tastaturet løfter en rad med mellomrom.
-Hver endring gjelder og lagres med en gang.
+Brukeren tilpasser forsiden rett på siden (Peder 15.12.2026, #978;
+«Tilpass forsiden» er borte), i `Forsidepaneler`:
+
+- **Flytt.** ⋯-håndtaket står øverst på midten av kortet, og × i hjørnet.
+  Begge kommer fram når pekeren står over kortet eller noe i det har fokus,
+  og står alltid framme på berøringsskjerm. Kortet dras i håndtaket med det
+  felles dra-og-slippet (`useSortering`, Smett over dnd-kit): hver kolonne er
+  en liste, de andre kortene viker, og en plassholder viser hvor kortet
+  havner, også i den andre kolonnen. Det som dras, holdes inne i flaten
+  rundt kolonnene (`innenfor`): aldri over det øverste kortet, under det
+  nederste eller utenfor kolonnene. Tastaturet løfter med håndtaket
+  (`aktivator: 'handtak'`, mellomrom og piltastene, også til høyre og
+  venstre), så kortet selv ikke blir én knapp for skjermlesere. Slippet gir
+  plassen blant panelene som vises i kolonnen (`flyttTil`); panelene brukeren
+  ikke har eller har tatt bort, står der de sto.
+- **Ta bort.** × tar panelet bort (`skjul`), og fokus går til håndtaket på
+  panelet under (eller over).
+- **Legg til.** + under panelene åpner en meny med panelene brukeren har tatt
+  bort, og «Gjenopprett standard» når oppsettet ikke er standarden. Et panel
+  som legges til, kommer nederst i den korteste kolonnen, eller nederst når
+  kolonnene står under hverandre (`leggTil`). + står ikke der når det ikke er
+  noe å legge til eller gjenopprette.
+
+Hver endring gjelder og lagres med en gang. Fortolkningen står fast øverst.
 
 Mens Smett drar, eier den rekkefølgen i DOM-en, så React tegner ikke en ny
 rekkefølge før draget er over: det hentede oppsettet (`useForsideoppsett`),
-opp/ned, bryterne og «Gjenopprett standard» (`endre(…, { etterDrag: true })`)
+× og valgene under + (`endre(…, { etterDrag: true })`)
 og ny tilgang (`useEtterDrag`) venter på `naarIkkeDrar`, og bygger på det
 slippet ga. Brukerens egen endring vinner fortsatt over et oppsett som kommer
-sent. Et slipp som er gjort, gjelder og lagres også om vinduet lukkes med en
-gang (`useSortering` lar transaksjonen gjøre seg ferdig før brettet rives, og
-et nytt brett på samme liste venter på den); et avbrutt drag lagrer ingenting.
+sent. Et slipp som er gjort, gjelder og lagres også om forsiden tas bort med
+en gang (`useSortering` lar transaksjonen gjøre seg ferdig før brettet rives,
+og et nytt brett på samme liste venter på den); et avbrutt drag lagrer
+ingenting.
 Det som venter (slippet, trykkene og det hentede), gjøres bare så lenge
 komponenten står og kontoen i fanen er den samme som da det begynte
 (`oktvakt` i `auth/oktskifte.ts`): går brukeren fra forsiden midt i et slipp,
@@ -253,12 +272,14 @@ skal ikke bli liggende igjen på en delt maskin.
 
 - `src/forside/` — panelene, oppsettet og kallene (rene funksjoner og API);
   `registrerte.ts` har panelene fra eierprosjektene
-- `src/components/forside/` — forsiden, panelene, overskriften og «Tilpass
-  forsiden»; `Registrertmodul.tsx` og `usePanelhenting.ts` er rammeverket for
-  panelene fra eierprosjektene
+- `src/components/forside/` — forsiden, panelene og oppsettet av dem
+  (`Forsidepaneler.tsx`); `Registrertmodul.tsx` og `usePanelhenting.ts` er
+  rammeverket for panelene fra eierprosjektene
 - `src/styles/forside.css`
 - `supabase/migrations/20261118211000_forsideoppsummering.sql`
 - Tester: `forside.test.ts` (databasen), `forsidemoduler.test.ts` (oppsettet),
   `forsidevisning.test.tsx` (visningen), `forsidemodulrammeverk.test.tsx`
-  (paneler med funksjon, feltet øverst og lasting ved behov, med oppdiktede
-  paneler), `forsideoppstart.test.tsx` (det lagrede ved oppstart)
+  (paneler med funksjon, panelet som står først og lasting ved behov, med
+  oppdiktede paneler), `forsideoppstart.test.tsx` (det lagrede ved oppstart),
+  og i nettleseren `qa/forsidedranettleser.ts` (dra, ×, + og mobil) og
+  `qa/forsidekolonnenettleser.ts` (kolonnene)

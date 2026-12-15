@@ -575,7 +575,7 @@ rullet ut (§1.11).
    vaktbelastningen, og **avbryt** det. Publiser bare en plan som stemmer med
    den som faktisk gjelder.
 7. **Skjermingen:** be lederen (som er orientert) se etter at Kalender ikke
-   står i menyen, ikke på forsiden eller i «Tilpass forsiden», ikke i
+   står i menyen, ikke på forsiden eller under + på forsiden, ikke i
    varselinnstillingene og ikke i endringsloggen, at adressen `#/kalender`
    gir «Siden finnes ikke», og at hen kan endre sin egen stilling.
 8. **Ikke i trinn A:** registrer ikke kollegers fravær eller ønsker, og ikke
@@ -593,7 +593,7 @@ rullet ut (§1.11).
     systemarkitekt i fagmiljøet. Skriv ingen personopplysninger i tittel
     eller beskrivelse.
 11. **Skjermingen av de nye funksjonene:** be lederen se etter at det ikke
-    finnes noen aktivitetsmoduler i «Tilpass forsiden», og at
+    finnes noen aktivitetsmoduler under + på forsiden, og at
     `#/kalender/aktiviteter` gir «Siden finnes ikke».
 12. **Før trinn B:** gå gjennom det som står i kalenderen og blant
     aktivitetene og gjentakelsene. I trinn B blir det synlig for kollegene

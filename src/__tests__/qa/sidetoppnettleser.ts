@@ -8,7 +8,7 @@
  * Punktene:
  * - T1 en konto med bare ett fagmiljø (`qa-sidetopp-vanlig`): ingen
  *   fagmiljøknapp og intet fagmiljønavn noe sted, forsiden begynner rett under
- *   toppmenyen, og «Tilpass forsiden» står under panelene;
+ *   toppmenyen, og + («Legg til panel») står under panelene;
  * - T2 systemarkitekten med flere å velge mellom: ikonet og navnet i
  *   toppmenyen til venstre for kontoen, og bytte til Sandkasse og tilbake
  *   derfra;
@@ -72,10 +72,10 @@ try {
     krev(over <= MEST_LUFT, `${over} px luft over forsiden`)
     const etter: boolean = await vanlig.evaluate(() => {
       const paneler = document.querySelector('.forside__paneler')
-      const tilpass = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Tilpass forsiden')
-      return !!paneler && !!tilpass && !!(paneler.compareDocumentPosition(tilpass) & Node.DOCUMENT_POSITION_FOLLOWING)
+      const leggTil = document.querySelector('button[aria-label="Legg til panel"]')
+      return !!paneler && !!leggTil && !!(paneler.compareDocumentPosition(leggTil) & Node.DOCUMENT_POSITION_FOLLOWING)
     })
-    krev(etter, '«Tilpass forsiden» står ikke under panelene')
+    krev(etter, '+ står ikke under panelene')
     await bilde(vanlig, 't1-ett-fagmiljo-pc')
     await vanlig.context().close()
     return `${over} px luft`

@@ -5,10 +5,12 @@
  * «Paneler fra et eierprosjekt»):
  *
  * - Uten funksjonen i fagmiljøet brukeren arbeider i finnes panelet verken i
- *   oppsettet brukeren ser, i «Tilpass forsiden» eller på forsiden, og koden
- *   hentes ikke. Valget brukeren har lagret for det, står urørt.
+ *   oppsettet brukeren ser, blant det som kan legges til eller på forsiden,
+ *   og koden hentes ikke. Valget brukeren har lagret for det, står urørt.
  * - Det lagrede oppsettet tåler at tilgangen forsvinner og kommer tilbake.
- * - Feltet øverst står under fortolkningen og over panelene, og kan skjules.
+ * - Et panel som står først (`forst`, som «Dagen i dag»), står øverst til
+ *   venstre med egen overskrift (`egenOverskrift`), og flyttes og tas bort som
+ *   de andre (#978).
  * - Hvert panel henter, feiler og prøves igjen for seg, også når koden ikke
  *   lot seg hente; fagmiljøbyttet viser aldri det forrige fagmiljøets innhold.
  *
@@ -44,10 +46,10 @@ vi.mock('../forside/registrerte', async () => {
     }, navn)
   return {
     REGISTRERTE_MODULER: {
-      syntetisk_topp: { tittel: 'Syntetisk dag', ikon: 'kalender', standard: true, funksjon: 'syntetisk', plass: 'topp', innhold: last('Toppinnhold') },
+      syntetisk_topp: { tittel: 'Syntetisk dag', ikon: 'kalender', standard: true, funksjon: 'syntetisk', forst: true, egenOverskrift: true, innhold: last('Toppinnhold') },
       syntetisk_panel: { tittel: 'Syntetisk panel', ikon: 'oppgaver', standard: true, funksjon: 'syntetisk', innhold: last('Panelinnhold') },
       syntetisk_feil: { tittel: 'Ustabilt panel', ikon: 'oppgaver', standard: true, funksjon: 'ustabil', innhold: last('Feilinnhold') },
-      syntetisk_aldri: { tittel: 'Aldri sett', ikon: 'kalender', standard: true, funksjon: 'aldri', plass: 'topp', innhold: last('Aldriinnhold') },
+      syntetisk_aldri: { tittel: 'Aldri sett', ikon: 'kalender', standard: true, funksjon: 'aldri', forst: true, egenOverskrift: true, innhold: last('Aldriinnhold') },
     },
   }
 })
@@ -71,14 +73,14 @@ const moduler = await import('../forside/moduler')
 const { Oppsummeringskort, Panelstatus } = await import('../components/oppsummering/Oppsummeringskort')
 const { forhentPaneler, usePanelhenting } = await import('../components/forside/usePanelhenting')
 const { paneltilgang, useGlemPanelerUtenTilgang } = await import('../components/forside/useForsideoppsett')
-const { ALLE, STANDARDOPPSETT, erStandard, flytt, gjenopprettStandard, lesOppsett, settSynlig, synligeModuler, tilgangFor, tilgjengeligeValg } = moduler
+const { ALLE, STANDARDOPPSETT, erStandard, flyttTil, gjenopprettStandard, kolonnene, lesOppsett, settSynlig, skjul, skjulteModuler, synligeModuler, tilgangFor } = moduler
 
 const TOPP = 'syntetisk_topp' as Forsidemodul
 const PANEL = 'syntetisk_panel' as Forsidemodul
 const FEIL = 'syntetisk_feil' as Forsidemodul
 const ALDRI = 'syntetisk_aldri' as Forsidemodul
 
-/** Feltet øverst: blar mellom dager og holder dagen selv, og henter hver dag for seg. */
+/** Panelet som står først: blar mellom dager og holder dagen selv, og henter hver dag for seg. */
 function Toppinnhold({ fagmiljo }: Modulinnholdprops) {
   const [dag, setDag] = useState(0)
   const henting = usePanelhenting('syntetisk_topp', (f) => kode.hent('topp', f, dag), String(dag))
@@ -154,10 +156,12 @@ function vis(verdi: Rettigheter) {
 }
 
 const omrade = (navn: string) => screen.queryByRole('region', { name: navn })
-const apneTilpass = async () => {
-  await userEvent.click(screen.getByRole('button', { name: 'Tilpass forsiden' }))
-  return screen.getByRole('dialog', { name: /Tilpass forsiden/ })
+/** Menyen under + med det som kan legges til. */
+const apneLeggTil = async () => {
+  await userEvent.click(screen.getByRole('button', { name: 'Legg til panel' }))
+  return screen.getByRole('group', { name: 'Legg til panel' })
 }
+const leggTilPanel = async (tittel: string) => userEvent.click(within(await apneLeggTil()).getByRole('button', { name: tittel }))
 
 let teller = 0
 beforeAll(() => {
@@ -203,11 +207,12 @@ describe('oppsettet med paneler som hører til en funksjon', () => {
   })
 
   it('viser ikke panelene uten funksjonen, verken på forsiden eller i valgene', () => {
-    expect(synligeModuler(STANDARDOPPSETT, uten)).toEqual(['viktig_nytt', 'nanomeldinger', 'aktuelt', 'grupper', 'fagsider'])
-    expect(tilgjengeligeValg(STANDARDOPPSETT, uten).map((v) => v.modul)).toEqual(moduler.MODULREKKEFOLGE.filter((m) => moduler.erInnebygd(m)))
+    expect(kolonnene(STANDARDOPPSETT, uten)).toEqual({ venstre: ['viktig_nytt', 'aktuelt', 'fagsider'], hoyre: ['nanomeldinger', 'grupper'] })
+    expect(skjulteModuler(STANDARDOPPSETT, uten)).toEqual(['ideer', 'oppgaver', 'diskusjoner', 'favoritter'])
+    // Med funksjonen står panelet som står først, øverst til venstre, og panelet nederst.
     const med = tilgangMed('syntetisk')
-    expect(synligeModuler(STANDARDOPPSETT, med, 'topp')).toEqual([TOPP])
-    expect(synligeModuler(STANDARDOPPSETT, med, 'paneler')).toEqual(['viktig_nytt', 'nanomeldinger', 'aktuelt', 'grupper', 'fagsider', PANEL])
+    expect(kolonnene(STANDARDOPPSETT, med)).toEqual({ venstre: [TOPP, 'nanomeldinger', 'grupper', PANEL], hoyre: ['viktig_nytt', 'aktuelt', 'fagsider'] })
+    expect(synligeModuler(STANDARDOPPSETT, med)).not.toContain(ALDRI)
   })
 
   it('gir et panel med en funksjon standardvalget når det mangler i det lagrede, og et vanlig nytt panel skjult', () => {
@@ -220,17 +225,18 @@ describe('oppsettet med paneler som hører til en funksjon', () => {
 
   it('flytter blant panelene brukeren har, og lar de andre stå der de sto', () => {
     const oppsett: Forsideoppsett = [
-      { modul: 'viktig_nytt', synlig: true },
-      { modul: FEIL, synlig: true },
-      { modul: TOPP, synlig: true },
-      { modul: 'grupper', synlig: true },
+      { modul: 'viktig_nytt', synlig: true, kolonne: 'venstre' },
+      { modul: FEIL, synlig: true, kolonne: 'venstre' },
+      { modul: TOPP, synlig: true, kolonne: 'venstre' },
+      { modul: 'grupper', synlig: true, kolonne: 'venstre' },
     ]
     const med = tilgangMed('syntetisk')
-    const ned = flytt(oppsett, 'viktig_nytt', 1, med)
-    expect(ned.map((v) => v.modul)).toEqual(['grupper', FEIL, TOPP, 'viktig_nytt'])
-    expect(flytt(ned, 'grupper', -1, med)).toBe(ned)
-    // Uten tilgangen flyttes alt, som før.
-    expect(flytt(oppsett, 'viktig_nytt', 1, ALLE).map((v) => v.modul)).toEqual([FEIL, 'viktig_nytt', TOPP, 'grupper'])
+    const ned = flyttTil(oppsett, 'viktig_nytt', 'venstre', 2, med)
+    expect(kolonnene(ned, med).venstre).toEqual([TOPP, 'grupper', 'viktig_nytt'])
+    expect(ned.find((v) => v.modul === FEIL)).toBe(oppsett[1])
+    expect(flyttTil(ned, 'grupper', 'venstre', 1, med)).toBe(ned)
+    // Uten tilgangen teller alle, som før.
+    expect(kolonnene(flyttTil(oppsett, 'viktig_nytt', 'venstre', 1, ALLE)).venstre).toEqual([FEIL, 'viktig_nytt', TOPP, 'grupper'])
   })
 
   it('regner standarden og gjenoppretter den bare for panelene brukeren har', () => {
@@ -247,11 +253,14 @@ describe('oppsettet med paneler som hører til en funksjon', () => {
 
   it('lar panelene brukeren ikke har, stå på plassen sin når standarden gjenopprettes', () => {
     // Panelet er flyttet øverst og skjult, og brukeren har ikke funksjonen nå.
-    const oppsett = [1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((o) => flytt(o, PANEL, -1), settSynlig(settSynlig(STANDARDOPPSETT, PANEL, false), 'grupper', false))
-    expect(oppsett[0]!.modul).toBe(PANEL)
+    const med = tilgangMed('syntetisk')
+    const flyttet = flyttTil(settSynlig(STANDARDOPPSETT, 'grupper', false), PANEL, 'venstre', 0, med)
+    const oppsett = skjul(flyttet, PANEL, med)
+    const forste = oppsett.findIndex((v) => v.modul === PANEL)
+    expect(forste).toBeLessThan(oppsett.findIndex((v) => v.modul === 'viktig_nytt'))
     const gjenopprettet = gjenopprettStandard(oppsett, uten)
-    expect(gjenopprettet[0]).toEqual({ modul: PANEL, synlig: false })
-    expect(tilgjengeligeValg(gjenopprettet, uten)).toEqual(tilgjengeligeValg(STANDARDOPPSETT, uten))
+    expect(gjenopprettet[forste]).toEqual({ modul: PANEL, synlig: false, kolonne: 'venstre' })
+    expect(kolonnene(gjenopprettet, uten)).toEqual(kolonnene(STANDARDOPPSETT, uten))
     expect(gjenopprettet).toHaveLength(STANDARDOPPSETT.length)
   })
 })
@@ -265,28 +274,32 @@ describe('forsiden med paneler som hører til en funksjon', () => {
     await waitFor(() => expect(within(omrade('Oppdaterte fagsider')!).getByText('Ingen nye hendelser.')).toBeTruthy())
     expect(omrade('Syntetisk dag')).toBeNull()
     expect(omrade('Syntetisk panel')).toBeNull()
-    expect(document.querySelector('.forside__topp')).toBeNull()
+    expect(document.querySelector('.forside__omrade')).toBeNull()
 
-    const dialog = await apneTilpass()
-    expect(within(dialog).queryByText(/Syntetisk/)).toBeNull()
-    expect(within(dialog).queryByText('Øverst')).toBeNull()
-    expect((within(dialog).getByRole('button', { name: 'Gjenopprett standard' }) as HTMLButtonElement).disabled).toBe(true)
+    const meny = await apneLeggTil()
+    expect(within(meny).queryByText(/Syntetisk/)).toBeNull()
+    // Uten panelene brukeren ikke har, er dette standarden.
+    expect(within(meny).queryByRole('button', { name: 'Gjenopprett standard' })).toBeNull()
 
     // En endring her lar valget for panelene brukeren ikke har, stå.
-    await userEvent.click(within(dialog).getByRole('switch', { name: 'Mine oppgaver' }))
-    expect(api.lagreOppsett).toHaveBeenLastCalledWith(settSynlig(lagret, 'oppgaver', true))
+    await userEvent.click(within(meny).getByRole('button', { name: 'Mine oppgaver' }))
+    const etter = vi.mocked(api.lagreOppsett).mock.lastCall![0]
+    for (const m of [TOPP, PANEL]) expect(etter.find((v) => v.modul === m)).toBe(lagret.find((v) => v.modul === m))
+    expect(etter.find((v) => v.modul === 'oppgaver')?.synlig).toBe(true)
     expect(kode.hentet).not.toContain('Toppinnhold')
     expect(kode.hentet).not.toContain('Panelinnhold')
     expect(kode.hentet).not.toContain('Aldriinnhold')
   })
 
-  it('viser feltet øverst under fortolkningen og panelet blant panelene for den som har funksjonen', async () => {
+  it('viser panelet som står først, øverst til venstre, og det andre panelet blant panelene, for den som har funksjonen', async () => {
     vis(MED_SYNTETISK)
     const topp = await screen.findByRole('region', { name: 'Syntetisk dag' })
     expect(await within(topp).findByText('topp kf 0')).toBeTruthy()
+    expect(topp.classList).toContain('forside__omrade')
     const forside = document.querySelector('.forside')!
-    const deler = [...forside.children].slice(0, 5).map((d) => d.className)
-    expect(deler).toEqual(['kun-skjermleser', 'forside__hovedhandling', 'forside__topp', 'forside__paneler', 'forside__fot'])
+    const deler = [...forside.children].map((d) => d.className)
+    expect(deler).toEqual(['kun-skjermleser', 'forside__hovedhandling', 'forside__paneler', 'forside__leggtil'])
+    expect(document.querySelector('[data-dnd-container="venstre"] > [data-dnd-id]')?.contains(topp)).toBe(true)
     const panel = await screen.findByRole('region', { name: 'Syntetisk panel' })
     expect(document.querySelector('.forside__paneler')!.contains(panel)).toBe(true)
     expect(await within(panel).findByText('panel kf 0')).toBeTruthy()
@@ -294,23 +307,22 @@ describe('forsiden med paneler som hører til en funksjon', () => {
     expect(kode.hentet).not.toContain('Aldriinnhold')
   })
 
-  it('lar brukeren skjule feltet øverst i «Tilpass forsiden», uten opp og ned for det', async () => {
+  it('lar brukeren flytte og ta bort panelet som står først, som de andre, og legge det til igjen', async () => {
     vis(MED_SYNTETISK)
     await screen.findByRole('region', { name: 'Syntetisk dag' })
-    const dialog = await apneTilpass()
-    const rad = within(dialog).getByRole('switch', { name: 'Syntetisk dag' }).closest('li')!
-    expect(within(rad).getByText('Øverst')).toBeTruthy()
-    expect(within(rad).queryByRole('button', { name: /Flytt/ })).toBeNull()
-    expect(within(dialog).getByRole('button', { name: 'Flytt Syntetisk panel opp' })).toBeTruthy()
-
-    await userEvent.click(within(dialog).getByRole('switch', { name: 'Syntetisk dag' }))
-    expect(api.lagreOppsett).toHaveBeenLastCalledWith(settSynlig(STANDARDOPPSETT, TOPP, false))
+    expect(screen.getByRole('button', { name: 'Flytt Syntetisk dag' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Ta bort Syntetisk dag fra forsiden' }))
+    const med = moduler.tilgangFor(KF, (f) => f === 'syntetisk')
+    expect(api.lagreOppsett).toHaveBeenLastCalledWith(skjul(STANDARDOPPSETT, TOPP, med))
     expect(omrade('Syntetisk dag')).toBeNull()
+    await leggTilPanel('Syntetisk dag')
+    expect(await screen.findByRole('region', { name: 'Syntetisk dag' })).toBeTruthy()
   })
 
   it('tåler at tilgangen forsvinner og kommer tilbake, med valgene brukeren hadde', async () => {
-    // Panelet står over «Oppdaterte fagsider», og feltet øverst er skjult.
-    const lagret = [1, 2, 3, 4, 5].reduce((o) => flytt(o, PANEL, -1), settSynlig(STANDARDOPPSETT, TOPP, false))
+    // Panelet står øverst til høyre, og panelet som står først, er tatt bort.
+    const med = moduler.tilgangFor(KF, (f) => f === 'syntetisk')
+    const lagret = flyttTil(skjul(STANDARDOPPSETT, TOPP, med), PANEL, 'hoyre', 0, med)
     vi.mocked(api.hentOppsett).mockResolvedValue(lagret)
     const { bytt } = vis(MED_SYNTETISK)
     await screen.findByRole('region', { name: 'Syntetisk panel' })
@@ -318,14 +330,14 @@ describe('forsiden med paneler som hører til en funksjon', () => {
 
     bytt(rettigheter(KF))
     expect(omrade('Syntetisk panel')).toBeNull()
-    const dialog = await apneTilpass()
-    await userEvent.click(within(dialog).getByRole('switch', { name: 'Mine oppgaver' }))
-    expect(api.lagreOppsett).toHaveBeenLastCalledWith(settSynlig(lagret, 'oppgaver', true))
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Ferdig' }))
+    await leggTilPanel('Mine oppgaver')
+    const etter = vi.mocked(api.lagreOppsett).mock.lastCall![0]
+    expect(etter.find((v) => v.modul === PANEL)).toEqual(lagret.find((v) => v.modul === PANEL))
 
     bytt(MED_SYNTETISK)
-    const paneler = [...document.querySelectorAll('.forside__paneler > *')].map((p) => p.querySelector('h2')?.textContent)
-    expect(paneler.slice(-3)).toEqual(['Syntetisk panel', 'Oppdaterte fagsider', 'Mine oppgaver'])
+    const hoyre = [...document.querySelectorAll('[data-dnd-container="hoyre"] > *')].map((p) => p.querySelector('h2')?.textContent)
+    expect(hoyre[0]).toBe('Syntetisk panel')
+    expect(hoyre.at(-1)).toBe('Mine oppgaver')
     expect(omrade('Syntetisk dag')).toBeNull()
   })
 
@@ -339,11 +351,10 @@ describe('forsiden med paneler som hører til en funksjon', () => {
     await userEvent.click(within(topp).getByRole('button', { name: 'Neste dag' }))
     expect(await within(topp).findByText('topp kf 1')).toBeTruthy()
 
-    // Forsiden tegnes på nytt (et annet panel slås på): dagen står.
-    const dialog = await apneTilpass()
-    await userEvent.click(within(dialog).getByRole('switch', { name: 'Mine oppgaver' }))
+    // Forsiden tegnes på nytt (et annet panel legges til): dagen står.
+    await leggTilPanel('Mine oppgaver')
+    expect(await screen.findByRole('region', { name: 'Mine oppgaver' })).toBeTruthy()
     expect(within(omrade('Syntetisk dag')!).getByText('Syntetisk farmakologi, dag 1')).toBeTruthy()
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Ferdig' }))
 
     const ny = utsatt<string>()
     kode.hent = (hva, fagmiljo, dag) => (fagmiljo === 'rt' ? ny.lovnad : Promise.resolve(`${hva} ${fagmiljo} ${dag}`))

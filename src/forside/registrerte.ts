@@ -12,8 +12,9 @@
  * og hentes derfra.
  *
  * En oppføring har `tittel`, `ikon`, `standard`, eventuelt `funksjon`,
- * `plass: 'topp'` eller `fast`, og `innhold` (se `Moduldefinisjon`), for
- * eksempel «Dagen i dag» med funksjonen `personal` i feltet øverst. Feltene
+ * `forst`, `egenOverskrift` eller `fast`, og `innhold` (se `Moduldefinisjon`), for
+ * eksempel «Dagen i dag» med funksjonen `personal`, øverst til venstre som
+ * standard. Feltene
  * står i docs/forside.md, «Paneler fra et eierprosjekt».
  */
 import { createElement, type ComponentType } from 'react'
@@ -35,8 +36,8 @@ function aktivitetspanel(tittel: string, ikon: Ikonnavn, kategori?: string): Reg
 }
 
 export const REGISTRERTE_MODULER = {
-  /** OUSFAR Personal: dagen i den publiserte planen, øverst (docs/personal.md §8.8, P5). */
-  personal_dagen: { tittel: 'Dagen i dag', ikon: 'kalender', standard: true, funksjon: 'personal', plass: 'topp', innhold: Dagenidag },
+  /** OUSFAR Personal: dagen i den publiserte planen, øverst til venstre som standard (docs/personal.md §8.8, P5). */
+  personal_dagen: { tittel: 'Dagen i dag', ikon: 'kalender', standard: true, funksjon: 'personal', forst: true, egenOverskrift: true, innhold: Dagenidag },
   /** OUSFAR Personal: egne kommende vakter og oppgaver (A-NY-10, P5). */
   personal_mine_vakter: { tittel: 'Mine vakter', ikon: 'user', standard: true, funksjon: 'personal', innhold: Minevakterpanel },
   /** OUSFAR Personal: de felles aktivitetene i dag, og ett valgfritt panel per standardkategori (#701, A-AKT-06). */

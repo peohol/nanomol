@@ -207,7 +207,7 @@ se den nyeste meldingen gjør ikke eldre, usette meldinger lest.
 
 **Panelet** («Nanomeldinger», `Nanopanel`) er et vanlig panel på forsiden:
 på som standard, også for dem som alt har lagret et oppsett (`innfort` i
-[forside.md](forside.md)), og kan flyttes og skjules i «Tilpass forsiden».
+[forside.md](forside.md)), og kan flyttes, tas bort (×) og legges til igjen (+) rett på forsiden.
 Lista har en avgrenset høyde og ruller for seg, og skrivefeltet står nederst.
 Koden hentes først når panelet vises, og panelet venter ikke på og forsinker
 ikke resten av forsiden eller fortolkningen. «Åpne i stort vindu» viser den

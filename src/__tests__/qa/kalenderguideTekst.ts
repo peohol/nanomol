@@ -174,13 +174,17 @@ const deler: Del[] = [
         tekst: 'Pilene ved datoen i <b>Dagen i dag</b> viser hvem som er på jobb andre dager.',
         bilde: 'forside-1-dagen',
       },
-      { tekst: 'Trykk <b>Tilpass forsiden</b> nederst til høyre.', bilde: 'forside-2-knapp' },
       {
-        tekst: 'Slå panelene av eller på med bryterne, og flytt dem med pilene eller ved å dra i prikkene til venstre. Trykk <b>Ferdig</b>.',
-        bilde: 'forside-3-tilpass',
-        tips: '<b>Gjenopprett standard</b> setter forsiden tilbake slik den var.',
+        tekst: 'Hold pekeren over et panel. Dra i <b>⋯</b> øverst på kortet for å flytte panelet, også over i den andre kolonnen. <b>×</b> i hjørnet tar panelet bort.',
+        bilde: 'forside-2-flytt',
+        tips: 'På mobil og nettbrett står ⋯ og × alltid fremme.',
       },
-      { tekst: 'Forsiden viser nå panelene du valgte, i den rekkefølgen du valgte.', bilde: 'forside-4-resultat' },
+      {
+        tekst: 'Trykk <b>+</b> under panelene og velg panelet du vil legge til.',
+        bilde: 'forside-3-legg-til',
+        tips: '<b>Gjenopprett standard</b> i den samme menyen setter forsiden tilbake slik den var.',
+      },
+      { tekst: 'Det nye panelet legges nederst i den korteste kolonnen. Dra det dit du vil ha det.', bilde: 'forside-4-resultat' },
     ],
   },
 ]

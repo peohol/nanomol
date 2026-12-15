@@ -7,14 +7,13 @@
  *   vise sitt, og «Prøv igjen» henter bare det panelet på nytt.
  * - Når fagmiljøet byttes, vises aldri det forrige fagmiljøets innhold.
  * - Oppsettet tegnes med standarden med en gang, og byttes når det lagrede er
- *   hentet. «Tilpass forsiden» endrer og lagrer det med en gang.
+ *   hentet. × og + på panelene endrer og lagrer det med en gang (#978).
  * - Pilen ved fagmiljønavnet står bare der når det er noe å velge.
- * - Mens noe dras (#706), tegnes ikke «Tilpass forsiden» om: det hentede
- *   oppsettet, knappene og en endret tilgang venter til draget er over, og
- *   endringene som ventet, bygger på hverandre i stedet for å overskrive.
- *   Det som venter, gjøres ikke når forsiden er borte eller kontoen i fanen
- *   har skiftet imens.
- *   Selve draget prøves i nettleseren (`qa/tilpassdranettleser.ts`).
+ * - Mens noe dras, tegnes ikke panelene om: det hentede oppsettet, knappene
+ *   og en endret tilgang venter til draget er over, og endringene som
+ *   ventet, bygger på hverandre i stedet for å overskrive. Det som venter,
+ *   gjøres ikke når forsiden er borte eller kontoen i fanen har skiftet imens.
+ *   Selve draget prøves i nettleseren (`qa/forsidedranettleser.ts`).
  *
  * Databasen er erstattet: kallene forsiden gjør, svarer testen på selv.
  * Databasens side prøves i `forside.test.ts`.
@@ -45,10 +44,10 @@ vi.mock('../varsler/api', async (original) => ({
 const api = await import('../forside/api')
 const { Forside } = await import('../components/forside/Forside')
 const { INGEN_RETTIGHETER, RettigheterKilde } = await import('../auth/rettigheter')
-const { STANDARDOPPSETT, flytt, settSynlig } = await import('../forside/moduler')
+const { STANDARDOPPSETT, kolonnene, leggTil, settSynlig, skjul } = await import('../forside/moduler')
 const { dragBegynner, dragOver } = await import('../hooks/useSortering')
 const { meldOktskifte } = await import('../auth/oktskifte')
-const { Tilpassforsiden } = await import('../components/forside/Tilpassforsiden')
+const { Forsidepaneler } = await import('../components/forside/Forsidepaneler')
 const { lyttEtterLesteEndringer } = await import('../varsler/bjella')
 
 const KF: Fagmiljoreferanse = { id: 'kf', nokkel: 'ous-klinisk-farmakologi', navn: 'OUS Klinisk farmakologi', standard: true, apent: true, ikon: 'laboratorium' }
@@ -118,6 +117,11 @@ function vis(rettigheter: Partial<Rettigheter> = {}, onApneFortolkning = vi.fn()
 }
 
 const panel = (tittel: string) => screen.getByRole('region', { name: tittel })
+/** Panelene den innloggede har i testen: forsidens egne (ingen funksjoner). */
+const EGNE = (m: string) => !m.startsWith('personal_')
+const taBort = (tittel: string) => userEvent.click(screen.getByRole('button', { name: `Ta bort ${tittel} fra forsiden` }))
+/** Panelene på forsiden, kolonne for kolonne. */
+const paneleneNaa = () => [...document.querySelectorAll<HTMLElement>('.forside__kolonne > [data-dnd-id]')].map((r) => r.dataset.dndId)
 
 describe('Forsiden', () => {
   it('har fokus på «Åpne fortolkning», som virker før panelene er hentet', async () => {
@@ -166,11 +170,17 @@ describe('Forsiden', () => {
     expect(screen.queryByText('OUS Klinisk farmakologi')).toBeNull()
   })
 
-  it('har «Tilpass forsiden» nederst, etter panelene', () => {
+  it('har + under panelene, × og ⋯ på hvert panel, og ingen «Tilpass forsiden» (#978)', () => {
     vis()
     const forside = document.querySelector('.forside')!
-    const knapp = screen.getByRole('button', { name: 'Tilpass forsiden' })
-    expect(forside.querySelector('.forside__paneler')!.compareDocumentPosition(knapp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Tilpass forsiden' })).toBeNull()
+    const pluss = screen.getByRole('button', { name: 'Legg til panel' })
+    expect(forside.querySelector('.forside__paneler')!.compareDocumentPosition(pluss) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Panelene står i to kolonner, annethvert, og hvert har håndtaket og ×.
+    const { venstre, hoyre } = kolonnene(STANDARDOPPSETT, EGNE)
+    expect(paneleneNaa()).toEqual([...venstre, ...hoyre])
+    expect(screen.getByRole('button', { name: 'Flytt Mine grupper' }).getAttribute('tabindex')).toBe('0')
+    expect(screen.getByRole('button', { name: 'Ta bort Mine grupper fra forsiden' })).toBeTruthy()
   })
 
   it('lar de andre panelene virke når ett feiler, og «Prøv igjen» henter bare det på nytt', async () => {
@@ -270,81 +280,88 @@ describe('Forsiden', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Åpne fortolkning' }))
   })
 
-  it('endrer og lagrer oppsettet med en gang i «Tilpass forsiden», og gjenoppretter standarden', async () => {
+  it('tar bort og legger til paneler rett på forsiden, lagrer med en gang, og gjenoppretter standarden (#978)', async () => {
     vis()
-    await userEvent.click(screen.getByRole('button', { name: 'Tilpass forsiden' }))
-    const dialog = screen.getByRole('dialog', { name: /Tilpass forsiden/ })
-    const gjenopprett = within(dialog).getByRole('button', { name: 'Gjenopprett standard' })
-    expect((gjenopprett as HTMLButtonElement).disabled).toBe(true)
+    await waitFor(() => expect(api.hentOppsett).toHaveBeenCalled())
+    await taBort('Viktig nytt')
+    const uten = skjul(STANDARDOPPSETT, 'viktig_nytt', EGNE)
+    expect(api.lagreOppsett).toHaveBeenLastCalledWith(uten)
+    expect(screen.queryByRole('region', { name: 'Viktig nytt' })).toBeNull()
 
-    await userEvent.click(within(dialog).getByRole('switch', { name: 'Mine oppgaver' }))
-    expect(api.lagreOppsett).toHaveBeenLastCalledWith(settSynlig(STANDARDOPPSETT, 'oppgaver', true))
+    await userEvent.click(screen.getByRole('button', { name: 'Legg til panel' }))
+    const meny = screen.getByRole('group', { name: 'Legg til panel' })
+    // Bare det som er tatt bort, kan legges til.
+    expect(within(meny).queryByRole('button', { name: 'Mine grupper' })).toBeNull()
+    await userEvent.click(within(meny).getByRole('button', { name: 'Mine oppgaver' }))
+    // Uten mål (testmiljøet) står kolonnene som under hverandre: nederst i den siste.
+    expect(api.lagreOppsett).toHaveBeenLastCalledWith(leggTil(uten, 'oppgaver', 'hoyre', EGNE))
     expect(panel('Mine oppgaver')).toBeTruthy()
+    expect(paneleneNaa().at(-1)).toBe('oppgaver')
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Flytt Mine grupper opp' }))
-    const paneler = document.querySelector<HTMLElement>('.forside__paneler')!
-    const rekkefolge = within(paneler).getAllByRole('region').map((r) => r.getAttribute('aria-label') ?? within(r).getAllByText(/./)[0]!.textContent)
-    expect(rekkefolge.slice(0, 4)).toEqual(['Viktig nytt', 'Nanomeldinger', 'Mine grupper', 'Aktuelt for deg'])
-
-    await userEvent.click(gjenopprett)
+    await userEvent.click(screen.getByRole('button', { name: 'Legg til panel' }))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Legg til panel' })).getByRole('button', { name: 'Gjenopprett standard' }))
     expect(api.lagreOppsett).toHaveBeenLastCalledWith(STANDARDOPPSETT)
     expect(screen.queryByRole('region', { name: 'Mine oppgaver' })).toBeNull()
+    expect(panel('Viktig nytt')).toBeTruthy()
   })
 
-  it('venter med det hentede oppsettet mens noe dras, og lar en endring brukeren gjorde imens vinne (#706)', async () => {
+  it('gir fokus til håndtaket på panelet under når et panel tas bort', async () => {
+    vis()
+    const { venstre } = kolonnene(STANDARDOPPSETT, EGNE)
+    await taBort('Viktig nytt')
+    await waitFor(() => expect(document.activeElement?.closest('[data-dnd-id]')?.getAttribute('data-dnd-id')).toBe(venstre[venstre.indexOf('viktig_nytt') + 1]))
+    expect(document.activeElement?.classList).toContain('draghandtak')
+  })
+
+  it('venter med det hentede oppsettet mens noe dras, og lar en endring brukeren gjorde imens vinne', async () => {
     const lagret = utsatt<Forsideoppsett>()
     vi.mocked(api.hentOppsett).mockReturnValue(lagret.lovnad)
     vis()
-    await userEvent.click(screen.getByRole('button', { name: 'Tilpass forsiden' }))
-    const dialog = screen.getByRole('dialog', { name: /Tilpass forsiden/ })
     const drag = {}
     dragBegynner(drag)
     try {
-      await act(async () => lagret.svar(settSynlig(STANDARDOPPSETT, 'viktig_nytt', false)))
+      await act(async () => lagret.svar(settSynlig(STANDARDOPPSETT, 'grupper', false)))
       // Det hentede tegnes ikke midt i draget.
-      expect(panel('Viktig nytt')).toBeTruthy()
-      await userEvent.click(within(dialog).getByRole('switch', { name: 'Mine oppgaver' }))
+      expect(panel('Mine grupper')).toBeTruthy()
+      await taBort('Aktuelt for deg')
       expect(api.lagreOppsett).not.toHaveBeenCalled()
+      expect(panel('Aktuelt for deg')).toBeTruthy()
     } finally {
       act(() => dragOver(drag))
     }
     // Brukerens endring vinner over det som ble hentet under draget.
-    expect(api.lagreOppsett).toHaveBeenLastCalledWith(settSynlig(STANDARDOPPSETT, 'oppgaver', true))
-    expect(panel('Viktig nytt')).toBeTruthy()
-    expect(panel('Mine oppgaver')).toBeTruthy()
+    expect(api.lagreOppsett).toHaveBeenLastCalledWith(skjul(STANDARDOPPSETT, 'aktuelt', EGNE))
+    expect(panel('Mine grupper')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Aktuelt for deg' })).toBeNull()
   })
 
-  it('lar endringene fra knappene under et drag bygge på hverandre når draget er over (#706)', async () => {
+  it('lar endringene fra knappene under et drag bygge på hverandre når draget er over', async () => {
     vis()
     await waitFor(() => expect(api.hentOppsett).toHaveBeenCalled())
-    await userEvent.click(screen.getByRole('button', { name: 'Tilpass forsiden' }))
-    const dialog = screen.getByRole('dialog', { name: /Tilpass forsiden/ })
     const drag = {}
     dragBegynner(drag)
     try {
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Flytt Mine grupper opp' }))
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Flytt Mine grupper opp' }))
+      await taBort('Mine grupper')
+      await taBort('Aktuelt for deg')
       expect(api.lagreOppsett).not.toHaveBeenCalled()
     } finally {
       act(() => dragOver(drag))
     }
-    // To steg opp, ikke det samme ene steget to ganger.
-    const toSteg = flytt(flytt(STANDARDOPPSETT, 'grupper', -1), 'grupper', -1)
-    expect(api.lagreOppsett).toHaveBeenLastCalledWith(toSteg)
-    const rader = [...dialog.querySelectorAll<HTMLElement>('.tilpass > [data-dnd-id]')].map((r) => r.dataset.dndId)
-    expect(rader.slice(0, 4)).toEqual(['viktig_nytt', 'grupper', 'nanomeldinger', 'aktuelt'])
+    // Begge er tatt bort, ikke bare den siste.
+    expect(api.lagreOppsett).toHaveBeenLastCalledWith(skjul(skjul(STANDARDOPPSETT, 'grupper', EGNE), 'aktuelt', EGNE))
+    expect(paneleneNaa()).not.toContain('grupper')
+    expect(paneleneNaa()).not.toContain('aktuelt')
   })
 
-  it('gjør ikke det som ventet på draget, når kontoen i fanen har skiftet imens (#706)', async () => {
+  it('gjør ikke det som ventet på draget, når kontoen i fanen har skiftet imens', async () => {
     const lagret = utsatt<Forsideoppsett>()
     vi.mocked(api.hentOppsett).mockReturnValue(lagret.lovnad)
     vis()
-    await userEvent.click(screen.getByRole('button', { name: 'Tilpass forsiden' }))
-    const dialog = screen.getByRole('dialog', { name: /Tilpass forsiden/ })
+    const for_ = paneleneNaa()
     const drag = {}
     dragBegynner(drag)
     try {
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Flytt Mine grupper opp' }))
+      await taBort('Mine grupper')
       await act(async () => lagret.svar(settSynlig(STANDARDOPPSETT, 'viktig_nytt', false)))
       // En annen logger inn i fanen mens draget gjøres ferdig.
       meldOktskifte()
@@ -353,20 +370,17 @@ describe('Forsiden', () => {
     }
     // Hverken trykket eller det hentede hører til den nye kontoen: ingenting lagres eller tegnes.
     expect(api.lagreOppsett).not.toHaveBeenCalled()
-    expect(panel('Viktig nytt')).toBeTruthy()
-    const rader = [...dialog.querySelectorAll<HTMLElement>('.tilpass > [data-dnd-id]')].map((r) => r.dataset.dndId)
-    expect(rader.slice(0, 4)).toEqual(['viktig_nytt', 'nanomeldinger', 'aktuelt', 'grupper'])
+    expect(paneleneNaa()).toEqual(for_)
   })
 
-  it('gjør ikke det som ventet på draget, når forsiden er tatt bort imens, og en ny forside viser det lagrede (#706)', async () => {
+  it('gjør ikke det som ventet på draget, når forsiden er tatt bort imens, og en ny forside viser det lagrede', async () => {
     const forste = vis()
     await waitFor(() => expect(api.hentOppsett).toHaveBeenCalled())
-    await userEvent.click(screen.getByRole('button', { name: 'Tilpass forsiden' }))
     const drag = {}
     dragBegynner(drag)
     const lagret = utsatt<Forsideoppsett>()
     try {
-      await userEvent.click(within(screen.getByRole('dialog', { name: /Tilpass forsiden/ })).getByRole('button', { name: 'Flytt Mine grupper opp' }))
+      await taBort('Mine grupper')
       // Brukeren går fra forsiden og rett tilbake før draget er gjort ferdig.
       forste.unmount()
       vi.mocked(api.hentOppsett).mockReturnValue(lagret.lovnad)
@@ -378,22 +392,26 @@ describe('Forsiden', () => {
     expect(api.lagreOppsett).not.toHaveBeenCalled()
     // Den nye forsiden viser det som er lagret, og det er det samme som ligger i databasen.
     expect(screen.queryByRole('region', { name: 'Viktig nytt' })).toBeNull()
+    expect(panel('Mine grupper')).toBeTruthy()
   })
 
-  it('tegner lista om med en endret tilgang først når draget er over (#706)', () => {
-    const tegn = (tilgang: (m: string) => boolean) => <Tilpassforsiden apen onLukk={vi.fn()} oppsett={STANDARDOPPSETT} tilgang={tilgang} onEndre={vi.fn()} />
-    const rader = () => [...document.querySelectorAll<HTMLElement>('.tilpass > [data-dnd-id]')].map((r) => r.dataset.dndId)
+  it('tegner panelene om med en endret tilgang først når draget er over', () => {
+    const tegn = (tilgang: (m: string) => boolean) => (
+      <RettigheterKilde verdi={{ ...INGEN_RETTIGHETER, arbeidsfagmiljo: KF }} oppdater={vi.fn()}>
+        <Forsidepaneler oppsett={STANDARDOPPSETT} tilgang={tilgang} onEndre={vi.fn()} />
+      </RettigheterKilde>
+    )
     const { rerender } = render(tegn(() => true))
-    expect(rader()).toContain('grupper')
+    expect(paneleneNaa()).toContain('grupper')
     const drag = {}
     dragBegynner(drag)
     try {
       rerender(tegn((m) => m !== 'grupper'))
-      expect(rader()).toContain('grupper')
+      expect(paneleneNaa()).toContain('grupper')
     } finally {
       act(() => dragOver(drag))
     }
-    expect(rader()).not.toContain('grupper')
+    expect(paneleneNaa()).not.toContain('grupper')
   })
 
   it('merker en føring i endringsloggen lest i bjella når den åpnes fra «Viktig nytt»', async () => {

@@ -1,7 +1,7 @@
 import { Component, Suspense, type ReactNode } from 'react'
 import { useRettigheter } from '../../auth/rettigheter'
-import { FORSIDEMODULER, plassFor, type Forsidemodul } from '../../forside/moduler'
-import { Oppsummeringskort, Panelstatus, type Panelinnhold } from '../oppsummering/Oppsummeringskort'
+import { FORSIDEMODULER, type Forsidemodul } from '../../forside/moduler'
+import { Oppsummeringskort, type Panelinnhold } from '../oppsummering/Oppsummeringskort'
 
 type Status = Exclude<Panelinnhold, { status: 'klar' }>
 
@@ -18,16 +18,15 @@ type Status = Exclude<Panelinnhold, { status: 'klar' }>
  *   forrige fagmiljøets, og det holder sin egen tilstand (som en valgt dato)
  *   ellers, også når forsiden tegnes på nytt.
  *
- * I feltet øverst står panelet i et område med panelets navn, og innholdet
- * tegner resten selv; blant panelene tegner innholdet hele kortet, gjerne med
- * `Oppsummeringskort`.
+ * Innholdet tegner hele kortet, gjerne med `Oppsummeringskort`. Har det sin
+ * egen overskrift (`egenOverskrift`), står det i et område med panelets navn
+ * for skjermlesere.
  */
 export function Registrertmodul({ modul }: { modul: Forsidemodul }) {
   const fagmiljo = useRettigheter().arbeidsfagmiljo
-  const { tittel, ikon, innhold: Innhold } = FORSIDEMODULER[modul]
+  const { tittel, ikon, innhold: Innhold, egenOverskrift } = FORSIDEMODULER[modul]
   if (!Innhold || !fagmiljo) return null
-  const topp = plassFor(modul) === 'topp'
-  const vis = (status: Status) => (topp ? <Panelstatus innhold={status} /> : <Oppsummeringskort tittel={tittel} ikon={ikon} innhold={status} />)
+  const vis = (status: Status) => <Oppsummeringskort tittel={tittel} ikon={ikon} innhold={status} />
   const innhold = (
     <Panelfeil key={fagmiljo.id} vis={(provIgjen) => vis({ status: 'feil', provIgjen })}>
       <Suspense fallback={vis({ status: 'laster' })}>
@@ -35,12 +34,12 @@ export function Registrertmodul({ modul }: { modul: Forsidemodul }) {
       </Suspense>
     </Panelfeil>
   )
-  return topp ? (
-    <section className="forside__topp" aria-label={tittel}>
+  return egenOverskrift ? (
+    <section className="forside__omrade" aria-label={tittel}>
       {innhold}
     </section>
   ) : (
-    <div className="forside__modul">{innhold}</div>
+    innhold
   )
 }
 

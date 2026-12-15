@@ -555,16 +555,13 @@ try {
     await innen(5_000, 'Escape lukker vinduet, og samtalen står i panelet igjen', async () => (await vindu.count()) === 0 && (await panel(ada).getByText('Samtalen står åpen i det store vinduet.').count()) === 0 && (await ada.locator('.nanologg').count()) === 1)
   })
 
-  await k.punkt('NM15 panelet kan skjules og vises i «Tilpass forsiden»', async () => {
-    await ada.getByRole('button', { name: 'Tilpass forsiden' }).click()
-    const tilpass = ada.getByRole('dialog', { name: /Tilpass forsiden/ })
-    const bryter = tilpass.getByRole('switch', { name: 'Nanomeldinger' })
-    krev(await bryter.isChecked(), 'panelet er på som standard')
-    await bryter.click()
+  await k.punkt('NM15 panelet kan tas bort med × og legges til igjen med + (#978)', async () => {
+    await panel(ada).hover()
+    await ada.getByRole('button', { name: 'Ta bort Nanomeldinger fra forsiden' }).click()
     await innen(5_000, 'panelet er borte fra forsiden', async () => (await panel(ada).count()) === 0)
-    await bryter.click()
+    await ada.getByRole('button', { name: 'Legg til panel' }).click()
+    await ada.getByRole('group', { name: 'Legg til panel' }).getByRole('button', { name: 'Nanomeldinger' }).click()
     await innen(10_000, 'panelet er tilbake', async () => (await panel(ada).count()) === 1)
-    await ada.keyboard.press('Escape')
     await felt(ada, KF).waitFor()
   })
 

@@ -103,13 +103,10 @@ try {
   await fpunkt('F1 Dagen i dag øverst på forsiden, bare den publiserte planen', async () => {
     kall.length = 0
     await tilForsiden(admin)
-    // Feltet øverst står over panelene.
-    const over: boolean = await admin.evaluate(() => {
-      const topp = document.querySelector('.forside__topp')
-      const paneler = document.querySelector('.forside__paneler')
-      return !!topp && !!paneler && !!(topp.compareDocumentPosition(paneler) & Node.DOCUMENT_POSITION_FOLLOWING)
-    })
-    krev(over, 'Dagen i dag står ikke over panelene')
+    // Et panel som de andre (#978): i standarden øverst til venstre.
+    const forst: boolean = await admin.evaluate(() =>
+      document.querySelector('[data-dnd-container="venstre"] > [data-dnd-id]')?.getAttribute('data-dnd-id') === 'personal_dagen')
+    krev(forst, 'Dagen i dag står ikke øverst til venstre blant panelene')
     const lenke = await dagen(admin).getByRole('link', { name: 'Gå til kalenderen' }).getAttribute('href')
     krev(lenke === `#/personal/kalender/dag/${I_DAG}`, `«Gå til kalenderen» peker på ${lenke}`)
     // Fram til torsdag neste uke: Maja har Vakt 1.

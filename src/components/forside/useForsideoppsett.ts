@@ -31,8 +31,8 @@ export type Endreoppsett = (endring: Oppsettendring, valg?: { etterDrag?: boolea
  * økten huskes, `forsidelager`) når det er lest, til det lagrede er hentet;
  * da byttes oppsettet uten at fokus flyttes. En endring brukeren gjør før det er
  * hentet, vinner, også når den venter på et drag. Svarer ikke tjenesten, står
- * det som var. Det hentede venter mens noe dras (`naarIkkeDrar`), så lista i
- * «Tilpass forsiden» ikke tegnes om under draget; slippet er da brukerens
+ * det som var. Det hentede venter mens noe dras (`naarIkkeDrar`), så
+ * panelene ikke tegnes om under draget; slippet er da brukerens
  * endring og vinner.
  *
  * En endring kan være en funksjon av oppsettet slik det er når den tas i bruk,

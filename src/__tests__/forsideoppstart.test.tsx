@@ -246,8 +246,8 @@ describe('Forsiden ved oppstart', () => {
     const oppsett = utsatt<typeof STANDARDOPPSETT>()
     vi.mocked(api.hentOppsett).mockReturnValue(oppsett.lovnad)
     render(tegn(verdi, KF.id))
-    await userEvent.click(screen.getByRole('button', { name: 'Tilpass forsiden' }))
-    await userEvent.click(within(screen.getByRole('dialog', { name: /Tilpass forsiden/ })).getByRole('switch', { name: 'Mine oppgaver' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Legg til panel' }))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Legg til panel' })).getByRole('button', { name: 'Mine oppgaver' }))
     const valgt = await waitFor(async () => {
       const lagret = (await nettleserlager.les(`forside-oppsett:${tilstand.bruker}`)) as { modul: string; synlig: boolean }[] | undefined
       expect(lagret?.find((v) => v.modul === 'oppgaver')?.synlig).toBe(true)

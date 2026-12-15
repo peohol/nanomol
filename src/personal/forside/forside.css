@@ -245,6 +245,34 @@
   }
 }
 
+/* På forsiden står panelet i en av to kolonner (docs/forside.md, #978): hodet
+   og innholdet følger sin egen bredde, ikke skjermens. Bare hodet og
+   innholdet måles, ikke kortet: forklaringen (`.khint`) står fast i vinduet
+   og må ikke få kortet som ramme. */
+.dagen__hode,
+.dagen__innhold {
+  container-type: inline-size;
+}
+
+@container (max-width: 34rem) {
+  .dagen__dato {
+    font-size: 1.625rem;
+  }
+
+  .dagen__gruppe {
+    grid-template-columns: 1fr;
+    gap: var(--rom-2);
+  }
+
+  .dagen__gruppenavn {
+    padding-top: 0;
+  }
+
+  .dagen__plasser {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 @media (forced-colors: active) {
   .dagen__plass[data-udekket] {
     border-color: Mark;
