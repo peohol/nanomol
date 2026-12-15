@@ -1,0 +1,15 @@
+{
+  "id": "20261215-202247-2cd2a5",
+  "semver": "minor",
+  "opprettet": "2026-12-15T20:22:47Z",
+  "sammendrag": "Prøvekalender for å abonnere på Nanomol i Outlook og andre kalenderapper",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "En prøvekalender med bare oppdiktede hendelser kan legges til i Outlook, Google Kalender eller Apple Kalender, for å se om kalenderappen kan abonnere på Nanomol før kalenderabonnementet tas i bruk.",
+    "Den har heldagshendelser, klokkeslett, flere dager, en gjentakende aktivitet, norske tegn og overgangen til sommertid, og noen hendelser som endres, flyttes og forsvinner fra dag til dag."
+  ],
+  "bareSystemarkitekter": true
+}

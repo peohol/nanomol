@@ -17,6 +17,7 @@ import hoved from './vite.config'
  */
 export const SERVERENDEPUNKTER: Record<string, { kilde: string; innebygd?: boolean }> = {
   'personal-fordeling': { kilde: 'src/personal/fordeling/endepunkt.ts' },
+  kalender: { kilde: 'src/personal/abonnement/endepunkt.ts' },
   sikkerhetskopi: { kilde: 'src/drift/sikkerhetskopi/stockholm.ts', innebygd: true },
 }
 
