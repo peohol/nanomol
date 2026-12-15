@@ -152,8 +152,9 @@ describe('chatten er ute av bjella (D4b)', () => {
 
 describe('dørklokken', () => {
   it('bare chatradene, uten tekst og avsender, er i publikasjonen sanntiden lytter på', async () => {
-    // Direktesamtalenes dørklokke står der også (D5), diskusjonenes (#517) og personalkalenderens (#631);
-    // kolonnene de viser, prøves i direktemeldinger.test.ts, diskusjoner.test.ts og personal/dorklokke.test.ts.
+    // Direktesamtalenes dørklokke står der også (D5), diskusjonenes (#517), personalkalenderens (#631) og
+    // nanomeldingenes (#972); kolonnene de viser, prøves i direktemeldinger.test.ts, diskusjoner.test.ts,
+    // personal/dorklokke.test.ts og nanomeldinger.test.ts.
     const tabeller = (await db.query<{ tabell: string }>(
       `select schemaname || '.' || tablename as tabell from pg_publication_tables where pubname = 'supabase_realtime' order by 1`,
     )).rows
@@ -161,6 +162,7 @@ describe('dørklokken', () => {
       { tabell: 'public.direktesamtaler' },
       { tabell: 'public.diskusjonsklokker' },
       { tabell: 'public.gruppechatter' },
+      { tabell: 'public.nanosamtaler' },
       { tabell: 'public.personal_klokker' },
     ])
     const kolonner = (await db.query<{ column_name: string }>(
