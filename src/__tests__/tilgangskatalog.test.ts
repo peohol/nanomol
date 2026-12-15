@@ -104,7 +104,7 @@ describe('katalogvaktene', () => {
       'personal_kalenderabonnement(fagmiljo uuid)',
       'personal_kan(fagmiljo uuid, handlinger text[])',
       'personal_kladd(fagmiljo uuid)',
-      'personal_lagre_kalenderabonnement(fagmiljo uuid, valg jsonb, ny_lenke boolean)',
+      'personal_lagre_kalenderabonnement(fagmiljo uuid, valg jsonb, ny_lenke boolean, forventet timestamp with time zone)',
       'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)',
       'personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb, forventet_versjon text)',
       'personal_lagre_regler(fagmiljo uuid, oppsett jsonb, forventet_versjon integer, forventet_stempel text)',

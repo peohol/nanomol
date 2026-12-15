@@ -204,8 +204,11 @@ grant execute on function public.personal_kalenderabonnement(uuid) to authentica
 
 -- Lager abonnementet eller lagrer nye valg. En ny lenke (`ny_lenke`, og alltid
 -- for et nytt abonnement) erstatter den gamle med en gang; den nye nøkkelen
--- står i svaret (`nokkel`) denne ene gangen.
-create function public.personal_lagre_kalenderabonnement(fagmiljo uuid, valg jsonb, ny_lenke boolean)
+-- står i svaret (`nokkel`) denne ene gangen. `forventet` er `endret` slik
+-- nettleseren leste abonnementet (`null`: den så ikke noe abonnement); er det
+-- endret, laget eller avsluttet siden (for eksempel i et annet vindu), avvises
+-- lagringen (`PT409`), så en eldre kopi av valgene aldri overskriver nyere.
+create function public.personal_lagre_kalenderabonnement(fagmiljo uuid, valg jsonb, ny_lenke boolean, forventet timestamptz)
 returns jsonb
 language plpgsql
 security definer
@@ -235,6 +238,9 @@ begin
   select * into a from personal.kalenderabonnementer x
   where x.fagmiljo_id = personal_lagre_kalenderabonnement.fagmiljo and x.bruker_id = bruker
   for update;
+  if a.endret is distinct from personal_lagre_kalenderabonnement.forventet then
+    raise exception 'Abonnementet er endret i et annet vindu siden det ble hentet. Valgene er hentet på nytt; se over dem og lagre igjen.' using errcode = 'PT409';
+  end if;
   if a.id is null or personal_lagre_kalenderabonnement.ny_lenke then
     nokkel := personal.ny_kalendernokkel();
   end if;
@@ -258,8 +264,8 @@ begin
     || case when nokkel is not null then jsonb_build_object('nokkel', nokkel) else '{}'::jsonb end;
 end;
 $$;
-revoke all on function public.personal_lagre_kalenderabonnement(uuid, jsonb, boolean) from public, anon, authenticated, service_role;
-grant execute on function public.personal_lagre_kalenderabonnement(uuid, jsonb, boolean) to authenticated;
+revoke all on function public.personal_lagre_kalenderabonnement(uuid, jsonb, boolean, timestamptz) from public, anon, authenticated, service_role;
+grant execute on function public.personal_lagre_kalenderabonnement(uuid, jsonb, boolean, timestamptz) to authenticated;
 
 -- Avslutter abonnementet: lenken slutter å virke med en gang. Krever bare
 -- kalenderen, så et abonnement også kan avsluttes mens funksjonen står av.

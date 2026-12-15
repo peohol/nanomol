@@ -23,6 +23,7 @@ import { Modallag } from '../../components/Modallag'
 import { Trinnbryter } from '../../components/Trinnbryter'
 import { useClipboard } from '../../hooks/useClipboard'
 import { ABONNEMENTSFUNKSJON, AKTIVITETSFUNKSJON } from '../../personaltilgang'
+import { Kalenderfeil } from '../kalender/api'
 import { KIkon, StatusIkon } from '../kalender/deler'
 import { abonnementslenke, avsluttAbonnement, hentAbonnement, lagreAbonnement, webcallenke, type Abonnementsstatus } from './api'
 import './abonnement.css'
@@ -96,7 +97,8 @@ const like = (a: Abonnementsvalg, b: Abonnementsvalg) => JSON.stringify(a) === J
 export function Abonnementsvindu({ fagmiljo, regler, aktiviteter, onLukk }: { fagmiljo: string; regler: RuleSet; aktiviteter: boolean; onLukk: () => void }) {
   const [tilstand, settTilstand] = useState<Tilstand>({ status: 'laster' })
   const [valg, settValg] = useState<Abonnementsvalg>(STANDARDVALG)
-  const [nokkel, settNokkel] = useState<string | null>(null)
+  // Nøkkelen vises bare så lenge den er lenken abonnementet har (en ny lenke fra et annet vindu erstatter den).
+  const [ny, settNy] = useState<{ nokkel: string; lenkeLaget: string } | null>(null)
   const [bekreft, settBekreft] = useState<'ny' | 'avslutt' | null>(null)
   const [arbeider, settArbeider] = useState(false)
   const [feil, settFeil] = useState<string | null>(null)
@@ -115,6 +117,7 @@ export function Abonnementsvindu({ fagmiljo, regler, aktiviteter, onLukk }: { fa
   useEffect(hent, [hent])
 
   const abonnement = tilstand.status === 'klar' ? tilstand.abonnement : null
+  const nokkel = ny && abonnement?.lenkeLaget === ny.lenkeLaget ? ny.nokkel : null
   // Uten aktivitetene i fagmiljøet står valget som det er lagret, men teller ikke som noe å abonnere på.
   const ingenting = !valg.vakter && !valg.statuser && !(aktiviteter && valg.aktiviteter)
   const endret = abonnement ? !like(abonnement.valg, valg) : true
@@ -127,6 +130,8 @@ export function Abonnementsvindu({ fagmiljo, regler, aktiviteter, onLukk }: { fa
       await arbeid()
     } catch (e) {
       settFeil(feiltekst(e))
+      // Endret i et annet vindu: hent det som gjelder nå, så brukeren ser det før hen lagrer igjen.
+      if (e instanceof Kalenderfeil && e.konflikt) hent()
     } finally {
       settArbeider(false)
       settBekreft(null)
@@ -134,19 +139,18 @@ export function Abonnementsvindu({ fagmiljo, regler, aktiviteter, onLukk }: { fa
   }
   const lagre = (nyLenke: boolean) =>
     utfor(async () => {
-      const ny = !abonnement
-      const svar = await lagreAbonnement(fagmiljo, valg, nyLenke)
+      const forste = !abonnement
+      const svar = await lagreAbonnement(fagmiljo, valg, nyLenke, abonnement)
       settTilstand((t) => (t.status === 'klar' ? { ...t, abonnement: svar.abonnement } : t))
       settValg(svar.abonnement.valg)
-      if (svar.nokkel) settNokkel(svar.nokkel)
-      settMelding(ny ? null : nyLenke ? 'Den gamle lenken virker ikke lenger. Legg til den nye i kalenderappen.' : 'Endringene er lagret. Lenken er den samme.')
+      if (svar.nokkel) settNy({ nokkel: svar.nokkel, lenkeLaget: svar.abonnement.lenkeLaget })
+      settMelding(forste ? null : nyLenke ? 'Den gamle lenken virker ikke lenger. Legg til den nye i kalenderappen.' : 'Endringene er lagret. Lenken er den samme.')
     })
   const avslutt = () =>
     utfor(async () => {
       await avsluttAbonnement(fagmiljo)
       settTilstand((t) => (t.status === 'klar' ? { ...t, abonnement: null } : t))
       settValg(STANDARDVALG)
-      settNokkel(null)
       settMelding('Abonnementet er avsluttet, og lenken virker ikke lenger. Fjern kalenderen i kalenderappen.')
     })
 

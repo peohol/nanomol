@@ -288,7 +288,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_historikk(fagmiljo uuid, fra date, til date)': 'personal',
   // #993: kalenderabonnementet, bare den innloggedes eget.
   'personal_kalenderabonnement(fagmiljo uuid)': 'personal',
-  'personal_lagre_kalenderabonnement(fagmiljo uuid, valg jsonb, ny_lenke boolean)': 'personal',
+  'personal_lagre_kalenderabonnement(fagmiljo uuid, valg jsonb, ny_lenke boolean, forventet timestamp with time zone)': 'personal',
   'personal_avslutt_kalenderabonnement(fagmiljo uuid)': 'personal',
   // #955: hvem som la inn en status, for planleggerne og medarbeideren selv.
   'personal_statusopphav(fagmiljo uuid, medarbeider uuid, dato date)': 'personal',

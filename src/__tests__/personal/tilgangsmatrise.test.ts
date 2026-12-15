@@ -144,9 +144,9 @@ const INNGANGER: Record<string, Inngang> = {
     somMedarbeider: true,
     svar: (a: { medarbeider: boolean; abonnement: unknown }) => a.medarbeider && a.abonnement === null,
   },
-  'personal_lagre_kalenderabonnement(fagmiljo uuid, valg jsonb, ny_lenke boolean)': {
+  'personal_lagre_kalenderabonnement(fagmiljo uuid, valg jsonb, ny_lenke boolean, forventet timestamp with time zone)': {
     minste: 'reader',
-    argumenter: (k) => [k.fagmiljo, JSON.stringify({ vakter: true, statuser: true, aktiviteter: true, statusvalg: {} }), false],
+    argumenter: (k) => [k.fagmiljo, JSON.stringify({ vakter: true, statuser: true, aktiviteter: true, statusvalg: {} }), false, null],
     somMedarbeider: true,
     endrer: ['kalenderabonnementer'],
     svar: (a: { nokkel?: string; abonnement?: unknown }) => /^[0-9a-f]{64}$/.test(a.nokkel ?? '') && !!a.abonnement,

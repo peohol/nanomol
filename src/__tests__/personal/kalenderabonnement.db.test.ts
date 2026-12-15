@@ -29,13 +29,14 @@ const m: Record<string, string> = {}
 
 const STANDARD = { vakter: true, statuser: true, aktiviteter: true, statusvalg: {} }
 const HENT = 'select public.personal_kalenderabonnement($1)'
-const LAGRE = 'select public.personal_lagre_kalenderabonnement($1, $2, $3)'
+const LAGRE = 'select public.personal_lagre_kalenderabonnement($1, $2, $3, $4)'
 const AVSLUTT = 'select public.personal_avslutt_kalenderabonnement($1)'
 
-type Abonnement = { valg: typeof STANDARD; sistHentet: string | null; lenkeLaget: string }
+type Abonnement = { valg: typeof STANDARD; sistHentet: string | null; lenkeLaget: string; endret: string }
 const les = (person: string, fagmiljo = R) => p.kall<{ medarbeider: boolean; abonnement: Abonnement | null }>(person, HENT, [fagmiljo])
-const lagre = (person: string, valg: unknown = STANDARD, nyLenke = false, fagmiljo = R) =>
-  p.kall<{ abonnement: Abonnement; nokkel?: string }>(person, LAGRE, [fagmiljo, JSON.stringify(valg), nyLenke])
+/** Lagrer slik vinduet gjør: med `endret` fra abonnementet slik det nettopp ble lest. */
+const lagre = async (person: string, valg: unknown = STANDARD, nyLenke = false, fagmiljo = R) =>
+  p.kall<{ abonnement: Abonnement; nokkel?: string }>(person, LAGRE, [fagmiljo, JSON.stringify(valg), nyLenke, (await les(person, fagmiljo)).abonnement?.endret ?? null])
 const hash = (nokkel: string) => createHash('sha256').update(nokkel).digest('hex')
 /** Hentingen slik serverendepunktet gjør den, med tjenesterollen. */
 const hent = (nokkel: string) => somTjenesten<Record<string, unknown> | null>(p, 'select public.personal_kalenderabonnement_hent($1)', [hash(nokkel)])
@@ -100,7 +101,7 @@ afterAll(async () => {
 describe('funksjonen og porten', () => {
   it('er av og nektet i et fagmiljø uten godkjenning, også for den lokale administratoren', async () => {
     expect(await p.feilkode(konto.kollegaR, HENT, [R])).not.toBeNull()
-    expect(await p.feilkode(konto.kollegaR, LAGRE, [R, JSON.stringify(STANDARD), false])).not.toBeNull()
+    expect(await p.feilkode(konto.kollegaR, LAGRE, [R, JSON.stringify(STANDARD), false, null])).not.toBeNull()
     expect(await p.feilkode('systemarkitekt', `select public.sett_funksjonsbryter('personal-kalenderabonnement', $1, 'på', 'Uten godkjenning')`, [R])).not.toBeNull()
   })
 
@@ -114,7 +115,7 @@ describe('funksjonen og porten', () => {
 
   it('nekter den som ikke er medlem, og en kollega uten medarbeider får ikke lage noe', async () => {
     expect(await p.feilkode('vanligB', HENT, [R])).not.toBeNull()
-    expect(await p.feilkode('vanligB', LAGRE, [R, JSON.stringify(STANDARD), false])).not.toBeNull()
+    expect(await p.feilkode('vanligB', LAGRE, [R, JSON.stringify(STANDARD), false, null])).not.toBeNull()
   })
 })
 
@@ -133,7 +134,7 @@ describe('å lage, endre, erstatte og avslutte', () => {
   })
 
   it('avviser ugyldige valg med en melding brukeren kan lese', async () => {
-    const feil = (valg: unknown) => p.feil(konto.kollegaR, LAGRE, [R, JSON.stringify(valg), false])
+    const feil = (valg: unknown) => p.feil(konto.kollegaR, LAGRE, [R, JSON.stringify(valg), false, null])
     expect((await feil({ ...STANDARD, vakter: false, statuser: false, aktiviteter: false }))?.message).toBe('Velg minst én ting å abonnere på.')
     expect((await feil({ ...STANDARD, ekstra: true }))?.message).toBe('Ukjente valg for abonnementet.')
     expect((await feil({ ...STANDARD, statusvalg: { 'Ikke gyldig': true } }))?.code).toBe('22023')
@@ -155,6 +156,25 @@ describe('å lage, endre, erstatte og avslutte', () => {
     expect(await p.kall(konto.kollegaR, AVSLUTT, [R])).toEqual({ avsluttet: true })
     expect(await hent(ny)).toBeNull()
     expect(await les(konto.kollegaR)).toEqual({ medarbeider: true, abonnement: null })
+  })
+
+  it('avviser lagring fra en eldre kopi av abonnementet (et annet vindu), så nyere valg ikke overskrives', async () => {
+    const lagreSom = (valg: unknown, forventet: string | null, nyLenke = false) =>
+      p.feil(konto.kollegaR, LAGRE, [R, JSON.stringify(valg), nyLenke, forventet])
+    // Ett vindu ser ikke noe abonnement, et annet lager det: det første kan ikke lage et til.
+    await lagre(konto.kollegaR)
+    expect((await lagreSom(STANDARD, null))?.code).toBe('PT409')
+    // Begge vinduene leser det; det ene slår av statusene, det andre (med den gamle kopien) kan ikke slå dem på igjen.
+    const gammel = (await les(konto.kollegaR)).abonnement!.endret
+    await lagre(konto.kollegaR, { ...STANDARD, statuser: false })
+    expect((await lagreSom({ ...STANDARD, aktiviteter: false }, gammel))?.code).toBe('PT409')
+    expect((await lagreSom(STANDARD, gammel, true))?.code).toBe('PT409')
+    expect((await les(konto.kollegaR)).abonnement?.valg).toEqual({ ...STANDARD, statuser: false })
+    // Avsluttet i et annet vindu: en eldre kopi lager det ikke på nytt.
+    const sist = (await les(konto.kollegaR)).abonnement!.endret
+    await p.kall(konto.kollegaR, AVSLUTT, [R])
+    expect((await lagreSom(STANDARD, sist))?.code).toBe('PT409')
+    expect((await les(konto.kollegaR)).abonnement).toBeNull()
   })
 
   it('gir ingenting for ukjente eller misdannede nøkler', async () => {

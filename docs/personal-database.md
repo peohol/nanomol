@@ -1777,8 +1777,10 @@ er i databasen (`*_personal_kalenderabonnement.sql`):
   `krev_skrivetilgang` og `intern.krev_funksjon('personal-kalenderabonnement')`:
   `personal_kalenderabonnement(fagmiljo)` (abonnementet uten nøkkel, og om den
   innloggede er medarbeider), `personal_lagre_kalenderabonnement(fagmiljo,
-  valg, ny_lenke)` (lager eller lagrer; ny nøkkel i svaret første gang og med
-  `ny_lenke`) og `personal_avslutt_kalenderabonnement(fagmiljo)` (krever bare
+  valg, ny_lenke, forventet)` (lager eller lagrer; ny nøkkel i svaret første
+  gang og med `ny_lenke`; avvises med `PT409` når abonnementets `endret` ikke
+  er `forventet`, så en eldre kopi i et annet vindu ikke overskriver nyere
+  valg) og `personal_avslutt_kalenderabonnement(fagmiljo)` (krever bare
   kalenderen, så det går også med funksjonen av).
 - **For serveren**, bare tjenesterollen:
   `personal_kalenderabonnement_hent(nokkel_hash)`. Den slår opp hashen
