@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T04:57:03.561Z",
+  "oppdatert_kl": "2026-12-15T05:05:14.347Z",
   "malt_kl": "2026-12-15T03:20:49.853Z",
   "teller": 139,
   "stoffer": {
@@ -10810,11 +10810,18 @@
     "etosuksimid": {
       "stoff": "etosuksimid",
       "navn": "Etosuksimid",
-      "status": "reservert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1470,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen etosuksimid-0138.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "13 av 13 redaksjonelle seksjoner er tomme.",
+          "Bare 0 referanser."
+        ]
       },
       "maal": {
         "kl": "2026-12-15T03:20:50.710Z",
@@ -10825,13 +10832,14 @@
         "referanser": 0,
         "elementer_uten_kilde": 0
       },
-      "reservasjon": {
+      "reservasjon": null,
+      "forsok": 0,
+      "tidligst_kl": null,
+      "gjenoppta": {
         "oppgave": "etosuksimid-0138",
         "okt": "kurateringsko/okt/20261215-035127",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-15T03:51:49.464Z",
-        "fornyet_kl": "2026-12-15T03:53:17.097Z",
-        "frist_kl": "2026-12-15T06:53:17.097Z",
+        "avbrutt_kl": "2026-12-15T05:05:14.347Z",
+        "grunn": "Pause etter fagansvarliges beskjed; arbeidet fortsetter i samme gren",
         "fase": "Blindfasen: kildesoek i alle domener",
         "jobbgren": "kuratorjobb/etosuksimid-0138",
         "kurateringsgren": "kuratering/etosuksimid-0138",
@@ -10839,9 +10847,6 @@
         "gren": "b38a0089-8876-41e0-a327-c9b5d1569dc1",
         "kunnskapsgrense": null
       },
-      "forsok": 1,
-      "tidligst_kl": null,
-      "gjenoppta": null,
       "pr": null,
       "appgren": null,
       "blokkeringer": [],
@@ -10850,8 +10855,8 @@
         "oppgave": "etosuksimid-0138",
         "okt": "kurateringsko/okt/20261215-035127",
         "startet_kl": "2026-12-15T03:51:49.464Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-15T05:05:14.347Z",
+        "utfall": "frigitt"
       },
       "aktiv": true,
       "historikk": [
@@ -10879,17 +10884,31 @@
           "oppgave": "etosuksimid-0138",
           "okt": "kurateringsko/okt/20261215-035127",
           "melding": "Blindfasen: kildesoek i alle domener"
+        },
+        {
+          "kl": "2026-12-15T05:05:14.347Z",
+          "hendelse": "frigitt",
+          "oppgave": "etosuksimid-0138",
+          "okt": "kurateringsko/okt/20261215-035127",
+          "melding": "Pause etter fagansvarliges beskjed; arbeidet fortsetter i samme gren"
         }
       ]
     },
     "felbamat": {
       "stoff": "felbamat",
       "navn": "Felbamat",
-      "status": "reservert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1470,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen felbamat-0139.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "13 av 13 redaksjonelle seksjoner er tomme.",
+          "Bare 0 referanser."
+        ]
       },
       "maal": {
         "kl": "2026-12-15T03:20:50.710Z",
@@ -10900,13 +10919,14 @@
         "referanser": 0,
         "elementer_uten_kilde": 0
       },
-      "reservasjon": {
+      "reservasjon": null,
+      "forsok": 0,
+      "tidligst_kl": null,
+      "gjenoppta": {
         "oppgave": "felbamat-0139",
         "okt": "kurateringsko/okt/20261215-035131",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-15T03:51:49.464Z",
-        "fornyet_kl": "2026-12-15T04:57:03.561Z",
-        "frist_kl": "2026-12-15T07:57:03.561Z",
+        "avbrutt_kl": "2026-12-15T05:05:14.347Z",
+        "grunn": "Pause etter fagansvarliges beskjed; arbeidet fortsetter i samme gren",
         "fase": "Blindfasen: kildesoek i alle domener er ferdig",
         "jobbgren": "kuratorjobb/felbamat-0139",
         "kurateringsgren": "kuratering/felbamat-0139",
@@ -10914,9 +10934,6 @@
         "gren": "b30c1660-d091-4b24-a629-baec6f76a88e",
         "kunnskapsgrense": null
       },
-      "forsok": 1,
-      "tidligst_kl": null,
-      "gjenoppta": null,
       "pr": null,
       "appgren": null,
       "blokkeringer": [],
@@ -10925,8 +10942,8 @@
         "oppgave": "felbamat-0139",
         "okt": "kurateringsko/okt/20261215-035131",
         "startet_kl": "2026-12-15T03:51:49.464Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-15T05:05:14.347Z",
+        "utfall": "frigitt"
       },
       "aktiv": true,
       "historikk": [
@@ -10954,6 +10971,13 @@
           "oppgave": "felbamat-0139",
           "okt": "kurateringsko/okt/20261215-035131",
           "melding": "Blindfasen: kildesoek i alle domener er ferdig"
+        },
+        {
+          "kl": "2026-12-15T05:05:14.347Z",
+          "hendelse": "frigitt",
+          "oppgave": "felbamat-0139",
+          "okt": "kurateringsko/okt/20261215-035131",
+          "melding": "Pause etter fagansvarliges beskjed; arbeidet fortsetter i samme gren"
         }
       ]
     },
@@ -11602,101 +11626,49 @@
     },
     "kurateringsko/okt/20261215-035127": {
       "ider": [
+        "frigi-1",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-1",
-        "sha256": "e2da42ac4393fad4aa99d15d1a489a0c8c60c8820644c0b1c2c521f213fee558",
+        "id": "frigi-1",
+        "sha256": "98387dccb2641ab171306fa95f1798b4ca948e0372c18185ef4970016e2a80f1",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-1",
-          "foresporsel_sha256": "e2da42ac4393fad4aa99d15d1a489a0c8c60c8820644c0b1c2c521f213fee558",
-          "handling": "forny",
+          "foresporsel_id": "frigi-1",
+          "foresporsel_sha256": "98387dccb2641ab171306fa95f1798b4ca948e0372c18185ef4970016e2a80f1",
+          "handling": "frigi",
           "utfall": "ok",
-          "melding": "Reservasjonen av etosuksimid varer til 2026-12-15T06:53:17.097Z.",
-          "behandlet_kl": "2026-12-15T03:53:17.097Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49458544237",
-          "oppgave": {
-            "oppgave": "etosuksimid-0138",
-            "stoff": "etosuksimid",
-            "navn": "Etosuksimid",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-15T06:53:17.097Z",
-            "jobbgren": "kuratorjobb/etosuksimid-0138",
-            "kurateringsgren": "kuratering/etosuksimid-0138",
-            "pr": null,
-            "gren": "b38a0089-8876-41e0-a327-c9b5d1569dc1",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-15T03:20:50.710Z",
-              "side": true,
-              "elementer": 0,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 0,
-              "referanser": 0,
-              "elementer_uten_kilde": 0
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "etosuksimid er frigitt og står i køen igjen.",
+          "behandlet_kl": "2026-12-15T05:05:14.347Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49468086996"
         }
       },
       "besvart_commit": "5d8c64f9d54f3fe4ac7f51eba73e5d8fa018b5bb",
-      "sist_brukt_kl": "2026-12-15T03:53:17.097Z"
+      "sist_brukt_kl": "2026-12-15T05:05:14.347Z"
     },
     "kurateringsko/okt/20261215-035131": {
       "ider": [
+        "frigi-1",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-1",
-        "sha256": "a44709c5c04af294e600873bd6d3f9519a537ecbd0f36c2c4d3c75cfe7248049",
+        "id": "frigi-1",
+        "sha256": "5b0e6662eaeeb7b08eb0d24e5b418aa787bed5de409cb25ad559a37870004144",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-1",
-          "foresporsel_sha256": "a44709c5c04af294e600873bd6d3f9519a537ecbd0f36c2c4d3c75cfe7248049",
-          "handling": "forny",
+          "foresporsel_id": "frigi-1",
+          "foresporsel_sha256": "5b0e6662eaeeb7b08eb0d24e5b418aa787bed5de409cb25ad559a37870004144",
+          "handling": "frigi",
           "utfall": "ok",
-          "melding": "Reservasjonen av felbamat varer til 2026-12-15T07:57:03.561Z.",
-          "behandlet_kl": "2026-12-15T04:57:03.561Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49467024447",
-          "oppgave": {
-            "oppgave": "felbamat-0139",
-            "stoff": "felbamat",
-            "navn": "Felbamat",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-15T07:57:03.561Z",
-            "jobbgren": "kuratorjobb/felbamat-0139",
-            "kurateringsgren": "kuratering/felbamat-0139",
-            "pr": null,
-            "gren": "b30c1660-d091-4b24-a629-baec6f76a88e",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-15T03:20:50.710Z",
-              "side": true,
-              "elementer": 0,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 0,
-              "referanser": 0,
-              "elementer_uten_kilde": 0
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "felbamat er frigitt og står i køen igjen.",
+          "behandlet_kl": "2026-12-15T05:05:14.347Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49468086996"
         }
       },
       "besvart_commit": "cafffb8f2e8eb876f860d2a69718aeb9ec0db6be",
-      "sist_brukt_kl": "2026-12-15T04:57:03.561Z"
+      "sist_brukt_kl": "2026-12-15T05:05:14.347Z"
     }
   }
 }
