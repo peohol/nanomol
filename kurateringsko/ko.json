@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T03:04:52.681Z",
+  "oppdatert_kl": "2026-12-15T03:06:09.912Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "teller": 137,
   "stoffer": {
@@ -11435,6 +11435,7 @@
     },
     "kurateringsko/okt/20261214-223109": {
       "ider": [
+        "fullfort-2",
         "reserver-3",
         "forny-5",
         "forny-4",
@@ -11446,48 +11447,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-3",
-        "sha256": "ec4d7bee1e80ac3f91807d83ef849e049cce05a3a503c2517dfb3025c841f1ef",
+        "id": "fullfort-2",
+        "sha256": "59871c524fd666abc606e49a1dc366b338fdccc98b2814e43f20dee8c546f847",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-3",
-          "foresporsel_sha256": "ec4d7bee1e80ac3f91807d83ef849e049cce05a3a503c2517dfb3025c841f1ef",
-          "handling": "reserver",
-          "utfall": "ok",
-          "melding": "Økten har allerede reservert eslikarbazepin; fortsett med den.",
-          "behandlet_kl": "2026-12-15T03:02:13.901Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49451668236",
-          "oppgave": {
-            "oppgave": "eslikarbazepin-0137",
-            "stoff": "eslikarbazepin",
-            "navn": "Eslikarbazepin",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-15T06:01:14.462Z",
-            "jobbgren": "kuratorjobb/eslikarbazepin-0137",
-            "kurateringsgren": "kuratering/eslikarbazepin-0137",
-            "pr": null,
-            "gren": "0c0a9464-9ae5-43d5-8257-d81a05af5955",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-14T21:28:33.928Z",
-              "side": true,
-              "elementer": 0,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 0,
-              "referanser": 0,
-              "elementer_uten_kilde": 0
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "foresporsel_id": "fullfort-2",
+          "foresporsel_sha256": "59871c524fd666abc606e49a1dc366b338fdccc98b2814e43f20dee8c546f847",
+          "handling": "fullfort",
+          "utfall": "avvist",
+          "melding": "Oppgaven brivaracetam-0136 er ikke reservert lenger (fullfort). Reserver på nytt for å fortsette.",
+          "behandlet_kl": "2026-12-15T03:06:09.912Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49452216901"
         }
       },
       "besvart_commit": "a73e5ee9c53f60f0402bcbf26f917bc31d8a834e",
-      "sist_brukt_kl": "2026-12-15T03:02:13.901Z"
+      "sist_brukt_kl": "2026-12-15T03:06:09.912Z"
     },
     "kurateringsko/okt/20261215-030334": {
       "ider": [
