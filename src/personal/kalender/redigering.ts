@@ -36,6 +36,7 @@ import {
   personAt,
   personById,
   planSet,
+  periodeRegler,
   rulesForDate,
   statusIndex,
   type Cell,
@@ -280,7 +281,7 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     if (entry?.statusId === s.id || (familie === s.id && !svar)) return void fjern()
     // En gjentakende status til en annen som kan gjentas: omfanget velges først (#752). En vakt gjelder bare denne
     // datoen, uten spørsmål, men venter bak en endring av cellen som alt venter (en merknad), så ingen går tapt.
-    if (entry && serie.gjelder(entry) && (kanGjentas(rules, s.id) || serie.venter(entry))) {
+    if (entry && serie.gjelder(entry) && (kanGjentas(periodeRegler(state), s.id) || serie.venter(entry))) {
       const h = hindring(s)
       if (h) return settMelding(`${s.name} kan ikke velges: ${h}`)
       settMelding(null)

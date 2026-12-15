@@ -15,7 +15,7 @@ import { gjentakelsesfeilForPeriode, PERIODEUKER, periodefeil, type Periodegjent
 import type { Periodeoperasjon } from '@delt/personal/periodeplan'
 import { ubestemtTid } from '@delt/personal/perioder'
 import { checkNote, NOTE_MAX_LENGTH } from '@delt/personal/privacy'
-import { rulesForDate, statusIndex } from '@delt/personal/rules'
+import { periodeRegler, statusIndex } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
 import type { IsoDate, TimeRange } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
@@ -144,7 +144,7 @@ export function Periodeskjema({
   const rett = useRett()
   const [u, settU] = useBevart<Periodeutkast>(`periodeskjema/${fagmiljo}/${nokkel}`, () => (startStatus ? { status: startStatus } : {}))
   const endre = (x: Periodeutkast) => settU((v) => ({ ...v, ...x }))
-  const rules = rulesForDate(state, u.fra ?? startFra, today)
+  const rules = periodeRegler(state)
   const g = {
     medarbeider,
     fra: startFra,

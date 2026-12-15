@@ -48,7 +48,7 @@ export interface Kjent {
   status: (dato: IsoDate) => string | undefined;
   fra: IsoDate;
   til: IsoDate;
-  /** En dag uten arbeid som forløpene går over når den er tom (`broDag`, #849). */
+  /** En dag uten arbeid som forløpene går over når den er tom (`brodager`, #849). */
   bro?: (dato: IsoDate) => boolean;
   /** Det dagen har: klokkeslett, merknad og serien (#860 A). */
   innhold?: (dato: IsoDate) => Omit<Dagsopplysning, 'dato'> & { serie?: string };
@@ -69,28 +69,26 @@ function utenfor<T>(x: readonly Datert<T>[] | undefined, fra: IsoDate, til: IsoD
   );
 }
 
-/**
- * En dag uten arbeid (helg, helligdag) som forløpene og pillene går over når
- * medarbeideren ikke har noe registrert den dagen, der periodene går over
- * fridagene (`periodsBridgeDaysOff`, #849): to uker med Opplæring, som bare
- * gjelder arbeidsdager, er ett forløp også over helgen imellom. Som
- * `personal.dagtype` og omgjøringen i databasen.
- */
-export function broDag(rules: RuleSet, dato: IsoDate): boolean {
-  if (!rules.periodsBridgeDaysOff) return false;
+/** En dag uten arbeid (helg, helligdag) etter arbeidskalenderen i `rules`. Som `personal.dagtype`. */
+function fridag(rules: RuleSet, dato: IsoDate): boolean {
   const k = workCalendarOf(rules);
   return !k.weekdays[weekdayIndex(dato)] || (!k.holidays && !!holidayName(dato, k.holidayCalendar ?? 'no'));
 }
 
 /**
- * Brodagene slik databasen ser dem (`personal.er_brodag`): om periodene går
- * over fridagene etter oppsettet som gjelder nå (`regler`), og fridagene etter
- * arbeidskalenderen for datoen (`reglerFor`).
+ * Brodagene: dager uten arbeid (helg, helligdag) som forløpene og pillene går
+ * over når medarbeideren ikke har noe registrert den dagen, der periodene går
+ * over fridagene (`periodsBridgeDaysOff`, #849): to uker med Opplæring, som
+ * bare gjelder arbeidsdager, er ett forløp også over helgen imellom. Om
+ * periodene går over fridagene, følger oppsettet som gjelder nå (`regler`),
+ * også før i dag (#989); fridagene følger arbeidskalenderen for datoen
+ * (`reglerFor`). Som `personal.er_brodag` i databasen. I appen:
+ * `periodenesBrodager` i rules.ts.
  */
 export const brodager =
   (regler: RuleSet, reglerFor: (dato: IsoDate) => RuleSet) =>
   (dato: IsoDate): boolean =>
-    !!regler.periodsBridgeDaysOff && broDag({ ...reglerFor(dato), periodsBridgeDaysOff: true }, dato);
+    !!regler.periodsBridgeDaysOff && fridag(reglerFor(dato), dato);
 
 /**
  * Arbeidsdagene med statusen som må stå rett før og rett etter et opphold av
@@ -109,7 +107,7 @@ const LENGSTE_FRIDAGSRUNDE = 31;
  * helligdag i en ferieperiode), hører til oppholdet og telles ikke. Tellingen
  * stopper ved neste fridag, så en tidligere sammenslåing over en annen helg
  * teller ikke. `har`: dagen har en registrering med statusen; `fridag`: dagen
- * er ingen arbeidsdag i fagmiljøets arbeidskalender (`broDag`). Som
+ * er ingen arbeidsdag i fagmiljøets arbeidskalender (`brodager`). Som
  * `personal.kjeden_bindes` i databasen.
  */
 function oppholdBindes(a: IsoDate, b: IsoDate, har: (dato: IsoDate) => boolean, fridag: (dato: IsoDate) => boolean): boolean {

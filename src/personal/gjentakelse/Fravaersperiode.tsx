@@ -40,7 +40,7 @@ import type { Periodeoperasjon, Periodereferanse } from '@delt/personal/periodep
 import { PERIODESPERRE } from '@delt/personal/periodeplan'
 import { opplysningstekst, ubestemtTid } from '@delt/personal/perioder'
 import { checkNote } from '@delt/personal/privacy'
-import { rulesForDate, statusIndex } from '@delt/personal/rules'
+import { periodeRegler, rulesForDate, statusIndex } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Trinnbryter } from '../../components/Trinnbryter'
@@ -118,7 +118,7 @@ function useSerieperiode(aktiv: boolean, personId: string, dag: IsoDate, r: Stat
         const person = state.people.find((x) => x.id === personId)
         for (const serie of alle) {
           if (serie.medarbeider !== personId || !iPerioden(serie, dag)) continue
-          const periode = somPeriode(serie, rules, dag)
+          const periode = somPeriode(serie, periodeRegler(state), dag)
           // En fridag statusen ikke kan stå på (Opplæring i helgen, #849), er ingen dag i perioden å endre; en fridag tatt ut av en Ferie er et unntak.
           if (!periode || kanIkkeStaa(rules, person, periode.status, dag)) continue
           const def = statuser.get(periode.status)
@@ -156,7 +156,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   const [merknadApen, settMerknadApen] = useState(false)
   const handlinger = sr.periode
   const rett = useRett()
-  const rules = rulesForDate(state, dag, today)
+  const rules = periodeRegler(state)
   const statuser = statusIndex(rules)
   // Vaktplanansvarlige og lokale administratorer endrer perioder også bakover i tid (#945).
   const aktiv = !!handlinger && r.kanRedigere && (dag >= today || rett.planlegger)
@@ -505,7 +505,7 @@ function Periodevisning({
 }) {
   const { state } = useKalender()
   const rett = useRett()
-  const rules = rulesForDate(state, p.fra > iDag ? p.fra : iDag, iDag)
+  const rules = periodeRegler(state)
   const gjentas = p.serie?.periode.gjentas
   const fraFast = p.fra < iDag && !bakover
   const status = utkast?.status ?? p.ref.status

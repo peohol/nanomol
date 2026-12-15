@@ -5,8 +5,7 @@
  * oversikten skriver det samme.
  */
 import { useEffect, useMemo, useRef } from 'react'
-import { brodager } from '@delt/personal/forlop'
-import { rulesForDate } from '@delt/personal/rules'
+import { periodenesBrodager, rulesForDate } from '@delt/personal/rules'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { useKalender } from '../kalender/Kalenderdata'
 import { statusdef } from '../kalender/visning'
@@ -18,7 +17,7 @@ export interface Historikkgrunnlag extends Tekstgrunnlag {
   navn: (medarbeider: string) => string
   /** Statusen slik den het og så ut datoen. */
   def: (status: string, dato: IsoDate) => StatusDefinition | undefined
-  /** En dag uten arbeid som periodene går over når den er tom (`brodager`). */
+  /** En dag uten arbeid som periodene går over når den er tom (`periodenesBrodager`). */
   fridag: (dato: IsoDate) => boolean
 }
 
@@ -36,7 +35,7 @@ export function useHistorikkgrunnlag(): Historikkgrunnlag {
       navn: (id) => navnFor(id) ?? TIDLIGERE_MEDARBEIDER,
       def,
       statusnavn: (status, dato) => def(status, dato)?.name ?? UKJENT_STATUS,
-      fridag: brodager(state.rules, reglerFor),
+      fridag: periodenesBrodager(state, today),
       iDag: today,
       tidssone: state.unit.timeZone,
     }

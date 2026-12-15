@@ -1,7 +1,7 @@
 import { workCalendarOf } from './catalog.ts';
 import { DomainError, newId } from './commands.ts';
 import { addDays, diffDays, eachDay, formatDateNo, weekdayIndex } from './dates.ts';
-import { broDag, brodager, datospenn, forlopRundt, kortDato, overOpphold, type Kjent, type Uttrykkelig } from './forlop.ts';
+import { datospenn, forlopRundt, kortDato, overOpphold, type Kjent, type Uttrykkelig } from './forlop.ts';
 import { blokkenPaa, endrePeriodeFra, fraIDag, iPerioden, kanIkkeStaa, PERIODEMELDING, PERIODEREGEL, periodedeler, somPeriode, type Fravaersperiode, type Periodegjentakelse } from './fravaersperioder.ts';
 import { erForekomst } from './gjentakelse.ts';
 import { overlappsinnhold, periodeform, ubestemtTid, type Overlappsvalg } from './perioder.ts';
@@ -10,7 +10,7 @@ import { ownChangeBlocker } from './own.ts';
 import { dayKind, outsideEmployment } from './people.ts';
 import { can, missingAction, permissionMessage } from './permissions.ts';
 import { checkNote } from './privacy.ts';
-import { cellKey, coverageEffects, dayCoverage, entriesByDate, entryAt, entryIndex, personAt, personById, planSet, rulesForDate, staffingCap, statusIndex, transitionErrors, type CoverageEffect, type Violation } from './rules.ts';
+import { cellKey, coverageEffects, dayCoverage, entriesByDate, entryAt, entryIndex, periodenesBrodager, periodeRegler, personAt, personById, planSet, rulesForDate, staffingCap, statusIndex, transitionErrors, type CoverageEffect, type Violation } from './rules.ts';
 import { delerFra, delPaa, endreFra, kanGjentas, medEndring, sammeRegel, SERIEHORISONT_DAGER, seriensInnhold, type Seriedel, type Serieendring, type Serieunntak, type Statusserie } from './statusserier.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role, RuleSet, TimeRange } from './types.ts';
 
@@ -511,7 +511,7 @@ function tolk(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): Tolkn
   const status = statusAv(op);
   const sperret: Periodesperre[] = [];
   if (op.art === 'gjenopprett') return tolkGjenoppretting(g, op, sperret, valg.andre === 'behold');
-  const rules = rulesForDate(state, op.art === 'sett' ? op.fra : op.periode.fra, today);
+  const rules = periodeRegler(state);
   const t = (x: Omit<Tolkning, 'medarbeider' | 'status' | 'sperret' | 'redigering' | 'nytt'> & Partial<Pick<Tolkning, 'redigering' | 'nytt'>>): Tolkning => ({
     medarbeider,
     status,
@@ -547,7 +547,7 @@ function tolk(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): Tolkn
     return t({ gamle: new Map(), maal: new Map(), resultat: { fra: p.fra, ...(p.til ? { til: p.til } : {}) }, vindu: { fra: p.fra, til: p.til ?? p.fra } });
   }
   // En forekomst i en vanlig gjentakelse er én dag, og en endring bakover i tid går dag for dag (#945).
-  const regler = rulesForDate(state, storst(p.fra, today), today);
+  const regler = periodeRegler(state);
   const forekomst = !!s && !somPeriode(s, regler, p.blokk ?? p.fra);
   const bakover = fortiden(g, op, s, regler);
   if (erBytte(op)) return bakover ? tolkBytte(g, op, undefined, sperret, true) : tolkBytte(g, op, s, sperret);
@@ -615,7 +615,7 @@ function fortiden(g: Periodegrunnlag, op: Periodeendringsoperasjon, s: Statusser
 function tolkSerie(g: Periodegrunnlag, op: Periodeendringsoperasjon, s: Statusserie, sperret: Periodesperre[]): Tolkning {
   const { state, today } = g;
   const p = op.periode;
-  const rules = rulesForDate(state, storst(p.fra, today), today);
+  const rules = periodeRegler(state);
   const somP = somPeriode(s, rules, p.blokk ?? p.fra);
   const periode = somP ?? { status: p.status, fra: p.fra, ...(p.til ? { til: p.til } : {}) };
   // Forekomster i en vanlig gjentakelse (ikke en periode, flervalget): tidsrommet er dagene, aldri resten av serien.
@@ -729,7 +729,7 @@ function tolkBytte(g: Periodegrunnlag, op: Extract<Enkeltoperasjon, { art: 'kant
   const navn = statusIndex(rules).get(S2)?.name ?? 'Statusen';
 
   // Den gamle perioden: dagene fra start (eller i dag), innholdet dag for dag og unntakene.
-  const periode = s ? (somPeriode(s, rulesForDate(state, storst(p.fra, today), today), p.blokk ?? p.fra) ?? undefined) : undefined;
+  const periode = s ? (somPeriode(s, periodeRegler(state), p.blokk ?? p.fra) ?? undefined) : undefined;
   const blokk = periode?.gjentas ? blokkenPaa(periode, p.blokk ?? p.fra) : undefined;
   const gammelFra = blokk?.fra ?? periode?.fra ?? p.fra;
   const start = bakover ? gammelFra : storst(gammelFra, today);
@@ -1059,12 +1059,12 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
 // --- Planen -------------------------------------------------------------------------------------
 
 /** Perioden (forløpet) registreringen er en del av, i kalenderen slik den er nå. */
-function periodeFor(state: PlannerState, e: CalendarEntry): Periodereferanse {
+function periodeFor(state: PlannerState, e: CalendarEntry, today: IsoDate): Periodereferanse {
   const k: Kjent = {
     status: (d) => entryAt(state, e.personId, d)?.statusId,
     fra: addDays(e.date, -400),
     til: addDays(e.date, 400),
-    bro: (d) => broDag(state.rules, d),
+    bro: periodenesBrodager(state, today),
     innhold: (d) => {
       const x = entryAt(state, e.personId, d)?.series;
       return x ? { serie: x } : {};
@@ -1143,7 +1143,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   const gj = t.gjenoppretter;
   const nyere: IsoDate[] = [];
   /** Serien som skrives, er en periode: den tar inn en lik registrering selv (ellers må dagen være tom først). */
-  const periodeserie = !!t.serieplan && periodeform(t.serieplan.deler, rulesForDate(state, storst(t.vindu.fra, today), today)) === S;
+  const periodeserie = !!t.serieplan && periodeform(t.serieplan.deler, periodeRegler(state)) === S;
   const kladdceller = new Map((g.lag?.kladd?.celler ?? []).map((c) => [cellKey(c.personId, c.date), c]));
   const revisjonAv = (e: CalendarEntry): { revisjon: number; kladd?: true } => {
     const c = kladdceller.get(cellKey(e.personId, e.date));
@@ -1195,7 +1195,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
 
     // Egne andre statuser.
     if (cur && !egen && cur.statusId !== S) {
-      andre.push({ dato: d, status: cur.statusId, ...(cur.activity ? {} : { periode: periodeFor(state, cur) }) });
+      andre.push({ dato: d, status: cur.statusId, ...(cur.activity ? {} : { periode: periodeFor(state, cur, today) }) });
       if (andreValg === 'behold') {
         if (serielag) utelat.push(d);
         continue;
@@ -1210,7 +1210,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
     // Innholdet: en lik status ved siden av slås sammen, uten at noe går tapt (hver dag beholder sin merknad).
     let innhold: Innhold = { ...(m.tid ? { tid: m.tid } : {}), ...(m.merknad ? { merknad: m.merknad } : {}) };
     if (cur && cur.statusId === S && !egen) {
-      if (!gj) sammen.push(periodeFor(state, cur));
+      if (!gj) sammen.push(periodeFor(state, cur, today));
       if (!t.redigering && !gj) {
         const o = overlappsinnhold({ status: S, ...(cur.time ? { tid: cur.time } : {}), ...(cur.note ? { merknad: cur.note } : {}) }, { status: S, ...innhold }, valg);
         if (o.konflikter.tid) tidskonflikter.push({ dato: d, ...o.konflikter.tid });
@@ -1360,7 +1360,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   // En periode brukeren lager, flytter eller utvider dag for dag (bakover i tid, eller en vakt) over fridager uten
   // statusen er én periode uansett antallet arbeidsdager på hver side (#951): serveren får dagene med, og den
   // gamle perioden også, så Angre setter den sammen igjen.
-  const fridag = brodager(state.rules, (d) => rulesForDate(state, d, today));
+  const fridag = periodenesBrodager(state, today);
   const uttrykkelig: Uttrykkelig[] = [];
   const medOpphold = (fra: IsoDate, til: IsoDate, x: PlannerState) => {
     if (eachDay(fra, til).some((d) => fridag(d) && entryAt(x, M, d)?.statusId !== S)) uttrykkelig.push({ status: S, fra, til });
@@ -1384,7 +1384,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
       const e = entryAt(state, M, x);
       if (!e || e.statusId !== S || gamleIder.has(e.id) || e.activity) continue;
       const [a, b] = steg > 0 ? [{ dato: d, serie: egen }, { dato: x, serie: e.series }] : [{ dato: x, serie: e.series }, { dato: d, serie: egen }];
-      if (x === addDays(d, steg) || overOpphold(S, a, b, har, fridag, uttrykkelig)) naboer.push(periodeFor(state, e));
+      if (x === addDays(d, steg) || overOpphold(S, a, b, har, fridag, uttrykkelig)) naboer.push(periodeFor(state, e, today));
     }
   }
 

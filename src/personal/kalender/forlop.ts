@@ -8,9 +8,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { delTidsrom } from '@delt/personal/dates'
-import { broDag, forlopRundt, type Forlop, type Uttrykkelig } from '@delt/personal/forlop'
+import { forlopRundt, type Forlop, type Uttrykkelig } from '@delt/personal/forlop'
 import type { Datert, Periodeopplysninger } from '@delt/personal/perioder'
-import { cellKey, entryIndex, rulesForDate } from '@delt/personal/rules'
+import { cellKey, entryIndex, periodenesBrodager } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, TimeRange } from '@delt/personal/types'
 import { MAKS_DAGER } from '../aktiviteter/hent'
 import type { UttrykkeligFor } from './kladdmodell'
@@ -102,7 +102,7 @@ export type Forlopsoppslag = (personId: string, dato: IsoDate) => Omit<Forlop, '
  * databasens forløp, hentet på nytt når tidsrommet eller `klokke` endres (en
  * ringing i kalenderen, en ny plan på forsiden); til det er gjort, gjelder de
  * forrige. Feiler hentingen, regnes forløpene bare av det som er hentet. Forløpene går over tomme fridager der
- * periodene går over fridagene (`broDag`, #849).
+ * periodene går over fridagene (`periodenesBrodager`, #849), før og etter i dag likt (#989).
  */
 export function useForlop(
   fagmiljo: string,
@@ -148,10 +148,12 @@ export function useForlop(
     const brukbare = kjente.fagmiljo === fagmiljo ? kjente.forlop : []
     for (const f of brukbare) perPerson.set(f.medarbeider, [...(perPerson.get(f.medarbeider) ?? []), f])
     const husket = new Map<string, ReturnType<Forlopsoppslag>>()
+    // Før og etter i dag likt (#989): som databasen.
+    const brodag = periodenesBrodager(state, today)
     const broer = new Map<IsoDate, boolean>()
     const bro = (d: IsoDate) => {
       let b = broer.get(d)
-      if (b === undefined) broer.set(d, (b = broDag(rulesForDate(state, d, today), d)))
+      if (b === undefined) broer.set(d, (b = brodag(d)))
       return b
     }
     // De eksplisitte unntakene i serieperiodene (#860 A) og de uttrykkelige periodene over fridagene (#951) databasen

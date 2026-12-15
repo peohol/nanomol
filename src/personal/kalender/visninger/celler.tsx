@@ -25,9 +25,9 @@
  * Flyttingen setter selv `data-slippmal` på målet og `data-flyttes` på kilden.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
-import { broDag, flereDager, piller, sluttekst, type Forlop } from '@delt/personal/forlop'
+import { flereDager, piller, sluttekst, type Forlop } from '@delt/personal/forlop'
 import { presenceDraggable } from '@delt/personal/move'
-import { entryIndex, cellKey, rulesForDate } from '@delt/personal/rules'
+import { entryIndex, cellKey, periodenesBrodager, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, RuleSet, StatusDefinition } from '@delt/personal/types'
 import { klikkvalg, type Cellehandlinger } from '../cellehandlinger'
 import { KIkon, StatusIkon } from '../deler'
@@ -71,7 +71,7 @@ export type Celleinfo = { arbeidsdag: boolean; tekst: string } & (
   /** Kladden fjerner tildelingen (gjennomstreket); `def` er den som fjernes. */
   | { type: 'fjernes'; def: StatusDefinition }
   | { type: 'utenfor' }
-  /** `bro`: en fridag forløpene og pillene går over (`broDag`, #849). */
+  /** `bro`: en fridag forløpene og pillene går over (`periodenesBrodager`, #849; før og etter i dag likt, #989). */
   | { type: 'fri'; bro?: boolean }
   /** `flyttTom`: verdien til `data-flytt-tom` når Til stede kan dras herfra. */
   | { type: 'tilstede'; flyttTom?: string }
@@ -140,6 +140,7 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
       if (!r) regler.set(d, (r = rulesForDate(state, d, today)))
       return r
     }
+    const brodag = periodenesBrodager(state, today)
     return (person, dag) => {
       const rules = reglerFor(dag)
       const arbeidsdag = erArbeidsdag(rules, dag)
@@ -154,7 +155,7 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
       const gammel = fjernes && statusdef(state, rules, fjernes.statusId)
       if (gammel) return { type: 'fjernes', arbeidsdag, def: gammel, tekst: fjernesTekst(gammel) }
       if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenforTekst(dag, forsteDag(person.id)) }
-      if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg', ...(broDag(rules, dag) ? { bro: true } : {}) }
+      if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg', ...(brodag(dag) ? { bro: true } : {}) }
       return {
         type: 'tilstede',
         arbeidsdag,

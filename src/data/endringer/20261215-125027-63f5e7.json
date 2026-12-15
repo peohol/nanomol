@@ -1,0 +1,17 @@
+{
+  "id": "20261215-125027-63f5e7",
+  "semver": "patch",
+  "opprettet": "2026-12-15T12:50:27Z",
+  "sammendrag": "Kalenderen: perioder som har vært, vises og behandles likt med perioder som kommer",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "En periode før i dag, som tre uker med Opplæring i november, vises nå som én sammenhengende pille over helgene, slik som en periode fram i tid. Det gjelder også slutten som står i dag- og ukevisningen og på forsiden.",
+    "Statusboblen, periodemenyen, flervalget og flyttingen regner en periode som har vært, som én periode etter de samme reglene som en periode fram i tid."
+  ]
+}

@@ -34,7 +34,7 @@ import { diffDays, formatDateNo, formatTime } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { setning } from '@delt/personal/forlop'
 import { periodedeler, periodeFraRegel, periodetekst, somPeriode } from '@delt/personal/fravaersperioder'
-import { entryAt, rulesForDate, statusIndex } from '@delt/personal/rules'
+import { entryAt, periodeRegler, statusIndex } from '@delt/personal/rules'
 import { flytteomfang, forskyvSerie, forsteForekomst, heleFra, kanGjentas, nySerie, serieendringFra, statusomfang, type Serieendring, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { useBevart } from '../../oppdatering/Bevaring'
@@ -136,7 +136,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
         iDag: today,
         forste: forsteDato(serie, today),
         regel: f.regel !== undefined,
-        kanGjentas: nyStatus === undefined || kanGjentas(rulesForDate(state, f.entry.date, today), nyStatus),
+        kanGjentas: nyStatus === undefined || kanGjentas(periodeRegler(state), nyStatus),
       })
     },
     [today, state],
@@ -158,7 +158,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
           const serie = alle.find((s) => s.id === j.f.entry.series)
           if (!serie) throw new Error('Gjentakelsen finnes ikke lenger. Last kalenderen på nytt.')
           // En dag i en periode flyttes alene som før; omfanget gjelder bare en vanlig gjentakelse (#945).
-          if (j.f.handling === 'flytte' && j.ellers && somPeriode(serie, rulesForDate(state, j.f.entry.date, today), j.f.entry.date)) {
+          if (j.f.handling === 'flytte' && j.ellers && somPeriode(serie, periodeRegler(state), j.f.entry.date)) {
             j.ellers()
             return ferdig()
           }
@@ -317,7 +317,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
       const innhold = { status: entry.statusId, ...(entry.time ? { tid: entry.time } : {}), ...(entry.note ? { merknad: entry.note } : {}) }
       const kilde = { dato: entry.date, ...(revisjon !== undefined ? { revisjon } : {}) }
       // Fravær hver dag (eller alle arbeidsdagene der periodene går over fridagene) blir en periode, med beskjed (#843).
-      const rules = rulesForDate(state, entry.date, today)
+      const rules = periodeRegler(state)
       const periode = periodeFraRegel(rules, entry.date, innhold, regel)
       if (periode) {
         const navn = statusIndex(rules).get(entry.statusId)?.name ?? 'Fravær'
