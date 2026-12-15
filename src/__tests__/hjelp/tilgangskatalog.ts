@@ -109,6 +109,8 @@ export const REKKEVIDDEHJELPERE = [
   'arbeidsfagmiljo',
   // P6: trådene og varslene med gruppen (supabase/migrations/*_grupper.sql).
   'kan_lese_samhandling',
+  // #970: det samme med rekkevidden, også Personal (supabase/migrations/*_personal_diskusjoner.sql).
+  'kan_lese_rekkevidde',
   // P5: hvem som behandler forslag til en ressurs (supabase/migrations/*_p5_ressurser.sql).
   'kan_behandle_forslag',
   'har_ressursmyndighet',

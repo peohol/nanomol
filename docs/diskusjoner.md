@@ -24,9 +24,13 @@ teksten) står i `docs/direktelenker.md`.
 
 En side er en nøkkel: `stoff:<stoffets nøkkel>` for en fagside,
 `fortolkning:<analyttens nøkkel>` for fortolkningen av én analytt og
-`register:stoffregister` for helsiden for stoffregisteret og `gruppe:<ID>`
+`register:stoffregister` for helsiden for stoffregisteret, `gruppe:<ID>`
 for siden til en gruppe, `#/grupper/<ID>` (`diskusjonssideFor`; se
-`docs/fagmiljoer.md`, «Gruppene»). Forsiden, søket og fortolkningen uten valgt analytt har
+`docs/fagmiljoer.md`, «Gruppene»), og `personal:<fagmiljøets ID>` for
+Personal (#970): ett felles sett med tråder for alle sidene der (kalenderen,
+aktivitetene og de andre), i fagmiljøet personalfunksjonene gjelder
+(`personalfagmiljo` i `src/personaltilgang.ts`). Et varsel lenker dit med
+`#/personal/<fagmiljøets ID>`. Forsiden, søket og fortolkningen uten valgt analytt har
 ingen diskusjoner. Fortolkningen av en analytt har sin egen adresse,
 `#/fortolkning/<nøkkel>`, så et varsel kan lenke dit. Får en fagside ny nøkkel,
 flytter trådene og kategoriene med.
@@ -40,12 +44,19 @@ Trådene og kategoriene i fortolkningen hører til **fagmiljøet** fortolkningen
 hører til (i dag OUS Klinisk farmakologi), og bare medlemmene der ser dem.
 Trådene og kategoriene i en **gruppe** ser bare dem som er med i gruppen nå,
 og systemarkitektene (`omfang = 'gruppe'`, `gruppe_id`).
+Trådene og kategoriene i **Personal** ser bare de som har personalfunksjonen i
+fagmiljøet nå (`omfang = 'personal'`, `fagmiljo_id`, `intern.kan_lese_personal`),
+ikke alle medlemmene der, så den som ikke har funksjonen, ikke ser noe spor av
+dem (`docs/personal.md`, K-SKJ-2 og K-SKJ-3). Slås funksjonen av, forsvinner
+de med den, også varslene (`varsler.omfang`), og kommer tilbake når den slås
+på. Funksjonene som leser forbi radsikkerheten, leser med
+`intern.kan_lese_rekkevidde(omfang, fagmiljø, gruppe)`.
 Databasen setter `omfang` og `fagmiljo_id` på hver tråd og kategori fra siden
 (utløseren `gi_diskusjonsomfang`), og radsikkerheten (`rekkevidde`) og
 funksjonene avgrenser til det; kommentarene, hjertene, besøkene og de skjulte
 tekstene følger tråden. En tråd kan bare flyttes til en side med samme
 rekkevidde, så en tråd fra en fagside aldri havner i et fagmiljø, og omvendt,
-og en tråd i en gruppe blir i gruppen.
+og en tråd i en gruppe eller i Personal blir der.
 Det gjelder også varslene (`docs/varsler.md`) og lenkene
 (`docs/direktelenker.md`).
 
@@ -55,7 +66,8 @@ Trådene og kategoriene på en side deles i **rom**: siden og fagmiljøet
 (`side`, `fagmiljo_id`; null for en felles side og for en gruppe, der siden
 alt bestemmer gruppen). På en felles side og i en gruppe er det ett rom. På en
 fortolkningsside har hvert fagmiljø sitt eget, som fortolkningen selv
-(P4b), og hvert rom er sitt eget sett med kategorier og tråder (#395):
+(P4b), og hvert rom er sitt eget sett med kategorier og tråder (#395). I
+Personal er rommet siden og fagmiljøet i den:
 
 - Oversikten og tekstene til siden (`diskusjonsoversikt`, `diskusjonstekster`)
   viser rommet den innloggede arbeider i (`public.diskusjonsrom`): på en
@@ -81,7 +93,8 @@ fortolkningsside har hvert fagmiljø sitt eget, som fortolkningen selv
   `kanStyreDiskusjon`). Andre ser ikke knappene, og kan ikke dra tråden i lista.
 - **Moderatorene** er systemarkitektene på de felles sidene, og de lokale
   administratorene i fagmiljøet på sidene som hører til det (systemarkitektene
-  bare der de selv er medlem). I en gruppe er det gruppens moderatorer og
+  bare der de selv er medlem). I Personal er det de samme, når de selv ser
+  diskusjonene. I en gruppe er det gruppens moderatorer og
   ansvarlige, og systemarkitektene; ikke de lokale administratorene. Den gamle adminrollen (`profiles.role`) gir ikke
   lenger noe her. Appen får svaret fra databasen (`kan_moderere` i
   `diskusjonsoversikt()` og `diskusjonstraad()`, fra
@@ -130,7 +143,9 @@ til en kategori, eller flyttes med valget på tråden.
 ## Menyen
 
 `Diskusjonsmeny` står fast til høyre på sider med diskusjoner, i fire
-tilstander:
+tilstander. Står en fullsidevisning over siden (`data-fullside`, som kalenderen
+i Personal), er menyen skjult, også boblen og knappen i dokken, og den kommer
+tilbake som den var når fullsidevisningen avsluttes:
 
 1. **Lukket**: en rund boble (`--diskusjonsboble`) øverst til høyre under
    toppmenyen, like høy som den og med samme luft rundt ikonet, og et blått

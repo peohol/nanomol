@@ -133,6 +133,11 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  *   #/personal/kalender/dag/2026-12-01/<fagmiljø-ID>
  *   #/personal/mine-vakter/<fagmiljø-ID>
  *
+ * Uten side er det stedet brukeren sist var i Personal i fagmiljøet, som
+ * varslene om diskusjonene der lenker til (#970):
+ *
+ *   #/personal/<fagmiljø-ID>
+ *
  * De eldre adressene under `#/kalender` (fram til #925, også i varsler som
  * alt er sendt) leses fortsatt og skrives om til de nye
  * ({@link kanoniskAdresse}): `#/kalender` er kalenderen, `#/kalender/mine`
@@ -334,7 +339,7 @@ const TIL_BEHANDLING = 'til-behandling'
 
 const FORSLAG = new RegExp(`^#\\/forslag(?:\\/(${ID}|${TIL_BEHANDLING}))?\\/?$`, 'i')
 
-const PERSONAL = new RegExp(`^#\\/personal(?:\\/(${PERSONALFANER.join('|')})(?:\\/(${ID}))?)?\\/?$`, 'i')
+const PERSONAL = new RegExp(`^#\\/personal(?:\\/(${PERSONALFANER.join('|')})(?:\\/(${ID}))?|\\/(${ID}))?\\/?$`, 'i')
 const PERSONALDAG = new RegExp(`^#\\/personal\\/kalender\\/dag\\/(\\d{4}-\\d{2}-\\d{2})(?:\\/(${ID}))?\\/?$`, 'i')
 
 /** Sidene under de eldre adressene `#/kalender/<side>` (før #925), med siden de er i dag. */
@@ -374,7 +379,7 @@ function lesPersonal(hash: string): Rute | undefined {
   const dag = PERSONALDAG.exec(hash) ?? GAMMEL_KALENDERDAG.exec(hash)
   if (dag) return erDato(dag[1]!) ? personalrute({ dag: dag[1]! }, dag[2]) : undefined
   const side = PERSONAL.exec(hash)
-  if (side) return personalrute(side[1] ? { fane: side[1].toLowerCase() as Personalfane } : {}, side[1] ? side[2] : undefined)
+  if (side) return personalrute(side[1] ? { fane: side[1].toLowerCase() as Personalfane } : {}, side[2] ?? side[3])
   const gammel = GAMMEL_KALENDER.exec(hash)
   if (gammel) return personalrute({ fane: gammel[1] ? GAMLE_KALENDERFANER[gammel[1].toLowerCase()]! : 'kalender' }, gammel[2])
   return undefined
