@@ -56,6 +56,8 @@ vi.mock('../gruppechat/useGruppechat', () => krok)
 const { Gruppechat } = await import('../components/grupper/Gruppechat')
 const { meldOktskifte } = await import('../auth/oktskifte')
 const { Bevaringseier } = await import('../oppdatering/Bevaring')
+const { glemBildet, oppdaterOgTaVare } = await import('../oppdatering/bevaring')
+const { glemUtkastene } = await import('../components/grupper/Gruppechatskriving')
 const { Grupperside } = await import('../components/grupper/Grupperside')
 const { GruppekildeProvider } = await import('../grupper/kilde')
 const { INGEN_GRUPPER, lesGruppeoversikt } = await import('../grupper/modell')
@@ -528,6 +530,24 @@ describe('utkastene hører til den innloggede', () => {
     innlogget = B
     render(<SomInnlogget />)
     expect((felt() as HTMLTextAreaElement).value).toBe('')
+  })
+
+  it('beholder svaret og utkastet over en oppdatering av appen', async () => {
+    render(<SomInnlogget />)
+    const rad = logg().querySelector<HTMLElement>('[data-nr="1"]')!
+    await userEvent.hover(rad.querySelector<HTMLElement>('.chatmelding__boble')!)
+    await userEvent.click(within(rad).getByRole('button', { name: 'Svar' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Svar til Ola' }), 'Halvveis')
+    // «Oppdater nå»: bildet legges i fanen, appen tas ned, og den nye versjonen starter uten noe i minnet.
+    oppdaterOgTaVare(vi.fn())
+    cleanup()
+    glemBildet()
+    glemUtkastene(gruppen.id)
+    render(<SomInnlogget />)
+    expect((screen.getByRole('textbox', { name: 'Svar til Ola' }) as HTMLTextAreaElement).value).toBe('Halvveis')
+    expect(screen.getByText('Svarer', { exact: false }).textContent).toContain('Ola')
+    sessionStorage.clear()
+    glemBildet()
   })
 
   it('skiller utkastene etter kontoen også uten et meldt øktskifte', async () => {

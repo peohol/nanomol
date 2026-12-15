@@ -159,10 +159,13 @@ export function Reaksjonsliste({
   )
 }
 
-/** Sitatet over et svar: hvem og de første ordene, og et trykk går til originalen. */
-export function Svarhenvisning({ navn, tekst, onHopp }: { navn: string; tekst: string | null; onHopp: () => void }) {
-  return (
-    <button type="button" className="svarhenvisning" onClick={onHopp}>
+/**
+ * Sitatet over et svar: hvem og de første ordene, og et trykk går til
+ * originalen. Uten `onHopp` (et svar som ikke er sendt ennå) står det bare.
+ */
+export function Svarhenvisning({ navn, tekst, onHopp }: { navn: string; tekst: string | null; onHopp?: () => void }) {
+  const innhold = (
+    <>
       <span className="svarhenvisning__pil" aria-hidden="true">
         ↪
       </span>
@@ -171,7 +174,16 @@ export function Svarhenvisning({ navn, tekst, onHopp }: { navn: string; tekst: s
       <span className="svarhenvisning__tekst" data-slettet={tekst === null || undefined}>
         {tekst ?? 'Meldingen er slettet'}
       </span>
+    </>
+  )
+  return onHopp ? (
+    <button type="button" className="svarhenvisning" onClick={onHopp}>
+      {innhold}
     </button>
+  ) : (
+    <p className="svarhenvisning" data-venter="">
+      {innhold}
+    </p>
   )
 }
 

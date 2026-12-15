@@ -38,6 +38,8 @@ export interface Meldingssvar {
   nr: number
   /** `null` når kontoen er slettet. */
   forfatter: Pick<Profilkort, 'id' | 'first_name' | 'last_name'> | null
+  /** Når originalen ble skrevet: sitatet tas bort når den går ut av lagringstiden. */
+  skrevet_kl: string
   /** De første tegnene i meldingen; `null` når den er slettet. */
   tekst: string | null
   slettet: boolean
@@ -238,6 +240,7 @@ export function lesMeldingssvar(verdi: unknown): Meldingssvar | null {
     id: verdi.id,
     nr: tall(verdi.nr),
     forfatter: lesSitatforfatter(verdi.forfatter),
+    skrevet_kl: tekst(verdi.skrevet_kl) ?? '',
     tekst: slettet ? null : tekst(verdi.tekst),
     slettet,
   }

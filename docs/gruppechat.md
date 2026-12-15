@@ -446,7 +446,11 @@ direktemeldingene, og den samme menyen ved meldingen i stedet for «…»-knappe
   de første ordene», høyst 140 tegn fra databasen). Et trykk på henvisningen
   går til originalen (eldre sider hentes ved behov) og uthever den kort.
   Slettes eller endres originalen, følger henvisningen med («Meldingen er
-  slettet»); er originalen utgått, står svaret uten henvisning.
+  slettet»); er originalen utgått, står svaret uten henvisning, også i en
+  åpen samtale (sitatet har `skrevet_kl`, og fristen i endringene tar det bort).
+  Endres eller slettes originalen, får hvert svar sitt eget nye
+  endringsnummer, så en side med endringer aldri slutter midt i en gruppe
+  med samme nummer.
 - **Handlingsmenyen** (`Meldingshandlinger` i `src/components/meldinger/`)
   er felles for chatten og nanomeldingene: reaksjonene først, så «Svar»,
   «Endre» og «Slett» / «Fjern meldingen» etter rettighetene. Den har ingen
@@ -457,8 +461,8 @@ direktemeldingene, og den samme menyen ved meldingen i stedet for «…»-knappe
   Stilene står i `src/styles/meldingshandlinger.css`; fargen er
   `--melding-tone` (turkis i chatten, samtalens farge i nanomeldingene).
 - **Mens det svares** står «↪ Svarer Kari» over skrivefeltet med et kryss som
-  avbryter; Escape i feltet avbryter også. Svaret glemmes ved øktskifte som
-  utkastet.
+  avbryter; Escape i feltet avbryter også. Svaret følger utkastet: det står
+  over en oppdatering av appen (`useBevart`) og glemmes ved øktskifte.
 - **Databasen:** `gruppereaksjoner` og `direktereaksjoner` (melding, bruker,
   emoji; ingen direkte tilgang), `svar_til` på `gruppemeldinger` og
   `direktemeldinger`, `reager_gruppemelding` og `reager_direktemelding`, og

@@ -60,8 +60,8 @@ const send = async (p: Person, samtale = K, tekst = 'Hei', klientId = nyKlientId
   lesGruppemelding(await verdi(p, 'select public.send_direktemelding($1, $2, $3)', [samtale, klientId, tekst]))!
 const les = async (p: Person, samtale = K, forNr: number | null = null) =>
   lesChatside(await verdi(p, 'select public.les_direktesamtale($1, $2)', [samtale, forNr]))!
-const endringer = async (p: Person, samtale = K, etter = 0) =>
-  lesChatendringer(await verdi(p, 'select public.direktesamtale_endringer($1, $2)', [samtale, etter]))!
+const endringer = async (p: Person, samtale = K, etter = 0, antall = 200) =>
+  lesChatendringer(await verdi(p, 'select public.direktesamtale_endringer($1, $2, $3)', [samtale, etter, antall]))!
 const endre = async (p: Person, melding: string, tekst: string) =>
   lesGruppemelding(await verdi(p, 'select public.endre_direktemelding($1, $2)', [melding, tekst]))!
 const slett = async (p: Person, melding: string) => lesGruppemelding(await verdi(p, 'select public.slett_direktemelding($1)', [melding]))!
@@ -698,6 +698,24 @@ describe('reaksjoner og svar (#976)', () => {
     const der = await send('vanligA', annen, 'Syntetisk: en annen samtale')
     expect((await svar('vanligA', 'Feil sted', der.id)).svar_til).toBeNull()
     expect((await svar('vanligA', 'Slettet', original.id)).svar_til).toBeNull()
+  })
+
+  it('gir originalen og hvert svar sitt eget endringsnummer, så en side som slutter midt i dem, ikke hopper over noe', async () => {
+    const original = await send('vanligA', K, 'Syntetisk: kino?')
+    const svarene = []
+    for (const tekst of ['Ja', 'Hvilken?', 'Kl. 19']) svarene.push(await svar('vanligB', tekst, original.id))
+    const sist = (await les('vanligA')).siste_endring
+    await verdi('vanligA', 'select public.slett_direktemelding($1)', [original.id])
+    const sett = new Map<string, number>()
+    let etter = sist
+    for (let side = 0; side < 5; side++) {
+      const e = await endringer('vanligB', K, etter, 2)
+      for (const m of e.meldinger) sett.set(m.id, m.endring)
+      etter = e.siste_endring
+      if (!e.flere) break
+    }
+    expect([...sett.keys()].sort()).toEqual([original.id, ...svarene.map((m) => m.id)].sort())
+    expect(new Set(sett.values()).size).toBe(4)
   })
 
   it('holder reaksjonene utenfor sikkerhetskopiene og lar dem gå med meldingen i lagringstiden', async () => {

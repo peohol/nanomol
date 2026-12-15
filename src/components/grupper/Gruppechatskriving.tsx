@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useId, useState, type KeyboardEvent } from 'react'
+import { forwardRef, useEffect, useId, type KeyboardEvent } from 'react'
 import { useProfil } from '../../auth/okt'
 import { vedOktskifte } from '../../auth/oktskifte'
 import type { Chatgrenser, Meldingssvar } from '../../gruppechat/modell'
@@ -37,21 +37,19 @@ export function glemUtkastene(gruppe: string): void {
 
 /**
  * Meldingen det svares på i samtalen, mens appen står åpen: den står når man
- * kommer tilbake fra en annen fane, som utkastet, og lagres ingen steder.
+ * kommer tilbake fra en annen fane og over en oppdatering av appen
+ * (`useBevart`, skilt etter kontoen), som utkastet, og lagres ingen steder.
+ * Samtalevisningen tegnes på nytt for hver samtale, så navnet og nøkkelen
+ * står fast mens kroken lever.
  */
 export function useSvar(gruppe: string): [Meldingssvar | null, (svar: Meldingssvar | null) => void] {
   const nokkel = utkastnokkel(useProfil().id, gruppe)
-  const [svar, setSvar] = useState<Meldingssvar | null>(() => svarene.get(nokkel) ?? null)
-  useEffect(() => setSvar(svarene.get(nokkel) ?? null), [nokkel])
-  const sett = useCallback(
-    (nytt: Meldingssvar | null) => {
-      if (nytt) svarene.set(nokkel, nytt)
-      else svarene.delete(nokkel)
-      setSvar(nytt)
-    },
-    [nokkel],
-  )
-  return [svar, sett]
+  const [svar, setSvar] = useBevart<Meldingssvar | null>(`chat/svar/${gruppe}`, () => svarene.get(nokkel) ?? null)
+  useEffect(() => {
+    if (svar) svarene.set(nokkel, svar)
+    else svarene.delete(nokkel)
+  }, [nokkel, svar])
+  return [svar, setSvar]
 }
 
 /**

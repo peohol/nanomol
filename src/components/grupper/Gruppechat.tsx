@@ -233,7 +233,7 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
       reager: (melding, emoji) => naa.current.reager(melding, emoji),
       svar: kanSkrive
         ? (melding) => {
-            setSvarTil({ id: melding.id, nr: melding.nr, forfatter: melding.forfatter, tekst: (melding.tekst ?? '').slice(0, 140), slettet: false })
+            setSvarTil({ id: melding.id, nr: melding.nr, forfatter: melding.forfatter, skrevet_kl: melding.skrevet_kl, tekst: (melding.tekst ?? '').slice(0, 140), slettet: false })
             felt.current?.focus()
           }
         : null,

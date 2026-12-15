@@ -8,7 +8,8 @@
 --    forsvinner med meldingen (lagringstiden) og når den slettes.
 --  * Et svar viser til en melding i den samme samtalen (`svar_til`). Sitatet
 --    leses fra originalen slik den er nå: endres eller slettes originalen,
---    får svarene ny endring, så åpne klienter henter det nye sitatet. Går
+--    får hvert svar sitt eget nye endringsnummer, så åpne klienter henter
+--    det nye sitatet uten at et sideskifte hopper over noe. Går
 --    originalen ut av lagringstiden, står svaret igjen uten sitat.
 --  * Tilgangen er den samme som for å skrive i samtalen: en arkivert gruppe
 --    eller en sperret direktesamtale tar ingen nye reaksjoner.
@@ -144,8 +145,9 @@ $$;
 revoke all on function intern.chatreaksjoner_json(text, uuid) from public, anon, authenticated, service_role;
 
 -- Sitatet over et svar (`Meldingssvar` i src/gruppechat/modell.ts): hvem som
--- skrev originalen, de første tegnene, og om den er slettet.
-create function intern.chatsitat_json(id uuid, nr bigint, forfatter uuid, tekst text, slettet boolean)
+-- skrev originalen, når (så en åpen klient tar bort sitatet når originalen
+-- går ut av lagringstiden), de første tegnene, og om den er slettet.
+create function intern.chatsitat_json(id uuid, nr bigint, forfatter uuid, skrevet_kl timestamptz, tekst text, slettet boolean)
 returns jsonb
 language sql
 stable
@@ -159,12 +161,13 @@ as $$
       select jsonb_build_object('id', p.id, 'first_name', p.first_name, 'last_name', p.last_name)
       from public.profiles p where p.id = chatsitat_json.forfatter
     ),
+    'skrevet_kl', chatsitat_json.skrevet_kl,
     'tekst', case when not chatsitat_json.slettet then left(chatsitat_json.tekst, 140) end,
     'slettet', chatsitat_json.slettet
   )
 $$;
 
-revoke all on function intern.chatsitat_json(uuid, bigint, uuid, text, boolean) from public, anon, authenticated, service_role;
+revoke all on function intern.chatsitat_json(uuid, bigint, uuid, timestamptz, text, boolean) from public, anon, authenticated, service_role;
 
 -- Gir reaksjonen eller tar den bort når brukeren alt har gitt den. Kalleren
 -- har låst samtalen og kontrollert tilgangen og at meldingen ikke er slettet.
@@ -246,7 +249,7 @@ as $$
     'kan_slette', m.slettet_kl is null and ((e.egen and coalesce(kan_bidra, false)) or coalesce(kan_moderere, false)),
     'kan_reagere', m.slettet_kl is null and coalesce(kan_bidra, false),
     'svar_til', case when m.slettet_kl is null then (
-      select intern.chatsitat_json(o.id, o.nr, o.forfatter_id, o.tekst, o.slettet_kl is not null)
+      select intern.chatsitat_json(o.id, o.nr, o.forfatter_id, o.skrevet_kl, o.tekst, o.slettet_kl is not null)
       from public.gruppemeldinger o
       where o.id = m.svar_til
         and o.gruppe_id = m.gruppe_id
@@ -308,6 +311,34 @@ $$;
 revoke all on function public.send_gruppemelding(uuid, uuid, text, uuid) from public, anon;
 grant execute on function public.send_gruppemelding(uuid, uuid, text, uuid) to authenticated;
 
+-- Gir hvert svar på meldingen sitt eget, nye endringsnummer, så sitatene
+-- følger originalen. Ett nummer per rad: henting av endringer deler sidene
+-- etter antall rader og fortsetter etter det høyeste nummeret, så rader med
+-- samme nummer kunne blitt hoppet over ved et sideskifte. Kalles med
+-- gruppens chatrad låst.
+create function intern.ny_endring_for_gruppesvar(gruppe uuid, melding uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  c public.gruppechatter;
+  svar uuid;
+begin
+  for svar in
+    select x.id from public.gruppemeldinger x
+    where x.svar_til = ny_endring_for_gruppesvar.melding
+    order by x.nr
+  loop
+    c := intern.neste_gruppechatendring(ny_endring_for_gruppesvar.gruppe, false);
+    update public.gruppemeldinger x set endring = c.siste_endring where x.id = svar;
+  end loop;
+end;
+$$;
+
+revoke all on function intern.ny_endring_for_gruppesvar(uuid, uuid) from public, anon, authenticated, service_role;
+
 -- Som før; svarene på meldingen får ny endring, så sitatene følger den nye teksten.
 create or replace function public.endre_gruppemelding(melding uuid, tekst text)
 returns jsonb
@@ -336,7 +367,7 @@ begin
     update public.gruppemeldinger x
     set tekst = t, redigert_kl = now(), endring = c.siste_endring
     where x.id = m.id;
-    update public.gruppemeldinger x set endring = c.siste_endring where x.svar_til = m.id;
+    perform intern.ny_endring_for_gruppesvar(c.gruppe_id, m.id);
   end if;
   return intern.gruppemelding_svar(m.id);
 end;
@@ -374,7 +405,7 @@ begin
       endring = c.siste_endring
   where x.id = m.id;
   delete from public.gruppereaksjoner r where r.melding_id = m.id;
-  update public.gruppemeldinger x set endring = c.siste_endring where x.svar_til = m.id;
+  perform intern.ny_endring_for_gruppesvar(c.gruppe_id, m.id);
   return intern.gruppemelding_svar(m.id);
 end;
 $$;
@@ -442,7 +473,7 @@ as $$
     'kan_slette', m.slettet_kl is null,
     'kan_reagere', m.slettet_kl is null and coalesce(kan_skrive, false),
     'svar_til', case when m.slettet_kl is null then (
-      select intern.chatsitat_json(o.id, o.nr, o.forfatter_id, o.tekst, o.slettet_kl is not null)
+      select intern.chatsitat_json(o.id, o.nr, o.forfatter_id, o.skrevet_kl, o.tekst, o.slettet_kl is not null)
       from public.direktemeldinger o
       where o.id = m.svar_til
         and o.samtale_id = m.samtale_id
@@ -513,6 +544,34 @@ begin
 end;
 $$;
 
+-- Gir hvert svar på meldingen sitt eget, nye endringsnummer, så sitatene
+-- følger originalen. Ett nummer per rad: henting av endringer deler sidene
+-- etter antall rader og fortsetter etter det høyeste nummeret, så rader med
+-- samme nummer kunne blitt hoppet over ved et sideskifte. Kalles med
+-- samtalens rad låst.
+create function intern.ny_endring_for_direktesvar(samtale uuid, melding uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  c public.direktesamtaler;
+  svar uuid;
+begin
+  for svar in
+    select x.id from public.direktemeldinger x
+    where x.svar_til = ny_endring_for_direktesvar.melding
+    order by x.nr
+  loop
+    c := intern.neste_direkteendring(ny_endring_for_direktesvar.samtale, false);
+    update public.direktemeldinger x set endring = c.siste_endring where x.id = svar;
+  end loop;
+end;
+$$;
+
+revoke all on function intern.ny_endring_for_direktesvar(uuid, uuid) from public, anon, authenticated, service_role;
+
 revoke all on function public.send_direktemelding(uuid, uuid, text, uuid) from public, anon;
 grant execute on function public.send_direktemelding(uuid, uuid, text, uuid) to authenticated;
 
@@ -547,7 +606,7 @@ begin
     update public.direktemeldinger x
     set tekst = t, redigert_kl = now(), endring = s.siste_endring
     where x.id = m.id;
-    update public.direktemeldinger x set endring = s.siste_endring where x.svar_til = m.id;
+    perform intern.ny_endring_for_direktesvar(s.id, m.id);
   end if;
   return intern.direktemelding_svar(m.id, aktor);
 end;
@@ -576,7 +635,7 @@ begin
         endring = s.siste_endring
     where x.id = m.id;
     delete from public.direktereaksjoner r where r.melding_id = m.id;
-    update public.direktemeldinger x set endring = s.siste_endring where x.svar_til = m.id;
+    perform intern.ny_endring_for_direktesvar(s.id, m.id);
   end if;
   return intern.direktemelding_svar(m.id, aktor);
 end;

@@ -137,6 +137,20 @@ describe('tilstanden', () => {
     expect(medEndringer(t, { meldinger: [], siste_endring: 3, flere: false, frist: kl(2) })).toBe(t)
   })
 
+  it('et svar på en melding som går ut av lagringstiden, står igjen uten sitat (#976)', () => {
+    const kl = (dag: number) => `2025-11-${String(dag).padStart(2, '0')}T08:00:00.123456+00:00`
+    const sitat = (o: Gruppemelding) => ({ id: o.id, nr: o.nr, forfatter: null, skrevet_kl: o.skrevet_kl, tekst: o.tekst, slettet: false })
+    const original = m(1, 1, { skrevet_kl: kl(1) })
+    const levende = m(2, 2, { skrevet_kl: kl(3) })
+    let t = start([original, levende, m(3, 3, { skrevet_kl: kl(4), svar_til: sitat(original) }), m(4, 4, { skrevet_kl: kl(4), svar_til: sitat(levende) })])
+    t = medEndringer(t, { meldinger: [], siste_endring: 4, flere: false, frist: kl(2) })
+    expect(t.meldinger.map((x) => [x.nr, x.svar_til?.nr ?? null])).toEqual([
+      [2, null],
+      [3, null],
+      [4, 2],
+    ])
+  })
+
   it('endringer i meldinger eldre enn den første siden venter til de eldre hentes', () => {
     let t = start([m(51, 51), m(52, 52)], true)
     t = medEndringer(t, { meldinger: [m(10, 53, { tekst: 'Redigert' })], siste_endring: 53, flere: false })

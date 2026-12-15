@@ -623,6 +623,7 @@ describe('reaksjoner og svar (#976)', () => {
       id: original.id,
       nr: original.nr,
       forfatter: { id: id('vanligA'), first_name: original.forfatter!.first_name, last_name: original.forfatter!.last_name },
+      skrevet_kl: original.skrevet_kl,
       tekst: 'Syntetisk: hvem kommer på fredag?',
       slettet: false,
     })
@@ -635,6 +636,25 @@ describe('reaksjoner og svar (#976)', () => {
     await slett('vanligA', original.id)
     const etterSletting = await endringer('dobbeltAB', agruppe, etterEndring.siste_endring)
     expect(etterSletting.meldinger.find((m) => m.id === svaret.id)?.svar_til).toMatchObject({ slettet: true, tekst: null })
+  })
+
+  it('gir originalen og hvert svar sitt eget endringsnummer, så en side som slutter midt i dem, ikke hopper over noe', async () => {
+    const original = await send('vanligA', agruppe, 'Syntetisk: hvem tar vakta?')
+    const svarene = []
+    for (const tekst of ['Jeg', 'Kanskje jeg', 'Ikke jeg']) svarene.push(await svar('adminA', agruppe, tekst, original.id))
+    const sist = (await les('vanligA', agruppe)).siste_endring
+    await slett('vanligA', original.id)
+    // Sidene er to rader store: originalen og de tre svarene går over to sider.
+    const sett = new Map<string, number>()
+    let etter = sist
+    for (let side = 0; side < 5; side++) {
+      const e = await endringer('dobbeltAB', agruppe, etter, 2)
+      for (const m of e.meldinger) sett.set(m.id, m.endring)
+      etter = e.siste_endring
+      if (!e.flere) break
+    }
+    expect([...sett.keys()].sort()).toEqual([original.id, ...svarene.map((m) => m.id)].sort())
+    expect(new Set(sett.values()).size).toBe(4)
   })
 
   it('knytter bare svar til en levende melding i samme gruppe', async () => {

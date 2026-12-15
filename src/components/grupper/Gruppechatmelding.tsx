@@ -380,16 +380,7 @@ export function Ventendemelding({
             <span className="kun-skjermleser">Du</span>
           </p>
         )}
-        {ventende.svar_til && (
-          <p className="svarhenvisning" data-venter="">
-            <span className="svarhenvisning__pil" aria-hidden="true">
-              ↪
-            </span>
-            <span className="kun-skjermleser">Svar til </span>
-            <span className="svarhenvisning__navn">{sitatnavn}</span>
-            <span className="svarhenvisning__tekst">{ventende.svar_til.tekst ?? 'Meldingen er slettet'}</span>
-          </p>
-        )}
+        {ventende.svar_til && <Svarhenvisning navn={sitatnavn ?? ''} tekst={ventende.svar_til.tekst} />}
         <p className="chatmelding__boble chatmelding__tekst">{ventende.tekst}</p>
         {feilet ? (
           <div className="chatmelding__feilet">

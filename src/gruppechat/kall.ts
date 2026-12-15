@@ -70,9 +70,12 @@ export function lagChatapi(supabase: () => Pick<SupabaseClient, 'rpc'>) {
     hentChatendringer: async (gruppe: string, etter: number, antall = 200): Promise<Chatendringer> =>
       svar(lesChatendringer(await kall('gruppechat_endringer', { gruppe, etter, antall }))),
 
-    /** Sender meldingen, eventuelt som svar. Samme `klientId` på nytt gir den samme meldingen, ikke en ny. */
+    /**
+     * Sender meldingen, eventuelt som svar. Samme `klientId` på nytt gir den samme meldingen, ikke en ny.
+     * Uten svar sendes ikke `svar_til`, så kallet virker også mot databasen før migrasjonen for svarene er ute.
+     */
     sendGruppemelding: async (gruppe: string, klientId: string, tekst: string, svarTil: string | null = null): Promise<Gruppemelding> =>
-      svar(lesGruppemelding(await kall('send_gruppemelding', { gruppe, klient_id: klientId, tekst, svar_til: svarTil }))),
+      svar(lesGruppemelding(await kall('send_gruppemelding', { gruppe, klient_id: klientId, tekst, ...(svarTil ? { svar_til: svarTil } : {}) }))),
 
     endreGruppemelding: async (melding: string, tekst: string): Promise<Gruppemelding> =>
       svar(lesGruppemelding(await kall('endre_gruppemelding', { melding, tekst }))),

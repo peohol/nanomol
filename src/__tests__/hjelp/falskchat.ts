@@ -98,6 +98,7 @@ export class Falskchatserver {
         return {
           id: o.id,
           nr: o.nr,
+          skrevet_kl: o.skrevet_kl,
           forfatter: f ? { id: f.id, first_name: f.first_name, last_name: f.last_name } : null,
           tekst: o.slettet ? null : (o.tekst ?? '').slice(0, 140),
           slettet: o.slettet !== null,
