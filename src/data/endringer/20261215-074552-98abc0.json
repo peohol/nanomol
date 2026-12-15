@@ -1,0 +1,13 @@
+{
+  "id": "20261215-074552-98abc0",
+  "semver": "patch",
+  "opprettet": "2026-12-15T07:45:52Z",
+  "sammendrag": "Sidens hurtigtaster hviler mens du skriver i diskusjonene",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Mindre omfang",
+  "gjelder": ["hele appen"],
+  "punkter": [
+    "Når du skriver i et skrivefelt i diskusjonene – innlegget, en kommentar, overskriften eller et kategorinavn – virker ingen av sidens hurtigtaster. Før kunne for eksempel D i innleggsfeltet bytte kalenderen i Personal til dagsvisningen.",
+    "Alt og et tall, som skriver et tegn på flere tastaturer (for eksempel en klamme på Mac), endrer heller ikke lenger metodefilteret i fortolkningen mens du skriver i diskusjonene eller fagsøket."
+  ]
+}

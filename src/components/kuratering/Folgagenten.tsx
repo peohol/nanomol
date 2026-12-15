@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sammenlignSider, sidensKort, type Sideutgave } from '../../faginnhold/sidesammenligning'
 import { useJevnligSjekk } from '../../hooks/useJevnligSjekk'
+import { iSkrivefelt } from '../../hooks/useKeyboard'
 import type { Kurateringsklient } from '../../kuratering/klient'
 import { AGENTTILSTANDSNAVN, agenttilstand, type Aktivitet, type Grenstatusdata } from '../../kuratering/modell'
 import { Merke, type Merketone } from '../Merke'
@@ -272,7 +273,7 @@ export function useSlaAvVedRulling(pa: boolean, onAv: () => void) {
     if (!pa) return
     const av = () => onAv()
     const tast = (e: KeyboardEvent) => {
-      const felt = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]')
+      const felt = iSkrivefelt(e.target)
       if (!felt && RULLETASTER.has(e.key)) onAv()
     }
     window.addEventListener('wheel', av, { passive: true })
