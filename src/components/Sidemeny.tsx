@@ -38,11 +38,6 @@ const MENY_SNARVEI = 'Ctrl + M'
 /** Merket menyen bærer som `data-lag` mens den står åpen. */
 const MENY_LAG = 'meny'
 
-/** Sant mens sidemenyen står åpen over appen. */
-export function sidemenyenErApen(): boolean {
-  return document.querySelector(`[data-lag="${MENY_LAG}"]`) !== null
-}
-
 /** Alt som kan få fokus i panelet. */
 const FOKUSERBART = 'button, input, [href], [tabindex]:not([tabindex="-1"])'
 

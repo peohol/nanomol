@@ -12,6 +12,7 @@ import type { Ikonnavn } from '../../components/ikon/register'
 import { Ikonknapp, type IkonknappProps } from '../../components/Ikonknapp'
 import type { Trinnvalg } from '../../components/Trinnbryter'
 import { lagErApne, useEscapelag } from '../../hooks/lagstakk'
+import { iSkrivefelt, lagOverSiden } from '../../hooks/useKeyboard'
 import type { StatusDefinition } from '@delt/personal/types'
 import { useDraForALukke } from './arkdra'
 import { KALENDERIKONER, STATUSTEGNING, type Kalenderikon } from './ikoner'
@@ -180,15 +181,15 @@ export function Periodenavigasjon({
 
 /**
  * Tastene for en periode: Alt + ←/→ blar, T går til i dag, og `taster` (små bokstaver) gjør det de står for, som å
- * bytte visning (A-KAL-09). Ingen av dem gjelder i et felt, et vindu eller boblen, eller med Ctrl, Cmd eller Shift.
+ * bytte visning (A-KAL-09). Ingen av dem gjelder i et skrivefelt, et vindu eller boblen, mens et lag ligger over siden
+ * (som diskusjonsmenyen med fokus), eller med Ctrl, Cmd eller Shift.
  */
 export function usePeriodetaster(onBla: (retning: 1 | -1) => void, onIDag: () => void, taster: Record<string, (() => void) | undefined> = {}) {
   const siste = useRef({ onBla, onIDag, taster })
   siste.current = { onBla, onIDag, taster }
   useEffect(() => {
     const t = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement
-      if (el.closest?.('input, textarea, select, [role="dialog"], dialog, .boble')) return
+      if (lagOverSiden() || iSkrivefelt(e.target) || (e.target as Element).closest?.('[role="dialog"], dialog, .boble')) return
       if (e.ctrlKey || e.metaKey || e.shiftKey) return
       const { onBla, onIDag, taster } = siste.current
       if (e.altKey) {
@@ -539,7 +540,7 @@ export function useAngreTaster() {
   useEffect(() => {
     const p = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (!(t instanceof Element) || t.closest('input, textarea, select, [contenteditable], dialog')) return
+      if (!(t instanceof Element) || iSkrivefelt(t) || t.closest('dialog')) return
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return
       const k = e.key.toLowerCase()
       if (k === 'z' && !e.shiftKey) {

@@ -31,7 +31,7 @@ import { useKalender } from '../Kalenderdata'
 import { endringsmelding } from '../meldingstekst'
 import { useRett } from '../rett'
 import { dato } from '../visning'
-import { skrivesIFelt } from '../../../hooks/useKeyboard'
+import { iSkrivefelt, skrivesIFelt } from '../../../hooks/useKeyboard'
 import { meldPaaEscape } from '../escape'
 import { erPanoreringstast, panorererNa } from '../panorering'
 import { useAktivitetsflate } from '../../aktiviteter/kalender/flate'
@@ -130,7 +130,7 @@ const MUSEROM = 3
 const midt = (r: DOMRect): Punkt => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
 const stille = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Taster i skrivefelt, bobler og linjen med Avbryt hører til dem, ikke til valget av mål. */
-const iSkrivefelt = (t: EventTarget | null) => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable], .boble, .flyttlinje')
+const tarEgneTaster = (t: EventTarget | null) => iSkrivefelt(t) || (t instanceof Element && !!t.closest('.boble, .flyttlinje'))
 const fokuserbar = (el: HTMLElement) => el.tabIndex >= 0 || el.matches('button, a[href], input, select, textarea')
 
 /** Målet under et punkt, eller `null`. Flyttelaget slipper pekeren gjennom. */
@@ -745,7 +745,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       settKunngjoring('Flyttingen er avbrutt. Ingenting er endret.')
     })
     const tastNed = (ev: KeyboardEvent) => {
-      if (live.current.dialog || ev.ctrlKey || ev.metaKey || ev.altKey || iSkrivefelt(ev.target)) return
+      if (live.current.dialog || ev.ctrlKey || ev.metaKey || ev.altKey || tarEgneTaster(ev.target)) return
       if (erPiltast(ev.key)) {
         ev.preventDefault()
         ev.stopPropagation()

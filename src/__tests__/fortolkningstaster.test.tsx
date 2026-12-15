@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   erBekreftelse,
+  iSkrivefelt,
   SKJULT_FORTOLKNING,
   tastenGjelderFortolkningen,
   useKeyboard,
@@ -94,5 +95,21 @@ describe('tastene i fortolkningen', () => {
     render(<input aria-label="Felt" />)
     act(() => screen.getByRole('textbox', { name: 'Felt' }).focus())
     expect(erBekreftelse(enter())).toBe(true)
+  })
+})
+
+describe('skrivefeltene', () => {
+  it('er felt, tekstområder, nedtrekkslister og redigerbare områder, med alt inni dem (#975)', () => {
+    document.body.innerHTML = `
+      <input id="felt"><textarea id="omrade"></textarea><select id="valg"></select>
+      <div contenteditable="true"><p><strong id="inni">tekst</strong></p></div>
+      <div contenteditable="false"><span id="laast">tekst</span></div>
+      <button id="knapp">Knapp</button>`
+    const el = (id: string) => document.getElementById(id)
+    for (const id of ['felt', 'omrade', 'valg', 'inni']) expect(iSkrivefelt(el(id))).toBe(true)
+    for (const id of ['laast', 'knapp']) expect(iSkrivefelt(el(id))).toBe(false)
+    expect(iSkrivefelt(window)).toBe(false)
+    expect(iSkrivefelt(null)).toBe(false)
+    document.body.innerHTML = ''
   })
 })
