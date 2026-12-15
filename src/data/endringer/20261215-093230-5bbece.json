@@ -1,0 +1,14 @@
+{
+  "id": "20261215-093230-5bbece",
+  "semver": "patch",
+  "opprettet": "2026-12-15T09:32:30Z",
+  "sammendrag": "Forsiden: × tar ikke lenger fokus fra en meny som akkurat er åpnet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Når et panel tas bort med ×, flyttes markøren til panelet ved siden av. Åpnes +-menyen i samme øyeblikk, blir den stående åpen i stedet for å lukkes."
+  ]
+}

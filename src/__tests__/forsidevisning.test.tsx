@@ -18,7 +18,7 @@
  * Databasen er erstattet: kallene forsiden gjør, svarer testen på selv.
  * Databasens side prøves i `forside.test.ts`.
  */
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Fagmiljoreferanse, Rettigheter } from '../auth/rettigheter'
@@ -289,7 +289,7 @@ describe('Forsiden', () => {
     expect(screen.queryByRole('region', { name: 'Viktig nytt' })).toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'Legg til panel' }))
-    const meny = screen.getByRole('group', { name: 'Legg til panel' })
+    const meny = await screen.findByRole('group', { name: 'Legg til panel' })
     // Bare det som er tatt bort, kan legges til.
     expect(within(meny).queryByRole('button', { name: 'Mine grupper' })).toBeNull()
     await userEvent.click(within(meny).getByRole('button', { name: 'Mine oppgaver' }))
@@ -299,7 +299,7 @@ describe('Forsiden', () => {
     expect(paneleneNaa().at(-1)).toBe('oppgaver')
 
     await userEvent.click(screen.getByRole('button', { name: 'Legg til panel' }))
-    await userEvent.click(within(screen.getByRole('group', { name: 'Legg til panel' })).getByRole('button', { name: 'Gjenopprett standard' }))
+    await userEvent.click(within(await screen.findByRole('group', { name: 'Legg til panel' })).getByRole('button', { name: 'Gjenopprett standard' }))
     expect(api.lagreOppsett).toHaveBeenLastCalledWith(STANDARDOPPSETT)
     expect(screen.queryByRole('region', { name: 'Mine oppgaver' })).toBeNull()
     expect(panel('Viktig nytt')).toBeTruthy()
@@ -311,6 +311,17 @@ describe('Forsiden', () => {
     await taBort('Viktig nytt')
     await waitFor(() => expect(document.activeElement?.closest('[data-dnd-id]')?.getAttribute('data-dnd-id')).toBe(venstre[venstre.indexOf('viktig_nytt') + 1]))
     expect(document.activeElement?.classList).toContain('draghandtak')
+  })
+
+  it('tar ikke fokus fra +-menyen som åpnes før fokuset etter × er flyttet (#983)', async () => {
+    vis()
+    await waitFor(() => expect(api.hentOppsett).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Ta bort Viktig nytt fra forsiden' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Legg til panel' }))
+    const meny = screen.getByRole('group', { name: 'Legg til panel' })
+    await act(() => new Promise<void>((ferdig) => requestAnimationFrame(() => ferdig())))
+    expect(meny.hidden).toBe(false)
+    expect(meny.contains(document.activeElement)).toBe(true)
   })
 
   it('venter med det hentede oppsettet mens noe dras, og lar en endring brukeren gjorde imens vinne', async () => {

@@ -71,14 +71,22 @@ export function Forsidepaneler({ oppsett, tilgang: tilgangNaa = ALLE, onEndre }:
    */
   const endre = (endring: (naa: Forsideoppsett) => Forsideoppsett) => onEndre(endring, { etterDrag: true })
 
-  /** Fokus til håndtaket på et panel når det er tegnet, eller til + når det ikke finnes. */
-  const fokuser = (modul: Forsidemodul | undefined) =>
+  /**
+   * Fokus til håndtaket på et panel når det er tegnet, eller til + når det ikke
+   * finnes. Har brukeren gått videre før det (som inn i +-menyen), står fokus
+   * der: det flyttes bare fra der det var, eller når det forsvant med knappen.
+   */
+  const fokuser = (modul: Forsidemodul | undefined) => {
+    const fra = document.activeElement
     requestAnimationFrame(() => {
+      const naa = document.activeElement
+      if (naa && naa !== document.body && naa !== fra) return
       const rot = flate.current?.parentElement
       const kort = [...(rot?.querySelectorAll<HTMLElement>('[data-dnd-id]') ?? [])].find((k) => k.dataset.dndId === modul)
       const mal = kort?.querySelector<HTMLElement>(HANDTAK)
       ;(mal ?? rot?.querySelector<HTMLElement>('.forside__leggtil button'))?.focus()
     })
+  }
 
   // Dra og slipp: `til` er kolonnen og `indeks` plassen der, blant panelene brukeren så. Ingenting
   // annet har endret dem under draget, så slippet tas i bruk med en gang, før det som venter.

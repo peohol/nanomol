@@ -159,7 +159,7 @@ const omrade = (navn: string) => screen.queryByRole('region', { name: navn })
 /** Menyen under + med det som kan legges til. */
 const apneLeggTil = async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Legg til panel' }))
-  return screen.getByRole('group', { name: 'Legg til panel' })
+  return screen.findByRole('group', { name: 'Legg til panel' })
 }
 const leggTilPanel = async (tittel: string) => userEvent.click(within(await apneLeggTil()).getByRole('button', { name: tittel }))
 
