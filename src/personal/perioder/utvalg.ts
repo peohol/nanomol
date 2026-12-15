@@ -19,7 +19,7 @@ import { addDays, eachDay } from '@delt/personal/dates'
 import { flereDager, type Forlop } from '@delt/personal/forlop'
 import { blokkenPaa, somPeriode } from '@delt/personal/fravaersperioder'
 import type { Enkeltoperasjon, Periodereferanse } from '@delt/personal/periodeplan'
-import { cellKey, entryIndex, rulesForDate, type Cell } from '@delt/personal/rules'
+import { cellKey, entryIndex, periodeRegler, type Cell } from '@delt/personal/rules'
 import type { Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate, PlannerState } from '@delt/personal/types'
 
@@ -66,7 +66,7 @@ function periodeFor(g: Utvalgsgrunnlag, idx: ReadonlyMap<string, CalendarEntry>,
   const f = g.forlop(personId, dato)
   if (!f || !flereDager(f) || f.status !== e.statusId || e.activity) return undefined
   const s = e.series ? g.serier.find((x) => x.id === e.series) : undefined
-  const p = s ? somPeriode(s, rulesForDate(g.state, dato, g.today), dato) : null
+  const p = s ? somPeriode(s, periodeRegler(g.state), dato) : null
   let ref: Periodereferanse
   let blokk = false
   if (s && p) {

@@ -1,4 +1,5 @@
 import { acceptsDuty, workCalendarOf } from './catalog.ts';
+import { brodager } from './forlop.ts';
 import { MERKNADSKILLE } from './perioder.ts';
 import { addDays, formatRange, holidayName, isValidRange, todayIn, weekdayIndex } from './dates.ts';
 import { DAY_KIND_LABELS, dayKind } from './people.ts';
@@ -72,11 +73,32 @@ function inEffect<T extends { effectiveFrom: IsoDate }>(candidates: T[], date: I
  * Regelsettet som gjelder en dato. I dag og fremover gjelder det gjeldende
  * regelsettet. Tidligere dager vurderes etter regelsettet som gjaldt da,
  * slik at historikk og historisk vaktdekning ikke endres i etterkant.
+ * Periodene følger likevel de samme reglene før og etter i dag
+ * (`periodeRegler`, `periodenesBrodager`).
  */
 export function rulesForDate(state: PlannerState, date: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): RuleSet {
   if (date >= today || !state.ruleVersions.length) return state.rules;
   return inEffect([...state.ruleVersions, state.rules], date);
 }
+
+/**
+ * Regelsettet periodene følger, før og etter i dag likt (#989,
+ * docs/personal-aktiviteter.md §14.10): hvilke statuser som kan være perioder
+ * eller gjentas, og på ubestemt tid, hva som er en serieperiode, og om
+ * periodene går over fridagene (`periodsBridgeDaysOff`), etter oppsettet som
+ * gjelder nå, som i databasen (`personal.gjeldende_oppsett`). Bare hvilke
+ * dager som er fridager, følger arbeidskalenderen for datoen
+ * (`periodenesBrodager`).
+ */
+export const periodeRegler = (state: PlannerState): RuleSet => state.rules;
+
+/**
+ * Dagene periodene går over når de er tomme (`brodager`), før og etter i dag
+ * likt: om periodene går over fridagene etter `periodeRegler`, og fridagene
+ * etter arbeidskalenderen for datoen. Som `personal.er_brodag`.
+ */
+export const periodenesBrodager = (state: PlannerState, today: IsoDate = todayIn(state.unit.timeZone)): ((dato: IsoDate) => boolean) =>
+  brodager(periodeRegler(state), (d) => rulesForDate(state, d, today));
 
 /** Regelsettene som gjaldt minst én dag i tidsrommet, det som gjaldt første dag først. */
 export function rulesInPeriod(state: PlannerState, from: IsoDate, to: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): RuleSet[] {

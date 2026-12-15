@@ -1287,7 +1287,7 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   tidsrommet, med den faktiske starten og slutten utenfor det, og `apen` når
   det siste er en forekomst av en serie uten slutt. Med `periodsBridgeDaysOff`
   går et forløp over dager uten arbeid som er tomme for medarbeideren (#849,
-  som `broDag` i appen), fra #951 bare etter regelen for oppholdet
+  som `periodenesBrodager` i appen, før og etter i dag likt, #989), fra #951 bare etter regelen for oppholdet
   (`personal.kjeden_bindes`, under). Lesing med rollen `view`. Klienten bruker den til
   sluttdatoene i visningene (`forlop.ts`).
 - **Prøvene**: `perioder.db.test.ts` (se under), `fravaersperioder.test.ts`

@@ -13,9 +13,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S, workCalendarOf } from '@delt/personal/catalog'
 import type { CalendarEntry, IsoDate, Person, PlannerState, Role } from '@delt/personal/types'
-import { addDays } from '@delt/personal/dates'
+import { addDays, weekdayIndex } from '@delt/personal/dates'
 import { forlopRundt } from '@delt/personal/forlop'
-import { entryAt } from '@delt/personal/rules'
+import { entryAt, periodenesBrodager } from '@delt/personal/rules'
 import { makeState } from './fixtures'
 
 const kal = vi.hoisted(() => ({ verdi: null as unknown }))
@@ -1057,6 +1057,25 @@ describe('sammenhengende statuser (#843, personal-aktiviteter.md §14.3)', () =>
       [3, 2, false],
       [4, 2, false],
     ])
+  })
+
+  it('#989: en periode i fortiden er én pille over helgene, som i fremtiden, også fra før oppsettet fikk perioder over fridagene', () => {
+    // Tre uker med Opplæring i november, før versjonen som gjør at periodene går over fridagene (fra 9. des.).
+    const fra = '2026-11-02'
+    const dager = Array.from({ length: 19 }, (_, i) => addDays(fra, i)).filter((d) => weekdayIndex(d) < 5)
+    const registreringer = dager.map((date) => ({ id: `o-${date}`, personId: 'f1', date, statusId: S.training, ruleVersion: 1, series: 'opplaering' }))
+    const { state, ctx } = oppsett({ registreringer })
+    const na = { ...state.rules, periodsBridgeDaysOff: true, version: 2, effectiveFrom: '2026-12-09' }
+    const nyere: PlannerState = { ...state, rules: na, ruleVersions: [{ ...state.rules, version: 1, effectiveFrom: '2000-01-01' }], ruleVersionSeq: 2 }
+    kal.verdi = { ...(kal.verdi as object), state: nyere }
+    const bro = periodenesBrodager(nyere, I_DAG)
+    const forlop: Cellehandlinger['forlop'] = (id, d) => forlopRundt({ status: (x) => entryAt(nyere, id, x)?.statusId, fra: '2026-10-01', til: '2026-12-31', bro }, d)
+    render(<Ukevisning fra={addDays(fra, 7)} ctx={{ ...ctx, forlop }} />)
+    // Den midterste uka: én pille over alle sju dagene, også lørdag og søndag, og videre på begge sider.
+    const rad = celle('f1', addDays(fra, 7)).closest('tr')!
+    expect(rad.querySelectorAll('.statuspille')).toHaveLength(1)
+    const celler = [...rad.querySelectorAll('td')]
+    expect(celler.map((td) => [td.classList.contains('pille-venstre'), td.classList.contains('pille-hoyre')])).toEqual(celler.map((_, i) => [i > 0, i < celler.length - 1]))
   })
 
   it('#951: to registreringer over helgen som ikke er én periode, er ingen pille, heller ikke med helgen skjult', () => {

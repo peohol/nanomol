@@ -14,7 +14,7 @@
  * nytt.
  */
 import { useEffect, useState } from 'react'
-import { rulesForDate } from '@delt/personal/rules'
+import { periodeRegler } from '@delt/personal/rules'
 import { gjeldendeRegel, kanGjentas, sammeRegel, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry } from '@delt/personal/types'
 import { useKalender } from '../kalender/Kalenderdata'
@@ -43,7 +43,7 @@ export function Statusgjentakelse({ entry }: { entry: CalendarEntry }) {
   }, [fagmiljo, entry.series, revisjon, k.endringsklokke])
 
   if (entry.date < today) return null
-  if (!entry.series && !kanGjentas(rulesForDate(state, entry.date, today), entry.statusId)) return null
+  if (!entry.series && !kanGjentas(periodeRegler(state), entry.statusId)) return null
   const gjeldende = serie ? gjeldendeRegel(serie, entry.date) : undefined
   // En forekomst vises først når regelen er hentet, så feltet aldri viser «Gjentas ikke» for en serie.
   if (entry.series && !gjeldende) return null
