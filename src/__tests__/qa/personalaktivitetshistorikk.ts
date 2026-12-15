@@ -1,7 +1,7 @@
 /**
  * Nettleserkontrollen av historikken og gjenopprettingen for de felles
- * aktivitetene (#957 del 2, docs/personal-aktiviteter.md §15; A-AKT-HI-01–08)
- * i det lokale testmiljøet (docs/qa-testmiljo.md), med bare syntetiske
+ * aktivitetene (#957 del 2 og 3, docs/personal-aktiviteter.md §15;
+ * A-AKT-HI-01–10) i det lokale testmiljøet (docs/qa-testmiljo.md), med bare syntetiske
  * kontoer og de syntetiske medarbeiderne i Sandkasse. Den syntetiske
  * administratoren `qa-admin` lager og endrer aktivitetene gjennom de samme
  * kallene som appen bruker; kontrollen lar tiden gå i den lokale loggen
@@ -25,14 +25,21 @@
  * - AH6 tilgangen: Alma ser ikke historikken eller de slettede aktivitetene
  *   til andre, og databasen avviser henne;
  * - AH7 smal berøringsskjerm i mørkt tema: historikken og forhåndsvisningen
- *   uten sidelengs rulling, knappene minst 44 px.
+ *   uten sidelengs rulling, knappene minst 44 px;
+ * - AH8 «Endringshistorikk» i kalenderen: endringene av aktivitetene står i
+ *   den samme lista som statusene og følger filtrene; «Vis historikk» åpner
+ *   historikken for aktiviteten, og en gjenoppretting derfra lukker vinduene
+ *   og står i kalenderens angreliste;
+ * - AH9 tilgangen der: en vaktplanansvarlig («Vis som», som Alma) ser bare
+ *   endringene av aktivitetene hun eier, i vinduet og fra databasen;
+ * - AH10 oversikten med aktivitetene på en smal berøringsskjerm i mørkt tema.
  *
  * Aktivitetene kontrollen lager (titler som begynner med «QA »), loggen for
  * dem og cellene den rører, fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=AH2] npx vite-node src/__tests__/qa/personalaktivitetshistorikk.ts
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
-import { kortDato } from '@delt/personal/forlop'
+import { datospenn, kortDato } from '@delt/personal/forlop'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikreSandkasse, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
@@ -44,7 +51,7 @@ const adminId = lokalSql(s, `select id from public.profiles where username = 'qa
 const sandkasse = sikreSandkasse(s, adminId)
 kjorMigrasjon(s, 'personal_gjentakelse_utproving')
 
-const { sql, id, statusI, tilKalenderen, visSomKollega, avsluttVisSom, angreNavn, angreEtter } = kalenderhjelp(s, sandkasse, () => miljo.url)
+const { sql, id, statusI, tilKalenderen, visSomKollega, visSomRolle, avsluttVisSom, angreNavn, angreEtter } = kalenderhjelp(s, sandkasse, () => miljo.url)
 
 const I_DAG = todayIn('Europe/Oslo')
 const TIR = addDays(startOfWeek(addDays(I_DAG, 7)), 1)
@@ -53,9 +60,13 @@ const TIR2 = addDays(TIR, 7)
 const ONS = addDays(TIR, 1)
 const ALMA = 'Alma Berg'
 const JONAS = 'Jonas Vik'
+/** Ikke i målgruppen for kurset. */
+const EMIL = 'Emil Østby'
 const FAGMOTE = 'QA Fagmøte'
 const KURS = 'QA Kurs'
 const LUNSJ = 'QA Lunsj'
+/** Almas egen aktivitet, laget mens hun er vaktplanansvarlig (AH9). */
+const VAKTMOTE = 'QA Vaktmøte'
 const BORTE = 'borte'
 
 const QA_ROTTER = `select rot from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel like 'QA %'`
@@ -162,6 +173,11 @@ const radene = (side: Side) => historikk(side).locator('.kalenderhistorikk__rad'
 const forhandsvisning = (side: Side) => side.getByRole('dialog').filter({ has: side.locator('.gjenoppretting') })
 const serien = (side: Side, tittel: string) => side.locator('.aktivitetsserie:not([data-slettet])', { hasText: tittel })
 const slettede = (side: Side) => side.getByRole('region', { name: 'Slettede aktiviteter' })
+/** Den samlede endringshistorikken i kalenderen, radene i den, og radene for aktivitetene (med tittelen). */
+const oversikt = (side: Side) => dialog(side, 'Endringshistorikk')
+const oversiktsrader = (side: Side) => oversikt(side).locator('.kalenderhistorikk__liste > .kalenderhistorikk__rad')
+const aktivitetsrader = (side: Side, tittel?: string) => oversikt(side).locator('.kalenderhistorikk__liste > [data-aktivitet]', tittel ? { hasText: tittel } : {})
+const filter = (side: Side, navn: string) => oversikt(side).getByRole('combobox', { name: navn })
 const dato = (d: string) => kortDato(d, I_DAG)
 
 /** Siden ruller ikke sidelengs. */
@@ -184,6 +200,19 @@ async function apneHistorikk(side: Side, tittel: string) {
   await serien(side, tittel).getByRole('button', { name: 'Historikk', exact: true }).click()
   await innen(10_000, 'historikken', async () => (await radene(side).count()) > 0)
   return historikk(side)
+}
+/** «Endringshistorikk» fra kalenderen, når endringene er hentet. */
+async function apneOversikt(side: Side) {
+  await tilKalenderen(side, `#/personal/kalender/dag/${I_DAG}`)
+  await side.getByRole('button', { name: 'Endringshistorikk', exact: true }).click()
+  await innen(15_000, 'oversikten', async () => (await oversiktsrader(side).count()) > 0)
+}
+/** Nullstiller filtrene (de står ellers til neste gang) og lukker oversikten. */
+async function lukkOversikt(side: Side) {
+  const nullstill = oversikt(side).getByRole('button', { name: 'Nullstill filtrene' })
+  if (await nullstill.count()) await nullstill.click()
+  await side.keyboard.press('Escape')
+  await innen(5_000, 'oversikten lukket', async () => (await side.getByRole('dialog').count()) === 0)
 }
 /** Bekrefter forhåndsvisningen og venter til vinduene er lukket. */
 async function bekreft(side: Side) {
@@ -430,6 +459,137 @@ try {
       await slettede(mobil).scrollIntoViewIfNeeded()
       await utenSidelengs(mobil, 'slettede på mobil')
       await bilde(mobil, 'ah7-slettede-mobil-morkt')
+      return `trykkflatene ${hoyder.map(Math.round).join(', ')} px`
+    } finally {
+      p.side = admin
+      await mobil.context().close()
+    }
+  })
+
+  await p.punkt('AH8 «Endringshistorikk» i kalenderen: aktivitetene i den samme lista, filtrene, og gjenoppretting fra historikken med kalenderens «Angre»', async () => {
+    // En ny endring av fagmøtet, så den nyeste hendelsen for det er kjent.
+    const for_ = raden(FAGMOTE)
+    endre(FAGMOTE, { ...UKENTLIG, fra: Number(for_.split('|')[0]), til: Number(for_.split('|')[1]), beskrivelse: 'Rom 5.' })
+    const endret = raden(FAGMOTE)
+    krev(endret.includes('Rom 5.'), `endringen ble ikke lagret: ${endret}`)
+    await apneOversikt(admin)
+    const rad = aktivitetsrader(admin, FAGMOTE).first()
+    await innen(10_000, 'fagmøtet i oversikten', () => rad.isVisible())
+    const tekst: string = (await rad.innerText()).replace(/\s+/g, ' ')
+    krev(/Aktivitet/.test(tekst) && /Endret/.test(tekst) && tekst.includes('Beskrivelse er endret.'), `raden for fagmøtet: ${tekst}`)
+    // Fagmøtet går seks tirsdager: endringen gjelder fra den første til den siste.
+    krev(tekst.includes(`Gjelder ${datospenn(TIR, addDays(TIR, 35), I_DAG)} `) && /Utført .+, av deg/.test(tekst), `datoene og hvem: ${tekst}`)
+    // Statusene står i den samme lista: kurset ga og tok statusen Borte.
+    const alle = await oversiktsrader(admin).count()
+    krev(alle > (await aktivitetsrader(admin).count()), 'oversikten har bare aktiviteter')
+    await bilde(admin, 'ah8-oversikt-med-aktiviteter')
+
+    // «Hva»: bare aktivitetene, og bare statusene de ga.
+    await filter(admin, 'Hva').selectOption({ label: 'Aktiviteter' })
+    await innen(5_000, 'bare aktivitetene', async () => (await oversiktsrader(admin).count()) === (await aktivitetsrader(admin).count()) && (await aktivitetsrader(admin).count()) > 0)
+    await bilde(admin, 'ah8-bare-aktiviteter')
+    await filter(admin, 'Hva').selectOption({ label: 'Statuser fra aktiviteter' })
+    await innen(5_000, 'statusene fra aktiviteter', async () => (await aktivitetsrader(admin).count()) === 0 && (await oversiktsrader(admin).count()) > 0)
+    await filter(admin, 'Hva').selectOption({ label: 'Aktiviteter' })
+    // «Endring»: kurset er det eneste som er slettet i sin helhet.
+    await filter(admin, 'Endring').selectOption({ label: 'Slettet' })
+    await innen(5_000, 'bare slettingene', async () => {
+      const titler: string[] = await aktivitetsrader(admin).locator('.kalenderhistorikk__tittel strong').allInnerTexts()
+      return titler.length > 0 && titler.every((t) => t === KURS)
+    })
+    await filter(admin, 'Endring').selectOption({ label: 'Alle endringer' })
+    // «Medarbeider»: aktivitetene hen er i målgruppen for. Kurset var bare for Alma og Jonas.
+    await filter(admin, 'Medarbeider').selectOption({ label: EMIL })
+    await innen(10_000, 'uten kurset for Emil', async () => (await aktivitetsrader(admin, KURS).count()) === 0 && (await aktivitetsrader(admin, FAGMOTE).count()) > 0)
+    await filter(admin, 'Medarbeider').selectOption({ label: ALMA })
+    await innen(10_000, 'med kurset for Alma', async () => (await aktivitetsrader(admin, KURS).count()) > 0 && (await aktivitetsrader(admin, FAGMOTE).count()) > 0)
+    await filter(admin, 'Medarbeider').selectOption({ label: 'Alle' })
+    // «Gjelder datoene»: til og med i dag er verken fagmøtet eller kurset med; onsdagen er kursets dag.
+    await oversikt(admin).getByLabel('Gjelder til og med').fill(I_DAG)
+    await innen(10_000, 'uten fagmøtet og kurset til og med i dag', async () => (await aktivitetsrader(admin, KURS).count()) === 0 && (await aktivitetsrader(admin, FAGMOTE).count()) === 0)
+    await oversikt(admin).getByLabel('Gjelder til og med').fill(ONS)
+    await oversikt(admin).getByLabel('Gjelder fra og med').fill(ONS)
+    await innen(10_000, 'kurset på onsdagen', async () => (await aktivitetsrader(admin, KURS).count()) > 0)
+    await oversikt(admin).getByRole('button', { name: 'Nullstill filtrene' }).click()
+    await innen(10_000, 'filtrene nullstilt', async () => (await oversiktsrader(admin).count()) === alle)
+
+    // Historikken for aktiviteten fra raden, og versjonen før endringen tilbake.
+    const forrige = await angreNavn(admin)
+    await aktivitetsrader(admin, FAGMOTE).first().getByRole('button', { name: `Vis historikk for aktiviteten ${FAGMOTE}` }).click()
+    await innen(10_000, 'historikken for fagmøtet', async () => (await radene(admin).count()) > 1)
+    krev(await oversikt(admin).isVisible(), 'oversikten ble lukket da historikken åpnet')
+    krev((await radene(admin).nth(0).locator('.kalenderhistorikk__endret').innerText()).includes('Beskrivelse er endret.'), 'den nyeste hendelsen er ikke endringen')
+    await bilde(admin, 'ah8-historikk-fra-oversikten')
+    await radene(admin).nth(1).locator('[data-gjenopprett-versjon]').first().click()
+    await innen(5_000, 'forhåndsvisningen', () => forhandsvisning(admin).isVisible())
+    await bekreft(admin)
+    krev(raden(FAGMOTE) === for_, `fagmøtet står ikke som før endringen: ${raden(FAGMOTE)}`)
+    // Begge vinduene er lukket, og gjenopprettingen er ett steg i kalenderens angreliste.
+    await innen(10_000, 'angrelista', async () => (await angreNavn(admin)).includes(`Gjenopprettet «${FAGMOTE}»`))
+    await bilde(admin, 'ah8-angre-i-kalenderen')
+    await angreEtter(admin, forrige)
+    await innen(10_000, 'angret', async () => raden(FAGMOTE) === endret)
+    return `${alle} endringer i oversikten; fagmøtet ${for_} ← ${endret}`
+  })
+
+  await p.punkt('AH9 tilgangen i oversikten: en vaktplanansvarlig ser bare endringene av aktivitetene hun eier', async () => {
+    await tilKalenderen(admin)
+    await visSomRolle(admin, 'planner', ALMA)
+    // Som henne («Vis som» gjelder også kallene): en egen aktivitet.
+    opprett({ tittel: VAKTMOTE, start: addDays(I_DAG, 1) })
+    await apneOversikt(admin)
+    await innen(10_000, 'vaktmøtet i oversikten', () => aktivitetsrader(admin, VAKTMOTE).first().isVisible())
+    const titler: string[] = await aktivitetsrader(admin).locator('.kalenderhistorikk__tittel strong').allInnerTexts()
+    krev(titler.every((t) => t === VAKTMOTE || t.startsWith(LUNSJ)), `en vaktplanansvarlig ser andres aktiviteter: ${titler.join(', ')}`)
+    krev((await oversiktsrader(admin).count()) > titler.length, 'statusene står ikke der for den vaktplanansvarlige')
+    await bilde(admin, 'ah9-vaktplanansvarlig')
+    await lukkOversikt(admin)
+    // Databasen: føringene hun får, er bare for aktivitetene hun eier, og loggen for fagmøtet avvises.
+    const tidsrom = json({ kl_fra: new Date(Date.now() - 7 * 86_400_000).toISOString(), kl_til: new Date(Date.now() + 60_000).toISOString() })
+    const rotter = somAdmin(`(select coalesce(string_agg(distinct x ->> 'rot', ','), '') from jsonb_array_elements(public.personal_aktivitetsendringer('${sandkasse}', ${tidsrom}) -> 'rader') x)`)
+      .split('\n')
+      .pop()!
+      .split(',')
+      .filter(Boolean)
+    const egne = lokalSql(s, `select coalesce(string_agg(distinct rot::text, ','), '') from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and (tittel = '${VAKTMOTE}' or tittel like '${LUNSJ}%')`).split(',')
+    krev(rotter.length > 0 && rotter.every((r) => egne.includes(r)), `føringene som henne gjelder ${rotter.join(', ')}; hun eier ${egne.join(', ')}`)
+    const fagmotet = lokalSql(s, `${QA_ROTTER} and tittel = '${FAGMOTE}'`)
+    const logg = kallutfall(`public.personal_aktivitetslogg('${sandkasse}', '${fagmotet}')`)
+    krev(['42501', 'P0002'].includes(logg), `loggen for fagmøtet som vaktplanansvarlig: ${logg}`)
+    await tilKalenderen(admin)
+    await avsluttVisSom(admin)
+    return `${titler.length} egne endringer i oversikten, ${rotter.length} aktivitet(er) fra databasen, loggen for fagmøtet ${logg}`
+  })
+
+  await p.punkt('AH10 oversikten med aktivitetene på en smal berøringsskjerm i mørkt tema: uten sidelengs rulling, store trykkflater', async () => {
+    const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    p.side = mobil
+    try {
+      await mobil.emulateMedia({ colorScheme: 'dark' })
+      await tilKalenderen(mobil, `#/personal/kalender/dag/${I_DAG}`)
+      const knapp = mobil.getByRole('button', { name: 'Endringshistorikk', exact: true })
+      await knapp.scrollIntoViewIfNeeded()
+      await knapp.tap()
+      await innen(15_000, 'oversikten', async () => (await oversiktsrader(mobil).count()) > 0)
+      await filter(mobil, 'Hva').selectOption({ label: 'Aktiviteter' })
+      await innen(5_000, 'aktivitetene', async () => (await aktivitetsrader(mobil).count()) > 0 && (await oversiktsrader(mobil).count()) === (await aktivitetsrader(mobil).count()))
+      await utenSidelengs(mobil, 'oversikten på mobil')
+      const b = await oversikt(mobil).locator('.modallag__panel').boundingBox()
+      krev(b && b.x >= 0 && b.x + b.width <= 390.5, `oversikten går utenfor skjermen (${JSON.stringify(b)})`)
+      const hoyder: number[] = await aktivitetsrader(mobil)
+        .getByRole('button', { name: /^Vis historikk/ })
+        .evaluateAll((l: HTMLElement[]) => l.map((el) => el.getBoundingClientRect().height))
+      krev(hoyder.length > 0 && hoyder.every((h) => h >= 44), `trykkflatene i oversikten: ${hoyder.map(Math.round).join(', ')}`)
+      await aktivitetsrader(mobil).first().scrollIntoViewIfNeeded()
+      await bilde(mobil, 'ah10-oversikt-mobil-morkt')
+      await aktivitetsrader(mobil, FAGMOTE).first().getByRole('button', { name: /^Vis historikk/ }).tap()
+      await innen(10_000, 'historikken', async () => (await radene(mobil).count()) > 0)
+      await utenSidelengs(mobil, 'historikken fra oversikten på mobil')
+      await bilde(mobil, 'ah10-historikk-fra-oversikten-mobil-morkt')
+      await historikk(mobil).getByRole('button', { name: /Lukk/ }).first().tap()
+      await innen(5_000, 'tilbake i oversikten', async () => (await historikk(mobil).count()) === 0 && (await oversikt(mobil).isVisible()))
+      krev((await filter(mobil, 'Hva').inputValue()) === 'aktivitet', 'filteret ble ikke stående')
+      await lukkOversikt(mobil)
       return `trykkflatene ${hoyder.map(Math.round).join(', ')} px`
     } finally {
       p.side = admin

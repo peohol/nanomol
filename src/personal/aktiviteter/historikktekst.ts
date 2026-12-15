@@ -14,18 +14,21 @@ import type { Aktivitetsinndata, Aktivitetsserie } from '@delt/personal/aktivite
 import { segmentetsFra } from '@delt/personal/aktiviteter'
 import {
   sammeBilde,
+  samletSpenn,
   statusFraBilde,
   type Aktivitetsbilde,
   type Aktivitetsgjenoppretting,
   type Aktivitetshendelse,
   type Aktivitetsloggrad,
   type Aktivitetsversjon,
+  type Datospenn,
   type Forekomstendring,
   type Forekomsttilstand,
 } from '@delt/personal/aktivitetshistorikk'
 import { addDays, formatRange } from '@delt/personal/dates'
 import { datospenn, kortDato, setning } from '@delt/personal/forlop'
 import { beskrivGjentakelse } from '@delt/personal/gjentakelse'
+import type { Oversiktsart } from '@delt/personal/historikk'
 import type { IsoDate, StaffCategory } from '@delt/personal/types'
 import { tidsrom } from '../historikk/historikktekst'
 import { flertall } from '../kalender/visning'
@@ -267,7 +270,8 @@ export function hendelsesverb(h: Aktivitetshendelse, versjoner: readonly Aktivit
   return 'endret'
 }
 
-const hvem = (rad: Pick<Aktivitetsloggrad, 'aktor'> | undefined, g: G): string =>
+/** Den som gjorde endringen: «deg», navnet, eller at kontoen er slettet. */
+export const hvem = (rad: Pick<Aktivitetsloggrad, 'aktor'> | undefined, g: G): string =>
   !rad?.aktor ? 'en slettet konto' : rad.aktor.id === g.meg ? 'deg' : (rad.aktor.navn ?? 'en ukjent konto')
 
 /** «Endret», «Gjort om»: hva hendelsen var, uten hvem. */
@@ -284,6 +288,25 @@ export function hendelsestid(h: Pick<Aktivitetshendelse, 'ledd'>, g: G): string 
   const forste = h.ledd[0]?.rad?.tid
   const siste = h.ledd[h.ledd.length - 1]?.rad?.tid
   return siste ? tidsrom(forste ?? siste, siste, g.tidssone) : ''
+}
+
+// --- Den samlede endringshistorikken ----------------------------------------------------------------
+
+/**
+ * Hva hendelsen er i den samlede endringshistorikken (filteret «opprettelser, endringer, slettinger og
+ * gjenopprettinger»): en gjenoppretting sier det selv, ellers avgjør det aktiviteten gikk fra og til.
+ */
+export function oversiktsart(verb: Aktivitetsverb, h: Pick<Aktivitetshendelse, 'foer' | 'etter'>): Oversiktsart {
+  if (verb === 'gjenopprettet' || verb === 'folger') return 'gjenopprettet'
+  if (!h.foer.bilde.length) return 'opprettet'
+  return h.etter.bilde.length ? 'endret' : 'slettet'
+}
+
+/** Datoene en endring gjelder: «12. jan.», «12.–14. jan.», og «fra 12. jan.» for en serie uten slutt. */
+export function gjelderdatoer(spenn: readonly Datospenn[], iDag: IsoDate): string | null {
+  const s = samletSpenn(spenn)
+  if (!s) return null
+  return s.til === null ? `fra ${kortDato(s.fra, iDag)}` : datospenn(s.fra, s.til, iDag)
 }
 
 // --- Forhåndsvisningen av en gjenoppretting -------------------------------------------------------

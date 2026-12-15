@@ -5,6 +5,7 @@
 import { createContext, useContext } from 'react'
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import type { IsoDate } from '@delt/personal/types'
+import type { Utfort } from '../angring'
 import type { Aktivitetsvalg } from '../Aktivitetsvindu'
 
 export interface Aktivitetsflate {
@@ -20,6 +21,13 @@ export interface Aktivitetsflate {
    * bare den i en serie, og kan angres. Avvises med databasens melding.
    */
   flytt: (f: Aktivitetsforekomst, start: IsoDate) => Promise<void>
+  /**
+   * En kommando utført i et vindu utenfor denne flaten (historikken for en aktivitet, åpnet fra kalenderens
+   * endringshistorikk, #957): den står i kalenderens angreliste som de andre.
+   */
+  utfort: Utfort
+  /** Aktivitetene er endret i et slikt vindu: det kalenderen viser, hentes på nytt. */
+  endret: () => void
 }
 
 export const Aktivitetskontekst = createContext<Aktivitetsflate | null>(null)

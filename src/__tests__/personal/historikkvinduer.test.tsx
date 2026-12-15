@@ -4,25 +4,32 @@
  * en enkel fake av kalenderkonteksten: inngangene («Vis historikk» i
  * statusboblen og «Endringshistorikk» blant filtrene) etter rollen,
  * historikken for én registrering, forhåndsvisningen av en gjenoppretting og
- * den samlede oversikten med filtrene.
+ * den samlede oversikten med filtrene, også endringene av de felles
+ * aktivitetene i den (#957 §4 og §8, docs/personal-aktiviteter.md §15).
  *
  * Historikken regnes av den ekte `@delt/personal/historikk` og planen av den
  * ekte `planleggPeriode`; bare kallene mot databasen og lagringen er byttet
- * ut. Gjenopprettingen mot databasen er prøvd i endringshistorikk.db.test.ts,
- * og hele veien i nettleseren i qa/personalendringshistorikk.ts. Bare
- * syntetiske medarbeidere (`fixtures.ts`).
+ * ut. Gjenopprettingen mot databasen er prøvd i endringshistorikk.db.test.ts
+ * og aktivitetshistorikk.db.test.ts, og hele veien i nettleseren i
+ * qa/personalendringshistorikk.ts og qa/personalaktivitetshistorikk.ts. Bare
+ * syntetiske medarbeidere (`fixtures.ts`, `aktivitetsbilder.ts`).
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import './hjelp'
+import { ADA, foring, KARI, rad as aktivitetsrad, SOSIALT } from './aktivitetsbilder'
 import { added, d, makeState } from './fixtures'
+import type { Aktivitetsendring } from '@delt/personal/aktivitetshistorikk'
 import { STATUS_IDS as S } from '@delt/personal/catalog'
 import type { Celletilstand, Historikkdata, Loggrad, Registreringsdata } from '@delt/personal/historikk'
 import { planleggPeriode, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import { glemBildet } from '../../oppdatering/bevaring'
+import type { Aktivitetsendringer } from '../../personal/aktiviteter/api'
+import type { Aktivitetsflate } from '../../personal/aktiviteter/kalender/flate'
+import type { Personalgrunnlag } from '../../personal/grunnlag'
 import type { Endringshistorikk, Historikksok } from '../../personal/historikk/api'
 
 /** Tirsdag 24. november 2026. Uka som prøves, er den neste: mandag 30. november til fredag 4. desember. */
@@ -49,6 +56,18 @@ const t = vi.hoisted(() => ({
   /** Periodeendringene (`personal-gjentakelser`) er på. */
   aktiv: true,
   kladdIder: new Set<string>(),
+  /** De felles aktivitetene (`personal-aktiviteter`) er på: kalenderen har flaten for dem. */
+  aktiviteter: false,
+  /** Søkene etter endringer av aktivitetene, og det loggen har: svaret er føringene i tidsrommet. */
+  aktivitetssok: [] as { klFra: string; klTil: string }[],
+  aktivitetslogg: { rader: [], revisjoner: {} } as import('../../personal/aktiviteter/api').Aktivitetsendringer,
+  /** Feilen lesingen av aktivitetene gir, når den ikke går. */
+  aktivitetsfeil: null as null | 'bortfalt' | 'feil',
+  /** Oppslagene av historikken for én aktivitet, og gjenopprettingene som er sendt. */
+  loggoppslag: [] as string[],
+  gjenopprettet: [] as { logg: number; foer: boolean; revisjon: number }[],
+  /** Dørklokkene som lytter. */
+  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
 }))
 
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
@@ -79,6 +98,34 @@ vi.mock('../../personal/historikk/api', async (original) => ({
     return Promise.resolve(t.sider.length > 1 ? t.sider.shift()! : t.sider[0]!)
   },
 }))
+vi.mock('../../personal/aktiviteter/api', async (original) => {
+  const ekte = await original<typeof import('../../personal/aktiviteter/api')>()
+  const { sammenlignKl } = await import('@delt/personal/historikk')
+  return {
+    ...ekte,
+    hentAktivitetsendringer: (_fagmiljo: string, klFra: string, klTil: string) => {
+      t.aktivitetssok.push({ klFra, klTil })
+      if (t.aktivitetsfeil) return Promise.reject(t.aktivitetsfeil === 'bortfalt' ? new ekte.AktivitetFinnesIkke('Finnes ikke.') : new Error('Nettverket svarer ikke.'))
+      return Promise.resolve({ ...t.aktivitetslogg, rader: t.aktivitetslogg.rader.filter((r) => sammenlignKl(r.tid, klFra) >= 0 && sammenlignKl(r.tid, klTil) < 0) })
+    },
+    hentLogg: (_fagmiljo: string, rot: string) => {
+      t.loggoppslag.push(rot)
+      return Promise.resolve(t.aktivitetslogg.rader.filter((r) => r.rot === rot))
+    },
+    gjenopprettAktivitetsversjon: (_fagmiljo: string, v: { logg: number; foer: boolean }, revisjon: number) => {
+      t.gjenopprettet.push({ logg: v.logg, foer: v.foer, revisjon })
+      return Promise.resolve({ serier: [], logg: 99 })
+    },
+  }
+})
+vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useProfil: () => ({ id: 'k-ola' }) }))
+vi.mock('../../personal/kalender/klokke', async (original) => ({
+  ...(await original<object>()),
+  abonnerKalender: (_fagmiljo: string, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+    t.klokker.add(valg)
+    return () => t.klokker.delete(valg)
+  },
+}))
 vi.mock('../../personal/kalender/Kladdlag', async (original) => {
   const ekte = await original<typeof import('../../personal/kalender/Kladdlag')>()
   return {
@@ -93,6 +140,7 @@ vi.mock('../../personal/kalender/Kladdlag', async (original) => {
 const { Kontekst } = (await import('../../personal/kalender/Kalenderdata')) as unknown as { Kontekst: React.Context<unknown> }
 const { PeriodeflytProvider } = await import('../../personal/perioder/Periodeflyt')
 const { HistorikkProvider, Historikkknapp, Endringshistorikkknapp, useHistorikk } = await import('../../personal/historikk/Historikkflyt')
+const { Aktivitetskontekst } = await import('../../personal/aktiviteter/kalender/flate')
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -116,6 +164,14 @@ beforeEach(() => {
   t.svar = []
   t.aktiv = true
   t.kladdIder = new Set()
+  t.aktiviteter = false
+  t.aktivitetssok = []
+  t.aktivitetslogg = { rader: [], revisjoner: {} }
+  t.aktivitetsfeil = null
+  t.loggoppslag = []
+  t.gjenopprettet = []
+  t.klokker.clear()
+  flate = { paDag: () => [], apne: vi.fn(), visDag: vi.fn(), vis: vi.fn(), flytt: vi.fn(() => Promise.resolve()), utfort: vi.fn(), endret: vi.fn() }
 })
 afterEach(() => {
   cleanup()
@@ -173,20 +229,33 @@ function Fanger() {
 }
 let klokke = 0
 let settKlokke: (n: number) => void = () => {}
+/** Aktivitetene i kalenderen, med spioner for det historikken ber den om; bare med funksjonen. */
+let flate: Aktivitetsflate
 function Fake({ role, meg, children }: { role: Role; meg: string | null; children: ReactNode }) {
   const [endringsklokke, sett] = React.useState(klokke)
   settKlokke = sett
   const verdi = { state: t.state, role, today: I_DAG, meg, fagmiljo: 'test', endringsklokke, notify: () => {} }
-  return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
+  return (
+    <Kontekst.Provider value={verdi}>
+      <Aktivitetskontekst.Provider value={t.aktiviteter ? flate : null}>{children}</Aktivitetskontekst.Provider>
+    </Kontekst.Provider>
+  )
 }
 const React = await import('react')
+
+/** Grunnlaget for fagmiljøet, med de samme medarbeiderne som kalenderen: stillingen avgjør hvem en aktivitet for utvalgte stillinger gjelder. */
+function grunnlag(): Personalgrunnlag {
+  const { people, categories } = makeState()
+  const medarbeidere = people.map((p) => ({ id: p.id, navn: p.name, stilling: p.categoryId, aktiv_fra: '2026-01-01', perioder: [{ fra: '2026-01-01', til: null }] }))
+  return { rolle: 'planner', svar: { rolle: 'planner', i_dag: I_DAG, regelsett: [], kategorier: categories, medarbeidere } }
+}
 
 function vis({ role = 'planner', meg = 'f2', entry }: { role?: Role; meg?: string | null; entry?: CalendarEntry | undefined } = {}) {
   const onLukk = vi.fn()
   render(
     <Fake role={role} meg={meg}>
       <PeriodeflytProvider>
-        <HistorikkProvider>
+        <HistorikkProvider grunnlag={grunnlag()}>
           <Fanger />
           <Endringshistorikkknapp />
           <Historikkknapp personId="f1" dato={TIR} entry={entry} onLukk={onLukk} />
@@ -600,7 +669,8 @@ describe('den samlede endringshistorikken (#957 §4)', () => {
     expect(within(o).getByRole('status').textContent).toBe('2 endringer, hentet tilbake til 23. nov. 2026, 10:05')
     await userEvent.click(within(o).getByRole('button', { name: 'Vis eldre endringer' }))
     await ferdig()
-    expect(t.sok.at(-1)).toEqual({ kl_fra: '2026-11-17T23:00:00.000Z', kl_til: new Date(kl('09:05:00')).toISOString() })
+    // Grensen gis videre som databasen ga den.
+    expect(t.sok.at(-1)).toEqual({ kl_fra: '2026-11-17T23:00:00.000Z', kl_til: kl('09:05:00') })
     expect(linjer()).toHaveLength(4)
     expect(within(o).queryByRole('button', { name: 'Vis eldre endringer' })).toBeNull()
 
@@ -626,5 +696,201 @@ describe('den samlede endringshistorikken (#957 §4)', () => {
     await userEvent.click(within(vindu('Historikk')).getByRole('button', { name: 'Tilbake til endringshistorikken' }))
     expect(screen.queryByRole('dialog', { name: 'Historikk' })).toBeNull()
     expect((within(vindu('Endringshistorikk')).getByRole('combobox', { name: 'Endring' }) as HTMLSelectElement).value).toBe('gjenopprettet')
+  })
+
+  describe('med de felles aktivitetene (#957 §4 og §8)', () => {
+    const KARI_F1 = { ...KARI, medarbeider: 'f1' }
+    const OLA = { id: 'k-ola', navn: 'Ola Testmann', medarbeider: 'f2' }
+    const FAGMOTE = [aktivitetsrad()]
+    const FAGRAD = [aktivitetsrad({ tittel: 'Fagråd' })]
+    /** Tre dager fra fredagen, bare for overlegene, eid av en lokal administrator som ikke er medarbeider. */
+    const JULEBORD = [
+      aktivitetsrad({ id: 's9', rot: 'r2', kategori: SOSIALT, tittel: 'Julebord', regel: null, start: FRE, dager: 3, malgruppe: { type: 'stillinger', stillinger: ['overlege'] }, eier: { id: ADA.id }, opprettet_av: { id: ADA.id } }),
+    ]
+    const endring = (rot: string, ...a: Parameters<typeof foring>): Aktivitetsendring => ({ ...foring(...a), rot })
+    /** Kari opprettet fagmøtet, Ada julebordet, og den innloggede (Ola) ga fagmøtet et nytt navn. */
+    const logg = (): Aktivitetsendringer => ({
+      rader: [
+        endring('r1', kl('08:30:00'), [], FAGMOTE, { aktor: KARI_F1 }),
+        endring('r2', kl('09:30:00'), [], JULEBORD, { aktor: ADA }),
+        endring('r1', kl('10:30:00'), FAGMOTE, FAGRAD, { aktor: OLA }),
+      ],
+      revisjoner: { r1: 7, r2: 2 },
+    })
+    const UKA = { klFra: '2026-11-17T23:00:00.000Z', klTil: '2026-11-24T23:00:00.000Z' }
+    async function apneMed(aktiviteter = logg()) {
+      t.aktiviteter = true
+      t.aktivitetslogg = aktiviteter
+      t.sider = [blandet()]
+      await apne()
+      return vindu('Endringshistorikk')
+    }
+    const velg = (o: HTMLElement, filter: string, valg: string) => userEvent.selectOptions(within(o).getByRole('combobox', { name: filter }), valg)
+    const valgene = (o: HTMLElement, filter: string) => [...(within(o).getByRole('combobox', { name: filter }) as HTMLSelectElement).options].map((x) => x.textContent)
+    /** Aktivitetene i lista, med navnet de har i raden. */
+    const aktiviteter = () => [...vindu('Endringshistorikk').querySelectorAll('.kalenderhistorikk__liste > [data-aktivitet] strong')].map((e) => e.textContent)
+    /** Dørklokken ringer for aktivitetene, og ringingene samles før det hentes. */
+    const ring = () =>
+      act(async () => {
+        for (const k of t.klokker) k.vedRinging(null, { slag: 'aktiviteter' })
+        await new Promise((r) => setTimeout(r, 300))
+      })
+
+    it('står i den samme lista som statusene, etter når endringen ble gjort, med hva som ble endret, datoene det gjelder og hvem', async () => {
+      const o = await apneMed()
+      // Hentet for det samme tidsrommet som statusene, uten noe før vinduet åpnes.
+      expect(t.aktivitetssok).toEqual([UKA])
+      expect(within(o).getByRole('status').textContent).toBe('7 endringer')
+      const l = linjer()
+      expect(l[0]).toBe('FagrådAktivitetEndretTittel: «Fagmøte» → «Fagråd».Gjelder fra 4. jan. 2027Vis historikkUtført 23. nov. 2026, 11:30, av deg')
+      expect(l[1]).toMatch(/^Per HansenOpprettet/)
+      expect(l[2]).toMatch(/^JulebordAktivitetOpprettet.+Gjelder 4\.–6\. des\.Vis historikkUtført 23\. nov\. 2026, 10:30, av Ada Admin$/)
+      expect(l[3]).toMatch(/^Kari PrøvesenGjenopprettet/)
+      expect(l[4]).toMatch(/^Kari PrøvesenSlettet/)
+      expect(l[5]).toMatch(/^FagmøteAktivitetOpprettet.+Gjelder fra 4\. jan\. 2027Vis historikkUtført 23\. nov\. 2026, 09:30, av Kari Prøvesen$/)
+      expect(l[6]).toMatch(/^Kari PrøvesenOpprettet/)
+      // Endres en aktivitet mens vinduet står åpent, hentes lista på nytt.
+      await ring()
+      expect(t.aktivitetssok).toEqual([UKA, UKA])
+      expect(t.sok).toHaveLength(2)
+    })
+
+    it('følger de samme filtrene: hva, endring, hvem som gjorde den, medarbeideren i målgruppen og datoene den gjelder', async () => {
+      const o = await apneMed()
+      expect(valgene(o, 'Hva')).toEqual(['Statuser, vakter og aktiviteter', 'Statuser', 'Vakter', 'Aktiviteter', 'Statuser fra aktiviteter'])
+      await velg(o, 'Hva', 'Statuser')
+      expect(aktiviteter()).toEqual([])
+      expect(linjer()).toHaveLength(4)
+      await velg(o, 'Hva', 'Aktiviteter')
+      expect(aktiviteter()).toEqual(['Fagråd', 'Julebord', 'Fagmøte'])
+      expect(within(o).getByRole('status').textContent).toBe('3 endringer (7 uten filtrene her)')
+
+      await velg(o, 'Endring', 'Opprettet')
+      expect(aktiviteter()).toEqual(['Julebord', 'Fagmøte'])
+      await velg(o, 'Endring', 'Endret')
+      expect(aktiviteter()).toEqual(['Fagråd'])
+      await velg(o, 'Endring', 'Alle endringer')
+
+      // Den samme personen i «Utført av», enten hen endret en status eller en aktivitet.
+      expect(valgene(o, 'Utført av')).toEqual(['Alle', 'Ada Admin', 'Kari Prøvesen', 'Ola Testmann', 'Automatisk'])
+      await velg(o, 'Utført av', 'Kari Prøvesen')
+      expect(aktiviteter()).toEqual(['Fagmøte'])
+      await velg(o, 'Hva', 'Statuser, vakter og aktiviteter')
+      expect(linjer()).toHaveLength(2)
+      await velg(o, 'Utført av', 'Ada Admin')
+      expect(linjer()).toHaveLength(1)
+      await velg(o, 'Utført av', 'Automatisk')
+      expect(linjer()).toHaveLength(0)
+      await velg(o, 'Utført av', 'Alle')
+      await velg(o, 'Hva', 'Aktiviteter')
+
+      // Medarbeideren: aktivitetene hen er i målgruppen for. Per er LIS, Ola overlege; julebordet er for overlegene.
+      await velg(o, 'Medarbeider', 'Per Hansen')
+      await ferdig()
+      expect(aktiviteter()).toEqual(['Fagråd', 'Fagmøte'])
+      await velg(o, 'Medarbeider', 'Ola Testmann')
+      await ferdig()
+      expect(aktiviteter()).toEqual(['Fagråd', 'Julebord', 'Fagmøte'])
+      await velg(o, 'Medarbeider', 'Alle')
+      await ferdig()
+
+      // Datoene endringen gjelder: julebordet 4.–6. desember, fagmøtet hver mandag fra 4. januar og uten slutt.
+      fireEvent.change(within(o).getByLabelText('Gjelder fra og med'), { target: { value: '2026-12-05' } })
+      fireEvent.change(within(o).getByLabelText('Gjelder til og med'), { target: { value: '2026-12-05' } })
+      await ferdig()
+      expect(aktiviteter()).toEqual(['Julebord'])
+      fireEvent.change(within(o).getByLabelText('Gjelder til og med'), { target: { value: '' } })
+      fireEvent.change(within(o).getByLabelText('Gjelder fra og med'), { target: { value: '2027-06-01' } })
+      await ferdig()
+      expect(aktiviteter()).toEqual(['Fagråd', 'Fagmøte'])
+      // Søket etter aktivitetene er bare tidsrommet endringene ble gjort i; resten filtreres i det som er hentet.
+      expect(new Set(t.aktivitetssok.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify(UKA)]))
+    })
+
+    it('uten aktivitetene i fagmiljøet hentes de ikke, og de er ikke et valg; nektes lesingen, vises statusene som før', async () => {
+      t.sider = [blandet()]
+      t.aktivitetslogg = logg()
+      await apne()
+      expect(t.aktivitetssok).toEqual([])
+      expect(valgene(vindu('Endringshistorikk'), 'Hva')).toEqual(['Statuser, vakter og aktiviteter', 'Statuser', 'Vakter', 'Statuser fra aktiviteter'])
+      expect(linjer()).toHaveLength(4)
+      cleanup()
+
+      // Aktivitetene er slått av eller medlemskapet er borte mens kalenderen står åpen: ingen aktiviteter, ingen feil.
+      t.aktivitetsfeil = 'bortfalt'
+      const o = await apneMed()
+      expect(t.aktivitetssok).toHaveLength(1)
+      expect(within(o).queryByRole('alert')).toBeNull()
+      expect(linjer()).toHaveLength(4)
+      cleanup()
+
+      // En annen feil skjules ikke: lista ville vært ufullstendig uten at det syntes.
+      t.aktivitetsfeil = 'feil'
+      expect(tekst(within(await apneMed()).getByRole('alert'))).toBe('Endringshistorikken kunne ikke hentes. Nettverket svarer ikke.Prøv igjen')
+      t.aktivitetsfeil = null
+      await userEvent.click(within(vindu('Endringshistorikk')).getByRole('button', { name: 'Prøv igjen' }))
+      await ferdig()
+      expect(linjer()).toHaveLength(7)
+    })
+
+    it('åpner historikken for aktiviteten fra en rad; en gjenoppretting derfra står i kalenderens angreliste og lukker begge vinduene', async () => {
+      const o = await apneMed()
+      await velg(o, 'Hva', 'Aktiviteter')
+      await userEvent.click(within(o).getByRole('button', { name: 'Vis historikk for aktiviteten Fagråd' }))
+      const historikk = await screen.findByRole('dialog', { name: /^Historikk/ })
+      expect(t.loggoppslag).toEqual(['r1'])
+      const [naa, opprettet] = [...historikk.querySelectorAll<HTMLElement>('.kalenderhistorikk__liste > li')] as [HTMLElement, HTMLElement]
+      expect(within(naa).getByText('Slik den står nå')).toBeTruthy()
+      expect(within(naa).getByText('Endret av deg')).toBeTruthy()
+      expect(within(opprettet).getByText('Opprettet av Kari Prøvesen')).toBeTruthy()
+      // Oversikten står under med filtrene i behold.
+      expect((within(vindu('Endringshistorikk')).getByRole('combobox', { name: 'Hva' }) as HTMLSelectElement).value).toBe('aktivitet')
+
+      await userEvent.click(within(opprettet).getByRole('button', { name: /^Gjenopprett Fagmøte slik/ }))
+      const forhandsvisning = await screen.findByRole('dialog', { name: 'Gjenopprett aktiviteten?' })
+      expect(within(forhandsvisning).getByText('Tittel: «Fagråd» → «Fagmøte».')).toBeTruthy()
+      await userEvent.click(within(forhandsvisning).getByRole('button', { name: 'Gjenopprett' }))
+      await ferdig()
+      // Med revisjonen aktiviteten har nå, så databasen avviser gjenopprettingen om den er endret imens.
+      expect(t.gjenopprettet).toEqual([{ logg: t.aktivitetslogg.rader[0]!.id, foer: false, revisjon: 7 }])
+      expect(flate.utfort).toHaveBeenCalledWith({ serier: [], logg: 99 }, 'Gjenopprettet «Fagmøte»', 'Fagmøte er gjenopprettet.')
+      expect(flate.endret).toHaveBeenCalledTimes(1)
+      // Kalenderen viser resultatet med meldingen og «Angre»: ingen vinduer står igjen.
+      expect(screen.queryByRole('dialog')).toBeNull()
+      // Oversikten åpner uten historikken neste gang.
+      await userEvent.click(screen.getByRole('button', { name: 'Endringshistorikk' }))
+      await ferdig()
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    })
+
+    it('gir grensen for en side videre som databasen ga den, med mikrosekundene, og holder hvert kall innenfor 92 døgn', async () => {
+      const [a, , , e] = blandet().rader as [Loggrad, Loggrad, Loggrad, Loggrad]
+      // Siden med statuser er kuttet her. To aktiviteter ble opprettet i det samme millisekundet: én før grensen, én på den.
+      const neste = '2026-11-01T10:00:00.123456+00:00'
+      const enkel = (rot: string, tittel: string, tid: string) => endring(rot, tid, [], [aktivitetsrad({ id: `s-${rot}`, rot, tittel, regel: null })], { aktor: ADA })
+      const o = await apneMed({
+        rader: [enkel('r3', 'Rett før grensen', '2026-11-01T10:00:00.1234+00:00'), enkel('r4', 'På grensen', neste), enkel('r5', 'Etter grensen', kl('12:00:00'))],
+        revisjoner: { r3: 1, r4: 1, r5: 1 },
+      })
+      t.sok = []
+      t.aktivitetssok = []
+      t.sider = [side([e], { neste }), side([a])]
+      fireEvent.change(within(o).getByLabelText('Utført fra og med'), { target: { value: '2025-11-24' } })
+      await ferdig()
+      expect(t.sok).toEqual([{ kl_fra: '2026-08-24T23:00:00.000Z', kl_til: '2026-11-24T23:00:00.000Z' }])
+      // Aktivitetene vises bare så langt tilbake som statusene er hentet.
+      expect(aktiviteter()).toEqual(['Etter grensen', 'På grensen'])
+      expect(within(o).getByRole('status').textContent).toBe('3 endringer, hentet tilbake til 1. nov. 2026, 11:00')
+
+      await userEvent.click(within(o).getByRole('button', { name: 'Vis eldre endringer' }))
+      await ferdig()
+      // Den neste siden går til nøyaktig grensen, og begynner 92 døgn før millisekundet etter den.
+      const side2 = { kl_fra: '2026-08-01T10:00:00.124Z', kl_til: neste }
+      expect(t.sok.at(-1)).toEqual(side2)
+      expect(t.aktivitetssok.at(-1)).toEqual({ klFra: side2.kl_fra, klTil: neste })
+      expect(aktiviteter()).toEqual(['Etter grensen', 'På grensen', 'Rett før grensen'])
+      expect(linjer()).toHaveLength(5)
+      for (const x of t.sok) expect(Date.parse(x.kl_til) - Date.parse(x.kl_fra)).toBeLessThanOrEqual(92 * 86_400_000)
+    })
   })
 })

@@ -12,31 +12,40 @@
  *   av eier, og aldri en versjon der aktiviteten ikke fantes;
  * - tekstene: aktiviteten slik den sto, hva en hendelse endret, hvem og når,
  *   valgene og konsekvensene i forhåndsvisningen, med et tak på antallet
- *   forekomster som nevnes.
+ *   forekomster som nevnes;
+ * - den samlede oversikten (#957 del 3): hendelsene for flere aktiviteter i
+ *   ett tidsrom, og datoene og målgruppene hver endring gjelder, som filtrene
+ *   i «Endringshistorikk» bruker.
  *
  * Fasiten er skrevet for hånd. Bare syntetiske navn. Databasen prøves i
  * `aktivitetshistorikk.db.test.ts`, vinduene i `aktivitetsfane.test.tsx`.
  */
-import type { Aktivitetsserie, Aktivitetsunntak } from '@delt/personal/aktiviteter'
+import type { Aktivitetsserie } from '@delt/personal/aktiviteter'
 import {
   aktivitetsgjenoppretting,
   aktivitetshendelser,
+  aktivitetsoversikt,
   aktivitetsversjoner,
+  endringsomrade,
   forekomstendringer,
+  gjelderMedarbeider,
+  iTidsrommet,
   sammeBilde,
+  samletSpenn,
   statusFraBilde,
   ulikeRader,
-  type Aktivitetsbilde,
-  type Aktivitetsloggrad,
+  type Aktivitetsendring,
 } from '@delt/personal/aktivitetshistorikk'
 import { addDays } from '@delt/personal/dates'
 import { describe, expect, it } from 'vitest'
+import { ADA, foring, KARI, MOTE, rad, SOSIALT, START, UKENTLIG, unntak } from './aktivitetsbilder'
 import {
   bildetekst,
   EIERSKAP_ENDRET,
   endringslinjer,
   FANTES_IKKE,
   gjeldendeRad,
+  gjelderdatoer,
   gjenopprettingslinjer,
   gjenopprettingsmelding,
   gjenopprettingstittel,
@@ -46,65 +55,10 @@ import {
   hendelsesverb,
   konsekvenslinjer,
   MAKS_FOREKOMSTER,
+  oversiktsart,
   valgtekst,
   type Aktivitetstekstgrunnlag,
 } from '../../personal/aktiviteter/historikktekst'
-
-const KARI = { id: 'k-kari', navn: 'Kari Prøvesen' }
-const ADA = { id: 'k-ada', navn: 'Ada Admin' }
-const MOTE = { nokkel: 'mote', navn: 'Møter', ikon: 'kaffe', aktiv: true }
-const SOSIALT = { nokkel: 'sosialt', navn: 'Sosialt', ikon: 'fest', aktiv: true }
-/** Mandag 4. januar 2027, og hver mandag etter. */
-const START = '2027-01-04'
-const UKENTLIG = { frekvens: 'uke', intervall: 1, ukedager: [1], slutt: { type: 'aldri' } } as Aktivitetsserie['regel']
-
-const rad = (a: Partial<Aktivitetsserie> = {}): Aktivitetsserie => ({
-  id: 's1',
-  rot: 'r1',
-  revisjon: 1,
-  omfang: { type: 'fagmiljo', id: 'q', navn: 'Fagmiljø Q' } as Aktivitetsserie['omfang'],
-  kategori: MOTE,
-  tittel: 'Fagmøte',
-  beskrivelse: null,
-  start: START,
-  gyldig_fra: null,
-  slutt: null,
-  dager: 1,
-  fra: 9 * 60,
-  til: 10 * 60,
-  regel: UKENTLIG,
-  malgruppe: { type: 'alle' },
-  eier: { id: KARI.id },
-  opprettet_av: { id: KARI.id },
-  opprettet_kl: '2026-12-01T08:00:00Z',
-  endret_kl: '2026-12-01T08:00:00Z',
-  unntak: [],
-  opprinnelig: null,
-  ...a,
-})
-/** Et unntak som databasen har det: en forekomst som er endret for seg, har hele innholdet sitt (her som raden, om ikke annet er sagt). */
-const unntak = (dato: string, art: Aktivitetsunntak['art'], a: Partial<Aktivitetsunntak> = {}): Aktivitetsunntak => ({
-  dato,
-  art,
-  ...(art === 'endret'
-    ? { ny_dato: dato, dager: 1, fra: 9 * 60, til: 10 * 60, kategori: MOTE, tittel: 'Fagmøte', beskrivelse: null, malgruppe: { type: 'alle' as const } }
-    : { ny_dato: null, dager: null, fra: null, til: null, kategori: null, tittel: null, beskrivelse: null, malgruppe: null }),
-  ...a,
-})
-
-let lopenr = 0
-/** En føring: `tid` er minutter og sekunder etter kl. 08 den 8. januar 2027 (UTC). */
-const foring = (tid: string, foer: Aktivitetsbilde | null, etter: Aktivitetsbilde | null, a: Partial<Aktivitetsloggrad> = {}): Aktivitetsloggrad => ({
-  id: (lopenr += 1),
-  tid: `2027-01-08T08:${tid}Z`,
-  handling: !foer?.length ? 'opprettet' : !etter?.length ? 'slettet' : 'endret',
-  omfang: 'hele',
-  dato: START,
-  aktor: KARI,
-  foer,
-  etter,
-  ...a,
-})
 
 const g = (a: Partial<Aktivitetstekstgrunnlag> = {}): Aktivitetstekstgrunnlag => ({
   iDag: '2027-01-08',
@@ -189,6 +143,19 @@ describe('hva som kan gjenopprettes (#957 §7 og §8)', () => {
     expect(forekomstendringer([rad({ unntak: [flyttet] })], A)).toEqual([{ serie: 's1', dato: '2027-01-18', da: 'endret', naa: 'folger', unntak: flyttet }])
     // En enkelt aktivitet har ingen forekomster å sette tilbake hver for seg.
     expect(forekomstendringer([rad({ regel: null })], [rad({ regel: null, tittel: 'Annet' })])).toEqual([])
+  })
+
+  it('tilbyr ikke en forekomst fra en versjon der regelen ikke hadde datoen', () => {
+    // Serien gikk hver mandag; nå går den hver tirsdag, og tirsdag 12. januar er slettet.
+    const tirsdager = { ...UKENTLIG!, ukedager: [2] } as Aktivitetsserie['regel']
+    const naa = [rad({ start: '2027-01-05', regel: tirsdager, unntak: [unntak('2027-01-12', 'slettet')] })]
+    // Mandagsserien hadde ingen forekomst 12. januar: det er ingenting å sette den tilbake til.
+    expect(forekomstendringer(A, naa)).toEqual([])
+    expect(aktivitetsgjenoppretting(A, naa)).toMatchObject({ hele: true, forekomster: [] })
+    // Heller ikke den andre veien: mandag 11. januar var slettet da, men er ingen forekomst nå.
+    expect(forekomstendringer(slettet, [rad({ start: '2027-01-05', regel: tirsdager })])).toEqual([])
+    // Med den samme regelen begge steder tilbys forekomsten som før.
+    expect(forekomstendringer([rad({ start: '2027-01-05', regel: tirsdager })], naa)).toEqual([{ serie: 's1', dato: '2027-01-12', da: 'folger', naa: 'slettet' }])
   })
 
   it('spør ikke om omfanget når én forekomst er det eneste som skiller', () => {
@@ -389,5 +356,112 @@ describe('tekstene i forhåndsvisningen', () => {
     expect(konsekvenslinjer(forekomst, medStatus, medStatus, g())).toEqual(['Statusen aktiviteten gir, følger forekomsten. En egen status, og «Slå av for meg», står som de er.'])
     expect(konsekvenslinjer(forekomst, A, A, g())).toEqual([])
     expect(EIERSKAP_ENDRET).toContain('endrer aldri eierskapet')
+  })
+})
+
+describe('den samlede oversikten (#957 §4)', () => {
+  const alle = { type: 'alle' as const }
+  const bareM1 = { type: 'personer' as const, personer: ['m1'] }
+  const flyttet = unntak('2027-01-18', 'endret', { ny_dato: '2027-01-19', dager: 2, malgruppe: bareM1 })
+  const JULEBORD = [rad({ id: 's9', rot: 'r2', kategori: SOSIALT, tittel: 'Julebord', regel: null, start: '2027-02-05', dager: 3, malgruppe: { type: 'stillinger', stillinger: ['lis'] } })]
+
+  it('sier hvilke datoer og målgrupper en endring gjelder: forekomstene når bare de er endret, ellers hele raden før og etter', () => {
+    // Tittelen på en serie uten slutt: hele serien, slik den var og slik den ble.
+    expect(endringsomrade(A, B)).toEqual({ spenn: [{ fra: START, til: null }, { fra: START, til: null }], malgrupper: [alle, alle] })
+    // Bare én forekomst er slettet: den dagen.
+    const dag = { fra: '2027-01-11', til: '2027-01-11' }
+    expect(endringsomrade(A, [rad({ unntak: [unntak('2027-01-11', 'slettet')] })])).toEqual({ spenn: [dag, dag], malgrupper: [alle, alle] })
+    // En forekomst flyttet og gitt til én person: der den sto, og de to dagene den står nå, med begge målgruppene.
+    expect(endringsomrade(A, [rad({ unntak: [flyttet] })])).toEqual({
+      spenn: [
+        { fra: '2027-01-18', til: '2027-01-18' },
+        { fra: '2027-01-18', til: '2027-01-18' },
+        { fra: '2027-01-19', til: '2027-01-20' },
+      ],
+      malgrupper: [alle, bareM1],
+    })
+    // En enkelt aktivitet over tre dager som kom til, og en serie med slutt som ble slettet.
+    expect(endringsomrade([], JULEBORD)).toEqual({ spenn: [{ fra: '2027-02-05', til: '2027-02-07' }], malgrupper: [JULEBORD[0]!.malgruppe] })
+    expect(endringsomrade([rad({ slutt: '2027-02-22', dager: 2 })], []).spenn).toEqual([{ fra: START, til: '2027-02-23' }])
+    // En serie som slutter etter et antall, gjelder til den siste forekomsten; en del som er kuttet, til den siste før kuttet.
+    const seksGanger = { ...UKENTLIG!, slutt: { type: 'antall', antall: 6 } } as Aktivitetsserie['regel']
+    expect(endringsomrade([], [rad({ regel: seksGanger })]).spenn).toEqual([{ fra: START, til: '2027-02-08' }])
+    expect(endringsomrade([], [rad({ slutt: '2027-01-17' })]).spenn).toEqual([{ fra: START, til: '2027-01-11' }])
+    // En forekomst endret for seg og tittelen endret samtidig: hele raden, og dit forekomsten er flyttet.
+    expect(samletSpenn(endringsomrade([rad({ slutt: '2027-01-11' })], [rad({ slutt: '2027-01-11', tittel: 'Fagråd', unntak: [flyttet] })]).spenn)).toEqual({ fra: START, til: '2027-01-20' })
+    expect(endringsomrade(A, A)).toEqual({ spenn: [], malgrupper: [] })
+  })
+
+  it('filtrerer på datoene endringen gjelder og på medarbeideren i målgruppen', () => {
+    const dag = [{ fra: '2027-01-11', til: '2027-01-11' }]
+    expect(iTidsrommet(dag, '2027-01-01', '2027-01-10')).toBe(false)
+    expect(iTidsrommet(dag, '2027-01-11', '2027-01-11')).toBe(true)
+    expect(iTidsrommet(dag, null, '2027-01-10')).toBe(false)
+    expect(iTidsrommet(dag, '2027-01-12', null)).toBe(false)
+    expect(iTidsrommet(dag)).toBe(true)
+    // En serie uten slutt gjelder alle datoer fra den begynner.
+    const apen = [{ fra: START, til: null }]
+    expect(iTidsrommet(apen, '2030-01-01', '2030-12-31')).toBe(true)
+    expect(iTidsrommet(apen, null, '2027-01-03')).toBe(false)
+    expect(samletSpenn([...dag, ...apen])).toEqual({ fra: START, til: null })
+    expect(samletSpenn([])).toBeNull()
+
+    expect(gjelderMedarbeider({ malgrupper: [alle] }, 'm2', null)).toBe(true)
+    expect(gjelderMedarbeider({ malgrupper: [bareM1] }, 'm2', 'lis')).toBe(false)
+    expect(gjelderMedarbeider({ malgrupper: [alle, bareM1] }, 'm1', null)).toBe(true)
+    // Utvalgte stillinger gjelder medarbeideren gjennom stillingen hen har.
+    expect(gjelderMedarbeider({ malgrupper: JULEBORD.map((s) => s.malgruppe) }, 'm2', 'lis')).toBe(true)
+    expect(gjelderMedarbeider({ malgrupper: JULEBORD.map((s) => s.malgruppe) }, 'm2', 'overlege')).toBe(false)
+    expect(gjelderMedarbeider({ malgrupper: JULEBORD.map((s) => s.malgruppe) }, 'm2', null)).toBe(false)
+    expect(gjelderMedarbeider({ malgrupper: [] }, 'm1', 'lis')).toBe(false)
+  })
+
+  it('gir hendelsene for alle aktivitetene nyest først, slår sammen som historikken for én, og teller en føring én gang', () => {
+    const endring = (rot: string, ...a: Parameters<typeof foring>): Aktivitetsendring => ({ ...foring(...a), rot })
+    const ANNET = [{ ...JULEBORD[0]!, tittel: 'Julelunsj' }]
+    const l = [
+      endring('r1', '00:00', [], A),
+      endring('r2', '01:00', [], JULEBORD, { aktor: ADA }),
+      // Kari endrer tittelen og klokkeslettet rett etter hverandre: én hendelse.
+      endring('r1', '05:00', A, B),
+      endring('r1', '05:30', B, C),
+      // Ada endrer og setter tilbake: hendelsen ender der den begynte og er ikke med.
+      endring('r2', '20:00', JULEBORD, ANNET, { aktor: ADA }),
+      endring('r2', '20:40', ANNET, JULEBORD, { aktor: ADA }),
+      endring('r2', '30:00', JULEBORD, [], { aktor: ADA }),
+    ]
+    // To sider av det samme søket kan ha den samme føringen.
+    const o = aktivitetsoversikt([...l, l[2]!, l[6]!])
+    expect(o.map((x) => [x.rot, x.forsteKl.slice(14, 19), x.kl.slice(14, 19), x.hendelse.ledd.length, oversiktsart(hendelsesverb(x.hendelse, x.versjoner), x.hendelse)])).toEqual([
+      ['r2', '30:00', '30:00', 1, 'slettet'],
+      ['r1', '05:00', '05:30', 2, 'endret'],
+      ['r2', '01:00', '01:00', 1, 'opprettet'],
+      ['r1', '00:00', '00:00', 1, 'opprettet'],
+    ])
+    expect(o[1]!.nokkel).toBe(`aktivitet|r1|${l[2]!.id}`)
+    // Hendelsen bærer aktiviteten før og etter, og det den gjelder.
+    expect([o[1]!.hendelse.foer.bilde, o[1]!.hendelse.etter.bilde]).toEqual([A, C])
+    expect(gjelderdatoer(o[1]!.omrade.spenn, g().iDag)).toBe('fra 4. jan.')
+    expect(gjelderdatoer(o[0]!.omrade.spenn, g().iDag)).toBe('5.–7. feb.')
+    expect(aktivitetsoversikt([])).toEqual([])
+  })
+
+  it('kaller en gjenoppretting en gjenoppretting, også når en forekomst settes tilbake i serien', () => {
+    const slettet = [rad({ unntak: [unntak('2027-01-11', 'slettet')] })]
+    const art = (...a: Parameters<typeof foring>) => {
+      const versjoner = aktivitetsversjoner([foring(...a)])
+      const h = aktivitetshendelser(versjoner)[0]!
+      return oversiktsart(hendelsesverb(h, versjoner), h)
+    }
+    expect(art('00:00', B, A, { handling: 'gjenopprettet', gjenoppretting: { versjon: 1, omfang: 'hele' } })).toBe('gjenopprettet')
+    // En slettet aktivitet som kommer tilbake, er en gjenoppretting, ikke en opprettelse.
+    expect(art('00:00', [], A, { handling: 'gjenopprettet', gjenoppretting: { versjon: 1, omfang: 'hele' } })).toBe('gjenopprettet')
+    expect(art('00:00', slettet, A, { handling: 'gjenopprettet', omfang: 'bare_denne' })).toBe('gjenopprettet')
+    expect(art('00:00', A, slettet, { handling: 'slettet', omfang: 'bare_denne' })).toBe('endret')
+    expect(art('00:00', A, [], { handling: 'slettet' })).toBe('slettet')
+    // Datoene en endring gjelder, slik raden viser dem.
+    expect(gjelderdatoer([{ fra: '2027-01-11', til: '2027-01-11' }], g().iDag)).toBe('11. jan.')
+    expect(gjelderdatoer([{ fra: '2027-01-18', til: '2027-01-18' }, { fra: '2027-01-19', til: '2027-01-20' }], g().iDag)).toBe('18.–20. jan.')
+    expect(gjelderdatoer([], g().iDag)).toBeNull()
   })
 })

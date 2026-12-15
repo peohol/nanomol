@@ -5,15 +5,17 @@
  * for lokale administratorer og vaktplanansvarlige; databasen kontrollerer
  * det samme ved hvert kall.
  *
- * Vinduene står her, ett sted, over kalenderen: den samlede oversikten,
- * historikken for én registrering oppå den, og forhåndsvisningen av en
- * gjenoppretting øverst. Ingenting hentes før et vindu åpnes. Når en
+ * Vinduene står her, ett sted, over kalenderen: den samlede oversikten
+ * (med endringene av de felles aktivitetene, og historikken for en
+ * aktivitet oppå den), historikken for én registrering oppå den, og
+ * forhåndsvisningen av en gjenoppretting øverst. Ingenting hentes før et vindu åpnes. Når en
  * gjenoppretting er lagret, lukkes alle, så kalenderen viser resultatet med
  * meldingen og «Angre».
  */
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { useBevart } from '../../oppdatering/Bevaring'
+import type { Personalgrunnlag } from '../grunnlag'
 import { KIkon, KIkonknapp } from '../kalender/deler'
 import { useKalender } from '../kalender/Kalenderdata'
 import { useKladd } from '../kalender/Kladdlag'
@@ -43,7 +45,8 @@ const Kontekst = createContext<Historikkflyt>(INGEN)
 
 export const useHistorikk = (): Historikkflyt => useContext(Kontekst)
 
-export function HistorikkProvider({ children }: { children: ReactNode }) {
+/** `grunnlag`: grunnlaget for fagmiljøet, som oversikten skriver aktivitetene med. */
+export function HistorikkProvider({ grunnlag, children }: { grunnlag: Personalgrunnlag; children: ReactNode }) {
   const { fagmiljo } = useKalender()
   const { planlegger } = useRett()
   const [apent, settApent] = useBevart<Apent>(`historikk/${fagmiljo}`, LUKKET)
@@ -55,7 +58,7 @@ export function HistorikkProvider({ children }: { children: ReactNode }) {
   return (
     <Kontekst.Provider value={verdi}>
       {children}
-      {planlegger && apent.oversikt ? <Endringsoversikt onLukk={() => settApent(LUKKET)} onApne={apne} /> : null}
+      {planlegger && apent.oversikt ? <Endringsoversikt grunnlag={grunnlag} onLukk={() => settApent(LUKKET)} onApne={apne} /> : null}
       {planlegger && r ? (
         <Registreringshistorikk
           key={`${r.medarbeider}|${r.dato}`}

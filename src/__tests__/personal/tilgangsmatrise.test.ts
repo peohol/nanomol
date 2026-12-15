@@ -345,6 +345,17 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo],
     svar: (a: unknown[]) => Array.isArray(a) && a.length === 0,
   },
+  // #957 (del 3): føringene i et tidsrom, til den samlede endringshistorikken. Eieren (her kollegaen) ser sine,
+  // den lokale administratoren alle; her er det de samme to.
+  'personal_aktivitetsendringer(fagmiljo uuid, sok jsonb)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify({ kl_fra: new Date(Date.now() - 86_400_000).toISOString(), kl_til: new Date(Date.now() + 86_400_000).toISOString() })],
+    svar: (a: { rader: { rot: string; handling: string }[]; revisjoner: Record<string, number> }, k) =>
+      a.rader
+        .filter((x) => x.rot === k.aktivitet.rot)
+        .map((x) => x.handling)
+        .join() === 'opprettet,slettet' && a.revisjoner[k.aktivitet.rot] === k.aktivitet.revisjon,
+  },
   // Angre er en ny kommando: eieren (her kollegaen) og den lokale administratoren angrer den siste slettingen.
   'personal_angre_aktivitet(fagmiljo uuid, logg bigint)': {
     minste: 'reader',

@@ -136,7 +136,12 @@ føres inn her.
   Gjenopprettet), «fra → til» med «Gjelder» og datoene, og dempet «Utført»
   med tidspunktet og hvem. «Vis historikk» i raden åpner historikken for
   registreringen, og tilbake fører til oversikten som den sto. «Vis eldre
-  endringer» henter videre bakover.
+  endringer» henter videre bakover. En endring av en felles aktivitet er en
+  rad av samme slag i den samme lista: kategoriikonet og tittelen i stedet
+  for navnet, merket «Aktivitet» foran merket for endringen, korte linjer om
+  hva som ble endret (som i historikken for aktiviteten), «Gjelder» med
+  datoene («fra 12. jan.» for en serie uten slutt), og «Vis historikk», som
+  åpner historikken for aktiviteten over oversikten.
 - Historikken for en felles aktivitet (#957, personal-aktiviteter.md §15) er
   det samme vinduet med de samme radene: aktiviteten slik den sto (tittelen
   med kategoriikonet, når, klokkeslettet og hvem den gjaldt), dempet hvem og

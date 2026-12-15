@@ -78,6 +78,7 @@ describe('katalogvaktene', () => {
       'opprett_gruppe(navn text, beskrivelse text, fagmiljo uuid)',
       // #616: personalkalenderen i ett fagmiljø, etter funksjonen og rollen der (`personal`).
       'personal_aktiviteter(fagmiljo uuid, fra date, til date)',
+      'personal_aktivitetsendringer(fagmiljo uuid, sok jsonb)',
       'personal_aktivitetslogg(fagmiljo uuid, rot uuid)',
       'personal_aktivitetsserier(fagmiljo uuid, fra date, til date)',
       'personal_angre_aktivitet(fagmiljo uuid, logg bigint)',

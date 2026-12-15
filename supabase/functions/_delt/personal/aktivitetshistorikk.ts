@@ -1,6 +1,7 @@
-import { segmentetsFra, type Aktivitetsserie, type Aktivitetsunntak, type Endringsomfang } from './aktiviteter.ts';
+import { erSegmentdato, iMalgruppen, segmentetsFra, type Aktivitetsserie, type Aktivitetsunntak, type Endringsomfang, type Malgruppe } from './aktiviteter.ts';
 import { addDays } from './dates.ts';
-import { innenGrupperingstiden, samleHendelser, type Samlet } from './historikk.ts';
+import { sisteForekomst } from './gjentakelse.ts';
+import { innenGrupperingstiden, samleHendelser, sammenlignKl, type Samlet } from './historikk.ts';
 import type { IsoDate } from './types.ts';
 
 /**
@@ -24,6 +25,11 @@ import type { IsoDate } from './types.ts';
  *   `personal_gjenopprett_aktivitetsforekomst`). Her regnes bare hvilke omfang
  *   som gir mening, og hva som hindrer en gjenoppretting som databasen
  *   uansett avviser (et eierskap som er endret siden).
+ *
+ * - **Den samlede oversikten** («Endringshistorikk» i kalenderen) viser de
+ *   samme hendelsene for alle aktivitetene i et tidsrom
+ *   (`personal_aktivitetsendringer`), med datoene og målgruppene hver endring
+ *   gjelder, så filtrene der virker for aktivitetene som for statusene.
  *
  * Ren TypeScript, den samme i forhåndsvisningen og i testene.
  */
@@ -49,7 +55,8 @@ export interface Aktivitetsloggrad {
   handling: Aktivitetshandling;
   omfang: Endringsomfang | null;
   dato: IsoDate | null;
-  aktor: { id: string; navn?: string } | null;
+  /** Kontoen som gjorde endringen, med navnet og medarbeideren kontoen er i fagmiljøet. */
+  aktor: { id: string; navn?: string; medarbeider?: string } | null;
   foer: Aktivitetsbilde | null;
   etter: Aktivitetsbilde | null;
   gjenoppretting?: Gjenopprettingsmerke;
@@ -157,8 +164,10 @@ function radensDager(s: Aktivitetsserie): { fra: IsoDate; til: IsoDate } {
 }
 
 /**
- * Forekomstene som er ulike nå og i versjonen, i radene som finnes begge steder med den samme gjentakelsen:
- * slettet, endret for seg eller tilbake i serien. En identitet som er brukt opp (`utlost`), kan ikke settes tilbake.
+ * Forekomstene som er ulike nå og i versjonen, i radene som finnes begge steder som en gjentakelse: slettet, endret
+ * for seg eller tilbake i serien. Datoen må være en forekomst etter regelen raden har nå (kommandoene gjelder den)
+ * og etter den raden hadde i versjonen: er regelen endret imellom, fantes ikke forekomsten da, og det er ingenting
+ * å sette den tilbake til (#957 §11). En identitet som er brukt opp (`utlost`), kan heller ikke settes tilbake.
  */
 export function forekomstendringer(versjon: Aktivitetsbilde, naa: Aktivitetsbilde): Forekomstendring[] {
   const ut: Forekomstendring[] = [];
@@ -171,9 +180,7 @@ export function forekomstendringer(versjon: Aktivitetsbilde, naa: Aktivitetsbild
       const [a, b] = [da.get(dato), na.get(dato)];
       if (tilstand(a) === 'utlost' || tilstand(b) === 'utlost') continue;
       if (stabil(a ? unntaksinnhold(a) : null) === stabil(b ? unntaksinnhold(b) : null)) continue;
-      // Datoen må høre til raden slik den står nå: kommandoene gjelder den.
-      const dager = radensDager(n);
-      if (dato < dager.fra || dato > dager.til) continue;
+      if (!erSegmentdato(n, dato) || !erSegmentdato(v, dato)) continue;
       ut.push({ serie: n.id, dato, da: tilstand(a) as Forekomsttilstand, naa: tilstand(b) as Forekomsttilstand, ...(a?.art === 'endret' ? { unntak: a } : {}) });
     }
   }
@@ -223,3 +230,120 @@ export function aktivitetsgjenoppretting(versjon: Aktivitetsbilde, naa: Aktivite
 
 /** Statusen aktiviteten gir dem den gjelder, når noen av radene gjør det (§12.3). */
 export const statusFraBilde = (b: Aktivitetsbilde): string | null => b.map((s) => s.malgruppe.status).find((x): x is string => !!x) ?? null;
+
+// --- Den samlede oversikten ---------------------------------------------------------------------
+
+/** En føring fra `personal_aktivitetsendringer`: med roten, så føringene for flere aktiviteter holdes fra hverandre. */
+export interface Aktivitetsendring extends Aktivitetsloggrad {
+  rot: string;
+}
+
+/** Datoer i kalenderen, begge med. Uten `til`: ingen siste dag (en serie uten slutt). */
+export interface Datospenn {
+  fra: IsoDate;
+  til: IsoDate | null;
+}
+
+/** Det en endring av en aktivitet gjelder: datoene, og målgruppene aktiviteten hadde eller fikk der. */
+export interface Endringsomrade {
+  spenn: Datospenn[];
+  malgrupper: Malgruppe[];
+}
+
+const dagene = (fra: IsoDate, dager: number): Datospenn => ({ fra, til: addDays(fra, dager - 1) });
+
+/** Der en forekomst som er endret for seg, står (den kan være flyttet). */
+const flyttet = (s: Aktivitetsserie, u: Aktivitetsunntak | undefined): Datospenn[] => (u?.art === 'endret' && u.ny_dato ? [dagene(u.ny_dato, u.dager ?? s.dager)] : []);
+
+/** Forekomsten med den opprinnelige datoen: der den står i serien, og der den står når den er endret for seg. */
+function forekomstomrade(s: Aktivitetsserie, dato: IsoDate, u: Aktivitetsunntak | undefined): Endringsomrade {
+  return { spenn: [dagene(dato, s.dager), ...flyttet(s, u)], malgrupper: [(u?.art === 'endret' ? u.malgruppe : null) ?? s.malgruppe] };
+}
+
+/**
+ * Den siste datoen raden har en forekomst: der regelen slutter, eller den siste til og med dagen raden gjelder til
+ * (uten noen forekomst før den, dagen selv). `null` for en serie uten slutt.
+ */
+function sisteForekomstdato(s: Aktivitetsserie): IsoDate | null {
+  if (!s.regel) return s.start;
+  return s.slutt ? (sisteForekomst(s.start, s.regel, s.slutt) ?? s.slutt) : sisteForekomst(s.start, s.regel);
+}
+
+/** Hele raden: fra den første dagen til den siste, og forekomstene som er flyttet ut av den. */
+function radomrade(s: Aktivitetsserie): Endringsomrade {
+  const siste = sisteForekomstdato(s);
+  return {
+    spenn: [{ fra: segmentetsFra(s), til: siste ? addDays(siste, s.dager - 1) : null }, ...s.unntak.flatMap((u) => flyttet(s, u))],
+    malgrupper: [s.malgruppe, ...s.unntak.flatMap((u) => (u.art === 'endret' && u.malgruppe ? [u.malgruppe] : []))],
+  };
+}
+
+/**
+ * Det en endring fra `foer` til `etter` gjelder i kalenderen (#957 §4). For en rad der bare forekomster er endret,
+ * er det de forekomstene, der de sto og der de står; ellers hele raden slik den var og slik den ble.
+ */
+export function endringsomrade(foer: Aktivitetsbilde, etter: Aktivitetsbilde): Endringsomrade {
+  const deler: Endringsomrade[] = [];
+  const uten = (s: Aktivitetsserie): Aktivitetsserie => ({ ...s, unntak: [] });
+  for (const id of ulikeRader(foer, etter)) {
+    const [a, b] = [foer.find((s) => s.id === id), etter.find((s) => s.id === id)];
+    if (a && b && sammeRad(uten(a), uten(b))) {
+      const [da, na] = [new Map(a.unntak.map((u) => [u.dato, u] as const)), new Map(b.unntak.map((u) => [u.dato, u] as const))];
+      for (const dato of new Set([...da.keys(), ...na.keys()])) {
+        const [x, y] = [da.get(dato), na.get(dato)];
+        if (stabil(x ? unntaksinnhold(x) : null) !== stabil(y ? unntaksinnhold(y) : null)) deler.push(forekomstomrade(a, dato, x), forekomstomrade(b, dato, y));
+      }
+    } else deler.push(...[a, b].flatMap((s) => (s ? [radomrade(s)] : [])));
+  }
+  return { spenn: deler.flatMap((d) => d.spenn), malgrupper: deler.flatMap((d) => d.malgrupper) };
+}
+
+/** Har noen av tidsrommene en dag fra og med `fra` til og med `til`? Uten en grense gjelder den ikke. */
+export const iTidsrommet = (spenn: readonly Datospenn[], fra?: IsoDate | null, til?: IsoDate | null): boolean =>
+  spenn.some((s) => (!til || s.fra <= til) && (!fra || s.til === null || s.til >= fra));
+
+/** Fra den første dagen til den siste i tidsrommene; uten `til` når ett av dem ikke har en siste dag. */
+export function samletSpenn(spenn: readonly Datospenn[]): Datospenn | null {
+  if (!spenn.length) return null;
+  const fra = spenn.reduce((m, s) => (s.fra < m ? s.fra : m), spenn[0]!.fra);
+  const til = spenn.some((s) => s.til === null) ? null : spenn.reduce((m, s) => (s.til! > m ? s.til! : m), spenn[0]!.til!);
+  return { fra, til };
+}
+
+/** Gjelder endringen medarbeideren, med stillingen hen har nå (#957 §4, filteret på medarbeider)? */
+export const gjelderMedarbeider = (o: Pick<Endringsomrade, 'malgrupper'>, medarbeider: string, stilling: string | null): boolean =>
+  o.malgrupper.some((m) => iMalgruppen(m, medarbeider, stilling));
+
+/** En hendelse for en aktivitet i den samlede endringshistorikken. */
+export interface Aktivitetsoversiktshendelse {
+  nokkel: string;
+  rot: string;
+  hendelse: Aktivitetshendelse;
+  /** Versjonene av aktiviteten i det som er hentet, nyest først (hendelsen er regnet av dem). */
+  versjoner: Aktivitetsversjon[];
+  /** Den siste føringen i hendelsen, og den første når flere er slått sammen. */
+  kl: string;
+  forsteKl: string;
+  omrade: Endringsomrade;
+}
+
+/**
+ * Hendelsene i den samlede oversikten, nyest først, av føringene fra `personal_aktivitetsendringer` (flere sider
+ * av ett søk går sammen: en føring telles én gang). Per aktivitet de samme hendelsene som historikken for den viser,
+ * så endringer gjort rett etter hverandre av den samme personen er én. En hendelse som ender der den begynte, er
+ * ikke med.
+ */
+export function aktivitetsoversikt(rader: readonly Aktivitetsendring[]): Aktivitetsoversiktshendelse[] {
+  const per = new Map<string, Map<number, Aktivitetsendring>>();
+  for (const r of rader) per.set(r.rot, (per.get(r.rot) ?? new Map<number, Aktivitetsendring>()).set(r.id, r));
+  const ut: Aktivitetsoversiktshendelse[] = [];
+  for (const [rot, foringer] of per) {
+    const versjoner = aktivitetsversjoner([...foringer.values()]);
+    for (const hendelse of aktivitetshendelser(versjoner)) {
+      const [forste, siste] = [hendelse.ledd[0]?.rad, hendelse.etter.rad];
+      if (hendelse.uendret || !forste || !siste) continue;
+      ut.push({ nokkel: `aktivitet|${rot}|${forste.id}`, rot, hendelse, versjoner, kl: siste.tid, forsteKl: forste.tid, omrade: endringsomrade(hendelse.foer.bilde, hendelse.etter.bilde) });
+    }
+  }
+  return ut.sort((a, b) => sammenlignKl(b.kl, a.kl));
+}

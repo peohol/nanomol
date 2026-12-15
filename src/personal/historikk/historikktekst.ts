@@ -205,6 +205,9 @@ export function oversiktslinjer(h: Pick<Oversiktshendelse, 'dager'>, g: Tekstgru
 
 export const OVERSIKTSART: Record<Oversiktsart, string> = { opprettet: 'Opprettet', endret: 'Endret', slettet: 'Slettet', gjenopprettet: 'Gjenopprettet' }
 
+/** Så mange linjer av en hendelse i oversikten vises før resten samles i «og N til». */
+export const MAKS_OVERSIKTSLINJER = 4
+
 /** Hvem som gjorde en hendelse i oversikten: «av deg», «automatisk fra en aktivitet», «publisert av Ola (vaktplanansvarlig)». */
 export function oversiktshvem(h: Pick<Oversiktshendelse, 'kl' | 'aktor' | 'art' | 'opphav' | 'medarbeider' | 'motpart'>, aktorer: readonly Aktor[], g: Tekstgrunnlag): string {
   const hvem = liten(opphavstekst(opphavsrad(h, aktorer, h.medarbeider), g))

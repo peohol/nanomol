@@ -246,12 +246,15 @@ export function nesteForekomst(start: IsoDate, regel: Gjentakelse, fra: IsoDate,
   return null;
 }
 
-/** Den siste forekomsten, eller `null` når regelen aldri slutter. */
-export function sisteForekomst(start: IsoDate, regel: Gjentakelse): IsoDate | null {
+/**
+ * Den siste forekomsten, eller `null` når regelen aldri slutter. Med `til`: den siste til og med den datoen, eller
+ * `null` når regelen ikke har noen så tidlig.
+ */
+export function sisteForekomst(start: IsoDate, regel: Gjentakelse, til?: IsoDate): IsoDate | null {
   krevGyldig(start, regel);
-  if (regel.slutt.type === 'aldri') return null;
+  if (!til && regel.slutt.type === 'aldri') return null;
   let siste: IsoDate | null = null;
-  for (const d of alle(start, regel, GJENTAKELSE.siste)) siste = d;
+  for (const d of alle(start, regel, til ?? GJENTAKELSE.siste)) siste = d;
   return siste;
 }
 

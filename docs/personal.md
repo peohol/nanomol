@@ -1280,8 +1280,12 @@ før (K-KLA-8).
   samme prinsippene og med rettighetene aktivitetene har (eierne og lokale
   administratorer, ikke vaktplanansvarlige som sådan): tidligere versjoner,
   enkeltforekomster og slettede aktiviteter, fra «Administrer» i fanen
-  Aktiviteter og fra aktivitetsvinduet (§15 i personal-aktiviteter.md,
-  A-AKT-HI-01–08).
+  Aktiviteter og fra aktivitetsvinduet. Endringene av aktivitetene står også
+  i den samlede endringshistorikken, i den samme lista som statusene og med
+  de samme filtrene: alle for den lokale administratoren, og for en
+  vaktplanansvarlig bare aktivitetene hen selv eier. En rad åpner historikken
+  for aktiviteten, der tidligere versjoner gjenopprettes (§15 i
+  personal-aktiviteter.md, A-AKT-HI-01–10).
 
 **Ytelse.** Kalenderen henter bare tidsrommet som vises (dag, uke, måned, eller
 vinduet i tidslinjen med noen måneder på hver side), med indeks på fagmiljø og
@@ -1353,7 +1357,7 @@ tidslinjens del av #897.
 | K-HIS-4 | Gjentakende statuser gjenopprettes per forekomst, fra en dato eller i sin helhet, med regelen og unntakene de hadde; en gjentakelse uten slutt gir aldri en ubegrenset liste |
 | K-HIS-5 | En vakt som står hos en annen, tas aldri tilbake uten uttrykkelig bekreftelse, verken i klienten eller på serveren |
 | K-HIS-6 | Bare lokale administratorer og vaktplanansvarlige i fagmiljøet får historikken og gjenopprettingen; ingenting lekker mellom fagmiljøer; svarene er like med og uten fritak for den som ikke kan gi fritak |
-| K-HIS-7 | Den samlede endringshistorikken åpner med de siste sju dagene, skiller når endringen ble gjort fra datoene den gjelder, og hentes først når vinduet åpnes, sidevis gjennom indeksene |
+| K-HIS-7 | Den samlede endringshistorikken åpner med de siste sju dagene, skiller når endringen ble gjort fra datoene den gjelder, og hentes først når vinduet åpnes, sidevis gjennom indeksene; grensen mellom to sider gis videre som databasen ga den, så ingen endring mistes eller gjentas. Endringene av de felles aktivitetene står i den samme lista (A-AKT-HI-09 og A-AKT-HI-10) |
 | K-HIS-8 | Raden for en gjenoppretting kan ikke endres; kontosletting nuller bare hvem som gjorde den, og raden følger loggenes oppbevaringstid |
 | K-KLA-1 | Bare planleggerne ser kladden i eksplisitte planleggerflater; Dagen i dag, Mine vakter, ordinær statistikk og varsler viser operativ plan for alle roller; ingen kladd i kollegers API-svar |
 | K-KLA-2 | En medarbeiders nye status på en dag med egen kladdevakt lagres, og kladdevakten markeres som i konflikt, teller ikke i dekningen og regnes som udekket; bare gyldige kladdevakter kan publiseres |
@@ -1718,11 +1722,12 @@ bindende detaljspesifikasjon.
   «Endringshistorikk»: de siste sju dagene som standard, lenger tilbake
   innenfor oppbevaringstiden, med filtrene «Utført (når endringen ble
   gjort)», «Gjelder datoene (i kalenderen)», «Medarbeider», «Utført av»,
-  «Hva» (statuser, vakter, fra aktiviteter) og «Endring» (opprettet,
-  endret, slettet, gjenopprettet). Hver rad åpner historikken for registreringen,
-  og tilbake fører til oversikten med filtrene som de sto. Ingenting
-  hentes før et vindu åpnes; vinduet henter på nytt bare når kalenderen er
-  endret. Samme vinduer på mobil (ark) og PC, i lyst og mørkt tema.
+  «Hva» (statuser, vakter, aktiviteter, statuser fra aktiviteter) og
+  «Endring» (opprettet, endret, slettet, gjenopprettet). Hver rad åpner
+  historikken for registreringen eller for aktiviteten, og tilbake fører til
+  oversikten med filtrene som de sto. Ingenting hentes før et vindu åpnes;
+  vinduet henter på nytt bare når kalenderen eller aktivitetene er endret.
+  Samme vinduer på mobil (ark) og PC, i lyst og mørkt tema.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én
   syntetisk medarbeider, og «Avslutt». Valget lagres og håndheves på

@@ -98,6 +98,8 @@ function flate(forekomster: Aktivitetsforekomst[]) {
     visDag: vi.fn(),
     vis: vi.fn(),
     flytt: vi.fn(() => Promise.resolve()),
+    utfort: vi.fn(),
+    endret: vi.fn(),
   }
   return f
 }

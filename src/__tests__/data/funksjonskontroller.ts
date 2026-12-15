@@ -327,6 +327,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_gjenopprett_aktivitetsforekomst(fagmiljo uuid, logg bigint, foer boolean, serie uuid, dato date, revisjon integer)': 'personal',
   'personal_gjenopprett_aktivitetsversjon(fagmiljo uuid, logg bigint, foer boolean, revisjon integer)': 'personal',
   'personal_slettede_aktiviteter(fagmiljo uuid)': 'personal',
+  // #957 (del 3): endringene av aktivitetene i et tidsrom, til den samlede endringshistorikken; egne deler, eller alle for lokal administrator.
+  'personal_aktivitetsendringer(fagmiljo uuid, sok jsonb)': 'personal',
   'personal_angre_aktivitet(fagmiljo uuid, logg bigint)': 'personal',
   'personal_opprett_aktivitet(fagmiljo uuid, aktivitet jsonb)': 'personal',
   'personal_overfor_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, fra date, ny_eier uuid)': 'personal',
