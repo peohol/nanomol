@@ -222,6 +222,7 @@
   --aksent-flate: #d9ece9;
   --paa-aksent: #ffffff;
   --aksent-2: #7b4a8e; /* sekundær ikonfarge */
+  --aksent-2-flate: #ece1f0; /* den nasjonale samtalen i nanomeldingene */
   /* Merket for preparater som krever godkjenningsfritak. */
   --fritak-blekk: var(--aksent-2);
   --fritak-flate: #eae0e7;
@@ -356,6 +357,7 @@
   --aksent-flate: #10292a;
   --paa-aksent: #0b1a1a;
   --aksent-2: #b3a2ee;
+  --aksent-2-flate: #241c33;
   --fritak-blekk: var(--aksent-2);
   --fritak-flate: #2e3042;
   --fokus: #5cc6c0;

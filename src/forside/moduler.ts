@@ -49,6 +49,12 @@ export interface Moduldefinisjon {
   /** Kan ikke skjules: står alltid der når brukeren har det. */
   fast?: boolean
   /**
+   * Innført for alle: i et oppsett som er lagret før panelet kom, vises det,
+   * høyt blant panelene ({@link lesOppsett}), i stedet for å stå skjult
+   * nederst. Valget brukeren gjør etterpå, står som for andre paneler.
+   */
+  innfort?: boolean
+  /**
    * Innholdet til et panel et eierprosjekt har registrert
    * (`src/forside/registrerte.ts`), som regel `senere(() => import(…))`, så koden
    * hentes først når panelet vises. Uten det er panelet et av forsidens egne.
@@ -57,12 +63,14 @@ export interface Moduldefinisjon {
 }
 
 /**
- * Forsidens egne paneler, i standardrekkefølgen. De fire første er på som
+ * Forsidens egne paneler, i standardrekkefølgen. De fem første er på som
  * standard; de valgfrie er av (docs/forside.md). «Nylig besøkt» er utsatt: den
  * krever ny lagring av hva brukeren ser på.
  */
 export const INNEBYGDE_MODULER = {
   viktig_nytt: { tittel: 'Viktig nytt', ikon: 'bell', standard: true },
+  /** Den løpende samtalen i fagmiljøet og i hele Nanomol (docs/nanomeldinger.md). */
+  nanomeldinger: { tittel: 'Nanomeldinger', ikon: 'nanomeldinger', standard: true, innfort: true },
   aktuelt: { tittel: 'Aktuelt for deg', ikon: 'done', standard: true },
   grupper: { tittel: 'Mine grupper', ikon: 'grupper', standard: true },
   fagsider: { tittel: 'Oppdaterte fagsider', ikon: 'stoffregister', standard: true },
@@ -136,7 +144,8 @@ const nyttValg = (modul: Forsidemodul): boolean => FORSIDEMODULER[modul].funksjo
 /**
  * Et lagret oppsett slik appen bruker det. Moduler appen ikke kjenner (fra en
  * nyere eller eldre versjon), og dobbeltføringer, hoppes over. Moduler som
- * mangler, legges nederst ({@link nyttValg}). Uten noe lagret, eller med feil
+ * mangler, legges nederst ({@link nyttValg}); et panel som er innført for alle
+ * (`innfort`), vises i stedet høyt oppe. Uten noe lagret, eller med feil
  * form, gjelder standarden. Panelene brukeren ikke har nå, står med i
  * oppsettet, så valget for dem tåler at tilgangen forsvinner og kommer tilbake.
  */
@@ -151,7 +160,16 @@ export function lesOppsett(lagret: unknown): Forsideoppsett {
     sett.add(modul)
     kjente.push({ modul, synlig })
   }
-  return [...kjente, ...MODULREKKEFOLGE.filter((m) => !sett.has(m)).map((modul) => ({ modul, synlig: nyttValg(modul) }))]
+  const nye = MODULREKKEFOLGE.filter((m) => !sett.has(m))
+  // Et panel som er innført for alle, vises rett etter det første panelet brukeren selv har framme,
+  // og øverst når hen ikke har noen framme.
+  const oppsett = [...kjente]
+  for (const modul of nye.filter((m) => FORSIDEMODULER[m].innfort)) {
+    const forste = oppsett.findIndex((v) => v.synlig && plassFor(v.modul) === plassFor(modul))
+    oppsett.splice(forste + 1, 0, { modul, synlig: true })
+  }
+  oppsett.push(...nye.filter((m) => !FORSIDEMODULER[m].innfort).map((modul) => ({ modul, synlig: nyttValg(modul) })))
+  return oppsett
 }
 
 /** Valgene brukeren ser i «Tilpass forsiden»: bare for panelene hen har, i rekkefølgen. */

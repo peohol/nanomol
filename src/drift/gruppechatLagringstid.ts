@@ -1,7 +1,8 @@
 /**
  * Lagringstiden for chatten: 12 måneder for gruppechatten (Peder 17.11.2026,
  * docs/gruppechat.md, «Lagringstiden») og for direktemeldingene (beslutning 2,
- * 18.11.2026, docs/direktemeldinger-personvern.md). Den daglige jobben
+ * 18.11.2026, docs/direktemeldinger-personvern.md), og 168 timer for
+ * nanomeldingene (Peder 15.12.2026, docs/nanomeldinger.md). Den daglige jobben
  * (`.github/workflows/gruppechat-lagringstid.yml`,
  * `scripts/gruppechat-lagringstid.ts`) sletter de utgåtte meldingene i alle
  * grupper og samtaler, også dem ingen åpner, og kontrollerer etterpå at ingen
@@ -31,6 +32,12 @@ export const DIREKTE_RYDD_SQL = 'select intern.rydd_direktemeldinger() as slette
 
 /** Som {@link KONTROLL_SQL}, for direktemeldingene. */
 export const DIREKTE_KONTROLL_SQL = kontrollSql('public.direktemeldinger', 'intern.direktemelding_lagringstid')
+
+/** Sletter de utgåtte nanomeldingene i alle samtaler (databasen gjør det også selv hver time), og gir hvor mange. */
+export const NANO_RYDD_SQL = 'select intern.rydd_nanomeldinger() as slettet'
+
+/** Som {@link KONTROLL_SQL}, for nanomeldingene (168 timer). */
+export const NANO_KONTROLL_SQL = kontrollSql('public.nanomeldinger', 'intern.nanomeldinger_levetid')
 
 /** Sletter det i køen og utsendingene for chatvarslene som er eldre enn fristen (docs/chatvarsler.md). */
 export const CHATVARSELKO_RYDD_SQL = 'select intern.rydd_chatvarselko() as slettet'
@@ -65,6 +72,7 @@ export const ENHETSVARSEL_KONTROLL_SQL = `
 export const LAGRINGSJOBBER = [
   { navn: 'Gruppechat', rydd: RYDD_SQL, kontroll: KONTROLL_SQL, hva: 'meldinger' },
   { navn: 'Direktemeldinger', rydd: DIREKTE_RYDD_SQL, kontroll: DIREKTE_KONTROLL_SQL, hva: 'meldinger' },
+  { navn: 'Nanomeldinger', rydd: NANO_RYDD_SQL, kontroll: NANO_KONTROLL_SQL, hva: 'meldinger' },
   { navn: 'Køen for chatvarsler', rydd: CHATVARSELKO_RYDD_SQL, kontroll: CHATVARSELKO_KONTROLL_SQL, hva: 'meldinger i køen' },
   { navn: 'Planlagte varsler på enheten', rydd: ENHETSVARSEL_RYDD_SQL, kontroll: ENHETSVARSEL_KONTROLL_SQL, hva: 'varsler' },
 ] as const

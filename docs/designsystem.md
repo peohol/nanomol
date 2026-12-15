@@ -73,8 +73,10 @@ verdien der likevel (`src/domain/systemvalg.ts`).
 - **Linjer:** `--linje` (hårlinjer), `--linje-sterk` og `--linje-kontroll`.
   Kanten rundt et skjemafelt skal være `--linje-kontroll`, som holder 3:1 mot
   bakgrunnen. Atlas sin `--linje-sterk` er for svak til det.
-- **Aksent:** `--aksent`, `--aksent-2`, `--aksent-flate`, `--paa-aksent`,
-  `--fokus`.
+- **Aksent:** `--aksent`, `--aksent-2`, `--aksent-flate`, `--aksent-2-flate`,
+  `--paa-aksent`, `--fokus`. `--aksent-2` med flaten sin er fargen på den
+  nasjonale samtalen i nanomeldingene, så det alltid synes hvem en melding
+  går til ([nanomeldinger.md](nanomeldinger.md)).
 - **Merker:** `--fritak-blekk` og `--fritak-flate` for godkjenningsfritak,
   og `--varsel` med `--paa-varsel` for tallet på bjella. `--oppfolging`,
   `--paa-oppfolging` og `--oppfolging-blekk` er for markøren for det som
@@ -625,8 +627,9 @@ Nye brukere følger systemet.
 Kontoen bygger på `Nedtrekksmeny` (`src/components/toppmeny/Nedtrekksmeny.tsx`),
 med valgene som `Menyvalg`. Menyen er et lag (`data-lag`), så appens egne
 taster ligger i ro mens den står åpen. Escape, et trykk utenfor eller fokus
-som går ut av menyen, lukker den. Fanelistene i hovedmenyen og Innstillinger
-er den samme `Fanevalg` (`src/components/Fanevalg.tsx`).
+som går ut av menyen, lukker den. Fanelistene i hovedmenyen, Innstillinger
+og nanomeldingene er den samme `Fanevalg` (`src/components/Fanevalg.tsx`); en
+fane kan ha et lite merke etter navnet (`merke`), som tallet på uleste.
 
 Endringsloggen åpnes fra valget helt nederst i hovedmenyen
 (`docs/navigasjon.md`, «Hovedmenyen»), og ingenting står fast i hjørnene av

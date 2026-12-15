@@ -37,6 +37,7 @@ Den opprinnelige planen og skissene står i Git-historikken
 | Panel | Standard | Innhold | Hentes fra |
 | --- | --- | --- | --- |
 | Viktig nytt | på | Endret fortolkning, og føringer i endringsloggen som er varsler (kritisk faglig, fortolkning, ny funksjon). Uleste først. | `forsideoppsummering('viktig_nytt')` + endringsloggen i appen |
+| Nanomeldinger | på | Den løpende samtalen i fagmiljøet og i hele Nanomol, med skrivefeltet nederst ([nanomeldinger.md](nanomeldinger.md)). Panelet henter og oppdaterer sitt eget, og er ikke med i det som lagres til neste oppstart. | `apne_nanomeldinger()` |
 | Aktuelt for deg | på | Invitasjoner til grupper, så uleste varsler om forslag til behandling, gruppeoppgaver, egne forslag, egne idéer og egne diskusjoner. Følger brukerens varselvalg. | `forsideoppsummering('aktuelt')` |
 | Mine grupper | på | Aktive grupper brukeren er aktivt medlem av, de med noe nytt først, med «N nye». | `forsideoppsummering('grupper')` |
 | Oppdaterte fagsider | på | Fagsider med publiserte endringer siste 30 dager, uten rutinejobber, med delene som ble endret. | `forsideoppsummering('fagsider')` |
@@ -160,6 +161,10 @@ samme på alle maskiner og i alle fagmiljøer; innholdet følger fagmiljøet.
   at fokus flyttes. En endring brukeren gjør før det er hentet, vinner.
 - Paneler appen ikke kjenner, hoppes over. Et panel som er kommet til siden
   brukeren lagret, legges nederst og skjult (`lesOppsett`).
+- Et panel som er innført for alle (`innfort`, i dag Nanomeldinger, Peder
+  15.12.2026), vises i stedet også hos dem som alt har lagret et oppsett: rett
+  etter det første panelet brukeren har framme. Skjuler eller flytter brukeren
+  det etterpå, står valget som for andre paneler.
 
 «Tilpass forsiden» (`Modallag`) har én bryter og opp/ned per panel, og
 «Gjenopprett standard». Panelene kan også dras i ⋮-håndtaket til venstre

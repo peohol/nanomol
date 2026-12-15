@@ -72,6 +72,11 @@ forsvinner også om den stoppes av tidsfristen på 85 minutter.
   bygger, og prøven legger en kjent tekst i en direktemelding og leter etter
   den i alt kopien inneholder. Kopien stopper hvis en tabell som er med,
   viser til en som er utelatt.
+- **Nanomeldingene** (`nanomeldinger`, `nanoreaksjoner`) er ikke med
+  (Peder 15.12.2026, #972): de slettes helt etter 168 timer og skal ikke leve
+  videre i kopiene ([nanomeldinger.md](nanomeldinger.md)). Samtaleradene og
+  lesingen (`nanosamtaler`, `nanolest`) er med; de har ingen tekst. Etter en
+  gjenoppretting er samtalene tomme.
 - **Køene for chatvarsler** er ikke med; de er flyktige.
 - **Gruppechatten, diskusjonene og resten** er med. En slettet eller endret
   tekst finnes i kopiene til de er ryddet: en bit ingen kopi bruker lenger,

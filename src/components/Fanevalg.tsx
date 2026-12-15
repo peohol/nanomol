@@ -1,4 +1,4 @@
-import type { KeyboardEvent as Tastetrykk } from 'react'
+import type { KeyboardEvent as Tastetrykk, ReactNode } from 'react'
 import { Ikon } from './ikon/Ikon'
 import type { Ikonnavn } from './ikon/register'
 
@@ -6,6 +6,8 @@ export interface Fanedefinisjon<Id extends string = string> {
   id: Id
   navn: string
   ikon?: Ikonnavn
+  /** Noe lite etter navnet, som tallet på uleste. Navnet for skjermlesere står i det som gis. */
+  merke?: ReactNode
 }
 
 /** ID-en til fanen og til panelet den styrer, ut fra en felles ID (`useId`). */
@@ -13,8 +15,8 @@ export const faneId = (felles: string, fane: string) => `${felles}-fane-${fane}`
 export const fanepanelId = (felles: string, fane: string) => `${felles}-${fane}`
 
 /**
- * En faneliste: fanene i hovedmenyen (Stoffregister og Verktøy) og i
- * Innstillinger (Visning og Chat). Bare den valgte fanen nås med tabulator;
+ * En faneliste: fanene i hovedmenyen (Stoffregister og Verktøy), i
+ * Innstillinger (Visning og Chat) og i nanomeldingene (med tallet på uleste). Bare den valgte fanen nås med tabulator;
  * piltastene, Home og End flytter mellom fanene og velger dem. Panelene har
  * `fanepanelId(felles, id)` som ID og `role="tabpanel"`.
  */
@@ -64,7 +66,8 @@ export function Fanevalg<Id extends string>({
           onClick={() => onVelg(f.id)}
         >
           {f.ikon && <Ikon navn={f.ikon} storrelse="ui" />}
-          {f.navn}
+          <span className="fane__navn">{f.navn}</span>
+          {f.merke}
         </button>
       ))}
     </div>
