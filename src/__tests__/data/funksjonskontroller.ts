@@ -434,6 +434,17 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'mine_lesbare_gruppechatter()': 'eier',
   'send_gruppemelding(gruppe uuid, klient_id uuid, tekst text)': 'rekkevidde',
   'slett_gruppemelding(melding uuid)': 'rekkevidde',
+  // Nanomeldingene (supabase/migrations/*_nanomeldinger.sql).
+  'apne_nanomeldinger(antall integer)': 'rekkevidde',
+  'endre_nanomelding(melding uuid, tekst text, format jsonb)': 'rekkevidde',
+  'les_nanomeldinger(samtale uuid, for_nr bigint, antall integer)': 'rekkevidde',
+  'merk_nanomeldinger_lest(samtale uuid, nr bigint[])': 'rekkevidde',
+  'mine_nanoforfattere()': 'rekkevidde',
+  'mine_nanosamtaler()': 'rekkevidde',
+  'nanomeldinger_endringer(tilstand jsonb)': 'rekkevidde',
+  'reager_nanomelding(melding uuid, emoji text)': 'rekkevidde',
+  'send_nanomelding(samtale uuid, klient_id uuid, tekst text, format jsonb, svar_til uuid)': 'rekkevidde',
+  'slett_nanomelding(melding uuid)': 'rekkevidde',
   // D4a: samtalelista i chatmenyen (supabase/migrations/*_chatmeny.sql).
   'mine_gruppesamtaler()': 'rekkevidde',
   // D5: direktemeldingene (supabase/migrations/*_direktemeldinger.sql).

@@ -33,6 +33,8 @@ vi.mock('../auth/okt', () => ({
   useProfil: () => ({ id: tilstand.bruker, role: 'user', first_name: 'Lars', last_name: 'Leser', username: 'leser' }),
 }))
 vi.mock('../auth/api', () => ({ hentProfilkort: () => Promise.resolve([]) }))
+/** Nanomeldingene har egne tester (nanomeldinger.test.ts, nanomeldinger.klient.test.ts og qa/nanomeldingernettleser.ts); her står panelet bare på plassen sin. */
+vi.mock('../components/nanomeldinger/Nanopanel', () => ({ Nanopanel: () => <section aria-label="Nanomeldinger" /> }))
 vi.mock('../forside/api', () => ({ hentOppsummering: vi.fn(), hentOppsett: vi.fn(), lagreOppsett: vi.fn() }))
 vi.mock('../varsler/api', async (original) => ({
   ...(await original<typeof import('../varsler/api')>()),
@@ -282,7 +284,7 @@ describe('Forsiden', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Flytt Mine grupper opp' }))
     const paneler = document.querySelector<HTMLElement>('.forside__paneler')!
     const rekkefolge = within(paneler).getAllByRole('region').map((r) => r.getAttribute('aria-label') ?? within(r).getAllByText(/./)[0]!.textContent)
-    expect(rekkefolge.slice(0, 3)).toEqual(['Viktig nytt', 'Mine grupper', 'Aktuelt for deg'])
+    expect(rekkefolge.slice(0, 4)).toEqual(['Viktig nytt', 'Nanomeldinger', 'Mine grupper', 'Aktuelt for deg'])
 
     await userEvent.click(gjenopprett)
     expect(api.lagreOppsett).toHaveBeenLastCalledWith(STANDARDOPPSETT)
@@ -330,7 +332,7 @@ describe('Forsiden', () => {
     const toSteg = flytt(flytt(STANDARDOPPSETT, 'grupper', -1), 'grupper', -1)
     expect(api.lagreOppsett).toHaveBeenLastCalledWith(toSteg)
     const rader = [...dialog.querySelectorAll<HTMLElement>('.tilpass > [data-dnd-id]')].map((r) => r.dataset.dndId)
-    expect(rader.slice(0, 3)).toEqual(['grupper', 'viktig_nytt', 'aktuelt'])
+    expect(rader.slice(0, 4)).toEqual(['viktig_nytt', 'grupper', 'nanomeldinger', 'aktuelt'])
   })
 
   it('gjør ikke det som ventet på draget, når kontoen i fanen har skiftet imens (#706)', async () => {
@@ -353,7 +355,7 @@ describe('Forsiden', () => {
     expect(api.lagreOppsett).not.toHaveBeenCalled()
     expect(panel('Viktig nytt')).toBeTruthy()
     const rader = [...dialog.querySelectorAll<HTMLElement>('.tilpass > [data-dnd-id]')].map((r) => r.dataset.dndId)
-    expect(rader.slice(0, 3)).toEqual(['viktig_nytt', 'aktuelt', 'grupper'])
+    expect(rader.slice(0, 4)).toEqual(['viktig_nytt', 'nanomeldinger', 'aktuelt', 'grupper'])
   })
 
   it('gjør ikke det som ventet på draget, når forsiden er tatt bort imens, og en ny forside viser det lagrede (#706)', async () => {

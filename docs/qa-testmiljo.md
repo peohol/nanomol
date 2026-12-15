@@ -144,6 +144,15 @@ kjøringen uten at passordet skrives inn.
   mobil og mørk modus, og fanen Chat i Innstillinger. Samme kontoer; bryterne for chatten og
   direktemeldingene står på i den lokale databasen mens den går, og valgene,
   blokkeringene og samtalen mellom de to fra før slettes først.
+- `npx vite-node src/__tests__/qa/nanomeldingernettleser.ts` er
+  nettleserkontrollen av nanomeldingene (NM1–NM19, #972): panelet på forsiden,
+  de to fanene med hver sin teller, lesing først når meldingen har stått i
+  bildet, sanntid mellom to brukere, utkast, skriving og formatering,
+  reaksjoner, svar, endring og sletting, rulling og uleste, en avvist melding,
+  det store vinduet, «Tilpass forsiden», mobil med skjermtastatur, levetiden i
+  en åpen klient, langt fagmiljønavn i mørkt utseende, og tilgang som tas mens
+  appen er åpen. Samtalene er syntetiske, med et oppdiktet fagmiljø som bare
+  finnes i den lokale databasen. `QA_SKJERMBILDER=<mappe>` lagrer bildene.
 - `npx vite-node src/__tests__/qa/endringsloggnettleser.ts` er
   nettleserkontrollen av endringsloggen (`docs/endringslogg.md`, «Slik får
   appen loggen»): ingen side av loggen hentes før den åpnes, den viser de ti

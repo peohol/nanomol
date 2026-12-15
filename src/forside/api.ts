@@ -7,8 +7,8 @@ import { klient } from '../auth/klient'
 import { lesOppsett, OPPSETTNOKKEL, type Forsideoppsett, type Innebygdmodul } from './moduler'
 import { lesOppsummering, type Oppsummering } from './oppsummering'
 
-/** Forsidens egne paneler som databasen oppsummerer; favorittene har appen selv. */
-export type Databasemodul = Exclude<Innebygdmodul, 'favoritter'>
+/** Forsidens egne paneler som databasen oppsummerer; favorittene har appen selv, og nanomeldingene henter sitt eget. */
+export type Databasemodul = Exclude<Innebygdmodul, 'favoritter' | 'nanomeldinger'>
 
 export async function hentOppsummering(modul: Databasemodul): Promise<Oppsummering> {
   const { data, error } = await klient().rpc('forsideoppsummering', { modul })

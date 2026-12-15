@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { visningsnavn, type Profilkort } from '@delt/profil'
 import { hentProfilkort } from '../../auth/api'
 import { useProfil } from '../../auth/okt'
@@ -27,7 +27,8 @@ import {
   varselrad,
   type Radkontekst,
 } from './hendelser'
-import { Registrertmodul } from './Registrertmodul'
+import { senere } from '../../oppdatering/senere'
+import { Panelfeil, Registrertmodul } from './Registrertmodul'
 import { usePanelhenting, type Panellagring } from './usePanelhenting'
 
 /**
@@ -62,7 +63,7 @@ function erPanelsvar(lagret: unknown): lagret is Panelsvar {
 const TOMTEKST = 'Ingen nye hendelser.'
 const ALLE_VARSLER = { tekst: 'Alle varsler', ved: () => apneVarsler() }
 
-const PANELTEKST: Record<Innebygdmodul, { tomtekst: string; visAlle?: OppsummeringskortProps['visAlle'] }> = {
+const PANELTEKST: Record<Exclude<Innebygdmodul, 'nanomeldinger'>, { tomtekst: string; visAlle?: OppsummeringskortProps['visAlle'] }> = {
   viktig_nytt: { tomtekst: TOMTEKST, visAlle: ALLE_VARSLER },
   aktuelt: { tomtekst: TOMTEKST, visAlle: ALLE_VARSLER },
   grupper: { tomtekst: 'Du er ikke med i noen grupper ennå.', visAlle: { tekst: 'Gå til gruppeoversikten', til: gruppeadresse() } },
@@ -161,7 +162,24 @@ function useNavn(): (id: string) => string {
  */
 export function Forsidepanel({ modul }: { modul: Forsidemodul }) {
   if (!erInnebygd(modul)) return <Registrertmodul modul={modul} />
+  if (modul === 'nanomeldinger') return <Nanomodul />
   return modul === 'favoritter' ? <Favorittpanel /> : <Databasepanel modul={modul} />
+}
+
+/** Nanomeldingene hentes for seg når panelet vises, så forsiden og fortolkningen ikke venter på dem (docs/nanomeldinger.md). */
+const Nanopanel = senere(() => import('../nanomeldinger/Nanopanel'), 'Nanopanel')
+
+function Nanomodul() {
+  const { tittel, ikon } = FORSIDEMODULER.nanomeldinger
+  return (
+    <div className="forside__modul">
+      <Panelfeil vis={(provIgjen) => <Oppsummeringskort tittel={tittel} ikon={ikon} innhold={{ status: 'feil', provIgjen }} />}>
+        <Suspense fallback={<Oppsummeringskort tittel={tittel} ikon={ikon} innhold={{ status: 'laster' }} />}>
+          <Nanopanel />
+        </Suspense>
+      </Panelfeil>
+    </div>
+  )
 }
 
 function Databasepanel({ modul }: { modul: Databasemodul }) {

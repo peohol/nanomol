@@ -1356,6 +1356,24 @@ const REGISTER = {
       G([C(12, 12, 2.6, 'h', 'i-ink')], 'pop'),
     ],
   },
+  // Nanomeldingene: en liten snakkeboble med en gnist, for det korte og ferske (docs/nanomeldinger.md).
+  nanomeldinger: {
+    vb: 24,
+    parts: [
+      P('M7 7.5h6.5a4 4 0 0 1 4 4v2.5a4 4 0 0 1-4 4H10.6L6.5 21.5v-3.6A4 4 0 0 1 3 14v-2.5a4 4 0 0 1 4-4z', 'f1', 'info'),
+      P('M7 11.8h6.5M7 14.6h3.5', 'l', 'i-ink'),
+      G([P('M18.6 1.8l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z', 'f2', 'warn')], 'pop'),
+    ],
+  },
+  // Hele Nanomol: en klode, for den nasjonale samtalen i nanomeldingene.
+  klode: {
+    vb: 24,
+    parts: [
+      C(12, 12, 9, 'f1', 'accent2'),
+      G([P('M12 3c-2.5 2.5-3.8 5.5-3.8 9s1.3 6.5 3.8 9c2.5-2.5 3.8-5.5 3.8-9S14.5 5.5 12 3z', 'l', 'i-ink')], 'pop'),
+      P('M3.4 9.2h17.2M3.4 14.8h17.2', 'l', 'i-ink'),
+    ],
+  },
   // Vis som helside: hjørnene trekkes ut mot kanten.
   helside: {
     vb: 24,

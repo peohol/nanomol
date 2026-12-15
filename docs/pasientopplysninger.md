@@ -69,7 +69,8 @@ person. Den kan også, sjelden, slå til på et 11-sifret tall som ikke er et
 fødselsnummer; da må brukeren skrive tallet annerledes. Ansvaret ligger hos
 den som skriver, og brukerne er godt trent i personvern.
 
-**Hvor databasen avviser i dag.** Gruppechatten (P7 tråd A). For de eldre
+**Hvor databasen avviser i dag.** Gruppechatten (P7 tråd A) og
+nanomeldingene ([nanomeldinger.md](nanomeldinger.md)). For de eldre
 flatene er det foreslått i [Kartleggingen](#kartleggingen-av-inndataflatene).
 
 **Ingen ekstern innholdskontroll.** Ingen tekst eller fil sendes til en
@@ -83,7 +84,7 @@ Det brukerne skriver, ligger hos disse, og ingen andre:
 
 | Tjeneste | Hva den har av brukernes innhold |
 | --- | --- |
-| Supabase (EU, Stockholm) | Databasen, innloggingen, profilbildene og sanntiden. Sanntiden bærer bare at noe er endret (gruppechatten), aldri tekst |
+| Supabase (EU, Stockholm) | Databasen, innloggingen, profilbildene og sanntiden. Sanntiden bærer bare at noe er endret (gruppechatten og nanomeldingene), aldri tekst |
 | Vercel (EU, Stockholm) | Leverer appen og kjører synkene av offentlige legemiddeldata. Brukernes tekst går rett fra nettleseren til Supabase, ikke gjennom Vercel |
 | Språkmodellene agentene kjører på (Claude, ChatGPT) | Kurateringen leser fagsidene og kurateringens kommentarer. De **planlagte oppgavene** leses av Claude når en systemarkitekt kjører `/utfor-oppgaver`: overskriften og prompten, som ofte kommer fra en idé. Ingen agent leser diskusjonene, idékommentarene, gruppene eller chatten |
 | GitHub (offentlig) | Koden og dokumentasjonen. Ingen brukertekst; arbeidet med en planlagt oppgave kan sitere den i en PR, og da gjelder regelen fullt ut |
@@ -112,6 +113,7 @@ Tiltakene foreslås som egne oppgaver.
 | Gruppeidéer, -kommentarer og -oppgaver | `ideer` (med `gruppe_id`), `idekommentarer`, `gruppeoppgaver` | Forfatteren, gruppens moderatorer og ansvarlige, systemarkitektene. I en **arkivert** gruppe er alt frosset (K2) | Databasekontroll (forslag) |
 | Gruppens navn og beskrivelse | `grupper`, og en kopi i `tilgangslogg` ved hver endring | De ansvarlige endrer; kopien i tilgangsloggen kan ikke fjernes i appen (K3) | Databasekontroll (forslag) |
 | Gruppechatten (P7, avslått) | `gruppemeldinger` | Forfatteren og moderatorene sletter, i en arkivert gruppe en systemarkitekt; teksten fjernes med en gang | Databasen avviser fødselsnumre (tråd A) |
+| Nanomeldingene (#972) | `nanomeldinger`; slettes helt etter 168 timer, og er ikke med i sikkerhetskopiene | Forfatteren sletter; de lokale administratorene i eget fagmiljø og systemarkitektene nasjonalt. Meldingen er helt borte med en gang | Databasen avviser fødselsnumre |
 | Endringsforslag, svar og kommentarer i tidslinjen | `endringsforslag`, `endringsforslag_hendelser` | Ingen; forslag kan trekkes, men ikke slettes (K4) | Databasekontroll (forslag) |
 | Profil: navn og bilde | `profiles`, bøtta `avatarer` | Brukeren selv | Ingen; lav risiko |
 
@@ -186,6 +188,7 @@ over):
 | Hvor | Hvem | Hvordan |
 | --- | --- | --- |
 | Gruppechatten | Forfatteren eller en moderator; i en arkivert gruppe en systemarkitekt | Slett meldingen. Teksten fjernes i databasen med en gang; den gamle teksten fra en endring lagres ikke |
+| Nanomeldingene | Forfatteren; ellers en lokal administrator (fagmiljøets samtale) eller en systemarkitekt (hele Nanomol) | Slett meldingen. Den fjernes helt i databasen med en gang, med reaksjonene og sitatene av den, og finnes ikke i kopiene |
 | Diskusjonene | Forfatteren; ellers en moderator | Forfatteren sletter eller endrer. En moderator skjuler og velger «Fjern for godt», så kopien i `diskusjon_skjulte_tekster` også går; en arkivert tråd hentes tilbake først |
 | Idéene og kommentarene | Forfatteren eller en systemarkitekt; i en gruppe også moderatorene og de ansvarlige | Slett. En kommentar med svar mister teksten og står som «Slettet» |
 | Gruppens beskrivelse | De ansvarlige | Endre beskrivelsen; kopien i tilgangsloggen fjernes som under (K3) |
@@ -203,9 +206,10 @@ som andre migrasjoner med risiko for tap av data (`AGENTS.md`).
 - **Søket** leser tekstene der de står, når det søkes (diskusjonene) eller fra
   det appen har hentet; det finnes ingen egen søkeindeks. Fjernet tekst er
   borte fra søket ved neste henting.
-- **Sanntiden** (gruppechatten) bærer aldri tekst.
+- **Sanntiden** (gruppechatten og nanomeldingene) bærer aldri tekst.
 - **Nettleserne** som hadde siden åpen, kan vise den gamle teksten til de
-  henter på nytt. Gruppechatten henter endringene selv innen ett minutt.
+  henter på nytt. Gruppechatten og nanomeldingene henter endringene selv
+  innen ett minutt.
 
 **4. Kopiene utenfor databasen:**
 

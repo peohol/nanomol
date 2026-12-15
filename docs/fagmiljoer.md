@@ -1102,6 +1102,7 @@ til:
 | Medlemmene og de inviterte i gruppene man selv er med i nå | Medlemslista i gruppen ([Gruppene](#gruppene)) |
 | Den som står bak en hendelse i et av egne varsler man fortsatt kan lese | Varselet sier «Ada kommenterte …» |
 | Forfatteren av en tråd, kommentar eller idé man selv kan lese | Felles samhandlingspartnere |
+| Forfatteren av en nanomelding som lever, i en samtale man selv leser | Navnet og bildet ved meldingen, også nasjonalt ([nanomeldinger.md](nanomeldinger.md)); egen regel med `public.mine_nanoforfattere()` |
 
 De fire første radene regnes ut én gang per spørring av
 `intern.synlige_profiler(seer)` (den eneste definisjonen, gjennom

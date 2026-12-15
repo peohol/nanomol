@@ -55,6 +55,8 @@ vi.mock('../auth/okt', () => ({
   useProfil: () => ({ id: tilstand.bruker, role: 'user', first_name: 'Lars', last_name: 'Leser', username: 'leser' }),
 }))
 vi.mock('../auth/api', () => ({ hentProfilkort: () => Promise.resolve([]) }))
+/** Nanomeldingene har egne tester (nanomeldinger.test.ts, nanomeldinger.klient.test.ts og qa/nanomeldingernettleser.ts); her står panelet bare på plassen sin. */
+vi.mock('../components/nanomeldinger/Nanopanel', () => ({ Nanopanel: () => <section aria-label="Nanomeldinger" /> }))
 vi.mock('../forside/api', () => ({ hentOppsummering: vi.fn(), hentOppsett: vi.fn(), lagreOppsett: vi.fn() }))
 vi.mock('../varsler/api', async (original) => ({
   ...(await original<typeof import('../varsler/api')>()),
@@ -201,11 +203,11 @@ describe('oppsettet med paneler som hører til en funksjon', () => {
   })
 
   it('viser ikke panelene uten funksjonen, verken på forsiden eller i valgene', () => {
-    expect(synligeModuler(STANDARDOPPSETT, uten)).toEqual(['viktig_nytt', 'aktuelt', 'grupper', 'fagsider'])
+    expect(synligeModuler(STANDARDOPPSETT, uten)).toEqual(['viktig_nytt', 'nanomeldinger', 'aktuelt', 'grupper', 'fagsider'])
     expect(tilgjengeligeValg(STANDARDOPPSETT, uten).map((v) => v.modul)).toEqual(moduler.MODULREKKEFOLGE.filter((m) => moduler.erInnebygd(m)))
     const med = tilgangMed('syntetisk')
     expect(synligeModuler(STANDARDOPPSETT, med, 'topp')).toEqual([TOPP])
-    expect(synligeModuler(STANDARDOPPSETT, med, 'paneler')).toEqual(['viktig_nytt', 'aktuelt', 'grupper', 'fagsider', PANEL])
+    expect(synligeModuler(STANDARDOPPSETT, med, 'paneler')).toEqual(['viktig_nytt', 'nanomeldinger', 'aktuelt', 'grupper', 'fagsider', PANEL])
   })
 
   it('gir et panel med en funksjon standardvalget når det mangler i det lagrede, og et vanlig nytt panel skjult', () => {

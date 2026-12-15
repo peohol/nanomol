@@ -59,6 +59,9 @@ const SVARER_OM_SEG_SELV: Readonly<Record<string, boolean | string | readonly st
   'mine_gruppesymbolbilder()': [],
   // P7: gruppene den innloggede kan lese chatten i.
   'mine_lesbare_gruppechatter()': [],
+  // Nanomeldingene: samtalene den innloggede leser, og forfatterne i dem.
+  'mine_nanosamtaler()': [],
+  'mine_nanoforfattere()': [],
   // D5: om den innloggede kan bruke direktemeldinger.
   'kan_bruke_direktemeldinger()': false,
   // #736: om den innloggede kan ha tilgangsnøkler.

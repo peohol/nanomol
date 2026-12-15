@@ -1,0 +1,22 @@
+{
+  "id": "20261215-063204-2abdf2",
+  "semver": "minor",
+  "opprettet": "2026-12-15T06:32:04Z",
+  "sammendrag": "Nanomeldinger: en åpen, løpende meldingstråd på forsiden",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "gjelder": [
+    "forside"
+  ],
+  "punkter": [
+    "Forsiden har fått panelet «Nanomeldinger»: korte, uformelle meldinger til fagmiljøet ditt eller til hele Nanomol. Panelet står på hos alle, og kan flyttes eller skjules i «Tilpass forsiden».",
+    "To faner: fagmiljøet ditt, som bare medlemmene der leser, og «Hele Nanomol» for alle. Hver fane har sitt eget tall på uleste, sitt eget utkast og sin egen plass i samtalen, og det står hele tiden hvem meldingen går til.",
+    "En melding kan ha 280 tegn på én linje, med fet, kursiv, gjennomstreket, lenker og emoji. Marker tekst for å formatere. Enter sender på PC.",
+    "Du kan reagere med 👍 ❤️ 😂 😮 😢 🎉 og svare på en bestemt melding. Egne meldinger kan endres i 15 minutter og slettes når som helst.",
+    "Meldingene forsvinner helt sju dager etter at de ble skrevet, og er ikke med i sikkerhetskopiene. Nanomeldingene gir ingen varsler.",
+    "Lokale administratorer kan slette meldinger i sitt eget fagmiljø, og systemarkitektene i «Hele Nanomol».",
+    "Panelet kan åpnes i et stort vindu, som fyller skjermen på mobil."
+  ]
+}

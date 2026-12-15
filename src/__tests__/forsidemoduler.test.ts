@@ -17,8 +17,8 @@ const REGISTRERT_PAA = (Object.entries(REGISTRERTE_MODULER) as [string, { standa
 const SISTE = MODULREKKEFOLGE[MODULREKKEFOLGE.length - 1]!
 
 describe('Forsideoppsett', () => {
-  it('har de fire standardpanelene på og de valgfrie av, i fast rekkefølge', () => {
-    expect(synligeModuler(STANDARDOPPSETT)).toEqual(['viktig_nytt', 'aktuelt', 'grupper', 'fagsider', ...REGISTRERT_PAA])
+  it('har de fem standardpanelene på og de valgfrie av, i fast rekkefølge', () => {
+    expect(synligeModuler(STANDARDOPPSETT)).toEqual(['viktig_nytt', 'nanomeldinger', 'aktuelt', 'grupper', 'fagsider', ...REGISTRERT_PAA])
     expect(STANDARDOPPSETT.map((v) => v.modul)).toEqual(MODULREKKEFOLGE)
     expect(erStandard(STANDARDOPPSETT)).toBe(true)
   })
@@ -38,8 +38,10 @@ describe('Forsideoppsett', () => {
       'viktig_nytt',
       { modul: 'favoritter', synlig: true },
     ])
-    expect(oppsett.slice(0, 2)).toEqual([
+    // Nanomeldingene er innført for alle og står rett etter det første panelet (se under).
+    expect(oppsett.slice(0, 3)).toEqual([
       { modul: 'grupper', synlig: true },
+      { modul: 'nanomeldinger', synlig: true },
       { modul: 'favoritter', synlig: true },
     ])
     expect(new Set(oppsett.map((v) => v.modul))).toEqual(new Set(MODULREKKEFOLGE))
@@ -52,18 +54,43 @@ describe('Forsideoppsett', () => {
       { modul: 'viktig_nytt', synlig: false },
     ])
     // Et registrert panel med funksjon er nytt fordi funksjonen er det, og får standardvalget sitt.
-    expect(synligeModuler(oppsett)).toEqual(['fagsider', ...REGISTRERT_PAA.filter((m) => (REGISTRERTE_MODULER as Record<string, { funksjon?: string }>)[m]!.funksjon)])
-    expect(oppsett.slice(2).filter((v) => Object.hasOwn(INNEBYGDE_MODULER, v.modul)).every((v) => !v.synlig)).toBe(true)
-    expect(oppsett.slice(2).map((v) => v.modul)).toEqual(MODULREKKEFOLGE.filter((m) => m !== 'fagsider' && m !== 'viktig_nytt'))
+    expect(synligeModuler(oppsett)).toEqual(['fagsider', 'nanomeldinger', ...REGISTRERT_PAA.filter((m) => (REGISTRERTE_MODULER as Record<string, { funksjon?: string }>)[m]!.funksjon)])
+    const lagtTil = oppsett.filter((v) => !['fagsider', 'viktig_nytt', 'nanomeldinger'].includes(v.modul))
+    expect(lagtTil.filter((v) => Object.hasOwn(INNEBYGDE_MODULER, v.modul)).every((v) => !v.synlig)).toBe(true)
+    expect(lagtTil.map((v) => v.modul)).toEqual(MODULREKKEFOLGE.filter((m) => !['fagsider', 'viktig_nytt', 'nanomeldinger'].includes(m)))
+  })
+
+  it('viser et panel som er innført for alle, rett etter det første panelet brukeren har framme (#972)', () => {
+    // Lagret før nanomeldingene kom: de vises, høyt oppe, uten at resten flytter seg.
+    const eldre = lesOppsett([
+      { modul: 'aktuelt', synlig: false },
+      { modul: 'grupper', synlig: true },
+      { modul: 'fagsider', synlig: true },
+    ])
+    expect(eldre.slice(0, 4).map((v) => v.modul)).toEqual(['aktuelt', 'grupper', 'nanomeldinger', 'fagsider'])
+    expect(eldre.find((v) => v.modul === 'nanomeldinger')).toEqual({ modul: 'nanomeldinger', synlig: true })
+    // Uten noe framme står de øverst.
+    expect(lesOppsett([{ modul: 'grupper', synlig: false }])[0]).toEqual({ modul: 'nanomeldinger', synlig: true })
+    // Valget brukeren har gjort etterpå, står: skjult er skjult, og plassen er brukerens.
+    const valgt = lesOppsett([
+      { modul: 'grupper', synlig: true },
+      { modul: 'fagsider', synlig: true },
+      { modul: 'nanomeldinger', synlig: false },
+    ])
+    expect(valgt.slice(0, 3)).toEqual([
+      { modul: 'grupper', synlig: true },
+      { modul: 'fagsider', synlig: true },
+      { modul: 'nanomeldinger', synlig: false },
+    ])
   })
 
   it('skrur paneler av og på, og flytter dem ett steg om gangen', () => {
     const uten = settSynlig(STANDARDOPPSETT, 'aktuelt', false)
-    expect(synligeModuler(uten)).toEqual(['viktig_nytt', 'grupper', 'fagsider', ...REGISTRERT_PAA])
+    expect(synligeModuler(uten)).toEqual(['viktig_nytt', 'nanomeldinger', 'grupper', 'fagsider', ...REGISTRERT_PAA])
     expect(erStandard(uten)).toBe(false)
 
     const opp = flytt(STANDARDOPPSETT, 'grupper', -1)
-    expect(synligeModuler(opp)).toEqual(['viktig_nytt', 'grupper', 'aktuelt', 'fagsider', ...REGISTRERT_PAA])
+    expect(synligeModuler(opp)).toEqual(['viktig_nytt', 'nanomeldinger', 'grupper', 'aktuelt', 'fagsider', ...REGISTRERT_PAA])
     expect(flytt(opp, 'grupper', 1)).toEqual(STANDARDOPPSETT)
     // Ytterst står panelet stille.
     expect(flytt(STANDARDOPPSETT, 'viktig_nytt', -1)).toBe(STANDARDOPPSETT)
