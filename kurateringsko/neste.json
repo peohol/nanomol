@@ -1,11 +1,11 @@
 {
-  "oppdatert_kl": "2026-12-15T03:20:49.853Z",
+  "oppdatert_kl": "2026-12-15T03:51:49.464Z",
   "malt_kl": "2026-12-15T03:20:49.853Z",
   "antall": {
-    "klar": 86,
-    "reservert": 1,
+    "klar": 84,
+    "reservert": 2,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 0,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 47,
     "blokkert": 1,
@@ -14,41 +14,22 @@
   "maks_aktive": 3,
   "aktive": [
     {
-      "stoff": "eslikarbazepin",
-      "oppgave": "eslikarbazepin-0137",
-      "okt": "kurateringsko/okt/20261214-223109",
-      "frist_kl": "2026-12-15T06:01:14.462Z",
-      "fase": "Blindfasens kildesøk er ferdig i alle domener; blindprotokollen skrives"
+      "stoff": "etosuksimid",
+      "oppgave": "etosuksimid-0138",
+      "okt": "kurateringsko/okt/20261215-035127",
+      "frist_kl": "2026-12-15T06:51:49.464Z",
+      "fase": null
+    },
+    {
+      "stoff": "felbamat",
+      "oppgave": "felbamat-0139",
+      "okt": "kurateringsko/okt/20261215-035131",
+      "frist_kl": "2026-12-15T06:51:49.464Z",
+      "fase": null
     }
   ],
   "holdes_tilbake": null,
   "neste": [
-    {
-      "stoff": "etosuksimid",
-      "modus": "de_novo",
-      "poeng": 470,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "13 av 13 redaksjonelle seksjoner er tomme.",
-        "Bare 0 referanser."
-      ],
-      "tidligst_kl": null
-    },
-    {
-      "stoff": "felbamat",
-      "modus": "de_novo",
-      "poeng": 470,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "13 av 13 redaksjonelle seksjoner er tomme.",
-        "Bare 0 referanser."
-      ],
-      "tidligst_kl": null
-    },
     {
       "stoff": "fenfluramin",
       "modus": "de_novo",
@@ -152,9 +133,42 @@
         "Bare 0 referanser."
       ],
       "tidligst_kl": null
+    },
+    {
+      "stoff": "senobamat",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "stiripentol",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [],
+  "til_gjennomgang": [
+    {
+      "stoff": "eslikarbazepin",
+      "gren": "0c0a9464-9ae5-43d5-8257-d81a05af5955",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    }
+  ],
   "blokkert": [
     {
       "stoff": "okskarbazepin",
