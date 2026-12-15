@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FullsideKontekst, Fullsidelist, Kalendergrense, useFullsidevisning } from '../../personal/kalender/fullside'
-import { fyllFaktor, minsteFaktor, RADHOYDE_FULLSIDE, radzoomet, RADZOOMLENGDE, UKEHOYDE } from '../../personal/kalender/visninger/tidslinjeskala'
+import { fyllFaktor, minsteFaktor, RADHOYDE_FULLSIDE, radzoomet, RADZOOMLENGDE, tilLagring, UKEHOYDE } from '../../personal/kalender/visninger/tidslinjeskala'
 
 afterEach(() => {
   cleanup()
@@ -142,6 +142,40 @@ describe('radene fyller høyden (fyllFaktor)', () => {
     const r = ramme(600, 500, 0, UKEHOYDE.variabel)
     expect(fyllFaktor(r, UKEHOYDE, 1.5)).toBe(1.5)
   })
+
+  it('går aldri over rammen når radene rundes av til hele punkter hver for seg (#965)', () => {
+    // Tolv rader à 28 px ganger faktoren, hver rundet opp til et helt punkt (som i noen nettlesere).
+    for (const inni of [835, 836, 840, 851, 900]) {
+      const r = ramme(inni, 0, 0, RADHOYDE_FULLSIDE.variabel)
+      const hoyde = () => 135 + 12 * Math.ceil(28 * Number(r.style.getPropertyValue(RADHOYDE_FULLSIDE.variabel)))
+      r.querySelector('table')!.getBoundingClientRect = () => ({ height: hoyde() }) as DOMRect
+      fyllFaktor(r, RADHOYDE_FULLSIDE, 1)
+      expect(hoyde()).toBeLessThanOrEqual(inni)
+      expect(inni - hoyde()).toBeLessThan(24)
+    }
+  })
+})
+
+describe('høyden som lagres etter et drag (tilLagring, #965)', () => {
+  it('lagrer den minste ved fyllhøyden (innenfor avrundingen), så radene fortsatt fyller høyden i et lavere vindu', () => {
+    const r = document.createElement('div')
+    r.dataset.fyll = '2.0281'
+    expect(tilLagring(r, RADHOYDE_FULLSIDE, 2.0281)).toBe(RADHOYDE_FULLSIDE.minst)
+    expect(tilLagring(r, RADHOYDE_FULLSIDE, 2.03)).toBe(RADHOYDE_FULLSIDE.minst)
+    expect(tilLagring(r, RADHOYDE_FULLSIDE, 2.5)).toBe(2.5)
+  })
+
+  it('beholder et lite steg opp fra fyllhøyden, som ett trykk på tastaturet (16 px)', () => {
+    const r = document.createElement('div')
+    r.dataset.fyll = '3.5'
+    // Fem ukerader à 52 px: 16 px er 16 / 260 av én faktor.
+    expect(tilLagring(r, UKEHOYDE, 3.5 + 16 / 260)).toBeCloseTo(3.5615, 3)
+  })
+
+  it('endrer ingenting utenfor fullsidevisningen ut over den minste', () => {
+    expect(tilLagring(document.createElement('div'), UKEHOYDE, 1.4)).toBe(1.4)
+    expect(tilLagring(null, UKEHOYDE, 1)).toBe(1)
+  })
 })
 
 describe('vertikal zoom i navnekolonnen (radzoomet)', () => {
@@ -162,6 +196,8 @@ describe('vertikal zoom i navnekolonnen (radzoomet)', () => {
     expect(radzoomet(RADHOYDE_FULLSIDE, 2, RADZOOMLENGDE, 2.5)).toBeCloseTo(2 * Math.E, 1)
     // Fyller radene mer enn skalaens største høyde, står de der.
     expect(radzoomet(UKEHOYDE, 6, -1000, 6)).toBe(6)
+    // Avrundingen går aldri under fyllhøyden (#965).
+    expect(radzoomet(UKEHOYDE, 3, -1000, 1.2149)).toBe(1.2149)
   })
 })
 

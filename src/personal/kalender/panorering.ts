@@ -79,12 +79,13 @@ export function usePanorering(): boolean {
 /**
  * Det som ruller loddrett rundt `el` (`el` selv medregnet): det nærmeste med `overflow-y` `auto` eller `scroll`, eller
  * siden. Rammen i vanlig visning ruller bare vannrett (`overflow-y: hidden`) og hoppes over; der ruller siden. I
- * fullsidevisningen ruller rammen selv begge veier (#902).
+ * fullsidevisningen ruller rammen selv begge veier (#902), også når radene fyller høyden og rullefeltet er skjult
+ * (`data-fylt`, #965): blir radene høyere i et drag, ruller den.
  */
 export function loddrettRulleflate(el: HTMLElement): HTMLElement {
   for (let e: HTMLElement | null = el; e; e = e.parentElement) {
     const { overflowY } = getComputedStyle(e)
-    if (overflowY === 'auto' || overflowY === 'scroll') return e
+    if (overflowY === 'auto' || overflowY === 'scroll' || e.dataset.fylt !== undefined) return e
   }
   return (el.ownerDocument.scrollingElement as HTMLElement | null) ?? el.ownerDocument.documentElement
 }

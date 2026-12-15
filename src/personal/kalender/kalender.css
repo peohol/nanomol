@@ -695,6 +695,12 @@
   --rutenett-indre-runding: 0px;
 }
 
+/* Fyller radene høyden og får tabellen plass (`data-fylt`, `useTilpassetHoyde`), er det ingenting å rulle til loddrett:
+   ingen rullefelt, heller ikke for avrundingen av radene (#965). */
+.kalender[data-fullside] .rutenett-ramme[data-fylt] {
+  overflow-y: hidden;
+}
+
 /* Håndtaket for radhøyden (bare for tastaturet, `visninger.css`) står over hjemindikatoren. */
 .kalender[data-fullside] .rutenett-flate > .kanthandtak[data-kant='bunn'] {
   bottom: env(safe-area-inset-bottom, 0px);
