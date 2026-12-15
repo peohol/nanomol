@@ -1089,6 +1089,8 @@ describe('dokumentene sier det samme', () => {
     const vente = sju.split('### 7.1 Når PR-en må vente på et menneske')[1]!.split('### 7.2')[0]!
     expect(vente).toContain('Listen er uttømmende')
     for (const del of ['**Avgrensning i bestillingen.**', 'holde PR-en åpen', '**Forhåndsgodkjenning fra Peder etter en konkret regel:**', 'destruktive eller særlig risikofylte dataoperasjoner', '`-- destruktiv-godkjent:`', 'utvidede fullmakter for agentene', 'svekket sikkerhet eller personvern', 'formell klinisk godkjenning for eksakt versjon', '**Uavklart beslutning:**', '**Bekreftet teknisk sperre**']) expect(vente).toContain(del)
+    // Verifikasjon bare et menneske kan gjøre, stopper bare når den ikke kan gjøres i testmiljøet og ikke trygt kan vente.
+    expect(vente).toMatch(/nødvendig verifikasjon som bare et menneske kan gjøre \(som på en fysisk enhet\), når agentene ikke kan gjøre den selv i testmiljøet og den ikke trygt kan vente til etter utrulling/)
     expect(vente).toMatch(/En uttrykkelig bestilling eller godkjenning som dekker handlingen og risikoen, er ja-et/)
     // Det som ikke stopper: en bestilt UI-endring, størrelse, nye funksjoner og lavrisikomigrasjoner; produksjonsaksept kommer etterpå.
     const ikke = sju.split('### 7.2 Ikke grunn til å vente')[1]!

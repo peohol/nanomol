@@ -299,7 +299,10 @@ kontrolløren oppgir hvilket:
    eller betydelige nye kostnader eller risiko utenfor mandatet (som en ny
    betalt tjeneste).
 4. **Bekreftet teknisk sperre**, som en rød påkrevd kontroll, et svekket
-   regelsett eller manglende tilgang.
+   regelsett eller manglende tilgang. Hit hører også nødvendig verifikasjon
+   som bare et menneske kan gjøre (som på en fysisk enhet), når agentene ikke
+   kan gjøre den selv i testmiljøet og den ikke trygt kan vente til etter
+   utrulling (§2, punkt 6).
 
 En uttrykkelig bestilling eller godkjenning som dekker handlingen og risikoen,
 er ja-et, også når PR-en kommer senere. Spør ikke på nytt, med mindre kravet
@@ -319,7 +322,7 @@ beslutningen.
   testmiljøet ([qa-testmiljo.md](qa-testmiljo.md)).
 - **Produktaksept** (at systemarkitekten prøver resultatet og gir
   tilbakemelding) skjer etter utrulling og er ingen forutsetning for
-  sammenslåing, med mindre punkt 1 eller 2 i §7.1 krever det. Tilbakemeldinger
+  sammenslåing, med mindre et punkt i §7.1 krever det. Tilbakemeldinger
   blir nye oppgaver.
 - Ved tvil undersøker kontrolløren saken og avklarer innenfor mandatet med
   koordinatoren (§6, «Avklaring nødvendig») før et menneske spørres.
