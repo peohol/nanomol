@@ -188,9 +188,10 @@ Brukeren tilpasser forsiden rett på siden (Peder 15.12.2026, #978;
   draget begynner, før dnd-kit måler, foldes alle panelene, også det som
   dras, til overskriften (`data-samlet` på flaten, veilederen `samlet`), så
   også et panel som er høyere enn skjermen, kan dras forbi de andre, også på
-  mobil. Kortet er det siste i panelet og overskriften det første i kortet
-  (et panel med egen overskrift har kortet ett lag lenger inne); resten
-  skjules, men står montert. Panelet man tok i, blir liggende under pekeren,
+  mobil. Kortet er det første panelet tegner (i `.forside__innhold`, eller
+  ett lag lenger inne i `.forside__omrade` for et panel med egen overskrift),
+  og overskriften det første i kortet. Alt etter kortet (som en angremelding)
+  og alt under overskriften skjules, men står montert. Panelet man tok i, blir liggende under pekeren,
   og flaten holdes like høy til draget er over (`holdGrepet`), så siden ikke
   blir kortere under fingeren. Når draget er over, foldes de ut igjen.
 - **Ta bort.** × tar panelet bort (`skjul`), og fokus går til håndtaket på

@@ -211,14 +211,20 @@
 }
 
 /* Mens et panel dras, står bare overskriften på hvert kort (`samlet` i
-   Forsidepaneler.tsx): kortet er det siste i panelet (× og ⋯ står før), og
-   overskriften det første i kortet. Et panel med egen overskrift har kortet
-   ett lag lenger inne. Innholdet står montert, bare skjult, og × står ikke i
-   veien. */
-.forside__paneler[data-samlet] .forside__modul > :last-child > :not(:first-child),
-.forside__paneler[data-samlet] .forside__omrade > * > :not(:first-child),
+   Forsidepaneler.tsx). Kortet er det første panelet tegner, og overskriften
+   det første i kortet (`Panelhode`); alt etter kortet, som en angremelding,
+   og alt under overskriften skjules. Et panel med egen overskrift
+   (`.forside__omrade`) har kortet ett lag lenger inne. Innholdet står
+   montert, bare skjult, og × står ikke i veien. */
+.forside__paneler[data-samlet] :is(.forside__innhold, .forside__omrade) > :not(:first-child),
+.forside__paneler[data-samlet] :is(.forside__innhold, .forside__omrade) > :first-child:not(.forside__omrade) > :not(:first-child),
 .forside__paneler[data-samlet] .forside__lukk {
   display: none;
+}
+
+/* Panelet i kortet; × og ⋯ står ved siden av. */
+.forside__innhold {
+  min-width: 0;
 }
 
 /* Et panel med egen overskrift (`egenOverskrift`, som «Dagen i dag»): området

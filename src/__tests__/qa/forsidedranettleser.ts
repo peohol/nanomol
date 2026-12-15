@@ -81,6 +81,8 @@ async function underveis(side: Side) {
 
 /** Et foldet kort er ikke høyere enn overskriften med luften rundt. */
 const FOLDET = 130
+/** «Dagen i dag» beholder datoen og «Gå til kalenderen» som overskrift. */
+const FOLDET_MED_DATO = 180
 
 /** Etter draget: panelene er foldet ut igjen, og flaten har ikke noe igjen av draget. */
 const foldetUt = (side: Side) =>
@@ -527,7 +529,10 @@ try {
       const for_ = await kolonner(side)
       krev(for_.venstre[0] === 'personal_dagen', `øverst til venstre: ${vis(for_)}`)
       await bilde(side, '08-sandkasse-standard-pc')
-      await draMedMus(side, 'nanomeldinger', () => punktVed(side, for_.hoyre[0]!, 'over'), 'slipp', { bilde: '09-sandkasse-dra-pc' })
+      const sett = await draMedMus(side, 'nanomeldinger', () => punktVed(side, for_.hoyre[0]!, 'over'), 'slipp', { bilde: '09-sandkasse-dra-pc' })
+      // Også Personals paneler foldes: «Dagen i dag» til datoen, aktivitetene til overskriften.
+      krev(sett.samlet && sett.hoyest <= FOLDET_MED_DATO, `panelene var ikke foldet sammen i Sandkasse (høyeste ${Math.round(sett.hoyest)} px)`)
+      await foldetUt(side)
       const etter = await kolonner(side)
       krev(etter.venstre[0] === 'personal_dagen' && etter.hoyre[0] === 'nanomeldinger', vis(etter))
       await erLagret(admin, etter, () => true)

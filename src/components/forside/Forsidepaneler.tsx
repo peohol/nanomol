@@ -149,7 +149,9 @@ export function Forsidepaneler({ oppsett, tilgang: tilgangNaa = ALLE, onEndre }:
                       onClick={() => taBort(modul, kolonne)}
                     />
                   )}
-                  <Forsidepanel modul={modul} />
+                  <div className="forside__innhold">
+                    <Forsidepanel modul={modul} />
+                  </div>
                 </div>
               )
             })}
