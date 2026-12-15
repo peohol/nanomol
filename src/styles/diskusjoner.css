@@ -15,7 +15,8 @@
  * her mellom den opprinnelige bredden og en bredde som lar siden få plass.
  *
  * Som helside (`data-helside`) dekker menyen hele vinduet, over toppmenyen og
- * dokken, med innholdet i en lesbar bredde midt på.
+ * dokken, med innholdet i en lesbar bredde midt på. Står en fullsidevisning
+ * (`data-fullside`) over siden, er menyen skjult.
  *
  * Grensen for smal flate (47,5em ≈ 760 px) står i hver media query; CSS kan
  * ikke lese den fra et token.
@@ -170,6 +171,13 @@
 /* Siden bak ruller ikke, og rullefeltet dens skal ikke stå ved siden av menyens. */
 :root:has(.diskusjonsmeny[data-helside]) {
   overflow: hidden;
+}
+
+/* En fullsidevisning (`data-fullside`, som kalenderen i Personal) dekker hele
+   vinduet: da er menyen borte, også boblen og knappen i dokken, og kommer
+   tilbake som den var når fullsidevisningen avsluttes (#970). */
+:root:has([data-fullside]) :is(.diskusjonsmeny, .diskusjonsknapp) {
+  display: none;
 }
 
 @keyframes diskusjonshelside-inn {

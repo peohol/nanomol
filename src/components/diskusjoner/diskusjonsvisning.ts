@@ -41,3 +41,14 @@ export function visDiskusjonene(side: Diskusjonsside): void {
 
 /** Hører etter `visDiskusjon`. Gir tilbake funksjonen som slutter å høre etter. */
 export const lyttEtterDiskusjon = signal.lytt
+
+/** Siden diskusjonsmenyen viser nå, eller `null` når ingen meny står. */
+let vises: Diskusjonsside | null = null
+
+/** Diskusjonsmenyen melder siden den viser, og `null` når den tas bort. */
+export function meldSidenSomVises(side: Diskusjonsside | null): void {
+  vises = side
+}
+
+/** Siden diskusjonsmenyen viser nå, eller `null` (`viserSiden` i src/diskusjoner/modell.ts). */
+export const sidenSomVises = (): Diskusjonsside | null => vises

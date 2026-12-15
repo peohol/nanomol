@@ -8,33 +8,58 @@
 import { klartekst, type Riktekstdokument } from '../faginnhold/riktekst'
 import { iSetning, utenSum } from '../domain/names'
 import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
-import { adresse, erId, fortolkningsnokkel, fortolkningsrute, gruppeadresse, stoffadresse, type Rute } from '../domain/rute'
+import { adresse, erId, fortolkningsnokkel, fortolkningsrute, gruppeadresse, personaladresse, stoffadresse, type Rute } from '../domain/rute'
 import { lesInnlegg, lesKommentarer, rensInnleggstekst, type Innlegg, type Kommentar } from '../traad/modell'
 
 /* --- Sidene ------------------------------------------------------------------- */
 
 /**
  * Siden trådene står på, slik databasen lagrer den: `stoff:<nøkkel>` for en
- * fagside, `fortolkning:<nøkkel>` for fortolkningen av en analytt og
- * `register:stoffregister` for helsiden med stoffregisteret og `gruppe:<ID>`
- * for siden til en gruppe. Samme form som `intern.er_diskusjonsside()`.
+ * fagside, `fortolkning:<nøkkel>` for fortolkningen av en analytt,
+ * `register:stoffregister` for helsiden med stoffregisteret, `gruppe:<ID>`
+ * for siden til en gruppe og `personal:<fagmiljøets ID>` for alt i Personal i
+ * et fagmiljø. Samme form som `intern.er_diskusjonsside()`.
  */
-export type Diskusjonsside = `stoff:${string}` | `fortolkning:${string}` | `register:${string}` | `gruppe:${string}`
+export type Diskusjonsside =
+  | `stoff:${string}`
+  | `fortolkning:${string}`
+  | `register:${string}`
+  | `gruppe:${string}`
+  | `personal:${string}`
 
 /** Typen side, først i `Diskusjonsside`. */
 type Sidetype = Diskusjonsside extends `${infer T}:${string}` ? T : never
 
 const NOKKEL = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const SIDE = /^(stoff|fortolkning|register|gruppe):([a-z0-9]+(?:-[a-z0-9]+)*)$/
+const SIDE = /^(stoff|fortolkning|register|gruppe|personal):([a-z0-9]+(?:-[a-z0-9]+)*)$/
+
+/** Sidetypene der nøkkelen er en ID (gruppen eller fagmiljøet). */
+const ID_SIDER: ReadonlySet<string> = new Set(['gruppe', 'personal'])
+
+/** Nøkkelen i siden når den er av typen, ellers `null`. */
+function nokkelFor(side: Diskusjonsside, type: Sidetype): string | null {
+  const [, t, nokkel] = SIDE.exec(side) ?? []
+  return t === type && nokkel ? nokkel : null
+}
 
 /** Siden til diskusjonene i en gruppe. */
 export const gruppeside = (gruppe: string): Diskusjonsside => `gruppe:${gruppe.toLowerCase()}`
 
 /** ID-en til gruppen siden hører til, eller `null` for en side utenfor gruppene. */
-export function gruppeForSide(side: Diskusjonsside): string | null {
-  const [, type, nokkel] = SIDE.exec(side) ?? []
-  return type === 'gruppe' && nokkel ? nokkel : null
-}
+export const gruppeForSide = (side: Diskusjonsside): string | null => nokkelFor(side, 'gruppe')
+
+/**
+ * Siden til diskusjonene i Personal i et fagmiljø: ett felles sett med tråder
+ * for alle sidene der (#970). Bare de med personalfunksjonen i fagmiljøet ser
+ * dem; databasen håndhever det (`intern.kan_lese_personal`).
+ */
+export const personalside = (fagmiljo: string): Diskusjonsside => `personal:${fagmiljo.toLowerCase()}`
+
+/** ID-en til fagmiljøet en side i Personal hører til, eller `null` for en annen side. */
+export const personalForSide = (side: Diskusjonsside): string | null => nokkelFor(side, 'personal')
+
+/** Navnet på Personal, i overskriften over diskusjonene der og blant sidene. */
+export const PERSONALNAVN = 'Personal'
 
 /** Diskusjonssiden til helsiden med stoffregisteret. */
 export const STOFFREGISTERSIDE: Diskusjonsside = 'register:stoffregister'
@@ -50,13 +75,21 @@ export const ANDRE_DISKUSJONSSIDER: readonly Sidevalg[] = [{ side: STOFFREGISTER
  * rekkevidde, så en tråd i en gruppe blir i gruppen. Appen bruker det bare til
  * å vise valgene; databasen kontrollerer selv.
  */
-export function siderekkevidde(side: Diskusjonsside): 'felles' | 'fortolkning' | `gruppe:${string}` {
+export function siderekkevidde(side: Diskusjonsside): 'felles' | 'fortolkning' | `gruppe:${string}` | `personal:${string}` {
   if (gruppeForSide(side)) return side as `gruppe:${string}`
+  if (personalForSide(side)) return side as `personal:${string}`
   return side.startsWith('fortolkning:') ? 'fortolkning' : 'felles'
 }
 
-/** Siden ruten viser, når den har diskusjoner: en fagside, fortolkningen av én analytt eller stoffregisteret. */
-export function diskusjonssideFor(rute: Rute): Diskusjonsside | null {
+/**
+ * Siden ruten viser, når den har diskusjoner: en fagside, fortolkningen av én
+ * analytt, stoffregisteret, en gruppe eller Personal. Personal har
+ * diskusjonene til fagmiljøet personalfunksjonene gjelder (`personal`,
+ * `personalfagmiljo` i src/personaltilgang.ts); uten det, eller når adressen
+ * gjelder et annet fagmiljø, ingen.
+ */
+export function diskusjonssideFor(rute: Rute, personal: string | null = null): Diskusjonsside | null {
+  if (rute.side === 'personal') return personal && erId(personal) && (!rute.fagmiljo || rute.fagmiljo === personal) ? personalside(personal) : null
   if (rute.side === 'stoff') return NOKKEL.test(rute.stoff) ? `stoff:${rute.stoff}` : null
   if (rute.side === 'fortolkning' && rute.analytt) return NOKKEL.test(rute.analytt) ? `fortolkning:${rute.analytt}` : null
   if (rute.side === 'stoffregister') return STOFFREGISTERSIDE
@@ -65,9 +98,22 @@ export function diskusjonssideFor(rute: Rute): Diskusjonsside | null {
 }
 
 export function lesDiskusjonsside(verdi: unknown): Diskusjonsside | null {
-  if (typeof verdi !== 'string' || !SIDE.test(verdi)) return null
-  const gruppe = gruppeForSide(verdi as Diskusjonsside)
-  return gruppe === null || erId(gruppe) ? (verdi as Diskusjonsside) : null
+  const [, type, nokkel = ''] = (typeof verdi === 'string' && SIDE.exec(verdi)) || []
+  if (!type) return null
+  return !ID_SIDER.has(type) || erId(nokkel) ? (verdi as Diskusjonsside) : null
+}
+
+/**
+ * Om ruten viser siden: som `diskusjonssideFor`. For Personal sier adressen
+ * bare hvilket fagmiljø den gjelder når den har det med; ellers er det
+ * fagmiljøet personalfunksjonene gjelder nå, som bare appen vet. Da avgjør
+ * siden diskusjonsmenyen viser (`vises`), så en tråd i Personal i et annet
+ * fagmiljø fører dit.
+ */
+export function viserSiden(rute: Rute, side: Diskusjonsside, vises: Diskusjonsside | null = null): boolean {
+  const personal = personalForSide(side)
+  if (personal) return rute.side === 'personal' && (rute.fagmiljo ? rute.fagmiljo === personal : vises === side)
+  return diskusjonssideFor(rute) === side
 }
 
 /** Adressen til siden tråden står på. */
@@ -76,6 +122,7 @@ export function adresseForSide(side: Diskusjonsside): string {
   if (!nokkel) return '#/'
   if (type === 'register') return adresse(ruteForSide(side))
   if (type === 'gruppe') return gruppeadresse(nokkel)
+  if (type === 'personal') return personaladresse(undefined, undefined, nokkel)
   return type === 'stoff' ? stoffadresse(nokkel) : `#/fortolkning/${nokkel}`
 }
 
@@ -84,6 +131,7 @@ export function ruteForSide(side: Diskusjonsside): Rute {
   const [, type, nokkel = ''] = SIDE.exec(side) ?? []
   if (type === 'register') return { side: 'stoffregister' }
   if (type === 'gruppe') return { side: 'grupper', gruppe: nokkel }
+  if (type === 'personal') return { side: 'personal', fagmiljo: nokkel }
   return type === 'stoff' ? { side: 'stoff', stoff: nokkel } : fortolkningsrute(nokkel)
 }
 
@@ -126,6 +174,7 @@ const OM_SIDEN: Record<Sidetype, (emne: string) => string> = {
   fortolkning: (emne) => `om fortolkningen til ${iSetning(emne)}`,
   register: (emne) => `om ${iSetning(emne)}`,
   gruppe: (emne) => `i gruppen ${emne}`,
+  personal: () => `i ${PERSONALNAVN}`,
 }
 
 /**
@@ -170,6 +219,7 @@ export function navnPaaSide(sider: Diskusjonssider, side: Diskusjonsside): strin
   if (funnet) return funnet.navn
   const [, type, nokkel = side] = SIDE.exec(side) ?? []
   if (type === 'gruppe') return 'En gruppe'
+  if (type === 'personal') return PERSONALNAVN
   return type === 'fortolkning' ? fortolkningssidenavn({ kode: nokkel.toUpperCase() }) : nokkel
 }
 

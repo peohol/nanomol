@@ -1,0 +1,14 @@
+{
+  "id": "20261215-040351-fe53da",
+  "semver": "minor",
+  "opprettet": "2026-12-15T04:03:51Z",
+  "sammendrag": "Diskusjoner i Personal",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Personal har fått diskusjonsmenyen, som fagsidene og gruppene har. Det er ett felles sett med tråder for alt i Personal i fagmiljøet, det samme fra kalenderen, aktivitetene og de andre sidene.",
+    "Bare de som har tilgang til Personal i fagmiljøet, ser diskusjonene og varslene om dem.",
+    "Når kalenderen står i fullsidevisning, er diskusjonsmenyen og knappen til den skjult."
+  ],
+  "bareSystemarkitekter": true
+}

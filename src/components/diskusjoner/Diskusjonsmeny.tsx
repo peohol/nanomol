@@ -50,7 +50,7 @@ import type { Fremheving } from '../traad/Kommentartraad'
 import { Diskusjonsoversikt, Traadknapp } from './Diskusjonsoversikt'
 import { Diskusjonsside as Traadside } from './Diskusjonsside'
 import { Kategoriskjema, Traadskjema } from './Skjemaer'
-import { lyttEtterDiskusjon, taDiskusjon, visDiskusjon } from './diskusjonsvisning'
+import { lyttEtterDiskusjon, meldSidenSomVises, taDiskusjon, visDiskusjon } from './diskusjonsvisning'
 import '../../styles/diskusjoner.css'
 
 /** Merket menyen bærer som `data-lag` mens fokus står i den (se `lagLiggerOver()`). */
@@ -123,6 +123,11 @@ export function Diskusjonsmeny({
   sider: Diskusjonssider
 }) {
   const tittel = diskusjonsoverskrift(side, emne)
+  // Så en lenke til en tråd vet om menyen alt står for siden (`viserSiden`).
+  useEffect(() => {
+    meldSidenSomVises(side)
+    return () => meldSidenSomVises(null)
+  }, [side])
   const [apen, setApen] = useBevart('diskusjoner/apen', false)
   // Bredden følger brukeren som om menyen står åpen (`diskusjoner.bredde`).
   const { lengde: bredde, endrer: endrerBredde, sett: lagreNyBredde } = useDrattLengde('diskusjoner/bredde', BREDDE)

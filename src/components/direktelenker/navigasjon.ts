@@ -1,10 +1,10 @@
-import { adresseForSide, diskusjonssideFor } from '../../diskusjoner/modell'
+import { adresseForSide, viserSiden } from '../../diskusjoner/modell'
 import { hentLenkemaal } from '../../direktelenker/api'
 import type { Lenkemal } from '../../direktelenker/mal'
 import { lesRute } from '../../domain/rute'
 import { erstattAdressen } from '../../hooks/useRute'
 import { lagSignal } from '../../domain/signal'
-import { visDiskusjon } from '../diskusjoner/diskusjonsvisning'
+import { sidenSomVises, visDiskusjon } from '../diskusjoner/diskusjonsvisning'
 import { forlatSkjemaene, visGruppeide } from '../grupper/gruppevisning'
 import { visIde } from '../ideer/idevisning'
 
@@ -44,7 +44,7 @@ export async function apneDirektelenke(mal: Lenkemal, { erstatt = false }: { ers
   const { side } = maal
   forlatSkjemaene(() => {
     visDiskusjon(side, mal.id, mal.kommentar)
-    if (diskusjonssideFor(lesRute(window.location.hash)) !== side) {
+    if (!viserSiden(lesRute(window.location.hash), side, sidenSomVises())) {
       const adresse = adresseForSide(side)
       if (erstatt) erstattAdressen(adresse)
       else window.location.hash = adresse
