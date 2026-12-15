@@ -81,7 +81,8 @@ en annen database, for å prøve dem lokalt.
   ```
 
   Merket skrives først når den som eier prosjektet har godkjent akkurat den
-  migrasjonen. Andre risikoer i regelen (bred sletting, endringer i
+  migrasjonen; en bestilling som uttrykkelig dekker den og risikoen, er
+  godkjenningen. Andre risikoer i regelen (bred sletting, endringer i
   RLS/grants, lange låser) lar seg ikke skille ut sikkert maskinelt, og vurderes
   før PR-en slås sammen.
 - **Bare atomiske migrasjoner.** At en migrasjon som feiler, er rullet tilbake,

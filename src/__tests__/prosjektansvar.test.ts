@@ -1078,6 +1078,36 @@ describe('dokumentene sier det samme', () => {
     for (const del of ['bundet til den kontrollerte SHA-en', 'med squash', '«Prosjektansvar»', '«Migrasjoner, tester og bygg»', 'Bruk ikke forhåndsaktivert automatisk sammenslåing', 'to rettingsrunder', 'Lavt brukertall er ikke et argument', 'destruktiv-godkjent', 'utrullingen på `main` ble grønn']) expect(flat).toContain(del)
   })
 
+  it('en bestilt implementering slås sammen uten nytt ja; bare den uttømmende listen i §7.1 stopper den', () => {
+    const flat = standard.replace(/\s+/g, ' ')
+    const sju = flat.split('## 7. Vilkår for sammenslåing')[1]!.split('## 8.')[0]!
+    // Hovedregelen og kontrollørens stående fullmakt, uten GitHubs auto-merge.
+    expect(sju).toMatch(/En bestilling om å implementere en endring omfatter ferdigstilling, uavhengig kontroll, sammenslåing til `main` og ordinær automatisk utrulling/)
+    expect(sju).toContain('stående fullmakt til å slå sammen den kontrollerte versjonen **uten å be om et nytt ja**')
+    expect(sju).toContain('Bruk ikke forhåndsaktivert automatisk sammenslåing')
+    // Det som stopper: en uttrykkelig ventebeskjed og en uavklart destruktiv migrasjon, blant annet.
+    const vente = sju.split('### 7.1 Når PR-en må vente på et menneske')[1]!.split('### 7.2')[0]!
+    expect(vente).toContain('Listen er uttømmende')
+    for (const del of ['**Avgrensning i bestillingen.**', 'holde PR-en åpen', '**Forhåndsgodkjenning fra Peder etter en konkret regel:**', 'destruktive eller særlig risikofylte dataoperasjoner', '`-- destruktiv-godkjent:`', 'utvidede fullmakter for agentene', 'svekket sikkerhet eller personvern', 'formell klinisk godkjenning for eksakt versjon', '**Uavklart beslutning:**', '**Bekreftet teknisk sperre**']) expect(vente).toContain(del)
+    expect(vente).toMatch(/En uttrykkelig bestilling eller godkjenning som dekker handlingen og risikoen, er ja-et/)
+    // Det som ikke stopper: en bestilt UI-endring, størrelse, nye funksjoner og lavrisikomigrasjoner; produksjonsaksept kommer etterpå.
+    const ikke = sju.split('### 7.2 Ikke grunn til å vente')[1]!
+    for (const del of ['Størrelse, kompleksitet, en ny funksjon, en synlig UI- eller designendring', 'bakoverkompatibel migrasjon med lav risiko', 'sikkerhets- eller personvernforbedring innenfor vedtatt modell', '**Produktaksept**', 'skjer etter utrulling og er ingen forutsetning for sammenslåing']) expect(ikke).toContain(del)
+    // En forespørsel om godkjenning skiller regel, beslutning og sperre.
+    expect(flat).toMatch(/konkret regel \(med henvisning\), en uavklart beslutning eller en bekreftet teknisk sperre/)
+    expect(agents).toMatch(/konkret regel \(henvis\), en uavklart beslutning eller en teknisk sperre/)
+    // AGENTS.md, styringsdokumentet, prosjektfila til Dev og malene viser til listen i stedet for å gjenta den.
+    for (const [navn, tekst] of Object.entries({ agents, ansvar, dev: prosjektfiler.get('ansvar:dev')!, mal, sakmal })) expect(tekst, navn).toContain('pr-kontrollstandard.md')
+    for (const [navn, tekst] of Object.entries({ agents, ansvar, mal, sakmal })) expect(tekst.replace(/\s+/g, ' '), navn).toMatch(/§7\.1/)
+    // De gamle, bredere kravene er borte.
+    for (const [navn, tekst] of Object.entries({ agents, ansvar, standard, ...Object.fromEntries(prosjektfiler) })) {
+      const t = tekst.replace(/\s+/g, ' ')
+      expect(t, navn).not.toMatch(/Materielle endringer i innlogging, tilgangsstyring, personvern/)
+      expect(t, navn).not.toMatch(/krever et dokument hans ja, slås PR-en ikke sammen/)
+      expect(t, navn).not.toMatch(/gjør korte aksepttester;/)
+    }
+  })
+
   it('regelsettet er en sperre: det bekreftes ved ibruktaking og før hver sammenslåing', () => {
     expect(ansvar.replace(/\s+/g, ' ')).toContain('PR-kontrolløren bekrefter før hver sammenslåing at regelsettet er aktivt, krever begge og ikke har unntak')
     const ibruk = les('docs/prosjektinstrukser.md').split('## Ibruktaking')[1]!.replace(/\s+/g, ' ')

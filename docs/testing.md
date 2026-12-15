@@ -112,4 +112,4 @@ hver database fra grunnen av, som før.
 Testvalget, klassene og arbeidsflytene er en del av den påkrevde kontrollen.
 En endring i dem er klasse sikkerhet (alle tester), og en endring som
 innskrenker hva som kjøres, krever Peders ja før sammenslåing
-([pr-kontrollstandard.md](pr-kontrollstandard.md) §7).
+([pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1).

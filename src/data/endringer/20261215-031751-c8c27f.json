@@ -1,0 +1,15 @@
+{
+  "id": "20261215-031751-c8c27f",
+  "semver": "patch",
+  "opprettet": "2026-12-15T03:17:51Z",
+  "sammendrag": "Bestilte endringer tas i bruk uten et nytt ja",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Reglene for kodeagentene er oppdatert etter den nyeste versjonen av de felles app-prinsippene: en bestilt endring kontrolleres uavhengig, slås sammen og rulles ut uten at systemarkitekten må si ja på nytt.",
+    "Det som fortsatt må vente på et menneske, står nå i én uttømmende liste, blant annet kliniske godkjenninger, sletting av data, utvidede fullmakter og svekket sikkerhet eller personvern."
+  ]
+}

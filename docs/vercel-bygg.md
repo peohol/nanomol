@@ -23,7 +23,9 @@ produksjonsdatabasen ([qa-testmiljo.md](qa-testmiljo.md)).
 ## Slik bestilles en forhåndsvisning
 
 Skal et menneske (en systemarkitekt eller en fagansvarlig) se på endringen
-før sammenslåingen, skriver agenten `[forhåndsvisning]` i commit-meldingen
+før sammenslåingen, noe som bare skjer når
+[pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1 krever det (normalt fordi
+systemarkitekten har bedt om det), skriver agenten `[forhåndsvisning]` i commit-meldingen
 til commiten som skal vises, og gir personen lenken Vercel legger i PR-en
 (eller i deploymentet for grenen). Er alt skjøvet, bestilles den med en
 tom commit: `git commit --allow-empty -m "Forhåndsvisning [forhåndsvisning]"`.

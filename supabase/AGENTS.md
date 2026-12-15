@@ -31,7 +31,8 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
   skade kan oppstå før tilbakeføring. Velg en tryggere løsning hvis den kan
   løse oppgaven. De destruktive setningene utrullingen kjenner igjen, stopper
   den til fila har merket `-- destruktiv-godkjent: <hvem, når, hva>`; skriv det
-  bare etter en slik godkjenning.
+  bare etter en slik godkjenning. En bestilling fra Peder som uttrykkelig dekker
+  akkurat denne operasjonen og risikoen, er godkjenningen.
 - Åpne økter og installerte apper kjører forrige versjon av appen til de
   oppdateres (`docs/oppdatering.md`). Endrer eller fjerner en migrasjon noe
   appen kaller (en funksjon, dens argumenter eller svar, en tabell eller
