@@ -15,7 +15,7 @@ import { gjentakelsesfeilForPeriode, PERIODEUKER, periodefeil, type Periodegjent
 import type { Periodeoperasjon } from '@delt/personal/periodeplan'
 import { ubestemtTid } from '@delt/personal/perioder'
 import { checkNote, NOTE_MAX_LENGTH } from '@delt/personal/privacy'
-import { periodeRegler, statusIndex } from '@delt/personal/rules'
+import { periodeRegler, rulesForDate, statusIndex } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
 import type { IsoDate, TimeRange } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
@@ -157,7 +157,7 @@ export function Periodeskjema({
   const { op, feil } = periodeoperasjon(u, g)
   const fra = u.fra ?? startFra
   const status = u.status
-  const def = status ? statusIndex(rules).get(status) : undefined
+  const def = status ? statusIndex(rulesForDate(state, fra, today)).get(status) : undefined
   const kanUbestemt = !!status && g.ubestemtTillatt(status)
   const kanGjenta = !!status && g.gjentasTillatt(status)
   const ubestemt = kanUbestemt && !u.gjenta && !!u.ubestemt

@@ -34,7 +34,7 @@ import { diffDays, formatDateNo, formatTime } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { setning } from '@delt/personal/forlop'
 import { periodedeler, periodeFraRegel, periodetekst, somPeriode } from '@delt/personal/fravaersperioder'
-import { entryAt, periodeRegler, statusIndex } from '@delt/personal/rules'
+import { entryAt, periodeRegler, rulesForDate, statusIndex } from '@delt/personal/rules'
 import { flytteomfang, forskyvSerie, forsteForekomst, heleFra, kanGjentas, nySerie, serieendringFra, statusomfang, type Serieendring, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { useBevart } from '../../oppdatering/Bevaring'
@@ -320,7 +320,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
       const rules = periodeRegler(state)
       const periode = periodeFraRegel(rules, entry.date, innhold, regel)
       if (periode) {
-        const navn = statusIndex(rules).get(entry.statusId)?.name ?? 'Fravær'
+        const navn = statusIndex(rulesForDate(state, entry.date, today)).get(entry.statusId)?.name ?? 'Fravær'
         void op.utfor({
           label: `${navn}: periode lagt inn`,
           ferdig: `Statusen gjentas ${regel.frekvens === 'dag' ? 'hver dag' : 'alle arbeidsdager'} og er gjort om automatisk til en periode: ${setning(periodetekst(periode, navn, today))}`,

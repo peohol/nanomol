@@ -156,8 +156,9 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   const [merknadApen, settMerknadApen] = useState(false)
   const handlinger = sr.periode
   const rett = useRett()
+  // Periodereglene etter oppsettet som gjelder nå (#989); navnene og fargene etter oppsettet som gjaldt dagen.
   const rules = periodeRegler(state)
-  const statuser = statusIndex(rules)
+  const statuser = statusIndex(rulesForDate(state, dag, today))
   // Vaktplanansvarlige og lokale administratorer endrer perioder også bakover i tid (#945).
   const aktiv = !!handlinger && r.kanRedigere && (dag >= today || rett.planlegger)
   const serie = useSerieperiode(aktiv, personId, dag, r)
