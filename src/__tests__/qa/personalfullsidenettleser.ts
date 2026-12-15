@@ -34,7 +34,11 @@
  *   og virker som før (#915), også i vanlig visning (#943);
  * - FS12 navnekolonnen endrer radhøyden også i vanlig tidslinje, og ett drag
  *   mot vinduets venstre kant gir den laveste høyden (fyllhøyden i
- *   fullsidevisningen), selv om navnet står nær kanten (#943).
+ *   fullsidevisningen), selv om navnet står nær kanten (#943);
+ * - FS13 uke og tidslinje: når tabellen får plass, står det ikke noe loddrett
+ *   rullefelt, heller ikke når innhold kommer etter hvert, når en lagret høyde
+ *   bare er litt over fyllhøyden, eller når vinduet blir lavere etter et drag
+ *   til bunnen; med tydelig høyere rader ruller rammen (#965).
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=FS2,FS4] npx vite-node src/__tests__/qa/personalfullsidenettleser.ts
  */
 import { addDays, todayIn } from '@delt/personal/dates'
@@ -136,6 +140,27 @@ const maal = (side: Side) =>
       venstre: r.scrollLeft,
     }
   })
+
+/** Drar fra midt i Jonas' navn til `tilX` (og `dy` loddrett) i små steg; gir pekerens x ved starten. */
+async function draNavn(side: Side, tilX: (x: number) => number, dy = 0) {
+  const b = (await side.locator('.kalender .rutenett tbody tr').filter({ has: side.locator(`[data-mal-person="${id(JONAS)}"]`) }).locator('th').boundingBox())!
+  const x = b.x + b.width / 2
+  const y = b.y + b.height / 2
+  await side.mouse.move(x, y)
+  await side.mouse.down()
+  const mal = tilX(x)
+  for (let i = 1; i <= 12; i++) {
+    await side.mouse.move(x + ((mal - x) * i) / 12, y + (dy * i) / 12)
+    await vent(20)
+  }
+  await vent(100)
+  await side.mouse.up()
+  await vent(250)
+  return x
+}
+
+/** Det enheten husker under nøkkelen. */
+const lagretPa = (side: Side, k: string): Promise<string | null> => side.evaluate((k: string) => localStorage.getItem(k), k)
 
 /** Datoen i datooverskriften like til høyre for navnekolonnen. */
 const datoVedKanten = (side: Side): Promise<string> =>
@@ -639,24 +664,8 @@ try {
   await fpunkt('FS12 navnekolonnen endrer radhøyden også i vanlig visning, og ett drag mot vinduets venstre kant gir den laveste (#943)', async () => {
     const svar: string[] = []
     const for_ = antallOppforinger()
-    /** Drar fra midt i Jonas' navn til `tilX` (og `dy` loddrett) i små steg. */
-    const dra = async (tilX: (x: number) => number, dy = 0) => {
-      const b = (await admin.locator('.kalender .rutenett tbody tr').filter({ has: admin.locator(`[data-mal-person="${id(JONAS)}"]`) }).locator('th').boundingBox())!
-      const x = b.x + b.width / 2
-      const y = b.y + b.height / 2
-      await admin.mouse.move(x, y)
-      await admin.mouse.down()
-      const mal = tilX(x)
-      for (let i = 1; i <= 12; i++) {
-        await admin.mouse.move(x + ((mal - x) * i) / 12, y + (dy * i) / 12)
-        await vent(20)
-      }
-      await vent(100)
-      await admin.mouse.up()
-      await vent(250)
-      return x
-    }
-    const lagret = (k: string) => admin.evaluate((k: string) => localStorage.getItem(k), k)
+    const dra = (tilX: (x: number) => number, dy = 0) => draNavn(admin, tilX, dy)
+    const lagret = (k: string) => lagretPa(admin, k)
 
     // Vanlig tidslinje: navnekolonnen kan gripes, mot høyre høyere rader (opptil tre ganger), husket på enheten.
     await nullstillEnheten()
@@ -695,6 +704,69 @@ try {
     await admin.keyboard.press('Escape')
     await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
     krev(antallOppforinger() === for_, 'gesten endret registreringene')
+    await nullstillEnheten()
+    return svar.join('; ')
+  })
+
+  await fpunkt('FS13 uke og tidslinje: uten loddrett rullefelt når tabellen får plass, også når innhold kommer etter hvert, en lagret høyde nesten er fyllhøyden eller vinduet blir lavere; høyere rader ruller (#965)', async () => {
+    const svar: string[] = []
+    /** Rammen fyller høyden uten noe å rulle til, og uten rullefelt (`overflow-y: hidden`). */
+    const utenRullefelt = async (hva: string) => {
+      const m = await maal(admin)
+      krev(!m.rammeRuller && m.rammeInnside - m.tabell <= 3 && m.rammeOy === 'hidden', `${hva}: ${JSON.stringify(m)}`)
+      return m
+    }
+    /** Ut av fullsidevisningen og inn igjen, så den lagrede høyden leses på nytt. */
+    const innIgjen = async (tast: 'u' | 'l') => {
+      await admin.keyboard.press('Escape')
+      await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+      await tilVisning(admin, tast)
+      await fullsidePa(admin)
+    }
+    for (const [tast, lagret, visning] of [
+      ['l', 'personal.kalender.fullside.radhoyde', 'tidslinje'],
+      ['u', 'personal.kalender.fullside.ukehoyde', 'uke'],
+    ] as const) {
+      await nullstillEnheten()
+      await tilVisning(admin, tast)
+      await fullsidePa(admin)
+      await utenRullefelt(`${visning} fylt`)
+      // Innhold som gjør en rad høyere etter at høyden er tilpasset (som aktiviteter eller skrift som kommer senere).
+      await admin.evaluate(() => {
+        const ekstra = document.createElement('div')
+        ekstra.id = 'qa-fs13'
+        ekstra.style.height = '60px'
+        document.querySelector('.kalender .rutenett-ramme tbody tr td')!.append(ekstra)
+      })
+      await vent(400)
+      await utenRullefelt(`${visning} etter innhold som kom senere`)
+      await admin.evaluate(() => document.getElementById('qa-fs13')?.remove())
+      await vent(400)
+      const fylt = await utenRullefelt(`${visning} etter at innholdet ble borte`)
+      const fyll = Number(await admin.locator('.kalender .rutenett-ramme').getAttribute('data-fyll'))
+      // En lagret høyde litt over fyllhøyden (og tilpasningen av): radene fyller høyden.
+      await admin.evaluate(([k, v, t]: [string, string, string]) => (localStorage.setItem(k, v), localStorage.setItem(t, 'nei')), [lagret, String(Math.ceil(fyll * 101) / 100), `personal.kalender.fullside.tilpass.${visning}`])
+      await innIgjen(tast)
+      await utenRullefelt(`${visning} lagret høyde 1 % over fyllhøyden`)
+      // Tydelig høyere: rammen ruller loddrett.
+      await admin.evaluate(([k, v]: [string, string]) => localStorage.setItem(k, v), [lagret, String(Math.ceil(fyll * 150) / 100)])
+      await innIgjen(tast)
+      const hoy = await maal(admin)
+      krev(hoy.rammeRuller && hoy.rammeOy === 'auto', `${visning} høyere rader ruller ikke: ${JSON.stringify(hoy)}`)
+      // Dratt ned til bunnen i navnekolonnen: den minste høyden lagres, så radene fyller høyden også i et lavere vindu.
+      await draNavn(admin, () => 8)
+      krev((await lagretPa(admin, lagret)) === '1', `${visning}: lagret ${await lagretPa(admin, lagret)} etter draget til bunnen`)
+      await utenRullefelt(`${visning} dratt til bunnen`)
+      await admin.setViewportSize({ width: 1440, height: 820 })
+      await vent(500)
+      const lavere = await utenRullefelt(`${visning} lavere vindu etter draget`)
+      await admin.setViewportSize({ width: 1440, height: 900 })
+      await vent(300)
+      await bilde(admin, `fs13-${visning}`)
+      await admin.keyboard.press('Escape')
+      await innen(2_000, 'ut av fullsidevisningen', async () => (await admin.locator('.kalender[data-fullside]').count()) === 0)
+      svar.push(`${visning}: ${Math.round(fylt.tabell)}/${fylt.rammeInnside} px, lavere vindu ${Math.round(lavere.tabell)}/${lavere.rammeInnside} px`)
+    }
     await nullstillEnheten()
     return svar.join('; ')
   })

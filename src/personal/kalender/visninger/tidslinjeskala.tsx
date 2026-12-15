@@ -86,10 +86,24 @@ export const skalastil = (...par: [Skala, number][]): CSSProperties => Object.fr
 export const settPaaRamme = (ramme: HTMLElement, s: Skala, verdi: number) => ramme.style.setProperty(s.variabel, String(verdi))
 
 /**
+ * En valgt høyde som er så lite over fyllhøyden (andelen), fyller høyden i stedet: forskjellen synes ikke på radene, men
+ * ville gitt et loddrett rullefelt som nesten ikke ruller (#965), for eksempel når vinduet er blitt litt lavere siden
+ * høyden ble valgt.
+ */
+const NAER_FYLL = 0.02
+
+/**
  * Den minste faktoren radene i rammen kan få for hånd nå: i fullsidevisningen faktoren som fyller høyden
  * (`data-fyll`, `useTilpassetHoyde`), så tabellen aldri blir lavere enn visningsområdet (#910); ellers skalaens.
  */
 export const minsteFaktor = (r: HTMLElement | null, s: Skala): number => Math.max(s.minst, Number(r?.dataset.fyll) || 0)
+
+/**
+ * Høyden som lagres etter et drag (navnekolonnen eller håndtaket): ned til den minste (eller nesten, `NAER_FYLL`) lagres
+ * skalaens minste, så radene i fullsidevisningen fortsatt fyller høyden når vinduet blir lavere eller radene flere,
+ * i stedet for å gi et rullefelt (#965).
+ */
+export const tilLagring = (r: HTMLElement | null, s: Skala, ny: number): number => (ny <= minsteFaktor(r, s) * (1 + NAER_FYLL) ? s.minst : ny)
 
 // --- Høyden ------------------------------------------------------------------------------------
 
@@ -144,7 +158,7 @@ export function Radhoydehandtak({
         return { lengde: naa * per.current, minst: bunn * per.current, mest: mest * per.current }
       }}
       onEndre={(lengde) => ramme.current && settPaaRamme(ramme.current, skala, Math.max(minsteFaktor(ramme.current, skala), klemSkala(skala, lengde / per.current)))}
-      onFerdig={(lengde) => lagre(lengde / per.current)}
+      onFerdig={(lengde) => lagre(tilLagring(ramme.current, skala, lengde / per.current))}
     />
   )
 }
@@ -354,8 +368,9 @@ export function fyllFaktor(r: HTMLElement, s: Skala, start: number): number {
   const hoyde = (f: number) => (settPaaRamme(r, s, f), tabell.getBoundingClientRect().height)
   let f = Math.max(s.minst, start)
   let h = hoyde(f)
+  let helning = 0
   for (let i = 0; i < FORSOK && Math.abs(h - mal) > 0.5; i++) {
-    const helning = hoyde(f + 1) - h
+    helning = hoyde(f + 1) - h
     // Radene vokser ikke med faktoren (innholdet bestemmer høyden): ingenting å fylle med.
     if (helning <= 0) break
     // Litt under målet, så avrundingen av radene aldri gir et loddrett rullefelt for en brøkdel av et punkt.
@@ -365,17 +380,26 @@ export function fyllFaktor(r: HTMLElement, s: Skala, start: number): number {
     f = ny
     if (f === s.minst && h >= mal) break
   }
-  f = Math.round(f * 1e4) / 1e4
+  // Står tabellen fortsatt over målet (radene rundes av hver for seg, i noen nettlesere til hele punkter), gjøres radene
+  // litt lavere til den får plass, så det aldri står et rullefelt uten noe å rulle til (#965).
+  for (let i = 0; i < FORSOK && h > mal && f > s.minst && helning > 0; i++) {
+    f = Math.max(s.minst, f - (h - mal + 0.5) / helning)
+    h = hoyde(f)
+  }
+  // Avrundet ned, så faktoren aldri blir større enn den som ble målt.
+  f = Math.max(s.minst, Math.floor(f * 1e4) / 1e4)
   settPaaRamme(r, s, f)
   return f
 }
 
 /**
  * Mens `aktiv` (fullsidevisningen) er radene i rammen aldri lavere enn at tabellen fyller høyden, så det aldri blir luft
- * under den (#910). Uten `valgt` fyller de høyden nøyaktig; en høyde `valgt` for hånd står, men aldri under fyllhøyden.
- * Regnes på nytt når rammen, antallet rader eller `valgt` endres. Fyllhøyden står på rammen (`data-fyll`) som den
- * minste høyden håndtaket og navnekolonnen kan gi (`minsteFaktor`). Når tilpasningen slutter, settes `gjenopprett`
- * tilbake (eller faktoren fjernes, med `null`).
+ * under den (#910). Uten `valgt` fyller de høyden nøyaktig; en høyde `valgt` for hånd står, men aldri under fyllhøyden,
+ * og fyller høyden når den bare er en brøkdel over (`NAER_FYLL`). Regnes på nytt når rammen eller `valgt` endres, og når
+ * tabellen blir høyere eller lavere av noe annet enn tilpasningen: rader som kommer og går, innhold som kommer etter
+ * hvert (aktiviteter, skrift), eller en ny tabell (vinduet i tidslinjen). Ellers ville et loddrett rullefelt stått uten
+ * noe å rulle til (#965). Fyllhøyden står på rammen (`data-fyll`) som den minste høyden håndtaket og navnekolonnen kan
+ * gi (`minsteFaktor`). Når tilpasningen slutter, settes `gjenopprett` tilbake (eller faktoren fjernes, med `null`).
  */
 export function useTilpassetHoyde(ramme: RefObject<HTMLElement | null>, s: Skala, aktiv: boolean, valgt: number | null, gjenopprett: number | null) {
   const tilbake = useRef(gjenopprett)
@@ -388,45 +412,66 @@ export function useTilpassetHoyde(ramme: RefObject<HTMLElement | null>, s: Skala
     if (!r || !aktiv) return
     let bilde = 0
     let fyll = s.minst
+    // Tabellen som følges, og høyden og faktoren tilpasningen sist ga den.
+    let tabell: HTMLTableElement | null = null
+    let tilpasset = { hoyde: -1, faktor: '' }
     const tilpass = () => {
       bilde = 0
-      // Ikke mens radhøyden eller zoomen dras: da bestemmer hånden (innenfor `minsteFaktor`).
+      // Ikke mens radhøyden eller zoomen dras: da bestemmer hånden (innenfor `minsteFaktor`). Når draget slipper, kommer
+      // tilpasningen igjen (`endringer` under).
       if (r.dataset.navnezoom !== undefined || r.parentElement?.querySelector('.kanthandtak[data-drar]')) return
       // Målingen gjør radene lavere et øyeblikk; rullingen skal stå når en høyere valgt høyde settes tilbake.
       const topp = r.scrollTop
       fyll = fyllFaktor(r, s, fyll)
       r.dataset.fyll = String(fyll)
       const v = valgtNa.current
-      if (v !== null && v > fyll) {
+      const valgtHoyere = v !== null && v > fyll * (1 + NAER_FYLL)
+      if (valgtHoyere) {
         settPaaRamme(r, s, v)
         r.scrollTop = topp
       }
+      // Tabellen er nettopp målt (`fyllFaktor`, rullingen over): målingen flytter bare fram utregningen bildet ellers gjør.
+      tilpasset = { hoyde: tabell?.getBoundingClientRect().height ?? -1, faktor: r.style.getPropertyValue(s.variabel) }
+      // Får tabellen plass, er det ingenting å rulle til loddrett: uten rullefelt (`data-fylt`, kalender.css). Ellers
+      // (en høyere valgt høyde, eller radene i minste høyde i et lavt vindu) ruller rammen.
+      if (!valgtHoyere && tilpasset.hoyde <= r.clientHeight + 1) r.dataset.fylt = ''
+      else delete r.dataset.fylt
     }
     const planlegg = () => {
       if (!bilde) bilde = requestAnimationFrame(tilpass)
     }
-    tilpass()
-    tilpassNa.current = tilpass
-    const storrelse = typeof ResizeObserver === 'function' ? new ResizeObserver(planlegg) : null
-    storrelse?.observe(r)
-    // Rader som kommer og går (filtre, «Borte hele uken», en ny medarbeider) og en ny tabell (vinduet i tidslinjen).
-    const rader = new MutationObserver(planlegg)
+    // Rammen: alltid. Tabellen: bare når innholdet endret høyden (rader som kommer og går, aktiviteter, skrift), ikke
+    // tilpasningen selv (da ville de gå i ring) eller hånden (faktoren er en annen; den nye høyden lagres og tilpasses).
+    const storrelse =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver((endret) => {
+            const innhold = (e: ResizeObserverEntry) =>
+              r.style.getPropertyValue(s.variabel) === tilpasset.faktor && Math.abs((e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height) - tilpasset.hoyde) > 0.5
+            if (endret.some((e) => e.target === r || innhold(e))) planlegg()
+          })
+        : null
     const folg = () => {
-      rader.disconnect()
-      rader.observe(r, { childList: true })
       const t = r.querySelector('table')
-      if (t) for (const del of t.tBodies) rader.observe(del, { childList: true })
+      if (t === tabell) return
+      if (tabell) storrelse?.unobserve(tabell)
+      tabell = t
+      if (t) storrelse?.observe(t)
     }
     folg()
-    const tabeller = new MutationObserver(() => (folg(), planlegg()))
-    tabeller.observe(r, { childList: true })
+    tilpass()
+    tilpassNa.current = tilpass
+    storrelse?.observe(r)
+    // En ny tabell (vinduet i tidslinjen), og et drag i navnekolonnen eller håndtaket som slipper.
+    const endringer = new MutationObserver(() => (folg(), planlegg()))
+    endringer.observe(r, { childList: true })
+    if (r.parentElement) endringer.observe(r.parentElement, { subtree: true, attributeFilter: ['data-navnezoom', 'data-drar'] })
     return () => {
       tilpassNa.current = () => {}
       cancelAnimationFrame(bilde)
       storrelse?.disconnect()
-      rader.disconnect()
-      tabeller.disconnect()
+      endringer.disconnect()
       delete r.dataset.fyll
+      delete r.dataset.fylt
       if (tilbake.current === null) r.style.removeProperty(s.variabel)
       else settPaaRamme(r, s, tilbake.current)
     }
@@ -448,7 +493,8 @@ export const RADZOOMLENGDE = 150
 export const radzoomet = (s: Skala, start: number, dx: number, minst = s.minst, rom?: number): number => {
   const bunn = Math.max(s.minst, minst)
   const f = dragfaktor(start, dx, RADZOOMLENGDE, rom, bunn)
-  return Math.round(Math.min(Math.max(s.mest, start, minst), Math.max(bunn, f)) * 100) / 100
+  // Avrundet, men aldri under bunnen (da ville det blitt luft under tabellen).
+  return Math.max(bunn, Math.round(Math.min(Math.max(s.mest, start, minst), Math.max(bunn, f)) * 100) / 100)
 }
 
 /** Raden (`tr`) under `y` blant radene i `r`, eller den nærmeste, og hvor langt ned i den `y` er (0–1). */
@@ -563,7 +609,7 @@ export function useNavnezoom(ramme: RefObject<HTMLElement | null>, s: Skala, akt
       if (e.type === 'pointercancel') return avbryt(d)
       tegn(d)
       rydd(d)
-      lagreRef.current(faktor(d))
+      lagreRef.current(tilLagring(r, s, faktor(d)))
       svelgKlikk()
     }
 

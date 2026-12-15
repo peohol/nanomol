@@ -1,0 +1,17 @@
+{
+  "id": "20261215-031005-548eba",
+  "semver": "patch",
+  "opprettet": "2026-12-15T03:10:05Z",
+  "sammendrag": "Kalenderen: ikke noe loddrett rullefelt i fullsidevisningen når alle radene får plass",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "I fullsidevisningen står det ikke lenger et loddrett rullefelt i uka og tidslinjen når det ikke er noe mer å rulle til.",
+    "Radene tilpasser seg også når innhold kommer til etter at kalenderen er åpnet, og drar du radene ned til det laveste, fyller de fortsatt høyden om vinduet blir lavere."
+  ]
+}
