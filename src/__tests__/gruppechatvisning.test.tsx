@@ -313,6 +313,24 @@ describe('handlingsmenyen: endre og slette', () => {
     await waitFor(() => expect(meldingstekster()[0]).toBe('Fjernet av en moderator'))
   })
 
+  it('viser ikke menyen for en «mus over» som nettleseren sender etter et trykk på berøringsskjermen', () => {
+    render(<Prove />)
+    const boble = rad(1).querySelector('.chatmelding__boble')!
+    // jsdom har ikke PointerEvent; egenskapene settes på en vanlig hendelse.
+    const send = (el: Element, type: string, egenskaper: Record<string, unknown>) =>
+      act(() => {
+        const hendelse = new MouseEvent(type, { bubbles: true })
+        for (const [navn, verdi] of Object.entries(egenskaper)) Object.defineProperty(hendelse, navn, { value: verdi })
+        el.dispatchEvent(hendelse)
+      })
+    send(document.body, 'pointerdown', { pointerType: 'touch' })
+    send(boble, 'pointerover', { pointerType: 'mouse', movementX: 0, movementY: 0 })
+    expect(logg().querySelector('.meldingshandlinger')).toBeNull()
+    // Når musen faktisk flyttes, gjelder den igjen.
+    send(boble, 'pointermove', { pointerType: 'mouse', movementX: 3, movementY: 0 })
+    expect(rad(1).querySelector('.meldingshandlinger')).not.toBeNull()
+  })
+
   it('går mellom meldingene med piltastene, viser menyen ved den med fokus, og Escape går ett steg tilbake', async () => {
     render(<Prove />)
     rad(3).focus()

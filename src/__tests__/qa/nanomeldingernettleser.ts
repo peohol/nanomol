@@ -404,7 +404,7 @@ try {
     const original = rad(ada, 'Noen som blir med ut og går')
     await original.hover()
     await original.getByRole('button', { name: 'Svar', exact: true }).click()
-    const over = nano(ada).locator('.nanoskriving__over')
+    const over = nano(ada).locator('.svarlinje')
     krev((await over.innerText()).includes('Kari') && (await over.innerText()).includes('Noen som blir med ut'), 'det står hva det svares på mens man skriver')
     await over.getByRole('button', { name: 'Avbryt svaret' }).click()
     krev((await over.count()) === 0, 'svaret kan avbrytes')

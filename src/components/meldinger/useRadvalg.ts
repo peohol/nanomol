@@ -2,7 +2,9 @@
  * Hvilken melding handlingsmenyen står ved (docs/gruppechat.md, «Reaksjoner
  * og svar»), likt i chatten og nanomeldingene:
  *
- * - Med mus: raden pekeren står over.
+ * - Med mus: raden pekeren står over. Etter et trykk på berøringsskjermen
+ *   gjelder musen først når den faktisk flyttes: nettleseren sender ellers
+ *   en «mus over» der fingeren var når innholdet flytter seg under den.
  * - På berøringsskjerm: et trykk på meldingen velger den, og et trykk til,
  *   eller et trykk et annet sted, slipper den. Lenker og knapper virker som
  *   vanlig.
@@ -28,8 +30,8 @@ export interface Radvalg {
   /** Hendelsene på lista. */
   listeprops: {
     onPointerOver: (event: PointerEvent<HTMLElement>) => void
+    onPointerMove: (event: PointerEvent<HTMLElement>) => void
     onPointerLeave: () => void
-    onPointerDown: (event: PointerEvent<HTMLElement>) => void
     onClick: (event: MouseEvent<HTMLElement>) => void
     onFocus: (event: FocusEvent<HTMLElement>) => void
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
@@ -45,6 +47,16 @@ export function useRadvalg(tilFeltet: () => boolean): Radvalg {
   const [valgt, setValgt] = useState<string | null>(null)
   const sistePeker = useRef('mouse')
 
+  // Hva som sist ble trykket med, hvor som helst på siden (som «Send» under lista).
+  useEffect(() => {
+    const merk = (event: globalThis.PointerEvent) => {
+      sistePeker.current = event.pointerType
+      if (event.pointerType !== 'mouse') setPeker(null)
+    }
+    document.addEventListener('pointerdown', merk, true)
+    return () => document.removeEventListener('pointerdown', merk, true)
+  }, [])
+
   // Et trykk et annet sted enn på den valgte raden slipper den.
   useEffect(() => {
     if (!valgt) return
@@ -54,6 +66,11 @@ export function useRadvalg(tilFeltet: () => boolean): Radvalg {
     document.addEventListener('pointerdown', slipp, true)
     return () => document.removeEventListener('pointerdown', slipp, true)
   }, [valgt])
+
+  const pek = (mal: EventTarget | null) => {
+    const id = idFor(mal)
+    setPeker((forrige) => (forrige === id ? forrige : id))
+  }
 
   return {
     peker,
@@ -66,14 +83,14 @@ export function useRadvalg(tilFeltet: () => boolean): Radvalg {
     listeprops: {
       // Bare mus: et trykk velger raden i stedet.
       onPointerOver: (event) => {
-        if (event.pointerType !== 'mouse') return
-        const id = idFor(event.target)
-        setPeker((forrige) => (forrige === id ? forrige : id))
+        if (event.pointerType === 'mouse' && sistePeker.current === 'mouse') pek(event.target)
+      },
+      onPointerMove: (event) => {
+        if (event.pointerType !== 'mouse' || (event.movementX === 0 && event.movementY === 0)) return
+        sistePeker.current = 'mouse'
+        pek(event.target)
       },
       onPointerLeave: () => setPeker(null),
-      onPointerDown: (event) => {
-        sistePeker.current = event.pointerType
-      },
       onClick: (event) => {
         if (sistePeker.current === 'mouse') return
         const mal = event.target as Element
