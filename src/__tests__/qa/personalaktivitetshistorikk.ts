@@ -32,7 +32,9 @@
  *   og står i kalenderens angreliste;
  * - AH9 tilgangen der: en vaktplanansvarlig («Vis som», som Alma) ser bare
  *   endringene av aktivitetene hun eier, i vinduet og fra databasen;
- * - AH10 oversikten med aktivitetene på en smal berøringsskjerm i mørkt tema.
+ * - AH10 oversikten med aktivitetene på en smal berøringsskjerm i mørkt tema;
+ * - AH11 en endring mens oversikten står åpen (#964): de eldre endringene som
+ *   er hentet fram, står, og historikken for en aktivitet blant dem lukkes ikke.
  *
  * Aktivitetene kontrollen lager (titler som begynner med «QA »), loggen for
  * dem og cellene den rører, fjernes før og etter.
@@ -67,6 +69,8 @@ const KURS = 'QA Kurs'
 const LUNSJ = 'QA Lunsj'
 /** Almas egen aktivitet, laget mens hun er vaktplanansvarlig (AH9). */
 const VAKTMOTE = 'QA Vaktmøte'
+/** Opprettet for over 92 døgn siden, så endringen bare står blant de eldre i oversikten (AH11). */
+const ARSMOTE = 'QA Årsmøte'
 const BORTE = 'borte'
 
 const QA_ROTTER = `select rot from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel like 'QA %'`
@@ -595,6 +599,38 @@ try {
       p.side = admin
       await mobil.context().close()
     }
+  })
+
+  await p.punkt('AH11 en endring mens oversikten står åpen: de eldre endringene som er hentet fram, står, og historikken for en aktivitet blant dem lukkes ikke', async () => {
+    // Årsmøtet ble opprettet for hundre døgn siden: oversikten henter 92 døgn om gangen, så endringen kommer med de eldre.
+    opprett({ tittel: ARSMOTE, start: addDays(I_DAG, 2) })
+    utenVern(`update personal.aktivitetslogg set tid = tid - interval '100 days' where fagmiljo_id = '${sandkasse}' and rot in (${QA_ROTTER} and tittel = '${ARSMOTE}')`)
+    eldre()
+    await apneOversikt(admin)
+    const eldreKnapp = oversikt(admin).getByRole('button', { name: 'Vis eldre endringer' })
+    await oversikt(admin).getByLabel('Utført fra og med').fill(addDays(I_DAG, -200))
+    await innen(15_000, 'de nyeste endringene, med flere å hente', async () => (await eldreKnapp.isVisible()) && (await oversiktsrader(admin).count()) > 0)
+    krev((await aktivitetsrader(admin, ARSMOTE).count()) === 0, 'årsmøtet står blant de nyeste endringene')
+    await eldreKnapp.click()
+    await innen(15_000, 'årsmøtet blant de eldre endringene', async () => (await aktivitetsrader(admin, ARSMOTE).count()) === 1)
+    const fagmoter = await aktivitetsrader(admin, FAGMOTE).count()
+    await aktivitetsrader(admin, ARSMOTE).getByRole('button', { name: `Vis historikk for aktiviteten ${ARSMOTE}` }).click()
+    await innen(10_000, 'historikken for årsmøtet', async () => (await radene(admin).count()) === 1)
+
+    // Noen endrer fagmøtet imens: dørklokken ringer, og lista hentes på nytt like langt tilbake.
+    const [fra, til] = raden(FAGMOTE).split('|')
+    endre(FAGMOTE, { ...UKENTLIG, fra: Number(fra), til: Number(til), beskrivelse: 'Rom 7.' })
+    await innen(20_000, 'den nye endringen av fagmøtet i oversikten', async () => (await aktivitetsrader(admin, FAGMOTE).count()) === fagmoter + 1)
+    krev((await aktivitetsrader(admin, ARSMOTE).count()) === 1, 'de eldre endringene forsvant da lista ble hentet på nytt')
+    krev((await historikk(admin).isVisible()) && (await radene(admin).count()) === 1, 'historikken for årsmøtet ble lukket da lista ble hentet på nytt')
+    await bilde(admin, 'ah11-historikken-staar')
+    await admin.keyboard.press('Escape')
+    await innen(5_000, 'tilbake i oversikten', async () => (await historikk(admin).count()) === 0 && (await oversikt(admin).isVisible()))
+    // Historikken åpner seg ikke igjen av seg selv, og «Vis eldre endringer» står der den sto.
+    krev(await eldreKnapp.isVisible(), '«Vis eldre endringer» forsvant')
+    const antall = await oversiktsrader(admin).count()
+    await lukkOversikt(admin)
+    return `${antall} endringer i oversikten etter den nye, årsmøtet blant dem`
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)

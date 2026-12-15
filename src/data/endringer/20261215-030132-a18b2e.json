@@ -1,0 +1,17 @@
+{
+  "id": "20261215-030132-a18b2e",
+  "semver": "patch",
+  "opprettet": "2026-12-15T03:01:32Z",
+  "sammendrag": "Kalenderen: «Endringshistorikk» beholder de eldre endringene du har hentet fram",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Har du hentet fram eldre endringer med «Vis eldre endringer», blir de stående når noen endrer noe i kalenderen mens vinduet er åpent. Før ble lista hentet forfra.",
+    "Historikken for en aktivitet lukkes ikke lenger av seg selv når lista oppdateres."
+  ]
+}
