@@ -7,10 +7,10 @@
  * `perioder.db.test.ts`.
  */
 import { describe, expect, it } from 'vitest'
-import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
+import { defaultRuleSet, STATUS_IDS as S, workCalendarOf } from '@delt/personal/catalog'
 import { validateRules } from '@delt/personal/commands'
 import { addDays } from '@delt/personal/dates'
-import { broDag, datospenn, flereDager, forlopRundt, fravaerendeAlle, kortDato, piller, relativDag, setning, sluttekst } from '@delt/personal/forlop'
+import { brodager, datospenn, flereDager, forlopRundt, fravaerendeAlle, kortDato, piller, relativDag, setning, sluttekst } from '@delt/personal/forlop'
 import {
   avslutningstekst,
   avsluttPeriode,
@@ -33,7 +33,9 @@ import {
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { ubestemtTid } from '@delt/personal/perioder'
 import type { Seriedel } from '@delt/personal/statusserier'
-import type { IsoDate } from '@delt/personal/types'
+import { periodenesBrodager, periodeRegler } from '@delt/personal/rules'
+import type { IsoDate, PlannerState } from '@delt/personal/types'
+import { makeState } from './fixtures'
 
 const I_DAG = '2026-12-09' // onsdag
 const rules = defaultRuleSet()
@@ -82,10 +84,10 @@ describe('forløpene', () => {
   it('#849: går over tomme fridager der periodene går over fridagene, men ikke over en registrering eller en arbeidsdag', () => {
     const bro = { ...rules, periodsBridgeDaysOff: true }
     // Lørdag 12. og søndag 13. des. er brodager bare med regelen; mandag aldri.
-    expect(['2026-12-12', '2026-12-13', '2026-12-14'].map((d) => broDag(bro, d))).toEqual([true, true, false])
-    expect(broDag(rules, '2026-12-12')).toBe(false)
+    expect(['2026-12-12', '2026-12-13', '2026-12-14'].map(brodager(bro, () => bro))).toEqual([true, true, false])
+    expect(brodager(rules, () => rules)('2026-12-12')).toBe(false)
     const opplaering: Record<IsoDate, string> = { '2026-12-10': S.training, '2026-12-11': S.training, '2026-12-14': S.training, '2026-12-15': S.training }
-    const k = { status: (d: IsoDate) => opplaering[d], fra: '2026-12-07', til: '2026-12-20', bro: (d: IsoDate) => broDag(bro, d) }
+    const k = { status: (d: IsoDate) => opplaering[d], fra: '2026-12-07', til: '2026-12-20', bro: brodager(bro, () => bro) }
     expect(forlopRundt(k, '2026-12-11')).toEqual({ status: S.training, fra: '2026-12-10', til: '2026-12-15' })
     expect(forlopRundt({ ...k, bro: undefined }, '2026-12-11')).toEqual({ status: S.training, fra: '2026-12-10', til: '2026-12-11' })
     expect(forlopRundt({ ...k, status: (d) => (d === '2026-12-12' ? S.homeOffice : opplaering[d]) }, '2026-12-11')?.til).toBe('2026-12-11')
@@ -95,6 +97,28 @@ describe('forløpene', () => {
     // Pillene: en tom brodag mellom to celler med den samme nøkkelen bryter ikke; ved kanten er den ikke med.
     const celler = ['a', 'a', 'fri', 'fri', 'a', 'fri', undefined, 'a', 'fri'] as const
     expect(piller(celler, (x) => (x === 'a' ? x : undefined), (x) => x === 'fri')).toEqual([{ start: 0, lengde: 5 }])
+  })
+
+  it('#989: periodene følger de samme reglene før og etter i dag: oppsettet som gjelder nå, og fridagene etter datoen', () => {
+    // Oppsettet som gjaldt til 9. des. hadde verken `periodsBridgeDaysOff` eller helligdagene; det som gjelder nå, har begge.
+    const for_ = { ...rules, version: 1, effectiveFrom: '2026-01-01', workCalendar: { ...workCalendarOf(rules), holidayCalendar: 'none' as const } }
+    const na = { ...brorules, version: 2, effectiveFrom: '2026-12-09' }
+    const state: PlannerState = { ...makeState(), rules: na, ruleVersions: [for_], ruleVersionSeq: 2 }
+    const bro = periodenesBrodager(state, I_DAG)
+    // Helgen i november (før versjonen) og i januar (etter i dag) går periodene over likt; mandagen aldri.
+    expect(['2026-11-07', '2026-11-08', '2026-11-09'].map(bro)).toEqual([true, true, false])
+    expect(['2027-01-09', '2027-01-10', '2027-01-11'].map(bro)).toEqual([true, true, false])
+    // Hvilke dager som er fridager, følger arbeidskalenderen for datoen: 1. mai 2026 var ingen helligdag da, 17. mai 2027 er det.
+    expect([bro('2026-05-01'), bro('2027-05-17')]).toEqual([false, true])
+    // Tre uker med Opplæring i november er ett forløp over helgene, som tre uker i januar.
+    const forlop = (fra: IsoDate) => {
+      const uker = new Set(Array.from({ length: 19 }, (_, i) => addDays(fra, i)).filter((d) => !bro(d)))
+      return forlopRundt({ status: (d) => (uker.has(d) ? S.training : undefined), fra: addDays(fra, -7), til: addDays(fra, 28), bro }, addDays(fra, 9))
+    }
+    expect(forlop('2026-11-02')).toEqual({ status: S.training, fra: '2026-11-02', til: '2026-11-20' })
+    expect(forlop('2027-01-04')).toEqual({ status: S.training, fra: '2027-01-04', til: '2027-01-22' })
+    // Det periodene ellers følger (hvilke statuser som kan være perioder, serieperiodene), er oppsettet som gjelder nå.
+    expect(periodeRegler(state)).toBe(na)
   })
 
   it('«Borte hele uken» krever fravær alle arbeidsdagene, og ikke bare ønsker', () => {

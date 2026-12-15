@@ -1360,7 +1360,7 @@ Forskning som perioder.
   bestemmer noe annet. Fraværet skrives også på fridagene i perioden. En
   status som bare gjelder arbeidsdager (Opplæring), hoppes over der ved
   lagringen uten å spørre (`periodensFridager`), men forløpet og pillen går
-  over de tomme fridagene (`broDag`, #849), så to uker med Opplæring er ett
+  over de tomme fridagene (`brodager`, #849), så to uker med Opplæring er ett
   forløp «t.o.m.» den siste dagen. En registrering på fridagen bryter.
 - **Når separate registreringer slås sammen over fridagene** (#951, Peder
   14.12.2026; erstatter regelen fra #860 om at like statuser på hver side
@@ -1712,6 +1712,35 @@ Peder 14.12.2026. Reglene for endringshistorikken står i
   i fortiden), med det hver dag hadde, og hører sammen som en uttrykkelig
   periode (§14.1).
 
+### 14.10 De samme reglene før og etter i dag (#989)
+
+Peder 15.12.2026: tre uker med Opplæring i november ble vist som tre
+oppstykkede piller uten helgene, mens tre uker i januar var én pille. Det
+skal ikke være noen forskjell på fortid og fremtid.
+
+- **Årsaken.** Databasen leser alt som gjelder periodene etter oppsettet som
+  gjelder nå (`personal.gjeldende_oppsett`), både før og etter i dag. Appen
+  leste det for en dag før i dag etter oppsettversjonen som gjaldt den dagen
+  (`rulesForDate`). `periodsBridgeDaysOff` og Opplæring som periode kom i en
+  ny versjon fra 9.12 (§14.4), så pillene og forløpene gikk ikke over helgene
+  før det.
+- **Én regel, som i databasen.** Hvilke statuser som kan være perioder,
+  gjentas eller gjelde på ubestemt tid, hva som er en serieperiode, og om
+  periodene går over fridagene, følger oppsettet som gjelder nå, også for en
+  dag før i dag (`periodeRegler` i `rules.ts`). Bare hvilke dager som er
+  fridager (helger og helligdager), følger arbeidskalenderen for datoen, som
+  `personal.er_brodag` (`periodenesBrodager`). Det gjelder pillene, forløpene
+  og slutten i alle visningene, statusboblen og periodemenyen, flervalget,
+  flyttingen, gjentakelsene og periodeplanen. Navn, farger og bemanning for en
+  dag som har vært, følger fortsatt oppsettet som gjaldt den dagen.
+- **Det som fortsatt skiller fortid og fremtid**, og hvorfor: hvem som kan
+  endre (en medarbeider bare fra i dag, vaktplanansvarlige og lokale
+  administratorer også bakover, §14.8), og hvordan det lagres (en serie
+  begynner aldri før i dag, så dagene før i dag skrives for seg og settes
+  sammen til én serieperiode i den samme transaksjonen, §14.6). Det endrer
+  ikke hva perioden er eller hvordan den vises. En periode på ubestemt tid
+  og en periode som gjentas lages og endres fortsatt bare fra i dag (§14.8).
+
 ID-ene i tabellen under gjelder bare denne fasiten. `A-PER-01`–`A-PER-03` i
 [personal-akseptmatrise.md](personal-akseptmatrise.md) er personvernkravene og noe annet;
 periodene står i matrisen som A-OVT-04 og A-FLY-10.
@@ -1735,6 +1764,7 @@ periodene står i matrisen som A-OVT-04 og A-FLY-10.
 | A-PER-16 | «Hva vil du redigere?» (#945, §14.8): på en dag i en periode først spørsmålet med perioden og «Hele perioden»/«Bare denne dagen», fokus på forslaget, så boblen med valget i bryteren, som kan endres. Prøvd i `statusgjentakelse.test.tsx` og nettleserkontrollen (PF1, PF5 på mobil). |
 | A-PER-17 | Sammenslåingen over fridager (#951, §14.1): eksemplene i bestillingen (mandag + tirsdag, fredag + mandag, torsdag–fredag + mandag, fredag + mandag–tirsdag, torsdag–fredag + mandag–tirsdag, en uke + mandag, en uke + mandag–tirsdag, to og tre hele uker, en uttrykkelig periode fredag–mandag) og påsken; tellingen som stopper ved en fridag (en sammenslåing over en annen helg teller ikke, Kristi himmelfartsdag); en helligdag i kanten som alt har statusen, hører til oppholdet (nyttårsdagen, 1. mai, QA GP1a); hele forløpet slått sammen når kravet blir oppfylt, i hvilken rekkefølge dagene enn registreres; lagrede perioder over helgen som står; forløpene og pillene (også med helgen skjult) som normaliseringen, også når dagene regelen teller ligger utenfor det hentede; en uttrykkelig periode før i dag og Vakt 1 fredag–mandag lagret dag for dag som én periode, også etter Angre og Gjør om, i kladden og etter publiseringen, og til den siste dagen er borte (også når kladden forkastes); få oppslag per fredag/mandag-par (ytelsen). Prøvd i `perioder.test.ts`, `perioder.db.test.ts`, `periodeendring.db.test.ts`, `periodeplan.test.ts` og `kalendervisning.test.tsx`. Oppryddingen av helgene som sto (#953): helgene uten to like dager på hver side fjernet og periodene delt (fredag–mandag, mandag–søndag, torsdag–mandag, to uker og en mandag, en fredag og to uker), torsdag–tirsdag står, en ny kjøring endrer ingenting, og en periode uten slutt som ville miste en helg, stopper alt. Prøvd i `helgerydding.db.test.ts`. |
 | A-PER-18 | Gjenoppretting av perioder og gjentakende statuser (#957, §14.9; kravene K-HIS-1–8 i [personal.md](personal.md) §8.7): en forkortet, forlenget, flyttet eller fjernet periode og en periode med annen status kommer tilbake som én registrering uten duplikater; nyere registreringer i perioden vises samlet og beholdes som unntak med mindre «Erstatt» velges, også en merknad, et klokkeslett eller en fjerning på en enkeltdag som fortsatt hører til perioden (i serien og før i dag), mens enkeltdager som er det eneste som skiller, gjenopprettes uten valg; unntakene perioden hadde, står; en dag knyttes til perioden igjen når det er mulig; ubestemt tid og dager før i dag; forekomst, «denne og fremtidige» og hele gjentakelsen fra i dag; overtakelse bare med bekreftelse; ett steg i Angre. Prøvd i `endringshistorikk.db.test.ts`, `historikk.test.ts`, `historikkvinduer.test.tsx` og QA EH1–EH7 |
+| A-PER-19 | De samme reglene før og etter i dag (#989, §14.10): en periode før oppsettversjonen med `periodsBridgeDaysOff` er ett forløp og én pille over helgene, som i fremtiden; fridagene følger arbeidskalenderen for datoen; det periodene ellers følger, er oppsettet som gjelder nå. Prøvd i `fravaersperioder.test.ts` og `kalendervisning.test.tsx`. |
 | A-PER-10 | Den samlede periodefunksjonaliteten i nettleseren (#860, sluttkontrollen i #865): én periode over helgen og årsskiftet, en vakt som periode uten serie, en arbeidsdag uten status som bryter; merknadene per dag i sammendraget og valget ved ulike merknader; «Erstatt», «Behold som unntak», «Avbryt», «Fjern unntak», delvis overlapp, nye kanter over den gamle plassen og angre/gjør om i ett steg; en plan som blir foreldet mens dialogen står, vist på nytt og lagret én gang; overtakelsen A/B/C og en udekket plass som fylles; gestene i tidslinjen (dra, håndtak, markering, autorulling, flytting over den gamle plassen, og over årsskiftet i GP5g, #894); smal skjerm med berøring og mørkt tema, dag, måned og forsiden. Prøvd i `personalgenerelleperiodernettleser.ts` (GP1–GP4, GP6) og `personalgenerelleperiodergester.ts` (GP5) i det lokale testmiljøet, med fraværs-, kalender-, gjentakelses-, forside- og aktivitetsforløpene. |
 
 ## 15. Historikk og gjenoppretting av aktiviteter (#957)

@@ -250,7 +250,7 @@ export function avslutningstekst(p: Pick<Fravaersperiode, 'fra' | 'til' | 'gjent
  * horisonten), der statusen ikke kan stå fordi den gjelder arbeidsdager:
  * Opplæring i helgen eller på en helligdag (#849). De hoppes over ved
  * lagringen uten å spørre, og forløpet og pillen går over dem der periodene
- * går over fridagene (`broDag`).
+ * går over fridagene (`brodager`).
  */
 export function periodensFridager(deler: readonly Seriedel[], person: Person | undefined, regler: (dato: IsoDate) => RuleSet, fra: IsoDate, til: IsoDate): IsoDate[] {
   return deler.flatMap((d) => {
