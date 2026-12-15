@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-15T01:30:58.737Z",
+  "oppdatert_kl": "2026-12-15T03:01:14.462Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "antall": {
     "klar": 87,
@@ -17,8 +17,8 @@
       "stoff": "eslikarbazepin",
       "oppgave": "eslikarbazepin-0137",
       "okt": "kurateringsko/okt/20261214-223109",
-      "frist_kl": "2026-12-15T03:47:21.003Z",
-      "fase": "Grenen er åpnet, blindfasen starter"
+      "frist_kl": "2026-12-15T06:01:14.462Z",
+      "fase": "Blindfasens kildesøk er ferdig i alle domener; blindprotokollen skrives"
     }
   ],
   "holdes_tilbake": null,

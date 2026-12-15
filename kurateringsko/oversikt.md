@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-15T01:30:58.737Z. Stoffene sist lest fra databasen 2026-12-14T21:28:33.064Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-15T03:01:14.462Z. Stoffene sist lest fra databasen 2026-12-14T21:28:33.064Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 87 · Reservert: 1 · Publisert: 46 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **eslikarbazepin** (eslikarbazepin-0137), frist 2026-12-15T03:47:21.003Z: Grenen er åpnet, blindfasen starter
+- **eslikarbazepin** (eslikarbazepin-0137), frist 2026-12-15T06:01:14.462Z: Blindfasens kildesøk er ferdig i alle domener; blindprotokollen skrives
 
 ## Til gjennomgang
 

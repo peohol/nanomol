@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T01:30:58.737Z",
+  "oppdatert_kl": "2026-12-15T03:01:14.462Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "teller": 137,
   "stoffer": {
@@ -10720,9 +10720,9 @@
         "okt": "kurateringsko/okt/20261214-223109",
         "modus": "de_novo",
         "reservert_kl": "2026-12-15T00:46:04.751Z",
-        "fornyet_kl": "2026-12-15T00:47:21.003Z",
-        "frist_kl": "2026-12-15T03:47:21.003Z",
-        "fase": "Grenen er åpnet, blindfasen starter",
+        "fornyet_kl": "2026-12-15T03:01:14.462Z",
+        "frist_kl": "2026-12-15T06:01:14.462Z",
+        "fase": "Blindfasens kildesøk er ferdig i alle domener; blindprotokollen skrives",
         "jobbgren": "kuratorjobb/eslikarbazepin-0137",
         "kurateringsgren": "kuratering/eslikarbazepin-0137",
         "pr": null,
@@ -10769,6 +10769,13 @@
           "oppgave": "eslikarbazepin-0137",
           "okt": "kurateringsko/okt/20261214-223109",
           "melding": "Grenen er åpnet, blindfasen starter"
+        },
+        {
+          "kl": "2026-12-15T03:01:14.462Z",
+          "hendelse": "fornyet",
+          "oppgave": "eslikarbazepin-0137",
+          "okt": "kurateringsko/okt/20261214-223109",
+          "melding": "Blindfasens kildesøk er ferdig i alle domener; blindprotokollen skrives"
         }
       ]
     },
@@ -11428,6 +11435,7 @@
     },
     "kurateringsko/okt/20261214-223109": {
       "ider": [
+        "forny-5",
         "forny-4",
         "reserver-2",
         "fullfort-1",
@@ -11437,24 +11445,24 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-4",
-        "sha256": "200e77b11841759db0f0eea280cfab8a8ee7dba03913a1bc72c8315c13b76e00",
+        "id": "forny-5",
+        "sha256": "5b4a1b74de7223238ed800024b15c8723ff4401f11ff6f0058affe8d28bac5ec",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-4",
-          "foresporsel_sha256": "200e77b11841759db0f0eea280cfab8a8ee7dba03913a1bc72c8315c13b76e00",
+          "foresporsel_id": "forny-5",
+          "foresporsel_sha256": "5b4a1b74de7223238ed800024b15c8723ff4401f11ff6f0058affe8d28bac5ec",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av eslikarbazepin varer til 2026-12-15T03:47:21.003Z.",
-          "behandlet_kl": "2026-12-15T00:47:21.003Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49432250792",
+          "melding": "Reservasjonen av eslikarbazepin varer til 2026-12-15T06:01:14.462Z.",
+          "behandlet_kl": "2026-12-15T03:01:14.462Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49451520606",
           "oppgave": {
             "oppgave": "eslikarbazepin-0137",
             "stoff": "eslikarbazepin",
             "navn": "Eslikarbazepin",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-15T03:47:21.003Z",
+            "frist_kl": "2026-12-15T06:01:14.462Z",
             "jobbgren": "kuratorjobb/eslikarbazepin-0137",
             "kurateringsgren": "kuratering/eslikarbazepin-0137",
             "pr": null,
@@ -11478,7 +11486,7 @@
         }
       },
       "besvart_commit": "26d40f99fb34d8e9c2753fb720c321fc799c3b03",
-      "sist_brukt_kl": "2026-12-15T00:47:21.003Z"
+      "sist_brukt_kl": "2026-12-15T03:01:14.462Z"
     }
   }
 }
