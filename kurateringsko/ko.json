@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T00:50:42.358Z",
+  "oppdatert_kl": "2026-12-15T01:30:58.737Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "teller": 137,
   "stoffer": {
@@ -10581,11 +10581,18 @@
     "brivaracetam": {
       "stoff": "brivaracetam",
       "navn": "Brivaracetam",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1470,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen brivaracetam-0136.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "13 av 13 redaksjonelle seksjoner er tomme.",
+          "Bare 0 referanser."
+        ]
       },
       "maal": {
         "kl": "2026-12-14T21:28:33.928Z",
@@ -10597,22 +10604,22 @@
         "elementer_uten_kilde": 0
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
-      "pr": null,
-      "appgren": {
-        "id": "01da1be8-f790-4994-b00b-9266d8b6a403",
+      "gjenoppta": {
         "oppgave": "brivaracetam-0136",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-14",
+        "okt": "kurateringsko/okt/20261214-223109",
+        "avbrutt_kl": "2026-12-15T01:30:58.737Z",
+        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 1.",
+        "fase": null,
         "jobbgren": "kuratorjobb/brivaracetam-0136",
-        "registrert_kl": "2026-12-15T00:44:38.485Z",
-        "status": "klar",
-        "revisjon": 10,
-        "kontrollrunde": 1
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "01da1be8-f790-4994-b00b-9266d8b6a403",
+        "kunnskapsgrense": "2026-12-14"
       },
+      "pr": null,
+      "appgren": null,
       "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
@@ -10675,6 +10682,18 @@
           "hendelse": "gren_klar",
           "oppgave": "brivaracetam-0136",
           "melding": "Grenen: klar, revisjon 10, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-15T01:30:58.737Z",
+          "hendelse": "gren_tilbakemelding",
+          "oppgave": "brivaracetam-0136",
+          "melding": "Grenen: tilbakemelding, revisjon 10, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-15T01:30:58.737Z",
+          "hendelse": "retting",
+          "oppgave": "brivaracetam-0136",
+          "melding": "Kontrolløren har bedt om endringer i kontrollrunde 1."
         }
       ]
     },
