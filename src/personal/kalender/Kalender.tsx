@@ -65,7 +65,7 @@ export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
               <FlyttProvider>
                 <PeriodeflytProvider>
                   {/* Gjenopprettingen i historikken er en periodeendring (#957), så den står inni periodeflyten. */}
-                  <HistorikkProvider>
+                  <HistorikkProvider grunnlag={innhold.grunnlag}>
                     <Kalender apneDag={dag} dagApnet={dagApnet} />
                   </HistorikkProvider>
                 </PeriodeflytProvider>

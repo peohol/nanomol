@@ -1,0 +1,20 @@
+{
+  "id": "20261215-022058-40170a",
+  "semver": "minor",
+  "opprettet": "2026-12-15T02:20:58Z",
+  "sammendrag": "Kalenderen: endringene av felles aktiviteter står i «Endringshistorikk»",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "«Endringshistorikk» under «Filtre og valg» viser nå også når en felles aktivitet er opprettet, endret, slettet eller gjenopprettet, i den samme lista som statusene og vaktene.",
+    "Under «Hva» kan du velge bare aktivitetene, eller bare statusene som kom fra en aktivitet. Filtrene for medarbeider, hvem som utførte endringen, og datoene endringen gjelder, virker også for aktivitetene.",
+    "«Vis historikk» på en aktivitet åpner historikken for den. En tidligere versjon kan gjenopprettes derfra, og gjenopprettingen kan angres i kalenderen.",
+    "Lokale administratorer ser endringene av alle aktivitetene i fagmiljøet. Andre ser bare endringene av aktivitetene de selv eier.",
+    "En enkelt forekomst tilbys bare gjenopprettet fra en versjon der aktiviteten faktisk gikk den dagen."
+  ]
+}

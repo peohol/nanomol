@@ -63,6 +63,11 @@ describe('grensene', () => {
     expect(forsteForekomster('2026-01-31', regel, 3)).toEqual(['2026-01-31', '2026-03-31', '2026-05-31'])
     expect(sisteForekomst('2026-01-31', regel)).toBe('2026-12-31')
     expect(sisteForekomst('2026-01-31', { ...regel, slutt: { type: 'aldri' } })).toBeNull()
+    // Til og med en dato: den siste forekomsten som er så tidlig, også for en regel uten slutt.
+    expect(sisteForekomst('2026-01-31', regel, '2026-06-30')).toBe('2026-05-31')
+    expect(sisteForekomst('2026-01-31', { ...regel, slutt: { type: 'aldri' } }, '2026-08-31')).toBe('2026-08-31')
+    expect(sisteForekomst('2026-01-31', regel, '2030-01-01')).toBe('2026-12-31')
+    expect(sisteForekomst('2026-01-31', regel, '2026-01-30')).toBeNull()
   })
 
   it('kjenner en forekomst', () => {

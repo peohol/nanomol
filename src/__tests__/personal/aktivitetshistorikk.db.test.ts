@@ -86,6 +86,19 @@ const gjenopprettForekomst = (person: string, l: number, foer: boolean, serie: s
 const forekomstkode = (person: string, l: number, foer: boolean, serie: string, dato: string, rev: number) =>
   p.feilkode(person, FOREKOMST, [Q, l, foer, serie, dato, rev])
 
+type Endringer = { rader: (Aktivitetsloggrad & { rot: string })[]; revisjoner: Record<string, number>; kl_fra: string; kl_til: string; neste?: string }
+const ENDRINGER = 'select public.personal_aktivitetsendringer($1, $2)'
+const TIME_MS = 3_600_000
+/** Søket: uten annet, timen før og etter nå (alt prøvene her har ført). */
+const sok = (s: Record<string, unknown> = {}) => JSON.stringify({ kl_fra: new Date(Date.now() - TIME_MS).toISOString(), kl_til: new Date(Date.now() + TIME_MS).toISOString(), ...s })
+const endringer = (person: string, s: Record<string, unknown> = {}, fagmiljo = Q) => p.kall<Endringer>(person, ENDRINGER, [fagmiljo, sok(s)])
+/** Flytter føringene til gitte tidspunkt: loggen er uforanderlig, så utløserne slås av i transaksjonen. */
+const settTid = (tider: Record<number, string>) =>
+  p.somServer(async (tx) => {
+    await tx.exec('set local session_replication_role = replica')
+    for (const [id, tid] of Object.entries(tider)) await tx.query('update personal.aktivitetslogg set tid = $2 where id = $1', [Number(id), tid])
+  })
+
 /** Cellen slik den lokale administratoren ser den, eller undefined. */
 const celle = async (navn: string, dato: string): Promise<(Oppforing & { aktivitet?: string }) | undefined> =>
   (await kalender(p, k.Ada, dato, dato, Q)).oppforinger.find((o) => o.medarbeider === m[navn]) as (Oppforing & { aktivitet?: string }) | undefined
@@ -336,6 +349,33 @@ describe('gjenoppretting av én forekomst (#957 §7 og §8)', () => {
     expect(await unntak(rot)).toEqual([`${addDays(start, 7)} slettet`])
     expect(await revisjon(rot)).toBe(rev)
   })
+
+  it('gjenoppretter ikke en forekomst fra en versjon der regelen ikke hadde datoen (#957 §11, kontrollen av #961)', async () => {
+    // Serien går en ukedag og flyttes til dagen etter; så slettes en forekomst på den nye dagen.
+    const start = dag(7)
+    const nyStart = addDays(start, 1)
+    const a = await opprett(k.Kari, aktivitet({ tittel: 'Veiledning', start, regel: ukentlig(start) }))
+    const [rot, id] = [a.serier[0]!.rot, a.serier[0]!.id]
+    const b = await endre(k.Kari, a.serier[0]!, 'hele', null, aktivitet({ tittel: 'Veiledning', start: nyStart, regel: ukentlig(nyStart) }))
+    expect(b.serier.map((x) => x.id)).toEqual([id])
+    const dato = addDays(nyStart, 7)
+    const s = await slett(k.Kari, b.serier[0]!, 'bare_denne', dato)
+    const rev = await revisjon(rot)
+    const versjoner = aktivitetsversjoner(await logg(k.Kari, rot))
+    const naa = versjoner[0]!.bilde
+    // Versjonen fra før regelen ble endret, hadde ingen forekomst den dagen: bare hele aktiviteten kan settes tilbake.
+    const foerRegelen = versjoner.find((v) => v.logg === a.logg && !v.foer)!.bilde
+    expect(forekomstendringer(foerRegelen, naa)).toEqual([])
+    expect(aktivitetsgjenoppretting(foerRegelen, naa)).toMatchObject({ hele: true, forekomster: [] })
+    expect(await forekomstkode(k.Kari, a.logg, false, id, dato, rev)).toBe('22023')
+    expect(await unntak(rot)).toEqual([`${dato} slettet`])
+    expect(await revisjon(rot)).toBe(rev)
+    // Versjonen etter regelendringen hadde den: der følger forekomsten serien igjen.
+    const etterRegelen = versjoner.find((v) => v.logg === b.logg && !v.foer)!.bilde
+    expect(forekomstendringer(etterRegelen, naa)).toMatchObject([{ serie: id, dato, da: 'folger', naa: 'slettet' }])
+    await gjenopprettForekomst(k.Kari, s.logg, true, id, dato, rev)
+    expect(await unntak(rot)).toEqual([])
+  })
 })
 
 describe('statusene aktiviteten gir (§12.3, #957 §8)', () => {
@@ -365,7 +405,7 @@ describe('statusene aktiviteten gir (§12.3, #957 §8)', () => {
   })
 
   it('lar ikke en medarbeider gjenopprette en versjon som gir andre en status (42501)', async () => {
-    // Per (vaktplanansvarlig) lot Karis aktivitet gi alle en status; Kari kan ikke sette den versjonen tilbake selv.
+    // Ada (lokal administrator) lot Karis aktivitet gi alle en status; Kari kan ikke sette den versjonen tilbake selv.
     const d = dag(12)
     const a = await opprett(k.Kari, aktivitet({ tittel: 'Seminar', start: d, fra: null, til: null }))
     const rot = a.serier[0]!.rot
@@ -410,5 +450,124 @@ describe('merket for en gjenoppretting (#957 §9)', () => {
       })
     expect(etter).toEqual({ merker: 0, logg: 0 })
     expect((await merker(p.db)).rows).toHaveLength(1)
+  })
+})
+
+describe('aktivitetene i den samlede endringshistorikken (#957 §4 og §9)', () => {
+  it('gir føringene i tidsrommet på tvers av aktivitetene, med roten, revisjonen nå og aktøren som medarbeider', async () => {
+    const a = await opprett(k.Kari, aktivitet({ tittel: 'Internundervisning', kategori: 'informasjon' }))
+    const b = await opprett(k.Ola, aktivitet({ tittel: 'Bursdagskake', kategori: 'sosialt' }))
+    const c = await endre(k.Ada, a.serier[0]!, 'hele', null, aktivitet({ tittel: 'Internundervisning', kategori: 'informasjon', fra: 13 * 60, til: 14 * 60 }))
+    const [rotA, rotB] = [a.serier[0]!.rot, b.serier[0]!.rot]
+    const svar = await endringer(k.Ada)
+    const mine = svar.rader.filter((x) => x.rot === rotA || x.rot === rotB)
+    // Eldst først, som loggen for én aktivitet, og de samme føringene som den gir.
+    expect(mine.map((x) => [x.id, x.rot, x.handling])).toEqual([
+      [a.logg, rotA, 'opprettet'],
+      [b.logg, rotB, 'opprettet'],
+      [c.logg, rotA, 'endret'],
+    ])
+    expect(mine.filter((x) => x.rot === rotA)).toEqual(await logg(k.Ada, rotA))
+    expect(mine.map((x) => x.aktor)).toEqual([
+      { id: k.Kari, navn: expect.any(String), medarbeider: m.Kari },
+      { id: k.Ola, navn: expect.any(String), medarbeider: m.Ola },
+      { id: k.Ada, navn: expect.any(String), medarbeider: m.Ada },
+    ])
+    expect(svar.revisjoner[rotA]).toBe(await revisjon(rotA))
+    expect(svar.revisjoner[rotB]).toBe(await revisjon(rotB))
+    expect(svar.neste).toBeUndefined()
+    // Versjonene regnes av føringene som for én aktivitet.
+    expect(aktivitetsversjoner(mine.filter((x) => x.rot === rotA)).map((v) => v.bilde[0]?.fra ?? null)).toEqual([780, 540, null])
+  })
+
+  it('gir andre enn den lokale administratoren bare endringene av delene de eier, også etter en sletting (§9)', async () => {
+    const a = await opprett(k.Kari, aktivitet({ tittel: 'Lesesirkel', kategori: 'sosialt' }))
+    const b = await opprett(k.Ola, aktivitet({ tittel: 'Kakefredag', kategori: 'sosialt' }))
+    const s = await slett(k.Kari, a.serier[0]!, 'hele', null)
+    const [rotA, rotB] = [a.serier[0]!.rot, b.serier[0]!.rot]
+    const sett = async (person: string) => (await endringer(person)).rader.filter((x) => x.rot === rotA || x.rot === rotB).map((x) => x.id)
+    expect(await sett(k.Ada)).toEqual([a.logg, b.logg, s.logg])
+    // Eieren ser sine, også aktiviteten hen har slettet; den vaktplanansvarlige eier ingen av dem og ser ingen.
+    expect(await sett(k.Kari)).toEqual([a.logg, s.logg])
+    expect(await sett(k.Ola)).toEqual([b.logg])
+    expect(await sett(k.Per)).toEqual([])
+    // Alt en annen enn den lokale administratoren får, er aktiviteter hen leser historikken for.
+    for (const person of [k.Kari, k.Ola, k.Per, k.Lis]) {
+      const svar = await endringer(person)
+      for (const rot of new Set(svar.rader.map((x) => x.rot))) expect(await p.feilkode(person, LOGG, [Q, rot]), rot).toBeNull()
+      expect(Object.keys(svar.revisjoner).sort()).toEqual([...new Set(svar.rader.map((x) => x.rot))].sort())
+    }
+    // Et annet fagmiljø, også dets lokale administrator.
+    expect(await p.feilkode(r.Rune, ENDRINGER, [Q, sok()])).toBe('P0002')
+    expect((await endringer(r.Rune, {}, R)).rader).toEqual([])
+  })
+
+  it('gir eieren av en del bare delen, og den som har gitt fra seg aktiviteten, ingenting', async () => {
+    const start = dag(7)
+    const a = await opprett(k.Kari, aktivitet({ tittel: 'Tirsdagsmøte', start, regel: ukentlig(start) }))
+    const rot = a.serier[0]!.rot
+    // Den lokale administratoren gir delen fra fire uker frem til Ola, og Ola endrer den.
+    const o = await overfor(k.Ada, a.serier[0]!, addDays(start, 28), k.Ola)
+    const olas = (await rader(rot)).find((x) => x.eier?.id === k.Ola)!
+    const e = await endre(k.Ola, olas, 'hele', null, aktivitet({ tittel: 'Tirsdagsmøte, kort', start: addDays(start, 28), regel: ukentlig(start), fra: 9 * 60, til: 9 * 60 + 30 }))
+    const sett = async (person: string) => (await endringer(person)).rader.filter((x) => x.rot === rot)
+    expect((await sett(k.Ada)).map((x) => x.id)).toEqual([a.logg, o.logg, e.logg])
+    // Kari ser opprettelsen og overføringen (delen hennes ble kortere), ikke Olas endring, og aldri Olas del.
+    const karis = await sett(k.Kari)
+    expect(karis.map((x) => x.id)).toEqual([a.logg, o.logg])
+    expect(karis.flatMap((x) => [...(x.foer ?? []), ...(x.etter ?? [])]).every((x) => x.eier?.id === k.Kari)).toBe(true)
+    // Ola ser overføringen (delen hans kom til) og endringen sin, bare med sin del.
+    const olasRader = await sett(k.Ola)
+    expect(olasRader.map((x) => x.id)).toEqual([o.logg, e.logg])
+    expect(olasRader.flatMap((x) => [...(x.foer ?? []), ...(x.etter ?? [])]).every((x) => x.eier?.id === k.Ola)).toBe(true)
+    expect(olasRader.map((x) => x.id)).toEqual((await logg(k.Ola, rot)).map((x) => x.id))
+
+    // En enkelt aktivitet som er overført i sin helhet: den forrige eieren leser den ikke lenger.
+    const b = await opprett(k.Kari, aktivitet({ tittel: 'Avdelingslunsj', kategori: 'sosialt' }))
+    const rotB = b.serier[0]!.rot
+    await overfor(k.Ada, b.serier[0]!, b.serier[0]!.start, k.Lis)
+    expect(await p.feilkode(k.Kari, LOGG, [Q, rotB])).toBe('P0002')
+    expect((await endringer(k.Kari)).rader.filter((x) => x.rot === rotB)).toEqual([])
+    expect((await endringer(k.Lis)).rader.filter((x) => x.rot === rotB).map((x) => x.handling)).toEqual(['overfort'])
+  })
+
+  it('henter sidevis: de nyeste til grensen, aldri en del av et tidspunkt, og resten fra `neste`', async () => {
+    const a = await opprett(k.Kari, aktivitet({ tittel: 'Kveldsseminar', kategori: 'informasjon' }))
+    const b = await endre(k.Kari, a.serier[0]!, 'hele', null, aktivitet({ tittel: 'Kveldsseminar', kategori: 'informasjon', fra: 17 * 60, til: 18 * 60 }))
+    const c = await endre(k.Kari, b.serier[0]!, 'hele', null, aktivitet({ tittel: 'Kveldsseminaret', kategori: 'informasjon', fra: 17 * 60, til: 18 * 60 }))
+    const d = await endre(k.Kari, c.serier[0]!, 'hele', null, aktivitet({ tittel: 'Kveldsseminaret', kategori: 'informasjon', fra: 18 * 60, til: 19 * 60 }))
+    // Et tidsrom for seg, langt tilbake: to av føringene har det samme tidspunktet.
+    const t = (min: number) => new Date(Date.UTC(2026, 0, 10, 12, min)).toISOString()
+    await settTid({ [a.logg]: t(0), [b.logg]: t(5), [c.logg]: t(5), [d.logg]: t(9) })
+    const rom = { kl_fra: t(-60), kl_til: t(60) }
+    const alle = await endringer(k.Ada, rom)
+    expect(alle.rader.map((x) => x.id)).toEqual([a.logg, b.logg, c.logg, d.logg])
+    expect(alle.neste).toBeUndefined()
+
+    // Grensen på to treffer midt i tidspunktet b og c deler: begge er med, og neste henting går til det.
+    const forste = await endringer(k.Ada, { ...rom, grense: 2 })
+    expect(forste.rader.map((x) => x.id)).toEqual([b.logg, c.logg, d.logg])
+    expect(Date.parse(forste.neste!)).toBe(Date.parse(t(5)))
+    expect(Date.parse(forste.kl_fra)).toBe(Date.parse(t(5)))
+    const resten = await endringer(k.Ada, { ...rom, kl_til: forste.neste, grense: 2 })
+    expect(resten.rader.map((x) => x.id)).toEqual([a.logg])
+    expect(resten.neste).toBeUndefined()
+    // Grensen akkurat på den eldste: alt er med, og det er ikke mer å hente.
+    expect((await endringer(k.Ada, { ...rom, grense: 4 })).neste).toBeUndefined()
+    // Eieren får de samme sidene av sine egne.
+    expect((await endringer(k.Kari, { ...rom, grense: 1 })).rader.map((x) => x.id)).toEqual([d.logg])
+  })
+
+  it('avviser et søk med feil form, et for langt tidsrom og en grense utenfor (22023)', async () => {
+    const kode = (s: unknown) => p.feilkode(k.Ada, ENDRINGER, [Q, JSON.stringify(s)])
+    const [fra, til] = [new Date(Date.now() - TIME_MS).toISOString(), new Date(Date.now() + TIME_MS).toISOString()]
+    expect(await kode({ kl_fra: fra, kl_til: til })).toBeNull()
+    expect(await kode([])).toBe('22023')
+    expect(await kode({ kl_fra: fra })).toBe('22023')
+    expect(await kode({ kl_fra: til, kl_til: fra })).toBe('22023')
+    expect(await kode({ kl_fra: 'i går', kl_til: til })).toBe('22023')
+    expect(await kode({ kl_fra: fra, kl_til: til, medarbeidere: [] })).toBe('22023')
+    expect(await kode({ kl_fra: new Date(Date.now() - 93 * 24 * TIME_MS).toISOString(), kl_til: til })).toBe('22023')
+    for (const grense of [0, 1001, 'mange']) expect(await kode({ kl_fra: fra, kl_til: til, grense }), String(grense)).toBe('22023')
   })
 })

@@ -1593,7 +1593,24 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
     følger føringen når loggen ryddes (`on delete cascade`).
   - `personal_aktivitetslogg` gir merket som `gjenoppretting` på føringen, og
     lar den som eide en del av en aktivitet da den ble slettet, fortsatt lese
-    loggen for den (`personal.aktivitetens_sletting`).
+    loggen for den (`personal.aktivitetens_sletting`). Hvem som leser loggen
+    for en aktivitet uten å være lokal administrator, står ett sted
+    (`personal.leser_aktivitetshistorikk`), og føringen slik svarene gir den,
+    i `personal.aktivitetsforing_json`: med roten, og aktøren som kontoen,
+    navnet og medarbeideren kontoen er i fagmiljøet.
+  - `personal_aktivitetsendringer(fagmiljø, søk)` gir føringene i et tidsrom
+    på tvers av aktivitetene, til den samlede endringshistorikken i
+    kalenderen: alle for den lokale administratoren, ellers bare endringene
+    av delene den innloggede eier, for aktivitetene hen leser loggen for (de
+    samme føringene som `personal_aktivitetslogg` gir, aktivitet for
+    aktivitet). Søket har `kl_fra` og `kl_til` (til, men ikke med; høyst 92
+    døgn) og valgfritt `grense` (1–1000 føringer, ellers 200); andre felt og
+    et lengre tidsrom avvises (`22023`). De nyeste føringene kommer først til
+    grensen, alltid alle med det samme tidspunktet, og `neste` er tidspunktet
+    neste henting går til. `revisjoner` har revisjonen hver aktivitet i
+    svaret har nå, til en gjenoppretting fra historikken. Oppslaget går
+    gjennom indeksen `aktivitetslogg_tid` (fagmiljø, tidspunkt). Krever
+    `createActivity` og funksjonen `personal-aktiviteter`.
   - `personal_slettede_aktiviteter(fagmiljø)` gir røttene uten rader slik de
     sto i føringen som slettet dem, med roten, revisjonen, føringen, når og av
     hvem: alle for den lokale administratoren, ellers delene den innloggede
@@ -1611,8 +1628,9 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   - `personal_gjenopprett_aktivitetsforekomst(fagmiljø, logg, foer, serie,
     dato, revisjon)` setter unntaket for én forekomst til det det var i
     versjonen (ingen, `slettet` eller `endret`); databasen leser selv av
-    versjonen hva det var. En forekomst som står for seg selv, eller som ikke
-    finnes i serien nå, avvises (`22023`).
+    versjonen hva det var. En forekomst som står for seg selv, som ikke
+    finnes i serien nå, eller som ikke var en forekomst etter regelen raden
+    hadde i versjonen (`personal.er_forekomst_i_bilderad`), avvises (`22023`).
   - Begge er én føring med handlingen `gjenopprettet` og omfanget (`hele`
     eller `bare_denne`), med merket i den samme transaksjonen, og angres og
     gjøres om med `personal_angre_aktivitet`. Statusene aktiviteten gir,
@@ -1886,7 +1904,17 @@ endres og følger føringen når loggen ryddes. `aktivitetshistorikk.test.ts`
 prøver versjonene, grupperingen, hva som kan gjenopprettes og tekstene uten
 database, mot en fasit skrevet for hånd, og `aktivitetsfane.test.tsx` vinduene
 (historikken, forhåndsvisningen, de slettede aktivitetene og knappen i
-aktivitetsvinduet). Nettleserforløpet er QA AH1–AH7
+aktivitetsvinduet). For den samlede endringshistorikken (#957 del 3) prøver
+den samme databasefila `personal_aktivitetsendringer`: føringene på tvers av
+aktivitetene med roten, revisjonen og medarbeideren til aktøren, bare egne
+deler for andre enn den lokale administratoren (også etter en sletting, og
+ikke etter en overføring fra dem), ingenting for en vaktplanansvarlig uten
+eierskap eller fra et annet fagmiljø, sidene med `grense` og `neste` (også
+med flere føringer på det samme tidspunktet) og avvisningen av et ugyldig
+søk. `aktivitetshistorikk.test.ts` prøver hendelsene for flere aktiviteter og
+datoene og målgruppene en endring gjelder, og `historikkvinduer.test.tsx`
+radene, filtrene, «Vis historikk» med gjenopprettingen og sidegrensen i
+vinduet. Nettleserforløpet er QA AH1–AH10
 (`src/__tests__/qa/personalaktivitetshistorikk.ts`).
 
 `src/__tests__/personal/endringshistorikk.db.test.ts` (#957), med Sandkasse

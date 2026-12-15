@@ -112,7 +112,10 @@ function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
     },
     [fagmiljo, iDag, endret, utfort],
   )
-  const verdi = useMemo<Aktivitetsflate>(() => ({ paDag, apne: settVindu, visDag: settDagliste, vis, flytt }), [paDag, vis, settVindu, settDagliste, flytt])
+  const verdi = useMemo<Aktivitetsflate>(
+    () => ({ paDag, apne: settVindu, visDag: settDagliste, vis, flytt, utfort, endret }),
+    [paDag, vis, settVindu, settDagliste, flytt, utfort, endret],
+  )
   useAktivitetsboble(paDag)
   const lukk = useCallback(() => settVindu(null), [settVindu])
   if (tilstand.status === 'skjult') return <>{children}</>

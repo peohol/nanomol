@@ -12,7 +12,7 @@
  * (`FinnesIkke` brukes ikke, for den skjuler hele kalenderen).
  */
 import type { Aktivitetsadministrasjon, Aktivitetsforekomst, Aktivitetsinndata, Aktivitetsserie, Endringsomfang } from '@delt/personal/aktiviteter'
-import type { Aktivitetsbilde, Aktivitetsloggrad } from '@delt/personal/aktivitetshistorikk'
+import type { Aktivitetsbilde, Aktivitetsendring, Aktivitetsloggrad } from '@delt/personal/aktivitetshistorikk'
 import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
 import { uventetFeil, type Databasefeil } from '../../auth/databasefeil'
@@ -66,6 +66,32 @@ export const hentAdministrasjon = (fagmiljo: string, fra: IsoDate, til: IsoDate)
  */
 export const hentLogg = (fagmiljo: string, rot: string): Promise<Aktivitetsloggrad[]> =>
   kall<unknown>('personal_aktivitetslogg', { fagmiljo, rot }).then(liste<Aktivitetsloggrad>)
+
+/** Endringene av aktivitetene i et tidsrom: føringene, eldst først, og revisjonen hver aktivitet i dem har nå. */
+export interface Aktivitetsendringer {
+  rader: Aktivitetsendring[]
+  revisjoner: Record<string, number>
+}
+
+/**
+ * Føringene i loggen for alle aktivitetene i fagmiljøet fra og med `klFra` til, men ikke med, `klTil` (høyst 92
+ * døgn), til den samlede endringshistorikken (#957, docs/personal-aktiviteter.md §15): alle for den lokale
+ * administratoren, ellers bare endringene av delene den innloggede eier. Databasen gir dem sidevis, de nyeste
+ * først; her hentes sidene til tidsrommet er lest.
+ */
+export async function hentAktivitetsendringer(fagmiljo: string, klFra: string, klTil: string): Promise<Aktivitetsendringer> {
+  const ut: Aktivitetsendringer = { rader: [], revisjoner: {} }
+  for (let til: string | null = klTil; til; ) {
+    const svar: { rader?: unknown; revisjoner?: unknown; neste?: unknown } | null = await kall('personal_aktivitetsendringer', { fagmiljo, sok: { kl_fra: klFra, kl_til: til } })
+    ut.rader.unshift(...liste<Aktivitetsendring>(svar?.rader))
+    if (svar?.revisjoner && typeof svar.revisjoner === 'object') Object.assign(ut.revisjoner, svar.revisjoner)
+    // `neste` gis videre som den er: tidspunktet har flere sifre enn en `Date` tar vare på. Den er alltid tidligere
+    // enn `til`; et svar som ikke flytter grensen, avslutter.
+    const neste: string | null = typeof svar?.neste === 'string' ? svar.neste : null
+    til = neste && neste !== til ? neste : null
+  }
+  return ut
+}
 
 /** En aktivitet som er slettet i sin helhet, slik den sto: roten og revisjonen, føringen som slettet den, og radene. */
 export interface SlettetAktivitet {

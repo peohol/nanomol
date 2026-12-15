@@ -13,8 +13,17 @@
  * det som er hentet. Ingenting hentes før vinduet åpnes. «Vis historikk» på
  * en rad åpner historikken for registreringen, der tidligere tilstander
  * gjenopprettes.
+ *
+ * Endringene av de felles aktivitetene står i den samme lista
+ * (`../aktiviteter/Aktivitetsendringer`), hentet for det samme tidsrommet når
+ * fagmiljøet har aktivitetene: den lokale administratoren ser alle, andre
+ * bare endringene av aktivitetene de eier. De samme filtrene gjelder dem:
+ * medarbeideren er i målgruppen, og datoene er dem endringen gjelder. «Vis
+ * historikk» åpner historikken for aktiviteten (`Aktivitetshistorikk`), og en
+ * gjenoppretting derfra står i kalenderens angreliste.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { gjelderMedarbeider, iTidsrommet } from '@delt/personal/aktivitetshistorikk'
 import { addDays, addMonths } from '@delt/personal/dates'
 import {
   LENGSTE_SOK_DOGN,
@@ -23,6 +32,7 @@ import {
   oversikt,
   oversiktsstatuser,
   samletHistorikk,
+  sammenlignKl,
   type Aktor,
   type Historikkdata,
   type Oversiktsart,
@@ -32,7 +42,20 @@ import type { IsoDate } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
 import { Ventefelt } from '../../components/venting/Ventefelt'
 import { useBevart } from '../../oppdatering/Bevaring'
+import {
+  Aktivitetsendringsrad,
+  INGEN_AKTIVITETSENDRINGER,
+  hentOversiktsaktiviteter,
+  oversiktsaktiviteter,
+  type Oversiktsaktivitet,
+} from '../aktiviteter/Aktivitetsendringer'
+import { Aktivitetshistorikk, useAktivitetstekstgrunnlag } from '../aktiviteter/Aktivitetshistorikk'
+import type { Aktivitetsendringer } from '../aktiviteter/api'
+import { useAktivitetsklokke } from '../aktiviteter/hent'
+import { useAktivitetsflate } from '../aktiviteter/kalender/flate'
+import { malgruppegrunnlag } from '../aktiviteter/Malgruppevalg'
 import { Datofelt } from '../Datofelt'
+import type { Personalgrunnlag } from '../grunnlag'
 import { Knapp } from '../kalender/deler'
 import { useKalender } from '../kalender/Kalenderdata'
 import { useRett } from '../kalender/rett'
@@ -40,13 +63,16 @@ import { opphavstid } from '../kalender/statusopphav'
 import { sammenlign } from '../kalender/visning'
 import { hentEndringshistorikk } from './api'
 import { useHistorikkgrunnlag, useVedKalenderendring, type Historikkgrunnlag } from './historikkgrunnlag'
-import { hendelsesmerke, kortDatoliste, OVERSIKTSART, oversiktshvem, oversiktslinjer, tidsrom } from './historikktekst'
+import { hendelsesmerke, kortDatoliste, MAKS_OVERSIKTSLINJER, OVERSIKTSART, oversiktshvem, oversiktslinjer, tidsrom } from './historikktekst'
 import { dagstart } from './tid'
 import './historikk.css'
 
-/** Hva slags registrering en hendelse gjelder (filteret «statuser, vakter og aktiviteter»). */
-type Slag = 'status' | 'vakt' | 'aktivitet'
-const SLAG: Record<Slag, string> = { status: 'Statuser', vakt: 'Vakter', aktivitet: 'Fra aktiviteter' }
+/**
+ * Hva en hendelse gjelder (filteret «statuser, vakter og aktiviteter»): en status, en vakt, en felles aktivitet,
+ * eller en status medarbeideren fikk fra en aktivitet.
+ */
+type Slag = 'status' | 'vakt' | 'aktivitet' | 'aktivitetsstatus'
+const SLAG: Record<Slag, string> = { status: 'Statuser', vakt: 'Vakter', aktivitet: 'Aktiviteter', aktivitetsstatus: 'Statuser fra aktiviteter' }
 
 /** Den som gjorde endringen, i filteret: en person (nøkkelen), eller det automatiske. */
 const AUTOMATISK = 'automatisk'
@@ -66,24 +92,50 @@ interface Filter {
 
 const TOMT: Filter = { endretFra: '', endretTil: '', medarbeider: '', gjelderFra: '', gjelderTil: '', aktor: '', slag: '', hva: '' }
 
-/** Så mange linjer av en hendelse vises før resten samles i «og N til». */
-const MAKS_LINJER = 4
 const DOGN_MS = 24 * 60 * 60 * 1000
 
-const aktornokkel = (a: Aktor | undefined): string => (a ? (a.medarbeider ?? `navn:${a.navn ?? ''}`) : '')
+/** Den samme personen i filteret, enten endringen gjaldt en status eller en aktivitet: medarbeideren, ellers navnet. */
+const aktornokkel = (a: Pick<Aktor, 'medarbeider' | 'navn'> | null | undefined): string => (a ? (a.medarbeider ?? `navn:${a.navn ?? ''}`) : '')
+
+/** Én side av søket: statusene i tidsrommet databasen ga, og aktivitetene i det samme. */
+interface Side {
+  statuser: Historikkdata
+  aktiviteter: Aktivitetsendringer
+}
+
+/**
+ * Hvor en henting går til (til, men ikke med). Grensen for en side står som databasen ga den (`kl`): tidspunktet har
+ * mikrosekunder, og avrundet ville den neste siden mistet eller gjentatt endringer gjort i det samme millisekundet.
+ */
+interface Tidsgrense {
+  ms: number
+  kl?: string
+}
+const somKl = (g: Tidsgrense): string => g.kl ?? new Date(g.ms).toISOString()
+
+/** En rad i lista: en hendelse for en medarbeiders registreringer, eller for en felles aktivitet. */
+type Rad = { slag: 'registrering'; kl: string; h: Oversiktshendelse } | { slag: 'aktivitet'; kl: string; a: Oversiktsaktivitet }
 
 export interface EndringsoversiktProps {
+  /** Grunnlaget for fagmiljøet, til tekstene om aktivitetene (stillingene i målgruppen og statusnavnene). */
+  grunnlag: Personalgrunnlag
   onLukk: () => void
   /** Historikken for registreringen medarbeideren har på datoen. */
   onApne: (medarbeider: string, dato: IsoDate) => void
 }
 
-export function Endringsoversikt({ onLukk, onApne }: EndringsoversiktProps) {
+export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktProps) {
   const k = useKalender()
   const { fagmiljo, today, state } = k
   const g = useHistorikkgrunnlag()
   const rett = useRett()
+  // Aktivitetene i kalenderen, eller `null` når fagmiljøet ikke har dem: da er oversikten bare statusene.
+  const flate = useAktivitetsflate()
+  const medAktiviteter = flate !== null
+  const ag = useAktivitetstekstgrunnlag(grunnlag, fagmiljo, today)
   const [filter, settFilter] = useBevart<Filter>(`endringshistorikk/${fagmiljo}`, TOMT)
+  // Aktiviteten historikken står åpen for, over oversikten.
+  const [aktivitet, settAktivitet] = useBevart<{ rot: string; tittel: string } | null>(`endringshistorikk/${fagmiljo}/aktivitet`, null)
   const endre = (f: Partial<Filter>) => settFilter((x) => ({ ...x, ...f }))
 
   // Tidsrommet endringene ble gjort i: fra starten av den første dagen til slutten av den siste.
@@ -102,187 +154,244 @@ export function Endringsoversikt({ onLukk, onApne }: EndringsoversiktProps) {
   )
 
   /** Sidene som er hentet av søket, nyest først, og hvor neste henting går til (`null`: alt er hentet). */
-  const [hentet, settHentet] = useState<{ sider: Historikkdata[]; neste: number | null } | null>(null)
+  const [hentet, settHentet] = useState<{ sider: Side[]; neste: Tidsgrense | null } | null>(null)
   const [feil, settFeil] = useState<string | null>(null)
   const [henter, settHenter] = useState(false)
   // Bare svaret på det siste søket legges inn.
   const lopenr = useRef(0)
 
   const hent = useCallback(
-    async (videre?: { sider: Historikkdata[]; til: number }) => {
+    async (videre?: { sider: Side[]; til: Tidsgrense }) => {
       const nr = ++lopenr.current
       settHenter(true)
       settFeil(null)
       try {
         const sider = videre?.sider ?? []
-        let grense = videre?.til ?? sok.klTil
-        const nye: Historikkdata[] = []
+        let til: Tidsgrense = videre?.til ?? { ms: sok.klTil }
+        const nye: Side[] = []
+        const { klFra: _a, klTil: _b, ...filtre } = sok
         // Ett kall gjelder høyst 92 døgn: tomme tidsrom hoppes over, til noe er funnet eller alt er lest.
-        while (grense > sok.klFra) {
-          const start = Math.max(sok.klFra, grense - LENGSTE_SOK_DOGN * DOGN_MS)
-          const { klFra: _a, klTil: _b, ...filtre } = sok
-          const svar = await hentEndringshistorikk(fagmiljo, { ...filtre, kl_fra: new Date(start).toISOString(), kl_til: new Date(grense).toISOString() })
+        while (til.ms > sok.klFra) {
+          // Grensen fra databasen ligger inntil ett millisekund etter `ms`: da begynner tidsrommet tilsvarende senere.
+          const start = Math.max(sok.klFra, til.ms + (til.kl ? 1 : 0) - LENGSTE_SOK_DOGN * DOGN_MS)
+          const tidsrom = { kl_fra: new Date(start).toISOString(), kl_til: somKl(til) }
+          const [svar, alle] = await Promise.all([
+            hentEndringshistorikk(fagmiljo, { ...filtre, ...tidsrom }),
+            medAktiviteter ? hentOversiktsaktiviteter(fagmiljo, tidsrom.kl_fra, tidsrom.kl_til) : INGEN_AKTIVITETSENDRINGER,
+          ])
           if (nr !== lopenr.current) return
-          nye.push(svar)
-          grense = svar.neste ? Date.parse(svar.neste) : start
-          if (svar.rader.length) break
+          // Aktivitetene bare så langt tilbake som statusene er hentet: resten kommer med den neste siden.
+          const aktiviteter = svar.neste ? { ...alle, rader: alle.rader.filter((r) => sammenlignKl(r.tid, svar.neste!) >= 0) } : alle
+          nye.push({ statuser: svar, aktiviteter })
+          til = svar.neste ? { ms: Date.parse(svar.neste), kl: svar.neste } : { ms: start }
+          if (svar.rader.length || aktiviteter.rader.length) break
         }
-        settHentet({ sider: [...sider, ...nye], neste: grense > sok.klFra ? grense : null })
+        settHentet({ sider: [...sider, ...nye], neste: til.ms > sok.klFra ? til : null })
       } catch (e) {
         if (nr === lopenr.current) settFeil(e instanceof Error ? e.message : String(e))
       } finally {
         if (nr === lopenr.current) settHenter(false)
       }
     },
-    [fagmiljo, sok],
+    [fagmiljo, sok, medAktiviteter],
   )
   // Et nytt søk begynner forfra.
   useEffect(() => {
     settHentet(null)
     void hent()
   }, [hent])
-  // Endringer i kalenderen (også fra andre) er nye rader: det som vises, står til det nye er hentet.
-  useVedKalenderendring(() => void hent())
+  // Endringer i kalenderen og av aktivitetene (også fra andre) er nye rader: det som vises, står til det nye er hentet.
+  const hentIgjen = useCallback(() => void hent(), [hent])
+  useVedKalenderendring(hentIgjen)
+  useAktivitetsklokke(medAktiviteter ? fagmiljo : null, hentIgjen)
 
-  const data = useMemo(() => (hentet ? samletHistorikk(hentet.sider) : null), [hentet])
+  const data = useMemo(() => (hentet ? samletHistorikk(hentet.sider.map((s) => s.statuser)) : null), [hentet])
   const hendelser = useMemo(() => (data ? oversikt(data) : []), [data])
+  const aktiviteter = useMemo(() => (hentet ? oversiktsaktiviteter(hentet.sider.map((s) => s.aktiviteter)) : null), [hentet])
+  // Alt som er hentet, nyest først: registreringene og aktivitetene i den samme lista.
+  const rader = useMemo(
+    () =>
+      [...hendelser.map((h): Rad => ({ slag: 'registrering', kl: h.kl, h })), ...(aktiviteter?.hendelser ?? []).map((a): Rad => ({ slag: 'aktivitet', kl: a.h.kl, a }))].sort((x, y) =>
+        sammenlignKl(y.kl, x.kl),
+      ),
+    [hendelser, aktiviteter],
+  )
 
   // Hvem som har gjort endringer i det som er hentet, til filteret.
   const aktorer = useMemo(() => {
     const ut = new Map<string, string>()
-    for (const h of hendelser) {
-      const a = h.aktor === undefined ? undefined : data?.aktorer[h.aktor]
+    for (const r of rader) {
+      const a = r.slag === 'aktivitet' ? r.a.aktor : r.h.aktor === undefined ? undefined : data?.aktorer[r.h.aktor]
       const n = aktornokkel(a)
       if (a && n) ut.set(n, (a.medarbeider ? g.navnFor(a.medarbeider) : undefined) ?? a.navn ?? 'Ukjent')
     }
     return [...ut].sort((x, y) => sammenlign(x[1], y[1]))
-  }, [hendelser, data, g])
+  }, [rader, data, g])
 
   const slagAv = useCallback(
-    (h: Oversiktshendelse): Slag => (h.opphav === 'aktivitet' ? 'aktivitet' : oversiktsstatuser(h).some((s) => rett.vakttyper.has(s)) ? 'vakt' : 'status'),
+    (h: Oversiktshendelse): Slag => (h.opphav === 'aktivitet' ? 'aktivitetsstatus' : oversiktsstatuser(h).some((s) => rett.vakttyper.has(s)) ? 'vakt' : 'status'),
     [rett.vakttyper],
+  )
+  // Stillingen medarbeideren i filteret har nå: en aktivitet for utvalgte stillinger gjelder hen gjennom den.
+  const stilling = useMemo(
+    () => (filter.medarbeider && medAktiviteter ? (malgruppegrunnlag(grunnlag).personer.find((p) => p.id === filter.medarbeider)?.stilling ?? null) : null),
+    [filter.medarbeider, medAktiviteter, grunnlag],
   )
   const viste = useMemo(
     () =>
-      hendelser.filter((h) => {
-        if (filter.hva && h.hva !== filter.hva) return false
-        if (filter.slag && slagAv(h) !== filter.slag) return false
+      rader.filter((r) => {
+        if (filter.hva && (r.slag === 'aktivitet' ? r.a.art : r.h.hva) !== filter.hva) return false
+        if (filter.slag && (r.slag === 'aktivitet' ? 'aktivitet' : slagAv(r.h)) !== filter.slag) return false
+        if (r.slag === 'aktivitet') {
+          // Statusene er alt søkt på medarbeideren og datoene i databasen; aktivitetene filtreres her.
+          const { omrade } = r.a.h
+          if (filter.medarbeider && !gjelderMedarbeider(omrade, filter.medarbeider, stilling)) return false
+          if ((filter.gjelderFra || filter.gjelderTil) && !iTidsrommet(omrade.spenn, filter.gjelderFra || null, filter.gjelderTil || null)) return false
+          return !filter.aktor || aktornokkel(r.a.aktor) === filter.aktor
+        }
         if (!filter.aktor) return true
-        if (filter.aktor === AUTOMATISK) return h.art === 'automatisk'
-        return h.art !== 'automatisk' && aktornokkel(h.aktor === undefined ? undefined : data?.aktorer[h.aktor]) === filter.aktor
+        if (filter.aktor === AUTOMATISK) return r.h.art === 'automatisk'
+        return r.h.art !== 'automatisk' && aktornokkel(r.h.aktor === undefined ? undefined : data?.aktorer[r.h.aktor]) === filter.aktor
       }),
-    [hendelser, filter.hva, filter.slag, filter.aktor, slagAv, data],
+    [rader, filter, slagAv, stilling, data],
   )
 
   const folk = useMemo(() => [...state.people].sort((a, b) => sammenlign(a.name, b.name)), [state.people])
   const filtrert = filter !== TOMT && Object.values(filter).some(Boolean)
+  // Aktiviteten historikken er åpen for, slik den står i det som er hentet (revisjonen følger med når det hentes på nytt).
+  const apenRevisjon = aktivitet && flate ? aktiviteter?.revisjoner.get(aktivitet.rot) : undefined
 
   return (
-    <Modallag apen bred tittel="Endringshistorikk" ikon="history" onLukk={onLukk}>
-      <div className="kalenderhistorikk" data-historikk="oversikt">
-        <form className="kalenderhistorikk__filtre" onSubmit={(e) => e.preventDefault()} aria-label="Filtre">
-          <fieldset className="kalenderhistorikk__filtergruppe">
-            <legend className="felt__merkelapp">Utført (når endringen ble gjort)</legend>
-            <Datofelt aria-label="Utført fra og med" value={fra} min={eldste} max={today} onChange={(e) => endre({ endretFra: e.target.value })} />
-            <span aria-hidden="true">–</span>
-            <Datofelt aria-label="Utført til og med" value={til} min={fra} max={today} onChange={(e) => endre({ endretTil: e.target.value })} />
-          </fieldset>
-          <fieldset className="kalenderhistorikk__filtergruppe">
-            <legend className="felt__merkelapp">Gjelder datoene (i kalenderen)</legend>
-            <Datofelt aria-label="Gjelder fra og med" value={filter.gjelderFra} max={filter.gjelderTil || undefined} onChange={(e) => endre({ gjelderFra: e.target.value })} />
-            <span aria-hidden="true">–</span>
-            <Datofelt aria-label="Gjelder til og med" value={filter.gjelderTil} min={filter.gjelderFra || undefined} onChange={(e) => endre({ gjelderTil: e.target.value })} />
-          </fieldset>
-          <label className="felt">
-            <span className="felt__merkelapp">Medarbeider</span>
-            <select className="felt__inndata" value={filter.medarbeider} onChange={(e) => endre({ medarbeider: e.target.value })}>
-              <option value="">Alle</option>
-              {folk.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="felt">
-            <span className="felt__merkelapp">Utført av</span>
-            <select className="felt__inndata" value={filter.aktor} onChange={(e) => endre({ aktor: e.target.value })}>
-              <option value="">Alle</option>
-              {aktorer.map(([nokkel, navn]) => (
-                <option key={nokkel} value={nokkel}>
-                  {navn}
-                </option>
-              ))}
-              {/* Et valg som ikke lenger finnes i det som er hentet, står til brukeren fjerner det. */}
-              {filter.aktor && filter.aktor !== AUTOMATISK && !aktorer.some(([n]) => n === filter.aktor) ? <option value={filter.aktor}>Valgt person</option> : null}
-              <option value={AUTOMATISK}>Automatisk</option>
-            </select>
-          </label>
-          <label className="felt">
-            <span className="felt__merkelapp">Hva</span>
-            <select className="felt__inndata" value={filter.slag} onChange={(e) => endre({ slag: e.target.value as Filter['slag'] })}>
-              <option value="">Statuser, vakter og aktiviteter</option>
-              {(Object.keys(SLAG) as Slag[]).map((s) => (
-                <option key={s} value={s}>
-                  {SLAG[s]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="felt">
-            <span className="felt__merkelapp">Endring</span>
-            <select className="felt__inndata" value={filter.hva} onChange={(e) => endre({ hva: e.target.value as Filter['hva'] })}>
-              <option value="">Alle endringer</option>
-              {(Object.keys(OVERSIKTSART) as Oversiktsart[]).map((a) => (
-                <option key={a} value={a}>
-                  {OVERSIKTSART[a]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {filtrert ? (
-            <Knapp variant="subtle" onClick={() => settFilter(TOMT)}>
-              Nullstill filtrene
-            </Knapp>
-          ) : null}
-        </form>
-
-        {feil ? (
-          <div className="kalenderhistorikk__feil" role="alert">
-            <p>Endringshistorikken kunne ikke hentes. {feil}</p>
-            <Knapp variant="kant" onClick={() => void hent()}>
-              Prøv igjen
-            </Knapp>
-          </div>
-        ) : !hentet ? (
-          <Ventefelt tekst="Henter endringene …" />
-        ) : (
-          <>
-            <p className="kalenderhistorikk__antall" role="status">
-              {viste.length === 1 ? '1 endring' : `${viste.length} endringer`}
-              {hentet.neste ? `, hentet tilbake til ${opphavstid(new Date(hentet.neste).toISOString(), state.unit.timeZone)}` : ''}
-              {viste.length !== hendelser.length ? ` (${hendelser.length} uten filtrene her)` : ''}
-            </p>
-            {viste.length ? (
-              <ol className="kalenderhistorikk__liste">
-                {viste.map((h) => (
-                  <Hendelsesrad key={h.nokkel} h={h} aktorer={data?.aktorer ?? []} g={g} onApne={onApne} />
+    <>
+      <Modallag apen bred tittel="Endringshistorikk" ikon="history" onLukk={onLukk}>
+        <div className="kalenderhistorikk" data-historikk="oversikt">
+          <form className="kalenderhistorikk__filtre" onSubmit={(e) => e.preventDefault()} aria-label="Filtre">
+            <fieldset className="kalenderhistorikk__filtergruppe">
+              <legend className="felt__merkelapp">Utført (når endringen ble gjort)</legend>
+              <Datofelt aria-label="Utført fra og med" value={fra} min={eldste} max={today} onChange={(e) => endre({ endretFra: e.target.value })} />
+              <span aria-hidden="true">–</span>
+              <Datofelt aria-label="Utført til og med" value={til} min={fra} max={today} onChange={(e) => endre({ endretTil: e.target.value })} />
+            </fieldset>
+            <fieldset className="kalenderhistorikk__filtergruppe">
+              <legend className="felt__merkelapp">Gjelder datoene (i kalenderen)</legend>
+              <Datofelt aria-label="Gjelder fra og med" value={filter.gjelderFra} max={filter.gjelderTil || undefined} onChange={(e) => endre({ gjelderFra: e.target.value })} />
+              <span aria-hidden="true">–</span>
+              <Datofelt aria-label="Gjelder til og med" value={filter.gjelderTil} min={filter.gjelderFra || undefined} onChange={(e) => endre({ gjelderTil: e.target.value })} />
+            </fieldset>
+            <label className="felt">
+              <span className="felt__merkelapp">Medarbeider</span>
+              <select className="felt__inndata" value={filter.medarbeider} onChange={(e) => endre({ medarbeider: e.target.value })}>
+                <option value="">Alle</option>
+                {folk.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
                 ))}
-              </ol>
-            ) : (
-              <p className="kalenderhistorikk__tomt">{hendelser.length ? 'Ingen endringer passer filtrene.' : 'Ingen endringer i tidsrommet.'}</p>
-            )}
-            {hentet.neste ? (
-              <div className="kalenderhistorikk__mer">
-                <Knapp variant="kant" disabled={henter} onClick={() => void hent({ sider: hentet.sider, til: hentet.neste! })}>
-                  {henter ? 'Henter …' : 'Vis eldre endringer'}
-                </Knapp>
-              </div>
+              </select>
+            </label>
+            <label className="felt">
+              <span className="felt__merkelapp">Utført av</span>
+              <select className="felt__inndata" value={filter.aktor} onChange={(e) => endre({ aktor: e.target.value })}>
+                <option value="">Alle</option>
+                {aktorer.map(([nokkel, navn]) => (
+                  <option key={nokkel} value={nokkel}>
+                    {navn}
+                  </option>
+                ))}
+                {/* Et valg som ikke lenger finnes i det som er hentet, står til brukeren fjerner det. */}
+                {filter.aktor && filter.aktor !== AUTOMATISK && !aktorer.some(([n]) => n === filter.aktor) ? <option value={filter.aktor}>Valgt person</option> : null}
+                <option value={AUTOMATISK}>Automatisk</option>
+              </select>
+            </label>
+            <label className="felt">
+              <span className="felt__merkelapp">Hva</span>
+              <select className="felt__inndata" value={filter.slag} onChange={(e) => endre({ slag: e.target.value as Filter['slag'] })}>
+                <option value="">Statuser, vakter og aktiviteter</option>
+                {(Object.keys(SLAG) as Slag[])
+                  .filter((s) => medAktiviteter || s !== 'aktivitet' || filter.slag === s)
+                  .map((s) => (
+                    <option key={s} value={s}>
+                      {SLAG[s]}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="felt">
+              <span className="felt__merkelapp">Endring</span>
+              <select className="felt__inndata" value={filter.hva} onChange={(e) => endre({ hva: e.target.value as Filter['hva'] })}>
+                <option value="">Alle endringer</option>
+                {(Object.keys(OVERSIKTSART) as Oversiktsart[]).map((a) => (
+                  <option key={a} value={a}>
+                    {OVERSIKTSART[a]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {filtrert ? (
+              <Knapp variant="subtle" onClick={() => settFilter(TOMT)}>
+                Nullstill filtrene
+              </Knapp>
             ) : null}
-          </>
-        )}
-      </div>
-    </Modallag>
+          </form>
+
+          {feil ? (
+            <div className="kalenderhistorikk__feil" role="alert">
+              <p>Endringshistorikken kunne ikke hentes. {feil}</p>
+              <Knapp variant="kant" onClick={() => void hent()}>
+                Prøv igjen
+              </Knapp>
+            </div>
+          ) : !hentet ? (
+            <Ventefelt tekst="Henter endringene …" />
+          ) : (
+            <>
+              <p className="kalenderhistorikk__antall" role="status">
+                {viste.length === 1 ? '1 endring' : `${viste.length} endringer`}
+                {hentet.neste ? `, hentet tilbake til ${opphavstid(somKl(hentet.neste), state.unit.timeZone)}` : ''}
+                {viste.length !== rader.length ? ` (${rader.length} uten filtrene her)` : ''}
+              </p>
+              {viste.length ? (
+                <ol className="kalenderhistorikk__liste">
+                  {viste.map((r) =>
+                    r.slag === 'aktivitet' ? (
+                      <Aktivitetsendringsrad key={r.a.h.nokkel} rad={r.a} g={ag} onApne={(rot, tittel) => settAktivitet({ rot, tittel })} />
+                    ) : (
+                      <Hendelsesrad key={r.h.nokkel} h={r.h} aktorer={data?.aktorer ?? []} g={g} onApne={onApne} />
+                    ),
+                  )}
+                </ol>
+              ) : (
+                <p className="kalenderhistorikk__tomt">{rader.length ? 'Ingen endringer passer filtrene.' : 'Ingen endringer i tidsrommet.'}</p>
+              )}
+              {hentet.neste ? (
+                <div className="kalenderhistorikk__mer">
+                  <Knapp variant="kant" disabled={henter} onClick={() => void hent({ sider: hentet.sider, til: hentet.neste! })}>
+                    {henter ? 'Henter …' : 'Vis eldre endringer'}
+                  </Knapp>
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      </Modallag>
+      {aktivitet && flate && apenRevisjon !== undefined ? (
+        <Aktivitetshistorikk
+          fagmiljo={fagmiljo}
+          rot={aktivitet.rot}
+          tittel={aktivitet.tittel}
+          revisjon={apenRevisjon}
+          g={ag}
+          onEndret={() => {
+            flate.endret()
+            hentIgjen()
+          }}
+          onUtfort={flate.utfort}
+          // Kalenderen viser resultatet med meldingen og «Angre»: oversikten lukkes med historikken.
+          onGjenopprettet={onLukk}
+          onLukk={() => settAktivitet(null)}
+        />
+      ) : null}
+    </>
   )
 }
 
@@ -302,7 +411,7 @@ function Hendelsesrad({ h, aktorer, g, onApne }: { h: Oversiktshendelse; aktorer
             {merke && merke !== 'Gjenoppretting' ? <span className="merke">{merke}</span> : null}
           </p>
           <ul className="kalenderhistorikk__linjer">
-            {linjer.slice(0, MAKS_LINJER).map((l) => (
+            {linjer.slice(0, MAKS_OVERSIKTSLINJER).map((l) => (
               <li key={`${l.foer}|${l.etter}`}>
                 <span className="kalenderhistorikk__fra">{l.foer}</span>
                 <span aria-hidden="true"> → </span>
@@ -311,7 +420,7 @@ function Hendelsesrad({ h, aktorer, g, onApne }: { h: Oversiktshendelse; aktorer
                 <span className="kalenderhistorikk__gjelder">Gjelder {kortDatoliste(l.datoer, g.iDag, undefined, 3)}</span>
               </li>
             ))}
-            {linjer.length > MAKS_LINJER ? <li className="kalenderhistorikk__gjelder">og {linjer.length - MAKS_LINJER} til</li> : null}
+            {linjer.length > MAKS_OVERSIKTSLINJER ? <li className="kalenderhistorikk__gjelder">og {linjer.length - MAKS_OVERSIKTSLINJER} til</li> : null}
           </ul>
         </div>
         <Knapp variant="subtle" onClick={() => onApne(h.medarbeider, h.dager[0]!.dato)} aria-label={`Vis historikk for ${navn}, ${kortDatoliste([h.dager[0]!.dato], g.iDag)}`}>
