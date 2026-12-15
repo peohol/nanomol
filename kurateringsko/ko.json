@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T00:02:18.913Z",
+  "oppdatert_kl": "2026-12-15T00:44:38.485Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "teller": 136,
   "stoffer": {
@@ -10581,7 +10581,7 @@
     "brivaracetam": {
       "stoff": "brivaracetam",
       "navn": "Brivaracetam",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -10596,33 +10596,31 @@
         "referanser": 0,
         "elementer_uten_kilde": 0
       },
-      "reservasjon": {
-        "oppgave": "brivaracetam-0136",
-        "okt": "kurateringsko/okt/20261214-223109",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-14T22:31:33.396Z",
-        "fornyet_kl": "2026-12-15T00:02:18.913Z",
-        "frist_kl": "2026-12-15T03:02:18.913Z",
-        "fase": "Blindfasen avsluttet, kortene skrives",
-        "jobbgren": "kuratorjobb/brivaracetam-0136",
-        "kurateringsgren": "kuratering/brivaracetam-0136",
-        "pr": null,
-        "gren": "01da1be8-f790-4994-b00b-9266d8b6a403",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "appgren": null,
+      "appgren": {
+        "id": "01da1be8-f790-4994-b00b-9266d8b6a403",
+        "oppgave": "brivaracetam-0136",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-14",
+        "jobbgren": "kuratorjobb/brivaracetam-0136",
+        "registrert_kl": "2026-12-15T00:44:38.485Z",
+        "status": "klar",
+        "revisjon": 10,
+        "kontrollrunde": 1
+      },
       "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "brivaracetam-0136",
         "okt": "kurateringsko/okt/20261214-223109",
         "startet_kl": "2026-12-14T22:31:33.396Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-15T00:44:38.485Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -10664,6 +10662,19 @@
           "oppgave": "brivaracetam-0136",
           "okt": "kurateringsko/okt/20261214-223109",
           "melding": "Blindfasen avsluttet, kortene skrives"
+        },
+        {
+          "kl": "2026-12-15T00:44:38.485Z",
+          "hendelse": "fullfort",
+          "oppgave": "brivaracetam-0136",
+          "okt": "kurateringsko/okt/20261214-223109",
+          "melding": "Kurateringsgrenen 01da1be8-f790-4994-b00b-9266d8b6a403, kunnskapsgrense 2026-12-14."
+        },
+        {
+          "kl": "2026-12-15T00:44:38.485Z",
+          "hendelse": "gren_klar",
+          "oppgave": "brivaracetam-0136",
+          "melding": "Grenen: klar, revisjon 10, kontrollrunde 1."
         }
       ]
     },
@@ -11365,54 +11376,28 @@
     },
     "kurateringsko/okt/20261214-223109": {
       "ider": [
+        "fullfort-1",
         "forny-3",
         "forny-2",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-3",
-        "sha256": "339c4e8a3d9a673e12cc80fac30f3166eec402bbc938f6dafccbfc89264c47f4",
+        "id": "fullfort-1",
+        "sha256": "d570e924ba7ff370e23a05bc6c18d5d7c6da04ea5322e080b295e15e2c519da3",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-3",
-          "foresporsel_sha256": "339c4e8a3d9a673e12cc80fac30f3166eec402bbc938f6dafccbfc89264c47f4",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-1",
+          "foresporsel_sha256": "d570e924ba7ff370e23a05bc6c18d5d7c6da04ea5322e080b295e15e2c519da3",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av brivaracetam varer til 2026-12-15T03:02:18.913Z.",
-          "behandlet_kl": "2026-12-15T00:02:18.913Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49425161960",
-          "oppgave": {
-            "oppgave": "brivaracetam-0136",
-            "stoff": "brivaracetam",
-            "navn": "Brivaracetam",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-15T03:02:18.913Z",
-            "jobbgren": "kuratorjobb/brivaracetam-0136",
-            "kurateringsgren": "kuratering/brivaracetam-0136",
-            "pr": null,
-            "gren": "01da1be8-f790-4994-b00b-9266d8b6a403",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-14T21:28:33.928Z",
-              "side": true,
-              "elementer": 0,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 0,
-              "referanser": 0,
-              "elementer_uten_kilde": 0
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "brivaracetam er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-15T00:44:38.485Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49431812647"
         }
       },
       "besvart_commit": "a263f75ece73752662d2f5e99159bd417ad222c0",
-      "sist_brukt_kl": "2026-12-15T00:02:18.913Z"
+      "sist_brukt_kl": "2026-12-15T00:44:38.485Z"
     }
   }
 }

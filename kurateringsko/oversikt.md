@@ -1,16 +1,16 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-15T00:02:18.913Z. Stoffene sist lest fra databasen 2026-12-14T21:28:33.064Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-15T00:44:38.485Z. Stoffene sist lest fra databasen 2026-12-14T21:28:33.064Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 87 · Reservert: 1 · Publisert: 46 · Blokkert: 1 · Utenfor køen: 1
+Klar: 87 · Venter på godkjenning: 1 · Publisert: 46 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **brivaracetam** (brivaracetam-0136), frist 2026-12-15T03:02:18.913Z: Blindfasen avsluttet, kortene skrives
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-Ingen kurateringer venter.
+- **brivaracetam**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
