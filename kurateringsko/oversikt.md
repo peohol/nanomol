@@ -1,8 +1,8 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-15T08:34:26.153Z. Stoffene sist lest fra databasen 2026-12-15T03:20:49.853Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-15T12:37:47.701Z. Stoffene sist lest fra databasen 2026-12-15T03:20:49.853Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 87 · Publisert: 47 · Blokkert: 1 · Utenfor køen: 1
+Klar: 87 · Publisert: 46 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
@@ -14,6 +14,7 @@ Ingen kurateringer venter.
 
 ## Blokkert
 
+- **brivaracetam**: Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 
 ## Køen
