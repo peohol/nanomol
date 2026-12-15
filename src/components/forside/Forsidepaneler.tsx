@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import {
   ALLE,
   erForsidemodul,
@@ -17,7 +17,7 @@ import {
   type Kolonne,
   type Tilgang,
 } from '../../forside/moduler'
-import { HANDTAK, useEtterDrag, useSortering, type Flytting } from '../../hooks/useSortering'
+import { HANDTAK, useEtterDrag, useSortering, type Dragveileder, type Flytting } from '../../hooks/useSortering'
 import { Draghandtak } from '../Draghandtak'
 import { Ikonknapp } from '../Ikonknapp'
 import { Menyvalg, Nedtrekksmeny } from '../toppmeny/Nedtrekksmeny'
@@ -41,6 +41,23 @@ const KOLONNENAVN: Record<Kolonne, string> = { venstre: 'venstre kolonne', hoyre
 const navnPaaKolonne = (kolonne: string) => (erKolonne(kolonne) ? KOLONNENAVN[kolonne] : kolonne)
 
 /**
+ * Alle panelene, også det som dras, foldes til overskriften i det draget
+ * begynner, før dnd-kit måler, og ut igjen når det er over (som i Huskis).
+ * Det gir kort vei forbi et høyt panel, også på mobil. `useSortering` holder
+ * panelet man tok i, under pekeren, og flaten like høy til draget er over.
+ */
+function samlet(flate: { current: HTMLElement | null }): Dragveileder {
+  return {
+    loft: () => {
+      if (flate.current) flate.current.dataset.samlet = ''
+    },
+    slipp: () => {
+      if (flate.current) delete flate.current.dataset.samlet
+    },
+  }
+}
+
+/**
  * Panelene på forsiden, i to kolonner (under hverandre på smal skjerm), og
  * brukerens oppsett av dem rett på siden (docs/forside.md, #978):
  *
@@ -49,6 +66,8 @@ const navnPaaKolonne = (kolonne: string) => (erKolonne(kolonne) ? KOLONNENAVN[ko
  *   viker, en plassholder viser hvor det havner, og det holdes inne i
  *   kolonnene, aldri over det øverste, under det nederste eller utenfor på
  *   siden. Tastaturet løfter med håndtaket, med mellomrom og piltastene.
+ *   Mens et panel dras, er alle panelene foldet til overskriften (`samlet`),
+ *   så også et panel som er høyere enn skjermen, kan dras forbi de andre.
  * - × i hjørnet tar panelet bort fra forsiden.
  * - + under panelene legger til et panel brukeren har tatt bort, nederst i
  *   den korteste kolonnen, og gjenoppretter standarden.
@@ -93,7 +112,8 @@ export function Forsidepaneler({ oppsett, tilgang: tilgangNaa = ALLE, onEndre }:
   const dratt = ({ id, til, indeks }: Flytting) => {
     if (erForsidemodul(id) && erKolonne(til)) onEndre((naa) => flyttTil(naa, id, til, indeks, tilgang))
   }
-  useSortering(flate, dratt, navnPaaKolonne, true, { loddrett: false, rullInne: false, innenfor: '.forside__paneler', aktivator: 'handtak' })
+  const veileder = useMemo(() => samlet(flate), [])
+  useSortering(flate, dratt, navnPaaKolonne, true, { loddrett: false, rullInne: false, innenfor: '.forside__paneler', aktivator: 'handtak', veileder })
 
   const taBort = (modul: Forsidemodul, kolonne: Kolonne) => {
     const liste = kolonner[kolonne]
