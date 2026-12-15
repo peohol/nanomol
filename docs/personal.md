@@ -1276,10 +1276,12 @@ før (K-KLA-8).
   fritaket, er skjermet som ellers (K-TIL-4), også i filtrene, antallene,
   konfliktene og forhåndsvisningen. Radene følger loggenes oppbevaringstid på
   12 måneder (docs/personal-oppbevaring.md), og kontoen nulles når den slettes.
-- **Felles aktiviteter** har sin egen revisjonshistorikk og gjenoppretting
-  (§9.5 i personal-aktiviteter.md). Den følger de samme prinsippene og de
-  rettighetene aktivitetene har (eierne og lokale administratorer), og er en
-  egen leveranse i #957, etter statusene i kalenderen.
+- **Felles aktiviteter** har sin egen historikk og gjenoppretting, etter de
+  samme prinsippene og med rettighetene aktivitetene har (eierne og lokale
+  administratorer, ikke vaktplanansvarlige som sådan): tidligere versjoner,
+  enkeltforekomster og slettede aktiviteter, fra «Administrer» i fanen
+  Aktiviteter og fra aktivitetsvinduet (§15 i personal-aktiviteter.md,
+  A-AKT-HI-01–08).
 
 **Ytelse.** Kalenderen henter bare tidsrommet som vises (dag, uke, måned, eller
 vinduet i tidslinjen med noen måneder på hver side), med indeks på fagmiljø og

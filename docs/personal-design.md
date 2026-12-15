@@ -137,6 +137,20 @@ føres inn her.
   med tidspunktet og hvem. «Vis historikk» i raden åpner historikken for
   registreringen, og tilbake fører til oversikten som den sto. «Vis eldre
   endringer» henter videre bakover.
+- Historikken for en felles aktivitet (#957, personal-aktiviteter.md §15) er
+  det samme vinduet med de samme radene: aktiviteten slik den sto (tittelen
+  med kategoriikonet, når, klokkeslettet og hvem den gjaldt), dempet hvem og
+  når, og under det korte linjer om hva hendelsen endret («Klokkeslett:
+  09:00–10:00 → 10:00–11:00.»). Den åpnes med «Historikk» på aktiviteten i
+  «Administrer», og med den samme klokkeknappen («Vis historikk») i hodet på
+  aktivitetsvinduet for den som kan endre aktiviteten; en ny aktivitet og en
+  som bare kan leses, har ingen knapp. Forhåndsvisningen er den samme korte
+  bekreftelsen («Gjenopprett aktiviteten?», «Gjenopprett forekomsten?»,
+  «Gjenopprett den slettede aktiviteten?») med «Slik den var», «Hva vil du
+  gjenopprette?» bare når flere omfang gir mening, «Dette endres» og
+  konsekvensene for statusen aktiviteten gir. Nederst i «Administrer» står
+  «Vis slettede aktiviteter» som en dempet knapp; lista er lukket til den
+  åpnes, og hver slettet aktivitet har «Gjenopprett» og «Historikk».
 - Korte forklaringer på knapper og ikoner (f.eks. «Legg til status») vises
   som en liten snakkeboble over elementet, med en gang ved hover eller
   tastaturfokus, aldri som nettleserens forsinkede title-tekst. Ingen

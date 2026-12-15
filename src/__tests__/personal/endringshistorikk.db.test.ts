@@ -833,13 +833,16 @@ describe('perioder på ubestemt tid (#957 §6)', () => {
     const man = mandag(D())
     const neste = addDays(man, 7)
     const senere = addDays(man, 70)
+    // Testdatabasen oppdaterer ikke statistikken selv (produksjonen gjør det); uten den blir lesingen og endringen av
+    // kalenderen trege etter en så stor endring. Derfor etter hver av dem her, så prøven ikke går mot tidsgrensen i CI.
+    const oppdaterStatistikken = () => p.somServer((tx) => tx.exec('analyze personal.oppforinger'))
     await endre({ art: 'sett', medarbeider: D(), status: S_ID.away, fra: man })
+    await oppdaterStatistikken()
     const serie = (await serieFra(D(), man))!
     expect(serie.deler.at(-1)!.til).toBeUndefined()
     expect((await celle(D(), senere))?.status).toBe(S_ID.away)
     await endre({ art: 'fjern', periode: { medarbeider: D(), status: S_ID.away, fra: man, serie: serie.id }, fra: neste })
-    // Testdatabasen oppdaterer ikke statistikken selv; uten den blir lesingen av kalenderen treg etter den store endringen.
-    await p.somServer((tx) => tx.exec('analyze personal.oppforinger'))
+    await oppdaterStatistikken()
     expect((await celle(D(), addDays(man, 4)))?.status).toBe(S_ID.away)
     expect(await celle(D(), neste)).toBeUndefined()
     expect(await celle(D(), senere)).toBeUndefined()
@@ -850,6 +853,7 @@ describe('perioder på ubestemt tid (#957 §6)', () => {
     expect(gjenopprettingsomfang(versjoner, 1, man, iDag)).toEqual(['dag', 'periode'])
 
     const { f } = await gjenopprett(D(), man, 1, 'periode')
+    await oppdaterStatistikken()
     expect(f.merke).toMatchObject({ omfang: 'periode', fra: man })
     expect(f.merke.til).toBeUndefined()
     expect((await celle(D(), neste))?.status).toBe(S_ID.away)

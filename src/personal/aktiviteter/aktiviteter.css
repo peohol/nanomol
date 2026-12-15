@@ -152,21 +152,15 @@
   background: var(--aksent-flate);
 }
 
+/* Kortene i listene har luft mellom seg. */
 .aktiviteter__liste,
-.aktiviteter__serier,
-.aktivitet__logg {
+.aktiviteter__serier {
   display: flex;
   flex-direction: column;
-  gap: var(--rom-1);
+  gap: var(--rom-3);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-/* Kortene i listene har luft mellom seg; loggens linjer står tettere. */
-.aktiviteter__liste,
-.aktiviteter__serier {
-  gap: var(--rom-3);
 }
 
 /* Én aktivitet i en liste (`Aktivitetsrad`): linjen øverst åpner den,
@@ -375,24 +369,16 @@
   font-size: var(--tekst-liten);
 }
 
-.aktivitet__logg li {
+/* De slettede aktivitetene under Administrer (#957): lukket til brukeren åpner dem, og hentet først da. */
+.aktiviteter__slettede {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: var(--rom-2);
-  padding: var(--rom-1) 0;
-  border-bottom: var(--kant) solid var(--linje);
+  gap: var(--rom-3);
+  padding-block-start: var(--rom-3);
+  border-block-start: var(--kant) solid var(--linje);
 }
 
-.aktivitet__loggtid,
-.aktivitet__loggaktor {
-  color: var(--blekk-dempet);
-  font-size: var(--tekst-liten);
-}
-
-@media (max-width: 40rem) {
-  .aktivitet__logg li {
-    grid-template-columns: 1fr;
-  }
+.aktiviteter__slettede > button {
+  justify-self: start;
 }
 
 /* Angre og gjør om utenfor kalenderen (`angring.tsx`): nederst, over innholdet, som i stoffregisteret. */

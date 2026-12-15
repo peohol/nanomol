@@ -327,6 +327,24 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, k.aktivitet.unntak],
     endrer: ['aktivitetsrotter', 'aktivitetsunntak', 'aktivitetslogg'],
   },
+  // #957 (del 2): tilstanden før slettingen av forekomsten, for hele aktiviteten og for forekomsten alene. Eieren
+  // (her kollegaen) og den lokale administratoren gjenoppretter; merket viser til loggraden med tilstanden.
+  'personal_gjenopprett_aktivitetsversjon(fagmiljo uuid, logg bigint, foer boolean, revisjon integer)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.logg, true, k.aktivitet.revisjon],
+    endrer: ['aktivitetsrotter', 'aktivitetsunntak', 'aktivitetslogg', 'aktivitetsgjenopprettinger'],
+  },
+  'personal_gjenopprett_aktivitetsforekomst(fagmiljo uuid, logg bigint, foer boolean, serie uuid, dato date, revisjon integer)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.logg, true, k.aktivitet.serie, k.aktivitet.unntak, k.aktivitet.revisjon],
+    endrer: ['aktivitetsrotter', 'aktivitetsunntak', 'aktivitetslogg', 'aktivitetsgjenopprettinger'],
+  },
+  // De slettede aktivitetene: egne for alle rollene, alle for den lokale administratoren. Her er ingen slettet.
+  'personal_slettede_aktiviteter(fagmiljo uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo],
+    svar: (a: unknown[]) => Array.isArray(a) && a.length === 0,
+  },
   // Angre er en ny kommando: eieren (her kollegaen) og den lokale administratoren angrer den siste slettingen.
   'personal_angre_aktivitet(fagmiljo uuid, logg bigint)': {
     minste: 'reader',

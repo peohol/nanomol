@@ -273,6 +273,10 @@ adskilte visninger:
   dagen», «Fra 09:00», «Til 15:00»). En aktivitet over flere dager står
   hver dag, som i kalenderen. Ukene står for seg når perioden er
   lengre enn én uke. Mens en ny periode hentes, står den forrige dempet.
+- **Historikk og slettede aktiviteter** (#957, §15): hver aktivitet i
+  Administrer har «Historikk», og nederst står «Vis slettede
+  aktiviteter», lukket til den åpnes. Den som kan endre en aktivitet,
+  åpner også historikken fra hodet i aktivitetsvinduet.
 
 Personlig visning er ikke en administrativ liste. Ikke slå på
 utvidet administrasjonsinnsyn i kalender eller dashboard bare fordi
@@ -803,7 +807,9 @@ aktiviteter.
   må ha myndighet over hver (`42501`). Flere steg kan angres etter
   hverandre. Bryter resultatet invarianten for roten, gir det `PT409`,
   og `P0002` for en ukjent føring. Også en endring av en tidligere dato kan
-  angres (§13).
+  angres (§13). Historikken og gjenopprettingen av en tidligere versjon
+  leser den samme loggen (§15); den som eide en del av en aktivitet da den
+  ble slettet, leser fortsatt loggen for den.
 - **Kategorier** er rader per omfang med stabile nøkler (`mote`,
   `sosialt`, `paaminnelse`, `informasjon`), navn, ikon fra appens
   ikonregister, rekkefølge og `aktiv`.
@@ -1730,3 +1736,109 @@ periodene står i matrisen som A-OVT-04 og A-FLY-10.
 | A-PER-17 | Sammenslåingen over fridager (#951, §14.1): eksemplene i bestillingen (mandag + tirsdag, fredag + mandag, torsdag–fredag + mandag, fredag + mandag–tirsdag, torsdag–fredag + mandag–tirsdag, en uke + mandag, en uke + mandag–tirsdag, to og tre hele uker, en uttrykkelig periode fredag–mandag) og påsken; tellingen som stopper ved en fridag (en sammenslåing over en annen helg teller ikke, Kristi himmelfartsdag); en helligdag i kanten som alt har statusen, hører til oppholdet (nyttårsdagen, 1. mai, QA GP1a); hele forløpet slått sammen når kravet blir oppfylt, i hvilken rekkefølge dagene enn registreres; lagrede perioder over helgen som står; forløpene og pillene (også med helgen skjult) som normaliseringen, også når dagene regelen teller ligger utenfor det hentede; en uttrykkelig periode før i dag og Vakt 1 fredag–mandag lagret dag for dag som én periode, også etter Angre og Gjør om, i kladden og etter publiseringen, og til den siste dagen er borte (også når kladden forkastes); få oppslag per fredag/mandag-par (ytelsen). Prøvd i `perioder.test.ts`, `perioder.db.test.ts`, `periodeendring.db.test.ts`, `periodeplan.test.ts` og `kalendervisning.test.tsx`. Oppryddingen av helgene som sto (#953): helgene uten to like dager på hver side fjernet og periodene delt (fredag–mandag, mandag–søndag, torsdag–mandag, to uker og en mandag, en fredag og to uker), torsdag–tirsdag står, en ny kjøring endrer ingenting, og en periode uten slutt som ville miste en helg, stopper alt. Prøvd i `helgerydding.db.test.ts`. |
 | A-PER-18 | Gjenoppretting av perioder og gjentakende statuser (#957, §14.9; kravene K-HIS-1–8 i [personal.md](personal.md) §8.7): en forkortet, forlenget, flyttet eller fjernet periode og en periode med annen status kommer tilbake som én registrering uten duplikater; nyere registreringer i perioden vises samlet og beholdes som unntak med mindre «Erstatt» velges, også en merknad, et klokkeslett eller en fjerning på en enkeltdag som fortsatt hører til perioden (i serien og før i dag), mens enkeltdager som er det eneste som skiller, gjenopprettes uten valg; unntakene perioden hadde, står; en dag knyttes til perioden igjen når det er mulig; ubestemt tid og dager før i dag; forekomst, «denne og fremtidige» og hele gjentakelsen fra i dag; overtakelse bare med bekreftelse; ett steg i Angre. Prøvd i `endringshistorikk.db.test.ts`, `historikk.test.ts`, `historikkvinduer.test.tsx` og QA EH1–EH7 |
 | A-PER-10 | Den samlede periodefunksjonaliteten i nettleseren (#860, sluttkontrollen i #865): én periode over helgen og årsskiftet, en vakt som periode uten serie, en arbeidsdag uten status som bryter; merknadene per dag i sammendraget og valget ved ulike merknader; «Erstatt», «Behold som unntak», «Avbryt», «Fjern unntak», delvis overlapp, nye kanter over den gamle plassen og angre/gjør om i ett steg; en plan som blir foreldet mens dialogen står, vist på nytt og lagret én gang; overtakelsen A/B/C og en udekket plass som fylles; gestene i tidslinjen (dra, håndtak, markering, autorulling, flytting over den gamle plassen, og over årsskiftet i GP5g, #894); smal skjerm med berøring og mørkt tema, dag, måned og forsiden. Prøvd i `personalgenerelleperiodernettleser.ts` (GP1–GP4, GP6) og `personalgenerelleperiodergester.ts` (GP5) i det lokale testmiljøet, med fraværs-, kalender-, gjentakelses-, forside- og aktivitetsforløpene. |
+
+## 15. Historikk og gjenoppretting av aktiviteter (#957)
+
+Peder 14.12.2026. Prinsippene er de samme som for statusene i kalenderen
+([personal.md](personal.md) §8.7); her står det som gjelder de felles
+aktivitetene. Det er ingen funksjon for å rulle tilbake flere aktiviteter
+eller alt som er gjort i et tidsrom.
+
+### 15.1 Historikken
+
+- **Ingen ny loggføring.** Historikken leses av endringsloggen aktivitetene
+  alt har (§9.5), med hele aktiviteten før og etter hver kommando.
+  `_delt/personal/aktivitetshistorikk.ts` gjør føringene om til versjoner og
+  hendelser og sier hva som kan gjenopprettes. Det eneste nye som lagres, er
+  et merke per gjenoppretting med henvisningen til versjonen som ble valgt
+  (`personal.aktivitetsgjenopprettinger`, uten innhold).
+- **Aktiviteten er enheten:** alle delene og forekomstene i roten. Hver
+  hendelse viser aktiviteten slik den sto etter den (tittelen, når,
+  klokkeslettet, hvem den gjaldt, statusen den ga, og antallet forekomster
+  som er slettet eller endret for seg), hva hendelsen endret («Klokkeslett:
+  09:00–10:00 → 10:00–11:00.», «Forekomsten 29. des. er slettet.»,
+  «Eierskapet er overført.»), og hvem som gjorde det og når. Den nyeste står
+  øverst, merket «Slik den står nå». Beskrivelsen sies bare å være endret.
+  Høyst fem forekomster nevnes hver for seg; resten telles. Feltene står ett
+  sted (`FELT` i `historikktekst.ts`), så historikken og forhåndsvisningen
+  viser de samme.
+- **Grupperingen** er kalenderens (`samleHendelser`): endringer den samme
+  personen gjør rett etter hverandre, er én hendelse til det har gått to
+  minutter, med mellomleddene bak «Vis de N endringene». En hendelse som
+  ender der den begynte, vises bare med «Vis også endringer som ble gjort om
+  med en gang». Gjenopprettinger og overføringer av eierskapet står alltid
+  for seg. En angring vises som «Angret» eller «Gjort om» når loggen viser
+  hvilken det var, ellers som «Angret eller gjort om».
+- **Eldre data.** Loggen har ført hele aktiviteten før og etter siden
+  aktivitetene kom (4.12.2026), så alt som er oppbevart, kan gjenopprettes.
+  Aktiviteten slik den sto før den eldste føringen som er oppbevart, vises
+  uten hvem og når. Ingenting konstrueres.
+- **Hentes ved behov.** Historikken hentes når vinduet åpnes, og de slettede
+  aktivitetene når lista åpnes; ingenting av det hentes med kalenderen eller
+  fanen ellers.
+
+### 15.2 Gjenopprettingen
+
+- **En ny, vanlig kommando.** `personal_gjenopprett_aktivitetsversjon`
+  setter aktiviteten tilbake til en versjon i loggen, og
+  `personal_gjenopprett_aktivitetsforekomst` én forekomst. Begge låser roten
+  og krever revisjonen brukeren så: er aktiviteten endret siden
+  forhåndsvisningen, lagres ingenting (`PT409`), og forhåndsvisningen regnes
+  på nytt. Innholdet kontrolleres som ved en vanlig lagring (målgruppen,
+  kategorien og retten til å la aktiviteten gi andre en status), og roten må
+  henge sammen etterpå. Gjenopprettingen er én føring i loggen
+  (`gjenopprettet`) med merket, alt eller ingenting, ett steg i Angre og
+  Gjør om, og dørklokken ringer som ved andre endringer.
+- **Omfanget.** Bare det som endrer noe, tilbys: hele aktiviteten slik den
+  var, eller én forekomst (som igjen følger serien, slettes eller endres for
+  seg, slik den var i versjonen). Er én forekomst det eneste som skiller
+  versjonen fra nå, er det den som gjenopprettes, uten spørsmål om omfang.
+  Høyst fem forekomster tilbys hver for seg, de kommende først; er flere
+  ulike, sier forhåndsvisningen det, og «Hele aktiviteten» tar med alle. En
+  serie uten slutt gjenopprettes som regelen, aldri som en liste av
+  forekomster. En forekomst som står for seg selv (løst ut ved en deling
+  eller overføring, §9.3), endres der og ikke herfra.
+- **Slettede aktiviteter** (`personal_slettede_aktiviteter`): aktivitetene
+  som er slettet i sin helhet, slik de sto, så lenge loggen har dem. De
+  gjenopprettes med forhåndsvisningen, eller åpnes i historikken for å
+  hente en eldre versjon. En aktivitet kan ikke gjenopprettes til en versjon
+  der den ikke fantes; det er en sletting, og gjøres som det.
+- **Eierskapet endres aldri.** Aktiviteten kommer tilbake med eierne den har
+  nå, og en slettet aktivitet med eierne den hadde da den ble slettet. Er
+  eierskapet overført etter versjonen, kan hele aktiviteten ikke settes
+  tilbake til den, og historikken sier det.
+- **Statusen aktiviteten gir** (§12.3) stemmes av når gjenopprettingen er
+  lagret, som ved enhver annen endring: de aktiviteten gjelder, får statusen
+  igjen de dagene den varer, mens en egen status, «Slå av for meg» og
+  rekkefølgen mellom aktiviteter står. Forhåndsvisningen sier hva som skjer
+  med statusen før brukeren bekrefter.
+- **Forhåndsvisningen** er en kort bekreftelse: spørsmålet («Gjenopprett
+  aktiviteten?», «Gjenopprett forekomsten?», «Gjenopprett den slettede
+  aktiviteten?»), aktiviteten slik den var, valget av omfang bare når det er
+  flere, «Dette endres» med linjene fra nå til da, og konsekvensene.
+
+### 15.3 Tilgang og personvern
+
+- **De samme som administrerer aktiviteten:** eieren og den lokale
+  administratoren (§3.3). Vaktplanansvarlige har ingen særrett. Den som eier
+  en del av en serie, ser og gjenoppretter bare sine deler; ingenting vises
+  som hen ikke kunne se før.
+- **En slettet aktivitet** kan leses og gjenopprettes av den som eide den da
+  den ble slettet, og av den lokale administratoren. For alle andre finnes
+  den ikke (`P0002`), og lista over slettede er tom.
+- **Ingen nye personopplysninger.** Merket for en gjenoppretting har bare
+  henvisningen til føringen og omfanget. Det kan ikke endres, følger
+  føringen det hører til, og fjernes med den når loggens oppbevaringstid på
+  12 måneder er ute ([personal-oppbevaring.md](personal-oppbevaring.md)).
+  Kontoen i loggen nulles ved kontosletting som før.
+
+| ID | Fasit / krav |
+| --- | --- |
+| A-AKT-HI-01 | Historikken for en aktivitet: versjonene nyest først med den gjeldende merket, hva hver hendelse endret (feltene, forekomstene, delene og eierskapet), hvem og når; grupperingen ved to-minuttersgrensen og ved en annen person, en hendelse som ender der den begynte, angring og gjør om. Prøvd i `aktivitetshistorikk.test.ts`, `aktivitetsfane.test.tsx` og QA AH1. |
+| A-AKT-HI-02 | En tidligere versjon gjenopprettes som én loggført kommando med merket for versjonen, og angres og gjøres om som ett steg; en revisjon som er endret, gir `PT409` uten at noe lagres, og forhåndsvisningen regnes på nytt; en versjon som står slik alt, eller der aktiviteten ikke fantes, avvises. Prøvd i `aktivitetshistorikk.db.test.ts`, `aktivitetsfane.test.tsx` og QA AH3. |
+| A-AKT-HI-03 | Én forekomst gjenopprettes for seg (følger serien igjen, slettet eller endret for seg), som én føring; uten spørsmål om omfang når den er det eneste som skiller; en forekomst som står for seg selv eller ikke finnes i serien, avvises. Prøvd i `aktivitetshistorikk.db.test.ts`, `aktivitetshistorikk.test.ts`, `aktivitetsfane.test.tsx` og QA AH2. |
+| A-AKT-HI-04 | En slettet aktivitet står i lista for den som eide den og for den lokale administratoren, og gjenopprettes med den samme eieren, med serien, unntakene og målgruppen den hadde; lista hentes først når den åpnes. Prøvd i `aktivitetshistorikk.db.test.ts`, `aktivitetsfane.test.tsx` og QA AH4. |
+| A-AKT-HI-05 | Eierskapet endres aldri: en versjon fra før en overføring kan ikke gjenopprettes for dagene som har fått en annen eier, og historikken sier det; eieren av en del ser og gjenoppretter bare sin del. Prøvd i `aktivitetshistorikk.db.test.ts` og `aktivitetshistorikk.test.ts`. |
+| A-AKT-HI-06 | Statusen en aktivitet gir, kommer tilbake for dem den gjelder når aktiviteten gjenopprettes, og en egen status og «Slå av for meg» står; forhåndsvisningen sier det. Prøvd i `aktivitetshistorikk.db.test.ts`, `aktivitetshistorikk.test.ts` og QA AH4. |
+| A-AKT-HI-07 | Tilgangen: en kollega, en vaktplanansvarlig uten eierskap og en fra et annet fagmiljø får verken historikken, de slettede aktivitetene eller gjenopprettingen; merket kan ikke endres, og følger føringen når loggen ryddes. Prøvd i `aktivitetshistorikk.db.test.ts`, tilgangsmatrisen og QA AH6. |
+| A-AKT-HI-08 | Historikken fra aktivitetsvinduet i kalenderen, med gjenopprettingen i kalenderens angreliste; smal berøringsskjerm og mørkt tema uten sidelengs rulling og med trykkflater på minst 44 px. Prøvd i `aktivitetsfane.test.tsx` og QA AH5 og AH7 (`personalaktivitetshistorikk.ts`). |
