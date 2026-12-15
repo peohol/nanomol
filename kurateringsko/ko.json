@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T00:46:04.751Z",
+  "oppdatert_kl": "2026-12-15T00:47:21.003Z",
   "malt_kl": "2026-12-14T21:28:33.064Z",
   "teller": 137,
   "stoffer": {
@@ -10701,13 +10701,13 @@
         "okt": "kurateringsko/okt/20261214-223109",
         "modus": "de_novo",
         "reservert_kl": "2026-12-15T00:46:04.751Z",
-        "fornyet_kl": "2026-12-15T00:46:04.751Z",
-        "frist_kl": "2026-12-15T03:46:04.751Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-15T00:47:21.003Z",
+        "frist_kl": "2026-12-15T03:47:21.003Z",
+        "fase": "Grenen er åpnet, blindfasen starter",
         "jobbgren": "kuratorjobb/eslikarbazepin-0137",
         "kurateringsgren": "kuratering/eslikarbazepin-0137",
         "pr": null,
-        "gren": null,
+        "gren": "0c0a9464-9ae5-43d5-8257-d81a05af5955",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -10737,6 +10737,19 @@
           "oppgave": "eslikarbazepin-0137",
           "okt": "kurateringsko/okt/20261214-223109",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-15T00:47:21.003Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "eslikarbazepin-0137",
+          "melding": "Fant kurateringsgrenen 0c0a9464-9ae5-43d5-8257-d81a05af5955."
+        },
+        {
+          "kl": "2026-12-15T00:47:21.003Z",
+          "hendelse": "fornyet",
+          "oppgave": "eslikarbazepin-0137",
+          "okt": "kurateringsko/okt/20261214-223109",
+          "melding": "Grenen er åpnet, blindfasen starter"
         }
       ]
     },
@@ -11396,6 +11409,7 @@
     },
     "kurateringsko/okt/20261214-223109": {
       "ider": [
+        "forny-4",
         "reserver-2",
         "fullfort-1",
         "forny-3",
@@ -11404,28 +11418,28 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-2",
-        "sha256": "ae38887899ffa7fa65b602c5091e7faddef06d70ef549e504f933e38ee2d1936",
+        "id": "forny-4",
+        "sha256": "200e77b11841759db0f0eea280cfab8a8ee7dba03913a1bc72c8315c13b76e00",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-2",
-          "foresporsel_sha256": "ae38887899ffa7fa65b602c5091e7faddef06d70ef549e504f933e38ee2d1936",
-          "handling": "reserver",
+          "foresporsel_id": "forny-4",
+          "foresporsel_sha256": "200e77b11841759db0f0eea280cfab8a8ee7dba03913a1bc72c8315c13b76e00",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "eslikarbazepin er reservert til 2026-12-15T03:46:04.751Z.",
-          "behandlet_kl": "2026-12-15T00:46:04.751Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49432041375",
+          "melding": "Reservasjonen av eslikarbazepin varer til 2026-12-15T03:47:21.003Z.",
+          "behandlet_kl": "2026-12-15T00:47:21.003Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49432250792",
           "oppgave": {
             "oppgave": "eslikarbazepin-0137",
             "stoff": "eslikarbazepin",
             "navn": "Eslikarbazepin",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-15T03:46:04.751Z",
+            "frist_kl": "2026-12-15T03:47:21.003Z",
             "jobbgren": "kuratorjobb/eslikarbazepin-0137",
             "kurateringsgren": "kuratering/eslikarbazepin-0137",
             "pr": null,
-            "gren": null,
+            "gren": "0c0a9464-9ae5-43d5-8257-d81a05af5955",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -11438,20 +11452,14 @@
               "elementer_uten_kilde": 0
             },
             "prioritet": {
-              "poeng": 470,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "13 av 13 redaksjonelle seksjoner er tomme.",
-                "Bare 0 referanser."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": "a263f75ece73752662d2f5e99159bd417ad222c0",
-      "sist_brukt_kl": "2026-12-15T00:46:04.751Z"
+      "sist_brukt_kl": "2026-12-15T00:47:21.003Z"
     }
   }
 }
