@@ -11,13 +11,14 @@
  *   endringstelleren, én henting om gangen, og til det ikke er mer å hente.
  * - Svarer databasen at den innloggede ikke har tilgang (`IngenTilgang`), er
  *   chatten stengt: meldingene tømmes, og abonnementet og livstegnet stopper.
+ * - Reaksjonene går som en endring: svaret er meldingen slik den er etterpå.
  * - Egne meldinger sendes én om gangen, i den rekkefølgen de ble skrevet,
  *   med en `klient_id` som gjør at et nytt forsøk aldri gir en melding til.
  *
  * Meldingsteksten skrives aldri i logger.
  */
 import { IngenTilgang, Sperret } from './kall'
-import type { Chatendringer, Chatlesere, Chatside, Chatstatus, Direktemeta, Gruppechat, Gruppemelding, Tilkobling, Ventende } from './modell'
+import type { Chatendringer, Chatlesere, Chatside, Chatstatus, Direktemeta, Gruppechat, Gruppemelding, Meldingssvar, Tilkobling, Ventende } from './modell'
 import { GRUPPECHAT_GRENSER } from './modell'
 import type { Abonner, Kanalstatus } from './dorklokke'
 import { eldsteNr, medEldre, medEndringer, medForsteSide, medMelding, TOM_MELDINGSTILSTAND, type Meldingstilstand } from './tilstand'
@@ -35,9 +36,10 @@ export const SIDESTORRELSE = 50
 export interface Chatavhengigheter {
   lesGruppechat: (gruppe: string, forNr: number | null, antall: number) => Promise<Chatside>
   hentChatendringer: (gruppe: string, etter: number) => Promise<Chatendringer>
-  sendGruppemelding: (gruppe: string, klientId: string, tekst: string) => Promise<Gruppemelding>
+  sendGruppemelding: (gruppe: string, klientId: string, tekst: string, svarTil: string | null) => Promise<Gruppemelding>
   endreGruppemelding: (melding: string, tekst: string) => Promise<Gruppemelding>
   slettGruppemelding: (melding: string) => Promise<Gruppemelding>
+  reagerGruppemelding: (melding: string, emoji: string) => Promise<Gruppemelding>
   merkGruppechatLest: (gruppe: string, tilNr: number) => Promise<void>
   abonner: Abonner
   nyKlientId: () => string
@@ -254,7 +256,7 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
     if (!aktiv || !v || t.status === 'ingen_tilgang') return
     const min = runde
     try {
-      const melding = await avh.sendGruppemelding(gruppe, klientId, v.tekst)
+      const melding = await avh.sendGruppemelding(gruppe, klientId, v.tekst, v.svar_til?.id ?? null)
       if (!aktiv || runde !== min) return
       settMeldinger(medMelding(t, melding))
       oppdaterVentende(klientId, null)
@@ -271,10 +273,10 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
     sendekjede = sendekjede.then(() => sendNa(klientId))
   }
 
-  const send = (tekst: string) => {
+  const send = (tekst: string, svarTil: Meldingssvar | null = null) => {
     if (!aktiv || t.status !== 'klar' || tekst.trim() === '') return
     const klient_id = avh.nyKlientId()
-    sett({ ventende: [...t.ventende, { klient_id, tekst, sendt_kl: new Date().toISOString(), status: 'sender', feil: null }] })
+    sett({ ventende: [...t.ventende, { klient_id, tekst, sendt_kl: new Date().toISOString(), svar_til: svarTil, status: 'sender', feil: null }] })
     iKo(klient_id)
   }
 
@@ -356,6 +358,7 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
     forkast,
     endre: (melding: string, tekst: string) => endreMed(() => avh.endreGruppemelding(melding, tekst)),
     slett: (melding: string) => endreMed(() => avh.slettGruppemelding(melding)),
+    reager: (melding: string, emoji: string) => endreMed(() => avh.reagerGruppemelding(melding, emoji)),
     merkLest,
     oppfrisk: () => {
       void synk()

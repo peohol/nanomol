@@ -11,9 +11,10 @@ import { abonnerPaDirektesamtale, direkteapi } from './api'
 export const useDirektesamtale = lagChatkrok({
   lesGruppechat: (samtale, forNr, antall) => direkteapi.lesDirektesamtale(samtale, forNr, antall),
   hentChatendringer: (samtale, etter) => direkteapi.hentDirekteendringer(samtale, etter),
-  sendGruppemelding: (samtale, klientId, tekst) => direkteapi.sendDirektemelding(samtale, klientId, tekst),
+  sendGruppemelding: (samtale, klientId, tekst, svarTil) => direkteapi.sendDirektemelding(samtale, klientId, tekst, svarTil),
   endreGruppemelding: (melding, tekst) => direkteapi.endreDirektemelding(melding, tekst),
   slettGruppemelding: (melding) => direkteapi.slettDirektemelding(melding),
+  reagerGruppemelding: (melding, emoji) => direkteapi.reagerDirektemelding(melding, emoji),
   merkGruppechatLest: (samtale, tilNr) => direkteapi.merkDirektesamtaleLest(samtale, tilNr),
   abonner: abonnerPaDirektesamtale,
   nyKlientId: () => crypto.randomUUID(),

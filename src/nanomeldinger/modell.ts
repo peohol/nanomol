@@ -8,11 +8,11 @@
  * ellers i appen (`src/ideer/lesing.ts`).
  */
 import type { Profilkort } from '@delt/profil'
-import { lesProfilkort } from '../gruppechat/modell'
+import { lesProfilkort, lesReaksjoner, lesSitatforfatter, REAKSJONER, type Reaksjon } from '../gruppechat/modell'
 import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
 
-/** Reaksjonene som kan velges, i rekkefølgen de vises (`intern.nanoreaksjonsvalg()` står likt). */
-export const NANOREAKSJONER = ['👍', '❤️', '😂', '😮', '😢', '🎉'] as const
+/** Reaksjonene som kan velges: de samme som i chatten (`intern.nanoreaksjonsvalg()` gir `intern.reaksjonsvalg()`). */
+export const NANOREAKSJONER = REAKSJONER
 
 /**
  * Grensene databasen håndhever (`apne_nanomeldinger().grenser` er fasit).
@@ -60,14 +60,8 @@ export interface Nanosvar {
   skrevet_kl: string
 }
 
-export interface Nanoreaksjon {
-  emoji: string
-  antall: number
-  /** Den innloggede har gitt den. */
-  min: boolean
-  /** Navnene på de andre som har gitt den, i rekkefølgen de kom. */
-  hvem: string[]
-}
+/** En reaksjon, som i chatten. */
+export type Nanoreaksjon = Reaksjon
 
 /** Én melding, slik funksjonene gir den. */
 export interface Nanomelding {
@@ -185,27 +179,13 @@ function lesFormat(verdi: unknown): Formatspenn[] {
 
 function lesSvar(verdi: unknown): Nanosvar | null {
   if (!erObjekt(verdi) || typeof verdi.id !== 'string') return null
-  const f = verdi.forfatter
   return {
     id: verdi.id,
     nr: tall(verdi.nr),
-    forfatter: erObjekt(f) && typeof f.id === 'string' ? { id: f.id, first_name: tekst(f.first_name), last_name: tekst(f.last_name) } : null,
+    forfatter: lesSitatforfatter(verdi.forfatter),
     tekst: tekst(verdi.tekst),
     skrevet_kl: tekst(verdi.skrevet_kl),
   }
-}
-
-function lesReaksjoner(verdi: unknown): Nanoreaksjon[] {
-  if (!Array.isArray(verdi)) return []
-  return verdi
-    .filter(erObjekt)
-    .filter((r) => typeof r.emoji === 'string' && tall(r.antall) > 0)
-    .map((r) => ({
-      emoji: r.emoji as string,
-      antall: tall(r.antall),
-      min: r.min === true,
-      hvem: Array.isArray(r.hvem) ? r.hvem.filter((n): n is string => typeof n === 'string' && n !== '') : [],
-    }))
 }
 
 /** Én melding, eller `null` når den mangler ID, nummer eller tekst. */

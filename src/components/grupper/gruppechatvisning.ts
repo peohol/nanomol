@@ -147,7 +147,6 @@ export function slettettekst(melding: Pick<Gruppemelding, 'slettet' | 'egen'>, m
 /** Tekstene i menyen og bekreftelsen når den innloggede sletter en melding. */
 export interface Slettetekster {
   meny: string
-  forklaring?: string
   tittel: string
   bekreft: string
   tekst: string
@@ -170,7 +169,6 @@ export function slettetekster(navn: string, egen: boolean, direkte: boolean): Sl
   }
   return {
     meny: 'Fjern meldingen',
-    forklaring: direkte ? 'Den fjernes for dere begge. Det står i samtalen at du fjernet den.' : 'Som moderator. Det står i chatten at den er fjernet.',
     tittel: `Fjerne meldingen fra ${navn}?`,
     bekreft: 'Fjern meldingen',
     tekst: `Teksten fjernes for ${hvem} med en gang og kan ikke hentes tilbake. I ${hvor} står det at ${direkte ? 'du' : 'en moderator'} fjernet den.`,

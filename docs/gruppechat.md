@@ -26,6 +26,8 @@ avsnitt eller kontrakten uten å avklare det med P7-tråden.
 
 Ikke med i første versjon: privatmeldinger, lyd og video, tråder i chatten,
 reaksjoner, omtaler (@navn), filvedlegg (P8), søk i chatten og eksport.
+Privatmeldingene kom med D5, og reaksjoner og svar (uten undertråder) med
+#976 (se «Reaksjoner og svar»).
 
 ## Peders rammer
 
@@ -134,7 +136,8 @@ og står i `funksjonskontroller.ts`. Mens chatten er avslått, svarer alle med
 | --- | --- |
 | `les_gruppechat(gruppe uuid, for_nr bigint default null, antall int default 50)` | `Chatside`: de siste `antall` (høyst 100) meldingene før `for_nr` (uten: de nyeste), stigende etter `nr`; `flere_eldre`; `siste_endring`; `lest_til_nr`; `kan_skrive`; `kan_moderere`; `lesere`; `grenser` |
 | `gruppechat_endringer(gruppe uuid, etter bigint, antall int default 200)` | `Chatendringer`: meldingene med `endring > etter`, stigende etter `endring`, høyst `antall`; `siste_endring`; `flere` (det er mer å hente) |
-| `send_gruppemelding(gruppe uuid, klient_id uuid, tekst text)` | `Gruppemelding`. Samme `klient_id` på nytt gir den samme meldingen, ikke en ny |
+| `send_gruppemelding(gruppe uuid, klient_id uuid, tekst text, svar_til uuid default null)` | `Gruppemelding`. Samme `klient_id` på nytt gir den samme meldingen, ikke en ny. `svar_til` se «Reaksjoner og svar» |
+| `reager_gruppemelding(melding uuid, emoji text)` | `Gruppemelding`. Gir eller tar bort den innloggedes reaksjon |
 | `endre_gruppemelding(melding uuid, tekst text)` | `Gruppemelding` |
 | `slett_gruppemelding(melding uuid)` | `Gruppemelding` (slettet; idempotent) |
 | `merk_gruppechat_lest(gruppe uuid, til_nr bigint)` | `void`. Flytter bare framover; kaller `intern.merk_gruppechat_varsler_lest` |
@@ -358,7 +361,8 @@ kriterium 1 og 4; `docs/qa-testmiljo.md`).
   ligner et fødselsnummer, og avvisningen vises som en sendefeil
   (`PASIENTREGEL.avvist`).
 - Meldingene i en liste (`role="log"`), gruppert etter dag, med avsender og
-  klokkeslett; egne meldinger kan endres og slettes fra en liten meny.
+  klokkeslett. Handlingene (reaksjoner, svar, endre, slett) står i den samme
+  menyen som i nanomeldingene (se «Reaksjoner og svar»).
 - Egne meldinger står til høyre og andres til venstre. Over egne står bare
   klokkeslettet, ikke eget navn (skjermlesere får «Du»). Teksten står i en
   snakkeboble under navnet, ved siden av profilbildet; det øvre hjørnet mot
@@ -405,18 +409,70 @@ prøvd i `src/__tests__/gruppechatvisning.test.tsx`):
   (navnet og tidspunktet står likevel for skjermlesere).
 - Lest: `merkLest(siste nr)` bare når lista står nederst og nettleserfanen er
   framme (`visibilityState`).
-- Menyen på en melding (`Nedtrekksmeny`, som i brukerlista) følger
-  `kan_endre` og `kan_slette` fra databasen. I en arkivert gruppe står aldri
-  «Endre», men slettingen følger `kan_slette`, så en systemarkitekt kan fjerne
-  en melding der. «Fjern meldingen» for en moderator. Sletting bekreftes
+- Handlingene på en melding står i handlingsmenyen (se «Reaksjoner og
+  svar»; før #976 en «…»-meny) og følger `kan_reagere`, `kan_endre` og
+  `kan_slette` fra databasen. I en arkivert gruppe står aldri «Endre», men
+  slettingen følger `kan_slette`, så en systemarkitekt kan fjerne en melding
+  der. «Fjern meldingen» for en moderator. Sletting bekreftes
   (`Bekreftelseskort`, «Avbryt» har fokus); endringen skjer i et felt på
-  stedet, Enter lagrer og Escape avbryter, og fokus går tilbake til menyen.
+  stedet, Enter lagrer og Escape avbryter, og fokus går tilbake til meldingen.
 - Utkastet står i minnet per innlogget bruker og gruppe mens appen er åpen
   (og over en oppdatering med `useBevart`, skilt etter kontoen), aldri i
   nettleserens lagring. Alle utkast glemmes ved hvert øktskifte
   (`vedOktskifte`), og en gruppes utkast når tilgangen til den er tapt.
 - Uten tilgang tømmes skjermen for meldinger og skrivefelt. Den som kan
   lese, men ikke skrive (`kanSkrive` usann), får lista uten skrivefelt.
+
+## Reaksjoner og svar
+
+Peder 15.12.2026 (#976): reaksjonene og svarene fra nanomeldingene
+([nanomeldinger.md](nanomeldinger.md)) også i chatten, både i gruppene og i
+direktemeldingene, og den samme menyen ved meldingen i stedet for «…»-knappen.
+
+- **Reaksjonene** er de samme seks som i nanomeldingene, 👍 ❤️ 😂 😮 😢 🎉,
+  fra `intern.reaksjonsvalg()` (`REAKSJONER` i `src/gruppechat/modell.ts`);
+  `intern.nanoreaksjonsvalg()` gir den samme lista. Høyst én av hver per
+  bruker og melding, og et trykk til tar den bort. De står under meldingen
+  med antallet; hvem som har reagert, står i hjelpeteksten og under meldingen
+  når den er valgt. En reaksjon gir ikke varsel og flytter ikke «uleste»
+  (varslene følger bare nye meldinger), men den kommer fram i sanntid fordi
+  den øker meldingens `endring`.
+- **Hvem som kan reagere** (`kan_reagere`): den som kan skrive i chatten.
+  Ikke i en arkivert gruppe (`55000`), ikke på en slettet melding, og i en
+  direktesamtale ikke når det ikke kan sendes (`PT409`, som for en ny
+  melding). Reaksjonene på en slettet melding slettes med den.
+- **Svar** er vanlige meldinger med `svar_til` (meldingen det svares på, i
+  samme chat). Svaret står i strømmen med en henvisning over («↪ Kari ·
+  de første ordene», høyst 140 tegn fra databasen). Et trykk på henvisningen
+  går til originalen (eldre sider hentes ved behov) og uthever den kort.
+  Slettes eller endres originalen, følger henvisningen med («Meldingen er
+  slettet»); er originalen utgått, står svaret uten henvisning, også i en
+  åpen samtale (sitatet har `skrevet_kl`, og fristen i endringene tar det bort).
+  Endres eller slettes originalen, får hvert svar sitt eget nye
+  endringsnummer, så en side med endringer aldri slutter midt i en gruppe
+  med samme nummer.
+- **Handlingsmenyen** (`Meldingshandlinger` i `src/components/meldinger/`)
+  er felles for chatten og nanomeldingene: reaksjonene først, så «Svar»,
+  «Endre» og «Slett» / «Fjern meldingen» etter rettighetene. Den har ingen
+  fast knapp: med mus står den ved meldingen pekeren er over, med tastaturet
+  ved meldingen som har fokus (piltastene, Home og End går mellom
+  meldingene, Escape går ett steg tilbake og så til skrivefeltet), og på
+  berøringsskjerm under meldingen etter et trykk på den (`useRadvalg`).
+  Stilene står i `src/styles/meldingshandlinger.css`; fargen er
+  `--melding-tone` (turkis i chatten, samtalens farge i nanomeldingene).
+- **Mens det svares** står «↪ Svarer Kari» over skrivefeltet med et kryss som
+  avbryter; Escape i feltet avbryter også. Svaret følger utkastet: det står
+  over en oppdatering av appen (`useBevart`) og glemmes ved øktskifte.
+- **Databasen:** `gruppereaksjoner` og `direktereaksjoner` (melding, bruker,
+  emoji; ingen direkte tilgang), `svar_til` på `gruppemeldinger` og
+  `direktemeldinger`, `reager_gruppemelding` og `reager_direktemelding`, og
+  `svar_til` som valgfritt siste argument til `send_gruppemelding` og
+  `send_direktemelding` (eldre utgaver av appen virker uendret).
+  `direktereaksjoner` er utelatt fra sikkerhetskopiene som direktemeldingene
+  ([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md)).
+  Migrasjonen: `20261215080000_chatreaksjoner_og_svar.sql`, prøvd i
+  `gruppechat.test.ts` og `direktemeldinger.test.ts`; visningen i
+  `gruppechatvisning.test.tsx`.
 
 ## Chatmenyen (D4a)
 

@@ -231,7 +231,9 @@ bobler, også egne. Små bilder eller initialer, diskrete klokkeslett og
 datoskiller, og meldinger rett etter hverandre fra samme avsender grupperes.
 Lokalt brukes korte navn (`kortnavn`); nasjonalt hele navnet og fagmiljøet.
 
-**Handlingene** har ingen fast knapperad. Med mus og tastatur kommer de fram
+**Handlingene** har ingen fast knapperad. Menyen, reaksjonene, henvisningen
+og svarlinjen er de samme komponentene som i chatten (`src/components/meldinger/`,
+se [gruppechat.md](gruppechat.md), «Reaksjoner og svar»). Med mus og tastatur kommer de fram
 ved raden pekeren eller fokuset står på; på berøringsskjerm ved et trykk på
 meldingen, som to rader med trykkflater på minst 44 px. Piltastene går mellom
 meldingene, og Escape går til skrivefeltet. Hvem som har reagert, står i

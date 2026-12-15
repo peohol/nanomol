@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { memo, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { type Chatgrenser, type Gruppemelding, type Ventende } from '../../gruppechat/modell'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Button } from '../Button'
@@ -6,7 +6,7 @@ import { Ikon } from '../ikon/Ikon'
 import { Avatar } from '../konto/Avatar'
 import { Profilutlos } from '../profilkort/Profilkort'
 import { Bekreftelseskort } from '../konto/Bekreftelseskort'
-import { Menyvalg, Nedtrekksmeny } from '../toppmeny/Nedtrekksmeny'
+import { Meldingshandlinger, Reaksjonsliste, Svarhenvisning, type Meldingshandling } from '../meldinger/Meldingshandlinger'
 import { erBeroring, heleTidspunktet, kanSendes, klokkeslett, slettetekster, slettettekst, tegnteller } from './gruppechatvisning'
 
 const UVENTET = 'Noe gikk galt. Prøv igjen.'
@@ -21,27 +21,23 @@ function Klokke({ iso }: { iso: string }) {
   )
 }
 
-/**
- * Én melding i chatten: avsenderen og klokkeslettet (ikke på nytt når samme
- * avsender skriver igjen like etter), teksten, «redigert», og for en slettet
- * melding hvem som fjernet den. Det databasen sier den innloggede kan gjøre
- * (`kan_endre`, `kan_slette`), står i en liten meny; slettingen bekreftes
- * først, og endringen skjer i et felt på stedet.
- */
-export function Gruppechatmelding({
-  melding,
-  navn,
-  sammen,
-  laast,
-  bildelenke,
-  grenser,
-  onEndre,
-  onSlett,
-  motpart,
-}: {
+/** Det en melding kan be chatten om. Samme objekt hele tiden, så radene ikke tegnes på nytt for det. */
+export interface Chathandlinger {
+  endre: (melding: string, tekst: string) => Promise<void>
+  slett: (melding: string) => Promise<void>
+  reager: (melding: string, emoji: string) => Promise<void>
+  /** Begynner et svar på meldingen i skrivefeltet; `null` når det ikke kan skrives. */
+  svar: ((melding: Gruppemelding) => void) | null
+  /** Går til meldingen med nummeret og uthever den. */
+  hopp: (nr: number) => void
+}
+
+export interface GruppechatmeldingProps {
   melding: Gruppemelding
   /** Navnet avsenderen står med (kort, se `kortnavn`). Eget navn vises ikke. */
   navn: string
+  /** Navnet i sitatet, når meldingen svarer på en annen. */
+  sitatnavn: string | null
   /** Står rett under den forrige fra samme avsender. */
   sammen: boolean
   /**
@@ -52,11 +48,45 @@ export function Gruppechatmelding({
   laast: boolean
   bildelenke: string | null
   grenser: Chatgrenser
-  onEndre: (melding: string, tekst: string) => Promise<void>
-  onSlett: (melding: string) => Promise<void>
+  reaksjonsvalg: readonly string[]
+  /** Pekeren står over raden, eller den er valgt: handlingsmenyen vises. */
+  aktiv: boolean
+  /** Raden er valgt med tastaturet eller et trykk: hvem som har reagert, står skrevet ut. */
+  valgt: boolean
+  /** Raden nås med tabulatoren (én rad om gangen; piltastene flytter mellom dem). */
+  itab: boolean
+  uthevet: boolean
+  handlinger: Chathandlinger
   /** I en direktesamtale: navnet på den andre. Begge kan slette alt, og det står hvem som fjernet hva. */
   motpart?: string
-}) {
+}
+
+/**
+ * Én melding i chatten: avsenderen og klokkeslettet (ikke på nytt når samme
+ * avsender skriver igjen like etter), sitatet når den svarer på en annen,
+ * teksten, «redigert», reaksjonene, og for en slettet melding hvem som
+ * fjernet den. Handlingene (reaksjonene, svar, endre og slett) står i den
+ * samme menyen som i nanomeldingene (`Meldingshandlinger`), og bare det
+ * databasen sier den innloggede kan gjøre (`kan_reagere`, `kan_endre`,
+ * `kan_slette`). Slettingen bekreftes først, og endringen skjer i et felt på
+ * stedet.
+ */
+export const Gruppechatmelding = memo(function Gruppechatmelding({
+  melding,
+  navn,
+  sitatnavn,
+  sammen,
+  laast,
+  bildelenke,
+  grenser,
+  reaksjonsvalg,
+  aktiv,
+  valgt,
+  itab,
+  uthevet,
+  handlinger,
+  motpart,
+}: GruppechatmeldingProps) {
   /** Hvem som skrev, for skjermlesere og menyen: «Du» for egne. */
   const hvem = melding.egen ? 'Du' : navn
   const [endrer, setEndrer] = useBevart(`chat/${melding.id}/endrer`, false)
@@ -64,22 +94,31 @@ export function Gruppechatmelding({
   const [opptatt, setOpptatt] = useState(false)
   const [feil, setFeil] = useState<string | null>(null)
   const rad = useRef<HTMLLIElement>(null)
-  const menyRot = useRef<HTMLSpanElement>(null)
   const slettet = melding.slettet !== null
   const kanEndre = melding.kan_endre && !slettet && !laast
   const kanSlette = melding.kan_slette && !slettet
+  const kanReagere = melding.kan_reagere && !slettet && !laast
   const sletting = slettetekster(navn, melding.egen, motpart !== undefined)
   const tidspunkt = heleTidspunktet(melding.skrevet_kl)
 
-  /** Fokus tilbake på menyknappen, eller på meldingen når menyen er borte. */
-  const tilbake = () =>
-    requestAnimationFrame(() => (menyRot.current?.querySelector<HTMLElement>('button') ?? rad.current)?.focus({ preventScroll: true }))
+  /** Fokus tilbake på meldingen etter en endring eller sletting. */
+  const tilbake = () => requestAnimationFrame(() => rad.current?.focus({ preventScroll: true }))
+
+  const gjor = async (handling: () => Promise<void>) => {
+    setFeil(null)
+    try {
+      await handling()
+    } catch (aarsak) {
+      setFeil(feiltekst(aarsak))
+    }
+  }
+  const reager = (emoji: string) => void gjor(() => handlinger.reager(melding.id, emoji))
 
   const slett = async () => {
     setOpptatt(true)
     setFeil(null)
     try {
-      await onSlett(melding.id)
+      await handlinger.slett(melding.id)
       setSletter(false)
       rad.current?.focus({ preventScroll: true })
     } catch (aarsak) {
@@ -88,6 +127,31 @@ export function Gruppechatmelding({
       setOpptatt(false)
     }
   }
+
+  const valg: Meldingshandling[] = []
+  if (!slettet && handlinger.svar) {
+    const svar = handlinger.svar
+    valg.push({ ikon: 'reply', etikett: 'Svar', onClick: () => svar(melding) })
+  }
+  if (kanEndre)
+    valg.push({
+      ikon: 'edit',
+      etikett: 'Endre',
+      onClick: () => {
+        setFeil(null)
+        setEndrer(true)
+      },
+    })
+  if (kanSlette)
+    valg.push({
+      ikon: 'trash',
+      etikett: sletting.meny,
+      kort: melding.egen ? 'Slett' : 'Fjern',
+      onClick: () => {
+        setFeil(null)
+        setSletter(true)
+      },
+    })
 
   return (
     <li
@@ -98,7 +162,9 @@ export function Gruppechatmelding({
       data-sammen={sammen || undefined}
       data-egen={melding.egen || undefined}
       data-slettet={slettet || undefined}
-      tabIndex={-1}
+      data-aktiv={aktiv || undefined}
+      data-uthevet={uthevet || undefined}
+      tabIndex={itab ? 0 : -1}
     >
       {!sammen && (
         <span className="chatmelding__bilde">
@@ -129,12 +195,16 @@ export function Gruppechatmelding({
           </p>
         )}
 
+        {melding.svar_til && !endrer && (
+          <Svarhenvisning navn={sitatnavn ?? ''} tekst={melding.svar_til.tekst} onHopp={() => handlinger.hopp(melding.svar_til!.nr)} />
+        )}
+
         {endrer && kanEndre ? (
           <Endring
             melding={melding}
             grenser={grenser}
             onLagre={async (tekst) => {
-              await onEndre(melding.id, tekst)
+              await handlinger.endre(melding.id, tekst)
               setEndrer(false)
               tilbake()
             }}
@@ -143,76 +213,24 @@ export function Gruppechatmelding({
               tilbake()
             }}
           />
+        ) : slettet ? (
+          <p className="chatmelding__boble chatmelding__slettet">
+            <Ikon navn="trash" storrelse="ui" />
+            {slettettekst(melding, motpart)}
+          </p>
         ) : (
-          // Boblen, med menyen ved siden av: til høyre for andres, til venstre for egne.
-          <div className="chatmelding__rad">
-            {slettet ? (
-              <p className="chatmelding__boble chatmelding__slettet">
-                <Ikon navn="trash" storrelse="ui" />
-                {slettettekst(melding, motpart)}
-              </p>
-            ) : (
-              <p className="chatmelding__boble chatmelding__tekst">
-                {melding.tekst}
-                {melding.redigert_kl && (
-                  <span className="chatmelding__redigert" title={`Redigert ${heleTidspunktet(melding.redigert_kl)}`}>
-                    {' '}
-                    (redigert)
-                  </span>
-                )}
-              </p>
-            )}
-            {(kanEndre || kanSlette) && !endrer && !sletter && (
-              <span ref={menyRot} className="chatmelding__meny">
-                <Nedtrekksmeny
-                  className="brukermeny"
-                  knapp={{
-                    ikon: 'more',
-                    etikett: `Handlinger for ${melding.egen ? 'meldingen din' : `meldingen fra ${navn}`}, ${tidspunkt}`,
-                    variant: 'stille',
-                    storrelse: 'liten',
-                    utenTips: true,
-                  }}
-                  etikett={`Handlinger for ${melding.egen ? 'meldingen din' : `meldingen fra ${navn}`}`}
-                  lag="chatmeny"
-                  lat
-                >
-                  {(lukk) => (
-                    <ul className="nedtrekk__valg">
-                      {kanEndre && (
-                        <li>
-                          <Menyvalg
-                            ikon="edit"
-                            tekst="Endre"
-                            onClick={() => {
-                              lukk()
-                              setFeil(null)
-                              setEndrer(true)
-                            }}
-                          />
-                        </li>
-                      )}
-                      {kanSlette && (
-                        <li>
-                          <Menyvalg
-                            ikon="trash"
-                            tekst={sletting.meny}
-                            forklaring={sletting.forklaring}
-                            onClick={() => {
-                              lukk()
-                              setFeil(null)
-                              setSletter(true)
-                            }}
-                          />
-                        </li>
-                      )}
-                    </ul>
-                  )}
-                </Nedtrekksmeny>
+          <p className="chatmelding__boble chatmelding__tekst">
+            {melding.tekst}
+            {melding.redigert_kl && (
+              <span className="chatmelding__redigert" title={`Redigert ${heleTidspunktet(melding.redigert_kl)}`}>
+                {' '}
+                (redigert)
               </span>
             )}
-          </div>
+          </p>
         )}
+
+        {!endrer && <Reaksjonsliste reaksjoner={melding.reaksjoner} valgt={valgt} kanReagere={kanReagere} onVeksle={reager} />}
 
         {sletter && kanSlette && (
           <Bekreftelseskort
@@ -235,9 +253,18 @@ export function Gruppechatmelding({
         )}
       </div>
 
+      {aktiv && !endrer && !sletter && (
+        <Meldingshandlinger
+          etikett={`Handlinger for ${melding.egen ? 'meldingen din' : `meldingen fra ${navn}`}`}
+          reaksjonsvalg={kanReagere ? reaksjonsvalg : []}
+          reaksjoner={melding.reaksjoner}
+          onReager={reager}
+          handlinger={valg}
+        />
+      )}
     </li>
   )
-}
+})
 
 /** Endringen av en egen melding, i et felt der meldingen står. Enter lagrer som i skrivefeltet, Escape avbryter. */
 function Endring({
@@ -330,12 +357,15 @@ function Endring({
 export function Ventendemelding({
   ventende,
   sammen,
+  sitatnavn,
   onProvIgjen,
   onForkast,
 }: {
   ventende: Ventende
   /** Står rett under en annen egen melding. */
   sammen: boolean
+  /** Navnet i sitatet, når meldingen svarer på en annen. */
+  sitatnavn: string | null
   onProvIgjen: (klientId: string) => void
   onForkast: (klientId: string) => void
 }) {
@@ -350,9 +380,8 @@ export function Ventendemelding({
             <span className="kun-skjermleser">Du</span>
           </p>
         )}
-        <div className="chatmelding__rad">
-          <p className="chatmelding__boble chatmelding__tekst">{ventende.tekst}</p>
-        </div>
+        {ventende.svar_til && <Svarhenvisning navn={sitatnavn ?? ''} tekst={ventende.svar_til.tekst} />}
+        <p className="chatmelding__boble chatmelding__tekst">{ventende.tekst}</p>
         {feilet ? (
           <div className="chatmelding__feilet">
             <p className="skjemafeil" role="alert">

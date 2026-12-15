@@ -70,15 +70,22 @@ export function lagChatapi(supabase: () => Pick<SupabaseClient, 'rpc'>) {
     hentChatendringer: async (gruppe: string, etter: number, antall = 200): Promise<Chatendringer> =>
       svar(lesChatendringer(await kall('gruppechat_endringer', { gruppe, etter, antall }))),
 
-    /** Sender meldingen. Samme `klientId` på nytt gir den samme meldingen, ikke en ny. */
-    sendGruppemelding: async (gruppe: string, klientId: string, tekst: string): Promise<Gruppemelding> =>
-      svar(lesGruppemelding(await kall('send_gruppemelding', { gruppe, klient_id: klientId, tekst }))),
+    /**
+     * Sender meldingen, eventuelt som svar. Samme `klientId` på nytt gir den samme meldingen, ikke en ny.
+     * Uten svar sendes ikke `svar_til`, så kallet virker også mot databasen før migrasjonen for svarene er ute.
+     */
+    sendGruppemelding: async (gruppe: string, klientId: string, tekst: string, svarTil: string | null = null): Promise<Gruppemelding> =>
+      svar(lesGruppemelding(await kall('send_gruppemelding', { gruppe, klient_id: klientId, tekst, ...(svarTil ? { svar_til: svarTil } : {}) }))),
 
     endreGruppemelding: async (melding: string, tekst: string): Promise<Gruppemelding> =>
       svar(lesGruppemelding(await kall('endre_gruppemelding', { melding, tekst }))),
 
     slettGruppemelding: async (melding: string): Promise<Gruppemelding> =>
       svar(lesGruppemelding(await kall('slett_gruppemelding', { melding }))),
+
+    /** Gir reaksjonen, eller tar den bort når den innloggede alt har gitt den. */
+    reagerGruppemelding: async (melding: string, emoji: string): Promise<Gruppemelding> =>
+      svar(lesGruppemelding(await kall('reager_gruppemelding', { melding, emoji }))),
 
     /** Merker meldingene til og med `tilNr` lest, og varslene om dem. */
     merkGruppechatLest: async (gruppe: string, tilNr: number): Promise<void> => {

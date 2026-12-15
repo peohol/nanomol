@@ -16,6 +16,35 @@ import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
  */
 export const GRUPPECHAT_GRENSER = { maks_tegn: 4000, maks_per_minutt: 20 } as const
 
+/**
+ * Reaksjonene som kan velges i chatten og nanomeldingene, i rekkefølgen de
+ * vises (`intern.reaksjonsvalg()` i databasen står likt og avgjør).
+ */
+export const REAKSJONER = ['👍', '❤️', '😂', '😮', '😢', '🎉'] as const
+
+/** Én reaksjon på en melding, samlet: tegnet, antallet og hvem. */
+export interface Reaksjon {
+  emoji: string
+  antall: number
+  /** Den innloggede har gitt den. */
+  min: boolean
+  /** Navnene på de andre som har gitt den, i rekkefølgen de kom. */
+  hvem: string[]
+}
+
+/** Meldingen et svar viser til, slik den er nå (sitatet over svaret). */
+export interface Meldingssvar {
+  id: string
+  nr: number
+  /** `null` når kontoen er slettet. */
+  forfatter: Pick<Profilkort, 'id' | 'first_name' | 'last_name'> | null
+  /** Når originalen ble skrevet: sitatet tas bort når den går ut av lagringstiden. */
+  skrevet_kl: string
+  /** De første tegnene i meldingen; `null` når den er slettet. */
+  tekst: string | null
+  slettet: boolean
+}
+
 export interface Chatgrenser {
   maks_tegn: number
   maks_per_minutt: number
@@ -49,6 +78,11 @@ export interface Gruppemelding {
   klient_id: string | null
   kan_endre: boolean
   kan_slette: boolean
+  /** Den innloggede kan gi eller ta bort reaksjoner på meldingen nå. */
+  kan_reagere: boolean
+  /** Meldingen denne svarer på, mens den finnes. */
+  svar_til: Meldingssvar | null
+  reaksjoner: Reaksjon[]
 }
 
 export type Slettetav = 'forfatter' | 'moderator' | 'motpart'
@@ -116,6 +150,8 @@ export interface Ventende {
   klient_id: string
   tekst: string
   sendt_kl: string
+  /** Meldingen den svarer på, slik den var da svaret ble skrevet. */
+  svar_til: Meldingssvar | null
   status: 'sender' | 'feilet'
   /** Feilen fra databasen, på norsk, når sendingen feilet. */
   feil: string | null
@@ -140,13 +176,15 @@ export interface Gruppechat {
   flereEldre: boolean
   henterEldre: boolean
   hentEldre: () => Promise<void>
-  /** Sender teksten; den står som ventende til databasen har svart. */
-  send: (tekst: string) => void
+  /** Sender teksten, eventuelt som svar; den står som ventende til databasen har svart. */
+  send: (tekst: string, svarTil?: Meldingssvar | null) => void
   provIgjen: (klientId: string) => void
   forkast: (klientId: string) => void
   /** Kaster med feilen på norsk når endringen ikke går. */
   endre: (melding: string, tekst: string) => Promise<void>
   slett: (melding: string) => Promise<void>
+  /** Gir reaksjonen, eller tar den bort når den innloggede alt har gitt den. Kaster med feilen på norsk. */
+  reager: (melding: string, emoji: string) => Promise<void>
   /** Merker meldingene til og med `nr` lest; flytter bare framover. */
   merkLest: (nr: number) => void
   lestTilNr: number
@@ -175,6 +213,39 @@ export function lesProfilkort(verdi: unknown): Profilkort | null {
   }
 }
 
+/** Reaksjonene i et svar; de uten tegn eller antall overses. */
+export function lesReaksjoner(verdi: unknown): Reaksjon[] {
+  if (!Array.isArray(verdi)) return []
+  return verdi
+    .filter(erObjekt)
+    .filter((r) => typeof r.emoji === 'string' && tall(r.antall) > 0)
+    .map((r) => ({
+      emoji: r.emoji as string,
+      antall: tall(r.antall),
+      min: r.min === true,
+      hvem: Array.isArray(r.hvem) ? r.hvem.filter((n): n is string => typeof n === 'string' && n !== '') : [],
+    }))
+}
+
+/** Forfatteren i et sitat: bare navnet. */
+export function lesSitatforfatter(verdi: unknown): Meldingssvar['forfatter'] {
+  return erObjekt(verdi) && typeof verdi.id === 'string' ? { id: verdi.id, first_name: tekst(verdi.first_name), last_name: tekst(verdi.last_name) } : null
+}
+
+/** Sitatet over et svar, eller `null`. */
+export function lesMeldingssvar(verdi: unknown): Meldingssvar | null {
+  if (!erObjekt(verdi) || typeof verdi.id !== 'string') return null
+  const slettet = verdi.slettet === true
+  return {
+    id: verdi.id,
+    nr: tall(verdi.nr),
+    forfatter: lesSitatforfatter(verdi.forfatter),
+    skrevet_kl: tekst(verdi.skrevet_kl) ?? '',
+    tekst: slettet ? null : tekst(verdi.tekst),
+    slettet,
+  }
+}
+
 function lesSlettet(verdi: unknown): Gruppemelding['slettet'] {
   if (!erObjekt(verdi)) return null
   const av: Slettetav = verdi.av === 'moderator' || verdi.av === 'motpart' ? verdi.av : 'forfatter'
@@ -200,6 +271,9 @@ export function lesGruppemelding(verdi: unknown): Gruppemelding | null {
     klient_id: verdi.egen === true ? tekstEllerNull(verdi.klient_id) : null,
     kan_endre: verdi.kan_endre === true,
     kan_slette: verdi.kan_slette === true,
+    kan_reagere: !slettet && verdi.kan_reagere === true,
+    svar_til: slettet ? null : lesMeldingssvar(verdi.svar_til),
+    reaksjoner: slettet ? [] : lesReaksjoner(verdi.reaksjoner),
   }
 }
 

@@ -1,10 +1,11 @@
 import { forwardRef, useEffect, useId, type KeyboardEvent } from 'react'
 import { useProfil } from '../../auth/okt'
 import { vedOktskifte } from '../../auth/oktskifte'
-import type { Chatgrenser } from '../../gruppechat/modell'
+import type { Chatgrenser, Meldingssvar } from '../../gruppechat/modell'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
+import { Svarlinje } from '../meldinger/Meldingshandlinger'
 import { erBeroring, kanSendes, tegnteller } from './gruppechatvisning'
 
 /**
@@ -19,20 +20,43 @@ import { erBeroring, kanSendes, tegnteller } from './gruppechatvisning'
  * får se det.
  */
 const utkastene = new Map<string, string>()
+/** Meldingen det svares på i hver samtale, etter de samme reglene som utkastene. */
+const svarene = new Map<string, Meldingssvar>()
 const SKILLE = '\u0000'
 const utkastnokkel = (bruker: string, gruppe: string) => `${bruker}${SKILLE}${gruppe}`
 
-vedOktskifte(() => utkastene.clear())
+vedOktskifte(() => {
+  utkastene.clear()
+  svarene.clear()
+})
 
-/** Glemmer utkastene i gruppen, for alle kontoer: tilgangen til den er tapt. */
+/** Glemmer utkastene og svarene i gruppen, for alle kontoer: tilgangen til den er tapt. */
 export function glemUtkastene(gruppe: string): void {
-  for (const nokkel of [...utkastene.keys()]) if (nokkel.endsWith(`${SKILLE}${gruppe}`)) utkastene.delete(nokkel)
+  for (const kart of [utkastene, svarene]) for (const nokkel of [...kart.keys()]) if (nokkel.endsWith(`${SKILLE}${gruppe}`)) kart.delete(nokkel)
+}
+
+/**
+ * Meldingen det svares på i samtalen, mens appen står åpen: den står når man
+ * kommer tilbake fra en annen fane og over en oppdatering av appen
+ * (`useBevart`, skilt etter kontoen), som utkastet, og lagres ingen steder.
+ * Samtalevisningen tegnes på nytt for hver samtale, så navnet og nøkkelen
+ * står fast mens kroken lever.
+ */
+export function useSvar(gruppe: string): [Meldingssvar | null, (svar: Meldingssvar | null) => void] {
+  const nokkel = utkastnokkel(useProfil().id, gruppe)
+  const [svar, setSvar] = useBevart<Meldingssvar | null>(`chat/svar/${gruppe}`, () => svarene.get(nokkel) ?? null)
+  useEffect(() => {
+    if (svar) svarene.set(nokkel, svar)
+    else svarene.delete(nokkel)
+  }, [nokkel, svar])
+  return [svar, setSvar]
 }
 
 /**
  * Skrivefeltet i chatten. Enter sender og Shift + Enter gir ny linje; på en
  * berøringsskjerm gir Enter ny linje, og Send-knappen sender. Telleren står
- * når grensen nærmer seg.
+ * når grensen nærmer seg. Mens det svares, står det over feltet hva det
+ * svares på, med et kryss som avbryter; Escape i feltet avbryter også.
  */
 export const Gruppechatskriving = forwardRef<
   HTMLTextAreaElement,
@@ -40,9 +64,12 @@ export const Gruppechatskriving = forwardRef<
     gruppe: string
     gruppenavn: string
     grenser: Chatgrenser
+    /** Meldingen det svares på, og navnet den står med. */
+    svar: { til: Meldingssvar; navn: string } | null
+    onAvbrytSvar: () => void
     onSend: (tekst: string) => void
   }
->(function Gruppechatskriving({ gruppe, gruppenavn, grenser, onSend }, felt) {
+>(function Gruppechatskriving({ gruppe, gruppenavn, grenser, svar, onAvbrytSvar, onSend }, felt) {
   const nokkel = utkastnokkel(useProfil().id, gruppe)
   const [tekst, setTekst] = useBevart(`chat/utkast`, () => utkastene.get(nokkel) ?? '')
   const id = useId()
@@ -61,6 +88,12 @@ export const Gruppechatskriving = forwardRef<
   }
 
   const paaTast = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Escape' && svar) {
+      e.preventDefault()
+      e.stopPropagation()
+      onAvbrytSvar()
+      return
+    }
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || erBeroring()) return
     e.preventDefault()
     send()
@@ -75,11 +108,12 @@ export const Gruppechatskriving = forwardRef<
         send()
       }}
     >
+      {svar && <Svarlinje navn={svar.navn} sitat={svar.til.tekst} onAvbryt={onAvbrytSvar} />}
       <div className="chatskriving__rad">
         <textarea
           ref={felt}
           className="felt__inndata chatfelt"
-          aria-label={`Melding til ${gruppenavn}`}
+          aria-label={svar ? `Svar til ${svar.navn}` : `Melding til ${gruppenavn}`}
           aria-describedby={`${id}-hjelp ${id}-teller`}
           aria-invalid={teller?.over || undefined}
           placeholder="Skriv en melding"

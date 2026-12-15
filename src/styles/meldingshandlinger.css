@@ -1,0 +1,311 @@
+/**
+ * Det chatten og nanomeldingene viser likt ved en melding
+ * (`src/components/meldinger/`, docs/gruppechat.md, «Reaksjoner og svar»):
+ * handlingsmenyen, reaksjonene, sitatet over et svar og linjen over
+ * skrivefeltet. Fargen er `--melding-tone` (og `--melding-tone-flate`), som
+ * hver flate setter selv; uten den er det aksenten.
+ *
+ * Menyen står i øvre hjørne av raden den hører til (raden må ha
+ * `position: relative`), og under meldingen i hele bredden på
+ * berøringsskjerm og smale flater (raden er et rutenett).
+ */
+
+/* Meldingen et sitat viste til, et øyeblikk i flatens farge etter hoppet. */
+@keyframes melding-uthevet {
+  0%,
+  45% {
+    background: var(--melding-tone-flate, var(--aksent-flate));
+  }
+
+  100% {
+    background: transparent;
+  }
+}
+
+/* Sitatet over et svar: én linje, og en knapp til meldingen det svares på. */
+.svarhenvisning {
+  display: flex;
+  align-items: baseline;
+  gap: var(--rom-2);
+  max-width: 100%;
+  margin: var(--rom-1) 0;
+  padding: 0 0 0 var(--rom-3);
+  font: inherit;
+  font-size: var(--tekst-liten);
+  line-height: var(--linjehoyde-ui);
+  color: var(--blekk-dempet);
+  text-align: start;
+  background: none;
+  border: 0;
+  border-inline-start: var(--kant-tykk) solid var(--linje-sterk);
+  border-radius: 0;
+  cursor: pointer;
+  transition:
+    color var(--fart-rask) var(--kurve),
+    border-color var(--fart-rask) var(--kurve);
+}
+
+.svarhenvisning[data-venter] {
+  cursor: default;
+}
+
+.svarhenvisning:not([data-venter]):hover {
+  color: var(--blekk);
+  border-inline-start-color: var(--melding-tone, var(--aksent));
+}
+
+.svarhenvisning__pil,
+.svarhenvisning__navn {
+  flex: none;
+}
+
+.svarhenvisning__navn {
+  font-weight: var(--vekt-halvfet);
+  color: var(--blekk);
+}
+
+.svarhenvisning__tekst {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.svarhenvisning__tekst[data-slettet] {
+  font-style: italic;
+}
+
+/* --- Reaksjonene ------------------------------------------------------------- */
+.reaksjoner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-1);
+  margin: var(--rom-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reaksjon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  min-height: 1.625rem;
+  padding: 0 var(--rom-3) 0 var(--rom-2);
+  font: inherit;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  font-variant-numeric: tabular-nums;
+  color: var(--blekk-dempet);
+  background: var(--flate-hevet);
+  border: var(--kant) solid transparent;
+  border-radius: var(--runding-pille);
+  cursor: pointer;
+  transition:
+    background-color var(--fart-rask) var(--kurve),
+    border-color var(--fart-rask) var(--kurve);
+}
+
+.reaksjon[aria-disabled='true'] {
+  cursor: default;
+}
+
+.reaksjon:not([aria-disabled='true']):hover {
+  border-color: var(--linje-kontroll);
+}
+
+/* Den innloggedes egen: samtalens farge. */
+.reaksjon[aria-pressed='true'] {
+  color: var(--melding-tone, var(--aksent));
+  background: var(--melding-tone-flate, var(--aksent-flate));
+  border-color: var(--melding-tone, var(--aksent));
+}
+
+.reaksjon:focus-visible {
+  border-radius: var(--runding-pille);
+}
+
+.reaksjon__tegn {
+  font-size: var(--tekst-ui);
+  line-height: var(--linjehoyde-tett);
+}
+
+/* Hvem som har reagert, skrevet ut når raden er valgt (trykk eller tastatur). */
+.reaksjoner__hvem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+  margin: var(--rom-2) 0 0;
+  padding: 0;
+  font-size: var(--tekst-liten);
+  line-height: var(--linjehoyde-ui);
+  color: var(--blekk-dempet);
+  list-style: none;
+}
+
+/* --- Handlingene på en melding ------------------------------------------------
+   Ikke fast ved hver melding: de står i øvre høyre hjørne av raden pekeren er
+   over eller som har fokus, og under meldingen når den er trykket på. */
+.meldingshandlinger {
+  --melding-handling: 1.875rem;
+
+  position: absolute;
+  /* Over raden, så navnet og klokkeslettet på meldingen ikke dekkes. */
+  inset-block-start: calc(-1 * var(--rom-8));
+  inset-inline-end: var(--rom-3);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: var(--rom-1);
+  background: var(--flate);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-pille);
+}
+
+.meldingshandlinger__tegnrad,
+.meldingshandlinger__valg {
+  display: flex;
+  align-items: center;
+}
+
+/* Navnet på handlingen står ved ikonet bare på berøringsskjerm (under). */
+.meldingshandlinger__navn {
+  display: none;
+}
+
+.meldingshandlinger__tegn {
+  display: grid;
+  place-items: center;
+  width: var(--melding-handling);
+  height: var(--melding-handling);
+  padding: 0;
+  font: inherit;
+  font-size: var(--tekst-ui);
+  line-height: var(--linjehoyde-tett);
+  background: transparent;
+  border: 0;
+  border-radius: var(--runding-pille);
+  cursor: pointer;
+  transition:
+    background-color var(--fart-rask) var(--kurve),
+    transform var(--fart-rask) var(--kurve);
+}
+
+.meldingshandlinger__tegn:hover {
+  background: var(--flate-hevet);
+  transform: scale(1.18);
+}
+
+.meldingshandlinger__tegn[aria-pressed='true'] {
+  background: var(--melding-tone-flate, var(--aksent-flate));
+}
+
+.meldingshandlinger__tegn:focus-visible,
+.meldingshandlinger .ikonknapp:focus-visible {
+  border-radius: var(--runding-pille);
+}
+
+.meldingshandlinger__skille {
+  align-self: stretch;
+  margin: var(--rom-1) var(--rom-1);
+  border-inline-start: var(--kant) solid var(--linje);
+}
+
+.meldingshandlinger .ikonknapp {
+  width: var(--melding-handling);
+  height: var(--melding-handling);
+}
+
+/* Berøring og smale flater: handlingene står under meldingen, med store nok flater å treffe. */
+@media (pointer: coarse), (max-width: 30em) {
+  /* To rader i hele meldingens bredde: reaksjonene, så handlingene med navn. */
+  .meldingshandlinger {
+    --melding-handling: var(--hoyde-trykk);
+
+    position: static;
+    grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 22rem;
+    margin-top: var(--rom-2);
+    border-radius: var(--runding-kort);
+  }
+
+  .meldingshandlinger__tegnrad {
+    justify-content: space-between;
+  }
+
+  .meldingshandlinger__tegn {
+    font-size: var(--tekst-lesing);
+  }
+
+  .meldingshandlinger__skille {
+    margin: var(--rom-1) var(--rom-2);
+    border-inline-start: 0;
+    border-block-start: var(--kant) solid var(--linje);
+  }
+
+  .meldingshandlinger__valg {
+    gap: var(--rom-1);
+  }
+
+  .meldingshandlinger .ikonknapp {
+    display: inline-flex;
+    gap: var(--rom-2);
+    align-items: center;
+    width: auto;
+    padding-inline: var(--rom-3) var(--rom-4);
+    font-size: var(--tekst-etikett);
+    font-weight: var(--vekt-medium);
+    color: var(--blekk);
+  }
+
+  .meldingshandlinger__navn {
+    display: inline;
+  }
+
+  .reaksjon {
+    min-height: var(--hoyde-liten);
+    padding-inline: var(--rom-3) var(--rom-4);
+  }
+}
+
+/* Svaret eller endringen over feltet, med krysset som avbryter. */
+.svarlinje {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-3);
+  min-width: 0;
+  padding: var(--rom-1) var(--rom-1) var(--rom-1) var(--rom-4);
+  font-size: var(--tekst-liten);
+  line-height: var(--linjehoyde-ui);
+  color: var(--blekk-dempet);
+  background: var(--melding-tone-flate, var(--aksent-flate));
+  border-radius: var(--runding-felt);
+}
+
+.svarlinje__hva {
+  flex: none;
+  color: var(--blekk);
+}
+
+.svarlinje__hva > strong {
+  font-weight: var(--vekt-halvfet);
+}
+
+.svarlinje__sitat {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.svarlinje .ikonknapp {
+  margin-inline-start: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meldingshandlinger__tegn:hover {
+    transform: none;
+  }
+}

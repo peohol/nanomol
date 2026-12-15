@@ -1,13 +1,16 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { kortnavn, type Profilkort } from '@delt/profil'
 import { useAvatarlenker } from '../../auth/avatarer'
+import { useProfil } from '../../auth/okt'
 import type { Samtaletype } from '../../domain/rute'
-import { avsendernavn, type Gruppechat as Chattilstand, type Gruppemelding } from '../../gruppechat/modell'
+import { avsendernavn, REAKSJONER, type Gruppechat as Chattilstand, type Gruppemelding } from '../../gruppechat/modell'
 import type { Gruppe } from '../../grupper/modell'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
-import { Gruppechatmelding, Ventendemelding } from './Gruppechatmelding'
-import { Gruppechatskriving, glemUtkastene } from './Gruppechatskriving'
+import { sitatnavn } from '../meldinger/meldingsvisning'
+import { useRadvalg } from '../meldinger/useRadvalg'
+import { Gruppechatmelding, Ventendemelding, type Chathandlinger } from './Gruppechatmelding'
+import { Gruppechatskriving, glemUtkastene, useSvar } from './Gruppechatskriving'
 import { dagsnavn, dagsnokkel, henger, laastTekst, nyeEtter, nyeMeldingerTekst } from './gruppechatvisning'
 import '../../styles/gruppechat.css'
 import { Ventefelt } from '../venting/Ventefelt'
@@ -19,6 +22,10 @@ export type Chatgruppe = Pick<Gruppe, 'id' | 'navn' | 'status'>
 const NEDERST_INNEN = 48
 /** Så nær toppen (px) hentes eldre meldinger av seg selv. */
 const ELDRE_INNEN = 64
+/** Så lenge står en melding uthevet etter et hopp til den fra et sitat. */
+const UTHEVET_MS = 1800
+/** Høyst så mange sider eldre meldinger hentes for å finne originalen til et sitat. */
+const HOPP_SIDER = 10
 
 const rolig = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
@@ -30,8 +37,10 @@ const rolig = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matc
  * opp, står den stille, og «N nye meldinger» tar hen ned. Eldre meldinger
  * hentes ved toppen eller med «Vis eldre», uten at det man leser flytter seg.
  * Meldingene merkes lest når de nyeste er synlige og fanen i nettleseren er
- * framme. Knappene er et grensesnitt, ikke en tilgangskontroll: databasen
- * avgjør hver handling.
+ * framme. Handlingene på en melding (reaksjonene, svar, endre og slett) står
+ * i den samme menyen som i nanomeldingene, der pekeren, fokuset eller et
+ * trykk er (`useRadvalg`). Knappene er et grensesnitt, ikke en
+ * tilgangskontroll: databasen avgjør hver handling.
  *
  * En direktesamtale (`art="direkte"`, D5) vises med den samme komponenten:
  * `gruppe` er da samtalen med navnet på den andre, og bare den låste linjen og
@@ -39,6 +48,7 @@ const rolig = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matc
  */
 export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstand; gruppe: Chatgruppe; art?: Samtaletype }) {
   const overskrift = useId()
+  const meg = useProfil()
   const logg = useRef<HTMLDivElement>(null)
   const felt = useRef<HTMLTextAreaElement>(null)
   const { meldinger, ventende, status } = chat
@@ -51,6 +61,19 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
   // Den nyeste tilstanden for effektene, uten at de kjøres på nytt for hver ny funksjon.
   const naa = useRef(chat)
   naa.current = chat
+
+  const kanSkrive = aktiv && chat.kanSkrive
+  const [svarTil, setSvarTil] = useSvar(gruppe.id)
+  /** Meldingen lista skal til (et sitat), kanskje etter at eldre er hentet, og den som står uthevet etterpå. */
+  const [hopp, setHopp] = useState<number | null>(null)
+  /** Sider med eldre meldinger hentet for hoppet; det gis opp etter `HOPP_SIDER`, så et brudd ikke gir en evig løkke. */
+  const hoppsider = useRef(0)
+  const [uthevet, setUthevet] = useState<number | null>(null)
+  const radvalg = useRadvalg(() => {
+    if (!felt.current) return false
+    felt.current.focus()
+    return true
+  })
 
   /** Lista står nederst (eller er så kort at den ikke ruller). */
   const [nederst, setNederst] = useState(true)
@@ -175,6 +198,53 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
     alle?.[alle.length - 1]?.focus({ preventScroll: true })
   }
 
+  // Hoppet til et sitat: står originalen i lista, går lista dit og uthever den; ellers hentes
+  // eldre meldinger til den kommer, eller det ikke er flere (originalen er da borte).
+  useLayoutEffect(() => {
+    if (hopp === null) return
+    const el = logg.current
+    const maal = el?.querySelector<HTMLElement>(`[data-nr="${hopp}"]`)
+    if (el && maal) {
+      const til = Math.max(0, maal.offsetTop - (el.clientHeight - maal.offsetHeight) / 2)
+      if (!rolig() && typeof el.scrollTo === 'function') el.scrollTo({ top: til, behavior: 'smooth' })
+      else el.scrollTop = til
+      nederstFor.current = false
+      setUthevet(hopp)
+      setHopp(null)
+      maal.focus({ preventScroll: true })
+    } else if (chat.henterEldre) return
+    else if (!chat.flereEldre || hoppsider.current >= HOPP_SIDER) setHopp(null)
+    else {
+      hoppsider.current += 1
+      hentEldre()
+    }
+  })
+
+  useEffect(() => {
+    if (uthevet === null) return
+    const id = setTimeout(() => setUthevet(null), UTHEVET_MS)
+    return () => clearTimeout(id)
+  }, [uthevet])
+
+  const handlinger = useMemo<Chathandlinger>(
+    () => ({
+      endre: (melding, tekst) => naa.current.endre(melding, tekst),
+      slett: (melding) => naa.current.slett(melding),
+      reager: (melding, emoji) => naa.current.reager(melding, emoji),
+      svar: kanSkrive
+        ? (melding) => {
+            setSvarTil({ id: melding.id, nr: melding.nr, forfatter: melding.forfatter, skrevet_kl: melding.skrevet_kl, tekst: (melding.tekst ?? '').slice(0, 140), slettet: false })
+            felt.current?.focus()
+          }
+        : null,
+      hopp: (nr) => {
+        hoppsider.current = 0
+        setHopp(nr)
+      },
+    }),
+    [kanSkrive, setSvarTil],
+  )
+
   if (status === 'ingen_tilgang') {
     return (
       <section className="gruppechat" aria-label="Chat">
@@ -204,7 +274,8 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
 
   const nye = sistSett === null || nederst ? 0 : nyeEtter(meldinger, sistSett)
   const tom = meldinger.length === 0 && ventende.length === 0 && !chat.flereEldre
-  const kanSkrive = aktiv && chat.kanSkrive
+  const sisteId = meldinger.at(-1)?.id ?? null
+  const sitat = (svar: Gruppemelding['svar_til']) => (svar ? (motpart && svar.forfatter?.id !== meg.id ? motpart : sitatnavn(svar, meg.id)) : null)
 
   return (
     <section className="gruppechat" aria-labelledby={overskrift}>
@@ -239,7 +310,7 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
           {tom ? (
             <p className="chatlogg__tom">Ingen meldinger ennå.{kanSkrive && ' Skriv den første.'}</p>
           ) : (
-            <ol className="chatlogg__liste">
+            <ol className="chatlogg__liste" {...radvalg.listeprops}>
               {meldinger.map((melding, i) => {
                 const forrige = meldinger[i - 1]
                 const nyDag = !forrige || dagsnokkel(forrige.skrevet_kl) !== dagsnokkel(melding.skrevet_kl)
@@ -259,12 +330,17 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
                     <Gruppechatmelding
                       melding={melding}
                       navn={navn(melding)}
+                      sitatnavn={sitat(melding.svar_til)}
                       sammen={!nyDag && !nyeHer && henger(forrige, melding)}
                       laast={!aktiv}
                       bildelenke={melding.forfatter?.avatar_path ? (lenker.get(melding.forfatter.avatar_path) ?? null) : null}
                       grenser={chat.grenser}
-                      onEndre={chat.endre}
-                      onSlett={chat.slett}
+                      reaksjonsvalg={REAKSJONER}
+                      aktiv={radvalg.aktiv(melding.id)}
+                      valgt={radvalg.valgt === melding.id}
+                      itab={radvalg.valgt ? radvalg.valgt === melding.id : melding.id === sisteId}
+                      uthevet={uthevet === melding.nr}
+                      handlinger={handlinger}
                       motpart={motpart}
                     />
                   </Fragment>
@@ -275,6 +351,7 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
                   key={v.klient_id}
                   ventende={v}
                   sammen={i > 0 || meldinger.at(-1)?.egen === true}
+                  sitatnavn={sitat(v.svar_til)}
                   onProvIgjen={chat.provIgjen}
                   onForkast={chat.forkast}
                 />
@@ -296,9 +373,12 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
           gruppe={gruppe.id}
           gruppenavn={gruppe.navn}
           grenser={chat.grenser}
+          svar={svarTil ? { til: svarTil, navn: sitat(svarTil) ?? '' } : null}
+          onAvbrytSvar={() => setSvarTil(null)}
           onSend={(tekst) => {
             tilBunns.current = true
-            chat.send(tekst)
+            chat.send(tekst, svarTil)
+            setSvarTil(null)
             felt.current?.focus()
           }}
         />

@@ -11,7 +11,7 @@
 import { IngenTilgang } from '../../gruppechat/kall'
 import type { Chatavhengigheter } from '../../gruppechat/kontroller'
 import type { Chatendringer, Chatside, Gruppemelding } from '../../gruppechat/modell'
-import { GRUPPECHAT_GRENSER } from '../../gruppechat/modell'
+import { GRUPPECHAT_GRENSER, REAKSJONER } from '../../gruppechat/modell'
 import type { Dorklokkevalg, Kanalstatus } from '../../gruppechat/dorklokke'
 import { TESTPERSONER } from './testchat'
 
@@ -25,6 +25,9 @@ interface Rad {
   skrevet_kl: string
   redigert_kl: string | null
   slettet: null | { av: 'forfatter' | 'moderator'; kl: string }
+  svar_til: string | null
+  /** Hvem som har gitt hver reaksjon, i rekkefølgen de kom. */
+  reaksjoner: Map<string, string[]>
 }
 
 export interface Falskkanal {
@@ -87,11 +90,33 @@ export class Falskchatserver {
       egen,
       kan_endre: egen && !rad.slettet,
       kan_slette: egen && !rad.slettet,
+      kan_reagere: !rad.slettet,
+      svar_til: (() => {
+        const o = rad.slettet ? undefined : this.rader.find((r) => r.id === rad.svar_til)
+        if (!o) return null
+        const f = PERSONER.find((p) => p.id === o.forfatter)
+        return {
+          id: o.id,
+          nr: o.nr,
+          skrevet_kl: o.skrevet_kl,
+          forfatter: f ? { id: f.id, first_name: f.first_name, last_name: f.last_name } : null,
+          tekst: o.slettet ? null : (o.tekst ?? '').slice(0, 140),
+          slettet: o.slettet !== null,
+        }
+      })(),
+      reaksjoner: rad.slettet
+        ? []
+        : REAKSJONER.flatMap((emoji) => {
+            const hvem = rad.reaksjoner.get(emoji) ?? []
+            if (hvem.length === 0) return []
+            const andre = hvem.filter((h) => h !== bruker).map((h) => PERSONER.find((p) => p.id === h)?.first_name ?? h)
+            return [{ emoji, antall: hvem.length, min: hvem.includes(bruker), hvem: andre }]
+          }),
     }
   }
 
   /** En melding skrevet direkte på serveren, som av en annen nettleser. */
-  skriv(bruker: string, tekst: string, klientId = `k-${++this.lopenr}`): Gruppemelding {
+  skriv(bruker: string, tekst: string, klientId = `k-${++this.lopenr}`, svarTil: string | null = null): Gruppemelding {
     const finnes = this.rader.find((r) => r.forfatter === bruker && r.klient_id === klientId)
     if (finnes) return this.vis(finnes, bruker)
     this.sisteEndring += 1
@@ -106,6 +131,8 @@ export class Falskchatserver {
       skrevet_kl: new Date(Date.UTC(2026, 10, 17, 8, 0, nr)).toISOString(),
       redigert_kl: null,
       slettet: null,
+      svar_til: this.rader.some((r) => r.id === svarTil && !r.slettet) ? svarTil : null,
+      reaksjoner: new Map(),
     }
     this.rader.push(rad)
     this.ring()
@@ -130,6 +157,18 @@ export class Falskchatserver {
       this.ring()
     }
     return this.vis(rad, bruker ?? rad.forfatter)
+  }
+
+  /** Gir eller tar bort reaksjonen, som `reager_gruppemelding`. */
+  reager(id: string, emoji: string, bruker: string): Gruppemelding {
+    const rad = this.rader.find((r) => r.id === id)
+    if (!rad || rad.slettet) throw new Error('Meldingen finnes ikke.')
+    const hvem = rad.reaksjoner.get(emoji) ?? []
+    rad.reaksjoner.set(emoji, hvem.includes(bruker) ? hvem.filter((h) => h !== bruker) : [...hvem, bruker])
+    this.sisteEndring += 1
+    rad.endring = this.sisteEndring
+    this.ring()
+    return this.vis(rad, bruker)
   }
 
   /** Det en bruker ville sett om hen hentet alt på nytt. */
@@ -172,11 +211,11 @@ export class Falskchatserver {
           flere,
         }
       },
-      sendGruppemelding: async (_gruppe, klientId, tekst) => {
+      sendGruppemelding: async (_gruppe, klientId, tekst, svarTil) => {
         this.tell('sendGruppemelding')
         await Promise.resolve()
         this.krevTilgang(bruker)
-        const melding = this.skriv(bruker, tekst, klientId)
+        const melding = this.skriv(bruker, tekst, klientId, svarTil)
         if (this.mistNesteSvar) {
           this.mistNesteSvar = false
           throw new Error('Kunne ikke nå serveren.')
@@ -194,6 +233,12 @@ export class Falskchatserver {
         await Promise.resolve()
         this.krevTilgang(bruker)
         return this.slett(melding, 'forfatter', bruker)
+      },
+      reagerGruppemelding: async (melding, emoji) => {
+        this.tell('reagerGruppemelding')
+        await Promise.resolve()
+        this.krevTilgang(bruker)
+        return this.reager(melding, emoji, bruker)
       },
       merkGruppechatLest: async (_gruppe, tilNr) => {
         this.tell('merkGruppechatLest')

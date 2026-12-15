@@ -138,6 +138,10 @@
   --boble-spiss: calc(var(--runding-merke) / 2);
   --boble-flate: var(--flate-hevet);
   --boble-kant: var(--linje);
+  /* Flaten under raden handlingsmenyen står ved. */
+  --chat-rad-flate: color-mix(in oklab, var(--flate-hevet) 50%, transparent);
+
+  position: relative;
   display: grid;
   grid-template-columns: var(--chat-bilde) minmax(0, 1fr);
   grid-template-areas: 'bilde innhold';
@@ -146,6 +150,21 @@
   padding: var(--rom-1) var(--rom-2);
   border-radius: var(--runding-underkort);
   scroll-margin-block: var(--rom-6);
+  transition: background-color var(--fart-rask) var(--kurve);
+}
+
+.chatmelding[data-aktiv] {
+  background: var(--chat-rad-flate);
+}
+
+/* Meldingen et sitat viste til (meldingshandlinger.css). */
+.chatmelding[data-uthevet] {
+  animation: melding-uthevet 1.8s var(--kurve);
+}
+
+/* Handlingsmenyen står på siden der det er luft: over enden av raden for andres meldinger, over starten for egne. */
+.chatmelding[data-egen] > .meldingshandlinger {
+  inset-inline: var(--rom-3) auto;
 }
 
 .chatmelding[data-egen] {
@@ -182,7 +201,7 @@
 }
 
 /* Endringsfeltet, bekreftelsen og feilene bruker hele bredden. */
-.chatmelding__innhold > :not(.chatmelding__hode, .chatmelding__rad, .chatmelding__sender) {
+.chatmelding__innhold > :is(.chatendring, .tilgangsbekreftelse, .skjemafeil, .chatmelding__feilet) {
   align-self: stretch;
 }
 
@@ -216,20 +235,8 @@
   color: var(--blekk-dempet);
 }
 
-/* Boblen og menyen ved siden av den, på innsiden mot midten av lista. */
-.chatmelding__rad {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--rom-1);
-  max-width: min(40rem, 88%);
-  min-width: 0;
-}
-
-.chatmelding[data-egen] .chatmelding__rad {
-  flex-direction: row-reverse;
-}
-
 .chatmelding__boble {
+  max-width: min(40rem, 88%);
   min-width: 0;
   margin: 0;
   padding: var(--rom-2) var(--rom-4);
@@ -246,10 +253,6 @@
 .chatmelding[data-egen]:not([data-sammen]) .chatmelding__boble {
   border-start-start-radius: var(--boble-runding);
   border-start-end-radius: var(--boble-spiss);
-}
-
-.chatmelding__meny {
-  flex: none;
 }
 
 .chatmelding__tekst {
@@ -349,7 +352,7 @@
     padding-inline: var(--rom-1);
   }
 
-  .chatmelding__rad {
+  .chatmelding__boble {
     max-width: 92%;
   }
 }

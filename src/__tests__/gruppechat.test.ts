@@ -560,3 +560,121 @@ describe('lagringstiden', () => {
     })
   })
 })
+
+describe('reaksjoner og svar (#976)', () => {
+  const reager = async (person: Person, melding: string, emoji: string) =>
+    lesGruppemelding(await verdi(person, 'select public.reager_gruppemelding($1, $2)', [melding, emoji]))!
+  const svar = async (person: Person, gruppe: string, tekst: string, svarTil: string | null) =>
+    lesGruppemelding(await verdi(person, 'select public.send_gruppemelding($1, $2, $3, $4)', [gruppe, nyKlientId(), tekst, svarTil]))!
+
+  it('gir og tar bort en reaksjon, med navnene på de andre, uten å endre løpenummeret eller de uleste', async () => {
+    const melding = await send('vanligA', agruppe, 'Syntetisk: møtet er flyttet')
+    const for_ = await les('vanligA', agruppe)
+    const ulesteFor = await uleste('adminA', agruppe)
+    expect(melding).toMatchObject({ kan_reagere: true, reaksjoner: [], svar_til: null })
+
+    expect((await reager('dobbeltAB', melding.id, '👍')).reaksjoner).toEqual([{ emoji: '👍', antall: 1, min: true, hvem: [] }])
+    await reager('adminA', melding.id, '👍')
+    await reager('adminA', melding.id, '🎉')
+    const hosForfatter = (await les('vanligA', agruppe)).meldinger[0]!
+    expect(hosForfatter.reaksjoner.map((r) => [r.emoji, r.antall, r.min, r.hvem.length])).toEqual([
+      ['👍', 2, false, 2],
+      ['🎉', 1, false, 1],
+    ])
+    // Et trykk til tar den bort igjen.
+    expect((await reager('adminA', melding.id, '🎉')).reaksjoner.map((r) => r.emoji)).toEqual(['👍'])
+
+    const etter = await les('vanligA', agruppe)
+    expect(etter.siste_endring).toBeGreaterThan(for_.siste_endring)
+    expect(etter.meldinger.map((m) => m.nr)).toEqual([1])
+    expect(await uleste('adminA', agruppe)).toBe(ulesteFor)
+    // Endringen når åpne klienter som en endring av meldingen.
+    expect((await endringer('vanligA', agruppe, for_.siste_endring)).meldinger.map((m) => m.id)).toEqual([melding.id])
+  })
+
+  it('godtar bare det faste utvalget, og bare for dem som kan skrive i gruppen', async () => {
+    const melding = await send('vanligA', agruppe)
+    expect(await feil(() => reager('vanligA', melding.id, '🤡'))).toEqual({ kode: '22023', melding: 'Reaksjonen kan ikke brukes.' })
+    expect(await feil(() => reager('vanligA', melding.id, ''))).toEqual({ kode: '22023', melding: 'Reaksjonen kan ikke brukes.' })
+    for (const p of ['vanligB', 'redaktorRessursA', 'adminB'] as const) {
+      expect(await feil(() => reager(p, melding.id, '👍')), p).toEqual({ kode: '42501', melding: MELDINGSAVSLAG })
+    }
+    expect(await rader('select * from public.gruppereaksjoner')).toEqual([])
+
+    await verdi('adminA', 'select public.arkiver_gruppe($1, true)', [agruppe])
+    const arkivert = { kode: '55000', melding: 'Gruppen er arkivert. Det kan ikke skrives noe i chatten.' }
+    expect(await feil(() => reager('systemarkitekt', melding.id, '👍'))).toEqual(arkivert)
+    expect((await les('systemarkitekt', agruppe)).meldinger[0]).toMatchObject({ kan_reagere: false })
+  })
+
+  it('fjerner reaksjonene når meldingen slettes, og tar ingen nye på en slettet melding', async () => {
+    const melding = await send('vanligA', agruppe)
+    await reager('adminA', melding.id, '❤️')
+    const slettet = await slett('dobbeltAB', melding.id)
+    expect(slettet).toMatchObject({ kan_reagere: false, reaksjoner: [] })
+    expect(await rader('select * from public.gruppereaksjoner')).toEqual([])
+    expect(await feil(() => reager('adminA', melding.id, '❤️'))).toEqual({ kode: '55000', melding: 'Meldingen er slettet.' })
+  })
+
+  it('viser sitatet slik originalen er nå, og gir svarene ny endring når den endres eller slettes', async () => {
+    const original = await send('vanligA', agruppe, 'Syntetisk: hvem kommer på fredag?')
+    const svaret = await svar('adminA', agruppe, 'Jeg kommer', original.id)
+    expect(svaret.svar_til).toEqual({
+      id: original.id,
+      nr: original.nr,
+      forfatter: { id: id('vanligA'), first_name: original.forfatter!.first_name, last_name: original.forfatter!.last_name },
+      skrevet_kl: original.skrevet_kl,
+      tekst: 'Syntetisk: hvem kommer på fredag?',
+      slettet: false,
+    })
+
+    const sist = (await les('vanligA', agruppe)).siste_endring
+    await endre('vanligA', original.id, 'Syntetisk: hvem kommer på lørdag?')
+    const etterEndring = await endringer('dobbeltAB', agruppe, sist)
+    expect(etterEndring.meldinger.find((m) => m.id === svaret.id)?.svar_til?.tekst).toBe('Syntetisk: hvem kommer på lørdag?')
+
+    await slett('vanligA', original.id)
+    const etterSletting = await endringer('dobbeltAB', agruppe, etterEndring.siste_endring)
+    expect(etterSletting.meldinger.find((m) => m.id === svaret.id)?.svar_til).toMatchObject({ slettet: true, tekst: null })
+  })
+
+  it('gir originalen og hvert svar sitt eget endringsnummer, så en side som slutter midt i dem, ikke hopper over noe', async () => {
+    const original = await send('vanligA', agruppe, 'Syntetisk: hvem tar vakta?')
+    const svarene = []
+    for (const tekst of ['Jeg', 'Kanskje jeg', 'Ikke jeg']) svarene.push(await svar('adminA', agruppe, tekst, original.id))
+    const sist = (await les('vanligA', agruppe)).siste_endring
+    await slett('vanligA', original.id)
+    // Sidene er to rader store: originalen og de tre svarene går over to sider.
+    const sett = new Map<string, number>()
+    let etter = sist
+    for (let side = 0; side < 5; side++) {
+      const e = await endringer('dobbeltAB', agruppe, etter, 2)
+      for (const m of e.meldinger) sett.set(m.id, m.endring)
+      etter = e.siste_endring
+      if (!e.flere) break
+    }
+    expect([...sett.keys()].sort()).toEqual([original.id, ...svarene.map((m) => m.id)].sort())
+    expect(new Set(sett.values()).size).toBe(4)
+  })
+
+  it('knytter bare svar til en levende melding i samme gruppe', async () => {
+    const iTverr = await send('vanligA', tverrgruppe, 'Syntetisk: i den andre gruppen')
+    const slettet = await send('vanligA', agruppe, 'Syntetisk: borte')
+    await slett('vanligA', slettet.id)
+    expect((await svar('vanligA', agruppe, 'Svar på feil sted', iTverr.id)).svar_til).toBeNull()
+    expect((await svar('vanligA', agruppe, 'Svar på slettet', slettet.id)).svar_til).toBeNull()
+    expect((await svar('vanligA', agruppe, 'Svar på ingenting', INGEN)).svar_til).toBeNull()
+    expect(await rader('select count(*)::int as n from public.gruppemeldinger where svar_til is not null')).toEqual([{ n: 0 }])
+  })
+
+  it('lar svaret stå uten sitat når originalen går ut av lagringstiden, og reaksjonene går med den', async () => {
+    const original = await send('vanligA', agruppe, 'Syntetisk: gammel')
+    await reager('adminA', original.id, '👍')
+    const svaret = await svar('adminA', agruppe, 'Syntetisk: nytt svar', original.id)
+    await db.query(`update public.gruppemeldinger set skrevet_kl = now() - interval '12 months 1 day' where id = $1`, [original.id])
+    expect((await les('vanligA', agruppe)).meldinger.map((m) => [m.id, m.svar_til])).toEqual([[svaret.id, null]])
+    await rader(RYDD_SQL)
+    expect(await rader('select svar_til from public.gruppemeldinger')).toEqual([{ svar_til: null }])
+    expect(await rader('select * from public.gruppereaksjoner')).toEqual([])
+  })
+})

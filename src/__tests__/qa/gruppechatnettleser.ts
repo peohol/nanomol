@@ -97,6 +97,8 @@ function krev(betingelse: unknown, hva: string): asserts betingelse {
 
 const logglinjer = (side: Side): Promise<string[]> =>
   side.$$eval('[role=log] .chatmelding .chatmelding__tekst', (el: Element[]) => el.map((e) => (e.firstChild?.textContent ?? '').trim()))
+/** Raden med meldingen som har nøyaktig denne teksten (ikke et svar som siterer den). */
+const meldingen = (side: Side, tekst: string) => side.locator('.chatmelding', { has: side.locator('.chatmelding__tekst', { hasText: new RegExp(`^${tekst}`) }) })
 const skrivefelt = (side: Side, gruppenavn: string) => side.getByLabel(`Melding til ${gruppenavn}`, { exact: true })
 
 async function innen(ms: number, hva: string, sjekk: () => Promise<boolean>): Promise<number> {
@@ -194,6 +196,36 @@ try {
     return `Ada → Bo ${tid} ms, Bo → Ada ${tilbake} ms`
   })
 
+  await punkt('N11', 'reaksjoner og svar i sanntid (#976)', begge, async () => {
+    krev((await ada.locator('.meldingshandlinger').count()) === 0, 'ingen fast meny ved meldingene')
+    krev((await ada.locator('.chatmelding button[aria-label^="Handlinger"]').count()) === 0, 'ingen «…»-knapp ved meldingene')
+    const bos = ada.locator('.chatmelding', { hasText: 'Syntetisk svar fra Bo' })
+    await bos.locator('.chatmelding__boble').hover()
+    const meny = bos.locator('.meldingshandlinger')
+    await meny.waitFor({ timeout: 5_000 })
+    if (skjermbilder) await ada.screenshot({ path: join(skjermbilder, 'N11-meny-pc.png') })
+    await meny.getByRole('button', { name: 'Reager med 👍' }).click()
+    const hosBo = bo.locator('.chatmelding', { hasText: 'Syntetisk svar fra Bo' }).locator('.reaksjon', { hasText: '👍' })
+    const tid = await innen(10_000, 'reaksjonen hos Bo uten omlasting', async () => (await hosBo.count()) === 1)
+    krev((await hosBo.getAttribute('aria-label'))?.includes('Ada'), 'Bo ser at det var Ada som reagerte')
+
+    const adas = meldingen(bo, 'Syntetisk hei fra Ada')
+    await adas.locator('.chatmelding__boble').hover()
+    await adas.locator('.meldingshandlinger').getByRole('button', { name: 'Svar' }).click()
+    const felt = bo.getByLabel('Svar til Ada', { exact: true })
+    await felt.waitFor({ timeout: 5_000 })
+    krev(await felt.evaluate((el: HTMLElement) => el === document.activeElement), 'fokus i skrivefeltet når svaret begynner')
+    await felt.fill('Syntetisk N11 svar til Ada')
+    await felt.press('Enter')
+    const svaret = ada.locator('.chatmelding', { hasText: 'Syntetisk N11 svar til Ada' })
+    await innen(10_000, 'svaret med sitatet hos Ada', async () => (await svaret.locator('.svarhenvisning').count()) === 1)
+    krev((await svaret.locator('.svarhenvisning__tekst').innerText()).includes('Syntetisk hei fra Ada'), 'sitatet viser originalen')
+    krev((await skrivefelt(bo, navn).count()) === 1, 'skrivefeltet er vanlig igjen etter sendingen')
+    await svaret.locator('.svarhenvisning').click()
+    await innen(3_000, 'originalen utheves', async () => (await meldingen(ada, 'Syntetisk hei fra Ada').getAttribute('data-uthevet')) !== null)
+    return `reaksjonen hos Bo etter ${tid} ms`
+  })
+
   await punkt('N6', 'hele flyten med tastatur', begge, async () => {
     const felt = skrivefelt(ada, navn)
     await felt.focus()
@@ -204,18 +236,24 @@ try {
     await innen(10_000, 'flerlinjemeldingen hos Bo', async () => (await logglinjer(bo)).some((t) => t === 'Syntetisk linje 1\nSyntetisk linje 2'))
     krev(await felt.evaluate((el: HTMLElement) => el === document.activeElement), 'fokus står i skrivefeltet etter sending')
     krev((await felt.inputValue()) === '', 'skrivefeltet er tømt')
-    // Menyen på en egen melding nås med tastaturet: Shift+Tab fra feltet går bakover gjennom lista.
-    let navnet = ''
-    for (let i = 0; i < 40 && !navnet.startsWith('Handlinger for meldingen din'); i++) {
+    // Meldingene nås med tastaturet: Shift+Tab fra feltet går til den siste, og handlingsmenyen står ved den.
+    const fokusert = () => ada.evaluate(() => ({ melding: document.activeElement?.hasAttribute('data-melding') ?? false, navn: document.activeElement?.getAttribute('aria-label') ?? '' }))
+    let her = await fokusert()
+    for (let i = 0; i < 10 && !her.melding; i++) {
       await ada.keyboard.press('Shift+Tab')
-      navnet = await ada.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')
+      her = await fokusert()
     }
-    krev(navnet.startsWith('Handlinger for meldingen din'), 'menyknappen på en egen melding nås med Shift+Tab')
+    krev(her.melding, 'den siste meldingen nås med Shift+Tab')
+    await ada.locator('[data-melding]:focus .meldingshandlinger').waitFor({ timeout: 5_000 })
+    for (let i = 0; i < 15 && her.navn !== 'Endre'; i++) {
+      await ada.keyboard.press('Tab')
+      her = await fokusert()
+    }
+    krev(her.navn === 'Endre', '«Endre» i handlingsmenyen nås med Tab')
     await ada.keyboard.press('Enter')
-    await ada.getByRole('menuitem', { name: /Endre/ }).or(ada.getByRole('button', { name: /^Endre/ })).first().waitFor({ timeout: 5_000 })
+    await ada.getByRole('textbox', { name: 'Meldingen' }).waitFor({ timeout: 5_000 })
     await ada.keyboard.press('Escape')
-    const fokus: string = await ada.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName ?? '')
-    krev(fokus.startsWith('Handlinger for meldingen din'), `fokus tilbake på menyknappen etter Escape (står på «${fokus}»)`)
+    await innen(5_000, 'fokus tilbake på meldingen etter Escape', async () => (await fokusert()).melding)
   })
 
   await punkt('N9', 'tekst med et syntetisk fødselsnummer', begge, async () => {
@@ -303,6 +341,16 @@ try {
     await mobil.getByRole('button', { name: 'Send', exact: true }).tap()
     await innen(10_000, 'mobilmeldingen hos Ada', async () => (await logglinjer(ada)).some((t) => t.startsWith('Syntetisk mobil linje 1')))
     if (skjermbilder) await mobil.screenshot({ path: join(skjermbilder, 'N7-mobil.png') })
+    // Handlingsmenyen kommer ved et trykk på meldingen og går bort ved et trykk til (#976).
+    const melding = meldingen(mobil, 'Syntetisk hei fra Ada')
+    await melding.locator('.chatmelding__boble').tap()
+    const meny = melding.locator('.meldingshandlinger')
+    await meny.waitFor({ timeout: 5_000 })
+    if (skjermbilder) await mobil.screenshot({ path: join(skjermbilder, 'N7-mobil-meny.png') })
+    await meny.getByRole('button', { name: 'Reager med ❤️' }).tap()
+    await innen(10_000, 'reaksjonen fra mobilen hos Ada', async () => (await meldingen(ada, 'Syntetisk hei fra Ada').locator('.reaksjon', { hasText: '❤️' }).count()) === 1)
+    await melding.locator('.chatmelding__boble').tap()
+    await innen(3_000, 'et trykk til lukker menyen', async () => (await meny.count()) === 0)
   })
 
   await punkt('N3', 'Bo fjernes mens chatten står åpen', begge, async () => {

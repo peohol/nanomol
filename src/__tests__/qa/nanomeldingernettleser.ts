@@ -380,23 +380,23 @@ try {
 
   await k.punkt('NM7 reaksjoner: ett trykk gir, ett til tar bort, og alle ser dem med en gang', async () => {
     const hosAda = rad(ada, 'Jeg blir med!')
-    krev((await hosAda.locator('.nanohandlinger').count()) === 0, 'ingen fast rad med knapper ved meldingen')
+    krev((await hosAda.locator('.meldingshandlinger').count()) === 0, 'ingen fast rad med knapper ved meldingen')
     await hosAda.hover()
     await hosAda.getByRole('button', { name: 'Reager med 👍' }).click()
-    const brikke = hosAda.locator('.nanoreaksjon', { hasText: '👍' })
+    const brikke = hosAda.locator('.reaksjon', { hasText: '👍' })
     await innen(5_000, 'reaksjonen står ved meldingen', async () => (await brikke.getAttribute('aria-pressed')) === 'true')
-    const hosBo = rad(bo, 'Jeg blir med!').locator('.nanoreaksjon', { hasText: '👍' })
+    const hosBo = rad(bo, 'Jeg blir med!').locator('.reaksjon', { hasText: '👍' })
     const ulesteFor = (await api('bo').apne()).lokal!.uleste_antall
     await innen(10_000, 'Bo ser reaksjonen uten omlasting', async () => (await hosBo.count()) === 1)
     krev((await api('bo').apne()).lokal!.uleste_antall === ulesteFor, 'en reaksjon gjør ikke meldingen ulest')
     await hosBo.tap()
-    await innen(10_000, 'Ada ser at to har reagert', async () => (await brikke.locator('.nanoreaksjon__antall').innerText()) === '2')
+    await innen(10_000, 'Ada ser at to har reagert', async () => (await brikke.locator('.reaksjon__antall').innerText()) === '2')
     krev(((await brikke.getAttribute('aria-label')) ?? '').includes('Du og Bo Prøvesen'), `navnene på dem som har reagert (${await brikke.getAttribute('aria-label')})`)
     await brikke.hover()
     await innen(3_000, 'navnene vises når pekeren står over', async () => (await ada.locator('.tipsboble__innhold', { hasText: 'Du og Bo Prøvesen' }).count()) > 0)
     await k.bilde(ada, 'pc-reaksjoner')
     await brikke.click()
-    await innen(5_000, 'et trykk til tar bort reaksjonen', async () => (await brikke.getAttribute('aria-pressed')) === 'false' && (await brikke.locator('.nanoreaksjon__antall').innerText()) === '1')
+    await innen(5_000, 'et trykk til tar bort reaksjonen', async () => (await brikke.getAttribute('aria-pressed')) === 'false' && (await brikke.locator('.reaksjon__antall').innerText()) === '1')
   })
 
   let svaret = ''
@@ -404,7 +404,7 @@ try {
     const original = rad(ada, 'Noen som blir med ut og går')
     await original.hover()
     await original.getByRole('button', { name: 'Svar', exact: true }).click()
-    const over = nano(ada).locator('.nanoskriving__over')
+    const over = nano(ada).locator('.svarlinje')
     krev((await over.innerText()).includes('Kari') && (await over.innerText()).includes('Noen som blir med ut'), 'det står hva det svares på mens man skriver')
     await over.getByRole('button', { name: 'Avbryt svaret' }).click()
     krev((await over.count()) === 0, 'svaret kan avbrytes')
@@ -415,13 +415,13 @@ try {
     await k.bilde(ada, 'pc-svarer')
     await ada.keyboard.press('Enter')
     svaret = 'Syntetisk: jeg kommer også'
-    const sitatet = rad(ada, svaret).locator('.nanosvar')
+    const sitatet = rad(ada, svaret).locator('.svarhenvisning')
     await innen(10_000, 'svaret står i den vanlige strømmen med et lite sitat', async () => (await sitatet.count()) === 1)
     krev((await sitatet.innerText()).replace(/\s+/g, ' ').includes('Kari'), 'sitatet har navnet')
     await logg(ada).evaluate((el: HTMLElement) => el.scrollTo({ top: 0 }))
-    await rad(ada, svaret).locator('.nanosvar').click()
+    await rad(ada, svaret).locator('.svarhenvisning').click()
     await innen(5_000, 'et trykk på sitatet går til originalen og fremhever den', async () => (await original.getAttribute('data-uthevet')) !== null)
-    await innen(10_000, 'svaret med sitatet hos Bo', async () => (await rad(bo, svaret).locator('.nanosvar').count()) === 1)
+    await innen(10_000, 'svaret med sitatet hos Bo', async () => (await rad(bo, svaret).locator('.svarhenvisning').count()) === 1)
   })
 
   await k.punkt('NM9 endre gir «redigert» og nytt sitat; sletting tar meldingen og sitatet helt bort', async () => {
@@ -438,7 +438,7 @@ try {
     await ada.keyboard.press('Enter')
     const endret = `${svaret} etter møtet`
     await innen(10_000, 'Bo ser den endrede meldingen merket «redigert»', async () => (await rad(bo, endret).locator('.nanomelding__redigert').count()) === 1)
-    await innen(10_000, 'sitatet i svaret viser den nye teksten', async () => (await rad(ada, 'Syntetisk: fint, da blir vi fire').locator('.nanosvar__tekst').innerText()).includes('etter møtet'))
+    await innen(10_000, 'sitatet i svaret viser den nye teksten', async () => (await rad(ada, 'Syntetisk: fint, da blir vi fire').locator('.svarhenvisning__tekst').innerText()).includes('etter møtet'))
     krev((await felt(ada, KF).innerText()).trim() === '', 'feltet er tomt igjen etter endringen')
     await k.bilde(ada, 'pc-redigert')
     const min = rad(ada, endret)
@@ -447,7 +447,7 @@ try {
     await min.getByRole('group', { name: 'Slette meldingen?' }).getByRole('button', { name: 'Slett' }).click()
     await innen(10_000, 'meldingen er helt borte hos begge', async () => !(await tekster(ada)).includes(endret) && !(await tekster(bo)).includes(endret))
     for (const side of [ada, bo]) {
-      krev((await rad(side, 'Syntetisk: fint, da blir vi fire').locator('.nanosvar').count()) === 0, 'svaret står igjen uten sitat')
+      krev((await rad(side, 'Syntetisk: fint, da blir vi fire').locator('.svarhenvisning').count()) === 0, 'svaret står igjen uten sitat')
     }
     // Andres meldinger kan en vanlig bruker ikke fjerne.
     const andres = rad(ada, 'Syntetisk: fint, da blir vi fire')
@@ -575,14 +575,14 @@ try {
     krev(mal && mal.height >= 44 && mal.width >= 44, `sendeknappen er stor nok å trykke på (${Math.round(mal?.width ?? 0)} × ${Math.round(mal?.height ?? 0)} px)`)
     const melding = rad(bo, 'Noen som blir med ut og går')
     await melding.locator('.nanomelding__tekst').tap()
-    const handlinger = melding.locator('.nanohandlinger')
+    const handlinger = melding.locator('.meldingshandlinger')
     await innen(3_000, 'et trykk på meldingen viser handlingene', async () => (await handlinger.count()) === 1)
     const knapp = await handlinger.getByRole('button', { name: 'Reager med 🎉' }).boundingBox()
     krev(knapp && knapp.height >= 40 && knapp.width >= 40, `reaksjonsknappene er store nok (${Math.round(knapp?.width ?? 0)} × ${Math.round(knapp?.height ?? 0)} px)`)
     await panel(bo).screenshot({ path: process.env.QA_SKJERMBILDER ? `${process.env.QA_SKJERMBILDER}/mobil-handlinger.png` : undefined })
     await handlinger.getByRole('button', { name: 'Reager med 🎉' }).tap()
-    await innen(5_000, 'reaksjonen står ved meldingen', async () => (await melding.locator('.nanoreaksjon', { hasText: '🎉' }).count()) === 1)
-    await melding.locator('.nanoreaksjon', { hasText: '🎉' }).tap()
+    await innen(5_000, 'reaksjonen står ved meldingen', async () => (await melding.locator('.reaksjon', { hasText: '🎉' }).count()) === 1)
+    await melding.locator('.reaksjon', { hasText: '🎉' }).tap()
     // Hvem som har reagert, uten peker: et trykk på meldingen viser navnene.
     await rad(bo, 'Jeg blir med!').locator('.nanomelding__tekst').tap()
     krev(await utenSideveis(bo), 'handlingene gir ikke sideveis rulling')
@@ -642,7 +642,7 @@ try {
     const utgar = 'Er det noen som har erfaring med den nye metoden'
     const fantes = (await tekster(ada)).some((t) => t.startsWith(utgar))
     await innen(30_000, 'meldingen er borte uten omlasting', async () => !(await tekster(ada)).some((t) => t.startsWith(utgar)))
-    krev((await rad(ada, 'Vi satte den opp i forrige uke').locator('.nanosvar').count()) === 0, 'sitatet er borte fra svaret')
+    krev((await rad(ada, 'Vi satte den opp i forrige uke').locator('.svarhenvisning').count()) === 0, 'sitatet er borte fra svaret')
     return fantes ? 'meldingen sto der og forsvant da tiden var ute' : 'meldingen var utløpt da siden ble hentet'
   })
 

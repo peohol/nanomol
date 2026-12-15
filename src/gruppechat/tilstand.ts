@@ -96,12 +96,27 @@ export function medEldre(t: Meldingstilstand, side: Chatside): Meldingstilstand 
   return { ...medMeldinger(t, flettMeldinger(t.meldinger, side.meldinger)), flereEldre: side.flere_eldre }
 }
 
-/** Meldingene skrevet fra og med `frist`; uten frist alle. */
+/**
+ * Meldingene skrevet fra og med `frist`; uten frist alle. Et svar på en
+ * melding som har gått ut, står igjen uten sitat, som databasen gir det.
+ */
 function innenFristen(meldinger: Gruppemelding[], frist?: string): Gruppemelding[] {
   if (frist === undefined) return meldinger
   const grense = Date.parse(frist)
-  const igjen = meldinger.filter((m) => !(Date.parse(m.skrevet_kl) < grense))
-  return igjen.length === meldinger.length ? meldinger : igjen
+  const utgatt = (iso: string) => Date.parse(iso) < grense
+  let endret = false
+  const igjen = meldinger.flatMap((m) => {
+    if (utgatt(m.skrevet_kl)) {
+      endret = true
+      return []
+    }
+    if (m.svar_til && utgatt(m.svar_til.skrevet_kl)) {
+      endret = true
+      return [{ ...m, svar_til: null }]
+    }
+    return [m]
+  })
+  return endret ? igjen : meldinger
 }
 
 /** Endringene siden `sisteEndring`, uten meldingene som har passert lagringstiden (`frist`). */

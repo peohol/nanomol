@@ -13,6 +13,7 @@ import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { PASIENTREGEL } from '@delt/pasientopplysninger'
 import { DIREKTE_KONTROLL_SQL, DIREKTE_RYDD_SQL } from '../drift/gruppechatLagringstid'
+import { UTELATTE_TABELLER } from '../drift/sikkerhetskopi/manifest'
 import { lesChatendringer, lesChatside, lesGruppemelding, type Gruppemelding } from '../gruppechat/modell'
 import { lesChatvalg, lesDirektemottakere, lesDirektesamtaler } from '../direktemeldinger/modell'
 import { byggPersongalleri, fjernAlleMedlemskap, opprettMedlem, type Person, type Persongalleri } from './hjelp/persongalleri'
@@ -59,8 +60,8 @@ const send = async (p: Person, samtale = K, tekst = 'Hei', klientId = nyKlientId
   lesGruppemelding(await verdi(p, 'select public.send_direktemelding($1, $2, $3)', [samtale, klientId, tekst]))!
 const les = async (p: Person, samtale = K, forNr: number | null = null) =>
   lesChatside(await verdi(p, 'select public.les_direktesamtale($1, $2)', [samtale, forNr]))!
-const endringer = async (p: Person, samtale = K, etter = 0) =>
-  lesChatendringer(await verdi(p, 'select public.direktesamtale_endringer($1, $2)', [samtale, etter]))!
+const endringer = async (p: Person, samtale = K, etter = 0, antall = 200) =>
+  lesChatendringer(await verdi(p, 'select public.direktesamtale_endringer($1, $2, $3)', [samtale, etter, antall]))!
 const endre = async (p: Person, melding: string, tekst: string) =>
   lesGruppemelding(await verdi(p, 'select public.endre_direktemelding($1, $2)', [melding, tekst]))!
 const slett = async (p: Person, melding: string) => lesGruppemelding(await verdi(p, 'select public.slett_direktemelding($1)', [melding]))!
@@ -648,5 +649,83 @@ describe('takten og grensene (T24)', () => {
     expect(typeof (await aapne('vanligA', andre[10]!))).toBe('string')
     // En samtale som finnes, åpnes uansett.
     expect(await aapne('vanligA', andre[0]!)).toBe(aapnede[0])
+  })
+})
+
+describe('reaksjoner og svar (#976)', () => {
+  const reager = async (p: Person, melding: string, emoji: string) =>
+    lesGruppemelding(await verdi(p, 'select public.reager_direktemelding($1, $2)', [melding, emoji]))!
+  const svar = async (p: Person, tekst: string, svarTil: string | null, samtale = K) =>
+    lesGruppemelding(await verdi(p, 'select public.send_direktemelding($1, $2, $3, $4)', [samtale, nyKlientId(), tekst, svarTil]))!
+
+  it('gir og tar bort en reaksjon for de to, uten å endre rekkefølgen i samtalelista eller de uleste', async () => {
+    const m = await send('vanligA', K, 'Syntetisk: lunsj?')
+    const listeFor = await samtaler('vanligB')
+    expect((await reager('vanligB', m.id, '😂')).reaksjoner).toEqual([{ emoji: '😂', antall: 1, min: true, hvem: [] }])
+    const hosA = (await les('vanligA')).meldinger[0]!
+    expect(hosA.reaksjoner).toMatchObject([{ emoji: '😂', antall: 1, min: false }])
+    expect(hosA.reaksjoner[0]!.hvem).toHaveLength(1)
+    expect(await samtaler('vanligB')).toEqual(listeFor)
+    expect((await reager('vanligB', m.id, '😂')).reaksjoner).toEqual([])
+    expect(await feil(() => reager('vanligB', m.id, '🤡'))).toEqual({ kode: '22023', melding: 'Reaksjonen kan ikke brukes.' })
+  })
+
+  it('stenger reaksjonene for andre enn de to, under en blokkering og på en slettet melding', async () => {
+    const m = await send('vanligA', K, 'Syntetisk')
+    for (const p of ['dobbeltAB', 'systemarkitekt', 'adminA'] as const) expect(await feil(() => reager(p, m.id, '👍')), p).toEqual(MELDINGSAVSLAG)
+    await reager('vanligB', m.id, '👍')
+    await blokker('vanligB', 'vanligA')
+    expect(await feil(() => reager('vanligA', m.id, '❤️'))).toEqual(KAN_IKKE_MOTTA)
+    expect((await les('vanligA')).meldinger[0]).toMatchObject({ kan_reagere: false })
+    await opphev('vanligB', 'vanligA')
+    expect((await slett('vanligA', m.id)).reaksjoner).toEqual([])
+    expect(await rader('select * from public.direktereaksjoner')).toEqual([])
+    expect(await feil(() => reager('vanligB', m.id, '👍'))).toEqual({ kode: 'PT409', melding: 'Meldingen er slettet.' })
+  })
+
+  it('viser sitatet slik originalen er nå, og knytter bare svar til en levende melding i samme samtale', async () => {
+    const original = await send('vanligA', K, 'Syntetisk: klokka tolv?')
+    const svaret = await svar('vanligB', 'Passer fint', original.id)
+    expect(svaret.svar_til).toMatchObject({ id: original.id, nr: original.nr, tekst: 'Syntetisk: klokka tolv?', slettet: false })
+    const sist = (await les('vanligB')).siste_endring
+    await endre('vanligA', original.id, 'Syntetisk: klokka ett?')
+    const e = await endringer('vanligB', K, sist)
+    expect(e.meldinger.find((m) => m.id === svaret.id)?.svar_til?.tekst).toBe('Syntetisk: klokka ett?')
+    await slett('vanligB', original.id)
+    expect((await les('vanligA')).meldinger.find((m) => m.id === svaret.id)?.svar_til).toMatchObject({ slettet: true, tekst: null })
+
+    const annen = await aapne('vanligA', 'dobbeltAB')
+    const der = await send('vanligA', annen, 'Syntetisk: en annen samtale')
+    expect((await svar('vanligA', 'Feil sted', der.id)).svar_til).toBeNull()
+    expect((await svar('vanligA', 'Slettet', original.id)).svar_til).toBeNull()
+  })
+
+  it('gir originalen og hvert svar sitt eget endringsnummer, så en side som slutter midt i dem, ikke hopper over noe', async () => {
+    const original = await send('vanligA', K, 'Syntetisk: kino?')
+    const svarene = []
+    for (const tekst of ['Ja', 'Hvilken?', 'Kl. 19']) svarene.push(await svar('vanligB', tekst, original.id))
+    const sist = (await les('vanligA')).siste_endring
+    await verdi('vanligA', 'select public.slett_direktemelding($1)', [original.id])
+    const sett = new Map<string, number>()
+    let etter = sist
+    for (let side = 0; side < 5; side++) {
+      const e = await endringer('vanligB', K, etter, 2)
+      for (const m of e.meldinger) sett.set(m.id, m.endring)
+      etter = e.siste_endring
+      if (!e.flere) break
+    }
+    expect([...sett.keys()].sort()).toEqual([original.id, ...svarene.map((m) => m.id)].sort())
+    expect(new Set(sett.values()).size).toBe(4)
+  })
+
+  it('holder reaksjonene utenfor sikkerhetskopiene og lar dem gå med meldingen i lagringstiden', async () => {
+    const m = await send('vanligA', K, 'Syntetisk: gammel')
+    await reager('vanligB', m.id, '👍')
+    const svaret = await svar('vanligB', 'Syntetisk: svar', m.id)
+    await db.query(`update public.direktemeldinger set skrevet_kl = now() - interval '12 months 1 day' where id = $1`, [m.id])
+    await rader(DIREKTE_RYDD_SQL)
+    expect(await rader('select id, svar_til from public.direktemeldinger')).toEqual([{ id: svaret.id, svar_til: null }])
+    expect(await rader('select * from public.direktereaksjoner')).toEqual([])
+    expect(Object.keys(UTELATTE_TABELLER)).toEqual(expect.arrayContaining(['public.direktemeldinger', 'public.direktereaksjoner']))
   })
 })

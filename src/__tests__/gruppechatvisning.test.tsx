@@ -56,6 +56,8 @@ vi.mock('../gruppechat/useGruppechat', () => krok)
 const { Gruppechat } = await import('../components/grupper/Gruppechat')
 const { meldOktskifte } = await import('../auth/oktskifte')
 const { Bevaringseier } = await import('../oppdatering/Bevaring')
+const { glemBildet, oppdaterOgTaVare } = await import('../oppdatering/bevaring')
+const { glemUtkastene } = await import('../components/grupper/Gruppechatskriving')
 const { Grupperside } = await import('../components/grupper/Grupperside')
 const { GruppekildeProvider } = await import('../grupper/kilde')
 const { INGEN_GRUPPER, lesGruppeoversikt } = await import('../grupper/modell')
@@ -234,7 +236,7 @@ describe('chatten', () => {
   it('viser «Sender …» mens en melding venter', () => {
     render(
       <Gruppechat
-        chat={lagTestchat({ ventende: [{ klient_id: 'k', tekst: 'På vei', sendt_kl: '2026-11-17T10:00:00Z', status: 'sender', feil: null }] })}
+        chat={lagTestchat({ ventende: [{ klient_id: 'k', tekst: 'På vei', sendt_kl: '2026-11-17T10:00:00Z', svar_til: null, status: 'sender', feil: null }] })}
         gruppe={GRUPPE}
       />,
     )
@@ -252,28 +254,41 @@ describe('chatten', () => {
   })
 })
 
-describe('endre og slette', () => {
-  const menyknapp = (nr: number) => {
-    const rad = logg().querySelector<HTMLElement>(`[data-nr="${nr}"]`)!
-    return within(rad).getByRole('button', { name: /^Handlinger for meldingen/ })
+describe('handlingsmenyen: endre og slette', () => {
+  const rad = (nr: number) => logg().querySelector<HTMLElement>(`[data-nr="${nr}"]`)!
+  /** Menyen ved meldingen, slik den står når pekeren er over raden. */
+  const meny = async (nr: number) => {
+    await userEvent.hover(within(rad(nr)).getByText(/./, { selector: '.chatmelding__boble' }))
+    return within(rad(nr)).getByRole('group', { name: /^Handlinger for meldingen/ })
   }
+
+  it('viser menyen bare der pekeren står, uten «…»-knapp', async () => {
+    render(<Prove />)
+    expect(logg().querySelector('.meldingshandlinger')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Handlinger/ })).toBeNull()
+    await meny(1)
+    expect(logg().querySelectorAll('.meldingshandlinger')).toHaveLength(1)
+    await userEvent.unhover(rad(1))
+    await waitFor(() => expect(logg().querySelector('.meldingshandlinger')).toBeNull())
+  })
 
   it('lar forfatteren endre en melding på stedet, med Enter, og avbryte med Escape', async () => {
     render(<Prove />)
-    // Melding 2 er den innloggedes egen; 1 og 3 er andres og har ingen meny for et vanlig medlem.
-    expect(logg().querySelector('[data-nr="1"] button:not(.profilutlos__knapp)')).toBeNull()
-    expect(logg().querySelector('[data-nr="3"] button:not(.profilutlos__knapp)')).toBeNull()
-    await userEvent.click(menyknapp(2))
-    await userEvent.click(screen.getByRole('button', { name: 'Endre' }))
+    // Andres meldinger kan et vanlig medlem bare reagere og svare på.
+    const andres = await meny(1)
+    expect(within(andres).queryByRole('button', { name: 'Endre' })).toBeNull()
+    expect(within(andres).queryByRole('button', { name: /^(Slett|Fjern)/ })).toBeNull()
+    expect(within(andres).getByRole('button', { name: 'Svar' })).toBeTruthy()
+
+    await userEvent.click(within(await meny(2)).getByRole('button', { name: 'Endre' }))
     const endring = screen.getByRole('textbox', { name: 'Meldingen' })
     expect(document.activeElement).toBe(endring)
     await userEvent.clear(endring)
     await userEvent.type(endring, 'Rettet{Enter}')
     await waitFor(() => expect(meldingstekster()[1]).toBe('Rettet (redigert)'))
-    await waitFor(() => expect(document.activeElement).toBe(menyknapp(2)))
+    await waitFor(() => expect(document.activeElement).toBe(rad(2)))
 
-    await userEvent.click(menyknapp(2))
-    await userEvent.click(screen.getByRole('button', { name: 'Endre' }))
+    await userEvent.click(within(await meny(2)).getByRole('button', { name: 'Endre' }))
     await userEvent.type(screen.getByRole('textbox', { name: 'Meldingen' }), ' mer{Escape}')
     expect(screen.queryByRole('textbox', { name: 'Meldingen' })).toBeNull()
     expect(meldingstekster()[1]).toBe('Rettet (redigert)')
@@ -281,32 +296,109 @@ describe('endre og slette', () => {
 
   it('sletter en egen melding etter bekreftelse, og viser at den er slettet', async () => {
     render(<Prove />)
-    await userEvent.click(menyknapp(2))
-    await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
+    await userEvent.click(within(await meny(2)).getByRole('button', { name: 'Slett' }))
     const bekreft = screen.getByRole('group', { name: 'Slette meldingen?' })
     expect(document.activeElement).toBe(within(bekreft).getByRole('button', { name: 'Avbryt' }))
     await userEvent.click(within(bekreft).getByRole('button', { name: 'Slett meldingen' }))
     await waitFor(() => expect(meldingstekster()[1]).toBe('Meldingen er slettet'))
     // En slettet melding har ingen handlinger.
-    expect(logg().querySelector('[data-nr="2"] button:not(.profilutlos__knapp)')).toBeNull()
+    await userEvent.hover(rad(2))
+    expect(rad(2).querySelector('.meldingshandlinger')).toBeNull()
   })
 
   it('lar en moderator fjerne andres meldinger, men ikke endre dem', async () => {
     render(<Prove valg={{ meldinger: syntetiskeMeldinger(3).map((m) => ({ ...m, kan_slette: true })), kanModerere: true }} />)
-    await userEvent.click(menyknapp(1))
-    expect(screen.queryByRole('button', { name: 'Endre' })).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: /^Fjern meldingen/ }))
+    const handlinger = await meny(1)
+    expect(within(handlinger).queryByRole('button', { name: 'Endre' })).toBeNull()
+    await userEvent.click(within(handlinger).getByRole('button', { name: /^Fjern meldingen/ }))
     await userEvent.click(within(screen.getByRole('group', { name: 'Fjerne meldingen fra Ola?' })).getByRole('button', { name: 'Fjern meldingen' }))
     await waitFor(() => expect(meldingstekster()[0]).toBe('Fjernet av en moderator'))
   })
 
-  it('lukker menyen med Escape og gir fokus tilbake til knappen', async () => {
+  it('viser ikke menyen for en «mus over» som nettleseren sender etter et trykk på berøringsskjermen', () => {
     render(<Prove />)
-    await userEvent.click(menyknapp(2))
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Endre' }))
+    const boble = rad(1).querySelector('.chatmelding__boble')!
+    // jsdom har ikke PointerEvent; egenskapene settes på en vanlig hendelse.
+    const send = (el: Element, type: string, egenskaper: Record<string, unknown>) =>
+      act(() => {
+        const hendelse = new MouseEvent(type, { bubbles: true })
+        for (const [navn, verdi] of Object.entries(egenskaper)) Object.defineProperty(hendelse, navn, { value: verdi })
+        el.dispatchEvent(hendelse)
+      })
+    send(document.body, 'pointerdown', { pointerType: 'touch' })
+    send(boble, 'pointerover', { pointerType: 'mouse', movementX: 0, movementY: 0 })
+    expect(logg().querySelector('.meldingshandlinger')).toBeNull()
+    // Når musen faktisk flyttes, gjelder den igjen.
+    send(boble, 'pointermove', { pointerType: 'mouse', movementX: 3, movementY: 0 })
+    expect(rad(1).querySelector('.meldingshandlinger')).not.toBeNull()
+  })
+
+  it('går mellom meldingene med piltastene, viser menyen ved den med fokus, og Escape går ett steg tilbake', async () => {
+    render(<Prove />)
+    rad(3).focus()
+    fireEvent.keyDown(rad(3), { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(rad(2))
+    // Fokus med tastaturet velger raden (jsdom kjenner ikke :focus-visible, så hendelsen sendes selv).
+    const ekte = Element.prototype.matches
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, s: string) {
+      return s === ':focus-visible' ? true : ekte.call(this, s)
+    })
+    fireEvent.focus(rad(2))
+    const endre = within(rad(2)).getByRole('button', { name: 'Endre' })
+    endre.focus()
+    fireEvent.keyDown(endre, { key: 'Escape' })
+    expect(document.activeElement).toBe(rad(2))
+    fireEvent.keyDown(rad(2), { key: 'Escape' })
+    expect(document.activeElement).toBe(felt())
+  })
+})
+
+describe('reaksjoner og svar (#976)', () => {
+  const rad = (nr: number) => logg().querySelector<HTMLElement>(`[data-nr="${nr}"]`)!
+  const meny = async (nr: number) => {
+    await userEvent.hover(within(rad(nr)).getByText(/./, { selector: '.chatmelding__boble' }))
+    return within(rad(nr)).getByRole('group', { name: /^Handlinger for meldingen/ })
+  }
+
+  it('gir og tar bort en reaksjon, og viser antallet under meldingen', async () => {
+    render(<Prove />)
+    expect(within(await meny(1)).getAllByRole('button', { name: /^Reager med / }).map((b) => b.textContent)).toEqual(['👍', '❤️', '😂', '😮', '😢', '🎉'])
+    await userEvent.click(within(await meny(1)).getByRole('button', { name: 'Reager med 👍' }))
+    const reaksjoner = await waitFor(() => within(rad(1)).getByRole('list', { name: 'Reaksjoner' }))
+    const brikke = within(reaksjoner).getByRole('button', { name: /^👍 1: Du\./ })
+    expect(brikke.getAttribute('aria-pressed')).toBe('true')
+    expect(within(await meny(1)).getByRole('button', { name: 'Ta bort 👍' }).getAttribute('aria-pressed')).toBe('true')
+    await userEvent.click(brikke)
+    await waitFor(() => expect(within(rad(1)).queryByRole('list', { name: 'Reaksjoner' })).toBeNull())
+  })
+
+  it('svarer på en melding med sitatet over, og Escape avbryter svaret', async () => {
+    const chat = styring()
+    render(<Prove styring={chat} />)
+    await userEvent.click(within(await meny(1)).getByRole('button', { name: 'Svar' }))
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Svar til Ola' }))
+    expect(screen.getByText('Svarer', { exact: false }).textContent).toContain('Ola')
     await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('button', { name: 'Endre' })).toBeNull()
-    expect(document.activeElement).toBe(menyknapp(2))
+    expect(screen.queryByText('Svarer', { exact: false })).toBeNull()
+    expect(felt()).toBeTruthy()
+
+    await userEvent.click(within(await meny(1)).getByRole('button', { name: 'Svar' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Svar til Ola' }), 'Enig{Enter}')
+    await waitFor(() => expect(meldingstekster().at(-1)).toBe('Enig'))
+    expect(screen.queryByText('Svarer', { exact: false })).toBeNull()
+    const svaret = [...logg().querySelectorAll<HTMLElement>('[data-nr]')].at(-1)!
+    const sitat = within(svaret).getByRole('button', { name: /^Svar til Ola/ })
+    expect(sitat.querySelector('.svarhenvisning__tekst')!.textContent).toBe(meldingstekster()[0])
+    await userEvent.click(sitat)
+    await waitFor(() => expect(rad(1).hasAttribute('data-uthevet')).toBe(true))
+  })
+
+  it('kan ikke reagere eller svare i en arkivert gruppe', async () => {
+    const meldinger = syntetiskeMeldinger(3).map((m) => ({ ...m, kan_slette: m.nr === 1 }))
+    render(<Prove arkivert valg={{ meldinger }} />)
+    const handlinger = await meny(1)
+    expect(within(handlinger).queryByRole('button', { name: /^Reager med / })).toBeNull()
+    expect(within(handlinger).queryByRole('button', { name: 'Svar' })).toBeNull()
   })
 })
 
@@ -379,10 +471,12 @@ describe('tilstandene', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.getByText('Gruppen er arkivert. Chatten kan leses, men ingen kan skrive i den.')).toBeTruthy()
     // Egne meldinger (2 og 5) kan ikke endres i en arkivert gruppe, selv om de ellers kunne.
-    expect(logg().querySelector('[data-nr="2"] button:not(.profilutlos__knapp)')).toBeNull()
-    await userEvent.click(within(logg().querySelector<HTMLElement>('[data-nr="1"]')!).getByRole('button', { name: /^Handlinger/ }))
-    expect(screen.queryByRole('button', { name: 'Endre' })).toBeNull()
-    expect(screen.getByRole('button', { name: /^Fjern meldingen/ })).toBeTruthy()
+    await userEvent.hover(logg().querySelector<HTMLElement>('[data-nr="2"] .chatmelding__boble')!)
+    expect(logg().querySelector('[data-nr="2"] .meldingshandlinger')).toBeNull()
+    await userEvent.hover(logg().querySelector<HTMLElement>('[data-nr="1"] .chatmelding__boble')!)
+    const handlinger = within(logg().querySelector<HTMLElement>('[data-nr="1"]')!).getByRole('group', { name: /^Handlinger/ })
+    expect(within(handlinger).queryByRole('button', { name: 'Endre' })).toBeNull()
+    expect(within(handlinger).getByRole('button', { name: /^Fjern meldingen/ })).toBeTruthy()
   })
 
   it('viser lasting, feil, frakobling og en tom chat', async () => {
@@ -436,6 +530,24 @@ describe('utkastene hører til den innloggede', () => {
     innlogget = B
     render(<SomInnlogget />)
     expect((felt() as HTMLTextAreaElement).value).toBe('')
+  })
+
+  it('beholder svaret og utkastet over en oppdatering av appen', async () => {
+    render(<SomInnlogget />)
+    const rad = logg().querySelector<HTMLElement>('[data-nr="1"]')!
+    await userEvent.hover(rad.querySelector<HTMLElement>('.chatmelding__boble')!)
+    await userEvent.click(within(rad).getByRole('button', { name: 'Svar' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Svar til Ola' }), 'Halvveis')
+    // «Oppdater nå»: bildet legges i fanen, appen tas ned, og den nye versjonen starter uten noe i minnet.
+    oppdaterOgTaVare(vi.fn())
+    cleanup()
+    glemBildet()
+    glemUtkastene(gruppen.id)
+    render(<SomInnlogget />)
+    expect((screen.getByRole('textbox', { name: 'Svar til Ola' }) as HTMLTextAreaElement).value).toBe('Halvveis')
+    expect(screen.getByText('Svarer', { exact: false }).textContent).toContain('Ola')
+    sessionStorage.clear()
+    glemBildet()
   })
 
   it('skiller utkastene etter kontoen også uten et meldt øktskifte', async () => {

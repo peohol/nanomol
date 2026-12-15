@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Profilkort } from '@delt/profil'
 import { useAvatarlenker } from '../../auth/avatarer'
 import { useProfil } from '../../auth/okt'
@@ -13,7 +13,9 @@ import type { Ikonnavn } from '../ikon/register'
 import { Nanomeldingsrad, Ventenderad, type Radhandlinger } from './Nanomeldingsrad'
 import { Nanoskriving, type Nanoskrivinghandtak } from './Nanoskriving'
 import { Nanolenkekilder } from './Nanotekst'
-import { eldsteUleste, hengerSammen, navnene, samtalenavn, sitatnavn, ulesteOver, ulestetekst, ulesteUnder, type Nanofane } from './nanovisning'
+import { eldsteUleste, hengerSammen, navnene, samtalenavn, ulesteOver, ulestetekst, ulesteUnder, type Nanofane } from './nanovisning'
+import { sitatnavn } from '../meldinger/meldingsvisning'
+import { useRadvalg } from '../meldinger/useRadvalg'
 import { useLesevakt } from './useLesevakt'
 
 /** Så nær bunnen (px) regnes lista som rullet helt ned, og følger nye meldinger. */
@@ -73,9 +75,12 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
   const [endrer, setEndrer] = useState<string | null>(null)
   const endres = endrer ? (meldinger.find((m) => m.id === endrer) ?? null) : null
 
-  /** Raden pekeren står over, og raden som er valgt med tastaturet eller et trykk. */
-  const [peker, setPeker] = useState<string | null>(null)
-  const [valgt, setValgt] = useState<string | null>(null)
+  /** Raden handlingsmenyen står ved: pekeren, tastaturet eller et trykk. */
+  const radvalg = useRadvalg(() => {
+    skriving.current?.fokus()
+    return true
+  })
+  const { valgt } = radvalg
   const [uthevet, setUthevet] = useState<number | null>(null)
   /** Lista står nederst (eller er så kort at den ikke ruller). */
   const [nederst, setNederst] = useState(true)
@@ -233,17 +238,6 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
     return () => clearTimeout(id)
   }, [uthevet])
 
-  // Et trykk et annet sted enn på den valgte raden slipper den.
-  useEffect(() => {
-    if (!valgt) return
-    const slipp = (event: Event) => {
-      const mal = event.target instanceof Element ? event.target.closest('[data-melding]') : null
-      if (mal?.getAttribute('data-melding') !== valgt) setValgt(null)
-    }
-    document.addEventListener('pointerdown', slipp, true)
-    return () => document.removeEventListener('pointerdown', slipp, true)
-  }, [valgt])
-
   // Meldingen som endres, er borte (slettet eller utløpt): endringen avbrytes.
   useEffect(() => {
     if (endrer && !endres) setEndrer(null)
@@ -313,53 +307,6 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
     }),
     [hoppTil, setUtkast],
   )
-  // Pekeren over en rad viser handlingene (bare mus: et trykk velger raden i stedet).
-  const paaPeker = (event: PointerEvent<HTMLOListElement>) => {
-    if (event.pointerType !== 'mouse') return
-    const id = (event.target as Element).closest('[data-melding]')?.getAttribute('data-melding') ?? null
-    setPeker((forrige) => (forrige === id ? forrige : id))
-  }
-  /** Et trykk på en melding (berøring) velger den, og et trykk til slipper den. Lenker og knapper virker som vanlig. */
-  const sistePeker = useRef('mouse')
-  const paaTrykk = (event: MouseEvent<HTMLOListElement>) => {
-    if (sistePeker.current === 'mouse') return
-    const mal = event.target as Element
-    if (mal.closest('a, button, input')) return
-    const id = mal.closest('[data-melding]')?.getAttribute('data-melding') ?? null
-    setValgt((forrige) => (forrige === id ? null : id))
-  }
-  const paaFokus = (event: FocusEvent<HTMLOListElement>) => {
-    // Bare tastaturet: et trykk velger raden selv (`paaTrykk`).
-    if (!event.target.matches(':focus-visible')) return
-    const id = event.target.closest('[data-melding]')?.getAttribute('data-melding') ?? null
-    if (id) setValgt(id)
-  }
-  /** Piltastene flytter mellom meldingene, og Escape går til skrivefeltet. */
-  const paaTast = (event: KeyboardEvent<HTMLOListElement>) => {
-    const her = (event.target as Element).closest<HTMLElement>('[data-melding]')
-    if (!her) return
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      setValgt(null)
-      if (event.target === her) skriving.current?.fokus()
-      else her.focus()
-      return
-    }
-    if (event.target !== her) return
-    const alle = [...(logg.current?.querySelectorAll<HTMLElement>('[data-melding]') ?? [])]
-    const i = alle.indexOf(her)
-    const neste =
-      event.key === 'ArrowUp' ? alle[i - 1]
-      : event.key === 'ArrowDown' ? alle[i + 1]
-      : event.key === 'Home' ? alle[0]
-      : event.key === 'End' ? alle.at(-1)
-      : undefined
-    if (!neste) return
-    event.preventDefault()
-    neste.focus()
-  }
-
   const over = ulesteOver(samtale, kanter.topp)
   const under = nederst ? 0 : ulesteUnder(samtale, kanter.bunn)
   const tom = meldinger.length === 0 && ventende.length === 0 && !samtale.flereEldre
@@ -392,12 +339,7 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
             ) : (
               <ol
                 className="nanologg__liste"
-                onPointerOver={paaPeker}
-                onPointerLeave={() => setPeker(null)}
-                onPointerDown={(e) => (sistePeker.current = e.pointerType)}
-                onClick={paaTrykk}
-                onFocus={paaFokus}
-                onKeyDown={paaTast}
+                {...radvalg.listeprops}
               >
                 {meldinger.map((melding, i) => {
                   const forrige = meldinger[i - 1]
@@ -423,7 +365,7 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
                         sammen={!nyDag && !nyeHer && hengerSammen(forrige, melding)}
                         bildelenke={bildelenke(melding.forfatter?.avatar_path)}
                         ulest={samtale.uleste.has(melding.nr)}
-                        aktiv={peker === melding.id || valgt === melding.id}
+                        aktiv={radvalg.aktiv(melding.id)}
                         valgt={valgt === melding.id}
                         itab={valgt ? valgt === melding.id : melding.id === sisteId}
                         uthevet={uthevet === melding.nr}

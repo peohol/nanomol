@@ -40,14 +40,17 @@ export function lagDirekteapi(supabase: () => Pick<SupabaseClient, 'rpc'>) {
     hentDirekteendringer: async (samtale: string, etter: number, antall = 200): Promise<Chatendringer> =>
       svar(lesChatendringer(await kall('direktesamtale_endringer', { samtale, etter, antall }))),
 
-    sendDirektemelding: async (samtale: string, klientId: string, tekst: string): Promise<Gruppemelding> =>
-      svar(lesGruppemelding(await kall('send_direktemelding', { samtale, klient_id: klientId, tekst }))),
+    sendDirektemelding: async (samtale: string, klientId: string, tekst: string, svarTil: string | null = null): Promise<Gruppemelding> =>
+      svar(lesGruppemelding(await kall('send_direktemelding', { samtale, klient_id: klientId, tekst, ...(svarTil ? { svar_til: svarTil } : {}) }))),
 
     endreDirektemelding: async (melding: string, tekst: string): Promise<Gruppemelding> =>
       svar(lesGruppemelding(await kall('endre_direktemelding', { melding, tekst }))),
 
     slettDirektemelding: async (melding: string): Promise<Gruppemelding> =>
       svar(lesGruppemelding(await kall('slett_direktemelding', { melding }))),
+
+    reagerDirektemelding: async (melding: string, emoji: string): Promise<Gruppemelding> =>
+      svar(lesGruppemelding(await kall('reager_direktemelding', { melding, emoji }))),
 
     merkDirektesamtaleLest: async (samtale: string, tilNr: number): Promise<void> => {
       await kall('merk_direktesamtale_lest', { samtale, til_nr: tilNr })

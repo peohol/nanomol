@@ -62,7 +62,8 @@ forsvinner også om den stoppes av tidsfristen på 85 minutter.
 
 ## Direktemeldingene, gruppechatten og sletting
 
-- **Meldingene i direktemeldingene** (`direktemeldinger`) er ikke med
+- **Meldingene i direktemeldingene** (`direktemeldinger`, og reaksjonene på
+  dem i `direktereaksjoner`, #976) er ikke med
   (Peders beslutning 3, 18.11.2026). Som vedtatt står resten: samtalene
   (`direktesamtaler`, hvem som har en samtale med hvem, uten tekst),
   lest-statusen (`direktesamtale_status`), valgene (`chatvalg`) og

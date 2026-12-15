@@ -1,16 +1,13 @@
 import { memo, useState } from 'react'
-import type { Nanomelding, Nanoreaksjon } from '../../nanomeldinger/modell'
+import type { Nanomelding } from '../../nanomeldinger/modell'
 import type { Nanoventende } from '../../nanomeldinger/tilstand'
 import { Button } from '../Button'
 import { heleTidspunktet, klokkeslett } from '../grupper/gruppechatvisning'
 import { Ikon } from '../ikon/Ikon'
-import type { Ikonnavn } from '../ikon/register'
-import { Ikonknapp } from '../Ikonknapp'
 import { Avatar } from '../konto/Avatar'
+import { Meldingshandlinger, Reaksjonsliste, Svarhenvisning, type Meldingshandling } from '../meldinger/Meldingshandlinger'
 import { Profilutlos } from '../profilkort/Profilkort'
-import { useTips } from '../Tips'
 import { Nanotekst } from './Nanotekst'
-import { reaksjonsnavn } from './nanovisning'
 
 const UVENTET = 'Noe gikk galt. Prøv igjen.'
 const feiltekst = (aarsak: unknown) => (aarsak instanceof Error && aarsak.message ? aarsak.message : UVENTET)
@@ -32,29 +29,6 @@ function Klokke({ iso }: { iso: string }) {
     <time className="nanomelding__tid" dateTime={iso} title={heleTidspunktet(iso)}>
       {klokkeslett(iso)}
     </time>
-  )
-}
-
-/** Én reaksjon under meldingen: tegnet og antallet. Et trykk gir eller tar bort den innloggedes egen. */
-function Reaksjonsbrikke({ reaksjon, onVeksle }: { reaksjon: Nanoreaksjon; onVeksle: () => void }) {
-  const hvem = reaksjonsnavn(reaksjon)
-  const tips = useTips(hvem, { skjermleser: false })
-  return (
-    <button
-      {...tips.props}
-      type="button"
-      className="nanoreaksjon"
-      aria-pressed={reaksjon.min}
-      aria-label={`${reaksjon.emoji} ${reaksjon.antall}: ${hvem}. ${reaksjon.min ? 'Ta bort reaksjonen din' : 'Reager med den samme'}`}
-      onClick={onVeksle}
-    >
-      <span className="nanoreaksjon__tegn" aria-hidden="true">
-        {reaksjon.emoji}
-      </span>
-      <span className="nanoreaksjon__antall" aria-hidden="true">
-        {reaksjon.antall}
-      </span>
-    </button>
   )
 }
 
@@ -167,16 +141,7 @@ export const Nanomeldingsrad = memo(function Nanomeldingsrad({
           </p>
         )}
 
-        {melding.svar_til && (
-          <button type="button" className="nanosvar" onClick={() => handlinger.hopp(melding.svar_til!.nr)}>
-            <span className="nanosvar__pil" aria-hidden="true">
-              ↪
-            </span>
-            <span className="kun-skjermleser">Svar til </span>
-            <span className="nanosvar__navn">{sitatnavn}</span>
-            <span className="nanosvar__tekst">{melding.svar_til.tekst}</span>
-          </button>
-        )}
+        {melding.svar_til && <Svarhenvisning navn={sitatnavn ?? ''} tekst={melding.svar_til.tekst} onHopp={() => handlinger.hopp(melding.svar_til!.nr)} />}
 
         <p className="nanomelding__tekst">
           <Nanotekst tekst={melding.tekst} format={melding.format} />
@@ -188,24 +153,7 @@ export const Nanomeldingsrad = memo(function Nanomeldingsrad({
           )}
         </p>
 
-        {melding.reaksjoner.length > 0 && (
-          <ul className="nanoreaksjoner" aria-label="Reaksjoner">
-            {melding.reaksjoner.map((r) => (
-              <li key={r.emoji}>
-                <Reaksjonsbrikke reaksjon={r} onVeksle={() => reager(r.emoji)} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {valgt && melding.reaksjoner.length > 0 && (
-          <ul className="nanomelding__hvem">
-            {melding.reaksjoner.map((r) => (
-              <li key={r.emoji}>
-                <span aria-hidden="true">{r.emoji}</span> {reaksjonsnavn(r)}
-              </li>
-            ))}
-          </ul>
-        )}
+        <Reaksjonsliste reaksjoner={melding.reaksjoner} valgt={valgt} kanReagere onVeksle={reager} />
 
         {sletter && (
           <div className="nanomelding__slett" role="group" aria-label="Slette meldingen?">
@@ -226,59 +174,23 @@ export const Nanomeldingsrad = memo(function Nanomeldingsrad({
       </div>
 
       {aktiv && !sletter && (
-        <div className="nanohandlinger" role="group" aria-label={melding.egen ? 'Handlinger for meldingen din' : `Handlinger for meldingen fra ${navn}`}>
-          <span className="nanohandlinger__tegnrad">
-            {reaksjonsvalg.map((emoji) => {
-              const min = melding.reaksjoner.some((r) => r.emoji === emoji && r.min)
-              return (
-                <button
-                  key={emoji}
-                  type="button"
-                  className="nanohandlinger__tegn"
-                  aria-pressed={min}
-                  aria-label={min ? `Ta bort ${emoji}` : `Reager med ${emoji}`}
-                  onClick={() => reager(emoji)}
-                >
-                  <span aria-hidden="true">{emoji}</span>
-                </button>
-              )
-            })}
-          </span>
-          <span className="nanohandlinger__skille" aria-hidden="true" />
-          <span className="nanohandlinger__valg">
-            <Handling ikon="reply" etikett="Svar" onClick={() => handlinger.svar(melding)} />
-            {handlinger.kanEndres(melding) && <Handling ikon="edit" etikett="Rediger" onClick={() => handlinger.endre(melding)} />}
-            {melding.kan_slette && <Handling ikon="trash" etikett={melding.egen ? 'Slett' : 'Fjern meldingen'} kort={melding.egen ? 'Slett' : 'Fjern'} onClick={() => setSletter(true)} />}
-          </span>
-        </div>
+        <Meldingshandlinger
+          etikett={melding.egen ? 'Handlinger for meldingen din' : `Handlinger for meldingen fra ${navn}`}
+          reaksjonsvalg={reaksjonsvalg}
+          reaksjoner={melding.reaksjoner}
+          onReager={reager}
+          handlinger={[
+            { ikon: 'reply', etikett: 'Svar', onClick: () => handlinger.svar(melding) },
+            ...(handlinger.kanEndres(melding) ? [{ ikon: 'edit', etikett: 'Rediger', onClick: () => handlinger.endre(melding) } satisfies Meldingshandling] : []),
+            ...(melding.kan_slette
+              ? [{ ikon: 'trash', etikett: melding.egen ? 'Slett' : 'Fjern meldingen', kort: melding.egen ? 'Slett' : 'Fjern', onClick: () => setSletter(true) } satisfies Meldingshandling]
+              : []),
+          ]}
+        />
       )}
     </li>
   )
 })
-
-/**
- * Én handling på en melding: bare ikonet (med tips) når pekeren er en mus, og
- * ikonet med navnet ved siden av på berøringsskjerm, der det ikke finnes tips.
- */
-function Handling({ ikon, etikett, kort = etikett, onClick }: { ikon: Ikonnavn; etikett: string; kort?: string; onClick: () => void }) {
-  return (
-    <Ikonknapp
-      ikon={ikon}
-      etikett={etikett}
-      variant="stille"
-      storrelse="liten"
-      onClick={onClick}
-      innhold={
-        <>
-          <Ikon navn={ikon} storrelse="ui" />
-          <span className="nanohandlinger__navn" aria-hidden="true">
-            {kort}
-          </span>
-        </>
-      }
-    />
-  )
-}
 
 /** En egen melding som er sendt herfra, men ikke bekreftet: den sendes, eller sendingen feilet. */
 export function Ventenderad({
