@@ -162,17 +162,10 @@
   animation: melding-uthevet 1.8s var(--kurve);
 }
 
-/* Handlingsmenyen står på siden der det er luft: over enden av raden for
-   andres meldinger, over starten for egne. Under meldingen (berøring) står
-   den ved boblen: ved starten for andres, ved enden for egne. */
+/* Handlingsmenyen flukter med boblen den peker på: med starten for andres
+   meldinger, med enden for egne. */
 .chatmelding[data-egen] > .meldingshandlinger {
-  --meny-justering: start;
-}
-
-@media (pointer: coarse), (max-width: 30em) {
-  .chatmelding[data-egen] > .meldingshandlinger {
-    --meny-justering: slutt;
-  }
+  --meny-justering: slutt;
 }
 
 .chatmelding[data-egen] {

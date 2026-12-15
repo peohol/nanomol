@@ -214,12 +214,12 @@ export const Gruppechatmelding = memo(function Gruppechatmelding({
             }}
           />
         ) : slettet ? (
-          <p className="chatmelding__boble chatmelding__slettet">
+          <p className="chatmelding__boble chatmelding__slettet" data-meldingstekst="">
             <Ikon navn="trash" storrelse="ui" />
             {slettettekst(melding, motpart)}
           </p>
         ) : (
-          <p className="chatmelding__boble chatmelding__tekst">
+          <p className="chatmelding__boble chatmelding__tekst" data-meldingstekst="">
             {melding.tekst}
             {melding.redigert_kl && (
               <span className="chatmelding__redigert" title={`Redigert ${heleTidspunktet(melding.redigert_kl)}`}>

@@ -210,7 +210,8 @@ export function lagAvslagsvakt(kjente: readonly string[] = ['P0002', '54000', '5
 
 /**
  * Handlingsmenyen ved meldingen står helt innenfor den delen av lista som
- * synes, og ingenting ligger over den (#990). Gir siden den står på.
+ * synes, ingenting ligger over den, og pilen peker på meldingsteksten
+ * (#990). Gir siden den står på.
  */
 export async function menyenSynes(melding: Side): Promise<string> {
   const svar: { feil: string; side: string } = await melding.evaluate((rad: HTMLElement) => {
@@ -237,6 +238,16 @@ export async function menyenSynes(melding: Side): Promise<string> {
       [m.left + m.width / 2, m.top + m.height / 2],
     ] as const) {
       if (!meny.contains(document.elementFromPoint(x, y))) return { feil: `noe ligger over menyen ved (${tall(x)}, ${tall(y)})`, side: '' }
+    }
+    // Pilen peker på meldingsteksten, som på en snakkeboble.
+    const tekst = rad.querySelector('[data-meldingstekst]')
+    const pil = Number.parseFloat(meny.style.getPropertyValue('--meny-pil'))
+    if (tekst) {
+      const omrade = document.createRange()
+      omrade.selectNodeContents(tekst)
+      const t = omrade.getBoundingClientRect()
+      const x = m.left + pil
+      if (!(x >= t.left && x <= t.right)) return { feil: `pilen (x ${tall(x)}) peker ikke på teksten (${tall(t.left)}–${tall(t.right)})`, side: '' }
     }
     return { feil: '', side: meny.dataset.side ?? '' }
   })

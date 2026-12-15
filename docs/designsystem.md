@@ -396,7 +396,9 @@ smalt panel, et dialogvindu), og det står aldri delvis utenfor vinduet.
   plasseres på samme måte, med raden som anker (`iListe`): den holder seg
   innenfor den delen av lista som synes, står på den andre siden av raden
   når det ikke er plass (over den nederste meldingen på mobil, under den
-  øverste på PC), og skjules mens raden er rullet helt ut.
+  øverste på PC), og skjules mens raden er rullet helt ut. Som en
+  snakkeboble flukter den med meldingsteksten (`data-meldingstekst`) og har
+  en pil som peker på den (`pil` i `useMenyplassering`, `--meny-pil`).
 - Begge løftes til nettleserens **øverste lag** mens de står åpne
   (`useOverlag`, Popover API med `popover="manual"`). Det er appens portal:
   elementet blir stående der det står i dokumentet, så tastaturrekkefølgen,

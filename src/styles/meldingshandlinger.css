@@ -7,10 +7,11 @@
  *
  * Menyen flyter i det øverste laget og plasseres ved raden den hører til
  * (`useMenyplassering`), innenfor den delen av lista som synes: på PC over
- * enden av raden, på berøringsskjerm og smale flater under meldingen. Er
- * det ikke plass der, står den på den andre siden. Stilarket gir siden og
- * justeringen (`--meny-side`, `--meny-justering`, `--meny-luft`,
- * `--meny-innrykk`), aldri `top` eller `left`.
+ * raden, på berøringsskjerm og smale flater under meldingen. Er det ikke
+ * plass der, står den på den andre siden. Som en snakkeboble har den en pil
+ * mot meldingsteksten (`--meny-pil`). Stilarket gir siden og justeringen
+ * (`--meny-side`, `--meny-justering`, `--meny-luft`), aldri `top` eller
+ * `left`.
  */
 
 /* Meldingen et sitat viste til, et øyeblikk i flatens farge etter hoppet. */
@@ -150,12 +151,12 @@
    fokus, og ved meldingen som er trykket på. */
 .meldingshandlinger {
   --melding-handling: 1.875rem;
-  /* Over enden av raden, så navnet og klokkeslettet ikke dekkes, og litt inn
-     over den, så pekeren når menyen uten å gå over en annen melding. */
+  --melding-pil: 0.625rem;
+  /* Over raden, så navnet og klokkeslettet ikke dekkes, i flukt med starten
+     av teksten, med luft til pilen. */
   --meny-side: over;
-  --meny-justering: slutt;
-  --meny-luft: calc(-1 * var(--rom-3));
-  --meny-innrykk: var(--rom-3);
+  --meny-justering: start;
+  --meny-luft: var(--rom-3);
 
   position: fixed;
   /* Over toppmenyen der nettleseren ikke har det øverste laget. */
@@ -167,6 +168,48 @@
   border: var(--kant) solid var(--linje);
   border-radius: var(--runding-pille);
   box-shadow: var(--skygge-toppmeny);
+}
+
+/* Pilen mot meldingsteksten, som på en snakkeboble: en dreid firkant i
+   menyens farge og kant, midt på kanten som vender mot raden. */
+.meldingshandlinger::after {
+  content: '';
+  position: absolute;
+  left: var(--meny-pil, 50%);
+  width: var(--melding-pil);
+  height: var(--melding-pil);
+  background: var(--flate);
+  border: 0 solid var(--linje);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.meldingshandlinger[data-side='over']::after {
+  top: calc(100% + var(--kant) / 2 - var(--melding-pil) / 2);
+  border-right-width: var(--kant);
+  border-bottom-width: var(--kant);
+}
+
+.meldingshandlinger[data-side='under']::after {
+  bottom: calc(100% + var(--kant) / 2 - var(--melding-pil) / 2);
+  border-top-width: var(--kant);
+  border-left-width: var(--kant);
+}
+
+/* Usynlig bro over luften mot raden, så pekeren går fra meldingen til menyen
+   uten å komme innom en annen melding. */
+.meldingshandlinger::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: calc(var(--meny-luft) + var(--kant));
+}
+
+.meldingshandlinger[data-side='over']::before {
+  top: 100%;
+}
+
+.meldingshandlinger[data-side='under']::before {
+  bottom: 100%;
 }
 
 .meldingshandlinger__tegnrad,
@@ -229,9 +272,6 @@
   .meldingshandlinger {
     --melding-handling: var(--hoyde-trykk);
     --meny-side: under;
-    --meny-justering: start;
-    --meny-luft: var(--rom-1);
-    --meny-innrykk: var(--rom-2);
 
     flex-direction: column;
     align-items: stretch;

@@ -2,13 +2,29 @@ import { useLayoutEffect, type RefObject } from 'react'
 import { MENYKANT, plasserMeny, type Menyjustering, type Menyside, type Menyvalg } from '../domain/menyplassering'
 import type { Rute } from '../domain/tipsplassering'
 
-export interface Menyplasseringsvalg extends Menyvalg {
+export interface Menyplasseringsvalg extends Omit<Menyvalg, 'pilmal'> {
   /**
    * Ankeret står i en rullende liste (en melding i chatten): menyen holder
    * seg innenfor den delen av lista som synes, krymper ikke, og skjules mens
    * ankeret er rullet helt ut av lista.
    */
   iListe?: boolean
+  /**
+   * Elementet i ankeret pilen skal peke på, som en CSS-velger
+   * (meldingsteksten). Teksten selv måles, ikke boksen den står i, så pilen
+   * treffer en kort linje i et bredt avsnitt. Pilens plass settes som
+   * `--meny-pil` på menyen.
+   */
+  pil?: string
+}
+
+/** Rektangelet teksten i elementet faktisk fyller; boksen når det ikke har tekst. */
+function tekstflate(el: Element): Rute {
+  const omrade = document.createRange()
+  omrade.selectNodeContents(el)
+  const tekst = typeof omrade.getBoundingClientRect === 'function' ? omrade.getBoundingClientRect() : null
+  const r = tekst && tekst.width > 0 ? tekst : el.getBoundingClientRect()
+  return { venstre: r.left, topp: r.top, bredde: r.width, hoyde: r.height }
 }
 
 /**
@@ -93,7 +109,7 @@ export function useMenyplassering(
   apen: boolean,
   valg: Menyjustering | Menyplasseringsvalg = 'slutt',
 ): void {
-  const { justering, side, luft, innrykk, krymper, iListe = false } = typeof valg === 'string' ? { justering: valg } : valg
+  const { justering, side, luft, innrykk, krymper, iListe = false, pil } = typeof valg === 'string' ? { justering: valg } : valg
 
   useLayoutEffect(() => {
     const a = anker.current
@@ -119,12 +135,13 @@ export function useMenyplassering(
       // Den naturlige høyden, ikke den makshøyden en tidligere måling ga. I
       // en liste aldri bredere enn det som synes av den (et smalt panel).
       el.style.maxHeight = ''
+      const pilElement = pil ? a.querySelector(pil) : null
       if (iListe && flate.bredde > 0) el.style.maxWidth = `${Math.max(0, flate.bredde - 2 * MENYKANT)}px`
       const p = plasserMeny(
         { venstre: r.left, topp: r.top, bredde: r.width, hoyde: r.height },
         { bredde: el.offsetWidth, hoyde: el.scrollHeight },
         flate,
-        medStilvalg(el, grunnvalg),
+        { ...medStilvalg(el, grunnvalg), pilmal: pilElement ? tekstflate(pilElement) : undefined },
       )
       el.style.left = `${p.venstre}px`
       el.style.top = `${p.topp}px`
@@ -133,6 +150,8 @@ export function useMenyplassering(
       const harMal = r.width > 0 || r.height > 0
       el.style.visibility = iListe && harMal && !p.ankerSynlig ? 'hidden' : ''
       el.dataset.side = p.side
+      if (p.pil === undefined) el.style.removeProperty('--meny-pil')
+      else el.style.setProperty('--meny-pil', `${p.pil}px`)
     }
     const planlegg = () => {
       if (!bilde) bilde = requestAnimationFrame(mal)
@@ -155,8 +174,8 @@ export function useMenyplassering(
       window.removeEventListener('resize', planlegg)
       storrelse?.disconnect()
       if (bilde) cancelAnimationFrame(bilde)
-      for (const egenskap of ['left', 'top', 'max-height', 'max-width', 'visibility'] as const) el.style.removeProperty(egenskap)
+      for (const egenskap of ['left', 'top', 'max-height', 'max-width', 'visibility', '--meny-pil'] as const) el.style.removeProperty(egenskap)
       delete el.dataset.side
     }
-  }, [anker, meny, apen, justering, side, luft, innrykk, krymper, iListe])
+  }, [anker, meny, apen, justering, side, luft, innrykk, krymper, iListe, pil])
 }

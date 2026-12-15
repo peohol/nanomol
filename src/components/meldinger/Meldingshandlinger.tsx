@@ -27,8 +27,12 @@ export interface Meldingshandling {
   onClick: () => void
 }
 
-/** Plasseringen i en liste; siden og justeringen setter stilarket etter skjermen (`--meny-side` osv.). */
-const I_LISTA = { iListe: true } as const
+/**
+ * Plasseringen i en liste, med pilen mot meldingsteksten (`data-meldingstekst`
+ * i raden). Siden og justeringen setter stilarket etter skjermen
+ * (`--meny-side` osv.).
+ */
+const I_LISTA = { iListe: true, pil: '[data-meldingstekst]' } as const
 
 /**
  * Menyen ved en melding: reaksjonene først, så handlingene. Den står ikke
@@ -39,7 +43,8 @@ const I_LISTA = { iListe: true } as const
  * Menyen løftes til det øverste laget (`useOverlag`) og plasseres ved raden
  * sin (`[data-melding]`) innenfor den delen av lista som synes
  * (`useMenyplassering`): på PC helst over raden, på berøringsskjerm helst
- * under meldingen, og på den andre siden når det ikke er plass. Den står
+ * under meldingen, og på den andre siden når det ikke er plass. Som en
+ * snakkeboble har den en pil som peker på meldingsteksten. Den står
  * fortsatt inne i raden i dokumentet, så pekeren, fokuset og trykkene hører
  * til meldingen.
  */

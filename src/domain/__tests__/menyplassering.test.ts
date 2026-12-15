@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MENYKANT, MENYLUFT, plasserMeny } from '../menyplassering'
-import type { Rute, Storrelse } from '../tipsplassering'
+import { TIPSHJORNE, type Rute, type Storrelse } from '../tipsplassering'
 
 const VINDU: Storrelse = { bredde: 1200, hoyde: 800 }
 const MENY: Storrelse = { bredde: 300, hoyde: 200 }
@@ -118,5 +118,40 @@ describe('plasserMeny ved en melding i en rullende liste', () => {
     expect(plasserMeny(rad(40), HANDLINGER, LISTE, MOBIL).ankerSynlig).toBe(false)
     expect(plasserMeny(rad(60), HANDLINGER, LISTE, MOBIL).ankerSynlig).toBe(true)
     expect(plasserMeny(rad(500), HANDLINGER, LISTE, MOBIL).ankerSynlig).toBe(false)
+  })
+
+  describe('med pil mot meldingsteksten', () => {
+    /** Teksten i raden: kort, lang, eller en egen melding til høyre. */
+    const kort: Rute = { venstre: 260, topp: 320, bredde: 60, hoyde: 20 }
+    const lang: Rute = { venstre: 260, topp: 320, bredde: 500, hoyde: 20 }
+    const egen: Rute = { venstre: 700, topp: 320, bredde: 80, hoyde: 20 }
+
+    it('flukter med teksten og peker midt på en kort tekst', () => {
+      const p = plasserMeny(rad(300), HANDLINGER, LISTE, { ...MOBIL, pilmal: kort })
+      expect(p.venstre).toBe(260)
+      expect(p.venstre + p.pil!).toBe(260 + 30)
+    })
+
+    it('peker et lite stykke inn på en lang tekst, ikke midt på', () => {
+      const p = plasserMeny(rad(300), HANDLINGER, LISTE, { ...MOBIL, pilmal: lang })
+      expect(p.venstre + p.pil!).toBe(260 + 2 * TIPSHJORNE)
+    })
+
+    it('flukter med enden av en egen melding til høyre, og peker på den', () => {
+      const p = plasserMeny(rad(300), HANDLINGER, LISTE, { ...MOBIL, justering: 'slutt', pilmal: egen })
+      expect(p.venstre + HANDLINGER.bredde).toBe(780)
+      expect(p.venstre + p.pil!).toBe(780 - 2 * TIPSHJORNE)
+    })
+
+    it('holder pilen unna hjørnene når menyen er skjøvet inn fra kanten', () => {
+      const helt: Rute = { venstre: 205, topp: 320, bredde: 10, hoyde: 20 }
+      const p = plasserMeny(rad(300), HANDLINGER, LISTE, { ...MOBIL, pilmal: helt })
+      expect(p.venstre).toBe(LISTE.venstre + MENYKANT)
+      expect(p.pil).toBe(TIPSHJORNE)
+    })
+
+    it('har ingen pil uten noe å peke på', () => {
+      expect(plasserMeny(rad(300), HANDLINGER, LISTE, MOBIL).pil).toBeUndefined()
+    })
   })
 })
