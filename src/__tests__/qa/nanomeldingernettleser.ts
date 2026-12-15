@@ -18,7 +18,7 @@ import { startportSql } from '../../faginnhold/migrasjonshistorikk'
 import { lagNanoapi } from '../../nanomeldinger/kall'
 import type { Formatspenn } from '../../nanomeldinger/modell'
 import { syntetiskPersonnummer } from '../hjelp/syntetiskPersonnummer'
-import { innen, klient, krev, lagKontroll, vent, type Side } from './kontroll'
+import { innen, klient, krev, lagKontroll, menyenSynes, rullTilToppen, vent, type Side } from './kontroll'
 import { BRUKERNAVN, lokalSql, sikreAdministrator, sikreTestkonto, startLokalDatabase, type Status } from './lokalmiljo'
 import { apneTestmiljo } from './testmiljo'
 
@@ -384,7 +384,11 @@ try {
   await k.punkt('NM7 reaksjoner: ett trykk gir, ett til tar bort, og alle ser dem med en gang', async () => {
     const hosAda = rad(ada, 'Jeg blir med!')
     krev((await hosAda.locator('.meldingshandlinger').count()) === 0, 'ingen fast rad med knapper ved meldingen')
+    // Helt øverst i lista: menyen står likevel der den synes (#990).
+    await rullTilToppen(hosAda)
     await hosAda.hover()
+    await hosAda.locator('.meldingshandlinger').waitFor({ timeout: 5_000 })
+    await menyenSynes(hosAda)
     await hosAda.getByRole('button', { name: 'Reager med 👍' }).click()
     const brikke = hosAda.locator('.reaksjon', { hasText: '👍' })
     await innen(5_000, 'reaksjonen står ved meldingen', async () => (await brikke.getAttribute('aria-pressed')) === 'true')
@@ -580,12 +584,20 @@ try {
     await melding.locator('.nanomelding__tekst').tap()
     const handlinger = melding.locator('.meldingshandlinger')
     await innen(3_000, 'et trykk på meldingen viser handlingene', async () => (await handlinger.count()) === 1)
+    await menyenSynes(melding)
     const knapp = await handlinger.getByRole('button', { name: 'Reager med 🎉' }).boundingBox()
     krev(knapp && knapp.height >= 40 && knapp.width >= 40, `reaksjonsknappene er store nok (${Math.round(knapp?.width ?? 0)} × ${Math.round(knapp?.height ?? 0)} px)`)
     await panel(bo).screenshot({ path: process.env.QA_SKJERMBILDER ? `${process.env.QA_SKJERMBILDER}/mobil-handlinger.png` : undefined })
     await handlinger.getByRole('button', { name: 'Reager med 🎉' }).tap()
     await innen(5_000, 'reaksjonen står ved meldingen', async () => (await melding.locator('.reaksjon', { hasText: '🎉' }).count()) === 1)
     await melding.locator('.reaksjon', { hasText: '🎉' }).tap()
+    // Den nederste meldingen: handlingene står i bildet, ikke under lista (#990).
+    const nederst = nano(bo).locator('.nanomelding[data-melding]').last()
+    await nederst.locator('.nanomelding__tekst').tap()
+    await nederst.locator('.meldingshandlinger').waitFor({ timeout: 3_000 })
+    await menyenSynes(nederst)
+    await k.bilde(bo, 'mobil-handlinger-nederst')
+    await nederst.locator('.nanomelding__tekst').tap()
     // Hvem som har reagert, uten peker: et trykk på meldingen viser navnene.
     await rad(bo, 'Jeg blir med!').locator('.nanomelding__tekst').tap()
     krev(await utenSideveis(bo), 'handlingene gir ikke sideveis rulling')

@@ -5,9 +5,12 @@
  * skrivefeltet. Fargen er `--melding-tone` (og `--melding-tone-flate`), som
  * hver flate setter selv; uten den er det aksenten.
  *
- * Menyen står i øvre hjørne av raden den hører til (raden må ha
- * `position: relative`), og under meldingen i hele bredden på
- * berøringsskjerm og smale flater (raden er et rutenett).
+ * Menyen flyter i det øverste laget og plasseres ved raden den hører til
+ * (`useMenyplassering`), innenfor den delen av lista som synes: på PC over
+ * enden av raden, på berøringsskjerm og smale flater under meldingen. Er
+ * det ikke plass der, står den på den andre siden. Stilarket gir siden og
+ * justeringen (`--meny-side`, `--meny-justering`, `--meny-luft`,
+ * `--meny-innrykk`), aldri `top` eller `left`.
  */
 
 /* Meldingen et sitat viste til, et øyeblikk i flatens farge etter hoppet. */
@@ -143,22 +146,27 @@
 }
 
 /* --- Handlingene på en melding ------------------------------------------------
-   Ikke fast ved hver melding: de står i øvre høyre hjørne av raden pekeren er
-   over eller som har fokus, og under meldingen når den er trykket på. */
+   Ikke fast ved hver melding: de står ved raden pekeren er over eller som har
+   fokus, og ved meldingen som er trykket på. */
 .meldingshandlinger {
   --melding-handling: 1.875rem;
+  /* Over enden av raden, så navnet og klokkeslettet ikke dekkes, og litt inn
+     over den, så pekeren når menyen uten å gå over en annen melding. */
+  --meny-side: over;
+  --meny-justering: slutt;
+  --meny-luft: calc(-1 * var(--rom-3));
+  --meny-innrykk: var(--rom-3);
 
-  position: absolute;
-  /* Over raden, så navnet og klokkeslettet på meldingen ikke dekkes. */
-  inset-block-start: calc(-1 * var(--rom-8));
-  inset-inline-end: var(--rom-3);
-  z-index: 1;
+  position: fixed;
+  /* Over toppmenyen der nettleseren ikke har det øverste laget. */
+  z-index: var(--lag-popover);
   display: flex;
   align-items: center;
   padding: var(--rom-1);
   background: var(--flate);
   border: var(--kant) solid var(--linje);
   border-radius: var(--runding-pille);
+  box-shadow: var(--skygge-toppmeny);
 }
 
 .meldingshandlinger__tegnrad,
@@ -217,17 +225,19 @@
 
 /* Berøring og smale flater: handlingene står under meldingen, med store nok flater å treffe. */
 @media (pointer: coarse), (max-width: 30em) {
-  /* To rader i hele meldingens bredde: reaksjonene, så handlingene med navn. */
+  /* To rader ved meldingen: reaksjonene, så handlingene med navn. */
   .meldingshandlinger {
     --melding-handling: var(--hoyde-trykk);
+    --meny-side: under;
+    --meny-justering: start;
+    --meny-luft: var(--rom-1);
+    --meny-innrykk: var(--rom-2);
 
-    position: static;
-    grid-column: 1 / -1;
     flex-direction: column;
     align-items: stretch;
-    max-width: 22rem;
-    margin-top: var(--rom-2);
+    width: min(22rem, calc(100vw - 2 * var(--rom-side)));
     border-radius: var(--runding-kort);
+    box-shadow: var(--skygge-modal);
   }
 
   .meldingshandlinger__tegnrad {

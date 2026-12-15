@@ -6,7 +6,10 @@
  * `src/styles/meldingshandlinger.css`; fargen er `--melding-tone`, som hver
  * flate setter selv.
  */
+import { useCallback, useRef } from 'react'
 import type { Reaksjon } from '../../gruppechat/modell'
+import { useMenyplassering } from '../../hooks/useMenyplassering'
+import { useOverlag } from '../../hooks/useOverlag'
 import { Ikon } from '../ikon/Ikon'
 import type { Ikonnavn } from '../ikon/register'
 import { Ikonknapp } from '../Ikonknapp'
@@ -24,11 +27,21 @@ export interface Meldingshandling {
   onClick: () => void
 }
 
+/** Plasseringen i en liste; siden og justeringen setter stilarket etter skjermen (`--meny-side` osv.). */
+const I_LISTA = { iListe: true } as const
+
 /**
  * Menyen ved en melding: reaksjonene først, så handlingene. Den står ikke
- * fast ved hver melding, men der pekeren eller fokuset står, og under
+ * fast ved hver melding, men der pekeren eller fokuset står, og ved
  * meldingen når den er trykket på (`useRadvalg`). Uten `reaksjonsvalg` står
  * bare handlingene.
+ *
+ * Menyen løftes til det øverste laget (`useOverlag`) og plasseres ved raden
+ * sin (`[data-melding]`) innenfor den delen av lista som synes
+ * (`useMenyplassering`): på PC helst over raden, på berøringsskjerm helst
+ * under meldingen, og på den andre siden når det ikke er plass. Den står
+ * fortsatt inne i raden i dokumentet, så pekeren, fokuset og trykkene hører
+ * til meldingen.
  */
 export function Meldingshandlinger({
   etikett,
@@ -45,9 +58,20 @@ export function Meldingshandlinger({
   onReager: (emoji: string) => void
   handlinger: readonly Meldingshandling[]
 }) {
-  if (reaksjonsvalg.length === 0 && handlinger.length === 0) return null
+  const meny = useRef<HTMLDivElement | null>(null)
+  const rad = useRef<HTMLElement | null>(null)
+  // Før layout-effektene, så raden er funnet når menyen plasseres.
+  const fest = useCallback((el: HTMLDivElement | null) => {
+    meny.current = el
+    rad.current = el?.parentElement?.closest<HTMLElement>('[data-melding]') ?? null
+  }, [])
+  const tom = reaksjonsvalg.length === 0 && handlinger.length === 0
+  useOverlag(meny, !tom)
+  useMenyplassering(rad, meny, !tom, I_LISTA)
+
+  if (tom) return null
   return (
-    <div className="meldingshandlinger" role="group" aria-label={etikett}>
+    <div ref={fest} className="meldingshandlinger" role="group" aria-label={etikett}>
       {reaksjonsvalg.length > 0 && (
         <span className="meldingshandlinger__tegnrad">
           {reaksjonsvalg.map((emoji) => {

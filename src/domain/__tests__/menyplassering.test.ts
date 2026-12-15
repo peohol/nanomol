@@ -68,3 +68,55 @@ describe('plasserMeny', () => {
     expect(p.topp).toBeGreaterThanOrEqual(MENYKANT)
   })
 })
+
+describe('plasserMeny ved en melding i en rullende liste', () => {
+  /** Den synlige delen av lista: fra 100 til 500 i høyden, 200 til 800 i bredden. */
+  const LISTE: Rute = { venstre: 200, topp: 100, bredde: 600, hoyde: 400 }
+  const HANDLINGER: Storrelse = { bredde: 280, hoyde: 40 }
+  /** En meldingsrad i hele listas bredde. */
+  const rad = (topp: number, hoyde = 48): Rute => ({ venstre: 200, topp, bredde: 600, hoyde })
+  const PC = { side: 'over', luft: -8, innrykk: 12, krymper: false } as const
+  const MOBIL = { side: 'under', justering: 'start', krymper: false } as const
+
+  it('står over raden på PC, litt inn over den og innrykket fra enden', () => {
+    const p = plasserMeny(rad(300), HANDLINGER, LISTE, PC)
+    expect(p.side).toBe('over')
+    expect(p.topp + HANDLINGER.hoyde).toBe(300 + 8)
+    expect(p.venstre + HANDLINGER.bredde).toBe(800 - 12)
+    expect(p.ankerSynlig).toBe(true)
+  })
+
+  it('står under den øverste meldingen på PC når det ikke er plass over den i lista', () => {
+    const p = plasserMeny(rad(104), HANDLINGER, LISTE, PC)
+    expect(p.side).toBe('under')
+    expect(p.topp).toBe(104 + 48 - 8)
+    expect(p.topp).toBeGreaterThanOrEqual(LISTE.topp + MENYKANT)
+  })
+
+  it('står under meldingen på mobil, i flukt med starten', () => {
+    const p = plasserMeny(rad(200), HANDLINGER, LISTE, MOBIL)
+    expect(p.side).toBe('under')
+    expect(p.topp).toBe(200 + 48 + MENYLUFT)
+    expect(p.venstre).toBe(200 + MENYKANT)
+  })
+
+  it('står over den nederste meldingen på mobil når det ikke er plass under den i lista', () => {
+    const p = plasserMeny(rad(440), HANDLINGER, LISTE, MOBIL)
+    expect(p.side).toBe('over')
+    expect(p.topp + HANDLINGER.hoyde).toBe(440 - MENYLUFT)
+    expect(p.topp + HANDLINGER.hoyde).toBeLessThanOrEqual(LISTE.topp + LISTE.hoyde - MENYKANT)
+  })
+
+  it('krymper ikke ved en høy melding, men legger seg inn over den innenfor lista', () => {
+    const p = plasserMeny(rad(110, 380), HANDLINGER, LISTE, MOBIL)
+    expect(p.maksHoyde).toBeGreaterThanOrEqual(HANDLINGER.hoyde)
+    expect(p.topp).toBeGreaterThanOrEqual(LISTE.topp + MENYKANT)
+    expect(p.topp + HANDLINGER.hoyde).toBeLessThanOrEqual(LISTE.topp + LISTE.hoyde - MENYKANT)
+  })
+
+  it('vet når raden er rullet helt ut av lista', () => {
+    expect(plasserMeny(rad(40), HANDLINGER, LISTE, MOBIL).ankerSynlig).toBe(false)
+    expect(plasserMeny(rad(60), HANDLINGER, LISTE, MOBIL).ankerSynlig).toBe(true)
+    expect(plasserMeny(rad(500), HANDLINGER, LISTE, MOBIL).ankerSynlig).toBe(false)
+  })
+})

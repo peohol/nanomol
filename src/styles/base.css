@@ -208,6 +208,33 @@ ul {
   border: 0;
 }
 
+/* Valgene stilarket kan gi plasseringen av en meny (`useMenyplassering`).
+   Registrert, så lengdene leses i piksler, og uten arv, så en meny inne i
+   en annen ikke får dens valg; `auto` betyr at koden velger. */
+@property --meny-side {
+  syntax: 'over | under | auto';
+  inherits: false;
+  initial-value: auto;
+}
+
+@property --meny-justering {
+  syntax: 'start | slutt | auto';
+  inherits: false;
+  initial-value: auto;
+}
+
+@property --meny-luft {
+  syntax: '<length> | auto';
+  inherits: false;
+  initial-value: auto;
+}
+
+@property --meny-innrykk {
+  syntax: '<length> | auto';
+  inherits: false;
+  initial-value: auto;
+}
+
 /* Det som løftes til det øverste laget (`useOverlag`): nettleserens egne
    regler for `[popover]` (midt i vinduet, kant, luft, egne farger) tas bort,
    så elementet ser ut som før og står der plasseringen setter det. Uten

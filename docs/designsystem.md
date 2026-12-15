@@ -391,6 +391,12 @@ smalt panel, et dialogvindu), og det står aldri delvis utenfor vinduet.
 - **Bobler** ved et ord eller en knapp (tooltipene, referansene,
   konsentrasjonene, lenkebrikkene, tegnmenyen) bygger på
   `useBobleplassering` (`src/components/Tips.tsx`).
+- **Handlingsmenyen ved en melding** (`Meldingshandlinger`, i chatten og
+  nanomeldingene) har ingen knapp, men står ved raden sin. Den løftes og
+  plasseres på samme måte, med raden som anker (`iListe`): den holder seg
+  innenfor den delen av lista som synes, står på den andre siden av raden
+  når det ikke er plass (over den nederste meldingen på mobil, under den
+  øverste på PC), og skjules mens raden er rullet helt ut.
 - Begge løftes til nettleserens **øverste lag** mens de står åpne
   (`useOverlag`, Popover API med `popover="manual"`). Det er appens portal:
   elementet blir stående der det står i dokumentet, så tastaturrekkefølgen,
@@ -403,7 +409,10 @@ smalt panel, et dialogvindu), og det står aldri delvis utenfor vinduet.
   en makshøyde så den rulles heller enn å stikke ut. `useMenyplassering`
   følger knappen når noe rulles. Boblene har `plasserTips`.
 - Stilarket gir bare utseendet og bredden (`.brukermeny .nedtrekk__panel`
-  osv.), aldri `top`, `right` eller `z-index` for panelet.
+  osv.), aldri `top`, `right` eller `z-index` for panelet. Skal siden eller
+  justeringen følge skjermen, setter stilarket `--meny-side` (`over`/`under`),
+  `--meny-justering` (`start`/`slutt`), `--meny-luft` og `--meny-innrykk` på
+  menyen; `useMenyplassering` leser dem (registrert i `base.css`).
 
 ### Profilkortet
 

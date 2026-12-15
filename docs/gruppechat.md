@@ -458,6 +458,9 @@ direktemeldingene, og den samme menyen ved meldingen i stedet for «…»-knappe
   ved meldingen som har fokus (piltastene, Home og End går mellom
   meldingene, Escape går ett steg tilbake og så til skrivefeltet), og på
   berøringsskjerm under meldingen etter et trykk på den (`useRadvalg`).
+  Menyen flyter over lista og synes alltid helt: er det ikke plass på sin
+  vanlige side innenfor det som synes av lista, står den på den andre
+  (#990, designsystem.md «Menyer og bobler over innholdet»).
   Stilene står i `src/styles/meldingshandlinger.css`; fargen er
   `--melding-tone` (turkis i chatten, samtalens farge i nanomeldingene).
 - **Mens det svares** står «↪ Svarer Kari» over skrivefeltet med et kryss som
