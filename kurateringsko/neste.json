@@ -1,13 +1,13 @@
 {
-  "oppdatert_kl": "2026-12-15T03:06:09.912Z",
-  "malt_kl": "2026-12-14T21:28:33.064Z",
+  "oppdatert_kl": "2026-12-15T03:20:49.853Z",
+  "malt_kl": "2026-12-15T03:20:49.853Z",
   "antall": {
-    "klar": 87,
+    "klar": 86,
     "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
-    "publisert": 46,
+    "publisert": 47,
     "blokkert": 1,
     "utenfor": 1
   },
@@ -23,20 +23,6 @@
   ],
   "holdes_tilbake": null,
   "neste": [
-    {
-      "stoff": "brivaracetam",
-      "modus": "de_novo",
-      "poeng": 1470,
-      "grunner": [
-        "Fortsetter den avbrutte kurateringen brivaracetam-0136.",
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "13 av 13 redaksjonelle seksjoner er tomme.",
-        "Bare 0 referanser."
-      ],
-      "tidligst_kl": null
-    },
     {
       "stoff": "etosuksimid",
       "modus": "de_novo",
@@ -143,6 +129,19 @@
     },
     {
       "stoff": "retigabin",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "rufinamid",
       "modus": "de_novo",
       "poeng": 470,
       "grunner": [
