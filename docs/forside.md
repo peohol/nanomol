@@ -194,6 +194,11 @@ Brukeren tilpasser forsiden rett på siden (Peder 15.12.2026, #978;
   og alt under overskriften skjules, men står montert. Panelet man tok i, blir liggende under pekeren,
   og flaten holdes like høy til draget er over (`holdGrepet`), så siden ikke
   blir kortere under fingeren. Når draget er over, foldes de ut igjen.
+- **Står når det flyttes.** Innholdet i hvert panel tegnes i et fast element
+  (`.forside__innhold`) som henges inn i kortet der det står nå
+  (`useFastplass`). Et panel som dras over i den andre kolonnen, settes
+  derfor ikke opp på nytt: det brukeren holdt på med (som en påbegynt endring
+  av en nanomelding eller en valgt dato), står.
 - **Ta bort.** × tar panelet bort (`skjul`), og fokus går til håndtaket på
   panelet under (eller over).
 - **Legg til.** + under panelene åpner en meny med panelene brukeren har tatt

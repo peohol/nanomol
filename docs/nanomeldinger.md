@@ -247,7 +247,9 @@ skrives, står det hva det svares på, over feltet, med et kryss som avbryter.
 øverst og går til den eldste uleste, og «Nye meldinger» står som et skille der
 de uleste begynte. Står brukeren nederst, følger lista nye meldinger; har hen
 rullet opp, står lista i ro og «↓ N nye meldinger» går til dem. Plassen står
-når eldre meldinger hentes.
+når eldre meldinger hentes, og når lista har vært skjult (som mens
+forsidepanelene er foldet under et drag): den settes da tilbake til der den
+sist sto synlig.
 
 **Skrivingen.** Enter sender på PC; sendeknappen står alltid ved feltet.
 Telleren kommer når grensen nærmer seg. Formateringen har ingen fast

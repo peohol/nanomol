@@ -17,6 +17,7 @@ import {
   type Kolonne,
   type Tilgang,
 } from '../../forside/moduler'
+import { useFastplass } from '../../hooks/useFastplass'
 import { HANDTAK, useEtterDrag, useSortering, type Dragveileder, type Flytting } from '../../hooks/useSortering'
 import { Draghandtak } from '../Draghandtak'
 import { Ikonknapp } from '../Ikonknapp'
@@ -113,6 +114,8 @@ export function Forsidepaneler({ oppsett, tilgang: tilgangNaa = ALLE, onEndre }:
     if (erForsidemodul(id) && erKolonne(til)) onEndre((naa) => flyttTil(naa, id, til, indeks, tilgang))
   }
   const veileder = useMemo(() => samlet(flate), [])
+  // Innholdet i et panel som dras over i den andre kolonnen, står med det brukeren holdt på med.
+  const plass = useFastplass<Forsidemodul>('forside__innhold')
   useSortering(flate, dratt, navnPaaKolonne, true, { loddrett: false, rullInne: false, innenfor: '.forside__paneler', aktivator: 'handtak', veileder })
 
   const taBort = (modul: Forsidemodul, kolonne: Kolonne) => {
@@ -149,15 +152,14 @@ export function Forsidepaneler({ oppsett, tilgang: tilgangNaa = ALLE, onEndre }:
                       onClick={() => taBort(modul, kolonne)}
                     />
                   )}
-                  <div className="forside__innhold">
-                    <Forsidepanel modul={modul} />
-                  </div>
+                  <div ref={plass.feste(modul)} />
                 </div>
               )
             })}
           </div>
         ))}
       </div>
+      {KOLONNER.flatMap((kolonne) => kolonner[kolonne]).map((modul) => plass.innhold(modul, <Forsidepanel modul={modul} />))}
       {(skjulte.length > 0 || !standard) && (
         <div className="forside__leggtil">
           <Nedtrekksmeny knapp={{ ikon: 'plus', etikett: 'Legg til panel', variant: 'kant' }} etikett="Legg til panel" lag="forsidepaneler" lat>

@@ -8,6 +8,8 @@
  * - Når fagmiljøet byttes, vises aldri det forrige fagmiljøets innhold.
  * - Oppsettet tegnes med standarden med en gang, og byttes når det lagrede er
  *   hentet. × og + på panelene endrer og lagrer det med en gang (#978).
+ * - Et panel som flyttes til den andre kolonnen, står med det brukeren holdt
+ *   på med (som et påbegynt utkast), i stedet for å settes opp på nytt.
  * - Pilen ved fagmiljønavnet står bare der når det er noe å velge.
  * - Mens noe dras, tegnes ikke panelene om: det hentede oppsettet, knappene
  *   og en endret tilgang venter til draget er over, og endringene som
@@ -33,7 +35,14 @@ vi.mock('../auth/okt', () => ({
 }))
 vi.mock('../auth/api', () => ({ hentProfilkort: () => Promise.resolve([]) }))
 /** Nanomeldingene har egne tester (nanomeldinger.test.ts, nanomeldinger.klient.test.ts og qa/nanomeldingernettleser.ts); her står panelet bare på plassen sin. */
-vi.mock('../components/nanomeldinger/Nanopanel', () => ({ Nanopanel: () => <section aria-label="Nanomeldinger" /> }))
+vi.mock('../components/nanomeldinger/Nanopanel', () => ({
+  // Et felt som ikke styres av React, så et påbegynt utkast står bare så lenge panelet står.
+  Nanopanel: () => (
+    <section aria-label="Nanomeldinger">
+      <input aria-label="Utkast" />
+    </section>
+  ),
+}))
 vi.mock('../forside/api', () => ({ hentOppsummering: vi.fn(), hentOppsett: vi.fn(), lagreOppsett: vi.fn() }))
 vi.mock('../varsler/api', async (original) => ({
   ...(await original<typeof import('../varsler/api')>()),
@@ -44,7 +53,7 @@ vi.mock('../varsler/api', async (original) => ({
 const api = await import('../forside/api')
 const { Forside } = await import('../components/forside/Forside')
 const { INGEN_RETTIGHETER, RettigheterKilde } = await import('../auth/rettigheter')
-const { STANDARDOPPSETT, kolonnene, leggTil, settSynlig, skjul } = await import('../forside/moduler')
+const { STANDARDOPPSETT, flyttTil, kolonnene, leggTil, settSynlig, skjul } = await import('../forside/moduler')
 const { dragBegynner, dragOver } = await import('../hooks/useSortering')
 const { meldOktskifte } = await import('../auth/oktskifte')
 const { Forsidepaneler } = await import('../components/forside/Forsidepaneler')
@@ -423,6 +432,26 @@ describe('Forsiden', () => {
       act(() => dragOver(drag))
     }
     expect(paneleneNaa()).not.toContain('grupper')
+  })
+
+  it('lar et panel som flyttes til den andre kolonnen, stå med det brukeren holdt på med', async () => {
+    const tegn = (oppsett: Forsideoppsett) => (
+      <RettigheterKilde verdi={{ ...INGEN_RETTIGHETER, arbeidsfagmiljo: KF }} oppdater={vi.fn()}>
+        <Forsidepaneler oppsett={oppsett} tilgang={EGNE} onEndre={vi.fn()} />
+      </RettigheterKilde>
+    )
+    const { rerender } = render(tegn(STANDARDOPPSETT))
+    const kolonne = (modul: string) => document.querySelector(`[data-dnd-id="${modul}"]`)?.closest<HTMLElement>('[data-dnd-container]')?.dataset.dndContainer
+    const fra = kolonne('nanomeldinger')
+    const til = fra === 'venstre' ? 'hoyre' : 'venstre'
+    const felt = screen.getByRole<HTMLInputElement>('textbox', { name: 'Utkast' })
+    await userEvent.type(felt, 'Halvferdig')
+    rerender(tegn(flyttTil(STANDARDOPPSETT, 'nanomeldinger', til, 0, EGNE)))
+    expect(kolonne('nanomeldinger')).toBe(til)
+    const etter = screen.getByRole<HTMLInputElement>('textbox', { name: 'Utkast' })
+    expect(etter).toBe(felt)
+    expect(etter.value).toBe('Halvferdig')
+    expect(etter.closest('[data-dnd-id]')?.getAttribute('data-dnd-id')).toBe('nanomeldinger')
   })
 
   it('merker en føring i endringsloggen lest i bjella når den åpnes fra «Viktig nytt»', async () => {

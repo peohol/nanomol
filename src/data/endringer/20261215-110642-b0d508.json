@@ -1,0 +1,17 @@
+{
+  "id": "20261215-110642-b0d508",
+  "semver": "patch",
+  "opprettet": "2026-12-15T11:06:42Z",
+  "sammendrag": "Forsiden: et panel som flyttes, beholder det du holdt på med",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "forside"
+  ],
+  "punkter": [
+    "Et panel du drar over i den andre kolonnen, beholder det du holdt på med, som en påbegynt endring av en nanomelding.",
+    "Nanomeldinger står der du hadde rullet, etter at du har flyttet et panel på forsiden."
+  ]
+}
