@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-15T03:53:17.097Z",
+  "oppdatert_kl": "2026-12-15T04:34:02.872Z",
   "malt_kl": "2026-12-15T03:20:49.853Z",
   "teller": 139,
   "stoffer": {
@@ -4650,7 +4650,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 70.5,
+        "poeng": 70.7,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-04.",
@@ -10698,11 +10698,18 @@
     "eslikarbazepin": {
       "stoff": "eslikarbazepin",
       "navn": "Eslikarbazepin",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1470,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen eslikarbazepin-0137.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "13 av 13 redaksjonelle seksjoner er tomme.",
+          "Bare 0 referanser."
+        ]
       },
       "maal": {
         "kl": "2026-12-15T03:20:50.710Z",
@@ -10714,22 +10721,22 @@
         "elementer_uten_kilde": 0
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
-      "pr": null,
-      "appgren": {
-        "id": "0c0a9464-9ae5-43d5-8257-d81a05af5955",
+      "gjenoppta": {
         "oppgave": "eslikarbazepin-0137",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-15",
+        "okt": "kurateringsko/okt/20261214-223109",
+        "avbrutt_kl": "2026-12-15T04:34:02.872Z",
+        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 1.",
+        "fase": null,
         "jobbgren": "kuratorjobb/eslikarbazepin-0137",
-        "registrert_kl": "2026-12-15T03:51:49.464Z",
-        "status": "klar",
-        "revisjon": 11,
-        "kontrollrunde": 1
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "0c0a9464-9ae5-43d5-8257-d81a05af5955",
+        "kunnskapsgrense": "2026-12-15"
       },
+      "pr": null,
+      "appgren": null,
       "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
@@ -10785,6 +10792,18 @@
           "hendelse": "gren_klar",
           "oppgave": "eslikarbazepin-0137",
           "melding": "Grenen: klar, revisjon 11, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-15T04:34:02.872Z",
+          "hendelse": "gren_tilbakemelding",
+          "oppgave": "eslikarbazepin-0137",
+          "melding": "Grenen: tilbakemelding, revisjon 11, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-15T04:34:02.872Z",
+          "hendelse": "retting",
+          "oppgave": "eslikarbazepin-0137",
+          "melding": "Kontrolløren har bedt om endringer i kontrollrunde 1."
         }
       ]
     },
@@ -11614,7 +11633,7 @@
           }
         }
       },
-      "besvart_commit": "a9f11bd0640815c5ca716a450a67e708d3222a34",
+      "besvart_commit": "5d8c64f9d54f3fe4ac7f51eba73e5d8fa018b5bb",
       "sist_brukt_kl": "2026-12-15T03:53:17.097Z"
     },
     "kurateringsko/okt/20261215-035131": {
