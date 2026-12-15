@@ -189,6 +189,34 @@ const deler: Del[] = [
   },
 ]
 
+/**
+ * Delen om kalenderabonnementet (#993, docs/personal-kalenderabonnement.md).
+ * Står utenfor `deler` til funksjonen er aktivert i fagmiljøet veiledningen
+ * gjelder: aktiverings-PR-en legger den til før «Slå på varsler», med bildene
+ * fra `kalenderguide.ts`. Knappenavnene er som i `Abonnement.tsx`.
+ */
+export const ABONNEMENTSDEL: Del = {
+  tittel: 'Se kalenderen i Outlook eller på mobilen',
+  ingress:
+    'Du kan få dine egne vakter, statuser og aktivitetene som gjelder deg, inn i Outlook, Google Kalender eller Apple Kalender. Kalenderappen henter dem selv, og Nanomol er fortsatt stedet du endrer noe.',
+  steg: [
+    { tekst: 'Trykk <b>Abonner på kalender</b> under filtrene i kalenderen, eller nederst i <b>Mine vakter</b>.' },
+    {
+      tekst: 'Velg hva du vil ha med: <b>Mine vakter</b>, <b>Mine øvrige statuser</b> og <b>Felles aktiviteter som gjelder meg</b>. Under <b>Tilpass statuser</b> kan du velge bort enkeltstatuser, eller ta med «Ønske om fri».',
+    },
+    { tekst: 'Trykk <b>Opprett abonnement</b>, og så <b>Kopier</b>. Lenken vises bare denne ene gangen.' },
+    {
+      tekst: 'I Outlook: åpne Kalender, velg <b>Legg til kalender</b> og <b>Abonner fra nettet</b> (i klassisk Outlook: Hjem → Legg til kalender → Fra Internett), lim inn lenken og bekreft.',
+      tips: 'Vinduet har også veiledning for Google og Apple. På iPhone kan du trykke <b>Åpne i kalenderappen</b>.',
+    },
+  ],
+  merk: [
+    'Lenken er personlig: alle som har den, kan se det som står i abonnementet. Del den ikke.',
+    'Det kan ta flere timer før endringer vises i kalenderappen. Sjekk alltid Nanomol ved endringer på kort varsel.',
+    'Vil du endre hva som er med, åpne vinduet igjen og lagre; lenken er den samme. <b>Lag ny lenke</b> og <b>Avslutt abonnementet</b> stopper den gamle lenken med en gang.',
+  ],
+}
+
 export const GUIDE: Guide = {
   tittel: 'Slik bruker du personalkalenderen',
   undertittel: 'Kalenderen, aktivitetene, gjentakelser, varsler og forsiden i Nanomol',

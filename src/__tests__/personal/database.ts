@@ -133,6 +133,7 @@ export async function byggPersonaldatabase(): Promise<Personaldatabase> {
   await som(db, galleri.id.systemarkitekt, (tx) => tx.query(`select public.sett_testmiljo($1, true, 'Sandkasse er testmiljø i testen')`, [S]))
   await somServer((tx) => tx.exec(migrasjon('personal_utproving')))
   await somServer((tx) => tx.exec(migrasjon('personal_gjentakelse_utproving')))
+  await somServer((tx) => tx.exec(migrasjon('personal_kalenderabonnement_utproving')))
   return { db, galleri, S, id, kall, feilkode, feil, somServer, prov }
 }
 

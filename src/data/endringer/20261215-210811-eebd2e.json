@@ -1,0 +1,16 @@
+{
+  "id": "20261215-210811-eebd2e",
+  "semver": "minor",
+  "opprettet": "2026-12-15T21:08:11Z",
+  "sammendrag": "Abonner på dine egne vakter, statuser og aktiviteter i Outlook, Google Kalender eller Apple Kalender",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "«Abonner på kalender» i kalenderen og i Mine vakter gir en personlig lenke som kalenderappen henter dine egne publiserte vakter, øvrige statuser og felles aktiviteter som gjelder deg, fra.",
+    "Du velger selv hva som skal med, også enkeltstatuser, og kan endre valgene uten ny lenke, lage en ny lenke eller avslutte abonnementet.",
+    "Foreløpig bare til utprøving i Sandkasse med oppdiktede medarbeidere."
+  ],
+  "bareSystemarkitekter": true
+}

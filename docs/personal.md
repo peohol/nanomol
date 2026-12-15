@@ -33,6 +33,7 @@ ett sted hver:
 | [personal-database.md](personal-database.md) | Hvordan kalenderen er bygd i databasen, og testene som viser det |
 | [personal-pilot.md](personal-pilot.md) | Piloten i OUS Klinisk farmakologi: beslutningsgrunnlaget for personvernet, trinnene, sjekklisten og behandlingsoversikten |
 | [personal-oppbevaring.md](personal-oppbevaring.md) | Automatisk sletting etter oppbevaringstiden (#754) |
+| [personal-kalenderabonnement.md](personal-kalenderabonnement.md) | Abonnement på egne vakter, statuser og aktiviteter i Outlook, Google og Apple (#993), med personvernvurderingen før aktivering |
 
 ## 1. Formål
 
@@ -229,6 +230,14 @@ settes med lanserings-PR-ens migrasjon, med én føring i endringsloggen for
 alle ([personal-pilot.md](personal-pilot.md) §2.4). Avklaringene over står
 uendret, og KI-agentene henter ingen reelle personalopplysninger fra
 produksjonen ([databehandlere.md](databehandlere.md) §3).
+
+**Kalenderabonnementet (#993, 15.12.2026)** er bygd avslått: funksjonen
+`personal-kalenderabonnement` har ingen godkjenning for noe virkelig fagmiljø
+og prøves bare i Sandkasse. Aktivering i et fagmiljø krever Peders
+uttrykkelige ja etter avklaringene i
+[personal-kalenderabonnement.md](personal-kalenderabonnement.md) §5
+(overføringen til kalendertjenesten medarbeideren velger, lenken, og et ledd
+i behandlingsoversikten).
 
 ## 4. Produktprinsipper
 

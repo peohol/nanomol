@@ -137,6 +137,26 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, ['view', 'editCalendar', 'createActivity', 'editRules']],
     svar: (kan: string[]) => JSON.stringify(kan) === JSON.stringify(['view', 'createActivity']),
   },
+  // #993: kalenderabonnementet, bare den innloggedes eget som medarbeider.
+  'personal_kalenderabonnement(fagmiljo uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo],
+    somMedarbeider: true,
+    svar: (a: { medarbeider: boolean; abonnement: unknown }) => a.medarbeider && a.abonnement === null,
+  },
+  'personal_lagre_kalenderabonnement(fagmiljo uuid, valg jsonb, ny_lenke boolean)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify({ vakter: true, statuser: true, aktiviteter: true, statusvalg: {} }), false],
+    somMedarbeider: true,
+    endrer: ['kalenderabonnementer'],
+    svar: (a: { nokkel?: string; abonnement?: unknown }) => /^[0-9a-f]{64}$/.test(a.nokkel ?? '') && !!a.abonnement,
+  },
+  // Avslutter bare den innloggedes eget; uten abonnement endres ingenting.
+  'personal_avslutt_kalenderabonnement(fagmiljo uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo],
+    svar: (a: { avsluttet: boolean }) => a.avsluttet === false,
+  },
   'personal_kalender(fagmiljo uuid, fra date, til date)': {
     minste: 'reader',
     argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 6)],
@@ -480,6 +500,13 @@ const TJENESTEFUNKSJONER: Record<string, (k: Kontekst, bruker: string | null) =>
   ],
 }
 
+/**
+ * Hentingen av et kalenderabonnement (#993): bare tjenesterollen, med SHA-256
+ * av nøkkelen i lenken i stedet for en bruker. Innholdet og tilgangen ved hver
+ * henting prøves i `kalenderabonnement.db.test.ts`; her at nettleseren ikke når den.
+ */
+const NOKKELFUNKSJONER = ['personal_kalenderabonnement_hent(nokkel_hash text)']
+
 /** Den første personen med rollen. */
 const lavesteMed = (roller: Record<string, Rolle>, rolle: Rolle) => Object.entries(roller).find(([, r]) => r === rolle)![0]
 /** Personene i fagmiljøet med en rolle under den tjenesten krever. */
@@ -711,6 +738,11 @@ beforeAll(async () => {
     tx.query(`insert into public.funksjonsgodkjenninger (funksjon, fagmiljo_id, grunnlag) values ('personal-aktiviteter', $1, 'Syntetisk godkjenning i testen')`, [q.id]),
   )
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-aktiviteter', $1, 'på', 'Syntetisk fagmiljø i testen')`, [q.id])
+  // #993: kalenderabonnementet på i Q, med en syntetisk godkjenning.
+  await p.somServer((tx) =>
+    tx.query(`insert into public.funksjonsgodkjenninger (funksjon, fagmiljo_id, grunnlag) values ('personal-kalenderabonnement', $1, 'Syntetisk godkjenning i testen')`, [q.id]),
+  )
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-kalenderabonnement', $1, 'på', 'Syntetisk fagmiljø i testen')`, [q.id])
   const gQ = await grunnlag(p, q.konto.adminQ, q.id)
   const medarbeider = (fornavn: string) => gQ.medarbeidere.find((m) => m.navn.startsWith(fornavn))!.id
   await p.kall(q.konto.adminQ, 'select public.personal_endre_kalender($1, $2)', [
@@ -758,6 +790,7 @@ beforeAll(async () => {
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-aktiviteter', $1, 'på', 'Testmiljø i testen')`, [p.S])
   // #701: på for alle rollene her, ikke bare systemarkitektene (utprøvingen), så rollene prøves.
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-gjentakelser', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-kalenderabonnement', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
   await settPublisertTil(p, null)
   const gS = await grunnlag(p, 'arkitektB')
@@ -793,7 +826,7 @@ describe('funksjonene i kalenderen', () => {
       select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as signatur
       from pg_proc p where p.pronamespace = 'public'::regnamespace order by 1`)
     const iDatabasen = rows.map((r) => r.signatur).filter((s) => s.startsWith('personal_') || FUNKSJONSKONTROLLER[s] === 'personal')
-    expect(iDatabasen.sort()).toEqual([...Object.keys(INNGANGER), ...Object.keys(TJENESTEFUNKSJONER)].sort())
+    expect(iDatabasen.sort()).toEqual([...Object.keys(INNGANGER), ...Object.keys(TJENESTEFUNKSJONER), ...NOKKELFUNKSJONER].sort())
   })
 
   for (const navn of ['Q', 'S'] as const) {
@@ -919,6 +952,21 @@ describe('funksjonene i kalenderen', () => {
         const liste = await p.kall<string[] | null>(m.id[hvem]!, `select public.mine_personalfagmiljoer('editCalendar')`)
         expect((liste ?? []).includes(m.kontekst.fagmiljo), `${hvem}`).toBe(RANG[rolle] >= RANG.planner)
       }
+    }
+  })
+})
+
+describe('kalenderabonnementet på serveren (#993)', () => {
+  it('hentingen med nøkkelen avviser alle innloggede, også den lokale administratoren, og endrer ingenting', async () => {
+    for (const navn of ['Q', 'S'] as const) {
+      const m = miljo[navn]
+      const for_ = await avtrykk()
+      for (const signatur of NOKKELFUNKSJONER) {
+        for (const [hvem, konto] of [...Object.entries(m.id), ...Object.entries(m.utenfor)]) {
+          expect(await kode(konto, sqlFor(signatur, 1), ['0'.repeat(64)]), `${hvem}: ${signatur}`).toBe('42501')
+        }
+      }
+      expect(await avtrykk()).toEqual(for_)
     }
   })
 })

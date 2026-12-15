@@ -49,6 +49,7 @@ import { Gjentakelsesknapp } from '../gjentakelse/Gjentakelsesliste'
 import { SerieredigeringProvider } from '../gjentakelse/Serieredigering'
 import { PeriodeflytProvider } from '../perioder/Periodeflyt'
 import { Endringshistorikkknapp, HistorikkProvider } from '../historikk/Historikkflyt'
+import { Abonnementsknapp } from '../abonnement/Abonnement'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import './kalender.css'
 import { Ventefelt } from '../../components/venting/Ventefelt'
@@ -458,6 +459,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
       ) : null}
       <Gjentakelsesknapp onApne={apneForekomst} />
       <Endringshistorikkknapp />
+      <Abonnementsknapp fagmiljo={fagmiljo} regler={state.rules} />
     </>
   )
 

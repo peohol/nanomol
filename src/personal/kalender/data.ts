@@ -68,7 +68,8 @@ export const STANDARD_TIDSSONE = 'Europe/Oslo'
 /** Fagmiljøets tidssone, også før kalenderen har et oppsett, så «i dag» skifter ved midnatt der. */
 export const tidssoneFor = (g: Personalgrunnlag, fagmiljo: string): string => lesEnhet(g.svar.enhet, fagmiljo).timeZone
 
-function lesEnhet(v: unknown, fagmiljo: string): Unit {
+/** Fagmiljøet slik `personal.enhet` gir det, med standardverdier for det som mangler. */
+export function lesEnhet(v: unknown, fagmiljo: string): Unit {
   const o = objekt(v)
   return {
     id: tekst(o.id) ?? fagmiljo,

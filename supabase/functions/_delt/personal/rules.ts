@@ -76,7 +76,7 @@ function inEffect<T extends { effectiveFrom: IsoDate }>(candidates: T[], date: I
  * Periodene følger likevel de samme reglene før og etter i dag
  * (`periodeRegler`, `periodenesBrodager`).
  */
-export function rulesForDate(state: PlannerState, date: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): RuleSet {
+export function rulesForDate(state: Pick<PlannerState, 'rules' | 'ruleVersions' | 'unit'>, date: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): RuleSet {
   if (date >= today || !state.ruleVersions.length) return state.rules;
   return inEffect([...state.ruleVersions, state.rules], date);
 }
