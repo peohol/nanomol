@@ -283,7 +283,10 @@ kjøringen uten at passordet skrives inn.
   sidemarger i tidslinjen (også med chatpanelet åpent, og chatboblen aldri over
   rutenettet), dagens kontur i uka når i dag er siste viste dag (med og uten
   aktivitetsraden, kontrollert i pikslene) og datopillen ved peker og fokus
-  i lyst og mørkt tema, og smal skjerm med berøring og større skrift. Samme
+  i lyst og mørkt tema, og smal skjerm med berøring og større skrift, og
+  (E11) rammens avrundede hjørner øverst når siden er rullet og
+  overskriftene står fast, kontrollert i pikslene, også med skalering 1,5,
+  2 og 3 uten en stripe av radene over streken (#1000). Samme
   syntetiske Sandkasse som over. Profilbildet i måneden prøves på
   referentpiller, siden måneden bare viser de fremhevede oppgavene med navn
   (#843, #889). I E4 er dagens dato fredag og søndag i neste uke, satt

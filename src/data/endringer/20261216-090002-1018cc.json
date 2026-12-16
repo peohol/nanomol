@@ -1,0 +1,16 @@
+{
+  "id": "20261216-090002-1018cc",
+  "semver": "patch",
+  "opprettet": "2026-12-16T09:00:02Z",
+  "sammendrag": "Kalenderen: rammen beholder de avrundede hjørnene øverst når du ruller ned i uka og tidslinjen",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Når radene i tidslinjen er gjort høyere, eller uka er høyere enn vinduet, og du ruller ned, står datooverskriftene fast øverst. Da ble hjørnene øverst i rammen firkantede; nå beholder de rundingen og rammens strek."
+  ]
+}
