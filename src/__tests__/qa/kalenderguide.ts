@@ -474,17 +474,25 @@ async function main(): Promise<void> {
       await bilde(side, 'periode-2-stripe', { ring: [periodecellene().slice(0, 4)] })
     })
     await steg('periode-3', async () => {
-      await celle(addDays(perioden.fra, 1)).click()
-      await innen(5_000, 'statusmenyen', () => boble().isVisible())
-      const hele = boble().getByRole('button', { name: 'Hele perioden' })
-      await hele.waitFor({ timeout: 5_000 })
-      await bilde(side, 'periode-3-hva', { utsnitt: [boble(), celle(addDays(perioden.fra, 1))], ring: [hele, boble().getByRole('button', { name: 'Bare denne dagen' })] })
-      await hele.click()
-      await vent(400)
-      const fjern = boble().getByRole('button', { name: /^Fjern/ }).first()
-      await fjern.evaluate((el: Element) => el.scrollIntoView({ block: 'center' }))
-      await bilde(side, 'periode-4-hele', { utsnitt: [boble(), celle(addDays(perioden.fra, 1))], ring: [fjern] })
-      await lukk()
+      // Et høyere vindu, så hele boblen for perioden får plass uten å rulle.
+      await side.setViewportSize({ width: PC.viewport.width, height: 1200 })
+      try {
+        await celle(addDays(perioden.fra, 1)).click()
+        await innen(5_000, 'statusmenyen', () => boble().isVisible())
+        const hele = boble().getByRole('button', { name: 'Hele perioden' })
+        await hele.waitFor({ timeout: 5_000 })
+        await bilde(side, 'periode-3-hva', { utsnitt: [boble(), celle(addDays(perioden.fra, 1))], ring: [hele, boble().getByRole('button', { name: 'Bare denne dagen' })] })
+        await hele.click()
+        await vent(400)
+        const fjern = boble().getByRole('button', { name: /^Fjern/ }).first()
+        const flytt = boble().getByRole('button', { name: 'Flytt' })
+        // Fra verktøyene til datoene; statuslista under er vist i steget før.
+        const utsnitt = [celle(addDays(perioden.fra, 1)), flytt, boble().getByRole('button', { name: 'Slett' }), boble().locator('.periode__datoer').first()]
+        await bilde(side, 'periode-4-hele', { utsnitt, ring: [flytt, fjern] })
+        await lukk()
+      } finally {
+        await side.setViewportSize(PC.viewport)
+      }
     })
     await steg('periode-5', async () => {
       await velgVisning('Tidslinje')

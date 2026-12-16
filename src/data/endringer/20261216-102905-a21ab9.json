@@ -1,0 +1,14 @@
+{
+  "id": "20261216-102905-a21ab9",
+  "semver": "patch",
+  "opprettet": "2026-12-16T10:29:05Z",
+  "sammendrag": "Brukerveiledningen viser hele boblen for en periode",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Bildet av «Hele perioden» i PDF-veiledningen for personalkalenderen viser nå Flytt, Fjern perioden og datoene, i stedet for en boble som var rullet halvveis ned."
+  ]
+}
