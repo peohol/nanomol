@@ -21,7 +21,7 @@ import { kjorMigrasjon } from './personalhjelp'
 export const LABORATORIET = { nokkel: 'kalenderveiledning', navn: 'Eksempellaboratoriet' } as const
 const GRUNN = 'Lokal kjøring: kalenderveiledningen (syntetisk)'
 const PILOTNOKKEL = "'ous-klinisk-farmakologi'"
-const PILOTMIGRASJONENE = ['personal_pilot_klinisk_farmakologi', 'personal_pilot_aktiviteter', 'personal_pilot_trinn_b']
+const PILOTMIGRASJONENE = ['personal_pilot_klinisk_farmakologi', 'personal_pilot_aktiviteter', 'personal_pilot_trinn_b', 'personal_kalenderabonnement_aktivering']
 
 type Stilling = 'LIS' | 'Overlege'
 
@@ -149,6 +149,8 @@ export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
   for (const m of PILOTMIGRASJONENE) kjorMigrasjon(s, m, { [PILOTNOKKEL]: `'${LABORATORIET.nokkel}'` })
   const tilstand = verdi(s, `select tilstand from public.funksjonsbrytere where funksjon = 'personal-aktiviteter' and fagmiljo_id = '${fagmiljo}'`)
   if (tilstand !== 'på') throw new Error(`Aktivitetene står på «${tilstand}» i ${LABORATORIET.navn}; pilotmigrasjonene virket ikke.`)
+  // Veiledningen lager kalenderabonnementet selv; et fra en tidligere kjøring fjernes.
+  sql(s, `delete from personal.kalenderabonnementer where fagmiljo_id = '${fagmiljo}'`)
 
   const medarbeider = (bruker: string) =>
     verdi(s, `select m.id from personal.medarbeidere m where m.fagmiljo_id = '${fagmiljo}' and m.bruker_id = '${bruker}'`)

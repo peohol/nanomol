@@ -25,6 +25,7 @@ Migrasjonene, i den rekkefølgen trinnene i personal.md §8.11 la dem til:
 | #897 ([#900](https://github.com/peohol/nanomol/issues/900)) | `*_personal_perioder_som_en_status.sql` | En annen status for hele perioden og flere periodeendringer i én transaksjon («Perioden som én status» under) |
 | [#925](https://github.com/peohol/nanomol/issues/925) | `*_personal_sidetilgang.sql` | Hvilke handlinger rollen har, for menyen («Lesemodellen» under) |
 | [#993](https://github.com/peohol/nanomol/issues/993) | `*_personal_kalenderabonnement.sql`, `*_personal_kalenderabonnement_utproving.sql` | Kalenderabonnementet: funksjonen uten godkjenning, abonnementene med bare hashen av nøkkelen, og hentingen for serveren («Kalenderabonnementet» under) |
+| [#993](https://github.com/peohol/nanomol/issues/993) | `*_personal_kalenderabonnement_aktivering.sql` | Godkjenningen og bryteren `på` for kalenderabonnementet i OUS Klinisk farmakologi, Peders ja 16.12.2026 (bare i produksjonen) |
 
 Senere migrasjoner med `personal` i navnet retter eller utvider disse og sier
 selv øverst hva de gjør; de som endrer reglene, er omtalt i avsnittet de
