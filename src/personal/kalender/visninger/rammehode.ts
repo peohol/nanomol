@@ -11,7 +11,9 @@
  * diskusjonsboblen der rammen går inn under dem (tidslinjen bruker vinduets
  * bredde): rutenettet begynner under boblene (personal-design.md §4, #701).
  * Det som er rullet over overskriftene, klippes bort (`clip-path`), så det
- * aldri synes i mellomrommet under toppmenyen eller under boblene.
+ * aldri synes i mellomrommet under toppmenyen eller under boblene, og rammens
+ * topp med den avrundede kanten tegnes der overskriftene står, så hjørnene
+ * ikke blir firkantede når siden ruller.
  *
  * I fullsidevisningen ruller rammen selv begge veier, og overskriftene står
  * fast med `sticky` alene; da er dette av.
@@ -69,9 +71,13 @@ export function useFastHode(ramme: RefObject<HTMLElement | null>, aktiv: boolean
       const y = Math.min(Math.max(0, topp - r.getBoundingClientRect().top - r.clientTop), Math.max(0, r.clientHeight - h.offsetHeight))
       const ny = y > 0 ? `translateY(${y}px)` : ''
       if (h.style.transform !== ny) h.style.transform = ny
-      // Radene som er rullet over overskriftene, synes ikke.
-      const klipp = y > 0 ? `inset(${y + r.clientTop}px 0 0 0)` : ''
-      if (r.style.clipPath !== klipp) r.style.clipPath = klipp
+      // Rammens topp med rundingen tegnes på nytt der overskriftene står, og det som er rullet over dem, klippes bort
+      // (visninger.css, `[data-hode-fast]`).
+      const fast = y > 0 ? `${y}px` : ''
+      if (r.style.getPropertyValue('--hode-y') !== fast) {
+        if (fast) r.style.setProperty('--hode-y', fast)
+        else r.style.removeProperty('--hode-y')
+      }
       if (y > 0) r.dataset.hodeFast = ''
       else delete r.dataset.hodeFast
     }
@@ -98,7 +104,7 @@ export function useFastHode(ramme: RefObject<HTMLElement | null>, aktiv: boolean
       window.removeEventListener('resize', ny)
       storrelse?.disconnect()
       if (hode) hode.style.transform = ''
-      r.style.clipPath = ''
+      r.style.removeProperty('--hode-y')
       delete r.dataset.hodeFast
     }
   }, [ramme, aktiv])

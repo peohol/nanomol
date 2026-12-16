@@ -118,6 +118,31 @@
   z-index: 3;
 }
 
+/*
+ * Mens overskriftene står fast (`rammehode.ts`, `--hode-y` er hvor langt de er flyttet ned), er rammens topp rullet bort.
+ * Det som er rullet over overskriftene, klippes bort, og rammens topp med rundingen tegnes på nytt rett over dem, så
+ * hjørnene ikke blir firkantede. Toppen står fast sidelengs (`sticky`) når tidslinjen rulles, og tar ingen plass.
+ */
+.rutenett-ramme[data-hode-fast] {
+  clip-path: inset(var(--hode-y, 0px) 0 0 round var(--runding-panel) var(--runding-panel) 0 0);
+}
+
+.rutenett-ramme[data-hode-fast]::before {
+  content: '';
+  display: block;
+  position: sticky;
+  left: calc(-1 * var(--kant));
+  z-index: 5;
+  box-sizing: border-box;
+  height: var(--runding-panel);
+  margin: calc(-1 * var(--kant)) calc(-1 * var(--kant)) calc(var(--kant) - var(--runding-panel));
+  border: var(--kant) solid var(--linje);
+  border-bottom: 0;
+  border-radius: var(--runding-panel) var(--runding-panel) 0 0;
+  transform: translateY(var(--hode-y, 0px));
+  pointer-events: none;
+}
+
 /* En tynn skygge under overskriftene mens radene glir under dem. */
 .rutenett-ramme[data-hode-fast] > .rutenett > thead > tr:last-child > th {
   box-shadow: 0 var(--kant) 0 var(--linje-sterk), 0 0.375rem 0.5rem -0.5rem color-mix(in srgb, var(--blekk-sterk) 35%, transparent);

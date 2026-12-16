@@ -1695,7 +1695,8 @@ bindende detaljspesifikasjon.
   `visninger/rammehode.ts`, `visninger/tidslinjeskala.tsx`). Det finnes
   bare ett loddrett rulleområde: i vanlig visning vokser uka og tidslinjen
   fritt i høyden og siden ruller, mens rammen ruller sidelengs med fast
-  navnekolonne, og datooverskriftene følger med under toppmenyen. Knappen
+  navnekolonne, og datooverskriftene følger med under toppmenyen, med
+  rammens avrundede topp tegnet over dem (#1000). Knappen
   «Fullsidevisning» (F) legger den samme kalenderen (samme tilstand, ingen
   ny henting) over hele nettleservinduet eller PWA-en, uten toppmenyen,
   fanene og sidens marger; resten av appen er inert, og bare kalenderflaten
