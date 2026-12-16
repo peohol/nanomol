@@ -1,0 +1,14 @@
+{
+  "id": "20261216-083326-c2d903",
+  "semver": "patch",
+  "opprettet": "2026-12-16T08:33:26Z",
+  "sammendrag": "Veiledningen for kalenderabonnementet viser Outlook på nett for Outlook",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Kalenderen legges til i Outlook på nett med «Abonner fra nettet», og vises da også i Outlook på PC-en, der det kan være sperret å legge den til selv."
+  ],
+  "bareSystemarkitekter": true
+}

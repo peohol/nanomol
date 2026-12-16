@@ -166,9 +166,10 @@ farmakologi**
    tillat det, men anbefal Outlook på jobbkontoen (OUS' egen
    Microsoft 365) i veiledningen og informasjonen, og fraråd private kontoer
    for jobbkalenderen.
-2. Om Sykehuspartners Outlook tillater «Abonner fra nettet»: Peders prøve med
-   prøvekalenderen avgjør det. Går det ikke, er Google/Apple på privat konto
-   det som står igjen, og da er punkt 1 viktigere.
+2. Avklart 16.12.2026 med prøvekalenderen: «Abonner fra nettet» i Outlook på
+   nett med OUS-kontoen virker med en gang. «Fra Internett» i klassisk Outlook
+   på Sykehuspartners PC gjør ingenting (trolig sperret), men en kalender lagt
+   til på nett vises der også. Veiledningen viser derfor Outlook på nett.
 3. Et ledd i behandlingsoversikten (personal-pilot.md §5) og informasjonen
    til kollegene (§4): frivillig, egne opplysninger, lenken er personlig, og
    hvordan man avslutter.
