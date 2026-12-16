@@ -122,6 +122,9 @@
  * Mens overskriftene står fast (`rammehode.ts`, `--hode-y` er hvor langt de er flyttet ned), er rammens topp rullet bort.
  * Det som er rullet over overskriftene, klippes bort, og rammens topp med rundingen tegnes på nytt rett over dem, så
  * hjørnene ikke blir firkantede. Toppen står fast sidelengs (`sticky`) når tidslinjen rulles, og tar ingen plass.
+ * Streken begynner 1px over klippet (og rundingen er like mye høyere), så skjermer med skalering 1,5, 2 eller 3, der
+ * rammens kant og klippet havner på ulike skjermpiksler, aldri viser en stripe av radene over den; det som står over
+ * klippet, synes ikke.
  */
 .rutenett-ramme[data-hode-fast] {
   clip-path: inset(var(--hode-y, 0px) 0 0 round var(--runding-panel) var(--runding-panel) 0 0);
@@ -134,11 +137,12 @@
   left: calc(-1 * var(--kant));
   z-index: 5;
   box-sizing: border-box;
-  height: var(--runding-panel);
-  margin: calc(-1 * var(--kant)) calc(-1 * var(--kant)) calc(var(--kant) - var(--runding-panel));
+  height: calc(var(--runding-panel) + 1px);
+  margin: calc(-1 * var(--kant) - 1px) calc(-1 * var(--kant)) calc(var(--kant) - var(--runding-panel));
   border: var(--kant) solid var(--linje);
+  border-top-width: calc(var(--kant) + 1px);
   border-bottom: 0;
-  border-radius: var(--runding-panel) var(--runding-panel) 0 0;
+  border-radius: var(--runding-panel) var(--runding-panel) 0 0 / calc(var(--runding-panel) + 1px) calc(var(--runding-panel) + 1px) 0 0;
   transform: translateY(var(--hode-y, 0px));
   pointer-events: none;
 }
