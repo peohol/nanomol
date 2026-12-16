@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { holdOyeblikksbilde, sporring, sporringer, utelattReferanseSql } from '../drift/sikkerhetskopi/kopi'
 import { DELMAL, DELORDEN, delplanSql, delteTabellerSql, henteskript, nyeBiter, sekvensSql, tilbakeskript, type Bit, type DeltTabell, type Sekvens } from '../drift/sikkerhetskopi/deler'
-import { EGNE_SKJEMAER_SQL, UTELATTE_TABELLER } from '../drift/sikkerhetskopi/manifest'
+import { DELT_HISTORIKK, EGNE_SKJEMAER_SQL, UTELATTE_TABELLER } from '../drift/sikkerhetskopi/manifest'
 import { FINGERAVTRYKK_SQL } from '../drift/sikkerhetskopi/tilpasninger'
 import { psql, SERVER, slettDatabaser, url } from './hjelp/ektepostgres'
 import { nyDatabase } from './hjelp/migrasjonskjoring'
@@ -45,10 +45,10 @@ describe.skipIf(!SERVER)('kopien i deler (ekte Postgres)', () => {
   const utelatt = ['public.direktemeldinger']
 
   /** Planen for alle delte tabeller i ett øyeblikksbilde, og bitene hentet til filer. */
-  async function ta(hent: boolean, orden: Record<string, string[]> = {}) {
+  async function ta(hent: boolean, orden: Record<string, string[]> = {}, ogsa: readonly string[] = []) {
     const bilde = await holdOyeblikksbilde(url(kilde))
     try {
-      const delte = sporring<DeltTabell>(url(kilde), delteTabellerSql(EGNE_SKJEMAER_SQL, utelatt, orden), bilde.navn)
+      const delte = sporring<DeltTabell>(url(kilde), delteTabellerSql(EGNE_SKJEMAER_SQL, utelatt, orden, ogsa), bilde.navn)
       const plan = delte.flatMap((t) => sporring<Bit>(url(kilde), delplanSql(t), bilde.navn).map((b) => ({ t, b })))
       const sekvenser = sporring<Sekvens>(url(kilde), delte.flatMap((t) => t.sekvenser).map(sekvensSql).join(' union all '), bilde.navn)
       const filer = plan.map((p, i) => ({ ...p, fil: join(mappe, `${Date.now()}-${i}.copy`) }))
@@ -158,6 +158,31 @@ describe.skipIf(!SERVER)('kopien i deler (ekte Postgres)', () => {
     psql(kilde, "insert into public.revisjoner (tekst, laget) values ('eldst', timestamptz '2020-01-01')")
     const etter = nr((await ta(false, orden)).plan)
     expect([...etter].filter(([i]) => !for_.has(i)).map(([, n]) => n)).toEqual([0])
+  }, 60_000)
+
+  it('deler migrasjonshistorikken (DELT_HISTORIKK) bare når den er bedt om, og legger den tilbake etter strukturen dens', async () => {
+    const historikk = `create schema supabase_migrations;
+      create table supabase_migrations.schema_migrations (version text primary key, statements text[], name text);`
+    psql(kilde, `${historikk}
+      insert into supabase_migrations.schema_migrations select lpad(g::text, 14, '0'), array[repeat('create table x();', 50)], 'm' || g from generate_series(1, 400) g;`)
+    try {
+      expect((await ta(false)).delte.map((t) => t.tabell)).not.toContain(DELT_HISTORIKK[0])
+      const med = await ta(true, {}, DELT_HISTORIKK)
+      expect(med.delte.map((t) => t.tabell)).toContain(DELT_HISTORIKK[0])
+      const mal3 = `${mal}_historikk`
+      psql('postgres', `create database ${mal3};`)
+      try {
+        // Som i gjenopprett(): historikkens struktur, så bitene dens, i én transaksjon.
+        const hist = med.filer.filter((f) => f.t.tabell === DELT_HISTORIKK[0])
+        expect(hist.length).toBeGreaterThan(0)
+        kjorPsql(mal3, `${historikk}\n${tilbakeskript(hist.map((f) => ({ tabell: f.t.tabell, kolonner: f.t.kolonner, fil: f.fil })), [])}`)
+        expect(sum(mal3, DELT_HISTORIKK[0])).toBe(sum(kilde, DELT_HISTORIKK[0]))
+      } finally {
+        slettDatabaser([mal3])
+      }
+    } finally {
+      psql(kilde, 'drop schema supabase_migrations cascade;')
+    }
   }, 60_000)
 
   it('slår spørringene sammen i så få psql-kall som argumentlengden tillater, og mister ingen rader', () => {

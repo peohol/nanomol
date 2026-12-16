@@ -107,11 +107,16 @@ const literal = (v: string) => `'${v.replaceAll("'", "''")}'`
 /**
  * Tabellene som deles: alle vanlige tabeller med primærnøkkel i OUSFARs egne
  * skjemaer, unntatt de utelatte. `egneSkjemaerSql` er et SQL-uttrykk som er
- * sant for en tabell (`n`, `c`) som hører til dem. `orden` er rekkefølgen
- * per tabell (`DELORDEN`); den gjelder bare når alle kolonnene finnes og er
- * `not null`.
+ * sant for en tabell (`n`, `c`) som hører til dem; `ogsa` er tabeller utenfor
+ * dem som også deles (`DELT_HISTORIKK`). `orden` er rekkefølgen per tabell
+ * (`DELORDEN`); den gjelder bare når alle kolonnene finnes og er `not null`.
  */
-export function delteTabellerSql(egneSkjemaerSql: string, utelatt: readonly string[], orden: Readonly<Record<string, readonly string[]>> = {}): string {
+export function delteTabellerSql(
+  egneSkjemaerSql: string,
+  utelatt: readonly string[],
+  orden: Readonly<Record<string, readonly string[]>> = {},
+  ogsa: readonly string[] = [],
+): string {
   return /* sql */ `
     select n.nspname || '.' || c.relname as tabell,
       coalesce((select case when count(*) = jsonb_array_length(o.kolonner)
@@ -132,7 +137,8 @@ export function delteTabellerSql(egneSkjemaerSql: string, utelatt: readonly stri
     join pg_namespace n on n.oid = c.relnamespace
     join pg_index i on i.indrelid = c.oid and i.indisprimary
     cross join lateral (select coalesce(${literal(JSON.stringify(orden))}::jsonb -> (n.nspname || '.' || c.relname), '[]'::jsonb) as kolonner) o
-    where c.relkind = 'r' and not c.relispartition and (${egneSkjemaerSql})
+    where c.relkind = 'r' and not c.relispartition
+      and ((${egneSkjemaerSql}) or n.nspname || '.' || c.relname = any (array[${ogsa.map(literal).join(', ') || "''"}]::text[]))
       and n.nspname || '.' || c.relname <> all (array[${utelatt.map(literal).join(', ') || "''"}]::text[])
     order by 1
   `
@@ -230,13 +236,23 @@ export interface Sekvens {
 /** Verdien til en sekvens, som `pg_dump` leser den. */
 export const sekvensSql = (navn: string) => `select ${literal(navn)} as navn, last_value::text as verdi, is_called as kalt from ${sitertTabell(navn)}`
 
-/** De nye bitene per tabell, flest først, som «tabell n», for loggen (bare tabellnavn og tall). */
-export function nyePerTabell(tabeller: readonly string[], maks = 12): string {
-  const antall = new Map<string, number>()
-  for (const t of tabeller) antall.set(t, (antall.get(t) ?? 0) + 1)
-  const sortert = [...antall].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-  const resten = sortert.slice(maks).reduce((s, [, n]) => s + n, 0)
-  return [...sortert.slice(0, maks).map(([t, n]) => `${t} ${n}`), ...(resten ? [`${sortert.length - maks} andre ${resten}`] : [])].join(', ')
+/**
+ * De nye bitene per tabell, flest byte først, som «tabell n (x MB)», for
+ * loggen (bare tabellnavn og tall): det viser hva som driver trafikken.
+ */
+export function nyePerTabell(nye: readonly { tabell: string; bytes: number }[], maks = 12): string {
+  const per = new Map<string, { n: number; bytes: number }>()
+  for (const { tabell, bytes } of nye) {
+    const s = per.get(tabell) ?? { n: 0, bytes: 0 }
+    per.set(tabell, { n: s.n + 1, bytes: s.bytes + Number(bytes) })
+  }
+  const mb = (b: number) => `${(b / 1000 ** 2).toFixed(1)} MB`
+  const sortert = [...per].sort((a, b) => b[1].bytes - a[1].bytes || a[0].localeCompare(b[0]))
+  const resten = sortert.slice(maks).reduce((s, [, v]) => ({ n: s.n + v.n, bytes: s.bytes + v.bytes }), { n: 0, bytes: 0 })
+  return [
+    ...sortert.slice(0, maks).map(([t, v]) => `${t} ${v.n} (${mb(v.bytes)})`),
+    ...(resten.n ? [`${sortert.length - maks} andre ${resten.n} (${mb(resten.bytes)})`] : []),
+  ].join(', ')
 }
 
 /** Bitene som er nye: identitetene kopilageret ikke har fra før. */

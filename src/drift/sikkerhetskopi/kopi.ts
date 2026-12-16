@@ -6,7 +6,8 @@
  * En kopi er én fil, kryptert med `age` til en offentlig nøkkel. Inne i den:
  *
  *   roller.sql, struktur.sql, data.sql      Supabases tredelte CLI-kopi
- *   historikk_struktur.sql, historikk_data.sql   migrasjonshistorikken
+ *   historikk_struktur.sql, historikk_data.sql   migrasjonshistorikken (listen over
+ *                                           migrasjoner ligger i bitene, `DELT_HISTORIKK`)
  *   tilpasninger.sql                        OUSFARs objekter i auth og storage
  *   filer/<bøtte>/<navn>                    filene i Storage
  *   auth-innstillinger.json                 uten hemmeligheter (valgfritt)
@@ -71,6 +72,7 @@ import { signer, verifiser, type Delfil } from './signatur'
 import {
   EGNE_SKJEMAER_SQL,
   KRYPTERTE_FAKTORER_SQL,
+  DELT_HISTORIKK,
   PLATTFORMTABELLER,
   TABELLER_SQL,
   TOM_SUM,
@@ -745,7 +747,7 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
 
     settTrinn('kopien: tabellene som deles')
     const utelatt = krevUtelatte(valg.dbUrl, bilde.navn)
-    const delte = sporring<DeltTabell>(valg.dbUrl, delteTabellerSql(EGNE_SKJEMAER_SQL, utelatt, DELORDEN), bilde.navn)
+    const delte = sporring<DeltTabell>(valg.dbUrl, delteTabellerSql(EGNE_SKJEMAER_SQL, utelatt, DELORDEN, DELT_HISTORIKK), bilde.navn)
     const utenOrden = Object.keys(DELORDEN).filter((navn) => !delte.some((t) => t.tabell === navn && t.orden?.length))
     if (utenOrden.length) logg(`rekkefølgen i DELORDEN gjelder ikke (tabellen eller kolonnene finnes ikke, eller kan være tomme); deles etter nøkkelen: ${utenOrden.join(', ')}`)
 
@@ -763,7 +765,8 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
     const utenfor = [...utenSkrivetilgang(valg.dbUrl), ...utelatt, ...delte.map((t) => t.tabell)]
     await dump('data.sql', '--data-only', '--use-copy', ...utenfor.flatMap((t) => ['-x', t]))
     await dump('historikk_struktur.sql', '--schema', 'supabase_migrations')
-    await dump('historikk_data.sql', '--data-only', '--use-copy', '--schema', 'supabase_migrations')
+    // Tabellene i DELT_HISTORIKK ligger i bitene.
+    await dump('historikk_data.sql', '--data-only', '--use-copy', '--schema', 'supabase_migrations', ...DELT_HISTORIKK.flatMap((t) => ['-x', t]))
     writeFileSync(join(mappe, 'tilpasninger.sql'), tilpasningsskript(f.tilpasninger))
     logg(`${f.tilpasninger.length} tilpasninger i auth, storage og på rollene`)
 
@@ -774,7 +777,7 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
     const kjente = valg.kjente ?? new Map<string, Delfil>()
     const nye = nyeBiter(plan.map((p) => ({ ...p, identitet: p.b.identitet })), new Set(kjente.keys()))
     logg(`${plan.length} biter i ${delte.length} tabeller; ${nye.length} nye, ${plan.length - nye.length} finnes alt i lageret`)
-    if (nye.length) logg(`nye biter per tabell: ${nyePerTabell(nye.map((n) => n.t.tabell))}`)
+    if (nye.length) logg(`nye biter per tabell: ${nyePerTabell(nye.map((n) => ({ tabell: n.t.tabell, bytes: n.b.bytes })))}`)
     const hentetBiter = await hentBiter(valg.dbUrl, bilde.navn, nye, valg.ut, valg.mottakere, skrevet)
     const deler = [...new Map(plan.map(({ b }) => [b.identitet, hentetBiter.get(b.identitet) ?? kjente.get(b.identitet)!])).values()]
     const sekvensnavn = [...new Set(delte.flatMap((t) => t.sekvenser))]
@@ -978,9 +981,12 @@ export async function gjenopprett(valg: GjenopprettValg): Promise<Resultat> {
     // `roller.sql` kjøres ikke: den har bare Supabases egne innstillinger, som
     // målet alt har. OUSFARs endringer på rollene er blant tilpasningene.
     // Bitene dekrypteres til hver sin fil og legges inn etter data.sql, i den samme transaksjonen.
+    // Bitene i migrasjonshistorikken (DELT_HISTORIKK) legges inn sammen med den, etter strukturen dens.
     const lagt = (manifest.deler ?? []).map((d) => ({ ...d, fil: join(biter, `${d.identitet}.${d.tabell}.${d.nr}.copy`) }))
     for (const d of lagt) execFileSync('age', ['-d', '-i', valg.identitet, '-o', d.fil, join(biter, `${d.identitet}.age`)], { stdio: ['ignore', 'ignore', 'pipe'] })
-    writeFileSync(join(biter, 'deler.sql'), tilbakeskript(lagt, manifest.sekvenser ?? []))
+    const historikk = new Set<string>(DELT_HISTORIKK)
+    writeFileSync(join(biter, 'deler.sql'), tilbakeskript(lagt.filter((d) => !historikk.has(d.tabell)), manifest.sekvenser ?? []))
+    writeFileSync(join(biter, 'historikk_deler.sql'), tilbakeskript(lagt.filter((d) => historikk.has(d.tabell)), []))
     psql(valg.dbUrl, [
       '--single-transaction',
       '-f', fil('struktur.sql'),
@@ -991,7 +997,7 @@ export async function gjenopprett(valg: GjenopprettValg): Promise<Resultat> {
     logg('legger inn tilpasningene i auth og storage')
     psql(valg.dbUrl, ['-f', fil('tilpasninger.sql')])
     logg('legger inn migrasjonshistorikken')
-    psql(valg.dbUrl, ['--single-transaction', '-f', fil('historikk_struktur.sql'), '-f', fil('historikk_data.sql')])
+    psql(valg.dbUrl, ['--single-transaction', '-f', fil('historikk_struktur.sql'), '-f', fil('historikk_data.sql'), '-f', join(biter, 'historikk_deler.sql')])
     logg('legger tilbake filene i Storage')
     await leggTilbakeFiler(manifest, valg.dbUrl, valg.apiUrl, valg.nokkel, innhold)
 
