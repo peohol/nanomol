@@ -750,6 +750,10 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
     const delte = sporring<DeltTabell>(valg.dbUrl, delteTabellerSql(EGNE_SKJEMAER_SQL, utelatt, DELORDEN, DELT_HISTORIKK), bilde.navn)
     const utenOrden = Object.keys(DELORDEN).filter((navn) => !delte.some((t) => t.tabell === navn && t.orden?.length))
     if (utenOrden.length) logg(`rekkefølgen i DELORDEN gjelder ikke (tabellen eller kolonnene finnes ikke, eller kan være tomme); deles etter nøkkelen: ${utenOrden.join(', ')}`)
+    // En tabell i DELT_HISTORIKK som ikke kan deles (uten primærnøkkel, omdøpt), tas med i historikk_data.sql som før, så den aldri faller ut av kopien.
+    const historikkIBiter = DELT_HISTORIKK.filter((navn) => delte.some((t) => t.tabell === navn))
+    const historikkHel = DELT_HISTORIKK.filter((navn) => !historikkIBiter.includes(navn))
+    if (historikkHel.length) logg(`kan ikke deles (finnes ikke eller mangler primærnøkkel); tas med i historikken i sin helhet: ${historikkHel.join(', ')}`)
 
     settTrinn('kopien: struktur, data og historikk')
     logg(`forsøk ${forsok}: tar struktur, data og historikk i øyeblikksbildet ${bilde.navn}`)
@@ -765,8 +769,8 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
     const utenfor = [...utenSkrivetilgang(valg.dbUrl), ...utelatt, ...delte.map((t) => t.tabell)]
     await dump('data.sql', '--data-only', '--use-copy', ...utenfor.flatMap((t) => ['-x', t]))
     await dump('historikk_struktur.sql', '--schema', 'supabase_migrations')
-    // Tabellene i DELT_HISTORIKK ligger i bitene.
-    await dump('historikk_data.sql', '--data-only', '--use-copy', '--schema', 'supabase_migrations', ...DELT_HISTORIKK.flatMap((t) => ['-x', t]))
+    // Tabellene i DELT_HISTORIKK som ble delt, ligger i bitene.
+    await dump('historikk_data.sql', '--data-only', '--use-copy', '--schema', 'supabase_migrations', ...historikkIBiter.flatMap((t) => ['-x', t]))
     writeFileSync(join(mappe, 'tilpasninger.sql'), tilpasningsskript(f.tilpasninger))
     logg(`${f.tilpasninger.length} tilpasninger i auth, storage og på rollene`)
 
