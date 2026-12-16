@@ -10,6 +10,34 @@ import { ADRESSE } from './innloggingsguideTekst'
 /** Visningene med hurtigtasten, som i velgeren: «Dag (D), Uke (U), …». */
 const visningene = VISNINGER.map((v) => `<b>${v.tekst}</b> (${v.tast})`).join(', ')
 
+/**
+ * Delen om kalenderabonnementet (#993, docs/personal-kalenderabonnement.md),
+ * slått på i OUS Klinisk farmakologi 16.12.2026. Knappenavnene er som i
+ * `Abonnement.tsx`.
+ */
+const ABONNEMENTSDEL: Del = {
+  tittel: 'Se kalenderen i Outlook eller på mobilen',
+  ingress:
+    'Du kan få dine egne vakter, statuser og aktivitetene som gjelder deg, inn i Outlook, Google Kalender eller Apple Kalender. Kalenderappen henter dem selv, og Nanomol er fortsatt stedet du endrer noe.',
+  steg: [
+    { tekst: 'Trykk <b>Abonner på kalender</b> under filtrene i kalenderen, eller nederst i <b>Mine vakter</b>.', bilde: 'abonnement-1-knapp' },
+    {
+      tekst: 'Velg hva du vil ha med: <b>Mine vakter</b>, <b>Mine øvrige statuser</b> og <b>Felles aktiviteter som gjelder meg</b>. Under <b>Tilpass statuser</b> kan du velge bort enkeltstatuser, eller ta med «Ønske om fri».',
+      bilde: 'abonnement-2-valg',
+    },
+    { tekst: 'Trykk <b>Opprett abonnement</b>, og så <b>Kopier</b>. Lenken vises bare denne ene gangen.', bilde: 'abonnement-3-lenke' },
+    {
+      tekst: 'I Outlook på nett (outlook.office.com): åpne Kalender, velg <b>Legg til kalender</b> og <b>Abonner fra nettet</b>, lim inn lenken og bekreft. Da kommer den også i Outlook på PC-en, som selv kan være sperret for å legge den til.',
+      tips: 'Vinduet har også veiledning for Google og Apple. På iPhone kan du trykke <b>Åpne i kalenderappen</b>.',
+    },
+  ],
+  merk: [
+    'Lenken er personlig: alle som har den, kan se det som står i abonnementet. Del den ikke.',
+    'Det kan ta flere timer før endringer vises i kalenderappen. Sjekk alltid Nanomol ved endringer på kort varsel.',
+    'Vil du endre hva som er med, åpne vinduet igjen og lagre; lenken er den samme. <b>Lag ny lenke</b> og <b>Avslutt abonnementet</b> stopper den gamle lenken med en gang.',
+  ],
+}
+
 const deler: Del[] = [
   {
     tittel: 'Finn fram i kalenderen og aktivitetene',
@@ -145,6 +173,7 @@ const deler: Del[] = [
       },
     ],
   },
+  ABONNEMENTSDEL,
   {
     tittel: 'Slå på varsler',
     ingress:
@@ -189,37 +218,9 @@ const deler: Del[] = [
   },
 ]
 
-/**
- * Delen om kalenderabonnementet (#993, docs/personal-kalenderabonnement.md).
- * Står utenfor `deler` til funksjonen er aktivert i fagmiljøet veiledningen
- * gjelder: aktiverings-PR-en legger den til før «Slå på varsler», med bildene
- * fra `kalenderguide.ts`. Knappenavnene er som i `Abonnement.tsx`.
- */
-export const ABONNEMENTSDEL: Del = {
-  tittel: 'Se kalenderen i Outlook eller på mobilen',
-  ingress:
-    'Du kan få dine egne vakter, statuser og aktivitetene som gjelder deg, inn i Outlook, Google Kalender eller Apple Kalender. Kalenderappen henter dem selv, og Nanomol er fortsatt stedet du endrer noe.',
-  steg: [
-    { tekst: 'Trykk <b>Abonner på kalender</b> under filtrene i kalenderen, eller nederst i <b>Mine vakter</b>.' },
-    {
-      tekst: 'Velg hva du vil ha med: <b>Mine vakter</b>, <b>Mine øvrige statuser</b> og <b>Felles aktiviteter som gjelder meg</b>. Under <b>Tilpass statuser</b> kan du velge bort enkeltstatuser, eller ta med «Ønske om fri».',
-    },
-    { tekst: 'Trykk <b>Opprett abonnement</b>, og så <b>Kopier</b>. Lenken vises bare denne ene gangen.' },
-    {
-      tekst: 'I Outlook på nett (outlook.office.com): åpne Kalender, velg <b>Legg til kalender</b> og <b>Abonner fra nettet</b>, lim inn lenken og bekreft. Da kommer den også i Outlook på PC-en, som selv kan være sperret for å legge den til.',
-      tips: 'Vinduet har også veiledning for Google og Apple. På iPhone kan du trykke <b>Åpne i kalenderappen</b>.',
-    },
-  ],
-  merk: [
-    'Lenken er personlig: alle som har den, kan se det som står i abonnementet. Del den ikke.',
-    'Det kan ta flere timer før endringer vises i kalenderappen. Sjekk alltid Nanomol ved endringer på kort varsel.',
-    'Vil du endre hva som er med, åpne vinduet igjen og lagre; lenken er den samme. <b>Lag ny lenke</b> og <b>Avslutt abonnementet</b> stopper den gamle lenken med en gang.',
-  ],
-}
-
 export const GUIDE: Guide = {
   tittel: 'Slik bruker du personalkalenderen',
-  undertittel: 'Kalenderen, aktivitetene, gjentakelser, varsler og forsiden i Nanomol',
+  undertittel: 'Kalenderen, aktivitetene, gjentakelser, kalenderabonnementet, varsler og forsiden i Nanomol',
   adresse: ADRESSE,
   innledning: [
     'Personalkalenderen viser hvem som er på jobb, hvem som har vakt og hva som skjer i fagmiljøet. Du registrerer dine egne statuser, som hjemmekontor eller ferie, og ser kollegenes.',

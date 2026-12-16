@@ -237,7 +237,9 @@ og prøves bare i Sandkasse. Aktivering i et fagmiljø krever Peders
 uttrykkelige ja etter avklaringene i
 [personal-kalenderabonnement.md](personal-kalenderabonnement.md) §5
 (overføringen til kalendertjenesten medarbeideren velger, lenken, og et ledd
-i behandlingsoversikten).
+i behandlingsoversikten). **Peder sa ja 16.12.2026** med anbefalingene der,
+og funksjonen står på i OUS Klinisk farmakologi
+([personal-kalenderabonnement.md](personal-kalenderabonnement.md) §5.1).
 
 ## 4. Produktprinsipper
 

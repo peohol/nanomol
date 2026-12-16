@@ -414,7 +414,32 @@ async function main(): Promise<void> {
       await lukk()
     })
 
-    // ── Del 5: varsler ────────────────────────────────────────────────
+    // ── Del 5: kalenderabonnementet ───────────────────────────────────
+    await steg('abonnement', async () => {
+      await tilKalenderen()
+      const abonner = knapp('Abonner på kalender')
+      await abonner.waitFor({ timeout: 20_000 })
+      await bilde(side, 'abonnement-1-knapp', { utsnitt: [filtre(), abonner], ring: [abonner] })
+      await abonner.click()
+      const vindu = side.getByRole('dialog', { name: 'Abonner på kalender' })
+      await vindu.getByRole('checkbox', { name: 'Mine vakter' }).waitFor({ timeout: 10_000 })
+      await vindu.getByText('Tilpass statuser').click()
+      await vent(400)
+      await bilde(side, 'abonnement-2-valg')
+      await vindu.getByText('Tilpass statuser').click()
+      await vindu.getByRole('button', { name: 'Opprett abonnement' }).click()
+      const lenke = vindu.getByRole('textbox', { name: 'Din personlige lenke' })
+      await lenke.waitFor({ timeout: 10_000 })
+      await lenke.scrollIntoViewIfNeeded()
+      // Bildet viser en lenke på den publiserte adressen, uten nøkkelen fra testmiljøet.
+      await lenke.evaluate((el: HTMLInputElement) => {
+        el.value = 'https://nanomol.no/api/kalender/••••••••••••.ics'
+      })
+      await bilde(side, 'abonnement-3-lenke', { ring: [vindu.getByRole('button', { name: 'Kopier' })] })
+      await lukk()
+    })
+
+    // ── Del 6: varsler ────────────────────────────────────────────────
     await steg('varsler', async () => {
       await til('#/personal/mine-vakter')
       const overskrift = side.getByRole('heading', { name: 'Varsler på denne enheten' })
@@ -429,7 +454,7 @@ async function main(): Promise<void> {
       await bilde(side, 'varsler-3-paaminnelser')
     })
 
-    // ── Del 6: forsiden ───────────────────────────────────────────────
+    // ── Del 7: forsiden ───────────────────────────────────────────────
     await steg('forside', async () => {
       await til('#/')
       await knapp('Gå til kalenderen').waitFor({ timeout: 20_000 })

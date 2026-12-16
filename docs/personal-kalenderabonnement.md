@@ -9,6 +9,10 @@ Enveis: Nanomol er fortsatt den autoritative kilden. Ikke en del av
 bestillingen: M365-integrasjon, toveis synkronisering, møteinnkallinger og
 svar fra deltakere.
 
+**Status 16.12.2026:** på for alle i OUS Klinisk farmakologi etter Peders ja
+samme dag (§5.1), med migrasjonen `*_personal_kalenderabonnement_aktivering.sql`.
+Andre virkelige fagmiljøer har den ikke; Sandkasse har den til utprøving.
+
 ## 1. Det medarbeideren får
 
 - **Inngangen:** «Abonner på kalender» under filtrene i kalenderen og nederst
@@ -119,11 +123,14 @@ hendelser i `src/personal/abonnement/innhold.ts`:
   de syntetiske medarbeiderne («Vis som»).
 - Aktivering i et virkelig fagmiljø krever Peders uttrykkelige ja, og så en
   migrasjon med godkjenningen (`public.funksjonsgodkjenninger`) og bryteren,
-  som for de andre funksjonene. Før det: avklaringene i §5.
-- Brukerveiledningen (#794): delen om abonnementet står klar som
-  `ABONNEMENTSDEL` i `src/__tests__/qa/kalenderguideTekst.ts`, og legges inn
-  i PDF-en (med bilder fra `kalenderguide.ts`) i aktiverings-PR-en, så
-  kollegene ikke får en veiledning for noe de ikke har.
+  som for de andre funksjonene. OUS Klinisk farmakologi fikk den 16.12.2026
+  (`*_personal_kalenderabonnement_aktivering.sql`, bare i produksjonen;
+  `kalenderabonnementaktivering.test.ts` prøver den). Den virker bare når
+  kalenderen står `på`, og endrer aldri en bryter som alt er satt.
+- Brukerveiledningen (#794) har delen «Se kalenderen i Outlook eller på
+  mobilen» (`ABONNEMENTSDEL` i `src/__tests__/qa/kalenderguideTekst.ts`, med
+  bilder fra `kalenderguide.ts`, der laboratoriet kjører den samme
+  migrasjonen).
 - Avstenging: bryteren `av` i fagmiljøet; alle lenker svarer 404 med en gang,
   og abonnementene står til den slås på igjen.
 
@@ -178,6 +185,48 @@ farmakologi**
    (mer arbeid, liten gevinst).
 
 Ingen av punktene hindrer at den avslåtte løsningen slås sammen.
+
+### 5.1 Vedtaket 16.12.2026
+
+Peder sa ja 16.12.2026 til å slå på abonnementet i OUS Klinisk farmakologi
+med anbefalingene over: medarbeiderne kan sende egne opplysninger til en
+kalendertjeneste de selv velger, veiledningen og informasjonen anbefaler
+Outlook på jobbkontoen og fraråder private kontoer for jobbkalenderen (punkt 1),
+og lenken får stå ett døgn i Vercels kjøringslogg (punkt 4). Punkt 2 var
+avklart med prøven samme dag. Punkt 3 er føringene under.
+
+**Tillegg til behandlingsoversikten** ([personal-pilot.md](personal-pilot.md)
+§5, som står uendret; føres over i den samlede oversikten i
+[#671](https://github.com/peohol/nanomol/issues/671)):
+
+| Felt | Tillegg |
+| --- | --- |
+| Behandling | Kalenderabonnementet: medarbeideren kan selv hente egne publiserte vakter, egne statuser og felles aktiviteter som gjelder hen, inn i en kalenderapp gjennom en personlig lenke |
+| Opplysninger | Ingen nye i kalenderen. For abonnementet lagres valgene, tidspunktene og en hash av lenken (ikke lenken) |
+| Mottakere | Kalendertjenesten medarbeideren selv velger (anbefalt: Outlook på jobbkontoen i OUS' Microsoft 365). Det skjer på medarbeiderens initiativ, og bare med egne opplysninger |
+| Databehandlere | Som før. Vercel har lenken i kjøringsloggen i ett døgn ([databehandlere.md](databehandlere.md) §2.8) |
+| Lagringstid | Abonnementet slettes når medarbeideren avslutter det eller medlemskapet avsluttes. Det kalenderappen alt har hentet, styres av medarbeideren og appen |
+| Behandlingsgrunnlag | Som for kalenderen (berettiget interesse), med frivilligheten og dataminimeringen i interesseavveiningen |
+
+**Informasjon til kollegene**, som tillegg til teksten i
+[personal-pilot.md](personal-pilot.md) §4 (e-post er nok):
+
+> **Nytt i kalenderen i Nanomol: se dine egne vakter i Outlook**
+>
+> Du kan nå få dine egne vakter, statusene dine og de felles aktivitetene
+> som gjelder deg, inn i kalenderen din. Trykk «Abonner på kalender» i
+> kalenderen eller nederst i «Mine vakter», og følg veiledningen.
+>
+> - **Frivillig.** Bruk Outlook på nett med jobbkontoen («Legg til kalender»
+>   → «Abonner fra nettet»); da kommer den også i Outlook på PC-en. Legg den
+>   helst ikke i en privat kalender.
+> - **Bare dine egne opplysninger,** aldri kollegenes, merknader eller planer
+>   som ikke er publisert.
+> - **Lenken er personlig.** Alle som har den, kan se det som står i
+>   abonnementet. Del den ikke. Du kan lage en ny lenke eller avslutte
+>   abonnementet når som helst, og da slutter den gamle å virke med en gang.
+> - **Nanomol gjelder.** Kalenderappen henter endringer selv, og det kan ta
+>   flere timer. Sjekk alltid Nanomol ved endringer på kort varsel.
 
 ## 6. Ytelse og kostnad
 
