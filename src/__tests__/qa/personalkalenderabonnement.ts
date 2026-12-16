@@ -76,7 +76,7 @@ try {
     krev(nokkel, `lenken: ${lenke}`)
     krev(hashen() === (await sha256(nokkel)), 'databasen har ikke SHA-256 av nøkkelen')
     krev(!lokalSql(s, `select valg::text from personal.kalenderabonnementer where fagmiljo_id = '${sandkasse}'`).includes(nokkel), 'nøkkelen står i databasen')
-    krev(await vindu(admin).getByText('Nye Outlook og Outlook på nett').isVisible(), 'veiledningen for Outlook står ikke først')
+    krev(await vindu(admin).getByText(/^Åpne Outlook på nett/).isVisible(), 'veiledningen for Outlook står ikke først')
     krev(await vindu(admin).getByRole('link', { name: 'Åpne i kalenderappen' }).getAttribute('href') === lenke.replace(/^https?:/, 'webcal:'), 'webcal-lenken')
     await bilde(admin, 'ka1-lenke')
     await vindu(admin).getByRole('button', { name: 'Ferdig' }).click()
