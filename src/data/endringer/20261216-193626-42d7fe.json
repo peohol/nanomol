@@ -1,0 +1,21 @@
+{
+  "id": "20261216-193626-42d7fe",
+  "semver": "minor",
+  "opprettet": "2026-12-16T19:36:26Z",
+  "sammendrag": "«Ukens aktiviteter» på forsiden og fanen «Min plan» samler det som angår deg i personalkalenderen",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "forside",
+    "personal"
+  ],
+  "punkter": [
+    "Det nye panelet «Ukens aktiviteter» på forsiden viser uka dag for dag: dine vakter, alle dine andre statuser (også hjemmekontor, ferie og fravær) og de felles aktivitetene som gjelder deg. Det erstatter panelene «Mine vakter» og «Dagens aktiviteter» og står der et av dem sto.",
+    "I dag er markert og står alltid. Dagene som har vært, er samlet under «Tidligere i uken», og en dag med mye viser det viktigste først med «Vis flere». Pilene blar til forrige og neste uke, og «Neste vakt» viser når den neste vakten er om du ikke har flere denne uka.",
+    "En status med merknad viser merknaden som overskrift, som «Innføring i LC-MS/MS» med opplæringsikonet; vakter viser alltid vaktens navn med merknaden under. En ferie eller annen periode står én gang med sluttdatoen, og en aktivitet som gir deg en status, står bare én gang.",
+    "Fanen «Mine vakter» heter nå «Min plan» og viser det samme innholdet fra i dag, uke for uke. Kryss av for «Bare vakter» for å se bare vaktene. Gamle lenker virker fortsatt."
+  ]
+}

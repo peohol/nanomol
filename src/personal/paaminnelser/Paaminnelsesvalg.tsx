@@ -22,7 +22,7 @@ const DAGER = Array.from({ length: REMINDER_LIMITS.maxDaysBefore + 1 }, (_, d) =
  * gang (én om gangen, `lager.ts`), og databasen planlegger påminnelsene på
  * nytt. Vises under valget
  * «Påminnelser om vakter og oppgaver» i varselinnstillingene, og i fanen
- * «Mine vakter» (`Kalendervarsler`) i den kompakte utgaven (`kompakt`, #687):
+ * «Min plan» (`Kalendervarsler`) i den kompakte utgaven (`kompakt`, #687):
  * uten innledningen, med statusikonet fra oppsettet (`statuser`) foran
  * oppgavetypen, og hver påminnelse på én rad uten «kl.». Varselinnstillingene
  * under bjella bruker den vanlige utgaven, uendret.
@@ -35,7 +35,7 @@ export function Paaminnelsesvalg({
   tjeneste?: Paaminnelsestjeneste
   /** Statusene i oppsettet: oppgavetypene vises med ikonet sitt (bare i den kompakte utgaven). */
   statuser?: ReadonlyMap<string, StatusDefinition>
-  /** Utgaven i «Mine vakter»: uten innledningen (der bryteren alt sier det), med ikonene og én rad per påminnelse. */
+  /** Utgaven i «Min plan»: uten innledningen (der bryteren alt sier det), med ikonene og én rad per påminnelse. */
   kompakt?: boolean
 }) {
   const fagmiljo = personalfagmiljo(useRettigheter())
@@ -124,7 +124,7 @@ function Rad({
   onEndre,
   onFjern,
 }: {
-  /** Uten «kl.» foran klokkeslettet, som i «Mine vakter». */
+  /** Uten «kl.» foran klokkeslettet, som i «Min plan». */
   kompakt?: boolean
   fagmiljo: string | null
   navn: string

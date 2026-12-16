@@ -181,7 +181,7 @@ bilde gjør ikke et forslag foreldet
 ### 1.7 Innholdet i varsler på låseskjermen
 
 Enheten viser i dag Personals nøytrale tekst («Påminnelse fra kalenderen»,
-«Planen din er endret»), og et trykk åpner dagen eller «Mine vakter», når den
+«Planen din er endret»), og et trykk åpner dagen eller «Min plan», når den
 er bundet til mottakeren; ellers «Nanomol: Du har et nytt varsel» og bare
 Kalender (#805, 8.12.2026). Varslene sendes bare til den det gjelder, og tilgangen
 kontrolleres på nytt rett før hver utsending.
@@ -545,7 +545,7 @@ kalenderen er åpnet for fagmiljøet (trinn B).
    telefonen.
 2. **Varsel ved endring med to kontoer:** du og Max, hver på sin enhet.
    - Du: «Vis som» en syntetisk medarbeider med en publisert vakt, og slå på
-     «Endringer i planen din» nederst i «Mine vakter».
+     «Endringer i planen din» nederst i «Min plan».
    - Max: flytt eller fjern den vakten.
    - Forventet: ett varsel på din enhet etter omtrent to minutter, ingenting
      hos Max, og ingenting under varselbjella.

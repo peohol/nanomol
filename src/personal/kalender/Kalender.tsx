@@ -119,7 +119,7 @@ function fokuserIDag(rot: HTMLElement | null, rad: string | null, iDag: IsoDate)
 }
 
 /**
- * Kalenderen. `apneDag` (fra forsiden og «Mine vakter», `#/personal/kalender/dag/…`)
+ * Kalenderen. `apneDag` (fra forsiden og «Min plan», `#/personal/kalender/dag/…`)
  * åpner den dagen i dagsvisningen; `dagApnet` sier at det er gjort.
  */
 export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: () => void } = {}) {

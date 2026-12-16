@@ -1,5 +1,5 @@
 /**
- * Nettleserkontrollen av personalflatene på forsiden og fanen «Mine vakter»
+ * Nettleserkontrollen av personalflatene på forsiden og fanen «Min plan»
  * (P5, #638, `docs/personal.md` §8.8) i det lokale testmiljøet
  * (docs/qa-testmiljo.md), med bare syntetiske kontoer og de syntetiske
  * medarbeiderne i Sandkasse:
@@ -10,7 +10,7 @@
  *   (A-NY-09, K-UI-4);
  * - F2 bare tastatur: pilene blar, «I dag» går tilbake, fokus blir stående
  *   (K-UI-2);
- * - F3 «Vis som» Alma Berg: «Mine vakter» viser hennes publiserte vakter,
+ * - F3 «Vis som» Alma Berg: «Min plan» viser hennes publiserte vakter,
  *   ikke andres, og raden åpner dagen i dagsvisningen (A-NY-10);
  * - F4 «Alle mine vakter» åpner fanen med egne vakter uke for uke, uten
  *   vakttall eller kollegers vakter (#687);
@@ -140,7 +140,7 @@ try {
     return `${forst} → 40 dager → tilbake`
   })
 
-  await fpunkt('F3 «Vis som» Alma: Mine vakter viser hennes publiserte vakter, og raden åpner dagen', async () => {
+  await fpunkt('F3 «Vis som» Alma: Min plan viser hennes publiserte vakter, og datoen åpner dagen (#1007)', async () => {
     await admin.goto(`${miljo.url}/#/personal/kalender`)
     await innen(20_000, 'kalenderen', async () => (await admin.locator('.kalender').count()) > 0)
     const visSom = admin.getByRole('group', { name: 'Vis som' })
@@ -148,29 +148,31 @@ try {
     await innen(15_000, 'som kollega', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'reader')
     await visSom.getByRole('combobox', { name: 'Som medarbeider' }).selectOption({ label: ALMA })
     await innen(15_000, `som ${ALMA}`, async () => (await visSom.getByRole('combobox', { name: 'Som medarbeider' }).inputValue()) === id(ALMA))
-    await tilForsiden(admin)
-    const panel = admin.locator('.oppsummering', { has: admin.getByRole('heading', { name: 'Mine vakter' }) })
-    await innen(15_000, 'Mine vakter', async () => (await panel.locator('.hendelse').count()) > 0)
-    const rader: string[] = await panel.locator('.hendelse').evaluateAll((a: HTMLAnchorElement[]) => a.map((x) => x.getAttribute('href') ?? ''))
+    await admin.goto(`${miljo.url}/#/personal/min-plan`)
+    const vaktdager = admin.locator('.minplan__uke .agenda__dag', { has: admin.locator('.agenda__post[data-slag="vakt"]') })
+    await innen(15_000, 'Min plan', async () => (await vaktdager.count()) > 0)
+    const rader: string[] = await vaktdager.locator('a.agenda__datolenke').evaluateAll((a: HTMLAnchorElement[]) => a.map((x) => x.getAttribute('href') ?? ''))
     krev(JSON.stringify(rader) === JSON.stringify([`#/personal/kalender/dag/${TIR}`, `#/personal/kalender/dag/${NESTE_TIR}`]), `radene ${JSON.stringify(rader)}`)
-    await bilde(admin, 'f3-mine-vakter')
-    await panel.locator('.hendelse').first().click()
+    await bilde(admin, 'f3-min-plan')
+    await vaktdager.locator('a.agenda__datolenke').first().click()
     await innen(20_000, 'dagsvisningen', async () => (await admin.locator('.dagvisning').count()) > 0)
     await innen(5_000, 'adressen er kalenderens', async () => (await admin.evaluate(() => location.hash)) === '#/personal/kalender')
     await bilde(admin, 'f3-dagen-i-kalenderen')
     return rader.join(', ')
   })
 
-  await fpunkt('F4 «Alle mine vakter» åpner fanen med egne vakter uke for uke, uten vakttall for kollegene', async () => {
+  await fpunkt('F4 «Min plan» i «Ukens aktiviteter» åpner fanen med egne vakter uke for uke, uten vakttall for kollegene', async () => {
     await tilForsiden(admin)
-    await admin.getByRole('link', { name: 'Alle mine vakter' }).click()
-    await innen(20_000, 'fanen', async () => (await admin.locator('.minevakter__uke').count()) > 0)
-    krev((await admin.evaluate(() => location.hash)) === '#/personal/mine-vakter', 'adressen er ikke #/personal/mine-vakter')
-    const uker = await admin.locator('.minevakter__ukenavn').allInnerTexts()
+    await admin.getByRole('region', { name: 'Ukens aktiviteter' }).getByRole('link', { name: /Min plan/ }).click()
+    await innen(20_000, 'fanen', async () => (await admin.locator('.minplan__uke').count()) > 0)
+    krev((await admin.evaluate(() => location.hash)) === '#/personal/min-plan', 'adressen er ikke #/personal/min-plan')
+    await admin.getByRole('checkbox', { name: 'Bare vakter' }).check()
+    const uker = await admin.locator('.minplan__ukenavn').allInnerTexts()
     krev(uker.length === 2, `ukene ${uker.join(', ')}`)
-    krev((await admin.getByRole('navigation', { name: 'Kalender' }).getByRole('link', { name: 'Mine vakter' }).getAttribute('aria-current')) === 'page', 'fanen er ikke merket')
+    await admin.getByRole('checkbox', { name: 'Bare vakter' }).uncheck()
+    krev((await admin.getByRole('navigation', { name: 'Kalender' }).getByRole('link', { name: 'Min plan' }).getAttribute('aria-current')) === 'page', 'fanen er ikke merket')
     // Bare egne vakter: ingen vakttall eller kollegers vakter (#687).
-    const fane = admin.locator('.minevakter')
+    const fane = admin.locator('.minplan')
     krev((await fane.locator('table').count()) === 0, 'fanen har en tabell')
     krev(!(await fane.innerText()).includes(MAJA), 'fanen viser en kollegas navn')
     await bilde(admin, 'f4-fanen')

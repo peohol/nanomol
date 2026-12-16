@@ -28,7 +28,7 @@ const ABONNEMENTSDEL: Del = {
   ingress:
     'Du kan få dine egne vakter, statuser og aktivitetene som gjelder deg, inn i Outlook, Google Kalender eller Apple Kalender. Kalenderappen henter dem selv, og Nanomol er fortsatt stedet du endrer noe.',
   steg: [
-    { tekst: 'Trykk <b>Abonner på kalender</b> under filtrene i kalenderen, eller nederst i <b>Mine vakter</b>.', bilde: 'abonnement-1-knapp' },
+    { tekst: 'Trykk <b>Abonner på kalender</b> under filtrene i kalenderen, eller nederst i <b>Min plan</b>.', bilde: 'abonnement-1-knapp' },
     {
       tekst: 'Velg hva du vil ha med: <b>Mine vakter</b>, <b>Mine øvrige statuser</b> og <b>Felles aktiviteter som gjelder meg</b>. Under <b>Tilpass statuser</b> kan du velge bort enkeltstatuser, eller ta med «Ønske om fri».',
       bilde: 'abonnement-2-valg',
@@ -49,7 +49,7 @@ const ABONNEMENTSDEL: Del = {
 const deler: Del[] = [
   {
     tittel: 'Finn fram i kalenderen og aktivitetene',
-    ingress: 'Kalenderen har tre faner: Kalender, Mine vakter og Aktiviteter. Du åpner den fra forsiden eller fra menyen.',
+    ingress: 'Kalenderen har tre faner: Kalender, Min plan og Aktiviteter. Du åpner den fra forsiden eller fra menyen.',
     steg: [
       {
         tekst: 'Trykk <b>Gå til kalenderen</b> i «Dagen i dag» på forsiden. Kalenderen åpner på dagen du ser der.',
@@ -79,7 +79,7 @@ const deler: Del[] = [
         bilde: 'navigere-8-fullside',
       },
       {
-        tekst: '<b>Mine vakter</b> viser bare dine egne vakter og oppgaver, uke for uke.',
+        tekst: '<b>Min plan</b> viser det du har foran deg, uke for uke: dine vakter, dine øvrige statuser og aktivitetene som gjelder deg. Kryss av for <b>Bare vakter</b> for å se bare vaktene.',
         bilde: 'navigere-6-mine',
       },
       {
@@ -228,7 +228,7 @@ const deler: Del[] = [
     ingress:
       'Nanomol kan si fra når planen din endres, og minne deg på vakter og oppgaver. Varslene gjelder den enheten du slår dem på, så gjør det på både PC-en og mobilen om du vil ha dem begge steder.',
     steg: [
-      { tekst: 'Åpne fanen <b>Mine vakter</b> og bla ned til <b>Varsler på denne enheten</b>.', bilde: 'varsler-1-mine' },
+      { tekst: 'Åpne fanen <b>Min plan</b> og bla ned til <b>Varsler på denne enheten</b>.', bilde: 'varsler-1-mine' },
       {
         tekst: 'Slå på <b>Varsle meg om endringer i planen min</b>. Nettleseren spør om Nanomol kan vise varsler: svar <b>Tillat</b>.',
         bilde: 'varsler-2-endringer',
@@ -246,11 +246,16 @@ const deler: Del[] = [
   },
   {
     tittel: 'Tilpass forsiden',
-    ingress: 'Forsiden viser «Dagen i dag» og panelene du velger, som Mine vakter og Dagens aktiviteter.',
+    ingress: 'Forsiden viser «Dagen i dag», «Ukens aktiviteter» og panelene du velger, som Dagens møter.',
     steg: [
       {
         tekst: 'Pilene ved datoen i <b>Dagen i dag</b> viser hvem som er på jobb andre dager.',
         bilde: 'forside-1-dagen',
+      },
+      {
+        tekst: '<b>Ukens aktiviteter</b> viser det som skjer denne uken og gjelder deg: vaktene dine, de andre statusene dine og aktivitetene. Trykk på en rad for detaljene, og på datoen for å åpne dagen i kalenderen.',
+        bilde: 'forside-1b-uken',
+        tips: 'Pilene blar til forrige og neste uke, og <b>Min plan</b> nederst viser resten av planen din.',
       },
       {
         tekst: 'Hold pekeren over et panel. Dra i <b>⋯</b> øverst på kortet for å flytte panelet, også over i den andre kolonnen. <b>×</b> i hjørnet tar panelet bort.',

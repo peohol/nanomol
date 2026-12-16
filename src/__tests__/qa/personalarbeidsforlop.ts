@@ -20,11 +20,11 @@
  *   ingen vurdering;
  * - A5 «Publiser forslag» (med bekreftelsen av udekkede plasser når det
  *   trengs): vaktene er operative, kladden er borte;
- * - A6 kollegaen ser vaktene i kalenderen, i «Mine vakter» og i «Dagen i
- *   dag» og panelet «Mine vakter» på forsiden, og ingen kladd;
+ * - A6 kollegaen ser vaktene i kalenderen, i «Min plan» og i «Dagen i
+ *   dag» og panelet «Ukens aktiviteter» på forsiden, og ingen kladd;
  * - A7 to publiserte vakter byttes ved flytting i uka med «Bytt vaktdager»,
  *   og Angre setter dem tilbake;
- * - A8 nederst i «Mine vakter»: «Varsle meg om endringer i planen min» og en påminnelse
+ * - A8 nederst i «Min plan»: «Varsle meg om endringer i planen min» og en påminnelse
  *   lagres og står etter ny innlasting (pushen selv: kalendervarslernettleser.ts).
  *
  * Bare tastatur på vanlig skjerm (A9–A13), med tastaturmønstrene fra K2/K7 i
@@ -36,7 +36,7 @@
  * bunnarket, flytte en status med langt trykk og dra (og at et kort trykk
  * bare åpner bunnarket), velge et område med langt trykk i «Velg flere»
  * (A15b, uten drag), Vaktfordeling med forslag, «Hvordan fordeles vaktene?»
- * og vaktbelastningen, publisering, «Mine vakter» med påminnelsesvalgene (én
+ * og vaktbelastningen, publisering, «Min plan» med påminnelsesvalgene (én
  * rad per påminnelse) og de samme under bjella (som før, med «kl.»), og
  * forsiden; ingen side ruller sidelengs, ingenting står utenfor skjermen, og
  * valglistene kutter ikke teksten (K-UI-3).
@@ -546,7 +546,7 @@ async function dagenViserAlma(side: Side, v: string, trykk?: (l: Side) => Promis
     return `Dagen i dag viser ${VAKTNAVN[v]} ${D0} som «${vist}» for kollegaen, ikke Alma (${await dagen(side).locator('[data-udekket]').count()} plasser merket udekket)`
   }
 }
-/** Kollegaen ser den publiserte vakten D0 i kalenderen, Mine vakter og på forsiden, og ingen kladd. */
+/** Kollegaen ser den publiserte vakten D0 i kalenderen, Min plan og på forsiden, og ingen kladd. */
 async function kollegaSerVakten(side: Side, kall: string[], v: string, prefiks: string) {
   kall.length = 0
   /** Avvik som ikke stopper resten av kontrollen; punktet feiler med dem til slutt. */
@@ -562,20 +562,21 @@ async function kollegaSerVakten(side: Side, kall: string[], v: string, prefiks: 
   const hode = hoder.find((x) => x.startsWith(dato.langAar(D0))) ?? ''
   if (dekket && /Udekket/i.test(hode)) avvik.push(`kalenderen viser ${D0} som udekket for kollegaen («${hode}»), men begge vaktene er publisert og besatt`)
   await bilde(side, `${prefiks}-kalender`)
-  await side.goto(`${miljo!.url}/#/personal/mine-vakter`)
-  await innen(20_000, 'Mine vakter', async () => (await side.locator('.minevakter__uke').count()) > 0)
-  const mine: string[] = await side.locator('.minevakter__uke a').evaluateAll((a: HTMLAnchorElement[]) => a.map((x) => x.getAttribute('href') ?? ''))
-  krev(mine.includes(`#/personal/kalender/dag/${D0}`), `Mine vakter: ${mine.join(', ')}`)
-  await bilde(side, `${prefiks}-mine-vakter`)
+  await side.goto(`${miljo!.url}/#/personal/min-plan`)
+  await innen(20_000, 'Min plan', async () => (await side.locator('.minplan__uke').count()) > 0)
+  const mine: string[] = await side.locator('.minplan__uke a.agenda__datolenke').evaluateAll((a: HTMLAnchorElement[]) => a.map((x) => x.getAttribute('href') ?? ''))
+  krev(mine.includes(`#/personal/kalender/dag/${D0}`), `Min plan: ${mine.join(', ')}`)
+  await bilde(side, `${prefiks}-min-plan`)
   await tilForsiden(side)
   const ikkeAlma = await dagenViserAlma(side, v)
   if (ikkeAlma) avvik.push(ikkeAlma)
-  const panel = side.locator('.oppsummering', { has: side.getByRole('heading', { name: 'Mine vakter' }) })
-  await innen(15_000, 'panelet Mine vakter', async () => (await panel.locator(`.hendelse[href="#/personal/kalender/dag/${D0}"]`).count()) > 0)
+  // I uka, eller som «Neste vakt» når den er en senere uke (#1007).
+  const panel = side.getByRole('region', { name: 'Ukens aktiviteter' })
+  await innen(15_000, 'panelet Ukens aktiviteter', async () => (await panel.locator(`.agenda__datolenke[href="#/personal/kalender/dag/${D0}"], .ukeagenda__neste`).count()) > 0)
   await bilde(side, `${prefiks}-forsiden`)
   krev(!kall.includes('personal_kladd'), `kollegaen hentet kladden: ${[...new Set(kall)].join(', ')}`)
   krev(!avvik.length, avvik.join('; '))
-  return `${mine.length} rader i Mine vakter; kall: ${[...new Set(kall)].join(', ')}`
+  return `${mine.length} dager i Min plan; kall: ${[...new Set(kall)].join(', ')}`
 }
 
 /**
@@ -634,13 +635,13 @@ if (avvik.length) {
 }
 logg(`Sandkasse ${sandkasse}; perioden ${D.join(', ')}`)
 try {
-  // Hele Chromium: det hodeløse skallet svarer «denied» på varsler, og varslene i «Mine vakter» slår på enheten (A8, A12, A17).
+  // Hele Chromium: det hodeløse skallet svarer «denied» på varsler, og varslene i «Min plan» slår på enheten (A8, A12, A17).
   miljo = await apneTestmiljo({ helChromium: true })
   const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 900 }, locale: 'nb-NO' })
   gjeldende = admin
   const kall = lyttPa(admin, 'pc')
   await h.medFordelingen(admin)
-  // Varslene i «Mine vakter» slår på enheten (A8, A12).
+  // Varslene i «Min plan» slår på enheten (A8, A12).
   await medPush(admin.context())
   await admin.reload()
   await admin.goto(`${miljo.url}/#/`)
@@ -741,7 +742,7 @@ try {
       return `${operativeVakter().size} vakter publisert til ${publisertTil()}; ${udekket}`
     })
 
-    await apunkt('A6 kollegaen ser vaktene i kalenderen, i «Mine vakter» og på forsiden, og ingen kladd', async () => {
+    await apunkt('A6 kollegaen ser vaktene i kalenderen, i «Min plan» og på forsiden, og ingen kladd', async () => {
       await tilKalenderen(admin)
       await visSomKollega(admin, ALMA)
       return kollegaSerVakten(admin, kall, v, 'a06')
@@ -776,10 +777,10 @@ try {
       return `${b.p} ${b.fra} ↔ ${b.q} ${b.til} (${VAKTNAVN[b.v]}), og tilbake`
     })
 
-    await apunkt('A8 nederst i «Mine vakter»: «Varsle meg om endringer i planen min» og en påminnelse lagres og står etter ny innlasting', async () => {
+    await apunkt('A8 nederst i «Min plan»: «Varsle meg om endringer i planen min» og en påminnelse lagres og står etter ny innlasting', async () => {
       await tilKalenderen(admin)
       await visSomKollega(admin, ALMA)
-      await admin.goto(`${miljo!.url}/#/personal/mine-vakter`)
+      await admin.goto(`${miljo!.url}/#/personal/min-plan`)
       const varsler = admin.locator('section.kalendervarsler')
       const endring = varsler.getByRole('switch', { name: 'Varsle meg om endringer i planen min' })
       const paaminnelse = varsler.getByRole('switch', { name: 'Send meg påminnelser om vakter og oppgaver' })
@@ -901,12 +902,12 @@ try {
       return udekket
     })
 
-    await apunkt('A12 bare tastatur: kollegaen i «Mine vakter» slår på «Varsle meg om endringer i planen min» med mellomrom, og ser vakten på forsiden', async () => {
+    await apunkt('A12 bare tastatur: kollegaen i «Min plan» slår på «Varsle meg om endringer i planen min» med mellomrom, og ser vakten på forsiden', async () => {
       await velgMedTastaturet(admin, 'Rolle', 'k', () => 'reader')
       await velgMedTastaturet(admin, 'Som medarbeider', 'a', () => id(ALMA))
-      await tilFanen(admin, 'Mine vakter')
-      await innen(20_000, 'Mine vakter', async () => (await admin.locator('.minevakter__uke').count()) > 0)
-      krev((await admin.locator(`.minevakter__uke a[href="#/personal/kalender/dag/${D0}"]`).count()) > 0, 'vakten står ikke i Mine vakter')
+      await tilFanen(admin, 'Min plan')
+      await innen(20_000, 'Min plan', async () => (await admin.locator('.minplan__uke').count()) > 0)
+      krev((await admin.locator(`.minplan__uke a[href="#/personal/kalender/dag/${D0}"]`).count()) > 0, 'vakten står ikke i Min plan')
       await tabTil(admin, /^Varsle meg om endringer i planen min/, { innenfor: '.kalendervarsler', maks: 200 })
       // Utgangspunktet (`nyGjennomgang`): endringsvarselet er av, så mellomrom slår det på.
       krev(!(await admin.locator('section.kalendervarsler').getByRole('switch', { name: /^Varsle meg om endringer i planen min/ }).isChecked()), 'endringsvarselet er på fra før')
@@ -914,7 +915,7 @@ try {
       await innen(15_000, 'endringsvarselet lagret', async () =>
         lokalSql(s, `select coalesce((select pa::text from public.enhetsvarselvalg where bruker_id = '${adminId}' and formal = 'kalenderendring'), '')`) === 'true',
       )
-      await bilde(admin, 'a12-mine-vakter')
+      await bilde(admin, 'a12-min-plan')
       kall.length = 0
       await tilForsiden(admin)
       await bilde(admin, 'a12-forsiden')
@@ -1148,13 +1149,13 @@ try {
         return `${udekket}; Alma ${VAKTNAVN[v]} ${D0}`
       })
 
-      await apunkt('A17 smal skjerm: kollegaen i «Mine vakter» med påminnelsesvalgene på én rad, de samme under bjella som før, og forsiden, lyst og mørkt', async () => {
+      await apunkt('A17 smal skjerm: kollegaen i «Min plan» med påminnelsesvalgene på én rad, de samme under bjella som før, og forsiden, lyst og mørkt', async () => {
         await fane('Kalender')
         await kalenderKlar()
         await visSomKollega(mobil, ALMA)
-        await fane('Mine vakter')
-        await innen(20_000, 'Mine vakter', async () => (await mobil.locator(`.minevakter__uke a[href="#/personal/kalender/dag/${D0}"]`).count()) > 0)
-        await iBeggeTema(mobil, 'a17-mine-vakter')
+        await fane('Min plan')
+        await innen(20_000, 'Min plan', async () => (await mobil.locator(`.minplan__uke a[href="#/personal/kalender/dag/${D0}"]`).count()) > 0)
+        await iBeggeTema(mobil, 'a17-min-plan')
         const varsler = mobil.locator('section.kalendervarsler')
         const paaminnelse = varsler.getByRole('switch', { name: 'Send meg påminnelser om vakter og oppgaver' })
         await paaminnelse.waitFor({ timeout: 30_000 })

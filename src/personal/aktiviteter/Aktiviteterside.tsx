@@ -71,7 +71,6 @@ import {
   type Aktivitetsvisning,
 } from './visning'
 import '../kalender/kalender.css'
-import '../mine/mine.css'
 import './aktiviteter.css'
 
 /** Så mange dager fram viser Administrer først (høyst 400 per kall). */
@@ -220,7 +219,7 @@ function Mine({
             <section key={uke} className="aktiviteter__uke" aria-labelledby={visning === 'uke' ? undefined : `${id}-uke-${uke}`}>
               {/* I ukesvisningen er uka tittelen over; ellers står hver uke for seg. */}
               {visning === 'uke' ? null : (
-                <h3 className="minevakter__ukenavn" id={`${id}-uke-${uke}`}>
+                <h3 className="aktiviteter__ukenavn" id={`${id}-uke-${uke}`}>
                   Uke {isoWeek(uke)}
                   {uke.slice(0, 4) !== iDag.slice(0, 4) ? `, ${uke.slice(0, 4)}` : ''}
                 </h3>
@@ -351,7 +350,7 @@ function Administrer({
         ) : null}
         {slagvalg}
       </div>
-      <p className="minevakter__dempet">
+      <p className="aktiviteter__dempet">
         {adm.kan.administrere_alle ? 'Alle aktivitetene i fagmiljøet' : 'Aktivitetene du eier'} fra {dato.dagMnd(fra)} {fra.slice(0, 4)} til og med {dato.dagMnd(til)}{' '}
         {til.slice(0, 4)}.
       </p>
@@ -388,7 +387,7 @@ function Administrer({
                 </p>
                 {slettede.length ? (
                   <div className="aktivitetsserie__slettede">
-                    <span className="minevakter__dempet">Slettet:</span>
+                    <span className="aktiviteter__dempet">Slettet:</span>
                     {slettede.map((u) => (
                       <Button key={u.dato} variant="subtle" onClick={() => void gjenopprett(s, u.dato)} aria-label={`Gjenopprett ${s.tittel} ${dato.langAar(u.dato)}`}>
                         {formatDateNo(u.dato)} · Gjenopprett

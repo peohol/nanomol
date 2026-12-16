@@ -76,7 +76,7 @@ function Liste({ fagmiljo, g, alle, endringer, onEndret, onUtfort }: SlettedeAkt
   if (!liste) return <Panelstatus innhold={tilstand.status === 'feil' ? { status: 'feil', provIgjen: igjen } : { status: 'laster' }} />
   return (
     <>
-      <p className="minevakter__dempet">
+      <p className="aktiviteter__dempet">
         {alle ? 'Aktivitetene i fagmiljøet som er slettet' : 'Aktivitetene du eide, som er slettet'}. De kan gjenopprettes så lenge historikken er oppbevart.
       </p>
       {liste.length === 0 ? (

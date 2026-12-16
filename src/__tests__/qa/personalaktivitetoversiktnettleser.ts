@@ -15,7 +15,8 @@
  *   åpner vinduet, Escape lukker;
  * - AO3 Administrer (uten «Vis som», som ikke arver administratorens
  *   myndighet): beskrivelsen under tittelen i serien, med «Vis mer»;
- * - AO4 forsiden: «Dagens aktiviteter» med høyst tre kompakte rader,
+ * - AO4 forsiden: «Ukens aktiviteter» (#1007, før «Dagens aktiviteter») med
+ *   aktivitetene i dag, som åpnes i vinduet. Før: høyst tre kompakte rader,
  *   beskrivelsen i tre linjer og lenken med antallet som ikke vises;
  * - AO5 større skrift og mørkt tema på bred skjerm: bryterne står på én
  *   linje (med bare ikonene når merkene ikke får plass), ingen sidelengs
@@ -213,21 +214,13 @@ try {
     await visSomKollega(admin, ALMA)
   })
 
-  await punkt('AO4 forsiden: høyst tre kompakte rader, beskrivelsen i tre linjer og lenken med antallet', async () => {
+  await punkt('AO4 forsiden: «Ukens aktiviteter» viser aktivitetene i dag, og en rad åpner vinduet (#1007)', async () => {
     await admin.goto(`${miljo.url}/#/`)
-    const panel = admin.getByRole('region', { name: 'Dagens aktiviteter' })
-    await innen(20_000, 'panelet', async () => (await panel.locator('.aktivitetsoppforing').count()) > 0)
-    const rader = await panel.locator('.aktivitetsoppforing').count()
-    krev(rader === 3, `${rader} rader`)
-    const lenke = panel.getByRole('link', { name: /^Alle aktiviteter \(1 til i dag\)/ })
-    krev(await lenke.isVisible(), 'lenken med antallet')
-    const info = oppforing(admin, 'QA Ventilasjon', panel)
-    krev((await info.locator('.aktivitetsbeskrivelse__tekst').getAttribute('style'))?.includes('--linjer: 3'), 'tre linjer i panelet')
-    await info.getByRole('button', { name: 'Vis mer' }).click()
-    krev((await admin.getByRole('dialog').count()) === 0, '«Vis mer» åpnet vinduet')
+    const panel = admin.getByRole('region', { name: 'Ukens aktiviteter' })
+    const idag = panel.locator('.agenda__dag[data-idag]')
+    await innen(20_000, 'panelet', async () => (await idag.locator('.agenda__post[data-slag="aktivitet"]').count()) > 0)
     await bilde(admin, 'ao4-forsiden-lyst')
-    await info.getByRole('button', { name: 'Vis mindre' }).click()
-    await oppforing(admin, 'QA Sommerfest', panel).locator('.aktivitetsrad').click()
+    await idag.getByRole('button', { name: /QA Sommerfest/ }).click()
     await innen(10_000, 'vinduet', () => admin.getByRole('dialog').first().isVisible())
     await admin.keyboard.press('Escape')
   })
@@ -244,7 +237,7 @@ try {
     await utenSidelengs(admin, 'fanen med større skrift')
     await bilde(admin, 'ao5-stor-skrift-morkt')
     await admin.goto(`${miljo.url}/#/`)
-    await innen(20_000, 'panelet', async () => (await admin.getByRole('region', { name: 'Dagens aktiviteter' }).locator('.aktivitetsoppforing').count()) > 0)
+    await innen(20_000, 'panelet', async () => (await admin.getByRole('region', { name: 'Ukens aktiviteter' }).locator('.agenda__post').count()) > 0)
     await admin.evaluate(() => {
       document.documentElement.style.fontSize = ''
     })
@@ -269,8 +262,8 @@ try {
       await oppforing(mobil, 'QA Fagmøte').getByRole('button', { name: 'Vis mer' }).tap()
       krev((await mobil.getByRole('dialog').count()) === 0, '«Vis mer» åpnet vinduet')
       await mobil.goto(`${miljo.url}/#/`)
-      const panel = mobil.getByRole('region', { name: 'Dagens aktiviteter' })
-      await innen(20_000, 'panelet', async () => (await panel.locator('.aktivitetsoppforing').count()) > 0)
+      const panel = mobil.getByRole('region', { name: 'Ukens aktiviteter' })
+      await innen(20_000, 'panelet', async () => (await panel.locator('.agenda__post').count()) > 0)
       await panel.scrollIntoViewIfNeeded()
       await utenSidelengs(mobil, 'forsiden på mobil')
       await bilde(mobil, 'ao6-forsiden-mobil-morkt')
@@ -360,7 +353,7 @@ try {
     await admin.getByRole('button', { name: /I dag/ }).click()
     await innen(5_000, 'tilbake', async () => (await tittel.innerText()) === uke)
     await valget(bryterFor(admin, 'Vis'), '4 uker').click()
-    await innen(15_000, 'fire uker', async () => /^Uke \d+–\d+/.test(await tittel.innerText()) && (await admin.locator('.aktiviteter__uke .minevakter__ukenavn').count()) >= 2)
+    await innen(15_000, 'fire uker', async () => /^Uke \d+–\d+/.test(await tittel.innerText()) && (await admin.locator('.aktiviteter__uke .aktiviteter__ukenavn').count()) >= 2)
     await bilde(admin, 'ao8-fire-uker')
     await valget(bryterFor(admin, 'Vis'), 'År').click()
     await innen(15_000, 'resten av året', async () => (await tittel.innerText()).startsWith(`Resten av ${I_DAG.slice(0, 4)}`))

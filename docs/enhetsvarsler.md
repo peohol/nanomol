@@ -71,7 +71,7 @@ bare gjennom `public.mine_enhetsvarselformal()` (formålene den innloggede har,
 `P0002` «Finnes ikke.» for et formål man ikke har.
 
 I appen deler alle stedene som viser «På denne enheten» samtidig (som
-varselinnstillingene og «Mine vakter») den samme tilstanden
+varselinnstillingene og «Min plan») den samme tilstanden
 (`src/enhetsvarsler/lager.ts`, på `src/hooks/deltlager.ts`), så en bryter slått
 av ett sted står av overalt:
 
@@ -307,7 +307,7 @@ oppgaver) og `kalenderendring` (varsel ved endring i egen publisert plan),
 begge av som standard og bundet til funksjonen `personal`. Reglene, tekstene
 og kontrollen eies av Nanomol Personal og står i
 [personal-database.md](personal-database.md), «Påminnelser og endringsvarsel».
-Fanen «Mine vakter» viser kalenderens to formål som egne brytere uten en
+Fanen «Min plan» viser kalenderens to formål som egne brytere uten en
 bryter for enheten (`Kalendervarsler`, #687): å slå en på slår først på
 enheten, og den står på bare når enheten er på. Valgene er fortsatt
 kontoens: et avslag der gjelder alle enhetene, og når enheten slås på, gjelder
@@ -317,7 +317,7 @@ også de andre formålene kontoen har valgt (et info-ikon sier det). Adressene h
 fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
 På en bundet enhet viser varselet Personals tittel og tekst, som i dag er
 nøytrale (B7: «Påminnelse fra kalenderen», «Planen din er endret»), og åpner
-dagen eller «Mine vakter» direkte. Egen oppgave og dag («Vakt 1 i morgen»)
+dagen eller «Min plan» direkte. Egen oppgave og dag («Vakt 1 i morgen»)
 kommer bare der `personal.varselinnhold` tillater det etter avklaringen i
 #691; Dev endrer ingenting i Personals regler eller tekster.
 
@@ -357,7 +357,7 @@ kommer bare der `personal.varselinnhold` tillater det etter avklaringen i
   innloggingen til kontoen som satte dem i gang.
 - `src/__tests__/qa/kalendervarslernettleser.ts`: kalenderens varsler i en
   ekte nettleser i det lokale testmiljøet, med syntetiske kontoer: påslag og
-  påminnelse i «Mine vakter», to faner, et varsel som viser Personals tekst
+  påminnelse i «Min plan», to faner, et varsel som viser Personals tekst
   og åpner dagen når enheten er bundet, og ellers den faste teksten og
   Kalender (K3), utlogging mens
   synkroniseringen i en ny fane og slettingen hos serveren holdes forbi

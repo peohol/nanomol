@@ -309,11 +309,30 @@ føres inn her.
 - Ingen redigering, klikkhandling eller generell hover-effekt på
   medarbeiderkort, uansett rolle. Bare der det finnes merknad: en
   informasjonsboble med status og merknad ved hovering/fokus/berøring.
-  «Gå til kalenderen» åpner valgt dato i dagsvisningen. Mine vakter viser bare
-  egne publiserte/operative oppgaver. «Alle mine vakter» er en vanlig knapp
-  med kant og pil etter teksten, i samme stil som de andre knappene, ikke en
-  tekstlenke (Peder 27.11.2026).
-- Fanen «Mine vakter» har ingen tall eller tabeller for kolleger. Varslene
+  «Gå til kalenderen» åpner valgt dato i dagsvisningen.
+- **Ukens aktiviteter** (#1007, docs/personal.md §8.8): en kompakt agenda
+  over uka, dag for dag, som tåler halv bredde på PC og smal mobil. Tittel
+  med ikon, så «Uke 51 · 14.–20. des.» mellom like piler (som i Dagen i dag)
+  og «Denne uken» når en annen uke vises. En smal kolonne til venstre har
+  ukedag og dato én gang per dag (lenke til dagen i kalenderen); i dag har
+  aksentfargen, en aksentstrek og «I dag» i stedet for ukedagen. Tiden står
+  til høyre på linje med overskriften når det er plass, ellers under. Rolige
+  skillelinjer mellom dagene; ingen sjukolonnekalender, store kort,
+  fargefelt, merker eller gjentatte overskrifter. Farge bare i ikonene og i
+  dag. Tomme dager står ikke, unntatt i dag («Ingenting registrert.»), og en
+  tom uke er én rolig linje. Ingen intern rulling. Nederst «Neste vakt · …»
+  som en diskret knapp, og den ordinære knappen «Min plan».
+- **Posten:** en status har sitt eget ikon; merknaden er overskriften når
+  den finnes, ellers statusens navn, og merknaden gjentas ikke under. Vakter
+  og fremhevede oppgaver (som Referent) har alltid statusens navn som
+  overskrift og merknaden dempet under. En periode står én gang med «Til og
+  med …» under. En aktivitet har kategoriens ikon og tittelen. Et trykk på en
+  status viser detaljene på stedet (status, merknad, periode, klokkeslett og
+  «Vis dagen i kalenderen»); et trykk på en aktivitet åpner aktivitetsvinduet.
+- **Fanen «Min plan»** har det samme visuelle språket, gruppert på uke
+  («Uke 51 · 14.–20. des.» i displayskriften) og dag, uten grense per dag,
+  med avkryssingen «Bare vakter» øverst. Den har ingen tall eller tabeller
+  for kolleger. Varslene
   nederst heter «Varsler på denne enheten» (bjelleikon, én overskrift) og har
   bare to brytere uten forklaringstekst: «Varsle meg om endringer i planen
   min» øverst og «Send meg påminnelser om vakter og oppgaver». Under
@@ -327,7 +346,7 @@ føres inn her.
 
 ### Felles
 
-- Fanene Kalender, Mine vakter, Vaktfordeling, Medarbeidere og Regler er
+- Fanene Kalender, Min plan, Vaktfordeling, Medarbeidere og Regler er
   faneark på en felles grunnlinje, hver med sitt ikon (Regler: et oppsett
   med to skyveknapper). Fanen man er inne på har
   turkis bakgrunn, tekst i vanlig skriftfarge (svart i lyst tema, lys i
@@ -824,7 +843,7 @@ en publisert dag inngår i kladden bare når forslaget uttrykkelig tillater
 endringer i publisert plan (punkt 1); ellers er en manuell endring der en
 slik operativ korrigering. Dette er
 ikke en ny generell publiseringsflyt. Vanlige kolleger ser aldri kladden,
-heller ikke via Dagen i dag, Mine vakter, varsler, statistikk eller API.
+heller ikke via Dagen i dag, Ukens aktiviteter, Min plan, varsler, statistikk eller API.
 
 ### Regler (P7c, #672)
 

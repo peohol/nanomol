@@ -3,8 +3,10 @@
  * Panelene for de felles aktivitetene på forsiden (#701, B4, A-AKT-06) mot
  * den ekte databasen (PGlite med alle migrasjonene), som den innloggede:
  *
- * - «Dagens aktiviteter» viser dagens forekomster som angår den innloggede,
- *   med kategori og tid; kategoripanelet bare sin kategori.
+ * - Panelet viser dagens forekomster som angår den innloggede, med kategori
+ *   og tid; kategoripanelet bare sin kategori.
+ * - «Ukens aktiviteter» (#1007) viser aktivitetene med kategoriens ikon, og en
+ *   status fra en aktivitet bare som aktiviteten.
  * - Målgruppen gjelder: en aktivitet for andre gir verken rad eller telling.
  * - En rad åpner aktiviteten; en tom dag gir én linje; dørklokken henter på
  *   nytt.
@@ -34,6 +36,11 @@ const t = vi.hoisted(() => ({
 
 vi.mock('../../auth/klient', () => ({
   klient: () => ({
+    // Kalenderens dørklokke (`personal_klokker`), som planen i «Ukens aktiviteter» leser: ingen endringer.
+    from: () => {
+      const sporring = { select: () => sporring, eq: () => sporring, then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(ok) }
+      return sporring
+    },
     rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
       t.kall.push(funksjon)
       if (t.feilEnGang.delete(funksjon)) return { data: null, error: { code: '08006', message: 'Nettverksfeil i testen.' } }
@@ -50,6 +57,9 @@ vi.mock('../../gruppechat/dorklokke', () => ({
 vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useProfil: () => ({ id: t.bruker }) }))
 
 const { Aktivitetspanel } = await import('../../personal/aktiviteter/Aktivitetspanel')
+const { Ukensaktiviteter } = await import('../../personal/agenda/Ukensaktiviteter')
+const { INGEN_RETTIGHETER, RettigheterKilde } = await import('../../auth/rettigheter')
+const { STATUS_IDS } = await import('@delt/personal/catalog')
 const { REGISTRERTE_MODULER } = await import('../../forside/registrerte')
 const { UTDATERT } = await import('../../personal/kalender/deler')
 
@@ -216,8 +226,49 @@ describe('panelene for de felles aktivitetene (#701, A-AKT-06)', () => {
 
   it('har et valgfritt panel for hver standardkategori, med kategoriens ikon og funksjonen', () => {
     const moduler = REGISTRERTE_MODULER as Record<string, { tittel: string; ikon: string; standard: boolean; funksjon?: string }>
-    expect(moduler.personal_aktiviteter).toMatchObject({ tittel: 'Dagens aktiviteter', standard: true, funksjon: 'personal-aktiviteter' })
+    // Panelet for alle aktivitetene i dag er erstattet av «Ukens aktiviteter» (#1007).
+    expect(moduler.personal_aktiviteter).toBeUndefined()
     for (const kat of STANDARDKATEGORIER)
       expect(moduler[`personal_aktiviteter_${kat.nokkel}`], kat.nokkel).toMatchObject({ ikon: kat.ikon, standard: false, funksjon: 'personal-aktiviteter' })
+  })
+})
+
+describe('Ukens aktiviteter med de felles aktivitetene (#1007)', () => {
+  const visUken = (som: string) => {
+    t.bruker = som
+    const funksjoner = ['personal', 'personal-aktiviteter'].map((funksjon) => ({ funksjon, fagmiljo: Q.id }))
+    return render(
+      <RettigheterKilde verdi={{ ...INGEN_RETTIGHETER, funksjoner }}>
+        <Ukensaktiviteter fagmiljo={Q} tittel="Ukens aktiviteter" ikon="aktiviteter" />
+      </RettigheterKilde>,
+    )
+  }
+
+  it('viser dagens aktiviteter for den innloggede med kategoriens ikon, og en status fra en aktivitet bare som aktiviteten', async () => {
+    const kari = (await p.db.query<{ id: string }>('select id from personal.medarbeidere where fagmiljo_id = $1 and bruker_id = $2', [Q.id, k.Kari])).rows[0]!.id
+    const kurs = (await opprett(aktivitet({ tittel: 'Kurs', fra: 22 * 60, til: 23 * 60, malgruppe: { type: 'personer', personer: [kari], status: STATUS_IDS.away } }))) as {
+      serier: { id: string; revisjon: number }[]
+    }
+    try {
+      visUken(k.Kari)
+      const kort = await panel('Ukens aktiviteter')
+      const idag = await waitFor(() => {
+        const d = kort.querySelector<HTMLElement>('[data-idag]')
+        expect(d?.textContent).toContain('Kurs')
+        return d!
+      })
+      const rader = [...idag.querySelectorAll<HTMLElement>('.agenda__post')]
+      const titler = rader.map((r) => [r.dataset.slag, r.querySelector('.agenda__overskrift')?.textContent])
+      // Kurset står én gang, som aktiviteten: statusen det gir Kari, står ikke i tillegg.
+      expect(titler.filter(([, tittel]) => tittel?.includes('Kurs'))).toEqual([['aktivitet', 'Møter: Kurs']])
+      expect(rader.filter((r) => r.dataset.slag !== 'aktivitet')).toEqual([])
+      expect(titler.map(([, tittel]) => tittel)).toEqual(expect.arrayContaining(['Sosialt: Kaffe og kake', 'Møter: Fagmøte']))
+      expect(kort.textContent).not.toContain('Bare for Ola')
+      // En rad åpner aktiviteten i det samme vinduet som i kalenderen.
+      await userEvent.click(within(idag).getByRole('button', { name: /Kaffe og kake/ }))
+      expect(await screen.findByRole('dialog', { name: /Kaffe og kake/ })).toBeTruthy()
+    } finally {
+      await p.kall(k.Ada, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q.id, kurs.serier[0]!.id, kurs.serier[0]!.revisjon, 'hele', null])
+    }
   })
 })

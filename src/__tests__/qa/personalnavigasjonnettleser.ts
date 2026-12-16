@@ -4,7 +4,7 @@
  * syntetiske medarbeiderne i Sandkasse:
  *
  * - NV1 menyen under «Personal» har sidene rollen ser, de samme som fanene:
- *   alle seks for den lokale administratoren, og bare Kalender og Mine vakter
+ *   alle seks for den lokale administratoren, og bare Kalender og Min plan
  *   (og Aktiviteter med funksjonen) for en kollega i «Vis som»;
  * - NV2 «Tilbake til forsiden» står øverst; et bytte av fane legger ingenting
  *   i historikken, så knappen og nettleserens tilbake går til forsiden;
@@ -88,7 +88,7 @@ try {
     await tilAdressen(admin, '#/')
     const valg = await personalmenyen(admin)
     await bilde(admin, 'nv1-meny-administrator')
-    krev(valg.join('|').startsWith('Kalender|Mine vakter'), `valgene ${valg.join(', ')}`)
+    krev(valg.join('|').startsWith('Kalender|Min plan'), `valgene ${valg.join(', ')}`)
     for (const navn of ['Vaktfordeling', 'Medarbeidere', 'Regler']) krev(valg.includes(navn), `${navn} mangler: ${valg.join(', ')}`)
     // Valget går rett til siden.
     await admin.getByRole('navigation', { name: 'Meny', exact: true }).getByRole('link', { name: 'Vaktfordeling' }).click()
@@ -118,7 +118,7 @@ try {
     await innen(5_000, '«Tilbake til forsiden»', () => tilbake.isVisible())
     await bilde(admin, 'nv2-tilbake-kalender')
     const lengde: number = await admin.evaluate(() => history.length)
-    for (const fane of ['Mine vakter', 'Vaktfordeling', 'Kalender', 'Medarbeidere']) {
+    for (const fane of ['Min plan', 'Vaktfordeling', 'Kalender', 'Medarbeidere']) {
       await faner(admin).getByRole('link', { name: fane }).click()
       await innen(10_000, fane, async () => (await valgtFane(admin)) === fane)
     }
@@ -173,7 +173,8 @@ try {
     const ut: string[] = []
     for (const [gammel, ny] of [
       ['#/kalender', '#/personal/kalender'],
-      ['#/kalender/mine', '#/personal/mine-vakter'],
+      ['#/kalender/mine', '#/personal/min-plan'],
+      ['#/personal/mine-vakter', '#/personal/min-plan'],
       ['#/kalender/medarbeidere', '#/personal/medarbeidere'],
       [`#/kalender/dag/${I_DAG}/${sandkasse}`, `#/personal/kalender`],
     ] as const) {

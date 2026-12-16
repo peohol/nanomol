@@ -113,7 +113,7 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  * {@link PERSONALFANER}, side om side under `#/personal/` (#925):
  *
  *   #/personal/kalender
- *   #/personal/mine-vakter
+ *   #/personal/min-plan
  *   #/personal/aktiviteter
  *   #/personal/vaktfordeling
  *   #/personal/medarbeidere
@@ -121,7 +121,7 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  *
  * `#/personal` alene er stedet brukeren sist var i Personal (siden, og i
  * kalenderen visningen og datoen), eller kalenderen første gang. En dag i
- * dagsvisningen, som forsiden og «Mine vakter» lenker til:
+ * dagsvisningen, som forsiden og «Min plan» lenker til:
  *
  *   #/personal/kalender/dag/2026-12-01
  *
@@ -131,7 +131,7 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  * docs/chatvarsler.md, «Hva varselet viser»):
  *
  *   #/personal/kalender/dag/2026-12-01/<fagmiljø-ID>
- *   #/personal/mine-vakter/<fagmiljø-ID>
+ *   #/personal/min-plan/<fagmiljø-ID>
  *
  * Uten side er det stedet brukeren sist var i Personal i fagmiljøet, som
  * varslene om diskusjonene der lenker til (#970):
@@ -141,7 +141,9 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  * De eldre adressene under `#/kalender` (fram til #925, også i varsler som
  * alt er sendt) leses fortsatt og skrives om til de nye
  * ({@link kanoniskAdresse}): `#/kalender` er kalenderen, `#/kalender/mine`
- * «Mine vakter» og `#/kalender/<side>` de andre sidene.
+ * «Min plan» og `#/kalender/<side>` de andre sidene. «Min plan» het «Mine
+ * vakter» fram til #1007, og `#/personal/mine-vakter` (også i varsler som
+ * alt er sendt) skrives om til `#/personal/min-plan` på samme måte.
  *
  * Bare den som har personalfunksjonen i fagmiljøet hen arbeider i, ser den.
  * For alle andre er adressen nøyaktig som en ukjent adresse
@@ -240,7 +242,7 @@ export type Rute =
  * fanerekken og menyen. Navnene, ikonene og hvem som ser hver av dem, står i
  * `PERSONALSIDER` (`src/personaltilgang.ts`).
  */
-export const PERSONALFANER = ['kalender', 'mine-vakter', 'aktiviteter', 'vaktfordeling', 'medarbeidere', 'regler'] as const
+export const PERSONALFANER = ['kalender', 'min-plan', 'aktiviteter', 'vaktfordeling', 'medarbeidere', 'regler'] as const
 export type Personalfane = (typeof PERSONALFANER)[number]
 
 /** Fanene på forslagsoversikten utenom «Mine forslag». */
@@ -344,12 +346,15 @@ const PERSONALDAG = new RegExp(`^#\\/personal\\/kalender\\/dag\\/(\\d{4}-\\d{2}-
 
 /** Sidene under de eldre adressene `#/kalender/<side>` (før #925), med siden de er i dag. */
 const GAMLE_KALENDERFANER: Readonly<Record<string, Personalfane>> = {
-  mine: 'mine-vakter',
+  mine: 'min-plan',
   aktiviteter: 'aktiviteter',
   vaktfordeling: 'vaktfordeling',
   medarbeidere: 'medarbeidere',
   regler: 'regler',
 }
+/** Sidene som har byttet navn i adressen, med siden de er i dag («Mine vakter» ble «Min plan», #1007). */
+const GAMLE_PERSONALFANER: Readonly<Record<string, Personalfane>> = { 'mine-vakter': 'min-plan' }
+const GAMMEL_PERSONALFANE = new RegExp(`^#\\/personal\\/(${Object.keys(GAMLE_PERSONALFANER).join('|')})(?:\\/(${ID}))?\\/?$`, 'i')
 const GAMMEL_KALENDER = new RegExp(`^#\\/kalender(?:\\/(${Object.keys(GAMLE_KALENDERFANER).join('|')}))?(?:\\/(${ID}))?\\/?$`, 'i')
 const GAMMEL_KALENDERDAG = new RegExp(`^#\\/kalender\\/dag\\/(\\d{4}-\\d{2}-\\d{2})(?:\\/(${ID}))?\\/?$`, 'i')
 
@@ -382,6 +387,8 @@ function lesPersonal(hash: string): Rute | undefined {
   if (side) return personalrute(side[1] ? { fane: side[1].toLowerCase() as Personalfane } : {}, side[2] ?? side[3])
   const gammel = GAMMEL_KALENDER.exec(hash)
   if (gammel) return personalrute({ fane: gammel[1] ? GAMLE_KALENDERFANER[gammel[1].toLowerCase()]! : 'kalender' }, gammel[2])
+  const omdopt = GAMMEL_PERSONALFANE.exec(hash)
+  if (omdopt) return personalrute({ fane: GAMLE_PERSONALFANER[omdopt[1]!.toLowerCase()]! }, omdopt[2])
   return undefined
 }
 
@@ -476,7 +483,7 @@ function stoffrute(stoff: string, sted?: readonly string[]): Rute {
  */
 export function kanoniskAdresse(hash: string, register: Stoffregister = STOFFREGISTER, katalog?: Analyttkatalog): string | null {
   if (GAMMEL_ANALYTT.test(hash)) return adresse(lesRute(hash, register, katalog))
-  if (GAMMEL_KALENDER.test(hash) || GAMMEL_KALENDERDAG.test(hash)) {
+  if (GAMMEL_KALENDER.test(hash) || GAMMEL_KALENDERDAG.test(hash) || GAMMEL_PERSONALFANE.test(hash)) {
     const rute = lesPersonal(hash)
     return rute ? adresse(rute) : null
   }

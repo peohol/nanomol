@@ -132,14 +132,14 @@ describe('Enhetsvarsler', () => {
   })
 })
 
-/** To steder som viser «På denne enheten» samtidig, som varselinnstillingene og «Mine vakter». */
+/** To steder som viser «På denne enheten» samtidig, som varselinnstillingene og «Min plan». */
 function toSteder(varsler: Chatvarsler, t: Formaltjeneste) {
   const vis = () => (
     <>
       <section aria-label="Varselinnstillingene">
         <Enhetsvarsler varsler={varsler} tjeneste={t} />
       </section>
-      <section aria-label="Mine vakter">
+      <section aria-label="Min plan">
         <Enhetsvarsler varsler={varsler} tjeneste={t} />
       </section>
     </>
@@ -159,7 +159,7 @@ function ventende<T>() {
 
 describe('de samme valgene overalt', () => {
   const I = 'Varselinnstillingene'
-  const M = 'Mine vakter'
+  const M = 'Min plan'
   const CHAT = /Chatmeldinger/
   const ENHET = /Varsler på denne enheten/
 
@@ -368,7 +368,7 @@ describe('valgene når man går fra siden, ved et nytt fagmiljø og ved øktskif
     ])
     const { rerender, bryterI } = toSteder(falske('pa'), t)
     await screen.findAllByRole('switch', { name: CHAT })
-    await userEvent.click(bryterI('Mine vakter', CHAT))
+    await userEvent.click(bryterI('Min plan', CHAT))
     // Et nytt fagmiljø før lagringen er ferdig: ingen henting før den er det.
     kontekst = 'lab-b'
     try {
@@ -378,7 +378,7 @@ describe('valgene når man går fra siden, ved et nytt fagmiljø og ved øktskif
       v.kall[0]!.ferdig()
       await waitFor(() => expect(t.hent).toHaveBeenCalledTimes(2))
       await waitFor(() => expect(bryterI('Varselinnstillingene', CHAT).disabled).toBe(false))
-      for (const sted of ['Varselinnstillingene', 'Mine vakter']) expect(bryterI(sted, CHAT).checked).toBe(false)
+      for (const sted of ['Varselinnstillingene', 'Min plan']) expect(bryterI(sted, CHAT).checked).toBe(false)
     } finally {
       kontekst = 'lab'
     }
@@ -425,7 +425,7 @@ describe('valgene når man går fra siden, ved et nytt fagmiljø og ved øktskif
 
 describe('svar som kommer i en annen rekkefølge enn de ble bedt om', () => {
   const I = 'Varselinnstillingene'
-  const M = 'Mine vakter'
+  const M = 'Min plan'
   const CHAT = /Chatmeldinger/
   const ENHET = /Varsler på denne enheten/
 

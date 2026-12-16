@@ -12,7 +12,7 @@
  * og hentes derfra.
  *
  * En oppføring har `tittel`, `ikon`, `standard`, eventuelt `funksjon`,
- * `forst`, `egenOverskrift` eller `fast`, og `innhold` (se `Moduldefinisjon`), for
+ * `forst`, `egenOverskrift`, `fast` eller `erstatter`, og `innhold` (se `Moduldefinisjon`), for
  * eksempel «Dagen i dag» med funksjonen `personal`, øverst til venstre som
  * standard. Feltene
  * står i docs/forside.md, «Paneler fra et eierprosjekt».
@@ -20,28 +20,37 @@
 import { createElement, type ComponentType } from 'react'
 import type { Ikonnavn } from '../components/ikon/register'
 import { AKTIVITETSFUNKSJON } from '../personaltilgang'
-import { Aktivitetspanel, Dagenidag, Minevakterpanel } from '../sidekode'
+import { Aktivitetspanel, Dagenidag, Ukensaktiviteter } from '../sidekode'
 import type { Moduldefinisjon, Modulinnholdprops } from './moduler'
 
 /** Et registrert panel har alltid innholdet sitt med. */
 export type Registrertmodul = Moduldefinisjon & Required<Pick<Moduldefinisjon, 'innhold'>>
 
 /**
- * OUSFAR Personal: et panel for de felles aktivitetene i dag (#701, §4.3),
- * alle eller én kategori (den stabile nøkkelen). Valgfritt for en kategori.
+ * OUSFAR Personal: et valgfritt panel for de felles aktivitetene i én
+ * kategori i dag (#701, §4.3), etter den stabile nøkkelen.
  */
-function aktivitetspanel(tittel: string, ikon: Ikonnavn, kategori?: string): Registrertmodul {
+function aktivitetspanel(tittel: string, ikon: Ikonnavn, kategori: string): Registrertmodul {
   const innhold: ComponentType<Modulinnholdprops> = (p) => createElement(Aktivitetspanel, { ...p, kategori })
-  return { tittel, ikon, standard: !kategori, funksjon: AKTIVITETSFUNKSJON, innhold }
+  return { tittel, ikon, standard: false, funksjon: AKTIVITETSFUNKSJON, innhold }
 }
 
 export const REGISTRERTE_MODULER = {
   /** OUSFAR Personal: dagen i den publiserte planen, øverst til venstre som standard (docs/personal.md §8.8, P5). */
   personal_dagen: { tittel: 'Dagen i dag', ikon: 'kalender', standard: true, funksjon: 'personal', forst: true, egenOverskrift: true, innhold: Dagenidag },
-  /** OUSFAR Personal: egne kommende vakter og oppgaver (A-NY-10, P5). */
-  personal_mine_vakter: { tittel: 'Mine vakter', ikon: 'user', standard: true, funksjon: 'personal', innhold: Minevakterpanel },
-  /** OUSFAR Personal: de felles aktivitetene i dag, og ett valgfritt panel per standardkategori (#701, A-AKT-06). */
-  personal_aktiviteter: aktivitetspanel('Dagens aktiviteter', 'aktiviteter'),
+  /**
+   * OUSFAR Personal: det som skjer denne uka som angår meg (#1007, A-NY-10). Erstatter «Mine vakter» og «Dagens
+   * aktiviteter» i et lagret oppsett: på plassen til det første av dem som var framme, og skjult når begge var tatt bort.
+   */
+  personal_ukens_aktiviteter: {
+    tittel: 'Ukens aktiviteter',
+    ikon: 'aktiviteter',
+    standard: true,
+    funksjon: 'personal',
+    erstatter: ['personal_mine_vakter', 'personal_aktiviteter'],
+    innhold: Ukensaktiviteter,
+  },
+  /** OUSFAR Personal: ett valgfritt panel per standardkategori for de felles aktivitetene i dag (#701, A-AKT-06). */
   personal_aktiviteter_mote: aktivitetspanel('Dagens møter', 'kaffe', 'mote'),
   personal_aktiviteter_sosialt: aktivitetspanel('Dagens sosiale aktiviteter', 'heart', 'sosialt'),
   personal_aktiviteter_paaminnelse: aktivitetspanel('Dagens påminnelser', 'bell', 'paaminnelse'),

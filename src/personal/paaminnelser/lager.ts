@@ -1,6 +1,6 @@
 /**
  * Påminnelsene den innloggede har valgt i ett fagmiljø, delt av alle stedene
- * de vises i appen (varselinnstillingene og «Mine vakter», P6). Ett lager per
+ * de vises i appen (varselinnstillingene og «Min plan», P6). Ett lager per
  * innlogget bruker og fagmiljø (`Deltlager`):
  *
  * - **Bundet til brukeren og fagmiljøet.** Et nytt fagmiljø får et nytt, tomt

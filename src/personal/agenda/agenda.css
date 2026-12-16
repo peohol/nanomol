@@ -1,0 +1,359 @@
+/*
+ * Den personlige agendaen (#1007): «Ukens aktiviteter» på forsiden og fanen
+ * «Min plan». En smal datokolonne og oppføringene ved siden av, med en
+ * hårlinje mellom dagene. Fargen står i ikonene (statusens egen tone fra
+ * kalender.css, aktivitetens kategoriikon) og i dagens dato; resten er
+ * typografi og luft. Containerspørringen på `.agenda` gjør den samme lista
+ * smal i en halv forsidekolonne og på mobil (klokkeslettet under overskriften).
+ */
+.agenda {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agenda__dag {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0 var(--rom-4);
+  padding-block: var(--rom-3);
+}
+
+.agenda__dag + .agenda__dag {
+  border-top: var(--kant) solid var(--linje);
+}
+
+/* --- Datokolonnen ----------------------------------------------------------------------------- */
+.agenda__dato {
+  margin: 0;
+  font: inherit;
+}
+
+.agenda__datolenke {
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+  padding: var(--rom-2) 0 var(--rom-2) var(--rom-3);
+  color: var(--blekk-dempet);
+  text-decoration: none;
+  border-inline-start: var(--kant-tykk) solid transparent;
+  border-radius: 0 var(--runding-felt) var(--runding-felt) 0;
+}
+
+.agenda__datolenke:hover .agenda__dagnr {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.agenda__ukedag,
+.agenda__idag {
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-medium);
+  line-height: var(--linjehoyde-tett);
+}
+
+.agenda__dagnr {
+  color: var(--blekk-sterk);
+  font: var(--vekt-medium) 1.0625rem / 1.15 var(--skrift-display);
+  white-space: nowrap;
+}
+
+/* I dag: aksentfargen og «I dag», med en strek langs datoen. */
+.agenda__dag[data-idag] .agenda__datolenke {
+  border-inline-start-color: var(--aksent);
+}
+
+.agenda__dag[data-idag] :is(.agenda__idag, .agenda__dagnr) {
+  color: var(--aksent);
+}
+
+.agenda__idag {
+  font-weight: var(--vekt-halvfet);
+}
+
+/* --- Oppføringene ----------------------------------------------------------------------------- */
+.agenda__innhold {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.agenda__poster {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agenda__rad {
+  display: grid;
+  grid-template-columns: var(--ikon-ui) minmax(0, 1fr) auto;
+  /* Tiden står på linje med overskriften; ikonet øverst. */
+  align-items: baseline;
+  gap: 0 var(--rom-3);
+  width: 100%;
+  padding: var(--rom-2);
+  color: inherit;
+  font: inherit;
+  font-size: var(--tekst-ui);
+  line-height: 1.35;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--runding-felt);
+  cursor: pointer;
+}
+
+.agenda__rad:hover {
+  background: var(--flate-hevet);
+}
+
+.agenda__ikon {
+  display: inline-grid;
+  place-items: center;
+  align-self: start;
+  margin-top: 0.0625rem;
+}
+
+.agenda__ikon .ikon {
+  width: var(--ikon-ui);
+  height: var(--ikon-ui);
+}
+
+.agenda__tekst {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.agenda__overskrift {
+  color: var(--blekk-sterk);
+  font-weight: var(--vekt-medium);
+  overflow-wrap: anywhere;
+}
+
+.agenda__undertekst {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  overflow-wrap: anywhere;
+}
+
+.agenda__tid {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.agenda__tomdag {
+  margin: 0;
+  padding: var(--rom-2);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  font-style: italic;
+}
+
+/* «Vis N til», «Vis færre» og «Tidligere i uken (N)»: diskrete tekstknapper med en pil som peker dit det åpnes. */
+.agenda__flere {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  min-height: var(--hoyde-trykk);
+  padding: 0 var(--rom-2);
+  color: var(--blekk-dempet);
+  font: inherit;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-medium);
+  background: none;
+  border: 0;
+  border-radius: var(--runding-felt);
+  cursor: pointer;
+}
+
+.agenda__flere:hover {
+  color: var(--blekk);
+  background: var(--flate-hevet);
+}
+
+.agenda__flereikon {
+  transform: rotate(90deg);
+  transition: transform var(--fart-rask) var(--kurve);
+}
+
+.agenda__flere[aria-expanded='true'] .agenda__flereikon {
+  transform: rotate(-90deg);
+}
+
+/* --- Detaljene under en status ---------------------------------------------------------------- */
+.agenda__detaljer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rom-2);
+  margin: 0 0 var(--rom-2) calc(var(--ikon-ui) + var(--rom-3) + var(--rom-2));
+  padding: var(--rom-1) 0 var(--rom-1) var(--rom-4);
+  font-size: var(--tekst-liten);
+  border-inline-start: var(--kant) solid var(--linje-sterk);
+}
+
+.agenda__detaljer dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--rom-1) var(--rom-4);
+  margin: 0;
+}
+
+.agenda__detaljer dl > div {
+  display: contents;
+}
+
+.agenda__detaljer dt {
+  color: var(--blekk-dempet);
+}
+
+.agenda__detaljer dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.agenda__kalenderlenke {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  color: var(--aksent);
+  font-weight: var(--vekt-medium);
+}
+
+@container (max-width: 24rem) {
+  .agenda__dag {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: 0 var(--rom-3);
+  }
+
+  .agenda__datolenke {
+    padding-inline-start: var(--rom-2);
+  }
+
+  .agenda__rad {
+    grid-template-columns: var(--ikon-ui) minmax(0, 1fr);
+  }
+
+  .agenda__tid {
+    grid-column: 2;
+    padding-top: 0;
+  }
+}
+
+/* --- Forsidepanelet «Ukens aktiviteter» ------------------------------------------------------- */
+.ukeagenda__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+  margin-top: calc(-1 * var(--rom-2));
+}
+
+.ukeagenda__uke {
+  margin: 0;
+  color: var(--blekk-sterk);
+  font: var(--vekt-medium) var(--tekst-ingress) / 1.2 var(--skrift-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.ukeagenda__innhold {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--rom-1);
+  margin-top: calc(-1 * var(--rom-2));
+  transition: opacity var(--fart-rask) var(--kurve);
+}
+
+.ukeagenda__innhold[aria-busy='true'],
+.minplan__uker[aria-busy='true'] {
+  opacity: 0.55;
+}
+
+.ukeagenda__tidligere {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-bottom: var(--rom-1);
+  border-bottom: var(--kant) solid var(--linje);
+}
+
+.ukeagenda__tidligere > div {
+  align-self: stretch;
+}
+
+.ukeagenda__neste {
+  align-self: flex-start;
+  min-height: var(--hoyde-trykk);
+  padding: 0 var(--rom-2);
+  color: var(--blekk-dempet);
+  font: inherit;
+  font-size: var(--tekst-liten);
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--runding-felt);
+  cursor: pointer;
+}
+
+.ukeagenda__neste:hover {
+  color: var(--blekk);
+  background: var(--flate-hevet);
+}
+
+.ukeagenda__nesteetikett {
+  color: var(--blekk);
+  font-weight: var(--vekt-halvfet);
+}
+
+/* --- Fanen «Min plan» ------------------------------------------------------------------------- */
+.minplan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-5);
+  max-width: 44rem;
+}
+
+.minplan__verktoy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-3);
+}
+
+.minplan__uker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-6);
+  transition: opacity var(--fart-rask) var(--kurve);
+}
+
+.minplan__ukenavn {
+  margin: 0 0 var(--rom-1);
+  color: var(--blekk-dempet);
+  font: italic var(--vekt-medium) 1.0625rem / 1.2 var(--skrift-display);
+}
+
+.minplan__videre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-3);
+}
+
+.minplan__dempet {
+  margin: 0;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}

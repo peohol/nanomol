@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Personalpanelene på forsiden og fanen «Mine vakter» (P5, #638) mot den
+ * Personalpanelene på forsiden og fanen «Min plan» (P5, #638, #1007) mot den
  * ekte databasen (PGlite med alle migrasjonene), som den innloggede:
  *
  * - «Dagen i dag» viser bare den publiserte planen, også for
@@ -11,8 +11,11 @@
  * - Feiler en ny henting i bakgrunnen, står det som var hentet, med en
  *   rolig beskjed om at det kan være utdatert og «Prøv igjen» (#898); uten
  *   kalenderen (`P0002`) vises ingenting (K-SKJ-2).
- * - «Mine vakter» viser bare egne publiserte vakter og oppgaver, med lenke
- *   til dagen, på forsiden de tre neste og i fanen alle uke for uke (A-NY-10).
+ * - «Ukens aktiviteter» og «Min plan» viser bare egne publiserte vakter og
+ *   statuser, aldri kladden eller andres, med lenke til dagen: på forsiden
+ *   uka, med «Neste vakt» og blaing, og i fanen alt fra i dag uke for uke, med
+ *   «Bare vakter» (A-NY-10). Sammenstillingen har egne tester
+ *   (`agenda.test.ts`).
  * - En dag åpnet fra en lenke vises i dagsvisningen uten å endre visningen
  *   brukeren har lagret.
  * - Planen holder seg fersk (dørklokken, ny tilkobling, ny dag), grunnlaget
@@ -118,7 +121,9 @@ vi.mock('../../gruppechat/dorklokke', () => ({
 vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useProfil: () => ({ id: t.bruker }) }))
 
 const { Dagenidag } = await import('../../personal/forside/Dagenidag')
-const { Minevakterpanel, Minevakterside, minehendelser, mineTidsrom, MINE_DAGER } = await import('../../personal/mine/Minevakter')
+const { Ukensaktiviteter } = await import('../../personal/agenda/Ukensaktiviteter')
+const { Minplanside, minplanrom, MIN_PLAN_DAGER } = await import('../../personal/agenda/Minplan')
+const { agendaposter, ukespenn, uketittel } = await import('../../personal/agenda/agenda')
 const { hentLesbarplan, lesbarplan } = await import('../../personal/forside/plan')
 const { SANNTID_NEDE, UTDATERT } = await import('../../personal/kalender/deler')
 const { DATOSJEKK_MS } = await import('../../personal/kalender/klokke')
@@ -238,10 +243,10 @@ const synligNavn = (el: Element | null | undefined) => el?.querySelector(':scope
 const plass = (navn: string) => [...document.querySelectorAll<HTMLElement>('.dagen__plass')].filter((el) => el.querySelector('.dagen__plasstype')?.textContent === navn)
 
 describe('Dagen i dag på forsiden', () => {
-  it('er registrert øverst til venstre på forsiden, med egen overskrift, for dem som har personalfunksjonen, og Mine vakter blant panelene', () => {
+  it('er registrert øverst til venstre på forsiden, med egen overskrift, for dem som har personalfunksjonen, og Ukens aktiviteter blant panelene', () => {
     expect(REGISTRERTE_MODULER.personal_dagen).toMatchObject({ funksjon: 'personal', forst: true, egenOverskrift: true, standard: true })
-    expect(REGISTRERTE_MODULER.personal_mine_vakter).toMatchObject({ funksjon: 'personal', standard: true })
-    expect('forst' in REGISTRERTE_MODULER.personal_mine_vakter).toBe(false)
+    expect(REGISTRERTE_MODULER.personal_ukens_aktiviteter).toMatchObject({ funksjon: 'personal', standard: true, erstatter: ['personal_mine_vakter', 'personal_aktiviteter'] })
+    expect('forst' in REGISTRERTE_MODULER.personal_ukens_aktiviteter).toBe(false)
   })
 
   it('viser bare den publiserte planen, også for vaktplanansvarlig: kladden hentes aldri, og en upublisert plass står ikke (P7c)', async () => {
@@ -346,76 +351,109 @@ describe('Dagen i dag på forsiden', () => {
   })
 })
 
-describe('Mine vakter', () => {
-  it('tidsrommet går fra i dag et år fram, og et år til for hvert steg', () => {
-    const d = '2026-12-01'
-    expect(mineTidsrom({ iDag: d })).toEqual({ fra: d, til: addDays(d, MINE_DAGER - 1) })
-    expect(mineTidsrom({ iDag: d }, 3)).toEqual({ fra: d, til: addDays(d, 3 * MINE_DAGER - 1) })
+/** Overskriftene i agendaen slik de står på skjermen (uten det som bare er for skjermlesere). */
+const overskrifter = (rot: ParentNode = document) =>
+  [...rot.querySelectorAll('.agenda__overskrift')].map((el) => {
+    const kopi = el.cloneNode(true) as Element
+    for (const s of kopi.querySelectorAll('.kun-skjermleser')) s.remove()
+    return kopi.textContent
+  })
+/** Dagene i agendaen, som lenkene til dagen i kalenderen. */
+const agendadager = (rot: ParentNode = document) => [...rot.querySelectorAll('.agenda__datolenke')].map((a) => a.getAttribute('href'))
+const ukepanel = (bruker: Person) =>
+  vis(bruker, <Ukensaktiviteter fagmiljo={fagmiljo} tittel="Ukens aktiviteter" ikon="aktiviteter" />, () => document.querySelector('.ukeagenda__innhold'))
+/** Blar fram til uka med dagen, og venter til den er hentet. */
+async function tilUken(d: string) {
+  const u = userEvent.setup()
+  const tittel = uketittel(ukespenn(d), iDag)
+  while (document.querySelector('.ukeagenda__uke')?.textContent !== tittel) await u.click(screen.getByRole('button', { name: 'Neste uke' }))
+  await waitFor(() => expect(agendadager()).toContain(`#/personal/kalender/dag/${d}`))
+}
+
+describe('Ukens aktiviteter', () => {
+  it('viser egne publiserte vakter og statuser i uka, aldri kladden eller andres, med lenke til dagen og til Min plan', async () => {
+    await settPublisertTil(p, dag[3]!)
+    await operativt(['Alma Berg', dag[0]!, V1], ['Alma Berg', dag[1]!, S_ID.vacation], ['Maja Holte', dag[0]!, V2])
+    // Etter den publiserte planen: bare et forslag.
+    await iKladden(['Alma Berg', dag[4]!, V2])
+    await ukepanel('vanligB')
+    expect(document.querySelector('.ukeagenda__uke')?.textContent).toBe(uketittel(ukespenn(iDag), iDag))
+    // I dag står alltid, også uten noe registrert.
+    expect(document.querySelector('[data-idag] .agenda__idag')?.textContent).toBe('I dag')
+    await tilUken(dag[0]!)
+    const dagen0 = document.querySelector(`.agenda__datolenke[href="#/personal/kalender/dag/${dag[0]}"]`)!.closest('.agenda__dag')!
+    expect(overskrifter(dagen0)).toEqual(['Vakt 1'])
+    expect(overskrifter()).not.toContain('Vakt 2')
+    expect(screen.getByRole('link', { name: /Min plan/ }).getAttribute('href')).toBe('#/personal/min-plan')
+    expect(t.kall).not.toContain('personal_kladd')
   })
 
-  it('viser på forsiden de tre neste egne publiserte vaktene og oppgavene, med lenke til dagen, aldri kladden eller andres', async () => {
-    await settPublisertTil(p, dag[3]!)
-    await operativt(
-      ['Alma Berg', dag[0]!, V1],
-      ['Alma Berg', dag[1]!, S_ID.vacation],
-      ['Alma Berg', dag[2]!, V2],
-      ['Maja Holte', dag[1]!, V1],
-      ['Alma Berg', dag[3]!, V1],
-    )
-    await iKladden(['Alma Berg', dag[5]!, V1])
-    await vis('vanligB', <Minevakterpanel fagmiljo={fagmiljo} tittel="Mine vakter" ikon="kalender" />, () => document.querySelector('.hendelser, .oppsummering__tom'))
-    const rader = [...document.querySelectorAll<HTMLAnchorElement>('.hendelse')]
-    expect(rader.map((a) => [a.querySelector('.hendelse__tittel')?.textContent, a.getAttribute('href')])).toEqual([
-      ['Vakt 1', `#/personal/kalender/dag/${dag[0]}`],
-      ['Vakt 2', `#/personal/kalender/dag/${dag[2]}`],
-      ['Vakt 1', `#/personal/kalender/dag/${dag[3]}`],
-    ])
-    expect(screen.getByRole('link', { name: 'Alle mine vakter' }).getAttribute('href')).toBe('#/personal/mine-vakter')
-    expect(t.kall).not.toContain('personal_kladd')
+  it('viser «Neste vakt» bare i denne uka når ingen vakt gjenstår, og blar dit og tilbake med «Denne uken»', async () => {
+    const senere = arbeidsdag(addDays(ukespenn(iDag).til, 15))
+    await settPublisertTil(p, senere)
+    await operativt(['Alma Berg', senere, V2])
+    await ukepanel('vanligB')
+    const neste = await screen.findByRole('button', { name: /Neste vakt/ })
+    expect(neste.textContent).toContain('Vakt 2, ')
+    expect(screen.queryByRole('button', { name: 'Denne uken' })).toBeNull()
+    const u = userEvent.setup()
+    await u.click(neste)
+    await waitFor(() => expect(document.querySelector('.ukeagenda__uke')?.textContent).toBe(uketittel(ukespenn(senere), iDag)))
+    await waitFor(() => expect(overskrifter()).toEqual(['Vakt 2']))
+    // En annen uke: alle dagene vises, uten «Neste vakt».
+    expect(screen.queryByRole('button', { name: /Neste vakt/ })).toBeNull()
+    await u.click(screen.getByRole('button', { name: 'Denne uken' }))
+    await waitFor(() => expect(document.querySelector('.ukeagenda__uke')?.textContent).toBe(uketittel(ukespenn(iDag), iDag)))
+    expect(screen.queryByRole('button', { name: 'Denne uken' })).toBeNull()
+  })
+})
+
+describe('Min plan', () => {
+  it('tidsrommet går fra i dag et år fram, og et år til for hvert steg', () => {
+    const d = '2026-12-01'
+    expect(minplanrom(d)).toEqual({ fra: d, til: addDays(d, MIN_PLAN_DAGER - 1) })
+    expect(minplanrom(d, 3)).toEqual({ fra: d, til: addDays(d, 3 * MIN_PLAN_DAGER - 1) })
   })
 
   it('har ingen rader uten egen medarbeider i kalenderen', async () => {
     const g = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p, 'vanligB')), p.S)
     const entry: CalendarEntry = { id: 'syntetisk', personId: id('Alma Berg'), date: dag[0]!, statusId: V1, ruleVersion: 1 }
-    const tidsrom = mineTidsrom(g)
-    expect(minehendelser(lesbarplan(g, [entry], tidsrom)).map((h) => h.til)).toEqual([`#/personal/kalender/dag/${dag[0]}`])
-    expect(minehendelser(lesbarplan({ ...g, meg: null }, [entry], tidsrom))).toEqual([])
+    const tidsrom = minplanrom(g.iDag)
+    const poster = (meg: string | null) => {
+      const plan = lesbarplan({ ...g, meg }, [entry], tidsrom)
+      return agendaposter({ state: plan.state, meg: plan.grunnlag.meg, today: plan.today, forekomster: [] }, tidsrom).map((x) => x.dag)
+    }
+    expect(poster(g.meg)).toEqual([dag[0]])
+    expect(poster(null)).toEqual([])
   })
 
-  it('viser i fanen alle egne kommende uke for uke', async () => {
+  it('viser i fanen alle egne kommende uke for uke, uten kollegenes eller kladden, og «Bare vakter» tar bort de andre statusene', async () => {
     const senere = arbeidsdag(addDays(iDag, 40))
     await settPublisertTil(p, senere)
-    await operativt(['Alma Berg', dag[0]!, V1], ['Alma Berg', dag[6]!, V2], ['Alma Berg', senere, V1])
+    await operativt(['Alma Berg', dag[0]!, V1], ['Alma Berg', dag[1]!, S_ID.vacation], ['Alma Berg', dag[6]!, V2], ['Alma Berg', senere, V1], ['Maja Holte', dag[2]!, V1])
+    await iKladden(['Alma Berg', arbeidsdag(addDays(senere, 1)), V2])
     t.bruker = 'vanligB'
     const g = lesGrunnlag(await grunnlag(p, 'vanligB'))
-    await vis('vanligB', <Minevakterside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />, () => document.querySelector('.minevakter__uke, .oppsummering__tom'))
-    const uker = [...new Set([dag[0]!, dag[6]!, senere].map(startOfWeek))]
-    expect([...document.querySelectorAll('.minevakter__ukenavn')].map((h) => h.textContent)).toEqual(uker.map((u) => `Uke ${isoWeek(u)}`))
-    expect([...document.querySelectorAll('.hendelse')].map((a) => a.getAttribute('href'))).toEqual([dag[0], dag[6], senere].map((d) => `#/personal/kalender/dag/${d}`))
-    // Fanen henter grunnlaget selv, før og etter vaktene, så de hører til samme publisering.
+    await vis('vanligB', <Minplanside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />, () => document.querySelector('.minplan__uke, .minplan .oppsummering__tom'))
+    const dager = [dag[0]!, dag[1]!, dag[6]!, senere]
+    const uker = [...new Set(dager.map(startOfWeek))]
+    expect([...document.querySelectorAll('.minplan__ukenavn')].map((h) => h.textContent)).toEqual(uker.map((u) => uketittel(ukespenn(u), iDag)))
+    expect(uker.every((u) => uketittel(ukespenn(u), iDag).startsWith(`Uke ${isoWeek(u)} · `))).toBe(true)
+    expect(agendadager().filter((h) => h !== `#/personal/kalender/dag/${iDag}`)).toEqual(dager.map((d) => `#/personal/kalender/dag/${d}`))
+    expect(overskrifter()).toEqual(['Vakt 1', 'Ferie', 'Vakt 2', 'Vakt 1'])
+    const fane = document.querySelector('.minplan')!
+    expect(fane.querySelector('table')).toBeNull()
+    expect(fane.textContent).not.toContain('Maja Holte')
+
+    await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Bare vakter' }))
+    await waitFor(() => expect(overskrifter()).toEqual(['Vakt 1', 'Vakt 2', 'Vakt 1']))
+    // Fanen henter grunnlaget selv, før og etter vaktene, så de hører til samme publisering; kladden aldri.
     expect(t.kall.filter((k) => k === 'personal_grunnlag').length).toBeGreaterThanOrEqual(2)
     expect(t.kall).not.toContain('personal_kladd')
   })
 })
 
-describe('fanen Mine vakter viser bare egne vakter (#687)', () => {
-  it('har ingen vakttall for kollegene, bare egne vakter og varslene', async () => {
-    await settPublisertTil(p, dag[1]!)
-    await operativt(['Alma Berg', dag[0]!, V1], ['Maja Holte', dag[1]!, V1])
-    t.bruker = 'vanligB'
-    const g = lesGrunnlag(await grunnlag(p, 'vanligB'))
-    await vis('vanligB', <Minevakterside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />, () => document.querySelector('.minevakter__videre'))
-    const fane = document.querySelector('.minevakter')!
-    expect(fane.querySelector('table')).toBeNull()
-    expect(screen.queryByRole('heading', { name: /Vakttall/ })).toBeNull()
-    expect(fane.textContent).not.toContain('Maja Holte')
-    expect([...fane.querySelectorAll('.hendelse')].map((a) => a.getAttribute('href'))).toEqual([`#/personal/kalender/dag/${dag[0]}`])
-    // Fanen henter aldri kladden.
-    expect(t.kall).not.toContain('personal_kladd')
-  })
-})
-
-describe('Mine vakter over flere kalenderkall (kontrollen av PR #641)', () => {
+describe('Planen over flere kalenderkall (kontrollen av PR #641)', () => {
   /** Et tidsrom på 731 dager der dagene på hver side av skillet mellom de to kallene er arbeidsdager. */
   function toKall() {
     for (let fra = addDays(iDag, 1); ; fra = addDays(fra, 1)) {
@@ -455,7 +493,8 @@ describe('Mine vakter over flere kalenderkall (kontrollen av PR #641)', () => {
     const v1 = plan.state.entries.filter((e) => e.statusId === V1)
     expect(v1.map((e) => [e.personId, e.date])).toEqual([[id('Alma Berg'), r[tilNavn]]])
     // Uavhengig fasit: én vakt før og én etter flyttingen.
-    expect(minehendelser(plan).map((h) => [h.tittel, h.dato])).toEqual([['Vakt 1', r[tilNavn]]])
+    const poster = agendaposter({ state: plan.state, meg: plan.grunnlag.meg, today: plan.today, forekomster: [] }, { fra: r.fra, til: r.til })
+    expect(poster.filter((x) => x.slag === 'vakt').map((x) => [x.overskrift, x.dag])).toEqual([['Vakt 1', r[tilNavn]]])
     expect(t.kall).not.toContain('personal_kladd')
   })
 })
@@ -561,15 +600,16 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     let slipp = () => {}
     t.vent.set('personal_kalender', new Promise<void>((r) => (slipp = r)))
     t.bruker = 'vanligB'
-    const panel = <Minevakterpanel fagmiljo={fagmiljo} tittel="Mine vakter" ikon="kalender" />
+    const panel = <Ukensaktiviteter fagmiljo={fagmiljo} tittel="Ukens aktiviteter" ikon="aktiviteter" />
     const r = render(panel)
     await waitFor(() => expect(t.kall).toContain('personal_grunnlag'))
     t.bruker = 'adminB'
     r.rerender(<>{panel}</>)
-    await waitFor(() => expect(document.querySelector('.oppsummering__tom')).not.toBeNull())
+    await waitFor(() => expect(document.querySelector('.ukeagenda .oppsummering__tom')).not.toBeNull())
     slipp()
     await new Promise((r) => setTimeout(r, 300))
-    expect(document.querySelectorAll('.hendelse')).toHaveLength(0)
+    // Almas vakt står verken i uka eller som «Neste vakt».
+    expect(document.querySelectorAll('.agenda__post, .ukeagenda__neste')).toHaveLength(0)
   })
 
   it('tar bort panelet når kalenderen avvises med 42501 i vaktkallet, og forklaringsboblen lukkes når det den forklarer forsvinner', async () => {
@@ -605,14 +645,14 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
   })
 })
 
-describe('fanen Mine vakter når alle kommende og følger tilgangen', () => {
+describe('fanen Min plan når alle kommende og følger tilgangen', () => {
   async function fanen(hentPaNytt = vi.fn(async () => true)) {
     t.bruker = 'vanligB'
     const g = lesGrunnlag(await grunnlag(p, 'vanligB'))
-    await vis('vanligB', <Minevakterside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={hentPaNytt} />, () => document.querySelector('.minevakter__videre'))
+    await vis('vanligB', <Minplanside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={hentPaNytt} />, () => document.querySelector('.minplan__videre'))
     return hentPaNytt
   }
-  const lenker = () => [...document.querySelectorAll('.minevakter__uke .hendelse')].map((a) => a.getAttribute('href'))
+  const lenker = () => agendadager(document.querySelector('.minplan__uker') ?? document)
 
   it('viser en oppgave langt fram uten publisert plan, og når lenger med «Vis et år til»', async () => {
     const om90 = arbeidsdag(addDays(iDag, 90))
@@ -621,8 +661,8 @@ describe('fanen Mine vakter når alle kommende og følger tilgangen', () => {
     await operativt(['Alma Berg', om90, S_ID.training], ['Alma Berg', om400, S_ID.training])
     await fanen()
     expect(lenker()).toEqual([`#/personal/kalender/dag/${om90}`])
-    const ettAr = addDays(iDag, MINE_DAGER - 1)
-    expect(document.querySelector('.minevakter__videre')?.textContent).toContain(`Til og med ${dato.dagMnd(ettAr)} ${ettAr.slice(0, 4)}`)
+    const ettAr = addDays(iDag, MIN_PLAN_DAGER - 1)
+    expect(document.querySelector('.minplan__videre')?.textContent).toContain(`Til og med ${dato.dagMnd(ettAr)} ${ettAr.slice(0, 4)}`)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Vis et år til' }))
     await waitFor(() => expect(lenker()).toEqual([om90, om400].map((d) => `#/personal/kalender/dag/${d}`)))
     expect(t.kall).not.toContain('personal_kladd')
@@ -636,7 +676,7 @@ describe('fanen Mine vakter når alle kommende og følger tilgangen', () => {
     hentPaNytt.mockClear()
     t.finnesIkke.add('personal_grunnlag')
     ring({ maned: iDag })
-    await waitFor(() => expect(document.querySelector('.minevakter__videre')).toBeNull())
+    await waitFor(() => expect(document.querySelector('.minplan__videre')).toBeNull())
     expect(hentPaNytt).toHaveBeenCalled()
   })
 
@@ -647,12 +687,12 @@ describe('fanen Mine vakter når alle kommende og følger tilgangen', () => {
       const hentPaNytt = vi.fn(async () => true)
       t.bruker = 'vanligB'
       const g = lesGrunnlag(await grunnlag(p, 'vanligB'))
-      render(<Minevakterside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={hentPaNytt} />)
+      render(<Minplanside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={hentPaNytt} />)
       const vent = async (ok: () => boolean) => {
         for (let i = 0; i < 200 && !ok(); i++) await act(() => new Promise((r) => setTimeout(r, 25)))
         expect(ok()).toBe(true)
       }
-      await vent(() => !!document.querySelector('.minevakter__videre'))
+      await vent(() => !!document.querySelector('.minplan__videre'))
       const kall = t.kall.length
       act(() => {
         vi.setSystemTime(new Date(Date.now() + 24 * 3600 * 1000))
@@ -717,17 +757,15 @@ describe('de tre flatene sier fra når det som vises, kanskje ikke er gjeldende 
       'vanligB',
       <>
         <Dagenidag fagmiljo={fagmiljo} tittel="Dagen i dag" ikon="kalender" />
-        <Minevakterpanel fagmiljo={fagmiljo} tittel="Mine vakter" ikon="kalender" />
-        <Minevakterside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />
+        <Ukensaktiviteter fagmiljo={fagmiljo} tittel="Ukens aktiviteter" ikon="aktiviteter" />
+        <Minplanside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />
       </>,
-      () =>
-        document.querySelector('.dagen__innhold, .dagen__tom') &&
-        document.querySelector('.oppsummering .hendelse') &&
-        document.querySelector('.minevakter__videre'),
+      () => document.querySelector('.dagen__innhold, .dagen__tom') && almasVakt1() && document.querySelector('.minplan__videre'),
     )
   }
   const beskjeder = (tekst: string) => screen.queryAllByText(tekst, { exact: false }).length
-  const almasVakt1 = () => document.querySelector(`.oppsummering a.hendelse[href="#/personal/kalender/dag/${dag[0]}"]`)
+  /** Almas vakt i panelet: dagen i uka, eller «Neste vakt» når den er senere. */
+  const almasVakt1 = () => document.querySelector(`.ukeagenda .agenda__datolenke[href="#/personal/kalender/dag/${dag[0]}"], .ukeagenda__neste`)
   let slipp = () => {}
   const sperr = () => {
     t.sperre = new Promise<void>((r) => (slipp = r))
@@ -803,28 +841,30 @@ describe('de tre flatene sier fra når det som vises, kanskje ikke er gjeldende 
     sperr()
     ring()
     expect(almasVakt1()).toBeNull()
-    expect(document.querySelector('.minevakter__uke')).toBeNull()
+    expect(document.querySelector('.minplan__uke')).toBeNull()
     expect(document.querySelector('.dagen__innhold, .dagen__tom')).toBeNull()
     apne()
     await waitFor(() => expect(almasVakt1()).not.toBeNull())
-    // Flatene hentes hver for seg, så «Mine vakter» kan komme litt etter dagen.
-    await waitFor(() => expect(document.querySelector('.minevakter__uke')).not.toBeNull())
+    // Flatene hentes hver for seg, så «Min plan» kan komme litt etter dagen.
+    await waitFor(() => expect(document.querySelector('.minplan__uke')).not.toBeNull())
   })
 })
 
 describe('veien fra forsiden til en oppgave etter det første året', () => {
-  it('viser «Alle mine vakter» også når det neste året er tomt, og fanen når oppgaven', async () => {
+  it('viser «Min plan» også når uka og det neste året er tomme, og fanen når oppgaven', async () => {
     const om400 = arbeidsdag(addDays(iDag, 400))
     await operativt(['Alma Berg', om400, S_ID.training])
-    await vis('vanligB', <Minevakterpanel fagmiljo={fagmiljo} tittel="Mine vakter" ikon="kalender" />, () => document.querySelector('.oppsummering__tom'))
-    const ettAr = addDays(iDag, MINE_DAGER - 1)
-    expect(document.querySelector('.oppsummering__tom')?.textContent).toBe(`Ingen publiserte vakter eller oppgaver til og med ${dato.dagMnd(ettAr)} ${ettAr.slice(0, 4)}.`)
-    expect(screen.getByRole('link', { name: 'Alle mine vakter' }).getAttribute('href')).toBe('#/personal/mine-vakter')
+    await ukepanel('vanligB')
+    expect(document.querySelector('.ukeagenda .oppsummering__tom')?.textContent).toBe('Ingenting registrert denne uken.')
+    expect(document.querySelector('.ukeagenda__neste')).toBeNull()
+    expect(screen.getByRole('link', { name: /Min plan/ }).getAttribute('href')).toBe('#/personal/min-plan')
 
     const g = lesGrunnlag(await grunnlag(p, 'vanligB'))
-    await vis('vanligB', <Minevakterside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />, () => document.querySelector('.minevakter__videre'))
+    await vis('vanligB', <Minplanside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />, () => document.querySelector('.minplan__videre'))
+    const ettAr = addDays(iDag, MIN_PLAN_DAGER - 1)
+    expect(document.querySelector('.minplan .oppsummering__tom')?.textContent).toBe(`Ingenting i planen din til og med ${dato.dagMnd(ettAr)} ${ettAr.slice(0, 4)}.`)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Vis et år til' }))
-    await waitFor(() => expect(document.querySelector(`.minevakter__uke a.hendelse[href="#/personal/kalender/dag/${om400}"]`)).not.toBeNull())
+    await waitFor(() => expect(document.querySelector(`.minplan__uke .agenda__datolenke[href="#/personal/kalender/dag/${om400}"]`)).not.toBeNull())
   })
 })
 

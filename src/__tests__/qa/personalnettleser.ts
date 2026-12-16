@@ -320,7 +320,7 @@ try {
     krev((await arbeidsfagmiljoet(admin)) === SANDKASSE, `toppmenyen: ${await arbeidsfagmiljoet(admin)}`)
     krev(!(await admin.locator('.personalside .gruppeside__hode').innerText()).includes(SANDKASSE), 'fagmiljøet står over kalenderen')
     const faner: string[] = await admin.getByRole('navigation', { name: 'Kalender' }).getByRole('link').allInnerTexts()
-    // Den lokale administratoren ser kalenderen først og fanene for planleggingen; nye faner (som Mine vakter, P5) kan komme i tillegg.
+    // Den lokale administratoren ser kalenderen først og fanene for planleggingen; nye faner (som Min plan, P5) kan komme i tillegg.
     const forventet = ['Kalender', 'Vaktfordeling', 'Medarbeidere']
     krev(faner[0] === 'Kalender' && forventet.join('|') === faner.filter((f) => forventet.includes(f)).join('|'), `fanene: ${faner.join(' | ')}`)
     krev(adminSpor.kode.length > 0, 'personalkoden ble ikke hentet')

@@ -71,6 +71,7 @@ hvem som ser hva; rammeverket eier resten (#599, `docs/prosjektansvar.md` §2).
 | `forst` | Står først: øverst til venstre i standarden, og i et oppsett som er lagret før panelene fikk kolonner (som «Dagen i dag», som før hadde et eget felt øverst) |
 | `egenOverskrift` | Innholdet har sin egen overskrift (som datoen i «Dagen i dag»); tittelen er da navnet på området for skjermlesere |
 | `fast` | Kan ikke skjules: står alltid der når brukeren har panelet |
+| `erstatter` | Nøklene til eldre paneler dette panelet erstatter (se «Et panel som erstatter andre») |
 | `innhold` | Komponenten, registrert med `senere(() => import(…), 'Navn')`, så koden hentes først når panelet vises |
 
 **Bare for den som har det.** Hvem som har et panel, følger rettighetene
@@ -88,6 +89,16 @@ dra og slipp, × og + endrer bare panelene brukeren har, og «Gjenopprett standa
 gjelder bare dem. Et panel med funksjon som mangler i det lagrede, får
 standardvalget sitt, for det er nytt fordi funksjonen er det; et vanlig nytt
 panel legges skjult nederst som før.
+
+**Et panel som erstatter andre** (`erstatter`, #1007). Når et lagret oppsett
+har ett eller flere av de eldre panelene, men ikke det nye, leser
+`lesOppsett` det nye panelet inn på plassen (og i kolonnen) til det første av
+de eldre som var framme, ellers det første av dem. Det nye vises når minst ett
+av de eldre var framme, og når et av dem aldri hadde et valg og det nye er
+framme som standard; var alle tatt bort, er det skjult. De eldre nøklene
+finnes ikke lenger og hoppes over, så panelet står aldri to ganger, og de
+andre panelene står der de stod. Står det nye alt i det lagrede, gjelder
+valget for det. Etterpå flyttes, tas bort og legges det til som andre.
 
 **Ingen faste plasser.** Alle panelene flyttes, tas bort og legges til på
 samme måte, også «Dagen i dag», som til 15.12.2026 hadde et eget felt øverst
@@ -119,8 +130,8 @@ samme som forsidens egne:
 
 Er eierprosjektets kode skjermet, som personalkoden (K-SKJ-8 i
 `docs/personal.md`), må importgrensetesten deres godta denne ene lastingen.
-Personals paneler («Dagen i dag», «Mine vakter» og panelene for de
-felles aktivitetene, #701) er derfor ført opp
+Personals paneler («Dagen i dag», «Ukens aktiviteter», #1007, og
+kategoripanelene for de felles aktivitetene, #701) er derfor ført opp
 med `senere` i `src/sidekode.ts`, sammen med personalsiden, og
 `registrerte.ts` tar dem derfra.
 

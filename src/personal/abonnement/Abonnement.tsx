@@ -67,7 +67,7 @@ const VEILEDNING: Record<App, { navn: string; steg: string[] }> = {
 const KLOKKE = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const tidspunkt = (iso: string) => KLOKKE.format(new Date(iso))
 
-/** «Abonner på kalender», som en filterpille i kalenderen eller en knapp i «Mine vakter». Uten funksjonen: ingenting. */
+/** «Abonner på kalender», som en filterpille i kalenderen eller en knapp i «Min plan». Uten funksjonen: ingenting. */
 export function Abonnementsknapp({ fagmiljo, regler, form = 'pille' }: { fagmiljo: string; regler: RuleSet | null; form?: 'pille' | 'knapp' }) {
   const rettigheter = useRettigheter()
   const [apen, settApen] = useState(false)
