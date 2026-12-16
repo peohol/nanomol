@@ -3,12 +3,20 @@
  * for steg. Bildene tas av `kalenderguide.ts` og har navnene her; PDF-en lages
  * med det felles oppsettet i `guidePdf.ts`. Knappenavnene står som i appen.
  */
+import { DUTY_QUESTION } from '@delt/personal/catalog'
+import { AKTIVITETSVISNINGER } from '../../personal/aktiviteter/visning'
 import { VISNINGER } from '../../personal/kalender/visning'
 import type { Del, Guide } from './guidePdf'
 import { ADRESSE } from './innloggingsguideTekst'
 
 /** Visningene med hurtigtasten, som i velgeren: «Dag (D), Uke (U), …». */
 const visningene = VISNINGER.map((v) => `<b>${v.tekst}</b> (${v.tast})`).join(', ')
+
+/** «A, B og C». */
+const liste = (ord: readonly string[]) => (ord.length > 1 ? `${ord.slice(0, -1).join(', ')} og ${ord.at(-1)}` : (ord[0] ?? ''))
+
+/** Hurtigtastene for visningene, fra de samme listene som velgerne: «D, U, M og L». */
+const taster = (v: readonly { tast: string }[]) => liste(v.map((x) => x.tast))
 
 /**
  * Delen om kalenderabonnementet (#993, docs/personal-kalenderabonnement.md),
@@ -51,6 +59,7 @@ const deler: Del[] = [
       {
         tekst: `Velg hvor mye du vil se: ${visningene}. Bokstaven i parentes er hurtigtasten på PC.`,
         bilde: 'navigere-2-visning',
+        tips: 'Din egen rad står øverst og er fremhevet, så du finner deg selv raskt.',
       },
       {
         tekst: 'Pilene blar til forrige og neste dag, uke, måned eller år. <b>I dag</b> (tasten T) tar deg tilbake til dagens dato.',
@@ -63,6 +72,11 @@ const deler: Del[] = [
       {
         tekst: 'I <b>Tidslinje</b> står navnene fast til venstre mens du ruller sidelengs, bakover og fremover over årsskiftet. Velg år med pilene over og trykk en måned for å gå dit.',
         bilde: 'navigere-5-ar',
+        tips: 'Dra i datoradene øverst: sidelengs blar, ned zoomer inn og opp zoomer ut. Dra sidelengs i navnene for høyere eller lavere rader.',
+      },
+      {
+        tekst: 'Knappen med hjørnepilene (tasten F) gir <b>fullsidevisning</b>: kalenderen fyller hele vinduet, og filtrene ligger under <b>Filtre og valg</b>. <b>Avslutt</b> eller Esc går tilbake.',
+        bilde: 'navigere-8-fullside',
       },
       {
         tekst: '<b>Mine vakter</b> viser bare dine egne vakter og oppgaver, uke for uke.',
@@ -115,14 +129,19 @@ const deler: Del[] = [
       {
         tekst: 'Vil du endre den, trykker du på ruten igjen og velger en annen status. Slå av <b>Hele dagen</b> for å oppgi et klokkeslett, og trykk <b>Merknad</b> for å skrive en kort tekst.',
         bilde: 'status-2-merknad',
-        tips: 'Skriv aldri hvorfor du er borte, bare det kollegene trenger for å planlegge.',
+        tips: 'Skriv aldri hvorfor du er borte, bare det kollegene trenger for å planlegge. <b>i</b> øverst til høyre viser hvem som la inn statusen, og når. Pilen ved datoen åpner dagen.',
       },
       {
-        tekst: '<b>Slett</b> i den samme menyen fjerner statusen. Angrepilen over kalenderen (Ctrl+Z) setter den tilbake.',
+        tekst: '<b>Flytt</b> i den samme menyen flytter statusen: trykk så på dagen den skal til. <b>Slett</b> fjerner den. Angrepilen over kalenderen (Ctrl+Z) setter det tilbake.',
         bilde: 'status-3-slett',
+        tips: 'Med musen kan du også dra statusen til en annen dag. På mobilen holder du fingeren på den til den løfter seg.',
       },
       {
-        tekst: 'I <b>Måned</b> legger du til en status med plusstegnet som kommer fram når du holder pekeren over en dato.',
+        tekst: `Velger du <b>Møte</b>, spør kalenderen «${DUTY_QUESTION}». Svaret sier om du kan få vakt den dagen, og vaktfordelingen tar hensyn til det.`,
+        bilde: 'status-6-mote',
+      },
+      {
+        tekst: 'I <b>Måned</b> legger du til en status med plusstegnet som kommer fram når du holder pekeren over en dato. Plusstegnet med kalenderen ved siden av lager en ny aktivitet den dagen.',
         bilde: 'status-4-pluss',
       },
       {
@@ -137,11 +156,41 @@ const deler: Del[] = [
       {
         tekst: 'Aktivitetene står i Aktiviteter, i kalenderen og på forsiden. Trykk på en aktivitet, her en kollegas fagmøte, for å se detaljene.',
         bilde: 'aktivitet-2-kalender',
+        tips: 'Gir en aktivitet deg en status, for eksempel Møte, tar <b>Slå av for meg</b> i aktiviteten den bort for deg.',
       },
       {
-        tekst: 'Aktiviteter du har laget selv, endrer eller sletter du i det samme vinduet med <b>Lagre</b> eller <b>Slett</b>.',
+        tekst: 'Aktiviteter du har laget selv, endrer eller sletter du i det samme vinduet med <b>Lagre</b> eller <b>Slett</b>. Du kan også dra dem til en annen dag i kalenderen.',
         bilde: 'aktivitet-3-endre',
-        tips: 'Andres aktiviteter kan du bare lese.',
+        tips: 'Andres aktiviteter kan du bare lese. Gjelder aktiviteten bare deg, kan den gi deg en status under <b>Gir status</b>.',
+      },
+    ],
+  },
+  {
+    tittel: 'Perioder: flere dager i én status',
+    ingress:
+      'Er du borte, på ferie eller kurs i flere dager, legger du det inn som én periode. Perioden vises som én sammenhengende stripe og endres eller fjernes samlet.',
+    steg: [
+      {
+        tekst: 'Trykk på din rute den første dagen, og velg <b>Periode</b> øverst i menyen. Fyll inn <b>Til og med</b>, velg statusen og trykk <b>Lagre periode</b>.',
+        bilde: 'periode-1-ny',
+        tips: '<b>Ubestemt tid</b> lar perioden stå til du avslutter den. <b>Gjenta perioden</b> gir for eksempel en uke annenhver uke.',
+      },
+      {
+        tekst: 'Perioden står som én stripe over dagene, også over helgen, med siste dag til høyre når slutten ikke synes.',
+        bilde: 'periode-2-stripe',
+      },
+      {
+        tekst: 'Trykker du på en dag i perioden, spør kalenderen hva du vil redigere: <b>Hele perioden</b> eller <b>Bare denne dagen</b>.',
+        bilde: 'periode-3-hva',
+      },
+      {
+        tekst: 'I <b>Hele perioden</b> endrer du datoene eller statusen for hele perioden og trykker <b>Lagre periode</b>. <b>Fjern perioden</b> tar den bort, og <b>Avslutt …</b> avslutter den fra dagen du trykket på. <b>Flytt</b> flytter hele perioden.',
+        bilde: 'periode-4-hele',
+        tips: 'Har noen av dagene en annen status fra før, spør kalenderen om den skal erstattes eller beholdes.',
+      },
+      {
+        tekst: 'I <b>Tidslinje</b> kan du med musen dra en periode til andre datoer, dra i endene for å gjøre den lengre eller kortere, og dra over tomme dager for å lage en ny.',
+        bilde: 'periode-5-tidslinje',
       },
     ],
   },
@@ -220,7 +269,7 @@ const deler: Del[] = [
 
 export const GUIDE: Guide = {
   tittel: 'Slik bruker du personalkalenderen',
-  undertittel: 'Kalenderen, aktivitetene, gjentakelser, kalenderabonnementet, varsler og forsiden i Nanomol',
+  undertittel: 'Kalenderen, statuser og perioder, aktivitetene, gjentakelser, kalenderabonnementet, varsler og forsiden i Nanomol',
   adresse: ADRESSE,
   innledning: [
     'Personalkalenderen viser hvem som er på jobb, hvem som har vakt og hva som skjer i fagmiljøet. Du registrerer dine egne statuser, som hjemmekontor eller ferie, og ser kollegenes.',
@@ -241,8 +290,9 @@ export const GUIDE: Guide = {
   avslutning: {
     tittel: 'Godt å vite',
     punkter: [
-      'Hurtigtaster på PC: D, U, M og Å bytter visning, T går til i dag, Alt+pil blar, Ctrl+Z angrer og Ctrl+Y gjør om.',
-      'På mobilen holder du fingeren på en status for å flytte den til en annen dag.',
+      `Hurtigtaster i kalenderen på PC: ${taster(VISNINGER)} bytter visning, T går til i dag, Alt+pil til venstre eller høyre blar, F gir fullsidevisning, Ctrl+Z angrer og Ctrl+Y gjør om. Piltastene flytter mellom rutene, Enter åpner en rute og Esc lukker.`,
+      `I Aktiviteter bytter ${taster(AKTIVITETSVISNINGER)} visning, og T og Alt+pil virker som i kalenderen.`,
+      'I Tidslinje holder du mellomrom nede og drar for å flytte deg rundt.',
       'Ser du noe som er feil i planen, si fra til vaktplanansvarlig.',
     ],
   },

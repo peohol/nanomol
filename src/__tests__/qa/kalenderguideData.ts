@@ -6,17 +6,22 @@
  * medarbeidere i kalenderen, noen registreringer rundt i dag og et par felles
  * aktiviteter. Ingenting er hentet fra produksjonen.
  *
+ * Datoene følger i dag, men det veiledningen legger inn (statuser, ferie,
+ * aktiviteter og gjentakelser), havner i eksempeluka (`eksempeluka()`): en
+ * vanlig arbeidsuke uten helligdager, så veiledningen kan lages hele året,
+ * også i jule- og påskeukene.
+ *
  * Alt lages bare når det mangler, og registreringene, seriene og
  * aktivitetene i fagmiljøet, og visningsvalgene og varslene til den som viser
  * veiledningen, lages på nytt hver gang, så bildene blir de samme
  * fra kjøring til kjøring (bortsett fra datoene, som følger i dag).
  */
 import { randomBytes } from 'node:crypto'
-import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
+import { addDays, diffDays, holidayName, startOfWeek, todayIn } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { startportSql } from '../../faginnhold/migrasjonshistorikk'
 import { lokalSql, sikreTestkonto, type Status } from './lokalmiljo'
-import { kjorMigrasjon } from './personalhjelp'
+import { kjorMigrasjon, kjorMigrasjonsblokk } from './personalhjelp'
 
 export const LABORATORIET = { nokkel: 'kalenderveiledning', navn: 'Eksempellaboratoriet' } as const
 const GRUNN = 'Lokal kjøring: kalenderveiledningen (syntetisk)'
@@ -51,34 +56,63 @@ const ALLE = [DEG, ...KOLLEGER]
 /** Lokal administrator i laboratoriet; legger også inn de felles aktivitetene. */
 const ADMINISTRATOR = 'guide-alma'
 
-/** Fravær og arbeid andre steder, som `[brukernavn, ukedag (0 = mandag), status]` per uke i planen. */
-const ANDRE_STATUSER: [string, number, string][][] = [
+type Andre = [string, number, string][]
+
+/**
+ * Fravær og arbeid andre steder, som `[brukernavn, ukedag (0 = mandag), status]`:
+ * forrige uke, denne uka, eksempeluka og uka etter den. Ukene mellom denne og
+ * eksempeluka har bare vakter.
+ */
+const ANDRE_STATUSER: [Andre, Andre, Andre, Andre] = [
   [['guide-alma', 2, 'forskning'], ['guide-nora', 0, 'borte'], ['guide-erik', 4, 'hjemmekontor']],
   [['guide-alma', 3, 'forskning'], ['guide-ingrid', 2, 'undervisning'], ['guide-sara', 4, 'opplaering'], ['guide-nora', 1, 'hjemmekontor'], ['guide-jonas', 0, 'referent']],
   [['guide-henrik', 0, 'ferie'], ['guide-henrik', 1, 'ferie'], ['guide-henrik', 2, 'ferie'], ['guide-henrik', 3, 'avspasering'], ['guide-henrik', 4, 'avspasering'], ['guide-erik', 1, 'hjemmekontor'], ['guide-alma', 0, 'forskning']],
   [['guide-ingrid', 0, 'ferie'], ['guide-ingrid', 1, 'ferie'], ['guide-sara', 2, 'onske-fri'], ['guide-jonas', 3, 'undervisning']],
 ]
 
-/** Ferien du legger inn i veiledningen: dagene i uke `uke` av planen (0 er forrige uke). */
-export const FERIEN = { uke: 2, dager: [3, 4] } as const
+/** Ferien du legger inn i veiledningen: ukedagene (0 = mandag) i eksempeluka. */
+export const FERIEN = [3, 4] as const
+/**
+ * Dagene du legger inn noe på i veiledningen (0 = mandag), i eksempeluka og
+ * uka etter: de holdes fri for dine vakter, så mandagen er den eneste med vakt.
+ */
+const DINE_DAGER = [1, 2, 3, 4] as const
 const LEDIG = 'ledig'
 
-/** Ukene med plan, fra forrige uke: forrige, denne og de to neste. Planen er publisert til og med den siste. */
-const UKER = ANDRE_STATUSER.length
+/** Fra mandag til fredag uten helligdager, som i pilotens arbeidskalender. */
+const arbeidsuke = (mandag: IsoDate) => [0, 1, 2, 3, 4].every((d) => !holidayName(addDays(mandag, d), 'no'))
 
 /**
- * Ukeplanen rundt i dag: for hver person statusen mandag til fredag i uke
- * `uke` av planen (`null`: til stede uten status). Først fraværet og arbeidet
- * andre steder, så får hver dag Vakt 1 og Vakt 2 etter tur blant dem som er
- * kvalifisert og ledige.
+ * Uka veiledningen legger inn statuser, ferie og aktiviteter i: den første
+ * uka etter denne som, med de to neste, er vanlige arbeidsuker, og der den
+ * første søndagen og den siste mandagen er i samme måned, så de tre onsdagene
+ * i gjentakelsen står i samme månedsvisning. Som oftest neste uke; ellers
+ * hoppes det over ukene med helligdager.
  */
-function ukeplan(uke: number): Record<string, (string | null)[]> {
+export function eksempeluka(iDag: IsoDate): IsoDate {
+  const neste = addDays(startOfWeek(iDag), 7)
+  for (let m = neste; diffDays(neste, m) < 366; m = addDays(m, 7)) {
+    const enManed = addDays(m, 6).slice(0, 7) === addDays(m, 14).slice(0, 7)
+    if (enManed && [0, 7, 14].every((d) => arbeidsuke(addDays(m, d)))) return m
+  }
+  throw new Error(`Fant ingen eksempeluke etter ${iDag}.`)
+}
+
+/**
+ * Planen for uka som begynner `mandag`, uke nummer `nr` i turen: for hver
+ * person statusen mandag til fredag (`null`: til stede uten status). Først
+ * fraværet og arbeidet andre steder (`andre`), så får hver arbeidsdag Vakt 1
+ * og Vakt 2 etter tur blant dem som er kvalifisert og ledige. Helligdagene
+ * står tomme, og `ledig` (ukedagene) er dine dager uten vakt.
+ */
+function ukeplan(mandag: IsoDate, nr: number, andre: Andre, ledig: readonly number[]): Record<string, (string | null)[]> {
   const plan: Record<string, (string | null)[]> = Object.fromEntries(ALLE.map((p) => [p.brukernavn, [null, null, null, null, null]]))
-  for (const [hvem, dag, status] of ANDRE_STATUSER[uke]!) plan[hvem]![dag] = status
-  // Dagene du legger inn ferie i veiledningen, holdes fri for vakter.
-  const ledig = uke === FERIEN.uke ? FERIEN.dager : []
+  const fri = [0, 1, 2, 3, 4].filter((d) => holidayName(addDays(mandag, d), 'no'))
+  for (const [hvem, dag, status] of andre) plan[hvem]![dag] = status
+  // Helligdagene, og dagene du legger inn noe i veiledningen, holdes fri for vakter.
+  for (const d of fri) for (const p of ALLE) plan[p.brukernavn]![d] = LEDIG
   for (const d of ledig) plan[DEG.brukernavn]![d] = LEDIG
-  const tur = { vakt1: uke * 5, vakt2: uke * 5 }
+  const tur = { vakt1: nr * 5, vakt2: nr * 5 }
   for (let dag = 0; dag < 5; dag++)
     for (const vakt of ['vakt2', 'vakt1'] as const) {
       // Vakt 2 går til overlegene, Vakt 1 til LIS-ene.
@@ -92,6 +126,7 @@ function ukeplan(uke: number): Record<string, (string | null)[]> {
       }
     }
   for (const d of ledig) plan[DEG.brukernavn]![d] = null
+  for (const d of fri) for (const p of ALLE) plan[p.brukernavn]![d] = null
   return plan
 }
 
@@ -132,13 +167,19 @@ export interface Laboratoriet {
   /** Kontoen og passordet veiledningen logger inn med. */
   deg: { id: string; brukernavn: string; passord: string }
   iDag: IsoDate
+  /** Mandagen i eksempeluka (`eksempeluka()`). */
+  eksempeluka: IsoDate
 }
 
 /** Bygger (eller frisker opp) laboratoriet og gir det veiledningen trenger. */
 export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
   const iDag = todayIn('Europe/Oslo')
-  /** Medarbeiderne og kvalifikasjonene gjelder fra årets begynnelse. */
-  const aaretsStart = `${iDag.slice(0, 4)}-01-01`
+  /** Planen begynner forrige uke og går til og med uka etter eksempeluka. */
+  const forste = addDays(startOfWeek(iDag), -7)
+  const eksempel = eksempeluka(iDag)
+  const siste = addDays(eksempel, 7)
+  /** Medarbeiderne og kvalifikasjonene gjelder fra årets begynnelse, eller fra forrige uke om den er i fjor. */
+  const gjelderFra = [`${iDag.slice(0, 4)}-01-01`, forste].sort()[0]!
   const passord = randomBytes(18).toString('base64url')
   const ider: Record<string, string> = {}
   for (const p of ALLE) ider[p.brukernavn] = await sikreTestkonto(s, p.brukernavn, p === DEG ? passord : randomBytes(18).toString('base64url'), p.navn)
@@ -147,6 +188,8 @@ export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
 
   // Pilotens oppsett, statuser og brytere (til og med trinn B), i dette fagmiljøet.
   for (const m of PILOTMIGRASJONENE) kjorMigrasjon(s, m, { [PILOTNOKKEL]: `'${LABORATORIET.nokkel}'` })
+  // Møte med «Kan du ha vakt denne dagen?» (#878) fikk bare fagmiljøene som fantes da migrasjonen ble kjørt, også piloten.
+  kjorMigrasjonsblokk(s, 'personal_mote_vaktvalg', 'mote')
   const tilstand = verdi(s, `select tilstand from public.funksjonsbrytere where funksjon = 'personal-aktiviteter' and fagmiljo_id = '${fagmiljo}'`)
   if (tilstand !== 'på') throw new Error(`Aktivitetene står på «${tilstand}» i ${LABORATORIET.navn}; pilotmigrasjonene virket ikke.`)
   // Veiledningen lager kalenderabonnementet selv; et fra en tidligere kjøring fjernes.
@@ -161,21 +204,24 @@ export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
   sql(
     s,
     `set local session_replication_role = replica;
-     update personal.medarbeiderperioder set fra = '${aaretsStart}' where fra > '${aaretsStart}'
+     update personal.medarbeiderperioder set fra = '${gjelderFra}' where fra > '${gjelderFra}'
        and medarbeider_id in (select id from personal.medarbeidere where fagmiljo_id = '${fagmiljo}')`,
   )
 
-  const forste = addDays(startOfWeek(iDag), -7)
-  const versjon = verdi(s, `select max(versjon) from personal.oppsett where fagmiljo_id = '${fagmiljo}'`)
+  /** Oppsettet som gjelder datoen, eller det første om datoen er før det. */
+  const versjon = (dato: IsoDate) =>
+    `(select coalesce(max(versjon) filter (where gjelder_fra <= '${dato}'), min(versjon)) from personal.oppsett where fagmiljo_id = '${fagmiljo}')`
   const rader: string[] = []
-  for (let uke = 0; uke < UKER; uke++) {
-    const plan = ukeplan(uke)
+  for (let nr = 0, mandag = forste; mandag <= siste; nr++, mandag = addDays(mandag, 7)) {
+    // Eksempeluka og uka etter er alltid uke 2 og 3 i turen, så de har den samme planen hver gang.
+    const mal = nr < 2 ? nr : mandag === eksempel ? 2 : mandag === siste ? 3 : undefined
+    const plan = ukeplan(mandag, mal ?? nr, mal === undefined ? [] : ANDRE_STATUSER[mal]!, mandag >= eksempel ? DINE_DAGER : [])
     for (const [b, dager] of Object.entries(plan))
       dager.forEach((status, d) => {
-        if (status) rader.push(`('${fagmiljo}', '${mid[b]}', '${addDays(forste, uke * 7 + d)}', '${status}', ${versjon})`)
+        if (status) rader.push(`('${fagmiljo}', '${mid[b]}', '${addDays(mandag, d)}', '${status}', ${versjon(addDays(mandag, d))})`)
       })
   }
-  const kvalifikasjoner = ALLE.flatMap((p) => p.vakter.map((v) => `('${mid[p.brukernavn]}', '${v}', '${aaretsStart}')`))
+  const kvalifikasjoner = ALLE.flatMap((p) => p.vakter.map((v) => `('${mid[p.brukernavn]}', '${v}', '${gjelderFra}')`))
   sql(
     s,
     `set local personal.rydder_aktiviteter = 'ja';
@@ -188,7 +234,7 @@ export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
      delete from public.pushabonnementer where bruker_id = '${ider[DEG.brukernavn]}';
      delete from personal.kvalifikasjoner where medarbeider_id in (select id from personal.medarbeidere where fagmiljo_id = '${fagmiljo}');
      insert into personal.kvalifikasjoner (medarbeider_id, status_id, fra) values ${kvalifikasjoner.join(', ')};
-     insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${fagmiljo}', '${addDays(forste, UKER * 7 - 1)}')
+     insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${fagmiljo}', '${addDays(siste, 6)}')
        on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til;
      insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values ${rader.join(', ')}`,
   )
@@ -197,7 +243,7 @@ export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
   const tirsdag = addDays(startOfWeek(iDag), 1)
   const aktiviteter = [
     { tittel: 'Fagmøte', kategori: 'mote', start: tirsdag, fra: 8 * 60 + 30, til: 9 * 60 + 15, beskrivelse: 'Gjennomgang av ukens analyser.', regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'aldri' } } },
-    { tittel: 'Julelunsj', kategori: 'sosialt', start: addDays(startOfWeek(iDag), 10), fra: 11 * 60 + 30, til: 13 * 60, beskrivelse: 'I kantina.' },
+    { tittel: 'Felleslunsj', kategori: 'sosialt', start: addDays(eksempel, 3), fra: 11 * 60 + 30, til: 13 * 60, beskrivelse: 'I kantina.' },
     { tittel: 'Levere timelister', kategori: 'paaminnelse', start: addDays(startOfWeek(iDag), 4) },
   ]
   for (const a of aktiviteter) {
@@ -208,5 +254,5 @@ export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
        select public.personal_opprett_aktivitet('${fagmiljo}', $j$${JSON.stringify(aktivitet)}$j$::jsonb)`,
     )
   }
-  return { fagmiljo, deg: { id: ider[DEG.brukernavn]!, brukernavn: DEG.brukernavn, passord }, iDag }
+  return { fagmiljo, deg: { id: ider[DEG.brukernavn]!, brukernavn: DEG.brukernavn, passord }, iDag, eksempeluka: eksempel }
 }

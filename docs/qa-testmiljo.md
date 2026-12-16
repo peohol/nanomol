@@ -116,14 +116,21 @@ kjøringen uten at passordet skrives inn.
   står i `innloggingsguideTekst.ts`, oppsettet i `guidePdf.ts`;
   bildene og PDF-en legges i `GUIDE_MAPPE` (standard `/tmp/innloggingsguide`).
 - `npx vite-node src/__tests__/qa/kalenderguide.ts` lager brukerveiledningen
-  for personalkalenderen (PDF, #794): visningene, filtrene, statuser og
-  aktiviteter, gjentakelser, varsler og forsiden. Sandkasse er et testmiljø
+  for personalkalenderen (PDF, #794, oppdatert i #1005): visningene, filtrene,
+  statuser og aktiviteter, perioder, gjentakelser, kalenderabonnementet,
+  varsler og forsiden. Hurtigtastene under «Godt å vite» leses fra
+  `VISNINGER` og `AKTIVITETSVISNINGER`. Sandkasse er et testmiljø
   der ekte kontoer ikke blir medarbeidere, så skriptet bygger det eget,
   oppdiktede fagmiljøet «Eksempellaboratoriet» i den lokale databasen
   (`kalenderguideData.ts`: Testo Testesen og syv syntetiske kolleger,
   pilotmigrasjonene kjørt på nytt for fagmiljøet med `kjorMigrasjon`).
+  Planen følger i dag, men det veiledningen legger inn, havner i
+  eksempeluka (`eksempeluka()`): den første uka fra neste som, med de to
+  etter, er uten helligdager og viser de tre onsdagene i samme måned, så
+  skriptet virker hele året (#1003).
   Teksten står i `kalenderguideTekst.ts`, oppsettet er det felles
-  `guidePdf.ts`; bildene og PDF-en legges i `GUIDE_MAPPE` (standard
+  `guidePdf.ts`, som krymper bildene på en side med mye tekst til siden
+  får plass; bildene og PDF-en legges i `GUIDE_MAPPE` (standard
   `/tmp/kalenderguide`).
 - `npx vite-node src/__tests__/qa/innloggingnettleser.ts` er
   nettleserkontrollen av innloggingen med engangskode, «Hold meg innlogget»
