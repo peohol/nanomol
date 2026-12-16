@@ -13,13 +13,14 @@
  * vanligB er kollega. Bare syntetiske kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays } from '@delt/personal/dates'
 import { FORELDET, medRevisjon, publiseringsplan, vakttyper, vaktensOpphav } from '@delt/personal/kladd'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { objekt } from '../../personal/kalender/data'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { behandleFordeling, KLADD_ANNEN } from '../../personal/fordeling/endepunkt'
 import type { Person } from '../hjelp/persongalleri'
+import { arbeidsdager } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, publiserKladden, settPublisertTil, syntetiskFagmiljo, testtoken, tilstand, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -60,13 +61,6 @@ const kladdvakt = (navn: string, dato: string, status: string) => ({ medarbeider
 
 const publiser = () => publiserKladden(p)
 
-/** Den første hverdagen uten helligdag minst `n` dager frem. */
-function arbeidsdag(n: number): string {
-  let d = addDays(iDag, n)
-  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
-  return d
-}
-
 beforeAll(async () => {
   p = await byggPersonaldatabase()
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
@@ -74,7 +68,7 @@ beforeAll(async () => {
   const g = await grunnlag(p, 'arkitektB')
   iDag = g.i_dag
   for (const m of g.medarbeidere) ider.set(m.navn, m.id)
-  for (let d = arbeidsdag(7); dag.length < 10; d = arbeidsdag(Math.round((Date.parse(d) - Date.parse(iDag)) / 864e5) + 1)) dag.push(d)
+  dag.push(...arbeidsdager(iDag, 7, 10))
 }, 120_000)
 
 afterAll(async () => {

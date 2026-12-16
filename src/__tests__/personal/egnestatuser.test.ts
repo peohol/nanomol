@@ -11,12 +11,13 @@
  * Bare syntetiske kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays } from '@delt/personal/dates'
 import { OWN_BLOCK, ownChangeBlocker } from '@delt/personal/own'
 import type { CalendarEntry } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { gjorTilSystemarkitekt, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import { opprettBruker } from '../hjelp/testdatabase'
+import { dagfordeler } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, syntetiskFagmiljo, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -66,12 +67,8 @@ async function endring(
 const planlegg = async (navn: string, dato: string, status: string | null, ekstra: Partial<Endring> = {}) =>
   endre('adminB', [await endring(id(navn), dato, status, ekstra)])
 
-/** Den første hverdagen uten helligdag minst `n` dager frem. */
-function arbeidsdag(n: number): string {
-  let d = addDays(iDag, n)
-  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
-  return d
-}
+/** En arbeidsdag minst `n` dager frem, som ingen annen prøve i fila bruker (se {@link dagfordeler}). */
+const arbeidsdag = dagfordeler(() => iDag)
 
 // Dagene testene bruker: en med egen vakt, en med en låst egen status og en med fritak.
 let vaktdag: string

@@ -38,6 +38,29 @@ export function ulikeArbeidsdager(iDag: string, forskyvninger: readonly number[]
 export const arbeidsdager = (iDag: string, fra: number, n: number) => ulikeArbeidsdager(iDag, Array<number>(n).fill(fra))
 
 /**
+ * Deler ut arbeidsdager til prøvene i én testfil. Helligdager og helger skyver
+ * ulike forskyvninger til den samme dagen (i julen 2026 gir både 9 og 10 dager
+ * frem fra 16. desember mandag 28. desember), og en prøve møter da det en annen
+ * har lagt inn for den samme medarbeideren. Her får den samme forskyvningen
+ * alltid den samme dagen, og to ulike forskyvninger aldri den samme, uansett
+ * hvilken dato prøvene kjøres.
+ */
+export function dagfordeler(iDag: () => string) {
+  const delt = new Map<number, string>()
+  const opptatt = new Set<string>()
+  /** Den første arbeidsdagen minst `n` dager etter i dag som ikke er delt ut til en annen forskyvning. */
+  return (n: number): string => {
+    const kjent = delt.get(n)
+    if (kjent) return kjent
+    let d = arbeidsdagFra(addDays(iDag(), n))
+    while (opptatt.has(d)) d = arbeidsdagFra(addDays(d, 1))
+    opptatt.add(d)
+    delt.set(n, d)
+    return d
+  }
+}
+
+/**
  * Deler ut uker til prøvene i én testfil. Helligdager skyver ukene sammen
  * (rundt jul, i påsken og i mai), så to ulike forskyvninger kan havne på den
  * samme mandagen, og en prøve møter da det en annen har lagt inn for den

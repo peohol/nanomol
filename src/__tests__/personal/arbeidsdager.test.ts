@@ -1,6 +1,6 @@
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { describe, expect, it } from 'vitest'
-import { arbeidsdag, arbeidsdager, ukefordeler, ulikeArbeidsdager } from './arbeidsdager'
+import { arbeidsdag, arbeidsdager, dagfordeler, ukefordeler, ulikeArbeidsdager } from './arbeidsdager'
 
 const erArbeidsdag = (d: string) => weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)
 
@@ -30,6 +30,39 @@ describe('arbeidsdagene i databasetestene (#665)', () => {
         const hva = `${iDag} ${forskyvninger.join(',')}`
         expect(dager.every(erArbeidsdag), hva).toBe(true)
         expect(dager.every((d, i) => d >= addDays(iDag, forskyvninger[i]!) && (i === 0 || d > dager[i - 1]!)), hva).toBe(true)
+      }
+  })
+})
+
+describe('dagene i databasetestene (#962)', () => {
+  it('16. desember 2026 ga ni og ti dager frem den samme mandagen; nå får de hver sin dag', () => {
+    // 25. og 26. desember er helligdager og 27. en søndag: begge ble skjøvet til mandag 28. desember (statusopphavet).
+    expect([arbeidsdag('2026-12-16', 9), arbeidsdag('2026-12-16', 10)]).toEqual(['2026-12-28', '2026-12-28'])
+    const dag = dagfordeler(() => '2026-12-16')
+    expect([9, 14, 10].map(dag)).toEqual(['2026-12-28', '2026-12-30', '2026-12-29'])
+    // Den samme forskyvningen gir den samme dagen.
+    expect(dag(9)).toBe('2026-12-28')
+  })
+
+  it('gir aldri to forskyvninger den samme dagen, uansett hvilken dag testene kjøres', () => {
+    // Forskyvningene i den rekkefølgen statusopphav.db.test.ts og egnestatuser.test.ts ber om dem.
+    const statusopphav = [7, 8, 40, 9, 14, 20, 10]
+    const egnestatuser = [7, 20, 30, 30, 21, 21, 21, 22, 22, 23, 24, 25, 26, 27]
+    for (let iDag = '2026-01-01'; iDag < '2029-01-01'; iDag = addDays(iDag, 1))
+      for (const rekke of [statusopphav, egnestatuser]) {
+        const dag = dagfordeler(() => iDag)
+        const delt = new Map<number, string>()
+        for (const n of rekke) {
+          const d = dag(n)
+          const hva = `${iDag} ${n}`
+          expect(erArbeidsdag(d), hva).toBe(true)
+          expect(d >= addDays(iDag, n), hva).toBe(true)
+          if (delt.has(n)) expect(d, hva).toBe(delt.get(n))
+          delt.set(n, d)
+        }
+        expect(new Set(delt.values()).size, iDag).toBe(delt.size)
+        // Statusen uten innlogget bruker ligger før Almas gjentakende status.
+        if (rekke === statusopphav) expect(delt.get(10)! < delt.get(20)!, iDag).toBe(true)
       }
   })
 })

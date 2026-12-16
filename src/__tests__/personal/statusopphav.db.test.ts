@@ -13,9 +13,10 @@
  * kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { weekdayIndex } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Person } from '../hjelp/persongalleri'
+import { dagfordeler } from './arbeidsdager'
 import { byggPersonaldatabase, grunnlag, kalender, publiserKladden, somTjenesten, syntetiskFagmiljo, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -53,12 +54,8 @@ async function sett(person: Person | string, medarbeider: string, dato: string, 
   await p.kall(person, ENDRE, [fagmiljo, JSON.stringify([{ medarbeider, dato, revisjon, status, ...ekstra }])])
 }
 
-/** Den første hverdagen uten helligdag minst `n` dager frem. */
-function arbeidsdag(n: number): string {
-  let d = addDays(iDag, n)
-  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
-  return d
-}
+/** En arbeidsdag minst `n` dager frem, som ingen annen prøve i fila bruker (se {@link dagfordeler}). */
+const arbeidsdag = dagfordeler(() => iDag)
 
 beforeAll(async () => {
   p = await byggPersonaldatabase()
@@ -228,6 +225,7 @@ describe('hvem som la inn en status (#955)', () => {
 
   it('viser en status lagt inn uten innlogget bruker (en migrasjon eller en jobb) som systemets', async () => {
     const alma = id('Alma Berg')
+    // Før den gjentakende statusen fra arbeidsdag(20), som også er Almas.
     const dag = arbeidsdag(10)
     await p.somServer((tx) =>
       tx.query(
