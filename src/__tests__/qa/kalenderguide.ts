@@ -43,8 +43,8 @@ interface Bildevalg {
   /** Hele vinduet, uten beskjæring. */
   helt?: boolean
   kant?: number
-  /** Elementene får en ring rundt seg i bildet. */
-  ring?: Pw[]
+  /** Elementene får en ring rundt seg i bildet; en liste av elementer får én ring rundt alle. */
+  ring?: (Pw | Pw[])[]
 }
 
 type Boks = { x: number; y: number; width: number; height: number }
@@ -60,14 +60,25 @@ function boks(l: Pw): Promise<Boks | null> {
   })
 }
 
-async function bokser(lokatorer: Pw[]): Promise<Boks[]> {
+async function bokser(lokatorer: (Pw | Pw[])[]): Promise<Boks[]> {
   const alle: Boks[] = []
   for (const l of lokatorer) {
+    if (Array.isArray(l)) {
+      alle.push(rundt(await bokser(l)))
+      continue
+    }
     const b = await boks(l)
     if (!b) throw new Error(`fant ikke ${l}`)
     alle.push(b)
   }
   return alle
+}
+
+/** Den minste boksen rundt alle boksene. */
+function rundt(b: Boks[]): Boks {
+  const x = Math.min(...b.map((v) => v.x))
+  const y = Math.min(...b.map((v) => v.y))
+  return { x, y, width: Math.max(...b.map((v) => v.x + v.width)) - x, height: Math.max(...b.map((v) => v.y + v.height)) - y }
 }
 
 /**
@@ -153,6 +164,10 @@ async function main(): Promise<void> {
     const onsdag = addDays(uka, 2)
     /** Torsdag i eksempeluka: den nye aktiviteten og plusstegnet i måneden. */
     const torsdag = addDays(uka, 3)
+    /** Tirsdag i eksempeluka: der Testo legger inn Møte. */
+    const tirsdag = addDays(uka, 1)
+    /** Perioden Testo legger inn, fra torsdag i uka etter eksempeluka til tirsdag uka etter der, over helgen. */
+    const perioden = { fra: addDays(uka, 10), til: addDays(uka, 15), status: 'Borte' }
     const rolig = async () => {
       await side.waitForLoadState('networkidle').catch(() => undefined)
       await vent(800)
@@ -239,6 +254,15 @@ async function main(): Promise<void> {
       await bilde(side, 'navigere-5-ar', { utsnitt: [side.locator('main').first(), side.locator('.tidslinje__ramme')], ring: [side.getByRole('group', { name: 'Hopp til måned' })] })
       await velgVisning('Uke')
     })
+    await steg('navigere-8', async () => {
+      await tilKalenderen()
+      await velgVisning('Uke')
+      await knapp(/^Fullsidevisning/).click()
+      await rolig()
+      await bilde(side, 'navigere-8-fullside', { helt: true, ring: [knapp('Filtre og valg'), knapp('Avslutt fullsidevisning')] })
+      await knapp('Avslutt fullsidevisning').click()
+      await rolig()
+    })
     await steg('navigere-6', async () => {
       await til('#/personal/mine-vakter')
       await bilde(side, 'navigere-6-mine')
@@ -310,7 +334,19 @@ async function main(): Promise<void> {
     await steg('status-3', async () => {
       await celle(onsdag).click()
       await side.mouse.move(1, 1)
-      await bilde(side, 'status-3-slett', { utsnitt: [boble(), celle(onsdag)], ring: [boble().getByRole('button', { name: 'Slett' })] })
+      await bilde(side, 'status-3-slett', { utsnitt: [boble(), celle(onsdag)], ring: [boble().getByRole('button', { name: 'Flytt' }), boble().getByRole('button', { name: 'Slett' })] })
+      await lukk()
+    })
+    await steg('status-6', async () => {
+      await celle(tirsdag).click()
+      await boble().getByRole('button', { name: 'Møte', exact: true }).click()
+      await rolig()
+      // Valget lagres med en gang; står ikke boblen fremdeles, åpnes den igjen for spørsmålet.
+      const vaktvalg = side.locator('.statusboble__vaktvalg')
+      if (!(await vaktvalg.isVisible())) await celle(tirsdag).click()
+      await vaktvalg.waitFor({ timeout: 10_000 })
+      await side.mouse.move(1, 1)
+      await bilde(side, 'status-6-mote', { utsnitt: [boble(), celle(tirsdag)], ring: [vaktvalg] })
       await lukk()
     })
     await steg('status-4', async () => {
@@ -412,6 +448,50 @@ async function main(): Promise<void> {
       await vent(600)
       await bilde(side, 'gjentakelse-5-stopp')
       await lukk()
+    })
+
+    // ── Del 4b: perioder ──────────────────────────────────────────────
+    // Etter gjentakelsene, så den ukentlige onsdagen ikke krysser perioden.
+    const periodecellene = () => [0, 1, 2, 3, 4, 5].map((d) => celle(addDays(perioden.fra, d)))
+    await steg('periode-1', async () => {
+      await tilUka(addDays(uka, 7))
+      await celle(perioden.fra).click()
+      await innen(5_000, 'statusmenyen', () => boble().isVisible())
+      await boble().locator('.trinnbryter').getByText('Periode', { exact: true }).click()
+      await boble().getByLabel('Til og med').fill(perioden.til)
+      await boble().getByRole('button', { name: perioden.status, exact: true }).click()
+      const lagre = boble().getByRole('button', { name: 'Lagre periode' })
+      // Datoene øverst i menyen; lagringen står fast i foten.
+      const datoene = boble().locator('.periode__datoer').first()
+      await datoene.evaluate((el: Element) => el.scrollIntoView({ block: 'center' }))
+      await bilde(side, 'periode-1-ny', { utsnitt: [boble(), celle(perioden.fra)], ring: [datoene, lagre] })
+      await lagre.click()
+      await rolig()
+    })
+    await steg('periode-2', async () => {
+      await tilUka(addDays(uka, 7))
+      await side.mouse.move(1, 1)
+      await bilde(side, 'periode-2-stripe', { ring: [periodecellene().slice(0, 4)] })
+    })
+    await steg('periode-3', async () => {
+      await celle(addDays(perioden.fra, 1)).click()
+      await innen(5_000, 'statusmenyen', () => boble().isVisible())
+      const hele = boble().getByRole('button', { name: 'Hele perioden' })
+      await hele.waitFor({ timeout: 5_000 })
+      await bilde(side, 'periode-3-hva', { utsnitt: [boble(), celle(addDays(perioden.fra, 1))], ring: [hele, boble().getByRole('button', { name: 'Bare denne dagen' })] })
+      await hele.click()
+      await vent(400)
+      const fjern = boble().getByRole('button', { name: /^Fjern/ }).first()
+      await fjern.evaluate((el: Element) => el.scrollIntoView({ block: 'center' }))
+      await bilde(side, 'periode-4-hele', { utsnitt: [boble(), celle(addDays(perioden.fra, 1))], ring: [fjern] })
+      await lukk()
+    })
+    await steg('periode-5', async () => {
+      await velgVisning('Tidslinje')
+      await celle(perioden.til).scrollIntoViewIfNeeded()
+      await side.mouse.move(1, 1)
+      await bilde(side, 'periode-5-tidslinje', { utsnitt: [side.locator('main').first(), side.locator('.tidslinje__ramme')], ring: [periodecellene()] })
+      await velgVisning('Uke')
     })
 
     // ── Del 5: kalenderabonnementet ───────────────────────────────────

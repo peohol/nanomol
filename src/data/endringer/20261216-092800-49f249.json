@@ -2,13 +2,15 @@
   "id": "20261216-092800-49f249",
   "semver": "patch",
   "opprettet": "2026-12-16T09:28:00Z",
-  "sammendrag": "Brukerveiledningen for kalenderen kan lages hele året",
+  "sammendrag": "Brukerveiledningen for kalenderen er oppdatert og kan lages hele året",
   "typer": [
     "Funksjonalitet"
   ],
   "omfang": "Minimalt omfang",
   "utenVarsel": true,
   "punkter": [
-    "Ingen endring i appen. Skriptet som lager PDF-veiledningen for personalkalenderen, legger eksemplene i en vanlig arbeidsuke uten helligdager, så veiledningen også kan lages i jule- og påskeukene."
+    "Ingen endring i appen. Skriptet som lager PDF-veiledningen for personalkalenderen, legger eksemplene i en vanlig arbeidsuke uten helligdager, så veiledningen også kan lages i jule- og påskeukene.",
+    "Veiledningen viser dagens kalender: riktige hurtigtaster under «Godt å vite», en ny del om perioder, statusen Møte, fullsidevisning, Flytt og Slett i statusmenyen og flere tips.",
+    "Bildene i PDF-en krymper på sider med mye tekst, så de ikke skyves over på neste side."
   ]
 }

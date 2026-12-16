@@ -21,7 +21,7 @@ import { addDays, diffDays, holidayName, startOfWeek, todayIn } from '@delt/pers
 import type { IsoDate } from '@delt/personal/types'
 import { startportSql } from '../../faginnhold/migrasjonshistorikk'
 import { lokalSql, sikreTestkonto, type Status } from './lokalmiljo'
-import { kjorMigrasjon } from './personalhjelp'
+import { kjorMigrasjon, kjorMigrasjonsblokk } from './personalhjelp'
 
 export const LABORATORIET = { nokkel: 'kalenderveiledning', navn: 'Eksempellaboratoriet' } as const
 const GRUNN = 'Lokal kjøring: kalenderveiledningen (syntetisk)'
@@ -72,6 +72,11 @@ const ANDRE_STATUSER: [Andre, Andre, Andre, Andre] = [
 
 /** Ferien du legger inn i veiledningen: ukedagene (0 = mandag) i eksempeluka. */
 export const FERIEN = [3, 4] as const
+/**
+ * Dagene du legger inn noe på i veiledningen (0 = mandag), i eksempeluka og
+ * uka etter: de holdes fri for dine vakter, så mandagen er den eneste med vakt.
+ */
+const DINE_DAGER = [1, 2, 3, 4] as const
 const LEDIG = 'ledig'
 
 /** Fra mandag til fredag uten helligdager, som i pilotens arbeidskalender. */
@@ -94,18 +99,17 @@ export function eksempeluka(iDag: IsoDate): IsoDate {
 }
 
 /**
- * Planen for uka som begynner `mandag`, uke nummer `nr` i planen: for hver
+ * Planen for uka som begynner `mandag`, uke nummer `nr` i turen: for hver
  * person statusen mandag til fredag (`null`: til stede uten status). Først
  * fraværet og arbeidet andre steder (`andre`), så får hver arbeidsdag Vakt 1
  * og Vakt 2 etter tur blant dem som er kvalifisert og ledige. Helligdagene
- * står tomme. `ferie`: uka du legger inn ferie i veiledningen.
+ * står tomme, og `ledig` (ukedagene) er dine dager uten vakt.
  */
-function ukeplan(mandag: IsoDate, nr: number, andre: Andre, ferie: boolean): Record<string, (string | null)[]> {
+function ukeplan(mandag: IsoDate, nr: number, andre: Andre, ledig: readonly number[]): Record<string, (string | null)[]> {
   const plan: Record<string, (string | null)[]> = Object.fromEntries(ALLE.map((p) => [p.brukernavn, [null, null, null, null, null]]))
   const fri = [0, 1, 2, 3, 4].filter((d) => holidayName(addDays(mandag, d), 'no'))
   for (const [hvem, dag, status] of andre) plan[hvem]![dag] = status
-  // Helligdagene, og dagene du legger inn ferie i veiledningen, holdes fri for vakter.
-  const ledig = ferie ? FERIEN : []
+  // Helligdagene, og dagene du legger inn noe i veiledningen, holdes fri for vakter.
   for (const d of fri) for (const p of ALLE) plan[p.brukernavn]![d] = LEDIG
   for (const d of ledig) plan[DEG.brukernavn]![d] = LEDIG
   const tur = { vakt1: nr * 5, vakt2: nr * 5 }
@@ -184,6 +188,8 @@ export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
 
   // Pilotens oppsett, statuser og brytere (til og med trinn B), i dette fagmiljøet.
   for (const m of PILOTMIGRASJONENE) kjorMigrasjon(s, m, { [PILOTNOKKEL]: `'${LABORATORIET.nokkel}'` })
+  // Møte med «Kan du ha vakt denne dagen?» (#878) fikk bare fagmiljøene som fantes da migrasjonen ble kjørt, også piloten.
+  kjorMigrasjonsblokk(s, 'personal_mote_vaktvalg', 'mote')
   const tilstand = verdi(s, `select tilstand from public.funksjonsbrytere where funksjon = 'personal-aktiviteter' and fagmiljo_id = '${fagmiljo}'`)
   if (tilstand !== 'på') throw new Error(`Aktivitetene står på «${tilstand}» i ${LABORATORIET.navn}; pilotmigrasjonene virket ikke.`)
   // Veiledningen lager kalenderabonnementet selv; et fra en tidligere kjøring fjernes.
@@ -202,14 +208,17 @@ export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
        and medarbeider_id in (select id from personal.medarbeidere where fagmiljo_id = '${fagmiljo}')`,
   )
 
-  const versjon = verdi(s, `select max(versjon) from personal.oppsett where fagmiljo_id = '${fagmiljo}'`)
+  /** Oppsettet som gjelder datoen, eller det første om datoen er før det. */
+  const versjon = (dato: IsoDate) =>
+    `(select coalesce(max(versjon) filter (where gjelder_fra <= '${dato}'), min(versjon)) from personal.oppsett where fagmiljo_id = '${fagmiljo}')`
   const rader: string[] = []
   for (let nr = 0, mandag = forste; mandag <= siste; nr++, mandag = addDays(mandag, 7)) {
-    const andre = nr < 2 ? ANDRE_STATUSER[nr]! : mandag === eksempel ? ANDRE_STATUSER[2] : mandag === siste ? ANDRE_STATUSER[3] : []
-    const plan = ukeplan(mandag, nr, andre, mandag === eksempel)
+    // Eksempeluka og uka etter er alltid uke 2 og 3 i turen, så de har den samme planen hver gang.
+    const mal = nr < 2 ? nr : mandag === eksempel ? 2 : mandag === siste ? 3 : undefined
+    const plan = ukeplan(mandag, mal ?? nr, mal === undefined ? [] : ANDRE_STATUSER[mal]!, mandag >= eksempel ? DINE_DAGER : [])
     for (const [b, dager] of Object.entries(plan))
       dager.forEach((status, d) => {
-        if (status) rader.push(`('${fagmiljo}', '${mid[b]}', '${addDays(mandag, d)}', '${status}', ${versjon})`)
+        if (status) rader.push(`('${fagmiljo}', '${mid[b]}', '${addDays(mandag, d)}', '${status}', ${versjon(addDays(mandag, d))})`)
       })
   }
   const kvalifikasjoner = ALLE.flatMap((p) => p.vakter.map((v) => `('${mid[p.brukernavn]}', '${v}', '${gjelderFra}')`))

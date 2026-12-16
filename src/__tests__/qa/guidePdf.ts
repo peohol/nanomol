@@ -83,6 +83,12 @@ function plasser(mappe: string, s: Steg): number {
   return bredde >= hoyde * LIGGENDE ? 2 : 1
 }
 
+/** Bildehøyden (mm) når stegene fordeles etter bildene; lavere på en side der teksten ellers ville skjøvet bildene over på neste. */
+const BILDE_MAKS_MM = 100
+const BILDE_MIN_MM = 40
+/** A4 liggende og margene i `@page`: innholdet på en side (mm). */
+const SIDE_MM = { bredde: 297 - 2 * 14, hoyde: 210 - 12 - 14 }
+
 /** Så mye bredere enn høyt et bilde må være for å regnes som liggende. */
 const LIGGENDE = 1.3
 
@@ -192,7 +198,7 @@ export function guideHtml(guide: Guide, mappe: string): string {
   .steg__bilde { display: flex; justify-content: center; }
   .steg img { display: block; width: 100%; }
   .rad--etter-bildet .nettleser { width: fit-content; max-width: 100%; }
-  .rad--etter-bildet .nettleser img { width: auto; max-width: 100%; max-height: 100mm; }
+  .rad--etter-bildet .nettleser img { width: auto; max-width: 100%; max-height: var(--bilde-maks, ${BILDE_MAKS_MM}mm); }
   .telefon { width: 100%; max-width: 54mm; border: 2mm solid #23292a; border-radius: 6.5mm; overflow: hidden; background: #fff; box-shadow: 0 1mm 3mm rgba(0,0,0,.12); }
   .telefon__topp { background: #ece7df; text-align: center; font-size: 7pt; color: var(--dempet); padding: 1.6mm 0 1.2mm; }
   .nettleser, .epost { width: 100%; max-width: var(--pc-maks, 82mm); border: 1px solid #cfc6b8; border-radius: 3mm; overflow: hidden; box-shadow: 0 1mm 3mm rgba(0,0,0,.08); background: #fff; }
@@ -227,8 +233,21 @@ export function guideHtml(guide: Guide, mappe: string): string {
 
 /** Lager PDF-en for `guide`, med bildene i `mappe`, på `ut` med siden `side`. */
 export async function lagGuidePdf(side: Pw, guide: Guide, mappe: string, ut: string): Promise<void> {
+  // Skjermen like bred som innholdet på en utskrevet side, så sidene kan måles før utskriften.
+  const px = (mm: number) => Math.floor((mm * 96) / 25.4)
+  await side.setViewportSize({ width: px(SIDE_MM.bredde), height: px(SIDE_MM.hoyde) })
+  await side.emulateMedia({ media: 'print' })
   await side.setContent(guideHtml(guide, mappe), { waitUntil: 'load' })
   await side.evaluate(() => document.fonts.ready)
+  // En side som ikke får plass, får lavere bilder, 5 mm av gangen, til den gjør det.
+  await side.evaluate(
+    ({ hoyde, maks, min }: { hoyde: number; maks: number; min: number }) => {
+      for (const s of document.querySelectorAll<HTMLElement>('.side')) {
+        for (let mm = maks; s.getBoundingClientRect().height > hoyde && mm > min; mm -= 5) s.style.setProperty('--bilde-maks', `${mm - 5}mm`)
+      }
+    },
+    { hoyde: px(SIDE_MM.hoyde), maks: BILDE_MAKS_MM, min: BILDE_MIN_MM },
+  )
   await side.pdf({
     path: ut,
     format: 'A4',
