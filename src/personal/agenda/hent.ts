@@ -25,13 +25,25 @@ import type { Dagspenn } from './agenda'
 /**
  * Kalenderens grunnlag (fra mellomlageret når det alt er hentet, #898) og
  * fagmiljøets «i dag» i tidssonen derfra, så tidsrommet og aktivitetene kan
- * hentes samtidig med planen. «I dag» skifter ved midnatt.
+ * hentes samtidig med planen. «I dag» skifter ved midnatt. `mangler` sier
+ * hvorfor grunnlaget ikke er der ennå: det hentes, hentingen feilet (med
+ * «Prøv igjen»), eller fagmiljøet har ingen kalender. Feiler en ny henting
+ * mens et grunnlag alt vises, står det som vises.
  */
-export function useKalendergrunnlag(fagmiljo: string): { grunnlag: Personalgrunnlag | null; iDag: IsoDate | null } {
-  const { tilstand } = useGrunnlag(fagmiljo)
+export function useKalendergrunnlag(fagmiljo: string): {
+  grunnlag: Personalgrunnlag | null
+  iDag: IsoDate | null
+  mangler: { status: 'laster' } | { status: 'feil'; provIgjen: () => void } | { status: 'finnesIkke' } | null
+} {
+  const { tilstand, hentPaNytt } = useGrunnlag(fagmiljo)
   const grunnlag = tilstand.status === 'klar' && tilstand.data.finnes ? tilstand.data.grunnlag : null
   const iDag = useDagensDato(useMemo(() => (grunnlag ? tidssoneFor(grunnlag, fagmiljo) : null), [grunnlag, fagmiljo]))
-  return { grunnlag, iDag }
+  const mangler = useMemo(() => {
+    if (tilstand.status === 'laster') return { status: 'laster' } as const
+    if (tilstand.status === 'feil') return { status: 'feil', provIgjen: () => void hentPaNytt() } as const
+    return tilstand.data.finnes ? null : ({ status: 'finnesIkke' } as const)
+  }, [tilstand, hentPaNytt])
+  return { grunnlag, iDag, mangler }
 }
 
 /** Hvor langt aktivitetene er kommet for tidsrommet som er bedt om. */

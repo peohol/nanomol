@@ -406,6 +406,21 @@ describe('Ukens aktiviteter', () => {
     await waitFor(() => expect(document.querySelector('.ukeagenda__uke')?.textContent).toBe(uketittel(ukespenn(iDag), iDag)))
     expect(screen.queryByRole('button', { name: 'Denne uken' })).toBeNull()
   })
+
+  it('sier fra med «Prøv igjen» når kalendergrunnlaget ikke kunne hentes første gang, og viser ingenting uten kalenderen', async () => {
+    await settPublisertTil(p, dag[0]!)
+    await operativt(['Alma Berg', dag[0]!, V1])
+    t.feilEnGang.add('personal_grunnlag')
+    await vis('vanligB', <Ukensaktiviteter fagmiljo={fagmiljo} tittel="Ukens aktiviteter" ikon="aktiviteter" />, () => screen.queryByText('Kunne ikke hente dette nå.'))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Prøv igjen' }))
+    await waitFor(() => expect(document.querySelector('.ukeagenda__innhold')).not.toBeNull())
+    expect(screen.queryByText('Kunne ikke hente dette nå.')).toBeNull()
+
+    await nullstillMellomlageret()
+    t.finnesIkke.add('personal_grunnlag')
+    const { container } = await vis('vanligB', <Ukensaktiviteter fagmiljo={fagmiljo} tittel="Ukens aktiviteter" ikon="aktiviteter" />, () => t.kall.includes('personal_grunnlag'))
+    await waitFor(() => expect(container.textContent).toBe(''))
+  })
 })
 
 describe('Min plan', () => {

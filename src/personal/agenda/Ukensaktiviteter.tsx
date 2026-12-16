@@ -66,7 +66,7 @@ interface Ukemodell extends Ukeagenda {
 
 export function Ukensaktiviteter({ fagmiljo, tittel, ikon }: Modulinnholdprops) {
   const tittelId = useId()
-  const { grunnlag, iDag } = useKalendergrunnlag(fagmiljo.id)
+  const { grunnlag, iDag, mangler } = useKalendergrunnlag(fagmiljo.id)
   // Mandagen i uka som vises; `null` er denne uka, også når datoen skifter.
   const [valgt, settValgt] = useState<IsoDate | null>(null)
   const uke = useMemo(() => (iDag ? ukespenn(valgt ?? iDag) : null), [valgt, iDag])
@@ -95,7 +95,7 @@ export function Ukensaktiviteter({ fagmiljo, tittel, ikon }: Modulinnholdprops) 
     [uke, iDag, denne],
   )
 
-  if (data.plan.status === 'finnesIkke') return null
+  if (data.plan.status === 'finnesIkke' || mangler?.status === 'finnesIkke') return null
   return (
     <>
       <section className="oppsummering ukeagenda" aria-labelledby={tittelId}>
@@ -124,7 +124,7 @@ export function Ukensaktiviteter({ fagmiljo, tittel, ikon }: Modulinnholdprops) 
             </Agendamodell>
           </>
         ) : (
-          <Panelstatus innhold={data.plan.status === 'feil' ? data.plan : { status: 'laster' }} />
+          <Panelstatus innhold={data.plan.status === 'feil' ? data.plan : mangler?.status === 'feil' ? mangler : { status: 'laster' }} />
         )}
         <Knappelenke variant="sekundar" className="oppsummering__alle" href={personaladresse('min-plan')} icon={<Ikon navn="chev" />}>
           Min plan
