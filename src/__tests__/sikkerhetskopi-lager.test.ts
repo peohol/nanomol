@@ -413,9 +413,11 @@ describe('lageret med lås og versjoner', () => {
     expect(forbruk([], KVOTER.trafikkBytesManed).varsler).toEqual([expect.stringMatching(new RegExp(`snittet de siste ${KVOTER.trafikkDogn} døgnene`))])
   })
 
-  it('oppsummerer de nye bitene per tabell, flest først', () => {
-    expect(nyePerTabell(['a.x', 'b.y', 'a.x', 'c.z', 'b.y', 'a.x'])).toBe('a.x 3, b.y 2, c.z 1')
-    expect(nyePerTabell(['a.x', 'b.y', 'c.z', 'c.z'], 1)).toBe('c.z 2, 2 andre 2')
+  it('oppsummerer de nye bitene per tabell, flest byte først', () => {
+    const bit = (tabell: string, mb = 1) => ({ tabell, bytes: mb * 1000 ** 2 })
+    // Flest byte først: det er de som koster trafikk.
+    expect(nyePerTabell([bit('a.x'), bit('b.y', 3), bit('a.x'), bit('c.z', 0.5), bit('b.y'), bit('a.x')])).toBe('b.y 2 (4.0 MB), a.x 3 (3.0 MB), c.z 1 (0.5 MB)')
+    expect(nyePerTabell([bit('a.x'), bit('b.y'), bit('c.z'), bit('c.z')], 1)).toBe('c.z 2 (2.0 MB), 2 andre 2 (2.0 MB)')
   })
 
   it('har oppbevaringstiden som i planen', () => {

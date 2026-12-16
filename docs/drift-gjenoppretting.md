@@ -27,7 +27,7 @@ i repoet og aldri ukryptert. Ved siden av ligger signaturen,
 | Del | Hvordan |
 | --- | --- |
 | Roller, struktur og data | Supabases tredelte CLI-kopi: `db dump --role-only`, `db dump` og `db dump --data-only --use-copy`. Dataene i `auth`, også `auth.users`, `auth.identities` og `auth.mfa_factors`, er med. Tabellene i `auth` og `storage` innloggingsrollen ikke kan skrive i (som `storage.buckets_vectors`), fylles av plattformen selv og er ikke med. Rollefila har bare Supabases egne innstillinger og kjøres ikke ved gjenoppretting; OUSFARs endringer på rollene er blant tilpasningene |
-| Migrasjonshistorikken | `supabase_migrations` for seg, og gjenopprettet som data, slik den står i kilden |
+| Migrasjonshistorikken | `supabase_migrations` for seg, og gjenopprettet som data, slik den står i kilden. Selve listen over migrasjoner (`supabase_migrations.schema_migrations`, over 7 MB tekst 16.12.2026) deles i biter som OUSFARs egne tabeller (`DELT_HISTORIKK` i `manifest.ts`), så bare nye migrasjoner hentes |
 | OUSFARs tilpasninger i `auth` og `storage` | `tilpasninger.sql`, se under |
 | Filene i Storage (profilbildene) | Hentet med Storage-API-et, med sjekksum per fil |
 | Auth-innstillingene | Fra Management API-et, uten felt som kan være hemmelige (bare med `--prosjekt`) |
@@ -186,7 +186,8 @@ i stedet for å bli ufullstendig.
 
 Rekkefølgen ved gjenoppretting: signaturen, deretter roller, struktur og data i én transaksjon
 (dataene med `session_replication_role = replica`, så utløserne ikke slår til),
-deretter tilpasningene, deretter migrasjonshistorikken, deretter filene.
+deretter tilpasningene, deretter migrasjonshistorikken (strukturen, dataene og bitene
+av listen over migrasjoner i én transaksjon), deretter filene.
 Verktøyet nekter produksjonsprosjektet og et mål som ikke er tomt. Til slutt
 sammenligner det radtall, kontrollsummer, filer og tilpasninger med kilden, og
 stopper med avvikene hvis noe er ulikt.
@@ -248,8 +249,8 @@ En full kopi hver natt ville sendt hele databasen ut av Supabase hver gang:
 over 600 MB tekst 27.11.2026, og om lag 19 GB i måneden mot 5 GB i
 gratisplanen, delt med appen. Det meste endres aldri (revisjonene og
 dokumentene i kurateringen legges bare til). Derfor deles dataene i OUSFARs
-egne tabeller med primærnøkkel i **biter** på databasens side
-(`deler.ts`):
+egne tabeller med primærnøkkel, og listen over migrasjoner, i **biter** på
+databasens side (`deler.ts`):
 
 - Radene sorteres etter nøkkelen. En rad avslutter en bit med sannsynlighet
   `radens størrelse / 2 MiB`, avgjort av en hash av nøkkelen alene. Grensene
@@ -442,8 +443,8 @@ natt alene sier lite: en ny FEST-utgave (om lag annenhver uke) skriver om hele
 legemiddeltabellene, om lag 50 MB den natten (12.12.2026), mot 15–20 MB en
 vanlig natt. Netter der minst halvparten av bitene var nye (første kopi, nye
 mottakere, et nytt format) regnes ikke med. Finnes ingen slik natt å regne
-med, brukes natten alene, delt på døgnene siden forrige kopi (`perDogn`). Loggen viser hvor mange nye biter
-hver tabell ga (`nyePerTabell`), så det er lett å se hva som driver trafikken. Klokka 06:45 UTC kontrollerer jobben (`tilsyn`) at det finnes en
+med, brukes natten alene, delt på døgnene siden forrige kopi (`perDogn`). Loggen viser hvor mange nye biter og
+hvor mange MB hver tabell ga, størst først (`nyePerTabell`), så det er lett å se hva som driver trafikken. Klokka 06:45 UTC kontrollerer jobben (`tilsyn`) at det finnes en
 hel kopi fra de siste 26 timene; ellers blir den rød. Oppsummeringen av hver
 kjøring viser tall og filnavn, aldri innhold eller nøkler.
 

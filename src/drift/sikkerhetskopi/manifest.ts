@@ -8,6 +8,15 @@
  * av plattformen selv i et nytt prosjekt.
  */
 
+/**
+ * Tabellene utenfor de egne skjemaene som likevel deles i biter (`deler.ts`):
+ * migrasjonshistorikken har hele SQL-en til hver migrasjon, over 7 MB tekst
+ * 16.12.2026, og vokser med hver migrasjon. I den vanlige kopifila ble den
+ * hentet ut av Supabase hver natt; i biter hentes bare de nye migrasjonene.
+ * Bitene legges tilbake etter `historikk_struktur.sql` (`gjenopprett`).
+ */
+export const DELT_HISTORIKK = ['supabase_migrations.schema_migrations'] as const
+
 /** Skjemaene som eies av Postgres eller Supabase og ikke er OUSFARs data. */
 export const IKKE_EGNE_SKJEMAER = [
   'pg_catalog', 'information_schema', 'pg_toast',

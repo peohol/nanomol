@@ -1,0 +1,15 @@
+{
+  "id": "20261216-065650-388666",
+  "semver": "patch",
+  "opprettet": "2026-12-16T06:56:50Z",
+  "sammendrag": "Sikkerhetskopien: listen over migrasjoner hentes bare når den er endret",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Listen over databasemigrasjoner (over 7 MB) deles i biter som resten av dataene, så den nattlige kopien henter bare nye migrasjoner i stedet for hele listen hver natt.",
+    "Loggen viser nå hvor mange MB hver tabell la til, største først."
+  ]
+}
