@@ -1321,7 +1321,7 @@ venteindikator (docs/venteindikator.md):
   en ny rolle (lokal administrator, «Vis som») ikke ringer; har grunnlaget
   ringt, vises det ikke fra lageret.
 - **Egne endringer** i kalenderen legges i lageret med en gang, så Dagen i
-  dag og Mine vakter viser dem uten ny henting; en egen endring av en
+  dag, Ukens aktiviteter og Min plan viser dem uten ny henting; en egen endring av en
   aktivitet gjør alle hentede tidsrom av aktivitetene gamle. Et svar som
   kommer etter at kalenderen er lukket, legges også inn.
 - **Feiler en oppdatering** av noe som vises, står det, med den rolige
@@ -1370,7 +1370,7 @@ tidslinjens del av #897.
 | K-HIS-6 | Bare lokale administratorer og vaktplanansvarlige i fagmiljøet får historikken og gjenopprettingen; ingenting lekker mellom fagmiljøer; svarene er like med og uten fritak for den som ikke kan gi fritak |
 | K-HIS-7 | Den samlede endringshistorikken åpner med de siste sju dagene, skiller når endringen ble gjort fra datoene den gjelder, og hentes først når vinduet åpnes, sidevis gjennom indeksene; grensen mellom to sider gis videre som databasen ga den, så ingen endring mistes eller gjentas. Etter en endring i kalenderen hentes oversikten på nytt like langt tilbake som den var hentet (#964). Endringene av de felles aktivitetene står i den samme lista (A-AKT-HI-09 og A-AKT-HI-10) |
 | K-HIS-8 | Raden for en gjenoppretting kan ikke endres; kontosletting nuller bare hvem som gjorde den, og raden følger loggenes oppbevaringstid |
-| K-KLA-1 | Bare planleggerne ser kladden i eksplisitte planleggerflater; Dagen i dag, Mine vakter, ordinær statistikk og varsler viser operativ plan for alle roller; ingen kladd i kollegers API-svar |
+| K-KLA-1 | Bare planleggerne ser kladden i eksplisitte planleggerflater; Dagen i dag, Ukens aktiviteter, Min plan, ordinær statistikk og varsler viser operativ plan for alle roller; ingen kladd i kollegers API-svar |
 | K-KLA-2 | En medarbeiders nye status på en dag med egen kladdevakt lagres, og kladdevakten markeres som i konflikt, teller ikke i dekningen og regnes som udekket; bare gyldige kladdevakter kan publiseres |
 | K-KLA-3 | En kladd med konflikt kan ikke publiseres; serveren kontrollerer på nytt ved publisering, også når to planleggere publiserer samtidig |
 | K-KLA-4 | Endret grunnlag uten konflikt vises før publisering, og «Oppdater» gir en gyldig kladd med færrest mulige endringer |
@@ -1390,8 +1390,9 @@ med endringene i [personal-design.md](personal-design.md), som er
 bindende detaljspesifikasjon.
 
 - **Personal** i hovedmenyen (#606, #925) har én side per fane, med
-  adressen `#/personal/<side>`: Kalender (`#/personal/kalender`), Mine
-  vakter (`#/personal/mine-vakter`), Aktiviteter, og for planleggerne
+  adressen `#/personal/<side>`: Kalender (`#/personal/kalender`), Min
+  plan (`#/personal/min-plan`; den gamle adressen `#/personal/mine-vakter`
+  fra før #1007, også i varsler som alt er sendt, skrives om), Aktiviteter, og for planleggerne
   Vaktfordeling, Medarbeidere og Regler. Menyen viser de samme sidene som
   fanene, etter rollen (se «Fanene»). Innstillinger etter myndighet.
 - **Navigasjonen** (#925). `#/personal` åpner siden brukeren sist var på i
@@ -1426,7 +1427,7 @@ bindende detaljspesifikasjon.
   Menyen og fanene bruker den samme lista: menyen spør databasen hvilke
   handlinger rollen har (`public.personal_kan`), siden personalkoden ikke
   er hentet der. Rollene som ser en side, etter rollen
-  `public.personal_grunnlag` gir: Kalender og Mine vakter for alle,
+  `public.personal_grunnlag` gir: Kalender og Min plan for alle,
   Vaktfordeling og Medarbeidere for vaktplanansvarlige og lokale
   administratorer, og Regler for lokale administratorer. En fane rollen ikke
   har, blir kalenderen.
@@ -1770,7 +1771,7 @@ bindende detaljspesifikasjon.
   delene hører til samme operative plan. Planen hentes på nytt når kalenderens dørklokke ringer for
   grunnlaget eller en måned som vises, når dørklokken kobles til igjen, når
   siden blir synlig og ved midnatt i fagmiljøets tidssone. Alle tre flatene
-  (Dagen i dag, panelet og fanen Mine vakter) sier fra når det
+  (Dagen i dag, Ukens aktiviteter og fanen Min plan) sier fra når det
   som vises, kanskje ikke er gjeldende: mens dørklokken er nede (kalenderens
   beskjed, til planen er hentet etter ny tilkobling) og når en oppdatering
   feilet. En endring som hentes i bakgrunnen, vises ikke (det gamle står
@@ -1781,17 +1782,53 @@ bindende detaljspesifikasjon.
   «Prøv igjen»; feiler den første, vises feilen. Avviser
   databasen grunnlaget eller vaktene som om kalenderen ikke fantes, vises
   ingenting. Et svar for en annen innlogging vises aldri.
-- **Mine vakter** (P5, `src/personal/mine/`): egne kommende vakter og
-  oppgaver (statusene i gruppen til stede) i den publiserte planen, fra i
-  dag og et år fram, hentet og holdt fersk som Dagen i dag. På forsiden de
-  tre neste med «Alle mine vakter», også når det neste året er tomt; i fanen `#/personal/mine-vakter` uke for uke,
-  med «Til og med <dato>» og «Vis et år til», så alle kommende kan nås, også
-  oppgaver langt etter publisert plan. Fanen henter sidens grunnlag på nytt
-  når noe utenfor planen kan være endret, så tilgangen til fanen følger med.
-  Hver rad lenker til `#/personal/kalender/dag/<dato>`. Fanen viser bare egne vakter:
-  vakttallene for alle kollegene (A-BEL-06) er tatt bort etter Peders
-  beslutning 2.12.2026 (#687), siden oversikten hører til vaktplanansvarlig
-  og administrator, som har vaktbelastningen. Under lista står «Varsler på
+- **Det som angår meg** (#1007, `src/personal/agenda/`): «Ukens
+  aktiviteter» på forsiden og fanen «Min plan» viser det samme innholdet,
+  sammenstilt i `agenda.ts` (en ren funksjon med egne tester), og bare den
+  operative planen, aldri kladd eller forslag, uansett rolle:
+  - egne publiserte vakter og alle egne statuser, også utenfor «Til stede»
+    (hjemmekontor, forskning, undervisning, ferie, fravær), med
+    gjentakende statuser og perioder (§14 i personal-aktiviteter.md);
+  - de felles aktivitetene i fagmiljøet der jeg er i målgruppen
+    (`gjelder_meg`), ikke dem som bare er synlige for alle. Uten funksjonen
+    `personal-aktiviteter` hentes de ikke, og resten virker som før.
+  - **Ingen dobbeltføring:** en status fra en aktivitet som vises (koblingen
+    `aktivitet` = forekomstens id, aldri tittel eller tid), står bare som
+    aktiviteten. En egen status og en aktivitet samme dag står begge, også
+    med samme navn. Overstyringer, bortvalg og flyttede forekomster følger av
+    koblingen.
+  - **Overskriften:** merknaden når den finnes, ellers statusens navn; for
+    vakter (statusene med bemanningsbehov) og fremhevede oppgaver (som
+    Referent) alltid statusens navn, med merknaden under (§6.3). En
+    aktivitet har tittelen.
+  - **Perioder:** sammenhengende statuser i et forløp (`personal_forlop`)
+    står én gang, på første dag som vises (i dag når den pågår), med «Til og
+    med <dag>» eller «Inntil videre»; ulike merknader eller tider står med
+    datoene. Vakter grupperes aldri. Enkeltstående aktiviteter i en periode
+    står for seg.
+  - **Rekkefølgen** innen dagen: heldag først, så starttid; vakt før status
+    før aktivitet ved lik tid.
+- **Ukens aktiviteter** (forsiden, `Ukensaktiviteter.tsx`, standard på for
+  dem med personalkalenderen): denne uka fra mandag, i fagmiljøets tidssone,
+  med forrige/neste uke og «Denne uken», uavhengig av datoen i Dagen i dag og
+  kalenderen. I denne uka står dagene før i dag sammenfoldet under
+  «Tidligere i uken (N)» (N poster); i dag står alltid, med alt; en annen dag
+  med flere enn tre poster viser de to viktigste (egne vakter og statuser
+  skjules aldri) og «Vis N til», som kan foldes sammen igjen. Andre uker
+  viser alle dagene. Har uka ingen vakt fra i dag og ut, men det finnes en
+  senere publisert vakt (planen for denne uka hentes et år fram), står
+  «Neste vakt · Vakt 2, tirsdag 29. desember», som blar dit. Panelet
+  erstattet «Mine vakter» og «Dagens aktiviteter» (`erstatter` i
+  docs/forside.md); kategoripanelene er uendret.
+- **Min plan** (fanen, `Minplan.tsx`; før #1007 «Mine vakter»): det samme
+  fra i dag, uke for uke og dag for dag, uten grense per dag, et år fram med
+  «Til og med <dato>» og «Vis et år til», så alt kommende kan nås, også
+  oppgaver langt etter publisert plan. «Bare vakter» (av som standard,
+  huskes) viser bare vaktene. Fanen henter sidens grunnlag på nytt når noe
+  utenfor planen kan være endret, så tilgangen til fanen følger med. Datoen
+  lenker til `#/personal/kalender/dag/<dato>`. Fanen viser bare egne
+  vakter: vakttallene for alle kollegene (A-BEL-06) er tatt bort etter Peders
+  beslutning 2.12.2026 (#687). Kalenderabonnementet (#993) er nederst. Under lista står «Varsler på
   denne enheten» (P6, `Kalendervarsler`): to brytere, «Varsle meg om
   endringer i planen min» og «Send meg påminnelser om vakter og oppgaver»,
   uten egen bryter for enheten (å slå en på slår på enheten først), og under
@@ -1847,7 +1884,7 @@ adressen serveren lager, med dagen og fagmiljøet
 enheten er bundet til mottakeren; ellers den faste teksten «Nanomol: Du har
 et nytt varsel» og bare Kalender (docs/chatvarsler.md, «Hva varselet
 viser»). Oppgave og dag kommer fortsatt bare med `personal.varselinnhold`
-(#691). Valgene står i varselinnstillingene og nederst i «Mine vakter».
+(#691). Valgene står i varselinnstillingene og nederst i «Min plan».
 K-VAR-4 følger av de felles varslene (#600) og prøves på enhetene i P7.
 
 | ID | Krav |

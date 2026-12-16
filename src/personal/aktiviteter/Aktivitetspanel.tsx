@@ -1,9 +1,11 @@
 /**
  * Panelene for de felles aktivitetene på forsiden (#701, B4, §4.3 i
- * docs/personal-aktiviteter.md): «Dagens aktiviteter» og de valgfrie
- * kategoripanelene («Dagens møter» osv.). Alle er denne ene komponenten, med
- * de samme forekomstene fra serveren (bare dem som angår den innloggede),
- * avgrenset til kategorien når panelet har en.
+ * docs/personal-aktiviteter.md): de valgfrie kategoripanelene («Dagens
+ * møter» osv.). Alle er denne ene komponenten, med de samme forekomstene fra
+ * serveren (bare dem som angår den innloggede), avgrenset til kategorien.
+ * Panelet for alle aktivitetene i dag, «Dagens aktiviteter», er erstattet av
+ * «Ukens aktiviteter» (#1007, `../agenda/Ukensaktiviteter`); uten kategori
+ * viser komponenten fortsatt alle.
  *
  * - **Dagen:** fagmiljøets «i dag», i tidssonen fra oppsettet, uavhengig av
  *   datoen som er valgt i kalenderen. Skifter ved midnatt.

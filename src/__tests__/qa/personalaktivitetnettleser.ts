@@ -11,7 +11,7 @@
  * - AK2 kalenderen: raden i uka og tidslinjen med forklaringen, titlene i
  *   måneden og seksjonen i dagen;
  * - AK3 «Bare denne» fra kalenderen: én forekomst endres, de andre står;
- * - AK4 forsiden: «Dagens aktiviteter» med en aktivitet i dag, som åpnes;
+ * - AK4 forsiden: «Ukens aktiviteter» med en aktivitet i dag, som åpnes (#1007);
  * - AK5 funksjonen av: fanen, raden og panelet er borte, og kommer tilbake;
  * - AK6 smal skjerm med berøring og mørkt tema: måneden med titlene og
  *   vinduet, uten sidelengs rulling.
@@ -161,12 +161,12 @@ try {
     await innen(10_000, 'den nye tittelen i dagen', () => admin.locator('.kalakt--dag', { hasText: `${QA} flyttet` }).isVisible())
   })
 
-  await gpunkt('AK4 forsiden: «Dagens aktiviteter» viser en aktivitet i dag, og den åpnes', async () => {
+  await gpunkt('AK4 forsiden: «Ukens aktiviteter» viser en aktivitet i dag, og den åpnes', async () => {
     await admin.goto(`${miljo.url}/#/personal/aktiviteter`)
     await innen(15_000, 'fanen', () => admin.getByRole('tab', { name: 'Mine' }).isVisible())
     await nyAktivitet(admin, 'QA I dag', I_DAG)
     await admin.goto(`${miljo.url}/#/`)
-    const panel = admin.getByRole('region', { name: 'Dagens aktiviteter' })
+    const panel = admin.getByRole('region', { name: 'Ukens aktiviteter' })
     await innen(20_000, 'panelet', () => panel.getByText('QA I dag').isVisible())
     await bilde(admin, 'ak4-forsiden')
     await panel.getByText('QA I dag').click()
@@ -181,7 +181,7 @@ try {
       await admin.reload()
       await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
       await vent(1_500)
-      krev((await admin.getByRole('region', { name: 'Dagens aktiviteter' }).count()) === 0, 'panelet står')
+      krev((await admin.getByRole('region', { name: 'Ukens aktiviteter' }).getByText('QA I dag').count()) === 0, 'aktiviteten står i panelet')
       await tilKalenderen(admin, `#/personal/kalender/dag/${TIR}`)
       krev((await admin.getByRole('tab', { name: /Aktiviteter/ }).count()) === 0, 'fanen står')
       krev((await admin.locator('.kalakt').count()) === 0, 'aktivitetene står i kalenderen')

@@ -14,12 +14,12 @@
  * Det som står igjen for fysiske enheter (K-VAR-4), er levering gjennom en
  * ekte push-tjeneste og visningen på låseskjermen.
  *
- * - K1 påslag i «Mine vakter» (#687): bryteren for påminnelsene slår på
+ * - K1 påslag i «Min plan» (#687): bryteren for påminnelsene slår på
  *   enheten og formålet (abonnementet lagres for kontoen), Vakt 1 står med
  *   skjoldet, og påminnelsen lagres på én rad og planlegges for den
  *   publiserte vakten;
  * - K2 to faner: de samme valgene i begge, og av for enheten i
- *   varselinnstillingene i den ene står av i «Mine vakter» i den andre uten ny
+ *   varselinnstillingene i den ene står av i «Min plan» i den andre uten ny
  *   lasting (og på igjen derfra);
  * - K3 med enheten bundet til mottakeren viser varselet Personals tekst
  *   (nøytral til #691, uten vakten eller dagen), og et trykk åpner dagen
@@ -129,11 +129,11 @@ sql(
 sql(`insert into personal.vis_som (bruker_id, fagmiljo_id, rolle, medarbeider_id) values ('${adminId}', '${sandkasse}', 'reader', '${alma}')`)
 logg(`Sandkasse ${sandkasse}, Alma har Vakt 1 ${TIR}`)
 
-const MINE = '#/personal/mine-vakter'
+const MINE = '#/personal/min-plan'
 /** Varselinnstillingene (bjella → ⚙), med bryteren for enheten. */
 const varsler = (side: Side) => side.getByRole('dialog', { name: 'Varselinnstillinger' })
 const enheten = (side: Side) => varsler(side).getByRole('switch', { name: /Varsler på denne enheten/ })
-/** Kalenderens varsler nederst i «Mine vakter». */
+/** Kalenderens varsler nederst i «Min plan». */
 const mine = (side: Side) => side.locator('section.kalendervarsler')
 const paaminnelsene = (side: Side) => mine(side).getByRole('switch', { name: 'Send meg påminnelser om vakter og oppgaver' })
 /** Trykker på bryteren uten å gå via skjermposisjonen, så et trykk ikke går tapt når siden flytter seg mens den lastes. */
@@ -156,7 +156,7 @@ async function apneInnstillingene(side: Side) {
   }
   await enheten(side).waitFor({ timeout: 30_000 })
 }
-/** «Mine vakter» i fagmiljøet, med varselinnstillingene åpne over. */
+/** «Min plan» i fagmiljøet, med varselinnstillingene åpne over. */
 async function tilInnstillingene(side: Side, fagmiljo: string) {
   await tilMineVakter(side, fagmiljo)
   await apneInnstillingene(side)
@@ -269,11 +269,11 @@ try {
     })
   }
 
-  await kpunkt('K1 påslag i «Mine vakter»: bryteren for påminnelsene slår på enheten og formålet, og påminnelsen står på én rad og planlegges', async () => {
+  await kpunkt('K1 påslag i «Min plan»: bryteren for påminnelsene slår på enheten og formålet, og påminnelsen står på én rad og planlegges', async () => {
     await tilMineVakter(en, SANDKASSE)
     const p = paaminnelsene(en)
-    krev((await mine(en).getByRole('switch').count()) === 2, 'ikke to brytere i «Mine vakter»')
-    krev((await mine(en).getByRole('switch', { name: /Varsler på denne enheten/ }).count()) === 0, 'egen bryter for enheten i «Mine vakter»')
+    krev((await mine(en).getByRole('switch').count()) === 2, 'ikke to brytere i «Min plan»')
+    krev((await mine(en).getByRole('switch', { name: /Varsler på denne enheten/ }).count()) === 0, 'egen bryter for enheten i «Min plan»')
     krev(!(await p.isChecked()), 'står på før noe er valgt')
     await innen(15_000, 'bryteren klar', async () => !(await p.isDisabled()))
     await p.evaluate((e: HTMLInputElement) => e.click())
@@ -308,12 +308,12 @@ try {
     await tilInnstillingene(to, SANDKASSE)
     krev(await paa(to), 'fane 2 viser av')
     await innen(15_000, 'påminnelsen i fane 2', async () => (await varsler(to).getByRole('group', { name: 'Vakt 1' }).locator('li').count()) === 1)
-    // Under bjella er raden som før, med «kl.» (bare «Mine vakter» har den kompakte raden).
+    // Under bjella er raden som før, med «kl.» (bare «Min plan» har den kompakte raden).
     krev((await varsler(to).getByRole('group', { name: 'Vakt 1' }).locator('li label.paaminnelser__kl').innerText()).trim() === 'kl.', '«kl.» mangler under bjella')
     await slaa(to, false)
     await innen(10_000, 'fane 1 viser av', async () => !(await paaminnelsene(en).isChecked()))
     krev(abonnementer(adminId) === '', `rader igjen: ${abonnementer(adminId)}`)
-    // På igjen fra «Mine vakter»: påminnelsene var fortsatt valgt, så bare enheten slås på.
+    // På igjen fra «Min plan»: påminnelsene var fortsatt valgt, så bare enheten slås på.
     await innen(15_000, 'bryteren klar', async () => !(await paaminnelsene(en).isDisabled()))
     await paaminnelsene(en).evaluate((e: HTMLInputElement) => e.click())
     await innen(20_000, 'fane 1 viser på', () => paaminnelsene(en).isChecked())
@@ -511,7 +511,7 @@ try {
     return `«${ute.tittel}: ${ute.tekst}»; ${feil}`
   })
 
-  /** Logger inn `brukernavn` i `side` og slår på i «Mine vakter»; gir hvor lenge påslaget tok. */
+  /** Logger inn `brukernavn` i `side` og slår på i «Min plan»; gir hvor lenge påslaget tok. */
   async function innOgPa(side: Side, brukernavn: string, passord: string) {
     await loggInn(side, brukernavn, passord)
     await tilInnstillingene(side, SANDKASSE)

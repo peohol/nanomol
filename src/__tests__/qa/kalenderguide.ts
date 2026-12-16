@@ -264,7 +264,7 @@ async function main(): Promise<void> {
       await rolig()
     })
     await steg('navigere-6', async () => {
-      await til('#/personal/mine-vakter')
+      await til('#/personal/min-plan')
       await bilde(side, 'navigere-6-mine')
     })
     await steg('navigere-7', async () => {
@@ -529,7 +529,7 @@ async function main(): Promise<void> {
 
     // ── Del 6: varsler ────────────────────────────────────────────────
     await steg('varsler', async () => {
-      await til('#/personal/mine-vakter')
+      await til('#/personal/min-plan')
       const overskrift = side.getByRole('heading', { name: 'Varsler på denne enheten' })
       await overskrift.scrollIntoViewIfNeeded()
       await bilde(side, 'varsler-1-mine', { ring: [overskrift] })
@@ -548,9 +548,13 @@ async function main(): Promise<void> {
       await knapp('Gå til kalenderen').waitFor({ timeout: 20_000 })
       const piler = side.getByRole('button', { name: /Forrige dag|Neste dag/ })
       await bilde(side, 'forside-1-dagen', { utsnitt: [dagenIDag()], ring: [piler.first(), piler.last()] })
-      // Pekeren over «Mine vakter»: ⋯ og × kommer fram (#978).
+      const uken = side.getByRole('region', { name: 'Ukens aktiviteter' })
+      await uken.locator('.agenda').first().waitFor({ timeout: 20_000 })
+      await uken.scrollIntoViewIfNeeded()
+      await bilde(side, 'forside-1b-uken', { utsnitt: [uken], ring: [uken.getByRole('button', { name: 'Neste uke' })] })
+      // Pekeren over «Ukens aktiviteter»: ⋯ og × kommer fram (#978).
       const kortet = (id: string) => side.locator(`[data-dnd-id="${id}"]`)
-      const vakter = kortet('personal_mine_vakter')
+      const vakter = kortet('personal_ukens_aktiviteter')
       await vakter.scrollIntoViewIfNeeded()
       await vakter.hover()
       await vent(400)
@@ -571,7 +575,7 @@ async function main(): Promise<void> {
       const panel = (navn: string) => side.locator('section').filter({ has: side.getByRole('heading', { name: navn }) }).last()
       await panel('Dagens møter').scrollIntoViewIfNeeded()
       // Utsnittet: panelene rundt og det nye panelet nederst i den korteste kolonnen.
-      await bilde(side, 'forside-4-resultat', { utsnitt: [panel('Mine vakter'), panel('Dagens aktiviteter'), panel('Dagens møter')], ring: [panel('Dagens møter')] })
+      await bilde(side, 'forside-4-resultat', { utsnitt: [panel('Ukens aktiviteter'), panel('Dagens møter')], ring: [panel('Dagens møter')] })
     })
 
     if (feilet.length) throw new Error(`Stegene feilet: ${feilet.join(', ')}`)

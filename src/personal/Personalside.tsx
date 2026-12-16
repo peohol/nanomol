@@ -57,7 +57,7 @@ export function Personalside({
 }: {
   fagmiljo: Fagmiljoreferanse
   fane?: Personalfane
-  /** Dagen kalenderen åpner på i dagsvisningen (`#/personal/kalender/dag/…`, fra forsiden og «Mine vakter»). */
+  /** Dagen kalenderen åpner på i dagsvisningen (`#/personal/kalender/dag/…`, fra forsiden og «Min plan»). */
   dag?: string
   onGaaTil: (rute: Rute, valg?: { erstatt?: boolean }) => void
   onLukk: () => void

@@ -288,9 +288,12 @@ enkelte gruppes administrasjon skjer i gruppens UI.
 
 ### 4.3 Dashboard
 
-Bruk det eksisterende modulrammeverket. Tilby «Dagens aktiviteter»
-og valgfrie kategorimoduler («Dagens møter» osv.), basert på én
-felles komponent og de samme serverfiltrerte dataene. Vis kategoriikon,
+Bruk det eksisterende modulrammeverket. Tilby valgfrie
+kategorimoduler («Dagens møter» osv.), basert på én felles komponent
+og de samme serverfiltrerte dataene. Aktivitetene som gjelder meg denne
+uka, står i «Ukens aktiviteter» sammen med egne vakter og statuser
+(#1007, docs/personal.md §8.8), som erstattet «Dagens aktiviteter»;
+en status fra en aktivitet står der bare som aktiviteten (§12). Vis kategoriikon,
 tittel, klokkeslett/heldag og åpning av detaljer. Håndter tom liste
 etter appens etablerte dashboardmønster. Ingen telling eller modul
 for uautoriserte aktiviteter.

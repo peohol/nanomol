@@ -12,7 +12,7 @@
  * - KA2 PC: vinduet åpnet igjen viser at abonnementet er aktivt, uten lenken;
  *   et endret valg lagres med samme nøkkel; «Lag ny lenke» bytter nøkkelen
  *   etter et ja; «Avslutt abonnementet» sletter det etter et ja.
- * - KA3 mobil, mørkt, fortsatt som Alma Berg: inngangen i «Mine vakter» åpner vinduet som et ark,
+ * - KA3 mobil, mørkt, fortsatt som Alma Berg: inngangen i «Min plan» åpner vinduet som et ark,
  *   og lenken og knappene får plass i bredden.
  *
  * Abonnementene i Sandkasse, «Vis som» og registreringene fjernes før og etter.
@@ -112,12 +112,12 @@ try {
     // «Vis som» står til KA3 (den lagres på brukeren), og ryddes til slutt.
   })
 
-  await qa.punkt('KA3 mobil, mørkt: fra «Mine vakter», som et ark', async () => {
+  await qa.punkt('KA3 mobil, mørkt: fra «Min plan», som et ark', async () => {
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, colorScheme: 'dark' })
     qa.side = mobil
-    await mobil.goto(`${miljo.url}/#/personal/mine-vakter`)
+    await mobil.goto(`${miljo.url}/#/personal/min-plan`)
     await mobil.evaluate(() => document.documentElement.setAttribute('data-tema', 'moerkt'))
-    await innen(30_000, 'Mine vakter', () => mobil.getByRole('button', { name: 'Abonner på kalender' }).isVisible())
+    await innen(30_000, 'Min plan', () => mobil.getByRole('button', { name: 'Abonner på kalender' }).isVisible())
     await mobil.getByRole('button', { name: 'Abonner på kalender' }).tap()
     await innen(10_000, 'vinduet', () => vindu(mobil).getByRole('button', { name: 'Opprett abonnement' }).isVisible())
     await bilde(mobil, 'ka3-valg')

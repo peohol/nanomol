@@ -23,7 +23,7 @@ import { Aktiviteterside } from './aktiviteter/Aktiviteterside'
 import { Kalenderside } from './kalender/Kalender'
 import { Vaktfordelingside } from './kalender/Vaktfordeling'
 import { Medarbeidere } from './medarbeidere/Medarbeidere'
-import { Minevakterside } from './mine/Minevakter'
+import { Minplanside } from './agenda/Minplan'
 import { Regler } from './regler/Regler'
 
 /** Det hver fane får: fagmiljøet og grunnlaget for kalenderen der. */
@@ -50,7 +50,7 @@ export interface Kalenderfanedefinisjon extends Omit<Personalsidedefinisjon, 'ik
 /** Innholdet på hver side. */
 const INNHOLD: Readonly<Record<Personalfane, ComponentType<Faneinnhold>>> = {
   kalender: Kalenderside,
-  'mine-vakter': Minevakterside,
+  'min-plan': Minplanside,
   aktiviteter: Aktiviteterside,
   vaktfordeling: Vaktfordelingside,
   medarbeidere: Medarbeidere,

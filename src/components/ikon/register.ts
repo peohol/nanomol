@@ -1456,9 +1456,9 @@ const REGISTER = {
       G([P('M12 11.2l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z', 'f1', 'signal')], 'pop'),
     ],
   },
-  // OUSFAR Personal: sidene Mine vakter, Vaktfordeling og Regler (#925). Står
+  // OUSFAR Personal: sidene Min plan, Vaktfordeling og Regler (#925). Står
   // her fordi menyen under «Personal» også bruker dem.
-  /** Mine vakter: en person med vaktskjoldet. */
+  /** Min plan: en person med vaktskjoldet. */
   minevakter: {
     vb: 24,
     parts: [

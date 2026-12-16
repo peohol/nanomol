@@ -43,7 +43,7 @@ vi.mock('../../personal/forside/Dagenidag', async (original) => {
   db.forsidekodeHentet = true
   return original()
 })
-vi.mock('../../personal/mine/Minevakter', async (original) => {
+vi.mock('../../personal/agenda/Ukensaktiviteter', async (original) => {
   db.forsidekodeHentet = true
   return original()
 })
@@ -190,7 +190,7 @@ describe('uten personalfunksjonen i fagmiljøet', () => {
     await visApp('#/')
     await waitFor(() => expect(document.querySelector('.forside__paneler')).not.toBeNull())
     expect(screen.queryByRole('region', { name: 'Dagen i dag' })).toBeNull()
-    expect(screen.queryByText('Mine vakter')).toBeNull()
+    expect(screen.queryByText('Ukens aktiviteter')).toBeNull()
     cleanup()
     await visApp('#/personal/kalender/dag/2026-12-01')
     await somUkjentAdresse('#/personal/kalender/dag/2026-12-01')
@@ -232,7 +232,7 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Kalender' }).classList.contains('kun-skjermleser')).toBe(true)
     expect(within(faner).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
       ['Kalender', '#/personal/kalender', 'page'],
-      ['Mine vakter', '#/personal/mine-vakter', null],
+      ['Min plan', '#/personal/min-plan', null],
       ['Vaktfordeling', '#/personal/vaktfordeling', null],
       ['Medarbeidere', '#/personal/medarbeidere', null],
       ['Regler', '#/personal/regler', null],
@@ -249,7 +249,7 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     await waitFor(() =>
       expect(lenker()).toEqual([
         ['Kalender', '#/personal/kalender'],
-        ['Mine vakter', '#/personal/mine-vakter'],
+        ['Min plan', '#/personal/min-plan'],
         ['Vaktfordeling', '#/personal/vaktfordeling'],
         ['Medarbeidere', '#/personal/medarbeidere'],
       ]),
@@ -284,17 +284,25 @@ describe('med personalfunksjonen i fagmiljøet', () => {
   it('skriver de eldre adressene under #/kalender om til sidene i Personal (#925)', async () => {
     db.personal = ['sandkasse']
     await visApp('#/kalender/mine')
-    await waitFor(() => expect(window.location.hash).toBe('#/personal/mine-vakter'))
+    await waitFor(() => expect(window.location.hash).toBe('#/personal/min-plan'))
     const faner = await screen.findByRole('navigation', { name: 'Kalender' }, { timeout: 10_000 })
-    expect(within(faner).getByRole('link', { name: 'Mine vakter' }).getAttribute('aria-current')).toBe('page')
+    expect(within(faner).getByRole('link', { name: 'Min plan' }).getAttribute('aria-current')).toBe('page')
   })
 
-  it('har Dagen i dag øverst og Mine vakter blant panelene på forsiden, uten å hente kladden', async () => {
+  it('skriver den gamle adressen til «Mine vakter» om til «Min plan» (#1007)', async () => {
+    db.personal = ['sandkasse']
+    await visApp('#/personal/mine-vakter')
+    await waitFor(() => expect(window.location.hash).toBe('#/personal/min-plan'))
+    const faner = await screen.findByRole('navigation', { name: 'Kalender' }, { timeout: 10_000 })
+    expect(within(faner).getByRole('link', { name: 'Min plan' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('har Dagen i dag øverst og Ukens aktiviteter blant panelene på forsiden, uten å hente kladden', async () => {
     db.personal = ['sandkasse']
     db.grunnlag = { rolle: 'planner' }
     await visApp('#/')
     expect(await screen.findByRole('region', { name: 'Dagen i dag' })).toBeTruthy()
-    expect(await screen.findByRole('heading', { name: 'Mine vakter' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Ukens aktiviteter' })).toBeTruthy()
     await waitFor(() => expect(db.kall.filter((k) => k.funksjon === 'personal_grunnlag').length).toBeGreaterThan(0))
     expect(db.forsidekodeHentet).toBe(true)
     expect(db.kall.filter((k) => k.funksjon.startsWith('personal_')).every((k) => k.argumenter.fagmiljo === 'sandkasse')).toBe(true)
@@ -323,14 +331,14 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     expect(db.kall.some((k) => ['personal_virkningsgrunnlag', 'personal_lagre_regler', 'personal_lagre_oppsett'].includes(k.funksjon))).toBe(false)
   })
 
-  it('gir en kollega kalenderen og Mine vakter, og en fane hen ikke har, blir kalenderen', async () => {
+  it('gir en kollega kalenderen og Min plan, og en fane hen ikke har, blir kalenderen', async () => {
     db.personal = ['sandkasse']
     db.grunnlag = { rolle: 'reader' }
     await visApp('#/personal/medarbeidere')
     expect(await screen.findByText('Kalenderen har ikke noe oppsett ennå.')).toBeTruthy()
     await waitFor(() => expect(window.location.hash).toBe('#/personal/kalender'))
     const faner = await screen.findByRole('navigation', { name: 'Kalender' })
-    expect(within(faner).getAllByRole('link').map((a) => a.textContent)).toEqual(['Kalender', 'Mine vakter'])
+    expect(within(faner).getAllByRole('link').map((a) => a.textContent)).toEqual(['Kalender', 'Min plan'])
     expect(screen.queryByText('Ingen medarbeidere ennå.')).toBeNull()
   })
 

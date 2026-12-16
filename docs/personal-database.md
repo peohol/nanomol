@@ -983,7 +983,7 @@ rett før utsending.
 | Formål | Valget i varselinnstillingene | Standard | Fristen | Adressen |
 | --- | --- | --- | --- | --- |
 | `kalender` | «Påminnelser om vakter og oppgaver», med tidspunktene under | av | 1 time | dagen i kalenderen i fagmiljøet (`#/kalender/dag/<dato>/<fagmiljø-ID>`) |
-| `kalenderendring` | «Endringer i planen din» (B10) | av | 6 timer | «Mine vakter» i fagmiljøet (`#/kalender/mine/<fagmiljø-ID>`) |
+| `kalenderendring` | «Endringer i planen din» (B10) | av | 6 timer | «Min plan» i fagmiljøet (`#/kalender/mine/<fagmiljø-ID>`, som appen skriver om til `#/personal/min-plan/…`) |
 
 Begge hører til funksjonen `personal`, så bare den som har kalenderen i et
 eget fagmiljø, ser dem, og hvert varsel gjelder ett fagmiljø. Adressen har
@@ -1084,9 +1084,9 @@ per oppgavetype, lastet ved behov gjennom `src/sidekode.ts` som
 `Kalendervarsler` (de to formålene som to brytere nederst i fanen «Mine
 vakter», uten egen bryter for enheten: å slå en på slår på enheten først, og
 den står på bare når enheten er på; #687). Formålet er kontoens valg: et
-avslag i «Mine vakter» gjelder alle enhetene, og påslag av enheten gjenopptar
+avslag i «Min plan» gjelder alle enhetene, og påslag av enheten gjenopptar
 de andre formålene kontoen har valgt. `Paaminnelsesvalg` har en kompakt
-utgave bare for «Mine vakter» (`kompakt`); under bjella er den uendret. Begge stedene deler ett lager per innlogget bruker og
+utgave bare for «Min plan» (`kompakt`); under bjella er den uendret. Begge stedene deler ett lager per innlogget bruker og
 fagmiljø (`lager.ts`): et nytt fagmiljø eller en ny bruker får et nytt, tomt
 lager, så de forrige valgene aldri vises der. Hver endring vises med en gang
 og lagres én om gangen med versjonen fra forrige svar; en som er gått forbi
@@ -1908,7 +1908,7 @@ medlemskap), endringsvarselet (av som standard, ett etter to minutter, ikke
 for egne endringer, andre statuser, merknader eller fritak), «Vis som»,
 innholdet på låseskjermen og et nytt oppsett.
 `src/__tests__/personal/paaminnelsesvalg.test.tsx`: valgene i appen og
-formålene i varselinnstillingene og «Mine vakter».
+formålene i varselinnstillingene og «Min plan».
 
 `src/__tests__/personal/aktiviteter.test.ts` (#701, B1), med to syntetiske
 fagmiljøer: kategoriene og meldingene like i databasen og domenet,

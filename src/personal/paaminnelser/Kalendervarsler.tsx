@@ -16,11 +16,11 @@ import { Paaminnelsesvalg } from './Paaminnelsesvalg'
 import '../../styles/varsler.css'
 import './paaminnelser.css'
 
-/** Kalenderens formål for varsler på enheten (`personal.varselkontroll` i databasen), i den rekkefølgen bryterne står i «Mine vakter». */
+/** Kalenderens formål for varsler på enheten (`personal.varselkontroll` i databasen), i den rekkefølgen bryterne står i «Min plan». */
 export const KALENDERFORMAL = ['kalenderendring', 'kalender'] as const
 type Kalenderformal = (typeof KALENDERFORMAL)[number]
 
-/** Navnet på bryteren for hvert formål i «Mine vakter». */
+/** Navnet på bryteren for hvert formål i «Min plan». */
 export const KALENDERBRYTER: Record<Kalenderformal, string> = {
   kalenderendring: 'Varsle meg om endringer i planen min',
   kalender: 'Send meg påminnelser om vakter og oppgaver',
@@ -34,7 +34,7 @@ export const KALENDERVARSLER_RAMME =
   'Bryterne viser hva denne enheten får. Valgene gjelder kontoen din: slår du av et valg her, slås det av på alle enhetene dine. Slår du på et valg, slås også varsler på denne enheten på, og andre valg du alt har slått på (som chat), gjelder da også her.'
 
 /**
- * «Varsler på denne enheten» nederst i fanen «Mine vakter» (P5/P6, A-NY-11,
+ * «Varsler på denne enheten» nederst i fanen «Min plan» (P5/P6, A-NY-11,
  * #687): én bryter per formål kalenderen har, uten en egen bryter for
  * enheten. En bryter står på når enheten tar imot varsler for den innloggede
  * og formålet er valgt. Å slå den på slår først på varslene på enheten (med
@@ -88,7 +88,7 @@ export function Kalendervarsler({
   return (
     <section className="kalendervarsler" aria-labelledby={`${id}-tittel`} aria-busy={henterPaNytt || e.lagrer}>
       <div className="kalendervarsler__tittel">
-        <h2 className="minevakter__overskrift kalendervarsler__tittel" id={`${id}-tittel`}>
+        <h2 className="kalendervarsler__tittel" id={`${id}-tittel`}>
           <Ikon navn="bell" storrelse="ui" />
           Varsler på denne enheten
         </h2>

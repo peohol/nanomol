@@ -62,7 +62,7 @@ export interface Personalsidedefinisjon {
  */
 export const PERSONALSIDER: readonly Personalsidedefinisjon[] = [
   { id: 'kalender', navn: 'Kalender', ikon: 'kalender', krever: 'view' },
-  { id: 'mine-vakter', navn: 'Mine vakter', ikon: 'minevakter', krever: 'view' },
+  { id: 'min-plan', navn: 'Min plan', ikon: 'minevakter', krever: 'view' },
   { id: 'aktiviteter', navn: 'Aktiviteter', ikon: 'aktiviteter', krever: 'createActivity', funksjon: AKTIVITETSFUNKSJON },
   { id: 'vaktfordeling', navn: 'Vaktfordeling', ikon: 'vaktfordeling', krever: 'editCalendar' },
   { id: 'medarbeidere', navn: 'Medarbeidere', ikon: 'grupper', krever: 'editPeople' },

@@ -2,7 +2,7 @@
 /**
  * Påminnelsene i appen (P6, A-NY-11): valgene per oppgavetype under
  * «Påminnelser om vakter og oppgaver» i varselinnstillingene og i
- * «Mine vakter» (`Kalendervarsler`), med syntetiske data og falske kall.
+ * «Min plan» (`Kalendervarsler`), med syntetiske data og falske kall.
  */
 import { REMINDER_LIMITS, type Reminder } from '@delt/personal/reminders'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
@@ -201,20 +201,20 @@ describe('valgene per oppgavetype', () => {
     expect(t.hent).toHaveBeenCalledTimes(2)
   })
 
-  it('deler valgene mellom varselinnstillingene og «Mine vakter»', async () => {
+  it('deler valgene mellom varselinnstillingene og «Min plan»', async () => {
     const { t, lagret } = falsk()
     render(
       <>
         <section aria-label="Varselinnstillingene">
           <Paaminnelsesvalg tjeneste={t} />
         </section>
-        <section aria-label="Mine vakter">
+        <section aria-label="Min plan">
           <Paaminnelsesvalg tjeneste={t} />
         </section>
       </>,
     )
     const innstillinger = within(await screen.findByRole('region', { name: 'Varselinnstillingene' }))
-    const mine = within(screen.getByRole('region', { name: 'Mine vakter' }))
+    const mine = within(screen.getByRole('region', { name: 'Min plan' }))
     await userEvent.click(within(await innstillinger.findByRole('group', { name: 'Vakt 1' })).getByRole('button', { name: 'Legg til påminnelse' }))
     // Begge viser den nye, og den neste fra det andre stedet bygger på den.
     expect(await mine.findByRole('combobox', { name: 'Vakt 1: når' })).toBeTruthy()
@@ -422,7 +422,7 @@ function formaltjeneste(pa: Partial<Record<string, boolean>> = {}): Formaltjenes
 
 const bryter = (formal: keyof typeof KALENDERBRYTER) => screen.findByRole<HTMLInputElement>('switch', { name: KALENDERBRYTER[formal] })
 
-describe('varslene i «Mine vakter» (#687)', () => {
+describe('varslene i «Min plan» (#687)', () => {
   it('har én overskrift og bare de to bryterne, endringene øverst og uten forklaring', async () => {
     const { t } = falsk()
     render(<Kalendervarsler varsler={enhet('av')} tjeneste={formaltjeneste()} paaminnelser={t} />)
@@ -566,7 +566,7 @@ describe('de to utgavene av påminnelsene (kontrollen av PR #689)', () => {
     expect(kl.closest('label.paaminnelser__kl')?.textContent).toBe('kl.')
   })
 
-  it('i «Mine vakter» kompakt: ikonet, ingen «kl.», og innledningen bare for skjermleser', async () => {
+  it('i «Min plan» kompakt: ikonet, ingen «kl.», og innledningen bare for skjermleser', async () => {
     const { t } = falsk([{ statusId: 'vakt1', daysBefore: 1, time: '14:44' }])
     const { container } = render(<Paaminnelsesvalg tjeneste={t} statuser={STATUSER} kompakt />)
     const vakt = await screen.findByRole('group', { name: 'Vakt 1' })

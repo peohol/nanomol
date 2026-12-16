@@ -221,7 +221,7 @@ function kjentOmrade(omrade: string): boolean {
 describe('områdene en føring gjelder', () => {
   it('kjennes igjen når de er sider, og ikke ellers', () => {
     const kjente = ['hele appen', 'vinduer', 'forside', 'fortolkning', 'fortolkning/hbup', 'fortolkning/*/rediger', 'stoff', 'versjon', 'kuratering', 'grupper', 'forslag']
-    for (const omrade of [...kjente, 'stoff/bupropion', 'sok', 'stoffregister', 'verktoy', 'verktoy/bytte-antidepressiv', 'personal', 'personal/medarbeidere', 'personal/mine-vakter']) {
+    for (const omrade of [...kjente, 'stoff/bupropion', 'sok', 'stoffregister', 'verktoy', 'verktoy/bytte-antidepressiv', 'personal', 'personal/medarbeidere', 'personal/min-plan']) {
       expect(kjentOmrade(omrade), omrade).toBe(true)
     }
     const ukjente = ['alt', 'kalender', 'personal/finnes-ikke', 'stoff/finnes-ikke', 'verktoy/finnes-ikke', 'fortolkning/xyz', 'sok/kvetiapin', 'fortolkning/hbup/endre']

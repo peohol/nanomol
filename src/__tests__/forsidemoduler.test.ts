@@ -206,4 +206,42 @@ describe('Forsideoppsett', () => {
     // Forsidens egne paneler finnes for alle og viser innholdet selv.
     for (const definisjon of Object.values(INNEBYGDE_MODULER)) expect(definisjon).not.toHaveProperty('funksjon')
   })
+
+  it('setter et panel som erstatter eldre paneler, der det første av dem som var framme stod (#1007)', () => {
+    const nytt = 'personal_ukens_aktiviteter' as Forsidemodul
+    const [gammel1, gammel2] = FORSIDEMODULER[nytt].erstatter ?? []
+    expect([gammel1, gammel2]).toEqual(['personal_mine_vakter', 'personal_aktiviteter'])
+    const lagret = (a: boolean, b: boolean) => [
+      { modul: 'grupper', synlig: true, kolonne: 'venstre' },
+      { modul: gammel1, synlig: a, kolonne: 'hoyre' },
+      { modul: 'fagsider', synlig: true, kolonne: 'hoyre' },
+      { modul: gammel2, synlig: b, kolonne: 'venstre' },
+    ]
+    // Panelene fra det lagrede (uten paneler som er innført for alle siden).
+    const fra = (o: Forsideoppsett) => o.filter((v) => ['grupper', 'fagsider', nytt].includes(v.modul))
+    // Det andre var framme: panelet tar plassen og kolonnen dets, og de andre står der de stod.
+    expect(fra(lesOppsett(lagret(false, true)))).toEqual([
+      { modul: 'grupper', synlig: true, kolonne: 'venstre' },
+      { modul: 'fagsider', synlig: true, kolonne: 'hoyre' },
+      { modul: nytt, synlig: true, kolonne: 'venstre' },
+    ])
+    // Begge framme: plassen til det første.
+    expect(fra(lesOppsett(lagret(true, true)))).toEqual([
+      { modul: 'grupper', synlig: true, kolonne: 'venstre' },
+      { modul: nytt, synlig: true, kolonne: 'hoyre' },
+      { modul: 'fagsider', synlig: true, kolonne: 'hoyre' },
+    ])
+    // Begge tatt bort: panelet er skjult.
+    const skjult = lesOppsett(lagret(false, false))
+    expect(skjult.find((v) => v.modul === nytt)).toEqual({ modul: nytt, synlig: false, kolonne: 'hoyre' })
+    // Aldri to: står panelet alt i det lagrede, gjelder valget for det, og de gamle hoppes over.
+    const flyttet = lesOppsett([...lagret(true, true), { modul: nytt, synlig: false }])
+    expect(flyttet.filter((v) => v.modul === nytt)).toEqual([{ modul: nytt, synlig: false }])
+    for (const o of [skjult, flyttet]) {
+      expect(o.map((v) => v.modul)).not.toContain(gammel1)
+      expect(new Set(o.map((v) => v.modul)).size).toBe(o.length)
+    }
+    // Et gammelt panel uten valg var framme som standard.
+    expect(lesOppsett([{ modul: gammel2, synlig: false }]).find((v) => v.modul === nytt)?.synlig).toBe(true)
+  })
 })

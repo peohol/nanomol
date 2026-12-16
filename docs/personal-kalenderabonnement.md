@@ -16,7 +16,7 @@ Andre virkelige fagmiljøer har den ikke; Sandkasse har den til utprøving.
 ## 1. Det medarbeideren får
 
 - **Inngangen:** «Abonner på kalender» under filtrene i kalenderen og nederst
-  i «Mine vakter» (`src/personal/abonnement/Abonnement.tsx`). Vinduet spør
+  i fanen «Min plan» (`src/personal/abonnement/Abonnement.tsx`). Vinduet spør
   «Hva vil du abonnere på?» med «Mine vakter», «Mine øvrige statuser» og
   «Felles aktiviteter som gjelder meg» (den siste bare med
   `personal-aktiviteter` i fagmiljøet), alle på som standard. Under «Tilpass
@@ -215,7 +215,7 @@ avklart med prøven samme dag. Punkt 3 er føringene under.
 >
 > Du kan nå få dine egne vakter, statusene dine og de felles aktivitetene
 > som gjelder deg, inn i kalenderen din. Trykk «Abonner på kalender» i
-> kalenderen eller nederst i «Mine vakter», og følg veiledningen.
+> kalenderen eller nederst i «Min plan», og følg veiledningen.
 >
 > - **Frivillig.** Bruk Outlook på nett med jobbkontoen («Legg til kalender»
 >   → «Abonner fra nettet»); da kommer den også i Outlook på PC-en. Legg den

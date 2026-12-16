@@ -69,6 +69,14 @@ export interface Moduldefinisjon {
    */
   innfort?: boolean
   /**
+   * Eldre paneler panelet erstatter (nøklene deres, som ikke lenger finnes).
+   * I et oppsett som er lagret før panelet kom, tar det plassen og kolonnen
+   * til det første av dem som var framme, og er skjult når alle var tatt bort
+   * ({@link lesOppsett}). Står panelet alt i oppsettet, er de gamle uten
+   * betydning, så det aldri står to ganger.
+   */
+  erstatter?: readonly string[]
+  /**
    * Innholdet til et panel et eierprosjekt har registrert
    * (`src/forside/registrerte.ts`), som regel `senere(() => import(…))`, så koden
    * hentes først når panelet vises. Uten det er panelet et av forsidens egne.
@@ -172,14 +180,21 @@ const nyttValg = (modul: Forsidemodul): boolean => FORSIDEMODULER[modul].funksjo
  */
 export function lesOppsett(lagret: unknown): Forsideoppsett {
   if (!Array.isArray(lagret)) return STANDARDOPPSETT
+  const valgene = lagret.flatMap((valg) => {
+    if (typeof valg !== 'object' || valg === null) return []
+    const { modul, synlig, kolonne } = valg as Record<string, unknown>
+    return typeof modul === 'string' && typeof synlig === 'boolean' ? [{ modul, synlig, kolonne }] : []
+  })
+  const etterfolgere = etterfolgereI(valgene)
   const sett = new Set<Forsidemodul>()
   const kjente: Modulvalg[] = []
-  for (const valg of lagret) {
-    if (typeof valg !== 'object' || valg === null) continue
-    const { modul, synlig, kolonne } = valg as Record<string, unknown>
-    if (!erForsidemodul(modul) || sett.has(modul) || typeof synlig !== 'boolean') continue
+  for (const v of valgene) {
+    const erstattet = etterfolgere.get(v)
+    const modul = erstattet?.modul ?? v.modul
+    if (!erForsidemodul(modul) || sett.has(modul)) continue
     sett.add(modul)
-    kjente.push(erKolonne(kolonne) ? { modul, synlig, kolonne } : { modul, synlig })
+    const synlig = erstattet?.synlig ?? v.synlig
+    kjente.push(erKolonne(v.kolonne) ? { modul, synlig, kolonne: v.kolonne } : { modul, synlig })
   }
   // Fra før kolonnene: det som skal stå først, står først, i rekkefølgen det hadde.
   const oppsett = kjente.some((v) => v.kolonne) ? kjente : [...kjente.filter((v) => FORSIDEMODULER[v.modul].forst), ...kjente.filter((v) => !FORSIDEMODULER[v.modul].forst)]
@@ -191,6 +206,28 @@ export function lesOppsett(lagret: unknown): Forsideoppsett {
   }
   oppsett.push(...nye.filter((m) => !FORSIDEMODULER[m].innfort).map((modul) => ({ modul, synlig: nyttValg(modul) })))
   return oppsett
+}
+
+/**
+ * Panelene som erstatter eldre paneler (`erstatter`) og ikke står i det
+ * lagrede: valget for det gamle panelet som gir plassen (det første som var
+ * framme, ellers det første), med panelet og om det vises. Et gammelt panel
+ * som mangler i det lagrede, hadde aldri et valg, og regnes som framme når
+ * panelet er det som standard.
+ */
+function etterfolgereI(valgene: readonly { modul: string; synlig: boolean }[]): Map<object, { modul: Forsidemodul; synlig: boolean }> {
+  const ut = new Map<object, { modul: Forsidemodul; synlig: boolean }>()
+  const lagret = new Set(valgene.map((v) => v.modul))
+  for (const modul of MODULREKKEFOLGE) {
+    const gamle = FORSIDEMODULER[modul].erstatter
+    if (!gamle?.length || lagret.has(modul)) continue
+    const deres = valgene.filter((v) => gamle.includes(v.modul))
+    if (!deres.length) continue
+    const plass = deres.find((v) => v.synlig) ?? deres[0]!
+    const synlig = deres.some((v) => v.synlig) || (gamle.some((g) => !lagret.has(g)) && FORSIDEMODULER[modul].standard)
+    ut.set(plass, { modul, synlig })
+  }
+  return ut
 }
 
 /** Valgene for panelene brukeren har, i rekkefølgen. */

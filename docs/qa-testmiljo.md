@@ -248,8 +248,8 @@ kjøringen uten at passordet skrives inn.
   forbedringsrunden (#701, AO1–AO6, `docs/personal-aktiviteter.md` §10.2):
   kategoriene som segmenter med piltastene, beskrivelsene med «Vis mer»
   som ikke åpner vinduet, «Administrer» (uten «Vis som», som ikke arver
-  administratorens myndighet), «Dagens aktiviteter» med høyst tre
-  rader og antallet som ikke vises, større skrift og mørkt tema, og smal
+  administratorens myndighet), «Ukens aktiviteter» med aktivitetene i dag
+  (før #1007 «Dagens aktiviteter»), større skrift og mørkt tema, og smal
   berøringsskjerm uten sidelengs rulling. Samme syntetiske Sandkasse og
   «Vis som» Alma som over; aktivitetene («QA …») lages gjennom det samme
   kallet som appen bruker og fjernes før og etter.
@@ -354,11 +354,21 @@ kjøringen uten at passordet skrives inn.
   Sandkasse som over; registreringene rundt nyttår og visningsvalgene
   fjernes før og etter. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene,
   `QA_PUNKTER=TL2,TL4` kjører bare de punktene.
+- `npx vite-node src/__tests__/qa/personalukeagenda.ts` er nettleserkontrollen
+  av «Ukens aktiviteter» og fanen «Min plan» (#1007, UA1–UA6,
+  `docs/personal.md` §8.8): en travel uke i halv bredde med «I dag»,
+  sammenfoldede dager, «Vis N til» og detaljene; en nesten tom uke der en
+  status fra en aktivitet bare står som aktiviteten; ferie over årsskiftet
+  én gang; «Neste vakt»; en pågående ferie som ikke havner under «Tidligere i
+  uken»; mobil og mørkt tema uten sidelengs rulling; og «Min plan» med «Bare
+  vakter» og den gamle adressen. Syntetiske Alma Berg og Jonas Vik i Sandkasse
+  med «Vis som»; registreringene og aktivitetene («QA …») fjernes før og
+  etter. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/personalarbeidsforlop.ts` er det
   sammenhengende arbeidsforløpet (P7b, A1–A18): kollegaen registrerer
   fravær, vaktplanansvarlig lager forslag, justerer kladden, ser vurderingen
   og vaktbelastningen og publiserer, kollegaen ser vaktene i kalenderen,
-  «Mine vakter» og på forsiden, et vaktbytte med Angre, og varselvalgene;
+  «Min plan» og på forsiden, et vaktbytte med Angre, og varselvalgene;
   én gang med mus, én gang med bare tastaturet og én gang på smal skjerm med
   berøring (også flytting med langt trykk) i lyst og mørkt tema. Den berører
   bare det den selv legger inn, og setter publisert omfang, «Vis som» og

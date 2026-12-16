@@ -1,6 +1,6 @@
 /**
  * Valgene under «På denne enheten», delt av alle stedene de vises i appen
- * (varselinnstillingene og kalenderens i «Mine vakter», docs/enhetsvarsler.md),
+ * (varselinnstillingene og kalenderens i «Min plan», docs/enhetsvarsler.md),
  * så en bryter slått av ett sted står av overalt (`Deltlager`):
  *
  * - **Formålene** (`Formallager`): ett lager per innlogget bruker, siden

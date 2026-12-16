@@ -1,4 +1,4 @@
-/* Påminnelsene i kalenderen (P6), under valget i varselinnstillingene og i «Mine vakter». */
+/* Påminnelsene i kalenderen (P6), under valget i varselinnstillingene og i «Min plan». */
 
 .paaminnelser {
   display: flex;
@@ -53,7 +53,7 @@
   font-size: var(--tekst-liten);
 }
 
-/* Den kompakte utgaven i «Mine vakter» (#687): ikonet foran oppgavetypen, og én
+/* Den kompakte utgaven i «Min plan» (#687): ikonet foran oppgavetypen, og én
    påminnelse er én rad med når, klokkeslettet og «Fjern», så brede som innholdet. */
 .paaminnelser--kompakt .paaminnelser__navn {
   display: flex;
@@ -89,6 +89,8 @@
 }
 
 .kalendervarsler__tittel {
+  margin: 0;
+  font: var(--vekt-medium) var(--tekst-ingress) / 1.2 var(--skrift-display);
   display: flex;
   align-items: center;
   gap: var(--rom-2);

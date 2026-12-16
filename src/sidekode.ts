@@ -34,8 +34,9 @@ export const Personalside = senere(() => import('./personal/Personalside'), 'Per
  * arbeider, og står heller ikke blant {@link SENERE_SIDER}.
  */
 export const Dagenidag = senere(() => import('./personal/forside/Dagenidag'), 'Dagenidag')
-export const Minevakterpanel = senere(() => import('./personal/mine/Minevakter'), 'Minevakterpanel')
-/** «Dagens aktiviteter» og kategoripanelene (#701): én komponent, med kategorien som egenskap. */
+/** «Ukens aktiviteter» (#1007), som erstattet «Mine vakter» og «Dagens aktiviteter». */
+export const Ukensaktiviteter = senere(() => import('./personal/agenda/Ukensaktiviteter'), 'Ukensaktiviteter')
+/** Kategoripanelene for de felles aktivitetene (#701, «Dagens møter» osv.): én komponent, med kategorien som egenskap. */
 export const Aktivitetspanel = senere(() => import('./personal/aktiviteter/Aktivitetspanel'), 'Aktivitetspanel')
 
 /**

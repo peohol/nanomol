@@ -45,7 +45,7 @@ export function useTilgangskontekst(): string {
  * varsel om, ett valg per formål man har (som «Chatmeldinger»). Bryteren
  * gjelder bare nettleseren den slås på i; valgene under gjelder alle enhetene
  * man har slått på. Vises ikke når man ikke har noe formål. Kalenderen viser
- * sine to formål på egen måte i «Mine vakter» (`Kalendervarsler`), med de
+ * sine to formål på egen måte i «Min plan» (`Kalendervarsler`), med de
  * samme lagrene.
  */
 export function Enhetsvarsler({
