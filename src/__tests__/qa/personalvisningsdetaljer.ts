@@ -30,7 +30,13 @@
  *   radene for aktiviteter og medarbeidere opptil tre ganger høyere (ikke
  *   tidsradene, som står fast når rutenettet ruller loddrett), og et drag i
  *   tidsradene zoomer (ned: bredere kolonner) med dagen under pekeren og
- *   panorerer sidelengs; begge huskes på enheten etter ny innlasting.
+ *   panorerer sidelengs; begge huskes på enheten etter ny innlasting;
+ * - E11 rammens avrundede hjørner øverst også når siden er rullet og
+ *   overskriftene står fast under chatboblen, i tidslinjen med høye rader
+ *   (rullet sidelengs) og i uka i et lavt vindu, i lyst og mørkt tema: utenfor
+ *   rundingen synes bakgrunnen, i buen og øverst rammens strek; med skalering
+ *   1,5, 2 og 3 (PC og mobil) er hver skjermrad over og i streken jevn over
+ *   bredden i seks rulleposisjoner, uten en stripe av radene under.
  *
  * Et testmiljø har bare syntetiske medarbeidere uten konto, og dermed uten
  * profilbilde (personal_grunnlag gir bildet bare for aktive medlemmer, #700,
@@ -347,6 +353,118 @@ async function datopillen(side: Side, hva: string): Promise<string> {
   return ut.join(', ')
 }
 
+/**
+ * Rammens topp der overskriftene står fast (siden rullet ned i rammen): utenfor rundingen i begge hjørner synes
+ * bakgrunnen bak rammen, og i buen og langs toppen rammens strek, ikke radene som er rullet under overskriftene.
+ */
+async function toppen(side: Side, hva: string): Promise<string> {
+  const linje = await farge(side, 'var(--linje)')
+  const flate = await farge(side, 'var(--flate)')
+  const g = await side.evaluate(() => {
+    const r = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')!
+    const b = r.getBoundingClientRect()
+    const st = getComputedStyle(r)
+    const y = Number(/inset\(([\d.]+)px/.exec(st.clipPath)?.[1] ?? 0)
+    return {
+      fast: r.dataset.hodeFast !== undefined,
+      v: b.left,
+      h: b.right,
+      o: b.top + y,
+      runding: parseFloat(st.borderTopLeftRadius),
+      kant: r.clientTop,
+      hode: r.querySelector('thead')!.getBoundingClientRect().top,
+    }
+  })
+  krev(g.fast && g.o > 0, `${hva}: overskriftene står ikke fast (${JSON.stringify(g)})`)
+  krev(Math.abs(g.hode - g.o - g.kant) < 1, `${hva}: overskriftene står ved ${g.hode} px, rammens topp ved ${g.o} px`)
+  const R = g.runding
+  const naboer = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ dx, dy })))
+  const bue = (cx: number, retning: number) => {
+    const m = { x: cx + retning * (R - g.kant / 2) * Math.cos(Math.PI / 4), y: g.o + R - (R - g.kant / 2) * Math.sin(Math.PI / 4) }
+    return naboer.map(({ dx, dy }) => ({ x: m.x + dx, y: m.y + dy }))
+  }
+  // Hjørnet utenfor rundingen og bakgrunnen like over rammens topp (klippet bort; boblenes skygge kan falle over begge).
+  const punkter = [
+    { x: g.v + 2, y: g.o + 2 },
+    { x: g.v + 2, y: g.o - 3 },
+    { x: g.h - 3, y: g.o + 2 },
+    { x: g.h - 3, y: g.o - 3 },
+    { x: (g.v + g.h) / 2, y: g.o + g.kant / 2 },
+    ...bue(g.v + R, -1),
+    ...bue(g.h - R, 1),
+  ]
+  const p = await piksler(side, punkter)
+  const [venstre, bakV, hoyre, bakH, topp] = p
+  const bak = bakV!
+  const nest = (f: number[][]) => f.reduce((a, b) => (avstand(b, linje) < avstand(a, linje) ? b : a))
+  const buer = [nest(p.slice(5, 14)), nest(p.slice(14, 23))]
+  const feil: string[] = []
+  for (const [navn, f, b] of [['venstre hjørne', venstre, bakV], ['høyre hjørne', hoyre, bakH]] as const)
+    if (avstand(f!, b!) > 6) feil.push(`${navn} utenfor rundingen ${f!.join('/')}, bakgrunnen ${b!.join('/')}`)
+  for (const [navn, f] of [['øverst', topp], ['buen til venstre', buer[0]], ['buen til høyre', buer[1]]] as const)
+    if (avstand(f!, linje) >= Math.min(avstand(f!, flate), avstand(f!, bak))) feil.push(`${navn} ${f!.join('/')}, streken ${linje.join('/')}`)
+  krev(!feil.length, `${hva}: ${feil.join('; ')}`)
+  return `${hva}: avrundet (${R} px)`
+}
+
+/**
+ * Skjermpikslene rett over og i rammens strek der overskriftene står fast, ved skjermens egen skalering (1,5, 2, 3):
+ * hver rad skjermpiksler fra to rader over klippet til streken er jevn over bredden (bakgrunnen eller streken), aldri
+ * en stripe av radene som er rullet under overskriftene (flaten, kolonnestrekene og helgeskyggen).
+ */
+async function stripen(side: Side, hva: string): Promise<string> {
+  const flate = await farge(side, 'var(--flate)')
+  const g = await side.evaluate(() => {
+    const r = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')!
+    const b = r.getBoundingClientRect()
+    const y = Number(/inset\(([\d.]+)px/.exec(getComputedStyle(r).clipPath)?.[1] ?? 0)
+    const hode = r.querySelector('thead')!.getBoundingClientRect().top
+    return { fast: r.dataset.hodeFast !== undefined, v: b.left, h: b.right, o: b.top + y, hode, dpr: devicePixelRatio }
+  })
+  krev(g.fast && g.o > 0, `${hva}: overskriftene står ikke fast (${JSON.stringify(g)})`)
+  krev(g.dpr > 1, `${hva}: skaleringen er ${g.dpr}`)
+  // Fra to skjermrader over klippet til streken inntil overskriftene. Den nederste skjermraden av streken, rett over
+  // overskriftenes første hele rad, tas ikke med: der kan overskriftenes egne skillelinjer (måneds- og ukeskillet) gå inn.
+  const kant = Math.floor(g.o * g.dpr)
+  const fra = kant - 2
+  const til = Math.ceil(g.hode * g.dpr) - 2
+  // Midtre del av bredden, utenfor hjørnene og skyggene til boblene.
+  const x0 = Math.ceil((g.v + (g.h - g.v) * 0.1) * g.dpr)
+  const x1 = Math.floor((g.h - (g.h - g.v) * 0.1) * g.dpr)
+  const png: Buffer = await side.screenshot()
+  const rader: number[][][] = await side.evaluate(
+    async ({ b64, fra, til, x0, x1 }: { b64: string; fra: number; til: number; x0: number; x1: number }) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${b64}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const gk = c.getContext('2d')!
+      gk.drawImage(img, 0, 0)
+      const ut: number[][][] = []
+      for (let y = fra; y <= til; y++) {
+        const d = gk.getImageData(x0, y, x1 - x0, 1).data
+        const rad: number[][] = []
+        for (let i = 0; i < d.length; i += 4) rad.push([d[i]!, d[i + 1]!, d[i + 2]!])
+        ut.push(rad)
+      }
+      return ut
+    },
+    { b64: png.toString('base64'), fra, til, x0, x1 },
+  )
+  const feil: string[] = []
+  rader.forEach((rad, i) => {
+    const midt = [0, 1, 2].map((k) => [...rad.map((p) => p[k]!)].sort((a, b) => a - b)[rad.length >> 1]!)
+    const ujevne = rad.filter((p) => avstand(p, midt) > 8)
+    if (ujevne.length) feil.push(`rad ${fra + i}: ${ujevne.length} av ${rad.length} piksler skiller seg fra ${midt.join('/')} (f.eks. ${ujevne[0]!.join('/')})`)
+    else if (avstand(midt, flate) < 4) feil.push(`rad ${fra + i}: rutenettets flate ${midt.join('/')}`)
+  })
+  const hvor = `klippet ved skjermrad ${(g.o * g.dpr).toFixed(2)}, overskriftene ved ${(g.hode * g.dpr).toFixed(2)}`
+  krev(!feil.length, `${hva}: stripe over streken (${hvor}): ${feil.slice(0, 3).join('; ')}`)
+  return `${hva}: ${rader.length} skjermrader jevne (${hvor})`
+}
+
 const miljo = await apneTestmiljo()
 try {
   const admin: Side = await nySide({ viewport: { width: 1440, height: 900 } })
@@ -646,7 +764,8 @@ try {
       return {
         rull: r.scrollTop,
         oy: getComputedStyle(r).overflowY,
-        synlig: r.getBoundingClientRect().top + klipp,
+        // Klippet går til rammens ytterkant over tidsradene, der streken tegnes på nytt.
+        synlig: r.getBoundingClientRect().top + klipp + r.clientTop,
         hode: r.querySelector<HTMLElement>('thead tr')!.getBoundingClientRect().top,
         side: scrollY,
       }
@@ -797,6 +916,86 @@ try {
     krev(beroring.hover, 'berøringsskjermen ble ikke etterlignet')
     krev(Math.abs(beroring.dag - beroring.celle) <= 1, `uten peker er dagen ${beroring.dag} px, standardcellen ${beroring.celle} px`)
     ut.push(`uten peker: dag ${beroring.dag} px`)
+    return ut.join('; ')
+  })
+
+  await epunkt('E11 rammens avrundede hjørner øverst når overskriftene står fast, i tidslinjen og uka, lyst og mørkt tema', async () => {
+    gjeldende = admin
+    const ut: string[] = []
+    await admin.setViewportSize({ width: 1440, height: 900 })
+    // Høye rader, så siden ruller langt ned i tidslinjen (som etter et drag i navnekolonnen).
+    await admin.evaluate(() => localStorage.setItem('personal.kalender.tidslinje.radhoyde', '3'))
+    await admin.reload()
+    await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+    try {
+      for (const [visn, hoyde] of [
+        ['l', 900],
+        ['u', 480],
+      ] as const) {
+        await admin.setViewportSize({ width: 1440, height: hoyde })
+        await tilKalenderen(admin)
+        await visning(admin, visn)
+        for (const tema of ['light', 'dark'] as const) {
+          await admin.emulateMedia({ colorScheme: tema })
+          await admin.evaluate(() => {
+            const r = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')!
+            r.scrollLeft = (r.scrollWidth - r.clientWidth) / 2
+            window.scrollTo(0, 0)
+            const b = r.getBoundingClientRect()
+            window.scrollBy(0, b.top + Math.min(b.height / 2, b.height - innerHeight / 2))
+          })
+          await vent(500)
+          const navn = `${visn === 'l' ? 'tidslinjen' : 'uka'} ${hoyde} px ${tema === 'light' ? 'lyst' : 'moerkt'}`
+          await bilde(admin, `e11-${navn.replace(/ /g, '-')}`)
+          ut.push(await toppen(admin, navn))
+        }
+      }
+      await admin.emulateMedia({ colorScheme: 'light' })
+      await admin.setViewportSize({ width: 1440, height: 900 })
+      // Skjermer med høyere skalering (Windows med 150 %, mobil): ingen stripe av radene over streken.
+      for (const [navn, valg, visninger] of [
+        ['PC 150 %', { viewport: { width: 1440, height: 480 }, deviceScaleFactor: 1.5 }, ['l', 'u']],
+        ['PC 200 %', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }, ['l']],
+        ['mobil 3x', { viewport: { width: 390, height: 664 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, ['l']],
+      ] as const) {
+        const side = await nySide(valg)
+        gjeldende = side
+        try {
+          await side.evaluate(() => localStorage.setItem('personal.kalender.tidslinje.radhoyde', '3'))
+          await tilKalenderen(side)
+          for (const visn of visninger) {
+            await visning(side, visn)
+            // Stripen kom og gikk med brøkdelen av rullingen (skjermpikslene), så hver brøkdel prøves.
+            let prover = 0
+            for (const brok of [0, 0.17, 0.34, 0.5, 0.67, 0.84]) {
+              await side.evaluate((b0: number) => {
+                const r = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')!
+                r.scrollLeft = (r.scrollWidth - r.clientWidth) / 2
+                window.scrollTo(0, 0)
+                const b = r.getBoundingClientRect()
+                window.scrollTo(0, Math.floor(b.top + Math.min(b.height * 0.4, b.height - innerHeight / 2)) + b0)
+              }, brok)
+              await vent(300)
+              const hva = `${navn} ${visn === 'l' ? 'tidslinjen' : 'uka'} +${brok}`
+              if (!brok) await bilde(side, `e11-${navn.replace(/[ %]+/g, '-')}-${visn === 'l' ? 'tidslinjen' : 'uka'}`)
+              await stripen(side, hva)
+              prover++
+            }
+            ut.push(`${navn} ${visn === 'l' ? 'tidslinjen' : 'uka'}: ingen stripe i ${prover} rulleposisjoner`)
+          }
+        } finally {
+          await side.context().close()
+          gjeldende = admin
+        }
+      }
+    } finally {
+      await admin.emulateMedia({ colorScheme: 'light' })
+      await admin.evaluate(() => {
+        localStorage.removeItem('personal.kalender.tidslinje.radhoyde')
+        window.scrollTo(0, 0)
+      })
+      await admin.setViewportSize({ width: 1440, height: 900 })
+    }
     return ut.join('; ')
   })
 
