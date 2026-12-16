@@ -1,0 +1,14 @@
+{
+  "id": "20261216-092800-49f249",
+  "semver": "patch",
+  "opprettet": "2026-12-16T09:28:00Z",
+  "sammendrag": "Brukerveiledningen for kalenderen kan lages hele året",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Skriptet som lager PDF-veiledningen for personalkalenderen, legger eksemplene i en vanlig arbeidsuke uten helligdager, så veiledningen også kan lages i jule- og påskeukene."
+  ]
+}

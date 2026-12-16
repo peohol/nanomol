@@ -14,7 +14,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { addDays, startOfWeek } from '@delt/personal/dates'
+import { addDays, diffDays, startOfWeek } from '@delt/personal/dates'
 import { lagGuidePdf } from './guidePdf'
 import { GUIDE } from './kalenderguideTekst'
 import { byggLaboratoriet, DEG, FERIEN } from './kalenderguideData'
@@ -147,10 +147,12 @@ async function main(): Promise<void> {
     await nokkeltjeneste(kontekst)
     await falskPushtjeneste(kontekst)
 
-    const iDag = lab.iDag
-    const mandag = startOfWeek(iDag)
-    /** Onsdag neste uke: der Testo legger inn hjemmekontor og gjentakelsen. */
-    const onsdag = addDays(mandag, 9)
+    /** Mandagen i eksempeluka, der Testo legger inn statuser, ferie og aktiviteter (`eksempeluka()`). */
+    const uka = lab.eksempeluka
+    /** Onsdag i eksempeluka: der Testo legger inn hjemmekontor og gjentakelsen. */
+    const onsdag = addDays(uka, 2)
+    /** Torsdag i eksempeluka: den nye aktiviteten og plusstegnet i måneden. */
+    const torsdag = addDays(uka, 3)
     const rolig = async () => {
       await side.waitForLoadState('networkidle').catch(() => undefined)
       await vent(800)
@@ -281,13 +283,16 @@ async function main(): Promise<void> {
     })
 
     // ── Del 3: statuser og aktiviteter ────────────────────────────────
-    const tilNesteUke = async (uker = 1) => {
+    /** Kalenderen i ukesvisning, bladd fram fra i dag (kalenderen husker hvor du var) til uka som begynner `mandag`. */
+    const tilUka = async (mandag: string) => {
       await tilKalenderen()
-      for (let i = 0; i < uker; i++) await knapp('Neste').click()
+      await velgVisning('Uke')
+      await knapp(/I dag/).click()
+      for (let i = diffDays(startOfWeek(lab.iDag), mandag) / 7; i > 0; i--) await knapp('Neste').click()
       await rolig()
     }
     await steg('status-1', async () => {
-      await tilNesteUke()
+      await tilUka(uka)
       await celle(onsdag).click()
       await innen(5_000, 'statusmenyen', () => boble().isVisible())
       await bilde(side, 'status-1-velg', { utsnitt: [boble(), celle(onsdag)], ring: [boble().getByRole('button', { name: 'Hjemmekontor', exact: true })] })
@@ -310,16 +315,16 @@ async function main(): Promise<void> {
     })
     await steg('status-4', async () => {
       await velgVisning('Måned')
-      const datoen = side.locator(`.maned__dag[data-mal-dato="${addDays(mandag, 10)}"]`)
-      await datoen.hover()
-      await bilde(side, 'status-4-pluss', { ring: [datoen.locator('.maned__pluss')] })
+      const datoen = side.locator(`.maned__dag[data-mal-dato="${torsdag}"]`)
+      // Pekeren øverst i dagen, ikke over en pille med forklaringsboble.
+      await datoen.hover({ position: { x: 8, y: 8 } })
+      await bilde(side, 'status-4-pluss', { ring: [datoen.getByRole('button', { name: /^Legg til status/ })] })
       await velgVisning('Uke')
     })
     await steg('status-5', async () => {
-      // Uke `FERIEN.uke` av planen, som begynner forrige uke.
-      await tilNesteUke(FERIEN.uke - 1)
+      await tilUka(uka)
       await knapp('Velg flere').click()
-      const ferie = FERIEN.dager.map((d) => addDays(mandag, (FERIEN.uke - 1) * 7 + d))
+      const ferie = FERIEN.map((d) => addDays(uka, d))
       await celle(ferie[0]!).click()
       await celle(ferie.at(-1)!).click({ modifiers: ['Shift'] })
       await side.evaluate(() => window.scrollTo(0, 0))
@@ -336,7 +341,7 @@ async function main(): Promise<void> {
       await knapp('Ny aktivitet').click()
       const vindu = side.getByRole('dialog', { name: 'Ny aktivitet' })
       await vindu.getByLabel('Tittel').fill('Lesegruppe')
-      await vindu.getByLabel('Dato', { exact: true }).fill(addDays(mandag, 10))
+      await vindu.getByLabel('Dato', { exact: true }).fill(torsdag)
       await vindu.getByLabel('Tittel').focus()
       await bilde(side, 'aktivitet-1-ny', { utsnitt: [vindu], ring: [vindu.getByRole('button', { name: 'Lagre' })] })
       await bilde(side, 'gjentakelse-6-aktivitet', { utsnitt: [vindu], ring: [vindu.getByLabel(/Gjenta/).first()] })
@@ -345,7 +350,7 @@ async function main(): Promise<void> {
     })
     await steg('aktivitet-2', async () => {
       // En kollegas aktivitet åpnes bare til lesing, din egen til redigering.
-      await tilNesteUke()
+      await tilUka(uka)
       await side.locator('.kalakt').getByText('Fagmøte').first().click()
       await bilde(side, 'aktivitet-2-kalender')
       await lukk()
@@ -357,7 +362,7 @@ async function main(): Promise<void> {
 
     // ── Del 4: gjentakelser ───────────────────────────────────────────
     await steg('gjentakelse-1', async () => {
-      await tilNesteUke()
+      await tilUka(uka)
       await celle(onsdag).click()
       const gjenta = boble().getByRole('combobox').first()
       await gjenta.selectOption({ label: 'Hver uke på onsdag' })
@@ -375,6 +380,9 @@ async function main(): Promise<void> {
       await rolig()
       const dag = (d: number) => side.locator(`.maned__dag[data-mal-dato="${addDays(onsdag, d)}"]`)
       const onsdager = [0, 7, 14].map(dag)
+      // Måneden med den siste onsdagen; eksempeluka er valgt så den også viser de to første.
+      for (let i = 0; i < 2 && !(await dag(14).count()); i++) await knapp('Neste').click()
+      await rolig()
       await dag(18).scrollIntoViewIfNeeded()
       await side.mouse.move(1, 1)
       // Ukene med onsdagene, fra mandag til søndag: under toppfeltet.
@@ -385,7 +393,7 @@ async function main(): Promise<void> {
       await velgVisning('Uke')
     })
     await steg('gjentakelse-3', async () => {
-      await tilNesteUke(2)
+      await tilUka(addDays(uka, 7))
       await celle(addDays(onsdag, 7)).click()
       await boble().getByRole('button', { name: 'Forskning', exact: true }).click()
       await vent(600)

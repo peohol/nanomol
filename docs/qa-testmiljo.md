@@ -122,6 +122,10 @@ kjøringen uten at passordet skrives inn.
   oppdiktede fagmiljøet «Eksempellaboratoriet» i den lokale databasen
   (`kalenderguideData.ts`: Testo Testesen og syv syntetiske kolleger,
   pilotmigrasjonene kjørt på nytt for fagmiljøet med `kjorMigrasjon`).
+  Planen følger i dag, men det veiledningen legger inn, havner i
+  eksempeluka (`eksempeluka()`): den første uka fra neste som, med de to
+  etter, er uten helligdager og viser de tre onsdagene i samme måned, så
+  skriptet virker hele året (#1003).
   Teksten står i `kalenderguideTekst.ts`, oppsettet er det felles
   `guidePdf.ts`; bildene og PDF-en legges i `GUIDE_MAPPE` (standard
   `/tmp/kalenderguide`).
