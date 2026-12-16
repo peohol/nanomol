@@ -1,0 +1,14 @@
+{
+  "id": "20261216-073216-d38805",
+  "semver": "patch",
+  "opprettet": "2026-12-16T07:32:16Z",
+  "sammendrag": "Sikkerhetskopien: listen over migrasjoner kan ikke falle ut av kopien",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Kan listen over databasemigrasjoner ikke deles i biter, tas den med i sin helhet som før, og loggen sier fra."
+  ]
+}
