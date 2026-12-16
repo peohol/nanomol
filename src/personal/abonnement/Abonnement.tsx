@@ -40,9 +40,9 @@ const VEILEDNING: Record<App, { navn: string; steg: string[] }> = {
     navn: 'Outlook',
     steg: [
       'Kopier lenken over.',
-      'Nye Outlook og Outlook på nett: åpne Kalender, velg «Legg til kalender» og så «Abonner fra nettet».',
-      'Klassisk Outlook: åpne Kalender og velg Hjem → «Legg til kalender» → «Fra Internett».',
-      'Lim inn lenken, gi kalenderen et navn og bekreft.',
+      'Åpne Outlook på nett (outlook.office.com) eller nye Outlook, gå til Kalender, velg «Legg til kalender» og så «Abonner fra nettet».',
+      'Lim inn lenken, gi kalenderen et navn og bekreft. Den kommer da også i Outlook på PC-en og mobilen.',
+      'Klassisk Outlook på jobb-PC-en kan være sperret for å legge den til selv, så bruk Outlook på nett.',
     ],
   },
   google: {

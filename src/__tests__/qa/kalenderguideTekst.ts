@@ -206,7 +206,7 @@ export const ABONNEMENTSDEL: Del = {
     },
     { tekst: 'Trykk <b>Opprett abonnement</b>, og så <b>Kopier</b>. Lenken vises bare denne ene gangen.' },
     {
-      tekst: 'I Outlook: åpne Kalender, velg <b>Legg til kalender</b> og <b>Abonner fra nettet</b> (i klassisk Outlook: Hjem → Legg til kalender → Fra Internett), lim inn lenken og bekreft.',
+      tekst: 'I Outlook på nett (outlook.office.com): åpne Kalender, velg <b>Legg til kalender</b> og <b>Abonner fra nettet</b>, lim inn lenken og bekreft. Da kommer den også i Outlook på PC-en, som selv kan være sperret for å legge den til.',
       tips: 'Vinduet har også veiledning for Google og Apple. På iPhone kan du trykke <b>Åpne i kalenderappen</b>.',
     },
   ],
