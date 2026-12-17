@@ -1,0 +1,17 @@
+{
+  "id": "20261217-083057-c68388",
+  "semver": "patch",
+  "opprettet": "2026-12-17T08:30:57Z",
+  "sammendrag": "Venteindikatoren vises når en fagside eller fortolkningsreglene hentes på nytt",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "stoff",
+    "fortolkning"
+  ],
+  "punkter": [
+    "Når en fagside eller reglene i en fortolkning hentes på nytt, for eksempel når redigeringen åpnes, står det forrige innholdet nedtonet med appens venteindikator over seg til det nye er hentet."
+  ]
+}
