@@ -11,7 +11,7 @@
  * som bare er med når de er valgt. En ny statustype i oppsettet kommer dermed
  * med av seg selv, men aldri et ønske.
  */
-import { isListedStatus, statusFamily } from './catalog.ts';
+import { isListedStatus, staffingKind, statusFamily } from './catalog.ts';
 import type { RuleSet, StatusDefinition } from './types.ts';
 
 export interface Abonnementsvalg {
@@ -47,10 +47,14 @@ export function abonnementsvalgfeil(v: unknown): string | null {
 /** Valgene fra serveren, eller standarden når de ikke har gyldig form. */
 export const lesAbonnementsvalg = (v: unknown): Abonnementsvalg => (abonnementsvalgfeil(v) ? STANDARDVALG : (v as Abonnementsvalg));
 
-/** Statusene som fordeles (vakter med bemanningsbehov minst én ukedag), som `allocatedTypes` og `personal.fordeles`. */
+/**
+ * Vaktene (bemanningsbehov minst én ukedag), som `allocatedTypes(…, 'duty')`.
+ * En lettere oppgave som Referent (docs/personal.md §6.4) er en øvrig status
+ * i abonnementet, som før den ble fordelt, så valgene for den står.
+ */
 export function vaktstatuser(rules: Pick<RuleSet, 'statuses' | 'staffing'>): Set<string> {
   const kjente = new Set(rules.statuses.map((s) => s.id));
-  return new Set(rules.staffing.filter((r) => kjente.has(r.statusId) && r.perWeekday.some((n) => n > 0)).map((r) => r.statusId));
+  return new Set(rules.staffing.filter((r) => kjente.has(r.statusId) && r.perWeekday.some((n) => n > 0) && staffingKind(r) === 'duty').map((r) => r.statusId));
 }
 
 /** Statustypene som kan velges under «Tilpass statuser»: de aktive som vises for seg, utenom vaktene. */

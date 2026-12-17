@@ -608,6 +608,174 @@ begge vaktene. Én arbeidsdag trenger én vakt 1 og én vakt 2. A har Møte
 | Bare vakt 2 | B | A | Vakt 2, merknad «Møte 12:00–14:00» |
 | Nei | B | udekket | Møte 12:00–14:00 |
 
+### 6.4 Referent: automatisk fordelte, lettere oppgaver
+
+Vedtatt av Peder 17.12.2026 ([#1026](https://github.com/peohol/nanomol/issues/1026)).
+Erstatter de tidligere vedtakene om at Referent bare tildeles manuelt (§7.2 og
+§8.6). Referent er en vesentlig mindre belastende oppgave enn vaktene: den
+fordeles rettferdig over tid, men helt atskilt fra den ordinære
+vaktbelastningen.
+
+**Fordelingsmåten er konfigurasjon.** Et bemanningsbehov har en
+fordelingsmåte: *vakt* (ordinær vakt, som Vakt 1 og Vakt 2; standard) eller
+*lettere oppgave* (`kind: 'task'`). Ukedagene, antallet og fordelingsmåten står
+i fagmiljøets oppsett (§8.6), så et annet fagmiljø kan få en tilsvarende
+oppgave uten endringer i motoren. Ingen andre fagmiljøer arver ordningen;
+standardoppsettet har den ikke.
+
+**OUS Klinisk farmakologi** (fra 17.12.2026):
+
+- Én referent hver torsdag som er en ordinær arbeidsdag; ingen automatisk
+  tildeling på helligdager eller andre ukedager. Høyst én referent per dag,
+  som før.
+- Manuell tildeling, justering, overtakelse og flytting er som for vaktene.
+  Referent har nå bemanningsbehov og er dermed planleggernes oppgave, som
+  vaktene (B15, B16): medarbeideren setter den ikke selv, og en dag med egen
+  publisert referentoppgave er vernet på samme måte som en dag med egen vakt.
+
+**Kvalifikasjon.** Referent er en egen kvalifikasjon under Medarbeidere, på
+samme måte som Vakt 1 og Vakt 2 og uavhengig av dem: en nyansatt kan være
+referent før hen er kvalifisert for vakter, og en leder kan være fritatt ved å
+ikke ha kvalifikasjonen. Kvalifikasjoner tildeles uttrykkelig og gjelder fra
+datoen de settes (§7.4). Aktivt medlemskap og daterte kvalifikasjoner gjelder
+som for vaktene. Det finnes ingen individuelle vekter eller innstillinger for
+referentandel.
+
+**Overgangen.** Kravet om kvalifikasjon gjelder fra versjonen av oppsettet
+17.12.2026; tidligere dager vurderes etter oppsettet som gjaldt da, så ingen
+historisk referentregistrering endres eller blir ugyldig. Migrasjonen gir
+kvalifikasjonen fra samme dag til de aktive medlemmene som har vært eller er
+satt opp som referent det siste året eller fremover, slik at ingen
+eksisterende eller planlagt registrering blir ugyldig. Andre får den
+uttrykkelig i Medarbeidere. Registreringer etter publisert plan står der de
+står (de er ikke flyttet til kladden), og den neste oppdateringen av
+forslaget beholder dem når de er gyldige.
+
+**Tilgjengelighet og fritak.** Skillet fra vaktene gjelder (§6.2):
+tilgjengeligheten avgjør *hvilken dag* medarbeideren kan få oppgaven,
+fritaket *hvor mange* hen forventes å ha over tid.
+
+- Den automatiske tildelingen krever at medarbeideren er aktiv og kvalifisert
+  den dagen, fysisk til stede etter kalenderens regler og **uten annen
+  status**. Vakt 1, Vakt 2 og alle andre statuser utelukker Referent samme dag,
+  også Møte uansett svaret på «Kan du ha vakt denne dagen?» (§6.3 gjelder bare
+  vaktene). Ingen status overskrives for å gi plass til oppgaven.
+- **Referentfritak = vaktfritak.** Alle statuser og administrative fritak som
+  gir vaktfritak, gir det samme fritaket for Referent, med den samme
+  beregningen; det finnes ingen egen innstilling. Ferie, Opplæring og Borte
+  med administrativt vaktfritak reduserer forventet antall. Vakt 1, Vakt 2,
+  Hjemmekontor, Forskning, Undervisning, Møte, Avspasering og Borte uten
+  fritak hindrer tildeling den dagen, men reduserer ikke forventet antall.
+
+**Forventet antall** regnes for seg, ikke med vaktene. For hver dag med
+referentbehov får hver aktiv, kvalifisert medarbeider uten vaktfritak andelen
+
+> 1 / antall aktive, kvalifiserte medarbeidere uten vaktfritak den dagen
+
+uavhengig av stillingskategori og vaktandel, også ved 0 % vaktandel. Forventet
+antall over et tidsrom er summen av de daglige andelene. Ellers gjelder §6.1:
+samme tidshorisont som vaktene (`historyDays`, standard 365 dager), medlemskap,
+kvalifikasjoner, fritak og regler slik de gjaldt hver dag, og for tidligere
+dager bare de referentoppgavene som faktisk er registrert, manuelle og
+automatiske, så en dag uten registrert referent ikke gir gjeld til noen og en
+nyansatt ikke tar igjen noe fra før hen var med. Gyldig fritak gir aldri
+senere kompensasjon. Den samme beregningen brukes av fordelingen og
+statistikken.
+
+**Rettferdighet over tid.** Historisk utjevning går foran rettferdighet i
+perioden isolert sett, med de samme vektene, den samme grensen for ekstra
+utjevning i én plan (`catchUpLimit`) og det samme målet om avstand som for
+vaktene, men regnet bare mellom referentoppgavene. En som ligger etter, blir
+derfor ikke unødvendig referent mange torsdager på rad, og resten jevnes ut i
+senere planer. Hele planperioden vurderes samlet, så en med få ledige torsdager
+kan få dem som trengs.
+
+**Samspillet med vaktfordelingen.** Fordelingen har to trinn:
+
+1. Vakt 1 og Vakt 2 fordeles med dagens algoritme og prioriteringer.
+2. Referentoppgavene fordeles blant dem som er ledige etter at vaktene er
+   plassert.
+
+Referentoppgavene inngår ikke i noe av det som regnes for vaktene: samlet
+vaktbelastning, forventet antall vakt 1 eller vakt 2, historisk utjevning,
+avstand mellom vakter, variasjon i ukedager eller noe annet mål for
+vaktplanen. En referentoppgave dagen før eller etter en vakt er altså ikke i
+seg selv ugunstig. Med ellers likt grunnlag er vaktplanen den samme med og
+uten referentbehov, bortsett fra når en konkret dekningskonflikt løses (under).
+
+Prioriteten er (1) de absolutte kravene og best mulig dekning av vaktene,
+(2) flest mulig dekkede referentoppgaver, (3) historisk utjevning av
+referentoppgavene, (4) god avstand mellom dem, (5) å beholde eksisterende
+gyldige tildelinger ved oppdatering.
+
+- **Fordel på nytt** fordeler både vaktene og referentoppgavene i perioden på
+  nytt. Vaktene fordeles da som om referentoppgavene i perioden ikke sto der.
+- **Fyll hull** beholder gyldige referentoppgaver. En medarbeider med en
+  referentoppgave som kan endres, regnes som opptatt for vaktene, unntatt en
+  dag der en vakt ellers ville stått udekket og bare kunne dekkes av hen: da
+  går vakten foran, og referentoppgaven fordeles på nytt.
+- **Enkel omfordeling.** Blir en referentoppgave udekket fordi de eneste
+  aktuelle kandidatene har fått en vakt samme dag, prøver fordelingen å gi
+  den vakten til en annen ledig og kvalifisert medarbeider, slik at
+  kandidaten blir ledig. Det skjer bare når vaktdekningen ikke går ned, en
+  vakt som sto fra før (i Fyll hull) ikke byttes ut, og vaktplanen ikke blir
+  vesentlig dårligere. Ellers står referentoppgaven udekket med en forklaring.
+  Det gjøres ingen omfattende optimalisering for å løse sjeldne konflikter.
+
+**Brukerflaten.** «Lag forslag» fordeler Vakt 1, Vakt 2 og Referent; det er
+ingen egen referentfordeling. Referent står som egen oppgavetype i
+oppsummeringen av kladden og i de udekkede plassene, «Hvordan fordeles
+vaktene?» har et eget kort avsnitt om referentoppgavene, og ordlyden sier
+«oppgave» der «vakt» ville vært misvisende. Status, ikon, farge og visningen
+av Referent i kalenderen er uendret.
+
+**Statistikk.** Vaktbelastning har en egen, atskilt seksjon «Referentoppgaver»
+med faktisk antall, forventet antall, avvik og datoen for siste
+referentoppgave i tidsrommet per medarbeider. Referentoppgavene summeres
+aldri inn i vakttallene. Forventet antall og avvik vises, som for vaktene,
+bare for roller med myndighet over vaktfritak (§6.2).
+
+**Kalender, kladd og publisering.** Referentoppgaver følger den samme
+arbeidsflyten som vaktene: forslag og redigerbar kladd, oppdatering med
+færrest mulige endringer, ny fordeling, manuell justering og overtakelse,
+låsing, konflikter, publisering og tilbaketrekking, historikk og
+gjenoppretting, påminnelser og egne oversikter. En status som registreres
+etter at et forslag er laget, håndteres som en konflikt med en kladdevakt.
+Eksisterende registreringer, merknader, historikk og påminnelsesvalg beholdes.
+
+**Valg gjort av Claude** (kan justeres):
+
+- Den enkle omfordelingen godtas når vaktplanen blir høyst like mye dårligere
+  som når én medarbeider får én vakt over målet for historisk utjevning
+  (vektene `historyFairness` + `periodFairness` i fagmiljøets regler).
+- Sandkasse følger pilotens oppsett, som ved fast bemanning, så ordningen kan
+  prøves med syntetiske medarbeidere.
+- Datoen for siste referentoppgave gjelder tidsrommet oversikten viser, i
+  planen etter publisering når en kladd er med.
+
+**Fasit (syntetiske medarbeidere):**
+
+1. *Andeler.* Ti medarbeidere er kvalifisert, og torsdagen har én referent:
+   forventet **0,1** hver. Har to av dem ferie, er andelen **0** for dem og
+   **0,125** for hver av de åtte andre. Har en av de åtte Vakt 1 den dagen, er
+   andelen hens fortsatt 0,125, men hen kan ikke få oppgaven.
+2. *Kategori og vaktandel.* A er overlege med vaktandel 0 %, B er LIS med
+   100 %. Begge er kvalifisert: forventet **½ og ½** per torsdag, og A kan få
+   oppgaven.
+3. *Fritak og tilgjengelighet.* A og B, ti torsdager. A har ferie fire av dem:
+   forventet A 6 · ½ = **3**, B 4 + 3 = **7**. Har A i stedet forskning de fire
+   torsdagene: forventet **5 og 5**, og A kan bare få oppgaven de seks andre.
+4. *Historisk utjevning.* A og B, ti tidligere torsdager med registrert
+   referent: A 6 og B 4 (forventet 5 og 5). Åtte nye torsdager: forventet 4 og
+   4, samlet 9 og 9. Fordelingen gir **A 3 og B 5**. Hadde bare fire av de ti
+   tidligere torsdagene en registrert referent, teller bare de fire.
+5. *To trinn og enkel omfordeling.* En torsdag trenger Vakt 1, Vakt 2 og
+   Referent. A og B er kvalifisert for alt, C bare for vaktene. Vaktene går
+   til A og B etter vaktenes egne mål, og Referent står udekket. Den enkle
+   omfordelingen gir C den ene vakten og A eller B referentoppgaven, når det
+   ikke gjør vaktplanen vesentlig dårligere. Er C ikke ledig, står Referent
+   udekket.
+
 ## 7. Første arbeidsløp: vaktplanen
 
 ### 7.1 Utgangspunktet
@@ -670,7 +838,9 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 - **Én medarbeider per vakt og én referent** (Peder 27.11.2026). I
   pilotoppsettet er Vakt 1, Vakt 2 og Referent «én per dag», uansett om
   statusen settes manuelt, ved flytting eller bytte eller ved automatisk
-  fordeling. Referent er fortsatt en manuell oppgave og fordeles ikke. Å gi
+  fordeling. ~~Referent er fortsatt en manuell oppgave og fordeles ikke.~~
+  Erstattet 17.12.2026: Referent fordeles automatisk som en lettere oppgave
+  (§6.4). Å gi
   en av dem til en annen samme dag er en uttrykkelig overtakelse, aldri to
   og aldri lydløst; kolleger kan aldri overta andres status. I andre
   fagmiljøer kan en oppgave ha flere plasser (K-KON-2), og da håndheves det
@@ -1063,12 +1233,15 @@ bestillingen):
 | --- | --- |
 | Stillingskategorier | Appens stillinger (1:1, §7.4); stillingsvekt settes for LIS og overlege |
 | Statuskatalog: navn, ikon, visningsgruppe, regnes som fysisk til stede, fremhevet oppgave, vaktfritak (alltid / administrativt / aldri), om den er et ønske, om medarbeideren kan sette den selv, aktiv | §7.2 og §6.2; alle statuser uten bemanningsbehov kan settes av medarbeideren selv (vedtatt, B16) |
-| Bemanningsoppgaver: hvilke statuser som bemannes, antall per ukedag og helligdag, kvalifikasjonskrav, stillingsvekt per stilling, belastning; om bemanningen er fast (`fixedStaffing`) | Vakt 1 og vakt 2, én hver per ordinære ukedag, motsatte stillingsvekter (startverdi 2 : 1). Referent er én per dag, men manuell (§7.2). Bemanningen er fast (P7c, #672): den endres i konfigurasjonen, ikke i fanen Regler; oppsettet piloten aktiveres med, får `fixedStaffing`, og Sandkasse har det fra migrasjonen `personal_fast_bemanning` |
+| Bemanningsoppgaver: hvilke statuser som bemannes, antall per ukedag og helligdag, kvalifikasjonskrav, stillingsvekt per stilling, belastning; om bemanningen er fast (`fixedStaffing`) | Vakt 1 og vakt 2, én hver per ordinære ukedag, motsatte stillingsvekter (startverdi 2 : 1). Referent én hver torsdag som er ordinær arbeidsdag, fordelt som lettere oppgave (`kind: 'task'`, §6.4, fra 17.12.2026; før det manuell). Bemanningen er fast (P7c, #672): den endres i konfigurasjonen, ikke i fanen Regler; oppsettet piloten aktiveres med, får `fixedStaffing`, og Sandkasse har det fra migrasjonen `personal_fast_bemanning` |
 | Fordelingsvekter, tidshorisont og grensen for utjevning | §6.1 med prototypens startverdier |
 | Tidssone, arbeidsdager, helligdagskalender og standard for helgefilter | Europe/Oslo, vanlige hverdager, norske helligdager |
 
-- **Bare oppgaver med bemanningsbehov fordeles automatisk.** Referent,
-  Opplæring og lignende kan være manuelle statuser.
+- **Bare oppgaver med bemanningsbehov fordeles automatisk.** Opplæring og
+  lignende kan være manuelle statuser. Et bemanningsbehov fordeles som vakt
+  (standard) eller som lettere oppgave (`kind: 'task'`, §6.4): en lettere
+  oppgave fordeles etter vaktene, likt mellom de kvalifiserte og helt atskilt
+  fra vaktbelastningen. Rollevekter gjelder bare vakter.
 - **Ingen hardkodede navn** (LIS, overlege, vakt 1, vakt 2) utenfor
   pilotoppsettet.
 - **Generalitet bevises med test (K-KON-2), ikke loves.** Krever et

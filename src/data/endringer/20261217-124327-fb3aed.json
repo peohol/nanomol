@@ -1,0 +1,19 @@
+{
+  "id": "20261217-124327-fb3aed",
+  "semver": "minor",
+  "opprettet": "2026-12-17T12:43:27Z",
+  "sammendrag": "Referent fordeles automatisk sammen med vaktene",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "«Lag forslag» fordeler nå også Referent hver torsdag som er vanlig arbeidsdag, etter at vakt 1 og vakt 2 er fordelt.",
+    "Referent er en egen kvalifikasjon under Medarbeidere. Alle kvalifiserte teller likt, og Referent teller ikke med i vaktbelastningen.",
+    "Vaktbelastning har en egen del «Referentoppgaver» med antall, forventet, avvik og siste referentoppgave per medarbeider.",
+    "«Hvordan fordeles vaktene?» forklarer hvordan Referent fordeles."
+  ]
+}

@@ -1,9 +1,9 @@
-import { allocationSettings } from '../catalog.ts';
+import { allocationSettings, staffingKind, taskStatusIds } from '../catalog.ts';
 import { diffDays, formatDateNo, isIsoDate, todayIn, weekdayIndex } from '../dates.ts';
 import { DomainError } from '../commands.ts';
 import { dutyShareAt } from '../dutyShare.ts';
-import { entryProblems, freeForNew, personById, requiredCount, rulesForDate, staffingCap, statusIndex, type EntryDraft, type Violation } from '../rules.ts';
-import type { AllocationSettings, CalendarEntry, IsoDate, Person, PlannerState, StaffingRequirement } from '../types.ts';
+import { entriesByDate, entryProblems, freeForNew, personById, requiredCount, rulesForDate, staffingCap, statusIndex, type EntryDraft, type Violation } from '../rules.ts';
+import type { AllocationSettings, CalendarEntry, IsoDate, Person, PlannerState, StaffingKind, StaffingRequirement } from '../types.ts';
 import { dateOfDay, dayNumber, expectedIn, possibleDay, shareTable, type Window } from './expected.ts';
 
 export { dateOfDay, dayNumber, type Window } from './expected.ts';
@@ -25,6 +25,13 @@ export { dateOfDay, dayNumber, type Window } from './expected.ts';
  *   synes i oversikten og jevnes ut i senere planer. Vaktfritak (ferie,
  *   opplæring, innvilget fritak) gir ingen forventning og ingen vaktgjeld.
  * - Vaktandel 0 % utelukker automatisk tildeling.
+ *
+ * Ett problem gjelder én fordelingsmåte (`StaffingKind`, docs/personal.md
+ * §6.4): vaktene (`duty`), eller de lettere oppgavene (`task`, som Referent),
+ * som fordeles i et eget trinn etter vaktene (proposal.ts). For de lettere
+ * oppgavene er vekten 1 for alle kvalifiserte uten vaktfritak (ingen
+ * rollevekt eller vaktandel, og 0 % vaktandel utelukker ikke), og bare
+ * oppgavene selv teller i de myke målene, så de aldri påvirker vaktene.
  *
  * Klokkeslett påvirker ingenting her. Samme person kan aldri ha to plasser
  * samme dag (én status per dag). Ingen harde krav går på tvers av dager, så
@@ -75,6 +82,8 @@ export interface Slot {
 
 export interface Problem {
   base: PlannerState;
+  /** Fordelingsmåten problemet gjelder: vaktene eller de lettere oppgavene. */
+  kind: StaffingKind;
   today: IsoDate;
   request: AllocationRequest;
   settings: AllocationSettings;
@@ -140,11 +149,12 @@ export interface Problem {
 /**
  * Hvorfor personen ikke kan tildeles en ny vakt automatisk: kalenderens krav
  * (`freeForNew`: ingen status den dagen, kvalifikasjon, arbeidsdag, aktiv) og
- * vaktandel over 0 %. Tom liste = kan tildeles.
+ * vaktandel over 0 %. Vaktandelen gjelder ikke de lettere oppgavene (§6.4).
+ * Tom liste = kan tildeles.
  */
 export function allocationBlockers(state: PlannerState, draft: EntryDraft, today: IsoDate): Violation[] {
   const v = freeForNew(state, draft, today);
-  if (!v.length && dutyShareAt(state, draft.personId, draft.date) <= 0) {
+  if (!v.length && !taskStatusIds(state.rules).has(draft.statusId) && dutyShareAt(state, draft.personId, draft.date) <= 0) {
     v.push({ code: 'noDutyShare', message: `${personById(state, draft.personId)?.name ?? 'Medarbeideren'} har vaktandel 0 % og tildeles ikke vakt automatisk.` });
   }
   return v;
@@ -180,10 +190,14 @@ function fullReason(rules: PlannerState['rules'], statusId: string, cap: number)
     : `Alle ${cap} plassene for ${name.toLowerCase()} er i bruk, også av tildelinger som ikke kan endres (låste eller publiserte).`;
 }
 
-/** Vakttypene som fordeles: statuser med bemanningsbehov minst én ukedag. */
-export function allocatedTypes(state: PlannerState): StaffingRequirement[] {
+/**
+ * Statusene som fordeles: de med bemanningsbehov minst én ukedag, vakter og
+ * lettere oppgaver (de er like i kladden, publiseringen og tilgangen). Med
+ * `kind` bare de med den fordelingsmåten.
+ */
+export function allocatedTypes(state: Pick<PlannerState, 'rules'>, kind?: StaffingKind): StaffingRequirement[] {
   const statuses = statusIndex(state.rules);
-  return state.rules.staffing.filter((r) => statuses.has(r.statusId) && r.perWeekday.some((n) => n > 0));
+  return state.rules.staffing.filter((r) => statuses.has(r.statusId) && r.perWeekday.some((n) => n > 0) && (!kind || staffingKind(r) === kind));
 }
 
 /** Er datoen en del av den publiserte vaktplanen, som fordelingen ikke endrer uten tillatelse? */
@@ -229,10 +243,16 @@ export function inputRange(state: PlannerState, request: AllocationRequest, toda
   return { from: dateOfDay(span.hStart - SPACING_MARGIN), to: dateOfDay(span.toDay + SPACING_MARGIN) };
 }
 
-export function buildProblem(base: PlannerState, request: AllocationRequest, today: IsoDate = todayIn(base.unit.timeZone)): Problem {
+/**
+ * Problemet for fordelingsmåten `kind` (standard vaktene). For de lettere
+ * oppgavene bygges det på kalenderen etter vaktene (proposal.ts); en åpen
+ * oppgave hos en som har fått en annen status samme dag, bryter da reglene
+ * og fjernes eller erstattes.
+ */
+export function buildProblem(base: PlannerState, request: AllocationRequest, today: IsoDate = todayIn(base.unit.timeZone), kind: StaffingKind = 'duty'): Problem {
   checkRequest(request, today);
   const settings = allocationSettings(base.rules);
-  const reqs = allocatedTypes(base);
+  const reqs = allocatedTypes(base, kind);
   const types = reqs.map((r) => r.statusId);
   const typeIndex = new Map(types.map((t, i) => [t, i]));
   const typeIds = new Set(types);
@@ -266,6 +286,14 @@ export function buildProblem(base: PlannerState, request: AllocationRequest, tod
   const invalid: Problem['invalid'] = [];
   const untouchedInvalid: CalendarEntry[] = [];
   let publishedGaps = 0;
+  const allByDate = entriesByDate(base.entries);
+  /** En annen status hos personen samme dag (bare i kalenderen etter vaktene, der en åpen oppgave kan stå sammen med en ny vakt). */
+  const occupied = (e: CalendarEntry): Violation[] => {
+    const other = (allByDate.get(e.date) ?? []).find((x) => x.personId === e.personId && x.id !== e.id);
+    if (!other) return [];
+    const name = statusIndex(rulesForDate(base, e.date, today)).get(other.statusId)?.name.toLowerCase() ?? 'en annen status';
+    return [{ code: 'occupied', message: `Har ${name} samme dag.`, entryId: other.id }];
+  };
   for (let day = startDay; day <= toDay; day++) {
     const date = dateOfDay(day);
     const rules = rulesForDate(base, date, today);
@@ -277,8 +305,8 @@ export function buildProblem(base: PlannerState, request: AllocationRequest, tod
       const openValid: CalendarEntry[] = [];
       let fixedInvalid = 0;
       for (const e of assigned) {
-        const problems = entryProblems(base, e, today);
         const isFree = isOpen(base, e, request, start, typeIds);
+        const problems = [...entryProblems(base, e, today), ...(isFree ? occupied(e) : [])];
         if (problems.length) {
           if (isFree) {
             invalid.push({ entry: e, problems });
@@ -355,8 +383,15 @@ export function buildProblem(base: PlannerState, request: AllocationRequest, tod
 
   // Forventet antall (se expected.ts). Før perioden: vaktene som faktisk ble satt opp, så manglende
   // registreringer ikke gir inntrykk av for få vakter. Fra perioden: behovet.
-  const table = shareTable(base, people, types, horizon, today, (date, statusId, rules) =>
-    dayNumber(date) < startDay ? (byDate.get(date) ?? []).filter((e) => e.statusId === statusId && personIndex.has(e.personId)).length : requiredCount(rules, statusId, date),
+  const table = shareTable(
+    base,
+    people,
+    types,
+    horizon,
+    today,
+    (date, statusId, rules) =>
+      dayNumber(date) < startDay ? (byDate.get(date) ?? []).filter((e) => e.statusId === statusId && personIndex.has(e.personId)).length : requiredCount(rules, statusId, date),
+    kind === 'task' ? typeIds : undefined,
   );
   const targetsFor = (w: Window) => types.map((_, t) => expectedIn(table, t, w));
   const targets = windows.map(targetsFor);
@@ -388,6 +423,7 @@ export function buildProblem(base: PlannerState, request: AllocationRequest, tod
 
   return {
     base,
+    kind,
     today,
     request,
     settings,

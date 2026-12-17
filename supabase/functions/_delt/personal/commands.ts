@@ -345,6 +345,9 @@ export function validateRules(rules: RuleSet): string[] {
     if (s.perWeekday.some((n, i) => n > 0 && cal.weekdays[i] === false)) errors.push(`Bemanningsbehovet for «${def.name}» gjelder en ukedag som ikke er arbeidsdag i arbeidskalenderen.`);
     if (s.onHolidays && !cal.holidays && cal.holidayCalendar !== 'none') errors.push(`Bemanningsbehovet for «${def.name}» gjelder helligdager, men helligdager er ikke arbeidsdager i arbeidskalenderen.`);
     if (Object.values(s.categoryWeights ?? {}).some((w) => !(Number.isFinite(w) && w >= 0 && w <= 10))) errors.push('Rollevekter må være tall mellom 0 og 10.');
+    // Fordelingsmåten (docs/personal.md §6.4): en lettere oppgave fordeles likt blant de kvalifiserte, uten rollevekter.
+    if (s.kind !== undefined && s.kind !== 'duty' && s.kind !== 'task') errors.push(`Fordelingsmåten for «${def.name}» må være vakt eller lettere oppgave.`);
+    if (s.kind === 'task' && Object.keys(s.categoryWeights ?? {}).length) errors.push(`«${def.name}» er en lettere oppgave; rollevekter gjelder bare vakter.`);
     if (s.load !== undefined && !(Number.isFinite(s.load) && s.load >= 0.1 && s.load <= 10)) errors.push('Belastning må være et tall mellom 0,1 og 10.');
   }
   if (new Set(rules.staffing.map((s) => s.statusId)).size !== rules.staffing.length) errors.push('Samme status har flere bemanningsbehov.');
@@ -372,6 +375,7 @@ function dutyChoiceErrors(rules: RuleSet, s: StatusDefinition): string[] {
     // En vakt som ikke lenger har bemanningsbehov, kan stå: svaret godtar den bare ikke før behovet er der igjen.
     if (s.acceptsDuties.some((id) => !rules.statuses.some((x) => x.id === id && x.variantOf === undefined && !x.acceptsDuties))) errors.push(`«${s.name}» kan bare godta vakter som finnes.`);
     if (s.uniquePerDay || staffed(s.id)) errors.push(`«${s.name}» bemannes og kan ikke godta vakter.`);
+    if (s.acceptsDuties.some((id) => rules.staffing.some((r) => r.statusId === id && r.kind === 'task'))) errors.push(`«${s.name}» kan bare godta vakter, ikke lettere oppgaver.`);
     if (s.dutyExemption) errors.push(`«${s.name}» gir vaktfritak og kan ikke godta vakter.`);
   }
   if (s.variantOf !== undefined) {

@@ -1,4 +1,4 @@
-import { ALLOCATION_FIELD_LIMITS, allocationSettings, isAllocationLimitedField, isListedStatus, workCalendarOf } from '@delt/personal/catalog'
+import { ALLOCATION_FIELD_LIMITS, allocationSettings, isAllocationLimitedField, isListedStatus, staffingKind, workCalendarOf } from '@delt/personal/catalog'
 import { staffingMax } from '@delt/personal/commands'
 import { can } from '@delt/personal/permissions'
 import { statusIndex } from '@delt/personal/rules'
@@ -342,6 +342,7 @@ function Bemanningsbehov({ regler, kanEndre, onEndre }: Endrer) {
                   <tr key={r.statusId}>
                     <th scope="row">
                       <Statusnavn def={def} />
+                      {staffingKind(r) === 'task' && <span className="personaltabell__dempet"> · lettere oppgave</span>}
                     </th>
                     {r.perWeekday.map((n, i) => (
                       <td key={i} className="personaltabell__midt">
@@ -420,13 +421,16 @@ function Bemanningsbehov({ regler, kanEndre, onEndre }: Endrer) {
   )
 }
 
+/** Vaktene blant behovene: rollevekt og belastning gjelder ikke de lettere oppgavene (docs/personal.md §6.4). */
+const vaktbehov = (regler: RuleSet) => behovIRekkefolge(regler).filter((r) => staffingKind(r) === 'duty')
+
 /**
  * Rollevekten per stilling og bemanningsoppgave (A-REG-03, A-NY-19): bare
  * stillingene medarbeiderne i fagmiljøet har (`relevanteStillinger`).
  */
 function Rollevekter({ regler, stillinger, utenStilling, kanEndre, onEndre }: Endrer & { stillinger: readonly StaffCategory[]; utenStilling: number }) {
   const statuser = statusIndex(regler)
-  const rader = behovIRekkefolge(regler)
+  const rader = vaktbehov(regler)
   if (!rader.length) return null
   const uten = utenStilling > 0 && (
     <p className="felt__hjelp">
@@ -495,7 +499,7 @@ function Valgfelt({ navn, info, infoetikett, children }: { navn: ReactNode; info
 /** Hvor tung hver vakttype er når vaktene spres (1 er vanlig). */
 function Belastning({ regler, kanEndre, onEndre }: Endrer) {
   const statuser = statusIndex(regler)
-  const rader = behovIRekkefolge(regler)
+  const rader = vaktbehov(regler)
   if (!rader.length) return null
   return (
     <Seksjon tittel="Belastning">

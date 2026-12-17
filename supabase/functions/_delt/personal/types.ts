@@ -214,7 +214,18 @@ export interface StaffingRequirement {
   categoryWeights?: Record<string, number>;
   /** Hvor belastende vakttypen er, relativt (1 = vanlig). Brukt i spredning og korttidsbelastning. */
   load?: number;
+  /**
+   * Fordelingsmåten (docs/personal.md §6.4). `duty` (utelatt): en ordinær
+   * vakt, som Vakt 1 og Vakt 2. `task`: en lettere oppgave, som Referent, som
+   * fordeles i et eget trinn etter vaktene, blant dem som er ledige da, likt
+   * mellom alle kvalifiserte (uten rollevekt og vaktandel; vaktfritak gjelder
+   * som for vaktene), og som ikke inngår i noe av det som regnes for vaktene.
+   */
+  kind?: StaffingKind;
 }
+
+/** Fordelingsmåten til et bemanningsbehov (`StaffingRequirement.kind`). */
+export type StaffingKind = 'duty' | 'task';
 
 // ---------------------------------------------------------------------------
 // Medarbeidere
