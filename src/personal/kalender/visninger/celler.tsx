@@ -433,7 +433,7 @@ export function Tilleggsikoner({ ikoner, kompakt, fremhev }: { ikoner: readonly 
   return (
     <span className="statusmerke__tillegg" aria-hidden="true">
       {viste.map((a) => (
-        // Et dobbeltklikk på ikonet gjelder den statusen (`data-oppforing`, #1028).
+        // Et trykk eller dobbeltklikk på ikonet gjelder den statusen (`data-oppforing`, #1028).
         <span key={a.id} className={['statusmerke__tilleggsikon', toneKlasse(a.def), a.dempet ? 'statusmerke--dempet' : ''].filter(Boolean).join(' ')} data-oppforing={a.oppforing ? a.id : undefined}>
           <StatusIkon def={a.def} />
         </span>

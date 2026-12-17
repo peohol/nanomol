@@ -7,11 +7,11 @@
 import { describe, expect, it } from 'vitest'
 import { TEST_TODAY } from './hjelp'
 import { makeState } from './fixtures'
-import { STATUS_IDS as S } from '@delt/personal/catalog'
+import { STATUS_IDS as S, withCombinations } from '@delt/personal/catalog'
 import { applyToCells, removeEntry, setExemption, setStatus, statusChangeDraft, updateDetails } from '@delt/personal/commands'
 import { addDays } from '@delt/personal/dates'
 import { analyzeMove, commitMove } from '@delt/personal/move'
-import { allocatedStatusIds, OWN_BLOCK, ownChangeBlocker, ownDayBlocker } from '@delt/personal/own'
+import { allocatedStatusIds, OWN_BLOCK, ownChangeBlocker, ownDayBlocker, ownDutyAnswerBlock, ownEntryBlocker } from '@delt/personal/own'
 import { entryAt } from '@delt/personal/rules'
 import type { PlannerState } from '@delt/personal/types'
 
@@ -148,5 +148,56 @@ describe('egne statuser (K-TIL-6, A-NY-17/18)', () => {
       const ferie = set(s0, ME, IN_TWO, S.vacation)
       expect(blocker(ferie, s0)).toBe(OWN_BLOCK.allocated)
     })
+  })
+})
+
+describe('egne statuser med flere statuser samme dag (#1028, personal.egen_sperre)', () => {
+  const kombinert = (): PlannerState => {
+    const s = makeState()
+    return { ...s, rules: withCombinations(s.rules) }
+  }
+  const leggTil = (s: PlannerState, personId: string, date: string, statusId: string) => {
+    const r = setStatus(s, 'planner', { personId, date, statusId }, { today: TODAY })
+    expect(r.plan.violations).toEqual([])
+    return r.state
+  }
+
+  it('uten kombinasjoner er en dag med egen vakt sperret som før; med kombinasjoner kan noe legges til', () => {
+    const vakt = (s: PlannerState) => leggTil(s, ME, IN_TWO, S.duty1)
+    expect(ownDayBlocker(vakt(makeState()), ME, ME, IN_TWO, TODAY)).toBe(OWN_BLOCK.duty)
+    const s = vakt(kombinert())
+    expect(ownDayBlocker(s, ME, ME, IN_TWO, TODAY)).toBeNull()
+    expect(ownEntryBlocker(s, ME, entryAt(s, ME, IN_TWO)!, TODAY)).toBe(OWN_BLOCK.duty)
+  })
+
+  it('et møte som godtar vakten, kan legges til, endres og fjernes ved siden av den; vakten kan ikke røres', () => {
+    const s0 = leggTil(kombinert(), ME, IN_TWO, S.duty1)
+    const vakt = entryAt(s0, ME, IN_TWO)!
+    const s1 = leggTil(s0, ME, IN_TWO, S.meetingDuty)
+    expect(blocker(s0, s1)).toBeNull()
+    const mote = s1.entries.find((e) => e.statusId === S.meetingDuty)!
+    expect(blocker(s1, updateDetails(s1, 'planner', mote.id, { note: 'Rom 2' }, TODAY).state)).toBeNull()
+    expect(blocker(s1, removeEntry(s1, 'planner', mote.id, TODAY).state)).toBeNull()
+    expect(blocker(s1, removeEntry(s1, 'planner', vakt.id, TODAY).state)).toBe(OWN_BLOCK.duty)
+    expect(blocker(s1, updateDetails(s1, 'planner', vakt.id, { note: 'Bytte' }, TODAY).state)).toBe(OWN_BLOCK.duty)
+  })
+
+  it('et svar på vaktvalget som ikke godtar vakten samme dag, sperres med samme tekst som databasen', () => {
+    const s0 = leggTil(kombinert(), ME, IN_TWO, S.duty1)
+    expect(blocker(s0, leggTil(s0, ME, IN_TWO, S.meeting))).toBe(ownDutyAnswerBlock('Vakt 1'))
+    expect(blocker(s0, leggTil(s0, ME, IN_TWO, S.meetingDuty2))).toBe(ownDutyAnswerBlock('Vakt 1'))
+    const s1 = leggTil(s0, ME, IN_TWO, S.meetingDuty)
+    const mote = s1.entries.find((e) => e.statusId === S.meetingDuty)!
+    const nei = setStatus(s1, 'planner', statusChangeDraft(s1, { personId: ME, date: IN_TWO }, S.meeting, mote.id), { today: TODAY }).state
+    expect(blocker(s1, nei)).toBe(ownDutyAnswerBlock('Vakt 1'))
+  })
+
+  it('en annens registrering samme dag kan aldri endres, og en flytting til en annen er sperret', () => {
+    const s0 = leggTil(leggTil(kombinert(), OTHER, IN_TWO, S.homeOffice), OTHER, IN_TWO, S.meeting)
+    const mote = s0.entries.find((e) => e.statusId === S.meeting)!
+    expect(blocker(s0, removeEntry(s0, 'planner', mote.id, TODAY).state)).toBe(OWN_BLOCK.other)
+    const s1 = leggTil(kombinert(), ME, IN_TWO, S.meeting)
+    const egen = entryAt(s1, ME, IN_TWO)!
+    expect(blocker(s1, commitMove(s1, 'planner', egen.id, { personId: OTHER, date: IN_TWO }, 'move', TODAY).state)).toBe(OWN_BLOCK.other)
   })
 })

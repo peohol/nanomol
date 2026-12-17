@@ -9,6 +9,7 @@ import {
   dayCoverage,
   displacedByDuty,
   displacedNote,
+  entriesAt,
   entryAt,
   entryFromPlan,
   entryProblems,
@@ -93,12 +94,16 @@ export function setStatus(state: PlannerState, role: Role, draft: EntryDraft, op
  * (men ikke aktivitetens navn fra en status fra en aktivitet, #891). En
  * vakt som erstatter en status med vaktvalg (Møte, #878), gjelder hele dagen
  * og får statusen i merknaden («Møte 12:00–14:00»).
+ *
+ * `entryId` (#1028): bytt nettopp den registreringen, og la de andre samme
+ * dag stå når de kan stå sammen med den nye. Utelatt: hovedstatusen.
  */
-export function statusChangeDraft(state: PlannerState, cell: Cell, statusId: string): EntryDraft {
-  const old = entryAt(state, cell.personId, cell.date);
-  if (old && displacedByDuty(state, old, statusId)) return { ...cell, statusId, note: displacedNote(state, old) };
+export function statusChangeDraft(state: PlannerState, cell: Cell, statusId: string, entryId?: string): EntryDraft {
+  const old = entryId === undefined ? entryAt(state, cell.personId, cell.date) : state.entries.find((e) => e.id === entryId);
+  const hvilken = entryId !== undefined && old ? { entryId: old.id } : {};
+  if (old && displacedByDuty(state, old, statusId)) return { ...cell, statusId, note: displacedNote(state, old), ...hvilken };
   const note = old?.note && !(old.activity && old.statusId !== statusId) ? old.note : undefined;
-  return { ...cell, statusId, ...(old?.time ? { time: old.time } : {}), ...(note ? { note } : {}) };
+  return { ...cell, statusId, ...(old?.time ? { time: old.time } : {}), ...(note ? { note } : {}), ...hvilken };
 }
 
 /** Ny merknad og/eller nye klokkeslett på en registrering. `time: null` = hele dagen. */
@@ -107,7 +112,8 @@ export function updateDetails(state: PlannerState, role: Role, entryId: string, 
   if (!entry) throw new DomainError('Fant ikke registreringen.');
   const time = details.time === undefined ? entry.time : details.time ?? undefined;
   const note = details.note === undefined ? entry.note : details.note;
-  return setStatus(state, role, { personId: entry.personId, date: entry.date, statusId: entry.statusId, ...(time ? { time } : {}), ...(note ? { note } : {}) }, { today });
+  // Nettopp denne registreringen, også når samme status står flere ganger samme dag (#1028).
+  return setStatus(state, role, { personId: entry.personId, date: entry.date, statusId: entry.statusId, entryId, ...(time ? { time } : {}), ...(note ? { note } : {}) }, { today });
 }
 
 export function removeEntry(state: PlannerState, role: Role, entryId: string, today: IsoDate = todayIn(state.unit.timeZone)): { state: PlannerState; uncovered: CoverageEffect[] } {
@@ -141,7 +147,10 @@ export interface BulkCellResult {
   cell: Cell;
   /** `set`: ny status uten å erstatte noe; `replace`: erstatter en status; `clear`: statusen fjernes; `skipped`: ingen endring. */
   outcome: 'set' | 'replace' | 'clear' | 'skipped';
+  /** Hovedstatusen som erstattes eller fjernes. */
   replaced?: CalendarEntry;
+  /** Alle statusene i cellen som forsvinner (#1028): den som erstattes, og de som ikke kan stå sammen med den nye. */
+  removed?: CalendarEntry[];
   reason?: string;
 }
 
@@ -156,6 +165,10 @@ export interface BulkResult {
  * Samme endring på mange celler, vurdert celle for celle mot tilstanden etter
  * de foregående. En status som ikke kan gis, hoppes over med årsak. En vakt
  * som en annen alt har samme dag, tas ikke over i flervalg.
+ *
+ * Med flere statuser samme dag (#1028): `clear` fjerner alle statusene i
+ * cellen, og `set` legger statusen ved siden av dem den kan stå sammen med og
+ * erstatter de andre (`removed`).
  */
 export function applyToCells(state: PlannerState, role: Role, cells: Cell[], op: BulkOperation, opts: { today?: IsoDate } = {}): BulkResult {
   assertCan(role, 'editCalendar');
@@ -163,21 +176,25 @@ export function applyToCells(state: PlannerState, role: Role, cells: Cell[], op:
   let current = state;
   const results: BulkCellResult[] = [];
   for (const cell of cells) {
-    const old = entryAt(current, cell.personId, cell.date);
+    const alle = entriesAt(current, cell.personId, cell.date);
+    const old = alle[0];
     if (op.type === 'clear') {
       if (!old) {
         results.push({ cell, outcome: 'skipped', reason: 'Ingen status' });
         continue;
       }
-      current = { ...current, entries: current.entries.filter((e) => e.id !== old.id) };
-      results.push({ cell, outcome: 'clear', replaced: old });
+      const ids = new Set(alle.map((e) => e.id));
+      current = { ...current, entries: current.entries.filter((e) => !ids.has(e.id)) };
+      results.push({ cell, outcome: 'clear', replaced: old, removed: alle });
       continue;
     }
-    if (old?.statusId === op.statusId) {
+    if (alle.some((e) => e.statusId === op.statusId)) {
       results.push({ cell, outcome: 'skipped', reason: 'Har allerede statusen' });
       continue;
     }
-    const r = setStatus(current, role, statusChangeDraft(current, cell, op.statusId), { today });
+    // Merknad og klokkeslett følger bare fra statusen som erstattes; ved siden av de andre er den ny (#1028).
+    const erstattes = planSet(current, { ...cell, statusId: op.statusId }, today).replaces;
+    const r = setStatus(current, role, erstattes ? statusChangeDraft(current, cell, op.statusId, erstattes.id) : { ...cell, statusId: op.statusId }, { today });
     if (!r.applied) {
       const holder = r.plan.takesOver ? personById(current, r.plan.takesOver.personId)?.name : undefined;
       const reason = r.plan.violations.map((v) => v.message).join(' ') || `Allerede tildelt ${holder ?? 'en annen'} denne dagen.`;
@@ -185,7 +202,8 @@ export function applyToCells(state: PlannerState, role: Role, cells: Cell[], op:
       continue;
     }
     current = r.state;
-    results.push({ cell, outcome: old ? 'replace' : 'set', ...(old ? { replaced: old } : {}) });
+    const removed = [...(r.plan.replaces ? [r.plan.replaces] : []), ...r.plan.displaces];
+    results.push({ cell, outcome: removed.length ? 'replace' : 'set', ...(removed.length ? { replaced: removed[0], removed } : {}) });
   }
   const appliedCount = results.filter((r) => r.outcome !== 'skipped').length;
   return { state: current, results, appliedCount, uncovered: coverageEffects(state, current, cells.map((c) => c.date), today) };

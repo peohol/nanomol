@@ -163,6 +163,20 @@ export function dutyChoices(rules: Pick<RuleSet, 'statuses' | 'staffing'>, statu
     .map((s) => ({ statusId: s.id, label: label(s.acceptsDuties!) }));
 }
 
+/**
+ * Svaret på vaktvalget som godtar vaktene `dutyIds` medarbeideren alt har samme dag (#1028): en status med
+ * vaktvalg som legges til ved siden av en vakt, sier at vakten er i orden («Ja» eller «Bare vakt 2»), og det
+ * snevreste svaret som godtar dem alle, velges. Uten vaktvalg, uten vakter eller uten et slikt svar: `statusId`.
+ */
+export function answerAccepting(rules: Pick<RuleSet, 'statuses' | 'staffing'>, statusId: string, dutyIds: readonly string[]): string {
+  if (!dutyIds.length) return statusId;
+  const choices = dutyChoices(rules, statusId);
+  if (!choices) return statusId;
+  const accepts = (id: string) => rules.statuses.find((s) => s.id === id)?.acceptsDuties ?? [];
+  const fits = choices.filter((c) => dutyIds.every((d) => accepts(c.statusId).includes(d)));
+  return fits.at(-1)?.statusId ?? statusId;
+}
+
 /** Mandag–fredag, ikke norske helligdager (piloten). */
 export const DEFAULT_WORK_CALENDAR: WorkCalendar = {
   weekdays: [true, true, true, true, true, false, false],

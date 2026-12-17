@@ -25,12 +25,14 @@ import {
 } from '@delt/personal/commands'
 import { setEntryLocked } from '@delt/personal/allocation/proposal'
 import { analyzeDrop, commitDrop, describeMove } from '@delt/personal/move'
-import { dutyChoices, statusFamily } from '@delt/personal/catalog'
+import { answerAccepting, dutyChoices, isListedStatus, staffingKind, statusFamily } from '@delt/personal/catalog'
+import { combinesWithAll } from '@delt/personal/kombinasjoner'
 import { formatTime, isValidRange, parseTime } from '@delt/personal/dates'
 import { can } from '@delt/personal/permissions'
 import { checkNote, NOTE_MAX_LENGTH } from '@delt/personal/privacy'
 import {
   allowsAdministrativeExemption,
+  entriesAt,
   entryAt,
   entryProblems,
   personAt,
@@ -45,7 +47,7 @@ import {
   type Violation,
 } from '@delt/personal/rules'
 import { kanGjentas, type Serieendring, type Serieinnhold } from '@delt/personal/statusserier'
-import type { CalendarEntry, IsoDate, Person, PlannerState, StatusDefinition, TimeRange } from '@delt/personal/types'
+import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefinition, TimeRange } from '@delt/personal/types'
 import { useAktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import { useKalender } from './Kalenderdata'
@@ -64,6 +66,26 @@ const brudd = (v: readonly Violation[]): string => v.map((x) => x.message).join(
 
 /** «Kari Nordmann, 24. nov.», til endringenes navn i angrelisten. */
 const hvorFor = (navn: string | undefined, dag: IsoDate) => `${navn ?? ''}, ${dato.dagMnd(dag)}`
+
+/**
+ * Registreringen en endring ga i cellen (#1028): den som er ny eller endret etter, eller `undefined`. Et statusbytte
+ * gir en ny registrering; samme status med ny merknad eller tid beholder ID-en.
+ */
+export function nyRegistrering(for_: PlannerState, etter: PlannerState, cell: Cell): CalendarEntry | undefined {
+  const gamle = new Map(for_.entries.map((e) => [e.id, e]))
+  return etter.entries.find((e) => e.personId === cell.personId && e.date === cell.date && gamle.get(e.id) !== e)
+}
+
+/** Er statusen en vakt (bemannet, ikke en lettere oppgave som Referent) etter regelsettet? */
+const erVakt = (rules: RuleSet, statusId: string) => rules.staffing.some((r) => r.statusId === statusId && staffingKind(r) === 'duty')
+
+/** Registreringen i boblen: den valgte (`oppforing`), eller hovedstatusen; `LEGG_TIL` er en ny ved siden av de andre. */
+export const LEGG_TIL = 'legg-til'
+export function valgtRegistrering(state: PlannerState, personId: string, dag: IsoDate, oppforing: string | undefined): CalendarEntry | undefined {
+  if (oppforing === LEGG_TIL) return undefined
+  const liste = entriesAt(state, personId, dag)
+  return (oppforing && liste.find((e) => e.id === oppforing)) || liste[0]
+}
 
 /**
  * Lagringen alle redigeringene deler: kontroll av hele overgangen, `commit`,
@@ -132,10 +154,11 @@ export function useCelleendring() {
   const endre = (entry: CalendarEntry, e: Serieendring, navn: string, valg?: Lagrevalg): string | null =>
     kjor(() => {
       const statusId = e.status ?? entry.statusId
-      const grunn = statusChangeDraft(state, { personId: entry.personId, date: entry.date }, statusId)
+      // Nettopp denne registreringen; de andre samme dag står (#1028).
+      const grunn = statusChangeDraft(state, { personId: entry.personId, date: entry.date }, statusId, entry.id)
       const time = e.tid === undefined ? grunn.time : (e.tid ?? undefined)
       const note = e.merknad === undefined ? grunn.note : (e.merknad ?? undefined)
-      const r = setStatus(state, rett.domeneRolle, { personId: entry.personId, date: entry.date, statusId, ...(time ? { time } : {}), ...(note ? { note } : {}) }, { today })
+      const r = setStatus(state, rett.domeneRolle, { personId: entry.personId, date: entry.date, statusId, entryId: entry.id, ...(time ? { time } : {}), ...(note ? { note } : {}) }, { today })
       if (r.plan.violations.length) return brudd(r.plan.violations)
       if (r.plan.takesOver) return 'Statusen er allerede tildelt en annen.'
       const statuser = statusIndex(rulesForDate(state, entry.date, today))
@@ -151,7 +174,9 @@ export function useCelleendring() {
       const r = setStatus(state, rett.domeneRolle, { personId, date, statusId: innhold.status, ...(innhold.tid ? { time: innhold.tid } : {}), ...(innhold.merknad ? { note: innhold.merknad } : {}) }, { today })
       if (r.plan.violations.length) return brudd(r.plan.violations)
       if (r.plan.takesOver) return 'Statusen er allerede tildelt en annen.'
-      const entries = r.state.entries.map((x) => (x.personId === personId && x.date === date ? { ...x, series: serie } : x))
+      // Bare registreringen endringen ga, knyttes; de andre samme dag står (#1028).
+      const ny = nyRegistrering(state, r.state, { personId, date })
+      const entries = r.state.entries.map((x) => (x.id === ny?.id ? { ...x, series: serie } : x))
       return lagre(`${navn} for ${hvorFor(personById(state, personId)?.name, date)}`, { ...r, state: { ...r.state, entries } }, state, { knytt: true })
     })
   /**
@@ -186,6 +211,17 @@ export interface Statusvalggruppe {
   items: Statusvalg[]
 }
 
+/** Et bytte som tar bort andre statuser samme dag fordi de ikke kan stå sammen med den nye (#1028). */
+export interface Fortrengning {
+  status: StatusDefinition
+  /** Statusen som byttes (den valgte registreringen), hvis noen. */
+  erstatter?: StatusDefinition
+  /** De andre registreringene som fjernes. */
+  fjernes: { entry: CalendarEntry; status: StatusDefinition }[]
+  bekreft: () => void
+  avbryt: () => void
+}
+
 /** Vakten er tildelt en annen samme dag: spørsmålet, og hva overtakelsen fører med seg (A-OVT-01). */
 export interface Overtakelse {
   status: StatusDefinition
@@ -210,7 +246,7 @@ export function rollehindring(s: Pick<StatusDefinition, 'id' | 'active' | 'name'
   return !rett.planlegger && rett.vakttyper.has(s.id) ? `${s.name} fordeles av vaktplanansvarlig.` : null
 }
 
-export function useStatusredigering(personId: string, dag: IsoDate) {
+export function useStatusredigering(personId: string, dag: IsoDate, oppforing?: string) {
   const { state, role, today } = useKalender()
   const { rett, lagre, kjor, fjern: fjernEntry } = useLagring()
   const serie = useSerieredigering()
@@ -218,42 +254,64 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
   const person: Person | undefined = personAt(state, personId, dag, today) ?? personById(state, personId)
   const rules = rulesForDate(state, dag, today)
   const statuses = statusIndex(rules)
-  const entry = entryAt(state, personId, dag)
+  // Registreringen boblen gjelder (#1028): den valgte, ellers hovedstatusen; «+ Legg til status» gir en ny ved siden av.
+  const [valgtId, settValgtId] = useState(oppforing)
+  const alle = entriesAt(state, personId, dag)
+  const entry = valgtRegistrering(state, personId, dag, valgtId)
+  const leggTil = !entry && alle.length > 0
   const valgt = entry ? statusdef(state, rules, entry.statusId) : undefined
   // Et svar på vaktvalget velges med statusen det er en variant av (Møte, #878).
   const familie = entry ? statusFamily(rules, entry.statusId) : undefined
   const cell: Cell = { personId, date: dag }
   const hvor = hvorFor(person?.name, dag)
-  /** Hvorfor cellen ikke kan endres her (en annens, tidligere dag, egen vakt), eller `null`. */
-  const sperre = rett.sperre(personId, dag)
+  /**
+   * Hvorfor cellen ikke kan endres her (en annens, tidligere dag, egen vakt), eller `null`; med flere statuser
+   * samme dag også hvorfor den valgte registreringen ikke kan det (en vakt ved siden av andre statuser, #1028).
+   */
+  const sperre = rett.sperre(personId, dag) ?? (entry ? rett.sperreRegistrering(entry) : null)
   const kanRedigere = !sperre
   const [melding, settMelding] = useState<string | null>(null)
   const [overtar, settOvertar] = useState<string | null>(null)
+  /** Et bytte som fjerner andre statuser samme dag, til det er bekreftet (#1028). */
+  const [fortrenger, settFortrenger] = useState<string | null>(null)
 
   const navnPaa = (id: string) => personById(state, id)?.name ?? 'en annen'
+  /** Utkastet for statusen: et bytte av den valgte registreringen, eller en ny ved siden av de andre. */
+  // En ny status med vaktvalg ved siden av en vakt godtar vakten (Møte, «Ja», #1028).
+  const utkast = (statusId: string) =>
+    entry ? statusChangeDraft(state, cell, statusId, entry.id) : { ...cell, statusId: answerAccepting(rules, statusId, alle.map((e) => e.statusId).filter((id) => erVakt(rules, id))) }
   /** Hvorfor statusen ikke kan velges, uten å endre noe. */
   const hindring = (s: StatusDefinition, plan?: SetPlan): string | null => {
     if (entry?.statusId === s.id) return null
     const r = rollehindring(s, rett)
     if (r) return r
-    const p = plan ?? planSet(state, statusChangeDraft(state, cell, s.id), today)
+    const p = plan ?? planSet(state, utkast(s.id), today)
     if (p.violations.length) return brudd(p.violations)
     // Overtakelse er planleggernes (A-OVT, K-TIL-6).
     if (p.takesOver && !rett.planlegger) return `Allerede tildelt ${navnPaa(p.takesOver.personId)}.`
-    return null
+    // En kollega kan ikke fortrenge sin egen vakt med et bytte (#1028).
+    const vakt = p.displaces.map((e) => rett.sperreRegistrering(e)).find(Boolean)
+    return vakt ?? null
   }
 
+  /** Statusene som kan legges til ved siden av dem dagen har (#1028): de som kan stå sammen med alle. */
+  const kanLeggesTil = (s: StatusDefinition) => combinesWithAll(rules, alle.map((e) => e.statusId), s.id)
+  const velgbar = (s: StatusDefinition) => s.active && (rett.planlegger || !rett.vakttyper.has(s.id))
+  /** Kan en status legges til ved siden av dem dagen har (#1028)? Aldri uten kombinasjoner i oppsettet. */
+  const kanLeggeTil = alle.length > 0 && !rett.sperre(personId, dag) && rules.statuses.some((s) => velgbar(s) && isListedStatus(s) && kanLeggesTil(s))
+
   // Utgåtte statuser kan ikke velges (A-STA-11), og vaktene vises ikke for kolleger; den valgte står alltid, så den kan fjernes.
+  // «+ Legg til status» viser bare statusene som kan stå sammen med dem dagen har (#1028).
   const grupper: Statusvalggruppe[] = useMemo(
     () =>
       statusgrupper(
         rules,
-        rules.statuses.filter((s) => s.id === familie || (s.active && (rett.planlegger || !rett.vakttyper.has(s.id)))),
+        rules.statuses.filter((s) => s.id === familie || (velgbar(s) && (!leggTil || kanLeggesTil(s)))),
       ).map((g) => ({
         ...g,
         items: g.items.map((status) => ({ status, valgt: status.id === familie, hindring: kanRedigere && status.id !== familie ? hindring(status) : kanRedigere ? null : sperre })),
       })),
-    [state, rules, entry, rett, kanRedigere, sperre], // eslint-disable-line react-hooks/exhaustive-deps
+    [state, rules, entry, leggTil, rett, kanRedigere, sperre], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   /**
@@ -293,7 +351,7 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     }
     settMelding(
       kjor(() => {
-        const draft = statusChangeDraft(state, cell, s.id)
+        const draft = utkast(s.id)
         const r = setStatus(state, rett.domeneRolle, draft, { today })
         const h = hindring(s, r.plan)
         if (h) return `${s.name} kan ikke velges: ${h}`
@@ -301,17 +359,44 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
           settOvertar(s.id)
           return null
         }
+        // Et bytte som tar bort andre statuser samme dag, venter på et uttrykkelig ja (#1028).
+        if (r.plan.displaces.length && fortrenger !== s.id) {
+          settFortrenger(s.id)
+          return null
+        }
+        settFortrenger(null)
         const svaret = svar ? dutyChoices(rules, s.id)?.find((c) => c.statusId === s.id)?.label : undefined
-        return lagre(svaret ? `${s.name}, kan ha vakt: ${svaret}, for ${hvor}` : valgt ? `${valgt.name} byttet til ${s.name} for ${hvor}` : `${s.name} for ${hvor}`, r)
+        const tekst = lagre(svaret ? `${s.name}, kan ha vakt: ${svaret}, for ${hvor}` : valgt ? `${valgt.name} byttet til ${s.name} for ${hvor}` : `${s.name} for ${hvor}`, r)
+        // Boblen følger registreringen endringen ga (et bytte gir en ny, #1028).
+        if (!tekst) settValgtId(nyRegistrering(state, r.state, cell)?.id)
+        return tekst
       }),
     )
+  }
+
+  // Bekreftelsen av et bytte som fjerner andre statuser samme dag (#1028), regnet ut på nytt fra tilstanden nå.
+  let fortrengning: Fortrengning | null = null
+  const fortrengerStatus = fortrenger ? statuses.get(fortrenger) : undefined
+  if (fortrengerStatus) {
+    const plan = planSet(state, utkast(fortrengerStatus.id), today)
+    if (plan.displaces.length && !plan.violations.length)
+      fortrengning = {
+        status: fortrengerStatus,
+        ...(valgt ? { erstatter: valgt } : {}),
+        fjernes: plan.displaces.flatMap((e) => {
+          const def = statusdef(state, rules, e.statusId)
+          return def ? [{ entry: e, status: def }] : []
+        }),
+        avbryt: () => settFortrenger(null),
+        bekreft: () => velg(fortrengerStatus),
+      }
   }
 
   // Overtakelsen regnes ut på nytt fra tilstanden slik den er nå, så sanntid og angre ikke gir et utdatert valg.
   let overtakelse: Overtakelse | null = null
   const overtattStatus = overtar ? statuses.get(overtar) : undefined
   if (overtattStatus && rett.planlegger) {
-    const draft = statusChangeDraft(state, cell, overtattStatus.id)
+    const draft = utkast(overtattStatus.id)
     const plan = planSet(state, draft, today)
     if (plan.takesOver && !plan.violations.length) {
       const fra = navnPaa(plan.takesOver.personId)
@@ -351,8 +436,25 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     /** Hvorfor registreringen er ugyldig nå (f.eks. etter endret kvalifikasjon). */
     problemer: entry ? entryProblems(state, entry, today) : [],
     overtakelse,
+    /** Et bytte som tar bort andre statuser samme dag, til det er bekreftet eller avbrutt (#1028). */
+    fortrengning,
     velg,
     fjern,
+    /** Alle registreringene dagen har, den viktigste først (#1028). */
+    alle,
+    /** «+ Legg til status» er valgt: statusvalgene gir en ny registrering ved siden av de andre (#1028). */
+    leggTil,
+    /** Kan en status legges til ved siden av dem dagen har? Aldri uten kombinasjoner i oppsettet (#1028). */
+    kanLeggeTil,
+    /** Registreringen brukeren har valgt i boblen (#1028), eller `undefined` (hovedstatusen). */
+    valgtId,
+    /** Velg registreringen boblen gjelder, eller `LEGG_TIL` (#1028). */
+    velgRegistrering: (id: string) => {
+      settMelding(null)
+      settOvertar(null)
+      settFortrenger(null)
+      settValgtId(id)
+    },
     /** Administrativt vaktfritak: bare med myndighet, og bare der statusen tillater det (A-FRI-02). */
     kanGiFritak,
     /** Låsen: fordelingen endrer aldri en låst tildeling (A-PUB-04). */
@@ -392,11 +494,13 @@ const tilFelt = (m: number | undefined) => (m === undefined ? '' : formatTime(m)
  * endret: en Angre mens boblen er åpen blir derfor ikke omgjort når den lukkes.
  * Merknaden kontrolleres med `checkNote`, og et ugyldig tidsrom lagres ikke.
  */
-export function useDetaljer(personId: string, dag: IsoDate, hvor: string) {
+export function useDetaljer(personId: string, dag: IsoDate, hvor: string, oppforing?: string) {
   const { state, today } = useKalender()
   const { rett, lagre, kjor } = useLagring()
   const serie = useSerieredigering()
-  const entry = entryAt(state, personId, dag)
+  /** Registreringen feltene gjelder (#1028): nettopp den, ellers hovedstatusen. */
+  const finn = (s: PlannerState) => (oppforing ? s.entries.find((e) => e.id === oppforing) : entryAt(s, personId, dag))
+  const entry = finn(state)
   const [merknad, settMerknadRaa] = useState(entry?.note ?? '')
   const [heleDagen, settHeleDagenRaa] = useState(!entry?.time)
   const [tid, settTidRaa] = useState({ fra: tilFelt(entry?.time?.start), til: tilFelt(entry?.time?.end) })
@@ -448,11 +552,11 @@ export function useDetaljer(personId: string, dag: IsoDate, hvor: string) {
   live.current = { state, heleDagen }
   /** Husker hva utkastet bygger på, første gang et felt endres. */
   const pabegynt = () => {
-    const e = entryAt(live.current.state, personId, dag)
+    const e = finn(live.current.state)
     if (!grunnlag.current && e) grunnlag.current = { state: live.current.state, entry: e }
   }
   const lagreEndret = (hel = live.current.heleDagen) => {
-    const naa = entryAt(live.current.state, personId, dag)
+    const naa = finn(live.current.state)
     if (!naa) return
     // Uten grunnlag (et felt som står igjen etter en lagring): det som vises nå, der bare egne endringer er nyere.
     const g = grunnlag.current ?? { state: live.current.state, entry: naa }
@@ -466,7 +570,7 @@ export function useDetaljer(personId: string, dag: IsoDate, hvor: string) {
       (skitten.current.tid && (naa.time?.start !== for_.time?.start || naa.time?.end !== for_.time?.end))
     /** Feltene viser det som står i cellen nå. */
     const visLagret = () => {
-      const e = entryAt(live.current.state, personId, dag)
+      const e = finn(live.current.state)
       settMerknadRaa(e?.note ?? '')
       settHeleDagenRaa(!e?.time)
       settTidRaa({ fra: tilFelt(e?.time?.start), til: tilFelt(e?.time?.end) })
@@ -590,8 +694,8 @@ export function useFlervalg(valgte: readonly Cell[]) {
     }
     // Celler der ingenting skulle endres (ingen status å fjerne, har allerede statusen), står ikke som hoppet over.
     const uendret = (c: Cell) => {
-      const e = entryAt(state, c.personId, c.date)
-      return op.type === 'clear' ? !e : e?.statusId === op.statusId
+      const alle = entriesAt(state, c.personId, c.date)
+      return op.type === 'clear' ? !alle.length : alle.some((e) => e.statusId === op.statusId)
     }
     const avvist = resultat.results.filter((r) => r.outcome === 'skipped' && !uendret(r.cell)).map((r) => ({ cell: r.cell, reason: r.reason ?? '' }))
     const antall = resultat.appliedCount

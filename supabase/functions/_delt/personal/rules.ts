@@ -258,6 +258,15 @@ export function entryAt(state: CellState, personId: string, date: IsoDate): Cale
   return entriesAt(state, personId, date)[0];
 }
 
+/**
+ * Registreringen slik den står nå (#1028): samme ID, ellers samme status samme dag (et bytte gir ny ID), ellers den
+ * eneste registreringen den dagen. `undefined` når den er borte.
+ */
+export function currentEntry(state: CellState, entry: Pick<CalendarEntry, 'id' | 'personId' | 'date' | 'statusId'>): CalendarEntry | undefined {
+  const list = cellIndex(state.entries).get(cellKey(entry.personId, entry.date)) ?? [];
+  return list.find((e) => e.id === entry.id) ?? list.find((e) => e.statusId === entry.statusId) ?? (list.length === 1 ? list[0] : undefined);
+}
+
 const personIndexCache = new WeakMap<Person[], Map<string, Person>>();
 export function personById(state: PlannerState, id: string): Person | undefined {
   let idx = personIndexCache.get(state.people);

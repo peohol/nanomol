@@ -34,7 +34,7 @@ import { Kalenderramme } from './Kalenderramme'
 import { useKalenderEscape } from './escape'
 import { useOmradetrykk } from './omradetrykk'
 import { usePanoreringsmodus } from './panorering'
-import { useLagring } from './redigering'
+import { useLagring, valgtRegistrering } from './redigering'
 import { useRett } from './rett'
 import { Statusboble } from './Statusboble'
 import { Dagvisning } from './visninger/Dagvisning'
@@ -87,6 +87,8 @@ interface Apen {
   personId?: string
   dato: IsoDate
   anker: HTMLElement | null
+  /** Registreringen som ble trykket, når dagen har flere (#1028). */
+  oppforing?: string
 }
 
 /**
@@ -279,14 +281,17 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
       // En annens celle for en kollega: bare en registrering åpnes, til lesing, og ikke i flervalg; et område med
       // Shift+klikk dit velger bare de egne cellene i det (P7c).
       const omradeHit = flervalg && !!mod?.omrade && !!sist.current
+      // Registreringen som ble trykket i en celle med flere statuser (#1028), ellers hovedstatusen.
+      const trykket = personId ? valgtRegistrering(state, personId, dag, mod?.oppforing) : undefined
+      const oppforing = trykket && mod?.oppforing ? { oppforing: trykket.id } : {}
       if (personId && bareLese(personId) && !omradeHit) {
-        if (!flervalg && !mod?.velg && entryAt(state, personId, dag)) settApen({ personId, dato: dag, anker })
+        if (!flervalg && !mod?.velg && trykket) settApen({ personId, dato: dag, anker, ...oppforing })
         return
       }
       if (!personId || !(flervalg || (mod?.velg && kanVelge))) {
-        const apne = () => settApen({ personId, dato: dag, anker })
+        const apne = () => settApen({ personId, dato: dag, anker, ...oppforing })
         // En status fra en aktivitet overstyres bare etter et ja (#828).
-        const entry = personId ? entryAt(state, personId, dag) : undefined
+        const entry = trykket
         if (entry && !rett.sperre(entry.personId, dag) && aktivitetsstatus.overstyre(entry, apne)) return
         apne()
         return
@@ -513,6 +518,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
             folk={synlige}
             forlop={forlop}
             vises={vises}
+            oppforing={apen.oppforing}
             onLukk={() => settApen(null)}
             // I dagsvisningen er dagen alt åpen, og i måneden åpner datotallet den (P7c).
             onAapneDag={visning === 'uke' || visning === 'tidslinje' ? () => (settApen(null), til('dag', apen.dato)) : undefined}

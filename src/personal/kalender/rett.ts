@@ -9,9 +9,9 @@
  * en gang til (`editOwnStatus`).
  */
 import { useMemo } from 'react'
-import { allocatedStatusIds, ownChangeBlocker, ownDayBlocker } from '@delt/personal/own'
+import { allocatedStatusIds, ownChangeBlocker, ownDayBlocker, ownEntryBlocker } from '@delt/personal/own'
 import { can } from '@delt/personal/permissions'
-import type { IsoDate, PlannerState, Role } from '@delt/personal/types'
+import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
 import { useKalender } from './Kalenderdata'
 
 export interface Rett {
@@ -31,6 +31,8 @@ export interface Rett {
   bareLese: (personId: string) => boolean
   /** Hvorfor cellen ikke kan endres her, eller `null`. */
   sperre: (personId: string, dag: IsoDate) => string | null
+  /** Hvorfor registreringen ikke kan endres eller fjernes her (en vakt ved siden av andre statuser, #1028), eller `null`. */
+  sperreRegistrering: (entry: CalendarEntry) => string | null
   /** Hvorfor en ferdig beregnet endring ikke kan lagres, eller `null`. */
   sperreFor: (etter: PlannerState) => string | null
 }
@@ -48,6 +50,7 @@ export function useRett(): Rett {
       vakttyper: allocatedStatusIds(state.rules),
       bareLese: (personId) => !planlegger && (!egne || personId !== meg),
       sperre: (personId, dag) => (planlegger ? null : ownDayBlocker(state, meg, personId, dag, today)),
+      sperreRegistrering: (entry) => (planlegger ? null : ownEntryBlocker(state, meg, entry, today)),
       sperreFor: (etter) => (planlegger ? null : ownChangeBlocker(state, etter, meg, today)),
     }
   }, [state, role, today, meg])

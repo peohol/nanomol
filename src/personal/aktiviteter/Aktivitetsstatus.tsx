@@ -16,7 +16,7 @@
  */
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
-import { entryAt, rulesForDate } from '@delt/personal/rules'
+import { currentEntry, rulesForDate } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
@@ -119,7 +119,7 @@ function Tilbyder({ children }: { children: ReactNode }) {
         const status = f?.status ? def(e.date, f.status) : undefined
         if (!f || !status) return false
         const ja = () => {
-          const naa = entryAt(siste.current.state, e.personId, e.date)
+          const naa = currentEntry(siste.current.state, e)
           if (!naa || naa.activity) return
           const feil = siste.current.fjern(naa)
           if (feil) notify(feil, 'error')

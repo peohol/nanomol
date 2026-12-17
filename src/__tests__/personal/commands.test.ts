@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import './hjelp';
 import { added, d, makeState, newStatus } from './fixtures';
-import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog';
+import { defaultRuleSet, STATUS_IDS as S, withCombinations } from '@delt/personal/catalog';
 import {
   applyToCells,
   commitRules,
@@ -16,7 +16,7 @@ import {
   upsertPerson,
   validateRules,
 } from '@delt/personal/commands';
-import { dayCoverage, entryAt, invalidEntries } from '@delt/personal/rules';
+import { dayCoverage, entriesAt, entryAt, invalidEntries } from '@delt/personal/rules';
 import type { PlannerState, RuleSet } from '@delt/personal/types';
 
 /** Syntetiske data (oppdiktede navn). */
@@ -262,5 +262,41 @@ describe('medarbeidere', () => {
     const problems = invalidEntries(next, WED, WED);
     expect(problems).toHaveLength(1);
     expect(problems[0]!.problems.map((p) => p.code)).toContain('notQualified');
+  });
+});
+
+describe('flervalg med flere statuser samme dag (#1028)', () => {
+  const kombinert = (): PlannerState => {
+    const s = makeState();
+    return { ...s, rules: withCombinations(s.rules) };
+  };
+  const dagens = (s: PlannerState, personId: string) => entriesAt(s, personId, TUE).map((e) => e.statusId);
+
+  it('setter statusen ved siden av dem den kan stå sammen med, og erstatter resten med merknaden fra den som erstattes', () => {
+    let s = added(kombinert(), d('f1', TUE, S.homeOffice, { note: 'Hjemme' }));
+    s = added(s, d('f3', TUE, S.vacation, { note: 'Fri' }));
+    const r = applyToCells(s, 'planner', [{ personId: 'f1', date: TUE }, { personId: 'f3', date: TUE }], { type: 'set', statusId: S.meeting }, { today: TUE });
+    expect(r.results.map((x) => x.outcome)).toEqual(['set', 'replace']);
+    expect(dagens(r.state, 'f1')).toEqual([S.homeOffice, S.meeting]);
+    expect(entriesAt(r.state, 'f1', TUE).find((e) => e.statusId === S.meeting)?.note).toBeUndefined();
+    expect(dagens(r.state, 'f3')).toEqual([S.meeting]);
+    expect(r.results[1]!.removed?.map((e) => e.statusId)).toEqual([S.vacation]);
+  });
+
+  it('fjerner alle statusene i en valgt celle, og hopper over en celle som alt har statusen', () => {
+    let s = added(kombinert(), d('f1', TUE, S.homeOffice));
+    s = added(s, d('f1', TUE, S.meeting));
+    expect(applyToCells(s, 'planner', [{ personId: 'f1', date: TUE }], { type: 'set', statusId: S.meeting }, { today: TUE }).results[0]!.outcome).toBe('skipped');
+    const r = applyToCells(s, 'planner', [{ personId: 'f1', date: TUE }], { type: 'clear' }, { today: TUE });
+    expect(r.results[0]!.removed?.map((e) => e.statusId)).toEqual([S.homeOffice, S.meeting]);
+    expect(dagens(r.state, 'f1')).toEqual([]);
+  });
+
+  it('en merknad på én av to like statuser samme dag endrer bare den', () => {
+    let s = added(kombinert(), d('f1', TUE, S.meeting, { note: 'Rom 1' }));
+    s = added(s, d('f1', TUE, S.meeting, { note: 'Rom 2' }));
+    const rom2 = s.entries.find((e) => e.note === 'Rom 2')!;
+    const r = updateDetails(s, 'planner', rom2.id, { note: 'Rom 3' }, TUE);
+    expect(entriesAt(r.state, 'f1', TUE).map((e) => e.note).sort()).toEqual(['Rom 1', 'Rom 3']);
   });
 });

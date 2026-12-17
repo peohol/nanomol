@@ -2,7 +2,8 @@ import { assertInvariants, DomainError } from './commands.ts';
 import { formatDateNo, todayIn } from './dates.ts';
 import { assertCan } from './permissions.ts';
 import { dayKind } from './people.ts';
-import { atDate, coverageEffects, dayCoverage, displacedByDuty, displacedNote, entriesByDate, entryAt, personById, planSet, requiredCount, rulesForDate, statusIndex, type Cell, type CoverageEffect, type EntryDraft, type SetPlan } from './rules.ts';
+import { canCombine } from './kombinasjoner.ts';
+import { atDate, coverageEffects, dayCoverage, displacedByDuty, displacedNote, entriesAt, entriesByDate, entryAt, personById, planSet, requiredCount, rulesForDate, statusIndex, type Cell, type CoverageEffect, type EntryDraft, type SetPlan } from './rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role } from './types.ts';
 
 /**
@@ -27,6 +28,11 @@ import type { CalendarEntry, IsoDate, PlannerState, Role } from './types.ts';
  * I månedsvisningen flyttes personen med statusen til en ny dato
  * (`analyzeDateMove`). Er vakttypen alt fullt bemannet av andre den dagen,
  * tilbys bare de uttrykkelige valgene «Bytt vaktdager» og «Overta vakten».
+ *
+ * Med flere statuser samme dag (#1028) gjelder alt dette bare statusene i
+ * målcellen som ikke kan stå sammen med den flyttede: kan den stå sammen med
+ * alle, legges den ved siden av dem, og ingen av dem berøres. Et bytte
+ * tilbys bare når én status står i veien.
  *
  * Merknad, klokkeslett og lås følger statusen, men ikke et administrativt
  * vaktfritak. Hver plassering vurderes av den vanlige regelmotoren
@@ -90,9 +96,25 @@ function draftAt(entry: CalendarEntry, to: Cell): EntryDraft {
   return { ...to, statusId: entry.statusId, ...(entry.time ? { time: entry.time } : {}), ...(entry.note ? { note: entry.note } : {}) };
 }
 
-/** Hvorfor planen ikke kan brukes i en flytting, eller tom liste. En vakt tas aldri over fra en tredje person. */
+/**
+ * Statusene i cellen som ikke kan stå sammen med `statusId` (#1028), den viktigste først, unntatt `except`. Uten
+ * kombinasjoner i katalogen: den som står der.
+ */
+function conflictsAt(state: PlannerState, cell: Cell, statusId: string, today: IsoDate, except: ReadonlySet<string>): CalendarEntry[] {
+  const rules = atDate(state, cell.date, today).rules;
+  return entriesAt(state, cell.personId, cell.date).filter((e) => !except.has(e.id) && !canCombine(rules, e.statusId, statusId));
+}
+
+/**
+ * Hvorfor planen ikke kan brukes i en flytting, eller tom liste. En vakt tas aldri over fra en tredje person, og
+ * en status som ikke er med i flyttingen, fjernes aldri lydløst (#1028).
+ */
 function planReasons(state: PlannerState, plan: SetPlan, today: IsoDate): string[] {
   const reasons = plan.violations.map((v) => v.message);
+  const statuses = statusIndex(rulesForDate(state, plan.draft.date, today));
+  for (const e of [...(plan.replaces ? [plan.replaces] : []), ...plan.displaces]) {
+    reasons.push(`${statuses.get(plan.draft.statusId)?.name ?? 'Statusen'} kan ikke stå sammen med ${(statuses.get(e.statusId)?.name ?? 'en annen status').toLowerCase()} ${formatDateNo(plan.draft.date)}.`);
+  }
   if (plan.takesOver) {
     const name = statusIndex(rulesForDate(state, plan.draft.date, today)).get(plan.draft.statusId)?.name ?? 'Vakten';
     reasons.push(`${name} er alt tildelt ${personById(state, plan.takesOver.personId)?.name ?? 'en annen'} ${formatDateNo(plan.draft.date)}.`);
@@ -143,8 +165,11 @@ export function analyzeMove(state: PlannerState, role: Role, entryId: string, to
   if (!personById(state, to.personId)) return { ...base, reasons: ['Ukjent medarbeider.'] };
   if (entry.personId === to.personId && entry.date === to.date) return { ...base, outcome: 'same' };
   const origin: Cell = { personId: entry.personId, date: entry.date };
-  const blocker = entryAt(state, to.personId, to.date);
-  if (blocker && (blocker.date === entry.date || blocker.personId === entry.personId) && identicalEntries(blocker, entry)) return { ...base, outcome: 'same', blocker };
+  const identical = entriesAt(state, to.personId, to.date).find((b) => b.id !== entry.id && (b.date === entry.date || b.personId === entry.personId) && identicalEntries(b, entry));
+  if (identical) return { ...base, outcome: 'same', blocker: identical };
+  // Statusene i målcellen som står i veien; de andre står (#1028).
+  const conflicts = conflictsAt(state, to, entry.statusId, today, new Set([entry.id]));
+  const blocker = conflicts[0];
 
   if (!blocker) {
     const reasons = planReasons(state, planSet(state, draftAt(entry, to), today, new Set([entry.id])), today);
@@ -152,13 +177,14 @@ export function analyzeMove(state: PlannerState, role: Role, entryId: string, to
     return { ...base, outcome: 'ok', options: [result(state, 'move', [entry], [moved(state, entry, to, today)], { removed: [], swapped: [] }, today)] };
   }
 
-  const both = new Set([entry.id, blocker.id]);
+  const both = new Set([entry.id, ...conflicts.map((e) => e.id)]);
   const there = planReasons(state, planSet(state, draftAt(entry, to), today, both), today);
   if (there.length) return { ...base, blocker, reasons: there };
   const options: MoveOption[] = [];
-  const back = planReasons(state, planSet(state, draftAt(blocker, origin), today, both), today);
+  // Et bytte bare når én status står i veien: flere kan ikke flyttes til én plass.
+  const back = conflicts.length === 1 ? planReasons(state, planSet(state, draftAt(blocker, origin), today, both), today) : ['Flere statuser står i veien.'];
   if (!back.length) options.push(result(state, 'swap', [entry, blocker], [moved(state, entry, to, today), moved(state, blocker, origin, today)], { removed: [], swapped: [blocker] }, today));
-  options.push(result(state, 'replace', [entry, blocker], [moved(state, entry, to, today, blocker)], { removed: [blocker], swapped: [] }, today));
+  options.push(result(state, 'replace', [entry, ...conflicts], [moved(state, entry, to, today, blocker)], { removed: conflicts, swapped: [] }, today));
   return { ...base, outcome: 'conflict', blocker, reasons: back.length ? [`Kan ikke byttes: ${back.join(' ')}`] : [], options };
 }
 
@@ -258,28 +284,31 @@ export function analyzeDateMove(state: PlannerState, role: Role, entryId: string
   const counterparts = plain.outcome === 'same' ? [] : fullCounterparts(state, entry, toDate, today).filter((e) => counterpartPersonId === undefined || e.personId === counterpartPersonId);
   if (!counterparts.length) return { ...plain, counterparts };
 
-  const ownThere = entryAt(state, entry.personId, toDate);
+  // Personens egne statuser på måldatoen som står i veien, og motpartens på kildedatoen (#1028).
+  const ownConflicts = conflictsAt(state, to, entry.statusId, today, new Set([entry.id]));
+  const ownThere = ownConflicts[0];
   const options: MoveOption[] = [];
   const reasons: string[] = [];
   for (const other of counterparts) {
-    const otherThere = entryAt(state, other.personId, entry.date);
-    const involved = new Set([entry.id, other.id, ...(ownThere ? [ownThere.id] : [])]);
+    const back: Cell = { personId: other.personId, date: entry.date };
+    const otherConflicts = conflictsAt(state, back, other.statusId, today, new Set([entry.id, other.id]));
+    const otherThere = otherConflicts[0];
+    const involved = new Set([entry.id, other.id, ...ownConflicts.map((e) => e.id)]);
     const here = planReasons(state, planSet(state, draftAt(entry, to), today, involved), today);
     if (here.length) {
       reasons.push(...here);
       continue;
     }
-    const removedHere = ownThere ? [ownThere] : [];
+    const removedHere = ownConflicts;
     options.push(result(state, 'takeOver', [entry, other, ...removedHere], [moved(state, entry, to, today, ownThere)], { removed: [other, ...removedHere], swapped: [], counterpart: other }, today));
 
-    const back: Cell = { personId: other.personId, date: entry.date };
-    const swapIgnore = new Set([...involved, ...(otherThere ? [otherThere.id] : [])]);
+    const swapIgnore = new Set([...involved, ...otherConflicts.map((e) => e.id)]);
     const backReasons = planReasons(state, planSet(state, draftAt(other, back), today, swapIgnore), today);
     if (backReasons.length) {
       reasons.push(`Kan ikke bytte vaktdager med ${personById(state, other.personId)?.name ?? 'den andre'}: ${backReasons.join(' ')}`);
       continue;
     }
-    const removedBack = otherThere ? [otherThere] : [];
+    const removedBack = otherConflicts;
     options.push(result(state, 'swapDates', [entry, other, ...removedHere, ...removedBack], [moved(state, entry, to, today, ownThere), moved(state, other, back, today, otherThere)], { removed: [...removedHere, ...removedBack], swapped: [other], counterpart: other }, today));
   }
   const uniqueReasons = [...new Set(reasons)];
@@ -341,9 +370,10 @@ export function analyzeDrop(state: PlannerState, role: Role, source: DropSource,
   }
   const entry = entryById(state, source.entryId);
   if (!target.personId || target.personId === entry.personId) return analyzeDateMove(state, role, entry.id, target.date, today);
-  const there = entryAt(state, target.personId, target.date);
-  // Bare for vakttyper (én per dag eller med bemanningsbehov): ellers er det et vanlig bytte mellom de to cellene.
-  if (there && there.statusId === entry.statusId && target.date !== entry.date && isDutyType(state, entry.statusId, target.date, today)) return analyzeDateMove(state, role, entry.id, target.date, today, target.personId);
+  // Samme status i cellen (også ved siden av andre, #1028), bare for vakttyper (én per dag eller med
+  // bemanningsbehov): ellers er det et vanlig bytte mellom de to cellene.
+  const there = entriesAt(state, target.personId, target.date).some((e) => e.statusId === entry.statusId);
+  if (there && target.date !== entry.date && isDutyType(state, entry.statusId, target.date, today)) return analyzeDateMove(state, role, entry.id, target.date, today, target.personId);
   return { ...analyzeMove(state, role, entry.id, { personId: target.personId, date: target.date }, today), counterparts: [] };
 }
 

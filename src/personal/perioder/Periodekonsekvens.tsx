@@ -20,7 +20,7 @@ import { addDays, diffDays, formatRange } from '@delt/personal/dates'
 import { datospenn, kortDato, setning } from '@delt/personal/forlop'
 import { operasjonensHvem, type Periodeandre, type Periodeovertakelse, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { datoliste } from '@delt/personal/perioder'
-import { cellKey, entryIndex, rulesForDate, statusIndex } from '@delt/personal/rules'
+import { cellIndex, cellKey, rulesForDate, statusIndex } from '@delt/personal/rules'
 import type { IsoDate, StatusDefinition, TimeRange } from '@delt/personal/types'
 import { MODALLAGTITTEL, Modallag } from '../../components/Modallag'
 import { KIkon, Knapp, StatusIkon, type Kikonnavn } from '../kalender/deler'
@@ -113,7 +113,7 @@ export function Periodekonsekvens({ plan, steg, beholdOvertakelse, foreldet, opp
             status={status}
             navnPaa={navnPaa}
             iDag={today}
-            egen={(id, d) => entryIndex(state.entries).get(cellKey(mottaker, d))?.statusId === id}
+            egen={(id, d) => (cellIndex(state.entries).get(cellKey(mottaker, d)) ?? []).some((e) => e.statusId === id)}
             onVelg={onVelg}
             opptatt={opptatt}
           />
