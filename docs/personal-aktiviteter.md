@@ -274,7 +274,8 @@ adskilte visninger:
   til venstre for kortet (start og slutt under hverandre, eller «Hele
   dagen», «Fra 09:00», «Til 15:00»). En aktivitet over flere dager står
   hver dag, som i kalenderen. Ukene står for seg når perioden er
-  lengre enn én uke. Mens en ny periode hentes, står den forrige dempet.
+  lengre enn én uke. Mens en ny periode hentes, står den forrige nedtonet
+  med venteindikatoren over (`Ventedekke`, #1019).
 - **Historikk og slettede aktiviteter** (#957, §15): hver aktivitet i
   Administrer har «Historikk», og nederst står «Vis slettede
   aktiviteter», lukket til den åpnes. Den som kan endre en aktivitet,

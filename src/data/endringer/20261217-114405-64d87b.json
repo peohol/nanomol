@@ -1,0 +1,17 @@
+{
+  "id": "20261217-114405-64d87b",
+  "semver": "patch",
+  "opprettet": "2026-12-17T11:44:05Z",
+  "sammendrag": "Venteindikatoren vises når «Ukens aktiviteter», «Min plan» og aktivitetene henter en annen periode",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "forside",
+    "personal"
+  ],
+  "punkter": [
+    "Når du blar til en uke eller periode som ikke er hentet ennå i «Ukens aktiviteter» på forsiden, i «Min plan» eller i Aktiviteter-fanen, står det forrige nedtonet med appens venteindikator over seg til det nye er hentet."
+  ]
+}
