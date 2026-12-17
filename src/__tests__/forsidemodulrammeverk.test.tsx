@@ -8,9 +8,9 @@
  *   oppsettet brukeren ser, blant det som kan legges til eller på forsiden,
  *   og koden hentes ikke. Valget brukeren har lagret for det, står urørt.
  * - Det lagrede oppsettet tåler at tilgangen forsvinner og kommer tilbake.
- * - Et panel som står først (`forst`, som «Dagen i dag»), står øverst til
- *   venstre med egen overskrift (`egenOverskrift`), og flyttes og tas bort som
- *   de andre (#978).
+ * - Et panel som står øverst til venstre i standarden (som «Dagen i dag»),
+ *   har egen overskrift (`egenOverskrift`), og flyttes og tas bort som de
+ *   andre (#978).
  * - Hvert panel henter, feiler og prøves igjen for seg, også når koden ikke
  *   lot seg hente; fagmiljøbyttet viser aldri det forrige fagmiljøets innhold.
  *
@@ -48,13 +48,20 @@ vi.mock('../forside/registrerte', async () => {
     }, navn)
   return {
     REGISTRERTE_MODULER: {
-      syntetisk_topp: { tittel: 'Syntetisk dag', ikon: 'kalender', standard: true, funksjon: 'syntetisk', forst: true, egenOverskrift: true, innhold: last('Toppinnhold') },
-      syntetisk_panel: { tittel: 'Syntetisk panel', ikon: 'oppgaver', standard: true, funksjon: 'syntetisk', innhold: last('Panelinnhold') },
-      syntetisk_feil: { tittel: 'Ustabilt panel', ikon: 'oppgaver', standard: true, funksjon: 'ustabil', innhold: last('Feilinnhold') },
-      syntetisk_aldri: { tittel: 'Aldri sett', ikon: 'kalender', standard: true, funksjon: 'aldri', forst: true, egenOverskrift: true, innhold: last('Aldriinnhold') },
+      syntetisk_topp: { tittel: 'Syntetisk dag', ikon: 'kalender', funksjon: 'syntetisk', egenOverskrift: true, innhold: last('Toppinnhold') },
+      syntetisk_panel: { tittel: 'Syntetisk panel', ikon: 'oppgaver', funksjon: 'syntetisk', innhold: last('Panelinnhold') },
+      syntetisk_feil: { tittel: 'Ustabilt panel', ikon: 'oppgaver', funksjon: 'ustabil', innhold: last('Feilinnhold') },
+      syntetisk_aldri: { tittel: 'Aldri sett', ikon: 'kalender', funksjon: 'aldri', egenOverskrift: true, innhold: last('Aldriinnhold') },
     },
   }
 })
+/** Alle de oppdiktede panelene er framme i standarden, de med egen overskrift øverst til venstre. */
+vi.mock('../forside/standard', () => ({
+  STANDARDKOLONNER: {
+    venstre: ['syntetisk_topp', 'syntetisk_aldri', 'viktig_nytt', 'aktuelt', 'fagsider'],
+    hoyre: ['nanomeldinger', 'grupper', 'syntetisk_panel', 'syntetisk_feil'],
+  },
+}))
 vi.mock('../auth/okt', () => ({
   useProfil: () => ({ id: tilstand.bruker, role: 'user', first_name: 'Lars', last_name: 'Leser', username: 'leser' }),
 }))
@@ -218,9 +225,9 @@ describe('oppsettet med paneler som hører til en funksjon', () => {
   it('viser ikke panelene uten funksjonen, verken på forsiden eller i valgene', () => {
     expect(kolonnene(STANDARDOPPSETT, uten)).toEqual({ venstre: ['viktig_nytt', 'aktuelt', 'fagsider'], hoyre: ['nanomeldinger', 'grupper'] })
     expect(skjulteModuler(STANDARDOPPSETT, uten)).toEqual(['ideer', 'oppgaver', 'diskusjoner', 'favoritter'])
-    // Med funksjonen står panelet som står først, øverst til venstre, og panelet nederst.
+    // Med funksjonen står panelene der standarden har dem.
     const med = tilgangMed('syntetisk')
-    expect(kolonnene(STANDARDOPPSETT, med)).toEqual({ venstre: [TOPP, 'nanomeldinger', 'grupper', PANEL], hoyre: ['viktig_nytt', 'aktuelt', 'fagsider'] })
+    expect(kolonnene(STANDARDOPPSETT, med)).toEqual({ venstre: [TOPP, 'viktig_nytt', 'aktuelt', 'fagsider'], hoyre: ['nanomeldinger', 'grupper', PANEL] })
     expect(synligeModuler(STANDARDOPPSETT, med)).not.toContain(ALDRI)
   })
 

@@ -10,6 +10,8 @@
  * kopi av databasen.
  */
 import type { PGlite } from '@electric-sql/pglite'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { byggPersongalleri, type Person, type Persongalleri } from './hjelp/persongalleri'
 import { faginnholdskall, feilFra, nyDatabase, som } from './hjelp/testdatabase'
@@ -99,6 +101,16 @@ describe('valgene for forsiden', () => {
     expect(await db.query(`select verdi from public.brukerinnstillinger where bruker_id = $1`, [id('vanligA')])).toMatchObject({ rows: [{ verdi: valg }] })
     // Uten innlogging: ingenting.
     expect(await kode(() => som(db, null, (tx) => tx.query(`select * from public.brukerinnstillinger`)))).toBe('42501')
+  })
+
+  it('slettes for alle når den nye standarden tas i bruk (#1014), uten å røre andre valg', async () => {
+    for (const person of ['vanligA', 'vanligB'] as const) {
+      await somPerson(person, `insert into public.brukerinnstillinger (nokkel, verdi) values ('forside.moduler', '[{"modul":"grupper","synlig":true}]')`)
+      await somPerson(person, `insert into public.brukerinnstillinger (nokkel, verdi) values ('varsler.valg', '{"forslag_til_behandling": false}')`)
+    }
+    await db.exec(readFileSync(resolve(__dirname, '../../supabase/migrations/20261217075000_forside_ny_standard.sql'), 'utf8'))
+    const igjen = await db.query<{ nokkel: string }>(`select nokkel from public.brukerinnstillinger where bruker_id = any($1) order by nokkel`, [[id('vanligA'), id('vanligB')]])
+    expect(igjen.rows.map((r) => r.nokkel)).toEqual(['varsler.valg', 'varsler.valg'])
   })
 })
 

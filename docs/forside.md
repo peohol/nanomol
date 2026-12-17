@@ -30,19 +30,47 @@ Den opprinnelige planen og skissene står i Git-historikken
 
 ## Panelene
 
+Forsidens egne paneler (standarden har også to av Personals, se
+«Standarden»):
+
 | Panel | Standard | Innhold | Hentes fra |
 | --- | --- | --- | --- |
-| Viktig nytt | på | Endret fortolkning, og føringer i endringsloggen som er varsler (kritisk faglig, fortolkning, ny funksjon). Uleste først. | `forsideoppsummering('viktig_nytt')` + endringsloggen i appen |
-| Nanomeldinger | på | Den løpende samtalen i fagmiljøet og i hele Nanomol, med skrivefeltet nederst ([nanomeldinger.md](nanomeldinger.md)). Panelet henter og oppdaterer sitt eget, og er ikke med i det som lagres til neste oppstart. | `apne_nanomeldinger()` |
-| Aktuelt for deg | på | Invitasjoner til grupper, så uleste varsler om forslag til behandling, gruppeoppgaver, egne forslag, egne idéer og egne diskusjoner. Følger brukerens varselvalg. | `forsideoppsummering('aktuelt')` |
-| Mine grupper | på | Aktive grupper brukeren er aktivt medlem av, de med noe nytt først, med «N nye». | `forsideoppsummering('grupper')` |
-| Oppdaterte fagsider | på | Fagsider med publiserte endringer siste 30 dager, uten rutinejobber, med delene som ble endret. | `forsideoppsummering('fagsider')` |
+| Viktig nytt | av | Endret fortolkning, og føringer i endringsloggen som er varsler (kritisk faglig, fortolkning, ny funksjon). Uleste først. | `forsideoppsummering('viktig_nytt')` + endringsloggen i appen |
+| Nanomeldinger | på, nederst til høyre | Den løpende samtalen i fagmiljøet og i hele Nanomol, med skrivefeltet nederst ([nanomeldinger.md](nanomeldinger.md)). Panelet henter og oppdaterer sitt eget, og er ikke med i det som lagres til neste oppstart. | `apne_nanomeldinger()` |
+| Aktuelt for deg | av | Invitasjoner til grupper, så uleste varsler om forslag til behandling, gruppeoppgaver, egne forslag, egne idéer og egne diskusjoner. Følger brukerens varselvalg. | `forsideoppsummering('aktuelt')` |
+| Mine grupper | av | Aktive grupper brukeren er aktivt medlem av, de med noe nytt først, med «N nye». | `forsideoppsummering('grupper')` |
+| Oppdaterte fagsider | av | Fagsider med publiserte endringer siste 30 dager, uten rutinejobber, med delene som ble endret. | `forsideoppsummering('fagsider')` |
 | Nytt i idébanken | av | Uleste og nylige varsler om nye idéer, felles og i gruppene. | `forsideoppsummering('ideer')` |
 | Mine oppgaver | av | Åpne gruppeoppgaver brukeren er ansvarlig for, høy prioritet først. | `forsideoppsummering('oppgaver')` |
 | Diskusjoner jeg følger | av | Varsler fra aktive diskusjoner og diskusjoner på favorittsider. | `forsideoppsummering('diskusjoner')` |
 | Favorittfagsider | av | De siste favorittene, som snarveier. | Favorittene appen alt har |
 
 «Nylig besøkt» er utsatt: den krever ny lagring av hva brukeren ser på.
+
+### Standarden
+
+Standarden er det brukeren ser uten å ha valgt noe (Peder 17.12.2026, #1014):
+
+| Venstre kolonne | Høyre kolonne |
+| --- | --- |
+| Dagen i dag | Ukens aktiviteter, Nanomeldinger |
+
+Alle de andre panelene er tatt bort og legges til med +. Standarden står ett
+sted, som kolonner (`STANDARDKOLONNER` i `src/forside/standard.ts`), og
+resten (`STANDARDOPPSETT`, rekkefølgen under +, «Gjenopprett standard») avledes
+derfra. «Dagen i dag» og «Ukens aktiviteter» er Personals paneler og finnes
+bare for dem som har funksjonen `personal` der de arbeider. Har brukeren ingen
+av panelene i den ene kolonnen, står standardens paneler i venstre kolonne i
+stedet for ved siden av en tom kolonne (`standardkolonner` i
+`src/forside/moduler.ts`); uten personalpanelene står altså Nanomeldinger
+alene til venstre.
+
+Da standarden ble satt, ble oppsettet alle hadde lagret, slettet én gang
+(migrasjonen `20261217075000_forside_ny_standard.sql`), så alle fikk den.
+Etterpå velger brukerne selv. Tester av forsiden og rammeverket bruker sin
+egen standard med forsidens egne paneler (`src/__tests__/hjelp/forsidestandard.ts`,
+og `visForsidensEgnePaneler` i nettleserkontrollene), så de ikke avhenger av
+hvilke paneler som er framme her.
 
 Panelene gjenbruker det som alt finnes: varslene (`docs/varsler.md`) med de
 samme tekstene og direktelenkene som varselvinduet, gruppesamhandlingen,
@@ -59,16 +87,15 @@ meldinger står i bjella uansett om «Viktig nytt» er skrudd av.
 
 Et annet prosjekt (som Nanomol Personal) kan registrere et panel på forsiden
 uten å endre rammeverket: én oppføring i `REGISTRERTE_MODULER`
-(`src/forside/registrerte.ts`) med tittel, ikon, standard, eventuelt funksjon,
-og innholdet. Eierprosjektet eier innholdet, dataene og reglene for
+(`src/forside/registrerte.ts`) med tittel, ikon, eventuelt funksjon, og
+innholdet. Om panelet er framme i standarden, avgjør Dev i
+`src/forside/standard.ts` («Standarden»). Eierprosjektet eier innholdet, dataene og reglene for
 hvem som ser hva; rammeverket eier resten (#599, `docs/prosjektansvar.md` §2).
 
 | Felt | Betyr |
 | --- | --- |
 | `tittel`, `ikon` | Navnet på panelet, i menyen under + og på håndtaket og × |
-| `standard` | Vist når brukeren ikke har valgt noe |
 | `funksjon` | Funksjonen i katalogen over funksjoner (funksjonsbryterne, `docs/fagmiljoer.md`). Panelet finnes da bare for den som har funksjonen i fagmiljøet hen arbeider i |
-| `forst` | Står først: øverst til venstre i standarden, og i et oppsett som er lagret før panelene fikk kolonner (som «Dagen i dag», som før hadde et eget felt øverst) |
 | `egenOverskrift` | Innholdet har sin egen overskrift (som datoen i «Dagen i dag»); tittelen er da navnet på området for skjermlesere |
 | `fast` | Kan ikke skjules: står alltid der når brukeren har panelet |
 | `erstatter` | Nøklene til eldre paneler dette panelet erstatter (se «Et panel som erstatter andre») |
@@ -88,7 +115,8 @@ hen hadde, så det tåler at funksjonen forsvinner og kommer tilbake:
 dra og slipp, × og + endrer bare panelene brukeren har, og «Gjenopprett standard»
 gjelder bare dem. Et panel med funksjon som mangler i det lagrede, får
 standardvalget sitt, for det er nytt fordi funksjonen er det; et vanlig nytt
-panel legges skjult nederst som før.
+panel legges skjult nederst som før. Det samme gjelder et panel med funksjon
+som ikke er i standarden: det legges skjult.
 
 **Et panel som erstatter andre** (`erstatter`, #1007). Når et lagret oppsett
 har ett eller flere av de eldre panelene, men ikke det nye, leser
@@ -169,16 +197,11 @@ samme på alle maskiner og i alle fagmiljøer; innholdet følger fagmiljøet.
   at fokus flyttes. En endring brukeren gjør før det er hentet, vinner.
 - Paneler appen ikke kjenner, hoppes over. Et panel som er kommet til siden
   brukeren lagret, legges nederst og skjult (`lesOppsett`).
-- Et panel som er innført for alle (`innfort`, i dag Nanomeldinger, Peder
-  15.12.2026), vises i stedet også hos dem som alt har lagret et oppsett: rett
-  etter det første panelet brukeren har framme. Skjuler eller flytter brukeren
-  det etterpå, står valget som for andre paneler.
-- `kolonne` er `venstre` eller `hoyre`. Et panel uten kolonne (standarden, og
-  et oppsett fra før kolonnene) får den med færrest paneler foran det, så
-  panelene står annethvert, slik forsiden så ut før #978; i et slikt oppsett
-  står panelene med `forst` først. Den første endringen brukeren gjør,
-  skriver kolonnen inn for alle panelene som vises, så de andre står der de
-  stod.
+- `kolonne` er `venstre` eller `hoyre`. Et panel uten kolonne (standarden)
+  står i kolonnen standarden gir det («Standarden»), og et panel som ikke er
+  i standarden, i den med færrest paneler foran det. Den første endringen
+  brukeren gjør, skriver kolonnen inn for alle panelene som vises, så de
+  andre står der de stod.
 
 Brukeren tilpasser forsiden rett på siden (Peder 15.12.2026, #978;
 «Tilpass forsiden» er borte), i `Forsidepaneler`:
@@ -303,9 +326,10 @@ skal ikke bli liggende igjen på en delt maskin.
   rammeverket for panelene fra eierprosjektene
 - `src/styles/forside.css`
 - `supabase/migrations/20261118211000_forsideoppsummering.sql`
-- Tester: `forside.test.ts` (databasen), `forsidemoduler.test.ts` (oppsettet),
+- `supabase/migrations/20261217075000_forside_ny_standard.sql` (standarden for alle, #1014)
+- Tester: `forside.test.ts` (databasen), `forsidemoduler.test.ts` (oppsettet og standarden),
   `forsidevisning.test.tsx` (visningen), `forsidemodulrammeverk.test.tsx`
-  (paneler med funksjon, panelet som står først og lasting ved behov, med
+  (paneler med funksjon, panelet med egen overskrift og lasting ved behov, med
   oppdiktede paneler), `forsideoppstart.test.tsx` (det lagrede ved oppstart),
   og i nettleseren `qa/forsidedranettleser.ts` (dra, ×, + og mobil) og
   `qa/forsidekolonnenettleser.ts` (kolonnene)

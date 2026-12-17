@@ -7,8 +7,8 @@
  * (#985). Tastaturet løfter med håndtaket (D5). × tar bort og +
  * legger til (D6). Et slipp tas i bruk og lagres også når en knapp trykkes
  * eller det lagrede oppsettet kommer midt i draget (D7–D8). På mobil dras
- * det med fingeren (D9), også et høyt panel forbi alle de andre (D10), og i Sandkasse er «Dagen i dag» et panel som de andre, så
- * Nanomeldinger kan stå til høyre for den (D11). Et panel som dras over i den andre
+ * det med fingeren (D9), også et høyt panel forbi alle de andre (D10), og i Sandkasse står standarden med «Dagen i dag» til
+ * venstre og «Ukens aktiviteter» og Nanomeldinger til høyre (#1014) (D11). Et panel som dras over i den andre
  * kolonnen, settes ikke opp på nytt, og Nanomeldinger står der lista var rullet (D12). I det lokale
  * testmiljøet (docs/qa-testmiljo.md):
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/forsidedranettleser.ts
@@ -329,7 +329,8 @@ try {
     await erLagret(ada, await kolonner(pc))
     await pc.getByRole('button', { name: 'Legg til panel' }).click()
     await pc.getByRole('group', { name: 'Legg til panel' }).getByRole('button', { name: 'Gjenopprett standard' }).click()
-    await innen(3_000, 'standarden', async () => (await kolonner(pc)).hoyre[0] === 'nanomeldinger')
+    // Uten personalpanelene er standarden bare Nanomeldinger, til venstre (#1014).
+    await innen(3_000, 'standarden', async () => lik(await kolonner(pc), { venstre: ['nanomeldinger'], hoyre: [] }))
     const standard = await kolonner(pc)
     // Standarden lagres uten kolonner; appen avleder dem. Etter ny innlasting er den den samme.
     await innen(5_000, 'standarden lagret', async () => (await lagret(ada)) === null)
@@ -511,7 +512,7 @@ try {
     }
   })
 
-  await punkt('D11 PC i Sandkasse: «Dagen i dag» øverst til venstre som et panel, og Nanomeldinger dras til høyre for den', async () => {
+  await punkt('D11 PC i Sandkasse: standarden har «Dagen i dag» til venstre og «Ukens aktiviteter» og Nanomeldinger til høyre (#1014), og Nanomeldinger dras øverst til høyre', async () => {
     const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
     sikreSandkasse(s, adminId)
     kjorMigrasjon(s, 'personal_gjentakelse_utproving')
@@ -528,7 +529,7 @@ try {
       await nyForside(side)
       await side.getByRole('region', { name: 'Dagen i dag' }).waitFor({ timeout: 30_000 })
       const for_ = await kolonner(side)
-      krev(for_.venstre[0] === 'personal_dagen', `øverst til venstre: ${vis(for_)}`)
+      krev(lik(for_, { venstre: ['personal_dagen'], hoyre: ['personal_ukens_aktiviteter', 'nanomeldinger'] }), `standarden: ${vis(for_)}`)
       await bilde(side, '08-sandkasse-standard-pc')
       const sett = await draMedMus(side, 'nanomeldinger', () => punktVed(side, for_.hoyre[0]!, 'over'), 'slipp', { bilde: '09-sandkasse-dra-pc' })
       // Også Personals paneler foldes: «Dagen i dag» til datoen, aktivitetene til overskriften.
