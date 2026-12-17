@@ -19,9 +19,9 @@ import {
   type Forbindelse,
   type Forbindelsesregister,
 } from '../kjemi/forbindelser'
-import { behandlePubchemSynk } from '../kjemi/endepunkt'
+import { behandlePubchemSynk, PUBCHEM_ARBEIDSFLYT } from '../kjemi/endepunkt'
 import { gsrssok, gsrstreff, kurerForbindelse, navnenokkel, type Uavhengig } from '../kjemi/kurering'
-import { lagKjemilager } from '../kjemi/lager'
+import { hentedeMot, lagKjemilager } from '../kjemi/lager'
 import { lagKjemileser, lesKjemiutvalg, type Kjemileser } from '../kjemi/lesing'
 import { lagPubchemApi, lesPubchemrad, skjelett, type PubchemApi } from '../kjemi/pubchem'
 import { pubchemreferanser, pubchemUrl, PUBCHEM_KILDE } from '../kjemi/referanser'
@@ -35,7 +35,7 @@ import {
   KJEMIPANEL,
   molvekttekst,
 } from '../kjemi/stoffside'
-import { maksBortfall, synkroniserKjemi } from '../kjemi/synk'
+import { ikkeHentede, maksBortfall, synkroniserKjemi } from '../kjemi/synk'
 import { lagHofligHenting } from '../server/hofligHenting'
 import { falskPubchemApi, PUBCHEMRADER } from './hjelp/datakilder'
 import { kallSom } from './hjelp/fest'
@@ -501,6 +501,15 @@ describe('synkroniseringen', () => {
     expect(etter!.status).toBe('feilet')
   })
 
+  it('finner forbindelsene som ennå ikke har data, med den samme lesingen som endepunktet', async () => {
+    const register = testregister()
+    const hentede = hentedeMot(kallSom(db, 'service_role'))
+    const forst = await ikkeHentede(hentede, register)
+    await synkroniserKjemi({ lager: lager(), api: falskApi(), register })
+    expect(forst.length).toBeGreaterThan(0)
+    expect(await ikkeHentede(hentede, register)).toEqual([])
+  })
+
   it('står i «Datakilder» som i orden, og loggen har kjøringen, endringene og forbindelsene som venter på vurdering', async () => {
     await synkroniserKjemi({ lager: lager(), api: falskApi(), register: testregister() })
     const status = lesDatakildestatus((await kall.klientFor(admin).rpc('datakilder_status', {})).data)
@@ -524,6 +533,39 @@ describe('endepunktet', () => {
     expect((await be({ headers: { authorization: 'Bearer feil' } })).status).toBe(401)
     expect((await be({ method: 'POST', headers: { authorization: 'Bearer hemmelig' } })).status).toBe(401)
     expect((await be({ method: 'PUT' })).status).toBe(405)
+  })
+
+  it('henter etter en sammenslåing bare når noen forbindelser mangler data, med den vanlige kjøringen', async () => {
+    const kjoringer: unknown[] = []
+    const tell = async (valg: unknown) => {
+      kjoringer.push(valg)
+      return synkroniser()
+    }
+    const koblede = FORBINDELSER.medPubchem()
+    const github = async (token: string, arbeidsflyt: string) => (token === 'oidc' && arbeidsflyt === PUBCHEM_ARBEIDSFLYT ? ('manuell' as const) : null)
+    const be = (hentede: (cider: number[]) => Promise<number[]>, token = 'oidc') =>
+      behandlePubchemSynk(new Request('https://ousfar/api/pubchem-synk?bare=nye', { method: 'POST', headers: { authorization: `Bearer ${token}` } }), miljo, {
+        synkroniser: tell,
+        arkitektsjekk: async () => false,
+        githubsjekk: github,
+        hentede,
+      })
+    // Alle har data: PubChem spørres ikke, og ingen kjøring startes.
+    const lesninger: number[][] = []
+    const alle = await be(async (cider) => (lesninger.push(cider), cider))
+    expect(await alle.json()).toEqual({ status: 'ingen_nye', nye: [] })
+    expect(kjoringer).toHaveLength(0)
+    // Lest i bolker på høyst 200, alle de koblede én gang.
+    expect(lesninger.flat().sort()).toEqual(koblede.map((f) => f.pubchem.cid).sort())
+    expect(Math.max(...lesninger.map((l) => l.length))).toBeLessThanOrEqual(200)
+    // Én mangler: én vanlig kjøring, og svaret sier hvilken.
+    const mangler = koblede[0]!
+    const res = await be(async (cider) => cider.filter((c) => c !== mangler.pubchem.cid))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ status: 'fullfort', nye: [mangler.nokkel] })
+    expect(kjoringer).toHaveLength(1)
+    // Et token for en annen arbeidsflyt gir ikke tilgang.
+    expect((await be(async () => [], 'annen')).status).toBe(401)
   })
 
   it('svarer 502 når kjøringen feilet', async () => {

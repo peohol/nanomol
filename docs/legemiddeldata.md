@@ -282,6 +282,50 @@ navn }] }`. Den lagres som utkast, publiseres og har historikk som annet
 faginnhold på siden. Navnet lagres bare så koblingen kan leses også om stoffet
 skulle forsvinne fra FEST.
 
+**Reglene står i databasen** (`*_festkobling_ved_opprettelse.sql`), så appen,
+kuratorverktøyene og migrasjonene følger de samme. Utløseren på
+`innholdselementer` (`intern.kontroller_legemiddelkobling`) kontrollerer hvert
+virkestoff som legges til en kobling (`intern.festvirkestoff`): ID-en har FESTs
+form, finnes i FEST-kopien, er ikke utgått og er ikke et salt eller en ester av
+et annet moderstoff (koble moderstoffet; saltene følger med), og navnet er
+FESTs. Virkestoff som alt sto i koblingen, kontrolleres ikke på nytt, så en
+kobling til et stoff som senere går ut av FEST, kan fortsatt redigeres. Det samme
+virkestoffet kan ikke stå to ganger, og høyst ti legges til om gangen.
+
+En side uten virkestoff kan ha en **vurdering** i stedet: `{ virkestoff: [],
+vurdering: { status, begrunnelse } }`, der status er `ingen_i_fest` (stoffet
+finnes ikke i FEST, som metabolittene) eller `trenger_vurdering` (det er uklart
+hvilken oppføring som passer). Siden viser det i redigeringsmodus, og
+vurderingen byttes ut når siden kobles. Koblingen står slik for kuratorene
+(`fagsider`, `fest`): `koblet`, `koblet_uten_preparater`, `ingen_i_fest`,
+`trenger_vurdering` eller `ikke_vurdert`. Funksjonstesten
+(`docs/kuratorjobber.md`) og kurateringskøen (`docs/kurateringsko.md`) skiller
+de to siste fra tekniske feil.
+
+**Ved opprettelsen.** Kuratoren slår opp med `sok_virkestoff`
+(`docs/kurateringsgrener.md`): norsk og engelsk navn eller FEST-ID, om stoffet
+er utgått, moderstoffet til et salt og saltene til et moderstoff, antallet
+preparater med noen navn, og når FEST-kopien sist ble kontrollert. Appens søk
+(`public.sok_virkestoff`) bruker den samme lesingen (`intern.virkestofftreff`).
+`ny_fagside` med `fest` (`{ fest_id }` eller `{ status, begrunnelse }`)
+publiserer siden og koblingen i den samme endringen. Et nytt kall med den samme
+koblingen endrer ingenting; en side som alt har en annen kobling, avvises; en
+side med bare en vurdering får koblingen (`kobling: 'oppdatert'`). Har siden en
+aktiv kurateringsgren, sier svaret det, og grenen må oppdateres
+(`oppdater_grunnlag`) før den sendes til kontroll. Koblingen skal være på plass
+før den ordinære kurateringen.
+
+Identifikasjonen: FEST-ID-en er nøkkelen, ikke navnet. Koble moderstoffet, og
+ta ikke bort et salt fra navnet mekanisk: «Litium» i FEST har ingen preparater,
+saltene hører til «Litiumion»; Valproat kobles til Valproinsyre. Et
+prodrug, en metabolitt eller en stereoisomer er ikke det samme stoffet
+(fosfenytoin er sitt eget moderstoff i FEST og hører ikke til fenytoin;
+eslikarbazepinacetat er preparatenes virkestoff, mens «Eslikarbazepin» i FEST
+er en egen oppføring uten preparater). Flere ID-er er lov når siden gjelder
+flere virkestoff (ketamin og esketamin). Et stoff uten preparater kobles likevel
+når oppføringen er den riktige (retigabin). Antallet preparater er en kontroll,
+ikke et kriterium alene.
+
 Ingen kobling gjøres automatisk. I redigeringsmodus velger administratoren
 virkestoff med søket (`sok_virkestoff`). Søket står ferdig utfylt med sidens
 navn, uten det som står i parentes, og et virkestoff med nøyaktig samme navn
@@ -334,10 +378,17 @@ depotesterne (flufenazindekanoat). Seks av dem har ingen preparater i FEST
 sidene sier det. Kokain- og etanolsiden er koblet til moderstoffet
 (`*_kokain_etanol_fest_kobling.sql`), med kokainhydroklorid og etanolkvalitetene
 FEST fører som salter; FEST har bare sykehuspreparater med kokain, og MDMA
-finnes ikke i FEST. En ny import legges til som en ny oppføring, så migrasjonene
+finnes ikke i FEST. De 17 SSE-sidene (#868) ble laget uten kobling; `sse_fest_kobling` kobler dem
+til ID-ene som ble kontrollert i #960 (eslikarbazepin til
+eslikarbazepinacetat, retigabin uten preparater), og hydroksybupropion til
+bupropion, som rusmiddelimporten hoppet over fordi siden hadde fått nytt navn.
+Den hopper over sider med en aktiv kurateringsgren; dem kobler kuratoren med
+`ny_fagside` og `fest`. En ny import legges til som en ny oppføring, så migrasjonene
 som er kjørt, står; `stoffsider_fest_kobling` ble laget med en tidligere
-utgave av skriptet, og testen låser md5-en dens. Skriptet legger inn
-erklæringen (`--agent`), som de eldre migrasjonene ikke har.
+utgave av skriptet, og testen låser md5-en til alle de eldre. Skriptet finner
+siden ved nøkkelen (`stoffslug`), kobler med `intern.koble_side_til_fest`, med
+de samme reglene som over, og melder hver side som hoppes over og hvorfor; det
+legger inn erklæringen (`--agent`), som de eldste migrasjonene ikke har.
 
 ## Slik preparatene vises
 

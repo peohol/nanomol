@@ -190,7 +190,7 @@ En kontroll har `id`, `status`, `melding` (på norsk), og eventuelt `rpc`,
 | `utkast_skjult` | En vanlig bruker ser ikke utkastet |
 | `stoffliste` | Siden står i lista over fagsider |
 | `endringslogg` | `les_endringslogg` for siden, slik «Endringslogg» viser den: antall publiserte endringer, og hvor mange som står på en person og på en agent. Ikke aktuell når siden ikke har noen |
-| `fest`, `preparatvisning` | `les_legemidler` for virkestoffene siden er koblet til, og preparatseksjonen. Advarsel når FEST-kopien er eldre enn tre døgn |
+| `fest`, `preparatvisning` | `les_legemidler` for virkestoffene siden er koblet til, og preparatseksjonen. Advarsel når FEST-kopien er eldre enn tre døgn. Koblet, men uten preparater i FEST: `ok`, og meldingen sier at preparatene, interaksjonene og preparatomtalene mangler (manglende data, ingen feil). Uten kobling: advarsel som ber om FEST-oppslaget og koblingen før kurateringen; vurdert som `ingen_i_fest` er ikke aktuell, og `trenger_vurdering` en advarsel. Begrunnelsen skrives aldri i resultatet |
 | `interaksjoner`, `interaksjonsvisning` | `les_interaksjoner` og interaksjonsseksjonen |
 | `bivirkninger`, `bivirkningsvisning` | `les_bivirkninger`, og at appen viser alle radene den får (`antall.rader` mot `antall.rader_appen_viser`) |
 | `cypinfo`, `cypinfovisning` | `les_cypinfo` for de samme legemidlene som siden (FEST-koblingen og koblingslisten), og CYPinfo-kortene i «Farmakogenetikk». Ikke aktuell når siden ikke har noe CYPinfo kan ha, eller CYPinfo er stanset. Advarsel når kopien er eldre enn ti døgn eller aldri er hentet |

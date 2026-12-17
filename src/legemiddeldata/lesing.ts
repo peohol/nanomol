@@ -54,10 +54,20 @@ export interface Virkestofftreff {
   id: string
   navn: string
   navn_engelsk: string | null
-  /** Stoffene dette er salt eller ester av. Tom for et moderstoff. */
+  /** Om FEST har utgått det; søket i redigeringen gir bare de som ikke er det. */
+  utgatt: boolean
+  /** Navnene på stoffene dette er salt eller ester av. Tom for et moderstoff. */
   salt_av: string[]
+  /** Det samme, med ID-ene. */
+  moderstoff: { id: string; navn: string }[]
+  /** Saltene og esterne FEST fører under stoffet, som følger med når det kobles. */
+  salter: { id: string; navn: string }[]
   /** Preparater som ikke er utgått, som har stoffet, også gjennom saltene. */
   preparater: number
+  /** Opptil fem av varenavnene deres, alfabetisk. */
+  preparatnavn: string[]
+  /** Søkeordene som traff (små bokstaver), og `fest_id` når ID-en ble oppgitt. */
+  treff_pa: string[]
 }
 
 /** Det interaksjonene slås opp på: ATC-kodene, og virkestoff uten ATC-kode. */

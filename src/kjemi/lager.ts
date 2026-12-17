@@ -67,3 +67,11 @@ export function lagKjemilager(kall: Databasekall): Kjemilager {
     },
   }
 }
+
+/** CID-ene av de oppgitte som har data i kopien, lest med `les_kjemi` (høyst 200 om gangen). */
+export function hentedeMot(kall: Databasekall): (cider: number[]) => Promise<number[]> {
+  return async (cider) => {
+    const forbindelser = ((await kall('les_kjemi', { cider })) as { forbindelser?: unknown } | null)?.forbindelser
+    return Array.isArray(forbindelser) ? forbindelser.flatMap((f: { cid?: unknown } | null) => (typeof f?.cid === 'number' ? [f.cid] : [])) : []
+  }
+}

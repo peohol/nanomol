@@ -436,8 +436,8 @@ function legemiddelleser(): Legemiddelleser {
   return {
     les: vi.fn(async (ider: readonly string[]) => (ider.includes('ID_AMI') ? UTVALG : TOMT_UTVALG)),
     sok: vi.fn(async () => [
-      { id: 'ID_AMISALT', navn: 'Amitriptylinhydroklorid', navn_engelsk: null, salt_av: ['Amitriptylin'], preparater: 0 },
-      { id: 'ID_AMI', navn: 'Amitriptylin', navn_engelsk: 'Amitriptyline', salt_av: [], preparater: 4 },
+      { id: 'ID_AMISALT', navn: 'Amitriptylinhydroklorid', navn_engelsk: null, utgatt: false, salt_av: ['Amitriptylin'], moderstoff: [{ id: 'ID_AMI', navn: 'Amitriptylin' }], salter: [], preparater: 0, preparatnavn: [], treff_pa: ['amitriptylin'] },
+      { id: 'ID_AMI', navn: 'Amitriptylin', navn_engelsk: 'Amitriptyline', utgatt: false, salt_av: [], moderstoff: [], salter: [{ id: 'ID_AMISALT', navn: 'Amitriptylinhydroklorid' }], preparater: 4, preparatnavn: ['Sarotex'], treff_pa: ['amitriptylin'] },
     ]),
     interaksjoner: vi.fn(async ({ atc }) => (atc.includes('N06AA09') ? INTERAKSJONER : TOMME_INTERAKSJONER)),
   }
@@ -1946,7 +1946,9 @@ describe('redigeringsmodus', () => {
     // Søket står ferdig utfylt med stoffets navn, og likt navn er et forslag.
     expect((within(skjema).getByLabelText('Søk etter virkestoff') as HTMLInputElement).value).toBe('Amitriptylin')
     expect(await within(skjema).findByText(/Forslag: samme navn som siden/)).toBeTruthy()
-    expect(within(skjema).getByText(/salt eller ester av Amitriptylin/)).toBeTruthy()
+    expect(within(skjema).getByText(/salt eller ester av Amitriptylin; velg det/)).toBeTruthy()
+    // Et salt kobles gjennom moderstoffet, så det kan ikke velges.
+    expect(within(skjema).getByRole('button', { name: 'Koble siden til Amitriptylinhydroklorid' })).toHaveProperty('disabled', true)
     await user.click(within(skjema).getByRole('button', { name: 'Koble siden til Amitriptylin' }))
     await user.click(within(skjema).getByRole('button', { name: 'Lagre utkast' }))
 

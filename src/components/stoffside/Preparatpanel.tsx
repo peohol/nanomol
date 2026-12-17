@@ -1,4 +1,4 @@
-import { ELEMENTTYPER, type Paneldefinisjon } from '../../faginnhold/paneler'
+import { ELEMENTTYPER, type Festvurdering, type Paneldefinisjon } from '../../faginnhold/paneler'
 import type { Tilleggstekst } from '../../faginnhold/sok'
 import { oppsummerPreparatvisning } from '../../legemiddeldata/preparatmodell'
 import { festForeldet } from '../../legemiddeldata/referanser'
@@ -62,7 +62,9 @@ export function Preparatpanel({
                 <p className="preparater__kobling">
                   {koblet
                     ? `Koblet til ${kobling.virkestoff.map((v) => v.navn || v.fest_id).join(', ')} i FEST.`
-                    : 'Ikke koblet til legemiddeldataene ennå.'}
+                    : kobling.vurdering
+                      ? `${VURDERINGSTEKST[kobling.vurdering.status]} ${kobling.vurdering.begrunnelse}`
+                      : 'Ikke koblet til legemiddeldataene ennå.'}
                 </p>
               )}
               {koblet && <Preparatvisning tilstand={legemidler} sidenavn={sidenavn} />}
@@ -92,6 +94,12 @@ export function Preparatpanel({
       </div>
     </Panel>
   )
+}
+
+/** Hva en vurdering uten kobling betyr, foran begrunnelsen. */
+const VURDERINGSTEKST: Record<Festvurdering['status'], string> = {
+  ingen_i_fest: 'Ikke koblet: stoffet finnes ikke i FEST.',
+  trenger_vurdering: 'Ikke koblet ennå: koblingen til FEST må vurderes faglig.',
 }
 
 function oppsummering(tilstand: Legemiddeltilstand): string {

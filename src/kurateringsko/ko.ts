@@ -13,6 +13,7 @@ import {
   KOSTATUSER,
   KOVERSJON,
   type Blokkering,
+  type Festmaal,
   type Foresporsel,
   type Greninfo,
   type Hendelse,
@@ -547,6 +548,12 @@ function statusFor(s: Kostoff, innst: Koinnstillinger): Kostatus {
  * fortsettes, stoffene i `forrang`, så de som aldri er kuratert, de som er
  * kuratert for lengst siden, og de som mangler innhold eller kilder.
  */
+/** Det kuratoren gjør med koblingen til FEST før kurateringen (`docs/legemiddeldata.md`); endrer ikke poengene. */
+const FEST_FORST: Partial<Record<Festmaal, string>> = {
+  ikke_vurdert: 'Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest).',
+  trenger_vurdering: 'Først: koblingen til FEST venter på en faglig vurdering.',
+}
+
 export function prioriter(s: Kostoff, na: string, innst: Koinnstillinger): Kostoff['prioritet'] {
   if (s.status !== 'klar') return { poeng: 0, grunner: [] }
   const v = innst.vekter
@@ -586,6 +593,7 @@ export function prioriter(s: Kostoff, na: string, innst: Koinnstillinger): Kosto
     }
     if (m.elementer > 0) legg((m.elementer_uten_kilde / m.elementer) * v.uten_kilde, `${m.elementer_uten_kilde} av ${m.elementer} elementer har ingen kilde.`)
     if (m.referanser < innst.faa_referanser) legg(v.faa_referanser, `Bare ${m.referanser} referanser.`)
+    if (m.fest && FEST_FORST[m.fest]) grunner.push(FEST_FORST[m.fest]!)
   }
   return { poeng: Math.round(poeng * 10) / 10, grunner }
 }

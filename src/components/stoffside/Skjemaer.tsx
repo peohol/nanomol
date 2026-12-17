@@ -316,7 +316,11 @@ export function LegemiddelkoblingSkjema(props: SkjemaProps<Legemiddelkoblingdata
   const likSiden = (navn: string) => fold(navn) === fold(forslag)
 
   return (
-    <Skjemaramme {...props} kontroller={() => ({ data: { virkestoff: valgte } })}>
+    <Skjemaramme
+      {...props}
+      // En vurdering uten kobling står til et virkestoff velges.
+      kontroller={() => ({ data: valgte.length === 0 && props.start.vurdering ? { virkestoff: [], vurdering: props.start.vurdering } : { virkestoff: valgte } })}
+    >
       <div className="kobling">
         <p className="kobling__merke">Virkestoff i legemiddeldataene</p>
         {valgte.length === 0 ? (
@@ -365,7 +369,7 @@ export function LegemiddelkoblingSkjema(props: SkjemaProps<Legemiddelkoblingdata
               </span>
               <span className="kobling__detalj">
                 {[
-                  t.salt_av.length > 0 && `salt eller ester av ${t.salt_av.join(', ')}`,
+                  t.salt_av.length > 0 && `salt eller ester av ${t.salt_av.join(', ')}; velg det`,
                   `${t.preparater} ${t.preparater === 1 ? 'preparat' : 'preparater'}`,
                 ]
                   .filter(Boolean)
@@ -374,7 +378,8 @@ export function LegemiddelkoblingSkjema(props: SkjemaProps<Legemiddelkoblingdata
               <Button
                 variant="subtle"
                 className="redigeringsknapp"
-                disabled={erValgt(t.id)}
+                // Et salt kobles gjennom moderstoffet (regelen står i databasen, `intern.festvirkestoff`).
+                disabled={erValgt(t.id) || t.salt_av.length > 0}
                 aria-label={`Koble siden til ${t.navn}`}
                 onClick={() => setValgte([...valgte, { fest_id: t.id, navn: t.navn }])}
               >

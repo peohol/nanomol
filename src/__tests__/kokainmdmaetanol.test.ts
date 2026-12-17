@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { stoffslug } from '../domain/stoffregister'
 import { erklaringsfeil } from '../faginnhold/endringserklaering'
-import { FESTKOBLINGSIMPORTER, festkoblingSql, KOKAIN_ETANOL_FESTKOBLINGER } from '../faginnhold/festkoblinger'
+import { FESTKOBLINGSIMPORTER, KOKAIN_ETANOL_FESTKOBLINGER } from '../faginnhold/festkoblinger'
 import { lagFaginnholdsleser, type Faginnholdsleser } from '../faginnhold/lesing'
 import {
   FAGSIDEIMPORTER,
@@ -84,7 +84,8 @@ describe('migrasjonene', () => {
     expect(utenErklaring(tekst(SIDER))).toBe(
       nyeFagsiderSql(KOKAIN_MDMA_ETANOL_FAGSIDER, 'peohol', KOKAIN_MDMA_ETANOL_FAGSIDEKILDE, { beholdPlassering: true }),
     )
-    expect(utenErklaring(tekst(KOBLING))).toBe(festkoblingSql(KOKAIN_ETANOL_FESTKOBLINGER, 'peohol'))
+    // Koblingen ble laget med en tidligere utgave av `festkoblingSql` og står som den ble kjørt (festkoblinger.test.ts låser den).
+    for (const k of KOKAIN_ETANOL_FESTKOBLINGER) expect(tekst(KOBLING)).toContain(`('${k.side}', '${k.fest_id}'`)
     for (const fil of [SIDER, KOBLING]) expect(erklaringsfeil(fil, tekst(fil)), fil).toEqual([])
     expect(SIDER < KOBLING).toBe(true)
     expect(migrasjonsfil('verktoy_fest_kobling') < SIDER).toBe(true)

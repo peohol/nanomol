@@ -103,7 +103,12 @@ Køen gir ut det klare stoffet med flest poeng; grunnene står i klartekst i
 
 Tallene fra sidene (elementer, seksjoner med innhold, referanser, elementer
 uten kilde) leses med appens egne lesere som testbrukeren (den samme som
-funksjonstesten bruker), høyst én gang i døgnet. Bare tallene lagres.
+funksjonstesten bruker), høyst én gang i døgnet. Bare tallene lagres, og
+hvordan koblingen til FEST står (`maal.fest`: `koblet`, `ingen_i_fest`,
+`trenger_vurdering` eller `ikke_vurdert`, aldri begrunnelsen). En side som ikke
+er koblet eller venter på en faglig vurdering, får en grunn som ber kuratoren
+ordne koblingen først (`sok_virkestoff` og `ny_fagside` med `fest`,
+`docs/kurateringsgrener.md`); poengene endres ikke.
 
 Et stoff som venter etter en feil, står sist til `tidligst_kl`.
 

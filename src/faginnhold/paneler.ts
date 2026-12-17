@@ -286,6 +286,17 @@ export interface KobletVirkestoff {
  */
 export interface Legemiddelkoblingdata {
   virkestoff: KobletVirkestoff[]
+  /**
+   * Når siden er vurdert uten kobling: at stoffet ikke finnes i FEST, eller at
+   * koblingen må vurderes faglig, med begrunnelsen (`docs/legemiddeldata.md`).
+   * Bare uten virkestoff.
+   */
+  vurdering?: Festvurdering
+}
+
+export interface Festvurdering {
+  status: 'ingen_i_fest' | 'trenger_vurdering'
+  begrunnelse: string
 }
 
 /** Norsk alfabetisk rekkefølge, uten hensyn til store og små bokstaver. */
@@ -300,7 +311,10 @@ export function lesLegemiddelkobling(data: unknown): Legemiddelkoblingdata {
     const fest_id = tekst(v.fest_id)
     if (fest_id && !sett.has(fest_id)) sett.set(fest_id, { fest_id, navn: tekst(v.navn) })
   }
-  return { virkestoff: [...sett.values()] }
+  const v = erObjekt(data) && erObjekt(data.vurdering) ? data.vurdering : null
+  const status: Festvurdering['status'] | null = v?.status === 'ingen_i_fest' || v?.status === 'trenger_vurdering' ? v.status : null
+  const vurdering: Festvurdering | null = sett.size === 0 && status ? { status, begrunnelse: tekst(v?.begrunnelse) } : null
+  return { virkestoff: [...sett.values()], ...(vurdering && { vurdering }) }
 }
 
 /* «Viktige data»: datakortene. */

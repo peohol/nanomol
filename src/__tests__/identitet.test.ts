@@ -128,7 +128,7 @@ describe('begge adressene', () => {
   it('har maskinkallene i arbeidsflytene på den kanoniske adressen', () => {
     const adresser = filer('.github/workflows')
       .flatMap((f) => [...les(f).matchAll(/^\s*(?:OUSFAR_KO_)?ADRESSE: (\S+)$/gm)].map((m) => `${f}: ${m[1]}`))
-    expect(adresser).toHaveLength(5)
+    expect(adresser).toHaveLength(6)
     for (const a of adresser) expect(a.split(': ')[1]!.startsWith(`${KANONISK_ADRESSE}/api/`), a).toBe(true)
   })
 })
