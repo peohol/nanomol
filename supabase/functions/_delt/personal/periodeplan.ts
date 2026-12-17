@@ -147,6 +147,11 @@ export interface Gjenopprettingsoperasjon {
   til?: IsoDate;
   dager: Gjenopprettingsdag[];
   naa?: { status: string; serie?: string; fjernes?: IsoDate[] };
+  /**
+   * Registreringene som gjenopprettes, slik de står nå (#1028): når dagene har flere, endres disse (også til en annen
+   * status), og de andre står.
+   */
+  oppforinger?: string[];
   nyere?: IsoDate[];
   gjentakelse?: { serie: string; deler: Seriedel[]; unntak: Pick<Serieunntak, 'dato' | 'art'>[] };
 }
@@ -1026,10 +1031,17 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
   // 3. Dagene for seg. Det registreringen har nå og ikke skal ha (eller har med en annen status), fjernes som celler.
   const naaStatus = op.naa?.status ?? S;
   const gamle = new Map<IsoDate, CalendarEntry>();
+  const angitt = new Map<IsoDate, CalendarEntry>();
+  for (const id of op.oppforinger ?? []) {
+    const e = state.entries.find((x) => x.id === id && x.personId === M);
+    if (e) angitt.set(e.date, e);
+  }
   for (const d of [...fjernes].sort()) {
-    const e = medStatus(state, M, d, naaStatus);
+    const e = angitt.get(d) ?? medStatus(state, M, d, naaStatus);
     if (e) gamle.set(d, e);
   }
+  // Registreringen som gjenopprettes på en dag den beholder: den endres, også til en annen status.
+  for (const [d, e] of angitt) if (dager.has(d) && !gamle.has(d)) gamle.set(d, e);
   const gamledatoer = [...gamle.keys()];
   const bytte = naaStatus !== S && gamledatoer.length ? { bytte: { status: naaStatus, fra: gamledatoer[0]!, til: gamledatoer[gamledatoer.length - 1]! } } : {};
   const forsteDag = [...dager.keys()][0];
@@ -1261,7 +1273,9 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
       continue;
     }
     datoer.push(d);
-    if (cur && cur.statusId === S && (egen || !serielag)) {
+    // En gjenoppretting av registreringen selv med en annen status (#1028): den samme registreringen får statusen.
+    const omgjort = !!cur && egen && !!gj && !serielag && cur.statusId !== S && !fjernes.has(cur.id);
+    if (cur && (cur.statusId === S || omgjort) && (egen || !serielag)) {
       // Klokkeslett og merknad er det beregnede innholdet: et tomt felt fjerner det gamle. En forekomst av
       // serien selv får innholdet fra delene når serien skrives (låsen følger ikke med), så den endres aldri
       // som celle først: det ville gi serien en ny revisjon før den skrives (#884).
@@ -1270,7 +1284,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
       if (!neste.time) delete neste.time;
       if (!neste.note) delete neste.note;
       if (!neste.locked) delete neste.locked;
-      if (!sammeTid(neste.time, cur.time) || (neste.note ?? '') !== (cur.note ?? '') || !!neste.locked !== !!cur.locked) {
+      if (omgjort || !sammeTid(neste.time, cur.time) || (neste.note ?? '') !== (cur.note ?? '') || !!neste.locked !== !!cur.locked) {
         (serielag ? serieskrevet : fjernes).add(cur.id);
         (serielag ? serienye : nye).push(neste);
       }

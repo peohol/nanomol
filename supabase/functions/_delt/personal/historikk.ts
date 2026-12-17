@@ -65,6 +65,8 @@ export interface Loggrad {
   opphav?: Opphav;
   foer?: Celletilstand;
   etter?: Celletilstand;
+  /** Registreringen raden gjelder (#1028); uten: en eldre rad fra da en dag hadde høyst én registrering. */
+  oppforing?: string;
 }
 
 /** Den som gjorde en endring: medarbeideren i kalenderen, navnet og rollen da, når de er kjent. */
@@ -121,6 +123,8 @@ export interface Historikkdata {
 /** En celle slik den står nå. */
 export interface Naacelle extends Celletilstand {
   dato: IsoDate;
+  /** Registreringens ID (#1028). */
+  id?: string;
   serie?: string;
   /** Statusen kommer fra en felles aktivitet (forekomsten). */
   aktivitet?: string;
@@ -132,6 +136,123 @@ export interface Registreringsdata extends Historikkdata {
   fra: IsoDate;
   til: IsoDate;
   celler: Naacelle[];
+  /** Radene og cellene er sporet til én registrering per dato (`sporFor`): dagene hadde flere (#1028). */
+  flereSpor?: true;
+}
+
+// --- Sporene (#1028) ----------------------------------------------------------------------------
+
+/** Om to statuser kan stå samme dag (kombinasjonsreglene for datoen). */
+export type Kombinerbar = (a: string, b: string, dato: IsoDate) => boolean;
+
+const sammeTilstand = (a: Celletilstand, b: Celletilstand): boolean => a.status === b.status && sammeInnhold(a, b) && !!a.fritak === !!b.fritak;
+
+/** Én registrering på en dato fulgt over tid: radene som gjelder den, eldst først, og cellen slik den står nå. */
+export interface Spor {
+  rader: Loggrad[];
+  /** Statusene registreringen har hatt. */
+  statuser: Set<string>;
+  naa?: Naacelle;
+}
+
+/**
+ * Sporene på hver dato for medarbeideren (#1028). En registrering følges etter ID-en. Eldre rader er uten ID: da
+ * hadde en dag høyst én registrering, og de er ett spor sammen med registreringen som fantes da radene fikk ID.
+ * En ny registrering fortsetter et spor som er tomt når den erstatter det: når det ble tomt i den samme handlingen,
+ * eller statusen ikke kan stå sammen med den sporet hadde. Uten kombinasjoner har hver dato derfor ett spor, som
+ * før.
+ */
+export function sporene(data: Registreringsdata, kombinerbar: Kombinerbar): Map<IsoDate, Spor[]> {
+  const M = data.medarbeider;
+  const perDato = new Map<IsoDate, Loggrad[]>();
+  for (const r of data.rader) if (r.medarbeider === M) perDato.set(r.dato, [...(perDato.get(r.dato) ?? []), r]);
+  const celler = new Map<IsoDate, Naacelle[]>();
+  for (const c of data.celler) celler.set(c.dato, [...(celler.get(c.dato) ?? []), c]);
+  const ut = new Map<IsoDate, Spor[]>();
+  for (const dato of new Set([...perDato.keys(), ...celler.keys()])) {
+    type Indre = Spor & { aktiv: boolean; sist?: string; siste?: Celletilstand; tomKl?: string; eldre?: boolean };
+    const spor: Indre[] = [];
+    const avId = new Map<string, Indre>();
+    const eldre = () => spor.find((x) => x.eldre);
+    const nytt = (erEldre: boolean): Indre => {
+      const x: Indre = { rader: [], statuser: new Set(), aktiv: false, ...(erEldre ? { eldre: true } : {}) };
+      spor.push(x);
+      return x;
+    };
+    const rader = [...(perDato.get(dato) ?? [])].sort((a, b) => sammenlignKl(a.kl, b.kl) || a.id - b.id);
+    // Hver handling for seg: det som fjernes først, så det som endres, så det som legges til.
+    const rang = (r: Loggrad) => (r.etter ? (r.foer ? 1 : 2) : 0);
+    for (let i = 0; i < rader.length; ) {
+      let j = i;
+      while (j < rader.length && rader[j]!.kl === rader[i]!.kl) j++;
+      const handling = rader.slice(i, j).sort((a, b) => rang(a) - rang(b) || a.id - b.id);
+      const kl = rader[i]!.kl;
+      // Sporene en ny registrering alt har tatt over i handlingen.
+      const brukt = new Set<Indre>();
+      for (const r of handling) {
+        let x = r.oppforing ? avId.get(r.oppforing) : eldre();
+        // En endring som ga registreringen en ny ID (en annen status): sporet som sto med det raden endret fra.
+        const fra = r.foer;
+        if (!x && fra) x = spor.find((y) => y.aktiv && !!y.siste && sammeTilstand(y.siste, fra)) ?? eldre();
+        if (!x && !r.foer && r.etter) {
+          const ny = r.etter.status;
+          const ledige = spor
+            .filter((y) => !y.aktiv && !brukt.has(y) && y.sist && (y.tomKl === kl || !kombinerbar(y.sist, ny, dato)))
+            .sort((a, b) => Number(b.tomKl === kl) - Number(a.tomKl === kl) || Number(kombinerbar(a.sist!, ny, dato)) - Number(kombinerbar(b.sist!, ny, dato)) || sammenlignKl(b.tomKl!, a.tomKl!));
+          x = ledige[0];
+          if (x) brukt.add(x);
+        }
+        x ??= nytt(!r.oppforing);
+        x.rader.push(r);
+        if (r.oppforing) avId.set(r.oppforing, x);
+        for (const t of [r.foer, r.etter]) if (t) x.statuser.add(t.status);
+        x.aktiv = !!r.etter;
+        x.sist = (r.etter ?? r.foer)?.status;
+        if (r.etter) x.siste = r.etter;
+        else delete x.siste;
+        if (!r.etter) x.tomKl = kl;
+      }
+      i = j;
+    }
+    for (const c of celler.get(dato) ?? []) {
+      const e = eldre();
+      let x = c.id ? avId.get(c.id) : undefined;
+      if (!x && e?.aktiv && !e.naa) x = e;
+      x ??= nytt(false);
+      x.naa = c;
+      x.statuser.add(c.status);
+    }
+    ut.set(dato, spor.map(({ rader: r, statuser, naa }) => ({ rader: r, statuser, ...(naa ? { naa } : {}) })));
+  }
+  return ut;
+}
+
+/**
+ * Historikkdataene for én registrering (#1028): på datoen sporet registreringen `oppforing` hører til (uten: det
+ * første), på de andre datoene sporet som har hatt registreringens status (så perioden og flyttingene følges), eller
+ * en annen status den har hatt. Har ingen dato flere spor, er dataene uendret.
+ */
+export function sporFor(data: Registreringsdata, maal: { dato: IsoDate; oppforing?: string | undefined }, kombinerbar: Kombinerbar): Registreringsdata {
+  const alle = sporene(data, kombinerbar);
+  if (![...alle.values()].some((x) => x.length > 1)) return data;
+  const paaDagen = alle.get(maal.dato) ?? [];
+  const valgt = paaDagen.find((x) => !!maal.oppforing && (x.naa?.id === maal.oppforing || x.rader.some((r) => r.oppforing === maal.oppforing))) ?? paaDagen[0];
+  const status = valgt?.naa?.status ?? valgt?.rader[valgt.rader.length - 1]?.etter?.status ?? valgt?.rader[valgt.rader.length - 1]?.foer?.status;
+  const har = (x: Spor) => [...x.statuser].some((s) => valgt?.statuser.has(s));
+  const beholdt = new Set<number>();
+  const celler: Naacelle[] = [];
+  for (const [dato, spor] of alle) {
+    const x = spor.length <= 1 ? spor[0] : dato === maal.dato ? valgt : (spor.find((y) => !!status && y.statuser.has(status)) ?? spor.find(har) ?? spor[0]);
+    if (!x) continue;
+    for (const r of x.rader) beholdt.add(r.id);
+    if (x.naa) celler.push(x.naa);
+  }
+  return {
+    ...data,
+    rader: data.rader.filter((r) => r.medarbeider !== data.medarbeider || beholdt.has(r.id)),
+    celler: celler.sort((a, b) => a.dato.localeCompare(b.dato)),
+    flereSpor: true,
+  };
 }
 
 // --- Tiden --------------------------------------------------------------------------------------
@@ -347,7 +468,7 @@ export function lesHistorikk(data: Registreringsdata, valg: Historikkvalg): Regi
     if (!r) {
       const c = naa.get(dato);
       if (!c) return undefined;
-      const { dato: _d, serie: _s, aktivitet: _a, ...t } = c;
+      const { dato: _d, id: _i, serie: _s, aktivitet: _a, ...t } = c;
       return t;
     }
     const x = radFor(dato, i);
@@ -734,6 +855,12 @@ export function gjenoppretting(h: Registreringshistorikk, versjoner: readonly Ve
   const dagAv = (d: IsoDate, t: Celletilstand): Registreringsdag => ({ dato: d, ...(t.tid ? { tid: t.tid } : {}), ...(t.merknad ? { merknad: t.merknad } : {}), ...(t.laast ? { laast: true } : {}) });
   const flere = (ops: Enkeltoperasjon[]): Periodeoperasjon | null => (ops.length > 1 ? { art: 'flere', operasjoner: ops } : (ops[0] ?? null));
   const tom = { fjernes: [] as IsoDate[], nyere: [] as IsoDate[], erstattes: [] as IsoDate[] };
+  // Med flere registreringer på dagene: registreringen som gjenopprettes, slik den står nå, så planen endrer den og lar
+  // de andre stå (#1028).
+  const ider = (datoer: readonly IsoDate[]): { oppforinger?: string[] } => {
+    const x = h.data.flereSpor ? datoer.flatMap((d) => h.data.celler.find((c) => c.dato === d)?.id ?? []) : [];
+    return x.length ? { oppforinger: x } : {};
+  };
 
   if (omfang === 'dag' || omfang === 'forekomst') {
     const t = h.tilstand(dato, iT);
@@ -746,7 +873,7 @@ export function gjenoppretting(h: Registreringshistorikk, versjoner: readonly Ve
       if (h.data.celler.find((x) => x.dato === dato)?.aktivitet) return { ...felles, maal: null, operasjon: null, fraAktivitet: true };
       // Fra i dag fjernes dagen gjennom perioden (et unntak i en serie); før i dag er den en vanlig registrering.
       const op: Enkeltoperasjon = fortid(dato)
-        ? { art: 'gjenopprett', medarbeider: M, status: c.status, fra: dato, til: dato, dager: [], naa: { status: c.status, fjernes: [dato] } }
+        ? { art: 'gjenopprett', medarbeider: M, status: c.status, fra: dato, til: dato, dager: [], naa: { status: c.status, fjernes: [dato] }, ...ider([dato]) }
         : { art: 'fjern', periode: ref(naa), fra: dato, til: dato };
       return { ...felles, maal: null, operasjon: op };
     }
@@ -777,7 +904,7 @@ export function gjenoppretting(h: Registreringshistorikk, versjoner: readonly Ve
     const rundt = periode ?? (!fortid(dato) ? periodeMedUnntak(h, dato, t.status, sisteI) : null);
     const op: Enkeltoperasjon = rundt?.serie
       ? { art: 'gjenopprett', medarbeider: M, status: t.status, fra: rundt.fra, ...(rundt.apen ? {} : { til: rundt.til }), dager: [dag], naa: { status: t.status, serie: rundt.serie } }
-      : { art: 'gjenopprett', medarbeider: M, status: t.status, fra: dato, til: dato, dager: [dag] };
+      : { art: 'gjenopprett', medarbeider: M, status: t.status, fra: dato, til: dato, dager: [dag], ...ider([dato]) };
     return { ...felles, maal: enkel, operasjon: op, ...ekstra };
   }
 
@@ -861,6 +988,7 @@ export function gjenoppretting(h: Registreringshistorikk, versjoner: readonly Ve
       dager,
       ...(naa && ut.length ? { naa: { status: naa.status, fjernes: ut } } : {}),
       ...(egne.length ? { nyere: egne } : {}),
+      ...ider(alle),
     };
   };
   // Før i dag: registreringer dag for dag.
@@ -1075,7 +1203,8 @@ export function oversikt(data: Historikkdata): Oversiktshendelse[] {
     aktor?: number;
     art: Handlingsart;
     opphav?: Opphav;
-    dager: Map<IsoDate, Oversiktsdag>;
+    /** Per dato, eller per dato og registrering når dagen fikk flere i handlingen (#1028). */
+    dager: Map<string, Oversiktsdag>;
     handlinger: number;
     motpart?: Handling['motpart'];
   }
@@ -1088,10 +1217,19 @@ export function oversikt(data: Historikkdata): Oversiktshendelse[] {
     const art: Handlingsart = merke ? 'gjenoppretting' : trukket.has(kl) ? 'tilbaketrekking' : publisert.has(kl) ? 'publisering' : manuelle.length ? 'manuell' : 'automatisk';
     const opphav = manuelle.length ? undefined : opphavAv(rader[0]!);
     const aktor = art === 'automatisk' ? undefined : (manuelle.find((r) => r.aktor !== undefined) ?? rader.find((r) => r.aktor !== undefined))?.aktor;
-    const dager = new Map<IsoDate, Oversiktsdag>();
+    const dager = new Map<string, Oversiktsdag>();
+    // En dato er én endring (fra og til), som med én status per dag, når handlingen høyst fjernet én og høyst ga én
+    // registrering der; ellers står hver registrering for seg (#1028).
+    const perDato = new Map<IsoDate, Loggrad[]>();
+    for (const r of rader) perDato.set(r.dato, [...(perDato.get(r.dato) ?? []), r]);
+    const nokkelFor = (r: Loggrad) => {
+      const samme = perDato.get(r.dato)!;
+      return samme.filter((x) => x.foer).length <= 1 && samme.filter((x) => x.etter).length <= 1 ? r.dato : `${r.dato}|${r.oppforing ?? ''}`;
+    };
     for (const r of rader) {
-      const d = dager.get(r.dato);
-      dager.set(r.dato, { dato: r.dato, ...((d ? d.foer : r.foer) ? { foer: d ? d.foer! : r.foer! } : {}), ...(r.etter ? { etter: r.etter } : {}) });
+      const k = nokkelFor(r);
+      const d = dager.get(k);
+      dager.set(k, { dato: r.dato, ...((d ? d.foer : r.foer) ? { foer: d ? d.foer! : r.foer! } : {}), ...(r.etter ? { etter: r.etter } : {}) });
     }
     // En vakt som gikk mellom medarbeidere i handlingen.
     const fra = new Set<string>();
@@ -1111,18 +1249,18 @@ export function oversikt(data: Historikkdata): Oversiktshendelse[] {
   const sistFor = new Map<string, Bit>();
   for (const b of biter.sort((x, y) => sammenlignKl(x.kl, y.kl))) {
     const forrige = sistFor.get(b.medarbeider);
-    const datoer = [...b.dager.keys()].sort();
+    const datoer = [...b.dager.values()].map((d) => d.dato).sort();
     const henger =
       !!forrige &&
       (() => {
-        const f = [...forrige.dager.keys()].sort();
+        const f = [...forrige.dager.values()].map((d) => d.dato).sort();
         return datoer[0]! <= addDays(f[f.length - 1]!, 1) && datoer[datoer.length - 1]! >= addDays(f[0]!, -1);
       })();
     if (forrige && henger && slaasSammen({ kl: forrige.kl, art: forrige.art, aktor: forrige.aktor, motpart: forrige.motpart }, { kl: b.kl, art: b.art, aktor: b.aktor, motpart: b.motpart })) {
-      for (const [d, ny] of b.dager) {
-        const gammel = forrige.dager.get(d);
+      for (const [k, ny] of b.dager) {
+        const gammel = forrige.dager.get(k);
         const foer = gammel ? gammel.foer : ny.foer;
-        forrige.dager.set(d, { dato: d, ...(foer ? { foer } : {}), ...(ny.etter ? { etter: ny.etter } : {}) });
+        forrige.dager.set(k, { dato: ny.dato, ...(foer ? { foer } : {}), ...(ny.etter ? { etter: ny.etter } : {}) });
       }
       forrige.kl = b.kl;
       forrige.handlinger += 1;

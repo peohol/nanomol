@@ -174,9 +174,9 @@ const INNGANGER: Record<string, Inngang> = {
     svar: (h: { dato: string }[], k) => h.some((x) => x.dato === k.borte.dato),
   },
   // #955: hvem som la inn en annens status krever planleggeren (medarbeideren selv er prøvd i statusopphav.db.test.ts).
-  'personal_statusopphav(fagmiljo uuid, medarbeider uuid, dato date)': {
+  'personal_statusopphav(fagmiljo uuid, medarbeider uuid, dato date, oppforing uuid)': {
     minste: 'planner',
-    argumenter: (k) => [k.fagmiljo, k.borte.medarbeider, k.borte.dato],
+    argumenter: (k) => [k.fagmiljo, k.borte.medarbeider, k.borte.dato, null],
     svar: (o: { lagt_inn?: { slag: string } }) => !!o.lagt_inn?.slag,
   },
   // #957: historikken for en registrering, den samlede oversikten og gjenopprettingen (en periodeendring med

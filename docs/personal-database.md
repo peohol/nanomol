@@ -561,8 +561,10 @@ opphavet `fordeling` og publisereren som aktør. Rader fra før 14.12.2026 har
 begge tomme og leses av kontoen alene (en publisert vakt fra et forslag står
 da som planleggerens).
 
-`public.personal_statusopphav(fagmiljø, medarbeider, dato)` gir lokale
+`public.personal_statusopphav(fagmiljø, medarbeider, dato, oppforing)` gir lokale
 administratorer, vaktplanansvarlige og medarbeideren selv (også «Vis som»)
+for registreringen `oppforing` (uten: den som vises først på dagen, for eldre
+versjoner av appen; #1028)
 `lagt_inn` (siste gang cellen fikk statusen den har nå) og `endret` (siste
 synlige endring etter det), hver med tidspunktet, `slag` (`egen`,
 `planlegger`, `fordeling`, `aktivitet`, `gjentakelse`, `system` eller
@@ -651,6 +653,22 @@ periodeendring.
 - **Eldre klienter** merker ingenting: migrasjonen
   (`20261214230000_personal_endringshistorikk`) legger bare til to indekser,
   én tabell og nye funksjoner.
+- **Flere registreringer samme dag (#1028,
+  `*_personal_flere_statuser_historikk.sql`).** `personal.endringer.oppforing_id`
+  er registreringen raden gjelder (tom i eldre rader, fra da en dag hadde høyst
+  én registrering), og radene i svaret har `oppforing`, cellene `id`.
+  `sporene` i `historikk.ts` følger hver registrering over tid: etter ID-en, en
+  endring som ga en ny ID (en annen status) i sporet som sto med det den
+  endret fra, de eldre radene sammen med registreringen som fantes da, og en ny
+  registrering i sporet den erstattet (tomt i den samme handlingen, eller med
+  en status den ikke kan stå sammen med). `sporFor` gir historikken dataene for
+  én registrering (vinduet får ID-en fra statusboblen), så versjonene,
+  gjenopprettingen og angre gjelder den, og de andre registreringene samme dag
+  står. Gjenopprettingen sender registreringene den gjelder
+  (`Gjenopprettingsoperasjon.oppforinger`), og planen endrer dem, også til en
+  annen status. Uten flere spor på noen dato er dataene uendret. Oversikten
+  viser hver registrering for seg når en handling ga en dato flere. Prøvd i
+  `flerestatuser.historikk.db.test.ts` og `historikk.test.ts`.
 
 Prøvd i `endringshistorikk.db.test.ts`, `historikk.test.ts`,
 `historikktekst.test.ts`, `historikkvinduer.test.tsx` og QA EH1–EH7

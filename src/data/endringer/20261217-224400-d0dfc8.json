@@ -1,0 +1,14 @@
+{
+  "id": "20261217-224400-d0dfc8",
+  "semver": "patch",
+  "opprettet": "2026-12-17T22:44:00Z",
+  "sammendrag": "Personal: historikken og gjenopprettingen for hver status samme dag",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Endringshistorikken, «Hvem la inn statusen» og gjenopprettingen følger nå hver status for seg når en dag har flere, og lar de andre statusene den dagen stå. Ingen fagmiljøer har statuser som kan stå sammen ennå, så historikken virker som før."
+  ],
+  "utenVarsel": true
+}
