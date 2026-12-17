@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-16T20:27:52.808Z",
+  "oppdatert_kl": "2026-12-17T00:39:53.589Z",
   "malt_kl": "2026-12-16T20:27:52.808Z",
   "teller": 139,
   "stoffer": {
@@ -11529,28 +11529,6 @@
     }
   },
   "okter": {
-    "kurateringsko/okt/20261214-204500": {
-      "ider": [
-        "fullfort-1",
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "fullfort-1",
-        "sha256": "e11bf374e7db4e86d8909acc02c88b193c8ffff2c8a62a7bcd336d026a402e66",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "fullfort-1",
-          "foresporsel_sha256": "e11bf374e7db4e86d8909acc02c88b193c8ffff2c8a62a7bcd336d026a402e66",
-          "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "tramadol er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-14T22:29:17.306Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49409020878"
-        }
-      },
-      "besvart_commit": "d5fb7fefd67d1cc627c938ac8baf96f7e6400f00",
-      "sist_brukt_kl": "2026-12-14T22:29:17.306Z"
-    },
     "kurateringsko/okt/20261214-223109": {
       "ider": [
         "fullfort-esli-1",
