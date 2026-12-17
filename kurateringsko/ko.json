@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-17T05:27:02.590Z",
+  "oppdatert_kl": "2026-12-17T06:33:08.597Z",
   "malt_kl": "2026-12-16T20:27:52.808Z",
   "teller": 139,
   "stoffer": {
@@ -11528,52 +11528,5 @@
       ]
     }
   },
-  "okter": {
-    "kurateringsko/okt/20261215-035127": {
-      "ider": [
-        "frigi-1",
-        "forny-1",
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "frigi-1",
-        "sha256": "98387dccb2641ab171306fa95f1798b4ca948e0372c18185ef4970016e2a80f1",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "frigi-1",
-          "foresporsel_sha256": "98387dccb2641ab171306fa95f1798b4ca948e0372c18185ef4970016e2a80f1",
-          "handling": "frigi",
-          "utfall": "ok",
-          "melding": "etosuksimid er frigitt og står i køen igjen.",
-          "behandlet_kl": "2026-12-15T05:05:14.347Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49468086996"
-        }
-      },
-      "besvart_commit": "d50b090d45aa86468c1716f564d59a69a83b12f1",
-      "sist_brukt_kl": "2026-12-15T05:05:14.347Z"
-    },
-    "kurateringsko/okt/20261215-035131": {
-      "ider": [
-        "frigi-1",
-        "forny-1",
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "frigi-1",
-        "sha256": "5b0e6662eaeeb7b08eb0d24e5b418aa787bed5de409cb25ad559a37870004144",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "frigi-1",
-          "foresporsel_sha256": "5b0e6662eaeeb7b08eb0d24e5b418aa787bed5de409cb25ad559a37870004144",
-          "handling": "frigi",
-          "utfall": "ok",
-          "melding": "felbamat er frigitt og står i køen igjen.",
-          "behandlet_kl": "2026-12-15T05:05:14.347Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49468086996"
-        }
-      },
-      "besvart_commit": "2de03c2bf539c80bf8dcdb1d0ffc8406141d93b3",
-      "sist_brukt_kl": "2026-12-15T05:05:14.347Z"
-    }
-  }
+  "okter": {}
 }
