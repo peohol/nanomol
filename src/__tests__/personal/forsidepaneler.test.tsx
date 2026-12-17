@@ -294,6 +294,20 @@ describe('Dagen i dag på forsiden', () => {
     expect(screen.queryByText('Ikke publisert')).toBeNull()
   })
 
+  it('sier når et fravær slutter, men ikke på periodens siste dag (#1021)', async () => {
+    // To hverdager etter hverandre (ingen helg imellom).
+    const i = dag.findIndex((d, n) => dag[n + 1] === addDays(d, 1))
+    const [forste, siste] = [dag[i]!, dag[i + 1]!]
+    await operativt(['Maja Holte', forste, S_ID.away], ['Maja Holte', siste, S_ID.away])
+    await dagen('vanligB')
+    const majasSlutt = () => [...document.querySelectorAll('.dagen__personer li')].find((li) => li.textContent?.includes('Maja Holte'))?.querySelector('.dagen__slutt')?.textContent
+    await tilDag(forste)
+    await waitFor(() => expect(majasSlutt()).toMatch(/^t\.o\.m\. /))
+    await tilDag(siste)
+    expect([...document.querySelectorAll('.dagen__personer li')].find((li) => li.textContent?.includes('Maja Holte'))?.textContent).toMatch(/Borte/)
+    expect(majasSlutt()).toBeUndefined()
+  })
+
   it('blar med like piler, går tilbake med «I dag» og lenker til dagen i kalenderen', async () => {
     await dagen('vanligB')
     const u = userEvent.setup()
