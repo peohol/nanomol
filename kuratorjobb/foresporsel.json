@@ -1,0 +1,26 @@
+{
+  "versjon": 1,
+  "stoffer": [
+    "brivaracetam",
+    "eslikarbazepin",
+    "etosuksimid",
+    "felbamat",
+    "fenfluramin",
+    "klobazam",
+    "lakosamid",
+    "perampanel",
+    "pregabalin",
+    "primidon",
+    "retigabin",
+    "rufinamid",
+    "senobamat",
+    "stiripentol",
+    "sultiam",
+    "tiagabin",
+    "zonisamid"
+  ],
+  "oppgaver": [
+    "funksjonstest",
+    "spc"
+  ]
+}
