@@ -1806,7 +1806,7 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
              else (array['borte', 'ferie', 'hjemmekontor', 'forskning', 'undervisning', 'avspasering', 'onske-fri', 'opplaering'])[1 + (m.n * 7 + d.k) % 8] end,
            1, case when (m.n + d.k) % 11 = 0 then 'Syntetisk merknad' end
          from m cross join d where (m.n * 3 + d.k) % 9 <> 0
-         on conflict on constraint oppforinger_celle do nothing;
+           and not exists (select 1 from personal.oppforinger o where o.medarbeider_id = m.id and o.dato = d.dag);
          commit;
          analyze personal.oppforinger;
          select count(*) from personal.medarbeidere where fagmiljo_id = ${S};`,

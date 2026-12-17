@@ -1,7 +1,7 @@
 import { acceptsDuty } from '../catalog.ts';
 import { addDays, diffDays } from '../dates.ts';
 import { dutyShareAt } from '../dutyShare.ts';
-import { entryAt, isDutyExempt, peopleForDate, planSet, rulesForDate } from '../rules.ts';
+import { entriesAt, isDutyExempt, peopleForDate, planSet, rulesForDate } from '../rules.ts';
 import type { IsoDate, Person, PlannerState, RuleSet } from '../types.ts';
 
 /**
@@ -98,7 +98,8 @@ export function shareTable(base: PlannerState, people: Person[], types: string[]
     const rules = rulesForDate(base, date, today);
     let categoryThen: Map<string, string> | undefined;
     people.forEach((p, i) => {
-      if (isDutyExempt(base, entryAt(noDuty, p.id, date), today)) exempt[i]![k] = 1;
+      // Vaktfritak når minst én av dagens statuser gir det, talt én gang (#1028).
+      if (entriesAt(noDuty, p.id, date).some((e) => isDutyExempt(base, e, today))) exempt[i]![k] = 1;
     });
     types.forEach((statusId, t) => {
       const n = demandOf(date, statusId, rules);
@@ -108,12 +109,12 @@ export function shareTable(base: PlannerState, people: Person[], types: string[]
       const task = taskTypes.has(statusId);
       const weights = rules.staffing.find((r) => r.statusId === statusId)?.categoryWeights;
       people.forEach((p, i) => {
-        const other = entryAt(noDuty, p.id, date);
-        // Kravene til personen og dagen (aktiv, kvalifisert, arbeidsdag), uten hensyn til statusen som står der.
-        if (planSet(noDuty, { personId: p.id, date, statusId }, today, new Set(other ? [other.id] : [])).violations.length) return;
+        const others = entriesAt(noDuty, p.id, date);
+        // Kravene til personen og dagen (aktiv, kvalifisert, arbeidsdag), uten hensyn til statusene som står der.
+        if (planSet(noDuty, { personId: p.id, date, statusId }, today, new Set(others.map((o) => o.id))).violations.length) return;
         qualified[i]![t]![k] = 1;
-        // En status med vaktvalget som godtar vakten (Møte med «Ja», #878), gjør ikke personen opptatt for den.
-        if (!other || (!task && acceptsDuty(rules.statuses.find((s) => s.id === other.statusId), statusId))) available[i]![t]![k] = 1;
+        // Statuser med vaktvalget som godtar vakten (Møte med «Ja», #878), gjør ikke personen opptatt for den; alle må godta den (#1028).
+        if (!others.length || (!task && others.every((o) => acceptsDuty(rules.statuses.find((s) => s.id === o.statusId), statusId)))) available[i]![t]![k] = 1;
         const w = exempt[i]![k] ? 0 : task ? 1 : categoryWeight(weights, categoryThen!.get(p.id) ?? p.categoryId) * dutyShareAt(base, p.id, date);
         weight[i]![t]![k] = w;
         weightSum[t]![k]! += w;

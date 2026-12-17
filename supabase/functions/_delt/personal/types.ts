@@ -49,8 +49,10 @@ export type StatusTone = string;
 /**
  * En status i fagmiljøets katalog. Katalogen er data, ikke kode, slik at et
  * annet fagmiljø kan få andre statuser og egenskaper uten endringer i motoren.
- * En medarbeider har høyst én status per dag; uten status regnes personen som
- * til stede og ledig på ordinære arbeidsdager.
+ * En medarbeider kan ha flere statuser samme dag når katalogen sier at de kan
+ * kombineres (`combinesWith`, `repeatable`, #1028); uten kombinasjoner er det
+ * høyst én status per dag. Uten status regnes personen som til stede og ledig
+ * på ordinære arbeidsdager.
  */
 export interface StatusDefinition {
   /** Stabil ID. Endres aldri, også om navnet endres. */
@@ -108,6 +110,20 @@ export interface StatusDefinition {
    * som den, vises og velges som den, og skiller seg bare i `acceptsDuties`.
    */
   variantOf?: string;
+  /**
+   * Statusene (hovedstatusene, ikke variantene av vaktvalget) statusen kan stå
+   * sammen med hos samme medarbeider samme dag (#1028, docs/personal.md
+   * §6.5). Symmetrisk: står B her, står statusen i Bs liste. Alle statusene en
+   * dag må kunne kombineres parvis. Varianter har hovedstatusens liste.
+   * Utelatt eller tom: kan ikke kombineres med andre.
+   */
+  combinesWith?: string[];
+  /**
+   * Kan stå flere ganger hos samme medarbeider samme dag (Møte og
+   * Undervisning, #1028). Ellers høyst én gang; varianter av vaktvalget
+   * regnes som samme status. Utelatt: nei.
+   */
+  repeatable?: boolean;
 }
 
 export type DutyExemption = 'always' | 'administrative';
@@ -145,6 +161,14 @@ export interface RuleSet {
    * konfigurasjonen (en migrasjon). Utelatt = nei.
    */
   periodsBridgeDaysOff?: boolean;
+  /**
+   * Den visuelle prioriteten når en medarbeider har flere statuser samme dag
+   * og plassen er begrenset (#1028): hovedstatusene, viktigst først. Den
+   * viktigste er dagens hovedstatus, som også avgjør tilstedeværelsen
+   * (`primaryEntry`). Statuser som ikke står her, kommer etter, i katalogens
+   * rekkefølge. Utelatt: katalogens rekkefølge.
+   */
+  displayPriority?: string[];
 }
 
 /**
@@ -251,9 +275,12 @@ export interface Person {
 // ---------------------------------------------------------------------------
 
 /**
- * Statusen til én medarbeider én dag. Det finnes høyst én registrering per
- * medarbeider og dato, høyst én per dato for statuser med `uniquePerDay`, og
- * høyst bemanningsbehovet for en annen bemannet oppgave (`staffingCap`).
+ * Én registrert status for én medarbeider én dag (#1028: en selvstendig
+ * registrering, med egen ID). Registreringene samme dag hos samme
+ * medarbeider må kunne kombineres parvis etter katalogen (`combinationErrors`);
+ * uten kombinasjoner er det høyst én. Høyst én per dato for statuser med
+ * `uniquePerDay`, og høyst bemanningsbehovet for en annen bemannet oppgave
+ * (`staffingCap`).
  */
 export interface CalendarEntry {
   id: string;

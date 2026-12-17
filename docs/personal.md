@@ -777,6 +777,57 @@ Eksisterende registreringer, merknader, historikk og påminnelsesvalg beholdes.
    ikke gjør vaktplanen vesentlig dårligere. Er C ikke ledig, står Referent
    udekket.
 
+### 6.5 Flere statuser per medarbeider per dag
+
+Bestilt av Peder 17.12.2026 ([#1028](https://github.com/peohol/nanomol/issues/1028)).
+Bygges i etapper; **i dag har ingen fagmiljøer kombinasjoner**, så §7.2 om
+én status per dag gjelder fortsatt i bruk. Regelgrunnlaget og databasens
+kontroll er på plass (etappe A); aktiveringen for Sandkasse og OUS Klinisk
+farmakologi kommer sist (etappe H), og denne seksjonen erstatter da
+premisset i §7.2 for dem.
+
+- **Hver status er en egen registrering** med sin merknad, sitt klokkeslett,
+  sin periode, gjentakelse og aktivitet, og redigeres, flyttes og slettes for
+  seg. Det er ingen øvre grense for antallet.
+- **Hvilke statuser som kan stå sammen, er data i fagmiljøets
+  statuskatalog**, ikke kode: `combinesWith` (symmetrisk liste over
+  hovedstatuser), `repeatable` (kan stå flere ganger samme dag) og
+  `displayPriority` (den visuelle prioriteten). Uten dem er modellen
+  nøyaktig én status per dag. Alle statuser samme dag må kunne kombineres
+  parvis, uavhengig av rekkefølgen de ble lagt inn i. Svarene på vaktvalget
+  (§6.3) regnes som samme status. Reglene håndheves på serveren; det finnes
+  ingen administrasjonsflate for dem.
+- **Grensene i katalogen:** to statuser som bemannes (vakter, Referent), kan
+  ikke kombineres og kan ikke stå flere ganger samme dag, så en medarbeider
+  har høyst én fordelt oppgave per dag. Et vaktvalg kan bare godta vakter
+  statusen kan kombineres med.
+- **Reglene for OUS Klinisk farmakologi:**
+
+  | Status | Kan kombineres med |
+  | --- | --- |
+  | Ferie, Borte, Avspasering, Ønske om fri | ingenting |
+  | Hjemmekontor | Forskning, Undervisning, Møte |
+  | Forskning | Hjemmekontor, Undervisning, Møte |
+  | Undervisning | Hjemmekontor, Forskning, Møte, Opplæring, Referent, Vakt 1, Vakt 2, annen Undervisning |
+  | Opplæring | Møte, Undervisning |
+  | Møte | Hjemmekontor, Forskning, Undervisning, Opplæring, Referent, Vakt 1, Vakt 2, andre Møter |
+  | Referent | Møte, Undervisning |
+  | Vakt 1, Vakt 2 | Møte, Undervisning |
+
+  Visuell prioritet: Vakt 1/2, Referent, fravær og ønske om fri, Opplæring,
+  Hjemmekontor, Forskning, Undervisning, Møte.
+- **Hovedstatusen** er dagens viktigste registrering etter prioriteten. Den
+  avgjør tilstedeværelsen: Hjemmekontor og Møte samme dag er ikke til stede.
+- **Ledig for en vakt** bare når alle dagens statuser godtar vakten (§6.3):
+  Møte (Ja) og Undervisning (Bare vakt 2) gir bare vakt 2; Møte (Ja) og
+  Forskning gir ingen. **Referent fordeles automatisk** bare til den som er
+  uten status (§6.4), men kan settes manuelt sammen med Møte og Undervisning.
+- **Vaktfritak** gjelder dagen når én av statusene gir det, og telles én gang.
+- **Databasen** kontrollerer kombinasjonene for hver registrering ved
+  slutten av transaksjonen, uansett vei inn
+  ([personal-database.md](personal-database.md), «Invariantene i
+  databasen»).
+
 ## 7. Første arbeidsløp: vaktplanen
 
 ### 7.1 Utgangspunktet
@@ -829,8 +880,9 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 ([vaktplan#12](https://github.com/peohol/vaktplan/issues/12),
 [#590](https://github.com/peohol/nanomol/issues/590)):
 
-- **Én status per medarbeider per dag.** Statusene utelukker hverandre,
-  uansett klokkeslett. Det finnes derfor ingen kombinasjons- eller
+- **Én status per medarbeider per dag** (uten kombinasjoner i
+  statuskatalogen; se §6.5 for fagmiljøer som har dem). Statusene utelukker
+  hverandre, uansett klokkeslett. Det finnes derfor ingen kombinasjons- eller
   eksklusjonsregler. **Ingen status betyr til stede** på ordinære
   arbeidsdager. Datamodellen håndhever regelen (høyst én status per
   medarbeider og dato, høyst én medarbeider per dato for statuser som er

@@ -754,7 +754,8 @@ describe('bemanningsgrensene og oppsettet over tid (K-KON-3)', () => {
     await ny('Alma Berg', POLIKLINIKK.id).catch(() => undefined)
     await ny('Jonas Vik', POLIKLINIKK.id)
     expect(await kode(ny('Emil Østby', POLIKLINIKK.id))).toBe(`23514 Poliklinikk er tildelt flere ${dato}.`)
-    expect((await kode(ny('Jonas Vik', S_ID.away)))?.slice(0, 5)).toBe('23505')
+    // Høyst én status per medarbeider og dato uten kombinasjoner i oppsettet (#1028).
+    expect(await kode(ny('Jonas Vik', S_ID.away))).toBe(`23514 Borte kan ikke kombineres med poliklinikk (${dato}).`)
     // En dato som alt er over grensen, kan endres uten å øke.
     const overskudd = uke(5)
     expect(
