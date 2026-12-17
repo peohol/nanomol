@@ -31,7 +31,7 @@ import { lesEndredeCeller } from '../kalender/api'
 import { endringerMellom, nokkelFor, objekt, liste, type Celleversjon, type Endring } from '../kalender/data'
 import type { Motsteg, Samletlagret } from '../kalender/Kalenderdata'
 import { tikk } from '../kalender/Kalenderdata'
-import { endredeCeller, kladdceller, kladdendringer, kladdInn, kladdUt, lesKladdsvar, type Kladdendring, type KladdcelleInn, type KladdcelleUt, type Kladdsvar } from '../kalender/kladdmodell'
+import { egenErstatning, endredeCeller, kladdceller, kladdendringer, kladdInn, kladdUt, lesKladdsvar, type Kladdendring, type KladdcelleInn, type KladdcelleUt, type Kladdsvar, type Erstattet } from '../kalender/kladdmodell'
 import { kall, lesStatusserie, unntaksvalg, type Unntaksvalg } from '../gjentakelse/statusserieapi'
 
 /**
@@ -110,8 +110,8 @@ export const gjenopprettingsdeler = (endringer: readonly Periodeendring[], kall:
 export interface Revisjonskilde {
   /** Revisjonene registreringen hadde i databasen, eller `undefined` når den ikke er kjent. */
   versjon: (e: CalendarEntry) => Celleversjon | undefined
-  /** Den ordinære revisjonen en ny kladdcelle bygger på (`null`: tom celle). */
-  erstatter: (c: Kladdcelle) => number | null
+  /** Det en ny kladdcelle bygger på: revisjonene til det den erstatter (`erstatning`). */
+  erstatter: (c: Kladdcelle) => Erstattet
 }
 
 const serieKall = (s: Periodeendring['serier'][number]): Seriekall =>
@@ -212,7 +212,7 @@ function kallMot(steg: Periodesteg, mal: Side, kjent: Kjent, angre: boolean): Pe
     celler,
     kladd_ut: ut,
     kladd_inn: angre ? kladdInn(steg.kladdUt) : [],
-    kladd: mal.kladd.size ? kladdendringer(kjent.kladd, mal.kladd, (c) => c.erstatterRevisjon ?? null) : [],
+    kladd: mal.kladd.size ? kladdendringer(kjent.kladd, mal.kladd, egenErstatning) : [],
     serier: [...mal.serier].map(([id, s]) => ({
       art: 'endre',
       serie: id,

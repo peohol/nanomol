@@ -101,7 +101,7 @@ function Dagen({
   const plan = dagsplan(state, d, today, ctx.aktivPaa, { planlegger: ctx.planlegger, ...(k.planlegger ? { konflikter: k.konflikter } : {}) })
   const dk = ctx.dekning(d)
   const synlig = new Set(ctx.folk.map((p) => p.id))
-  const fjernet = k.fjernet(d).filter((c) => c.erstatter && synlig.has(c.personId))
+  const fjernet = k.fjernet(d).filter((c) => c.erstatter.length && synlig.has(c.personId))
   const iPlass = new Set(plan.plasser.flatMap((p) => (p.person ? [p.person.id] : [])))
   const andre = sorter(
     state,
@@ -220,7 +220,7 @@ function Dagen({
             </li>
           ))}
           {fjernet.map((c) => {
-            const def = statusdef(state, rulesForDate(state, d, today), c.erstatter!.statusId)
+            const def = statusdef(state, rulesForDate(state, d, today), c.erstatter[0]!.statusId)
             const hvem = navn.get(c.personId) ?? ''
             return def ? (
               <li key={`fjernes-${c.personId}`}>

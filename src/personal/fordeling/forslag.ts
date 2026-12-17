@@ -15,10 +15,9 @@ import { inputRange } from '@delt/personal/allocation/model'
 import { DomainError } from '@delt/personal/commands'
 import { fordelEndring, kladdTilstand, medRevisjon, publisertKladdTilstand, nyttForslagHinder, utenKonflikter, type Kladdcelle } from '@delt/personal/kladd'
 import { isRole } from '@delt/personal/permissions'
-import { entryAt } from '@delt/personal/rules'
 import type { IsoDate, PlannerState, Role } from '@delt/personal/types'
 import { byggTilstand, lesKalendergrunnlag, lesOppforinger, liste, objekt, tekst, type Kalendergrunnlag, type Stillingsperiode } from '../kalender/data'
-import { endredeCeller, kladdendringer, lesKladdsvar, type Kladdendring, type Kladdsvar } from '../kalender/kladdmodell'
+import { endredeCeller, erstatning, kladdendringer, lesKladdsvar, type Kladdendring, type Kladdsvar } from '../kalender/kladdmodell'
 
 /** Tidsrommet grunnlaget leses for: alt som kan påvirke forslaget (`inputRange`). */
 export const grunnlagstidsrom = (state: PlannerState, request: AllocationRequest, iDag: IsoDate): { fra: IsoDate; til: IsoDate } => {
@@ -126,12 +125,8 @@ export function lagForslag(g: Fordelingsgrunnlag, request: AllocationRequest): {
   const neste = acceptProposal(grunnlag, rolle, p, iDag)
   const f = fordelEndring(op, kladd0, grunnlag, neste, iDag, { alltidKladd: true, gjeldende })
   if (f.op !== op) throw new DomainError(OPERATIV_ENDRING)
-  /** Den ordinære revisjonen en ny kladdcelle bygger på. */
-  const erstatter = (c: Kladdcelle): number | null => {
-    if (c.erstatterRevisjon !== undefined) return c.erstatterRevisjon
-    const o = entryAt(op, c.personId, c.date)
-    return o ? (g.revisjoner.get(o.id) ?? null) : null
-  }
+  /** Det en ny kladdcelle bygger på: revisjonene til det den erstatter. */
+  const erstatter = erstatning(op, (e) => g.revisjoner.get(e.id), () => new DomainError(ENDRET_OPPSETT))
   return {
     lagring: {
       endringer: kladdendringer(kladd, endredeCeller(kladd, f.kladd), erstatter),

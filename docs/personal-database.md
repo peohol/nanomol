@@ -777,8 +777,9 @@ har aldri fritak (en kontroll i tabellen).
   ikke over, teller ikke og blokkerer publisering (K-KLA-2).
 - **En kollegas egen status** i cellen gjør kladdcellen til en konflikt. **En
   vaktplanansvarligs endring** i den operative cellen tar kladdcellen ut av
-  kladden i samme transaksjon (`personal_endre_kalender`): klienten har alt
-  avgjort at endringen er operativ (`fordelEndring`). Det gjelder bare en
+  kladden i samme transaksjon (`personal_endre_kalender`) når den ikke lenger
+  kan legges over cellen (`personal.i_konflikt`; med én status per dag er det
+  alltid): klienten har alt avgjort at endringen er operativ (`fordelEndring`). Det gjelder bare en
   endring i det andre ser (status, tid, merknad eller lås); et vaktfritak
   alene endrer aldri kladden (K-TIL-7).
 - **Passerte dager** endres aldri av kladden (K-DAT-5): en kladdcelle før i
@@ -880,6 +881,49 @@ før, også fritaket; passerte dager står. Den avvises i sin helhet når
 
 Det tilbaketrukne forslaget blir kladd igjen når ingen annen kladd finnes.
 Ingenting i publiseringsloggen slettes (oppbevaringstiden avgjøres i §3.4).
+
+### Kladden med flere statuser samme dag (#1028)
+
+`*_personal_flere_statuser_kladd.sql`. En kladdcelle er dagens nye status i
+kladden (høyst én per medarbeider og dag) og **registreringene den
+erstatter**; de andre registreringene den dagen står urørt ved siden av den.
+
+- `kladdceller.erstatter` er `null` (ingenting), øyeblikksbildet av én
+  registrering (som før) eller en liste når de er flere
+  (`personal.erstatterform`). `personal.kladdcelle_json` gir den første som
+  `erstatter`, for eldre versjoner av appen, og alle som `erstatter_alle` når
+  de er flere.
+- **Konflikt** (`personal.i_konflikt`): en registrering den erstatter, finnes
+  ikke lenger med den revisjonen, eller en annen registrering den dagen kan
+  ikke kombineres med kladdens status (`personal.kan_kombineres`). Med én
+  status per dag er det det samme som før.
+- `personal_endre_kladd` tar i tillegg **registreringsformen**:
+  `erstatter: [{oppforing, revisjon}]` (høyst 50) i stedet for
+  `erstatter_revisjon`, med registreringene som går ut slik de ble vist
+  (`PT409` når en er endret). Det som står igjen, må kunne kombineres med den
+  nye statusen (`22023`). Celleformen (`erstatter_revisjon`) gjelder hele
+  dagen og avvises med `PT409` («Dagen har flere statuser …») når dagen har
+  mer enn én registrering. Appen sender celleformen når den erstatter dagens
+  eneste registrering eller dagen er tom, så eldre og nyere versjoner virker
+  side om side.
+- `personal_endre_kalender_med_kladd`: kladdcellene endringen ikke tar ut
+  (`kladd_ut`), står, men bare når de fortsatt kan legges over cellen
+  etterpå; ellers avvises alt med `PT409`. En kladdcelle klienten ikke tok
+  med, forsvinner derfor aldri. Uten `erstatter` i `kladd_inn` bygger cellen
+  på registreringene den nye statusen ikke kan kombineres med (eller dagens
+  hovedstatus når den ikke har noen status).
+- **Publiseringen** fjerner bare registreringene kladdcellen erstatter, og
+  skriver den nye statusen som en ny registrering
+  (`personal.skriv_kalender_rader`); `publiseringsceller.foer` er det den
+  fjernet (en liste når de er flere). **Tilbaketrekkingen** fjerner det
+  publiseringen skrev og gjenoppretter det den fjernet; den er endret siden
+  når registreringen publiseringen skrev, er endret, eller noe som er lagt
+  til den dagen ikke kan stå sammen med det som gjenopprettes.
+- Svaret på vaktvalget avgjør bare hva den automatiske fordelingen kan gjøre;
+  planleggerne kan sette en vakt selv ved siden av et møte som kan kombineres
+  med den, og møtet står med alt sitt innhold. Domenet (`fordelEndring`,
+  `kladdTilstand`, `publiseringsplan`, `trekkTilbake` i `kladd.ts`) har de
+  samme reglene.
 
 ### Låsen (A-PUB-04)
 

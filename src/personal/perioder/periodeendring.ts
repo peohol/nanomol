@@ -17,13 +17,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DomainError } from '@delt/personal/commands'
 import { kanLagres, PERIODESPERRE, planenErUendret, planleggPeriode, beskrivPeriodeendring, type Periodeendring, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
-import { entryAt } from '@delt/personal/rules'
 import type { Gjenopprettingsmerke } from '@delt/personal/historikk'
 import type { Statusserie } from '@delt/personal/statusserier'
 import type { IsoDate } from '@delt/personal/types'
 import { Kalenderfeil } from '../kalender/api'
 import { tikk, useKalender } from '../kalender/Kalenderdata'
 import { useKladd } from '../kalender/Kladdlag'
+import { erstatning } from '../kalender/kladdmodell'
 import { hentStatusserier, Seriekonflikter } from '../gjentakelse/statusserieapi'
 import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
 import { angrestegFor, endreAlle, gjenopprettingsdeler, gjenopprettPerioder, periodekall, samletVises, tidsrom, vises, type Periodekall, type Revisjonskilde } from './periodelagring'
@@ -141,13 +141,7 @@ export function usePeriodeendring(): Periodeendringer {
       let kall: Periodekall[]
       const kilde: Revisjonskilde = {
         versjon: k.versjon,
-        erstatter: (c) => {
-          if (c.erstatterRevisjon !== undefined) return c.erstatterRevisjon
-          const o = entryAt(lag.operativ, c.personId, c.date)
-          const r = o && k.revisjon(o)
-          if (o && r === undefined) throw new DomainError(VENT)
-          return r ?? null
-        },
+        erstatter: erstatning(lag.operativ, k.revisjon, () => new DomainError(VENT)),
       }
       try {
         kall = endringer.map((e) => periodekall(e, kilde))

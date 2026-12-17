@@ -534,13 +534,17 @@ function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: 
       if (s) def.set(s.id, s)
     }
     // En status med vaktvalg (Møte) som en vakt legger seg over, står ved vakten, ikke i en egen kolonne (#878).
-    for (const c of celler) legg(c.date, c.for && !hasDutyChoice(state, c.for, today) ? c.for.statusId : undefined), legg(c.date, c.etter?.statusId)
+    for (const c of celler) {
+      for (const f of c.for) if (!hasDutyChoice(state, f, today)) legg(c.date, f.statusId)
+      legg(c.date, c.etter?.statusId)
+    }
     for (const u of udekket) if (!def.has(u.status.id)) def.set(u.status.id, u.status)
     return [...def.values()]
   }, [celler, udekket, state, today])
   /** «i stedet for Møte» ved en vakt som legger seg over en status med vaktvalg. */
   const istedenfor = (c: Publiseringscelle) => {
-    const s = c.for && c.for.statusId !== c.etter?.statusId && hasDutyChoice(state, c.for, today) ? statusIndex(rulesForDate(state, c.date, today)).get(c.for.statusId) : undefined
+    const f = c.for.find((x) => x.statusId !== c.etter?.statusId && hasDutyChoice(state, x, today))
+    const s = f ? statusIndex(rulesForDate(state, c.date, today)).get(f.statusId) : undefined
     return s ? <small>i stedet for {s.name.toLowerCase()} </small> : null
   }
   if (!datoer.length) return <p className="vaktfordeling__dempet">Kladden endrer ingenting.</p>
@@ -566,7 +570,7 @@ function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: 
               <th scope="row">{dato.kort(d)}</th>
               {typer.map((t) => {
                 const dagen = celler.filter((c) => c.date === d)
-                const ut = dagen.filter((c) => c.for?.statusId === t.id && c.etter?.statusId !== t.id)
+                const ut = dagen.filter((c) => c.for.some((f) => f.statusId === t.id) && c.etter?.statusId !== t.id)
                 const inn = dagen.filter((c) => c.etter?.statusId === t.id)
                 const u = udekket.find((x) => x.date === d && x.status.id === t.id)
                 return (
@@ -576,7 +580,7 @@ function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: 
                     ) : (
                       <>
                         {ut.map((c) => (
-                          <s key={`f${c.personId}`}>{hvem(c.for)} </s>
+                          <s key={`f${c.personId}`}>{hvem(c.for.find((f) => f.statusId === t.id) ?? null)} </s>
                         ))}
                         {inn.map((c) => (
                           <Fragment key={`e${c.personId}`}>

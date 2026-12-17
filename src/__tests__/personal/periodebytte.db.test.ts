@@ -13,13 +13,12 @@ import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
-import { entryAt } from '@delt/personal/rules'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import type { Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, PlannerState } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Celleversjon } from '../../personal/kalender/data'
-import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
+import { erstatning, lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { endreStatusserie, lagreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
 import { angrestegFor, endreAlle, periodekall } from '../../personal/perioder/periodelagring'
 import { fjerneoperasjoner, type Utvalgsdel } from '../../personal/perioder/utvalg'
@@ -71,7 +70,7 @@ async function se(fra: string, til: string) {
     revisjon: (e) => versjon(e)?.revisjon,
     lag: { operativ: state, kladd },
   }
-  const kilde = { versjon, erstatter: (c: { erstatterRevisjon?: number | null; personId: string; date: string }) => c.erstatterRevisjon ?? (entryAt(state, c.personId, c.date) ? versjon(entryAt(state, c.personId, c.date)!)!.revisjon : null) }
+  const kilde = { versjon, erstatter: erstatning(state, (e) => versjon(e)?.revisjon, () => new Error('Ikke hentet.')) }
   return {
     state,
     serier: alle,
