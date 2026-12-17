@@ -66,7 +66,8 @@ export function Minplanside({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
   const statuser = useMemo(() => (rules ? statusIndex(rules) : undefined), [rules])
   const plan = data.plan
   return (
-    <div className="gruppeside__del minplan" aria-busy={plan.status === 'laster' || (plan.status === 'klar' && plan.henter)}>
+    // Bare første henting: når mer hentes, merker Ventedekke ukene, og statusområdet dets skal ikke ligge inni noe opptatt.
+    <div className="gruppeside__del minplan" aria-busy={plan.status === 'laster'}>
       {plan.status === 'klar' ? (
         <>
           <div className="minplan__verktoy">
