@@ -1,0 +1,14 @@
+{
+  "id": "20261217-230517-325369",
+  "semver": "patch",
+  "opprettet": "2026-12-17T23:05:17Z",
+  "sammendrag": "Personal: kalenderen viser alle statusene en dag har",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Har en medarbeider flere statuser samme dag, viser kalenderen den viktigste som før og de andre etter den: som små ikoner og «+N» i uka og måneden, «+N» i tidslinjen og hver for seg i dagsvisningen og på forsiden. Ingen fagmiljøer har statuser som kan stå sammen ennå, så kalenderen ser ut som før."
+  ],
+  "utenVarsel": true
+}

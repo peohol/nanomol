@@ -19,7 +19,7 @@ import { useKalender } from '../Kalenderdata'
 import { daggrupper, helligdag, kortnavn, personrader, sorter, udekketTekst, type Sortering } from '../visning'
 import type { Dagkategori, Visningsvalg } from '../visningsvalg'
 import { AktiviteterForDag } from '../../aktiviteter/Kalenderaktiviteter'
-import { Celleinnhold, cellemal, periodeslutt, piltaster, useCeller } from './celler'
+import { Andrestatuser, Celleinnhold, cellemal, periodeslutt, piltaster, useCeller } from './celler'
 
 export interface DagvisningProps {
   dag: IsoDate
@@ -114,6 +114,7 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
                         <Celleinnhold info={info} ctx={ctx} tekst />
                         {slutt ? <span className="dag__slutt">{slutt}</span> : null}
                         {info.type === 'status' && info.detalj ? <span className="dag__detalj">{info.detalj}</span> : null}
+                        {info.type === 'status' ? <Andrestatuser info={info} ctx={ctx} hele /> : null}
                       </span>
                     </button>
                   </li>

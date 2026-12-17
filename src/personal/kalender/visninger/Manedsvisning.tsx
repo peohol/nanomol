@@ -25,9 +25,9 @@ import type { Cellehandlinger } from '../cellehandlinger'
 import { Avatar, Boble, KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
-import { dagsplan, dato, detaljtekst, harMerknadsikon, helligdag, kortnavn, manedsrutenett, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag } from '../visning'
+import { dagsplan, dato, detaljtekst, harMerknadsikon, helligdag, kortnavn, manedsrutenett, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag, type Personrad, type Tilleggsstatus } from '../visning'
 import { AktiviteterIManed, NyAktivitet } from '../../aktiviteter/Kalenderaktiviteter'
-import { datoEtikett, dobbeltklikk, fjernesTekst, piltaster, statustekst, useKanEndre, useKladdcelle } from './celler'
+import { datoEtikett, dobbeltklikk, fjernesTekst, piltaster, statustekst, Tilleggsikoner, useKanEndre, useKladdcelle } from './celler'
 
 export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger }) {
   const { kolonner, uker } = manedsrutenett(dag, ctx.vises)
@@ -188,6 +188,7 @@ function Dagen({
                     navn={navn.get(pl.person.id) ?? pl.person.name}
                     endres={kanEndre(pl.entry)}
                     ctx={ctx}
+                    andre={pl.andre}
                   />
                 </li>
               ) : null
@@ -253,6 +254,7 @@ function Manedskort({
   navn,
   endres,
   ctx,
+  andre = [],
 }: {
   entry: CalendarEntry
   def: StatusDefinition
@@ -260,9 +262,12 @@ function Manedskort({
   navn: string
   endres: boolean
   ctx: Cellehandlinger
+  /** De andre statusene medarbeideren har samme dag (#1028): ikonene etter navnet, og med i forklaringen. */
+  andre?: readonly Tilleggsstatus[] | undefined
 }) {
-  const kl = useKladdcelle()(entry)
-  const forklaring = `${person.name}: ${statustekst(def, entry, kl)}`
+  const kladd = useKladdcelle()
+  const kl = kladd(entry)
+  const forklaring = `${person.name}: ${[statustekst(def, entry, kl), ...andre.map((a) => statustekst(a.status, a.entry, kladd(a.entry)))].join('; ')}`
   return (
     <button
       type="button"
@@ -286,14 +291,21 @@ function Manedskort({
       {entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
       {entry.activity ? <KIkon navn="aktiviteter" className="statusmerke__merknad" /> : null}
       {kl.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
+      <Tilleggsikoner ikoner={tilleggsikoner(andre, ctx)} />
     </button>
   )
 }
 
-type Rad = { person: Person; entry: CalendarEntry }
+/** Ikonene til de andre statusene samme dag (#1028), dempet hver for seg etter Fremhev. */
+const tilleggsikoner = (andre: readonly Tilleggsstatus[], ctx: Cellehandlinger) => andre.map((a) => ({ id: a.entry.id, def: a.status, dempet: !ctx.fremhevet(a.entry) }))
+
+/** Navnet, med de andre statusene samme dag i parentes (#1028). */
+const medAndre = (navn: string, andre: readonly Tilleggsstatus[] = []) => (andre.length ? `${navn} (også ${andre.map((a) => a.status.name).join(', ')})` : navn)
+
+type Rad = { person: Person; entry: CalendarEntry; andre?: readonly Tilleggsstatus[] | undefined }
 
 /** «Jobber» og «Fraværende» med statusene i rekkefølgen de står, og hvem som har hver; tomme grupper står ikke. */
-function klynger(rader: readonly { person: Person; entry?: CalendarEntry; status?: StatusDefinition }[]) {
+function klynger(rader: readonly Personrad[]) {
   const grupper = [
     { navn: 'Jobber', statuser: new Map<string, { def: StatusDefinition; rader: Rad[] }>() },
     { navn: 'Fraværende', statuser: new Map<string, { def: StatusDefinition; rader: Rad[] }>() },
@@ -302,7 +314,7 @@ function klynger(rader: readonly { person: Person; entry?: CalendarEntry; status
     if (!r.entry || !r.status) continue
     const g = grupper[isAbsence(r.status) ? 1 : 0]!.statuser
     const x = g.get(r.status.id) ?? { def: r.status, rader: [] }
-    x.rader.push({ person: r.person, entry: r.entry })
+    x.rader.push({ person: r.person, entry: r.entry, andre: r.andre })
     g.set(r.status.id, x)
   }
   return grupper.filter((g) => g.statuser.size).map((g) => ({ navn: g.navn, statuser: [...g.statuser.values()] }))
@@ -330,9 +342,10 @@ function Klynge({
 }) {
   const [anker, settAnker] = useState<HTMLElement | null>(null)
   const kladd = useKladdcelle()
-  const hvem = rader.map((r) => navn.get(r.person.id) ?? r.person.name).join(', ')
+  const hvem = rader.map((r) => medAndre(navn.get(r.person.id) ?? r.person.name, r.andre)).join(', ')
   const forklaring = `${def.name}: ${hvem}`
-  const fremhevet = rader.some((r) => ctx.fremhevet(r.entry))
+  // Klyngen gjelder hovedstatusen; den fremheves også når en av de andre statusene til en i den gjør det (#1028).
+  const fremhevet = rader.some((r) => ctx.fremhevet(r.entry) || r.andre?.some((a) => ctx.fremhevet(a.entry)))
   // Med én medarbeider er ikonet medarbeiderens kort: det kan dras, er mål for et bytte og slettes med dobbeltklikk.
   const en = rader.length === 1 ? rader[0]! : undefined
   const endres = !!en && kanEndre(en.entry)
@@ -346,7 +359,11 @@ function Klynge({
         data-mal-dato={en ? dag : undefined}
         data-mal-person={en?.person.id}
         onDoubleClick={en && endres ? dobbeltklikk(ctx, en.entry) : undefined}
-        aria-label={en ? `${en.person.name}: ${statustekst(def, en.entry, kladd(en.entry))}` : `${forklaring}, ${dato.langAar(dag)}`}
+        aria-label={
+          en
+            ? `${en.person.name}: ${[statustekst(def, en.entry, kladd(en.entry)), ...(en.andre ?? []).map((a) => statustekst(a.status, a.entry, kladd(a.entry)))].join('; ')}`
+            : `${forklaring}, ${dato.langAar(dag)}`
+        }
         aria-haspopup={rader.length > 1 ? 'dialog' : undefined}
         aria-expanded={rader.length > 1 ? !!anker : undefined}
         data-hint={forklaring}
@@ -379,6 +396,8 @@ function Klynge({
                   <span className="personvelger__navn">{r.person.name}</span>
                   {detaljtekst(r.entry) ? <span className="dempet">{detaljtekst(r.entry)}</span> : null}
                   {r.entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+                  <Tilleggsikoner ikoner={tilleggsikoner(r.andre ?? [], ctx)} />
+                  {r.andre?.length ? <span className="kun-skjermleser">, også {r.andre.map((a) => a.status.name).join(', ')}</span> : null}
                 </button>
               </li>
             ))}

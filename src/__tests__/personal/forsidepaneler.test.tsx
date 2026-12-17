@@ -27,14 +27,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { STATUS_IDS as S_ID, withCombinations } from '@delt/personal/catalog'
 import { addDays, isoWeek, startOfWeek } from '@delt/personal/dates'
 import { arbeidsdagFra, arbeidsdager } from './arbeidsdager'
-import type { CalendarEntry } from '@delt/personal/types'
+import type { CalendarEntry, RuleSet } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import type { Person } from '../hjelp/persongalleri'
 import { nullstillMellomlageret } from '../hjelp/mellomlager'
-import { byggPersonaldatabase, grunnlag, kalender, settPublisertTil, type Personaldatabase } from './database'
+import { byggPersonaldatabase, grunnlag, kalender, nyOppsettversjon, settPublisertTil, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
@@ -339,6 +339,32 @@ describe('Dagen i dag på forsiden', () => {
     expect(merknad?.dataset.hint).toContain('Syntetisk merknad')
     expect(merknad?.tabIndex).toBe(0)
     expect(document.querySelectorAll('.dagen__innhold a, .dagen__innhold button')).toHaveLength(0)
+  })
+
+  it('viser de andre statusene samme dag etter hovedstatusen, med merknadene i forklaringen (#1028)', async () => {
+    // Kombinasjonene slås på i Sandkasse bare i denne prøven; versjonen tas bort etterpå (oppsett er ellers uforanderlig).
+    await nyOppsettversjon(p, (r) => withCombinations(r as unknown as RuleSet) as unknown as Record<string, unknown>)
+    try {
+      await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [
+        p.S,
+        JSON.stringify([
+          { medarbeider: id('Maja Holte'), dato: iDag, oppforing: null, revisjon: null, status: S_ID.homeOffice },
+          { medarbeider: id('Maja Holte'), dato: iDag, oppforing: null, revisjon: null, status: S_ID.research, merknad: 'Syntetisk prosjekt' },
+        ]),
+      ])
+      await dagen('vanligB')
+      const maja = [...document.querySelectorAll<HTMLElement>('.dagen__personer li')].filter((li) => li.textContent?.includes('Maja Holte'))
+      expect(maja).toHaveLength(1)
+      expect(maja[0]!.querySelector('.dagen__status')?.textContent).toMatch(/^Hjemmekontor/)
+      expect([...maja[0]!.querySelectorAll('.dagen__annen')].map((x) => x.textContent)).toEqual(['Forskning'])
+      expect(maja[0]!.querySelector<HTMLElement>('.dagen__merknad')?.dataset.hint).toBe('Forskning: Syntetisk prosjekt')
+    } finally {
+      await p.somServer(async (tx) => {
+        await tx.query('delete from personal.oppforinger where fagmiljo_id = $1', [p.S])
+        await tx.query(`set local session_replication_role = replica`)
+        await tx.query('delete from personal.oppsett where fagmiljo_id = $1 and versjon = (select max(versjon) from personal.oppsett where fagmiljo_id = $1)', [p.S])
+      })
+    }
   })
 
   it('lar det som var hentet stå med en rolig beskjed når en ny henting feiler, og viser ingenting uten kalenderen', async () => {

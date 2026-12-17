@@ -75,7 +75,7 @@ export interface Aktivitetspost extends Felles {
 export type Agendapost = Statuspost | Aktivitetspost
 
 /** Forløpet en dag for en medarbeider (`useForlop`), eller ingenting. */
-export type Forlopsoppslag = (personId: string, dato: IsoDate) => Omit<Forlop, 'medarbeider'> | undefined
+export type Forlopsoppslag = (personId: string, dato: IsoDate, statusId?: string, serie?: string | null) => Omit<Forlop, 'medarbeider'> | undefined
 
 export interface Agendagrunnlag {
   state: PlannerState
@@ -187,7 +187,7 @@ export function agendaposter(g: Agendagrunnlag, v: Agendavalg): Agendapost[] {
         ut.push({ slag: 'vakt', id: `s:${entry.id}`, dag: entry.date, spenn: { fra: entry.date, til: entry.date }, apen: false, tid: entry.time ?? null, overskrift: status.name, undertekst: merknad, status, entry, merknad: null, tider: null })
         continue
       }
-      const f = g.forlop?.(g.meg, entry.date)
+      const f = g.forlop?.(g.meg, entry.date, entry.statusId, entry.series ?? null)
       if (f && f.status === entry.statusId && flereDager(f) && f.fra <= entry.date && f.til >= entry.date) {
         const nokkel = `${f.status}|${f.fra}`
         if (perioder.has(nokkel)) continue

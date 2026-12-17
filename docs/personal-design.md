@@ -488,6 +488,20 @@ føres inn her.
 - I dag (og T) åpner/ruller/fokuserer **selve datoen**, ikke bare perioden;
   vis dagen om den ellers skjules. I tidslinjen står dagens celle midt i det
   som synes til høyre for den faste navnekolonnen (#974). Bevar valgt medarbeiderrad der mulig.
+- **Flere statuser samme dag (#1028):** cellen viser hovedstatusen (den
+  viktigste etter fagmiljøets visuelle prioritet, `displayPriority`) som
+  vanlig merke eller pille. De andre står etter den: i uka og måneden som
+  små ikoner i sin egen tone, høyst to (`MAKS_TILLEGGSIKONER`), og «+N» for
+  resten; i tidslinjen bare «+N» i cellens hjørne; i dagsvisningen hver for
+  seg med navn og detaljer, og hver kan dras for seg. Over en pille står
+  ikonene i høyre kant av dagen de gjelder. Cellens navn og forklaring
+  nevner alle statusene, den viktigste først. I måneden står en vakt med
+  navn og ikonene for de andre statusene; i klyngene telles hver
+  medarbeider én gang, under hovedstatusen, med de andre i forklaringen
+  («Siri (også Møte)»), og klyngen fremheves når én av statusene gjør det.
+  Fremhev demper hver status for seg. Dagen i dag på forsiden viser de
+  andre statusene etter hovedstatusen, med alle merknadene i forklaringen.
+  Uten kombinasjoner i oppsettet er visningen som før.
 
 ### Dag
 

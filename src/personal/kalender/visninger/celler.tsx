@@ -27,7 +27,8 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { fortsetterEtter, piller, sluttekst, type Forlop } from '@delt/personal/forlop'
 import { presenceDraggable } from '@delt/personal/move'
-import { entryIndex, cellKey, periodenesBrodager, rulesForDate } from '@delt/personal/rules'
+import { byDisplayPriority } from '@delt/personal/kombinasjoner'
+import { cellIndex, cellKey, periodenesBrodager, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, RuleSet, StatusDefinition } from '@delt/personal/types'
 import { klikkvalg, type Cellehandlinger } from '../cellehandlinger'
 import { KIkon, StatusIkon } from '../deler'
@@ -67,6 +68,11 @@ export type Celleinfo = { arbeidsdag: boolean; tekst: string } & (
       kladd?: boolean
       /** Kladdvakten i cellen som statusen er i konflikt med. */
       konflikt?: StatusDefinition
+      /**
+       * De andre statusene samme dag (#1028), etter den visuelle prioriteten: `entry` er hovedstatusen. Hver kan
+       * trykkes, dras og forklares for seg; `tekst` sier alle.
+       */
+      andre?: Statuscelle[]
     }
   /** Kladden fjerner tildelingen (gjennomstreket); `def` er den som fjernes. */
   | { type: 'fjernes'; def: StatusDefinition }
@@ -133,7 +139,7 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
   const k = useKladd()
   const kladdcelle = useKladdcelle()
   return useMemo(() => {
-    const idx = entryIndex(state.entries)
+    const idx = cellIndex(state.entries)
     const regler = new Map<IsoDate, RuleSet>()
     const reglerFor = (d: IsoDate) => {
       let r = regler.get(d)
@@ -144,13 +150,17 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
     return (person, dag) => {
       const rules = reglerFor(dag)
       const arbeidsdag = erArbeidsdag(rules, dag)
-      const entry = idx.get(cellKey(person.id, dag))
-      const def = entry ? statusdef(state, rules, entry.statusId) : undefined
-      // En registrering vises alltid, også utenfor medarbeiderens perioder: ingenting forsvinner lydløst.
-      if (entry && def) {
+      const liste = idx.get(cellKey(person.id, dag))
+      // Statusene dagen har, den viktigste først (#1028).
+      const statuser = (liste && liste.length > 1 ? byDisplayPriority(rules, liste) : (liste ?? [])).flatMap((entry): Statuscelle[] => {
+        const def = statusdef(state, rules, entry.statusId)
+        if (!def) return []
         const kl = kladdcelle(entry)
-        return { type: 'status', arbeidsdag, entry, def, detalj: detaljtekst(entry), tekst: statustekst(def, entry, kl), endres: kanEndre(entry), ...kl }
-      }
+        return [{ type: 'status', arbeidsdag, entry, def, detalj: detaljtekst(entry), tekst: statustekst(def, entry, kl), endres: kanEndre(entry), ...kl }]
+      })
+      // En registrering vises alltid, også utenfor medarbeiderens perioder: ingenting forsvinner lydløst.
+      const [hoved, ...andre] = statuser
+      if (hoved) return andre.length ? { ...hoved, andre, tekst: [hoved, ...andre].map((x) => x.tekst).join('; ') } : hoved
       const fjernes = k.celle(person.id, dag)?.erstatter[0]
       const gammel = fjernes && statusdef(state, rules, fjernes.statusId)
       if (gammel) return { type: 'fjernes', arbeidsdag, def: gammel, tekst: fjernesTekst(gammel) }
@@ -355,6 +365,51 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
   )
 }
 
+/** Så mange av de andre statusene vises som ikon i uka og måneden før resten samles i «+N» (#1028). */
+export const MAKS_TILLEGGSIKONER = 2
+
+/**
+ * De andre statusene i cellen (#1028). I dagsvisningen (`hele`) står hver for seg med navn og detaljer, og kan dras;
+ * i uka og måneden ikonene, høyst `MAKS_TILLEGGSIKONER`, og «+N» for resten; i tidslinjen (`kompakt`) bare «+N».
+ * Forklaringen står i cellens navn (`tekst`).
+ */
+export function Andrestatuser({ info, ctx, kompakt, hele }: { info: Statuscelle; ctx: Cellehandlinger; kompakt?: boolean; hele?: boolean }) {
+  const andre = info.andre ?? []
+  if (!andre.length) return null
+  if (hele)
+    return (
+      <>
+        {andre.map((a) => (
+          <span key={a.entry.id} className="dag__tillegg">
+            <Statusmerke info={a} ctx={ctx} />
+            {a.detalj ? <span className="dag__detalj">{a.detalj}</span> : null}
+          </span>
+        ))}
+      </>
+    )
+  return <Tilleggsikoner ikoner={andre.map((a) => ({ id: a.entry.id, def: a.def, dempet: !ctx.fremhevet(a.entry) }))} kompakt={kompakt} />
+}
+
+/**
+ * Ikonene til de andre statusene samme dag (#1028), høyst `MAKS_TILLEGGSIKONER`, og «+N» for resten; `kompakt` bare
+ * «+N». Til pynt: navnene står i forklaringen til det de henger ved.
+ */
+export function Tilleggsikoner({ ikoner, kompakt }: { ikoner: readonly { id: string; def: StatusDefinition; dempet?: boolean }[]; kompakt?: boolean }) {
+  if (!ikoner.length) return null
+  const viste = kompakt ? [] : ikoner.slice(0, MAKS_TILLEGGSIKONER)
+  const resten = ikoner.length - viste.length
+  return (
+    <span className="statusmerke__tillegg" aria-hidden="true">
+      {viste.map((a) => (
+        <span key={a.id} className={['statusmerke__tilleggsikon', toneKlasse(a.def), a.dempet ? 'statusmerke--dempet' : ''].filter(Boolean).join(' ')}>
+          <StatusIkon def={a.def} />
+        </span>
+      ))}
+      {resten > 0 ? <span className="statusmerke__flere">+{resten}</span> : null}
+    </span>
+  )
+}
+
 /** En tildeling kladden fjerner: gjennomstreket, i statusens tone. */
 export function Fjernes({ def, kompakt }: { def: StatusDefinition; kompakt?: boolean }) {
   return (
@@ -371,8 +426,13 @@ export function Fjernes({ def, kompakt }: { def: StatusDefinition; kompakt?: boo
  * der også Til stede, helg og helligdag står som tekst.
  */
 export function Celleinnhold({ info, kompakt, ctx, tekst, pille }: { info: Celleinfo; kompakt?: boolean; ctx: Cellehandlinger; tekst?: boolean; pille?: Pilleplass }) {
-  if (info.type === 'status' && pille) return <Pilledel info={info} plass={pille} ctx={ctx} />
-  if (info.type === 'status') return <Statusmerke info={info} kompakt={kompakt} ctx={ctx} />
+  if (info.type === 'status')
+    return (
+      <>
+        {pille ? <Pilledel info={info} plass={pille} ctx={ctx} /> : <Statusmerke info={info} kompakt={kompakt} ctx={ctx} />}
+        {tekst ? null : <Andrestatuser info={info} ctx={ctx} kompakt={kompakt} />}
+      </>
+    )
   if (info.type === 'fjernes') return <Fjernes def={info.def} kompakt={kompakt} />
   if (info.type === 'utenfor')
     return (

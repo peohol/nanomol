@@ -167,7 +167,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   const opptatt = sr.opptatt || flyt.opptatt
 
   // Perioden dagen er en del av: serieperioden, ellers forløpet av like registreringer (vakter o.l.) over flere dager.
-  const f = r.entry ? forlop?.(personId, dag) : undefined
+  const f = r.entry ? forlop?.(personId, dag, r.entry.statusId, r.entry.series ?? null) : undefined
   // En dag i en serie venter på serien, så handlingene aldri gjelder forløpet i stedet for serien.
   const henter = serie === undefined && !!r.entry?.series
   let periode: Visperiode | null = null

@@ -28,7 +28,7 @@ import {
 } from '@delt/personal/dates'
 import { isListedStatus, statusFamily, workCalendarOf } from '@delt/personal/catalog'
 import { dayKind } from '@delt/personal/people'
-import { activePeopleAt, dayCoverage, entryAt, peopleInPeriod, personAt, rulesForDate, statusIndex, type Cell, type CoverageSlot } from '@delt/personal/rules'
+import { activePeopleAt, dayCoverage, entriesAt, entryAt, peopleInPeriod, personAt, rulesForDate, statusIndex, type Cell, type CoverageSlot } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefinition, StatusGroup } from '@delt/personal/types'
 
 // --- Visningsgruppene ----------------------------------------------------------------------
@@ -67,6 +67,14 @@ export interface Plass {
   entry?: CalendarEntry
   /** Tom fordi kladdvakten her er i konflikt med en endring i kalenderen (bare vaktplanansvarlige). */
   konflikt?: { person?: Person; naa?: StatusDefinition }
+  /** Personens andre statuser samme dag (#1028), etter den visuelle prioriteten. */
+  andre?: Tilleggsstatus[]
+}
+
+/** En av de andre statusene en medarbeider har samme dag som hovedstatusen (#1028). */
+export interface Tilleggsstatus {
+  entry: CalendarEntry
+  status: StatusDefinition
 }
 
 /** Teksten etter navnet på en tom plass («Vakt 1: udekket»). */
@@ -82,6 +90,11 @@ export interface Personrad {
   gruppe: string
   /** Uten status på en dag som ikke er arbeidsdag for personen: helg, helligdag. */
   fri?: string
+  /**
+   * De andre statusene samme dag (#1028), etter den visuelle prioriteten. `entry` og `status` er hovedstatusen,
+   * som avgjør gruppen; uten kombinasjoner i oppsettet er listen aldri der.
+   */
+  andre?: Tilleggsstatus[]
 }
 
 export interface Dagsplan {
@@ -179,18 +192,37 @@ export function personrader(state: PlannerState, dato: IsoDate, today: IsoDate, 
   const rules = rulesForDate(state, dato, today)
   const med = activePeopleAt(state, dato, today).filter((p) => !aktivPaa || aktivPaa(p.id, dato))
   const ider = new Set(med.map((p) => p.id))
-  const utenfor = state.entries.flatMap((e) => {
-    if (e.date !== dato || ider.has(e.personId)) return []
+  const utenfor = new Map<string, Person>()
+  for (const e of state.entries) {
+    if (e.date !== dato || ider.has(e.personId) || utenfor.has(e.personId)) continue
     const p = personAt(state, e.personId, dato, today) ?? state.people.find((x) => x.id === e.personId)
-    return p ? [p] : []
-  })
-  return [...med, ...utenfor].map((person) => {
-    const entry = entryAt(state, person.id, dato)
+    if (p) utenfor.set(p.id, p)
+  }
+  return [...med, ...utenfor.values()].map((person) => {
+    // Hovedstatusen først (#1028); de andre står i `andre`.
+    const [entry, ...resten] = entriesAt(state, person.id, dato)
     const status = entry ? statusdef(state, rules, entry.statusId) : undefined
+    const andre = resten.flatMap((e) => {
+      const s = statusdef(state, rules, e.statusId)
+      return s ? [{ entry: e, status: s }] : []
+    })
     const kind = dayKind(person, dato, rules)
-    return { person, entry, status, gruppe: visningsgruppe(rules, entry?.statusId), ...(!entry && kind !== 'work' ? { fri: fridag(rules, dato) ?? 'Helg' } : {}) }
+    return {
+      person,
+      entry,
+      status,
+      gruppe: visningsgruppe(rules, entry?.statusId),
+      ...(andre.length ? { andre } : {}),
+      ...(!entry && kind !== 'work' ? { fri: fridag(rules, dato) ?? 'Helg' } : {}),
+    }
   })
 }
+
+/** Alle statusene i raden, hovedstatusen først (#1028). */
+export const raderstatuser = (r: Pick<Personrad, 'entry' | 'status' | 'andre'>): Tilleggsstatus[] => [
+  ...(r.entry && r.status ? [{ entry: r.entry, status: r.status }] : []),
+  ...(r.andre ?? []),
+]
 
 export type Sortering = 'navn' | 'stilling' | 'status'
 
@@ -247,10 +279,14 @@ export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, akt
   for (const status of rules.statuses.filter((s) => s.highlighted)) {
     const slot = dekning.find((s) => s.status.id === status.id)
     if (!slot) {
-      for (const r of personer) if (r.entry?.statusId === status.id) plasser.push({ status, entry: r.entry, person: r.person })
+      for (const r of personer)
+        for (const x of raderstatuser(r)) if (x.entry.statusId === status.id) plasser.push({ status, entry: x.entry, person: r.person, ...andreEnn(r, x.entry) })
       continue
     }
-    for (const e of slot.valid) plasser.push({ status, entry: e, person: personAt(state, e.personId, dato, today) })
+    for (const e of slot.valid) {
+      const r = personer.find((x) => x.person.id === e.personId)
+      plasser.push({ status, entry: e, person: personAt(state, e.personId, dato, today), ...(r ? andreEnn(r, e) : {}) })
+    }
     const iKonflikt = konflikter.filter((k) => k.ny!.statusId === status.id)
     for (let i = 0; i < slot.missing; i++) {
       const k = iKonflikt[i]
@@ -275,6 +311,12 @@ export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, akt
     personer,
     udekket: udekket ? dekning.reduce((n, s) => n + s.missing, 0) : 0,
   }
+}
+
+/** Personens andre statuser enn `entry` samme dag (#1028), til plassen i dagens plan. */
+function andreEnn(r: Personrad, entry: CalendarEntry): Pick<Plass, 'andre'> {
+  const andre = raderstatuser(r).filter((x) => x.entry.id !== entry.id)
+  return andre.length ? { andre } : {}
 }
 
 /** Én av den innloggedes egne kommende oppgaver. */

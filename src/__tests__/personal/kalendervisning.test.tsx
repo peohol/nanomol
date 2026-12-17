@@ -1263,3 +1263,86 @@ describe('egen rad øverst (#901, MR)', () => {
     expect(document.querySelector('tr[data-meg]')).toBeNull()
   })
 })
+
+describe('flere statuser samme dag (#1028)', () => {
+  const e = (id: string, personId: string, date: IsoDate, statusId: string, x: Partial<CalendarEntry> = {}): CalendarEntry => ({ id, personId, date, statusId, ruleVersion: 1, ...x })
+  /** Siri har Hjemmekontor, to Møter og Undervisning i dag; Kari Vakt 1 og et Møte. */
+  const flere = () =>
+    oppsett({
+      registreringer: [
+        e('v1', 'f1', I_DAG, S.duty1),
+        e('m0', 'f1', I_DAG, S.meeting, { time: { start: 12 * 60, end: 13 * 60 } }),
+        e('m2', 'f3', I_DAG, S.meeting, { time: { start: 14 * 60, end: 15 * 60 } }),
+        e('h1', 'f3', I_DAG, S.homeOffice),
+        e('m1', 'f3', I_DAG, S.meeting, { time: { start: 9 * 60, end: 10 * 60 } }),
+        e('u1', 'f3', I_DAG, S.teaching),
+      ],
+    })
+
+  it('uka: hovedstatusen som merke, de andre som ikoner (høyst to) og «+N», og alle i navnet', () => {
+    const { ctx } = flere()
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const siri = celle('f3', I_DAG)
+    expect(siri.querySelectorAll('.statusmerke')).toHaveLength(1)
+    expect(siri.querySelector('.statusmerke')?.getAttribute('data-flytt')).toBe('h1')
+    expect(siri.querySelectorAll('.statusmerke__tilleggsikon')).toHaveLength(2)
+    expect(siri.querySelector('.statusmerke__flere')?.textContent).toBe('+1')
+    expect(siri.getAttribute('aria-label')).toBe('Siri Eksempel, Tirsdag 29. desember 2026: Hjemmekontor; Undervisning; Møte, Kl. 09:00–10:00; Møte, Kl. 14:00–15:00')
+    // Vakten står alltid først.
+    const kari = celle('f1', I_DAG)
+    expect(kari.querySelector('.statusmerke')?.getAttribute('data-flytt')).toBe('v1')
+    expect(kari.querySelectorAll('.statusmerke__tilleggsikon')).toHaveLength(1)
+    expect(kari.querySelector('.statusmerke__flere')).toBeNull()
+  })
+
+  it('Fremhev demper hver status for seg', () => {
+    const f = oppsett({ fremhev: [S.meeting], registreringer: flere().state.entries })
+    render(<Ukevisning fra={UKA} ctx={f.ctx} />)
+    const siri = celle('f3', I_DAG)
+    expect(siri.querySelector('.statusmerke')?.classList.contains('statusmerke--dempet')).toBe(true)
+    expect([...siri.querySelectorAll('.statusmerke__tilleggsikon')].map((x) => x.classList.contains('statusmerke--dempet'))).toEqual([true, false])
+  })
+
+  it('dagen: hver status med sine detaljer, og hver kan dras for seg', () => {
+    const { ctx } = flere()
+    render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={vi.fn()} />)
+    const siri = celle('f3', I_DAG)
+    expect([...siri.querySelectorAll('[data-flytt]')].map((x) => x.getAttribute('data-flytt'))).toEqual(['h1', 'u1', 'm1', 'm2'])
+    expect([...siri.querySelectorAll('.dag__detalj')].map((x) => x.textContent)).toEqual(['Kl. 09:00–10:00', 'Kl. 14:00–15:00'])
+    // Siri står én gang, i gruppen hovedstatusen gir.
+    expect(screen.getAllByText('Siri Eksempel')).toHaveLength(1)
+  })
+
+  it('tidslinjen: bare «+N» ved siden av hovedstatusen', () => {
+    const { ctx } = flere()
+    const p = tidslinjevindu(I_DAG)
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
+    const siri = celle('f3', I_DAG)
+    expect(siri.querySelectorAll('.statusmerke__tilleggsikon')).toHaveLength(0)
+    expect(siri.querySelector('.statusmerke__flere')?.textContent).toBe('+3')
+  })
+
+  it('måneden: vakten med navn og ikonet for møtet, de andre i klyngen for hovedstatusen med de andre i forklaringen', () => {
+    const { ctx } = flere()
+    render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
+    const kari = screen.getByRole('button', { name: 'Kari Prøvesen: Vakt 1; Møte, Kl. 12:00–13:00' })
+    expect(kari.querySelectorAll('.statusmerke__tilleggsikon')).toHaveLength(1)
+    const siri = screen.getByRole('button', { name: 'Siri Eksempel: Hjemmekontor; Undervisning; Møte, Kl. 09:00–10:00; Møte, Kl. 14:00–15:00' })
+    expect(siri.getAttribute('data-hint')).toBe('Hjemmekontor: Siri (også Undervisning, Møte, Møte)')
+    expect(siri.getAttribute('data-flytt')).toBe('h1')
+  })
+
+  it('personrader og dagsplan: hver medarbeider én gang, med hovedstatusen og de andre, og vakten i plassen med møtet', () => {
+    const { state } = flere()
+    const rader = visning.personrader(state, I_DAG, I_DAG, aktivPaa)
+    expect(rader.filter((r) => r.person.id === 'f3')).toHaveLength(1)
+    const siri = rader.find((r) => r.person.id === 'f3')!
+    expect([siri.entry?.id, siri.andre?.map((a) => a.entry.id)]).toEqual(['h1', ['u1', 'm1', 'm2']])
+    const plan = visning.dagsplan(state, I_DAG, I_DAG, aktivPaa)
+    const vakt = plan.plasser.find((p) => p.person?.id === 'f1')!
+    expect([vakt.entry?.id, vakt.andre?.map((a) => a.entry.id)]).toEqual(['v1', ['m0']])
+    // En registrering utenfor medlemskapet gir også bare én rad.
+    const utenfor = { ...state, entries: [...state.entries, e('x1', 'f5', I_DAG, S.meeting), e('x2', 'f5', I_DAG, S.teaching)] }
+    expect(visning.personrader(utenfor, I_DAG, I_DAG, aktivPaa).filter((r) => r.person.id === 'f5')).toHaveLength(1)
+  })
+})

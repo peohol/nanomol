@@ -16,7 +16,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { addDays, endOfMonth, startOfMonth } from '@delt/personal/dates'
 import { can } from '@delt/personal/permissions'
 import { rulesForDate } from '@delt/personal/rules'
-import type { IsoDate, PlannerState } from '@delt/personal/types'
+import type { CalendarEntry, IsoDate, PlannerState, StatusDefinition } from '@delt/personal/types'
 import { Knappelenke } from '../../components/Button'
 import { Ikon } from '../../components/ikon/Ikon'
 import { PANELKNAPP, Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
@@ -25,7 +25,7 @@ import type { Modulinnholdprops } from '../../forside/moduler'
 import type { Kalendergrunnlag } from '../kalender/data'
 import { Profilbilder } from '../profilbilder'
 import { Avatar, Hint, KIkon, KIkonknapp, Knapp, Personnavn, StatusIkon } from '../kalender/deler'
-import { dagsplan, dato, detaljtekst, etterStilling, kortnavn, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass } from '../kalender/visning'
+import { dagsplan, dato, detaljtekst, etterStilling, kortnavn, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass, type Tilleggsstatus } from '../kalender/visning'
 import { fortsetterEtter, sluttekst } from '@delt/personal/forlop'
 import { useForlop } from '../kalender/forlop'
 import { Foreldet } from './Foreldet'
@@ -88,7 +88,7 @@ function Dagen({ fagmiljo, tidsrom, state, today, plan }: { fagmiljo: string; ti
   const forlop = useForlop(fagmiljo, state, today, tidsrom.fra, tidsrom.til, state)
   const slutt = (r: Personrad): string | undefined => {
     if (!r.status) return undefined
-    const f = forlop(r.person.id, plan.dato)
+    const f = forlop(r.person.id, plan.dato, r.status.id)
     return fortsetterEtter(f, plan.dato) ? sluttekst(f!, today, { relativ: true }) : undefined
   }
   return (
@@ -151,9 +151,32 @@ function Merknad({ forklaring, children, className }: { forklaring: string | und
   )
 }
 
+/** Statusene med merknad eller klokkeslett, «Møte: 09:00–10:00; Undervisning: …», eller ingenting. */
+function forklaringer(statuser: readonly { status: StatusDefinition; entry?: CalendarEntry | undefined }[]): string | undefined {
+  const deler = statuser.flatMap((s) => {
+    const info = detaljtekst(s.entry)
+    return info ? [`${s.status.name}: ${info}`] : []
+  })
+  return deler.length ? deler.join('; ') : undefined
+}
+
+/** De andre statusene medarbeideren har samme dag (#1028): ikon og navn etter hovedstatusen. */
+function Andre({ andre }: { andre?: readonly Tilleggsstatus[] | undefined }) {
+  if (!andre?.length) return null
+  return (
+    <span className="dagen__andre">
+      {andre.map((a) => (
+        <span key={a.entry.id} className={`dagen__annen ${toneKlasse(a.status)}`}>
+          <StatusIkon def={a.status} />
+          {a.status.name}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 /** En fremhevet oppgave: hvem som har den, eller tydelig udekket (bare der `dagsplan` gir en tom plass). */
 function Plasskort({ p, kort }: { p: Plass; kort: Kortnavn }) {
-  const info = detaljtekst(p.entry)
   return (
     <li className={`dagen__plass ${toneKlasse(p.status)}`} data-udekket={p.person ? undefined : ''}>
       <span className="dagen__plasstype">
@@ -161,11 +184,12 @@ function Plasskort({ p, kort }: { p: Plass; kort: Kortnavn }) {
         {p.status.name}
       </span>
       {p.person ? (
-        <Merknad className="dagen__hvem" forklaring={info ? `${p.status.name}: ${info}` : undefined}>
+        <Merknad className="dagen__hvem" forklaring={forklaringer([{ status: p.status, entry: p.entry }, ...(p.andre ?? [])])}>
           <Avatar navn={p.person.name} id={p.person.id} />
           <span className="dagen__navn">
             <Personnavn navn={p.person.name} kort={kort.get(p.person.id)} />
           </span>
+          <Andre andre={p.andre} />
         </Merknad>
       ) : (
         <span className="dagen__hvem dagen__hvem--tom">
@@ -182,11 +206,10 @@ function Personkort({ rader, kort, slutt }: { rader: Personrad[]; kort: Kortnavn
   return (
     <ul className="dagen__personer">
       {rader.map((r) => {
-        const info = detaljtekst(r.entry)
         const til = slutt(r)
         return (
           <li key={r.person.id} className={r.status ? toneKlasse(r.status) : undefined}>
-            <Merknad className="dagen__person" forklaring={info && r.status ? `${r.status.name}: ${info}` : undefined}>
+            <Merknad className="dagen__person" forklaring={r.status ? forklaringer([{ status: r.status, entry: r.entry }, ...(r.andre ?? [])]) : undefined}>
               <Avatar navn={r.person.name} id={r.person.id} />
               <span className="dagen__persontekst">
                 <span className="dagen__personnavn">
@@ -197,6 +220,7 @@ function Personkort({ rader, kort, slutt }: { rader: Personrad[]; kort: Kortnavn
                     <StatusIkon def={r.status} />
                     {r.status.name}
                     {til ? <span className="dagen__slutt">{til}</span> : null}
+                    <Andre andre={r.andre} />
                   </span>
                 ) : null}
               </span>

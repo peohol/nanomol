@@ -210,6 +210,32 @@
   height: 0.875rem;
 }
 
+/* De andre statusene samme dag (#1028): ikon og navn i sin egen tone etter hovedstatusen. */
+.dagen__andre {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-1) var(--rom-2);
+}
+
+.dagen__annen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  color: var(--status-blekk);
+  font-size: var(--tekst-meta);
+  white-space: nowrap;
+}
+
+.dagen__annen .statusikon .ikon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.dagen__status:has(.dagen__andre) {
+  flex-wrap: wrap;
+}
+
 .dagen__merknad {
   cursor: help;
 }

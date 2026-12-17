@@ -11,7 +11,7 @@ import { delTidsrom } from '@delt/personal/dates'
 import { forlopRundt, type Forlop, type Uttrykkelig } from '@delt/personal/forlop'
 import type { Datert, Periodeopplysninger } from '@delt/personal/perioder'
 import { canCombine } from '@delt/personal/kombinasjoner'
-import { cellKey, entryIndex, periodenesBrodager, rulesForDate } from '@delt/personal/rules'
+import { cellIndex, cellKey, entriesAt, periodenesBrodager, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, TimeRange } from '@delt/personal/types'
 import { MAKS_DAGER } from '../aktiviteter/hent'
 import type { UttrykkeligFor } from './kladdmodell'
@@ -96,7 +96,11 @@ const hentForlopBit = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Fo
 const INGEN: readonly UttrykkeligFor[] = []
 
 /** Forløpet for en medarbeider og dag, eller `undefined` uten status. */
-export type Forlopsoppslag = (personId: string, dato: IsoDate) => Omit<Forlop, 'medarbeider'> | undefined
+/**
+ * Forløpet medarbeideren har på datoen: for `statusId` når dagen har flere statuser (#1028), ellers for hovedstatusen.
+ * `serie` (`null`: uten serie) velger registreringen når dagen har statusen flere ganger (to møter).
+ */
+export type Forlopsoppslag = (personId: string, dato: IsoDate, statusId?: string, serie?: string | null) => Omit<Forlop, 'medarbeider'> | undefined
 
 /**
  * Oppslaget for tidsrommet `fra`–`til`: registreringene (det som vises) og
@@ -142,7 +146,7 @@ export function useForlop(
     }
   }, [fagmiljo, fra, til, klokke]) // eslint-disable-line react-hooks/exhaustive-deps
   return useMemo(() => {
-    const idx = entryIndex(entries as CalendarEntry[])
+    const idx = cellIndex(entries as CalendarEntry[])
     const perPerson = new Map<string, Forlop[]>()
     // Forløpene fra forrige tidsrom gjelder til de nye er hentet (de er like sanne, bare kanskje ikke alle), så
     // pillene ved kantene ikke blinker når tidslinjen flyttes (#894).
@@ -167,10 +171,18 @@ export function useForlop(
       for (const u of f.uttrykkelig ?? []) uttrykkelig.set(n, [...(uttrykkelig.get(n) ?? []), { status: f.status, ...u }])
     }
     for (const { medarbeider, ...u } of iKladden) uttrykkelig.set(`${medarbeider}|${u.status}`, [...(uttrykkelig.get(`${medarbeider}|${u.status}`) ?? []), u])
-    return (personId, dato) => {
-      const k = cellKey(personId, dato)
+    return (personId, dato, statusId, serie) => {
+      const liste = (d: IsoDate) => (d >= fra && d <= til && idx.has(cellKey(personId, d)) ? entriesAt(state, personId, d) : [])
+      // Statusen forløpet gjelder: den som er spurt etter, ellers hovedstatusen; på andre dager registreringen med
+      // den, eller hovedstatusen der (en annen status avslutter forløpet).
+      const hoved = statusId ?? liste(dato)[0]?.statusId
+      const k = `${cellKey(personId, dato)}|${hoved ?? ''}|${serie === undefined ? '' : (serie ?? '-')}`
       if (husket.has(k)) return husket.get(k)
-      const celle = (d: IsoDate) => (d >= fra && d <= til ? idx.get(cellKey(personId, d)) : undefined)
+      // Med statusen flere ganger samme dag: registreringen i serien som er spurt etter.
+      const celle = (d: IsoDate) => {
+        const l = liste(d)
+        return l.find((e) => e.statusId === hoved && (serie === undefined || (e.series ?? null) === serie)) ?? l.find((e) => e.statusId === hoved) ?? l[0]
+      }
       const f = forlopRundt(
         {
           status: (d) => celle(d)?.statusId,
