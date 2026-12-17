@@ -95,11 +95,10 @@ a.knapp {
 }
 
 /* Hovedknappen: aksentflate, ikonet i en lys sirkel og tastemerket blandet
-   inn i aksenten. */
+   inn i aksenten. Like høy og med samme skrift som de andre knappene (Peder
+   17.12.2026): den skiller seg ut med fargen, ikke med størrelsen. */
 .knapp--primary {
-  min-height: var(--hoyde-felt);
   padding: 0 var(--rom-6);
-  font-size: var(--tekst-ui);
   color: var(--paa-aksent);
   background: var(--aksent);
 }
@@ -121,12 +120,6 @@ a.knapp {
   --tast-flate: color-mix(in oklab, var(--paa-aksent) 22%, transparent);
   --tast-blekk: var(--paa-aksent);
   --tast-kant: color-mix(in oklab, var(--paa-aksent) 55%, transparent);
-}
-
-/* En kompakt hovedknapp, til skjemaene på informasjonssidene. */
-.knapp--primary.knapp--kompakt {
-  min-height: var(--hoyde-kontroll);
-  font-size: var(--tekst-etikett);
 }
 
 /* Sekundærknappen er hovedknappens lysere slektning: samme pille og ikon i en
@@ -209,6 +202,32 @@ a.knapp {
   background: var(--aksent-flate);
 }
 
+/* Hovedknappen som bare ikon, som «Send»: aksentflaten, og ikonet tegnet i
+   flatens motfarge — konturen helt, flatene svakt — så det står klart i både
+   lyst og mørkt tema. `--ikonknapp-flate` lar en samtale gi den sin farge. */
+.ikonknapp[data-variant='hoved'] {
+  color: var(--paa-aksent);
+  background: var(--ikonknapp-flate, var(--aksent));
+}
+
+.ikonknapp[data-variant='hoved'] .ikon [data-farge] {
+  --ikon-farge: var(--paa-aksent);
+}
+
+.ikonknapp[data-variant='hoved'] .ikon {
+  --ikon-linje: var(--paa-aksent);
+}
+
+.ikonknapp[data-variant='hoved']:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--ikonknapp-flate, var(--aksent)) 88%, var(--blekk));
+}
+
+.ikonknapp[data-storrelse='felt'] {
+  width: var(--hoyde-felt);
+  height: var(--hoyde-felt);
+}
+
 /* Hover spiller ikonanimasjonen; flaten markeres bare svakt. */
 .ikonknapp:hover {
   border-color: var(--linje-sterk);
@@ -272,6 +291,7 @@ a.knapp {
 }
 
 @media (max-width: 47.5em) {
+  .knapp--primary,
   .knapp--sekundar,
   .knapp--subtle,
   .knapp--kant {

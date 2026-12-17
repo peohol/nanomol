@@ -89,7 +89,6 @@ export function Autoerstattregler({ apen, onLukk }: { apen: boolean; onLukk: () 
       handling={
         utkast?.id === null ? null : (
           <Button
-            className="knapp--kompakt"
             icon={<Ikon navn="plus" />}
             onClick={() => apneUtkast({ id: null, finn: '', erstatt: '' })}
           >

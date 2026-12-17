@@ -412,7 +412,7 @@ function Kommentarskriver({
         <Button variant="subtle" onClick={avbryt}>
           Avbryt
         </Button>
-        <Button className="knapp--kompakt" disabled={!innhold || sender} onClick={() => void send()}>
+        <Button disabled={!innhold || sender} onClick={() => void send()}>
           {kommentar ? 'Lagre' : forelder ? 'Svar' : 'Kommenter'}
         </Button>
       </div>

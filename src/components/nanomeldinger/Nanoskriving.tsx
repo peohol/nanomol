@@ -5,7 +5,7 @@ import type { Formatspenn, Nanogrenser, Nanomelding } from '../../nanomeldinger/
 import { fraDokument, lengde, tilDokument, TOMT_DOKUMENT, type Tekstnode } from '../../nanomeldinger/tekst'
 import { useNaarLedig } from '../../hooks/useNaarLedig'
 import { senere } from '../../oppdatering/senere'
-import { Button } from '../Button'
+import { Ikonknapp } from '../Ikonknapp'
 import { tellertekst } from '../grupper/gruppechatvisning'
 import { Ikon } from '../ikon/Ikon'
 import type { Ikonnavn } from '../ikon/register'
@@ -179,15 +179,15 @@ export const Nanoskriving = forwardRef<Nanoskrivinghandtak, NanoskrivingProps>(f
             </Suspense>
           </div>
         </div>
-        <Button
+        <Ikonknapp
           type="submit"
           className="nanosend"
-          icon={<Ikon navn={endrer ? 'done' : fane === 'nasjonal' ? 'klode' : 'publish'} />}
+          ikon={endrer ? 'done' : 'send'}
+          etikett={endrer ? 'Lagre endringen' : `Send til ${hvem}`}
+          variant="hoved"
+          storrelse="felt"
           disabled={!klar}
-          aria-label={endrer ? 'Lagre endringen' : `Send til ${hvem}`}
-        >
-          {endrer ? 'Lagre' : 'Send'}
-        </Button>
+        />
       </div>
       <p className="nanoskriving__under">
         <span id={`${id}-synlig`} className="nanoskriving__synlig">

@@ -313,6 +313,8 @@
 
 .chatfelt {
   min-height: var(--hoyde-felt);
+  /* Samme runding som skrivefeltet i nanomeldingene. */
+  border-radius: var(--runding-panel);
   resize: none;
   field-sizing: content;
   line-height: var(--linjehoyde-lesing);

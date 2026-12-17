@@ -83,6 +83,7 @@ a.lenkebrikke:focus-visible {
    leses som et utsnitt av tråden. */
 .lenkeboble {
   --tips-flate: var(--flate);
+  --tips-kant: var(--linje);
   --tips-blekk: var(--blekk);
   line-height: normal;
   white-space: normal;
@@ -92,7 +93,7 @@ a.lenkebrikke:focus-visible {
   display: block;
   max-width: min(26rem, var(--tips-maks-bredde, calc(100vw - 2.5rem)));
   padding: var(--rom-4) var(--rom-5);
-  border: 1px solid var(--linje);
+  border: var(--kant) solid var(--tips-kant);
 }
 
 /* Forhåndsvisningen, i boblen og i panelet. Bare spenn, som blokker. */

@@ -30,7 +30,7 @@ import { Knappeinnhold, knappeklasse } from '../../components/Button'
 import { Ikon } from '../../components/ikon/Ikon'
 import { MAKS_HENDELSER } from '../../components/oppsummering/hendelse'
 import { Maallenke } from '../../components/oppsummering/Maallenke'
-import { Panelstatus, type Panelinnhold } from '../../components/oppsummering/Oppsummeringskort'
+import { PANELKNAPP, Panelstatus, type Panelinnhold } from '../../components/oppsummering/Oppsummeringskort'
 import { Panelhode } from '../../components/Panelhode'
 import { personaladresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
@@ -107,7 +107,7 @@ export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitets
           <p className="oppsummering__tom">{kategori ? 'Ingenting i denne kategorien i dag.' : 'Ingen aktiviteter i dag.'}</p>
         )}
         {!venter && rader.length > 0 && (
-          <Maallenke maal={{ til: ALLE }} className={knappeklasse('sekundar', 'oppsummering__alle')}>
+          <Maallenke maal={{ til: ALLE }} className={knappeklasse(PANELKNAPP, 'oppsummering__alle')}>
             <Knappeinnhold icon={<Ikon navn="chev" />}>{flere > 0 ? `Alle aktiviteter (${flere} til i dag)` : 'Alle aktiviteter'}</Knappeinnhold>
           </Maallenke>
         )}

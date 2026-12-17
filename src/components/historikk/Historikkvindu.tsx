@@ -248,10 +248,10 @@ function Sammenligningsvalg({
         </select>
       </div>
       <div className="historikk__visning" role="group" aria-label="Visning">
-        <Button variant="subtle" className="knapp--kompakt" aria-pressed={visning === 'endringer'} onClick={() => onVisning('endringer')}>
+        <Button variant="subtle" aria-pressed={visning === 'endringer'} onClick={() => onVisning('endringer')}>
           Endringer
         </Button>
-        <Button variant="subtle" className="knapp--kompakt" aria-pressed={visning === 'side'} onClick={() => onVisning('side')}>
+        <Button variant="subtle" aria-pressed={visning === 'side'} onClick={() => onVisning('side')}>
           Side om side
         </Button>
       </div>
@@ -389,7 +389,7 @@ function Gjenoppretting({
   if (!bekrefter) {
     return (
       <div className="skjema__knapper historikk__gjenopprett">
-        <Button className="knapp--kompakt" onClick={() => setBekrefter(true)}>
+        <Button onClick={() => setBekrefter(true)}>
           Gjenopprett revisjon {revisjon}
         </Button>
       </div>
@@ -410,7 +410,7 @@ function Gjenoppretting({
         <Button variant="subtle" onClick={() => setBekrefter(false)}>
           Avbryt
         </Button>
-        <Button className="knapp--kompakt" disabled={arbeider} onClick={() => void gjenopprett()}>
+        <Button disabled={arbeider} onClick={() => void gjenopprett()}>
           {arbeider ? 'Gjenoppretter …' : 'Gjenopprett nå'}
         </Button>
       </div>

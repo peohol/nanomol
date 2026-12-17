@@ -388,7 +388,7 @@ function Forslagsstillerhandlinger({ forslag, oppfrisk }: { forslag: Forslag; op
             maks={GRENSER.svar}
           />
           <div className="gruppeside__handlinger">
-            <Button type="submit" className="knapp--kompakt" disabled={opptatt}>
+            <Button type="submit" disabled={opptatt}>
               {venter ? 'Send svaret' : 'Legg til'}
             </Button>
           </div>
@@ -418,14 +418,14 @@ function Forslagsstillerhandlinger({ forslag, oppfrisk }: { forslag: Forslag; op
               <Button variant="subtle" onClick={() => setTrekker(false)}>
                 Avbryt
               </Button>
-              <Button type="submit" className="knapp--kompakt" disabled={opptatt}>
+              <Button type="submit" disabled={opptatt}>
                 Trekk forslaget
               </Button>
             </div>
           </form>
         ) : (
           <div className="gruppeside__handlinger">
-            <Button variant="kant" className="knapp--kompakt" onClick={() => setTrekker(true)}>
+            <Button variant="kant" onClick={() => setTrekker(true)}>
               Trekk tilbake
             </Button>
           </div>

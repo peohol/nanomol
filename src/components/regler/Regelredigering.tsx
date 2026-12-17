@@ -195,7 +195,7 @@ export function Regelredigering({ start, onLagre, hentNyeste, onAvbryt }: Regelr
         <Button variant="subtle" onClick={onAvbryt}>
           Avbryt
         </Button>
-        <Button type="submit" className="knapp--kompakt" disabled={lagrer || konflikt !== null}>
+        <Button type="submit" disabled={lagrer || konflikt !== null}>
           {lagrer ? 'Lagrer …' : 'Lagre utkast'}
         </Button>
       </div>
@@ -307,7 +307,7 @@ function Intervallredigering({
               <Button variant="subtle" className="redigeringsknapp" onClick={() => setDeler(null)}>
                 Avbryt
               </Button>
-              <Button className="knapp--kompakt" onClick={del}>
+              <Button onClick={del}>
                 Del her
               </Button>
             </div>

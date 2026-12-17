@@ -91,7 +91,7 @@ export function Lagringskonflikt<G>({
             <Button variant="subtle" onClick={onForkast}>
               Forkast mine endringer
             </Button>
-            <Button className="knapp--kompakt" disabled={lagrer} onClick={() => onLagreLikevel(nyeste)}>
+            <Button disabled={lagrer} onClick={() => onLagreLikevel(nyeste)}>
               Lagre mine over deres
             </Button>
           </div>
@@ -102,7 +102,6 @@ export function Lagringskonflikt<G>({
             Forkast mine endringer
           </Button>
           <Button
-            className="knapp--kompakt"
             onClick={() => onSammenlign().catch((e: Error) => setFeil(e.message))}
           >
             Sammenlign med deres

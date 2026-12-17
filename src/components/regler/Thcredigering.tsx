@@ -336,7 +336,6 @@ export function Thcredigering({ utgave, start, onLagre, hentNyeste, onAvbryt }: 
         </Button>
         <Button
           type="submit"
-          className="knapp--kompakt"
           disabled={lagring.lagrer || utkastfeil.length > 0 || lagring.konflikt !== null}
         >
           {lagring.lagrer ? 'Lagrer …' : 'Lagre utkast'}

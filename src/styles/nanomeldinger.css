@@ -672,14 +672,9 @@
   text-underline-offset: 0.18em;
 }
 
-/* Sendeknappen er appens hovedknapp i samtalens farge. */
-.knapp--primary.nanosend {
-  flex: none;
-  background: var(--nano-tone);
-}
-
-.knapp--primary.nanosend:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--nano-tone) 88%, var(--blekk));
+/* Sendeknappen er hovedknappen med papirflyet, i samtalens farge. */
+.nanosend {
+  --ikonknapp-flate: var(--nano-tone);
 }
 
 .nanoskriving__under {

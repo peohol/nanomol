@@ -1,0 +1,18 @@
+{
+  "id": "20261217-073253-47ae67",
+  "semver": "patch",
+  "opprettet": "2026-12-17T07:32:53Z",
+  "sammendrag": "Mer ensartede knapper, skrivefelt og bobler",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Sendeknappen i chatten og nanomeldingene er et papirfly uten teksten «Send», så skrivefeltet får mer plass.",
+    "Hovedknappene er like lave som de andre knappene, med samme skrift.",
+    "Knappene som fører videre fra panelene på forsiden og gruppesiden, som «Min plan» og «Gå til gruppeoversikten», ser like ut som «Gå til kalenderen».",
+    "Skrivefeltet i chatten har like runde hjørner som i nanomeldingene.",
+    "Boblen med profilkortet har kantlinje også rundt spissen."
+  ],
+  "utenVarsel": true
+}

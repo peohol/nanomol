@@ -163,7 +163,7 @@ export function Kategoriskjema({
         <Button variant="subtle" onClick={onAvbryt} disabled={lagrer}>
           Avbryt
         </Button>
-        <Button type="submit" className="knapp--kompakt" disabled={lagrer}>
+        <Button type="submit" disabled={lagrer}>
           {lagrer ? 'Lagrer …' : kategori ? 'Lagre' : 'Opprett'}
         </Button>
       </div>
@@ -293,7 +293,7 @@ export function Traadskjema({
         <Button variant="subtle" onClick={onAvbryt} disabled={lagrer}>
           Avbryt
         </Button>
-        <Button type="submit" className="knapp--kompakt" disabled={lagrer}>
+        <Button type="submit" disabled={lagrer}>
           {lagrer ? 'Lagrer …' : 'Publiser'}
         </Button>
       </div>
@@ -443,7 +443,7 @@ export function Flytteskjema({
           <Button variant="subtle" onClick={onAvbryt} disabled={lagrer}>
             Avbryt
           </Button>
-          <Button type="submit" className="knapp--kompakt" disabled={lagrer || !hentet || uendret}>
+          <Button type="submit" disabled={lagrer || !hentet || uendret}>
             {lagrer ? 'Flytter …' : 'Flytt'}
           </Button>
         </div>

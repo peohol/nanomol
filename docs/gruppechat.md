@@ -380,7 +380,7 @@ kriterium 1 og 4; `docs/qa-testmiljo.md`).
   meldinger hentes når man ruller til toppen eller trykker «Vis eldre», og
   plasseringen i lista beholdes.
 - Skrivefeltet: Enter sender, Shift+Enter gir ny linje; på berøringsskjerm
-  gir Enter ny linje og Send-knappen sender. Utkastet bevares (`useBevart`).
+  gir Enter ny linje og sendeknappen (papirflyet, navnet «Send») sender. Utkastet bevares (`useBevart`).
 - En arkivert gruppe viser historikken uten skrivefelt, med «Gruppen er
   arkivert».
 

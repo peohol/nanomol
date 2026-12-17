@@ -83,7 +83,6 @@
 .portkort .skjema > .knapp--primary,
 .portkort .skjema__knapper > .knapp--primary {
   justify-content: center;
-  min-height: 3.125rem;
 }
 
 .portkort .skjema > .knapp--primary {

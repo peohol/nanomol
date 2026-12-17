@@ -196,7 +196,7 @@ function Skjemaramme<T>({
                 <Button variant="subtle" onClick={onAvbryt}>
                   Avbryt
                 </Button>
-                <Button type="submit" form={skjemaId} className="knapp--kompakt" disabled={lagrer}>
+                <Button type="submit" form={skjemaId} disabled={lagrer}>
                   {lagrer ? 'Lagrer …' : 'Lagre utkast'}
                 </Button>
               </div>
@@ -231,7 +231,7 @@ export function Forlatvarsel({ onForkast, onFortsett }: { onForkast: () => void;
         <Button variant="subtle" onClick={onForkast}>
           Forkast endringene
         </Button>
-        <Button ref={fortsett} className="knapp--kompakt" onClick={onFortsett}>
+        <Button ref={fortsett} onClick={onFortsett}>
           Fortsett å redigere
         </Button>
       </div>

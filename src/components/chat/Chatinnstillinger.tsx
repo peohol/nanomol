@@ -40,7 +40,7 @@ function Chatvarselvei() {
             <span className="chatvalg__navn">Varsler på denne enheten</span>
             <span className="chatvalg__forklaring">Slå på og velg hva du vil ha varsel om, i varselinnstillingene.</span>
           </span>
-          <Button variant="kant" className="knapp--kompakt" icon={<Ikon navn="bell" />} onClick={() => apneVarsler('innstillinger')}>
+          <Button variant="kant" icon={<Ikon navn="bell" />} onClick={() => apneVarsler('innstillinger')}>
             Varselinnstillinger
           </Button>
         </li>

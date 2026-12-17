@@ -127,7 +127,7 @@ export function Oppgaver({
       vedLukking={vakt.vedLukking(onLukk)}
       handling={
         visning.side === 'liste' ? (
-          <Button variant="subtle" className="knapp--kompakt" icon={<Ikon navn="idea" />} onClick={onIdeer}>
+          <Button variant="subtle" icon={<Ikon navn="idea" />} onClick={onIdeer}>
             Idéer
           </Button>
         ) : null

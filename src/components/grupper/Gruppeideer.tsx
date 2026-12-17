@@ -237,7 +237,7 @@ export function Gruppeideer({
           />
         </div>
         {liste.kan_skrive && (
-          <Button className="knapp--kompakt" icon={<Ikon navn="plus" />} onClick={nyIde}>
+          <Button icon={<Ikon navn="plus" />} onClick={nyIde}>
             Ny idé
           </Button>
         )}
@@ -297,7 +297,7 @@ export function Gruppeideer({
         <div className="arbeidsflate__detalj">
           {!paaLista && (
             <p className="arbeidsflate__tilbake">
-              <Button variant="subtle" className="knapp--kompakt" icon={<Ikon navn="back" />} onClick={tilListe}>
+              <Button variant="subtle" icon={<Ikon navn="back" />} onClick={tilListe}>
                 Tilbake til idéene
               </Button>
             </p>

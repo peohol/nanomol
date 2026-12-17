@@ -139,7 +139,7 @@ export function Ideskjema({
           <Button variant="subtle" onClick={onAvbryt} disabled={lagrer}>
             Avbryt
           </Button>
-          <Button type="submit" className="knapp--kompakt" disabled={lagrer}>
+          <Button type="submit" disabled={lagrer}>
             {lagrer ? 'Lagrer …' : ide ? 'Lagre' : 'Publiser'}
           </Button>
         </div>

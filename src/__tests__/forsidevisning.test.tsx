@@ -169,7 +169,7 @@ describe('Forsiden', () => {
     vis()
     const knapp = await within(panel('Mine grupper')).findByRole('link', { name: 'Gå til gruppeoversikten' })
     expect(knapp.getAttribute('href')).toBe('#/grupper')
-    expect(knapp.classList).toContain('knapp--sekundar')
+    expect(knapp.classList).toContain('knapp--primary')
     expect(screen.queryByText('Alle grupper')).toBeNull()
   })
 

@@ -245,7 +245,7 @@ export function Scenarioredigering({ modul, start, onLagre, hentNyeste, onAvbryt
         <Button variant="subtle" onClick={onAvbryt}>
           Avbryt
         </Button>
-        <Button type="submit" className="knapp--kompakt" disabled={lagring.lagrer || lagring.konflikt !== null}>
+        <Button type="submit" disabled={lagring.lagrer || lagring.konflikt !== null}>
           {lagring.lagrer ? 'Lagrer …' : 'Lagre utkast'}
         </Button>
       </div>

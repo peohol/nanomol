@@ -150,7 +150,6 @@ export function Stillinger({ apen, onLukk }: { apen: boolean; onLukk: () => void
       handling={
         fjernet || (utkast?.slag === 'kategori' && utkast.id === null) ? null : (
           <Button
-            className="knapp--kompakt"
             icon={<Ikon navn="plus" />}
             onClick={() => apneUtkast({ slag: 'kategori', id: null, navn: '' })}
           >

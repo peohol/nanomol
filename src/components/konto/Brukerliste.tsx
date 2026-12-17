@@ -544,7 +544,7 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
       undertittel={valgt && fagmiljoer.length === 1 ? valgt.navn : undefined}
       handling={
         kanOpprette && skjema !== 'opprett' ? (
-          <Button className="knapp--kompakt" icon={<Ikon navn="plus" />} onClick={() => apneSkjema('opprett')}>
+          <Button icon={<Ikon navn="plus" />} onClick={() => apneSkjema('opprett')}>
             Opprett bruker
           </Button>
         ) : null
@@ -929,7 +929,6 @@ function Passordkvittering({ midlertidig, onLukk }: { midlertidig: Midlertidig; 
       <p className="passordkvittering__passord">
         <code>{midlertidig.midlertidigPassord}</code>
         <Button
-          className="knapp--kompakt"
           icon={kopiert ? <Ikon navn="bInnenfor" /> : <Ikon navn="copy" />}
           onClick={() => void kopier(midlertidig.midlertidigPassord).then(setKopiert)}
         >

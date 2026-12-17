@@ -148,7 +148,7 @@ export function Redigeringshandlinger({
           <Button variant="subtle" onClick={() => setBekrefter(false)}>
             Avbryt
           </Button>
-          <Button className="knapp--kompakt" disabled={publiserer} onClick={() => void publiser()}>
+          <Button disabled={publiserer} onClick={() => void publiser()}>
             {publiserer ? 'Publiserer …' : 'Publiser nå'}
           </Button>
         </div>

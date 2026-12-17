@@ -184,17 +184,17 @@ export function Behandlerhandlinger({ forslag: f, oppfrisk }: { forslag: Forslag
           {(visEndringer || sideversjon || (k.utkast_endret && utkast)) && (
             <div className="behandling__konfliktvalg">
               {visEndringer && (
-                <Button variant="kant" className="knapp--kompakt" onClick={() => setHistorikk(true)}>
+                <Button variant="kant" onClick={() => setHistorikk(true)}>
                   Se hva som er endret
                 </Button>
               )}
               {sideversjon && (
-                <Knappelenke variant="kant" className="knapp--kompakt" href={sideversjon.href}>
+                <Knappelenke variant="kant" href={sideversjon.href}>
                   {sideversjon.tekst}
                 </Knappelenke>
               )}
               {k.utkast_endret && utkast && (
-                <Knappelenke variant="kant" className="knapp--kompakt" href={utkast.href} onClick={utkast.onClick}>
+                <Knappelenke variant="kant" href={utkast.href} onClick={utkast.onClick}>
                   Se utkastet
                 </Knappelenke>
               )}
@@ -246,7 +246,7 @@ export function Behandlerhandlinger({ forslag: f, oppfrisk }: { forslag: Forslag
             <Button variant="subtle" onClick={() => apne(null)}>
               Avbryt
             </Button>
-            <Button type="submit" className="knapp--kompakt" disabled={opptatt}>
+            <Button type="submit" disabled={opptatt}>
               {skjema.send}
             </Button>
           </div>
@@ -267,7 +267,7 @@ export function Behandlerhandlinger({ forslag: f, oppfrisk }: { forslag: Forslag
             <Button variant="subtle" onClick={() => apne(null)}>
               Avbryt
             </Button>
-            <Button type="submit" className="knapp--kompakt" disabled={opptatt}>
+            <Button type="submit" disabled={opptatt}>
               Marker som innarbeidet
             </Button>
           </div>
@@ -276,7 +276,6 @@ export function Behandlerhandlinger({ forslag: f, oppfrisk }: { forslag: Forslag
         <div className="gruppeside__handlinger">
           {ta && (
             <Button
-              className="knapp--kompakt"
               disabled={opptatt}
               onClick={() => void utfor(() => taForslag(f.id), f.behandler ? 'Du har tatt over forslaget.' : 'Du har tatt forslaget.')}
             >
@@ -284,17 +283,17 @@ export function Behandlerhandlinger({ forslag: f, oppfrisk }: { forslag: Forslag
             </Button>
           )}
           {behandlinger.map((b) => (
-            <Button key={b} variant="kant" className="knapp--kompakt" disabled={opptatt} onClick={() => apne(b)}>
+            <Button key={b} variant="kant" disabled={opptatt} onClick={() => apne(b)}>
               {SKJEMA[b].knapp}
             </Button>
           ))}
           {innarbeid && (
-            <Button className="knapp--kompakt" disabled={opptatt} onClick={() => apne('innarbeid')}>
+            <Button disabled={opptatt} onClick={() => apne('innarbeid')}>
               Marker som innarbeidet
             </Button>
           )}
           {utkast && (
-            <Knappelenke variant="kant" className="knapp--kompakt" href={utkast.href} onClick={utkast.onClick}>
+            <Knappelenke variant="kant" href={utkast.href} onClick={utkast.onClick}>
               Åpne utkastet
             </Knappelenke>
           )}

@@ -195,11 +195,11 @@ export function Ideer({
         visning.side === 'liste' ? (
           <>
             {tilOppgaver && (
-              <Button variant="subtle" className="knapp--kompakt" icon={<Ikon navn="oppgaver" />} onClick={() => tilOppgaver()}>
+              <Button variant="subtle" icon={<Ikon navn="oppgaver" />} onClick={() => tilOppgaver()}>
                 Planlagte oppgaver
               </Button>
             )}
-            <Button className="knapp--kompakt" icon={<Ikon navn="plus" />} onClick={() => gaaTil({ side: 'skjema' })}>
+            <Button icon={<Ikon navn="plus" />} onClick={() => gaaTil({ side: 'skjema' })}>
               Ny idé
             </Button>
           </>

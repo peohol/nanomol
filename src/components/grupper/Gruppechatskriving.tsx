@@ -3,8 +3,7 @@ import { useProfil } from '../../auth/okt'
 import { vedOktskifte } from '../../auth/oktskifte'
 import type { Chatgrenser, Meldingssvar } from '../../gruppechat/modell'
 import { useBevart } from '../../oppdatering/Bevaring'
-import { Button } from '../Button'
-import { Ikon } from '../ikon/Ikon'
+import { Ikonknapp } from '../Ikonknapp'
 import { Svarlinje } from '../meldinger/Meldingshandlinger'
 import { erBeroring, kanSendes, tegnteller } from './gruppechatvisning'
 
@@ -123,9 +122,7 @@ export const Gruppechatskriving = forwardRef<
           onChange={(e) => setTekst(e.target.value)}
           onKeyDown={paaTast}
         />
-        <Button type="submit" icon={<Ikon navn="publish" />} disabled={!klar}>
-          Send
-        </Button>
+        <Ikonknapp type="submit" ikon="send" etikett="Send" variant="hoved" storrelse="felt" disabled={!klar} />
       </div>
       <p id={`${id}-hjelp`} className="kun-skjermleser">
         {erBeroring() ? 'Send-knappen sender.' : 'Enter sender, Shift + Enter gir ny linje.'}
