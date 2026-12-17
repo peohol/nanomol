@@ -385,6 +385,10 @@ describe('FEST', () => {
       expect(await feil({ fest_id: [FEST.ketamin], status: 'ingen_i_fest', begrunnelse: 'x' })).toMatchObject({ code: '22023' })
       expect(await feil({ status: 'ingen_i_fest' })).toMatchObject({ code: '22023' })
       expect(await feil({ status: 'kanskje', begrunnelse: 'x' })).toMatchObject({ code: '22023' })
+      // Uten status, eller med en tom, er det ingen vurdering.
+      expect(await feil({ begrunnelse: 'x' })).toMatchObject({ code: '22023' })
+      expect(await feil({ status: null, begrunnelse: 'x' })).toMatchObject({ code: '22023' })
+      expect(await feil({ status: '', begrunnelse: 'x' })).toMatchObject({ code: '22023' })
       expect(await fagside('avvisamid')).toBeUndefined()
       expect(await endringer()).toBe(for_)
     })
@@ -428,6 +432,9 @@ describe('FEST', () => {
       expect(await feilFra(() => kort({ virkestoff: [{ fest_id: FEST.litiumkarbonat, navn: 'Litiumkarbonat' }] }))).toMatchObject({ code: '22023', message: expect.stringContaining('Litiumion') })
       expect(await feilFra(() => kort({ virkestoff: [{ fest_id: FEST.litiumion, navn: 'Litium' }] }))).toMatchObject({ code: '22023', message: expect.stringContaining('«Litiumion»') })
       expect(await feilFra(() => kort({ virkestoff: [], vurdering: { status: 'ingen_i_fest' } }))).toMatchObject({ code: '22023' })
+      for (const vurdering of [{ begrunnelse: 'x' }, { status: null, begrunnelse: 'x' }, { status: '', begrunnelse: 'x' }]) {
+        expect(await feilFra(() => kort({ virkestoff: [], vurdering }))).toMatchObject({ code: '22023' })
+      }
       expect(await feilFra(() => kort({ virkestoff: [{ fest_id: FEST.litiumion, navn: 'Litiumion' }] }))).toBeNull()
     })
 

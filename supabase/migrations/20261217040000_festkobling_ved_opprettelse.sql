@@ -205,7 +205,7 @@ begin
     end if;
     return jsonb_build_object('virkestoff', intern.festvirkestoff(ider));
   end if;
-  if status not in ('ingen_i_fest', 'trenger_vurdering') then
+  if coalesce(status, '') not in ('ingen_i_fest', 'trenger_vurdering') then
     raise exception '`fest.status` er ingen_i_fest eller trenger_vurdering, eller oppgi fest_id.' using errcode = '22023';
   end if;
   if begrunnelse is null or char_length(begrunnelse) > 1000 then
@@ -251,7 +251,7 @@ begin
   end loop;
   if vurdering is not null and (
        jsonb_typeof(vurdering) <> 'object'
-       or vurdering ->> 'status' not in ('ingen_i_fest', 'trenger_vurdering')
+       or coalesce(vurdering ->> 'status', '') not in ('ingen_i_fest', 'trenger_vurdering')
        or char_length(btrim(coalesce(vurdering ->> 'begrunnelse', ''))) not between 1 and 1000) then
     raise exception 'En vurdering uten kobling har status ingen_i_fest eller trenger_vurdering og en begrunnelse.' using errcode = '22023';
   end if;
