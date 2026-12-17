@@ -13,7 +13,8 @@
  * («Vis som» Alma Berg). Bare syntetiske kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays, eachDay } from '@delt/personal/dates'
+import { arbeidsdagFra, ukefordeler } from './arbeidsdager'
 import { brodager } from '@delt/personal/forlop'
 import { aktuelleOmfang, gjenoppretting, gjenopprettingsomfang, hendelser, lesHistorikk, oversikt, type Gjenopprettingsforslag, type Gjenopprettingsomfang, type Versjon } from '@delt/personal/historikk'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
@@ -54,21 +55,19 @@ const F = () => id('Tobias Lunde')
 const G = () => id('Ingrid Falk')
 const H = () => id('Emil Østby')
 
-const helligdag = (d: string) => holidaysForYear(Number(d.slice(0, 4))).has(d)
-const ledig = new Map<string, string>()
+/** Ukene hver medarbeider har fått, og hvor mange prøver som har bedt om uker (så hvert kall får en egen forskyvning). */
+const ukene = new Map<string, { fordeler: ReturnType<typeof ukefordeler>; kall: number }>()
+const ukerFor = (medarbeider: string) => {
+  if (!ukene.has(medarbeider)) ukene.set(medarbeider, { fordeler: ukefordeler(() => iDag), kall: 0 })
+  return ukene.get(medarbeider)!
+}
 /**
  * En mandag medarbeideren ikke har fått i en tidligere prøve, minst tre uker frem, der de `uker` ukene og uka etter
  * er uten helligdager. Hver prøve får sine egne uker, så de ikke påvirker hverandre hvilken dato de enn kjøres.
  */
 function mandag(medarbeider: string, uker = 1): string {
-  let d = ledig.get(medarbeider) ?? addDays(iDag, 21)
-  for (;;) {
-    while (weekdayIndex(d) !== 0) d = addDays(d, 1)
-    if (!Array.from({ length: 7 * (uker + 1) }, (_, i) => addDays(d, i)).some(helligdag)) break
-    d = addDays(d, 7)
-  }
-  ledig.set(medarbeider, addDays(d, 7 * (uker + 1)))
-  return d
+  const u = ukerFor(medarbeider)
+  return u.fordeler.mandag(21 + u.kall++, uker + 1)
 }
 const uke = (man: string) => Array.from({ length: 5 }, (_, i) => addDays(man, i)) as [string, string, string, string, string]
 
@@ -88,10 +87,9 @@ const serierI = async (medarbeider: string, fra: string, til: string) =>
 const unntakAv = (s: Statusserie) => s.unntak.map(({ dato, art }) => ({ dato, art }))
 /** Tre arbeidsdager på rad uten helligdager, minst `n` dager før i dag (og innenfor det kalenderen i prøvene henter). */
 function treDagerFor(n: number): [string, string, string] {
-  const fri = (d: string) => weekdayIndex(d) >= 5 || helligdag(d)
   for (let d = addDays(iDag, -n); ; d = addDays(d, -1)) {
     const tre = [addDays(d, -2), addDays(d, -1), d] as [string, string, string]
-    if (!tre.some(fri)) return tre
+    if (tre.every((x) => arbeidsdagFra(x) === x)) return tre
   }
 }
 const antallGjenopprettinger = () => p.somServer(async (tx) => Number((await tx.query<{ n: number }>('select count(*)::int as n from personal.gjenopprettinger')).rows[0]!.n))
@@ -240,8 +238,7 @@ describe('enkeltdager (#957 §3 og §5)', () => {
   })
 
   it('gjenoppretter en dag før i dag for den som kan endre bakover', async () => {
-    let dag = addDays(iDag, -9)
-    while (weekdayIndex(dag) >= 5 || helligdag(dag)) dag = addDays(dag, -1)
+    const dag = arbeidsdagFra(addDays(iDag, -9), -1)
     await sett(C(), dag, S_ID.homeOffice)
     await sett(C(), dag, S_ID.timeOff)
     await gjenopprett(C(), dag, 1, 'dag')
@@ -628,7 +625,8 @@ describe('gjentakende statuser (#957 §7)', () => {
 describe('vakter og sikker gjenoppretting (#957 §10)', () => {
   it('tar ikke en vakt tilbake fra en annen uten uttrykkelig bekreftelse, heller ikke på serveren', async () => {
     const [man] = uke(mandag(B()))
-    ledig.set(C(), ledig.get(B())!)
+    // C får vakten i Bs uke: ingen annen prøve gir C de dagene.
+    ukerFor(C()).fordeler.holdAv(eachDay(man, addDays(man, 13)))
     const vakter = async (d: string) => (await celler(d, d)).filter((o) => o.status === S_ID.duty1).map((o) => [o.medarbeider, o.status])
     await sett(B(), man, S_ID.duty1)
     // Vakten går til C: én handling.

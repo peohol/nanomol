@@ -95,7 +95,6 @@ const LAGRE = 'select public.personal_lagre_regler($1, $2, $3, $4)'
 const siste = async (person: string, f: string) => (await p.kall<{ siste: string | null }>(person, VIRKNING, [f])).siste
 const ENHET = { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }
 
-
 /** Den n-te mandagen fra i dag som ikke er helligdag. */
 function mandag(n: number): string {
   let d = iDag

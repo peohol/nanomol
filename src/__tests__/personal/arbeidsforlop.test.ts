@@ -190,7 +190,6 @@ async function lagrePaaminnelser(navn: Fornavn, valg: { status: string; dager: n
   return p.kall<{ paaminnelser: unknown[] }>(konto[navn], 'select public.personal_lagre_paaminnelser($1, $2, $3)', [F, JSON.stringify(valg), versjon])
 }
 
-
 beforeAll(async () => {
   p = await byggPersonaldatabase()
   const f = await syntetiskFagmiljo(p, { nokkel: 'test-arbeidsforlop', navn: 'Fagmiljø Arbeidsforløp', administrator: 'adaF', medlemmer: MEDLEMMER, planleggere: ['piaF'] })
