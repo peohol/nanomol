@@ -1451,8 +1451,9 @@ alle visningene.
 
 - **Dag og forsiden.** Under «Fraværende» står når statusen slutter: «Borte
   t.o.m. 14. des.», «Ferie t.o.m. 5. jan. 2027», «Borte inntil videre».
-  Forsiden bruker relative datoer: «i dag», «i morgen», ukedagen denne uka
-  og «tirsdag neste uke».
+  Forsiden bruker relative datoer: «i morgen», ukedagen denne uka og
+  «tirsdag neste uke». Er dagen som vises, periodens siste, står bare
+  statusen («Borte», ikke «Borte t.o.m. i dag»; Peder 17.12.2026, #1021).
 - **Pillene (uke og tidslinjen).** Dager etter hverandre med samme periode eller
   gjentakelse er én jevn, lang pille: én flate over cellene, og cellene den
   spenner over, står uten skillelinjer imellom (Peder 9.12, #849). I pillen

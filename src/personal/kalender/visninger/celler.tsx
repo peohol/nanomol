@@ -25,7 +25,7 @@
  * Flyttingen setter selv `data-slippmal` på målet og `data-flyttes` på kilden.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
-import { flereDager, piller, sluttekst, type Forlop } from '@delt/personal/forlop'
+import { fortsetterEtter, piller, sluttekst, type Forlop } from '@delt/personal/forlop'
 import { presenceDraggable } from '@delt/personal/move'
 import { entryIndex, cellKey, periodenesBrodager, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, RuleSet, StatusDefinition } from '@delt/personal/types'
@@ -167,14 +167,14 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
 }
 
 /**
- * Når statusen i cellen slutter, når den gjelder flere sammenhengende dager
- * (#843, #849; alle statuser fra #864, også vakter): «t.o.m. 14. des.»,
- * «inntil videre». Ellers ingenting.
+ * Når statusen i cellen slutter, når den fortsetter etter dagen (#843, #849;
+ * alle statuser fra #864, også vakter): «t.o.m. 14. des.», «inntil videre».
+ * Ellers ingenting, også på periodens siste dag (#1021).
  */
 export function periodeslutt(info: Celleinfo, person: Pick<Person, 'id'>, dag: IsoDate, ctx: Pick<Cellehandlinger, 'forlop'>, today: IsoDate): string | undefined {
   if (info.type !== 'status') return undefined
   const f = ctx.forlop(person.id, dag)
-  return flereDager(f) ? sluttekst(f!, today) : undefined
+  return fortsetterEtter(f, dag) ? sluttekst(f!, today) : undefined
 }
 
 // --- Pillene (#843) -----------------------------------------------------------------------------

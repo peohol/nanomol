@@ -174,7 +174,7 @@ føres inn her.
   flere dager er én periode, og visningene viser hvor lenge en status varer,
   regnet ett sted (`forlop.ts`). Dagen sier «Borte t.o.m. 14. des.» og
   «Borte inntil videre», forsiden relativt («t.o.m. i morgen», «t.o.m.
-  tirsdag neste uke»). I uke og år er dager etter hverandre i samme periode
+  tirsdag neste uke»), men ingen slutt på periodens siste dag (#1021). I uke og år er dager etter hverandre i samme periode
   eller gjentakelse én jevn pille over cellene, uten skillelinjer imellom
   (#849), med ikon, navn og pil, og «T.o.m. …» rett til høyre for
   pilspissen der slutten ikke synes og det er plass; aldri oppå navnet eller

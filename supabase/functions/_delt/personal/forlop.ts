@@ -271,6 +271,13 @@ function opplysningerMedUtenfor(dager: readonly Dagsopplysning[], fra: IsoDate, 
 /** Gjelder forløpet flere dager (så slutten er verdt å si)? */
 export const flereDager = (f: Pick<Forlop, 'fra' | 'til' | 'apen'> | undefined): boolean => !!f && (f.apen || f.fra < f.til);
 
+/**
+ * Er slutten verdt å si på dagen som vises: forløpet varer inntil videre eller
+ * fortsetter etter `dag`. Er `dag` den siste dagen, holder det å vise statusen
+ * («Borte», ikke «Borte t.o.m. i dag», Peder 17.12.2026, #1021).
+ */
+export const fortsetterEtter = (f: Pick<Forlop, 'til' | 'apen'> | undefined, dag: IsoDate): boolean => !!f && (f.apen || f.til > dag);
+
 // --- Pillene ------------------------------------------------------------------------------------
 
 /** En pille i en rad av celler: den første cellen og antallet. */
