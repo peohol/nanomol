@@ -11,11 +11,11 @@
  * kode skjermet (personalkoden, K-SKJ-8), står lastingen i `src/sidekode.ts`
  * og hentes derfra.
  *
- * En oppføring har `tittel`, `ikon`, `standard`, eventuelt `funksjon`,
- * `forst`, `egenOverskrift`, `fast` eller `erstatter`, og `innhold` (se `Moduldefinisjon`), for
- * eksempel «Dagen i dag» med funksjonen `personal`, øverst til venstre som
- * standard. Feltene
- * står i docs/forside.md, «Paneler fra et eierprosjekt».
+ * En oppføring har `tittel`, `ikon`, eventuelt `funksjon`, `egenOverskrift`,
+ * `fast` eller `erstatter`, og `innhold` (se `Moduldefinisjon`), for eksempel
+ * «Dagen i dag» med funksjonen `personal`. Hvilke paneler som er framme som
+ * standard, står i `STANDARDKOLONNER` (`standard.ts`). Feltene står i
+ * docs/forside.md, «Paneler fra et eierprosjekt».
  */
 import { createElement, type ComponentType } from 'react'
 import type { Ikonnavn } from '../components/ikon/register'
@@ -32,12 +32,12 @@ export type Registrertmodul = Moduldefinisjon & Required<Pick<Moduldefinisjon, '
  */
 function aktivitetspanel(tittel: string, ikon: Ikonnavn, kategori: string): Registrertmodul {
   const innhold: ComponentType<Modulinnholdprops> = (p) => createElement(Aktivitetspanel, { ...p, kategori })
-  return { tittel, ikon, standard: false, funksjon: AKTIVITETSFUNKSJON, innhold }
+  return { tittel, ikon, funksjon: AKTIVITETSFUNKSJON, innhold }
 }
 
 export const REGISTRERTE_MODULER = {
-  /** OUSFAR Personal: dagen i den publiserte planen, øverst til venstre som standard (docs/personal.md §8.8, P5). */
-  personal_dagen: { tittel: 'Dagen i dag', ikon: 'kalender', standard: true, funksjon: 'personal', forst: true, egenOverskrift: true, innhold: Dagenidag },
+  /** OUSFAR Personal: dagen i den publiserte planen (docs/personal.md §8.8, P5). */
+  personal_dagen: { tittel: 'Dagen i dag', ikon: 'kalender', funksjon: 'personal', egenOverskrift: true, innhold: Dagenidag },
   /**
    * OUSFAR Personal: det som skjer denne uka som angår meg (#1007, A-NY-10). Erstatter «Mine vakter» og «Dagens
    * aktiviteter» i et lagret oppsett: på plassen til det første av dem som var framme, og skjult når begge var tatt bort.
@@ -45,7 +45,6 @@ export const REGISTRERTE_MODULER = {
   personal_ukens_aktiviteter: {
     tittel: 'Ukens aktiviteter',
     ikon: 'aktiviteter',
-    standard: true,
     funksjon: 'personal',
     erstatter: ['personal_mine_vakter', 'personal_aktiviteter'],
     innhold: Ukensaktiviteter,

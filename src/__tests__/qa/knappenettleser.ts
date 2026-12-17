@@ -13,7 +13,7 @@
  */
 import { randomBytes } from 'node:crypto'
 import { arkiverTidligereGrupper, klient, krev, lagKontroll, rpc, vent, type Side } from './kontroll'
-import { sikreAdministrator, sikreTestkonto, slaPaFunksjoner, startLokalDatabase } from './lokalmiljo'
+import { sikreAdministrator, sikreTestkonto, slaPaFunksjoner, startLokalDatabase, visForsidensEgnePaneler } from './lokalmiljo'
 import { apneTestmiljo } from './testmiljo'
 
 const { punkt, bilde, paa, oppsettFeilet, rapport } = lagKontroll('knapper')
@@ -49,6 +49,8 @@ const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
 const pw = { ada: randomBytes(18).toString('base64url'), bo: randomBytes(18).toString('base64url') }
 const adaId = await sikreTestkonto(s, 'qa-chat-ada', pw.ada, ['Ada', 'Testesen'])
+// Kontrollene bruker forsidens egne paneler, uansett hva som er standarden (#1014).
+visForsidensEgnePaneler(s, adaId)
 await sikreTestkonto(s, 'qa-chat-bo', pw.bo, ['Bo', 'Testesen'])
 const tilbakestillBrytere = slaPaFunksjoner(s, 'gruppechat_aktivert', 'direktemeldinger_aktivert')
 const miljo = await apneTestmiljo()

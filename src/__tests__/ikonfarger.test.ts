@@ -11,7 +11,7 @@ import type { Stoffregister } from '../domain/stoffregister'
 import { ADMINVALG } from '../components/konto/adminvisning'
 import { BRUKERROLLER } from '../components/konto/brukerroller'
 import { fagmeny } from '../components/meny/fagmeny'
-import { FORSIDEMODULER } from '../forside/moduler'
+import { erStandardmodul, FORSIDEMODULER, MODULREKKEFOLGE } from '../forside/moduler'
 import { KALENDERFANEDEFINISJONER } from '../personal/faner'
 import { forventHverSinFarge, hovedfarge } from './hjelp/ikonfarger'
 
@@ -29,9 +29,7 @@ const GRUPPER: Record<string, readonly string[]> = {
   'Administrasjon': ADMINVALG.map((v) => v.ikon),
   'Brukerrollene': BRUKERROLLER.map((r) => r.ikon),
   'Kalenderfanene': KALENDERFANEDEFINISJONER.map((f) => f.ikon),
-  'Forsidens standardpaneler': Object.values(FORSIDEMODULER)
-    .filter((m) => m.standard)
-    .map((m) => m.ikon),
+  'Forsidens standardpaneler': MODULREKKEFOLGE.filter(erStandardmodul).map((m) => FORSIDEMODULER[m].ikon),
 }
 
 describe('ikonene som står sammen', () => {

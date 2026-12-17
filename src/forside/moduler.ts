@@ -18,6 +18,7 @@ import type { ComponentType } from 'react'
 import type { Fagmiljoreferanse } from '../auth/rettigheter'
 import type { Ikonnavn } from '../components/ikon/register'
 import { REGISTRERTE_MODULER } from './registrerte'
+import { STANDARDKOLONNER } from './standard'
 
 /** Kolonnene panelene står i, venstre og høyre (under hverandre på smal skjerm). */
 export const KOLONNER = ['venstre', 'hoyre'] as const
@@ -40,20 +41,12 @@ export interface Modulinnholdprops {
 export interface Moduldefinisjon {
   tittel: string
   ikon: Ikonnavn
-  /** Vises når brukeren ikke har valgt noe. */
-  standard: boolean
   /**
    * Funksjonen panelet hører til (`public.funksjoner`). Panelet finnes da bare
    * for den som har funksjonen i fagmiljøet hen arbeider i. Uten den finnes
    * det for alle.
    */
   funksjon?: string
-  /**
-   * Står først: øverst til venstre i standarden, og i et oppsett som er
-   * lagret før panelene fikk kolonner, som «Dagen i dag», som før hadde et
-   * eget felt øverst ({@link lesOppsett}).
-   */
-  forst?: boolean
   /**
    * Innholdet har sin egen overskrift i stedet for panelets navn, som datoen
    * i «Dagen i dag»: forsiden gir panelet navnet for skjermlesere. Innholdet
@@ -62,12 +55,6 @@ export interface Moduldefinisjon {
   egenOverskrift?: boolean
   /** Kan ikke skjules: står alltid der når brukeren har det. */
   fast?: boolean
-  /**
-   * Innført for alle: i et oppsett som er lagret før panelet kom, vises det,
-   * høyt blant panelene ({@link lesOppsett}), i stedet for å stå skjult
-   * nederst. Valget brukeren gjør etterpå, står som for andre paneler.
-   */
-  innfort?: boolean
   /**
    * Eldre paneler panelet erstatter (nøklene deres, som ikke lenger finnes).
    * I et oppsett som er lagret før panelet kom, tar det plassen og kolonnen
@@ -85,21 +72,21 @@ export interface Moduldefinisjon {
 }
 
 /**
- * Forsidens egne paneler, i standardrekkefølgen. De fem første er på som
- * standard; de valgfrie er av (docs/forside.md). «Nylig besøkt» er utsatt: den
- * krever ny lagring av hva brukeren ser på.
+ * Forsidens egne paneler, i rekkefølgen de står i under + (docs/forside.md).
+ * Hvilke som er framme som standard, står i `STANDARDKOLONNER` (`standard.ts`). «Nylig
+ * besøkt» er utsatt: den krever ny lagring av hva brukeren ser på.
  */
 export const INNEBYGDE_MODULER = {
-  viktig_nytt: { tittel: 'Viktig nytt', ikon: 'bell', standard: true },
+  viktig_nytt: { tittel: 'Viktig nytt', ikon: 'bell' },
   /** Den løpende samtalen i fagmiljøet og i hele Nanomol (docs/nanomeldinger.md). */
-  nanomeldinger: { tittel: 'Nanomeldinger', ikon: 'nanomeldinger', standard: true, innfort: true },
-  aktuelt: { tittel: 'Aktuelt for deg', ikon: 'done', standard: true },
-  grupper: { tittel: 'Mine grupper', ikon: 'grupper', standard: true },
-  fagsider: { tittel: 'Oppdaterte fagsider', ikon: 'stoffregister', standard: true },
-  ideer: { tittel: 'Nytt i idébanken', ikon: 'idea', standard: false },
-  oppgaver: { tittel: 'Mine oppgaver', ikon: 'oppgaver', standard: false },
-  diskusjoner: { tittel: 'Diskusjoner jeg følger', ikon: 'diskusjon', standard: false },
-  favoritter: { tittel: 'Favorittfagsider', ikon: 'star', standard: false },
+  nanomeldinger: { tittel: 'Nanomeldinger', ikon: 'nanomeldinger' },
+  aktuelt: { tittel: 'Aktuelt for deg', ikon: 'done' },
+  grupper: { tittel: 'Mine grupper', ikon: 'grupper' },
+  fagsider: { tittel: 'Oppdaterte fagsider', ikon: 'stoffregister' },
+  ideer: { tittel: 'Nytt i idébanken', ikon: 'idea' },
+  oppgaver: { tittel: 'Mine oppgaver', ikon: 'oppgaver' },
+  diskusjoner: { tittel: 'Diskusjoner jeg følger', ikon: 'diskusjon' },
+  favoritter: { tittel: 'Favorittfagsider', ikon: 'star' },
 } as const satisfies Record<string, Moduldefinisjon>
 
 export type Innebygdmodul = keyof typeof INNEBYGDE_MODULER
@@ -111,11 +98,19 @@ export type Forsidemodul = keyof typeof MODULENE
 /** Alle panelene: forsidens egne, så de eierprosjektene har registrert. */
 export const FORSIDEMODULER: Readonly<Record<Forsidemodul, Moduldefinisjon>> = MODULENE
 
-/** Panelene i standardrekkefølgen: de som står først (`forst`), så de andre slik de er ført opp. */
-export const MODULREKKEFOLGE = (Object.keys(FORSIDEMODULER) as Forsidemodul[]).sort((a, b) => Number(!!FORSIDEMODULER[b].forst) - Number(!!FORSIDEMODULER[a].forst))
-
 export const erForsidemodul = (verdi: unknown): verdi is Forsidemodul =>
   typeof verdi === 'string' && Object.hasOwn(FORSIDEMODULER, verdi)
+
+const STANDARDMODULER: readonly Forsidemodul[] = KOLONNER.flatMap((k) => STANDARDKOLONNER[k])
+
+/** Om panelet er framme i standarden (`STANDARDKOLONNER`). */
+export const erStandardmodul = (modul: Forsidemodul): boolean => STANDARDMODULER.includes(modul)
+
+/** Panelene i standardrekkefølgen: standardens, kolonne for kolonne, så de andre slik de er ført opp. */
+export const MODULREKKEFOLGE: readonly Forsidemodul[] = [
+  ...STANDARDMODULER,
+  ...(Object.keys(FORSIDEMODULER) as Forsidemodul[]).filter((m) => !erStandardmodul(m)),
+]
 
 /** Om panelet er et av forsidens egne, som forsiden selv viser innholdet til. */
 export const erInnebygd = (modul: Forsidemodul): modul is Innebygdmodul => Object.hasOwn(INNEBYGDE_MODULER, modul)
@@ -124,9 +119,9 @@ export interface Modulvalg {
   modul: Forsidemodul
   synlig: boolean
   /**
-   * Kolonnen panelet står i. Uten den (standarden, og et oppsett fra før
-   * panelene fikk kolonner) får panelet kolonnen med færrest paneler foran
-   * det, så panelene står annethvert til venstre og høyre ({@link kolonnene}).
+   * Kolonnen panelet står i. Uten den (standarden) står et panel fra
+   * standarden i sin kolonne der, og et annet i kolonnen med færrest paneler
+   * foran det ({@link kolonnene}).
    */
   kolonne?: Kolonne
 }
@@ -158,7 +153,7 @@ export function tilgangFor(fagmiljo: Fagmiljoreferanse | null, harFunksjon: (fun
 export const OPPSETTNOKKEL = 'forside.moduler'
 
 /** Alle panelene i standardrekkefølgen, med standardvalget. */
-export const STANDARDOPPSETT: Forsideoppsett = MODULREKKEFOLGE.map((modul) => ({ modul, synlig: FORSIDEMODULER[modul].standard }))
+export const STANDARDOPPSETT: Forsideoppsett = MODULREKKEFOLGE.map((modul) => ({ modul, synlig: erStandardmodul(modul) }))
 
 /**
  * Valget for et panel som ikke står i det lagrede. Et panel som er kommet til
@@ -166,17 +161,15 @@ export const STANDARDOPPSETT: Forsideoppsett = MODULREKKEFOLGE.map((modul) => ({
  * hører til en funksjon, er nytt for brukeren fordi funksjonen er det, og får
  * standardvalget sitt.
  */
-const nyttValg = (modul: Forsidemodul): boolean => FORSIDEMODULER[modul].funksjon !== undefined && FORSIDEMODULER[modul].standard
+const nyttValg = (modul: Forsidemodul): boolean => FORSIDEMODULER[modul].funksjon !== undefined && erStandardmodul(modul)
 
 /**
  * Et lagret oppsett slik appen bruker det. Moduler appen ikke kjenner (fra en
  * nyere eller eldre versjon), og dobbeltføringer, hoppes over. Moduler som
- * mangler, legges nederst ({@link nyttValg}); et panel som er innført for alle
- * (`innfort`), vises i stedet høyt oppe. Er oppsettet lagret før panelene fikk
- * kolonner, står panelene som skal stå først (`forst`), først. Uten noe
- * lagret, eller med feil form, gjelder standarden. Panelene brukeren ikke har
- * nå, står med i oppsettet, så valget for dem tåler at tilgangen forsvinner og
- * kommer tilbake.
+ * mangler, legges nederst ({@link nyttValg}). Uten noe lagret, eller med feil
+ * form, gjelder standarden. Panelene brukeren ikke har nå, står med i
+ * oppsettet, så valget for dem tåler at tilgangen forsvinner og kommer
+ * tilbake.
  */
 export function lesOppsett(lagret: unknown): Forsideoppsett {
   if (!Array.isArray(lagret)) return STANDARDOPPSETT
@@ -196,16 +189,8 @@ export function lesOppsett(lagret: unknown): Forsideoppsett {
     const synlig = erstattet?.synlig ?? v.synlig
     kjente.push(erKolonne(v.kolonne) ? { modul, synlig, kolonne: v.kolonne } : { modul, synlig })
   }
-  // Fra før kolonnene: det som skal stå først, står først, i rekkefølgen det hadde.
-  const oppsett = kjente.some((v) => v.kolonne) ? kjente : [...kjente.filter((v) => FORSIDEMODULER[v.modul].forst), ...kjente.filter((v) => !FORSIDEMODULER[v.modul].forst)]
-  const nye = MODULREKKEFOLGE.filter((m) => !sett.has(m))
-  // Et panel som er innført for alle, vises rett etter det første panelet brukeren selv har framme,
-  // og øverst når hen ikke har noen framme.
-  for (const modul of nye.filter((m) => FORSIDEMODULER[m].innfort)) {
-    oppsett.splice(oppsett.findIndex((v) => v.synlig) + 1, 0, { modul, synlig: true })
-  }
-  oppsett.push(...nye.filter((m) => !FORSIDEMODULER[m].innfort).map((modul) => ({ modul, synlig: nyttValg(modul) })))
-  return oppsett
+  kjente.push(...MODULREKKEFOLGE.filter((m) => !sett.has(m)).map((modul) => ({ modul, synlig: nyttValg(modul) })))
+  return kjente
 }
 
 /**
@@ -224,7 +209,7 @@ function etterfolgereI(valgene: readonly { modul: string; synlig: boolean }[]): 
     const deres = valgene.filter((v) => gamle.includes(v.modul))
     if (!deres.length) continue
     const plass = deres.find((v) => v.synlig) ?? deres[0]!
-    const synlig = deres.some((v) => v.synlig) || (gamle.some((g) => !lagret.has(g)) && FORSIDEMODULER[modul].standard)
+    const synlig = deres.some((v) => v.synlig) || (gamle.some((g) => !lagret.has(g)) && erStandardmodul(modul))
     ut.set(plass, { modul, synlig })
   }
   return ut
@@ -237,17 +222,29 @@ const tilgjengeligeValg = (oppsett: Forsideoppsett, tilgang: Tilgang = ALLE): Mo
 const vises = (v: Modulvalg, tilgang: Tilgang) => tilgang(v.modul) && (v.synlig || FORSIDEMODULER[v.modul].fast === true)
 
 /**
+ * Kolonnen hvert panel i standarden står i, blant panelene brukeren har. Har
+ * hen ingen av dem i den ene kolonnen (som den som ikke har personalpanelene),
+ * står de i den andre i venstre, så standarden ikke står ved siden av en tom
+ * kolonne.
+ */
+function standardkolonner(tilgang: Tilgang): Map<Forsidemodul, Kolonne> {
+  const mine = KOLONNER.map((k) => [k, STANDARDKOLONNER[k].filter((m) => tilgang(m))] as const)
+  const enKolonne = mine.some(([, moduler]) => moduler.length === 0)
+  return new Map(mine.flatMap(([k, moduler]) => moduler.map((m) => [m, enKolonne ? 'venstre' : k] as const)))
+}
+
+/**
  * Oppsettet med kolonnen skrevet inn for hvert panel som vises. Et panel uten
- * kolonne får den med færrest paneler foran det, venstre når de er like, så
- * standarden og et oppsett fra før kolonnene står annethvert til venstre og
- * høyre, slik forsiden så ut da. Brukerens endringer bygger på dette, så de
- * andre panelene står der de stod.
+ * kolonne står i kolonnen standarden gir det ({@link standardkolonner}), og et
+ * annet i den med færrest paneler foran det, venstre når de er like.
+ * Brukerens endringer bygger på dette, så de andre panelene står der de stod.
  */
 function medKolonner(oppsett: Forsideoppsett, tilgang: Tilgang): Modulvalg[] {
   const antall: Record<Kolonne, number> = { venstre: 0, hoyre: 0 }
+  const standard = standardkolonner(tilgang)
   return oppsett.map((v) => {
     if (!vises(v, tilgang)) return v
-    const kolonne = v.kolonne ?? (antall.hoyre < antall.venstre ? 'hoyre' : 'venstre')
+    const kolonne = v.kolonne ?? standard.get(v.modul) ?? (antall.hoyre < antall.venstre ? 'hoyre' : 'venstre')
     antall[kolonne]++
     return v.kolonne === kolonne ? v : { ...v, kolonne }
   })

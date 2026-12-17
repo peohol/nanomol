@@ -13,7 +13,7 @@
  * og medlemmet når ikke det gamle bildet lenger.
  */
 import { randomBytes } from 'node:crypto'
-import { lokalSql, sikreAdministrator, sikreTestkonto, slaPaFunksjoner, startLokalDatabase } from './lokalmiljo'
+import { lokalSql, sikreAdministrator, sikreTestkonto, slaPaFunksjoner, startLokalDatabase, visForsidensEgnePaneler } from './lokalmiljo'
 import { arkiverTidligereGrupper, innen, klient, krev, lagKontroll, lukkChatmenyen, rpc, vent, type Side } from './kontroll'
 import { apneTestmiljo } from './testmiljo'
 
@@ -24,6 +24,8 @@ const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
 const pw = { ada: randomBytes(18).toString('base64url'), bo: randomBytes(18).toString('base64url') }
 const adaId = await sikreTestkonto(s, 'qa-chat-ada', pw.ada, ['Ada', 'Testesen'])
+// Kontrollene bruker forsidens egne paneler, uansett hva som er standarden (#1014).
+visForsidensEgnePaneler(s, adaId)
 await sikreTestkonto(s, 'qa-chat-bo', pw.bo, ['Bo', 'Prøvesen'])
 const tilbakestillBrytere = slaPaFunksjoner(s, 'gruppechat_aktivert')
 const miljo = await apneTestmiljo()

@@ -43,6 +43,8 @@ vi.mock('../components/nanomeldinger/Nanopanel', () => ({
     </section>
   ),
 }))
+/** Testene gjelder forsiden, ikke hvilke paneler som er framme i standarden. */
+vi.mock('../forside/standard', () => import('./hjelp/forsidestandard'))
 vi.mock('../forside/api', () => ({ hentOppsummering: vi.fn(), hentOppsett: vi.fn(), lagreOppsett: vi.fn() }))
 vi.mock('../varsler/api', async (original) => ({
   ...(await original<typeof import('../varsler/api')>()),

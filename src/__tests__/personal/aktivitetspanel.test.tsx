@@ -61,6 +61,7 @@ const { Ukensaktiviteter } = await import('../../personal/agenda/Ukensaktivitete
 const { INGEN_RETTIGHETER, RettigheterKilde } = await import('../../auth/rettigheter')
 const { STATUS_IDS } = await import('@delt/personal/catalog')
 const { REGISTRERTE_MODULER } = await import('../../forside/registrerte')
+const { STANDARDKOLONNER } = await import('../../forside/standard')
 const { UTDATERT } = await import('../../personal/kalender/deler')
 
 let p: Personaldatabase
@@ -225,11 +226,14 @@ describe('panelene for de felles aktivitetene (#701, A-AKT-06)', () => {
   })
 
   it('har et valgfritt panel for hver standardkategori, med kategoriens ikon og funksjonen', () => {
-    const moduler = REGISTRERTE_MODULER as Record<string, { tittel: string; ikon: string; standard: boolean; funksjon?: string }>
+    const moduler = REGISTRERTE_MODULER as Record<string, { tittel: string; ikon: string; funksjon?: string }>
     // Panelet for alle aktivitetene i dag er erstattet av «Ukens aktiviteter» (#1007).
     expect(moduler.personal_aktiviteter).toBeUndefined()
     for (const kat of STANDARDKATEGORIER)
-      expect(moduler[`personal_aktiviteter_${kat.nokkel}`], kat.nokkel).toMatchObject({ ikon: kat.ikon, standard: false, funksjon: 'personal-aktiviteter' })
+    {
+      expect(moduler[`personal_aktiviteter_${kat.nokkel}`], kat.nokkel).toMatchObject({ ikon: kat.ikon, funksjon: 'personal-aktiviteter' })
+      expect(Object.values(STANDARDKOLONNER).flat(), kat.nokkel).not.toContain(`personal_aktiviteter_${kat.nokkel}`)
+    }
   })
 })
 

@@ -14,7 +14,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
 import { arkiverTidligereGrupper, innen, klient, krev, lagAvslagsvakt, lagKontroll, rpc, vent, type Side } from './kontroll'
-import { lokalSql, sikreAdministrator, sikreTestkonto, slaPaFunksjoner, startLokalDatabase } from './lokalmiljo'
+import { lokalSql, sikreAdministrator, sikreTestkonto, slaPaFunksjoner, startLokalDatabase, visForsidensEgnePaneler } from './lokalmiljo'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet, byttFagmiljoITopp, FAGMILJOKNAPP } from './fagmiljovalg'
 
@@ -47,6 +47,10 @@ async function gjenopprettStandard(side: Side) {
   await side.getByRole('button', { name: 'Legg til panel' }).click()
   await side.getByRole('group', { name: 'Legg til panel' }).getByRole('button', { name: 'Gjenopprett standard' }).click()
 }
+/** Nanomeldinger alene, til venstre: standarden for den som ikke har personalpanelene (#1014). */
+const bareNanomeldinger = async (side: Side) =>
+  (await paneltitler(side)).length === 0 &&
+  (await side.locator('[data-dnd-container="venstre"] > [data-dnd-id]').evaluateAll((e: Element[]) => e.map((x) => x.getAttribute('data-dnd-id')))).join('|') === 'nanomeldinger'
 /** Radene i et oppsummeringspanel, når det er ferdig hentet. */
 async function panelrader(side: Side, tittel: string): Promise<string[]> {
   const p = panel(side, tittel)
@@ -77,7 +81,7 @@ await sikreTestkonto(s, 'qa-d7-cy', pw.cy, ['Cy', 'Utenfor'])
 const [fagA, fagB] = ['ous-klinisk-farmakologi', 'ous-rettstoksikologi'].map((n) => lokalSql(s, `select id from public.fagmiljoer where nokkel = '${n}'`)) as [string, string]
 const navnA = lokalSql(s, `select navn from public.fagmiljoer where id = '${fagA}'`)
 const navnB = lokalSql(s, `select navn from public.fagmiljoer where id = '${fagB}'`)
-// Ada er medlem i begge fagmiljøene og arbeider i A; forsiden hennes står som standard.
+// Ada er medlem i begge fagmiljøene og arbeider i A; forsiden hennes har forsidens egne paneler (under).
 lokalSql(
   s,
   `select set_config('ousfar.tilgangsgrunn', 'D7-kontroll (syntetisk)', true);
@@ -85,8 +89,9 @@ lokalSql(
      where not exists (select 1 from public.medlemskap where bruker_id = '${adaId}' and fagmiljo_id = '${fagB}' and status = 'aktiv');
    update public.medlemskap set primaer = false where bruker_id = '${adaId}' and status = 'aktiv';
    update public.medlemskap set primaer = true where bruker_id = '${adaId}' and fagmiljo_id = '${fagA}' and status = 'aktiv';
-   delete from public.brukerinnstillinger where bruker_id = '${adaId}' and nokkel = 'forside.moduler';`,
+`,
 )
+visForsidensEgnePaneler(s, adaId)
 const tilbakestillBrytere = slaPaFunksjoner(s, 'gruppechat_aktivert', 'direktemeldinger_aktivert')
 const miljo = await apneTestmiljo()
 try {
@@ -137,6 +142,13 @@ try {
     const m = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(r.url())
     if (m) kall.push(m[1]!)
   })
+  /** Lagrer forsidens egne paneler igjen og laster forsiden på nytt, når en kontroll har endret oppsettet. */
+  const tilEgnePaneler = async () => {
+    visForsidensEgnePaneler(s, adaId)
+    await ada.reload()
+    await paForsiden(ada).waitFor({ timeout: 30_000 })
+    await innen(10_000, 'forsidens egne paneler', async () => (await paneltitler(ada)).length === 4)
+  }
 
   await punkt('F1 innlogging uten dyp lenke åpner forsiden med fagmiljøets navn i toppmenyen og fokus på «Åpne fortolkning»', async () => {
     await paForsiden(ada).waitFor({ timeout: 30_000 })
@@ -152,7 +164,7 @@ try {
     return tittel
   })
 
-  await punkt('F2 standard: fire panel, hvert med høyst tre hendelser', async () => {
+  await punkt('F2 forsidens egne panel: fire, hvert med høyst tre hendelser', async () => {
     const titler = await paneltitler(ada)
     krev(titler.length === 4, `panelene: ${titler.join(' | ')}`)
     for (const t of ['Viktig nytt', 'Aktuelt for deg', 'Mine grupper', 'Oppdaterte fagsider']) {
@@ -206,7 +218,10 @@ try {
     krev(oppgaver.includes(oppgaveTittel), `Mine oppgaver: ${oppgaver}`)
     await annen.context().close()
     await gjenopprettStandard(ada)
-    await innen(5_000, 'standard igjen', async () => (await titler()).join('|') === standard.join('|'))
+    await innen(5_000, 'standarden', () => bareNanomeldinger(ada))
+    // Tilbake til panelene kontrollene under bygger på.
+    await tilEgnePaneler()
+    krev((await titler()).join('|') === standard.join('|'), `panelene: ${(await titler()).join(' | ')}`)
     return her.join(' | ')
   })
 
@@ -278,7 +293,7 @@ try {
     await ada.getByRole('button', { name: 'Ta bort Viktig nytt fra forsiden' }).click()
     await vent(1500)
     const etter = await bjella.getAttribute('aria-label')
-    await gjenopprettStandard(ada)
+    await tilEgnePaneler()
     krev(for_ === etter, `bjella før: ${for_}, etter: ${etter}`)
     return etter ?? ''
   })

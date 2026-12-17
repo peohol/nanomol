@@ -1759,8 +1759,9 @@ bindende detaljspesifikasjon.
   betyr planlagt til stede, ikke registrert oppmøte. Bare operativ plan,
   aldri kladd; tomme plasser som i kalenderen (P7c). Bygd i P5
   (`src/personal/forside/Dagenidag.tsx`), registrert i
-  `src/forside/registrerte.ts` med funksjonen `personal`, `forst` og `egenOverskrift`
-  (#978): et panel som de andre, øverst til venstre i standarden.
+  `src/forside/registrerte.ts` med funksjonen `personal` og `egenOverskrift`
+  (#978): et panel som de andre, øverst til venstre i standarden
+  (`src/forside/standard.ts`, #1014).
   Planen hentes med `personal_grunnlag` og `personal_kalender` for måneden
   som vises (`src/personal/forside/plan.ts`), aldri `personal_kladd`.
   Grunnlaget og kalenderens dørklokke (`public.personal_klokker`, siste

@@ -27,6 +27,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { internAuthAdresse } from '@delt/brukernavn'
+import { STANDARDKOLONNER } from '../../forside/standard'
+import { STANDARDKOLONNER as TESTSTANDARD } from '../hjelp/forsidestandard'
 import { grunnlagsdatabase, kjorMigrasjoner, migrasjonsfiler } from '../hjelp/migrasjonskjoring'
 import type { Legemiddelutvalg } from '../../legemiddeldata/lesing'
 import { lesUttrekkene } from './brukerforlop'
@@ -189,6 +191,25 @@ export async function sikreTestkonto(s: Status, brukernavn: string, passord: str
     .eq('id', id)
   if (error) throw error
   return id!
+}
+
+/**
+ * Lagrer forsideoppsettet til en testbruker med forsidens egne paneler, slik
+ * testenes standard har dem (`hjelp/forsidestandard.ts`), og standardens
+ * andre paneler tatt bort. For kontroller av panelene, som ikke skal avhenge
+ * av hvilke paneler den virkelige standarden har framme (#1014).
+ */
+export function visForsidensEgnePaneler(s: Status, brukerId: string): void {
+  const vist = (['venstre', 'hoyre'] as const).flatMap((kolonne) => TESTSTANDARD[kolonne].map((modul) => ({ modul, synlig: true, kolonne })))
+  const tattBort = (['venstre', 'hoyre'] as const).flatMap((k) => STANDARDKOLONNER[k])
+    .filter((modul) => !vist.some((v) => v.modul === modul))
+    .map((modul) => ({ modul, synlig: false }))
+  const verdi = JSON.stringify([...vist, ...tattBort]).replaceAll("'", "''")
+  lokalSql(
+    s,
+    `insert into public.brukerinnstillinger (bruker_id, nokkel, verdi) values ('${brukerId}', 'forside.moduler', '${verdi}'::jsonb)
+     on conflict (bruker_id, nokkel) do update set verdi = excluded.verdi, endret_kl = now();`,
+  )
 }
 
 /** Bryterne for hele funksjoner i databasen, som `intern.gruppechat_aktivert()`. */

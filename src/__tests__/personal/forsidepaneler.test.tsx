@@ -136,6 +136,7 @@ const { Kalender } = await import('../../personal/kalender/Kalender')
 const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
 const { dato } = await import('../../personal/kalender/visning')
 const { REGISTRERTE_MODULER } = await import('../../forside/registrerte')
+const { STANDARDKOLONNER } = await import('../../forside/standard')
 
 let p: Personaldatabase
 let iDag: string
@@ -241,10 +242,11 @@ const synligNavn = (el: Element | null | undefined) => el?.querySelector(':scope
 const plass = (navn: string) => [...document.querySelectorAll<HTMLElement>('.dagen__plass')].filter((el) => el.querySelector('.dagen__plasstype')?.textContent === navn)
 
 describe('Dagen i dag på forsiden', () => {
-  it('er registrert øverst til venstre på forsiden, med egen overskrift, for dem som har personalfunksjonen, og Ukens aktiviteter blant panelene', () => {
-    expect(REGISTRERTE_MODULER.personal_dagen).toMatchObject({ funksjon: 'personal', forst: true, egenOverskrift: true, standard: true })
-    expect(REGISTRERTE_MODULER.personal_ukens_aktiviteter).toMatchObject({ funksjon: 'personal', standard: true, erstatter: ['personal_mine_vakter', 'personal_aktiviteter'] })
-    expect('forst' in REGISTRERTE_MODULER.personal_ukens_aktiviteter).toBe(false)
+  it('er registrert med egen overskrift, for dem som har personalfunksjonen, øverst til venstre i standarden, og Ukens aktiviteter øverst til høyre (#1014)', () => {
+    expect(REGISTRERTE_MODULER.personal_dagen).toMatchObject({ funksjon: 'personal', egenOverskrift: true })
+    expect(REGISTRERTE_MODULER.personal_ukens_aktiviteter).toMatchObject({ funksjon: 'personal', erstatter: ['personal_mine_vakter', 'personal_aktiviteter'] })
+    expect(STANDARDKOLONNER.venstre[0]).toBe('personal_dagen')
+    expect(STANDARDKOLONNER.hoyre[0]).toBe('personal_ukens_aktiviteter')
   })
 
   it('viser bare den publiserte planen, også for vaktplanansvarlig: kladden hentes aldri, og en upublisert plass står ikke (P7c)', async () => {

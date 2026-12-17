@@ -1,0 +1,18 @@
+{
+  "id": "20261217-072539-216dab",
+  "semver": "patch",
+  "opprettet": "2026-12-17T07:25:39Z",
+  "sammendrag": "Ny standard for forsiden, tatt i bruk for alle",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "forside"
+  ],
+  "punkter": [
+    "Forsiden har en ny standard: «Dagen i dag» til venstre, og «Ukens aktiviteter» og «Nanomeldinger» til høyre. De andre panelene legges til med + under panelene.",
+    "Alle har fått den nye standarden. Etterpå kan hver enkelt flytte, ta bort og legge til panelene som før.",
+    "Den som ikke har «Dagen i dag» og «Ukens aktiviteter», ser «Nanomeldinger» til venstre."
+  ]
+}
