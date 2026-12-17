@@ -28,7 +28,7 @@
 import { join } from 'node:path'
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, mappe, qapunkter, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, erstattDagene, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, mappe, qapunkter, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -62,9 +62,12 @@ function rydd() {
 /** En registrering rett i den operative planen. */
 const registrer = (navn: string, dato: string, status: string, merknad?: string, tid?: [number, number]) =>
   sql(
-    `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, merknad, fra_min, til_min, regelversjon)
-     values ('${sandkasse}', '${id(navn)}', '${dato}', '${status}', ${merknad ? `'${merknad}'` : 'null'}, ${tid ? tid[0] : 'null'}, ${tid ? tid[1] : 'null'}, (personal.oppsett_for('${sandkasse}', '${dato}')).versjon)
-     on conflict (medarbeider_id, dato) do update set status_id = excluded.status_id, merknad = excluded.merknad, fra_min = excluded.fra_min, til_min = excluded.til_min`,
+    erstattDagene(
+      ['fagmiljo_id', 'medarbeider_id', 'dato', 'status_id', 'merknad', 'fra_min', 'til_min', 'regelversjon'],
+      [
+        `('${sandkasse}', '${id(navn)}', '${dato}', '${status}', ${merknad ? `'${merknad}'` : 'null'}, ${tid ? tid[0] : 'null::smallint'}, ${tid ? tid[1] : 'null::smallint'}, (personal.oppsett_for('${sandkasse}', '${dato}')).versjon)`,
+      ],
+    ),
   )
 /** Den samme statusen hver dag fra–til, gjort om til en periode (#860). */
 function periode(navn: string, fra: string, til: string, status: string, merknad?: string) {

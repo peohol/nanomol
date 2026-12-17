@@ -220,6 +220,17 @@ helgefilteret).
   dem som har hatt eller har referentoppgaver det siste året (i Sandkasse
   alle aktive). Ingen registrering endres.
 
+- **Kombinasjonene** (#1028, personal.md §6.5, migrasjonen
+  `20261217210000_personal_flere_statuser_grunnlag.sql`): en status kan ha
+  `combinesWith` (hovedstatusene den kan stå sammen med samme dag) og
+  `repeatable` (kan stå flere ganger samme dag), og regelsettet
+  `displayPriority` (hovedstatusene i visningsrekkefølgen; de andre etter, i
+  katalogens rekkefølge). Valideringen krever at listene er symmetriske og
+  bare viser til andre hovedstatuser som finnes, at to statuser som bemannes,
+  ikke kombineres og ikke står flere ganger, at et vaktvalg bare godtar vakter
+  statusen kan kombineres med, og at en variant av vaktvalget har
+  hovedstatusens kombinasjoner. Ingen oppsett har dem ennå.
+
 `public.personal_lagre_oppsett(fagmiljø, {enhet, regler}, forventet_versjon)`
 krever `editRules`. Har noen lagret imens, avvises den med `PT409`. En status
 som er i bruk, kan ikke fjernes (gjøres inaktiv i stedet), som
@@ -355,8 +366,8 @@ med handlinger.
 
 ## Kalenderen (K-DAT-1–3, K-TIL-4)
 
-`personal.oppforinger` har én rad per medarbeider og dato (personal.md §8.7):
-statusen, et valgfritt tidsrom i minutter fra midnatt, merknaden, låsen, det
+`personal.oppforinger` har én rad per registrering (personal.md §8.7, §6.5):
+medarbeideren og datoen, statusen, et valgfritt tidsrom i minutter fra midnatt, merknaden, låsen, det
 administrative fritaket, regelversjonen og revisjonene. Ingen årsak eller
 fritekst ut over den kontrollerte merknaden. Medarbeideren og fagmiljøet
 henger sammen (fremmednøkkel på paret), og en oppføring kan ikke flyttes til
@@ -366,7 +377,18 @@ en annen dato eller medarbeider; en flytting er å fjerne og legge inn.
 
 Uansett vei inn, også rett i tabellen:
 
-- **én status per medarbeider og dato** (unik);
+- **statusene samme dag hos en medarbeider kan kombineres** etter oppsettet
+  som gjelder datoen (`combinesWith`, `repeatable`, personal.md §6.5); uten
+  kombinasjoner i oppsettet er det høyst én status per medarbeider og dato.
+  Kontrolleres ved slutten av transaksjonen (`personal.kontroller_kombinasjoner`,
+  en utsatt utløser, `23514`) for hver oppføring som legges inn eller får en
+  ny status, mot de andre den dagen; to som sto fra før, prøves ikke mot
+  hverandre. En status som ikke finnes i oppsettet, kan ikke kombineres med
+  noe. Låsen per dato (`personal.las_dag`) som alle skriveveier tar, gjør at
+  kontrollen ser det en samtidig transaksjon har lagt inn. Reglene er de
+  samme som i domenet (`personal.kan_kombineres` og
+  `personal.kombinasjonsfeil` som `canCombine` og `combinationErrors` i
+  `kombinasjoner.ts`);
 - **høyst én per dato** for en status som er «én per dag», og **høyst
   bemanningsbehovet** for en annen bemannet oppgave (`staffingCap`). En dato
   som alt var over grensen fordi behovet er senket etterpå, kan endres så

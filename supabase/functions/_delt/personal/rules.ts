@@ -1,7 +1,8 @@
-import { acceptsDuty, staffingKind, taskStatusIds, workCalendarOf } from './catalog.ts';
+import { acceptsDuty, staffingKind, statusFamily, taskStatusIds, workCalendarOf } from './catalog.ts';
 import { brodager } from './forlop.ts';
 import { MERKNADSKILLE } from './perioder.ts';
 import { addDays, formatRange, holidayName, isValidRange, todayIn, weekdayIndex } from './dates.ts';
+import { byDisplayPriority, canCombine, combinationErrors } from './kombinasjoner.ts';
 import { DAY_KIND_LABELS, dayKind } from './people.ts';
 import { checkNote, NOTE_MAX_LENGTH } from './privacy.ts';
 import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefinition, TimeRange } from './types.ts';
@@ -9,13 +10,16 @@ import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefin
 /**
  * Regelmotoren for kalenderen. Rene funksjoner uten UI-avhengigheter.
  *
- * Grunnmodellen er enkel: en medarbeider har høyst én status per dag, en
- * status med `uniquePerDay` (vaktene og Referent) har høyst én medarbeider
- * per dag, og en annen bemannet oppgave har høyst bemanningsbehovet (`staffingCap`). Alle
- * endringer i kalenderen planlegges av `planSet`, som sier hva endringen
- * erstatter i cellen, om den tar over en vakt fra en annen, og om den bryter
- * et krav (kvalifikasjon, arbeidsdag, klokkeslett, merknad). Den samme
- * vurderingen brukes av popoveren, flyttingen, flervalget og vaktfordelingen.
+ * Grunnmodellen: en medarbeider kan ha flere registreringer samme dag når
+ * katalogen sier at statusene kan kombineres (#1028, `kombinasjoner.ts`),
+ * ellers høyst én; en status med `uniquePerDay` (vaktene og Referent) har
+ * høyst én medarbeider per dag, og en annen bemannet oppgave har høyst
+ * bemanningsbehovet (`staffingCap`). Alle endringer i kalenderen planlegges av
+ * `planSet`, som sier hvilken registrering endringen gjelder, hvilke andre den
+ * fortrenger fordi de ikke kan stå sammen med den, om den tar over en vakt fra
+ * en annen, og om den bryter et krav (kvalifikasjon, arbeidsdag, klokkeslett,
+ * merknad). Den samme vurderingen brukes av popoveren, flyttingen, flervalget
+ * og vaktfordelingen.
  * Klokkeslett er bare tilleggsinformasjon og påvirker ingen regler.
  */
 
@@ -28,7 +32,7 @@ export type ViolationCode =
   | 'notQualified'
   | 'invalidTime'
   | 'note'
-  /** Cellen har alt en annen status (bare der det ikke er lov å erstatte, som i vaktfordelingen). */
+  /** Cellen har alt en status som hindrer den nye (bare der det ikke er lov å erstatte, som i vaktfordelingen). */
   | 'occupied'
   /** Vakttypen er alt tildelt en annen samme dag (bare der overtakelse ikke er lov). */
   | 'dutyTaken'
@@ -51,6 +55,13 @@ export interface EntryDraft {
   /** Utelatt = hele dagen. */
   time?: TimeRange;
   note?: string;
+  /**
+   * Registreringen endringen gjelder (#1028): den endres eller erstattes, og
+   * de andre samme dag står når de kan stå sammen med den nye statusen.
+   * Utelatt: den samme statusen i cellen (når den bare kan stå én gang),
+   * ellers en ny registrering ved siden av de andre.
+   */
+  entryId?: string;
 }
 
 export interface Cell {
@@ -173,13 +184,33 @@ export function cellKey(personId: string, date: IsoDate): string {
   return `${date}|${personId}`;
 }
 
+const cellIndexCache = new WeakMap<CalendarEntry[], Map<string, CalendarEntry[]>>();
+/** Registreringene per person og dato, i listens rekkefølge (#1028). Bygges én gang per versjon av listen. */
+export function cellIndex(entries: CalendarEntry[]): Map<string, CalendarEntry[]> {
+  let idx = cellIndexCache.get(entries);
+  if (!idx) {
+    idx = new Map();
+    for (const e of entries) {
+      const key = cellKey(e.personId, e.date);
+      const list = idx.get(key);
+      if (list) list.push(e);
+      else idx.set(key, [e]);
+    }
+    cellIndexCache.set(entries, idx);
+  }
+  return idx;
+}
+
 const entryIndexCache = new WeakMap<CalendarEntry[], Map<string, CalendarEntry>>();
-/** Registreringen per person og dato. Bygges én gang per versjon av listen. */
+/**
+ * Én registrering per person og dato: den første i listen. Med flere samme
+ * dag (#1028) gir `entriesAt` alle og `entryAt` hovedstatusen.
+ */
 export function entryIndex(entries: CalendarEntry[]): Map<string, CalendarEntry> {
   let idx = entryIndexCache.get(entries);
   if (!idx) {
     idx = new Map();
-    for (const e of entries) idx.set(cellKey(e.personId, e.date), e);
+    for (const [key, list] of cellIndex(entries)) idx.set(key, list[0]!);
     entryIndexCache.set(entries, idx);
   }
   return idx;
@@ -200,9 +231,24 @@ export function entriesByDate(entries: CalendarEntry[]): Map<IsoDate, CalendarEn
   return idx;
 }
 
-/** Statusen til en person en dag, eller `undefined` (ingen status). */
-export function entryAt(state: PlannerState, personId: string, date: IsoDate): CalendarEntry | undefined {
-  return entryIndex(state.entries).get(cellKey(personId, date));
+/**
+ * Registreringene til en person en dag i visningsrekkefølgen (#1028,
+ * `byDisplayPriority` etter regelsettet i `state`): hovedstatusen først.
+ * Tom liste: ingen status.
+ */
+export function entriesAt(state: Pick<PlannerState, 'entries' | 'rules'>, personId: string, date: IsoDate): CalendarEntry[] {
+  const list = cellIndex(state.entries).get(cellKey(personId, date));
+  if (!list) return [];
+  return list.length === 1 ? list : byDisplayPriority(state.rules, list);
+}
+
+/**
+ * Hovedstatusen til en person en dag (den viktigste etter den visuelle
+ * prioriteten, #1028), eller `undefined` (ingen status). Med høyst én
+ * registrering per dag er det registreringen.
+ */
+export function entryAt(state: Pick<PlannerState, 'entries' | 'rules'>, personId: string, date: IsoDate): CalendarEntry | undefined {
+  return entriesAt(state, personId, date)[0];
 }
 
 const personIndexCache = new WeakMap<Person[], Map<string, Person>>();
@@ -231,21 +277,27 @@ export function staffingCap(rules: RuleSet, statusId: string, date: IsoDate): nu
 }
 
 /**
- * Feil i modellens faste krav for registreringene på én dato: høyst én status
- * per medarbeider, og høyst `staffingCap` medarbeidere per oppgave. `before`
- * er datoens registreringer før endringen: en dato som alt var over grensen
- * (fordi behovet er senket etterpå), kan endres så lenge antallet ikke øker.
- * Tom liste betyr at kravene holder.
+ * Feil i modellens faste krav for registreringene på én dato: statusene hos
+ * hver medarbeider kan kombineres (#1028, `combinationErrors`; uten
+ * kombinasjoner i katalogen høyst én status), og høyst `staffingCap`
+ * medarbeidere per oppgave. `before` er datoens registreringer før
+ * endringen: en dato som alt var over grensen (fordi behovet er senket
+ * etterpå) eller hadde statuser som ikke lenger kan kombineres, kan endres så
+ * lenge det ikke blir flere brudd. Tom liste betyr at kravene holder.
  */
 export function invariantErrors(entries: CalendarEntry[], rules: RuleSet, date: IsoDate, before: readonly CalendarEntry[] = []): string[] {
   const errors: string[] = [];
-  const cells = new Set<string>();
+  const cells = new Map<string, string[]>();
   const counts = new Map<string, number>();
   for (const e of entries) {
     const cell = cellKey(e.personId, e.date);
-    if (cells.has(cell)) errors.push(`To statuser for samme medarbeider ${e.date}.`);
-    cells.add(cell);
+    cells.set(cell, [...(cells.get(cell) ?? []), e.statusId]);
     counts.set(e.statusId, (counts.get(e.statusId) ?? 0) + 1);
+  }
+  for (const [cell, statuses] of cells) {
+    if (statuses.length < 2) continue;
+    const earlier = new Set(combinationErrors(rules, before.filter((e) => cellKey(e.personId, e.date) === cell).map((e) => e.statusId)));
+    for (const message of combinationErrors(rules, statuses)) if (!earlier.has(message)) errors.push(`${message.slice(0, -1)} (${date}).`);
   }
   for (const [statusId, n] of counts) {
     const cap = staffingCap(rules, statusId, date);
@@ -335,8 +387,20 @@ export function invalidEntries(state: PlannerState, from: IsoDate, to: IsoDate, 
 
 export interface SetPlan {
   draft: EntryDraft;
-  /** Statusen i cellen som erstattes (også samme status med ny merknad eller tid). */
+  /**
+   * Registreringen den nye tar plassen til (også samme status med ny merknad
+   * eller tid): `draft.entryId`; ellers den samme statusen i cellen når den
+   * bare kan stå én gang; ellers den viktigste av dem som ikke kan stå sammen
+   * med den nye. Uten kombinasjoner i katalogen er det statusen som sto i
+   * cellen. Utelatt: den nye legges til ved siden av de andre (#1028).
+   */
   replaces?: CalendarEntry;
+  /**
+   * De andre registreringene samme dag som ikke kan stå sammen med den nye
+   * statusen (#1028). De fjernes også når planen lagres. Tom uten
+   * kombinasjoner i katalogen.
+   */
+  displaces: CalendarEntry[];
   /** Samme vakt hos en annen medarbeider samme dag. Fjernes ved overtakelse. */
   takesOver?: CalendarEntry;
   violations: Violation[];
@@ -351,8 +415,13 @@ export function planSet(state: PlannerState, draft: EntryDraft, today: IsoDate =
   const known = personById(state, draft.personId);
   const person = personById(s, draft.personId);
   const def = statusIndex(s.rules).get(draft.statusId);
-  const existing = entryAt(state, draft.personId, draft.date);
-  const replaces = existing && !ignore.has(existing.id) ? existing : undefined;
+  const cell = entriesAt(state, draft.personId, draft.date).filter((e) => !ignore.has(e.id));
+  const conflicts = cell.filter((e) => !canCombine(s.rules, e.statusId, draft.statusId));
+  const replaces =
+    draft.entryId !== undefined
+      ? cell.find((e) => e.id === draft.entryId)
+      : (conflicts.find((e) => statusFamily(s.rules, e.statusId) === statusFamily(s.rules, draft.statusId)) ?? conflicts[0]);
+  const displaces = conflicts.filter((e) => e !== replaces);
   // Samme status i samme celle er bare ny merknad eller tid: da gjelder bare kravene til dem,
   // så en registrering som er blitt ugyldig (f.eks. etter endret kvalifikasjon) fortsatt kan redigeres.
   const same = replaces?.statusId === draft.statusId;
@@ -367,7 +436,7 @@ export function planSet(state: PlannerState, draft: EntryDraft, today: IsoDate =
   if (cap !== undefined && holders.length >= cap) {
     violations.push({ code: 'staffingFull', message: cap === 0 ? `${def!.name} har ikke bemanningsbehov denne dagen.` : `Alle ${cap} plassene for ${def!.name.toLowerCase()} er fylt samme dag.` });
   }
-  return { draft: normalize(draft), ...(replaces ? { replaces } : {}), ...(takesOver ? { takesOver } : {}), violations };
+  return { draft: normalize(draft), ...(replaces ? { replaces } : {}), displaces, ...(takesOver ? { takesOver } : {}), violations };
 }
 
 const DETAIL_CODES: ReadonlySet<ViolationCode> = new Set(['invalidTime', 'note']);
@@ -394,9 +463,9 @@ export function entryFromPlan(state: PlannerState, plan: SetPlan, newId: () => s
   };
 }
 
-/** Tilstanden etter planen: det som erstattes og tas over, fjernes, og den nye registreringen legges til. */
+/** Tilstanden etter planen: det som erstattes, fortrenges og tas over, fjernes, og den nye registreringen legges til. */
 export function applyPlan(state: PlannerState, plan: SetPlan, entry: CalendarEntry): PlannerState {
-  const remove = new Set([plan.replaces?.id, plan.takesOver?.id].filter(Boolean));
+  const remove = new Set([plan.replaces?.id, ...plan.displaces.map((e) => e.id), plan.takesOver?.id].filter(Boolean));
   return { ...state, entries: [...state.entries.filter((e) => !remove.has(e.id)), entry] };
 }
 
@@ -413,6 +482,11 @@ export function applyPlan(state: PlannerState, plan: SetPlan, entry: CalendarEnt
  */
 export type Presence = 'present' | 'away' | 'off';
 
+/**
+ * Med flere statuser samme dag avgjør hovedstatusen (den viktigste etter den
+ * visuelle prioriteten, #1028): Hjemmekontor og Møte er ikke til stede, Vakt 1
+ * og Undervisning er det. Medarbeideren telles én gang.
+ */
 export function presenceOf(state: PlannerState, personId: string, date: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): Presence {
   const s = atDate(state, date, today);
   const entry = entryAt(s, personId, date);
@@ -428,17 +502,21 @@ export function presenceOf(state: PlannerState, personId: string, date: IsoDate,
  * Bare en medarbeider uten status er ledig: alle statuser, også de som regnes
  * som til stede, gjør personen opptatt (docs/personal.md §7.2). Unntaket er
  * vaktvalget (#878, §6.3): en status som godtar vakten (`acceptsDuties`, som
- * Møte med svaret «Ja»), gjør ikke personen opptatt for den. Det gjelder bare
- * vaktene: en lettere oppgave (Referent, §6.4) krever alltid at personen er
- * uten status. Gir bruddene, tom liste = ledig.
+ * Møte med svaret «Ja»), gjør ikke personen opptatt for den. Med flere
+ * statuser samme dag (#1028) må alle godta vakten: Møte (Ja) og Undervisning
+ * (Bare vakt 2) gir bare vakt 2. Det gjelder bare vaktene: en lettere oppgave
+ * (Referent, §6.4) krever alltid at personen er uten status. Gir bruddene,
+ * tom liste = ledig.
  */
 export function freeForNew(state: PlannerState, draft: EntryDraft, today: IsoDate = todayIn(state.unit.timeZone)): Violation[] {
   const plan = planSet(state, draft, today);
   const v = [...plan.violations];
-  const godtar = !taskStatusIds(state.rules).has(draft.statusId) && acceptsDuty(statusIndex(rulesForDate(state, draft.date, today)).get(plan.replaces?.statusId ?? ''), draft.statusId);
-  if (plan.replaces && !godtar) {
-    const def = statusIndex(rulesForDate(state, draft.date, today)).get(plan.replaces.statusId);
-    v.push({ code: 'occupied', message: `Har ${def?.name.toLowerCase() ?? 'en annen status'} samme dag.`, entryId: plan.replaces.id });
+  const rules = rulesForDate(state, draft.date, today);
+  const oppgave = taskStatusIds(state.rules).has(draft.statusId);
+  for (const e of entriesAt(state, draft.personId, draft.date)) {
+    const def = statusIndex(rules).get(e.statusId);
+    if (!oppgave && acceptsDuty(def, draft.statusId)) continue;
+    v.push({ code: 'occupied', message: `Har ${def?.name.toLowerCase() ?? 'en annen status'} samme dag.`, entryId: e.id });
   }
   if (plan.takesOver) v.push({ code: 'dutyTaken', message: `${statusIndex(rulesForDate(state, draft.date, today)).get(draft.statusId)?.name ?? 'Vakten'} er alt tildelt samme dag.`, entryId: plan.takesOver.id });
   return v;
@@ -446,13 +524,16 @@ export function freeForNew(state: PlannerState, draft: EntryDraft, today: IsoDat
 
 /**
  * Erstatter vakten `dutyId` registreringen med merknaden om den (#878)? Ja
- * når registreringens status har vaktvalg (som Møte, uansett svar) og
- * `dutyId` er en vakt med bemanningsbehov, ikke en lettere oppgave (§6.4).
- * Svaret avgjør bare hva den automatiske fordelingen kan gjøre
- * (`freeForNew`); planleggerne kan sette vakten selv.
+ * når registreringens status har vaktvalg (som Møte, uansett svar), `dutyId`
+ * er en vakt med bemanningsbehov, ikke en lettere oppgave (§6.4), og de ikke
+ * kan stå sammen samme dag. Der katalogen sier at de kan kombineres (#1028),
+ * står møtet ved siden av vakten med alt sitt innhold. Svaret avgjør bare hva
+ * den automatiske fordelingen kan gjøre (`freeForNew`); planleggerne kan
+ * sette vakten selv.
  */
 export function displacedByDuty(state: PlannerState, entry: CalendarEntry, dutyId: string, today: IsoDate = todayIn(state.unit.timeZone)): boolean {
-  return hasDutyChoice(state, entry, today) && rulesForDate(state, entry.date, today).staffing.some((r) => r.statusId === dutyId && staffingKind(r) === 'duty');
+  const rules = rulesForDate(state, entry.date, today);
+  return hasDutyChoice(state, entry, today) && rules.staffing.some((r) => r.statusId === dutyId && staffingKind(r) === 'duty') && !canCombine(rules, entry.statusId, dutyId);
 }
 
 /** Har registreringens status vaktvalg (som Møte, uansett svar), etter regelsettet som gjelder dagen? */
@@ -482,6 +563,14 @@ export function isDutyExempt(state: PlannerState, entry: CalendarEntry | undefin
   if (!entry) return false;
   const kind = statusIndex(rulesForDate(state, entry.date, today)).get(entry.statusId)?.dutyExemption;
   return kind === 'always' || (kind === 'administrative' && entry.exempt === true);
+}
+
+/**
+ * Har medarbeideren vaktfritak dagen (#1028)? Ja når minst én av
+ * registreringene gir det; dagen telles én gang uansett hvor mange.
+ */
+export function dayExempt(state: PlannerState, personId: string, date: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): boolean {
+  return entriesAt(state, personId, date).some((e) => isDutyExempt(state, e, today));
 }
 
 /** Kan registreringen få administrativt vaktfritak etter regelsettet som gjaldt dagen? */

@@ -23,7 +23,7 @@
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { dato } from '../../personal/kalender/visning'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, erstattDagene, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -51,7 +51,7 @@ function rydd() {
 /** En operativ status, skrevet rett i databasen (bare syntetiske medarbeidere). */
 const operativ = (navn: string, dag: string, status: string) =>
   sql(
-    `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) select '${sandkasse}', '${id(navn)}', '${dag}', '${status}', (personal.oppsett_for('${sandkasse}', '${dag}')).versjon on conflict (medarbeider_id, dato) do update set status_id = excluded.status_id`,
+    erstattDagene(['fagmiljo_id', 'medarbeider_id', 'dato', 'status_id', 'regelversjon'], [`('${sandkasse}', '${id(navn)}', '${dag}', '${status}', (personal.oppsett_for('${sandkasse}', '${dag}')).versjon)`]),
   )
 rydd()
 sql(

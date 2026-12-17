@@ -147,7 +147,7 @@ try {
          else (array['borte', 'ferie', 'hjemmekontor', 'forskning', 'undervisning', 'avspasering', 'onske-fri', 'opplaering'])[1 + (m.n * 7 + d.k) % 8] end,
        1, case when (m.n + d.k) % 11 = 0 then 'Syntetisk merknad' end
      from m cross join d where (m.n * 3 + d.k) % 9 <> 0
-     on conflict on constraint oppforinger_celle do nothing;
+       and not exists (select 1 from personal.oppforinger o where o.medarbeider_id = m.id and o.dato = d.dag);
      insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${TIL}')
      on conflict (fagmiljo_id) do update set publisert_til = greatest(personal.vaktplaner.publisert_til, excluded.publisert_til);
      commit; analyze personal.oppforinger;`,

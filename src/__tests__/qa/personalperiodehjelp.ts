@@ -7,7 +7,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, type Status } from './lokalmiljo'
-import { glemVisSom, innen, vent, type kalenderhjelp, type Side } from './personalhjelp'
+import { erstattDagene, glemVisSom, innen, vent, type kalenderhjelp, type Side } from './personalhjelp'
 
 export function periodehjelp(s: Status, sandkasse: string, k: ReturnType<typeof kalenderhjelp>, adminId: string) {
   const { sql, id, statusI, celle, boble, tilKalenderen, svarHva } = k
@@ -45,9 +45,10 @@ export function periodehjelp(s: Status, sandkasse: string, k: ReturnType<typeof 
   /** En registrering rett i databasen (operativ). */
   const registrer = (navn: string, dato: string, status: string, merknad?: string) =>
     sql(
-      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, merknad, regelversjon)
-       values ('${sandkasse}', '${id(navn)}', '${dato}', '${status}', ${merknad ? `'${merknad}'` : 'null'}, (personal.oppsett_for('${sandkasse}', '${dato}')).versjon)
-       on conflict (medarbeider_id, dato) do update set status_id = excluded.status_id, merknad = excluded.merknad`,
+      erstattDagene(
+        ['fagmiljo_id', 'medarbeider_id', 'dato', 'status_id', 'merknad', 'regelversjon'],
+        [`('${sandkasse}', '${id(navn)}', '${dato}', '${status}', ${merknad ? `'${merknad}'` : 'null::text'}, (personal.oppsett_for('${sandkasse}', '${dato}')).versjon)`],
+      ),
     )
 
   async function tilVisning(side: Side, visning: 'd' | 'u' | 'm' | 'l', dato: string) {

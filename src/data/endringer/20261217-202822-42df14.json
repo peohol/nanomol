@@ -1,0 +1,14 @@
+{
+  "id": "20261217-202822-42df14",
+  "semver": "patch",
+  "opprettet": "2026-12-17T20:28:22Z",
+  "sammendrag": "Personal: grunnlaget for flere statuser per dag",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Statuskatalogen kan nå si hvilke statuser som kan stå sammen samme dag, og serveren kontrollerer det for hver registrering. Ingen fagmiljøer har slike kombinasjoner ennå, så kalenderen virker som før med én status per dag."
+  ],
+  "utenVarsel": true
+}

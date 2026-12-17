@@ -239,7 +239,8 @@ describe('vernet mot tap', () => {
       perform set_config('personal.serieoperasjon', 'ja', true);
       insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon, serie)
       select fagmiljo, medarbeider, '${dato}', '${status}', (personal.oppsett_for(fagmiljo, '${dato}')).versjon, ${iSerie ? `'${iSerie}'` : 'null'}
-      where medarbeider = '${id(person)}' on conflict do nothing;
+      where medarbeider = '${id(person)}'
+        and not exists (select 1 from personal.oppforinger o where o.medarbeider_id = normaliser_perioder.medarbeider and o.dato = '${dato}');
       if found then return 1; end if;
       return 0; end;`
     expect(await medNormalisering(ny('Tobias Lunde', arbeidsdag, S_ID.vacation, serie))).toMatchObject({ nye_utenfor_perioder: 1 })

@@ -7,8 +7,10 @@ import type { AllocationSettings, Person, RuleSet, StaffingKind, StaffingRequire
  * endringer i regelmotoren eller vaktfordelingen (K-KON-2). I OUSFAR lagres
  * det som versjonert konfigurasjon per fagmiljø (P2b); her er startverdiene.
  *
- * En medarbeider har høyst én status per dag. Statusene er gjensidig
- * ekskluderende per konstruksjon, så det finnes ingen eksklusjonsregler.
+ * Uten kombinasjoner i katalogen har en medarbeider høyst én status per dag.
+ * Hvilke statuser som kan stå sammen samme dag, er data i katalogen
+ * (`combinesWith`, `repeatable`, `displayPriority`, #1028); reglene for OUS
+ * Klinisk farmakologi gir `withCombinations`.
  *
  * Statuskatalogen følger vedtaket 27.11.2026 (B17, docs/personal.md §6.2 og
  * §7.2): Fri er slått sammen med Ferie, som har solikon og gir vaktfritak,
@@ -215,6 +217,51 @@ export function withReferentTask<T extends Pick<RuleSet, 'statuses' | 'staffing'
     ...rules,
     statuses: rules.statuses.map((s) => (s.id === S.referent ? { ...s, requiresQualification: true } : s)),
     staffing: [...rules.staffing.filter((r) => r.statusId !== S.referent), structuredClone(REFERENT_TASK)],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Flere statuser samme dag (#1028, docs/personal.md §6.5)
+// ---------------------------------------------------------------------------
+
+/**
+ * Hvilke statuser som kan stå sammen samme dag i OUS Klinisk farmakologi
+ * (Peder 17.12.2026). Symmetrisk; Ferie, Borte, Avspasering og Ønske om fri
+ * kombineres ikke med noe og står derfor ikke her.
+ */
+export const PILOT_COMBINATIONS: Readonly<Record<string, readonly string[]>> = {
+  [S.homeOffice]: [S.research, S.teaching, S.meeting],
+  [S.research]: [S.homeOffice, S.teaching, S.meeting],
+  [S.teaching]: [S.homeOffice, S.research, S.meeting, S.training, S.referent, S.duty1, S.duty2],
+  [S.training]: [S.meeting, S.teaching],
+  [S.meeting]: [S.homeOffice, S.research, S.teaching, S.training, S.referent, S.duty1, S.duty2],
+  [S.referent]: [S.meeting, S.teaching],
+  [S.duty1]: [S.meeting, S.teaching],
+  [S.duty2]: [S.meeting, S.teaching],
+};
+
+/** Statusene som kan stå flere ganger samme dag (flere møter, flere undervisninger). */
+export const PILOT_REPEATABLE: readonly string[] = [S.meeting, S.teaching];
+
+/** Den visuelle prioriteten: hvilken status som vises først når plassen er begrenset. */
+export const PILOT_DISPLAY_PRIORITY: readonly string[] = [S.duty1, S.duty2, S.referent, S.vacation, S.away, S.timeOff, S.wishOff, S.training, S.homeOffice, S.research, S.teaching, S.meeting];
+
+/**
+ * Regelsettet med kombinasjonene for OUS Klinisk farmakologi. Bare statusene
+ * som finnes i katalogen, nevnes, så listene forblir symmetriske; variantene
+ * av vaktvalget får hovedstatusens regler.
+ */
+export function withCombinations<T extends Pick<RuleSet, 'statuses' | 'displayPriority'>>(rules: T): T {
+  const finnes = new Set(rules.statuses.filter(isListedStatus).map((s) => s.id));
+  return {
+    ...rules,
+    statuses: rules.statuses.map((s) => {
+      const familie = s.variantOf ?? s.id;
+      const { combinesWith: _c, repeatable: _r, ...rest } = s;
+      const liste = PILOT_COMBINATIONS[familie]?.filter((id) => finnes.has(id));
+      return { ...rest, ...(liste?.length ? { combinesWith: [...liste] } : {}), ...(PILOT_REPEATABLE.includes(familie) ? { repeatable: true } : {}) };
+    }),
+    displayPriority: PILOT_DISPLAY_PRIORITY.filter((id) => finnes.has(id)),
   };
 }
 

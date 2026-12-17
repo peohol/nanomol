@@ -1,5 +1,6 @@
 import { ALLOCATION_FIELD_LIMITS, DEFAULT_ALLOCATION, isAllocationLimitedField, workCalendarOf } from './catalog.ts';
 import { addDays, todayIn } from './dates.ts';
+import { combinationRuleErrors } from './kombinasjoner.ts';
 import { assertCan } from './permissions.ts';
 import {
   allowsAdministrativeExemption,
@@ -330,6 +331,7 @@ export function validateRules(rules: RuleSet): string[] {
     errors.push(...dutyChoiceErrors(rules, s));
   }
   errors.push(...duplicateChoiceErrors(rules));
+  errors.push(...combinationRuleErrors(rules));
   for (const s of rules.staffing) {
     const def = rules.statuses.find((x) => x.id === s.statusId);
     if (!def) {
@@ -365,7 +367,7 @@ export function validateRules(rules: RuleSet): string[] {
 }
 
 /** Feltene en variant av vaktvalget deler med statusen den er en variant av (#878). */
-const VARIANT_LOOK = ['name', 'group', 'icon', 'tone', 'present', 'active', 'highlighted', 'wish', 'dutyExemption', 'indefinite', 'uniquePerDay', 'requiresQualification'] as const;
+const VARIANT_LOOK = ['name', 'group', 'icon', 'tone', 'present', 'active', 'highlighted', 'wish', 'dutyExemption', 'indefinite', 'uniquePerDay', 'requiresQualification', 'repeatable'] as const;
 
 /** Feilene i vaktvalget til én status (#878, docs/personal.md §6.3), som `personal.oppsettfeil`. */
 function dutyChoiceErrors(rules: RuleSet, s: StatusDefinition): string[] {
@@ -381,7 +383,7 @@ function dutyChoiceErrors(rules: RuleSet, s: StatusDefinition): string[] {
   if (s.variantOf !== undefined) {
     const base = rules.statuses.find((x) => x.id === s.variantOf);
     if (!base || base.variantOf !== undefined || !base.acceptsDuties) errors.push(`«${s.name}» er en variant av en status uten vaktvalg.`);
-    else if (VARIANT_LOOK.some((k) => s[k] !== base[k])) errors.push(`«${s.name}» må se ut som statusen den er en variant av.`);
+    else if (VARIANT_LOOK.some((k) => s[k] !== base[k]) || JSON.stringify(s.combinesWith) !== JSON.stringify(base.combinesWith)) errors.push(`«${s.name}» må se ut som statusen den er en variant av.`);
     if (!s.acceptsDuties) errors.push(`«${s.name}» er et svar på vaktvalget og må si hvilke vakter det godtar.`);
   }
   return errors;

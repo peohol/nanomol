@@ -82,6 +82,20 @@ export const SYNTETISK = 'Alma Berg'
 export const STANDARD = 'OUS Klinisk farmakologi'
 export const GRUNN = 'QA: personalkalenderen i det lokale testmiljøet (syntetisk)'
 
+/**
+ * SQL som legger registreringer rett i den operative planen og erstatter det
+ * som står på de dagene hos medarbeiderne, så hver av dem har nøyaktig den
+ * ene statusen etterpå (som `on conflict … do update` før #1028, da det var
+ * høyst én status per dag i databasen). `kolonner` er kolonnene i
+ * `personal.oppforinger` med `medarbeider_id` og `dato`, og hver rad verdiene
+ * i samme rekkefølge, som `('<fagmiljø>', '<medarbeider>', '<dato>', …)`.
+ */
+export function erstattDagene(kolonner: readonly string[], rader: readonly string[]): string {
+  const verdier = rader.join(', ')
+  return `delete from personal.oppforinger o using (values ${verdier}) v (${kolonner.join(', ')})
+    where o.medarbeider_id = v.medarbeider_id::uuid and o.dato = v.dato::date;
+    insert into personal.oppforinger (${kolonner.join(', ')}) values ${verdier}`
+}
 /** Det syntetiske Sandkasse, med `qa-admin` som medlem og lokal administrator. */
 export function sikreSandkasse(s: Status, admin: string) {
   const finnes = lokalSql(s, `select id from public.fagmiljoer where nokkel = 'sandkasse'`)

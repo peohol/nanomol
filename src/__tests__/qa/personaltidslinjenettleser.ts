@@ -38,7 +38,7 @@
  */
 import { addDays, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, erstattDagene, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -165,7 +165,7 @@ try {
     [JONAS, addDays(NYTTAR, 40), 'hjemmekontor'],
   ] as const)
     sql(
-      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values ('${sandkasse}', '${id(navn)}', '${dag}', '${status}', (personal.oppsett_for('${sandkasse}', '${dag}')).versjon) on conflict (medarbeider_id, dato) do update set status_id = excluded.status_id`,
+      erstattDagene(['fagmiljo_id', 'medarbeider_id', 'dato', 'status_id', 'regelversjon'], [`('${sandkasse}', '${id(navn)}', '${dag}', '${status}', (personal.oppsett_for('${sandkasse}', '${dag}')).versjon)`]),
     )
   const admin = await nySide({ viewport: { width: 1440, height: 900 } })
   qa.side = admin
@@ -315,7 +315,7 @@ try {
     ut.push('endret')
     // En annen endrer en dag i det samme vinduet (dørklokken henter måneden på nytt).
     sql(
-      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values ('${sandkasse}', '${id(JONAS)}', '${addDays(dag, 1)}', 'ferie', (personal.oppsett_for('${sandkasse}', '${dag}')).versjon) on conflict (medarbeider_id, dato) do update set status_id = excluded.status_id`,
+      erstattDagene(['fagmiljo_id', 'medarbeider_id', 'dato', 'status_id', 'regelversjon'], [`('${sandkasse}', '${id(JONAS)}', '${addDays(dag, 1)}', 'ferie', (personal.oppsett_for('${sandkasse}', '${dag}')).versjon)`]),
     )
     await innen(15_000, 'endringen fra den andre', async () => (await celle(admin, JONAS, addDays(dag, 1)).getAttribute('aria-label'))?.includes('Ferie') ?? false)
     await vent(500)
@@ -368,7 +368,7 @@ try {
           rader.push(`('${sandkasse}', '${id(navn)}', '${d}', 'ferie', (personal.oppsett_for('${sandkasse}', '${d}')).versjon)`)
         }
     sql(
-      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values ${rader.join(', ')} on conflict (medarbeider_id, dato) do update set status_id = excluded.status_id`,
+      erstattDagene(['fagmiljo_id', 'medarbeider_id', 'dato', 'status_id', 'regelversjon'], rader),
     )
     await tilTidslinjen(side, I_DAG)
     /** Innhold i en pille som synes utenfor pillen selv, i den synlige delen av rammen (til høyre for navnekolonnen). */
