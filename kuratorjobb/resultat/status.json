@@ -1,0 +1,18 @@
+{
+  "versjon": 1,
+  "status": "kjorer",
+  "jobb": {
+    "gren": "kuratorjobb/manuell-49974488670",
+    "foresporsel_commit": "bec77220203493afca71520ac7cd2003c35e5609",
+    "foresporsel_sha256": "2c47a108fc24300a9f3c5176a37b75b755c26adcbb57ee3ab4761d4d4aab5307",
+    "kode_commit": "12f438f7eb7d05c931250a944d3c1afb24e4aa36",
+    "kjoring": "https://github.com/peohol/nanomol/actions/runs/49974488670",
+    "startet_kl": "2026-12-17T04:18:00.162Z",
+    "ferdig_kl": null
+  },
+  "foresporsel": null,
+  "referanse": null,
+  "feil": [],
+  "bruker": [],
+  "stoffer": {}
+}
