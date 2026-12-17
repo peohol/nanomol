@@ -415,7 +415,6 @@ function Hvasporsmal({ hva, valgt, onVelg }: { hva: string; valgt: Modus; onVelg
         <Knapp
           key={v.verdi}
           variant={v.verdi === valgt ? 'primary' : 'sekundar'}
-          className="knapp--kompakt"
           onClick={() => onVelg(v.verdi)}
           data-autofocus={v.verdi === valgt ? '' : undefined}
         >

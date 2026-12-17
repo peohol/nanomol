@@ -859,7 +859,7 @@ function Lenkepanel({ editor, onLukk }: { editor: Editor; onLukk: () => void }) 
         <Button variant="subtle" onClick={onLukk}>
           Avbryt
         </Button>
-        <Button className="knapp--kompakt" onClick={bruk}>
+        <Button onClick={bruk}>
           Bruk lenken
         </Button>
       </div>
@@ -877,7 +877,6 @@ function Siteringspanel({ editor, onLukk }: { editor: Editor; onLukk: () => void
           Avbryt
         </Button>
         <Button
-          className="knapp--kompakt"
           disabled={ider.length === 0}
           onClick={() => {
             editor.chain().focus().insertContent({ type: NODER.sitering, attrs: { referanser: ider } }).run()
@@ -1044,7 +1043,7 @@ function Konsentrasjonspanel({ editor, onLukk }: { editor: Editor; onLukk: () =>
             Fjern merkingen
           </Button>
         )}
-        <Button className="knapp--kompakt" disabled={!gyldig} onClick={bruk}>
+        <Button disabled={!gyldig} onClick={bruk}>
           {start?.finnes ? 'Bruk' : 'Merk i teksten'}
         </Button>
       </div>

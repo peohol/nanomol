@@ -1178,6 +1178,11 @@ const REGISTER = {
   },
   history: { vb: 24, ga: 'spinback', parts: [C(12, 12, 8.5, 'f1', 'info'), P('M12 7.5V12l3 2', 'l')] },
   key: { vb: 24, parts: [C(8, 12, 4.5, 'f1', 'signal'), P('M12.5 12H21M17.5 12v3M20 12v2.5', 'l', 'i-ink', 'bumpR')] },
+  // Send: papirflyet, som i de fleste meldingsapper (Peder 17.12.2026).
+  send: {
+    vb: 24,
+    parts: [G([P('M4.3 4.2 20.6 12 4.3 19.8 7 12z', 'f1', 'accent'), P('M7 12h13.6', 'l', 'i-ink')], 'bumpR')],
+  },
   publish: {
     vb: 24,
     parts: [R(4, 13, 16, 7.5, 2, 'f1', 'accent'), G([P('M12 15V4M8 7.5 12 3.5l4 4', 'l', 'i-ink')], 'drop')],

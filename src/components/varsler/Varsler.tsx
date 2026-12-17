@@ -109,7 +109,7 @@ export function Varsler({
       handling={
         side === 'liste' ? (
           <>
-            <Button variant="subtle" className="knapp--kompakt" icon={<Ikon navn="done" />} disabled={!uleste} onClick={status.merkAlleLest}>
+            <Button variant="subtle" icon={<Ikon navn="done" />} disabled={!uleste} onClick={status.merkAlleLest}>
               Merk alle som lest
             </Button>
             <Ikonknapp ikon="gears" etikett="Varselinnstillinger" variant="stille" utenTips onClick={() => setSide('innstillinger')} />
@@ -187,7 +187,7 @@ function Varselliste({ status, profiler, onLukk }: { status: Varselstatus; profi
         <Varselgruppe
           tittel="Tidligere"
           handling={
-            <Button variant="subtle" className="knapp--kompakt" icon={<Ikon navn="arkiv" />} onClick={() => status.arkiver(tidligere)}>
+            <Button variant="subtle" icon={<Ikon navn="arkiv" />} onClick={() => status.arkiver(tidligere)}>
               Arkiver alle
             </Button>
           }

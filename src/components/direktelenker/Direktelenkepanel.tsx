@@ -101,7 +101,7 @@ export function Direktelenkepanel({ onSett, onLukk }: { onSett: (maal: Lenkemaal
         <Button variant="subtle" onClick={onLukk}>
           Avbryt
         </Button>
-        <Button className="knapp--kompakt" disabled={sjekk.status !== 'klar'} onClick={sett}>
+        <Button disabled={sjekk.status !== 'klar'} onClick={sett}>
           Sett inn i teksten
         </Button>
       </div>

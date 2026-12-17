@@ -18,7 +18,7 @@ import { Profilutlos } from '../profilkort/Profilkort'
 import { Bekreftelseskort } from '../konto/Bekreftelseskort'
 import { Lukkeknapp } from '../Lukkeknapp'
 import { Merke } from '../Merke'
-import { Oppsummeringskort } from '../oppsummering/Oppsummeringskort'
+import { Oppsummeringskort, PANELKNAPP } from '../oppsummering/Oppsummeringskort'
 import { ToppmenyInnhold } from '../toppmeny/Toppmenykilde'
 import { visDiskusjonene } from '../diskusjoner/diskusjonsvisning'
 import { visGruppesamtale } from '../chat/chatstyring'
@@ -509,7 +509,7 @@ function Gruppepanel({ ikon, tittel, signal, children }: { ikon: Ikonnavn; titte
 /** Panelene på gruppesiden har tallene sine med gruppen, og laster ikke for seg. */
 const KLAR = { status: 'klar', hendelser: [] } as const
 
-/** Pilen i sekundærknappene som fører videre fra panelene, som «Åpne fortolkning». */
+/** Pilen i knappene som fører videre fra panelene ({@link PANELKNAPP}). */
 const VIDERE = <Ikon navn="chev" />
 
 const flertall = (n: number, en: string, flere: string) => `${n} ${n === 1 ? en : flere}`
@@ -530,7 +530,7 @@ function Paneler({ gruppe: g }: { gruppe: Gruppeoversikt }) {
         tittel="Idéer"
         signal={`${flertall(venter, 'åpen', 'åpne')} · ${flertall(nye_ideer, 'ny', 'nye')}${g.kan_styre && aktiv && venter > 0 ? ' · venter på behandling' : ''}`}
       >
-        <Knappelenke href={gruppeadresse(g.id, 'ideer')} icon={VIDERE}>
+        <Knappelenke variant={PANELKNAPP} href={gruppeadresse(g.id, 'ideer')} icon={VIDERE}>
           Åpne idéer
         </Knappelenke>
       </Gruppepanel>
@@ -539,7 +539,7 @@ function Paneler({ gruppe: g }: { gruppe: Gruppeoversikt }) {
         tittel="Oppgaver"
         signal={mine_oppgaver > 0 ? `${mine_oppgaver} tildelt deg` : 'Ingen tildelt deg'}
       >
-        <Knappelenke href={gruppeadresse(g.id, 'oppgaver')} icon={VIDERE}>
+        <Knappelenke variant={PANELKNAPP} href={gruppeadresse(g.id, 'oppgaver')} icon={VIDERE}>
           Åpne oppgaver
         </Knappelenke>
       </Gruppepanel>
@@ -549,7 +549,7 @@ function Paneler({ gruppe: g }: { gruppe: Gruppeoversikt }) {
         signal={aktiv ? 'Åpnes i diskusjonsmenyen; siden blir stående.' : 'Lukket mens gruppen er arkivert.'}
       >
         {aktiv && (
-          <Button variant="sekundar" icon={VIDERE} onClick={() => visDiskusjonene(gruppeside(g.id))}>
+          <Button variant={PANELKNAPP} icon={VIDERE} onClick={() => visDiskusjonene(gruppeside(g.id))}>
             Åpne diskusjoner
           </Button>
         )}
@@ -560,7 +560,7 @@ function Paneler({ gruppe: g }: { gruppe: Gruppeoversikt }) {
           tittel="Gruppechat"
           signal={chat_uleste > 0 ? flertall(chat_uleste, 'ulest melding', 'uleste meldinger') : 'Ingen uleste meldinger'}
         >
-          <Button variant="sekundar" icon={VIDERE} onClick={() => visGruppesamtale(g.id)}>
+          <Button variant={PANELKNAPP} icon={VIDERE} onClick={() => visGruppesamtale(g.id)}>
             Åpne chat
           </Button>
         </Gruppepanel>

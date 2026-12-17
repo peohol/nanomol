@@ -43,9 +43,10 @@ describe('Oppsummeringskort', () => {
     expect(within(panel).queryAllByRole('button')).toHaveLength(0)
     const visAlle = within(panel).getByRole('link', { name: /Vis alle/ })
     expect(visAlle.getAttribute('href')).toBe('#/grupper')
-    // Ser ut som en knapp, ikke som en lenke i teksten (issue #510).
+    // Ser ut som en knapp, ikke som en lenke i teksten (issue #510), og som
+    // knappene i de andre panelene (PANELKNAPP).
     expect(visAlle.classList).toContain('knapp')
-    expect(visAlle.classList).toContain('knapp--sekundar')
+    expect(visAlle.classList).toContain('knapp--primary')
   })
 
   it('viser gruppens symbol i stedet for ikonet på en rad som er en gruppe, og retter inn titlene', () => {
@@ -184,7 +185,7 @@ describe('mål uten egen adresse', () => {
     await userEvent.click(screen.getByRole('button', { name: /Ny forside/ }))
     expect(apne).toHaveBeenCalledTimes(1)
     const hele = screen.getByRole('button', { name: /Hele endringsloggen/ })
-    expect(hele.classList).toContain('knapp--sekundar')
+    expect(hele.classList).toContain('knapp--primary')
     await userEvent.click(hele)
     expect(alle).toHaveBeenCalledTimes(1)
   })

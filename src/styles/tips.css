@@ -4,7 +4,8 @@
    tips markeres med prikkestrek. Selve boblen tegnes i en portal på <body>,
    fast til vinduet, så den verken klippes av eller strekkes av beholderen
    ankeret står i. Plasseringen kommer fra src/domain/tipsplassering.ts og
-   settes som left/top; --tips-pil og --tips-maks settes samme sted.
+   settes som left/top; --tips-pil og --tips-maks settes samme sted. En boble
+   med kant setter --tips-kant og tegner kanten med den, så pilen får den samme.
  *
  * Referansene — pillen, boblen, referansefeltet og listen — står i
  * `referanser.css`.
@@ -126,15 +127,22 @@
   width: var(--tips-pilbredde);
   height: var(--tips-pilbredde);
   background: var(--tips-flate);
+  /* En boble med kant (`--tips-kant`) har kanten rundt pilen også, på de to
+     sidene som vender ut. Uten kant er den gjennomsiktig. */
+  border: 0 solid var(--tips-kant, transparent);
   transform: translateX(-50%) rotate(45deg);
 }
 
 .tipsboble--over::after {
   top: calc(100% - var(--tips-pilbredde) / 2);
+  border-right-width: var(--kant);
+  border-bottom-width: var(--kant);
 }
 
 .tipsboble--under::after {
   bottom: calc(100% - var(--tips-pilbredde) / 2);
+  border-top-width: var(--kant);
+  border-left-width: var(--kant);
 }
 
 /* Boblen siger fram fra den siden den står på. Uten bevegelse står den bare

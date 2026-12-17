@@ -428,7 +428,7 @@ function Tittelskjema({
         <Button variant="subtle" onClick={onAvbryt}>
           Avbryt
         </Button>
-        <Button type="submit" className="knapp--kompakt" disabled={!tittel.trim()}>
+        <Button type="submit" disabled={!tittel.trim()}>
           Lagre
         </Button>
       </div>
@@ -456,7 +456,7 @@ function Tekstskjema({
         <Button variant="subtle" onClick={onAvbryt}>
           Avbryt
         </Button>
-        <Button className="knapp--kompakt" onClick={() => void onLagre(tekstTilLagring(tekst))}>
+        <Button onClick={() => void onLagre(tekstTilLagring(tekst))}>
           Lagre
         </Button>
       </div>

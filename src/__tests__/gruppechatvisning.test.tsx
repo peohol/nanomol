@@ -186,7 +186,11 @@ describe('chatten', () => {
     expect(document.activeElement).toBe(felt())
 
     await userEvent.type(felt(), 'Med knappen')
-    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    // Bare papirflyet, uten «Send» som tekst (Peder 17.12.2026): navnet står for skjermlesere.
+    const send = screen.getByRole('button', { name: 'Send' })
+    expect(send.textContent).toBe('')
+    expect(send.querySelector('svg')).not.toBeNull()
+    await userEvent.click(send)
     expect(meldingstekster().at(-1)).toBe('Med knappen')
   })
 

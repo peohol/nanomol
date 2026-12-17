@@ -209,7 +209,7 @@ export function Gruppeoppgaver({
       {liste.kan_opprette && (
         <div className="gruppeideer__verktoy">
           <span />
-          <Button className="knapp--kompakt" icon={<Ikon navn="plus" />} onClick={nyOppgave}>
+          <Button icon={<Ikon navn="plus" />} onClick={nyOppgave}>
             Ny oppgave
           </Button>
         </div>
@@ -249,7 +249,7 @@ export function Gruppeoppgaver({
         <div className="arbeidsflate__detalj">
           {!paaLista && (
             <p className="arbeidsflate__tilbake">
-              <Button variant="subtle" className="knapp--kompakt" icon={<Ikon navn="back" />} onClick={tilListe}>
+              <Button variant="subtle" icon={<Ikon navn="back" />} onClick={tilListe}>
                 Tilbake til oppgavene
               </Button>
             </p>
@@ -641,7 +641,7 @@ function Oppgaveskjema({
           <Button variant="subtle" onClick={onAvbryt} disabled={lagrer}>
             Avbryt
           </Button>
-          <Button type="submit" className="knapp--kompakt" disabled={lagrer}>
+          <Button type="submit" disabled={lagrer}>
             {lagrer ? 'Lagrer …' : oppgave ? 'Lagre' : 'Opprett oppgaven'}
           </Button>
         </div>

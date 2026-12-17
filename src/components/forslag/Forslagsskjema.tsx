@@ -172,7 +172,7 @@ export function Forslagsskjema({ apning, onLukk }: { apning: Forslagsapning; onL
               <Button variant="subtle" onClick={() => (vedLukking() ? onLukk() : undefined)}>
                 Avbryt
               </Button>
-              <Button type="submit" form={skjemaId} className="knapp--kompakt" disabled={sender}>
+              <Button type="submit" form={skjemaId} disabled={sender}>
                 {sender ? 'Sender …' : 'Send forslaget'}
               </Button>
             </div>
@@ -300,7 +300,6 @@ function Kildeliste({
             )}
             <Button
               variant="subtle"
-              className="knapp--kompakt"
               icon={<Ikon navn="trash" />}
               aria-label={`Fjern kilde ${i + 1}`}
               onClick={() => onEndre(kilder.filter((_, j) => j !== i))}
@@ -313,7 +312,6 @@ function Kildeliste({
       {kilder.length < GRENSER.kilder && (
         <Button
           variant="kant"
-          className="knapp--kompakt"
           icon={<Ikon navn="plus" />}
           onClick={() => {
             nyRef.current = kilder.length
@@ -419,7 +417,6 @@ function Kvittering({ id, onLukk }: { id: string; onLukk: () => void }) {
           Lukk
         </Button>
         <Button
-          className="knapp--kompakt"
           data-autofokus
           onClick={() => {
             onLukk()

@@ -8,16 +8,21 @@ import { useTips } from './Tips'
  * - `stille`: gjennomsiktig — innstillinger som hurtigtaster og tema
  * - `aksent`: aksentflate — kontoen
  * - `kant`: gjennomsiktig med hårlinje
+ * - `hoved`: hovedknappens fylte aksentflate, med ikonet i flatens lyse
+ *   motfarge — en hovedhandling som ikonet sier nok om, som «Send» i chatten
  */
-export type Ikonknappvariant = 'myk' | 'stille' | 'aksent' | 'kant'
+export type Ikonknappvariant = 'myk' | 'stille' | 'aksent' | 'kant' | 'hoved'
 
 export interface IkonknappProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   ikon: Ikonnavn
   /** Knappens navn. Blir tilgjengelig navn og tooltip, og er påkrevd. */
   etikett: string
   variant?: Ikonknappvariant
-  /** `kontroll` er 42 px, `liten` 38 px. Begge blir minst 44 px på smale flater. */
-  storrelse?: 'kontroll' | 'liten'
+  /**
+   * `kontroll` er 42 px, `liten` 38 px; begge blir minst 44 px på smale flater.
+   * `felt` er 48 px, like høy som skrivefeltet den står ved.
+   */
+  storrelse?: 'kontroll' | 'liten' | 'felt'
   /** Noe som skal stå i knappen i stedet for ikonet, som et profilbilde. */
   innhold?: ReactNode
   /**

@@ -26,7 +26,7 @@ import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import type { IsoDate } from '@delt/personal/types'
 import { Knappelenke } from '../../components/Button'
 import { Ikon } from '../../components/ikon/Ikon'
-import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
+import { PANELKNAPP, Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
 import { Panelhode } from '../../components/Panelhode'
 import { personaladresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
@@ -126,7 +126,7 @@ export function Ukensaktiviteter({ fagmiljo, tittel, ikon }: Modulinnholdprops) 
         ) : (
           <Panelstatus innhold={data.plan.status === 'feil' ? data.plan : mangler?.status === 'feil' ? mangler : { status: 'laster' }} />
         )}
-        <Knappelenke variant="sekundar" className="oppsummering__alle" href={personaladresse('min-plan')} icon={<Ikon navn="chev" />}>
+        <Knappelenke variant={PANELKNAPP} className="oppsummering__alle" href={personaladresse('min-plan')} icon={<Ikon navn="chev" />}>
           Min plan
         </Knappelenke>
       </section>

@@ -384,7 +384,7 @@ function MerkUtfortValg({ disabled, hindring, onMerk }: Omit<Parameters<typeof M
         <Button variant="subtle" onClick={() => setApen(false)}>
           Avbryt
         </Button>
-        <Button className="knapp--kompakt" disabled={disabled} onClick={() => void onMerk(versjon || null)}>
+        <Button disabled={disabled} onClick={() => void onMerk(versjon || null)}>
           Merk utført
         </Button>
       </div>
@@ -510,7 +510,7 @@ function Oppgaveskjema({
             <Button variant="subtle" disabled={lagrer} onClick={forkast}>
               Forkast endringene
             </Button>
-            <Button className="knapp--kompakt" disabled={lagrer} onClick={() => void lagre()}>
+            <Button disabled={lagrer} onClick={() => void lagre()}>
               {lagrer ? 'Lagrer …' : 'Lagre endringene'}
             </Button>
           </div>

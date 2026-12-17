@@ -220,8 +220,9 @@ er åpen. Hver fane har sitt tall på uleste (skjult når det er null), og hver
 samtale sin egen lesing, rulleposisjon og sitt eget utkast.
 
 **Hvem meldingen går til**, er tydelig hele tiden uten bekreftelse: den valgte
-fanen, fargen (turkis lokalt, lilla nasjonalt), samtalens ikon i skrivefeltet
-og på sendeknappen (kloden nasjonalt), teksten i det tomme feltet («Skriv til
+fanen, fargen (turkis lokalt, lilla nasjonalt, også på sendeknappen med
+papirflyet), samtalens ikon i skrivefeltet, sendeknappens navn («Send til …»),
+teksten i det tomme feltet («Skriv til
 OUS Klinisk farmakologi …» / «Skriv til hele Nanomol …») og linjen under
 («Synlig for … i sju dager.»). Utkastene er strengt adskilt per samtale
 (`useUtkast`).

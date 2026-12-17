@@ -169,9 +169,13 @@ Alle ikoner i appen er `Ikon`. Det finnes ingen andre ikonsett.
 
 - **`Ikonknapp`** (`src/components/Ikonknapp.tsx`) er en rund knapp med bare
   ikon. `etikett` er påkrevd og blir både knappens navn og tooltip.
-  Variantene er `myk`, `stille`, `aksent` og `kant`, og størrelsene er
-  `kontroll` og `liten`. På smale flater er den minst 44 px. `utenTips`
-  tar bort tooltipen der den ikke trengs.
+  Variantene er `myk`, `stille`, `aksent`, `kant` og `hoved`, og størrelsene
+  er `kontroll`, `liten` og `felt` (48 px, like høy som skrivefeltet ved
+  siden av). På smale flater er den minst 44 px. `utenTips` tar bort
+  tooltipen der den ikke trengs. `hoved` er hovedknappen som bare ikon, med
+  ikonet i aksentens motfarge: sendeknappen i chatten og nanomeldingene er
+  papirflyet (`send`) uten teksten «Send» (Peder 17.12.2026), så skrivefeltet
+  får mer plass. `--ikonknapp-flate` gir den samtalens farge.
 - **`Toppmenyknapp`** (`src/components/toppmeny/Toppmenyknapp.tsx`) er en
   pille med ikon og tekst, `primar` eller `sekundar`. På smalere skjermer
   krymper en sekundær knapp til bare ikon. En handling som ikke kan brukes
@@ -181,7 +185,9 @@ Alle ikoner i appen er `Ikon`. Det finnes ingen andre ikonsett.
   `Knappelenke` i samme fil tegner en lenke likt, for en handling som fører
   til en annen side i appen, så den også kan åpnes i en ny fane. Variantene:
   - `primary`: sidens hovedhandling, som «Åpne fortolkning»: aksentflate og
-    ikonet i en lys sirkel.
+    ikonet i en lys sirkel. Den er like høy og har samme skrift som de andre
+    knappene, og skiller seg ut med fargen alene (Peder 17.12.2026). Det
+    finnes derfor ingen egen kompakt variant.
   - `sekundar`: det som fører videre uten å være hovedhandlingen, som «Gå til
     gruppeoversikten», «Til gruppen», «Åpne idéer» og «Åpne hele
     stoffregisteret»: samme form, på aksentens lyse flate. Standard for
@@ -218,7 +224,10 @@ bare fargene gjennom `--tast-flate`, `--tast-blekk` og `--tast-kant`
 - **`Oppsummeringskort`** (`src/components/oppsummering/`) er det korte
   panelet på forsiden og gruppesidene: `Panelhode`, inntil tre hendelsesrader
   (`Hendelsesliste`) der hele raden er lenken til selve hendelsen, og en
-  sekundærknapp til resten. Hvert panel har egen laste-, tom- og feiltilstand med
+  knapp til resten. Knappen som fører videre fra et panel på forsiden eller
+  gruppesiden, er den samme i alle panelene, også dem et eierprosjekt har
+  registrert: `PANELKNAPP` (hovedknappen, som «Gå til kalenderen» og «Min
+  plan»). Hvert panel har egen laste-, tom- og feiltilstand med
   «Prøv igjen», så én feil ikke stopper resten av siden. Bruk det, ikke en egen
   kopi, for nye oppsummeringer.
 - **`Metalinje`** (`src/components/Metalinje.tsx`) er linja over et stoffnavn
@@ -390,7 +399,9 @@ smalt panel, et dialogvindu), og det står aldri delvis utenfor vinduet.
   nedtrekkspanel med `position: absolute`.
 - **Bobler** ved et ord eller en knapp (tooltipene, referansene,
   konsentrasjonene, lenkebrikkene, tegnmenyen) bygger på
-  `useBobleplassering` (`src/components/Tips.tsx`).
+  `useBobleplassering` (`src/components/Tips.tsx`). En boble med kant, som
+  profilkortet, setter kantfargen i `--tips-kant`, så pilen får den samme
+  kanten som resten av boblen.
 - **Handlingsmenyen ved en melding** (`Meldingshandlinger`, i chatten og
   nanomeldingene) har ingen knapp, men står ved raden sin. Den løftes og
   plasseres på samme måte, med raden som anker (`iListe`): den holder seg
