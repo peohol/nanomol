@@ -356,6 +356,9 @@ try {
   await punkt('D8 PC: det lagrede oppsettet kommer midt i draget: kortene står, og slippet vinner', async () => {
     paa(pc)
     await settOppsett()
+    // Forsiden viser oppsettet og husker det, så det står mens det neste hentes (#1014: standarden har for
+    // få paneler til å dra i).
+    await nyForside()
     // Et lagret oppsett med en annen rekkefølge, som kommer først når draget er i gang.
     let slipp: () => void = () => undefined
     const holdt = new Promise<void>((ok) => (slipp = ok))
@@ -369,7 +372,10 @@ try {
     }
     await pc.route('**/rest/v1/brukerinnstillinger*', rute)
     try {
-      await pc.reload()
+      // Ut av forsiden og inn igjen i appen: den nye forsiden henter det lagrede, som holdes tilbake.
+      await pc.goto(`${miljo.url}/#/grupper`)
+      await vent(500)
+      await pc.goto(`${miljo.url}/#/`)
       await klar(pc)
       await settOppsett([...OPPSETT].reverse().map((v) => ({ ...v, kolonne: v.kolonne === 'venstre' ? 'hoyre' : 'venstre' })))
       const for_ = await kolonner(pc)
