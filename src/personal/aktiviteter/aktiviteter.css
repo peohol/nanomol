@@ -38,16 +38,11 @@
 }
 
 /* Perioden: ukene (i fire uker og året), dagene i dem og aktivitetene under dagen. Mens en ny
-   periode hentes, står den forrige dempet. */
+   periode hentes, står den forrige nedtonet under venteindikatoren (Ventedekke). */
 .aktiviteter__perioden {
   display: flex;
   flex-direction: column;
   gap: var(--rom-6);
-  transition: opacity var(--fart-rask) var(--kurve);
-}
-
-.aktiviteter__perioden[aria-busy='true'] {
-  opacity: 0.55;
 }
 
 .aktiviteter__uke {

@@ -28,6 +28,7 @@ import { Knappelenke } from '../../components/Button'
 import { Ikon } from '../../components/ikon/Ikon'
 import { PANELKNAPP, Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
 import { Panelhode } from '../../components/Panelhode'
+import { Ventedekke } from '../../components/venting/Ventedekke'
 import { personaladresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import { useBevart } from '../../oppdatering/Bevaring'
@@ -142,7 +143,7 @@ function Ukeinnhold({ modell: m, henter, iDag, onApne, onTilUke }: { modell: Uke
   const antallTidligere = m.tidligere.reduce((n, d) => n + d.poster.length, 0)
   const tom = !antallTidligere && m.dager.every((d) => !d.poster.length)
   return (
-    <div className="ukeagenda__innhold" aria-busy={henter || undefined}>
+    <Ventedekke className="ukeagenda__innhold" henter={henter} tekst="Henter uken …">
       {tom ? (
         <p className="oppsummering__tom">Ingenting registrert denne uken.</p>
       ) : (
@@ -169,6 +170,6 @@ function Ukeinnhold({ modell: m, henter, iDag, onApne, onTilUke }: { modell: Uke
           {nesteVakttekst(m.neste, iDag)}
         </button>
       ) : null}
-    </div>
+    </Ventedekke>
   )
 }

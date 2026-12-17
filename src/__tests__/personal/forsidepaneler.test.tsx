@@ -407,6 +407,30 @@ describe('Ukens aktiviteter', () => {
     expect(screen.queryByRole('button', { name: 'Denne uken' })).toBeNull()
   })
 
+  it('toner ned uka som står, og viser venteindikatoren over den mens en annen uke hentes (#1019)', async () => {
+    await settPublisertTil(p, dag[0]!)
+    await operativt(['Alma Berg', dag[0]!, V1])
+    await ukepanel('vanligB')
+    const dekke = () => document.querySelector('.ukeagenda > .ventedekke')!
+    expect(dekke().querySelector('.ventedekke__innhold.ukeagenda__innhold')).not.toBeNull()
+    expect(dekke().hasAttribute('data-henter')).toBe(false)
+    // Henting som tar tid: denne uka har planen et år fram, så bakover er det som ikke er hentet
+    // (fem uker tilbake er alltid i en annen måned).
+    let slipp!: () => void
+    t.sperre = new Promise<void>((ok) => (slipp = ok))
+    const u = userEvent.setup()
+    for (let i = 0; i < 5; i++) await u.click(screen.getByRole('button', { name: 'Forrige uke' }))
+    await waitFor(() => expect(dekke().hasAttribute('data-henter')).toBe(true))
+    expect(dekke().querySelector('.ukeagenda__innhold')!.getAttribute('aria-busy')).toBe('true')
+    // Indikatoren kommer etter en liten stund, med forklaringen for skjermlesere.
+    expect(await within(dekke() as HTMLElement).findByText('Henter uken …')).toBeTruthy()
+    expect(dekke().querySelector('.ventedekke__flate .vent')).not.toBeNull()
+    t.sperre = null
+    slipp()
+    await waitFor(() => expect(dekke().hasAttribute('data-henter')).toBe(false))
+    expect(screen.queryByText('Henter uken …')).toBeNull()
+  })
+
   it('sier fra med «Prøv igjen» når kalendergrunnlaget ikke kunne hentes første gang, og viser ingenting uten kalenderen', async () => {
     await settPublisertTil(p, dag[0]!)
     await operativt(['Alma Berg', dag[0]!, V1])

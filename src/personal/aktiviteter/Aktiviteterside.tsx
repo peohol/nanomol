@@ -34,6 +34,7 @@ import { Button } from '../../components/Button'
 import { Trinnbryter } from '../../components/Trinnbryter'
 import { Fanevalg, faneId, fanepanelId } from '../../components/Fanevalg'
 import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
+import { Ventedekke } from '../../components/venting/Ventedekke'
 import { useProfil } from '../../auth/okt'
 import { useHenting } from '../../hooks/useHenting'
 import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
@@ -214,7 +215,7 @@ function Mine({
       {!klar || (henter && !uker.length) ? (
         <Panelstatus innhold={tilstand.status === 'feil' ? { status: 'feil', provIgjen: tilstand.provIgjen } : { status: 'laster' }} />
       ) : uker.length ? (
-        <div className="aktiviteter__perioden" aria-busy={henter || undefined}>
+        <Ventedekke className="aktiviteter__perioden" henter={henter} tekst="Henter aktivitetene …">
           {uker.map(([uke, dager]) => (
             <section key={uke} className="aktiviteter__uke" aria-labelledby={visning === 'uke' ? undefined : `${id}-uke-${uke}`}>
               {/* I ukesvisningen er uka tittelen over; ellers står hver uke for seg. */}
@@ -238,7 +239,7 @@ function Mine({
               ))}
             </section>
           ))}
-        </div>
+        </Ventedekke>
       ) : (
         <p className="oppsummering__tom">
           {hva === null ? ALT_SKJULT : `Ingen ${hva}${valgt ? ` i kategorien ${valgt.navn}` : ''} i ${p.tittel.toLowerCase()}.`}

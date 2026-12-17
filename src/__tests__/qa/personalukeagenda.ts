@@ -17,6 +17,9 @@
  * - UA5 mobil, mørkt: panelet og «Min plan» uten sidelengs rulling.
  * - UA6 «Min plan» på PC, lyst og mørkt, med «Bare vakter»; den gamle adressen
  *   til «Mine vakter» åpner fanen.
+ * - UA7 en uke som ikke er hentet (#1019): uka som står, tones ned med en gang,
+ *   og venteindikatoren legges over den til den nye er her, uten at panelet
+ *   flytter seg; lyst og mørkt.
  *
  * Registreringene, seriene, kladden og aktivitetene som begynner med «QA » i
  * Sandkasse fjernes før og etter.
@@ -279,6 +282,44 @@ try {
     await bilde(admin, 'ua6-min-plan-bare-vakter')
     await admin.getByRole('checkbox', { name: 'Bare vakter' }).uncheck()
     return `${alle.length} poster`
+  })
+
+  await qa.punkt('UA7 en uke som hentes: den forrige nedtonet med venteindikatoren over (#1019)', async () => {
+    await tilForsiden(admin)
+    const p = panel(admin)
+    const dekke = p.locator(':scope > .ventedekke')
+    const forTopp = (await dekke.locator('.ukeagenda__innhold').boundingBox())!.y
+    const rute = '**/rest/v1/rpc/personal_*'
+    let slipp = () => {}
+    const holdt = new Promise<void>((ok) => (slipp = ok))
+    await admin.route(rute, async (r: Side) => {
+      await holdt
+      await r.fallback().catch(() => undefined)
+    })
+    try {
+      // Denne uka har planen et år fram; fem uker tilbake er i en måned som ikke er hentet.
+      for (let i = 0; i < 5; i++) await p.getByRole('button', { name: 'Forrige uke' }).click()
+      await dekke.and(admin.locator('[data-henter]')).waitFor({ timeout: 5_000 })
+      await dekke.locator('.ventedekke__lag .vent').waitFor({ timeout: 5_000 })
+      krev((await dekke.locator('.ukeagenda__innhold').getAttribute('aria-busy')) === 'true', 'innholdet er ikke merket som opptatt')
+      krev((await dekke.getByRole('status').innerText()).includes('Henter uken …'), 'forklaringen for skjermlesere mangler')
+      const etterTopp = (await dekke.locator('.ukeagenda__innhold').boundingBox())!.y
+      krev(Math.abs(etterTopp - forTopp) < 1, `innholdet flyttet seg: ${Math.round(forTopp)} → ${Math.round(etterTopp)} px`)
+      const figur = (await dekke.locator('.vent').boundingBox())!
+      const flate = (await dekke.boundingBox())!
+      krev(figur.y >= flate.y && figur.y + figur.height <= flate.y + flate.height, 'figuren står utenfor uka')
+      await utsnitt(p, 'ua7-henter-uke-lyst')
+      await tema(admin, true)
+      await utsnitt(p, 'ua7-henter-uke-morkt')
+      await tema(admin, false)
+      slipp()
+      await innen(30_000, 'uka hentet', async () => (await dekke.and(admin.locator('[data-henter]')).count()) === 0)
+      krev((await dekke.locator('.ventedekke__lag').count()) === 0, 'figuren står etter hentingen')
+      return `innholdet ved ${Math.round(forTopp)} px før og under hentingen`
+    } finally {
+      slipp()
+      await admin.unroute(rute)
+    }
   })
 
   await avsluttVisSom(admin).catch(() => undefined)

@@ -21,6 +21,7 @@ import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
+import { Ventedekke } from '../../components/venting/Ventedekke'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import { useHusket } from '../husk'
@@ -77,7 +78,7 @@ export function Minplanside({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
           <Agendamodell fagmiljo={fagmiljo.id} plan={plan.plan} aktiviteter={data.aktiviteter} rom={rom} iDag={iDag} bareVakter={bareVakter} lag={lagUker}>
             {(uker, henter) =>
               uker.length ? (
-                <div className="minplan__uker" aria-busy={henter || undefined}>
+                <Ventedekke className="minplan__uker" henter={henter} tekst="Henter planen …">
                   {uker.map((u) => (
                     <section key={u.uke} className="minplan__uke" aria-labelledby={`minplan-uke-${u.uke}`}>
                       <h2 className="minplan__ukenavn" id={`minplan-uke-${u.uke}`}>
@@ -86,7 +87,7 @@ export function Minplanside({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
                       <Agenda dager={u.dager} iDag={iDag} onApneAktivitet={apne} />
                     </section>
                   ))}
-                </div>
+                </Ventedekke>
               ) : (
                 <p className="oppsummering__tom">
                   {bareVakter ? 'Ingen publiserte vakter' : 'Ingenting i planen din'} til og med {tilOgMed(rom)}.
