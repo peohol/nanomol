@@ -13,7 +13,8 @@
  * medarbeidere og kontoer.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays, weekdayIndex } from '@delt/personal/dates'
+import { arbeidsdager as arbeidsdagerFra } from './arbeidsdager'
 import type { FairnessRow } from '@delt/personal/allocation'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
@@ -110,11 +111,7 @@ async function bare(kvalifiserte: [string, string[]][]) {
 }
 
 /** `n` arbeidsdager (hverdager uten helligdag) fra og med `fra`, eller før `fra` med `bakover`. */
-function arbeidsdager(fra: string, n: number, bakover = false): string[] {
-  const ut: string[] = []
-  for (let d = fra; ut.length < n; d = addDays(d, bakover ? -1 : 1)) if (weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)) ut.push(d)
-  return bakover ? ut.reverse() : ut
-}
+const arbeidsdager = (fra: string, n: number, bakover = false) => arbeidsdagerFra(fra, 0, n, bakover ? -1 : 1)
 
 /** Vaktene i kladden etter forslaget, per medarbeider (navnet) og vakttype. */
 function vakter(s: Svar, statusId: string): Record<string, number> {

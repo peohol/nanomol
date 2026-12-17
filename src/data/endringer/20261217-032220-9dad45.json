@@ -1,0 +1,14 @@
+{
+  "id": "20261217-032220-9dad45",
+  "semver": "patch",
+  "opprettet": "2026-12-17T03:22:20Z",
+  "sammendrag": "Prøvene for personalkalenderen virker uansett dato",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Flere automatiske prøver av personalkalenderen kunne på enkelte datoer, rundt jul, påske og helligdagene i mai, legge to prøver i den samme uka og feile. Prøvene får nå alltid hver sine dager og uker, og alle bruker de samme datofunksjonene. Ingenting er endret i appen."
+  ]
+}

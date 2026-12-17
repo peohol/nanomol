@@ -31,6 +31,7 @@ import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { arbeidsdagFra } from './arbeidsdager'
 import type { CoverageChange } from '@delt/personal/commands'
 import type { RuleSet } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
@@ -93,12 +94,6 @@ const VIRKNING = 'select public.personal_virkningsgrunnlag($1)'
 const LAGRE = 'select public.personal_lagre_regler($1, $2, $3, $4)'
 const siste = async (person: string, f: string) => (await p.kall<{ siste: string | null }>(person, VIRKNING, [f])).siste
 const ENHET = { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }
-
-/** Den første arbeidsdagen fra og med `d`: ikke helg og ikke helligdag. */
-function arbeidsdagFra(d: string): string {
-  while (weekdayIndex(d) > 4 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
-  return d
-}
 
 /** Den n-te mandagen fra i dag som ikke er helligdag. */
 function mandag(n: number): string {

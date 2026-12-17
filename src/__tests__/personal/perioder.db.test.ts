@@ -12,14 +12,15 @@
  * egne uker. Bare syntetiske kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays, eachDay, weekdayIndex } from '@delt/personal/dates'
 import { validateRules } from '@delt/personal/commands'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { ARBEIDSDAGER_VED_OPPHOLD } from '@delt/personal/forlop'
 import { normaliserPerioder, PERIODEREGEL, type Periodecelle, type Periodeserie } from '@delt/personal/perioder'
-import type { Seriedel } from '@delt/personal/statusserier'
+import { SERIEHORISONT_DAGER, type Seriedel } from '@delt/personal/statusserier'
 import type { RuleSet } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { ukefordeler } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, migrasjon, nyOppsettversjon, settPublisertTil, type Oppforing, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -102,22 +103,28 @@ const oppsett = async () => (await grunnlag(p, 'arkitektB')).regelsett.at(-1) as
 /** Gir Sandkasse en ny versjon av oppsettet fra i dag med `endre` (rett i databasen, som en migrasjon). */
 const nyVersjon = (endre: (r: Record<string, unknown>) => Record<string, unknown>) => nyOppsettversjon(p, endre)
 
-/** En mandag minst `n` dager frem (eller tilbake) der de tre ukene fra den ikke har helligdager. */
-function mandag(n: number): string {
-  let d = addDays(iDag, n)
-  for (;;) {
-    while (weekdayIndex(d) !== 0) d = addDays(d, 1)
-    const uker = Array.from({ length: 21 }, (_, i) => addDays(d, i))
-    if (!uker.some((x) => holidaysForYear(Number(x.slice(0, 4))).has(x))) return d
-    d = addDays(d, 7)
-  }
+/**
+ * Ukene hver medarbeider får. Prøvene med den samme medarbeideren får uker som ikke overlapper; prøvene med ulike
+ * medarbeidere påvirker ikke hverandre (normaliseringen, seriene og forløpene er per medarbeider), så de får hver
+ * sin fordeler og skyves ikke lenger frem enn nødvendig.
+ */
+const ukene = new Map<string, ReturnType<typeof ukefordeler>>()
+const fordeler = (medarbeider: string) => {
+  if (!ukene.has(medarbeider)) ukene.set(medarbeider, ukefordeler(() => iDag, 3))
+  return ukene.get(medarbeider)!
 }
+/** En mandag minst `n` dager frem (eller før i dag) der de `antall` ukene er uten helligdager og ikke gitt til en annen prøve med medarbeideren. */
+const mandag = (medarbeider: string, n: number, antall?: number) => fordeler(medarbeider).mandag(n, antall)
+const alleDager = eachDay
+/** Holder av dagene `fra`–`til` hos medarbeideren (faste datoer, en serie som går videre), så ingen annen prøve får dem. */
+function holdAv(medarbeider: string, fra: string, til: string) {
+  const dager = alleDager(fra, til)
+  expect(fordeler(medarbeider).ledige(dager), `${fra}–${til}`).toBe(true)
+  fordeler(medarbeider).holdAv(dager)
+}
+/** Året seriene skrives for. */
+const horisont = () => addDays(iDag, SERIEHORISONT_DAGER)
 const hverdager = (man: string, uker = 1) => Array.from({ length: uker * 7 }, (_, i) => addDays(man, i)).filter((d) => weekdayIndex(d) < 5)
-const alleDager = (fra: string, til: string) => {
-  const ut: string[] = []
-  for (let d = fra; d <= til; d = addDays(d, 1)) ut.push(d)
-  return ut
-}
 const del = (fra: string, til: string | undefined, status: string, ekstra: Partial<Seriedel> = {}): Seriedel => ({
   fra,
   anker: fra,
@@ -256,7 +263,7 @@ describe('hjelperne', () => {
 describe('normaliseringen', () => {
   it('slår sammen like registreringer på rad over helgen til én periode med én gang, og skriver helgen inn', async () => {
     const jonas = id('Jonas Vik')
-    const man = mandag(14)
+    const man = mandag(jonas, 14)
     const dager = hverdager(man, 2)
     for (const d of dager) await sett(jonas, d, S_ID.vacation)
     const ensom = addDays(man, 16)
@@ -274,7 +281,7 @@ describe('normaliseringen', () => {
 
   it('gir hver dag sitt klokkeslett og sin merknad som egne deler i én periode', async () => {
     const emil = id('Emil Østby')
-    const man = mandag(14)
+    const man = mandag(emil, 14, 1)
     const [a, b, c, d, e] = hverdager(man)
     await sett(emil, a!, S_ID.away, { merknad: 'Kurs' })
     await sett(emil, b!, S_ID.away, { merknad: 'Kurs' })
@@ -298,7 +305,7 @@ describe('normaliseringen', () => {
     await nyVersjon(({ periodsBridgeDaysOff: _b, ...r }) => r)
     try {
       const alma = id('Alma Berg')
-      const man = mandag(28)
+      const man = mandag(alma, 28, 2)
       const dager = hverdager(man, 2)
       for (const d of dager) await sett(alma, d, S_ID.wishOff)
       expect((await medDeler(alma)).map((s) => [s.deler[0]!.fra, s.deler.at(-1)!.til])).toEqual([
@@ -312,7 +319,9 @@ describe('normaliseringen', () => {
 
   it('gjør en serie alle hverdager om til en periode over helgen, og lar gjentakelser og faste antall stå', async () => {
     const tobias = id('Tobias Lunde')
-    const man = mandag(42)
+    const man = mandag(tobias, 42)
+    // Den siste gjentakelsen går til og med dag 60.
+    holdAv(tobias, addDays(man, 21), addDays(man, 60))
     const fre = addDays(man, 11)
     const hverdag: Gjentakelse = { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'dato', dato: fre } }
     const ferie = await lagre(tobias, [{ fra: man, anker: man, status: S_ID.vacation, regel: hverdag }])
@@ -334,7 +343,7 @@ describe('normaliseringen', () => {
   it('slår sammen registreringer før i dag over helgene og skriver helgene inn, også når alt er forbi, som TypeScript', async () => {
     const noor = id('Noor Aasen')
     await medLenge(noor)
-    const man = mandag(-84)
+    const man = mandag(noor, -84, 2)
     const dager = hverdager(man, 2)
     expect(dager.at(-1)! < iDag).toBe(true)
     await direkte(noor, dager, S_ID.vacation)
@@ -350,7 +359,7 @@ describe('normaliseringen', () => {
   it('fyller dagene en periode mangler, og bare én gang', async () => {
     const sanna = id('Sanna Myhre')
     await medLenge(sanna)
-    const man = mandag(-56)
+    const man = mandag(sanna, -56, 2)
     const dager = hverdager(man, 2)
     await direkte(sanna, dager, S_ID.vacation)
     const fre = dager.at(-1)!
@@ -373,7 +382,7 @@ describe('normaliseringen', () => {
 
   it('slår to tilstøtende perioder sammen i den eldste, med unntakene, som TypeScript', async () => {
     const fredrik = id('Fredrik Solvik')
-    const man = mandag(100)
+    const man = mandag(fredrik, 100, 1)
     const forste = await lagre(fredrik, [del(man, addDays(man, 2), S_ID.vacation, { merknad: 'Sommer' })])
     // Den andre perioden lagres rett i databasen, uten normaliseringen, med et unntak.
     await direkte(fredrik, [addDays(man, 3), addDays(man, 5)], S_ID.vacation, { merknad: 'Sommer' })
@@ -405,7 +414,7 @@ describe('normaliseringen', () => {
 
   it('lar en låst dag bryte lagringen, og rører ikke en serie med en låst dag', async () => {
     const ingrid = id('Ingrid Falk')
-    const man = mandag(100)
+    const man = mandag(ingrid, 100, 1)
     await direkte(ingrid, [man, addDays(man, 1)], S_ID.vacation)
     await direkte(ingrid, [addDays(man, 2)], S_ID.vacation, { laast: true })
     await direkte(ingrid, [addDays(man, 3), addDays(man, 4)], S_ID.vacation)
@@ -421,15 +430,17 @@ describe('normaliseringen', () => {
 
 describe('serier uten slutt', () => {
   const hverdagerUtenSlutt: Gjentakelse = { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'aldri' } }
-  const ukeserie = async (navn: string, uker: number, status: string) => {
+  const ukeserie = async (navn: string, n: number, status: string) => {
     const m = id(navn)
-    const man = mandag(uker)
+    const man = mandag(m, n)
     const deler: Seriedel[] = [{ fra: man, anker: man, status, regel: hverdagerUtenSlutt }]
     const s = await lagre(m, deler)
     expect((await alleSerier(m)).find((x) => x.id === s.id)!.deler).toEqual(deler)
     // Helgene skrives ikke inn.
     expect([...(await rader(m, man, addDays(man, 20))).keys()].sort()).toEqual(hverdager(man, 3))
     expect(await normaliser(m)).toBe(0)
+    // Serien er skrevet ut året.
+    holdAv(m, addDays(man, 21), horisont())
   }
 
   it('lar en gjentakelse alle arbeidsdager uten slutt stå der statusen ikke kan gjelde på ubestemt tid', async () => {
@@ -442,13 +453,14 @@ describe('serier uten slutt', () => {
 
   it('forlenger en periode på ubestemt tid bare bakover, og tar inn en enkeltdag etter det som er skrevet uten å avslutte den, som TypeScript', async () => {
     const ingrid = id('Ingrid Falk')
-    const man = mandag(280)
+    const man = mandag(ingrid, 280, 1)
     const start = addDays(man, 2)
     const s = await lagre(ingrid, [del(start, undefined, S_ID.away)])
     const skrevet = (
       await p.somServer((tx) => tx.query<{ d: string }>('select materialisert_til::text as d from personal.statusserier where id = $1', [s.id]))
     ).rows[0]!.d
     const etter = addDays(skrevet, 1)
+    holdAv(ingrid, addDays(man, 7), etter)
     await direkte(ingrid, [man, addDays(man, 1), etter], S_ID.away)
     const n = await sammeSomTypeScript(ingrid, man, etter)
     expect(n.perioder.map((x) => [x.serie, x.fra, x.til, x.deler])).toEqual([[s.id, man, undefined, [del(man, undefined, S_ID.away)]]])
@@ -460,7 +472,7 @@ describe('serier uten slutt', () => {
 describe('unntakene og endringene i en periode', () => {
   it('fyller aldri inn et slettet unntak eller en annen status, men tar inn den samme statusen', async () => {
     const henrik = id('Henrik Dahl')
-    const man = mandag(120)
+    const man = mandag(henrik, 120, 1)
     const s = await lagre(henrik, [del(man, addDays(man, 4), S_ID.vacation)])
     // Slettet: perioden går over dagen, som står tom.
     await endre(henrik, addDays(man, 1), null)
@@ -484,7 +496,7 @@ describe('unntakene og endringene i en periode', () => {
 
   it('gir en dag med ny merknad sin egen del, og svarer med cellene normaliseringen endret', async () => {
     const live = id('Live Rønning')
-    const man = mandag(140)
+    const man = mandag(live, 140, 1)
     const s = await lagre(live, [del(man, addDays(man, 4), S_ID.vacation, { merknad: 'Prosjekt' })])
     const onsdag = addDays(man, 2)
     const svar = await endre(live, onsdag, S_ID.vacation, { merknad: 'Undervisning' })
@@ -506,7 +518,7 @@ describe('unntakene og endringene i en periode', () => {
 
   it('løser opp en periode som er blitt én dag, og en uten registreringer igjen', async () => {
     const maja = id('Maja Holte')
-    const man = mandag(160)
+    const man = mandag(maja, 160, 2)
     const s = await lagre(maja, [del(man, addDays(man, 1), S_ID.wishOff)])
     await endre(maja, addDays(man, 1), null)
     expect((await alleSerier(maja)).find((x) => x.id === s.id)!.deler).toEqual([])
@@ -523,7 +535,7 @@ describe('unntakene og endringene i en periode', () => {
 
   it('tar inn den samme statusen med dagens egen merknad når en periode lagres over den, og avviser ulike klokkeslett og merknader', async () => {
     const ida = id('Alma Berg')
-    const man = mandag(180)
+    const man = mandag(ida, 180, 1)
     await sett(ida, addDays(man, 2), S_ID.vacation, { merknad: 'Hytta' })
     await sett(ida, addDays(man, 3), S_ID.vacation, { tid: { start: 600, end: 720 } })
     const konflikter = async (deler: Seriedel[]) => {
@@ -558,7 +570,7 @@ describe('unntakene og endringene i en periode', () => {
 describe('Opplæring over helgen (#849)', () => {
   it('blir én periode der helgen hoppes over (Opplæring gjelder arbeidsdager), og ett forløp over helgen', async () => {
     const henrik = id('Henrik Dahl')
-    const man = mandag(56)
+    const man = mandag(henrik, 56, 2)
     const dager = hverdager(man, 2)
     for (const d of dager) await sett(henrik, d, S_ID.training)
     const [s] = (await medDeler(henrik)).filter((x) => x.deler[0]!.status === S_ID.training)
@@ -576,15 +588,16 @@ describe('Opplæring over helgen (#849)', () => {
 describe('forløpene', () => {
   it('gir hele forløpet rundt tidsrommet, og «inntil videre» for en periode uten slutt', async () => {
     const ida = id('Ida Strand')
-    const man = mandag(56)
+    const man = mandag(ida, 56, 1)
     const s = await lagre(ida, [{ fra: man, anker: man, status: S_ID.away, regel: PERIODEREGEL }])
+    holdAv(ida, addDays(man, 7), horisont())
     const midt = addDays(man, 10)
     const f = await forlop(ida, midt, midt)
     expect(f).toHaveLength(1)
     expect(f[0]).toMatchObject({ status: S_ID.away, fra: man, apen: true, serie: s.id })
     // Enkeltregistreringer på rad av en status som ikke kan gjentas, er også et forløp, uten serie.
     const jonas = id('Jonas Vik')
-    const tirs = addDays(mandag(70), 1)
+    const tirs = addDays(mandag(jonas, 70, 1), 1)
     for (const d of [tirs, addDays(tirs, 1), addDays(tirs, 2)]) await sett(jonas, d, S_ID.duty1)
     expect(await forlop(jonas, addDays(tirs, 1), addDays(tirs, 1))).toEqual([{ medarbeider: jonas, status: S_ID.duty1, fra: tirs, til: addDays(tirs, 2) }])
   })
@@ -593,6 +606,7 @@ describe('forløpene', () => {
     const maja = id('Maja Holte')
     const start = addDays(iDag, 300)
     const slutt = addDays(iDag, 420)
+    holdAv(maja, start, slutt)
     const s = await lagre(maja, [{ fra: start, anker: start, til: slutt, status: S_ID.vacation, regel: PERIODEREGEL }])
     expect(await forlop(maja, addDays(start, 5), addDays(start, 5))).toEqual([{ medarbeider: maja, status: S_ID.vacation, fra: start, til: slutt, serie: s.id }])
   })
@@ -601,7 +615,7 @@ describe('forløpene', () => {
 describe('«Fjern unntak»', () => {
   it('tar en dato som ble valgt bort ved lagringen, inn i perioden igjen når den får periodens status', async () => {
     const live = id('Live Rønning')
-    const man = mandag(84)
+    const man = mandag(live, 84, 1)
     const onsdag = addDays(man, 2)
     await sett(live, onsdag, S_ID.homeOffice)
     const s = await lagre(live, [del(man, addDays(man, 4), S_ID.vacation)], [onsdag])
@@ -638,7 +652,7 @@ describe('sammenslåingen over fridager (#951)', () => {
       [1, 2, 0, 3],
     ].entries()) {
       const m = folk[i]!
-      const man = mandag(-189 + 21 * i)
+      const man = mandag(m, -189 + 21 * i, 2)
       // Torsdag, fredag, mandag og tirsdag: hver registrering for seg, i rekkefølgen.
       const datoer = [addDays(man, 3), addDays(man, 4), addDays(man, 7), addDays(man, 8)]
       for (const [n, j] of rekkefolge.entries()) {
@@ -657,7 +671,7 @@ describe('sammenslåingen over fridager (#951)', () => {
 
   it('lar fredag og mandag være to enkeltdager, og torsdag–fredag og mandag en periode og en enkeltdag, også i forløpene', async () => {
     const m = id('Henrik Dahl')
-    const man = mandag(-252)
+    const man = mandag(m, -252, 2)
     const [tor, fre, nesteMan] = [addDays(man, 3), addDays(man, 4), addDays(man, 7)]
     await sett(m, fre, H)
     await sett(m, nesteMan, H)
@@ -686,7 +700,7 @@ describe('sammenslåingen over fridager (#951)', () => {
 
   it('normaliserer historikk som TypeScript: bare oppholdene med to arbeidsdager på hver side', async () => {
     const m = id('Live Rønning')
-    const man = mandag(-294)
+    const man = mandag(m, -294)
     // Uke 1 torsdag–fredag, uke 2 mandag og torsdag–fredag, uke 3 mandag–tirsdag.
     const datoer = [3, 4, 7, 10, 11, 14, 15].map((n) => addDays(man, n))
     await direkte(m, datoer, H)
@@ -702,6 +716,7 @@ describe('sammenslåingen over fridager (#951)', () => {
     const m = id('Live Rønning')
     // Onsdag–torsdag, 1. mai og mandag–tirsdag: én periode over helligdagen og helgen.
     const datoer = ['2026-04-29', '2026-04-30', '2026-05-01', '2026-05-04', '2026-05-05']
+    holdAv(m, datoer[0]!, datoer.at(-1)!)
     await direkte(m, datoer, H)
     const n = await sammeSomTypeScript(m, datoer[0]!, datoer.at(-1)!)
     expect(n.perioder.map((x) => [x.fra, x.til])).toEqual([[datoer[0], datoer.at(-1)]])
@@ -710,8 +725,10 @@ describe('sammenslåingen over fridager (#951)', () => {
   it('avgjør fredag/mandag-par som ikke slås sammen, med få oppslag (ytelsen, kontrollfunn i PR #952)', async () => {
     // Hjemmekontor fredag og mandag i 52 uker: hvert par avgjøres ved den første dagen uten statusen.
     const m = id('Henrik Dahl')
-    const start = mandag(420)
+    // Mandagen minst 420 dager frem, etter året seriene skrives for; et helt år holdes av.
+    const start = addDays(iDag, 420 + ((7 - weekdayIndex(addDays(iDag, 420))) % 7))
     const fredager = Array.from({ length: 52 }, (_, i) => addDays(start, 4 + 7 * i))
+    holdAv(m, start, addDays(fredager.at(-1)!, 3))
     // Bare disse dagene (prøvene over kan ha skrevet serier fram i tid).
     await p.somServer((tx) => tx.query('delete from personal.oppforinger where medarbeider_id = $1 and dato >= $2', [m, start]))
     await direkte(m, fredager.flatMap((f) => [f, addDays(f, 3)]), H)
@@ -729,7 +746,7 @@ describe('sammenslåingen over fridager (#951)', () => {
 
   it('lar en lagret periode fredag–mandag stå som én periode, og bryter ingen eksisterende periode opp', async () => {
     const m = id('Alma Berg')
-    const man = mandag(300)
+    const man = mandag(m, 210, 2)
     const [fre, nesteMan] = [addDays(man, 4), addDays(man, 7)]
     const s = await lagre(m, [del(fre, nesteMan, H)])
     expect(await iSerien(m, s.id, man, addDays(man, 13))).toEqual(alleDager(fre, nesteMan))

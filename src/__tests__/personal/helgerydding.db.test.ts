@@ -11,10 +11,12 @@
  * syntetiske medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays, eachDay } from '@delt/personal/dates'
+import { SERIEHORISONT_DAGER } from '@delt/personal/statusserier'
 import { PERIODEREGEL } from '@delt/personal/perioder'
 import type { Seriedel } from '@delt/personal/statusserier'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { ukefordeler } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, migrasjon, nyOppsettversjon, settPublisertTil, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -29,20 +31,9 @@ const rydd = () => p.somServer((tx) => tx.exec(BLOKK))
 const del = (fra: string, til: string | undefined, status = H): Seriedel => ({ fra, anker: fra, ...(til ? { til } : {}), status, regel: PERIODEREGEL })
 const lagre = async (medarbeider: string, deler: Seriedel[]) =>
   (await p.kall<{ serie: { id: string } }>('adminB', 'select public.personal_lagre_statusserie($1, $2, $3, null, null)', [p.S, medarbeider, JSON.stringify(deler)])).serie.id
-const alleDager = (fra: string, til: string) => {
-  const ut: string[] = []
-  for (let d = fra; d <= til; d = addDays(d, 1)) ut.push(d)
-  return ut
-}
-/** En mandag minst `n` dager frem der de fire ukene fra den ikke har helligdager. */
-function mandag(n: number): string {
-  let d = addDays(iDag, n)
-  for (;;) {
-    while (weekdayIndex(d) !== 0) d = addDays(d, 1)
-    if (!alleDager(d, addDays(d, 27)).some((x) => holidaysForYear(Number(x.slice(0, 4))).has(x))) return d
-    d = addDays(d, 7)
-  }
-}
+const alleDager = eachDay
+/** Ukene prøvene får, tre uker uten helligdager om ikke annet er sagt: `rydd` gjelder alle medarbeiderne, så ingen uker overlapper. */
+const ukene = ukefordeler(() => iDag, 3)
 
 /** Medarbeiderens registreringer (dato → serie) og periodene med deler (serie → delene), rett fra databasen. */
 async function kalenderen(medarbeider: string) {
@@ -85,7 +76,8 @@ afterAll(async () => {
 
 describe('helgene etter regelen (#953)', () => {
   it('fjerner helgene uten to like dager på hver side, deler periodene der, og lar resten stå', async () => {
-    const man = mandag(28)
+    // Tilfellene går til og med fredag i den tredje uka.
+    const man = ukene.mandag(28)
     const d = (n: number) => addDays(man, n)
     const tilfeller = [
       // Fredag–mandag: to enkeltdager.
@@ -116,8 +108,11 @@ describe('helgene etter regelen (#953)', () => {
 
   it('avbryter uten å endre noe når en periode uten slutt ville miste en helg', async () => {
     const m = id('Alma Berg')
-    const fre = addDays(mandag(140), 4)
+    const man = ukene.mandag(140, 1)
+    const fre = addDays(man, 4)
     await lagre(m, [del(fre, undefined)])
+    // Perioden er skrevet ut året: ingen annen prøve får de dagene.
+    ukene.holdAv(alleDager(addDays(man, 7), addDays(iDag, SERIEHORISONT_DAGER)))
     const for_ = await kalenderen(m)
     await expect(rydd()).rejects.toThrow(/uten slutt/)
     expect(await kalenderen(m)).toEqual(for_)

@@ -14,7 +14,8 @@
  * syntetiske kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays } from '@delt/personal/dates'
+import { arbeidsdag as arbeidsdagEtter, arbeidsdager } from './arbeidsdager'
 import { antallUdekket, medRevisjon, publiseringsplan, TILBAKETREKKING_ENDRET } from '@delt/personal/kladd'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
@@ -123,11 +124,7 @@ async function publiserKladden(): Promise<Kladdjson> {
 const sortert = (rader: unknown[][]) => rader.map((r) => JSON.stringify(r)).sort()
 
 /** Den første hverdagen uten helligdag minst `n` dager frem (eller tilbake). */
-function arbeidsdag(n: number, retning = 1): string {
-  let d = addDays(iDag, n)
-  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, retning)
-  return d
-}
+const arbeidsdag = (n: number, retning: 1 | -1 = 1) => arbeidsdagEtter(iDag, n, retning)
 
 beforeAll(async () => {
   p = await byggPersonaldatabase()
@@ -137,7 +134,7 @@ beforeAll(async () => {
   iDag = g.i_dag
   for (const m of g.medarbeidere) ider.set(m.navn, m.id)
   await p.kall('vanligB', 'select public.personal_vis_som($1, null, $2)', [p.S, id('Alma Berg')])
-  for (let d = arbeidsdag(7); dag.length < 10; d = arbeidsdag(Math.round((Date.parse(d) - Date.parse(iDag)) / 864e5) + 1)) dag.push(d)
+  dag.push(...arbeidsdager(iDag, 7, 10))
 }, 120_000)
 
 afterAll(async () => {

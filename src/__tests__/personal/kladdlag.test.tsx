@@ -32,7 +32,8 @@ import { StrictMode, useEffect, type ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { setExemption, setStatus } from '@delt/personal/commands'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays } from '@delt/personal/dates'
+import { arbeidsdag as arbeidsdagEtter, arbeidsdager } from './arbeidsdager'
 import { setEntryLocked } from '@delt/personal/allocation/proposal'
 import type { PlannerState } from '@delt/personal/types'
 import type { Person } from '../hjelp/persongalleri'
@@ -110,11 +111,8 @@ const hentGrunnlag = vi.fn(async () => true)
 const V1 = S_ID.duty1
 const V2 = S_ID.duty2
 
-function arbeidsdag(n: number): string {
-  let d = addDays(iDag, n)
-  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
-  return d
-}
+/** Den første hverdagen uten helligdag minst `n` dager frem. */
+const arbeidsdag = (n: number) => arbeidsdagEtter(iDag, n)
 
 beforeAll(async () => {
   globalThis.ResizeObserver ??= class {
@@ -150,7 +148,7 @@ beforeAll(async () => {
   iDag = g.i_dag
   for (const m of g.medarbeidere) ider.set(m.navn, m.id)
   await p.kall('vanligB', 'select public.personal_vis_som($1, null, $2)', [p.S, id('Alma Berg')])
-  for (let d = arbeidsdag(7); dag.length < 10; d = arbeidsdag(Math.round((Date.parse(d) - Date.parse(iDag)) / 864e5) + 1)) dag.push(d)
+  dag.push(...arbeidsdager(iDag, 7, 10))
 }, 120_000)
 
 afterAll(async () => {
