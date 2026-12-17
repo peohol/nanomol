@@ -33,6 +33,9 @@ export const STATUS_IDS = {
   meeting: 'mote',
   meetingDuty2: 'mote-vakt2',
   meetingDuty: 'mote-vakt',
+  // Undervisning med vaktvalget (#1028) i fagmiljøer med flere statuser samme dag (`withTeachingDutyChoice`).
+  teachingDuty2: 'undervisning-vakt2',
+  teachingDuty: 'undervisning-vakt',
 } as const;
 
 export const GROUP_IDS = {
@@ -259,6 +262,31 @@ export const PILOT_REPEATABLE: readonly string[] = [S.meeting, S.teaching];
 
 /** Den visuelle prioriteten: hvilken status som vises først når plassen er begrenset. */
 export const PILOT_DISPLAY_PRIORITY: readonly string[] = [S.duty1, S.duty2, S.referent, S.vacation, S.away, S.timeOff, S.wishOff, S.training, S.homeOffice, S.research, S.teaching, S.meeting];
+
+/** Beskrivelsen av Undervisning med vaktvalget, som Møte (#1028, §6.5). */
+export const TEACHING_DESCRIPTION = 'Undervisning i løpet av dagen. Svaret på «Kan du ha vakt denne dagen?» avgjør om den automatiske fordelingen kan gi vakt.';
+
+/**
+ * Undervisning med «Kan du ha vakt denne dagen?» (#1028, personal.md §6.5): som Møte (#878) blir Undervisning svaret
+ * «Nei», med variantene «Bare vakt 2» og «Ja» sist i katalogen. Uten Undervisning, Vakt 1 eller Vakt 2, eller når
+ * Undervisning alt har vaktvalg, er regelsettet uendret. Databasen gjør det samme
+ * (`*_personal_pilot_flere_statuser.sql`; en test holder dem like).
+ */
+export function withTeachingDutyChoice<T extends Pick<RuleSet, 'statuses'>>(rules: T): T {
+  const has = (id: string) => rules.statuses.some((s) => s.id === id);
+  const teaching = rules.statuses.find((s) => s.id === S.teaching);
+  if (!teaching || teaching.acceptsDuties || !has(S.duty1) || !has(S.duty2) || rules.statuses.some((s) => s.variantOf === S.teaching)) return rules;
+  const base: StatusDefinition = { ...teaching, acceptsDuties: [], ...(teaching.description ? {} : { description: TEACHING_DESCRIPTION }) };
+  const [, ...variants] = withVariants(base, { id: S.teachingDuty2, acceptsDuties: [S.duty2] }, { id: S.teachingDuty, acceptsDuties: [S.duty1, S.duty2] });
+  return { ...rules, statuses: [...rules.statuses.map((s) => (s.id === S.teaching ? base : s)), ...variants] };
+}
+
+/**
+ * Flere statuser samme dag slik OUS Klinisk farmakologi har dem (#1028): Undervisning med vaktvalget og
+ * kombinasjonene, gjentakelsene og den visuelle prioriteten. Det migrasjonen `*_personal_pilot_flere_statuser.sql`
+ * gir piloten og Sandkasse.
+ */
+export const withMultipleStatuses = <T extends Pick<RuleSet, 'statuses' | 'displayPriority'>>(rules: T): T => withCombinations(withTeachingDutyChoice(rules));
 
 /**
  * Regelsettet med kombinasjonene for OUS Klinisk farmakologi. Bare statusene

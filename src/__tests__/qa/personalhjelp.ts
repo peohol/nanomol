@@ -123,8 +123,10 @@ export function sikreSandkasse(s: Status, admin: string) {
      commit;`,
   )
   kjorMigrasjon(s, 'personal_utproving')
-  // Møte med vaktvalget (#878) legges bare til fagmiljøer som fantes da migrasjonen ble kjørt.
-  kjorMigrasjon(s, 'personal_mote_vaktvalg')
+  // Møte med vaktvalget (#878) legges bare til fagmiljøer som fantes da migrasjonen ble kjørt. Bare blokken som
+  // legger til statusene: hele migrasjonen ville erstattet senere utgaver av funksjonene den lager (som
+  // `personal.oppsettformfeil` fra #1026 og #1028) med sine egne.
+  kjorMigrasjonsblokk(s, 'personal_mote_vaktvalg', 'mote')
   return id
 }
 

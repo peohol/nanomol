@@ -229,7 +229,10 @@ helgefilteret).
   bare viser til andre hovedstatuser som finnes, at to statuser som bemannes,
   ikke kombineres og ikke står flere ganger, at et vaktvalg bare godtar vakter
   statusen kan kombineres med, og at en variant av vaktvalget har
-  hovedstatusens kombinasjoner. Ingen oppsett har dem ennå.
+  hovedstatusens kombinasjoner. OUS Klinisk farmakologi og Sandkasse har dem
+  fra `20261217235000_personal_pilot_flere_statuser.sql` (`withMultipleStatuses`
+  i `catalog.ts`), som også gir Undervisning vaktvalget (`undervisning-vakt2`,
+  `undervisning-vakt`).
 
 `public.personal_lagre_oppsett(fagmiljø, {enhet, regler}, forventet_versjon)`
 krever `editRules`. Har noen lagret imens, avvises den med `PT409`. En status

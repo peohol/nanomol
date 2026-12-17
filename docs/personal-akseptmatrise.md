@@ -28,6 +28,7 @@ Alle eksempler bruker syntetiske medarbeidere.
 | A-STA-10 | Ønske om fri regnes som fravær i planleggingen, men vises annerledes enn registrert ferie/annet fravær. | §7.2, B17 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
 | A-STA-11 | Utgåtte statuser kan ikke velges, men gamle registreringer står og er gyldige. | v0.9 | Prototypens valg | Direkte; navn, ikon og farge fra oppsettet som gjaldt dagen i alle visninger og i boblen | u: singleStatusMigration |
 | A-STA-12 | **Borte registreres uten grunn.** | §3.2, §7.2 | Vedtatt | Direkte | u: privacy |
+| A-STA-13 | **Flere statuser per dag** i OUS Klinisk farmakologi og Sandkasse: bare kombinasjonene i statuskatalogen, Møte og Undervisning kan gjentas, ledig for en vakt bare når alle statusene godtar den, Referent automatisk bare uten status, vaktfritak telles én gang. Hver status redigeres for seg. | §6.5, #1028 | Vedtatt 17.12.2026 | Direkte: kombinasjonene i katalogen + kontrollen i databasen | u: kombinasjoner, vaktvalg, own, commands, move · db: flerestatuser, personalpilotflerestatuser |
 
 ### KAL – Kalendervisninger og navigasjon
 
