@@ -71,8 +71,10 @@ appen som gjøres klar til en ny versjon (`Redigeringslinje`, `Historikkvindu`,
   hopper når indikatoren kommer. `storrelse="tekst"` legger den på linje.
 - **`Ventedekke`** (`Ventedekke.tsx`): rundt innhold som hentes på nytt
   (#1018). Innholdet får `aria-busy` (sant eller usant), forklaringen står i
-  et eget statusområde utenfor, og figuren holdes innenfor vinduet når
-  innholdet er høyere enn det. Ingen egen nedtoning i CSS ved siden av.
+  et eget statusområde utenfor, og figuren står midt i den delen av
+  innholdet brukeren ser, fri for toppmenyen og dokken, også når innholdet
+  er høyere enn vinduet. Ingen egen nedtoning i CSS ved siden av.
+  Nettleserkontrollen: `src/__tests__/qa/ventedekkenettleser.ts`.
 - **`Ventelag`** (`Ventelag.tsx`): står én gang ytterst i appen (`main.tsx`).
   Brukes gjennom `venterPa`, `useVentelag` eller, i sjeldne tilfeller,
   `sperrAppen` (`ventelag.ts`), som gir tilbake `slipp` og `endreTekst`.

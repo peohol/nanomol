@@ -41,10 +41,10 @@ export function Ventedekke({
       {henter && indikator && (
         <div className="ventedekke__lag" role="status">
           {synlig && (
-            <>
+            <div className="ventedekke__flate">
               <Venteindikator />
               <span className="kun-skjermleser">{tekst}</span>
-            </>
+            </div>
           )}
         </div>
       )}

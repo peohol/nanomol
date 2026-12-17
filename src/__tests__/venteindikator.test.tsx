@@ -337,7 +337,7 @@ describe('Ventedekke', () => {
     act(() => vi.advanceTimersByTime(VENT_FORSINKELSE_MS - 1))
     expect(container.querySelector('.vent')).toBeNull()
     act(() => vi.advanceTimersByTime(1))
-    expect(container.querySelector('.ventedekke__lag > .vent')).not.toBeNull()
+    expect(container.querySelector('.ventedekke__flate > .vent')).not.toBeNull()
     expect(container.querySelector('.ventedekke')!.hasAttribute('data-synlig')).toBe(true)
     rerender(dekke(false))
     expect(container.querySelector('.vent')).toBeNull()

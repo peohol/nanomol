@@ -194,9 +194,13 @@
 /* --- Innhold som hentes på nytt ------------------------------------------ */
 
 /* Det som står, er det forrige (`Ventedekke.tsx`): nedtonet med en gang, og
-   figuren over det etter 300 ms. Figuren holdes innenfor vinduet når
-   innholdet er høyere enn det, og innholdet får plass til den når det er
-   lavere. Trykk går gjennom laget til innholdet. */
+   figuren over det etter 300 ms. Trykk går gjennom laget til innholdet.
+
+   Figuren står midt i den synlige delen av innholdet, fri for toppmenyen og
+   dokken: laget har en klistret flate som er like høy som vinduet minus
+   toppmenyen og dokken, men aldri høyere enn innholdet. Er innholdet lavere
+   enn vinduet, står figuren midt i det; er det høyere, følger flaten vinduet
+   og figuren står midt i det brukeren ser. Lave flater får plass til den. */
 .ventedekke {
   position: relative;
   min-inline-size: 0;
@@ -215,22 +219,31 @@
 }
 
 .ventedekke__lag {
+  --ventedekke-topp: calc(var(--toppmeny-offset) + var(--rom-3));
+  --ventedekke-bunn: var(--rom-3);
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   pointer-events: none;
 }
 
-.ventedekke__lag > .vent {
+:root[data-dokk] .ventedekke__lag {
+  --ventedekke-bunn: calc(var(--dokk-offset) + var(--rom-3));
+}
+
+.ventedekke__flate {
   position: sticky;
-  inset-block-start: calc(var(--toppmeny-offset) + var(--rom-3));
-  inset-block-end: var(--rom-6);
+  inset-block-start: var(--ventedekke-topp);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: min(100%, calc(100dvh - var(--ventedekke-topp) - var(--ventedekke-bunn)));
+}
+
+.ventedekke__flate > .vent {
   animation: vent-frem var(--fart-rask) linear both;
 }
 
-:root[data-bevegelse='redusert'] .ventedekke__lag > .vent {
+:root[data-bevegelse='redusert'] .ventedekke__flate > .vent {
   animation: none;
 }
 
