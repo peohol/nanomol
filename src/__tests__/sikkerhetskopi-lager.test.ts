@@ -274,6 +274,18 @@ describe('lageret med lås og versjoner', () => {
     expect(ventetid(1, '3600')).toBe(GJENTAK.lengstVentMs)
   })
 
+  it('regner en signatur lagret to ganger (etter et nytt forsøk) som én kopi', async () => {
+    const a = await lagKopi('2026-11-29T02:15:00.000Z', ['1', '2', '3'])
+    const b = await lagKopi('2026-11-30T02:15:00.000Z', ['1', '2', '4'])
+    const sig = lager.versjoner.find((v) => v.navn === signaturnavn(b.navn))!
+    lager.naa = new Date('2026-11-30T02:15:05.000Z')
+    await s3.leggInn(signaturnavn(b.navn), await fil('dobbel.sig', sig.data), lasTil(lager.naa))
+    const innhold = await lesLageret(s3, jobben.offentlig)
+    expect(innhold.kopier.map((k) => k.signatur.fil)).toEqual([b.navn, a.navn])
+    expect(innhold.kopier[0]!.sigVersjon.versjon).toBe(sig.versjon)
+    expect(innhold.ugyldige).toEqual([])
+  })
+
   it('stopper når lageret avviser lesingen, i stedet for å tro at kopiene er borte', async () => {
     await lagKopi('2026-11-30T02:15:00.000Z', ['1'])
     expect((await lesLageret(s3, jobben.offentlig)).kopier).toHaveLength(1)

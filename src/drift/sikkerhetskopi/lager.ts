@@ -87,8 +87,12 @@ export async function lesLageret(s3: S3, offentligPem: string): Promise<Lagerinn
   chmodSync(mappe, 0o700)
   const kopier: LagretKopi[] = []
   const ugyldige: Versjon[] = []
+  // En signatur lagret to ganger (lageret svarte 500 etter å ha lagret den, og jobben prøvde igjen,
+  // `GJENTAK` i s3.ts) er én kopi: den eldste gyldige versjonen gjelder, den andre hentes ikke og ryddes.
+  const lest = new Set<string>()
   try {
     for (const v of versjoner.filter((x) => !x.slettemerke && x.navn.startsWith(PREFIKS.kopier) && x.navn.endsWith('.sig'))) {
+      if (lest.has(v.navn)) continue
       if (v.bytes > 1024 * 1024) {
         ugyldige.push(v)
         continue
@@ -101,6 +105,7 @@ export async function lesLageret(s3: S3, offentligPem: string): Promise<Lagerinn
         if (signaturnavn(s.fil) !== v.navn || s.versjon !== 2) throw new Stopp('gjelder en annen fil')
         const { filer, mangler } = finnFiler(versjoner, s)
         kopier.push({ signatur: s, sigVersjon: v, filer: mangler.length ? [] : filer, hel: !mangler.length, mangler })
+        lest.add(v.navn)
       } catch {
         ugyldige.push(v)
       }

@@ -1,0 +1,14 @@
+{
+  "id": "20261217-070249-f7a0f9",
+  "semver": "patch",
+  "opprettet": "2026-12-17T07:02:49Z",
+  "sammendrag": "Sikkerhetskopien: en signatur lagret to ganger regnes som én kopi",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Lagrer Backblaze en fil selv om det svarer med en feil, og jobben sender den på nytt, regnes kopien bare én gang i trafikksnittet."
+  ]
+}
