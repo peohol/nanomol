@@ -35,6 +35,8 @@ export class FalskS3 {
   readonly kall: Record<string, number> = {}
   /** Som en konto uten betalingskort over døgnets grense: lesing (GET og HEAD) avvises. */
   kallgrense = false
+  /** De neste `igjen` forespørslene får dette svaret, som når Backblaze er midlertidig utilgjengelig. */
+  forbigaende = { igjen: 0, status: 500, kode: 'InternalError', retryAfter: undefined as string | undefined }
   private server?: Server
   endepunkt = ''
 
@@ -50,7 +52,9 @@ export class FalskS3 {
       const biter: Buffer[] = []
       req.on('data', (d: Buffer) => biter.push(d))
       req.on('end', () => {
-        const svar = this.handter(req, Buffer.concat(biter))
+        const svar = this.forbigaende.igjen > 0
+          ? (this.forbigaende.igjen--, { ...this.feil(this.forbigaende.status, this.forbigaende.kode), hoder: this.forbigaende.retryAfter ? { 'retry-after': this.forbigaende.retryAfter } : undefined })
+          : this.handter(req, Buffer.concat(biter))
         res.writeHead(svar.status, svar.hoder ?? {})
         res.end(svar.kropp ?? '')
       })

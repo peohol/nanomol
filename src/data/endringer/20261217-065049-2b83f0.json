@@ -1,0 +1,14 @@
+{
+  "id": "20261217-065049-2b83f0",
+  "semver": "patch",
+  "opprettet": "2026-12-17T06:50:49Z",
+  "sammendrag": "Sikkerhetskopien prøver igjen når kopilageret er midlertidig utilgjengelig",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Svarer Backblaze med en forbigående feil eller ikke i det hele tatt, prøver den nattlige kopien samme kall igjen opptil fire ganger med en kort pause, i stedet for å stoppe."
+  ]
+}

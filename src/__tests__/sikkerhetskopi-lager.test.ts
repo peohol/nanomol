@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { Kallgrense, klasse, S3, signerForesporsel, TOM_SHA256 } from '../drift/sikkerhetskopi/s3'
+import { GJENTAK, Kallgrense, klasse, S3, S3Feil, signerForesporsel, TOM_SHA256, ventetid } from '../drift/sikkerhetskopi/s3'
 import {
   bekreftKopi,
   delnavn,
@@ -86,6 +86,7 @@ describe('lageret med lås og versjoner', () => {
   })
   beforeEach(() => {
     lager.kallgrense = false
+    lager.forbigaende = { igjen: 0, status: 500, kode: 'InternalError', retryAfter: undefined }
     lager.versjoner.length = 0
     lager.naa = new Date('2026-12-01T02:15:00Z')
     lager.sidestorrelse = 1000
@@ -226,6 +227,51 @@ describe('lageret med lås og versjoner', () => {
       C: ser(['GET versions']),
     })
     expect(talt.kall.B).toBeGreaterThan(0)
+  })
+
+  it('prøver igjen etter en pause når lageret er midlertidig utilgjengelig, og gir opp etter fire forsøk', async () => {
+    const pauser: number[] = []
+    const talt = new S3({ ...lager.oppsett(), naa: () => lager.naa, vent: async (ms) => void pauser.push(ms) })
+    const f = await fil('gjentak', 'innhold som må fram')
+    // To 500 InternalError (som 17.12.2026), så går opplastingen gjennom: fila strømmes på nytt hver gang.
+    lager.forbigaende = { igjen: 2, status: 500, kode: 'InternalError', retryAfter: undefined }
+    const versjon = await talt.leggInn('gjentak', f, lasTil(lager.naa))
+    expect(lager.versjoner.filter((v) => v.navn === 'gjentak').map((v) => v.versjon)).toEqual([versjon])
+    expect(talt.kall.A).toBe(3)
+    expect(pauser).toEqual([GJENTAK.forsteVentMs, GJENTAK.forsteVentMs * 2])
+    // Retry-After følges.
+    pauser.length = 0
+    lager.forbigaende = { igjen: 1, status: 503, kode: 'ServiceUnavailable', retryAfter: '7' }
+    expect(await talt.versjoner()).toHaveLength(1)
+    expect(pauser).toEqual([7000])
+    // Fire feil på rad: feilen fra lageret, ikke flere forsøk.
+    pauser.length = 0
+    lager.forbigaende = { igjen: 5, status: 503, kode: 'ServiceUnavailable', retryAfter: undefined }
+    const feil = await talt.versjoner().catch((e: unknown) => e)
+    expect(feil).toBeInstanceOf(S3Feil)
+    expect((feil as S3Feil).status).toBe(503)
+    expect(pauser).toHaveLength(GJENTAK.forsok - 1)
+    // En vanlig feil prøves ikke igjen.
+    lager.forbigaende = { igjen: 0, status: 500, kode: 'InternalError', retryAfter: undefined }
+    pauser.length = 0
+    await expect(talt.hent('finnes-ikke', 'x', join(mappe, 'ut'))).rejects.toBeInstanceOf(S3Feil)
+    expect(pauser).toEqual([])
+  })
+
+  it('prøver igjen når lageret ikke svarer, og stopper med en offentlig tekst', async () => {
+    const pauser: number[] = []
+    const borte = new S3({ ...lager.oppsett(), endepunkt: 'http://127.0.0.1:1', naa: () => lager.naa, vent: async (ms) => void pauser.push(ms) })
+    await expect(borte.versjoner()).rejects.toThrow(/Kopilageret svarer ikke \(GET\)/)
+    expect(pauser).toHaveLength(GJENTAK.forsok - 1)
+    expect(borte.kall.C).toBe(GJENTAK.forsok)
+  })
+
+  it('venter som lageret ber om, ellers dobbelt så lenge hver gang, og aldri for lenge', () => {
+    expect([1, 2, 3].map((n) => ventetid(n, null))).toEqual([2000, 4000, 8000])
+    expect(ventetid(1, '5')).toBe(5000)
+    expect(ventetid(1, 'Wed, 21 Oct 2026 07:28:00 GMT')).toBe(2000)
+    expect(ventetid(10, null)).toBe(GJENTAK.lengstVentMs)
+    expect(ventetid(1, '3600')).toBe(GJENTAK.lengstVentMs)
   })
 
   it('stopper når lageret avviser lesingen, i stedet for å tro at kopiene er borte', async () => {
