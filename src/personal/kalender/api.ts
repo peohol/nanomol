@@ -76,18 +76,28 @@ export const hentKalendersvar = (fagmiljo: string, fra: IsoDate, til: IsoDate): 
 export const hentKalender = async (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Lestoppforing[]> =>
   (await hentKalendersvar(fagmiljo, fra, til)).oppforinger
 
-/** En celle etter en endring: oppføringen, eller `null` når den er tom. */
+/**
+ * En celle etter en endring: alle registreringene den dagen (`alle`, #1028),
+ * og registreringen endringen ga (`oppforing`, eller dagens hovedstatus), eller
+ * `null`.
+ */
 export interface Endretcelle {
   personId: string
   date: IsoDate
   oppforing: Lestoppforing | null
+  alle: Lestoppforing[]
 }
 
-/** Cellene etter en endring, slik endringskommandoene svarer med dem. */
+/**
+ * Cellene etter en endring, slik endringskommandoene svarer med dem. Et svar
+ * uten `alle` (fra før #1028) har høyst én registrering per dag: `oppforing`.
+ */
 export const lesEndredeCeller = (svar: unknown): Endretcelle[] =>
   (Array.isArray(objekt(svar).oppforinger) ? (objekt(svar).oppforinger as unknown[]) : []).flatMap((c) => {
     const o = objekt(c)
-    return typeof o.medarbeider === 'string' && typeof o.dato === 'string' ? [{ personId: o.medarbeider, date: o.dato, oppforing: lesOppforing(o.oppforing) }] : []
+    if (typeof o.medarbeider !== 'string' || typeof o.dato !== 'string') return []
+    const oppforing = lesOppforing(o.oppforing)
+    return [{ personId: o.medarbeider, date: o.dato, oppforing, alle: Array.isArray(o.alle) ? lesOppforinger(o.alle) : oppforing ? [oppforing] : [] }]
   })
 
 /** Endringene, lagret samlet eller ikke i det hele tatt; svaret er cellene etterpå. */

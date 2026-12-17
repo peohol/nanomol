@@ -439,6 +439,24 @@ ingenting (K-DAT-2):
 Samme status i cellen beholder registreringen (låsen, fritaket og
 regelversjonen); en ny status er en ny registrering (`entryFromPlan`).
 
+**Celleformen og registreringsformen (#1028).** En endring uten `oppforing`
+gjelder hele dagen (celleformen, som før): dagen må ha høyst én registrering,
+ellers `PT409` («Dagen har flere statuser. Last inn siden på nytt for å endre
+dem.»), og en ny status erstatter den som står der. Med `oppforing` gjelder
+endringen én registrering: ID-en med revisjonen endrer eller fjerner den
+(`PT409` når den er borte eller endret), og `oppforing: null` legger til en ny
+ved siden av de andre. Registreringsformen fjerner aldri noe annet: en status
+som ikke kan kombineres med det som står igjen, avvises (`22023`), så det som
+skal ut, må være med som egne endringer (`personal.kombinasjonsbrudd`, de
+samme meldingene som `combinationErrors`). En registrering, og en dag i
+celleformen, kan bare være med én gang i en endring. Svaret har for hver
+endring `oppforing` (registreringen, eller dagens hovedstatus i celleformen)
+og `alle`: alle registreringene den dagen i visningsrekkefølgen
+(`personal.cellens_oppforinger`). Appen bruker celleformen når dagen har høyst
+én registrering før og etter, så eldre versjoner av appen og databasen
+forstår hverandre så lenge ingen fagmiljø har kombinasjoner
+(`endringerMellom` i data.ts).
+
 Fra P3 kan en endring også ha det administrative vaktfritaket (`fritak`, ja
 eller nei), så statusen og fritaket lagres i samme transaksjon: en angring
 som gjenoppretter en status med fritak, gjenoppretter begge eller ingen av
@@ -475,7 +493,11 @@ cellen (status, tidsrom eller merknad):
 - bare fra og med i dag i fagmiljøets tidssone (K-DAT-4): en angring av en
   endring fra i går avvises etter midnatt;
 - ikke på en dag med egen vakt eller egen bemannet oppgave
-  (`personal.fordeles`, som `allocatedStatusIds`), og ikke til en slik;
+  (`personal.fordeles`, som `allocatedStatusIds`), og ikke til en slik. I
+  registreringsformen (#1028) gjelder det registreringen som endres: en
+  kompatibel status kan legges til ved siden av en egen vakt, men et svar på
+  vaktvalget (`acceptsDuties`) må godta vakten («Du har vakt 1 denne dagen.
+  Svar at du kan ha den, eller ta det med vaktplanansvarlig.»);
 - ikke en låst registrering med samme status (låsen og fritaket er
   planleggernes).
 

@@ -124,7 +124,7 @@ export function periodekall(e: Periodeendring, r: Revisjonskilde): Periodekall {
   const versjoner = new Map<string, Celleversjon>()
   for (const c of e.celler) {
     const v = c.for && r.versjon(c.for)
-    if (v) versjoner.set(nokkelFor(c), v)
+    if (v) versjoner.set(c.for!.id, v)
   }
   const fors = e.celler.flatMap((c) => (c.for ? [c.for] : []))
   const etters = e.celler.flatMap((c) => (c.etter ? [c.etter] : []))
@@ -201,7 +201,7 @@ function kallMot(steg: Periodesteg, mal: Side, kjent: Kjent, angre: boolean): Pe
   for (const [k, e] of mal.celler) {
     const x = tomEtterSerien(k) ? {} : (kjent.celler.get(k) ?? {})
     if (x.entry) naa.push(x.entry)
-    if (x.versjon) versjoner.set(k, x.versjon)
+    if (x.entry && x.versjon) versjoner.set(x.entry.id, x.versjon)
     if (e) til.push(e)
   }
   const celler = endringerMellom(naa, til, versjoner).endringer

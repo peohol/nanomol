@@ -235,9 +235,11 @@ describe('byggTilstand (A-KAL-08, A-MED-03)', () => {
 })
 
 describe('endringerMellom (K-DAT-2, A-OVT-02, A-FRI-03)', () => {
+  // Revisjonene etter registreringens ID, slik de ble hentet.
   const versjoner = new Map<string, Celleversjon>([
-    ['2026-12-01|a', { revisjon: 4 }],
-    ['2026-12-01|b', { revisjon: 7, fritakRevisjon: 2 }],
+    ['x', { revisjon: 4 }],
+    ['y', { revisjon: 7, fritakRevisjon: 2 }],
+    ['y3', { revisjon: 7, fritakRevisjon: 2 }],
   ])
   const for_ = [oppforing('x', 'a', '2026-12-01', S.duty1), oppforing('y', 'b', '2026-12-01', S.away)]
 
@@ -263,7 +265,7 @@ describe('endringerMellom (K-DAT-2, A-OVT-02, A-FRI-03)', () => {
       { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.homeOffice, tid: null, merknad: null, fritak_revisjon: 2 },
     ])
     // Uten fritaksrevisjonen (en rolle som ikke ser fritaket) sendes den ikke.
-    const utenFritak = new Map<string, Celleversjon>([['2026-12-01|b', { revisjon: 7 }]])
+    const utenFritak = new Map<string, Celleversjon>([['y', { revisjon: 7 }]])
     expect(endringerMellom(for_, [for_[0]!], utenFritak).endringer).toEqual([
       { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: null, tid: null, merknad: null },
     ])
@@ -310,8 +312,40 @@ describe('endringerMellom (K-DAT-2, A-OVT-02, A-FRI-03)', () => {
   it('nekter å endre en celle som ikke er hentet, og et fritak uten fritaksrevisjon', () => {
     const uhentet = [oppforing('q', 'd', '2026-12-01', S.away)]
     expect(() => endringerMellom(uhentet, [], versjoner)).toThrow('Kalenderen er ikke ferdig hentet')
-    const utenMyndighet = new Map<string, Celleversjon>([['2026-12-01|b', { revisjon: 7 }]])
+    const utenMyndighet = new Map<string, Celleversjon>([['y', { revisjon: 7 }]])
     expect(() => endringerMellom([for_[1]!], [{ ...for_[1]!, exempt: true }], utenMyndighet)).toThrow('Vaktfritaket kan ikke endres her.')
+  })
+
+  describe('flere statuser samme dag (#1028)', () => {
+    const mote = oppforing('m1', 'a', '2026-12-01', S.meeting)
+    const v = new Map<string, Celleversjon>([...versjoner, ['m1', { revisjon: 3 }]])
+
+    it('legger til en registrering ved siden av en annen med registreringsformen', () => {
+      const { endringer, celler } = endringerMellom([for_[0]!], [for_[0]!, mote], v)
+      expect(endringer).toEqual([{ medarbeider: 'a', dato: '2026-12-01', oppforing: null, revisjon: null, status: S.meeting, tid: null, merknad: null }])
+      expect(celler).toEqual([{ personId: 'a', date: '2026-12-01', for: [for_[0]], etter: [for_[0], mote] }])
+    })
+
+    it('fjerner og endrer én registrering med ID-en og revisjonen, og rører ikke de andre', () => {
+      expect(endringerMellom([for_[0]!, mote], [for_[0]!], v).endringer).toEqual([
+        { medarbeider: 'a', dato: '2026-12-01', oppforing: 'm1', revisjon: 3, status: null, tid: null, merknad: null },
+      ])
+      expect(endringerMellom([for_[0]!, mote], [for_[0]!, { ...mote, note: 'Rom 4' }], v).endringer).toEqual([
+        { medarbeider: 'a', dato: '2026-12-01', oppforing: 'm1', revisjon: 3, status: S.meeting, tid: null, merknad: 'Rom 4' },
+      ])
+    })
+
+    it('frigjør før det tas også med registreringsformen', () => {
+      const ny = oppforing('h', 'a', '2026-12-01', S.homeOffice)
+      expect(endringerMellom([for_[0]!, mote], [ny, mote], v).endringer.map((e) => [e.oppforing, e.status])).toEqual([
+        ['x', null],
+        [null, S.homeOffice],
+      ])
+    })
+
+    it('bruker celleformen når dagen har høyst én registrering før og etter, så eldre databaser forstår endringen', () => {
+      expect(endringerMellom([mote], [], v).endringer).toEqual([{ medarbeider: 'a', dato: '2026-12-01', revisjon: 3, status: null, tid: null, merknad: null }])
+    })
   })
 })
 

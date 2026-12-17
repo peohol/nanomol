@@ -231,15 +231,22 @@ export function entriesByDate(entries: CalendarEntry[]): Map<IsoDate, CalendarEn
   return idx;
 }
 
+/** Det `entriesAt` trenger: registreringene, regelsettet og, når de finnes, de tidligere regelsettene. */
+export type CellState = Pick<PlannerState, 'entries' | 'rules'> & Partial<Pick<PlannerState, 'ruleVersions' | 'unit'>>;
+
+/** Regelsettet for datoen når tidligere regelsett er kjent (`rulesForDate`), ellers `state.rules`. */
+const cellRules = (state: CellState, date: IsoDate): RuleSet =>
+  state.ruleVersions && state.unit ? rulesForDate(state as Pick<PlannerState, 'rules' | 'ruleVersions' | 'unit'>, date) : state.rules;
+
 /**
  * Registreringene til en person en dag i visningsrekkefølgen (#1028,
- * `byDisplayPriority` etter regelsettet i `state`): hovedstatusen først.
- * Tom liste: ingen status.
+ * `byDisplayPriority` etter regelsettet som gjelder datoen, som
+ * `personal.cellens_ider`): hovedstatusen først. Tom liste: ingen status.
  */
-export function entriesAt(state: Pick<PlannerState, 'entries' | 'rules'>, personId: string, date: IsoDate): CalendarEntry[] {
+export function entriesAt(state: CellState, personId: string, date: IsoDate): CalendarEntry[] {
   const list = cellIndex(state.entries).get(cellKey(personId, date));
   if (!list) return [];
-  return list.length === 1 ? list : byDisplayPriority(state.rules, list);
+  return list.length === 1 ? list : byDisplayPriority(cellRules(state, date), list);
 }
 
 /**
@@ -247,7 +254,7 @@ export function entriesAt(state: Pick<PlannerState, 'entries' | 'rules'>, person
  * prioriteten, #1028), eller `undefined` (ingen status). Med høyst én
  * registrering per dag er det registreringen.
  */
-export function entryAt(state: Pick<PlannerState, 'entries' | 'rules'>, personId: string, date: IsoDate): CalendarEntry | undefined {
+export function entryAt(state: CellState, personId: string, date: IsoDate): CalendarEntry | undefined {
   return entriesAt(state, personId, date)[0];
 }
 

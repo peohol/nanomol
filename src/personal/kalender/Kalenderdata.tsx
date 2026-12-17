@@ -38,7 +38,7 @@ import { DomainError } from '@delt/personal/commands'
 import type { Kladdcelle } from '@delt/personal/kladd'
 import { ownChangeBlocker } from '@delt/personal/own'
 import { can } from '@delt/personal/permissions'
-import { cellKey, entryIndex } from '@delt/personal/rules'
+import { cellKey } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
 import { serKvalifikasjoner } from '../medarbeidere/modell'
 import { endreKalender, hentKalendersvar, Kalenderfeil, type Endretcelle } from './api'
@@ -52,12 +52,20 @@ import {
   aktivPaa as erAktivPaa,
   forsteDag as forsteMedlemsdag,
   byggTilstand,
+  celler as cellerI,
   endringerMellom,
   iKall,
   manederI,
   manedFor,
   nokkelFor,
+  sammeCelle,
+  sammeStand,
+  standensRevisjon,
+  standFor,
   tidsromFor,
+  TOM_STAND,
+  type Celle,
+  type Cellestand,
   type Celleversjon,
   type Kalendergrunnlag,
   type Lestoppforing,
@@ -275,14 +283,14 @@ interface Samling {
   forsok: number
 }
 
-/** En celle i en endring som er lagret: før og etter, med revisjonene. */
+/** En celle i en endring som er lagret: registreringene før og etter, med revisjonene. */
 interface Historiecelle {
   personId: string
   date: IsoDate
-  for?: CalendarEntry
-  etter?: CalendarEntry
-  forVersjon: Celleversjon | null
-  etterVersjon: Celleversjon | null
+  for: Celle
+  etter: Celle
+  forVersjon: Cellestand
+  etterVersjon: Cellestand
 }
 
 interface Historie {
@@ -303,8 +311,8 @@ interface Historie {
 /** `knytt`: en ny endring som gir en dato i en serie innholdet tilbake og knytter den til serien igjen («Fjern unntak», #843). */
 type Slag = { type: 'ny'; knytt?: true } | { type: 'angre' | 'gjorom'; historie: Historie }
 
-/** En celle slik databasen hadde den: registreringen (eller tom) og revisjonen. */
-type Lest = { entry?: CalendarEntry; versjon: Celleversjon | null }
+/** En celle slik databasen hadde den: registreringene (tom: ingen) og revisjonene. */
+type Lest = { celle: Celle; stand: Cellestand }
 
 /**
  * Det brukeren så i en celle da endringen ble regnet ut: cellen fra
@@ -315,15 +323,15 @@ type Sett = Lest | { etter: Venter }
 
 interface Venter {
   label: string
-  /** Det cellene skal bli: registreringen, eller `undefined` for tom. */
-  mal: Map<string, CalendarEntry | undefined>
+  /** Det cellene skal bli: registreringene (tom: ingen). */
+  mal: Map<string, Celle>
   /** Det brukeren så i de samme cellene; endringen sendes med de revisjonene (A-NY-12). */
   sett: Map<string, Sett>
   slag: Slag
   varsel?: Varsel
   svar: (ok: boolean) => void
-  /** Revisjonen hver celle i `mal` fikk da endringen ble lagret (`null`: tom). */
-  resultat?: Map<string, Celleversjon | null>
+  /** Revisjonene hver celle i `mal` fikk da endringen ble lagret. */
+  resultat?: Map<string, Cellestand>
   /** Kladdcellene endringen tar ut av kladden og setter inn igjen (`personal_endre_kalender_med_kladd`). */
   kladd?: { ut: readonly Kladdcelle[]; inn: readonly Kladdcelle[] }
   /** Kladden slik databasen svarte, og når kallet begynte. */
@@ -348,31 +356,30 @@ function sisteMed(venter: readonly Venter[], k: string): Venter | undefined {
 }
 
 /** Registreringene med cellene i `maler` lagt over, i rekkefølge. */
-function medMal(entries: CalendarEntry[], ...maler: ReadonlyMap<string, CalendarEntry | undefined>[]): CalendarEntry[] {
-  const idx = new Map(entryIndex(entries))
-  for (const mal of maler) for (const [k, e] of mal) e ? idx.set(k, e) : idx.delete(k)
-  return [...idx.values()]
+function medMal(entries: CalendarEntry[], ...maler: ReadonlyMap<string, Celle>[]): CalendarEntry[] {
+  const idx = new Map<string, Celle>(cellerI(entries))
+  for (const mal of maler) for (const [k, c] of mal) c.length ? idx.set(k, c) : idx.delete(k)
+  return [...idx.values()].flat()
 }
 
 /** Endringen fra `for` til `etter`, celle for celle. */
-export function malMellom(for_: CalendarEntry[], etter: CalendarEntry[]): Map<string, CalendarEntry | undefined> {
-  const a = entryIndex(for_)
-  const b = entryIndex(etter)
-  const mal = new Map<string, CalendarEntry | undefined>()
-  for (const k of new Set([...a.keys(), ...b.keys()])) if (a.get(k) !== b.get(k)) mal.set(k, b.get(k))
+export function malMellom(for_: CalendarEntry[], etter: CalendarEntry[]): Map<string, Celle> {
+  const a = cellerI(for_)
+  const b = cellerI(etter)
+  const mal = new Map<string, Celle>()
+  for (const k of new Set([...a.keys(), ...b.keys()])) if (!sammeCelle(a.get(k), b.get(k))) mal.set(k, b.get(k) ?? [])
   return mal
 }
 
-const sammeVersjon = (a: Celleversjon | null | undefined, b: Celleversjon | null | undefined) =>
-  (a ?? null) === null ? (b ?? null) === null : !!b && a!.revisjon === b.revisjon && a!.fritakRevisjon === b.fritakRevisjon
+/** Revisjonene til registreringene i en celle slik det bekreftede har dem. */
+const standI = (b: Bekreftet, celle: Celle | undefined): Cellestand => standFor(celle, (e) => b.versjoner.get(e.id))
 
-/** Cellen slik en tidligere endring fra denne fanen etterlot den, med revisjonen den fikk. */
-function etterEgen(w: Venter, k: string, naa: CalendarEntry | undefined, naaVersjon: Celleversjon | undefined): Lest {
+/** Cellen slik en tidligere endring fra denne fanen etterlot den, med revisjonene den fikk. */
+function etterEgen(w: Venter, k: string, naa: Celle | undefined, naaStand: Cellestand): Lest {
   if (!w.resultat) throw new Kalenderfeil('Den forrige endringen ble ikke lagret, så denne er heller ikke lagret.', true)
-  const versjon = w.resultat.get(k) ?? null
-  if (!versjon) return { versjon: null }
-  const entry = naa && sammeVersjon(naaVersjon, versjon) ? naa : w.mal.get(k)
-  return { ...(entry ? { entry } : {}), versjon }
+  const stand = w.resultat.get(k) ?? TOM_STAND
+  if (!stand.size) return { celle: [], stand }
+  return { celle: naa && sammeStand(naaStand, stand) ? naa : (w.mal.get(k) ?? []), stand }
 }
 
 const MAKS_HISTORIE = 50
@@ -385,10 +392,10 @@ const MAKS_HISTORIE = 50
  * så en endring fra en annen fortsatt stopper angre.
  */
 function medGjenopprettede(liste: Historie[], x: Historie, lagret: Historie): Historie[] {
-  const nye = new Map<string, Celleversjon | null>()
+  const nye = new Map<string, Cellestand>()
   for (const c of x.celler) {
     const ny = lagret.celler.find((y) => y.personId === c.personId && y.date === c.date)
-    if (ny && c.forVersjon) nye.set(cellKey(c.personId, c.date), c.forVersjon)
+    if (ny && c.forVersjon.size) nye.set(cellKey(c.personId, c.date), c.forVersjon)
   }
   if (!nye.size) return liste
   return liste.map((h) => {
@@ -396,7 +403,7 @@ function medGjenopprettede(liste: Historie[], x: Historie, lagret: Historie): Hi
     const celler = h.celler.map((c) => {
       const k = cellKey(c.personId, c.date)
       const gammel = nye.get(k)
-      if (!gammel || !sammeVersjon(c.etterVersjon, gammel)) return c
+      if (!gammel || !sammeStand(c.etterVersjon, gammel)) return c
       endret = true
       return { ...c, etterVersjon: lagret.celler.find((y) => cellKey(y.personId, y.date) === k)!.etterVersjon }
     })
@@ -417,8 +424,8 @@ function egneOverganger(v: Venter, x: Historie, lagret: Historie): { operativ: O
     const k = cellKey(c.personId, c.date)
     const ny = lagret.celler.find((y) => cellKey(y.personId, y.date) === k)
     if (!ny) continue
-    operativ.gammel.set(k, c.forVersjon?.revisjon ?? null)
-    operativ.ny.set(k, ny.etterVersjon?.revisjon ?? null)
+    operativ.gammel.set(k, standensRevisjon(c.forVersjon))
+    operativ.ny.set(k, standensRevisjon(ny.etterVersjon))
   }
   const kladd = { gammel: new Map<string, number | null>(), ny: new Map<string, number | null>() }
   if (v.kladd?.inn.length) {
@@ -453,11 +460,11 @@ function medKladdrevisjoner(liste: Historie[], o: Overgang): Historie[] {
   })
 }
 
-/** En celle slik databasen har lagret den: registreringen, eller `null` når cellen er tømt. */
+/** En celle slik databasen har lagret den: alle registreringene den dagen (tom når cellen er tømt). */
 interface Lagretcelle {
   personId: string
   date: IsoDate
-  oppforing: Lestoppforing | null
+  alle: readonly Lestoppforing[]
 }
 
 /** Månedene med cellene fra databasen; måneder som ikke er hentet, står utenfor. */
@@ -467,13 +474,15 @@ function medCeller(maneder: ReadonlyMap<Maned, Manedsdata>, celler: readonly Lag
     const maned = manedFor(c.date)
     const m = ny.get(maned)
     if (!m) continue
-    const nokkel = cellKey(c.personId, c.date)
-    const entries = m.entries.filter((e) => !(e.personId === c.personId && e.date === c.date))
     const versjoner = new Map(m.versjoner)
-    versjoner.delete(nokkel)
-    if (c.oppforing) {
-      entries.push(c.oppforing.entry)
-      versjoner.set(nokkel, c.oppforing.versjon)
+    const entries = m.entries.filter((e) => {
+      const her = e.personId === c.personId && e.date === c.date
+      if (her) versjoner.delete(e.id)
+      return !her
+    })
+    for (const o of c.alle) {
+      entries.push(o.entry)
+      versjoner.set(o.entry.id, o.versjon)
     }
     ny.set(maned, { ...m, entries, versjoner })
   }
@@ -482,6 +491,7 @@ function medCeller(maneder: ReadonlyMap<Maned, Manedsdata>, celler: readonly Lag
 
 interface Bekreftet {
   entries: CalendarEntry[]
+  /** Revisjonene etter registreringens ID. */
   versjoner: Map<string, Celleversjon>
 }
 
@@ -706,7 +716,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const versjonAv = useRef<WeakMap<CalendarEntry, Celleversjon>>(null!)
   if (!versjonAv.current) {
     versjonAv.current = new WeakMap()
-    for (const d of lagret.maneder.values()) for (const e of d.entries) versjonAv.current.set(e, d.versjoner.get(nokkelFor(e))!)
+    for (const d of lagret.maneder.values()) for (const e of d.entries) versjonAv.current.set(e, d.versjoner.get(e.id)!)
   }
   /** Endringen fra denne fanen hver viste registrering kommer fra, til den er lagret og hentet. */
   const fraEndring = useRef(new WeakMap<CalendarEntry, Venter>())
@@ -755,7 +765,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       const lest = rader.map(({ maned, oppforinger }): [Maned, Manedsdata] => {
         hentetVed.current.set(maned, ved)
         for (const o of oppforinger) versjonAv.current.set(o.entry, o.versjon)
-        return [maned, { entries: oppforinger.map((o) => o.entry), versjoner: new Map(oppforinger.map((o) => [nokkelFor(o.entry), o.versjon])), klokke }]
+        return [maned, { entries: oppforinger.map((o) => o.entry), versjoner: new Map(oppforinger.map((o) => [o.entry.id, o.versjon])), klokke }]
       })
       const s = samling.current
       if (s) for (const [m, d] of lest) s.holdt.set(m, d)
@@ -1011,7 +1021,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const leggCeller = useCallback(
     (celler: readonly Lagretcelle[]) => {
       endringsnr.current += 1
-      for (const c of celler) if (c.oppforing) versjonAv.current.set(c.oppforing.entry, c.oppforing.versjon)
+      for (const c of celler) for (const o of c.alle) versjonAv.current.set(o.entry, o.versjon)
       // Også i månedene som er lagt til side, så de ikke skriver over endringen når de vises.
       const s = samling.current
       if (s) s.holdt = medCeller(s.holdt, celler)
@@ -1025,18 +1035,20 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const send = useCallback(
     async (v: Venter): Promise<Historiecelle[]> => {
       const b0 = bekreftetFra(ref.current.maneder)
-      const for_ = entryIndex(b0.entries)
+      const for_ = cellerI(b0.entries)
       // Fra det brukeren så, med revisjonene da, til målet: har noen endret cellen siden, avviser databasen
       // endringen (PT409), også når dørklokken har hentet den nye revisjonen imens.
       const sett: CalendarEntry[] = []
       const settVersjoner = new Map<string, Celleversjon>()
+      const settStand = new Map<string, Cellestand>()
       for (const [k, x] of v.sett) {
-        const s = 'etter' in x ? etterEgen(x.etter, k, for_.get(k), b0.versjoner.get(k)) : x
-        if (s.entry) sett.push(s.entry)
-        if (s.versjon) settVersjoner.set(k, s.versjon)
+        const s = 'etter' in x ? etterEgen(x.etter, k, for_.get(k), standI(b0, for_.get(k))) : x
+        sett.push(...s.celle)
+        for (const [id, versjon] of s.stand) settVersjoner.set(id, versjon)
+        settStand.set(k, s.stand)
       }
       // Statusen og fritaket i én endring, lagret samlet eller ikke i det hele tatt.
-      const { endringer, celler } = endringerMellom(sett, [...v.mal.values()].filter((e) => !!e), settVersjoner)
+      const { endringer, celler } = endringerMellom(sett, [...v.mal.values()].flat(), settVersjoner)
       const endret = new Set(celler.map(nokkelFor))
       const berort = new Set([...endret, ...v.mal.keys()])
       let lagrede: readonly Endretcelle[] = []
@@ -1056,38 +1068,37 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       // lagre), med revisjonen den har. Lykkes det ikke (serien er endret imens), står cellen som vanlig
       // registrering: stille ved angre, med beskjed ved «Fjern unntak».
       if (v.slag.type !== 'ny' || v.slag.knytt) {
-        const lagret = new Map(lagrede.map((c) => [cellKey(c.personId, c.date), c.oppforing] as const))
-        for (const [k, e] of v.mal) {
-          const o = lagret.has(k) ? lagret.get(k) : v.slag.type === 'ny' ? { entry: for_.get(k), versjon: b0.versjoner.get(k) } : undefined
-          if (!e?.series || !o?.entry || o.entry.series || !o.versjon) continue
-          try {
-            leggCeller(await gjenopprettForekomst(fagmiljo, e.series, e.date, o.versjon.revisjon))
-            // Revisjonen cellen fikk, er den neste endringen fra denne fanen bundet til.
-            endret.add(k)
-          } catch (feil) {
-            if (v.slag.type === 'ny') v.varsel = { tekst: `Dagen kunne ikke knyttes til perioden igjen: ${(feil as Error).message}`, tone: 'error' }
+        const lagret = new Map(lagrede.map((c) => [cellKey(c.personId, c.date), c.alle] as const))
+        for (const [k, celle] of v.mal) {
+          const her: readonly { entry: CalendarEntry; versjon?: Celleversjon }[] | undefined = lagret.has(k)
+            ? lagret.get(k)
+            : v.slag.type === 'ny'
+              ? (for_.get(k) ?? []).map((entry) => ({ entry, versjon: b0.versjoner.get(entry.id) }))
+              : undefined
+          for (const e of celle) {
+            // Registreringen med samme status som ikke alt er i en serie, gis tilbake til serien.
+            const o = e.series ? her?.find((x) => x.entry.statusId === e.statusId) : undefined
+            if (!e.series || !o || o.entry.series || !o.versjon) continue
+            try {
+              leggCeller(await gjenopprettForekomst(fagmiljo, e.series, e.date, o.versjon.revisjon))
+              // Revisjonen cellen fikk, er den neste endringen fra denne fanen bundet til.
+              endret.add(k)
+            } catch (feil) {
+              if (v.slag.type === 'ny') v.varsel = { tekst: `Dagen kunne ikke knyttes til perioden igjen: ${(feil as Error).message}`, tone: 'error' }
+            }
           }
         }
       }
       const b1 = bekreftetFra(ref.current.maneder)
+      const etter = cellerI(b1.entries)
       // En celle endringen ikke rørte, står slik brukeren så den.
-      v.resultat = new Map([...v.mal.keys()].map((k) => [k, (endret.has(k) ? b1.versjoner.get(k) : settVersjoner.get(k)) ?? null]))
-      const etter = entryIndex(b1.entries)
+      v.resultat = new Map([...v.mal.keys()].map((k) => [k, endret.has(k) ? standI(b1, etter.get(k)) : (settStand.get(k) ?? TOM_STAND)]))
       return [...berort].flatMap((k) => {
-        const x = for_.get(k)
-        const y = etter.get(k)
-        if (x === y) return []
+        const x = for_.get(k) ?? []
+        const y = etter.get(k) ?? []
+        if (sammeCelle(x, y)) return []
         const [date, personId] = k.split('|') as [IsoDate, string]
-        return [
-          {
-            personId,
-            date,
-            ...(x ? { for: x } : {}),
-            ...(y ? { etter: y } : {}),
-            forVersjon: b0.versjoner.get(k) ?? null,
-            etterVersjon: b1.versjoner.get(k) ?? null,
-          },
-        ]
+        return [{ personId, date, for: x, etter: y, forVersjon: standI(b0, x), etterVersjon: standI(b1, y) }]
       })
     },
     [fagmiljo, leggCeller],
@@ -1155,14 +1166,19 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   }, [send, notify, hent, settVenter])
 
   const legInn = useCallback(
-    (label: string, mal: Map<string, CalendarEntry | undefined>, sett: Map<string, Sett>, slag: Slag, varsel?: Varsel, kladd?: Venter['kladd']): Promise<boolean> =>
+    (label: string, mal: Map<string, Celle>, sett: Map<string, Sett>, slag: Slag, varsel?: Varsel, kladd?: Venter['kladd']): Promise<boolean> =>
       new Promise<boolean>((svar) => {
         const v: Venter = { label, mal: new Map(), sett, slag, svar, ...(varsel ? { varsel } : {}), ...(kladd ? { kladd } : {}) }
         // Hver viste registrering knyttes til endringen den kommer fra (en kopi når den er brukt før).
-        for (const [k, e] of mal) {
-          const egen = e && (versjonAv.current.has(e) || fraEndring.current.has(e)) ? { ...e } : e
-          if (egen) fraEndring.current.set(egen, v)
-          v.mal.set(k, egen)
+        for (const [k, celle] of mal) {
+          v.mal.set(
+            k,
+            celle.map((e) => {
+              const egen = versjonAv.current.has(e) || fraEndring.current.has(e) ? { ...e } : e
+              fraEndring.current.set(egen, v)
+              return egen
+            }),
+          )
         }
         settVenter([...ref.current.venter, v])
         void kjorKo()
@@ -1189,14 +1205,14 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       // etterlot den, ellers slik databasen hadde den da. Også en tom celle bindes til nettopp det.
       const fraEntries = (base ?? vist).entries
       const u = utsnitt.current.get(fraEntries)
-      const fra = entryIndex(u ? u.bekreftet.entries : fraEntries)
+      const fra = cellerI(u ? u.bekreftet.entries : fraEntries)
       const sett = new Map<string, Sett>()
       for (const k of mal.keys()) {
         const w = u ? sisteMed(u.venter, k) : undefined
-        const e = w ? undefined : fra.get(k)
-        const egen = !u && e ? fraEndring.current.get(e) : undefined
-        const versjon = u ? u.bekreftet.versjoner.get(k) : e && versjonAv.current.get(e)
-        sett.set(k, w ? { etter: w } : egen ? { etter: egen } : { ...(e ? { entry: e } : {}), versjon: versjon ?? null })
+        const celle = w ? [] : (fra.get(k) ?? [])
+        const egen = u ? undefined : celle.map((e) => fraEndring.current.get(e)).find((x) => !!x)
+        const stand = u ? standI(u.bekreftet, celle) : standFor(celle, (e) => versjonAv.current.get(e))
+        sett.set(k, w ? { etter: w } : egen ? { etter: egen } : { celle, stand })
       }
       return legInn(label, mal, sett, valg?.knytt ? { type: 'ny', knytt: true } : { type: 'ny' }, varsel, kladd && { ut: kladd, inn: [] })
     },
@@ -1259,10 +1275,10 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         void kjorMotsteg(item as Historie & { motsteg: Motsteg }, retning)
         return
       }
-      const naa = entryIndex(b.entries)
+      const naa = cellerI(b.entries)
       const endret = item.celler.some((c) => {
         const k = cellKey(c.personId, c.date)
-        return !sammeVersjon(c.etterVersjon, b.versjoner.get(k)) || !c.etter !== !naa.get(k)
+        return !sammeStand(c.etterVersjon, standI(b, naa.get(k))) || c.etter.length !== (naa.get(k)?.length ?? 0)
       })
       const tekst = retning === 'angre' ? 'angres' : 'gjøres om'
       if (endret) {
@@ -1270,7 +1286,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         setHistorie((x) => ({ past: x.past.filter((y) => y !== item), future: x.future.filter((y) => y !== item) }))
         return
       }
-      const mal = new Map<string, CalendarEntry | undefined>(item.celler.map((c) => [cellKey(c.personId, c.date), c.for]))
+      const mal = new Map<string, Celle>(item.celler.map((c) => [cellKey(c.personId, c.date), c.for]))
       const etter = { ...vist, entries: medMal(vist.entries, mal) }
       const blokk = sperre(vist, etter)
       if (blokk) {
@@ -1281,8 +1297,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       const sett = new Map<string, Sett>(
         item.celler.map((c) => {
           const k = cellKey(c.personId, c.date)
-          const e = naa.get(k)
-          return [k, { ...(e ? { entry: e } : {}), versjon: b.versjoner.get(k) ?? null }]
+          const celle = naa.get(k) ?? []
+          return [k, { celle, stand: standI(b, celle) }]
         }),
       )
       // Kladdcellene endringen tok ut, settes inn igjen ved angre og tas ut igjen ved gjør om.
