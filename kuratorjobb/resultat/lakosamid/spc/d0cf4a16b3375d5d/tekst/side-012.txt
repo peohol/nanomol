@@ -1,0 +1,44 @@
+Virkningsmekanisme
+
+Virkestoffet lakosamid (R-2-acetamid-N-benzyl-3-metoksypropionamid) er en funksjonalisert aminosyre.
+Den nøyaktige mekanismen for den anitepileptiske effekten av lakosamid hos mennesker er enda ikke fullstendig
+klarlagt.
+Elektrofysiologiske studier in vitro har vist at lakosamid selektivt forsterker langsom inaktivering av
+spenningskontrollerte natriumkanaler, noe som resulterer i stabilisering av hypereksiterbare nevronmembraner.
+
+Farmakodynamiske effekter
+
+Lakosamid beskyttet mot anfall i et bredt spekter av dyremodeller med partielle og primære generaliserte anfall
+og forsinket utvikling av kindling.
+I ikke-kliniske studier viste lakosamid synergistiske eller additive antikonvulsive effekter i kombinasjon med
+levetiracetam, karbamazepin, fenytoin, valproat, lamotrigin, topiramat eller gabapentin.
+
+Klinisk effekt og sikkerhet (partiell epilepsi)
+Voksen populasjon
+
+Monoterapi
+Effekt av lakosamid som monoterapi er vist i en dobbeltblindet, ʺnon-inferiorityʺ sammenlignende
+parallellgruppestudie med karbamazepin depot hos 886 pasienter fra og med 16 år som nylig hadde fått diagnosen
+epilepsi. Pasientene hadde uprovoserte partielle anfall med eller uten sekundær generalisering. Pasientene ble
+randomisert til karbamazepin depot eller lakosamid gitt som tabletter i forholdet 1:1. Dosen ble basert på dose-
+respons og var i området 400–1200 mg/dag for karbamazepin depot og 200–600 mg/dag for lakosamid.
+Behandlingsvarigheten var opptil 121 uker avhengig av responsen.
+Andelen pasienter som var uten anfall i 6 måneder ble ved bruk av Kaplan-Meier-analyse for overlevelse estimert
+til å være 89,8 % for pasienter behandlet med lakosamid og 91,1 % for pasienter behandlet med karbamazepin
+depot. Justert absolutt differanse mellom behandlingene var -1,3 %
+(95 % KI: -5,5, 2,8). Kaplan-Meier-estimater for andelen pasienter som var uten anfall i 12 måneder var 77,8 %
+for pasienter behandlet med lakosamid og 82,7 % for pasienter behandlet med karbamazepin depot.
+Andelen eldre pasienter fra og med 65 år (62 pasienter med lakosamid, 57 pasienter med karbamazepin depot)
+uten anfall i 6 måneder var tilsvarende for begge behandlingsgruppene. Andelene var også tilsvarende de som er
+sett for den samlede populasjonen. Hos den eldre populasjonen var vedlikeholdsdosen lakosamid 200 mg/dag hos
+55 pasienter (88,7 %), 400 mg/dag hos 6 pasienter (9,7 %) og dosen ble økt til over 400 mg/dag hos 1 pasient (1,6
+%).
+
+Overgang til monoterapi
+Effekt og sikkerhet av lakosamid ved overgang til monoterapi ble vurdert i en multisenter, dobbeltblindet,
+randomisert studie med historisk kontrollgruppe. I denne studien ble 425 pasienter i alderen 16–70 år med
+ukontrollerte, partielle anfall og som brukte stabile doser
+med 1 eller 2 markedsførte antiepileptika, randomisert til å bytte til lakosamid monoterapi
+(enten 400 mg/dag eller 300 mg/dag i forholdet 3:1). Hos de behandlede pasientene som fullførte titrering og de
+som initierte seponering av antiepileptika (henholdsvis 284 og 99), ble monoterapi opprettholdt hos henholdsvis
+71,5 % og 70,7 % av pasientene i 57–105 dager (median 71 dager) i den gitte observasjonsperioden på 70 dager.

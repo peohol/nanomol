@@ -1,0 +1,83 @@
+{
+  "stoff": "rufinamid",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 4,
+    "hentet": 0,
+    "dokumenter": 0,
+    "mangler": [
+      {
+        "merkevare_id": "ID_02A7ADD2-081C-4641-BD60-2D5CE6101EC5",
+        "varenavn": "Inovelon",
+        "navn_form_styrke": "Inovelon tab 100 mg",
+        "produsent": "Eisai GmbH",
+        "atc": "N03AF03",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_549B6157-04E4-45FA-A3E6-CC9B9EC3C7B2",
+        "varenavn": "Inovelon",
+        "navn_form_styrke": "Inovelon mikst susp 40 mg/ml",
+        "produsent": "Eisai GmbH",
+        "atc": "N03AF03",
+        "legemiddelform": "Mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D738828E-D756-4A02-8FF8-AE54DEDCC75F",
+        "varenavn": "Inovelon",
+        "navn_form_styrke": "Inovelon tab 400 mg",
+        "produsent": "Eisai GmbH",
+        "atc": "N03AF03",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_F6DB20BC-6AC7-4EB2-87B0-7892B39C907E",
+        "varenavn": "Inovelon",
+        "navn_form_styrke": "Inovelon tab 200 mg",
+        "produsent": "Eisai GmbH",
+        "atc": "N03AF03",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 0 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 0,
+        "ikke_dmp": 0,
+        "uten_omtale": 4
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "Ingen preparatomtale ble hentet. SPC-behovet er ikke dekket; se «dekning».",
+      "antall": {
+        "preparater": 4,
+        "hentet": 0,
+        "mangler": 4,
+        "dokumenter": 0
+      }
+    }
+  ],
+  "adresser": [],
+  "dokumenter": [],
+  "utelatt": []
+}

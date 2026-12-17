@@ -1,18 +1,278 @@
 {
   "versjon": 1,
-  "status": "kjorer",
+  "status": "feil",
   "jobb": {
     "gren": "kuratorjobb/manuell-49974488670",
     "foresporsel_commit": "bec77220203493afca71520ac7cd2003c35e5609",
     "foresporsel_sha256": "2c47a108fc24300a9f3c5176a37b75b755c26adcbb57ee3ab4761d4d4aab5307",
     "kode_commit": "12f438f7eb7d05c931250a944d3c1afb24e4aa36",
     "kjoring": "https://github.com/peohol/nanomol/actions/runs/49974488670",
-    "startet_kl": "2026-12-17T04:18:00.162Z",
-    "ferdig_kl": null
+    "startet_kl": "2026-12-17T04:18:02.513Z",
+    "ferdig_kl": "2026-12-17T04:19:52.273Z"
   },
-  "foresporsel": null,
+  "foresporsel": {
+    "versjon": 1,
+    "stoffer": [
+      "brivaracetam",
+      "eslikarbazepin",
+      "etosuksimid",
+      "felbamat",
+      "fenfluramin",
+      "klobazam",
+      "lakosamid",
+      "perampanel",
+      "pregabalin",
+      "primidon",
+      "retigabin",
+      "rufinamid",
+      "senobamat",
+      "stiripentol",
+      "sultiam",
+      "tiagabin",
+      "zonisamid"
+    ],
+    "oppgaver": [
+      "funksjonstest",
+      "spc"
+    ]
+  },
   "referanse": null,
   "feil": [],
-  "bruker": [],
-  "stoffer": {}
+  "bruker": [
+    {
+      "id": "innlogging",
+      "status": "ok",
+      "melding": "Testbrukeren logget inn som appen gjør."
+    },
+    {
+      "id": "bruker",
+      "status": "ok",
+      "melding": "Testbrukeren er en vanlig innlogget bruker, ikke administrator.",
+      "rpc": "er_admin",
+      "ms": 486
+    }
+  ],
+  "stoffer": {
+    "brivaracetam": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/brivaracetam/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/brivaracetam/spc.json"
+        }
+      }
+    },
+    "eslikarbazepin": {
+      "status": "feil",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/eslikarbazepin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "feil",
+          "fil": "kuratorjobb/resultat/eslikarbazepin/spc.json"
+        }
+      }
+    },
+    "etosuksimid": {
+      "status": "feil",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/etosuksimid/funksjonstest.json"
+        },
+        "spc": {
+          "status": "feil",
+          "fil": "kuratorjobb/resultat/etosuksimid/spc.json"
+        }
+      }
+    },
+    "felbamat": {
+      "status": "feil",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/felbamat/funksjonstest.json"
+        },
+        "spc": {
+          "status": "feil",
+          "fil": "kuratorjobb/resultat/felbamat/spc.json"
+        }
+      }
+    },
+    "fenfluramin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/fenfluramin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/fenfluramin/spc.json"
+        }
+      }
+    },
+    "klobazam": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/klobazam/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/klobazam/spc.json"
+        }
+      }
+    },
+    "lakosamid": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/lakosamid/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/lakosamid/spc.json"
+        }
+      }
+    },
+    "perampanel": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/perampanel/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/perampanel/spc.json"
+        }
+      }
+    },
+    "pregabalin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/pregabalin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/pregabalin/spc.json"
+        }
+      }
+    },
+    "primidon": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/primidon/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/primidon/spc.json"
+        }
+      }
+    },
+    "retigabin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/retigabin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/retigabin/spc.json"
+        }
+      }
+    },
+    "rufinamid": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/rufinamid/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/rufinamid/spc.json"
+        }
+      }
+    },
+    "senobamat": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/senobamat/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/senobamat/spc.json"
+        }
+      }
+    },
+    "stiripentol": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/stiripentol/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/stiripentol/spc.json"
+        }
+      }
+    },
+    "sultiam": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/sultiam/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/sultiam/spc.json"
+        }
+      }
+    },
+    "tiagabin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/tiagabin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/tiagabin/spc.json"
+        }
+      }
+    },
+    "zonisamid": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/zonisamid/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/zonisamid/spc.json"
+        }
+      }
+    }
+  }
 }

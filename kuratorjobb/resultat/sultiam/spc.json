@@ -1,0 +1,393 @@
+{
+  "stoff": "sultiam",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 5,
+    "hentet": 3,
+    "dokumenter": 2,
+    "mangler": [
+      {
+        "merkevare_id": "ID_00308B8A-9451-4D0E-95B7-4020C976CB83",
+        "varenavn": "Ospolot",
+        "navn_form_styrke": "Ospolot tab 50 mg",
+        "produsent": "Desitin",
+        "atc": "N03AX03",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_DB7D02BD-A044-4F2D-BC83-A1CA75591206",
+        "varenavn": "Ospolot",
+        "navn_form_styrke": "Ospolot tab 200 mg",
+        "produsent": "Desitin",
+        "atc": "N03AX03",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 3 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 3,
+        "ikke_dmp": 0,
+        "uten_omtale": 2
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "2 av 5 preparater i FEST mangler en hentet preparatomtale fra DMP: 2 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA). SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 5,
+        "hentet": 3,
+        "mangler": 2,
+        "dokumenter": 2
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/23-15506.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/23-15506.pdf",
+      "hentet_kl": "2026-12-17T04:19:31.247Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "238626",
+        "content-md5": "0wmjGrMy7tnQZaaHK1ERvQ==",
+        "last-modified": "Thu, 08 Oct 2026 06:50:36 GMT",
+        "etag": "0x8DF250875342803",
+        "date": "Thu, 17 Dec 2026 04:19:31 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_02889498-B280-44F2-A197-80CDCE817D0E",
+          "varenavn": "Ospolot",
+          "navn_form_styrke": "Ospolot mikst susp 20 mg/ml",
+          "produsent": "Desitin Arzneimittel GmbH",
+          "atc": "N03AX03",
+          "legemiddelform": "Mikstur, suspensjon"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/23-15506.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (238626 byte).",
+          "antall": {
+            "bytes": 238626
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "f5962e2c7f80355bee3f10c9869cc17d80b82cd2919b291d90f6c5a68b6756fc"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/25-17361.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/25-17361.pdf",
+      "hentet_kl": "2026-12-17T04:19:35.019Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "234926",
+        "content-md5": "4Sl9xx01mtxDuK1hYSBrrQ==",
+        "last-modified": "Thu, 08 Oct 2026 06:50:49 GMT",
+        "etag": "0x8DF25087CD5211D",
+        "date": "Thu, 17 Dec 2026 04:19:35 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_0559292A-2344-424B-864B-602C3ABA08ED",
+          "varenavn": "Ospolot",
+          "navn_form_styrke": "Ospolot tab 200 mg",
+          "produsent": "Desitin Arzneimittel GmbH",
+          "atc": "N03AX03",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/25-17361.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (234926 byte).",
+          "antall": {
+            "bytes": 234926
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "1dc7659f3413a24fb5748792402f8b685db74e5460bf6e54470d904f91abe713"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/25-17360.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/25-17360.pdf",
+      "hentet_kl": "2026-12-17T04:19:37.690Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "234926",
+        "content-md5": "4Sl9xx01mtxDuK1hYSBrrQ==",
+        "last-modified": "Thu, 08 Oct 2026 06:50:49 GMT",
+        "etag": "0x8DF25087CD2896A",
+        "date": "Thu, 17 Dec 2026 04:19:37 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_9B082CB2-E924-4927-82C8-31397686F89C",
+          "varenavn": "Ospolot",
+          "navn_form_styrke": "Ospolot tab 50 mg",
+          "produsent": "Desitin Arzneimittel GmbH",
+          "atc": "N03AX03",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/25-17360.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (234926 byte).",
+          "antall": {
+            "bytes": 234926
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "1dc7659f3413a24fb5748792402f8b685db74e5460bf6e54470d904f91abe713"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "f5962e2c7f80355bee3f10c9869cc17d80b82cd2919b291d90f6c5a68b6756fc",
+      "bytes": 238626,
+      "mappe": "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b",
+      "pdf": {
+        "sider": 9,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Wed Sep  2 08:22:42 2026 UTC",
+        "endret": "Wed Sep  2 08:22:42 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/original.pdf",
+        "tekst": "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/tekst/side-001.txt",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/tekst/side-002.txt",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/tekst/side-003.txt",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/tekst/side-004.txt",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/tekst/side-005.txt",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/tekst/side-006.txt",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/tekst/side-007.txt",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/tekst/side-008.txt",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/tekst/side-009.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/sider/side-001.png",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/sider/side-002.png",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/sider/side-003.png",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/sider/side-004.png",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/sider/side-005.png",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/sider/side-006.png",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/sider/side-007.png",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/sider/side-008.png",
+          "kuratorjobb/resultat/sultiam/spc/f5962e2c7f80355b/sider/side-009.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 5,
+        "til": 7
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (9 sider).",
+          "antall": {
+            "sider": 9
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 16828
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 5."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 9
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "1dc7659f3413a24fb5748792402f8b685db74e5460bf6e54470d904f91abe713",
+      "bytes": 234926,
+      "mappe": "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f",
+      "pdf": {
+        "sider": 7,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Tue Aug 11 08:18:50 2026 UTC",
+        "endret": "Tue Aug 11 08:18:50 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/original.pdf",
+        "tekst": "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/tekst/side-001.txt",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/tekst/side-002.txt",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/tekst/side-003.txt",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/tekst/side-004.txt",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/tekst/side-005.txt",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/tekst/side-006.txt",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/tekst/side-007.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/sider/side-001.png",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/sider/side-002.png",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/sider/side-003.png",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/sider/side-004.png",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/sider/side-005.png",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/sider/side-006.png",
+          "kuratorjobb/resultat/sultiam/spc/1dc7659f3413a24f/sider/side-007.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 4,
+        "til": 5
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (7 sider).",
+          "antall": {
+            "sider": 7
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 13138
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 4."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 7
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

@@ -1,0 +1,60 @@
+Følgende bivirkninger er rapportert ved overdosering av brivaracetam etter markedsføring: kvalme,
+vertigo, balanseforstyrrelse, angst, fatigue, irritabilitet, aggresjon, insomni, depresjon og
+selvmordstanker. Generelt var bivirkningene forbundet med overdosering av brivaracetam i samsvar
+med de kjente bivirkningene.
+
+Behandling av overdosering
+
+Det finnes ikke noe spesifikt antidot ved overdosering av brivaracetam. Behandling av overdosering
+bør omfatte generelle understøttende tiltak. Siden mindre enn 10 % av brivaracetam utskilles i urin,
+forventes ikke hemodialyse å øke clearance av brivaracetam i betydelig grad (se pkt. 5.2).
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antiepileptika, diverse antiepileptika, ATC-kode: N03A X23
+
+Virkningsmekanisme
+
+Brivaracetam har en høy og selektiv affinitet for synaptisk vesikkelprotein 2A (SV2A), et
+transmembranglykoprotein som finnes presynaptisk i nevroner og i endokrine celler. Selv om det
+gjenstår å klargjøre den eksakte rollen til dette proteinet, er det vist at det modulerer eksocytose av
+nevrotransmittere. Binding til SV2A antas å være den primære mekanismen for den antikonvulsive
+effekten av brivaracetam.
+
+Klinisk effekt og sikkerhet
+
+Effekten av brivaracetam ved tilleggsbehandling av partielle epileptiske anfall ble fastlagt i tre
+randomiserte, dobbelblinde, placebokontrollerte, fastdose-, kliniske multisenterstudier med personer
+fra og med 16 år. Den daglige dosen av brivaracetam var i området 5-200 mg/dag i disse studiene. Alle
+studiene hadde en 8-ukers baselineperiode etterfulgt av en 12-ukers behandlingsperiode uten
+opptitrering. 1558 pasienter fikk studielegemiddel, hvorav 1099 fikk brivaracetam.
+
+Inklusjonskriteriene i studiene krevde at pasientene hadde ukontrollerte partielle epileptiske anfall til
+tross for behandling med enten ett eller to andre antiepileptika. Pasientene måtte ha minst 8 partielle
+epileptiske anfall i løpet av baselineperioden. De primære endepunktene i fase 3-studiene var
+prosentvis reduksjon i frekvensen av partielle epileptiske anfall i forhold til placebo og 50 %
+responsrate basert på 50 % reduksjon i frekvensen av partielle epileptiske anfall fra baseline.
+De antiepileptiske legemidlene som var hyppigst brukt ved inklusjon i studien var karbamazepin (40,6
+%), lamotrigin (25,2 %), valproat (20,5 %), okskarbazepin (16,0 %), topiramat (13,5 %), fenytoin
+(10,2 %) og levetiracetam (9,8 %). Median anfallsfrekvens ved baseline var samlet sett for de tre
+studiene 9 anfall i løpet av 28 dager. Pasientene hadde en gjennomsnittlig varighet av epilepsi på ca.
+23 år.
+Et sammendrag av effektresultatene er gitt i tabell 2. Samlet sett ble det vist effekt av brivaracetam ved
+tilleggsbehandling av partielle epileptiske anfall hos pasienter fra og med 16 år ved 50-200 mg/dag.
+
+Tabell 2: De viktigste effektresultatene for frekvens av partielle epileptiske anfall i løpet av 28 dager
+Studie                                            Placebo                     Brivaracetam
+                                                                     * Statistisk signifikant (p-verdi)
+                                                              50 mg/dag      100 mg/dag        200 mg/dag
+                (1)
+Studie N01253                                       n=96        n=101
+50 % responsrate                                    16,7         32,7*             ~                  ~
+                                                                 (p=0,008)
+Prosentvis reduksjon i forhold til placebo (%)       NA           22.0*            ~                  ~
+                                                                 (p=0,004)
+Studie N01252(1)
+
+                                                    11

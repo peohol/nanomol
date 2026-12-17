@@ -1,0 +1,103 @@
+{
+  "stoff": "stiripentol",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 6,
+    "hentet": 0,
+    "dokumenter": 0,
+    "mangler": [
+      {
+        "merkevare_id": "ID_14268D26-D6E2-43DA-8D8F-0B6A3CC9A4AD",
+        "varenavn": "Diacomit",
+        "navn_form_styrke": "Diacomit pulv til mikst, susp 500 mg",
+        "produsent": "Biocodex",
+        "atc": "N03AX17",
+        "legemiddelform": "Pulver til mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_7341BA5C-9F14-4C33-8801-FB0DA0F5416C",
+        "varenavn": "Diacomit",
+        "navn_form_styrke": "Diacomit kaps 250 mg",
+        "produsent": "Biocodex",
+        "atc": "N03AX17",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_90AD4C4E-403F-44AA-BCA8-E1C231FC4148",
+        "varenavn": "Diacomit",
+        "navn_form_styrke": "Diacomit kaps 500 mg",
+        "produsent": "Abacus Medicine A/S",
+        "atc": "N03AX17",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_ACA16CE3-CAC6-49F5-A859-60E0B596DB7D",
+        "varenavn": "Diacomit",
+        "navn_form_styrke": "Diacomit kaps 250 mg",
+        "produsent": "Abacus Medicine A/S",
+        "atc": "N03AX17",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_B53BBD82-0AD8-4D83-8138-A7785E901123",
+        "varenavn": "Diacomit",
+        "navn_form_styrke": "Diacomit kaps 500 mg",
+        "produsent": "Biocodex",
+        "atc": "N03AX17",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_E0F5DE12-420C-4F00-B2AA-6039318F4F0D",
+        "varenavn": "Diacomit",
+        "navn_form_styrke": "Diacomit pulv til mikst, susp 250 mg",
+        "produsent": "Biocodex",
+        "atc": "N03AX17",
+        "legemiddelform": "Pulver til mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 0 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 0,
+        "ikke_dmp": 0,
+        "uten_omtale": 6
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "Ingen preparatomtale ble hentet. SPC-behovet er ikke dekket; se «dekning».",
+      "antall": {
+        "preparater": 6,
+        "hentet": 0,
+        "mangler": 6,
+        "dokumenter": 0
+      }
+    }
+  ],
+  "adresser": [],
+  "dokumenter": [],
+  "utelatt": []
+}

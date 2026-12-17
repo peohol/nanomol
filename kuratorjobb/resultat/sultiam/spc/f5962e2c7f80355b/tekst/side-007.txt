@@ -1,0 +1,57 @@
+til å melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+4.9   Overdosering
+
+Symptomer på forgiftning
+Hodepine, svimmelhet, ataksi, redusert bevissthet, metabolsk acidose og krystaller i urinen. Sultiam
+har en lav toksisitet. Personer har overlevd overdoseringer på 4 til 5 g sultiam. Inntak av omtrent
+20 g sultiam av voksne med hensikt om å begå selvmord var fatalt ved ett tilfelle. I et annet tilfelle
+ble det oppnådd full restitusjon.
+
+Behandling ved forgiftninger
+Et spesifikt antidot er ikke kjent. Standardtiltakene (ventrikkelskylling og aktivt kull) for å redusere
+absorpsjon til et minimum og for å opprettholde vitale funksjoner skal gjennomføres. Acidose kan
+behandles ved infusjon av natriumbikarbonat. Alkaliserende vanndrivende behandling anbefales for
+å unngå nyreskader og krystalluri.
+
+
+5.    FARMAKODYNAMISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Andre antiepileptika, ATC-kode: N03A X03
+
+Sultiam tilhører gruppen karbonsyreanhydrasehemmere og viser en krampestillende effekt i den
+elektrokonvulsive testen (rotte og mus) og i den konvulsive testen med pentametylentetrazol (mus).
+Det er begrensede data fra kontrollerte kliniske studier på sikkerhet og effekt av dette legemidlet.
+Sultiam er et sulfonamidderivat og den eksakte virkningsmekanismen er ikke kjent.
+
+5.2   Farmakokinetiske egenskaper
+
+Sultiams farmakokinetiske egenskaper ble ikke systematisk undersøkt i ulike aldersgrupper av barn
+og ungdom.
+
+Absorpsjon
+Etter oral administrering er sultiam raskt og fullstendig absorbert, hovedsakelig fra den øvre delen
+av tynntarmen. Maksimale konsentrasjoner i plasma ble målt etter 1 - 5 timer.
+Påvirkningen av matinntak på absorpsjon av Ospolot 200 mg tabletter ble undersøkt i en enkeltdose
+farmakokinetisk studie med 16 forsøkspersoner. Resultatene viste at inntak av Ospolot sammen
+med mat førte til en moderat reduksjon i biotilgjengeligheten til sultiam. Siden dosen titreres
+individuelt, er denne påvirkningen regnet for å ikke være relevant (se pkt. 4.2).
+
+Distribusjon
+Omtrent 29 % av virkestoffet er bundet til plasmaproteiner.
+
+Eliminasjon
+80 % til 90 % elimineres via urinen og 10 % til 20 % elimineres via feces etter gallesekresjon.
+Innen 24 timer blir 32 % av den administrerte dosen skilt ut uforandret via nyrene. En halveringstid
+på omtrent 12 timer ble fastslått i en enkeltdose farmakokinetisk studie med 16 friske, voksne
+forsøkspersoner. Med utgangspunkt i publiserte farmakokinetiske studier antas det en kortere
+halveringstid hos barn.
+
+5.3   Prekliniske sikkerhetsdata
+
+Prekliniske data indikerer ingen spesiell fare for mennesker basert på konvensjonelle studier av
+toksisitet ved gjentatt dosering.
+                                                   7

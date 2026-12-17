@@ -1,0 +1,54 @@
+generalisert epilepsi som hadde primære generaliserte tonisk-kloniske anfall (GTK), ble fastslått i en
+24-ukers dobbelblindet, randomisert, placebokontrollert, parallellgruppe-, multisenterstudie. Studien
+besto av en 12-ukers historisk baselineperiode, en 4-ukers prospektiv baselineperiode og en 24-ukers
+behandlingsperiode (som omfattet en 6-ukers titreringsperiode og en 18-ukers vedlikeholdsperiode).
+Kvalifiserte pasienter på en stabil dose med 1 til 3 antiepileptiske legemidler, som hadde minst
+3 dokumenterte GTK-anfall i løpet av den 16-ukers kombinerte baselineperioden, ble randomisert i
+forholdet 1:1 til å få lakosamid eller placebo (pasienter i det fulle analysesettet: lakosamid n=118,
+placebo n=121; av disse ble 8 pasienter i aldersgruppen ≥ 4 til < 12 år og 16 pasienter i gruppen ≥ 12
+til < 18 år behandlet med lakosamid og henholdsvis 9 og 16 pasienter fikk placebo). Pasienter ble
+opptitrert til den ønskede vedlikeholdsdosen, som var 12 mg/kg/dag hos pasienter som veide mindre
+enn 30 kg, 8 mg/kg/dag hos pasienter som veide 30-50 kg og 400 mg/dag hos pasienter som veide
+50 kg eller mer.
+
+   Effektvariabel                              Placebo                      Lakosamid
+   Parameter                                    n=121                          n=118
+   Tid til andre GTK
+   Median (dager)                                77,0                            -
+   95 % Kl                                   49,0, 128,0                         -
+   Lakosamid – Placebo
+   Hasardratio                                                  0,540
+   95 % Kl                                                  0,377, 0,774
+   p-verdi                                                    < 0.001
+   Anfallsfrihet
+   Stratifisert    Kaplan-Meier                  17,2                           31,3
+   estimat (%)
+   95 % Kl                                    10,4, 24,0                     22,8, 39,9
+   Lakosamid-Placebo                                             14,1
+   95 % KI                                                    3,2, 25,1
+   p-verdi                                                      0,011
+Merknad: I lakosamidgruppen kunne ikke median tid til andre GTK estimeres ved
+bruk av Kaplan-Meier-metoder fordi ˃ 50 % av pasientene ikke fikk et andre GTK
+innen dag 166. Funnene i den pediatriske undergruppen var i samsvar med
+resultatene for hele populasjonen for de primære, sekundære og andre endepunktene
+for effekt.
+
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon
+
+Lakosamid absorberes raskt og fullstendig etter oral administrering. Biotilgjengeligheten etter oralt
+inntak av lakosamidtabletter er ca. 100 %. Etter oral administrering øker plasmakonsentrasjonen av
+uendret lakosamid raskt og når Cmax ca. 0,5–4 timer etter inntak. Lacosamide Medical Valley
+tabletter og mikstur er bioekvivalente. Mat påvirker ikke hastighet og grad av absorpsjon.
+
+Distribusjon
+
+Distribusjonsvolumet er ca. 0,6 l/kg. Mindre enn 15 % av lakosamid er bundet til plasmaproteiner.
+Biotransformasjon
+95 % av dosen utskilles i urin som lakosamid og metabolitter. Metabolismen for lakosamid er ikke
+fullstendig beskrevet.
+Hovedforbindelsene som utskilles i urin er uendret lakosamid (ca. 40 % av dosen) og mindre enn 30 %
+er dets O-desmetylmetabolitt.
+En polar fraksjon som ble foreslått å være serinderivater utgjorde ca. 20 % i urin, men ble detektert
+kun i små mengder (0–2 %) i plasma hos enkelte personer. Små mengder (0,5–2 %) av andre

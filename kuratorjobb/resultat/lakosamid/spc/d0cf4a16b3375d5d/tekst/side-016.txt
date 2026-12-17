@@ -1,0 +1,55 @@
+En generell dosereduksjon er ikke ansett som nødvendig med mindre det er indisert på grunn av
+nedsatt nyrefunksjon (se pkt. 4.2).
+
+Pediatrisk populasjon
+Den farmakokinetiske profilen til lakosamid for pediatriske pasienter ble vist i en
+populasjonsfarmakokinetisk analyse ved bruk av begrensede plasmakonsentrasjonsdata, hentet
+fra seks placebokontrollerte, randomiserte kliniske studier og fem åpne studier hos 1655 voksne
+og pediatriske pasienter med epilepsi i alderen 1 måned til 17 år. Tre av disse studiene ble
+utført hos voksne, 7 hos pediatriske pasienter og 1 i en blandet populasjon. Lakosamiddosene
+varierte fra 2 til 17,8 mg/kg/dag og ble gitt to ganger daglig, uten å overskride 600 mg/dag.
+Vanlig plasmaclearance var anslått til 0,46 liter/time, 0,81 liter/time, 1,03 liter/time og 1,34
+liter/time for pediatriske pasienter som veide henholdsvis 10 kg, 20 kg, 30 kg og 50 kg. Til
+sammenligning ble plasmaclearance anslått til 1,74 liter/time hos voksne (kroppsvekt 70 kg).
+En populasjonsfarmakokinetisk analyse ved bruk av begrensede farmakokinetiske prøver fra
+en GTK- studie viste omtrent lik eksponering hos pasienter med GTK-anfall og hos pasienter
+med partiell epilepsi.
+
+5.3   Prekliniske sikkerhetsdata
+
+I toksisitetstester var oppnådde plasmakonsentrasjoner av lakosamid tilsvarende eller bare marginalt
+høyere enn de som ble observert hos pasienter, noe som gir lave eller ingen marginer til eksponering
+hos mennesker.
+I en studie av sikkerhetsfarmakologi med intravenøs administrering av lakosamid til anesteserte
+hunder ble det vist forbigående økning i PR-intervall og bredde på QRS-kompleks og redusert
+blodtrykk som mest sannsynlig skyldtes en kardiodepressiv effekt. Disse forbigående endringene
+startet i det samme konsentrasjonsområdet som etter maksimal anbefalt klinisk dosering. Ved
+intravenøse doser på 15-60 mg/kg hos anesteserte hunder og Cynomolgus-aper ble det sett en
+reduksjon i atriell og ventrikulær ledningsevne, atrioventrikulært blokk og atrioventrikulær
+dissosiasjon.
+I toksisitetstester med gjentatt dosering ble det sett milde, reversible leverforandringer hos rotter som
+startet med doser på ca. 3 ganger klinisk eksponering. Disse endringene omfattet økt organvekt,
+hypertrofi av hepatocytter, økte serumkonsentrasjoner av leverenzymer og økning i totalkolesterol og
+triglyserider. Bortsett fra hypertrofi av hepatocytter ble det ikke observert histopatologiske endringer. I
+studier av reproduksjons- og utviklingstoksisitet hos gnagere og kanin ble det ikke sett teratogene
+effekter, men en økning i antall dødfødsler og død ved fødselen og noe redusert kullstørrelse og
+kroppsvekt hos avkommet ble observert ved maternale toksiske doser hos rotter som tilsvarer
+systemiske eksponeringsnivåer som er tilsvarende forventet klinisk eksponering. Da høyere
+eksponeringsnivåer ikke kunne testes hos dyr på grunn av maternal toksisitet, er det ikke tilstrekkelige
+data til å fullstendig karakterisere det embryoføtotoksiske og teratogene potensialet av lakosamid.
+Studier hos rotter viste at lakosamid og/eller dets metabolitter lett krysser placentabarrieren.
+Hos juvenile rotter og hunder er det ikke sett kvalitativ forskjell i toksisitet sammenlignet med de som
+er sett hos voksne dyr. Hos juvenile rotter ble det observert redusert kroppsvekt ved systemiske
+eksponeringsnivåer tilsvarende det ved forventet klinisk eksponering. Hos juvenile hunder ble
+forbigående og doserelaterte kliniske CNS-symptomer observert ved systemiske eksponeringsnivåer
+som var lavere enn ved forventet klinisk eksponering.
+
+
+6.    FARMASØYTISKE OPPLYSNINGER
+
+6.1   Hjelpestoffer
+
+Tablettkjerne
+
+Cellulose, mikrokrystallinsk
+Hydroksypropylcellulose, lavsubstituert

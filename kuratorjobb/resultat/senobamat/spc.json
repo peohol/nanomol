@@ -1,0 +1,153 @@
+{
+  "stoff": "senobamat",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 11,
+    "hentet": 0,
+    "dokumenter": 0,
+    "mangler": [
+      {
+        "merkevare_id": "ID_032BA62C-5353-40A2-B4FE-D9B16CD714F3",
+        "varenavn": "Ontozry",
+        "navn_form_styrke": "Ontozry tab 150 mg",
+        "produsent": "Orifarm AS",
+        "atc": "N03AX25",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_0EC1E8E5-7704-4533-969C-BA006E063D14",
+        "varenavn": "Ontozry",
+        "navn_form_styrke": "Ontozry tab 12,5 mg",
+        "produsent": "Angelini Pharma S.p.A.",
+        "atc": "N03AX25",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_0FC35990-2E85-45FF-95A0-4F5AFE863A61",
+        "varenavn": "Ontozry",
+        "navn_form_styrke": "Ontozry tab 200 mg",
+        "produsent": "Abacus Medicine A/S",
+        "atc": "N03AX25",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_3DE1DC7E-C2B6-4BF8-9177-E62D2800D3FC",
+        "varenavn": "Ontozry",
+        "navn_form_styrke": "Ontozry tab 200 mg",
+        "produsent": "Orifarm AS",
+        "atc": "N03AX25",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_3FE99D02-F13D-4009-9CDB-F4485C326304",
+        "varenavn": "Ontozry",
+        "navn_form_styrke": "Ontozry tab 200 mg",
+        "produsent": "Angelini Pharma S.p.A.",
+        "atc": "N03AX25",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_4B8A27B9-46B4-4216-AF8E-CC742EEBC294",
+        "varenavn": "Ontozry",
+        "navn_form_styrke": "Ontozry tab 100 mg",
+        "produsent": "Angelini Pharma S.p.A.",
+        "atc": "N03AX25",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_867FE43E-B64F-485D-8C8A-68CA682694A1",
+        "varenavn": "Ontozry",
+        "navn_form_styrke": "Ontozry tab 25 mg",
+        "produsent": "Abacus Medicine A/S",
+        "atc": "N03AX25",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_B05C5C1D-11F0-40B7-BFD9-E552FDBDE0C3",
+        "varenavn": "Ontozry",
+        "navn_form_styrke": "Ontozry tab 12,5 mg",
+        "produsent": "Abacus Medicine A/S",
+        "atc": "N03AX25",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_BF6084CD-3A53-4DB5-B9E0-36461FAED2BC",
+        "varenavn": "Ontozry",
+        "navn_form_styrke": "Ontozry tab 150 mg",
+        "produsent": "Angelini Pharma S.p.A.",
+        "atc": "N03AX25",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_E6ED1A44-1EB8-4004-84B5-3FEA6C133348",
+        "varenavn": "Ontozry",
+        "navn_form_styrke": "Ontozry tab 50 mg",
+        "produsent": "Angelini Pharma S.p.A.",
+        "atc": "N03AX25",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_E7407E9E-E3D5-4714-ABAF-2651A380700F",
+        "varenavn": "Ontozry",
+        "navn_form_styrke": "Ontozry tab 25 mg",
+        "produsent": "Angelini Pharma S.p.A.",
+        "atc": "N03AX25",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 0 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 0,
+        "ikke_dmp": 0,
+        "uten_omtale": 11
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "Ingen preparatomtale ble hentet. SPC-behovet er ikke dekket; se «dekning».",
+      "antall": {
+        "preparater": 11,
+        "hentet": 0,
+        "mangler": 11,
+        "dokumenter": 0
+      }
+    }
+  ],
+  "adresser": [],
+  "dokumenter": [],
+  "utelatt": []
+}

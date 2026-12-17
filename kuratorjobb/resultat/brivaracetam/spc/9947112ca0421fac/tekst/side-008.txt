@@ -1,0 +1,55 @@
+Bivirkningstabell
+Bivirkninger som er funnet ved gjennomgang av sikkerhetsdatabasen for de tre placebokontrollerte
+studiene med faste doser hos personer ≥16 år og etter markedsføring, er vist i tabellen nedenfor etter
+organsystem og frekvens.
+Frekvensen er definert som følger: svært vanlige (≥1/10), vanlige (≥1/100 til <1/10), mindre vanlige
+(≥1/1000 til <1/100) og ikke kjent (frekvens kan ikke anslås ut ifra tilgjengelige data). Innen hver
+frekvenskategori er bivirkningene presentert etter synkende alvorlighetsgrad.
+
+ Organklassesystem                Frekvens             Bivirkninger
+ Infeksiøse og parasittære        Vanlige              Influensa
+ sykdommer
+ Sykdommer i blod og              Mindre vanlige       Nøytropeni
+ lymfatiske organer
+ Forstyrrelser i                  Mindre vanlige       Type I-hypersensitivitet
+ immunsystemet
+ Stoffskifte- og                  Vanlige              Nedsatt appetitt
+ ernæringsbetingede
+ sykdommer
+ Psykiatriske lidelser            Vanlige              Depresjon, angst, insomni, irritabilitet
+                                  Mindre vanlige       Selvmordstanker, psykotisk lidelse, aggresjon,
+                                                       agitasjon
+ Nevrologiske sykdommer           Svært vanlige        Svimmelhet, somnolens
+                                  Vanlige              Konvulsjon, vertigo
+
+ Sykdommer i                      Vanlige              Øvre luftveisinfeksjoner, hoste
+ respirasjonsorganer, thorax
+ og mediastinum
+ Gastrointestinale                Vanlige              Kvalme, oppkast, obstipasjon
+ sykdommer
+ Hud- og                          Ikke kjent           Stevens-Johnson syndrom(1)
+ underhudssykdommer
+  Generelle lidelser og            Vanlige             Fatigue
+  reaksjoner på
+  administrasjonsstedet
+(1)
+    Bivirkninger rapportert etter markedsføring.
+
+Beskrivelse av utvalgte bivirkninger
+Nøytropeni er rapportert hos 0,5 % (6/1099) av pasientene som ble behandlet med brivaracetam og
+0 % (0/459) som fikk placebo. Fire av disse personene hadde reduserte nøytrofiltall i utgangspunktet,
+og fikk ytterligere nedgang i nøytrofiltallet etter oppstart av behandling med brivaracetam. Ingen av de
+seks tilfellene av nøytropeni var alvorlige. De krevde ingen spesifikk behandling og førte ikke til
+seponering av brivaracetam, og ingen hadde infeksjoner forbundet med dette.
+
+Selvmordstanker er rapportert hos 0,3 % (3/1099) av pasientene som ble behandlet med brivaracetam
+og 0,7 % (3/459) som fikk placebo. I de kortvarige kliniske studiene med brivaracetam hos
+epilepsipasienter var det ingen tilfeller av fullført selvmord eller selvmordsforsøk, men begge deler ble
+rapportert i åpne, forlengede studier (se pkt. 4.4).
+
+Reaksjoner som tyder på Type I-hypersensitivitet (straksreaksjoner) er rapportert hos et lite antall
+pasienter som har fått brivaracetam (9/3022) under klinisk utvikling.
+
+Pediatrisk populasjon
+
+                                                   8

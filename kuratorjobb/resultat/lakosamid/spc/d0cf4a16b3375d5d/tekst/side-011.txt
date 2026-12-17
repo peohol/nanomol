@@ -1,0 +1,56 @@
+Pediatrisk populasjon
+
+Sikkerhetsprofilen for lakosamid i placebokontrollerte (255 pasienter fra og med 1 måned og
+opptil 4 år og 343 pasienter fra og med 4 år og opptil 17 år ) og i åpne kliniske studier (847 pasienter fra
+og med 1 måned og til og med 18 år) var ved tilleggsbehandling hos pediatriske pasienter med partiell
+epilepsi i samsvar med sikkerhetsprofilen observert hos voksne. Siden tilgjengelige data for pediatriske
+pasienter som er yngre enn 2 år er begrenset er ikke lakosamid indisert til denne aldersgruppen.
+De ytterligere bivirkningene som ble observert i den pediatriske populasjonen var pyreksi,
+nasofaryngitt, faryngitt, redusert appetitt, unormal atferd og letargi. Somnolens ble rapportert
+hyppigere hos den pediatriske populasjonen (≥ 1/10) sammenlignet med den voksne populasjonen (≥
+1/100 til < 1/10).
+
+Eldre
+
+I monoterapistudien som sammenlignet lakosamid med karbamazepin depot, var type bivirkninger forbundet med
+lakosamid hos eldre pasienter (≥ 65 år) tilsvarende de som ble sett hos pasienter under 65 år. En høyere insidens
+(≥ 5 % forskjell) av fall, diaré og tremor ble imidlertid rapportert hos eldre sammenlignet med yngre voksne
+pasienter. Den hjerterelaterte bivirkningen som hyppigst ble rapportert hos eldre sammenlignet med yngre voksne
+pasienter var AV-blokk grad 1. For lakosamid ble dette rapportert hos 4,8 % (3/62) av de eldre pasientene versus
+1,6 % (6/382) hos de yngre voksne pasientene. For lakosamid var andelen pasienter som avsluttet behandling på
+grunn av bivirkninger 21,0 % (13/62) hos de eldre pasientene versus 9,2 % (35/382) hos de yngre voksne
+pasientene. Disse forskjellene mellom eldre og yngre voksne pasienter er tilsvarende det som ble observert i
+gruppen med aktiv kontroll.
+
+Melding av mistenkte bivirkninger
+
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å overvåke
+forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å melde enhver
+mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til Statens legemiddelverk:
+www.legemiddelverket.no/meldeskjema
+
+4.9     Overdosering
+
+Symptomer
+
+Symptomer sett etter utilsiktet eller tilsiktet overdosering med lakosamid er hovedsakelig forbundet med
+sentralnervesystemet og det gastrointestinale systemet.
+      Type bivirkninger som oppsto hos pasienter som ble eksponert for doser på over 400 mg og
+opptil 800 mg var ikke klinisk forskjellig fra bivirkningene hos pasienter som fikk anbefalte doser av
+lakosamid.
+      Bivirkninger rapportert etter inntak av mer enn 800 mg er svimmelhet, kvalme, oppkast og
+anfall (generaliserte tonisk-kloniske anfall, status epilepticus). Det er også sett ledningsforstyrrelser i
+hjertet, sjokk og koma. Dødelig utfall ble rapportert hos pasienter etter akutt overdosering med en
+enkeltdose på flere gram lakosamid.
+
+Håndtering
+
+Det finnes ingen spesifikk antidot for overdosering med lakosamid. Behandling av overdosering med lakosamid
+bør omfatte generelle støttende tiltak og kan ved behov inkludere hemodialyse (se pkt. 5.2).
+
+
+5.      FARMAKOLOGISKE EGENSKAPER
+
+5.1     Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: antiepileptika, diverse antiepileptika, ATC-kode: N03AX18

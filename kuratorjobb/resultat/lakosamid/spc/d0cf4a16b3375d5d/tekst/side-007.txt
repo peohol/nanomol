@@ -1,0 +1,53 @@
+Andre
+
+Interaksjonsstudier viste at lakosamid ikke hadde effekt på farmakokinetikken til digoksin. Det var ingen klinisk
+relevant interaksjon mellom lakosamid og metformin.
+Samtidig administrering av warfarin og lakosamid medfører ingen klinisk relevant endring i farmakokinetikken
+og farmakodynamikken til warfarin.
+Selv om det ikke finnes farmakokinetiske data vedrørende interaksjoner mellom lakosamid og alkohol, kan ikke
+en farmakodynamisk effekt utelukkes.
+Lakosamid har en lav proteinbindingsgrad på mindre enn 15 %. Klinisk relevante interaksjoner med andre
+legemidler ved konkurranse om proteinbindingsseter anses derfor som usannsynlig.
+
+4.6     Fertilitet, graviditet og amming
+
+Fertile kvinner
+
+Leger skal diskutere familieplanlegging og prevensjon med fertile kvinner som tar lakosamid (se
+Graviditet). Hvis en kvinne planlegger å bli gravid, skal bruk av lakosamid revurderes nøye.
+
+Graviditet
+
+Risiko forbundet med epilepsi og antiepileptika generelt
+For alle antiepileptika er det vist at barn av behandlede kvinner med epilepsi, har en prevalens av misdannelser
+som er to eller tre ganger høyere enn raten på ca. 3 % hos befolkningen generelt. Hos den behandlede
+populasjonen er det registrert en økning i misdannelser ved polyterapi. I hvilken grad dette skyldes behandlingen
+og/eller sykdommen er imidlertid ikke klarlagt.
+Dessuten må ikke effektiv behandling med antiepileptika avbrytes, da forverring av sykdommen er skadelig for
+både mor og foster.
+
+Risiko forbundet med lakosamid
+Det foreligger ikke tilstrekkelige data på bruk av lakosamid hos gravide kvinner. Dyrestudier indikerte ingen
+teratogene effekter hos rotte eller kanin, men embryotoksisitet ble observert hos rotte og kanin ved doser som gir
+maternal toksisitet (se pkt. 5.3). Risikoen for mennesker er ukjent.
+Lakosamid skal ikke brukes under graviditet, hvis ikke strengt nødvendig (dersom nytten for moren klart
+oppveier mulig risiko for fosteret). Dersom kvinnen planlegger å bli gravid, bør bruken av dette legemidlets
+revurderes nøye.
+
+Amming
+
+Lakosamid skilles ut i morsmelk hos mennesker. En risiko for nyfødte/spedbarn som ammes kan ikke utelukkes.
+Det anbefales at amming avbrytes under behandling med lakosamid.
+
+Fertilitet
+
+Det ble ikke sett uønskede effekter på fertilitet eller reproduksjon hos hann- eller hunnrotter ved doser som gir
+plasmaeksponering (AUC) på opptil ca. det dobbelte av AUC i plasma hos mennesker ved maksimal anbefalt
+human dose (MRHD).
+
+4.7     Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+Lakosamid har liten til moderat påvirkning på evnen til å kjøre og bruke maskiner. Behandling med lakosamid er
+forbundet med svimmelhet eller uskarpt syn.
+Pasientene bør følgelig rådes til ikke å kjøre bil eller bruke andre potensielt farlige maskiner inntil de vet hvordan
+lakosamid påvirker deres evne til å utføre slike aktiviteter.

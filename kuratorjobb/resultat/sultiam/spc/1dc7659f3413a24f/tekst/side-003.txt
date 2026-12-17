@@ -1,0 +1,58 @@
+Selvmordstanker og selvmordsatferd
+Selvmordstanker og selvmordsatferd er rapportert ved flere indikasjoner hos pasienter som behandles
+med antiepileptika. En metaanalyse av randomiserte placebokontrollerte studier av antiepileptika har
+også vist en lett økt risiko for selvmordstanker og selvmordsatferd. Mekanismen for denne risikoen er
+ikke kjent, og tilgjengelige data utelukker ikke muligheten for en økt risiko ved bruk av sultiam.
+
+Pasienter bør derfor overvåkes for tegn på selvmordstanker og selvmordsatferd, og hensiktsmessig
+behandling bør vurderes. Pasienter (og pasientenes omsorgspersoner) bør oppfordres til å søke
+legehjelp hvis tegn på selvmordstanker og selvmordsatferd oppstår.
+
+Pasienter med sjeldne arvelige problemer med fruktoseintoleranse, galaktoseintoleranse,
+galaktosemi eller glukose-galaktose malabsorpsjon bør ikke ta Ospolot.
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Før oppstart av behandling med Ospolot, bør pasienten spørres om han/hun bruker andre legemidler,
+inkludert reseptfrie legemidler.
+
+Effekten av andre legemidler på sultiam
+
+Primidon
+Intensiteten av bivirkningene av sultiam kan øke hvis sultiam kombineres med primidon, spesielt hos
+barn kan svimmelhet, ustø gange og somnolens forekomme.
+
+Karbamazepin
+Det finnes indikasjoner for at serumnivåer av sultiam kan redusere hvis karbamazepin brukes
+samtidig.
+
+Effekten av sultiam på andre legemidler
+
+Fenytoin
+Hvis sultiam kombineres med fenytoin, kan plasmanivåene av fenytoin øke betraktelig. Denne
+kombinasjonen krever svært nøye overvåking og hyppige kontroller av plasmanivåene av fenytoin,
+spesielt ved nedsatt nyrefunksjon.
+
+Lamotrigin
+I kombinasjon med lamotrigin er det også blitt observert økte nivåer av lamotrigin i blodet i
+enkelttilfeller. Nivåene av lamotrigin bør derfor kontrolleres oftere i starten av en slik behandling.
+
+Klobazam
+Sultiam hemmer CYP2C19 og kan øke plasmakonsentrasjonene av N-desmetylklobazam, den aktive
+metabolitten av klobazam, noe som fører til en moderat økning i eksponeringen.
+Plasmakonsentrasjonene av klobazam påvirkes ikke i nevneverdig grad.
+
+Karboanhydrasehemmere
+Samtidig bruk av sultiam og andre karboanhydrasehemmere (f.eks. topiramat, acetazolamid) kan øke
+risikoen for bivirkninger på grunn av hemming av karbonsyreanhydrase (se også pkt. 4.8).
+
+CYP2C19
+Sultiam kan øke plasmakonsentrasjonene av CYP2C19-substrater.
+
+Alkohol
+Pasienten bør avstå fra alkohol under behandling med sultiam, siden sulfonamider har en lignende
+effekt som disulfiram, og sultiam kan som sulfonamidderivat teoretisk ha en lignende effekt. Disse
+symptomene inkluderer en svært ubehagelig, men generelt selvbegrensende, systemisk reaksjon
+forårsaket av vasodilatasjon, med pulserende hodepine, respirasjonsdepresjon, kvalme, oppkast,
+
+                                                                                                         3

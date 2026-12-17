@@ -1,0 +1,57 @@
+Det er ikke gjort undersøkelser vedrørende påvirkningen på evnen til å kjøre bil eller bruke maskiner.
+Da noen pasienter kan oppleve døsighet eller konsentrasjonsvansker, spesielt tidlig i behandlingen
+eller etter en doseøkning, må pasienter imidlertid rådes til å utvise forsiktighet under aktiviteter som
+krever høy grad av oppmerksomhet, f.eks. bilkjøring og bruk av maskiner.
+
+4.8   Bivirkninger
+
+Sammendrag av sikkerhetsprofilen
+
+Zonisamid er gitt til over 1200 pasienter i kliniske studier, hvorav mer enn 400 fikk zonisamid i minst
+1 år. I tillegg foreligger det utstrakt erfaring med zonisamid etter lansering i Japan i 1989 og i USA i
+2000.
+
+Man skal være oppmerksom på at Zonisamid Desitin er et benzisoksazolderivat som inneholder en
+sulfonamidgruppe. Alvorlige immunbaserte bivirkninger som er forbundet med legemidler
+inneholdende en sulfonamidgruppe er utslett, allergisk reaksjon og store hematologiske forstyrrelser,
+inkludert aplastisk anemi, som i svært sjeldne tilfeller kan være fatalt (se pkt. 4.4).
+
+De vanligste bivirkningene i kontrollerte tilleggsbehandlingsstudier var søvnighet, svimmelhet og
+anoreksi. De vanligste bivirkningene i en randomisert, kontrollert monoterapistudie som sammenlignet
+zonisamid og karbamazepin i depotformulering var redusert bikarbonat, redusert appetitt og vekttap.
+Insidensen av markert, unormalt lavt serumbikarbonat (en reduksjon til under 17 mEkv/l og på mer
+enn 5 mEkv/l) var 3,8 %. Insidensen av markert vekttap på 20 % eller mer var 0,7 %.
+
+Bivirkningstabell
+
+Bivirkninger forbundet med zonisamid innhentet fra kliniske studier og overvåking etter lansering er
+vist i tabellen under. Frekvensene er ordnet etter følgende system:
+
+Svært vanlige       ≥ 1/10
+Vanlige             ≥ 1/100 til < 1/10
+Mindre vanlige      ≥ 1/1 000 til < 1/100
+Sjeldne             ≥ 1/10 000 til < 1/1000
+Svært sjeldne       < 1/10 000
+Ikke kjent          kan ikke anslås ut ifra tilgjengelige data
+
+ Tabell 5 Bivirkninger forbundet med zonisamid som tilleggsbehandling i kliniske studier og
+          overvåking etter markedsføring
+Organklasse-            Svært             Vanlige             Mindre vanlige       Svært sjeldne
+system                  vanlige
+(MedDRA-
+terminologi)
+Infeksiøse og                                                 Pneumoni
+parasittære                                                   Urinveisinfeksjon
+sykdommer
+Sykdommer i blod og                       Ekkymose                                 Agranulocytose
+lymfatiske organer                                                                 Aplastisk anemi
+                                                                                   Leukocytose
+                                                                                   Leukopeni
+                                                                                   Lymfadenopat
+                                                                                   Pancytopeni
+                                                                                   Trombocytopeni
+
+
+
+
+                                                    11

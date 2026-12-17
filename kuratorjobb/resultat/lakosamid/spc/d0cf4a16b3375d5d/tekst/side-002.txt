@@ -1,0 +1,49 @@
+        sekundær generalisering.
+       til behandling av primære generaliserte tonisk-kloniske anfall hos voksne, ungdom og barn fra og
+        med 4 år med idiopatisk generalisert epilepsi.
+
+4.2      Dosering og administrasjonsmåte
+
+Dosering
+Legen skal forskrive den mest egnede legemiddelformen og styrken i henhold til vekt og dose. Anbefalt
+dosering for voksne, ungdom og barn fra og med 2 år er oppsummert i følgende tabell. Lakosamid må tas
+to ganger daglig, med omtrent 12 timers mellomrom.
+
+Dersom en dose blir glemt skal pasienten instrueres i å ta den glemte dosen umiddelbart og deretter ta den
+neste dosen med lakosamid til vanlig tid. Dersom pasienten oppdager den glemte dosen mindre enn
+6 timer før neste dose, skal han/hun instrueres i å vente med neste dose til vanlig tid.
+Pasienten skal ikke ta en dobbel dose.
+
+         Ungdom og barn som veier 50 kg eller mer, samt voksne
+
+        Startdose                                             Titrering               Maksimal anbefalt dose
+                                                              (trinnvise
+                                                              økninger)
+        Monoterapi: 50 mg to ganger daglig                    50 mg to                Monoterapi: opptil 300 mg to ganger
+        (100 mg/dag) eller 100 mg to ganger                   ganger daglig           daglig (600 mg/dag)
+        daglig (200 mg/dag)                                   (100 mg/dag)
+                                                              med ukentlige           Tilleggsbehandling: opptil 200 mg to
+        Tilleggsbehandling: 50 mg to                          intervaller             ganger daglig (400 mg/dag)
+        ganger daglig (100 mg/dag)
+
+        Alternativ initiell dosering* (hvis aktuelt):
+        Én 200 mg enkelt ladningsdose etterfulgt av 100 mg to ganger daglig (200 mg/dag)
+
+        *En ladningsdose kan initieres hos pasienter i tilfeller der legen bestemmer at steady state-plasmakonsentrasjoner av lakosamid og
+        terapeutisk effekt må oppnås raskt. Dosen bør administreres under medisinsk overvåking der risikoen for økt forekomst av alvorlig
+        hjertearytmi og bivirkninger forbundet med sentralnervesystemet (se pkt. 4.8) tas i betraktning. Administrering av en ladningsdose
+        er ikke undersøkt ved akutte tilstander som status epilepticus.
+
+
+        Barn fra og med 2 år og ungdom som veier mindre enn 50 kg*
+
+        Startdose                                      Titrering                 Maksimal anbefalt dose
+                                                       (trinnvise
+                                                       økninger)
+        Monoterapi og                                  1 mg/kg to                Monoterapi:
+        tilleggsbehandling:                            ganger daglig            - opptil 6 mg/kg to ganger daglig
+        1 mg/kg to ganger daglig                       (2 mg/kg/dag)               (12 mg/kg/dag) hos pasienter ≥ 10 kg
+        (2 mg/kg/dag)                                  med ukentlige               til < 40 kg
+                                                       intervaller              - opptil 5 mg/kg to ganger daglig
+                                                                                   (10 mg/kg/dag) hos pasienter ≥ 40 kg
+                                                                                   til < 50 kg

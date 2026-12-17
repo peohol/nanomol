@@ -1,0 +1,58 @@
+4.8     Bivirkninger
+
+Sammendrag av sikkerhetsprofilen
+
+Basert på analysen av samlede placebokontrollerte kliniske studier i tilleggsbehandling hos 1 308 pasienter med
+partiell epilepsi rapporterte totalt 61,9% av pasientene randomisert til lakosamid og 35,2% av pasientene
+randomisert til placebo minst 1 bivirkning. De hyppigst rapporterte bivirkningene (≥ 10 %) ved behandling med
+lakosamid var svimmelhet, hodepine, kvalme og diplopi. De var vanligvis milde til moderate i intensitet. Noen
+var doserelaterte og kunne lindres ved å redusere dosen. Insidensen og alvorlighetsgraden av bivirkninger relatert
+til sentralnervesystemet (CNS) og gastrointestinale (GI) bivirkninger ble vanligvis redusert over tid.
+I alle disse kontrollerte studiene var andelen pasienter som avsluttet behandling på grunn av bivirkninger 12,2 %
+hos pasienter som var randomisert til lakosamid og 1,6 % hos pasienter som var randomisert til placebo. Den
+hyppigste bivirkningen som førte til seponering av lakosamidbehandling var svimmelhet.
+Insidensen av bivirkninger i CNS, som f.eks. svimmelhet, kan være høyere etter en ladningsdose.
+
+Basert på analyser av data fra en ʺnon-inferiorityʺ klinisk monoterapistudie som sammenlignet lakosamid med
+karbamazepin depot, var de hyppigste rapporterte bivirkningene (≥ 10 %) for lakosamid hodepine og svimmelhet.
+Andelen pasienter som avsluttet behandling på grunn av bivirkninger var 10,6 % hos pasienter behandlet med
+lakosamid og 15,6 % hos pasienter behandlet med karbamazepin depot.
+
+Sikkerhetsprofilen for lakosamid som ble rapportert i en studie med pasienter fra og med 4 år med idiopatisk
+generalisert epilepsi med primære generaliserte tonisk-kloniske anfall (GTK), samsvarte med sikkerhetsprofilen
+som ble rapportert for de sammenslåtte placebokontrollerte kliniske studiene med partiell epilepsi. Ytterligere
+bivirkninger rapportert hos pasienter med primære generaliserte tonisk-kloniske anfall var myoklonisk epilepsi
+(2,5 % i lakosamidgruppen og 0 % i placebogruppen) og ataksi (3,3 % i lakosamidgruppen og 0 % i
+placebogruppen). De hyppigst rapporterte bivirkningene var svimmelhet og somnolens. De vanligste
+bivirkningene som førte til seponering av lakosamidbehandlingen var svimmelhet og selvmordstanker. Andelen
+der behandlingen ble avbrutt pga. bivirkninger var 9,1 % i lakosamidgruppen og 4,1 % i placebogruppen.
+
+Bivirkningstabell
+
+Tabellen nedenfor viser frekvensen av bivirkninger som er rapportert i kliniske studier og erfaring etter
+markedsføring. Frekvensene er definert som følger: svært vanlige (≥ 1/10), vanlige (≥ 1/100 til
+< 1/10), mindre vanlige (≥ 1/1000 til < 1/100), ikke kjent (kan ikke anslås ut ifra tilgjengelige data). Innenfor hver
+frekvensgruppering er bivirkninger presentert etter synkende alvorlighetsgrad.
+
+
+       Organklassesystem       Svært         Vanlige                 Mindre vanlige           Ikke kjent
+                               vanlige
+       Sykdommer i blod og                                                                    Agranulocytose(1)
+       lymfatiske organer
+       Forstyrrelser i                                               Legemiddel-              Legemiddelreaksjon
+       immunsystemet                                                 overfølsomhet(1)         med eosinofili og
+                                                                                              systemiske
+                                                                                              symptomer
+                                                                                              (DRESS)(1,2)
+       Psykiatriske lidelser                 Depresjon               Aggresjon
+                                             Forvirringstilstand     Agitasjon(1)
+                                             Insomni(1)              Euforisk
+                                                                     sinnsstemning(1)
+                                                                     Psykotisk lidelse(1)
+                                                                     Selvmordsforsøk(1)
+                                                                     Selvmordstanker
+                                                                     Hallusinasjon(1)
+       Nevrologiske            Svimmelhet Myokloniske                Synkope(2)               Kramper
+      sykdommer                           anfall(3)
+                                          Ataksi
+                                          Balanseforstyrrelser

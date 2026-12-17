@@ -1,0 +1,59 @@
+     Sykdommer i lever                                               Unormale verdier i
+     og galleveier                                                   leverfunksjonstester(2)
+                                                                     Forhøyede
+                                                                     leverenzymverdier
+                                                                     (> 2x ULN) (1)
+     Hud- og                                  Pruritus               Angioødem(1)              Stevens-Johnsons
+     underhudssykdommer                       Utslett(1)             Urtikaria(1)              syndrom(1)
+                                                                                               Toksisk epidermal
+                                                                                               nekrolyse(1)
+     Sykdommer i                              Muskelspasmer
+     muskler, bindevev og
+     skjelett
+     Generelle lidelser og                    Forstyrrelser i
+     reaksjoner på                            gangen
+     administrasjonsstedet                    Asteni
+                                              Fatigue
+                                              Irritabilitet
+                                              Følelse av å være
+                                              full
+     Skader, forgiftninger                    Fall
+     og komplikasjoner                        Oppriving av huden
+     ved medisinske                           Kontusjon
+     prosedyrer
+   (1)
+       Bivirkninger som er rapportert etter markedsføring.
+   (2)
+       Se beskrivelse av utvalgte bivirkninger.
+   (3)
+       Rapportert i studier på primære generaliserte tonisk-kloniske anfall.
+
+Beskrivelse av utvalgte bivirkninger
+
+Bruk av lakosamid er forbundet med en doserelatert økning i PR-intervallet. Bivirkninger forbundet med
+forlenget PR-intervall (f.eks. atrioventrikulært blokk, synkope, bradykardi) kan forekomme.
+I kliniske studier av tilleggsbehandling hos epilepsipasienter er insidensraten av rapportert 1. grads AV-blokk
+mindre vanlig, 0,7 %, 0 %, 0,5 % og 0 % for henholdsvis lakosamid 200 mg, 400 mg, 600 mg og placebo. Ingen
+II eller høyere grads AV–blokk ble sett i disse studiene. Tilfeller av 2. og 3. grads AV-blokk forbundet med
+lakosamidbehandling er imidlertid rapportert etter markedsføring. I den kliniske monoterapistudien som
+sammenlignet lakosamid med karbamazepin depot, var grad av økning i PR-intervallet tilsvarende for lakosamid
+og karbamazepin. Insidensraten for synkope rapportert for sammenslåtte data fra kliniske studier av
+tilleggsbehandling er mindre vanlig og var ikke forskjellig for epilepsipasienter behandlet med lakosamid (n =
+944, 0,1 %) og epilepsipasienter behandlet med placebo (n = 364, 0,3 %). I den kliniske monoterapistudien som
+sammenlignet lakosamid med karbamazepin depot, ble synkope rapportert hos 7/444 (1,6 %) av pasientene som
+fikk lakosamid og hos 1/442 (0,2 %) hos pasientene som fikk karbamazepin depot.
+Verken atrieflimmer eller –flutter ble rapportert i kortvarige kliniske studier. Begge deler er imidlertid rapportert i
+åpne epilepsistudier og etter markedsføring.
+
+Unormale laboratorieverdier
+Unormale verdier i leverfunksjonstester er sett i placebokontrollerte studier med lakosamid hos voksne pasienter
+med partielle anfall som samtidig tok 1–3 andre antiepileptika. Økning i ALAT til ≥ 3 x øvre grense for
+normalområdet (ULN) forekom hos 0,7 % (7/935) av Lacosamide Medical Valley-pasientene og 0 % (0/356) av
+placebopasientene.
+
+Overfølsomhetsreaksjoner som omfatter flere organer
+Overfølsomhetsreaksjoner som omfatter flere organer (også kjent som legemiddelreaksjon med eosinofili og
+systemiske symptomer, DRESS) er rapportert hos pasienter som er behandlet med enkelte antiepileptika. Disse
+reaksjonene arter seg forskjellig, men feber og utslett er vanligvis tilstede, og ulike organsystemer kan være
+involvert. Dersom overfølsomhetsreaksjoner som omfatter flere organer mistenkes, bør behandling med
+lakosamid seponeres.

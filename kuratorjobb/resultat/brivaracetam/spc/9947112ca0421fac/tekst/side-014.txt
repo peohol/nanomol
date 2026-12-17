@@ -1,0 +1,59 @@
+henholdsvis 7,9 timer og 9,3 timer i gruppene 65-75 år og >75 år. Plasmaclearance av brivaracetam
+ved steady state var omtrent den samme (0,76 ml/minutt/kg) som hos unge, friske menn
+(0,83 ml/minutt/kg) (se pkt. 4.2).
+
+Nedsatt nyrefunksjon
+I en studie med personer med alvorlig nedsatt nyrefunksjon (kreatininclearance
+<30 ml/minutt/1,73 m² og som ikke hadde behov for dialyse) ble det vist at AUC for brivaracetam
+økte moderat (+21 %) sammenlignet med friske kontroller, mens AUC for syre-, hydroksy- og
+hydroksysyremetabolitten økte henholdsvis 3, 4 og 21 ganger. Renal clearance av disse inaktive
+metabolittene ble redusert til en tidel. Det ble ikke gjort noen funn vedrørende sikkerheten av
+hydroksysyremetabolitten i prekliniske studier. Brivaracetam er ikke undersøkt hos pasienter som
+gjennomgår hemodialyse (se pkt. 4.2).
+
+Nedsatt leverfunksjon
+I en farmakokinetikkstudie med personer med levercirrhose (Child-Pugh klasse A, B og C) ble det vist
+omtrent lik økning i eksponering for brivaracetam uavhengig av sykdommens alvorlighetsgrad (50 %,
+57 % og 59 %) sammenlignet med matchede friske kontroller (se pkt. 4.2).
+
+Kroppsvekt
+For en kroppsvekt i området 46-115 kg er det beregnet en reduksjon i plasmakonsentrasjonen ved
+steady state på 40 %. Dette anses imidlertid ikke å være en klinisk relevant forskjell.
+
+Kjønn
+Det er ingen klinisk relevante forskjeller i farmakokinetikken til brivaracetam med hensyn til kjønn.
+
+Etnisk bakgrunn
+Farmakokinetikken til brivaracetam var ikke signifikant påvirket av etnisk bakgrunn (kaukasisk,
+asiatisk) i en populasjonsfarmakokinetisk modell med pasienter med epilepsi. Antall pasienter med
+annen etnisk bakgrunn var begrenset.
+
+Farmakokinetiske/farmakodynamiske forhold
+EC50 (plasmakonsentrasjonen av brivaracetam som tilsvarer 50 % av maksimal effekt) ble beregnet til
+0,57 mg/liter. Denne plasmakonsentrasjonen ligger litt over median eksponering som nås ved
+brivaracetamdoser på 50 mg/dag. Ytterligere reduksjon i anfallsfrekvens oppnås ved å øke dosen til
+100 mg/dag, og det nås et platå ved 200 mg/dag.
+
+Pediatrisk populasjon
+I en farmakokinetikkstudie med en 3 ukers evalueringsperiode og ukentlig fast 3-trinns opptitrering
+med brivaracetam mikstur ble 99 personer i alderen 1 måned til < 16 år evaluert. Brivaracetam ble
+administrert med ukentlige doseøkninger på ca. 1 mg/kg/dag, 2 mg/kg/dag og 4 mg/kg/dag. Alle doser
+ble justert etter kroppsvekt og overskred ikke maksimal dose på 50 mg/dag, 100 mg/dag og
+200 mg/dag. På slutten av evalueringsperioden kunne deltakerne være kvalifiserte for inklusjon i en
+langvarig oppfølgingsstudie og fortsette med sin sist mottatte dose (se pkt. 4.8).
+Plasmakonsentrasjonene var proporsjonale med dosene i alle aldersgrupper.
+Populasjonsfarmakokinetisk modellering ble utført basert på begrensede plasmakonsentrasjonsdata
+som ble innhentet i løpet av den 3 uker lange farmakokinetikkstudien og den pågående langvarige
+oppfølgingsstudien. 232 pediatriske pasienter med epilepsi i alderen 2 måneder til 17 år, ble inkludert i
+analysen. Analysen indikerte at doser på 5,0 (kroppsvekt 10–20 kg) og 4,0 mg/kg/dag (kroppsvekt
+20–50 kg) gir den samme gjennomsnittlige plasmakonsentrasjonen ved steady state som hos voksne
+som får 200 mg/dag. Anslått plasmaclearance var 0,96 liter/time, 1,61 liter/time, 2,18 liter/time og
+3,19 liter/time for barn som veide henholdsvis 10 kg, 20 kg, 30 kg og 50 kg. Til sammenligning ble
+plasmaclearance anslått til 3,58 liter/time hos voksne pasienter (kroppsvekt 70 kg). Det er for tiden
+ingen kliniske data tilgjengelig for nyfødte.
+
+5.3   Prekliniske sikkerhetsdata
+
+
+
+                                                  14

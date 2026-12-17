@@ -1,0 +1,58 @@
+EC50 (plasmakonsentrasjonen av brivaracetam som tilsvarer 50 % av maksimal effekt) ble beregnet til
+0,57 mg/liter. Denne plasmakonsentrasjonen ligger litt over median eksponering som nås ved
+brivaracetamdoser på 50 mg/dag. Ytterligere reduksjon i anfallsfrekvens oppnås ved å øke dosen til
+100 mg/dag, og det nås et platå ved 200 mg/dag.
+
+Pediatrisk populasjon
+
+I en farmakokinetikkstudie med en 3 ukers evalueringsperiode og ukentlig fast 3-trinns opptitrering
+med brivaracetam mikstur ble 99 personer i alderen 1 måned til < 16 år evaluert. Brivaracetam ble
+administrert med ukentlige doseøkninger på ca. 1 mg/kg/dag, 2 mg/kg/dag og 4 mg/kg/dag. Alle doser
+ble justert etter kroppsvekt og overskred ikke maksimal dose på 50 mg/dag, 100 mg/dag og 200
+mg/dag. På slutten av evalueringsperioden kunne deltakerne være kvalifiserte for inklusjon i en
+langvarig oppfølgingsstudie og fortsette med sin sist mottatte dose (se pkt. 4.8).
+
+Plasmakonsentrasjonene var proporsjonale med dosene i alle aldersgrupper.
+Populasjonsfarmakokinetisk modellering ble utført basert på begrensede plasmakonsentrasjonsdata
+som ble innhentet i løpet av den 3 uker lange farmakokinetikkstudien og den pågående langvarige
+oppfølgingsstudien. 232 pediatriske pasienter med epilepsi i alderen 2 måneder til 17 år ble inkludert i
+analysen. Analysen indikerte at doser på 5,0 (kroppsvekt 10–20 kg) og 4,0 mg/kg/dag (kroppsvekt 20–
+50 kg) gir den samme gjennomsnittlige plasmakonsentrasjonen ved steady state som hos voksne som
+får 200 mg/dag. Anslått plasmaclearance var 0,96 liter/time, 1,61 liter/time, 2,18 liter/time og 3,19
+liter/time for barn som veide henholdsvis 10 kg, 20 kg, 30 kg og 50 kg. Til sammenligning ble
+plasmaclearance anslått til 3,58 liter/time hos voksne pasienter (kroppsvekt 70 kg). Det er for tiden
+ingen kliniske data tilgjengelig for nyfødte.
+
+5.3   Prekliniske sikkerhetsdata
+
+De mest framtredende effektene som ble sett i sikkerhetsfarmakologiske studier var relatert til
+sentralnervesystemet (hovedsakelig forbigående CNS-hemming og nedsatt spontan lokomotorisk
+aktivitet). Dette ble sett ved mangedobling (mer enn 50 ganger) av den farmakologisk aktive dosen av
+brivaracetam på 2 mg/kg. Læring og hukommelse ble ikke påvirket.
+
+Funn som ikke er gjort i kliniske studier, men som er sett i toksisitetsstudier med gjentatt dosering hos
+hund ved eksponeringsnivåer tilsvarende klinisk AUC, var levertoksiske effekter (hovedsakelig
+porfyri). Toksisitetsdata som er samlet for brivaracetam og for en strukturelt lignende forbindelse
+tyder imidlertid på at leverendringene hos hund er utviklet via mekanismer som ikke er relevante for
+mennesker. Det ble ikke sett uønskede leverendringer hos rotte og ape etter kronisk administrering av
+brivaracetam ved eksponering 5 og 42 ganger klinisk AUC. Hos ape oppsto CNS-symptomer (falle
+sammen, svekket balanse, klossete bevegelser) ved 64 ganger klinisk Cmax. Disse effektene ble mindre
+uttalte over tid.
+
+I studier av gentoksisitet er det ikke funnet mutagene eller klastogene effekter. Karsinogenitetsstudier
+indikerer ikke onkogent potensial hos rotter, mens økt insidens av hepatocellulære tumorer hos
+hannmus antas å være et resultat av en ikke-gentoksisk virkningsmekanisme som er forbundet med
+fenobarbitonlignende leverenzyminduksjon, som er et kjent fenomen spesifikt for gnagere.
+
+Brivaracetam påvirket ikke fertilitet hos hunn- eller hanndyr, og det er ikke vist teratogent potensial
+verken hos rotter eller kaniner. Embryotoksisitet ble sett hos kaniner ved doser av brivaracetam som
+var toksiske for mordyret med et eksponeringsnivå som var 8 ganger klinisk AUC ved maksimal
+anbefalt dose. Hos rotter er det vist at brivaracetam lett krysser placenta og skilles ut i brystmelk hos
+lakterende rotter med omtrent samme konsentrasjon som plasmanivået hos mordyret.
+
+Brivaracetam viste ikke noe avhengighetspotensial hos rotter.
+
+Studier med unge dyr
+
+
+                                                    16

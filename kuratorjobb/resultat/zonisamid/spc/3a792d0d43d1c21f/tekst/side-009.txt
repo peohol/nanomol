@@ -1,0 +1,59 @@
+Effekt av Zonisamid Desitin på cytokrom P450-enzymer
+
+In vitro-studier med humane levermikrosomer viste ingen eller liten (< 25 %) hemming av cytokrom
+P450-isozym 1A2, 2A6, 2B6, 2C8, 2C9, 2C19, 2D6, 2E1 og 3A4 ved zonisamidnivåer på ca. det
+dobbelte eller mer enn klinisk relevante ubundne serumkonsentrasjoner Zonisamid Desitin forventes
+derfor ikke å påvirke farmakokinetikken til andre legemidler via cytokrom P450-medierte
+mekanismer, som vist for karbamazepin, fenytoin, etinyløstradiol og desipramin in vivo.
+
+Potensiale for at Zonisamid Desitin påvirker andre legemidler
+
+Antiepileptika
+Hos epilepsipasienter ga «steady state»-dosering med zonisamid ingen klinisk relevante
+farmakokinetiske effekter på karbamazepin, lamotrigin, fenytoin eller natriumvalproat.
+
+Orale antikonseptiva
+I kliniske studier med friske forsøkspersoner påvirket ikke «steady state»-dosering med zonisamid
+serumkonsentrasjoner av etinyløstradiol eller noretisteron i et kombinert oralt antikonseptivum.
+
+Karboanhydrasehemmere
+Zonisamid Desitin bør brukes med forsiktighet hos voksne pasienter som samtidig behandles med
+karboanhydrasehemmere som topiramat og acetazolamid, da det er ikke tilstrekkelige data til å
+utelukke en mulig farmakodynamisk interaksjon (se pkt. 4.4).
+
+Zonisamid Desitin skal ikke benyttes som tilleggsbehandling hos pediatriske pasienter som behandles
+med andre karboanhydrasehemmere som topiramat og acetazolamid (se pkt. 4.4 Pediatrisk
+populasjon).
+
+P-gp-substrat
+En in vitro-studie viser at zonisamid er en svak hemmer av P-gp (MDR1) med en IC50 på 267
+mikromol/l, og det foreligger en teoretisk mulighet for at zonisamid kan påvirke farmakokinetikken til
+legemidler som er P-gp-substrater Forsiktighet anbefales ved oppstart og seponering av
+zonisamidbehandling og ved endring av zonisamiddosen hos pasienter som også får legemidler som er
+P-gp-substrater (f.eks. digoksin, kinidin).
+
+Potensielle legemiddelinteraksjoner som påvirker Zonisamid Desitin
+
+I kliniske studier hadde samtidig administrasjon av lamotrigin ingen åpenbar effekt på zonisamids
+farmakokinetikk. Kombinasjon av Zonisamid Desitin og andre legemidler som kan gi nyrestein kan
+øke risikoen for å utvikle nyrestein. Samtidig administrasjon av slike legemidler bør derfor unngås.
+
+Zonisamid metaboliseres delvis av CYP3A4 (reduktiv spaltning), og også av N-acetyltransferaser og
+ved konjugering med glukuronsyre. Substanser som kan indusere eller hemme disse enzymene kan
+derfor påvirke zonisamids farmakokinetikk:
+
+-     Enzyminduksjon: Eksponering for zonisamid er lavere hos epilepsipasienter som får
+      CYP3A4-induserende midler som fenytoin, karbamazepin og fenobarbital. Disse effektene er
+      sannsynligvis ikke av klinisk signifikans når Zonisamid Desitin legges til eksisterende
+      behandling, men endringer i zonisamidkonsentrasjoner kan forekomme hvis samtidige
+      CYP3A4-induserende antiepileptika eller andre legemidler seponeres, dosejusteres eller
+      innføres, og justering av Zonisamid Desitin-dosen kan være nødvendig. Rifampicin er en potent
+      CYP3A4-induktor. Hvis samtidig administrasjon er nødvendig, bør pasienten følges tett og
+      dosen av Zonisamid Desitin og andre CYP3A4-substrater justeres etter behov.
+
+-     CYP3A4-hemming: Ut fra kliniske data synes ikke kjente spesifikke og uspesifikke CYP3A4-
+      hemmere å ha klinisk relevant effekt på zonisamids farmakokinetiske eksponeringsparametre.
+      «Steady state»-dosering av ketokonazol (400 mg/døgn) eller cimetidin (1200 mg/døgn) hadde
+      ingen klinisk relevante effekter på enkeltdosefarmakokinetikken til zonisamid gitt til friske
+
+                                                  9

@@ -1,0 +1,213 @@
+{
+  "stoff": "pregabalin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 17,
+    "hentet": 0,
+    "dokumenter": 0,
+    "mangler": [
+      {
+        "merkevare_id": "ID_231AC4D4-A5A6-4FD1-9F5D-FDA01B158637",
+        "varenavn": "Lyrica",
+        "navn_form_styrke": "Lyrica kaps 225 mg",
+        "produsent": "Viatris EESV",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_235A4F89-A758-487B-8533-019CB0BE91EE",
+        "varenavn": "Pregabalin krka",
+        "navn_form_styrke": "Pregabalin krka kaps 25 mg",
+        "produsent": "KRKA",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_2853315A-9AF0-47CE-BCD0-DD2C7C723DBC",
+        "varenavn": "Pregabalin krka",
+        "navn_form_styrke": "Pregabalin krka kaps 150 mg",
+        "produsent": "KRKA",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_2B405674-E261-4D6B-AAF1-45D6045BFF0A",
+        "varenavn": "Lyrica",
+        "navn_form_styrke": "Lyrica kaps 150 mg",
+        "produsent": "Viatris EESV",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_3F7E0852-FF6A-4F3A-9F3F-9548942ABE13",
+        "varenavn": "Lyrica",
+        "navn_form_styrke": "Lyrica kaps 25 mg",
+        "produsent": "Viatris EESV",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_496E2788-44B0-4E98-B5BB-393EEEA497CD",
+        "varenavn": "Lyrica",
+        "navn_form_styrke": "Lyrica kaps 75 mg",
+        "produsent": "Upjohn EESV",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_62B7B9EE-B955-40F3-9FA7-5F196BBB4143",
+        "varenavn": "Pregabalin zentiva",
+        "navn_form_styrke": "Pregabalin zentiva kaps 150 mg",
+        "produsent": "Zentiva",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_7D8031C2-E816-4C24-8652-6707BF4E3D85",
+        "varenavn": "Pregabalin-neuraxpharm",
+        "navn_form_styrke": "Pregabalin-neuraxpharm mikst oppl 20 mg/ml",
+        "produsent": "Neuraxpharm Arzneimittel GmbH",
+        "atc": "N02BF02",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_7F7725CE-8A65-4FA8-92E3-D33712C9B273",
+        "varenavn": "Lyrica",
+        "navn_form_styrke": "Lyrica kaps 150 mg",
+        "produsent": "Upjohn",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_7F966B62-44F2-48D3-8B20-1A1DC922A093",
+        "varenavn": "Pregabalin zentiva",
+        "navn_form_styrke": "Pregabalin zentiva kaps 75 mg",
+        "produsent": "Zentiva",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_8C135863-B68D-4F2E-A7AA-F5D69AD185BF",
+        "varenavn": "Lyrica",
+        "navn_form_styrke": "Lyrica kaps 75 mg",
+        "produsent": "Viatris EESV",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_98D425E8-D664-427E-8550-2FB6D5325883",
+        "varenavn": "Pregabalin zentiva",
+        "navn_form_styrke": "Pregabalin zentiva kaps 25 mg",
+        "produsent": "Zentiva",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_9FAF826C-402F-4E29-B209-40561FC6A99B",
+        "varenavn": "Lyrica",
+        "navn_form_styrke": "Lyrica kaps 300 mg",
+        "produsent": "Viatris EESV",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_B2119E3D-58AE-4A9E-ABB2-F0EA87C33830",
+        "varenavn": "Lyrica",
+        "navn_form_styrke": "Lyrica kaps 25 mg",
+        "produsent": "Upjohn EESV",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_CB98E52F-D1F4-4339-833E-5A51026FD999",
+        "varenavn": "Lyrica",
+        "navn_form_styrke": "Lyrica mikst oppl 20 mg/ml",
+        "produsent": "Upjohn EESV",
+        "atc": "N02BF02",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_E06442E0-4205-4FAA-939B-D5650416A30E",
+        "varenavn": "Lyrica",
+        "navn_form_styrke": "Lyrica mikst oppl 20 mg/ml",
+        "produsent": "Viatris EESV",
+        "atc": "N02BF02",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_FE753F82-585B-4F38-858B-3016CD73919D",
+        "varenavn": "Pregabalin krka",
+        "navn_form_styrke": "Pregabalin krka kaps 75 mg",
+        "produsent": "KRKA",
+        "atc": "N02BF02",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 0 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 0,
+        "ikke_dmp": 0,
+        "uten_omtale": 17
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "Ingen preparatomtale ble hentet. SPC-behovet er ikke dekket; se «dekning».",
+      "antall": {
+        "preparater": 17,
+        "hentet": 0,
+        "mangler": 17,
+        "dokumenter": 0
+      }
+    }
+  ],
+  "adresser": [],
+  "dokumenter": [],
+  "utelatt": []
+}

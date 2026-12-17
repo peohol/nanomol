@@ -1,0 +1,58 @@
+Fruktoseintoleranse
+Dette legemidlet inneholder 168 mg sorbitol i hver ml. Pasienter med medfødt fruktoseintoleranse bør
+ikke ta/gis dette legemidlet.
+
+Hjelpestoffer som kan forårsake intoleranse
+Miksturen inneholder metylparahydroksybenzoat, som kan forårsake allergiske reaksjoner (mulig
+forsinkede).
+Brivaracetam mikstur, oppløsning, inneholder propylenglykol (E 1520).
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Formelle interaksjonsstudier har kun blitt utført hos voksne.
+
+Farmakodynamiske interaksjoner
+
+Samtidig behandling med levetiracetam
+Selv om antall pasienter i de kliniske studiene var begrenset, ble det ikke sett noen fordeler av
+brivaracetam versus placebo hos pasienter som brukte levetiracetam samtidig. Det er ikke gjort noen
+ytterligere funn vedrørende sikkerhet og tolerabilitet (se pkt. 5.1).
+
+Interaksjon med alkohol
+I en farmakokinetisk og farmakodynamisk interaksjonsstudie med brivaracetam 200 mg som
+enkeltdose og kontinuerlig infusjon av etanol 0,6 g/liter hos friske personer, var det ingen
+farmakokinetisk interaksjon, men brivaracetam forårsaket omtrent en fordobling av effekten av
+alkohol på psykomotorisk funksjon, oppmerksomhet og hukommelse. Bruk av brivaracetam sammen
+med alkohol anbefales ikke.
+
+Farmakokinetiske interaksjoner
+
+Effekt av andre legemidler på farmakokinetikken til brivaracetam
+Data fra studier in vitro tyder på at brivaracetam har et lavt interaksjonspotensial. Hovedruten for
+fordeling av brivaracetam er ved CYP-uavhengig hydrolyse. En annen rute for fordeling omfatter
+hydroksylering mediert av CYP2C19 (se pkt. 5.2).
+
+Plasmakonsentrasjonen av brivaracetam kan øke ved samtidig administrering av sterke CYP2C19-
+hemmere (f.eks. flukonazol, fluvoksamin), men risikoen for klinisk relevant CYP2C19-mediert
+interaksjon anses å være lav. En begrenset mengde tilgjengelige kliniske data tyder på at samtidig
+administrering av cannabidiol kan øke plasmaeksponeringen av brivaracetam, muligens ved
+CYP2C19-hemming. Den kliniske relevansen er imidlertid usikker.
+
+Rifampicin
+Samtidig administrering av den sterke enzyminduktoren rifampicin (600 mg/dag i 5 dager) hos friske
+personer reduserte arealet under plasmakonsentrasjonskurven (AUC) for brivaracetam med 45 %.
+Justering av brivaracetamdose bør vurderes ved forskrivning av til pasienter som starter eller avslutter
+behandling med rifampicin.
+
+Sterkt enzyminduserende antiepileptika
+Plasmakonsentrasjonen av brivaracetam reduseres ved samtidig administrering av sterkt
+enzyminduserende antiepileptika (karbamazepin, fenobarbital, fenytoin), men ingen dosejustering er
+nødvendig (se tabell 1).
+
+Andre enzyminduktorer
+Andre sterke enzyminduktorer (som prikkperikum/johannesurt (Hypericum perforatum)) kan også
+redusere den systemiske eksponeringen for brivaracetam. Oppstart og avslutning av behandling med
+prikkperikum bør derfor gjøres med forsiktighet.
+
+
+                                                   6

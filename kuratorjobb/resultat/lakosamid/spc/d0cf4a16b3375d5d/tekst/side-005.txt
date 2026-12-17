@@ -1,0 +1,58 @@
+Pediatrisk populasjon
+
+Bruk av lakosamid anbefales ikke hos barn under 4 år ved behandling av primære generaliserte tonisk-
+kloniske anfall eller hos barn under 2 år ved behandling av partiell epilepsi, da det er begrensede data om
+sikkerhet og effekt for disse aldersgruppene.
+
+Ladningsdose
+Administrering av ladningsdose er ikke undersøkt hos barn. Bruk av ladningsdose anbefales ikke hos barn og
+ungdom som veier mindre enn 50 kg.
+
+Administrasjonsmåte
+
+Oral bruk. Lakosamid kan tas med eller uten mat.
+
+4.3   Kontraindikasjoner
+
+Overfølsomhet overfor virkestoffet eller overfor noen av hjelpestoffene listet opp i pkt. 6.1. Kjent 2.- eller
+3. grads atrioventrikulært (AV)-blokk.
+
+4.4   Advarsler og forsiktighetsregler
+
+Selvmordstanker og selvmordsrelatert atferd
+
+Selvmordstanker og selvmordsrelatert atferd er rapportert hos pasienter som behandles med antiepileptika for
+flere indikasjoner. I en metaanalyse av randomiserte, placebokontrollerte studier med antiepileptika er det også
+vist en liten økning i risiko for selvmordstanker og selvmordsrelatert atferd. Mekanismen bak denne risikoen er
+ikke kjent, og tilgjengelige data kan ikke utelukke muligheten for økt risiko ved behandling med lakosamid.
+Pasientene bør derfor overvåkes for tegn på selvmordstanker og selvmordsrelatert atferd, og nødvendig
+behandling bør vurderes. Pasienter (og pårørende) bør oppfordres til å søke medisinsk hjelp dersom det oppstår
+tegn på selvmordstanker eller selvmordsrelatert atferd (se pkt. 4.8).
+
+Hjerterytme og hjertets ledningssystem
+
+Doserelatert forlengelse av PR-intervall ved bruk av lakosamid er observert i kliniske studier. Lakosamid bør
+brukes med forsiktighet hos pasienter med underliggende proarytmiske tilstander, som pasienter med kjente
+ledningsproblemer i hjertet eller alvorlig hjertesykdom (f.eks. myokardiskemi/hjerteinfarkt, hjertesvikt, strukturell
+hjertesykdom eller kardiale natriumkanalopatier) eller pasienter som behandles med legemidler som påvirker
+hjertets ledningssystem, inkludert antiarytmika og antiepileptika som blokkerer natriumkanaler (se pkt. 4.5), samt
+hos eldre pasienter.
+Hos disse pasientene bør det vurderes å utføre en EKG før lakosamiddosen økes til over 400 mg/dag og etter at
+lakosamid er titrert til steady state.
+
+I den placebokontrollerte kliniske studien med lakosamid hos epilepsipasienter, ble verken atrieflimmer eller -
+flutter rapportert. Begge deler er imidlertid rapportert i åpne epilepsistudier og etter markedsføring.
+
+Etter markedsføring er AV-blokk (inkludert II eller høyere grads AV–blokk) rapportert. Hos pasienter med
+proarytmiske tilstander er ventrikulær takyarytmi rapportert. I sjeldne tilfeller har disse hendelsene ført til
+asystoli, hjertestans og død hos pasienter med underliggende proarytmiske tilstander.
+
+Pasienter bør være oppmerksomme på symptomene på hjertearytmi (f.eks. langsom, rask eller uregelmessig puls,
+palpitasjoner, kortpustethet, ørhet, besvimelse). Pasienter bør rådes til å søke medisinsk hjelp umiddelbart dersom
+disse symptomene oppstår.
+
+Svimmelhet
+
+Behandling med lakosamid er forbundet med svimmelhet som kan øke forekomsten av uhell med skade eller fall.
+Pasienter bør derfor rådes til å vise forsiktighet inntil de er kjent med de potensielle effektene av legemidlet (se
+pkt. 4.8).

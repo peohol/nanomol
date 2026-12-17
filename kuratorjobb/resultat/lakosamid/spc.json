@@ -1,0 +1,559 @@
+{
+  "stoff": "lakosamid",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 22,
+    "hentet": 4,
+    "dokumenter": 1,
+    "mangler": [
+      {
+        "merkevare_id": "ID_0E1A1276-B7E5-46AA-9184-CB54867357C4",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat tab 100 mg",
+        "produsent": "Orifarm AS",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_2CDC6D02-08F7-461E-B79E-DCD3D3E3C043",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat tab 50 mg",
+        "produsent": "Abacus Medicine A/S",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_2CFCBA80-7C05-4958-94E1-7D66A5350CB7",
+        "varenavn": "Lacosamide Accord",
+        "navn_form_styrke": "Lacosamide Accord tab 100 mg",
+        "produsent": "Accord Healthcare S.L.U.",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_356DFC9A-B9C4-4BCD-A01F-78DDA5D513DC",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat tab 150 mg",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_4D6DDC04-EE8E-4882-A063-C5E5B9D27F68",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat tab 100 mg",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_59469AC0-21E0-4CFD-A261-F0665BF71E25",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat inf, oppl 10 mg/ml",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX18",
+        "legemiddelform": "Infusjonsvæske, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_7373CF74-AA4B-41D2-8E5E-44B167A01FB9",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat tab 50 mg",
+        "produsent": "Orifarm AS",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_88575E9F-44A7-4BD5-8795-F82621F29C2A",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat sirup 10 mg/ml",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX18",
+        "legemiddelform": "Sirup",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_ADAFDAAF-1649-44E2-B196-7B127C7D1C34",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat tab 50 mg",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_B5FB340E-5C9A-4270-83E1-17CE1BE96C38",
+        "varenavn": "Lacosamide Accord",
+        "navn_form_styrke": "Lacosamide Accord tab 150 mg",
+        "produsent": "Accord Healthcare S.L.U.",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_B7617E76-14B4-430C-ABB4-CBB308BA0ED7",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat tab 200 mg",
+        "produsent": "Orifarm AS",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_C24E9042-D919-4012-B74C-79D94CF466E9",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat tab 200 mg",
+        "produsent": "Abacus Medicine A/S",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_CD5A95E9-6F58-440D-A202-4DC96E2C77C7",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat tab 150 mg",
+        "produsent": "Orifarm AS",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D3F45A95-F841-4C87-BA63-C5497FB62D6E",
+        "varenavn": "Lacosamide Accord",
+        "navn_form_styrke": "Lacosamide Accord tab 50 mg",
+        "produsent": "Accord Healthcare S.L.U.",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D5B2E140-F340-4553-B52C-5929A5A6F41B",
+        "varenavn": "Lacosamide Accord",
+        "navn_form_styrke": "Lacosamide Accord inf, oppl 10 mg/ml",
+        "produsent": "Accord Healthcare S.L.U.",
+        "atc": "N03AX18",
+        "legemiddelform": "Infusjonsvæske, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D5DCE8BA-4EA9-4E9F-A92F-B82264B9B0FE",
+        "varenavn": "Lacosamide Accord",
+        "navn_form_styrke": "Lacosamide Accord tab 200 mg",
+        "produsent": "Accord Healthcare S.L.U.",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D9863456-E86B-4512-A5BA-AEE33955661B",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat tab 200 mg",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_EE49E81E-DE71-4E70-AA90-4DE63559A63D",
+        "varenavn": "Vimpat",
+        "navn_form_styrke": "Vimpat tab 100 mg",
+        "produsent": "Abacus Medicine A/S",
+        "atc": "N03AX18",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 4 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 4,
+        "ikke_dmp": 0,
+        "uten_omtale": 18
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "18 av 22 preparater i FEST mangler en hentet preparatomtale fra DMP: 18 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA). SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 22,
+        "hentet": 4,
+        "mangler": 18,
+        "dokumenter": 1
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12589.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12589.pdf",
+      "hentet_kl": "2026-12-17T04:18:54.085Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "258041",
+        "content-md5": "ep+4MUdXQxvmoNMhqx7RVQ==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:52 GMT",
+        "etag": "0x8DE53793DB8011A",
+        "date": "Thu, 17 Dec 2026 04:18:54 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_6338601F-FD13-4B8F-B997-A6388B756CD8",
+          "varenavn": "Lacosamide Medical Valley",
+          "navn_form_styrke": "Lacosamide Medical Valley tab 150 mg",
+          "produsent": "Medical Valley Invest AB",
+          "atc": "N03AX18",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12589.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (258041 byte).",
+          "antall": {
+            "bytes": 258041
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "d0cf4a16b3375d5d63d6516629e333fddc4f0903a83e7d307b87a63c8821cc86"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12588.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12588.pdf",
+      "hentet_kl": "2026-12-17T04:19:01.645Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "258041",
+        "content-md5": "ep+4MUdXQxvmoNMhqx7RVQ==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:48 GMT",
+        "etag": "0x8DE53793B23F9FA",
+        "date": "Thu, 17 Dec 2026 04:19:02 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_647BBEE6-D5FA-45F4-BCC9-B7A423AB2CC5",
+          "varenavn": "Lacosamide Medical Valley",
+          "navn_form_styrke": "Lacosamide Medical Valley tab 100 mg",
+          "produsent": "Medical Valley Invest AB",
+          "atc": "N03AX18",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12588.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (258041 byte).",
+          "antall": {
+            "bytes": 258041
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "d0cf4a16b3375d5d63d6516629e333fddc4f0903a83e7d307b87a63c8821cc86"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12590.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12590.pdf",
+      "hentet_kl": "2026-12-17T04:19:02.403Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "258041",
+        "content-md5": "ep+4MUdXQxvmoNMhqx7RVQ==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:57 GMT",
+        "etag": "0x8DE5379407A6472",
+        "date": "Thu, 17 Dec 2026 04:19:02 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_B288597E-EC2B-4258-98A4-6DF5754ADB11",
+          "varenavn": "Lacosamide Medical Valley",
+          "navn_form_styrke": "Lacosamide Medical Valley tab 200 mg",
+          "produsent": "Medical Valley Invest AB",
+          "atc": "N03AX18",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12590.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (258041 byte).",
+          "antall": {
+            "bytes": 258041
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "d0cf4a16b3375d5d63d6516629e333fddc4f0903a83e7d307b87a63c8821cc86"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12587.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12587.pdf",
+      "hentet_kl": "2026-12-17T04:19:03.181Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "258041",
+        "content-md5": "ep+4MUdXQxvmoNMhqx7RVQ==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:57 GMT",
+        "etag": "0x8DE537940ECEBD5",
+        "date": "Thu, 17 Dec 2026 04:19:03 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_CADBE8A6-88D2-44C1-8133-DEC5939F847C",
+          "varenavn": "Lacosamide Medical Valley",
+          "navn_form_styrke": "Lacosamide Medical Valley tab 50 mg",
+          "produsent": "Medical Valley Invest AB",
+          "atc": "N03AX18",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/18-12587.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (258041 byte).",
+          "antall": {
+            "bytes": 258041
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "d0cf4a16b3375d5d63d6516629e333fddc4f0903a83e7d307b87a63c8821cc86"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "d0cf4a16b3375d5d63d6516629e333fddc4f0903a83e7d307b87a63c8821cc86",
+      "bytes": 258041,
+      "mappe": "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d",
+      "pdf": {
+        "sider": 18,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Fri Nov  1 11:25:10 2024 UTC",
+        "endret": "Fri Nov  1 11:25:10 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/original.pdf",
+        "tekst": "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-001.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-002.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-003.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-004.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-005.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-006.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-007.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-008.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-009.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-010.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-011.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-012.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-013.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-014.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-015.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-016.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-017.txt",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/tekst/side-018.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-001.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-002.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-003.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-004.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-005.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-006.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-007.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-008.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-009.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-010.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-011.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-012.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-013.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-014.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-015.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-016.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-017.png",
+          "kuratorjobb/resultat/lakosamid/spc/d0cf4a16b3375d5d/sider/side-018.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 8,
+        "til": 11
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (18 sider).",
+          "antall": {
+            "sider": 18
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 43721
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 8."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 18
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

@@ -1,0 +1,59 @@
+Brivaracetam viser lineær og tidsuavhengig farmakokinetikk med liten intra- og interindividuell
+variasjon, og egenskapene omfatter fullstendig absorpsjon, svært lav proteinbinding, renal utskillelse
+etter omfattende biotransformasjon og farmakologisk inaktive metabolitter.
+
+Absorpsjon
+Brivaracetam absorberes raskt og fullstendig etter peroral administrering, og den absolutte
+biotilgjengeligheten er ca. 100 %. Median tmax for tabletter tatt uten mat er 1 time (tmax ligger i området
+0,25-3 timer).
+
+Samtidig administrering av et fettrikt måltid reduserte absorpsjonshastigheten (median tmax 3 timer) og
+reduserte maksimal plasmakonsentrasjon (nedgang på 37 %) av brivaracetam, mens omfanget av
+absorpsjonen var uendret.
+
+Distribusjon
+Brivaracetam bindes svakt (≤ 20 %) til plasmaproteiner. Distribusjonsvolumet er 0,5 liter/kg, en verdi
+som ligger tett opptil verdien for kroppens totale vannfase.
+
+På grunn av fettløseligheten (Log P) er cellemembranpermeabiliteten for brivaracetam høy.
+
+Biotransformasjon
+Brivaracetam metaboliseres primært ved hydrolyse av amiddelen med dannelse av den
+korresponderende karboksylsyren (ca. 60 % av eliminasjonen) og sekundært ved hydroksylering av
+propylsidekjeden (ca. 30 % av eliminasjonen). Hydrolysen av amiddelen som fører til dannelse av
+karboksylsyremetabolitten (34 % av dosen i urin) skjer ved hjelp av hepatisk og ekstrahepatisk
+amidase. In vitro medieres hydroksylering av brivaracetam hovedsakelig via CYP2C19. Begge
+metabolittene metaboliseres videre med dannelse av den samme hydroksylsyren, som hovedsakelig
+dannes ved hydroksylering av propylsidekjeden på karboksylsyremetabolitten (hovedsakelig via
+CYP2C9). In vivo er produksjonen av hydroksymetabolitten hos mennesker med ineffektive
+mutasjoner av CYP2C19 redusert til en tidel, mens brivaracetam er økt med 22 % eller 42 % hos
+personer med mutasjon i ett eller begge alleler. De tre metabolittene er ikke farmakologisk aktive.
+
+Eliminasjon
+Brivaracetam elimineres hovedsakelig ved metabolisering og ved utskillelse i urin. Mer enn 95 % av
+dosen, inkludert metabolittene, skilles ut i urin innen 72 timer etter inntak. Mindre enn 1 % av dosen
+skilles ut i feces og mindre enn 10 % av brivaracetam skilles ut uendret i urin. Terminal halveringstid i
+plasma (t1/2) er ca. 9 timer. Total plasmaclearance hos pasienter er beregnet til 3,6 liter/time.
+
+Linearitet
+Farmakokinetikken er proporsjonal med dosen fra 10 til minst 600 mg.
+
+Legemiddelinteraksjoner
+Brivaracetam fjernes via ulike veier, inkludert renal utskillelse, ikke-CYP-mediert hydrolyse og
+CYP-medierte oksidasjoner. Brivaracetam var ikke et substrat for humant P-glykoprotein (P-gp) eller
+de multi-legemiddelresistente proteinene MRP1 og MRP2 in vitro, og sannsynligvis ikke for organisk
+anion-transporterende polypeptid 1B1 (OATP1B1) og OATP1B3.
+
+I tester in vitro ble det vist at fordelingen av brivaracetam ikke burde bli signifikant påvirket av noen
+CYP-hemmere (f.eks. CYP1A, CYP2C8, CYP2C9, CYP2D6 og CYP3A4).
+
+Brivaracetam hemmet ikke CYP1A2, CYP2A6, CYP2B6, CYP2C8, CYP2C9, CYP2D6, CYP3A4
+eller transportørene P-gp, BCRP, BSEP MRP2, MATE-K, MATE-1, OATP1B1, OATP1B3, OAT1 og
+OCT1 ved klinisk relevante konsentrasjoner in vitro. Brivaracetam induserte ikke CYP1A2 in vitro.
+
+Farmakokinetikk i spesielle pasientgrupper
+Eldre (fra og med 65 år)
+I en studie med eldre personer (i alderen 65-79 år, med kreatininclearance 53-98 ml/minutt/1,73 m²)
+som fikk brivaracetam 400 mg/dag to ganger daglig, var halveringstiden av brivaracetam i plasma
+
+                                                    13

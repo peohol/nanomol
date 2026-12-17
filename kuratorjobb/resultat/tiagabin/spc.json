@@ -1,0 +1,63 @@
+{
+  "stoff": "tiagabin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 2,
+    "hentet": 0,
+    "dokumenter": 0,
+    "mangler": [
+      {
+        "merkevare_id": "ID_36B01AFA-2151-4789-B38C-1EA6891228E6",
+        "varenavn": "Gabitril",
+        "navn_form_styrke": "Gabitril tab 10 mg",
+        "produsent": "Cephalon UK Limited",
+        "atc": "N03AG06",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_8AC7DC4B-D855-478E-8317-575259C30EDC",
+        "varenavn": "Gabitril",
+        "navn_form_styrke": "Gabitril tab 5 mg",
+        "produsent": "Cephalon UK Limited",
+        "atc": "N03AG06",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 0 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 0,
+        "ikke_dmp": 0,
+        "uten_omtale": 2
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "Ingen preparatomtale ble hentet. SPC-behovet er ikke dekket; se «dekning».",
+      "antall": {
+        "preparater": 2,
+        "hentet": 0,
+        "mangler": 2,
+        "dokumenter": 0
+      }
+    }
+  ],
+  "adresser": [],
+  "dokumenter": [],
+  "utelatt": []
+}

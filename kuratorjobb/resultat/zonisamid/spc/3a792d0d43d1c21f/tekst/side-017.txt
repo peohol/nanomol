@@ -1,0 +1,59 @@
+vekttap, kan ha negativ betydning for vekst og utvikling, og kan medføre generelt redusert helse.
+Samlet sett er det begrensede data på effekt vekst og utvikling over lengre tid.
+
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon
+
+Zonisamid absorberes nesten fullstendig etter oral administrasjon, og når vanligvis maksimale serum-
+eller plasmakonsentrasjoner innen 2 til 5 timer etter dosering. «First pass»-metabolismen antas å være
+ubetydelig. Absolutt biotilgjengelighet er anslått å være ca 100 %. Oral biotilgjengelighet påvirkes
+ikke av føde, selv om maksimale plasma- og serumkonsentrasjoner kan oppnås forsinket.
+
+Zonisamids AUC og Cmax-verdier økte nesten lineært etter enkeltdoser i doseområdet 100-800 mg og
+etter gjentatte doser i doseområdet 100-400 mg én gang daglig. Økningen ved "«steady state»" var
+noe høyere enn forventet ut fra dosen, sannsynligvis på grunn av den mestbare bindingen av zonisamid
+til erytrocytter. «Steady state» ble oppnådd innen 13 dager. Akkumulering forekommer i noe høyere
+grad enn forventet i forhold til enkeltdosering.
+
+Distribusjon
+
+Zonisamid er 40-50 % bundet til humane plasmaproteiner, og in vitro-studier viser at dette er
+upåvirket av nærvær av forskjellige antiepileptika (dvs. fenytoin, fenobarbital, karbamazepin og
+natriumvalproat). Tilsynelatende distribusjonsvolum er ca 1,1-1,7 l/kg hos voksne og indikerer at
+zonisamid i stor grad distribueres til vev. Erytrocytt/plasmaforholdet er ca. 15 ved lave
+konsentrasjoner og ca. 3 ved høyere konsentrasjoner.
+
+Biotransformasjon
+
+Zonisamid metaboliseres hovedsakelig ved CYP3A4s reduktiv spalting av benzisoksazolringen i
+modersubstansen, som danner 2-sulfamoylacetylfenol (SMAP) og også ved N-acetylering.
+Modersubstansen og SMAP kan i tillegg glukuronideres. Metabolittene, som ikke kunne påvises i
+plasma, har ikke antikonvulsiv aktivitet. Det er ingen holdepunkter for at zonisamid induserer sin egen
+metabolisme.
+
+Eliminasjon
+
+Tilsynelatende clearance av zonisamid ved «steady state» etter oral administrasjon er ca 0,70 l/time,
+og terminal eliminasjonshalveringstid er ca. 60 timer i fravær av CYP3A4-induktorer.
+Eliminasjonshalveringstiden var uavhengig av dose og ikke påvirket av gjentatt administrasjon.
+Svingningen i serum- eller plasmakonsentrasjoner innenfor et doseringsintervall er lav (<30 %).
+Zonisamidmetabolitter og uendret legemiddel utskilles hovedsakelig via urin. Nyreclearance for
+uendret zonisamid er relativt lav (ca. 3,5 ml/minutt), ca. 15-30 % av dosen elimineres uendret.
+
+Linearitet/ikke-linearitet
+
+Zonisamideksponering øker med tiden inntil «steady state» er oppnådd etter ca. 8 uker. Ved
+sammenligning på samme dosenivå synes personer med høyere total kroppsvekt å ha lavere «steady
+state» serumkonsentrasjoner, men denne effekten synes å være relativt beskjeden. Alder (≥12 år) og
+kjønn etter justering for kroppsvekteffekter, har ingen tilsynelatende effekt på zonisamideksponering
+hos epilepsipasienter ved «steady state»-dosering. Det er ikke behov for dosejustering med noen
+antiepileptika, inkludert CYP3A4-induktorer.
+
+Farmakokinetiske/farmakodynamiske forhold
+
+Zonisamid reduserer 28-dagers gjennomsnittlig anfallsfrekvens og reduksjonen er proporsjonal
+(loglineær) med den gjennomsnittlige zonisamidkonsentrasjonen.
+
+
+                                                   17

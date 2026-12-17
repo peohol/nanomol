@@ -1,0 +1,57 @@
+Tabell 1: Farmakokinetiske interaksjoner mellom brivaracetam og andre antiepileptika
+
+    Antiepileptika gitt      Påvirkning av antiepileptika på        Påvirkning av brivaracetam på
+    samtidig                 plasmakonsentrasjonen av               plasmakonsentrasjonen av
+                             brivaracetam                           antiepileptika
+    Karbamazepin             AUC 29 % ↓                             Karbamazepin - Ingen
+                             Cmax 13 % ↓                            Karbamazepinepoksid ↑
+                             Ingen dosejustering nødvendig          (se nedenfor)
+                                                                    Ingen dosejustering nødvendig
+    Klobazam                 Ingen data tilgjengelig                Ingen
+    Klonazepam               Ingen data tilgjengelig                Ingen
+    Lakosamid                Ingen data tilgjengelig                Ingen
+    Lamotrigin               Ingen                                  Ingen
+    Levetiracetam            Ingen                                  Ingen
+    Okskarbazepin            Ingen                                  Ingen (monohydroksyderivat,
+                                                                    MHD)
+    Fenobarbital             AUC 19 % ↓                             Ingen
+                             Ingen dosejustering nødvendig
+    Fenytoin                 AUC 21 % ↓                             Ingen
+                                                                    a
+                             Ingen dosejustering nødvendig            AUC 20% ↑
+                                                                    a
+                                                                      Cmax 20% ↑
+    Pregabalin               Ingen data tilgjengelig                Ingen
+    Topiramat                Ingen                                  Ingen
+    Valproatsyre             Ingen                                  Ingen
+    Zonisamid                Ingen data tilgjengelig                  Ingen
+a
+    basert på en studie med administrering av en supraterapeutisk dose av brivaracetam på 400 mg/dag.
+
+Karbamazepin
+Brivaracetam er en moderat reversibel hemmer av epoksidhydrolase som resulterer i en økning i
+konsentrasjonen av karbamazepinepoksid, en aktiv metabolitt av karbamazepin. I kontrollerte kliniske
+studier økte plasmakonsentrasjonen av karbamazepinepoksid med gjennomsnittlig 37 %, 62 % og
+98 %, med liten variabilitet ved brivaracetamdoser på henholdsvis 50 mg/dag, 100 mg/dag og
+200 mg/dag. Ingen sikkerhetsrisiko ble observert. Det var ingen additiv effekt av brivaracetam og
+valproat på AUC for karbamazepinepoksid.
+
+Orale antikonsepsjonsmidler
+Samtidig administrering av brivaracetam (100 mg/dag) og et oralt antikonsepsjonsmiddel som
+inneholder etinyløstradiol (0,03 mg) og levonorgestrel (0,15 mg) påvirket ikke farmakokinetikken for
+noen av substansene. Ved samtidig administrering av brivaracetamdoser på 400 mg/dag (det dobbelte
+av maksimal anbefalt dose) og et oralt antikonsepsjonsmiddel som inneholder etinyløstradiol
+(0,03 mg) og levonorgestrel (0,15 mg), ble det sett en reduksjon i AUC for østrogen og progestin på
+henholdsvis 27 % og 23 %, uten at det ble sett noen effekt på hemming av ovulasjonen. Det var
+generelt ingen endring i konsentrasjon/tid-profilene for de endogene markørene østradiol, progesteron,
+luteiniserende hormon (LH), follikkelstimulerende hormon (FSH) og kjønnshormonbindende globulin
+(SHBG).
+
+4.6      Fertilitet, graviditet og amming
+
+Fertile kvinner
+Legen bør diskutere familieplanlegging og prevensjon med fertile kvinner som bruker brivaracetam
+(se Graviditet).
+Dersom en kvinne bestemmer seg for å bli gravid bør bruk av brivaracetam revurderes nøye.
+
+                                                       6

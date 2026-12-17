@@ -1,0 +1,67 @@
+Effekten av brivaracetam ved tilleggsbehandling av partielle epileptiske anfall ble fastlagt i tre
+randomiserte, dobbelblinde, placebokontrollerte, fastdose-, kliniske multisenterstudier med personer
+fra og med 16 år. Den daglige dosen av brivaracetam var i området 5-200 mg/dag i disse studiene.
+Alle studiene hadde en 8-ukers baselineperiode etterfulgt av en 12-ukers behandlingsperiode uten
+opptitrering. 1558 pasienter fikk studielegemiddel, hvorav 1099 fikk brivaracetam.
+Inklusjonskriteriene i studiene krevde at pasientene hadde ukontrollerte partielle epileptiske anfall til
+tross for behandling med enten ett eller to andre antiepileptika. Pasientene måtte ha minst 8 partielle
+epileptiske anfall i løpet av baselineperioden. De primære endepunktene i fase 3-studiene var
+prosentvis reduksjon i frekvensen av partielle epileptiske anfall i forhold til placebo og 50 %
+responsrate basert på 50 % reduksjon i frekvensen av partielle epileptiske anfall fra baseline.
+
+De antiepileptiske legemidlene som var hyppigst brukt ved inklusjon i studien var karbamazepin
+(40,6 %), lamotrigin (25,2 %), valproat (20,5 %), okskarbazepin (16,0 %), topiramat (13,5 %),
+fenytoin (10,2 %) og levetiracetam (9,8 %). Median anfallsfrekvens ved baseline var samlet sett for de
+tre studiene 9 anfall i løpet av 28 dager. Pasientene hadde en gjennomsnittlig varighet av epilepsi på
+ca. 23 år.
+
+Et sammendrag av effektresultatene er gitt i tabell 2. Samlet sett ble det vist effekt av brivaracetam
+ved tilleggsbehandling av partielle epileptiske anfall hos pasienter fra og med 16 år ved
+50-200 mg/dag.
+
+Tabell 2: De viktigste effektresultatene for frekvens av partielle epileptiske anfall i løpet av 28
+dager
+Studie                                          Placebo                 Brivaracetam
+                                                                             * Statistisk signifikant (p-verdi)
+
+                                                              50 mg/dag           100 mg/dag                 200 mg/dag
+                (1)
+Studie N01253
+
+                                                   n= 96        n= 101
+50% responsrate                                     16.7         32.7*                     ~                         ~
+                                                                 (p=0.008)
+
+Prosentvis reduksjon i forhold til placebo (%)      NA           22.0*                     ~                         ~
+                                                                 (p=0.004)
+
+Studie N01252(1)
+
+                                                  n= 100        n= 99                  n= 100
+50% responsrate                                    20.0          27.3                  36.0(2)                       ~
+                                                                (p=0.372)               (p=0.023)
+
+Prosentvis reduksjon i forhold til placebo (%)      NA            9.2                  20.5(2)                       ~
+                                                                (p=0.274)              (p=0.010)
+
+Studie N01358
+
+                                                  n= 259                               n= 252                     n= 249
+50% responsrate                                    21.6            ~                    38.9*                      37.8*
+                                                                                       (p<0.001)                  (p<0.001)
+
+Prosentvis reduksjon i forhold til placebo (%)      NA             ~                    22.8*                      23.2*
+                                                                                       (p<0.001)                  (p<0.001)
+
+n = randomiserte pasienter som fikk minst én dose studielegemiddel
+~ Dose er ikke undersøkt
+*
+  Statistisk signifikant
+(1)
+    Ca. 20 % av pasientene fikk samtidig behandling med levetiracetam
+(2)
+    Resultatet for primærendepunktet i N01252 var ikke statistisk signifikant i den sekvensielle
+testprosedyren. Dosen 100 mg/dag var nominelt signifikant.
+
+
+                                                    10

@@ -1,0 +1,57 @@
+30 kg og opptil 50 kg anbefales en maksimal dose på 4 mg/kg to ganger daglig (8 mg/kg/dag), selv om
+det i åpne studier (se pkt. 4.8 og 5.2) ble brukt en dose på opptil 6 mg/kg to ganger daglig (12 mg/kg/dag)
+til et lite antall barn i den sistnevnte gruppen.
+
+Initiering av lakosamidbehandling med en ladningsdose (initiell monoterapi eller bytte til monoterapi ved
+behandling av partiell epilepsi eller tilleggsbehandling ved behandling av partiell epilepsi eller
+tilleggsbehandling ved behandling av primære generaliserte tonisk-kloniske anfall)
+Hos ungdom og barn som veier 50 kg eller mer, samt voksne, kan behandling med lakosamid også initieres med
+én enkelt ladningsdose på 200 mg, som ca. 12 timer senere etterfølges av et vedlikeholdsregime med 100 mg to
+ganger daglig (200 mg/dag). Påfølgende dosejusteringer bør gjøres i henhold til individuell respons og
+tolerabilitet som beskrevet ovenfor. En ladningsdose kan initieres hos pasienter i tilfeller der legen bestemmer at
+steady state- plasmakonsentrasjoner av lakosamid og klinisk effekt må oppnås raskt. Dosen skal administreres
+under medisinsk overvåking der muligheten for økt forekomst av alvorlig hjertearytmi og bivirkninger i
+sentralnervesystemet (se pkt. 4.8) tas i betraktning. Administrering av en ladningsdose er ikke undersøkt ved
+akutte tilstander som status epilepticus.
+
+Seponering
+Dersom behandling med lakosamid må avsluttes, anbefales det å redusere dosen gradvis med ukentlige
+reduksjoner på 4 mg/kg/dag (for pasienter som veier mindre enn 50 kg) eller 200 mg/dag (for pasienter
+som veier 50 kg eller mer), for pasienter som har oppnådd en dose med lakosamid på henholdsvis
+≥ 6 mg/kg/dag eller ≥ 300 mg/dag. En langsommere nedtrapping med ukentlige reduksjoner på 2 mg/kg/dag eller
+100 mg/dag kan vurderes dersom det er medisinsk nødvendig. Hos pasienter som utvikler alvorlig hjertearytmi,
+bør en klinisk vurdering av nytte/risiko utføres, og om nødvendig bør lakosamid seponeres.
+
+Spesielle pasientpopulasjoner
+
+Eldre (over 65 år)
+Dosereduksjon er ikke nødvendig hos eldre pasienter. Økning i AUC på grunn av aldersrelatert reduksjon i renal
+clearance bør tas hensyn til hos eldre pasienter (se avsnittet ”Nedsatt nyrefunksjon” nedenfor og pkt. 5.2). Det er
+begrensede kliniske data vedrørende epilepsi hos eldre, spesielt ved doser høyere enn 400 mg/dag (se pkt. 4.4, 4.8
+og 5.1).
+
+Nedsatt nyrefunksjon
+Ingen dosejustering er nødvendig hos voksne og pediatriske pasienter med lett og moderat nedsatt nyrefunksjon
+(CLCR > 30 ml/minutt). Hos pediatriske pasienter som veier 50 kg eller mer og hos voksne pasienter med lett
+eller moderat nedsatt nyrefunksjon kan en ladningsdose på 200 mg overveies, men videre dosetitrering (>200 mg
+daglig) bør gjøres med forsiktighet. En maksimal dose på 250 mg/dag anbefales til pediatriske pasienter som
+veier 50 kg eller mer og hos voksne pasienter med alvorlig nedsatt nyrefunksjon (CLCR ≤30 ml/minutt) eller med
+terminal nyresykdom, og dosetitrering bør gjøres med forsiktighet. Dersom en ladningsdose er indisert, bør det
+gis en initiell dose på 100 mg, etterfulgt av et regime med 50 mg to ganger daglig i den første uken. Hos
+pediatriske pasienter som veier mindre enn 50 kg og som har alvorlig nedsatt nyrefunksjon (CLCR ≤ 30
+ml/minutt) eller terminal nyresykdom, anbefales det en 25 % reduksjon av maksimal dose. Hos alle pasienter der
+hemodialyse er nødvendig anbefales et tillegg på opptil 50 % av den halve daglige dosen umiddelbart etter
+avsluttet hemodialyse. Behandling av pasienter med terminal nyresykdom bør gjøres med forsiktighet da, det er
+begrenset klinisk erfaring og akkumulering av en metabolitt (uten kjent farmakologisk aktivitet).
+
+Nedsatt leverfunksjon
+En maksimal dose på 300 mg/dag er anbefalt hos pediatriske pasienter som veier 50 kg eller mer og voksne
+pasienter med lett til moderat nedsatt leverfunksjon.
+Dosetitrering bør gjøres med forsiktighet hos disse pasientene med tanke på samtidig nedsatt nyrefunksjon. For
+ungdom og voksne som veier 50 kg eller mer, kan en ladningsdose på 200 mg overveies, men videre dosetitrering
+(> 200 mg daglig) bør gjøres med forsiktighet. Basert på data fra voksne, bør maksimal dose reduseres med 25 %
+hos pediatriske pasienter som veier mindre enn 50 kg og som har lett til moderat nedsatt leverfunksjon.
+Farmakokinetikken til lakosamid er ikke evaluert hos pasienter med alvorlig nedsatt leverfunksjon (se pkt. 5.2).
+Lakosamid skal kun administreres til voksne og pediatriske pasienter med alvorlig nedsatt leverfunksjon når
+forventet terapeutisk nytte antas å være større enn mulig risiko. Dosejustering kan være nødvendig mens
+sykdomsaktivitet og mulige bivirkninger hos pasienten overvåkes nøye.

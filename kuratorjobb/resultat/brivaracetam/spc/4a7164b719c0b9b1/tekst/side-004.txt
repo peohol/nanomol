@@ -1,0 +1,61 @@
+Forskrevet
+             For en dose på 1     For en dose på 2,5       For en dose på 3    For en dose på 4       For en dose på 5
+dose
+               mg/kg/dag             mg/kg/dag               mg/kg/dag           mg/kg/dag              mg/kg/dag
+
+             0,05 ml/kg/inntak 0,125 ml/kg/inntak         0,15 ml/kg/inntak    0,2 ml/kg/inntak      0,25 ml/kg/inntak
+
+               (tilsvarer 0,5       (tilsvarer 1,25         (tilsvarer 1,5        (tilsvarer 2         (tilsvarer 2,5
+               mg/kg/inntak)        mg/kg/inntak)           mg/kg/inntak)        mg/kg/inntak)         mg/kg/inntak)
+
+                                               Anbefalt sprøyte: 5 ml
+Vekt
+                                                          Administrert volum
+
+10 kg               0,5 ml             1,25 ml                  1,5 ml                2 ml                   2,5 ml
+                   (5 mg)             (12,5 mg)                (15 mg)              (20 mg)                 (25 mg)
+12 kg               0,6 ml              1,5 ml                  1,8 ml              2,4 ml                   3,0 ml
+                   (6 mg)              (15 mg)                 (18 mg)             (24 mg)                  (30 mg)
+14 kg               0,7 ml             1,75 ml                  2,1 ml              2,8 ml                   3,5 ml
+                   (7 mg)             (17,5 mg)                (21 mg)             (28 mg)                  (35 mg)
+15 kg              0,75 ml              1,9 ml                 2,25 ml                3 ml                  3,75 ml
+                  (7,5 mg)            (19,0 mg)               (22,5 mg)             (30 mg)                (37,5 mg)
+
+ Uteglemt dose
+ Dersom pasienten har gått glipp av én eller flere doser, anbefales det at en enkeltdose tas så snart de
+ husker det og at neste dose tas om morgenen eller kvelden som vanlig. Det kan dermed unngås at
+ plasmakonsentrasjonen av brivaracetam reduseres til under effektivt nivå, og dette hindrer
+ gjennombruddsanfall.
+
+ Seponering
+ Dersom behandlingen med brivaracetam må seponeres hos pasienter fra og med 16 år, anbefales det at
+ dosen reduseres gradvis med 50 mg/dag per uke. Dersom brivaracetam må seponeres hos pasienter
+ under 16 år, anbefales det at dosen reduseres med maksimalt halvparten av dosen hver uke inntil en
+ dose på 1 mg/kg/dag (hos pasienter som veier mindre enn 50 kg) eller 50 mg/dag (hos pasienter som
+ veier 50 kg eller mer) er nådd.
+ Etter 1 ukes behandling med 50 mg/dag, anbefales en siste behandlingsuke med dosen 20 mg/dag.
+
+ Spesielle populasjoner
+
+ Eldre (fra og med 65 år)
+ Dosejustering er ikke nødvendig hos eldre pasienter (se pkt. 5.2). Det er begrenset klinisk erfaring hos
+ pasienter ≥65 år.
+
+ Nedsatt nyrefunksjon
+ Dosejustering er ikke nødvendig hos pasienter med nedsatt nyrefunksjon (se pkt. 5.2). På grunn av
+ manglende data anbefales ikke brivaracetam til pasienter med terminal nyresykdom som gjennomgår
+ dialyse. Basert på data hos voksne er ingen dosejustering nødvendig hos pediatriske pasienter med
+ nedsatt nyrefunksjon. Det finnes ingen tilgjengelige kliniske data for pediatriske pasienter med nedsatt
+ nyrefunksjon.
+
+ Nedsatt leverfunksjon
+ Eksponering for brivaracetam økte hos voksne pasienter med kronisk leversykdom.
+
+ Hos pasienter med nedsatt leverfunksjon, anbefales følgende justeringer av dosen, fordelt på 2 doser,
+ som gis med omtrent 12 timers mellomrom, for alle stadier av nedsatt leverfunksjon (se pkt. 4.4 og
+ 5.2). Det finnes ingen tilgjengelige kliniske data for pediatriske pasienter med nedsatt leverfunksjon.
+ Alder og kroppsvekt                                    Anbefalt startdose           Anbefalt maksimal
+                                                                                     daglig dose
+
+
+                                                      4

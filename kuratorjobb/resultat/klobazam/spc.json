@@ -1,0 +1,143 @@
+{
+  "stoff": "klobazam",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 10,
+    "hentet": 0,
+    "dokumenter": 0,
+    "mangler": [
+      {
+        "merkevare_id": "ID_220FE26C-299A-42D1-9182-C1849091FD6E",
+        "varenavn": "Frisium",
+        "navn_form_styrke": "Frisium tab 10 mg",
+        "produsent": "Atnahs",
+        "atc": "N05BA09",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_49D71E9E-8AC9-48CE-87CC-733E087223E8",
+        "varenavn": "Epaclob",
+        "navn_form_styrke": "Epaclob mikst susp 2 mg/ml",
+        "produsent": "Ethypharm",
+        "atc": "N05BA09",
+        "legemiddelform": "Mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_55433539-6E04-4E29-86B1-ECCC2B40F160",
+        "varenavn": "Clobazam martindale",
+        "navn_form_styrke": "Clobazam martindale mikst susp 10 mg/5 ml",
+        "produsent": "Martindale Pharmaceuticals",
+        "atc": "N05BA09",
+        "legemiddelform": "Mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_5FE62922-4E59-403B-B078-A913247C5845",
+        "varenavn": "Klobazam SA",
+        "navn_form_styrke": "Klobazam SA kaps 1,25 mg",
+        "produsent": "Sykehusapotekene HF",
+        "atc": "N05BA09",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_691B9058-6C73-4DF3-82D7-C9AE3D941206",
+        "varenavn": "Frisium orifarm",
+        "navn_form_styrke": "Frisium orifarm tab 10 mg",
+        "produsent": "Orifarm",
+        "atc": "N05BA09",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_9D087095-1974-439B-9BC4-2B114AC92850",
+        "varenavn": "Epaclob",
+        "navn_form_styrke": "Epaclob mikst susp 1 mg/ml",
+        "produsent": "Ethypharm",
+        "atc": "N05BA09",
+        "legemiddelform": "Mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_AFCC9832-B2B8-462B-8DFB-0A958A8294F5",
+        "varenavn": "Frisium",
+        "navn_form_styrke": "Frisium tab 10 mg",
+        "produsent": null,
+        "atc": "N05BA09",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D656E383-4D42-4DF9-801B-69753F238385",
+        "varenavn": "Frisium",
+        "navn_form_styrke": "Frisium tab 10 mg",
+        "produsent": "sanofi-aventis",
+        "atc": "N05BA09",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_DD7EC1CF-28C0-4095-B69E-EEDBE375EC4D",
+        "varenavn": "Clobazam martindale",
+        "navn_form_styrke": "Clobazam martindale mikst susp 5 mg/5 ml",
+        "produsent": "Martindale Pharmaceuticals",
+        "atc": "N05BA09",
+        "legemiddelform": "Mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_EDE4E9F5-8314-43B9-886C-73B879EF1C6B",
+        "varenavn": "Tapclob",
+        "navn_form_styrke": "Tapclob mikst susp 5 mg/5 ml",
+        "produsent": "Martindale Pharmaceuticals",
+        "atc": "N05BA09",
+        "legemiddelform": "Mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 0 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 0,
+        "ikke_dmp": 0,
+        "uten_omtale": 10
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "Ingen preparatomtale ble hentet. SPC-behovet er ikke dekket; se «dekning».",
+      "antall": {
+        "preparater": 10,
+        "hentet": 0,
+        "mangler": 10,
+        "dokumenter": 0
+      }
+    }
+  ],
+  "adresser": [],
+  "dokumenter": [],
+  "utelatt": []
+}

@@ -1,0 +1,143 @@
+{
+  "stoff": "perampanel",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 10,
+    "hentet": 0,
+    "dokumenter": 0,
+    "mangler": [
+      {
+        "merkevare_id": "ID_4060B970-07F8-4158-8AFC-ACA0820956EC",
+        "varenavn": "Fycompa",
+        "navn_form_styrke": "Fycompa tab 12 mg",
+        "produsent": "Eisai GmbH",
+        "atc": "N03AX22",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_45DC1B9F-1B2A-491E-BAF8-DDC368162F5E",
+        "varenavn": "Fycompa",
+        "navn_form_styrke": "Fycompa tab 8 mg",
+        "produsent": "Eisai GmbH",
+        "atc": "N03AX22",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_53F12417-613C-46B0-BE54-19750ABE5871",
+        "varenavn": "Fycompa",
+        "navn_form_styrke": "Fycompa tab 10 mg",
+        "produsent": "Eisai GmbH",
+        "atc": "N03AX22",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_6DC52243-AFE7-4F43-B228-27B34F14F4F6",
+        "varenavn": "Fycompa",
+        "navn_form_styrke": "Fycompa tab 6 mg",
+        "produsent": "Eisai GmbH",
+        "atc": "N03AX22",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_88398F53-A51F-41F9-BD0C-963E41F1C349",
+        "varenavn": "Fycompa",
+        "navn_form_styrke": "Fycompa tab 6 mg",
+        "produsent": "Orifarm AS",
+        "atc": "N03AX22",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_AB626893-F034-40A2-9054-D64FD0978EAC",
+        "varenavn": "Fycompa",
+        "navn_form_styrke": "Fycompa tab 2 mg",
+        "produsent": "Eisai GmbH",
+        "atc": "N03AX22",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_B8DCEF71-9785-49EA-84A7-519D2412943A",
+        "varenavn": "Fycompa",
+        "navn_form_styrke": "Fycompa tab 10 mg",
+        "produsent": "Abacus Medicine A/S",
+        "atc": "N03AX22",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_C8E979EB-1C8A-4A4C-BC43-CA786E6B6927",
+        "varenavn": "Fycompa",
+        "navn_form_styrke": "Fycompa mikst susp 0,5 mg/ml",
+        "produsent": "Eisai GmbH",
+        "atc": "N03AX22",
+        "legemiddelform": "Mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_EB8EAF13-6047-4F8F-9677-5CE79926A187",
+        "varenavn": "Fycompa",
+        "navn_form_styrke": "Fycompa tab 4 mg",
+        "produsent": "Eisai GmbH",
+        "atc": "N03AX22",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_F8692275-103A-4F0F-884F-72FA62ECDCB7",
+        "varenavn": "Fycompa",
+        "navn_form_styrke": "Fycompa mikst susp 0,5 mg/ml",
+        "produsent": "Orifarm AS",
+        "atc": "N03AX22",
+        "legemiddelform": "Mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 0 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 0,
+        "ikke_dmp": 0,
+        "uten_omtale": 10
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "Ingen preparatomtale ble hentet. SPC-behovet er ikke dekket; se «dekning».",
+      "antall": {
+        "preparater": 10,
+        "hentet": 0,
+        "mangler": 10,
+        "dokumenter": 0
+      }
+    }
+  ],
+  "adresser": [],
+  "dokumenter": [],
+  "utelatt": []
+}

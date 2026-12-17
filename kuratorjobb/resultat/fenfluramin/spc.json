@@ -1,0 +1,63 @@
+{
+  "stoff": "fenfluramin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 2,
+    "hentet": 0,
+    "dokumenter": 0,
+    "mangler": [
+      {
+        "merkevare_id": "ID_A5E9E615-F21F-4E91-80A2-A71918E18D3F",
+        "varenavn": "Fintepla",
+        "navn_form_styrke": "Fintepla mikst oppl 2,2 mg/ml",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX26",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_C2AE0443-A0F2-4718-9F16-E456B64252B9",
+        "varenavn": "Fintepla",
+        "navn_form_styrke": "Fintepla mikst oppl 2,2 mg/ml",
+        "produsent": "UCB Nordic AS",
+        "atc": "N03AX26",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 0 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 0,
+        "ikke_dmp": 0,
+        "uten_omtale": 2
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "Ingen preparatomtale ble hentet. SPC-behovet er ikke dekket; se «dekning».",
+      "antall": {
+        "preparater": 2,
+        "hentet": 0,
+        "mangler": 2,
+        "dokumenter": 0
+      }
+    }
+  ],
+  "adresser": [],
+  "dokumenter": [],
+  "utelatt": []
+}

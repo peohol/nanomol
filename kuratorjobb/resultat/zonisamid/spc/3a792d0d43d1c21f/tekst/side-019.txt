@@ -1,0 +1,78 @@
+                                                   800
+
+
+
+
+ Mean Zonisamide concentration in plasma [ng/mL]
+                                                   600
+
+
+
+
+                                                   400
+
+
+
+
+                                                   200
+
+
+
+
+                                                     0
+                                                         0. 2 4 6 7 8 10 12 14 16    24                         36                    48       60       72
+                                                           00 h h h h h    h h h h        h                          h                     h        h        h
+                                                             h
+                                                               (p
+                                                                  re
+                                                                    do
+                                                                       se
+                                                                         )
+                                                                                                        Zonisamid
+                                                                                                         Relative         Desitin
+                                                                                                                  time point
+
+                                                                                              Treatment
+                                                                                                        Referanseprodukt
+                                                                                                                       A          B
+
+
+
+
+Figur 1: Tidsforløp for det geometriske gjennomsnittet av plasmakonsentrasjonene av zonisamid etter
+enkeltdoser på 100 mg Zonisamid Desitin oralt, sammenlignet med referanseprodukt
+
+5.3                                                  Prekliniske sikkerhetsdata
+
+Funn som ikke er observert i kliniske studier, men som er sett hos hunder ved eksponeringsnivåer
+tilsvarende klinisk bruk, er leverforandringer (forstørring, mørkebrun misfarging, lett
+hepatocyttforstørring med konsentriske lamellegemer i cytoplasma og cytoplasmavakuolisering)
+forbundet med økt metabolisme.
+
+Zonisamid var ikke gentoksisk og hadde ikke karsinogenitet.
+
+Zonisamid ga utviklingsavvik hos mus, rotter og hunder og var embryoletalt hos aper, når det ble gitt i
+organogeneseperioden med zonisamiddosering og plasmanivåer hos moren tilsvarende eller under
+terapeutiske nivåer hos mennesker.
+
+I en oral toksisitetstudie med gjentatt dosering hos unge rotter, ved eksponeringsnivå tilsvarende de
+som er observert hos pediatriske pasienter ved maksimal anbefalt dose, ble det observert reduksjoner i
+kroppsvekt og forandringer i renal histopatologi og kliniske patologiparametre og endringer i adferd.
+Endringer i renal histopatologi og kliniske patologiparametre var antatt å være relatert til
+karboanhydrasehemming fra zonisamid. Effektene ved dette dosenivået var reversible i løpet av
+restitueringsperioden. Ved høyere dosenivåer (2-3-ganger systemisk eksponering sammenlignet med
+terapeutisk eksponering) var de renale histopatologiske effektene mer alvorlige og bare delvis
+reversible. De fleste bivirkninger observert hos de unge rottene var de samme som ble sett i de orale
+toksisitetstudiene med gjentatt dosering av zonisamid hos voksne rotter, men hyalindråper i renale
+tubuli og transitorisk hyperplasi ble kun observert i studien av unge. Ved dette høyere dosenivået,
+viste unge rotter reduksjon i vekst, læring og utviklingsparametre. Disse effektene ble antatt å
+sannsynligvis være relatert til den reduserte kroppsvekten og forsterkede farmakologiske effekter av
+zonisamid ved den maksimalt tålte dosen.
+
+Hos rotter ble det observert redusert antall corpora lutea og implantasjonssteder ved eksponeringsnivå
+tilsvarende den maksimale terapeutiske dosen hos mennesker, og ujevn østrogensyklus og redusert
+antall levende fostre ble observert ved tre ganger høyere eksponeringsnivå.
+
+
+
+                                                                                                           19

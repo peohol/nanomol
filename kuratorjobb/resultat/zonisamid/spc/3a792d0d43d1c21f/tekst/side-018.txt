@@ -1,0 +1,45 @@
+Spesielle pasientgrupper
+
+Pasienter med nedsatt nyrefunksjon: Hos personer med nedsatt nyrefunksjon var nyreclearance ved
+enkeltdoser av zonisamid positivt korrelert med kreatininclearance. Plasma AUC for zonisamid var
+økt med 35 % hos personer med kreatininclearance <20 ml/minutt (se også pkt. 4.2.).
+
+Pasienter med nedsatt leverfunksjon: Farmakokinetikken til zonisamid hos pasienter med nedsatt
+leverfunksjon er ikke tilstrekkelig undersøkt.
+
+Eldre: Det ble ikke observert klinisk signifikante forskjeller i farmakokinetikken mellom unge (21-40
+år) og eldre (65-75 år).
+
+Barn og ungdom (5-18 år): Begrensede data indikerer at farmakokinetikken hos barn og ungdom
+dosert til «steady state» med 1, 7 eller 12 mg/kg daglig, fordelt på flere doser, er tilsvarende som
+observert hos voksne, etter justering for kroppsvekt.
+
+Bioekvivalens
+
+For zonisamid mikstur, suspensjon ble det utført en bioekvivalensstudie i forhold til
+referanseproduktet Zonegran, hos 23 friske frivillige fastende forsøkspersoner. Ettersom
+doselineariteten er gitt, kan resultatene tas i betraktning med hensyn til andre dosestyrker. Basert på de
+farmakokinetiske parametrene for zonisamid i plasma etter oral administrasjon, ble det vist
+bioekvivalens i forhold til referanseproduktet (tabell 8).
+
+Tidsforløpet for plasmakonsentrasjonen for begge de testede produktene var så og si sammenfallende
+(figur 1). Med hensyn til maksimal plasmakonsentrasjon (Cmax) og området under kurven (AUC), var
+Zonisamid Desitin bioekvivalent sammenlignet med referanseproduktet. For Cmax var det
+gjennomsnittlige forholdet 98,6 % med et 90 % konfidensintervall på 94,5 % til 102,8 %.
+Gjennomsnittlig AUC(0-72)-forhold var 98,7 % med et 90 % konfidensintervall på 96,1 %. % til
+101,4 %.
+
+Tabell 8: Gjennomsnittsverdier for farmakokinetiske parametere for zonisamid etter orale enkeltdoser
+på 100 mg Zonisamid Desitin sammenlignet med referanseprodukt
+                                Zonisamid Desitin 100      Referanseprodukt
+                                mg                         100 mg
+  Cmax          ng/mL           1003,17                    995,11
+  tmax          time            2,00                       3,25
+  AUC(0-72)     time ∙ ng/mL 38964,95                      39070,99
+
+Forklaring: geometrisk gjennomsnitt for Cmax og AUC(0-72), median for t max
+
+
+
+
+                                                    18

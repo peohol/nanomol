@@ -1,0 +1,56 @@
+Mulighet for nye eller forverrede myokloniske anfall
+
+Nye eller forverrede myokloniske anfall er rapportert hos både voksne og pediatriske pasienter med primære
+generaliserte tonisk-kloniske anfall, særlig under titrering. Hos pasienter med mer enn én type anfall, bør
+observert nytte av kontroll av én type anfall veies opp mot all observert forverring av andre typer anfall.
+
+Mulighet for elektroklinisk forverring av spesifikke pediatriske epilepsisyndromer
+
+Sikkerhet og effekt av lakosamid hos pediatriske pasienter med epilepsisyndromer som kan ha både fokale og
+generaliserte anfall, har ikke blitt fastslått.
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Lakosamid bør brukes med forsiktighet hos pasienter som behandles med legemidler som er forbundet med PR-
+forlengelse (inkludert antiepileptika som blokkerer natriumkanaler) og hos pasienter som behandles med
+antiarytmika. Ved subgruppeanalyse i kliniske studier ble det imidlertid ikke funnet noen økning i størrelsesorden
+for PR-forlengelse hos pasienter som fikk samtidig behandling med karbamazepin eller lamotrigin.
+
+In vitro-data
+
+Data tyder generelt på at lakosamid har et lavt potensiale for interaksjoner. In vitro-studier indikerer at enzymene
+CYP1A2, 2B6 og 2C9 ikke induseres og at CYP1A1, CYP1A2, CYP2A6, CYP2B6, CYP2C8, CYP2C9,
+CYP2D6 og CYP2E1 hemmes ikke av lakosamid ved plasmakonsentrasjoner som er sett i kliniske studier. En in
+vitro-studie indikerte at lakosamid ikke transporteres av P-glykoprotein i tarmen. In vitro-data viser at CYP2C9,
+CYP2C19 og CYP3A4 kan katalysere dannelsen av O-desmetylmetabolitten.
+
+In vivo-data
+
+Lakosamid verken inhiberer eller induserer CYP2C19 og CYP3A4 i klinisk relevant grad. Lakosamid påvirket
+ikke AUC for midazolam (metabolisert av CYP3A4, lakosamid 200 mg gitt to ganger daglig), men Cmax for
+midazolam økte noe (30 %). Lakosamid påvirket ikke farmakokinetikken til omeprazol (metabolisert av
+CYP2C19 og 3A4, lakosamid 300 mg gitt to ganger daglig).
+CYP2C19-hemmeren omeprazol (40 mg én gang daglig) ga ingen klinisk signifikant endring i eksponeringen for
+lakosamid. Det er derfor ikke sannsynlig at moderate hemmere av CYP2C19 påvirker den systemiske
+eksponeringen for lakosamid i klinisk relevant grad.
+Det anbefales forsiktighet ved samtidig behandling med sterke hemmere av CYP2C9 (f.eks. flukonazol) og
+CYP3A4 (f.eks. itrakonazol, ketokonazol, ritonavir, klaritromycin), fordi dette kan føre til økt systemisk
+eksponering for lakosamid. Slike interaksjoner er ikke vist in vivo, men er mulig ut fra in vitro-data.
+
+Kraftige enzymindusere slik som rifampicin eller johannesurt (Hypericum perforatum) kan i moderat grad
+redusere den systemiske eksponeringen for lakosamid. Oppstart eller avslutning av behandling med disse
+enzyminduserene bør derfor gjøres med forsiktighet.
+
+Antiepileptika
+
+I interaksjonsstudier ble ikke plasmakonsentrasjonene av karbamazepin og valproinsyre signifikant påvirket av
+lakosamid. Plasmakonsentrasjonen av lakosamid ble ikke påvirket av karbamazepin eller valproinsyre. I
+populasjonsfarmakokinetiske analyser av ulike aldersgrupper ble det estimert at samtidig behandling med andre
+antiepileptika med enzyminduserende effekt (karbamazepin, fenytoin, fenobarbital ved ulike doser) reduserte den
+totale systemiske eksponeringen av lakosamid med 25 % hos voksne og 17 % hos pediatriske pasienter.
+
+Orale antikonseptiva
+
+I en interaksjonsstudie var det ingen klinisk relevant interaksjon mellom lakosamid og de orale
+antikonsepsjonsmidlene etinyløstradiol og levonorgestrel. Progesteronkonsentrasjonen ble ikke påvirket når
+legemidlene ble gitt samtidig.

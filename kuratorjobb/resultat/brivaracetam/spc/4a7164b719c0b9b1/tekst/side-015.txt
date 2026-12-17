@@ -1,0 +1,59 @@
+Brivaracetam elimineres hovedsakelig ved metabolisering og ved utskillelse i urin. Mer enn 95 % av
+dosen, inkludert metabolittene, skilles ut i urin innen 72 timer etter inntak. Mindre enn 1 % av dosen
+skilles ut i feces og mindre enn 10 % av brivaracetam skilles ut uendret i urin. Terminal halveringstid i
+plasma (t1/2) er ca. 9 timer. Total plasmaclearance hos pasienter er beregnet til 3,6 liter/time.
+
+Linearitet
+
+Farmakokinetikken er proporsjonal med dosen fra 10 til minst 600 mg.
+
+Legemiddelinteraksjoner
+
+Brivaracetam fjernes via ulike veier, inkludert renal utskillelse, ikke-CYP-mediert hydrolyse og CYP-
+medierte oksidasjoner. Brivaracetam var ikke et substrat for humant P-glykoprotein (P-gp) eller de
+multi-legemiddelresistente proteinene MRP1 og MRP2 in vitro, og sannsynligvis ikke for organisk
+anion-transporterende polypeptid 1B1 (OATP1B1) og OATP1B3.
+I tester in vitro ble det vist at fordelingen av brivaracetam ikke burde bli signifikant påvirket av noen
+CYP-hemmere (f.eks. CYP1A, CYP2C8, CYP2C9, CYP2D6 og CYP3A4).
+
+Brivaracetam hemmet ikke CYP1A2, CYP2A6, CYP2B6, CYP2C8, CYP2C9, CYP2D6, CYP3A4
+eller transportørene P-gp, BCRP, BSEP MRP2, MATE-K, MATE-1, OATP1B1, OATP1B3, OAT1 og
+OCT1 ved klinisk relevante konsentrasjoner in vitro. Brivaracetam induserte ikke CYP1A2 in vitro.
+
+Farmakokinetikk i spesielle pasientgrupper
+
+Eldre (fra og med 65 år)
+I en studie med eldre personer (i alderen 65-79 år, med kreatininclearance 53-98 ml/minutt/1,73 m2)
+som fikk brivaracetam 400 mg/dag to ganger daglig, var halveringstiden av brivaracetam i plasma
+henholdsvis 7,9 timer og 9,3 timer i gruppene 65-75 år og >75 år. Plasmaclearance av brivaracetam
+ved steady state var omtrent den samme (0,76 ml/minutt/kg) som hos unge, friske menn (0,83
+ml/minutt/kg) (se pkt. 4.2).
+
+Nedsatt nyrefunksjon
+I en studie med personer med alvorlig nedsatt nyrefunksjon (kreatininclearance <30 ml/minutt/1,73 m2
+og som ikke hadde behov for dialyse) ble det vist at AUC for brivaracetam økte moderat (+21 %)
+sammenlignet med friske kontroller, mens AUC for syre-, hydroksy- og hydroksysyremetabolitten
+økte henholdsvis 3, 4 og 21 ganger. Renal clearance av disse inaktive metabolittene ble redusert til en
+tidel. Det ble ikke gjort noen funn vedrørende sikkerheten av hydroksysyremetabolitten i prekliniske
+studier. Brivaracetam er ikke undersøkt hos pasienter som gjennomgår hemodialyse (se pkt. 4.2).
+
+Nedsatt leverfunksjon
+I en farmakokinetikkstudie med personer med levercirrhose (Child-Pugh klasse A, B og C) ble det vist
+omtrent lik økning i eksponering for brivaracetam uavhengig av sykdommens alvorlighetsgrad (50 %,
+57 % og 59 %) sammenlignet med matchede friske kontroller (se pkt. 4.2).
+
+Kroppsvekt
+For en kroppsvekt i området 46-115 kg er det beregnet en reduksjon i plasmakonsentrasjonen ved
+steady state på 40 %. Dette anses imidlertid ikke å være en klinisk relevant forskjell.
+
+Kjønn
+Det er ingen klinisk relevante forskjeller i farmakokinetikken til brivaracetam med hensyn til kjønn.
+
+Etnisitet
+Farmakokinetikken til brivaracetam var ikke signifikant påvirket av etnisitet (europeisk, asiatisk) i en
+populasjonsfarmakokinetisk modell med pasienter med epilepsi. Antall pasienter med annen etnisk
+bakgrunn var begrenset.
+
+Farmakokinetiske/farmakodynamiske forhold
+
+                                                   15

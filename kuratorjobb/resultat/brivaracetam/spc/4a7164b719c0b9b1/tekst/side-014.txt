@@ -1,0 +1,59 @@
+behandlingen etter å ha fullført sikkerhetsstudien med i.v. (intravenøs) administrering og barn som ble
+direkte inkludert i sikkerhetsstudien. Barn som ble inkludert direkte fikk en startdose med
+brivaracetam på 1 mg/kg/dag, og avhengig av respons og tolerabilitet ble dosen økt opptil 5 mg/kg/dag
+ved å doble dosen med ukentlige intervaller. Ingen barn mottok en dose på over 200 mg/dag. For barn
+som veide 50 kg eller mer var startdosen med brivaracetam 50 mg/dag, og avhengig av respons og
+tolerabilitet ble dosen økt opp til maksimalt 200 mg/dag med ukentlige trinn på 50 mg/dag.
+
+Fra sammenslåtte data fra åpne studier av sikkerhet og farmakokinetikk ved tilleggsbehandling fikk
+186 barn med partielle epileptiske anfall i alderen fra og med 1 måned til < 16 år brivaracetam, og av
+disse ble 149 behandlet i ≥ 3 måneder, 138 i ≥ 6 måneder, 123 i ≥ 12 måneder, 107 i ≥ 24 måneder og
+90 i ≥ 36 måneder.
+
+Det europeiske legemiddelkontoret (The European Medicines Agency) har utsatt forpliktelsen til å
+presentere resultater fra studier med brivaracetam i en eller flere undergrupper av den pediatriske
+populasjonen ved epilepsi med partielle epileptiske anfall (se pkt. 4.2 for informasjon om pediatrisk
+bruk).
+
+5.2   Farmakokinetiske egenskaper
+
+Brivaracetam filmdrasjerte tabletter, mikstur, oppløsning og injeksjonsvæske, oppløsning viser samme
+AUC, mens maksimal plasmakonsentrasjon er litt høyere etter intravenøs administrering.
+Brivaracetam viser lineær og tidsuavhengig farmakokinetikk med liten intra- og interindividuell
+variasjon, og egenskapene omfatter fullstendig absorpsjon, svært lav proteinbinding, renal utskillelse
+etter omfattende biotransformasjon og farmakologisk inaktive metabolitter.
+
+Absorpsjon
+
+Brivaracetam absorberes raskt og fullstendig etter peroral administrering, og den absolutte
+biotilgjengeligheten er ca. 100 %. Median tmax for tabletter tatt uten mat er 1 time (tmax ligger i området
+0,25-3 timer).
+
+Samtidig administrering av et fettrikt måltid reduserte absorpsjonshastigheten (median tmax 3 timer) og
+reduserte maksimal plasmakonsentrasjon (nedgang på 37 %) av brivaracetam, mens omfanget av
+absorpsjonen var uendret.
+
+Distribusjon
+
+Brivaracetam bindes svakt (≤20 %) til plasmaproteiner. Distribusjonsvolumet er 0,5 liter/kg, en verdi
+som ligger tett opptil verdien for kroppens totale vannfase.
+På grunn av fettløseligheten (Log P) er cellemembranpermeabiliteten for brivaracetam høy.
+
+Biotransformasjon
+
+Brivaracetam metaboliseres primært ved hydrolyse av amiddelen med dannelse av den
+korresponderende karboksylsyren (ca. 60 % av eliminasjonen) og sekundært ved hydroksylering av
+propylsidekjeden (ca. 30 % av eliminasjonen). Hydrolysen av amiddelen som fører til dannelse av
+karboksylsyremetabolitten (34 % av dosen i urin) skjer ved hjelp av hepatisk og ekstrahepatisk
+amidase. In vitro medieres hydroksylering av brivaracetam hovedsakelig via CYP2C19. Begge
+metabolittene metaboliseres videre med dannelse av den samme hydroksylsyren, som hovedsakelig
+dannes ved hydroksylering av propylsidekjeden på karboksylsyremetabolitten (hovedsakelig via
+CYP2C9). In vivo er produksjonen av hydroksymetabolitten hos mennesker med ineffektive
+mutasjoner av CYP2C19 redusert til en tidel, mens brivaracetam er økt med 22 % eller 42 % hos
+personer med mutasjon i ett eller begge alleler. De tre metabolittene er ikke farmakologisk aktive.
+
+Eliminasjon
+
+
+
+                                                    14

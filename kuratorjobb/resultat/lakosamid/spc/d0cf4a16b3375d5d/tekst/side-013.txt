@@ -1,0 +1,55 @@
+Tilleggsbehandling
+Effekten av lakosamid som tilleggsbehandling ved anbefalte doser (200 mg/dag, 400 mg/dag) ble
+fastlagt i tre multisenter, randomiserte, placebokontrollerte kliniske studier med en 12-ukers
+vedlikeholdsperiode. Det ble også vist at lakosamid 600 mg/dag hadde effekt i kontrollerte studier
+med tilleggsbehandling, selv om effekten var tilsvarende som for 400 mg/dag og pasientene ofte tålte
+denne dosen dårligere på grunn av CNS- og gastrointestinale bivirkninger. Doser på 600 mg/dag er
+derfor ikke anbefalt. Maksimal anbefalt dose er 400 mg/dag. Disse studiene med 1308 pasienter som
+tidligere hadde hatt partiell epilepsi i gjennomsnittlig 23 år, ble designet for å evaluere effekt og
+sikkerhet av lakosamid ved samtidig administrering av 1–3 antiepileptika hos pasienter med
+ukontrollert partiell epilepsi med eller uten sekundær generalisering. Total andel pasienter med en
+halvering av anfallsfrekvensen var 23 %, 34 % og 40 % for henholdsvis placebo,
+lakosamid 200 mg/dag og lakosamid 400 mg/dag.
+
+Farmakokinetikk og sikkerhet av én enkelt intravenøs ladningsdose av lakosamid ble fastlagt i en åpen
+multisenterstudie som var designet for å vurdere sikkerhet og tolerabilitet av rask initiering av
+lakosamid ved bruk av én enkelt intravenøs ladningsdose (inkludert 200 mg), etterfulgt av oral
+dosering to ganger daglig (ekvivalent med den intravenøse dosen) som tilleggsbehandling hos voksne i
+alderen 16–60 år med partiell epilepsi.
+
+Pediatrisk populasjon
+
+Partiell epilepsi har et lignende patofysiologi og klinisk uttrykk hos barn fra og med 2 år og voksne.
+Effekten av lakosamid hos barn fra og med 2 år har blitt ekstrapolert fra data for ungdom og voksne
+med partiell epilepsi, der tilsvarende respons var forventet når de pediatriske dosejusteringene ble fulgt
+(se pkt. 4.2) og sikkerhet er vist (se pkt. 4.8).
+Effekten som ble funnet ved hjelp av ekstrapolering som angitt ovenfor, ble bekreftet av en
+dobbeltblindet, randomisert, placebokontrollert klinisk studie. Studien besto av en 8-ukers
+baselineperiode etterfulgt av en 6-ukers titreringsperiode. Kvalifiserte pasienter på et stabilt
+doseregime med 1 til ≤ 3 antiepileptika, som likevel hadde hatt minst 2 partielle epilepsianfall i løpet
+av de siste 4 ukene før screening og med en anfallsfri fase som var maksimalt 21 dager i 8-
+ukersperioden før de gikk inn i baselineperioden, ble randomisert til å få enten placebo (n = 172) eller
+lakosamid (n = 171).
+Dosering ble initiert med en dose på 2 mg/kg/dag hos pasienter som veide mindre enn 50 kg
+eller 100 mg/dag hos pasienter som veide 50 kg eller mer, fordelt på to doser. I titreringsperioden ble
+lakosamiddosene justert ukentlig, med økninger på 1 eller 2 mg/kg/dag hos pasienter som veide
+mindre enn 50 kg eller 50 eller 100 mg/dag hos pasienter som veide 50 kg eller mer, for å nå det
+ønskede doseringsområdet for vedlikeholdsperioden.
+Pasientene måtte ha nådd den laveste måldosen for sin kroppsvektsgruppe innen de siste 3 dagene av
+titreringsperioden for å kunne gå inn i den 10 uker lange vedlikeholdsperioden. Pasientene måtte forbli
+på en stabil lakosamiddose gjennom hele vedlikeholdsperioden eller de ble trukket fra studien og gikk
+inn i den blindede nedtrappingsperioden.
+Det ble observert en statistisk signifikant (p = 0,0003) og klinisk relevant forskjell mellom lakosamid-
+og placebogruppen med hensyn til reduksjon i frekvens av partielle anfall per 28 dager fra baseline til
+vedlikeholdsperioden. Prosentvis reduksjon i forhold til placebo, basert på kovariansanalyse,
+var 31,72 % (95 % KI: 16,342, 44,277).
+Samlet sett var andelen av pasienter med minst 50 % reduksjon i frekvens av partielle anfall per 28
+dager fra baseline til vedlikeholdsperioden 52,9 % i lakosamidgruppen sammenlignet med 33,3 % i
+placebogruppen.
+Livskvaliteten vurdert ved bruk av Pediatric Quality of Life Inventory tydet på at pasienter i
+lakosamid- og placebogruppen hadde en nesten lik og stabil helserelatert livskvalitet i hele
+behandlingsperioden.
+
+Klinisk effekt og sikkerhet (primære generaliserte tonisk-kloniske anfall)
+
+Effekten av lakosamid som tilleggsbehandling hos pasienter fra og med 4 år med idiopatisk

@@ -1,0 +1,265 @@
+{
+  "stoff": "zonisamid",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 7,
+    "hentet": 1,
+    "dokumenter": 1,
+    "mangler": [
+      {
+        "merkevare_id": "ID_1C63A5E4-A5E6-475A-B51E-2C9A329E5A9E",
+        "varenavn": "Zonegran",
+        "navn_form_styrke": "Zonegran kaps 50 mg",
+        "produsent": "Orifarm AS",
+        "atc": "N03AX15",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_7864E21D-4F30-4EE2-9D64-8FB0091F9439",
+        "varenavn": "Zonegran",
+        "navn_form_styrke": "Zonegran kaps 50 mg",
+        "produsent": "Abacus Medicine A/S",
+        "atc": "N03AX15",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_93C1C50F-11EE-449C-8F98-60A4D1B88CFA",
+        "varenavn": "Zonegran",
+        "navn_form_styrke": "Zonegran kaps 100 mg",
+        "produsent": "Amdipharm Limited",
+        "atc": "N03AX15",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_94CFCF5C-00E2-4DFD-B61B-5EC91AABF613",
+        "varenavn": "Zonegran",
+        "navn_form_styrke": "Zonegran kaps 100 mg",
+        "produsent": "Abacus Medicine A/S",
+        "atc": "N03AX15",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_E794BEA9-0485-40DA-96FF-B199AC567B0F",
+        "varenavn": "Zonegran",
+        "navn_form_styrke": "Zonegran kaps 25 mg",
+        "produsent": "Amdipharm Limited",
+        "atc": "N03AX15",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_FBF76A1E-CF3A-49E9-8B07-847D357C8A33",
+        "varenavn": "Zonegran",
+        "navn_form_styrke": "Zonegran kaps 50 mg",
+        "produsent": "Amdipharm Limited",
+        "atc": "N03AX15",
+        "legemiddelform": "Kapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 1 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 1,
+        "ikke_dmp": 0,
+        "uten_omtale": 6
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "6 av 7 preparater i FEST mangler en hentet preparatomtale fra DMP: 6 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA). SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 7,
+        "hentet": 1,
+        "mangler": 6,
+        "dokumenter": 1
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16206.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16206.pdf",
+      "hentet_kl": "2026-12-17T04:19:42.933Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "405860",
+        "content-md5": "idoC1CHJP1ACb74464KmDw==",
+        "last-modified": "Thu, 19 Mar 2026 20:49:31 GMT",
+        "etag": "0x8DE85F905078C06",
+        "date": "Thu, 17 Dec 2026 04:19:43 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_81D74CF8-B79A-43A1-BBBA-92A361AE81E1",
+          "varenavn": "Zonisamid Desitin",
+          "navn_form_styrke": "Zonisamid Desitin mikst susp 20 mg/ml",
+          "produsent": "Desitin Arzneimittel GmbH",
+          "atc": "N03AX15",
+          "legemiddelform": "Mikstur, suspensjon"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16206.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (405860 byte).",
+          "antall": {
+            "bytes": 405860
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "3a792d0d43d1c21f77cc1550810e5b43859a505dcd82f6c709e646cc3165ca35"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "3a792d0d43d1c21f77cc1550810e5b43859a505dcd82f6c709e646cc3165ca35",
+      "bytes": 405860,
+      "mappe": "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f",
+      "pdf": {
+        "sider": 21,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Fri Jan 30 15:14:23 2026 UTC",
+        "endret": "Fri Jan 30 15:14:23 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/original.pdf",
+        "tekst": "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-001.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-002.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-003.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-004.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-005.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-006.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-007.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-008.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-009.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-010.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-011.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-012.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-013.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-014.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-015.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-016.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-017.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-018.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-019.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-020.txt",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/tekst/side-021.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-001.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-002.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-003.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-004.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-005.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-006.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-007.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-008.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-009.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-010.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-011.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-012.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-013.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-014.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-015.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-016.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-017.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-018.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-019.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-020.png",
+          "kuratorjobb/resultat/zonisamid/spc/3a792d0d43d1c21f/sider/side-021.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 11,
+        "til": 14
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (21 sider).",
+          "antall": {
+            "sider": 21
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 47685
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 11."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 21
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

@@ -1,0 +1,93 @@
+{
+  "stoff": "primidon",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 5,
+    "hentet": 0,
+    "dokumenter": 0,
+    "mangler": [
+      {
+        "merkevare_id": "ID_154FEF20-DFDA-47B5-8BCD-5E28425AEFA6",
+        "varenavn": "Liskantin",
+        "navn_form_styrke": "Liskantin mikst susp 25 mg/ml",
+        "produsent": "Desitin",
+        "atc": "N03AA03",
+        "legemiddelform": "Mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_262CEAD5-A5A0-4C50-BC56-169B66A9BACF",
+        "varenavn": "Mysoline",
+        "navn_form_styrke": "Mysoline tab 250 mg",
+        "produsent": null,
+        "atc": "N03AA03",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_8C165ED4-6B7A-4CB9-B5B6-194C39A4A80D",
+        "varenavn": "Liskantin",
+        "navn_form_styrke": "Liskantin tab 250 mg",
+        "produsent": "Desitin",
+        "atc": "N03AA03",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_AC57468E-B97A-444F-A378-2D331BEB3413",
+        "varenavn": "Primidon orifarm",
+        "navn_form_styrke": "Primidon orifarm tab 50 mg",
+        "produsent": "Orifarm Generics A/S",
+        "atc": "N03AA03",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D4E1B0AA-015E-48C9-9094-E2758C7D4AF3",
+        "varenavn": "Primidone amneal",
+        "navn_form_styrke": "Primidone amneal tab 50 mg",
+        "produsent": "Amneal",
+        "atc": "N03AA03",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 0 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 0,
+        "ikke_dmp": 0,
+        "uten_omtale": 5
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "Ingen preparatomtale ble hentet. SPC-behovet er ikke dekket; se «dekning».",
+      "antall": {
+        "preparater": 5,
+        "hentet": 0,
+        "mangler": 5,
+        "dokumenter": 0
+      }
+    }
+  ],
+  "adresser": [],
+  "dokumenter": [],
+  "utelatt": []
+}

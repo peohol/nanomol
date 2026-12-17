@@ -1,0 +1,711 @@
+{
+  "stoff": "brivaracetam",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-17T04:15:06.720835+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 18,
+    "hentet": 6,
+    "dokumenter": 2,
+    "mangler": [
+      {
+        "merkevare_id": "ID_0C2877B0-0C2C-4811-833A-83E435142F6E",
+        "varenavn": "Briviact",
+        "navn_form_styrke": "Briviact tab 10 mg",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX23",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_33DE666B-F560-43FE-BE5A-F35A690278BD",
+        "varenavn": "Briviact",
+        "navn_form_styrke": "Briviact tab 100 mg",
+        "produsent": "2care4 ApS",
+        "atc": "N03AX23",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_3F72C7C2-EBA3-42F4-9C75-D45259DA8F83",
+        "varenavn": "Briviact",
+        "navn_form_styrke": "Briviact tab 25 mg",
+        "produsent": "2care4 ApS",
+        "atc": "N03AX23",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_5048E9EA-4006-49ED-BD53-370743DA0A39",
+        "varenavn": "Briviact",
+        "navn_form_styrke": "Briviact tab 75 mg",
+        "produsent": "2care4 ApS",
+        "atc": "N03AX23",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_53C87B78-FBEA-4615-B277-95F39EBD1934",
+        "varenavn": "Briviact",
+        "navn_form_styrke": "Briviact mikst oppl 10 mg/ml",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX23",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_591929DC-F550-42A6-B1DF-92F06D06E6DC",
+        "varenavn": "Brivaracetam zentiva",
+        "navn_form_styrke": "Brivaracetam zentiva tab 50 mg",
+        "produsent": "Zentiva",
+        "atc": "N03AX23",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_70DDAA5B-F60F-4988-B834-EAB1CEE71EA9",
+        "varenavn": "Briviact",
+        "navn_form_styrke": "Briviact tab 50 mg",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX23",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_8BD9FC30-06B3-4DCE-87A1-26156C9A0B27",
+        "varenavn": "Briviact",
+        "navn_form_styrke": "Briviact tab 50 mg",
+        "produsent": "2care4 ApS",
+        "atc": "N03AX23",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_A85C5921-4B01-4408-922F-098A64974A2F",
+        "varenavn": "Briviact",
+        "navn_form_styrke": "Briviact tab 25 mg",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX23",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_CB604B78-21FC-4AF4-B2A6-AD9801C06F9C",
+        "varenavn": "Briviact",
+        "navn_form_styrke": "Briviact tab 100 mg",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX23",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D13CA7B4-3D26-4DA6-8A6B-051DDD97C432",
+        "varenavn": "Briviact",
+        "navn_form_styrke": "Briviact inj/inf, oppl 10 mg/ml",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX23",
+        "legemiddelform": "Injeksjons-/infusjonsvæske, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_E649B6DC-E77F-4536-9870-A52CD514BC1B",
+        "varenavn": "Briviact",
+        "navn_form_styrke": "Briviact tab 75 mg",
+        "produsent": "UCB Pharma S.A.",
+        "atc": "N03AX23",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 6 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 6,
+        "ikke_dmp": 0,
+        "uten_omtale": 12
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "12 av 18 preparater i FEST mangler en hentet preparatomtale fra DMP: 12 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA). SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 18,
+        "hentet": 6,
+        "mangler": 12,
+        "dokumenter": 2
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16037.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16037.pdf",
+      "hentet_kl": "2026-12-17T04:18:15.577Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "429438",
+        "content-md5": "lFT0E6VO6I++yMgDfeF7Hw==",
+        "last-modified": "Tue, 24 Nov 2026 09:03:08 GMT",
+        "etag": "0x8DF4A09C20A0547",
+        "date": "Thu, 17 Dec 2026 04:18:16 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_0209EFCC-1194-4CE4-A5B2-350C8D3A33CF",
+          "varenavn": "Brivaracetam Zentiva",
+          "navn_form_styrke": "Brivaracetam Zentiva tab 10 mg",
+          "produsent": "Zentiva k.s.",
+          "atc": "N03AX23",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16037.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (429438 byte).",
+          "antall": {
+            "bytes": 429438
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "9947112ca0421facadaffe5536120c1e1e1a1b71c2584a180f5c6c841093c293"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/26-17689.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/26-17689.pdf",
+      "hentet_kl": "2026-12-17T04:18:24.052Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "429905",
+        "content-md5": "wGppFVfv3smey16zVdrGPA==",
+        "last-modified": "Thu, 08 Oct 2026 06:50:50 GMT",
+        "etag": "0x8DF25087D38F174",
+        "date": "Thu, 17 Dec 2026 04:18:24 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_4EC0A19B-B269-4997-8492-4FC639E8BF3F",
+          "varenavn": "Brivaracetam Desitin",
+          "navn_form_styrke": "Brivaracetam Desitin mikst oppl 10 mg/ml",
+          "produsent": "Desitin Arzneimittel GmbH",
+          "atc": "N03AX23",
+          "legemiddelform": "Mikstur, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/26-17689.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (429905 byte).",
+          "antall": {
+            "bytes": 429905
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "4a7164b719c0b9b109e77981cc3a5dfcd0249ba05e2fde27d7e40c58fc3428a9"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16038.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16038.pdf",
+      "hentet_kl": "2026-12-17T04:18:32.869Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "429438",
+        "content-md5": "lFT0E6VO6I++yMgDfeF7Hw==",
+        "last-modified": "Tue, 24 Nov 2026 09:03:09 GMT",
+        "etag": "0x8DF4A09C2DF9364",
+        "date": "Thu, 17 Dec 2026 04:18:33 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_7C3B618C-CB4B-4981-9A51-6C814D9881D5",
+          "varenavn": "Brivaracetam Zentiva",
+          "navn_form_styrke": "Brivaracetam Zentiva tab 25 mg",
+          "produsent": "Zentiva k.s.",
+          "atc": "N03AX23",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16038.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (429438 byte).",
+          "antall": {
+            "bytes": 429438
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "9947112ca0421facadaffe5536120c1e1e1a1b71c2584a180f5c6c841093c293"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16039.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16039.pdf",
+      "hentet_kl": "2026-12-17T04:18:33.636Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "429438",
+        "content-md5": "lFT0E6VO6I++yMgDfeF7Hw==",
+        "last-modified": "Tue, 24 Nov 2026 09:03:10 GMT",
+        "etag": "0x8DF4A09C3941B3F",
+        "date": "Thu, 17 Dec 2026 04:18:34 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_90A839BC-EBA0-4D2E-9CA3-C5116AF8BF92",
+          "varenavn": "Brivaracetam Zentiva",
+          "navn_form_styrke": "Brivaracetam Zentiva tab 50 mg",
+          "produsent": "Zentiva k.s.",
+          "atc": "N03AX23",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16039.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (429438 byte).",
+          "antall": {
+            "bytes": 429438
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "9947112ca0421facadaffe5536120c1e1e1a1b71c2584a180f5c6c841093c293"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16040.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16040.pdf",
+      "hentet_kl": "2026-12-17T04:18:34.695Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "429438",
+        "content-md5": "lFT0E6VO6I++yMgDfeF7Hw==",
+        "last-modified": "Tue, 24 Nov 2026 09:03:05 GMT",
+        "etag": "0x8DF4A09C07308D2",
+        "date": "Thu, 17 Dec 2026 04:18:34 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_921E8504-AAFA-4948-9142-83EB0A42B147",
+          "varenavn": "Brivaracetam Zentiva",
+          "navn_form_styrke": "Brivaracetam Zentiva tab 75 mg",
+          "produsent": "Zentiva k.s.",
+          "atc": "N03AX23",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16040.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (429438 byte).",
+          "antall": {
+            "bytes": 429438
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "9947112ca0421facadaffe5536120c1e1e1a1b71c2584a180f5c6c841093c293"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16041.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16041.pdf",
+      "hentet_kl": "2026-12-17T04:18:34.906Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "429438",
+        "content-md5": "lFT0E6VO6I++yMgDfeF7Hw==",
+        "last-modified": "Tue, 24 Nov 2026 09:03:03 GMT",
+        "etag": "0x8DF4A09BF1D5CF8",
+        "date": "Thu, 17 Dec 2026 04:18:35 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_B945FDB7-A121-42DD-BA3A-C7EE89186412",
+          "varenavn": "Brivaracetam Zentiva",
+          "navn_form_styrke": "Brivaracetam Zentiva tab 100 mg",
+          "produsent": "Zentiva k.s.",
+          "atc": "N03AX23",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/24-16041.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (429438 byte).",
+          "antall": {
+            "bytes": 429438
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "9947112ca0421facadaffe5536120c1e1e1a1b71c2584a180f5c6c841093c293"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "9947112ca0421facadaffe5536120c1e1e1a1b71c2584a180f5c6c841093c293",
+      "bytes": 429438,
+      "mappe": "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac",
+      "pdf": {
+        "sider": 17,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": "Hqrdtemplateclean_no",
+        "laget": "Tue Nov 24 08:55:01 2026 UTC",
+        "endret": "Tue Nov 24 08:55:01 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/original.pdf",
+        "tekst": "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-001.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-002.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-003.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-004.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-005.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-006.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-007.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-008.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-009.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-010.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-011.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-012.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-013.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-014.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-015.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-016.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/tekst/side-017.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-001.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-002.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-003.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-004.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-005.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-006.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-007.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-008.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-009.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-010.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-011.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-012.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-013.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-014.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-015.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-016.png",
+          "kuratorjobb/resultat/brivaracetam/spc/9947112ca0421fac/sider/side-017.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 7,
+        "til": 9
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (17 sider).",
+          "antall": {
+            "sider": 17
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 40169
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 7."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 17
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "4a7164b719c0b9b109e77981cc3a5dfcd0249ba05e2fde27d7e40c58fc3428a9",
+      "bytes": 429905,
+      "mappe": "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1",
+      "pdf": {
+        "sider": 18,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": "Briviact, INN-brivaracetam",
+        "laget": "Thu Jun 11 11:34:18 2026 UTC",
+        "endret": "Thu Jun 11 11:34:18 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/original.pdf",
+        "tekst": "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-001.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-002.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-003.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-004.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-005.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-006.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-007.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-008.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-009.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-010.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-011.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-012.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-013.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-014.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-015.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-016.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-017.txt",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/tekst/side-018.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-001.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-002.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-003.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-004.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-005.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-006.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-007.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-008.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-009.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-010.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-011.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-012.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-013.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-014.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-015.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-016.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-017.png",
+          "kuratorjobb/resultat/brivaracetam/spc/4a7164b719c0b9b1/sider/side-018.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 9,
+        "til": 10
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (18 sider).",
+          "antall": {
+            "sider": 18
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 40938
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 9."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 18
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

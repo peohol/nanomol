@@ -1,0 +1,55 @@
+metabolitter ble funnet i urinen.
+In vitro-data viser at CYP2C9, CYP2C19 og CYP3A4 kan katalysere dannelsen av
+O-desmetylmetabolitten, men hvilket isoenzym som bidrar i størst grad er ikke bekreftet in vivo. Det
+er ikke sett noen klinisk relevant forskjell i eksponering for lakosamid ved sammenligning av
+farmakokinetikken hos personer med rask metabolisme (”extensive metabolisers”, EM, med
+funksjonelt CYP2C19) og personer med langsom metabolisme (”poor metabolisers”, PM, mangler
+funksjonelt CYP2C19). Videre viste en interaksjonsstudie med omeprazol (CYP2C19-inhibitor) ingen
+klinisk relevante endringer i plasmakonsentrasjonen av lakosamid, noe som indikerer at denne
+metabolismeveien er av mindre betydning. Plasmakonsentrasjonen av O-desmetyllakosamid er
+ca. 15 % av konsentrasjonen av lakosamid i plasma. Denne hovedmetabolitten har ingen kjent
+farmakologisk aktivitet.
+
+Eliminasjon
+
+Lakosamid elimineres primært fra den systemiske sirkulasjonen ved renal utskillelse og
+biotransformasjon. Etter oral og intravenøs administrering av radiomerket lakosamid ble ca. 95 % av
+administrert radioaktivitet gjenfunnet i urinen og mindre enn 0,5 % i fæces.
+Eliminasjonshalveringstiden for lakosamid er ca. 13 timer. Farmakokinetikken er proporsjonal med
+dosen og konstant over tid, med liten intra- og interindividuell variasjon. Etter dosering to ganger
+daglig oppnås ”steady state”-plasmakonsentrasjoner etter en 3-dagers periode. Plasmakonsentrasjonen
+øker med en akkumuleringsfaktor på ca. 2.
+
+Steady state-konsentrasjonen etter én enkelt ladningsdose på 200 mg kan tilnærmingsvis
+sammenlignes med oral administrering av 100 mg to ganger daglig.
+
+Farmakokinetikken hos spesielle pasientgrupper
+
+Kjønn
+Kliniske studier indikerer at kjønn ikke har klinisk signifikant betydning for plasmakonsentrasjonene
+av lakosamid.
+
+Nedsatt nyrefunksjon
+Sammenlignet med friske personer økte AUC for lakosamid med ca. 30 % hos pasienter med lett og
+moderat nedsatt nyrefunksjon og med 60 % hos pasienter med alvorlig nedsatt nyrefunksjon og hos
+pasienter med terminal nyresykdom der dialyse var nødvendig, mens Cmax ikke ble påvirket.
+Lakosamid fjernes effektivt fra plasma ved hemodialyse. Etter en 4-timers hemodialysebehandling
+reduseres AUC for lakosamid med ca. 50 %. Supplerende dosering etter hemodialyse er derfor
+anbefalt (se pkt. 4.2). Eksponeringen for O-desmetylmetabolitten var flerdoblet hos pasienter med
+moderat og alvorlig nedsatt nyrefunksjon. Hos pasienter med terminal nyresykdom og som ikke fikk
+dialyse, var nivåene høyere og økte kontinuerlig i de 24 timene prøvene ble tatt. Det er ukjent om økt
+eksponering for metabolitten hos pasienter med terminal nyresykdom forårsaker bivirkninger, men det
+er ikke funnet noen farmakologisk aktivitet av metabolitten.
+
+Nedsatt leverfunksjon
+Pasienter med moderat nedsatt leverfunksjon (Child-Pugh B) hadde høyere plasmakonsentrasjoner av
+lakosamid (ca. 50 % høyere AUCnorm). Høyere eksponering skyldtes delvis nedsatt nyrefunksjon hos
+pasientene i studien. Reduksjonen av ikke-renal clearance hos pasientene i studien var beregnet å
+gi 20 % økning i AUC for lakosamid. Farmakokinetikken til lakosamid er ikke evaluert ved alvorlig
+nedsatt leverfunksjon (se pkt. 4.2).
+
+Eldre (over 65 år)
+I en studie med eldre menn og kvinner, inkludert 4 pasienter >75 år, var AUC henholdsvis
+ca. 30 og 50 % høyere sammenlignet med unge menn. Dette er delvis relatert til lavere kroppsvekt.
+Forskjellen justert for kroppsvekt er henholdsvis 26 og 23 %. En økt variasjon i eksponering ble også
+sett. Renal clearance av lakosamid var kun i liten grad redusert hos eldre pasienter i denne studien.

@@ -1,0 +1,59 @@
+Det finnes ingen data vedrørende effekten av brivaracetam på fertilitet hos mennesker. Det ble ikke
+sett noen effekt av brivaracetam på fertilitet hos rotter (se pkt. 5.3).
+
+4.7   Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+Brivaracetam har liten eller moderat påvirkning på evnen til å kjøre bil og bruke maskiner.
+
+Den individuelle følsomheten kan variere, og noen pasienter kan derfor oppleve søvnighet,
+svimmelhet eller andre symptomer relatert til sentralnervesystemet (CNS). Pasienter bør rådes til å
+ikke kjøre eller bruke andre potensielt farlige maskiner før de er kjent med hvordan brivaracetam
+påvirker deres evne til å utføre slike aktiviteter.
+
+4.8   Bivirkninger
+
+Sammendrag av sikkerhetsprofilen
+
+De hyppigst rapporterte bivirkningene (>10 %) ved behandling med brivaracetam var: somnolens
+(14,3 %) og svimmelhet (11,0 %). Disse var vanligvis av mild til moderat intensitet. Insidensen av
+somnolens og fatigue økte med økende dose.
+
+Frekvensen av avbrutt behandling på grunn av bivirkninger var 3,5 %, 3,4 % og 4,0 % for pasienter
+som var randomisert til brivaracetam med doser på henholdsvis 50 mg/dag, 100 mg/dag og 200
+mg/dag og 1,7 % for pasienter som var randomisert til placebo. Bivirkningene som hyppigst førte til
+avbrudd i brivaracetambehandlingen var svimmelhet (0,8 %) og konvulsjon (0,8 %).
+
+Bivirkningstabell
+
+Bivirkninger som er funnet ved gjennomgang av sikkerhetsdatabasen for de tre placebokontrollerte
+studiene med faste doser hos personer ≥ 16 år og etter markedsføring, er vist i tabellen nedenfor etter
+organklassesystem og frekvens.
+Frekvensen er definert som følger: svært vanlige (≥ 1/10), vanlige (≥ 1/100 til < 1/10), mindre vanlige
+(≥ 1/1 000 til < 1/100) og ikke kjent (frekvens kan ikke anslås ut ifra tilgjengelige data). Innen hver
+frekvenskategori er bivirkningene presentert etter synkende alvorlighetsgrad.
+  Organklassesystem                Frekvens            Bivirkninger
+  Infeksiøse og parasittære        Vanlige             Influensa
+  sykdommer
+  Sykdommer i blod og              Mindre vanlige      Nøytropeni
+  lymfatiske organer
+  Forstyrrelser i                  Mindre vanlige      Type I-hypersensitivitet
+  immunsystemet
+  Stoffskifte- og                  Vanlige             Nedsatt appetitt
+  ernæringsbetingede
+  sykdommer
+  Psykiatriske lidelser            Vanlige             Depresjon, angst, insomni, irritabilitet
+                                   Mindre vanlige      Selvmordstanker, psykotisk lidelse, aggresjon,
+                                                       agitasjon
+  Nevrologiske sykdommer           Svært  vanlige      Svimmelhet, somnolens
+                                   Vanlige             Konvulsjon, vertigo
+
+ Sykdommer i                 Vanlige                   Øvre luftveisinfeksjoner, hoste
+ respirasjonsorganer, thorax
+ og mediastinum
+ Gastrointestinale           Vanlige                   Kvalme, oppkast, obstipasjon
+ sykdommer
+ Hud- og                     Ikke kjent                Stevens-Johnson syndrom(1)
+ underhudssykdommer
+
+
+                                                   9

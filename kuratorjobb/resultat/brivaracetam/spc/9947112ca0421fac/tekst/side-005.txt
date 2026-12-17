@@ -1,0 +1,59 @@
+alkohol på psykomotorisk funksjon, oppmerksomhet og hukommelse. Bruk av brivaracetam sammen
+med alkohol anbefales ikke.
+
+Farmakokinetiske interaksjoner
+Effekt av andre legemidler på farmakokinetikken til brivaracetam
+Data fra studier in vitro tyder på at brivaracetam har et lavt interaksjonspotensial. Hovedruten for
+fordeling av brivaracetam er ved CYP-uavhengig hydrolyse. En annen rute for fordeling omfatter
+hydroksylering mediert av CYP2C19 (se pkt. 5.2).
+
+Plasmakonsentrasjonen av brivaracetam kan øke ved samtidig administrering av sterke CYP2C19-
+hemmere (f.eks. flukonazol, fluvoksamin), men risikoen for klinisk relevant CYP2C19-mediert
+interaksjon anses å være lav. En begrenset mengde tilgjengelige kliniske data tyder på at samtidig
+administrering av cannabidiol kan øke plasmaeksponeringen av brivaracetam, muligens ved
+CYP2C19-hemming. Den kliniske relevansen er imidlertid usikker.
+
+Rifampicin
+Samtidig administrering av den sterke enzyminduktoren rifampicin (600 mg/dag i 5 dager) hos friske
+personer reduserte arealet under plasmakonsentrasjonskurven (AUC) for brivaracetam med 45 %.
+Justering av brivaracetamdose bør vurderes ved forskrivning av til pasienter som starter eller avslutter
+behandling med rifampicin.
+
+Sterkt enzyminduserende antiepileptika
+Plasmakonsentrasjonen av brivaracetam reduseres ved samtidig administrering av sterkt
+enzyminduserende antiepileptika (karbamazepin, fenobarbital, fenytoin), men ingen dosejustering er
+nødvendig (se tabell 1).
+
+Andre enzyminduktorer
+Andre sterke enzyminduktorer (som prikkperikum/johannesurt (Hypericum perforatum)) kan også
+redusere den systemiske eksponeringen for brivaracetam. Oppstart og avslutning av behandling med
+prikkperikum bør derfor gjøres med forsiktighet.
+
+Effekt av brivaracetam på andre legemidler
+Brivaracetam i doser på 50 eller 150 mg/dag påvirket ikke AUC for midazolam (metaboliseres via
+CYP3A4). Risikoen for klinisk relevante CYP3A4-interaksjoner anses å være lav.
+
+Studier in vitro har vist at brivaracetam har liten eller ingen hemmende effekt på CYP450-isoformer
+unntatt CYPC19. Brivaracetam kan øke plasmakonsentrasjonen av legemidler som metaboliseres via
+CYP2C19 (f.eks. lanzoprazol, omeprazol, diazepam). Ved testing in vitro induserte ikke brivaracetam
+CYP1A1/2, men induserte CYP3A4 og CYP2B6. Det ble ikke funnet noen CYP3A4-induksjon in vivo
+(se midazolam ovenfor). CYP2B6-induksjon er ikke undersøkt in vivo og brivaracetam kan redusere
+plasmakonsentrasjonen av legemidler som metaboliseres via CYP2B6 (f.eks. efavirenz). I
+interaksjonsstudier in vitro som ble utført for å bestemme potensielt hemmende effekter på
+transportører ble det konkludert med at det ikke var noen klinisk relevante effekter, unntatt på OAT3.
+Brivaracetam hemmer OAT3 in vitro ved en konsentrasjon som gir halv maksimal hemming som er
+42 ganger høyere enn Cmax ved høyeste kliniske dose. Brivaracetam 200 mg/dag kan øke
+plasmakonsentrasjonen av legemidler som transporteres via OAT3.
+
+Antiepileptiske legemidler
+Potensielle interaksjoner mellom brivaracetam (50 mg/dag til 200 mg/dag) og andre antiepileptika ble
+undersøkt ved analyse av sammenslåtte data for plasmakonsentrasjonen av legemiddel fra alle fase
+2-3-studiene i en populasjonsfarmakokinetisk analyse av placebokontrollerte kliniske fase 2-3-studier,
+og i egne legemiddelinteraksjonsstudier (med følgende antiepileptika: karbamazepin, lamotrigin,
+fenytoin og topiramat). Effekten av interaksjonene på plasmakonsentrasjonen er sammenfattet i tabell
+1 (økning er angitt som “↑” og reduksjon som “↓”, arealet under plasmakonsentrasjon/tid-kurven som
+“AUC”, maksimal observert konsentrasjon som “Cmax”).
+
+
+
+                                                   5
