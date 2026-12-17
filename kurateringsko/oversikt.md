@@ -1,6 +1,6 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-17T08:28:41.291Z. Stoffene sist lest fra databasen 2026-12-16T20:27:52.808Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-17T17:25:58.070Z. Stoffene sist lest fra databasen 2026-12-17T17:25:58.070Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 87 · Publisert: 47 · Blokkert: 1 · Utenfor køen: 1
 
@@ -20,9 +20,9 @@ Ingen kurateringer venter.
 
 | # | Stoff | Modus | Poeng | Hvorfor |
 | --- | --- | --- | --- | --- |
-| 1 | eslikarbazepin | de_novo | 1470 | Fortsetter den avbrutte kurateringen eslikarbazepin-0137. De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 13 av 13 redaksjonelle seksjoner er tomme. Bare 0 referanser. |
-| 2 | etosuksimid | de_novo | 1470 | Fortsetter den avbrutte kurateringen etosuksimid-0138. De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 13 av 13 redaksjonelle seksjoner er tomme. Bare 0 referanser. |
-| 3 | felbamat | de_novo | 1470 | Fortsetter den avbrutte kurateringen felbamat-0139. De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 13 av 13 redaksjonelle seksjoner er tomme. Bare 0 referanser. |
+| 1 | eslikarbazepin | de_novo | 1470 | Fortsetter den avbrutte kurateringen eslikarbazepin-0137. De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 13 av 13 redaksjonelle seksjoner er tomme. Bare 0 referanser. Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest). |
+| 2 | etosuksimid | de_novo | 1470 | Fortsetter den avbrutte kurateringen etosuksimid-0138. De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 13 av 13 redaksjonelle seksjoner er tomme. Bare 0 referanser. Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest). |
+| 3 | felbamat | de_novo | 1470 | Fortsetter den avbrutte kurateringen felbamat-0139. De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 13 av 13 redaksjonelle seksjoner er tomme. Bare 0 referanser. Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest). |
 | 4 | fenfluramin | de_novo | 470 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 13 av 13 redaksjonelle seksjoner er tomme. Bare 0 referanser. |
 | 5 | klobazam | de_novo | 470 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 13 av 13 redaksjonelle seksjoner er tomme. Bare 0 referanser. |
 | 6 | lakosamid | de_novo | 470 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 13 av 13 redaksjonelle seksjoner er tomme. Bare 0 referanser. |
@@ -55,9 +55,9 @@ Ingen kurateringer venter.
 | 33 | mirtazapin | de_novo | 361.4 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 41 elementer har ingen kilde. |
 | 34 | spironolakton | de_novo | 361 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 45 elementer har ingen kilde. |
 | 35 | venlafaksin | de_novo | 361 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 46 elementer har ingen kilde. |
-| 36 | dmt | de_novo | 359.3 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. 1 av 31 elementer har ingen kilde. |
+| 36 | dmt | de_novo | 359.3 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. 1 av 31 elementer har ingen kilde. Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest). |
 | 37 | metylfenidat | de_novo | 359.1 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. 1 av 36 elementer har ingen kilde. |
-| 38 | mdma | de_novo | 359 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. 1 av 37 elementer har ingen kilde. |
+| 38 | mdma | de_novo | 359 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. 1 av 37 elementer har ingen kilde. Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest). |
 | 39 | amfetamin | de_novo | 358.9 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. 1 av 42 elementer har ingen kilde. |
 | 40 | alprazolam | de_novo | 358.8 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. 1 av 46 elementer har ingen kilde. |
 | 41 | diazepam | de_novo | 358.8 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. 1 av 47 elementer har ingen kilde. |
@@ -79,7 +79,7 @@ Ingen kurateringer venter.
 | 57 | agomelatin | de_novo | 357.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. |
 | 58 | dosulepin | de_novo | 357.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. |
 | 59 | etanol | de_novo | 357.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. |
-| 60 | psilocybin | de_novo | 357.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. |
+| 60 | psilocybin | de_novo | 357.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest). |
 | 61 | tapentadol | de_novo | 357.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 13 redaksjonelle seksjoner er tomme. |
 | 62 | escitalopram | de_novo | 355.3 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 4 av 38 elementer har ingen kilde. |
 | 63 | paliperidon | de_novo | 353.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 4 av 54 elementer har ingen kilde. |
@@ -104,7 +104,7 @@ Ingen kurateringer venter.
 | 82 | duloksetin | de_novo | 351.1 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 45 elementer har ingen kilde. |
 | 83 | bupropion | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 52 elementer har ingen kilde. |
 | 84 | gabapentin | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 49 elementer har ingen kilde. |
-| 85 | kvetiapin | de_novo | 80.4 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
+| 85 | kvetiapin | de_novo | 80.6 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
 | 86 | ketamin | de_novo | 71.3 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 50 elementer har ingen kilde. |
 | 87 | thc | de_novo | 68.6 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
 

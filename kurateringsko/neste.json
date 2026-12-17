@@ -1,6 +1,6 @@
 {
-  "oppdatert_kl": "2026-12-17T08:28:41.291Z",
-  "malt_kl": "2026-12-16T20:27:52.808Z",
+  "oppdatert_kl": "2026-12-17T17:25:58.070Z",
+  "malt_kl": "2026-12-17T17:25:58.070Z",
   "antall": {
     "klar": 87,
     "reservert": 0,
@@ -25,7 +25,8 @@
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
         "13 av 13 redaksjonelle seksjoner er tomme.",
-        "Bare 0 referanser."
+        "Bare 0 referanser.",
+        "Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest)."
       ],
       "tidligst_kl": null
     },
@@ -39,7 +40,8 @@
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
         "13 av 13 redaksjonelle seksjoner er tomme.",
-        "Bare 0 referanser."
+        "Bare 0 referanser.",
+        "Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest)."
       ],
       "tidligst_kl": null
     },
@@ -53,7 +55,8 @@
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
         "13 av 13 redaksjonelle seksjoner er tomme.",
-        "Bare 0 referanser."
+        "Bare 0 referanser.",
+        "Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest)."
       ],
       "tidligst_kl": null
     },
