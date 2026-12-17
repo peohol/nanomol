@@ -557,6 +557,33 @@ describe('funksjonstesten', () => {
     expect((sporsmal[0] as { fest_ider: string[] }).fest_ider.length).toBeGreaterThan(0)
   })
 
+  it('skiller en side uten kobling, en vurdert side og en kobling uten preparater fra tekniske feil', async () => {
+    const lager = lagFaginnholdslager(kall.klientFor(admin))
+    const leser = lagFaginnholdsleser(kall.klientFor(admin))
+    const lag = async (navn: string, data?: Record<string, unknown>) => {
+      const side = (await lager.opprettUtkast('infoside', { navn })).id
+      if (data) await lager.opprettUtkast('innholdselement', { infoside: side, posisjon: 0, panel: 'preparater', elementtype: 'legemiddelkobling', data })
+      for (const steg of publiseringsplan(await leser.lesStoffside(navn.toLowerCase(), 'utkast'))) await lager.publiserUtkast(steg.id, steg.revisjon)
+    }
+    await lag('Ukoblet')
+    await lag('Metabolitten', { virkestoff: [], vurdering: { status: 'ingen_i_fest', begrunnelse: 'Syntetisk begrunnelse.' } })
+    await lag('Uavklart', { virkestoff: [], vurdering: { status: 'trenger_vurdering', begrunnelse: 'Syntetisk begrunnelse.' } })
+    const fest = async (stoff: string) => (await funksjonstest(brukerklient, stoff)).kontroller.find((k) => k.id === 'fest')!
+    expect(await fest('ukoblet')).toMatchObject({ status: 'advarsel', melding: expect.stringContaining('sok_virkestoff') })
+    expect(await fest('metabolitten')).toMatchObject({ status: 'ikke_aktuelt' })
+    expect(await fest('uavklart')).toMatchObject({ status: 'advarsel' })
+    // Begrunnelsen er fagtekst og skrives aldri på den offentlige grenen.
+    expect(JSON.stringify(await funksjonstest(brukerklient, 'metabolitten'))).not.toContain('Syntetisk begrunnelse')
+    // Koblet, men uten preparater i FEST: manglende data, ikke en feil.
+    const klient = {
+      rpc: async (funksjon: string, argumenter?: Record<string, unknown>) => {
+        const svar = await brukerklient.rpc(funksjon, argumenter)
+        return funksjon === 'les_legemidler' ? { ...svar, data: { ...(svar.data as object), merkevarer: [], pakninger: [] } } : svar
+      },
+    } as unknown as SupabaseClient
+    expect((await funksjonstest(klient, 'amitriptylin')).kontroller.find((k) => k.id === 'fest')).toMatchObject({ status: 'ok', antall: { merkevarer: 0 } })
+  })
+
   it('sier fra når en vanlig bruker ser utkastet', async () => {
     const resultat = await funksjonstest(kall.klientFor(admin), 'amitriptylin')
     expect(utfall(resultat.kontroller).utkast_skjult).toBe('feil')

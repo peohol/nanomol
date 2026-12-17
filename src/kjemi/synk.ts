@@ -42,6 +42,26 @@ export function maksBortfall(antall: number): number {
   return Math.max(2, Math.floor(antall / 10))
 }
 
+/** Hvor mange forbindelser `les_kjemi` gir i ett kall. */
+const MAKS_PER_LESING = 200
+
+/**
+ * Forbindelsene med verifisert kobling som ennå ikke har data i kopien, etter
+ * nøkkelen: de en ny fagside har fått siden forrige kjøring. `hentede` gir
+ * CID-ene av dem den får som har data.
+ */
+export async function ikkeHentede(
+  hentede: (cider: number[]) => Promise<readonly number[]>,
+  register: Forbindelsesregister = FORBINDELSER,
+): Promise<string[]> {
+  const koblede = register.medPubchem()
+  const har = new Set<number>()
+  for (let i = 0; i < koblede.length; i += MAKS_PER_LESING) {
+    for (const cid of await hentede(koblede.slice(i, i + MAKS_PER_LESING).map((f) => f.pubchem.cid))) har.add(cid)
+  }
+  return koblede.filter((f) => !har.has(f.pubchem.cid)).map((f) => f.nokkel)
+}
+
 export async function synkroniserKjemi({
   lager,
   api,

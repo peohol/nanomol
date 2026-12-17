@@ -1,0 +1,19 @@
+{
+  "id": "20261217-035245-b96ccb",
+  "semver": "minor",
+  "opprettet": "2026-12-17T03:52:45Z",
+  "sammendrag": "Antiepileptikasidene fra SSE viser preparatene, og nye fagsider kobles til FEST når de lages",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "stoff"
+  ],
+  "punkter": [
+    "13 av de 17 antiepileptikasidene fra SSE er koblet til virkestoffet i FEST og viser nå preparater og interaksjoner; Brivaracetam var koblet fra før. Eslikarbazepin, Etosuksimid og Felbamat kobles av kuratorene i kurateringen som pågår. Hydroksybupropion viser preparatene med bupropion, som den skulle fra september.",
+    "En ny fagside kan kobles til FEST i det samme steget som den lages, og kuratorene kan slå opp virkestoff i FEST selv. Koblingen kontrolleres likt overalt: bare moderstoff som finnes i FEST og ikke er utgått, med FESTs navn.",
+    "I redigeringsmodus kan et salt ikke velges i FEST-søket; velg moderstoffet, så følger saltene med. En side som er vurdert uten kobling, sier hvorfor.",
+    "De kjemiske grunndataene hentes fra PubChem så snart nye forbindelser er lagt til, i stedet for ved neste ukentlige henting."
+  ]
+}

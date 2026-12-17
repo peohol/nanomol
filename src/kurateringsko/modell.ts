@@ -81,7 +81,12 @@ export interface Sidemaal {
   referanser: number
   /** Redaksjonelle elementer uten noen kilde, verken inline eller på kortet. */
   elementer_uten_kilde: number
+  /** Koblingen til FEST på den publiserte siden (mangler i målinger fra før den ble tatt med). */
+  fest?: Festmaal
 }
+
+/** Koblingen til FEST slik siden har den: koblet, vurdert uten kobling, eller ikke vurdert ennå. */
+export type Festmaal = 'koblet' | 'ingen_i_fest' | 'trenger_vurdering' | 'ikke_vurdert'
 
 /** En kuratering som er publisert: rullet ut fra køen, eller funnet i repoet. */
 export interface Kurateringsspor {

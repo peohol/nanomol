@@ -21,7 +21,9 @@ import {
   FESTKOBLINGSKILDE,
   festkoblingSql,
   KOKAIN_ETANOL_FESTKOBLINGER,
+  ETTERSLEPTE_FESTKOBLINGER,
   RUSMIDLER_FESTKOBLINGER,
+  SSE_FESTKOBLINGER,
   STOFFSIDE_FESTKOBLINGER,
   THC_FESTKOBLINGER,
 } from '../faginnhold/festkoblinger'
@@ -31,9 +33,20 @@ import { stoffsideplan } from '../faginnhold/stoffsider'
 import { antihypertensivplan } from '../faginnhold/antihypertensiver'
 import { PREPARATPANEL } from '../legemiddeldata/stoffside'
 import { stoffslug } from '../domain/stoffregister'
+import { SSE_FAGSIDER } from '../faginnhold/nyefagsider'
 import { faginnholdskall, kjorMigrasjoner, migrasjonsfiler, nyDatabase, opprettBruker } from './hjelp/testdatabase'
 
 const MIGRASJONER = migrasjonsfiler()
+
+/** En agenthandling, slik serveren kaller den. */
+async function agent(db: PGlite, nokkel: string, handling: string, data: Record<string, unknown>) {
+  return db.transaction(async (tx) => {
+    await tx.query(`select set_config('role', 'service_role', true)`)
+    await tx.query(`select set_config('request.jwt.claims', '{"role": "service_role"}', true)`)
+    const { rows } = await tx.query<{ svar: unknown }>('select public.kuratering_agent($1, $2, $3::jsonb) as svar', [nokkel, handling, JSON.stringify(data)])
+    return rows[0]!.svar
+  })
+}
 const migrasjonsfil = (migrasjon: string) => MIGRASJONER.find((f) => f.endsWith(`_${migrasjon}.sql`))!
 const KOBLINGER = FESTKOBLINGSIMPORTER.map((i) => migrasjonsfil(i.migrasjon))
 /** Den første migrasjonen som lager sider det kobles til (amfetaminsiden). */
@@ -44,7 +57,26 @@ const FORSTE_SIDE = MIGRASJONER.find((f) => /_tdm_referanseomrader_\d+\.sql$/.te
  */
 const KJORT_MED_TIDLIGERE_UTGAVE: Record<string, string> = {
   stoffsider_fest_kobling: '63acee3f8d90a16bb2c8f6661f60bd03',
+  amfetamin_fest_kobling: 'f0bf68cb6a86c7ce250376762943cb65',
+  ghb_ketamin_fest_kobling: '2d3e565db9c1d85bd4d30d2ba160a859',
+  thc_fest_kobling: '079d9df3926c51b9ce5ee5dae7c3a3b6',
+  cbd_fest_kobling: '5c450387eacfb4ca7c61bfa7ec97252e',
+  rusmidler_fest_kobling: 'a69941404ef00db5a8422ea412434e68',
+  antihypertensiver_fest_kobling: 'ee90c76cd9645c06f253f65b4ce89a1c',
+  verktoy_fest_kobling: '77f4139b3eb45b0317c332d2e3489c8c',
+  kokain_etanol_fest_kobling: '4e398c8ec20abd38f4f980e246ff1b3c',
 }
+/** Koblingen for SSE-sidene, og det testen gjør før den kjøres. */
+const SSE_KOBLING = migrasjonsfil('sse_fest_kobling')
+/** FESTs navn på SSE-virkestoffene som ikke heter som siden. */
+const SSENAVN: Record<string, string> = { Eslikarbazepin: 'Eslikarbazepinacetat' }
+const ssenavn = (side: string) => SSENAVN[side] ?? side
+/** Mangler i FEST-kopien i testen, så siden hoppes over. */
+const SSE_MANGLER = 'Zonisamid'
+/** Har en aktiv kurateringsgren når migrasjonen kjøres, så siden hoppes over. */
+const SSE_GREN = 'Etosuksimid'
+/** Ble koblet med `ny_fagside` før migrasjonen, som da lar den stå. */
+const SSE_KOBLET = 'Brivaracetam'
 const MIGRASJONSMAPPE = new URL('../../supabase/migrations/', import.meta.url)
 /** Migrasjonen uten erklæringen skriptet legger inn (`scripts/agentvalg.ts`); de eldre har ingen. */
 const utenErklaring = (sql: string) => sql.replace(/^select intern\.endring_start\(.*\);\n/m, '')
@@ -80,7 +112,9 @@ const ANTIHYPERTENSIVNAVN: Record<string, string> = { Kandesartan: 'Kandesartanc
 const antihypertensivnavn = (side: string) => ANTIHYPERTENSIVNAVN[side] ?? side
 /**
  * Siden psykofarmakaimporten lager, før testen oppretter administratoren; den
- * finnes ikke i testdatabasen, så koblingen hoppes over.
+ * finnes ikke i testdatabasen da rusmiddelkoblingen kjøres, så koblingen
+ * hoppes over der. Kuratoren lager den før SSE-koblingen, som kobler den, slik
+ * det gikk i produksjonen (der hadde siden et annet navn).
  */
 const UTEN_SIDE = 'Hydroksybupropion'
 /** Mangler i FEST-kopien i testen. */
@@ -129,9 +163,23 @@ describe('koblingene', () => {
     for (const k of ANTIHYPERTENSIV_FESTKOBLINGER) expect(k.fest_id, k.side).toMatch(/^ID_[0-9A-F-]{36}$/)
   })
 
-  it('kobler aldri samme side til samme virkestoff to ganger', () => {
-    const alle = FESTKOBLINGSIMPORTER.flatMap((i) => i.koblinger.map((k) => `${k.side}|${k.fest_id}`))
+  it('kobler aldri samme side til samme virkestoff to ganger, utenom de etterslepte som gjentas', () => {
+    const gjentatt = new Set(ETTERSLEPTE_FESTKOBLINGER.map((k) => `${k.side}|${k.fest_id}`))
+    for (const { koblinger } of FESTKOBLINGSIMPORTER) {
+      const her = koblinger.map((k) => `${k.side}|${k.fest_id}`)
+      expect(new Set(her).size).toBe(her.length)
+    }
+    const alle = FESTKOBLINGSIMPORTER.flatMap((i) => i.koblinger.map((k) => `${k.side}|${k.fest_id}`)).filter((k) => !gjentatt.has(k))
     expect(new Set(alle).size).toBe(alle.length)
+    expect(ETTERSLEPTE_FESTKOBLINGER.map((k) => k.side)).toEqual(['Hydroksybupropion'])
+  })
+
+  it('kobler hver av de 17 SSE-sidene til ett virkestoff, eslikarbazepin til acetatet', () => {
+    expect(SSE_FESTKOBLINGER.map((k) => k.side)).toEqual(SSE_FAGSIDER.map((s) => s.navn))
+    expect(new Set(SSE_FESTKOBLINGER.map((k) => k.fest_id)).size).toBe(SSE_FAGSIDER.length)
+    expect(SSE_FESTKOBLINGER.find((k) => k.side === 'Eslikarbazepin')!.fest_id).toBe('ID_6FE4D01F-D419-459A-804A-AC79011BC5BC')
+    expect(SSE_FESTKOBLINGER.find((k) => k.side === 'Retigabin')!.fest_id).toBe('ID_B959B82F-DAF7-447F-9D49-3E14044F188B')
+    for (const k of SSE_FESTKOBLINGER) expect(k.fest_id, k.side).toMatch(/^ID_[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/)
   })
 
   it('er de samme migrasjonene som koblingene gir', () => {
@@ -173,6 +221,9 @@ describe('migrasjonen i databasen', () => {
       ...RUSMIDLER_FESTKOBLINGER.map((k) => [k.fest_id, rusnavn(k), false] as const),
       ...ANTIHYPERTENSIV_FESTKOBLINGER.map((k) => [k.fest_id, antihypertensivnavn(k.side), false] as const),
       ...KOKAIN_ETANOL_FESTKOBLINGER.map((k) => [k.fest_id, k.side, false] as const),
+      ...SSE_FESTKOBLINGER.filter((k) => k.side !== SSE_MANGLER).map((k) => [k.fest_id, ssenavn(k.side), false] as const),
+      // Den navnelike oppføringen uten preparater, som eslikarbazepinsiden ikke kobles til.
+      ['ID_BAE89178-78AE-4F67-A16A-53C2E27BAD93', 'Eslikarbazepin', false] as const,
     ]
     for (const [fest_id, navn, utgatt] of virkestoff) {
       await db.query(
@@ -181,8 +232,15 @@ describe('migrasjonen i databasen', () => {
         [fest_id, { navn, salter: [] }, synk, utgatt ? new Date() : null],
       )
     }
-    await kjorMigrasjoner(db, { fra: FORSTE_SIDE })
-    leser = lagFaginnholdsleser(faginnholdskall(db, admin).klientFor(bruker))
+    await kjorMigrasjoner(db, { fra: FORSTE_SIDE, til: SSE_KOBLING })
+    // Før SSE-koblingen: én side får en aktiv kurateringsgren, og én kobles av kuratoren.
+    const kall = faginnholdskall(db, admin)
+    const nokkel = (await kall.rpc<{ kuratering_admin: { nokkel: string } }>(admin, 'kuratering_admin', { handling: 'ny_agentnokkel', data: { agent: 'claude-monografkurator' } })).kuratering_admin.nokkel
+    await agent(db, nokkel, 'apne', { stoff: stoffslug(SSE_GREN), formaal: 'De novo', art: 'de_novo' })
+    await agent(db, nokkel, 'ny_fagside', { navn: UTEN_SIDE })
+    await agent(db, nokkel, 'ny_fagside', { navn: SSE_KOBLET, fest: { fest_id: [SSE_FESTKOBLINGER.find((k) => k.side === SSE_KOBLET)!.fest_id] } })
+    await kjorMigrasjoner(db, { fra: SSE_KOBLING })
+    leser = lagFaginnholdsleser(kall.klientFor(bruker))
     revisjoner = await antall('select count(*)::int as n from public.objektrevisjoner')
   }, 180_000)
 
@@ -266,10 +324,31 @@ describe('migrasjonen i databasen', () => {
     expect(await koblingen('MDMA')).toEqual([])
   })
 
-  it('hopper over et virkestoff som mangler eller er utgått i FEST, og en side som ikke finnes', async () => {
+  it('kobler SSE-sidene, eslikarbazepin til acetatet og retigabin uten preparater, med ett kort per side', async () => {
+    for (const k of SSE_FESTKOBLINGER) {
+      if (k.side === SSE_MANGLER || k.side === SSE_GREN) continue
+      const [kobling, ...flere] = await koblingen(k.side)
+      expect(flere, k.side).toEqual([])
+      expect(kobling!.innhold.panel, k.side).toBe(PREPARATPANEL)
+      expect(lesLegemiddelkobling(kobling!.innhold.data), k.side).toEqual({ virkestoff: [{ fest_id: k.fest_id, navn: ssenavn(k.side) }] })
+      if (k.side !== SSE_KOBLET) expect(kobling!.kilde, k.side).toBe(FESTKOBLINGSKILDE)
+    }
+  })
+
+  it('kobler hydroksybupropion til bupropion, som rusmiddelimporten vedtok, men ikke fikk lagt inn', async () => {
+    const [kobling, ...flere] = await koblingen('Hydroksybupropion')
+    expect(flere).toEqual([])
+    expect(lesLegemiddelkobling(kobling!.innhold.data)).toEqual({ virkestoff: [{ fest_id: ETTERSLEPTE_FESTKOBLINGER[0]!.fest_id, navn: 'Bupropion' }] })
+  })
+
+  it('hopper over en SSE-side med en aktiv kurateringsgren, og en der virkestoffet mangler i FEST', async () => {
+    expect(await koblingen(SSE_GREN)).toEqual([])
+    expect(await koblingen(SSE_MANGLER)).toEqual([])
+  })
+
+  it('hopper over et virkestoff som mangler eller er utgått i FEST', async () => {
     expect(await koblingen(MANGLER)).toEqual([])
     expect(await koblingen(UTGATT)).toEqual([])
-    expect(await koblingen(UTEN_SIDE)).toEqual([])
   })
 
   it('gjør ingenting når den kjøres en gang til', async () => {

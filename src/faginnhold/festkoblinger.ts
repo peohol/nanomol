@@ -9,13 +9,15 @@
  * og kontrollert mot FEST-kopien, aldri av navnelikhet alene; navnet hentes
  * fra FEST når migrasjonen kjøres.
  *
+ * Fagsider som lages fra nå, kobles når de lages (`fest` i `ny_fagside`,
+ * `docs/kurateringsgrener.md`); her står de som ble laget uten.
+ *
  * Modulen brukes av skriptet som lager migrasjonen og av testene, ikke av
  * appen.
  */
-import { ELEMENTTYPER } from './paneler'
-import { PREPARATPANEL } from '../legemiddeldata/stoffside'
 import { innlogging, lit } from './import'
 import { VERKTOY_FESTKOBLINGER } from '../verktoy/fagsider'
+import { stoffslug } from '../domain/stoffregister'
 
 export interface Festkobling {
   /** Navnet på stoffsiden. Har siden flere virkestoff, står den én gang for hvert. */
@@ -195,6 +197,49 @@ export const KOKAIN_ETANOL_FESTKOBLINGER: readonly Festkobling[] = [
   },
 ]
 
+/**
+ * De 17 fagsidene for virkestoffene SSE analyserer (`SSE_FAGSIDER` i
+ * `nyefagsider.ts`, #868), som ble laget uten kobling (#960). Kontrollert mot
+ * FEST-kopien 17.12.2026: alle finnes, ingen er utgått eller et salt av noe
+ * annet. Brivaracetam ble koblet i en kurateringsgren 15.12.2026 og står med
+ * så migrasjonen ser at koblingen er den samme.
+ */
+export const SSE_FESTKOBLINGER: readonly Festkobling[] = [
+  { side: 'Brivaracetam', fest_id: 'ID_0A5671D8-3663-49C0-91AF-E8190C92469D' },
+  {
+    side: 'Eslikarbazepin',
+    fest_id: 'ID_6FE4D01F-D419-459A-804A-AC79011BC5BC',
+    merknad:
+      'Eslikarbazepinacetat, som preparatene (Zebinix) står på. «Eslikarbazepin» i FEST er en egen oppføring uten preparater, og ingen av dem fører den andre som salt eller ester.',
+  },
+  { side: 'Etosuksimid', fest_id: 'ID_7098F7AE-65C2-4DA6-A183-EAB2D30B8C1C' },
+  { side: 'Felbamat', fest_id: 'ID_A5678E70-6696-417E-A858-325845AAACE3' },
+  { side: 'Fenfluramin', fest_id: 'ID_C3460F71-C44E-451A-9E1F-F0373C343E31' },
+  { side: 'Klobazam', fest_id: 'ID_C3744127-03C0-4FF0-A4D3-F48DE6EDB012' },
+  { side: 'Lakosamid', fest_id: 'ID_99090935-9315-402B-94D3-AD01CA65E867' },
+  { side: 'Perampanel', fest_id: 'ID_CEEA7C60-3B26-413D-944D-74D551E750CA' },
+  { side: 'Pregabalin', fest_id: 'ID_9761B95A-2515-4E51-BD52-BA8ABBA0B565' },
+  { side: 'Primidon', fest_id: 'ID_D268C451-8906-42D9-B9FF-D0FAB5825A90' },
+  {
+    side: 'Retigabin',
+    fest_id: 'ID_B959B82F-DAF7-447F-9D49-3E14044F188B',
+    merknad: 'Riktig virkestoff, men FEST har ingen preparater (Trobalt er avregistrert); siden sier det.',
+  },
+  { side: 'Rufinamid', fest_id: 'ID_D6E85995-2BBF-4691-AEAF-B800FD904190' },
+  { side: 'Senobamat', fest_id: 'ID_6E342BBB-FF7C-4908-B1A6-A83E41EA1D88' },
+  { side: 'Stiripentol', fest_id: 'ID_F91F6210-8EF0-4897-9377-C307CDE9877A' },
+  { side: 'Sultiam', fest_id: 'ID_1092358B-B776-4BB7-BACD-4D016729D722' },
+  { side: 'Tiagabin', fest_id: 'ID_AE407A04-3FA3-412B-8AB5-A070ADD9B80B' },
+  { side: 'Zonisamid', fest_id: 'ID_699024C2-9267-4996-9F13-650FA3CA2ADE' },
+]
+
+/**
+ * Koblinger som alt er vedtatt i en tidligere import, men aldri ble lagt inn
+ * fordi siden hadde et annet navn da den ble kjørt. Hydroksybupropion het
+ * etter analytten til 29.09.2026, dagen etter `rusmidler_fest_kobling`.
+ */
+export const ETTERSLEPTE_FESTKOBLINGER: readonly Festkobling[] = RUSMIDLER_FESTKOBLINGER.filter((k) => k.side === 'Hydroksybupropion')
+
 /** Hver import av koblinger, i rekkefølge, med navnet migrasjonen fikk. */
 export const FESTKOBLINGSIMPORTER: readonly { migrasjon: string; koblinger: readonly Festkobling[] }[] = [
   { migrasjon: 'stoffsider_fest_kobling', koblinger: STOFFSIDE_FESTKOBLINGER },
@@ -206,6 +251,7 @@ export const FESTKOBLINGSIMPORTER: readonly { migrasjon: string; koblinger: read
   { migrasjon: 'antihypertensiver_fest_kobling', koblinger: ANTIHYPERTENSIV_FESTKOBLINGER },
   { migrasjon: 'verktoy_fest_kobling', koblinger: VERKTOY_FESTKOBLINGER },
   { migrasjon: 'kokain_etanol_fest_kobling', koblinger: KOKAIN_ETANOL_FESTKOBLINGER },
+  { migrasjon: 'sse_fest_kobling', koblinger: [...SSE_FESTKOBLINGER, ...ETTERSLEPTE_FESTKOBLINGER] },
 ]
 
 /** Kilden revisjonene får i historikken. */
@@ -213,70 +259,78 @@ export const FESTKOBLINGSKILDE = 'Koblet til virkestoffet i FEST'
 
 /**
  * SQL-en som legger inn koblingene, som administratoren `admin`, publisert:
- * ett kort per side, med virkestoffene i den rekkefølgen de står. Den hopper
- * over — med en melding — en side som ikke finnes eller alt er koblet, og et
- * virkestoff som ikke finnes i FEST-kopien eller er utgått (har siden ingen
- * igjen, hoppes den over), så den kan kjøres igjen uten å gjøre noe. Uten
- * administratoren gjør den ingenting, som i testdatabasen.
+ * ett kort per side, med virkestoffene i den rekkefølgen de står, og navnene
+ * FEST gir dem. Siden finnes etter nøkkelen navnet gir (`stoffslug`), ikke
+ * etter navnet. Reglene er de samme som for appen og agentene
+ * (`intern.festkoblingsdata` og `intern.koble_side_til_fest`, migrasjonen
+ * `festkobling_ved_opprettelse`): finnes ett av virkestoffene ikke, er det
+ * utgått eller et salt, hoppes hele siden over, så en kobling med flere
+ * virkestoff aldri blir halv. Den hopper også over en side som ikke er
+ * publisert, en som alt har en annen kobling eller et upublisert utkast til
+ * den, og en med en aktiv kurateringsgren (den kobles i grenen eller i samråd
+ * med Fag, `docs/kurateringsgrener.md`). Hver side får en melding om hva som
+ * skjedde, og til slutt en oppsummering. En side som alt har nøyaktig denne
+ * koblingen, er uendret, så migrasjonen kan kjøres igjen uten å gjøre noe.
+ * Uten administratoren gjør den ingenting, som i testdatabasen.
  *
- * Migrasjonen `stoffsider_fest_kobling` ble laget med en tidligere utgave, med
- * ett virkestoff per side; den står som den ble kjørt.
+ * Migrasjonene til og med `kokain_etanol_fest_kobling` ble laget med
+ * tidligere utgaver (etter sidens navn, og med det som fantes av
+ * virkestoffene); de står som de ble kjørt.
  */
 export function festkoblingSql(koblinger: readonly Festkobling[], admin: string): string {
-  const rader = koblinger.map((k, i) => `      (${lit(k.side)}, ${lit(k.fest_id)}, ${i})`).join(',\n')
-  return `-- Stoffsidene kobles til virkestoffene i FEST
+  const rader = koblinger.map((k, i) => `      (${lit(stoffslug(k.side))}, ${lit(k.fest_id)}, ${i})`).join(',\n')
+  return `-- Fagsidene kobles til virkestoffene i FEST
 do $kobling$
 declare
   administrator uuid;
+  forfatter public.profiles;
   k record;
   side uuid;
-  virkestoff jsonb;
-  status public.objektstatus;
+  data jsonb;
+  utfall text;
+  koblet integer := 0;
+  uendret integer := 0;
+  hoppet integer := 0;
 begin
 ${innlogging(admin, 'hopp over')}
+  select * into forfatter from public.profiles p where p.id = administrator;
   perform set_config('far.revisjonskilde', ${lit(FESTKOBLINGSKILDE)}, true);
 
   for k in
-    select t.side, array_agg(t.fest_id order by t.nr) as fest_ider
+    select t.nokkel, array_agg(t.fest_id order by t.nr) as fest_ider
     from (values
 ${rader}
-    ) as t(side, fest_id, nr)
-    group by t.side
+    ) as t(nokkel, fest_id, nr)
+    group by t.nokkel
     order by min(t.nr)
   loop
-    side := (select i.objekt_id from public.infosider i where i.tilstand = 'publisert' and i.navn = k.side);
-    if side is null then
-      raise notice 'Fant ingen publisert side %, så den hoppes over.', k.side;
-      continue;
-    end if;
-    if exists (
-      select 1 from public.innholdselementer e
-      where e.infoside_id = side and e.elementtype = ${lit(ELEMENTTYPER.legemiddelkobling)} and e.panel <> 'fjernet'
-    ) then
-      raise notice '% er alt koblet til legemiddeldataene, så den hoppes over.', k.side;
-      continue;
-    end if;
-    virkestoff := (
-      select jsonb_agg(jsonb_build_object('fest_id', v.fest_id, 'navn', v.navn) order by array_position(k.fest_ider, v.fest_id))
-      from legemiddeldata.virkestoff v where v.fest_id = any(k.fest_ider) and v.utgatt_kl is null
+    side := (
+      select i.objekt_id from public.infosider i
+      where i.tilstand = 'publisert' and i.slug = k.nokkel
+        and not exists (select 1 from public.stoffstatus x where x.stoff = i.slug and x.status in ('papirkurv', 'fjernet'))
     );
-    if coalesce(jsonb_array_length(virkestoff), 0) < cardinality(k.fest_ider) then
-      raise notice 'Noen av virkestoffene % for % finnes ikke i FEST.', k.fest_ider, k.side;
-    end if;
-    if virkestoff is null then
-      raise notice 'Ingen av virkestoffene for % finnes i FEST, så siden hoppes over.', k.side;
+    if side is null then
+      raise notice '%: hoppet over, fant ingen publisert fagside med nøkkelen.', k.nokkel;
+      hoppet := hoppet + 1;
       continue;
     end if;
-
-    status := public.opprett_utkast('innholdselement', jsonb_build_object(
-      'infoside', side,
-      'panel', ${lit(PREPARATPANEL)},
-      'posisjon', 0,
-      'elementtype', ${lit(ELEMENTTYPER.legemiddelkobling)},
-      'data', jsonb_build_object('virkestoff', virkestoff)
-    ));
-    perform public.publiser_utkast(status.id, status.revisjon);
+    if exists (select 1 from kuratering.grener g where g.infoside = side and kuratering.er_aktiv(g.status)) then
+      raise notice '%: hoppet over, siden har en aktiv kurateringsgren.', k.nokkel;
+      hoppet := hoppet + 1;
+      continue;
+    end if;
+    begin
+      data := intern.festkoblingsdata(jsonb_build_object('fest_id', to_jsonb(k.fest_ider)));
+      utfall := intern.koble_side_til_fest(side, data, forfatter);
+    exception when sqlstate '22023' or sqlstate 'PT404' or sqlstate 'PT409' then
+      raise notice '%: hoppet over, %', k.nokkel, sqlerrm;
+      hoppet := hoppet + 1;
+      continue;
+    end;
+    raise notice '%: %.', k.nokkel, case utfall when 'uendret' then 'har alt denne koblingen' else 'koblet' end;
+    if utfall = 'uendret' then uendret := uendret + 1; else koblet := koblet + 1; end if;
   end loop;
+  raise notice 'Koblet % sider, % hadde alt koblingen, % ble hoppet over.', koblet, uendret, hoppet;
 end
 $kobling$;`
 }

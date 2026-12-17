@@ -110,6 +110,16 @@ feil hos PubChem eller et endret format, og da byttes ingenting inn.
 Forbindelsene uten verifisert kobling står i kjøringen (`antall.uavklarte`) og
 under «Til vurdering» i «Datakilder».
 
+**Nye forbindelser.** En sammenslåing som endrer `src/data/forbindelser.ts`,
+starter `.github/workflows/pubchem-nye.yml`. Den venter til commiten er rullet
+ut (`/versjon.json`, `bygg`) og kaller `POST /api/pubchem-synk?bare=nye` med et
+OIDC-token for arbeidsflyten. Endepunktet ser etter koblede forbindelser uten
+data i kopien (`les_kjemi`, `ikkeHentede`). Finnes ingen, svarer det
+`ingen_nye` uten å spørre PubChem; ellers kjører det den vanlige
+synkroniseringen én gang, med de samme kontrollene, og svaret sier hvilke som
+var nye (`nye`). Mange nye forbindelser i én sammenslåing gir altså én kjøring,
+ikke én per side. Den ukentlige kjøringen står som før.
+
 Kjøringen lager ingen commit og ingen migrasjon. Svaret slik det kom, lagres
 ved siden av det OUSFAR leste (`raa`), med parserversjonen. En endring som bare
 kommer av at OUSFAR leser svaret annerledes (samme svar, ny `PARSERVERSJON`),
@@ -137,7 +147,7 @@ Nettleseren leser bare kopien (`les_kjemi`), aldri PubChem.
 | `src/data/forbindelser.ts`, `src/kjemi/forbindelser.ts` | Forbindelsene, koblingene og kontrollen av registeret |
 | `src/kjemi/kurering.ts`, `scripts/kurer-forbindelser.ts` | Kontrollen som kobler en forbindelse til PubChem |
 | `src/kjemi/pubchem.ts`, `src/server/hofligHenting.ts` | Kallene og lesingen av svarene; køen som holder avstanden |
-| `src/kjemi/synk.ts`, `lager.ts`, `endepunkt.ts`, `api/pubchem-synk.ts` | Synkroniseringen |
+| `src/kjemi/synk.ts`, `lager.ts`, `endepunkt.ts`, `api/pubchem-synk.ts`, `.github/workflows/pubchem-nye.yml` | Synkroniseringen, og hentingen etter en sammenslåing med nye forbindelser |
 | `supabase/migrations/*_pubchem.sql` | Skjemaet `pubchem`, funksjonene, endringsloggen og PubChem i `datakilder_status` |
 | `src/kjemi/lesing.ts`, `stoffside.ts`, `referanser.ts` | Lesingen, visningen og referansen |
 | `src/__tests__/kjemi.test.ts` | Alt over, med ekte svar fra PubChem (`data/pubchem/`) |

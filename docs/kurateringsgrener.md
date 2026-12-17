@@ -126,7 +126,8 @@ nytt).
 | `lukk_kommentar` | se [Kommentarene](#kommentarene) | `{gren, kommentar, tekst?, klient_id}`; svarer `{traad, status, klient_id}`. En agent må sende `klient_id` (se [Et kall som gjentas](#et-kall-som-gjentas)) |
 | `gjenapne_kommentar` | kontrollør, admin | `{gren, kommentar, tekst, klient_id}`, som `lukk_kommentar` |
 | `fagsider` | alle | `{}`: fagsidene og kategoriene, uten fagtekst (se [Fagsidene og laboratoriene](#fagsidene-og-laboratoriene)) |
-| `ny_fagside` | kurator | `{navn, nokkel?, kategori?, oppsummering?}` |
+| `ny_fagside` | kurator | `{navn, nokkel?, kategori?, oppsummering?, fest?}` |
+| `sok_virkestoff` | alle | `{sok?, fest_id?, antall?, med_utgatte?}`: virkestoff i FEST-kopien (se [Fagsidene og laboratoriene](#fagsidene-og-laboratoriene)) |
 | `laboratorieanalyser` | alle | `{laboratorium?, alle?}` |
 
 Handlingene og hvem som har dem, står i `kuratering.handlingsliste`; en ny
@@ -226,15 +227,28 @@ i orden.
 
 Nanomol Fag eier hvilke fagsider som finnes (`docs/prosjektansvar.md` §1,
 Peder 10.12.2026), og lager og aktiverer dem selv med kuratornøkkelen, uten
-Dev og uten appen. Tre handlinger går gjennom den samme inngangen som grenene
-(`20261210103000_fag_oppretter_fagsider.sql`):
+Dev og uten appen. Fire handlinger går gjennom den samme inngangen som grenene
+(`20261210103000_fag_oppretter_fagsider.sql`,
+`20261217040000_festkobling_ved_opprettelse.sql`):
 
 - **`fagsider`** (alle agentene, og administratorene): hver fagside i
   databasen med nøkkelen, navnet, om den er publisert, statusen i registeret
   (`aktiv`, `arkivert` eller `papirkurv`), antallet kort og kategoriene, og
   stiene til alle kategoriene som ikke er arkivert («Antiepileptika»,
-  «Antidepressiver / SSRI»). Ingen fagtekst. Aliasene står i
-  `src/data/stoffregister.json` i repoet.
+  «Antidepressiver / SSRI»). Ingen fagtekst. `fest` sier hvordan koblingen
+  til FEST står på den publiserte siden: `status` (`koblet`,
+  `koblet_uten_preparater`, `ingen_i_fest`, `trenger_vurdering` eller
+  `ikke_vurdert`), virkestoffene med antallet preparater, og begrunnelsen for
+  en vurdering uten kobling. Aliasene står i `src/data/stoffregister.json` i
+  repoet.
+- **`sok_virkestoff`** (alle agentene, og administratorene; bare lesing):
+  `sok` (ett søkeord eller høyst ti, 2–200 tegn, norsk eller engelsk navn) og
+  eller `fest_id` (høyst tjue). Hvert treff har FEST-ID-en, de norske og
+  engelske navnene, `utgatt`, `moderstoff` for et salt eller en ester og
+  `salter` for et moderstoff, antallet preparater (med saltene) og høyst fem
+  preparatnavn, og `treff_pa`; `kilde.kontrollert_kl` er når FEST-kopien sist
+  ble kontrollert. Utgåtte er bare med når `med_utgatte` er sann. Den samme
+  lesingen som søket i appen; ingen bredere tilgang til databasen.
 - **`ny_fagside`** (bare kuratoren): `{navn, nokkel?, kategori?, oppsummering?}`.
   Lager fagsiden uten faginnhold, publiserer den og legger den i kategorien
   (stien fra `fagsider`; uten står den under «Andre stoffer»), som «Ny
@@ -248,6 +262,21 @@ Dev og uten appen. Tre handlinger går gjennom den samme inngangen som grenene
   endringsloggen på agenten, med oppsummeringen, og revisjonen får kilden «Ny
   fagside uten faginnhold, til kuratering». Siden er «Ikke kuratert», og
   kuratoren kan åpne en gren for den med en gang.
+
+  Med `fest` får siden koblingen til FEST i den samme endringen:
+  `{fest_id}` (én ID eller en liste, moderstoffene fra `sok_virkestoff`) eller
+  `{status: "ingen_i_fest" | "trenger_vurdering", begrunnelse}` når ingen
+  oppføring passer. Den kontrolleres før noe lages, med reglene i databasen
+  (`docs/legemiddeldata.md`); en ugyldig kobling avviser hele kallet. En side
+  som alt er publisert, får koblingen bare når den ikke har noen eller bare en
+  vurdering (`kobling: "laget"` eller `"oppdatert"`, med kilden «Koblet til
+  virkestoffet i FEST»); den samme koblingen en gang til svarer
+  `kobling: "uendret"` og `alt_lagret: true`, og en annen kobling avvises. Et
+  utkast av koblingen som ikke er publisert, gir `PT409`. Har siden en aktiv
+  gren, sier svaret det (`gren`), og kuratoren kjører `oppdater_grunnlag` før
+  grenen sendes til kontroll; en godkjenning gjelder aldri en annen
+  sideversjon. Uten `fest` er alt som før. Koblingen skal være på plass før
+  den ordinære kurateringen; Nanomol Fag tar regelen inn i kuratorprotokollen.
 - **`laboratorieanalyser`** (alle agentene, og administratorene): uten
   `laboratorium` laboratoriene i Farmakologiportalen med ID, navn,
   institusjon og antallet analyser; med `laboratorium` (ID-en i portalen,

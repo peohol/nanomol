@@ -778,10 +778,16 @@ describe('preparatene og interaksjonene på stoffsiden', () => {
       id: AMITRIPTYLIN,
       navn: 'Amitriptylin',
       navn_engelsk: 'Amitriptyline',
+      utgatt: false,
       salt_av: [],
+      moderstoff: [],
+      salter: [{ id: AMITRIPTYLINHYDROKLORID, navn: 'Amitriptylinhydroklorid' }],
       preparater: 11,
+      preparatnavn: expect.arrayContaining([expect.any(String)]),
+      treff_pa: ['amitriptylin'],
     })
-    expect(treff[1]!.salt_av).toEqual(['Amitriptylin'])
+    expect(treff[0]!.preparatnavn.length).toBeLessThanOrEqual(5)
+    expect(treff[1]).toMatchObject({ salt_av: ['Amitriptylin'], moderstoff: [{ id: AMITRIPTYLIN, navn: 'Amitriptylin' }], salter: [] })
     // Det engelske navnet treffer også, og midt i ordet.
     expect((await leser.sok('Codeine')).map((t) => t.id)).toEqual([KODEIN])
     expect((await leser.sok('triptyl')).length).toBe(2)

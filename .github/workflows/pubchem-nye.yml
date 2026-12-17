@@ -1,0 +1,69 @@
+# Henter de kjemiske grunndataene fra PubChem for forbindelsene en
+# sammenslåing har lagt til i src/data/forbindelser.ts, så snart den er rullet
+# ut (docs/kjemi.md). Selve hentingen gjør Nanomols server, med den vanlige
+# synkroniseringen og de samme kontrollene (InChIKey og formel); jobben her
+# venter bare på utrullingen og ber om det, med et OIDC-token GitHub utsteder
+# for denne arbeidsflyten på main. Har alle forbindelsene data fra før, spørres
+# ikke PubChem. Den ukentlige synkroniseringen står som før.
+name: PubChem for nye forbindelser
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/data/forbindelser.ts']
+  workflow_dispatch:
+
+permissions:
+  # OIDC-tokenet til Nanomol, og å sammenligne commitene med den utrullede.
+  id-token: write
+  contents: read
+
+concurrency:
+  group: pubchem-nye
+  cancel-in-progress: false
+
+jobs:
+  hent:
+    name: Hent nye forbindelser fra PubChem
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ADRESSE: https://nanomol.no/api/pubchem-synk
+      VERSJON: https://nanomol.no/versjon.json
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Vent til sammenslåingen er rullet ut
+        run: |
+          set -uo pipefail
+          # Den utrullede commiten må være denne eller en senere på main.
+          for _ in $(seq 1 70); do
+            bygg=$(curl -sS --max-time 20 "$VERSJON?jobb=$GITHUB_RUN_ID-$(date +%s)" | jq -r '.bygg // empty' 2>/dev/null || true)
+            if [ -n "$bygg" ]; then
+              forhold=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$bygg" --jq .status 2>/dev/null || true)
+              if [ "$forhold" = "identical" ] || [ "$forhold" = "ahead" ]; then
+                echo "Utrullet: $bygg"
+                exit 0
+              fi
+            fi
+            sleep 30
+          done
+          echo "::error::$GITHUB_SHA ble ikke rullet ut på 35 minutter. Start jobben på nytt når utrullingen er ferdig, eller bruk «Hent på nytt» for PubChem i «Datakilder»."
+          exit 1
+
+      - name: Be Nanomol hente de nye forbindelsene
+        run: |
+          set -euo pipefail
+          token=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=ousfar" | jq -r .value)
+          echo "::add-mask::$token"
+          kode=$(curl -sS -o svar.json -w '%{http_code}' --max-time 330 -X POST \
+            -H "Authorization: Bearer $token" "$ADRESSE?bare=nye")
+          jq '{status, synk, nye, forbindelser, hentet, feilet, konflikter, feil}' svar.json || cat svar.json
+          if [ "$kode" != "200" ]; then
+            echo "::error::Hentingen svarte $kode; dataene fra før står. Se PubChem i «Datakilder» i Nanomol."
+            exit 1
+          fi
+          if [ "$(jq -r .status svar.json)" = "delvis" ]; then
+            echo "::warning::Noen forbindelser besto ikke kontrollen og ble ikke byttet inn. Se PubChem i «Datakilder»."
+          fi

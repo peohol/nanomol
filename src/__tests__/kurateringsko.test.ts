@@ -724,6 +724,20 @@ describe('prioriteringen og stoffene', () => {
     expect(rekkefolge(t, T0, INNST)[0]!.stoff).toBe('alfa')
   })
 
+  it('ber kuratoren koble siden til FEST først, uten å endre poengene', () => {
+    const register = (fest?: Sidemaal['fest']) => REGISTER.map((r) => ({ ...r, maal: { ...r.maal!, fest } }))
+    const uten = ny(register())
+    const ukoblet = ny(register('ikke_vurdert'))
+    const vurdert = ny(register('ingen_i_fest'))
+    const venter = ny(register('trenger_vurdering'))
+    for (const t of [uten, ukoblet, vurdert, venter]) vurder(t, T0, INNST)
+    expect(ukoblet.stoffer.beta!.prioritet.poeng).toBe(uten.stoffer.beta!.prioritet.poeng)
+    expect(ukoblet.stoffer.beta!.prioritet.grunner).toContain('Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest).')
+    expect(venter.stoffer.beta!.prioritet.grunner).toContain('Først: koblingen til FEST venter på en faglig vurdering.')
+    // Målinger fra før koblingen ble tatt med, og sider som er vurdert, får ingen slik grunn.
+    for (const t of [uten, vurdert]) expect(t.stoffer.beta!.prioritet.grunner.some((g) => g.includes('FEST'))).toBe(false)
+  })
+
   it('gir bare ut stoffene i forrang under en pilot', () => {
     const t = ny()
     const pilot = { ...INNST, forrang: ['alfa'], bare_forrang: true }
@@ -853,7 +867,7 @@ describe('tallene fra databasen', () => {
   it('leser alle de aktive stoffene i registeret, med tallene for sidene som finnes', () => {
     const syntetisk = resultat.stoffer.find((s) => s.stoff === 'syntetisk-stoff')
     expect(syntetisk).toEqual({ stoff: 'syntetisk-stoff', navn: 'Syntetisk stoff', aktiv: true, maal: direkte })
-    expect(direkte).toMatchObject({ side: true, elementer: 2, paneler_med_innhold: 2, referanser: 1, elementer_uten_kilde: 1 })
+    expect(direkte).toMatchObject({ side: true, elementer: 2, paneler_med_innhold: 2, referanser: 1, elementer_uten_kilde: 1, fest: 'ikke_vurdert' })
     // Stoffene i datafilen uten publisert side i denne databasen.
     expect(resultat.stoffer.find((s) => s.stoff === 'citalopram')).toMatchObject({ aktiv: true, maal: { side: false } })
     expect(resultat.stoffer.length).toBeGreaterThan(90)

@@ -11,9 +11,10 @@ import { lagFaginnholdsleser } from '../faginnhold/lesing'
 import { PANELER, type Panelform } from '../faginnhold/paneler'
 import { forekomster } from '../faginnhold/referanser'
 import { byggSidemodell, type Sidemodell } from '../faginnhold/stoffside'
+import { finnKobling } from '../legemiddeldata/stoffside'
 import { lagRegisterlager } from '../stoffregister/api'
 import type { Registerstoff } from './ko'
-import type { Sidemaal } from './modell'
+import type { Festmaal, Sidemaal } from './modell'
 
 /** Formene redaktøren eller kuratoren skriver innholdet i; resten kommer fra datakildene. */
 const REDAKSJONELLE_FORMER: ReadonlySet<Panelform> = new Set(['datakort', 'tekst', 'kort', 'mekanismer', 'tabell'])
@@ -40,7 +41,13 @@ export function maalSide(modell: Sidemodell | null, kl: string): Sidemaal {
     paneler_med_innhold: REDAKSJONELLE_PANELER.filter((p) => (modell.paneler.get(p)?.length ?? 0) > 0).length,
     referanser: new Set(forekomstene.flatMap((f) => f.ider)).size,
     elementer_uten_kilde: utenKilde,
+    fest: festmaal(modell),
   }
+}
+
+function festmaal(modell: Sidemodell): Festmaal {
+  const { kobling } = finnKobling(modell)
+  return kobling.virkestoff.length > 0 ? 'koblet' : (kobling.vurdering?.status ?? 'ikke_vurdert')
 }
 
 export interface Maling {

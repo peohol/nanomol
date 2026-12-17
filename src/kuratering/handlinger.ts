@@ -192,23 +192,46 @@ export const AGENTHANDLINGER: readonly Agenthandling[] = [
   {
     navn: 'fagsider',
     beskrivelse:
-      'Alle fagsidene i stoffregisteret, uten fagtekst: nøkkelen, navnet, om den er publisert, statusen (aktiv, arkivert eller papirkurv), antallet kort og kategoriene. Og kategoriene en ny fagside kan legges i. Aliasene står i stoffregisterfilen i repoet (src/data/stoffregister.json).',
+      'Alle fagsidene i stoffregisteret, uten fagtekst: nøkkelen, navnet, om den er publisert, statusen (aktiv, arkivert eller papirkurv), antallet kort, kategoriene og koblingen til FEST (fest: koblet, koblet_uten_preparater, ingen_i_fest, trenger_vurdering eller ikke_vurdert). Og kategoriene en ny fagside kan legges i. Aliasene står i stoffregisterfilen i repoet (src/data/stoffregister.json).',
     argumenter: objekt({}),
     leser: true,
   },
   {
     navn: 'ny_fagside',
     beskrivelse:
-      'Lager en fagside uten faginnhold, publiserer den og legger den i en kategori, som «Ny fagside» i appen. Bare kuratoren. En side med nøkkelen som bare finnes som utkast, publiseres, og en arkivert hentes fram; en slettet side avvises. Et nytt forsøk når siden alt er publisert og aktiv, svarer alt_lagret: true og endrer ingenting, heller ikke kategorien. Endringen føres i endringsloggen på agenten. Faginnholdet kommer senere, i en kurateringsgren.',
+      'Lager en fagside uten faginnhold, publiserer den og legger den i en kategori, som «Ny fagside» i appen, og kobler den til FEST når fest oppgis (slå opp med sok_virkestoff først). Bare kuratoren. En side med nøkkelen som bare finnes som utkast, publiseres, og en arkivert hentes fram; en slettet side avvises. Et nytt forsøk når siden alt er publisert og aktiv, svarer alt_lagret: true og endrer ingenting, heller ikke kategorien. Endringen føres i endringsloggen på agenten. Faginnholdet kommer senere, i en kurateringsgren.',
     argumenter: objekt(
       {
         navn: tekst('Navnet på fagsiden, som «Lakosamid»', 200),
         nokkel: tekst('Nøkkelen (små bokstaver a–z, tall og bindestreker); den navnet gir, når den ikke oppgis', 200),
         kategori: tekst('Kategorien slik fagsider viser den, som «Antiepileptika» eller «Antidepressiver / SSRI»; uten står siden under «Andre stoffer»', 200),
         oppsummering: tekst('Kort om hvorfor siden lages, til endringsloggen', 500),
+        fest: {
+          type: 'object',
+          description:
+            'Koblingen til FEST, som følger med i den samme endringen: fest_id (én eller flere ID-er fra sok_virkestoff, moderstoffet og ikke saltet) eller, når ingen oppføring passer, status (ingen_i_fest eller trenger_vurdering) med en kort begrunnelse. En side som alt har en annen kobling, avvises; et nytt forsøk med den samme endrer ingenting.',
+          properties: {
+            fest_id: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 10 }] },
+            status: { type: 'string', enum: ['ingen_i_fest', 'trenger_vurdering'] },
+            begrunnelse: tekst('Hvorfor siden ikke kobles nå', 1000),
+          },
+          additionalProperties: false,
+        },
       },
       ['navn'],
     ),
+  },
+  {
+    navn: 'sok_virkestoff',
+    beskrivelse:
+      'Slår opp virkestoff i FEST-kopien, på norsk eller engelsk navn eller på FEST-ID: ID-en, navnene, om det er utgått, moderstoffet til et salt eller en ester og saltene til et moderstoff, antallet preparater og noen preparatnavn, og når FEST-kopien sist ble kontrollert. Brukes før ny_fagside og før kurateringen, for å koble siden til FEST.',
+    argumenter: objekt({
+      sok: { anyOf: [tekst('Søkeordet (2–200 tegn)', 200), { type: 'array', items: { type: 'string', maxLength: 200 }, minItems: 1, maxItems: 10 }] },
+      fest_id: { anyOf: [tekst('FEST-ID-en, som ID_…'), { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 20 }] },
+      antall: { type: 'integer', minimum: 1, maximum: 50, description: 'Høyst så mange treff (20 når det ikke oppgis)' },
+      med_utgatte: { type: 'boolean', description: 'Også utgåtte virkestoff' },
+    }),
+    leser: true,
   },
   {
     navn: 'laboratorieanalyser',

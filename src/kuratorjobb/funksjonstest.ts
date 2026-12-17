@@ -28,7 +28,7 @@ import { byggSidemodell } from '../faginnhold/stoffside'
 import { byggInteraksjoner, interaksjonsnokler } from '../legemiddeldata/interaksjoner'
 import { lagLegemiddelleser, type Legemiddelutvalg } from '../legemiddeldata/lesing'
 import { byggPreparatvisning } from '../legemiddeldata/preparatmodell'
-import { koblede } from '../legemiddeldata/stoffside'
+import { finnKobling } from '../legemiddeldata/stoffside'
 import { komponentnavn, forbindelsesnavn } from '../farmakologiportalen/kurering'
 import { lagLableser, type Labutvalg } from '../farmakologiportalen/lesing'
 import { bemerkning, byggLabvisning, laboppsummering, labkomponenter, labsoketekster, maleomrade } from '../farmakologiportalen/stoffside'
@@ -41,6 +41,13 @@ import { offentligFeil, samletStatus, type Kontroll, type Utfall } from './model
  * Data som er eldre enn dette, gir en advarsel. Synkroniseringene går hver natt
  * (FEST, Farmakologiportalen) eller hver uke (CYPinfo, PubChem).
  */
+/** Kontrollen `fest` for en side uten virkestoff, etter vurderingen på koblingen. */
+const UKOBLET: Record<'ikke_vurdert' | 'ingen_i_fest' | 'trenger_vurdering', Pick<Kontroll, 'status' | 'melding'>> = {
+  ikke_vurdert: { status: 'advarsel', melding: 'Siden er ikke koblet til FEST. Slå opp virkestoffet (sok_virkestoff) og koble siden (ny_fagside med fest) før kurateringen.' },
+  ingen_i_fest: { status: 'ikke_aktuelt', melding: 'Stoffet er vurdert og finnes ikke i FEST.' },
+  trenger_vurdering: { status: 'advarsel', melding: 'Koblingen til FEST venter på en faglig vurdering.' },
+}
+
 export const FERSKHET_DAGER = { fest: 3, cypinfo: 10, pubchem: 10, farmakologiportalen: 3 } as const
 
 export interface Funksjonstestresultat {
@@ -209,9 +216,12 @@ export async function funksjonstest(
 
   /* --- Legemiddeldataene fra FEST ----------------------------------------- */
 
-  const virkestoff = modell ? koblede(modell) : []
-  if (!modell) legg({ id: 'fest', status: 'feil', melding: 'Kunne ikke lese koblingen til FEST uten siden.' })
-  else if (virkestoff.length === 0) legg({ id: 'fest', status: 'ikke_aktuelt', melding: 'Siden er ikke koblet til virkestoff i FEST.' })
+  // Et stoff som mangler i FEST eller venter på en faglig vurdering, er manglende
+  // data og ingen teknisk feil. Begrunnelsen er fagtekst og skrives aldri hit.
+  const kobling = modell ? finnKobling(modell).kobling : null
+  const virkestoff = kobling ? kobling.virkestoff.map((v) => v.fest_id) : []
+  if (!kobling) legg({ id: 'fest', status: 'feil', melding: 'Kunne ikke lese koblingen til FEST uten siden.' })
+  else if (virkestoff.length === 0) legg({ id: 'fest', ...UKOBLET[kobling.vurdering?.status ?? 'ikke_vurdert'] })
   else {
     const legemidler = lagLegemiddelleser(klient)
     const utvalg = await kall<Legemiddelutvalg>('fest', 'les_legemidler', () => legemidler.les(virkestoff), (u) => {
@@ -223,7 +233,7 @@ export async function funksjonstest(
       if (dager === null || dager > FERSKHET_DAGER.fest) {
         return { status: 'advarsel', melding: `FEST-kopien ble sist kontrollert ${u.kontrollert_kl ?? 'aldri'}.`, antall }
       }
-      if (u.merkevarer.length === 0) return { status: 'advarsel', melding: 'FEST har ingen preparater med virkestoffene.', antall }
+      if (u.merkevarer.length === 0) return { status: 'ok', melding: 'Koblet, men FEST har ingen preparater med virkestoffene; preparater, interaksjoner og preparatomtaler mangler derfor.', antall }
       return { status: 'ok', melding: `Legemiddeldataene ble lest (FEST kontrollert ${u.kontrollert_kl}).`, antall }
     })
     if (utvalg) {
