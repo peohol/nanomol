@@ -421,7 +421,7 @@ describe('forhåndsvisningen og gjenopprettingen (#957 §5, §6 og §10)', () =>
     await ferdig()
     expect(t.lagret).toHaveLength(1)
     const { plan, gjenoppretting } = t.lagret[0]!
-    expect(plan.endringer.flatMap((e) => e.celler.map((c) => [c.date, c.etter?.statusId ?? null, c.etter?.note ?? null]))).toEqual([[TIR, S.homeOffice, null]])
+    expect(plan.endringer.flatMap((e) => e.celler.map((c) => [c.date, c.etter[0]?.statusId ?? null, c.etter[0]?.note ?? null]))).toEqual([[TIR, S.homeOffice, null]])
     // Henvisningen til tilstanden som ble valgt, og teksten i angrelisten.
     expect(gjenoppretting).toEqual({ merke: { medarbeider: 'f1', omfang: 'dag', fra: TIR, til: TIR, tilstand_kl: kl('08:00:00') }, tekst: 'Gjenopprettet: Hjemmekontor 1. des.' })
     // Alle vinduene lukkes, så kalenderen viser resultatet.
@@ -486,7 +486,7 @@ describe('forhåndsvisningen og gjenopprettingen (#957 §5, §6 og §10)', () =>
     /** Dagene planen skriver eller fjerner som celler, og dagene den nye serien ikke skal skrive på. */
     const skrevet = () => {
       const { plan } = t.lagret[0]!
-      return { celler: plan.endringer.flatMap((e) => e.celler.map((c) => [c.date, c.etter?.note ?? null])), utelat: plan.endringer.flatMap((e) => e.serier.flatMap((x) => x.utelat)) }
+      return { celler: plan.endringer.flatMap((e) => e.celler.map((c) => [c.date, c.etter[0]?.note ?? null])), utelat: plan.endringer.flatMap((e) => e.serier.flatMap((x) => x.utelat)) }
     }
     oppsett(ferie)
     await apne(MAN)

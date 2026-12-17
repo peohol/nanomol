@@ -734,7 +734,7 @@ describe('sammenslåingen over fridager (#951)', () => {
     await direkte(m, fredager.flatMap((f) => [f, addDays(f, 3)]), H)
     const t0 = performance.now()
     const { rows } = await p.somServer((tx) =>
-      tx.query<{ n: number }>(`select count(*) filter (where personal.kjeden_bindes($1, $2, true, f, null, f + 3, null))::int as n from unnest($3::date[]) f`, [p.S, m, fredager]),
+      tx.query<{ n: number }>(`select count(*) filter (where personal.kjeden_bindes($1, $2, $4, true, f, null, f + 3, null))::int as n from unnest($3::date[]) f`, [p.S, m, fredager, H]),
     )
     const ms = performance.now() - t0
     expect(rows[0]!.n).toBe(0)

@@ -122,12 +122,13 @@ const serieKall = (s: Periodeendring['serier'][number]): Seriekall =>
 /** Kallet for planens endring, med revisjonene brukeren så. Kaster når en celle ikke er ferdig hentet. */
 export function periodekall(e: Periodeendring, r: Revisjonskilde): Periodekall {
   const versjoner = new Map<string, Celleversjon>()
-  for (const c of e.celler) {
-    const v = c.for && r.versjon(c.for)
-    if (v) versjoner.set(c.for!.id, v)
-  }
-  const fors = e.celler.flatMap((c) => (c.for ? [c.for] : []))
-  const etters = e.celler.flatMap((c) => (c.etter ? [c.etter] : []))
+  for (const c of e.celler)
+    for (const x of c.for) {
+      const v = r.versjon(x)
+      if (v) versjoner.set(x.id, v)
+    }
+  const fors = e.celler.flatMap((c) => c.for)
+  const etters = e.celler.flatMap((c) => c.etter)
   return {
     medarbeider: e.medarbeider,
     status: e.status,
@@ -144,16 +145,16 @@ export function periodekall(e: Periodeendring, r: Revisjonskilde): Periodekall {
 
 // --- Angre og gjør om ----------------------------------------------------------------------------
 
-/** Innholdet en side av steget har: cellene, kladdcellene og seriene (etter ID). */
+/** Innholdet en side av steget har: cellene (alle registreringene dagen har, #1028), kladdcellene og seriene (etter ID). */
 interface Side {
-  celler: ReadonlyMap<string, CalendarEntry | undefined>
+  celler: ReadonlyMap<string, readonly CalendarEntry[]>
   kladd: ReadonlyMap<string, Kladdcelle | undefined>
   serier: ReadonlyMap<string, { deler: Seriedel[]; unntak: Unntaksvalg[] }>
 }
 
 /** Det som er kjent etter det siste kallet: cellene med revisjonene, kladden og seriene. */
 interface Kjent {
-  celler: ReadonlyMap<string, { entry?: CalendarEntry; versjon?: Celleversjon }>
+  celler: ReadonlyMap<string, readonly { entry: CalendarEntry; versjon?: Celleversjon }[]>
   kladd: Kladd | null
   serier: ReadonlyMap<string, Pick<Statusserie, 'revisjon' | 'deler' | 'unntak'>>
 }
@@ -182,8 +183,8 @@ const forekomst = (s: { deler: readonly Seriedel[]; unntak: readonly { dato: Iso
   return !!d && erForekomst(d.anker, d.regel, dato) && !s.unntak.some((u) => u.dato === dato)
 }
 
-const kjenteCeller = (celler: readonly Endretcelle[]) =>
-  new Map(celler.map((c) => [cellKey(c.personId, c.date), c.oppforing ? { entry: c.oppforing.entry, versjon: c.oppforing.versjon } : {}] as const))
+/** Alle registreringene hver dag i svaret har, med revisjonene (#1028). */
+const kjenteCeller = (celler: readonly Endretcelle[]) => new Map(celler.map((c) => [cellKey(c.personId, c.date), c.alle.map((x) => ({ entry: x.entry, versjon: x.versjon }))] as const))
 
 /** Kallet som gir cellene, kladden og seriene innholdet på siden `mal`, fra det som er kjent. */
 function kallMot(steg: Periodesteg, mal: Side, kjent: Kjent, angre: boolean): Periodekall {
@@ -199,10 +200,14 @@ function kallMot(steg: Periodesteg, mal: Side, kjent: Kjent, angre: boolean): Pe
   const versjoner = new Map<string, Celleversjon>()
   const til: CalendarEntry[] = []
   for (const [k, e] of mal.celler) {
-    const x = tomEtterSerien(k) ? {} : (kjent.celler.get(k) ?? {})
-    if (x.entry) naa.push(x.entry)
-    if (x.entry && x.versjon) versjoner.set(x.entry.id, x.versjon)
-    if (e) til.push(e)
+    // Forekomstene seriene tar bort først, er borte; de andre statusene dagen har, står (#1028).
+    const borte = tomEtterSerien(k)
+    for (const x of kjent.celler.get(k) ?? []) {
+      if (borte && x.entry.series && kjent.serier.has(x.entry.series)) continue
+      naa.push(x.entry)
+      if (x.versjon) versjoner.set(x.entry.id, x.versjon)
+    }
+    til.push(...e)
   }
   const celler = endringerMellom(naa, til, versjoner).endringer
   const ut = steg.kladdUt.length && !angre ? kladdUt(steg.kladdUt.map((c) => kladdceller(kjent.kladd).get(nokkelFor(c)) ?? c)) : []

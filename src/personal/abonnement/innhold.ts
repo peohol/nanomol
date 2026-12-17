@@ -159,26 +159,31 @@ export function abonnementshendelser(g: Abonnementsgrunnlag, opphav: string): Ka
   const slagFor = (d: IsoDate, status: string) => abonnementsslag(g.valg, reglerFor(d), status)
   const url = (d: IsoDate) => `${opphav}/${personaladresse(undefined, d, g.fagmiljo)}`
   const uid = (...deler: string[]) => `${deler.join('-')}.${g.abonnement}@nanomol.no`
-  const pa = new Map(g.registreringer.map((r) => [r.dato, r]))
+  // Registreringene hver dag (flere statuser samme dag, #1028).
+  const pa = new Map<IsoDate, Registrering[]>()
+  for (const r of g.registreringer) pa.set(r.dato, [...(pa.get(r.dato) ?? []), r])
+  const sistEndret = (d: IsoDate) => (pa.get(d) ?? []).reduce<string | undefined>((m, r) => senest(m, r.endret), undefined)
   // Sist endret for en hendelse fra `fra` til `til`: registreringene, endringene
   // dagen før, i og etter (en periode som krymper eller vokser), og oppsettet.
   const endretMellom = (fra: IsoDate, til: IsoDate): string | null => {
     let m = g.grunnendret
     for (let d = addDays(fra, -1); d <= addDays(til, 1); d = addDays(d, 1)) {
       m = senest(m, g.endringer.get(d))
-      if (d >= fra && d <= til) m = senest(m, pa.get(d)?.endret)
+      if (d >= fra && d <= til) m = senest(m, sistEndret(d))
     }
     return m ?? null
   }
-  const dekket = new Set<IsoDate>()
+  const dekket = new Set<Registrering>()
   const ut: Kalenderhendelse[] = []
 
-  // Én hendelse for en registrert dag, med tiden når den har en.
+  // Én hendelse for en registrert dag, med tiden når den har en. Den samme statusen flere ganger samme dag
+  // (Møte) får et nummer etter den første, så UID-ene er ulike.
   const dag = (r: Registrering) => {
     const slag = slagFor(r.dato, r.status)
     const tittel = statusnavn(reglerFor(r.dato), r.status)
     if (!slag || !tittel) return
-    ut.push({ uid: uid('d', r.status, r.dato), tittel, fra: r.dato, til: r.dato, tid: r.tid ?? null, endret: endretMellom(r.dato, r.dato), url: url(r.dato), kategori: KATEGORI[slag] })
+    const n = (pa.get(r.dato) ?? []).filter((x) => x.status === r.status).indexOf(r)
+    ut.push({ uid: n > 0 ? uid('d', r.status, r.dato, String(n + 1)) : uid('d', r.status, r.dato), tittel, fra: r.dato, til: r.dato, tid: r.tid ?? null, endret: endretMellom(r.dato, r.dato), url: url(r.dato), kategori: KATEGORI[slag] })
   }
 
   for (const p of g.perioder) {
@@ -190,9 +195,9 @@ export function abonnementshendelser(g: Abonnementsgrunnlag, opphav: string): Ka
     let forrige: IsoDate | null = null
     const slutt = p.til > g.til ? g.til : p.til
     for (let d = p.fra; d <= slutt; d = addDays(d, 1)) {
-      const r = pa.get(d)
-      const har = !p.unntak.has(d) && (d < g.fra ? true : r?.status === p.status)
-      const annen = p.unntak.has(d) || (r !== undefined && r.status !== p.status)
+      const rs = pa.get(d) ?? []
+      const har = !p.unntak.has(d) && (d < g.fra ? true : rs.some((r) => r.status === p.status))
+      const annen = p.unntak.has(d) || (rs.length > 0 && !rs.some((r) => r.status === p.status))
       if (har) {
         start ??= d
         forrige = d
@@ -206,11 +211,14 @@ export function abonnementshendelser(g: Abonnementsgrunnlag, opphav: string): Ka
     for (const del of deler) {
       if (del.til < g.fra) continue
       const registrerte: Registrering[] = []
+      let flere = false
       for (let d = del.fra; d <= del.til; d = addDays(d, 1)) {
-        const r = pa.get(d)
-        if (r) registrerte.push(r), dekket.add(d)
+        const like = (pa.get(d) ?? []).filter((r) => r.status === p.status)
+        flere ||= like.length > 1
+        for (const r of like) registrerte.push(r), dekket.add(r)
       }
-      if (registrerte.some((r) => r.tid)) {
+      // Med klokkeslett, eller flere av statusen samme dag (to møter), blir hver registrering sin egen hendelse.
+      if (flere || registrerte.some((r) => r.tid)) {
         registrerte.forEach(dag)
         continue
       }
@@ -221,7 +229,7 @@ export function abonnementshendelser(g: Abonnementsgrunnlag, opphav: string): Ka
     }
   }
   // Registreringer ingen periode dekker (for sikkerhets skyld): én hendelse hver.
-  for (const r of g.registreringer) if (!dekket.has(r.dato) && r.dato >= g.fra && r.dato <= g.til) dag(r)
+  for (const r of [...pa.values()].flat()) if (!dekket.has(r) && r.dato >= g.fra && r.dato <= g.til) dag(r)
 
   for (const a of g.aktiviteter) {
     const enDag = a.dato === a.sluttdato

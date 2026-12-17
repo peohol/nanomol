@@ -1586,6 +1586,48 @@ A-PER-11 og A-PER-12).
   en normalisering byttet ut i en transaksjon som rulles tilbake, og et
   syntetisk utgangspunkt med alle tilfellene, tapsfritt og stabilt ved
   omkjøring).
+
+### Perioder, gjentakelser og aktiviteter med flere statuser samme dag (#1028)
+
+`*_personal_flere_statuser_perioder.sql` (etappe D). Uten kombinasjonene i
+katalogen (`combinesWith`, `repeatable`) er alt som før: `personal.kan_kombineres`
+er usann for alle par, så en dag har én status.
+
+- **Gjentakende statuser** (`personal.skriv_statusserie`): en forekomst legges
+  ved siden av registreringene den kan kombineres med. Den kobles til en
+  registrering med samme status (eller tar ut en den ikke kan kombineres med)
+  som før; en status som kan forekomme flere ganger samme dag (Møte,
+  Undervisning), legges til ved siden av den som står. Står det en
+  registrering den ikke kan kombineres med, er dagen en konflikt med grunnen
+  «Dagen har alt en registrering (status)».
+- **Sammenslåingen** (`personal.normaliser_perioder_kjerne`) slår bare sammen
+  statuser som høyst forekommer én gang per dag: hvert Møte og hver
+  Undervisning er en egen registrering, aldri en periode.
+  `personal.kjeden_bindes` tar statusen som parameter (dagen kan ha flere).
+- **Periodeendringen** (`public.personal_endre_perioder`): kravet om valget
+  `andre: 'erstatt'` gjelder registreringen som tas ut. I registreringsformen
+  er det statusen til `oppforing`, eller den første av `erstatter` med en annen
+  status enn perioden; i celleformen som før. Andre statuser dagen har, står.
+- **Statusene fra aktiviteter** (`personal.avstem_aktivitetsstatuser`): en
+  status fra en aktivitet står ved siden av de egne statusene den kan
+  kombineres med, og viker for dem den ikke kan kombineres med.
+  `personal.aktivitetsstatus_for_endring` tar ut bare aktivitetsstatusene den
+  nye statusen ikke kan kombineres med, og den nye utløseren
+  `oppforinger_aktivitetsstatus_etter_bytte` gir dem tilbake når en egen
+  status byttes til en annen (som ved sletting).
+- **Kalenderabonnementet** (`public.personal_kalenderabonnement_hent`): de
+  egne registreringene kommer i visningsrekkefølgen per dag. Hver
+  registrering blir sin egen hendelse; to med samme status samme dag (to
+  møter) får hver sin stabile UID (`abonnementshendelser`).
+- **Appen**: `Periodeendring.celler` har hele dagen før og etter (`for` og
+  `etter` er lister), og periodeplanen (`planleggPeriode`) viser i `andre`
+  hver registrering perioden tar ut. `periodelagring.ts` sender hver
+  registrering med sin revisjon.
+- **Prøvene**: `flerestatuser.perioder.db.test.ts` (perioder ved siden av
+  andre statuser og over flere med valget, med angre og gjør om, gjentakende
+  statuser, sammenslåingen og aktivitetsstatusene), de nye prøvene i
+  `periodeplan.test.ts` og `kalenderabonnement.db.test.ts`.
+
 ## Felles aktiviteter (#701, B1)
 
 `*_personal_aktiviteter.sql` (docs/personal-aktiviteter.md §3–4 og §9.5).

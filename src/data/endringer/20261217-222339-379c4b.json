@@ -1,0 +1,15 @@
+{
+  "id": "20261217-222339-379c4b",
+  "semver": "patch",
+  "opprettet": "2026-12-17T22:23:39Z",
+  "sammendrag": "Personal: perioder, gjentakelser og aktiviteter med flere statuser samme dag",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Perioder, gjentakende statuser og statuser fra felles aktiviteter kan nå stå ved siden av statuser de kan stå sammen med, og tar bare ut dem de ikke kan stå sammen med. Ingen fagmiljøer har statuser som kan stå sammen ennå, så kalenderen virker som før.",
+    "Kalenderabonnementet gir hver status sin egen hendelse også når den samme statusen står flere ganger samme dag."
+  ],
+  "utenVarsel": true
+}
