@@ -14,7 +14,7 @@
  * En oppføring har `tittel`, `ikon`, eventuelt `funksjon`, `egenOverskrift`,
  * `fast` eller `erstatter`, og `innhold` (se `Moduldefinisjon`), for eksempel
  * «Dagen i dag» med funksjonen `personal`. Hvilke paneler som er framme som
- * standard, står i `STANDARDKOLONNER` (`moduler.ts`). Feltene står i
+ * standard, står i `STANDARDKOLONNER` (`standard.ts`). Feltene står i
  * docs/forside.md, «Paneler fra et eierprosjekt».
  */
 import { createElement, type ComponentType } from 'react'

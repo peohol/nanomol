@@ -193,7 +193,6 @@ export async function sikreTestkonto(s: Status, brukernavn: string, passord: str
   return id!
 }
 
-/** Bryterne for hele funksjoner i databasen, som `intern.gruppechat_aktivert()`. */
 /**
  * Lagrer forsideoppsettet til en testbruker med forsidens egne paneler, slik
  * testenes standard har dem (`hjelp/forsidestandard.ts`), og standardens
@@ -213,6 +212,7 @@ export function visForsidensEgnePaneler(s: Status, brukerId: string): void {
   )
 }
 
+/** Bryterne for hele funksjoner i databasen, som `intern.gruppechat_aktivert()`. */
 export type Funksjonsbryter = 'gruppechat_aktivert' | 'direktemeldinger_aktivert'
 
 /** Kjører SQL i den lokale databasen, som eier, og gir tilbake svaret som tekst. */
