@@ -21,6 +21,7 @@ import type { RuleSet, StatusDefinition } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap, opprettFagmiljo, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import { feilFra, opprettBruker, som } from '../hjelp/testdatabase'
+import { ukefordeler } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, PILOT, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -31,15 +32,12 @@ let iDag: string
 const ider = new Map<string, string>()
 const id = (navn: string) => ider.get(navn)!
 
-/** Mandagen i uke `n` fra og med uka etter neste, uten helligdager mandag–fredag. */
-function uke(n: number): string {
-  let mandag = addDays(iDag, 14 - weekdayIndex(iDag) + 7 * n)
-  for (;;) {
-    const dager = [0, 1, 2, 3, 4].map((i) => addDays(mandag, i))
-    if (dager.every((d) => !holidaysForYear(Number(d.slice(0, 4))).has(d))) return mandag
-    mandag = addDays(mandag, 7)
-  }
-}
+/**
+ * Mandagen i uke `n` fra og med uka etter neste (eller før i dag), i en uke uten helligdager. To ulike `n` får aldri
+ * den samme uka, også når helligdager skyver dem sammen.
+ */
+const ukene = ukefordeler(() => iDag, 1)
+const uke = (n: number) => ukene.mandag(7 * n + 8)
 
 /** Den første helligdagen på en hverdag minst en uke frem. */
 function helligdag(): string {

@@ -19,7 +19,8 @@
  * for Vakt 1 og Une for ingen. Bare syntetiske kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays } from '@delt/personal/dates'
+import { arbeidsdager } from './arbeidsdager'
 import { medRevisjon, publiseringsplan, TILBAKETREKKING_ENDRET } from '@delt/personal/kladd'
 import { OWN_BLOCK } from '@delt/personal/own'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -189,12 +190,6 @@ async function lagrePaaminnelser(navn: Fornavn, valg: { status: string; dager: n
   return p.kall<{ paaminnelser: unknown[] }>(konto[navn], 'select public.personal_lagre_paaminnelser($1, $2, $3)', [F, JSON.stringify(valg), versjon])
 }
 
-/** De første arbeidsdagene (hverdag uten helligdag) fra og med `fra`. */
-function arbeidsdager(fra: string, n: number): string[] {
-  const ut: string[] = []
-  for (let d = fra; ut.length < n; d = addDays(d, 1)) if (weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)) ut.push(d)
-  return ut
-}
 
 beforeAll(async () => {
   p = await byggPersonaldatabase()
@@ -204,7 +199,7 @@ beforeAll(async () => {
   const g = await grunnlag(p, konto.Pia, F)
   iDag = g.i_dag
   for (const m of g.medarbeidere) mid[m.navn.replace(' Testesen', '') as Fornavn] = m.id
-  dag.push(...arbeidsdager(addDays(iDag, 7), 15))
+  dag.push(...arbeidsdager(iDag, 7, 15))
   // Vaktplanansvarlig velger vaktene for hver kollega i Medarbeidere (kvalifikasjonene gjelder fra i dag).
   const revisjon = new Map((g.medarbeidere as (typeof g.medarbeidere[number] & { revisjon: number })[]).map((m) => [m.id, m.revisjon]))
   for (const [navn, statuser] of Object.entries(KVALIFIKASJONER) as [Fornavn, string[]][])

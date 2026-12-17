@@ -1,6 +1,6 @@
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { describe, expect, it } from 'vitest'
-import { arbeidsdag, arbeidsdager, dagfordeler, ukefordeler, ulikeArbeidsdager } from './arbeidsdager'
+import { arbeidsdag, arbeidsdagFra, arbeidsdager, dagfordeler, ukefordeler, ulikeArbeidsdager } from './arbeidsdager'
 
 const erArbeidsdag = (d: string) => weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)
 
@@ -121,5 +121,60 @@ describe('ukene i databasetestene (kontrollen av #958)', () => {
         const alle = [...delt.values()].flat()
         expect(new Set(alle).size, iDag).toBe(alle.length)
       }
+  })
+})
+
+describe('ukene og dagene i personalkalenderens prøver (#959)', () => {
+  it('6. april 2027 ga 14 og 35 dager frem den samme uka etter påske og mai; nå får de hver sin', () => {
+    // Uka 19. april har 1. mai, uka 3. mai Kristi himmelfartsdag og uka 17. mai pinse og 17. mai.
+    const hver = (n: number) => ukefordeler(() => '2027-04-06', 1).mandag(n)
+    expect([hver(14), hver(35)]).toEqual(['2027-05-24', '2027-05-24'])
+    const { mandag } = ukefordeler(() => '2027-04-06', 1)
+    expect([mandag(14), mandag(14), mandag(35)]).toEqual(['2027-05-24', '2027-05-24', '2027-05-31'])
+  })
+
+  it('25. januar 2028 ga 56 og 120 dager frem den samme mandagen for den samme medarbeideren; nå får de hver sine uker', () => {
+    // Påsken (13.–17. april), 1. mai, 17. mai, Kristi himmelfartsdag (25. mai) og pinsen (5. juni) gir ingen tre uker uten helligdager før 12. juni.
+    const hver = (n: number) => ukefordeler(() => '2028-01-25', 3).mandag(n)
+    expect([hver(56), hver(120)]).toEqual(['2028-06-12', '2028-06-12'])
+    // Med bare så mange uker som prøvene trenger, og én fordeler for medarbeideren.
+    const { mandag } = ukefordeler(() => '2028-01-25', 3)
+    expect([mandag(120, 1), mandag(56, 2)]).toEqual(['2028-06-12', '2028-03-27'])
+  })
+
+  it('hopper over jul og nyttår, og ulike uker i kalenderprøven blir aldri den samme', () => {
+    const { mandag } = ukefordeler(() => '2026-12-10', 1)
+    // Uka 21. desember har julen og uka 28. desember nyttårsdag.
+    expect([mandag(14), mandag(21), mandag(28)]).toEqual(['2027-01-04', '2027-01-11', '2027-01-18'])
+    // kalender.test.ts: uke(n) er mandag(7n + 8). 17. desember 2026 ga uke 1, 2 og 3 alle 4. januar.
+    const uke = ukefordeler(() => '2026-12-17', 1)
+    expect([1, 2, 3, -3, -4].map((n) => uke.mandag(7 * n + 8))).toEqual(['2027-01-04', '2027-01-11', '2027-01-18', '2026-12-07', '2026-11-30'])
+  })
+
+  it('stopper uker som ville gått forbi året seriene skrives for, eller ikke helt før i dag', () => {
+    // 359 dager frem fra 1. juni 2027 skyves forbi påsken og mai til 12. juni 2028, etter horisonten 1. juni.
+    expect(() => ukefordeler(() => '2027-06-01', 1).mandag(359)).toThrow(/går forbi året seriene skrives for \(til 2028-06-01\)/)
+    expect(ukefordeler(() => '2027-06-01', 2).mandag(200)).toBe('2028-01-03')
+    expect(() => ukefordeler(() => '2027-06-01', 3).mandag(-10)).toThrow(/går ikke helt før i dag/)
+  })
+
+  it('finner arbeidsdager bakover og fremover over jul og nyttår', () => {
+    expect([arbeidsdagFra('2026-12-27', -1), arbeidsdagFra('2026-12-25')]).toEqual(['2026-12-24', '2026-12-28'])
+    expect(arbeidsdager('2026-12-23', 0, 3)).toEqual(['2026-12-23', '2026-12-24', '2026-12-28'])
+    // Bakover: de siste tre før 3. januar, i stigende rekkefølge.
+    expect(arbeidsdager('2027-01-04', -1, 3, -1)).toEqual(['2026-12-29', '2026-12-30', '2026-12-31'])
+  })
+
+  it('gir de samme dagene som de lokale kopiene gjorde, for hver dag i tre år', () => {
+    // Kopiene i fordeling-, kladdlag-, vaktplan-, forsidepanel- og fordelingsfasitprøvene: neste arbeidsdag etter den forrige.
+    const kopi = (fra: string, n: number, retning: 1 | -1 = 1) => {
+      const ut: string[] = []
+      for (let d = fra; ut.length < n; d = addDays(d, retning)) if (erArbeidsdag(d)) ut.push(d)
+      return retning === 1 ? ut : ut.reverse()
+    }
+    for (let iDag = '2026-01-01'; iDag < '2029-01-01'; iDag = addDays(iDag, 1)) {
+      expect(arbeidsdager(iDag, 7, 10), iDag).toEqual(kopi(addDays(iDag, 7), 10))
+      expect(arbeidsdager(iDag, -1, 20, -1), iDag).toEqual(kopi(addDays(iDag, -1), 20, -1))
+    }
   })
 })

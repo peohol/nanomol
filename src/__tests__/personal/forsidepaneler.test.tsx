@@ -28,7 +28,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, isoWeek, startOfWeek, weekdayIndex } from '@delt/personal/dates'
+import { addDays, isoWeek, startOfWeek } from '@delt/personal/dates'
+import { arbeidsdagFra, arbeidsdager } from './arbeidsdager'
 import type { CalendarEntry } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import type { Person } from '../hjelp/persongalleri'
@@ -146,11 +147,8 @@ const id = (navn: string) => ider.get(navn)!
 const V1 = S_ID.duty1
 const V2 = S_ID.duty2
 
-function arbeidsdag(fra: string): string {
-  let d = fra
-  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
-  return d
-}
+/** Den første hverdagen uten helligdag fra og med `fra`. */
+const arbeidsdag = (fra: string) => arbeidsdagFra(fra)
 
 beforeAll(async () => {
   globalThis.ResizeObserver ??= class {
@@ -169,7 +167,7 @@ beforeAll(async () => {
   for (const m of g.medarbeidere) ider.set(m.navn, m.id)
   // vanligB er kollega og ser kalenderen som Alma Berg (K-SKJ-7).
   await p.kall('vanligB', 'select public.personal_vis_som($1, null, $2)', [p.S, id('Alma Berg')])
-  for (let d = arbeidsdag(addDays(iDag, 1)); dag.length < 8; d = arbeidsdag(addDays(d, 1))) dag.push(d)
+  dag.push(...arbeidsdager(iDag, 1, 8))
   fagmiljo = { id: p.S, nokkel: 'sandkasse', navn: 'Sandkasse', standard: false, apent: true, ikon: 'laboratorium' }
 }, 120_000)
 

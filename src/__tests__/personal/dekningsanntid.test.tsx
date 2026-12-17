@@ -34,7 +34,8 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { useMemo, type ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, addMonths, endOfMonth, holidaysForYear, startOfMonth, weekdayIndex } from '@delt/personal/dates'
+import { addDays, addMonths, endOfMonth, startOfMonth } from '@delt/personal/dates'
+import { arbeidsdagFra } from './arbeidsdager'
 import { dayCoverage } from '@delt/personal/rules'
 import type { IsoDate, PlannerState } from '@delt/personal/types'
 import { byggPersonaldatabase, grunnlag, settPublisertTil } from './database'
@@ -132,11 +133,8 @@ let medarbeider: string
 
 const p = () => t.p!
 
-function arbeidsdag(fra: IsoDate): IsoDate {
-  let d = fra
-  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
-  return d
-}
+/** Den første hverdagen uten helligdag fra og med `fra`. */
+const arbeidsdag = (fra: IsoDate) => arbeidsdagFra(fra)
 
 /** Kvalifikasjonene vaktplanansvarlig gir medarbeideren i Medarbeidere (fra i dag), fra revisjonen som er lagret nå. */
 async function kvalifiser(statuser: string[]) {

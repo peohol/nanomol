@@ -16,11 +16,12 @@
  * adminB vaktplanansvarlig. Bare syntetiske kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays, eachDay, weekdayIndex } from '@delt/personal/dates'
 import { PERIODEREGEL } from '@delt/personal/perioder'
 import type { Seriedel } from '@delt/personal/statusserier'
 import type { Transaction } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { arbeidsdagFra, ukefordeler } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, migrasjon, settPublisertTil, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -66,15 +67,16 @@ async function sett(medarbeider: string, dato: string, status: string | null, ek
 const lagre = (medarbeider: string, deler: Seriedel[], utelat: string[] | null = null) =>
   p.kall<{ serie: { id: string } }>('adminB', 'select public.personal_lagre_statusserie($1, $2, $3, null, $4)', [p.S, medarbeider, JSON.stringify(deler), utelat && JSON.stringify(utelat)])
 
-/** En mandag minst `n` dager frem der de tre ukene fra den ikke har helligdager. */
-function mandag(n: number): string {
-  let d = addDays(iDag, n)
-  for (;;) {
-    while (weekdayIndex(d) !== 0) d = addDays(d, 1)
-    const uker = Array.from({ length: 21 }, (_, i) => addDays(d, i))
-    if (!uker.some((x) => holidaysForYear(Number(x.slice(0, 4))).has(x))) return d
-    d = addDays(d, 7)
-  }
+/**
+ * Ukene prøvene får, tre uker uten helligdager om ikke annet er sagt. Konsolideringen gjelder hele Sandkasse, så
+ * ingen prøver får uker som overlapper.
+ */
+const ukene = ukefordeler(() => iDag, 3)
+const mandag = ukene.mandag
+/** Arbeidsdagene 28.12.–5.1. det neste årsskiftet som er minst en måned frem. */
+const arsskiftet = () => {
+  const aar = Number(addDays(iDag, 30).slice(0, 4))
+  return eachDay(`${aar}-12-28`, `${aar + 1}-01-05`).filter((d) => arbeidsdagFra(d) === d)
 }
 
 beforeAll(async () => {
@@ -96,6 +98,8 @@ beforeAll(async () => {
   const g = await grunnlag(p, 'arkitektB')
   iDag = g.i_dag
   for (const m of g.medarbeidere) ider.set(m.navn, m.id)
+  // Årsskiftet prøven av konsolideringen bruker, deles ikke ut som uke til andre prøver.
+  ukene.holdAv(arsskiftet())
 }, 120_000)
 
 afterAll(async () => {
@@ -126,6 +130,8 @@ describe('vernet mot tap', () => {
   beforeAll(async () => {
     const tobias = id('Tobias Lunde')
     const man = mandag(21)
+    // Kladden går over uka etter de tre.
+    ukene.holdAv(eachDay(addDays(man, 21), addDays(man, 27)))
     // En periode man.–fre. neste uke med et unntak onsdag (en annen status) og fredag (kanten).
     serie = (await lagre(tobias, [{ fra: man, til: addDays(man, 11), anker: man, status: S_ID.vacation, regel: PERIODEREGEL }])).serie.id
     inne = addDays(man, 2)
@@ -353,14 +359,6 @@ describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
       ).rows.map((x) => x.r),
     )
 
-  /** Arbeidsdagene 28.12.–5.1. det neste årsskiftet som er minst en måned frem. */
-  const arsskiftet = () => {
-    const aar = Number(addDays(iDag, 30).slice(0, 4))
-    const ut: string[] = []
-    for (let d = `${aar}-12-28`; d <= `${aar + 1}-01-05`; d = addDays(d, 1))
-      if (weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)) ut.push(d)
-    return ut
-  }
   let man: string
   let fortid: string
   let for_: Set<string>
@@ -374,8 +372,9 @@ describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
     (await p.db.query<{ d: string }>(`select string_agg(concat_ws('|', fra, til, anker, status_id, regel), ',' order by fra) as d from personal.statusseriedeler where serie_id = $1`, [serie])).rows[0]!.d
 
   beforeAll(async () => {
-    man = mandag(140)
-    fortid = mandag(-70)
+    // Registreringene i en uke frem står bare den første uka; to uker før i dag (forløpene går over helgen, #951).
+    man = mandag(140, 1)
+    fortid = mandag(-70, 2)
     for (const n of ['Maja Holte', 'Sanna Myhre']) await medLenge(n)
     // 1. Ferie man.–fre. og man.–tir. uka etter, enkeltdager før i dag (helgen tom; minst to arbeidsdager på hver side, #951).
     await direkte('Maja Holte', [...hverdager(fortid), addDays(fortid, 7), addDays(fortid, 8)], S_ID.vacation)
@@ -413,6 +412,8 @@ describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
     borte = (await lagre(id('Ingrid Falk'), [{ fra: man, anker: man, status: S_ID.away, regel: PERIODEREGEL }])).serie.id
     etterHorisont = addDays((await p.db.query<{ d: string }>('select materialisert_til::text as d from personal.statusserier where id = $1', [borte])).rows[0]!.d, 1)
     await direkte('Ingrid Falk', [etterHorisont], S_ID.away)
+    // Gjentakelsen og perioden er skrevet ut året: ingen annen prøve får de dagene.
+    ukene.holdAv(eachDay(addDays(man, 7), etterHorisont))
     borteDeler = await deler(borte)
     for_ = await innholdet()
     sammendrag = await p.somServer((tx) => konsolider(tx))
