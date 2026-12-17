@@ -30,7 +30,7 @@ import type { Henting } from '../../hooks/useHenting'
 import type { CalendarEntry } from '@delt/personal/types'
 import type { Personalgrunnlag } from '../grunnlag'
 import type { Kalendersvar } from './api'
-import { manederI, manedFor, nokkelFor, type Celleversjon, type Maned } from './data'
+import { manederI, manedFor, type Celleversjon, type Maned } from './data'
 import { abonnerKalender, kanalOppe, ringingen } from './klokke'
 
 /** Så lenge lageret står uten at noen bruker det. */
@@ -255,7 +255,7 @@ export function lagredeManeder(svar: Kalendersvar): [Maned, Lagretmaned][] {
     const m = manedFor(o.entry.date)
     const x: Lagretmaned = per.get(m) ?? { entries: [], versjoner: new Map(), klokke: svar.grunnlagsklokke }
     x.entries.push(o.entry)
-    x.versjoner.set(nokkelFor(o.entry), o.versjon)
+    x.versjoner.set(o.entry.id, o.versjon)
     per.set(m, x)
   }
   // Også månedene uten registreringer er hentet.

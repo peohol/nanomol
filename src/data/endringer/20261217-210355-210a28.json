@@ -1,0 +1,14 @@
+{
+  "id": "20261217-210355-210a28",
+  "semver": "patch",
+  "opprettet": "2026-12-17T21:03:55Z",
+  "sammendrag": "Personal: lagring av hver status for seg",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Kalenderen kan nå lagre, endre og fjerne hver status samme dag for seg, uten å røre de andre. Ingen fagmiljøer har statuser som kan stå sammen ennå, så kalenderen virker som før."
+  ],
+  "utenVarsel": true
+}

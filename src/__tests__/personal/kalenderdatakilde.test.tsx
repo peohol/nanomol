@@ -153,7 +153,7 @@ vi.mock('../../personal/kalender/api', async (original) => {
         const har = db.celler.get(k)
         if (!e.status) {
           db.celler.delete(k)
-          return { personId: e.medarbeider, date: e.dato, oppforing: null }
+          return { personId: e.medarbeider, date: e.dato, oppforing: null, alle: [] }
         }
         const samme = !!har && har.entry.statusId === e.status
         const id = samme ? har.entry.id : `db-${db.nesteId++}`
@@ -174,7 +174,8 @@ vi.mock('../../personal/kalender/api', async (original) => {
         const revisjon = sammeInnhold ? har.revisjon : ++db.sisteRevisjon
         const fritakRevisjon = !samme || !!har.entry.exempt !== fritak ? ++db.sisteFritak : har.fritakRevisjon
         db.celler.set(k, { entry, revisjon, fritakRevisjon })
-        return { personId: e.medarbeider, date: e.dato, oppforing: les(k) }
+        const oppforing = les(k)
+        return { personId: e.medarbeider, date: e.dato, oppforing, alle: [oppforing] }
       })
     },
   }
@@ -190,7 +191,8 @@ vi.mock('../../personal/gjentakelse/statusserieapi', async (original) => ({
     if (c.revisjon !== revisjon) throw new Error('Kalenderen er endret av en annen.')
     const ny = { ...c, entry: { ...c.entry, series: serie }, revisjon: ++db.sisteRevisjon }
     db.celler.set(k, ny)
-    return [{ personId: ny.entry.personId, date: dato, oppforing: { entry: structuredClone(ny.entry), versjon: { revisjon: ny.revisjon } } }]
+    const oppforing = { entry: structuredClone(ny.entry), versjon: { revisjon: ny.revisjon } }
+    return [{ personId: ny.entry.personId, date: dato, oppforing, alle: [oppforing] }]
   },
 }))
 

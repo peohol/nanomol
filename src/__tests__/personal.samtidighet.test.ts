@@ -278,6 +278,29 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       expect(celler(db).filter((c) => c.status === 'vakt1').map((c) => c.navn)).toEqual(['Alma Berg'])
     }, 30_000)
 
+    it('holder kombinasjonsreglene rett i tabellen når to legger inn hver sin status samme dag (#1028)', async () => {
+      // Sandkasse har ingen kombinasjoner: to registreringer samme dag kan aldri stå sammen.
+      const db = nyDatabase()
+      const ny = (status: string) =>
+        `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values (${S}, '${ider['Alma Berg']}', '${dato}', '${status}', 1);`
+      const r = await samtidig(db, 'read committed', ny('borte'), ny('hjemmekontor'))
+      // Den andre venter på datoen, og stoppes av kombinasjonskontrollen ved commit.
+      expect([r.steg, r.commit]).toEqual(['00000', '23514'])
+      expect(celler(db).map((c) => [c.navn, c.status])).toEqual([['Alma Berg', 'borte']])
+    }, 30_000)
+
+    it('avviser den andre av to nye registreringer samme dag med registreringsformen når de ikke kan kombineres (#1028)', async () => {
+      const db = nyDatabase()
+      const ny = (bruker: string, status: string) =>
+        `${som(bruker)} select public.personal_endre_kalender(${S}, '${JSON.stringify([
+          { medarbeider: ider['Alma Berg'], dato, oppforing: null, revisjon: null, status },
+        ])}');`
+      const r = await samtidig(db, 'read committed', ny(KONTO.planlegger1, 'borte'), ny(KONTO.planlegger2, 'hjemmekontor'))
+      // «Borte kan ikke kombineres med hjemmekontor.»: ingenting fjernes uten at det er bedt om.
+      expect(r.steg).toBe('22023')
+      expect(celler(db).map((c) => [c.navn, c.status])).toEqual([['Alma Berg', 'borte']])
+    }, 30_000)
+
     it('gir konflikt når fritaket settes mens statusen endres', async () => {
       const db = nyDatabase()
       psql(db, `begin; ${endre(KONTO.planlegger1, [{ navn: 'Noor Aasen', status: 'borte' }])} commit;`)
