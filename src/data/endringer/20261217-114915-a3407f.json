@@ -1,0 +1,17 @@
+{
+  "id": "20261217-114915-a3407f",
+  "semver": "patch",
+  "opprettet": "2026-12-17T11:49:15Z",
+  "sammendrag": "«Dagen i dag» og dagsvisningen sier ikke lenger «t.o.m.» på den siste dagen av en periode",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "forside",
+    "personal"
+  ],
+  "punkter": [
+    "Når dagen som vises, er den siste i en periode (eller statusen bare gjelder den dagen), står bare statusen, som «Borte», og ikke «Borte t.o.m. i dag» eller «Borte t.o.m.» med dagens dato. Sluttdatoen står fortsatt når statusen varer lenger."
+  ]
+}

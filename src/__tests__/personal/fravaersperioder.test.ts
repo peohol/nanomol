@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S, workCalendarOf } from '@delt/personal/catalog'
 import { validateRules } from '@delt/personal/commands'
 import { addDays } from '@delt/personal/dates'
-import { brodager, datospenn, flereDager, forlopRundt, fravaerendeAlle, kortDato, piller, relativDag, setning, sluttekst } from '@delt/personal/forlop'
+import { brodager, datospenn, flereDager, forlopRundt, fortsetterEtter, fravaerendeAlle, kortDato, piller, relativDag, setning, sluttekst } from '@delt/personal/forlop'
 import {
   avslutningstekst,
   avsluttPeriode,
@@ -57,6 +57,12 @@ describe('forløpene', () => {
     expect(forlopRundt(kjent, '2026-12-12')).toBeUndefined()
     expect(flereDager(forlopRundt(kjent, '2026-12-08'))).toBe(true)
     expect(flereDager(forlopRundt(kjent, '2026-12-11'))).toBe(false)
+    // Slutten sies bare når forløpet fortsetter etter dagen som vises (#1021).
+    expect(fortsetterEtter(forlopRundt(kjent, '2026-12-08'), '2026-12-08')).toBe(true)
+    expect(fortsetterEtter(forlopRundt(kjent, '2026-12-09'), '2026-12-09')).toBe(false)
+    expect(fortsetterEtter(forlopRundt(kjent, '2026-12-11'), '2026-12-11')).toBe(false)
+    expect(fortsetterEtter({ til: '2026-12-09', apen: true }, '2026-12-09')).toBe(true)
+    expect(fortsetterEtter(undefined, '2026-12-09')).toBe(false)
   })
 
   it('går videre utenfor utsnittet med databasens forløp, også på ubestemt tid', () => {

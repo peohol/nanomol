@@ -1133,6 +1133,15 @@ describe('sammenhengende statuser (#843, personal-aktiviteter.md §14.3)', () =>
     expect(celle('f4', I_DAG).textContent).not.toMatch(/t\.o\.m\./)
   })
 
+  it('A-PER-03: dagen sier ikke slutten på periodens siste dag (#1021)', () => {
+    const { ctx } = oppsett({ registreringer })
+    render(<Dagvisning dag="2026-12-30" ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={vi.fn()} />)
+    // Ferien til f1 er 29.–30. desember: den 30. står bare «Ferie».
+    expect(celle('f1', '2026-12-30').textContent).toMatch(/Ferie/)
+    expect(celle('f1', '2026-12-30').textContent).not.toMatch(/t\.o\.m\./)
+    expect(celle('f3', '2026-12-30').textContent).toMatch(/t\.o\.m\. 8\. jan/)
+  })
+
   it('A-PER-03: måneden samler fraværet som ikoner med antall, og et navn åpner den vanlige boblen', async () => {
     const { ctx } = oppsett({ registreringer })
     render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
