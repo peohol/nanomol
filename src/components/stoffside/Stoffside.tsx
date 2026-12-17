@@ -63,6 +63,7 @@ import { INTERAKSJONSPANEL, PREPARATPANEL } from '../../legemiddeldata/stoffside
 import { useRettigheter } from '../../auth/rettigheter'
 import type { Stoff, Stoffregister } from '../../domain/stoffregister'
 import { useFanetittel } from '../../hooks/useFanetittel'
+import { Ventedekke } from '../venting/Ventedekke'
 
 /**
  * Panelene tegnes bare på nytt når det de viser, endres: ikke hver gang en
@@ -407,7 +408,8 @@ function Innhold({ stoff: slug, sted, register, onLukk, utgave }: StoffsideProps
           >
             <Redigeringskilde verdi={redigeringsverdi}>
               <Konsentrasjonskilde molvekter={molvekter} sideforbindelser={sideforbindelser}>
-                <div className="stoffside__paneler" aria-busy={side.status === 'laster'}>
+                {/* Indikatoren bare over det forrige innholdet: første gang viser panelene sine egne. */}
+                <Ventedekke className="stoffside__paneler" henter={side.status === 'laster'} indikator={side.tilstand !== null} tekst="Henter fagsiden …">
                   {PANELER.map((definisjon) => {
                     switch (definisjon.form) {
                       case 'identitet':
@@ -494,7 +496,7 @@ function Innhold({ stoff: slug, sted, register, onLukk, utgave }: StoffsideProps
                     </p>
                   )}
                   <Referanseliste />
-                </div>
+                </Ventedekke>
               </Konsentrasjonskilde>
             </Redigeringskilde>
           </Sidereferanser>

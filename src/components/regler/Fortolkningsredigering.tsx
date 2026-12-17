@@ -15,6 +15,7 @@ import { Scenarioregler, useScenarioreglerFor } from './Scenarioregler'
 import { Thcregler } from './Thcregler'
 import { harRegler, useFortolkningsredigering, type Fortolkningsredigering as Redigering } from './useFortolkningsredigering'
 import { useFanetittel } from '../../hooks/useFanetittel'
+import { Ventedekke } from '../venting/Ventedekke'
 
 export interface FortolkningsredigeringProps {
   /** Fortolkningsmodulen som redigeres: oppføringen søket i fortolkningen gir. */
@@ -176,7 +177,7 @@ function Innhold({ fortolkning, sted, katalog, kanPublisere = true, regelsett = 
       )}
 
       <Redigeringskilde verdi={redigeringsverdi}>
-        <div className="stoffside__paneler" aria-busy={tilstand.status === 'laster'}>
+        <Ventedekke className="stoffside__paneler" henter={tilstand.status === 'laster'} tekst="Henter reglene …">
           {kanEndres &&
             deler.map((del) => (
               <Regeldelvisning
@@ -190,7 +191,7 @@ function Innhold({ fortolkning, sted, katalog, kanPublisere = true, regelsett = 
           {tilstand.status === 'klar' && !harRegler(regler) && (
             <p className="stoffside__tom">Denne fortolkningen har ingen regler eller kommentarer som kan redigeres her.</p>
           )}
-        </div>
+        </Ventedekke>
       </Redigeringskilde>
     </section>
   )

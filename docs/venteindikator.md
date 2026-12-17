@@ -18,6 +18,7 @@ aksene, og prikken akkurat stor nok til å dekke kurvens ende. Testene står i `
 | --- | --- | --- |
 | **Bakgrunnsarbeid**: brukeren kan fortsette uforstyrret | Ingenting | Ingen indikator. Det som hentes i bakgrunnen (søkeindeksen, varsler, jevnlige sjekker), vises ikke. |
 | **Lokal innlasting**: bare en avgrenset del av siden venter | En liten indikator med en kort forklaring under, der innholdet kommer | `<Ventefelt tekst="Henter preparatene …" />`. Inne i en tekstlinje: `<Venteindikator storrelse="tekst" forsinket />` foran teksten. |
+| **Henting på nytt**: det som står, er det forrige, mens en ny versjon hentes (en annen uke, en fagside i en annen modus) | Det forrige nedtonet med en gang, og indikatoren over det etter 300 ms | `<Ventedekke henter={…} tekst="Henter uka …">…</Ventedekke>` rundt innholdet. Forklaringen leses bare av skjermlesere. Finnes det ennå ikke noe forrige og delene viser sine egne `Ventefelt`, gir `indikator={false}` bare nedtoningen. |
 | **Blokkerende operasjon**: brukeren må faktisk vente, og resten av appen skal ikke brukes imens | En sentrert indikator med forklaringen under, og resten av appen lett nedtonet | `await venterPa('Publiserer vaktplan …', arbeid)`, eller `useVentelag(lagrer, 'Lagrer endringer …')` når operasjonen alt har en tilstand. |
 
 Velg den minste som er ærlig. Et skjema som lagres, viser normalt bare
@@ -68,6 +69,10 @@ appen som gjøres klar til en ny versjon (`Redigeringslinje`, `Historikkvindu`,
 - **`Ventefelt`** (`Ventefelt.tsx`): plassen til noe som lastes, med figuren
   og forklaringen etter 300 ms. Plassen står klar fra starten, så ingenting
   hopper når indikatoren kommer. `storrelse="tekst"` legger den på linje.
+- **`Ventedekke`** (`Ventedekke.tsx`): rundt innhold som hentes på nytt
+  (#1018). Innholdet får `aria-busy` (sant eller usant), forklaringen står i
+  et eget statusområde utenfor, og figuren holdes innenfor vinduet når
+  innholdet er høyere enn det. Ingen egen nedtoning i CSS ved siden av.
 - **`Ventelag`** (`Ventelag.tsx`): står én gang ytterst i appen (`main.tsx`).
   Brukes gjennom `venterPa`, `useVentelag` eller, i sjeldne tilfeller,
   `sperrAppen` (`ventelag.ts`), som gir tilbake `slipp` og `endreTekst`.

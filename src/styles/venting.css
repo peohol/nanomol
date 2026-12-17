@@ -191,6 +191,49 @@
   animation: none;
 }
 
+/* --- Innhold som hentes på nytt ------------------------------------------ */
+
+/* Det som står, er det forrige (`Ventedekke.tsx`): nedtonet med en gang, og
+   figuren over det etter 300 ms. Figuren holdes innenfor vinduet når
+   innholdet er høyere enn det, og innholdet får plass til den når det er
+   lavere. Trykk går gjennom laget til innholdet. */
+.ventedekke {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.ventedekke__innhold {
+  transition: opacity var(--fart-rask) var(--kurve);
+}
+
+.ventedekke[data-henter] > .ventedekke__innhold {
+  opacity: 0.5;
+}
+
+.ventedekke[data-synlig] {
+  min-block-size: calc(3rem + 2 * var(--rom-3));
+}
+
+.ventedekke__lag {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ventedekke__lag > .vent {
+  position: sticky;
+  inset-block-start: calc(var(--toppmeny-offset) + var(--rom-3));
+  inset-block-end: var(--rom-6);
+  animation: vent-frem var(--fart-rask) linear both;
+}
+
+:root[data-bevegelse='redusert'] .ventedekke__lag > .vent {
+  animation: none;
+}
+
 /* --- Laget som sperrer appen ---------------------------------------------- */
 
 /* Usynlig til det har stått en stund: bare trykk og taster stanses. */

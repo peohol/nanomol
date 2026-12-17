@@ -9,6 +9,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { KURVE, MODELL, PENN_HOYDE, RUTENETT, bevegelseCss, disposisjon, lagKurve, steadyState, strekflate } from '../components/venting/kurve'
 import { Oppstart } from '../components/konto/Oppstart'
+import { Ventedekke } from '../components/venting/Ventedekke'
 import { Ventefelt } from '../components/venting/Ventefelt'
 import { STREKER, VENT_FORSINKELSE_MS, Venteindikator } from '../components/venting/Venteindikator'
 import { Ventelag, useVentelag } from '../components/venting/Ventelag'
@@ -312,6 +313,57 @@ describe('Ventefelt', () => {
     const felter = screen.getAllByRole('status')
     expect(felter).toHaveLength(2)
     for (const felt of felter) expect(felt.closest('[aria-busy="true"]')).toBeNull()
+  })
+})
+
+describe('Ventedekke', () => {
+  const dekke = (henter: boolean, indikator?: boolean) => (
+    <Ventedekke henter={henter} indikator={indikator} className="uka" tekst="Henter uka …">
+      <p>Forrige uke</p>
+    </Ventedekke>
+  )
+
+  it('toner ned det forrige med en gang, legger indikatoren over etter en stund og tar den bort når det nye er her', () => {
+    vi.useFakeTimers()
+    const { container, rerender } = render(dekke(false))
+    const innhold = container.querySelector('.uka')!
+    expect(innhold.getAttribute('aria-busy')).toBe('false')
+    expect(container.querySelector('.ventedekke')!.hasAttribute('data-henter')).toBe(false)
+    rerender(dekke(true))
+    // Det forrige står, nedtonet og merket opptatt, så det ikke leses som nytt.
+    screen.getByText('Forrige uke')
+    expect(innhold.getAttribute('aria-busy')).toBe('true')
+    expect(container.querySelector('.ventedekke')!.hasAttribute('data-henter')).toBe(true)
+    act(() => vi.advanceTimersByTime(VENT_FORSINKELSE_MS - 1))
+    expect(container.querySelector('.vent')).toBeNull()
+    act(() => vi.advanceTimersByTime(1))
+    expect(container.querySelector('.ventedekke__lag > .vent')).not.toBeNull()
+    expect(container.querySelector('.ventedekke')!.hasAttribute('data-synlig')).toBe(true)
+    rerender(dekke(false))
+    expect(container.querySelector('.vent')).toBeNull()
+    expect(screen.queryByText('Henter uka …')).toBeNull()
+    // Statusområdet står bare mens det hentes, så det ikke blandes med sidens egne.
+    expect(container.querySelector('[role="status"]')).toBeNull()
+    expect(innhold.getAttribute('aria-busy')).toBe('false')
+  })
+
+  it('har forklaringen i et statusområde utenfor det som er merket opptatt, så den leses opp', () => {
+    vi.useFakeTimers()
+    const { container } = render(dekke(true))
+    act(() => vi.advanceTimersByTime(VENT_FORSINKELSE_MS))
+    const tekst = screen.getByText('Henter uka …')
+    expect(tekst.closest('[role="status"]')).not.toBeNull()
+    expect(tekst.closest('[aria-busy="true"]')).toBeNull()
+    expect(container.querySelector('.ventedekke__lag')!.contains(container.querySelector('.uka'))).toBe(false)
+  })
+
+  it('toner bare ned uten indikator når delene viser sine egne', () => {
+    vi.useFakeTimers()
+    const { container } = render(dekke(true, false))
+    act(() => vi.advanceTimersByTime(VENT_FORSINKELSE_MS * 3))
+    expect(container.querySelector('.vent')).toBeNull()
+    expect(container.querySelector('[role="status"]')).toBeNull()
+    expect(container.querySelector('.uka')!.getAttribute('aria-busy')).toBe('true')
   })
 })
 

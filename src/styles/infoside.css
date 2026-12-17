@@ -31,11 +31,6 @@
   gap: var(--rom-7);
 }
 
-.stoffside__paneler[aria-busy='true'] {
-  opacity: 0.7;
-  transition: opacity var(--fart-rask) var(--kurve);
-}
-
 .stoffside .kort {
   width: 100%;
 }
