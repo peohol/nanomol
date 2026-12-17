@@ -272,10 +272,11 @@ Dev og uten appen. Fire handlinger går gjennom den samme inngangen som grenene
   vurdering (`kobling: "laget"` eller `"oppdatert"`, med kilden «Koblet til
   virkestoffet i FEST»); den samme koblingen en gang til svarer
   `kobling: "uendret"` og `alt_lagret: true`, og en annen kobling avvises. Et
-  utkast av koblingen som ikke er publisert, gir `PT409`. Har siden en aktiv
-  gren, sier svaret det (`gren`), og kuratoren kjører `oppdater_grunnlag` før
-  grenen sendes til kontroll; en godkjenning gjelder aldri en annen
-  sideversjon. Uten `fest` er alt som før. Koblingen skal være på plass før
+  utkast av koblingen som ikke er publisert, gir `PT409`, og det samme gjør en
+  aktiv gren med sitt eget koblingskort: da settes koblingen i grenen, og
+  ingenting skrives. Har siden en aktiv gren uten eget koblingskort, sier
+  svaret det (`gren`), og kuratoren kjører `oppdater_grunnlag` før grenen
+  sendes til kontroll; en godkjenning gjelder aldri en annen sideversjon. Uten `fest` er alt som før. Koblingen skal være på plass før
   den ordinære kurateringen; Nanomol Fag tar regelen inn i kuratorprotokollen.
 - **`laboratorieanalyser`** (alle agentene, og administratorene): uten
   `laboratorium` laboratoriene i Farmakologiportalen med ID, navn,

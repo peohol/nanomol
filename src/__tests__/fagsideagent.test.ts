@@ -408,6 +408,20 @@ describe('FEST', () => {
       expect(await agent(kurator, 'oppdater_grunnlag', { gren: gren.id })).toMatchObject({ status: 'arbeid' })
     })
 
+    it('rører ikke koblingen når den aktive grenen har sitt eget koblingskort', async () => {
+      await ny({ navn: 'Kortamid' })
+      const [{ id: side }] = (await kall.fasit<{ id: string }>(`select objekt_id as id from public.infosider where slug = 'kortamid' and tilstand = 'publisert'`)) as [{ id: string }]
+      const gren = await agent<{ id: string }>(kurator, 'apne', { stoff: 'kortamid', formaal: 'De novo', art: 'de_novo' })
+      const innhold = { infoside: side, panel: 'preparater', posisjon: 0, elementtype: 'legemiddelkobling', data: { virkestoff: [{ fest_id: FEST.lakosamid, navn: 'Lakosamid' }] }, referanser: [] }
+      await agent(kurator, 'skriv', { gren: gren.id, forventet_revisjon: 0, melding: 'Kobling', endringer: [{ ny: 'innholdselement', innhold }] })
+      const forsok = (fest: Json) => feilFra(() => ny({ navn: 'Kortamid', fest }))
+      expect(await forsok({ fest_id: [FEST.lakosamid] })).toMatchObject({ code: 'PT409', message: expect.stringContaining('eget koblingskort') })
+      expect(await forsok({ status: 'trenger_vurdering', begrunnelse: 'Syntetisk.' })).toMatchObject({ code: 'PT409' })
+      // Ingenting er skrevet: siden står uten kobling, og grenen bygger fortsatt på den siste versjonen.
+      expect((await fagside('kortamid'))!).toMatchObject({ fest: { status: 'ikke_vurdert' } })
+      expect(await feilFra(() => agent(kurator, 'oppdater_grunnlag', { gren: gren.id }))).toMatchObject({ code: '22023' })
+    })
+
     it('holder den samme regelen for koblingen når den lagres i appen', async () => {
       const [{ id }] = (await kall.fasit<{ id: string }>(`select objekt_id as id from public.infosider where slug = 'testamid' and tilstand = 'publisert'`)) as [{ id: string }]
       const kort = (data: Json) => kall.opprett('innholdselement', { infoside: id, panel: 'preparater', posisjon: 0, elementtype: 'legemiddelkobling', data, referanser: [] } as never)

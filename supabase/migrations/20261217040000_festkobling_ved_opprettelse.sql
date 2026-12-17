@@ -353,6 +353,19 @@ $$;
 -- eller (PT409) en kobling med et upublisert utkast: en kobling som står,
 -- endres bare i redigeringen eller i en kurateringsgren, og andres utkast
 -- publiseres aldri her.
+create function intern.krev_ingen_grenkobling(p_grenkobling boolean)
+returns void
+language plpgsql
+immutable
+set search_path = ''
+as $$
+begin
+  if p_grenkobling then
+    raise exception 'Kurateringsgrenen for siden har sitt eget koblingskort. Koblingen settes i grenen og publiseres med den, eller grenen forkastes først.' using errcode = 'PT409';
+  end if;
+end;
+$$;
+
 create function intern.koble_side_til_fest(p_side uuid, p_data jsonb, p_forfatter public.profiles)
 returns text
 language plpgsql
@@ -364,16 +377,21 @@ declare
   utkast integer;
   publisert integer;
   status public.objektstatus;
+  grenkobling boolean;
 begin
   perform pg_advisory_xact_lock(hashtextextended('festkobling:' || p_side::text, 0));
   if not exists (select 1 from public.infosider s where s.objekt_id = p_side and s.tilstand = 'publisert') then
     raise exception 'Fagsiden er ikke publisert.' using errcode = 'PT404';
   end if;
+  -- En aktiv gren med sitt eget koblingskort eier koblingen til den er publisert
+  -- eller forkastet; en kobling ved siden av ville gitt siden to.
+  grenkobling := coalesce((kuratering.aktiv_gren_for(p_side) ->> 'har_kobling')::boolean, false);
   select e.objekt_id into element from public.innholdselementer e
   where e.infoside_id = p_side and e.elementtype = 'legemiddelkobling' and e.panel <> 'fjernet'
   order by e.tilstand = 'publisert' desc limit 1;
 
   if element is null then
+    perform intern.krev_ingen_grenkobling(grenkobling);
     status := intern.opprett_objekt_som('innholdselement', gen_random_uuid(), jsonb_build_object(
       'infoside', p_side, 'panel', 'preparater', 'posisjon', 0, 'elementtype', 'legemiddelkobling', 'data', p_data
     ), p_forfatter);
@@ -394,6 +412,7 @@ begin
       (select string_agg(coalesce(x ->> 'navn', x ->> 'fest_id'), ', ') from jsonb_array_elements(gammel -> 'virkestoff') x)
       using errcode = '22023';
   end if;
+  perform intern.krev_ingen_grenkobling(grenkobling);
   status := intern.lagre_objekt(element, utkast, (
     select jsonb_set(r.innhold, '{data}', p_data) from public.objektrevisjoner r where r.objekt_id = element and r.revisjon = publisert
   ), p_forfatter);
@@ -618,3 +637,4 @@ revoke all on function intern.festkoblingsdata(jsonb) from public, anon, authent
 revoke all on function intern.kontroller_legemiddelkobling() from public, anon, authenticated, service_role;
 revoke all on function intern.festtilstand(uuid) from public, anon, authenticated, service_role;
 revoke all on function intern.koble_side_til_fest(uuid, jsonb, public.profiles) from public, anon, authenticated, service_role;
+revoke all on function intern.krev_ingen_grenkobling(boolean) from public, anon, authenticated, service_role;
