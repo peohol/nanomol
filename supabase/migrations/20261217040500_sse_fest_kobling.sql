@@ -1,5 +1,5 @@
 -- Fagsidene kobles til virkestoffene i FEST
-select intern.endring_start('claude-code', '20261217040500_sse_fest_kobling.sql', 'Fagsider koblet til legemiddeldataene (18)');
+select intern.endring_start('claude-code', '20261217040500_sse_fest_kobling.sql', 'Fagsider koblet til legemiddeldataene (18)', array['https://github.com/peohol/nanomol/pull/1010']::text[]);
 do $kobling$
 declare
   administrator uuid;
