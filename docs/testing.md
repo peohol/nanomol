@@ -93,6 +93,23 @@ testprosessene og skriptene de starter leser, ikke det Vite-oppsettet leser
 for å lage de virtuelle modulene; de følger testvalget gjennom
 `VIRTUELLE_MODULER` i `testvalg.ts`.
 
+## Datoene i testene
+
+Testene skal ikke avhenge av kalenderdatoen de kjøres på, uten at det er
+meningen. Rene enhetstester bruker faste datoer der det er naturlig. Tester som
+må regne fra «i dag», som databasetestene, regner fra databasens `i_dag`, og
+helger og helligdager skal ikke kunne gi en annen test eller et annet utfall.
+
+Personalkalenderens tester bruker de felles datofunksjonene i
+[`src/__tests__/personal/arbeidsdager.ts`](../src/__tests__/personal/arbeidsdager.ts)
+og lager ingen egne kopier. Registreringer fra ulike prøver skal ikke kunne
+kollidere: prøver som kan påvirke hverandres data, får dager eller uker som
+ikke overlapper (`dagfordeler`, `ukefordeler`), uker frem ligger innenfor året
+seriene skrives for, og faste datoer, lange perioder og serier holdes av med
+`holdAv`. Fordelingen prøves for jul, påske, mai og årsskifter i
+`arbeidsdager.test.ts` med rene datoberegninger, ikke ved å kjøre
+databasetestene for flere datoer.
+
 ## Testdatabasene
 
 `nyDatabase()` bygger en database fra migrasjonene første gang for et grunnlag

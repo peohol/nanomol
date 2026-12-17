@@ -1,23 +1,26 @@
 /**
- * Arbeidsdager regnet fra «i dag» i databasetestene, så testene ikke avhenger
- * av hvilken dato de kjøres (#665). En helg eller en helligdag skyver en dag
- * frem til neste arbeidsdag, så to ulike forskyvninger kan gi samme dag (for
- * eksempel over påsken): trenger en test flere dager, skal de hentes med
- * {@link arbeidsdager}, som alltid gir ulike dager.
+ * De felles datofunksjonene i personalkalenderens tester (docs/testing.md,
+ * «Datoene i testene»): dager og uker regnet fra databasens «i dag», så
+ * testene ikke avhenger av hvilken dato de kjøres (#665, #959). En helg eller
+ * en helligdag skyver en dag frem til neste arbeidsdag, så to ulike
+ * forskyvninger kan gi samme dag (for eksempel over påsken): trenger en test
+ * flere dager, skal de hentes med {@link arbeidsdager}, {@link dagfordeler}
+ * eller {@link ukefordeler}, som alltid gir ulike dager.
  */
 import { addDays, eachDay, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { SERIEHORISONT_DAGER } from '@delt/personal/statusserier'
 
 const helligdag = (d: string) => holidaysForYear(Number(d.slice(0, 4))).has(d)
 
-/** Den første hverdagen uten helligdag fra og med `dato`. */
-export function arbeidsdagFra(dato: string): string {
+/** Den første hverdagen uten helligdag fra og med `dato`, fremover (eller bakover med `retning` -1). */
+export function arbeidsdagFra(dato: string, retning: 1 | -1 = 1): string {
   let d = dato
-  while (weekdayIndex(d) >= 5 || helligdag(d)) d = addDays(d, 1)
+  while (weekdayIndex(d) >= 5 || helligdag(d)) d = addDays(d, retning)
   return d
 }
 
-/** Arbeidsdagen minst `n` dager etter `iDag`. */
-export const arbeidsdag = (iDag: string, n: number) => arbeidsdagFra(addDays(iDag, n))
+/** Arbeidsdagen minst `n` dager etter `iDag` (eller den siste før, med `retning` -1). */
+export const arbeidsdag = (iDag: string, n: number, retning: 1 | -1 = 1) => arbeidsdagFra(addDays(iDag, n), retning)
 
 /**
  * Arbeidsdagene minst `forskyvninger` dager etter `iDag` (i stigende
@@ -34,8 +37,15 @@ export function ulikeArbeidsdager(iDag: string, forskyvninger: readonly number[]
   return ut
 }
 
-/** `n` ulike arbeidsdager etter hverandre, den første minst `fra` dager etter `iDag`. */
-export const arbeidsdager = (iDag: string, fra: number, n: number) => ulikeArbeidsdager(iDag, Array<number>(n).fill(fra))
+/**
+ * `n` arbeidsdager etter hverandre i stigende rekkefølge: den første minst `fra` dager etter `iDag`, eller, med
+ * `retning` -1, de `n` siste fra og med `fra` dager etter (før) `iDag` og bakover.
+ */
+export function arbeidsdager(iDag: string, fra: number, n: number, retning: 1 | -1 = 1): string[] {
+  const ut = [arbeidsdag(iDag, fra, retning)]
+  while (ut.length < n) ut.push(arbeidsdagFra(addDays(ut.at(-1)!, retning), retning))
+  return retning === 1 ? ut : ut.reverse()
+}
 
 /**
  * Deler ut arbeidsdager til prøvene i én testfil. Helligdager og helger skyver
@@ -67,6 +77,14 @@ export function dagfordeler(iDag: () => string) {
  * samme medarbeideren. Her får den samme forskyvningen alltid den samme uka,
  * og to ulike forskyvninger aldri uker som overlapper, uansett hvilken dato
  * prøvene kjøres.
+ *
+ * Prøver som ikke kan påvirke hverandre (for eksempel med hver sin
+ * medarbeider), kan ha hver sin fordeler, så ukene ikke skyves lenger frem enn
+ * nødvendig. Uker frem ligger alltid innenfor året seriene skrives for
+ * (`SERIEHORISONT_DAGER`), og uker før i dag ligger i sin helhet før i dag;
+ * ellers stopper fordeleren prøven med en feil som sier det. Datoer en prøve
+ * velger selv (faste datoer, en serie uten slutt eller utenfor året), holdes
+ * av med `holdAv`.
  */
 export function ukefordeler(iDag: () => string, standardUker = 2) {
   const delt = new Map<string, string>()
@@ -86,6 +104,13 @@ export function ukefordeler(iDag: () => string, standardUker = 2) {
       for (; ; d = addDays(d, n < 0 ? -7 : 7)) {
         const til = addDays(d, 7 * uker - 1)
         if (!ledig(d, til) || eachDay(d, til).some(helligdag)) continue
+        const grense = n < 0 ? addDays(iDag(), -1) : addDays(iDag(), SERIEHORISONT_DAGER)
+        if (til > grense)
+          throw new Error(
+            n < 0
+              ? `Ukene fra ${d} (${n} dager, ${uker} uker) går ikke helt før i dag (${iDag()}): velg en mindre forskyvning.`
+              : `Ukene fra ${d} (${n} dager, ${uker} uker) går forbi året seriene skrives for (til ${grense}): velg en mindre forskyvning, eller hold av datoene selv.`,
+          )
         opptatt.push({ fra: d, til })
         delt.set(nokkel, d)
         return d

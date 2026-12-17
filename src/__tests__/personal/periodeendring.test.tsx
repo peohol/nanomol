@@ -15,9 +15,10 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { useEffect, type ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays } from '@delt/personal/dates'
 import type { Periodeoperasjon } from '@delt/personal/periodeplan'
 import { INGEN_RETTIGHETER, RettigheterKilde } from '../../auth/rettigheter'
+import { ukefordeler } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({ p: null as null | import('./database').Personaldatabase, bruker: 'adminB' as string, kall: [] as string[] }))
@@ -44,15 +45,11 @@ let iDag: string
 const ider = new Map<string, string>()
 const id = (navn: string) => ider.get(navn)!
 
-/** En mandag minst `n` dager frem der uka er uten helligdager. */
-function mandag(n: number): string {
-  let d = addDays(iDag, n)
-  for (;;) {
-    while (weekdayIndex(d) !== 0) d = addDays(d, 1)
-    if (!Array.from({ length: 7 }, (_, i) => addDays(d, i)).some((x) => holidaysForYear(Number(x.slice(0, 4))).has(x))) return d
-    d = addDays(d, 7)
-  }
-}
+/**
+ * En mandag minst `n` dager frem der uka er uten helligdager. Prøvene leser hele uka for alle medarbeiderne, så ulike
+ * forskyvninger får aldri den samme uka (de to første prøvene deler den med vilje).
+ */
+const mandag = ukefordeler(() => iDag, 1).mandag
 const sett = (medarbeider: string, dato: string, status: string | null, revisjon: number | null = null) =>
   p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [p.S, JSON.stringify([{ medarbeider, dato, revisjon, status }])])
 const rader = async (fra: string, til: string) => (await kalender(p, 'arkitektB', fra, til)).oppforinger.map((o) => [o.dato, o.medarbeider, o.status]).sort()

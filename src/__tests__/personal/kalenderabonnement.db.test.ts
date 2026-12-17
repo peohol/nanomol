@@ -12,7 +12,8 @@
  */
 import { createHash } from 'node:crypto'
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays } from '@delt/personal/dates'
+import { ukefordeler } from './arbeidsdager'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { opprettMedlem } from '../hjelp/persongalleri'
 import { abonnementshendelser, lesAbonnementsgrunnlag } from '../../personal/abonnement/innhold'
@@ -46,17 +47,8 @@ const hendelser = async (nokkel: string) => {
 }
 const titler = async (nokkel: string) => (await hendelser(nokkel))?.map((h) => `${h.fra}${h.til !== h.fra ? `–${h.til}` : ''} ${h.tittel}`).sort() ?? null
 
-const dag = (n: number) => addDays(iDag, n)
-/** Den første mandagen uten helligdager den uka, minst `n` dager frem. */
-function mandag(n: number): string {
-  let d = dag(n)
-  for (;;) {
-    while (weekdayIndex(d) !== 0) d = addDays(d, 1)
-    const uke = [0, 1, 2, 3, 4].map((i) => addDays(d, i))
-    if (!uke.some((x) => holidaysForYear(Number(x.slice(0, 4))).has(x))) return d
-    d = addDays(d, 7)
-  }
-}
+/** Den første mandagen minst `n` dager frem der de to ukene fra den er uten helligdager (prøvene bruker begge). */
+const mandag = ukefordeler(() => iDag, 2).mandag
 
 async function sett(person: string, medarbeider: string, dato: string, status: string | null, ekstra: Record<string, unknown> = {}) {
   const revisjon = (await kalender(p, konto.adminR, dato, dato, R)).oppforinger.find((o) => o.medarbeider === medarbeider)?.revisjon ?? null

@@ -15,7 +15,8 @@
  * - `dag[2]`: etter den publiserte planen (upublisert).
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays } from '@delt/personal/dates'
+import { arbeidsdagFra } from './arbeidsdager'
 import { can } from '@delt/personal/permissions'
 import { dayCoverage, invalidEntries } from '@delt/personal/rules'
 import type { IsoDate, PlannerState } from '@delt/personal/types'
@@ -39,11 +40,7 @@ const dag: IsoDate[] = []
 const m = { gyldig: '', avsluttet: '', historisk: '' }
 
 /** Den første hverdagen uten helligdag fra og med `fra`, i retningen. */
-function arbeidsdag(fra: IsoDate, retning = 1): IsoDate {
-  let d = fra
-  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, retning)
-  return d
-}
+const arbeidsdag = arbeidsdagFra
 
 /** Kvalifikasjonene for Vakt 1 og Vakt 2, satt rett i tabellen så periodene er nøyaktig de testen trenger. */
 const kvalifiser = (medarbeider: string, til: IsoDate | null) =>
