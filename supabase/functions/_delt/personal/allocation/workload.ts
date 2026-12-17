@@ -4,7 +4,7 @@ import { dutyScheduleOf, dutyShareTimeline, type DutyShareSegment } from '../dut
 import { staffingKind } from '../catalog.ts';
 import type { IsoDate, PlannerState, StaffingKind } from '../types.ts';
 import { dayNumber, expectedIn, shareTable, type Window } from './expected.ts';
-import { allocatedTypes } from './model.ts';
+import { allocatedTypes, withoutTasks } from './model.ts';
 import { rulesInPeriod } from '../rules.ts';
 
 /**
@@ -177,7 +177,7 @@ export function workload(state: PlannerState, from: IsoDate, to: IsoDate, today:
     for (const kind of ['duty', 'task'] as const) {
       const ids = typeKinds.filter((x) => x.kind === kind).map((x) => x.statusId);
       if (!ids.length) continue;
-      const base = kind === 'duty' && taskIds.size ? { ...s, entries: s.entries.filter((e) => !taskIds.has(e.statusId)) } : s;
+      const base = kind === 'duty' ? withoutTasks(s, from, to, today) : s;
       const table = shareTable(base, people, ids, window, today, demandOf, kind === 'task' ? taskIds : undefined);
       ids.forEach((id, t) => byType.set(id, { table, t }));
     }

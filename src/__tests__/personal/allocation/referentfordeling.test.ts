@@ -219,6 +219,25 @@ describe('to trinn: vaktene først (A-REF-07–A-REF-09), fasit 5 i §6.4', () =
     expect(dutyRows(withRef.state)).toEqual(dutyRows(without.state));
   });
 
+  it('tidligere referentoppgaver påvirker ikke vaktenes ukedagsmål eller annen vaktstatistikk', () => {
+    const people = ['a', 'b', 'c', 'd', 'e'].map((id, i) => person(id, i % 2 ? 'lis' : 'overlege', ALL));
+    const days = eachDay('2026-01-05', addDays(TODAY, -1)).filter((x) => weekdayIndex(x) < 5 && !holidayName(x, 'no'));
+    // Vakter bakover hos alle; referent bare hos a og b, som da ikke hadde vakt de torsdagene.
+    const ids = people.map((p) => p.id);
+    const duties = days.flatMap((date, i) => {
+      const thu = weekdayIndex(date) === 3;
+      const free = thu ? ids.filter((id) => id !== (i % 2 ? 'a' : 'b')) : ids;
+      return [entry(free[i % free.length]!, date, S.duty1), entry(free[(i + 2) % free.length]!, date, S.duty2)];
+    });
+    const referents = days.filter((x) => weekdayIndex(x) === 3).map((date) => entry(days.indexOf(date) % 2 ? 'a' : 'b', date, S.referent));
+    const req = { from: '2027-01-04', to: '2027-04-30' };
+    const plain = propose(stateWith(people, duties), req);
+    const withPast = propose(stateWith(people, [...duties, ...referents]), req);
+    expect(dutyKey(withPast.state)).toEqual(dutyKey(plain.state));
+    const dutyRows = (s: PlannerState) => workload(s, '2026-09-01', req.to, TODAY).types.filter((t) => t.kind === 'duty');
+    expect(dutyRows(withPast.state)).toEqual(dutyRows(plain.state));
+  });
+
   it('fasit 5: blir referent udekket fordi kandidatene har fått vakt, gis vakten til en annen ledig', () => {
     const day = '2027-01-07';
     const people = [person('a', 'lis', ALL), person('b', 'overlege', ALL), person('c', 'lis', DUTIES)];

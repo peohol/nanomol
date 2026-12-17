@@ -2,7 +2,7 @@ import { allocationSettings, staffingKind, taskStatusIds } from '../catalog.ts';
 import { diffDays, formatDateNo, isIsoDate, todayIn, weekdayIndex } from '../dates.ts';
 import { DomainError } from '../commands.ts';
 import { dutyShareAt } from '../dutyShare.ts';
-import { entriesByDate, entryProblems, freeForNew, personById, requiredCount, rulesForDate, staffingCap, statusIndex, type EntryDraft, type Violation } from '../rules.ts';
+import { entriesByDate, entryProblems, freeForNew, personById, requiredCount, rulesForDate, rulesInPeriod, staffingCap, statusIndex, type EntryDraft, type Violation } from '../rules.ts';
 import type { AllocationSettings, CalendarEntry, IsoDate, Person, PlannerState, StaffingKind, StaffingRequirement } from '../types.ts';
 import { dateOfDay, dayNumber, expectedIn, possibleDay, shareTable, type Window } from './expected.ts';
 
@@ -200,6 +200,16 @@ export function allocatedTypes(state: Pick<PlannerState, 'rules'>, kind?: Staffi
   return state.rules.staffing.filter((r) => statuses.has(r.statusId) && r.perWeekday.some((n) => n > 0) && (!kind || staffingKind(r) === kind));
 }
 
+/**
+ * Kalenderen uten de lettere oppgavene (`kind: 'task'` i noen regelversjon i
+ * tidsrommet), til vaktenes statistikk: oppgavene teller aldri i vaktenes
+ * forventning, tilgjengelighet eller ukedagsmål (docs/personal.md §6.4).
+ */
+export function withoutTasks(state: PlannerState, from: IsoDate, to: IsoDate, today: IsoDate): PlannerState {
+  const ids = new Set(rulesInPeriod(state, from, to, today).flatMap((rules) => [...taskStatusIds(rules)]));
+  return ids.size ? { ...state, entries: state.entries.filter((e) => !ids.has(e.statusId)) } : state;
+}
+
 /** Er datoen en del av den publiserte vaktplanen, som fordelingen ikke endrer uten tillatelse? */
 export function isProtectedPublished(state: PlannerState, date: IsoDate, request: AllocationRequest): boolean {
   return !request.allowPublished && !!state.publishedThrough && date <= state.publishedThrough;
@@ -382,9 +392,10 @@ export function buildProblem(base: PlannerState, request: AllocationRequest, tod
   for (const list of fixed) list.sort((a, b) => a.day - b.day || a.type - b.type);
 
   // Forventet antall (se expected.ts). Før perioden: vaktene som faktisk ble satt opp, så manglende
-  // registreringer ikke gir inntrykk av for få vakter. Fra perioden: behovet.
+  // registreringer ikke gir inntrykk av for få vakter. Fra perioden: behovet. Vaktenes tabell ser bort fra
+  // de lettere oppgavene, også bakover i tid, så de ikke påvirker ukedagsmål eller annen vaktstatistikk (§6.4).
   const table = shareTable(
-    base,
+    kind === 'duty' ? withoutTasks(base, dateOfDay(hStart), request.to, today) : base,
     people,
     types,
     horizon,

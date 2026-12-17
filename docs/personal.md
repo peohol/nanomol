@@ -644,9 +644,10 @@ referentandel.
 **Overgangen.** Kravet om kvalifikasjon gjelder fra versjonen av oppsettet
 17.12.2026; tidligere dager vurderes etter oppsettet som gjaldt da, så ingen
 historisk referentregistrering endres eller blir ugyldig. Migrasjonen gir
-kvalifikasjonen fra samme dag til de aktive medlemmene som har vært eller er
-satt opp som referent det siste året eller fremover, slik at ingen
-eksisterende eller planlagt registrering blir ugyldig. Andre får den
+kvalifikasjonen fra samme dag til medarbeiderne som har vært eller er satt
+opp som referent det siste året eller fremover, også dem som ikke er aktive
+akkurat den dagen, slik at ingen eksisterende eller planlagt registrering
+blir ugyldig (i Sandkasse: alle aktive). Andre får den
 uttrykkelig i Medarbeidere. Registreringer etter publisert plan står der de
 står (de er ikke flyttet til kladden), og den neste oppdateringen av
 forslaget beholder dem når de er gyldige.

@@ -14,8 +14,12 @@
 --    lettere oppgave har ingen rollevekter; vaktvalget (Møte) kan bare godta
 --    vakter, ikke lettere oppgaver.
 --
--- Ellers er begge som før (20261210130000_personal_mote_vaktvalg.sql). Ingen
--- data endres, og intet fagmiljø får ordningen her: oppsettet for OUS Klinisk
+-- 3. Sperren for medarbeidernes egne statuser (`personal.egen_sperre`): for en
+--    lettere oppgave nevner meldingen statusen i stedet for «vakt», likt med
+--    `ownTaskBlock` i own.ts.
+--
+-- Ellers er de som før (20261210130000_personal_mote_vaktvalg.sql og
+-- 20261128190000_personal_egne_statuser.sql). Ingen data endres, og intet fagmiljø får ordningen her: oppsettet for OUS Klinisk
 -- farmakologi endres i en egen migrasjon som bare kjøres i produksjonen
 -- (`*_personal_pilot_referent.sql`).
 --
@@ -377,5 +381,70 @@ begin
   );
 
   return array(select distinct f from unnest(feil) f order by f);
+end;
+$$;
+
+-- --- 3. Sperren for egne statuser ------------------------------------------------------
+
+-- Navnet på statusen når den fordeles som lettere oppgave i regelsettet, ellers null.
+create function personal.oppgavenavn(regler jsonb, status text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select personal.statusdef(regler, oppgavenavn.status) ->> 'name'
+  where exists (
+    select 1 from jsonb_array_elements(regler -> 'staffing') r
+    where r ->> 'statusId' = oppgavenavn.status and r ->> 'kind' = 'task'
+  )
+$$;
+revoke all on function personal.oppgavenavn(jsonb, text) from public, anon, authenticated, service_role;
+
+create or replace function personal.egen_sperre(m personal.medarbeidere, dag date, gammel personal.oppforinger, e jsonb, meg uuid, i_dag date)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  regler jsonb;
+  oppgave text;
+  ny_status constant text := e ->> 'status';
+  nytt_innhold constant boolean := ny_status is distinct from gammel.status_id
+    or ((e -> 'tid' ->> 'start')::numeric, (e -> 'tid' ->> 'end')::numeric, personal.merknad(e ->> 'merknad'))
+      is distinct from (gammel.fra_min, gammel.til_min, gammel.merknad);
+begin
+  if not nytt_innhold then
+    return null;
+  end if;
+  if meg is null or m.id <> meg then
+    return 'Du kan bare endre dine egne statuser.';
+  end if;
+  if dag < i_dag then
+    return 'Tidligere dager rettes av vaktplanansvarlig.';
+  end if;
+  regler := personal.regler_for(m.fagmiljo_id, dag);
+  if gammel.id is not null and personal.fordeles(regler, gammel.status_id) then
+    oppgave := personal.oppgavenavn(regler, gammel.status_id);
+    if oppgave is not null then
+      return format('Du er satt opp som %s denne dagen. Endringer går via vaktplanansvarlig.', lower(oppgave));
+    end if;
+    return 'Du har en publisert vakt denne dagen. Bytte av vakt går via vaktplanansvarlig.';
+  end if;
+  if ny_status is not null and personal.fordeles(regler, ny_status) then
+    oppgave := personal.oppgavenavn(regler, ny_status);
+    if oppgave is not null then
+      return format('%s fordeles av vaktplanansvarlig.', oppgave);
+    end if;
+    return 'Vakter fordeles av vaktplanansvarlig.';
+  end if;
+  -- Låsen hører til planleggerne: den samme registreringen med ny tid eller
+  -- merknad beholder den, og det kan bare de.
+  if gammel.laast and ny_status = gammel.status_id then
+    return 'Bare vaktplanansvarlige kan gjøre denne endringen.';
+  end if;
+  return null;
 end;
 $$;

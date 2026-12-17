@@ -317,7 +317,6 @@ function Publiseringsstatus({ k }: { k: Kladdlag }) {
   )
 }
 
-/** Hva en åpen bekreftelse i kladden gjelder; `grunnlag` er `null` mens planen hentes på nytt etter et annet antall fra databasen. */
 /**
  * De udekkede plassene i planen, med de lettere oppgavene (som Referent,
  * docs/personal.md §6.4) for seg: « 2 plasser udekket. Referent: 1 udekket.»
@@ -333,6 +332,7 @@ function udekketTekst(plan: Publiseringsplan): string {
   return deler.join('')
 }
 
+/** Hva en åpen bekreftelse i kladden gjelder; `grunnlag` er `null` mens planen hentes på nytt etter et annet antall fra databasen. */
 type Kladdbekreftelse = { slag: 'avbryt'; grunnlag: Grunnlag } | { slag: 'publiser'; grunnlag: Grunnlag | null; udekket: number }
 
 /** Kladden: hva den endrer, konflikter, ugyldige kandidater og udekkede plasser, med Publiser forslag og Avbryt. */
