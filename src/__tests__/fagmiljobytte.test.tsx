@@ -91,6 +91,8 @@ vi.mock('../auth/klient', async () => {
   }
 })
 vi.mock('../components/konto/Kontomeny', () => ({ Kontomeny: () => null }))
+/** Testene gjelder hentingen av panelene, ikke hvilke paneler som er framme i standarden. */
+vi.mock('../forside/standard', () => import('./hjelp/forsidestandard'))
 // Forsiden får en føler øverst som noterer hva den tegnes med, og bytter
 // fagmiljøet slik valget i appen gjør.
 vi.mock('../components/forside/Forside', async (importOriginal) => {
