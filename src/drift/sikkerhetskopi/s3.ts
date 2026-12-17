@@ -15,6 +15,8 @@ import { createReadStream, createWriteStream } from 'node:fs'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { OffentligStopp, Stopp } from './feil'
+// Bare brukt inne i funksjonene: logg.ts importerer S3Feil herfra.
+import { lagLogg } from './logg'
 
 export interface S3Oppsett {
   /** For eksempel `https://s3.eu-central-003.backblazeb2.com`. */
@@ -25,7 +27,27 @@ export interface S3Oppsett {
   nokkel: string
   /** Klokka, bare for testene. */
   naa?: () => Date
+  /** Ventingen mellom forsøkene, bare for testene. */
+  vent?: (ms: number) => Promise<void>
 }
+
+/**
+ * Hvor mange ganger et kall forsøkes når lageret svarer med en forbigående
+ * feil eller ikke svarer. Backblaze ber klientene prøve igjen etter en pause
+ * ved 500 og 503 (https://www.backblaze.com/docs/cloud-storage-s3-compatible-api,
+ * «Error Handling»); 17.12.2026 stoppet nattens kopi på én 500 InternalError.
+ */
+export const GJENTAK = { forsok: 4, forsteVentMs: 2_000, lengstVentMs: 30_000 } as const
+/** Svarene som betyr at lageret er midlertidig utilgjengelig. */
+const FORBIGAENDE = new Set([500, 502, 503, 504])
+
+/** Pausen før forsøk nummer `forsok + 1`: `Retry-After` når lageret oppgir den, ellers dobling. */
+export function ventetid(forsok: number, retryAfter: string | null): number {
+  const oppgitt = Number(retryAfter)
+  const ms = retryAfter && Number.isFinite(oppgitt) && oppgitt >= 0 ? oppgitt * 1000 : GJENTAK.forsteVentMs * 2 ** (forsok - 1)
+  return Math.min(ms, GJENTAK.lengstVentMs)
+}
+const sov = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms))
 
 export interface Versjon {
   navn: string
@@ -138,22 +160,31 @@ export class S3 {
     kropp?: { data: Buffer } | { fil: string; bytes: number; sha256: string },
   ): Promise<Response> {
     const innhold = !kropp ? TOM_SHA256 : 'data' in kropp ? hex(kropp.data) : kropp.sha256
-    const s = signerForesporsel(this.o, metode, this.sti(navn), sporring, hoder, innhold, (this.o.naa ?? (() => new Date()))())
-    const init: RequestInit & { duplex?: 'half' } = { method: metode, headers: s.hoder }
-    if (kropp && 'data' in kropp) init.body = new Uint8Array(kropp.data)
-    else if (kropp) {
-      init.body = Readable.toWeb(createReadStream(kropp.fil)) as unknown as ReadableStream
-      init.duplex = 'half'
-      ;(init.headers as Record<string, string>)['content-length'] = String(kropp.bytes)
+    const vent = this.o.vent ?? sov
+    for (let forsok = 1; ; forsok++) {
+      // Signaturen og innholdet lages på nytt for hvert forsøk: tiden er signert, og en strøm kan bare leses én gang.
+      const s = signerForesporsel(this.o, metode, this.sti(navn), sporring, hoder, innhold, (this.o.naa ?? (() => new Date()))())
+      const init: RequestInit & { duplex?: 'half' } = { method: metode, headers: s.hoder }
+      if (kropp && 'data' in kropp) init.body = new Uint8Array(kropp.data)
+      else if (kropp) {
+        init.body = Readable.toWeb(createReadStream(kropp.fil)) as unknown as ReadableStream
+        init.duplex = 'half'
+        ;(init.headers as Record<string, string>)['content-length'] = String(kropp.bytes)
+      }
+      // Hvert forsøk er et kall Backblaze teller.
+      this.kall[klasse(metode, navn, sporring)]++
+      let svar: Response | undefined
+      try {
+        svar = await fetch(s.url, init)
+      } catch {
+        if (forsok >= GJENTAK.forsok) throw new OffentligStopp(`Kopilageret svarer ikke (${metode}).`)
+      }
+      if (svar && (!FORBIGAENDE.has(svar.status) || forsok >= GJENTAK.forsok)) return svar
+      const pause = ventetid(forsok, svar?.headers.get('retry-after') ?? null)
+      await svar?.arrayBuffer().catch(() => undefined)
+      lagLogg('kopilageret')(`svarte ${svar ? svar.status : 'ikke'} (${metode}, forsøk ${forsok} av ${GJENTAK.forsok}); prøver igjen om ${Math.round(pause / 1000)} s`)
+      await vent(pause)
     }
-    let svar: Response
-    this.kall[klasse(metode, navn, sporring)]++
-    try {
-      svar = await fetch(s.url, init)
-    } catch (e) {
-      throw new OffentligStopp(`Kopilageret svarer ikke (${metode}).`)
-    }
-    return svar
   }
 
   private static async feil(svar: Response, hva: string): Promise<never> {
