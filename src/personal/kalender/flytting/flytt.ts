@@ -31,7 +31,7 @@ import {
   type MoveKind,
   type MoveOption,
 } from '@delt/personal/move'
-import { allocatedStatusIds } from '@delt/personal/own'
+import { allocatedTypes } from '@delt/personal/allocation'
 import { PermissionError } from '@delt/personal/permissions'
 import { personById, statusIndex, type CoverageEffect } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
@@ -256,14 +256,17 @@ function erstattes(state: PlannerState, liste: readonly CalendarEntry[], navn: N
   return [`Erstattes: ${liste.map((e) => `${s.get(e.statusId)?.name ?? 'status'} (${navn(e.personId)}, ${dato.dagMnd(e.date)})`).join(', ')}.`]
 }
 
+/** Er statusen en vakt (ikke en lettere oppgave som Referent, docs/personal.md §6.4)? */
+const erVakt = (state: PlannerState, statusId: string) => allocatedTypes(state, 'duty').some((r) => r.statusId === statusId)
+
 /** «Tobias overtar vakten til Jonas» for en vakt; ellers «Tobias overtar Referent fra Jonas». */
 export function overtarTekst(state: PlannerState, statusId: string, til: string, fra: string): string {
-  if (allocatedStatusIds(state.rules).has(statusId)) return `${til} overtar vakten til ${fra}`
+  if (erVakt(state, statusId)) return `${til} overtar vakten til ${fra}`
   return `${til} overtar ${statusIndex(state.rules).get(statusId)?.name ?? 'oppgaven'} fra ${fra}`
 }
 
 /** «Bytt vaktdager» for en vakt; ellers «Bytt dager». */
-export const byttDagerTekst = (state: PlannerState, statusId: string) => (allocatedStatusIds(state.rules).has(statusId) ? 'Bytt vaktdager' : 'Bytt dager')
+export const byttDagerTekst = (state: PlannerState, statusId: string) => (erVakt(state, statusId) ? 'Bytt vaktdager' : 'Bytt dager')
 
 const IKON: Record<MoveKind, Kikonnavn> = { move: 'rotate', swap: 'rotate', replace: 'trash', swapDates: 'rotate', takeOver: 'flytt' }
 

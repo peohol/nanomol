@@ -30,14 +30,14 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } 
 import userEvent from '@testing-library/user-event'
 import { StrictMode, useEffect, type ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { STATUS_IDS as S_ID, withReferentTask } from '@delt/personal/catalog'
 import { setExemption, setStatus } from '@delt/personal/commands'
 import { addDays } from '@delt/personal/dates'
 import { arbeidsdag as arbeidsdagEtter, arbeidsdager } from './arbeidsdager'
 import { setEntryLocked } from '@delt/personal/allocation/proposal'
-import type { PlannerState } from '@delt/personal/types'
+import type { PlannerState, RuleSet } from '@delt/personal/types'
 import type { Person } from '../hjelp/persongalleri'
-import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, migrasjon, publiserKladden, settPublisertTil, type Personaldatabase } from './database'
+import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, migrasjon, nyOppsettversjon, publiserKladden, settPublisertTil, type Personaldatabase } from './database'
 
 /** Databasen og den innloggede, for klienten og dørklokken under. */
 const t = vi.hoisted(() => ({
@@ -1614,6 +1614,40 @@ describe('kladden i kalenderen', () => {
       expect(kolonner).toEqual(['Medarbeider', 'Vakter fra før', 'Endring', 'Vakter etter publisering', 'Forventet', 'Avvik'])
       expect(screen.queryByText(/vises bare for den som har myndighet over vaktfritak/)).toBeNull()
       expect(screen.getAllByText(/for få|for mange|som forventet/).length).toBeGreaterThan(0)
+    })
+
+    // Sist i filen: oppsettet i Sandkasse får referentordningen og beholder den (#1026, A-REF-11, A-REF-12).
+    it('Referent som lettere oppgave: forslaget fordeler den, kladden teller den for seg, forklaringen nevner den, og belastningen har en egen del', async () => {
+      await nyOppsettversjon(p, (r) => withReferentTask(r as unknown as RuleSet) as unknown as Record<string, unknown>)
+      await p.somServer((tx) =>
+        tx.query(
+          `insert into personal.kvalifikasjoner (medarbeider_id, status_id, fra) select id, 'referent', personal.i_dag(fagmiljo_id) from personal.medarbeidere where fagmiljo_id = $1`,
+          [p.S],
+        ),
+      )
+      const torsdager = dag.filter((d) => new Date(`${d}T12:00:00Z`).getUTCDay() === 4)
+      expect(torsdager.length).toBeGreaterThan(0)
+      const u = await visFanen('arkitektB')
+      const felt = (navn: string) => screen.getByLabelText(navn) as HTMLInputElement
+      await u.clear(felt('Fra'))
+      await u.type(felt('Fra'), dag[0]!)
+      await u.clear(felt('Til'))
+      await u.type(felt('Til'), dag[9]!)
+      expect(screen.getByText(/Forslaget fordeler vaktene og referent i perioden/)).toBeTruthy()
+      await u.click(screen.getByRole('button', { name: 'Lag forslag' }))
+      await screen.findByText('Ikke publisert')
+      const sammendrag = await screen.findByText(/Vakter i tidsrommet/)
+      expect(sammendrag.textContent).toMatch(new RegExp(`Referent: 0 publisert, ${torsdager.length} med kladden\\.`))
+      // Forklaringen har et eget avsnitt om oppgavene.
+      await u.click(screen.getByText('Hvordan fordeles vaktene?'))
+      expect(screen.getByText(/Referent fordeles etter vaktene/)).toBeTruthy()
+      // Belastningen: vaktene som før, og referentoppgavene i en egen del med datoen for den siste.
+      expect(await screen.findByRole('heading', { name: 'Referentoppgaver' })).toBeTruthy()
+      const tabell = await screen.findByRole('table', { name: /^Oppgavebelastning for Referent/ })
+      const navn = (th: HTMLElement) => (th.querySelector('.vaktfordeling__kolonne')?.firstChild ?? th).textContent?.trim() ?? ''
+      expect(within(tabell).getAllByRole('columnheader').map(navn)).toEqual(['Medarbeider', 'Oppgaver fra før', 'Endring', 'Oppgaver etter publisering', 'Forventet', 'Avvik', 'Siste'])
+      const vakttabell = screen.getByRole('table', { name: /^Vaktbelastning for/ })
+      expect(within(vakttabell).queryByText('Siste')).toBeNull()
     })
   })
 })

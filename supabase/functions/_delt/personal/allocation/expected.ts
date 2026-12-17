@@ -30,6 +30,12 @@ import type { IsoDate, Person, PlannerState, RuleSet } from '../types.ts';
  * tidligere dager vaktene som faktisk står der, så en dag uten registrerte
  * vakter ikke gir forventning og manglende historikk ikke gir kunstig
  * vaktgjeld.
+ *
+ * For de lettere oppgavene (`kind: 'task'`, som Referent, docs/personal.md
+ * §6.4) er vekten bare fritaksfaktoren: alle aktive og kvalifiserte uten
+ * vaktfritak får like stor andel, uavhengig av stillingskategori og
+ * vaktandel, og bare den som er helt uten status den dagen, er ledig (også
+ * Møte gjør opptatt, uansett svar). Vaktfritaket er det samme.
  */
 
 const EPOCH = '2000-01-01';
@@ -73,9 +79,10 @@ export type DemandOf = (date: IsoDate, statusId: string, rules: RuleSet) => numb
 /**
  * Bygg tabellen. `types` er vakttypene som fordeles; de tas alle ut av
  * kalenderen før tilgjengeligheten vurderes, så den som har en av dem, regnes
- * som ledig for alle.
+ * som ledig for alle. `taskTypes` er de av dem som er lettere oppgaver
+ * (vekt 1 uten rollevekt og vaktandel, se over).
  */
-export function shareTable(base: PlannerState, people: Person[], types: string[], window: Window, today: IsoDate, demandOf: DemandOf): ShareTable {
+export function shareTable(base: PlannerState, people: Person[], types: string[], window: Window, today: IsoDate, demandOf: DemandOf, taskTypes: ReadonlySet<string> = new Set()): ShareTable {
   const typeIds = new Set(types);
   const noDuty: PlannerState = { ...base, entries: base.entries.filter((e) => !typeIds.has(e.statusId)) };
   const days = windowLength(window);
@@ -98,6 +105,7 @@ export function shareTable(base: PlannerState, people: Person[], types: string[]
       demand[t]![k] = n;
       if (!n) return;
       categoryThen ??= new Map(peopleForDate(base, date, today).map((p) => [p.id, p.categoryId]));
+      const task = taskTypes.has(statusId);
       const weights = rules.staffing.find((r) => r.statusId === statusId)?.categoryWeights;
       people.forEach((p, i) => {
         const other = entryAt(noDuty, p.id, date);
@@ -105,8 +113,8 @@ export function shareTable(base: PlannerState, people: Person[], types: string[]
         if (planSet(noDuty, { personId: p.id, date, statusId }, today, new Set(other ? [other.id] : [])).violations.length) return;
         qualified[i]![t]![k] = 1;
         // En status med vaktvalget som godtar vakten (Møte med «Ja», #878), gjør ikke personen opptatt for den.
-        if (!other || acceptsDuty(rules.statuses.find((s) => s.id === other.statusId), statusId)) available[i]![t]![k] = 1;
-        const w = exempt[i]![k] ? 0 : categoryWeight(weights, categoryThen!.get(p.id) ?? p.categoryId) * dutyShareAt(base, p.id, date);
+        if (!other || (!task && acceptsDuty(rules.statuses.find((s) => s.id === other.statusId), statusId))) available[i]![t]![k] = 1;
+        const w = exempt[i]![k] ? 0 : task ? 1 : categoryWeight(weights, categoryThen!.get(p.id) ?? p.categoryId) * dutyShareAt(base, p.id, date);
         weight[i]![t]![k] = w;
         weightSum[t]![k]! += w;
       });

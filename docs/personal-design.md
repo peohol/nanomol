@@ -288,7 +288,8 @@ føres inn her.
   «Gå til kalenderen» er en ordinær knapp med samme stil som «Åpne fortolkning»
   i appen, og er adskilt fra datopilene.
 - Vakt 1, Vakt 2 og Referent i kompakte, tydelige kort øverst. Hvilke
-  oppgaver som fremheves er konfigurerbart; Referent er fortsatt manuell.
+  oppgaver som fremheves er konfigurerbart; Referent fordeles automatisk i
+  OUS Klinisk farmakologi fra 17.12.2026 (personal.md §6.4).
   Tomme plasser følger kalenderens regel (§4, P7c): «Udekket» bare for
   vaktplanansvarlig og lokal administrator, fra i dag til og med siste
   publiserte dag; ellers ingen tom plass, heller ikke «Ikke publisert».
@@ -912,6 +913,19 @@ etterprøve.
   - Hensynene avveies etter fagmiljøets fordelingsregler. Resultatet er et
     forslag til en god samlet plan, ikke nødvendigvis den beste mulige, og
     kan justeres manuelt før publisering.
+  - Når fagmiljøet har lettere oppgaver som fordeles for seg (Referent,
+    personal.md §6.4), et kort avsnitt til: oppgaven fordeles etter vaktene,
+    bare til dem som er kvalifisert og ledige den dagen (uten annen status),
+    likt mellom de kvalifiserte uavhengig av stilling og vaktandel, med
+    utjevning over tid og god avstand mellom oppgavene, og uten å telle med i
+    vaktbelastningen. Navnet på oppgaven og dagene står slik oppsettet sier.
+- **Referentoppgaver** (personal.md §6.4): en egen, atskilt seksjon under
+  vaktene i Vaktbelastning med **Antall** (med kladd fra før, endring og
+  etter publisering, som for vaktene), **Forventet**, **Avvik** (de to siste
+  bare med fritaksmyndighet) og **Siste** (datoen for siste referentoppgave i
+  tidsrommet, etter publisering når en kladd er med). Ingen vaktandel; tallene
+  summeres aldri inn i vaktene. Kladdens oppsummering nevner vaktene og
+  hver lettere oppgave hver for seg, også de udekkede.
 - Det som krever handling, står der det hører hjemme, ikke i en forklaring:
   konfliktene og de ugyldige vaktene i kladden (med regelbruddet) over
   endringstabellen, «Udekket» i tabellen, i kalenderen og i bekreftelsen før

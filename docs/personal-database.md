@@ -206,6 +206,20 @@ helgefilteret).
   bemannes, en ny versjon fra i dag med Møte og de to variantene sist i
   katalogen, som `DEFAULT_STATUSES`, og endrer ingen registrering.
 
+- **Fordelingsmåten** (#1026, personal.md §6.4, migrasjonen
+  `20261217123000_personal_oppgavefordeling.sql`): et bemanningsbehov kan ha
+  `"kind": "task"` (lettere oppgave, som Referent) i stedet for vakt
+  (standard, uten feltet). Valideringen krever at `kind` er `duty` eller
+  `task`, at en lettere oppgave ikke har rollevekter, og at vaktvalget bare
+  godtar vakter. Ellers behandles en lettere oppgave som en vakt i
+  databasen (`personal.fordeles`, kladden, publiseringen, udekket); bare
+  fordelingsmotoren og oversiktene skiller dem. Migrasjonen
+  `20261217123100_personal_pilot_referent.sql` (bare i produksjonen) gir OUS
+  Klinisk farmakologi og Sandkasse en ny versjon fra 17.12.2026 der Referent
+  krever kvalifikasjon og fordeles hver torsdag, og gir kvalifikasjonen til
+  dem som har hatt eller har referentoppgaver det siste året (i Sandkasse
+  alle aktive). Ingen registrering endres.
+
 `public.personal_lagre_oppsett(fagmiljø, {enhet, regler}, forventet_versjon)`
 krever `editRules`. Har noen lagret imens, avvises den med `PT409`. En status
 som er i bruk, kan ikke fjernes (gjøres inaktiv i stedet), som

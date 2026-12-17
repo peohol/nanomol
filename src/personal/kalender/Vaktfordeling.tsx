@@ -14,7 +14,7 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { allocatedTypes, allocationPeriodError, resolvePersonRefs, type AllocationMode, type AllocationRequest } from '@delt/personal/allocation'
 import { addMonths, endOfMonth } from '@delt/personal/dates'
-import { beskrivKonflikt, FORELDET, nyttForslagHinder, type Kladd, type Publiseringscelle, type Udekket } from '@delt/personal/kladd'
+import { beskrivKonflikt, FORELDET, nyttForslagHinder, type Kladd, type Publiseringscelle, type Publiseringsplan, type Udekket } from '@delt/personal/kladd'
 import { hasDutyChoice, personById, rulesForDate, statusIndex } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Merke } from '../../components/Merke'
@@ -25,7 +25,7 @@ import { Trinnbryter, type Trinnvalg } from '../../components/Trinnbryter'
 import { useHusket } from '../husk'
 import type { Faneinnhold } from '../faner'
 import { Belastning } from './Belastning'
-import { Fordelingsforklaring } from './Fordelingsforklaring'
+import { Fordelingsforklaring, oppgavenavn } from './Fordelingsforklaring'
 import { Hentestatus, KIkon, Knapp, StatusIkon } from './deler'
 import { useKalender } from './Kalenderdata'
 import { Kalenderramme } from './Kalenderramme'
@@ -189,6 +189,7 @@ function Forslagsskjema({ k }: { k: Kladdlag }) {
   const request: AllocationRequest = { from: skjema.fra, to: skjema.til, mode: skjema.modus, allowPublished: visTillatelse && skjema.tillatPublisert }
   const hinder = periodefeil ? null : nyttForslagHinder(k.kladd, request, today)
   const ingenVakter = !allocatedTypes(k.operativ).length
+  const oppgaver = oppgavenavn(k.operativ)
   const lag = async () => {
     settRegner(true)
     // Kladden slik skjemaet viste den; er den endret siden, lages ingenting (A-PUB-10).
@@ -209,7 +210,7 @@ function Forslagsskjema({ k }: { k: Kladdlag }) {
       <p className="vaktfordeling__dempet">
         {k.kladd
           ? 'Forslaget lages oppå kladden og dekker hele kladden, så alt vurderes på nytt. Kladden beholdes; ingenting forkastes uten at du velger Avbryt.'
-          : 'Forslaget fordeler vaktene i perioden etter oppsettet, kvalifikasjonene, vaktandelene og fraværet, og legges i kladden.'}
+          : `Forslaget fordeler vaktene${oppgaver ? ` og ${oppgaver.toLowerCase()}` : ''} i perioden etter oppsettet, kvalifikasjonene, vaktandelene og fraværet, og legges i kladden.`}
       </p>
       <form
         className="vaktfordeling__skjema"
@@ -316,6 +317,21 @@ function Publiseringsstatus({ k }: { k: Kladdlag }) {
   )
 }
 
+/**
+ * De udekkede plassene i planen, med de lettere oppgavene (som Referent,
+ * docs/personal.md §6.4) for seg: « 2 plasser udekket. Referent: 1 udekket.»
+ */
+function udekketTekst(plan: Publiseringsplan): string {
+  const oppgaver = new Set(plan.oppgaver.map((o) => o.status.id))
+  const vakter = plan.udekket.reduce((n, u) => n + (oppgaver.has(u.status.id) ? 0 : u.antall), 0)
+  const deler = vakter ? [` ${flertall(vakter, 'plass', 'plasser')} udekket.`] : []
+  for (const o of plan.oppgaver) {
+    const n = plan.udekket.reduce((sum, u) => sum + (u.status.id === o.status.id ? u.antall : 0), 0)
+    if (n) deler.push(` ${o.status.name}: ${n} udekket.`)
+  }
+  return deler.join('')
+}
+
 /** Hva en åpen bekreftelse i kladden gjelder; `grunnlag` er `null` mens planen hentes på nytt etter et annet antall fra databasen. */
 type Kladdbekreftelse = { slag: 'avbryt'; grunnlag: Grunnlag } | { slag: 'publiser'; grunnlag: Grunnlag | null; udekket: number }
 
@@ -361,7 +377,8 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
           <p className="vaktfordeling__sammendrag">
             {dato.dagMnd(kladd.fra)}–{dato.dagMnd(kladd.til)} {kladd.til.slice(0, 4)}. {flertall(plan.celler.length, 'endring', 'endringer')}. Vakter i
             tidsrommet: {plan.antall.for} publisert, {plan.antall.etter} med kladden.
-            {udekket ? ` ${flertall(udekket, 'plass', 'plasser')} udekket.` : ''}
+            {plan.oppgaver.map((o) => ` ${o.status.name}: ${o.for} publisert, ${o.etter} med kladden.`).join('')}
+            {udekketTekst(plan)}
           </p>
         </div>
         <div className="vaktfordeling__knapper">

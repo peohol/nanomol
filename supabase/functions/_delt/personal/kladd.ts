@@ -411,6 +411,8 @@ export interface Publiseringsplan {
   celler: Publiseringscelle[];
   /** Vakter i kladdens tidsrom før og etter. */
   antall: { for: number; etter: number };
+  /** Hver lettere oppgave (som Referent, docs/personal.md §6.4) for seg: antall i kladdens tidsrom før og etter. */
+  oppgaver: { status: StatusDefinition; for: number; etter: number }[];
   udekket: Udekket[];
   konflikter: Kladdcelle[];
   /** Kladdceller før i dag, som ikke publiseres. */
@@ -484,7 +486,6 @@ export function publiseringsplan(op: PlannerState, kladd: Kladd, today: IsoDate,
   const til = maks(op.publishedThrough, kladd.til)!;
   const forsteUpubliserte = op.publishedThrough ? addDays(op.publishedThrough, 1) : kladd.fra;
   const fra = maks(today, minst(kladd.fra, forsteUpubliserte))!;
-  const typer = vakttyper(op);
   const statuses = statusIndex(op.rules);
   const navn = (id: string) => personById(op, id)?.name ?? 'Ukjent';
   const ugyldige = [
@@ -497,12 +498,18 @@ export function publiseringsplan(op: PlannerState, kladd: Kladd, today: IsoDate,
   if (fra <= til)
     for (const d of eachDay(fra, til))
       for (const s of dayCoverage(v.state, d, today)) if (s.missing) udekket.push({ date: d, status: s.status, antall: s.missing });
-  const iTidsrom = (s: PlannerState) => s.entries.filter((e) => typer.has(e.statusId) && e.date >= kladd.fra && e.date <= kladd.til).length;
+  const iTidsrom = (s: PlannerState, ider: ReadonlySet<string>) => s.entries.filter((e) => ider.has(e.statusId) && e.date >= kladd.fra && e.date <= kladd.til).length;
+  const vakter = new Set(allocatedTypes(op, 'duty').map((r) => r.statusId));
   return {
     fra,
     til,
     celler: v.anvendt.map((c) => ({ personId: c.personId, date: c.date, for: c.erstatter, etter: c.ny })),
-    antall: { for: iTidsrom(op), etter: iTidsrom(v.state) },
+    antall: { for: iTidsrom(op, vakter), etter: iTidsrom(v.state, vakter) },
+    oppgaver: allocatedTypes(op, 'task').flatMap((r) => {
+      const status = statuses.get(r.statusId);
+      const ider = new Set([r.statusId]);
+      return status ? [{ status, for: iTidsrom(op, ider), etter: iTidsrom(v.state, ider) }] : [];
+    }),
     udekket,
     konflikter: v.konflikter,
     utlopte: v.utlopte,

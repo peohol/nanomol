@@ -1,4 +1,4 @@
-import type { AllocationSettings, Person, RuleSet, StaffingRequirement, StatusDefinition, StatusGroup, WorkCalendar } from './types.ts';
+import type { AllocationSettings, Person, RuleSet, StaffingKind, StaffingRequirement, StatusDefinition, StatusGroup, WorkCalendar } from './types.ts';
 
 /**
  * Pilotoppsettet for det første fagmiljøet (OUS Klinisk farmakologi) og de
@@ -55,7 +55,7 @@ const status = (s: StatusData): StatusDefinition => ({ uniquePerDay: false, requ
 export const DEFAULT_STATUSES: StatusDefinition[] = [
   status({ id: S.duty1, name: 'Vakt 1', group: G.present, present: true, highlighted: true, icon: 'shield-1', tone: 'green', uniquePerDay: true, requiresQualification: true, description: 'Førstevakt.' }),
   status({ id: S.duty2, name: 'Vakt 2', group: G.present, present: true, highlighted: true, icon: 'shield-2', tone: 'blue', uniquePerDay: true, requiresQualification: true, description: 'Andrevakt.' }),
-  // Én referent per dag (Peder 27.11.2026), fortsatt satt manuelt: Referent har ikke bemanningsbehov og fordeles ikke.
+  // Én referent per dag (Peder 27.11.2026). I standardoppsettet manuell; OUS Klinisk farmakologi fordeler den som lettere oppgave (`withReferentTask`, §6.4).
   status({ id: S.referent, name: 'Referent', group: G.present, present: true, highlighted: true, icon: 'pencil', tone: 'violet', uniquePerDay: true }),
   status({ id: S.training, name: 'Opplæring', group: G.present, present: true, icon: 'bulb', tone: 'teal', dutyExemption: 'always', description: 'Gir vaktfritak: ingen forventede vakter disse dagene.' }),
   status({ id: S.homeOffice, name: 'Hjemmekontor', group: G.elsewhere, present: false, icon: 'house', tone: 'slate' }),
@@ -118,12 +118,13 @@ export interface DutyChoice {
 export const DUTY_QUESTION = 'Kan du ha vakt denne dagen?';
 
 /**
- * Vaktene svarene på vaktvalget kan gjelde: alle bemannede statuser og alle
- * vakter et av svarene godtar, i rekkefølgen statusene har i regelsettet. Et
- * svar som godtar en vakt uten bemanningsbehov nå, beholder dermed merket sitt.
+ * Vaktene svarene på vaktvalget kan gjelde: alle bemannede vakter (ikke de
+ * lettere oppgavene, docs/personal.md §6.4) og alle vakter et av svarene
+ * godtar, i rekkefølgen statusene har i regelsettet. Et svar som godtar en
+ * vakt uten bemanningsbehov nå, beholder dermed merket sitt.
  */
 function choiceDuties(rules: Pick<RuleSet, 'statuses' | 'staffing'>, members: readonly StatusDefinition[]): string[] {
-  const ids = new Set([...rules.staffing.map((r) => r.statusId), ...members.flatMap((s) => s.acceptsDuties ?? [])]);
+  const ids = new Set([...rules.staffing.filter((r) => staffingKind(r) === 'duty').map((r) => r.statusId), ...members.flatMap((s) => s.acceptsDuties ?? [])]);
   return rules.statuses.filter((s) => ids.delete(s.id)).map((s) => s.id).concat([...ids]);
 }
 
@@ -187,6 +188,35 @@ export const DEFAULT_STAFFING: StaffingRequirement[] = [
   { statusId: S.duty1, perWeekday: [1, 1, 1, 1, 1, 0, 0], onHolidays: false, ...DEFAULT_ALLOCATION_WEIGHTS[S.duty1] },
   { statusId: S.duty2, perWeekday: [1, 1, 1, 1, 1, 0, 0], onHolidays: false, ...DEFAULT_ALLOCATION_WEIGHTS[S.duty2] },
 ];
+
+/** Fordelingsmåten til et bemanningsbehov: `duty` når den ikke er oppgitt (docs/personal.md §6.4). */
+export const staffingKind = (req: Pick<StaffingRequirement, 'kind'> | undefined): StaffingKind => (req?.kind === 'task' ? 'task' : 'duty');
+
+/** Statusene i regelsettet som har bemanningsbehov og fordeles som lettere oppgaver (`kind: 'task'`). */
+export function taskStatusIds(rules: Pick<RuleSet, 'staffing'>): Set<string> {
+  return new Set(rules.staffing.filter((r) => staffingKind(r) === 'task').map((r) => r.statusId));
+}
+
+/**
+ * Referent som lettere oppgave (Peder 17.12.2026, docs/personal.md §6.4): én
+ * hver torsdag som er ordinær arbeidsdag, ikke på helligdager. Konfigurasjon
+ * for OUS Klinisk farmakologi (og Sandkasse), ikke en del av standardoppsettet.
+ */
+export const REFERENT_TASK: StaffingRequirement = { statusId: S.referent, perWeekday: [0, 0, 0, 1, 0, 0, 0], onHolidays: false, kind: 'task' };
+
+/**
+ * Regelsettet med referentordningen (§6.4), slik migrasjonen gir det OUS
+ * Klinisk farmakologi: Referent krever kvalifikasjon og har bemanningsbehovet
+ * `REFERENT_TASK`. Uten statusen Referent er regelsettet uendret.
+ */
+export function withReferentTask<T extends Pick<RuleSet, 'statuses' | 'staffing'>>(rules: T): T {
+  if (!rules.statuses.some((s) => s.id === S.referent)) return rules;
+  return {
+    ...rules,
+    statuses: rules.statuses.map((s) => (s.id === S.referent ? { ...s, requiresQualification: true } : s)),
+    staffing: [...rules.staffing.filter((r) => r.statusId !== S.referent), structuredClone(REFERENT_TASK)],
+  };
+}
 
 /**
  * Standardvekter for de myke målene i fordelingen. Utgangspunkt, ikke

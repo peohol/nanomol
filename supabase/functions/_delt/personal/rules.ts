@@ -1,4 +1,4 @@
-import { acceptsDuty, workCalendarOf } from './catalog.ts';
+import { acceptsDuty, staffingKind, taskStatusIds, workCalendarOf } from './catalog.ts';
 import { brodager } from './forlop.ts';
 import { MERKNADSKILLE } from './perioder.ts';
 import { addDays, formatRange, holidayName, isValidRange, todayIn, weekdayIndex } from './dates.ts';
@@ -428,13 +428,15 @@ export function presenceOf(state: PlannerState, personId: string, date: IsoDate,
  * Bare en medarbeider uten status er ledig: alle statuser, også de som regnes
  * som til stede, gjør personen opptatt (docs/personal.md §7.2). Unntaket er
  * vaktvalget (#878, §6.3): en status som godtar vakten (`acceptsDuties`, som
- * Møte med svaret «Ja»), gjør ikke personen opptatt for den. Gir bruddene,
- * tom liste = ledig.
+ * Møte med svaret «Ja»), gjør ikke personen opptatt for den. Det gjelder bare
+ * vaktene: en lettere oppgave (Referent, §6.4) krever alltid at personen er
+ * uten status. Gir bruddene, tom liste = ledig.
  */
 export function freeForNew(state: PlannerState, draft: EntryDraft, today: IsoDate = todayIn(state.unit.timeZone)): Violation[] {
   const plan = planSet(state, draft, today);
   const v = [...plan.violations];
-  if (plan.replaces && !acceptsDuty(statusIndex(rulesForDate(state, draft.date, today)).get(plan.replaces.statusId), draft.statusId)) {
+  const godtar = !taskStatusIds(state.rules).has(draft.statusId) && acceptsDuty(statusIndex(rulesForDate(state, draft.date, today)).get(plan.replaces?.statusId ?? ''), draft.statusId);
+  if (plan.replaces && !godtar) {
     const def = statusIndex(rulesForDate(state, draft.date, today)).get(plan.replaces.statusId);
     v.push({ code: 'occupied', message: `Har ${def?.name.toLowerCase() ?? 'en annen status'} samme dag.`, entryId: plan.replaces.id });
   }
@@ -445,11 +447,12 @@ export function freeForNew(state: PlannerState, draft: EntryDraft, today: IsoDat
 /**
  * Erstatter vakten `dutyId` registreringen med merknaden om den (#878)? Ja
  * når registreringens status har vaktvalg (som Møte, uansett svar) og
- * `dutyId` har bemanningsbehov. Svaret avgjør bare hva den automatiske
- * fordelingen kan gjøre (`freeForNew`); planleggerne kan sette vakten selv.
+ * `dutyId` er en vakt med bemanningsbehov, ikke en lettere oppgave (§6.4).
+ * Svaret avgjør bare hva den automatiske fordelingen kan gjøre
+ * (`freeForNew`); planleggerne kan sette vakten selv.
  */
 export function displacedByDuty(state: PlannerState, entry: CalendarEntry, dutyId: string, today: IsoDate = todayIn(state.unit.timeZone)): boolean {
-  return hasDutyChoice(state, entry, today) && rulesForDate(state, entry.date, today).staffing.some((r) => r.statusId === dutyId);
+  return hasDutyChoice(state, entry, today) && rulesForDate(state, entry.date, today).staffing.some((r) => r.statusId === dutyId && staffingKind(r) === 'duty');
 }
 
 /** Har registreringens status vaktvalg (som Møte, uansett svar), etter regelsettet som gjelder dagen? */

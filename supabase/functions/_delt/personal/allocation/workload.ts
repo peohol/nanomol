@@ -1,9 +1,10 @@
 import { diffDays, isIsoDate, todayIn } from '../dates.ts';
 import { DomainError } from '../commands.ts';
 import { dutyScheduleOf, dutyShareTimeline, type DutyShareSegment } from '../dutyShare.ts';
-import type { IsoDate, PlannerState } from '../types.ts';
+import { staffingKind } from '../catalog.ts';
+import type { IsoDate, PlannerState, StaffingKind } from '../types.ts';
 import { dayNumber, expectedIn, shareTable, type Window } from './expected.ts';
-import { allocatedTypes } from './model.ts';
+import { allocatedTypes, withoutTasks } from './model.ts';
 import { rulesInPeriod } from '../rules.ts';
 
 /**
@@ -19,6 +20,10 @@ import { rulesInPeriod } from '../rules.ts';
  * Med et forslag regnes det samme for kalenderen slik den blir om forslaget
  * godtas, over nøyaktig det samme tidsrommet. Hver vakt telles én gang: en
  * vakt som flyttes til en annen, telles bare hos den som har den etterpå.
+ *
+ * De lettere oppgavene (`kind: 'task'`, som Referent, docs/personal.md §6.4)
+ * regnes for seg, med sin egen forventning, og summeres aldri inn i
+ * vakttallene.
  */
 
 /** Lengste tidsrom oversikten regner over. */
@@ -57,10 +62,17 @@ export interface WorkloadRow {
   change?: { added: number; removed: number };
   /** Med forslag: samlet etter at forslaget eventuelt godtas. */
   after?: WorkloadStat;
+  /**
+   * Bare for de lettere oppgavene: datoen for den siste i tidsrommet, i
+   * planen etter forslaget når et forslag er med, eller null.
+   */
+  last?: IsoDate | null;
 }
 
 export interface WorkloadType {
   statusId: string;
+  /** Vakt eller lettere oppgave (§6.4); de vises i hver sin del. */
+  kind: StaffingKind;
   rows: WorkloadRow[];
 }
 
@@ -105,17 +117,20 @@ export function checkWorkloadPeriod(from: IsoDate, to: IsoDate): string | null {
 /**
  * Vakttypene i oversikten: de som har bemanningsbehov i et av regelsettene
  * som gjaldt i tidsrommet, så tidligere vakter ikke forsvinner fra
- * oversikten når et behov senere fjernes.
+ * oversikten når et behov senere fjernes. Fordelingsmåten er den i det
+ * siste av dem.
  */
-export function workloadTypes(state: PlannerState, from: IsoDate, to: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): string[] {
-  const ids = rulesInPeriod(state, from, to, today).flatMap((rules) => allocatedTypes({ ...state, rules }).map((r) => r.statusId));
-  return [...new Set(ids)];
+export function workloadTypes(state: PlannerState, from: IsoDate, to: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): { statusId: string; kind: StaffingKind }[] {
+  const kinds = new Map<string, StaffingKind>();
+  for (const rules of rulesInPeriod(state, from, to, today)) for (const r of allocatedTypes({ ...state, rules })) kinds.set(r.statusId, staffingKind(r));
+  return [...kinds].map(([statusId, kind]) => ({ statusId, kind }));
 }
 
 export function workload(state: PlannerState, from: IsoDate, to: IsoDate, today: IsoDate = todayIn(state.unit.timeZone), { proposal, exemptionDetails = true }: WorkloadOptions = {}): Workload {
   const error = checkWorkloadPeriod(from, to);
   if (error) throw new DomainError(error);
-  const types = workloadTypes(state, from, to, today);
+  const typeKinds = workloadTypes(state, from, to, today);
+  const types = typeKinds.map((x) => x.statusId);
   const people = state.people;
   const personIndex = new Map(people.map((p, i) => [p.id, i]));
   const window: Window = { start: dayNumber(from), end: dayNumber(to) };
@@ -154,8 +169,27 @@ export function workload(state: PlannerState, from: IsoDate, to: IsoDate, today:
     const k = dayNumber(date) - window.start;
     return Math.max(before.perDay[t]![k]!, after?.perDay[t]![k]! ?? 0);
   };
-  const table = shareTable(state, people, types, window, today, demandOf);
-  const tableAfter = proposal ? shareTable(proposal.state, people, types, window, today, demandOf) : undefined;
+  // Én tabell per fordelingsmåte (§6.4): en vakt gjør opptatt for en lettere oppgave, men de lettere
+  // oppgavene inngår ikke i noe som regnes for vaktene, heller ikke tilgjengeligheten.
+  const taskIds = new Set(typeKinds.filter((x) => x.kind === 'task').map((x) => x.statusId));
+  const tablesFor = (s: PlannerState) => {
+    const byType = new Map<string, { table: ReturnType<typeof shareTable>; t: number }>();
+    for (const kind of ['duty', 'task'] as const) {
+      const ids = typeKinds.filter((x) => x.kind === kind).map((x) => x.statusId);
+      if (!ids.length) continue;
+      const base = kind === 'duty' ? withoutTasks(s, from, to, today) : s;
+      const table = shareTable(base, people, ids, window, today, demandOf, kind === 'task' ? taskIds : undefined);
+      ids.forEach((id, t) => byType.set(id, { table, t }));
+    }
+    return byType;
+  };
+  const tables = tablesFor(state);
+  const tablesAfter = proposal ? tablesFor(proposal.state) : undefined;
+  const lastPer = (s: PlannerState, statusId: string) => {
+    const out = new Map<string, IsoDate>();
+    for (const e of s.entries) if (e.statusId === statusId && e.date >= from && e.date <= to && !(e.date <= (out.get(e.personId) ?? ''))) out.set(e.personId, e.date);
+    return out;
+  };
 
   const exp = (values: number[] | undefined, i: number) => (exemptionDetails ? values![i]! : null);
   return {
@@ -163,22 +197,26 @@ export function workload(state: PlannerState, from: IsoDate, to: IsoDate, today:
     to,
     exemptionDetails,
     ...(plan ? { plan } : {}),
-    types: types.map((statusId, t) => {
-      const expBefore = expectedIn(table, t, window, before.perDay[t]!);
-      const expAfter = after ? expectedIn(tableAfter!, t, window, after.perDay[t]!) : undefined;
+    types: typeKinds.map(({ statusId, kind }, t) => {
+      const { table, t: k } = tables.get(statusId)!;
+      const expBefore = expectedIn(table, k, window, before.perDay[t]!);
+      const expAfter = after ? expectedIn(tablesAfter!.get(statusId)!.table, k, window, after.perDay[t]!) : undefined;
+      const task = kind === 'task';
+      const last = task ? lastPer(proposal?.state ?? state, statusId) : undefined;
       const rows: WorkloadRow[] = people.map((p, i) => ({
         personId: p.id,
         name: p.name,
         share: shareSummary(state, p.id, from, to),
-        availability: availabilityOf(table, i, t),
+        availability: availabilityOf(table, i, k),
         before: { count: before.perPerson[t]![i]!, expected: exp(expBefore, i) },
         ...(change ? { change: change[t]![i]! } : {}),
         ...(after ? { after: { count: after.perPerson[t]![i]!, expected: exp(expAfter, i) } } : {}),
+        ...(last ? { last: last.get(p.id) ?? null } : {}),
       }));
-      // Med: alle med vakter, og alle som kunne hatt vakten en dag med vakter og har vaktandel over 0 %.
-      // Utvalget avhenger ikke av vaktfritak, så det avslører ikke et skjult fritak.
-      const relevant = (r: WorkloadRow) => r.before.count > 0 || (r.after?.count ?? 0) > 0 || (r.availability.days > 0 && r.share.max > 0);
-      return { statusId, rows: rows.filter(relevant) };
+      // Med: alle med vakter, og alle som kunne hatt vakten en dag med vakter og har vaktandel over 0 %
+      // (for de lettere oppgavene uansett vaktandel). Utvalget avhenger ikke av vaktfritak, så det avslører ikke et skjult fritak.
+      const relevant = (r: WorkloadRow) => r.before.count > 0 || (r.after?.count ?? 0) > 0 || (r.availability.days > 0 && (task || r.share.max > 0));
+      return { statusId, kind, rows: rows.filter(relevant) };
     }),
   };
 }

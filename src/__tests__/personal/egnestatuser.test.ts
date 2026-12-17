@@ -10,15 +10,15 @@
  * godkjenning, er medlemmene medarbeiderne: kollegaR er sin egen medarbeider.
  * Bare syntetiske kontoer og medarbeidere.
  */
-import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays } from '@delt/personal/dates'
-import { OWN_BLOCK, ownChangeBlocker } from '@delt/personal/own'
-import type { CalendarEntry } from '@delt/personal/types'
+import { STATUS_IDS as S_ID, withReferentTask } from '@delt/personal/catalog'
+import { addDays, weekdayIndex } from '@delt/personal/dates'
+import { OWN_BLOCK, ownChangeBlocker, ownTaskBlock } from '@delt/personal/own'
+import type { CalendarEntry, RuleSet } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { gjorTilSystemarkitekt, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import { opprettBruker } from '../hjelp/testdatabase'
 import { dagfordeler } from './arbeidsdager'
-import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, syntetiskFagmiljo, tilstand, type Oppforing, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, nyOppsettversjon, syntetiskFagmiljo, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let R: string
@@ -222,50 +222,73 @@ describe('egne statuser for kollegaen (A-NY-17, B16, K-TIL-6)', () => {
   })
 })
 
-describe('pariteten med own.ts (K-TIL-6)', () => {
-  it('gir den samme sperren som ownChangeBlocker for hver celle, status og dag kollegaen prøver', async () => {
-    const alma = id('Alma Berg')
-    const dager = [addDays(iDag, -3), addDays(iDag, -1), iDag, addDays(iDag, 1), vaktdag, laastdag, fritaksdag, arbeidsdag(26)]
-    const fra = dager.reduce((a, b) => (a < b ? a : b))
-    const til = dager.reduce((a, b) => (a > b ? a : b))
-    // Kollegaens egen visning: uten fritaket, som klienten har den.
-    const for_ = tilstand(await grunnlag(p, 'vanligB'), (await kalender(p, 'vanligB', fra, til)).oppforinger)
-    const lest = new Map((await kalender(p, 'vanligB', fra, til)).oppforinger.map((o) => [`${o.medarbeider}|${o.dato}`, o]))
-    const statuser = [null, S_ID.vacation, S_ID.away, S_ID.homeOffice, S_ID.referent, S_ID.training, S_ID.duty1, S_ID.duty2, 'samme']
-    let prøvd = 0
-    for (const navn of ['Alma Berg', 'Maja Holte']) {
-      for (const dato of dager) {
-        const x = lest.get(`${id(navn)}|${dato}`)
-        for (const valg of statuser) {
-          if (valg === 'samme' && !x) continue
-          const status = valg === 'samme' ? x!.status : valg
-          const merknad = valg === 'samme' ? 'Endret merknad' : undefined
-          const gammel = for_.entries.find((e) => e.personId === id(navn) && e.date === dato)
-          // Endringen er hele cellen: uten merknad og tid er de tomme etterpå. Samme status er samme registrering.
-          const ny: CalendarEntry | undefined =
-            status === null
-              ? undefined
-              : status === gammel?.statusId
-                ? { ...utenInnhold(gammel), ...(merknad ? { note: merknad } : {}) }
-                : { id: 'ny', personId: id(navn), date: dato, statusId: status, ruleVersion: 1 }
-          const etter = { ...for_, entries: [...for_.entries.filter((e) => e !== gammel), ...(ny ? [ny] : [])] }
-          const forventet = ownChangeBlocker(for_, etter, alma, iDag)
-          const r = await p.prov('vanligB', ENDRE, [
-            p.S,
-            JSON.stringify([{ medarbeider: id(navn), dato, revisjon: x?.revisjon ?? null, status, ...(merknad ? { merknad } : {}) }]),
-          ])
-          const fikk = 'feil' in r ? `${r.feil.code} ${r.feil.message}` : 'lagret'
-          const hva = `${navn} ${dato} ${valg}`
-          if (forventet) expect(fikk, hva).toBe(avvist(forventet))
-          // Sperren slipper endringen gjennom; kalenderreglene kan fortsatt avvise den (22023).
-          else expect(fikk, hva).toMatch(/^(lagret|22023 )/)
-          prøvd++
-        }
+/** Hver celle, status og dag kollegaen prøver, gir den samme sperren i databasen som `ownChangeBlocker`. */
+async function prøvParitet(ekstra: string[] = []) {
+  const alma = id('Alma Berg')
+  const dager = [addDays(iDag, -3), addDays(iDag, -1), iDag, addDays(iDag, 1), vaktdag, laastdag, fritaksdag, arbeidsdag(26), ...ekstra]
+  const fra = dager.reduce((a, b) => (a < b ? a : b))
+  const til = dager.reduce((a, b) => (a > b ? a : b))
+  // Kollegaens egen visning: uten fritaket, som klienten har den.
+  const for_ = tilstand(await grunnlag(p, 'vanligB'), (await kalender(p, 'vanligB', fra, til)).oppforinger)
+  const lest = new Map((await kalender(p, 'vanligB', fra, til)).oppforinger.map((o) => [`${o.medarbeider}|${o.dato}`, o]))
+  const statuser = [null, S_ID.vacation, S_ID.away, S_ID.homeOffice, S_ID.referent, S_ID.training, S_ID.duty1, S_ID.duty2, 'samme']
+  let prøvd = 0
+  for (const navn of ['Alma Berg', 'Maja Holte']) {
+    for (const dato of dager) {
+      const x = lest.get(`${id(navn)}|${dato}`)
+      for (const valg of statuser) {
+        if (valg === 'samme' && !x) continue
+        const status = valg === 'samme' ? x!.status : valg
+        const merknad = valg === 'samme' ? 'Endret merknad' : undefined
+        const gammel = for_.entries.find((e) => e.personId === id(navn) && e.date === dato)
+        // Endringen er hele cellen: uten merknad og tid er de tomme etterpå. Samme status er samme registrering.
+        const ny: CalendarEntry | undefined =
+          status === null
+            ? undefined
+            : status === gammel?.statusId
+              ? { ...utenInnhold(gammel), ...(merknad ? { note: merknad } : {}) }
+              : { id: 'ny', personId: id(navn), date: dato, statusId: status, ruleVersion: 1 }
+        const etter = { ...for_, entries: [...for_.entries.filter((e) => e !== gammel), ...(ny ? [ny] : [])] }
+        const forventet = ownChangeBlocker(for_, etter, alma, iDag)
+        const r = await p.prov('vanligB', ENDRE, [
+          p.S,
+          JSON.stringify([{ medarbeider: id(navn), dato, revisjon: x?.revisjon ?? null, status, ...(merknad ? { merknad } : {}) }]),
+        ])
+        const fikk = 'feil' in r ? `${r.feil.code} ${r.feil.message}` : 'lagret'
+        const hva = `${navn} ${dato} ${valg}`
+        if (forventet) expect(fikk, hva).toBe(avvist(forventet))
+        // Sperren slipper endringen gjennom; kalenderreglene kan fortsatt avvise den (22023).
+        else expect(fikk, hva).toMatch(/^(lagret|22023 )/)
+        prøvd++
       }
     }
-    expect(prøvd).toBeGreaterThan(100)
-    // Sandkasse ble ikke endret av prøvene.
-    expect((await kalender(p, 'vanligB', fra, til)).oppforinger).toEqual([...lest.values()])
+  }
+  expect(prøvd).toBeGreaterThan(100)
+  // Sandkasse ble ikke endret av prøvene.
+  expect((await kalender(p, 'vanligB', fra, til)).oppforinger).toEqual([...lest.values()])
+}
+
+describe('pariteten med own.ts (K-TIL-6)', () => {
+  it('gir den samme sperren som ownChangeBlocker for hver celle, status og dag kollegaen prøver', () => prøvParitet())
+})
+
+// Oppsettet i Sandkasse får referentordningen (#1026) og beholder den. Før prøvene som flytter «i dag» i fagmiljøet.
+describe('Referent som lettere oppgave (A-REF-11)', () => {
+  it('sperren nevner statusen i stedet for «vakt», likt i databasen og i own.ts', async () => {
+    await nyOppsettversjon(p, (r) => withReferentTask(r as unknown as RuleSet) as unknown as Record<string, unknown>)
+    await p.somServer((tx) =>
+      tx.query(`insert into personal.kvalifikasjoner (medarbeider_id, status_id, fra) values ($1, 'referent', personal.i_dag($2))`, [id('Alma Berg'), p.S]),
+    )
+    let n = 29
+    let referentdag = arbeidsdag(n)
+    while (weekdayIndex(referentdag) !== 3) referentdag = arbeidsdag(++n)
+    expect(await planlegg('Alma Berg', referentdag, S_ID.referent)).toBeTruthy()
+    const for_ = tilstand(await grunnlag(p, 'vanligB'), (await kalender(p, 'vanligB', referentdag, referentdag)).oppforinger)
+    const blokker = ownChangeBlocker(for_, { ...for_, entries: [] }, id('Alma Berg'), iDag)
+    expect(blokker).toBe(ownTaskBlock.duty('Referent'))
+    expect(blokker).toBe('Du er satt opp som referent denne dagen. Endringer går via vaktplanansvarlig.')
+    expect(await svar('vanligB', [await endring(id('Alma Berg'), arbeidsdag(28), S_ID.referent)])).toBe(avvist('Referent fordeles av vaktplanansvarlig.'))
+    await prøvParitet([referentdag])
   })
 })
 

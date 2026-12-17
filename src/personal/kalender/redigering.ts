@@ -200,10 +200,14 @@ export interface Overtakelse {
   avbryt: () => void
 }
 
-/** Hvorfor statusen aldri kan velges av den innloggede, uansett dag (utgått, eller en vakt for en kollega). */
-export function rollehindring(s: Pick<StatusDefinition, 'id' | 'active'>, rett: Pick<Rett, 'planlegger' | 'vakttyper'>): string | null {
+/**
+ * Hvorfor statusen aldri kan velges av den innloggede, uansett dag (utgått,
+ * eller en vakt eller oppgave som fordeles, for en kollega). Navnet står i
+ * teksten, så den også stemmer for en lettere oppgave som Referent.
+ */
+export function rollehindring(s: Pick<StatusDefinition, 'id' | 'active' | 'name'>, rett: Pick<Rett, 'planlegger' | 'vakttyper'>): string | null {
   if (!s.active) return 'Statusen er utgått.'
-  return !rett.planlegger && rett.vakttyper.has(s.id) ? 'Vakter fordeles av vaktplanansvarlig.' : null
+  return !rett.planlegger && rett.vakttyper.has(s.id) ? `${s.name} fordeles av vaktplanansvarlig.` : null
 }
 
 export function useStatusredigering(personId: string, dag: IsoDate) {

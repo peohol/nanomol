@@ -5,7 +5,7 @@ import { displacedByDuty, displacedNote, entryAt, personById, rulesForDate, stat
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '../types.ts';
 import { type Breakdown } from './cost.ts';
 import { windowLength } from './expected.ts';
-import { allocationBlockers, buildProblem, HISTORY_WINDOW, inputRange, isProtectedPublished, PERIOD_WINDOW, type AllocationRequest, type Problem } from './model.ts';
+import { allocatedTypes, allocationBlockers, buildProblem, HISTORY_WINDOW, inputRange, isOpen, isProtectedPublished, PERIOD_WINDOW, type AllocationRequest, type Problem } from './model.ts';
 import { solutionFor, solve, type Delta, type Solution } from './search.ts';
 
 /**
@@ -109,8 +109,11 @@ export interface Proposal {
   /** Om søket endte i et lokalt optimum, og teksten om det. Avhenger av kostnaden, og dermed av vaktfritak. */
   localOptimum: boolean;
   searchNote: string;
+  /** Vaktene (trinn 1). */
   problem: Problem;
   solution: Solution;
+  /** De lettere oppgavene (trinn 2, §6.4), eller null når fagmiljøet ikke har noen. */
+  tasks: Pick<Proposal, 'problem' | 'solution'> | null;
 }
 
 /**
@@ -144,7 +147,7 @@ function newEntry(state: PlannerState, personId: string, date: IsoDate, statusId
  * regelmotoren mot resultatet. Brukes både når forslaget lages og når det
  * godtas, så det som lagres alltid er kontrollert mot gjeldende kalender.
  */
-function applyChanges(state: PlannerState, request: AllocationRequest, changes: ProposalChange[], today: IsoDate): PlannerState {
+function applyChanges(state: PlannerState, request: AllocationRequest, changes: readonly Pick<ProposalChange, 'date' | 'before' | 'after' | 'displaces'>[], today: IsoDate): PlannerState {
   if (changes.some((c) => isProtectedPublished(state, c.date, request))) throw new DomainError(PUBLISHED_WITHOUT_PERMISSION);
   const removed = new Set(changes.flatMap((c) => [c.before?.id, c.displaces?.id].filter((id): id is string => !!id)));
   const added = changes.flatMap((c) => (c.after ? [c.after] : []));
@@ -283,7 +286,8 @@ export function assessSlots(
   today: IsoDate = todayIn(state.unit.timeZone),
   { detailed = true }: { detailed?: boolean } = {},
 ): DayAssessment {
-  const problem = buildProblem(state, request, today);
+  const kind = allocatedTypes(state, 'task').some((r) => r.statusId === statusId) ? 'task' : 'duty';
+  const problem = buildProblem(state, request, today, kind);
   const solution = solutionFor(problem);
   const type = problem.types.indexOf(statusId);
   const daySlots = problem.slots.filter((s) => s.date === date && s.type === type);
@@ -321,28 +325,48 @@ function uncoveredReasons(p: Pick<Proposal, 'problem' | 'solution'>, slotIndex: 
   return [...groups].map(([reason, names]) => `${reason}: ${names.length === p.problem.people.length && names.length > 1 ? 'alle medarbeidere' : names.join(', ')}.`);
 }
 
-export function proposeAllocation(state: PlannerState, role: Role, request: AllocationRequest, today: IsoDate = todayIn(state.unit.timeZone)): Proposal {
-  assertCan(role, 'editCalendar');
-  const pr = buildProblem(state, request, today);
-  const { solution: sol, localOptimum, cutDays } = solve(pr);
-  const statuses = statusIndex(state.rules);
-  const statusName = (id: string) => statuses.get(id)?.name ?? id;
+/**
+ * Ett trinn i fordelingen (docs/personal.md §6.4): vaktene, eller de lettere
+ * oppgavene, som fordeles blant dem som er ledige etter vaktene.
+ */
+interface Stage {
+  problem: Problem;
+  solution: Solution;
+  localOptimum: boolean;
+  cutDays: number;
+}
 
-  // Endringer: ugyldige tildelinger som fjernes, og plasser som får ny person.
+function solveStage(problem: Problem): Stage {
+  const { solution, localOptimum, cutDays } = solve(problem);
+  return { problem, solution, localOptimum, cutDays };
+}
+
+type DraftChange = Omit<ProposalChange, 'published'>;
+
+interface StagePlan {
+  changes: DraftChange[];
+  uncovered: UncoveredSlot[];
+}
+
+/** Endringene i ett trinn, mot trinnets kalender (`problem.base`): ugyldige tildelinger som fjernes, og plasser som får ny person. */
+function stageChanges(stage: Stage): StagePlan {
+  const { problem: pr, solution: sol } = stage;
+  const { base: state, today } = pr;
+  const noun = pr.kind === 'task' ? 'oppgaven' : 'vakten';
   const invalidLeft = [...pr.invalid];
-  const draft: Omit<ProposalChange, 'published'>[] = [];
+  const changes: DraftChange[] = [];
   const uncovered: UncoveredSlot[] = [];
   for (const slot of pr.slots) {
     const statusId = pr.types[slot.type]!;
     const p = sol.person[slot.index]!;
     const inc = slot.incumbent;
-    if (p < 0) uncovered.push({ date: slot.date, statusId, reasons: uncoveredReasons({ problem: pr, solution: sol }, slot.index) });
+    if (p < 0) uncovered.push({ date: slot.date, statusId, reasons: uncoveredReasons(stage, slot.index) });
     if (!sol.isChange(slot.index, p)) continue;
     const added = p >= 0 ? newEntry(state, pr.people[p]!.id, slot.date, statusId, today) : undefined;
     const after = added?.after;
     const displaces = added?.displaces ? { displaces: added.displaces } : {};
     if (inc) {
-      draft.push(
+      changes.push(
         after
           ? { kind: 'replace', date: slot.date, statusId, before: inc, after, ...displaces, slot: slot.index, reason: `${name(state, after.personId)} i stedet for ${name(state, inc.personId)}.` }
           : { kind: 'remove', date: slot.date, statusId, before: inc, slot: slot.index, reason: 'Fjernet.' },
@@ -352,29 +376,136 @@ export function proposeAllocation(state: PlannerState, role: Role, request: Allo
     const k = invalidLeft.findIndex((x) => x.entry.date === slot.date && x.entry.statusId === statusId);
     const replaced = k >= 0 ? invalidLeft.splice(k, 1)[0] : undefined;
     if (replaced) {
-      draft.push({ kind: 'replace', date: slot.date, statusId, before: replaced.entry, ...(after ? { after, ...displaces } : {}), slot: slot.index, reason: `${name(state, replaced.entry.personId)} kan ikke ha vakten: ${replaced.problems[0]!.message}` });
+      changes.push({ kind: 'replace', date: slot.date, statusId, before: replaced.entry, ...(after ? { after, ...displaces } : {}), slot: slot.index, reason: `${name(state, replaced.entry.personId)} kan ikke ha ${noun}: ${replaced.problems[0]!.message}` });
     } else if (after) {
-      draft.push({ kind: 'add', date: slot.date, statusId, after, ...displaces, slot: slot.index, reason: 'Ledig plass fylt.' });
+      changes.push({ kind: 'add', date: slot.date, statusId, after, ...displaces, slot: slot.index, reason: 'Ledig plass fylt.' });
     }
   }
   for (const x of invalidLeft) {
-    draft.push({ kind: 'remove', date: x.entry.date, statusId: x.entry.statusId, before: x.entry, reason: `${name(state, x.entry.personId)} kan ikke ha vakten: ${x.problems[0]!.message}` });
+    changes.push({ kind: 'remove', date: x.entry.date, statusId: x.entry.statusId, before: x.entry, reason: `${name(state, x.entry.personId)} kan ikke ha ${noun}: ${x.problems[0]!.message}` });
   }
-  const isPublished = (date: IsoDate) => !!state.publishedThrough && date <= state.publishedThrough;
-  const changes: ProposalChange[] = draft
-    .map((c) => ({ ...c, published: isPublished(c.date) }))
-    .sort((a, b) => a.date.localeCompare(b.date) || pr.types.indexOf(a.statusId) - pr.types.indexOf(b.statusId));
+  return { changes, uncovered };
+}
 
-  // Fordeling per person og vakttype.
-  const fairness: FairnessRow[] = [];
+const withoutEntries = (state: PlannerState, entries: readonly CalendarEntry[]): PlannerState => {
+  if (!entries.length) return state;
+  const ids = new Set(entries.map((e) => e.id));
+  return { ...state, entries: state.entries.filter((e) => !ids.has(e.id)) };
+};
+
+/**
+ * Trinn 1: vaktene, med dagens algoritme. De åpne lettere oppgavene i
+ * perioden (`released`) tas ut før vaktene fordeles:
+ *
+ * - i `new` alle, så vaktene fordeles som om oppgavene ikke sto der;
+ * - i `repair` bare på dager der en vakt ellers står udekket, og bare når det
+ *   gir bedre vaktdekning (vaktdekningen går foran, §6.4).
+ *
+ * De tas med igjen i trinn 2, der de beholdes når de fortsatt er gyldige.
+ */
+function planDuties(state: PlannerState, request: AllocationRequest, today: IsoDate): { duty: Stage; released: CalendarEntry[] } {
+  const taskIds = new Set(allocatedTypes(state, 'task').map((r) => r.statusId));
+  const start = request.from < today ? today : request.from;
+  const openTasks = taskIds.size ? state.entries.filter((e) => isOpen(state, e, request, start, taskIds)) : [];
+  const without = (released: CalendarEntry[]) => ({ duty: solveStage(buildProblem(withoutEntries(state, released), request, today)), released });
+  if (request.mode === 'new') return without(openTasks);
+  const first = without([]);
+  const { problem: pr, solution: sol } = first.duty;
+  const gapDates = new Set(pr.slots.filter((s) => !s.blocked && sol.person[s.index]! < 0).map((s) => s.date));
+  const release = openTasks.filter((e) => gapDates.has(e.date));
+  if (!release.length) return first;
+  const second = without(release);
+  return second.duty.solution.score().uncovered < sol.score().uncovered ? second : first;
+}
+
+/** En vakt som er gitt til en annen, så den som skulle hatt den, kan få en lettere oppgave. */
+interface Swap {
+  date: IsoDate;
+  dutyId: string;
+  taskId: string;
+  /** Den som blir ledig for oppgaven. */
+  freed: string;
+  /** Den som får vakten i stedet. */
+  replacement: string;
+}
+
+/**
+ * Den enkle omfordelingen (§6.4): står en lettere oppgave udekket, og en som
+ * har fått en vakt samme dag ellers kunne tatt den, gis vakten til en annen
+ * ledig og kvalifisert medarbeider. Bare når vaktdekningen ikke går ned, en
+ * vakt som sto fra før ikke byttes ut i `repair`, og vaktplanen blir høyst
+ * `historyFairness + periodFairness` dårligere. Endrer `duty.solution`.
+ */
+function freeForTasks(duty: Stage, task: Stage): Swap[] {
+  const { problem: dpr, solution: dsol } = duty;
+  const { problem: tpr, solution: tsol } = task;
+  const tolerance = dpr.settings.historyFairness + dpr.settings.periodFairness + 1e-9;
+  const swaps: Swap[] = [];
+  for (const ts of tpr.slots) {
+    if (ts.blocked || tsol.person[ts.index]! >= 0) continue;
+    const taskId = tpr.types[ts.type]!;
+    const othersThatDay = (state: PlannerState, personId: string) => state.entries.filter((e) => e.personId === personId && e.date === ts.date);
+    let best: { change: [number, number]; cost: number; swap: Swap } | null = null;
+    for (const ds of dpr.slotsByDay.get(ts.day) ?? []) {
+      const x = dsol.person[ds]!;
+      if (x < 0 || (dpr.request.mode === 'repair' && !dsol.isChange(ds, x))) continue;
+      const freed = dpr.people[x]!.id;
+      // Vakten er det eneste hen har den dagen, og uten den kan hen ta oppgaven.
+      if (othersThatDay(dpr.cleared, freed).length) continue;
+      const own = othersThatDay(tpr.cleared, freed);
+      if (allocationBlockers(withoutEntries(tpr.cleared, own), { personId: freed, date: ts.date, statusId: taskId }, tpr.today).length) continue;
+      for (const y of dpr.slots[ds]!.candidates) {
+        if (y === x || !dsol.feasible([[ds, y]])) continue;
+        const d = dsol.delta([[ds, y]]);
+        if (d.uncovered > 0 || d.cost > tolerance || (best && d.cost >= best.cost)) continue;
+        best = { change: [ds, y], cost: d.cost, swap: { date: ts.date, dutyId: dpr.types[dpr.slots[ds]!.type]!, taskId, freed, replacement: dpr.people[y]!.id } };
+      }
+    }
+    if (!best) continue;
+    dsol.apply([best.change]);
+    swaps.push(best.swap);
+  }
+  return swaps;
+}
+
+interface Plan {
+  duty: Stage;
+  task: Stage | null;
+  dutyPlan: StagePlan;
+  taskPlan: StagePlan | null;
+  swaps: Swap[];
+}
+
+/**
+ * Fordelingen i to trinn (§6.4): vaktene, så de lettere oppgavene blant dem
+ * som er ledige etter vaktene, med den enkle omfordelingen når en oppgave
+ * ellers står udekket. Oppgavene inngår ikke i noe av det som regnes for
+ * vaktene.
+ */
+function planAllocation(state: PlannerState, request: AllocationRequest, today: IsoDate): Plan {
+  const { duty, released } = planDuties(state, request, today);
+  let dutyPlan = stageChanges(duty);
+  if (!allocatedTypes(state, 'task').length) return { duty, task: null, dutyPlan, taskPlan: null, swaps: [] };
+  const taskStage = () => {
+    const afterDuties = applyChanges(duty.problem.base, request, dutyPlan.changes, today);
+    return solveStage(buildProblem({ ...afterDuties, entries: [...afterDuties.entries, ...released] }, request, today, 'task'));
+  };
+  let task = taskStage();
+  const swaps = freeForTasks(duty, task);
+  if (swaps.length) {
+    dutyPlan = stageChanges(duty);
+    task = taskStage();
+  }
+  return { duty, task, dutyPlan, taskPlan: stageChanges(task), swaps };
+}
+
+/** Fordeling per person og type i ett trinn. */
+function fairnessRows({ problem: pr, solution: sol }: Stage): FairnessRow[] {
+  const rows: FairnessRow[] = [];
   const hw = pr.windows[HISTORY_WINDOW]!;
   const period = pr.windows[PERIOD_WINDOW]!;
-  const shiftsOf = (i: number) => [
-    ...pr.fixed[i]!,
-    ...pr.slots.filter((s) => sol.person[s.index] === i).map((s) => ({ day: s.day, type: s.type })),
-  ];
   pr.people.forEach((person, i) => {
-    const shifts = shiftsOf(i);
+    const shifts = [...pr.fixed[i]!, ...pr.slots.filter((s) => sol.person[s.index] === i).map((s) => ({ day: s.day, type: s.type }))];
     pr.types.forEach((statusId, t) => {
       const inWin = (w: { start: number; end: number }) => shifts.filter((s) => s.type === t && s.day >= w.start && s.day <= w.end).length;
       const row: FairnessRow = {
@@ -388,15 +519,41 @@ export function proposeAllocation(state: PlannerState, role: Role, request: Allo
         historyDays: windowLength(hw),
         eligibleDays: pr.eligibleInPeriod[i]![t]!,
       };
-      if (row.count || row.target > 0.05 || row.historyCount) fairness.push(row);
+      if (row.count || row.target > 0.05 || row.historyCount) rows.push(row);
     });
   });
+  return rows;
+}
+
+/** «1 referentoppgave», «2 referentoppgaver»: de lettere oppgavene omtales etter navnet, med «oppgave» når det er flere typer. */
+function taskCount(pr: Problem, n: number): string {
+  const only = pr.types.length === 1 ? statusIndex(pr.base.rules).get(pr.types[0]!)?.name.toLowerCase() : undefined;
+  return `${n} ${only ?? ''}oppgave${n === 1 ? '' : 'r'}`;
+}
+
+export function proposeAllocation(state: PlannerState, role: Role, request: AllocationRequest, today: IsoDate = todayIn(state.unit.timeZone)): Proposal {
+  assertCan(role, 'editCalendar');
+  const plan = planAllocation(state, request, today);
+  const { duty, task } = plan;
+  const pr = duty.problem;
+  const stages = task ? [duty, task] : [duty];
+  const statuses = statusIndex(state.rules);
+  const statusName = (id: string) => statuses.get(id)?.name ?? id;
+  const typeOrder = stages.flatMap((s) => s.problem.types);
+  const byDateAndType = (a: { date: IsoDate; statusId: string }, b: { date: IsoDate; statusId: string }) => a.date.localeCompare(b.date) || typeOrder.indexOf(a.statusId) - typeOrder.indexOf(b.statusId);
+
+  const isPublished = (date: IsoDate) => !!state.publishedThrough && date <= state.publishedThrough;
+  const changes: ProposalChange[] = [...plan.dutyPlan.changes, ...(plan.taskPlan?.changes ?? [])].map((c) => ({ ...c, published: isPublished(c.date) })).sort(byDateAndType);
+  const uncovered = [...plan.dutyPlan.uncovered, ...(plan.taskPlan?.uncovered ?? [])].sort(byDateAndType);
+  const fairness = stages.flatMap(fairnessRows);
+  const cutDays = stages.reduce((n, s) => n + s.cutDays, 0);
 
   const notes: string[] = [];
   if (request.from < pr.start) notes.push(`Dager før i dag (${formatDateNo(pr.start)}) endres ikke.`);
+  const publishedGaps = stages.reduce((n, s) => n + s.problem.publishedGaps, 0);
   if (!request.allowPublished && state.publishedThrough && state.publishedThrough >= pr.start) {
     notes.push(
-      `Vaktplanen er publisert til og med ${formatDateNo(state.publishedThrough)}. Ingenting der er endret${pr.publishedGaps ? `, og ${pr.publishedGaps} ledige plasser der er ikke fylt. Tillat endringer i publisert vaktplan for å fylle dem` : ''}.`,
+      `Vaktplanen er publisert til og med ${formatDateNo(state.publishedThrough)}. Ingenting der er endret${publishedGaps ? `, og ${publishedGaps} ledige plasser der er ikke fylt. Tillat endringer i publisert vaktplan for å fylle dem` : ''}.`,
     );
   }
   const publishedChanges = changes.filter((c) => c.published).length;
@@ -405,28 +562,44 @@ export function proposeAllocation(state: PlannerState, role: Role, request: Allo
       `${publishedChanges} av endringene gjelder publisert vaktplan (til og med ${formatDateNo(state.publishedThrough!)}). De blir en del av den publiserte planen straks forslaget godtas. Resten er ikke publisert.`,
     );
   }
-  const locked = state.entries.filter((e) => e.locked && e.date >= pr.start && e.date <= request.to && pr.types.includes(e.statusId)).length;
-  if (locked) notes.push(`${locked} låste vakter er ikke endret.`);
-  if (pr.untouchedInvalid.length) {
-    notes.push(
-      `Disse vaktene bryter reglene, men er låste eller publiserte og er ikke endret: ${pr.untouchedInvalid.map((e) => `${statusName(e.statusId)} ${formatDateNo(e.date)} (${personRef(e.personId)})`).join(', ')}.`,
-    );
+  for (const { problem: sp } of stages) {
+    const locked = state.entries.filter((e) => e.locked && e.date >= sp.start && e.date <= request.to && sp.types.includes(e.statusId)).length;
+    if (locked) notes.push(sp.kind === 'task' ? `${taskCount(sp, locked)} er låst og ikke endret.` : `${locked} låste vakter er ikke endret.`);
+    if (sp.untouchedInvalid.length) {
+      notes.push(
+        `Disse ${sp.kind === 'task' ? 'oppgavene' : 'vaktene'} bryter reglene, men er låste eller publiserte og er ikke endret: ${sp.untouchedInvalid.map((e) => `${statusName(e.statusId)} ${formatDateNo(e.date)} (${personRef(e.personId)})`).join(', ')}.`,
+      );
+    }
   }
   // Årsaken per plass står i `uncovered` (svaret på forslaget); appen viser ingen vurdering per plass (#672).
   // At plassene ikke kan dekkes, sies bare når dekningen er bevist høyest mulig (ingen avkortede dager).
-  if (uncovered.length) {
-    const plasser = uncovered.length === 1 ? '1 plass' : `${uncovered.length} plasser`;
+  const dutyGaps = plan.dutyPlan.uncovered.length;
+  if (dutyGaps) {
+    const plasser = dutyGaps === 1 ? '1 plass' : `${dutyGaps} plasser`;
     notes.push(
-      cutDays
+      duty.cutDays
         ? `${plasser} er ikke dekket i dette forslaget.`
         : `${plasser} kan ikke dekkes uten å bryte et hardt krav, for eksempel tilgjengelighet eller kvalifikasjoner.`,
     );
+  }
+  const taskGaps = plan.taskPlan?.uncovered.length ?? 0;
+  if (task && taskGaps) {
+    const what = taskCount(task.problem, taskGaps);
+    notes.push(
+      task.cutDays
+        ? `${what} er ikke dekket i dette forslaget.`
+        : `${what} kan ikke dekkes: ingen kvalifisert medarbeider er ledig etter at vaktene er fordelt, uten å gjøre vaktplanen vesentlig dårligere.`,
+    );
+  }
+  for (const s of plan.swaps) {
+    notes.push(`For å dekke ${statusName(s.taskId).toLowerCase()} ${formatDateNo(s.date)} har ${personRef(s.replacement)} fått ${statusName(s.dutyId).toLowerCase()} i stedet for ${personRef(s.freed)}.`);
   }
   notes.push(
     cutDays
       ? `Dekningen er kontrollert dag for dag, men ${cutDays} ${cutDays === 1 ? 'dag' : 'dager'} hadde for mange kombinasjoner til å prøve alle. Der er dekningen den beste søket fant, ikke bevist høyest mulig.`
       : 'Dekningen er den høyest mulige, kontrollert dag for dag.',
   );
+  const localOptimum = stages.every((s) => s.localOptimum);
   const searchNote = localOptimum
     ? 'Fordelingen er et lokalt optimum: ingen enkelt flytting eller ombytting gir en bedre plan. Det er ikke bevist at ingen bedre plan finnes.'
     : 'Søket etter bedre fordeling stoppet etter største antall gjennomganger; planen kan forbedres.';
@@ -440,13 +613,14 @@ export function proposeAllocation(state: PlannerState, role: Role, request: Allo
     changes,
     uncovered,
     fairness,
-    score: sol.score(),
+    score: duty.solution.score(),
     notes: notes.map((n) => resolvePersonRefs(n, (id) => name(state, id))),
     noteTemplates: notes,
     localOptimum,
     searchNote,
     problem: pr,
-    solution: sol,
+    solution: duty.solution,
+    tasks: task ? { problem: task.problem, solution: task.solution } : null,
   };
 }
 
