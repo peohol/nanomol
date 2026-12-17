@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-17T00:39:53.589Z",
+  "oppdatert_kl": "2026-12-17T04:27:32.024Z",
   "malt_kl": "2026-12-16T20:27:52.808Z",
   "teller": 139,
   "stoffer": {
@@ -4650,7 +4650,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 71,
+        "poeng": 71.3,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-04.",
@@ -11559,48 +11559,6 @@
       },
       "besvart_commit": "3adce7d55166ac80fc44668e1ecb9dbccbdf8883",
       "sist_brukt_kl": "2026-12-15T03:51:49.464Z"
-    },
-    "kurateringsko/okt/20261215-030334": {
-      "ider": [
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "reserver-1",
-        "sha256": "fb8aac563c7f8a190c71d800d4a904958b23702c0da3ef12d786fb89a8ad076b",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "fb8aac563c7f8a190c71d800d4a904958b23702c0da3ef12d786fb89a8ad076b",
-          "handling": "reserver",
-          "utfall": "avvist",
-          "melding": "etosuksimid kan ikke reserveres nå: brivaracetam skal rettes eller fortsettes først.",
-          "behandlet_kl": "2026-12-15T03:04:21.316Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49451957555"
-        }
-      },
-      "besvart_commit": "4572b1588de050c1d8c0c49730f14c8c4d156311",
-      "sist_brukt_kl": "2026-12-15T03:04:21.316Z"
-    },
-    "kurateringsko/okt/20261215-030337": {
-      "ider": [
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "reserver-1",
-        "sha256": "2a6e97d2ac6daf3bab16348c564935896738d30d589c1bb7e30956caf02bc157",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "2a6e97d2ac6daf3bab16348c564935896738d30d589c1bb7e30956caf02bc157",
-          "handling": "reserver",
-          "utfall": "avvist",
-          "melding": "felbamat kan ikke reserveres nå: brivaracetam skal rettes eller fortsettes først.",
-          "behandlet_kl": "2026-12-15T03:04:21.316Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/49451957555"
-        }
-      },
-      "besvart_commit": "6fe64a6194fd74057e7c9ad0e9b7068bf75131f2",
-      "sist_brukt_kl": "2026-12-15T03:04:21.316Z"
     },
     "kurateringsko/okt/20261215-035127": {
       "ider": [
