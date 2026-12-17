@@ -9,6 +9,6 @@
   "omfang": "Minimalt omfang",
   "utenVarsel": true,
   "punkter": [
-    "Svarer Backblaze med en forbigående feil eller ikke i det hele tatt, prøver den nattlige kopien samme kall igjen opptil fire ganger med en kort pause, i stedet for å stoppe."
+    "Svarer Backblaze med en forbigående feil eller ikke i det hele tatt, sender den nattlige kopien samme kall opptil fire ganger i alt med en kort pause, i stedet for å stoppe."
   ]
 }

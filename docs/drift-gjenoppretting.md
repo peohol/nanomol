@@ -454,10 +454,12 @@ gratis. Kontoen har ikke betalingskort, så over grensen avvises kallene til
 grensen nullstilles kl. 00 UTC. Avviser lageret et kall, stopper jobben med
 det (`Kallgrense`), og den regner aldri en kopi den ikke fikk lest, som
 borte. Svarer lageret med en forbigående feil (500, 502, 503, 504) eller ikke
-i det hele tatt, prøver jobben samme kall igjen opptil fire ganger, med 2, 4
+i det hele tatt, sender jobben samme kall opptil fire ganger i alt, med 2, 4
 og 8 sekunders pause, eller så lenge lageret ber om (`Retry-After`, høyst
 30 s) (`GJENTAK` i `s3.ts`). Nattkopien 17.12.2026 stoppet på én slik
-500 InternalError. Hvert forsøk telles som et kall. Jobben teller
+500 InternalError. Hvert forsøk telles som et kall. Lagret lageret fila selv
+om det svarte med en feil, blir det to like versjoner; for en signatur gjelder
+den eldste, og den andre ryddes som andre filer ingen kopi viser til. Jobben teller
 sine egne kall etter klasse (`S3.kall`) og viser dem i oppsummeringen, og
 den blir rød når én kjøring alene har brukt 40 % av døgnets kall i B eller C
 (`KVOTER.kallDag`, `KVOTER.kallVarsel`), så nattkopien og tilsynet alltid
