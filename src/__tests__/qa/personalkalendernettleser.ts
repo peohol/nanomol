@@ -71,7 +71,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, erstattDagene, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -866,7 +866,7 @@ try {
 
     // En endring i kalenderen gjør forslaget foreldet.
     sql(
-      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) select '${sandkasse}', '${id(NAVN.jonas)}', '${TOR}', 'ferie', (personal.oppsett_for('${sandkasse}', '${TOR}')).versjon on conflict (medarbeider_id, dato) do update set status_id = 'ferie'`,
+      erstattDagene(['fagmiljo_id', 'medarbeider_id', 'dato', 'status_id', 'regelversjon'], [`('${sandkasse}', '${id(NAVN.jonas)}', '${TOR}', 'ferie', (personal.oppsett_for('${sandkasse}', '${TOR}')).versjon)`]),
     )
     await tilVaktfordelingen(admin)
     await innen(10_000, 'forslaget foreldet', () => kladd.getByText('Oppdater forslaget for en ny vurdering', { exact: false }).isVisible())

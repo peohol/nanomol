@@ -43,7 +43,7 @@
  */
 import { addDays, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, qapunkter, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, erstattDagene, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, qapunkter, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -195,7 +195,7 @@ try {
     [JONAS, addDays(I_DAG, 2), 'hjemmekontor'],
   ] as const)
     sql(
-      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values ('${sandkasse}', '${id(navn)}', '${dag}', '${status}', (personal.oppsett_for('${sandkasse}', '${dag}')).versjon) on conflict (medarbeider_id, dato) do update set status_id = excluded.status_id`,
+      erstattDagene(['fagmiljo_id', 'medarbeider_id', 'dato', 'status_id', 'regelversjon'], [`('${sandkasse}', '${id(navn)}', '${dag}', '${status}', (personal.oppsett_for('${sandkasse}', '${dag}')).versjon)`]),
     )
   const admin = await nySide({ viewport: { width: 1440, height: 900 } })
   qa.side = admin
