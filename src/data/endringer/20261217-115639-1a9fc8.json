@@ -1,0 +1,16 @@
+{
+  "id": "20261217-115639-1a9fc8",
+  "semver": "patch",
+  "opprettet": "2026-12-17T11:56:39Z",
+  "sammendrag": "Skjermlesere leser opp «Henter planen …» i Min plan",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Når «Vis et år til» henter mer i «Min plan», leser skjermlesere nå opp at planen hentes."
+  ]
+}

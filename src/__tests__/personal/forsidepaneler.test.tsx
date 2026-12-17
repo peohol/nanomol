@@ -702,8 +702,17 @@ describe('fanen Min plan når alle kommende og følger tilgangen', () => {
     expect(lenker()).toEqual([`#/personal/kalender/dag/${om90}`])
     const ettAr = addDays(iDag, MIN_PLAN_DAGER - 1)
     expect(document.querySelector('.minplan__videre')?.textContent).toContain(`Til og med ${dato.dagMnd(ettAr)} ${ettAr.slice(0, 4)}`)
+    // Mens året hentes, står ukene nedtonet med venteindikatoren, og forklaringen ligger ikke inni noe opptatt (#1019).
+    let slipp!: () => void
+    t.sperre = new Promise<void>((ok) => (slipp = ok))
     await userEvent.setup().click(screen.getByRole('button', { name: 'Vis et år til' }))
+    const status = await screen.findByText('Henter planen …')
+    expect(status.closest('.ventedekke')!.querySelector('.minplan__uker')!.getAttribute('aria-busy')).toBe('true')
+    expect(status.closest('[aria-busy="true"]')).toBeNull()
+    t.sperre = null
+    slipp()
     await waitFor(() => expect(lenker()).toEqual([om90, om400].map((d) => `#/personal/kalender/dag/${d}`)))
+    expect(screen.queryByText('Henter planen …')).toBeNull()
     expect(t.kall).not.toContain('personal_kladd')
   })
 
