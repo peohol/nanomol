@@ -34,11 +34,16 @@ export const AKTIVITETSFUNKSJON = 'personal-aktiviteter'
 /** Funksjonen for kalenderabonnementet (#993), i tillegg til `personal`. */
 export const ABONNEMENTSFUNKSJON = 'personal-kalenderabonnement'
 
+/** Funksjonen for ferieplanleggingen (#1041), i tillegg til `personal`. */
+export const FERIEFUNKSJON = 'personal-ferie'
+
 /**
  * Handlingene i kalenderen som avgjør hvilke sider en rolle ser: navnene i
- * `Permission` (`@delt/personal/types`) og `personal.kan` i databasen.
+ * `Permission` (`@delt/personal/types`) og `personal.kan` i databasen, og
+ * `manageVacation`, som ingen rolle gir: bare utpekingen som ferieansvarlig
+ * (`personal.har_handling`, docs/personal.md §6.6).
  */
-export type Sidehandling = 'view' | 'createActivity' | 'editCalendar' | 'editPeople' | 'editRules'
+export type Sidehandling = 'view' | 'createActivity' | 'editCalendar' | 'editPeople' | 'editRules' | 'manageVacation'
 
 export interface Personalsidedefinisjon {
   id: Personalfane
@@ -65,6 +70,7 @@ export const PERSONALSIDER: readonly Personalsidedefinisjon[] = [
   { id: 'min-plan', navn: 'Min plan', ikon: 'minevakter', krever: 'view' },
   { id: 'aktiviteter', navn: 'Aktiviteter', ikon: 'aktiviteter', krever: 'createActivity', funksjon: AKTIVITETSFUNKSJON },
   { id: 'vaktfordeling', navn: 'Vaktfordeling', ikon: 'vaktfordeling', krever: 'editCalendar' },
+  { id: 'ferie', navn: 'Ferie', ikon: 'parasoll', krever: 'manageVacation', funksjon: FERIEFUNKSJON },
   { id: 'medarbeidere', navn: 'Medarbeidere', ikon: 'grupper', krever: 'editPeople' },
   { id: 'regler', navn: 'Regler', ikon: 'regler', krever: 'editRules' },
 ]

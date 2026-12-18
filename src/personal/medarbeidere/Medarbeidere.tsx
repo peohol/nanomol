@@ -10,6 +10,9 @@ import { erNy, iFanen, kanEndreMedarbeidere, kvalifisertI, lesMedarbeidergrunnla
 import { Personredigering } from './Personredigering'
 import { useProfilbildelenker } from '../profilbilder'
 import { Vaktplanansvarlige } from './Vaktplanansvarlige'
+import { Ferieansvarlige } from './Ferieansvarlige'
+import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
+import { FERIEFUNKSJON } from '../../personaltilgang'
 
 /**
  * Medarbeidere-fanen (P2c, docs/personal.md §7.4 og §8.5, K-MED-1–5): én
@@ -31,6 +34,7 @@ function navneprofil(navn: string) {
 
 export function Medarbeidere({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
   const g = useMemo(() => lesMedarbeidergrunnlag(grunnlag), [grunnlag])
+  const rettigheter = useRettigheter()
   const bilder = useProfilbildelenker(g.medarbeidere)
   const folk = iFanen(g)
   // Den som redigeres, overlever en oppdatering av appen.
@@ -116,6 +120,7 @@ export function Medarbeidere({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
       )}
       {valgt && <Personredigering key={valgt.id} fagmiljo={fagmiljo.id} medarbeider={valgt} stilling={stilling(valgt.stilling)} grunnlag={g} onEndret={hentPaNytt} onLukk={() => setRedigerer(null)} />}
       {can(g.rolle, 'managePlanners') && <Vaktplanansvarlige fagmiljo={fagmiljo.id} onEndret={hentPaNytt} />}
+      {can(g.rolle, 'managePlanners') && harFunksjon(rettigheter, FERIEFUNKSJON, fagmiljo.id) && <Ferieansvarlige fagmiljo={fagmiljo.id} medarbeidere={folk} onEndret={hentPaNytt} />}
     </div>
   )
 }

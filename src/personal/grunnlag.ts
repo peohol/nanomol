@@ -15,6 +15,8 @@ export interface Personalgrunnlag {
   rolle: Role
   /** Hele svaret, med oppsettet, stillingene, medarbeiderne og de vaktplanansvarlige. */
   svar: Readonly<Record<string, unknown>>
+  /** Den innloggede er ferieansvarlig (`personal.er_ferieansvarlig`, #1041); mangler: nei. */
+  ferieansvarlig?: boolean
 }
 
 /**
@@ -40,7 +42,7 @@ export function tilPersonalfeil(feil: Databasefeil): Error {
 export function lesGrunnlag(svar: unknown): Personalgrunnlag {
   const r = typeof svar === 'object' && svar !== null && !Array.isArray(svar) ? (svar as Record<string, unknown>) : null
   if (!r || !isRole(r.rolle) || r.rolle === 'outsideArchitect') throw new Error(UVENTET_FEIL)
-  return { rolle: r.rolle, svar: r }
+  return { rolle: r.rolle, svar: r, ferieansvarlig: r.ferieansvarlig === true }
 }
 
 export async function hentGrunnlag(fagmiljo: string): Promise<Personalgrunnlag> {

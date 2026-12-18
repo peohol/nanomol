@@ -985,6 +985,36 @@ etterprøve.
   registrering i statusboblen. Forslagets merknader sier hvor mange plasser
   som ikke kan dekkes, uten å vise til en vurdering per plass.
 
+## 5b. Ferie (#1041)
+
+Fanen er for de ferieansvarlige (personal.md §6.6) og følger fanene ellers:
+verktøylinje øverst, lista i én kolonne, ingen egne farger utenom
+vurderingen.
+
+- **Verktøylinjen:** «Vis» (Ferieønsker, Ferie uten ledergodkjenning, Begge)
+  og «Grupper etter» (Medarbeider, Startdato) som trinnbrytere, og «Filtre»
+  som en lukket seksjon (fra–til, vurdering, medarbeider, «Nullstill
+  filtrene»). Valgene huskes per nettleser. En linje under sier hvor mange
+  ønsker som vises, hvor mange av dem som ikke er vurdert, og hvor mange som
+  er skjult av utvalget eller filtrene.
+- **Raden:** statusikonet, datoene, antall arbeidsdager, «· Ferie uten
+  ledergodkjenning» der det gjelder, merknaden, en lenke til datoen i
+  kalenderen, og vurderingen per del. Gruppene har profilbildet og navnet
+  (medarbeider) eller måneden («Juli 2027»).
+- **Vurderingen:** en trinnbryter med tre valg, ❔ Ikke vurdert (nøytral),
+  ✅ Godkjenn (grønn) og ❌ Avvis (rød), med appens egne ikoner og bare
+  symbolene når plassen er trang. Den lagres med en gang; under står
+  «Lagrer …», «Ikke lagret. Prøv igjen» (diskret, med knapp) eller «Vurdert
+  av NN, tid». En vurdering en annen har endret imens, gir en kort melding og
+  den nye vurderingen.
+- **Bekreftelsen:** en fast linje nederst med antall som godkjennes og
+  avvises og «Bekreft» (av så lenge noe lagres). Dialogen «Bekreft
+  behandling av ferieønsker» lister delene, sier hvor mange som er skjult og
+  likevel bekreftes, at ønsker som ikke er vurdert, ikke røres, og har
+  «Avbryt» og «Bekreft og varsle». Avvisning av egenregistrert ferie står i
+  rødt med et kryss som må settes («Ja, fjern denne ferien fra kalenderen»).
+  Etterpå en kvittering med antallene.
+
 ## 6. Kontroll
 
 Bruk de nye og reviderte A-ID-ene i akseptmatrisen og K-ID-ene i personal.md.

@@ -217,6 +217,16 @@ describe('fanene i kalenderen', () => {
     expect(fanerFor('localAdmin', () => false).map((f) => f.navn)).not.toContain('Aktiviteter')
     expect(fanerFor('outsideArchitect', har)).toEqual([])
   })
+
+  it('viser Ferie bare for de ferieansvarlige, uansett rolle, og bare med funksjonen personal-ferie (#1041)', () => {
+    const har = (funksjon: string) => funksjon === 'personal-ferie'
+    expect(fanerFor('reader', har, true).map((f) => f.navn)).toEqual(['Kalender', 'Min plan', 'Ferie'])
+    expect(fanerFor('localAdmin', har, true).map((f) => f.navn)).toEqual(['Kalender', 'Min plan', 'Vaktfordeling', 'Ferie', 'Medarbeidere', 'Regler'])
+    // Ingen rolle gir ferieansvar, og utpekingen gir ingenting uten funksjonen.
+    for (const rolle of ['reader', 'planner', 'localAdmin'] as const) expect(fanerFor(rolle, har).map((f) => f.navn)).not.toContain('Ferie')
+    expect(fanerFor('planner', () => false, true).map((f) => f.navn)).not.toContain('Ferie')
+    expect(fanerFor('outsideArchitect', har, true)).toEqual([])
+  })
 })
 
 // --- Importgrensen (K-SKJ-8) --------------------------------------------------

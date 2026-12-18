@@ -930,6 +930,17 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   sak; en ferieansvarlig som endrer godkjent ferie i kalenderen, får en sak
   som er avklart med en gang; passerte datoer og en medarbeider som ikke er
   aktiv på datoen, gir ingen sak.
+- **Fanen Ferie** (#1043) står etter Vaktfordeling og i menyen bare for de
+  ferieansvarlige; utpekingen gjøres i fanen Medarbeidere av lokal
+  administrator. Lista viser ønskene som ikke er behandlet, gruppert på
+  medarbeider (standard) eller måned, med utvalget Ferieønsker (standard),
+  Ferie uten ledergodkjenning eller Begge, og filtre på datoer, vurdering og
+  medarbeider. Bekreftelsen nederst teller vurderingene og gjelder også dem
+  som er skjult av utvalget eller filtrene, og sier det. Avvisning av
+  egenregistrert ferie krever et eget kryss. Utformingen:
+  [personal-design.md](personal-design.md), «Ferie». Prøvd i
+  `feriefane.test.tsx` og i nettleseren med
+  `src/__tests__/qa/personalferie.ts` (FE1–FE4).
 - **Avgrensning:** ingen feriepenger, saldo, overføring, juridisk vurdering,
   integrasjon med GAT eller krav om begrunnelse, og ingen nye fritekstfelt.
 - **Oppbevaring:** vedtakene, godkjenningene, avslagene, beskjedene og
