@@ -33,6 +33,7 @@ import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { FERIEFUNKSJON } from '../../personaltilgang'
 import { Knapp } from '../kalender/deler'
 import { useKalender } from '../kalender/Kalenderdata'
+import { erBortfalt } from './hent'
 import { hentFeriekalender, slettFerieavslag, type Ferieavslag, type Feriekalender as Kalendertilstand } from './api'
 import './feriekalender.css'
 
@@ -88,11 +89,13 @@ export function Feriekalender({ children }: { children: ReactNode }) {
       clearTimeout(nyttForsok.current)
       const nr = (siste.current += 1)
       // En feil lar det som er hentet, stå (haken og markeringen er tillegg, kalenderen selv sier fra om nettet), og
-      // prøves på nytt med økende ventetid, så «Endre godkjent ferie?» ikke uteblir fordi én henting feilet.
+      // prøves på nytt med økende ventetid, så «Endre godkjent ferie?» ikke uteblir fordi én henting feilet. Uten
+      // funksjonen eller tilgangen hjelper ikke et nytt forsøk.
       hentFeriekalender(k.fagmiljo).then(
         (d) => nr === siste.current && settData(d),
-        () => {
-          if (nr === siste.current) nyttForsok.current = setTimeout(() => hent(forsok + 1), Math.min(60_000, 2_000 * 2 ** forsok))
+        (feil: unknown) => {
+          if (nr === siste.current && !erBortfalt(feil))
+            nyttForsok.current = setTimeout(() => hent(forsok + 1), Math.min(60_000, 2_000 * 2 ** forsok))
         },
       )
     },
@@ -108,6 +111,8 @@ export function Feriekalender({ children }: { children: ReactNode }) {
     return () => {
       clearTimeout(t)
       clearTimeout(nyttForsok.current)
+      // En henting som er ute, gjelder ikke lenger: den verken viser noe eller prøver på nytt.
+      siste.current += 1
     }
   }, [aktiv, hent, k.endringsklokke])
 

@@ -72,7 +72,7 @@ export interface Ferietilstand {
 }
 
 /** Ferieansvaret eller funksjonen er borte (42501, `FinnesIkke`): fanen må hente grunnlaget på nytt. */
-const erBortfalt = (feil: unknown): boolean => feil instanceof FinnesIkke || (feil instanceof Kalenderfeil && feil.kode === '42501')
+export const erBortfalt = (feil: unknown): boolean => feil instanceof FinnesIkke || (feil instanceof Kalenderfeil && feil.kode === '42501')
 
 export function useFerie(fagmiljo: string, meg: string | null, onBortfalt: () => void): Ferietilstand {
   const bortfalt = useRef(onBortfalt)

@@ -12,14 +12,17 @@
  * markeringen står i kalenderen til medarbeideren sletter den, og da
  * forsvinner beskjeden om den også (databasen gir bare aktuelle beskjeder).
  *
- * En feil ved hentingen viser ingenting: bannerne er et tillegg, og
- * kalenderen og varselet sier det samme.
+ * Bannerne hentes på nytt når fanen blir synlig igjen, jevnlig, og når
+ * dørklokken `feriekalender` ringer. En feil ved hentingen viser ingenting:
+ * bannerne er et tillegg, og kalenderen og varselet sier det samme.
  */
-import { useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { datospenn } from '@delt/personal/forlop'
 import { personaladresse } from '../../domain/rute'
 import type { Beskjedprops } from '../../forside/beskjeder'
+import { useJevnligSjekk } from '../../hooks/useJevnligSjekk'
 import { KIkon, KIkonknapp, Knapp } from '../kalender/deler'
+import { abonnerKalender, ringingen } from '../kalender/klokke'
 import { hentFeriebeskjeder, kvitterFeriebeskjeder, type Feriebeskjed, type Feriebeskjeder as Svar } from './api'
 import './feriebeskjeder.css'
 
@@ -41,28 +44,46 @@ const BESLUTNINGER = ['godkjent', 'avvist'] as const
 
 export function Feriebeskjeder({ fagmiljo }: Beskjedprops) {
   const [svar, settSvar] = useState<Svar | null>(null)
-  useEffect(() => {
-    let gjelder = true
+  // Beskjedene som er kvittert her, eller er på vei: de vises ikke, heller ikke fra en henting som var ute imens.
+  const [kvittert, settKvittert] = useState<ReadonlySet<string>>(new Set())
+  const siste = useRef(0)
+  const hent = useCallback(() => {
+    const nr = (siste.current += 1)
     hentFeriebeskjeder(fagmiljo.id).then(
-      (s) => gjelder && settSvar(s),
+      (s) => nr === siste.current && settSvar(s),
       () => {},
     )
-    return () => {
-      gjelder = false
-    }
   }, [fagmiljo.id])
+  // Ferske mens forsiden står åpen: når fanen blir synlig igjen (også en kvittering på en annen enhet), jevnlig, og
+  // når dørklokken sier at godkjenningene eller avslagene er endret (et nytt vedtak, en slettet markering).
+  useJevnligSjekk(hent)
+  useEffect(() => {
+    const stopp = abonnerKalender(fagmiljo.id, {
+      vedRinging: (_n, rad) => {
+        if (ringingen(rad).slag === 'feriekalender') hent()
+      },
+      vedStatus: (status) => {
+        if (status === 'tilkoblet') hent()
+      },
+    })
+    return () => {
+      stopp()
+      siste.current += 1
+    }
+  }, [fagmiljo.id, hent])
 
-  if (!svar?.beskjeder.length) return null
+  const viste = svar?.beskjeder.filter((b) => !kvittert.has(b.id)) ?? []
+  if (!svar || !viste.length) return null
   // × fjerner med en gang; lykkes ikke kvitteringen, kommer beskjedene tilbake.
   const kvitter = (beskjeder: readonly Feriebeskjed[]) => {
-    const ider = new Set(beskjeder.map((b) => b.id))
-    settSvar((s) => s && { ...s, beskjeder: s.beskjeder.filter((b) => !ider.has(b.id)) })
-    kvitterFeriebeskjeder(fagmiljo.id, [...ider]).catch(() => settSvar((s) => s && { ...s, beskjeder: [...s.beskjeder, ...beskjeder].sort((a, b) => a.fra.localeCompare(b.fra)) }))
+    const ider = beskjeder.map((b) => b.id)
+    settKvittert((k) => new Set([...k, ...ider]))
+    kvitterFeriebeskjeder(fagmiljo.id, ider).catch(() => settKvittert((k) => new Set([...k].filter((x) => !ider.includes(x)))))
   }
   return (
     <>
       {BESLUTNINGER.map((beslutning) => {
-        const beskjeder = svar.beskjeder.filter((b) => b.beslutning === beslutning)
+        const beskjeder = viste.filter((b) => b.beslutning === beslutning)
         return beskjeder.length ? (
           <Banner key={beslutning} beslutning={beslutning} beskjeder={beskjeder} fagmiljo={fagmiljo.id} iDag={svar.iDag} onKvitter={() => kvitter(beskjeder)} />
         ) : null

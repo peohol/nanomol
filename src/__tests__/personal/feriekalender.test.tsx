@@ -13,7 +13,8 @@
  * - den innloggedes eget avslag står i statusboblen med «Fjern markeringen»,
  *   også på en dag med en annen status, og «Godkjent av leder» med hvem og
  *   når når databasen gir det;
- * - en henting som feiler, prøves på nytt, så spørsmålet ikke uteblir.
+ * - en henting som feiler, prøves på nytt, så spørsmålet ikke uteblir, men ikke etter at kalenderen er forlatt og ikke
+ *   når funksjonen eller tilgangen mangler.
  *
  * Tilgangen til hvem som godkjente og til avslagene håndheves av databasen
  * (ferie.db.test.ts).
@@ -33,6 +34,8 @@ const db = vi.hoisted(() => ({
   avslag: [] as { vedtak: string; datoer: string[]; art: string }[],
   /** Så mange av de neste hentingene av ferien feiler. */
   feil: 0,
+  /** Feilkoden de feilede hentingene gir. */
+  feilkode: '',
 }))
 
 vi.mock('../../auth/klient', () => ({
@@ -42,7 +45,7 @@ vi.mock('../../auth/klient', () => ({
       if (funksjon === 'personal_ferie_kalender') {
         if (db.feil > 0) {
           db.feil -= 1
-          return { data: null, error: { message: 'Nettverksfeil' } }
+          return { data: null, error: { message: 'Nettverksfeil', code: db.feilkode } }
         }
         return { data: { godkjente: db.godkjente, avslag: db.avslag }, error: null }
       }
@@ -171,6 +174,35 @@ describe('ferien i kalenderen', () => {
     } finally {
       vi.useRealTimers()
       db.feil = 0
+    }
+  })
+
+  it('prøver ikke på nytt etter at kalenderen er forlatt, og ikke uten funksjonen', async () => {
+    const hentinger = () => db.kall.filter((k) => k.funksjon === 'personal_ferie_kalender').length
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      for (const [feilkode, forlat] of [['', true], ['P0002', false]] as const) {
+        db.kall = []
+        db.feil = 10
+        db.feilkode = feilkode
+        const { unmount } = render(
+          <Kalender>
+            <Feriekalender>
+              <Ut />
+            </Feriekalender>
+          </Kalender>,
+        )
+        await act(() => vi.advanceTimersByTimeAsync(300))
+        expect(hentinger(), feilkode).toBe(1)
+        if (forlat) unmount()
+        await act(() => vi.advanceTimersByTimeAsync(120_000))
+        expect(hentinger(), feilkode).toBe(1)
+        if (!forlat) unmount()
+      }
+    } finally {
+      vi.useRealTimers()
+      db.feil = 0
+      db.feilkode = ''
     }
   })
 

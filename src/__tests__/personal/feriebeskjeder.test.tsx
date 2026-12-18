@@ -6,11 +6,13 @@
  * - ett banner per beslutning, kort og uten datoer, med antallet i ord når det er flere;
  * - «Vis i kalenderen» åpner dagen for ett ønske, og viser periodene som lenker når det er flere;
  * - × kvitterer for beskjedene i banneret, med en gang; lykkes ikke kvitteringen, kommer banneret tilbake;
+ * - bannerne hentes på nytt når dørklokken `feriekalender` ringer og når fanen blir synlig igjen, også mens forsiden
+ *   står åpen;
  * - forsiden viser beskjedene bare for den som har funksjonen der hen arbeider (`beskjederFor`).
  *
  * At databasen gir bare den innloggedes egne, ukvitterte og aktuelle beskjeder, prøves i `ferie.db.test.ts`.
  */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -31,6 +33,19 @@ vi.mock('../../auth/klient', () => ({
     },
   }),
 }))
+
+/** Lytterne på dørklokken, så testen kan ringe. */
+const klokke = vi.hoisted(() => ({ lyttere: new Set<{ vedRinging: (n: number, rad: unknown) => void }>() }))
+vi.mock('../../personal/kalender/klokke', async (original) => ({
+  ...(await original<object>()),
+  abonnerKalender: (_f: string, valg: { vedRinging: (n: number, rad: unknown) => void }) => {
+    klokke.lyttere.add(valg)
+    return () => klokke.lyttere.delete(valg)
+  },
+}))
+const ring = (slag: string) => {
+  for (const l of [...klokke.lyttere]) l.vedRinging(1, { slag, maned: null, n: 1 })
+}
 
 const { Feriebeskjeder, beskjedtekst } = await import('../../personal/ferie/Feriebeskjeder')
 const { beskjederFor } = await import('../../forside/beskjeder')
@@ -105,5 +120,25 @@ describe('bannerne om svar på ferieønsker', () => {
     expect(beskjederFor(FAGMILJO, har('personal-ferie')).map((b) => b.navn)).toEqual(['personal_ferie'])
     expect(beskjederFor(FAGMILJO, har('personal'))).toEqual([])
     expect(beskjederFor(null, () => true)).toEqual([])
+  })
+
+  it('henter bannerne på nytt når dørklokken ringer for ferien og når fanen blir synlig igjen', async () => {
+    db.beskjeder = []
+    await vis()
+    expect(screen.queryByRole('region')).toBeNull()
+    db.beskjeder = [{ id: 'n1', beslutning: 'godkjent', fra: '2027-06-07', til: '2027-06-11' }]
+    const hentinger = () => db.kall.filter((k) => k.funksjon === 'personal_feriebeskjeder').length
+    const for_ = hentinger()
+    // Andre ringinger (en kladd) henter ikke.
+    act(() => ring('kladd'))
+    expect(hentinger()).toBe(for_)
+    act(() => ring('feriekalender'))
+    expect(await screen.findByText('Ferieønsket ditt er godkjent.')).toBeTruthy()
+    // Kvittert på en annen enhet: borte når fanen blir synlig igjen.
+    db.beskjeder = []
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => expect(screen.queryByText('Ferieønsket ditt er godkjent.')).toBeNull())
   })
 })

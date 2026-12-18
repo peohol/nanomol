@@ -966,7 +966,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   for ett ønske, ellers en liste med periodene) og ×. × kvitterer for
   beskjedene i banneret på alle enhetene; kalenderen røres ikke. En
   beskjed forsvinner også når avslagsmarkeringen slettes og når vedtaket
-  omgjøres. Med formålet «Svar på ferieønsker» på (av som standard, i «Min
+  omgjøres. Bannerne følger med mens forsiden står åpen (dørklokken
+  `feriekalender`, og når fanen blir synlig igjen). Med formålet «Svar på ferieønsker» på (av som standard, i «Min
   plan») får medarbeideren ett varsel på enheten, «Svar på ferieønske» /
   «Leder har behandlet ferieønsket ditt. Trykk for å se svaret.», som ikke
   sier om ønsket er godkjent; det sendes ikke når beskjedene er kvittert
