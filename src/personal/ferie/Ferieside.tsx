@@ -192,7 +192,7 @@ export function Ferieside({ fagmiljo, grunnlag, hentPaNytt: hentGrunnlag }: Fane
             ? ferie.onsker.length === 0
               ? 'Ingen ferieønsker venter på behandling.'
               : 'Ingen ønsker passer utvalget og filtrene.'
-            : `${antall(viste.length, 'ønske', 'ønsker')}, ${ikkeVurdert} ikke vurdert`}
+            : `${antall(viste.length, 'ønske', 'ønsker')}, ${ikkeVurdert} ikke vurdert${viste.length < ferie.onsker.length ? ` · ${ferie.onsker.length - viste.length} skjult av utvalget eller filtrene` : ''}`}
         </p>
 
         {gruppene.map((g) => (

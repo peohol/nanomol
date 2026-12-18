@@ -32,11 +32,25 @@ const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
   bruker: '' as string,
   klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+  /**
+   * Et nettbrudd for det neste kallet til funksjonen: `tapt` utfører det og mister svaret, `feil` når aldri
+   * databasen. `vent` holder kallet til løftet er innfridd.
+   */
+  brudd: null as null | { funksjon: string; slag: 'tapt' | 'feil'; vent?: Promise<void> },
 }))
+
+const NETTBRUDD = { data: null, error: { message: 'Failed to fetch' } }
 
 vi.mock('../../auth/klient', () => ({
   klient: () => ({
-    rpc: async (funksjon: string, argumenter: Record<string, unknown>) => (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter),
+    rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
+      const b = t.brudd?.funksjon === funksjon ? t.brudd : null
+      if (b) t.brudd = null
+      await b?.vent
+      if (b?.slag === 'feil') return NETTBRUDD
+      const svar = await (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter)
+      return b?.slag === 'tapt' ? NETTBRUDD : svar
+    },
   }),
 }))
 vi.mock('../../gruppechat/dorklokke', () => ({
@@ -173,6 +187,54 @@ describe('fanen Ferie', () => {
     velg(vurderingen(man, addDays(man, 2)), 0)
     await waitFor(async () => expect(await radene()).toEqual([]))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Bekreftelse' })).toBeNull())
+  })
+
+  it('beholder det siste valget som ikke ble lagret når lagringen feiler', async () => {
+    const man = uke.mandag(200)
+    await settDager(dager(man, 2), S_ID.wishOff)
+    await visFane()
+    let slipp!: () => void
+    t.brudd = { funksjon: 'personal_vurder_ferie', slag: 'feil', vent: new Promise<void>((ok) => (slipp = ok)) }
+    velg(vurderingen(man, addDays(man, 1)), 1)
+    velg(vurderingen(man, addDays(man, 1)), 2)
+    slipp()
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(vurderingen(man, addDays(man, 1)).getAttribute('aria-valuetext')).toBe('Avvis')
+    // «Prøv igjen» lagrer det som står.
+    await userEvent.click(screen.getByRole('button', { name: 'Prøv igjen' }))
+    await waitFor(async () => expect((await radene()).map((r) => r.deler[0]?.vurdering)).toEqual(['avvis']))
+    velg(vurderingen(man, addDays(man, 1)), 0)
+    await waitFor(async () => expect(await radene()).toEqual([]))
+    await settDager(dager(man, 2), null)
+  })
+
+  it('bruker aldri svaret på en tidligere bekreftelse for en ny liste, også når svaret ble borte', async () => {
+    const man = uke.mandag(230)
+    const neste = uke.mandag(260)
+    await settDager(dager(man, 2), S_ID.wishOff)
+    await visFane()
+    velg(vurderingen(man, addDays(man, 1)), 1)
+    const linje = screen.getByRole('region', { name: 'Bekreftelse' })
+    await waitFor(() => expect((within(linje).getByRole('button', { name: 'Bekreft' }) as HTMLButtonElement).disabled).toBe(false))
+    await userEvent.click(within(linje).getByRole('button', { name: 'Bekreft' }))
+    let dialog = await screen.findByRole('dialog', { name: 'Bekreft behandling av ferieønsker' })
+    // Bekreftelsen går gjennom, men svaret kommer aldri frem.
+    t.brudd = { funksjon: 'personal_bekreft_ferie', slag: 'tapt' }
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Bekreft og varsle' }))
+    expect(await within(dialog).findByText(/Det er uvisst om bekreftelsen gikk gjennom/)).toBeTruthy()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Avbryt' }))
+    // Et nytt ønske vurderes og bekreftes: det behandles, ikke besvares med svaret fra den forrige.
+    await settDager(dager(neste, 2), S_ID.wishOff)
+    await ring()
+    await waitFor(() => vurderingen(neste, addDays(neste, 1)))
+    velg(vurderingen(neste, addDays(neste, 1)), 1)
+    await waitFor(() => expect((within(screen.getByRole('region', { name: 'Bekreftelse' })).getByRole('button', { name: 'Bekreft' }) as HTMLButtonElement).disabled).toBe(false))
+    await userEvent.click(within(screen.getByRole('region', { name: 'Bekreftelse' })).getByRole('button', { name: 'Bekreft' }))
+    dialog = await screen.findByRole('dialog', { name: 'Bekreft behandling av ferieønsker' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Bekreft og varsle' }))
+    expect(await screen.findByText(/^Bekreftet: 1 godkjenning og 0 avvisninger\./)).toBeTruthy()
+    const statuser = (await kalender(p, 'arkitektB', man, addDays(neste, 1))).oppforinger.filter((o) => o.medarbeider === alma).map((o) => `${o.dato} ${o.status}`)
+    expect(statuser).toEqual([...dager(man, 2), ...dager(neste, 2)].map((d) => `${d} ${S_ID.vacation}`))
   })
 
   it('bekrefter alle vurderte ønsker, også de filtrene skjuler, og krever et eget kryss for å avvise ferie lagt inn selv', async () => {

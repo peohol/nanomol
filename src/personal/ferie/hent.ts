@@ -71,8 +71,21 @@ export interface Ferietilstand {
   hentPaNytt: () => Promise<boolean>
 }
 
+/** Ferieansvaret eller funksjonen er borte (42501, `FinnesIkke`): fanen må hente grunnlaget på nytt. */
+const erBortfalt = (feil: unknown): boolean => feil instanceof FinnesIkke || (feil instanceof Kalenderfeil && feil.kode === '42501')
+
 export function useFerie(fagmiljo: string, meg: string | null, onBortfalt: () => void): Ferietilstand {
-  const hent = useCallback(() => hentFerie(fagmiljo), [fagmiljo])
+  const bortfalt = useRef(onBortfalt)
+  bortfalt.current = onBortfalt
+  // Er ferieansvaret eller funksjonen borte, sier også en henting fra, ikke bare neste lagring.
+  const hent = useCallback(
+    () =>
+      hentFerie(fagmiljo).catch((feil: unknown) => {
+        if (erBortfalt(feil)) bortfalt.current()
+        throw feil
+      }),
+    [fagmiljo],
+  )
   const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo)
   const [lokale, settLokale] = useState<ReadonlyMap<string, Lokalvurdering>>(new Map())
   const [melding, settMelding] = useState<string | null>(null)
@@ -81,8 +94,6 @@ export function useFerie(fagmiljo: string, meg: string | null, onBortfalt: () =>
   const gaar = useRef(new Set<string>())
   // Revisjonen databasen sist ga per ønske, så neste lagring går mot den.
   const kjent = useRef(new Map<string, Ferievurdering | null>())
-  const bortfalt = useRef(onBortfalt)
-  bortfalt.current = onBortfalt
   const lokaleNaa = useRef(lokale)
   lokaleNaa.current = lokale
 
@@ -155,8 +166,10 @@ export function useFerie(fagmiljo: string, meg: string | null, onBortfalt: () =>
             kjent.current.set(k, v)
             if (!ko.current.has(k)) settLokal(k, { deler: neste.deler, tilstand: 'lagret', svar: v })
           } catch (feil) {
+            // Det siste valget, også ett som kom til mens denne lagringen gikk, er det som ikke ble lagret.
+            const siste = ko.current.get(k) ?? neste
             ko.current.delete(k)
-            if (feil instanceof FinnesIkke || (feil instanceof Kalenderfeil && feil.kode === '42501')) {
+            if (erBortfalt(feil)) {
               settLokal(k, null)
               bortfalt.current()
             } else if (feil instanceof Kalenderfeil && feil.konflikt) {
@@ -164,7 +177,7 @@ export function useFerie(fagmiljo: string, meg: string | null, onBortfalt: () =>
               kjent.current.delete(k)
               settMelding('Et ønske eller en vurdering ble endret av en annen imens. Det som står nå, vises.')
             } else {
-              settLokal(k, { deler: neste.deler, tilstand: 'feil' })
+              settLokal(k, { deler: siste.deler, tilstand: 'feil' })
             }
             break
           }

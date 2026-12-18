@@ -995,7 +995,8 @@ vurderingen.
   og «Grupper etter» (Medarbeider, Startdato) som trinnbrytere, og «Filtre»
   som en lukket seksjon (fra–til, vurdering, medarbeider, «Nullstill
   filtrene»). Valgene huskes per nettleser. En linje under sier hvor mange
-  som vises, og hvor mange som er skjult av filtrene.
+  ønsker som vises, hvor mange av dem som ikke er vurdert, og hvor mange som
+  er skjult av utvalget eller filtrene.
 - **Raden:** statusikonet, datoene, antall arbeidsdager, «· Ferie uten
   ledergodkjenning» der det gjelder, merknaden, en lenke til datoen i
   kalenderen, og vurderingen per del. Gruppene har profilbildet og navnet

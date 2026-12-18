@@ -8,9 +8,11 @@
  *   og dialogen ber om en ny gjennomgang.
  * - Egenregistrert ferie som avvises, fjernes fra kalenderen. Det er en egen,
  *   uttrykkelig beslutning: dialogen nevner ferien og krever et eget kryss.
- * - Bekreftelsen har en ID som tas vare på til svaret er kommet (`useBevart`),
- *   så et nytt forsøk etter et nettbrudd eller en oppdatering av appen aldri
- *   bekrefter eller varsler to ganger.
+ * - Bekreftelsen har en ID som tas vare på sammen med nøyaktig de vurderingene
+ *   (ID og revisjon) den ble laget for, til svaret er kommet (`useBevart`).
+ *   Et nytt forsøk med den samme lista etter et nettbrudd eller en
+ *   oppdatering av appen bekrefter eller varsler aldri to ganger; en annen
+ *   liste får en ny ID, så den aldri får svaret for en tidligere.
  */
 import { useId, useState } from 'react'
 import { datospenn } from '@delt/personal/forlop'
@@ -22,6 +24,13 @@ import { Kalenderfeil } from '../kalender/api'
 import { KIkon, Knapp } from '../kalender/deler'
 import { bekreftFerie, type Ferieonske } from './api'
 import { antall, delene, type Bekreftelsesgrunnlag } from './modell'
+
+/** Vurderingene en bekreftelse gjelder (ID og revisjon), i fast rekkefølge: bekreftelsens ID hører til nøyaktig denne lista. */
+export const vurderingsliste = (v: readonly { id: string; revisjon: number }[]): string =>
+  v
+    .map((x) => `${x.id}:${x.revisjon}`)
+    .sort()
+    .join(',')
 
 export function Feriebekreftelse({
   apen,
@@ -50,7 +59,7 @@ export function Feriebekreftelse({
   onBortfalt: () => void
 }) {
   const id = useId()
-  const [bekreftelse, settBekreftelse] = useBevart<string | null>(`ferie/${fagmiljo}/bekreftelse`, null)
+  const [bekreftelse, settBekreftelse] = useBevart<{ uuid: string; liste: string } | null>(`ferie/${fagmiljo}/bekreftelsen`, null)
   const [ferieForstatt, settFerieForstatt] = useState(false)
   const [arbeider, settArbeider] = useState(false)
   const [feil, settFeil] = useState<string | null>(null)
@@ -66,8 +75,9 @@ export function Feriebekreftelse({
   }
 
   const bekreft = async () => {
-    const uuid = bekreftelse ?? crypto.randomUUID()
-    settBekreftelse(uuid)
+    const liste = vurderingsliste(grunnlag.vurderinger)
+    const uuid = bekreftelse?.liste === liste ? bekreftelse.uuid : crypto.randomUUID()
+    settBekreftelse({ uuid, liste })
     settArbeider(true)
     settFeil(null)
     try {
@@ -88,7 +98,10 @@ export function Feriebekreftelse({
         settFeil('Noe er endret siden lista ble hentet, og ingenting er bekreftet. Lista er hentet på nytt: se over den og bekreft igjen.')
         onEndret()
       } else {
-        settFeil(`${e instanceof Error ? e.message : String(e)} Ingenting er bekreftet ennå; prøv igjen.`)
+        // Svaret kom ikke frem: bekreftelsen kan ha gått gjennom. Lista hentes på nytt; et nytt forsøk med de samme
+        // vurderingene får det samme svaret og gjør ingenting to ganger.
+        settFeil(`${e instanceof Error ? e.message : String(e)} Det er uvisst om bekreftelsen gikk gjennom. Lista hentes på nytt: se over den og prøv igjen. Et nytt forsøk gjør ingenting to ganger.`)
+        onEndret()
       }
     } finally {
       settArbeider(false)
