@@ -468,6 +468,11 @@ interface Tolkning {
    * dagene av dem serien selv har og beholder med innholdet de har nå når valget er «Behold».
    */
   gjenoppretter?: { nyere: ReadonlySet<IsoDate>; staar?: ReadonlySet<IsoDate> };
+  /**
+   * De endrede forekomstene (unntak `endret`) på datoene serien får tilbake: registreringen dagen har med statusen,
+   * som forekomsten erstatter, også når statusen kan stå flere ganger samme dag (#1028).
+   */
+  losrevne?: ReadonlySet<string>;
 }
 
 const medarbeiderAv = (op: Enkeltoperasjon) => (op.art === 'sett' || op.art === 'gjenopprett' ? op.medarbeider : op.periode.medarbeider);
@@ -485,6 +490,9 @@ const erBytte = (op: Enkeltoperasjon): op is Extract<Enkeltoperasjon, { art: 'ka
  * Registreringen dagen har med statusen, uten statuser fra en aktivitet (de står for seg). En periode gjelder
  * én status; de andre statusene samme dag er ikke en del av den (#1028).
  */
+/** Registreringene med ID-ene (`Gjenopprettingsoperasjon.oppforinger`) som medarbeideren har nå (#1028). */
+const angitte = (state: PlannerState, personId: string, ider: readonly string[] | undefined): CalendarEntry[] =>
+  (ider ?? []).flatMap((id) => state.entries.find((x) => x.id === id && x.personId === personId) ?? []);
 const medStatus = (state: PlannerState, personId: string, d: IsoDate, statusId: string): CalendarEntry | undefined =>
   entriesAt(state, personId, d).find((e) => e.statusId === statusId && !e.activity);
 /** Har dagen statusen (også fra en aktivitet)? */
@@ -916,6 +924,14 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
     return ut;
   };
   const sisteAv = (datoer: Iterable<IsoDate>) => [...datoer].sort().pop();
+  // De endrede forekomstene (unntak `endret`, løsrevet fra serien) på datoene serien får tilbake: forekomsten erstatter
+  // dem, også når statusen kan stå flere ganger samme dag (#1028). Uten kombinasjoner gjør planen det alt.
+  const losrevne = (s: Statusserie, tilbake: (d: IsoDate) => boolean): { losrevne?: ReadonlySet<string> } => {
+    const ider = new Set(
+      s.unntak.flatMap((u) => (u.art === 'endret' && u.oppforing && u.dato >= today && tilbake(u.dato) && state.entries.some((x) => x.id === u.oppforing && x.personId === M && x.date === u.dato && !x.series) ? [u.oppforing] : [])),
+    );
+    return ider.size ? { losrevne: ider } : {};
+  };
   const ubestemtSperre = { grunn: PERIODEMELDING.ubestemt, hva: 'Gjenopprett dagene hver for seg.' };
 
   // 1. En vanlig gjentakelse.
@@ -934,6 +950,7 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
       const gamle = new Map([...serieceller(s.id, vindu.fra)].filter(([d]) => dager.has(d)));
       return {
         ...base,
+        ...losrevne(s, (d) => dager.has(d)),
         gamle,
         maal: new Map(datoer.map((d) => [d, innholdAvDel(delPaa(s.deler, d))] as const)),
         resultat: vindu,
@@ -956,6 +973,7 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
     const slutt = sisteAv([...maal.keys(), ...gamle.keys()]) ?? start;
     return {
       ...base,
+      ...(s ? losrevne(s, (d) => maal.has(d)) : {}),
       gamle,
       maal,
       resultat: { fra: start, ...(siste?.til ? { til: siste.til } : {}) },
@@ -1032,10 +1050,7 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
   const naaStatus = op.naa?.status ?? S;
   const gamle = new Map<IsoDate, CalendarEntry>();
   const angitt = new Map<IsoDate, CalendarEntry>();
-  for (const id of op.oppforinger ?? []) {
-    const e = state.entries.find((x) => x.id === id && x.personId === M);
-    if (e) angitt.set(e.date, e);
-  }
+  for (const e of angitte(state, M, op.oppforinger)) angitt.set(e.date, e);
   for (const d of [...fjernes].sort()) {
     const e = angitt.get(d) ?? medStatus(state, M, d, naaStatus);
     if (e) gamle.set(d, e);
@@ -1199,7 +1214,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
     // status som kan stå flere ganger samme dag (Møte), legges ved siden av den samme statusen.
     const dagens = entriesAt(state, M, d);
     const flere = canCombine(rules, S, S);
-    const cur = dagens.find((e) => gamleIder.has(e.id)) ?? (flere ? undefined : dagens.find((e) => e.statusId === S && !fjernes.has(e.id)));
+    const cur = dagens.find((e) => gamleIder.has(e.id)) ?? dagens.find((e) => !!t.losrevne?.has(e.id)) ?? (flere ? undefined : dagens.find((e) => e.statusId === S && !fjernes.has(e.id)));
     const egen = !!cur && gamleIder.has(cur.id);
     const hindrer = dagens.filter((e) => e !== cur && !gamleIder.has(e.id) && !fjernes.has(e.id) && !canCombine(rules, e.statusId, S));
 

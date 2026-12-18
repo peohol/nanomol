@@ -70,7 +70,8 @@ function lesUnntak(v: unknown): Serieunntak[] {
     const art = tekst(x.art)
     if (!dato || !art || !ART.has(art)) return []
     const grunn = tekst(x.grunn)
-    return [{ dato, art: art as Serieunntak['art'], ...(grunn ? { grunn } : {}) }]
+    const oppforing = tekst(x.oppforing)
+    return [{ dato, art: art as Serieunntak['art'], ...(grunn ? { grunn } : {}), ...(oppforing ? { oppforing } : {}) }]
   })
 }
 

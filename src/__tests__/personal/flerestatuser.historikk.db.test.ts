@@ -243,6 +243,33 @@ describe('kontrollfunnene på #1033', () => {
     }
   })
 
+  it('gjenoppretter en endret forekomst i en gjentakelse inn i serien uten et ekstra møte, med én og to møteserier', async () => {
+    const LAGRE = 'select public.personal_lagre_statusserie($1, $2, $3, null, null)'
+    const ukentlig = (d: string, merknad: string) =>
+      JSON.stringify([{ fra: d, anker: d, status: S_ID.meeting, merknad, regel: { frekvens: 'uke', intervall: 1, ukedager: [((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1], slutt: { type: 'antall', antall: 2 } } }])
+    // Hver sin medarbeider, så forekomstene uka etter ikke treffer en annen prøves dag.
+    const tilfeller = [
+      ['Sanna Myhre', 37, false, 'forekomst'],
+      ['Maja Holte', 41, true, 'forekomst'],
+      ['Noor Aasen', 45, false, 'fremtidige'],
+      ['Alma Berg', 49, true, 'gjentakelse'],
+    ] as const
+    for (const [navn, n, morgen, omfang] of tilfeller) {
+      const M = id(navn)
+      const d = dag(n)
+      if (morgen) await p.kall('adminB', LAGRE, [p.S, M, ukentlig(d, 'Morgen')])
+      await p.kall('adminB', LAGRE, [p.S, M, ukentlig(d, 'Kveld')])
+      await endre(await med(M, d, S_ID.meeting, 'Kveld'), S_ID.meeting, 'Kveld flyttet')
+      const o = await med(M, d, S_ID.meeting, 'Kveld flyttet')
+      const v = (await historikk(M, d, o.id)).versjoner
+      expect(kort(v).slice(0, 2)).toEqual([`${S_ID.meeting} [Kveld flyttet]`, `${S_ID.meeting} [Kveld]`])
+      await gjenopprett(M, d, o.id, 1, omfang)
+      expect(await kortDag(M, d)).toEqual([`${S_ID.meeting} [Kveld]`, ...(morgen ? [`${S_ID.meeting} [Morgen]`] : [])])
+      expect((await med(M, d, S_ID.meeting, 'Kveld')).serie).toBeTruthy()
+    }
+  })
+
+
   it('åpner en slettet status fra oversikten, og den kan gjenopprettes ved siden av de andre', async () => {
     const M = id('Noor Aasen')
     const d = dag(33)

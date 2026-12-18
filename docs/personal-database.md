@@ -668,7 +668,11 @@ periodeendring.
   (`Gjenopprettingsoperasjon.oppforinger`), og planen endrer dem, også til en
   annen status, også når den fjernes fra i dag (utenfor en serie). En
   forekomst knyttes til gjentakelsen det valgte sporet står i
-  (`serieSpor`), ikke en annen med den samme statusen. Uten flere spor på
+  (`serieSpor`), ikke en annen med den samme statusen. Gir gjenopprettingen
+  serien en dato tilbake der en endret forekomst står for seg (unntak
+  `endret`), erstatter forekomsten den (`losrevne` i `periodeplan.ts`; serien
+  gir nå klienten `oppforing` i unntakene, `personal.statusserie_json`), så det
+  ikke blir to møter. Uten flere spor på
   noen dato er dataene uendret. Oversikten viser hver registrering for seg når
   en handling ga en dato flere, og hver dag i en hendelse bærer registreringen
   (`Oversiktsdag.oppforing`), så historikken åpnes for den, også en slettet.

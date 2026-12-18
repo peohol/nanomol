@@ -291,3 +291,29 @@ $function$
 
 revoke all on function public.personal_statusopphav(uuid, uuid, date, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.personal_statusopphav(uuid, uuid, date, uuid) to authenticated;
+
+-- --- Serien gir klienten registreringen et `endret`-unntak står for ------------------------------
+
+-- Som 20261204140000_personal_statusserier.sql, med `oppforing` i unntakene: registreringen som står for seg på
+-- datoen. Når en gjenoppretting gir serien datoen tilbake, erstatter forekomsten den, også når statusen kan stå
+-- flere ganger samme dag (#1028, `losrevne` i periodeplan.ts).
+create or replace function personal.statusserie_json(s personal.statusserier)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_strip_nulls(jsonb_build_object(
+    'id', s.id,
+    'medarbeider', s.medarbeider_id,
+    'revisjon', personal.serierevisjon(s.id),
+    'siste', case when isfinite(s.siste) then s.siste end
+  )) || jsonb_build_object(
+    'deler', personal.seriedeler_json(s.id),
+    'unntak', coalesce((
+      select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('dato', u.dato, 'art', u.art, 'grunn', u.grunn, 'oppforing', u.oppforing)) order by u.dato)
+      from personal.statusserieunntak u
+      where u.serie_id = s.id and u.dato >= personal.i_dag(s.fagmiljo_id)
+    ), '[]'::jsonb))
+$$;
