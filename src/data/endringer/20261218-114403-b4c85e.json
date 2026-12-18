@@ -1,0 +1,16 @@
+{
+  "id": "20261218-114403-b4c85e",
+  "semver": "minor",
+  "opprettet": "2026-12-18T11:44:03Z",
+  "sammendrag": "Ferieplanlegging: svar på ferieønsker på forsiden og som varsel (under utprøving)",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "punkter": [
+    "Når leder har behandlet ferieønskene, ser medarbeideren et banner på forsiden: «Ferieønsket ditt er godkjent.» eller «Et ferieønske er avvist.», med «Vis i kalenderen».",
+    "Banneret lukkes med ×, og blir borte på alle enhetene. Det forsvinner også når avslagsmarkeringen fjernes eller vedtaket omgjøres.",
+    "Under «Min plan» kan medarbeideren slå på et varsel på enheten når ferieønskene er behandlet. Varselet sier ikke om ønsket er godkjent eller avvist."
+  ],
+  "bareSystemarkitekter": true
+}

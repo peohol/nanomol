@@ -19,6 +19,10 @@
  *   ikke.
  * - FE7 sletting av en godkjent feriedag spør «Endre godkjent ferie?»;
  *   «Avbryt» endrer ingenting, bekreftet blir dagen slettet og saken laget.
+ * - FE8 bannerne på forsiden (#1045): den godkjente ser «Ferieønsket ditt er
+ *   godkjent.» og lukker det med × (kvittert, også etter ny lasting); den
+ *   avviste ser «Et ferieønske er avvist.», og «Vis i kalenderen» åpner
+ *   dagen. Banneret er borte når markeringen er fjernet (FE6).
  *
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalferie.ts
  */
@@ -153,6 +157,25 @@ try {
     return (await linje.count()) ? '' : undefined
   })
 
+  await qa.punkt('FE8 bannerne på forsiden: × kvitterer, «Vis i kalenderen» åpner dagen', async () => {
+    const banner = (tekst: string) => admin.locator('section.feriebeskjed', { hasText: tekst })
+    visSom(NAVN.ida)
+    await til(admin, '#/')
+    await innen(15_000, 'banneret om godkjent', () => banner('Ferieønsket ditt er godkjent.').isVisible())
+    await bilde(admin, 'fe8-godkjent')
+    await banner('Ferieønsket ditt er godkjent.').getByRole('button', { name: /^Lukk/ }).click()
+    await innen(10_000, 'kvitteringen', async () => lokalSql(s, `select count(*) from personal.feriebeskjeder where medarbeider_id = '${id(NAVN.ida)}' and kvittert_kl is not null`) === '1')
+    await til(admin, '#/')
+    await admin.waitForTimeout(1500)
+    krev(!(await banner('godkjent').isVisible()), 'banneret står etter kvitteringen')
+    visSom(NAVN.jonas)
+    await til(admin, '#/')
+    await innen(15_000, 'banneret om avvist', () => banner('Et ferieønske er avvist.').isVisible())
+    await bilde(admin, 'fe8-avvist')
+    await banner('Et ferieønske er avvist.').getByRole('link', { name: 'Vis i kalenderen' }).click()
+    await innen(15_000, 'dagen i kalenderen', async () => admin.url().includes(`/kalender/dag/${dag(3)}`))
+  })
+
   await qa.punkt('FE6 avslaget: bare medarbeideren ser markeringen, og fjerner den', async () => {
     visSom(NAVN.ida)
     await tilVisning(admin, 'u', dag(3))
@@ -175,6 +198,9 @@ try {
     await innen(10_000, 'slettet', async () => lokalSql(s, `select count(*) from personal.ferieavslag where medarbeider_id = '${id(NAVN.jonas)}' and slettet_kl is not null`) === '1')
     await lukkBoble(admin)
     krev((await admin.locator('.ferieavslagsmerke').count()) === 0, 'markeringen står')
+    await til(admin, '#/')
+    await admin.waitForTimeout(1500)
+    krev((await admin.locator('.feriebeskjed').count()) === 0, 'banneret om avslaget står etter at markeringen er fjernet')
   })
 
   await qa.punkt('FE7 sletting av godkjent ferie spør først; «Avbryt» endrer ingenting', async () => {

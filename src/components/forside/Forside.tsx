@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
+import { Forsidebeskjeder } from './Forsidebeskjeder'
 import { Forsidepaneler } from './Forsidepaneler'
 import { useForsideoppsett, useModultilgang } from './useForsideoppsett'
 
@@ -8,7 +9,8 @@ import { useForsideoppsett, useModultilgang } from './useForsideoppsett'
  * Den personlige forsiden (`#/`), der appen åpner (docs/forside.md): veien
  * inn til fortolkningen som den ene hovedhandlingen, og under den panelene
  * brukeren har valgt, i to kolonner, som brukeren flytter, tar bort og legger
- * til rett på siden (`Forsidepaneler`). Paneler brukeren ikke har
+ * til rett på siden (`Forsidepaneler`). Mellom dem står beskjedene fra
+ * eierprosjektene når de har noe å si (`Forsidebeskjeder`, #1045). Paneler brukeren ikke har
  * (`useModultilgang`), finnes ikke her. Fagmiljøet står i toppmenyen
  * (`Fagmiljomeny`), ikke øverst på siden, så innholdet begynner rett under
  * menyen; overskriften er bare for skjermlesere.
@@ -46,6 +48,7 @@ export function Forside({ onApneFortolkning }: { onApneFortolkning: () => void }
           Åpne fortolkning
         </Button>
       </section>
+      <Forsidebeskjeder />
       <Forsidepaneler oppsett={oppsett} tilgang={tilgang} onEndre={endreOppsett} />
     </div>
   )

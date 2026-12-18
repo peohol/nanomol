@@ -97,6 +97,18 @@
   }
 }
 
+/* Beskjedene fra eierprosjektene (`Forsidebeskjeder`, #1045): kompakte bannere under hovedhandlingen. Uten noe å si
+   tar feltet ingen plass (heller ikke mellomrommet i `.forside`). Bannerne selv eies av eierprosjektet. */
+.forside__beskjeder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+}
+
+.forside__beskjeder:empty {
+  display: none;
+}
+
 /* Panelene (`Forsidepaneler`): to kolonner på PC, hver en liste panelene
    dras i (Smett), og under hverandre på nettbrett og mobil. Hvert panel står
    rett under det forrige i sin kolonne, så et høyt panel ikke gir luft i den

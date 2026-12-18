@@ -321,6 +321,12 @@ dagen eller «Min plan» direkte. Egen oppgave og dag («Vakt 1 i morgen»)
 kommer bare der `personal.varselinnhold` tillater det etter avklaringen i
 #691; Dev endrer ingenting i Personals regler eller tekster.
 
+Formålet `ferie` («Svar på ferieønsker», #1045, av som standard, bundet til
+funksjonen `personal-ferie`) varsler medarbeideren når ferieønskene er
+behandlet, med en tekst som ikke sier om de er godkjent. Det står også i
+«Min plan» og eies av Nanomol Personal
+([personal-database.md](personal-database.md), «Ferieplanleggingen»).
+
 ## Et nytt formål
 
 1. En migrasjon fra eierprosjektet fører inn raden i

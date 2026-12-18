@@ -17,13 +17,15 @@ import '../../styles/varsler.css'
 import './paaminnelser.css'
 
 /** Kalenderens formål for varsler på enheten (`personal.varselkontroll` i databasen), i den rekkefølgen bryterne står i «Min plan». */
-export const KALENDERFORMAL = ['kalenderendring', 'kalender'] as const
+export const KALENDERFORMAL = ['kalenderendring', 'kalender', 'ferie'] as const
 type Kalenderformal = (typeof KALENDERFORMAL)[number]
 
 /** Navnet på bryteren for hvert formål i «Min plan». */
 export const KALENDERBRYTER: Record<Kalenderformal, string> = {
   kalenderendring: 'Varsle meg om endringer i planen min',
   kalender: 'Send meg påminnelser om vakter og oppgaver',
+  // Bare med ferieplanleggingen: databasen gir formålet bare da (#1045).
+  ferie: 'Varsle meg når ferieønskene mine er behandlet',
 }
 
 /**

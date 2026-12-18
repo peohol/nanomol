@@ -294,6 +294,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_ferie_kalender(fagmiljo uuid)': 'personal',
   'personal_feriegodkjenning(fagmiljo uuid, medarbeider uuid, dato date)': 'personal',
   'personal_slett_ferieavslag(fagmiljo uuid, vedtak uuid)': 'personal',
+  'personal_feriebeskjeder(fagmiljo uuid)': 'personal',
+  'personal_kvitter_feriebeskjeder(fagmiljo uuid, beskjeder uuid[])': 'personal',
   'personal_kalender(fagmiljo uuid, fra date, til date)': 'personal',
   'personal_historikk(fagmiljo uuid, fra date, til date)': 'personal',
   // #993: kalenderabonnementet, bare den innloggedes eget.

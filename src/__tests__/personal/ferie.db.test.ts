@@ -476,3 +476,76 @@ describe('kalenderen (#1044)', () => {
     expect(await p.kall<number>('vanligA', `select count(*)::int from public.personal_klokker where slag = 'feriekalender'`)).toBe(0)
   })
 })
+
+describe('beskjedene (#1045)', () => {
+  const BESKJEDER = 'select public.personal_feriebeskjeder($1)'
+  const KVITTER = 'select public.personal_kvitter_feriebeskjeder($1, $2)'
+  interface Beskjed {
+    id: string
+    beslutning: 'godkjent' | 'avvist'
+    fra: string
+    til: string
+  }
+  interface Varsel {
+    tittel: string
+    tekst: string
+    sti: string
+    tillatt: boolean
+  }
+  const beskjeder = async (person: Person | string = 'vanligB') => (await p.kall<{ i_dag: string; beskjeder: Beskjed[] }>(person, BESKJEDER, [p.S])).beskjeder
+  const varsler = (person: Person | string) =>
+    tabell<Varsel>(
+      `select v.tittel, v.tekst, v.sti, intern.enhetsvarsel_tillatt(v) as tillatt from intern.enhetsvarsler v where v.formal = 'ferie' and v.bruker_id = $1`,
+      [p.id(person)],
+    )
+  /** Vurderer og bekrefter ønsket fra `fra` med beslutningen. */
+  async function behandle(fra: string, n: number, vurdering: 'godkjenn' | 'avvis') {
+    await settDager(dager(fra, n), S_ID.wishOff)
+    const o = (await onskeFor(alma, fra))!
+    const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering }], null))!
+    await p.kall('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])
+  }
+
+  it('gir bannerne bare til medarbeideren selv, og tar bort beskjeden om et avslag hen har slettet markeringen av', async () => {
+    const mine = await beskjeder()
+    // Godkjenningen fra mandag(35) står; avslaget fra mandag(42), med markeringen slettet over, er borte.
+    expect(mine).toContainEqual(expect.objectContaining({ beslutning: 'godkjent', fra: uke.mandag(35) }))
+    expect(mine.map((b) => b.fra)).not.toContain(uke.mandag(42))
+    for (const person of ['adminB', 'arkitektB']) expect(await beskjeder(person)).toEqual([])
+    expect((await beskjeder('systemarkitekt')).map((b) => b.id)).not.toEqual(expect.arrayContaining(mine.map((b) => b.id)))
+    // Uten ferieplanleggingen i eget fagmiljø finnes inngangen ikke.
+    expect(await p.feilkode('vanligA', BESKJEDER, [p.S])).toBe('P0002')
+  })
+
+  it('kvitterer bare egne beskjeder, på tvers av enheter, uten å røre kalenderen', async () => {
+    const ider = (await beskjeder()).map((b) => b.id)
+    for (const person of ['adminB', 'arkitektB', 'systemarkitekt']) expect(await p.kall(person, KVITTER, [p.S, ider])).toBe(0)
+    expect(await p.kall('vanligB', KVITTER, [p.S, ider])).toBe(ider.length)
+    expect(await p.kall('vanligB', KVITTER, [p.S, ider])).toBe(0)
+    expect(await beskjeder()).toEqual([])
+    expect(await statuser(alma, uke.mandag(35), uke.mandag(35))).toEqual([`${uke.mandag(35)} ${S_ID.vacation}`])
+  })
+
+  it('varsler på enheten med en nøytral tekst bare dem som har valgt det, og stopper varselet når beskjeden er kvittert', async () => {
+    await behandle(uke.mandag(140), 2, 'avvis')
+    expect(await varsler('vanligB')).toEqual([])
+    await p.kall('vanligB', `select public.sett_enhetsvarselvalg('ferie', true)`)
+    await behandle(uke.mandag(147), 3, 'godkjenn')
+    const [varsel, ...flere] = await varsler('vanligB')
+    expect(flere).toEqual([])
+    // Den første ukvitterte datoen, og ingenting om hva som ble bestemt.
+    expect(varsel).toEqual({ tittel: 'Svar på ferieønske', tekst: 'Leder har behandlet ferieønsket ditt. Trykk for å se svaret.', sti: `#/kalender/dag/${uke.mandag(140)}/${p.S}`, tillatt: true })
+    expect(await varsler('adminB')).toEqual([])
+    await p.kall('vanligB', KVITTER, [p.S, (await beskjeder()).map((b) => b.id)])
+    expect((await varsler('vanligB'))[0]!.tillatt).toBe(false)
+  })
+
+  it('stopper varselet når den eneste beskjeden er et avslag medarbeideren har slettet markeringen av', async () => {
+    await behandle(uke.mandag(154), 1, 'avvis')
+    expect((await varsler('vanligB'))[0]!.tillatt).toBe(true)
+    const [avslag] = await tabell<{ vedtak: string }>('select a.vedtak_id as vedtak from personal.ferieavslag a join personal.ferievedtak v on v.id = a.vedtak_id where a.medarbeider_id = $1 and v.fra = $2', [alma, uke.mandag(154)])
+    await p.kall('vanligB', 'select public.personal_slett_ferieavslag($1, $2)', [p.S, avslag!.vedtak])
+    expect(await beskjeder()).toEqual([])
+    expect((await varsler('vanligB'))[0]!.tillatt).toBe(false)
+  })
+})

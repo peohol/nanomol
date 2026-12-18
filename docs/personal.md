@@ -959,6 +959,18 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   gang de endres, også når ingen registrering endres (godkjent
   egenregistrert ferie). Gjenoppretting fra historikken spør ikke; saken
   lages likevel.
+- **Beskjed til medarbeideren** (#1045): hvert vedtak gir en beskjed. På
+  forsiden står bannere rett under hovedhandlingen, ett for de godkjente og
+  ett for de avviste («Ferieønsket ditt er godkjent.», «Tre ferieønsker er
+  godkjent.», «Et ferieønske er avvist.»), med «Vis i kalenderen» (dagen
+  for ett ønske, ellers en liste med periodene) og ×. × kvitterer for
+  beskjedene i banneret på alle enhetene; kalenderen røres ikke. En
+  beskjed forsvinner også når avslagsmarkeringen slettes og når vedtaket
+  omgjøres. Med formålet «Svar på ferieønsker» på (av som standard, i «Min
+  plan») får medarbeideren ett varsel på enheten, «Svar på ferieønske» /
+  «Leder har behandlet ferieønsket ditt. Trykk for å se svaret.», som ikke
+  sier om ønsket er godkjent; det sendes ikke når beskjedene er kvittert
+  eller ikke lenger gjelder.
 - **Avgrensning:** ingen feriepenger, saldo, overføring, juridisk vurdering,
   integrasjon med GAT eller krav om begrunnelse, og ingen nye fritekstfelt.
 - **Oppbevaring:** vedtakene, godkjenningene, avslagene, beskjedene og

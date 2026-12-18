@@ -80,16 +80,24 @@ export function Feriekalender({ children }: { children: ReactNode }) {
   const [data, settData] = useState<Kalendertilstand>(TOM)
   const [sporsmal, settSporsmal] = useState<{ tapte: readonly Taptgodkjenning[]; svar: (ja: boolean) => void } | null>(null)
   const siste = useRef(0)
+  const nyttForsok = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  const hent = useCallback(() => {
-    if (!aktiv) return
-    const nr = (siste.current += 1)
-    // En feil lar det som er hentet, stå: haken og markeringen er tillegg, kalenderen selv sier fra om nettet.
-    hentFeriekalender(k.fagmiljo).then(
-      (d) => nr === siste.current && settData(d),
-      () => {},
-    )
-  }, [aktiv, k.fagmiljo])
+  const hent = useCallback(
+    (forsok = 0) => {
+      if (!aktiv) return
+      clearTimeout(nyttForsok.current)
+      const nr = (siste.current += 1)
+      // En feil lar det som er hentet, stå (haken og markeringen er tillegg, kalenderen selv sier fra om nettet), og
+      // prøves på nytt med økende ventetid, så «Endre godkjent ferie?» ikke uteblir fordi én henting feilet.
+      hentFeriekalender(k.fagmiljo).then(
+        (d) => nr === siste.current && settData(d),
+        () => {
+          if (nr === siste.current) nyttForsok.current = setTimeout(() => hent(forsok + 1), Math.min(60_000, 2_000 * 2 ** forsok))
+        },
+      )
+    },
+    [aktiv, k.fagmiljo],
+  )
 
   useEffect(() => {
     if (!aktiv) {
@@ -97,7 +105,10 @@ export function Feriekalender({ children }: { children: ReactNode }) {
       return
     }
     const t = setTimeout(hent, 250)
-    return () => clearTimeout(t)
+    return () => {
+      clearTimeout(t)
+      clearTimeout(nyttForsok.current)
+    }
   }, [aktiv, hent, k.endringsklokke])
 
   const { state, today, meg } = k
