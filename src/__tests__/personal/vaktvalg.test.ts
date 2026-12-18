@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import './hjelp'
 import { added, d, makeState, person } from './fixtures'
-import { defaultRuleSet, DUTY_QUESTION, dutyChoices, isListedStatus, statusFamily, STATUS_IDS as S, withCombinations, withVariants } from '@delt/personal/catalog'
+import { defaultRuleSet, DUTY_QUESTION, dutyChoices, isListedStatus, statusFamily, STATUS_IDS as S, withCombinations, withMultipleStatuses, withVariants } from '@delt/personal/catalog'
 import { setStatus, statusChangeDraft, validateRules } from '@delt/personal/commands'
 import { NOTE_MAX_LENGTH } from '@delt/personal/privacy'
 import { acceptProposal, proposeAllocation } from '@delt/personal/allocation/proposal'
@@ -261,5 +261,18 @@ describe('møtet ved siden av vakten med flere statuser samme dag (#1028)', () =
     const etter = fordel(kombinert(S.meetingDuty2))
     expect(entriesAt(etter, 'a', DAG).map((e) => e.statusId).sort()).toEqual([S.duty2, S.meetingDuty2].sort())
     expect(entriesAt(fordel(kombinert(S.meeting)), 'a', DAG).map((e) => e.statusId)).toEqual([S.meeting])
+  })
+
+  it('Undervisning har det samme vaktvalget, og alle statusene dagen må godta vakten (§6.5)', () => {
+    /** A har Undervisning med `undervisning` og Møte med svaret Ja. */
+    const med = (undervisning: string): PlannerState => {
+      const s = fasit(S.meetingDuty)
+      return added({ ...s, rules: withMultipleStatuses(s.rules) }, d('a', DAG, undervisning))
+    }
+    const vakter = (s: PlannerState) => entriesAt(fordel(s), 'a', DAG).map((e) => e.statusId).filter((id) => id === S.duty1 || id === S.duty2)
+    expect(vakter(med(S.teachingDuty))).toHaveLength(1)
+    expect(vakter(med(S.teachingDuty2))).toEqual([S.duty2])
+    expect(vakter(med(S.teaching))).toEqual([])
+    expect(dutyChoices(withMultipleStatuses(defaultRuleSet()), S.teaching)?.map((c) => c.statusId)).toEqual([S.teachingDuty, S.teachingDuty2, S.teaching])
   })
 })

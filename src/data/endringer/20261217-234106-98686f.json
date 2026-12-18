@@ -1,0 +1,18 @@
+{
+  "id": "20261217-234106-98686f",
+  "semver": "patch",
+  "opprettet": "2026-12-17T23:41:06Z",
+  "sammendrag": "Personal: flere statuser samme dag i kalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "En medarbeider kan nå ha flere statuser samme dag når de kan stå sammen, for eksempel Hjemmekontor og Møte, eller en vakt og Undervisning. Hver status redigeres for seg i statusboblen, og «Legg til status» viser bare dem som passer med dagens.",
+    "Undervisning har fått spørsmålet «Kan du ha vakt denne dagen?» som Møte. Den automatiske fordelingen gir bare vakt når alle statusene den dagen godtar den.",
+    "Kalenderen viser den viktigste statusen først og de andre som ikoner, eller som «+1» når plassen ikke strekker til."
+  ]
+}

@@ -577,6 +577,8 @@ ledig for en ny vakt.
   (da står vaktens egen merknad sist). Med Nei utelukker fordelingen dagen,
   men vaktplanansvarlig kan fortsatt sette vakten manuelt, som over andre
   statuser.
+  I fagmiljøer med flere statuser samme dag (§6.5) står vakten ved siden av
+  møtet i stedet, uten merknad, og Undervisning har det samme vaktvalget.
 - **Før publisering ligger møtet urørt under kladden.** Tas vakten ut av
   kladden, for hånd, ved flytting eller i et nytt forslag, står møtet igjen
   med svaret og klokkeslettet. I endringstabellen i Vaktfordeling står
@@ -780,11 +782,13 @@ Eksisterende registreringer, merknader, historikk og påminnelsesvalg beholdes.
 ### 6.5 Flere statuser per medarbeider per dag
 
 Bestilt av Peder 17.12.2026 ([#1028](https://github.com/peohol/nanomol/issues/1028)).
-Bygges i etapper; **i dag har ingen fagmiljøer kombinasjoner**, så §7.2 om
-én status per dag gjelder fortsatt i bruk. Regelgrunnlaget og databasens
-kontroll er på plass (etappe A); aktiveringen for Sandkasse og OUS Klinisk
-farmakologi kommer sist (etappe H), og denne seksjonen erstatter da
-premisset i §7.2 for dem.
+Gjelder OUS Klinisk farmakologi og Sandkasse (som følger pilotens oppsett)
+fra en ny versjon av oppsettet samme dag som migrasjonen
+`*_personal_pilot_flere_statuser.sql` ble rullet ut (`withMultipleStatuses` i
+`catalog.ts`). For dem erstatter seksjonen premisset om én status per dag i
+§7.2; andre fagmiljøer har fortsatt én status per dag. Tidligere dager
+vurderes etter oppsettet som gjaldt da, og eksisterende registreringer og
+merknader står urørt.
 
 - **Hver status er en egen registrering** med sin merknad, sitt klokkeslett,
   sin periode, gjentakelse og aktivitet, og redigeres, flyttes og slettes for
@@ -818,6 +822,16 @@ premisset i §7.2 for dem.
   Hjemmekontor, Forskning, Undervisning, Møte.
 - **Hovedstatusen** er dagens viktigste registrering etter prioriteten. Den
   avgjør tilstedeværelsen: Hjemmekontor og Møte samme dag er ikke til stede.
+- **Undervisning har vaktvalget som Møte** (§6.3): «Kan du ha vakt denne
+  dagen?» med Ja, Bare vakt 2 og Nei (standard). Legges Møte eller
+  Undervisning til ved siden av en vakt, er svaret det smaleste som godtar
+  vakten. I kalenderen må en vakt og et svar samme dag passe sammen, i begge
+  rekkefølger: et svar som ikke godtar vakten, eller en vakt ved siden av et
+  slikt svar, avvises med beskjed om å endre svaret først (`dutyAnswer` i
+  `rules.ts`). Serveren håndhever det for medarbeiderens egen vakt
+  (`personal.egen_sperre`); i kladden i Vaktfordeling kan en planlegger
+  fortsatt sette en vakt ved siden av et svar som ikke godtar den, og
+  svaret står (§6.3).
 - **Ledig for en vakt** bare når alle dagens statuser godtar vakten (§6.3):
   Møte (Ja) og Undervisning (Bare vakt 2) gir bare vakt 2; Møte (Ja) og
   Forskning gir ingen. **Referent fordeles automatisk** bare til den som er
@@ -834,10 +848,24 @@ premisset i §7.2 for dem.
   «+N» i uka og måneden, «+N» i tidslinjen, hver for seg i dagsvisningen og
   på forsiden; Min plan og Ukens aktiviteter viser hver registrering
   ([personal-design.md](personal-design.md) §4, «Felles»).
+- **Perioder, gjentakelser og aktiviteter** står ved siden av statusene de
+  kan stå sammen med. To møter (eller undervisninger) er aldri én periode,
+  heller ikke på dager etter hverandre; bare en gjentakelse binder dem. Et
+  eget Møte og et Møte fra en felles aktivitet står begge, og flere
+  aktiviteter samme dag gir hver sin status. I kalenderabonnementet står en
+  aktivitet som gir en status, bare som aktiviteten
+  ([personal-kalenderabonnement.md](personal-kalenderabonnement.md)).
+- **En vakt fortrenger ikke lenger et møte** den kan stå sammen med: møtet
+  står som egen registrering, og vakten får ingen merknad om det. Merknadene
+  eldre vakter fikk («Møte 12:00–14:00»), står.
 - **Databasen** kontrollerer kombinasjonene for hver registrering ved
   slutten av transaksjonen, uansett vei inn
   ([personal-database.md](personal-database.md), «Invariantene i
   databasen»).
+- **Prøvd** i `kombinasjoner.test.ts`, `flerestatuser*.db.test.ts`,
+  `personalpilotflerestatuser.test.ts` og i nettleseren med QA FL1–FL4
+  (`src/__tests__/qa/personalflerestatuser.ts`: legg til, bekreftelsen ved
+  bytte, uke, måned, tidslinje og mobil).
 
 ## 7. Første arbeidsløp: vaktplanen
 
