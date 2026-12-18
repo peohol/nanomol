@@ -1,0 +1,16 @@
+{
+  "id": "20261218-121904-55ce81",
+  "semver": "minor",
+  "opprettet": "2026-12-18T12:19:04Z",
+  "sammendrag": "Ferieplanlegging: endringer i godkjent ferie og arkiv over vedtakene (under utprøving)",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "punkter": [
+    "Fanen Ferie har fått underfanene Ferieønsker, Endringer og Arkiv, med et lite tall for det som venter.",
+    "Under Endringer står godkjent ferie som er endret eller slettet i kalenderen. Den ferieansvarlige kan gjenopprette ferien eller markere endringen som avklart.",
+    "Arkivet viser godkjente og avviste ønsker og avklarte endringer. Et vedtak kan omgjøres: godkjent til avvist, avvist til godkjent eller tilbake til «Ikke vurdert». Medarbeideren får beskjed om det nye vedtaket."
+  ],
+  "bareSystemarkitekter": true
+}

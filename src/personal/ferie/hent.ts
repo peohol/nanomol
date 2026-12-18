@@ -74,37 +74,26 @@ export interface Ferietilstand {
 /** Ferieansvaret eller funksjonen er borte (42501, `FinnesIkke`): fanen må hente grunnlaget på nytt. */
 export const erBortfalt = (feil: unknown): boolean => feil instanceof FinnesIkke || (feil instanceof Kalenderfeil && feil.kode === '42501')
 
-export function useFerie(fagmiljo: string, meg: string | null, onBortfalt: () => void): Ferietilstand {
+/**
+ * Noe fra ferieplanleggingen som holdes ferskt (ønskene, sakene, arkivet): hentet med `hent`, på nytt når
+ * dørklokken ringer for ferien eller kalenderen og når den er koblet til igjen, med ringingene samlet. `kontekst` er
+ * det svaret gjelder (fagmiljøet, eller også tidsrommet i arkivet): byttes den, vises ikke det forrige imens. Er
+ * ferieansvaret eller funksjonen borte, sier `onBortfalt` fra.
+ */
+export function useFerieoppslag<T>(fagmiljo: string, kontekst: string, hent: () => Promise<T>, onBortfalt: () => void): { tilstand: Henting<T>; hentPaNytt: () => Promise<boolean> } {
   const bortfalt = useRef(onBortfalt)
   bortfalt.current = onBortfalt
   // Er ferieansvaret eller funksjonen borte, sier også en henting fra, ikke bare neste lagring.
-  const hent = useCallback(
+  const hentMedVakt = useCallback(
     () =>
-      hentFerie(fagmiljo).catch((feil: unknown) => {
+      hent().catch((feil: unknown) => {
         if (erBortfalt(feil)) bortfalt.current()
         throw feil
       }),
-    [fagmiljo],
+    [hent],
   )
-  const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo)
-  const [lokale, settLokale] = useState<ReadonlyMap<string, Lokalvurdering>>(new Map())
-  const [melding, settMelding] = useState<string | null>(null)
-  // Det siste valget per ønske som venter på å bli lagret, og om en lagring alt går.
-  const ko = useRef(new Map<string, { deler: Onskedel[]; o: Ferieonske }>())
-  const gaar = useRef(new Set<string>())
-  // Revisjonen databasen sist ga per ønske, så neste lagring går mot den.
-  const kjent = useRef(new Map<string, Ferievurdering | null>())
-  const lokaleNaa = useRef(lokale)
-  lokaleNaa.current = lokale
-
-  const settLokal = useCallback((k: string, l: Lokalvurdering | null) => {
-    settLokale((m) => {
-      const ny = new Map(m)
-      if (l) ny.set(k, l)
-      else ny.delete(k)
-      return ny
-    })
-  }, [])
+  const svar = useHenting(hentMedVakt, kontekst)
+  const { hentPaNytt } = svar
 
   // Dørklokken: ferien, kalenderen og grunnlaget, samlet.
   useEffect(() => {
@@ -129,6 +118,36 @@ export function useFerie(fagmiljo: string, meg: string | null, onBortfalt: () =>
       stopp()
     }
   }, [fagmiljo, hentPaNytt])
+  return svar
+}
+
+export function useFerie(fagmiljo: string, meg: string | null, onBortfalt: () => void): Ferietilstand {
+  const bortfalt = useRef(onBortfalt)
+  bortfalt.current = onBortfalt
+  const { tilstand, hentPaNytt } = useFerieoppslag(
+    fagmiljo,
+    fagmiljo,
+    useCallback(() => hentFerie(fagmiljo), [fagmiljo]),
+    onBortfalt,
+  )
+  const [lokale, settLokale] = useState<ReadonlyMap<string, Lokalvurdering>>(new Map())
+  const [melding, settMelding] = useState<string | null>(null)
+  // Det siste valget per ønske som venter på å bli lagret, og om en lagring alt går.
+  const ko = useRef(new Map<string, { deler: Onskedel[]; o: Ferieonske }>())
+  const gaar = useRef(new Set<string>())
+  // Revisjonen databasen sist ga per ønske, så neste lagring går mot den.
+  const kjent = useRef(new Map<string, Ferievurdering | null>())
+  const lokaleNaa = useRef(lokale)
+  lokaleNaa.current = lokale
+
+  const settLokal = useCallback((k: string, l: Lokalvurdering | null) => {
+    settLokale((m) => {
+      const ny = new Map(m)
+      if (l) ny.set(k, l)
+      else ny.delete(k)
+      return ny
+    })
+  }, [])
 
   // Et lagret valg går bort når en henting viser det; et valg for et ønske som ikke finnes lenger, likeså.
   const svar = tilstand.status === 'klar' ? tilstand.data : null

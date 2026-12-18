@@ -2118,6 +2118,46 @@ adressen til den første datoen blant de gjeldende beskjedene.
 fortsatt er medarbeideren, har kalenderen og har minst én ukvittert og
 gjeldende beskjed.
 
+**Endringer og Arkiv** (#1046, `*_personal_ferie_endringer.sql`).
+`ferievedtak` har fått `erstatter` (vedtaket en omgjøring erstattet) og
+`opphevet_som`; `feriesaker` har fått `endret_som`, `avklart_som` og
+`gjenopprettet` (datoene blant `fjernet` som er gjenopprettet), så navnene
+står som medarbeider slik de var. `personal.ferie_vedta` lager ett vedtak
+med godkjenningene eller avslaget og beskjeden, og brukes av både
+bekreftelsen og omgjøringen. Hva som kan røres, regnes i databasen:
+`personal.ferie_omgjorbare(vedtak)` gir datoene som står slik vedtaket
+etterlot dem, fra i dag (for et godkjent vedtak datoene som fortsatt har
+godkjenningen fra det, for et avslag datoene uten registrering,
+`personal.ferie_ledig`; ingenting for et omgjort vedtak), og
+`personal.feriesak_gjenopprettbare(sak)` de fjernede datoene fra i dag som
+er ledige og ikke gjenopprettet. Inngangene, alle bak
+`personal.krev_ferieansvar`:
+
+- `public.personal_ferie_saker(fagmiljø)`: de åpne sakene med vedtaket og
+  datoene som kan gjenopprettes.
+- `public.personal_avklar_feriesak(fagmiljø, sak)`: avklarer (sann om den
+  var åpen).
+- `public.personal_gjenopprett_feriesak(fagmiljø, sak, datoer)`: legger
+  feriestatusen og godkjenningen fra vedtaket inn igjen på datoene; er de
+  ikke nøyaktig de som kan gjenopprettes nå, PT409. Saken avklares når alle
+  fjernede datoer er gjenopprettet; ellers står den til den avklares.
+- `public.personal_ferie_arkiv(fagmiljø, fra, til)`: vedtakene og de
+  avklarte sakene som gjelder datoer i tidsrommet (høyst 800 dager, ellers
+  22023), med `omgjorbare` og hvem som erstattet hvem.
+- `public.personal_omgjor_ferievedtak(fagmiljø, vedtak, beslutning,
+  datoer)` med `godkjent`, `avvist` eller `ikke_vurdert`: krever et vedtak
+  som står og datoene klienten viste (ellers PT409), opphever det gamle
+  (beskjeden om det slutter å gjelde) og skriver kalenderen gjennom
+  `personal.skriv_kalender_internt`. Godkjent til avvist fjerner ferien med
+  opphavet `ferieavslag`; avvist til godkjent legger feriestatusen inn på de
+  ledige dagene og markerer avslaget som slettet; tilbake til «Ikke
+  vurdert» gjør et godkjent ønske til ønskestatusen igjen (egenregistrert
+  ferie står, uten godkjenning). Et nytt vedtak får `erstatter`. Åpne saker
+  om et godkjent vedtak som omgjøres, avklares.
+
+Alle låser i samme rekkefølge som bekreftelsen og setter
+`personal.ferievedtak`, så de lager ingen nye saker.
+
 ## Sandkasse
 
 Migrasjonen `*_personal_utproving.sql` gjør Sandkasse klar til utprøving,

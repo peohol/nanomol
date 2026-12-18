@@ -1067,6 +1067,23 @@ vurderingen.
   gjelder ett ønske; ellers folder den ut lenker til hver periode. × lukker
   med en gang og kommer tilbake om lagringen feiler. På mobil brytes
   knappene under teksten.
+- **Underfanene** (#1046): Ferieønsker, Endringer og Arkiv som en liten
+  fanerad øverst i fanen (som fanene ellers, mindre), med et diskret, dempet
+  tall etter navnet når det er ubehandlede ønsker eller åpne endringer.
+- **Endringer:** kort som radene i Ferieønsker, med en tynn varsellinje til
+  venstre. Kortet sier «Opprinnelig ferie …», datoene som er fjernet (og
+  gjenopprettet), «Endret av NN, tid» og har lenken til dagen; under står
+  «Gjenopprett» (når noe kan gjenopprettes) og «Avklart» som små knapper med
+  kant. «Avklart» tar kortet bort med en gang og setter det tilbake med en
+  melding om lagringen feiler. «Gjenopprett» åpner en vanlig dialog som sier
+  hva som skjer.
+- **Arkiv:** fra–til, «Vis» (Alle, Godkjent, Avvist, Omgjort, Avklarte endringer) og
+  medarbeider som felter øverst. Hvert vedtak har «yes»- eller «no»-ikonet,
+  navnet, datoene, hvem og når, og en diskret «…»-meny med omgjøringene.
+  Et omgjort vedtak er dempet med stiplet kant og sier hvem som omgjorde det
+  og når. Dialogen for omgjøringen sier i én setning hva som skjer med
+  kalenderen og nevner dagene som er endret siden eller passert og ikke røres; knappen
+  sier «Godkjenn og varsle», «Avvis og varsle» eller «Tilbakestill».
 
 ## 6. Kontroll
 

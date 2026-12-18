@@ -177,6 +177,26 @@ export const somTjenesten = <R = unknown>(p: Personaldatabase, sql: string, para
     return rad ? Object.values(rad)[0]! : (null as R)
   })
 
+/** Parameterne til `public.<funksjon>` som er PostgreSQL-lister, med typen (navn → `date[]` o.l.). */
+const listetyper = new WeakMap<Personaldatabase, Map<string, Promise<Map<string, string>>>>()
+function listeparametre(p: Personaldatabase, funksjon: string): Promise<Map<string, string>> {
+  const kjente = listetyper.get(p) ?? new Map<string, Promise<Map<string, string>>>()
+  listetyper.set(p, kjente)
+  let svar = kjente.get(funksjon)
+  if (!svar) {
+    svar = p.db
+      .query<{ navn: string; type: string }>(
+        `select a.navn, format_type(a.type, null) as type
+           from pg_proc f, unnest(f.proargnames, f.proargtypes::oid[]) as a(navn, type)
+          where f.pronamespace = 'public'::regnamespace and f.proname = $1 and a.type in (select oid from pg_type where typcategory = 'A')`,
+        [funksjon],
+      )
+      .then((r) => new Map(r.rows.map((x) => [x.navn, x.type])))
+    kjente.set(funksjon, svar)
+  }
+  return svar
+}
+
 /** Den som kaller gjennom `rpcSom`: en person, eller tjenesterollen. */
 export const TJENESTEROLLEN = Symbol('tjenesterollen')
 
@@ -192,7 +212,11 @@ export const rpcSom =
     argumenter: Record<string, unknown>,
   ): Promise<{ data: unknown; error: { code?: string; message: string; details?: string } | null }> => {
     const navn = Object.keys(argumenter)
-    const sql = `select public.${funksjon}(${navn.map((n, i) => `${n} => $${i + 1}`).join(', ')})`
+    const lister = Object.values(argumenter).some(Array.isArray) ? await listeparametre(p, funksjon) : new Map<string, string>()
+    // En JSON-liste til en parameter med en PostgreSQL-liste (`date[]` o.l.) blir en slik liste, som i PostgREST.
+    const verdi = (n: string, i: number) =>
+      Array.isArray(argumenter[n]) && lister.has(n) ? `array(select jsonb_array_elements_text($${i + 1}::jsonb))::${lister.get(n)}` : `$${i + 1}`
+    const sql = `select public.${funksjon}(${navn.map((n, i) => `${n} => ${verdi(n, i)}`).join(', ')})`
     const verdier = navn.map((n) => (argumenter[n] !== null && typeof argumenter[n] === 'object' ? JSON.stringify(argumenter[n]) : argumenter[n]))
     try {
       return { data: kaller === TJENESTEROLLEN ? await somTjenesten(p, sql, verdier) : await p.kall(kaller, sql, verdier), error: null }

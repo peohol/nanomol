@@ -296,6 +296,12 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_slett_ferieavslag(fagmiljo uuid, vedtak uuid)': 'personal',
   'personal_feriebeskjeder(fagmiljo uuid)': 'personal',
   'personal_kvitter_feriebeskjeder(fagmiljo uuid, beskjeder uuid[])': 'personal',
+  // #1046: oppfølgingssakene, arkivet og omgjøringen.
+  'personal_avklar_feriesak(fagmiljo uuid, sak uuid)': 'personal',
+  'personal_ferie_arkiv(fagmiljo uuid, fra date, til date)': 'personal',
+  'personal_ferie_saker(fagmiljo uuid)': 'personal',
+  'personal_gjenopprett_feriesak(fagmiljo uuid, sak uuid, datoer date[])': 'personal',
+  'personal_omgjor_ferievedtak(fagmiljo uuid, vedtak uuid, beslutning text, datoer date[])': 'personal',
   'personal_kalender(fagmiljo uuid, fra date, til date)': 'personal',
   'personal_historikk(fagmiljo uuid, fra date, til date)': 'personal',
   // #993: kalenderabonnementet, bare den innloggedes eget.

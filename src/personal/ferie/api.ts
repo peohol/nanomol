@@ -215,3 +215,138 @@ export const hentFeriebeskjeder = (fagmiljo: string): Promise<Feriebeskjeder> =>
 /** Kvitterer for beskjedene (×), på tvers av enheter; kalenderen røres ikke. */
 export const kvitterFeriebeskjeder = (fagmiljo: string, beskjeder: readonly string[]): Promise<void> =>
   kall('personal_kvitter_feriebeskjeder', { fagmiljo, beskjeder }, () => undefined)
+
+// --- Endringer og arkivet (#1046) --------------------------------------------------------------
+
+/** Vedtaket en oppfølgingssak gjelder. */
+export interface Sakvedtak {
+  id: string
+  art: Onskeart
+  fra: IsoDate
+  til: IsoDate
+  datoer: IsoDate[]
+}
+
+/** En oppfølgingssak: godkjent ferie som er endret eller slettet i kalenderen. */
+export interface Feriesak {
+  id: string
+  medarbeider: string
+  vedtak: Sakvedtak
+  /** De godkjente datoene som mistet ferien. */
+  fjernet: IsoDate[]
+  /** De av dem som er gjenopprettet fra fanen. */
+  gjenopprettet: IsoDate[]
+  kl: string
+  /** Medarbeideren som endret ferien, eller `null` når det ikke er kjent. */
+  endretSom: string | null
+  avklartKl: string | null
+  avklartSom: string | null
+  /** Datoene som kan gjenopprettes nå: fjernet, fra i dag og ledige. */
+  gjenopprettbare: IsoDate[]
+}
+
+/** Et vedtak i arkivet. */
+export interface Ferievedtak {
+  id: string
+  medarbeider: string
+  art: Onskeart
+  beslutning: 'godkjent' | 'avvist'
+  fra: IsoDate
+  til: IsoDate
+  datoer: IsoDate[]
+  vedtattSom: string | null
+  vedtattKl: string
+  opphevetSom: string | null
+  opphevetKl: string | null
+  /** Vedtaket dette omgjorde. */
+  erstatter: string | null
+  /** Vedtaket som omgjorde dette. */
+  erstattetAv: string | null
+  /** Medarbeideren har fjernet markeringen av avslaget. */
+  avslagSlettet: boolean
+  /** Datoene en omgjøring rører nå (tom: kan ikke omgjøres). */
+  omgjorbare: IsoDate[]
+}
+
+export interface Feriearkiv {
+  vedtak: Ferievedtak[]
+  saker: Feriesak[]
+}
+
+const datoliste = (v: unknown): IsoDate[] => liste(v).flatMap((d) => dato(d) ?? [])
+
+function lesSak(v: unknown): Feriesak | null {
+  const o = objekt(v)
+  const vt = objekt(o.vedtak)
+  const id = tekst(o.id)
+  const medarbeider = tekst(o.medarbeider)
+  const vid = tekst(vt.id)
+  const fra = dato(vt.fra)
+  const til = dato(vt.til)
+  if (!id || !medarbeider || !vid || !fra || !til || (vt.art !== 'onske' && vt.art !== 'ferie')) return null
+  return {
+    id,
+    medarbeider,
+    vedtak: { id: vid, art: vt.art, fra, til, datoer: datoliste(vt.datoer) },
+    fjernet: datoliste(o.fjernet),
+    gjenopprettet: datoliste(o.gjenopprettet),
+    kl: tekst(o.kl) ?? '',
+    endretSom: tekst(o.endret_som),
+    avklartKl: tekst(o.avklart_kl),
+    avklartSom: tekst(o.avklart_som),
+    gjenopprettbare: datoliste(o.gjenopprettbare),
+  }
+}
+
+function lesVedtak(v: unknown): Ferievedtak | null {
+  const o = objekt(v)
+  const id = tekst(o.id)
+  const medarbeider = tekst(o.medarbeider)
+  const fra = dato(o.fra)
+  const til = dato(o.til)
+  if (!id || !medarbeider || !fra || !til || (o.art !== 'onske' && o.art !== 'ferie') || (o.beslutning !== 'godkjent' && o.beslutning !== 'avvist')) return null
+  return {
+    id,
+    medarbeider,
+    art: o.art,
+    beslutning: o.beslutning,
+    fra,
+    til,
+    datoer: datoliste(o.datoer),
+    vedtattSom: tekst(o.vedtatt_som),
+    vedtattKl: tekst(o.vedtatt_kl) ?? '',
+    opphevetSom: tekst(o.opphevet_som),
+    opphevetKl: tekst(o.opphevet_kl),
+    erstatter: tekst(o.erstatter),
+    erstattetAv: tekst(o.erstattet_av),
+    avslagSlettet: o.avslag_slettet === true,
+    omgjorbare: datoliste(o.omgjorbare),
+  }
+}
+
+export const lesSaker = (v: unknown): Feriesak[] => liste(v).flatMap((x) => lesSak(x) ?? [])
+
+export function lesArkiv(v: unknown): Feriearkiv {
+  const o = objekt(v)
+  return { vedtak: liste(o.vedtak).flatMap((x) => lesVedtak(x) ?? []), saker: lesSaker(o.saker) }
+}
+
+/** De åpne oppfølgingssakene, eldste først. */
+export const hentFeriesaker = (fagmiljo: string): Promise<Feriesak[]> => kall('personal_ferie_saker', { fagmiljo }, lesSaker)
+
+/** «Avklart»: gir om saken ble avklart nå (`false`: alt avklart av en annen). */
+export const avklarFeriesak = (fagmiljo: string, sak: string): Promise<boolean> => kall('personal_avklar_feriesak', { fagmiljo, sak }, (v) => v === true)
+
+/** Gjenoppretter ferien på datoene som ble vist; er noe endret siden, `Kalenderfeil.konflikt`. */
+export const gjenopprettFeriesak = (fagmiljo: string, sak: string, datoer: readonly IsoDate[]): Promise<Feriesak | null> =>
+  kall('personal_gjenopprett_feriesak', { fagmiljo, sak, datoer }, lesSak)
+
+/** Vedtakene og de avklarte sakene som gjelder datoer i tidsrommet (høyst 800 dager). */
+export const hentFeriearkiv = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Feriearkiv> => kall('personal_ferie_arkiv', { fagmiljo, fra, til }, lesArkiv)
+
+/** Hva et vedtak kan omgjøres til. */
+export type Omgjoring = 'godkjent' | 'avvist' | 'ikke_vurdert'
+
+/** Omgjør vedtaket på datoene som ble vist; er vedtaket alt omgjort eller kalenderen endret siden, `Kalenderfeil.konflikt`. */
+export const omgjorFerievedtak = (fagmiljo: string, vedtak: string, beslutning: Omgjoring, datoer: readonly IsoDate[]): Promise<void> =>
+  kall('personal_omgjor_ferievedtak', { fagmiljo, vedtak, beslutning, datoer }, () => undefined)

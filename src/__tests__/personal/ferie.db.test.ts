@@ -2,7 +2,9 @@
  * Grunnmuren for ferieplanleggingen (#1041, etappe A #1042, docs/personal.md
  * §6.6, docs/personal-database.md «Ferieplanleggingen»): rettigheten
  * «Ferieansvarlig», oppsettet, ønskene, de foreløpige vurderingene, den
- * samlede bekreftelsen, de godkjente datoene og utløseren som opphever dem.
+ * samlede bekreftelsen, de godkjente datoene og utløseren som opphever dem;
+ * kalenderen (#1044), beskjedene (#1045), oppfølgingssakene, arkivet og
+ * omgjøringen (#1046).
  *
  * I Sandkasse (S, `personal` og `personal-ferie` på) er arkitektB lokal
  * administrator og adminB vaktplanansvarlig. vanligB er kollega og, med «Vis
@@ -71,6 +73,15 @@ const vurder = (o: Pick<Onske, 'medarbeider' | 'art' | 'fra' | 'til'>, deler: Vu
 const statuser = async (medarbeider: string, fra: string, til: string) =>
   (await kalender(p, 'arkitektB', fra, til)).oppforinger.filter((o) => o.medarbeider === medarbeider).map((o) => `${o.dato} ${o.status}`)
 const tabell = <R>(sql: string, parametre: unknown[] = []) => p.db.query<R>(sql, parametre).then((r) => r.rows)
+
+/** Almas ønske fra `fra` i `n` dager, vurdert og bekreftet med beslutningen. Gir vedtakets ID. */
+async function behandle(fra: string, n: number, vurdering: 'godkjenn' | 'avvis'): Promise<string> {
+  await settDager(dager(fra, n), S_ID.wishOff)
+  const o = (await onskeFor(alma, fra))!
+  const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering }], null))!
+  const svar = await p.kall<{ vedtak: string[] }>('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])
+  return svar.vedtak[0]!
+}
 
 beforeAll(async () => {
   p = await byggPersonaldatabase()
@@ -498,14 +509,6 @@ describe('beskjedene (#1045)', () => {
       `select v.tittel, v.tekst, v.sti, intern.enhetsvarsel_tillatt(v) as tillatt from intern.enhetsvarsler v where v.formal = 'ferie' and v.bruker_id = $1`,
       [p.id(person)],
     )
-  /** Vurderer og bekrefter ønsket fra `fra` med beslutningen. */
-  async function behandle(fra: string, n: number, vurdering: 'godkjenn' | 'avvis') {
-    await settDager(dager(fra, n), S_ID.wishOff)
-    const o = (await onskeFor(alma, fra))!
-    const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering }], null))!
-    await p.kall('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])
-  }
-
   it('gir bannerne bare til medarbeideren selv, og tar bort beskjeden om et avslag hen har slettet markeringen av', async () => {
     const mine = await beskjeder()
     // Godkjenningen fra mandag(35) står; avslaget fra mandag(42), med markeringen slettet over, er borte.
@@ -547,5 +550,137 @@ describe('beskjedene (#1045)', () => {
     await p.kall('vanligB', 'select public.personal_slett_ferieavslag($1, $2)', [p.S, avslag!.vedtak])
     expect(await beskjeder()).toEqual([])
     expect((await varsler('vanligB'))[0]!.tillatt).toBe(false)
+  })
+})
+
+describe('oppfølgingssakene, arkivet og omgjøringen (#1046)', () => {
+  const SAKER = 'select public.personal_ferie_saker($1)'
+  const AVKLAR = 'select public.personal_avklar_feriesak($1, $2)'
+  const GJENOPPRETT = 'select public.personal_gjenopprett_feriesak($1, $2, $3)'
+  const ARKIV = 'select public.personal_ferie_arkiv($1, $2, $3)'
+  const OMGJOR = 'select public.personal_omgjor_ferievedtak($1, $2, $3, $4)'
+  interface Sak {
+    id: string
+    medarbeider: string
+    vedtak: { id: string; fra: string; til: string }
+    fjernet: string[]
+    gjenopprettet: string[]
+    endret_som: string | null
+    avklart_kl: string | null
+    avklart_som: string | null
+    gjenopprettbare: string[]
+  }
+  interface Vedtak {
+    id: string
+    beslutning: 'godkjent' | 'avvist'
+    fra: string
+    datoer: string[]
+    opphevet_kl: string | null
+    opphevet_som: string | null
+    erstatter: string | null
+    erstattet_av: string | null
+    omgjorbare: string[]
+  }
+  const saker = async () => p.kall<Sak[]>('systemarkitekt', SAKER, [p.S])
+  const sakFor = async (vedtak: string) => (await saker()).find((s) => s.vedtak.id === vedtak)
+  const arkiv = async () => p.kall<{ vedtak: Vedtak[]; saker: Sak[] }>('systemarkitekt', ARKIV, [p.S, iDag, addDays(iDag, 400)])
+  const vedtaket = async (id: string) => (await arkiv()).vedtak.find((v) => v.id === id)!
+  const godkjente = async (fra: string, til: string) =>
+    (await tabell<{ dato: string }>(`select to_char(dato, 'YYYY-MM-DD') as dato from personal.feriegodkjenninger where medarbeider_id = $1 and dato between $2 and $3 order by dato`, [alma, fra, til])).map((g) => g.dato)
+  const almasBeskjeder = async () => (await p.kall<{ beskjeder: { beslutning: string; fra: string }[] }>('vanligB', 'select public.personal_feriebeskjeder($1)', [p.S])).beskjeder
+
+  it('er bare for de ferieansvarlige', async () => {
+    for (const person of ['vanligB', 'adminB', 'arkitektB'])
+      for (const [sql, args] of [
+        [SAKER, [p.S]],
+        [ARKIV, [p.S, iDag, addDays(iDag, 30)]],
+        [AVKLAR, [p.S, randomUUID()]],
+      ] as const)
+        expect(await p.feilkode(person, sql, [...args]), `${person}: ${sql}`).toBe('42501')
+    expect(await p.feilkode('vanligA', SAKER, [p.S])).toBe('P0002')
+    expect(await p.feilkode('systemarkitekt', ARKIV, [p.S, iDag, addDays(iDag, 900)])).toBe('22023')
+  })
+
+  it('samler endringen i én sak med hvem som endret, og gjenoppretter ferien uten en ny sak', async () => {
+    const man = uke.mandag(161)
+    const vedtak = await behandle(man, 3, 'godkjenn')
+    await settDager([addDays(man, 1), addDays(man, 2)], null)
+    const sak = (await sakFor(vedtak))!
+    expect(sak).toMatchObject({ medarbeider: alma, fjernet: [addDays(man, 1), addDays(man, 2)], endret_som: alma, gjenopprettbare: [addDays(man, 1), addDays(man, 2)] })
+    // Med datoer klienten ikke så, gjøres ingenting.
+    expect(await p.feilkode('systemarkitekt', GJENOPPRETT, [p.S, sak.id, [addDays(man, 1)]])).toBe('PT409')
+    const etter = await p.kall<Sak>('systemarkitekt', GJENOPPRETT, [p.S, sak.id, sak.gjenopprettbare])
+    expect(etter).toMatchObject({ gjenopprettet: sak.fjernet, avklart_som: ansvarlig, gjenopprettbare: [] })
+    expect(await statuser(alma, man, addDays(man, 2))).toEqual(dager(man, 3).map((d) => `${d} ${S_ID.vacation}`))
+    expect(await godkjente(man, addDays(man, 2))).toEqual(dager(man, 3))
+    expect(await sakFor(vedtak)).toBeUndefined()
+    expect((await arkiv()).saker.filter((s) => s.vedtak.id === vedtak)).toHaveLength(1)
+  })
+
+  it('gjenoppretter bare ledige dager, og «Avklart» flytter saken til arkivet', async () => {
+    const man = uke.mandag(168)
+    const vedtak = await behandle(man, 3, 'godkjenn')
+    await settDager([addDays(man, 1), addDays(man, 2)], null)
+    await settDager([addDays(man, 2)], S_ID.homeOffice)
+    const sak = (await sakFor(vedtak))!
+    expect(sak.gjenopprettbare).toEqual([addDays(man, 1)])
+    expect(await p.kall<Sak>('systemarkitekt', GJENOPPRETT, [p.S, sak.id, [addDays(man, 1)]])).toMatchObject({ gjenopprettet: [addDays(man, 1)], avklart_kl: null })
+    expect(await statuser(alma, addDays(man, 2), addDays(man, 2))).toEqual([`${addDays(man, 2)} ${S_ID.homeOffice}`])
+    expect(await p.kall('systemarkitekt', AVKLAR, [p.S, sak.id])).toBe(true)
+    expect(await p.kall('systemarkitekt', AVKLAR, [p.S, sak.id])).toBe(false)
+    expect(await sakFor(vedtak)).toBeUndefined()
+    expect((await arkiv()).saker.find((s) => s.id === sak.id)).toMatchObject({ avklart_som: ansvarlig })
+  })
+
+  it('omgjør en godkjenning til avvisning: ferien går bort, avslaget og en ny beskjed kommer, og den gamle beskjeden går bort', async () => {
+    const man = uke.mandag(175)
+    const vedtak = await behandle(man, 2, 'godkjenn')
+    expect((await almasBeskjeder()).map((b) => `${b.beslutning} ${b.fra}`)).toContain(`godkjent ${man}`)
+    const v = await vedtaket(vedtak)
+    expect(v.omgjorbare).toEqual(dager(man, 2))
+    expect(await p.feilkode('systemarkitekt', OMGJOR, [p.S, vedtak, 'avvist', [man]])).toBe('PT409')
+    const svar = await p.kall<{ vedtak: string; datoer: string[] }>('systemarkitekt', OMGJOR, [p.S, vedtak, 'avvist', v.omgjorbare])
+    expect(await statuser(alma, man, addDays(man, 1))).toEqual([])
+    expect(await godkjente(man, addDays(man, 1))).toEqual([])
+    expect(await vedtaket(vedtak)).toMatchObject({ opphevet_som: ansvarlig, erstattet_av: svar.vedtak, omgjorbare: [] })
+    expect(await vedtaket(svar.vedtak)).toMatchObject({ beslutning: 'avvist', erstatter: vedtak, datoer: dager(man, 2) })
+    const kal = await p.kall<{ avslag: { vedtak: string }[] }>('vanligB', 'select public.personal_ferie_kalender($1)', [p.S])
+    expect(kal.avslag.map((a) => a.vedtak)).toContain(svar.vedtak)
+    const etter = (await almasBeskjeder()).map((b) => `${b.beslutning} ${b.fra}`)
+    expect(etter).toContain(`avvist ${man}`)
+    expect(etter).not.toContain(`godkjent ${man}`)
+    // Ingen sak for omgjøringen, og et nytt forsøk gjør ingenting.
+    expect(await sakFor(vedtak)).toBeUndefined()
+    expect(await p.feilkode('systemarkitekt', OMGJOR, [p.S, vedtak, 'avvist', v.omgjorbare])).toBe('PT409')
+  })
+
+  it('omgjør en avvisning til godkjenning bare på dagene som fortsatt er ledige, også når markeringen er slettet', async () => {
+    const man = uke.mandag(182)
+    const vedtak = await behandle(man, 3, 'avvis')
+    await p.kall('vanligB', 'select public.personal_slett_ferieavslag($1, $2)', [p.S, vedtak])
+    await settDager([addDays(man, 1)], S_ID.homeOffice)
+    const v = await vedtaket(vedtak)
+    expect(v.omgjorbare).toEqual([man, addDays(man, 2)])
+    const svar = await p.kall<{ vedtak: string }>('systemarkitekt', OMGJOR, [p.S, vedtak, 'godkjent', v.omgjorbare])
+    expect(await statuser(alma, man, addDays(man, 2))).toEqual([`${man} ${S_ID.vacation}`, `${addDays(man, 1)} ${S_ID.homeOffice}`, `${addDays(man, 2)} ${S_ID.vacation}`])
+    expect(await godkjente(man, addDays(man, 2))).toEqual([man, addDays(man, 2)])
+    expect(await vedtaket(svar.vedtak)).toMatchObject({ beslutning: 'godkjent', erstatter: vedtak })
+    expect((await almasBeskjeder()).map((b) => `${b.beslutning} ${b.fra}`)).toContain(`godkjent ${man}`)
+  })
+
+  it('tilbakestiller til «Ikke vurdert»: ønsket står som før, uten godkjenning, og åpne saker er avklart', async () => {
+    const man = uke.mandag(189)
+    const vedtak = await behandle(man, 3, 'godkjenn')
+    await settDager([addDays(man, 2)], null)
+    const sak = (await sakFor(vedtak))!
+    const v = await vedtaket(vedtak)
+    expect(v.omgjorbare).toEqual(dager(man, 2))
+    expect(await p.kall('systemarkitekt', OMGJOR, [p.S, vedtak, 'ikke_vurdert', v.omgjorbare])).toMatchObject({ vedtak: null })
+    expect(await statuser(alma, man, addDays(man, 1))).toEqual(dager(man, 2).map((d) => `${d} ${S_ID.wishOff}`))
+    expect(await godkjente(man, addDays(man, 2))).toEqual([])
+    expect(await onskeFor(alma, man)).toMatchObject({ art: 'onske', til: addDays(man, 1), vurdering: null })
+    expect(await sakFor(vedtak)).toBeUndefined()
+    expect((await arkiv()).saker.find((s) => s.id === sak.id)).toMatchObject({ avklart_som: ansvarlig, gjenopprettbare: [] })
+    expect((await almasBeskjeder()).map((b) => b.fra)).not.toContain(man)
   })
 })
