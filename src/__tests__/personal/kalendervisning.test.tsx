@@ -28,7 +28,8 @@ const { Tidslinje } = await import('../../personal/kalender/visninger/Tidslinje'
 const { KOLONNEBREDDE, RADHOYDE, ZOOMLENGDE, dagUnder, klemSkala, rullFor, zoomet } = await import('../../personal/kalender/visninger/tidslinjeskala')
 const { flyttVindu, tidslinjevindu, useTidslinjevindu, utvidet } = await import('../../personal/kalender/visninger/tidslinjevindu')
 const { Filtervalg } = await import('../../personal/kalender/Filtervalg')
-const { iDagMaal, malPiller, pilleplasser, radenTil } = await import('../../personal/kalender/visninger/celler')
+const { iDagMaal, malPiller, pilleplasser, radenTil, tilpassStatusmerker } = await import('../../personal/kalender/visninger/celler')
+const { forklaringstekst } = await import('../../personal/kalender/deler')
 const visning = await import('../../personal/kalender/visning')
 const { dekningFor, erHelg, periode } = visning
 type Cellehandlinger = import('../../personal/kalender/cellehandlinger').Cellehandlinger
@@ -1091,6 +1092,45 @@ describe('sammenhengende statuser (#843, personal-aktiviteter.md §14.3)', () =>
     expect(celle('f4', I_DAG).closest('tr')!.querySelector('.statuspille')).toBeNull()
   })
 
+  it('#1051: merknaden som er pillens tittel, står i forklaringen på alle dagene når tittelen ikke får plass', () => {
+    const kurs = { note: 'Kurs i Oslo' }
+    const { ctx } = oppsett({
+      registreringer: [
+        { id: 'k1', personId: 'f1', date: I_DAG, statusId: S.vacation, ruleVersion: 1, ...kurs },
+        { id: 'k2', personId: 'f1', date: '2026-12-30', statusId: S.vacation, ruleVersion: 1, ...kurs },
+      ],
+    })
+    const proto = HTMLElement.prototype
+    const gammel = Object.getOwnPropertyDescriptor(proto, 'offsetTop')
+    let brutt = false
+    Object.defineProperty(proto, 'offsetTop', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return brutt && this.classList.contains('statuspille__navn') ? 32 : 0
+      },
+    })
+    try {
+      render(<Ukevisning fra={UKA} ctx={ctx} />)
+      const dager = [celle('f1', I_DAG), celle('f1', '2026-12-30')]
+      expect(dager[0]!.querySelector('.statuspille__navn')?.textContent).toBe('Kurs i Oslo')
+      // Tittelen synes: ingen forklaring.
+      expect(dager.map((d) => [d.hasAttribute('data-tittel-vist'), forklaringstekst(d) ?? ''])).toEqual([
+        [true, ''],
+        [true, ''],
+      ])
+      // Tittelen er brutt ned og skjult: merknaden står i forklaringen på begge dagene.
+      brutt = true
+      malPiller(dager[0]!.closest<HTMLElement>('table')!.parentElement!)
+      expect(dager.map((d) => [d.hasAttribute('data-tittel-vist'), forklaringstekst(d)])).toEqual([
+        [false, 'Kurs i Oslo'],
+        [false, 'Kurs i Oslo'],
+      ])
+    } finally {
+      if (gammel) Object.defineProperty(proto, 'offsetTop', gammel)
+      else delete (proto as unknown as Record<string, unknown>).offsetTop
+    }
+  })
+
   it('A-PER-03 (#849): en pille som fortsetter forbi kanten over tomme fridager, går ut til kanten', () => {
     // Opplæring torsdag og fredag i en uke der lørdag og søndag er tomme brodager, og forløpet fortsetter uka etter.
     const dager = Array.from({ length: 7 }, (_, i) => addDays(UKA, i))
@@ -1364,16 +1404,42 @@ describe('flere statuser samme dag (#1028)', () => {
     expect(kari.querySelector('.statusmerke__flere')?.textContent).toBe('')
   })
 
-  it('Fremhev demper hver status for seg', () => {
+  it('Fremhev demper hver status for seg, og i uka står de fremhevede først blant de andre og gir «+N» tonen (#1051)', () => {
     const f = oppsett({ fremhev: [S.meeting], registreringer: flere().state.entries })
-    render(<Ukevisning fra={UKA} ctx={f.ctx} />)
-    const siri = celle('f3', I_DAG)
-    expect([...siri.querySelectorAll('.statusmerke')].map((x) => [x.getAttribute('data-oppforing'), x.classList.contains('statusmerke--dempet')])).toEqual([
-      ['h1', true],
-      ['u1', true],
-      ['m1', false],
-      ['m2', false],
-    ])
+    // Ingenting får plass: alle merkene unntatt det første samles i «+N».
+    const proto = HTMLElement.prototype
+    const gammel = Object.getOwnPropertyDescriptor(proto, 'scrollHeight')
+    let trangt = false
+    Object.defineProperty(proto, 'scrollHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return trangt && this.classList.contains('statusmerkene') ? 100 : 0
+      },
+    })
+    try {
+      const { rerender } = render(<Ukevisning fra={UKA} ctx={f.ctx} />)
+      const siri = () => celle('f3', I_DAG)
+      expect([...siri().querySelectorAll('.statusmerke')].map((x) => [x.getAttribute('data-oppforing'), x.classList.contains('statusmerke--dempet')])).toEqual([
+        ['h1', true],
+        ['m1', false],
+        ['m2', false],
+        ['u1', true],
+      ])
+      expect(siri().querySelector('.statusmerke__flere')?.className).toBe('statusmerke__flere')
+      // Samme bredde og innhold måles ikke på nytt av seg selv; `alleNaa` som når skriften er lastet.
+      trangt = true
+      tilpassStatusmerker(document.body, true)
+      const pluss = siri().querySelector('.statusmerke__flere')!
+      expect([pluss.textContent, pluss.classList.contains('statusmerke__flere--treff'), [...pluss.classList].some((c) => c.startsWith('tone-'))]).toEqual(['+3', true, true])
+      expect(siri().getAttribute('data-hint')).toMatch(/^Møte · Kl\. 09:00–10:00\nMøte · Kl\. 14:00–15:00\nUndervisning$/)
+      // Uten treff blant dem som er samlet, er «+N» dempet.
+      const u = oppsett({ fremhev: [S.homeOffice], registreringer: flere().state.entries })
+      rerender(<Ukevisning fra={UKA} ctx={u.ctx} />)
+      expect(siri().querySelector('.statusmerke__flere')?.className).toBe('statusmerke__flere statusmerke--dempet')
+    } finally {
+      if (gammel) Object.defineProperty(proto, 'scrollHeight', gammel)
+      else delete (proto as unknown as Record<string, unknown>).scrollHeight
+    }
   })
 
   it('Fremhev med treffet i «+N»: «+N» i treffets tone i tidslinjen, dempet uten treff, og vanlig uten Fremhev', () => {

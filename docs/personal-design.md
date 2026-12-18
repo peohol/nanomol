@@ -203,8 +203,12 @@ føres inn her.
   ikke synes helt, klokkeslettet når det er skjult, statusnavnet bare når
   ikonet ikke synes («+N»), lås når låsikonet ikke synes og en konflikt i
   kladden. Navn, dato og statuskategori gjentas aldri. Har den ikke noe nytt,
-  vises den ikke. Skjermlesere får fortsatt alt i cellens navn. Prøvd i
-  nettleseren med QA SP1–SP5 (`src/__tests__/qa/personalstatuspiller.ts`).
+  vises den ikke. Om en tittel synes, avgjøres av hva som faktisk står: en
+  pille med merknaden som tittel som er for kort til at tittelen får plass
+  (særlig i tidslinjen), har merknaden i forklaringen på alle dagene
+  (`data-tittel-vist` fra målingen av pillene, `data-hint-vist`).
+  Skjermlesere får fortsatt alt i cellens navn. Prøvd i nettleseren med QA
+  SP1–SP6 (`src/__tests__/qa/personalstatuspiller.ts`).
 - **Korte navn** (Peder 8.12.2026, #791): medarbeiderne kjenner hverandre,
   så forsiden («Dagen i dag»), dag, uke, måned og år viser bare fornavnet.
   Har to medarbeidere samme fornavn, kommer forbokstaven i etternavnet til
@@ -558,8 +562,9 @@ føres inn her.
   medarbeider én gang, under hovedstatusen, med de andre i forklaringen
   («Siri (også Møte)»), og et kort eller en klynge fremheves når én av
   statusene gjør det. Fremhev demper hver status for seg, og de fremhevede
-  står først blant ikonene; er et treff samlet i «+N» (alltid i
-  tidslinjen), står «+N» i treffets tone, ellers dempes det. Dobbeltklikk
+  står først blant ikonene og blant merkene i uka (etter hovedstatusen); er
+  et treff samlet i «+N» (alltid i tidslinjen), står «+N» i treffets tone,
+  ellers dempes det. Dobbeltklikk
   på et ikon eller et merke sletter den statusen, ellers hovedstatusen.
   Personvelgeren i boblen viser hovedstatusen og «+N». Uten kombinasjoner i
   oppsettet er det bare én status per celle.

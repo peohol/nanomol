@@ -147,6 +147,8 @@ const UTEN = [
   'data-mal-dato',
   'data-mal-person',
   'data-hint',
+  'data-hint-vist',
+  'data-tittel-vist',
   'data-slippmal',
   'data-tastmal',
   'data-flyttes',

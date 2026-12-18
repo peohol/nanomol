@@ -15,10 +15,13 @@
  *   forklaringen sier bare merknad og klokkeslett (og det som er samlet i «+N»).
  * - SP5 Dagen i dag: merknaden som tittel og klokkeslettet i pillen, uten
  *   forklaring.
+ * - SP6 en kort pille med merknad: i tidslinjen får tittelen ikke plass, og
+ *   merknaden står i forklaringen på begge dagene; i uka står tittelen, og
+ *   forklaringen gjentar den ikke.
  *
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalstatuspiller.ts
  */
-import { addDays, isWeekend } from '@delt/personal/dates'
+import { addDays, isWeekend, startOfWeek } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
@@ -41,6 +44,9 @@ const utenKombinasjoner = () =>
 /** Dagen alt står på: i dag, eller neste arbeidsdag, så Dagen i dag på forsiden viser den uten å bla. */
 let D = I_DAG
 while (isWeekend(D)) D = addDays(D, 1)
+/** Tirsdag og onsdag uka etter: en kort pille (SP6) som ikke er med i de andre punktene. */
+const KORT = [1, 2].map((n) => addDays(startOfWeek(addDays(D, 7)), n))
+const KURS = 'Kurs i klinisk farmakologi'
 
 /** Registreringer rett i den operative planen: [navn, dato, status, merknad, fra–til i minutter]. */
 type Rad = [string, string, string, string | null, [number, number] | null]
@@ -72,6 +78,7 @@ legg([
   [NAVN.henrik, D, 'mote', null, null],
   [NAVN.tobias, D, 'vakt1', null, null],
   [NAVN.sanna, D, 'vakt2', null, null],
+  ...KORT.map((x): Rad => [NAVN.emil, x, 'opplaering', KURS, null]),
 ])
 logg(`Sandkasse ${sandkasse}, dagen ${D}`)
 
@@ -175,6 +182,27 @@ try {
     await bilde(admin, 'sp4-tidslinjen-morkt')
     await admin.evaluate(() => document.documentElement.removeAttribute('data-tema'))
     return f
+  })
+
+  await qa.punkt('SP6 en kort pille med merknad: merknaden i forklaringen når tittelen ikke får plass', async () => {
+    const dager = () => KORT.map((x) => celle(admin, NAVN.emil, x).first())
+    /** Om pillens tittel står på den synlige linjen, og forklaringen ved hver av dagene. */
+    const les = async () => {
+      const synes = await dager()[0]!.locator('.statuspille__navn').evaluate((el: Element) => (el as HTMLElement).offsetTop < 1)
+      const f = []
+      for (const d of dager()) f.push(await forklaring(admin, d))
+      return { synes, f }
+    }
+    await tilVisning(admin, 'l', KORT[0]!)
+    const tidslinjen = await les()
+    await bilde(admin, 'sp6-tidslinjen-kort-pille')
+    krev(!tidslinjen.synes, 'tittelen får plass i tidslinjen; punktet prøver ingenting')
+    krev(tidslinjen.f.every((f) => f === KURS), `forklaringen i tidslinjen: ${tidslinjen.f.map((f) => `«${f}»`).join(', ')}`)
+    await tilVisning(admin, 'u', KORT[0]!)
+    const uka = await les()
+    krev(uka.synes, 'tittelen står ikke i uka')
+    krev(uka.f.every((f) => f === ''), `forklaringen i uka: ${uka.f.map((f) => `«${f}»`).join(', ')}`)
+    return `tidslinjen: ${tidslinjen.f.join(' / ')} · uka: ingen`
   })
 
   await qa.punkt('SP5 Dagen i dag: merknaden som tittel og klokkeslettet i pillen', async () => {
