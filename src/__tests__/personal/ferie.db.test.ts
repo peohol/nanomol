@@ -1,0 +1,396 @@
+/**
+ * Grunnmuren for ferieplanleggingen (#1041, etappe A #1042, docs/personal.md
+ * §6.6, docs/personal-database.md «Ferieplanleggingen»): rettigheten
+ * «Ferieansvarlig», oppsettet, ønskene, de foreløpige vurderingene, den
+ * samlede bekreftelsen, de godkjente datoene og utløseren som opphever dem.
+ *
+ * I Sandkasse (S, `personal` og `personal-ferie` på) er arkitektB lokal
+ * administrator og adminB vaktplanansvarlig. vanligB er kollega og, med «Vis
+ * som», den syntetiske medarbeideren Alma Berg; systemarkitekt er kollega og,
+ * med «Vis som», en annen syntetisk medarbeider som utpekes som
+ * ferieansvarlig. Bare syntetiske kontoer og medarbeidere.
+ */
+import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { addDays } from '@delt/personal/dates'
+import { delefeil, withVacationPlanning } from '@delt/personal/ferie'
+import { validateRules } from '@delt/personal/commands'
+import type { RuleSet } from '@delt/personal/types'
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { Person } from '../hjelp/persongalleri'
+import { ukefordeler } from './arbeidsdager'
+import { byggPersonaldatabase, grunnlag, kalender, migrasjon, nyOppsettversjon, PILOT, type Personaldatabase } from './database'
+
+let p: Personaldatabase
+let iDag: string
+const ider = new Map<string, string>()
+const id = (navn: string) => ider.get(navn)!
+let alma: string
+let ansvarlig: string
+let ansvarligNavn: string
+
+const uke = ukefordeler(() => iDag, 1)
+const ENDRE = 'select public.personal_endre_kalender($1, $2)'
+const FERIE = 'select public.personal_ferie($1)'
+const VURDER = 'select public.personal_vurder_ferie($1, $2, $3, $4, $5, $6, $7)'
+const BEKREFT = 'select public.personal_bekreft_ferie($1, $2, $3)'
+const KAN = 'select public.personal_kan($1, $2)'
+
+interface Vurdering {
+  id: string
+  deler: { fra: string; til: string; vurdering?: 'godkjenn' | 'avvis' }[]
+  revisjon: number
+  vurdert_som: string | null
+}
+interface Onske {
+  medarbeider: string
+  art: 'onske' | 'ferie'
+  fra: string
+  til: string
+  datoer: string[]
+  arbeidsdager: number
+  merknader: string[]
+  vurdering: Vurdering | null
+}
+
+const onsker = async (person: Person | string = 'systemarkitekt') => (await p.kall<{ onsker: Onske[] }>(person, FERIE, [p.S])).onsker
+const onskeFor = async (medarbeider: string, fra: string) => (await onsker()).find((o) => o.medarbeider === medarbeider && o.fra === fra)
+
+/** Setter dagene til statusen som Alma (vanligB), dag for dag i celleformen. */
+async function settDager(datoer: readonly string[], status: string | null, person: Person | string = 'vanligB', medarbeider = alma) {
+  const fra = datoer[0]!
+  const til = datoer.at(-1)!
+  const rader = (await kalender(p, 'arkitektB', fra, til)).oppforinger.filter((o) => o.medarbeider === medarbeider)
+  const endringer = datoer.map((dato) => ({ medarbeider, dato, revisjon: rader.find((o) => o.dato === dato)?.revisjon ?? null, status }))
+  await p.kall(person, ENDRE, [p.S, JSON.stringify(endringer)])
+}
+
+const dager = (fra: string, n: number) => Array.from({ length: n }, (_, i) => addDays(fra, i))
+const vurder = (o: Pick<Onske, 'medarbeider' | 'art' | 'fra' | 'til'>, deler: Vurdering['deler'], revisjon: number | null, person: Person | string = 'systemarkitekt') =>
+  p.kall<Vurdering | null>(person, VURDER, [p.S, o.medarbeider, o.art, o.fra, o.til, JSON.stringify(deler), revisjon])
+const statuser = async (medarbeider: string, fra: string, til: string) =>
+  (await kalender(p, 'arkitektB', fra, til)).oppforinger.filter((o) => o.medarbeider === medarbeider).map((o) => `${o.dato} ${o.status}`)
+const tabell = <R>(sql: string, parametre: unknown[] = []) => p.db.query<R>(sql, parametre).then((r) => r.rows)
+
+beforeAll(async () => {
+  p = await byggPersonaldatabase()
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  await p.somServer((tx) => tx.exec(migrasjon('personal_ferie_utproving')))
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-ferie', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
+  const g = await grunnlag(p, 'arkitektB')
+  iDag = g.i_dag
+  for (const m of g.medarbeidere) ider.set(m.navn, m.id)
+  alma = id('Alma Berg')
+  ansvarligNavn = g.medarbeidere.find((m) => m.syntetisk && m.id !== alma)!.navn
+  ansvarlig = id(ansvarligNavn)
+  await p.kall('vanligB', 'select public.personal_vis_som($1, null, $2)', [p.S, alma])
+  await p.kall('systemarkitekt', 'select public.personal_vis_som($1, null, $2)', [p.S, ansvarlig])
+}, 120_000)
+
+afterAll(async () => {
+  await p.db.close()
+})
+
+describe('oppsettet', () => {
+  it('gir Sandkasse ferieplanleggingen slik ferie.ts beskriver den, og godtas av begge kontrollene', async () => {
+    const g = await grunnlag(p, 'arkitektB')
+    const regler = g.regelsett.at(-1)! as unknown as RuleSet
+    const stillinger = Object.fromEntries(g.kategorier.map((k) => [k.name.toLowerCase(), k.id]))
+    const forventet = withVacationPlanning(PILOT, stillinger)
+    expect(regler.vacation).toEqual(forventet.vacation)
+    expect(regler.staffingLevels).toEqual(forventet.staffingLevels)
+    expect(validateRules(regler)).toEqual([])
+    const { version: _v, effectiveFrom: _e, ...uten } = regler
+    expect((await tabell<{ f: string[] }>('select personal.oppsettfeil($1) as f', [JSON.stringify(uten)]))[0]!.f).toEqual([])
+  })
+
+  type Regler = Omit<RuleSet, 'version' | 'effectiveFrom'>
+  const MED = withVacationPlanning(PILOT)
+  const UGYLDIGE: [string, (r: Regler) => void][] = [
+    ['en ukjent ønskestatus', (r) => (r.vacation!.wishStatus = 'finnes-ikke')],
+    ['en ønskestatus som ikke er et ønske', (r) => (r.vacation!.wishStatus = S_ID.homeOffice)],
+    ['ferie som er et ønske', (r) => (r.vacation!.vacationStatus = S_ID.wishOff)],
+    ['ferie som bemannes', (r) => (r.vacation!.vacationStatus = S_ID.duty1)],
+    ['en tom tekst ved endring', (r) => (r.vacation!.changeNotice = ' ')],
+    ['en for lang tekst ved endring', (r) => (r.vacation!.changeNotice = 'x'.repeat(301))],
+    ['samme gruppe to ganger', (r) => r.staffingLevels!.groups.push({ ...r.staffingLevels!.groups[0]! })],
+    ['en gruppe uten navn', (r) => (r.staffingLevels!.groups[0]!.name = '')],
+    ['en gruppe uten stillinger', (r) => (r.staffingLevels!.groups[0]!.categories = [])],
+    ['en stilling i to grupper', (r) => (r.staffingLevels!.groups[1]!.categories = ['lis'])],
+    ['en terskel som ikke er et heltall', (r) => (r.staffingLevels!.groups[0]!.vulnerableBelow = 2.5)],
+    ['en terskel over 50', (r) => (r.staffingLevels!.groups[0]!.criticalBelow = 51)],
+    ['svært sårbar over sårbar', (r) => (r.staffingLevels!.groups[0]!.criticalBelow = 3, r.staffingLevels!.groups[0]!.vulnerableBelow = 2)],
+  ]
+
+  it.each(UGYLDIGE)('avviser %s med de samme meldingene som domenet', async (_hva, endre) => {
+    const regler = structuredClone(MED)
+    endre(regler)
+    const iDomenet = [...new Set(validateRules({ ...regler, version: 1, effectiveFrom: '2000-01-01' }))].sort()
+    expect(iDomenet.length).toBeGreaterThan(0)
+    expect((await tabell<{ f: string[] }>('select personal.oppsettfeil($1) as f', [JSON.stringify(regler)]))[0]!.f).toEqual(iDomenet)
+  })
+
+  it('avviser feil form og tekst som ligner et fødselsnummer, begge steder', async () => {
+    for (const [i, endre] of [
+      (r: Regler) => ((r as unknown as Record<string, unknown>).vacation = 'ferie'),
+      (r: Regler) => ((r.vacation as unknown as Record<string, unknown>).ekstra = true),
+      (r: Regler) => ((r as unknown as Record<string, unknown>).staffingLevels = { groups: 'lis' }),
+      (r: Regler) => ((r.staffingLevels!.groups[0] as unknown as Record<string, unknown>).id = 'Store bokstaver'),
+      (r: Regler) => (r.vacation!.changeNotice = 'Ring 01019912345'),
+    ].entries()) {
+      const regler = structuredClone(MED)
+      endre(regler)
+      expect((await tabell<{ f: string[] }>('select personal.oppsettfeil($1) as f', [JSON.stringify(regler)]))[0]!.f.length, `tilfelle ${i}`).toBeGreaterThan(0)
+      expect(validateRules({ ...regler, version: 1, effectiveFrom: '2000-01-01' }).length, `tilfelle ${i} i domenet`).toBeGreaterThan(0)
+    }
+  })
+
+  it('kontrollerer delene av et ønske likt i domenet og databasen', async () => {
+    const o = { fra: '2027-07-05', til: '2027-07-09' }
+    for (const deler of [
+      [{ fra: '2027-07-05', til: '2027-07-09' }],
+      [{ fra: '2027-07-05', til: '2027-07-06' }, { fra: '2027-07-07', til: '2027-07-09', vurdering: 'avvis' as const }],
+      [{ fra: '2027-07-05', til: '2027-07-06' }, { fra: '2027-07-08', til: '2027-07-09' }],
+      [{ fra: '2027-07-05', til: '2027-07-07' }, { fra: '2027-07-07', til: '2027-07-09' }],
+      [{ fra: '2027-07-06', til: '2027-07-09' }],
+      [{ fra: '2027-07-05', til: '2027-07-08' }],
+      [{ fra: '2027-07-05', til: '2027-07-04' }, { fra: '2027-07-05', til: '2027-07-09' }],
+      [],
+    ]) {
+      const sql = (await tabell<{ f: string | null }>('select personal.ferie_delefeil($1, $2, $3) as f', [o.fra, o.til, JSON.stringify(deler)]))[0]!.f
+      expect(sql, JSON.stringify(deler)).toBe(delefeil(o, deler))
+    }
+  })
+
+  it('kontrollerer ferieplanleggingen også i tabellen, med den nye kontrollen', async () => {
+    const [c] = await tabell<{ def: string }>(`select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'oppsett_regler_gyldige'`)
+    expect(c!.def).toMatch(/personal\.oppsettfeil\(regler\)/)
+    const regler = structuredClone(MED)
+    regler.vacation!.wishStatus = 'finnes-ikke'
+    const [r] = await tabell<{ ok: boolean }>('select cardinality(personal.oppsettfeil($1)) = 0 as ok', [JSON.stringify(regler)])
+    expect(r!.ok).toBe(false)
+    await expect(nyOppsettversjon(p, (r) => ({ ...r, vacation: { ...(r.vacation as object), wishStatus: 'finnes-ikke' } }))).rejects.toMatchObject({ code: '23514' })
+  })
+})
+
+describe('rettigheten «Ferieansvarlig»', () => {
+  it('gis bare av lokal administrator, og ingen rolle gir den', async () => {
+    expect(await p.kall('arkitektB', KAN, [p.S, ['manageVacation', 'view']])).toEqual(['view'])
+    expect(await p.feilkode('arkitektB', FERIE, [p.S])).toBe('42501')
+    expect(await p.feilkode('adminB', 'select public.personal_sett_ferieansvarlig($1, $2, true)', [p.S, ansvarlig])).toBe('42501')
+    expect(await p.feilkode('vanligB', 'select public.personal_sett_ferieansvarlig($1, $2, true)', [p.S, ansvarlig])).toBe('42501')
+    expect(await p.kall('arkitektB', 'select public.personal_sett_ferieansvarlig($1, $2, true)', [p.S, ansvarlig])).toEqual({ medarbeider: ansvarlig, ansvarlig: true })
+    // Det som alt står, gir det samme svaret uten en ny rad.
+    await p.kall('arkitektB', 'select public.personal_sett_ferieansvarlig($1, $2, true)', [p.S, ansvarlig])
+    expect(await p.kall('arkitektB', 'select public.personal_ferieansvarlige($1)', [p.S])).toEqual([{ medarbeider: ansvarlig, fra: expect.any(String) }])
+    expect(await p.kall('systemarkitekt', KAN, [p.S, ['view', 'manageVacation']])).toEqual(['view', 'manageVacation'])
+    expect(await p.kall('vanligB', KAN, [p.S, ['manageVacation']])).toEqual([])
+    expect(await p.feilkode('vanligB', FERIE, [p.S])).toBe('42501')
+    expect(await p.feilkode('adminB', 'select public.personal_ferieansvarlige($1)', [p.S])).toBe('42501')
+    const logg = await tabell<{ n: number }>(`select count(*)::int as n from public.tilgangslogg where handling = 'ferieansvarlige.insert'`)
+    expect(logg[0]!.n).toBe(1)
+  })
+
+  it('stopper alle utenfor fagmiljøet og alle uten funksjonen', async () => {
+    for (const person of ['vanligA', 'adminA'] as const) expect(await p.feilkode(person, FERIE, [p.S]), person).not.toBeNull()
+    await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-ferie', $1, 'av', 'Testmiljø i testen')`, [p.S])
+    try {
+      expect(await p.feilkode('systemarkitekt', FERIE, [p.S])).toBe('P0002')
+      expect(await p.kall('systemarkitekt', KAN, [p.S, ['manageVacation']])).toEqual([])
+      expect(await p.feilkode('arkitektB', 'select public.personal_ferieansvarlige($1)', [p.S])).toBe('P0002')
+    } finally {
+      await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-ferie', $1, 'på', 'Testmiljø i testen')`, [p.S])
+    }
+  })
+
+  it('ringer dørklokken «ferie» bare for de ferieansvarlige', async () => {
+    const klokker = (person: Person) =>
+      p.kall<number>(person, `select count(*)::int from public.personal_klokker where slag = 'ferie' and fagmiljo_id = $1`, [p.S])
+    expect(await klokker('systemarkitekt')).toBe(1)
+    expect(await klokker('vanligB')).toBe(0)
+    expect(await klokker('arkitektB')).toBe(0)
+  })
+})
+
+describe('ønskene og vurderingene', () => {
+  it('gir et forløp av Ønske om fri som ett ønske, med arbeidsdagene og merknadene', async () => {
+    const man = uke.mandag(14)
+    await settDager(dager(man, 3), S_ID.wishOff)
+    const o = await onskeFor(alma, man)
+    expect(o).toMatchObject({ art: 'onske', fra: man, til: addDays(man, 2), arbeidsdager: 3, vurdering: null })
+    expect(o!.datoer).toEqual(dager(man, 3))
+    // Kollegaene og medarbeideren selv ser ingenting av ferieplanleggingen.
+    expect(await p.feilkode('vanligB', FERIE, [p.S])).toBe('42501')
+  })
+
+  it('lagrer vurderingen med revisjonen, og stopper en som har sett en eldre', async () => {
+    const man = uke.mandag(21)
+    await settDager(dager(man, 2), S_ID.wishOff)
+    const o = (await onskeFor(alma, man))!
+    const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'godkjenn' }], null))!
+    expect(v).toMatchObject({ revisjon: 1, vurdert_som: ansvarlig, deler: [{ fra: o.fra, til: o.til, vurdering: 'godkjenn' }] })
+    expect((await onskeFor(alma, man))!.vurdering).toMatchObject({ id: v.id, revisjon: 1 })
+    expect(await p.feilkode('systemarkitekt', VURDER, [p.S, alma, 'onske', o.fra, o.til, JSON.stringify([{ fra: o.fra, til: o.til, vurdering: 'avvis' }]), null])).toBe('PT409')
+    const v2 = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'avvis' }], 1))!
+    expect(v2.revisjon).toBe(2)
+    // Ikke vurdert igjen: raden går bort.
+    expect(await vurder(o, [{ fra: o.fra, til: o.til }], 2)).toBeNull()
+    expect((await onskeFor(alma, man))!.vurdering).toBeNull()
+    // Bare de ferieansvarlige kan vurdere.
+    expect(await p.feilkode('arkitektB', VURDER, [p.S, alma, 'onske', o.fra, o.til, JSON.stringify([{ fra: o.fra, til: o.til }]), null])).toBe('42501')
+  })
+
+  it('nullstiller vurderingen når datoene i ønsket endres, men ikke når merknaden endres', async () => {
+    const man = uke.mandag(28)
+    await settDager(dager(man, 2), S_ID.wishOff)
+    const o = (await onskeFor(alma, man))!
+    await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'godkjenn' }], null)
+    const rad = (await kalender(p, 'arkitektB', man, man)).oppforinger.find((x) => x.medarbeider === alma)!
+    await p.kall('vanligB', ENDRE, [p.S, JSON.stringify([{ medarbeider: alma, dato: man, revisjon: rad.revisjon, status: S_ID.wishOff, merknad: 'Hytta' }])])
+    expect((await onskeFor(alma, man))!.vurdering).toMatchObject({ revisjon: 1 })
+    await settDager([addDays(man, 2)], S_ID.wishOff)
+    const etter = (await onskeFor(alma, man))!
+    expect(etter.til).toBe(addDays(man, 2))
+    expect(etter.vurdering).toBeNull()
+    expect(await tabell('select 1 from personal.ferievurderinger where medarbeider_id = $1 and fra = $2', [alma, man])).toEqual([])
+    expect(await p.feilkode('systemarkitekt', VURDER, [p.S, alma, 'onske', o.fra, o.til, JSON.stringify([{ fra: o.fra, til: o.til }]), null])).toBe('PT409')
+  })
+})
+
+describe('den samlede bekreftelsen', () => {
+  it('godkjenner et ønske: Ferie med godkjente datoer, vedtak og beskjed, og et nytt forsøk gjør ingenting', async () => {
+    const man = uke.mandag(35)
+    await settDager(dager(man, 3), S_ID.wishOff)
+    const o = (await onskeFor(alma, man))!
+    const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'godkjenn' }], null))!
+    const bekreftelse = randomUUID()
+    const svar = await p.kall(p.id('systemarkitekt'), BEKREFT, [p.S, bekreftelse, JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])
+    expect(svar).toMatchObject({ godkjent: 1, avvist: 0 })
+    expect(await statuser(alma, man, addDays(man, 2))).toEqual(dager(man, 3).map((d) => `${d} ${S_ID.vacation}`))
+    const godkjente = await tabell<{ dato: string }>(`select to_char(dato, 'YYYY-MM-DD') as dato from personal.feriegodkjenninger where medarbeider_id = $1 and dato between $2 and $3 order by dato`, [alma, man, addDays(man, 2)])
+    expect(godkjente.map((g) => g.dato)).toEqual(dager(man, 3))
+    expect(await onskeFor(alma, man)).toBeUndefined()
+    expect(await p.kall(p.id('systemarkitekt'), BEKREFT, [p.S, bekreftelse, JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])).toEqual(svar)
+    const [antall] = await tabell<{ vedtak: number; beskjeder: number }>(
+      `select (select count(*)::int from personal.ferievedtak where medarbeider_id = $1 and fra = $2) as vedtak,
+         (select count(*)::int from personal.feriebeskjeder b join personal.ferievedtak v on v.id = b.vedtak_id where v.medarbeider_id = $1 and v.fra = $2) as beskjeder`,
+      [alma, man],
+    )
+    expect(antall).toEqual({ vedtak: 1, beskjeder: 1 })
+    // En annen kan ikke bruke den samme bekreftelsen.
+    expect(await p.feilkode('arkitektB', BEKREFT, [p.S, bekreftelse, JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])).toBe('42501')
+  })
+
+  it('opphever godkjenningen for en dato som mister ferien, med en oppfølgingssak, og nye dager får ingen godkjenning', async () => {
+    const man = uke.mandag(35)
+    await settDager([addDays(man, 1)], null)
+    const saker = await tabell<{ fjernet: string[]; avklart: boolean }>(
+      `select array(select to_char(d, 'YYYY-MM-DD') from unnest(fjernet) d) as fjernet, avklart_kl is not null as avklart from personal.feriesaker where medarbeider_id = $1`,
+      [alma],
+    )
+    expect(saker).toEqual([{ fjernet: [addDays(man, 1)], avklart: false }])
+    const igjen = await tabell<{ n: number }>('select count(*)::int as n from personal.feriegodkjenninger where medarbeider_id = $1 and dato between $2 and $3', [alma, man, addDays(man, 2)])
+    expect(igjen[0]!.n).toBe(2)
+    // Dagen legges inn igjen som Ferie av medarbeideren: ingen godkjenning, et ønske uten ledergodkjenning.
+    await settDager([addDays(man, 1)], S_ID.vacation)
+    expect(await onskeFor(alma, addDays(man, 1))).toMatchObject({ art: 'ferie', til: addDays(man, 1) })
+    // Ferien forlenges: de nye dagene er heller ikke godkjent.
+    await settDager([addDays(man, 3)], S_ID.vacation)
+    expect(await onskeFor(alma, addDays(man, 3))).toMatchObject({ art: 'ferie', fra: addDays(man, 3) })
+  })
+
+  it('avviser: registreringene går bort, og medarbeideren får den private markeringen', async () => {
+    const man = uke.mandag(42)
+    await settDager(dager(man, 2), S_ID.wishOff)
+    const o = (await onskeFor(alma, man))!
+    const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'avvis' }], null))!
+    expect(await p.kall('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])).toMatchObject({ godkjent: 0, avvist: 1 })
+    expect(await statuser(alma, man, addDays(man, 1))).toEqual([])
+    const avslag = await tabell<{ datoer: string[] }>(`select array(select to_char(d, 'YYYY-MM-DD') from unnest(datoer) d) as datoer from personal.ferieavslag where medarbeider_id = $1`, [alma])
+    expect(avslag).toEqual([{ datoer: dager(man, 2) }])
+    expect(await tabell('select 1 from personal.feriesaker where medarbeider_id = $1 and $2 = any (fjernet)', [alma, man])).toEqual([])
+  })
+
+  it('godkjenner egenregistrert ferie uten å endre den, og godkjenner bare den delen som er vurdert', async () => {
+    const man = uke.mandag(49)
+    await settDager(dager(man, 4), S_ID.vacation)
+    const o = (await onskeFor(alma, man))!
+    expect(o).toMatchObject({ art: 'ferie', til: addDays(man, 3) })
+    const v = (await vurder(o, [{ fra: man, til: addDays(man, 1), vurdering: 'godkjenn' }, { fra: addDays(man, 2), til: addDays(man, 3) }], null))!
+    await p.kall('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])
+    expect(await statuser(alma, man, addDays(man, 3))).toEqual(dager(man, 4).map((d) => `${d} ${S_ID.vacation}`))
+    // Resten står som et nytt, ikke vurdert ønske.
+    expect(await onskeFor(alma, addDays(man, 2))).toMatchObject({ art: 'ferie', til: addDays(man, 3), vurdering: null })
+    expect(await onskeFor(alma, man)).toBeUndefined()
+  })
+
+  it('er alt eller ingenting: en vurdering som er endret siden, stopper hele bekreftelsen', async () => {
+    const man = uke.mandag(56)
+    await settDager(dager(man, 2), S_ID.wishOff)
+    await settDager([addDays(man, 3)], S_ID.wishOff)
+    const a = (await onskeFor(alma, man))!
+    const b = (await onskeFor(alma, addDays(man, 3)))!
+    const va = (await vurder(a, [{ fra: a.fra, til: a.til, vurdering: 'godkjenn' }], null))!
+    const vb = (await vurder(b, [{ fra: b.fra, til: b.til, vurdering: 'godkjenn' }], null))!
+    await vurder(b, [{ fra: b.fra, til: b.til, vurdering: 'avvis' }], vb.revisjon)
+    expect(await p.feilkode('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: va.id, revisjon: va.revisjon }, { id: vb.id, revisjon: vb.revisjon }])])).toBe('PT409')
+    expect(await statuser(alma, man, addDays(man, 3))).toEqual([`${man} ${S_ID.wishOff}`, `${addDays(man, 1)} ${S_ID.wishOff}`, `${addDays(man, 3)} ${S_ID.wishOff}`])
+    expect(await tabell('select 1 from personal.ferievedtak where medarbeider_id = $1 and fra >= $2', [alma, man])).toEqual([])
+  })
+
+  it('binder vurderingen til datoene i ønsket, ikke bare til endene', async () => {
+    const man = uke.mandag(70)
+    await settDager(dager(man, 3), S_ID.wishOff)
+    const o = (await onskeFor(alma, man))!
+    const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'godkjenn' }], null))!
+    // Som når en dato inni ønsket legges til eller fjernes over en fridag eller et serieunntak, uten at endene endres.
+    await p.somServer((tx) => tx.query('update personal.ferievurderinger set datoer = array[fra, til] where id = $1', [v.id]))
+    expect((await onskeFor(alma, man))!.vurdering).toBeNull()
+    // Den som så den gamle vurderingen, kan verken bekrefte den eller lagre over den.
+    expect(await p.feilkode('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])).toBe('PT409')
+    expect(await p.feilkode('systemarkitekt', VURDER, [p.S, alma, 'onske', o.fra, o.til, JSON.stringify([{ fra: o.fra, til: o.til, vurdering: 'avvis' }]), v.revisjon])).toBe('PT409')
+    expect(await statuser(alma, man, o.til)).toEqual(dager(man, 3).map((d) => `${d} ${S_ID.wishOff}`))
+    // Ønsket slik det står nå, vurderes på nytt.
+    expect(await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'avvis' }], null)).toMatchObject({ revisjon: 1 })
+  })
+
+  it('viser en avvisning i historikken bare for de ferieansvarlige, og ingen andre kan gjenopprette den', async () => {
+    const man = uke.mandag(77)
+    const ds = dager(man, 2)
+    await settDager(ds, S_ID.wishOff)
+    const o = (await onskeFor(alma, man))!
+    const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'avvis' }], null))!
+    await p.kall('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])
+    type Rad = { medarbeider: string; dato: string; opphav?: string }
+    const almasDager = (h: { rader: Rad[] }) => h.rader.filter((r) => r.medarbeider === alma && ds.includes(r.dato))
+    const sok = JSON.stringify({ kl_fra: new Date(Date.now() - 86_400_000).toISOString(), kl_til: new Date(Date.now() + 86_400_000).toISOString() })
+    const historikk = (person: string) => p.kall<{ rader: Rad[] }>(person, 'select public.personal_registreringshistorikk($1, $2, $3, $4)', [p.S, alma, man, ds[1]])
+    // Lokal administrator og vaktplanansvarlig uten ferieansvar: ønsket har aldri stått der.
+    for (const person of ['arkitektB', 'adminB']) {
+      expect(almasDager(await historikk(person)), person).toEqual([])
+      expect(almasDager(await p.kall<{ rader: Rad[] }>(person, 'select public.personal_endringshistorikk($1, $2)', [p.S, sok])), person).toEqual([])
+    }
+    // Med ferieansvar (som den ferieansvarlige medarbeideren, med «Vis som») ser vaktplanansvarlig både ønsket og avvisningen.
+    await p.kall('adminB', 'select public.personal_vis_som($1, null, $2)', [p.S, ansvarlig])
+    try {
+      const rader = almasDager(await historikk('adminB'))
+      expect(rader.filter((r) => r.opphav === 'ferieavslag').map((r) => r.dato).sort()).toEqual(ds)
+      expect(rader.length).toBeGreaterThan(ds.length)
+    } finally {
+      await p.kall('adminB', 'select public.personal_vis_som($1, null, null)', [p.S])
+    }
+  })
+
+  it('lager en åpen sak når en vaktplanansvarlig endrer godkjent ferie i kalenderen', async () => {
+    const man = uke.mandag(63)
+    await settDager(dager(man, 2), S_ID.wishOff)
+    const o = (await onskeFor(alma, man))!
+    const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'godkjenn' }], null))!
+    await p.kall('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])
+    // adminB er vaktplanansvarlig, ikke ferieansvarlig: saken er åpen for de ferieansvarlige.
+    await settDager([man], S_ID.homeOffice, 'adminB')
+    const sak = await tabell<{ avklart: boolean }>(`select avklart_kl is not null as avklart from personal.feriesaker where medarbeider_id = $1 and $2::date = any (fjernet)`, [alma, man])
+    expect(sak).toEqual([{ avklart: false }])
+  })
+})

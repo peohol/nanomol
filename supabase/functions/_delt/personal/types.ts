@@ -169,6 +169,50 @@ export interface RuleSet {
    * rekkefølge. Utelatt: katalogens rekkefølge.
    */
   displayPriority?: string[];
+  /**
+   * Ferieplanleggingen (#1041, docs/personal.md §6.6): hvilken status som er et
+   * ferieønske, hvilken det blir når det godkjennes, og en valgfri tekst i
+   * bekreftelsen når godkjent ferie endres. Utelatt: ingen ferieplanlegging.
+   */
+  vacation?: VacationSettings;
+  /**
+   * Stillingsgruppene og tersklene for sårbar bemanning (#1041, §6.6): hvor
+   * mange som må være tilgjengelige i hver gruppe før dagen er sårbar eller
+   * svært sårbar. Bare visning; hindrer aldri noe. Utelatt: ingen markering.
+   */
+  staffingLevels?: StaffingLevels;
+}
+
+/** Ferieplanleggingen i et regelsett (`RuleSet.vacation`, #1041). */
+export interface VacationSettings {
+  /** Statusen medarbeiderne ønsker fri med (`wish`), som «Ønske om fri». */
+  wishStatus: string;
+  /** Statusen et godkjent ønske blir, som «Ferie». */
+  vacationStatus: string;
+  /**
+   * Teksten i bekreftelsen når en medarbeider endrer godkjent ferie, for
+   * eksempel en henvisning til det formelle registreringssystemet. Utelatt:
+   * ingen slik tekst.
+   */
+  changeNotice?: string;
+}
+
+/** Stillingsgruppene for sårbar bemanning (`RuleSet.staffingLevels`, #1041). */
+export interface StaffingLevels {
+  groups: StaffingLevelGroup[];
+}
+
+/**
+ * Én stillingsgruppe: medarbeiderne med en av stillingene (`categories`, ID-ene
+ * til stillingene i appen). Under `vulnerableBelow` tilgjengelige er dagen
+ * sårbar, under `criticalBelow` svært sårbar.
+ */
+export interface StaffingLevelGroup {
+  id: string;
+  name: string;
+  categories: string[];
+  vulnerableBelow: number;
+  criticalBelow: number;
 }
 
 /**

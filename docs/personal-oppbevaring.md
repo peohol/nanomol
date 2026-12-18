@@ -94,6 +94,9 @@ slettingen.
 | `medarbeidere` | En medarbeider som sluttet før grensen og som ingenting lenger peker på («Tidligere medarbeider» etter B9 og gamle avsluttede medlemskap), med pekeren i `vis_som` | 24 mnd |
 | Hvem som lagret eller endret (`oppsett.lagret_av`, `kladder.opprettet_av` og `endret_av`) | Nulles når tidspunktet er før logggrensen; selve regelversjonen og kladden står | 12 mnd (Peder 7.12.2026, §6 punkt 3) |
 | `vaktplanansvarlige` | Utpekinger som sluttet før grensen | 24 mnd (Peder 7.12.2026, §6 punkt 1) |
+| `ferieansvarlige` (#1041) | Utpekinger som sluttet før grensen | 24 mnd (som `vaktplanansvarlige`) |
+| `ferievedtak`, `feriegodkjenninger`, `ferieavslag`, `feriebeskjeder`, `feriesaker` (#1041) | Vedtaket med alt som peker på det (`on delete cascade`) når den siste datoen det gjelder (`til`), er før logggrensen | 12 mnd (som historikken, personal.md §6.6) |
+| `ferievurderinger`, `feriebekreftelser` (#1041) | Vurderinger av ønsker som sluttet før logggrensen; bekreftelser skrevet før logggrensen | 12 mnd |
 
 **Tilpasning av `rydd_statusserier`:** den fjerner i dag bare deler der
 `til` er satt og før grensen. En ny serie med sluttdato eller fast antall

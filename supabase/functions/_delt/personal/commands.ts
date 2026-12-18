@@ -1,6 +1,7 @@
 import { ALLOCATION_FIELD_LIMITS, answerAccepting, DEFAULT_ALLOCATION, isAllocationLimitedField, workCalendarOf } from './catalog.ts';
 import { addDays, todayIn } from './dates.ts';
 import { combinationRuleErrors } from './kombinasjoner.ts';
+import { staffingLevelErrors, vacationRuleErrors } from './ferie.ts';
 import { assertCan } from './permissions.ts';
 import {
   allowsAdministrativeExemption,
@@ -354,6 +355,7 @@ export function validateRules(rules: RuleSet): string[] {
   }
   errors.push(...duplicateChoiceErrors(rules));
   errors.push(...combinationRuleErrors(rules));
+  errors.push(...vacationRuleErrors(rules), ...staffingLevelErrors(rules));
   for (const s of rules.staffing) {
     const def = rules.statuses.find((x) => x.id === s.statusId);
     if (!def) {

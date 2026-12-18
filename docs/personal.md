@@ -870,6 +870,75 @@ merknader står urørt.
   (`src/__tests__/qa/personalflerestatuser.ts`: legg til, bekreftelsen ved
   bytte, uke, måned, tidslinje og mobil).
 
+### 6.6 Ferieplanlegging og behandling av ferieønsker
+
+Bestilt av Peder 18.12.2026 ([#1041](https://github.com/peohol/nanomol/issues/1041),
+etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
+`utprøving` i Sandkasse, av i alle virkelige fagmiljøer til Peder sier ja
+(§3.4). Oppsettet er data i regelsettet, ikke kode.
+
+- **Ferieansvarlig** er en egen utpeking av en medarbeider per fagmiljø,
+  uavhengig av rollen i kalenderen: en kollega, en vaktplanansvarlig og en
+  lokal administrator kan alle være det, men ingen er det av rollen, og
+  systemarkitekt- eller administratorstatus gir ingenting. Utpekingen gjelder
+  medarbeideren (ikke kontoen) så lenge hen er aktiv, kan prøves med «Vis
+  som» i Sandkasse, gis og tas bort bare av lokal administrator og føres i
+  tilgangsloggen. De ferieansvarlige kan behandle sine egne ønsker; det
+  spores som alt annet.
+- **Oppsettet:** `vacation` gir ønskestatusen (`wishStatus`), statusen et
+  godkjent ønske blir (`vacationStatus`) og en valgfri tekst i bekreftelsen
+  ved endring av godkjent ferie (`changeNotice`, høyst 300 tegn).
+  `staffingLevels` gir stillingsgruppene med tersklene for sårbar
+  (`vulnerableBelow`) og svært sårbar (`criticalBelow`) bemanning. OUS
+  Klinisk farmakologi og Sandkasse: Ønske om fri blir Ferie, teksten «Du må
+  informere leder og sørge for at endringen også registreres i GAT.», og
+  gruppene LIS og overleger med sårbar under 3 og svært sårbar under 2
+  (`withVacationPlanning` i `ferie.ts`).
+- **Et ferieønske** er et forløp av ønskestatusen, eller et forløp av
+  feriestatusen på datoer uten godkjenning («Ferie uten ledergodkjenning»),
+  med de samme reglene for forløp som kalenderen (over tomme fridager der
+  periodene går over dem). Bare ønsker som ikke er over, vises. Antall
+  arbeidsdager er planleggingsinformasjon, ingen beregning av feriedager.
+  Endres datoene i et ønske (også av sammenslåingen, og også en dato inni
+  over en fridag), er det et nytt ønske, og vurderingen nullstilles; en ny
+  merknad nullstiller ikke.
+- **De foreløpige vurderingene** (Ikke vurdert, Godkjenn, Avvis, per del av
+  ønsket) lagres fortløpende, er felles for de ferieansvarlige og usynlige for
+  alle andre, og har ingen virkning i kalenderen, varslene, fordelingen eller
+  bemanningen før de bekreftes. To som vurderer det samme samtidig, får
+  beskjed om at den andre har endret den.
+- **Den samlede bekreftelsen** gjelder vurderingene som vises, alt eller
+  ingenting: er en endret siden, eller ønsket endret, gjøres ingenting. Et
+  nytt forsøk etter et nettbrudd gjør ingenting to ganger. «Ikke vurdert»
+  røres ikke.
+- **Godkjenning:** ønskedagene får feriestatusen gjennom de vanlige
+  skrivestiene, og hver dato får godkjenningen. Egenregistrert ferie som
+  godkjennes, endres ikke. Eksisterende ferie får aldri godkjenning av seg
+  selv.
+- **Avvisning:** registreringene fjernes fra kalenderen, så avslaget aldri
+  påvirker bemanning, fordeling eller andre beregninger, og medarbeideren får
+  en privat markering hen kan slette. Ingen andre ser den. I historikken
+  (registreringen, den samlede endringshistorikken og gjenopprettingen) ser
+  bare de ferieansvarlige en avvist registrering; for alle andre har den
+  aldri stått der, så de verken ser avslaget eller kan gjenopprette det.
+- **Godkjenningen gjelder datoene**, ikke registreringene: en dato som
+  mister ferien (slettet, forkortet, flyttet, erstattet, uansett vei inn),
+  mister godkjenningen, og datoene samles i en oppfølgingssak for de
+  ferieansvarlige. Nye datoer får aldri godkjenning uten et vedtak, heller
+  ikke ved sammenslåing med godkjent ferie ved siden av. En endring av bare
+  merknaden beholder godkjenningen. Endringer fra fanen Ferie lager ingen
+  sak; en ferieansvarlig som endrer godkjent ferie i kalenderen, får en sak
+  som er avklart med en gang; passerte datoer og en medarbeider som ikke er
+  aktiv på datoen, gir ingen sak.
+- **Avgrensning:** ingen feriepenger, saldo, overføring, juridisk vurdering,
+  integrasjon med GAT eller krav om begrunnelse, og ingen nye fritekstfelt.
+- **Oppbevaring:** vedtakene, godkjenningene, avslagene, beskjedene og
+  sakene slettes etter de samme fristene som historikken
+  ([personal-oppbevaring.md](personal-oppbevaring.md)).
+- **Databasen:** [personal-database.md](personal-database.md),
+  «Ferieplanleggingen». Prøvd i `ferie.db.test.ts` og
+  `tilgangsmatrise.test.ts`.
+
 ## 7. Første arbeidsløp: vaktplanen
 
 ### 7.1 Utgangspunktet
