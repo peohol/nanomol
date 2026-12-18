@@ -284,6 +284,12 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_kan(fagmiljo uuid, handlinger text[])': 'personal',
   'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)': 'personal',
   'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)': 'personal',
+  // #1041: ferieplanleggingen, for de ferieansvarlige og (utpekingen) lokal administrator.
+  'personal_ferieansvarlige(fagmiljo uuid)': 'personal',
+  'personal_sett_ferieansvarlig(fagmiljo uuid, medarbeider uuid, ansvarlig boolean)': 'personal',
+  'personal_ferie(fagmiljo uuid)': 'personal',
+  'personal_vurder_ferie(fagmiljo uuid, medarbeider uuid, art text, fra date, til date, deler jsonb, revisjon integer)': 'personal',
+  'personal_bekreft_ferie(fagmiljo uuid, bekreftelse uuid, vurderinger jsonb)': 'personal',
   'personal_kalender(fagmiljo uuid, fra date, til date)': 'personal',
   'personal_historikk(fagmiljo uuid, fra date, til date)': 'personal',
   // #993: kalenderabonnementet, bare den innloggedes eget.

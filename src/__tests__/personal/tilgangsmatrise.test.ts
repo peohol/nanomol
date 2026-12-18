@@ -249,6 +249,19 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, k.medlem, true],
     endrer: ['vaktplanansvarlige'],
   },
+  // #1041: utpekingen av de ferieansvarlige, bare lokal administrator og bare med `personal-ferie` (av i Q).
+  'personal_ferieansvarlige(fagmiljo uuid)': {
+    minste: 'localAdmin',
+    argumenter: (k) => [k.fagmiljo],
+    bareTestmiljo: true,
+    svar: (a: unknown[]) => Array.isArray(a),
+  },
+  'personal_sett_ferieansvarlig(fagmiljo uuid, medarbeider uuid, ansvarlig boolean)': {
+    minste: 'localAdmin',
+    argumenter: (k) => [k.fagmiljo, k.annen, true],
+    bareTestmiljo: true,
+    endrer: ['ferieansvarlige'],
+  },
   'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)': {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo, JSON.stringify(k.oppsett), k.oppsettversjon],
@@ -506,6 +519,28 @@ const TJENESTEFUNKSJONER: Record<string, (k: Kontekst, bruker: string | null) =>
  * henting prøves i `kalenderabonnement.db.test.ts`; her at nettleseren ikke når den.
  */
 const NOKKELFUNKSJONER = ['personal_kalenderabonnement_hent(nokkel_hash text)']
+
+/**
+ * Ferieplanleggingen (#1041): rettigheten «Ferieansvarlig» er en utpeking, ingen rolle, så ingen rolle og ingen
+ * utenfor når disse uten den (prøvd under). Hva de ferieansvarlige får gjøre, prøves i `ferie.db.test.ts`.
+ */
+const FERIEANSVAR: Record<string, (k: Kontekst) => unknown[]> = {
+  'personal_ferie(fagmiljo uuid)': (k) => [k.fagmiljo],
+  'personal_vurder_ferie(fagmiljo uuid, medarbeider uuid, art text, fra date, til date, deler jsonb, revisjon integer)': (k) => [
+    k.fagmiljo,
+    k.annen,
+    'onske',
+    k.dag,
+    k.dag,
+    JSON.stringify([{ fra: k.dag, til: k.dag, vurdering: 'godkjenn' }]),
+    null,
+  ],
+  'personal_bekreft_ferie(fagmiljo uuid, bekreftelse uuid, vurderinger jsonb)': (k) => [
+    k.fagmiljo,
+    '00000000-0000-4000-8000-000000000001',
+    JSON.stringify([{ id: '00000000-0000-4000-8000-000000000002', revisjon: 1 }]),
+  ],
+}
 
 /** Den første personen med rollen. */
 const lavesteMed = (roller: Record<string, Rolle>, rolle: Rolle) => Object.entries(roller).find(([, r]) => r === rolle)![0]
@@ -791,6 +826,7 @@ beforeAll(async () => {
   // #701: på for alle rollene her, ikke bare systemarkitektene (utprøvingen), så rollene prøves.
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-gjentakelser', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-kalenderabonnement', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-ferie', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
   await settPublisertTil(p, null)
   const gS = await grunnlag(p, 'arkitektB')
@@ -826,7 +862,7 @@ describe('funksjonene i kalenderen', () => {
       select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as signatur
       from pg_proc p where p.pronamespace = 'public'::regnamespace order by 1`)
     const iDatabasen = rows.map((r) => r.signatur).filter((s) => s.startsWith('personal_') || FUNKSJONSKONTROLLER[s] === 'personal')
-    expect(iDatabasen.sort()).toEqual([...Object.keys(INNGANGER), ...Object.keys(TJENESTEFUNKSJONER), ...NOKKELFUNKSJONER].sort())
+    expect(iDatabasen.sort()).toEqual([...Object.keys(INNGANGER), ...Object.keys(TJENESTEFUNKSJONER), ...NOKKELFUNKSJONER, ...Object.keys(FERIEANSVAR)].sort())
   })
 
   for (const navn of ['Q', 'S'] as const) {
@@ -908,6 +944,21 @@ describe('funksjonene i kalenderen', () => {
         await p.kall(admin, 'select public.personal_vis_som($1, null, null)', [p.S])
       }
     }
+  })
+
+  it('ferieplanleggingen: ingen rolle gir ferieansvar, og ingen utenfor når den', async () => {
+    const for_ = await avtrykk()
+    for (const navn of ['Q', 'S'] as const) {
+      const m = miljo[navn]
+      for (const [signatur, argumenter] of Object.entries(FERIEANSVAR)) {
+        const args = argumenter(m.kontekst)
+        for (const [hvem, konto] of Object.entries({ ...m.id, ...m.utenfor }))
+          expect(TILGANGSFEIL, `${navn} ${hvem}: ${signatur}`).toContain(await kode(konto, sqlFor(signatur, args.length), args))
+        // I Q er funksjonen av: den finnes ikke, heller ikke for den lokale administratoren.
+        if (navn === 'Q') expect(await kode(m.id['lokal administrator']!, sqlFor(signatur, args.length), args), signatur).toBe('P0002')
+      }
+    }
+    expect(await avtrykk()).toEqual(for_)
   })
 
   it('«Vis som» kan aldri gi mer enn rollen: en kollega kan ikke vise seg som vaktplanansvarlig', async () => {

@@ -1,0 +1,17 @@
+{
+  "id": "20261218-095716-5feb62",
+  "semver": "minor",
+  "opprettet": "2026-12-18T09:57:16Z",
+  "sammendrag": "Ferieplanlegging: grunnmuren for ferieansvarlige, vurderinger og samlet bekreftelse",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "punkter": [
+    "Lokal administrator kan utpeke ferieansvarlige medarbeidere. Bare de ser ferieønskene i fagmiljøet og de foreløpige vurderingene sine.",
+    "Et ferieønske er et sammenhengende «Ønske om fri», eller ferie medarbeideren har lagt inn selv uten ledergodkjenning. Vurderingene lagres fortløpende og har ingen virkning før de bekreftes samlet.",
+    "Når vurderingene bekreftes, blir godkjente ønsker til Ferie med godkjente datoer, og avviste fjernes fra kalenderen. Endres eller slettes godkjent ferie senere, mister datoene godkjenningen og blir en sak for de ferieansvarlige.",
+    "Bare grunnmuren i databasen: fanen Ferie kommer i neste del."
+  ],
+  "bareSystemarkitekter": true
+}

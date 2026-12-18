@@ -1985,6 +1985,78 @@ er i databasen (`*_personal_kalenderabonnement.sql`):
   er `null` for alt som ikke gir tilgang, eller `{"for_mange": true}`.
 - Prøves i `kalenderabonnement.db.test.ts` og `tilgangsmatrise.test.ts`.
 
+## Ferieplanleggingen (#1041)
+
+Produktreglene står i [personal.md](personal.md) §6.6. Migrasjonene er
+`*_personal_ferie_grunnmur.sql` (alt under) og
+`*_personal_ferie_utproving.sql` (funksjonen `personal-ferie` på `utprøving`
+i Sandkasse og en ny versjon av oppsettet der med `vacation` og
+`staffingLevels`).
+
+**Tilgangen.** `personal.er_ferieansvarlig(fagmiljø, bruker)` krever
+funksjonen `personal-ferie`, en rolle i kalenderen og en aktiv rad i
+`personal.ferieansvarlige` for medarbeideren brukeren er
+(`personal.meg`, med «Vis som» i et testmiljø), som er aktiv i dag.
+`personal.krev_ferieansvar` kalles etter kalenderens port og gir P0002 uten
+funksjonen og 42501 uten utpekingen. `personal.har_handling` svarer på
+`manageVacation` med utpekingen og ellers med rollen; `public.personal_kan`
+og `public.mine_personalfagmiljoer` bruker den. Utpekingen
+(`public.personal_sett_ferieansvarlig`, lest med
+`public.personal_ferieansvarlige`) krever funksjonen og `managePlanners`, tar
+den felles tilgangslåsen og føres i `tilgangslogg`; radene avsluttes, slettes
+ikke.
+
+**Tabellene** (alle med radsikkerhet og uten rettigheter for API-rollene):
+
+| Tabell | Innhold |
+| --- | --- |
+| `ferieansvarlige` | Utpekingene, per medarbeider |
+| `ferievurderinger` | Én rad per vurdert ønske (medarbeider, art, `fra`, `til`), med delene og vurderingen av hver (`deler`), revisjonen og hvem som vurderte sist. Ingen rad: ikke vurdert |
+| `feriebekreftelser` | Svaret per bekreftelse (UUID fra klienten), så et nytt forsøk gir det samme svaret |
+| `ferievedtak` | Arkivet: hver godkjent eller avvist del, med datoene den gjaldt |
+| `feriegodkjenninger` | De godkjente datoene (medarbeider, dato) med vedtaket |
+| `ferieavslag` | Den private markeringen av et avslag, til medarbeideren sletter den |
+| `feriebeskjeder` | Beskjeden om et vedtak til medarbeideren, med kvitteringen |
+| `feriesaker` | Oppfølgingssakene: godkjente datoer som mistet ferien, per vedtak og transaksjon |
+
+**Ønskene** regnes av `personal.ferieonsker(fagmiljø, medarbeider)` fra
+oppsettet som gjelder nå: forløpene av ønskestatusen (art `onske`) og av
+feriestatusen på datoer uten godkjenning (art `ferie`), med
+`personal.kjeden_bindes` som `public.personal_forlop`, de som ikke er over.
+`public.personal_ferie` gir dem med vurderingene, bare til de ferieansvarlige.
+
+**Vurderingen** (`public.personal_vurder_ferie`) kontrollerer delene
+(`personal.ferie_delefeil`, som `delefeil` i `ferie.ts`), tar låsen for
+medarbeiderens ønsker (`personal.las_ferieonsker`), krever at ønsket finnes
+med de samme datoene og at revisjonen er den klienten så (ellers PT409), og
+lagrer, øker revisjonen eller fjerner raden («Ikke vurdert»).
+
+**Bekreftelsen** (`public.personal_bekreft_ferie`) tar låsen for bekreftelsen
+og gir et lagret svar på nytt, låser medarbeiderne i fast rekkefølge, krever
+hver vurdering uendret og ønsket uendret, låser datoene og skriver
+kalenderendringene samlet gjennom `personal.skriv_kalender_internt` (de samme
+stiene som `personal_endre_kalender` etter kontrollen: låsene,
+`skriv_kalender_rader`, kladdcellene som går ut, normaliseringen). Så
+vedtakene, godkjenningene, avslagene og beskjedene, og vurderingene fjernes.
+`personal.ferievedtak` settes lokalt i transaksjonen, så utløseren under ikke
+lager saker for fanens egne endringer.
+
+**Utløseren** `oppforinger_ferie_*` (utsatt, `security definer`) kjører
+`personal.ferie_etter_dagendring` for hver dag som får, mister eller endrer en
+registrering: en godkjent dato uten feriestatusen mister godkjenningen (med
+en sak, etter reglene i §6.6), og vurderingene av ønsker som ikke lenger
+finnes med de samme datoene, fjernes.
+
+**Oppsettet.** Kontrollene fra #1028 heter nå `personal.oppsettformfeil_1028`
+og `personal.oppsettfeil_1028` og får reglene uten `vacation` og
+`staffingLevels`; `personal.oppsettformfeil` og `personal.oppsettfeil`
+legger kontrollen av dem til, med de samme meldingene som
+`vacationRuleErrors` og `staffingLevelErrors`.
+
+**Dørklokken** har slaget `ferie` (tom måned), som ringes når vurderingene,
+vedtakene, sakene eller utpekingene endres, og som bare de ferieansvarlige
+leser (`mine_personalfagmiljoer('manageVacation')`).
+
 ## Sandkasse
 
 Migrasjonen `*_personal_utproving.sql` gjør Sandkasse klar til utprøving,
