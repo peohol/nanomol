@@ -30,9 +30,14 @@
 .ferie__filterfelt {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  /* Etikettene på linje, også når datofeltet er høyere enn nedtrekkslistene; knappen nederst. */
+  align-items: flex-start;
   gap: var(--rom-3);
   margin-top: var(--rom-3);
+}
+
+.ferie__filterfelt > :not(.felt) {
+  align-self: flex-end;
 }
 
 .ferie__filterfelt .felt__inndata {
@@ -271,4 +276,77 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--rom-2);
+}
+
+/* Underfanene (#1046): Ferieønsker, Endringer og Arkiv, som delene i Aktiviteter, med et diskret tall. */
+.ferie__deler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-1);
+  margin-bottom: var(--rom-4);
+}
+
+.ferie__delvalg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-height: var(--hoyde-liten);
+  padding: 0 var(--rom-4);
+  border: 0;
+  border-radius: var(--runding-pille);
+  background: transparent;
+  color: var(--blekk-dempet);
+  font: inherit;
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-medium);
+  cursor: pointer;
+}
+
+.ferie__delvalg:hover {
+  color: var(--blekk);
+}
+
+.ferie__delvalg[aria-selected='true'] {
+  color: var(--aksent);
+  background: var(--aksent-flate);
+}
+
+.ferie__antallmerke {
+  min-width: 1.25rem;
+  padding: 0 var(--rom-1);
+  border-radius: var(--runding-pille);
+  background: var(--linje);
+  color: var(--blekk);
+  font-size: var(--tekst-liten);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+/* Sakene og arkivet: det som skjedde, med handlingene under. */
+.ferie__meta--hel {
+  flex-basis: 100%;
+}
+
+.ferie__handlinger {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+}
+
+.ferie__sak {
+  border-left-color: var(--toksisk);
+}
+
+.ferie__arkivpost[data-omgjort] {
+  opacity: 0.7;
+  border-left-style: dashed;
+}
+
+.ferie__arkivpost[data-slag='sak'] {
+  border-left-color: var(--linje-sterk);
+}
+
+.ferie__filterfelt--arkiv {
+  margin: 0 0 var(--rom-4);
 }

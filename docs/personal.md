@@ -972,6 +972,34 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   «Leder har behandlet ferieønsket ditt. Trykk for å se svaret.», som ikke
   sier om ønsket er godkjent; det sendes ikke når beskjedene er kvittert
   eller ikke lenger gjelder.
+- **Underfanene** (#1046): fanen Ferie har Ferieønsker (standard), Endringer
+  og Arkiv, med et diskret tall for ubehandlede ønsker og åpne endringer.
+  Underfanen huskes som stedet i Personal (§8.8, «Navigasjonen»).
+- **Endringer** viser de åpne oppfølgingssakene: én per handling i
+  kalenderen, også over mange datoer, med medarbeideren, den opprinnelige
+  godkjente ferien, datoene som ble fjernet, hvem som endret og når, og en
+  lenke til dagen. «Gjenopprett» legger ferien inn igjen, godkjent som før,
+  på de fjernede datoene som er ledige fra i dag, etter en dialog; datoer
+  med noe annet (en ny status eller vakt) eller passerte datoer røres aldri.
+  Er alle gjenopprettet, er saken avklart. «Avklart» flytter saken til
+  arkivet uten kommentar. Ingen av dem gir medarbeideren en ny beskjed.
+- **Arkiv** viser vedtakene (godkjent og avvist, også de omgjorte) og de
+  avklarte endringene som gjelder datoer i et tidsrom (et halvt år bakover
+  og et år fremover som standard, høyst 800 dager), med filtre på
+  medarbeider og hva som vises. Et vedtak som står, kan omgjøres i
+  «…»-menyen: godkjent til avvist, avvist til godkjent, og begge tilbake til
+  «Ikke vurdert». Omgjøringen gjelder datoene fra i dag som står slik
+  vedtaket etterlot dem: for et godkjent vedtak dagene som fortsatt har
+  godkjenningen, for et avslag dagene som er ledige, også når
+  medarbeideren har slettet markeringen. Passerte dager står som de ble.
+  Dialogen nevner dagene som er endret siden eller passert og ikke røres. Til avvist fjernes ferien som ved en
+  avvisning; til godkjent legges den inn med godkjenningen; tilbake til
+  «Ikke vurdert» blir det et ferieønske (eller ferie uten ledergodkjenning)
+  i Ferieønsker igjen. Et nytt vedtak gir en ny beskjed, beskjeden om det
+  gamle går bort, og åpne saker om det gamle vedtaket avklares. Er noe endret
+  siden fanen hentet det, gjøres ingenting, og fanen henter på nytt.
+  Prøvd i `ferie.db.test.ts`, `feriefane.test.tsx` og i nettleseren
+  (FE9–FE10).
 - **Avgrensning:** ingen feriepenger, saldo, overføring, juridisk vurdering,
   integrasjon med GAT eller krav om begrunnelse, og ingen nye fritekstfelt.
 - **Oppbevaring:** vedtakene, godkjenningene, avslagene, beskjedene og

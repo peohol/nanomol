@@ -12,7 +12,10 @@
  * - linjen nederst teller godkjenningene og avvisningene, dialogen sier hva
  *   som bekreftes (også det filtrene skjuler), og avvisning av ferie
  *   medarbeideren har lagt inn selv krever et eget kryss;
- * - den lokale administratoren utpeker de ferieansvarlige i Medarbeidere.
+ * - den lokale administratoren utpeker de ferieansvarlige i Medarbeidere;
+ * - «Endringer» viser endringene i godkjent ferie med antallet på fanen, og
+ *   gjenoppretter eller avklarer dem; «Arkiv» viser vedtakene og de avklarte
+ *   endringene, og omgjør et vedtak gjennom «…»-menyen (#1046).
  *
  * Tilgangen, revisjonene og bekreftelsen håndheves av databasen
  * (ferie.db.test.ts); her prøves det fanen viser og sender.
@@ -23,6 +26,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { datospenn } from '@delt/personal/forlop'
+import { datoliste } from '@delt/personal/perioder'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import { nullstillMellomlageret } from '../hjelp/mellomlager'
 import { ukefordeler } from './arbeidsdager'
@@ -127,6 +131,8 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup()
   nullstillMellomlageret()
+  // Underfanen huskes i nettleserfanen; hver prøve begynner i «Ferieønsker».
+  sessionStorage.clear()
 })
 
 afterAll(async () => {
@@ -261,5 +267,92 @@ describe('fanen Ferie', () => {
     const statuser = (await kalender(p, 'arkitektB', man, addDays(man, 7))).oppforinger.filter((o) => o.medarbeider === alma).map((o) => `${o.dato} ${o.status}`)
     expect(statuser).toEqual(dager(man, 3).map((d) => `${d} ${S_ID.vacation}`))
     expect(await radene()).toEqual([])
+  })
+})
+
+describe('Endringer og Arkiv (#1046)', () => {
+  const statuserFor = async (fra: string, til: string) =>
+    (await kalender(p, 'arkitektB', fra, til)).oppforinger.filter((o) => o.medarbeider === alma).map((o) => `${o.dato} ${o.status}`)
+  const apne = async (fane: RegExp) => {
+    await userEvent.click(screen.getByRole('tab', { name: fane }))
+    return screen.getByRole('tabpanel')
+  }
+
+  it('viser en endring i godkjent ferie med antallet på fanen, og gjenoppretter den etter dialogen', async () => {
+    // Ferien 14 dager fram ble godkjent over; Alma fjerner den midterste dagen selv.
+    const man = uke.mandag(14)
+    await settDager([addDays(man, 1)], null)
+    await visFane()
+    expect(screen.getByRole('tab', { name: /^Endringer.*1 til oppfølging/ })).toBeTruthy()
+    const del = await apne(/^Endringer/)
+    const liste = await within(del).findByRole('list', { name: 'Endringer i godkjent ferie' })
+    expect(within(liste).getByText(`Opprinnelig ferie ${datospenn(man, addDays(man, 2), iDag)}`)).toBeTruthy()
+    expect(within(liste).getByText(`${datospenn(addDays(man, 1), addDays(man, 1), iDag)} fjernet`)).toBeTruthy()
+    expect(within(liste).getByText(/^Endret av Alma Berg/)).toBeTruthy()
+    await userEvent.click(within(liste).getByRole('button', { name: 'Gjenopprett' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Gjenopprette ferien?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Gjenopprett' }))
+    // Alt er gjenopprettet, så saken er avklart.
+    expect(await within(del).findByText('Ingen endringer i godkjent ferie venter på oppfølging.')).toBeTruthy()
+    expect(await statuserFor(man, addDays(man, 2))).toEqual(dager(man, 3).map((d) => `${d} ${S_ID.vacation}`))
+  })
+
+  it('avklarer en endring uten kommentar, og arkivet viser den og omgjør vedtaket i «…»-menyen', async () => {
+    const man = uke.mandag(14)
+    await settDager([addDays(man, 2)], null)
+    await visFane()
+    let del = await apne(/^Endringer/)
+    const liste = await within(del).findByRole('list', { name: 'Endringer i godkjent ferie' })
+    await userEvent.click(within(liste).getByRole('button', { name: 'Avklart' }))
+    expect(await within(del).findByText('Ingen endringer i godkjent ferie venter på oppfølging.')).toBeTruthy()
+    await waitFor(async () =>
+      expect((await p.db.query('select 1 from personal.feriesaker where medarbeider_id = $1 and avklart_kl is null', [alma])).rows).toEqual([]),
+    )
+    del = await apne(/^Arkiv/)
+    const arkivet = await within(del).findByRole('list', { name: 'Arkivet' })
+    // Begge endringene er avklart: den som ble gjenopprettet over, og denne.
+    expect(within(arkivet).getAllByText(new RegExp(`^Endring i godkjent ferie, avklart av ${ansvarligNavn}`))).toHaveLength(2)
+    // Godkjent ferie avvises i stedet: dagen Alma fjernet, røres ikke.
+    await userEvent.click(within(arkivet).getByRole('button', { name: `Omgjør vedtaket for Alma Berg, ${datospenn(man, addDays(man, 2), iDag)}` }))
+    await userEvent.click(within(arkivet).getByRole('button', { name: 'Avvis i stedet' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Avvise i stedet?' })
+    expect(within(dialog).getByText(`${datospenn(addDays(man, 2), addDays(man, 2), iDag)} er endret i kalenderen siden vedtaket eller passert, og røres ikke.`)).toBeTruthy()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Avvis og varsle' }))
+    expect(await within(del).findByText(/Vedtaket for Alma Berg er omgjort\./)).toBeTruthy()
+    expect(await statuserFor(man, addDays(man, 2))).toEqual([])
+    const vedtak = await p.db.query<{ beslutning: string; opphevet: boolean }>(
+      `select beslutning, opphevet_kl is not null as opphevet from personal.ferievedtak where medarbeider_id = $1 and $2::date = any(datoer) order by vedtatt_kl`,
+      [alma, man],
+    )
+    expect(vedtak.rows).toEqual([
+      { beslutning: 'godkjent', opphevet: true },
+      { beslutning: 'avvist', opphevet: false },
+    ])
+    // Det nye vedtaket kan omgjøres tilbake.
+    await waitFor(() => within(screen.getByRole('list', { name: 'Arkivet' })).getByRole('button', { name: `Omgjør vedtaket for Alma Berg, ${datospenn(man, addDays(man, 1), iDag)}` }))
+  })
+
+  it('viser de faktiske datoene i arkivet når et vedtak har hull på en arbeidsdag', async () => {
+    // Godkjent ferie mandag–fredag; Alma har hjemmekontor tirsdag, og vedtaket avvises i stedet.
+    const man = uke.mandag(120)
+    const uten = [man, ...dager(addDays(man, 2), 3)]
+    await settDager(dager(man, 5), S_ID.wishOff)
+    await visFane()
+    velg(vurderingen(man, addDays(man, 4)), 1)
+    await userEvent.click(within(screen.getByRole('region', { name: 'Bekreftelse' })).getByRole('button', { name: 'Bekreft' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Bekreft behandling av ferieønsker' })).getByRole('button', { name: 'Bekreft og varsle' }))
+    expect(await screen.findByText(/^Bekreftet: 1 godkjenning/)).toBeTruthy()
+    await settDager([addDays(man, 1)], S_ID.homeOffice)
+    const del = await apne(/^Arkiv/)
+    const arkivet = await within(del).findByRole('list', { name: 'Arkivet' })
+    await userEvent.click(within(arkivet).getByRole('button', { name: `Omgjør vedtaket for Alma Berg, ${datospenn(man, addDays(man, 4), iDag)}` }))
+    await userEvent.click(within(arkivet).getByRole('button', { name: 'Avvis i stedet' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Avvise i stedet?' })).getByRole('button', { name: 'Avvis og varsle' }))
+    expect(await within(del).findByText(/Vedtaket for Alma Berg er omgjort\./)).toBeTruthy()
+    // Det nye vedtaket gjelder ikke tirsdag: datoene vises med hullet, ikke som mandag–fredag.
+    const vist = datoliste(uten, iDag)
+    expect(vist).not.toBe(datospenn(man, addDays(man, 4), iDag))
+    await waitFor(() => within(screen.getByRole('list', { name: 'Arkivet' })).getByRole('button', { name: `Omgjør vedtaket for Alma Berg, ${vist}` }))
+    expect(within(screen.getByRole('list', { name: 'Arkivet' })).getAllByText(vist).length).toBeGreaterThan(0)
   })
 })

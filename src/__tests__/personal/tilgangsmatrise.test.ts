@@ -573,6 +573,12 @@ const FERIEANSVAR: Record<string, (k: Kontekst) => unknown[]> = {
     '00000000-0000-4000-8000-000000000001',
     JSON.stringify([{ id: '00000000-0000-4000-8000-000000000002', revisjon: 1 }]),
   ],
+  // #1046: oppfølgingssakene, arkivet og omgjøringen.
+  'personal_ferie_saker(fagmiljo uuid)': (k) => [k.fagmiljo],
+  'personal_avklar_feriesak(fagmiljo uuid, sak uuid)': (k) => [k.fagmiljo, '00000000-0000-4000-8000-000000000003'],
+  'personal_gjenopprett_feriesak(fagmiljo uuid, sak uuid, datoer date[])': (k) => [k.fagmiljo, '00000000-0000-4000-8000-000000000003', [k.dag]],
+  'personal_ferie_arkiv(fagmiljo uuid, fra date, til date)': (k) => [k.fagmiljo, k.dag, k.dag],
+  'personal_omgjor_ferievedtak(fagmiljo uuid, vedtak uuid, beslutning text, datoer date[])': (k) => [k.fagmiljo, '00000000-0000-4000-8000-000000000004', 'avvist', [k.dag]],
 }
 
 /** Den første personen med rollen. */

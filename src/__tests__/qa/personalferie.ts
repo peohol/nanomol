@@ -23,6 +23,10 @@
  *   godkjent.» og lukker det med × (kvittert, også etter ny lasting); den
  *   avviste ser «Et ferieønske er avvist.», og «Vis i kalenderen» åpner
  *   dagen. Banneret er borte når markeringen er fjernet (FE6).
+ * - FE9 Endringer (#1046): saken etter FE7 med antallet på underfanen;
+ *   «Gjenopprett» legger ferien inn igjen, og saken er avklart.
+ * - FE10 Arkiv: vedtakene; avslaget omgjøres til godkjent på den ledige
+ *   dagen, mens dagen med en annen status (FE6) ikke røres.
  *
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalferie.ts
  */
@@ -225,6 +229,47 @@ try {
     await innen(10_000, 'dagen slettet', async () => statuser(NAVN.ida, dag(0), dag(2)) === 'ferie,ferie')
     await innen(10_000, 'saken', async () => lokalSql(s, `select count(*) from personal.feriesaker where medarbeider_id = '${id(NAVN.ida)}'`) === '1')
     visSom(ANSVARLIG)
+    return tekst
+  })
+
+  const underfane = (navn: RegExp) => admin.getByRole('tablist', { name: 'Ferie' }).getByRole('tab', { name: navn })
+
+  await qa.punkt('FE9 Endringer: saken med antallet på fanen, og «Gjenopprett» legger ferien inn igjen', async () => {
+    await til(admin, '#/personal/ferie')
+    await innen(15_000, 'antallet på Endringer', () => underfane(/^Endringer.*1 til oppfølging/).isVisible())
+    await underfane(/^Endringer/).click()
+    const sak = admin.getByRole('list', { name: 'Endringer i godkjent ferie' }).getByRole('listitem')
+    await innen(10_000, 'saken', () => sak.first().isVisible())
+    const tekst = (await sak.first().innerText()).replace(/\s+/g, ' ')
+    krev(tekst.includes(NAVN.ida) && /Opprinnelig ferie/.test(tekst) && /fjernet/.test(tekst) && /Endret av/.test(tekst), `saken: ${tekst}`)
+    await bilde(admin, 'fe9-endringer')
+    await sak.first().getByRole('button', { name: 'Gjenopprett' }).click()
+    const dialog = admin.getByRole('dialog', { name: 'Gjenopprette ferien?' })
+    await innen(10_000, 'dialogen', () => dialog.isVisible())
+    await bilde(admin, 'fe9-dialog')
+    await dialog.getByRole('button', { name: 'Gjenopprett', exact: true }).click()
+    await innen(10_000, 'ferien tilbake', async () => statuser(NAVN.ida, dag(0), dag(2)) === 'ferie,ferie,ferie')
+    await innen(10_000, 'saken avklart', () => admin.getByText('Ingen endringer i godkjent ferie venter på oppfølging.').isVisible())
+    return tekst
+  })
+
+  await qa.punkt('FE10 Arkiv: vedtakene, og avslaget omgjøres til godkjent på den ledige dagen', async () => {
+    await underfane(/^Arkiv/).click()
+    const arkivet = admin.getByRole('list', { name: 'Arkivet' })
+    await innen(15_000, 'arkivet', () => arkivet.isVisible())
+    await bilde(admin, 'fe10-arkiv')
+    await arkivet.getByRole('button', { name: new RegExp(`^Omgjør vedtaket for ${NAVN.jonas}`) }).click()
+    await admin.getByRole('button', { name: 'Godkjenn i stedet' }).click()
+    const dialog = admin.getByRole('dialog', { name: 'Godkjenne i stedet?' })
+    await innen(10_000, 'dialogen', () => dialog.isVisible())
+    // Dagen med Hjemmekontor (FE6) røres ikke.
+    const tekst = (await dialog.innerText()).replace(/\s+/g, ' ')
+    krev(/røres ikke/.test(tekst), `dialogen: ${tekst}`)
+    await bilde(admin, 'fe10-dialog')
+    await dialog.getByRole('button', { name: 'Godkjenn og varsle', exact: true }).click()
+    await innen(10_000, 'kvitteringen', () => admin.getByText(`Vedtaket for ${NAVN.jonas} er omgjort.`).isVisible())
+    krev(statuser(NAVN.jonas, dag(3), dag(4)) === 'hjemmekontor,ferie', `Jonas: ${statuser(NAVN.jonas, dag(3), dag(4))}`)
+    await bilde(admin, 'fe10-omgjort')
     return tekst
   })
 

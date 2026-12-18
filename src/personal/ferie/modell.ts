@@ -8,8 +8,11 @@
  * er skjult, sies i dialogen.
  */
 import type { Onskedel, Vurdering } from '@delt/personal/ferie'
+import { periodenesBrodager } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
-import type { Ferieonske } from './api'
+import type { Personalgrunnlag } from '../grunnlag'
+import { byggTilstand, lesKalendergrunnlag } from '../kalender/data'
+import type { Ferieonske, Feriesak, Ferievedtak } from './api'
 
 /** Valget for et ønske i knapperekken: ikke vurdert, godkjenn, avvis, eller delt opp i deler med hver sin vurdering. */
 export type Vurderingsvalg = Vurdering | 'ingen' | 'delt'
@@ -142,3 +145,52 @@ export function tilBekreftelse(onsker: readonly Ferieonske[], synlig: (o: Ferieo
 
 /** «1 godkjenning», «3 avvisninger». */
 export const antall = (n: number, en: string, flere: string): string => `${n} ${n === 1 ? en : flere}`
+
+// --- Endringer og arkivet (#1046) ----------------------------------------------------------------
+
+/**
+ * Brodagene i fagmiljøet (`periodenesBrodager`), så datoene i Endringer og
+ * Arkiv vises som i kalenderen: «5.–16. juli» over helgen, men med hullet når
+ * en arbeidsdag mangler (`datoliste`). Uten oppsett: ingen brodager.
+ */
+export function brodagerI(grunnlag: Personalgrunnlag, fagmiljo: string, iDag: IsoDate): (dato: IsoDate) => boolean {
+  try {
+    return periodenesBrodager(byggTilstand(lesKalendergrunnlag(grunnlag, fagmiljo), [], iDag), iDag)
+  } catch {
+    return () => false
+  }
+}
+
+/** Hva arkivet viser: alle, bare godkjente eller avviste vedtak som gjelder, de omgjorte, eller de avklarte endringene. */
+export type Arkivutvalg = 'alle' | 'godkjent' | 'avvist' | 'omgjort' | 'endringer'
+export const ARKIVUTVALG: readonly { verdi: Arkivutvalg; merke: string }[] = [
+  { verdi: 'alle', merke: 'Alle' },
+  { verdi: 'godkjent', merke: 'Godkjent' },
+  { verdi: 'avvist', merke: 'Avvist' },
+  { verdi: 'omgjort', merke: 'Omgjort' },
+  { verdi: 'endringer', merke: 'Avklarte endringer' },
+]
+
+export type Arkivpost = { slag: 'vedtak'; vedtak: Ferievedtak } | { slag: 'sak'; sak: Feriesak }
+
+const postdato = (p: Arkivpost): IsoDate => (p.slag === 'vedtak' ? p.vedtak.fra : (p.sak.fjernet[0] ?? p.sak.vedtak.fra))
+const postkl = (p: Arkivpost): string => (p.slag === 'vedtak' ? p.vedtak.vedtattKl : (p.sak.avklartKl ?? p.sak.kl))
+
+/** Postene i arkivet som passer utvalget og medarbeideren (tom: alle), nyeste datoer først. */
+export function arkivposter(vedtak: readonly Ferievedtak[], saker: readonly Feriesak[], utvalg: Arkivutvalg, medarbeider: string): Arkivpost[] {
+  const poster: Arkivpost[] = [
+    ...(utvalg === 'endringer'
+      ? []
+      : vedtak
+          .filter((v) => (utvalg === 'omgjort' ? v.opphevetKl !== null : utvalg === 'alle' || (v.beslutning === utvalg && v.opphevetKl === null)))
+          .map((v): Arkivpost => ({ slag: 'vedtak', vedtak: v }))),
+    ...(utvalg === 'alle' || utvalg === 'endringer' ? saker.map((s): Arkivpost => ({ slag: 'sak', sak: s })) : []),
+  ]
+  return poster
+    .filter((p) => !medarbeider || (p.slag === 'vedtak' ? p.vedtak.medarbeider : p.sak.medarbeider) === medarbeider)
+    .sort((a, b) => postdato(b).localeCompare(postdato(a)) || postkl(b).localeCompare(postkl(a)))
+}
+
+/** Omgjøringene et vedtak kan få: det motsatte vedtaket, og tilbake til «Ikke vurdert». */
+export const omgjoringerFor = (v: Pick<Ferievedtak, 'beslutning' | 'omgjorbare' | 'opphevetKl'>): ('godkjent' | 'avvist' | 'ikke_vurdert')[] =>
+  v.opphevetKl !== null || !v.omgjorbare.length ? [] : [v.beslutning === 'godkjent' ? 'avvist' : 'godkjent', 'ikke_vurdert']

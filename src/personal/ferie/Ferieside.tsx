@@ -15,6 +15,7 @@ import type { Onskedel, Vurdering } from '@delt/personal/ferie'
 import { datospenn } from '@delt/personal/forlop'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Button } from '../../components/Button'
+import { Fanevalg, faneId, fanepanelId } from '../../components/Fanevalg'
 import { Trinnbryter } from '../../components/Trinnbryter'
 import { Ventefelt } from '../../components/venting/Ventefelt'
 import { personaladresse } from '../../domain/rute'
@@ -28,11 +29,14 @@ import { useDagensDato } from '../kalender/klokke'
 import { opphavstid } from '../kalender/statusopphav'
 import { lesMedarbeidergrunnlag, TIDLIGERE_MEDARBEIDER } from '../medarbeidere/modell'
 import { Profilbilder } from '../profilbilder'
-import type { Ferieonske } from './api'
+import { hentFeriesaker, type Ferieonske } from './api'
+import { Feriearkiv } from './Feriearkiv'
+import { Ferieendringer, type Ferievisning } from './Ferieendringer'
 import { Feriebekreftelse } from './Feriebekreftelse'
-import { useFerie, type Lokalvurdering } from './hent'
+import { useFerie, useFerieoppslag, type Ferietilstand, type Lokalvurdering } from './hent'
 import {
   antall,
+  brodagerI,
   delene,
   delerFor,
   erFiltrert,
@@ -81,15 +85,80 @@ function statuserI(svar: Readonly<Record<string, unknown>>): Map<string, StatusD
   return new Map((liste(objekt(regelsett[regelsett.length - 1]).statuses) as StatusDefinition[]).map((s) => [s.id, s]))
 }
 
+type Del = 'onsker' | 'endringer' | 'arkiv'
+const DELER: readonly { verdi: Del; navn: string }[] = [
+  { verdi: 'onsker', navn: 'Ferieønsker' },
+  { verdi: 'endringer', navn: 'Endringer' },
+  { verdi: 'arkiv', navn: 'Arkiv' },
+]
+
+/** Et diskret tall etter navnet på underfanen, med det skjermleseren skal si. */
+function Antallmerke({ n, hva }: { n: number; hva: string }) {
+  if (!n) return null
+  return (
+    <span className="ferie__antallmerke">
+      <span aria-hidden="true">{n}</span>
+      <span className="kun-skjermleser">, {n} {hva}</span>
+    </span>
+  )
+}
+
 export function Ferieside({ fagmiljo, grunnlag, hentPaNytt: hentGrunnlag }: Faneinnhold) {
-  const id = useId()
+  const felles = useId()
   const meg = tekst(grunnlag.svar.meg)
   const tidssone = useMemo(() => tidssoneFor(grunnlag, fagmiljo.id), [grunnlag, fagmiljo.id])
   const iDag = useDagensDato(tidssone)
   const medarbeidere = useMemo(() => lesMedarbeidergrunnlag(grunnlag).medarbeidere, [grunnlag])
   const navn = useCallback((m: string | null) => medarbeidere.find((x) => x.id === m)?.navn ?? TIDLIGERE_MEDARBEIDER, [medarbeidere])
+  const bortfalt = useCallback(() => void hentGrunnlag(), [hentGrunnlag])
+  const ferie = useFerie(fagmiljo.id, meg, bortfalt)
+  const saker = useFerieoppslag(
+    fagmiljo.id,
+    fagmiljo.id,
+    useCallback(() => hentFeriesaker(fagmiljo.id), [fagmiljo.id]),
+    bortfalt,
+  )
+  const [del, settDel] = useHusket<Del>(`ferie/${fagmiljo.id}/del`, 'onsker', enAv(DELER))
+  const ubehandlede = ferie.onsker.filter((o) => o.art === 'onske').length
+  const endringer = saker.tilstand.status === 'klar' ? saker.tilstand.data.length : 0
+  const faner = [
+    { id: 'onsker' as const, navn: 'Ferieønsker', merke: <Antallmerke n={ubehandlede} hva="ubehandlede" /> },
+    { id: 'endringer' as const, navn: 'Endringer', merke: <Antallmerke n={endringer} hva="til oppfølging" /> },
+    { id: 'arkiv' as const, navn: 'Arkiv' },
+  ]
+  const bro = useMemo(() => brodagerI(grunnlag, fagmiljo.id, iDag), [grunnlag, fagmiljo.id, iDag])
+  const visning = { fagmiljo: fagmiljo.id, navn, iDag, bro, tidssone, onBortfalt: bortfalt }
+  return (
+    <Profilbilder medarbeidere={medarbeidere}>
+      <div className="gruppeside__del ferie">
+        <Fanevalg faner={faner} fane={del} felles={felles} etikett="Ferie" className="ferie__deler" faneklasse="ferie__delvalg" onVelg={settDel} />
+        <div role="tabpanel" id={fanepanelId(felles, del)} aria-labelledby={faneId(felles, del)} className="ferie__del-innhold">
+          {del === 'onsker' ? (
+            <Ferieonsker grunnlag={grunnlag} ferie={ferie} {...visning} />
+          ) : del === 'endringer' ? (
+            <Ferieendringer saker={saker.tilstand} hentPaNytt={saker.hentPaNytt} {...visning} />
+          ) : (
+            <Feriearkiv {...visning} />
+          )}
+        </div>
+      </div>
+    </Profilbilder>
+  )
+}
+
+/** «Ferieønsker»: lista med vurderingene og den samlede bekreftelsen. */
+function Ferieonsker({
+  fagmiljo: fagmiljoId,
+  grunnlag,
+  ferie,
+  navn,
+  iDag,
+  tidssone,
+  onBortfalt: hentGrunnlag,
+}: Ferievisning & { grunnlag: Faneinnhold['grunnlag']; ferie: Ferietilstand }) {
+  const id = useId()
+  const fagmiljo = { id: fagmiljoId }
   const statuser = useMemo(() => statuserI(grunnlag.svar), [grunnlag.svar])
-  const ferie = useFerie(fagmiljo.id, meg, useCallback(() => void hentGrunnlag(), [hentGrunnlag]))
 
   const [utvalg, settUtvalg] = useHusket<Utvalg>(`ferie/${fagmiljo.id}/utvalg`, 'onsker', enAv(UTVALG))
   const [gruppering, settGruppering] = useHusket<Gruppering>(`ferie/${fagmiljo.id}/gruppering`, 'medarbeider', enAv(GRUPPERINGER))
@@ -121,8 +190,7 @@ export function Ferieside({ fagmiljo, grunnlag, hentPaNytt: hentGrunnlag }: Fane
 
   const ikkeVurdert = viste.filter((o) => valgFor(o) === 'ingen').length
   return (
-    <Profilbilder medarbeidere={medarbeidere}>
-      <div className="gruppeside__del ferie">
+    <>
         {!oppsett && <p className="felt__hjelp">Oppsettet har ikke ferieplanlegging. En lokal administrator kan slå den på under Regler.</p>}
         <div className="ferie__verktoy">
           <Trinnbryter etikett="Vis" valg={UTVALG} verdi={utvalg} onVelg={settUtvalg} />
@@ -252,10 +320,9 @@ export function Ferieside({ fagmiljo, grunnlag, hentPaNytt: hentGrunnlag }: Fane
             void ferie.hentPaNytt()
           }}
           onEndret={() => void ferie.hentPaNytt()}
-          onBortfalt={() => void hentGrunnlag()}
+          onBortfalt={hentGrunnlag}
         />
-      </div>
-    </Profilbilder>
+    </>
   )
 }
 
