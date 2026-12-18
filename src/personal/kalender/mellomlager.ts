@@ -139,7 +139,7 @@ function lagerFor(k: Lagernokkel): Lager {
       if (r.slag === 'maned') {
         l.ringt.set(r.maned, t)
         l.sisteManed = t
-      } else if (r.slag !== 'kladd') l.slag[r.slag] = t
+      } else if (r.slag !== 'kladd' && r.slag !== 'ferie') l.slag[r.slag] = t
     },
     vedStatus: (status) => {
       l.oppe = status === 'tilkoblet'

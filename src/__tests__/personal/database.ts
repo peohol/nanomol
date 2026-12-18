@@ -283,6 +283,8 @@ export interface Grunnlag {
     kvalifikasjoner?: { status: string; fra: string; til: string | null }[]
   }[]
   vaktplanansvarlige: { bruker: string; navn: string; fra: string }[]
+  /** Den innloggede er ferieansvarlig (#1041). */
+  ferieansvarlig: boolean
 }
 
 export const grunnlag = (p: Personaldatabase, person: Person | string, fagmiljo = p.S) =>

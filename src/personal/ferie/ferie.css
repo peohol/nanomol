@@ -1,0 +1,274 @@
+/* Fanen Ferie (#1041, docs/personal-design.md «Ferie»): verktøylinjen, filtrene,
+   ønskene gruppert, vurderingen med farget knott og linjen nederst med bekreftelsen. */
+
+.ferie {
+  max-width: 52rem;
+}
+
+.ferie__verktoy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-3);
+  margin-bottom: var(--rom-3);
+}
+
+.ferie__filtre {
+  margin-bottom: var(--rom-4);
+}
+
+.ferie__filtre > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  color: var(--blekk-dempet);
+  cursor: pointer;
+}
+
+.ferie__filterfelt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--rom-3);
+  margin-top: var(--rom-3);
+}
+
+.ferie__filterfelt .felt__inndata {
+  width: auto;
+}
+
+.ferie__antall {
+  margin: 0 0 var(--rom-3);
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}
+
+.ferie__melding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: 0 0 var(--rom-3);
+  padding: var(--rom-2) var(--rom-3);
+  font-size: var(--tekst-liten);
+  background: var(--toksisk-flate);
+  border-radius: var(--runding-felt);
+}
+
+.ferie__melding--ok {
+  background: var(--referanse-flate);
+}
+
+.ferie__gruppe + .ferie__gruppe {
+  margin-top: var(--rom-5);
+}
+
+.ferie__gruppetittel {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: 0 0 var(--rom-2);
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-halvfet);
+}
+
+.ferie__liste {
+  display: grid;
+  gap: var(--rom-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ferie__onske {
+  display: grid;
+  gap: var(--rom-2);
+  padding: var(--rom-3);
+  background: var(--flate);
+  border: var(--kant) solid var(--linje);
+  border-left-width: 3px;
+  border-radius: var(--runding-kort);
+}
+
+/* Kanten sier vurderingen med et blikk, i de samme fargene som knotten. */
+.ferie__onske[data-vurdering='godkjenn'] {
+  border-left-color: var(--referanse);
+}
+
+.ferie__onske[data-vurdering='avvis'] {
+  border-left-color: var(--alvorlig);
+}
+
+.ferie__onske[data-vurdering='delt'] {
+  border-left-color: var(--aksent);
+}
+
+.ferie__hode {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rom-2);
+}
+
+.ferie__tekst {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--rom-3);
+  row-gap: var(--rom-1);
+  min-width: 0;
+}
+
+.ferie__navn,
+.ferie__datoer {
+  font-weight: var(--vekt-halvfet);
+}
+
+.ferie__meta,
+.ferie__merknad {
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}
+
+.ferie__merknad {
+  flex-basis: 100%;
+  font-style: italic;
+}
+
+.ferie__lenke {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--hoyde-liten);
+  height: var(--hoyde-liten);
+  border-radius: var(--runding-pille);
+  color: inherit;
+}
+
+.ferie__lenke:hover {
+  background: var(--aksent-flate);
+}
+
+.ferie__vurdering {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+}
+
+.ferie__del {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.ferie__delnavn,
+.ferie__vurdert {
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}
+
+.ferie__vurdert--feil {
+  color: var(--varsel);
+}
+
+/* Knotten i fargen til vurderingen: nøytral, grønn eller rød. */
+.ferievurdering[data-vurdering='ingen'] .trinnbryter__knott {
+  background: var(--linje-sterk);
+}
+
+.ferievurdering[data-vurdering='ingen'] .trinnbryter__valg--valgt {
+  color: var(--blekk);
+}
+
+.ferievurdering[data-vurdering='godkjenn'] .trinnbryter__knott {
+  background: var(--referanse);
+}
+
+.ferievurdering[data-vurdering='avvis'] .trinnbryter__knott {
+  background: var(--alvorlig);
+}
+
+/* Linjen nederst står fast mens lista ruller, med tellingen og «Bekreft». */
+.ferie__bunn {
+  position: sticky;
+  bottom: calc(var(--rom-3) + env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-3);
+  margin-top: var(--rom-5);
+  padding: var(--rom-2) var(--rom-2) var(--rom-2) var(--rom-4);
+  background: var(--flate-hevet);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-pille);
+  box-shadow: var(--skygge-modal);
+}
+
+/* Over dokken med sidens handlinger på smale flater. */
+:root[data-dokk] .ferie__bunn {
+  bottom: calc(var(--dokk-offset) + var(--rom-3));
+}
+
+.ferie__teller {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--rom-4);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  font-variant-numeric: tabular-nums;
+}
+
+.ferie__teller > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+}
+
+.ferie__dialog {
+  display: grid;
+  gap: var(--rom-3);
+}
+
+.ferie__dialog p {
+  margin: 0;
+}
+
+.ferie__oversikt {
+  display: grid;
+  gap: var(--rom-1);
+  max-height: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: var(--tekst-liten);
+}
+
+.ferie__oversikt li {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.ferie__advarsel {
+  display: grid;
+  gap: var(--rom-2);
+  padding: var(--rom-3);
+  background: var(--alvorlig-flate);
+  border: var(--kant) solid var(--alvorlig-kant);
+  border-radius: var(--runding-felt);
+}
+
+.ferie__knapper {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--rom-2);
+}

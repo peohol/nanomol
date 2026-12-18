@@ -358,7 +358,10 @@ om fagmiljøet er testmiljø, hvem den innloggede er i kalenderen (`meg`),
 simuleringen (`simulering`), og per medarbeider periodene, revisjonen og
 vaktandelen. Fra 3.12.2026 også profilbildet (`bilde`: stien i bøtta
 `avatarer` og når profilen sist ble endret) for de aktive medlemmene som har
-et; nettleseren får lenken som ellers i appen (personal-pilot.md §1.6).
+et; nettleseren får lenken som ellers i appen (personal-pilot.md §1.6). Fra
+#1043 også om den innloggede er ferieansvarlig (`ferieansvarlig`, etter
+`personal.er_ferieansvarlig`); forslagsgrunnlaget tar det ut igjen, så
+avtrykket av et forslag ikke avhenger av hvem som spør.
 
 `public.personal_kan(fagmiljø, handlinger)` (#925) gir de av handlingene
 (`view`, `createActivity`, `editCalendar` osv.) rollen har i fagmiljøet, i

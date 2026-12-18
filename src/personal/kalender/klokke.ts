@@ -92,11 +92,15 @@ export function stoppKanalene(): void {
   kanaler.clear()
 }
 
-/** Hva en ringing gjelder: kladden, de gjentakende statusene, de felles aktivitetene, grunnlaget eller en måned. */
-export type Ringing = { slag: 'kladd' } | { slag: 'serier' } | { slag: 'aktiviteter' } | { slag: 'grunnlag' } | { slag: 'maned'; maned: Maned }
+/**
+ * Hva en ringing gjelder: kladden, de gjentakende statusene, de felles
+ * aktivitetene, ferieplanleggingen (bare for de ferieansvarlige, #1041),
+ * grunnlaget eller en måned.
+ */
+export type Ringing = { slag: 'kladd' } | { slag: 'serier' } | { slag: 'aktiviteter' } | { slag: 'ferie' } | { slag: 'grunnlag' } | { slag: 'maned'; maned: Maned }
 
 export function ringingen(rad: Record<string, unknown> | null | undefined): Ringing {
-  if (rad?.slag === 'kladd' || rad?.slag === 'serier' || rad?.slag === 'aktiviteter') return { slag: rad.slag }
+  if (rad?.slag === 'kladd' || rad?.slag === 'serier' || rad?.slag === 'aktiviteter' || rad?.slag === 'ferie') return { slag: rad.slag }
   return rad && typeof rad.maned === 'string' ? { slag: 'maned', maned: manedFor(rad.maned) } : { slag: 'grunnlag' }
 }
 

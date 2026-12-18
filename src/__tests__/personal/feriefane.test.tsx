@@ -1,0 +1,203 @@
+// @vitest-environment jsdom
+/**
+ * Fanen Ferie og de ferieansvarlige i Medarbeidere (#1041, etappe B #1043,
+ * docs/personal.md §6.6), mot testdatabasen (PGlite) i Sandkasse, med bare
+ * syntetiske medarbeidere:
+ *
+ * - ønskene står med navnet, datoene og arbeidsdagene; utvalget skiller
+ *   ønsker om fri fra ferie lagt inn uten godkjenning, og filtrene virker;
+ * - en vurdering lagres med en gang og står med hvem som vurderte; en
+ *   vurdering en annen ferieansvarlig har endret imens, gir en melding og det
+ *   som står nå;
+ * - linjen nederst teller godkjenningene og avvisningene, dialogen sier hva
+ *   som bekreftes (også det filtrene skjuler), og avvisning av ferie
+ *   medarbeideren har lagt inn selv krever et eget kryss;
+ * - den lokale administratoren utpeker de ferieansvarlige i Medarbeidere.
+ *
+ * Tilgangen, revisjonene og bekreftelsen håndheves av databasen
+ * (ferie.db.test.ts); her prøves det fanen viser og sender.
+ */
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { addDays } from '@delt/personal/dates'
+import { datospenn } from '@delt/personal/forlop'
+import type { Fagmiljoreferanse } from '../../auth/rettigheter'
+import { nullstillMellomlageret } from '../hjelp/mellomlager'
+import { ukefordeler } from './arbeidsdager'
+import { byggPersonaldatabase, grunnlag as lesDb, kalender, migrasjon, type Personaldatabase } from './database'
+
+const t = vi.hoisted(() => ({
+  p: null as null | import('./database').Personaldatabase,
+  bruker: '' as string,
+  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+}))
+
+vi.mock('../../auth/klient', () => ({
+  klient: () => ({
+    rpc: async (funksjon: string, argumenter: Record<string, unknown>) => (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter),
+  }),
+}))
+vi.mock('../../gruppechat/dorklokke', () => ({
+  lagAbonner: () => (_gruppe: string | null, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+    t.klokker.add(valg)
+    return () => t.klokker.delete(valg)
+  },
+}))
+vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useProfil: () => ({ id: t.bruker }) }))
+vi.mock('../../auth/rettigheter', async (original) => ({ ...(await original<object>()), harFunksjon: () => true }))
+
+const { Ferieside } = await import('../../personal/ferie/Ferieside')
+const { Medarbeidere } = await import('../../personal/medarbeidere/Medarbeidere')
+const { lesGrunnlag } = await import('../../personal/grunnlag')
+
+let p: Personaldatabase
+let S: Fagmiljoreferanse
+let iDag: string
+let alma: string
+let ansvarlig: string
+let ansvarligNavn: string
+const uke = ukefordeler(() => iDag, 1)
+const dager = (fra: string, n: number) => Array.from({ length: n }, (_, i) => addDays(fra, i))
+
+/** Setter dagene til statusen som Alma (vanligB med «Vis som»). */
+async function settDager(datoer: readonly string[], status: string | null) {
+  const rader = (await kalender(p, 'arkitektB', datoer[0]!, datoer.at(-1)!)).oppforinger.filter((o) => o.medarbeider === alma)
+  const endringer = datoer.map((dato) => ({ medarbeider: alma, dato, revisjon: rader.find((o) => o.dato === dato)?.revisjon ?? null, status }))
+  await p.kall('vanligB', 'select public.personal_endre_kalender($1, $2)', [p.S, JSON.stringify(endringer)])
+}
+
+/** Ringer dørklokken for ferien, så fanen henter på nytt. */
+const ring = () =>
+  act(() => {
+    for (const x of t.klokker) x.vedRinging(null, { slag: 'ferie' })
+  })
+
+async function visFane(som = 'systemarkitekt') {
+  t.bruker = p.id(som)
+  const g = lesGrunnlag(await p.kall(som, 'select public.personal_grunnlag($1)', [p.S]))
+  const r = render(<Ferieside fagmiljo={S} grunnlag={g} hentPaNytt={async () => true} />)
+  await screen.findByText(/ønsker?,|Ingen ferieønsker|Ingen ønsker passer/)
+  return r
+}
+
+const vurderingen = (fra: string, til: string) => screen.getByRole('slider', { name: `Vurdering av Alma Berg, ${datospenn(fra, til, iDag)}` })
+const velg = (slider: HTMLElement, n: 0 | 1 | 2) => fireEvent.change(slider, { target: { value: String(n) } })
+const radene = () => p.db.query<{ deler: { vurdering?: string }[]; revisjon: number }>('select deler, revisjon from personal.ferievurderinger where medarbeider_id = $1 order by fra', [alma]).then((r) => r.rows)
+
+beforeAll(async () => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.removeAttribute('open')
+    this.dispatchEvent(new Event('close'))
+  }
+  p = await byggPersonaldatabase()
+  t.p = p
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  await p.somServer((tx) => tx.exec(migrasjon('personal_ferie_utproving')))
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-ferie', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  const g = await lesDb(p, 'arkitektB')
+  iDag = g.i_dag
+  alma = g.medarbeidere.find((m) => m.navn === 'Alma Berg')!.id
+  const annen = g.medarbeidere.find((m) => m.syntetisk && m.id !== alma)!
+  ansvarlig = annen.id
+  ansvarligNavn = annen.navn
+  S = { id: p.S, nokkel: 'sandkasse', navn: 'Sandkasse', standard: false, apent: true, ikon: 'sandkasse' } as Fagmiljoreferanse
+  await p.kall('vanligB', 'select public.personal_vis_som($1, null, $2)', [p.S, alma])
+  await p.kall('systemarkitekt', 'select public.personal_vis_som($1, null, $2)', [p.S, ansvarlig])
+}, 120_000)
+
+afterEach(() => {
+  cleanup()
+  nullstillMellomlageret()
+})
+
+afterAll(async () => {
+  await p.db.close()
+})
+
+describe('de ferieansvarlige i Medarbeidere', () => {
+  it('utpekes av den lokale administratoren blant medarbeiderne', async () => {
+    t.bruker = p.id('arkitektB')
+    const g = lesGrunnlag(await p.kall('arkitektB', 'select public.personal_grunnlag($1)', [p.S]))
+    render(<Medarbeidere fagmiljo={S} grunnlag={g} hentPaNytt={async () => true} />)
+    const del = (await screen.findByRole('heading', { name: 'Ferieansvarlige' })).closest('section')!
+    const boks = await within(del).findByRole('checkbox', { name: ansvarligNavn })
+    expect((boks as HTMLInputElement).checked).toBe(false)
+    await userEvent.click(boks)
+    await waitFor(() => expect((within(del).getByRole('checkbox', { name: ansvarligNavn }) as HTMLInputElement).checked).toBe(true))
+    expect(await p.kall('arkitektB', 'select public.personal_ferieansvarlige($1)', [p.S])).toEqual([{ medarbeider: ansvarlig, fra: expect.any(String) }])
+  })
+})
+
+describe('fanen Ferie', () => {
+  it('viser ønskene med datoene og arbeidsdagene, og skiller dem fra ferie uten godkjenning', async () => {
+    const man = uke.mandag(14)
+    await settDager(dager(man, 3), S_ID.wishOff)
+    await settDager([addDays(man, 7)], S_ID.vacation)
+    await visFane()
+    expect(vurderingen(man, addDays(man, 2))).toBeTruthy()
+    expect(screen.getByText('3 arbeidsdager')).toBeTruthy()
+    // Ferien lagt inn uten godkjenning står bare i det utvalget.
+    expect(screen.queryByRole('slider', { name: `Vurdering av Alma Berg, ${datospenn(addDays(man, 7), addDays(man, 7), iDag)}` })).toBeNull()
+    fireEvent.change(screen.getByRole('slider', { name: 'Vis' }), { target: { value: '2' } })
+    expect(screen.getByRole('slider', { name: `Vurdering av Alma Berg, ${datospenn(addDays(man, 7), addDays(man, 7), iDag)}` })).toBeTruthy()
+    expect(screen.getByText(/Ferie uten ledergodkjenning$/, { selector: '.ferie__meta' })).toBeTruthy()
+    fireEvent.change(screen.getByRole('slider', { name: 'Vis' }), { target: { value: '0' } })
+    // Filteret på datoene.
+    fireEvent.change(screen.getByLabelText('Fra'), { target: { value: addDays(man, 3) } })
+    expect(screen.queryByRole('slider', { name: `Vurdering av Alma Berg, ${datospenn(man, addDays(man, 2), iDag)}` })).toBeNull()
+    expect(screen.getByText('Ingen ønsker passer utvalget og filtrene.')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Nullstill filtrene' }))
+    expect(vurderingen(man, addDays(man, 2))).toBeTruthy()
+  })
+
+  it('lagrer vurderingen med en gang, med hvem som vurderte, og viser en endring fra en annen', async () => {
+    const man = uke.mandag(14)
+    await visFane()
+    velg(vurderingen(man, addDays(man, 2)), 1)
+    await waitFor(async () => expect((await radene())[0]?.deler[0]?.vurdering).toBe('godkjenn'))
+    expect(await screen.findByText(new RegExp(`^Vurdert av ${ansvarligNavn}, `))).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Bekreftelse' })).getByText('1 godkjenning')).toBeTruthy()
+    // En annen ferieansvarlig (her den samme medarbeideren i en annen økt) avviser imens.
+    const [rad] = await radene()
+    const o = { fra: man, til: addDays(man, 2) }
+    await p.kall('systemarkitekt', 'select public.personal_vurder_ferie($1, $2, $3, $4, $5, $6, $7)', [p.S, alma, 'onske', o.fra, o.til, JSON.stringify([{ ...o, vurdering: 'avvis' }]), rad!.revisjon])
+    await ring()
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Bekreftelse' })).getByText('1 avvisning')).toBeTruthy())
+    expect(vurderingen(man, addDays(man, 2)).getAttribute('aria-valuetext')).toBe('Avvis')
+    // Tilbake til «Ikke vurdert»: raden går bort, og linjen nederst med den.
+    velg(vurderingen(man, addDays(man, 2)), 0)
+    await waitFor(async () => expect(await radene()).toEqual([]))
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Bekreftelse' })).toBeNull())
+  })
+
+  it('bekrefter alle vurderte ønsker, også de filtrene skjuler, og krever et eget kryss for å avvise ferie lagt inn selv', async () => {
+    const man = uke.mandag(14)
+    await visFane()
+    velg(vurderingen(man, addDays(man, 2)), 1)
+    fireEvent.change(screen.getByRole('slider', { name: 'Vis' }), { target: { value: '1' } })
+    const ferien = screen.getByRole('slider', { name: `Vurdering av Alma Berg, ${datospenn(addDays(man, 7), addDays(man, 7), iDag)}` })
+    velg(ferien, 2)
+    const linje = screen.getByRole('region', { name: 'Bekreftelse' })
+    await waitFor(() => expect((within(linje).getByRole('button', { name: 'Bekreft' }) as HTMLButtonElement).disabled).toBe(false))
+    expect(within(linje).getByText('1 godkjenning')).toBeTruthy()
+    expect(within(linje).getByText('1 avvisning')).toBeTruthy()
+    await userEvent.click(within(linje).getByRole('button', { name: 'Bekreft' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Bekreft behandling av ferieønsker' })
+    // Ønsket om fri er skjult av utvalget nå, men bekreftes også.
+    expect(within(dialog).getByText('1 av dem er skjult av utvalget eller filtrene nå, og bekreftes også.')).toBeTruthy()
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(2)
+    const bekreft = within(dialog).getByRole('button', { name: 'Bekreft og varsle' })
+    expect((bekreft as HTMLButtonElement).disabled).toBe(true)
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Ja, fjern denne ferien fra kalenderen' }))
+    await userEvent.click(bekreft)
+    expect(await screen.findByText(/^Bekreftet: 1 godkjenning og 1 avvisning\./)).toBeTruthy()
+    const statuser = (await kalender(p, 'arkitektB', man, addDays(man, 7))).oppforinger.filter((o) => o.medarbeider === alma).map((o) => `${o.dato} ${o.status}`)
+    expect(statuser).toEqual(dager(man, 3).map((d) => `${d} ${S_ID.vacation}`))
+    expect(await radene()).toEqual([])
+  })
+})

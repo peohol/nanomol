@@ -4,11 +4,10 @@ import { Button } from '../components/Button'
 import { Tilbakelenke, useFanetittel } from '../components/grupper/gruppedeler'
 import { Lukkeknapp } from '../components/Lukkeknapp'
 import { ToppmenyInnhold } from '../components/toppmeny/Toppmenykilde'
-import { can } from '@delt/personal/permissions'
 import { personaladresse, type Personalfane, type Rute } from '../domain/rute'
 import { useLukkMedEscape } from '../hooks/useLukkMedEscape'
 import { meldPersonalhandlinger } from '../personaltilgang'
-import { fanerFor } from './faner'
+import { fanerFor, sidehandlinger } from './faner'
 import { useSisteSide } from './husk'
 import { KIkon } from './kalender/deler'
 import type { Personalgrunnlag } from './grunnlag'
@@ -182,7 +181,7 @@ function Kalenderflate({
 
   const rettigheter = useRettigheter()
   const har = useCallback((funksjon: string) => harFunksjon(rettigheter, funksjon, fagmiljo.id), [rettigheter, fagmiljo.id])
-  const faner = grunnlag && !laas ? fanerFor(grunnlag.rolle, har) : []
+  const faner = grunnlag && !laas ? fanerFor(grunnlag.rolle, har, grunnlag.ferieansvarlig) : []
   const valgt = faner.find((f) => f.id === fane)
   const [sisteSide, huskSide] = useSisteSide<Personalfane>(fagmiljo.id)
   // Uten side i adressen: siden brukeren sist var på, når rollen fortsatt ser den. En side rollen ikke ser, er
@@ -197,9 +196,10 @@ function Kalenderflate({
   }, [vist, huskSide])
   // Menyen under «Personal» viser de samme sidene som fanerekken, med rollen siden bygger på.
   const rolle = grunnlag && !laas ? grunnlag.rolle : null
+  const ferieansvarlig = !!grunnlag?.ferieansvarlig
   useEffect(() => {
-    if (rolle) meldPersonalhandlinger(fagmiljo.id, (h) => can(rolle, h))
-  }, [rolle, fagmiljo.id])
+    if (rolle) meldPersonalhandlinger(fagmiljo.id, sidehandlinger(rolle, ferieansvarlig))
+  }, [rolle, ferieansvarlig, fagmiljo.id])
   const medFaner = faner.length > 1
   // Dagen er åpnet i kalenderen: adressen blir kalenderens, så den ikke åpner dagen igjen ved neste besøk.
   const dagApnet = useCallback(() => onGaaTil({ side: 'personal', fane: 'kalender' }, { erstatt: true }), [onGaaTil])

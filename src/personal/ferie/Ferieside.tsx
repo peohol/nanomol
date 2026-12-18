@@ -1,0 +1,340 @@
+/**
+ * Fanen «Ferie» (`#/personal/ferie`, #1041, docs/personal.md §6.6), bare for
+ * de ferieansvarlige med funksjonen `personal-ferie` (`faner.tsx`); serveren
+ * kontrollerer ferieansvaret på hvert kall.
+ *
+ * Ferieønskene som ikke er behandlet: hvert forløp av Ønske om fri (eller av
+ * ferie medarbeideren har lagt inn selv uten godkjenning) er ett ønske, med
+ * navnet, datoene, arbeidsdagene, merknaden og en lenke til dagen i
+ * kalenderen. Den foreløpige vurderingen (Ikke vurdert, Godkjenn, Avvis)
+ * lagres med en gang, er felles for de ferieansvarlige og har ingen virkning
+ * før den samlede bekreftelsen i linjen nederst.
+ */
+import { useCallback, useId, useMemo, useState } from 'react'
+import type { Onskedel, Vurdering } from '@delt/personal/ferie'
+import { datospenn } from '@delt/personal/forlop'
+import type { IsoDate, StatusDefinition } from '@delt/personal/types'
+import { Button } from '../../components/Button'
+import { Trinnbryter } from '../../components/Trinnbryter'
+import { Ventefelt } from '../../components/venting/Ventefelt'
+import { personaladresse } from '../../domain/rute'
+import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
+import { Datofelt } from '../Datofelt'
+import type { Faneinnhold } from '../faner'
+import { useHusket } from '../husk'
+import { liste, objekt, tekst, tidssoneFor } from '../kalender/data'
+import { Avatar, KIkon, Knapp, StatusIkon } from '../kalender/deler'
+import { useDagensDato } from '../kalender/klokke'
+import { opphavstid } from '../kalender/statusopphav'
+import { lesMedarbeidergrunnlag, TIDLIGERE_MEDARBEIDER } from '../medarbeidere/modell'
+import { Profilbilder } from '../profilbilder'
+import type { Ferieonske } from './api'
+import { Feriebekreftelse } from './Feriebekreftelse'
+import { useFerie, type Lokalvurdering } from './hent'
+import {
+  antall,
+  delene,
+  delerFor,
+  erFiltrert,
+  GRUPPERINGER,
+  grupper,
+  onskenokkel,
+  passer,
+  tilBekreftelse,
+  UTEN_FILTER,
+  UTVALG,
+  valgFor,
+  type Feriefilter,
+  type Gruppering,
+  type Utvalg,
+  type Vurderingsfilter,
+} from './modell'
+import { Vurderingsvalg } from './Vurderingsvalg'
+import './ferie.css'
+
+const VURDERINGSFILTER: readonly { verdi: Vurderingsfilter; merke: string }[] = [
+  { verdi: 'alle', merke: 'Alle vurderinger' },
+  { verdi: 'ingen', merke: 'Ikke vurdert' },
+  { verdi: 'godkjenn', merke: 'Godkjenn' },
+  { verdi: 'avvis', merke: 'Avvis' },
+]
+
+const erDato = (v: unknown): v is IsoDate | '' => v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))
+const FILTERFORM: Bevaringsform<Feriefilter> = {
+  lagre: (v) => v,
+  les: (v) => {
+    const o = objekt(v)
+    return erDato(o.fra) && erDato(o.til) && VURDERINGSFILTER.some((f) => f.verdi === o.vurdering) && typeof o.medarbeider === 'string'
+      ? { fra: o.fra, til: o.til, vurdering: o.vurdering as Vurderingsfilter, medarbeider: o.medarbeider }
+      : undefined
+  },
+}
+const enAv =
+  <T extends string>(lov: readonly { verdi: T }[]): Bevaringsform<T> => ({
+    lagre: (v) => v,
+    les: (v) => lov.find((x) => x.verdi === v)?.verdi,
+  })
+
+/** Statusene i oppsettet som gjelder nå, etter ID-en. */
+function statuserI(svar: Readonly<Record<string, unknown>>): Map<string, StatusDefinition> {
+  const regelsett = liste(svar.regelsett)
+  return new Map((liste(objekt(regelsett[regelsett.length - 1]).statuses) as StatusDefinition[]).map((s) => [s.id, s]))
+}
+
+export function Ferieside({ fagmiljo, grunnlag, hentPaNytt: hentGrunnlag }: Faneinnhold) {
+  const id = useId()
+  const meg = tekst(grunnlag.svar.meg)
+  const tidssone = useMemo(() => tidssoneFor(grunnlag, fagmiljo.id), [grunnlag, fagmiljo.id])
+  const iDag = useDagensDato(tidssone)
+  const medarbeidere = useMemo(() => lesMedarbeidergrunnlag(grunnlag).medarbeidere, [grunnlag])
+  const navn = useCallback((m: string | null) => medarbeidere.find((x) => x.id === m)?.navn ?? TIDLIGERE_MEDARBEIDER, [medarbeidere])
+  const statuser = useMemo(() => statuserI(grunnlag.svar), [grunnlag.svar])
+  const ferie = useFerie(fagmiljo.id, meg, useCallback(() => void hentGrunnlag(), [hentGrunnlag]))
+
+  const [utvalg, settUtvalg] = useHusket<Utvalg>(`ferie/${fagmiljo.id}/utvalg`, 'onsker', enAv(UTVALG))
+  const [gruppering, settGruppering] = useHusket<Gruppering>(`ferie/${fagmiljo.id}/gruppering`, 'medarbeider', enAv(GRUPPERINGER))
+  const [filter, settFilter] = useBevart<Feriefilter>(`ferie/${fagmiljo.id}/filter`, UTEN_FILTER, FILTERFORM)
+  const [bekrefter, settBekrefter] = useState(false)
+  const [kvittering, settKvittering] = useState<string | null>(null)
+
+  const synlig = useCallback((o: Ferieonske) => passer(o, utvalg, filter), [utvalg, filter])
+  const viste = useMemo(() => ferie.onsker.filter(synlig), [ferie.onsker, synlig])
+  const gruppene = useMemo(() => grupper(viste, gruppering, navn), [viste, gruppering, navn])
+  const grunnlaget = useMemo(() => tilBekreftelse(ferie.onsker, synlig), [ferie.onsker, synlig])
+  const medOnsker = useMemo(() => [...new Set(ferie.onsker.map((o) => o.medarbeider))].sort((a, b) => navn(a).localeCompare(navn(b), 'nb')), [ferie.onsker, navn])
+  const oppsett = ferie.tilstand.status === 'klar' ? ferie.tilstand.data.oppsett : null
+
+  if (ferie.tilstand.status === 'laster') return <Ventefelt tekst="Henter ferieønskene …" />
+  if (ferie.tilstand.status === 'feil')
+    return (
+      <div className="gruppeside__del">
+        <p className="skjemafeil" role="alert">
+          {ferie.tilstand.melding}
+        </p>
+        <div>
+          <Button variant="kant" onClick={() => void ferie.hentPaNytt()}>
+            Prøv igjen
+          </Button>
+        </div>
+      </div>
+    )
+
+  const ikkeVurdert = viste.filter((o) => valgFor(o) === 'ingen').length
+  return (
+    <Profilbilder medarbeidere={medarbeidere}>
+      <div className="gruppeside__del ferie">
+        {!oppsett && <p className="felt__hjelp">Oppsettet har ikke ferieplanlegging. En lokal administrator kan slå den på under Regler.</p>}
+        <div className="ferie__verktoy">
+          <Trinnbryter etikett="Vis" valg={UTVALG} verdi={utvalg} onVelg={settUtvalg} />
+          <Trinnbryter etikett="Grupper etter" valg={GRUPPERINGER} verdi={gruppering} onVelg={settGruppering} />
+        </div>
+        <details className="ferie__filtre" open={erFiltrert(filter) || undefined}>
+          <summary>
+            <KIkon navn="search" storrelse="ui" /> Filtre{erFiltrert(filter) ? ' (på)' : ''}
+          </summary>
+          <div className="ferie__filterfelt">
+            <label className="felt">
+              <span className="felt__etikett">Fra</span>
+              <Datofelt value={filter.fra} onChange={(e) => settFilter((f) => ({ ...f, fra: e.target.value }))} />
+            </label>
+            <label className="felt">
+              <span className="felt__etikett">Til</span>
+              <Datofelt value={filter.til} min={filter.fra || undefined} onChange={(e) => settFilter((f) => ({ ...f, til: e.target.value }))} />
+            </label>
+            <label className="felt">
+              <span className="felt__etikett">Vurdering</span>
+              <select className="felt__inndata" value={filter.vurdering} onChange={(e) => settFilter((f) => ({ ...f, vurdering: e.target.value as Vurderingsfilter }))}>
+                {VURDERINGSFILTER.map((v) => (
+                  <option key={v.verdi} value={v.verdi}>
+                    {v.merke}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="felt">
+              <span className="felt__etikett">Medarbeider</span>
+              <select className="felt__inndata" value={filter.medarbeider} onChange={(e) => settFilter((f) => ({ ...f, medarbeider: e.target.value }))}>
+                <option value="">Alle</option>
+                {medOnsker.map((m) => (
+                  <option key={m} value={m}>
+                    {navn(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {erFiltrert(filter) && (
+              <Button variant="subtle" onClick={() => settFilter(UTEN_FILTER)}>
+                Nullstill filtrene
+              </Button>
+            )}
+          </div>
+        </details>
+
+        {ferie.melding && (
+          <p className="ferie__melding" role="status">
+            {ferie.melding}{' '}
+            <Button variant="subtle" onClick={ferie.lukkMelding}>
+              OK
+            </Button>
+          </p>
+        )}
+        {kvittering && (
+          <p className="ferie__melding ferie__melding--ok" role="status">
+            <KIkon navn="yes" storrelse="ui" /> {kvittering}{' '}
+            <Button variant="subtle" onClick={() => settKvittering(null)}>
+              OK
+            </Button>
+          </p>
+        )}
+
+        <p className="ferie__antall" aria-live="polite">
+          {viste.length === 0
+            ? ferie.onsker.length === 0
+              ? 'Ingen ferieønsker venter på behandling.'
+              : 'Ingen ønsker passer utvalget og filtrene.'
+            : `${antall(viste.length, 'ønske', 'ønsker')}, ${ikkeVurdert} ikke vurdert`}
+        </p>
+
+        {gruppene.map((g) => (
+          <section key={g.nokkel} className="ferie__gruppe" aria-labelledby={`${id}-${g.nokkel}`}>
+            <h2 id={`${id}-${g.nokkel}`} className="ferie__gruppetittel">
+              {gruppering === 'medarbeider' && <Avatar navn={g.tittel} id={g.nokkel} />}
+              {g.tittel}
+            </h2>
+            <ul className="ferie__liste">
+              {g.onsker.map((o) => {
+                const k = onskenokkel(o)
+                return (
+                  <Onskerad
+                    key={k}
+                    o={o}
+                    lokal={ferie.lokale.get(k)}
+                    visNavn={gruppering !== 'medarbeider'}
+                    navn={navn}
+                    status={statuser.get(o.art === 'onske' ? (oppsett?.wishStatus ?? '') : (oppsett?.vacationStatus ?? ''))}
+                    iDag={iDag}
+                    tidssone={tidssone}
+                    onVurder={ferie.vurder}
+                  />
+                )
+              })}
+            </ul>
+          </section>
+        ))}
+
+        {grunnlaget.vurderinger.length > 0 && (
+          <div className="ferie__bunn" role="region" aria-label="Bekreftelse">
+            <span className="ferie__teller">
+              <span>
+                <KIkon navn="yes" storrelse="ui" /> {antall(grunnlaget.godkjent, 'godkjenning', 'godkjenninger')}
+              </span>
+              <span>
+                <KIkon navn="no" storrelse="ui" /> {antall(grunnlaget.avvist, 'avvisning', 'avvisninger')}
+              </span>
+            </span>
+            <Knapp variant="primary" ikon="send" disabled={ferie.ulagret} data-hint={ferie.ulagret ? 'Venter til vurderingene er lagret' : undefined} onClick={() => settBekrefter(true)}>
+              Bekreft
+            </Knapp>
+          </div>
+        )}
+        <Feriebekreftelse
+          apen={bekrefter}
+          fagmiljo={fagmiljo.id}
+          grunnlag={grunnlaget}
+          onsker={ferie.onsker}
+          navn={navn}
+          iDag={iDag}
+          venter={ferie.ulagret}
+          onLukk={() => settBekrefter(false)}
+          onBekreftet={(tekst) => {
+            settBekrefter(false)
+            settKvittering(tekst)
+            void ferie.hentPaNytt()
+          }}
+          onEndret={() => void ferie.hentPaNytt()}
+          onBortfalt={() => void hentGrunnlag()}
+        />
+      </div>
+    </Profilbilder>
+  )
+}
+
+/** Hva som står ved vurderingen: hvem som vurderte sist og når, eller at den lagres eller ikke ble lagret. */
+function Vurderingsstatus({ o, lokal, navn, tidssone, onProvIgjen }: { o: Ferieonske; lokal?: Lokalvurdering; navn: (m: string | null) => string; tidssone: string; onProvIgjen: () => void }) {
+  if (lokal?.tilstand === 'lagrer') return <span className="ferie__vurdert">Lagrer …</span>
+  if (lokal?.tilstand === 'feil')
+    return (
+      <span className="ferie__vurdert ferie__vurdert--feil" role="alert">
+        Ikke lagret.{' '}
+        <Button variant="subtle" onClick={onProvIgjen}>
+          Prøv igjen
+        </Button>
+      </span>
+    )
+  const v = o.vurdering
+  if (!v || !v.vurdertKl || valgFor(o) === 'ingen') return null
+  return (
+    <span className="ferie__vurdert">
+      Vurdert av {v.vurdertSom === null ? 'en tidligere medarbeider' : navn(v.vurdertSom)}, {opphavstid(v.vurdertKl, tidssone)}
+    </span>
+  )
+}
+
+function Onskerad({
+  o,
+  lokal,
+  visNavn,
+  navn,
+  status,
+  iDag,
+  tidssone,
+  onVurder,
+}: {
+  o: Ferieonske
+  lokal?: Lokalvurdering
+  visNavn: boolean
+  navn: (m: string | null) => string
+  status?: StatusDefinition
+  iDag: IsoDate
+  tidssone: string
+  onVurder: (o: Ferieonske, deler: Onskedel[]) => void
+}) {
+  const deler = delene(o)
+  const datoer = datospenn(o.fra, o.til, iDag)
+  const hvem = navn(o.medarbeider)
+  const settDel = (i: number, v: Vurdering | 'ingen') =>
+    onVurder(
+      o,
+      deler.length === 1 ? delerFor(o, v) : deler.map((d, j) => (j === i ? (v === 'ingen' ? { fra: d.fra, til: d.til } : { fra: d.fra, til: d.til, vurdering: v }) : d)),
+    )
+  return (
+    <li className="ferie__onske" data-art={o.art} data-vurdering={valgFor(o)}>
+      <div className="ferie__hode">
+        {visNavn && <Avatar navn={hvem} id={o.medarbeider} liten />}
+        {status && <StatusIkon def={status} />}
+        <span className="ferie__tekst">
+          {visNavn && <span className="ferie__navn">{hvem}</span>}
+          <span className="ferie__datoer">{datoer}</span>
+          <span className="ferie__meta">
+            {antall(o.arbeidsdager, 'arbeidsdag', 'arbeidsdager')}
+            {o.art === 'ferie' && ' · Ferie uten ledergodkjenning'}
+          </span>
+          {o.merknader.length > 0 && <span className="ferie__merknad">{o.merknader.join(' · ')}</span>}
+        </span>
+        <a className="ferie__lenke" href={personaladresse('kalender', o.fra)} data-hint="Åpne dagen i kalenderen">
+          <KIkon navn="kalender" storrelse="ui" />
+          <span className="kun-skjermleser">Åpne {datoer} for {hvem} i kalenderen</span>
+        </a>
+      </div>
+      <div className="ferie__vurdering">
+        {deler.map((d, i) => (
+          <div key={`${d.fra}|${d.til}`} className="ferie__del">
+            {deler.length > 1 && <span className="ferie__delnavn">{datospenn(d.fra, d.til, iDag)}</span>}
+            <Vurderingsvalg etikett={`Vurdering av ${hvem}, ${datospenn(d.fra, d.til, iDag)}`} verdi={d.vurdering ?? 'ingen'} onVelg={(v) => settDel(i, v)} />
+          </div>
+        ))}
+        <Vurderingsstatus o={o} lokal={lokal} navn={navn} tidssone={tidssone} onProvIgjen={() => onVurder(o, lokal?.deler ?? deler)} />
+      </div>
+    </li>
+  )
+}

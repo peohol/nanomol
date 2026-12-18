@@ -361,7 +361,7 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
       vedRinging: (_n, rad) => {
         const r = ringingen(rad)
         // Kladden, seriene og aktivitetene endrer ingen celle forsiden viser (cellene ringer sin måned).
-        if (r.slag === 'kladd' || r.slag === 'serier' || r.slag === 'aktiviteter') return
+        if (r.slag === 'kladd' || r.slag === 'serier' || r.slag === 'aktiviteter' || r.slag === 'ferie') return
         const t = vist.current?.tidsrom
         if (r.slag === 'maned' && t && !iTidsrommet(r.maned, t)) return
         if (r.slag === 'grunnlag') {

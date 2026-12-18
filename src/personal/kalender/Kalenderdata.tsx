@@ -969,8 +969,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           setKladdklokke((n) => n + 1)
           return
         }
-        // Aktivitetene hentes for seg og påvirker ikke planen (#701).
-        if (r.slag === 'aktiviteter') return
+        // Aktivitetene hentes for seg og påvirker ikke planen (#701), heller ikke ferievurderingene (#1041).
+        if (r.slag === 'aktiviteter' || r.slag === 'ferie') return
         // En gjentakende status er endret (bare med funksjonen), også uten endrede celler: listen over
         // gjentakelser hentes på nytt (`endringsklokke`), og kladden, så et foreldet forslag vises som det.
         if (r.slag === 'serier') {

@@ -212,6 +212,9 @@ describe('rettigheten «Ferieansvarlig»', () => {
     expect(await p.kall('systemarkitekt', KAN, [p.S, ['view', 'manageVacation']])).toEqual(['view', 'manageVacation'])
     expect(await p.kall('vanligB', KAN, [p.S, ['manageVacation']])).toEqual([])
     expect(await p.feilkode('vanligB', FERIE, [p.S])).toBe('42501')
+    // Grunnlaget sier det samme, så fanen Ferie vises bare for den ferieansvarlige (#1043).
+    expect((await grunnlag(p, 'systemarkitekt')).ferieansvarlig).toBe(true)
+    for (const person of ['vanligB', 'adminB', 'arkitektB'] as const) expect((await grunnlag(p, person)).ferieansvarlig, person).toBe(false)
     expect(await p.feilkode('adminB', 'select public.personal_ferieansvarlige($1)', [p.S])).toBe('42501')
     const logg = await tabell<{ n: number }>(`select count(*)::int as n from public.tilgangslogg where handling = 'ferieansvarlige.insert'`)
     expect(logg[0]!.n).toBe(1)
@@ -223,6 +226,7 @@ describe('rettigheten «Ferieansvarlig»', () => {
     try {
       expect(await p.feilkode('systemarkitekt', FERIE, [p.S])).toBe('P0002')
       expect(await p.kall('systemarkitekt', KAN, [p.S, ['manageVacation']])).toEqual([])
+      expect((await grunnlag(p, 'systemarkitekt')).ferieansvarlig).toBe(false)
       expect(await p.feilkode('arkitektB', 'select public.personal_ferieansvarlige($1)', [p.S])).toBe('P0002')
     } finally {
       await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-ferie', $1, 'på', 'Testmiljø i testen')`, [p.S])

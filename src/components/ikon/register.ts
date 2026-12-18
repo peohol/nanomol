@@ -1062,6 +1062,8 @@ const REGISTER = {
   yes: { vb: 24, parts: [C(12, 12, 9, 'f1', 'ok'), P('M8 12.3l2.6 2.6L16 9.5', 'l', null, 'pop')] },
   no: { vb: 24, parts: [C(12, 12, 9, 'f1', 'danger'), P('M9 9l6 6M15 9l-6 6', 'l', null, 'pop')] },
   na: { vb: 24, parts: [C(12, 12, 9, 'f1', 'glass'), P('M8.5 12h7', 'l')] },
+  // Ikke vurdert ennå (ferieønskene, #1041): et spørsmålstegn i en nøytral sirkel.
+  sporsmal: { vb: 24, parts: [C(12, 12, 9, 'f1', 'glass'), P('M9.6 9.7a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.8-.9 1.4v.5', 'l'), C(12, 16.4, 0.9, 'h', null)] },
   ext: { vb: 24, parts: [R(4, 7, 13, 13, 2.5, 'f1', 'glass'), G([P('M11 13l9-9M14 4h6v6', 'l', 'i-ink')], 'bumpR')] },
   pack: {
     vb: 24,
@@ -1480,6 +1482,15 @@ const REGISTER = {
       P('M3.5 9h17M9 4v16', 'l', 'i-ink'),
       R(11.25, 11, 3, 3, 0.7, 'f1', 'accent'),
       G([R(15.5, 15.25, 3, 3, 0.7, 'f1', 'accent')], 'pop'),
+    ],
+  },
+  /** Ferie (#1041): en parasoll, for ferieplanleggingen. */
+  parasoll: {
+    vb: 24,
+    parts: [
+      P('M3 12a9 9 0 0 1 18 0c-1.5-1-3-1-4.5 0-1.5-1-3-1-4.5 0-1.5-1-3-1-4.5 0-1.5-1-3-1-4.5 0z', 'f1', 'warn'),
+      P('M12 3Q8.5 5.5 7.5 12M12 3q3.5 2.5 4.5 9', 'l', 'i-ink'),
+      G([P('M12 2v1M12 12v6.5a2 2 0 0 1-4 0', 'l', 'i-ink')], 'pop'),
     ],
   },
   /** Regler: et oppsett med to skyveknapper, for bemanningsbehovet og fordelingen. */

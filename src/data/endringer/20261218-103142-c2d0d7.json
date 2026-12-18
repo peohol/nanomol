@@ -1,0 +1,17 @@
+{
+  "id": "20261218-103142-c2d0d7",
+  "semver": "minor",
+  "opprettet": "2026-12-18T10:31:42Z",
+  "sammendrag": "Ferieplanlegging: fanen Ferie for de ferieansvarlige (under utprøving)",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "punkter": [
+    "Lokal administrator kan utpeke ferieansvarlige i fanen Medarbeidere.",
+    "De ferieansvarlige får fanen Ferie med alle ferieønsker som ikke er behandlet, med utvalg, gruppering og filtre.",
+    "Hvert ønske kan vurderes som ikke vurdert, godkjenn eller avvis. Vurderingene lagres med en gang, er felles for de ferieansvarlige og vises ikke for andre.",
+    "«Bekreft» gjennomfører alle vurderingene samlet: godkjente ønsker blir ferie, avviste fjernes fra kalenderen."
+  ],
+  "bareSystemarkitekter": true
+}

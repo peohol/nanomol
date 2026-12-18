@@ -116,6 +116,7 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  *   #/personal/min-plan
  *   #/personal/aktiviteter
  *   #/personal/vaktfordeling
+ *   #/personal/ferie
  *   #/personal/medarbeidere
  *   #/personal/regler
  *
@@ -242,7 +243,7 @@ export type Rute =
  * fanerekken og menyen. Navnene, ikonene og hvem som ser hver av dem, står i
  * `PERSONALSIDER` (`src/personaltilgang.ts`).
  */
-export const PERSONALFANER = ['kalender', 'min-plan', 'aktiviteter', 'vaktfordeling', 'medarbeidere', 'regler'] as const
+export const PERSONALFANER = ['kalender', 'min-plan', 'aktiviteter', 'vaktfordeling', 'ferie', 'medarbeidere', 'regler'] as const
 export type Personalfane = (typeof PERSONALFANER)[number]
 
 /** Fanene på forslagsoversikten utenom «Mine forslag». */
