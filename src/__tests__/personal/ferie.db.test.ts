@@ -694,3 +694,22 @@ describe('oppfølgingssakene, arkivet og omgjøringen (#1046)', () => {
     expect((await almasBeskjeder()).map((b) => b.fra)).not.toContain(man)
   })
 })
+
+describe('bemanningen (#1047)', () => {
+  const STILLINGER = 'select public.personal_stillingsperioder($1, $2, $3)'
+
+  it('gir de daterte stillingene til de ferieansvarlige og dem som redigerer kalenderen, ikke til andre', async () => {
+    const til = addDays(iDag, 30)
+    const perioder = await p.kall<{ medarbeider: string; fra: string; til: string; stilling: string | null }[]>('systemarkitekt', STILLINGER, [p.S, iDag, til])
+    expect(Array.isArray(perioder)).toBe(true)
+    // Bare medarbeidere i fagmiljøet, innenfor tidsrommet.
+    const ider = new Set((await grunnlag(p, 'arkitektB')).medarbeidere.map((m) => m.id))
+    for (const x of perioder) expect(ider.has(x.medarbeider) && x.fra >= iDag && x.til <= til, JSON.stringify(x)).toBe(true)
+    // Vaktplanansvarlig (adminB) og lokal administrator ser den; en kollega uten ferieansvar gjør det ikke.
+    expect(Array.isArray(await p.kall('adminB', STILLINGER, [p.S, iDag, til]))).toBe(true)
+    expect(Array.isArray(await p.kall('arkitektB', STILLINGER, [p.S, iDag, til]))).toBe(true)
+    expect(await p.feilkode('vanligB', STILLINGER, [p.S, iDag, til])).toBe('42501')
+    expect(await p.feilkode('systemarkitekt', STILLINGER, [p.S, iDag, addDays(iDag, 401)])).toBe('22023')
+    expect(await p.feilkode('systemarkitekt', STILLINGER, [p.S, til, iDag])).toBe('22023')
+  })
+})

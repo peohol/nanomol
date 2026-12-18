@@ -24,12 +24,12 @@ import {
   isWeekend,
   startOfMonth,
   startOfWeek,
-  weekdayIndex,
 } from '@delt/personal/dates'
 import { isListedStatus, statusFamily, workCalendarOf } from '@delt/personal/catalog'
-import { dayKind } from '@delt/personal/people'
+import { calendarDayKind, dayKind } from '@delt/personal/people'
 import { activePeopleAt, dayCoverage, entriesAt, entryAt, peopleInPeriod, personAt, rulesForDate, statusIndex, type Cell, type CoverageSlot } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefinition, StatusGroup } from '@delt/personal/types'
+import { bemanningsdager, type Bemanningsniva } from '@delt/personal/ferie'
 
 // --- Visningsgruppene ----------------------------------------------------------------------
 
@@ -134,10 +134,7 @@ export interface Dagsplanvalg {
 }
 
 /** Er dagen en arbeidsdag i fagmiljøet (arbeidskalenderen, ikke ukedagen hardkodet)? */
-export function erArbeidsdag(rules: RuleSet, d: IsoDate): boolean {
-  const k = workCalendarOf(rules)
-  return !!k.weekdays[weekdayIndex(d)] && (k.holidays || !holidayName(d, k.holidayCalendar ?? 'no'))
-}
+export const erArbeidsdag = (rules: RuleSet, d: IsoDate): boolean => calendarDayKind(d, rules) === 'work'
 
 /** Helligdagen, «Helg» eller «Ikke arbeidsdag» når dagen ikke er arbeidsdag. */
 export const fridag = (rules: RuleSet, d: IsoDate): string | undefined =>
@@ -347,21 +344,35 @@ export function mineOppgaver(state: PlannerState, personId: string, today: IsoDa
 export interface Dekning {
   slots: CoverageSlot[]
   udekket: CoverageSlot[]
+  /**
+   * Sårbar eller svært sårbar bemanning dagen (#1047): tilgjengelige per
+   * stillingsgruppe etter registreringene i kalenderen, uten foreløpige
+   * vurderinger. Bare for dem `bemanningen` gjelder, ellers mangler den.
+   */
+  bemanning?: { niva: Exclude<Bemanningsniva, 'ordinar'>; tekst: string }
 }
 
 /**
  * Dekningen dagen slik den vises; en registrering utenfor medlemskapet dekker
  * ingenting (`dayCoverage`). Bare der `visUdekket` sier ja: ellers er den tom,
- * så ingen prikker og ingen «Udekket» står.
+ * så ingen prikker og ingen «Udekket» står. Med `bemanning` (vaktplanansvarlige
+ * og ferieansvarlige) også bemanningen på arbeidsdager fra i dag.
  */
-export function dekningFor(state: PlannerState, dag: IsoDate, today: IsoDate, planlegger: boolean): Dekning {
-  if (!visUdekket(state, dag, today, planlegger)) return { slots: [], udekket: [] }
+export function dekningFor(state: PlannerState, dag: IsoDate, today: IsoDate, planlegger: boolean, bemanning = false): Dekning {
+  const b = bemanning && dag >= today ? bemanningsdager(state, dag, dag, today)[0] : undefined
+  const grupper = new Map((state.rules.staffingLevels?.groups ?? []).map((g) => [g.id, g.name]))
+  const sarbar = b && b.niva !== 'ordinar' ? { niva: b.niva, tekst: `${b.niva === 'kritisk' ? 'Svært sårbar' : 'Sårbar'} bemanning: ${b.grupper.map((g) => `${grupper.get(g.gruppe) ?? g.gruppe} ${g.antall}`).join(', ')}` } : undefined
+  const med = (d: Dekning): Dekning => (sarbar ? { ...d, bemanning: sarbar } : d)
+  if (!visUdekket(state, dag, today, planlegger)) return med({ slots: [], udekket: [] })
   const slots = dayCoverage(state, dag, today)
-  return { slots, udekket: slots.filter((s) => s.missing > 0) }
+  return med({ slots, udekket: slots.filter((s) => s.missing > 0) })
 }
 
+/** Det udekkede og bemanningen dagen som tekst, til hint og skjermlesere. */
 export const udekketTekst = (d: Dekning): string =>
-  d.udekket.length ? `Udekket: ${d.udekket.map((s) => (s.missing > 1 ? `${s.status.name} (${s.missing})` : s.status.name)).join(', ')}` : ''
+  [d.udekket.length ? `Udekket: ${d.udekket.map((s) => (s.missing > 1 ? `${s.status.name} (${s.missing})` : s.status.name)).join(', ')}` : '', d.bemanning?.tekst ?? '']
+    .filter(Boolean)
+    .join('. ')
 
 // --- Navn og tone --------------------------------------------------------------------------
 

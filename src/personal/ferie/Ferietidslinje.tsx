@@ -1,0 +1,201 @@
+/**
+ * Tidslinjen i fanen Ferie (#1047, docs/personal.md §6.6): ønskene som vises,
+ * per medarbeider over ukene de gjelder, med bemanningen per stillingsgruppe
+ * øverst i scenarioet som er valgt. Godkjent ferie står i feriefargen med
+ * hake, ferie uten godkjenning uten hake, ønskene lys grønne (foreløpig
+ * godkjent), lys røde (foreløpig avvist) eller stiplede (ikke vurdert), og
+ * annet fravær dempet. Et trykk på et ønske åpner vurderingen under
+ * tidslinjen. Egen visning, ikke kalenderens Tidslinje: den trenger verken
+ * redigering, gester eller hentingen der.
+ */
+import type { ReactNode } from 'react'
+import { useMemo } from 'react'
+import { eachDay } from '@delt/personal/dates'
+import { datospenn } from '@delt/personal/forlop'
+import { calendarDayKind } from '@delt/personal/people'
+import { rulesForDate } from '@delt/personal/rules'
+import type { IsoDate, PlannerState, StatusDefinition } from '@delt/personal/types'
+import { Avatar, KIkon } from '../kalender/deler'
+import { dato as datotekst, toneKlasse } from '../kalender/visning'
+import '../kalender/kalender.css'
+import type { Ferieonske } from './api'
+import type { Simulertbemanning } from './bemanning'
+import { NIVANAVN } from './Sarbareperioder'
+import { tidslinjerader, type Kalenderslag, type Onskelop } from './tidslinje'
+
+const KALENDERNAVN: Readonly<Record<Kalenderslag, string>> = {
+  godkjent: 'godkjent ferie',
+  ferie: 'ferie uten ledergodkjenning',
+  borte: 'annet fravær',
+}
+
+const FORKLARINGER: readonly { tekst: string; merke: Record<string, string> }[] = [
+  { tekst: 'Foreløpig godkjent', merke: { 'data-vurdering': 'godkjenn' } },
+  { tekst: 'Foreløpig avvist', merke: { 'data-vurdering': 'avvis' } },
+  { tekst: 'Ikke vurdert', merke: { 'data-vurdering': 'ingen' } },
+  { tekst: 'Annet fravær', merke: { 'data-slag': 'borte' } },
+]
+
+const vurderingstekst = (l: Onskelop): string =>
+  `${l.art === 'onske' ? 'ferieønske' : 'ferie lagt inn selv'}, ${l.vurdering === 'godkjenn' ? 'foreløpig godkjent' : l.vurdering === 'avvis' ? 'foreløpig avvist' : 'ikke vurdert'}`
+
+export function Ferietidslinje({
+  state,
+  onsker,
+  godkjente,
+  dager,
+  bemanning,
+  feriestatus,
+  iDag,
+  bro,
+  navn,
+  valgt,
+  onVelg,
+  detalj,
+}: {
+  state: PlannerState
+  /** Ønskene som vises (utvalget og filtrene). */
+  onsker: readonly Ferieonske[]
+  godkjente: ReadonlySet<string>
+  dager: { fra: IsoDate; til: IsoDate }
+  /** Bemanningen i scenarioet som er valgt, eller `null` når den ikke er regnet ennå. */
+  bemanning: Simulertbemanning | null
+  feriestatus: StatusDefinition | undefined
+  iDag: IsoDate
+  bro: (dato: IsoDate) => boolean
+  navn: (m: string) => string
+  /** Ønsket som er åpnet (`onskenokkel`). */
+  valgt: string | null
+  onVelg: (onske: string | null) => void
+  /** Vurderingen av ønsket som er åpnet, under tidslinjen. */
+  detalj: ReactNode
+}) {
+  const datoene = useMemo(() => eachDay(dager.fra, dager.til), [dager.fra, dager.til])
+  const kolonne = useMemo(() => new Map(datoene.map((d, i) => [d, i + 2])), [datoene])
+  const fri = useMemo(() => datoene.filter((d) => calendarDayKind(d, rulesForDate(state, d, iDag)) !== 'work'), [datoene, state, iDag])
+  const rader = useMemo(
+    () => tidslinjerader(state, onsker, godkjente, dager, iDag, bro, (a, b) => navn(a).localeCompare(navn(b), 'nb')),
+    [state, onsker, godkjente, dager, iDag, bro, navn],
+  )
+  const maneder = useMemo(() => {
+    const ut: { fra: IsoDate; til: IsoDate }[] = []
+    for (const d of datoene) {
+      const siste = ut[ut.length - 1]
+      if (siste && siste.fra.slice(0, 7) === d.slice(0, 7)) siste.til = d
+      else ut.push({ fra: d, til: d })
+    }
+    return ut
+  }, [datoene])
+  const tall = useMemo(() => new Map(bemanning?.dager.map((d) => [d.dato, d]) ?? []), [bemanning])
+  const grupper = bemanning?.grupper ?? []
+  // Radene: månedene, dagene, en per stillingsgruppe, så en per medarbeider.
+  const forsteMedarbeider = 3 + grupper.length
+  // Kolonnene for fridagene og i dag går fra datoene til siste rad (radene er implisitte, så -1 duger ikke).
+  const helHoyde = `2 / ${forsteMedarbeider + rader.length}`
+  const spenn = (fra: IsoDate, til: IsoDate) => {
+    const a = kolonne.get(fra < dager.fra ? dager.fra : fra)!
+    const b = kolonne.get(til > dager.til ? dager.til : til)!
+    return `${a} / ${b + 1}`
+  }
+
+  return (
+    <div className="ferie__tidslinje">
+      <div className="ferie__tl-rull" tabIndex={0} role="region" aria-label="Tidslinje over ferieønskene">
+        <div className="ferie__tl" style={{ gridTemplateColumns: `var(--tl-navn) repeat(${datoene.length}, var(--tl-dag))` }}>
+          {fri.map((d) => (
+            <div key={`fri:${d}`} className="ferie__tl-fri" style={{ gridColumn: kolonne.get(d), gridRow: helHoyde }} aria-hidden="true" />
+          ))}
+          {datoene.includes(iDag) && <div className="ferie__tl-idag" style={{ gridColumn: kolonne.get(iDag), gridRow: helHoyde }} aria-hidden="true" />}
+
+          <div className="ferie__tl-hjorne" style={{ gridRow: '1 / 3' }} />
+          {maneder.map((m) => (
+            <div key={`mnd:${m.fra}`} className="ferie__tl-maned" style={{ gridColumn: spenn(m.fra, m.til), gridRow: 1 }}>
+              {datotekst.mnd(m.fra)}
+            </div>
+          ))}
+          {datoene.map((d) => (
+            <div key={`dag:${d}`} className="ferie__tl-dato" style={{ gridColumn: kolonne.get(d), gridRow: 2 }} title={datotekst.langAar(d)}>
+              {Number(d.slice(8, 10))}
+            </div>
+          ))}
+
+          {grupper.map((g, i) => (
+            <div key={`gruppe:${g.id}`} className="ferie__tl-bemanning" style={{ display: 'contents' }}>
+              <div className="ferie__tl-navn ferie__tl-navn--gruppe" style={{ gridRow: 3 + i }}>
+                {g.name}
+              </div>
+              {datoene.map((d) => {
+                const dag = tall.get(d)
+                const x = dag?.grupper.find((y) => y.gruppe === g.id)
+                if (!x) return null
+                return (
+                  <div
+                    key={d}
+                    className="ferie__tl-tall"
+                    data-niva={x.niva}
+                    style={{ gridColumn: kolonne.get(d), gridRow: 3 + i }}
+                    title={`${g.name}, ${datotekst.lang(d)}: ${x.antall} tilgjengelige (${NIVANAVN[x.niva].toLowerCase()})`}
+                  >
+                    {x.antall === 0 ? '!' : x.antall}
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+
+          {rader.map((r, i) => {
+            const rad = forsteMedarbeider + i
+            const hvem = navn(r.medarbeider)
+            return (
+              <div key={r.medarbeider} style={{ display: 'contents' }}>
+                <div className="ferie__tl-navn" style={{ gridRow: rad }}>
+                  <Avatar navn={hvem} id={r.medarbeider} liten />
+                  <span>{hvem}</span>
+                </div>
+                {r.kalender.map((l) => (
+                  <div
+                    key={`${l.slag}:${l.fra}`}
+                    className={`ferie__tl-lop ${l.slag === 'borte' ? '' : feriestatus ? toneKlasse(feriestatus) : ''}`}
+                    data-slag={l.slag}
+                    style={{ gridColumn: spenn(l.fra, l.til), gridRow: rad }}
+                    title={`${hvem}: ${datospenn(l.fra, l.til, iDag)}, ${KALENDERNAVN[l.slag]}`}
+                  >
+                    {l.slag === 'godkjent' && <KIkon navn="yes" storrelse="ui" etikett="Godkjent av leder" />}
+                    <span className="kun-skjermleser">
+                      {datospenn(l.fra, l.til, iDag)}, {KALENDERNAVN[l.slag]}
+                    </span>
+                  </div>
+                ))}
+                {r.onsker.map((l) => (
+                  <button
+                    key={`${l.onske}:${l.fra}`}
+                    type="button"
+                    className={`ferie__tl-onske ${l.art === 'ferie' && feriestatus ? toneKlasse(feriestatus) : ''}`}
+                    data-art={l.art}
+                    data-vurdering={l.vurdering ?? 'ingen'}
+                    aria-pressed={valgt === l.onske}
+                    style={{ gridColumn: spenn(l.fra, l.til), gridRow: rad }}
+                    onClick={() => onVelg(valgt === l.onske ? null : l.onske)}
+                    aria-label={`${hvem}, ${datospenn(l.fra, l.til, iDag)}, ${vurderingstekst(l)}`}
+                    data-hint={`${datospenn(l.fra, l.til, iDag)}: ${vurderingstekst(l)}`}
+                  >
+                    {l.vurdering && <KIkon navn={l.vurdering === 'godkjenn' ? 'yes' : 'no'} storrelse="ui" />}
+                  </button>
+                ))}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+      <p className="ferie__tl-forklaring felt__hjelp">
+        {FORKLARINGER.map((f) => (
+          <span key={f.tekst}>
+            <span className="ferie__tl-merke" {...f.merke} /> {f.tekst}
+          </span>
+        ))}
+        {grupper.length > 0 && <span>Tallene øverst er tilgjengelige per stillingsgruppe på arbeidsdagene fra i dag, simulert som valgt under Bemanning.</span>}
+      </p>
+      {detalj}
+    </div>
+  )
+}

@@ -16,7 +16,7 @@ import { DomainError } from '@delt/personal/commands'
 import { fordelEndring, kladdTilstand, medRevisjon, publisertKladdTilstand, nyttForslagHinder, utenKonflikter, type Kladdcelle } from '@delt/personal/kladd'
 import { isRole } from '@delt/personal/permissions'
 import type { IsoDate, PlannerState, Role } from '@delt/personal/types'
-import { byggTilstand, lesKalendergrunnlag, lesOppforinger, liste, objekt, tekst, type Kalendergrunnlag, type Stillingsperiode } from '../kalender/data'
+import { byggTilstand, lesKalendergrunnlag, lesOppforinger, lesStillinger, objekt, tekst, type Kalendergrunnlag } from '../kalender/data'
 import { endredeCeller, erstatning, kladdendringer, lesKladdsvar, type Kladdendring, type Kladdsvar } from '../kalender/kladdmodell'
 
 /** Tidsrommet grunnlaget leses for: alt som kan påvirke forslaget (`inputRange`). */
@@ -43,20 +43,6 @@ export interface Fordelingsgrunnlag {
    * er i drift. Et forslag forbi den avvises.
    */
   seriedekning: IsoDate | null
-}
-
-function lesStillinger(v: unknown): Map<string, Stillingsperiode[]> {
-  const ut = new Map<string, Stillingsperiode[]>()
-  for (const x of liste(v)) {
-    const o = objekt(x)
-    const m = tekst(o.medarbeider)
-    const fra = tekst(o.fra)
-    const til = tekst(o.til)
-    if (!m || !fra || !til) continue
-    const fjernet = tekst(o.fjernet)
-    ut.set(m, [...(ut.get(m) ?? []), { fra, til, stilling: tekst(o.stilling), ...(fjernet ? { fjernet } : {}) }])
-  }
-  return ut
 }
 
 /** Svaret fra `personal_fordelingsgrunnlag`, eller en feil når det mangler noe. */

@@ -10,7 +10,7 @@ import type { Onskeart, Onskedel, Vurdering } from '@delt/personal/ferie'
 import { cellKey } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
 import { kall } from '../kalender/api'
-import { liste, objekt, tall, tekst } from '../kalender/data'
+import { lesStillinger, liste, objekt, tall, tekst, type Stillingsperiode } from '../kalender/data'
 
 /** Den foreløpige vurderingen av et ønske, felles for de ferieansvarlige. */
 export interface Ferievurdering {
@@ -350,3 +350,7 @@ export type Omgjoring = 'godkjent' | 'avvist' | 'ikke_vurdert'
 /** Omgjør vedtaket på datoene som ble vist; er vedtaket alt omgjort eller kalenderen endret siden, `Kalenderfeil.konflikt`. */
 export const omgjorFerievedtak = (fagmiljo: string, vedtak: string, beslutning: Omgjoring, datoer: readonly IsoDate[]): Promise<void> =>
   kall('personal_omgjor_ferievedtak', { fagmiljo, vedtak, beslutning, datoer }, () => undefined)
+
+/** Stillingen per dag (#602) for medarbeiderne med konto i tidsrommet (høyst 400 dager), til bemanningen. */
+export const hentStillingsperioder = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Map<string, Stillingsperiode[]>> =>
+  kall('personal_stillingsperioder', { fagmiljo, fra, til }, lesStillinger)

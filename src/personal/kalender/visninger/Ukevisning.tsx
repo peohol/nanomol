@@ -22,7 +22,7 @@ import { Avatar, Personnavn } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, megForst, ukedagDato } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
-import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Dekningsprikker, pilleklasse, pilleplasser, piltaster, Udekket, useCeller, useNavnekolonne, usePilleslutter, useTilpassedeStatusmerker } from './celler'
+import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Bemanningsmerke, Dekningsprikker, pilleklasse, pilleplasser, piltaster, Udekket, useCeller, useNavnekolonne, usePilleslutter, useTilpassedeStatusmerker } from './celler'
 import { useFullside } from '../fullside'
 import { useFastHode } from './rammehode'
 import { Radhoydehandtak, skalastil, UKEHOYDE, useNavnezoom, useSkala, useTilpassetHoyde } from './tidslinjeskala'
@@ -114,6 +114,7 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
                     className={x === today ? 'idag' : undefined}
                     aria-current={x === today ? 'date' : undefined}
                     data-udekket={dk.udekket.length ? '' : undefined}
+                    data-bemanning={dk.bemanning?.niva}
                   >
                     <button
                       type="button"
@@ -126,6 +127,7 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
                     </button>
                     {fri ? <span className="kolhode__fri">{fri}</span> : null}
                     <Udekket d={dk} />
+                    <Bemanningsmerke d={dk} />
                     <Dekningsprikker d={dk} />
                   </th>
                 )

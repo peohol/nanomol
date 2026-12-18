@@ -1,7 +1,9 @@
 import { isListedStatus } from './catalog.ts';
-import { addDays } from './dates.ts';
+import { addDays, eachDay, todayIn } from './dates.ts';
+import { calendarDayKind } from './people.ts';
 import { lignerFodselsnummer } from './privacy.ts';
-import type { IsoDate, RuleSet, StaffingLevelGroup, StaffingLevels, VacationSettings } from './types.ts';
+import { peopleForDate, presenceOf, rulesForDate } from './rules.ts';
+import type { CalendarEntry, IsoDate, PlannerState, RuleSet, StaffingLevelGroup, StaffingLevels, VacationSettings } from './types.ts';
 
 /**
  * Ferieplanleggingen (#1041, docs/personal.md §6.6): oppsettet, kontrollen av
@@ -182,3 +184,147 @@ export function delefeil(onske: { fra: IsoDate; til: IsoDate }, deler: readonly 
 /** Den samme oppdelingen og de samme vurderingene? */
 export const sammeDeler = (a: readonly Onskedel[], b: readonly Onskedel[]): boolean =>
   a.length === b.length && a.every((d, i) => d.fra === b[i]!.fra && d.til === b[i]!.til && d.vurdering === b[i]!.vurdering);
+
+// ---------------------------------------------------------------------------
+// Bemanningen (#1047, docs/personal.md §6.6)
+// ---------------------------------------------------------------------------
+
+/** Nivået for en stillingsgruppe eller en dag: ordinær, sårbar (gul) eller svært sårbar (rød). */
+export type Bemanningsniva = 'ordinar' | 'sarbar' | 'kritisk';
+
+const NIVAORDEN: Readonly<Record<Bemanningsniva, number>> = { ordinar: 0, sarbar: 1, kritisk: 2 };
+
+/** Det mest sårbare av nivåene (ordinær uten noen). */
+export const verstNiva = (nivaer: Iterable<Bemanningsniva>): Bemanningsniva => {
+  let v: Bemanningsniva = 'ordinar';
+  for (const n of nivaer) if (NIVAORDEN[n] > NIVAORDEN[v]) v = n;
+  return v;
+};
+
+/** Nivået for en gruppe med `antall` tilgjengelige: under `criticalBelow` svært sårbar, under `vulnerableBelow` sårbar. */
+export const nivaFor = (g: Pick<StaffingLevelGroup, 'vulnerableBelow' | 'criticalBelow'>, antall: number): Bemanningsniva =>
+  antall < g.criticalBelow ? 'kritisk' : antall < g.vulnerableBelow ? 'sarbar' : 'ordinar';
+
+export interface Gruppetall {
+  gruppe: string;
+  antall: number;
+  niva: Bemanningsniva;
+}
+
+/** Bemanningen en arbeidsdag: tilgjengelige per stillingsgruppe, i oppsettets rekkefølge, og den mest sårbare gruppen sitt nivå. */
+export interface Bemanningsdag {
+  dato: IsoDate;
+  grupper: Gruppetall[];
+  niva: Bemanningsniva;
+}
+
+/**
+ * Tilgjengelige for ordinær bemanning per stillingsgruppe på arbeidsdagene i
+ * tidsrommet (fagmiljøets arbeidskalender etter oppsettet som gjelder dagen):
+ * planlagt til stede (`presenceOf`, hovedstatusen avgjør, hver medarbeider én
+ * gang) med stillingen dagen. Kvalifikasjon for en vakt inngår ikke. Tom liste
+ * uten stillingsgrupper i oppsettet.
+ */
+export function bemanningsdager(state: PlannerState, fra: IsoDate, til: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): Bemanningsdag[] {
+  const ut: Bemanningsdag[] = [];
+  for (const dato of eachDay(fra, til)) {
+    const rules = rulesForDate(state, dato, today);
+    const groups = rules.staffingLevels?.groups ?? [];
+    if (!groups.length || calendarDayKind(dato, rules) !== 'work') continue;
+    const per = new Map<string, number>();
+    for (const p of peopleForDate(state, dato, today)) {
+      if (presenceOf(state, p.id, dato, today) !== 'present') continue;
+      per.set(p.categoryId, (per.get(p.categoryId) ?? 0) + 1);
+    }
+    const grupper = groups.map((g) => {
+      const antall = g.categories.reduce((n, c) => n + (per.get(c) ?? 0), 0);
+      return { gruppe: g.id, antall, niva: nivaFor(g, antall) };
+    });
+    ut.push({ dato, grupper, niva: verstNiva(grupper.map((g) => g.niva)) });
+  }
+  return ut;
+}
+
+/**
+ * Scenarioene for bemanningen i fanen Ferie: `alle` regner alle uavklarte
+ * ønsker som innvilget, `forelopige` bare dem som er foreløpig godkjent.
+ */
+export type Feriescenario = 'alle' | 'forelopige';
+
+/** Det simuleringen trenger av et ønske: hvem, arten, datoene og delene med vurderingene. */
+export interface Simulertonske {
+  medarbeider: string;
+  art: Onskeart;
+  datoer: readonly IsoDate[];
+  deler: readonly Onskedel[];
+}
+
+/** Vurderingen datoen har i ønsket (delen den ligger i). */
+export const vurderingPaa = (o: Pick<Simulertonske, 'deler'>, dato: IsoDate): Vurdering | undefined =>
+  o.deler.find((d) => d.fra <= dato && dato <= d.til)?.vurdering;
+
+/**
+ * Er datoen i ønsket innvilget i scenarioet? Med `alle` er hver dato det. Med
+ * `forelopige` er en foreløpig godkjent dato det, et avvist ønske er det ikke,
+ * og ferie medarbeideren har lagt inn selv uten vurdering står som den er
+ * registrert (den er alt ferie); et ikke vurdert ønske om fri er det ikke.
+ */
+export function innvilgetI(scenario: Feriescenario, o: Simulertonske, dato: IsoDate): boolean {
+  if (scenario === 'alle') return true;
+  const v = vurderingPaa(o, dato);
+  return v === 'godkjenn' || (v === undefined && o.art === 'ferie');
+}
+
+/**
+ * Kalenderen slik den ville vært i scenarioet: en innvilget ønskedato får
+ * feriestatusen (fravær), og en dato som ikke innvilges, regnes som om ønsket
+ * ikke fantes (registreringen av ønsket, eller den avviste ferien, tas bort).
+ * Andre registreringer står. Endrer aldri `state`.
+ */
+export function simulerFerie(state: PlannerState, onsker: readonly Simulertonske[], scenario: Feriescenario): PlannerState {
+  const v = vacationOf(state.rules);
+  if (!v || !onsker.length) return state;
+  // Datoene per medarbeider og art: innvilget eller ikke.
+  const utfall = new Map<string, boolean>();
+  for (const o of onsker) for (const d of o.datoer) utfall.set(`${o.medarbeider}|${d}|${o.art === 'onske' ? v.wishStatus : v.vacationStatus}`, innvilgetI(scenario, o, d));
+  if (!utfall.size) return state;
+  const entries: CalendarEntry[] = [];
+  for (const e of state.entries) {
+    const u = utfall.get(`${e.personId}|${e.date}|${e.statusId}`);
+    if (u === undefined) entries.push(e);
+    else if (u) entries.push(e.statusId === v.vacationStatus ? e : { ...e, statusId: v.vacationStatus });
+  }
+  return { ...state, entries };
+}
+
+/** Sammenhengende arbeidsdager med samme nivå og de samme tallene i hver gruppe. */
+export interface Sarbarperiode {
+  fra: IsoDate;
+  til: IsoDate;
+  niva: Exclude<Bemanningsniva, 'ordinar'>;
+  grupper: Gruppetall[];
+  /** Arbeidsdagene i perioden. */
+  dager: number;
+}
+
+/**
+ * De sårbare periodene: påfølgende arbeidsdager (helger og fridager imellom
+ * bryter ikke) som er sårbare eller svært sårbare, slått sammen bare når nivået
+ * og tallet i hver gruppe er det samme, så en periode aldri viser tall som
+ * ikke gjelder hver dag i den.
+ */
+export function sarbarePerioder(dager: readonly Bemanningsdag[]): Sarbarperiode[] {
+  const ut: Sarbarperiode[] = [];
+  let forrige: Bemanningsdag | undefined;
+  for (const d of dager) {
+    const siste = ut.at(-1);
+    const sammenhengende = forrige !== undefined && siste !== undefined && siste.til === forrige.dato;
+    forrige = d;
+    if (d.niva === 'ordinar') continue;
+    if (sammenhengende && siste.niva === d.niva && siste.grupper.every((g, i) => g.antall === d.grupper[i]?.antall)) {
+      siste.til = d.dato;
+      siste.dager += 1;
+    } else ut.push({ fra: d.dato, til: d.dato, niva: d.niva, grupper: d.grupper, dager: 1 });
+  }
+  return ut;
+}

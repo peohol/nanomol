@@ -266,6 +266,52 @@ th[data-udekket] .tidslinje__dagknapp span,
 }
 
 /*
+ * Sårbar bemanning (#1047, vaktplanansvarlige og ferieansvarlige): gul eller
+ * rød understreking av datoen og et lite merke i ukevisningen; tallene står i
+ * hintet og i skjermleserteksten.
+ */
+.kolhode__bemanning {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rom-1);
+  padding: 0 var(--rom-1) var(--rom-1);
+  font-size: var(--tekst-meta);
+  font-weight: var(--vekt-halvfet);
+  color: var(--blekk-dempet);
+}
+
+.kolhode__bemanning .ikon {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--toksisk);
+}
+
+.kolhode__bemanning[data-niva='kritisk'],
+.kolhode__bemanning[data-niva='kritisk'] .ikon {
+  color: var(--alvorlig-blekk);
+}
+
+th[data-bemanning] .kolhode__dato,
+th[data-bemanning] .tidslinje__dagknapp span,
+.maned__dag[data-bemanning] .maned__tall {
+  text-decoration: underline 3px var(--toksisk);
+  text-underline-offset: 3px;
+}
+
+th[data-bemanning='kritisk'] .kolhode__dato,
+th[data-bemanning='kritisk'] .tidslinje__dagknapp span,
+.maned__dag[data-bemanning='kritisk'] .maned__tall {
+  text-decoration-color: var(--alvorlig);
+}
+
+.dag__udekket[data-bemanning='sarbar'] {
+  border-left-color: var(--toksisk);
+  background: var(--toksisk-flate);
+  color: var(--blekk);
+}
+
+/*
  * I dag: fyll og en sammenhengende kontur rundt hele kolonnen (tykk strek
  * øverst, kant på begge sider fra overskriften til nederste rad, og strek
  * nederst), og datoen i en fylt pille. Konturen er ett sett skygger på

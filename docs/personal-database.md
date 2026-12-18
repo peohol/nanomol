@@ -2158,6 +2158,15 @@ er ledige og ikke gjenopprettet. Inngangene, alle bak
 Alle låser i samme rekkefølge som bekreftelsen og setter
 `personal.ferievedtak`, så de lager ingen nye saker.
 
+**Bemanningen** (#1047, `*_personal_ferie_bemanning.sql`) regnes i
+nettleseren av domenet (`ferie.ts`: `bemanningsdager`, `simulerFerie`,
+`sarbarePerioder`), fra kalenderen og de daterte stillingene. Databasen gir
+bare stillingene: `public.personal_stillingsperioder(fagmiljø, fra, til)`
+gir hver medarbeiders stilling per periode i tidsrommet (høyst 400 dager,
+ellers 22023), som `intern.stillingsperioder`, for dem som kan redigere
+kalenderen eller er ferieansvarlige (ellers 42501). Ingen nye tabeller, og
+de foreløpige vurderingene forlater aldri fanen Ferie.
+
 ## Sandkasse
 
 Migrasjonen `*_personal_utproving.sql` gjør Sandkasse klar til utprøving,

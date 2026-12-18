@@ -67,7 +67,7 @@ export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
                 <PeriodeflytProvider>
                   {/* Gjenopprettingen i historikken er en periodeendring (#957), så den står inni periodeflyten. */}
                   <HistorikkProvider grunnlag={innhold.grunnlag}>
-                    <Kalender apneDag={dag} dagApnet={dagApnet} />
+                    <Kalender apneDag={dag} dagApnet={dagApnet} ferieansvarlig={!!innhold.grunnlag.ferieansvarlig} />
                   </HistorikkProvider>
                 </PeriodeflytProvider>
               </FlyttProvider>
@@ -124,7 +124,7 @@ function fokuserIDag(rot: HTMLElement | null, rad: string | null, iDag: IsoDate)
  * Kalenderen. `apneDag` (fra forsiden og «Min plan», `#/personal/kalender/dag/…`)
  * åpner den dagen i dagsvisningen; `dagApnet` sier at det er gjort.
  */
-export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: () => void } = {}) {
+export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDag?: IsoDate; dagApnet?: () => void; ferieansvarlig?: boolean } = {}) {
   const data = useKalender()
   const { state, role, today, notify, fagmiljo, aktivPaa } = data
   const planlegger = can(role, 'editCalendar')
@@ -376,7 +376,8 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     [filter.fremhev, state.rules],
   )
   // Udekket bare for vaktplanansvarlige og lokale administratorer, fra i dag til og med siste publiserte dag (P7c).
-  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, planlegger), [state, today, planlegger])
+  // Sårbar bemanning (#1047) også for de ferieansvarlige, etter registreringene i kalenderen.
+  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, planlegger, planlegger || ferieansvarlig), [state, today, planlegger, ferieansvarlig])
   const forsteDag = data.forsteDag
   // Sluttdatoene for sammenhengende statuser, også utenfor tidsrommet (#843).
   const { uttrykkelige } = useKladd()

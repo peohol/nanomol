@@ -27,9 +27,15 @@
  *   «Gjenopprett» legger ferien inn igjen, og saken er avklart.
  * - FE10 Arkiv: vedtakene; avslaget omgjøres til godkjent på den ledige
  *   dagen, mens dagen med en annen status (FE6) ikke røres.
+ * - FE11 bemanningen (#1047): «Sårbare perioder» med dagen der den første
+ *   stillingsgruppen har to til stede; tidslinjen med ønsket, og en
+ *   godkjenning der gjør dagen svært sårbar.
+ * - FE12 den vanlige kalenderen: bemanningen ved datoen i uka, regnet bare av
+ *   registreringene (ønsket er «Ønske om fri», ikke til stede).
  *
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalferie.ts
  */
+import { datospenn } from '@delt/personal/forlop'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikreSandkasse, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
@@ -44,7 +50,7 @@ kjorMigrasjon(s, 'personal_ferie_utproving')
 
 const k = kalenderhjelp(s, sandkasse, () => miljo.url)
 const { id } = k
-const { dag, NAVN, rydd, registrer, tilVisning, apneBoble } = periodehjelp(s, sandkasse, k, adminId)
+const { I_DAG, dag, NAVN, rydd, registrer, tilVisning, apneBoble } = periodehjelp(s, sandkasse, k, adminId)
 const { celle, boble, lukkBoble } = k
 const ANSVARLIG = NAVN.alma
 
@@ -94,6 +100,19 @@ async function til(side: Side, adresse: string) {
 const fane = (side: Side) => side.locator('nav.kalenderfaner').getByRole('link', { name: 'Ferie' })
 const bryter = (side: Side, navn: string) => side.locator('.ferievurdering', { has: side.getByRole('slider', { name: new RegExp(`^Vurdering av ${navn}`) }) })
 const velgVurdering = (side: Side, navn: string, valg: string) => bryter(side, navn).locator('.trinnbryter__valg', { hasText: valg }).click()
+const trinn = (side: Side, etikett: string, valg: string) =>
+  side.locator('.trinnbryter', { has: side.getByRole('slider', { name: etikett }) }).locator('.trinnbryter__valg', { hasText: valg }).click()
+/** Navnene i den første stillingsgruppen i oppsettet (LIS i Sandkasse), de aktive. */
+const lisgruppen = () =>
+  lokalSql(
+    s,
+    `select string_agg(m.syntetisk_navn, '|' order by m.syntetisk_navn) from personal.medarbeidere m
+     where m.fagmiljo_id = '${sandkasse}' and m.aktiv_til is null and m.syntetisk_stilling_id::text in (
+       select jsonb_array_elements_text(o.regler -> 'staffingLevels' -> 'groups' -> 0 -> 'categories')
+       from personal.oppsett o where o.fagmiljo_id = '${sandkasse}' order by o.versjon desc limit 1)`,
+  )
+    .split('|')
+    .filter(Boolean)
 
 try {
   const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 })
@@ -273,6 +292,46 @@ try {
     return tekst
   })
 
+  await qa.punkt('FE11 bemanningen: sårbare perioder, scenarioet og tidslinjen med vurderingen', async () => {
+    // Alle i den første stillingsgruppen unntatt to har ferie mandag; den ene av dem ønsker fri samme dag.
+    const gruppe = lisgruppen()
+    krev(gruppe.length >= 3, `gruppen har ${gruppe.length}`)
+    const [x, , ...resten] = gruppe
+    for (const n of resten) registrer(n, dag(14), 'ferie')
+    registrer(x!, dag(14), 'onske-fri')
+    await til(admin, '#/personal/ferie')
+    // Underfanen huskes (Arkiv etter FE10).
+    await underfane(/^Ferieønsker/).click()
+    const sarbare = admin.locator('details.ferie__sarbare')
+    await innen(15_000, '«Sårbare perioder»', () => sarbare.isVisible())
+    const perioden = sarbare.getByRole('button', { name: new RegExp(datospenn(dag(14), dag(14), I_DAG)) })
+    await innen(10_000, 'den sårbare dagen', async () => (await perioden.getAttribute('data-niva')) === 'sarbar')
+    await bilde(admin, 'fe11-sarbare')
+    await trinn(admin, 'Visning', 'Tidslinje')
+    const tidslinjen = admin.getByRole('region', { name: 'Tidslinje over ferieønskene' })
+    await innen(15_000, 'tidslinjen', () => tidslinjen.isVisible())
+    const onsket = tidslinjen.getByRole('button', { name: new RegExp(`^${x}, .*ferieønske, ikke vurdert`) })
+    await onsket.scrollIntoViewIfNeeded()
+    await bilde(admin, 'fe11-tidslinje')
+    await onsket.click()
+    await velgVurdering(admin, x!, 'Godkjenn')
+    await innen(10_000, 'svært sårbar med godkjenningen', async () => (await perioden.getAttribute('data-niva')) === 'kritisk')
+    await innen(10_000, 'ønsket foreløpig godkjent', () => tidslinjen.getByRole('button', { name: new RegExp(`^${x}, .*foreløpig godkjent`) }).isVisible())
+    await bilde(admin, 'fe11-vurdert')
+    await trinn(admin, 'Visning', 'Liste')
+    return `${x} og ${resten.length} med ferie`
+  })
+
+  await qa.punkt('FE12 den vanlige kalenderen: sårbar bemanning ved datoen, uten de foreløpige vurderingene', async () => {
+    await tilVisning(admin, 'u', dag(14))
+    const hode = admin.locator(`th[data-bemanning]`, { has: admin.locator('.kolhode__bemanning') })
+    await innen(10_000, 'merket ved datoen', () => hode.first().isVisible())
+    // Bare kalenderen teller: ønsket står der som «Ønske om fri» (ikke til stede), så én er igjen, svært sårbar.
+    // Den foreløpige godkjenningen (FE11) endrer ingenting her.
+    krev((await hode.first().getAttribute('data-bemanning')) === 'kritisk', `nivået: ${await hode.first().getAttribute('data-bemanning')}`)
+    await bilde(admin, 'fe12-kalenderen')
+  })
+
   await qa.punkt('FE4 mobil, mørkt: lista med vurderingene', async () => {
     registrer(NAVN.noor, dag(7), 'onske-fri')
     registrer(NAVN.noor, dag(8), 'onske-fri')
@@ -282,8 +341,9 @@ try {
     await mobil.locator('button.menyknapp').waitFor({ timeout: 30_000 })
     await mobil.evaluate(() => document.documentElement.setAttribute('data-tema', 'moerkt'))
     await innen(15_000, 'Noors ønske', () => bryter(mobil, NAVN.noor).isVisible())
+    // Vurderingen fra FE11 står fortsatt; Noors kommer først (tidligere datoer).
     await velgVurdering(mobil, NAVN.noor, 'Godkjenn')
-    await innen(10_000, 'vurderingen i databasen', async () => vurderinger() === 'godkjenn')
+    await innen(10_000, 'vurderingen i databasen', async () => vurderinger().startsWith('godkjenn,'))
     await bilde(mobil, 'fe4-mobil')
     const bredde = await mobil.evaluate(() => document.documentElement.scrollWidth)
     krev(bredde <= 390, `siden er ${bredde} px bred`)

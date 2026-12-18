@@ -138,6 +138,7 @@ describe('katalogvaktene', () => {
       'personal_slettede_aktiviteter(fagmiljo uuid)',
       'personal_statusopphav(fagmiljo uuid, medarbeider uuid, dato date, oppforing uuid)',
       'personal_statusserier(fagmiljo uuid)',
+      'personal_stillingsperioder(fagmiljo uuid, fra date, til date)',
       'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)',
       'personal_velg_bort_aktivitet(fagmiljo uuid, forekomst text, dato date, alle boolean, bort boolean)',
       'personal_virkningsgrunnlag(fagmiljo uuid)',

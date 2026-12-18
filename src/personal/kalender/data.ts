@@ -62,6 +62,21 @@ export interface Stillingsperiode {
   fjernet?: string
 }
 
+/** De daterte stillingene slik `personal.forslagsgrunnlag` og `personal_stillingsperioder` gir dem, per medarbeider. */
+export function lesStillinger(v: unknown): Map<string, Stillingsperiode[]> {
+  const ut = new Map<string, Stillingsperiode[]>()
+  for (const x of liste(v)) {
+    const o = objekt(x)
+    const m = tekst(o.medarbeider)
+    const fra = tekst(o.fra)
+    const til = tekst(o.til)
+    if (!m || !fra || !til) continue
+    const fjernet = tekst(o.fjernet)
+    ut.set(m, [...(ut.get(m) ?? []), { fra, til, stilling: tekst(o.stilling), ...(fjernet ? { fjernet } : {}) }])
+  }
+  return ut
+}
+
 /** Tidssonen når oppsettet ikke har noen. */
 export const STANDARD_TIDSSONE = 'Europe/Oslo'
 

@@ -350,3 +350,332 @@
 .ferie__filterfelt--arkiv {
   margin: 0 0 var(--rom-4);
 }
+
+/* --- Bemanningen (#1047) ------------------------------------------------------------ */
+
+.ferie__sarbare {
+  margin-bottom: var(--rom-4);
+  padding: var(--rom-2) var(--rom-3);
+  background: var(--flate-hevet);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
+}
+
+.ferie__sarbare > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  font-weight: var(--vekt-halvfet);
+  cursor: pointer;
+}
+
+.ferie__sarbare-antall {
+  font-weight: normal;
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}
+
+.ferie__sarbare-innhold {
+  display: grid;
+  gap: var(--rom-2);
+  margin-top: var(--rom-3);
+}
+
+.ferie__sarbare-innhold .felt__hjelp {
+  margin: 0;
+}
+
+.ferie__sarbarliste {
+  display: grid;
+  gap: var(--rom-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ferie__sarbarperiode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-1) var(--rom-3);
+  width: 100%;
+  padding: var(--rom-1) var(--rom-2);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--runding-felt);
+  cursor: pointer;
+}
+
+.ferie__sarbarperiode:hover {
+  background: var(--flate);
+}
+
+.ferie__sarbarperiode .ferie__datoer {
+  min-width: 9em;
+}
+
+/* Prikken foran perioden: gul for sårbar, rød for svært sårbar. */
+.ferie__nivamerke {
+  flex: none;
+  width: 0.75em;
+  height: 0.75em;
+  border-radius: 50%;
+  background: var(--toksisk);
+}
+
+.ferie__nivamerke[data-niva='kritisk'] {
+  background: var(--alvorlig);
+}
+
+.ferie__gruppetallene {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--rom-1) var(--rom-2);
+}
+
+/* Hvert tall i gruppen sin farge, så det ses hvilken gruppe som er sårbar. */
+.ferie__gruppetall {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  padding: 0 var(--rom-2);
+  font-size: var(--tekst-liten);
+  border-radius: var(--runding-pille);
+}
+
+.ferie__gruppetall[data-niva='sarbar'] {
+  background: var(--toksisk-flate);
+}
+
+.ferie__gruppetall[data-niva='kritisk'] {
+  color: var(--alvorlig);
+  background: var(--alvorlig-flate);
+}
+
+.ferie__null {
+  font-weight: var(--vekt-halvfet);
+  color: var(--alvorlig);
+}
+
+.ferie__advarsel--bemanning {
+  margin: 0;
+}
+
+/* --- Tidslinjen (#1047) ------------------------------------------------------------------- */
+
+.ferie__tidslinje {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+  min-width: 0;
+}
+
+.ferie__tl-rull {
+  overflow-x: auto;
+  border: 1px solid var(--linje);
+  border-radius: var(--runding-kort);
+  background: var(--flate);
+}
+
+.ferie__tl-rull:focus-visible {
+  outline: 2px solid var(--aksent);
+  outline-offset: 2px;
+}
+
+.ferie__tl {
+  --tl-navn-bredde: 11rem;
+  --tl-navn: var(--tl-navn-bredde);
+  --tl-dag: 1.6rem;
+  display: grid;
+  grid-auto-rows: minmax(1.9rem, auto);
+  position: relative;
+  width: max-content;
+  font-size: var(--tekst-liten);
+}
+
+/* Navnene står fast til venstre når tidslinjen rulles. */
+.ferie__tl-hjorne,
+.ferie__tl-navn {
+  grid-column: 1;
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--flate);
+  border-right: 1px solid var(--linje);
+}
+
+.ferie__tl-navn {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  padding: 0 var(--rom-2);
+  border-top: 1px solid var(--linje);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ferie__tl-navn--gruppe {
+  color: var(--blekk-dempet);
+}
+
+.ferie__tl-maned {
+  position: sticky;
+  left: var(--tl-navn-bredde);
+  padding: var(--rom-1) var(--rom-2);
+  font-weight: var(--vekt-halvfet);
+  white-space: nowrap;
+  border-left: 1px solid var(--linje);
+}
+
+.ferie__tl-dato {
+  display: grid;
+  place-items: center;
+  color: var(--blekk-dempet);
+  border-bottom: 1px solid var(--linje);
+}
+
+/* Helg og fridager som dempede kolonner, i dag med en tydelig kant. */
+.ferie__tl-fri {
+  z-index: 0;
+  background: var(--kal-helg);
+}
+
+.ferie__tl-idag {
+  z-index: 1;
+  border-inline: 2px solid var(--kal-idag);
+  pointer-events: none;
+}
+
+.ferie__tl-tall {
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  margin: 2px 1px;
+  border-radius: var(--runding-felt);
+  font-variant-numeric: tabular-nums;
+}
+
+.ferie__tl-tall[data-niva='sarbar'] {
+  background: var(--toksisk-flate);
+}
+
+.ferie__tl-tall[data-niva='kritisk'] {
+  color: var(--alvorlig);
+  font-weight: var(--vekt-halvfet);
+  background: var(--alvorlig-flate);
+}
+
+/* Kalenderen bak ønskene: ferien i feriefargen, annet fravær dempet. */
+.ferie__tl-lop,
+.ferie__tl-onske {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  margin: 4px 1px;
+  border-radius: var(--runding-pille);
+}
+
+.ferie__tl-lop[data-slag='godkjent'],
+.ferie__tl-lop[data-slag='ferie'] {
+  background: var(--status-flate, var(--flate-bunn));
+  border: 1px solid var(--system-farge, var(--linje));
+  color: var(--referanse);
+}
+
+.ferie__tl-lop[data-slag='borte'] {
+  background: color-mix(in srgb, var(--linje) 60%, transparent);
+  opacity: 0.7;
+}
+
+.ferie__tl-onske {
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  border: 1px dashed var(--blekk-dempet);
+  background: var(--flate);
+}
+
+.ferie__tl-onske[data-vurdering='godkjenn'] {
+  border: 1px solid var(--referanse);
+  background: var(--referanse-flate);
+  color: var(--referanse);
+}
+
+.ferie__tl-onske[data-vurdering='avvis'] {
+  border: 1px solid var(--alvorlig);
+  background: var(--alvorlig-flate);
+  color: var(--alvorlig);
+}
+
+/* Ferie lagt inn selv uten vurdering: feriefargen, uten hake. */
+.ferie__tl-onske[data-art='ferie'][data-vurdering='ingen'] {
+  border-style: solid;
+  border-color: var(--system-farge, var(--linje));
+  background: var(--status-flate, var(--flate));
+}
+
+.ferie__tl-onske:hover {
+  filter: brightness(0.96);
+}
+
+.ferie__tl-onske:focus-visible {
+  outline: 2px solid var(--aksent);
+  outline-offset: 1px;
+}
+
+.ferie__tl-onske[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--aksent);
+}
+
+.ferie__tl-forklaring {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-1) var(--rom-3);
+  margin: 0;
+}
+
+.ferie__tl-forklaring > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+}
+
+.ferie__tl-merke {
+  display: inline-block;
+  width: 1.4em;
+  height: 0.8em;
+  border-radius: var(--runding-pille);
+  border: 1px dashed var(--blekk-dempet);
+}
+
+.ferie__tl-merke[data-vurdering='godkjenn'] {
+  border: 1px solid var(--referanse);
+  background: var(--referanse-flate);
+}
+
+.ferie__tl-merke[data-vurdering='avvis'] {
+  border: 1px solid var(--alvorlig);
+  background: var(--alvorlig-flate);
+}
+
+.ferie__tl-merke[data-slag='borte'] {
+  border: 0;
+  background: color-mix(in srgb, var(--linje) 60%, transparent);
+}
+
+.ferie__tl-detalj {
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .ferie__tl {
+    --tl-navn-bredde: 7.5rem;
+  }
+}
