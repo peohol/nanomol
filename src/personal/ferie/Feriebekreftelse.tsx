@@ -23,7 +23,7 @@ import { FinnesIkke } from '../grunnlag'
 import { Kalenderfeil } from '../kalender/api'
 import { KIkon, Knapp } from '../kalender/deler'
 import { bekreftFerie, type Ferieonske } from './api'
-import { antall, delene, type Bekreftelsesgrunnlag } from './modell'
+import { antall, delene, delspenn, type Bekreftelsesgrunnlag } from './modell'
 
 /** Vurderingene en bekreftelse gjelder (ID og revisjon), i fast rekkefølge: bekreftelsens ID hører til nøyaktig denne lista. */
 export const vurderingsliste = (v: readonly { id: string; revisjon: number }[]): string =>
@@ -116,7 +116,7 @@ export function Feriebekreftelse({
       .filter((d) => d.vurdering)
       .map((d) => ({
         nokkel: `${d.fra}|${d.til}`,
-        datoer: datospenn(d.fra, d.til, iDag),
+        datoer: ((x) => datospenn(x.fra, x.til, iDag))(delspenn(o, d)),
         godkjent: d.vurdering === 'godkjenn',
       }))
 

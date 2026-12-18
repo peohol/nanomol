@@ -7,6 +7,7 @@
  * utvalget skjuler, så det aldri er uklart hva som bekreftes; hvor mange som
  * er skjult, sies i dialogen.
  */
+import { addDays } from '@delt/personal/dates'
 import type { Onskedel, Vurdering } from '@delt/personal/ferie'
 import { periodenesBrodager } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
@@ -32,6 +33,37 @@ export function valgFor(o: Pick<Ferieonske, 'fra' | 'til' | 'vurdering'>): Vurde
 export const delerFor = (o: Pick<Ferieonske, 'fra' | 'til'>, valg: Vurdering | 'ingen'): Onskedel[] => [
   valg === 'ingen' ? { fra: o.fra, til: o.til } : { fra: o.fra, til: o.til, vurdering: valg },
 ]
+
+// --- Delvis vurdering (#1048) -------------------------------------------------------------------
+
+/** Ønskedatoene i en del. */
+export const delensDatoer = (o: Pick<Ferieonske, 'datoer'>, d: Onskedel): IsoDate[] => o.datoer.filter((x) => d.fra <= x && x <= d.til)
+
+/** Delen slik den vises: fra den første til den siste ønskedatoen i den (en del kan begynne i en helg etter oppdelingen). */
+export function delspenn(o: Pick<Ferieonske, 'datoer'>, d: Onskedel): { fra: IsoDate; til: IsoDate } {
+  const x = delensDatoer(o, d)
+  return { fra: x[0] ?? d.fra, til: x[x.length - 1] ?? d.til }
+}
+
+/** Datoene ønsket kan deles etter: hver ønskedato med en senere ønskedato i den samme delen. */
+export const delingspunkter = (o: Pick<Ferieonske, 'fra' | 'til' | 'vurdering' | 'datoer'>): IsoDate[] =>
+  delene(o).flatMap((d) => delensDatoer(o, d).slice(0, -1))
+
+/**
+ * Ønsket delt etter `etter`: delen med datoen blir to, dag for dag uten hull
+ * (`delefeil`), begge med vurderingen delen hadde.
+ */
+export const delOpp = (o: Pick<Ferieonske, 'fra' | 'til' | 'vurdering' | 'datoer'>, etter: IsoDate): Onskedel[] =>
+  delene(o).flatMap((d) =>
+    d.fra <= etter && delensDatoer(o, d).some((x) => x > etter) ? [{ ...d, til: etter }, { ...d, fra: addDays(etter, 1) }] : [d],
+  )
+
+/** Delene slått sammen til ett ønske; vurderingen beholdes bare når alle delene har den samme. */
+export function slaSammen(o: Pick<Ferieonske, 'fra' | 'til' | 'vurdering'>): Onskedel[] {
+  const [forste, ...resten] = delene(o)
+  const v = forste?.vurdering
+  return delerFor(o, v && resten.every((d) => d.vurdering === v) ? v : 'ingen')
+}
 
 // --- Utvalget, filtrene og grupperingen ---------------------------------------------------------
 

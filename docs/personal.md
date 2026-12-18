@@ -920,6 +920,17 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   alle andre, og har ingen virkning i kalenderen, varslene, fordelingen eller
   bemanningen før de bekreftes. To som vurderer det samme samtidig, får
   beskjed om at den andre har endret den.
+- **Del opp ønsket** (#1048) står i en diskret «…»-meny på ønsket: den
+  ferieansvarlige velger dagen den første delen slutter, og delene vurderes
+  hver for seg (også delt flere ganger). «Slå sammen delene» gjør det til ett
+  ønske igjen, med vurderingen bare når alle delene hadde den samme.
+  Oppdelingen er en del av den foreløpige vurderingen: lagret, felles for de
+  ferieansvarlige, usynlig for andre og uten virkning før bekreftelsen. Den
+  står så lenge ønskets datoer er de samme; endres datoene (også av
+  sammenslåingen), er det et nytt ønske, som ellers. Delene dekker dagene
+  uten hull (også helgen imellom) og vises med ønskedatoene. Etter
+  bekreftelsen ser medarbeideren de godkjente datoene med haken og de
+  avviste med avslagsmarkeringen, og får begge beskjedene.
 - **Den samlede bekreftelsen** gjelder vurderingene som vises, alt eller
   ingenting: er en endret siden, eller ønsket endret, gjøres ingenting. Et
   nytt forsøk etter et nettbrudd gjør ingenting to ganger. «Ikke vurdert»

@@ -1086,6 +1086,11 @@ vurderingen.
   og når. Dialogen for omgjøringen sier i én setning hva som skjer med
   kalenderen og nevner dagene som er endret siden eller passert og ikke røres; knappen
   sier «Godkjenn og varsle», «Avvis og varsle» eller «Tilbakestill».
+- **Del opp ønsket** (#1048): «…» (more) til høyre i ønsket, etter lenken til
+  kalenderen, med «Del opp ønsket» og, når ønsket er delt, «Slå sammen
+  delene». Dialogen har en nedtrekksliste «Første del slutter» med
+  ønskedatoene og viser delene det blir; knappen sier «Del opp». Et delt
+  ønske har én vurderingsrekke per del med datoene foran.
 - **Bemanningen** (#1047): «Visning» (Liste/Tidslinje) og «Bemanning»
   (Foreløpige vurderinger/Alle ønsker innvilget) står i verktøylinjen ved
   «Vis»; «Grupper etter» bare i lista. «⚠️ Sårbare perioder» er et

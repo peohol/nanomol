@@ -1,0 +1,15 @@
+{
+  "id": "20261218-133430-720a59",
+  "semver": "minor",
+  "opprettet": "2026-12-18T13:34:30Z",
+  "sammendrag": "Ferieplanlegging: del opp et ferieønske og vurder delene hver for seg (under utprøving)",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Et ferieønske kan deles i «…»-menyen, for eksempel for å godkjenne de første ukene og avslå den siste. Delene vurderes hver for seg og kan slås sammen igjen.",
+    "Oppdelingen er foreløpig til den ferieansvarlige bekrefter. Etter bekreftelsen ser medarbeideren hvilke datoer som ble godkjent og hvilke som ble avvist."
+  ],
+  "bareSystemarkitekter": true
+}

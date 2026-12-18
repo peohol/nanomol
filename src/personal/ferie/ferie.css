@@ -177,6 +177,11 @@
   color: var(--blekk-dempet);
 }
 
+/* Delene står under hverandre med vurderingene på linje (#1048). */
+.ferie__delnavn {
+  min-width: 9.5em;
+}
+
 .ferie__vurdert--feil {
   color: var(--varsel);
 }
