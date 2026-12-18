@@ -63,7 +63,7 @@ rettferdig over tid.
 | --- | --- | --- |
 | Medarbeiderne | Alle aktive medlemmer i fagmiljøet, som en henvisning til kontoen og datoene medlemskapet varte | Navn og stilling hentes fra profilen hver gang, de kopieres ikke |
 | Kvalifikasjoner og vaktandel | Hvilke vakter personen kan ta, og relativ vaktbelastning, med datoer | Uten begrunnelse |
-| Registreringene i kalenderen | Én status per person og dag, eventuelt klokkeslett, en kort merknad, lås og administrativt vaktfritak (ja/nei) | Merknaden er høyst 120 tegn og avviser tekst som ligner et fødselsnummer og ord om sykdom og helse |
+| Registreringene i kalenderen | Én status per person og dag, eller flere som kan kombineres (personal.md §6.5), hver med eventuelt klokkeslett, en kort merknad, lås og administrativt vaktfritak (ja/nei) | Merknaden er høyst 120 tegn og avviser tekst som ligner et fødselsnummer og ord om sykdom og helse |
 | Kladd, forslag og publiseringer | Planleggernes arbeid og hva som ble publisert, med før og etter, så siste publisering kan trekkes tilbake i 24 timer | Bare planleggerne |
 | Endringsloggen | Hvem endret hva og når, med før og etter | Se §1.5 |
 | Vaktplanansvarlige | Hvem, fra og til, og hvem som utpekte | |
