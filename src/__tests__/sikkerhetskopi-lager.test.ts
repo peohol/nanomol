@@ -422,8 +422,8 @@ describe('lageret med lås og versjoner', () => {
   })
 
   it('godtar versjonene produksjonen oppgir, også med et tillegg i bildenavnet', () => {
-    for (const v of ['v2.199.0', '1.100.0', '17.6.1.166', 'v1.100.1-version.1', 'v1.2.3-rc.2']) expect(gyldigVersjon(v), v).toBe(true)
-    for (const v of ['', 'latest', 'v1', 'v1.2.3-', 'v1.2.3 ; rm', 'v1.2.3-a..b', '../v1.2.3']) expect(gyldigVersjon(v), v).toBe(false)
+    for (const v of ['v2.199.0', '1.100.0', '17.6.1.166', 'v1.100.1-version.1', 'v1.2.3-rc.2', 'v1.112.1-node-26.15.1']) expect(gyldigVersjon(v), v).toBe(true)
+    for (const v of ['', 'latest', 'v1', 'v1.2.3-', 'v1.2.3 ; rm', 'v1.2.3-a..b', '../v1.2.3', 'v1.2.3--x', 'v1.2.3-x.-y']) expect(gyldigVersjon(v), v).toBe(false)
   })
 
   it('regner trafikken til ett døgn også når en natt uteble', () => {

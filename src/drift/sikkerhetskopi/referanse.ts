@@ -26,9 +26,11 @@ const UTEN = 'studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-me
 /**
  * En versjon slik produksjonen oppgir den (`v2.199.0`, `1.100.0`,
  * `17.6.1.166`, og med et tillegg som bildet har i navnet,
- * `v1.100.1-version.1`); alt annet stopper før noe startes.
+ * `v1.100.1-version.1`, `v1.112.1-node-26.15.1` fra 18.12.2026). Tillegget
+ * følger semver: ledd skilt med punktum, av bokstaver, sifre og bindestrek,
+ * som begynner med en bokstav eller et siffer. Alt annet stopper før noe startes.
  */
-export const gyldigVersjon = (v: string) => /^v?\d+(\.\d+){1,3}(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$/.test(v)
+export const gyldigVersjon = (v: string) => /^v?\d+(\.\d+){1,3}(-[0-9A-Za-z][0-9A-Za-z-]*(\.[0-9A-Za-z][0-9A-Za-z-]*)*)?$/.test(v)
 
 export function lagReferanseMedVersjoner(versjoner: { auth: string; storage: string; postgres: string }): Fingeravtrykk {
   for (const [tjeneste, v] of Object.entries(versjoner)) if (!gyldigVersjon(v)) throw new OffentligStopp(`Ukjent versjon for ${tjeneste}: «${v}».`)
