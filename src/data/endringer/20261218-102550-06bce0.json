@@ -1,0 +1,14 @@
+{
+  "id": "20261218-102550-06bce0",
+  "semver": "patch",
+  "opprettet": "2026-12-18T10:25:50Z",
+  "sammendrag": "Ferieplanlegging: grunnmuren kan legges inn i databasen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Grunnmuren for ferieplanleggingen stoppet da den skulle legges inn, fordi en eldre versjon av oppsettet ikke passer de nyere kontrollene. Nå kontrolleres bare nye versjoner, som før."
+  ],
+  "bareSystemarkitekter": true
+}

@@ -172,6 +172,31 @@ describe('oppsettet', () => {
     expect(r!.ok).toBe(false)
     await expect(nyOppsettversjon(p, (r) => ({ ...r, vacation: { ...(r.vacation as object), wishStatus: 'finnes-ikke' } }))).rejects.toMatchObject({ code: '23514' })
   })
+
+  it('legger kontrollen til uten å stoppe på en eldre versjon som ikke passer de nyere kontrollene (som i produksjonen)', async () => {
+    const sql = migrasjon('personal_ferie_grunnmur').match(/alter table personal\.oppsett drop constraint oppsett_regler_gyldige;\s*alter table personal\.oppsett add constraint [^;]+;/)?.[0]
+    expect(sql).toBeDefined()
+    const ROLLBACK = new Error('rull tilbake')
+    await expect(
+      p.db.transaction(async (tx) => {
+        // En eldre versjon som ble godtatt da, men ikke av kontrollene nå.
+        await tx.exec('alter table personal.oppsett drop constraint oppsett_regler_gyldige')
+        const { rows } = await tx.query<{ regler: Record<string, unknown> }>('select regler from personal.oppsett where fagmiljo_id = $1 order by versjon desc limit 1', [p.S])
+        await tx.query(
+          `insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
+           select fagmiljo_id, versjon + 1, greatest(personal.i_dag(fagmiljo_id), gjelder_fra), tidssone, arbeidsaar_start, skjul_helg, $2
+           from personal.oppsett where fagmiljo_id = $1 order by versjon desc limit 1`,
+          [p.S, JSON.stringify({ ...rows[0]!.regler, vacation: { wishStatus: 'finnes-ikke', vacationStatus: S_ID.vacation } })],
+        )
+        // Kontrollen slik den sto før migrasjonen (den fulgte den gamle funksjonen, som godtar raden).
+        await tx.exec('alter table personal.oppsett add constraint oppsett_regler_gyldige check (cardinality(personal.oppsettfeil_1028(regler)) = 0)')
+        await tx.exec(sql!)
+        const { rows: c } = await tx.query<{ validert: boolean }>(`select convalidated as validert from pg_constraint where conname = 'oppsett_regler_gyldige'`)
+        expect(c).toEqual([{ validert: false }])
+        throw ROLLBACK
+      }),
+    ).rejects.toBe(ROLLBACK)
+  })
 })
 
 describe('rettigheten «Ferieansvarlig»', () => {
