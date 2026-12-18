@@ -222,23 +222,6 @@
   height: 0.875rem;
 }
 
-.dagen__tid {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-inline-start: var(--rom-1);
-  color: var(--blekk);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.dagen__klokke {
-  width: 0.75rem;
-  height: 0.75rem;
-  flex: none;
-  opacity: 0.8;
-}
-
 @media (max-width: 47.5em) {
   .dagen {
     padding: var(--rom-6) var(--rom-5) var(--rom-7);

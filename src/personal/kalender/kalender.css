@@ -917,3 +917,32 @@
 .kalendergrense {
   display: contents;
 }
+
+/* --- Tittelen og klokkeslettet til en status (`Statustekst`, #1051) ---------------------------------
+ * Klokkeslettet står på en egen linje under tittelen, begge i statusens farge, så det ses at de hører sammen
+ * (forsiden og klyngene i måneden, som merkene i dagsvisningen). */
+.statustekst {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--status-blekk, inherit);
+  line-height: 1.25;
+}
+
+.statustekst__tittel {
+  overflow-wrap: anywhere;
+}
+
+.statustekst__tid {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.statustekst__klokke {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+}

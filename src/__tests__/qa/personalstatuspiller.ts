@@ -13,11 +13,13 @@
  * - SP3 måneden i fullsidevisningen: navnene står helt, uten «…».
  * - SP4 tidslinjen: «+N» ligger under navnekolonnen når tabellen rulles, og
  *   forklaringen sier bare merknad og klokkeslett (og det som er samlet i «+N»).
- * - SP5 Dagen i dag: merknaden som tittel og klokkeslettet i pillen, uten
- *   forklaring.
+ * - SP5 Dagen i dag: merknaden som tittel og klokkeslettet på en egen linje
+ *   under den, innenfor pillen (også i et smalt vindu), uten forklaring.
  * - SP6 en kort pille med merknad: i tidslinjen får tittelen ikke plass, og
  *   merknaden står i forklaringen på begge dagene; i uka står tittelen, og
  *   forklaringen gjentar den ikke.
+ * - SP7 måneden: boblen ved en klynge med Møte har navnet og under det
+ *   merknaden og klokkeslettet, uten at noe overlapper.
  *
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalstatuspiller.ts
  */
@@ -76,6 +78,7 @@ legg([
   [NAVN.henrik, D, 'mote', 'Evalueringskollegium', [13 * 60 + 30, 15 * 60]],
   [NAVN.henrik, D, 'undervisning', 'Farmakologi for medisinstudenter', [8 * 60 + 15, 10 * 60]],
   [NAVN.henrik, D, 'mote', null, null],
+  [NAVN.maja, D, 'mote', 'Evalueringskollegium', [13 * 60 + 30, 15 * 60]],
   [NAVN.tobias, D, 'vakt1', null, null],
   [NAVN.sanna, D, 'vakt2', null, null],
   ...KORT.map((x): Rad => [NAVN.emil, x, 'opplaering', KURS, null]),
@@ -217,8 +220,65 @@ try {
     const tekst = (await dagen.innerText()).replace(/\s+/g, ' ')
     krev(/Evalueringskollegium/.test(tekst) && /13:30–15:00/.test(tekst), `forsiden: ${tekst.slice(0, 300)}`)
     krev((await dagen.locator('[data-hint]').count()) === 0, 'forsiden har fortsatt forklaringer')
+    /** Klokkeslett som ikke står under tittelen sin, eller som stikker ut av pillen eller kortet. */
+    const feil = () =>
+      dagen.locator('.statustekst').evaluateAll((alle: Element[]) =>
+        alle.flatMap((el) => {
+          const tid = el.querySelector('.statustekst__tid')?.getBoundingClientRect()
+          const tittel = el.querySelector('.statustekst__tittel')?.getBoundingClientRect()
+          const ramme = (el.closest('.dagen__person') ?? el.closest('li') ?? el.parentElement!).getBoundingClientRect()
+          if (!tid) return []
+          const under = !tittel || tid.top >= tittel.bottom - 1
+          const innenfor = tid.right <= ramme.right + 1 && tid.bottom <= ramme.bottom + 1
+          return under && innenfor ? [] : [`${el.textContent}: ${under ? '' : 'ikke under tittelen '}${innenfor ? '' : 'utenfor'}`]
+        }),
+      )
     await dagen.scrollIntoViewIfNeeded()
     await bilde(admin, 'sp5-dagen-i-dag')
+    const bred = await feil()
+    await admin.setViewportSize({ width: 1024, height: 900 })
+    await vent(400)
+    await dagen.scrollIntoViewIfNeeded()
+    await bilde(admin, 'sp5-dagen-i-dag-smal')
+    const smal = await feil()
+    await admin.setViewportSize({ width: 1440, height: 1000 })
+    krev(!bred.length && !smal.length, `klokkeslettet: ${[...bred, ...smal].join('; ')}`)
+  })
+
+  await qa.punkt('SP7 måneden: boblen ved en klynge har navnet og under det merknaden og klokkeslettet', async () => {
+    await tilVisning(admin, 'm', D)
+    const klynge = admin.locator(`.mklynge[aria-label^="Møte:"]`).first()
+    await klynge.click()
+    const boble = admin.locator('.mklynge__boble')
+    await boble.waitFor({ timeout: 10_000 })
+    await vent(200)
+    const rader: { tekst: string; overlapp: boolean; utenfor: boolean }[] = await boble.locator('.personvelger__rad').evaluateAll((alle: Element[]) =>
+      alle.map((rad) => {
+        const navn = rad.querySelector('.mklynge__person')!
+        const tekst = navn.querySelector('.statustekst')
+        const navnetsBoks = (() => {
+          const r = document.createRange()
+          r.setStart(navn, 0)
+          r.setEnd(navn, 1)
+          return r.getBoundingClientRect()
+        })()
+        const t = tekst?.getBoundingClientRect()
+        const ramme = rad.getBoundingClientRect()
+        const overlapp = !!t && t.top < navnetsBoks.bottom - 1
+        const utenfor = [...rad.querySelectorAll('*')].some((x) => {
+          const b = x.getBoundingClientRect()
+          return b.width > 0 && (b.right > ramme.right + 1 || b.bottom > ramme.bottom + 1)
+        })
+        return { tekst: (rad as HTMLElement).innerText.replace(/\s+/g, ' '), overlapp, utenfor }
+      }),
+    )
+    await bilde(admin, 'sp7-maned-klynge')
+    await admin.keyboard.press('Escape')
+    krev(rader.length >= 2, `${rader.length} rader i boblen`)
+    krev(rader.some((r) => /Evalueringskollegium/.test(r.tekst) && /13:30–15:00/.test(r.tekst)), rader.map((r) => r.tekst).join(' | '))
+    const galt = rader.filter((r) => r.overlapp || r.utenfor)
+    krev(!galt.length, `overlapp eller utenfor: ${galt.map((r) => r.tekst).join(' | ')}`)
+    return rader.map((r) => r.tekst).join(' | ')
   })
 } finally {
   rydd()

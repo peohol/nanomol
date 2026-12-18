@@ -1988,6 +1988,18 @@ td.utenfor,
   list-style: none;
 }
 
+/* Navnet og under det merknaden og klokkeslettet (#1051): statusen står i overskriften. */
+.mklynge__person {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mklynge__person .statustekst {
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-normal);
+}
+
 @media (max-width: 47.5em) {
   .mklynge {
     min-height: 2.25rem;

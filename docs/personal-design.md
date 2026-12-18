@@ -356,7 +356,9 @@ føres inn her.
   viser alfabetisk sorterte personer med status på egen linje under navnet,
   ikke egne overskrifter per status.
 - Hver status står med ikonet, tittelen (merknaden, ellers statusnavnet) og
-  klokkeslettet med klokkeikonet, hovedstatusen først (#1028, #1051). En
+  på en egen linje under den klokkeslettet med klokkeikonet, i statusens
+  farge, så det ses at de hører sammen og ingenting stikker ut av kortet
+  (`Statustekst`, Peder 18.12.2026), hovedstatusen først (#1028, #1051). En
   fremhevet oppgave har statusen som overskrift, så under navnet står bare
   merknaden og klokkeslettet når de finnes, og de andre statusene. Alt synes,
   så det er ingen forklaringsbobler.
@@ -560,7 +562,9 @@ føres inn her.
   står en vakt med navnet helt (kortene brytes til neste linje i stedet for
   å kortes ned) og ikonene for de andre statusene; i klyngene telles hver
   medarbeider én gang, under hovedstatusen, med de andre i forklaringen
-  («Siri (også Møte)»), og et kort eller en klynge fremheves når én av
+  («Siri (også Møte)»). Boblen ved et trykk på en klynge har statusen i
+  overskriften, og under hvert navn merknaden og klokkeslettet på hver sin
+  linje i statusens farge (`Statustekst`, QA SP7), og et kort eller en klynge fremheves når én av
   statusene gjør det. Fremhev demper hver status for seg, og de fremhevede
   står først blant ikonene og blant merkene i uka (etter hovedstatusen); er
   et treff samlet i «+N» (alltid i tidslinjen), står «+N» i treffets tone,

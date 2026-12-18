@@ -1,0 +1,18 @@
+{
+  "id": "20261218-120500-a7c3e1",
+  "semver": "patch",
+  "opprettet": "2026-12-18T12:05:00Z",
+  "sammendrag": "Klokkeslettet på egen linje under statusen på forsiden og i månedens bobler",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "personal",
+    "forside"
+  ],
+  "punkter": [
+    "Dagen i dag på forsiden viser klokkeslettet på en egen linje under statusen, i samme farge, så det ikke stikker ut av kortet.",
+    "Boblen som åpnes ved en samlet status i måneden, viser merknaden og klokkeslettet på hver sin linje under navnet, uten at teksten overlapper."
+  ]
+}
