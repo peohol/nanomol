@@ -331,6 +331,8 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
     bryter,
     /** «Hva vil du redigere?» før resten av boblen, på en dag i en periode (#945); `null` når valget er gjort. */
     sporsmal,
+    /** Hentes serien dagen hører til? Boblen vet da ennå ikke om spørsmålet kommer. */
+    henter,
     /** Innholdet i «Periode», som erstatter statusvalgene og dagens klokkeslett og merknad; `null` i «Denne dagen». */
     innhold,
     /** Er dagen en del av en periode (ikke et unntak)? «Gjenta» står da ikke. */

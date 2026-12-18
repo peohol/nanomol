@@ -17,6 +17,8 @@
  * - PF5 mobil: spørsmålet i arket nedenfra.
  * - PF6 PC: «Bare denne dagen» og «Flytt» i en periode flytter bare dagen, uten
  *   valget av omfang (kontrollen av #946).
+ * - PF7 PC: spørsmålet får plass under dagen, hele menyen ikke; etter svaret
+ *   står menyen over dagen, der det er best plass, uten å dekke den (#1039).
  *
  * Seriene, registreringene og kladden i Sandkasse fra 70 dager før i dag
  * fjernes før og etter.
@@ -191,6 +193,39 @@ try {
     await innen(10_000, 'bare dagen flyttet', async () => dagene(NAVN.henrik, dag(7), dag(11)) === 'ferie,,ferie,,ferie')
     krev((await admin.getByRole('dialog', { name: /Flytte gjentakende/ }).count()) === 0, 'valget av omfang kom for en dag i en periode')
     await bilde(admin, 'pf6-dag-i-periode-flyttet')
+  })
+
+  await qa.punkt('PF7 PC: hele menyen plasseres etter plassen den selv trenger, ikke etter spørsmålet', async () => {
+    await tilVisning(admin, 'u', dag(0))
+    if (!perioder(NAVN.ida).includes(`${dag(0)}..${dag(2)}|ferie`)) {
+      await nyPeriode(admin, NAVN.ida, dag(0), dag(2), 'Ferie')
+      await innen(10_000, 'Ferie for Ida', async () => perioder(NAVN.ida).includes(`${dag(0)}..${dag(2)}|ferie`))
+      await lukkBoble(admin)
+    }
+    await apneBoble(admin, NAVN.ida, dag(1), false)
+    await innen(10_000, 'spørsmålet', () => sporsmal(admin).isVisible())
+    const rute = celle(admin, NAVN.ida, dag(1)).first()
+    const forSporsmal = (await boble(admin).boundingBox())!
+    const anker = (await rute.boundingBox())!
+    // Vinduet akkurat høyt nok til spørsmålet under dagen (10 px avstand, 12 px marg og litt til), ikke til hele menyen.
+    const vindu = admin.viewportSize()!
+    await admin.setViewportSize({ width: vindu.width, height: Math.ceil(anker.y + anker.height + forSporsmal.height + 40) })
+    await vent(300)
+    krev((await boble(admin).getAttribute('data-side')) === 'under', 'spørsmålet står ikke under dagen')
+    const a = (await rute.boundingBox())!
+    krev(a.y > 300, `dagen står for høyt til prøven (${a.y})`)
+    await bilde(admin, 'pf7-sporsmal-under')
+    await sporsmal(admin).getByRole('button', { name: 'Hele perioden' }).click()
+    await innen(5_000, 'perioden', () => iPerioden(admin))
+    await vent(200)
+    const side = await boble(admin).getAttribute('data-side')
+    const b = (await boble(admin).boundingBox())!
+    const r = (await rute.boundingBox())!
+    await bilde(admin, 'pf7-meny-over')
+    krev(side === 'over', `hele menyen står ${side} dagen`)
+    krev(b.y + b.height <= r.y, 'menyen dekker dagen')
+    await lukkBoble(admin)
+    await admin.setViewportSize(vindu)
   })
 
   await qa.punkt('PF5 mobil: spørsmålet i arket', async () => {

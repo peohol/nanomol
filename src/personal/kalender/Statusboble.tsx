@@ -12,7 +12,8 @@
  * endres og slettes her som andre statuser, med valget av omfang først
  * (`Statusgjentakelse` og `Serieredigering`, #701, #752). I «Periode» på en dag
  * i en periode gjelder verktøylinjen hele perioden (`usePeriodeboble`, #923); der spør boblen først «Hva vil du
- * redigere?» (hele perioden eller bare dagen, #945). På smale flater er boblen et ark nedenfra
+ * redigere?» (hele perioden eller bare dagen, #945), og menyen etter svaret plasseres over eller under
+ * dagen etter plassen den selv trenger (`useBobletrinn`). På smale flater er boblen et ark nedenfra
  * (`Boble`). Infoknappen øverst til høyre viser hvem som la inn statusen og
  * når (`Statusopphavsknapp`, #955), og ved siden av den åpner
  * vaktplanansvarlige og lokale administratorer historikken for registreringen,
@@ -28,7 +29,7 @@ import { useAktivitetsstatuser, type Aktivitetsstatuser } from '../aktiviteter/a
 import { usePeriodeboble } from '../gjentakelse/Fravaersperiode'
 import { Statusgjentakelse } from '../gjentakelse/Statusgjentakelse'
 import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
-import { Avatar, Boble, KIkon, KIkonknapp, Knapp, StatusIkon, type Kikonnavn } from './deler'
+import { Avatar, Boble, KIkon, KIkonknapp, Knapp, StatusIkon, useBobletrinn, type Kikonnavn } from './deler'
 import type { Forlopsoppslag } from './forlop'
 import { useFlytting } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
@@ -95,6 +96,7 @@ function AapneDag({ onAapneDag }: { onAapneDag?: () => void }) {
 // --- Valget av medarbeider -----------------------------------------------------------------------
 
 function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg: (id: string) => void }) {
+  useBobletrinn('medarbeider')
   const { state, today, aktivPaa } = useKalender()
   const rett = useRett()
   // Statusene slik de het dagen, som i cellen (`statusdef`).
@@ -161,6 +163,8 @@ function Redigering({
   // gjelder hele perioden (#923): lås og vaktfritak gjelder én dag og står bare i «Denne dagen».
   const iPeriodemodus = !!periode.innhold
   const pv = periode.verktoy
+  // Hele menyen plasseres etter plassen den selv trenger, ikke etter spørsmålet eller ventingen før den.
+  useBobletrinn(periode.sporsmal || periode.henter ? 'for' : 'meny')
   const flytting = useFlytting()
   const gjentakelser = useHarGjentakelser()
   const kilde = useAktivitetsstatuser().kilde

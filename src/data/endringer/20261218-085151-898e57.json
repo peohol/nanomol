@@ -1,0 +1,16 @@
+{
+  "id": "20261218-085151-898e57",
+  "semver": "patch",
+  "opprettet": "2026-12-18T08:51:51Z",
+  "sammendrag": "Kalenderen: hele statusmenyen står der den får best plass",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Når du svarer på «Hva vil du redigere?» på en dag i en periode, eller velger medarbeider fra plussknappen, plasseres statusmenyen over eller under dagen etter hvor det er best plass til hele menyen. Før arvet den plasseringen fra det lavere spørsmålet og kunne havne under dagen med for lite plass."
+  ]
+}
