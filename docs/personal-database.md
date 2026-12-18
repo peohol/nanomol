@@ -912,11 +912,15 @@ erstatter**; de andre registreringene den dagen står urørt ved siden av den.
   med, forsvinner derfor aldri. Uten `erstatter` i `kladd_inn` bygger cellen
   på registreringene den nye statusen ikke kan kombineres med (eller dagens
   hovedstatus når den ikke har noen status).
-- **Publiseringen** fjerner bare registreringene kladdcellen erstatter, og
-  skriver den nye statusen som en ny registrering
-  (`personal.skriv_kalender_rader`); `publiseringsceller.foer` er det den
-  fjernet (en liste når de er flere). **Tilbaketrekkingen** fjerner det
-  publiseringen skrev og gjenoppretter det den fjernet; den er endret siden
+- **Publiseringen** fjerner bare registreringene kladdcellen erstatter
+  (`personal.skriv_kalender_rader`). Den nye statusen overtar en av dem,
+  helst en med samme status, ellers den første i visningsrekkefølgen: ett
+  statusbytte, som da cellen bare hadde én status (serieunntaket «endret»,
+  én rad i endringsloggen). Erstatter den ingenting, er den en ny
+  registrering. `publiseringsceller.foer` er det den fjernet (en liste når
+  de er flere). **Tilbaketrekkingen** gir registreringen publiseringen skrev,
+  innholdet til en av dem den fjernet etter samme regel, og legger resten
+  inn igjen; fjernet publiseringen ingenting, går den ut. Den er endret siden
   når registreringen publiseringen skrev, er endret, eller noe som er lagt
   til den dagen ikke kan stå sammen med det som gjenopprettes.
 - Svaret på vaktvalget avgjør bare hva den automatiske fordelingen kan gjøre;

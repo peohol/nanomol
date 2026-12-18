@@ -196,6 +196,40 @@ describe('kladden med flere statuser samme dag', () => {
     expect(await kladdcelle('Noor Aasen', d2)).toBeUndefined()
   })
 
+  it('en ny status overtar den erstattede registreringen: ett statusbytte i loggen, og tilbaketrekkingen bytter tilbake (kontrollen av #1031)', async () => {
+    const d = dag[5]!
+    await legg('Henrik Dahl', d, { status: S_ID.homeOffice, merknad: 'Skriver' }, { status: S_ID.meetingDuty })
+    expect(await kladdSvar(await kl('Henrik Dahl', d, V1, (o) => o.status === S_ID.homeOffice))).toBe('lagret')
+    const logg = async () =>
+      (
+        await p.db.query<{ foer: string | null; etter: string | null }>(
+          `select foer ->> 'status' as foer, etter ->> 'status' as etter from personal.endringer where medarbeider_id = $1 and dato = $2 order by id`,
+          [id('Henrik Dahl'), d],
+        )
+      ).rows
+    const for_ = (await logg()).length
+    const etter = await publiser()
+    expect(await statuser('Henrik Dahl', d)).toEqual([V1, S_ID.meetingDuty].sort())
+    expect((await logg()).slice(for_)).toEqual([{ foer: S_ID.homeOffice, etter: V1 }])
+
+    const tilbake = (await logg()).length
+    await p.kall<Kladdjson>('adminB', TREKK, [p.S, etter.sistePublisering!.id])
+    expect(await statuser('Henrik Dahl', d)).toEqual([S_ID.homeOffice, S_ID.meetingDuty].sort())
+    expect((await logg()).slice(tilbake)).toEqual([{ foer: V1, etter: S_ID.homeOffice }])
+    expect((await dagen('Henrik Dahl', d)).find((o) => o.status === S_ID.homeOffice)?.merknad).toBe('Skriver')
+  })
+
+  it('en kladdcelle som bare fjernet en status, kommer tilbake i kladden etter tilbaketrekkingen (kontrollen av #1031)', async () => {
+    const d = dag[5]!
+    await legg('Ida Strand', d, { status: S_ID.homeOffice }, { status: S_ID.research })
+    expect(await kladdSvar(await kl('Ida Strand', d, null, (o) => o.status === S_ID.research))).toBe('lagret')
+    const etter = await publiser()
+    expect(await statuser('Ida Strand', d)).toEqual([S_ID.homeOffice])
+    const tilbake = await p.kall<Kladdjson>('adminB', TREKK, [p.S, etter.sistePublisering!.id])
+    expect(await statuser('Ida Strand', d)).toEqual([S_ID.homeOffice, S_ID.research].sort())
+    expect(tilbake.kladd!.celler.map((x) => [x.medarbeider, x.ny, x.erstatter?.status])).toEqual([[id('Ida Strand'), null, S_ID.research]])
+  })
+
   it('en tom dag og en dag med én status bruker celleformen som før', async () => {
     const d = dag[5]!
     await legg('Maja Holte', d, { status: S_ID.homeOffice })

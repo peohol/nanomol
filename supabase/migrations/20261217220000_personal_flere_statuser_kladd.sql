@@ -431,18 +431,24 @@ begin
       publisert := concat_ws(' ', publisert, format('%s %s er i publisert plan, som kladden ikke har lov til å endre.', personal.medarbeidernavn(m), kc.dato));
       continue;
     end if;
+    -- Den nye statusen overtar en erstattet registrering, som når cellen ble byttet før #1028: helst en med samme
+    -- status, ellers den første. Da blir det ett statusbytte (med serieunntaket «endret» og én rad i loggen), ikke
+    -- en sletting og en ny registrering.
     beholdt := null;
+    if kc.status_id is not null then
+      select x.* into beholdt from personal.oppforinger x
+      join jsonb_array_elements(personal.erstattede(kc.erstatter)) y on x.id = (y ->> 'id')::uuid
+      where x.medarbeider_id = kc.medarbeider_id and x.dato = kc.dato
+      order by x.status_id = kc.status_id desc, personal.visningsrang(personal.regler_for(x.fagmiljo_id, x.dato), x.status_id), x.id
+      limit 1;
+    end if;
     for rad in
       select x.* from personal.oppforinger x
       join jsonb_array_elements(personal.erstattede(kc.erstatter)) y on x.id = (y ->> 'id')::uuid
-      where x.medarbeider_id = kc.medarbeider_id and x.dato = kc.dato
+      where x.medarbeider_id = kc.medarbeider_id and x.dato = kc.dato and x.id is distinct from beholdt.id
       order by personal.visningsrang(personal.regler_for(x.fagmiljo_id, x.dato), x.status_id), x.id
     loop
-      if beholdt.id is null and rad.status_id = kc.status_id then
-        beholdt := rad;
-      else
-        endringer := endringer || jsonb_build_object('medarbeider', rad.medarbeider_id, 'dato', rad.dato, 'oppforing', rad.id, 'revisjon', rad.revisjon, 'status', null);
-      end if;
+      endringer := endringer || jsonb_build_object('medarbeider', rad.medarbeider_id, 'dato', rad.dato, 'oppforing', rad.id, 'revisjon', rad.revisjon, 'status', null);
     end loop;
     if kc.status_id is not null then
       endringer := endringer || (jsonb_strip_nulls(jsonb_build_object(
@@ -522,6 +528,7 @@ declare
   cel personal.publiseringsceller;
   f jsonb;
   beholdt boolean;
+  samme boolean;
   ider uuid[];
   k uuid;
   r constant text := personal.krev_skrivetilgang(personal_trekk_tilbake.fagmiljo, 'editCalendar');
@@ -578,12 +585,14 @@ begin
   update personal.vaktplaner v set publisert_til = ny_grense
   where v.fagmiljo_id = pub.fagmiljo_id and v.publisert_til is distinct from ny_grense;
 
-  -- Registreringsformen (#1028): den publiserte registreringen går ut, eller får tilbake innholdet den hadde
-  -- når statusen er den samme (som før), og resten av det publiseringen fjernet, legges inn igjen.
+  -- Registreringsformen (#1028): den publiserte registreringen får tilbake innholdet til en av dem publiseringen
+  -- fjernet, helst en med samme status, ellers den første (et statusbytte, som før), og resten legges inn igjen.
+  -- Fjernet publiseringen ingenting, går den ut.
   for cel in select * from personal.publiseringsceller x where x.publisering_id = pub.id and x.dato >= i_dag order by x.dato, x.medarbeider_id loop
     beholdt := false;
+    samme := exists (select 1 from jsonb_array_elements(personal.erstattede(cel.foer)) y where y ->> 'status' = cel.etter ->> 'status');
     for f in select y from jsonb_array_elements(personal.erstattede(cel.foer)) y loop
-      if not beholdt and cel.etter_id is not null and f ->> 'status' = cel.etter ->> 'status' then
+      if not beholdt and cel.etter_id is not null and (f ->> 'status' = cel.etter ->> 'status' or not samme) then
         beholdt := true;
         endringer := endringer || (f || jsonb_build_object('medarbeider', cel.medarbeider_id, 'dato', cel.dato, 'oppforing', cel.etter_id,
           'revisjon', cel.etter_revisjon, 'laast', coalesce((f ->> 'laast')::boolean, false), 'fritak', coalesce((f ->> 'fritak')::boolean, false)));
@@ -627,7 +636,7 @@ begin
       select pc.* from personal.publiseringsceller pc
       where pc.publisering_id = pub.id and pc.dato >= i_dag
         and not (pc.foer is null and pc.etter is null)
-        and not (jsonb_array_length(personal.erstattede(pc.foer)) = 1 and (personal.erstattede(pc.foer) -> 0) - 'fritak' = pc.etter - 'fritak')
+        and not (jsonb_array_length(personal.erstattede(pc.foer)) = 1 and (personal.erstattede(pc.foer) -> 0) - 'fritak' is not distinct from pc.etter - 'fritak')
     )
     insert into personal.kladder (fagmiljo_id, fra, til, tillat_publisert, opprettet_av, endret_av)
     select pub.fagmiljo_id, min(c.dato), max(c.dato), coalesce(bool_or(c.dato <= ny_grense), false), (select auth.uid()), (select auth.uid())
@@ -645,7 +654,7 @@ begin
       from personal.publiseringsceller pc
       where pc.publisering_id = pub.id and pc.dato >= i_dag
         and not (pc.foer is null and pc.etter is null)
-        and not (jsonb_array_length(personal.erstattede(pc.foer)) = 1 and (personal.erstattede(pc.foer) -> 0) - 'fritak' = pc.etter - 'fritak');
+        and not (jsonb_array_length(personal.erstattede(pc.foer)) = 1 and (personal.erstattede(pc.foer) -> 0) - 'fritak' is not distinct from pc.etter - 'fritak');
     end if;
   end if;
 
