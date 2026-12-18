@@ -43,11 +43,11 @@ function Knapp({ entry }: { entry: CalendarEntry }) {
     if (nokkel === null || (siste.current === nokkel && gjeldende?.slag !== 'feil')) return
     siste.current = nokkel
     settHenting({ for: nokkel, h: { slag: 'henter' } })
-    hentStatusopphav(fagmiljo, entry.personId, entry.date).then(
+    hentStatusopphav(fagmiljo, entry.personId, entry.date, entry.id).then(
       (opphav) => siste.current === nokkel && settHenting({ for: nokkel, h: { slag: 'klar', opphav } }),
       () => siste.current === nokkel && settHenting({ for: nokkel, h: { slag: 'feil' } }),
     )
-  }, [nokkel, fagmiljo, entry.personId, entry.date, gjeldende?.slag])
+  }, [nokkel, fagmiljo, entry.personId, entry.date, entry.id, gjeldende?.slag])
 
   // Får statusen en ny revisjon etter at opplysningene ble åpnet (også mens boblen står), hentes de på nytt.
   useEffect(() => {

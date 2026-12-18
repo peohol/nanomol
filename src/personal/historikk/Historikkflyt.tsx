@@ -26,8 +26,8 @@ import { Registreringshistorikk } from './Registreringshistorikk'
 export interface Historikkflyt {
   /** Den innloggede kan se historikken og gjenopprette: lokal administrator eller vaktplanansvarlig. */
   tilgang: boolean
-  /** Historikken for registreringen medarbeideren har, eller ikke har, på datoen. */
-  apne: (medarbeider: string, dato: IsoDate) => void
+  /** Historikken for registreringen medarbeideren har (`oppforing`, når dagen har flere), eller ikke har, på datoen. */
+  apne: (medarbeider: string, dato: IsoDate, oppforing?: string) => void
   /** Den samlede endringshistorikken for fagmiljøet. */
   apneOversikt: () => void
 }
@@ -35,7 +35,7 @@ export interface Historikkflyt {
 /** Det som står åpent, tatt vare på over en oppdatering av appen. */
 interface Apent {
   oversikt?: boolean
-  registrering?: { medarbeider: string; dato: IsoDate }
+  registrering?: { medarbeider: string; dato: IsoDate; oppforing?: string }
 }
 
 const INGEN: Historikkflyt = { tilgang: false, apne: () => {}, apneOversikt: () => {} }
@@ -50,7 +50,10 @@ export function HistorikkProvider({ grunnlag, children }: { grunnlag: Personalgr
   const { fagmiljo } = useKalender()
   const { planlegger } = useRett()
   const [apent, settApent] = useBevart<Apent>(`historikk/${fagmiljo}`, LUKKET)
-  const apne = useCallback((medarbeider: string, dato: IsoDate) => settApent((a) => ({ ...a, registrering: { medarbeider, dato } })), [settApent])
+  const apne = useCallback(
+    (medarbeider: string, dato: IsoDate, oppforing?: string) => settApent((a) => ({ ...a, registrering: { medarbeider, dato, ...(oppforing ? { oppforing } : {}) } })),
+    [settApent],
+  )
   const apneOversikt = useCallback(() => settApent({ oversikt: true }), [settApent])
   const verdi = useMemo<Historikkflyt>(() => (planlegger ? { tilgang: true, apne, apneOversikt } : INGEN), [planlegger, apne, apneOversikt])
   const lukkRegistreringen = useCallback(() => settApent(({ registrering: _r, ...resten }) => resten), [settApent])
@@ -61,9 +64,10 @@ export function HistorikkProvider({ grunnlag, children }: { grunnlag: Personalgr
       {planlegger && apent.oversikt ? <Endringsoversikt grunnlag={grunnlag} onLukk={() => settApent(LUKKET)} onApne={apne} /> : null}
       {planlegger && r ? (
         <Registreringshistorikk
-          key={`${r.medarbeider}|${r.dato}`}
+          key={`${r.medarbeider}|${r.dato}|${r.oppforing ?? ''}`}
           medarbeider={r.medarbeider}
           dato={r.dato}
+          oppforing={r.oppforing}
           tilbake={apent.oversikt ? lukkRegistreringen : undefined}
           onLukk={lukkRegistreringen}
           onGjenopprettet={() => settApent(LUKKET)}
@@ -92,7 +96,7 @@ export function Historikkknapp({ personId, dato, entry, onLukk }: { personId: st
       onClick={() => {
         // Boblen lukkes: historikken står i et eget vindu, og kalenderen viser resultatet etter en gjenoppretting.
         onLukk()
-        h.apne(personId, dato)
+        h.apne(personId, dato, entry?.id)
       }}
     />
   )

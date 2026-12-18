@@ -21,6 +21,8 @@ import {
   oversikt,
   oversiktsstatuser,
   samletHistorikk,
+  sporFor,
+  sporene,
   type Celletilstand,
   type Historikkdata,
   type Loggrad,
@@ -369,5 +371,62 @@ describe('flere sider av ett søk som én historikk (#957 §4)', () => {
       [M, 1, 1],
     ])
     expect(samletHistorikk([])).toEqual({ rader: [], aktorer: [], ...felles })
+  })
+})
+
+describe('sporene med flere registreringer samme dag (#1028)', () => {
+  const data = (rader: Loggrad[], celler: Registreringsdata['celler']): Registreringsdata => ({
+    medarbeider: M,
+    fra: '2026-12-01',
+    til: '2027-02-28',
+    rader,
+    aktorer: [],
+    serier: [],
+    publiseringer: [],
+    gjenopprettinger: [],
+    celler,
+  })
+  const ingen = () => false
+  const hjemmeOgMote = (a: string, b: string) => [a, b].sort().join() === ['hjemmekontor', 'mote'].sort().join() || (a === 'mote' && b === 'mote')
+
+  it('har ett spor per dag uten kombinasjoner, også med eldre rader uten ID, og lar dataene stå', () => {
+    const rader = [
+      rad('09:00:00', undefined, s('hjemmekontor')),
+      rad('09:10:00', s('hjemmekontor'), undefined, { oppforing: 'a' }),
+      rad('09:10:00', undefined, s('ferie'), { oppforing: 'b' }),
+      rad('09:20:00', s('ferie'), s('ferie', 'Hytta'), { oppforing: 'b' }),
+    ]
+    const d = data(rader, [{ dato: DAG, id: 'b', ...s('ferie', 'Hytta') }])
+    expect(sporene(d, ingen).get(DAG)).toHaveLength(1)
+    expect(sporFor(d, { dato: DAG, oppforing: 'b' }, ingen)).toBe(d)
+  })
+
+  it('følger hver registrering for seg, også en ny ID ved en annen status, og legger en erstatning inn i sporet den tok over', () => {
+    const rader = [
+      rad('09:00:00', undefined, s('hjemmekontor'), { oppforing: 'h' }),
+      rad('09:05:00', undefined, s('mote', 'Rom 1'), { oppforing: 'm' }),
+      // Hjemmekontor blir Forskning: registreringen får en ny ID.
+      rad('09:10:00', s('hjemmekontor'), s('forskning'), { oppforing: 'f' }),
+      rad('09:15:00', s('mote', 'Rom 1'), s('mote', 'Rom 2'), { oppforing: 'm' }),
+      // Ferie erstatter begge i én handling.
+      rad('09:20:00', s('forskning'), undefined, { oppforing: 'f' }),
+      rad('09:20:00', s('mote', 'Rom 2'), undefined, { oppforing: 'm' }),
+      rad('09:20:00', undefined, s('ferie'), { oppforing: 'v' }),
+    ]
+    const d = data(rader, [{ dato: DAG, id: 'v', ...s('ferie') }])
+    const spor = sporene(d, hjemmeOgMote).get(DAG)!
+    expect(spor.map((x) => [...x.statuser].sort())).toEqual([['ferie', 'forskning', 'hjemmekontor'], ['mote']])
+    const ferie = sporFor(d, { dato: DAG, oppforing: 'v' }, hjemmeOgMote)
+    expect(ferie.flereSpor).toBe(true)
+    expect(ferie.rader.map((r) => r.oppforing)).toEqual(['h', 'f', 'f', 'v'])
+    const h = lesHistorikk(ferie, { fridag: () => false })
+    expect(h.versjoner(DAG).map((v) => v.registrering?.status ?? 'ingen')).toEqual(['ferie', 'forskning', 'hjemmekontor', 'ingen'])
+  })
+
+  it('viser i oversikten hver registrering for seg når en handling ga dagen flere', () => {
+    const rader = [rad('10:00:00', undefined, s('hjemmekontor'), { oppforing: 'h' }), rad('10:00:00', undefined, s('mote'), { oppforing: 'm' })]
+    const o = oversikt(data(rader, []))
+    expect(o).toHaveLength(1)
+    expect(o[0]!.dager.map((d) => d.etter?.status).sort()).toEqual(['hjemmekontor', 'mote'])
   })
 })

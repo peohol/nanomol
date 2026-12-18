@@ -123,7 +123,8 @@ export interface EndringsoversiktProps {
   grunnlag: Personalgrunnlag
   onLukk: () => void
   /** Historikken for registreringen medarbeideren har på datoen. */
-  onApne: (medarbeider: string, dato: IsoDate) => void
+  /** Historikken for registreringen (`oppforing`) medarbeideren hadde på datoen (#1028). */
+  onApne: (medarbeider: string, dato: IsoDate, oppforing?: string) => void
 }
 
 export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktProps) {
@@ -417,7 +418,7 @@ export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktP
 }
 
 /** Én hendelse: hvem den gjelder, hva som ble endret på hvilke datoer, og hvem som gjorde det når. */
-function Hendelsesrad({ h, aktorer, g, onApne }: { h: Oversiktshendelse; aktorer: readonly Aktor[]; g: Historikkgrunnlag; onApne: (medarbeider: string, dato: IsoDate) => void }) {
+function Hendelsesrad({ h, aktorer, g, onApne }: { h: Oversiktshendelse; aktorer: readonly Aktor[]; g: Historikkgrunnlag; onApne: EndringsoversiktProps['onApne'] }) {
   const linjer = oversiktslinjer(h, g)
   const merke = hendelsesmerke(h)
   const navn = g.navn(h.medarbeider)
@@ -444,7 +445,7 @@ function Hendelsesrad({ h, aktorer, g, onApne }: { h: Oversiktshendelse; aktorer
             {linjer.length > MAKS_OVERSIKTSLINJER ? <li className="kalenderhistorikk__gjelder">og {linjer.length - MAKS_OVERSIKTSLINJER} til</li> : null}
           </ul>
         </div>
-        <Knapp variant="subtle" onClick={() => onApne(h.medarbeider, h.dager[0]!.dato)} aria-label={`Vis historikk for ${navn}, ${kortDatoliste([h.dager[0]!.dato], g.iDag)}`}>
+        <Knapp variant="subtle" onClick={() => onApne(h.medarbeider, h.dager[0]!.dato, h.dager[0]!.oppforing)} aria-label={`Vis historikk for ${navn}, ${kortDatoliste([h.dager[0]!.dato], g.iDag)}`}>
           Vis historikk
         </Knapp>
       </div>

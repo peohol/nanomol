@@ -1453,7 +1453,9 @@ før (K-KLA-8).
   forekomst i en gjentakende status eller gjentakelsen selv, slik brukeren ser
   den (§14 i personal-aktiviteter.md). En periode som er flyttet, forkortet
   eller slått sammen, følges dit den sto. Historikken for en forekomst viser
-  også endringene av gjentakelsen den hører til.
+  også endringene av gjentakelsen den hører til. Har en dag flere statuser
+  (#1028), er hver av dem en registrering for seg: historikken, opphavet og
+  gjenopprettingen gjelder den ene, og de andre samme dag står.
 - **Grupperingen** gjelder visningen, aldri lagringen. Endringer av den samme
   registreringen av den samme personen er én hendelse til det har gått to
   minutter uten nye endringer (`GRUPPERINGSTID_MS`). En annen person avslutter

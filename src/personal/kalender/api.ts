@@ -134,9 +134,12 @@ const lesOpphavsrad = (v: unknown): Opphavsrad | undefined => {
   return { kl, slag, ...(medarbeider ? { medarbeider } : {}), ...(navn ? { navn } : {}), ...(rolle ? { rolle } : {}) }
 }
 
-/** Opphavet til statusen medarbeideren har på dagen; bare for planleggerne og medarbeideren selv (`personal_statusopphav`). */
-export const hentStatusopphav = (fagmiljo: string, medarbeider: string, dato: IsoDate): Promise<Statusopphav> =>
-  kall('personal_statusopphav', { fagmiljo, medarbeider, dato }, (svar) => {
+/**
+ * Opphavet til en status medarbeideren har på dagen (registreringen `oppforing`, #1028); bare for planleggerne og
+ * medarbeideren selv (`personal_statusopphav`).
+ */
+export const hentStatusopphav = (fagmiljo: string, medarbeider: string, dato: IsoDate, oppforing: string): Promise<Statusopphav> =>
+  kall('personal_statusopphav', { fagmiljo, medarbeider, dato, oppforing }, (svar) => {
     const o = objekt(svar)
     const lagtInn = lesOpphavsrad(o.lagt_inn)
     const endret = lesOpphavsrad(o.endret)

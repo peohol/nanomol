@@ -62,6 +62,7 @@ function lesRad(v: unknown): Loggrad | null {
   const opphav = tekst(o.opphav)
   const foer = lesTilstand(o.foer)
   const etter = lesTilstand(o.etter)
+  const oppforing = tekst(o.oppforing)
   return {
     id,
     medarbeider,
@@ -71,6 +72,7 @@ function lesRad(v: unknown): Loggrad | null {
     ...(opphav && OPPHAV.has(opphav) ? { opphav: opphav as Opphav } : {}),
     ...(foer ? { foer } : {}),
     ...(etter ? { etter } : {}),
+    ...(oppforing ? { oppforing } : {}),
   }
 }
 
@@ -139,7 +141,8 @@ function lesCelle(v: unknown): Naacelle | null {
   if (!dato || !t) return null
   const serie = tekst(o.serie)
   const aktivitet = tekst(o.aktivitet)
-  return { dato, ...t, ...(serie ? { serie } : {}), ...(aktivitet ? { aktivitet } : {}) }
+  const id = tekst(o.id)
+  return { dato, ...t, ...(id ? { id } : {}), ...(serie ? { serie } : {}), ...(aktivitet ? { aktivitet } : {}) }
 }
 
 /** Svaret fra `personal_registreringshistorikk`. Kaster når det mangler det historikken bygger på. */

@@ -27,6 +27,8 @@ export interface Serieunntak {
   art: Serieunntaksart;
   /** Hvorfor datoen ble hoppet over eller utelatt, når det er kjent. */
   grunn?: string;
+  /** `endret`: registreringen som står for seg på datoen, løsrevet fra serien (`statusserieunntak.oppforing`). */
+  oppforing?: string;
 }
 
 /** Det hver forekomst får. */

@@ -13,7 +13,7 @@
  * bekreftet forhåndsvisningen.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { aktuelleOmfang, erEldste, hendelser, lesHistorikk, type Hendelse, type Registreringsdata, type Versjon } from '@delt/personal/historikk'
+import { aktuelleOmfang, erEldste, hendelser, lesHistorikk, sporFor, type Hendelse, type Registreringsdata, type Versjon } from '@delt/personal/historikk'
 import type { IsoDate } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
 import { Ventefelt } from '../../components/venting/Ventefelt'
@@ -30,6 +30,8 @@ import './historikk.css'
 export interface RegistreringshistorikkProps {
   medarbeider: string
   dato: IsoDate
+  /** Registreringen historikken gjelder, når dagen har flere (#1028); uten: den første. */
+  oppforing?: string | undefined
   /** Vinduet er åpnet fra den samlede oversikten: knappen øverst går tilbake dit. */
   tilbake?: (() => void) | undefined
   onLukk: () => void
@@ -44,7 +46,7 @@ interface Valgt {
 
 const nokkelAv = (v: Versjon): string | null => v.handling?.kl ?? null
 
-export function Registreringshistorikk({ medarbeider, dato, tilbake, onLukk, onGjenopprettet }: RegistreringshistorikkProps) {
+export function Registreringshistorikk({ medarbeider, dato, oppforing, tilbake, onLukk, onGjenopprettet }: RegistreringshistorikkProps) {
   const k = useKalender()
   const { fagmiljo, today } = k
   const g = useHistorikkgrunnlag()
@@ -73,10 +75,10 @@ export function Registreringshistorikk({ medarbeider, dato, tilbake, onLukk, onG
 
   const lest = useMemo(() => {
     if (!data) return null
-    const h = lesHistorikk(data, { fridag: g.fridag, flere: g.flere })
+    const h = lesHistorikk(sporFor(data, { dato, oppforing }, g.kombinerbar), { fridag: g.fridag, flere: (s) => g.kombinerbar(s, s, dato) })
     const versjoner = h.versjoner(dato)
     return { h, versjoner, hendelser: hendelser(versjoner) }
-  }, [data, g.fridag, g.flere, dato])
+  }, [data, g.fridag, g.kombinerbar, dato, oppforing])
 
   const kanGjenopprettes = useCallback((v: Versjon) => !!lest && aktuelleOmfang(lest.h, lest.versjoner, lest.versjoner.indexOf(v), dato, today).length > 0, [lest, dato, today])
   const valgtK = valgt && lest ? lest.versjoner.findIndex((v, i) => i > 0 && nokkelAv(v) === valgt.kl) : -1
