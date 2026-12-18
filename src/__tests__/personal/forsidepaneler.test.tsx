@@ -387,7 +387,10 @@ async function tilUken(d: string) {
 describe('Ukens aktiviteter', () => {
   it('viser egne publiserte vakter og statuser i uka, aldri kladden eller andres, med lenke til dagen og til Min plan', async () => {
     await settPublisertTil(p, dag[3]!)
-    await operativt(['Alma Berg', dag[0]!, V1], ['Alma Berg', dag[1]!, S_ID.vacation], ['Maja Holte', dag[0]!, V2])
+    // Uka har alltid noe å vise, uansett ukedag: dag[0] er i denne uka mandag–torsdag, den forrige arbeidsdagen
+    // tirsdag–søndag (ellers står «Ingenting registrert denne uken» i stedet for dagene).
+    const forrige = arbeidsdagFra(addDays(iDag, -1), -1)
+    await operativt(['Alma Berg', dag[0]!, V1], ['Alma Berg', dag[1]!, S_ID.vacation], ['Maja Holte', dag[0]!, V2], ['Alma Berg', forrige, S_ID.vacation])
     // Etter den publiserte planen: bare et forslag.
     await iKladden(['Alma Berg', dag[4]!, V2])
     await ukepanel('vanligB')

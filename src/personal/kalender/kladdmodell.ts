@@ -7,7 +7,8 @@
  */
 import { sammeInnhold, type Kladd, type Kladdcelle, type Kladdforslag } from '@delt/personal/kladd'
 import type { Uttrykkelig } from '@delt/personal/forlop'
-import type { IsoDate, TimeRange } from '@delt/personal/types'
+import { cellIndex, cellKey } from '@delt/personal/rules'
+import type { CalendarEntry, IsoDate, PlannerState, TimeRange } from '@delt/personal/types'
 import { liste, lesOppforing, nokkelFor, objekt, tall, tekst } from './data'
 
 /** Adressen til serverendepunktet for det automatiske forslaget (`api/personal-fordeling.js`). */
@@ -41,15 +42,18 @@ function lesCelle(v: unknown): Kladdcelle | null {
   const revisjon = tall(o.revisjon)
   if (!personId || !date || revisjon === null) return null
   const ny = o.ny ? lesOppforing({ ...objekt(o.ny), revisjon }) : null
-  const erstatter = o.erstatter ? lesOppforing(o.erstatter) : null
-  if ((o.ny && !ny) || (o.erstatter && !erstatter)) return null
+  // Alle registreringene kladdcellen erstatter (#1028); fra før bare den ene (`erstatter`).
+  const kilde = Array.isArray(o.erstatter_alle) ? o.erstatter_alle : o.erstatter ? [o.erstatter] : []
+  const erstatter = kilde.map(lesOppforing)
+  if ((o.ny && !ny) || erstatter.some((x) => !x)) return null
+  const lest = erstatter.flatMap((x) => (x ? [x] : []))
   return {
     personId,
     date,
     ny: ny?.entry ?? null,
-    erstatter: erstatter?.entry ?? null,
+    erstatter: lest.map((x) => x.entry),
     revisjon,
-    erstatterRevisjon: erstatter?.versjon.revisjon ?? null,
+    erstatterRevisjoner: Object.fromEntries(lest.map((x) => [x.entry.id, x.versjon.revisjon])),
     konflikt: o.konflikt === true,
   }
 }
@@ -109,21 +113,67 @@ export function lesKladdsvar(v: unknown): Kladdsvar {
   return { publisertTil: tekst(o.publisertTil), kladd: lesKladd(o.kladd), sistePublisering: lesSistePublisering(o.sistePublisering), uttrykkelige }
 }
 
-/** Én endring slik `personal_endre_kladd` tar imot den (`personal.kladdform`). */
+/** Det en ny kladdcelle har felles i begge formene. */
+interface Kladdinnhold {
+  medarbeider: string
+  dato: IsoDate
+  /** Kladdcellens revisjon, `null` for en ny celle. */
+  revisjon: number | null
+  status: string | null
+  tid: TimeRange | null
+  merknad: string | null
+  laast?: boolean
+}
+
+/**
+ * Én endring slik `personal_endre_kladd` tar imot den (`personal.kladdform`).
+ * Celleformen (`erstatter_revisjon`) erstatter hele den operative dagen, som
+ * har høyst én registrering; registreringsformen (`erstatter`, #1028) nevner
+ * registreringene som går ut, og de andre den dagen står.
+ */
 export type Kladdendring =
   | { medarbeider: string; dato: IsoDate; revisjon: number; fjern: true }
-  | {
-      medarbeider: string
-      dato: IsoDate
-      /** Kladdcellens revisjon, `null` for en ny celle. */
-      revisjon: number | null
-      /** Den ordinære revisjonen til den operative cellen kladden erstatter, `null` for en tom celle. */
-      erstatter_revisjon: number | null
-      status: string | null
-      tid: TimeRange | null
-      merknad: string | null
-      laast?: boolean
+  /** Den ordinære revisjonen til den operative cellen kladden erstatter, `null` for en tom celle. */
+  | (Kladdinnhold & { erstatter_revisjon: number | null })
+  | (Kladdinnhold & { erstatter: { oppforing: string; revisjon: number }[] })
+
+/** Det en ny kladdcelle bygger på i den operative planen: revisjonene til det den erstatter, og hvor mange andre registreringer dagen har. */
+export interface Erstattet {
+  revisjoner: Readonly<Record<string, number>>
+  andre: number
+}
+
+/**
+ * Det kladdcellene bygger på i den operative planen `op`: revisjonene til
+ * registreringene de erstatter, kladdcellens egne når den har dem, ellers
+ * fra `revisjon` (kastes med `vent` når en ikke er kjent).
+ */
+export function erstatning(op: PlannerState, revisjon: (e: CalendarEntry) => number | undefined, vent: () => Error): (c: Kladdcelle) => Erstattet {
+  const idx = cellIndex(op.entries)
+  return (c) => {
+    const celle = idx.get(cellKey(c.personId, c.date)) ?? []
+    const ider = new Set(c.erstatter.map((e) => e.id))
+    // Én registrering mot én er hele dagen, som i celleformen, også når registreringen har fått ny ID
+    // (en egen angre og gjør om i kalenderen, `medErstatter`).
+    const andre = c.erstatter.length === 1 && celle.length === 1 ? 0 : celle.filter((e) => !ider.has(e.id)).length
+    if (c.erstatterRevisjoner) return { revisjoner: c.erstatterRevisjoner, andre }
+    const naa = new Map(celle.map((e) => [e.id, e]))
+    const revisjoner: Record<string, number> = {}
+    for (const e of c.erstatter) {
+      const x = naa.get(e.id)
+      const r = x && revisjon(x)
+      if (r === undefined) throw vent()
+      revisjoner[e.id] = r
     }
+    return { revisjoner, andre }
+  }
+}
+
+/** Det kladdcellen bygger på slik den selv har det (uten den operative planen), for angre og gjør om. */
+export const egenErstatning = (c: Kladdcelle): Erstattet => ({ revisjoner: c.erstatterRevisjoner ?? {}, andre: 0 })
+
+const sammeRevisjoner = (a: Readonly<Record<string, number>> | undefined, b: Readonly<Record<string, number>>) =>
+  !!a && Object.keys(a).length === Object.keys(b).length && Object.entries(b).every(([id, r]) => a[id] === r)
 
 // --- Endringene ----------------------------------------------------------------------------
 
@@ -141,14 +191,14 @@ export function endredeCeller(for_: Kladd | null, etter: Kladd | null): Map<stri
 
 /**
  * Endringene som gjør cellene i `naa` til `maal`, med revisjonene i `naa`
- * (A-NY-12). En celle som alt er slik, sendes ikke. `erstatter` gir den
- * ordinære revisjonen den nye kladdcellen bygger på: kladdcellens egen når
- * den har en, ellers den operative cellens (kastes når den ikke er kjent).
+ * (A-NY-12). En celle som alt er slik, sendes ikke. `erstatter` gir det den
+ * nye kladdcellen bygger på (`erstatning`): revisjonene til registreringene
+ * den erstatter, og om dagen har andre.
  */
 export function kladdendringer(
   naa: Kladd | null,
   maal: ReadonlyMap<string, Kladdcelle | undefined>,
-  erstatter: (c: Kladdcelle) => number | null,
+  erstatter: (c: Kladdcelle) => Erstattet,
 ): Kladdendring[] {
   const celler = kladdceller(naa)
   const ut: Kladdendring[] = []
@@ -158,19 +208,25 @@ export function kladdendringer(
       if (x?.revisjon !== undefined) ut.push({ medarbeider: x.personId, dato: x.date, revisjon: x.revisjon, fjern: true })
       continue
     }
-    const r = erstatter(c)
-    if (x && sammeInnhold(x.ny, c.ny) && (x.erstatterRevisjon ?? null) === r) continue
-    ut.push({
+    const { revisjoner, andre } = erstatter(c)
+    if (x && sammeInnhold(x.ny, c.ny) && sammeRevisjoner(x.erstatterRevisjoner, revisjoner)) continue
+    const innhold: Kladdinnhold = {
       medarbeider: c.personId,
       dato: c.date,
       revisjon: x?.revisjon ?? null,
-      erstatter_revisjon: r,
       status: c.ny?.statusId ?? null,
       tid: c.ny?.time ?? null,
       merknad: c.ny?.note ?? null,
       // Låsen sendes alltid, så en opplåsing når databasen (uten `laast` beholder samme status låsen).
       ...(c.ny ? { laast: !!c.ny.locked } : {}),
-    })
+    }
+    const ider = c.erstatter.map((e) => e.id)
+    // Celleformen når dagen har høyst én registrering og kladdcellen erstatter den, som før (#1028).
+    ut.push(
+      ider.length <= 1 && !andre
+        ? { ...innhold, erstatter_revisjon: ider.length ? revisjoner[ider[0]!]! : null }
+        : { ...innhold, erstatter: ider.map((id) => ({ oppforing: id, revisjon: revisjoner[id]! })) },
+    )
   }
   return ut
 }
@@ -185,7 +241,7 @@ export interface KladdcelleUt {
 }
 
 /** En kladdcelle som settes inn igjen når endringen angres; den bygger på cellen slik endringen etterlot den. */
-export type KladdcelleInn = Omit<Extract<Kladdendring, { erstatter_revisjon: number | null }>, 'erstatter_revisjon'>
+export type KladdcelleInn = Kladdinnhold
 
 /** Kladdcellene i formen databasen tar dem ut i (`personal_endre_kalender_med_kladd`). */
 export const kladdUt = (celler: readonly Kladdcelle[]): KladdcelleUt[] =>

@@ -15,13 +15,12 @@ import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { delerFraDager, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
-import { entryAt } from '@delt/personal/rules'
 import type { Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Kalenderfeil } from '../../personal/kalender/api'
 import type { Celleversjon } from '../../personal/kalender/data'
-import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
+import { erstatning, lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { lagreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
 import { angresteg, endrePerioder, periodekall, type Periodekall } from '../../personal/perioder/periodelagring'
 import type { Person } from '../hjelp/persongalleri'
@@ -81,7 +80,7 @@ async function se(person: Person, fra: string, til: string, rolle: Role) {
   return {
     state,
     plan: (op: Periodeoperasjon, valg?: Periodevalg) => planleggPeriode(g2, op, valg),
-    kall: (pl: Periodeplan) => periodekall(pl.endring, { versjon, erstatter: (c) => c.erstatterRevisjon ?? (entryAt(state, c.personId, c.date) ? versjon(entryAt(state, c.personId, c.date)!)!.revisjon : null) }),
+    kall: (pl: Periodeplan) => periodekall(pl.endring, { versjon, erstatter: erstatning(state, (e) => versjon(e)?.revisjon, () => new Error('Ikke hentet.')) }),
   }
 }
 

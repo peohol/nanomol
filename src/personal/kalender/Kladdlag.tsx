@@ -60,7 +60,7 @@ import {
 } from '@delt/personal/kladd'
 import type { AllocationRequest } from '@delt/personal/allocation'
 import { can } from '@delt/personal/permissions'
-import { cellKey, entryAt, entryIndex } from '@delt/personal/rules'
+import { cellIndex, cellKey } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState } from '@delt/personal/types'
 import { Kalenderfeil } from './api'
 import {
@@ -78,7 +78,7 @@ import {
   type Varsel,
 } from './Kalenderdata'
 import { avbrytKladd, endreKladd, hentKladd, lagForslag as lagForslagKall, publiserKladd, trekkTilbake as trekkTilbakeKall } from './kladd'
-import { endredeCeller, kladdceller, kladdendringer, type Kladdsvar, type SistePublisering, type UttrykkeligFor } from './kladdmodell'
+import { endredeCeller, erstatning, kladdceller, kladdendringer, type Erstattet, type Kladdsvar, type SistePublisering, type UttrykkeligFor } from './kladdmodell'
 import { dato, flertall } from './visning'
 import type { Forslagsvisning } from '../fordeling/forslag'
 
@@ -192,13 +192,13 @@ function operativtLag(state: PlannerState, planlegger = false): Kladdlag {
     hentefeil: null,
     provIgjen: () => {},
     usikkert: null,
-    visning: { state, anvendt: [], konflikter: [], utlopte: [] },
+    visning: { state, anvendt: [], fjernet: new Map(), konflikter: [], utlopte: [] },
     konflikter: [],
     celle: ingen,
     iKonflikt: ingen,
     erKladd: () => false,
     fjernet: ingenListe,
-    gjeldende: () => true,
+    gjeldende: (c) => c.erstatter,
     sistePublisering: null,
     uttrykkelige: [],
     plan: null,
@@ -223,10 +223,11 @@ const ruting = (op: PlannerState, k: Kladd | null) => `${op.publishedThrough ?? 
 /** Planen slik den vises, i det en bekreftelse gjelder: cellene før og etter, de udekkede plassene og det som blokkerer. */
 export function planavtrykk(plan: Publiseringsplan): string {
   const e = (x: CalendarEntry | null) => x && [x.statusId, x.note ?? '', x.time?.start ?? null, x.time?.end ?? null, !!x.locked]
+  const alle = (xs: readonly CalendarEntry[]) => xs.map(e)
   return JSON.stringify([
     plan.fra,
     plan.til,
-    plan.celler.map((c) => [c.personId, c.date, e(c.for), e(c.etter)]),
+    plan.celler.map((c) => [c.personId, c.date, alle(c.for), e(c.etter)]),
     plan.udekket.map((u) => [u.date, u.status.id, u.antall]),
     plan.konflikter.map((c) => cellKey(c.personId, c.date)),
     plan.ugyldige,
@@ -254,9 +255,11 @@ function bytt(m: Revisjoner, o: Overgang): Revisjoner {
 function medErstatter(m: Map<string, Kladdcelle | undefined>, o: Overgang): Map<string, Kladdcelle | undefined> {
   let ut: Map<string, Kladdcelle | undefined> | null = null
   for (const [k, c] of m) {
-    if (c?.erstatterRevisjon === undefined) continue
-    const n = byttRevisjon(k, c.erstatterRevisjon, o)
-    if (n !== undefined) (ut ??= new Map(m)).set(k, { ...c, erstatterRevisjon: n })
+    // Overgangene gjelder dager med høyst én registrering (`standensRevisjon`); en dag med flere hentes på nytt.
+    const ider = Object.keys(c?.erstatterRevisjoner ?? {})
+    if (!c || ider.length !== 1) continue
+    const n = byttRevisjon(k, c.erstatterRevisjoner![ider[0]!]!, o)
+    if (n !== undefined && n !== null) (ut ??= new Map(m)).set(k, { ...c, erstatterRevisjoner: { [ider[0]!]: n } })
   }
   return ut ?? m
 }
@@ -409,14 +412,7 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
 
   // --- Endringene i kladden -----------------------------------------------------------------
   /** Den ordinære revisjonen en ny kladdcelle bygger på. */
-  const erstatter = useCallback((c: Kladdcelle): number | null => {
-    if (c.erstatterRevisjon !== undefined) return c.erstatterRevisjon
-    const o = entryAt(ref.current.operativ, c.personId, c.date)
-    if (!o) return null
-    const r = ref.current.ekte.revisjon(o)
-    if (r === undefined) throw new DomainError(VENT)
-    return r
-  }, [])
+  const erstatter = useCallback((c: Kladdcelle): Erstattet => erstatning(ref.current.operativ, ref.current.ekte.revisjon, () => new DomainError(VENT))(c), [])
 
   /**
    * Gjør cellene i kladden til `maal` med ett kall, med revisjonene i
@@ -486,13 +482,15 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
         // De berørte cellene i begge lagene, og fordelingen, må være som brukeren så dem; andre celler kan være endret.
         const a = kladdceller(u.kladd)
         const b = kladdceller(k)
-        const oa = entryIndex(u.operativ.entries)
-        const ob = entryIndex(op.entries)
-        const rev = (x: CalendarEntry | undefined) => (x ? (e.revisjon(x) ?? x) : null)
+        const oa = cellIndex(u.operativ.entries)
+        const ob = cellIndex(op.entries)
+        // Hver registrering i cellen, med revisjonen når den er kjent og ellers selve registreringen.
+        const rev = (x: CalendarEntry) => e.revisjon(x) ?? x
+        const sammeDag = (p: readonly CalendarEntry[] = [], q: readonly CalendarEntry[] = []) => p.length === q.length && p.every((x, i) => rev(x) === rev(q[i]!))
         const endret =
           ruting(u.operativ, u.kladd) !== ruting(op, k) ||
           [...malMellom(fra.entries, next.entries).keys()].some(
-            (n) => (a.get(n)?.revisjon ?? null) !== (b.get(n)?.revisjon ?? null) || rev(oa.get(n)) !== rev(ob.get(n)),
+            (n) => (a.get(n)?.revisjon ?? null) !== (b.get(n)?.revisjon ?? null) || !sammeDag(oa.get(n), ob.get(n)),
           )
         if (endret) throw new DomainError(ENDRET)
       }
@@ -733,7 +731,7 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
     const konflikt = new Map(visning.konflikter.map((c) => [cellKey(c.personId, c.date), c]))
     const kladdIder = new Set(visning.anvendt.flatMap((c) => (c.ny ? [c.ny.id] : [])))
     const fjernet = new Map<IsoDate, Kladdcelle[]>()
-    for (const c of visning.anvendt) if (!c.ny && c.erstatter) fjernet.set(c.date, [...(fjernet.get(c.date) ?? []), c])
+    for (const c of visning.anvendt) if (!c.ny && c.erstatter.length) fjernet.set(c.date, [...(fjernet.get(c.date) ?? []), c])
     return {
       planlegger: true,
       operativ,

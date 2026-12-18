@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { STATUS_IDS as S } from '@delt/personal/catalog'
-import { entryAt } from '@delt/personal/rules'
+import { STATUS_IDS as S, withCombinations } from '@delt/personal/catalog'
+import { entriesAt, entryAt } from '@delt/personal/rules'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import {
   DELT,
@@ -111,7 +111,7 @@ describe('kladden: Lag forslag → juster → Publiser forslag, Avbryt og Trekk 
 
     it('publisering avviser en kladdcelle i publisert plan uten tillatelse', () => {
       const op = added({ ...makeState(), publishedThrough: TOR }, d('f1', MAN, S.duty1))
-      const kladd: Kladd = { fra: MAN, til: MAN, tillatPublisert: false, celler: [{ personId: 'f1', date: MAN, ny: null, erstatter: at(op, 'f1', MAN)! }] }
+      const kladd: Kladd = { fra: MAN, til: MAN, tillatPublisert: false, celler: [{ personId: 'f1', date: MAN, ny: null, erstatter: [at(op, 'f1', MAN)!] }] }
       expect(publiseringsplan(op, kladd, IDAG).ugyldige.join(' ')).toMatch(/publisert plan/)
       expect(() => publiser(op, kladd, IDAG, NAA)).toThrow(/publisert plan/)
       expect(publiserbar(publiseringsplan(op, { ...kladd, tillatPublisert: true }, IDAG))).toBe(true)
@@ -185,7 +185,7 @@ describe('kladden: Lag forslag → juster → Publiser forslag, Avbryt og Trekk 
   /** Publisert til torsdag med f1 Vakt 1 mandag; en publisering fjerner vakten (mandag udekket). */
   function fjernetVakt() {
     const op = added({ ...makeState(), publishedThrough: TOR }, d('f1', MAN, S.duty1))
-    const kladd: Kladd = { fra: MAN, til: TOR, tillatPublisert: true, celler: [{ personId: 'f1', date: MAN, ny: null, erstatter: at(op, 'f1', MAN)! }] }
+    const kladd: Kladd = { fra: MAN, til: TOR, tillatPublisert: true, celler: [{ personId: 'f1', date: MAN, ny: null, erstatter: [at(op, 'f1', MAN)!] }] }
     return publiser(op, kladd, IDAG, NAA)
   }
 
@@ -232,7 +232,7 @@ describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
     const e = at(op, 'f1', MAN)!
     const { r, gjeldende } = revisjoner()
     r.set(e.id, 3)
-    const kladd: Kladd = { fra: MAN, til: TOR, tillatPublisert: true, celler: [{ personId: 'f1', date: MAN, ny: null, erstatter: e, revisjon: 1, erstatterRevisjon: 3 }] }
+    const kladd: Kladd = { fra: MAN, til: TOR, tillatPublisert: true, celler: [{ personId: 'f1', date: MAN, ny: null, erstatter: [e], revisjon: 1, erstatterRevisjoner: { [e.id]: 3 } }] }
     return { op, e, r, gjeldende, kladd }
   }
 
@@ -247,7 +247,7 @@ describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
   it('en tom celle står så lenge den fortsatt er tom', () => {
     const op: PlannerState = { ...makeState(), publishedThrough: IDAG }
     const ny: CalendarEntry = { id: 'k1', personId: 'f1', date: MAN, statusId: S.duty1, ruleVersion: 1 }
-    const kladd: Kladd = { fra: MAN, til: MAN, tillatPublisert: false, celler: [{ personId: 'f1', date: MAN, ny, erstatter: null, revisjon: 1, erstatterRevisjon: null }] }
+    const kladd: Kladd = { fra: MAN, til: MAN, tillatPublisert: false, celler: [{ personId: 'f1', date: MAN, ny, erstatter: [], revisjon: 1, erstatterRevisjoner: {} }] }
     const { gjeldende } = revisjoner()
     expect(kladdTilstand(op, kladd, IDAG, gjeldende).anvendt).toHaveLength(1)
     const opptatt = added(op, d('f1', MAN, S.vacation))
@@ -259,7 +259,7 @@ describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
     const op = { ...op0, entries: op0.entries.map((x) => ({ ...x, exempt: true })) }
     const celle = (personId: string, statusId: string, note?: string) => {
       const erstatter = at(op, personId, MAN)!
-      return { personId, date: MAN, erstatter, ny: { id: `k-${personId}`, personId, date: MAN, statusId, ruleVersion: erstatter.ruleVersion, ...(note ? { note } : {}) } }
+      return { personId, date: MAN, erstatter: [erstatter], ny: { id: `k-${personId}`, personId, date: MAN, statusId, ruleVersion: erstatter.ruleVersion, ...(note ? { note } : {}) } }
     }
     const kladd: Kladd = { fra: MAN, til: MAN, tillatPublisert: true, celler: [celle('f1', S.away, 'Ny merknad'), celle('f2', S.vacation)] }
     const etter = publisertKladdTilstand(op, kladd, IDAG).state
@@ -281,7 +281,7 @@ describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
     const c = f.kladd!.celler[0]!
     expect(c.ny?.note).toBe('Ny merknad')
     expect(c.ny?.exempt).toBeUndefined()
-    expect(c.erstatter?.exempt).toBeUndefined()
+    expect(c.erstatter[0]?.exempt).toBeUndefined()
   })
 
   it('en kladdcelle i konflikt bygger på den operative cellen når den endres igjen', () => {
@@ -293,8 +293,8 @@ describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
     expect(visning.konflikter).toHaveLength(1)
     const f = fordelEndring(etter, kladd, visning.state, { ...visning.state, entries: [] }, IDAG, { gjeldende })
     const c = f.kladd!.celler[0]!
-    expect(c.erstatter?.note).toBe('Endret operativt')
-    expect(c.erstatterRevisjon).toBeUndefined()
+    expect(c.erstatter[0]?.note).toBe('Endret operativt')
+    expect(c.erstatterRevisjoner).toBeUndefined()
     expect(c.revisjon).toBe(1)
   })
 
@@ -313,7 +313,7 @@ describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
 
     const tom: PlannerState = { ...makeState(), publishedThrough: IDAG }
     const ny: CalendarEntry = { id: 'k1', personId: 'f1', date: MAN, statusId: S.away, ruleVersion: 1 }
-    const egen: Kladd = { fra: MAN, til: MAN, tillatPublisert: false, celler: [{ personId: 'f1', date: MAN, ny, erstatter: null, revisjon: 1, erstatterRevisjon: null }] }
+    const egen: Kladd = { fra: MAN, til: MAN, tillatPublisert: false, celler: [{ personId: 'f1', date: MAN, ny, erstatter: [], revisjon: 1, erstatterRevisjoner: {} }] }
     const v = kladdTilstand(tom, egen, IDAG, revisjoner().gjeldende)
     expect(() => fordelEndring(tom, egen, v.state, fritak(v.state, 'k1'), IDAG, { gjeldende: revisjoner().gjeldende })).toThrow(DELT.fritak)
   })
@@ -414,7 +414,7 @@ describe('en manuell endring som utvider kladden (B19, OUSFAR)', () => {
 })
 
 describe('vaktens opphav i vurderingen (A-FKL-03)', () => {
-  const celle = (revisjon?: number): Kladdcelle => ({ personId: 'f1', date: '2027-01-05', ny: null, erstatter: null, ...(revisjon !== undefined ? { revisjon } : {}) })
+  const celle = (revisjon?: number): Kladdcelle => ({ personId: 'f1', date: '2027-01-05', ny: null, erstatter: [], ...(revisjon !== undefined ? { revisjon } : {}) })
   const forslag = (celleklokke?: number): Kladdforslag => ({
     request: { from: '2027-01-04', to: '2027-01-15', mode: 'new' },
     notater: [],
@@ -432,5 +432,49 @@ describe('vaktens opphav i vurderingen (A-FKL-03)', () => {
     expect(vaktensOpphav(forslag(), celle(9), '2027-01-05')).toBe('kladd')
     // Ingen kladdcelle: vakten står i den operative (publiserte) planen.
     expect(vaktensOpphav(forslag(10), undefined, '2027-01-05')).toBe('plan')
+  })
+})
+
+describe('kladden med flere statuser samme dag (#1028)', () => {
+  const e = (id: string, personId: string, date: string, statusId: string): CalendarEntry => ({ id, personId, date, statusId, ruleVersion: 1 })
+  const statuser = (s: PlannerState, p: string, dag: string) => entriesAt(s, p, dag).map((x) => x.statusId).sort()
+  /** Kombinasjonene for OUS Klinisk farmakologi, publisert til og med i dag, og et møte som godtar vakter på mandag. */
+  function medMote(): PlannerState {
+    const s = makeState()
+    return { ...s, rules: withCombinations(s.rules), publishedThrough: IDAG, entries: [e('m1', 'f1', MAN, S.meetingDuty)] }
+  }
+
+  it('en vakt i kladden kommer ved siden av møtet som godtar den, uten å erstatte det', () => {
+    const op = medMote()
+    const f = fordelEndring(op, null, op, { ...op, entries: [...op.entries, e('v1', 'f1', MAN, S.duty1)] }, IDAG)
+    expect(f.op.entries).toBe(op.entries)
+    expect(f.kladd!.celler.map((c) => [c.ny?.statusId, c.erstatter])).toEqual([[S.duty1, []]])
+    expect(statuser(kladdTilstand(f.op, f.kladd, IDAG).state, 'f1', MAN)).toEqual([S.duty1, S.meetingDuty].sort())
+    // Publiseringen lar møtet stå.
+    expect(publiseringsplan(f.op, f.kladd!, IDAG).celler.map((c) => [c.etter?.statusId, c.for])).toEqual([[S.duty1, []]])
+  })
+
+  it('en operativ endring lar kladdvakten stå når det nye kan kombineres med den, og tar den ut ellers', () => {
+    const op = medMote()
+    const { kladd } = fordelEndring(op, null, op, { ...op, entries: [...op.entries, e('v1', 'f1', MAN, S.duty1)] }, IDAG)
+    const visning = kladdTilstand(op, kladd, IDAG).state
+    const mote = fordelEndring(op, kladd, visning, { ...visning, entries: [...visning.entries, e('m2', 'f1', MAN, S.meetingDuty)] }, IDAG)
+    expect(mote.kladd).toBe(kladd)
+    expect(statuser(mote.op, 'f1', MAN)).toEqual([S.meetingDuty, S.meetingDuty])
+    const kontor = fordelEndring(op, kladd, visning, { ...visning, entries: [...visning.entries, e('h1', 'f1', MAN, S.homeOffice)] }, IDAG)
+    expect(kontor.kladd).toBeNull()
+    expect(statuser(kontor.op, 'f1', MAN)).toEqual([S.homeOffice, S.meetingDuty].sort())
+  })
+
+  it('en kladdvakt som erstatter én av to statuser, lar den andre stå i visningen', () => {
+    const op = { ...medMote(), entries: [e('m1', 'f1', MAN, S.meetingDuty), e('u1', 'f1', MAN, S.research)] }
+    // Forskning kan ikke stå sammen med vakten, så den går ut; møtet står.
+    const visning = op
+    const f = fordelEndring(op, null, visning, { ...op, entries: [e('m1', 'f1', MAN, S.meetingDuty), e('v1', 'f1', MAN, S.duty1)] }, IDAG)
+    expect(f.kladd!.celler.map((c) => [c.ny?.statusId, c.erstatter.map((x) => x.id)])).toEqual([[S.duty1, ['u1']]])
+    expect(statuser(kladdTilstand(f.op, f.kladd, IDAG).state, 'f1', MAN)).toEqual([S.duty1, S.meetingDuty].sort())
+    // Endres det den erstatter, er cellen i konflikt.
+    const endret = { ...op, entries: [e('m1', 'f1', MAN, S.meetingDuty), { ...e('u1', 'f1', MAN, S.research), note: 'Ny' }] }
+    expect(kladdTilstand(endret, f.kladd, IDAG).konflikter).toHaveLength(1)
   })
 })

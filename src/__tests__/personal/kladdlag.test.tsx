@@ -612,7 +612,7 @@ describe('kladden i kalenderen', () => {
     const r = await apne('adminB')
     expect(await lagre(r, 'Borte satt', status('Alma Berg', d, S_ID.away))).toBe(true)
     expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', d, V1))).toBe(true)
-    const erstatter = () => r.result.current.k.kladd?.celler[0]?.erstatter?.statusId ?? null
+    const erstatter = () => r.result.current.k.kladd?.celler[0]?.erstatter[0]?.statusId ?? null
     expect(erstatter()).toBe(S_ID.away)
     const vist = () => celle(r.result.current.kal.state, 'Alma Berg', d)?.statusId ?? null
     for (let i = 0; i < 2; i++) {
@@ -877,7 +877,7 @@ describe('kladden i kalenderen', () => {
     const plan = r.result.current.k.plan!
     expect([plan.fra, plan.til]).toEqual([dag[0], dag[1]])
     expect(plan.udekket.map((u) => [u.date, u.status.id, u.antall])).toEqual([[dag[1], V2, 1]])
-    expect(plan.celler.map((c) => [c.date, c.for, c.etter?.statusId]).sort()).toEqual(
+    expect(plan.celler.map((c) => [c.date, c.for[0]?.statusId ?? null, c.etter?.statusId]).sort()).toEqual(
       [
         [dag[0], null, V1],
         [dag[0], null, V2],

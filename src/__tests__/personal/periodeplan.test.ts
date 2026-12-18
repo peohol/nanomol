@@ -315,7 +315,7 @@ describe('kladden og den publiserte planen', () => {
       til: FRE,
       tillatPublisert: false,
       revisjon: 3,
-      celler: [{ personId: 'f4', date: TIR, ny: { id: 'k1', personId: 'f4', date: TIR, statusId: S.duty1, ruleVersion: 1 }, erstatter: null, revisjon: 7, erstatterRevisjon: null }],
+      celler: [{ personId: 'f4', date: TIR, ny: { id: 'k1', personId: 'f4', date: TIR, statusId: S.duty1, ruleVersion: 1 }, erstatter: [], revisjon: 7, erstatterRevisjoner: {} }],
     }
     const vist = kladdTilstand(op, kladd, I_DAG).state
     const p = plan(vist, { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: MAN, til: TIR }, { overtakelse: 'bekreft' }, { lag: { operativ: op, kladd } })

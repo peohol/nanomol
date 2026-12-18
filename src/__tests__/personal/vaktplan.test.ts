@@ -205,7 +205,7 @@ describe('kladden (A-PUB-01, A-PUB-05, A-PUB-06, A-PUB-08, K-KLA-1)', () => {
     ])
     for (const person of ['vanligB', 'arkitektB', 'adminB'] as const) expect((await kalender(p, person, dag[0]!, dag[9]!)).oppforinger).toEqual([])
     // Domenet leser den slik.
-    expect(lesKladdsvar(k).kladd!.celler[0]).toMatchObject({ personId: id('Maja Holte'), date: dag[1], erstatter: null, erstatterRevisjon: null, konflikt: false })
+    expect(lesKladdsvar(k).kladd!.celler[0]).toMatchObject({ personId: id('Maja Holte'), date: dag[1], erstatter: [], konflikt: false })
   })
 
   it('avviser en foreldet kladdcelle og en operativ celle som er endret siden, med PT409', async () => {

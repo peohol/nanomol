@@ -3,7 +3,8 @@ import { proposalFingerprint } from './allocation/proposal.ts';
 import { DomainError, newId } from './commands.ts';
 import { addDays, diffDays, eachDay, formatDateNo } from './dates.ts';
 import { seesExemptionDetails } from './permissions.ts';
-import { cellKey, dayCoverage, entryAt, entryIndex, entryProblems, hasDutyChoice, personById, statusIndex, transitionErrors } from './rules.ts';
+import { canCombine } from './kombinasjoner.ts';
+import { cellIndex, cellKey, dayCoverage, entryAt, entryProblems, hasDutyChoice, personById, rulesForDate, statusIndex, transitionErrors } from './rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role, StatusDefinition } from './types.ts';
 
 /**
@@ -16,11 +17,14 @@ import type { CalendarEntry, IsoDate, PlannerState, Role, StatusDefinition } fro
  *   vaktplanansvarlige) i kalenderen. Ingen vakter fra i dag etter publisert
  *   dato.
  * - Kladden er én aktiv, delt kladd per fagmiljø: celler med en ny status
- *   (eller ingen) og det den erstatter i den operative planen.
+ *   (eller ingen) og de operative registreringene den erstatter. Med flere
+ *   statuser samme dag (#1028) står de andre registreringene urørt; de må
+ *   kunne stå sammen med den nye.
  *   Vaktplanansvarlige ser den operative planen med kladden lagt over; den
  *   operative planen endres ikke før «Publiser forslag».
- * - En kladdcelle der den operative cellen ikke lenger er det kladden
- *   erstatter (f.eks. fordi en kollega har lagt inn Ferie), er i konflikt: den
+ * - En kladdcelle der en registrering den erstatter, er borte eller endret,
+ *   eller der dagen har fått en status som ikke kan stå sammen med den nye
+ *   (f.eks. fordi en kollega har lagt inn Ferie), er i konflikt: den
  *   legges ikke over, teller ikke i dekningen og blokkerer publisering.
  *   I OUSFAR avgjøres det av den ordinære revisjonen (`Gjeldende`), så et
  *   vaktfritak aldri gir konflikt (K-TIL-7). Kladden har aldri fritak.
@@ -77,12 +81,16 @@ export interface Kladdcelle {
   personId: string;
   date: IsoDate;
   ny: CalendarEntry | null;
-  /** Den operative registreringen kladden erstatter (uten fritak), eller `null` for en tom celle. */
-  erstatter: CalendarEntry | null;
+  /**
+   * De operative registreringene kladden erstatter (uten fritak), tom når den
+   * ikke erstatter noe. Med høyst én status per dag er det hele den operative
+   * cellen; ellers bare det som går ut (#1028).
+   */
+  erstatter: CalendarEntry[];
   /** Kladdcellens revisjon i databasen. */
   revisjon?: number;
-  /** Den ordinære revisjonen til registreringen kladden erstatter (`null`: tom celle). */
-  erstatterRevisjon?: number | null;
+  /** De ordinære revisjonene til registreringene kladden erstatter, etter ID. */
+  erstatterRevisjoner?: Readonly<Record<string, number>>;
   /** Serverens vurdering da kladden ble hentet, for en celle klienten ikke har den operative cellen til. */
   konflikt?: boolean;
 }
@@ -118,13 +126,23 @@ export interface Kladd {
 }
 
 /**
- * Står den operative cellen fortsatt slik kladdcellen forutsetter? Med
- * revisjoner (OUSFAR): samme registrering med samme ordinære revisjon, eller
- * tom; ellers samme innhold. `naa` er den operative registreringen i cellen.
+ * Står registreringene kladdcellen erstatter, fortsatt? Gir dem slik de står
+ * i den operative cellen `celle` (registreringene den dagen), eller `null`
+ * når én er borte eller endret. Med revisjoner (OUSFAR): samme registrering
+ * med samme ordinære revisjon; ellers samme innhold.
  */
-export type Gjeldende = (c: Kladdcelle, naa: CalendarEntry | undefined) => boolean;
+export type Gjeldende = (c: Kladdcelle, celle: readonly CalendarEntry[]) => readonly CalendarEntry[] | null;
 
-export const sammeSomErstattet: Gjeldende = (c, naa) => sammeInnhold(naa, c.erstatter);
+export const sammeSomErstattet: Gjeldende = (c, celle) => {
+  const ledige = [...celle];
+  const funnet: CalendarEntry[] = [];
+  for (const e of c.erstatter) {
+    const i = ledige.findIndex((x) => sammeInnhold(x, e));
+    if (i < 0) return null;
+    funnet.push(...ledige.splice(i, 1));
+  }
+  return funnet;
+};
 
 /**
  * Med revisjonene: `revisjon` gir den ordinære revisjonen til en operativ
@@ -133,18 +151,41 @@ export const sammeSomErstattet: Gjeldende = (c, naa) => sammeInnhold(naa, c.erst
  */
 export const medRevisjon =
   (revisjon: (e: CalendarEntry) => number | undefined, kjent: (c: Kladdcelle) => boolean = () => true): Gjeldende =>
-  (c, naa) => {
-    if (!kjent(c) && c.konflikt !== undefined) return !c.konflikt;
-    if (c.erstatterRevisjon === undefined) return sammeSomErstattet(c, naa);
-    if (!naa || !c.erstatter) return !naa && !c.erstatter && c.erstatterRevisjon === null;
-    return naa.id === c.erstatter.id && revisjon(naa) === c.erstatterRevisjon;
+  (c, celle) => {
+    if (!kjent(c) && c.konflikt !== undefined) return c.konflikt ? null : c.erstatter;
+    if (c.erstatterRevisjoner === undefined) return sammeSomErstattet(c, celle);
+    const naa = new Map(celle.map((e) => [e.id, e]));
+    const funnet: CalendarEntry[] = [];
+    for (const e of c.erstatter) {
+      const x = naa.get(e.id);
+      if (!x || revisjon(x) !== c.erstatterRevisjoner[e.id]) return null;
+      funnet.push(x);
+    }
+    return funnet;
   };
+
+/**
+ * Registreringene kladdcellen fjerner når den legges over den operative
+ * cellen, eller `null` når den er i konflikt: en registrering den erstatter,
+ * er borte eller endret, eller den nye statusen kan ikke stå sammen med det
+ * som står igjen den dagen (#1028; uten kombinasjoner: dagen har fått en
+ * status kladden ikke kjenner).
+ */
+export function kladdensFjerning(op: PlannerState, c: Kladdcelle, celle: readonly CalendarEntry[], today: IsoDate, gjeldende: Gjeldende): readonly CalendarEntry[] | null {
+  const fjernes = gjeldende(c, celle);
+  if (!fjernes || !c.ny) return fjernes;
+  const ut = new Set(fjernes);
+  const rules = rulesForDate(op, c.date, today);
+  return celle.every((e) => ut.has(e) || canCombine(rules, c.ny!.statusId, e.statusId)) ? fjernes : null;
+}
 
 export interface Kladdvisning {
   /** Den operative planen med kladden lagt over. */
   state: PlannerState;
   /** Kladdceller som er lagt over. */
   anvendt: Kladdcelle[];
+  /** De operative registreringene hver kladdcelle som er lagt over, fjerner (etter cellenøkkelen). */
+  fjernet: ReadonlyMap<string, readonly CalendarEntry[]>;
   /** Kladdceller i konflikt fra i dag: den operative cellen er endret siden. */
   konflikter: Kladdcelle[];
   /** Kladdceller før i dag: de endrer aldri passerte dager. */
@@ -153,19 +194,26 @@ export interface Kladdvisning {
 
 /** Legger kladden over den operative planen fra i dag. Celler i konflikt og utløpte celler legges ikke over og teller ikke. */
 export function kladdTilstand(op: PlannerState, kladd: Kladd | null, today: IsoDate, gjeldende: Gjeldende = sammeSomErstattet): Kladdvisning {
-  if (!kladd?.celler.length) return { state: op, anvendt: [], konflikter: [], utlopte: [] };
-  const idx = entryIndex(op.entries);
+  if (!kladd?.celler.length) return { state: op, anvendt: [], fjernet: new Map(), konflikter: [], utlopte: [] };
+  const idx = cellIndex(op.entries);
   const anvendt: Kladdcelle[] = [];
+  const fjernet = new Map<string, readonly CalendarEntry[]>();
   const konflikter: Kladdcelle[] = [];
   const utlopte: Kladdcelle[] = [];
   for (const c of kladd.celler) {
-    if (c.date < today) utlopte.push(c);
-    else if (gjeldende(c, idx.get(nokkel(c)))) anvendt.push(c);
-    else konflikter.push(c);
+    if (c.date < today) {
+      utlopte.push(c);
+      continue;
+    }
+    const ut = kladdensFjerning(op, c, idx.get(nokkel(c)) ?? [], today, gjeldende);
+    if (ut) {
+      anvendt.push(c);
+      fjernet.set(nokkel(c), ut);
+    } else konflikter.push(c);
   }
-  const bort = new Set(anvendt.map(nokkel));
-  const entries = [...op.entries.filter((e) => !bort.has(nokkel(e))), ...anvendt.flatMap((c) => (c.ny ? [c.ny] : []))];
-  return { state: { ...op, entries }, anvendt, konflikter, utlopte };
+  const bort = new Set([...fjernet.values()].flat());
+  const entries = [...op.entries.filter((e) => !bort.has(e)), ...anvendt.flatMap((c) => (c.ny ? [c.ny] : []))];
+  return { state: { ...op, entries }, anvendt, fjernet, konflikter, utlopte };
 }
 
 /**
@@ -178,13 +226,13 @@ export function kladdTilstand(op: PlannerState, kladd: Kladd | null, today: IsoD
 export function publisertKladdTilstand(op: PlannerState, kladd: Kladd | null, today: IsoDate, gjeldende: Gjeldende = sammeSomErstattet): Kladdvisning {
   const v = kladdTilstand(op, kladd, today, gjeldende);
   if (!v.anvendt.length) return v;
-  const idx = entryIndex(op.entries);
-  const ny = new Map(v.anvendt.flatMap((c) => (c.ny ? [[c.ny, idx.get(nokkel(c))] as const] : [])));
+  // Fritaket følger den samme statusen blant registreringene kladdcellen erstatter, som `skriv_kalender`.
+  const ny = new Map(v.anvendt.flatMap((c) => (c.ny ? [[c.ny, (v.fjernet.get(nokkel(c)) ?? []).find((x) => x.statusId === c.ny!.statusId)] as const] : [])));
   const entries = v.state.entries.map((e) => {
     if (!ny.has(e)) return e;
     const naa = ny.get(e);
     const uten = withoutExempt(e);
-    return naa?.exempt && naa.statusId === e.statusId ? { ...uten, exempt: true } : uten;
+    return naa?.exempt ? { ...uten, exempt: true } : uten;
   });
   return { ...v, state: { ...v.state, entries } };
 }
@@ -220,7 +268,7 @@ export function skillUtKladd(state: PlannerState, today: IsoDate): { op: Planner
       fra: state.publishedThrough ? addDays(state.publishedThrough, 1) : datoer[0]!,
       til: datoer[datoer.length - 1]!,
       tillatPublisert: false,
-      celler: kandidater.map((e) => ({ personId: e.personId, date: e.date, ny: e, erstatter: null })),
+      celler: kandidater.map((e) => ({ personId: e.personId, date: e.date, ny: e, erstatter: [] })),
     },
   };
 }
@@ -271,32 +319,39 @@ export interface Fordelingsvalg {
  * - En vakt i kladden som tas ut, og som la seg over en status med vaktvalg
  *   i den operative planen (Møte, #878), gir den statusen tilbake: cellen
  *   faller ut av kladden, for hånd og i et nytt forslag.
+ * - Med flere statuser samme dag (#1028) gjelder det samme per registrering:
+ *   en status som kan stå sammen med kladdens vakt, legges til operativt og
+ *   lar kladdcellen stå; en som ikke kan det, tar cellen ut av kladden. En
+ *   endring kan legge høyst én ny status i en kladdcelle.
  */
 export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisning: PlannerState, neste: PlannerState, today: IsoDate, { alltidKladd = false, gjeldende = sammeSomErstattet }: Fordelingsvalg = {}): Fordelt {
   const typer = vakttyper(op);
   const erVakt = (e?: CalendarEntry | null) => !!e && typer.has(e.statusId);
-  const a = entryIndex(kladdvisning.entries);
-  const b = entryIndex(neste.entries);
-  const o = entryIndex(op.entries);
+  const a = cellIndex(kladdvisning.entries);
+  const b = cellIndex(neste.entries);
+  const o = cellIndex(op.entries);
   const iPeriode = (d: IsoDate) => !!kladd && d >= kladd.fra && d <= kladd.til;
   const endringer = [...new Set([...a.keys(), ...b.keys()])].flatMap((k) => {
-    const x = a.get(k);
-    const y = b.get(k);
-    if (likt(x, y)) return [];
-    const c = (y ?? x)!;
+    const { ut, inn } = forskjell(a.get(k) ?? [], b.get(k) ?? []);
+    if (!ut.length && !inn.length) return [];
+    const c = (inn[0] ?? ut[0])!;
     const ov = kladd?.celler.find((z) => nokkel(z) === k);
-    const ovAnvendt = !!ov && c.date >= today && gjeldende(ov, o.get(k));
-    if (bareFritak(x, y)) {
+    const skjult = ov && c.date >= today ? kladdensFjerning(op, ov, o.get(k) ?? [], today, gjeldende) : null;
+    const ovAnvendt = !!skjult;
+    const kladdNy = ovAnvendt ? ov!.ny : null;
+    const nyFjernet = !!kladdNy && ut.some((e) => e.id === kladdNy.id);
+    const felles = { k, ut, inn, c, ov, skjult: skjult ?? [], ovAnvendt, kladdNy, nyFjernet };
+    if (ut.length === inn.length && ut.every((x, i) => bareFritak(x, inn[i]))) {
       // Fritaket står bare på den operative registreringen; en kladdcelle i konflikt står som den er.
-      if (ovAnvendt) throw new DomainError(DELT.fritak);
-      return [{ k, x, y, c, ov, ovAnvendt, egenKladd: false, fast: null, fritak: true }];
+      if (nyFjernet) throw new DomainError(DELT.fritak);
+      return [{ ...felles, egenKladd: false, fast: null, fritak: true }];
     }
-    const vakt = erVakt(y) || (!y && erVakt(x));
+    const vakt = inn.some(erVakt) || (!inn.length && ut.some(erVakt));
     const kladdTillatt = ovAnvendt || !erPublisert(op, c.date) || (!!kladd?.tillatPublisert && iPeriode(c.date));
     const egenKladd = vakt && kladdTillatt;
     // En passert dag, og en publisert dag kladden ikke har lov til å endre, kan bare endres operativt.
     const fast = c.date < today ? ('fortid' as const) : !kladdTillatt ? ('publisert' as const) : null;
-    return [{ k, x, y, c, ov, ovAnvendt, egenKladd, fast, fritak: false }];
+    return [{ ...felles, egenKladd, fast, fritak: false }];
   });
   if (!endringer.length && bareRegistreringer(op, neste)) return { op, kladd };
   const fremtid = endringer.filter((e) => e.c.date >= today && !e.fritak);
@@ -306,37 +361,48 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
   const fordel = (iKladd: boolean): Fordelt => {
     const idSted = new Map(op.entries.map((e) => [e.id, nokkel(e)]));
     const celler = new Map((kladd?.celler ?? []).map((c) => [nokkel(c), c]));
-    const opEndring = new Map<string, CalendarEntry | null>();
+    const opEndring = new Map<string, CalendarEntry[]>();
     let fra = kladd?.fra;
     let til = kladd?.til;
-    for (const { k, x, y, c, ov, ovAnvendt, fritak } of endringer) {
+    for (const { k, ut, inn, c, ov, skjult, ovAnvendt, kladdNy, nyFjernet, fritak } of endringer) {
+      const opCelle = o.get(k) ?? [];
+      const opUt = ut.filter((e) => e.id !== kladdNy?.id);
       if (fritak) {
         if (iKladd) throw new DomainError(DELT.fritak);
-        opEndring.set(k, y ?? null);
+        opEndring.set(k, byttet(opCelle, opUt, inn));
       } else if (iKladd && c.date >= today) {
+        if (inn.length > 1) throw new DomainError(FLERE_I_KLADDEN);
         // En kladdcelle i konflikt bygger nå på det som står i den operative planen (konflikten er løst).
-        const naa = o.get(k) ?? null;
-        const erstatter = ovAnvendt ? ov!.erstatter : naa && withoutExempt(naa);
-        let ny = y ? withoutExempt(y) : null;
+        const erstatter = [...(ovAnvendt ? ov!.erstatter : []), ...opUt.map(withoutExempt)];
+        let ny = inn[0] ? withoutExempt(inn[0]) : nyFjernet ? null : kladdNy;
         // En ID kan bare finnes én gang når kladden legges over.
         if (ny && idSted.has(ny.id) && idSted.get(ny.id) !== k) ny = { ...ny, id: newId('k') };
-        // En vakt som tas ut av kladden, gir tilbake statusen med vaktvalg den la seg over (Møte, #878): cellen faller ut.
-        const gjenoppretter = !ny && erVakt(x) && !!naa && hasDutyChoice(op, naa, today);
-        if (sammeInnhold(ny, naa) || gjenoppretter) celler.delete(k);
-        else
+        // En vakt som tas ut av kladden, gir tilbake statusene med vaktvalg den la seg over (Møte, #878): cellen faller ut.
+        const gjenoppretter = !ny && nyFjernet && erVakt(kladdNy) && !opUt.length && erstatter.every((e) => hasDutyChoice(op, e, today));
+        const uendret = ny ? erstatter.length === 1 && sammeInnhold(ny, erstatter[0]) : !erstatter.length;
+        if (uendret || gjenoppretter) celler.delete(k);
+        else {
+          const kjente = ovAnvendt ? ov!.erstatterRevisjoner : undefined;
+          const revisjoner = kjente && erstatter.every((e) => e.id in kjente) ? Object.fromEntries(erstatter.map((e) => [e.id, kjente[e.id]!])) : undefined;
           celler.set(k, {
             personId: c.personId,
             date: c.date,
             ny,
             erstatter,
             ...(ov?.revisjon !== undefined ? { revisjon: ov.revisjon } : {}),
-            ...(ovAnvendt && ov!.erstatterRevisjon !== undefined ? { erstatterRevisjon: ov!.erstatterRevisjon } : {}),
+            ...(revisjoner ? { erstatterRevisjoner: revisjoner } : {}),
           });
+        }
         fra = minst(fra, c.date);
         til = maks(til, c.date);
       } else {
-        opEndring.set(k, y ?? null);
-        if (ov || c.date < today) celler.delete(k);
+        // Kladdcellen står når det nye kan stå sammen med kladdens status og det den skjuler; ellers faller den ut,
+        // og det den skjulte, går ut sammen med den (endringen gjelder det som ble vist).
+        const rules = rulesForDate(op, c.date, today);
+        const forenlig = (e: CalendarEntry) => (!kladdNy || canCombine(rules, kladdNy.statusId, e.statusId)) && skjult.every((x) => canCombine(rules, x.statusId, e.statusId));
+        const star = ovAnvendt && !nyFjernet && c.date >= today && inn.every(forenlig);
+        opEndring.set(k, byttet(opCelle, star ? opUt : [...opUt, ...skjult], inn));
+        if (ov && !star) celler.delete(k);
       }
     }
     const nyOp: PlannerState =
@@ -345,7 +411,7 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
         : {
             ...neste,
             ...(op.publishedThrough ? { publishedThrough: op.publishedThrough } : {}),
-            entries: opEndring.size ? [...op.entries.filter((e) => !opEndring.has(nokkel(e))), ...[...opEndring.values()].filter((e): e is CalendarEntry => !!e)] : op.entries,
+            entries: opEndring.size ? [...op.entries.filter((e) => !opEndring.has(nokkel(e))), ...[...opEndring.values()].flat()] : op.entries,
           };
     const liste = [...celler.values()];
     // Forslaget selv utvider kladden til perioden som er valgt; en manuell endring kan ikke utvide den hvor som helst.
@@ -371,6 +437,30 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
   return f;
 }
 
+export const FLERE_I_KLADDEN = 'En endring kan legge høyst én ny status i en dag i kladden. Gjør endringene hver for seg.';
+
+/**
+ * Registreringene som går ut av `xs` og kommer inn i `ys` (samme dag), etter
+ * ID: en registrering med ny innhold går ut og kommer inn igjen.
+ */
+function forskjell(xs: readonly CalendarEntry[], ys: readonly CalendarEntry[]): { ut: CalendarEntry[]; inn: CalendarEntry[] } {
+  const ider = new Map(ys.map((y) => [y.id, y]));
+  const ut = xs.filter((x) => !likt(x, ider.get(x.id)));
+  const forbi = new Set(ut.map((x) => x.id));
+  const fra = new Map(xs.map((x) => [x.id, x]));
+  const inn = ys.filter((y) => !fra.has(y.id) || forbi.has(y.id));
+  // Samme rekkefølge, så et endret fritak står mot sin egen registrering.
+  const plass = new Map(ut.map((x, i) => [x.id, i]));
+  inn.sort((p, q) => (plass.get(p.id) ?? ut.length) - (plass.get(q.id) ?? ut.length));
+  return { ut, inn };
+}
+
+/** Dagen der `ut` er tatt bort (etter ID) og `inn` lagt til. */
+const byttet = (celle: readonly CalendarEntry[], ut: readonly CalendarEntry[], inn: readonly CalendarEntry[]): CalendarEntry[] => {
+  const bort = new Set(ut.map((e) => e.id));
+  return [...celle.filter((e) => !bort.has(e.id)), ...inn];
+};
+
 /** Registreringen uten fritaket: kladden har aldri vaktfritak. */
 function withoutExempt(e: CalendarEntry): CalendarEntry {
   if (!e.exempt) return e;
@@ -383,7 +473,8 @@ function withoutExempt(e: CalendarEntry): CalendarEntry {
 export interface Publiseringscelle {
   personId: string;
   date: IsoDate;
-  for: CalendarEntry | null;
+  /** Registreringene publiseringen fjernet (de andre den dagen står urørt, #1028). */
+  for: CalendarEntry[];
   etter: CalendarEntry | null;
 }
 
@@ -503,7 +594,7 @@ export function publiseringsplan(op: PlannerState, kladd: Kladd, today: IsoDate,
   return {
     fra,
     til,
-    celler: v.anvendt.map((c) => ({ personId: c.personId, date: c.date, for: c.erstatter, etter: c.ny })),
+    celler: v.anvendt.map((c) => ({ personId: c.personId, date: c.date, for: [...(v.fjernet.get(nokkel(c)) ?? [])], etter: c.ny })),
     antall: { for: iTidsrom(op, vakter), etter: iTidsrom(v.state, vakter) },
     oppgaver: allocatedTypes(op, 'task').flatMap((r) => {
       const status = statuses.get(r.statusId);
@@ -558,19 +649,32 @@ export const publisertTilEtterTilbaketrekking = (forrige: IsoDate | undefined, e
  */
 export function trekkTilbake(op: PlannerState, p: Publisering | null, kladd: Kladd | null, today: IsoDate, naa: number, role: Role): { op: PlannerState; kladd: Kladd | null } {
   if (!kanTrekkesTilbake(p, naa)) throw new DomainError(TILBAKETREKKING_FOR_SENT);
-  const idx = entryIndex(op.entries);
+  const idx = cellIndex(op.entries);
   const aktuelle = p.celler.filter((c) => c.date >= today);
-  const endret = aktuelle.filter((c) => !likt(idx.get(nokkel(c)) ?? undefined, c.etter ?? undefined) && !sammeInnholdMedFritak(idx.get(nokkel(c)), c.etter));
-  if (endret.length) throw new DomainError(endretEtterPublisering(op, endret.map((c) => (c.etter ?? c.for)!), role));
-  const bort = new Set(aktuelle.map(nokkel));
-  const igjen = new Set(op.entries.filter((e) => !bort.has(nokkel(e))).map((e) => e.id));
-  const tilbake = aktuelle.flatMap((c) => (c.for ? [igjen.has(c.for.id) ? { ...c.for, id: newId('s') } : c.for] : []));
+  // Endret etter publiseringen: den publiserte registreringen er borte eller endret, eller (når publiseringen
+  // bare fjernet) dagen har fått noe som ikke kan stå sammen med det som gjenopprettes (#1028).
+  const endret = aktuelle.filter((c) => {
+    const celle = idx.get(nokkel(c)) ?? [];
+    if (c.etter) {
+      const naa = celle.find((e) => e.id === c.etter!.id);
+      return !likt(naa, c.etter) && !sammeInnholdMedFritak(naa, c.etter);
+    }
+    const rules = rulesForDate(op, c.date, today);
+    return celle.some((e) => !c.for.length || c.for.some((f) => !canCombine(rules, f.statusId, e.statusId)));
+  });
+  if (endret.length) throw new DomainError(endretEtterPublisering(op, endret.map((c) => (c.etter ?? c.for[0])!), role));
+  const bort = new Set(aktuelle.flatMap((c) => (c.etter ? [c.etter.id] : [])));
+  const igjen = new Set(op.entries.filter((e) => !bort.has(e.id)).map((e) => e.id));
+  const gjenopprettet = aktuelle.map((c) => ({ c, tilbake: c.for.map((f) => (igjen.has(f.id) ? { ...f, id: newId('s') } : f)) }));
+  const tilbake = gjenopprettet.flatMap((x) => x.tilbake);
   const publisertTil = publisertTilEtterTilbaketrekking(p.forPublisertTil, p.etterPublisertTil, today);
   const { publishedThrough: _p, ...uten } = op;
-  const nyOp: PlannerState = { ...uten, ...(publisertTil ? { publishedThrough: publisertTil } : {}), entries: [...op.entries.filter((e) => !bort.has(nokkel(e))), ...tilbake] };
+  const nyOp: PlannerState = { ...uten, ...(publisertTil ? { publishedThrough: publisertTil } : {}), entries: [...op.entries.filter((e) => !bort.has(e.id)), ...tilbake] };
   const hindring = tilbaketrekkingHindring(op, nyOp, tilbake, aktuelle.map((c) => c.date), today);
   if (hindring.length) throw new DomainError(`Publiseringen kan ikke trekkes tilbake: ${hindring.slice(0, 3).join(' ')}${hindring.length > 3 ? ' …' : ''} Rett vaktene manuelt. Ingenting er endret.`);
-  const celler = aktuelle.filter((c) => !sammeInnhold(c.for, c.etter)).map((c) => ({ personId: c.personId, date: c.date, ny: c.etter && withoutExempt(c.etter), erstatter: c.for && withoutExempt(c.for) }));
+  const celler = gjenopprettet
+    .filter(({ c }) => !(c.for.length === 1 && sammeInnhold(c.for[0], c.etter)) && !(!c.for.length && !c.etter))
+    .map(({ c, tilbake: t }) => ({ personId: c.personId, date: c.date, ny: c.etter && withoutExempt(c.etter), erstatter: t.map(withoutExempt) }));
   const nyKladd: Kladd | null =
     kladd || !celler.length
       ? kladd
@@ -636,6 +740,6 @@ export interface Konfliktbeskrivelse {
 export function beskrivKonflikt(op: PlannerState, c: Kladdcelle): Konfliktbeskrivelse {
   const s = statusIndex(op.rules);
   const naa = entryAt(op, c.personId, c.date);
-  const vakt = c.ny ?? c.erstatter;
+  const vakt = c.ny ?? c.erstatter[0];
   return { celle: c, person: personById(op, c.personId)?.name ?? '', ...(vakt ? { vakt: s.get(vakt.statusId) } : {}), ...(naa ? { naa: s.get(naa.statusId) } : {}) };
 }

@@ -20,12 +20,12 @@ import { aktuelleOmfang, gjenoppretting, gjenopprettingsomfang, hendelser, lesHi
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodereferanse, type Periodevalg } from '@delt/personal/periodeplan'
-import { entryAt, rulesForDate } from '@delt/personal/rules'
+import { rulesForDate } from '@delt/personal/rules'
 import { endreFra, type Seriedel, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, PlannerState } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Celleversjon } from '../../personal/kalender/data'
-import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
+import { erstatning, lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { endreStatusserie, lagreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
 import { hentEndringshistorikk, hentRegistreringshistorikk } from '../../personal/historikk/api'
 import { angrestegFor, endreAlle, gjenopprettingsdeler, gjenopprettPerioder, periodekall } from '../../personal/perioder/periodelagring'
@@ -124,7 +124,7 @@ async function se(person: Person, fra: string, til: string) {
     plan: (op: Periodeoperasjon, valg?: Periodevalg) => planleggPeriode(g2, op, valg),
     kall: (pl: Periodeplan) =>
       pl.endringer.map((e) => ({
-        endring: periodekall(e, { versjon, erstatter: (c) => c.erstatterRevisjon ?? (entryAt(state, c.personId, c.date) ? versjon(entryAt(state, c.personId, c.date)!)!.revisjon : null) }),
+        endring: periodekall(e, { versjon, erstatter: erstatning(state, (e) => versjon(e)?.revisjon, () => new Error('Ikke hentet.')) }),
         valg: pl.valg,
         ...(e.tomme?.length ? { tomme: e.tomme } : {}),
       })),

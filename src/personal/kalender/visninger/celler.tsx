@@ -151,7 +151,7 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
         const kl = kladdcelle(entry)
         return { type: 'status', arbeidsdag, entry, def, detalj: detaljtekst(entry), tekst: statustekst(def, entry, kl), endres: kanEndre(entry), ...kl }
       }
-      const fjernes = k.celle(person.id, dag)?.erstatter
+      const fjernes = k.celle(person.id, dag)?.erstatter[0]
       const gammel = fjernes && statusdef(state, rules, fjernes.statusId)
       if (gammel) return { type: 'fjernes', arbeidsdag, def: gammel, tekst: fjernesTekst(gammel) }
       if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenforTekst(dag, forsteDag(person.id)) }

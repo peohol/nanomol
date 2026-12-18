@@ -1,0 +1,14 @@
+{
+  "id": "20261217-214946-4bf3bd",
+  "semver": "patch",
+  "opprettet": "2026-12-17T21:49:46Z",
+  "sammendrag": "Personal: kladden og publiseringen med flere statuser samme dag",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Vaktplankladden, publiseringen og tilbaketrekkingen kan nå legge en vakt ved siden av statuser den kan stå sammen med, og bare erstatte dem den ikke kan stå sammen med. Ingen fagmiljøer har statuser som kan stå sammen ennå, så kalenderen virker som før."
+  ],
+  "utenVarsel": true
+}

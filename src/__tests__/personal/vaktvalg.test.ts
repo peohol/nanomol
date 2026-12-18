@@ -7,13 +7,13 @@
 import { describe, expect, it } from 'vitest'
 import './hjelp'
 import { added, d, makeState, person } from './fixtures'
-import { defaultRuleSet, DUTY_QUESTION, dutyChoices, isListedStatus, statusFamily, STATUS_IDS as S, withVariants } from '@delt/personal/catalog'
+import { defaultRuleSet, DUTY_QUESTION, dutyChoices, isListedStatus, statusFamily, STATUS_IDS as S, withCombinations, withVariants } from '@delt/personal/catalog'
 import { setStatus, statusChangeDraft, validateRules } from '@delt/personal/commands'
 import { NOTE_MAX_LENGTH } from '@delt/personal/privacy'
 import { acceptProposal, proposeAllocation } from '@delt/personal/allocation/proposal'
 import { fordelEndring, kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { commitDateMove, commitMove } from '@delt/personal/move'
-import { displacedNote, entryAt, freeForNew } from '@delt/personal/rules'
+import { displacedNote, entriesAt, entryAt, freeForNew } from '@delt/personal/rules'
 import type { CalendarEntry, PlannerState, RuleSet } from '@delt/personal/types'
 
 const TODAY = '2026-11-24'
@@ -178,7 +178,7 @@ describe('kladden (kontrollen av PR #882)', () => {
     const op = fasit(svar, 'Styre')
     const mote = entryAt(op, 'a', DAG)!
     const vakt: CalendarEntry = { id: 'k1', personId: 'a', date: DAG, statusId: S.duty1, ruleVersion: op.rules.version, note: displacedNote(op, mote, TODAY) }
-    const kladd: Kladd = { fra: DAG, til: DAG, tillatPublisert: false, celler: [{ personId: 'a', date: DAG, ny: vakt, erstatter: mote }] }
+    const kladd: Kladd = { fra: DAG, til: DAG, tillatPublisert: false, celler: [{ personId: 'a', date: DAG, ny: vakt, erstatter: [mote] }] }
     return { op, mote, kladd, visning: kladdTilstand(op, kladd, TODAY).state }
   }
   const uten = (s: PlannerState, personId: string) => ({ ...s, entries: s.entries.filter((e) => !(e.personId === personId && e.date === DAG)) })
@@ -205,10 +205,10 @@ describe('kladden (kontrollen av PR #882)', () => {
   it('en vakt som tas ut over en status uten vaktvalg, fjerner den som før', () => {
     const op = added({ ...makeState(), people: [person('a', 'lis')], entries: [] }, d('a', DAG, S.homeOffice))
     const kontor = entryAt(op, 'a', DAG)!
-    const kladd: Kladd = { fra: DAG, til: DAG, tillatPublisert: false, celler: [{ personId: 'a', date: DAG, ny: { ...kontor, id: 'k1', statusId: S.duty1 }, erstatter: kontor }] }
+    const kladd: Kladd = { fra: DAG, til: DAG, tillatPublisert: false, celler: [{ personId: 'a', date: DAG, ny: { ...kontor, id: 'k1', statusId: S.duty1 }, erstatter: [kontor] }] }
     const visning = kladdTilstand(op, kladd, TODAY).state
     const f = fordelEndring(op, kladd, visning, uten(visning, 'a'), TODAY)
-    expect(f.kladd?.celler).toEqual([{ personId: 'a', date: DAG, ny: null, erstatter: kontor }])
+    expect(f.kladd?.celler).toEqual([{ personId: 'a', date: DAG, ny: null, erstatter: [kontor] }])
   })
 })
 
@@ -235,5 +235,31 @@ describe('flytting av en vakt over Møte (kontrollen av PR #882)', () => {
     const bytte = commitDateMove(s, 'planner', vakt.id, DAG, 'swapDates', entryAt(s, 'b', DAG)!.id, TODAY)
     expect(entryAt(bytte.state, 'a', DAG)).toMatchObject({ statusId: S.duty1, note: 'Møte 12:00–14:00' })
     expect(entryAt(bytte.state, 'b', DAG2)?.note).toBeUndefined()
+  })
+})
+
+describe('møtet ved siden av vakten med flere statuser samme dag (#1028)', () => {
+  /** Som fasiten, med kombinasjonene for OUS Klinisk farmakologi. */
+  const kombinert = (svar: string): PlannerState => {
+    const s = fasit(svar, 'Styre')
+    return { ...s, rules: withCombinations(s.rules) }
+  }
+
+  it('den automatiske fordelingen legger vakten ved siden av møtet, som står urørt', () => {
+    const s = kombinert(S.meetingDuty)
+    const p = proposeAllocation(s, 'planner', { from: DAG, to: DAG, mode: 'new' }, TODAY)
+    const endring = p.changes.find((c) => c.after?.personId === 'a')!
+    expect(endring.displaces).toBeUndefined()
+    const etter = acceptProposal(s, 'planner', p, TODAY)
+    const dagen = entriesAt(etter, 'a', DAG)
+    expect(dagen.map((e) => e.statusId)).toHaveLength(2)
+    expect(dagen.find((e) => e.statusId === S.meetingDuty)).toMatchObject({ time: MOTE, note: 'Styre' })
+    expect(dagen.find((e) => e.statusId !== S.meetingDuty)?.note).toBeUndefined()
+  })
+
+  it('svaret avgjør fortsatt hvilke vakter fordelingen kan gi', () => {
+    const etter = fordel(kombinert(S.meetingDuty2))
+    expect(entriesAt(etter, 'a', DAG).map((e) => e.statusId).sort()).toEqual([S.duty2, S.meetingDuty2].sort())
+    expect(entriesAt(fordel(kombinert(S.meeting)), 'a', DAG).map((e) => e.statusId)).toEqual([S.meeting])
   })
 })
