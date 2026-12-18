@@ -321,8 +321,9 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 - **Historisk utjevning går foran rettferdighet i perioden isolert sett.**
   Fordelingen jevner ut skjevheter fra tidligere vakter, og vurderer ikke
   bare den nye perioden alene. Rekkefølgen er:
-  1. Harde krav (kvalifikasjon, fravær, høyst én status per dag) og best
-     mulig dekning.
+  1. Harde krav (kvalifikasjon, fravær, høyst én status per dag, eller i
+     fagmiljøer med flere statuser samme dag bare statuser som godtar
+     vakten, §6.5) og best mulig dekning.
   2. Historisk utjevning: høy vekt.
   3. Avstand mellom vakter og jevn belastning over tid: høy vekt.
   4. Rettferdighet i den nye perioden isolert sett: lavere vekt.
@@ -443,7 +444,9 @@ tillegg på bemanningsbehovet for dagene som fordeles.
   mulig).
 
 **Status, tilgjengelighet og vaktfritak.** Fortsatt én status per
-medarbeider per dag (§7.2). **Ferie** (solikon) omfatter faktisk ferie, også ulønnet ekstraferie.
+medarbeider per dag (§7.2), unntatt i fagmiljøer med flere statuser samme
+dag (§6.5), der vaktfritaket gjelder dagen når én av statusene gir det, og
+telles én gang. **Ferie** (solikon) omfatter faktisk ferie, også ulønnet ekstraferie.
 Fra 27.11.2026 utgår Fri som nytt valg (B17). Ordinære arbeidsfrie dager
 ved deltid registreres som Borte uten fritak, for å unngå dobbel
 reduksjon. Historiske Fri-registreringer beholder sin tidligere betydning.
@@ -1394,7 +1397,8 @@ kontroll av aktivt medlemskap, `docs/fagmiljoer.md`).
 | Visningsvalg | Valgt visning, dato, filtre, kategorisering og sortering per bruker og fagmiljø i de eksisterende brukerinnstillingene |
 
 **Regler på serveren.** De harde invariantene (høyst én status per
-medarbeider og dato, høyst én per dato for statuser som er «én per dag», og
+medarbeider og dato, eller bare statuser som kan kombineres i fagmiljøer
+med flere statuser samme dag, §6.5; høyst én per dato for statuser som er «én per dag», og
 høyst det bemannede antallet per annen oppgave og dato, jf. §7.2) står
 som begrensninger i databasen. Regelmotorens kontroller (aktiv medarbeider,
 aktiv status, kvalifikasjon, arbeidsdag, gyldig tidsrom, merknaden og
@@ -1423,7 +1427,8 @@ Svaret til rollen følger lesemodellen.
 står i [personal-design.md](personal-design.md) §5:
 
 - **To lag.** Operativ kalender med medarbeideres statuser og publiserte
-  vakter (én status per person og dag), og én aktiv, delt redigerbar kladd
+  vakter (én status per person og dag, eller flere som kan kombineres,
+  §6.5), og én aktiv, delt redigerbar kladd
   per fagmiljø. Lag forslag oppretter kladden direkte; manuelle
   vaktjusteringer i forslaget inngår i kladden. Bare planleggerne ser den.
   En kandidat er ikke en operativ tildeling. Eksisterende publisert plan
