@@ -4,7 +4,7 @@
  * forklaringene (`data-hint`), meldingene med «Angre» og tastene for angre og
  * gjør om. Knappene, ikonknappene, trinnbryteren og bryteren er OUSFARs egne.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, type Knappevariant } from '../../components/Button'
 import { EgetIkon, Ikon, type IkonProps } from '../../components/ikon/Ikon'
@@ -251,11 +251,25 @@ function fokuserForste(rot: HTMLElement | null) {
   })
 }
 
+/** Meldingen fra innholdet om hvilket trinn boblen viser (`useBobletrinn`). */
+const Bobletrinn = createContext<((trinn: string) => void) | null>(null)
+
+/**
+ * Innholdet i en boble viser trinnet `trinn`, som «Hva vil du redigere?» før hele statusmenyen. Siden (over eller under
+ * ankeret) velges på nytt når trinnet skifter, etter plassen det nye innholdet trenger, i stedet for å arves fra et
+ * lavere trinn. Innenfor et trinn står siden fast, så pilen ikke bytter side når innholdet vokser.
+ */
+export function useBobletrinn(trinn: string) {
+  const meld = useContext(Bobletrinn)
+  useLayoutEffect(() => meld?.(trinn), [meld, trinn])
+}
+
 /**
  * En boble ved et element eller et punkt, med pil mot det, i en portal over
  * alt annet, så den aldri klippes og aldri står utenfor vinduet. På smale
  * flater et ark nedenfra, som også lukkes ved å dra håndtaket ned (`arkdra.ts`).
  * Escape og trykk utenfor lukker, og fokus går tilbake dit det var. Statusboblen, filtrene, flervalget og valgene ved flytting.
+ * Siden velges for hvert trinn innholdet melder med `useBobletrinn`.
  */
 export function Boble({
   anker,
@@ -282,8 +296,9 @@ export function Boble({
   const smal = useSmal()
   const dra = useDraForALukke(ref, slor, onLukk)
   const [pos, setPos] = useState<{ left: number; top: number; side: 'under' | 'over'; pil: number; maks: number } | null>(null)
-  // Siden velges én gang per anker, så pilen ikke bytter side når innholdet vokser.
-  const valgtSide = useRef<{ anker: unknown; side: 'under' | 'over' } | null>(null)
+  // Siden velges én gang per anker og trinn, så pilen ikke bytter side når innholdet vokser.
+  const valgtSide = useRef<{ anker: unknown; trinn: string | undefined; side: 'under' | 'over' } | null>(null)
+  const trinn = useRef<string | undefined>(undefined)
   const forrige = useRef<HTMLElement | null>(document.activeElement as HTMLElement | null)
   const lukk = useRef(onLukk)
   lukk.current = onLukk
@@ -300,7 +315,8 @@ export function Boble({
     const left = Math.min(Math.max(marg, midt - b / 2), innerWidth - b - marg)
     const under = innerHeight - r.bottom
     const nokkel = anker ?? `${x},${y}`
-    if (valgtSide.current?.anker !== nokkel) valgtSide.current = { anker: nokkel, side: under >= h + 16 || under > r.top ? 'under' : 'over' }
+    if (valgtSide.current?.anker !== nokkel || valgtSide.current.trinn !== trinn.current)
+      valgtSide.current = { anker: nokkel, trinn: trinn.current, side: under >= h + 16 || under > r.top ? 'under' : 'over' }
     const side = valgtSide.current.side
     // Boblen dekker aldri ankeret: får ikke alt plass, ruller innholdet.
     const maks = Math.max(120, side === 'under' ? innerHeight - r.bottom - avstand - marg : r.top - avstand - marg)
@@ -311,6 +327,17 @@ export function Boble({
   useLayoutEffect(() => {
     plasser()
   }, [plasser, children])
+  // Et nytt trinn plasseres før det tegnes (innholdets effekter kjører før boblens egne, så første gang plasserer den over).
+  const sisteplasser = useRef(plasser)
+  sisteplasser.current = plasser
+  const meldTrinn = useMemo(
+    () => (t: string) => {
+      if (trinn.current === t) return
+      trinn.current = t
+      sisteplasser.current()
+    },
+    [],
+  )
   useEffect(() => {
     const p = () => plasser()
     const iakt = typeof ResizeObserver === 'function' ? new ResizeObserver(p) : null
@@ -361,7 +388,9 @@ export function Boble({
       >
         {smal ? <span className="ark__hank" aria-hidden="true" {...dra} /> : <span className="boble__pil" aria-hidden="true" />}
         <div className="boble__innhold" ref={innhold}>
-          <div>{children}</div>
+          <div>
+            <Bobletrinn.Provider value={meldTrinn}>{children}</Bobletrinn.Provider>
+          </div>
         </div>
       </section>
     </>,

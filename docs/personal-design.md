@@ -53,9 +53,12 @@ føres inn her.
   ankeret. Ingen scrollbar forårsaket av pilspissen; begrens og rull bare
   det indre innholdet når nødvendig. Tilgjengelig på tastatur og berøring.
 - Statusboblen dekker aldri cellen den hører til. Den velger side (over
-  eller under) én gang når den åpnes, og pilen bytter ikke side og peker
+  eller under) når den åpnes, og pilen bytter ikke side og peker
   fortsatt på cellen når innholdet vokser; får ikke alt plass, ruller
-  innholdet. Klokkeslettet («Hele dagen», ellers Fra og Til) står alltid
+  innholdet. Et nytt trinn i boblen velger side på nytt, etter plassen det
+  selv trenger: hele statusmenyen etter «Hva vil du redigere?» eller etter
+  valget av medarbeider arver ikke siden fra det lavere trinnet før
+  (Peder 18.12.2026, #1039; `useBobletrinn`). Klokkeslettet («Hele dagen», ellers Fra og Til) står alltid
   når statusen finnes, rett under verktøylinjen og over statusgruppene, så
   det ikke overses (Peder 9.12.2026, #839). «Merknad» åpner bare
   merknadsfeltet, over klokkeslettet og synlig i visningsområdet, og
