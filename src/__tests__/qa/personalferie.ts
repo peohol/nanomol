@@ -12,10 +12,11 @@
  * - FE3 bekreftelsen: dialogen lister delene; «Bekreft og varsle» gjør det
  *   godkjente ønsket til Ferie og fjerner det avviste.
  * - FE4 mobil, mørkt: lista med vurderingene.
- * - FE5 kalenderen (#1044): haken på den godkjente ferien, og «Godkjent av
- *   leder» med hvem og når for medarbeideren selv.
- * - FE6 den avviste medarbeideren ser sitt eget avslag og fjerner markeringen;
- *   en kollega ser det ikke.
+ * - FE5 kalenderen (#1044): haken på den godkjente ferien i uka og måneden,
+ *   og «Godkjent av leder» med hvem og når for medarbeideren selv.
+ * - FE6 den avviste medarbeideren ser sitt eget avslag, også etter at dagen
+ *   har fått en annen status, og fjerner markeringen; en kollega ser det
+ *   ikke.
  * - FE7 sletting av en godkjent feriedag spør «Endre godkjent ferie?»;
  *   «Avbryt» endrer ingenting, bekreftet blir dagen slettet og saken laget.
  *
@@ -139,6 +140,9 @@ try {
     await tilVisning(admin, 'u', dag(0))
     await innen(10_000, 'haken', async () => (await celle(admin, NAVN.ida, dag(0)).locator('.statusmerke__godkjent').count()) > 0)
     await bilde(admin, 'fe5-uka')
+    await tilVisning(admin, 'm', dag(0))
+    await innen(10_000, 'haken i måneden', async () => (await admin.locator('.maned__dag .statusmerke__godkjent').count()) > 0)
+    await bilde(admin, 'fe5-maneden')
     visSom(NAVN.ida)
     await tilVisning(admin, 'u', dag(0))
     await apneBoble(admin, NAVN.ida, dag(1), 'Bare denne dagen')
@@ -157,7 +161,15 @@ try {
     await tilVisning(admin, 'u', dag(3))
     await innen(10_000, 'markeringen', async () => (await celle(admin, NAVN.jonas, dag(3)).locator('.ferieavslagsmerke').count()) > 0)
     await bilde(admin, 'fe6-avslag')
-    await apneBoble(admin, NAVN.jonas, dag(3), false)
+    // Dagen får en annen status: markeringen er en beskjed, ikke en status, og står ved siden av.
+    registrer(NAVN.jonas, dag(3), 'hjemmekontor')
+    await tilVisning(admin, 'u', dag(3))
+    await innen(10_000, 'markeringen ved statusen', async () => (await celle(admin, NAVN.jonas, dag(3)).locator('.ferieavslagsmerke').count()) > 0)
+    await tilVisning(admin, 'm', dag(3))
+    await innen(10_000, 'markeringen i måneden', async () => (await admin.locator('.mkort--avslag').count()) > 0)
+    await bilde(admin, 'fe6-maneden')
+    await tilVisning(admin, 'u', dag(3))
+    await apneBoble(admin, NAVN.jonas, dag(3), 'Bare denne dagen')
     await bilde(admin, 'fe6-boblen')
     await boble(admin).getByRole('button', { name: 'Fjern markeringen' }).click()
     await innen(10_000, 'slettet', async () => lokalSql(s, `select count(*) from personal.ferieavslag where medarbeider_id = '${id(NAVN.jonas)}' and slettet_kl is not null`) === '1')

@@ -88,3 +88,20 @@
 .ferieendring__merknad {
   font-weight: var(--vekt-halvfet);
 }
+
+/* I måneden: avslaget som et eget kort under statusene, i full bredde. */
+.mkort.mkort--avslag {
+  padding: 0;
+  background: none;
+}
+
+.mkort--avslag .ferieavslagsmerke {
+  width: 100%;
+  min-height: 1.5rem;
+}
+
+.mklynge .statusmerke__godkjent,
+.mkort .statusmerke__godkjent {
+  width: 0.75rem;
+  height: 0.75rem;
+}

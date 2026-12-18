@@ -9,15 +9,18 @@
  *   får feriestatusen på nytt eller kommer til, får ingen hake før leder har
  *   godkjent den.
  * - **Avslaget:** bare medarbeideren selv får sine (databasen gir ikke andres),
- *   og ser dem på dagene som ikke har fått noe annet, til hen sletter dem.
- * - **Bekreftelsen:** hver endring av kalenderen (`commit`, også fra
- *   flervalget, flyttingen og angre) og hver periodeendring
- *   (`bekreftEndring`) som tar feriestatusen bort fra en godkjent dato, spør
- *   først «Endre godkjent ferie?» med teksten fra oppsettet. Databasen
- *   opphever godkjenningen og lager saken uansett vei inn; dialogen er for at
- *   den som endrer, vet det.
+ *   og ser dem på datoene ved siden av det dagen ellers har, til hen sletter
+ *   dem: markeringen er en personlig beskjed, ikke en status.
+ * - **Bekreftelsen:** hver overgang i cellene (`vaktOvergang`: `commit` fra
+ *   cellene, flervalget og flyttingen, og Angre og Gjør om) og hver
+ *   periodeendring (`bekreftEndring`) som tar feriestatusen bort fra en
+ *   godkjent dato, spør først «Endre godkjent ferie?» med teksten fra
+ *   oppsettet. Databasen opphever godkjenningen og lager saken uansett vei
+ *   inn; dialogen er for at den som endrer, vet det.
  *
- * Det hentes på nytt når kalenderen kan være endret (`endringsklokke`).
+ * Det hentes på nytt når kalenderen kan være endret (`endringsklokke`, også
+ * når dørklokken `feriekalender` ringer fordi en godkjenning eller et avslag
+ * er endret uten at registreringene er det).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { addDays } from '@delt/personal/dates'
@@ -29,7 +32,7 @@ import { Modallag } from '../../components/Modallag'
 import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { FERIEFUNKSJON } from '../../personaltilgang'
 import { Knapp } from '../kalender/deler'
-import { KalenderdataKontekst, useKalender, type Kalenderdata } from '../kalender/Kalenderdata'
+import { useKalender } from '../kalender/Kalenderdata'
 import { hentFeriekalender, slettFerieavslag, type Ferieavslag, type Feriekalender as Kalendertilstand } from './api'
 import './feriekalender.css'
 
@@ -43,7 +46,7 @@ export interface Ferietilstand {
   aktiv: boolean
   /** Er registreringen ferie leder har godkjent (feriestatusen og en godkjenning på datoen)? */
   godkjent: (e: CalendarEntry) => boolean
-  /** Den innloggedes eget avslag som gjelder dagen, når dagen ikke har fått noe annet. */
+  /** Den innloggedes eget avslag som gjelder dagen, uansett hva dagen ellers har. */
   avslagPaa: (personId: string, dato: IsoDate) => Ferieavslag | undefined
   slettAvslag: (vedtak: string) => Promise<void>
   /** De godkjente dagene en overgang fra `for` til `etter` tar feriestatusen fra. */
@@ -69,16 +72,6 @@ const TOM: Kalendertilstand = { godkjente: new Set(), avslag: [] }
 
 /** Feriestatusen etter oppsettet dagen, eller ingenting. */
 const feriestatus = (state: PlannerState, dato: IsoDate, iDag: IsoDate): string | undefined => vacationOf(rulesForDate(state, dato, iDag))?.vacationStatus
-
-/** Registreringene før og etter per celle, for en endring gitt som hele tilstanden før og etter (`commit`). */
-function celleneMellom(base: readonly CalendarEntry[], next: readonly CalendarEntry[], godkjent: (e: CalendarEntry) => boolean) {
-  const etter = new Map<string, CalendarEntry[]>()
-  for (const e of next) {
-    const k = cellKey(e.personId, e.date)
-    etter.set(k, [...(etter.get(k) ?? []), e])
-  }
-  return base.filter(godkjent).map((e) => ({ for: [e], etter: etter.get(cellKey(e.personId, e.date)) ?? [] }))
-}
 
 export function Feriekalender({ children }: { children: ReactNode }) {
   const k = useKalender()
@@ -139,8 +132,17 @@ export function Feriekalender({ children }: { children: ReactNode }) {
     [data.godkjente, godkjent],
   )
 
+  // Et nytt spørsmål mens et står åpent (en annen vei inn), avbryter det forrige, så ingen venter for alltid.
   const bekreftEndring = useCallback(
-    (t: readonly Taptgodkjenning[]) => (t.length ? new Promise<boolean>((svar) => settSporsmal({ tapte: t, svar })) : Promise.resolve(true)),
+    (t: readonly Taptgodkjenning[]) =>
+      t.length
+        ? new Promise<boolean>((svar) =>
+            settSporsmal((forrige) => {
+              forrige?.svar(false)
+              return { tapte: t, svar }
+            }),
+          )
+        : Promise.resolve(true),
     [],
   )
 
@@ -149,17 +151,15 @@ export function Feriekalender({ children }: { children: ReactNode }) {
     [aktiv, godkjent, avslagPaa, slettAvslag, tapte, bekreftEndring],
   )
 
-  // Hver endring av kalenderen går gjennom `commit`: den som tar ferien fra en godkjent dag, spør først.
-  const kommit = k.commit
-  const commit = useCallback<Kalenderdata['commit']>(
-    async (label, next, base, ...resten) => {
-      const t = tapte(celleneMellom((base ?? state).entries, next.entries, godkjent))
-      if (t.length && !(await bekreftEndring(t))) return false
-      return kommit(label, next, base, ...resten)
-    },
-    [kommit, tapte, godkjent, bekreftEndring, state],
-  )
-  const kalender = useMemo(() => (aktiv ? { ...k, commit } : k), [aktiv, k, commit])
+  // Hver overgang i cellene (også Angre og Gjør om) som tar ferien fra en godkjent dag, spør først.
+  const { vaktOvergang } = k
+  useEffect(() => {
+    if (!aktiv) return
+    return vaktOvergang((celler) => {
+      const t = tapte(celler)
+      return t.length ? bekreftEndring(t) : true
+    })
+  }, [aktiv, vaktOvergang, tapte, bekreftEndring])
 
   const svar = (ja: boolean) => {
     sporsmal?.svar(ja)
@@ -167,12 +167,10 @@ export function Feriekalender({ children }: { children: ReactNode }) {
   }
 
   return (
-    <KalenderdataKontekst.Provider value={kalender}>
-      <Kontekst.Provider value={verdi}>
-        {children}
-        {sporsmal ? <Ferieendring tapte={sporsmal.tapte} onSvar={svar} /> : null}
-      </Kontekst.Provider>
-    </KalenderdataKontekst.Provider>
+    <Kontekst.Provider value={verdi}>
+      {children}
+      {sporsmal ? <Ferieendring tapte={sporsmal.tapte} onSvar={svar} /> : null}
+    </Kontekst.Provider>
   )
 }
 

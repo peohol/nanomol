@@ -432,6 +432,38 @@ describe('endringer, angre og gjør om (A-ANG-01–03, K-DAT-2)', () => {
     expect(r.result.current.toasts).toEqual([])
   })
 
+  it('lar en vakt stoppe en overgang før den sendes, også Angre og Gjør om (#1044)', async () => {
+    lagret('a', '2026-12-03', S.away, 5)
+    const r = await vis('planner')
+    const sett: { for: string[]; etter: string[] }[] = []
+    let svar: boolean | Promise<boolean> = true
+    const fjern = r.result.current.vaktOvergang((celler) => {
+      sett.push(...celler.map((c) => ({ for: c.for.map((e) => e.statusId), etter: c.etter.map((e) => e.statusId) })))
+      return svar
+    })
+    await act(async () => expect(await r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-03', S.vacation))).toBe(true))
+    expect(sett).toEqual([{ for: [S.away], etter: [S.vacation] }])
+    const sendt = db.endringer.length
+
+    // Vakten sier nei: ingenting sendes, verken en ny endring eller Angre.
+    svar = Promise.resolve(false)
+    await act(async () => expect(await r.result.current.commit('Borte', satt(r.result.current.state, 'a', '2026-12-03', S.away))).toBe(false))
+    await act(async () => r.result.current.undo())
+    expect(sett.at(-1)).toEqual({ for: [S.vacation], etter: [S.away] })
+    expect(db.endringer).toHaveLength(sendt)
+    expect(r.result.current.undoLabel).toBe('Ferie')
+
+    // Med ja går Angre og Gjør om gjennom, og vakten ser hver av dem.
+    svar = Promise.resolve(true)
+    await act(async () => r.result.current.undo())
+    await waitFor(() => expect(db.celler.get('2026-12-03|a')?.entry.statusId).toBe(S.away))
+    await waitFor(() => expect(r.result.current.redoLabel).toBe('Ferie'))
+    await act(async () => r.result.current.redo())
+    await waitFor(() => expect(db.celler.get('2026-12-03|a')?.entry.statusId).toBe(S.vacation))
+    expect(sett.at(-1)).toEqual({ for: [S.away], etter: [S.vacation] })
+    fjern()
+  })
+
   it('angre av en endring i en forekomst gir cellen innholdet tilbake og knytter den til serien igjen (#701, A2)', async () => {
     lagret('a', '2026-12-03', S.away, 5)
     db.celler.get('2026-12-03|a')!.entry.series = 's1'

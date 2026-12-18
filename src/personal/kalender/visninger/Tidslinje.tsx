@@ -571,7 +571,7 @@ const Tidsrutenett = memo(function Tidsrutenett({
                     >
                       <button
                         className={pille ? 'celle celle--tidslinje celle--pille' : 'celle celle--tidslinje'}
-                        {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, true, p, x) })}
+                        {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, { kompakt: true, pille }, ctx) })}
                       >
                         <Celleinnhold info={info} ctx={ctx} kompakt pille={pille} />
                       </button>

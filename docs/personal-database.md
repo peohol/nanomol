@@ -2086,9 +2086,17 @@ markering (`slettet_kl`), mens vedtaket står. Haken vises der datoen har
 feriestatusen og en godkjenning, så klienten trenger ingen egen kopi av
 reglene.
 
+Kalenderens vakt for overganger (`vaktOvergang` i `Kalenderdata.tsx`) ser
+hver endring i cellene, også Angre og Gjør om, før den sendes; ferien
+bruker den til «Endre godkjent ferie?».
+
 **Dørklokken** har slaget `ferie` (tom måned), som ringes når vurderingene,
 vedtakene, sakene eller utpekingene endres, og som bare de ferieansvarlige
-leser (`mine_personalfagmiljoer('manageVacation')`).
+leser (`mine_personalfagmiljoer('manageVacation')`). Slaget
+`feriekalender` (tom måned) ringes når godkjenningene eller avslagene
+endres, og leses av alle med funksjonen `personal-ferie` i fagmiljøet, så
+en åpen kalender henter ferien på nytt også når ingen registrering er
+endret (godkjent egenregistrert ferie, et slettet avslag).
 
 ## Sandkasse
 

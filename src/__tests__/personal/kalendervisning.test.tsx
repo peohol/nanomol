@@ -28,7 +28,8 @@ const { Tidslinje } = await import('../../personal/kalender/visninger/Tidslinje'
 const { KOLONNEBREDDE, RADHOYDE, ZOOMLENGDE, dagUnder, klemSkala, rullFor, zoomet } = await import('../../personal/kalender/visninger/tidslinjeskala')
 const { flyttVindu, tidslinjevindu, useTidslinjevindu, utvidet } = await import('../../personal/kalender/visninger/tidslinjevindu')
 const { Filtervalg } = await import('../../personal/kalender/Filtervalg')
-const { iDagMaal, malPiller, pilleplasser, radenTil } = await import('../../personal/kalender/visninger/celler')
+const { iDagMaal, malPiller, pilleplasser, radenTil, tilpassStatusmerker } = await import('../../personal/kalender/visninger/celler')
+const { forklaringstekst } = await import('../../personal/kalender/deler')
 const visning = await import('../../personal/kalender/visning')
 const { dekningFor, erHelg, periode } = visning
 type Cellehandlinger = import('../../personal/kalender/cellehandlinger').Cellehandlinger
@@ -342,13 +343,55 @@ describe('ukevisningen', () => {
     expect(celle('f2', '2026-12-30').querySelector('.statusmerke')?.classList.contains('statusmerke--dempet')).toBe(false)
   })
 
-  it('A-MRK-03: merknad og tid står i navnet og i forklaringen, med merknadsikon', () => {
+  it('A-MRK-03, #1051: merknaden er tittelen og klokkeslettet står i merket; forklaringen har det som ikke fikk plass', () => {
     const { ctx } = oppsett()
     render(<Ukevisning fra={UKA} ctx={ctx} />)
     const kari = celle('f1', I_DAG)
     expect(kari.getAttribute('aria-label')).toBe('Kari Prøvesen, Tirsdag 29. desember 2026: Vakt 1, Kl. 08:00–12:00 · Kurs')
-    expect(kari.getAttribute('data-hint')).toBe('Vakt 1, Kl. 08:00–12:00 · Kurs')
-    expect(kari.querySelector('.statusmerke__merknad')).not.toBeNull()
+    expect(kari.querySelector('.statusmerke__navn')?.textContent).toBe('Kurs')
+    expect(kari.querySelector('.statusmerke__klokkeslett')?.textContent).toBe('08:00–12:00')
+    expect(kari.querySelector('.statusmerke__merknad')).toBeNull()
+    // jsdom har ingen bredder, så bare ikonet står (`data-trang`), og forklaringen sier tittelen og klokkeslettet,
+    // ikke statusen (ikonet).
+    expect(kari.querySelector<HTMLElement>('.statusmerkene')?.dataset.trang).toBe('3')
+    expect(kari.getAttribute('data-hint')).toBe('Kurs · Kl. 08:00–12:00')
+  })
+
+  it('#1051: med plass står alt uten forklaring; blir tittelen kortet ned, faller klokkeslettet og klokken bort først', () => {
+    const { ctx } = oppsett()
+    const maal = { navn: 100, bredde: 100 }
+    const proto = HTMLElement.prototype
+    const gamle = (['offsetParent', 'clientWidth', 'scrollWidth', 'clientHeight', 'scrollHeight'] as const).map((k) => [k, Object.getOwnPropertyDescriptor(proto, k)] as const)
+    Object.defineProperty(proto, 'offsetParent', { configurable: true, get: () => document.body })
+    for (const k of ['clientHeight', 'scrollHeight'] as const) Object.defineProperty(proto, k, { configurable: true, get: () => 100 })
+    Object.defineProperty(proto, 'clientWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains('statusmerkene') ? maal.bredde : 100
+      },
+    })
+    Object.defineProperty(proto, 'scrollWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains('statusmerke__navn') ? maal.navn : 100
+      },
+    })
+    try {
+      const { rerender } = render(<Ukevisning fra={UKA} ctx={ctx} />)
+      const merkene = () => celle('f1', I_DAG).querySelector<HTMLElement>('.statusmerkene')!
+      expect(merkene().dataset.trang).toBe('0')
+      expect(celle('f1', I_DAG).hasAttribute('data-hint')).toBe(false)
+      // Smalere: tittelen får ikke plass helt; uten klokkeslett, så uten klokken, og tittelen står kortet ned og er i
+      // forklaringen.
+      maal.navn = 200
+      maal.bredde = 99
+      rerender(<Ukevisning fra={UKA} ctx={{ ...ctx }} />)
+      expect(merkene().dataset.trang).toBe('2')
+      expect(celle('f1', I_DAG).getAttribute('data-hint')).toBe('Kurs · Kl. 08:00–12:00')
+    } finally {
+      for (const [k, d] of gamle) if (d) Object.defineProperty(proto, k, d)
+        else delete (proto as unknown as Record<string, unknown>)[k]
+    }
   })
 
   it('en status fra en aktivitet har navnet som merknad i forklaringen (#891)', () => {
@@ -361,7 +404,9 @@ describe('ukevisningen', () => {
     })
     render(<Ukevisning fra={UKA} ctx={ctx} />)
     const navn = celle('f1', I_DAG)
-    expect(navn.getAttribute('data-hint')).toBe('Borte, Fagmøte')
+    // De to dagene er én pille med statusnavnet (merknadene er ulike); forklaringen har dagens merknad (#1051).
+    expect(navn.querySelector('.statuspille__navn')?.textContent).toBe('Borte')
+    expect(navn.getAttribute('data-hint')).toBe('Fagmøte')
     // Uten merknaden (en eldre dato) sier forklaringen bare hvor den kommer fra.
     expect(celle('f1', '2026-12-30').getAttribute('aria-label')).toMatch(/: Borte, fra en aktivitet$/)
   })
@@ -423,7 +468,11 @@ describe('dagsvisningen', () => {
     const endre = vi.fn()
     render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={endre} />)
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Til stede 3', 'Jobber et annet sted 1'])
-    expect(screen.getByText('Kl. 08:00–12:00 · Kurs')).toBeTruthy()
+    // Merknaden er tittelen, klokkeslettet på linje 2 i merket (#1051).
+    const kari = celle('f1', I_DAG)
+    expect(kari.querySelector('.statusmerke__navn')?.textContent).toBe('Kurs')
+    expect(kari.querySelector('.statusmerke__tid')?.textContent).toBe('08:00–12:00')
+    expect(kari.querySelector('.statusmerke__merknad, .dag__detalj')).toBeNull()
     // Lise begynner i morgen og står ikke i lista i dag.
     expect(screen.queryByText('Lise Fiktiv')).toBeNull()
     expect(screen.getByText('Per Hansen')).toBeTruthy()
@@ -457,7 +506,8 @@ describe('månedsvisningen', () => {
     const { ctx } = oppsett()
     render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
     const kort = screen.getByRole('button', { name: 'Kari Prøvesen: Vakt 1, Kl. 08:00–12:00 · Kurs' })
-    expect(kort.getAttribute('data-hint')).toBe(kort.getAttribute('aria-label'))
+    // Ved pekeren bare det som ikke står på kortet (#1051).
+    expect(kort.getAttribute('data-hint')).toBe('Kurs · Kl. 08:00–12:00')
     expect(kort.getAttribute('data-flytt')).toBe('e1')
     expect(kort.getAttribute('data-mal-person')).toBe('f1')
     expect(kort.querySelector('[data-hint]')).toBeNull()
@@ -593,7 +643,8 @@ describe('tidslinjen (#894)', () => {
     render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
     const kari = celle('f1', I_DAG)
     expect(kari.querySelector('.statusmerke--kompakt')?.getAttribute('data-flytt')).toBe('e1')
-    expect(kari.getAttribute('data-hint')).toBe('Kari Prøvesen, 29. des\nVakt 1, Kl. 08:00–12:00 · Kurs')
+    // Ved pekeren bare merknaden og klokkeslettet: navnet, datoen og statusen (ikonet) synes (#1051).
+    expect(kari.getAttribute('data-hint')).toBe('Kurs · Kl. 08:00–12:00')
     expect(celle('f5', '2026-10-01').getAttribute('aria-label')).toMatch(/Ikke registrert$/)
     expect(celle('f4', '2026-12-30').closest('td')?.classList.contains('utenfor')).toBe(true)
     expect(celle('f1', I_DAG).closest('td')?.classList.contains('denne-uka')).toBe(true)
@@ -1041,6 +1092,45 @@ describe('sammenhengende statuser (#843, personal-aktiviteter.md §14.3)', () =>
     expect(celle('f4', I_DAG).closest('tr')!.querySelector('.statuspille')).toBeNull()
   })
 
+  it('#1051: merknaden som er pillens tittel, står i forklaringen på alle dagene når tittelen ikke får plass', () => {
+    const kurs = { note: 'Kurs i Oslo' }
+    const { ctx } = oppsett({
+      registreringer: [
+        { id: 'k1', personId: 'f1', date: I_DAG, statusId: S.vacation, ruleVersion: 1, ...kurs },
+        { id: 'k2', personId: 'f1', date: '2026-12-30', statusId: S.vacation, ruleVersion: 1, ...kurs },
+      ],
+    })
+    const proto = HTMLElement.prototype
+    const gammel = Object.getOwnPropertyDescriptor(proto, 'offsetTop')
+    let brutt = false
+    Object.defineProperty(proto, 'offsetTop', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return brutt && this.classList.contains('statuspille__navn') ? 32 : 0
+      },
+    })
+    try {
+      render(<Ukevisning fra={UKA} ctx={ctx} />)
+      const dager = [celle('f1', I_DAG), celle('f1', '2026-12-30')]
+      expect(dager[0]!.querySelector('.statuspille__navn')?.textContent).toBe('Kurs i Oslo')
+      // Tittelen synes: ingen forklaring.
+      expect(dager.map((d) => [d.hasAttribute('data-tittel-vist'), forklaringstekst(d) ?? ''])).toEqual([
+        [true, ''],
+        [true, ''],
+      ])
+      // Tittelen er brutt ned og skjult: merknaden står i forklaringen på begge dagene.
+      brutt = true
+      malPiller(dager[0]!.closest<HTMLElement>('table')!.parentElement!)
+      expect(dager.map((d) => [d.hasAttribute('data-tittel-vist'), forklaringstekst(d)])).toEqual([
+        [false, 'Kurs i Oslo'],
+        [false, 'Kurs i Oslo'],
+      ])
+    } finally {
+      if (gammel) Object.defineProperty(proto, 'offsetTop', gammel)
+      else delete (proto as unknown as Record<string, unknown>).offsetTop
+    }
+  })
+
   it('A-PER-03 (#849): en pille som fortsetter forbi kanten over tomme fridager, går ut til kanten', () => {
     // Opplæring torsdag og fredag i en uke der lørdag og søndag er tomme brodager, og forløpet fortsetter uka etter.
     const dager = Array.from({ length: 7 }, (_, i) => addDays(UKA, i))
@@ -1149,15 +1239,17 @@ describe('sammenhengende statuser (#843, personal-aktiviteter.md §14.3)', () =>
     render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
     const dag = document.querySelector<HTMLElement>(`.maned__dag[data-mal-dato="${I_DAG}"]`)!
     const gruppe = [...dag.querySelectorAll('.maned__gruppe')].find((g) => g.querySelector('.maned__gruppenavn')?.textContent === 'Fraværende')!
-    const antall = [...gruppe.querySelectorAll('.mklynge')].map((k) => [k.getAttribute('data-hint'), k.querySelector('.mklynge__antall')?.textContent])
+    const antall = [...gruppe.querySelectorAll('.mklynge')].map((k) => [k.getAttribute('aria-label'), k.querySelector('.mklynge__antall')?.textContent])
     expect(antall).toEqual(
       expect.arrayContaining([
         [expect.stringMatching(/^Borte: /), '2'],
-        [expect.stringMatching(/^Ferie: /), '1'],
-        [expect.stringMatching(/^Ønske om fri: /), '1'],
+        [expect.stringMatching(/: Ferie$/), '1'],
+        [expect.stringMatching(/: Ønske om fri$/), '1'],
       ]),
     )
-    const borte = [...gruppe.querySelectorAll<HTMLElement>('.mklynge')].find((k) => k.getAttribute('data-hint')!.startsWith('Borte'))!
+    const borte = [...gruppe.querySelectorAll<HTMLElement>('.mklynge')].find((k) => k.getAttribute('aria-label')!.startsWith('Borte'))!
+    // Ved pekeren bare hvem: ikonet viser statusen og tallet hvor mange (#1051).
+    expect(borte.getAttribute('data-hint')).toBe('Per, Siri')
     await userEvent.click(borte)
     await userEvent.click(within(document.querySelector<HTMLElement>('.mklynge__boble')!).getByRole('button', { name: /Siri Eksempel/ }))
     expect(ctx.aapne).toHaveBeenCalledWith('f3', I_DAG, borte)
@@ -1205,15 +1297,33 @@ describe('filtrene', () => {
   })
 })
 
-describe('merknadsikonet (#891)', () => {
-  it('står for klokkeslett og merknad, men ikke for aktivitetens navn på en status fra en aktivitet', async () => {
-    const { harMerknadsikon } = await import('../../personal/kalender/visning')
-    const tid = { start: 480, end: 540 }
-    expect(harMerknadsikon({ note: 'Kurs' })).toBe(true)
-    expect(harMerknadsikon({ time: tid })).toBe(true)
-    expect(harMerknadsikon({})).toBe(false)
-    expect(harMerknadsikon({ note: 'Fagmøte', activity: 'r1:2026-12-29' })).toBe(false)
-    expect(harMerknadsikon({ note: 'Fagmøte', time: tid, activity: 'r1:2026-12-29' })).toBe(true)
+describe('tittelen og forklaringen ved pekeren (#1051)', () => {
+  it('tittelen er merknaden når statusen har en, ellers statusnavnet; klokkeslettet står for seg', () => {
+    expect(visning.statustittel({ name: 'Møte' }, { note: 'Evalueringskollegium' })).toBe('Evalueringskollegium')
+    expect(visning.statustittel({ name: 'Møte' }, { note: '  ' })).toBe('Møte')
+    expect(visning.statustittel({ name: 'Møte' }, undefined)).toBe('Møte')
+    expect(visning.klokkeslett({ time: { start: 810, end: 900 } })).toBe('13:30–15:00')
+    expect(visning.klokkeslett({})).toBeUndefined()
+  })
+
+  it('forklaringen sier bare det som ikke synes, og ingenting når alt synes', () => {
+    const mote = { navn: 'Møte', merknad: 'Evalueringskollegium', tid: 'Kl. 13:30–15:00' }
+    const alt = { ikon: true, tittel: true, tid: true }
+    expect(visning.skjultForklaring([{ ...mote, synlig: alt }])).toBeUndefined()
+    expect(visning.skjultForklaring([{ ...mote, synlig: { ...alt, tid: false } }])).toBe('Kl. 13:30–15:00')
+    expect(visning.skjultForklaring([{ ...mote, synlig: { ...alt, tittel: false, tid: false } }])).toBe('Evalueringskollegium · Kl. 13:30–15:00')
+    // Uten merknad er tittelen statusnavnet, som ikonet alt viser.
+    expect(visning.skjultForklaring([{ navn: 'Hjemmekontor', synlig: { ...alt, tittel: false } }])).toBeUndefined()
+    // En status samlet i «+N»: navnet også, og en linje per status.
+    expect(
+      visning.skjultForklaring([
+        { navn: 'Hjemmekontor', synlig: { ikon: true, tittel: false, tid: false } },
+        { navn: 'Møte', synlig: { ikon: false, tittel: false, tid: false } },
+      ]),
+    ).toBe('Møte')
+    expect(visning.skjultForklaring([{ navn: 'Vakt 1', laast: true, konflikt: 'I konflikt med Vakt 2 i kladden', synlig: { ...alt, tittel: false } }])).toBe(
+      'Låst · I konflikt med Vakt 2 i kladden',
+    )
   })
 })
 
@@ -1281,39 +1391,59 @@ describe('flere statuser samme dag (#1028)', () => {
       ],
     })
 
-  it('uka: hovedstatusen som merke, de andre som ikoner (høyst to) og «+N», og alle i navnet', () => {
+  it('uka: hver status som sitt merke ved siden av hverandre, den viktigste først, og alle i navnet (#1051)', () => {
     const { ctx } = flere()
     render(<Ukevisning fra={UKA} ctx={ctx} />)
     const siri = celle('f3', I_DAG)
-    expect(siri.querySelectorAll('.statusmerke')).toHaveLength(1)
+    expect([...siri.querySelectorAll('.statusmerkene > .statusmerke')].map((x) => x.getAttribute('data-oppforing'))).toEqual(['h1', 'u1', 'm1', 'm2'])
     expect(siri.querySelector('.statusmerke')?.getAttribute('data-flytt')).toBe('h1')
-    expect(siri.querySelectorAll('.statusmerke__tilleggsikon')).toHaveLength(2)
-    expect(siri.querySelector('.statusmerke__flere')?.textContent).toBe('+1')
     expect(siri.getAttribute('aria-label')).toBe('Siri Eksempel, Tirsdag 29. desember 2026: Hjemmekontor; Undervisning; Møte, Kl. 09:00–10:00; Møte, Kl. 14:00–15:00')
     // Vakten står alltid først.
     const kari = celle('f1', I_DAG)
-    expect(kari.querySelector('.statusmerke')?.getAttribute('data-flytt')).toBe('v1')
-    expect(kari.querySelectorAll('.statusmerke__tilleggsikon')).toHaveLength(1)
-    expect(kari.querySelector('.statusmerke__flere')).toBeNull()
+    expect([...kari.querySelectorAll('.statusmerke')].map((x) => x.getAttribute('data-oppforing'))).toEqual(['v1', 'm0'])
+    expect(kari.querySelector('.statusmerke__flere')?.textContent).toBe('')
   })
 
-  it('Fremhev demper hver status for seg', () => {
+  it('Fremhev demper hver status for seg, og i uka står de fremhevede først blant de andre og gir «+N» tonen (#1051)', () => {
     const f = oppsett({ fremhev: [S.meeting], registreringer: flere().state.entries })
-    render(<Ukevisning fra={UKA} ctx={f.ctx} />)
-    const siri = celle('f3', I_DAG)
-    expect(siri.querySelector('.statusmerke')?.classList.contains('statusmerke--dempet')).toBe(true)
-    // Treffene står først som ikoner, så de ikke forsvinner i «+N»; «+N» (Undervisning) er dempet.
-    const ikoner = [...siri.querySelectorAll('.statusmerke__tilleggsikon')]
-    expect(ikoner.map((x) => [x.getAttribute('data-oppforing'), x.classList.contains('statusmerke--dempet')])).toEqual([
-      ['m1', false],
-      ['m2', false],
-    ])
-    const pluss = siri.querySelector('.statusmerke__flere')!
-    expect([pluss.textContent, pluss.classList.contains('statusmerke--dempet'), pluss.classList.contains('statusmerke__flere--treff')]).toEqual(['+1', true, false])
+    // Ingenting får plass: alle merkene unntatt det første samles i «+N».
+    const proto = HTMLElement.prototype
+    const gammel = Object.getOwnPropertyDescriptor(proto, 'scrollHeight')
+    let trangt = false
+    Object.defineProperty(proto, 'scrollHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return trangt && this.classList.contains('statusmerkene') ? 100 : 0
+      },
+    })
+    try {
+      const { rerender } = render(<Ukevisning fra={UKA} ctx={f.ctx} />)
+      const siri = () => celle('f3', I_DAG)
+      expect([...siri().querySelectorAll('.statusmerke')].map((x) => [x.getAttribute('data-oppforing'), x.classList.contains('statusmerke--dempet')])).toEqual([
+        ['h1', true],
+        ['m1', false],
+        ['m2', false],
+        ['u1', true],
+      ])
+      expect(siri().querySelector('.statusmerke__flere')?.className).toBe('statusmerke__flere')
+      // Samme bredde og innhold måles ikke på nytt av seg selv; `alleNaa` som når skriften er lastet.
+      trangt = true
+      tilpassStatusmerker(document.body, true)
+      const pluss = siri().querySelector('.statusmerke__flere')!
+      expect([pluss.textContent, pluss.classList.contains('statusmerke__flere--treff'), [...pluss.classList].some((c) => c.startsWith('tone-'))]).toEqual(['+3', true, true])
+      expect(siri().getAttribute('data-hint')).toMatch(/^Møte · Kl\. 09:00–10:00\nMøte · Kl\. 14:00–15:00\nUndervisning$/)
+      // Uten treff blant dem som er samlet, er «+N» dempet.
+      const u = oppsett({ fremhev: [S.homeOffice], registreringer: flere().state.entries })
+      rerender(<Ukevisning fra={UKA} ctx={u.ctx} />)
+      expect(siri().querySelector('.statusmerke__flere')?.className).toBe('statusmerke__flere statusmerke--dempet')
+    } finally {
+      if (gammel) Object.defineProperty(proto, 'scrollHeight', gammel)
+      else delete (proto as unknown as Record<string, unknown>).scrollHeight
+    }
   })
 
-  it('Fremhev med treffet i «+N»: «+N» i treffets tone i uka og tidslinjen, dempet uten treff, og vanlig uten Fremhev', () => {
-    // Fremhev Undervisning: Siris ikoner (Undervisning først) er treff; i tidslinjen er treffet i «+3».
+  it('Fremhev med treffet i «+N»: «+N» i treffets tone i tidslinjen, dempet uten treff, og vanlig uten Fremhev', () => {
+    // Fremhev Undervisning: i tidslinjen er treffet i «+4».
     const f = oppsett({ fremhev: [S.teaching], registreringer: [...flere().state.entries, e('m3', 'f3', I_DAG, S.meeting)] })
     const p = tidslinjevindu(I_DAG)
     const { unmount } = render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={f.ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
@@ -1322,22 +1452,16 @@ describe('flere statuser samme dag (#1028)', () => {
     // Kari har ingen Undervisning: «+1» er dempet.
     expect(celle('f1', I_DAG).querySelector('.statusmerke__flere')?.classList.contains('statusmerke--dempet')).toBe(true)
     unmount()
-    // Uka med fire andre statuser og Fremhev Undervisning: Undervisning står som ikon, de tre møtene i en dempet «+2».
-    render(<Ukevisning fra={UKA} ctx={f.ctx} />)
-    const siri = celle('f3', I_DAG)
-    expect([...siri.querySelectorAll('.statusmerke__tilleggsikon')].map((x) => x.getAttribute('data-oppforing'))).toEqual(['u1', 'm3'])
-    expect(siri.querySelector('.statusmerke__flere')?.classList.contains('statusmerke--dempet')).toBe(true)
-    cleanup()
     // Uten Fremhev er «+N» som før.
-    render(<Ukevisning fra={UKA} ctx={flere().ctx} />)
+    render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={flere().ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
     const vanlig = celle('f3', I_DAG).querySelector('.statusmerke__flere')!
     expect([vanlig.classList.contains('statusmerke__flere--treff'), vanlig.classList.contains('statusmerke--dempet')]).toEqual([false, false])
   })
 
-  it('uka: forklaringen ved pekeren nevner de andre statusene også når hovedstatusen er uten detaljer', () => {
+  it('uka: forklaringen ved pekeren har bare det som ikke fikk plass, ikke statusene ikonene viser (#1051)', () => {
     const { ctx } = flere()
     render(<Ukevisning fra={UKA} ctx={ctx} />)
-    expect(celle('f3', I_DAG).getAttribute('data-hint')).toBe('Hjemmekontor; Undervisning; Møte, Kl. 09:00–10:00; Møte, Kl. 14:00–15:00')
+    expect(celle('f3', I_DAG).getAttribute('data-hint')).toBe('Kl. 09:00–10:00\nKl. 14:00–15:00')
   })
 
   it('dagen: dobbeltklikk på en av de andre statusene sletter den, ikke hovedstatusen', () => {
@@ -1367,12 +1491,13 @@ describe('flere statuser samme dag (#1028)', () => {
     expect(vi.mocked(ctx.slett).mock.calls.map(([x]) => x.id)).toEqual(['u1'])
   })
 
-  it('dagen: hver status med sine detaljer, og hver kan dras for seg', () => {
+  it('dagen: hver status med klokkeslettet i merket, og hver kan dras for seg', () => {
     const { ctx } = flere()
     render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={vi.fn()} />)
     const siri = celle('f3', I_DAG)
     expect([...siri.querySelectorAll('[data-flytt]')].map((x) => x.getAttribute('data-flytt'))).toEqual(['h1', 'u1', 'm1', 'm2'])
-    expect([...siri.querySelectorAll('.dag__detalj')].map((x) => x.textContent)).toEqual(['Kl. 09:00–10:00', 'Kl. 14:00–15:00'])
+    expect([...siri.querySelectorAll('.statusmerke__tid')].map((x) => x.textContent)).toEqual(['09:00–10:00', '14:00–15:00'])
+    expect(siri.querySelector('.dag__detalj')).toBeNull()
     // Siri står én gang, i gruppen hovedstatusen gir.
     expect(screen.getAllByText('Siri Eksempel')).toHaveLength(1)
   })
@@ -1384,6 +1509,8 @@ describe('flere statuser samme dag (#1028)', () => {
     const siri = celle('f3', I_DAG)
     expect(siri.querySelectorAll('.statusmerke__tilleggsikon')).toHaveLength(0)
     expect(siri.querySelector('.statusmerke__flere')?.textContent).toBe('+3')
+    // Forklaringen: hovedstatusen synes; de i «+3» med navn og klokkeslett (#1051).
+    expect(siri.getAttribute('data-hint')).toBe('Undervisning\nMøte · Kl. 09:00–10:00\nMøte · Kl. 14:00–15:00')
   })
 
   it('måneden: vakten med navn og ikonet for møtet, de andre i klyngen for hovedstatusen med de andre i forklaringen', () => {
@@ -1392,7 +1519,7 @@ describe('flere statuser samme dag (#1028)', () => {
     const kari = screen.getByRole('button', { name: 'Kari Prøvesen: Vakt 1; Møte, Kl. 12:00–13:00' })
     expect(kari.querySelectorAll('.statusmerke__tilleggsikon')).toHaveLength(1)
     const siri = screen.getByRole('button', { name: 'Siri Eksempel: Hjemmekontor; Undervisning; Møte, Kl. 09:00–10:00; Møte, Kl. 14:00–15:00' })
-    expect(siri.getAttribute('data-hint')).toBe('Hjemmekontor: Siri (også Undervisning, Møte, Møte)')
+    expect(siri.getAttribute('data-hint')).toBe('Siri (også Undervisning, Møte, Møte)')
     expect(siri.getAttribute('data-flytt')).toBe('h1')
   })
 

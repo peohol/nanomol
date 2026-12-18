@@ -193,6 +193,22 @@ føres inn her.
   tastaturfokus, aldri som nettleserens forsinkede title-tekst. Ingen
   forklaring mens noe dras, og ingen der den bare ville gjentatt navnet,
   heller ikke på tomme Til stede-celler (Peder 27.11.2026).
+- **Statusene i kalenderen** (Peder 18.12.2026, #1051): en status med
+  merknad står med merknaden som tittel i stedet for statusnavnet; ikonet
+  viser statuskategorien, og alt regnes fortsatt etter den
+  (`statustittel`). Klokkeslettet står inni merket med klokkeikonet, og
+  verken merknads- eller aktivitetsikon står ved merket (aktivitetens navn
+  er merknaden, #891). Forklaringen ved pekeren over en status viser bare
+  det som ikke synes fra før (`skjultForklaring`): merknaden når tittelen
+  ikke synes helt, klokkeslettet når det er skjult, statusnavnet bare når
+  ikonet ikke synes («+N»), lås når låsikonet ikke synes og en konflikt i
+  kladden. Navn, dato og statuskategori gjentas aldri. Har den ikke noe nytt,
+  vises den ikke. Om en tittel synes, avgjøres av hva som faktisk står: en
+  pille med merknaden som tittel som er for kort til at tittelen får plass
+  (særlig i tidslinjen), har merknaden i forklaringen på alle dagene
+  (`data-tittel-vist` fra målingen av pillene, `data-hint-vist`).
+  Skjermlesere får fortsatt alt i cellens navn. Prøvd i nettleseren med QA
+  SP1–SP6 (`src/__tests__/qa/personalstatuspiller.ts`).
 - **Korte navn** (Peder 8.12.2026, #791): medarbeiderne kjenner hverandre,
   så forsiden («Dagen i dag»), dag, uke, måned og år viser bare fornavnet.
   Har to medarbeidere samme fornavn, kommer forbokstaven i etternavnet til
@@ -339,9 +355,13 @@ føres inn her.
   **Fraværende:** Borte, Ferie, Avspasering, Ønske om fri. Begge gruppene
   viser alfabetisk sorterte personer med status på egen linje under navnet,
   ikke egne overskrifter per status.
+- Hver status står med ikonet, tittelen (merknaden, ellers statusnavnet) og
+  klokkeslettet med klokkeikonet, hovedstatusen først (#1028, #1051). En
+  fremhevet oppgave har statusen som overskrift, så under navnet står bare
+  merknaden og klokkeslettet når de finnes, og de andre statusene. Alt synes,
+  så det er ingen forklaringsbobler.
 - Ingen redigering, klikkhandling eller generell hover-effekt på
-  medarbeiderkort, uansett rolle. Bare der det finnes merknad: en
-  informasjonsboble med status og merknad ved hovering/fokus/berøring.
+  medarbeiderkort, uansett rolle.
   «Gå til kalenderen» åpner valgt dato i dagsvisningen.
 - **Ukens aktiviteter** (#1007, docs/personal.md §8.8): en kompakt agenda
   over uka, dag for dag, som tåler halv bredde på PC og smal mobil. Tittel
@@ -520,26 +540,34 @@ føres inn her.
 - I dag (og T) åpner/ruller/fokuserer **selve datoen**, ikke bare perioden;
   vis dagen om den ellers skjules. I tidslinjen står dagens celle midt i det
   som synes til høyre for den faste navnekolonnen (#974). Bevar valgt medarbeiderrad der mulig.
-- **Flere statuser samme dag (#1028):** cellen viser hovedstatusen (den
-  viktigste etter fagmiljøets visuelle prioritet, `displayPriority`) som
-  vanlig merke eller pille. De andre står etter den: i uka og måneden som
-  små ikoner i sin egen tone, høyst to (`MAKS_TILLEGGSIKONER`), og «+N» for
-  resten; i tidslinjen bare «+N» i cellens hjørne; i dagsvisningen hver for
-  seg med navn og detaljer, og hver kan dras for seg. Over en pille står
-  ikonene i høyre kant av dagen de gjelder. Cellens navn og forklaring
-  nevner alle statusene, den viktigste først, og forklaringen ved pekeren
-  står i uka også når hovedstatusen er uten detaljer. I måneden står en
-  vakt med navn og ikonene for de andre statusene; i klyngene telles hver
+- **Flere statuser samme dag (#1028, #1051):** hovedstatusen (den
+  viktigste etter fagmiljøets visuelle prioritet, `displayPriority`) står
+  først. I dagsvisningen står hver status som sitt merke, med tittelen på
+  linje 1 og klokkeslettet på linje 2, og hver kan dras for seg. I uka står
+  hver status som sitt merke ved siden av hverandre i høyst to rader (med
+  flere enn én lavere og tettere merker); er det trangt, faller først
+  klokkeslettet bort, så klokkeikonet, så tittelen (bare ikonet), og til
+  slutt samles de siste i «+N» (`tilpassStatusmerker`, trinnene i
+  `data-trang`, likt for alle merkene i cellen). En tittel kan stå kortet ned
+  når klokkeslettet og klokken alt er borte, så lenge litt av den kan leses.
+  Over en pille (som spenner over flere dager) står de andre som små ikoner
+  i høyre kant av dagen, høyst to (`MAKS_TILLEGGSIKONER`), og «+N»; pillen
+  har merknaden som tittel når alle dagene i den har den samme, ellers
+  statusnavnet, og en prikk der dagen har klokkeslett, lås eller en annen
+  merknad. I tidslinjen står bare «+N» i cellens hjørne, med hvit tekst og
+  svart kontur som kan leses på alle statusfarger uten å dekke ikonet, og
+  den ligger under den faste navnekolonnen når tabellen rulles. I måneden
+  står en vakt med navnet helt (kortene brytes til neste linje i stedet for
+  å kortes ned) og ikonene for de andre statusene; i klyngene telles hver
   medarbeider én gang, under hovedstatusen, med de andre i forklaringen
   («Siri (også Møte)»), og et kort eller en klynge fremheves når én av
   statusene gjør det. Fremhev demper hver status for seg, og de fremhevede
-  står først blant ikonene; er et treff samlet i «+N» (alltid i
-  tidslinjen), står «+N» i treffets tone, ellers dempes det. Dobbeltklikk
+  står først blant ikonene og blant merkene i uka (etter hovedstatusen); er
+  et treff samlet i «+N» (alltid i tidslinjen), står «+N» i treffets tone,
+  ellers dempes det. Dobbeltklikk
   på et ikon eller et merke sletter den statusen, ellers hovedstatusen.
-  Personvelgeren i boblen viser hovedstatusen og «+N». Dagen i dag på
-  forsiden viser de andre statusene etter hovedstatusen, med alle
-  merknadene i forklaringen. Uten kombinasjoner i oppsettet er visningen
-  som før.
+  Personvelgeren i boblen viser hovedstatusen og «+N». Uten kombinasjoner i
+  oppsettet er det bare én status per celle.
 
 ### Dag
 
@@ -738,7 +766,8 @@ som viste ett arbeidsår og stanset ved endene.
   og ikon, en lengre også navnet og pilen, og slutten rett til høyre for
   pilspissen når pillen går forbi den synlige kanten og det er plass.
   Innholdet står i den synlige delen av pillen (også når den begynner under
-  navnekolonnen). Prikken for merknad, klokkeslett og lås står som før.
+  navnekolonnen). Prikken står der dagen har klokkeslett, lås eller en
+  merknad som ikke er pillens tittel (#1051).
 - Fast navnekolonne har jevn liten padding og er bare så bred som
   nødvendig, med et lite profilbilde (initialene uten bilde) ved navnet
   (Peder 4.12.2026, #701 §10.4). Korte navn etter §2. Fullt
@@ -1017,11 +1046,14 @@ vurderingen.
 
 - **I kalenderen** (#1044): haken er appens «yes»-ikon i grønt, liten,
   etter statusnavnet i merket og pillen, og «godkjent av leder» står i
-  cellens forklaring. Avslaget er et stiplet, rødt merke med
-  advarselsikonet og «Ikke godkjent» (bare ikonet i tidslinjen), bare for
-  medarbeideren selv. I statusboblen står «Godkjent av leder» i grønt under
+  cellens forklaring; i måneden på kortet, og på klyngens ikon når alle i
+  den har godkjent ferie (ellers ved hvert navn i klyngeboblen). Avslaget
+  er et stiplet, rødt merke med advarselsikonet og «Ikke godkjent», bare
+  for medarbeideren selv: alene på en ellers tom dag, bare ikonet ved siden
+  av statusene og i tidslinjen, og i måneden som et eget kort under
+  statusene. I statusboblen står «Godkjent av leder» i grønt under
   hodet (med hvem og når i dempet tekst når det gis), og avslaget som en
-  stiplet, rød boks med «Fjern markeringen». Dialogen «Endre godkjent
+  stiplet, rød boks med «Fjern markeringen», uansett hva dagen ellers har. Dialogen «Endre godkjent
   ferie?» lister dagene (per medarbeider når det gjelder andre) og teksten
   fra oppsettet i halvfet.
 

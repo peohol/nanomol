@@ -37,7 +37,7 @@ import { KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
 import { useRett } from '../rett'
-import { dato, detaljtekst, erArbeidsdag, harMerknadsikon, fridag, statusdef, toneKlasse, udekketTekst, utenforTekst, type Dekning } from '../visning'
+import { dato, detaljtekst, erArbeidsdag, fridag, klokkeslett, skjultForklaring, statusdef, statustittel, toneKlasse, udekketTekst, utenforTekst, type Dekning, type Statusopplysning, type Synlig } from '../visning'
 import './visninger.css'
 
 // --- I dag ----------------------------------------------------------------------------------
@@ -59,7 +59,15 @@ export const radenTil = (el: EventTarget | null): string | null =>
 // --- Hva cellen inneholder ------------------------------------------------------------------
 
 /** En celle (medarbeider og dato), slik alle visningene viser den. `tekst` er det skjermlesere og forklaringen sier. */
-export type Celleinfo = { arbeidsdag: boolean; tekst: string } & (
+export type Celleinfo = {
+  arbeidsdag: boolean
+  tekst: string
+  /**
+   * Den innloggedes eget avslåtte ferieønske på dagen (#1044): en personlig beskjed, ikke en status, så den står ved
+   * siden av det dagen ellers har, til hen sletter den. Bare hen ser den.
+   */
+  avslag?: Ferieavslag
+} & (
   | {
       type: 'status'
       entry: CalendarEntry
@@ -83,11 +91,8 @@ export type Celleinfo = { arbeidsdag: boolean; tekst: string } & (
   | { type: 'utenfor' }
   /** `bro`: en fridag forløpene og pillene går over (`periodenesBrodager`, #849; før og etter i dag likt, #989). */
   | { type: 'fri'; bro?: boolean }
-  /**
-   * `flyttTom`: verdien til `data-flytt-tom` når Til stede kan dras herfra. `avslag`: den innloggedes eget avslåtte
-   * ferieønske på dagen (#1044), som bare hen ser.
-   */
-  | { type: 'tilstede'; flyttTom?: string; avslag?: Ferieavslag }
+  /** `flyttTom`: verdien til `data-flytt-tom` når Til stede kan dras herfra. */
+  | { type: 'tilstede'; flyttTom?: string }
 )
 
 export type Statuscelle = Extract<Celleinfo, { type: 'status' }>
@@ -106,6 +111,19 @@ export const statustekst = (def: StatusDefinition, entry: CalendarEntry, kladd?:
   ]
     .filter(Boolean)
     .join(', ')
+
+/** Det forklaringen kan si om statusen (#1051): navnet, merknaden, klokkeslettet, lås og konflikt i kladden. */
+export const opplysning = (x: { def: StatusDefinition; entry: CalendarEntry; konflikt?: StatusDefinition | undefined }): Statusopplysning => {
+  const tid = klokkeslett(x.entry)
+  const merknad = x.entry.note?.trim()
+  return {
+    navn: x.def.name,
+    ...(merknad ? { merknad } : {}),
+    ...(tid ? { tid: `Kl. ${tid}` } : {}),
+    ...(x.entry.locked ? { laast: true } : {}),
+    ...(x.konflikt ? { konflikt: `I konflikt med ${x.konflikt.name} i kladden` } : {}),
+  }
+}
 
 /** Det som står om ferie leder har godkjent (#1044), i forklaringen og i statusboblen. */
 export const GODKJENT = 'godkjent av leder'
@@ -187,24 +205,30 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
           },
         ]
       })
-      // En registrering vises alltid, også utenfor medarbeiderens perioder: ingenting forsvinner lydløst.
-      const [hoved, ...andre] = statuser
-      if (hoved) return andre.length ? { ...hoved, andre, tekst: [hoved, ...andre].map((x) => x.tekst).join('; ') } : hoved
-      const fjernes = k.celle(person.id, dag)?.erstatter[0]
-      const gammel = fjernes && statusdef(state, rules, fjernes.statusId)
-      if (gammel) return { type: 'fjernes', arbeidsdag, def: gammel, tekst: fjernesTekst(gammel) }
-      if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenforTekst(dag, forsteDag(person.id)) }
-      if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg', ...(brodag(dag) ? { bro: true } : {}) }
-      const avslag = ferie.avslagPaa(person.id, dag)
-      return {
-        type: 'tilstede',
-        arbeidsdag,
-        tekst: avslag ? `Til stede. ${AVSLATT}` : 'Til stede',
-        flyttTom: planlegger && presenceDraggable(state, { personId: person.id, date: dag }, today) ? `${person.id}|${dag}` : undefined,
-        ...(avslag ? { avslag } : {}),
-      }
+      return medAvslag(ferie.avslagPaa(person.id, dag), () => {
+        // En registrering vises alltid, også utenfor medarbeiderens perioder: ingenting forsvinner lydløst.
+        const [hoved, ...andre] = statuser
+        if (hoved) return andre.length ? { ...hoved, andre, tekst: [hoved, ...andre].map((x) => x.tekst).join('; ') } : hoved
+        const fjernes = k.celle(person.id, dag)?.erstatter[0]
+        const gammel = fjernes && statusdef(state, rules, fjernes.statusId)
+        if (gammel) return { type: 'fjernes', arbeidsdag, def: gammel, tekst: fjernesTekst(gammel) }
+        if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenforTekst(dag, forsteDag(person.id)) }
+        if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg', ...(brodag(dag) ? { bro: true } : {}) }
+        return {
+          type: 'tilstede',
+          arbeidsdag,
+          tekst: 'Til stede',
+          flyttTom: planlegger && presenceDraggable(state, { personId: person.id, date: dag }, today) ? `${person.id}|${dag}` : undefined,
+        }
+      })
     }
   }, [state, today, kanEndre, aktivPaa, forsteDag, planlegger, k, kladdcelle, ferie])
+}
+
+/** Cellen med den innloggedes eget avslag (#1044) lagt til, også i navnet. */
+function medAvslag(avslag: Ferieavslag | undefined, celle: () => Celleinfo): Celleinfo {
+  const c = celle()
+  return avslag ? { ...c, avslag, tekst: `${c.tekst}. ${AVSLATT}` } : c
 }
 
 /**
@@ -236,6 +260,11 @@ export interface Pilleplass {
   videre?: boolean
   /** Pillen begynte før den første viste dagen. */
   forut?: boolean
+  /**
+   * Tittelen pillen står med (#1051): merknaden når alle dagene i den har den samme, ellers statusnavnet. Står på
+   * hver celle i pillen, så forklaringen vet om dagens merknad synes.
+   */
+  tittel: string
 }
 
 /**
@@ -277,7 +306,10 @@ export function pilleplasser(
     const videre = !!f && (f.apen || f.til > dager[dager.length - 1]!) && siste === dager.length - 1
     const forut = start === 0 && !!f && f.fra < dager[0]!
     const slutt = f ? sluttekst(f, today, { stor: true }) : undefined
-    const felles = { lengde, ...(videre ? { videre } : {}), ...(forut ? { forut } : {}) }
+    const forste = infos[start] as Statuscelle
+    const merknader = new Set(infos.slice(start, siste + 1).flatMap((x) => (x.type === 'status' ? [x.entry.note?.trim() ?? ''] : [])))
+    const tittel = merknader.size === 1 ? statustittel(forste.def, forste.entry) : forste.def.name
+    const felles = { lengde, tittel, ...(videre ? { videre } : {}), ...(forut ? { forut } : {}) }
     ut.set(start, { del: 'start', ...felles, ...(slutt ? { slutt } : {}) })
     for (let i = start + 1; i <= siste; i++) ut.set(i, { del: i === siste ? 'slutt' : 'midt', ...felles })
   }
@@ -296,11 +328,12 @@ export const pilleklasse = (plass: Pilleplass | undefined): string =>
  * cellene den spenner over, med ikonet, navnet, en pil over resten og
  * slutten til høyre for pilspissen. Innholdet legges i den synlige delen av
  * pillen, og det som ikke får plass, faller bort bakfra: først slutten, så
- * pilen, så navnet (`visninger.css`, `usePilleslutter`). En prikk står der
- * dagen har merknad, klokkeslett eller lås, som i tidslinjen.
+ * pilen, så tittelen (`visninger.css`, `usePilleslutter`). En prikk står der
+ * dagen har klokkeslett, lås eller en merknad som ikke er pillens tittel.
  */
 export function Pilledel({ info, plass, ctx }: { info: Statuscelle; plass: Pilleplass; ctx: Cellehandlinger }) {
-  const { entry, def, detalj } = info
+  const { entry, def } = info
+  const egen = !!entry.time || !!entry.locked || statustittel(def, entry) !== plass.tittel
   const dempet = ctx.fremhevet(entry) ? '' : ' statusmerke--dempet'
   return (
     <>
@@ -314,14 +347,14 @@ export function Pilledel({ info, plass, ctx }: { info: Statuscelle; plass: Pille
         >
           <span className="statuspille__innhold">
             <StatusIkon def={def} />
-            <span className="statuspille__navn">{def.name}</span>
+            <span className="statuspille__navn">{plass.tittel}</span>
             {info.godkjent ? <Godkjenthake /> : null}
             <span className="statuspille__pil" />
             {plass.slutt ? <span className="statuspille__slutt">{plass.slutt}</span> : null}
           </span>
         </span>
       ) : null}
-      {detalj || entry.locked || entry.activity ? <span className={`statuspille__prikk ${toneKlasse(def)}`} aria-hidden="true" /> : null}
+      {egen ? <span className={`statuspille__prikk ${toneKlasse(def)}`} aria-hidden="true" /> : null}
     </>
   )
 }
@@ -343,7 +376,7 @@ export function celleklasse(info: Celleinfo, dag: IsoDate, today: IsoDate, denne
  * for en kollega (`bareLese`, P7c): den kan fortsatt nås med piltastene, men
  * et trykk åpner ingenting (`Kalender.aapne`).
  */
-export function cellemal(p: Person, x: IsoDate, info: Celleinfo, ctx: Cellehandlinger, plass: { rad: number; kol: number; tabbar?: boolean; hint?: string }) {
+export function cellemal(p: Person, x: IsoDate, info: Celleinfo, ctx: Cellehandlinger, plass: { rad: number; kol: number; tabbar?: boolean; hint?: Forklaring }) {
   const inaktiv = info.type !== 'status' && ctx.bareLese(p.id)
   return {
     type: 'button' as const,
@@ -352,7 +385,8 @@ export function cellemal(p: Person, x: IsoDate, info: Celleinfo, ctx: Cellehandl
     'data-kol': plass.kol,
     'data-mal-dato': x,
     'data-mal-person': p.id,
-    'data-hint': plass.hint,
+    'data-hint': plass.hint?.tekst,
+    'data-hint-vist': plass.hint?.vist,
     'aria-label': `${p.name}, ${dato.langAar(x)}: ${info.tekst}`,
     'aria-selected': ctx.flervalg ? ctx.valgte.some((c) => c.personId === p.id && c.date === x) : undefined,
     'aria-disabled': inaktiv || undefined,
@@ -380,13 +414,15 @@ function dobbeltklikkCelle(ctx: Cellehandlinger, info: Statuscelle) {
 }
 
 /**
- * Statusmerket: ikon og navn, merknads- og låsikon, dempet når Fremhev ikke
- * gjelder statusen. Kan dras når den kan endres. Kompakt (tidslinjen) er det bare
- * ikonet, med en prikk i hjørnet når statusen har merknad, klokkeslett eller
- * lås (A-MRK-03); forklaringen står i infoboblen og cellens navn.
+ * Statusmerket (#1051): ikonet for statusen, tittelen (merknaden, ellers statusnavnet) og klokkeslettet med
+ * klokkeikonet, låsikonet og konflikten, dempet når Fremhev ikke gjelder statusen. Kan dras når den kan endres.
+ * Kompakt (tidslinjen) er det bare ikonet, med en prikk i hjørnet når statusen har merknad, klokkeslett eller lås
+ * (A-MRK-03); det står i forklaringen. I dagsvisningen står klokkeslettet på linje 2 (`visninger.css`), i uka det
+ * som får plass (`tilpassStatusmerker`).
  */
 export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt?: boolean; ctx: Cellehandlinger }) {
   const { entry, def, detalj } = info
+  const tid = kompakt ? undefined : klokkeslett(entry)
   return (
     <span
       className={['statusmerke', toneKlasse(def), kompakt ? 'statusmerke--kompakt' : '', ctx.fremhevet(entry) ? '' : 'statusmerke--dempet']
@@ -399,13 +435,40 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
       aria-hidden="true"
     >
       <StatusIkon def={def} />
-      {kompakt ? null : <span className="statusmerke__navn">{def.name}</span>}
-      {!kompakt && harMerknadsikon(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
-      {!kompakt && entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
-      {!kompakt && entry.activity ? <KIkon navn="aktiviteter" className="statusmerke__merknad" /> : null}
-      {kompakt && (detalj || entry.locked || entry.activity) ? <span className="statusmerke__prikk" /> : null}
+      {kompakt ? null : (
+        <span className="statusmerke__tekst">
+          <span className="statusmerke__navn">{statustittel(def, entry)}</span>
+          {tid ? (
+            <span className="statusmerke__tid">
+              <KIkon navn="klokke" className="statusmerke__klokke" />
+              <span className="statusmerke__klokkeslett">{tid}</span>
+            </span>
+          ) : null}
+        </span>
+      )}
+      {!kompakt && entry.locked ? <KIkon navn="lock" className="statusmerke__merknad statusmerke__las" /> : null}
+      {kompakt && (detalj || entry.locked) ? <span className="statusmerke__prikk" /> : null}
       {info.godkjent ? <Godkjenthake /> : null}
       {info.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
+    </span>
+  )
+}
+
+/**
+ * Statusene i en celle i uka (#1051): hver som sitt merke ved siden av hverandre, i høyst to rader. Det som ikke
+ * får plass, faller bort i en fast rekkefølge (`tilpassStatusmerker`): først klokkeslettet, så klokkeikonet, så
+ * tittelen, og til slutt de siste merkene, som samles i «+N». De fremhevede står først blant de andre, så et treff
+ * ikke forsvinner i «+N» før de andre (`fremhevetForst`); med Fremhev på (`data-fremhev`) står «+N» i tonen til et
+ * treff det samler, ellers dempet (`flereKlasse`). `data-forklaring` er det forklaringen kan si om hver.
+ */
+export function Statusmerkene({ info, ctx }: { info: Statuscelle; ctx: Cellehandlinger }) {
+  const alle = [info, ...fremhevetForst(info.andre ?? [], ctx)]
+  return (
+    <span className="statusmerkene" data-forklaring={JSON.stringify(alle.map(opplysning))} data-fremhev={ctx.fremhevet() ? undefined : ''}>
+      {alle.map((x) => (
+        <Statusmerke key={x.entry.id} info={x} ctx={ctx} />
+      ))}
+      <span className="statusmerke__flere" />
     </span>
   )
 }
@@ -413,7 +476,10 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
 /** Den lille grønne haken på ferie leder har godkjent (#1044). Forklaringen står i cellens navn. */
 export const Godkjenthake = () => <KIkon navn="yes" className="statusmerke__godkjent" />
 
-/** Den innloggedes eget avslåtte ferieønske på dagen (#1044): stiplet og rødt, med utropstegn; bare hen ser det. */
+/**
+ * Den innloggedes eget avslåtte ferieønske på dagen (#1044): stiplet og rødt, med utropstegn; bare hen ser det. På en
+ * dag uten annet står det med tekst; ved siden av statuser og i trange celler (`kompakt`) bare som utropstegnet.
+ */
 export const Avslagsmerke = ({ kompakt }: { kompakt?: boolean | undefined }) => (
   <span className={`ferieavslagsmerke${kompakt ? ' ferieavslagsmerke--kompakt' : ''}`} aria-hidden="true">
     <KIkon navn="advarsel" className="ferieavslagsmerke__ikon" />
@@ -425,9 +491,9 @@ export const Avslagsmerke = ({ kompakt }: { kompakt?: boolean | undefined }) => 
 export const MAKS_TILLEGGSIKONER = 2
 
 /**
- * De andre statusene i cellen (#1028). I dagsvisningen (`hele`) står hver for seg med navn og detaljer, og kan dras;
- * i uka og måneden ikonene, høyst `MAKS_TILLEGGSIKONER`, og «+N» for resten; i tidslinjen (`kompakt`) bare «+N».
- * Forklaringen står i cellens navn (`tekst`).
+ * De andre statusene i cellen (#1028). I dagsvisningen (`hele`) står hver som sitt merke, og kan dras; over en pille
+ * ikonene, høyst `MAKS_TILLEGGSIKONER`, og «+N» for resten; i tidslinjen (`kompakt`) bare «+N». Det som ikke synes,
+ * står i forklaringen (`cellehint`), og alt i cellens navn (`tekst`).
  */
 export function Andrestatuser({ info, ctx, kompakt, hele }: { info: Statuscelle; ctx: Cellehandlinger; kompakt?: boolean; hele?: boolean }) {
   const andre = info.andre ?? []
@@ -436,10 +502,7 @@ export function Andrestatuser({ info, ctx, kompakt, hele }: { info: Statuscelle;
     return (
       <>
         {andre.map((a) => (
-          <span key={a.entry.id} className="dag__tillegg">
-            <Statusmerke info={a} ctx={ctx} />
-            {a.detalj ? <span className="dag__detalj">{a.detalj}</span> : null}
-          </span>
+          <Statusmerke key={a.entry.id} info={a} ctx={ctx} />
         ))}
       </>
     )
@@ -459,9 +522,18 @@ export interface Tilleggsikon {
  * synes som ikon og ikke forsvinner i «+N»; ellers er rekkefølgen den visuelle prioriteten.
  */
 export const tilleggsikoner = (andre: readonly { entry: CalendarEntry; def: StatusDefinition }[], ctx: Pick<Cellehandlinger, 'fremhevet'>, oppforing?: boolean): Tilleggsikon[] =>
+  fremhevetForst(andre, ctx).map((a) => ({ id: a.entry.id, def: a.def, dempet: !ctx.fremhevet(a.entry), ...(oppforing ? { oppforing } : {}) }))
+
+/** De andre statusene med de fremhevede først; ellers i samme rekkefølge (den visuelle prioriteten). */
+export const fremhevetForst = <T extends { entry: CalendarEntry }>(andre: readonly T[], ctx: Pick<Cellehandlinger, 'fremhevet'>): T[] =>
   andre
-    .map((a) => ({ id: a.entry.id, def: a.def, dempet: !ctx.fremhevet(a.entry), ...(oppforing ? { oppforing } : {}) }))
-    .sort((a, b) => Number(a.dempet) - Number(b.dempet))
+    .map((a) => ({ a, dempet: Number(!ctx.fremhevet(a.entry)) }))
+    .sort((x, y) => x.dempet - y.dempet)
+    .map((x) => x.a)
+
+/** Klassene til «+N»: i tonen til et treff det samler (`treff`), eller dempet med Fremhev på (`fremhev`) uten treff. */
+export const flereKlasse = (treff: string | undefined, fremhev: boolean | undefined): string =>
+  ['statusmerke__flere', treff ? `statusmerke__flere--treff ${treff}` : '', fremhev && !treff ? 'statusmerke--dempet' : ''].filter(Boolean).join(' ')
 
 /**
  * Ikonene til de andre statusene samme dag (#1028), høyst `MAKS_TILLEGGSIKONER`, og «+N» for resten; `kompakt` bare
@@ -473,7 +545,6 @@ export function Tilleggsikoner({ ikoner, kompakt, fremhev }: { ikoner: readonly 
   const viste = kompakt ? [] : ikoner.slice(0, MAKS_TILLEGGSIKONER)
   const skjulte = ikoner.slice(viste.length)
   const treff = fremhev ? skjulte.find((a) => !a.dempet) : undefined
-  const flere = ['statusmerke__flere', treff ? `statusmerke__flere--treff ${toneKlasse(treff.def)}` : '', fremhev && !treff ? 'statusmerke--dempet' : '']
   return (
     <span className="statusmerke__tillegg" aria-hidden="true">
       {viste.map((a) => (
@@ -482,7 +553,7 @@ export function Tilleggsikoner({ ikoner, kompakt, fremhev }: { ikoner: readonly 
           <StatusIkon def={a.def} />
         </span>
       ))}
-      {skjulte.length ? <span className={flere.filter(Boolean).join(' ')}>+{skjulte.length}</span> : null}
+      {skjulte.length ? <span className={flereKlasse(treff && toneKlasse(treff.def), fremhev)}>+{skjulte.length}</span> : null}
     </span>
   )
 }
@@ -502,14 +573,31 @@ export function Fjernes({ def, kompakt }: { def: StatusDefinition; kompakt?: boo
  * skjermlesere, så innholdet er bare det som synes. `tekst`: dagsvisningen,
  * der også Til stede, helg og helligdag står som tekst.
  */
-export function Celleinnhold({ info, kompakt, ctx, tekst, pille }: { info: Celleinfo; kompakt?: boolean; ctx: Cellehandlinger; tekst?: boolean; pille?: Pilleplass }) {
-  if (info.type === 'status')
+export function Celleinnhold(p: { info: Celleinfo; kompakt?: boolean; ctx: Cellehandlinger; tekst?: boolean; pille?: Pilleplass }) {
+  const { info, kompakt } = p
+  if (!info.avslag) return <Cellegrunn {...p} />
+  // Avslaget er en beskjed, ikke en status: alene på en ellers tom dag, ellers som utropstegnet ved siden av (#1044).
+  if (info.type === 'tilstede') return <Avslagsmerke kompakt={kompakt} />
+  return (
+    <>
+      <Cellegrunn {...p} />
+      <Avslagsmerke kompakt />
+    </>
+  )
+}
+
+/** Det cellen viser uten den innloggedes eget avslag. */
+function Cellegrunn({ info, kompakt, ctx, tekst, pille }: { info: Celleinfo; kompakt?: boolean; ctx: Cellehandlinger; tekst?: boolean; pille?: Pilleplass }) {
+  if (info.type === 'status') {
+    if (tekst) return <Statusmerke info={info} ctx={ctx} />
+    if (!pille && !kompakt) return <Statusmerkene info={info} ctx={ctx} />
     return (
       <>
-        {pille ? <Pilledel info={info} plass={pille} ctx={ctx} /> : <Statusmerke info={info} kompakt={kompakt} ctx={ctx} />}
-        {tekst ? null : <Andrestatuser info={info} ctx={ctx} kompakt={kompakt} />}
+        {pille ? <Pilledel info={info} plass={pille} ctx={ctx} /> : <Statusmerke info={info} kompakt ctx={ctx} />}
+        <Andrestatuser info={info} ctx={ctx} kompakt={kompakt} />
       </>
     )
+  }
   if (info.type === 'fjernes') return <Fjernes def={info.def} kompakt={kompakt} />
   if (info.type === 'utenfor')
     return (
@@ -523,7 +611,6 @@ export function Celleinnhold({ info, kompakt, ctx, tekst, pille }: { info: Celle
         {info.tekst}
       </span>
     ) : null
-  if (info.avslag) return <Avslagsmerke kompakt={kompakt} />
   if (!info.flyttTom)
     return tekst ? (
       <span className="dempet" aria-hidden="true">
@@ -541,14 +628,159 @@ export function Celleinnhold({ info, kompakt, ctx, tekst, pille }: { info: Celle
   )
 }
 
-/** Forklaringen ved pekeren og fokus der cellen ikke viser teksten: tidslinjen, og en merknad eller tid i uka. */
-export function cellehint(info: Celleinfo, kompakt: boolean, person?: Person, dag?: IsoDate): string | undefined {
-  const hvem = kompakt && person && dag ? `${person.name}, ${dato.dagMnd(dag)}\n` : ''
-  // Med andre statuser samme dag (#1028) forklarer teksten ikonene og «+N».
-  if (info.type === 'status')
-    return kompakt || info.detalj || info.entry.locked || info.kladd || info.konflikt || info.andre?.length ? `${hvem}${info.tekst}` : undefined
-  if (info.type === 'utenfor' || info.type === 'fjernes') return `${hvem}${info.tekst}`
-  return undefined
+/**
+ * Forklaringen ved pekeren og fokus på en celle (#1051): bare det cellen ikke viser. `tekst` er forklaringen når så
+ * mye som mulig kan være skjult, og `vist` (når den er en annen) den når pillens tittel synes (`data-tittel-vist`,
+ * satt av `malPiller`). Elementet eier `tekst` gjennom React; målingene snevrer den inn, aldri omvendt
+ * (`forklaringstekst` i `deler.tsx`, `forklar` for statusene i uka).
+ */
+export interface Forklaring {
+  tekst?: string | undefined
+  vist?: string | undefined
+}
+
+/**
+ * Forklaringen for en celle (`Forklaring`). Navnet og datoen står i rutenettet, og ikonet viser statusen. I en pille
+ * og i tidslinjen (`kompakt`) står dagens klokkeslett og merknaden der, men merknaden ikke når den er pillens tittel
+ * og tittelen synes; for de andre statusene står det som ikke synes: navnet når de er samlet i «+N». Statusene i en
+ * vanlig celle i uka får det som står når bare ikonene synes; den målte forklaringen settes når det er målt hva som
+ * får plass (`tilpassStatusmerker`).
+ */
+export function cellehint(info: Celleinfo, vis: { kompakt?: boolean; pille?: Pilleplass | undefined }, ctx: Pick<Cellehandlinger, 'fremhevet'>): Forklaring {
+  if (info.type === 'status') {
+    const andre = fremhevetForst(info.andre ?? [], ctx)
+    // I uka står alle statusene som merker (`Statusmerkene`), over en pille de første ikonene i samme rekkefølge som i
+    // `Andrestatuser`, og i tidslinjen bare «+N».
+    const merker = vis.kompakt ? [] : vis.pille ? tilleggsikoner(andre, ctx).slice(0, MAKS_TILLEGGSIKONER).map((a) => a.id) : andre.map((a) => a.entry.id)
+    const viste = new Set(merker)
+    const ingen: Synlig = { ikon: true, tittel: false, tid: false }
+    const med = (tittel: boolean) =>
+      skjultForklaring([
+        { ...opplysning(info), synlig: { ...ingen, tittel } },
+        ...andre.map((a) => ({ ...opplysning(a), synlig: { ...ingen, ikon: viste.has(a.entry.id) } })),
+      ])
+    const tekst = med(false)
+    const vist = vis.pille?.tittel === statustittel(info.def, info.entry) ? (med(true) ?? '') : tekst
+    return { tekst, vist: vist === tekst ? undefined : vist }
+  }
+  if (info.type === 'fjernes' || (info.type === 'utenfor' && vis.kompakt)) return { tekst: info.tekst }
+  return {}
+}
+
+// --- Statusene i uka (#1051) -----------------------------------------------------------------------
+
+/** Den minste bredden en kortet ned tittel må ha for å stå (ellers står bare ikonet). */
+const MINSTE_TITTEL = 40
+
+/**
+ * Trinnene en celle i uka går gjennom til statusene får plass (`data-trang`): 0 alt, 1 uten klokkeslett, 2 uten
+ * klokkeikonet, 3 bare ikonene. Over det skjules de siste merkene ett for ett og telles i «+N».
+ */
+const TRINN = 3
+
+/** Det som sist ble målt per celle: bredden og innholdet. En celle som er uendret, måles ikke på nytt. */
+const malt = new WeakMap<HTMLElement, string>()
+
+/**
+ * Tilpasser statusene i hver celle i uka (`Statusmerkene`) til plassen og setter forklaringen på cellen etter det
+ * som ble skjult. En celle med samme bredde og innhold som sist måles ikke på nytt, unntatt med `alleNaa` (når
+ * skriften er lastet og tegnene får en annen bredde). Høyden spiller ingen rolle: merkene står i høyst to rader med
+ * fast høyde. Alle cellene måles samtidig: i hver omgang kommer alle lesingene før skrivingene, og bare de som
+ * ennå ikke får plass, går videre, så siden beregnes høyst noen få ganger uansett hvor mange celler uka har.
+ */
+export function tilpassStatusmerker(rot: ParentNode, alleNaa?: boolean) {
+  const alle = [...rot.querySelectorAll<HTMLElement>('.statusmerkene')]
+  const sign = alle.map((el) => `${el.clientWidth}|${el.hasAttribute('data-fremhev')}|${el.dataset.forklaring ?? ''}`)
+  let igjen = alle.filter((el, i) => alleNaa || malt.get(el) !== sign[i] || el.dataset.trang === undefined)
+  alle.forEach((el, i) => malt.set(el, sign[i]!))
+  for (let niva = 0; igjen.length; niva++) {
+    for (const el of igjen) settNiva(el, niva)
+    const maal = igjen.map((el) => ({ el, ...passer(el, niva) }))
+    for (const m of maal) if (m.passer || niva >= TRINN + merkene(m.el).length - 1) forklar(m.el, m.avkortet)
+    igjen = maal.filter((m) => !m.passer && niva < TRINN + merkene(m.el).length - 1).map((m) => m.el)
+  }
+}
+
+const merkene = (el: HTMLElement) => [...el.children].filter((x): x is HTMLElement => x.classList.contains('statusmerke'))
+
+/** Trinnet (`data-trang`), og over `TRINN` de siste merkene skjult og talt i «+N». */
+function settNiva(el: HTMLElement, niva: number) {
+  const m = merkene(el)
+  const skjulte = Math.max(0, niva - TRINN)
+  el.dataset.trang = String(Math.min(niva, TRINN))
+  m.forEach((x, i) => x.toggleAttribute('data-skjult', i >= m.length - skjulte))
+  const flere = el.querySelector<HTMLElement>(':scope > .statusmerke__flere')
+  if (!flere) return
+  flere.textContent = skjulte ? `+${skjulte}` : ''
+  const fremhev = el.hasAttribute('data-fremhev')
+  const treff = fremhev ? m.slice(m.length - skjulte).find((x) => !x.classList.contains('statusmerke--dempet')) : undefined
+  const klasse = flereKlasse(treff && [...treff.classList].filter((c) => c.startsWith('tone-')).join(' '), fremhev && skjulte > 0)
+  if (flere.className !== klasse) flere.className = klasse
+}
+
+/** Om statusene får plass på trinnet: ingenting utenfor de to radene, og titlene hele (på trinn 2 bare lesbare). */
+function passer(el: HTMLElement, niva: number): { passer: boolean; avkortet: boolean[] } {
+  const navn = merkene(el).map((m) => m.querySelector<HTMLElement>('.statusmerke__navn'))
+  const avkortet = navn.map((n) => !n || n.offsetParent === null || n.scrollWidth > n.clientWidth + 1)
+  const utenfor = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1
+  const titler = niva >= TRINN || navn.every((n, i) => !avkortet[i] || (niva === 2 && !!n && n.clientWidth >= MINSTE_TITTEL))
+  return { passer: !utenfor && titler, avkortet }
+}
+
+/**
+ * Forklaringen på cellen: det som er skjult (`skjultForklaring`), eller ingen. React setter den for når bare ikonene
+ * synes (`cellehint`), og målingen snevrer den inn; blir cellen tom, tar React den bort.
+ */
+function forklar(el: HTMLElement, avkortet: boolean[]) {
+  const celle = el.closest<HTMLElement>('[data-mal-person]')
+  if (!celle) return
+  let liste: Statusopplysning[] = []
+  try {
+    liste = JSON.parse(el.dataset.forklaring ?? '[]') as Statusopplysning[]
+  } catch {
+    liste = []
+  }
+  const trinn = Number(el.dataset.trang) || 0
+  const m = merkene(el)
+  const tekst = skjultForklaring(
+    liste.map((o, i) => {
+      const ikon = !m[i]?.hasAttribute('data-skjult')
+      return { ...o, synlig: { ikon, tittel: ikon && trinn < TRINN && !avkortet[i], tid: ikon && trinn < 1 } }
+    }),
+  )
+  if (tekst) {
+    if (celle.dataset.hint !== tekst) celle.dataset.hint = tekst
+  } else if (celle.hasAttribute('data-hint')) celle.removeAttribute('data-hint')
+}
+
+/** Tilpasser statusene i uka (`tilpassStatusmerker`) etter hver tegning, når rammen endrer størrelse og når skriften er lastet. */
+export function useTilpassedeStatusmerker(ramme: React.RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    if (ramme.current) tilpassStatusmerker(ramme.current)
+  })
+  useLayoutEffect(() => {
+    const r = ramme.current
+    if (!r) return
+    let bilde = 0
+    const planlegg = () => {
+      if (!bilde)
+        bilde = requestAnimationFrame(() => {
+          bilde = 0
+          tilpassStatusmerker(r)
+        })
+    }
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(planlegg)
+    ro?.observe(r)
+    let borte = false
+    void document.fonts?.ready.then(() => {
+      if (!borte) tilpassStatusmerker(r, true)
+    })
+    return () => {
+      borte = true
+      ro?.disconnect()
+      if (bilde) cancelAnimationFrame(bilde)
+    }
+  }, [ramme])
 }
 
 /**
@@ -580,9 +812,11 @@ export function usePilleslutter(ramme: React.RefObject<HTMLElement | null>) {
 
 /**
  * Måler pillene i rammen (`usePilleslutter`): først bredden av alle, så den
- * synlige delen av hver. I hver omgang kommer alle lesingene før
- * skrivingene, og en verdi som er den samme, skrives ikke, så siden beregnes
- * høyst to ganger uansett hvor mange piller året har.
+ * synlige delen av hver, og til slutt om tittelen fikk plass på den synlige
+ * linjen (`data-tittel-vist` på cellene pillen spenner over, så forklaringen
+ * tar med merknaden når den ikke synes, `Forklaring`). I hver omgang kommer
+ * alle lesingene før skrivingene, og en verdi som er den samme, skrives ikke,
+ * så siden beregnes høyst tre ganger uansett hvor mange piller året har.
  */
 export function malPiller(r: HTMLElement) {
   const piller = [...r.querySelectorAll<HTMLElement>('.statuspille')]
@@ -590,10 +824,13 @@ export function malPiller(r: HTMLElement) {
     const forste = el.parentElement
     const td = forste?.closest('td')
     const lengde = Number(el.style.getPropertyValue('--lengde')) || 1
-    const siste = td?.parentElement?.children[[...td.parentElement.children].indexOf(td) + lengde - 1]?.querySelector('.celle')
-    return forste && siste ? siste.getBoundingClientRect().right - forste.getBoundingClientRect().left : 0
+    const rad = td?.parentElement ? [...td.parentElement.children] : []
+    const fra = td ? rad.indexOf(td) : -1
+    const celler = fra < 0 ? [] : rad.slice(fra, fra + lengde).flatMap((x) => [...x.querySelectorAll<HTMLElement>(':scope > [data-mal-person]')])
+    const siste = rad[fra + lengde - 1]?.querySelector('.celle')
+    return { celler, bredde: forste && siste ? siste.getBoundingClientRect().right - forste.getBoundingClientRect().left : 0 }
   })
-  piller.forEach((el, i) => spenn[i]! > 0 && settStil(el, '--spenn', `${spenn[i]}px`))
+  piller.forEach((el, i) => spenn[i]!.bredde > 0 && settStil(el, '--spenn', `${spenn[i]!.bredde}px`))
   const rect = r.getBoundingClientRect()
   const venstre = rect.left + (Number(r.dataset.rull) || 0)
   const hoyre = Math.min(rect.right, typeof window === 'undefined' ? rect.right : window.innerWidth || rect.right)
@@ -607,6 +844,11 @@ export function malPiller(r: HTMLElement) {
     // verdien står da stille, så rullingen ikke skriver til alle pillene den har passert.
     settStil(el, '--fra', `${Math.min(p.width, Math.max(0, venstre - p.left))}px`)
     settStil(el, '--synlig', `${Math.max(0, Math.min(p.right, hoyre) - Math.max(p.left, venstre))}px`)
+  })
+  // Tittelen synes når den står på den første linjen av innholdet; ellers er den brutt ned og skjult (`visninger.css`).
+  const vist = piller.map((el) => (el.querySelector<HTMLElement>('.statuspille__navn')?.offsetTop ?? 1) < 1)
+  piller.forEach((_, i) => {
+    for (const c of spenn[i]!.celler) if (vist[i] !== c.hasAttribute('data-tittel-vist')) c.toggleAttribute('data-tittel-vist', vist[i])
   })
 }
 

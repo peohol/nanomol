@@ -113,7 +113,6 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
                       <span className="dag__status">
                         <Celleinnhold info={info} ctx={ctx} tekst />
                         {slutt ? <span className="dag__slutt">{slutt}</span> : null}
-                        {info.type === 'status' && info.detalj ? <span className="dag__detalj">{info.detalj}</span> : null}
                         {info.type === 'status' ? <Andrestatuser info={info} ctx={ctx} hele /> : null}
                       </span>
                     </button>

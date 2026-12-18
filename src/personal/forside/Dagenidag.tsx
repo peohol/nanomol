@@ -6,13 +6,14 @@
  * etter navn, med statusen under navnet. Bare den publiserte planen, aldri
  * kladden. Tomme plasser som i kalenderen (P7c, `visUdekket`): «Udekket» bare
  * for vaktplanansvarlige og lokale administratorer innen den publiserte
- * planen, ellers ingenting. Ingen redigering og ingen klikk på medarbeiderne:
- * bare en forklaring med statusen og merknaden der det finnes en merknad.
+ * planen, ellers ingenting. Ingen redigering og ingen klikk på medarbeiderne.
+ * Hver status står med ikonet, tittelen (merknaden, ellers statusnavnet) og
+ * klokkeslettet (#1051), så ingenting står bare i en forklaring.
  *
  * Registrert på forsiden i `src/forside/registrerte.ts` med funksjonen
  * `personal`, så bare den som har den, ser den.
  */
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { addDays, endOfMonth, startOfMonth } from '@delt/personal/dates'
 import { can } from '@delt/personal/permissions'
 import { rulesForDate } from '@delt/personal/rules'
@@ -24,8 +25,8 @@ import { personaladresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import type { Kalendergrunnlag } from '../kalender/data'
 import { Profilbilder } from '../profilbilder'
-import { Avatar, Hint, KIkon, KIkonknapp, Knapp, Personnavn, StatusIkon } from '../kalender/deler'
-import { dagsplan, dato, detaljtekst, etterStilling, kortnavn, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass, type Tilleggsstatus } from '../kalender/visning'
+import { Avatar, KIkon, KIkonknapp, Knapp, Personnavn, StatusIkon } from '../kalender/deler'
+import { dagsplan, dato, etterStilling, klokkeslett, kortnavn, statustittel, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass, type Tilleggsstatus } from '../kalender/visning'
 import { fortsetterEtter, sluttekst } from '@delt/personal/forlop'
 import { useForlop } from '../kalender/forlop'
 import { Foreldet } from './Foreldet'
@@ -77,7 +78,6 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
       ) : (
         <Panelstatus innhold={tilstand} />
       )}
-      <Hint />
     </div>
   )
 }
@@ -139,39 +139,37 @@ function Dagsinnhold({ state, today, plan, slutt }: { state: PlannerState; today
   )
 }
 
-/** Statusen og merknaden i en forklaring ved peker, fokus og berøring, og i navnet for skjermlesere. Uten merknad: ingenting å fokusere. */
-function Merknad({ forklaring, children, className }: { forklaring: string | undefined; children: ReactNode; className: string }) {
-  if (!forklaring) return <span className={className}>{children}</span>
+/**
+ * Én status (#1051): ikonet, tittelen (merknaden, ellers statusnavnet) og klokkeslettet med klokkeikonet. Uten
+ * `ikon` (den fremhevede oppgaven, som har statusen som overskrift) står tittelen bare når den er en merknad.
+ */
+function Status({ def, entry, ikon = true }: { def: StatusDefinition; entry?: CalendarEntry | undefined; ikon?: boolean }) {
+  const tid = klokkeslett(entry)
+  const tittel = ikon || entry?.note?.trim() ? statustittel(def, entry) : null
+  if (!tittel && !tid) return null
   return (
-    <span className={`${className} dagen__merknad`} tabIndex={0} data-hint={forklaring}>
-      {children}
-      <KIkon navn="merknad" className="dagen__merknadsikon" aria-hidden="true" />
-      <span className="kun-skjermleser">. {forklaring}</span>
+    <span className={`dagen__annen ${toneKlasse(def)}`}>
+      {ikon ? <StatusIkon def={def} /> : null}
+      {tittel}
+      {tid ? (
+        <span className="dagen__tid">
+          <KIkon navn="klokke" className="dagen__klokke" />
+          {tid}
+        </span>
+      ) : null}
     </span>
   )
 }
 
-/** Statusene med merknad eller klokkeslett, «Møte: 09:00–10:00; Undervisning: …», eller ingenting. */
-function forklaringer(statuser: readonly { status: StatusDefinition; entry?: CalendarEntry | undefined }[]): string | undefined {
-  const deler = statuser.flatMap((s) => {
-    const info = detaljtekst(s.entry)
-    return info ? [`${s.status.name}: ${info}`] : []
-  })
-  return deler.length ? deler.join('; ') : undefined
-}
-
-/** De andre statusene medarbeideren har samme dag (#1028): ikon og navn etter hovedstatusen. */
+/** De andre statusene medarbeideren har samme dag (#1028) etter hovedstatusen. */
 function Andre({ andre }: { andre?: readonly Tilleggsstatus[] | undefined }) {
   if (!andre?.length) return null
   return (
-    <span className="dagen__andre">
+    <>
       {andre.map((a) => (
-        <span key={a.entry.id} className={`dagen__annen ${toneKlasse(a.status)}`}>
-          <StatusIkon def={a.status} />
-          {a.status.name}
-        </span>
+        <Status key={a.entry.id} def={a.status} entry={a.entry} />
       ))}
-    </span>
+    </>
   )
 }
 
@@ -184,13 +182,20 @@ function Plasskort({ p, kort }: { p: Plass; kort: Kortnavn }) {
         {p.status.name}
       </span>
       {p.person ? (
-        <Merknad className="dagen__hvem" forklaring={forklaringer([{ status: p.status, entry: p.entry }, ...(p.andre ?? [])])}>
-          <Avatar navn={p.person.name} id={p.person.id} />
-          <span className="dagen__navn">
-            <Personnavn navn={p.person.name} kort={kort.get(p.person.id)} />
+        <>
+          <span className="dagen__hvem">
+            <Avatar navn={p.person.name} id={p.person.id} />
+            <span className="dagen__navn">
+              <Personnavn navn={p.person.name} kort={kort.get(p.person.id)} />
+            </span>
           </span>
-          <Andre andre={p.andre} />
-        </Merknad>
+          {p.entry?.note?.trim() || p.entry?.time || p.andre?.length ? (
+            <span className="dagen__status">
+              <Status def={p.status} entry={p.entry} ikon={false} />
+              <Andre andre={p.andre} />
+            </span>
+          ) : null}
+        </>
       ) : (
         <span className="dagen__hvem dagen__hvem--tom">
           <KIkon navn="udekket" aria-hidden="true" />
@@ -209,7 +214,7 @@ function Personkort({ rader, kort, slutt }: { rader: Personrad[]; kort: Kortnavn
         const til = slutt(r)
         return (
           <li key={r.person.id} className={r.status ? toneKlasse(r.status) : undefined}>
-            <Merknad className="dagen__person" forklaring={r.status ? forklaringer([{ status: r.status, entry: r.entry }, ...(r.andre ?? [])]) : undefined}>
+            <span className="dagen__person">
               <Avatar navn={r.person.name} id={r.person.id} />
               <span className="dagen__persontekst">
                 <span className="dagen__personnavn">
@@ -217,14 +222,13 @@ function Personkort({ rader, kort, slutt }: { rader: Personrad[]; kort: Kortnavn
                 </span>
                 {r.status ? (
                   <span className="dagen__status">
-                    <StatusIkon def={r.status} />
-                    {r.status.name}
+                    <Status def={r.status} entry={r.entry} />
                     {til ? <span className="dagen__slutt">{til}</span> : null}
                     <Andre andre={r.andre} />
                   </span>
                 ) : null}
               </span>
-            </Merknad>
+            </span>
           </li>
         )
       })}

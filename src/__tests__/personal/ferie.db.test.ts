@@ -459,4 +459,20 @@ describe('kalenderen (#1044)', () => {
     expect((await p.kall<Feriekalender>('vanligB', KALENDER, [p.S])).avslag.map((a) => a.vedtak)).not.toContain(avslag!.vedtak)
     expect(await tabell('select 1 from personal.ferievedtak where id = $1', [avslag!.vedtak])).toHaveLength(1)
   })
+
+  it('ringer dørklokken «feriekalender» for alle med ferieplanleggingen når en godkjenning endres uten endrede registreringer', async () => {
+    const ringt = () => tabell<{ kl: string }>(`select siste_endring::text as kl from public.personal_klokker where slag = 'feriekalender' and fagmiljo_id = $1`, [p.S])
+    const [for_] = await ringt()
+    // Egenregistrert ferie godkjennes: registreringene står uendret, men haken kommer.
+    const man = uke.mandag(70)
+    await settDager(dager(man, 2), S_ID.vacation)
+    const o = (await onskeFor(alma, man))!
+    const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'godkjenn' }], null))!
+    await p.kall('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])
+    const [etter] = await ringt()
+    expect(etter?.kl).not.toBe(for_?.kl)
+    for (const person of ['vanligB', 'adminB', 'arkitektB', 'systemarkitekt'])
+      expect(await p.kall<number>(person, `select count(*)::int from public.personal_klokker where slag = 'feriekalender' and fagmiljo_id = $1`, [p.S])).toBe(1)
+    expect(await p.kall<number>('vanligA', `select count(*)::int from public.personal_klokker where slag = 'feriekalender'`)).toBe(0)
+  })
 })

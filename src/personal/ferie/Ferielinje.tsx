@@ -4,8 +4,9 @@
  * - «Godkjent av leder» på ferie leder har godkjent. Medarbeideren selv og de
  *   ferieansvarlige ser også hvem som godkjente og når; databasen gir det bare
  *   til dem (`personal_feriegodkjenning`), så de andre ser bare linjen.
- * - Den innloggedes eget avslag på en dag uten noe annet: «Ferieønsket ble
- *   ikke godkjent», med «Fjern markeringen». Ingen andre ser det.
+ * - Den innloggedes eget avslag på dagen, uansett hva dagen ellers har:
+ *   «Ferieønsket ble ikke godkjent», med «Fjern markeringen». Ingen andre ser
+ *   det.
  */
 import { useEffect, useState } from 'react'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
@@ -19,9 +20,13 @@ import { useFerietilstand } from './Feriekalender'
 export function Ferielinje({ personId, dag, entry }: { personId: string; dag: IsoDate; entry: CalendarEntry | null | undefined }) {
   const ferie = useFerietilstand()
   if (!ferie.aktiv) return null
-  if (entry) return ferie.godkjent(entry) ? <Godkjent personId={personId} dag={dag} /> : null
   const avslag = ferie.avslagPaa(personId, dag)
-  return avslag ? <Avslag vedtak={avslag.vedtak} /> : null
+  return (
+    <>
+      {entry && ferie.godkjent(entry) ? <Godkjent personId={personId} dag={dag} /> : null}
+      {avslag ? <Avslag vedtak={avslag.vedtak} /> : null}
+    </>
+  )
 }
 
 function Godkjent({ personId, dag }: { personId: string; dag: IsoDate }) {

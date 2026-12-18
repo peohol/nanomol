@@ -222,7 +222,7 @@ function Redigering({
   return (
     <div className="statusboble__redigering">
       {hode}
-      {/* Godkjent ferie, eller den innloggedes eget avslag på en tom dag (#1044). */}
+      {/* Godkjent ferie, og den innloggedes eget avslag på dagen, uansett hva dagen ellers har (#1044). */}
       {iPeriodemodus ? null : <Ferielinje personId={personId} dag={dag} entry={r.entry} />}
       {/* Dagens statuser og «+ Legg til status» når dagen har flere, eller en kan legges til (#1028). */}
       {!iPeriodemodus && (r.alle.length > 1 || r.kanLeggeTil) ? <Registreringer r={r} /> : null}

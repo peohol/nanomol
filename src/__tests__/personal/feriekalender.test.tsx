@@ -5,11 +5,14 @@
  *
  * - haken står på en registrering med feriestatusen på en godkjent dato, ikke
  *   på en annen status samme dag og ikke på ferie uten godkjenning;
- * - en endring som tar feriestatusen fra en godkjent dag, spør «Endre
- *   godkjent ferie?» med teksten fra oppsettet før noe lagres; «Avbryt»
- *   lagrer ingenting, og en endring som ikke rører godkjent ferie, spør ikke;
+ * - en overgang som tar feriestatusen fra en godkjent dag, spør «Endre
+ *   godkjent ferie?» med teksten fra oppsettet før noe lagres (vakten i
+ *   kalenderens data, som også Angre og Gjør om går gjennom:
+ *   kalenderdatakilde.test.tsx); «Avbryt» lagrer ingenting, og en overgang
+ *   som ikke rører godkjent ferie, går rett gjennom;
  * - den innloggedes eget avslag står i statusboblen med «Fjern markeringen»,
- *   og «Godkjent av leder» med hvem og når når databasen gir det.
+ *   også på en dag med en annen status, og «Godkjent av leder» med hvem og
+ *   når når databasen gir det.
  *
  * Tilgangen til hvem som godkjente og til avslagene håndheves av databasen
  * (ferie.db.test.ts).
@@ -42,7 +45,9 @@ vi.mock('../../auth/klient', () => ({
 }))
 vi.mock('../../auth/rettigheter', async (original) => ({ ...(await original<object>()), harFunksjon: () => true, useRettigheter: () => null }))
 
-const { KalenderdataKontekst, useKalender } = await import('../../personal/kalender/Kalenderdata')
+const { KalenderdataKontekst } = await import('../../personal/kalender/Kalenderdata')
+type Overgangsvakt = import('../../personal/kalender/Kalenderdata').Overgangsvakt
+type Celleovergang = import('../../personal/kalender/Kalenderdata').Celleovergang
 const { Feriekalender, useFerietilstand } = await import('../../personal/ferie/Feriekalender')
 const { Ferielinje } = await import('../../personal/ferie/Ferielinje')
 
@@ -56,23 +61,41 @@ function tilstand(): PlannerState {
   return { ...s, rules: withVacationPlanning(s.rules), entries: [e('a', 'f1', MAN, S.vacation), e('b', 'f1', TIRS, S.vacation), e('c', 'f2', MAN, S.vacation), e('d', 'f1', MAN, S.homeOffice)] }
 }
 
-/** Kalenderens data, erstattet: det Feriekalender bruker, og `commit` som noterer endringene. */
-function Kalender({ children, commit, meg = 'f1' }: { children: ReactNode; commit: (label: string, next: PlannerState) => Promise<boolean>; meg?: string }) {
-  const state = tilstand()
-  const verdi = { fagmiljo: 'S', state, today: '2027-01-15', meg, endringsklokke: 0, commit } as unknown as import('../../personal/kalender/Kalenderdata').Kalenderdata
+/** Vakten Feriekalender har satt inn i kalenderens data (`vaktOvergang`). */
+let vakt: Overgangsvakt | null = null
+const STATE = tilstand()
+
+/** Kalenderens data, erstattet: det Feriekalender bruker, og plassen til vakten. */
+function Kalender({ children, meg = 'f1' }: { children: ReactNode; meg?: string }) {
+  const verdi = {
+    fagmiljo: 'S',
+    state: STATE,
+    today: '2027-01-15',
+    meg,
+    endringsklokke: 0,
+    vaktOvergang: (v: Overgangsvakt) => {
+      vakt = v
+      return () => {
+        if (vakt === v) vakt = null
+      }
+    },
+  } as unknown as import('../../personal/kalender/Kalenderdata').Kalenderdata
   return <KalenderdataKontekst.Provider value={verdi}>{children}</KalenderdataKontekst.Provider>
 }
 
-/** Gir testen ferien og den innpakkede `commit`. */
-let ute: { ferie: ReturnType<typeof useFerietilstand>; commit: (label: string, next: PlannerState) => Promise<boolean>; state: PlannerState } | null = null
+/** Gir testen ferien. */
+let ute: { ferie: ReturnType<typeof useFerietilstand> } | null = null
 function Ut() {
   const ferie = useFerietilstand()
-  const k = useKalender()
   useEffect(() => {
-    ute = { ferie, commit: (l, n) => k.commit(l, n), state: k.state }
+    ute = { ferie }
   })
   return null
 }
+
+/** Overgangen der registreringene med ID-ene tas bort. */
+const uten = (...ider: string[]): Celleovergang[] =>
+  STATE.entries.filter((x) => ider.includes(x.id)).map((x) => ({ personId: x.personId, date: x.date, for: [x], etter: [] }))
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
@@ -90,9 +113,9 @@ afterEach(() => {
   db.kall = []
 })
 
-async function vis(commit = vi.fn(async () => true), meg?: string, ekstra?: ReactNode) {
+async function vis(meg?: string, ekstra?: ReactNode) {
   render(
-    <Kalender commit={commit} {...(meg ? { meg } : {})}>
+    <Kalender {...(meg ? { meg } : {})}>
       <Feriekalender>
         <Ut />
         {ekstra}
@@ -101,7 +124,6 @@ async function vis(commit = vi.fn(async () => true), meg?: string, ekstra?: Reac
   )
   await waitFor(() => expect(db.kall.some((k) => k.funksjon === 'personal_ferie_kalender')).toBe(true))
   await waitFor(() => expect(ute?.ferie.godkjent(e('a', 'f1', MAN, S.vacation))).toBe(db.godkjente.some((g) => g.medarbeider === 'f1' && g.dato === MAN)))
-  return commit
 }
 
 describe('ferien i kalenderen', () => {
@@ -119,55 +141,56 @@ describe('ferien i kalenderen', () => {
     expect(f.godkjent(e('x', 'f1', ONS, S.vacation))).toBe(false)
   })
 
-  it('spør før en endring tar ferien fra en godkjent dag, og lagrer ingenting ved «Avbryt»', async () => {
+  it('spør før en overgang tar ferien fra en godkjent dag, og svarer nei ved «Avbryt»', async () => {
     db.godkjente = [
       { medarbeider: 'f1', dato: MAN },
       { medarbeider: 'f1', dato: TIRS },
     ]
-    const commit = await vis()
-    const uten = (ider: string[]) => ({ ...ute!.state, entries: ute!.state.entries.filter((x) => !ider.includes(x.id)) })
+    await vis()
 
-    // Ferie uten godkjenning og en annen status: ingen spørsmål.
-    await act(async () => expect(await ute!.commit('Fjern', uten(['c', 'd']))).toBe(true))
-    expect(commit).toHaveBeenCalledTimes(1)
+    // Ferie uten godkjenning og en annen status: ja med en gang, uten spørsmål.
+    expect(vakt!(uten('c', 'd'))).toBe(true)
     expect(screen.queryByRole('dialog')).toBeNull()
 
-    let svar!: Promise<boolean>
+    let svar!: boolean | Promise<boolean>
     act(() => {
-      svar = ute!.commit('Fjern ferien', uten(['a', 'b']))
+      svar = vakt!(uten('a', 'b'))
     })
     const dialog = await screen.findByRole('dialog', { name: 'Endre godkjent ferie?' })
     expect(within(dialog).getByText(/Ferien din er godkjent av leder\. Endringen opphever godkjenningen for disse 2 dagene/)).toBeTruthy()
     expect(within(dialog).getByText(PILOT_CHANGE_NOTICE)).toBeTruthy()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Avbryt' }))
     expect(await svar).toBe(false)
-    expect(commit).toHaveBeenCalledTimes(1)
 
+    // Et nytt spørsmål mens det første står åpent, avbryter det første (ingen venter for alltid).
+    let forste!: boolean | Promise<boolean>
     act(() => {
-      svar = ute!.commit('Fjern ferien', uten(['a']))
+      forste = vakt!(uten('b'))
+      svar = vakt!(uten('a'))
     })
+    expect(await forste).toBe(false)
     const igjen = await screen.findByRole('dialog', { name: 'Endre godkjent ferie?' })
     expect(within(igjen).getByText(/for denne dagen/)).toBeTruthy()
     await userEvent.click(within(igjen).getByRole('button', { name: 'Jeg forstår – endre ferien' }))
     expect(await svar).toBe(true)
-    expect(commit).toHaveBeenCalledTimes(2)
   })
 
   it('viser «Godkjent av leder» med hvem og når, og det egne avslaget med «Fjern markeringen»', async () => {
     db.godkjente = [{ medarbeider: 'f1', dato: MAN }]
     db.avslag = [{ vedtak: 'v1', datoer: [ONS], art: 'onske' }]
-    await vis(undefined, 'f1', <Ferielinje personId="f1" dag={MAN} entry={e('a', 'f1', MAN, S.vacation)} />)
+    await vis('f1', <Ferielinje personId="f1" dag={MAN} entry={e('a', 'f1', MAN, S.vacation)} />)
     expect(await screen.findByText(/Lise Fiktiv/)).toBeTruthy()
     expect(screen.getByText('Godkjent av leder', { exact: false })).toBeTruthy()
     cleanup()
-    await vis(undefined, 'f1', <Ferielinje personId="f1" dag={ONS} entry={null} />)
+    // Avslaget står også når dagen har fått en annen status (en personlig beskjed, ikke en status).
+    await vis('f1', <Ferielinje personId="f1" dag={ONS} entry={e('y', 'f1', ONS, S.homeOffice)} />)
     expect(await screen.findByText(/Ferieønsket ble ikke godkjent/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Fjern markeringen' }))
     await waitFor(() => expect(screen.queryByText(/Ferieønsket ble ikke godkjent/)).toBeNull())
     expect(db.kall.find((k) => k.funksjon === 'personal_slett_ferieavslag')?.argumenter).toEqual({ fagmiljo: 'S', vedtak: 'v1' })
     // En annens dag viser ikke avslaget, selv om datoen er den samme.
     cleanup()
-    await vis(undefined, 'f2', <Ferielinje personId="f1" dag={ONS} entry={null} />)
+    await vis('f2', <Ferielinje personId="f1" dag={ONS} entry={null} />)
     expect(screen.queryByText(/Ferieønsket ble ikke godkjent/)).toBeNull()
   })
 })

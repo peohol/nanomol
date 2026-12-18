@@ -447,6 +447,13 @@ export function useRikForklaring(navn: string, lag: (el: HTMLElement) => ReactNo
 }
 
 /**
+ * Teksten i forklaringen ved elementet: `data-hint`, eller `data-hint-vist` når elementet har en egen tekst for når
+ * tittelen synes og den synes (`data-tittel-vist`). En tom tekst er ingen forklaring.
+ */
+export const forklaringstekst = (el: HTMLElement): string | undefined =>
+  el.hasAttribute('data-tittel-vist') && el.dataset.hintVist !== undefined ? el.dataset.hintVist : el.dataset.hint
+
+/**
  * Korte forklaringer (`data-hint`) i en liten boble over elementet, med en
  * gang ved peker og tastaturfokus. Én felles boble for hele kalenderen, så et
  * rutenett med tusenvis av celler ikke trenger ett tips per celle. Den vises
@@ -458,6 +465,10 @@ export function useRikForklaring(navn: string, lag: (el: HTMLElement) => ReactNo
  * (#701). Boblen tegnes fra elementet og de registrerte forklaringene hver
  * gang de endres (også når elementet gjenbrukes med nye attributter), og
  * plasseres etter at innholdet er tegnet.
+ *
+ * Har elementet en egen tekst for når tittelen synes (`data-hint-vist`), gjelder
+ * den så lenge målingen sier at tittelen synes (`data-tittel-vist`,
+ * `forklaringstekst`, #1051).
  */
 export function Hint() {
   const boble = useRef<HTMLDivElement>(null)
@@ -467,7 +478,7 @@ export function Hint() {
   useSyncExternalStore(abonnerRike, () => rikeVersjon)
   const rik = vist?.dataset.hintRik
   const innhold = rik ? (RIKE.get(rik)?.(vist!) ?? null) : null
-  const tekst = vist?.dataset.hint
+  const tekst = vist ? forklaringstekst(vist) : undefined
   const synlig = !!vist && !!tekst && (!rik || innhold !== null)
   useLayoutEffect(() => {
     if (synlig && boble.current) plasserForklaring(boble.current, vist!)
@@ -507,7 +518,7 @@ export function Hint() {
       if (!aktiv.isConnected) return skjul()
       if (endringer.some((m) => m.type === 'attributes' && m.target === aktiv)) settRunde((n) => n + 1)
     })
-    borte.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-hint', 'data-hint-rik', 'data-dato'] })
+    borte.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-hint', 'data-hint-rik', 'data-dato', 'data-hint-vist', 'data-tittel-vist'] })
     document.addEventListener('pointerover', inn)
     document.addEventListener('pointerout', ut)
     document.addEventListener('focusin', inn)

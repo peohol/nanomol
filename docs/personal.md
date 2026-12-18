@@ -942,16 +942,23 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   `feriefane.test.tsx` og i nettleseren med
   `src/__tests__/qa/personalferie.ts` (FE1–FE4).
 - **I kalenderen** (#1044) har ferie leder har godkjent, en liten grønn
-  hake i alle visningene, og statusboblen sier «Godkjent av leder»;
+  hake i alle visningene (også på kortene og klyngene i måneden), og
+  statusboblen sier «Godkjent av leder»;
   medarbeideren selv og de ferieansvarlige ser også hvem og når. Haken
   gjelder datoen: en dag som kommer til eller får ferien på nytt, har ingen
   hake før et nytt vedtak. Medarbeideren ser sitt eget avslag som en
-  stiplet, rød markering «Ikke godkjent» på dagene som ikke har fått noe
-  annet, og kan fjerne den i boblen; ingen andre ser den. En endring i
-  kalenderen som tar ferien fra godkjente dager (slette, flytte, forkorte,
-  erstatte, også i perioder og flervalg), spør først «Endre godkjent
-  ferie?» med dagene og teksten fra oppsettet, med «Avbryt» og «Jeg forstår
-  – endre ferien». Databasen opphever godkjenningen og lager saken uansett.
+  stiplet, rød markering «Ikke godkjent» på datoene til hen fjerner den i
+  boblen; ingen andre ser den. Markeringen er en personlig beskjed, ikke en
+  status: den står ved siden av det dagen ellers har (en vakt eller en ny
+  status), også der fagmiljøet bare tillater én status per dag. En endring
+  i kalenderen som tar ferien fra godkjente dager (slette, flytte, forkorte,
+  erstatte, også i perioder, flervalg og med Angre og Gjør om), spør først
+  «Endre godkjent ferie?» med dagene og teksten fra oppsettet, med «Avbryt»
+  og «Jeg forstår – endre ferien». Databasen opphever godkjenningen og
+  lager saken uansett. En åpen kalender får haken og markeringen med en
+  gang de endres, også når ingen registrering endres (godkjent
+  egenregistrert ferie). Gjenoppretting fra historikken spør ikke; saken
+  lages likevel.
 - **Avgrensning:** ingen feriepenger, saldo, overføring, juridisk vurdering,
   integrasjon med GAT eller krav om begrunnelse, og ingen nye fritekstfelt.
 - **Oppbevaring:** vedtakene, godkjenningene, avslagene, beskjedene og
@@ -1063,10 +1070,11 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 - **Merknad er valgfritt på alle statuser** og skal bare inneholde
   ikke-sensitive planleggingsopplysninger (§3.2). Merknaden og klokkeslettet
   beholdes når statusen byttes.
-- **Merknad og klokkeslett vises ved statusen.** Dagsvisningen viser dem
-  direkte. Uke, måned og tidslinjen viser et merknadsikon og
-  opplysningene i en informasjonsboble, som også kan nås med tastatur og
-  berøring.
+- **Merknad og klokkeslett vises ved statusen.** En merknad er statusens
+  tittel i dag, uke og på forsiden, og klokkeslettet står i merket
+  (#1051, [personal-design.md](personal-design.md) §2). Det som ikke får
+  plass (uka, tidslinjen og måneden, der måneden har et merknadsikon), står
+  i en informasjonsboble, som også kan nås med tastatur og berøring.
 - **Klokkeslett er bare tilleggsinformasjon.** Standard er «hele dagen». Et
   tidsrom kan oppgis, men påvirker verken tilstedeværelse eller
   vaktfordeling. Et ugyldig tidsrom kan ikke lagres.

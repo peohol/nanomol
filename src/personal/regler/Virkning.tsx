@@ -170,7 +170,7 @@ export function Virkning({
     const stopp = abonnerKalender(fagmiljo, {
       vedRinging: (_n, rad) => {
         // Aktivitetene og ferievurderingene påvirker ikke vaktene, og heller ikke stempelet virkningen regnes ut fra (#701, #1041).
-        if (foreldet.current || kobling.current === 'nede' || ['aktiviteter', 'ferie'].includes(ringingen(rad).slag)) return
+        if (foreldet.current || kobling.current === 'nede' || ['aktiviteter', 'ferie', 'feriekalender'].includes(ringingen(rad).slag)) return
         // Den gamle virkningen gjelder ikke lenger. Ringingene samles, men den nye hentingen
         // utsettes ikke av at det fortsetter å ringe.
         sett({ status: 'laster', grunn: 'endret' })

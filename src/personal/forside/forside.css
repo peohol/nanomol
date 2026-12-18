@@ -187,17 +187,15 @@
   white-space: nowrap;
 }
 
+/* Statusene (#1051): hver med ikonet, tittelen (merknaden, ellers statusnavnet) og klokkeslettet, og brytes over
+   linjene. */
 .dagen__status {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--rom-1);
+  gap: var(--rom-1) var(--rom-3);
   color: var(--status-blekk);
   font-size: var(--tekst-meta);
-  white-space: nowrap;
-}
-
-.dagen__status:has(.dagen__slutt) {
-  flex-wrap: wrap;
 }
 
 /* Når et sammenhengende fravær slutter (#843), i den samme dempede teksten. */
@@ -210,21 +208,13 @@
   height: 0.875rem;
 }
 
-/* De andre statusene samme dag (#1028): ikon og navn i sin egen tone etter hovedstatusen. */
-.dagen__andre {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--rom-1) var(--rom-2);
-}
-
 .dagen__annen {
   display: inline-flex;
   align-items: center;
   gap: var(--rom-1);
+  min-width: 0;
   color: var(--status-blekk);
   font-size: var(--tekst-meta);
-  white-space: nowrap;
 }
 
 .dagen__annen .statusikon .ikon {
@@ -232,19 +222,21 @@
   height: 0.875rem;
 }
 
-.dagen__status:has(.dagen__andre) {
-  flex-wrap: wrap;
+.dagen__tid {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: var(--rom-1);
+  color: var(--blekk);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.dagen__merknad {
-  cursor: help;
-}
-
-.dagen__merknadsikon {
-  width: 0.875rem;
-  height: 0.875rem;
+.dagen__klokke {
+  width: 0.75rem;
+  height: 0.75rem;
   flex: none;
-  opacity: 0.7;
+  opacity: 0.8;
 }
 
 @media (max-width: 47.5em) {

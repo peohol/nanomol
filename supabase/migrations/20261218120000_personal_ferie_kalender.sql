@@ -15,7 +15,14 @@
 -- - `personal_slett_ferieavslag(fagmiljø, vedtak)`: medarbeideren sletter sin
 --   egen markering. Vedtaket i arkivet står.
 --
--- Tilbakeføring: `drop function` for de tre.
+-- Dørklokken `feriekalender` ringer for alle med ferieplanleggingen i
+-- fagmiljøet når en godkjenning eller et avslag endres, så en åpen kalender
+-- henter ferien på nytt også når ingen registrering er endret (godkjent
+-- egenregistrert ferie, et slettet avslag).
+--
+-- Tilbakeføring: `drop function` for de tre, utløserne og funksjonen
+-- `personal.klokke_feriekalender`, og dørklokkens regel og radsikkerhet slik
+-- grunnmuren (20261218100000) satte dem.
 
 create function public.personal_ferie_kalender(fagmiljo uuid)
 returns jsonb
@@ -118,3 +125,64 @@ revoke all on function public.personal_slett_ferieavslag(uuid, uuid) from public
 grant execute on function public.personal_ferie_kalender(uuid) to authenticated;
 grant execute on function public.personal_feriegodkjenning(uuid, uuid, date) to authenticated;
 grant execute on function public.personal_slett_ferieavslag(uuid, uuid) to authenticated;
+
+-- --- Dørklokken ------------------------------------------------------------------------
+
+alter table public.personal_klokker drop constraint personal_klokker_slag;
+alter table public.personal_klokker add constraint personal_klokker_slag check (
+  slag in ('kalender', 'fritak', 'kladd', 'serier', 'aktiviteter', 'ferie', 'feriekalender')
+  and (maned is not null or slag <> 'fritak')
+  and (maned is null or slag not in ('kladd', 'serier', 'aktiviteter', 'ferie', 'feriekalender'))
+);
+
+drop policy "Den som har kalenderen, ser dørklokken" on public.personal_klokker;
+create policy "Den som har kalenderen, ser dørklokken" on public.personal_klokker
+for select
+to authenticated
+using (
+  fagmiljo_id = any ((select public.mine_fagmiljoer_med_funksjon('personal'))::uuid[])
+  and (
+    slag = 'kalender'
+    or (slag = 'fritak' and fagmiljo_id = any ((select public.mine_personalfagmiljoer('manageExemption'))::uuid[]))
+    or (slag = 'kladd' and fagmiljo_id = any ((select public.mine_personalfagmiljoer('editCalendar'))::uuid[]))
+    or (slag = 'serier' and fagmiljo_id = any ((select public.mine_fagmiljoer_med_funksjon('personal-gjentakelser'))::uuid[]))
+    or (slag = 'aktiviteter' and fagmiljo_id = any ((select public.mine_fagmiljoer_med_funksjon('personal-aktiviteter'))::uuid[]))
+    or (slag = 'ferie' and fagmiljo_id = any ((select public.mine_personalfagmiljoer('manageVacation'))::uuid[]))
+    or (slag = 'feriekalender' and fagmiljo_id = any ((select public.mine_fagmiljoer_med_funksjon('personal-ferie'))::uuid[]))
+  )
+);
+
+-- Ringer `feriekalender` for fagmiljøene der godkjenningene eller avslagene er endret.
+create function personal.klokke_feriekalender()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  f uuid[] := '{}';
+begin
+  if tg_op <> 'DELETE' then
+    f := f || (select array_agg(distinct n.fagmiljo_id) from nye n);
+  end if;
+  if tg_op <> 'INSERT' then
+    f := f || (select array_agg(distinct g.fagmiljo_id) from gamle g);
+  end if;
+  perform personal.ring_klokker(f, '{}', 'feriekalender');
+  return null;
+end;
+$$;
+
+revoke all on function personal.klokke_feriekalender() from public, anon, authenticated, service_role;
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['feriegodkjenninger', 'ferieavslag'] loop
+    execute format('create trigger %1$s_klokke_ny after insert on personal.%1$s referencing new table as nye for each statement execute function personal.klokke_feriekalender()', t);
+    execute format('create trigger %1$s_klokke_endret after update on personal.%1$s referencing old table as gamle new table as nye for each statement execute function personal.klokke_feriekalender()', t);
+    execute format('create trigger %1$s_klokke_slettet after delete on personal.%1$s referencing old table as gamle for each statement execute function personal.klokke_feriekalender()', t);
+  end loop;
+end;
+$$;

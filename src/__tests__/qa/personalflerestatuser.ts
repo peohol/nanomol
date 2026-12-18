@@ -7,8 +7,8 @@
  * tas bort igjen til slutt.
  *
  * - FL1 PC, uka: Hjemmekontor, så «Legg til status» med to møter; tre
- *   registreringer i databasen, og cellen viser hovedstatusen med ikoner
- *   inni cellen.
+ *   registreringer i databasen, og cellen viser hver status som sitt merke
+ *   inni cellen (#1051).
  * - FL2 Ferie over Hjemmekontor ber om bekreftelse og viser det som fjernes;
  *   «Avbryt» endrer ingenting, «Bytt» gir bare Ferie.
  * - FL3 måneden og tidslinjen viser hovedstatusen med ikoner eller «+N».
@@ -77,15 +77,15 @@ try {
     krev((await brikker(admin).getByRole('button').count()) === 4, `brikkene: ${await brikker(admin).innerText()}`)
     await bilde(admin, 'fl1-boblen')
     await lukkBoble(admin)
-    // Ikonene står inni cellen, ved siden av hovedstatusen.
+    // Merkene står inni cellen, ved siden av hverandre (#1051).
     const utenfor = await celle(admin, NAVN.ida, D).first().evaluate((el: Element) => {
       const td = el.closest('td')!.getBoundingClientRect()
-      const t = el.querySelector('.statusmerke__tillegg')?.getBoundingClientRect()
+      const t = el.querySelector('.statusmerkene')?.getBoundingClientRect()
       return t ? Math.max(0, t.right - td.right, td.left - t.left) : -1
     })
-    krev(utenfor === 0, `ikonene stikker ${utenfor} px ut av cellen`)
-    const tillegg = await celle(admin, NAVN.ida, D).first().locator('.statusmerke__tilleggsikon, .statusmerke__flere').count()
-    krev(tillegg >= 1, 'cellen viser ikke de andre statusene')
+    krev(utenfor === 0, `merkene stikker ${utenfor} px ut av cellen`)
+    const merker = await celle(admin, NAVN.ida, D).first().locator('.statusmerkene > .statusmerke').count()
+    krev(merker === 3, 'cellen viser ikke de andre statusene')
     await bilde(admin, 'fl1-uka')
     return statuser()
   })

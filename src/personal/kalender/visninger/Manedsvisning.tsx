@@ -25,9 +25,10 @@ import { trykket, type Cellehandlinger } from '../cellehandlinger'
 import { Avatar, Boble, KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
-import { dagsplan, dato, detaljtekst, harMerknadsikon, helligdag, kortnavn, manedsrutenett, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag, type Personrad, type Tilleggsstatus } from '../visning'
+import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, skjultForklaring, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag, type Personrad, type Tilleggsstatus } from '../visning'
 import { AktiviteterIManed, NyAktivitet } from '../../aktiviteter/Kalenderaktiviteter'
-import { datoEtikett, dobbeltklikk, fjernesTekst, piltaster, statustekst, Tilleggsikoner, tilleggsikoner, useKanEndre, useKladdcelle } from './celler'
+import { useFerietilstand } from '../../ferie/Feriekalender'
+import { Avslagsmerke, AVSLATT, datoEtikett, dobbeltklikk, fjernesTekst, GODKJENT, Godkjenthake, MAKS_TILLEGGSIKONER, opplysning, piltaster, statustekst, Tilleggsikoner, tilleggsikoner, useKanEndre, useKladdcelle } from './celler'
 
 export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger }) {
   const { kolonner, uker } = manedsrutenett(dag, ctx.vises)
@@ -94,10 +95,13 @@ function Dagen({
   navn: Map<string, string>
   ctx: Cellehandlinger
 }) {
-  const { state, today } = useKalender()
+  const { state, today, meg } = useKalender()
   const k = useKladd()
   const kanEndre = useKanEndre(ctx.planlegger)
+  const ferie = useFerietilstand()
   const d = x.dato
+  // Den innloggedes eget avslag på dagen (#1044): en personlig beskjed ved siden av det dagen ellers har.
+  const avslag = meg ? ferie.avslagPaa(meg, d) : undefined
   const plan = dagsplan(state, d, today, ctx.aktivPaa, { planlegger: ctx.planlegger, ...(k.planlegger ? { konflikter: k.konflikter } : {}) })
   const dk = ctx.dekning(d)
   const synlig = new Set(ctx.folk.map((p) => p.id))
@@ -199,7 +203,7 @@ function Dagen({
                   className={`mkort mkort--udekket ${toneKlasse(pl.status)}`}
                   data-konflikt={pl.konflikt ? '' : undefined}
                   aria-label={`${pl.status.name}: ${tomPlass(pl)}, ${dato.langAar(d)}`}
-                  data-hint={`${pl.status.name}: ${tomPlass(pl)}`}
+                  data-hint={pl.konflikt ? `${tomPlass(pl).charAt(0).toUpperCase()}${tomPlass(pl).slice(1)}` : undefined}
                   onClick={(ev) => ctx.aapne(undefined, d, ev.currentTarget)}
                 >
                   <StatusIkon def={pl.status} />
@@ -220,6 +224,18 @@ function Dagen({
               </span>
             </li>
           ))}
+          {avslag && meg ? (
+            <li>
+              <button
+                type="button"
+                className="mkort mkort--avslag"
+                aria-label={`${AVSLATT}, ${dato.langAar(d)}`}
+                onClick={(ev) => ctx.aapne(meg, d, ev.currentTarget)}
+              >
+                <Avslagsmerke />
+              </button>
+            </li>
+          ) : null}
           {fjernet.map((c) => {
             const def = statusdef(state, rulesForDate(state, d, today), c.erstatter[0]!.statusId)
             const hvem = navn.get(c.personId) ?? ''
@@ -242,8 +258,8 @@ function Dagen({
 
 /**
  * Ett kompakt kort per medarbeider og status: statusikon, profilbilde (eller
- * initialene), kort navn og merknadsikon, med én forklaring (hele navnet,
- * statusen, tid og merknad) over hele kortet. Statusikonet står først, så
+ * initialene), navnet og merknadsikon, med en forklaring over kortet med bare
+ * det som ikke synes: merknaden, klokkeslettet og de andre statusene (#1051). Statusikonet står først, så
  * ikonene står på linje med de udekkede plassene (#701, §10.4).
  * Kan dras når den innloggede kan endre statusen, og er slippmål for et bytte.
  */
@@ -266,8 +282,19 @@ function Manedskort({
   andre?: readonly Tilleggsstatus[] | undefined
 }) {
   const kladd = useKladdcelle()
+  const ferie = useFerietilstand()
   const kl = kladd(entry)
-  const forklaring = `${person.name}: ${[statustekst(def, entry, kl), ...andre.map((a) => statustekst(a.status, a.entry, kladd(a.entry)))].join('; ')}`
+  const godkjent = !kl.kladd && ferie.godkjent(entry)
+  const forklaring = `${person.name}: ${[statustekst(def, entry, kl, godkjent), ...andre.map((a) => statustekst(a.status, a.entry, kladd(a.entry)))].join('; ')}`
+  // Ved pekeren bare det som ikke synes (#1051): navnet og statusen står på kortet, ikonene for de andre statusene.
+  const ikoner = ikonene(andre, ctx)
+  const hint = skjultForklaring([
+    { ...opplysning({ def, entry, konflikt: kl.konflikt }), synlig: { ikon: true, tittel: false, tid: false } },
+    ...andre.map((a) => ({
+      ...opplysning({ def: a.status, entry: a.entry, konflikt: kladd(a.entry).konflikt }),
+      synlig: { ikon: ikoner.slice(0, MAKS_TILLEGGSIKONER).some((x) => x.id === a.entry.id), tittel: false, tid: false },
+    })),
+  ])
   // Kortet dempes bare når ingen av statusene er fremhevet (som klyngene, #1028); ikonene dempes hver for seg.
   const fremhevet = ctx.fremhevet(entry) || andre.some((a) => ctx.fremhevet(a.entry))
   return (
@@ -280,7 +307,7 @@ function Manedskort({
       data-mal-dato={entry.date}
       data-mal-person={person.id}
       aria-label={forklaring}
-      data-hint={forklaring}
+      data-hint={hint}
       onClick={(ev) => ctx.aapne(person.id, entry.date, ev.currentTarget, trykket(ev))}
       onDoubleClick={endres ? dobbeltklikk(ctx, entry) : undefined}
     >
@@ -289,11 +316,11 @@ function Manedskort({
       <span className="mkort__navn" aria-hidden="true">
         {navn}
       </span>
-      {harMerknadsikon(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
+      {detaljtekst(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
       {entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
-      {entry.activity ? <KIkon navn="aktiviteter" className="statusmerke__merknad" /> : null}
+      {godkjent ? <Godkjenthake /> : null}
       {kl.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
-      <Tilleggsikoner ikoner={ikonene(andre, ctx)} fremhev={!ctx.fremhevet()} />
+      <Tilleggsikoner ikoner={ikoner} fremhev={!ctx.fremhevet()} />
     </button>
   )
 }
@@ -344,8 +371,13 @@ function Klynge({
 }) {
   const [anker, settAnker] = useState<HTMLElement | null>(null)
   const kladd = useKladdcelle()
+  const ferie = useFerietilstand()
+  // Ferie leder har godkjent (#1044): haken per navn, og på ikonet når den gjelder alle i klyngen.
+  const godkjent = (e: CalendarEntry) => !kladd(e).kladd && ferie.godkjent(e)
+  const alleGodkjent = rader.every((r) => godkjent(r.entry))
   const hvem = rader.map((r) => medAndre(navn.get(r.person.id) ?? r.person.name, r.andre)).join(', ')
   const forklaring = `${def.name}: ${hvem}`
+  // Ikonet viser statusen og tallet hvor mange; ved pekeren bare hvem (#1051).
   // Klyngen gjelder hovedstatusen; den fremheves også når en av de andre statusene til en i den gjør det (#1028).
   const fremhevet = rader.some((r) => ctx.fremhevet(r.entry) || r.andre?.some((a) => ctx.fremhevet(a.entry)))
   // Med én medarbeider er ikonet medarbeiderens kort: det kan dras, er mål for et bytte og slettes med dobbeltklikk.
@@ -363,18 +395,19 @@ function Klynge({
         onDoubleClick={en && endres ? dobbeltklikk(ctx, en.entry) : undefined}
         aria-label={
           en
-            ? `${en.person.name}: ${[statustekst(def, en.entry, kladd(en.entry)), ...(en.andre ?? []).map((a) => statustekst(a.status, a.entry, kladd(a.entry)))].join('; ')}`
-            : `${forklaring}, ${dato.langAar(dag)}`
+            ? `${en.person.name}: ${[statustekst(def, en.entry, kladd(en.entry), godkjent(en.entry)), ...(en.andre ?? []).map((a) => statustekst(a.status, a.entry, kladd(a.entry)))].join('; ')}`
+            : `${forklaring}${alleGodkjent ? `, ${GODKJENT}` : ''}, ${dato.langAar(dag)}`
         }
         aria-haspopup={rader.length > 1 ? 'dialog' : undefined}
         aria-expanded={rader.length > 1 ? !!anker : undefined}
-        data-hint={forklaring}
+        data-hint={hvem}
         onClick={(ev) => (rader.length === 1 ? ctx.aapne(rader[0]!.person.id, dag, ev.currentTarget) : settAnker(ev.currentTarget))}
       >
         <StatusIkon def={def} />
         <span className="mklynge__antall" aria-hidden="true">
           {rader.length}
         </span>
+        {alleGodkjent ? <Godkjenthake /> : null}
       </button>
       {anker ? (
         <Boble anker={anker} etikett={`${def.name}, ${dato.lang(dag)}`} onLukk={() => settAnker(null)} klasse="mklynge__boble">
@@ -398,6 +431,12 @@ function Klynge({
                   <span className="personvelger__navn">{r.person.name}</span>
                   {detaljtekst(r.entry) ? <span className="dempet">{detaljtekst(r.entry)}</span> : null}
                   {r.entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+                  {godkjent(r.entry) ? (
+                    <>
+                      <Godkjenthake />
+                      <span className="kun-skjermleser">, {GODKJENT}</span>
+                    </>
+                  ) : null}
                   <Tilleggsikoner ikoner={ikonene(r.andre ?? [], ctx)} fremhev={!ctx.fremhevet()} />
                   {r.andre?.length ? <span className="kun-skjermleser">, også {r.andre.map((a) => a.status.name).join(', ')}</span> : null}
                 </button>
