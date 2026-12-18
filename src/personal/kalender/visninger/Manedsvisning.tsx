@@ -22,10 +22,10 @@ import { isoWeek, isWeekend, startOfWeek } from '@delt/personal/dates'
 import { rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, StatusDefinition } from '@delt/personal/types'
 import { trykket, type Cellehandlinger } from '../cellehandlinger'
-import { Avatar, Boble, KIkon, StatusIkon } from '../deler'
+import { Avatar, Boble, KIkon, StatusIkon, Statustekst } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
-import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, skjultForklaring, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag, type Personrad, type Tilleggsstatus } from '../visning'
+import { dagsplan, dato, detaljtekst, helligdag, klokkeslett, kortnavn, manedsrutenett, skjultForklaring, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag, type Personrad, type Tilleggsstatus } from '../visning'
 import { AktiviteterIManed, NyAktivitet } from '../../aktiviteter/Kalenderaktiviteter'
 import { useFerietilstand } from '../../ferie/Feriekalender'
 import { Avslagsmerke, AVSLATT, datoEtikett, dobbeltklikk, fjernesTekst, GODKJENT, Godkjenthake, MAKS_TILLEGGSIKONER, opplysning, piltaster, statustekst, Tilleggsikoner, tilleggsikoner, useKanEndre, useKladdcelle } from './celler'
@@ -428,8 +428,13 @@ function Klynge({
                   }}
                 >
                   <Avatar navn={r.person.name} id={r.person.id} liten />
-                  <span className="personvelger__navn">{r.person.name}</span>
-                  {detaljtekst(r.entry) ? <span className="dempet">{detaljtekst(r.entry)}</span> : null}
+                  <span className="personvelger__navn mklynge__person">
+                    {r.person.name}
+                    {/* Statusen står i boblens overskrift; under navnet merknaden og klokkeslettet (#1051). */}
+                    <span className={toneKlasse(def)}>
+                      <Statustekst tittel={r.entry.note?.trim()} tid={klokkeslett(r.entry)} />
+                    </span>
+                  </span>
                   {r.entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
                   {godkjent(r.entry) ? (
                     <>

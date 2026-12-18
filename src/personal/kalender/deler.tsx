@@ -51,6 +51,25 @@ export const ktrinn = <T,>(verdi: T, merke: string, ikon?: Kikonnavn): Trinnvalg
   symbol: ikon ? <KIkon navn={ikon} storrelse="ui" /> : undefined,
 })
 
+/**
+ * Tittelen og klokkeslettet til en status (#1051): klokkeslettet med klokkeikonet på en egen linje under tittelen,
+ * begge i statusens farge (tonen står på et element rundt), som i dagsvisningen. Står der ingen av dem, står ingenting.
+ */
+export function Statustekst({ tittel, tid }: { tittel?: React.ReactNode; tid?: string | undefined }) {
+  if (!tittel && !tid) return null
+  return (
+    <span className="statustekst">
+      {tittel ? <span className="statustekst__tittel">{tittel}</span> : null}
+      {tid ? (
+        <span className="statustekst__tid">
+          <KIkon navn="klokke" className="statustekst__klokke" />
+          {tid}
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
 /** OUSFARs ikonknapp med et kalenderikon. */
 export function KIkonknapp({ ikon, ...rest }: Omit<IkonknappProps, 'ikon' | 'innhold'> & { ikon: Kikonnavn }) {
   return erKalenderikon(ikon) ? <Ikonknapp ikon="fallback" innhold={<KIkon navn={ikon} storrelse="ui" />} {...rest} /> : <Ikonknapp ikon={ikon} {...rest} />

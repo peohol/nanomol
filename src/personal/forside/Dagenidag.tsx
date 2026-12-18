@@ -25,7 +25,7 @@ import { personaladresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import type { Kalendergrunnlag } from '../kalender/data'
 import { Profilbilder } from '../profilbilder'
-import { Avatar, KIkon, KIkonknapp, Knapp, Personnavn, StatusIkon } from '../kalender/deler'
+import { Avatar, KIkon, KIkonknapp, Knapp, Personnavn, StatusIkon, Statustekst } from '../kalender/deler'
 import { dagsplan, dato, etterStilling, klokkeslett, kortnavn, statustittel, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass, type Tilleggsstatus } from '../kalender/visning'
 import { fortsetterEtter, sluttekst } from '@delt/personal/forlop'
 import { useForlop } from '../kalender/forlop'
@@ -140,8 +140,9 @@ function Dagsinnhold({ state, today, plan, slutt }: { state: PlannerState; today
 }
 
 /**
- * Én status (#1051): ikonet, tittelen (merknaden, ellers statusnavnet) og klokkeslettet med klokkeikonet. Uten
- * `ikon` (den fremhevede oppgaven, som har statusen som overskrift) står tittelen bare når den er en merknad.
+ * Én status (#1051): ikonet, tittelen (merknaden, ellers statusnavnet) og under den klokkeslettet med klokkeikonet
+ * (`Statustekst`). Uten `ikon` (den fremhevede oppgaven, som har statusen som overskrift) står tittelen bare når den
+ * er en merknad.
  */
 function Status({ def, entry, ikon = true }: { def: StatusDefinition; entry?: CalendarEntry | undefined; ikon?: boolean }) {
   const tid = klokkeslett(entry)
@@ -150,13 +151,7 @@ function Status({ def, entry, ikon = true }: { def: StatusDefinition; entry?: Ca
   return (
     <span className={`dagen__annen ${toneKlasse(def)}`}>
       {ikon ? <StatusIkon def={def} /> : null}
-      {tittel}
-      {tid ? (
-        <span className="dagen__tid">
-          <KIkon navn="klokke" className="dagen__klokke" />
-          {tid}
-        </span>
-      ) : null}
+      <Statustekst tittel={tittel} tid={tid} />
     </span>
   )
 }
