@@ -282,6 +282,19 @@ const INNGANGER: Record<string, Inngang> = {
     bareTestmiljo: true,
     somMedarbeider: true,
   },
+  // #1045: bannerne og kvitteringen, bare den innloggedes egne beskjeder (prøvd i `ferie.db.test.ts`).
+  'personal_feriebeskjeder(fagmiljo uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo],
+    bareTestmiljo: true,
+    svar: (b: { i_dag: string; beskjeder: unknown[] }) => Array.isArray(b.beskjeder) && typeof b.i_dag === 'string',
+  },
+  'personal_kvitter_feriebeskjeder(fagmiljo uuid, beskjeder uuid[])': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, ['00000000-0000-4000-8000-000000000003']],
+    bareTestmiljo: true,
+    somMedarbeider: true,
+  },
   'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)': {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo, JSON.stringify(k.oppsett), k.oppsettversjon],

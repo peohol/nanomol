@@ -1060,6 +1060,13 @@ vurderingen.
   stiplet, rød boks med «Fjern markeringen», uansett hva dagen ellers har. Dialogen «Endre godkjent
   ferie?» lister dagene (per medarbeider når det gjelder andre) og teksten
   fra oppsettet i halvfet.
+- **Bannerne på forsiden** (#1045): kompakte, i hele bredden rett under
+  hovedhandlingen; grønt med «yes»-ikonet for godkjent, rødt med
+  advarselsikonet for avvist (godkjent først). Teksten sier antallet i ord
+  opp til tolv. «Vis i kalenderen» er en lenke til dagen når banneret
+  gjelder ett ønske; ellers folder den ut lenker til hver periode. × lukker
+  med en gang og kommer tilbake om lagringen feiler. På mobil brytes
+  knappene under teksten.
 
 ## 6. Kontroll
 

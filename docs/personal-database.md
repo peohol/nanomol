@@ -2098,6 +2098,26 @@ endres, og leses av alle med funksjonen `personal-ferie` i fagmiljøet, så
 en åpen kalender henter ferien på nytt også når ingen registrering er
 endret (godkjent egenregistrert ferie, et slettet avslag).
 
+**Beskjedene** (#1045, `*_personal_ferie_beskjeder.sql`). Bekreftelsen
+lager én rad i `feriebeskjeder` per vedtak. `personal.feriebeskjed_gjelder`
+sier om en beskjed fortsatt gjelder: vedtaket er ikke omgjort
+(`opphevet_kl`), og et avslag har fortsatt markeringen sin.
+`public.personal_feriebeskjeder(fagmiljø)` gir bannerne på forsiden
+(`{i_dag, beskjeder: [{id, beslutning, fra, til, kl}]}`), bare den
+innloggedes egne (`personal.meg`), ukvitterte og gjeldende;
+`public.personal_kvitter_feriebeskjeder(fagmiljø, beskjeder)` kvitterer
+for dem (×) og rører ikke kalenderen. Begge krever funksjonen og
+kalenderens port.
+
+Varselet på enheten er formålet `ferie` (av som standard, funksjonen
+`personal-ferie`, frist seks timer). Utløseren `feriebeskjeder_varsle`
+planlegger ett varsel per mottaker og fagmiljø (nøkkelen
+`ferie:<fagmiljø>`) til dem som har formålet på, med en nøytral tekst og
+adressen til den første datoen blant de gjeldende beskjedene.
+`personal.ferievarselkontroll` slipper det gjennom bare når mottakeren
+fortsatt er medarbeideren, har kalenderen og har minst én ukvittert og
+gjeldende beskjed.
+
 ## Sandkasse
 
 Migrasjonen `*_personal_utproving.sql` gjør Sandkasse klar til utprøving,

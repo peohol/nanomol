@@ -163,6 +163,20 @@ kategoripanelene for de felles aktivitetene, #701) er derfor ført opp
 med `senere` i `src/sidekode.ts`, sammen med personalsiden, og
 `registrerte.ts` tar dem derfra.
 
+## Beskjeder fra et eierprosjekt
+
+Et eierprosjekt kan vise korte beskjeder øverst på forsiden, rett under
+hovedhandlingen og før panelene (#1045): én oppføring i
+`REGISTRERTE_BESKJEDER` (`src/forside/beskjeder.ts`) med eventuelt
+`funksjon` og `innhold`. En beskjed er ikke et panel: den kan ikke flyttes,
+skjules eller legges til, og den står bare der når eierprosjektet har noe å
+si. Hvem som har den, følger funksjonen som for panelene; innholdet får
+`fagmiljo` og settes opp på nytt ved fagmiljøbytte. Mens koden hentes, og om
+den feiler, står ingenting (`Forsidebeskjeder`). Eierprosjektet eier
+teksten, dataene, kvitteringen og tilgangskontrollen på serveren. Personals
+svar på ferieønsker (`personal_ferie`) er den første
+([personal.md](personal.md) §6.6) og lastes fra `src/sidekode.ts`.
+
 ## Databasen: `forsideoppsummering(modul)`
 
 Én smal funksjon, kalt én gang per panel, så hvert panel laster og feiler for

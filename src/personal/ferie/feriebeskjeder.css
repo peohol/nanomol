@@ -1,0 +1,86 @@
+/* Bannerne om svar på ferieønsker på forsiden (#1045, docs/personal-design.md «Ferie»): kompakte, én linje på PC,
+   grønne for godkjent og røde for avvist, med «Vis i kalenderen» og ×. Alle verdier er tokens. */
+
+.feriebeskjed {
+  padding: var(--rom-2) var(--rom-2) var(--rom-2) var(--rom-4);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
+  background: var(--flate);
+}
+
+.feriebeskjed--godkjent {
+  border-color: var(--referanse-kant);
+  background: var(--referanse-flate);
+}
+
+.feriebeskjed--avvist {
+  border-color: var(--alvorlig-kant);
+  background: var(--alvorlig-flate);
+}
+
+.feriebeskjed__linje {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-3);
+  min-height: 2.5rem;
+}
+
+.feriebeskjed__ikon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+}
+
+.feriebeskjed--godkjent .feriebeskjed__ikon {
+  color: var(--referanse);
+}
+
+.feriebeskjed--avvist .feriebeskjed__ikon {
+  color: var(--alvorlig);
+}
+
+.feriebeskjed__tekst {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-weight: var(--vekt-halvfet);
+}
+
+a.feriebeskjed__vis {
+  flex: none;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.feriebeskjed__perioder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-1) var(--rom-4);
+  margin: var(--rom-1) 0 var(--rom-1) calc(1.125rem + var(--rom-3));
+  padding: 0;
+  list-style: none;
+  font-size: var(--tekst-liten);
+}
+
+.feriebeskjed__perioder a {
+  color: inherit;
+  font-weight: var(--vekt-halvfet);
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 47.5em) {
+  .feriebeskjed__linje {
+    flex-wrap: wrap;
+    row-gap: var(--rom-1);
+  }
+
+  .feriebeskjed__tekst {
+    flex-basis: calc(100% - 1.125rem - 2 * var(--rom-3) - 2.75rem);
+  }
+
+  .feriebeskjed__vis {
+    margin-left: calc(1.125rem + var(--rom-3));
+  }
+}

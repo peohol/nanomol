@@ -40,6 +40,12 @@ export const Ukensaktiviteter = senere(() => import('./personal/agenda/Ukensakti
 export const Aktivitetspanel = senere(() => import('./personal/aktiviteter/Aktivitetspanel'), 'Aktivitetspanel')
 
 /**
+ * Bannerne om svar på ferieønsker (#1045) øverst på forsiden (`src/forside/beskjeder.ts`): hentes først når
+ * forsiden vises for noen med ferieplanleggingen der hen arbeider.
+ */
+export const Feriebeskjeder = senere(() => import('./personal/ferie/Feriebeskjeder'), 'Feriebeskjeder')
+
+/**
  * Påminnelsene i personalkalenderen (P6), under valget i varselinnstillingene
  * (`VARSELFORMAL`). Vises bare for dem databasen gir formålet `kalender`, altså
  * dem som har personalfunksjonen, og hentes først da.
@@ -53,7 +59,7 @@ export const Kalenderpaaminnelser = senere(() => import('./personal/paaminnelser
  */
 export const Kalenderbytte = senere(() => import('./personal/Kalenderbytte'), 'Kalenderbytte')
 
-/** Alle sidene over unntatt personalkoden ({@link Personalside}, panelene, påminnelsene og byttet), i den rekkefølgen de er ført opp. */
+/** Alle sidene over unntatt personalkoden ({@link Personalside}, panelene, beskjedene, påminnelsene og byttet), i den rekkefølgen de er ført opp. */
 export const SENERE_SIDER = [
   Stoffside,
   Versjonsside,

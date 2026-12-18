@@ -304,7 +304,7 @@ describe('koden til personalfunksjonene', () => {
     expect([...tre].filter(erPersonalkode).map((f) => relative(ROT, f))).toEqual([])
   })
 
-  it('nås bare gjennom lastingene i src/sidekode.ts: siden og panelene på forsiden', () => {
+  it('nås bare gjennom lastingene i src/sidekode.ts: siden, panelene og beskjedene på forsiden', () => {
     const utenfor = kildefiler(SRC).filter((f) => !erPersonalkode(f))
     const viser = utenfor
       .flatMap((fil) =>
@@ -324,6 +324,7 @@ describe('koden til personalfunksjonene', () => {
       "senere(() => import('./personal/aktiviteter/Aktivitetspanel'), 'Aktivitetspanel')",
       "senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')",
       "senere(() => import('./personal/Kalenderbytte'), 'Kalenderbytte')",
+      "senere(() => import('./personal/ferie/Feriebeskjeder'), 'Feriebeskjeder')",
     ])
       expect(sidekode).toContain(lasting)
     expect(sidekode).not.toMatch(/^\s*(import|export)[^(]*['"]\.\/personal\//m)

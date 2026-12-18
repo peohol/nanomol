@@ -12,7 +12,9 @@
  *   som ikke rører godkjent ferie, går rett gjennom;
  * - den innloggedes eget avslag står i statusboblen med «Fjern markeringen»,
  *   også på en dag med en annen status, og «Godkjent av leder» med hvem og
- *   når når databasen gir det.
+ *   når når databasen gir det;
+ * - en henting som feiler, prøves på nytt, så spørsmålet ikke uteblir, men ikke etter at kalenderen er forlatt og ikke
+ *   når funksjonen eller tilgangen mangler.
  *
  * Tilgangen til hvem som godkjente og til avslagene håndheves av databasen
  * (ferie.db.test.ts).
@@ -30,13 +32,23 @@ const db = vi.hoisted(() => ({
   kall: [] as { funksjon: string; argumenter: Record<string, unknown> }[],
   godkjente: [] as { medarbeider: string; dato: string }[],
   avslag: [] as { vedtak: string; datoer: string[]; art: string }[],
+  /** Så mange av de neste hentingene av ferien feiler. */
+  feil: 0,
+  /** Feilkoden de feilede hentingene gir. */
+  feilkode: '',
 }))
 
 vi.mock('../../auth/klient', () => ({
   klient: () => ({
     rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
       db.kall.push({ funksjon, argumenter })
-      if (funksjon === 'personal_ferie_kalender') return { data: { godkjente: db.godkjente, avslag: db.avslag }, error: null }
+      if (funksjon === 'personal_ferie_kalender') {
+        if (db.feil > 0) {
+          db.feil -= 1
+          return { data: null, error: { message: 'Nettverksfeil', code: db.feilkode } }
+        }
+        return { data: { godkjente: db.godkjente, avslag: db.avslag }, error: null }
+      }
       if (funksjon === 'personal_feriegodkjenning') return { data: { godkjent: true, av: 'Lise Fiktiv', kl: '2026-12-18T10:30:00Z' }, error: null }
       if (funksjon === 'personal_slett_ferieavslag') return { data: true, error: null }
       return { data: null, error: { message: `Ukjent funksjon ${funksjon}` } }
@@ -139,6 +151,59 @@ describe('ferien i kalenderen', () => {
     // Ferie uten godkjenning på datoen (en annen medarbeider, eller en dag som kom til).
     expect(f.godkjent(e('c', 'f2', MAN, S.vacation))).toBe(false)
     expect(f.godkjent(e('x', 'f1', ONS, S.vacation))).toBe(false)
+  })
+
+  it('prøver hentingen på nytt når den feiler, så haken og spørsmålet kommer likevel', async () => {
+    db.godkjente = [{ medarbeider: 'f1', dato: MAN }]
+    db.feil = 1
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      render(
+        <Kalender>
+          <Feriekalender>
+            <Ut />
+          </Feriekalender>
+        </Kalender>,
+      )
+      await act(() => vi.advanceTimersByTimeAsync(300))
+      expect(db.kall.filter((k) => k.funksjon === 'personal_ferie_kalender')).toHaveLength(1)
+      expect(ute!.ferie.godkjent(e('a', 'f1', MAN, S.vacation))).toBe(false)
+      await act(() => vi.advanceTimersByTimeAsync(2_100))
+      expect(db.kall.filter((k) => k.funksjon === 'personal_ferie_kalender')).toHaveLength(2)
+      expect(ute!.ferie.godkjent(e('a', 'f1', MAN, S.vacation))).toBe(true)
+    } finally {
+      vi.useRealTimers()
+      db.feil = 0
+    }
+  })
+
+  it('prøver ikke på nytt etter at kalenderen er forlatt, og ikke uten funksjonen', async () => {
+    const hentinger = () => db.kall.filter((k) => k.funksjon === 'personal_ferie_kalender').length
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      for (const [feilkode, forlat] of [['', true], ['P0002', false]] as const) {
+        db.kall = []
+        db.feil = 10
+        db.feilkode = feilkode
+        const { unmount } = render(
+          <Kalender>
+            <Feriekalender>
+              <Ut />
+            </Feriekalender>
+          </Kalender>,
+        )
+        await act(() => vi.advanceTimersByTimeAsync(300))
+        expect(hentinger(), feilkode).toBe(1)
+        if (forlat) unmount()
+        await act(() => vi.advanceTimersByTimeAsync(120_000))
+        expect(hentinger(), feilkode).toBe(1)
+        if (!forlat) unmount()
+      }
+    } finally {
+      vi.useRealTimers()
+      db.feil = 0
+      db.feilkode = ''
+    }
   })
 
   it('spør før en overgang tar ferien fra en godkjent dag, og svarer nei ved «Avbryt»', async () => {

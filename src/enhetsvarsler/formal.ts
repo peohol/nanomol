@@ -34,6 +34,10 @@ export const VARSELFORMAL: Readonly<Record<string, Varselformal>> = {
   kalenderendring: {
     tittel: 'Endringer i planen din',
   },
+  // Svar på ferieønsker (Nanomol Personal, #1045): bare med ferieplanleggingen, nøytral tekst på enheten.
+  ferie: {
+    tittel: 'Svar på ferieønsker',
+  },
 }
 
 /** Ett formål den innloggede har, med valget. */

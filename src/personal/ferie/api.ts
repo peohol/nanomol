@@ -181,3 +181,37 @@ export const hentFeriegodkjenning = (fagmiljo: string, medarbeider: string, dato
 
 /** Sletter den egne markeringen av et avslag; vedtaket står i arkivet. */
 export const slettFerieavslag = (fagmiljo: string, vedtak: string): Promise<boolean> => kall('personal_slett_ferieavslag', { fagmiljo, vedtak }, (v) => v === true)
+
+/** En beskjed til medarbeideren om et vedtak (#1045): bannerne på forsiden, til hen kvitterer. */
+export interface Feriebeskjed {
+  id: string
+  beslutning: 'godkjent' | 'avvist'
+  fra: IsoDate
+  til: IsoDate
+}
+
+export interface Feriebeskjeder {
+  /** Dagens dato i fagmiljøet. */
+  iDag: IsoDate
+  beskjeder: Feriebeskjed[]
+}
+
+export function lesFeriebeskjeder(v: unknown): Feriebeskjeder {
+  const svar = objekt(v)
+  const beskjeder = liste(svar.beskjeder).flatMap((x): Feriebeskjed[] => {
+    const o = objekt(x)
+    const id = tekst(o.id)
+    const fra = dato(o.fra)
+    const til = dato(o.til)
+    const beslutning = o.beslutning === 'godkjent' || o.beslutning === 'avvist' ? o.beslutning : null
+    return id && fra && til && beslutning ? [{ id, beslutning, fra, til }] : []
+  })
+  return { iDag: dato(svar.i_dag) ?? new Date().toISOString().slice(0, 10), beskjeder }
+}
+
+/** Den innloggedes ukvitterte og aktuelle beskjeder (`personal_feriebeskjeder`). */
+export const hentFeriebeskjeder = (fagmiljo: string): Promise<Feriebeskjeder> => kall('personal_feriebeskjeder', { fagmiljo }, lesFeriebeskjeder)
+
+/** Kvitterer for beskjedene (×), på tvers av enheter; kalenderen røres ikke. */
+export const kvitterFeriebeskjeder = (fagmiljo: string, beskjeder: readonly string[]): Promise<void> =>
+  kall('personal_kvitter_feriebeskjeder', { fagmiljo, beskjeder }, () => undefined)
