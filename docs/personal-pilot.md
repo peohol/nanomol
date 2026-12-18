@@ -365,16 +365,21 @@ målgruppe kan avsløre at det finnes en slik aktivitet for dem som ser den.
 kollegene nevner gjentakelsene og aktivitetene, og behandlingsoversikten
 føres med det utvidede omfanget.
 
-### 1.12 Ferieplanlegging og behandling av ferieønsker (bygd 18.12.2026, ikke aktivert)
+### 1.12 Ferieplanlegging og behandling av ferieønsker (bygd og slått på 18.12.2026)
 
 Funksjonen `personal-ferie` (#1041, [personal.md](personal.md) §6.6) lar
 utpekte **ferieansvarlige** vurdere medarbeidernes ferieønsker («Ønske om
 fri» og ferie lagt inn uten godkjenning), se bemanningen per stillingsgruppe
 og bekrefte godkjenninger og avvisninger samlet. Den er på utprøving i
 Sandkasse med syntetiske medarbeidere. **I OUS Klinisk farmakologi er den
-av til Peder har sagt ja**; aktiveringen er en egen migrasjon (funksjonen og
-oppsettet med `withVacationPlanning`), og deretter utpeker den lokale
-administratoren de ferieansvarlige.
+`på` fra 18.12.2026**, etter Peders valg samme dag, som forutsetter at
+ledelsen har godkjent behandlingen: migrasjonen
+`20261218160000_personal_ferie_aktivering.sql` fører inn godkjenningen,
+setter bryteren og gir oppsettet ferieplanleggingen (`withVacationPlanning`:
+Ønske om fri blir Ferie, stillingsgruppene LIS og overleger med 3/2).
+Deretter utpeker den lokale administratoren de ferieansvarlige i fanen
+Medarbeidere; før det ser ingen fanen Ferie. Den slås av med bryteren
+(Administrasjon → Funksjoner).
 
 **Det som lagres i tillegg**, kontrollert i koden 18.12.2026:
 
@@ -396,8 +401,8 @@ Oppbevaringen følger fristene for historikken
 **Forholdet til de offisielle systemene (§1.9):** en godkjenning i appen er
 intern planlegging og erstatter ikke ferieregistreringen i GAT; teksten over
 minner om det hver gang godkjent ferie endres. **Anbefaling:** godta som
-dataminimert; aktiveringen krever Peders ja, og informasjonen til kollegene
-(§4) bør nevne ferieplanleggingen før den tas i bruk.
+dataminimert; Peder sa ja 18.12.2026, og informasjonen til kollegene (§4)
+bør nevne ferieplanleggingen.
 
 ## 2. Trinnvis aktivering
 

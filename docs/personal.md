@@ -874,8 +874,8 @@ merknader står urørt.
 
 Bestilt av Peder 18.12.2026 ([#1041](https://github.com/peohol/nanomol/issues/1041),
 etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
-`utprøving` i Sandkasse, av i alle virkelige fagmiljøer til Peder sier ja
-(§3.4). Oppsettet er data i regelsettet, ikke kode.
+`utprøving` i Sandkasse, `på` i OUS Klinisk farmakologi fra 18.12.2026
+(Peders valg, personal-pilot.md §1.12), av i alle andre fagmiljøer (§3.4). Oppsettet er data i regelsettet, ikke kode.
 
 - **Ferieansvarlig** er en egen utpeking av en medarbeider per fagmiljø,
   uavhengig av rollen i kalenderen: en kollega, en vaktplanansvarlig og en
