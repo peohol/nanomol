@@ -6,11 +6,12 @@ import { blokkenPaa, endrePeriodeFra, fraIDag, iPerioden, kanIkkeStaa, PERIODEME
 import { erForekomst } from './gjentakelse.ts';
 import { overlappsinnhold, periodeform, ubestemtTid, type Overlappsvalg } from './perioder.ts';
 import { fordelEndring, sammeSomErstattet, type Gjeldende, type Kladd, type Kladdcelle } from './kladd.ts';
+import { canCombine } from './kombinasjoner.ts';
 import { ownChangeBlocker } from './own.ts';
 import { dayKind, outsideEmployment } from './people.ts';
 import { can, missingAction, permissionMessage } from './permissions.ts';
 import { checkNote } from './privacy.ts';
-import { cellKey, coverageEffects, dayCoverage, entriesByDate, entryAt, entryIndex, periodenesBrodager, periodeRegler, personAt, personById, planSet, rulesForDate, staffingCap, statusIndex, transitionErrors, type CoverageEffect, type Violation } from './rules.ts';
+import { cellIndex, cellKey, coverageEffects, dayCoverage, entriesAt, entriesByDate, entryAt, periodenesBrodager, periodeRegler, personAt, personById, planSet, rulesForDate, staffingCap, statusIndex, transitionErrors, type CoverageEffect, type Violation } from './rules.ts';
 import { delerFra, delPaa, endreFra, kanGjentas, medEndring, sammeRegel, SERIEHORISONT_DAGER, seriensInnhold, type Seriedel, type Serieendring, type Serieunntak, type Statusserie } from './statusserier.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role, RuleSet, TimeRange } from './types.ts';
 
@@ -222,8 +223,11 @@ export interface Periodeendring {
   operasjon: Periodeoperasjon;
   medarbeider: string;
   status: string;
-  /** De operative cellene som endres, før og etter (uten: ingen registrering). */
-  celler: { personId: string; date: IsoDate; for?: CalendarEntry; etter?: CalendarEntry }[];
+  /**
+   * De operative cellene som endres, med alle registreringene dagen har før og etter (#1028): de andre
+   * statusene den dagen står urørt i begge.
+   */
+  celler: { personId: string; date: IsoDate; for: CalendarEntry[]; etter: CalendarEntry[] }[];
   /** Kladdcellene den operative endringen tar ut av kladden. */
   kladdUt: Kladdcelle[];
   /** Kladden før og etter, når endringen går i kladden. */
@@ -472,12 +476,21 @@ export function operasjonensHvem(op: Periodeoperasjon): { medarbeider: string; s
 const erBytte = (op: Enkeltoperasjon): op is Extract<Enkeltoperasjon, { art: 'kanter' }> & { status: string } =>
   op.art === 'kanter' && !!op.status && op.status !== op.periode.status;
 
+/**
+ * Registreringen dagen har med statusen, uten statuser fra en aktivitet (de står for seg). En periode gjelder
+ * én status; de andre statusene samme dag er ikke en del av den (#1028).
+ */
+const medStatus = (state: PlannerState, personId: string, d: IsoDate, statusId: string): CalendarEntry | undefined =>
+  entriesAt(state, personId, d).find((e) => e.statusId === statusId && !e.activity);
+/** Har dagen statusen (også fra en aktivitet)? */
+const harStatus = (state: PlannerState, personId: string, d: IsoDate, statusId: string): boolean => entriesAt(state, personId, d).some((e) => e.statusId === statusId);
+
 /** Registreringene medarbeideren har med statusen i tidsrommet (uten statuser fra en aktivitet: de står for seg). */
 function dagerMed(state: PlannerState, personId: string, statusId: string, fra: IsoDate, til: IsoDate): Map<IsoDate, CalendarEntry> {
   const ut = new Map<IsoDate, CalendarEntry>();
   for (const d of eachDay(fra, til)) {
-    const e = entryAt(state, personId, d);
-    if (e && e.statusId === statusId && !e.activity) ut.set(d, e);
+    const e = medStatus(state, personId, d, statusId);
+    if (e) ut.set(d, e);
   }
   return ut;
 }
@@ -989,8 +1002,10 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
       const art = fantes.get(d);
       if (art) unntak.push({ dato: d, art });
       else if (kanStaa(state, M, S, d, today)) {
-        const cur = entryAt(state, M, d);
-        if (cur && cur.series !== s.id && !cur.activity) utelat.push(d);
+        // Opptatt: en annen registrering med statusen, eller en den ikke kan stå sammen med (#1028).
+        const r = rulesForDate(state, d, today);
+        const opptatt = entriesAt(state, M, d).some((e) => e.series !== s.id && !e.activity && (e.statusId === S || !canCombine(r, e.statusId, S)));
+        if (opptatt) utelat.push(d);
         else unntak.push({ dato: d, art: 'slettet' });
       }
     }
@@ -1012,8 +1027,8 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
   const naaStatus = op.naa?.status ?? S;
   const gamle = new Map<IsoDate, CalendarEntry>();
   for (const d of [...fjernes].sort()) {
-    const e = entryAt(state, M, d);
-    if (e && e.statusId === naaStatus && !e.activity) gamle.set(d, e);
+    const e = medStatus(state, M, d, naaStatus);
+    if (e) gamle.set(d, e);
   }
   const gamledatoer = [...gamle.keys()];
   const bytte = naaStatus !== S && gamledatoer.length ? { bytte: { status: naaStatus, fra: gamledatoer[0]!, til: gamledatoer[gamledatoer.length - 1]! } } : {};
@@ -1061,14 +1076,18 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
 /** Perioden (forløpet) registreringen er en del av, i kalenderen slik den er nå. */
 function periodeFor(state: PlannerState, e: CalendarEntry, today: IsoDate): Periodereferanse {
   const k: Kjent = {
-    status: (d) => entryAt(state, e.personId, d)?.statusId,
+    // Forløpet for registreringens status; de andre statusene samme dag er ikke en del av det (#1028).
+    status: (d) => (harStatus(state, e.personId, d, e.statusId) ? e.statusId : entryAt(state, e.personId, d)?.statusId),
     fra: addDays(e.date, -400),
     til: addDays(e.date, 400),
     bro: periodenesBrodager(state, today),
     innhold: (d) => {
-      const x = entryAt(state, e.personId, d)?.series;
+      const dagens = entriesAt(state, e.personId, d);
+      const x = (dagens.find((y) => y.statusId === e.statusId && y.series === e.series) ?? dagens.find((y) => y.statusId === e.statusId) ?? entryAt(state, e.personId, d))?.series;
       return x ? { serie: x } : {};
     },
+    // En status som kan stå flere ganger samme dag (Møte), er bare forløpet til sin egen serie (#1028).
+    flere: (s) => canCombine(rulesForDate(state, e.date, today), s, s),
   };
   const f = forlopRundt(k, e.date);
   return { medarbeider: e.personId, status: e.statusId, fra: f?.fra ?? e.date, til: f?.til ?? e.date, ...(e.series ? { serie: e.series } : {}) };
@@ -1088,12 +1107,14 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
 function virkning(for_: PlannerState, etter: PlannerState, M: string, datoer: readonly IsoDate[], nyere: readonly IsoDate[]): Gjenopprettingsvirkning {
   const ut: Gjenopprettingsvirkning = { faar: [], mister: [], endres: [], nyere: [...nyere].sort() };
   for (const d of datoer) {
-    const a = entryAt(for_, M, d);
-    const b = entryAt(etter, M, d);
-    if (!b) {
-      if (a) ut.mister.push(d);
-    } else if (!a || a.statusId !== b.statusId) ut.faar.push(d);
-    else if (!sammeTid(a.time, b.time) || (a.note ?? '') !== (b.note ?? '') || !!a.locked !== !!b.locked) ut.endres.push(d);
+    const a = entriesAt(for_, M, d);
+    const b = entriesAt(etter, M, d);
+    const fantes = new Set(a.map((x) => x.statusId));
+    const lik = (x: CalendarEntry, y: CalendarEntry) => x.statusId === y.statusId && sammeTid(x.time, y.time) && (x.note ?? '') === (y.note ?? '') && !!x.locked === !!y.locked;
+    if (!b.length) {
+      if (a.length) ut.mister.push(d);
+    } else if (b.some((y) => !fantes.has(y.statusId))) ut.faar.push(d);
+    else if (a.length !== b.length || b.some((y) => !a.some((x) => lik(x, y)))) ut.endres.push(d);
   }
   return ut;
 }
@@ -1161,8 +1182,14 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
     const rules = rulesForDate(state, d, today);
     const def = statusIndex(rules).get(S);
     const navn = def?.name ?? 'Statusen';
-    const cur = entryAt(state, M, d);
+    // Registreringen dagen har med statusen (eller periodens egen ved et bytte), og de andre statusene den ikke
+    // kan stå sammen med (#1028). De andre står urørt; med én status per dag er det enhver annen registrering. En
+    // status som kan stå flere ganger samme dag (Møte), legges ved siden av den samme statusen.
+    const dagens = entriesAt(state, M, d);
+    const flere = canCombine(rules, S, S);
+    const cur = dagens.find((e) => gamleIder.has(e.id)) ?? (flere ? undefined : dagens.find((e) => e.statusId === S && !fjernes.has(e.id)));
     const egen = !!cur && gamleIder.has(cur.id);
+    const hindrer = dagens.filter((e) => e !== cur && !gamleIder.has(e.id) && !fjernes.has(e.id) && !canCombine(rules, e.statusId, S));
 
     // En dag som er endret for seg etter versjonen som gjenopprettes (#957): med «Behold» står den som den er.
     if (gj?.nyere.has(d)) {
@@ -1193,14 +1220,14 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
       fylles.push({ dato: d, status: S });
     }
 
-    // Egne andre statuser.
-    if (cur && !egen && cur.statusId !== S) {
-      andre.push({ dato: d, status: cur.statusId, ...(cur.activity ? {} : { periode: periodeFor(state, cur, today) }) });
+    // Egne andre statuser som ikke kan stå sammen med statusen.
+    if (hindrer.length) {
+      for (const x of hindrer) andre.push({ dato: d, status: x.statusId, ...(x.activity ? {} : { periode: periodeFor(state, x, today) }) });
       if (andreValg === 'behold') {
         if (serielag) utelat.push(d);
         continue;
       }
-      fjernes.add(cur.id);
+      for (const x of hindrer) fjernes.add(x.id);
     }
     for (const h of tas) {
       fjernes.add(h.id);
@@ -1330,8 +1357,8 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
       // En ny serie fyller en ledig dag selv om den er utelatt: dagene som skal stå tomme, fjernes igjen etterpå.
       if (gj)
         tomme = u.filter((d) => {
-          const c = entryAt(celleneste, M, d);
-          return (!c || !!c.activity) && kanStaa(state, M, S, d, today);
+          const r = rulesForDate(state, d, today);
+          return !entriesAt(celleneste, M, d).some((c) => !c.activity && (c.statusId === S || !canCombine(r, c.statusId, S))) && kanStaa(state, M, S, d, today);
         });
     } else if (t.serie) {
       const utelatt = t.serieplan.flyttBlokk ? [] : alleUtelat;
@@ -1363,7 +1390,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   const fridag = periodenesBrodager(state, today);
   const uttrykkelig: Uttrykkelig[] = [];
   const medOpphold = (fra: IsoDate, til: IsoDate, x: PlannerState) => {
-    if (eachDay(fra, til).some((d) => fridag(d) && entryAt(x, M, d)?.statusId !== S)) uttrykkelig.push({ status: S, fra, til });
+    if (eachDay(fra, til).some((d) => fridag(d) && !harStatus(x, M, d, S))) uttrykkelig.push({ status: S, fra, til });
   };
   if (!serielag && !t.redigering) {
     if (op.art !== 'sett' && op.art !== 'gjenopprett' && op.periode.status === S) medOpphold(op.periode.fra, op.periode.til ?? op.periode.fra, state);
@@ -1376,13 +1403,15 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   if (sorterteDatoer.length) {
     const forste = sorterteDatoer[0]!;
     const siste = sorterteDatoer[sorterteDatoer.length - 1]!;
-    const har = (d: IsoDate) => entryAt(neste, M, d)?.statusId === S;
+    const har = (d: IsoDate) => harStatus(neste, M, d, S);
     const egen = t.serie?.s.id;
     for (const [d, steg] of [[forste, -1], [siste, 1]] as const) {
       let x = addDays(d, steg);
       while (!entryAt(neste, M, x) && fridag(x) && Math.abs(diffDays(d, x)) < 14) x = addDays(x, steg);
-      const e = entryAt(state, M, x);
-      if (!e || e.statusId !== S || gamleIder.has(e.id) || e.activity) continue;
+      const e = medStatus(state, M, x, S);
+      if (!e || gamleIder.has(e.id)) continue;
+      // En status som kan stå flere ganger samme dag (Møte), blir aldri én periode med en annen registrering (#1028).
+      if (canCombine(rulesForDate(state, x, today), S, S) && (!egen || e.series !== egen)) continue;
       const [a, b] = steg > 0 ? [{ dato: d, serie: egen }, { dato: x, serie: e.series }] : [{ dato: x, serie: e.series }, { dato: d, serie: egen }];
       if (x === addDays(d, steg) || overOpphold(S, a, b, har, fridag, uttrykkelig)) naboer.push(periodeFor(state, e, today));
     }
@@ -1443,7 +1472,7 @@ function etterPlan(g: Periodegrunnlag, plan: Periodeplan, e: Etterlater): Period
     ...g.lag.operativ,
     entries: [
       ...g.lag.operativ.entries.filter((x) => !celler.has(cellKey(x.personId, x.date)) && !e.serieborte.has(x.id)),
-      ...[...celler.values()].flatMap((x) => (x ? [x] : [])),
+      ...[...celler.values()].flat(),
       ...e.serienye,
     ],
   };
@@ -1473,7 +1502,7 @@ function samleEndringer(alle: readonly Periodeendring[]): Periodeendring[] {
     for (const c of e.celler) {
       const i = forrige.celler.findIndex((x) => x.personId === c.personId && x.date === c.date);
       if (i < 0) forrige.celler.push(c);
-      else forrige.celler[i] = { personId: c.personId, date: c.date, ...(forrige.celler[i]!.for ? { for: forrige.celler[i]!.for } : {}), ...(c.etter ? { etter: c.etter } : {}) };
+      else forrige.celler[i] = { personId: c.personId, date: c.date, for: forrige.celler[i]!.for, etter: c.etter };
     }
     forrige.kladdUt.push(...e.kladdUt.filter((c) => !forrige.kladdUt.some((x) => x.personId === c.personId && x.date === c.date)));
     if (e.kladd) forrige.kladd = { for: forrige.kladd?.for ?? e.kladd.for, etter: e.kladd.etter };
@@ -1593,15 +1622,16 @@ function netto(for_: PlannerState, etter: PlannerState, datoer: readonly IsoDate
  * eller den er operativ og tar kladdcellene i de samme cellene ut.
  */
 function rutet(g: Periodegrunnlag, fra: PlannerState, neste: PlannerState, forstBorte: ReadonlySet<string>): Pick<Periodeendring, 'celler' | 'kladdUt' | 'kladd'> {
+  // Hele dagen før og etter, der en registrering er fjernet, endret eller ny (#1028).
   const diff = (a: readonly CalendarEntry[], b: readonly CalendarEntry[]) => {
-    const x = entryIndex(a as CalendarEntry[]);
-    const y = entryIndex(b as CalendarEntry[]);
+    const x = cellIndex(a as CalendarEntry[]);
+    const y = cellIndex(b as CalendarEntry[]);
     return [...new Set([...x.keys(), ...y.keys()])].flatMap((k) => {
-      const f = x.get(k);
-      const e = y.get(k);
-      if (f === e) return [];
-      const c = (f ?? e)!;
-      return [{ personId: c.personId, date: c.date, ...(f ? { for: f } : {}), ...(e ? { etter: e } : {}) }];
+      const f = x.get(k) ?? [];
+      const e = y.get(k) ?? [];
+      if (f.length === e.length && f.every((z) => e.includes(z))) return [];
+      const c = (f[0] ?? e[0])!;
+      return [{ personId: c.personId, date: c.date, for: [...f], etter: [...e] }];
     });
   };
   if (!g.lag) return { celler: diff(fra.entries, neste.entries), kladdUt: [], kladd: null };

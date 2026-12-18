@@ -11,7 +11,7 @@
  * tvers. Bare syntetiske kontoer og medarbeidere.
  */
 import { createHash } from 'node:crypto'
-import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { STATUS_IDS as S_ID, withCombinations } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { ukefordeler } from './arbeidsdager'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -19,7 +19,7 @@ import { opprettMedlem } from '../hjelp/persongalleri'
 import { abonnementshendelser, lesAbonnementsgrunnlag } from '../../personal/abonnement/innhold'
 import { behandleKalender } from '../../personal/abonnement/endepunkt'
 import { lagIcs } from '../../personal/abonnement/ics'
-import { byggPersonaldatabase, grunnlag, kalender, rpcSom, settPublisertTil, ALT_PUBLISERT, somTjenesten, syntetiskFagmiljo, TJENESTEROLLEN, type Personaldatabase } from './database'
+import { byggPersonaldatabase, grunnlag, kalender, nyOppsettversjon, rpcSom, settPublisertTil, ALT_PUBLISERT, somTjenesten, syntetiskFagmiljo, TJENESTEROLLEN, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let R: string
@@ -332,5 +332,41 @@ describe('innholdet', () => {
     expect(ics).toBe(lagIcs({ navn: 'Nanomol – Fagmiljø R', tidssone: 'Europe/Oslo', hendelser: (await hendelser(nokkel))! }))
     const ukjent = await behandleKalender(new Request(`https://nanomol.test/api/kalender/${'0'.repeat(64)}.ics`), {}, () => new Date(), (h) => rpcSom(p, TJENESTEROLLEN)('personal_kalenderabonnement_hent', { nokkel_hash: h }))
     expect(ukjent.status).toBe(404)
+  })
+})
+
+describe('flere statuser samme dag (#1028)', () => {
+  it('gir hver registrering sin egen hendelse, også to møter samme dag', async () => {
+    await nyOppsettversjon(p, (r) => withCombinations(r as never) as unknown as Record<string, unknown>, R)
+    const d = addDays(mandag(126), 1)
+    const ny = (status: string, merknad?: string) => ({ medarbeider: m.kollegaR, dato: d, oppforing: null, revisjon: null, status, ...(merknad ? { merknad } : {}) })
+    await p.kall(konto.adminR, 'select public.personal_endre_kalender($1, $2)', [R, JSON.stringify([ny(S_ID.homeOffice), ny(S_ID.meeting, 'Rom 1'), ny(S_ID.meeting, 'Rom 2')])])
+    const nokkel = (await lagre(konto.kollegaR, STANDARD, true)).nokkel!
+    const dagens = (await hendelser(nokkel))!.filter((h) => h.fra === d)
+    expect(dagens.map((h) => h.tittel).sort()).toEqual(['Hjemmekontor', 'Møte', 'Møte'])
+    expect(new Set(dagens.map((h) => h.uid)).size).toBe(3)
+    // UID-ene er de samme ved neste henting.
+    expect((await hendelser(nokkel))!.filter((h) => h.fra === d).map((h) => h.uid)).toEqual(dagens.map((h) => h.uid))
+    await p.kall(konto.kollegaR, AVSLUTT, [R])
+  })
+  it('viser en aktivitet som gir en status, bare som aktiviteten når aktivitetene er med (kontroll av #1032)', async () => {
+    const d = addDays(mandag(126), 3)
+    await p.kall(konto.adminR, 'select public.personal_opprett_aktivitet($1, $2)', [
+      R,
+      JSON.stringify({ kategori: 'mote', tittel: 'Avdelingsmøte', beskrivelse: null, start: d, dager: 1, fra: 9 * 60, til: 10 * 60, regel: null, malgruppe: { type: 'personer', personer: [m.kollegaR], status: S_ID.meeting } }),
+    ])
+    await p.kall(konto.adminR, 'select public.personal_endre_kalender($1, $2)', [
+      R,
+      JSON.stringify([{ medarbeider: m.kollegaR, dato: d, oppforing: null, revisjon: null, status: S_ID.meeting, merknad: 'Eget' }]),
+    ])
+    const dagen = async (valg: unknown) => {
+      const nokkel = (await lagre(konto.kollegaR, valg, true)).nokkel!
+      return (await hendelser(nokkel))!.filter((h) => h.fra === d).map((h) => h.tittel).sort()
+    }
+    // Det egne møtet og aktiviteten, ikke også møtet aktiviteten gir.
+    expect(await dagen(STANDARD)).toEqual(['Avdelingsmøte', 'Møte'])
+    // Uten aktivitetene står statusen den gir, som en status.
+    expect(await dagen({ ...STANDARD, aktiviteter: false })).toEqual(['Møte', 'Møte'])
+    await p.kall(konto.kollegaR, AVSLUTT, [R])
   })
 })

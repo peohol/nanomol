@@ -208,7 +208,7 @@ describe('en annen status for hele perioden', () => {
     const plan = v.plan({ art: 'kanter', periode: { medarbeider: J(), status: S_ID.vacation, fra: man, til: ons, serie: s.id }, fra: man, til: ons, status: S_ID.duty1 })
     expect(plan.sperret).toEqual([])
     expect(plan.endring.serier.map((x) => [x.art, x.art === 'endre' && x.forst])).toEqual([['endre', true]])
-    expect(plan.endring.celler.every((c) => !c.for && c.etter?.statusId === S_ID.duty1)).toBe(true)
+    expect(plan.endring.celler.every((c) => !c.for.length && c.etter.length === 1 && c.etter[0]!.statusId === S_ID.duty1)).toBe(true)
     const angre = await v.lagre(plan)
     expect((await celler(man, ons, J())).map((o) => [o.dato, o.status, !!o.serie])).toEqual([man, tir, ons].map((d) => [d, S_ID.duty1, false]))
     const igjen = await angre()

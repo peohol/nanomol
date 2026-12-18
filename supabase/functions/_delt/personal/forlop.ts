@@ -56,6 +56,12 @@ export interface Kjent {
   unntak?: (dato: IsoDate, status: string) => boolean;
   /** De uttrykkelige periodene over fridager med statusen som databasen har lagret (#951). */
   uttrykkelig?: (status: string) => readonly Uttrykkelig[];
+  /**
+   * Statusen kan stå flere ganger samme dag (Møte, Undervisning, #1028): hver registrering er sitt eget forløp, og
+   * bare dagene i den samme serien (`innhold(d).serie`) hører til det, aldri registreringer hver for seg på dager
+   * etter hverandre. Som `personal_forlop`.
+   */
+  flere?: (status: string) => boolean;
 }
 
 /** De daterte opplysningene utenfor tidsrommet `fra`–`til`, dag for dag. */
@@ -167,6 +173,12 @@ export function overOpphold(
 export function forlopRundt(k: Kjent, dato: IsoDate, kjente: readonly Omit<Forlop, 'medarbeider'>[] = []): Omit<Forlop, 'medarbeider'> | undefined {
   const status = k.status(dato);
   if (!status) return undefined;
+  // Dagene med registreringen forløpet gjelder: statusen, og for en status som kan stå flere ganger samme dag bare
+  // dagen selv og dagene i den samme serien (#1028).
+  const flere = !!k.flere?.(status);
+  const egenSerie = flere ? k.innhold?.(dato)?.serie : undefined;
+  const med = (d: IsoDate) => k.status(d) === status && (!flere || d === dato || (!!egenSerie && k.innhold?.(d)?.serie === egenSerie));
+  const sammeForlop = (f: Omit<Forlop, 'medarbeider'>) => f.status === status && (!flere || (!!egenSerie && f.serie === egenSerie));
   // En dag forløpet går over: en tom brodag, eller et eksplisitt unntak i serieperioden.
   const unntak = (d: IsoDate) => !!k.unntak?.(d, status);
   const over = (d: IsoDate) => (!k.status(d) && !!k.bro?.(d)) || unntak(d);
@@ -177,17 +189,17 @@ export function forlopRundt(k: Kjent, dato: IsoDate, kjente: readonly Omit<Forlo
   const bindes = (a: IsoDate, b: IsoDate) => {
     const side = (d: IsoDate) => ({ dato: d, serie: k.innhold?.(d)?.serie });
     const fridag = (d: IsoDate) => !!k.bro?.(d);
-    if (overOpphold(status, side(a), side(b), (d) => iVinduet(d) && k.status(d) === status, fridag, k.uttrykkelig?.(status))) return true;
+    if (overOpphold(status, side(a), side(b), (d) => iVinduet(d) && med(d), fridag, k.uttrykkelig?.(status))) return true;
     // Er alle dagene regelen teller hentet, er svaret her; ellers avgjør databasens forløp.
     const sidene = [...telledager(a, b, fridag)].every(iVinduet);
-    return !sidene && kjente.some((f) => f.status === status && f.fra <= a && f.til >= b);
+    return !sidene && kjente.some((f) => sammeForlop(f) && f.fra <= a && f.til >= b);
   };
   // Neste dag med statusen i retningen, over brodager og unntak; `undefined` ved kanten eller et brudd.
   const neste = (d: IsoDate, steg: 1 | -1): IsoDate | undefined => {
     let x = addDays(d, steg);
     let opphold = false;
-    for (; inne(x, steg) && k.status(x) !== status && over(x); x = addDays(x, steg)) opphold ||= !unntak(x);
-    if (!inne(x, steg) || k.status(x) !== status) return undefined;
+    for (; inne(x, steg) && !med(x) && over(x); x = addDays(x, steg)) opphold ||= !unntak(x);
+    if (!inne(x, steg) || !med(x)) return undefined;
     return !opphold || (steg > 0 ? bindes(d, x) : bindes(x, d)) ? x : undefined;
   };
   // Bare dager forløpet går over mellom dagen og kanten: forløpet kan fortsette utenfor.
@@ -205,14 +217,14 @@ export function forlopRundt(k: Kjent, dato: IsoDate, kjente: readonly Omit<Forlo
   let etter: Omit<Forlop, 'medarbeider'> | undefined;
   let foer: Omit<Forlop, 'medarbeider'> | undefined;
   if (tilKanten(til, 1)) {
-    etter = kjente.find((f) => f.status === status && f.fra <= til && f.til >= til);
+    etter = kjente.find((f) => sammeForlop(f) && f.fra <= til && f.til >= til);
     if (etter) {
       til = etter.til;
       apen = !!etter.apen;
     }
   }
   if (tilKanten(fra, -1)) {
-    foer = kjente.find((f) => f.status === status && f.fra <= fra && f.til >= fra);
+    foer = kjente.find((f) => sammeForlop(f) && f.fra <= fra && f.til >= fra);
     if (foer && foer.fra < fra) fra = foer.fra;
   }
   // Det som er kjent her, og databasens forløp utenfor det hentede tidsrommet.
@@ -220,7 +232,7 @@ export function forlopRundt(k: Kjent, dato: IsoDate, kjente: readonly Omit<Forlo
   const unntaksdager = new Set<IsoDate>();
   const serier = new Set<string | undefined>();
   for (let x = lokalFra; x <= lokalTil; x = addDays(x, 1)) {
-    if (k.status(x) === status) {
+    if (med(x)) {
       const i = k.innhold?.(x);
       dager.push({ dato: x, ...(i?.tid ? { tid: i.tid } : {}), ...(i?.merknad ? { merknad: i.merknad } : {}) });
       serier.add(i?.serie);

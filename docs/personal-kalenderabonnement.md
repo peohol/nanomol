@@ -58,20 +58,23 @@ hendelser i `src/personal/abonnement/innhold.ts`:
   heldagshendelse over alle dagene, også tomme fridager periodene går over.
   Den deles der statusen ikke gjelder (et unntak i serien, eller en annen
   status den dagen), så den aldri står på en dag den ikke gjelder. Har en dag
-  i perioden klokkeslett, blir hver registrerte dag en hendelse med tiden.
+  i perioden klokkeslett, eller flere av statusen samme dag (to møter), blir
+  hver registrering en hendelse.
   Abonnementet har ingen egne regler for å slå sammen eller dele.
 - **Felles aktiviteter:** bare forekomstene som gjelder medarbeideren etter
   målgruppen (`gjelder_meg`), ikke dem hen bare kan se («Synlig for alle»)
   eller administrerer. Tittel, dato og tid; aldri beskrivelsen. En aktivitet på
   én dag med tid får tiden; over flere dager blir den heldags. En aktivitet som
-  gir en status, står både som aktivitet (med tiden) og som status, når begge
-  er valgt; «Slå av for meg» gjelder statusen, ikke aktiviteten.
+  gir en status, står bare som aktiviteten (med tiden) når aktivitetene er
+  valgt, så den ikke står to ganger (#1028); uten aktivitetene står statusen
+  den gir, som en status. «Slå av for meg» gjelder statusen, ikke aktiviteten.
 - **Aldri med:** kollegers statuser og fravær, deltakerlister, merknader,
   beskrivelser, vaktfritak og andre administrative opplysninger, kladd og
   forslag. Funksjonen tar bare med feltene over (`kalenderabonnement.db.test.ts`
   prøver at merknader, beskrivelser og kollegers ID-er ikke står i svaret).
 - **UID** er stabil så lenge hendelsen er den samme (statusen og første dag,
-  eller aktivitetens forekomst), og bundet til abonnementets ID, så ingen ID fra
+  eller aktivitetens forekomst; den samme statusen flere ganger samme dag, som
+  to møter, får et nummer etter den første), og bundet til abonnementets ID, så ingen ID fra
   kalenderen står i fila. En periode som krymper eller vokser, beholder UID-en
   og får et nyere `LAST-MODIFIED`/`SEQUENCE` fra endringsloggen
   (`personal.endringer`, også slettinger dagen før og etter). Det som slettes

@@ -416,3 +416,34 @@ describe('sammenslåingen over fridager (#951)', () => {
     expect(forlopRundt(fm, '2026-12-14')).toMatchObject({ fra: '2026-12-11', til: '2026-12-14' })
   })
 })
+
+describe('statuser som kan stå flere ganger samme dag (#1028)', () => {
+  const M = S.meeting
+  const k = (dager: Record<IsoDate, string | undefined>, flere = true) => ({
+    status: (d: IsoDate) => (d in dager ? M : undefined),
+    fra: '2026-12-01',
+    til: '2026-12-31',
+    innhold: (d: IsoDate) => (dager[d] ? { serie: dager[d] } : {}),
+    flere: () => flere,
+  })
+  const spenn = (dager: Record<IsoDate, string | undefined>, dato: IsoDate, flere = true, kjente: Parameters<typeof forlopRundt>[2] = []) => {
+    const f = forlopRundt(k(dager, flere), dato, kjente)!
+    return `${f.fra}–${f.til}`
+  }
+
+  it('gjør separate møter på dager etter hverandre til hvert sitt forløp, og bare den samme serien til ett', () => {
+    const tre = { '2026-12-14': undefined, '2026-12-15': undefined, '2026-12-16': undefined }
+    expect(spenn(tre, '2026-12-15')).toBe('2026-12-15–2026-12-15')
+    // Uten kombinasjonene som før: dagene etter hverandre er ett forløp.
+    expect(spenn(tre, '2026-12-15', false)).toBe('2026-12-14–2026-12-16')
+    // En serie er ett forløp, men ikke med et eget møte rett ved siden av.
+    const serie = { '2026-12-14': undefined, '2026-12-15': 'x', '2026-12-16': 'x', '2026-12-17': 'y' }
+    expect(spenn(serie, '2026-12-15')).toBe('2026-12-15–2026-12-16')
+    expect(spenn(serie, '2026-12-14')).toBe('2026-12-14–2026-12-14')
+    expect(spenn(serie, '2026-12-17')).toBe('2026-12-17–2026-12-17')
+    // Databasens forløp utenfor det hentede gjelder bare for den samme serien.
+    const kant = { '2026-12-01': 'x', '2026-12-02': 'x' }
+    expect(spenn(kant, '2026-12-02', true, [{ status: M, fra: '2026-11-20', til: '2026-12-02', serie: 'x' }])).toBe('2026-11-20–2026-12-02')
+    expect(spenn({ '2026-12-01': undefined }, '2026-12-01', true, [{ status: M, fra: '2026-11-30', til: '2026-12-01' }])).toBe('2026-12-01–2026-12-01')
+  })
+})

@@ -5,6 +5,7 @@
  * oversikten skriver det samme.
  */
 import { useEffect, useMemo, useRef } from 'react'
+import { canCombine } from '@delt/personal/kombinasjoner'
 import { periodenesBrodager, rulesForDate } from '@delt/personal/rules'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { useKalender } from '../kalender/Kalenderdata'
@@ -19,6 +20,8 @@ export interface Historikkgrunnlag extends Tekstgrunnlag {
   def: (status: string, dato: IsoDate) => StatusDefinition | undefined
   /** En dag uten arbeid som periodene går over når den er tom (`periodenesBrodager`). */
   fridag: (dato: IsoDate) => boolean
+  /** Statusen kan stå flere ganger samme dag (Møte): bare dagene i den samme serien er én periode (#1028). */
+  flere: (status: string) => boolean
 }
 
 export const UKJENT_STATUS = 'Ukjent status'
@@ -36,6 +39,7 @@ export function useHistorikkgrunnlag(): Historikkgrunnlag {
       def,
       statusnavn: (status, dato) => def(status, dato)?.name ?? UKJENT_STATUS,
       fridag: periodenesBrodager(state, today),
+      flere: (status) => canCombine(reglerFor(today), status, status),
       iDag: today,
       tidssone: state.unit.timeZone,
     }

@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import './hjelp'
 import { added, d, makeState } from './fixtures'
-import { STATUS_IDS as S } from '@delt/personal/catalog'
+import { STATUS_IDS as S, withCombinations } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { beskrivPeriodeendring, delerFraDager, erUendret, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
@@ -37,8 +37,8 @@ const grunnlag = (state: PlannerState, role: Role = 'planner', ekstra: Partial<P
 const plan = (state: PlannerState, op: Periodeoperasjon, valg: Periodevalg = {}, g: Partial<Periodegrunnlag> = {}) => planleggPeriode(grunnlag(state, g.role ?? 'planner', g), op, valg)
 const vakt1 = (fra: string, til: string): Periodeoperasjon => ({ art: 'kanter', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: MAN }, fra, til })
 const etter = (state: PlannerState, p: ReturnType<typeof plan>) => {
-  const fjern = new Set(p.endring.celler.flatMap((c) => (c.for ? [c.for.id] : [])))
-  return { ...state, entries: [...state.entries.filter((e) => !fjern.has(e.id)), ...p.endring.celler.flatMap((c) => (c.etter ? [c.etter] : []))] }
+  const fjern = new Set(p.endring.celler.flatMap((c) => c.for.map((x) => x.id)))
+  return { ...state, entries: [...state.entries.filter((e) => !fjern.has(e.id)), ...p.endring.celler.flatMap((c) => c.etter)] }
 }
 
 /** Eksempelet i #860 B1: A har mandag, B tirsdag og torsdag, C onsdag, fredag er udekket. */
@@ -355,7 +355,7 @@ describe('serielaget (status som kan gjentas)', () => {
     expect(behold.endring.celler).toEqual([])
     const erstatt = plan(s, op, { andre: 'erstatt' })
     expect(erstatt.endring.serier[0]).toMatchObject({ art: 'ny', utelat: [] })
-    expect(erstatt.endring.celler).toEqual([expect.objectContaining({ date: ONS, for: expect.objectContaining({ statusId: S.homeOffice }) })])
+    expect(erstatt.endring.celler).toEqual([expect.objectContaining({ date: ONS, for: [expect.objectContaining({ statusId: S.homeOffice })], etter: [] })])
   })
 
   it('en lik registrering i tidsrommet er ingen konflikt (serien tar den med)', () => {
@@ -783,5 +783,54 @@ describe('like statuser over helgen (#951)', () => {
     expect(plan(makeState(), op).endring.uttrykkelig).toBeUndefined()
     // En periode i en serie (fra i dag) trenger det ikke: serien er perioden.
     expect(plan(medBro(makeState()), hjemme(FRE, NESTE_MAN)).endring.uttrykkelig).toBeUndefined()
+  })
+})
+
+describe('perioder ved siden av andre statuser samme dag (#1028)', () => {
+  const med = (s: PlannerState): PlannerState => ({ ...s, rules: withCombinations(s.rules) })
+  /** Legger en registrering til ved siden av dem medarbeideren alt har den dagen. */
+  const leggTil = (s: PlannerState, dr: ReturnType<typeof d>): PlannerState => {
+    const ny = added({ ...s, entries: s.entries.filter((e) => e.personId !== dr.personId || e.date !== dr.date) }, dr)
+    const e = ny.entries.find((x) => x.personId === dr.personId && x.date === dr.date)!
+    return { ...s, entries: [...s.entries, { ...e, id: `${e.id}-${dr.statusId}` }] }
+  }
+  /** Statusene (sortert) som tas ut av dagen. */
+  const tasUt = (p: ReturnType<typeof plan>, dato: string) =>
+    p.endring.celler
+      .filter((c) => c.date === dato)
+      .flatMap((c) => c.for.filter((x) => !c.etter.some((y) => y.id === x.id)).map((x) => x.statusId))
+      .sort()
+  const sett = (status: string): Periodeoperasjon => ({ art: 'sett', medarbeider: 'f1', status, fra: MAN, til: FRE })
+
+  it('legger en periode ved siden av en status den kan kombineres med, uten valg', () => {
+    const s = med(leggTil(makeState(), d('f1', TIR, S.homeOffice)))
+    const p = plan(s, sett(S.research))
+    expect(p.andre).toEqual([])
+    expect(p.trengerValg).toEqual([])
+    expect(p.resultat.datoer).toEqual([MAN, TIR, ONS, TOR, FRE])
+    expect(tasUt(p, TIR)).toEqual([])
+  })
+
+  it('viser hver registrering en periode tar ut, og erstatter alle etter valget', () => {
+    const s = med(leggTil(leggTil(makeState(), d('f1', TIR, S.homeOffice)), d('f1', TIR, S.research)))
+    expect(s.entries.filter((e) => e.date === TIR)).toHaveLength(2)
+    const p = plan(s, sett(S.vacation))
+    expect(p.andre.map((a) => [a.dato, a.status]).sort()).toEqual([
+      [TIR, S.homeOffice],
+      [TIR, S.research],
+    ].sort())
+    expect(p.trengerValg).toEqual(['andre'])
+    const erstatt = plan(s, sett(S.vacation), { andre: 'erstatt' })
+    expect(erstatt.resultat.datoer).toContain(TIR)
+    expect(tasUt(erstatt, TIR)).toEqual([S.homeOffice, S.research].sort())
+    // Behold: dagen er et unntak i perioden, og begge registreringene står.
+    const behold = plan(s, sett(S.vacation), { andre: 'behold' })
+    expect(behold.resultat.datoer).not.toContain(TIR)
+    expect(tasUt(behold, TIR)).toEqual([])
+  })
+
+  it('er uendret uten kombinasjonene i katalogen: den andre statusen må erstattes eller beholdes', () => {
+    const s = added(makeState(), d('f1', TIR, S.homeOffice))
+    expect(plan(s, sett(S.research)).andre.map((a) => [a.dato, a.status])).toEqual([[TIR, S.homeOffice]])
   })
 })
