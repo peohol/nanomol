@@ -71,6 +71,8 @@ rettferdig over tid.
 
 Det lagres **ikke** fraværsgrunn, sykdom, ferie-søknader, arbeidstid,
 overtid, lønn eller kontaktopplysninger. Fritak lagres uten grunn.
+(Ferieplanleggingen, §1.12, lagrer de ferieansvarliges vurderinger og
+vedtak om ferieønsker, men heller ingen grunn.)
 
 **Anbefaling:** godta dette som dataminimert. Ingen endring trengs.
 
@@ -362,6 +364,40 @@ målgruppe kan avsløre at det finnes en slik aktivitet for dem som ser den.
 **Før trinn B** gjelder §2.4 også for de nye funksjonene: informasjonen til
 kollegene nevner gjentakelsene og aktivitetene, og behandlingsoversikten
 føres med det utvidede omfanget.
+
+### 1.12 Ferieplanlegging og behandling av ferieønsker (bygd 18.12.2026, ikke aktivert)
+
+Funksjonen `personal-ferie` (#1041, [personal.md](personal.md) §6.6) lar
+utpekte **ferieansvarlige** vurdere medarbeidernes ferieønsker («Ønske om
+fri» og ferie lagt inn uten godkjenning), se bemanningen per stillingsgruppe
+og bekrefte godkjenninger og avvisninger samlet. Den er på utprøving i
+Sandkasse med syntetiske medarbeidere. **I OUS Klinisk farmakologi er den
+av til Peder har sagt ja**; aktiveringen er en egen migrasjon (funksjonen og
+oppsettet med `withVacationPlanning`), og deretter utpeker den lokale
+administratoren de ferieansvarlige.
+
+**Det som lagres i tillegg**, kontrollert i koden 18.12.2026:
+
+| Hva | Om hvem | Merknad |
+| --- | --- | --- |
+| Ferieansvarlige | Medarbeideren, fra og til, hvem som utpekte | Føres i tilgangsloggen |
+| Foreløpige vurderinger | Ønsket (medarbeider, art, datoer), delene med Godkjenn/Avvis, hvem som vurderte og når | Bare de ferieansvarlige ser dem; ingen virkning før bekreftelsen |
+| Vedtak og godkjente datoer | Beslutningen, datoene, hvem som bekreftet og når | «Godkjent av leder» med hvem og når bare for medarbeideren selv og de ferieansvarlige |
+| Avslag | En privat markering for medarbeideren | Bare medarbeideren og de ferieansvarlige ser den |
+| Saker | Endringer i godkjent ferie: datoene, hvem som endret, hvem som avklarte | For oppfølging i fanen Ferie |
+| Beskjeder | At medarbeideren har sett et vedtak (kvittert) | |
+
+Det lagres **ingen begrunnelse**, saldo, feriepenger eller noe annet
+fritekstfelt enn teksten fagmiljøet selv setter i oppsettet («Du må
+informere leder og sørge for at endringen også registreres i GAT.»).
+Oppbevaringen følger fristene for historikken
+([personal-oppbevaring.md](personal-oppbevaring.md)).
+
+**Forholdet til de offisielle systemene (§1.9):** en godkjenning i appen er
+intern planlegging og erstatter ikke ferieregistreringen i GAT; teksten over
+minner om det hver gang godkjent ferie endres. **Anbefaling:** godta som
+dataminimert; aktiveringen krever Peders ja, og informasjonen til kollegene
+(§4) bør nevne ferieplanleggingen før den tas i bruk.
 
 ## 2. Trinnvis aktivering
 
