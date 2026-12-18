@@ -2067,7 +2067,10 @@ legger kontrollen av dem til, med de samme meldingene som
 `vacationRuleErrors` og `staffingLevelErrors`. Tabellkontrollen
 `oppsett_regler_gyldige` er bundet til funksjonen, ikke navnet, og er lagt
 til på nytt med den nye `personal.oppsettfeil` (en senere `create or
-replace` av den når den da også).
+replace` av den når den da også), som `not valid`: hver ny versjon
+kontrolleres, mens eldre versjoner står slik de ble godtatt (de nyere
+kontrollene er strengere, og en eldre versjon i produksjonen passer dem
+ikke).
 
 **Dørklokken** har slaget `ferie` (tom måned), som ringes når vurderingene,
 vedtakene, sakene eller utpekingene endres, og som bare de ferieansvarlige

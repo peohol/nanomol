@@ -583,9 +583,12 @@ $$;
 -- Tabellkontrollen av oppsettet er bundet til funksjonen, ikke navnet, og
 -- fulgte den gamle kontrollen da den fikk nytt navn. Den legges til på nytt
 -- med den nye, så den også kontrollerer ferieplanleggingen (og følger hver
--- senere `create or replace` av `personal.oppsettfeil`).
+-- senere `create or replace` av `personal.oppsettfeil`). `not valid`: som
+-- før kontrolleres hver ny versjon av oppsettet, mens de eldre står slik de
+-- ble godtatt da; senere kontroller er strengere, og en eldre versjon i
+-- produksjonen passer dem ikke.
 alter table personal.oppsett drop constraint oppsett_regler_gyldige;
-alter table personal.oppsett add constraint oppsett_regler_gyldige check (cardinality(personal.oppsettfeil(regler)) = 0);
+alter table personal.oppsett add constraint oppsett_regler_gyldige check (cardinality(personal.oppsettfeil(regler)) = 0) not valid;
 
 -- --- 5. Ønskene og vurderingene -----------------------------------------------------
 
