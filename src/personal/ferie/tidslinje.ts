@@ -17,7 +17,7 @@ import { somSpenn } from '@delt/personal/perioder'
 import { cellKey, entriesAt, presenceOf, rulesForDate } from '@delt/personal/rules'
 import type { IsoDate, PlannerState } from '@delt/personal/types'
 import type { Ferieonske } from './api'
-import { delene, onskenokkel } from './modell'
+import { delene, delspenn, onskenokkel } from './modell'
 
 /** Høyst så mange dager på tidslinjen (det kalenderen gir på én gang). */
 export const TIDSLINJE_HOYST = 399
@@ -91,7 +91,7 @@ export function tidslinjerader(
       medarbeider: m,
       kalender: SLAGENE.flatMap((s) => somSpenn(slag.get(s) ?? [], ledig).map((l) => ({ ...l, slag: s }))).sort((a, b) => a.fra.localeCompare(b.fra)),
       onsker: egne
-        .flatMap((o) => delene(o).map((d: Onskedel) => ({ fra: d.fra, til: d.til, onske: onskenokkel(o), art: o.art, ...(d.vurdering ? { vurdering: d.vurdering } : {}) })))
+        .flatMap((o) => delene(o).map((d: Onskedel) => ({ ...delspenn(o, d), onske: onskenokkel(o), art: o.art, ...(d.vurdering ? { vurdering: d.vurdering } : {}) })))
         .filter((l) => l.til >= dager.fra && l.fra <= dager.til)
         .sort((a, b) => a.fra.localeCompare(b.fra)),
     }

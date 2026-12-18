@@ -70,6 +70,7 @@ describe('radene', () => {
 
   it('viser ønsket i delene med de foreløpige vurderingene, og bare medarbeidere med ønsker', () => {
     const o = onske('b', '2027-01-18', '2027-01-22', {
+      datoer: ['2027-01-18', '2027-01-19', '2027-01-20', '2027-01-21', '2027-01-22'],
       vurdering: {
         deler: [
           { fra: '2027-01-18', til: '2027-01-19', vurdering: 'godkjenn' },
@@ -85,5 +86,19 @@ describe('radene', () => {
       '2027-01-18–2027-01-19 onske godkjenn',
       '2027-01-20–2027-01-22 onske ikke vurdert',
     ])
+  })
+
+  it('viser en del som begynner i helgen fra den første ønskedatoen i den, som lista', () => {
+    const o = onske('b', '2027-01-13', '2027-01-20', {
+      datoer: ['2027-01-13', '2027-01-14', '2027-01-15', '2027-01-18', '2027-01-19', '2027-01-20'],
+      vurdering: {
+        deler: [
+          { fra: '2027-01-13', til: '2027-01-15', vurdering: 'godkjenn' },
+          { fra: '2027-01-16', til: '2027-01-20', vurdering: 'avvis' },
+        ],
+      } as Ferieonske['vurdering'],
+    })
+    const [rad] = tidslinjerader(tilstand([]), [o], new Set(), dager, I_DAG, helg, (x, y) => x.localeCompare(y))
+    expect(rad!.onsker.map((l) => `${l.fra}–${l.til} ${l.vurdering}`)).toEqual(['2027-01-13–2027-01-15 godkjenn', '2027-01-18–2027-01-20 avvis'])
   })
 })
