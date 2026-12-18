@@ -194,6 +194,19 @@ describe('flytting med flere statuser samme dag (#1028)', () => {
     expect(a.reasons.join(' ')).toMatch(/Ferie kan ikke stå sammen med hjemmekontor/);
   });
 
+  it('et møte som flyttes til en vaktdag, får svaret som godtar vakten (#1028)', () => {
+    let s = added(kombinert(), d('f1', TUE, S.meeting, { note: 'Rom 1' }));
+    s = added(s, d('f4', TUE, S.duty1));
+    const a = analyzeMove(s, 'planner', idAt(s, 'f1', TUE), { personId: 'f4', date: TUE }, TUE);
+    expect([a.outcome, a.reasons]).toEqual(['ok', []]);
+    const flyttet = entriesAt(a.options[0]!.state, 'f4', TUE);
+    expect(flyttet.map((e) => [e.statusId, e.note ?? null])).toEqual([
+      [S.duty1, null],
+      [S.meetingDuty, 'Rom 1'],
+    ]);
+    expect(entryProblems(a.options[0]!.state, flyttet[1]!, TUE)).toEqual([]);
+  });
+
   it('en datoflytting legger statusen ved siden av personens statuser den dagen', () => {
     let s = added(kombinert(), d('f1', TUE, S.meeting));
     s = added(s, d('f1', WED, S.homeOffice));

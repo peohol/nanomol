@@ -123,9 +123,10 @@ export function useKladdcelle(): (entry: CalendarEntry) => { kladd?: boolean; ko
  * (A-NY-17, A-NY-18). Lagringen kontrollerer det samme en gang til.
  */
 export function useKanEndre(planlegger: boolean): (e: CalendarEntry) => boolean {
-  const { sperre } = useRett()
-  // En status fra en aktivitet dras og slettes ikke: den overstyres i boblen (#828).
-  return useCallback((e: CalendarEntry) => !e.activity && (planlegger || (!e.locked && !sperre(e.personId, e.date))), [planlegger, sperre])
+  const { sperreRegistrering } = useRett()
+  // En status fra en aktivitet dras og slettes ikke: den overstyres i boblen (#828). Sperren gjelder registreringen,
+  // så en egen vakt ved siden av andre statuser verken dras eller slettes (#1028).
+  return useCallback((e: CalendarEntry) => !e.activity && (planlegger || (!e.locked && !sperreRegistrering(e))), [planlegger, sperreRegistrering])
 }
 
 /**

@@ -694,6 +694,16 @@ describe('flervalg (A-FLT-01, A-NY-17/18)', () => {
     expect(fake.lagret).toEqual([])
   })
 
+  it('#1028: en dag med egen vakt hoppes over med årsaken også når noe kan stå ved siden av vakten', async () => {
+    const s0 = makeState()
+    const start = medEntries({ ...s0, rules: withCombinations(s0.rules) }, { personId: 'f1', date: TUE, statusId: S.duty1 })
+    visFlervalg(start, [{ personId: 'f1', date: TUE }, { personId: 'f1', date: WED }], 'reader', 'f1')
+    await userEvent.click(screen.getByRole('button', { name: 'Fjern status' }))
+    const forhand = screen.getByRole('dialog', { name: 'Før lagring' })
+    expect(forhand.textContent).toContain(`Hoppes over: Kari, 24. nov (${OWN_BLOCK.duty.replace(/\.$/, '')})`)
+    expect(status('f1')?.statusId).toBe(S.duty1)
+  })
+
   it('Fjern status med forhåndsvisning', async () => {
     const start = medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.homeOffice }, { personId: 'f1', date: WED, statusId: S.research })
     visFlervalg(start, [
@@ -967,6 +977,23 @@ describe('flere statuser samme dag i boblen (#1028)', () => {
     await userEvent.click(valg('Bytt ferie'))
     expect(dagens()).toEqual([S.vacation])
     expect(fake.lagret).toEqual(['Hjemmekontor byttet til Ferie for Kari Prøvesen, 24. nov'])
+  })
+
+  it('overtakelsen av en vakt nevner alle statusene som fjernes, og et uttrykkelig «Nei» ved siden av en vakt avvises', async () => {
+    const start = kombinert({ personId: 'f1', date: TUE, statusId: S.homeOffice }, { personId: 'f1', date: TUE, statusId: S.research }, { personId: 'f4', date: TUE, statusId: S.duty1 })
+    visBoble(start)
+    await userEvent.click(valg('Vakt 1'))
+    expect(screen.getByText(/mister Hjemmekontor og Forskning\./)).toBeTruthy()
+    await userEvent.click(valg('Overta vakten'))
+    expect(dagens()).toEqual([S.duty1])
+    cleanup()
+    // Møtet ved siden av vakten har svaret «Ja»; «Nei» godtar ikke vakten og lagres ikke.
+    const s2 = kombinert({ personId: 'f1', date: TUE, statusId: S.duty1 }, { personId: 'f1', date: TUE, statusId: S.meetingDuty })
+    visBoble(s2, { oppforing: s2.entries.find((e) => e.statusId === S.meetingDuty)!.id })
+    // Valgene står fra venstre: Ja (0), Bare vakt 2 (1), Nei (2).
+    fireEvent.change(screen.getByRole('slider', { name: 'Kan du ha vakt denne dagen?' }), { target: { value: '2' } })
+    expect(screen.getByText(/Vakt 1 står denne dagen, og svaret godtar den ikke\./)).toBeTruthy()
+    expect(dagens()).toEqual([S.duty1, S.meetingDuty])
   })
 
   it('en kollega kan legge til et møte på en dag med egen vakt, men ikke endre vakten', async () => {

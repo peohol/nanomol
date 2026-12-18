@@ -36,6 +36,7 @@ import { PermissionError } from '@delt/personal/permissions'
 import { personById, statusIndex, type CoverageEffect } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
 import type { Kikonnavn } from '../deler'
+import { liste as oppramsing } from '../meldingstekst'
 import { dato, kortnavn } from '../visning'
 
 export type { DropSource, DropTarget } from '@delt/personal/move'
@@ -341,9 +342,10 @@ export function vurderSlipp(state: PlannerState, rolle: Role, kilde: DropSource,
   }
 
   // Mottakeren har en annen status: bytt statusene, eller flytt og erstatt den.
-  const blokkert = a.blocker ? statusnavn(a.blocker) : 'statusen'
   const bytt = a.options.find((o) => o.kind === 'swap')
   const erstatt = a.options.find((o) => o.kind === 'replace')
+  // Alle statusene som står i veien og forsvinner ved «Flytt og erstatt» (#1028), ellers den som står der.
+  const blokkert = erstatt?.removed.length ? oppramsing(erstatt.removed.map(statusnavn)) : a.blocker ? statusnavn(a.blocker) : 'statusen'
   const grunn = arsak(a.reasons, 'Kan ikke byttes')
   const liste: Valg[] = [
     ...(bytt

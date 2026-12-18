@@ -273,7 +273,7 @@ function Periodeforhandsvisning({
   // Tomme celler er ingenting å fjerne; en del den innloggede ikke kan endre, hoppes over med årsaken.
   const medStatus = alle.filter((d) => d.status)
   const hoppes = medStatus.flatMap((d) => {
-    const h = hindringFor(d, f.rett.sperre)
+    const h = hindringFor(d, f.rett.sperreCelle)
     return h ? [{ d, h }] : []
   })
   const deler = medStatus.filter((d) => !hoppes.some((x) => x.d === d))

@@ -11,7 +11,7 @@ import { STATUS_IDS as S, withCombinations } from '@delt/personal/catalog'
 import { applyToCells, removeEntry, setExemption, setStatus, statusChangeDraft, updateDetails } from '@delt/personal/commands'
 import { addDays } from '@delt/personal/dates'
 import { analyzeMove, commitMove } from '@delt/personal/move'
-import { allocatedStatusIds, OWN_BLOCK, ownChangeBlocker, ownDayBlocker, ownDutyAnswerBlock, ownEntryBlocker } from '@delt/personal/own'
+import { allocatedStatusIds, OWN_BLOCK, ownCellBlocker, ownChangeBlocker, ownDayBlocker, ownDutyAnswerBlock, ownEntryBlocker } from '@delt/personal/own'
 import { entryAt } from '@delt/personal/rules'
 import type { PlannerState } from '@delt/personal/types'
 
@@ -183,13 +183,23 @@ describe('egne statuser med flere statuser samme dag (#1028, personal.egen_sperr
   })
 
   it('et svar på vaktvalget som ikke godtar vakten samme dag, sperres med samme tekst som databasen', () => {
+    // Domenet avviser alt et slikt svar (`dutyAnswer`), så overgangene lages direkte, som en eldre klient kunne sende.
+    const raa = (s: PlannerState, statusId: string): PlannerState => ({ ...s, entries: [...s.entries, { id: `raa-${statusId}`, personId: ME, date: IN_TWO, statusId, ruleVersion: s.rules.version }] })
     const s0 = leggTil(kombinert(), ME, IN_TWO, S.duty1)
-    expect(blocker(s0, leggTil(s0, ME, IN_TWO, S.meeting))).toBe(ownDutyAnswerBlock('Vakt 1'))
-    expect(blocker(s0, leggTil(s0, ME, IN_TWO, S.meetingDuty2))).toBe(ownDutyAnswerBlock('Vakt 1'))
+    expect(blocker(s0, raa(s0, S.meeting))).toBe(ownDutyAnswerBlock('Vakt 1'))
+    expect(blocker(s0, raa(s0, S.meetingDuty2))).toBe(ownDutyAnswerBlock('Vakt 1'))
     const s1 = leggTil(s0, ME, IN_TWO, S.meetingDuty)
-    const mote = s1.entries.find((e) => e.statusId === S.meetingDuty)!
-    const nei = setStatus(s1, 'planner', statusChangeDraft(s1, { personId: ME, date: IN_TWO }, S.meeting, mote.id), { today: TODAY }).state
+    const nei = { ...s1, entries: s1.entries.map((e) => (e.statusId === S.meetingDuty ? { ...e, statusId: S.meeting } : e)) }
     expect(blocker(s1, nei)).toBe(ownDutyAnswerBlock('Vakt 1'))
+  })
+
+  it('en operasjon på hele cellen er sperret på en dag med egen vakt, også når noe kan legges til (#1028)', () => {
+    const s0 = leggTil(kombinert(), ME, IN_TWO, S.duty1)
+    expect(ownDayBlocker(s0, ME, ME, IN_TWO, TODAY)).toBeNull()
+    expect(ownCellBlocker(s0, ME, ME, IN_TWO, TODAY)).toBe(OWN_BLOCK.duty)
+    // Uten vakt, og en annens celle, som `ownDayBlocker`.
+    expect(ownCellBlocker(leggTil(kombinert(), ME, IN_TWO, S.homeOffice), ME, ME, IN_TWO, TODAY)).toBeNull()
+    expect(ownCellBlocker(s0, ME, OTHER, IN_TWO, TODAY)).toBe(OWN_BLOCK.other)
   })
 
   it('en annens registrering samme dag kan aldri endres, og en flytting til en annen er sperret', () => {

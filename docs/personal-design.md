@@ -80,13 +80,17 @@ føres inn her.
   dagsvisningen hver for seg, ellers ikonet) åpner boblen for nettopp den;
   et trykk ellers i cellen åpner hovedstatusen. «+ Legg til status» viser bare
   statusene som kan stå sammen med alle dagens, og den nye blir valgt når den
-  er lagt inn. En status med vaktvalg ved siden av en vakt får svaret som
-  godtar vakten («Ja»). Et bytte til en status som ikke kan stå sammen med de
-  andre, lagres aldri med en gang: boblen sier hva som også fjernes (status,
-  klokkeslett og merknad) med «Avbryt» og «Bytt …», og ingenting fjernes før
-  det er bekreftet. En medarbeider kan legge til, endre og fjerne egne
-  statuser ved siden av en egen vakt, men ikke røre vakten, og et svar på
-  vaktvalget må godta den. Dobbeltklikk sletter statusen som ble trykket. Uten
+  er lagt inn. En status med vaktvalg ved siden av en vakt får det snevreste
+  svaret som godtar vakten («Bare vakt 2» ved Vakt 2, ellers «Ja»), også i
+  flervalget og ved flytting; et svar som velges uttrykkelig og ikke godtar
+  vakten, avvises med årsaken. Et bytte til en status som ikke kan stå sammen
+  med de andre, lagres aldri med en gang: boblen sier hva som også fjernes
+  (status, klokkeslett og merknad) med «Avbryt» og «Bytt …», og ingenting
+  fjernes før det er bekreftet, også før omfanget velges i en gjentakelse og
+  i overtakelsen av en vakt («mister Hjemmekontor og Møte»). En medarbeider kan legge til, endre og fjerne egne
+  statuser ved siden av en egen vakt, men ikke røre vakten (den dras og
+  slettes ikke), og et svar på vaktvalget må godta den; i flervalget og et
+  område hoppes en dag med egen vakt over med årsaken. Dobbeltklikk sletter statusen som ble trykket. Uten
   kombinasjoner i oppsettet står ingen brikker, og boblen er som før.
 - **Flytting og flervalg med flere statuser (#1028):** en status som flyttes
   til en celle der den kan stå sammen med alt, legges ved siden av; ellers

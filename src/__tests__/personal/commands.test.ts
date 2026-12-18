@@ -292,6 +292,20 @@ describe('flervalg med flere statuser samme dag (#1028)', () => {
     expect(dagens(r.state, 'f1')).toEqual([]);
   });
 
+  it('et svar på vaktvalget ved siden av en vakt godtar den: flervalget velger svaret, et uttrykkelig «Nei» avvises', () => {
+    let s = added(kombinert(), d('f1', TUE, S.duty1));
+    s = added(s, d('f4', TUE, S.duty2));
+    const r = applyToCells(s, 'planner', [{ personId: 'f1', date: TUE }, { personId: 'f4', date: TUE }], { type: 'set', statusId: S.meeting }, { today: TUE });
+    expect(r.results.map((x) => x.outcome)).toEqual(['set', 'set']);
+    expect(dagens(r.state, 'f1')).toEqual([S.duty1, S.meetingDuty]);
+    expect(dagens(r.state, 'f4')).toEqual([S.duty2, S.meetingDuty2]);
+    const nei = setStatus(s, 'planner', { personId: 'f1', date: TUE, statusId: S.meeting }, { today: TUE });
+    expect([nei.applied, nei.plan.violations.map((v) => v.code)]).toEqual([false, ['dutyAnswer']]);
+    expect(nei.plan.violations[0]!.message).toMatch(/^Vakt 1 står denne dagen, og svaret godtar den ikke\./);
+    // Uten vakt er «Nei» et vanlig svar.
+    expect(setStatus(s, 'planner', { personId: 'f2', date: TUE, statusId: S.meeting }, { today: TUE }).applied).toBe(true);
+  });
+
   it('en merknad på én av to like statuser samme dag endrer bare den', () => {
     let s = added(kombinert(), d('f1', TUE, S.meeting, { note: 'Rom 1' }));
     s = added(s, d('f1', TUE, S.meeting, { note: 'Rom 2' }));

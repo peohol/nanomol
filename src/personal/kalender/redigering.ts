@@ -25,7 +25,7 @@ import {
 } from '@delt/personal/commands'
 import { setEntryLocked } from '@delt/personal/allocation/proposal'
 import { analyzeDrop, commitDrop, describeMove } from '@delt/personal/move'
-import { answerAccepting, dutyChoices, isListedStatus, staffingKind, statusFamily } from '@delt/personal/catalog'
+import { answerAccepting, dutyChoices, isListedStatus, statusFamily } from '@delt/personal/catalog'
 import { combinesWithAll } from '@delt/personal/kombinasjoner'
 import { formatTime, isValidRange, parseTime } from '@delt/personal/dates'
 import { can } from '@delt/personal/permissions'
@@ -37,6 +37,7 @@ import {
   entryProblems,
   personAt,
   personById,
+  dutiesAt,
   planSet,
   periodeRegler,
   rulesForDate,
@@ -47,7 +48,7 @@ import {
   type Violation,
 } from '@delt/personal/rules'
 import { kanGjentas, type Serieendring, type Serieinnhold } from '@delt/personal/statusserier'
-import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefinition, TimeRange } from '@delt/personal/types'
+import type { CalendarEntry, IsoDate, Person, PlannerState, StatusDefinition, TimeRange } from '@delt/personal/types'
 import { useAktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import { useKalender } from './Kalenderdata'
@@ -77,7 +78,6 @@ export function nyRegistrering(for_: PlannerState, etter: PlannerState, cell: Ce
 }
 
 /** Er statusen en vakt (bemannet, ikke en lettere oppgave som Referent) etter regelsettet? */
-const erVakt = (rules: RuleSet, statusId: string) => rules.staffing.some((r) => r.statusId === statusId && staffingKind(r) === 'duty')
 
 /** Registreringen i boblen: den valgte (`oppforing`), eller hovedstatusen; `LEGG_TIL` er en ny ved siden av de andre. */
 export const LEGG_TIL = 'legg-til'
@@ -229,8 +229,8 @@ export interface Overtakelse {
   fra: string
   /** Den som overtar. */
   til: string
-  /** Statusen den som overtar, mister. */
-  mister?: StatusDefinition
+  /** Statusene den som overtar, mister: den som byttes, og de som ikke kan stå sammen med vakten (#1028). */
+  mister: readonly StatusDefinition[]
   udekket: readonly CoverageEffect[]
   bekreft: () => void
   avbryt: () => void
@@ -278,8 +278,12 @@ export function useStatusredigering(personId: string, dag: IsoDate, oppforing?: 
   const navnPaa = (id: string) => personById(state, id)?.name ?? 'en annen'
   /** Utkastet for statusen: et bytte av den valgte registreringen, eller en ny ved siden av de andre. */
   // En ny status med vaktvalg ved siden av en vakt godtar vakten (Møte, «Ja», #1028).
-  const utkast = (statusId: string) =>
-    entry ? statusChangeDraft(state, cell, statusId, entry.id) : { ...cell, statusId: answerAccepting(rules, statusId, alle.map((e) => e.statusId).filter((id) => erVakt(rules, id))) }
+  // Et svar på vaktvalget ved siden av en vakt godtar den (#1028), med mindre svaret er valgt uttrykkelig (`svar`):
+  // da avviser planen et svar som ikke godtar vakten (`dutyAnswer`).
+  const utkast = (statusId: string, svar = false) => {
+    const id = svar ? statusId : answerAccepting(rules, statusId, dutiesAt(state, cell, new Set(entry ? [entry.id] : [])))
+    return entry ? statusChangeDraft(state, cell, id, entry.id) : { ...cell, statusId: id }
+  }
   /** Hvorfor statusen ikke kan velges, uten å endre noe. */
   const hindring = (s: StatusDefinition, plan?: SetPlan): string | null => {
     if (entry?.statusId === s.id) return null
@@ -347,11 +351,14 @@ export function useStatusredigering(personId: string, dag: IsoDate, oppforing?: 
       const h = hindring(s)
       if (h) return settMelding(`${s.name} kan ikke velges: ${h}`)
       settMelding(null)
+      // Tar byttet andre statuser denne dagen, bekreftes det før omfanget velges (#1028), som utenfor en serie.
+      if (planSet(state, utkast(s.id), today).displaces.length && fortrenger !== s.id) return settFortrenger(s.id)
+      settFortrenger(null)
       return serie.spor({ entry, handling: 'endre', endring: { status: s.id } })
     }
     settMelding(
       kjor(() => {
-        const draft = utkast(s.id)
+        const draft = utkast(s.id, svar)
         const r = setStatus(state, rett.domeneRolle, draft, { today })
         const h = hindring(s, r.plan)
         if (h) return `${s.name} kan ikke velges: ${h}`
@@ -405,7 +412,7 @@ export function useStatusredigering(personId: string, dag: IsoDate, oppforing?: 
         status: overtattStatus,
         fra,
         til: person?.name ?? '',
-        ...(plan.replaces ? { mister: statuses.get(plan.replaces.statusId) } : {}),
+        mister: [...(plan.replaces ? [plan.replaces] : []), ...plan.displaces].flatMap((e) => statuses.get(e.statusId) ?? []),
         udekket: r.uncovered,
         avbryt: () => settOvertar(null),
         bekreft: () => {
@@ -682,7 +689,8 @@ export function useFlervalg(valgte: readonly Cell[]) {
     const sperret: { cell: Cell; reason: string }[] = []
     const tillatt: Cell[] = []
     for (const c of valgte) {
-      const g = rett.sperre(c.personId, c.date)
+      // Flervalget gjelder hele cellen: en dag med en egen vakt hoppes over med årsaken (#1028).
+      const g = rett.sperreCelle(c.personId, c.date)
       if (g) sperret.push({ cell: c, reason: g })
       else tillatt.push(c)
     }

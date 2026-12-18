@@ -1,4 +1,4 @@
-import { ALLOCATION_FIELD_LIMITS, DEFAULT_ALLOCATION, isAllocationLimitedField, workCalendarOf } from './catalog.ts';
+import { ALLOCATION_FIELD_LIMITS, answerAccepting, DEFAULT_ALLOCATION, isAllocationLimitedField, workCalendarOf } from './catalog.ts';
 import { addDays, todayIn } from './dates.ts';
 import { combinationRuleErrors } from './kombinasjoner.ts';
 import { assertCan } from './permissions.ts';
@@ -9,6 +9,7 @@ import {
   dayCoverage,
   displacedByDuty,
   displacedNote,
+  dutiesAt,
   entriesAt,
   entryAt,
   entryFromPlan,
@@ -16,6 +17,7 @@ import {
   personById,
   planSet,
   presenceOf,
+  rulesForDate,
   transitionErrors,
   type Cell,
   type CoverageEffect,
@@ -193,8 +195,10 @@ export function applyToCells(state: PlannerState, role: Role, cells: Cell[], op:
       continue;
     }
     // Merknad og klokkeslett følger bare fra statusen som erstattes; ved siden av de andre er den ny (#1028).
-    const erstattes = planSet(current, { ...cell, statusId: op.statusId }, today).replaces;
-    const r = setStatus(current, role, erstattes ? statusChangeDraft(current, cell, op.statusId, erstattes.id) : { ...cell, statusId: op.statusId }, { today });
+    // Et svar på vaktvalget ved siden av en vakt godtar den (#1028), som i boblen og flyttingen.
+    const statusId = answerAccepting(rulesForDate(current, cell.date, today), op.statusId, dutiesAt(current, cell));
+    const erstattes = planSet(current, { ...cell, statusId }, today).replaces;
+    const r = setStatus(current, role, erstattes ? statusChangeDraft(current, cell, statusId, erstattes.id) : { ...cell, statusId }, { today });
     if (!r.applied) {
       const holder = r.plan.takesOver ? personById(current, r.plan.takesOver.personId)?.name : undefined;
       const reason = r.plan.violations.map((v) => v.message).join(' ') || `Allerede tildelt ${holder ?? 'en annen'} denne dagen.`;

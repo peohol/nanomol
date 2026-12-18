@@ -3,7 +3,8 @@ import { formatDateNo, todayIn } from './dates.ts';
 import { assertCan } from './permissions.ts';
 import { dayKind } from './people.ts';
 import { canCombine } from './kombinasjoner.ts';
-import { atDate, coverageEffects, dayCoverage, displacedByDuty, displacedNote, entriesAt, entriesByDate, entryAt, personById, planSet, requiredCount, rulesForDate, statusIndex, type Cell, type CoverageEffect, type EntryDraft, type SetPlan } from './rules.ts';
+import { answerAccepting } from './catalog.ts';
+import { atDate, coverageEffects, dayCoverage, displacedByDuty, displacedNote, dutiesAt, entriesAt, entriesByDate, entryAt, personById, planSet, requiredCount, rulesForDate, statusIndex, type Cell, type CoverageEffect, type EntryDraft, type SetPlan } from './rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role } from './types.ts';
 
 /**
@@ -92,8 +93,16 @@ function entryById(state: PlannerState, id: string): CalendarEntry {
 }
 
 /** Statusen på et nytt sted: samme status, merknad og klokkeslett. */
-function draftAt(entry: CalendarEntry, to: Cell): EntryDraft {
-  return { ...to, statusId: entry.statusId, ...(entry.time ? { time: entry.time } : {}), ...(entry.note ? { note: entry.note } : {}) };
+function draftAt(state: PlannerState, entry: CalendarEntry, to: Cell, today: IsoDate): EntryDraft {
+  return { ...to, statusId: statusAt(state, entry, to, today), ...(entry.time ? { time: entry.time } : {}), ...(entry.note ? { note: entry.note } : {}) };
+}
+
+/**
+ * Statusen registreringen får i målcellen: et svar på vaktvalget som havner ved siden av en vakt, blir svaret som
+ * godtar den (`answerAccepting`, #1028), som når statusen legges til i boblen. Ellers den samme.
+ */
+function statusAt(state: PlannerState, entry: CalendarEntry, to: Cell, today: IsoDate): string {
+  return answerAccepting(rulesForDate(state, to.date, today), entry.statusId, dutiesAt(state, to, new Set([entry.id])));
 }
 
 /**
@@ -132,7 +141,7 @@ function planReasons(state: PlannerState, plan: SetPlan, today: IsoDate): string
 function moved(state: PlannerState, entry: CalendarEntry, to: Cell, today: IsoDate, replaced?: CalendarEntry): CalendarEntry {
   const { exempt: _exempt, note: own, ...rest } = entry;
   const note = replaced && displacedByDuty(state, replaced, entry.statusId, today) ? displacedNote(state, replaced, today, own) : own;
-  return { ...rest, personId: to.personId, date: to.date, ruleVersion: rulesForDate(state, to.date, today).version, ...(note ? { note } : {}) };
+  return { ...rest, personId: to.personId, date: to.date, statusId: statusAt(state, entry, to, today), ruleVersion: rulesForDate(state, to.date, today).version, ...(note ? { note } : {}) };
 }
 
 function result(state: PlannerState, kind: MoveKind, remove: CalendarEntry[], add: CalendarEntry[], parts: Pick<MoveOption, 'removed' | 'swapped' | 'counterpart'>, today: IsoDate): MoveOption {
@@ -172,17 +181,17 @@ export function analyzeMove(state: PlannerState, role: Role, entryId: string, to
   const blocker = conflicts[0];
 
   if (!blocker) {
-    const reasons = planReasons(state, planSet(state, draftAt(entry, to), today, new Set([entry.id])), today);
+    const reasons = planReasons(state, planSet(state, draftAt(state, entry, to, today), today, new Set([entry.id])), today);
     if (reasons.length) return { ...base, reasons };
     return { ...base, outcome: 'ok', options: [result(state, 'move', [entry], [moved(state, entry, to, today)], { removed: [], swapped: [] }, today)] };
   }
 
   const both = new Set([entry.id, ...conflicts.map((e) => e.id)]);
-  const there = planReasons(state, planSet(state, draftAt(entry, to), today, both), today);
+  const there = planReasons(state, planSet(state, draftAt(state, entry, to, today), today, both), today);
   if (there.length) return { ...base, blocker, reasons: there };
   const options: MoveOption[] = [];
   // Et bytte bare når én status står i veien: flere kan ikke flyttes til én plass.
-  const back = conflicts.length === 1 ? planReasons(state, planSet(state, draftAt(blocker, origin), today, both), today) : ['Flere statuser står i veien.'];
+  const back = conflicts.length === 1 ? planReasons(state, planSet(state, draftAt(state, blocker, origin, today), today, both), today) : ['Flere statuser står i veien.'];
   if (!back.length) options.push(result(state, 'swap', [entry, blocker], [moved(state, entry, to, today), moved(state, blocker, origin, today)], { removed: [], swapped: [blocker] }, today));
   options.push(result(state, 'replace', [entry, ...conflicts], [moved(state, entry, to, today, blocker)], { removed: conflicts, swapped: [] }, today));
   return { ...base, outcome: 'conflict', blocker, reasons: back.length ? [`Kan ikke byttes: ${back.join(' ')}`] : [], options };
@@ -294,7 +303,7 @@ export function analyzeDateMove(state: PlannerState, role: Role, entryId: string
     const otherConflicts = conflictsAt(state, back, other.statusId, today, new Set([entry.id, other.id]));
     const otherThere = otherConflicts[0];
     const involved = new Set([entry.id, other.id, ...ownConflicts.map((e) => e.id)]);
-    const here = planReasons(state, planSet(state, draftAt(entry, to), today, involved), today);
+    const here = planReasons(state, planSet(state, draftAt(state, entry, to, today), today, involved), today);
     if (here.length) {
       reasons.push(...here);
       continue;
@@ -303,7 +312,7 @@ export function analyzeDateMove(state: PlannerState, role: Role, entryId: string
     options.push(result(state, 'takeOver', [entry, other, ...removedHere], [moved(state, entry, to, today, ownThere)], { removed: [other, ...removedHere], swapped: [], counterpart: other }, today));
 
     const swapIgnore = new Set([...involved, ...otherConflicts.map((e) => e.id)]);
-    const backReasons = planReasons(state, planSet(state, draftAt(other, back), today, swapIgnore), today);
+    const backReasons = planReasons(state, planSet(state, draftAt(state, other, back, today), today, swapIgnore), today);
     if (backReasons.length) {
       reasons.push(`Kan ikke bytte vaktdager med ${personById(state, other.personId)?.name ?? 'den andre'}: ${backReasons.join(' ')}`);
       continue;

@@ -227,8 +227,10 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     if (k.kind === 'periode') return null
     if (r.planlegger) return null
     if (!r.egne) return OWN_BLOCK.planner
-    const celle = k.kind === 'presence' ? k.cell : s.entries.find((e) => e.id === k.entryId)
-    return celle ? r.sperre(celle.personId, celle.date) : 'Fant ikke statusen.'
+    if (k.kind === 'presence') return r.sperre(k.cell.personId, k.cell.date)
+    // Registreringen som dras, for seg: en egen vakt ved siden av andre statuser dras ikke (#1028).
+    const entry = s.entries.find((e) => e.id === k.entryId)
+    return entry ? r.sperreRegistrering(entry) : 'Fant ikke statusen.'
   }, [aktiviteten])
 
   const vurder = useCallback((k: Flyttkilde, m: DropTarget): Slipp => {

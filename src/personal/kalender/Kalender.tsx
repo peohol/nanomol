@@ -292,7 +292,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
         const apne = () => settApen({ personId, dato: dag, anker, ...oppforing })
         // En status fra en aktivitet overstyres bare etter et ja (#828).
         const entry = trykket
-        if (entry && !rett.sperre(entry.personId, dag) && aktivitetsstatus.overstyre(entry, apne)) return
+        if (entry && !rett.sperreRegistrering(entry) && aktivitetsstatus.overstyre(entry, apne)) return
         apne()
         return
       }
@@ -307,8 +307,9 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
       const valgbar = (c: Cell) => aktivPaa(c.personId, c.date) || !!entryAt(state, c.personId, c.date)
       const celler = (fra ? omrade(rutenett(), fra, her) : [her]).filter((c) => !bareLese(c.personId) && valgbar(c))
       if (!celler.length) return notify('Medarbeideren er ikke med i kalenderen denne dagen.', 'info')
-      const sperret = celler.map((c) => rett.sperre(c.personId, c.date)).find(Boolean)
-      const lov = celler.filter((c) => !rett.sperre(c.personId, c.date))
+      // Et flervalg gjelder hele cellen: en dag med en egen vakt hoppes over (#1028).
+      const sperret = celler.map((c) => rett.sperreCelle(c.personId, c.date)).find(Boolean)
+      const lov = celler.filter((c) => !rett.sperreCelle(c.personId, c.date))
       if (sperret) notify(sperret, 'info')
       if (!lov.length) return
       settSist(her)
@@ -341,8 +342,8 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   // status om aktivitetens skal tilbake (#828).
   const slett = useCallback(
     (entry: CalendarEntry) => {
-      if (serie.gjelder(entry) && !rett.sperre(entry.personId, entry.date)) return serie.spor({ entry, handling: 'slette' })
-      if (!rett.sperre(entry.personId, entry.date) && aktivitetsstatus.slette(entry)) return
+      if (serie.gjelder(entry) && !rett.sperreRegistrering(entry)) return serie.spor({ entry, handling: 'slette' })
+      if (!rett.sperreRegistrering(entry) && aktivitetsstatus.slette(entry)) return
       const feil = sisteFjern.current(entry)
       if (feil) notify(feil, 'error')
     },
@@ -511,7 +512,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
         <div className="kal__flate">{visningen}</div>
         {apen ? (
           <Statusboble
-            key={`${apen.personId}|${apen.dato}`}
+            key={`${apen.personId}|${apen.dato}|${apen.oppforing ?? ''}`}
             personId={apen.personId}
             dato={apen.dato}
             anker={apen.anker}

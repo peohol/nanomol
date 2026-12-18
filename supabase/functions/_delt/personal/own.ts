@@ -70,6 +70,21 @@ export function ownDayBlocker(state: PlannerState, meId: string | null, personId
 }
 
 /**
+ * Hvorfor medarbeideren ikke kan endre hele cellen selv (flervalg, et område), eller `null` (#1028): som
+ * `ownDayBlocker`, og i tillegg en dag med en registrering hen ikke kan endre (en egen vakt), for en operasjon på
+ * hele cellen ville også gjelde den. Uten kombinasjoner i katalogen er det det samme som `ownDayBlocker`.
+ */
+export function ownCellBlocker(state: PlannerState, meId: string | null, personId: string, date: IsoDate, today: IsoDate): OwnBlock | null {
+  const dag = ownDayBlocker(state, meId, personId, date, today);
+  if (dag) return dag;
+  for (const e of cellIndex(state.entries).get(cellKey(personId, date)) ?? []) {
+    const b = ownEntryBlocker(state, meId, e, today);
+    if (b) return b;
+  }
+  return null;
+}
+
+/**
  * Hvorfor medarbeideren ikke kan endre eller fjerne registreringen selv, eller `null`: en annens, en tidligere dag,
  * eller en vakt eller fordelt oppgave (#1028).
  */

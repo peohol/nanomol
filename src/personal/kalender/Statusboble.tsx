@@ -32,7 +32,7 @@ import { Avatar, Boble, KIkon, KIkonknapp, Knapp, StatusIkon, type Kikonnavn } f
 import type { Forlopsoppslag } from './forlop'
 import { useFlytting } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
-import { udekketListe } from './meldingstekst'
+import { liste, udekketListe } from './meldingstekst'
 import { LEGG_TIL, useDetaljer, useStatusredigering, type Fortrengning, type Overtakelse, type Statusredigering, type Statusvalggruppe } from './redigering'
 import { useRett } from './rett'
 import { Statusopphavsknapp } from './Statusopphav'
@@ -536,11 +536,11 @@ function Overta({ o }: { o: Overtakelse }) {
           {o.status.name} er allerede tildelt {o.fra}. Vil du overta vakten?
         </strong>
       </p>
-      {o.mister || o.udekket.length ? (
+      {o.mister.length || o.udekket.length ? (
         <ul className="statusboble__folger">
-          {o.mister ? (
+          {o.mister.length ? (
             <li>
-              {kort.get('til')} mister {o.mister.name}.
+              {kort.get('til')} mister {liste(o.mister.map((m) => m.name))}.
             </li>
           ) : null}
           {o.udekket.length ? (

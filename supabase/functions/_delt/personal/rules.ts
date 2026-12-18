@@ -1,4 +1,4 @@
-import { acceptsDuty, staffingKind, statusFamily, taskStatusIds, workCalendarOf } from './catalog.ts';
+import { acceptsDuty, dutyChoices, staffingKind, statusFamily, taskStatusIds, workCalendarOf } from './catalog.ts';
 import { brodager } from './forlop.ts';
 import { MERKNADSKILLE } from './perioder.ts';
 import { addDays, formatRange, holidayName, isValidRange, todayIn, weekdayIndex } from './dates.ts';
@@ -39,7 +39,9 @@ export type ViolationCode =
   /** Alle plassene for en bemannet oppgave med flere plasser er fylt samme dag. */
   | 'staffingFull'
   /** Vaktandel 0 %: tildeles ikke vakt automatisk (bare i vaktfordelingen). */
-  | 'noDutyShare';
+  | 'noDutyShare'
+  /** Et svar på vaktvalget som ikke godtar en vakt som står samme dag (#1028). */
+  | 'dutyAnswer';
 
 export interface Violation {
   code: ViolationCode;
@@ -401,6 +403,19 @@ export function invalidEntries(state: PlannerState, from: IsoDate, to: IsoDate, 
 // Planlegging av en endring
 // ---------------------------------------------------------------------------
 
+/** Er statusen en vakt som fordeles (ikke en lettere oppgave som Referent)? */
+const isDuty = (rules: RuleSet, statusId: string): boolean => rules.staffing.some((r) => r.statusId === statusId && staffingKind(r) === 'duty');
+
+/**
+ * Vaktene som står i cellen (#1028), unntatt `except`: dem et svar på vaktvalget ved siden av må godta
+ * (`answerAccepting`).
+ */
+export function dutiesAt(state: PlannerState, cell: Cell, except: ReadonlySet<string> = new Set()): string[] {
+  return entriesAt(state, cell.personId, cell.date)
+    .filter((e) => !except.has(e.id) && isDuty(state.rules, e.statusId))
+    .map((e) => e.statusId);
+}
+
 export interface SetPlan {
   draft: EntryDraft;
   /**
@@ -438,6 +453,8 @@ export function planSet(state: PlannerState, draft: EntryDraft, today: IsoDate =
       ? cell.find((e) => e.id === draft.entryId)
       : (conflicts.find((e) => statusFamily(s.rules, e.statusId) === statusFamily(s.rules, draft.statusId)) ?? conflicts[0]);
   const displaces = conflicts.filter((e) => e !== replaces);
+  // Vaktene som står ved siden av den nye statusen etter endringen (#1028).
+  const duties = cell.filter((e) => e !== replaces && !displaces.includes(e) && isDuty(s.rules, e.statusId));
   // Samme status i samme celle er bare ny merknad eller tid: da gjelder bare kravene til dem,
   // så en registrering som er blitt ugyldig (f.eks. etter endret kvalifikasjon) fortsatt kan redigeres.
   const same = replaces?.statusId === draft.statusId;
@@ -445,6 +462,13 @@ export function planSet(state: PlannerState, draft: EntryDraft, today: IsoDate =
     !person && known
       ? [{ code: 'unknownPerson' as const, message: `${known.name} var ikke registrert som medarbeider denne dagen.` }]
       : statusProblems(s.rules, person, def, draft, true).filter((v) => !same || DETAIL_CODES.has(v.code));
+  // Et svar på vaktvalget ved siden av en vakt må godta den (bestillingen §3): en publisert vakt gjøres aldri
+  // ugyldig av en status ved siden av. Velg svaret med `answerAccepting`, eller ta vakten bort først.
+  const avvist = def && dutyChoices(s.rules, def.id) ? duties.find((e) => !acceptsDuty(def, e.statusId)) : undefined;
+  if (avvist) {
+    const vakt = statusIndex(s.rules).get(avvist.statusId)?.name ?? 'Vakten';
+    violations.push({ code: 'dutyAnswer', message: `${vakt} står denne dagen, og svaret godtar den ikke. Velg et svar som godtar vakten, eller fjern vakten først.`, entryId: avvist.id });
+  }
   const holders = def ? (entriesByDate(state.entries).get(draft.date) ?? []).filter((e) => e.statusId === def.id && e.personId !== draft.personId && !ignore.has(e.id)) : [];
   const takesOver = def?.uniquePerDay ? holders[0] : undefined;
   // Flere plasser: når alle er fylt, er det ingen å ta over fra uten et uttrykkelig valg av motpart (flyttingen).
