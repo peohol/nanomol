@@ -474,6 +474,8 @@
 }
 
 .ferie__tl-rull {
+  /* Rutenettets bredde skal ikke gjøre siden bredere (mobil): rullefeltet tar bredden det får. */
+  contain: inline-size;
   overflow-x: auto;
   border: 1px solid var(--linje);
   border-radius: var(--runding-kort);
@@ -532,10 +534,16 @@
 }
 
 .ferie__tl-dato {
+  z-index: 1;
   display: grid;
   place-items: center;
-  color: var(--blekk-dempet);
+  color: var(--blekk);
   border-bottom: 1px solid var(--linje);
+}
+
+/* Helg og fridager: datoen står dempet over fridagsfeltet. */
+.ferie__tl-dato[data-fri] {
+  color: var(--blekk-dempet);
 }
 
 /* Helg og fridager som dempede kolonner, i dag med en tydelig kant. */
@@ -668,6 +676,20 @@
 .ferie__tl-merke[data-slag='borte'] {
   border: 0;
   background: color-mix(in srgb, var(--linje) 60%, transparent);
+}
+
+/* Dager kalenderen ikke er hentet eller fullstendig for: skravert, så de ikke ser tomme ut. */
+.ferie__tl-ukjent,
+.ferie__tl-merke--ukjent {
+  background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--linje) 70%, transparent) 4px 5px);
+}
+
+.ferie__tl-ukjent {
+  z-index: 0;
+}
+
+.ferie__tl-merke--ukjent {
+  border: 1px solid var(--linje);
 }
 
 .ferie__tl-detalj {

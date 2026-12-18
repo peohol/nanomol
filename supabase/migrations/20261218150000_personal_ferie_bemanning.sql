@@ -4,9 +4,14 @@
 -- `bemanningsdager`), fra kalenderen og stillingen hver medarbeider hadde den
 -- dagen (#602). Kalenderen gir bare stillingen i profilen; denne inngangen gir
 -- de daterte stillingene i et tidsrom, som `personal.forslagsgrunnlag` gjør for
--- fordelingen, til dem som ser bemanningen: de ferieansvarlige (fanen Ferie)
--- og dem som redigerer kalenderen (vaktplanansvarlige og lokale
--- administratorer, sårbarheten i kalenderen). Ingen nye tabeller.
+-- fordelingen, til de ferieansvarlige og dem som redigerer kalenderen
+-- (vaktplanansvarlige og lokale administratorer). Fanen Ferie bruker den; den
+-- vanlige kalenderen bruker stillingen nå (docs/personal.md §6.6).
+--
+-- Svaret har også seriedekningen (`personal.seriedekning`): til og med hvilken
+-- dato de gjentakende statusene står i kalenderen. Lenger fram mangler de, så
+-- appen regner ikke bemanningen der (som fordelingen, `allocationPeriodError`).
+-- Ingen nye tabeller.
 
 create function public.personal_stillingsperioder(fagmiljo uuid, fra date, til date)
 returns jsonb
@@ -28,7 +33,7 @@ begin
      or personal_stillingsperioder.til - personal_stillingsperioder.fra > 400 then
     raise exception 'Tidsrommet må ha en start og en slutt, i den rekkefølgen, og høyst 400 dager.' using errcode = '22023';
   end if;
-  return coalesce((
+  return jsonb_build_object('stillinger', coalesce((
     select jsonb_agg(jsonb_build_object('medarbeider', m.id, 'fra', s.fra, 'til', s.til, 'stilling', s.stilling_id)
       -- En stilling som er fjernet fra lista, står med navnet, som i fordelingen (#602).
       || case when s.fjernet then jsonb_build_object('fjernet', s.stilling) else '{}'::jsonb end
@@ -40,12 +45,12 @@ begin
       personal_stillingsperioder.fra, personal_stillingsperioder.til
     ) s on s.bruker_id = m.bruker_id
     where m.fagmiljo_id = personal_stillingsperioder.fagmiljo and m.syntetisk_navn is null
-  ), '[]'::jsonb);
+  ), '[]'::jsonb), 'seriedekning', personal.seriedekning(personal_stillingsperioder.fagmiljo));
 end;
 $$;
 
 comment on function public.personal_stillingsperioder(uuid, date, date) is
-  'Stillingen per dag (#602) for medarbeiderne med konto i et tidsrom, til bemanningen i fanen Ferie og kalenderen (docs/personal.md §6.6).';
+  'Stillingen per dag (#602) for medarbeiderne med konto i et tidsrom, og seriedekningen, til bemanningen i fanen Ferie (docs/personal.md §6.6).';
 
 revoke all on function public.personal_stillingsperioder(uuid, date, date) from public, anon, authenticated, service_role;
 grant execute on function public.personal_stillingsperioder(uuid, date, date) to authenticated;

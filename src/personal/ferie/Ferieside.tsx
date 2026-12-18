@@ -32,7 +32,7 @@ import { Profilbilder } from '../profilbilder'
 import { hentFeriesaker, type Ferieonske } from './api'
 import { Feriearkiv } from './Feriearkiv'
 import { Ferieendringer, type Ferievisning } from './Ferieendringer'
-import { horisont, kritiskeGodkjenninger, simuler, tilSimulering, useBemanningsgrunnlag } from './bemanning'
+import { hentetidsrom, horisont, kritiskeGodkjenninger, regnesTil, simuler, tilSimulering, useBemanningsgrunnlag } from './bemanning'
 import { Feriebekreftelse } from './Feriebekreftelse'
 import { Ferietidslinje } from './Ferietidslinje'
 import { tidslinjedager } from './tidslinje'
@@ -186,12 +186,15 @@ function Ferieonsker({
   const [visning, settVisning] = useHusket<Onskevisning>(`ferie/${fagmiljo.id}/visning`, 'liste', enAv(ONSKEVISNINGER))
   const [apnet, settApnet] = useState<string | null>(null)
   const tidsrom = horisont(iDag, ferie.onsker)
-  const kalenderen = useBemanningsgrunnlag(fagmiljo.id, grunnlag, tidsrom.fra, tidsrom.til, iDag, hentGrunnlag)
+  // Kalenderen hentes også for dagene tidslinjen viser, med alle ønskene, så et filter ikke gir en ny henting.
+  const hentes = hentetidsrom(tidsrom, tidslinjedager(ferie.onsker))
+  const kalenderen = useBemanningsgrunnlag(fagmiljo.id, grunnlag, hentes.fra, hentes.til, iDag, hentGrunnlag)
   const simulerte = useMemo(() => tilSimulering(ferie.onsker), [ferie.onsker])
   const bemanning = useMemo(() => {
     if (kalenderen.status !== 'klar' || !kalenderen.data) return null
     const s = kalenderen.data.state
-    return { alle: simuler(s, simulerte, 'alle', iDag, tidsrom.til), forelopige: simuler(s, simulerte, 'forelopige', iDag, tidsrom.til) }
+    const { til, avkortet } = regnesTil(tidsrom.til, kalenderen.data)
+    return { alle: simuler(s, simulerte, 'alle', iDag, til), forelopige: simuler(s, simulerte, 'forelopige', iDag, til), avkortet }
   }, [kalenderen, simulerte, iDag, tidsrom.til])
   const kritiske = bemanning ? kritiskeGodkjenninger(bemanning.forelopige, simulerte) : 0
   const harGrupper = !!bemanning?.alle.grupper.length
@@ -287,6 +290,7 @@ function Ferieonsker({
             apen={sarbareApen}
             onApen={settSarbareApen}
             iDag={iDag}
+            avkortet={bemanning.avkortet}
             onVelg={(p) => settFilter((f) => ({ ...f, fra: p.fra, til: p.til }))}
           />
         )}
@@ -324,6 +328,7 @@ function Ferieonsker({
               onsker={viste}
               godkjente={kalenderen.data.godkjente}
               dager={dagene}
+              komplett={kalenderen.data.komplett}
               bemanning={bemanning?.[scenario] ?? null}
               feriestatus={statuser.get(oppsett?.vacationStatus ?? '')}
               iDag={iDag}

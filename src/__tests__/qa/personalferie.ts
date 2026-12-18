@@ -11,7 +11,8 @@
  *   en gang og står i databasen.
  * - FE3 bekreftelsen: dialogen lister delene; «Bekreft og varsle» gjør det
  *   godkjente ønsket til Ferie og fjerner det avviste.
- * - FE4 mobil, mørkt: lista med vurderingene.
+ * - FE4 mobil, mørkt: lista med vurderingene, og tidslinjen (#1047), som
+ *   ruller for seg uten å gjøre siden bredere.
  * - FE5 kalenderen (#1044): haken på den godkjente ferien i uka og måneden,
  *   og «Godkjent av leder» med hvem og når for medarbeideren selv.
  * - FE6 den avviste medarbeideren ser sitt eget avslag, også etter at dagen
@@ -32,6 +33,8 @@
  *   godkjenning der gjør dagen svært sårbar.
  * - FE12 den vanlige kalenderen: bemanningen ved datoen i uka, regnet bare av
  *   registreringene (ønsket er «Ønske om fri», ikke til stede).
+ * - FE11b fanen Regler: ferieplanleggingen og stillingsgruppene med tersklene,
+ *   som den lokale administratoren kan endre.
  *
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalferie.ts
  */
@@ -75,6 +78,14 @@ const visSom = (navn: string) =>
     `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true);
      insert into personal.vis_som (bruker_id, fagmiljo_id, rolle, medarbeider_id) values ('${adminId}', '${sandkasse}', 'reader', '${id(navn)}')
      on conflict (bruker_id, fagmiljo_id) do update set rolle = excluded.rolle, medarbeider_id = excluded.medarbeider_id, endret_kl = now();
+     commit;`,
+  )
+/** Tilbake til seg selv (lokal administrator), uten «Vis som». */
+const somSegSelv = () =>
+  lokalSql(
+    s,
+    `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true);
+     delete from personal.vis_som where bruker_id = '${adminId}' and fagmiljo_id = '${sandkasse}';
      commit;`,
   )
 const statuser = (navn: string, fra: string, til: string) =>
@@ -332,7 +343,24 @@ try {
     await bilde(admin, 'fe12-kalenderen')
   })
 
-  await qa.punkt('FE4 mobil, mørkt: lista med vurderingene', async () => {
+  await qa.punkt('FE11b Regler: ferieplanleggingen og stillingsgruppene med tersklene', async () => {
+    // Fanen Regler er den lokale administratorens; den ferieansvarlige («Vis som») ser den ikke.
+    somSegSelv()
+    try {
+      await til(admin, '#/personal/regler')
+      const grupper = admin.getByRole('table', { name: 'Stillingsgrupper' })
+      await innen(15_000, 'stillingsgruppene', () => grupper.isVisible())
+      krev((await admin.getByRole('checkbox', { name: 'Ferieønsker behandles i fanen Ferie' }).isChecked()) === true, 'ferieplanleggingen er av')
+      const sarbar = await grupper.getByRole('textbox', { name: 'Sårbar under, stillingsgruppe 1', exact: true }).inputValue()
+      krev(sarbar === '3', `sårbar under ${sarbar}`)
+      await admin.getByRole('heading', { name: 'Ferieplanlegging' }).scrollIntoViewIfNeeded()
+      await bilde(admin, 'fe11b-regler')
+    } finally {
+      visSom(ANSVARLIG)
+    }
+  })
+
+  await qa.punkt('FE4 mobil, mørkt: lista med vurderingene og tidslinjen', async () => {
     registrer(NAVN.noor, dag(7), 'onske-fri')
     registrer(NAVN.noor, dag(8), 'onske-fri')
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, colorScheme: 'dark' })
@@ -345,8 +373,20 @@ try {
     await velgVurdering(mobil, NAVN.noor, 'Godkjenn')
     await innen(10_000, 'vurderingen i databasen', async () => vurderinger().startsWith('godkjenn,'))
     await bilde(mobil, 'fe4-mobil')
-    const bredde = await mobil.evaluate(() => document.documentElement.scrollWidth)
-    krev(bredde <= 390, `siden er ${bredde} px bred`)
+    const bredde = () => mobil.evaluate(() => document.documentElement.scrollWidth)
+    krev((await bredde()) <= 390, `siden er ${await bredde()} px bred`)
+    // Tidslinjen ruller for seg; navnene står fast til venstre.
+    await trinn(mobil, 'Visning', 'Tidslinje')
+    const tidslinjen = mobil.getByRole('region', { name: 'Tidslinje over ferieønskene' })
+    await innen(15_000, 'tidslinjen', () => tidslinjen.isVisible())
+    const onsket = tidslinjen.getByRole('button', { name: new RegExp(`^${NAVN.noor}, .*foreløpig godkjent`) }).first()
+    await onsket.scrollIntoViewIfNeeded()
+    await bilde(mobil, 'fe4-mobil-tidslinje')
+    krev((await bredde()) <= 390, `siden er ${await bredde()} px bred med tidslinjen`)
+    // Og innholdet er ikke bare klippet: tidslinjen slutter innenfor skjermen.
+    const boks = await tidslinjen.boundingBox()
+    krev(!!boks && boks.x + boks.width <= 390, `tidslinjen går til ${boks && boks.x + boks.width} px`)
+    await trinn(mobil, 'Visning', 'Liste')
   })
 } finally {
   rydd()

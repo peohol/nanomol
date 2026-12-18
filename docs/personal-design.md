@@ -1103,6 +1103,16 @@ vurderingen.
   pille i feriefargen med hake, ferie uten godkjenning uten hake, annet
   fravær en dempet grå pille. Et valgt ønske har aksentkant, og raden med
   vurderingen står under tidslinjen. En forklaring av fargene står under.
+  Datotallene står over fridagsfeltet (helg og fridager dempet). Dager
+  kalenderen ikke er hentet eller fullstendig for, er skraverte, med
+  forklaringen «Kalenderen ikke fullstendig». På mobil ruller tidslinjen for
+  seg uten å gjøre siden bredere, med en smalere navnekolonne.
+- **I fanen Regler** (med funksjonen) står «Ferieplanlegging» (en avkrysning,
+  to nedtrekkslister for statusene og et tekstfelt for teksten ved endring)
+  og «Sårbar bemanning» (en tabell med navnefelt, stillingene som
+  avkrysninger der en stilling i en annen gruppe er sperret med gruppens
+  navn, tallfeltene for tersklene og «Fjern», og «Legg til stillingsgruppe»
+  under) etter rollevekten og før «Avanserte valg».
 - **I den vanlige kalenderen** er sårbar bemanning en gul (svært sårbar: rød)
   strek under datotallet i uke, måned og tidslinje, i ukevisningen også
   «Sårbar»/«Svært sårbar» med varseltrekant under datoen, og i

@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { defaultRuleSet, RULES_EPOCH, STATUS_IDS as S } from '@delt/personal/catalog'
 import { bemanningsdager, innvilgetI, nivaFor, sarbarePerioder, simulerFerie, withVacationPlanning, type Simulertonske } from '@delt/personal/ferie'
 import type { CalendarEntry, PlannerState } from '@delt/personal/types'
+import { hentetidsrom, horisont, regnesTil } from '../../personal/ferie/bemanning'
 import { dekningFor, udekketTekst } from '../../personal/kalender/visning'
 import { makeState, person } from './fixtures'
 
@@ -164,5 +165,23 @@ describe('i den vanlige kalenderen', () => {
     expect(dekningFor(s, MAN, '2027-01-01', false, true).bemanning).toBeUndefined()
     expect(dekningFor(s, TIR, '2027-01-01', false, false).bemanning).toBeUndefined()
     expect(dekningFor(s, TIR, TOR, false, true).bemanning).toBeUndefined()
+  })
+})
+
+describe('tidsrommet bemanningen regnes for', () => {
+  it('henter også dagene tidslinjen viser, høyst 400 dager, og stopper beregningen der kalenderen ikke er fullstendig', () => {
+    // Fra i dag til månedsslutt etter det siste ønsket (minst et halvt år).
+    const h = horisont('2026-12-18', [{ til: '2027-06-30' }])
+    expect(h).toEqual({ fra: '2026-12-18', til: '2027-06-30' })
+    // Tidslinjen viser hele uker: fra mandag før i dag og til søndag etter månedsslutt.
+    expect(hentetidsrom(h, { fra: '2026-12-14', til: '2027-07-04' })).toEqual({ fra: '2026-12-14', til: '2027-07-04' })
+    expect(hentetidsrom(h, null)).toEqual(h)
+    // Aldri mer enn 400 dager fra starten (det kalenderen gir på én gang).
+    expect(hentetidsrom(h, { fra: '2026-12-14', til: '2028-02-06' })).toEqual({ fra: '2026-12-14', til: '2028-01-17' })
+    // De gjentakende statusene står til 18.12.2027; horisonten etter det regnes ikke.
+    const lang = horisont('2026-12-18', [{ til: '2028-01-10' }])
+    expect(lang.til).toBe('2028-01-21')
+    expect(regnesTil(lang.til, { komplett: { fra: '2026-12-18', til: '2027-12-18' } })).toEqual({ til: '2027-12-18', avkortet: '2027-12-18' })
+    expect(regnesTil(h.til, { komplett: { fra: '2026-12-18', til: '2027-12-18' } })).toEqual({ til: '2027-06-30', avkortet: null })
   })
 })

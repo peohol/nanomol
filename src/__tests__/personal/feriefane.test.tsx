@@ -68,6 +68,8 @@ vi.mock('../../auth/rettigheter', async (original) => ({ ...(await original<obje
 
 const { Ferieside } = await import('../../personal/ferie/Ferieside')
 const { Medarbeidere } = await import('../../personal/medarbeidere/Medarbeidere')
+const { Regler } = await import('../../personal/regler/Regler')
+const { GJENNOMGANG } = await import('../../personal/regler/Virkning')
 const { lesGrunnlag } = await import('../../personal/grunnlag')
 
 let p: Personaldatabase
@@ -408,5 +410,52 @@ describe('bemanningen (#1047)', () => {
     velg(screen.getByRole('slider', { name: `Vurdering av ${x!.navn}, ${datospenn(dag, dag, iDag)}` }), 2)
     await waitFor(() => expect(onsket('foreløpig avvist').getAttribute('aria-pressed')).toBe('true'))
     expect(within(tidslinjen).getByTitle(new RegExp(`^${gruppe.name}, .*: 2 tilgjengelige \\(sårbar\\)$`))).toBeTruthy()
+  })
+})
+
+describe('ferieplanleggingen og stillingsgruppene i fanen Regler (#1047)', () => {
+  it('lar den lokale administratoren endre tersklene og stillingene, viser endringene i gjennomgangen og lagrer dem', async () => {
+    t.bruker = p.id('arkitektB')
+    const g = lesGrunnlag(await p.kall('arkitektB', 'select public.personal_grunnlag($1)', [p.S]))
+    render(<Regler fagmiljo={S} grunnlag={g} hentPaNytt={async () => true} />)
+    // Ferieplanleggingen fra utprøvingen: Ønske om fri blir Ferie, med teksten ved endring.
+    const ferie = (await screen.findByRole('heading', { name: 'Ferieplanlegging' })).closest('section')!
+    expect((within(ferie).getByRole('checkbox', { name: 'Ferieønsker behandles i fanen Ferie' }) as HTMLInputElement).checked).toBe(true)
+    expect((within(ferie).getByRole('combobox', { name: 'Ferieønsket' }) as HTMLSelectElement).value).toBe(S_ID.wishOff)
+    expect((within(ferie).getByRole('combobox', { name: 'Et godkjent ønske blir' }) as HTMLSelectElement).value).toBe(S_ID.vacation)
+    expect((within(ferie).getByRole('textbox', { name: /Tekst når godkjent ferie endres/ }) as HTMLTextAreaElement).value).toMatch(/GAT/)
+
+    const del = screen.getByRole('heading', { name: 'Sårbar bemanning' }).closest('section')!
+    const tabell = within(del).getByRole('table', { name: 'Stillingsgrupper' })
+    const [forste] = within(tabell).getAllByRole('row').slice(1)
+    const navn = (within(forste!).getByRole('textbox', { name: 'Navnet på stillingsgruppe 1' }) as HTMLInputElement).value
+    const sarbar = within(forste!).getByRole('textbox', { name: 'Sårbar under, stillingsgruppe 1' })
+    await userEvent.clear(sarbar)
+    await userEvent.type(sarbar, '4')
+    // En ny gruppe med en stilling ingen annen gruppe har; de andre gruppenes stillinger kan ikke velges.
+    await userEvent.click(within(del).getByRole('button', { name: 'Legg til stillingsgruppe' }))
+    const ny = within(tabell).getAllByRole('row').at(-1)!
+    const nr = within(tabell).getAllByRole('row').length - 1
+    const nyttNavn = within(ny).getByRole('textbox', { name: `Navnet på stillingsgruppe ${nr}` })
+    await userEvent.clear(nyttNavn)
+    await userEvent.type(nyttNavn, 'Andre')
+    const stillinger = within(within(ny).getByRole('group', { name: `Stillinger i stillingsgruppe ${nr}` })).getAllByRole('checkbox') as HTMLInputElement[]
+    expect(stillinger.some((x) => x.disabled)).toBe(true)
+    const ledig = stillinger.find((x) => !x.disabled)!
+    const stilling = ledig.closest('label')!.textContent!
+    await userEvent.click(ledig)
+    await userEvent.click(screen.getByRole('button', { name: 'Gjennomgå endringer' }))
+    const dialog = await screen.findByRole('dialog', { name: GJENNOMGANG })
+    const linjer = within(within(dialog).getByRole('region', { name: 'Endringene' }))
+      .getAllByRole('listitem')
+      .map((x) => x.textContent)
+    expect(linjer).toEqual([`Stillingsgruppen «${navn}» er sårbar under 4, svært sårbar under 2.`, `Stillingsgruppen «Andre» legges til med ${stilling}: sårbar under 3, svært sårbar under 2.`])
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Lagre' }))
+    await waitFor(async () => {
+      const r = (await lesDb(p, 'arkitektB')).regelsett.at(-1)!
+      expect((r.staffingLevels as { groups: { name: string; vulnerableBelow: number }[] }).groups.map((x) => `${x.name} ${x.vulnerableBelow}`)).toEqual(
+        expect.arrayContaining([`${navn} 4`, 'Andre 3']),
+      )
+    })
   })
 })

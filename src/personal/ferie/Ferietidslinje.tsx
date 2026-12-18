@@ -10,7 +10,7 @@
  */
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
-import { eachDay } from '@delt/personal/dates'
+import { addDays, eachDay } from '@delt/personal/dates'
 import { datospenn } from '@delt/personal/forlop'
 import { calendarDayKind } from '@delt/personal/people'
 import { rulesForDate } from '@delt/personal/rules'
@@ -20,7 +20,7 @@ import { dato as datotekst, toneKlasse } from '../kalender/visning'
 import '../kalender/kalender.css'
 import type { Ferieonske } from './api'
 import type { Simulertbemanning } from './bemanning'
-import { NIVANAVN } from './Sarbareperioder'
+import { avkortettekst, NIVANAVN } from './Sarbareperioder'
 import { tidslinjerader, type Kalenderslag, type Onskelop } from './tidslinje'
 
 const KALENDERNAVN: Readonly<Record<Kalenderslag, string>> = {
@@ -44,6 +44,7 @@ export function Ferietidslinje({
   onsker,
   godkjente,
   dager,
+  komplett,
   bemanning,
   feriestatus,
   iDag,
@@ -58,6 +59,8 @@ export function Ferietidslinje({
   onsker: readonly Ferieonske[]
   godkjente: ReadonlySet<string>
   dager: { fra: IsoDate; til: IsoDate }
+  /** Dagene kalenderen er hentet og fullstendig for (`Bemanningsgrunnlag.komplett`); de andre dempes. */
+  komplett: { fra: IsoDate; til: IsoDate }
   /** Bemanningen i scenarioet som er valgt, eller `null` når den ikke er regnet ennå. */
   bemanning: Simulertbemanning | null
   feriestatus: StatusDefinition | undefined
@@ -72,7 +75,16 @@ export function Ferietidslinje({
 }) {
   const datoene = useMemo(() => eachDay(dager.fra, dager.til), [dager.fra, dager.til])
   const kolonne = useMemo(() => new Map(datoene.map((d, i) => [d, i + 2])), [datoene])
-  const fri = useMemo(() => datoene.filter((d) => calendarDayKind(d, rulesForDate(state, d, iDag)) !== 'work'), [datoene, state, iDag])
+  const fri = useMemo(() => new Set(datoene.filter((d) => calendarDayKind(d, rulesForDate(state, d, iDag)) !== 'work')), [datoene, state, iDag])
+  // Dagene utenfor det kalenderen er hentet og fullstendig for, som sammenhengende felt.
+  const ukjente = useMemo(
+    () =>
+      [
+        { fra: dager.fra, til: addDays(komplett.fra, -1) },
+        { fra: addDays(komplett.til, 1), til: dager.til },
+      ].filter((u) => u.fra <= u.til && u.fra <= dager.til && u.til >= dager.fra),
+    [dager.fra, dager.til, komplett.fra, komplett.til],
+  )
   const rader = useMemo(
     () => tidslinjerader(state, onsker, godkjente, dager, iDag, bro, (a, b) => navn(a).localeCompare(navn(b), 'nb')),
     [state, onsker, godkjente, dager, iDag, bro, navn],
@@ -102,8 +114,16 @@ export function Ferietidslinje({
     <div className="ferie__tidslinje">
       <div className="ferie__tl-rull" tabIndex={0} role="region" aria-label="Tidslinje over ferieønskene">
         <div className="ferie__tl" style={{ gridTemplateColumns: `var(--tl-navn) repeat(${datoene.length}, var(--tl-dag))` }}>
-          {fri.map((d) => (
+          {[...fri].map((d) => (
             <div key={`fri:${d}`} className="ferie__tl-fri" style={{ gridColumn: kolonne.get(d), gridRow: helHoyde }} aria-hidden="true" />
+          ))}
+          {ukjente.map((u) => (
+            <div
+              key={`ukjent:${u.fra}`}
+              className="ferie__tl-ukjent"
+              style={{ gridColumn: spenn(u.fra, u.til), gridRow: helHoyde }}
+              title={u.fra > komplett.til ? avkortettekst(komplett.til) : 'Kalenderen er ikke hentet for disse dagene.'}
+            />
           ))}
           {datoene.includes(iDag) && <div className="ferie__tl-idag" style={{ gridColumn: kolonne.get(iDag), gridRow: helHoyde }} aria-hidden="true" />}
 
@@ -114,7 +134,7 @@ export function Ferietidslinje({
             </div>
           ))}
           {datoene.map((d) => (
-            <div key={`dag:${d}`} className="ferie__tl-dato" style={{ gridColumn: kolonne.get(d), gridRow: 2 }} title={datotekst.langAar(d)}>
+            <div key={`dag:${d}`} className="ferie__tl-dato" data-fri={fri.has(d) || undefined} style={{ gridColumn: kolonne.get(d), gridRow: 2 }} title={datotekst.langAar(d)}>
               {Number(d.slice(8, 10))}
             </div>
           ))}
@@ -193,6 +213,11 @@ export function Ferietidslinje({
             <span className="ferie__tl-merke" {...f.merke} /> {f.tekst}
           </span>
         ))}
+        {ukjente.length > 0 && (
+          <span>
+            <span className="ferie__tl-merke ferie__tl-merke--ukjent" /> Kalenderen ikke fullstendig
+          </span>
+        )}
         {grupper.length > 0 && <span>Tallene øverst er tilgjengelige per stillingsgruppe på arbeidsdagene fra i dag, simulert som valgt under Bemanning.</span>}
       </p>
       {detalj}

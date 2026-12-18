@@ -700,14 +700,18 @@ describe('bemanningen (#1047)', () => {
 
   it('gir de daterte stillingene til de ferieansvarlige og dem som redigerer kalenderen, ikke til andre', async () => {
     const til = addDays(iDag, 30)
-    const perioder = await p.kall<{ medarbeider: string; fra: string; til: string; stilling: string | null }[]>('systemarkitekt', STILLINGER, [p.S, iDag, til])
+    const svar = await p.kall<{ stillinger: { medarbeider: string; fra: string; til: string; stilling: string | null }[]; seriedekning: string | null }>('systemarkitekt', STILLINGER, [p.S, iDag, til])
+    const perioder = svar.stillinger
     expect(Array.isArray(perioder)).toBe(true)
+    // Seriedekningen er den samme som fordelingen får (`personal.seriedekning`).
+    const { rows } = await p.db.query<{ d: string | null }>('select personal.seriedekning($1)::text as d', [p.S])
+    expect(svar.seriedekning).toBe(rows[0]!.d)
     // Bare medarbeidere i fagmiljøet, innenfor tidsrommet.
     const ider = new Set((await grunnlag(p, 'arkitektB')).medarbeidere.map((m) => m.id))
     for (const x of perioder) expect(ider.has(x.medarbeider) && x.fra >= iDag && x.til <= til, JSON.stringify(x)).toBe(true)
     // Vaktplanansvarlig (adminB) og lokal administrator ser den; en kollega uten ferieansvar gjør det ikke.
-    expect(Array.isArray(await p.kall('adminB', STILLINGER, [p.S, iDag, til]))).toBe(true)
-    expect(Array.isArray(await p.kall('arkitektB', STILLINGER, [p.S, iDag, til]))).toBe(true)
+    expect(Array.isArray((await p.kall<{ stillinger: unknown }>('adminB', STILLINGER, [p.S, iDag, til])).stillinger)).toBe(true)
+    expect(Array.isArray((await p.kall<{ stillinger: unknown }>('arkitektB', STILLINGER, [p.S, iDag, til])).stillinger)).toBe(true)
     expect(await p.feilkode('vanligB', STILLINGER, [p.S, iDag, til])).toBe('42501')
     expect(await p.feilkode('systemarkitekt', STILLINGER, [p.S, iDag, addDays(iDag, 401)])).toBe('22023')
     expect(await p.feilkode('systemarkitekt', STILLINGER, [p.S, til, iDag])).toBe('22023')

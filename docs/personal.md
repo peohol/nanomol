@@ -894,6 +894,13 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   informere leder og sørge for at endringen også registreres i GAT.», og
   gruppene LIS og overleger med sårbar under 3 og svært sårbar under 2
   (`withVacationPlanning` i `ferie.ts`).
+  Med funksjonen `personal-ferie` endrer den lokale administratoren begge i
+  fanen Regler («Ferieplanlegging» og «Sårbar bemanning»): slå
+  ferieplanleggingen av og på, velg statusene og teksten, og legg til,
+  endre og fjern stillingsgrupper (navn, stillinger, «sårbar under» og
+  «svært sårbar under»; en stilling hører til én gruppe, og en ny gruppe
+  får 3 og 2). Kontrollene er de samme som databasens, og gjennomgangen før
+  lagring viser hver endring.
 - **Et ferieønske** er et forløp av ønskestatusen, eller et forløp av
   feriestatusen på datoer uten godkjenning («Ferie uten ledergodkjenning»),
   med de samme reglene for forløp som kalenderen (over tomme fridager der
@@ -1010,6 +1017,11 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   avgjør dagens nivå. Bare arbeidsdager i fagmiljøets arbeidskalender fra i
   dag regnes; helg og helligdager er ikke med. Uten stillingsgrupper i
   oppsettet vises ingen bemanning.
+  Bemanningen regnes fra i dag til slutten av måneden det siste ønsket
+  slutter i (minst et halvt år, høyst 400 dager), men aldri lenger enn de
+  gjentakende statusene står i kalenderen (`personal.seriedekning`, omtrent
+  ett år fram, som fordelingen). Stopper den før ønskene, sier «Sårbare
+  perioder» til hvilken dato den er regnet.
 - **Scenarioene** i Ferieønsker regnes i nettleseren og endrer aldri
   kalenderen: «Foreløpige vurderinger» (standard) regner godkjente deler av
   ønskene som ferie og avviste og ikke vurderte som om de ikke fantes (ferie
@@ -1030,6 +1042,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   uten godkjenning uten hake, ønskene lys grønne (foreløpig godkjent), lys
   røde (foreløpig avvist) eller stiplede (ikke vurdert), og annet fravær
   dempet. Et trykk på et ønske åpner vurderingen under tidslinjen.
+  Kalenderen hentes for alle dagene tidslinjen viser, også før i dag; dager
+  den ikke er hentet eller fullstendig for, står skravert, ikke tomme.
 - **I den vanlige kalenderen** ser vaktplanansvarlige, lokale
   administratorer og de ferieansvarlige sårbar og svært sårbar bemanning på
   arbeidsdager fra i dag: gul eller rød strek under datoen, «Sårbar» eller
@@ -1038,7 +1052,7 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   de foreløpige vurderingene, og med stillingen kalenderen ellers viser.
   Prøvd i `feriebemanning.test.ts` (fasit regnet for hånd),
   `ferietidslinje.test.ts`, `feriefane.test.tsx` og i nettleseren
-  (FE11–FE12).
+  (FE11–FE12, FE11b for fanen Regler, FE4 for tidslinjen på mobil).
 - **Avgrensning:** ingen feriepenger, saldo, overføring, juridisk vurdering,
   integrasjon med GAT eller krav om begrunnelse, og ingen nye fritekstfelt.
 - **Oppbevaring:** vedtakene, godkjenningene, avslagene, beskjedene og

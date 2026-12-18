@@ -1,6 +1,6 @@
 import type { RuleImpact } from '@delt/personal/commands'
 import { statusIndex } from '@delt/personal/rules'
-import type { IsoDate, PlannerState, RuleSet, StaffCategory, StaffingRequirement } from '@delt/personal/types'
+import type { IsoDate, PlannerState, RuleSet, StaffCategory, StaffingLevelGroup, StaffingRequirement, VacationSettings } from '@delt/personal/types'
 import { useMemo, type ReactNode } from 'react'
 import { UTEN_STILLING } from '../kalender/data'
 import { BELASTNING_FORKLARING, endringer, FORDELINGSVALG, type Endring } from './konsekvens'
@@ -86,9 +86,52 @@ export function Konsekvenser({
             «{felt.get(e.felt)!.navn}» {fraTil(e.for_, e.etter)}.<span className="personalregler__forklaring"> {felt.get(e.felt)!.forklaring}</span>
           </>
         )
+      case 'ferie':
+        return ferielinje(e.for_, e.etter)
+      case 'stillingsgruppe':
+        return gruppelinje(e.for_, e.etter)
       case 'annet':
         return 'Andre deler av oppsettet er også endret.'
     }
+  }
+
+  const ferielinje = (for_: VacationSettings | null, etter: VacationSettings | null): ReactNode => {
+    if (!etter) return 'Ferieplanleggingen slås av: fanen Ferie viser ingen ferieønsker.'
+    const tekst = (t: string | undefined) => (t ? <>teksten ved endring av godkjent ferie er «{t}»</> : 'ingen tekst ved endring av godkjent ferie')
+    if (!for_)
+      return (
+        <>
+          Ferieplanleggingen slås på: {status(etter.wishStatus)} er ferieønsket, et godkjent ønske blir {status(etter.vacationStatus)}, og {tekst(etter.changeNotice)}.
+        </>
+      )
+    const deler = [
+      for_.wishStatus !== etter.wishStatus && <>ferieønsket blir {status(etter.wishStatus)}</>,
+      for_.vacationStatus !== etter.vacationStatus && <>et godkjent ønske blir {status(etter.vacationStatus)}</>,
+      for_.changeNotice !== etter.changeNotice && tekst(etter.changeNotice),
+    ].filter(Boolean)
+    return <>Ferieplanleggingen endres: {opplisting(deler)}.</>
+  }
+
+  const terskler = (g: StaffingLevelGroup) => `sårbar under ${g.vulnerableBelow}, svært sårbar under ${g.criticalBelow}`
+  const stillingene = (g: StaffingLevelGroup) => (g.categories.length ? opplisting(g.categories.map((c) => stilling(c))) : 'ingen stillinger')
+  const gruppelinje = (for_: StaffingLevelGroup | null, etter: StaffingLevelGroup | null): ReactNode => {
+    if (!etter) return <>Stillingsgruppen «{for_!.name}» fjernes, og bemanningen i den markeres ikke lenger.</>
+    if (!for_)
+      return (
+        <>
+          Stillingsgruppen «{etter.name}» legges til med {stillingene(etter)}: {terskler(etter)}.
+        </>
+      )
+    const deler = [
+      for_.name !== etter.name && <>heter nå «{etter.name}»</>,
+      for_.categories.join() !== etter.categories.join() && <>gjelder {stillingene(etter)}</>,
+      (for_.vulnerableBelow !== etter.vulnerableBelow || for_.criticalBelow !== etter.criticalBelow) && <>er {terskler(etter)}</>,
+    ].filter(Boolean)
+    return (
+      <>
+        Stillingsgruppen «{for_.name}» {opplisting(deler)}.
+      </>
+    )
   }
 
   const har = (slag: Endring['slag']) => endret.some((e) => e.slag === slag)
@@ -100,6 +143,7 @@ export function Konsekvenser({
     'Allerede tildelte vakter og historikken endres ikke.',
     har('rollevekt') && 'Forventet vaktbelastning beregnes etter de nye reglene fra i dag.',
     har('bemanning') && 'Det nye bemanningsbehovet gjelder fra i dag, og kalenderen viser dekningen etter det med en gang.',
+    (har('ferie') || har('stillingsgruppe')) && 'Fanen Ferie og markeringen av sårbar bemanning følger de nye reglene med en gang; ingen registreringer eller vedtak endres.',
   ].filter(Boolean)
 
   return (

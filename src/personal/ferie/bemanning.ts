@@ -17,7 +17,11 @@ import { hentFeriekalender, hentStillingsperioder, type Ferieonske } from './api
 import { useFerieoppslag } from './hent'
 import { delene } from './modell'
 
-/** Bemanningen regnes minst et halvt år fram, og til ønskene slutter, høyst 400 dager (det kalenderen gir på én gang). */
+/**
+ * Bemanningen regnes minst et halvt år fram, og til ønskene slutter, høyst 400
+ * dager (det kalenderen gir på én gang), og aldri lenger enn kalenderen er
+ * fullstendig (`regnesTil`).
+ */
 const MINST_DAGER = 182
 const HOYST_DAGER = 399
 
@@ -33,6 +37,18 @@ export function horisont(iDag: IsoDate, onsker: readonly Pick<Ferieonske, 'til'>
   return { fra: iDag, til: til < hoyst ? til : hoyst }
 }
 
+/**
+ * Tidsrommet kalenderen hentes for: bemanningens (`horisont`) og det
+ * tidslinjen viser (`vist`), også dager før i dag, høyst 400 dager fra
+ * starten. Dager utenfor står som ikke hentet (`Bemanningsgrunnlag.hentet`).
+ */
+export function hentetidsrom(h: { fra: IsoDate; til: IsoDate }, vist: { fra: IsoDate; til: IsoDate } | null): { fra: IsoDate; til: IsoDate } {
+  const fra = vist && vist.fra < h.fra ? vist.fra : h.fra
+  const til = vist && vist.til > h.til ? vist.til : h.til
+  const hoyst = addDays(fra, HOYST_DAGER)
+  return { fra, til: til < hoyst ? til : hoyst }
+}
+
 /** Ønskene slik simuleringen trenger dem, med valgene som vises (også de som lagres ennå). */
 export const tilSimulering = (onsker: readonly Ferieonske[]): Simulertonske[] =>
   onsker.map((o) => ({ medarbeider: o.medarbeider, art: o.art, datoer: o.datoer, deler: delene(o) }))
@@ -41,12 +57,19 @@ export const tilSimulering = (onsker: readonly Ferieonske[]): Simulertonske[] =>
 export interface Bemanningsgrunnlag {
   state: PlannerState
   godkjente: ReadonlySet<string>
+  /**
+   * Dagene kalenderen er hentet og fullstendig for: fra starten av hentingen
+   * til slutten, eller til seriedekningen når den kommer før (de gjentakende
+   * statusene står ikke lenger fram ennå, `personal.seriedekning`).
+   */
+  komplett: { fra: IsoDate; til: IsoDate }
 }
 
 /**
  * Kalenderen og de daterte stillingene i tidsrommet som domenets tilstand,
- * med datoene som har godkjent ferie, hentet på nytt når kalenderen eller
- * ferien endres (dørklokken). `null` uten oppsett.
+ * med datoene som har godkjent ferie og dagene kalenderen er fullstendig for,
+ * hentet på nytt når kalenderen eller ferien endres (dørklokken). `null` uten
+ * oppsett.
  */
 export function useBemanningsgrunnlag(
   fagmiljo: string,
@@ -69,21 +92,33 @@ export function useBemanningsgrunnlag(
     useCallback(async () => {
       if (!kg) return null
       const [kalender, stillinger, ferie] = await Promise.all([hentKalendersvar(fagmiljo, fra, til), hentStillingsperioder(fagmiljo, fra, til), hentFeriekalender(fagmiljo)])
-      return { entries: kalender.oppforinger.map((l) => l.entry), stillinger, godkjente: ferie.godkjente }
+      return { entries: kalender.oppforinger.map((l) => l.entry), ...stillinger, godkjente: ferie.godkjente }
     }, [fagmiljo, fra, til, kg]),
     onBortfalt,
   )
   return useMemo((): Henting<Bemanningsgrunnlag | null> => {
     if (tilstand.status !== 'klar') return tilstand
     const d = tilstand.data
-    return { status: 'klar', data: d && kg ? { state: byggTilstand({ ...kg, stillinger: d.stillinger }, d.entries, iDag), godkjente: d.godkjente } : null }
-  }, [tilstand, kg, iDag])
+    const komplettTil = d?.seriedekning && d.seriedekning < til ? d.seriedekning : til
+    return {
+      status: 'klar',
+      data: d && kg ? { state: byggTilstand({ ...kg, stillinger: d.stillinger }, d.entries, iDag), godkjente: d.godkjente, komplett: { fra, til: komplettTil } } : null,
+    }
+  }, [tilstand, kg, iDag, fra, til])
 }
 
 export interface Simulertbemanning {
   grupper: readonly StaffingLevelGroup[]
   dager: Bemanningsdag[]
   perioder: Sarbarperiode[]
+}
+
+/**
+ * Til og med hvilken dag bemanningen regnes: horisonten, eller den siste dagen
+ * kalenderen er fullstendig for når den kommer før (`avkortet` er da den dagen).
+ */
+export function regnesTil(horisontTil: IsoDate, g: Pick<Bemanningsgrunnlag, 'komplett'>): { til: IsoDate; avkortet: IsoDate | null } {
+  return g.komplett.til < horisontTil ? { til: g.komplett.til, avkortet: g.komplett.til } : { til: horisontTil, avkortet: null }
 }
 
 /** Bemanningen i scenarioet, fra i dag til `til`. Tom uten stillingsgrupper i oppsettet. */
