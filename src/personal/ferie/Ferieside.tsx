@@ -35,6 +35,7 @@ import { Ferieendringer, type Ferievisning } from './Ferieendringer'
 import { hentetidsrom, horisont, kritiskeGodkjenninger, regnesTil, simuler, tilSimulering, useBemanningsgrunnlag } from './bemanning'
 import { Feriebekreftelse } from './Feriebekreftelse'
 import { Ferietidslinje } from './Ferietidslinje'
+import { Onskemeny } from './Oppdeling'
 import { tidslinjedager } from './tidslinje'
 import { SCENARIOER, Sarbareperioder } from './Sarbareperioder'
 import { useFerie, useFerieoppslag, type Ferietilstand, type Lokalvurdering } from './hent'
@@ -43,6 +44,7 @@ import {
   brodagerI,
   delene,
   delerFor,
+  delspenn,
   erFiltrert,
   GRUPPERINGER,
   ONSKEVISNINGER,
@@ -459,14 +461,19 @@ function Onskerad({
           <KIkon navn="kalender" storrelse="ui" />
           <span className="kun-skjermleser">Åpne {datoer} for {hvem} i kalenderen</span>
         </a>
+        <Onskemeny o={o} hvem={hvem} iDag={iDag} onVurder={onVurder} />
       </div>
       <div className="ferie__vurdering">
-        {deler.map((d, i) => (
-          <div key={`${d.fra}|${d.til}`} className="ferie__del">
-            {deler.length > 1 && <span className="ferie__delnavn">{datospenn(d.fra, d.til, iDag)}</span>}
-            <Vurderingsvalg etikett={`Vurdering av ${hvem}, ${datospenn(d.fra, d.til, iDag)}`} verdi={d.vurdering ?? 'ingen'} onVelg={(v) => settDel(i, v)} />
-          </div>
-        ))}
+        {deler.map((d, i) => {
+          const s = delspenn(o, d)
+          const tekst = datospenn(s.fra, s.til, iDag)
+          return (
+            <div key={`${d.fra}|${d.til}`} className="ferie__del">
+              {deler.length > 1 && <span className="ferie__delnavn">{tekst}</span>}
+              <Vurderingsvalg etikett={`Vurdering av ${hvem}, ${tekst}`} verdi={d.vurdering ?? 'ingen'} onVelg={(v) => settDel(i, v)} />
+            </div>
+          )
+        })}
         <Vurderingsstatus o={o} lokal={lokal} navn={navn} tidssone={tidssone} onProvIgjen={() => onVurder(o, lokal?.deler ?? deler)} />
       </div>
     </li>

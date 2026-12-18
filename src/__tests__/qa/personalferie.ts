@@ -31,6 +31,8 @@
  * - FE11 bemanningen (#1047): «Sårbare perioder» med dagen der den første
  *   stillingsgruppen har to til stede; tidslinjen med ønsket, og en
  *   godkjenning der gjør dagen svært sårbar.
+ * - FE13 «Del opp ønsket» (#1048) i «…»-menyen: dialogen, og én vurdering
+ *   per del, lagret i databasen.
  * - FE12 den vanlige kalenderen: bemanningen ved datoen i uka, regnet bare av
  *   registreringene (ønsket er «Ønske om fri», ikke til stede).
  * - FE11b fanen Regler: ferieplanleggingen og stillingsgruppene med tersklene,
@@ -358,6 +360,24 @@ try {
     } finally {
       visSom(ANSVARLIG)
     }
+  })
+
+  await qa.punkt('FE13 del opp ønsket: «…»-menyen, dialogen og én vurdering per del', async () => {
+    for (const n of [21, 22, 23]) registrer(NAVN.henrik, dag(n), 'onske-fri')
+    await til(admin, '#/personal/ferie')
+    await underfane(/^Ferieønsker/).click()
+    const meny = admin.getByRole('button', { name: `Flere valg for ønsket til ${NAVN.henrik}, ${datospenn(dag(21), dag(23), I_DAG)}` })
+    await innen(15_000, 'menyen på ønsket', () => meny.isVisible())
+    await meny.click()
+    await admin.getByRole('button', { name: 'Del opp ønsket' }).click()
+    const dialog = admin.getByRole('dialog', { name: 'Del opp ønsket' })
+    await innen(10_000, 'dialogen', () => dialog.isVisible())
+    await bilde(admin, 'fe13-dialog')
+    await dialog.getByRole('button', { name: 'Del opp', exact: true }).click()
+    await innen(10_000, 'to vurderinger', async () => (await bryter(admin, NAVN.henrik).count()) === 2)
+    await innen(10_000, 'delene i databasen', async () => lokalSql(s, `select jsonb_array_length(deler) from personal.ferievurderinger where medarbeider_id = '${id(NAVN.henrik)}'`) === '2')
+    await bryter(admin, NAVN.henrik).first().scrollIntoViewIfNeeded()
+    await bilde(admin, 'fe13-delt')
   })
 
   await qa.punkt('FE4 mobil, mørkt: lista med vurderingene og tidslinjen', async () => {

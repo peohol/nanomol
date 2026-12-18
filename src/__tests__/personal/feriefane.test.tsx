@@ -464,3 +464,34 @@ describe('ferieplanleggingen og stillingsgruppene i fanen Regler (#1047)', () =>
     })
   })
 })
+
+describe('delvis vurdering (#1048)', () => {
+  it('deler ønsket i menyen, vurderer delene hver for seg og bekrefter dem', async () => {
+    // Alma ønsker fri en uke; mandag–onsdag godkjennes, torsdag–fredag avvises.
+    const man = uke.mandag(330)
+    const forste = dager(man, 3)
+    const andre = dager(addDays(man, 3), 2)
+    await settDager([...forste, ...andre], S_ID.wishOff)
+    await visFane()
+    await userEvent.click(screen.getByRole('button', { name: `Flere valg for ønsket til Alma Berg, ${datospenn(man, andre.at(-1)!, iDag)}` }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Del opp ønsket' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Del opp ønsket' })
+    fireEvent.change(within(dialog).getByLabelText('Første del slutter'), { target: { value: forste.at(-1)! } })
+    expect(within(within(dialog).getByRole('list', { name: 'Delene' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      datospenn(forste[0]!, forste.at(-1)!, iDag),
+      datospenn(andre[0]!, andre.at(-1)!, iDag),
+    ])
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Del opp' }))
+    velg(await screen.findByRole('slider', { name: `Vurdering av Alma Berg, ${datospenn(forste[0]!, forste.at(-1)!, iDag)}` }), 1)
+    velg(screen.getByRole('slider', { name: `Vurdering av Alma Berg, ${datospenn(andre[0]!, andre.at(-1)!, iDag)}` }), 2)
+    await waitFor(async () => expect((await radene()).map((r) => r.deler.map((d) => d.vurdering ?? '-').join('/'))).toContain('godkjenn/avvis'))
+    const linje = screen.getByRole('region', { name: 'Bekreftelse' })
+    await waitFor(() => expect((within(linje).getByRole('button', { name: 'Bekreft' }) as HTMLButtonElement).disabled).toBe(false))
+    await userEvent.click(within(linje).getByRole('button', { name: 'Bekreft' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Bekreft behandling av ferieønsker' })).getByRole('button', { name: 'Bekreft og varsle' }))
+    // Vurderingene fra prøven over (en annen medarbeider) bekreftes også.
+    expect(await screen.findByText(/^Bekreftet: 1 godkjenning og \d avvisninger?\./)).toBeTruthy()
+    const statuser = (await kalender(p, 'arkitektB', man, andre.at(-1)!)).oppforinger.filter((o) => o.medarbeider === alma).map((o) => `${o.dato} ${o.status}`)
+    expect(statuser).toEqual(forste.map((d) => `${d} ${S_ID.vacation}`))
+  })
+})
