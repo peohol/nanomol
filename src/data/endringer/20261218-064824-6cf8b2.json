@@ -1,0 +1,14 @@
+{
+  "id": "20261218-064824-6cf8b2",
+  "semver": "patch",
+  "opprettet": "2026-12-18T06:48:24Z",
+  "sammendrag": "Sikkerhetskopien godtar Supabases nye versjonsnavn for Storage",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Supabase oppgir nå Storage-versjonen med et lengre tillegg i navnet. Kopien stoppet på det natt til 18.12; nå godtas det."
+  ]
+}
