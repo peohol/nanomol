@@ -1,0 +1,16 @@
+{
+  "id": "20261218-110029-4ac4e3",
+  "semver": "minor",
+  "opprettet": "2026-12-18T11:00:29Z",
+  "sammendrag": "Ferieplanlegging: godkjent og avslått ferie i kalenderen (under utprøving)",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "punkter": [
+    "Ferie leder har godkjent, får en liten grønn hake i kalenderen, og statusboblen sier «Godkjent av leder». Medarbeideren selv og de ferieansvarlige ser også hvem som godkjente og når.",
+    "Medarbeideren ser sitt eget avslåtte ferieønske som en stiplet, rød markering og kan fjerne den. Ingen andre ser den.",
+    "Før en endring fjerner godkjent ferie, spør kalenderen «Endre godkjent ferie?» med dagene det gjelder og fagmiljøets tekst."
+  ],
+  "bareSystemarkitekter": true
+}

@@ -423,3 +423,40 @@ describe('den samlede bekreftelsen', () => {
     expect(sak).toEqual([{ avklart: false }])
   })
 })
+
+describe('kalenderen (#1044)', () => {
+  const KALENDER = 'select public.personal_ferie_kalender($1)'
+  const GODKJENNING = 'select public.personal_feriegodkjenning($1, $2, $3)'
+  const SLETT = 'select public.personal_slett_ferieavslag($1, $2)'
+  interface Feriekalender {
+    godkjente: { medarbeider: string; dato: string }[]
+    avslag: { vedtak: string; datoer: string[]; art: string }[]
+  }
+
+  it('gir de godkjente datoene til alle med kalenderen, men avslaget bare til medarbeideren selv', async () => {
+    const man = uke.mandag(35)
+    for (const person of ['vanligB', 'adminB', 'arkitektB', 'systemarkitekt']) {
+      const k = await p.kall<Feriekalender>(person, KALENDER, [p.S])
+      expect(k.godkjente).toContainEqual({ medarbeider: alma, dato: man })
+      // Avslaget fra testen over er Almas: bare den som er Alma («Vis som»), ser det.
+      expect(k.avslag.length > 0).toBe(person === 'vanligB')
+    }
+    expect((await p.kall<Feriekalender>('vanligB', KALENDER, [p.S])).avslag).toContainEqual(expect.objectContaining({ datoer: dager(uke.mandag(42), 2), art: 'onske' }))
+  })
+
+  it('sier hvem som godkjente og når bare til medarbeideren selv og de ferieansvarlige', async () => {
+    const man = uke.mandag(35)
+    for (const person of ['vanligB', 'systemarkitekt']) expect(await p.kall(person, GODKJENNING, [p.S, alma, man])).toEqual({ godkjent: true, av: ansvarligNavn, kl: expect.any(String) })
+    for (const person of ['adminB', 'arkitektB']) expect(await p.kall(person, GODKJENNING, [p.S, alma, man])).toEqual({ godkjent: true })
+    expect(await p.kall('vanligB', GODKJENNING, [p.S, alma, uke.mandag(42)])).toEqual({ godkjent: false })
+  })
+
+  it('lar bare medarbeideren selv slette markeringen av et avslag, og vedtaket står', async () => {
+    const [avslag] = (await p.kall<Feriekalender>('vanligB', KALENDER, [p.S])).avslag
+    for (const person of ['arkitektB', 'adminB', 'systemarkitekt']) expect(await p.kall(person, SLETT, [p.S, avslag!.vedtak])).toBe(false)
+    expect(await p.kall('vanligB', SLETT, [p.S, avslag!.vedtak])).toBe(true)
+    expect(await p.kall('vanligB', SLETT, [p.S, avslag!.vedtak])).toBe(false)
+    expect((await p.kall<Feriekalender>('vanligB', KALENDER, [p.S])).avslag.map((a) => a.vedtak)).not.toContain(avslag!.vedtak)
+    expect(await tabell('select 1 from personal.ferievedtak where id = $1', [avslag!.vedtak])).toHaveLength(1)
+  })
+})

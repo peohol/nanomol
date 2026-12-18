@@ -2075,6 +2075,17 @@ kontrolleres, mens eldre versjoner står slik de ble godtatt (de nyere
 kontrollene er strengere, og en eldre versjon i produksjonen passer dem
 ikke).
 
+**Kalenderen** (#1044) leser ferien med tre egne innganger, alle bak
+funksjonen og kalenderens port: `public.personal_ferie_kalender` gir de
+godkjente datoene (medarbeider og dato) til alle med kalenderen og den
+innloggedes egne avslag som ikke er slettet (`personal.meg`, også med «Vis
+som»); `public.personal_feriegodkjenning` sier om en dato er godkjent, og
+hvem og når bare til medarbeideren selv og de ferieansvarlige;
+`public.personal_slett_ferieavslag` lar medarbeideren slette sin egen
+markering (`slettet_kl`), mens vedtaket står. Haken vises der datoen har
+feriestatusen og en godkjenning, så klienten trenger ingen egen kopi av
+reglene.
+
 **Dørklokken** har slaget `ferie` (tom måned), som ringes når vurderingene,
 vedtakene, sakene eller utpekingene endres, og som bare de ferieansvarlige
 leser (`mine_personalfagmiljoer('manageVacation')`).

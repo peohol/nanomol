@@ -10,6 +10,7 @@ import { Hint, Meldinger } from './deler'
 import { Kalenderdata } from './Kalenderdata'
 import { Kladdlaget } from './Kladdlag'
 import { Profilbilder } from '../profilbilder'
+import { Feriekalender } from '../ferie/Feriekalender'
 
 export function Kalenderramme({ fagmiljo, grunnlag, hentPaNytt, children }: Faneinnhold & { children: ReactNode }) {
   const lest = useMemo(() => {
@@ -23,11 +24,14 @@ export function Kalenderramme({ fagmiljo, grunnlag, hentPaNytt, children }: Fane
   return (
     <Profilbilder medarbeidere={lest.medarbeidere}>
       <Kalenderdata fagmiljo={fagmiljo.id} grunnlag={lest} hentGrunnlag={hentPaNytt}>
-        {/* Meldingene står i kladdlaget, så «Angre» i en melding følger begge lagenes rekkefølge. */}
-        <Kladdlaget>
-          {children}
-          <Meldinger />
-        </Kladdlaget>
+        {/* Ferien (#1044) står rundt kladdlaget, så også dets endringer spør før de tar godkjent ferie. Meldingene
+            står i kladdlaget, så «Angre» i en melding følger begge lagenes rekkefølge. */}
+        <Feriekalender>
+          <Kladdlaget>
+            {children}
+            <Meldinger />
+          </Kladdlaget>
+        </Feriekalender>
         <Hint />
       </Kalenderdata>
     </Profilbilder>
