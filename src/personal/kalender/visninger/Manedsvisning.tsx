@@ -27,7 +27,8 @@ import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
 import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, skjultForklaring, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag, type Personrad, type Tilleggsstatus } from '../visning'
 import { AktiviteterIManed, NyAktivitet } from '../../aktiviteter/Kalenderaktiviteter'
-import { datoEtikett, dobbeltklikk, fjernesTekst, MAKS_TILLEGGSIKONER, opplysning, piltaster, statustekst, Tilleggsikoner, tilleggsikoner, useKanEndre, useKladdcelle } from './celler'
+import { useFerietilstand } from '../../ferie/Feriekalender'
+import { Avslagsmerke, AVSLATT, datoEtikett, dobbeltklikk, fjernesTekst, GODKJENT, Godkjenthake, MAKS_TILLEGGSIKONER, opplysning, piltaster, statustekst, Tilleggsikoner, tilleggsikoner, useKanEndre, useKladdcelle } from './celler'
 
 export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger }) {
   const { kolonner, uker } = manedsrutenett(dag, ctx.vises)
@@ -94,10 +95,13 @@ function Dagen({
   navn: Map<string, string>
   ctx: Cellehandlinger
 }) {
-  const { state, today } = useKalender()
+  const { state, today, meg } = useKalender()
   const k = useKladd()
   const kanEndre = useKanEndre(ctx.planlegger)
+  const ferie = useFerietilstand()
   const d = x.dato
+  // Den innloggedes eget avslag på dagen (#1044): en personlig beskjed ved siden av det dagen ellers har.
+  const avslag = meg ? ferie.avslagPaa(meg, d) : undefined
   const plan = dagsplan(state, d, today, ctx.aktivPaa, { planlegger: ctx.planlegger, ...(k.planlegger ? { konflikter: k.konflikter } : {}) })
   const dk = ctx.dekning(d)
   const synlig = new Set(ctx.folk.map((p) => p.id))
@@ -220,6 +224,18 @@ function Dagen({
               </span>
             </li>
           ))}
+          {avslag && meg ? (
+            <li>
+              <button
+                type="button"
+                className="mkort mkort--avslag"
+                aria-label={`${AVSLATT}, ${dato.langAar(d)}`}
+                onClick={(ev) => ctx.aapne(meg, d, ev.currentTarget)}
+              >
+                <Avslagsmerke />
+              </button>
+            </li>
+          ) : null}
           {fjernet.map((c) => {
             const def = statusdef(state, rulesForDate(state, d, today), c.erstatter[0]!.statusId)
             const hvem = navn.get(c.personId) ?? ''
@@ -266,8 +282,10 @@ function Manedskort({
   andre?: readonly Tilleggsstatus[] | undefined
 }) {
   const kladd = useKladdcelle()
+  const ferie = useFerietilstand()
   const kl = kladd(entry)
-  const forklaring = `${person.name}: ${[statustekst(def, entry, kl), ...andre.map((a) => statustekst(a.status, a.entry, kladd(a.entry)))].join('; ')}`
+  const godkjent = !kl.kladd && ferie.godkjent(entry)
+  const forklaring = `${person.name}: ${[statustekst(def, entry, kl, godkjent), ...andre.map((a) => statustekst(a.status, a.entry, kladd(a.entry)))].join('; ')}`
   // Ved pekeren bare det som ikke synes (#1051): navnet og statusen står på kortet, ikonene for de andre statusene.
   const ikoner = ikonene(andre, ctx)
   const hint = skjultForklaring([
@@ -300,6 +318,7 @@ function Manedskort({
       </span>
       {detaljtekst(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
       {entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+      {godkjent ? <Godkjenthake /> : null}
       {kl.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
       <Tilleggsikoner ikoner={ikoner} fremhev={!ctx.fremhevet()} />
     </button>
@@ -352,6 +371,10 @@ function Klynge({
 }) {
   const [anker, settAnker] = useState<HTMLElement | null>(null)
   const kladd = useKladdcelle()
+  const ferie = useFerietilstand()
+  // Ferie leder har godkjent (#1044): haken per navn, og på ikonet når den gjelder alle i klyngen.
+  const godkjent = (e: CalendarEntry) => !kladd(e).kladd && ferie.godkjent(e)
+  const alleGodkjent = rader.every((r) => godkjent(r.entry))
   const hvem = rader.map((r) => medAndre(navn.get(r.person.id) ?? r.person.name, r.andre)).join(', ')
   const forklaring = `${def.name}: ${hvem}`
   // Ikonet viser statusen og tallet hvor mange; ved pekeren bare hvem (#1051).
@@ -372,8 +395,8 @@ function Klynge({
         onDoubleClick={en && endres ? dobbeltklikk(ctx, en.entry) : undefined}
         aria-label={
           en
-            ? `${en.person.name}: ${[statustekst(def, en.entry, kladd(en.entry)), ...(en.andre ?? []).map((a) => statustekst(a.status, a.entry, kladd(a.entry)))].join('; ')}`
-            : `${forklaring}, ${dato.langAar(dag)}`
+            ? `${en.person.name}: ${[statustekst(def, en.entry, kladd(en.entry), godkjent(en.entry)), ...(en.andre ?? []).map((a) => statustekst(a.status, a.entry, kladd(a.entry)))].join('; ')}`
+            : `${forklaring}${alleGodkjent ? `, ${GODKJENT}` : ''}, ${dato.langAar(dag)}`
         }
         aria-haspopup={rader.length > 1 ? 'dialog' : undefined}
         aria-expanded={rader.length > 1 ? !!anker : undefined}
@@ -384,6 +407,7 @@ function Klynge({
         <span className="mklynge__antall" aria-hidden="true">
           {rader.length}
         </span>
+        {alleGodkjent ? <Godkjenthake /> : null}
       </button>
       {anker ? (
         <Boble anker={anker} etikett={`${def.name}, ${dato.lang(dag)}`} onLukk={() => settAnker(null)} klasse="mklynge__boble">
@@ -407,6 +431,12 @@ function Klynge({
                   <span className="personvelger__navn">{r.person.name}</span>
                   {detaljtekst(r.entry) ? <span className="dempet">{detaljtekst(r.entry)}</span> : null}
                   {r.entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+                  {godkjent(r.entry) ? (
+                    <>
+                      <Godkjenthake />
+                      <span className="kun-skjermleser">, {GODKJENT}</span>
+                    </>
+                  ) : null}
                   <Tilleggsikoner ikoner={ikonene(r.andre ?? [], ctx)} fremhev={!ctx.fremhevet()} />
                   {r.andre?.length ? <span className="kun-skjermleser">, også {r.andre.map((a) => a.status.name).join(', ')}</span> : null}
                 </button>

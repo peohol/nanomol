@@ -94,13 +94,25 @@ export function stoppKanalene(): void {
 
 /**
  * Hva en ringing gjelder: kladden, de gjentakende statusene, de felles
- * aktivitetene, ferieplanleggingen (bare for de ferieansvarlige, #1041),
- * grunnlaget eller en måned.
+ * aktivitetene, ferieplanleggingen (bare for de ferieansvarlige, #1041), de
+ * godkjente datoene og avslagene i kalenderen (`feriekalender`, for alle med
+ * ferieplanleggingen, #1044), grunnlaget eller en måned.
  */
-export type Ringing = { slag: 'kladd' } | { slag: 'serier' } | { slag: 'aktiviteter' } | { slag: 'ferie' } | { slag: 'grunnlag' } | { slag: 'maned'; maned: Maned }
+export type Ringing =
+  | { slag: 'kladd' }
+  | { slag: 'serier' }
+  | { slag: 'aktiviteter' }
+  | { slag: 'ferie' }
+  | { slag: 'feriekalender' }
+  | { slag: 'grunnlag' }
+  | { slag: 'maned'; maned: Maned }
+
+/** Slagene som gjelder noe annet enn grunnlaget og månedene. */
+const SLAG = ['kladd', 'serier', 'aktiviteter', 'ferie', 'feriekalender'] as const
 
 export function ringingen(rad: Record<string, unknown> | null | undefined): Ringing {
-  if (rad?.slag === 'kladd' || rad?.slag === 'serier' || rad?.slag === 'aktiviteter' || rad?.slag === 'ferie') return { slag: rad.slag }
+  const slag = SLAG.find((s) => s === rad?.slag)
+  if (slag) return { slag }
   return rad && typeof rad.maned === 'string' ? { slag: 'maned', maned: manedFor(rad.maned) } : { slag: 'grunnlag' }
 }
 

@@ -262,6 +262,26 @@ const INNGANGER: Record<string, Inngang> = {
     bareTestmiljo: true,
     endrer: ['ferieansvarlige'],
   },
+  // #1044: ferien i kalenderen. Godkjente datoer for alle med kalenderen; hvem som godkjente og avslaget bare for
+  // medarbeideren selv og de ferieansvarlige (prøvd i `ferie.db.test.ts`).
+  'personal_ferie_kalender(fagmiljo uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo],
+    bareTestmiljo: true,
+    svar: (f: { godkjente: unknown[]; avslag: unknown[] }) => Array.isArray(f.godkjente) && Array.isArray(f.avslag),
+  },
+  'personal_feriegodkjenning(fagmiljo uuid, medarbeider uuid, dato date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.annen, k.dag],
+    bareTestmiljo: true,
+    svar: (g: { godkjent: boolean }) => g.godkjent === false,
+  },
+  'personal_slett_ferieavslag(fagmiljo uuid, vedtak uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, '00000000-0000-4000-8000-000000000002'],
+    bareTestmiljo: true,
+    somMedarbeider: true,
+  },
   'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)': {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo, JSON.stringify(k.oppsett), k.oppsettversjon],

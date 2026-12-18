@@ -7,6 +7,7 @@
  * det ble hentet, og `FinnesIkke` er funksjonen som er slått av.
  */
 import type { Onskeart, Onskedel, Vurdering } from '@delt/personal/ferie'
+import { cellKey } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
 import { kall } from '../kalender/api'
 import { liste, objekt, tall, tekst } from '../kalender/data'
@@ -126,3 +127,57 @@ export const hentFerieansvarlige = (fagmiljo: string): Promise<string[]> =>
 
 export const settFerieansvarlig = (fagmiljo: string, medarbeider: string, ansvarlig: boolean): Promise<void> =>
   kall('personal_sett_ferieansvarlig', { fagmiljo, medarbeider, ansvarlig }, () => undefined)
+
+// --- Kalenderen (#1044) -------------------------------------------------------------------
+
+/** Et avslått ferieønske medarbeideren selv ser i kalenderen til hen sletter markeringen. */
+export interface Ferieavslag {
+  vedtak: string
+  datoer: IsoDate[]
+  art: Onskeart
+}
+
+/** Ferien i kalenderen: de godkjente datoene (`cellKey`) og den innloggedes egne avslag. */
+export interface Feriekalender {
+  godkjente: ReadonlySet<string>
+  avslag: Ferieavslag[]
+}
+
+export function lesFeriekalender(v: unknown): Feriekalender {
+  const o = objekt(v)
+  const godkjente = new Set(
+    liste(o.godkjente).flatMap((x) => {
+      const g = objekt(x)
+      const m = tekst(g.medarbeider)
+      const d = tekst(g.dato)
+      return m && d ? [cellKey(m, d)] : []
+    }),
+  )
+  const avslag = liste(o.avslag).flatMap((x): Ferieavslag[] => {
+    const a = objekt(x)
+    const vedtak = tekst(a.vedtak)
+    const datoer = liste(a.datoer).flatMap((d) => tekst(d) ?? [])
+    return vedtak && datoer.length ? [{ vedtak, datoer, art: a.art === 'ferie' ? 'ferie' : 'onske' }] : []
+  })
+  return { godkjente, avslag }
+}
+
+export const hentFeriekalender = (fagmiljo: string): Promise<Feriekalender> => kall('personal_ferie_kalender', { fagmiljo }, lesFeriekalender)
+
+/** Om ferien datoen er godkjent, og hvem som godkjente og når (bare for medarbeideren selv og de ferieansvarlige). */
+export interface Feriegodkjenning {
+  godkjent: boolean
+  av?: string
+  kl?: string
+}
+
+export const hentFeriegodkjenning = (fagmiljo: string, medarbeider: string, dato: IsoDate): Promise<Feriegodkjenning> =>
+  kall('personal_feriegodkjenning', { fagmiljo, medarbeider, dato }, (v) => {
+    const o = objekt(v)
+    const av = tekst(o.av)
+    const kl = tekst(o.kl)
+    return { godkjent: o.godkjent === true, ...(av ? { av } : {}), ...(kl ? { kl } : {}) }
+  })
+
+/** Sletter den egne markeringen av et avslag; vedtaket står i arkivet. */
+export const slettFerieavslag = (fagmiljo: string, vedtak: string): Promise<boolean> => kall('personal_slett_ferieavslag', { fagmiljo, vedtak }, (v) => v === true)

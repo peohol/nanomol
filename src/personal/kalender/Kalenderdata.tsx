@@ -230,7 +230,29 @@ export interface Kalenderdata {
    * en funksjon som avslutter.
    */
   paEgneOverganger: (lytter: (o: { operativ: Overgang; kladd: Overgang }) => void) => () => void
+  /**
+   * Setter inn en vakt som ser hver overgang i cellene (`commit`, Angre og Gjør om) før den sendes, og kan stoppe
+   * den (ferien leder har godkjent, #1044). Gir funksjonen som tar den bort igjen.
+   */
+  vaktOvergang: (vakt: Overgangsvakt) => () => void
 }
+
+/** En celle før og etter en overgang, slik en vakt (`vaktOvergang`) ser den før den sendes. */
+export interface Celleovergang {
+  personId: string
+  date: IsoDate
+  for: readonly CalendarEntry[]
+  etter: readonly CalendarEntry[]
+}
+
+/** Cellen med nøkkelen (`cellKey`) før og etter. */
+function overgang(k: string, for_: readonly CalendarEntry[], etter: readonly CalendarEntry[]): Celleovergang {
+  const [date, personId] = k.split('|') as [IsoDate, string]
+  return { personId, date, for: for_, etter }
+}
+
+/** Svarer om overgangen kan sendes: `true` med en gang når den ikke angår vakten, ellers når brukeren har svart. */
+export type Overgangsvakt = (celler: readonly Celleovergang[]) => boolean | Promise<boolean>
 
 /** Revisjonene celler hadde før en egen angre eller gjør om, og de fikk (`null`: tom celle eller ikke i kladden). */
 export interface Overgang {
@@ -722,6 +744,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const fraEndring = useRef(new WeakMap<CalendarEntry, Venter>())
   /** Lagene over som følger egne angre og gjør om (`paEgneOverganger`). */
   const lyttere = useRef(new Set<(o: { operativ: Overgang; kladd: Overgang }) => void>())
+  /** Vaktene som ser hver overgang før den sendes (`vaktOvergang`). */
+  const vakter = useRef(new Set<Overgangsvakt>())
   /**
    * Den samlede oppdateringen etter at grunnlaget er endret, for roller som ikke ser kvalifikasjonene. Dekningen
    * deres bygger både på grunnlaget (hvilke statuser som krever kvalifikasjon) og på serverens vurdering i hver
@@ -971,6 +995,11 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         }
         // Aktivitetene hentes for seg og påvirker ikke planen (#701), heller ikke ferievurderingene (#1041).
         if (r.slag === 'aktiviteter' || r.slag === 'ferie') return
+        // En godkjenning eller et avslag er endret, også uten endrede registreringer (#1044): ferien hentes på nytt.
+        if (r.slag === 'feriekalender') {
+          setEndringsklokke((n) => n + 1)
+          return
+        }
         // En gjentakende status er endret (bare med funksjonen), også uten endrede celler: listen over
         // gjentakelser hentes på nytt (`endringsklokke`), og kladden, så et foreldet forslag vises som det.
         if (r.slag === 'serier') {
@@ -1186,6 +1215,20 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     [kjorKo, settVenter],
   )
 
+  /**
+   * Sender overgangen (`send`) når alle vaktene sier ja; ellers ingenting (`false`). Uten vakter, eller når ingen av
+   * dem venter på brukeren, sendes den med en gang, så rekkefølgen i køen er den samme som uten vakter.
+   */
+  const etterVaktene = useCallback((celler: readonly Celleovergang[], send: () => Promise<boolean>): Promise<boolean> => {
+    const svar = [...vakter.current].map((v) => v(celler))
+    if (svar.every((x) => x === true)) return send()
+    return Promise.all(svar).then((ja) => (ja.every(Boolean) ? send() : false))
+  }, [])
+  const vaktOvergang = useCallback((v: Overgangsvakt) => {
+    vakter.current.add(v)
+    return () => void vakter.current.delete(v)
+  }, [])
+
   /** Kan rollen gjøre overgangen? Uten `editCalendar` gjelder reglene for egne statuser. */
   const sperre = useCallback((for_: PlannerState, etter: PlannerState): string | null => {
     const { role: r, meg: m, today: t } = ref.current
@@ -1214,9 +1257,11 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         const stand = u ? standI(u.bekreftet, celle) : standFor(celle, (e) => versjonAv.current.get(e))
         sett.set(k, w ? { etter: w } : egen ? { etter: egen } : { celle, stand })
       }
-      return legInn(label, mal, sett, valg?.knytt ? { type: 'ny', knytt: true } : { type: 'ny' }, varsel, kladd && { ut: kladd, inn: [] })
+      const send = () => legInn(label, mal, sett, valg?.knytt ? { type: 'ny', knytt: true } : { type: 'ny' }, varsel, kladd && { ut: kladd, inn: [] })
+      const fraCeller = cellerI(fraEntries)
+      return etterVaktene([...mal].map(([k, etter]) => overgang(k, fraCeller.get(k) ?? [], etter)), send)
     },
-    [sperre, legInn],
+    [sperre, legInn, etterVaktene],
   )
 
   const leggTilSteg = useCallback((label: string, angre: Motsteg) => {
@@ -1304,9 +1349,10 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       // Kladdcellene endringen tok ut, settes inn igjen ved angre og tas ut igjen ved gjør om.
       const kladd = item.kladd && (retning === 'angre' ? { ut: [], inn: item.kladd } : { ut: item.kladd, inn: [] })
       // Som andre vellykkede endringer får angre ingen melding: kalenderen viser den (personal-design.md §2).
-      void legInn(item.label, mal, sett, { type: retning, historie: item }, undefined, kladd)
+      const celler = item.celler.map((c) => overgang(cellKey(c.personId, c.date), c.etter, c.for))
+      void etterVaktene(celler, () => legInn(item.label, mal, sett, { type: retning, historie: item }, undefined, kladd))
     },
-    [notify, sperre, legInn, kjorMotsteg],
+    [notify, sperre, legInn, kjorMotsteg, etterVaktene],
   )
   const undo = useCallback(() => steg('angre'), [steg])
   const sisteEndring = historie.past[historie.past.length - 1]
@@ -1386,6 +1432,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     kladdsvar,
     bindKladd,
     paEgneOverganger,
+    vaktOvergang,
   }
   return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
 }

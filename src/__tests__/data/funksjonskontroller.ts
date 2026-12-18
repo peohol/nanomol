@@ -290,6 +290,10 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_ferie(fagmiljo uuid)': 'personal',
   'personal_vurder_ferie(fagmiljo uuid, medarbeider uuid, art text, fra date, til date, deler jsonb, revisjon integer)': 'personal',
   'personal_bekreft_ferie(fagmiljo uuid, bekreftelse uuid, vurderinger jsonb)': 'personal',
+  // #1044: ferien i kalenderen.
+  'personal_ferie_kalender(fagmiljo uuid)': 'personal',
+  'personal_feriegodkjenning(fagmiljo uuid, medarbeider uuid, dato date)': 'personal',
+  'personal_slett_ferieavslag(fagmiljo uuid, vedtak uuid)': 'personal',
   'personal_kalender(fagmiljo uuid, fra date, til date)': 'personal',
   'personal_historikk(fagmiljo uuid, fra date, til date)': 'personal',
   // #993: kalenderabonnementet, bare den innloggedes eget.

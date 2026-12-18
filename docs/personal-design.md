@@ -1044,6 +1044,19 @@ vurderingen.
   rødt med et kryss som må settes («Ja, fjern denne ferien fra kalenderen»).
   Etterpå en kvittering med antallene.
 
+- **I kalenderen** (#1044): haken er appens «yes»-ikon i grønt, liten,
+  etter statusnavnet i merket og pillen, og «godkjent av leder» står i
+  cellens forklaring; i måneden på kortet, og på klyngens ikon når alle i
+  den har godkjent ferie (ellers ved hvert navn i klyngeboblen). Avslaget
+  er et stiplet, rødt merke med advarselsikonet og «Ikke godkjent», bare
+  for medarbeideren selv: alene på en ellers tom dag, bare ikonet ved siden
+  av statusene og i tidslinjen, og i måneden som et eget kort under
+  statusene. I statusboblen står «Godkjent av leder» i grønt under
+  hodet (med hvem og når i dempet tekst når det gis), og avslaget som en
+  stiplet, rød boks med «Fjern markeringen», uansett hva dagen ellers har. Dialogen «Endre godkjent
+  ferie?» lister dagene (per medarbeider når det gjelder andre) og teksten
+  fra oppsettet i halvfet.
+
 ## 6. Kontroll
 
 Bruk de nye og reviderte A-ID-ene i akseptmatrisen og K-ID-ene i personal.md.

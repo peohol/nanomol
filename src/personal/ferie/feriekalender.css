@@ -1,0 +1,107 @@
+/* Ferien i kalenderen (#1044, docs/personal-design.md «Ferie»): haken på godkjent ferie, den private
+   markeringen av et avslått ønske og linjene i statusboblen. */
+
+.statusmerke__godkjent {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+  color: var(--referanse);
+}
+
+.statuspille .statusmerke__godkjent {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.ferieavslagsmerke {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  max-width: 100%;
+  min-height: 2rem;
+  padding: 0 var(--rom-3) 0 var(--rom-2);
+  color: var(--alvorlig);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  border: var(--kant) dashed var(--alvorlig-kant);
+  border-radius: var(--runding-pille);
+  background: var(--alvorlig-flate);
+}
+
+.ferieavslagsmerke--kompakt {
+  min-height: 1.25rem;
+  padding: 0 var(--rom-1);
+}
+
+.ferieavslagsmerke__ikon {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+}
+
+.ferieavslagsmerke__navn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusboble__ferie {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rom-2);
+  margin: 0;
+  font-size: var(--tekst-liten);
+}
+
+.statusboble__ferie p {
+  margin: 0 0 var(--rom-2);
+}
+
+.statusboble__ferie--godkjent {
+  align-items: center;
+  color: var(--referanse);
+  font-weight: var(--vekt-halvfet);
+}
+
+.statusboble__ferietid {
+  color: var(--blekk-dempet);
+  font-weight: normal;
+}
+
+.statusboble__ferie--avslag {
+  padding: var(--rom-2) var(--rom-3);
+  color: var(--blekk);
+  border: var(--kant) dashed var(--alvorlig-kant);
+  border-radius: var(--runding-felt);
+  background: var(--alvorlig-flate);
+}
+
+.statusboble__ferie--avslag > :first-child {
+  color: var(--alvorlig);
+}
+
+.ferieendring__liste {
+  margin: var(--rom-3) 0;
+  padding-left: var(--rom-5);
+}
+
+.ferieendring__merknad {
+  font-weight: var(--vekt-halvfet);
+}
+
+/* I måneden: avslaget som et eget kort under statusene, i full bredde. */
+.mkort.mkort--avslag {
+  padding: 0;
+  background: none;
+}
+
+.mkort--avslag .ferieavslagsmerke {
+  width: 100%;
+  min-height: 1.5rem;
+}
+
+.mklynge .statusmerke__godkjent,
+.mkort .statusmerke__godkjent {
+  width: 0.75rem;
+  height: 0.75rem;
+}

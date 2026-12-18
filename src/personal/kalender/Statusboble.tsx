@@ -38,6 +38,7 @@ import { LEGG_TIL, useDetaljer, useStatusredigering, type Fortrengning, type Ove
 import { useRett } from './rett'
 import { Statusopphavsknapp } from './Statusopphav'
 import { Historikkknapp } from '../historikk/Historikkflyt'
+import { Ferielinje } from '../ferie/Ferielinje'
 import { dato, kortnavn, statusdef, toneKlasse } from './visning'
 import './statusboble.css'
 
@@ -221,6 +222,8 @@ function Redigering({
   return (
     <div className="statusboble__redigering">
       {hode}
+      {/* Godkjent ferie, og den innloggedes eget avslag på dagen, uansett hva dagen ellers har (#1044). */}
+      {iPeriodemodus ? null : <Ferielinje personId={personId} dag={dag} entry={r.entry} />}
       {/* Dagens statuser og «+ Legg til status» når dagen har flere, eller en kan legges til (#1028). */}
       {!iPeriodemodus && (r.alle.length > 1 || r.kanLeggeTil) ? <Registreringer r={r} /> : null}
       {r.entry?.activity ? <Fraaktivitet entry={r.entry} kilde={kilde} overstyres={r.kanRedigere} /> : null}

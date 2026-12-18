@@ -31,6 +31,8 @@ import { byDisplayPriority } from '@delt/personal/kombinasjoner'
 import { cellIndex, cellKey, periodenesBrodager, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, RuleSet, StatusDefinition } from '@delt/personal/types'
 import { klikkvalg, type Cellehandlinger } from '../cellehandlinger'
+import { useFerietilstand } from '../../ferie/Feriekalender'
+import type { Ferieavslag } from '../../ferie/api'
 import { KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
@@ -57,7 +59,15 @@ export const radenTil = (el: EventTarget | null): string | null =>
 // --- Hva cellen inneholder ------------------------------------------------------------------
 
 /** En celle (medarbeider og dato), slik alle visningene viser den. `tekst` er det skjermlesere og forklaringen sier. */
-export type Celleinfo = { arbeidsdag: boolean; tekst: string } & (
+export type Celleinfo = {
+  arbeidsdag: boolean
+  tekst: string
+  /**
+   * Den innloggedes eget avslåtte ferieønske på dagen (#1044): en personlig beskjed, ikke en status, så den står ved
+   * siden av det dagen ellers har, til hen sletter den. Bare hen ser den.
+   */
+  avslag?: Ferieavslag
+} & (
   | {
       type: 'status'
       entry: CalendarEntry
@@ -68,6 +78,8 @@ export type Celleinfo = { arbeidsdag: boolean; tekst: string } & (
       kladd?: boolean
       /** Kladdvakten i cellen som statusen er i konflikt med. */
       konflikt?: StatusDefinition
+      /** Ferie leder har godkjent (#1044): en liten grønn hake. */
+      godkjent?: true
       /**
        * De andre statusene samme dag (#1028), etter den visuelle prioriteten: `entry` er hovedstatusen. Hver kan
        * trykkes, dras og forklares for seg; `tekst` sier alle.
@@ -86,9 +98,10 @@ export type Celleinfo = { arbeidsdag: boolean; tekst: string } & (
 export type Statuscelle = Extract<Celleinfo, { type: 'status' }>
 
 /** Forklaringen til en status: navnet, tid og merknad, og lås. */
-export const statustekst = (def: StatusDefinition, entry: CalendarEntry, kladd?: { kladd?: boolean; konflikt?: StatusDefinition }): string =>
+export const statustekst = (def: StatusDefinition, entry: CalendarEntry, kladd?: { kladd?: boolean; konflikt?: StatusDefinition }, godkjent?: boolean): string =>
   [
     def.name,
+    godkjent ? GODKJENT : null,
     kladd?.kladd ? 'kladd, ikke publisert' : null,
     kladd?.konflikt ? `i konflikt med ${kladd.konflikt.name} i kladden` : null,
     // En status fra en aktivitet har navnet som merknad (#891); uten den sier forklaringen bare hvor den kommer fra.
@@ -111,6 +124,12 @@ export const opplysning = (x: { def: StatusDefinition; entry: CalendarEntry; kon
     ...(x.konflikt ? { konflikt: `I konflikt med ${x.konflikt.name} i kladden` } : {}),
   }
 }
+
+/** Det som står om ferie leder har godkjent (#1044), i forklaringen og i statusboblen. */
+export const GODKJENT = 'godkjent av leder'
+
+/** Det som står om den innloggedes eget avslåtte ferieønske på en dag (#1044). */
+export const AVSLATT = 'Ferieønsket ble ikke godkjent'
 
 /** «Vakt 1 fjernes i kladden» */
 export const fjernesTekst = (def: StatusDefinition): string => `${def.name} fjernes i kladden`
@@ -152,6 +171,7 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
   const kanEndre = useKanEndre(planlegger)
   const k = useKladd()
   const kladdcelle = useKladdcelle()
+  const ferie = useFerietilstand()
   return useMemo(() => {
     const idx = cellIndex(state.entries)
     const regler = new Map<IsoDate, RuleSet>()
@@ -170,24 +190,45 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
         const def = statusdef(state, rules, entry.statusId)
         if (!def) return []
         const kl = kladdcelle(entry)
-        return [{ type: 'status', arbeidsdag, entry, def, detalj: detaljtekst(entry), tekst: statustekst(def, entry, kl), endres: kanEndre(entry), ...kl }]
+        const godkjent = !kl.kladd && ferie.godkjent(entry)
+        return [
+          {
+            type: 'status',
+            arbeidsdag,
+            entry,
+            def,
+            detalj: detaljtekst(entry),
+            tekst: statustekst(def, entry, kl, godkjent),
+            endres: kanEndre(entry),
+            ...kl,
+            ...(godkjent ? { godkjent: true as const } : {}),
+          },
+        ]
       })
-      // En registrering vises alltid, også utenfor medarbeiderens perioder: ingenting forsvinner lydløst.
-      const [hoved, ...andre] = statuser
-      if (hoved) return andre.length ? { ...hoved, andre, tekst: [hoved, ...andre].map((x) => x.tekst).join('; ') } : hoved
-      const fjernes = k.celle(person.id, dag)?.erstatter[0]
-      const gammel = fjernes && statusdef(state, rules, fjernes.statusId)
-      if (gammel) return { type: 'fjernes', arbeidsdag, def: gammel, tekst: fjernesTekst(gammel) }
-      if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenforTekst(dag, forsteDag(person.id)) }
-      if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg', ...(brodag(dag) ? { bro: true } : {}) }
-      return {
-        type: 'tilstede',
-        arbeidsdag,
-        tekst: 'Til stede',
-        flyttTom: planlegger && presenceDraggable(state, { personId: person.id, date: dag }, today) ? `${person.id}|${dag}` : undefined,
-      }
+      return medAvslag(ferie.avslagPaa(person.id, dag), () => {
+        // En registrering vises alltid, også utenfor medarbeiderens perioder: ingenting forsvinner lydløst.
+        const [hoved, ...andre] = statuser
+        if (hoved) return andre.length ? { ...hoved, andre, tekst: [hoved, ...andre].map((x) => x.tekst).join('; ') } : hoved
+        const fjernes = k.celle(person.id, dag)?.erstatter[0]
+        const gammel = fjernes && statusdef(state, rules, fjernes.statusId)
+        if (gammel) return { type: 'fjernes', arbeidsdag, def: gammel, tekst: fjernesTekst(gammel) }
+        if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenforTekst(dag, forsteDag(person.id)) }
+        if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg', ...(brodag(dag) ? { bro: true } : {}) }
+        return {
+          type: 'tilstede',
+          arbeidsdag,
+          tekst: 'Til stede',
+          flyttTom: planlegger && presenceDraggable(state, { personId: person.id, date: dag }, today) ? `${person.id}|${dag}` : undefined,
+        }
+      })
     }
-  }, [state, today, kanEndre, aktivPaa, forsteDag, planlegger, k, kladdcelle])
+  }, [state, today, kanEndre, aktivPaa, forsteDag, planlegger, k, kladdcelle, ferie])
+}
+
+/** Cellen med den innloggedes eget avslag (#1044) lagt til, også i navnet. */
+function medAvslag(avslag: Ferieavslag | undefined, celle: () => Celleinfo): Celleinfo {
+  const c = celle()
+  return avslag ? { ...c, avslag, tekst: `${c.tekst}. ${AVSLATT}` } : c
 }
 
 /**
@@ -307,6 +348,7 @@ export function Pilledel({ info, plass, ctx }: { info: Statuscelle; plass: Pille
           <span className="statuspille__innhold">
             <StatusIkon def={def} />
             <span className="statuspille__navn">{plass.tittel}</span>
+            {info.godkjent ? <Godkjenthake /> : null}
             <span className="statuspille__pil" />
             {plass.slutt ? <span className="statuspille__slutt">{plass.slutt}</span> : null}
           </span>
@@ -406,6 +448,7 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
       )}
       {!kompakt && entry.locked ? <KIkon navn="lock" className="statusmerke__merknad statusmerke__las" /> : null}
       {kompakt && (detalj || entry.locked) ? <span className="statusmerke__prikk" /> : null}
+      {info.godkjent ? <Godkjenthake /> : null}
       {info.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
     </span>
   )
@@ -429,6 +472,20 @@ export function Statusmerkene({ info, ctx }: { info: Statuscelle; ctx: Cellehand
     </span>
   )
 }
+
+/** Den lille grønne haken på ferie leder har godkjent (#1044). Forklaringen står i cellens navn. */
+export const Godkjenthake = () => <KIkon navn="yes" className="statusmerke__godkjent" />
+
+/**
+ * Den innloggedes eget avslåtte ferieønske på dagen (#1044): stiplet og rødt, med utropstegn; bare hen ser det. På en
+ * dag uten annet står det med tekst; ved siden av statuser og i trange celler (`kompakt`) bare som utropstegnet.
+ */
+export const Avslagsmerke = ({ kompakt }: { kompakt?: boolean | undefined }) => (
+  <span className={`ferieavslagsmerke${kompakt ? ' ferieavslagsmerke--kompakt' : ''}`} aria-hidden="true">
+    <KIkon navn="advarsel" className="ferieavslagsmerke__ikon" />
+    {kompakt ? null : <span className="ferieavslagsmerke__navn">Ikke godkjent</span>}
+  </span>
+)
 
 /** Så mange av de andre statusene vises som ikon i uka og måneden før resten samles i «+N» (#1028). */
 export const MAKS_TILLEGGSIKONER = 2
@@ -516,7 +573,21 @@ export function Fjernes({ def, kompakt }: { def: StatusDefinition; kompakt?: boo
  * skjermlesere, så innholdet er bare det som synes. `tekst`: dagsvisningen,
  * der også Til stede, helg og helligdag står som tekst.
  */
-export function Celleinnhold({ info, kompakt, ctx, tekst, pille }: { info: Celleinfo; kompakt?: boolean; ctx: Cellehandlinger; tekst?: boolean; pille?: Pilleplass }) {
+export function Celleinnhold(p: { info: Celleinfo; kompakt?: boolean; ctx: Cellehandlinger; tekst?: boolean; pille?: Pilleplass }) {
+  const { info, kompakt } = p
+  if (!info.avslag) return <Cellegrunn {...p} />
+  // Avslaget er en beskjed, ikke en status: alene på en ellers tom dag, ellers som utropstegnet ved siden av (#1044).
+  if (info.type === 'tilstede') return <Avslagsmerke kompakt={kompakt} />
+  return (
+    <>
+      <Cellegrunn {...p} />
+      <Avslagsmerke kompakt />
+    </>
+  )
+}
+
+/** Det cellen viser uten den innloggedes eget avslag. */
+function Cellegrunn({ info, kompakt, ctx, tekst, pille }: { info: Celleinfo; kompakt?: boolean; ctx: Cellehandlinger; tekst?: boolean; pille?: Pilleplass }) {
   if (info.type === 'status') {
     if (tekst) return <Statusmerke info={info} ctx={ctx} />
     if (!pille && !kompakt) return <Statusmerkene info={info} ctx={ctx} />

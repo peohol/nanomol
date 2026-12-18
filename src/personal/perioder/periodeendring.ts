@@ -26,6 +26,7 @@ import { useKladd } from '../kalender/Kladdlag'
 import { erstatning } from '../kalender/kladdmodell'
 import { hentStatusserier, Seriekonflikter } from '../gjentakelse/statusserieapi'
 import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
+import { useFerietilstand } from '../ferie/Feriekalender'
 import { angrestegFor, endreAlle, gjenopprettingsdeler, gjenopprettPerioder, periodekall, samletVises, tidsrom, vises, type Periodekall, type Revisjonskilde } from './periodelagring'
 
 /**
@@ -65,6 +66,7 @@ export interface Gjenoppretting {
 }
 
 const VENT = 'Vent til den forrige endringen er lagret.'
+const INGENTING_ENDRET = 'Ingenting er endret.'
 
 /** Tidsrommet alle endringene rører. */
 function samletTidsrom(endringer: readonly Periodeendring[], today: IsoDate): { fra: IsoDate; til: IsoDate } {
@@ -97,8 +99,9 @@ export function usePeriodeendring(): Periodeendringer {
   useEffect(() => settSerier(null), [fagmiljo])
 
   // Det siste, også mellom tegningene.
-  const ref = useRef({ k, lag, serier, onsket })
-  ref.current = { k, lag, serier, onsket }
+  const ferie = useFerietilstand()
+  const ref = useRef({ k, lag, serier, onsket, ferie })
+  ref.current = { k, lag, serier, onsket, ferie }
 
   // Kan kalles under tegningen (en forhåndsvisning): tilstanden settes etter den.
   const trengSerier = useCallback(() => {
@@ -132,11 +135,13 @@ export function usePeriodeendring(): Periodeendringer {
 
   const lagre = useCallback(
     async (plan: Periodeplan, gjenoppretting?: Gjenoppretting): Promise<Periodelagring> => {
-      const { k, lag } = ref.current
+      const { k, lag, ferie } = ref.current
       if (!plan.sperret.length && planenErUendret(plan)) return { utfall: 'uendret' }
       if (!kanLagres(plan)) return { utfall: 'avvist', melding: plan.sperret[0]?.grunn ?? 'Velg hva som skal skje først.' }
       if (k.lagrer() || lag.arbeider) return { utfall: 'avvist', melding: VENT }
       const endringer = plan.endringer
+      // En endring som tar ferie leder har godkjent, spør først (#1044).
+      if (!(await ferie.bekreftEndring(ferie.tapte(endringer.flatMap((e) => e.celler))))) return { utfall: 'avvist', melding: INGENTING_ENDRET }
       const { fra, til } = samletTidsrom(endringer, k.today)
       let kall: Periodekall[]
       const kilde: Revisjonskilde = {

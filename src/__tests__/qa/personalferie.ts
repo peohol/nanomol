@@ -12,6 +12,13 @@
  * - FE3 bekreftelsen: dialogen lister delene; «Bekreft og varsle» gjør det
  *   godkjente ønsket til Ferie og fjerner det avviste.
  * - FE4 mobil, mørkt: lista med vurderingene.
+ * - FE5 kalenderen (#1044): haken på den godkjente ferien i uka og måneden,
+ *   og «Godkjent av leder» med hvem og når for medarbeideren selv.
+ * - FE6 den avviste medarbeideren ser sitt eget avslag, også etter at dagen
+ *   har fått en annen status, og fjerner markeringen; en kollega ser det
+ *   ikke.
+ * - FE7 sletting av en godkjent feriedag spør «Endre godkjent ferie?»;
+ *   «Avbryt» endrer ingenting, bekreftet blir dagen slettet og saken laget.
  *
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalferie.ts
  */
@@ -29,7 +36,8 @@ kjorMigrasjon(s, 'personal_ferie_utproving')
 
 const k = kalenderhjelp(s, sandkasse, () => miljo.url)
 const { id } = k
-const { dag, NAVN, rydd, registrer } = periodehjelp(s, sandkasse, k, adminId)
+const { dag, NAVN, rydd, registrer, tilVisning, apneBoble } = periodehjelp(s, sandkasse, k, adminId)
+const { celle, boble, lukkBoble } = k
 const ANSVARLIG = NAVN.alma
 
 /** Vurderingene, vedtakene og utpekingene i Sandkasse tas bort, så kontrollen starter og slutter likt. */
@@ -126,6 +134,72 @@ try {
     krev(statuser(NAVN.jonas, dag(3), dag(4)) === '', `Jonas: ${statuser(NAVN.jonas, dag(3), dag(4))}`)
     krev(lokalSql(s, `select count(*) from personal.ferievedtak where fagmiljo_id = '${sandkasse}'`) === '2', 'vedtakene')
     await bilde(admin, 'fe3-kvittering')
+  })
+
+  await qa.punkt('FE5 kalenderen: haken på godkjent ferie, og «Godkjent av leder» med hvem og når for medarbeideren', async () => {
+    await tilVisning(admin, 'u', dag(0))
+    await innen(10_000, 'haken', async () => (await celle(admin, NAVN.ida, dag(0)).locator('.statusmerke__godkjent').count()) > 0)
+    await bilde(admin, 'fe5-uka')
+    await tilVisning(admin, 'm', dag(0))
+    await innen(10_000, 'haken i måneden', async () => (await admin.locator('.maned__dag .statusmerke__godkjent').count()) > 0)
+    await bilde(admin, 'fe5-maneden')
+    visSom(NAVN.ida)
+    await tilVisning(admin, 'u', dag(0))
+    await apneBoble(admin, NAVN.ida, dag(1), 'Bare denne dagen')
+    const linje = boble(admin).locator('.statusboble__ferie--godkjent')
+    await innen(10_000, '«Godkjent av leder» med hvem', async () => (await linje.innerText()).includes(ANSVARLIG))
+    await bilde(admin, 'fe5-boblen')
+    await lukkBoble(admin)
+    return (await linje.count()) ? '' : undefined
+  })
+
+  await qa.punkt('FE6 avslaget: bare medarbeideren ser markeringen, og fjerner den', async () => {
+    visSom(NAVN.ida)
+    await tilVisning(admin, 'u', dag(3))
+    krev((await admin.locator('.ferieavslagsmerke').count()) === 0, 'en kollega ser avslaget')
+    visSom(NAVN.jonas)
+    await tilVisning(admin, 'u', dag(3))
+    await innen(10_000, 'markeringen', async () => (await celle(admin, NAVN.jonas, dag(3)).locator('.ferieavslagsmerke').count()) > 0)
+    await bilde(admin, 'fe6-avslag')
+    // Dagen får en annen status: markeringen er en beskjed, ikke en status, og står ved siden av.
+    registrer(NAVN.jonas, dag(3), 'hjemmekontor')
+    await tilVisning(admin, 'u', dag(3))
+    await innen(10_000, 'markeringen ved statusen', async () => (await celle(admin, NAVN.jonas, dag(3)).locator('.ferieavslagsmerke').count()) > 0)
+    await tilVisning(admin, 'm', dag(3))
+    await innen(10_000, 'markeringen i måneden', async () => (await admin.locator('.mkort--avslag').count()) > 0)
+    await bilde(admin, 'fe6-maneden')
+    await tilVisning(admin, 'u', dag(3))
+    await apneBoble(admin, NAVN.jonas, dag(3), 'Bare denne dagen')
+    await bilde(admin, 'fe6-boblen')
+    await boble(admin).getByRole('button', { name: 'Fjern markeringen' }).click()
+    await innen(10_000, 'slettet', async () => lokalSql(s, `select count(*) from personal.ferieavslag where medarbeider_id = '${id(NAVN.jonas)}' and slettet_kl is not null`) === '1')
+    await lukkBoble(admin)
+    krev((await admin.locator('.ferieavslagsmerke').count()) === 0, 'markeringen står')
+  })
+
+  await qa.punkt('FE7 sletting av godkjent ferie spør først; «Avbryt» endrer ingenting', async () => {
+    visSom(NAVN.ida)
+    await tilVisning(admin, 'u', dag(0))
+    const slett = async () => {
+      await apneBoble(admin, NAVN.ida, dag(2), 'Bare denne dagen')
+      await boble(admin).getByRole('button', { name: 'Slett' }).click()
+    }
+    const sporsmal = admin.getByRole('dialog', { name: 'Endre godkjent ferie?' })
+    await slett()
+    await innen(10_000, 'spørsmålet', () => sporsmal.isVisible())
+    const tekst = (await sporsmal.innerText()).replace(/\s+/g, ' ')
+    krev(/Ferien din er godkjent av leder/.test(tekst) && /GAT/.test(tekst), `teksten: ${tekst}`)
+    await bilde(admin, 'fe7-sporsmal')
+    await sporsmal.getByRole('button', { name: 'Avbryt' }).click()
+    krev(statuser(NAVN.ida, dag(0), dag(2)) === 'ferie,ferie,ferie', `etter Avbryt: ${statuser(NAVN.ida, dag(0), dag(2))}`)
+    await lukkBoble(admin).catch(() => {})
+    await slett()
+    await innen(10_000, 'spørsmålet', () => sporsmal.isVisible())
+    await sporsmal.getByRole('button', { name: 'Jeg forstår – endre ferien' }).click()
+    await innen(10_000, 'dagen slettet', async () => statuser(NAVN.ida, dag(0), dag(2)) === 'ferie,ferie')
+    await innen(10_000, 'saken', async () => lokalSql(s, `select count(*) from personal.feriesaker where medarbeider_id = '${id(NAVN.ida)}'`) === '1')
+    visSom(ANSVARLIG)
+    return tekst
   })
 
   await qa.punkt('FE4 mobil, mørkt: lista med vurderingene', async () => {
