@@ -823,6 +823,10 @@ premisset i §7.2 for dem.
   Forskning gir ingen. **Referent fordeles automatisk** bare til den som er
   uten status (§6.4), men kan settes manuelt sammen med Møte og Undervisning.
 - **Vaktfritak** gjelder dagen når én av statusene gir det, og telles én gang.
+- **Visningen:** hovedstatusen står som før, de andre etter den: ikoner og
+  «+N» i uka og måneden, «+N» i tidslinjen, hver for seg i dagsvisningen og
+  på forsiden; Min plan og Ukens aktiviteter viser hver registrering
+  ([personal-design.md](personal-design.md) §4, «Felles»).
 - **Databasen** kontrollerer kombinasjonene for hver registrering ved
   slutten av transaksjonen, uansett vei inn
   ([personal-database.md](personal-database.md), «Invariantene i

@@ -335,6 +335,14 @@ describe('statusboblen: sett, bytt og fjern (A-BOB-03/04)', () => {
     await userEvent.click(valg('Ferie'))
     expect(status('f2')?.statusId).toBe(S.vacation)
   })
+
+  it('personvelgeren viser hovedstatusen og hvor mange andre dagen har (#1028)', () => {
+    // Møtet er lest inn før vakten; vakten er hovedstatusen og skal synes.
+    const s = medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.meeting }, { personId: 'f1', date: TUE, statusId: S.duty1 })
+    visBoble(s, { personId: '' })
+    const rad = screen.getAllByRole('button').find((b) => b.classList.contains('personvelger__rad') && b.textContent?.includes(s.people.find((p) => p.id === 'f1')!.name))!
+    expect(rad.querySelector('.personvelger__status')?.textContent).toBe('Vakt 1 +1')
+  })
 })
 
 describe('overtakelse av vakt (A-OVT-01–03)', () => {

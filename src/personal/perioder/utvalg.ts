@@ -28,7 +28,7 @@ export interface Utvalgsgrunnlag {
   state: PlannerState
   today: IsoDate
   /** Forløpet for en medarbeider og dag (`useForlop`). */
-  forlop: (personId: string, dato: IsoDate) => Omit<Forlop, 'medarbeider'> | undefined
+  forlop: (personId: string, dato: IsoDate, statusId?: string, serie?: string | null) => Omit<Forlop, 'medarbeider'> | undefined
   /** Statusseriene (for serieperiodene og blokkene). */
   serier: readonly Statusserie[]
   /** Er tidsrommet hentet? */
@@ -63,7 +63,7 @@ export interface Utvalgsdel {
 
 /** Perioden en registrering er en del av, slik statusboblen ser den: serieperioden (blokken) eller forløpet. */
 function periodeFor(g: Utvalgsgrunnlag, idx: ReadonlyMap<string, CalendarEntry>, personId: string, dato: IsoDate, e: CalendarEntry): Utvalgsdel['periode'] | undefined {
-  const f = g.forlop(personId, dato)
+  const f = g.forlop(personId, dato, e.statusId, e.series ?? null)
   if (!f || !flereDager(f) || f.status !== e.statusId || e.activity) return undefined
   const s = e.series ? g.serier.find((x) => x.id === e.series) : undefined
   const p = s ? somPeriode(s, periodeRegler(g.state), dato) : null

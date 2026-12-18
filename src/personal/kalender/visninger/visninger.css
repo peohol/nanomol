@@ -497,6 +497,104 @@ td.utenfor,
   opacity: 0.3;
 }
 
+/* De andre statusene samme dag (#1028): små ikoner i sin egen tone etter hovedstatusen, og «+N» for resten. */
+/* Merket gir plass til de andre statusene ved siden av seg i cellen: navnet kortes ned, ikonene står. Er cellen
+   for smal til at noe av navnet kan leses, står bare ikonet (navnet står i cellens navn og i boblen). */
+.celle > .statusmerke {
+  min-width: 0;
+}
+
+.celle:has(> .statusmerke__tillegg) {
+  container: statuscelle / inline-size;
+}
+
+@container statuscelle (max-width: 8.5rem) {
+  .celle > .statusmerke .statusmerke__navn {
+    display: none;
+  }
+
+  .celle > .statusmerke {
+    padding-inline-end: var(--rom-2);
+  }
+}
+
+.statusmerke__tillegg {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: var(--rom-1);
+}
+
+.statusmerke__tilleggsikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--runding-merke);
+  background: var(--status-flate);
+  color: var(--status-blekk);
+}
+
+.statusmerke__tilleggsikon .ikon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.statusmerke__flere {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-meta);
+  font-weight: var(--vekt-halvfet);
+  white-space: nowrap;
+}
+
+/* Over en pille (som spenner over flere dager) og i tidslinjen står de andre statusene i cellens høyre kant, over
+   pillen, så de hører til dagen de gjelder. «+N» får flaten under seg, så det kan leses på statusfargen. */
+.celle--pille .statusmerke__tillegg,
+.celle--tidslinje .statusmerke__tillegg {
+  position: absolute;
+  z-index: 2;
+  right: var(--rom-1);
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+.celle--tidslinje .statusmerke__tillegg {
+  top: auto;
+  right: 1px;
+  bottom: 1px;
+  transform: none;
+}
+
+.celle--pille .statusmerke__flere,
+.celle--tidslinje .statusmerke__flere {
+  padding: 0 3px;
+  border-radius: var(--runding-merke);
+  background: var(--flate);
+  line-height: 1.2;
+}
+
+/* Fremhev med et treff blant statusene i «+N»: «+N» står i den statusens tone, så treffet synes også når det ikke
+   har plass som ikon (tidslinjen, eller flere enn to andre statuser). */
+.statusmerke__flere.statusmerke__flere--treff {
+  padding: 0 3px;
+  border-radius: var(--runding-merke);
+  background: var(--status-flate);
+  color: var(--status-blekk);
+  line-height: 1.2;
+}
+
+/* I dagsvisningen står hver av de andre statusene for seg, med detaljene ved siden av. */
+.dag__tillegg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+  min-width: 0;
+}
+
 /* Kompakt: bare ikonet, i et avrundet kort inni cellen (tidslinjen). */
 .statusmerke--kompakt {
   position: relative;
