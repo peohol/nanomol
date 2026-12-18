@@ -327,7 +327,7 @@ describe('Dagen i dag på forsiden', () => {
     expect(screen.queryByRole('button', { name: 'I dag' })).toBeNull()
   })
 
-  it('viser en merknad bare i forklaringen, og medarbeiderkortene er ingen knapper eller lenker', async () => {
+  it('viser merknaden som tittel på statusen, uten forklaring, og medarbeiderkortene er ingen knapper eller lenker (#1051)', async () => {
     await settPublisertTil(p, dag[0]!)
     await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [
       p.S,
@@ -335,13 +335,13 @@ describe('Dagen i dag på forsiden', () => {
     ])
     await dagen('vanligB')
     await tilDag(dag[0]!)
-    const merknad = document.querySelector<HTMLElement>('.dagen__merknad')
-    expect(merknad?.dataset.hint).toContain('Syntetisk merknad')
-    expect(merknad?.tabIndex).toBe(0)
+    const maja = [...document.querySelectorAll<HTMLElement>('.dagen__personer li')].find((li) => li.textContent?.includes('Maja Holte'))!
+    expect([...maja.querySelectorAll('.dagen__annen')].map((x) => x.textContent)).toEqual(['Syntetisk merknad'])
+    expect(document.querySelectorAll('.dagen [data-hint], .dagen [tabindex]')).toHaveLength(0)
     expect(document.querySelectorAll('.dagen__innhold a, .dagen__innhold button')).toHaveLength(0)
   })
 
-  it('viser de andre statusene samme dag etter hovedstatusen, med merknadene i forklaringen (#1028)', async () => {
+  it('viser de andre statusene samme dag etter hovedstatusen, med merknaden som tittel (#1028, #1051)', async () => {
     // Kombinasjonene slås på i Sandkasse bare i denne prøven; versjonen tas bort etterpå (oppsett er ellers uforanderlig).
     await nyOppsettversjon(p, (r) => withCombinations(r as unknown as RuleSet) as unknown as Record<string, unknown>)
     try {
@@ -356,8 +356,8 @@ describe('Dagen i dag på forsiden', () => {
       const maja = [...document.querySelectorAll<HTMLElement>('.dagen__personer li')].filter((li) => li.textContent?.includes('Maja Holte'))
       expect(maja).toHaveLength(1)
       expect(maja[0]!.querySelector('.dagen__status')?.textContent).toMatch(/^Hjemmekontor/)
-      expect([...maja[0]!.querySelectorAll('.dagen__annen')].map((x) => x.textContent)).toEqual(['Forskning'])
-      expect(maja[0]!.querySelector<HTMLElement>('.dagen__merknad')?.dataset.hint).toBe('Forskning: Syntetisk prosjekt')
+      expect([...maja[0]!.querySelectorAll('.dagen__annen')].map((x) => x.textContent)).toEqual(['Hjemmekontor', 'Syntetisk prosjekt'])
+      expect(maja[0]!.querySelector('[data-hint]')).toBeNull()
     } finally {
       await p.somServer(async (tx) => {
         await tx.query('delete from personal.oppforinger where fagmiljo_id = $1', [p.S])
@@ -694,7 +694,7 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     expect(document.querySelectorAll('.agenda__post, .ukeagenda__neste')).toHaveLength(0)
   })
 
-  it('tar bort panelet når kalenderen avvises med 42501 i vaktkallet, og forklaringsboblen lukkes når det den forklarer forsvinner', async () => {
+  it('tar bort panelet når kalenderen avvises med 42501 i vaktkallet, og lar det viste stå når en henting feiler', async () => {
     await settPublisertTil(p, dag[0]!)
     await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [
       p.S,
@@ -702,17 +702,16 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     ])
     await dagen('vanligB')
     await tilDag(dag[0]!)
-    act(() => document.querySelector<HTMLElement>('.dagen__merknad')!.focus())
-    const boble = () => document.querySelector<HTMLElement>('.khint')
-    expect(boble()?.hidden).toBe(false)
-    // En henting som feiler, lar det viste stå (#898), og boblen med det.
+    const merknad = () => [...document.querySelectorAll('.dagen__annen')].some((x) => x.textContent === 'Syntetisk merknad')
+    expect(merknad()).toBe(true)
+    // En henting som feiler, lar det viste stå (#898).
     t.feilEnGang.add('personal_kalender')
     synlig()
     await waitFor(() => expect(screen.getByText(UTDATERT)).toBeTruthy())
-    expect(boble()?.hidden).toBe(false)
+    expect(merknad()).toBe(true)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Prøv igjen' }))
     await waitFor(() => expect(screen.queryByText(UTDATERT)).toBeNull())
-    expect(document.querySelector('.dagen__merknad')).not.toBeNull()
+    expect(merknad()).toBe(true)
 
     // Medlemskapet opphører mellom grunnlaget og vaktene.
     t.avslag = '42501'
@@ -723,7 +722,6 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     synlig()
     await waitFor(() => expect(document.querySelector('.dagen')).toBeNull())
     expect(document.body.textContent).toBe('')
-    expect(boble()).toBeNull()
   })
 })
 

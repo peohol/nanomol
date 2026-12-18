@@ -1,0 +1,22 @@
+{
+  "id": "20261218-104144-51ec8d",
+  "semver": "patch",
+  "opprettet": "2026-12-18T10:41:44Z",
+  "sammendrag": "Kalenderen: merknaden som tittel på statusene, og klokkeslettet i merket",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "personal",
+    "forside"
+  ],
+  "punkter": [
+    "En status med merknad står med merknaden som tittel i stedet for statusnavnet, for eksempel «Evalueringskollegium» med møteikonet. Ikonet viser fortsatt hva slags status det er, og klokkeslettet står inni merket med et klokkeikon. Merknads- og aktivitetsikonet ved statusen er tatt bort.",
+    "I uka står flere statuser ved siden av hverandre, i opptil to rader. Er det trangt, faller først klokkeslettet bort, så klokkeikonet og til slutt tittelen, så bare ikonet står.",
+    "Forklaringen ved pekeren viser bare det som ikke synes fra før, som en merknad eller et klokkeslett som ikke fikk plass. Navn, dato og hva slags status det er, gjentas ikke, og har den ikke noe nytt, vises den ikke.",
+    "I måneden står navnene helt også i fullsidevisningen; kortene går over på neste linje i stedet for å kortes ned.",
+    "I tidslinjen er «+1» lettere å lese uten å dekke ikonet, og det legger seg ikke lenger over navnene når tabellen rulles.",
+    "Dagen i dag på forsiden viser merknaden som tittel og klokkeslettet ved hver status, uten forklaringsbobler."
+  ]
+}

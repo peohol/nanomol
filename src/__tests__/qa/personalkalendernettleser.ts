@@ -165,7 +165,7 @@ const uleselig = (side: Side): Promise<string[]> =>
     for (const rad of document.querySelectorAll<HTMLElement>('.dag__rad')) {
       const r = rad.getBoundingClientRect()
       const hvem = rad.querySelector('.dag__navn')?.firstChild?.textContent ?? '?'
-      for (const el of rad.querySelectorAll('.dag__navn, .statusmerke__navn, .dag__detalj'))
+      for (const el of rad.querySelectorAll('.dag__navn, .statusmerke__navn, .statusmerke__tid'))
         if (kuttet(el)) feil.push(`${hvem}: «${el.textContent}» er avkortet`)
       for (const el of rad.querySelectorAll('.dag__navn, .dag__status > *')) {
         const e = el.getBoundingClientRect()
