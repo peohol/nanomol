@@ -27,7 +27,7 @@ import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
 import { dagsplan, dato, detaljtekst, harMerknadsikon, helligdag, kortnavn, manedsrutenett, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag, type Personrad, type Tilleggsstatus } from '../visning'
 import { AktiviteterIManed, NyAktivitet } from '../../aktiviteter/Kalenderaktiviteter'
-import { datoEtikett, dobbeltklikk, fjernesTekst, piltaster, statustekst, Tilleggsikoner, useKanEndre, useKladdcelle } from './celler'
+import { datoEtikett, dobbeltklikk, fjernesTekst, piltaster, statustekst, Tilleggsikoner, tilleggsikoner, useKanEndre, useKladdcelle } from './celler'
 
 export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger }) {
   const { kolonner, uker } = manedsrutenett(dag, ctx.vises)
@@ -268,10 +268,12 @@ function Manedskort({
   const kladd = useKladdcelle()
   const kl = kladd(entry)
   const forklaring = `${person.name}: ${[statustekst(def, entry, kl), ...andre.map((a) => statustekst(a.status, a.entry, kladd(a.entry)))].join('; ')}`
+  // Kortet dempes bare når ingen av statusene er fremhevet (som klyngene, #1028); ikonene dempes hver for seg.
+  const fremhevet = ctx.fremhevet(entry) || andre.some((a) => ctx.fremhevet(a.entry))
   return (
     <button
       type="button"
-      className={['mkort', toneKlasse(def), ctx.fremhevet(entry) ? '' : 'statusmerke--dempet'].filter(Boolean).join(' ')}
+      className={['mkort', toneKlasse(def), fremhevet ? '' : 'statusmerke--dempet'].filter(Boolean).join(' ')}
       data-flytt={endres ? entry.id : undefined}
       data-kladd={kl.kladd ? '' : undefined}
       data-konflikt={kl.konflikt ? '' : undefined}
@@ -291,13 +293,13 @@ function Manedskort({
       {entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
       {entry.activity ? <KIkon navn="aktiviteter" className="statusmerke__merknad" /> : null}
       {kl.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
-      <Tilleggsikoner ikoner={tilleggsikoner(andre, ctx)} />
+      <Tilleggsikoner ikoner={ikonene(andre, ctx)} fremhev={!ctx.fremhevet()} />
     </button>
   )
 }
 
 /** Ikonene til de andre statusene samme dag (#1028), dempet hver for seg etter Fremhev. */
-const tilleggsikoner = (andre: readonly Tilleggsstatus[], ctx: Cellehandlinger) => andre.map((a) => ({ id: a.entry.id, def: a.status, dempet: !ctx.fremhevet(a.entry) }))
+const ikonene = (andre: readonly Tilleggsstatus[], ctx: Cellehandlinger) => tilleggsikoner(andre.map((a) => ({ entry: a.entry, def: a.status })), ctx)
 
 /** Navnet, med de andre statusene samme dag i parentes (#1028). */
 const medAndre = (navn: string, andre: readonly Tilleggsstatus[] = []) => (andre.length ? `${navn} (også ${andre.map((a) => a.status.name).join(', ')})` : navn)
@@ -396,7 +398,7 @@ function Klynge({
                   <span className="personvelger__navn">{r.person.name}</span>
                   {detaljtekst(r.entry) ? <span className="dempet">{detaljtekst(r.entry)}</span> : null}
                   {r.entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
-                  <Tilleggsikoner ikoner={tilleggsikoner(r.andre ?? [], ctx)} />
+                  <Tilleggsikoner ikoner={ikonene(r.andre ?? [], ctx)} fremhev={!ctx.fremhevet()} />
                   {r.andre?.length ? <span className="kun-skjermleser">, også {r.andre.map((a) => a.status.name).join(', ')}</span> : null}
                 </button>
               </li>

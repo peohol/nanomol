@@ -576,6 +576,16 @@ td.utenfor,
   line-height: 1.2;
 }
 
+/* Fremhev med et treff blant statusene i «+N»: «+N» står i den statusens tone, så treffet synes også når det ikke
+   har plass som ikon (tidslinjen, eller flere enn to andre statuser). */
+.statusmerke__flere.statusmerke__flere--treff {
+  padding: 0 3px;
+  border-radius: var(--runding-merke);
+  background: var(--status-flate);
+  color: var(--status-blekk);
+  line-height: 1.2;
+}
+
 /* I dagsvisningen står hver av de andre statusene for seg, med detaljene ved siden av. */
 .dag__tillegg {
   display: inline-flex;

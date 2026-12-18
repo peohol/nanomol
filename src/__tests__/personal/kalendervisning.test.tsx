@@ -1300,7 +1300,59 @@ describe('flere statuser samme dag (#1028)', () => {
     render(<Ukevisning fra={UKA} ctx={f.ctx} />)
     const siri = celle('f3', I_DAG)
     expect(siri.querySelector('.statusmerke')?.classList.contains('statusmerke--dempet')).toBe(true)
-    expect([...siri.querySelectorAll('.statusmerke__tilleggsikon')].map((x) => x.classList.contains('statusmerke--dempet'))).toEqual([true, false])
+    // Treffene står først som ikoner, så de ikke forsvinner i «+N»; «+N» (Undervisning) er dempet.
+    const ikoner = [...siri.querySelectorAll('.statusmerke__tilleggsikon')]
+    expect(ikoner.map((x) => [x.getAttribute('data-oppforing'), x.classList.contains('statusmerke--dempet')])).toEqual([
+      ['m1', false],
+      ['m2', false],
+    ])
+    const pluss = siri.querySelector('.statusmerke__flere')!
+    expect([pluss.textContent, pluss.classList.contains('statusmerke--dempet'), pluss.classList.contains('statusmerke__flere--treff')]).toEqual(['+1', true, false])
+  })
+
+  it('Fremhev med treffet i «+N»: «+N» i treffets tone i uka og tidslinjen, dempet uten treff, og vanlig uten Fremhev', () => {
+    // Fremhev Undervisning: Siris ikoner (Undervisning først) er treff; i tidslinjen er treffet i «+3».
+    const f = oppsett({ fremhev: [S.teaching], registreringer: [...flere().state.entries, e('m3', 'f3', I_DAG, S.meeting)] })
+    const p = tidslinjevindu(I_DAG)
+    const { unmount } = render(<Tidslinje fra={p.fra} til={p.til} dag={I_DAG} ctx={f.ctx} onSynlig={vi.fn()} onUtsnitt={vi.fn()} />)
+    const pluss = celle('f3', I_DAG).querySelector('.statusmerke__flere')!
+    expect([pluss.textContent, pluss.classList.contains('statusmerke__flere--treff'), pluss.classList.contains('statusmerke--dempet')]).toEqual(['+4', true, false])
+    // Kari har ingen Undervisning: «+1» er dempet.
+    expect(celle('f1', I_DAG).querySelector('.statusmerke__flere')?.classList.contains('statusmerke--dempet')).toBe(true)
+    unmount()
+    // Uka med fire andre statuser og Fremhev Undervisning: Undervisning står som ikon, de tre møtene i en dempet «+2».
+    render(<Ukevisning fra={UKA} ctx={f.ctx} />)
+    const siri = celle('f3', I_DAG)
+    expect([...siri.querySelectorAll('.statusmerke__tilleggsikon')].map((x) => x.getAttribute('data-oppforing'))).toEqual(['u1', 'm3'])
+    expect(siri.querySelector('.statusmerke__flere')?.classList.contains('statusmerke--dempet')).toBe(true)
+    cleanup()
+    // Uten Fremhev er «+N» som før.
+    render(<Ukevisning fra={UKA} ctx={flere().ctx} />)
+    const vanlig = celle('f3', I_DAG).querySelector('.statusmerke__flere')!
+    expect([vanlig.classList.contains('statusmerke__flere--treff'), vanlig.classList.contains('statusmerke--dempet')]).toEqual([false, false])
+  })
+
+  it('uka: forklaringen ved pekeren nevner de andre statusene også når hovedstatusen er uten detaljer', () => {
+    const { ctx } = flere()
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    expect(celle('f3', I_DAG).getAttribute('data-hint')).toBe('Hjemmekontor; Undervisning; Møte, Kl. 09:00–10:00; Møte, Kl. 14:00–15:00')
+  })
+
+  it('dagen: dobbeltklikk på en av de andre statusene sletter den, ikke hovedstatusen', () => {
+    const { ctx } = flere()
+    render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={vi.fn()} />)
+    const siri = celle('f3', I_DAG)
+    fireEvent.doubleClick(siri.querySelector('[data-flytt="m1"]')!)
+    expect(vi.mocked(ctx.slett).mock.calls.map(([x]) => x.id)).toEqual(['m1'])
+    fireEvent.doubleClick(siri.querySelector('[data-flytt="h1"]')!)
+    expect(vi.mocked(ctx.slett).mock.calls.map(([x]) => x.id)).toEqual(['m1', 'h1'])
+  })
+
+  it('uka: dobbeltklikk på et ikon sletter den statusen', () => {
+    const { ctx } = flere()
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    fireEvent.doubleClick(celle('f3', I_DAG).querySelector('[data-oppforing="u1"]')!)
+    expect(vi.mocked(ctx.slett).mock.calls.map(([x]) => x.id)).toEqual(['u1'])
   })
 
   it('dagen: hver status med sine detaljer, og hver kan dras for seg', () => {

@@ -275,3 +275,33 @@ describe('forsidepanelet: begrensningen og uka', () => {
     expect(slutttekst('2026-12-18', true, I_DAG)).toBe('Inntil videre')
   })
 })
+
+describe('agendaposter: flere statuser samme dag (#1028)', () => {
+  it('en periode står én gang, og de andre statusene samme dag står hver for seg', () => {
+    const dager = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']
+    // Forskning hele uka; onsdag også Hjemmekontor og et møte. Forløpet slås opp per status.
+    const forlop: Forlopsoppslag = (_id, dato, statusId) => (statusId === S.research && dato >= dager[0]! && dato <= dager[4]! ? { status: S.research, fra: dager[0]!, til: dager[4]! } : undefined)
+    const state = tilstand([
+      ...dager.map((x) => reg('f1', x, S.research)),
+      reg('f1', '2026-12-16', S.homeOffice),
+      reg('f1', '2026-12-16', S.meeting, { time: { start: 9 * 60, end: 10 * 60 } }),
+    ])
+    expect(vist(agendaposter({ state, meg: 'f1', today: I_DAG, forekomster: [], forlop }, UKE))).toEqual([
+      ['2026-12-16', 'status', 'Forskning', 'Til og med fredag 18. des.', null],
+      ['2026-12-16', 'status', 'Hjemmekontor', null, null],
+      ['2026-12-16', 'status', 'Møte', null, '540-600'],
+    ])
+  })
+
+  it('to møteperioder i hver sin serie som begynner samme dag, står begge', () => {
+    const forlop: Forlopsoppslag = (_id, dato, statusId, serie) =>
+      statusId === S.meeting && serie && dato >= '2026-12-16' && dato <= '2026-12-17' ? { status: S.meeting, fra: '2026-12-16', til: '2026-12-17' } : undefined
+    const state = tilstand(['s1', 's2'].flatMap((serie) => ['2026-12-16', '2026-12-17'].map((x) => reg('f1', x, S.meeting, { series: serie }))))
+    const poster = agendaposter({ state, meg: 'f1', today: I_DAG, forekomster: [], forlop }, UKE)
+    expect(poster.map((p) => [p.overskrift, p.slag !== 'aktivitet' && p.entry.series])).toEqual([
+      ['Møte', 's1'],
+      ['Møte', 's2'],
+    ])
+    expect(new Set(poster.map((p) => p.id)).size).toBe(2)
+  })
+})

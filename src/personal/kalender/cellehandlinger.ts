@@ -14,11 +14,20 @@ import type { Dekning, Visning } from './visning'
 export interface Klikkvalg {
   velg: boolean
   omrade: boolean
+  /** Registreringen som ble trykket i en celle med flere statuser (`data-oppforing`, #1028). */
+  oppforing?: string
 }
-export const klikkvalg = (ev: Pick<MouseEvent, 'shiftKey' | 'ctrlKey' | 'metaKey'>): Klikkvalg => ({
+export const klikkvalg = (ev: Pick<MouseEvent, 'shiftKey' | 'ctrlKey' | 'metaKey'> & { target?: EventTarget | null }): Klikkvalg => ({
+  ...trykket(ev),
   velg: ev.shiftKey || ev.ctrlKey || ev.metaKey,
   omrade: ev.shiftKey,
 })
+
+/** Bare registreringen som ble trykket (`data-oppforing`, #1028), uten flervalg: til kort som alltid åpner boblen. */
+export const trykket = (ev: { target?: EventTarget | null }): Klikkvalg => {
+  const oppforing = ev.target instanceof Element ? ev.target.closest<HTMLElement>('[data-oppforing]')?.dataset.oppforing : undefined
+  return { velg: false, omrade: false, ...(oppforing ? { oppforing } : {}) }
+}
 
 export interface Cellehandlinger {
   /** Medarbeiderne som vises (etter filteret), i fast rekkefølge. */

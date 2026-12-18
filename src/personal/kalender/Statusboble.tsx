@@ -20,7 +20,7 @@
  */
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { DUTY_QUESTION, dutyChoices, type DutyChoice } from '@delt/personal/catalog'
-import { cellKey, entryIndex, personAt, personById, rulesForDate, timeText } from '@delt/personal/rules'
+import { entriesAt, personAt, personById, rulesForDate, timeText } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
 import { Trinnbryter } from '../../components/Trinnbryter'
@@ -95,7 +95,6 @@ function AapneDag({ onAapneDag }: { onAapneDag?: () => void }) {
 function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg: (id: string) => void }) {
   const { state, today, aktivPaa } = useKalender()
   const rett = useRett()
-  const idx = entryIndex(state.entries)
   // Statusene slik de het dagen, som i cellen (`statusdef`).
   const rules = rulesForDate(state, dag, today)
   // Kolleger kan bare velge seg selv (A-NY-17).
@@ -107,7 +106,8 @@ function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg:
       {valgbare.length ? (
         <ul>
           {valgbare.map((p, i) => {
-            const e = idx.get(cellKey(p.id, dag))
+            // Hovedstatusen, og hvor mange andre dagen har (#1028).
+            const [e, ...andre] = entriesAt(state, p.id, dag)
             const def = e ? statusdef(state, rules, e.statusId) : undefined
             return (
               <li key={p.id}>
@@ -118,6 +118,7 @@ function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg:
                     <span className={`personvelger__status ${toneKlasse(def)}`}>
                       <StatusIkon def={def} />
                       {def.name}
+                      {andre.length ? <span className="dempet"> +{andre.length}</span> : null}
                     </span>
                   ) : null}
                 </button>

@@ -189,7 +189,8 @@ export function agendaposter(g: Agendagrunnlag, v: Agendavalg): Agendapost[] {
       }
       const f = g.forlop?.(g.meg, entry.date, entry.statusId, entry.series ?? null)
       if (f && f.status === entry.statusId && flereDager(f) && f.fra <= entry.date && f.til >= entry.date) {
-        const nokkel = `${f.status}|${f.fra}`
+        // Med serien: to perioder av en status som kan gjentas (to møteserier), kan begynne samme dag (#1028).
+        const nokkel = `${f.status}|${f.fra}|${entry.series ?? ''}`
         if (perioder.has(nokkel)) continue
         perioder.add(nokkel)
         const spenn = { fra: f.fra, til: f.til }

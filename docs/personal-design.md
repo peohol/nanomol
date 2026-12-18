@@ -495,13 +495,19 @@ føres inn her.
   resten; i tidslinjen bare «+N» i cellens hjørne; i dagsvisningen hver for
   seg med navn og detaljer, og hver kan dras for seg. Over en pille står
   ikonene i høyre kant av dagen de gjelder. Cellens navn og forklaring
-  nevner alle statusene, den viktigste først. I måneden står en vakt med
-  navn og ikonene for de andre statusene; i klyngene telles hver
+  nevner alle statusene, den viktigste først, og forklaringen ved pekeren
+  står i uka også når hovedstatusen er uten detaljer. I måneden står en
+  vakt med navn og ikonene for de andre statusene; i klyngene telles hver
   medarbeider én gang, under hovedstatusen, med de andre i forklaringen
-  («Siri (også Møte)»), og klyngen fremheves når én av statusene gjør det.
-  Fremhev demper hver status for seg. Dagen i dag på forsiden viser de
-  andre statusene etter hovedstatusen, med alle merknadene i forklaringen.
-  Uten kombinasjoner i oppsettet er visningen som før.
+  («Siri (også Møte)»), og et kort eller en klynge fremheves når én av
+  statusene gjør det. Fremhev demper hver status for seg, og de fremhevede
+  står først blant ikonene; er et treff samlet i «+N» (alltid i
+  tidslinjen), står «+N» i treffets tone, ellers dempes det. Dobbeltklikk
+  på et ikon eller et merke sletter den statusen, ellers hovedstatusen.
+  Personvelgeren i boblen viser hovedstatusen og «+N». Dagen i dag på
+  forsiden viser de andre statusene etter hovedstatusen, med alle
+  merknadene i forklaringen. Uten kombinasjoner i oppsettet er visningen
+  som før.
 
 ### Dag
 
