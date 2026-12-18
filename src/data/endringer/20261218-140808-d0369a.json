@@ -1,0 +1,15 @@
+{
+  "id": "20261218-140808-d0369a",
+  "semver": "patch",
+  "opprettet": "2026-12-18T14:08:08Z",
+  "sammendrag": "Ferieplanlegging: akseptkriteriene og personvernbeskrivelsen er på plass (under utprøving)",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Akseptkriteriene for ferieplanleggingen er samlet, med hvordan hvert krav er prøvd.",
+    "Beskrivelsen av hva ferieplanleggingen lagrer og hvem som ser det, er klar før den eventuelt tas i bruk i OUS Klinisk farmakologi."
+  ],
+  "bareSystemarkitekter": true
+}

@@ -6,7 +6,7 @@
  * bemanningsbehovene (antall per ukedag, helligdager, rollevekt per stilling
  * og belastning), vektene i fordelingen (A-REG-01/03/06, A-NY-19) og, med
  * funksjonen `personal-ferie`, ferieplanleggingen og stillingsgruppene for
- * sårbar bemanning (#1041 §6, A-FER-11). Alt er
+ * sårbar bemanning (#1041 §6, A-FER-16). Alt er
  * rene funksjoner over domenets `RuleSet`, og feilene er domenets
  * (`validateRules`), de samme som databasen gir (`personal.oppsettfeil`).
  * Serveren kontrollerer alt på nytt ved lagringen (K-KON-4).
