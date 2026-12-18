@@ -83,7 +83,8 @@ føres inn her.
   er lagt inn. En status med vaktvalg ved siden av en vakt får det snevreste
   svaret som godtar vakten («Bare vakt 2» ved Vakt 2, ellers «Ja»), også i
   flervalget og ved flytting; et svar som velges uttrykkelig og ikke godtar
-  vakten, avvises med årsaken. Et bytte til en status som ikke kan stå sammen
+  vakten, avvises med årsaken, og en vakt legges heller ikke ved siden av et
+  svar som ikke godtar den (en ny merknad eller tid prøves ikke på nytt). Et bytte til en status som ikke kan stå sammen
   med de andre, lagres aldri med en gang: boblen sier hva som også fjernes
   (status, klokkeslett og merknad) med «Avbryt» og «Bytt …», og ingenting
   fjernes før det er bekreftet, også før omfanget velges i en gjentakelse og

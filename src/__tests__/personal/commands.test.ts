@@ -306,6 +306,23 @@ describe('flervalg med flere statuser samme dag (#1028)', () => {
     expect(setStatus(s, 'planner', { personId: 'f2', date: TUE, statusId: S.meeting }, { today: TUE }).applied).toBe(true);
   });
 
+  it('vakten og svaret må passe sammen i begge rekkefølger, og en ny merknad på møtet prøves ikke på nytt', () => {
+    // Møte «Nei» først, så Vakt 1: samme konflikt som omvendt.
+    const s = added(kombinert(), d('f1', TUE, S.meeting, { note: 'Rom 1' }));
+    const vakt = setStatus(s, 'planner', { personId: 'f1', date: TUE, statusId: S.duty1 }, { today: TUE });
+    expect([vakt.applied, vakt.plan.violations.map((v) => v.code)]).toEqual([false, ['dutyAnswer']]);
+    expect(vakt.plan.violations[0]!.message).toBe('Møte står denne dagen med svaret «Nei», som ikke godtar vakt 1. Endre svaret, eller fjern møte først.');
+    // «Bare vakt 2» godtar Vakt 2, men ikke Vakt 1.
+    const s2 = added(kombinert(), d('f1', TUE, S.meetingDuty2));
+    expect(setStatus(s2, 'planner', { personId: 'f1', date: TUE, statusId: S.duty2 }, { today: TUE }).applied).toBe(true);
+    expect(setStatus(s2, 'planner', { personId: 'f1', date: TUE, statusId: S.duty1 }, { today: TUE }).plan.violations.map((v) => v.code)).toEqual(['dutyAnswer']);
+    // Står de alt sammen (fra en eldre klient), endres merknaden på møtet uten nytt brudd.
+    const s3: PlannerState = { ...s, entries: [...s.entries, { id: 'v', personId: 'f1', date: TUE, statusId: S.duty1, ruleVersion: s.rules.version }] };
+    const mote = s3.entries.find((e) => e.statusId === S.meeting)!;
+    const r = updateDetails(s3, 'planner', mote.id, { note: 'Rom 2' }, TUE);
+    expect([r.applied, entriesAt(r.state, 'f1', TUE).find((e) => e.id === mote.id)?.note]).toEqual([true, 'Rom 2']);
+  });
+
   it('en merknad på én av to like statuser samme dag endrer bare den', () => {
     let s = added(kombinert(), d('f1', TUE, S.meeting, { note: 'Rom 1' }));
     s = added(s, d('f1', TUE, S.meeting, { note: 'Rom 2' }));

@@ -416,6 +416,31 @@ export function dutiesAt(state: PlannerState, cell: Cell, except: ReadonlySet<st
     .map((e) => e.statusId);
 }
 
+/**
+ * Bruddet når `def` havner ved siden av registreringene `beside` og et svar på vaktvalget ikke godtar en vakt der
+ * (#1028): `def` er svaret og en av dem en vakt, eller `def` er vakten og en av dem et svar. Ellers `null`.
+ */
+function dutyAnswerViolation(rules: RuleSet, def: StatusDefinition, beside: readonly CalendarEntry[]): Violation | null {
+  const statuses = statusIndex(rules);
+  const name = (id: string) => statuses.get(id)?.name ?? id;
+  const answer = (id: string) => dutyChoices(rules, id)?.find((c) => c.statusId === id)?.label;
+  if (dutyChoices(rules, def.id)) {
+    const duty = beside.find((e) => isDuty(rules, e.statusId) && !acceptsDuty(def, e.statusId));
+    if (duty)
+      return { code: 'dutyAnswer', message: `${name(duty.statusId)} står denne dagen, og svaret godtar den ikke. Velg et svar som godtar vakten, eller fjern vakten først.`, entryId: duty.id };
+  }
+  if (isDuty(rules, def.id)) {
+    const svar = beside.find((e) => dutyChoices(rules, e.statusId) && !acceptsDuty(statuses.get(e.statusId), def.id));
+    if (svar)
+      return {
+        code: 'dutyAnswer',
+        message: `${name(svar.statusId)} står denne dagen med svaret «${answer(svar.statusId) ?? 'Nei'}», som ikke godtar ${def.name.toLowerCase()}. Endre svaret, eller fjern ${name(svar.statusId).toLowerCase()} først.`,
+        entryId: svar.id,
+      };
+  }
+  return null;
+}
+
 export interface SetPlan {
   draft: EntryDraft;
   /**
@@ -453,8 +478,8 @@ export function planSet(state: PlannerState, draft: EntryDraft, today: IsoDate =
       ? cell.find((e) => e.id === draft.entryId)
       : (conflicts.find((e) => statusFamily(s.rules, e.statusId) === statusFamily(s.rules, draft.statusId)) ?? conflicts[0]);
   const displaces = conflicts.filter((e) => e !== replaces);
-  // Vaktene som står ved siden av den nye statusen etter endringen (#1028).
-  const duties = cell.filter((e) => e !== replaces && !displaces.includes(e) && isDuty(s.rules, e.statusId));
+  // Registreringene som står ved siden av den nye statusen etter endringen (#1028).
+  const beside = cell.filter((e) => e !== replaces && !displaces.includes(e));
   // Samme status i samme celle er bare ny merknad eller tid: da gjelder bare kravene til dem,
   // så en registrering som er blitt ugyldig (f.eks. etter endret kvalifikasjon) fortsatt kan redigeres.
   const same = replaces?.statusId === draft.statusId;
@@ -462,13 +487,11 @@ export function planSet(state: PlannerState, draft: EntryDraft, today: IsoDate =
     !person && known
       ? [{ code: 'unknownPerson' as const, message: `${known.name} var ikke registrert som medarbeider denne dagen.` }]
       : statusProblems(s.rules, person, def, draft, true).filter((v) => !same || DETAIL_CODES.has(v.code));
-  // Et svar på vaktvalget ved siden av en vakt må godta den (bestillingen §3): en publisert vakt gjøres aldri
-  // ugyldig av en status ved siden av. Velg svaret med `answerAccepting`, eller ta vakten bort først.
-  const avvist = def && dutyChoices(s.rules, def.id) ? duties.find((e) => !acceptsDuty(def, e.statusId)) : undefined;
-  if (avvist) {
-    const vakt = statusIndex(s.rules).get(avvist.statusId)?.name ?? 'Vakten';
-    violations.push({ code: 'dutyAnswer', message: `${vakt} står denne dagen, og svaret godtar den ikke. Velg et svar som godtar vakten, eller fjern vakten først.`, entryId: avvist.id });
-  }
+  // Et svar på vaktvalget og en vakt samme dag må passe sammen (bestillingen §3), i begge rekkefølger: en vakt
+  // gjøres aldri ugyldig av en status ved siden av, og en vakt legges ikke ved siden av et svar som ikke godtar den.
+  // En ren endring av merknad eller tid (`same`) prøves ikke.
+  const svarbrudd = def && !same ? dutyAnswerViolation(s.rules, def, beside) : null;
+  if (svarbrudd) violations.push(svarbrudd);
   const holders = def ? (entriesByDate(state.entries).get(draft.date) ?? []).filter((e) => e.statusId === def.id && e.personId !== draft.personId && !ignore.has(e.id)) : [];
   const takesOver = def?.uniquePerDay ? holders[0] : undefined;
   // Flere plasser: når alle er fylt, er det ingen å ta over fra uten et uttrykkelig valg av motpart (flyttingen).
