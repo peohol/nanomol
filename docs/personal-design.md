@@ -71,6 +71,35 @@ føres inn her.
   Nei) rett under klokkeslettet. Statusen står én gang blant valgene, og et
   nytt svar lagres som et statusbytte som kan angres. Lesevisningen viser
   svaret med merknaden («Kan ha vakt: Bare vakt 2»).
+- **Flere statuser samme dag i statusboblen (#1028, personal.md §6.5):** har
+  dagen flere statuser, eller kan noe legges til ved siden av den som står,
+  står dagens statuser som brikker rett under hodet (ikon, navn og
+  klokkeslett), med en stiplet «+ Legg til status» til slutt. Boblen gjelder
+  den valgte brikken: verktøylinjen, merknaden, klokkeslettet og vaktvalget
+  er dens, og Slett fjerner bare den. Et trykk på en status i cellen (i
+  dagsvisningen hver for seg, ellers ikonet) åpner boblen for nettopp den;
+  et trykk ellers i cellen åpner hovedstatusen. «+ Legg til status» viser bare
+  statusene som kan stå sammen med alle dagens, og den nye blir valgt når den
+  er lagt inn. En status med vaktvalg ved siden av en vakt får det snevreste
+  svaret som godtar vakten («Bare vakt 2» ved Vakt 2, ellers «Ja»), også i
+  flervalget og ved flytting; et svar som velges uttrykkelig og ikke godtar
+  vakten, avvises med årsaken, og en vakt legges heller ikke ved siden av et
+  svar som ikke godtar den (en ny merknad eller tid prøves ikke på nytt). Et bytte til en status som ikke kan stå sammen
+  med de andre, lagres aldri med en gang: boblen sier hva som også fjernes
+  (status, klokkeslett og merknad) med «Avbryt» og «Bytt …», og ingenting
+  fjernes før det er bekreftet, også før omfanget velges i en gjentakelse og
+  i overtakelsen av en vakt («mister Hjemmekontor og Møte»). En medarbeider kan legge til, endre og fjerne egne
+  statuser ved siden av en egen vakt, men ikke røre vakten (den dras og
+  slettes ikke), og et svar på vaktvalget må godta den; i flervalget og et
+  område hoppes en dag med egen vakt over med årsaken. Dobbeltklikk sletter statusen som ble trykket. Uten
+  kombinasjoner i oppsettet står ingen brikker, og boblen er som før.
+- **Flytting og flervalg med flere statuser (#1028):** en status som flyttes
+  til en celle der den kan stå sammen med alt, legges ved siden av; ellers
+  tilbys «Flytt og erstatt» for statusene som står i veien (alle nevnes), og
+  «Bytt statusene» bare når én står i veien og den kan stå i kilden. I
+  flervalget fjerner «Fjern» alle statusene i en valgt celle, og en status
+  legges ved siden av dem den kan stå sammen med og erstatter de andre, som
+  forhåndsvisningen nevner.
 - Hvem som la inn statusen, vises ikke som standard (Peder 14.12.2026,
   #955). En diskret infoknapp (i i en sirkel, som `Infoikon`) står øverst
   til høyre i hodet til statusboblen for lokale administratorer,

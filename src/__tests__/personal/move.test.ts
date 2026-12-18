@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import './hjelp';
 import { added, d, makeState } from './fixtures';
-import { defaultRuleSet, RULES_EPOCH, STATUS_IDS as S } from '@delt/personal/catalog';
+import { defaultRuleSet, RULES_EPOCH, STATUS_IDS as S, withCombinations } from '@delt/personal/catalog';
 import { setEntryLocked } from '@delt/personal/allocation/index';
 import { setStatus } from '@delt/personal/commands';
 import { PermissionError } from '@delt/personal/permissions';
-import { analyzeMove, commitMove, describeMove, type MoveKind } from '@delt/personal/move';
-import { entryAt, entryProblems } from '@delt/personal/rules';
+import { analyzeDrop, analyzeMove, commitMove, describeMove, type MoveKind } from '@delt/personal/move';
+import { entriesAt, entryAt, entryProblems } from '@delt/personal/rules';
 import type { PlannerState } from '@delt/personal/types';
 
 /** Syntetiske data (oppdiktede navn). */
@@ -152,5 +152,66 @@ describe('lagring av en flytting', () => {
     expect(describeMove(s, a, 'replace')).toBe('Vakt 1 flyttet til Per Hansen og erstattet Vakt 2');
     const b = analyzeMove(s, 'planner', idAt(s, 'f1', TUE), { personId: 'f5', date: WED }, TUE);
     expect(describeMove(s, b, 'move')).toMatch(/^Vakt 1 flyttet til Lise Fiktiv, /);
+  });
+});
+
+describe('flytting med flere statuser samme dag (#1028)', () => {
+  const kombinert = () => {
+    const s = makeState();
+    return { ...s, rules: withCombinations(s.rules) };
+  };
+  const dagens = (s: PlannerState, personId: string, date: string) => entriesAt(s, personId, date).map((e) => e.statusId);
+  const finn = (s: PlannerState, personId: string, date: string, statusId: string) => entriesAt(s, personId, date).find((e) => e.statusId === statusId)!.id;
+
+  it('en status som kan stå sammen med alle i målcellen, legges ved siden av dem, og bare den flyttes fra kilden', () => {
+    let s = added(kombinert(), d('f1', TUE, S.homeOffice));
+    s = added(s, d('f1', TUE, S.meeting, { note: 'Rom 1' }));
+    s = added(s, d('f3', TUE, S.research));
+    const a = analyzeMove(s, 'planner', finn(s, 'f1', TUE, S.meeting), { personId: 'f3', date: TUE }, TUE);
+    expect([a.outcome, kinds(a)]).toEqual(['ok', ['move']]);
+    const next = a.options[0]!.state;
+    expect(dagens(next, 'f3', TUE)).toEqual([S.research, S.meeting]);
+    expect(dagens(next, 'f1', TUE)).toEqual([S.homeOffice]);
+  });
+
+  it('står flere i veien, tilbys bare å erstatte dem alle, og de nevnes', () => {
+    let s = added(kombinert(), d('f3', TUE, S.homeOffice));
+    s = added(s, d('f3', TUE, S.meeting));
+    s = added(s, d('f1', TUE, S.vacation));
+    const a = analyzeMove(s, 'planner', idAt(s, 'f1', TUE), { personId: 'f3', date: TUE }, TUE);
+    expect([a.outcome, kinds(a)]).toEqual(['conflict', ['replace']]);
+    expect(a.options[0]!.removed.map((e) => e.statusId)).toEqual([S.homeOffice, S.meeting]);
+    expect(dagens(a.options[0]!.state, 'f3', TUE)).toEqual([S.vacation]);
+  });
+
+  it('et bytte fjerner aldri en annen status i kilden lydløst', () => {
+    let s = added(kombinert(), d('f1', TUE, S.homeOffice));
+    s = added(s, d('f1', TUE, S.research));
+    s = added(s, d('f3', TUE, S.vacation));
+    // Ferie kan ikke stå ved siden av Hjemmekontor hos f1, så Forskning kan bare erstatte den.
+    const a = analyzeMove(s, 'planner', finn(s, 'f1', TUE, S.research), { personId: 'f3', date: TUE }, TUE);
+    expect(kinds(a)).toEqual(['replace']);
+    expect(a.reasons.join(' ')).toMatch(/Ferie kan ikke stå sammen med hjemmekontor/);
+  });
+
+  it('et møte som flyttes til en vaktdag, får svaret som godtar vakten (#1028)', () => {
+    let s = added(kombinert(), d('f1', TUE, S.meeting, { note: 'Rom 1' }));
+    s = added(s, d('f4', TUE, S.duty1));
+    const a = analyzeMove(s, 'planner', idAt(s, 'f1', TUE), { personId: 'f4', date: TUE }, TUE);
+    expect([a.outcome, a.reasons]).toEqual(['ok', []]);
+    const flyttet = entriesAt(a.options[0]!.state, 'f4', TUE);
+    expect(flyttet.map((e) => [e.statusId, e.note ?? null])).toEqual([
+      [S.duty1, null],
+      [S.meetingDuty, 'Rom 1'],
+    ]);
+    expect(entryProblems(a.options[0]!.state, flyttet[1]!, TUE)).toEqual([]);
+  });
+
+  it('en datoflytting legger statusen ved siden av personens statuser den dagen', () => {
+    let s = added(kombinert(), d('f1', TUE, S.meeting));
+    s = added(s, d('f1', WED, S.homeOffice));
+    const a = analyzeDrop(s, 'planner', { kind: 'entry', entryId: idAt(s, 'f1', TUE) }, { date: WED }, TUE);
+    expect(a.outcome).toBe('ok');
+    expect(dagens(a.options[0]!.state, 'f1', WED)).toEqual([S.homeOffice, S.meeting]);
   });
 });

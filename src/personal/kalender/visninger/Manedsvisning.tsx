@@ -21,7 +21,7 @@ import { isAbsence } from '@delt/personal/catalog'
 import { isoWeek, isWeekend, startOfWeek } from '@delt/personal/dates'
 import { rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, StatusDefinition } from '@delt/personal/types'
-import type { Cellehandlinger } from '../cellehandlinger'
+import { trykket, type Cellehandlinger } from '../cellehandlinger'
 import { Avatar, Boble, KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
@@ -281,7 +281,7 @@ function Manedskort({
       data-mal-person={person.id}
       aria-label={forklaring}
       data-hint={forklaring}
-      onClick={(ev) => ctx.aapne(person.id, entry.date, ev.currentTarget)}
+      onClick={(ev) => ctx.aapne(person.id, entry.date, ev.currentTarget, trykket(ev))}
       onDoubleClick={endres ? dobbeltklikk(ctx, entry) : undefined}
     >
       <StatusIkon def={def} />
@@ -299,7 +299,7 @@ function Manedskort({
 }
 
 /** Ikonene til de andre statusene samme dag (#1028), dempet hver for seg etter Fremhev. */
-const ikonene = (andre: readonly Tilleggsstatus[], ctx: Cellehandlinger) => tilleggsikoner(andre.map((a) => ({ entry: a.entry, def: a.status })), ctx)
+const ikonene = (andre: readonly Tilleggsstatus[], ctx: Cellehandlinger) => tilleggsikoner(andre.map((a) => ({ entry: a.entry, def: a.status })), ctx, true)
 
 /** Navnet, med de andre statusene samme dag i parentes (#1028). */
 const medAndre = (navn: string, andre: readonly Tilleggsstatus[] = []) => (andre.length ? `${navn} (også ${andre.map((a) => a.status.name).join(', ')})` : navn)

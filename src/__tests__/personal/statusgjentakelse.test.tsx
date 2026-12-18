@@ -16,7 +16,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { STATUS_IDS as S } from '@delt/personal/catalog'
+import { STATUS_IDS as S, withCombinations } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { datospenn } from '@delt/personal/forlop'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
@@ -385,6 +385,24 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     d = await valg(/Endre gjentakende oppføring/)
     await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
     expect(api.lagret).toEqual([`Hjemmekontor byttet til Forskning for Kari Prøvesen, ${dagMnd(NESTE)}`])
+  })
+
+  it('#1028: et bytte som fjerner en annen status samme dag, bekreftes før omfanget velges', async () => {
+    api.serier = [serie]
+    const s = forekomst(NESTE)
+    const start = { ...s, rules: withCombinations(s.rules), entries: [...s.entries, { id: 'forskning', personId: 'f1', date: NESTE, statusId: S.research, ruleVersion: s.rules.version }] }
+    vis(start, { dag: NESTE })
+    await screen.findByRole('combobox', { name: 'Gjenta' })
+    await userEvent.click(screen.getByRole('button', { name: 'Opplæring' }))
+    expect(screen.getByText('Opplæring kan ikke stå sammen med en annen status denne dagen.')).toBeTruthy()
+    expect(screen.getByText('Forskning', { selector: '.statusboble__folger li' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: /Endre gjentakende oppføring/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Avbryt' }))
+    expect(screen.queryByRole('dialog', { name: /Endre gjentakende oppføring/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Opplæring' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Bytt opplæring' }))
+    await valg(/Endre gjentakende oppføring/)
+    expect(api.lagret).toEqual([])
   })
 
   it('en status som ikke kan gjentas (en vakt), og en tidligere dato, gjelder bare denne datoen uten spørsmål', async () => {

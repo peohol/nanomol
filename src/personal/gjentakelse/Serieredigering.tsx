@@ -34,7 +34,7 @@ import { diffDays, formatDateNo, formatTime } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { setning } from '@delt/personal/forlop'
 import { periodedeler, periodeFraRegel, periodetekst, somPeriode } from '@delt/personal/fravaersperioder'
-import { entryAt, periodeRegler, rulesForDate, statusIndex } from '@delt/personal/rules'
+import { currentEntry, periodeRegler, rulesForDate, statusIndex } from '@delt/personal/rules'
 import { flytteomfang, forskyvSerie, forsteForekomst, heleFra, kanGjentas, nySerie, serieendringFra, statusomfang, type Serieendring, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { useBevart } from '../../oppdatering/Bevaring'
@@ -206,7 +206,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
     if (aktiv.current || ventende) return
     const j = ko.current.shift()
     if (!j) return
-    const naa = entryAt(state, j.f.entry.personId, j.f.entry.date)
+    const naa = currentEntry(state, j.f.entry)
     if (naa && gjelder(naa)) return vis({ ...j, f: { ...j.f, entry: naa } })
     const feil = !naa ? null : j.f.handling === 'slette' ? celle.fjern(naa) : j.f.handling === 'flytte' ? (j.f.til ? celle.flytt(naa, j.f.til) : null) : direkte(naa, j.f)
     if (feil) {
@@ -232,7 +232,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
 
   /** «Bare denne»: en vanlig endring av cellen, bare når den fortsatt er slik den var. */
   function bareDenne(v: Ventende): string | null {
-    const naa = entryAt(state, v.entry.personId, v.entry.date)
+    const naa = currentEntry(state, v.entry)
     const lik =
       naa &&
       naa.id === v.entry.id &&

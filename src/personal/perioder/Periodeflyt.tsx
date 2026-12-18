@@ -20,7 +20,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PERIODESPERRE, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { somPeriode } from '@delt/personal/fravaersperioder'
-import { entryAt, periodeRegler } from '@delt/personal/rules'
+import { entriesAt, periodeRegler } from '@delt/personal/rules'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import { useKalender } from '../kalender/Kalenderdata'
@@ -163,7 +163,8 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
   const forekomst = useCallback(
     (op: Periodeoperasjon) => {
       if (op.art !== 'flytt' || !op.periode.serie || op.periode.til !== op.periode.fra || op.nyFra === op.periode.fra) return null
-      const e = entryAt(state, op.periode.medarbeider, op.periode.fra)
+      // Registreringen i perioden den dagen, også ved siden av andre statuser (#1028).
+      const e = entriesAt(state, op.periode.medarbeider, op.periode.fra).find((x) => x.series === op.periode.serie)
       const s = hentedeSerier?.find((x) => x.id === op.periode.serie)
       if (!e || !s || e.series !== s.id || !sr.gjelder(e) || somPeriode(s, periodeRegler(state), e.date)) return null
       return { entry: e, til: op.nyFra }

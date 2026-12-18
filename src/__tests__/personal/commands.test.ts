@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import './hjelp';
 import { added, d, makeState, newStatus } from './fixtures';
-import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog';
+import { defaultRuleSet, STATUS_IDS as S, withCombinations } from '@delt/personal/catalog';
 import {
   applyToCells,
   commitRules,
@@ -16,7 +16,7 @@ import {
   upsertPerson,
   validateRules,
 } from '@delt/personal/commands';
-import { dayCoverage, entryAt, invalidEntries } from '@delt/personal/rules';
+import { dayCoverage, entriesAt, entryAt, invalidEntries } from '@delt/personal/rules';
 import type { PlannerState, RuleSet } from '@delt/personal/types';
 
 /** Syntetiske data (oppdiktede navn). */
@@ -262,5 +262,72 @@ describe('medarbeidere', () => {
     const problems = invalidEntries(next, WED, WED);
     expect(problems).toHaveLength(1);
     expect(problems[0]!.problems.map((p) => p.code)).toContain('notQualified');
+  });
+});
+
+describe('flervalg med flere statuser samme dag (#1028)', () => {
+  const kombinert = (): PlannerState => {
+    const s = makeState();
+    return { ...s, rules: withCombinations(s.rules) };
+  };
+  const dagens = (s: PlannerState, personId: string) => entriesAt(s, personId, TUE).map((e) => e.statusId);
+
+  it('setter statusen ved siden av dem den kan stå sammen med, og erstatter resten med merknaden fra den som erstattes', () => {
+    let s = added(kombinert(), d('f1', TUE, S.homeOffice, { note: 'Hjemme' }));
+    s = added(s, d('f3', TUE, S.vacation, { note: 'Fri' }));
+    const r = applyToCells(s, 'planner', [{ personId: 'f1', date: TUE }, { personId: 'f3', date: TUE }], { type: 'set', statusId: S.meeting }, { today: TUE });
+    expect(r.results.map((x) => x.outcome)).toEqual(['set', 'replace']);
+    expect(dagens(r.state, 'f1')).toEqual([S.homeOffice, S.meeting]);
+    expect(entriesAt(r.state, 'f1', TUE).find((e) => e.statusId === S.meeting)?.note).toBeUndefined();
+    expect(dagens(r.state, 'f3')).toEqual([S.meeting]);
+    expect(r.results[1]!.removed?.map((e) => e.statusId)).toEqual([S.vacation]);
+  });
+
+  it('fjerner alle statusene i en valgt celle, og hopper over en celle som alt har statusen', () => {
+    let s = added(kombinert(), d('f1', TUE, S.homeOffice));
+    s = added(s, d('f1', TUE, S.meeting));
+    expect(applyToCells(s, 'planner', [{ personId: 'f1', date: TUE }], { type: 'set', statusId: S.meeting }, { today: TUE }).results[0]!.outcome).toBe('skipped');
+    const r = applyToCells(s, 'planner', [{ personId: 'f1', date: TUE }], { type: 'clear' }, { today: TUE });
+    expect(r.results[0]!.removed?.map((e) => e.statusId)).toEqual([S.homeOffice, S.meeting]);
+    expect(dagens(r.state, 'f1')).toEqual([]);
+  });
+
+  it('et svar på vaktvalget ved siden av en vakt godtar den: flervalget velger svaret, et uttrykkelig «Nei» avvises', () => {
+    let s = added(kombinert(), d('f1', TUE, S.duty1));
+    s = added(s, d('f4', TUE, S.duty2));
+    const r = applyToCells(s, 'planner', [{ personId: 'f1', date: TUE }, { personId: 'f4', date: TUE }], { type: 'set', statusId: S.meeting }, { today: TUE });
+    expect(r.results.map((x) => x.outcome)).toEqual(['set', 'set']);
+    expect(dagens(r.state, 'f1')).toEqual([S.duty1, S.meetingDuty]);
+    expect(dagens(r.state, 'f4')).toEqual([S.duty2, S.meetingDuty2]);
+    const nei = setStatus(s, 'planner', { personId: 'f1', date: TUE, statusId: S.meeting }, { today: TUE });
+    expect([nei.applied, nei.plan.violations.map((v) => v.code)]).toEqual([false, ['dutyAnswer']]);
+    expect(nei.plan.violations[0]!.message).toMatch(/^Vakt 1 står denne dagen, og svaret godtar den ikke\./);
+    // Uten vakt er «Nei» et vanlig svar.
+    expect(setStatus(s, 'planner', { personId: 'f2', date: TUE, statusId: S.meeting }, { today: TUE }).applied).toBe(true);
+  });
+
+  it('vakten og svaret må passe sammen i begge rekkefølger, og en ny merknad på møtet prøves ikke på nytt', () => {
+    // Møte «Nei» først, så Vakt 1: samme konflikt som omvendt.
+    const s = added(kombinert(), d('f1', TUE, S.meeting, { note: 'Rom 1' }));
+    const vakt = setStatus(s, 'planner', { personId: 'f1', date: TUE, statusId: S.duty1 }, { today: TUE });
+    expect([vakt.applied, vakt.plan.violations.map((v) => v.code)]).toEqual([false, ['dutyAnswer']]);
+    expect(vakt.plan.violations[0]!.message).toBe('Møte står denne dagen med svaret «Nei», som ikke godtar vakt 1. Endre svaret, eller fjern møte først.');
+    // «Bare vakt 2» godtar Vakt 2, men ikke Vakt 1.
+    const s2 = added(kombinert(), d('f1', TUE, S.meetingDuty2));
+    expect(setStatus(s2, 'planner', { personId: 'f1', date: TUE, statusId: S.duty2 }, { today: TUE }).applied).toBe(true);
+    expect(setStatus(s2, 'planner', { personId: 'f1', date: TUE, statusId: S.duty1 }, { today: TUE }).plan.violations.map((v) => v.code)).toEqual(['dutyAnswer']);
+    // Står de alt sammen (fra en eldre klient), endres merknaden på møtet uten nytt brudd.
+    const s3: PlannerState = { ...s, entries: [...s.entries, { id: 'v', personId: 'f1', date: TUE, statusId: S.duty1, ruleVersion: s.rules.version }] };
+    const mote = s3.entries.find((e) => e.statusId === S.meeting)!;
+    const r = updateDetails(s3, 'planner', mote.id, { note: 'Rom 2' }, TUE);
+    expect([r.applied, entriesAt(r.state, 'f1', TUE).find((e) => e.id === mote.id)?.note]).toEqual([true, 'Rom 2']);
+  });
+
+  it('en merknad på én av to like statuser samme dag endrer bare den', () => {
+    let s = added(kombinert(), d('f1', TUE, S.meeting, { note: 'Rom 1' }));
+    s = added(s, d('f1', TUE, S.meeting, { note: 'Rom 2' }));
+    const rom2 = s.entries.find((e) => e.note === 'Rom 2')!;
+    const r = updateDetails(s, 'planner', rom2.id, { note: 'Rom 3' }, TUE);
+    expect(entriesAt(r.state, 'f1', TUE).map((e) => e.note).sort()).toEqual(['Rom 1', 'Rom 3']);
   });
 });

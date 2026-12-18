@@ -13,13 +13,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { TEST_TODAY } from './hjelp'
 import { makeState } from './fixtures'
 import { createSeedState } from './seed'
-import { STATUS_IDS as S } from '@delt/personal/catalog'
+import { STATUS_IDS as S, withCombinations } from '@delt/personal/catalog'
 import { DomainError } from '@delt/personal/commands'
 import { addDays } from '@delt/personal/dates'
-import { ownChangeBlocker } from '@delt/personal/own'
+import { OWN_BLOCK, ownChangeBlocker } from '@delt/personal/own'
 import { can } from '@delt/personal/permissions'
 import { planleggPeriode, type Periodeoperasjon } from '@delt/personal/periodeplan'
-import { entryAt, type Cell } from '@delt/personal/rules'
+import { entriesAt, entryAt, type Cell } from '@delt/personal/rules'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 
 /** Det fake-konteksten har sett, og håndtak for testene. */
@@ -167,13 +167,13 @@ function medEntries(s: PlannerState, ...entries: Omit<CalendarEntry, 'id' | 'rul
 
 function visBoble(
   start: PlannerState,
-  { role = 'planner', meg = null, personId = 'f1', dag = TUE }: { role?: Role; meg?: string | null; personId?: string; dag?: string } = {},
+  { role = 'planner', meg = null, personId = 'f1', dag = TUE, oppforing }: { role?: Role; meg?: string | null; personId?: string; dag?: string; oppforing?: string } = {},
 ) {
   const onLukk = vi.fn()
   const onAapneDag = vi.fn()
   const utfall = render(
     <Fake start={start} role={role} meg={meg}>
-      <Statusboble personId={personId || undefined} dato={dag} anker={null} folk={start.people} onLukk={onLukk} onAapneDag={onAapneDag} />
+      <Statusboble personId={personId || undefined} dato={dag} anker={null} folk={start.people} onLukk={onLukk} onAapneDag={onAapneDag} oppforing={oppforing} />
     </Fake>,
   )
   return { onLukk, onAapneDag, ...utfall }
@@ -694,6 +694,16 @@ describe('flervalg (A-FLT-01, A-NY-17/18)', () => {
     expect(fake.lagret).toEqual([])
   })
 
+  it('#1028: en dag med egen vakt hoppes over med årsaken også når noe kan stå ved siden av vakten', async () => {
+    const s0 = makeState()
+    const start = medEntries({ ...s0, rules: withCombinations(s0.rules) }, { personId: 'f1', date: TUE, statusId: S.duty1 })
+    visFlervalg(start, [{ personId: 'f1', date: TUE }, { personId: 'f1', date: WED }], 'reader', 'f1')
+    await userEvent.click(screen.getByRole('button', { name: 'Fjern status' }))
+    const forhand = screen.getByRole('dialog', { name: 'Før lagring' })
+    expect(forhand.textContent).toContain(`Hoppes over: Kari, 24. nov (${OWN_BLOCK.duty.replace(/\.$/, '')})`)
+    expect(status('f1')?.statusId).toBe(S.duty1)
+  })
+
   it('Fjern status med forhåndsvisning', async () => {
     const start = medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.homeOffice }, { personId: 'f1', date: WED, statusId: S.research })
     visFlervalg(start, [
@@ -911,5 +921,89 @@ describe('hvem som la inn statusen (#955)', () => {
     fake.kladdIder = new Set(state.entries.filter((e) => e.personId === 'f1').map((e) => e.id))
     visBoble(state)
     expect(screen.queryByRole('button', { name: OPPHAV })).toBeNull()
+  })
+})
+
+describe('flere statuser samme dag i boblen (#1028)', () => {
+  /** Katalogen med kombinasjonene for OUS Klinisk farmakologi. */
+  const kombinert = (...entries: Omit<CalendarEntry, 'id' | 'ruleVersion'>[]) => {
+    const s = makeState()
+    return medEntries({ ...s, rules: withCombinations(s.rules) }, ...entries)
+  }
+  const dagens = () => entriesAt(naa(), 'f1', TUE).map((e) => e.statusId)
+  const registreringer = () => screen.queryByRole('group', { name: 'Statusene denne dagen' })
+  const valgtRegistrering = () => within(registreringer()!).getAllByRole('button').find((b) => b.getAttribute('aria-pressed') === 'true')?.textContent
+
+  it('uten kombinasjoner i oppsettet er boblen som før: ingen statuser å velge mellom og ingen «Legg til status»', () => {
+    visBoble(medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.homeOffice }))
+    expect(registreringer()).toBeNull()
+    expect(harValg('Legg til status')).toBe(false)
+  })
+
+  it('«Legg til status» viser bare statusene som kan stå sammen med dagens, og legger den nye ved siden av', async () => {
+    visBoble(kombinert({ personId: 'f1', date: TUE, statusId: S.homeOffice }))
+    expect(valgtRegistrering()).toBe('Hjemmekontor')
+    await userEvent.click(valg('Legg til status'))
+    expect(harValg('Ferie')).toBe(false)
+    expect(harValg('Vakt 1')).toBe(false)
+    expect(['Forskning', 'Undervisning', 'Møte'].every(harValg)).toBe(true)
+    await userEvent.click(valg('Møte'))
+    expect(dagens()).toEqual([S.homeOffice, S.meeting])
+    expect(fake.lagret).toEqual(['Møte for Kari Prøvesen, 24. nov'])
+    // Boblen gjelder nå den nye, så merknaden og klokkeslettet gjelder den.
+    expect(valgtRegistrering()).toBe('Møte')
+  })
+
+  it('en trykket status redigeres og slettes for seg; de andre står', async () => {
+    const start = kombinert({ personId: 'f1', date: TUE, statusId: S.homeOffice, note: 'Hjemme' }, { personId: 'f1', date: TUE, statusId: S.meeting, note: 'Rom 1' })
+    const mote = start.entries.find((e) => e.statusId === S.meeting)!
+    visBoble(start, { oppforing: mote.id })
+    expect(valgtRegistrering()).toBe('Møte')
+    expect((screen.getByRole('textbox', { name: 'Merknad' }) as HTMLTextAreaElement).value).toBe('Rom 1')
+    await userEvent.click(within(screen.getByRole('toolbar', { name: 'Verktøy' })).getByRole('button', { name: 'Slett' }))
+    expect(dagens()).toEqual([S.homeOffice])
+    expect(status('f1')?.note).toBe('Hjemme')
+  })
+
+  it('et bytte som ikke kan stå sammen med de andre, sier hva som fjernes, og fjerner ingenting før et ja', async () => {
+    visBoble(kombinert({ personId: 'f1', date: TUE, statusId: S.homeOffice }, { personId: 'f1', date: TUE, statusId: S.meeting, time: { start: 600, end: 660 } }))
+    await userEvent.click(valg('Ferie'))
+    expect(screen.getByText('Ferie kan ikke stå sammen med en annen status denne dagen.')).toBeTruthy()
+    expect(screen.getByText(/Møte/, { selector: '.statusboble__folger li' }).textContent).toBe('Møte · Kl. 10:00–11:00')
+    await userEvent.click(valg('Avbryt'))
+    expect(dagens()).toEqual([S.homeOffice, S.meeting])
+    expect(fake.lagret).toEqual([])
+    await userEvent.click(valg('Ferie'))
+    await userEvent.click(valg('Bytt ferie'))
+    expect(dagens()).toEqual([S.vacation])
+    expect(fake.lagret).toEqual(['Hjemmekontor byttet til Ferie for Kari Prøvesen, 24. nov'])
+  })
+
+  it('overtakelsen av en vakt nevner alle statusene som fjernes, og et uttrykkelig «Nei» ved siden av en vakt avvises', async () => {
+    const start = kombinert({ personId: 'f1', date: TUE, statusId: S.homeOffice }, { personId: 'f1', date: TUE, statusId: S.research }, { personId: 'f4', date: TUE, statusId: S.duty1 })
+    visBoble(start)
+    await userEvent.click(valg('Vakt 1'))
+    expect(screen.getByText(/mister Hjemmekontor og Forskning\./)).toBeTruthy()
+    await userEvent.click(valg('Overta vakten'))
+    expect(dagens()).toEqual([S.duty1])
+    cleanup()
+    // Møtet ved siden av vakten har svaret «Ja»; «Nei» godtar ikke vakten og lagres ikke.
+    const s2 = kombinert({ personId: 'f1', date: TUE, statusId: S.duty1 }, { personId: 'f1', date: TUE, statusId: S.meetingDuty })
+    visBoble(s2, { oppforing: s2.entries.find((e) => e.statusId === S.meetingDuty)!.id })
+    // Valgene står fra venstre: Ja (0), Bare vakt 2 (1), Nei (2).
+    fireEvent.change(screen.getByRole('slider', { name: 'Kan du ha vakt denne dagen?' }), { target: { value: '2' } })
+    expect(screen.getByText(/Vakt 1 står denne dagen, og svaret godtar den ikke\./)).toBeTruthy()
+    expect(dagens()).toEqual([S.duty1, S.meetingDuty])
+  })
+
+  it('en kollega kan legge til et møte på en dag med egen vakt, men ikke endre vakten', async () => {
+    visBoble(kombinert({ personId: 'f1', date: TUE, statusId: S.duty1 }), { role: 'reader', meg: 'f1' })
+    expect(valgtRegistrering()).toBe('Vakt 1')
+    expect(screen.getByText(OWN_BLOCK.duty)).toBeTruthy()
+    await userEvent.click(valg('Legg til status'))
+    expect(harValg('Hjemmekontor')).toBe(false)
+    await userEvent.click(valg('Møte'))
+    // Møtet ved siden av vakten sier at vakten er i orden («Ja»).
+    expect(dagens()).toEqual([S.duty1, S.meetingDuty])
   })
 })

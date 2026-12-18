@@ -199,7 +199,12 @@ function Forhandsvis({
         <strong>{statusnavn ? `${statusnavn} på ${v.antall} av ${antallValgt}` : `Fjern ${v.antall} ${v.antall === 1 ? 'status' : 'statuser'}`}</strong>
       </p>
       {v.forsvinner.length ? (
-        <p>Forsvinner: {v.forsvinner.map((r) => `${statuses.get(r.replaced!.statusId)?.name ?? 'Status'} (${celle(r.cell)})`).join(', ')}</p>
+        <p>
+          Forsvinner:{' '}
+          {v.forsvinner
+            .flatMap((r) => (r.removed ?? (r.replaced ? [r.replaced] : [])).map((e) => `${statuses.get(e.statusId)?.name ?? 'Status'} (${celle(r.cell)})`))
+            .join(', ')}
+        </p>
       ) : null}
       {v.udekket.length ? (
         <p className="statusboble__udekket">
@@ -268,7 +273,7 @@ function Periodeforhandsvisning({
   // Tomme celler er ingenting å fjerne; en del den innloggede ikke kan endre, hoppes over med årsaken.
   const medStatus = alle.filter((d) => d.status)
   const hoppes = medStatus.flatMap((d) => {
-    const h = hindringFor(d, f.rett.sperre)
+    const h = hindringFor(d, f.rett.sperreCelle)
     return h ? [{ d, h }] : []
   })
   const deler = medStatus.filter((d) => !hoppes.some((x) => x.d === d))

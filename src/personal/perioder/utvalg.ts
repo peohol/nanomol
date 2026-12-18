@@ -19,7 +19,7 @@ import { addDays, eachDay } from '@delt/personal/dates'
 import { flereDager, type Forlop } from '@delt/personal/forlop'
 import { blokkenPaa, somPeriode } from '@delt/personal/fravaersperioder'
 import type { Enkeltoperasjon, Periodereferanse } from '@delt/personal/periodeplan'
-import { cellKey, entryIndex, periodeRegler, type Cell } from '@delt/personal/rules'
+import { cellIndex, cellKey, entryAt, periodeRegler, type Cell } from '@delt/personal/rules'
 import type { Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate, PlannerState } from '@delt/personal/types'
 
@@ -62,7 +62,7 @@ export interface Utvalgsdel {
 }
 
 /** Perioden en registrering er en del av, slik statusboblen ser den: serieperioden (blokken) eller forløpet. */
-function periodeFor(g: Utvalgsgrunnlag, idx: ReadonlyMap<string, CalendarEntry>, personId: string, dato: IsoDate, e: CalendarEntry): Utvalgsdel['periode'] | undefined {
+function periodeFor(g: Utvalgsgrunnlag, idx: ReadonlyMap<string, readonly CalendarEntry[]>, personId: string, dato: IsoDate, e: CalendarEntry): Utvalgsdel['periode'] | undefined {
   const f = g.forlop(personId, dato, e.statusId, e.series ?? null)
   if (!f || !flereDager(f) || f.status !== e.statusId || e.activity) return undefined
   const s = e.series ? g.serier.find((x) => x.id === e.series) : undefined
@@ -80,18 +80,19 @@ function periodeFor(g: Utvalgsgrunnlag, idx: ReadonlyMap<string, CalendarEntry>,
   } else ref = { medarbeider: personId, status: f.status, fra: f.fra, ...(f.apen ? {} : { til: f.til }) }
   const slutt = ref.til ?? addDays(g.today, 400)
   const dager = eachDay(ref.fra, slutt).filter((d) => {
-    const x = idx.get(cellKey(personId, d))
-    return !!x && x.statusId === ref.status && !x.activity && (ref.serie ? x.series === ref.serie : !x.series)
+    // En dag hører til perioden når en av statusene den dagen er periodens (#1028).
+    return (idx.get(cellKey(personId, d)) ?? []).some((x) => x.statusId === ref.status && !x.activity && (ref.serie ? x.series === ref.serie : !x.series))
   })
   return { ref, dager, blokk, apen: !ref.til }
 }
 
 /** De valgte cellene som logiske statuser, i rekkefølgen de først er valgt. */
 export function grupperUtvalg(g: Utvalgsgrunnlag, valgte: readonly Cell[]): Utvalgsdel[] {
-  const idx = entryIndex(g.state.entries as CalendarEntry[])
+  const idx = cellIndex(g.state.entries as CalendarEntry[])
   const deler = new Map<string, Utvalgsdel>()
   for (const c of valgte) {
-    const e = idx.get(cellKey(c.personId, c.date))
+    // En valgt celle med flere statuser regnes etter hovedstatusen (#1028).
+    const e = entryAt(g.state as PlannerState, c.personId, c.date)
     if (!e) {
       deler.set(`tom|${c.personId}|${c.date}`, { nokkel: `tom|${c.personId}|${c.date}`, medarbeider: c.personId, valgte: [c.date], hel: true })
       continue

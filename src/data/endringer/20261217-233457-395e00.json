@@ -1,0 +1,14 @@
+{
+  "id": "20261217-233457-395e00",
+  "semver": "patch",
+  "opprettet": "2026-12-17T23:34:57Z",
+  "sammendrag": "Personal: redigering av hver status for seg når en dag har flere",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Statusboblen kan nå redigere hver av dagens statuser for seg og legge til en status ved siden av dem den kan stå sammen med. Et bytte som ville fjerne andre statuser, må bekreftes, og flytting og flervalg lar statusene som kan stå sammen, stå. Ingen fagmiljøer har statuser som kan stå sammen ennå, så redigeringen virker som før."
+  ],
+  "utenVarsel": true
+}

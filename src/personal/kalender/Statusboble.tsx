@@ -32,8 +32,8 @@ import { Avatar, Boble, KIkon, KIkonknapp, Knapp, StatusIkon, type Kikonnavn } f
 import type { Forlopsoppslag } from './forlop'
 import { useFlytting } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
-import { udekketListe } from './meldingstekst'
-import { useDetaljer, useStatusredigering, type Overtakelse, type Statusvalggruppe } from './redigering'
+import { liste, udekketListe } from './meldingstekst'
+import { LEGG_TIL, useDetaljer, useStatusredigering, type Fortrengning, type Overtakelse, type Statusredigering, type Statusvalggruppe } from './redigering'
 import { useRett } from './rett'
 import { Statusopphavsknapp } from './Statusopphav'
 import { Historikkknapp } from '../historikk/Historikkflyt'
@@ -54,9 +54,11 @@ export interface StatusbobleProps {
   forlop?: Forlopsoppslag | undefined
   /** Dagene visningen viser (Helg-filteret), til «Flytt» av en hel periode (#923). */
   vises?: ((dag: IsoDate) => boolean) | undefined
+  /** Registreringen som ble trykket, når dagen har flere (#1028); uten: hovedstatusen. */
+  oppforing?: string | undefined
 }
 
-export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneDag, forlop, vises }: StatusbobleProps) {
+export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneDag, forlop, vises, oppforing }: StatusbobleProps) {
   const [valgtPerson, settValgtPerson] = useState(personId)
   const { state } = useKalender()
   const navn = valgtPerson ? state.people.find((p) => p.id === valgtPerson)?.name : undefined
@@ -68,7 +70,7 @@ export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneD
       klasse="statusboble"
     >
       {valgtPerson ? (
-        <Redigering personId={valgtPerson} dag={dag} onLukk={onLukk} onAapneDag={onAapneDag} forlop={forlop} vises={vises} />
+        <Redigering personId={valgtPerson} dag={dag} onLukk={onLukk} onAapneDag={onAapneDag} forlop={forlop} vises={vises} oppforing={oppforing} />
       ) : (
         <Personvelger dag={dag} folk={folk} velg={settValgtPerson} />
       )}
@@ -142,6 +144,7 @@ function Redigering({
   onAapneDag,
   forlop,
   vises,
+  oppforing,
 }: {
   personId: string
   dag: IsoDate
@@ -149,9 +152,10 @@ function Redigering({
   onAapneDag?: (() => void) | undefined
   forlop?: Forlopsoppslag | undefined
   vises?: ((dag: IsoDate) => boolean) | undefined
+  oppforing?: string | undefined
 }) {
   const { state, today } = useKalender()
-  const r = useStatusredigering(personId, dag)
+  const r = useStatusredigering(personId, dag, oppforing)
   const periode = usePeriodeboble(personId, dag, r, onLukk, { forlop, vises })
   // I «Periode» erstatter periodedelen dagens klokkeslett, merknad, «Gjenta» og statusvalg (#864), og verktøylinjen
   // gjelder hele perioden (#923): lås og vaktfritak gjelder én dag og står bare i «Denne dagen».
@@ -193,6 +197,14 @@ function Redigering({
       </div>
     )
   }
+  if (r.fortrengning) {
+    return (
+      <div className="statusboble__redigering">
+        {hode}
+        <Fortreng f={r.fortrengning} />
+      </div>
+    )
+  }
   // En dag i en periode: «Hva vil du redigere?» først (#945), så boblen med svaret i bryteren «Varighet».
   if (periode.sporsmal) {
     return (
@@ -205,6 +217,8 @@ function Redigering({
   return (
     <div className="statusboble__redigering">
       {hode}
+      {/* Dagens statuser og «+ Legg til status» når dagen har flere, eller en kan legges til (#1028). */}
+      {!iPeriodemodus && (r.alle.length > 1 || r.kanLeggeTil) ? <Registreringer r={r} /> : null}
       {r.entry?.activity ? <Fraaktivitet entry={r.entry} kilde={kilde} overstyres={r.kanRedigere} /> : null}
       {r.kanRedigere && r.entry ? (
         <div className="statusboble__verktoy" role="toolbar" aria-label="Verktøy">
@@ -256,7 +270,10 @@ function Redigering({
       {/* En dag i en periode, og en ny periode, har periodevalgene i stedet for «Gjenta» (#843). */}
       {gjentakelser && r.kanRedigere && r.entry && !periode.iPeriode && !iPeriodemodus ? <Statusgjentakelse entry={r.entry} /> : null}
       {/* Merknaden og klokkeslettet står øverst, rett under verktøylinjen, så merknaden er synlig når den åpnes. */}
-      {r.kanRedigere && r.entry && !iPeriodemodus ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} merknad={merknadApen} fokus={aapnetNaa} /> : null}
+      {r.kanRedigere && r.entry && !iPeriodemodus ? (
+        // Et nytt valg av registrering gir nye felt; utkastet til den forrige lagres når feltene lukkes (#1028).
+        <Detaljer key={r.valgtId ?? ''} personId={personId} dag={dag} oppforing={r.entry.id} hvor={r.hvor} merknad={merknadApen} fokus={aapnetNaa} />
+      ) : null}
       {/* «Kan du ha vakt denne dagen?» ved en status med vaktvalg (Møte, #878). */}
       {r.kanRedigere && r.entry && r.vaktvalg && !iPeriodemodus ? (
         <Vaktvalg
@@ -415,6 +432,83 @@ function Lesevisning({ entry }: { entry?: CalendarEntry }) {
   )
 }
 
+/**
+ * Dagens statuser som valg (#1028): den valgte redigeres i boblen, og «+ Legg til status» gir en ny ved siden av de
+ * andre, med bare statusene som kan stå sammen med dem. Står bare når dagen har flere statuser, eller en kan legges
+ * til; uten kombinasjoner i oppsettet er boblen som før.
+ */
+function Registreringer({ r }: { r: Statusredigering }) {
+  const { state, today } = useKalender()
+  const rules = rulesForDate(state, r.alle[0]?.date ?? today, today)
+  return (
+    <div className="statusboble__registreringer" role="group" aria-label="Statusene denne dagen">
+      {r.alle.map((e) => {
+        const def = statusdef(state, rules, e.statusId)
+        if (!def) return null
+        const tid = timeText(e)
+        return (
+          <button
+            key={e.id}
+            type="button"
+            className={`statusboble__registrering ${toneKlasse(def)}`}
+            aria-pressed={r.entry?.id === e.id}
+            onClick={() => r.velgRegistrering(e.id)}
+          >
+            <StatusIkon def={def} />
+            <span>{def.name}</span>
+            {tid ? <span className="statusboble__registreringstid">{tid}</span> : null}
+          </button>
+        )
+      })}
+      {r.kanLeggeTil ? (
+        <button type="button" className="statusboble__registrering statusboble__leggtil" aria-pressed={r.leggTil} onClick={() => r.velgRegistrering(LEGG_TIL)}>
+          <KIkon navn="plus" />
+          <span>Legg til status</span>
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+/** Et bytte som tar bort andre statuser samme dag: hva som fjernes, og valget (#1028). Ingenting fjernes uten et ja. */
+function Fortreng({ f }: { f: Fortrengning }) {
+  const id = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true })
+  }, [])
+  return (
+    <div className="statusboble__overta" role="group" aria-labelledby={id} ref={ref}>
+      <p id={id}>
+        <strong>
+          {f.status.name} kan ikke stå sammen med {f.fjernes.length === 1 ? 'en annen status' : 'andre statuser'} denne dagen.
+        </strong>
+      </p>
+      <p>{f.erstatter ? `Byttes ${f.erstatter.name.toLowerCase()} til ${f.status.name.toLowerCase()}, fjernes også:` : 'Fjernes:'}</p>
+      <ul className="statusboble__folger">
+        {f.fjernes.map((x) => {
+          const detalj = detaljtekst(x.entry)
+          return (
+            <li key={x.entry.id} className={toneKlasse(x.status)}>
+              <StatusIkon def={x.status} />
+              {x.status.name}
+              {detalj ? <span className="dempet"> · {detalj}</span> : null}
+            </li>
+          )
+        })}
+      </ul>
+      <div className="statusboble__knapper">
+        <Knapp variant="subtle" onClick={f.avbryt}>
+          Avbryt
+        </Knapp>
+        <Knapp variant="primary" onClick={f.bekreft} data-autofocus="">
+          {f.erstatter ? 'Bytt' : 'Legg inn'} {f.status.name.toLowerCase()}
+        </Knapp>
+      </div>
+    </div>
+  )
+}
+
 /** Vakten er tildelt en annen: spørsmålet, det som skjer, og valget (A-OVT-01). */
 function Overta({ o }: { o: Overtakelse }) {
   const id = useId()
@@ -442,11 +536,11 @@ function Overta({ o }: { o: Overtakelse }) {
           {o.status.name} er allerede tildelt {o.fra}. Vil du overta vakten?
         </strong>
       </p>
-      {o.mister || o.udekket.length ? (
+      {o.mister.length || o.udekket.length ? (
         <ul className="statusboble__folger">
-          {o.mister ? (
+          {o.mister.length ? (
             <li>
-              {kort.get('til')} mister {o.mister.name}.
+              {kort.get('til')} mister {liste(o.mister.map((m) => m.name))}.
             </li>
           ) : null}
           {o.udekket.length ? (
@@ -473,8 +567,8 @@ function Overta({ o }: { o: Overtakelse }) {
  * Merknaden (når den er åpnet) og klokkeslettet, som alltid står (#839). Et
  * utkast til merknaden lagres også når feltet lukkes med «Merknad».
  */
-function Detaljer({ personId, dag, hvor, merknad, fokus }: { personId: string; dag: IsoDate; hvor: string; merknad: boolean; fokus?: boolean }) {
-  const d = useDetaljer(personId, dag, hvor)
+function Detaljer({ personId, dag, oppforing, hvor, merknad, fokus }: { personId: string; dag: IsoDate; oppforing: string; hvor: string; merknad: boolean; fokus?: boolean }) {
+  const d = useDetaljer(personId, dag, hvor, oppforing)
   const id = useId()
   const varApen = useRef(merknad)
   useEffect(() => {

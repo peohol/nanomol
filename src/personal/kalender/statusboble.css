@@ -177,6 +177,60 @@
 }
 
 /* --- Verktøylinjen ------------------------------------------------------------------- */
+/* Dagens statuser og «+ Legg til status» (#1028): den valgte i sin tone, de andre som stille brikker. */
+.statusboble__registreringer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-1);
+}
+
+.statusboble__registrering {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  min-height: 2.25rem;
+  padding: 0 var(--rom-3) 0 var(--rom-2);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-felt);
+  background: none;
+  color: var(--blekk);
+  font: var(--vekt-normal) var(--tekst-liten) / 1.2 var(--skrift-ui);
+  cursor: pointer;
+}
+
+.statusboble__registrering:hover {
+  background: var(--sb-valg-hover);
+}
+
+.statusboble__registrering[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--status-flate);
+  color: var(--status-blekk);
+  font-weight: var(--vekt-halvfet);
+}
+
+.statusboble__registrering:focus-visible {
+  outline: var(--fokusring) solid var(--aksent);
+  outline-offset: 1px;
+}
+
+.statusboble__registreringstid {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-meta);
+}
+
+.statusboble__leggtil {
+  border-style: dashed;
+  color: var(--blekk-dempet);
+}
+
+.statusboble__leggtil[aria-pressed='true'] {
+  border-style: solid;
+  border-color: var(--aksent);
+  background: var(--aksent-flate);
+  color: var(--blekk);
+}
+
 .statusboble__verktoy {
   display: flex;
   justify-content: center;

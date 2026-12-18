@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import './hjelp'
 import { added, d, makeState } from './fixtures'
 import { createPostState, POST_IDS as P } from './annetFagmiljo'
-import { STATUS_IDS as S } from '@delt/personal/catalog'
+import { STATUS_IDS as S, withCombinations } from '@delt/personal/catalog'
 import { DomainError, setExemption } from '@delt/personal/commands'
 import { setEntryLocked } from '@delt/personal/allocation/index'
 import { OWN_BLOCK, ownChangeBlocker } from '@delt/personal/own'
@@ -182,6 +182,19 @@ describe('ett felles slipp i dag, uke, måned og tidslinjen (A-FLY-01–03)', ()
     const r = gjennomfor(s, 'planner', status(s, 'f4', MON), { personId: 'f1', date: MON }, v[0]!, TODAY)
     expect(at(r.state, 'f4', MON)).toMatchObject({ statusId: S.duty1, note: 'Vakttelefon' })
     expect(at(r.state, 'f1', MON)!.statusId).toBe(S.homeOffice)
+  })
+
+  it('#1028: står flere statuser i veien, nevner «Flytt og erstatt» og etiketten dem alle', () => {
+    let s = { ...makeState(), rules: withCombinations(makeState().rules) }
+    s = added(s, d('f4', MON, S.homeOffice))
+    s = added(s, d('f4', MON, S.meeting))
+    s = added(s, d('f1', MON, S.vacation))
+    const x = vurderSlipp(s, 'planner', status(s, 'f1', MON), { personId: 'f4', date: MON }, TODAY)
+    expect(x.type === 'valg' && x.etikett).toBe('Cellen har Hjemmekontor og Møte')
+    expect(valg(x).map((v) => [v.kind, v.tekst, v.mulig])).toEqual([
+      ['swap', 'Bytt statusene', false],
+      ['replace', 'Flytt og erstatt Hjemmekontor og Møte', true],
+    ])
   })
 
   it('bytte som ikke går, står med årsaken og kan ikke velges', () => {

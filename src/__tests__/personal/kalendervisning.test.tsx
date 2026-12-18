@@ -11,7 +11,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { STATUS_IDS as S, workCalendarOf } from '@delt/personal/catalog'
+import { STATUS_IDS as S, withCombinations, workCalendarOf } from '@delt/personal/catalog'
 import type { CalendarEntry, IsoDate, Person, PlannerState, Role } from '@delt/personal/types'
 import { addDays, weekdayIndex } from '@delt/personal/dates'
 import { forlopRundt } from '@delt/personal/forlop'
@@ -76,12 +76,14 @@ interface Oppsett {
   ekstra?: Person[]
   /** Andre registreringer enn i `tilstand()`. */
   registreringer?: CalendarEntry[]
+  /** Kombinasjonene for OUS Klinisk farmakologi i katalogen (#1028). */
+  kombinert?: boolean
 }
 
 /** Kalenderdataene og det kalenderen gir visningene, som i `Kalender.tsx`. */
-function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, fremhev = [], skjult = [], flervalg = false, ekstra = [], registreringer }: Oppsett = {}) {
+function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, fremhev = [], skjult = [], flervalg = false, ekstra = [], registreringer, kombinert = false }: Oppsett = {}) {
   const s0 = tilstand()
-  const state = { ...s0, people: [...s0.people, ...ekstra], entries: registreringer ?? s0.entries }
+  const state = { ...s0, people: [...s0.people, ...ekstra], entries: registreringer ?? s0.entries, ...(kombinert ? { rules: withCombinations(s0.rules) } : {}) }
   kal.verdi = { state, role, today, meg, fagmiljo: 'syntetisk', aktivPaa }
   const ctx: Cellehandlinger = {
     folk: state.people.filter((p) => !skjult.includes(p.id)),
@@ -464,7 +466,7 @@ describe('månedsvisningen', () => {
     const avatar = kort.querySelector('.kavatar')!
     expect([avatar.textContent, avatar.getAttribute('aria-hidden'), avatar.hasAttribute('data-liten')]).toEqual(['KP', 'true', true])
     await userEvent.click(kort)
-    expect(ctx.aapne).toHaveBeenCalledWith('f1', I_DAG, kort)
+    expect(ctx.aapne).toHaveBeenCalledWith('f1', I_DAG, kort, { velg: false, omrade: false })
     // Hele dagen er slippmål for en datoflytting (uten person).
     expect(kort.closest('.maned__dag')?.getAttribute('data-mal-dato')).toBe(I_DAG)
     expect(kort.closest('.maned__dag')?.hasAttribute('data-mal-person')).toBe(false)
@@ -1346,6 +1348,16 @@ describe('flere statuser samme dag (#1028)', () => {
     expect(vi.mocked(ctx.slett).mock.calls.map(([x]) => x.id)).toEqual(['m1'])
     fireEvent.doubleClick(siri.querySelector('[data-flytt="h1"]')!)
     expect(vi.mocked(ctx.slett).mock.calls.map(([x]) => x.id)).toEqual(['m1', 'h1'])
+  })
+
+  it('en medarbeider kan dra og slette sitt eget møte ved siden av egen vakt, men ikke vakten', () => {
+    const { ctx } = oppsett({ role: 'reader', meg: 'f1', kombinert: true, registreringer: [e('v1', 'f1', I_DAG, S.duty1), e('m1', 'f1', I_DAG, S.meetingDuty)] })
+    render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={vi.fn()} />)
+    const kari = celle('f1', I_DAG)
+    expect([...kari.querySelectorAll('[data-flytt]')].map((x) => x.getAttribute('data-flytt'))).toEqual(['m1'])
+    fireEvent.doubleClick(kari.querySelector('[data-oppforing="v1"]')!)
+    fireEvent.doubleClick(kari.querySelector('[data-oppforing="m1"]')!)
+    expect(vi.mocked(ctx.slett).mock.calls.map(([x]) => x.id)).toEqual(['m1'])
   })
 
   it('uka: dobbeltklikk på et ikon sletter den statusen', () => {
