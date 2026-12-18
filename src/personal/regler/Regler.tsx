@@ -12,6 +12,8 @@ import { renskTall } from '../../domain/tallfelt'
 import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { FERIEFUNKSJON } from '../../personaltilgang'
+import { hentFeriekalender } from '../ferie/api'
+import { useFerieoppslag } from '../ferie/hent'
 import type { Faneinnhold } from '../faner'
 import { Infoikon } from '../Infoikon'
 import { lesKalendergrunnlag, type Kalendergrunnlag } from '../kalender/data'
@@ -98,6 +100,7 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
   const kanEndre = can(g.rolle, 'editRules')
   // Ferieplanleggingen og stillingsgruppene vises bare med ferieplanleggingen som funksjon (#1041).
   const ferie = harFunksjon(useRettigheter(), FERIEFUNKSJON, fagmiljo)
+  const feriestatusLast = useFeriestatusLast(fagmiljo, ferie, g.iDag, hentPaNytt)
   const relevante = useMemo(() => relevanteStillinger(g), [g])
   const [lagret, setLagret] = useBevart<Regelutkast | null>(`personal-regler-${fagmiljo}`, null)
   const [viser, setViser] = useBevart(`personal-regler-virkning-${fagmiljo}`, false)
@@ -198,7 +201,7 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
         <>
           {bemanningKanEndres(gjeldende) && <Bemanningsbehov regler={utkast} kanEndre={kanEndre} onEndre={endre} />}
           <Rollevekter regler={utkast} stillinger={relevante.stillinger} utenStilling={relevante.utenStilling} kanEndre={kanEndre} onEndre={endre} />
-          {ferie && <Ferieplanlegging regler={utkast} kanEndre={kanEndre} onEndre={endre} />}
+          {ferie && <Ferieplanlegging regler={utkast} kanEndre={kanEndre} onEndre={endre} last={feriestatusLast} />}
           {ferie && <Stillingsgrupper regler={utkast} kategorier={g.kategorier} kanEndre={kanEndre} onEndre={endre} />}
           <Details summary="Avanserte valg">
             <div className="personalregler__avansert">
@@ -500,15 +503,34 @@ function Rollevekter({ regler, stillinger, utenStilling, kanEndre, onEndre }: En
 }
 
 /**
+ * Er feriestatusen låst fordi det finnes godkjent ferie fra i dag? Databasen
+ * avviser et bytte da (`personal.oppsett_feriestatus`); her vises det før noe
+ * lagres. `null` mens det hentes, og uten ferieplanleggingen som funksjon.
+ */
+function useFeriestatusLast(fagmiljo: string, ferie: boolean, iDag: string, hentPaNytt: () => Promise<boolean>): boolean | null {
+  const { tilstand } = useFerieoppslag(
+    fagmiljo,
+    `${fagmiljo}|${ferie}`,
+    useCallback(() => (ferie ? hentFeriekalender(fagmiljo) : Promise.resolve(null)), [fagmiljo, ferie]),
+    useCallback(() => void hentPaNytt(), [hentPaNytt]),
+  )
+  if (tilstand.status !== 'klar' || !tilstand.data) return null
+  // `cellKey` er «dato|medarbeider».
+  return [...tilstand.data.godkjente].some((k) => k.slice(0, 10) >= iDag)
+}
+
+/**
  * Ferieplanleggingen (#1041 §2): hvilken status som er ferieønsket, hvilken et
  * godkjent ønske blir, og teksten medarbeideren ser når godkjent ferie endres.
+ * Statusen et godkjent ønske blir, kan ikke byttes mens det finnes godkjent
+ * ferie fra i dag (`last`): godkjenningene gjelder datoene med den statusen.
  */
-function Ferieplanlegging({ regler, kanEndre, onEndre }: Endrer) {
+function Ferieplanlegging({ regler, kanEndre, onEndre, last }: Endrer & { last: boolean | null }) {
   const id = useId()
   const v = regler.vacation
   const { onsker, ferier } = feriestatuser(regler)
   const kan = v !== undefined || nyFerieplanlegging(regler, STATUS_IDS.vacation) !== null
-  const velger = (felt: 'wishStatus' | 'vacationStatus', navn: string, valg: readonly { id: string; name: string }[]) => (
+  const velger = (felt: 'wishStatus' | 'vacationStatus', navn: string, valg: readonly { id: string; name: string }[], hjelp?: string) => (
     <div className="felt">
       <label className="felt__merkelapp" htmlFor={`${id}-${felt}`}>
         {navn}
@@ -517,7 +539,8 @@ function Ferieplanlegging({ regler, kanEndre, onEndre }: Endrer) {
         id={`${id}-${felt}`}
         className="felt__inndata personalregler__valg"
         value={v![felt]}
-        disabled={!kanEndre}
+        disabled={!kanEndre || (felt === 'vacationStatus' && last !== false)}
+        aria-describedby={hjelp ? `${id}-${felt}-hjelp` : undefined}
         onChange={(e) => onEndre((x) => (x.vacation ? settFerieplanlegging(x, { ...x.vacation, [felt]: e.target.value }) : x))}
       >
         {valg.map((s) => (
@@ -526,6 +549,11 @@ function Ferieplanlegging({ regler, kanEndre, onEndre }: Endrer) {
           </option>
         ))}
       </select>
+      {hjelp && (
+        <p id={`${id}-${felt}-hjelp`} className="felt__hjelp">
+          {hjelp}
+        </p>
+      )}
     </div>
   )
   return (
@@ -546,7 +574,7 @@ function Ferieplanlegging({ regler, kanEndre, onEndre }: Endrer) {
       {v && (
         <div className="personalregler__felter">
           {velger('wishStatus', 'Ferieønsket', onsker)}
-          {velger('vacationStatus', 'Et godkjent ønske blir', ferier)}
+          {velger('vacationStatus', 'Et godkjent ønske blir', ferier, last ? 'Kan ikke byttes så lenge det finnes godkjent ferie fra i dag.' : undefined)}
           <div className="felt personalregler__bred">
             <label className="felt__merkelapp" htmlFor={`${id}-tekst`}>
               Tekst når godkjent ferie endres (valgfri)

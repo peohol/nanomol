@@ -11,7 +11,10 @@
 -- Svaret har også seriedekningen (`personal.seriedekning`): til og med hvilken
 -- dato de gjentakende statusene står i kalenderen. Lenger fram mangler de, så
 -- appen regner ikke bemanningen der (som fordelingen, `allocationPeriodError`).
--- Ingen nye tabeller.
+--
+-- Til slutt en utløser som hindrer at feriestatusen byttes mens det finnes
+-- godkjent ferie fra i dag (fanen Regler kan nå endre den). Ingen nye
+-- tabeller, og ingen eksisterende rader kontrolleres.
 
 create function public.personal_stillingsperioder(fagmiljo uuid, fra date, til date)
 returns jsonb
@@ -54,3 +57,45 @@ comment on function public.personal_stillingsperioder(uuid, date, date) is
 
 revoke all on function public.personal_stillingsperioder(uuid, date, date) from public, anon, authenticated, service_role;
 grant execute on function public.personal_stillingsperioder(uuid, date, date) to authenticated;
+
+-- Feriestatusen i oppsettet (`vacation.vacationStatus`) kan ikke byttes så
+-- lenge det finnes godkjent ferie fra i dag. En godkjenning gjelder datoen med
+-- feriestatusen (§6.6): med en annen status ville hakene forsvinne, og den
+-- neste endringen av dagen ville slette godkjenningen og lage en sak
+-- (`personal.ferie_etter_dagendring`). Statusen sammenlignes med den siste
+-- versjonen som hadde ferieplanleggingen, så den heller ikke kan byttes ved å
+-- slå planleggingen av og på igjen. Å slå den av er alltid lov.
+create function personal.oppsett_feriestatus()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  ny constant text := new.regler -> 'vacation' ->> 'vacationStatus';
+  forrige text;
+begin
+  if ny is null then
+    return new;
+  end if;
+  select o.regler -> 'vacation' ->> 'vacationStatus' into forrige
+  from personal.oppsett o
+  where o.fagmiljo_id = new.fagmiljo_id and o.versjon < new.versjon and o.regler ? 'vacation'
+  order by o.versjon desc
+  limit 1;
+  if forrige is not null and forrige <> ny and exists (
+    select 1 from personal.feriegodkjenninger g
+    where g.fagmiljo_id = new.fagmiljo_id and g.dato >= personal.i_dag(new.fagmiljo_id)
+  ) then
+    raise exception 'Statusen et godkjent ønske blir, kan ikke byttes så lenge det finnes godkjent ferie fra i dag.'
+      using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function personal.oppsett_feriestatus() from public, anon, authenticated, service_role;
+
+create trigger oppsett_feriestatus
+  before insert or update of regler on personal.oppsett
+  for each row execute function personal.oppsett_feriestatus();

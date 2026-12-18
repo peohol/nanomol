@@ -900,7 +900,13 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   endre og fjern stillingsgrupper (navn, stillinger, «sårbar under» og
   «svært sårbar under»; en stilling hører til én gruppe, og en ny gruppe
   får 3 og 2). Kontrollene er de samme som databasens, og gjennomgangen før
-  lagring viser hver endring.
+  lagring viser hver endring. Statusen et godkjent ønske blir, kan ikke
+  byttes så lenge det finnes godkjent ferie fra i dag, heller ikke ved å slå
+  planleggingen av og på (databasen avviser det,
+  `personal.oppsett_feriestatus`; fanen viser valget som låst), for
+  godkjenningene gjelder datoene med den statusen. En ny ønskestatus
+  gir nye ønsker, så de foreløpige vurderingene som ikke er bekreftet,
+  nullstilles; gjennomgangen sier det.
 - **Et ferieønske** er et forløp av ønskestatusen, eller et forløp av
   feriestatusen på datoer uten godkjenning («Ferie uten ledergodkjenning»),
   med de samme reglene for forløp som kalenderen (over tomme fridager der

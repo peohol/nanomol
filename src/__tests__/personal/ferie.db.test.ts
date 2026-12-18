@@ -717,3 +717,19 @@ describe('bemanningen (#1047)', () => {
     expect(await p.feilkode('systemarkitekt', STILLINGER, [p.S, til, iDag])).toBe('22023')
   })
 })
+
+describe('feriestatusen i oppsettet (#1047)', () => {
+  it('kan ikke byttes så lenge det finnes godkjent ferie fra i dag, heller ikke ved å slå planleggingen av og på', async () => {
+    await behandle(uke.mandag(196), 2, 'godkjenn')
+    const medFerie = (status: string) => (r: Record<string, unknown>) => ({ ...r, vacation: { ...(r.vacation as object), vacationStatus: status } })
+    const uten = ({ vacation: _, ...r }: Record<string, unknown>) => r
+    const sist = (await grunnlag(p, 'arkitektB')).regelsett.at(-1)!.vacation as { vacationStatus: string; wishStatus: string }
+    await expect(nyOppsettversjon(p, medFerie(S_ID.timeOff))).rejects.toThrow(/kan ikke byttes så lenge det finnes godkjent ferie fra i dag/)
+    // Den samme statusen og en annen tekst går; å slå planleggingen av går, men ikke på igjen med en annen status.
+    await nyOppsettversjon(p, (r) => ({ ...r, vacation: { ...(r.vacation as object), changeNotice: 'Husk å registrere endringen.' } }))
+    await nyOppsettversjon(p, uten)
+    await expect(nyOppsettversjon(p, (r) => ({ ...r, vacation: { ...sist, vacationStatus: S_ID.timeOff } }))).rejects.toThrow(/kan ikke byttes/)
+    await nyOppsettversjon(p, (r) => ({ ...r, vacation: sist }))
+    expect(((await grunnlag(p, 'arkitektB')).regelsett.at(-1)!.vacation as { vacationStatus: string }).vacationStatus).toBe(S_ID.vacation)
+  })
+})

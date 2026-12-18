@@ -424,6 +424,11 @@ describe('ferieplanleggingen og stillingsgruppene i fanen Regler (#1047)', () =>
     expect((within(ferie).getByRole('combobox', { name: 'Ferieønsket' }) as HTMLSelectElement).value).toBe(S_ID.wishOff)
     expect((within(ferie).getByRole('combobox', { name: 'Et godkjent ønske blir' }) as HTMLSelectElement).value).toBe(S_ID.vacation)
     expect((within(ferie).getByRole('textbox', { name: /Tekst når godkjent ferie endres/ }) as HTMLTextAreaElement).value).toMatch(/GAT/)
+    // De tidligere prøvene har godkjent ferie fra i dag, så feriestatusen er låst (databasen avviser et bytte).
+    const feriestatus = within(ferie).getByRole('combobox', { name: 'Et godkjent ønske blir' }) as HTMLSelectElement
+    await waitFor(() => expect(feriestatus.disabled).toBe(true))
+    expect(within(ferie).getByText('Kan ikke byttes så lenge det finnes godkjent ferie fra i dag.')).toBeTruthy()
+    expect((within(ferie).getByRole('combobox', { name: 'Ferieønsket' }) as HTMLSelectElement).disabled).toBe(false)
 
     const del = screen.getByRole('heading', { name: 'Sårbar bemanning' }).closest('section')!
     const tabell = within(del).getByRole('table', { name: 'Stillingsgrupper' })

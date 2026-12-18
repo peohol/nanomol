@@ -96,7 +96,7 @@ export function Konsekvenser({
   }
 
   const ferielinje = (for_: VacationSettings | null, etter: VacationSettings | null): ReactNode => {
-    if (!etter) return 'Ferieplanleggingen slås av: fanen Ferie viser ingen ferieønsker.'
+    if (!etter) return 'Ferieplanleggingen slås av: fanen Ferie viser ingen ferieønsker, og hakene for godkjent ferie vises ikke mens den er av.'
     const tekst = (t: string | undefined) => (t ? <>teksten ved endring av godkjent ferie er «{t}»</> : 'ingen tekst ved endring av godkjent ferie')
     if (!for_)
       return (
@@ -105,7 +105,7 @@ export function Konsekvenser({
         </>
       )
     const deler = [
-      for_.wishStatus !== etter.wishStatus && <>ferieønsket blir {status(etter.wishStatus)}</>,
+      for_.wishStatus !== etter.wishStatus && <>ferieønsket blir {status(etter.wishStatus)}, og de foreløpige vurderingene som ikke er bekreftet, nullstilles</>,
       for_.vacationStatus !== etter.vacationStatus && <>et godkjent ønske blir {status(etter.vacationStatus)}</>,
       for_.changeNotice !== etter.changeNotice && tekst(etter.changeNotice),
     ].filter(Boolean)
