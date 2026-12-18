@@ -899,8 +899,9 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   med de samme reglene for forløp som kalenderen (over tomme fridager der
   periodene går over dem). Bare ønsker som ikke er over, vises. Antall
   arbeidsdager er planleggingsinformasjon, ingen beregning av feriedager.
-  Endres datoene i et ønske (også av sammenslåingen), er det et nytt ønske,
-  og vurderingen nullstilles; en ny merknad nullstiller ikke.
+  Endres datoene i et ønske (også av sammenslåingen, og også en dato inni
+  over en fridag), er det et nytt ønske, og vurderingen nullstilles; en ny
+  merknad nullstiller ikke.
 - **De foreløpige vurderingene** (Ikke vurdert, Godkjenn, Avvis, per del av
   ønsket) lagres fortløpende, er felles for de ferieansvarlige og usynlige for
   alle andre, og har ingen virkning i kalenderen, varslene, fordelingen eller
@@ -916,7 +917,10 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   selv.
 - **Avvisning:** registreringene fjernes fra kalenderen, så avslaget aldri
   påvirker bemanning, fordeling eller andre beregninger, og medarbeideren får
-  en privat markering hen kan slette. Ingen andre ser den.
+  en privat markering hen kan slette. Ingen andre ser den. I historikken
+  (registreringen, den samlede endringshistorikken og gjenopprettingen) ser
+  bare de ferieansvarlige en avvist registrering; for alle andre har den
+  aldri stått der, så de verken ser avslaget eller kan gjenopprette det.
 - **Godkjenningen gjelder datoene**, ikke registreringene: en dato som
   mister ferien (slettet, forkortet, flyttet, erstattet, uansett vei inn),
   mister godkjenningen, og datoene samles i en oppfølgingssak for de

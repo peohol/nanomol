@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Person } from '../hjelp/persongalleri'
 import { ukefordeler } from './arbeidsdager'
-import { byggPersonaldatabase, grunnlag, kalender, migrasjon, PILOT, type Personaldatabase } from './database'
+import { byggPersonaldatabase, grunnlag, kalender, migrasjon, nyOppsettversjon, PILOT, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let iDag: string
@@ -161,6 +161,16 @@ describe('oppsettet', () => {
       const sql = (await tabell<{ f: string | null }>('select personal.ferie_delefeil($1, $2, $3) as f', [o.fra, o.til, JSON.stringify(deler)]))[0]!.f
       expect(sql, JSON.stringify(deler)).toBe(delefeil(o, deler))
     }
+  })
+
+  it('kontrollerer ferieplanleggingen også i tabellen, med den nye kontrollen', async () => {
+    const [c] = await tabell<{ def: string }>(`select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'oppsett_regler_gyldige'`)
+    expect(c!.def).toMatch(/personal\.oppsettfeil\(regler\)/)
+    const regler = structuredClone(MED)
+    regler.vacation!.wishStatus = 'finnes-ikke'
+    const [r] = await tabell<{ ok: boolean }>('select cardinality(personal.oppsettfeil($1)) = 0 as ok', [JSON.stringify(regler)])
+    expect(r!.ok).toBe(false)
+    await expect(nyOppsettversjon(p, (r) => ({ ...r, vacation: { ...(r.vacation as object), wishStatus: 'finnes-ikke' } }))).rejects.toMatchObject({ code: '23514' })
   })
 })
 
@@ -327,6 +337,49 @@ describe('den samlede bekreftelsen', () => {
     expect(await p.feilkode('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: va.id, revisjon: va.revisjon }, { id: vb.id, revisjon: vb.revisjon }])])).toBe('PT409')
     expect(await statuser(alma, man, addDays(man, 3))).toEqual([`${man} ${S_ID.wishOff}`, `${addDays(man, 1)} ${S_ID.wishOff}`, `${addDays(man, 3)} ${S_ID.wishOff}`])
     expect(await tabell('select 1 from personal.ferievedtak where medarbeider_id = $1 and fra >= $2', [alma, man])).toEqual([])
+  })
+
+  it('binder vurderingen til datoene i ønsket, ikke bare til endene', async () => {
+    const man = uke.mandag(70)
+    await settDager(dager(man, 3), S_ID.wishOff)
+    const o = (await onskeFor(alma, man))!
+    const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'godkjenn' }], null))!
+    // Som når en dato inni ønsket legges til eller fjernes over en fridag eller et serieunntak, uten at endene endres.
+    await p.somServer((tx) => tx.query('update personal.ferievurderinger set datoer = array[fra, til] where id = $1', [v.id]))
+    expect((await onskeFor(alma, man))!.vurdering).toBeNull()
+    // Den som så den gamle vurderingen, kan verken bekrefte den eller lagre over den.
+    expect(await p.feilkode('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])).toBe('PT409')
+    expect(await p.feilkode('systemarkitekt', VURDER, [p.S, alma, 'onske', o.fra, o.til, JSON.stringify([{ fra: o.fra, til: o.til, vurdering: 'avvis' }]), v.revisjon])).toBe('PT409')
+    expect(await statuser(alma, man, o.til)).toEqual(dager(man, 3).map((d) => `${d} ${S_ID.wishOff}`))
+    // Ønsket slik det står nå, vurderes på nytt.
+    expect(await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'avvis' }], null)).toMatchObject({ revisjon: 1 })
+  })
+
+  it('viser en avvisning i historikken bare for de ferieansvarlige, og ingen andre kan gjenopprette den', async () => {
+    const man = uke.mandag(77)
+    const ds = dager(man, 2)
+    await settDager(ds, S_ID.wishOff)
+    const o = (await onskeFor(alma, man))!
+    const v = (await vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'avvis' }], null))!
+    await p.kall('systemarkitekt', BEKREFT, [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])
+    type Rad = { medarbeider: string; dato: string; opphav?: string }
+    const almasDager = (h: { rader: Rad[] }) => h.rader.filter((r) => r.medarbeider === alma && ds.includes(r.dato))
+    const sok = JSON.stringify({ kl_fra: new Date(Date.now() - 86_400_000).toISOString(), kl_til: new Date(Date.now() + 86_400_000).toISOString() })
+    const historikk = (person: string) => p.kall<{ rader: Rad[] }>(person, 'select public.personal_registreringshistorikk($1, $2, $3, $4)', [p.S, alma, man, ds[1]])
+    // Lokal administrator og vaktplanansvarlig uten ferieansvar: ønsket har aldri stått der.
+    for (const person of ['arkitektB', 'adminB']) {
+      expect(almasDager(await historikk(person)), person).toEqual([])
+      expect(almasDager(await p.kall<{ rader: Rad[] }>(person, 'select public.personal_endringshistorikk($1, $2)', [p.S, sok])), person).toEqual([])
+    }
+    // Med ferieansvar (som den ferieansvarlige medarbeideren, med «Vis som») ser vaktplanansvarlig både ønsket og avvisningen.
+    await p.kall('adminB', 'select public.personal_vis_som($1, null, $2)', [p.S, ansvarlig])
+    try {
+      const rader = almasDager(await historikk('adminB'))
+      expect(rader.filter((r) => r.opphav === 'ferieavslag').map((r) => r.dato).sort()).toEqual(ds)
+      expect(rader.length).toBeGreaterThan(ds.length)
+    } finally {
+      await p.kall('adminB', 'select public.personal_vis_som($1, null, null)', [p.S])
+    }
   })
 
   it('lager en åpen sak når en vaktplanansvarlig endrer godkjent ferie i kalenderen', async () => {

@@ -19,15 +19,19 @@
 -- 6. Utløseren ved slutten av transaksjonen som opphever godkjenningen for en
 --    dato som mister ferien (med en oppfølgingssak), og som nullstiller
 --    vurderingene når datoene i et ønske endres.
--- 7. Dørklokken `ferie`, som bare de ferieansvarlige ser.
+-- 7. Avslagene i historikken: bare de ferieansvarlige ser en avvist
+--    registrering i historikken (`personal.synlige_endringer`).
+-- 8. Dørklokken `ferie`, som bare de ferieansvarlige ser.
 --
 -- Ingen eksisterende registrering endres, og ingenting virker før funksjonen
 -- er på og oppsettet har `vacation`.
 --
 -- Tilbakeføring: en ny migrasjon som slår av `personal-ferie`, fjerner den
 -- fra katalogen, gjenoppretter `personal.oppsettformfeil` og
--- `personal.oppsettfeil` fra `*_1028`, og fjerner tabellene og funksjonene
--- under.
+-- `personal.oppsettfeil` fra `*_1028` (med tabellkontrollen),
+-- `personal.logg_oppforing` og `personal.synlige_endringer` fra
+-- 20261217233000_personal_flere_statuser_historikk.sql, og fjerner tabellene
+-- og funksjonene under.
 
 -- --- 1. Funksjonen i katalogen ------------------------------------------------------
 
@@ -114,6 +118,8 @@ create table personal.ferievurderinger (
   art text not null,
   fra date not null,
   til date not null,
+  -- Datoene i ønsket da det ble vurdert: en dato som legges til eller fjernes inni (over en fridag), opphever vurderingen.
+  datoer date[] not null,
   deler jsonb not null,
   revisjon integer not null default 1,
   vurdert_av uuid references public.profiles (id) on delete set null,
@@ -121,6 +127,7 @@ create table personal.ferievurderinger (
   vurdert_kl timestamptz not null default now(),
   constraint ferievurderinger_art check (art in ('onske', 'ferie')),
   constraint ferievurderinger_tidsrom check (til >= fra),
+  constraint ferievurderinger_datoer check (cardinality(datoer) between 1 and 400 and datoer[1] = fra and datoer[cardinality(datoer)] = til),
   constraint ferievurderinger_onske unique (medarbeider_id, art, fra, til),
   constraint ferievurderinger_medarbeider foreign key (medarbeider_id, fagmiljo_id)
     references personal.medarbeidere (id, fagmiljo_id) on delete cascade
@@ -573,6 +580,13 @@ begin
 end;
 $$;
 
+-- Tabellkontrollen av oppsettet er bundet til funksjonen, ikke navnet, og
+-- fulgte den gamle kontrollen da den fikk nytt navn. Den legges til på nytt
+-- med den nye, så den også kontrollerer ferieplanleggingen (og følger hver
+-- senere `create or replace` av `personal.oppsettfeil`).
+alter table personal.oppsett drop constraint oppsett_regler_gyldige;
+alter table personal.oppsett add constraint oppsett_regler_gyldige check (cardinality(personal.oppsettfeil(regler)) = 0);
+
 -- --- 5. Ønskene og vurderingene -----------------------------------------------------
 
 -- Ferieplanleggingen i oppsettet som gjelder nå, eller null.
@@ -751,6 +765,7 @@ begin
         order by w.fra, w.medarbeider_id, w.art)
       from personal.ferieonsker(personal_ferie.fagmiljo) w
       left join personal.ferievurderinger v on v.medarbeider_id = w.medarbeider_id and v.art = w.art and v.fra = w.fra and v.til = w.til
+        and v.datoer = w.datoer
     ), '[]'::jsonb)
   );
 end;
@@ -773,6 +788,7 @@ declare
   feil text;
   v personal.ferievurderinger;
   ingen boolean;
+  ds date[];
 begin
   perform personal.krev_skrivetilgang(personal_vurder_ferie.fagmiljo, 'view');
   perform personal.krev_ferieansvar(personal_vurder_ferie.fagmiljo);
@@ -788,16 +804,21 @@ begin
   end if;
 
   perform personal.las_ferieonsker(personal_vurder_ferie.medarbeider);
-  if not exists (
-    select 1 from personal.ferieonsker(personal_vurder_ferie.fagmiljo, personal_vurder_ferie.medarbeider) w
-    where w.art = personal_vurder_ferie.art and w.fra = personal_vurder_ferie.fra and w.til = personal_vurder_ferie.til
-  ) then
+  select w.datoer into ds
+  from personal.ferieonsker(personal_vurder_ferie.fagmiljo, personal_vurder_ferie.medarbeider) w
+  where w.art = personal_vurder_ferie.art and w.fra = personal_vurder_ferie.fra and w.til = personal_vurder_ferie.til;
+  if ds is null then
     raise exception 'Ønsket er endret siden det ble hentet. Hent det på nytt.' using errcode = 'PT409';
   end if;
   select * into v from personal.ferievurderinger x
   where x.medarbeider_id = personal_vurder_ferie.medarbeider and x.art = personal_vurder_ferie.art
     and x.fra = personal_vurder_ferie.fra and x.til = personal_vurder_ferie.til
   for update;
+  -- En vurdering av andre datoer med de samme endene gjelder ikke lenger (fanen viste den ikke).
+  if v.id is not null and v.datoer <> ds then
+    delete from personal.ferievurderinger x where x.id = v.id;
+    v := null;
+  end if;
   if (v.id is null) <> (personal_vurder_ferie.revisjon is null) or v.revisjon <> personal_vurder_ferie.revisjon then
     raise exception 'Vurderingen er endret av en annen siden den ble hentet. Hent den på nytt.' using errcode = 'PT409';
   end if;
@@ -812,9 +833,9 @@ begin
     delete from personal.ferievurderinger x where x.id = v.id;
     return null;
   elsif v.id is null then
-    insert into personal.ferievurderinger (fagmiljo_id, medarbeider_id, art, fra, til, deler, vurdert_av, vurdert_som)
+    insert into personal.ferievurderinger (fagmiljo_id, medarbeider_id, art, fra, til, datoer, deler, vurdert_av, vurdert_som)
     values (personal_vurder_ferie.fagmiljo, personal_vurder_ferie.medarbeider, personal_vurder_ferie.art, personal_vurder_ferie.fra,
-      personal_vurder_ferie.til, personal_vurder_ferie.deler, (select auth.uid()), personal.meg(personal_vurder_ferie.fagmiljo, (select auth.uid())))
+      personal_vurder_ferie.til, ds, personal_vurder_ferie.deler, (select auth.uid()), personal.meg(personal_vurder_ferie.fagmiljo, (select auth.uid())))
     returning * into v;
   else
     update personal.ferievurderinger x
@@ -961,6 +982,15 @@ begin
   -- Endringene fra fanen lager ingen oppfølgingssak (utløseren under).
   perform set_config('personal.ferievedtak', 'ja', true);
 
+  -- Låsene i samme rekkefølge som en endring i kalenderen (oppsettet, datoene, så ønskene, i
+  -- `personal.ferie_etter_dagendring`), så de aldri venter på hverandre i ring. Datoene er
+  -- vurderingenes, som aldri endrer endene sine; en vurdering som er borte eller endret, stoppes under.
+  select coalesce(array_agg(distinct g::date order by g::date), '{}') into alle_datoer
+  from jsonb_array_elements(personal_bekreft_ferie.vurderinger) y
+  join personal.ferievurderinger r on r.id = (y ->> 'id')::uuid and r.fagmiljo_id = personal_bekreft_ferie.fagmiljo
+  cross join generate_series(r.fra, r.til, interval '1 day') g;
+  perform personal.las_oppsett(personal_bekreft_ferie.fagmiljo);
+  perform personal.las_dag(personal_bekreft_ferie.fagmiljo, d) from unnest(alle_datoer) d;
   -- Medarbeiderne i fast rekkefølge, så to bekreftelser ikke venter på hverandre.
   perform personal.las_ferieonsker(m.id)
   from (
@@ -976,20 +1006,12 @@ begin
     for update;
     if not found or v.revisjon <> (x ->> 'revisjon')::integer or not exists (
       select 1 from personal.ferieonsker(personal_bekreft_ferie.fagmiljo, v.medarbeider_id) w
-      where w.art = v.art and w.fra = v.fra and w.til = v.til
+      where w.art = v.art and w.fra = v.fra and w.til = v.til and w.datoer = v.datoer
     ) then
       raise exception 'Vurderingene er endret siden de ble hentet. Hent dem på nytt og bekreft igjen.' using errcode = 'PT409';
     end if;
     vs := vs || v;
   end loop;
-
-  -- Datoene som endres, låses før registreringene leses.
-  foreach v in array vs loop
-    alle_datoer := alle_datoer || array(select g::date from generate_series(v.fra, v.til, interval '1 day') g);
-  end loop;
-  perform personal.las_oppsett(personal_bekreft_ferie.fagmiljo);
-  perform personal.las_dag(personal_bekreft_ferie.fagmiljo, d.d)
-  from (select distinct u as d from unnest(alle_datoer) u order by 1) d;
 
   -- Planen per del: hvilke registreringer som endres, og datoene vedtaket gjelder.
   foreach v in array vs loop
@@ -1026,7 +1048,13 @@ begin
     end loop;
   end loop;
 
-  perform personal.skriv_kalender_internt(personal_bekreft_ferie.fagmiljo, endringer);
+  -- Godkjenningene først; så avvisningene, som loggen merker (`ferieavslag`, avsnitt 7b).
+  perform personal.skriv_kalender_internt(personal_bekreft_ferie.fagmiljo, (
+    select coalesce(jsonb_agg(e order by n), '[]'::jsonb) from jsonb_array_elements(endringer) with ordinality y (e, n) where e -> 'status' <> 'null'::jsonb));
+  perform set_config('personal.opphav', 'ferieavslag', true);
+  perform personal.skriv_kalender_internt(personal_bekreft_ferie.fagmiljo, (
+    select coalesce(jsonb_agg(e order by n), '[]'::jsonb) from jsonb_array_elements(endringer) with ordinality y (e, n) where e -> 'status' = 'null'::jsonb));
+  perform set_config('personal.opphav', '', true);
 
   insert into personal.feriebekreftelser (id, fagmiljo_id, aktor, svar)
   values (personal_bekreft_ferie.bekreftelse, personal_bekreft_ferie.fagmiljo, aktor, '{}');
@@ -1123,7 +1151,7 @@ begin
       and ferie_etter_dagendring.dato between r.fra - 31 and r.til + 31
       and not exists (
         select 1 from personal.ferieonsker(ferie_etter_dagendring.fagmiljo, ferie_etter_dagendring.medarbeider) w
-        where w.art = r.art and w.fra = r.fra and w.til = r.til);
+        where w.art = r.art and w.fra = r.fra and w.til = r.til and w.datoer = r.datoer);
   end if;
 end;
 $$;
@@ -1158,6 +1186,95 @@ execute function personal.ferie_etter_endring();
 create constraint trigger oppforinger_ferie_slettet after delete on personal.oppforinger
 deferrable initially deferred
 for each row execute function personal.ferie_etter_endring();
+
+-- --- 7b. Avslagene i historikken ------------------------------------------------------
+
+-- En avvisning fjerner ønsket fra kalenderen. Loggen merker fjerningen
+-- (`opphav` `ferieavslag`), og historikken, opphavet og gjenopprettingen
+-- (`personal.synlige_endringer`) viser hele registreringen som ble avvist,
+-- fra den ble lagt inn til den ble fjernet, bare for de ferieansvarlige. For
+-- alle andre har den aldri stått der, så avslaget ses ikke og kan ikke
+-- gjenopprettes (kontrakten §8). Eldre loggrader uten registreringens ID
+-- følger medarbeideren, datoen og statusen.
+
+alter table personal.endringer drop constraint endringer_opphav;
+alter table personal.endringer add constraint endringer_opphav
+  check (opphav in ('fordeling', 'aktivitet', 'gjentakelse', 'system', 'ferieavslag'));
+
+create index endringer_ferieavslag_idx on personal.endringer (fagmiljo_id) where opphav = 'ferieavslag';
+
+-- Som 20261217233000_personal_flere_statuser_historikk.sql, med `ferieavslag`.
+create or replace function personal.logg_oppforing()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  rad personal.oppforinger := coalesce(new, old);
+  foer jsonb := case when tg_op <> 'INSERT' then personal.loggrad(old) end;
+  etter jsonb := case when tg_op <> 'DELETE' then personal.loggrad(new) end;
+  bruker constant uuid := (select auth.uid());
+  publiserer constant text := nullif(current_setting('personal.publiserer', true), '');
+  opphav text;
+begin
+  if foer is distinct from etter then
+    opphav := case
+      -- Et ferieønske (eller egenregistrert ferie) som fjernes fordi det er avvist (`personal_bekreft_ferie`).
+      when tg_op = 'DELETE' and current_setting('personal.opphav', true) = 'ferieavslag'
+        and old.status_id in (
+          select personal.ferieoppsett(old.fagmiljo_id) ->> 'wishStatus'
+          union all select personal.ferieoppsett(old.fagmiljo_id) ->> 'vacationStatus'
+        ) then 'ferieavslag'
+      when tg_op <> 'DELETE' and publiserer is not null and exists (
+        select 1 from personal.kladdceller c
+        where c.kladd_id = publiserer::uuid and c.medarbeider_id = rad.medarbeider_id and c.dato = rad.dato and c.fra_forslag
+      ) then 'fordeling'
+      when tg_op <> 'DELETE' and new.aktivitet_rot is not null then 'aktivitet'
+      when tg_op <> 'DELETE' and new.serie is not null
+        and (bruker is null or current_setting('personal.opphav', true) = 'gjentakelse') then 'gjentakelse'
+      when bruker is null then 'system'
+    end;
+    insert into personal.endringer (fagmiljo_id, medarbeider_id, dato, aktor, aktor_medarbeider, opphav, foer, etter, oppforing_id)
+    values (rad.fagmiljo_id, rad.medarbeider_id, rad.dato, bruker,
+      case when bruker is not null then personal.meg(rad.fagmiljo_id, bruker) end, opphav, foer, etter, rad.id);
+  end if;
+  return null;
+end;
+$function$
+;
+
+-- Som 20261217233000_personal_flere_statuser_historikk.sql, uten de avviste registreringene for andre enn de ferieansvarlige.
+create or replace function personal.synlige_endringer(fagmiljo uuid, med_fritak boolean)
+returns table (id bigint, medarbeider_id uuid, dato date, kl timestamptz, aktor uuid, aktor_medarbeider uuid, opphav text, foer jsonb, etter jsonb, oppforing_id uuid)
+language sql
+stable
+as $$
+  with avvist as (
+    select a.oppforing_id, a.medarbeider_id, a.dato, a.foer ->> 'status' as status
+    from personal.endringer a
+    where a.fagmiljo_id = synlige_endringer.fagmiljo and a.opphav = 'ferieavslag'
+      and not personal.er_ferieansvarlig(synlige_endringer.fagmiljo, (select auth.uid()))
+  )
+  select x.id, x.medarbeider_id, x.dato, x.kl, x.aktor, x.aktor_medarbeider, x.opphav, x.foer, x.etter, x.oppforing_id
+  from (
+    select e.id, e.medarbeider_id, e.dato, e.kl, e.aktor, e.aktor_medarbeider, e.opphav,
+      case when synlige_endringer.med_fritak then e.foer else e.foer - 'fritak' end as foer,
+      case when synlige_endringer.med_fritak then e.etter else e.etter - 'fritak' end as etter,
+      e.oppforing_id
+    from personal.endringer e
+    where e.fagmiljo_id = synlige_endringer.fagmiljo
+      and not exists (
+        select 1 from avvist a
+        where a.oppforing_id = e.oppforing_id
+           or (e.oppforing_id is null and a.medarbeider_id = e.medarbeider_id and a.dato = e.dato
+               and a.status in (e.foer ->> 'status', e.etter ->> 'status'))
+      )
+  ) x
+  where x.foer is distinct from x.etter
+$$;
+
+revoke all on function personal.synlige_endringer(uuid, boolean) from public, anon, authenticated, service_role;
 
 -- --- 8. Dørklokken ---------------------------------------------------------------------
 

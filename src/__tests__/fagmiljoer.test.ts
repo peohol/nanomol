@@ -174,8 +174,9 @@ describe.each<Rolle>(['admin', 'user'])('tilbakefyllingen med maxhag som %s fra 
       { handling: 'fagmiljoer.update', n: 1, uten_grunn: 0, med_aktor: 0 },
       // #616: funksjonen `personal` i katalogen, uten noen godkjenning; #701:
       // `personal-gjentakelser` og `personal-aktiviteter`, heller ikke godkjent;
-      // #993: `personal-kalenderabonnement`, heller ikke godkjent.
-      { handling: 'funksjoner.insert', n: 4, uten_grunn: 0, med_aktor: 0 },
+      // #993: `personal-kalenderabonnement`, heller ikke godkjent; #1041:
+      // `personal-ferie`, heller ikke godkjent.
+      { handling: 'funksjoner.insert', n: 5, uten_grunn: 0, med_aktor: 0 },
       // #720 (N4): beskrivelsen av de tre funksjonene får prosjektnavnet Nanomol Personal.
       { handling: 'funksjoner.update', n: 3, uten_grunn: 0, med_aktor: 0 },
       // Her kjøres tilbakefyllingen etter de senere migrasjonene, så kontoene
