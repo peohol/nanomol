@@ -129,6 +129,7 @@ function Dagen({
       aria-current={d === today ? 'date' : undefined}
       data-mal-dato={x.vises ? d : undefined}
       data-udekket={dk.udekket.length ? '' : undefined}
+      data-bemanning={dk.bemanning?.niva}
     >
       <div className="maned__datolinje">
         <button
@@ -178,7 +179,7 @@ function Dagen({
       </div>
       {fri ? <span className="maned__fri">{fri}</span> : null}
       {x.vises ? <AktiviteterIManed dag={d} /> : null}
-      {dk.udekket.length ? <span className="kun-skjermleser">{udekketTekst(dk)}</span> : null}
+      {dk.udekket.length || dk.bemanning ? <span className="kun-skjermleser">{udekketTekst(dk)}</span> : null}
       {x.vises ? (
         <ul className="maned__kortene">
           {plan.plasser.map((pl, i) =>

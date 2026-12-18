@@ -40,6 +40,7 @@ export function Feriebekreftelse({
   navn,
   iDag,
   venter,
+  kritiskeDager = 0,
   onLukk,
   onBekreftet,
   onEndret,
@@ -53,6 +54,8 @@ export function Feriebekreftelse({
   iDag: IsoDate
   /** Vurderinger lagres ennå, eller ble ikke lagret: ingenting kan bekreftes. */
   venter: boolean
+  /** Arbeidsdager som blir svært sårbare med godkjenningene (simulert); advarer uten å stoppe. */
+  kritiskeDager?: number
   onLukk: () => void
   onBekreftet: (kvittering: string) => void
   onEndret: () => void
@@ -159,6 +162,13 @@ export function Feriebekreftelse({
           </p>
         )}
         <p className="felt__hjelp">Ønsker som ikke er vurdert, røres ikke.</p>
+        {kritiskeDager > 0 && (
+          <p className="ferie__advarsel ferie__advarsel--bemanning" role="note">
+            <span>
+              <KIkon navn="advarsel" storrelse="ui" /> Godkjenningene medfører svært sårbar bemanning på {antall(kritiskeDager, 'arbeidsdag', 'arbeidsdager')}.
+            </span>
+          </p>
+        )}
         {maaForstaa && (
           <div className="ferie__advarsel" role="note">
             <p>

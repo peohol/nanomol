@@ -1086,6 +1086,37 @@ vurderingen.
   og når. Dialogen for omgjøringen sier i én setning hva som skjer med
   kalenderen og nevner dagene som er endret siden eller passert og ikke røres; knappen
   sier «Godkjenn og varsle», «Avvis og varsle» eller «Tilbakestill».
+- **Bemanningen** (#1047): «Visning» (Liste/Tidslinje) og «Bemanning»
+  (Foreløpige vurderinger/Alle ønsker innvilget) står i verktøylinjen ved
+  «Vis»; «Grupper etter» bare i lista. «⚠️ Sårbare perioder» er et
+  sammenleggbart felt over lista (åpent som standard, huskes): oppsummeringen
+  i overskriften, én setning om scenarioet og «Kalenderen endres ikke.», og
+  periodene som knapper med en gul eller rød prikk, datoene og tallet per
+  gruppe som en liten pille (gul flate for sårbar, rød tekst og flate for
+  svært sårbar, «!» ved null). Advarselen i bekreftelsen er en stille
+  merknad, ikke en sperre.
+- **Tidslinjen** er et rutenett med én kolonne per dag (helg og fridager
+  dempet, i dag med kant) og navnene fast til venstre når den rulles
+  vannrett: månedene og datoene øverst, så én rad per stillingsgruppe med
+  tallene i nivåfargen, så én rad per medarbeider. Ønskene er avrundede
+  knapper over dagene (lys grønn, lys rød eller stiplet), godkjent ferie en
+  pille i feriefargen med hake, ferie uten godkjenning uten hake, annet
+  fravær en dempet grå pille. Et valgt ønske har aksentkant, og raden med
+  vurderingen står under tidslinjen. En forklaring av fargene står under.
+  Datotallene står over fridagsfeltet (helg og fridager dempet). Dager
+  kalenderen ikke er hentet eller fullstendig for, er skraverte, med
+  forklaringen «Kalenderen ikke fullstendig». På mobil ruller tidslinjen for
+  seg uten å gjøre siden bredere, med en smalere navnekolonne.
+- **I fanen Regler** (med funksjonen) står «Ferieplanlegging» (en avkrysning,
+  to nedtrekkslister for statusene og et tekstfelt for teksten ved endring)
+  og «Sårbar bemanning» (en tabell med navnefelt, stillingene som
+  avkrysninger der en stilling i en annen gruppe er sperret med gruppens
+  navn, tallfeltene for tersklene og «Fjern», og «Legg til stillingsgruppe»
+  under) etter rollevekten og før «Avanserte valg».
+- **I den vanlige kalenderen** er sårbar bemanning en gul (svært sårbar: rød)
+  strek under datotallet i uke, måned og tidslinje, i ukevisningen også
+  «Sårbar»/«Svært sårbar» med varseltrekant under datoen, og i
+  dagsvisningen en linje som «Udekket» (gul for sårbar).
 
 ## 6. Kontroll
 

@@ -10,8 +10,8 @@
  * hvor mye et forslag vil endre seg.
  */
 import { allocationSettings } from '@delt/personal/catalog'
-import type { AllocationSettings, RuleSet, StaffingRequirement } from '@delt/personal/types'
-import { behovIRekkefolge, erEndret, STANDARDVEKT } from './modell'
+import type { AllocationSettings, RuleSet, StaffingLevelGroup, StaffingRequirement, VacationSettings } from '@delt/personal/types'
+import { behovIRekkefolge, erEndret, STANDARDVEKT, stillingsgrupper } from './modell'
 
 // --- Forklaringene ---------------------------------------------------------------------------
 
@@ -80,6 +80,10 @@ export type Endring =
   | { slag: 'rollevekt'; statusId: string; stilling: string; for_: number | null; etter: number }
   | { slag: 'belastning'; statusId: string; for_: number | null; etter: number }
   | { slag: 'fordeling'; felt: keyof AllocationSettings; for_: number; etter: number }
+  /** Ferieplanleggingen slås på (`for_` null), av (`etter` null) eller endres (#1041). */
+  | { slag: 'ferie'; for_: VacationSettings | null; etter: VacationSettings | null }
+  /** En stillingsgruppe for sårbar bemanning legges til, fjernes eller endres (#1047). */
+  | { slag: 'stillingsgruppe'; for_: StaffingLevelGroup | null; etter: StaffingLevelGroup | null }
   /** Noe annet i oppsettet enn det fanen endrer (statusene, arbeidskalenderen, flagget for fast bemanning). */
   | { slag: 'annet' }
 
@@ -95,9 +99,9 @@ const forVerdi = <T>(b: StaffingRequirement | null, verdi: (b: StaffingRequireme
 /**
  * Endringene fra `gjeldende` til `utkast`: bemanningen per status, rollevekten
  * per status og stilling, belastningen og innstillingene i fordelingen, i
- * fanens rekkefølge. Rollevekt og belastning sammenlignes med verdien de
- * teller som (tomt felt teller 1). For et nytt behov vises hver rollevekt og
- * belastning som er satt, så det som velges sammen med behovet, også står i
+ * fanens rekkefølge, så ferieplanleggingen og stillingsgruppene. Rollevekt og
+ * belastning sammenlignes med verdien de teller som (tomt felt teller 1).
+ * For et nytt behov vises hver rollevekt og belastning som er satt, så det som velges sammen med behovet, også står i
  * gjennomgangen. Alt annet som er endret, blir én `annet`-endring, så
  * ingenting lagres uten å vises.
  */
@@ -128,8 +132,17 @@ export function endringer(gjeldende: RuleSet, utkast: RuleSet): Endring[] {
   const a = allocationSettings(gjeldende)
   const b = allocationSettings(utkast)
   for (const { felt } of FORDELINGSVALG) if (a[felt] !== b[felt]) ut.push({ slag: 'fordeling', felt, for_: a[felt], etter: b[felt] })
+  const lik = (x: unknown, y: unknown) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null)
+  if (!lik(gjeldende.vacation, utkast.vacation)) ut.push({ slag: 'ferie', for_: gjeldende.vacation ?? null, etter: utkast.vacation ?? null })
+  const forGrupper = new Map(stillingsgrupper(gjeldende).map((g) => [g.id, g]))
+  const etterGrupper = new Map(stillingsgrupper(utkast).map((g) => [g.id, g]))
+  for (const id of new Set([...etterGrupper.keys(), ...forGrupper.keys()])) {
+    const for_ = forGrupper.get(id) ?? null
+    const etter = etterGrupper.get(id) ?? null
+    if (!lik(for_, etter)) ut.push({ slag: 'stillingsgruppe', for_, etter })
+  }
   // Det fanen ikke endrer: er resten av oppsettet likt?
-  const resten = (r: RuleSet): RuleSet => ({ ...r, staffing: [], allocation: undefined })
+  const resten = (r: RuleSet): RuleSet => ({ ...r, staffing: [], allocation: undefined, vacation: undefined, staffingLevels: undefined })
   if (erEndret(resten(gjeldende), resten(utkast))) ut.push({ slag: 'annet' })
   return ut
 }

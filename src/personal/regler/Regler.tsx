@@ -1,5 +1,6 @@
-import { ALLOCATION_FIELD_LIMITS, allocationSettings, isAllocationLimitedField, isListedStatus, staffingKind, workCalendarOf } from '@delt/personal/catalog'
+import { ALLOCATION_FIELD_LIMITS, allocationSettings, isAllocationLimitedField, isListedStatus, STATUS_IDS, staffingKind, workCalendarOf } from '@delt/personal/catalog'
 import { staffingMax } from '@delt/personal/commands'
+import { CHANGE_NOTICE_MAX, STAFFING_LEVEL_LIMITS } from '@delt/personal/ferie'
 import { can } from '@delt/personal/permissions'
 import { statusIndex } from '@delt/personal/rules'
 import type { RuleSet, StaffCategory } from '@delt/personal/types'
@@ -8,7 +9,11 @@ import { Button } from '../../components/Button'
 import { Details } from '../../components/Details'
 import { lesTall } from '../../domain/thcTall'
 import { renskTall } from '../../domain/tallfelt'
+import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { useBevart } from '../../oppdatering/Bevaring'
+import { FERIEFUNKSJON } from '../../personaltilgang'
+import { hentFeriekalender } from '../ferie/api'
+import { useFerieoppslag } from '../ferie/hent'
 import type { Faneinnhold } from '../faner'
 import { Infoikon } from '../Infoikon'
 import { lesKalendergrunnlag, type Kalendergrunnlag } from '../kalender/data'
@@ -18,19 +23,28 @@ import {
   bareJaNei,
   behovIRekkefolge,
   bemanningKanEndres,
+  endreStillingsgruppe,
   erEndret,
+  feriestatuser,
   fjernBehov,
+  fjernStillingsgruppe,
   fritakstekst,
   gruppenavn,
   leggTilBehov,
+  leggTilStillingsgruppe,
   nyeBehov,
+  nyFerieplanlegging,
   relevanteStillinger,
   settAntall,
   settBelastning,
+  settFerieplanlegging,
+  settFerietekst,
   settFordeling,
+  settGruppestilling,
   settHelligdager,
   settRollevekt,
   STANDARDVEKT,
+  stillingsgrupper,
   UKEDAGER,
   utkastfeil,
   visTall,
@@ -84,6 +98,9 @@ export function Regler({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
 function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalendergrunnlag; hentPaNytt: Faneinnhold['hentPaNytt'] }) {
   const gjeldende = g.regelsett[g.regelsett.length - 1]!
   const kanEndre = can(g.rolle, 'editRules')
+  // Ferieplanleggingen og stillingsgruppene vises bare med ferieplanleggingen som funksjon (#1041).
+  const ferie = harFunksjon(useRettigheter(), FERIEFUNKSJON, fagmiljo)
+  const feriestatusLast = useFeriestatusLast(fagmiljo, ferie, g.iDag, hentPaNytt)
   const relevante = useMemo(() => relevanteStillinger(g), [g])
   const [lagret, setLagret] = useBevart<Regelutkast | null>(`personal-regler-${fagmiljo}`, null)
   const [viser, setViser] = useBevart(`personal-regler-virkning-${fagmiljo}`, false)
@@ -184,6 +201,8 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
         <>
           {bemanningKanEndres(gjeldende) && <Bemanningsbehov regler={utkast} kanEndre={kanEndre} onEndre={endre} />}
           <Rollevekter regler={utkast} stillinger={relevante.stillinger} utenStilling={relevante.utenStilling} kanEndre={kanEndre} onEndre={endre} />
+          {ferie && <Ferieplanlegging regler={utkast} kanEndre={kanEndre} onEndre={endre} last={feriestatusLast} />}
+          {ferie && <Stillingsgrupper regler={utkast} kategorier={g.kategorier} kanEndre={kanEndre} onEndre={endre} />}
           <Details summary="Avanserte valg">
             <div className="personalregler__avansert">
               <Belastning regler={utkast} kanEndre={kanEndre} onEndre={endre} />
@@ -479,6 +498,213 @@ function Rollevekter({ regler, stillinger, utenStilling, kanEndre, onEndre }: En
         </table>
       </div>
       {uten}
+    </Seksjon>
+  )
+}
+
+/**
+ * Er feriestatusen låst fordi det finnes godkjent ferie fra i dag? Databasen
+ * avviser et bytte da (`personal.oppsett_feriestatus`); her vises det før noe
+ * lagres. `null` mens det hentes, og uten ferieplanleggingen som funksjon.
+ */
+function useFeriestatusLast(fagmiljo: string, ferie: boolean, iDag: string, hentPaNytt: () => Promise<boolean>): boolean | null {
+  const { tilstand } = useFerieoppslag(
+    fagmiljo,
+    `${fagmiljo}|${ferie}`,
+    useCallback(() => (ferie ? hentFeriekalender(fagmiljo) : Promise.resolve(null)), [fagmiljo, ferie]),
+    useCallback(() => void hentPaNytt(), [hentPaNytt]),
+  )
+  if (tilstand.status !== 'klar' || !tilstand.data) return null
+  // `cellKey` er «dato|medarbeider».
+  return [...tilstand.data.godkjente].some((k) => k.slice(0, 10) >= iDag)
+}
+
+/**
+ * Ferieplanleggingen (#1041 §2): hvilken status som er ferieønsket, hvilken et
+ * godkjent ønske blir, og teksten medarbeideren ser når godkjent ferie endres.
+ * Statusen et godkjent ønske blir, kan ikke byttes mens det finnes godkjent
+ * ferie fra i dag (`last`): godkjenningene gjelder datoene med den statusen.
+ */
+function Ferieplanlegging({ regler, kanEndre, onEndre, last }: Endrer & { last: boolean | null }) {
+  const id = useId()
+  const v = regler.vacation
+  const { onsker, ferier } = feriestatuser(regler)
+  const kan = v !== undefined || nyFerieplanlegging(regler, STATUS_IDS.vacation) !== null
+  const velger = (felt: 'wishStatus' | 'vacationStatus', navn: string, valg: readonly { id: string; name: string }[], hjelp?: string) => (
+    <div className="felt">
+      <label className="felt__merkelapp" htmlFor={`${id}-${felt}`}>
+        {navn}
+      </label>
+      <select
+        id={`${id}-${felt}`}
+        className="felt__inndata personalregler__valg"
+        value={v![felt]}
+        disabled={!kanEndre || (felt === 'vacationStatus' && last !== false)}
+        aria-describedby={hjelp ? `${id}-${felt}-hjelp` : undefined}
+        onChange={(e) => onEndre((x) => (x.vacation ? settFerieplanlegging(x, { ...x.vacation, [felt]: e.target.value }) : x))}
+      >
+        {valg.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name}
+          </option>
+        ))}
+      </select>
+      {hjelp && (
+        <p id={`${id}-${felt}-hjelp`} className="felt__hjelp">
+          {hjelp}
+        </p>
+      )}
+    </div>
+  )
+  return (
+    <Seksjon
+      tittel="Ferieplanlegging"
+      hjelp="Ønskene medarbeiderne registrerer, vurderes og bekreftes av de ferieansvarlige i fanen Ferie. Et godkjent ønske blir statusen du velger her."
+    >
+      <label className="avkryssing">
+        <input
+          type="checkbox"
+          checked={v !== undefined}
+          disabled={!kanEndre || !kan}
+          onChange={(e) => onEndre((x) => settFerieplanlegging(x, e.target.checked ? (nyFerieplanlegging(x, STATUS_IDS.vacation) ?? undefined) : undefined))}
+        />
+        <span>Ferieønsker behandles i fanen Ferie</span>
+      </label>
+      {!kan && <p className="personaltomt">Statuskatalogen har ingen ønskestatus, eller ingen status et godkjent ønske kan bli.</p>}
+      {v && (
+        <div className="personalregler__felter">
+          {velger('wishStatus', 'Ferieønsket', onsker)}
+          {velger('vacationStatus', 'Et godkjent ønske blir', ferier, last ? 'Kan ikke byttes så lenge det finnes godkjent ferie fra i dag.' : undefined)}
+          <div className="felt personalregler__bred">
+            <label className="felt__merkelapp" htmlFor={`${id}-tekst`}>
+              Tekst når godkjent ferie endres (valgfri)
+            </label>
+            <textarea
+              id={`${id}-tekst`}
+              className="felt__inndata"
+              rows={2}
+              maxLength={CHANGE_NOTICE_MAX}
+              value={v.changeNotice ?? ''}
+              disabled={!kanEndre}
+              aria-describedby={`${id}-tekst-hjelp`}
+              onChange={(e) => onEndre((x) => settFerietekst(x, e.target.value))}
+            />
+            <p id={`${id}-tekst-hjelp`} className="felt__hjelp">
+              Står i dialogen når en medarbeider endrer ferie som er godkjent, for eksempel hvor endringen også må registreres.
+            </p>
+          </div>
+        </div>
+      )}
+    </Seksjon>
+  )
+}
+
+/**
+ * Stillingsgruppene og tersklene for sårbar bemanning (#1041 §6, #1047): hvor
+ * mange i hver gruppe som må være planlagt til stede på en arbeidsdag. Hver
+ * stilling kan høre til én gruppe; en ny gruppe får tersklene i bestillingen.
+ */
+function Stillingsgrupper({ regler, kategorier, kanEndre, onEndre }: Endrer & { kategorier: readonly StaffCategory[] }) {
+  const grupper = stillingsgrupper(regler)
+  const gruppen = new Map(grupper.flatMap((g) => g.categories.map((c) => [c, g] as const)))
+  const kjente = new Set(kategorier.map((k) => k.id))
+  // En stilling som er fjernet fra stillingslisten, står med i gruppen til den tas ut.
+  const stillingene = (g: { categories: string[] }) => [...kategorier, ...g.categories.filter((c) => !kjente.has(c)).map((id) => ({ id, name: 'Fjernet stilling' }))]
+  return (
+    <Seksjon
+      tittel="Sårbar bemanning"
+      hjelp="Hvor mange i hver stillingsgruppe som må være planlagt til stede på en arbeidsdag. Under grensene er dagen sårbar eller svært sårbar i fanen Ferie og i kalenderen. Markeringen hindrer aldri noe."
+    >
+      {grupper.length === 0 ? (
+        <p className="personaltomt">Ingen stillingsgrupper. Uten dem markeres ikke bemanningen.</p>
+      ) : (
+        <div className="personaltabell__ramme">
+          <table className="personaltabell" aria-label="Stillingsgrupper">
+            <thead>
+              <tr>
+                <th scope="col">Gruppe</th>
+                <th scope="col">Stillinger</th>
+                <th scope="col" className="personaltabell__midt">
+                  Sårbar under
+                </th>
+                <th scope="col" className="personaltabell__midt">
+                  Svært sårbar under
+                </th>
+                {kanEndre && (
+                  <th scope="col">
+                    <span className="kun-skjermleser">Fjern</span>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {grupper.map((g, i) => (
+                <tr key={g.id}>
+                  <th scope="row">
+                    <input
+                      className="felt__inndata personalregler__navn"
+                      type="text"
+                      maxLength={60}
+                      value={g.name}
+                      disabled={!kanEndre}
+                      aria-label={`Navnet på stillingsgruppe ${i + 1}`}
+                      onChange={(e) => onEndre((x) => endreStillingsgruppe(x, g.id, (y) => ({ ...y, name: e.target.value })))}
+                    />
+                  </th>
+                  <td>
+                    <fieldset className="personalregler__stillinger">
+                      <legend className="kun-skjermleser">Stillinger i stillingsgruppe {i + 1}</legend>
+                      {stillingene(g).map((k) => {
+                        const annen = gruppen.get(k.id)
+                        const med = annen?.id === g.id
+                        return (
+                          <label key={k.id} className="avkryssing">
+                            <input
+                              type="checkbox"
+                              checked={med}
+                              disabled={!kanEndre || (annen !== undefined && !med)}
+                              onChange={(e) => onEndre((x) => settGruppestilling(x, g.id, k.id, e.target.checked, kategorier))}
+                            />
+                            <span>
+                              {k.name}
+                              {annen && !med && <span className="personaltabell__dempet"> ({annen.name})</span>}
+                            </span>
+                          </label>
+                        )
+                      })}
+                    </fieldset>
+                  </td>
+                  {(['vulnerableBelow', 'criticalBelow'] as const).map((felt) => (
+                    <td key={felt} className="personaltabell__midt">
+                      <Tall
+                        verdi={g[felt]}
+                        heltall
+                        etikett={`${felt === 'vulnerableBelow' ? 'Sårbar under' : 'Svært sårbar under'}, stillingsgruppe ${i + 1}`}
+                        disabled={!kanEndre}
+                        onEndre={(n) => n !== undefined && onEndre((x) => endreStillingsgruppe(x, g.id, (y) => ({ ...y, [felt]: n })))}
+                      />
+                    </td>
+                  ))}
+                  {kanEndre && (
+                    <td className="personaltabell__hoyre">
+                      <Button variant="subtle" onClick={() => onEndre((x) => fjernStillingsgruppe(x, g.id))} aria-label={`Fjern stillingsgruppe ${i + 1}`}>
+                        Fjern
+                      </Button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {kanEndre && grupper.length < STAFFING_LEVEL_LIMITS.groups && (
+        <div className="personalregler__rad">
+          <Button variant="kant" onClick={() => onEndre((x) => leggTilStillingsgruppe(x, 'Ny gruppe'))}>
+            Legg til stillingsgruppe
+          </Button>
+        </div>
+      )}
     </Seksjon>
   )
 }

@@ -979,6 +979,16 @@ export function Dekningsprikker({ d }: { d: Dekning }) {
   )
 }
 
+/** «Sårbar» eller «Svært sårbar» bemanning (#1047), til datooverskriftene; tallene står i hintet. */
+export function Bemanningsmerke({ d }: { d: Dekning }) {
+  if (!d.bemanning) return null
+  return (
+    <span className="kolhode__bemanning" data-niva={d.bemanning.niva} data-hint={d.bemanning.tekst} aria-hidden="true">
+      <KIkon navn="advarsel" /> {d.bemanning.niva === 'kritisk' ? 'Svært sårbar' : 'Sårbar'}
+    </span>
+  )
+}
+
 /** «Udekket» med ikon, til datooverskriftene. */
 export function Udekket({ d }: { d: Dekning }) {
   if (!d.udekket.length) return null

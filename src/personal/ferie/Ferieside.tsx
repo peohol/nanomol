@@ -11,7 +11,7 @@
  * før den samlede bekreftelsen i linjen nederst.
  */
 import { useCallback, useId, useMemo, useState } from 'react'
-import type { Onskedel, Vurdering } from '@delt/personal/ferie'
+import type { Feriescenario, Onskedel, Vurdering } from '@delt/personal/ferie'
 import { datospenn } from '@delt/personal/forlop'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Button } from '../../components/Button'
@@ -32,7 +32,11 @@ import { Profilbilder } from '../profilbilder'
 import { hentFeriesaker, type Ferieonske } from './api'
 import { Feriearkiv } from './Feriearkiv'
 import { Ferieendringer, type Ferievisning } from './Ferieendringer'
+import { hentetidsrom, horisont, kritiskeGodkjenninger, regnesTil, simuler, tilSimulering, useBemanningsgrunnlag } from './bemanning'
 import { Feriebekreftelse } from './Feriebekreftelse'
+import { Ferietidslinje } from './Ferietidslinje'
+import { tidslinjedager } from './tidslinje'
+import { SCENARIOER, Sarbareperioder } from './Sarbareperioder'
 import { useFerie, useFerieoppslag, type Ferietilstand, type Lokalvurdering } from './hent'
 import {
   antall,
@@ -41,6 +45,8 @@ import {
   delerFor,
   erFiltrert,
   GRUPPERINGER,
+  ONSKEVISNINGER,
+  type Onskevisning,
   grupper,
   onskenokkel,
   passer,
@@ -153,6 +159,7 @@ function Ferieonsker({
   ferie,
   navn,
   iDag,
+  bro,
   tidssone,
   onBortfalt: hentGrunnlag,
 }: Ferievisning & { grunnlag: Faneinnhold['grunnlag']; ferie: Ferietilstand }) {
@@ -173,6 +180,26 @@ function Ferieonsker({
   const medOnsker = useMemo(() => [...new Set(ferie.onsker.map((o) => o.medarbeider))].sort((a, b) => navn(a).localeCompare(navn(b), 'nb')), [ferie.onsker, navn])
   const oppsett = ferie.tilstand.status === 'klar' ? ferie.tilstand.data.oppsett : null
 
+  // Bemanningen: simulert i nettleseren fra kalenderen, med valgene som vises (#1047).
+  const [scenario, settScenario] = useHusket<Feriescenario>(`ferie/${fagmiljo.id}/scenario`, 'forelopige', enAv(SCENARIOER))
+  const [sarbareApen, settSarbareApen] = useHusket<boolean>(`ferie/${fagmiljo.id}/sarbare`, true)
+  const [visning, settVisning] = useHusket<Onskevisning>(`ferie/${fagmiljo.id}/visning`, 'liste', enAv(ONSKEVISNINGER))
+  const [apnet, settApnet] = useState<string | null>(null)
+  const tidsrom = horisont(iDag, ferie.onsker)
+  // Kalenderen hentes også for dagene tidslinjen viser, med alle ønskene, så et filter ikke gir en ny henting.
+  const hentes = hentetidsrom(tidsrom, tidslinjedager(ferie.onsker))
+  const kalenderen = useBemanningsgrunnlag(fagmiljo.id, grunnlag, hentes.fra, hentes.til, iDag, hentGrunnlag)
+  const simulerte = useMemo(() => tilSimulering(ferie.onsker), [ferie.onsker])
+  const bemanning = useMemo(() => {
+    if (kalenderen.status !== 'klar' || !kalenderen.data) return null
+    const s = kalenderen.data.state
+    const { til, avkortet } = regnesTil(tidsrom.til, kalenderen.data)
+    return { alle: simuler(s, simulerte, 'alle', iDag, til), forelopige: simuler(s, simulerte, 'forelopige', iDag, til), avkortet }
+  }, [kalenderen, simulerte, iDag, tidsrom.til])
+  const kritiske = bemanning ? kritiskeGodkjenninger(bemanning.forelopige, simulerte) : 0
+  const harGrupper = !!bemanning?.alle.grupper.length
+  const dagene = useMemo(() => tidslinjedager(viste), [viste])
+
   if (ferie.tilstand.status === 'laster') return <Ventefelt tekst="Henter ferieønskene …" />
   if (ferie.tilstand.status === 'feil')
     return (
@@ -189,12 +216,30 @@ function Ferieonsker({
     )
 
   const ikkeVurdert = viste.filter((o) => valgFor(o) === 'ingen').length
+  const onskerad = (o: Ferieonske, visNavn: boolean) => {
+    const k = onskenokkel(o)
+    return (
+      <Onskerad
+        key={k}
+        o={o}
+        lokal={ferie.lokale.get(k)}
+        visNavn={visNavn}
+        navn={navn}
+        status={statuser.get(o.art === 'onske' ? (oppsett?.wishStatus ?? '') : (oppsett?.vacationStatus ?? ''))}
+        iDag={iDag}
+        tidssone={tidssone}
+        onVurder={ferie.vurder}
+      />
+    )
+  }
   return (
     <>
         {!oppsett && <p className="felt__hjelp">Oppsettet har ikke ferieplanlegging. En lokal administrator kan slå den på under Regler.</p>}
         <div className="ferie__verktoy">
+          <Trinnbryter etikett="Visning" valg={ONSKEVISNINGER} verdi={visning} onVelg={settVisning} />
           <Trinnbryter etikett="Vis" valg={UTVALG} verdi={utvalg} onVelg={settUtvalg} />
-          <Trinnbryter etikett="Grupper etter" valg={GRUPPERINGER} verdi={gruppering} onVelg={settGruppering} />
+          {visning === 'liste' && <Trinnbryter etikett="Grupper etter" valg={GRUPPERINGER} verdi={gruppering} onVelg={settGruppering} />}
+          {harGrupper && <Trinnbryter etikett="Bemanning" valg={SCENARIOER} verdi={scenario} onVelg={settScenario} />}
         </div>
         <details className="ferie__filtre" open={erFiltrert(filter) || undefined}>
           <summary>
@@ -238,6 +283,19 @@ function Ferieonsker({
           </div>
         </details>
 
+        {bemanning && (
+          <Sarbareperioder
+            bemanning={bemanning}
+            scenario={scenario}
+            apen={sarbareApen}
+            onApen={settSarbareApen}
+            iDag={iDag}
+            avkortet={bemanning.avkortet}
+            onVelg={(p) => settFilter((f) => ({ ...f, fra: p.fra, til: p.til }))}
+          />
+        )}
+        {kalenderen.status === 'feil' && <p className="felt__hjelp">Bemanningen kunne ikke regnes: {kalenderen.melding}</p>}
+
         {ferie.melding && (
           <p className="ferie__melding" role="status">
             {ferie.melding}{' '}
@@ -263,32 +321,40 @@ function Ferieonsker({
             : `${antall(viste.length, 'ønske', 'ønsker')}, ${ikkeVurdert} ikke vurdert${viste.length < ferie.onsker.length ? ` · ${ferie.onsker.length - viste.length} skjult av utvalget eller filtrene` : ''}`}
         </p>
 
-        {gruppene.map((g) => (
-          <section key={g.nokkel} className="ferie__gruppe" aria-labelledby={`${id}-${g.nokkel}`}>
-            <h2 id={`${id}-${g.nokkel}`} className="ferie__gruppetittel">
-              {gruppering === 'medarbeider' && <Avatar navn={g.tittel} id={g.nokkel} />}
-              {g.tittel}
-            </h2>
-            <ul className="ferie__liste">
-              {g.onsker.map((o) => {
-                const k = onskenokkel(o)
-                return (
-                  <Onskerad
-                    key={k}
-                    o={o}
-                    lokal={ferie.lokale.get(k)}
-                    visNavn={gruppering !== 'medarbeider'}
-                    navn={navn}
-                    status={statuser.get(o.art === 'onske' ? (oppsett?.wishStatus ?? '') : (oppsett?.vacationStatus ?? ''))}
-                    iDag={iDag}
-                    tidssone={tidssone}
-                    onVurder={ferie.vurder}
-                  />
-                )
-              })}
-            </ul>
-          </section>
-        ))}
+        {visning === 'tidslinje' && dagene ? (
+          kalenderen.status === 'klar' && kalenderen.data ? (
+            <Ferietidslinje
+              state={kalenderen.data.state}
+              onsker={viste}
+              godkjente={kalenderen.data.godkjente}
+              dager={dagene}
+              komplett={kalenderen.data.komplett}
+              bemanning={bemanning?.[scenario] ?? null}
+              feriestatus={statuser.get(oppsett?.vacationStatus ?? '')}
+              iDag={iDag}
+              bro={bro}
+              navn={navn}
+              valgt={apnet}
+              onVelg={settApnet}
+              detalj={(() => {
+                const o = viste.find((x) => onskenokkel(x) === apnet)
+                return o && <ul className="ferie__liste ferie__tl-detalj">{onskerad(o, true)}</ul>
+              })()}
+            />
+          ) : kalenderen.status === 'laster' ? (
+            <Ventefelt tekst="Henter kalenderen …" />
+          ) : null
+        ) : (
+          gruppene.map((g) => (
+            <section key={g.nokkel} className="ferie__gruppe" aria-labelledby={`${id}-${g.nokkel}`}>
+              <h2 id={`${id}-${g.nokkel}`} className="ferie__gruppetittel">
+                {gruppering === 'medarbeider' && <Avatar navn={g.tittel} id={g.nokkel} />}
+                {g.tittel}
+              </h2>
+              <ul className="ferie__liste">{g.onsker.map((o) => onskerad(o, gruppering !== 'medarbeider'))}</ul>
+            </section>
+          ))
+        )}
 
         {grunnlaget.vurderinger.length > 0 && (
           <div className="ferie__bunn" role="region" aria-label="Bekreftelse">
@@ -313,6 +379,7 @@ function Ferieonsker({
           navn={navn}
           iDag={iDag}
           venter={ferie.ulagret}
+          kritiskeDager={kritiske}
           onLukk={() => settBekrefter(false)}
           onBekreftet={(tekst) => {
             settBekrefter(false)

@@ -49,6 +49,13 @@ export const GRUPPERINGER: readonly { verdi: Gruppering; merke: string }[] = [
   { verdi: 'start', merke: 'Startdato' },
 ]
 
+/** Ønskene som liste eller på en tidslinje med bemanningen (#1047). */
+export type Onskevisning = 'liste' | 'tidslinje'
+export const ONSKEVISNINGER: readonly { verdi: Onskevisning; merke: string }[] = [
+  { verdi: 'liste', merke: 'Liste' },
+  { verdi: 'tidslinje', merke: 'Tidslinje' },
+]
+
 export type Vurderingsfilter = 'alle' | Exclude<Vurderingsvalg, 'delt'>
 
 export interface Feriefilter {

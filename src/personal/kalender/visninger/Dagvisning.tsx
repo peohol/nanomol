@@ -86,9 +86,9 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
         </div>
         {fri ? <span className="dag__fridag">{fri}</span> : null}
       </div>
-      {dk.udekket.length ? (
-        <p className="dag__udekket">
-          <KIkon navn="udekket" /> {udekketTekst(dk)}
+      {dk.udekket.length || dk.bemanning ? (
+        <p className="dag__udekket" data-bemanning={dk.udekket.length ? undefined : dk.bemanning?.niva}>
+          <KIkon navn={dk.udekket.length ? 'udekket' : 'advarsel'} /> {udekketTekst(dk)}
         </p>
       ) : null}
       <div className="dag__grupper" onKeyDown={piltaster}>

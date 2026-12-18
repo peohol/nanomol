@@ -4,14 +4,17 @@
  *
  * Statuskatalogen vises, men endres ikke her (A-STA-06). Det som endres, er
  * bemanningsbehovene (antall per ukedag, helligdager, rollevekt per stilling
- * og belastning) og vektene i fordelingen (A-REG-01/03/06, A-NY-19). Alt er
+ * og belastning), vektene i fordelingen (A-REG-01/03/06, A-NY-19) og, med
+ * funksjonen `personal-ferie`, ferieplanleggingen og stillingsgruppene for
+ * sårbar bemanning (#1041 §6, A-FER-11). Alt er
  * rene funksjoner over domenets `RuleSet`, og feilene er domenets
  * (`validateRules`), de samme som databasen gir (`personal.oppsettfeil`).
  * Serveren kontrollerer alt på nytt ved lagringen (K-KON-4).
  */
 import { addDays } from '@delt/personal/dates'
 import { removeStaffing, setStaffing, staffableStatuses, validateRules } from '@delt/personal/commands'
-import type { AllocationSettings, IsoDate, RuleSet, StaffCategory, StaffingRequirement, StatusDefinition, Unit } from '@delt/personal/types'
+import { isListedStatus } from '@delt/personal/catalog'
+import type { AllocationSettings, IsoDate, RuleSet, StaffCategory, StaffingLevelGroup, StaffingRequirement, StatusDefinition, Unit, VacationSettings } from '@delt/personal/types'
 import type { Kalendergrunnlag } from '../kalender/data'
 import { erMedFremover } from '../medarbeidere/modell'
 
@@ -150,6 +153,77 @@ export const settFordeling = (regler: RuleSet, felt: keyof AllocationSettings, v
   ...regler,
   allocation: { ...regler.allocation, [felt]: verdi } as AllocationSettings,
 })
+
+// --- Ferie og bemanning (#1041, #1047) ------------------------------------------------------
+
+/**
+ * Statusene ferieplanleggingen kan bruke: ønskene (`wish`) som ferieønske, og
+ * de andre som det et godkjent ønske blir. Ingen av dem kan bemannes eller være
+ * én per dag (`vacationRuleErrors`); den som står i oppsettet nå, er alltid med.
+ */
+export function feriestatuser(regler: RuleSet): { onsker: StatusDefinition[]; ferier: StatusDefinition[] } {
+  const bemannet = new Set(regler.staffing.map((s) => s.statusId))
+  const valgt = new Set([regler.vacation?.wishStatus, regler.vacation?.vacationStatus])
+  const mulige = regler.statuses.filter((s) => isListedStatus(s) && ((s.active && !bemannet.has(s.id) && s.uniquePerDay !== true) || valgt.has(s.id)))
+  return { onsker: mulige.filter((s) => s.wish), ferier: mulige.filter((s) => !s.wish) }
+}
+
+/**
+ * Ferieplanleggingen slått på med de første statusene som passer (feriestatusen
+ * `ferie` foran de andre), eller `null` når statuskatalogen ikke har noen.
+ */
+export function nyFerieplanlegging(regler: RuleSet, ferieId: string): VacationSettings | null {
+  const { onsker, ferier } = feriestatuser(regler)
+  const ferie = ferier.find((s) => s.id === ferieId) ?? ferier[0]
+  return onsker[0] && ferie ? { wishStatus: onsker[0].id, vacationStatus: ferie.id } : null
+}
+
+/** Ferieplanleggingen i utkastet; `undefined` slår den av. */
+export function settFerieplanlegging(regler: RuleSet, vacation: VacationSettings | undefined): RuleSet {
+  const { vacation: _, ...uten } = regler
+  return vacation ? { ...uten, vacation } : uten
+}
+
+/** Teksten ved endring av godkjent ferie; en tom tekst fjernes. */
+export const settFerietekst = (regler: RuleSet, tekst: string): RuleSet => {
+  if (!regler.vacation) return regler
+  const { changeNotice: _, ...uten } = regler.vacation
+  return settFerieplanlegging(regler, tekst ? { ...uten, changeNotice: tekst } : uten)
+}
+
+/** Tersklene en ny stillingsgruppe får (bestillingen #1041 §6: sårbar under 3, svært sårbar under 2). */
+export const NYE_TERSKLER = { vulnerableBelow: 3, criticalBelow: 2 } as const
+
+export const stillingsgrupper = (regler: RuleSet): StaffingLevelGroup[] => regler.staffingLevels?.groups ?? []
+
+const medGrupper = (regler: RuleSet, groups: StaffingLevelGroup[]): RuleSet => {
+  const { staffingLevels: _, ...uten } = regler
+  return groups.length ? { ...uten, staffingLevels: { groups } } : uten
+}
+
+/** En ny, tom stillingsgruppe med den første ledige ID-en `gruppe-N`; stillingene velges etterpå. */
+export function leggTilStillingsgruppe(regler: RuleSet, navn: string): RuleSet {
+  const grupper = stillingsgrupper(regler)
+  const brukt = new Set(grupper.map((g) => g.id))
+  let n = grupper.length + 1
+  while (brukt.has(`gruppe-${n}`)) n++
+  return medGrupper(regler, [...grupper, { id: `gruppe-${n}`, name: navn, categories: [], ...NYE_TERSKLER }])
+}
+
+export const endreStillingsgruppe = (regler: RuleSet, id: string, endre: (g: StaffingLevelGroup) => StaffingLevelGroup): RuleSet =>
+  medGrupper(regler, stillingsgrupper(regler).map((g) => (g.id === id ? endre(g) : g)))
+
+/** Uten grupper står `staffingLevels` ikke i oppsettet, og ingen bemanning markeres. */
+export const fjernStillingsgruppe = (regler: RuleSet, id: string): RuleSet => medGrupper(regler, stillingsgrupper(regler).filter((g) => g.id !== id))
+
+/** Stillingen med i gruppen eller ikke, i stillingslistens rekkefølge (`kategorier`). */
+export const settGruppestilling = (regler: RuleSet, id: string, stilling: string, med: boolean, kategorier: readonly StaffCategory[]): RuleSet =>
+  endreStillingsgruppe(regler, id, (g) => {
+    const valgt = new Set(g.categories.filter((c) => c !== stilling))
+    if (med) valgt.add(stilling)
+    const plass = new Map(kategorier.map((k, i) => [k.id, i]))
+    return { ...g, categories: [...valgt].sort((a, b) => (plass.get(a) ?? Infinity) - (plass.get(b) ?? Infinity)) }
+  })
 
 // --- Virkningen -----------------------------------------------------------------------------
 

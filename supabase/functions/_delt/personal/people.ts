@@ -20,6 +20,11 @@ export type DayKind = 'work' | 'weekend' | 'nonWorkday' | 'holiday' | 'inactive'
 export function dayKind(person: Person | undefined, date: IsoDate, rules: RuleSet): DayKind {
   if (!person) return 'unregistered';
   if (!person.active) return 'inactive';
+  return calendarDayKind(date, rules);
+}
+
+/** Hva dagen er i fagmiljøets arbeidskalender, uavhengig av personene. */
+export function calendarDayKind(date: IsoDate, rules: RuleSet): Exclude<DayKind, 'inactive' | 'unregistered'> {
   const calendar = workCalendarOf(rules);
   if (!calendar.holidays && holidayName(date, calendar.holidayCalendar ?? 'no')) return 'holiday';
   if (calendar.weekdays[weekdayIndex(date)]) return 'work';

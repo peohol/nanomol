@@ -531,6 +531,7 @@ const Tidsrutenett = memo(function Tidsrutenett({
                   className={klasse.filter(Boolean).join(' ')}
                   aria-current={x === today ? 'date' : undefined}
                   data-udekket={dk.udekket.length ? '' : undefined}
+                  data-bemanning={dk.bemanning?.niva}
                 >
                   <button
                     type="button"

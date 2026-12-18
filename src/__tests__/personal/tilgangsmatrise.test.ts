@@ -262,6 +262,13 @@ const INNGANGER: Record<string, Inngang> = {
     bareTestmiljo: true,
     endrer: ['ferieansvarlige'],
   },
+  // #1047: de daterte stillingene og seriedekningen til bemanningen, for dem som redigerer kalenderen (og de
+  // ferieansvarlige, prøvd i `ferie.db.test.ts`).
+  'personal_stillingsperioder(fagmiljo uuid, fra date, til date)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.dag, k.dag],
+    svar: (s: { stillinger: unknown }) => Array.isArray(s.stillinger),
+  },
   // #1044: ferien i kalenderen. Godkjente datoer for alle med kalenderen; hvem som godkjente og avslaget bare for
   // medarbeideren selv og de ferieansvarlige (prøvd i `ferie.db.test.ts`).
   'personal_ferie_kalender(fagmiljo uuid)': {

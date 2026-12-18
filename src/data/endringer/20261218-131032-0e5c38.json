@@ -1,0 +1,18 @@
+{
+  "id": "20261218-131032-0e5c38",
+  "semver": "minor",
+  "opprettet": "2026-12-18T13:10:32Z",
+  "sammendrag": "Ferieplanlegging: bemanningen, sårbare perioder og tidslinje over ferieønskene (under utprøving)",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "punkter": [
+    "Fanen Ferie viser hvor mange som er til stede per stillingsgruppe hver arbeidsdag, simulert med de foreløpige vurderingene eller som om alle ønskene blir innvilget. Kalenderen endres ikke.",
+    "«Sårbare perioder» samler dagene med for få til stede, gult for sårbar og rødt for svært sårbar. Et trykk på en periode viser ønskene som berører den, og bekreftelsen advarer når godkjenningene gir svært sårbar bemanning.",
+    "Ønskene kan vises på en tidslinje med bemanningen øverst, og vurderingen kan endres rett derfra.",
+    "Den lokale administratoren slår ferieplanleggingen av og på og setter stillingsgruppene og grensene for sårbar og svært sårbar bemanning i fanen Regler.",
+    "Vaktplanansvarlige og ferieansvarlige ser sårbar bemanning ved datoene i kalenderen, regnet bare av det som står i kalenderen."
+  ],
+  "bareSystemarkitekter": true
+}

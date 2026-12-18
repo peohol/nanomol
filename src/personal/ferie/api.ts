@@ -8,9 +8,10 @@
  */
 import type { Onskeart, Onskedel, Vurdering } from '@delt/personal/ferie'
 import { cellKey } from '@delt/personal/rules'
+import { isIsoDate } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { kall } from '../kalender/api'
-import { liste, objekt, tall, tekst } from '../kalender/data'
+import { lesStillinger, liste, objekt, tall, tekst, type Stillingsperiode } from '../kalender/data'
 
 /** Den foreløpige vurderingen av et ønske, felles for de ferieansvarlige. */
 export interface Ferievurdering {
@@ -350,3 +351,18 @@ export type Omgjoring = 'godkjent' | 'avvist' | 'ikke_vurdert'
 /** Omgjør vedtaket på datoene som ble vist; er vedtaket alt omgjort eller kalenderen endret siden, `Kalenderfeil.konflikt`. */
 export const omgjorFerievedtak = (fagmiljo: string, vedtak: string, beslutning: Omgjoring, datoer: readonly IsoDate[]): Promise<void> =>
   kall('personal_omgjor_ferievedtak', { fagmiljo, vedtak, beslutning, datoer }, () => undefined)
+
+/** Det bemanningen trenger utover kalenderen: stillingene per dag og seriedekningen. */
+export interface Stillingsgrunnlag {
+  stillinger: Map<string, Stillingsperiode[]>
+  /** Til og med hvilken dato de gjentakende statusene står i kalenderen; null uten serier i drift. */
+  seriedekning: IsoDate | null
+}
+
+/** Stillingen per dag (#602) for medarbeiderne med konto i tidsrommet (høyst 400 dager), og seriedekningen, til bemanningen. */
+export const hentStillingsperioder = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Stillingsgrunnlag> =>
+  kall('personal_stillingsperioder', { fagmiljo, fra, til }, (v) => {
+    const o = objekt(v)
+    const dekning = tekst(o.seriedekning)
+    return { stillinger: lesStillinger(o.stillinger), seriedekning: dekning && isIsoDate(dekning) ? dekning : null }
+  })
