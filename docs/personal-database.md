@@ -1599,18 +1599,30 @@ er usann for alle par, så en dag har én status.
   som før; en status som kan forekomme flere ganger samme dag (Møte,
   Undervisning), legges til ved siden av den som står. Står det en
   registrering den ikke kan kombineres med, er dagen en konflikt med grunnen
-  «Dagen har alt en registrering (status)».
+  «Dagen har alt en registrering (status)». En periode med Møte over et møte
+  med en annen merknad eller tid legges også ved siden av det, som
+  forhåndsvisningen viser.
 - **Sammenslåingen** (`personal.normaliser_perioder_kjerne`) slår bare sammen
   statuser som høyst forekommer én gang per dag: hvert Møte og hver
   Undervisning er en egen registrering, aldri en periode.
   `personal.kjeden_bindes` tar statusen som parameter (dagen kan ha flere).
+- **Forløpene** (`public.personal_forlop`, i appen `forlopRundt` med
+  `Kjent.flere`): for en status som kan forekomme flere ganger samme dag, er
+  hver registrering sitt eget forløp, og bare dagene i den samme serien hører
+  til det. To møter på dager etter hverandre er to forløp, ikke én periode.
 - **Periodeendringen** (`public.personal_endre_perioder`): kravet om valget
   `andre: 'erstatt'` gjelder registreringen som tas ut. I registreringsformen
   er det statusen til `oppforing`, eller den første av `erstatter` med en annen
   status enn perioden; i celleformen som før. Andre statuser dagen har, står.
 - **Statusene fra aktiviteter** (`personal.avstem_aktivitetsstatuser`): en
   status fra en aktivitet står ved siden av de egne statusene den kan
-  kombineres med, og viker for dem den ikke kan kombineres med.
+  kombineres med, og viker for dem den ikke kan kombineres med. Flere
+  aktiviteter samme dag gir hver sin status (`personal.aktivitetsstatuser`)
+  så lenge de kan stå sammen med statusene fra aktivitetene foran
+  (klokkeslett, tittel); avstemmingen kobler hver status til sin forekomst
+  (rot og dato), så en endret eller slettet aktivitet bare rører sin. Et eget
+  Møte og et Møte fra en aktivitet står begge (Møte kan forekomme flere ganger
+  samme dag).
   `personal.aktivitetsstatus_for_endring` tar ut bare aktivitetsstatusene den
   nye statusen ikke kan kombineres med, og den nye utløseren
   `oppforinger_aktivitetsstatus_etter_bytte` gir dem tilbake når en egen
@@ -1618,7 +1630,8 @@ er usann for alle par, så en dag har én status.
 - **Kalenderabonnementet** (`public.personal_kalenderabonnement_hent`): de
   egne registreringene kommer i visningsrekkefølgen per dag. Hver
   registrering blir sin egen hendelse; to med samme status samme dag (to
-  møter) får hver sin stabile UID (`abonnementshendelser`).
+  møter) får hver sin stabile UID (`abonnementshendelser`). Når aktivitetene
+  er med, står ikke statusen en aktivitet gir i tillegg (bare aktiviteten).
 - **Appen**: `Periodeendring.celler` har hele dagen før og etter (`for` og
   `etter` er lister), og periodeplanen (`planleggPeriode`) viser i `andre`
   hver registrering perioden tar ut. `periodelagring.ts` sender hver

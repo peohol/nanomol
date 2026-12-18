@@ -10,7 +10,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { delTidsrom } from '@delt/personal/dates'
 import { forlopRundt, type Forlop, type Uttrykkelig } from '@delt/personal/forlop'
 import type { Datert, Periodeopplysninger } from '@delt/personal/perioder'
-import { cellKey, entryIndex, periodenesBrodager } from '@delt/personal/rules'
+import { canCombine } from '@delt/personal/kombinasjoner'
+import { cellKey, entryIndex, periodenesBrodager, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, TimeRange } from '@delt/personal/types'
 import { MAKS_DAGER } from '../aktiviteter/hent'
 import type { UttrykkeligFor } from './kladdmodell'
@@ -182,6 +183,8 @@ export function useForlop(
           },
           unntak: (d, status) => !!unntak.get(`${personId}|${status}`)?.has(d) && celle(d)?.statusId !== status,
           uttrykkelig: (status) => uttrykkelig.get(`${personId}|${status}`) ?? [],
+          // Møte og Undervisning er bare forløpet til sin egen serie (#1028).
+          flere: (status) => canCombine(rulesForDate(state, dato, today), status, status),
         },
         dato,
         perPerson.get(personId),

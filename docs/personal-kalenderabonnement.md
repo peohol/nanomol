@@ -65,8 +65,9 @@ hendelser i `src/personal/abonnement/innhold.ts`:
   målgruppen (`gjelder_meg`), ikke dem hen bare kan se («Synlig for alle»)
   eller administrerer. Tittel, dato og tid; aldri beskrivelsen. En aktivitet på
   én dag med tid får tiden; over flere dager blir den heldags. En aktivitet som
-  gir en status, står både som aktivitet (med tiden) og som status, når begge
-  er valgt; «Slå av for meg» gjelder statusen, ikke aktiviteten.
+  gir en status, står bare som aktiviteten (med tiden) når aktivitetene er
+  valgt, så den ikke står to ganger (#1028); uten aktivitetene står statusen
+  den gir, som en status. «Slå av for meg» gjelder statusen, ikke aktiviteten.
 - **Aldri med:** kollegers statuser og fravær, deltakerlister, merknader,
   beskrivelser, vaktfritak og andre administrative opplysninger, kladd og
   forslag. Funksjonen tar bare med feltene over (`kalenderabonnement.db.test.ts`

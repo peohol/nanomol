@@ -213,10 +213,12 @@ export function abonnementshendelser(g: Abonnementsgrunnlag, opphav: string): Ka
       const registrerte: Registrering[] = []
       let flere = false
       for (let d = del.fra; d <= del.til; d = addDays(d, 1)) {
-        const like = (pa.get(d) ?? []).filter((r) => r.status === p.status)
+        // En registrering hører til ett forløp: to møter samme dag er to forløp med de samme dagene (#1028).
+        const like = (pa.get(d) ?? []).filter((r) => r.status === p.status && !dekket.has(r))
         flere ||= like.length > 1
         for (const r of like) registrerte.push(r), dekket.add(r)
       }
+      if (!registrerte.length) continue
       // Med klokkeslett, eller flere av statusen samme dag (to møter), blir hver registrering sin egen hendelse.
       if (flere || registrerte.some((r) => r.tid)) {
         registrerte.forEach(dag)

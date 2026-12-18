@@ -349,4 +349,24 @@ describe('flere statuser samme dag (#1028)', () => {
     expect((await hendelser(nokkel))!.filter((h) => h.fra === d).map((h) => h.uid)).toEqual(dagens.map((h) => h.uid))
     await p.kall(konto.kollegaR, AVSLUTT, [R])
   })
+  it('viser en aktivitet som gir en status, bare som aktiviteten når aktivitetene er med (kontroll av #1032)', async () => {
+    const d = addDays(mandag(126), 3)
+    await p.kall(konto.adminR, 'select public.personal_opprett_aktivitet($1, $2)', [
+      R,
+      JSON.stringify({ kategori: 'mote', tittel: 'Avdelingsmøte', beskrivelse: null, start: d, dager: 1, fra: 9 * 60, til: 10 * 60, regel: null, malgruppe: { type: 'personer', personer: [m.kollegaR], status: S_ID.meeting } }),
+    ])
+    await p.kall(konto.adminR, 'select public.personal_endre_kalender($1, $2)', [
+      R,
+      JSON.stringify([{ medarbeider: m.kollegaR, dato: d, oppforing: null, revisjon: null, status: S_ID.meeting, merknad: 'Eget' }]),
+    ])
+    const dagen = async (valg: unknown) => {
+      const nokkel = (await lagre(konto.kollegaR, valg, true)).nokkel!
+      return (await hendelser(nokkel))!.filter((h) => h.fra === d).map((h) => h.tittel).sort()
+    }
+    // Det egne møtet og aktiviteten, ikke også møtet aktiviteten gir.
+    expect(await dagen(STANDARD)).toEqual(['Avdelingsmøte', 'Møte'])
+    // Uten aktivitetene står statusen den gir, som en status.
+    expect(await dagen({ ...STANDARD, aktiviteter: false })).toEqual(['Møte', 'Møte'])
+    await p.kall(konto.kollegaR, AVSLUTT, [R])
+  })
 })

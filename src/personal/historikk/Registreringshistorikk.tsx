@@ -73,10 +73,10 @@ export function Registreringshistorikk({ medarbeider, dato, tilbake, onLukk, onG
 
   const lest = useMemo(() => {
     if (!data) return null
-    const h = lesHistorikk(data, { fridag: g.fridag })
+    const h = lesHistorikk(data, { fridag: g.fridag, flere: g.flere })
     const versjoner = h.versjoner(dato)
     return { h, versjoner, hendelser: hendelser(versjoner) }
-  }, [data, g.fridag, dato])
+  }, [data, g.fridag, g.flere, dato])
 
   const kanGjenopprettes = useCallback((v: Versjon) => !!lest && aktuelleOmfang(lest.h, lest.versjoner, lest.versjoner.indexOf(v), dato, today).length > 0, [lest, dato, today])
   const valgtK = valgt && lest ? lest.versjoner.findIndex((v, i) => i > 0 && nokkelAv(v) === valgt.kl) : -1

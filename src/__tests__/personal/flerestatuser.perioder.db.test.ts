@@ -145,6 +145,17 @@ describe('perioder ved siden av andre statuser', () => {
     expect(moter.map((o) => o.merknad)).toEqual(['Rom 3'])
   })
 
+  it('en Møte-periode over et møte med en annen merknad legges ved siden av det, som forhåndsvisningen (Codex, #1032)', async () => {
+    const [man, tir, ons] = uke(mandag(112))
+    await legg(V(), [tir, S_ID.meeting, 'Styre'])
+    const plan = (await se(man, ons)).plan({ art: 'sett', medarbeider: V(), status: S_ID.meeting, fra: man, til: ons, merknad: 'Kurs' })
+    expect([plan.trengerValg, kanLagres(plan)]).toEqual([[], true])
+    await (await se(man, ons)).lagre(plan)
+    expect(await dagene(V(), man, tir, ons)).toEqual([[S_ID.meeting], [S_ID.meeting, S_ID.meeting], [S_ID.meeting]])
+    const tirsdag = (await kalender(p, 'arkitektB', tir, tir)).oppforinger.filter((o) => o.medarbeider === V())
+    expect(tirsdag.map((o) => o.merknad).sort()).toEqual(['Kurs', 'Styre'])
+  })
+
   it('en vakt i flere dager står ved siden av Møte (Ja), og møtet blir stående når steget angres', async () => {
     const [man, tir, ons] = uke(mandag(42))
     await legg(V(), [tir, S_ID.meetingDuty])
@@ -192,6 +203,13 @@ describe('gjentakende statuser', () => {
     expect(hjemme[0]!.serie).toBeTruthy()
     expect(moter.every((o) => !o.serie)).toBe(true)
     expect((await serier(A())).filter((s) => s.deler.some((d) => d.status === S_ID.meeting))).toEqual([])
+
+    // Forløpene: Hjemmekontor er ett, hvert møte sitt eget, også to møter samme dag (kontroll av #1032).
+    await legg(A(), [tir, S_ID.meeting, 'Styre'])
+    type F = { medarbeider: string; status: string; fra: string; til: string }
+    const forlop = (await p.kall<F[]>('arkitektB', 'select public.personal_forlop($1, $2, $3)', [p.S, man, ons])).filter((f) => f.medarbeider === A())
+    expect(forlop.filter((f) => f.status === S_ID.homeOffice).map((f) => [f.fra, f.til])).toEqual([[man, ons]])
+    expect(forlop.filter((f) => f.status === S_ID.meeting).map((f) => [f.fra, f.til]).sort()).toEqual([[man, man], [tir, tir], [tir, tir], [ons, ons]])
   })
 })
 
@@ -224,5 +242,36 @@ describe('statuser fra felles aktiviteter', () => {
     const ny = (await rader(B(), d))[0]!
     await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: B(), dato: d, oppforing: ny.id, revisjon: ny.revisjon, status: null }])])
     expect(await dagene(B(), d)).toEqual([[S_ID.homeOffice]])
+  })
+  it('flere aktiviteter samme dag gir hver sin status, og en endret eller slettet aktivitet rører bare sin (kontroll av #1032)', async () => {
+    const d = uke(mandag(126))[1]
+    type Serie = { id: string; revisjon: number }
+    const lag = async (tittel: string, status: string, fra: number) =>
+      (await p.kall<{ serier: Serie[] }>('adminB', OPPRETT, [p.S, JSON.stringify({ kategori: 'mote', tittel, beskrivelse: null, start: d, dager: 1, fra, til: fra + 60, regel: null, malgruppe: { type: 'personer', personer: [J()], status } })])).serier[0]!
+    await lag('Styremøte', S_ID.meeting, 9 * 60)
+    const kurs = await lag('Forelesning', S_ID.teaching, 13 * 60)
+    const fag = await lag('Fagmøte', S_ID.meeting, 14 * 60)
+    const celle = async () => (await rader(J(), d)).map((o) => ({ id: o.id, status: o.status, merknad: o.merknad })).sort((a, b) => (a.merknad ?? '').localeCompare(b.merknad ?? ''))
+    const før = await celle()
+    expect(før.map((o) => [o.status, o.merknad])).toEqual([
+      [S_ID.meeting, 'Fagmøte'],
+      [S_ID.teaching, 'Forelesning'],
+      [S_ID.meeting, 'Styremøte'],
+    ])
+
+    // Undervisningen får nytt navn: bare dens registrering endres, de to møtene står urørt.
+    await p.kall('adminB', 'select public.personal_endre_aktivitet($1, $2, $3, $4, null, $5)', [p.S, kurs.id, kurs.revisjon, 'hele',
+      JSON.stringify({ kategori: 'mote', tittel: 'Kurs', beskrivelse: null, start: d, dager: 1, fra: 13 * 60, til: 14 * 60, regel: null, malgruppe: { type: 'personer', personer: [J()], status: S_ID.teaching } })])
+    const etter = await celle()
+    expect(etter.map((o) => [o.status, o.merknad])).toEqual([
+      [S_ID.meeting, 'Fagmøte'],
+      [S_ID.teaching, 'Kurs'],
+      [S_ID.meeting, 'Styremøte'],
+    ])
+    expect(etter.map((o) => o.id)).toEqual([før[0]!.id, før[1]!.id, før[2]!.id])
+
+    // Fagmøtet slettes: bare dets registrering forsvinner.
+    await p.kall('adminB', 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [p.S, fag.id, fag.revisjon, 'hele', null])
+    expect((await celle()).map((o) => o.id)).toEqual([før[1]!.id, før[2]!.id])
   })
 })

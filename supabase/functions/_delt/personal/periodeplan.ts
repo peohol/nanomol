@@ -1082,9 +1082,12 @@ function periodeFor(state: PlannerState, e: CalendarEntry, today: IsoDate): Peri
     til: addDays(e.date, 400),
     bro: periodenesBrodager(state, today),
     innhold: (d) => {
-      const x = (entriesAt(state, e.personId, d).find((y) => y.statusId === e.statusId) ?? entryAt(state, e.personId, d))?.series;
+      const dagens = entriesAt(state, e.personId, d);
+      const x = (dagens.find((y) => y.statusId === e.statusId && y.series === e.series) ?? dagens.find((y) => y.statusId === e.statusId) ?? entryAt(state, e.personId, d))?.series;
       return x ? { serie: x } : {};
     },
+    // En status som kan stå flere ganger samme dag (Møte), er bare forløpet til sin egen serie (#1028).
+    flere: (s) => canCombine(rulesForDate(state, e.date, today), s, s),
   };
   const f = forlopRundt(k, e.date);
   return { medarbeider: e.personId, status: e.statusId, fra: f?.fra ?? e.date, til: f?.til ?? e.date, ...(e.series ? { serie: e.series } : {}) };
@@ -1407,6 +1410,8 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
       while (!entryAt(neste, M, x) && fridag(x) && Math.abs(diffDays(d, x)) < 14) x = addDays(x, steg);
       const e = medStatus(state, M, x, S);
       if (!e || gamleIder.has(e.id)) continue;
+      // En status som kan stå flere ganger samme dag (Møte), blir aldri én periode med en annen registrering (#1028).
+      if (canCombine(rulesForDate(state, x, today), S, S) && (!egen || e.series !== egen)) continue;
       const [a, b] = steg > 0 ? [{ dato: d, serie: egen }, { dato: x, serie: e.series }] : [{ dato: x, serie: e.series }, { dato: d, serie: egen }];
       if (x === addDays(d, steg) || overOpphold(S, a, b, har, fridag, uttrykkelig)) naboer.push(periodeFor(state, e, today));
     }

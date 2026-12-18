@@ -274,6 +274,8 @@ export type Hendelse = Samlet<Versjon>;
 export interface Historikkvalg {
   /** En dag uten arbeid som forløpene går over når den er tom (`brodager` i forlop.ts). */
   fridag: (dato: IsoDate) => boolean;
+  /** Statusen kan stå flere ganger samme dag (Møte): bare dagene i den samme serien er ett forløp (`Kjent.flere`, #1028). */
+  flere?: (status: string) => boolean;
 }
 
 /** Så langt til siden for en registrering kan en handling endre den (forløpene går høyst 31 fridager). */
@@ -444,6 +446,7 @@ export function lesHistorikk(data: Registreringsdata, valg: Historikkvalg): Regi
       },
       unntak: (d, status) => erUnntak(d, i, status),
       uttrykkelig: (status) => uttrykkelige(i, status),
+      ...(valg.flere ? { flere: valg.flere } : {}),
     };
     const f = forlopRundt(k, anker);
     if (!f) return null;

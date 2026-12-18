@@ -1,7 +1,9 @@
 -- Flere statuser per medarbeider per dag, etappe D (#1028, docs/personal-database.md
 -- «Perioder, gjentakelser og aktiviteter med flere statuser samme dag»): en periode og en
 -- gjentakelse gjelder sin egen status og lar statusene den kan kombineres med, stå; en status fra
--- en aktivitet står ved siden av dem; abonnementet viser hver registrering for seg.
+-- en aktivitet står ved siden av dem, og flere aktiviteter samme dag gir hver sin; en status som kan stå
+-- flere ganger samme dag, er ett forløp bare i sin egen serie; abonnementet viser hver registrering for
+-- seg, og statusen fra en aktivitet ikke i tillegg til aktiviteten.
 --
 -- Uten kombinasjoner i katalogen er alt som før: enhver annen registrering er en som ikke kan stå
 -- sammen med statusen.
@@ -126,8 +128,10 @@ begin
       -- `overlappsinnhold` i perioder.ts): hver dag beholder sin egen merknad,
       -- og en opplysning gjelder når bare den ene har den. To ulike klokkeslett
       -- eller to ulike merknader er en konflikt brukeren må velge i
-      -- (`valg.tid`, `valg.merknad`). Normaliseringen slår periodene sammen etterpå.
+      -- (`valg.tid`, `valg.merknad`). Normaliseringen slår periodene sammen etterpå. En status som kan stå
+      -- flere ganger samme dag (Møte, #1028), slås ikke sammen, men legges ved siden av (som `planleggPeriode`).
       if periode and not utvidelse and o.status_id = t.status_id and not o.laast
+         and not personal.kan_kombineres(personal.regler_for(m.fagmiljo_id, t.dato), o.status_id, t.status_id)
          and (o.serie is null or personal.periodeform(o.serie, regler) = o.status_id)
          and not t.dato = any (coalesce(utelat, '{}')) then
         ulik_tid := o.fra_min is not null and t.fra_min is not null and (o.fra_min, o.til_min) is distinct from (t.fra_min, t.til_min);
@@ -606,13 +610,21 @@ begin
   start := greatest(date '2000-01-01', personal_forlop.fra - 400);
   slutt := least(date '2099-12-31', greatest(personal_forlop.til, personal.seriehorisont(personal_forlop.fagmiljo)) + 1);
   return coalesce((
-    with n as (
-      select x.medarbeider_id, x.status_id, x.dato, case when serier then x.serie end as serie,
-        lag(x.dato) over w as forrige,
-        lag(case when serier then x.serie end) over w as forrige_serie
+    -- En status som kan stå flere ganger samme dag (Møte, Undervisning), er ett forløp bare i den samme serien;
+    -- registreringene hver for seg er hvert sitt (#1028, `gren`). Ellers er `gren` null, som før.
+    with g as (
+      select x.*, case when serier then x.serie end as egen_serie,
+        case when personal.kan_kombineres(personal.regler_for(personal_forlop.fagmiljo, x.dato), x.status_id, x.status_id)
+          then coalesce((case when serier then x.serie end)::text, x.id::text) end as gren
       from personal.oppforinger x
       where x.fagmiljo_id = personal_forlop.fagmiljo and x.dato between start and slutt
-      window w as (partition by x.medarbeider_id, x.status_id order by x.dato)
+    ),
+    n as (
+      select x.medarbeider_id, x.status_id, x.gren, x.dato, x.egen_serie as serie,
+        lag(x.dato) over w as forrige,
+        lag(x.egen_serie) over w as forrige_serie
+      from g x
+      window w as (partition by x.medarbeider_id, x.status_id, x.gren order by x.dato)
     ),
     -- Et nytt forløp der det er et hull, men ikke over tomme dager uten arbeid
     -- der periodene går over fridagene (#849), og ikke over unntak i serien
@@ -629,7 +641,7 @@ begin
       from n
     ),
     o as (
-      select s.*, sum(s.ny) over (partition by s.medarbeider_id, s.status_id order by s.dato) as gruppe
+      select s.*, sum(s.ny) over (partition by s.medarbeider_id, s.status_id, s.gren order by s.dato) as gruppe
       from s
     ),
     f as (
@@ -638,7 +650,7 @@ begin
         case when count(o.serie) = count(*) and count(distinct o.serie) = 1 then (array_agg(o.serie))[1] end as serie,
         array_agg(distinct o.serie) filter (where o.serie is not null) as alle_serier
       from o
-      group by o.medarbeider_id, o.status_id, o.gruppe
+      group by o.medarbeider_id, o.status_id, o.gren, o.gruppe
       having min(o.dato) <= personal_forlop.til and max(o.dato) >= personal_forlop.fra
     )
     -- Når forløpet når dagen serien er skrevet til, gir serien slutten: den siste
@@ -666,6 +678,7 @@ begin
       from personal.oppforinger x
       join personal.statusserier s on s.id = x.serie
       where serier and x.fagmiljo_id = personal_forlop.fagmiljo and x.medarbeider_id = f.medarbeider_id and x.dato = f.til
+        and x.status_id = f.status_id and x.serie = any (f.alle_serier)
         and f.til >= s.materialisert_til
     ) k on true
   ), '[]'::jsonb);
@@ -674,6 +687,68 @@ $function$
 ;
 
 -- --- Statusene fra aktivitetene står ved siden av det de kan kombineres med ----------------------
+
+-- Som 20261211081000_personal_aktivitetsmerknad.sql, men hver aktivitet samme dag gir sin status så lenge den
+-- kan stå sammen med statusene fra aktivitetene foran den (samme rekkefølge som før: klokkeslett, tittel). Uten
+-- kombinasjoner kan ingen to stå sammen, og bare den første gis, som før.
+create or replace function personal.aktivitetsstatuser(fagmiljo uuid, datoer date[], medarbeider uuid default null)
+returns table (medarbeider_id uuid, dato date, status_id text, fra_min smallint, til_min smallint, rot uuid, opprinnelig date, merknad text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with grenser as (
+    select min(d) as fra, max(d) as til from unnest(aktivitetsstatuser.datoer) d
+  ),
+  f as (
+    select o.*, (o.dato + g)::date as dag
+    from grenser
+    cross join lateral personal.aktivitetsforekomster(aktivitetsstatuser.fagmiljo, grenser.fra, grenser.til) o
+    cross join lateral generate_series(0, o.dager - 1) g
+    where grenser.fra is not null and o.malgruppe ? 'status' and (o.dato + g)::date = any (aktivitetsstatuser.datoer)
+      and intern.funksjonstilstand('personal-aktiviteter', aktivitetsstatuser.fagmiljo) <> 'av'
+  ),
+  st as (
+    select s.bruker_id, s.fra, s.til, s.stilling_id
+    from grenser
+    cross join lateral intern.stillingsperioder(array(
+      select x.bruker_id from personal.medarbeidere x
+      where x.fagmiljo_id = aktivitetsstatuser.fagmiljo and x.bruker_id is not null
+        and (aktivitetsstatuser.medarbeider is null or x.id = aktivitetsstatuser.medarbeider)
+    ), grenser.fra, grenser.til) s
+    where grenser.fra is not null and exists (select 1 from f where f.malgruppe ->> 'type' = 'stillinger')
+  ),
+  k as (
+    select m.id as medarbeider_id, f.dag, f.malgruppe ->> 'status' as status_id,
+      case when f.dager = 1 then f.fra_min end as fra_min,
+      case when f.dager = 1 then f.til_min end as til_min,
+      f.rot, f.opprinnelig,
+      case when personal.merknadsfeil(f.tittel) is null then personal.merknad(f.tittel) end as merknad,
+      row_number() over (partition by m.id, f.dag order by coalesce(f.fra_min, -1), f.tittel, f.rot, f.opprinnelig) as nr
+    from f
+    join personal.medarbeidere m on m.fagmiljo_id = aktivitetsstatuser.fagmiljo
+      and (aktivitetsstatuser.medarbeider is null or m.id = aktivitetsstatuser.medarbeider)
+    where personal.aktiv_paa(m, f.dag)
+      and personal.angaar(f.malgruppe, m.id, case when f.malgruppe ->> 'type' = 'stillinger' then
+        case when m.bruker_id is null then m.syntetisk_stilling_id
+        else (select st.stilling_id from st where st.bruker_id = m.bruker_id and f.dag between st.fra and st.til limit 1) end end)
+      and not exists (
+        select 1 from personal.aktivitetsbortvalg b
+        where b.rot = f.rot and b.medarbeider_id = m.id and (b.dato is null or b.dato = f.opprinnelig)
+      )
+      and personal.kan_gjentas(personal.regler_for(aktivitetsstatuser.fagmiljo, f.dag), f.malgruppe ->> 'status')
+  )
+  select k.medarbeider_id, k.dag, k.status_id, k.fra_min::smallint, k.til_min::smallint, k.rot, k.opprinnelig, k.merknad
+  from k
+  where not exists (
+    select 1 from k i
+    where i.medarbeider_id = k.medarbeider_id and i.dag = k.dag and i.nr < k.nr
+      and not personal.kan_kombineres(personal.regler_for(aktivitetsstatuser.fagmiljo, k.dag), i.status_id, k.status_id)
+  )
+$$;
+
+revoke all on function personal.aktivitetsstatuser(uuid, date[], uuid) from public, anon, authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION personal.avstem_aktivitetsstatuser(fagmiljo uuid, datoer date[], medarbeider uuid DEFAULT NULL::uuid)
  RETURNS integer
@@ -716,11 +791,44 @@ begin
       select * from personal.oppforinger y
       where y.fagmiljo_id = avstem_aktivitetsstatuser.fagmiljo and y.dato = any (dager) and y.aktivitet_rot is not null
         and (avstem_aktivitetsstatuser.medarbeider is null or y.medarbeider_id = avstem_aktivitetsstatuser.medarbeider)
+    ),
+    -- Hver status fra en aktivitet hører til sin forekomst (rot og dato); det som står igjen samme dag, pares i
+    -- rekkefølge, slik at en endret aktivitet endrer registreringen den ga i stedet for å lage en ny.
+    ok as (
+      select o.*, row_number() over (partition by o.medarbeider_id, o.dato, o.rot, o.opprinnelig order by o.status_id) as n from o
+    ),
+    rk as (
+      select r.*, row_number() over (partition by r.medarbeider_id, r.dato, r.aktivitet_rot, r.aktivitet_dato order by r.id) as n from r
+    ),
+    eksakt as (
+      select ok.medarbeider_id, ok.dato, ok.rot, ok.opprinnelig, ok.n, rk.id
+      from ok join rk on rk.medarbeider_id = ok.medarbeider_id and rk.dato = ok.dato
+        and rk.aktivitet_rot = ok.rot and rk.aktivitet_dato = ok.opprinnelig and rk.n = ok.n
+    ),
+    ol as (
+      select ok.*, row_number() over (partition by ok.medarbeider_id, ok.dato order by ok.rot, ok.opprinnelig, ok.n) as plass
+      from ok where not exists (
+        select 1 from eksakt e
+        where e.medarbeider_id = ok.medarbeider_id and e.dato = ok.dato and e.rot = ok.rot and e.opprinnelig = ok.opprinnelig and e.n = ok.n)
+    ),
+    rl as (
+      select rk.*, row_number() over (partition by rk.medarbeider_id, rk.dato order by rk.aktivitet_rot, rk.aktivitet_dato, rk.id) as plass
+      from rk where not exists (select 1 from eksakt e where e.id = rk.id)
+    ),
+    par as (
+      select ok.medarbeider_id, ok.dato, ok.rot, ok.opprinnelig, ok.n, e.id as rad
+      from ok join eksakt e on e.medarbeider_id = ok.medarbeider_id and e.dato = ok.dato and e.rot = ok.rot
+        and e.opprinnelig = ok.opprinnelig and e.n = ok.n
+      union all
+      select coalesce(ol.medarbeider_id, rl.medarbeider_id), coalesce(ol.dato, rl.dato), ol.rot, ol.opprinnelig, ol.n, rl.id
+      from ol full join rl on rl.medarbeider_id = ol.medarbeider_id and rl.dato = ol.dato and rl.plass = ol.plass
     )
-    select coalesce(o.medarbeider_id, r.medarbeider_id) as medarbeider_id, coalesce(o.dato, r.dato) as dato,
+    select par.medarbeider_id, par.dato,
       o.status_id, o.fra_min, o.til_min, o.rot, o.opprinnelig, o.merknad, r.id as rad, r.status_id as har
-    from o
-    full join r on r.medarbeider_id = o.medarbeider_id and r.dato = o.dato
+    from par
+    left join ok o on o.medarbeider_id = par.medarbeider_id and o.dato = par.dato and o.rot = par.rot
+      and o.opprinnelig = par.opprinnelig and o.n = par.n
+    left join r on r.id = par.rad
     where (r.id is null and o.medarbeider_id is not null)
        or (r.id is not null and (o.medarbeider_id is null
          or (o.status_id, o.fra_min, o.til_min, o.rot, o.opprinnelig, o.merknad)
@@ -1106,6 +1214,7 @@ declare
   forlop jsonb := '[]'::jsonb;
   endringer jsonb := '{}'::jsonb;
   aktiviteter jsonb := '[]'::jsonb;
+  med_aktiviteter boolean;
 begin
   if nokkel_hash is null or nokkel_hash !~ '^[0-9a-f]{64}$' then
     return null;
@@ -1148,6 +1257,7 @@ begin
   i_dag := personal.i_dag(a.fagmiljo_id);
   fra := (i_dag - interval '1 month')::date;
   til := (i_dag + interval '12 months')::date - 1;
+  med_aktiviteter := (a.valg ->> 'aktiviteter')::boolean and intern.funksjon_tilgjengelig('personal-aktiviteter', a.fagmiljo_id, a.bruker_id);
 
   if (a.valg ->> 'vakter')::boolean or (a.valg ->> 'statuser')::boolean then
     -- Egne registreringer i den operative kalenderen, der en upublisert vakt
@@ -1161,8 +1271,11 @@ begin
       )) order by o.dato, personal.visningsrang(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id), o.id), '[]'::jsonb)
     into oppforinger
     from personal.oppforinger o
-    where o.fagmiljo_id = a.fagmiljo_id and o.medarbeider_id = meg and o.dato between fra and til;
-    -- Forløpene (periodene) slik kalenderen viser dem, bare egne.
+    where o.fagmiljo_id = a.fagmiljo_id and o.medarbeider_id = meg and o.dato between fra and til
+      -- En status fra en aktivitet står ikke i tillegg til aktiviteten selv (#1028 §9).
+      and not (med_aktiviteter and o.aktivitet_rot is not null);
+    -- Forløpene (periodene) slik kalenderen viser dem, bare egne, og med aktivitetene bare de som har en egen
+    -- registrering (ikke bare statuser fra aktivitetene).
     select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
         'status', f ->> 'status',
         'fra', f ->> 'fra',
@@ -1171,7 +1284,11 @@ begin
       ))), '[]'::jsonb)
     into forlop
     from jsonb_array_elements(public.personal_forlop(a.fagmiljo_id, fra, til)) f
-    where f ->> 'medarbeider' = meg::text;
+    where f ->> 'medarbeider' = meg::text
+      and (not med_aktiviteter or exists (
+        select 1 from personal.oppforinger o
+        where o.medarbeider_id = meg and o.status_id = f ->> 'status' and o.aktivitet_rot is null
+          and o.dato between (f ->> 'fra')::date and (f ->> 'til')::date));
     -- Siste endring per dag (også slettinger), så en periode som krymper,
     -- får et nytt endringstidspunkt og appene oppdaterer den.
     select coalesce(jsonb_object_agg(e.dato, e.kl), '{}'::jsonb)
@@ -1183,7 +1300,7 @@ begin
     ) e;
   end if;
 
-  if (a.valg ->> 'aktiviteter')::boolean and intern.funksjon_tilgjengelig('personal-aktiviteter', a.fagmiljo_id, a.bruker_id) then
+  if med_aktiviteter then
     -- Bare aktivitetene som gjelder medarbeideren etter målgruppen, ikke dem
     -- hen bare ser (`synlig`) eller administrerer; uten beskrivelse.
     select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
