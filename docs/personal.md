@@ -957,7 +957,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
 - **Fanen Ferie** (#1043) står etter Vaktfordeling og i menyen bare for de
   ferieansvarlige; utpekingen gjøres i fanen Medarbeidere av lokal
   administrator. Lista viser ønskene som ikke er behandlet, gruppert på
-  medarbeider (standard) eller måned, med utvalget Ferieønsker (standard),
+  medarbeider (standard) eller «Startdato» (måneden ønsket begynner i), med
+  utvalget Ferieønsker (standard),
   Ferie uten ledergodkjenning eller Begge, og filtre på datoer, vurdering og
   medarbeider. Bekreftelsen nederst teller vurderingene og gjelder også dem
   som er skjult av utvalget eller filtrene, og sier det. Avvisning av
@@ -1022,6 +1023,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   i Ferieønsker igjen. Et nytt vedtak gir en ny beskjed, beskjeden om det
   gamle går bort, og åpne saker om det gamle vedtaket avklares. Er noe endret
   siden fanen hentet det, gjøres ingenting, og fanen henter på nytt.
+  Gjenopprettingen og omgjøringen gir ingen bemanningsadvarsel; den står
+  bare i den samlede bekreftelsen.
   Prøvd i `ferie.db.test.ts`, `feriefane.test.tsx` og i nettleseren
   (FE9–FE10).
 - **Bemanningen** (#1047): tilgjengelige per stillingsgruppe og arbeidsdag
@@ -1066,7 +1069,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   arbeidsdager fra i dag: gul eller rød strek under datoen, «Sårbar» eller
   «Svært sårbar» i ukevisningen, og tallene i hintet, skjermleserteksten og
   dagsvisningen. Den regnes bare av registreringene i kalenderen, aldri av
-  de foreløpige vurderingene, og med stillingen kalenderen ellers viser.
+  de foreløpige vurderingene, og med stillingen kalenderen ellers viser
+  (stillingen nå, ikke de daterte stillingene som i fanen Ferie).
   Prøvd i `feriebemanning.test.ts` (fasit regnet for hånd),
   `ferietidslinje.test.ts`, `feriefane.test.tsx` og i nettleseren
   (FE11–FE12, FE11b for fanen Regler, FE4 for tidslinjen på mobil).
