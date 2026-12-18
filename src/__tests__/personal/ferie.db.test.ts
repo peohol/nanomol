@@ -157,6 +157,16 @@ describe('oppsettet', () => {
     }
   })
 
+  it('godtar en stillings-ID med elleve sifre på rad, men ikke slik tekst', async () => {
+    const regler = structuredClone(MED)
+    regler.staffingLevels!.groups[0]!.categories = ['00000000-0000-4000-8000-012345678901']
+    expect((await tabell<{ f: string[] }>('select personal.oppsettformfeil($1) as f', [JSON.stringify(regler)]))[0]!.f).toEqual([])
+    regler.staffingLevels!.groups[0]!.categories = ['01019912345']
+    expect((await tabell<{ f: string[] }>('select personal.oppsettformfeil($1) as f', [JSON.stringify(regler)]))[0]!.f).toEqual([
+      'Oppsettet kan ikke inneholde tekst som ligner et fødselsnummer.',
+    ])
+  })
+
   it('kontrollerer delene av et ønske likt i domenet og databasen', async () => {
     const o = { fra: '2027-07-05', til: '2027-07-09' }
     for (const deler of [

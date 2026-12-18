@@ -14,6 +14,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { addDays } from '@delt/personal/dates'
 import { datospenn } from '@delt/personal/forlop'
+import { datoliste } from '@delt/personal/perioder'
 import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Nedtrekksmeny, Menyvalg } from '../../components/toppmeny/Nedtrekksmeny'
@@ -28,7 +29,7 @@ import { hentFeriearkiv, omgjorFerievedtak, type Ferievedtak, type Omgjoring } f
 import { Sakinnhold, type Ferievisning } from './Ferieendringer'
 import { Feriehandling } from './Feriehandling'
 import { useFerieoppslag } from './hent'
-import { ARKIVUTVALG, arkivposter, omgjoringerFor, periodetekst, type Arkivutvalg } from './modell'
+import { ARKIVUTVALG, arkivposter, omgjoringerFor, type Arkivutvalg } from './modell'
 
 /** Arkivet viser et halvt år bakover og et år fremover når ingen annet er valgt (høyst 800 dager). */
 const STANDARD_BAKOVER = 183
@@ -73,7 +74,7 @@ function virkning(v: Ferievedtak, til: Omgjoring, hvem: string, dager: string): 
 }
 
 export function Feriearkiv(v: Ferievisning) {
-  const { fagmiljo, navn, iDag, tidssone } = v
+  const { fagmiljo, navn, iDag, bro, tidssone } = v
   const [filter, settFilter] = useBevart<Arkivfilter>(`ferie/${fagmiljo}/arkiv`, UTEN, FILTERFORM)
   const fra = filter.fra || addDays(iDag, -STANDARD_BAKOVER)
   const tilValgt = filter.til || addDays(iDag, STANDARD_FREMOVER)
@@ -168,7 +169,7 @@ export function Feriearkiv(v: Ferievisning) {
                 <li key={`sak:${p.sak.id}`} className="ferie__onske ferie__arkivpost" data-slag="sak">
                   <div className="ferie__hode">
                     <Avatar navn={navn(p.sak.medarbeider)} id={p.sak.medarbeider} liten />
-                    <Sakinnhold sak={p.sak} navn={navn} iDag={iDag} tidssone={tidssone} />
+                    <Sakinnhold sak={p.sak} navn={navn} iDag={iDag} bro={bro} tidssone={tidssone} />
                   </div>
                   <span className="ferie__vurdert">
                     Endring i godkjent ferie, avklart{p.sak.avklartSom ? ` av ${navn(p.sak.avklartSom)}` : ''} {p.sak.avklartKl ? opphavstid(p.sak.avklartKl, tidssone) : ''}
@@ -197,12 +198,13 @@ export function Feriearkiv(v: Ferievisning) {
           onEndret={() => void hentPaNytt()}
           onBortfalt={v.onBortfalt}
         >
-          <p>{virkning(omgjor.vedtak, omgjor.til, navn(omgjor.vedtak.medarbeider), periodetekst(omgjor.vedtak.omgjorbare, iDag))}</p>
+          <p>{virkning(omgjor.vedtak, omgjor.til, navn(omgjor.vedtak.medarbeider), datoliste(omgjor.vedtak.omgjorbare, iDag, bro))}</p>
           {omgjor.vedtak.omgjorbare.length < omgjor.vedtak.datoer.length && (
             <p className="felt__hjelp">
-              {periodetekst(
+              {datoliste(
                 omgjor.vedtak.datoer.filter((d) => !omgjor.vedtak.omgjorbare.includes(d)),
                 iDag,
+                bro,
               )}{' '}
               er endret i kalenderen siden vedtaket eller passert, og røres ikke.
             </p>
@@ -213,9 +215,9 @@ export function Feriearkiv(v: Ferievisning) {
   )
 }
 
-function Vedtaksrad({ vedtak: x, navn, iDag, tidssone, onOmgjor }: Ferievisning & { vedtak: Ferievedtak; onOmgjor: (til: Omgjoring) => void }) {
+function Vedtaksrad({ vedtak: x, navn, iDag, bro, tidssone, onOmgjor }: Ferievisning & { vedtak: Ferievedtak; onOmgjor: (til: Omgjoring) => void }) {
   const hvem = navn(x.medarbeider)
-  const dager = datospenn(x.fra, x.til, iDag)
+  const dager = datoliste(x.datoer, iDag, bro)
   const valg = omgjoringerFor(x)
   const godkjent = x.beslutning === 'godkjent'
   return (

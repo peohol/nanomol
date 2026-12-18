@@ -7,10 +7,11 @@
  * utvalget skjuler, så det aldri er uklart hva som bekreftes; hvor mange som
  * er skjult, sies i dialogen.
  */
-import { addDays } from '@delt/personal/dates'
 import type { Onskedel, Vurdering } from '@delt/personal/ferie'
-import { datospenn } from '@delt/personal/forlop'
+import { periodenesBrodager } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
+import type { Personalgrunnlag } from '../grunnlag'
+import { byggTilstand, lesKalendergrunnlag } from '../kalender/data'
 import type { Ferieonske, Feriesak, Ferievedtak } from './api'
 
 /** Valget for et ønske i knapperekken: ikke vurdert, godkjenn, avvis, eller delt opp i deler med hver sin vurdering. */
@@ -147,22 +148,18 @@ export const antall = (n: number, en: string, flere: string): string => `${n} ${
 
 // --- Endringer og arkivet (#1046) ----------------------------------------------------------------
 
-/** Datoene som sammenhengende løp av dager, i rekkefølge. */
-export function datoloper(datoer: readonly IsoDate[]): { fra: IsoDate; til: IsoDate }[] {
-  const ut: { fra: IsoDate; til: IsoDate }[] = []
-  for (const d of [...new Set(datoer)].sort()) {
-    const siste = ut[ut.length - 1]
-    if (siste && addDays(siste.til, 1) === d) siste.til = d
-    else ut.push({ fra: d, til: d })
+/**
+ * Brodagene i fagmiljøet (`periodenesBrodager`), så datoene i Endringer og
+ * Arkiv vises som i kalenderen: «5.–16. juli» over helgen, men med hullet når
+ * en arbeidsdag mangler (`datoliste`). Uten oppsett: ingen brodager.
+ */
+export function brodagerI(grunnlag: Personalgrunnlag, fagmiljo: string, iDag: IsoDate): (dato: IsoDate) => boolean {
+  try {
+    return periodenesBrodager(byggTilstand(lesKalendergrunnlag(grunnlag, fagmiljo), [], iDag), iDag)
+  } catch {
+    return () => false
   }
-  return ut
 }
-
-/** Datoene som tekst, løp for løp: «19.–23. juli, 2. aug.». */
-export const periodetekst = (datoer: readonly IsoDate[], iDag: IsoDate): string =>
-  datoloper(datoer)
-    .map((l) => datospenn(l.fra, l.til, iDag))
-    .join(', ')
 
 /** Hva arkivet viser: alle, bare godkjente eller avviste vedtak som gjelder, de omgjorte, eller de avklarte endringene. */
 export type Arkivutvalg = 'alle' | 'godkjent' | 'avvist' | 'omgjort' | 'endringer'

@@ -26,6 +26,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { datospenn } from '@delt/personal/forlop'
+import { datoliste } from '@delt/personal/perioder'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import { nullstillMellomlageret } from '../hjelp/mellomlager'
 import { ukefordeler } from './arbeidsdager'
@@ -329,5 +330,29 @@ describe('Endringer og Arkiv (#1046)', () => {
     ])
     // Det nye vedtaket kan omgjøres tilbake.
     await waitFor(() => within(screen.getByRole('list', { name: 'Arkivet' })).getByRole('button', { name: `Omgjør vedtaket for Alma Berg, ${datospenn(man, addDays(man, 1), iDag)}` }))
+  })
+
+  it('viser de faktiske datoene i arkivet når et vedtak har hull på en arbeidsdag', async () => {
+    // Godkjent ferie mandag–fredag; Alma har hjemmekontor tirsdag, og vedtaket avvises i stedet.
+    const man = uke.mandag(120)
+    const uten = [man, ...dager(addDays(man, 2), 3)]
+    await settDager(dager(man, 5), S_ID.wishOff)
+    await visFane()
+    velg(vurderingen(man, addDays(man, 4)), 1)
+    await userEvent.click(within(screen.getByRole('region', { name: 'Bekreftelse' })).getByRole('button', { name: 'Bekreft' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Bekreft behandling av ferieønsker' })).getByRole('button', { name: 'Bekreft og varsle' }))
+    expect(await screen.findByText(/^Bekreftet: 1 godkjenning/)).toBeTruthy()
+    await settDager([addDays(man, 1)], S_ID.homeOffice)
+    const del = await apne(/^Arkiv/)
+    const arkivet = await within(del).findByRole('list', { name: 'Arkivet' })
+    await userEvent.click(within(arkivet).getByRole('button', { name: `Omgjør vedtaket for Alma Berg, ${datospenn(man, addDays(man, 4), iDag)}` }))
+    await userEvent.click(within(arkivet).getByRole('button', { name: 'Avvis i stedet' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Avvise i stedet?' })).getByRole('button', { name: 'Avvis og varsle' }))
+    expect(await within(del).findByText(/Vedtaket for Alma Berg er omgjort\./)).toBeTruthy()
+    // Det nye vedtaket gjelder ikke tirsdag: datoene vises med hullet, ikke som mandag–fredag.
+    const vist = datoliste(uten, iDag)
+    expect(vist).not.toBe(datospenn(man, addDays(man, 4), iDag))
+    await waitFor(() => within(screen.getByRole('list', { name: 'Arkivet' })).getByRole('button', { name: `Omgjør vedtaket for Alma Berg, ${vist}` }))
+    expect(within(screen.getByRole('list', { name: 'Arkivet' })).getAllByText(vist).length).toBeGreaterThan(0)
   })
 })

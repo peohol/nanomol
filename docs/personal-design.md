@@ -1076,7 +1076,9 @@ vurderingen.
   «Gjenopprett» (når noe kan gjenopprettes) og «Avklart» som små knapper med
   kant. «Avklart» tar kortet bort med en gang og setter det tilbake med en
   melding om lagringen feiler. «Gjenopprett» åpner en vanlig dialog som sier
-  hva som skjer.
+  hva som skjer. Datoene står som i kalenderen, over helg og fridager, men
+  med hullet når en arbeidsdag mangler («5., 7.–9. juli», `datoliste`); det
+  gjelder også Arkiv og dialogene.
 - **Arkiv:** fra–til, «Vis» (Alle, Godkjent, Avvist, Omgjort, Avklarte endringer) og
   medarbeider som felter øverst. Hvert vedtak har «yes»- eller «no»-ikonet,
   navnet, datoene, hvem og når, og en diskret «…»-meny med omgjøringene.

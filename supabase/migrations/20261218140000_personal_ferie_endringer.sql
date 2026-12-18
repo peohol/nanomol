@@ -12,6 +12,8 @@
 -- 4. Arkivet: `public.personal_ferie_arkiv` (vedtakene og de avklarte sakene
 --    i et tidsrom) og `public.personal_omgjor_ferievedtak` (tilbake til «Ikke
 --    vurdert», godkjent til avvist og omvendt).
+-- 5. Fødselsnummerkontrollen i oppsettet hopper over UUID-er (stillingene i
+--    `staffingLevels`), som ellers av og til har elleve sifre på rad.
 --
 -- Omgjøringen og gjenopprettingen rører bare dager som står slik vedtaket
 -- etterlot dem: en godkjent dato som fortsatt har godkjenningen fra vedtaket,
@@ -666,3 +668,67 @@ grant execute on function public.personal_avklar_feriesak(uuid, uuid) to authent
 grant execute on function public.personal_gjenopprett_feriesak(uuid, uuid, date[]) to authenticated;
 grant execute on function public.personal_ferie_arkiv(uuid, date, date) to authenticated;
 grant execute on function public.personal_omgjor_ferievedtak(uuid, uuid, text, date[]) to authenticated;
+
+-- --- 7. Stillings-ID-ene i oppsettet ---------------------------------------------------------
+
+-- Som i 20261218100000_personal_ferie_grunnmur.sql, men en UUID (stillingene
+-- i `staffingLevels.groups[].categories`) er en ID og ingen tekst: den kan ha
+-- elleve sifre på rad uten å ligne et fødselsnummer. `create or replace`
+-- beholder funksjonen, så kontrollen `oppsett_regler_gyldige` følger med.
+create or replace function personal.oppsettformfeil(regler jsonb)
+returns text[]
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  feil text[];
+  v jsonb;
+  l jsonb;
+  g jsonb;
+  k text;
+  id_form constant text := '^[a-z0-9]+(-[a-z0-9]+)*$';
+  uuid_form constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+begin
+  if jsonb_typeof(regler) is distinct from 'object' then
+    return personal.oppsettformfeil_1028(regler);
+  end if;
+  feil := personal.oppsettformfeil_1028(regler - 'vacation' - 'staffingLevels');
+  v := regler -> 'vacation';
+  if v is not null and (jsonb_typeof(v) is distinct from 'object'
+     or jsonb_typeof(v -> 'wishStatus') is distinct from 'string' or jsonb_typeof(v -> 'vacationStatus') is distinct from 'string'
+     or (v ? 'changeNotice' and jsonb_typeof(v -> 'changeNotice') is distinct from 'string')
+     or exists (select 1 from jsonb_object_keys(v) x where x not in ('wishStatus', 'vacationStatus', 'changeNotice'))) then
+    feil := feil || 'Ferieplanleggingen har feil form.'::text;
+  end if;
+  l := regler -> 'staffingLevels';
+  if l is not null then
+    if jsonb_typeof(l) is distinct from 'object' or jsonb_typeof(l -> 'groups') is distinct from 'array'
+       or jsonb_array_length(l -> 'groups') > 12
+       or exists (select 1 from jsonb_object_keys(l) x where x <> 'groups') then
+      feil := feil || 'Stillingsgruppene har feil form.'::text;
+    else
+      for g in select value from jsonb_array_elements(l -> 'groups') loop
+        if jsonb_typeof(g) is distinct from 'object' or jsonb_typeof(g -> 'id') is distinct from 'string'
+           or jsonb_typeof(g -> 'name') is distinct from 'string' or jsonb_typeof(g -> 'categories') is distinct from 'array'
+           or exists (select 1 from jsonb_object_keys(g) x where x not in ('id', 'name', 'categories', 'vulnerableBelow', 'criticalBelow')) then
+          feil := feil || 'Stillingsgruppene har feil form.'::text;
+        elsif not (g ->> 'id' ~ id_form and char_length(g ->> 'id') <= 40) then
+          feil := feil || 'Oppsettet har feil form: en ID kan bare ha små bokstaver, sifre og bindestrek.'::text;
+        end if;
+      end loop;
+    end if;
+  end if;
+  -- Ingen tekst i ferieplanleggingen kan ligne et fødselsnummer (som resten av oppsettet).
+  for k in
+    select x #>> '{}' from jsonb_path_query(jsonb_build_array(v, l), 'strict $.**') x
+    where jsonb_typeof(x) = 'string' and (x #>> '{}') !~ uuid_form
+  loop
+    if personal.ligner_fodselsnummer(k) then
+      feil := feil || 'Oppsettet kan ikke inneholde tekst som ligner et fødselsnummer.'::text;
+      exit;
+    end if;
+  end loop;
+  return array(select distinct f from unnest(feil) f order by f);
+end;
+$$;

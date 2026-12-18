@@ -36,6 +36,7 @@ import { Feriebekreftelse } from './Feriebekreftelse'
 import { useFerie, useFerieoppslag, type Ferietilstand, type Lokalvurdering } from './hent'
 import {
   antall,
+  brodagerI,
   delene,
   delerFor,
   erFiltrert,
@@ -125,7 +126,8 @@ export function Ferieside({ fagmiljo, grunnlag, hentPaNytt: hentGrunnlag }: Fane
     { id: 'endringer' as const, navn: 'Endringer', merke: <Antallmerke n={endringer} hva="til oppfølging" /> },
     { id: 'arkiv' as const, navn: 'Arkiv' },
   ]
-  const visning = { fagmiljo: fagmiljo.id, navn, iDag, tidssone, onBortfalt: bortfalt }
+  const bro = useMemo(() => brodagerI(grunnlag, fagmiljo.id, iDag), [grunnlag, fagmiljo.id, iDag])
+  const visning = { fagmiljo: fagmiljo.id, navn, iDag, bro, tidssone, onBortfalt: bortfalt }
   return (
     <Profilbilder medarbeidere={medarbeidere}>
       <div className="gruppeside__del ferie">

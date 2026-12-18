@@ -19,26 +19,27 @@ import { Avatar, KIkon, Knapp } from '../kalender/deler'
 import { opphavstid } from '../kalender/statusopphav'
 import { avklarFeriesak, gjenopprettFeriesak, type Feriesak } from './api'
 import { Feriehandling } from './Feriehandling'
-import { periodetekst } from './modell'
-import { datospenn } from '@delt/personal/forlop'
+import { datoliste } from '@delt/personal/perioder'
 
 export interface Ferievisning {
   fagmiljo: string
   navn: (m: string | null) => string
   iDag: IsoDate
+  /** Helg og fridager datoene vises over (`brodagerI`). */
+  bro: (dato: IsoDate) => boolean
   tidssone: string
   onBortfalt: () => void
 }
 
 /** «Opprinnelig ferie 5.–23. juli», «19.–23. juli fjernet», «19. juli gjenopprettet»: det samme i Endringer og Arkiv. */
-export function Sakinnhold({ sak, navn, iDag, tidssone, visNavn = true }: { sak: Feriesak; visNavn?: boolean } & Pick<Ferievisning, 'navn' | 'iDag' | 'tidssone'>) {
+export function Sakinnhold({ sak, navn, iDag, bro, tidssone, visNavn = true }: { sak: Feriesak; visNavn?: boolean } & Pick<Ferievisning, 'navn' | 'iDag' | 'bro' | 'tidssone'>) {
   const hvem = sak.endretSom ? `av ${navn(sak.endretSom)}` : ''
   return (
     <span className="ferie__tekst">
       {visNavn && <span className="ferie__navn">{navn(sak.medarbeider)}</span>}
-      <span className="ferie__meta ferie__meta--hel">Opprinnelig ferie {datospenn(sak.vedtak.fra, sak.vedtak.til, iDag)}</span>
-      <span className="ferie__datoer">{periodetekst(sak.fjernet, iDag)} fjernet</span>
-      {sak.gjenopprettet.length > 0 && <span className="ferie__meta">{periodetekst(sak.gjenopprettet, iDag)} gjenopprettet</span>}
+      <span className="ferie__meta ferie__meta--hel">Opprinnelig ferie {datoliste(sak.vedtak.datoer, iDag, bro)}</span>
+      <span className="ferie__datoer">{datoliste(sak.fjernet, iDag, bro)} fjernet</span>
+      {sak.gjenopprettet.length > 0 && <span className="ferie__meta">{datoliste(sak.gjenopprettet, iDag, bro)} gjenopprettet</span>}
       <span className="ferie__meta ferie__meta--hel">
         Endret {hvem} {opphavstid(sak.kl, tidssone)}
       </span>
@@ -103,11 +104,11 @@ export function Ferieendringer({
           <li key={s.id} className="ferie__onske ferie__sak">
             <div className="ferie__hode">
               <Avatar navn={v.navn(s.medarbeider)} id={s.medarbeider} liten />
-              <Sakinnhold sak={s} navn={v.navn} iDag={v.iDag} tidssone={v.tidssone} />
+              <Sakinnhold sak={s} navn={v.navn} iDag={v.iDag} bro={v.bro} tidssone={v.tidssone} />
               <a className="ferie__lenke" href={personaladresse('kalender', s.fjernet[0] ?? s.vedtak.fra)} data-hint="Åpne dagen i kalenderen">
                 <KIkon navn="kalender" storrelse="ui" />
                 <span className="kun-skjermleser">
-                  Åpne {periodetekst(s.fjernet, v.iDag)} for {v.navn(s.medarbeider)} i kalenderen
+                  Åpne {datoliste(s.fjernet, v.iDag, v.bro)} for {v.navn(s.medarbeider)} i kalenderen
                 </span>
               </a>
             </div>
@@ -140,7 +141,7 @@ export function Ferieendringer({
           onBortfalt={v.onBortfalt}
         >
           <p>
-            {v.navn(gjenopprett.medarbeider)} får ferien {periodetekst(gjenopprett.gjenopprettbare, v.iDag)} tilbake i kalenderen, godkjent av leder som
+            {v.navn(gjenopprett.medarbeider)} får ferien {datoliste(gjenopprett.gjenopprettbare, v.iDag, v.bro)} tilbake i kalenderen, godkjent av leder som
             før. Medarbeideren får ingen ny beskjed.
           </p>
           {gjenopprett.gjenopprettbare.length < gjenopprett.fjernet.length - gjenopprett.gjenopprettet.length && (
