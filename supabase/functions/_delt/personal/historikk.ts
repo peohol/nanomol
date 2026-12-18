@@ -138,6 +138,11 @@ export interface Registreringsdata extends Historikkdata {
   celler: Naacelle[];
   /** Radene og cellene er sporet til én registrering per dato (`sporFor`): dagene hadde flere (#1028). */
   flereSpor?: true;
+  /**
+   * Seriene registreringene på en dato med flere står i (`sporFor`): `egen` det valgte sporets, `andre` de andres,
+   * så en forekomst knyttes til sin egen gjentakelse når to har den samme statusen samme dag (#1028).
+   */
+  serieSpor?: Record<IsoDate, { egen?: string; andre: string[] }>;
 }
 
 // --- Sporene (#1028) ----------------------------------------------------------------------------
@@ -241,17 +246,21 @@ export function sporFor(data: Registreringsdata, maal: { dato: IsoDate; oppforin
   const har = (x: Spor) => [...x.statuser].some((s) => valgt?.statuser.has(s));
   const beholdt = new Set<number>();
   const celler: Naacelle[] = [];
+  const serieSpor: Record<IsoDate, { egen?: string; andre: string[] }> = {};
   for (const [dato, spor] of alle) {
     const x = spor.length <= 1 ? spor[0] : dato === maal.dato ? valgt : (spor.find((y) => !!status && y.statuser.has(status)) ?? spor.find(har) ?? spor[0]);
     if (!x) continue;
     for (const r of x.rader) beholdt.add(r.id);
     if (x.naa) celler.push(x.naa);
+    const andre = spor.flatMap((y) => (y !== x && y.naa?.serie ? [y.naa.serie] : []));
+    if (andre.length || (spor.length > 1 && x.naa?.serie)) serieSpor[dato] = { ...(x.naa?.serie ? { egen: x.naa.serie } : {}), andre };
   }
   return {
     ...data,
     rader: data.rader.filter((r) => r.medarbeider !== data.medarbeider || beholdt.has(r.id)),
     celler: celler.sort((a, b) => a.dato.localeCompare(b.dato)),
     flereSpor: true,
+    serieSpor,
   };
 }
 
@@ -488,10 +497,16 @@ export function lesHistorikk(data: Registreringsdata, valg: Historikkvalg): Regi
     return funnet;
   };
   /** Serien dagen var en forekomst i etter handling `i`. */
+  // Seriene en forekomst på datoen kan høre til: det valgte sporets først, ikke de andre registreringenes (#1028).
+  const serierPaa = (dato: IsoDate): string[] => {
+    const sp = data.serieSpor?.[dato];
+    if (!sp) return [...bilder.keys()];
+    return [...(sp.egen && bilder.has(sp.egen) ? [sp.egen] : []), ...[...bilder.keys()].filter((x) => x !== sp.egen && !sp.andre.includes(x))];
+  };
   const medlem = (dato: IsoDate, i: number): string | undefined => {
     const status = tilstand(dato, i)?.status;
     if (!status) return undefined;
-    for (const serie of bilder.keys()) {
+    for (const serie of serierPaa(dato)) {
       const b = bilde(serie, i);
       const del = b && delPaa(b.deler, dato);
       if (del && del.status === status && (del.regel.frekvens === 'dag' || erForekomst(del.anker, del.regel, dato)) && !b.unntak.some((u) => u.dato === dato)) return serie;
@@ -500,7 +515,7 @@ export function lesHistorikk(data: Registreringsdata, valg: Historikkvalg): Regi
   };
   /** Unntaket datoen var i en serie med statusen etter handling `i`. */
   const unntaksart = (dato: IsoDate, i: number, status: string): Serieunntak['art'] | undefined => {
-    for (const serie of bilder.keys()) {
+    for (const serie of serierPaa(dato)) {
       const b = bilde(serie, i);
       const u = b?.unntak.find((x) => x.dato === dato);
       if (b && u && delPaa(b.deler, dato)?.status === status) return u.art;
@@ -871,10 +886,13 @@ export function gjenoppretting(h: Registreringshistorikk, versjoner: readonly Ve
     if (!t) {
       if (!c || !naa) return { ...felles, maal: null, operasjon: null };
       if (h.data.celler.find((x) => x.dato === dato)?.aktivitet) return { ...felles, maal: null, operasjon: null, fraAktivitet: true };
-      // Fra i dag fjernes dagen gjennom perioden (et unntak i en serie); før i dag er den en vanlig registrering.
-      const op: Enkeltoperasjon = fortid(dato)
-        ? { art: 'gjenopprett', medarbeider: M, status: c.status, fra: dato, til: dato, dager: [], naa: { status: c.status, fjernes: [dato] }, ...ider([dato]) }
-        : { art: 'fjern', periode: ref(naa), fra: dato, til: dato };
+      // Fra i dag fjernes dagen gjennom perioden (et unntak i en serie); før i dag, og når dagen har flere registreringer
+      // og denne ikke står i en serie, fjernes registreringen selv (etter ID-en, så de andre står, #1028).
+      const egen = ider([dato]);
+      const op: Enkeltoperasjon =
+        fortid(dato) || (egen.oppforinger && !naa.serie)
+          ? { art: 'gjenopprett', medarbeider: M, status: c.status, fra: dato, til: dato, dager: [], naa: { status: c.status, fjernes: [dato] }, ...egen }
+          : { art: 'fjern', periode: ref(naa), fra: dato, til: dato };
       return { ...felles, maal: null, operasjon: op };
     }
     const dag = dagAv(dato, t);
@@ -1157,6 +1175,8 @@ export interface Oversiktsdag {
   dato: IsoDate;
   foer?: Celletilstand;
   etter?: Celletilstand;
+  /** Registreringen endringen gjelder (den siste ID-en), så historikken åpnes for den (#1028). */
+  oppforing?: string;
 }
 
 /** En hendelse i oversikten: én medarbeiders dager endret i én handling, eller flere slått sammen. */
@@ -1229,7 +1249,8 @@ export function oversikt(data: Historikkdata): Oversiktshendelse[] {
     for (const r of rader) {
       const k = nokkelFor(r);
       const d = dager.get(k);
-      dager.set(k, { dato: r.dato, ...((d ? d.foer : r.foer) ? { foer: d ? d.foer! : r.foer! } : {}), ...(r.etter ? { etter: r.etter } : {}) });
+      const oppforing = r.oppforing ?? d?.oppforing;
+      dager.set(k, { dato: r.dato, ...((d ? d.foer : r.foer) ? { foer: d ? d.foer! : r.foer! } : {}), ...(r.etter ? { etter: r.etter } : {}), ...(oppforing ? { oppforing } : {}) });
     }
     // En vakt som gikk mellom medarbeidere i handlingen.
     const fra = new Set<string>();
@@ -1260,7 +1281,8 @@ export function oversikt(data: Historikkdata): Oversiktshendelse[] {
       for (const [k, ny] of b.dager) {
         const gammel = forrige.dager.get(k);
         const foer = gammel ? gammel.foer : ny.foer;
-        forrige.dager.set(k, { dato: ny.dato, ...(foer ? { foer } : {}), ...(ny.etter ? { etter: ny.etter } : {}) });
+        const oppforing = ny.oppforing ?? gammel?.oppforing;
+        forrige.dager.set(k, { dato: ny.dato, ...(foer ? { foer } : {}), ...(ny.etter ? { etter: ny.etter } : {}), ...(oppforing ? { oppforing } : {}) });
       }
       forrige.kl = b.kl;
       forrige.handlinger += 1;

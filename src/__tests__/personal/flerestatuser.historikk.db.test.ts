@@ -210,6 +210,60 @@ describe('historikken og gjenopprettingen per registrering', () => {
   })
 })
 
+describe('kontrollfunnene på #1033', () => {
+  it('gjenoppretter den tomme versjonen av det ene av to møter fra i dag uten å røre det andre', async () => {
+    const M = id('Alma Berg')
+    // Begge veier, så rekkefølgen registreringene står i, ikke avgjør.
+    for (const [n, bort, igjen] of [[25, 'Kveld', 'Morgen'], [26, 'Morgen', 'Kveld']] as const) {
+      const d = dag(n)
+      await legg(M, d, S_ID.meeting, 'Morgen')
+      await legg(M, d, S_ID.meeting, 'Kveld')
+      const o = await med(M, d, S_ID.meeting, bort)
+      const v = (await historikk(M, d, o.id)).versjoner
+      expect(kort(v)).toEqual([`${S_ID.meeting} [${bort}]`, 'ingen'])
+      await gjenopprett(M, d, o.id, 1)
+      expect(await kortDag(M, d)).toEqual([`${S_ID.meeting} [${igjen}]`])
+    }
+  })
+
+  it('knytter forekomsten til sin egen gjentakelse når to gjentakende møter har samme dag', async () => {
+    const M = id('Jonas Vik')
+    const d = dag(29)
+    const LAGRE = 'select public.personal_lagre_statusserie($1, $2, $3, null, null)'
+    const ukentlig = (merknad: string) =>
+      JSON.stringify([{ fra: d, anker: d, status: S_ID.meeting, merknad, regel: { frekvens: 'uke', intervall: 1, ukedager: [((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1], slutt: { type: 'antall', antall: 2 } } }])
+    await p.kall('adminB', LAGRE, [p.S, M, ukentlig('Morgen')])
+    await p.kall('adminB', LAGRE, [p.S, M, ukentlig('Kveld')])
+    const morgen = await med(M, d, S_ID.meeting, 'Morgen')
+    const kveld = await med(M, d, S_ID.meeting, 'Kveld')
+    expect(morgen.serie && kveld.serie && morgen.serie !== kveld.serie).toBe(true)
+    for (const o of [morgen, kveld]) {
+      const r = (await historikk(M, d, o.id)).versjoner[0]!.registrering!
+      expect([r.dager[0]?.merknad, r.serie ?? r.gjentakelse?.serie]).toEqual([o.merknad, o.serie])
+    }
+  })
+
+  it('åpner en slettet status fra oversikten, og den kan gjenopprettes ved siden av de andre', async () => {
+    const M = id('Noor Aasen')
+    const d = dag(33)
+    await legg(M, d, S_ID.homeOffice)
+    await legg(M, d, S_ID.meeting, 'Rom 1')
+    const mote = await med(M, d, S_ID.meeting)
+    await endre(mote, null)
+    const naa = new Date()
+    const data = await hentEndringshistorikk(p.S, { kl_fra: new Date(naa.getTime() - 3_600_000).toISOString(), kl_til: new Date(naa.getTime() + 60_000).toISOString(), medarbeidere: [M] })
+    // Slettingen for seg, som når den kom lenger enn to minutter etter at statusene ble lagt inn.
+    const sist = data.rader.filter((r) => r.medarbeider === M).reduce((x, r) => (r.kl > x ? r.kl : x), '')
+    const slettet = oversikt({ ...data, rader: data.rader.filter((r) => r.kl === sist) }).find((x) => x.hva === 'slettet')!
+    // Hendelsen bærer registreringen, og historikken for den har møtet.
+    expect(slettet.dager[0]!.oppforing).toBe(mote.id)
+    const v = (await historikk(M, d, slettet.dager[0]!.oppforing)).versjoner
+    expect(kort(v)).toEqual(['ingen', `${S_ID.meeting} [Rom 1]`, 'ingen'])
+    await gjenopprett(M, d, mote.id, 1)
+    expect(await kortDag(M, d)).toEqual([`${S_ID.meeting} [Rom 1]`, S_ID.homeOffice].sort())
+  })
+})
+
 describe('den samlede oversikten', () => {
   it('viser hver registrering for seg når en handling ga dagen flere', async () => {
     const M = id('Sanna Myhre')

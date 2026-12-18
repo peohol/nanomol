@@ -666,8 +666,14 @@ periodeendring.
   gjenopprettingen og angre gjelder den, og de andre registreringene samme dag
   står. Gjenopprettingen sender registreringene den gjelder
   (`Gjenopprettingsoperasjon.oppforinger`), og planen endrer dem, også til en
-  annen status. Uten flere spor på noen dato er dataene uendret. Oversikten
-  viser hver registrering for seg når en handling ga en dato flere. Prøvd i
+  annen status, også når den fjernes fra i dag (utenfor en serie). En
+  forekomst knyttes til gjentakelsen det valgte sporet står i
+  (`serieSpor`), ikke en annen med den samme statusen. Uten flere spor på
+  noen dato er dataene uendret. Oversikten viser hver registrering for seg når
+  en handling ga en dato flere, og hver dag i en hendelse bærer registreringen
+  (`Oversiktsdag.oppforing`), så historikken åpnes for den, også en slettet.
+  Kalenderens angre gjelder fortsatt hele cellen: har en annen status samme
+  dag endret seg siden, avvises angre uten å overskrive noe. Prøvd i
   `flerestatuser.historikk.db.test.ts` og `historikk.test.ts`.
 
 Prøvd i `endringshistorikk.db.test.ts`, `historikk.test.ts`,
