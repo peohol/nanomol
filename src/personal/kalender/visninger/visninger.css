@@ -477,6 +477,47 @@ td.utenfor,
   opacity: 0.8;
 }
 
+/* Tittelen (merknaden, ellers statusnavnet) og klokkeslettet med klokkeikonet (#1051). På én linje i uka; i
+   dagsvisningen klokkeslettet på linje 2. */
+.statusmerke__tekst {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-1) var(--rom-2);
+  min-width: 0;
+}
+
+.statusmerke__tid {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  font-weight: var(--vekt-normal);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.statusmerke__klokke {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+  opacity: 0.8;
+}
+
+.dag__status .statusmerke {
+  padding-block: var(--rom-1);
+}
+
+.dag__status .statusmerke__tekst {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.dag__status .statusmerke__navn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* Ikonene i cellene animeres aldri (A-UX-02), heller ikke merknadsikonet ved peker. */
 .statusmerke [data-anim],
 .mkort [data-anim],
@@ -497,25 +538,49 @@ td.utenfor,
   opacity: 0.3;
 }
 
-/* De andre statusene samme dag (#1028): små ikoner i sin egen tone etter hovedstatusen, og «+N» for resten. */
-/* Merket gir plass til de andre statusene ved siden av seg i cellen: navnet kortes ned, ikonene står. Er cellen
-   for smal til at noe av navnet kan leses, står bare ikonet (navnet står i cellens navn og i boblen). */
-.celle > .statusmerke {
+/* Statusene i en celle i uka (#1051): merker ved siden av hverandre i høyst to rader. Med flere enn ett er merkene
+   lavere og tettere. Det som ikke får plass, faller bort trinnvis (`tilpassStatusmerker`, `data-trang`): 1 uten
+   klokkeslett, 2 uten klokkeikonet, 3 bare ikonene; deretter står de siste merkene i «+N» (`data-skjult`). */
+.statusmerkene {
+  --merke-hoyde: 2rem;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  gap: 2px 3px;
   min-width: 0;
+  max-height: calc(2 * var(--merke-hoyde) + 2px);
+  overflow: hidden;
 }
 
-.celle:has(> .statusmerke__tillegg) {
-  container: statuscelle / inline-size;
+.statusmerkene:has(> .statusmerke + .statusmerke) {
+  --merke-hoyde: 1.5rem;
 }
 
-@container statuscelle (max-width: 8.5rem) {
-  .celle > .statusmerke .statusmerke__navn {
-    display: none;
-  }
+.statusmerkene > .statusmerke {
+  min-width: 0;
+  min-height: var(--merke-hoyde);
+}
 
-  .celle > .statusmerke {
-    padding-inline-end: var(--rom-2);
-  }
+.statusmerkene:has(> .statusmerke + .statusmerke) > .statusmerke {
+  gap: var(--rom-1);
+  padding-inline: var(--rom-1) var(--rom-2);
+}
+
+.statusmerkene[data-trang='1'] .statusmerke__klokkeslett,
+.statusmerkene:is([data-trang='2'], [data-trang='3']) .statusmerke__tid,
+.statusmerkene[data-trang='3'] :is(.statusmerke__tekst, .statusmerke__las),
+.statusmerkene > .statusmerke[data-skjult] {
+  display: none;
+}
+
+.statusmerkene[data-trang='3'] > .statusmerke {
+  padding-inline: var(--rom-1);
+}
+
+.statusmerkene > .statusmerke__flere:empty {
+  display: none;
 }
 
 .statusmerke__tillegg {
@@ -550,11 +615,12 @@ td.utenfor,
 }
 
 /* Over en pille (som spenner over flere dager) og i tidslinjen står de andre statusene i cellens høyre kant, over
-   pillen, så de hører til dagen de gjelder. «+N» får flaten under seg, så det kan leses på statusfargen. */
+   pillen, så de hører til dagen de gjelder. De ligger i samme lag som pillene (de kommer etter dem), under den faste
+   navnekolonnen, så de ruller bak den (#1051). */
 .celle--pille .statusmerke__tillegg,
 .celle--tidslinje .statusmerke__tillegg {
   position: absolute;
-  z-index: 2;
+  z-index: 1;
   right: var(--rom-1);
   top: 50%;
   margin: 0;
@@ -568,12 +634,16 @@ td.utenfor,
   transform: none;
 }
 
+/* «+N» over pillen og ikonet: hvit tekst med svart kontur, som kan leses på alle statusfarger uten å dekke ikonet
+   (Peder 18.12.2026, #1051), i lyst og mørkt tema. */
 .celle--pille .statusmerke__flere,
 .celle--tidslinje .statusmerke__flere {
-  padding: 0 3px;
-  border-radius: var(--runding-merke);
-  background: var(--flate);
-  line-height: 1.2;
+  padding: 3px;
+  color: #fff;
+  line-height: 0.5;
+  text-shadow: 1px 1px 1px #000;
+  -webkit-text-stroke: 1.5px #000;
+  paint-order: stroke fill;
 }
 
 /* Fremhev med et treff blant statusene i «+N»: «+N» står i den statusens tone, så treffet synes også når det ikke
@@ -584,15 +654,8 @@ td.utenfor,
   background: var(--status-flate);
   color: var(--status-blekk);
   line-height: 1.2;
-}
-
-/* I dagsvisningen står hver av de andre statusene for seg, med detaljene ved siden av. */
-.dag__tillegg {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--rom-2) var(--rom-3);
-  min-width: 0;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
 }
 
 /* Kompakt: bare ikonet, i et avrundet kort inni cellen (tidslinjen). */
@@ -816,12 +879,6 @@ td.utenfor,
   color: var(--blekk);
   font-size: var(--tekst-liten);
   white-space: nowrap;
-}
-
-.dag__detalj {
-  color: var(--blekk);
-  font-size: var(--tekst-liten);
-  overflow-wrap: anywhere;
 }
 
 /* Smalt kort (mobil): navnet over statusen, store treffflater. Grensen er den
@@ -1075,9 +1132,11 @@ td.utenfor,
 }
 
 /* Ett kompakt kort per person og status, i to indre kolonner når det er plass. */
+/* Kortene står så brede som navnet og brytes til neste linje når det ikke er plass, så navnet alltid står helt
+   (Peder 18.12.2026, #1051); en lang side kan rulles. Bare et navn som ikke får plass i hele dagen, brytes. */
 .maned__kortene {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 3px;
   margin: 0;
   padding: 0;
@@ -1109,11 +1168,14 @@ td.utenfor,
   flex: none;
 }
 
+.maned__kortene > li:not(.maned__gruppe) {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
 .mkort__navn {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .mkort .statusmerke__merknad {
@@ -1213,7 +1275,6 @@ td.utenfor,
   }
 
   .maned__kortene {
-    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
     font-size: var(--tekst-liten);
   }
 
@@ -1857,7 +1918,7 @@ td.utenfor,
 /* --- Måneden: «Jobber» og «Fraværende» (#843) -----------------------------------------------------
  * Statusene utenom de fremhevede oppgavene som ikon og antall, gruppert, og som brytes over linjene. */
 .maned__gruppe {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
   display: grid;
   gap: 2px;
 }

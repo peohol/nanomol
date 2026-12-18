@@ -22,7 +22,7 @@ import { Avatar, Personnavn } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, megForst, ukedagDato } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
-import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Dekningsprikker, pilleklasse, pilleplasser, piltaster, Udekket, useCeller, useNavnekolonne, usePilleslutter } from './celler'
+import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Dekningsprikker, pilleklasse, pilleplasser, piltaster, Udekket, useCeller, useNavnekolonne, usePilleslutter, useTilpassedeStatusmerker } from './celler'
 import { useFullside } from '../fullside'
 import { useFastHode } from './rammehode'
 import { Radhoydehandtak, skalastil, UKEHOYDE, useNavnezoom, useSkala, useTilpassetHoyde } from './tidslinjeskala'
@@ -34,6 +34,7 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
   const celle = useCeller(ctx)
   const { ramme, hjorne } = useNavnekolonne()
   usePilleslutter(ramme)
+  useTilpassedeStatusmerker(ramme)
   // I vanlig visning ruller siden loddrett, og overskriftene følger med; i fullsidevisningen fyller radene høyden til
   // radhøyden justeres for hånd (i navnekolonnen, eller med tastaturet i håndtaket nederst, som ellers er skjult, #915),
   // som huskes på enheten (#902), og blir aldri lavere enn det (#910).
@@ -83,7 +84,7 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
             <td key={x} className={[celleklasse(info, x, today), pilleklasse(pille)].filter(Boolean).join(' ') || undefined}>
               <button
                 className={pille ? 'celle celle--pille' : 'celle'}
-                {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, !!pille) })}
+                {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, { pille }, ctx) })}
               >
                 <Celleinnhold info={info} ctx={ctx} pille={pille} />
               </button>

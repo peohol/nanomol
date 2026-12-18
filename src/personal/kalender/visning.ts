@@ -543,11 +543,51 @@ export function detaljtekst(entry: Pick<CalendarEntry, 'time' | 'note'> | undefi
 }
 
 /**
- * Om merknadsikonet står ved statusen: når den har klokkeslett eller merknad. En status fra en aktivitet har
- * aktivitetens navn som merknad (#891) og aktivitetsikonet, så der står merknadsikonet bare for klokkeslettet.
+ * Tittelen statusen står med i pillene (#1051): merknaden når den har en (også aktivitetens navn, #891), ellers
+ * statusnavnet. Ikonet viser alltid statusen, og alt annet regnes fortsatt etter den.
  */
-export const harMerknadsikon = (entry: Pick<CalendarEntry, 'time' | 'note' | 'activity'>): boolean =>
-  entry.activity ? !!entry.time : !!detaljtekst(entry)
+export const statustittel = (def: Pick<StatusDefinition, 'name'>, entry: Pick<CalendarEntry, 'note'> | undefined): string => entry?.note?.trim() || def.name
+
+/** Klokkeslettet i pillen, «13:30–15:00», eller undefined. */
+export const klokkeslett = (entry: Pick<CalendarEntry, 'time'> | undefined): string | undefined => (entry?.time ? formatRange(entry.time) : undefined)
+
+/** Det en forklaring kan si om én status (#1051): navnet, merknaden, klokkeslettet, lås og konflikt i kladden. */
+export interface Statusopplysning {
+  navn: string
+  merknad?: string
+  /** «Kl. 13:30–15:00». */
+  tid?: string
+  laast?: boolean
+  /** «I konflikt med Vakt 1 i kladden». */
+  konflikt?: string
+}
+
+/** Hva av statusen som synes der den står: ikonet, tittelen (helt, ikke kortet ned) og klokkeslettet. */
+export interface Synlig {
+  ikon: boolean
+  tittel: boolean
+  tid: boolean
+}
+
+/**
+ * Forklaringen ved pekeren (#1051): bare det som ikke synes fra før, en linje per status. Statusnavnet bare når
+ * ikonet ikke synes, merknaden når tittelen ikke synes helt, klokkeslettet når det er skjult, lås når låsikonet
+ * (ved tittelen) er skjult, og alltid en konflikt i kladden (hvilken vakt synes ikke). Undefined når alt synes:
+ * da vises ingen forklaring.
+ */
+export function skjultForklaring(statuser: readonly (Statusopplysning & { synlig: Synlig })[]): string | undefined {
+  const linjer = statuser.flatMap(({ synlig, ...o }) => {
+    const deler = [
+      synlig.ikon ? null : o.navn,
+      synlig.tittel ? null : (o.merknad ?? null),
+      synlig.tid ? null : (o.tid ?? null),
+      o.laast && !synlig.tittel ? 'Låst' : null,
+      o.konflikt ?? null,
+    ].filter((x): x is string => !!x)
+    return deler.length ? [deler.join(' · ')] : []
+  })
+  return linjer.length ? linjer.join('\n') : undefined
+}
 
 /** Sammenhengende løp av like nøkler, til overskrifter som dekker flere kolonner (måneder og uker i tidslinjen). */
 export function lop<T>(liste: readonly T[], nokkel: (x: T) => string): { nokkel: string; forste: T; antall: number }[] {

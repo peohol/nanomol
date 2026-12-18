@@ -1052,10 +1052,11 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 - **Merknad er valgfritt på alle statuser** og skal bare inneholde
   ikke-sensitive planleggingsopplysninger (§3.2). Merknaden og klokkeslettet
   beholdes når statusen byttes.
-- **Merknad og klokkeslett vises ved statusen.** Dagsvisningen viser dem
-  direkte. Uke, måned og tidslinjen viser et merknadsikon og
-  opplysningene i en informasjonsboble, som også kan nås med tastatur og
-  berøring.
+- **Merknad og klokkeslett vises ved statusen.** En merknad er statusens
+  tittel i dag, uke og på forsiden, og klokkeslettet står i merket
+  (#1051, [personal-design.md](personal-design.md) §2). Det som ikke får
+  plass (uka, tidslinjen og måneden, der måneden har et merknadsikon), står
+  i en informasjonsboble, som også kan nås med tastatur og berøring.
 - **Klokkeslett er bare tilleggsinformasjon.** Standard er «hele dagen». Et
   tidsrom kan oppgis, men påvirker verken tilstedeværelse eller
   vaktfordeling. Et ugyldig tidsrom kan ikke lagres.
