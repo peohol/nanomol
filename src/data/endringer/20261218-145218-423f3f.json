@@ -1,0 +1,16 @@
+{
+  "id": "20261218-145218-423f3f",
+  "semver": "minor",
+  "opprettet": "2026-12-18T14:52:18Z",
+  "sammendrag": "Ferieplanlegging er tatt i bruk i OUS Klinisk farmakologi",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Den lokale administratoren peker ut ferieansvarlige i fanen Medarbeidere. De får fanen Ferie, der ønskene om fri vurderes, bemanningen per stillingsgruppe vises og godkjenninger og avslag bekreftes samlet.",
+    "Godkjent ferie får en grønn hake i kalenderen, og du får beskjed på forsiden når ønsket ditt er behandlet. Endrer du godkjent ferie, spør appen først og minner om at endringen også må registreres i GAT.",
+    "Andre fagmiljøer får ingen endring."
+  ]
+}
