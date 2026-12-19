@@ -514,9 +514,13 @@ try {
             const b = synlige[i]!
             if (Math.min(a.tekst[1]!, a.celle[1]!) > b.tekst[0]! + 1) funn.push(`${hvor} ${andel}: «${a.navn}» og «${b.navn}» overlapper`)
           }
-          // Den første synlige måneden står fast ved navnekolonnen.
+          // Den første synlige måneden står fast ved navnekolonnen, til slutten av måneden skyver navnet ut.
           const forste = synlige[0]
-          if (forste && Math.abs(forste.tekst[0]! - Math.max(forste.celle[0]!, forste.venstre)) > 2) funn.push(`${hvor} ${andel}: «${forste.navn}» står ikke ved navnekolonnen`)
+          if (forste) {
+            const bredde = forste.tekst[1]! - forste.tekst[0]!
+            const ventet = Math.max(forste.celle[0]!, Math.min(forste.venstre, forste.celle[1]! - bredde))
+            if (Math.abs(forste.tekst[0]! - ventet) > 2) funn.push(`${hvor} ${andel}: «${forste.navn}» står ved ${Math.round(forste.tekst[0]!)} px, ventet ${Math.round(ventet)} (måneden ${forste.celle.map(Math.round).join("–")}, navnekolonnen slutter ved ${Math.round(forste.venstre)})`)
+          }
           if (andel === 0.5) await bilde(side, `fe15-${hvor.toLowerCase()}-tidslinje`)
         }
         await trinn(side, 'Visning', 'Liste')
