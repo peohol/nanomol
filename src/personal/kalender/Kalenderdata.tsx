@@ -45,12 +45,13 @@ import { endreKalender, hentKalendersvar, Kalenderfeil, type Endretcelle } from 
 import { gjenopprettForekomst } from '../gjentakelse/statusserieapi'
 import { endreKalenderMedKladd } from './kladd'
 import { kladdInn, kladdUt, type Kladdsvar } from './kladdmodell'
+import type { Utenfortekst } from './visning'
 import { abonnerKalender, ENDRET_UNDERVEIS, FORSOK, ringingen, useDagensDato } from './klokke'
 import { brukLageret, lagredeManeder, lesManedene, naa, skrivManedene, useBrukerId, visningFor, type Lagretmaned } from './mellomlager'
 import { frakoblet, grunnlagHentet, kanVaereForeldet, manederHentet, SANNTID_START, tilkoblet, type Sanntid } from './sanntid'
 import {
   aktivPaa as erAktivPaa,
-  forsteDag as forsteMedlemsdag,
+  utenforPaa,
   byggTilstand,
   celler as cellerI,
   endringerMellom,
@@ -129,8 +130,8 @@ export interface Kalenderdata {
   fagmiljo: string
   /** Er medarbeideren med i kalenderen dagen? Utenfor periodene vises cellen som «Ikke aktiv». */
   aktivPaa: (personId: string, dato: IsoDate) => boolean
-  /** Den første dagen medarbeideren var med, etter hele medlemskapshistorikken: før den er cellen «Ikke registrert», etter «Ikke aktiv». */
-  forsteDag: (personId: string) => IsoDate | undefined
+  /** Det en dag medarbeideren ikke er med, heter: «Ikke registrert», «Ikke begynt» (før oppstartsdatoen) eller «Ikke aktiv». */
+  utenfor: (personId: string, dato: IsoDate) => Utenfortekst
   /** Ber om at tidsrommet hentes og holdes oppdatert. */
   vis: (fra: IsoDate, til: IsoDate) => void
   /** Er alt i tidsrommet hentet? */
@@ -1388,10 +1389,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     },
     [aktiv],
   )
-  const forsteDag = useCallback((personId: string) => {
-    const m = aktiv.get(personId)
-    return m && forsteMedlemsdag(m)
-  }, [aktiv])
+  const utenfor = useCallback((personId: string, dato: IsoDate) => utenforPaa(aktiv.get(personId), dato), [aktiv])
 
   const verdi: Kalenderdata = {
     state,
@@ -1400,7 +1398,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     meg,
     fagmiljo,
     aktivPaa,
-    forsteDag,
+    utenfor,
     vis,
     hentet,
     hentefeil,

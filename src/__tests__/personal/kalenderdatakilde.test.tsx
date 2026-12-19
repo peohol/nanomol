@@ -2310,6 +2310,19 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       expect(rute('c', '2027-03-10').getAttribute('aria-label')).toContain('Ikke registrert')
     })
 
+    it('en nyansatt er skravert som «Ikke begynt» fra hen ble lagt til og frem til oppstartsdatoen (#1067)', async () => {
+      const g = grunnlag('planner')
+      const f: Medarbeider = { ...medarbeider('f'), syntetisk: false, perioder: [{ fra: '2027-03-15', til: null, lagtTil: '2027-03-01' }] }
+      const u = await visKalender({ ...g, medarbeidere: [...g.medarbeidere, f] })
+      await tilVisning(u, 'l', '.rutenett--tidslinje')
+      await u.click(screen.getByRole('button', { name: 'Neste' }))
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+      expect(rute('f', '2027-02-26').getAttribute('aria-label')).toContain('Ikke registrert')
+      expect(rute('f', '2027-03-10').getAttribute('aria-label')).toContain('Ikke begynt')
+      expect(rute('f', '2027-03-10').closest('td')?.classList.contains('utenfor')).toBe(true)
+      expect(rute('f', '2027-03-16').getAttribute('aria-label')).not.toMatch(/Ikke begynt|Ikke aktiv|Ikke registrert/)
+    })
+
     it('en status fra et eldre oppsett har navnet den hadde da, i alle fire visningene og i leseboblen for en kollega', async () => {
       const g = grunnlag('reader', 'b')
       const naa = g.regelsett[0]!

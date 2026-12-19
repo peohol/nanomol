@@ -612,8 +612,11 @@ export function lop<T>(liste: readonly T[], nokkel: (x: T) => string): { nokkel:
   return ut
 }
 
+/** Det en dag medarbeideren ikke er med, heter: «Ikke begynt» før oppstartsdatoen (#1067, `utenforPaa` i data.ts). */
+export type Utenfortekst = 'Ikke registrert' | 'Ikke aktiv' | 'Ikke begynt'
+
 /** En dag medarbeideren ikke er med: «Ikke registrert» før første aktive dag, ellers «Ikke aktiv» (A-KAL-08). */
-export const utenforTekst = (dag: IsoDate, forste: IsoDate | undefined): 'Ikke registrert' | 'Ikke aktiv' =>
+export const utenforTekst = (dag: IsoDate, forste: IsoDate | undefined): Exclude<Utenfortekst, 'Ikke begynt'> =>
   !forste || dag < forste ? 'Ikke registrert' : 'Ikke aktiv'
 
 /** En dag i månedens rutenett: `vises` er usann for en dag Helg-filteret skjuler (plassen står tom). */

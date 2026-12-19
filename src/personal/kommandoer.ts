@@ -30,6 +30,10 @@ export const settKvalifikasjoner = (fagmiljo: string, medarbeider: string, statu
 export const lagreVaktandel = (fagmiljo: string, medarbeider: string, vaktandel: DutyShareSchedule, revisjon: number): Promise<Innstillinger> =>
   kall('personal_lagre_vaktandel', { fagmiljo, medarbeider, vaktandel, forventet_revisjon: revisjon }, lesInnstillinger)
 
+/** Setter, flytter eller fjerner (`null`) oppstartsdatoen, den første arbeidsdagen (#1067). */
+export const settOppstart = (fagmiljo: string, medarbeider: string, oppstart: string | null, revisjon: number): Promise<Innstillinger> =>
+  kall('personal_sett_oppstart', { fagmiljo, medarbeider, oppstart, forventet_revisjon: revisjon }, lesInnstillinger)
+
 export interface Medlem {
   bruker: string
   navn: string

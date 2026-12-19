@@ -2121,7 +2121,8 @@ bindende detaljspesifikasjon.
   flervalget, flyttingen og konsekvensvarslene vurderer hver dag som
   serveren; en tom dag utenfor medlemskapet kan ikke velges i flervalget,
   mens en registrering der kan velges og fjernes. Før den første dagen i hele medlemskapshistorikken er
-  cellen «Ikke registrert», etter den «Ikke aktiv». Statusens navn, ikon og
+  cellen «Ikke registrert», etter den «Ikke aktiv», og fra en nyansatt ble
+  lagt til og frem til oppstartsdatoen «Ikke begynt» (#1067). Statusens navn, ikon og
   farge er oppsettet som gjaldt dagen, i cellene, dagslisten, månedskortene
   og statusboblen (A-STA-11). Flyttingen (`flytting/`) er dra og slipp, langt trykk og
   tastatur med presisjonsmarkøren og valgbobler for bytte, erstatning,

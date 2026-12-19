@@ -5,6 +5,7 @@ import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { settKvalifikasjoner } from '../kommandoer'
 import { kvalifisertI, periodestart, type Innstillinger, type Medarbeider, type Medarbeidergrunnlag } from './modell'
+import { Oppstart } from './Oppstart'
 import { Vaktandel } from './Vaktandel'
 
 /** Vaktene som er valgt, og det de ble valgt ut fra: vaktene og perioden. */
@@ -145,6 +146,7 @@ export function Personredigering({
           </p>
         </fieldset>
       )}
+      {vakter && <Oppstart fagmiljo={fagmiljo} medarbeider={m} grunnlag={grunnlag} arbeider={arbeider} onLagre={lagre} />}
       {andel && <Vaktandel fagmiljo={fagmiljo} medarbeider={m} grunnlag={grunnlag} arbeider={arbeider} onLagre={lagre} />}
     </Modallag>
   )

@@ -1,0 +1,173 @@
+/**
+ * Oppstartsdato (#1067, docs/personal-database.md, «Oppstartsdato»): en
+ * medarbeider som er lagt til før første arbeidsdag, er ikke med i kalenderen
+ * dagene før, prøvd i databasen bygd av migrasjonene.
+ *
+ * Bare syntetiske kontoer og medarbeidere.
+ */
+import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { addDays } from '@delt/personal/dates'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { feilFra } from '../hjelp/testdatabase'
+import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, syntetiskFagmiljo, type Personaldatabase } from './database'
+
+let p: Personaldatabase
+let R: string
+let konto: Record<'ada' | 'pia' | 'kari' | 'nina', string>
+let iDag: string
+
+interface Periode {
+  fra: string
+  til: string | null
+  lagtTil?: string
+}
+interface Medarbeider {
+  id: string
+  navn: string
+  revisjon: number
+  perioder: Periode[]
+}
+interface Innstillinger {
+  id: string
+  revisjon: number
+  perioder: Periode[]
+}
+
+const medarbeider = async (navn: string, fagmiljo = R, person: string = konto.ada) => {
+  const m = ((await grunnlag(p, person, fagmiljo)).medarbeidere as unknown as Medarbeider[]).find((x) => x.navn === navn)
+  if (!m) throw new Error(`Fant ikke ${navn}`)
+  return m
+}
+const settOppstart = (person: string, fagmiljo: string, m: string, oppstart: string | null, revisjon: number) =>
+  p.kall<Innstillinger>(person, 'select public.personal_sett_oppstart($1, $2, $3, $4)', [fagmiljo, m, oppstart, revisjon])
+const endre = (person: string, fagmiljo: string, endringer: unknown[]) =>
+  p.kall(person, 'select public.personal_endre_kalender($1, $2)', [fagmiljo, JSON.stringify(endringer)])
+const aktivPaa = async (m: string, dag: string) =>
+  (await p.db.query<{ a: boolean }>('select personal.aktiv_paa(x, $2) as a from personal.medarbeidere x where x.id = $1', [m, dag])).rows[0]!.a
+const dagerMed = async (m: string, fra: string, til: string, fagmiljo = R) =>
+  (await kalender(p, konto.ada, fra, til, fagmiljo)).oppforinger.filter((o) => o.medarbeider === m).map((o) => o.dato)
+
+beforeAll(async () => {
+  p = await byggPersonaldatabase()
+  await settPublisertTil(p, ALT_PUBLISERT)
+  const f = await syntetiskFagmiljo(p, {
+    nokkel: 'test-oppstart',
+    navn: 'Fagmiljø oppstart',
+    administrator: 'ada',
+    medlemmer: { ada: 'Ada', pia: 'Pia', kari: 'Kari', nina: 'Nina' },
+    planleggere: ['pia'],
+  })
+  R = f.id
+  konto = f.konto
+  await settPublisertTil(p, ALT_PUBLISERT, R)
+  iDag = (await p.db.query<{ d: string }>('select personal.i_dag($1)::text as d', [R])).rows[0]!.d
+}, 120_000)
+
+afterAll(async () => {
+  await p.db.close()
+})
+
+describe('oppstartsdato for en medarbeider (#1067)', () => {
+  it('kan bare settes av vaktplanansvarlige og den lokale administratoren', async () => {
+    const nina = await medarbeider('Nina Testesen')
+    expect((await feilFra(() => settOppstart(konto.kari, R, nina.id, addDays(iDag, 10), nina.revisjon)))?.code).toBe('42501')
+    expect((await feilFra(() => settOppstart(konto.nina, R, nina.id, addDays(iDag, 10), nina.revisjon)))?.code).toBe('42501')
+    expect((await medarbeider('Nina Testesen')).perioder).toEqual([{ fra: iDag, til: null }])
+  })
+
+  it('tar dagene før oppstartsdatoen ut av kalenderen og fjerner det som er planlagt der', async () => {
+    let nina = await medarbeider('Nina Testesen')
+    const oppstart = addDays(iDag, 10)
+    await endre(konto.pia, R, [iDag, addDays(iDag, 3), oppstart, addDays(iDag, 15)].map((dato) => ({ medarbeider: nina.id, dato, revisjon: null, status: S_ID.vacation })))
+
+    const svar = await settOppstart(konto.pia, R, nina.id, oppstart, nina.revisjon)
+    expect(svar.revisjon).toBe(nina.revisjon + 1)
+    expect(svar.perioder).toEqual([{ fra: oppstart, til: null, lagtTil: iDag }])
+    nina = await medarbeider('Nina Testesen')
+    expect(nina.perioder).toEqual([{ fra: oppstart, til: null, lagtTil: iDag }])
+    // Kollegene ser det samme.
+    expect((await medarbeider('Nina Testesen', R, konto.kari)).perioder).toEqual(nina.perioder)
+
+    expect(await aktivPaa(nina.id, iDag)).toBe(false)
+    expect(await aktivPaa(nina.id, addDays(oppstart, -1))).toBe(false)
+    expect(await aktivPaa(nina.id, oppstart)).toBe(true)
+    // Det planlagte før datoen er fjernet, også i dag; fra datoen står det.
+    expect(await dagerMed(nina.id, iDag, addDays(iDag, 20))).toEqual([oppstart, addDays(iDag, 15)])
+    // Ingen ny status før datoen, heller ikke rett i tabellen.
+    expect((await feilFra(() => endre(konto.pia, R, [{ medarbeider: nina.id, dato: addDays(iDag, 2), revisjon: null, status: S_ID.vacation }])))?.message).toBe(
+      'Nina Testesen var ikke registrert som medarbeider denne dagen.',
+    )
+    // Endringen står i innstillingsloggen.
+    expect((await p.db.query(`select foer, etter from personal.innstillingslogg where medarbeider_id = $1 and hva = 'oppstart'`, [nina.id])).rows).toEqual([
+      { foer: { oppstart: null }, etter: { oppstart } },
+    ])
+  })
+
+  it('avviser en dato som ikke er etter at medarbeideren ble lagt til, eller som er mer enn to år frem', async () => {
+    const nina = await medarbeider('Nina Testesen')
+    const [d, m, y] = [iDag.slice(8, 10), iDag.slice(5, 7), iDag.slice(0, 4)]
+    expect((await feilFra(() => settOppstart(konto.ada, R, nina.id, iDag, nina.revisjon)))?.message).toBe(
+      `Oppstartsdatoen må være etter ${d}.${m}.${y} (da Nina Testesen ble lagt til).`,
+    )
+    expect((await feilFra(() => settOppstart(konto.ada, R, nina.id, addDays(iDag, 731), nina.revisjon)))?.message).toBe(
+      'Oppstartsdatoen kan være høyst to år frem i tid.',
+    )
+    // En utdatert revisjon avvises som for de andre innstillingene.
+    expect((await feilFra(() => settOppstart(konto.ada, R, nina.id, addDays(iDag, 5), nina.revisjon - 1)))?.code).toBe('PT409')
+  })
+
+  it('kan flyttes og fjernes, og dagene blir med igjen', async () => {
+    let nina = await medarbeider('Nina Testesen')
+    nina = { ...nina, ...(await settOppstart(konto.ada, R, nina.id, addDays(iDag, 5), nina.revisjon)) }
+    expect(nina.perioder).toEqual([{ fra: addDays(iDag, 5), til: null, lagtTil: iDag }])
+    expect(await aktivPaa(nina.id, addDays(iDag, 5))).toBe(true)
+    const uten = await settOppstart(konto.ada, R, nina.id, null, nina.revisjon)
+    expect(uten.perioder).toEqual([{ fra: iDag, til: null }])
+    expect(await aktivPaa(nina.id, iDag)).toBe(true)
+    await endre(konto.ada, R, [{ medarbeider: nina.id, dato: addDays(iDag, 2), revisjon: null, status: S_ID.vacation }])
+    // Samme dato igjen er ingen endring.
+    expect((await settOppstart(konto.ada, R, nina.id, null, uten.revisjon)).revisjon).toBe(uten.revisjon)
+  })
+
+  it('skriver ikke om tidligere dager med statuser', async () => {
+    const kari = await medarbeider('Kari Testesen')
+    const fortid = addDays(iDag, -3)
+    await p.somServer(async (tx) => {
+      await tx.query('set local session_replication_role = replica')
+      await tx.query('update personal.medarbeiderperioder set fra = $2 where medarbeider_id = $1', [kari.id, addDays(iDag, -10)])
+      await tx.query('insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values ($1, $2, $3, $4, 1)', [
+        R,
+        kari.id,
+        fortid,
+        S_ID.vacation,
+      ])
+    })
+    const [d, m, y] = [fortid.slice(8, 10), fortid.slice(5, 7), fortid.slice(0, 4)]
+    expect((await feilFra(() => settOppstart(konto.ada, R, kari.id, addDays(iDag, 5), kari.revisjon)))?.message).toBe(
+      `Kari Testesen har statuser i kalenderen fra ${d}.${m}.${y}, så oppstartsdatoen kan ikke være senere enn det.`,
+    )
+    // Til og med den dagen går det, og tidligere dager uten statuser er ikke med.
+    const svar = await settOppstart(konto.ada, R, kari.id, fortid, kari.revisjon)
+    expect(svar.perioder).toEqual([{ fra: fortid, til: null, lagtTil: addDays(iDag, -10) }])
+    expect(await dagerMed(kari.id, addDays(iDag, -10), iDag)).toEqual([fortid])
+  })
+
+  it('gjelder også en syntetisk medarbeider i et testmiljø', async () => {
+    await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
+    const id = await p.somServer(
+      async (tx) =>
+        (
+          await tx.query<{ id: string }>(`insert into personal.medarbeidere (fagmiljo_id, syntetisk_navn, aktiv_fra) values ($1, 'Nora Nyansatt', $2) returning id`, [
+            p.S,
+            iDag,
+          ])
+        ).rows[0]!.id,
+    )
+    const nora = await medarbeider('Nora Nyansatt', p.S, p.id('arkitektB'))
+    expect(nora.id).toBe(id)
+    const svar = await settOppstart(p.id('arkitektB'), p.S, id, addDays(iDag, 4), nora.revisjon)
+    expect(svar.perioder).toEqual([{ fra: addDays(iDag, 4), til: null, lagtTil: iDag }])
+    expect(await aktivPaa(id, addDays(iDag, 3))).toBe(false)
+    expect(await aktivPaa(id, addDays(iDag, 4))).toBe(true)
+  })
+})
