@@ -402,6 +402,44 @@ describe('Medarbeidere-fanen', () => {
     expect((kallTil('personal_lagre_vaktandel')[0] as { vaktandel: { ordinary: { from: string }[] } }).vaktandel.ordinary.map((o) => o.from).sort()).toEqual(['2026-01-01', '2026-06-01'])
   })
 
+  it('setter og fjerner den første arbeidsdagen for en nyansatt, med revisjonen som ble vist (#1067)', async () => {
+    const hentPaNytt = vi.fn(async () => true)
+    const perioder = [{ fra: '2027-01-04', til: null, lagtTil: '2026-11-28' }]
+    db.svar.personal_sett_oppstart = { data: { id: 'ny', revisjon: 4, ny: true, kvalifikasjoner: [], vaktandel: { ordinary: [], temporary: [] }, perioder } }
+    const g = grunnlag('planner')
+    const nora = (g.svar.medarbeidere as Record<string, unknown>[])[1]!
+    Object.assign(nora, { syntetisk: false, perioder: [{ fra: '2026-11-28', til: null }] })
+    const { rerender } = render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={g} hentPaNytt={hentPaNytt} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Velg vakter for Nora Ny' }))
+    let dialog = screen.getByRole('dialog')
+    const felt = within(dialog).getByLabelText('Dato') as HTMLInputElement
+    // Tidligst dagen etter at hen ble lagt til.
+    expect(felt.min).toBe('2026-11-29')
+    await userEvent.clear(felt)
+    await userEvent.type(felt, '2027-01-04')
+    await userEvent.click(within(within(dialog).getByRole('form', { name: 'Første arbeidsdag' })).getByRole('button', { name: 'Sett' }))
+    await waitFor(() => expect(kallTil('personal_sett_oppstart')).toEqual([{ fagmiljo: 'f1', medarbeider: 'ny', oppstart: '2027-01-04', forventet_revisjon: 3 }]))
+    expect(hentPaNytt).toHaveBeenCalled()
+    // Svaret vises med en gang, før grunnlaget er hentet på nytt; dialogen står.
+    expect(await within(dialog).findByText('Lagt til 28. nov. 2026, begynner 4. jan. 2027')).toBeTruthy()
+
+    // Grunnlaget hentet på nytt: merket står i lista, og datoen kan fjernes.
+    Object.assign(nora, { perioder, revisjon: 4 })
+    db.svar.personal_sett_oppstart = { data: { id: 'ny', revisjon: 5, ny: true, kvalifikasjoner: [], vaktandel: { ordinary: [], temporary: [] }, perioder: [{ fra: '2026-11-28', til: null }] } }
+    rerender(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={{ ...g }} hentPaNytt={hentPaNytt} />)
+    dialog = screen.getByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Fjern oppstartsdatoen' }))
+    await waitFor(() => expect(kallTil('personal_sett_oppstart').at(-1)).toEqual({ fagmiljo: 'f1', medarbeider: 'ny', oppstart: null, forventet_revisjon: 4 }))
+    await waitFor(() => expect(within(dialog).queryByText(/^Lagt til/)).toBeNull())
+  })
+
+  it('merker en som ikke har begynt, med datoen, i lista (#1067)', () => {
+    const g = grunnlag('reader')
+    Object.assign((g.svar.medarbeidere as Record<string, unknown>[])[0]!, { syntetisk: false, perioder: [{ fra: '2027-01-04', til: null, lagtTil: '2026-11-28' }] })
+    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={g} hentPaNytt={async () => true} />)
+    expect(lest(screen.getByRole('rowheader', { name: /Alma Berg/ }))).toBe('Alma BergBegynner 4. jan. 2027')
+  })
+
   it('viser en kollega medarbeiderne og vaktandelen, men ikke vaktene og ingen knapper', () => {
     // Lesemodellen gir ikke en kollega kvalifikasjonene, så ingen står som nye.
     const uten = grunnlag('reader')
@@ -561,5 +599,30 @@ describe('modellen', () => {
     ])
     expect(iFanen(g).map((m) => m.id)).toEqual(['aapen', 'slutter', 'igjen'])
     expect(g.oppgaver.map((s) => s.id)).toEqual(['vakt1', 'vakt2'])
+  })
+
+  it('leser oppstartsdatoen fra periodene og ser dagene før den som «ikke begynt» (#1067)', async () => {
+    const { ikkeBegyntPaa, lesMedarbeidergrunnlag, oppstart, periodestart } = await import('../../personal/medarbeidere/modell')
+    const { aktivPaa, utenforPaa } = await import('../../personal/kalender/data')
+    const [nina, ida, sofie] = lesMedarbeidergrunnlag(
+      grunnlag('planner', {
+        medarbeidere: [
+          medarbeider('nina', 'Nina Ny', { syntetisk: false, perioder: [{ fra: '2027-01-04', til: null, lagtTil: '2026-11-28' }] }),
+          medarbeider('ida', 'Ida Igjen', { syntetisk: false, perioder: [{ fra: '2026-01-01', til: '2026-03-01' }, { fra: '2026-12-10', til: null, lagtTil: I_DAG }] }),
+          medarbeider('sofie', 'Sofie Syntetisk', { aktiv_fra: '2026-11-20', perioder: [{ fra: '2026-12-07', til: null, lagtTil: '2026-11-20' }] }),
+        ],
+      }),
+    ).medarbeidere as [never, never, never]
+    expect(oppstart(nina)).toEqual({ dato: '2027-01-04', lagtTil: '2026-11-28' })
+    // Perioden begynte da hen ble lagt til; oppstartsdatoen flytter den ikke (utkastet til vakter står).
+    expect(periodestart(nina)).toBe('2026-11-28')
+    expect(oppstart(ida)).toEqual({ dato: '2026-12-10', lagtTil: I_DAG })
+    expect([aktivPaa(nina, '2027-01-03'), aktivPaa(nina, '2027-01-04')]).toEqual([false, true])
+    expect([ikkeBegyntPaa(nina, '2026-11-27'), ikkeBegyntPaa(nina, '2026-11-28'), ikkeBegyntPaa(nina, '2027-01-03'), ikkeBegyntPaa(nina, '2027-01-04')]).toEqual([false, true, true, false])
+    expect(['2026-11-27', '2026-11-28', '2027-01-03'].map((d) => utenforPaa(nina, d))).toEqual(['Ikke registrert', 'Ikke begynt', 'Ikke begynt'])
+    // Mellom to perioder er hen «Ikke aktiv», i vinduet før oppstartsdatoen «Ikke begynt».
+    expect(['2026-06-01', '2026-12-05'].map((d) => utenforPaa(ida, d))).toEqual(['Ikke aktiv', 'Ikke begynt'])
+    // En syntetisk medarbeider følger periodene fra serveren når den har dem.
+    expect([aktivPaa(sofie, '2026-12-06'), aktivPaa(sofie, '2026-12-07'), utenforPaa(sofie, '2026-12-01')]).toEqual([false, true, 'Ikke begynt'])
   })
 })

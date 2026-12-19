@@ -37,7 +37,7 @@ import { KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
 import { useRett } from '../rett'
-import { dato, detaljtekst, erArbeidsdag, fridag, klokkeslett, skjultForklaring, statusdef, statustittel, toneKlasse, udekketTekst, utenforTekst, type Dekning, type Statusopplysning, type Synlig } from '../visning'
+import { dato, detaljtekst, erArbeidsdag, fridag, klokkeslett, skjultForklaring, statusdef, statustittel, toneKlasse, udekketTekst, type Dekning, type Statusopplysning, type Synlig } from '../visning'
 import './visninger.css'
 
 // --- I dag ----------------------------------------------------------------------------------
@@ -167,7 +167,7 @@ export function useKanEndre(planlegger: boolean): (e: CalendarEntry) => boolean 
  */
 export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) => Celleinfo {
   const { state, today } = useKalender()
-  const { aktivPaa, forsteDag, planlegger } = ctx
+  const { aktivPaa, utenfor, planlegger } = ctx
   const kanEndre = useKanEndre(planlegger)
   const k = useKladd()
   const kladdcelle = useKladdcelle()
@@ -212,7 +212,7 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
         const fjernes = k.celle(person.id, dag)?.erstatter[0]
         const gammel = fjernes && statusdef(state, rules, fjernes.statusId)
         if (gammel) return { type: 'fjernes', arbeidsdag, def: gammel, tekst: fjernesTekst(gammel) }
-        if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenforTekst(dag, forsteDag(person.id)) }
+        if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenfor(person.id, dag) }
         if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg', ...(brodag(dag) ? { bro: true } : {}) }
         return {
           type: 'tilstede',
@@ -222,7 +222,7 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
         }
       })
     }
-  }, [state, today, kanEndre, aktivPaa, forsteDag, planlegger, k, kladdcelle, ferie])
+  }, [state, today, kanEndre, aktivPaa, utenfor, planlegger, k, kladdcelle, ferie])
 }
 
 /** Cellen med den innloggedes eget avslag (#1044) lagt til, også i navnet. */

@@ -1,0 +1,19 @@
+{
+  "id": "20261219-143803-78910f",
+  "semver": "minor",
+  "opprettet": "2026-12-19T14:38:03Z",
+  "sammendrag": "Oppstartsdato for nyansatte i personalkalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Lokal administrator og vaktplanansvarlige kan sette «Første arbeidsdag» for en medarbeider under Medarbeidere, for en nyansatt som er lagt inn før hen begynner.",
+    "Dagene før står skravert som «Ikke begynt» i kalenderen, og medarbeideren får ingen vakter og regnes ikke med i bemanningen før hen har begynt. Det som alt var lagt inn de dagene, fjernes.",
+    "Medarbeiderlista viser «Begynner …» med datoen til hen har begynt.",
+    "Skraveringen for dager utenfor medarbeiderens periode står nå også over helger og i dag."
+  ]
+}

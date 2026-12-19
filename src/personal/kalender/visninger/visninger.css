@@ -369,10 +369,19 @@ td.idag.fridag {
   background: color-mix(in srgb, var(--kal-idag-flate) 60%, var(--kal-helg));
 }
 
-/* Utenfor medarbeiderens perioder (Ikke registrert, Ikke aktiv): skravert. */
+/* Utenfor medarbeiderens perioder (Ikke registrert, Ikke begynt, Ikke aktiv): skravert. */
 td.utenfor,
 .dag__liste li.utenfor {
   background: repeating-linear-gradient(135deg, transparent 0 6px, var(--kal-utenfor-strek) 6px 7px);
+}
+
+/* Skraveringen står også over helgen og i dag, også i tidslinjen, så dagene utenfor er sammenhengende (#1067). */
+.rutenett td.utenfor.fridag {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--kal-utenfor-strek) 6px 7px), var(--kal-helg);
+}
+
+.rutenett td.utenfor.idag {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--kal-utenfor-strek) 6px 7px), var(--kal-idag-flate);
 }
 
 .celle__utenfor {
@@ -394,7 +403,9 @@ td.utenfor,
     border-top: 3px dashed CanvasText;
   }
 
-  td.utenfor {
+  td.utenfor,
+  .rutenett td.utenfor.fridag,
+  .rutenett td.utenfor.idag {
     background: repeating-linear-gradient(135deg, Canvas 0 6px, GrayText 6px 7px);
   }
 }

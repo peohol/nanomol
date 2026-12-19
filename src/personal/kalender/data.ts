@@ -14,7 +14,8 @@ import { cellIndex, cellKey } from '@delt/personal/rules'
 import { RULES_EPOCH } from '@delt/personal/catalog'
 import type { CalendarEntry, DutyShareSchedule, IsoDate, Person, PlannerState, Role, RuleSet, StaffCategory, TimeRange, Unit } from '@delt/personal/types'
 import type { Personalgrunnlag } from '../grunnlag'
-import { lesMedarbeidergrunnlag, serKvalifikasjoner, type Medarbeider } from '../medarbeidere/modell'
+import { ikkeBegyntPaa, lesMedarbeidergrunnlag, medlemsperioder, serKvalifikasjoner, type Medarbeider } from '../medarbeidere/modell'
+import { utenforTekst, type Utenfortekst } from './visning'
 
 // Lesing av svarene fra databasen, felles for kalenderen og kladden.
 export const tekst = (v: unknown): string | null => (typeof v === 'string' ? v : null)
@@ -114,8 +115,7 @@ export function lesKalendergrunnlag(g: Personalgrunnlag, fagmiljo: string): Kale
 
 /** Er medarbeideren med i kalenderen minst én dag fra og med `fra` til og med `til`? */
 export function aktivI(m: Medarbeider, fra: IsoDate, til: IsoDate): boolean {
-  const perioder = m.syntetisk ? [{ fra: m.aktivFra, til: m.aktivTil }] : m.perioder
-  return perioder.some((p) => p.fra <= til && (p.til === null || fra <= p.til))
+  return medlemsperioder(m).some((p) => p.fra <= til && (p.til === null || fra <= p.til))
 }
 
 /** Er medarbeideren med i kalenderen dagen (`personal.aktiv_paa`)? */
@@ -123,9 +123,12 @@ export const aktivPaa = (m: Medarbeider, dag: IsoDate): boolean => aktivI(m, dag
 
 /** Den første dagen medarbeideren var med i kalenderen, etter hele medlemskapshistorikken. */
 export function forsteDag(m: Medarbeider): IsoDate | undefined {
-  if (m.syntetisk) return m.aktivFra
-  return m.perioder.reduce<IsoDate | undefined>((a, p) => (a === undefined || p.fra < a ? p.fra : a), undefined)
+  return medlemsperioder(m).reduce<IsoDate | undefined>((a, p) => (a === undefined || p.fra < a ? p.fra : a), undefined)
 }
+
+/** Det en dag medarbeideren ikke er med, heter (A-KAL-08): «Ikke begynt» før oppstartsdatoen (#1067). */
+export const utenforPaa = (m: Medarbeider | undefined, dag: IsoDate): Utenfortekst =>
+  m && ikkeBegyntPaa(m, dag) ? 'Ikke begynt' : utenforTekst(dag, m && forsteDag(m))
 
 const kvalifisertPaa = (m: Medarbeider, dag: IsoDate): string[] =>
   [...new Set(m.kvalifikasjoner.filter((k) => k.fra <= dag && (k.til === null || dag <= k.til)).map((k) => k.status))].sort()
@@ -187,8 +190,7 @@ function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate, stillinger
     if (dag > RULES_EPOCH && dag !== iDag) dager.add(dag)
   }
   for (const m of medarbeidere) {
-    const perioder = m.syntetisk ? [{ fra: m.aktivFra, til: m.aktivTil }] : m.perioder
-    for (const p of perioder) (legg(p.fra), legg(p.til, 1))
+    for (const p of medlemsperioder(m)) (legg(p.fra), legg(p.til, 1))
     for (const k of m.kvalifikasjoner) (legg(k.fra), legg(k.til, 1))
     for (const p of stillinger?.get(m.id) ?? []) (legg(p.fra), legg(p.til, 1))
   }

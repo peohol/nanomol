@@ -20,6 +20,17 @@ export interface Kvalifikasjonsperiode {
   til: IsoDate | null
 }
 
+/**
+ * En periode medarbeideren er med i kalenderen (`personal.perioder_json`).
+ * Delen som begynner på oppstartsdatoen (#1067), har `lagtTil`: den første
+ * dagen medarbeideren var lagt til, men ikke hadde begynt.
+ */
+export interface Medlemsperiode {
+  fra: IsoDate
+  til: IsoDate | null
+  lagtTil?: IsoDate
+}
+
 export interface Medarbeider {
   id: string
   navn: string
@@ -28,7 +39,7 @@ export interface Medarbeider {
   syntetisk: boolean
   aktivFra: IsoDate
   aktivTil: IsoDate | null
-  perioder: { fra: IsoDate; til: IsoDate | null }[]
+  perioder: Medlemsperiode[]
   revisjon: number
   vaktandel: DutyShareSchedule
   /** Bare for planleggerne; ellers tom. */
@@ -46,6 +57,8 @@ export interface Innstillinger {
   kvalifikasjoner: Kvalifikasjonsperiode[]
   vaktandel: DutyShareSchedule
   ny: boolean
+  /** Periodene etter endringen, når serveren gir dem (fra #1067). */
+  perioder?: Medlemsperiode[]
 }
 
 const tekst = (v: unknown): string | null => (typeof v === 'string' ? v : null)
@@ -83,17 +96,22 @@ function lesMedarbeider(v: unknown): Medarbeider | null {
     syntetisk: o.syntetisk === true,
     aktivFra,
     aktivTil: tekst(o.aktiv_til),
-    perioder: liste(o.perioder).flatMap((p) => {
-      const x = objekt(p)
-      const fra = tekst(x.fra)
-      return fra ? [{ fra, til: tekst(x.til) }] : []
-    }),
+    perioder: lesPerioder(o.perioder),
     revisjon: typeof o.revisjon === 'number' ? o.revisjon : 0,
     vaktandel: lesVaktandel(o.vaktandel),
     kvalifikasjoner: lesKvalifikasjoner(o.kvalifikasjoner),
     ny: o.ny === true,
     ...lesBilde(o.bilde),
   }
+}
+
+function lesPerioder(v: unknown): Medlemsperiode[] {
+  return liste(v).flatMap((p) => {
+    const x = objekt(p)
+    const fra = tekst(x.fra)
+    const lagtTil = tekst(x.lagtTil)
+    return fra ? [{ fra, til: tekst(x.til), ...(lagtTil ? { lagtTil } : {}) }] : []
+  })
 }
 
 function lesBilde(v: unknown): Pick<Medarbeider, 'bilde'> {
@@ -111,6 +129,7 @@ export function lesInnstillinger(v: unknown): Innstillinger {
     kvalifikasjoner: lesKvalifikasjoner(o.kvalifikasjoner),
     vaktandel: lesVaktandel(o.vaktandel),
     ny: o.ny === true,
+    ...(Array.isArray(o.perioder) ? { perioder: lesPerioder(o.perioder) } : {}),
   }
 }
 
@@ -136,6 +155,14 @@ export function lesMedarbeidergrunnlag(g: Personalgrunnlag): Medarbeidergrunnlag
   }
 }
 
+/**
+ * Periodene medarbeideren er med i kalenderen, uten dagene før
+ * oppstartsdatoen. En syntetisk medarbeider uten perioder fra serveren har
+ * én, fra `aktivFra` til `aktivTil`.
+ */
+export const medlemsperioder = (m: Medarbeider): readonly Medlemsperiode[] =>
+  m.syntetisk && m.perioder.length === 0 ? [{ fra: m.aktivFra, til: m.aktivTil }] : m.perioder
+
 /** Med i planleggingen etter i dag: ellers kan innstillingene ikke endres (`personal.aktiv_fremover`). */
 export function erMedFremover(m: Medarbeider, iDag: IsoDate): boolean {
   if (m.syntetisk) return m.aktivTil === null || m.aktivTil > iDag
@@ -144,11 +171,24 @@ export function erMedFremover(m: Medarbeider, iDag: IsoDate): boolean {
 
 /**
  * Begynnelsen av medarbeiderens gjeldende periode, som databasen
- * (`personal.er_ny`): den siste medlemskapsperioden, eller `aktiv_fra`.
+ * (`personal.er_ny`): den siste medlemskapsperioden, eller `aktiv_fra`. En
+ * oppstartsdato flytter den ikke.
  */
 export function periodestart(m: Medarbeider): IsoDate {
-  return m.perioder.reduce((siste, p) => (p.fra > siste ? p.fra : siste), m.perioder.length ? '' : m.aktivFra)
+  return m.perioder.reduce((siste, p) => ((p.lagtTil ?? p.fra) > siste ? (p.lagtTil ?? p.fra) : siste), m.perioder.length ? '' : m.aktivFra)
 }
+
+/**
+ * Oppstartsdatoen i den gjeldende perioden (#1067): den første arbeidsdagen,
+ * og dagen medarbeideren ble lagt til. `null` uten oppstartsdato.
+ */
+export function oppstart(m: Medarbeider): { dato: IsoDate; lagtTil: IsoDate } | null {
+  const siste = m.perioder.reduce<Medlemsperiode | undefined>((a, p) => (!a || p.fra > a.fra ? p : a), undefined)
+  return siste?.lagtTil ? { dato: siste.fra, lagtTil: siste.lagtTil } : null
+}
+
+/** Har medarbeideren ennå ikke begynt dagen: lagt til, men før oppstartsdatoen (#1067)? */
+export const ikkeBegyntPaa = (m: Medarbeider, dag: IsoDate): boolean => medlemsperioder(m).some((p) => p.lagtTil !== undefined && p.lagtTil <= dag && dag < p.fra)
 
 /** Kvalifikasjonene som gjelder i dag. */
 export function kvalifisertI(m: Medarbeider, iDag: IsoDate): string[] {

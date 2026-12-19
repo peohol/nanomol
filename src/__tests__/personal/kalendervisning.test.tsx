@@ -101,7 +101,7 @@ function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, 
     gaa: vi.fn(),
     dekning: (x) => dekningFor(state, x, today, role === 'planner' || role === 'localAdmin'),
     aktivPaa,
-    forsteDag,
+    utenfor: (id, d) => visning.utenforTekst(d, forsteDag(id)),
     // Forløpene regnet av registreringene alene, uten databasen (#843).
     forlop: (id, d) => forlopRundt({ status: (x) => entryAt(state, id, x)?.statusId, fra: '2000-01-01', til: '2099-12-31' }, d),
   }

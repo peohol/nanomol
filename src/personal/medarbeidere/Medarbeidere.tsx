@@ -6,7 +6,8 @@ import { Avatar } from '../../components/konto/Avatar'
 import { Merke } from '../../components/Merke'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
-import { erNy, iFanen, kanEndreMedarbeidere, kvalifisertI, lesMedarbeidergrunnlag, serKvalifikasjoner, vaktandelI } from './modell'
+import { kortDato } from '../datoer'
+import { erNy, iFanen, kanEndreMedarbeidere, kvalifisertI, lesMedarbeidergrunnlag, oppstart, serKvalifikasjoner, vaktandelI } from './modell'
 import { Personredigering } from './Personredigering'
 import { useProfilbildelenker } from '../profilbilder'
 import { Vaktplanansvarlige } from './Vaktplanansvarlige'
@@ -81,6 +82,7 @@ export function Medarbeidere({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
                 const kan = kvalifisertI(m, g.iDag)
                 const andel = vaktandelI(m, g.iDag)
                 const navn = stilling(m.stilling)
+                const begynner = oppstart(m)
                 return (
                   <tr key={m.id} className={ny ? 'personaltabell__ny' : undefined}>
                     <th scope="row">
@@ -88,6 +90,7 @@ export function Medarbeidere({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
                         <Avatar profil={navneprofil(m.navn)} lenke={bilder.get(m.id)} storrelse="liten" />
                         {m.navn}
                         {ny && <Merke>Ny</Merke>}
+                        {begynner && begynner.dato > g.iDag && <Merke>Begynner {kortDato(begynner.dato)}</Merke>}
                       </span>
                     </th>
                     <td>{navn ?? <span className="personaltabell__mangler">Mangler stilling</span>}</td>

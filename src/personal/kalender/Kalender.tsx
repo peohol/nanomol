@@ -378,13 +378,13 @@ export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDa
   // Udekket bare for vaktplanansvarlige og lokale administratorer, fra i dag til og med siste publiserte dag (P7c).
   // Sårbar bemanning (#1047) også for de ferieansvarlige, etter registreringene i kalenderen.
   const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, planlegger, planlegger || ferieansvarlig), [state, today, planlegger, ferieansvarlig])
-  const forsteDag = data.forsteDag
+  const utenfor = data.utenfor
   // Sluttdatoene for sammenhengende statuser, også utenfor tidsrommet (#843).
   const { uttrykkelige } = useKladd()
   const forlop = useForlop(data.fagmiljo, state, today, rom.fra, rom.til, data.endringsklokke, uttrykkelige)
   const ctx = useMemo<Cellehandlinger>(
-    () => ({ folk: synlige, alle: folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag, forlop }),
-    [synlige, folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, til, dekning, aktivPaa, forsteDag, forlop],
+    () => ({ folk: synlige, alle: folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, utenfor, forlop }),
+    [synlige, folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, til, dekning, aktivPaa, utenfor, forlop],
   )
   const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
   const endreDag = useCallback((dag: typeof valg.dag) => endreValg((x) => ({ ...x, dag })), [endreValg])

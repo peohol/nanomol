@@ -319,6 +319,26 @@ lenger er med etter i dag, kan ikke endres («… er ikke lenger medarbeider.»)
   `validateDutySchedule`, og `personal.vaktandel_endrer_fortid` det samme
   svaret som `changesPast`; begge håndheves også rett i tabellen
   (`personal.vaktandeler`).
+- **Oppstartsdato** ([#1067](https://github.com/peohol/nanomol/issues/1067),
+  `*_personal_oppstart.sql`): `public.personal_sett_oppstart(fagmiljø,
+  medarbeider, oppstart, revisjon)` krever `editPeople` (lokal administrator
+  og vaktplanansvarlige) og setter, flytter eller fjerner (tom) den første
+  arbeidsdagen for en som er lagt til før hen begynner.
+  Datoen står på medlemsperioden (`personal.medarbeiderperioder.oppstart`,
+  for en syntetisk medarbeider `personal.medarbeidere.oppstart`), så hver
+  periode har sitt eget vindu fra periodens første dag til dagen før
+  oppstartsdatoen der medarbeideren ikke er med: `personal.aktiv_paa` er usann der, så
+  fordelingen, dekningen, bemanningen, ferien og kontrollen av nye
+  registreringer følger uten egne regler, og `personal.perioder_json` gir
+  periodene uten vinduet, med `lagtTil` (periodens første dag) på en periode
+  med oppstartsdato (appen viser «Ikke begynt», skravert). Datoen settes
+  for den siste perioden, så tidligere perioder berøres ikke, og oppsettet
+  låses eksklusivt mens den endres. Datoen må være etter at perioden begynte og høyst to år frem;
+  statusene og kladdcellene fra i dag til dagen før fjernes (en forekomst i
+  en gjentakelse blir et unntak), og en status på en tidligere dag i vinduet
+  stopper endringen, så historikken ikke skrives om. Endringen logges i
+  `personal.innstillingslogg` (`oppstart`), og svaret
+  (`personal.innstillinger_json`) har nå også periodene.
 - `public.personal_medlemmer(fagmiljø)` gir den lokale administratoren de
   aktive medlemmene å velge vaktplanansvarlige blant (`managePlanners`).
 - **«Ny»** (`*_personal_ny_medarbeider.sql`): en medarbeider er ny til
