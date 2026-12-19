@@ -130,7 +130,7 @@ export function Ferietidslinje({
           <div className="ferie__tl-hjorne" style={{ gridRow: '1 / 3' }} />
           {maneder.map((m) => (
             <div key={`mnd:${m.fra}`} className="ferie__tl-maned" style={{ gridColumn: spenn(m.fra, m.til), gridRow: 1 }}>
-              {datotekst.mnd(m.fra)}
+              <span className="ferie__tl-mndnavn fast-overskrift">{datotekst.mnd(m.fra)}</span>
             </div>
           ))}
           {datoene.map((d) => (

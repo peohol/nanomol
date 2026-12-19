@@ -224,6 +224,20 @@
   }
 }
 
+/* --- Faste overskrifter i tidslinjene --------------------------------------------------
+   Månedsnavnet står fast nøyaktig til høyre for navnekolonnen (`--navnebredde`) mens
+   rutenettet ruller sidelengs, men bare innenfor cellen til sin egen måned: når måneden
+   ruller ut, skyves navnet ut med den, så månedene aldri legger seg oppå hverandre. Derfor
+   står navnet i et eget element inni cellen, og cellen selv står ikke fast og er ikke et
+   rulleområde (`overflow: hidden` ville vært det; `clip` er ikke). Kalenderens tidslinje
+   og ferietidslinjen (#1065). */
+.fast-overskrift {
+  position: sticky;
+  left: var(--navnebredde, 0px);
+  background: var(--flate);
+  white-space: nowrap;
+}
+
 /* --- Avataren ----------------------------------------------------------------------- */
 .kavatar {
   display: inline-grid;

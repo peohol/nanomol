@@ -97,7 +97,7 @@
   border-radius: var(--runding-kort);
 }
 
-/* Kanten sier vurderingen med et blikk, i de samme fargene som knotten. */
+/* Kanten sier vurderingen med et blikk, i vurderingens farger. */
 .ferie__onske[data-vurdering='godkjenn'] {
   border-left-color: var(--referanse);
 }
@@ -186,21 +186,54 @@
   color: var(--varsel);
 }
 
-/* Knotten i fargen til vurderingen: nøytral, grønn eller rød. */
-.ferievurdering[data-vurdering='ingen'] .trinnbryter__knott {
-  background: var(--linje-sterk);
+/* Knotten i fargen til vurderingen: nøytral, grønn eller rød, med tekst og ikon i én farge som står seg
+   mot den (minst 4,5:1 i begge temaer, QA FE14, #1065). Grønt og rødt er de sterke tonene (`-blekk`):
+   mørke i lyst tema med hvitt på, lyse i mørkt tema med mørkt på. Bryteren gir ellers ikonet på
+   knotten fargene fra mørkt tema, som bare står seg mot aksenten. */
+.ferievurdering {
+  --vurdering-knott: var(--linje-sterk);
+  --vurdering-paa: var(--blekk);
+  /* Regnet ut her, utenfor ikonet: på knotten har ikonet `data-tema="moerkt"`, med mørk `--flate`. */
+  --vurdering-ikonflate: var(--flate);
 }
 
-.ferievurdering[data-vurdering='ingen'] .trinnbryter__valg--valgt {
-  color: var(--blekk);
+.ferievurdering[data-vurdering='godkjenn'] {
+  --vurdering-knott: var(--referanse-blekk);
+  --vurdering-paa: var(--paa-aksent);
 }
 
-.ferievurdering[data-vurdering='godkjenn'] .trinnbryter__knott {
-  background: var(--referanse);
+.ferievurdering[data-vurdering='avvis'] {
+  --vurdering-knott: var(--alvorlig-blekk);
+  --vurdering-paa: var(--paa-aksent);
 }
 
-.ferievurdering[data-vurdering='avvis'] .trinnbryter__knott {
-  background: var(--alvorlig);
+.ferievurdering .trinnbryter__knott {
+  background: var(--vurdering-knott);
+}
+
+.ferievurdering .trinnbryter__valg--valgt {
+  color: var(--vurdering-paa);
+}
+
+/* Spesifisiteten må over ikonets egne farger og bryterens regel for mørkt tema (skjema.css). */
+.ferievurdering[data-vurdering] .trinnbryter__valg.trinnbryter__valg--valgt .ikon,
+.ferievurdering[data-vurdering] .trinnbryter__valg.trinnbryter__valg--valgt .ikon [data-farge] {
+  --ikon-farge: var(--vurdering-paa);
+  --ikon-linje: var(--vurdering-paa);
+  --ikon-blekk: var(--vurdering-paa);
+}
+
+/* Sirkelen rundt tegnet er bare et svakt slør av fargen på knotten, så tegnet står like klart inni den
+   som mot knotten (QA FE14 måler begge). */
+.ferievurdering[data-vurdering] .trinnbryter__valg.trinnbryter__valg--valgt .ikon [data-rolle^='f'] {
+  fill-opacity: 0.1;
+}
+
+/* Ikke vurdert i lyst tema: sirkelen er lys og tett, så det mørke spørsmålstegnet står tydelig fram inni
+   den (Peder 19.12, #1065). I mørkt tema står det godt nok på den gjennomskinnelige sirkelen. */
+:root:not([data-tema='moerkt']) .ferievurdering[data-vurdering='ingen'] .trinnbryter__valg.trinnbryter__valg--valgt .ikon [data-rolle^='f'] {
+  fill: var(--vurdering-ikonflate);
+  fill-opacity: 1;
 }
 
 /* Linjen nederst står fast mens lista ruller, med tellingen og «Bekreft». */
@@ -495,6 +528,8 @@
 .ferie__tl {
   --tl-navn-bredde: 11rem;
   --tl-navn: var(--tl-navn-bredde);
+  /* Der månedsnavnene står fast (`.fast-overskrift`, kalender.css). */
+  --navnebredde: var(--tl-navn-bredde);
   --tl-dag: 1.6rem;
   display: grid;
   grid-auto-rows: minmax(1.9rem, auto);
@@ -529,13 +564,17 @@
   color: var(--blekk-dempet);
 }
 
+/* Cellen går over hele måneden; navnet inni står fast bare innenfor den (`.fast-overskrift`), og en
+   kort måned i kanten av tidslinjen klipper navnet i stedet for å legge det over neste måned. */
 .ferie__tl-maned {
-  position: sticky;
-  left: var(--tl-navn-bredde);
-  padding: var(--rom-1) var(--rom-2);
+  overflow: clip;
   font-weight: var(--vekt-halvfet);
-  white-space: nowrap;
   border-left: 1px solid var(--linje);
+}
+
+.ferie__tl-mndnavn {
+  display: inline-block;
+  padding: var(--rom-1) var(--rom-2);
 }
 
 .ferie__tl-dato {

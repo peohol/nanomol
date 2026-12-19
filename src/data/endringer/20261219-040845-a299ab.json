@@ -1,0 +1,17 @@
+{
+  "id": "20261219-040845-a299ab",
+  "semver": "patch",
+  "opprettet": "2026-12-19T04:08:45Z",
+  "sammendrag": "Tydeligere vurderingsbryter og ryddige månedsnavn i ferieplanleggingen",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Ikonene i vurderingsbryteren (Ikke vurdert, Godkjenn og Avvis) har nå god kontrast i både lyst og mørkt tema, også ikonet som er valgt.",
+    "Når tidslinjen i fanen Ferie rulles sidelengs, skyves månedsnavnet ut med måneden sin i stedet for å legge seg oppå neste måned, som i kalenderens tidslinje."
+  ]
+}
