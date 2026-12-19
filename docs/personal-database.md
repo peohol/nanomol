@@ -324,14 +324,16 @@ lenger er med etter i dag, kan ikke endres («… er ikke lenger medarbeider.»)
   medarbeider, oppstart, revisjon)` krever `editPeople` (lokal administrator
   og vaktplanansvarlige) og setter, flytter eller fjerner (tom) den første
   arbeidsdagen for en som er lagt til før hen begynner.
-  `personal.medarbeidere.oppstart` og `oppstart_fra` (begynnelsen av perioden
-  datoen ble satt for) gir vinduet `[oppstart_fra, oppstart)` der
-  medarbeideren ikke er med: `personal.aktiv_paa` er usann der, så
+  Datoen står på medlemsperioden (`personal.medarbeiderperioder.oppstart`,
+  for en syntetisk medarbeider `personal.medarbeidere.oppstart`), så hver
+  periode har sitt eget vindu fra periodens første dag til dagen før
+  oppstartsdatoen der medarbeideren ikke er med: `personal.aktiv_paa` er usann der, så
   fordelingen, dekningen, bemanningen, ferien og kontrollen av nye
   registreringer følger uten egne regler, og `personal.perioder_json` gir
-  periodene uten vinduet, med `lagtTil` på delen som begynner på
-  oppstartsdatoen (appen viser «Ikke begynt», skravert). Tidligere perioder
-  berøres ikke. Datoen må være etter at perioden begynte og høyst to år frem;
+  periodene uten vinduet, med `lagtTil` (periodens første dag) på en periode
+  med oppstartsdato (appen viser «Ikke begynt», skravert). Datoen settes
+  for den siste perioden, så tidligere perioder berøres ikke, og oppsettet
+  låses eksklusivt mens den endres. Datoen må være etter at perioden begynte og høyst to år frem;
   statusene og kladdcellene fra i dag til dagen før fjernes (en forekomst i
   en gjentakelse blir et unntak), og en status på en tidligere dag i vinduet
   stopper endringen, så historikken ikke skrives om. Endringen logges i

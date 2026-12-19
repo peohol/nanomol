@@ -5,6 +5,7 @@
  *
  * Bare syntetiske kontoer og medarbeidere.
  */
+import type { Aktivitetsinndata } from '@delt/personal/aktiviteter'
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -150,6 +151,22 @@ describe('oppstartsdato for en medarbeider (#1067)', () => {
     const svar = await settOppstart(konto.ada, R, kari.id, fortid, kari.revisjon)
     expect(svar.perioder).toEqual([{ fra: fortid, til: null, lagtTil: addDays(iDag, -10) }])
     expect(await dagerMed(kari.id, addDays(iDag, -10), iDag)).toEqual([fortid])
+
+    // Slutter hen og blir medlem igjen, får den nye perioden sin egen dato,
+    // og den forrige perioden står som den var.
+    await p.somServer(async (tx) => {
+      await tx.query('set local session_replication_role = replica')
+      await tx.query('update personal.medarbeiderperioder set til = $2 where medarbeider_id = $1', [kari.id, addDays(iDag, -1)])
+      await tx.query('insert into personal.medarbeiderperioder (medarbeider_id, fra) values ($1, $2)', [kari.id, iDag])
+    })
+    const igjen = await settOppstart(konto.ada, R, kari.id, addDays(iDag, 5), svar.revisjon)
+    expect(igjen.perioder).toEqual([
+      { fra: fortid, til: addDays(iDag, -1), lagtTil: addDays(iDag, -10) },
+      { fra: addDays(iDag, 5), til: null, lagtTil: iDag },
+    ])
+    expect(await aktivPaa(kari.id, addDays(iDag, -8))).toBe(false)
+    expect(await aktivPaa(kari.id, fortid)).toBe(true)
+    expect(await aktivPaa(kari.id, addDays(iDag, 4))).toBe(false)
   })
 
   it('gjelder også en syntetisk medarbeider i et testmiljø', async () => {
@@ -169,5 +186,42 @@ describe('oppstartsdato for en medarbeider (#1067)', () => {
     expect(svar.perioder).toEqual([{ fra: addDays(iDag, 4), til: null, lagtTil: iDag }])
     expect(await aktivPaa(id, addDays(iDag, 3))).toBe(false)
     expect(await aktivPaa(id, addDays(iDag, 4))).toBe(true)
+  })
+
+  it('fjerner også statusene fra felles aktiviteter før datoen, og gir dem tilbake når datoen fjernes', async () => {
+    for (const funksjon of ['personal-aktiviteter', 'personal-gjentakelser']) {
+      await p.somServer((tx) =>
+        tx.query(`insert into public.funksjonsgodkjenninger (funksjon, fagmiljo_id, grunnlag) values ($1, $2, 'Syntetisk godkjenning i testen')`, [funksjon, R]),
+      )
+      await p.kall('systemarkitekt', `select public.sett_funksjonsbryter($1, $2, 'på', 'Syntetisk fagmiljø i testen')`, [funksjon, R])
+    }
+    const dato = addDays(iDag, 3)
+    const aktivitet: Aktivitetsinndata = {
+      kategori: 'mote',
+      tittel: 'Seminar',
+      beskrivelse: null,
+      start: dato,
+      dager: 1,
+      fra: null,
+      til: null,
+      regel: null,
+      malgruppe: { type: 'alle', status: S_ID.away },
+    }
+    await p.kall(konto.ada, 'select public.personal_opprett_aktivitet($1, $2)', [R, JSON.stringify(aktivitet)])
+    let pia = await medarbeider('Pia Testesen')
+    const ada = await medarbeider('Ada Testesen')
+    expect(await dagerMed(pia.id, dato, dato)).toEqual([dato])
+
+    pia = { ...pia, ...(await settOppstart(konto.ada, R, pia.id, addDays(iDag, 10), pia.revisjon)) }
+    expect(await dagerMed(pia.id, iDag, addDays(iDag, 9))).toEqual([])
+    expect(await dagerMed(ada.id, dato, dato)).toEqual([dato])
+
+    // Flyttet til før aktiviteten, og så fjernet: statusen kommer tilbake.
+    pia = { ...pia, ...(await settOppstart(konto.ada, R, pia.id, addDays(iDag, 2), pia.revisjon)) }
+    expect(await dagerMed(pia.id, dato, dato)).toEqual([dato])
+    pia = { ...pia, ...(await settOppstart(konto.ada, R, pia.id, addDays(iDag, 5), pia.revisjon)) }
+    expect(await dagerMed(pia.id, dato, dato)).toEqual([])
+    await settOppstart(konto.ada, R, pia.id, null, pia.revisjon)
+    expect(await dagerMed(pia.id, dato, dato)).toEqual([dato])
   })
 })

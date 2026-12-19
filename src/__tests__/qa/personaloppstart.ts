@@ -87,7 +87,7 @@ try {
     await for_.scrollIntoViewIfNeeded()
     const etikett = (await for_.getAttribute('aria-label')) ?? ''
     krev(/Ikke begynt/.test(etikett), `dagen før: ${etikett}`)
-    krev(await for_.evaluate((el) => !!el.closest('td.utenfor')), 'dagen før er ikke skravert')
+    krev(await for_.evaluate((el: Element) => !!el.closest('td.utenfor')), 'dagen før er ikke skravert')
     const etter = (await celle(admin, NORA, OPPSTART).first().getAttribute('aria-label')) ?? ''
     krev(!/Ikke begynt|Ikke aktiv|Ikke registrert/.test(etter), `oppstartsdatoen: ${etter}`)
     await bilde(admin, 'os2-tidslinje')

@@ -6,36 +6,40 @@
 -- dem skravert («Ikke begynt»), og fordelingen, dekningen, bemanningen og
 -- ferien regner ikke med hen der, uten at noen status «borte» må settes.
 --
--- Vinduet er [oppstart_fra, oppstart): `oppstart_fra` er begynnelsen av
--- perioden datoen ble satt for (den siste medlemsperioden, eller `aktiv_fra`
--- for en syntetisk medarbeider). Tidligere perioder står da uendret, og en ny
--- periode etter oppstartsdatoen berøres ikke.
+-- Datoen hører til medlemsperioden den ble satt for
+-- (`personal.medarbeiderperioder.oppstart`), så vinduet uten arbeid er
+-- [periodens første dag, oppstart). Slutter medarbeideren og blir medlem igjen,
+-- får den nye perioden sin egen dato, og den forrige perioden står uendret. En
+-- syntetisk medarbeider har ingen medlemsperioder, men én periode fra
+-- `aktiv_fra`; den har datoen på `personal.medarbeidere.oppstart`.
 --
 -- Bare utvidende endringer: to kolonner, en ny verdi i loggens `hva`, en ny
 -- funksjon, og `aktiv_paa`, `perioder_json` og `innstillinger_json` på nytt
 -- med det samme svaret som før når ingen oppstartsdato er satt. Svaret fra
--- `perioder_json` får nøkkelen `lagtTil` på delen som begynner på
--- oppstartsdatoen; forrige versjon av appen ser den ikke og viser dagene før
--- som «Ikke registrert».
+-- `perioder_json` får nøkkelen `lagtTil` på en periode med oppstartsdato;
+-- forrige versjon av appen ser den ikke og viser dagene før som
+-- «Ikke registrert».
+
+alter table personal.medarbeiderperioder
+  add column oppstart date,
+  add constraint medarbeiderperioder_oppstart check (oppstart is null or oppstart > fra);
+
+comment on column personal.medarbeiderperioder.oppstart is
+  'Første arbeidsdag i perioden (#1067): fra og med fra til dagen før er medarbeideren ikke med i kalenderen (personal.aktiv_paa).';
 
 alter table personal.medarbeidere
   add column oppstart date,
-  add column oppstart_fra date,
-  add constraint medarbeidere_oppstart check (
-    (oppstart is null) = (oppstart_fra is null) and (oppstart is null or oppstart > oppstart_fra)
-  );
+  add constraint medarbeidere_oppstart check (oppstart is null or syntetisk_navn is not null);
 
 comment on column personal.medarbeidere.oppstart is
-  'Første arbeidsdag (#1067): fra og med oppstart_fra til dagen før er medarbeideren ikke med i kalenderen (personal.aktiv_paa).';
-comment on column personal.medarbeidere.oppstart_fra is
-  'Begynnelsen av perioden oppstartsdatoen ble satt for; vinduet uten arbeid er [oppstart_fra, oppstart).';
+  'Første arbeidsdag for en syntetisk medarbeider (#1067); de virkelige har den på medlemsperioden.';
 
 alter table personal.innstillingslogg drop constraint innstillingslogg_hva;
 alter table personal.innstillingslogg add constraint innstillingslogg_hva
   check (hva in ('medlemskap', 'kvalifikasjoner', 'vaktandel', 'oppstart'));
 
 -- Er medarbeideren med i kalenderen dagen? Som før, unntatt dagene før
--- oppstartsdatoen i perioden den ble satt for.
+-- oppstartsdatoen i perioden.
 create or replace function personal.aktiv_paa(m personal.medarbeidere, dag date)
 returns boolean
 language sql
@@ -44,18 +48,18 @@ security definer
 set search_path = ''
 as $$
   select case
-    when m.syntetisk_navn is not null then dag >= m.aktiv_fra and (m.aktiv_til is null or dag <= m.aktiv_til)
+    when m.syntetisk_navn is not null then dag >= greatest(m.aktiv_fra, m.oppstart) and (m.aktiv_til is null or dag <= m.aktiv_til)
     else exists (
       select 1 from personal.medarbeiderperioder p
-      where p.medarbeider_id = m.id and p.fra <= dag and (p.til is null or dag <= p.til)
+      where p.medarbeider_id = m.id and greatest(p.fra, p.oppstart) <= dag and (p.til is null or dag <= p.til)
     )
   end
-  and not (m.oppstart is not null and dag >= m.oppstart_fra and dag < m.oppstart)
 $$;
 
--- Periodene medarbeideren er med, uten dagene før oppstartsdatoen. Delen som
--- begynner på oppstartsdatoen, har `lagtTil`: dagen den første dagen uten
--- arbeid (før den var hen ikke medlem), så appen kan vise «Ikke begynt».
+-- Periodene medarbeideren er med, fra oppstartsdatoen der den er satt. En
+-- periode med oppstartsdato har `lagtTil`: dagen den begynte, så appen kan
+-- vise «Ikke begynt» dagene før. En periode som sluttet før oppstartsdatoen,
+-- har ingen dager med.
 create or replace function personal.perioder_json(m personal.medarbeidere)
 returns jsonb
 language sql
@@ -64,28 +68,18 @@ security definer
 set search_path = ''
 as $$
   with perioder as (
-    select p.fra, p.til from personal.medarbeiderperioder p
+    select p.fra, p.til, p.oppstart from personal.medarbeiderperioder p
     where p.medarbeider_id = m.id and m.syntetisk_navn is null
     union all
-    select m.aktiv_fra, m.aktiv_til where m.syntetisk_navn is not null
-  ),
-  deler as (
-    -- Uten oppstartsdato hele perioden, ellers delen før vinduet.
-    select p.fra, case when m.oppstart is null or p.til < m.oppstart_fra then p.til else m.oppstart_fra - 1 end as til, null::date as lagt_til
-    from perioder p
-    where m.oppstart is null or p.fra < m.oppstart_fra
-    union all
-    -- Delen fra oppstartsdatoen.
-    select greatest(p.fra, m.oppstart), p.til, case when p.fra < m.oppstart then greatest(p.fra, m.oppstart_fra) end
-    from perioder p
-    where m.oppstart is not null and (p.til is null or p.til >= m.oppstart)
+    select m.aktiv_fra, m.aktiv_til, m.oppstart where m.syntetisk_navn is not null
   )
   select coalesce(jsonb_agg(
-    jsonb_build_object('fra', d.fra, 'til', d.til)
-      || case when d.lagt_til is not null then jsonb_build_object('lagtTil', d.lagt_til) else '{}'::jsonb end
-    order by d.fra
+    jsonb_build_object('fra', greatest(p.fra, p.oppstart), 'til', p.til)
+      || case when p.oppstart is not null then jsonb_build_object('lagtTil', p.fra) else '{}'::jsonb end
+    order by p.fra
   ), '[]'::jsonb)
-  from deler d
+  from perioder p
+  where p.til is null or p.til >= greatest(p.fra, p.oppstart)
 $$;
 
 -- Innstillingene slik kommandoene gir dem tilbake, nå med periodene, så en
@@ -110,12 +104,14 @@ as $$
   )
 $$;
 
--- Setter, flytter eller fjerner (`oppstart` tom) oppstartsdatoen, med
--- `editPeople` (lokal administrator og vaktplanansvarlige). Datoen må være
--- etter at perioden begynte, og høyst to år frem i tid. Statusene og
--- kladdcellene fra i dag til dagen før datoen fjernes, som når et medlemskap
--- avsluttes; en status på en tidligere dag i vinduet stopper endringen, så
--- historikken ikke skrives om.
+-- Setter, flytter eller fjerner (`oppstart` tom) oppstartsdatoen i
+-- medarbeiderens siste periode, med `editPeople` (lokal administrator og
+-- vaktplanansvarlige). Datoen må være etter at perioden begynte, og høyst to
+-- år frem i tid. Statusene og kladdcellene fra i dag til dagen før datoen
+-- fjernes, som når et medlemskap avsluttes; en status på en tidligere dag i
+-- vinduet stopper endringen, så historikken ikke skrives om. Oppsettet låses
+-- eksklusivt, som når en medlemsperiode endres (`personal.synk_medarbeider`),
+-- så ingen kalenderendring prøves mot den gamle datoen samtidig.
 create function public.personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint)
 returns jsonb
 language plpgsql
@@ -125,6 +121,7 @@ set search_path = ''
 as $$
 declare
   m personal.medarbeidere;
+  periode personal.medarbeiderperioder;
   dag date;
   start date;
   forste date;
@@ -132,18 +129,22 @@ declare
   k uuid;
 begin
   perform personal.krev_skrivetilgang(personal_sett_oppstart.fagmiljo, 'editPeople');
+  perform personal.las_oppsett(personal_sett_oppstart.fagmiljo, true);
   m := personal.las_medarbeider(personal_sett_oppstart.fagmiljo, personal_sett_oppstart.medarbeider, personal_sett_oppstart.forventet_revisjon);
   dag := personal.i_dag(m.fagmiljo_id);
-  if personal_sett_oppstart.oppstart is not distinct from m.oppstart then
+  if m.syntetisk_navn is not null then
+    start := m.aktiv_fra;
+    foer := m.oppstart;
+  else
+    select * into periode from personal.medarbeiderperioder p where p.medarbeider_id = m.id order by p.fra desc limit 1;
+    start := periode.fra;
+    foer := periode.oppstart;
+  end if;
+  if personal_sett_oppstart.oppstart is not distinct from foer then
     return personal.innstillinger_json(m);
   end if;
-  foer := m.oppstart;
 
   if personal_sett_oppstart.oppstart is not null then
-    start := case
-      when m.syntetisk_navn is not null then m.aktiv_fra
-      else (select max(p.fra) from personal.medarbeiderperioder p where p.medarbeider_id = m.id)
-    end;
     if personal_sett_oppstart.oppstart <= start then
       raise exception 'Oppstartsdatoen må være etter % (da % ble lagt til).', to_char(start, 'DD.MM.YYYY'), personal.medarbeidernavn(m)
         using errcode = '22023';
@@ -157,7 +158,20 @@ begin
       raise exception '% har statuser i kalenderen fra %, så oppstartsdatoen kan ikke være senere enn det.',
         personal.medarbeidernavn(m), to_char(forste, 'DD.MM.YYYY') using errcode = '22023';
     end if;
+  end if;
 
+  -- Datoen først, så det som fjernes nedenfor, ikke legges inn igjen av
+  -- avstemmingen av aktivitetsstatusene (den regner med `aktiv_paa`).
+  if m.syntetisk_navn is null then
+    update personal.medarbeiderperioder p set oppstart = personal_sett_oppstart.oppstart where p.id = periode.id;
+  end if;
+  update personal.medarbeidere x
+  set oppstart = case when x.syntetisk_navn is not null then personal_sett_oppstart.oppstart end,
+    revisjon = x.revisjon + 1
+  where x.id = m.id
+  returning * into m;
+
+  if personal_sett_oppstart.oppstart is not null then
     -- Det som er planlagt fra i dag til dagen før, fjernes. En forekomst i en
     -- gjentakelse blir et unntak i serien, så den ikke kommer tilbake.
     perform personal.las_dag(m.fagmiljo_id, d.dato)
@@ -178,13 +192,12 @@ begin
       perform personal.etter_kladdendring(k);
     end loop;
   end if;
-
-  update personal.medarbeidere x
-  set oppstart = personal_sett_oppstart.oppstart,
-    oppstart_fra = case when personal_sett_oppstart.oppstart is null then null else start end,
-    revisjon = x.revisjon + 1
-  where x.id = m.id
-  returning * into m;
+  -- Dager som blir med igjen (datoen flyttet frem eller fjernet), får
+  -- statusene fra felles aktiviteter.
+  if foer > coalesce(personal_sett_oppstart.oppstart, start) then
+    perform personal.avstem_aktivitetsstatuser(m.fagmiljo_id,
+      array(select g::date from generate_series(greatest(start, dag), foer - 1, interval '1 day') g), m.id);
+  end if;
   perform personal.logg_innstilling(m, 'oppstart', jsonb_build_object('oppstart', foer), jsonb_build_object('oppstart', personal_sett_oppstart.oppstart));
   return personal.innstillinger_json(m);
 end;
