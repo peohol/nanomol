@@ -239,6 +239,12 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, k.annen, JSON.stringify({ ordinary: [{ from: k.dag, percent: 60 }], temporary: [] }), k.medarbeiderrevisjon],
     endrer: ['vaktandeler', 'innstillingslogg'],
   },
+  // #1067: første arbeidsdag; fjerner det som er planlagt før den.
+  'personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.annen, addDays(k.dag, 3), k.medarbeiderrevisjon],
+    endrer: ['medarbeidere', 'innstillingslogg'],
+  },
   'personal_medlemmer(fagmiljo uuid)': {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo],
