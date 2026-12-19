@@ -495,7 +495,7 @@ const Tidsrutenett = memo(function Tidsrutenett({
               const januar = m.forste.slice(5, 7) === '01'
               return (
                 <th key={m.nokkel} colSpan={m.antall} className={`tidslinje__mnd${aarstart.has(m.forste) ? ' aarsskifte' : ''}`} scope="colgroup">
-                  <button type="button" className="tidslinje__mndknapp" onClick={() => ctx.gaa('maned', m.forste)} aria-label={dato.mnd(m.forste)}>
+                  <button type="button" className="tidslinje__mndknapp fast-overskrift" onClick={() => ctx.gaa('maned', m.forste)} aria-label={dato.mnd(m.forste)}>
                     {januar ? dato.mnd(m.forste) : dato.mndNavn(m.forste)}
                   </button>
                 </th>

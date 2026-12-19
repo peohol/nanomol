@@ -37,6 +37,12 @@
  *   registreringene (ønsket er «Ønske om fri», ikke til stede).
  * - FE11b fanen Regler: ferieplanleggingen og stillingsgruppene med tersklene,
  *   som den lokale administratoren kan endre.
+ * - FE14 kontrasten i vurderingsbryteren (#1065): hvert ikon, valgt og ikke
+ *   valgt, i lyst og mørkt tema, på PC og mobil, har minst 4,5:1 mot flaten
+ *   det står på, målt i skjermbildet.
+ * - FE15 månedsnavnene i ferietidslinjen (#1065): rullet sidelengs står hvert
+ *   navn innenfor sin egen måned, så de aldri legger seg oppå hverandre, på PC
+ *   og mobil.
  *
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalferie.ts
  */
@@ -110,11 +116,68 @@ async function til(side: Side, adresse: string) {
   await side.goto(`${miljo.url}/${adresse}`)
   await side.locator('button.menyknapp').waitFor({ timeout: 30_000 })
 }
+const underfane = (side: Side, navn: RegExp) => side.getByRole('tablist', { name: 'Ferie' }).getByRole('tab', { name: navn })
 const fane = (side: Side) => side.locator('nav.kalenderfaner').getByRole('link', { name: 'Ferie' })
 const bryter = (side: Side, navn: string) => side.locator('.ferievurdering', { has: side.getByRole('slider', { name: new RegExp(`^Vurdering av ${navn}`) }) })
 const velgVurdering = (side: Side, navn: string, valg: string) => bryter(side, navn).locator('.trinnbryter__valg', { hasText: valg }).click()
 const trinn = (side: Side, etikett: string, valg: string) =>
   side.locator('.trinnbryter', { has: side.getByRole('slider', { name: etikett }) }).locator('.trinnbryter__valg', { hasText: valg }).click()
+/** Kontrastforholdet mellom to farger (WCAG 2.x), fra 1 til 21. */
+function kontrast(a: readonly number[], b: readonly number[]): number {
+  const lys = (c: readonly number[]) =>
+    c.slice(0, 3).reduce((sum, v, i) => {
+      const x = v / 255
+      return sum + [0.2126, 0.7152, 0.0722][i]! * (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)
+    }, 0)
+  const [h, m] = [lys(a), lys(b)].sort((x, y) => y - x)
+  return (h! + 0.05) / (m! + 0.05)
+}
+
+interface Ramme { x: number; y: number; width: number; height: number }
+interface Valgramme { merke: string; valgt: boolean; x: number; y: number; b: number; h: number }
+
+/**
+ * Kontrasten til hvert ikon i bryteren mot flaten det står på (knotten for det
+ * valgte, sporet for de andre), målt i et skjermbilde av bryteren: flaten er
+ * fargen like til venstre for ikonet, og ikonet står med den sterkeste streken
+ * sin (pikselen med høyest kontrast mot flaten inni ikonets ramme).
+ */
+async function ikonkontraster(side: Side, bryteren: Side): Promise<{ merke: string; valgt: boolean; kontrast: number }[]> {
+  const ramme: Ramme = (await bryteren.boundingBox())!
+  const valgene: Valgramme[] = await bryteren.locator('.trinnbryter__valg').evaluateAll((ns: Element[]) =>
+    ns.map((n) => {
+      const ikon = n.querySelector('.trinnbryter__symbol svg')!.getBoundingClientRect()
+      return { merke: n.textContent!.trim(), valgt: n.classList.contains('trinnbryter__valg--valgt'), x: ikon.x, y: ikon.y, b: ikon.width, h: ikon.height }
+    }),
+  )
+  const png = (await bryteren.screenshot({ animations: 'disabled' })).toString('base64')
+  const piksler: { flate: number[]; ikon: number[][] }[] = await side.evaluate(
+    async ({ png, ramme, valgene }: { png: string; ramme: Ramme; valgene: Valgramme[] }) => {
+      const bilde = new Image()
+      bilde.src = `data:image/png;base64,${png}`
+      await bilde.decode()
+      const lerret = document.createElement('canvas')
+      lerret.width = bilde.width
+      lerret.height = bilde.height
+      const g = lerret.getContext('2d')!
+      g.drawImage(bilde, 0, 0)
+      const skala = bilde.width / ramme.width
+      const piksel = (x: number, y: number) => [...g.getImageData(Math.round((x - ramme.x) * skala), Math.round((y - ramme.y) * skala), 1, 1).data]
+      return valgene.map((v) => {
+        const flate = piksel(v.x - 3, v.y + v.h / 2)
+        const x0 = Math.round((v.x - ramme.x) * skala)
+        const y0 = Math.round((v.y - ramme.y) * skala)
+        const data = g.getImageData(x0, y0, Math.max(1, Math.round(v.b * skala)), Math.max(1, Math.round(v.h * skala))).data
+        const ikon: number[][] = []
+        for (let i = 0; i < data.length; i += 4) ikon.push([data[i]!, data[i + 1]!, data[i + 2]!])
+        return { flate, ikon }
+      })
+    },
+    { png, ramme, valgene },
+  )
+  return valgene.map((v: Valgramme, i: number) => ({ merke: v.merke, valgt: v.valgt, kontrast: Math.max(...piksler[i]!.ikon.map((p: number[]) => kontrast(p, piksler[i]!.flate))) }))
+}
+
 /** Navnene i den første stillingsgruppen i oppsettet (LIS i Sandkasse), de aktive. */
 const lisgruppen = () =>
   lokalSql(
@@ -264,12 +327,12 @@ try {
     return tekst
   })
 
-  const underfane = (navn: RegExp) => admin.getByRole('tablist', { name: 'Ferie' }).getByRole('tab', { name: navn })
+
 
   await qa.punkt('FE9 Endringer: saken med antallet på fanen, og «Gjenopprett» legger ferien inn igjen', async () => {
     await til(admin, '#/personal/ferie')
-    await innen(15_000, 'antallet på Endringer', () => underfane(/^Endringer.*1 til oppfølging/).isVisible())
-    await underfane(/^Endringer/).click()
+    await innen(15_000, 'antallet på Endringer', () => underfane(admin, /^Endringer.*1 til oppfølging/).isVisible())
+    await underfane(admin, /^Endringer/).click()
     const sak = admin.getByRole('list', { name: 'Endringer i godkjent ferie' }).getByRole('listitem')
     await innen(10_000, 'saken', () => sak.first().isVisible())
     const tekst = (await sak.first().innerText()).replace(/\s+/g, ' ')
@@ -286,7 +349,7 @@ try {
   })
 
   await qa.punkt('FE10 Arkiv: vedtakene, og avslaget omgjøres til godkjent på den ledige dagen', async () => {
-    await underfane(/^Arkiv/).click()
+    await underfane(admin, /^Arkiv/).click()
     const arkivet = admin.getByRole('list', { name: 'Arkivet' })
     await innen(15_000, 'arkivet', () => arkivet.isVisible())
     await bilde(admin, 'fe10-arkiv')
@@ -314,7 +377,7 @@ try {
     registrer(x!, dag(14), 'onske-fri')
     await til(admin, '#/personal/ferie')
     // Underfanen huskes (Arkiv etter FE10).
-    await underfane(/^Ferieønsker/).click()
+    await underfane(admin, /^Ferieønsker/).click()
     const sarbare = admin.locator('details.ferie__sarbare')
     await innen(15_000, '«Sårbare perioder»', () => sarbare.isVisible())
     const perioden = sarbare.getByRole('button', { name: new RegExp(datospenn(dag(14), dag(14), I_DAG)) })
@@ -365,7 +428,7 @@ try {
   await qa.punkt('FE13 del opp ønsket: «…»-menyen, dialogen og én vurdering per del', async () => {
     for (const n of [21, 22, 23]) registrer(NAVN.henrik, dag(n), 'onske-fri')
     await til(admin, '#/personal/ferie')
-    await underfane(/^Ferieønsker/).click()
+    await underfane(admin, /^Ferieønsker/).click()
     const meny = admin.getByRole('button', { name: `Flere valg for ønsket til ${NAVN.henrik}, ${datospenn(dag(21), dag(23), I_DAG)}` })
     await innen(15_000, 'menyen på ønsket', () => meny.isVisible())
     await meny.click()
@@ -378,6 +441,91 @@ try {
     await innen(10_000, 'delene i databasen', async () => lokalSql(s, `select jsonb_array_length(deler) from personal.ferievurderinger where medarbeider_id = '${id(NAVN.henrik)}'`) === '2')
     await bryter(admin, NAVN.henrik).first().scrollIntoViewIfNeeded()
     await bilde(admin, 'fe13-delt')
+  })
+
+  await qa.punkt('FE14 kontrasten i vurderingsbryteren: hvert ikon, valgt og ikke, lyst og mørkt, PC og mobil', async () => {
+    registrer(NAVN.sanna, dag(28), 'onske-fri')
+    const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 })
+    const svake: string[] = []
+    let svakest = Infinity
+    try {
+      for (const [hvor, side] of [['PC', admin], ['mobil', mobil]] as const) {
+        qa.side = side
+        await til(side, '#/personal/ferie')
+        await underfane(side, /^Ferieønsker/).click()
+        const bryteren = bryter(side, NAVN.sanna).locator('.trinnbryter')
+        await innen(15_000, 'Sannas ønske', () => bryteren.isVisible())
+        await bryteren.scrollIntoViewIfNeeded()
+        for (const tema of ['lyst', 'moerkt'] as const) {
+          await side.evaluate((t: string) => document.documentElement.setAttribute('data-tema', t), tema)
+          for (const valg of ['Ikke vurdert', 'Godkjenn', 'Avvis']) {
+            await velgVurdering(side, NAVN.sanna, valg)
+            await innen(5_000, `${valg} valgt`, async () => (await bryteren.locator('.trinnbryter__valg--valgt').innerText()).trim() === valg || (await bryteren.locator('.trinnbryter__valg--valgt').getAttribute('title')) === valg)
+            await side.waitForTimeout(400)
+            for (const m of await ikonkontraster(side, bryteren)) {
+              svakest = Math.min(svakest, m.kontrast)
+              if (m.kontrast < 4.5) svake.push(`${hvor} ${tema}, ${valg} valgt: ${m.merke || '(ikon)'}${m.valgt ? ' (valgt)' : ''} ${m.kontrast.toFixed(2)}:1`)
+            }
+            await bilde(side, `fe14-${hvor.toLowerCase()}-${tema}-${valg.toLowerCase().replace(/\s+/g, '-')}`)
+          }
+        }
+      }
+    } finally {
+      await mobil.context().close()
+      qa.side = admin
+      await admin.evaluate(() => document.documentElement.removeAttribute('data-tema'))
+    }
+    krev(svake.length === 0, `for svak kontrast: ${svake.join('; ')}`)
+    return `svakeste ikon ${svakest.toFixed(2)}:1`
+  })
+
+  await qa.punkt('FE15 månedsnavnene i ferietidslinjen står innenfor sin måned når den rulles, PC og mobil', async () => {
+    // Et ønske langt fram gir en tidslinje over flere måneder.
+    registrer(NAVN.maja, dag(110), 'onske-fri')
+    const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, colorScheme: 'dark' })
+    const funn: string[] = []
+    try {
+      for (const [hvor, side] of [['PC', admin], ['mobil', mobil]] as const) {
+        qa.side = side
+        await til(side, '#/personal/ferie')
+        await underfane(side, /^Ferieønsker/).click()
+        await trinn(side, 'Visning', 'Tidslinje')
+        const rull = side.getByRole('region', { name: 'Tidslinje over ferieønskene' })
+        await innen(15_000, 'tidslinjen', () => rull.isVisible())
+        const maneder = await rull.locator('.ferie__tl-maned').count()
+        krev(maneder >= 4, `${hvor}: tidslinjen har ${maneder} måneder`)
+        const ytterst = await rull.evaluate((e: HTMLElement) => e.scrollWidth - e.clientWidth)
+        for (const andel of [0.25, 0.5, 0.75, 1]) {
+          await rull.evaluate((e: HTMLElement, x: number) => (e.scrollLeft = x), Math.round(ytterst * andel))
+          await side.waitForTimeout(200)
+          const navn: { navn: string; celle: number[]; tekst: number[]; venstre: number }[] = await rull.evaluate((e: HTMLElement) => {
+            const venstre = e.querySelector('.ferie__tl-hjorne')!.getBoundingClientRect().right
+            return [...e.querySelectorAll('.ferie__tl-maned')].map((c) => {
+              const celle = c.getBoundingClientRect()
+              const tekst = c.querySelector('.ferie__tl-mndnavn')!.getBoundingClientRect()
+              return { navn: c.textContent!, celle: [celle.left, celle.right], tekst: [tekst.left, tekst.right], venstre }
+            })
+          })
+          // Hvert navn står innenfor sin måned (en kort måned i kanten klipper det), og de synlige overlapper aldri.
+          const synlige = navn.filter((n) => n.celle[1]! > n.venstre + 1)
+          for (const n of navn) if (n.tekst[0]! < n.celle[0]! - 1) funn.push(`${hvor} ${andel}: «${n.navn}» står foran sin måned`)
+          for (let i = 1; i < synlige.length; i++) {
+            const a = synlige[i - 1]!
+            const b = synlige[i]!
+            if (Math.min(a.tekst[1]!, a.celle[1]!) > b.tekst[0]! + 1) funn.push(`${hvor} ${andel}: «${a.navn}» og «${b.navn}» overlapper`)
+          }
+          // Den første synlige måneden står fast ved navnekolonnen.
+          const forste = synlige[0]
+          if (forste && Math.abs(forste.tekst[0]! - Math.max(forste.celle[0]!, forste.venstre)) > 2) funn.push(`${hvor} ${andel}: «${forste.navn}» står ikke ved navnekolonnen`)
+          if (andel === 0.5) await bilde(side, `fe15-${hvor.toLowerCase()}-tidslinje`)
+        }
+        await trinn(side, 'Visning', 'Liste')
+      }
+    } finally {
+      await mobil.context().close()
+      qa.side = admin
+    }
+    krev(funn.length === 0, funn.join('; '))
   })
 
   await qa.punkt('FE4 mobil, mørkt: lista med vurderingene og tidslinjen', async () => {

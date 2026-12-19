@@ -1623,16 +1623,12 @@ td.utenfor,
   text-align: left;
 }
 
-/* Månedsnavnet står fast nøyaktig til høyre for navnekolonnen, ikke bak den. */
+/* Månedsnavnet står fast til høyre for navnekolonnen innenfor sin måned (`.fast-overskrift`, kalender.css). */
 .tidslinje__mndknapp {
-  position: sticky;
-  left: var(--navnebredde, 0px);
   padding: var(--rom-1) var(--rom-3);
   border: 0;
-  background: var(--flate);
   color: var(--blekk);
   font: var(--vekt-medium) 1rem / 1.2 var(--skrift-display);
-  white-space: nowrap;
   cursor: pointer;
 }
 

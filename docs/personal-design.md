@@ -1036,7 +1036,10 @@ vurderingen.
   (medarbeider) eller måneden («Juli 2027»).
 - **Vurderingen:** en trinnbryter med tre valg, ❔ Ikke vurdert (nøytral),
   ✅ Godkjenn (grønn) og ❌ Avvis (rød), med appens egne ikoner og bare
-  symbolene når plassen er trang. Den lagres med en gang; under står
+  symbolene når plassen er trang. Knotten står i vurderingens farge (beige
+  eller skifer for Ikke vurdert, sterk grønn og sterk rød), og teksten og
+  ikonet på den i én farge som står seg mot knotten, minst 4,5:1 i begge
+  temaer, valgt og ikke valgt (#1065, QA FE14). Den lagres med en gang; under står
   «Lagrer …», «Ikke lagret. Prøv igjen» (diskret, med knapp) eller «Vurdert
   av NN, tid». En vurdering en annen har endret imens, gir en kort melding og
   den nye vurderingen.
@@ -1102,7 +1105,9 @@ vurderingen.
   merknad, ikke en sperre.
 - **Tidslinjen** er et rutenett med én kolonne per dag (helg og fridager
   dempet, i dag med kant) og navnene fast til venstre når den rulles
-  vannrett: månedene og datoene øverst, så én rad per stillingsgruppe med
+  vannrett: månedene og datoene øverst (månedsnavnet står fast ved
+  navnekolonnen innenfor sin måned og skyves ut med den, som i kalenderens
+  tidslinje, #1065), så én rad per stillingsgruppe med
   tallene i nivåfargen, så én rad per medarbeider. Ønskene er avrundede
   knapper over dagene (lys grønn, lys rød eller stiplet), godkjent ferie en
   pille i feriefargen med hake, ferie uten godkjenning uten hake, annet
