@@ -39,7 +39,7 @@
  *   som den lokale administratoren kan endre.
  * - FE14 kontrasten i vurderingsbryteren (#1065): hvert ikon, valgt og ikke
  *   valgt, i lyst og mørkt tema, på PC og mobil, har minst 4,5:1 mot flaten
- *   det står på, målt i skjermbildet.
+ *   det står på og mot sirkelen det tegnes i, målt i skjermbildet.
  * - FE15 månedsnavnene i ferietidslinjen (#1065): rullet sidelengs står hvert
  *   navn innenfor sin egen måned, så de aldri legger seg oppå hverandre, på PC
  *   og mobil.
@@ -137,12 +137,13 @@ interface Ramme { x: number; y: number; width: number; height: number }
 interface Valgramme { merke: string; valgt: boolean; x: number; y: number; b: number; h: number }
 
 /**
- * Kontrasten til hvert ikon i bryteren mot flaten det står på (knotten for det
- * valgte, sporet for de andre), målt i et skjermbilde av bryteren: flaten er
- * fargen like til venstre for ikonet, og ikonet står med den sterkeste streken
- * sin (pikselen med høyest kontrast mot flaten inni ikonets ramme).
+ * Kontrasten til hvert ikon i bryteren, målt i et skjermbilde av bryteren:
+ * `kontrast` mot flaten det står på (knotten for det valgte, sporet for de
+ * andre), som er fargen like til venstre for ikonet, og `inni` mot sirkelen
+ * ikonet tegnes i (øverst i sirkelen, over tegnet). Ikonet står med den
+ * sterkeste streken sin (pikselen med høyest kontrast inni ikonets ramme).
  */
-async function ikonkontraster(side: Side, bryteren: Side): Promise<{ merke: string; valgt: boolean; kontrast: number }[]> {
+async function ikonkontraster(side: Side, bryteren: Side): Promise<{ merke: string; valgt: boolean; kontrast: number; inni: number }[]> {
   const ramme: Ramme = (await bryteren.boundingBox())!
   const valgene: Valgramme[] = await bryteren.locator('.trinnbryter__valg').evaluateAll((ns: Element[]) =>
     ns.map((n) => {
@@ -151,7 +152,7 @@ async function ikonkontraster(side: Side, bryteren: Side): Promise<{ merke: stri
     }),
   )
   const png = (await bryteren.screenshot({ animations: 'disabled' })).toString('base64')
-  const piksler: { flate: number[]; ikon: number[][] }[] = await side.evaluate(
+  const piksler: { flate: number[]; sirkel: number[]; ikon: number[][] }[] = await side.evaluate(
     async ({ png, ramme, valgene }: { png: string; ramme: Ramme; valgene: Valgramme[] }) => {
       const bilde = new Image()
       bilde.src = `data:image/png;base64,${png}`
@@ -165,17 +166,20 @@ async function ikonkontraster(side: Side, bryteren: Side): Promise<{ merke: stri
       const piksel = (x: number, y: number) => [...g.getImageData(Math.round((x - ramme.x) * skala), Math.round((y - ramme.y) * skala), 1, 1).data]
       return valgene.map((v) => {
         const flate = piksel(v.x - 3, v.y + v.h / 2)
+        // Sirkelen har sentrum midt i ikonet og radius 9 i et rutenett på 24; tegnet begynner under 7.
+        const sirkel = piksel(v.x + v.b / 2, v.y + (v.h * 5.5) / 24)
         const x0 = Math.round((v.x - ramme.x) * skala)
         const y0 = Math.round((v.y - ramme.y) * skala)
         const data = g.getImageData(x0, y0, Math.max(1, Math.round(v.b * skala)), Math.max(1, Math.round(v.h * skala))).data
         const ikon: number[][] = []
         for (let i = 0; i < data.length; i += 4) ikon.push([data[i]!, data[i + 1]!, data[i + 2]!])
-        return { flate, ikon }
+        return { flate, sirkel, ikon }
       })
     },
     { png, ramme, valgene },
   )
-  return valgene.map((v: Valgramme, i: number) => ({ merke: v.merke, valgt: v.valgt, kontrast: Math.max(...piksler[i]!.ikon.map((p: number[]) => kontrast(p, piksler[i]!.flate))) }))
+  const sterkest = (ikon: number[][], mot: number[]) => Math.max(...ikon.map((p) => kontrast(p, mot)))
+  return valgene.map((v: Valgramme, i: number) => ({ merke: v.merke, valgt: v.valgt, kontrast: sterkest(piksler[i]!.ikon, piksler[i]!.flate), inni: sterkest(piksler[i]!.ikon, piksler[i]!.sirkel) }))
 }
 
 /** Navnene i den første stillingsgruppen i oppsettet (LIS i Sandkasse), de aktive. */
@@ -447,6 +451,7 @@ try {
     registrer(NAVN.sanna, dag(28), 'onske-fri')
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 })
     const svake: string[] = []
+    const malinger: string[] = []
     let svakest = Infinity
     try {
       for (const [hvor, side] of [['PC', admin], ['mobil', mobil]] as const) {
@@ -463,8 +468,11 @@ try {
             await innen(5_000, `${valg} valgt`, async () => (await bryteren.locator('.trinnbryter__valg--valgt').innerText()).trim() === valg || (await bryteren.locator('.trinnbryter__valg--valgt').getAttribute('title')) === valg)
             await side.waitForTimeout(400)
             for (const m of await ikonkontraster(side, bryteren)) {
-              svakest = Math.min(svakest, m.kontrast)
-              if (m.kontrast < 4.5) svake.push(`${hvor} ${tema}, ${valg} valgt: ${m.merke || '(ikon)'}${m.valgt ? ' (valgt)' : ''} ${m.kontrast.toFixed(2)}:1`)
+              svakest = Math.min(svakest, m.kontrast, m.inni)
+              const hva = `${hvor} ${tema}, ${valg} valgt: ${m.merke || '(ikon)'}${m.valgt ? ' (valgt)' : ''}`
+              if (m.kontrast < 4.5) svake.push(`${hva} ${m.kontrast.toFixed(2)}:1`)
+              if (m.inni < 4.5) svake.push(`${hva} inni sirkelen ${m.inni.toFixed(2)}:1`)
+              malinger.push(`${hva}: ${m.kontrast.toFixed(1)} / inni ${m.inni.toFixed(1)}`)
             }
             await bilde(side, `fe14-${hvor.toLowerCase()}-${tema}-${valg.toLowerCase().replace(/\s+/g, '-')}`)
           }
@@ -475,6 +483,7 @@ try {
       qa.side = admin
       await admin.evaluate(() => document.documentElement.removeAttribute('data-tema'))
     }
+    logg(malinger.join('\n'))
     krev(svake.length === 0, `for svak kontrast: ${svake.join('; ')}`)
     return `svakeste ikon ${svakest.toFixed(2)}:1`
   })

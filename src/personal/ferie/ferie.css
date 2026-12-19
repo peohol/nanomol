@@ -193,6 +193,8 @@
 .ferievurdering {
   --vurdering-knott: var(--linje-sterk);
   --vurdering-paa: var(--blekk);
+  /* Regnet ut her, utenfor ikonet: på knotten har ikonet `data-tema="moerkt"`, med mørk `--flate`. */
+  --vurdering-ikonflate: var(--flate);
 }
 
 .ferievurdering[data-vurdering='godkjenn'] {
@@ -219,6 +221,19 @@
   --ikon-farge: var(--vurdering-paa);
   --ikon-linje: var(--vurdering-paa);
   --ikon-blekk: var(--vurdering-paa);
+}
+
+/* Sirkelen rundt tegnet er bare et svakt slør av fargen på knotten, så tegnet står like klart inni den
+   som mot knotten (QA FE14 måler begge). */
+.ferievurdering[data-vurdering] .trinnbryter__valg.trinnbryter__valg--valgt .ikon [data-rolle^='f'] {
+  fill-opacity: 0.1;
+}
+
+/* Ikke vurdert i lyst tema: sirkelen er lys og tett, så det mørke spørsmålstegnet står tydelig fram inni
+   den (Peder 19.12, #1065). I mørkt tema står det godt nok på den gjennomskinnelige sirkelen. */
+:root:not([data-tema='moerkt']) .ferievurdering[data-vurdering='ingen'] .trinnbryter__valg.trinnbryter__valg--valgt .ikon [data-rolle^='f'] {
+  fill: var(--vurdering-ikonflate);
+  fill-opacity: 1;
 }
 
 /* Linjen nederst står fast mens lista ruller, med tellingen og «Bekreft». */

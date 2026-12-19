@@ -1039,7 +1039,9 @@ vurderingen.
   symbolene når plassen er trang. Knotten står i vurderingens farge (beige
   eller skifer for Ikke vurdert, sterk grønn og sterk rød), og teksten og
   ikonet på den i én farge som står seg mot knotten, minst 4,5:1 i begge
-  temaer, valgt og ikke valgt (#1065, QA FE14). Den lagres med en gang; under står
+  temaer, valgt og ikke valgt, også inni sirkelen rundt tegnet (#1065, QA
+  FE14). Sirkelen er bare et svakt slør på knotten; for valgt Ikke vurdert i
+  lyst tema er den lys og tett, så spørsmålstegnet står tydelig fram. Den lagres med en gang; under står
   «Lagrer …», «Ikke lagret. Prøv igjen» (diskret, med knapp) eller «Vurdert
   av NN, tid». En vurdering en annen har endret imens, gir en kort melding og
   den nye vurderingen.
