@@ -1,0 +1,19 @@
+{
+  "id": "20261220-084031-f2fc99",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:40:31Z",
+  "sammendrag": "Interaksjonene på fagsidene kommer raskere, også for stoffene der de før ikke kom",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "stoff"
+  ],
+  "punkter": [
+    "Interaksjonene hentes nå samtidig med preparatene, i stedet for etter dem.",
+    "For noen stoffer, blant dem metadon, brukte databasen flere sekunder på interaksjonene og rakk av og til ikke å svare. Oppslaget er lagt om, så svaret kommer raskt for alle stoffer.",
+    "Går du fra en fagside til en annen og tilbake innen fem minutter, vises preparatene og interaksjonene med en gang, uten ny henting.",
+    "Det som vises, er det samme som før."
+  ]
+}

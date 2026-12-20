@@ -78,7 +78,8 @@ DMP tar ikke ansvar for integrasjoner av FEST. Brukeren av dataene skal:
   `endepunkt.ts` er inngangen fra Vercel.
 - Dataene ligger i skjemaet `legemiddeldata`, som ingen API-rolle når direkte.
   Skriving går gjennom funksjonene `legemiddeldata_*`, som bare den hemmelige
-  nøkkelen kan kalle. Fagsidene leser med `les_legemidler`, søket i hele
+  nøkkelen kan kalle. Fagsidene leser med `les_legemidler` og
+  `les_sideinteraksjoner`, søket i hele
   kunnskapsbasen bare navnene med `les_preparatsok` og `les_interaksjonssok`
   (se `docs/faginnhold.md`), og `legemiddeldata_status` viser de siste
   kjøringene.
@@ -522,11 +523,26 @@ og logikken står i `src/legemiddeldata/interaksjoner.ts`.
   virkestoff og ATC-kode, så siden slår opp på ATC-kodene til preparatene som
   bare har sidens virkestoff (med saltene). Kombinasjonspreparatenes koder tas
   ikke med; de ville gitt interaksjonene til de andre virkestoffene. Kodene
-  som ble brukt, står i merknaden nederst i seksjonen. Oppslaget gjøres av `les_interaksjoner` i
-  databasen, i oppslagstabellene `interaksjonsoppslag` (relevansen og navnet på
-  hver substansgruppe) og `interaksjonssubstanser` (ATC-koden og virkestoffet
-  til hvert stoff). De har bare de aktive interaksjonene, og en trigger bygger
-  dem på nytt for interaksjonene synkroniseringen har endret.
+  som ble brukt, står i merknaden nederst i seksjonen. Oppslaget gjøres av
+  `les_sideinteraksjoner` i databasen, som får virkestoffene siden er koblet
+  til, finner kodene selv og gir dem tilbake som `nokler` sammen med
+  interaksjonene. Regelen for kodene er den samme som `interaksjonsnokler` i
+  `interaksjoner.ts`, på de samme preparatene `les_legemidler` gir;
+  `legemiddeldata.test.ts` sammenligner de to for hvert virkestoff i
+  FEST-utdraget (og hele FEST ble sammenlignet lokalt 20.12.2026: 8 972
+  koblinger uten avvik). Siden starter derfor oppslaget samtidig med
+  `les_legemidler`, uten å vente på preparatene (#695). ID-ene til
+  interaksjonene finnes i oppslagstabellen `interaksjonssubstanser`
+  (ATC-koden og virkestoffet til hvert stoff i de aktive interaksjonene; en
+  trigger bygger den på nytt for interaksjonene synkroniseringen har endret,
+  sammen med `interaksjonsoppslag`, som søket bruker), og bare interaksjonene
+  med relevansene som vises, hentes: ellers leste databasen hele
+  interaksjonstabellen for å finne noen titalls rader, og nådde tidsgrensen
+  for enkelte stoffer (#478). `les_interaksjoner`, som fikk nøklene fra
+  nettleseren, står til økter med eldre kode er borte, og fjernes så i en
+  egen migrasjon. Fagsidene bruker et svar igjen i fem minutter
+  (`oktlager.ts`, bare i minnet), så et gjenbesøk ikke leser preparatene og
+  interaksjonene på nytt; verktøyene leser alltid ferskt.
 - **Hva som vises.** Bare «Bør unngås» (rød) og «Forholdsregler bør tas»
   (gul), de alvorligste først og ellers alfabetisk. «Ingen tiltak nødvendig»
   skal etter veiledningen ikke gi interaksjonsmelding og vises ikke.

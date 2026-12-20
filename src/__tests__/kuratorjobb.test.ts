@@ -616,7 +616,10 @@ describe('funksjonstesten', () => {
       },
     } as unknown as SupabaseClient
     const resultat = await funksjonstest(klient, 'amitriptylin')
-    expect(resultat.kontroller.find((k) => k.id === 'fest')).toMatchObject({ status: 'feil', melding: 'les_legemidler feilet (uten kode; teksten publiseres ikke).' })
+    // Koden fra databasen følger med feilen, så kuratoren ser hva slags feil det var; teksten gjør det ikke.
+    expect(resultat.kontroller.find((k) => k.id === 'fest')).toMatchObject({ status: 'feil', melding: 'les_legemidler feilet (kode 22P02; teksten publiseres ikke).' })
+    // Interaksjonene leses fra de koblede virkestoffene, og trenger ikke preparatene.
+    expect(resultat.kontroller.find((k) => k.id === 'interaksjoner')).toMatchObject({ status: 'ok', rpc: 'les_sideinteraksjoner' })
     expect(resultat.kontroller.find((k) => k.id === 'cypinfo')).toMatchObject({ status: 'feil', melding: 'les_cypinfo feilet (TypeError; teksten publiseres ikke).' })
     // CPIC er fjernet (#437): funksjonstesten har ingen CPIC-kontroll og leser ingenting derfra.
     expect(resultat.kontroller.some((k) => k.id === 'cpic' || k.id === 'cpicvisning')).toBe(false)
