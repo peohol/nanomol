@@ -9,7 +9,7 @@
  *   i databasen til horisonten, og regelen i feltet for en forekomst;
  * - G2 konfliktene før lagring: en opptatt dato vises, ingenting lagres før
  *   «Lagre uten disse datoene», og det som sto der, står;
- * - G3 en ny status for en forekomst spør om omfanget, og «Bare denne»
+ * - G3 en ny status for en forekomst spør om omfanget, og «Bare denne dagen»
  *   (forvalget) løsriver den;
  * - G4 Slett med «Denne og alle fremtidige»: tidligere forekomster står;
  * - G5 «Vis som» kollega: egne serier med feltet «Gjenta», en annens celle
@@ -21,7 +21,7 @@
  * - G8 «Angre» i meldingen gir serien den forrige listen igjen;
  * - G9 listen «Gjentakelser» med regelen og den bortvalgte datoen, og «Åpne»
  *   som åpner forekomsten i dagsvisningen;
- * - G10 i månedsvisningen: «Hele serien» sletter også den første forekomsten
+ * - G10 i månedsvisningen: «Hele gjentakelsen» sletter også den første forekomsten
  *   (den opprinnelige registreringen), og «Angre» gir den tilbake;
  * - G11 «Gjentas ikke» for «Denne og alle fremtidige»: datoen står, de
  *   senere fjernes;
@@ -172,13 +172,13 @@ try {
     return `${forekomster(NAVN.sanna).length} forekomster, ${opptatt} utelatt`
   })
 
-  await gpunkt('G3 ny status for en forekomst: spør om omfanget, og «Bare denne» løsriver den', async () => {
+  await gpunkt('G3 ny status for en forekomst: spør om omfanget, og «Bare denne dagen» løsriver den', async () => {
     const dag = addDays(TIR, 7)
     await tilUke(admin, addDays(MAN, 7))
     await settStatus(admin, NAVN.alma, dag, 'Ferie')
-    const d = dialog(admin, /Endre gjentakende oppføring/)
+    const d = dialog(admin, /Endre gjentakelse/)
     await innen(10_000, 'omfanget', () => d.isVisible())
-    krev(await d.getByLabel(/^Bare denne/).isChecked(), '«Bare denne» er ikke forvalgt')
+    krev(await d.getByLabel(/^Bare denne dagen/).isChecked(), '«Bare denne dagen» er ikke forvalgt')
     krev(statusI(NAVN.alma, dag) === 'hjemmekontor', 'lagret før valget')
     await bilde(admin, 'g3-omfang')
     await d.getByRole('button', { name: 'Lagre', exact: true }).click()
@@ -199,7 +199,7 @@ try {
     await apneBoble(admin, NAVN.alma, fra)
     await innen(10_000, 'regelen', async () => (await valgtRegel(admin)) === 'Hver uke på tirsdag')
     await boble(admin).getByRole('button', { name: 'Slett' }).click()
-    const d = dialog(admin, /Slette gjentakende oppføring/)
+    const d = dialog(admin, /Slette gjentakelse/)
     await innen(5_000, 'omfanget', () => d.isVisible())
     await d.getByLabel('Denne og alle fremtidige').check()
     await bilde(admin, 'g4-slett')
@@ -248,7 +248,7 @@ try {
       krev(m.side <= m.bredde, `siden ruller sidelengs: ${m.side} > ${m.bredde}`)
       const for_ = forekomster(NAVN.sanna)
       await ark.getByRole('button', { name: 'Slett' }).tap()
-      const d = dialog(mobil, /Slette gjentakende oppføring/)
+      const d = dialog(mobil, /Slette gjentakelse/)
       await innen(5_000, 'omfanget', () => d.isVisible())
       await bilde(mobil, 'g6-slett')
       await d.getByRole('button', { name: 'Avbryt' }).tap()
@@ -272,7 +272,7 @@ try {
     const felt = boble(admin).getByRole('textbox', { name: 'Merknad' })
     await felt.fill('Prosjekt')
     await felt.press('Enter')
-    const valg = dialog(admin, /Endre gjentakende oppføring/)
+    const valg = dialog(admin, /Endre gjentakelse/)
     await innen(10_000, 'omfanget', () => valg.isVisible())
     await valg.getByLabel('Denne og alle fremtidige').check()
     await bilde(admin, 'g7-merknad')
@@ -314,7 +314,7 @@ try {
     await lukkBoble(admin)
   })
 
-  await gpunkt('G10 månedsvisningen: «Hele serien» sletter også den første forekomsten, og «Angre» gir den tilbake', async () => {
+  await gpunkt('G10 månedsvisningen: «Hele gjentakelsen» sletter også den første forekomsten, og «Angre» gir den tilbake', async () => {
     await tilUke(admin, MAN)
     await apneBoble(admin, NAVN.jonas, TIR)
     await gjenta(admin).selectOption({ label: 'Hver uke på tirsdag' })
@@ -327,11 +327,11 @@ try {
     await apneBoble(admin, NAVN.jonas, dag)
     await innen(10_000, 'regelen', async () => (await valgtRegel(admin)) === 'Hver uke på tirsdag')
     await boble(admin).getByRole('button', { name: 'Slett' }).click()
-    const d = dialog(admin, /Slette gjentakende oppføring/)
+    const d = dialog(admin, /Slette gjentakelse/)
     await innen(5_000, 'omfanget', () => d.isVisible())
     const valg = await d.getByRole('radio').evaluateAll((r: HTMLInputElement[]) => r.map((x) => x.labels?.[0]?.textContent?.trim() ?? ''))
-    krev(valg.length === 3 && valg[2] === 'Hele serien', `valgene: ${valg.join(' | ')}`)
-    await d.getByLabel('Hele serien').check()
+    krev(valg.length === 3 && valg[2] === 'Hele gjentakelsen', `valgene: ${valg.join(' | ')}`)
+    await d.getByLabel('Hele gjentakelsen').check()
     await bilde(admin, 'g10-hele')
     await d.getByRole('button', { name: 'Slett', exact: true }).click()
     await innen(15_000, 'slettet', async () => statusI(NAVN.jonas, TIR) === '' && forekomster(NAVN.jonas).length === 0)
@@ -348,9 +348,9 @@ try {
     await apneBoble(admin, NAVN.jonas, fra)
     await innen(10_000, 'regelen', async () => (await valgtRegel(admin)) === 'Hver uke på tirsdag')
     await gjenta(admin).selectOption({ label: 'Gjentas ikke' })
-    const d = dialog(admin, /Endre gjentakende oppføring/)
+    const d = dialog(admin, /Endre gjentakelse/)
     await innen(5_000, 'omfanget', () => d.isVisible())
-    krev((await d.getByLabel(/^Bare denne/).count()) === 0, '«Bare denne» for en regel')
+    krev((await d.getByLabel(/^Bare denne dagen/).count()) === 0, '«Bare denne dagen» for en regel')
     await d.getByLabel('Denne og alle fremtidige').check()
     await bilde(admin, 'g11-gjentas-ikke')
     await d.getByRole('button', { name: 'Lagre', exact: true }).click()
@@ -371,10 +371,10 @@ try {
       await felt.fill(tekst)
       // Feltet forlates med et klikk på en annen status, uten Enter.
       await boble(admin).getByRole('button', { name: 'Forskning', exact: true }).click()
-      const d = dialog(admin, /Endre gjentakende oppføring/)
+      const d = dialog(admin, /Endre gjentakelse/)
       await innen(10_000, 'omfanget', () => d.isVisible())
       await vent(500)
-      krev((await admin.getByRole('dialog', { name: /gjentakende oppføring/ }).count()) === 1, 'mer enn ett valg')
+      krev((await admin.getByRole('dialog', { name: /(Endre|Slette|Flytte) gjentakelse/ }).count()) === 1, 'mer enn ett valg')
       return d
     }
     await tilUke(admin, addDays(MAN, 21))
@@ -420,37 +420,37 @@ try {
       if (!(await felt.isVisible())) await boble(admin).getByRole('button', { name: 'Merknad' }).click()
       await felt.fill(tekst)
       await boble(admin).getByRole('button', { name: 'Slett' }).click()
-      const d = dialog(admin, /Endre gjentakende oppføring/)
+      const d = dialog(admin, /Endre gjentakelse/)
       await innen(10_000, 'valget for merknaden', () => d.isVisible())
-      krev((await antall(/Slette gjentakende/)) === 0, 'slettingen vises før merknaden er avgjort')
+      krev((await antall(/Slette gjentakelse/)) === 0, 'slettingen vises før merknaden er avgjort')
       await d.getByLabel('Denne og alle fremtidige').check()
       await d.getByRole('button', { name: 'Lagre', exact: true }).click()
       const k = dialog(admin, /Noen datoer er opptatt/)
       await innen(10_000, 'konflikten', () => k.isVisible())
       await vent(500)
-      krev((await antall(/Slette gjentakende/)) === 0, 'slettingen vises over konflikten')
+      krev((await antall(/Slette gjentakelse/)) === 0, 'slettingen vises over konflikten')
       return k
     }
     await tilUke(admin, addDays(MAN, 7))
     let k = await merknadOgSlett('Konflikt')
     await bilde(admin, 'g13-konflikt')
     await k.getByRole('button', { name: 'Avbryt' }).click()
-    let sl = dialog(admin, /Slette gjentakende oppføring/)
+    let sl = dialog(admin, /Slette gjentakelse/)
     await innen(10_000, 'slettingen etter Avbryt', () => sl.isVisible())
     krev(merknadI() === '', `merknaden ble lagret: ${merknadI()}`)
     await sl.getByRole('button', { name: 'Avbryt' }).click()
-    await innen(5_000, 'lukket', async () => (await antall(/gjentakende oppføring/)) === 0)
+    await innen(5_000, 'lukket', async () => (await antall(/(Endre|Slette|Flytte) gjentakelse/)) === 0)
     krev(statusI(NAVN.sanna, dag) === 'hjemmekontor', 'Avbryt slettet datoen')
     await lukkBoble(admin).catch(() => {})
     k = await merknadOgSlett('Konflikt')
     await k.getByRole('button', { name: 'Lagre uten disse datoene' }).click()
-    sl = dialog(admin, /Slette gjentakende oppføring/)
+    sl = dialog(admin, /Slette gjentakelse/)
     await innen(15_000, 'slettingen etter lagringen', () => sl.isVisible())
     krev(merknadI() === 'Konflikt', `merknaden: ${merknadI()}`)
     krev(statusI(NAVN.sanna, opptatt) === 'ferie', 'den opptatte datoen er endret')
     await bilde(admin, 'g13-sletting-etterpa')
     await sl.getByRole('button', { name: 'Avbryt' }).click()
-    await innen(5_000, 'lukket', async () => (await antall(/gjentakende oppføring/)) === 0)
+    await innen(5_000, 'lukket', async () => (await antall(/(Endre|Slette|Flytte) gjentakelse/)) === 0)
     krev(statusI(NAVN.sanna, dag) === 'hjemmekontor', 'Avbryt slettet datoen')
     await lukkBoble(admin).catch(() => {})
   })
@@ -468,16 +468,16 @@ try {
       // Feltet forlates når «Gjenta» får fokus (blur), og så velges «Gjentas ikke».
       await gjenta(admin).focus()
       await gjenta(admin).selectOption({ label: 'Gjentas ikke' })
-      const d = dialog(admin, /Endre gjentakende oppføring/)
+      const d = dialog(admin, /Endre gjentakelse/)
       await innen(10_000, 'omfanget', () => d.isVisible())
       await vent(500)
-      krev((await admin.getByRole('dialog', { name: /gjentakende oppføring/ }).count()) === 1, 'mer enn ett valg')
-      krev((await d.getByLabel(/^Bare denne/).count()) === 0, '«Bare denne» for «Gjentas ikke»')
+      krev((await admin.getByRole('dialog', { name: /(Endre|Slette|Flytte) gjentakelse/ }).count()) === 1, 'mer enn ett valg')
+      krev((await d.getByLabel(/^Bare denne dagen/).count()) === 0, '«Bare denne dagen» for «Gjentas ikke»')
       return d
     }
     await tilUke(admin, addDays(MAN, 28))
     let d = await skriv('Siste')
-    await d.getByLabel('Hele serien').check()
+    await d.getByLabel('Hele gjentakelsen').check()
     await innen(5_000, 'teksten for hele serien', async () => (await d.innerText()).includes('med endringen, og alle senere datoer fjernes'))
     await bilde(admin, 'g14-hele-serien')
     await d.getByRole('button', { name: 'Avbryt' }).click()

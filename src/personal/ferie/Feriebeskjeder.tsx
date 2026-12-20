@@ -4,10 +4,12 @@
  * `src/forside/beskjeder.ts` med funksjonen `personal-ferie`.
  *
  * Ett kompakt banner per beslutning, bare med det som er nytt for
- * medarbeideren: «Ferieønsket ditt er godkjent.», «Tre ferieønsker er
- * godkjent.», «Et ferieønske er avvist.». Ingen datoer og ingen forklaring i
- * selve banneret. «Vis i kalenderen» åpner dagen når det er ett ønske, og
- * viser ellers periodene som lenker til hver. × kvitterer for beskjedene
+ * medarbeideren. Gjelder banneret ett ønske, sier det datoene (Peder
+ * 20.12.2026, #1160): «Ferieønsket ditt 16.–17. feb. er godkjent.»,
+ * «Ferieønsket ditt 30. des.–3. jan. er avvist.». Flere ønsker står med
+ * antallet: «Tre ferieønsker er godkjent.». Ingen forklaring i selve
+ * banneret. «Vis i kalenderen» åpner dagen når det er ett ønske, og viser
+ * ellers periodene som lenker til hver. × kvitterer for beskjedene
  * (lagret på tvers av enheter) uten å røre kalenderen; den avviste
  * markeringen står i kalenderen til medarbeideren sletter den, og da
  * forsvinner beskjeden om den også (databasen gir bare aktuelle beskjeder).
@@ -18,6 +20,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { datospenn } from '@delt/personal/forlop'
+import type { IsoDate } from '@delt/personal/types'
 import { personaladresse } from '../../domain/rute'
 import type { Beskjedprops } from '../../forside/beskjeder'
 import { useJevnligSjekk } from '../../hooks/useJevnligSjekk'
@@ -34,10 +37,13 @@ const antall = (n: number) => {
   return `${ord.charAt(0).toUpperCase()}${ord.slice(1)} ferieønsker`
 }
 
-/** Teksten i banneret, uten datoer. */
-export function beskjedtekst(beslutning: Feriebeskjed['beslutning'], n: number): string {
-  if (beslutning === 'godkjent') return n === 1 ? 'Ferieønsket ditt er godkjent.' : `${antall(n)} er godkjent.`
-  return n === 1 ? 'Et ferieønske er avvist.' : `${antall(n)} er avvist.`
+const UTFALL: Record<Feriebeskjed['beslutning'], string> = { godkjent: 'godkjent', avvist: 'avvist' }
+
+/** Teksten i banneret: datoene når det gjelder ett ønske, ellers antallet (#1160). */
+export function beskjedtekst(beslutning: Feriebeskjed['beslutning'], beskjeder: readonly Pick<Feriebeskjed, 'fra' | 'til'>[], iDag: IsoDate): string {
+  const [ene] = beskjeder
+  const hva = beskjeder.length === 1 && ene ? `Ferieønsket ditt ${datospenn(ene.fra, ene.til, iDag)}` : antall(beskjeder.length)
+  return `${hva} er ${UTFALL[beslutning]}.`
 }
 
 const BESLUTNINGER = ['godkjent', 'avvist'] as const
@@ -102,12 +108,12 @@ function Banner({
   beslutning: Feriebeskjed['beslutning']
   beskjeder: readonly Feriebeskjed[]
   fagmiljo: string
-  iDag: string
+  iDag: IsoDate
   onKvitter: () => void
 }) {
   const [apen, settApen] = useState(false)
   const listeId = useId()
-  const tekst = beskjedtekst(beslutning, beskjeder.length)
+  const tekst = beskjedtekst(beslutning, beskjeder, iDag)
   const [forste] = beskjeder
   return (
     <section className={`feriebeskjed feriebeskjed--${beslutning}`} aria-label="Svar på ferieønsker">

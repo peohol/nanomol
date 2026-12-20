@@ -1054,8 +1054,10 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   lages likevel.
 - **Beskjed til medarbeideren** (#1045): hvert vedtak gir en beskjed. På
   forsiden står bannere rett under hovedhandlingen, ett for de godkjente og
-  ett for de avviste («Ferieønsket ditt er godkjent.», «Tre ferieønsker er
-  godkjent.», «Et ferieønske er avvist.»), med «Vis i kalenderen» (dagen
+  ett for de avviste. Gjelder banneret ett ønske, sier det datoene
+  («Ferieønsket ditt 16.–17. feb. er godkjent.», «Ferieønsket ditt 30.
+  des.–3. jan. er avvist.»); flere ønsker står med antallet («Tre
+  ferieønsker er godkjent.») (Peder 20.12.2026, #1160). Bannerne har «Vis i kalenderen» (dagen
   for ett ønske, ellers en liste med periodene) og ×. × kvitterer for
   beskjedene i banneret på alle enhetene; kalenderen røres ikke. En
   beskjed forsvinner også når avslagsmarkeringen slettes, når vedtaket
@@ -2035,8 +2037,8 @@ bindende detaljspesifikasjon.
   prototypens `RulesPage.tsx`): én generell motor, men en enkel og
   fagmiljøtilpasset side (A-NY-15, A-REG-07). Statuskatalogen står
   skrivebeskyttet med vaktfritaket (A-STA-06, A-REG-06) og teksten «Disse
-  reglene kan ikke endres her. Be en KI-kodeagent om hjelp hvis du ønsker å
-  endre dem.» Bemanningsbehovene per ukedag og helligdager, og hvilke
+  reglene kan ikke endres her. Kontakt systemarkitekten hvis du ønsker å
+  endre dem.» (Peder 20.12.2026, #1160) Bemanningsbehovene per ukedag og helligdager, og hvilke
   statuser som bemannes, vises bare når de ikke er et fast fagmiljøoppsett
   (`fixedStaffing` i oppsettet, §8.6); hjelpeteksten sier «kryss av» når
   alle behovene er ja/nei per dag, og «antall» bare når et behov kan ha

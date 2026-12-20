@@ -1005,7 +1005,7 @@ try {
       krev((await admin.getByRole('heading', { name: 'Bemanningsbehov' }).count()) === 0, 'bemanningen kan endres')
       krev((await admin.getByRole('checkbox').count()) === 0, 'det står avkrysninger for bemanningen')
       krev((await admin.getByText(/Antall per dag/).count()) === 0, '«Antall per dag» står')
-      krev(await admin.getByText('Disse reglene kan ikke endres her. Be en KI-kodeagent om hjelp hvis du ønsker å endre dem.').isVisible(), 'statusteksten mangler')
+      krev(await admin.getByText('Disse reglene kan ikke endres her. Kontakt systemarkitekten hvis du ønsker å endre dem.').isVisible(), 'statusteksten mangler')
       const stillinger = await admin.getByRole('table', { name: 'Rollevekt' }).getByRole('rowheader').allTextContents()
       krev(JSON.stringify(stillinger) === JSON.stringify(['LIS', 'Overlege']), `rollevekten gjelder ${stillinger.join(', ')}`)
       await bilde(admin, 'k19-regler')

@@ -41,7 +41,7 @@ export interface Seriehendelser {
   onAvbryt?: () => void
   /**
    * En flytting av en dag i en periode (serien er en periode, ikke en vanlig gjentakelse): slik den gjøres uten
-   * spørsmål om omfang (#945). Uten: «Bare denne».
+   * spørsmål om omfang (#945). Uten: «Bare denne dagen».
    */
   ellers?: () => void
 }

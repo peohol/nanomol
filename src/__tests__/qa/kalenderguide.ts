@@ -434,7 +434,7 @@ async function main(): Promise<void> {
       await boble().getByRole('button', { name: 'Forskning', exact: true }).click()
       await vent(600)
       await bilde(side, 'gjentakelse-3-omfang')
-      await side.getByRole('dialog', { name: 'Endre gjentakende oppføring' }).getByRole('button', { name: 'Avbryt' }).click()
+      await side.getByRole('dialog', { name: 'Endre gjentakelse' }).getByRole('button', { name: 'Avbryt' }).click()
       await lukk()
     })
     await steg('gjentakelse-4', async () => {

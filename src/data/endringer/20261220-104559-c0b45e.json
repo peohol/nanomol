@@ -1,0 +1,19 @@
+{
+  "id": "20261220-104559-c0b45e",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:45:59Z",
+  "sammendrag": "Datoer i feriebeskjeden og kalenderens ord i dialogen for gjentakelser",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal",
+    "forside"
+  ],
+  "punkter": [
+    "Beskjeden på forsiden om svar på et ferieønske sier nå hvilke datoer det gjelder: «Ferieønsket ditt 16.–17. feb. er godkjent.» Gjelder beskjeden flere ønsker, står antallet som før.",
+    "Dialogen som spør hva en endring av en gjentakende status eller aktivitet skal gjelde, heter «Endre gjentakelse», med valgene «Bare denne dagen», «Denne og alle fremtidige» og «Hele gjentakelsen». Valgene gjør det samme som før.",
+    "Under statusene i fanen Regler står det nå at du kan kontakte systemarkitekten hvis reglene må endres."
+  ]
+}

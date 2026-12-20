@@ -212,7 +212,7 @@ export const aktivitetsstart = (f: Pick<Aktivitetsforekomst, 'dato'>, dag: IsoDa
 /**
  * Et slipp av en aktivitet (#828): bare den som kan endre den, også fra og
  * til en dag før i dag (personal-aktiviteter.md §13). Det er én forekomst
- * som flyttes («Bare denne» i en serie), uten valg.
+ * som flyttes («Bare denne dagen» i en serie), uten valg.
  */
 export function vurderAktivitet(f: Pick<Aktivitetsforekomst, 'dato' | 'kan_endre' | 'tittel'> | null, dag: IsoDate, mal: IsoDate): Slipp {
   if (!f?.kan_endre) return { type: 'nei', grunn: 'Bare den som eier aktiviteten, kan flytte den.' }

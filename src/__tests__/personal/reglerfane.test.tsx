@@ -191,7 +191,7 @@ describe('fanen Regler', () => {
     expect(screen.queryByRole('checkbox', { name: 'Vakt 1 på lørdag' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Ulagrede endringer' })).toBeNull()
     // Statusene kan ikke endres her, og fanen sier hvordan de endres (P7c).
-    expect(screen.getByText('Disse reglene kan ikke endres her. Be en KI-kodeagent om hjelp hvis du ønsker å endre dem.')).toBeTruthy()
+    expect(screen.getByText('Disse reglene kan ikke endres her. Kontakt systemarkitekten hvis du ønsker å endre dem.')).toBeTruthy()
     // Bemanningen er ja/nei per dag: ingen «Antall per dag» over avkrysningene.
     expect(screen.queryByText(/Antall per dag/)).toBeNull()
     expect(screen.getByText('Kryss av dagene statusen skal bemannes. Bare disse fordeles automatisk.')).toBeTruthy()

@@ -100,7 +100,7 @@ export const delerFra = (deler: readonly Seriedel[], fra: IsoDate): Seriedel[] =
   deler.flatMap((d) => (d.til && d.til < fra ? [] : [{ ...d, fra: d.fra < fra ? fra : d.fra }]));
 
 /**
- * Den første forekomsten serien har fra i dag: der «Hele serien» begynner,
+ * Den første forekomsten serien har fra i dag: der «Hele gjentakelsen» begynner,
  * så en ny regel telles fra en dato som følger den gamle (eller i dag, når
  * serien ikke har flere).
  */
@@ -154,7 +154,7 @@ export function medEndring(d: Serieinnhold, e: Serieendring = {}): Serieinnhold 
 
 /**
  * Listen etter en endring fra og med `fra` («Denne og alle fremtidige», eller
- * «Hele serien» med `fra` fra `heleFra`). Delene før står. Fra `fra` får hver
+ * «Hele gjentakelsen» med `fra` fra `heleFra`). Delene før står. Fra `fra` får hver
  * del endringen, og bare den: feltene som ikke endres, står i hver del. Uten
  * en regel beholder hver del fra datoen sin regel og sitt anker, så takten (annenhver uke, den
  * 15. hver måned), antallet som er igjen og en stoppdato står. En regel som
@@ -179,15 +179,15 @@ export function endreFra(deler: readonly Seriedel[], fra: IsoDate, ny: { endring
 }
 
 /**
- * «Denne og alle fremtidige» eller «Hele serien» fra forekomsten `dato`, slik
+ * «Denne og alle fremtidige» eller «Hele gjentakelsen» fra forekomsten `dato`, slik
  * kommandoen sendes (#752): delene, unntakene og datoen valget nevner.
  *
- * - «Hele serien» avgrenses fra den første planlagte datoen fra i dag
+ * - «Hele gjentakelsen» avgrenses fra den første planlagte datoen fra i dag
  *   (`heleFra`), så en sletting tar alt som kommer, også en dato som ble
  *   hoppet over og siden er blitt ledig; valget nevner den første datoen som
  *   faktisk har en forekomst (`forsteForekomst`).
  * - «Gjentas ikke» (`regel: null`) lar bare forekomsten stå: datoen, eller den
- *   første faktiske forekomsten for «Hele serien», uten datoene før den som
+ *   første faktiske forekomsten for «Hele gjentakelsen», uten datoene før den som
  *   ble hoppet over. Feltene som ble endret sammen med den (en merknad som
  *   ble lagret da feltet ble forlatt), gjelder den datoen.
  * - Unntakene sendes uttrykkelig: de som står der delene fortsatt gjelder,
@@ -241,11 +241,11 @@ function stopperFor(anker: IsoDate, regel: Gjentakelse, til: IsoDate): boolean {
 
 /**
  * Omfangene en endring av forekomsten `dato` kan gjelde (§9.3–9.4, #752), i
- * den rekkefølgen valget viser dem; «Bare denne» først, som det trygge valget.
+ * den rekkefølgen valget viser dem; «Bare denne dagen» først, som det trygge valget.
  * Ingen serieendring før i dag, og ingen når den nye statusen ikke kan gjentas
  * (en vakt): da gjelder endringen bare denne datoen. En ny regel gjelder aldri
  * bare én dato. På den første forekomsten fra i dag er «Denne og alle
- * fremtidige» det samme som «Hele serien», så bare det siste står.
+ * fremtidige» det samme som «Hele gjentakelsen», så bare det siste står.
  * `kanGjentas` er usann bare når statusen endres til en som ikke kan gjentas;
  * en sletting kan alltid gjelde serien.
  */
@@ -291,9 +291,9 @@ function harForekomst(s: Pick<Statusserie, 'deler'> & { unntak: readonly { dato:
 }
 
 /**
- * «Denne og alle fremtidige» eller «Hele serien» flyttet fra forekomsten
+ * «Denne og alle fremtidige» eller «Hele gjentakelsen» flyttet fra forekomsten
  * `dato` til `til` (#945): forekomstene fra der (fra den første fra i dag for
- * «Hele serien») flyttes like mange dager, og det før står. Hver del
+ * «Hele gjentakelsen») flyttes like mange dager, og det før står. Hver del
  * beholder regelen og innholdet (`forskyvRegel`), og en forekomst som er
  * slettet eller løsrevet (den står for seg der den står), følger med som et
  * slettet unntak, så den ikke kommer tilbake. Det som ble valgt bort eller

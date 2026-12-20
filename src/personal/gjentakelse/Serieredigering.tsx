@@ -2,11 +2,11 @@
  * Vanlig redigering av en gjentakende status (#752, docs/personal-aktiviteter.md
  * §9.4): når en forekomst endres eller slettes direkte i kalenderen (statusen,
  * klokkeslettet, merknaden, «Gjenta»-feltet eller Slett), spørres brukeren én
- * gang om omfanget, som i vanlige kalendere: «Bare denne», «Denne og alle
- * fremtidige» eller «Hele serien», der det er lov (`statusomfang`). Ingenting
+ * gang om omfanget, som i vanlige kalendere: «Bare denne dagen», «Denne og alle
+ * fremtidige» eller «Hele gjentakelsen», der det er lov (`statusomfang`). Ingenting
  * lagres før omfanget er valgt, og Avbryt endrer ingenting.
  *
- * - «Bare denne» er en vanlig endring av cellen (`useCelleendring`), som
+ * - «Bare denne dagen» er en vanlig endring av cellen (`useCelleendring`), som
  *   løsriver forekomsten på serveren; den lagres bare når cellen fortsatt er
  *   slik den var da brukeren endret den.
  * - De andre er en seriekommando (`endreFra`, `useSerieoperasjon`) med bare
@@ -85,7 +85,7 @@ export function omfangstekst(v: Pick<Ventende, 'handling' | 'regel' | 'endring' 
   return `Gjelder ${fra} og alle senere datoer. ${tidligere}`
 }
 
-/** Den første datoen serien faktisk har fra i dag: der «Hele serien» begynner, i teksten og i kommandoen. */
+/** Den første datoen serien faktisk har fra i dag: der «Hele gjentakelsen» begynner, i teksten og i kommandoen. */
 const forsteDato = (s: Statusserie, iDag: IsoDate): IsoDate => forsteForekomst(s, iDag) ?? heleFra(s, iDag)
 
 /**
@@ -230,7 +230,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
     ferdig()
   }, [settVentende, ferdig])
 
-  /** «Bare denne»: en vanlig endring av cellen, bare når den fortsatt er slik den var. */
+  /** «Bare denne dagen»: en vanlig endring av cellen, bare når den fortsatt er slik den var. */
   function bareDenne(v: Ventende): string | null {
     const naa = currentEntry(state, v.entry)
     const lik =
@@ -278,7 +278,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
     })
   }
 
-  /** «Denne og alle fremtidige» eller «Hele serien» flyttet like langt som forekomsten (#945). */
+  /** «Denne og alle fremtidige» eller «Hele gjentakelsen» flyttet like langt som forekomsten (#945). */
   function flyttSerien(v: Ventende, valgt: Exclude<Endringsomfang, 'bare_denne'>, avbrutt: () => void) {
     const e = v.til ? forskyvSerie(v.serie, { omfang: valgt, dato: v.entry.date, til: v.til, iDag: today }) : null
     if (!e) {

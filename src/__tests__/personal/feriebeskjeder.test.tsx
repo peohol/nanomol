@@ -51,6 +51,9 @@ const { Feriebeskjeder, beskjedtekst } = await import('../../personal/ferie/Feri
 const { beskjederFor } = await import('../../forside/beskjeder')
 
 const FAGMILJO = { id: 'S', nokkel: 'sandkasse', navn: 'Sandkasse', standard: false } as unknown as import('../../auth/rettigheter').Fagmiljoreferanse
+// Bannerne for ett ønske i prøvene under (b1 og b3), med datoene (#1160).
+const GODKJENT = 'Ferieønsket ditt 5.–9. juli er godkjent.'
+const AVVIST = 'Ferieønsket ditt 12.–16. juli er avvist.'
 
 afterEach(() => {
   cleanup()
@@ -64,12 +67,15 @@ const vis = async () => {
 }
 
 describe('bannerne om svar på ferieønsker', () => {
-  it('sier kort hva som er bestemt, med antallet i ord', () => {
-    expect(beskjedtekst('godkjent', 1)).toBe('Ferieønsket ditt er godkjent.')
-    expect(beskjedtekst('godkjent', 3)).toBe('Tre ferieønsker er godkjent.')
-    expect(beskjedtekst('avvist', 1)).toBe('Et ferieønske er avvist.')
-    expect(beskjedtekst('avvist', 2)).toBe('To ferieønsker er avvist.')
-    expect(beskjedtekst('godkjent', 14)).toBe('14 ferieønsker er godkjent.')
+  it('sier kort hva som er bestemt: datoene for ett ønske, antallet i ord for flere (#1160)', () => {
+    const onsker = (n: number) => Array.from({ length: n }, () => ({ fra: '2027-02-16', til: '2027-02-17' }))
+    expect(beskjedtekst('godkjent', onsker(1), '2027-01-04')).toBe('Ferieønsket ditt 16.–17. feb. er godkjent.')
+    expect(beskjedtekst('avvist', [{ fra: '2026-12-30', til: '2027-01-03' }], '2027-01-04')).toBe('Ferieønsket ditt 30. des. 2026–3. jan. er avvist.')
+    expect(beskjedtekst('avvist', [{ fra: '2027-12-30', til: '2028-01-03' }], '2027-01-04')).toBe('Ferieønsket ditt 30. des.–3. jan. 2028 er avvist.')
+    expect(beskjedtekst('godkjent', [{ fra: '2027-03-01', til: '2027-03-01' }], '2027-01-04')).toBe('Ferieønsket ditt 1. mars er godkjent.')
+    expect(beskjedtekst('godkjent', onsker(3), '2027-01-04')).toBe('Tre ferieønsker er godkjent.')
+    expect(beskjedtekst('avvist', onsker(2), '2027-01-04')).toBe('To ferieønsker er avvist.')
+    expect(beskjedtekst('godkjent', onsker(14), '2027-01-04')).toBe('14 ferieønsker er godkjent.')
   })
 
   it('viser ingenting uten beskjeder', async () => {
@@ -87,8 +93,8 @@ describe('bannerne om svar på ferieønsker', () => {
     await vis()
     const [godkjent, avvist] = await screen.findAllByRole('region', { name: 'Svar på ferieønsker' })
     expect(within(godkjent!).getByText('To ferieønsker er godkjent.')).toBeTruthy()
-    expect(within(avvist!).getByText('Et ferieønske er avvist.')).toBeTruthy()
-    // Ingen datoer i selve banneret.
+    // Ett ønske står med datoene; flere står med antallet, og datoene kommer først med «Vis i kalenderen».
+    expect(within(avvist!).getByText(AVVIST)).toBeTruthy()
     expect(godkjent!.textContent).not.toMatch(/\d/)
     expect(within(avvist!).getByRole('link', { name: 'Vis i kalenderen' }).getAttribute('href')).toBe('#/personal/kalender/dag/2027-07-12/S')
     await userEvent.click(within(godkjent!).getByRole('button', { name: 'Vis i kalenderen' }))
@@ -105,14 +111,14 @@ describe('bannerne om svar på ferieønsker', () => {
       { id: 'b3', beslutning: 'avvist', fra: '2027-07-12', til: '2027-07-16' },
     ]
     await vis()
-    await userEvent.click(await screen.findByRole('button', { name: 'Lukk: Ferieønsket ditt er godkjent.' }))
-    expect(screen.queryByText('Ferieønsket ditt er godkjent.')).toBeNull()
-    expect(screen.getByText('Et ferieønske er avvist.')).toBeTruthy()
+    await userEvent.click(await screen.findByRole('button', { name: `Lukk: ${GODKJENT}` }))
+    expect(screen.queryByText(GODKJENT)).toBeNull()
+    expect(screen.getByText(AVVIST)).toBeTruthy()
     expect(db.kall.find((k) => k.funksjon === 'personal_kvitter_feriebeskjeder')?.argumenter).toEqual({ fagmiljo: 'S', beskjeder: ['b1'] })
 
     db.kvitteringFeiler = true
-    await userEvent.click(screen.getByRole('button', { name: 'Lukk: Et ferieønske er avvist.' }))
-    expect(await screen.findByText('Et ferieønske er avvist.')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: `Lukk: ${AVVIST}` }))
+    expect(await screen.findByText(AVVIST)).toBeTruthy()
   })
 
   it('står på forsiden bare for den som har funksjonen der hen arbeider', () => {
@@ -133,12 +139,12 @@ describe('bannerne om svar på ferieønsker', () => {
     act(() => ring('kladd'))
     expect(hentinger()).toBe(for_)
     act(() => ring('feriekalender'))
-    expect(await screen.findByText('Ferieønsket ditt er godkjent.')).toBeTruthy()
+    expect(await screen.findByText('Ferieønsket ditt 7.–11. juni er godkjent.')).toBeTruthy()
     // Kvittert på en annen enhet: borte når fanen blir synlig igjen.
     db.beskjeder = []
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'))
     })
-    await waitFor(() => expect(screen.queryByText('Ferieønsket ditt er godkjent.')).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/^Ferieønsket ditt/)).toBeNull())
   })
 })

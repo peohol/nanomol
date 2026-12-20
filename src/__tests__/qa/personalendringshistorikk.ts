@@ -290,7 +290,7 @@ try {
     await boble(admin).getByRole('textbox', { name: 'Merknad' }).fill(MERKNAD)
     await boble(admin).getByRole('textbox', { name: 'Merknad' }).press('Enter')
     // Dagen hører til en periode, så kalenderen spør hva som skal endres: bare denne dagen.
-    await velg(admin, 'Endre gjentakende oppføring', 'Lagre')
+    await velg(admin, 'Endre gjentakelse', 'Lagre')
     await innen(10_000, 'merknaden lagret', async () => merknadI(NAVN.alma, tir) === MERKNAD)
     await lukkBoble(admin).catch(() => undefined)
     eldre()

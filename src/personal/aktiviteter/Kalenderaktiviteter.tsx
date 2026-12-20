@@ -59,7 +59,7 @@ const TOM: readonly Aktivitetsforekomst[] = []
 
 /**
  * Flytter forekomsten `f` til `start` (#828): raden med den siste revisjonen hentes, og forekomsten lagres med
- * den nye datoen og alt annet som før, bare den i en serie («Bare denne»), ellers hele.
+ * den nye datoen og alt annet som før, bare den i en serie («Bare denne dagen»), ellers hele.
  */
 async function flyttForekomst(fagmiljo: string, f: Aktivitetsforekomst, start: IsoDate, iDag: IsoDate): Promise<Kommandosvar> {
   const { rot, opprinnelig } = delerAv(f.id)

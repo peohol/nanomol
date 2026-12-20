@@ -1322,8 +1322,8 @@ innloggingen til kontoen den hører til (`src/auth/kontobundet.ts`).
   mange regler og tidsrom.
 - **Dialogen** i appen (`src/personal/gjentakelse/`): `Gjentavelger`
   (hurtigvalg og «Tilpasset …»), `Gjentadialog` med oppsummering og de
-  første datoene, og `Serievalg` («Bare denne», «Denne og alle fremtidige»,
-  «Hele serien», med at tidligere datoer står). Statusene og aktivitetene
+  første datoene, og `Serievalg` («Bare denne dagen», «Denne og alle fremtidige»,
+  «Hele gjentakelsen», med at tidligere datoer står). Statusene og aktivitetene
   bruker dem i A2 og B2.
 
 ## Gjentakende statuser (#701, A2)
@@ -1410,11 +1410,11 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   reglene, gir `22023` med alle `konflikter` i detaljen, og ingenting
   lagres før brukeren har valgt dem bort (`utelat`). Ved utvidelsen blir
   en slik dato `hoppet_over`, og serien får ny revisjon.
-- **«Bare denne».** En forekomst som endres eller slettes i kalenderen
+- **«Bare denne dagen».** En forekomst som endres eller slettes i kalenderen
   (utenfor en seriekommando), løsrives av utløseren
   `oppforinger_serieunntak`, blir et unntak og gir serien ny revisjon, så
   den ikke kommer tilbake. En registrering knyttes aldri til en serie av
-  seg selv: angre av «Bare denne» gir først cellen innholdet tilbake og
+  seg selv: angre av «Bare denne dagen» gir først cellen innholdet tilbake og
   kaller så `public.personal_gjenopprett_serieforekomst(fagmiljo, serie,
   dato, revisjon)` med revisjonen cellen fikk (`Kalenderdata.tsx`), og bare
   når datoen er et `endret` eller `slettet` unntak og innholdet stemmer
@@ -1451,7 +1451,7 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   og angre og gjør om (`leggTilSteg` i `Kalenderdata.tsx`); se
   personal-aktiviteter.md §11.
 - **Prøvene**: `statusserier.db.test.ts` (opptak og kilde, konflikter,
-  «Bare denne» og gjenopprettingen, angre og gjør om med unntakene, deler
+  «Bare denne dagen» og gjenopprettingen, angre og gjør om med unntakene, deler
   med takt og antall, historiske deler, fritak og lås, utvidelse og
   dekning i grunnlaget og avtrykket, revisjonssporet og dørklokken,
   ryddingen, et oppsett der statusen nå fordeles, angre og gjør om av
@@ -1825,7 +1825,7 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   passert, står.
 - **Omfanget:** «Denne og alle fremtidige» gjelder roten fra datoen
   forekomsten som ble åpnet, faktisk har (`personal.forekomst`), også når den
-  er flyttet; «Hele serien» fra i dag, og overføringen fra datoen den får.
+  er flyttet; «Hele gjentakelsen» fra i dag, og overføringen fra datoen den får.
   Klienten sender den opprinnelige datoen for begge valgene, og omfanget
   gjelder også når den eneste fremtidige forekomsten er flyttet fra før i
   dag. De senere segmentene følger med, og en serie deles bare når den har
@@ -1840,7 +1840,7 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   (`personal.myndighetsgrense`): en eier endrer eller sletter da sin del, og
   den andres står. Svarene gir grensen som `grense`, så serievalget sier hvor
   langt valget gjelder (§2.1).
-- **Flyttede forekomster** følger datoen de faktisk har. «Bare denne»
+- **Flyttede forekomster** følger datoen de faktisk har. «Bare denne dagen»
   krever bare at den faktiske datoen er fra i dag. En forekomst som ligger på
   den andre siden av en deling, sletting eller overføring enn datoen den
   faktisk har, løses ut som en egen rad uten regel i roten, med den samme
@@ -2012,8 +2012,8 @@ dørklokken og en ny henting ved ny tilkobling).
   administratoren, «Overfør eierskap». «Ny aktivitet» gir den samme
   redigeringen som overalt.
 - **Redigeringen** (`Aktivitetsredigering`, `modell.ts`) bruker
-  gjentakelsesvelgeren og serievalget fra A: «Bare denne» finnes ikke når
-  gjentakelsen er endret, «Hele serien» beholder ankeret når datoen ikke er
+  gjentakelsesvelgeren og serievalget fra A: «Bare denne dagen» finnes ikke når
+  gjentakelsen er endret, «Hele gjentakelsen» beholder ankeret når datoen ikke er
   endret, valgene regnes etter datoen forekomsten faktisk har, serievalget
   sier hvor langt valget gjelder når en senere del har en annen eier
   (`grense`), en forekomst som er endret for seg, kan «Følg serien igjen»,
@@ -2485,7 +2485,7 @@ funksjonene for hver rolle og fagmiljø.
 `src/__tests__/personal/aktivitetsmodell.test.ts` (B2): utkastene,
 valgene i serievalget og det som sendes for hvert. Mot databasen med alle
 migrasjonene: `aktivitetsfane.test.tsx` (fanen med Mine, ny aktivitet,
-Administrer med «Hele serien» og historikken, og aktivitetene i kalenderens
+Administrer med «Hele gjentakelsen» og historikken, og aktivitetene i kalenderens
 rad og dager, også over flere dager) og `aktivitetspanel.test.tsx`
 (panelene: målgruppen, kategorien, tom dag, åpning, dørklokken, `P0002`
 uten funksjonen eller medlemskapet, og et panel per standardkategori).

@@ -205,7 +205,7 @@ const deler: Del[] = [
       },
       { tekst: 'Statusen står nå hver onsdag framover.', bilde: 'gjentakelse-2-serien' },
       {
-        tekst: 'Endrer eller sletter du en av dagene, spør kalenderen om endringen gjelder <b>Bare denne</b>, <b>Denne og alle fremtidige</b> eller <b>Hele serien</b>.',
+        tekst: 'Endrer eller sletter du en av dagene, spør kalenderen om endringen gjelder <b>Bare denne dagen</b>, <b>Denne og alle fremtidige</b> eller <b>Hele gjentakelsen</b>.',
         bilde: 'gjentakelse-3-omfang',
       },
       {

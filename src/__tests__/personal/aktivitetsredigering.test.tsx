@@ -469,11 +469,11 @@ describe('en aktivitet på en dato som har passert (§13)', () => {
     })
   })
 
-  it('i en serie: «Bare denne» og «Denne og alle fremtidige», ikke «Hele serien», som gjelder fra i dag', async () => {
+  it('i en serie: «Bare denne dagen» og «Denne og alle fremtidige», ikke «Hele gjentakelsen», som gjelder fra i dag', async () => {
     rediger(passert({ regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'aldri' } } }))
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    const valg = within(screen.getByRole('dialog', { name: 'Slette gjentakende oppføring' }))
-    expect(valg.getAllByRole('radio').map((r) => r.parentElement!.textContent)).toEqual(['Bare denne (01.12.2026)', 'Denne og alle fremtidige'])
+    const valg = within(screen.getByRole('dialog', { name: 'Slette gjentakelse' }))
+    expect(valg.getAllByRole('radio').map((r) => r.parentElement!.textContent)).toEqual(['Bare denne dagen (01.12.2026)', 'Denne og alle fremtidige'])
     await userEvent.click(valg.getByRole('radio', { name: 'Denne og alle fremtidige' }))
     await userEvent.click(valg.getByRole('button', { name: 'OK' }))
     expect(t.kall.at(-1)).toMatchObject({ funksjon: 'personal_slett_aktivitet', argumenter: { omfang: 'fremtidige', dato: '2026-12-01' } })

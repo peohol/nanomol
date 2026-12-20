@@ -1,8 +1,8 @@
 /**
  * Hvor mye av en serie en endring eller sletting gjelder
- * (docs/personal-aktiviteter.md §2.1 og §9.3): «Bare denne», «Denne og alle
- * fremtidige» eller «Hele serien». Samme dialog i alle visningene og i
- * administrasjonen, for statuser og aktiviteter. «Hele serien» gjelder fra i
+ * (docs/personal-aktiviteter.md §2.1 og §9.3): «Bare denne dagen», «Denne og alle
+ * fremtidige» eller «Hele gjentakelsen». Samme dialog i alle visningene og i
+ * administrasjonen, for statuser og aktiviteter. «Hele gjentakelsen» gjelder fra i
  * dag, og dialogen sier det; statusene har sin egen forklaring (`forklar`).
  */
 import { useId } from 'react'
@@ -28,7 +28,7 @@ export interface SerievalgProps {
   /** Valgene rettighetene og historikkreglene gir; de andre vises ikke. */
   tillatt: readonly Serieomfang[]
   /**
-   * Den siste dagen «Denne og alle fremtidige» og «Hele serien» faktisk
+   * Den siste dagen «Denne og alle fremtidige» og «Hele gjentakelsen» faktisk
    * gjelder, når en senere del av serien har en eier den innloggede ikke kan
    * endre for (§2.1); ellers tom.
    */
@@ -42,20 +42,20 @@ export interface SerievalgProps {
 }
 
 const TITTEL: Record<SerievalgProps['handling'], string> = {
-  endre: 'Endre gjentakende oppføring',
-  slette: 'Slette gjentakende oppføring',
-  flytte: 'Flytte gjentakende oppføring',
+  endre: 'Endre gjentakelse',
+  slette: 'Slette gjentakelse',
+  flytte: 'Flytte gjentakelse',
 }
 const SPORSMAL: Record<SerievalgProps['handling'], string> = { endre: 'Hva skal endres?', slette: 'Hva skal slettes?', flytte: 'Hva skal flyttes?' }
 
 const TEKST: Record<Serieomfang, (dato: IsoDate, iDag: IsoDate) => string> = {
-  bare_denne: (dato) => `Bare denne (${formatDateNo(dato)})`,
+  bare_denne: (dato) => `Bare denne dagen (${formatDateNo(dato)})`,
   fremtidige: () => 'Denne og alle fremtidige',
-  hele: () => 'Hele serien',
+  hele: () => 'Hele gjentakelsen',
 }
 
 /**
- * Hva valget betyr for en aktivitet (§9.3, §13): «Hele serien» fra i dag, «Denne og alle fremtidige» fra datoen,
+ * Hva valget betyr for en aktivitet (§9.3, §13): «Hele gjentakelsen» fra i dag, «Denne og alle fremtidige» fra datoen,
  * også en tidligere, og hvor langt det gjelder når en senere del har en annen eier.
  */
 export function serieforklaring(omfang: Serieomfang, iDag: IsoDate, grense?: IsoDate | null): string | null {

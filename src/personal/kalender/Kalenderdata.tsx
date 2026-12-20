@@ -110,7 +110,7 @@ export interface Samletlagret {
 /**
  * Valg for en endring: `knytt` gir cellene med `series` tilbake til serien
  * etter lagringen, uttrykkelig og med revisjonen de fikk
- * (`personal_gjenopprett_serieforekomst`), som angre av «Bare denne» gjør;
+ * (`personal_gjenopprett_serieforekomst`), som angre av «Bare denne dagen» gjør;
  * «Fjern unntak» i en fraværsperiode (#843). En vanlig endring gjør det aldri.
  */
 export interface Commitvalg {
@@ -1128,7 +1128,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         leggCeller(lagrede)
       }
       // Angre og gjør om – og «Fjern unntak» i en fraværsperiode (`knytt`) – gir en forekomst av en gjentakelse
-      // («Bare denne») tilbake til serien, uttrykkelig og med revisjonen cellen nettopp fikk; en vanlig endring
+      // («Bare denne dagen») tilbake til serien, uttrykkelig og med revisjonen cellen nettopp fikk; en vanlig endring
       // gjør det aldri. Med `knytt` gjelder det også en celle som alt hadde seriens innhold (ingen endring å
       // lagre), med revisjonen den har. Lykkes det ikke (serien er endret imens), står cellen som vanlig
       // registrering: stille ved angre, med beskjed ved «Fjern unntak».

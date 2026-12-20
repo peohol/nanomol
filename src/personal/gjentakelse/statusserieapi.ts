@@ -143,7 +143,7 @@ export const endreStatusserie = (
   kall('personal_endre_statusserie', { fagmiljo, serie: s.id, forventet_revisjon: s.revisjon, deler, ...valg(kilde, utelat), unntak }, serien)
 
 /**
- * Angre av «Bare denne»: knytter registreringen på datoen til serien igjen,
+ * Angre av «Bare denne dagen»: knytter registreringen på datoen til serien igjen,
  * med revisjonen cellen fikk da den ble gitt tilbake. Gir cellen.
  */
 export const gjenopprettForekomst = (fagmiljo: string, serie: string, dato: IsoDate, revisjon: number): Promise<Endretcelle[]> =>

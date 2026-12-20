@@ -3,7 +3,7 @@
  * Den felles dialogen for gjentakelser (#701, A1, docs/personal-aktiviteter.md
  * §2.1 og §9.2): hurtigvalgene i «Gjenta», «Tilpasset gjentakelse» med
  * oppsummering og første datoer, at en ugyldig regel ikke kan lagres, og
- * valget mellom «Bare denne», «Denne og alle fremtidige» og «Hele serien».
+ * valget mellom «Bare denne dagen», «Denne og alle fremtidige» og «Hele gjentakelsen».
  */
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -245,28 +245,28 @@ describe('«Gjenta» og den tilpassede dialogen', () => {
   })
 })
 
-describe('«Bare denne», «Denne og alle fremtidige» eller «Hele serien»', () => {
+describe('«Bare denne dagen», «Denne og alle fremtidige» eller «Hele gjentakelsen»', () => {
   it('viser bare valgene som er tillatt, og sier at tidligere datoer står', async () => {
     const onVelg = vi.fn()
     render(<Serievalg apen navn="prove" handling="endre" dato="2026-12-09" iDag="2026-12-04" tillatt={['bare_denne', 'fremtidige', 'hele']} onVelg={onVelg} onLukk={() => {}} />)
-    const d = within(screen.getByRole('dialog', { name: /Endre gjentakende oppføring/ }))
-    expect(d.getAllByRole('radio').map((r) => r.parentElement!.textContent)).toEqual(['Bare denne (09.12.2026)', 'Denne og alle fremtidige', 'Hele serien'])
-    await userEvent.click(d.getByLabelText('Hele serien'))
+    const d = within(screen.getByRole('dialog', { name: /Endre gjentakelse/ }))
+    expect(d.getAllByRole('radio').map((r) => r.parentElement!.textContent)).toEqual(['Bare denne dagen (09.12.2026)', 'Denne og alle fremtidige', 'Hele gjentakelsen'])
+    await userEvent.click(d.getByLabelText('Hele gjentakelsen'))
     expect(d.getByText('Fra og med 04.12.2026. Tidligere datoer står som før.')).toBeTruthy()
     await userEvent.click(d.getByRole('button', { name: 'OK' }))
     expect(onVelg).toHaveBeenCalledWith('hele')
   })
 
-  it('har bare «Bare denne» når rettighetene ikke gir mer', async () => {
+  it('har bare «Bare denne dagen» når rettighetene ikke gir mer', async () => {
     const onVelg = vi.fn()
     render(<Serievalg apen navn="prove2" handling="slette" dato="2026-11-30" iDag="2026-12-04" tillatt={['bare_denne']} onVelg={onVelg} onLukk={() => {}} />)
-    const d = within(screen.getByRole('dialog', { name: /Slette gjentakende oppføring/ }))
+    const d = within(screen.getByRole('dialog', { name: /Slette gjentakelse/ }))
     expect(d.getAllByRole('radio')).toHaveLength(1)
     await userEvent.click(d.getByRole('button', { name: 'OK' }))
     expect(onVelg).toHaveBeenCalledWith('bare_denne')
   })
 
-  it('forklarer omfanget for en aktivitet: «Hele serien» fra i dag, «Denne og alle fremtidige» fra datoen (§13)', () => {
+  it('forklarer omfanget for en aktivitet: «Hele gjentakelsen» fra i dag, «Denne og alle fremtidige» fra datoen (§13)', () => {
     expect(serieforklaring('hele', '2026-12-04')).toBe('Fra og med 04.12.2026. Tidligere datoer står som før.')
     // «Denne og alle fremtidige» gjelder fra datoen forekomsten har, også en tidligere, så den trenger ingen forklaring.
     expect(serieforklaring('fremtidige', '2026-12-04')).toBeNull()

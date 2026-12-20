@@ -296,7 +296,7 @@ function Statuskatalog({ regler }: { regler: RuleSet }) {
           </tbody>
         </table>
       </div>
-      <p className="felt__hjelp">Disse reglene kan ikke endres her. Be en KI-kodeagent om hjelp hvis du ønsker å endre dem.</p>
+      <p className="felt__hjelp">Disse reglene kan ikke endres her. Kontakt systemarkitekten hvis du ønsker å endre dem.</p>
     </Seksjon>
   )
 }

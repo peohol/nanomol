@@ -48,8 +48,8 @@ dialogmønster:
   før lagring, særlig når regelen ikke følger den valgte startdatoen.
   Ugyldig/tom regel skal ikke kunne lagres.
 
-Ved endring og sletting av en forekomst i en serie: «Bare denne»,
-«Denne og alle fremtidige» eller «Hele serien». Bruk samme dialog i dag-,
+Ved endring og sletting av en forekomst i en serie: «Bare denne dagen»,
+«Denne og alle fremtidige» eller «Hele gjentakelsen». Bruk samme dialog i dag-,
 uke, måned og tidslinjen og i administrasjonen. Valgene er begrenset
 av eksisterende rettigheter og historikkregler. Ved valg av hele serien
 må det fremgå hvilket omfang brukeren faktisk kan endre; ikke endre
@@ -520,9 +520,12 @@ Implementert to steder med én fasit:
 
 Fasiten (`src/__tests__/personal/gjentakelsesfasit.ts`) har konkrete
 datoer og kjøres mot begge (A-GJT-01/02). Dialogen «Gjenta» og valget
-«Bare denne / Denne og alle fremtidige / Hele serien» er felles
+«Bare denne dagen / Denne og alle fremtidige / Hele gjentakelsen» er felles
 komponenter i `src/personal/gjentakelse/`, brukt av både statuser og
-aktiviteter.
+aktiviteter. Ordene er kalenderens egne (Peder 20.12.2026, #1160): dialogen
+heter «Endre gjentakelse», «Slette gjentakelse» eller «Flytte gjentakelse»,
+og valgene het før «Bare denne» og «Hele serien» under overskriften
+«… gjentakende oppføring». De tre valgene og rekkefølgen er uendret.
 
 ### 9.3 Serier, unntak og omfang av en endring
 
@@ -534,7 +537,7 @@ aktiviteter.
   med, ankeret regelen telles fra (takten og antallet) og regelen, med
   innholdet. En forekomst identifiseres av `(serie, dato)`, også etter
   at serien har fått nye deler.
-- **Bare denne:** et unntak for forekomsten (`slettet` eller `endret`).
+- **Bare denne dagen:** et unntak for forekomsten (`slettet` eller `endret`).
   **Denne og alle fremtidige:** delen som gjelder datoen, slutter dagen
   før, og serien får det nye innholdet derfra. Uten en regel (bare
   status, klokkeslett eller merknad) beholder hver del fra datoen sin
@@ -543,13 +546,13 @@ aktiviteter.
   sammen og slutter der regelen selv slutter (#752: den erstatter en
   stoppdato fra før, så en serie som er avsluttet, kan forlenges, også med
   den samme regelen som før); den samme regelen beholder ankeret, en ny
-  telles fra datoen. **Hele serien:** det samme fra den første
+  telles fra datoen. **Hele gjentakelsen:** det samme fra den første
   forekomsten serien har fra i dag. Fra en forekomst endres bare feltene
   brukeren endret (`Serieendring`: status, klokkeslett, merknad), i hver
   del for seg, så en endret merknad alene ikke rører statusen, klokkeslettet,
   takten eller antallet.
 - **Ingen serieendring rører en dato før i dag** i fagmiljøets tidssone:
-  delene og forekomstene før står som historikk, også ved «Hele serien»,
+  delene og forekomstene før står som historikk, også ved «Hele gjentakelsen»,
   og dialogen sier det. En enkelt tidligere forekomst endres bare etter
   reglene som gjelder for en enkeltoppføring.
 - Hver kommando sender hele den ønskede listen og serierevisjonen
@@ -569,7 +572,7 @@ aktiviteter.
   serien har, prøves ikke på nytt mot dagens oppsett; bare nye deler gjør
   det.
 - Aktivitetene (B) følger det samme for omfanget; i tillegg gjelder
-  eieren per del: «Denne og alle fremtidige», «Hele serien» og en
+  eieren per del: «Denne og alle fremtidige», «Hele gjentakelsen» og en
   overføring stopper ved det første senere segmentet den innloggede ikke
   kan administrere (det og de etter står), en ny regel avvises over et
   bytte av eier (`22023`), sletting fra en dato sletter de senere
@@ -578,15 +581,15 @@ aktiviteter.
   etter den faktiske datoen til en flyttet forekomst; en avholdt flyttet
   forekomst blir hos den gamle eieren. «Denne og alle fremtidige» gjelder
   fra datoen den åpnede forekomsten faktisk har, også når den er flyttet,
-  og «Hele serien» fra i dag; klienten sender den opprinnelige datoen også
-  for «Hele serien». Med samme gjentakelse og dato endres bare feltene
+  og «Hele gjentakelsen» fra i dag; klienten sender den opprinnelige datoen også
+  for «Hele gjentakelsen». Med samme gjentakelse og dato endres bare feltene
   brukeren endret, også i flyttede forekomster og i rader som står for seg
   selv i omfanget; har delen ingen forekomst fra datoen, avvises en ny
   gjentakelse (`22023`). Aktivitetene har ikke grensen ved i dag; de kan
   endres og slettes også på en tidligere dato (§13). Domenet gir de lovlige
   omfangene (`tillatteOmfang(gjentas, dato, iDag)` i
   `_delt/personal/aktiviteter.ts`): bare «Hele» for en enkelt aktivitet,
-  alle tre for en forekomst i en serie fra i dag, og «Bare denne» og
+  alle tre for en forekomst i en serie fra i dag, og «Bare denne dagen» og
   «Denne og alle fremtidige» for en tidligere.
 
 ### 9.4 Gjentakende statuser (A2)
@@ -630,9 +633,9 @@ aktiviteter.
 - **Den første forekomsten (#752, revidert 7.12.2026):** når en status gjøres
   gjentakende, blir registreringen en vanlig første forekomst. En
   uttrykkelig endring eller sletting av «Denne og alle fremtidige» eller
-  «Hele serien» gjelder den på lik linje med de andre, innenfor de samme
+  «Hele gjentakelsen» gjelder den på lik linje med de andre, innenfor de samme
   rettighetene, historikksperrene og låsene (en låst forekomst løsrives og
-  står, og ingenting før i dag endres). «Hele serien» sletter alle
+  står, og ingenting før i dag endres). «Hele gjentakelsen» sletter alle
   forekomstene fra den første datoen fra i dag, også den første når den
   ligger der; «Denne og alle fremtidige» lar de tidligere stå. Angre av
   opprettelsen er noe annet: den sender `kilde` `{dato, frigi: true}`, og
@@ -654,11 +657,11 @@ aktiviteter.
   kollegaens egne sperrer, eller en ny tid eller merknad som bryter
   reglene. Grunnen står i unntaket. Serien gir aldri lås eller fritak, og
   ingen svar nevner fritaket.
-- **«Bare denne» i kalenderen:** en forekomst som slettes eller endres i
+- **«Bare denne dagen» i kalenderen:** en forekomst som slettes eller endres i
   en celle, utenfor en seriekommando, blir et unntak og gir serien ny
   revisjon; den kommer ikke tilbake ved senere kommandoer eller
   utvidelser. En registrering knyttes aldri til en serie av seg selv:
-  angre av «Bare denne» gir cellen innholdet tilbake og knytter den så
+  angre av «Bare denne dagen» gir cellen innholdet tilbake og knytter den så
   uttrykkelig til serien igjen (`personal_gjenopprett_serieforekomst`,
   med revisjonen cellen fikk); lykkes det ikke, står den som vanlig
   registrering. Det samme gjør ferieflyten når den gir en registrering
@@ -1140,14 +1143,14 @@ serieredigering ved siden av den vanlige.
 - **Omfanget spørres én gang ved en reell endring**, ikke for hvert
   tastetrykk: et statusvalg, Slett, merknaden og klokkeslettet når feltet
   forlates eller med Enter (og når boblen lukkes), og et nytt valg i
-  «Gjenta». Valgene er «Bare denne», «Denne og alle fremtidige» og «Hele
+  «Gjenta». Valgene er «Bare denne dagen», «Denne og alle fremtidige» og «Hele
   serien», der det er lov (`statusomfang` i `_delt/personal/statusserier.ts`):
-  «Bare denne» står først og er valgt; ingenting lagres før omfanget er
+  «Bare denne dagen» står først og er valgt; ingenting lagres før omfanget er
   valgt, og Avbryt endrer ingenting (feltene viser igjen det som står).
-  Hvert valg sier hvilke datoer det gjelder: «Hele serien» nevner den første
+  Hvert valg sier hvilke datoer det gjelder: «Hele gjentakelsen» nevner den første
   datoen fra i dag som faktisk har en forekomst (`forsteForekomst`; en
   slettet, løsrevet, bortvalgt eller hoppet over første dato teller ikke).
-  Kommandoen (`serieendringFra`) avgrenser «Hele serien» fra den første
+  Kommandoen (`serieendringFra`) avgrenser «Hele gjentakelsen» fra den første
   planlagte datoen (`heleFra`), så en sletting tar alt som kommer, og en dato
   som ble hoppet over og siden er blitt ledig, kommer ikke tilbake; «Gjentas
   ikke» lar bare den første faktiske forekomsten stå, og valget sier hvilken
@@ -1155,11 +1158,11 @@ serieredigering ved siden av den vanlige.
   som ble lagret da feltet ble forlatt), gjelder den datoen. Unntakene sendes
   uttrykkelig: der delene fortsatt gjelder, står de som de er (også det som
   ble hoppet over); bare der innholdet endres, vurderes det som ble hoppet
-  over, på nytt. På den første datoen fra i dag står bare «Hele serien», som
+  over, på nytt. På den første datoen fra i dag står bare «Hele gjentakelsen», som
   er det samme.
 - **Én forespørsel om gangen.** Flere endringer av den samme forekomsten før
   omfanget er valgt (en merknad lagres når feltet forlates, og så klikkes en
-  status eller «Gjenta»), blir ett valg med alle feltene, og «Bare denne» er
+  status eller «Gjenta»), blir ett valg med alle feltene, og «Bare denne dagen» er
   da ett steg i angrelisten. En sletting, eller en endring av en annen celle,
   venter på tur til den forrige er avgjort: lagret og kalenderen hentet på
   nytt, eller avbrutt eller feilet, også i konfliktdialogen (`utfor` gir
@@ -1190,9 +1193,9 @@ serieredigering ved siden av den vanlige.
   «Tilpasset …») til Enter eller knappen bekrefter det (`bekreftTastatur`,
   #1110). For en forekomst
   er et annet valg en ny regel, som aldri gjelder bare én dato; «Gjentas
-  ikke» lar forekomsten (eller den første datoen ved «Hele serien») stå og
+  ikke» lar forekomsten (eller den første datoen ved «Hele gjentakelsen») stå og
   fjerner de senere, og er noe annet enn Slett.
-- **Gjennomføringen:** «Bare denne» er en vanlig endring av cellen, lagret
+- **Gjennomføringen:** «Bare denne dagen» er en vanlig endring av cellen, lagret
   bare når cellen fortsatt er slik den var; de andre er en seriekommando med
   bare de endrede feltene mot revisjonen serien hadde da valget ble vist,
   med konfliktene før lagring og angre og gjør om (§9.3–9.4). Valget står
@@ -1209,11 +1212,11 @@ serieredigering ved siden av den vanlige.
 | ID | Fasit / krav |
 | --- | --- |
 | A-GJT-UX-02 | Forekomst: status, merknad alene, fjernet merknad, klokkeslett, regel, «Gjentas ikke» og Slett med alle lovlige omfang; Avbryt lagrer ingenting; én spørsmål per reell endring; vakt og tidligere dato bare denne datoen. Merknad alene bevarer status, klokkeslett, takt og antall i hver del. |
-| A-GJT-UX-03 | Første forekomst: «Hele serien» sletter og endrer den, også fra en senere forekomst; «Denne og alle fremtidige» lar den stå; løsrevet, låst og tidligere første forekomst står; angre av opprettelsen gir enkeltstatusen tilbake, også etter angret sletting, og gjør om tar den igjen. Negative prøver for kollega og annet fagmiljø. |
+| A-GJT-UX-03 | Første forekomst: «Hele gjentakelsen» sletter og endrer den, også fra en senere forekomst; «Denne og alle fremtidige» lar den stå; løsrevet, låst og tidligere første forekomst står; angre av opprettelsen gir enkeltstatusen tilbake, også etter angret sletting, og gjør om tar den igjen. Negative prøver for kollega og annet fagmiljø. |
 | A-GJT-UX-04 | Samme boble og omfangsvalg i dag, uke, måned, år og på mobil; listen «Gjentakelser» åpner den samme redigeringen og har ingen egen. |
-| A-GJT-UX-05 | «Hele serien» med en slettet eller løsrevet første dato: teksten og kommandoen bruker den første faktiske forekomsten, også for «Gjentas ikke». Merknad og så status eller Slett uten Enter: ett valg, eller to etter hverandre; ingen endring går tapt, og Avbryt endrer ingenting. En regel uten startdatoen kan ikke velges for en status (hurtigvalg, «Tilpasset …», serveren). En stoppet serie med fast antall viser den faktiske siste datoen og kan forlenges. |
-| A-GJT-UX-06 | Merknad og så Slett med en ekte konflikt: slettingen vises først når konflikten er avgjort, etter både Avbryt og «Lagre uten disse datoene»; Avbryt lagrer ikke merknaden. Merknad og så en vakt: ett valg med bare denne datoen. «Hele serien» (sletting og «Gjentas ikke») og stopp fra en senere dato gir aldri tilbake en dato som ble hoppet over. |
-| A-GJT-UX-07 | Merknad og så «Gjentas ikke» (feltet forlates): ett valg som nevner datoen som står, «med endringen»; Avbryt endrer ingenting; lagret står merknaden på den datoen, også for «Hele serien» (den første faktiske forekomsten). Konfliktdialogen kan ikke avbrytes eller lukkes mens «Lagre uten disse datoene» lagres, og det som venter, kommer først når lagringen er avgjort. |
+| A-GJT-UX-05 | «Hele gjentakelsen» med en slettet eller løsrevet første dato: teksten og kommandoen bruker den første faktiske forekomsten, også for «Gjentas ikke». Merknad og så status eller Slett uten Enter: ett valg, eller to etter hverandre; ingen endring går tapt, og Avbryt endrer ingenting. En regel uten startdatoen kan ikke velges for en status (hurtigvalg, «Tilpasset …», serveren). En stoppet serie med fast antall viser den faktiske siste datoen og kan forlenges. |
+| A-GJT-UX-06 | Merknad og så Slett med en ekte konflikt: slettingen vises først når konflikten er avgjort, etter både Avbryt og «Lagre uten disse datoene»; Avbryt lagrer ikke merknaden. Merknad og så en vakt: ett valg med bare denne datoen. «Hele gjentakelsen» (sletting og «Gjentas ikke») og stopp fra en senere dato gir aldri tilbake en dato som ble hoppet over. |
+| A-GJT-UX-07 | Merknad og så «Gjentas ikke» (feltet forlates): ett valg som nevner datoen som står, «med endringen»; Avbryt endrer ingenting; lagret står merknaden på den datoen, også for «Hele gjentakelsen» (den første faktiske forekomsten). Konfliktdialogen kan ikke avbrytes eller lukkes mens «Lagre uten disse datoene» lagres, og det som venter, kommer først når lagringen er avgjort. |
 
 ## 12. Flytting, synlighet og status fra aktiviteter (#828)
 
@@ -1228,7 +1231,7 @@ aktivitetsraden (`data-mal-aktivitet`) eller en celle med dato. Bare den
 som kan endre aktiviteten (`kan_endre`), kan dra den, også fra og til en
 dag før i dag (§13). Den flyttes like mange dager som den dras (også over
 flere dager), med alt annet som før, med aktivitetenes vanlige kommando
-(`personal_endre_aktivitet`): «Bare denne» i en serie, ellers hele.
+(`personal_endre_aktivitet`): «Bare denne dagen» i en serie, ellers hele.
 
 ### 12.2 Synlig for alle
 
@@ -1359,12 +1362,12 @@ aktivitet stå øverst ved siden av «+» for en status.
   Datofeltet har ingen nedre grense, og «+» og «Ny aktivitet» står på alle
   dager i alle visningene og i dagslista. «Administrer» viser «Endre» og
   slettede forekomster som kan gjenopprettes, også før i dag.
-- **Omfanget i en serie.** Fra en forekomst før i dag gjelder «Bare denne»
+- **Omfanget i en serie.** Fra en forekomst før i dag gjelder «Bare denne dagen»
   og «Denne og alle fremtidige» (fra datoen den har, med de tidligere
-  datoene etter den). «Hele serien» gjelder fortsatt fra i dag og tilbys
+  datoene etter den). «Hele gjentakelsen» gjelder fortsatt fra i dag og tilbys
   bare fra en forekomst fra i dag; serveren avviser den ellers (`22023`).
   En ny gjentakelse eller dato kan ikke begynne før delen den erstatter, og
-  i «Hele serien» ikke før i dag (`22023`).
+  i «Hele gjentakelsen» ikke før i dag (`22023`).
 - **Uendret:** overføringen av eierskapet gjelder fra i dag; statusene en
   aktivitet gir (#828), regnes bare fra i dag, så en passert aktivitet gir
   ingen status bakover; medarbeidernes egne statuser og de gjentakende
@@ -1380,7 +1383,7 @@ aktivitet stå øverst ved siden av «+» for en status.
 
 | ID | Fasit / krav |
 | --- | --- |
-| A-AKT-10 | En aktivitet legges inn, endres, flyttes, slettes og angres på en dato før i dag; en serie endres med «Bare denne» og «Denne og alle fremtidige» fra en tidligere dato, og følger serien igjen; «Hele serien» fra en tidligere forekomst og en ny dato før i dag for «Hele serien» avvises; en kollega som ikke eier, endrer ikke bakover heller. Prøvd i `aktiviteter.test.ts`, `aktivitetsredigering.test.tsx` og `aktivitetsmodell.test.ts`. |
+| A-AKT-10 | En aktivitet legges inn, endres, flyttes, slettes og angres på en dato før i dag; en serie endres med «Bare denne dagen» og «Denne og alle fremtidige» fra en tidligere dato, og følger serien igjen; «Hele gjentakelsen» fra en tidligere forekomst og en ny dato før i dag for «Hele gjentakelsen» avvises; en kollega som ikke eier, endrer ikke bakover heller. Prøvd i `aktiviteter.test.ts`, `aktivitetsredigering.test.tsx` og `aktivitetsmodell.test.ts`. |
 | A-AKT-UX-09 | «+» og «Ny aktivitet» på tidligere dager i dag, uke, måned, år og dagslista; i måneden står aktivitetens «+» til høyre for statusens på datolinjen. Prøvd i `kalenderaktiviteter.test.tsx`. |
 
 ## 14. Fraværsperioder og sammenhengende statuser (#843, #849)
@@ -1752,10 +1755,10 @@ Bestilt av Peder 14.12.2026.
   dag, og dagene som har vært, står.
 - **En forekomst i en vanlig gjentakelse er én dag.** Flyttes den (dra i
   alle visningene, også pillene i uka og tidslinjen, og «Flytt»), spør
-  dialogen «Flytte gjentakende oppføring» om «Bare denne», «Denne og alle
-  fremtidige» eller «Hele serien» (§11). «Bare denne» flytter datoen alene
+  dialogen «Flytte gjentakelse» om «Bare denne dagen», «Denne og alle
+  fremtidige» eller «Hele gjentakelsen» (§11). «Bare denne dagen» flytter datoen alene
   (resten av serien står); de to andre flytter alle forekomstene fra datoen
-  (fra den første fra i dag for «Hele serien») like mange dager, med regelen,
+  (fra den første fra i dag for «Hele gjentakelsen») like mange dager, med regelen,
   ukedagene og slutten flyttet tilsvarende (`forskyvSerie` i
   `statusserier.ts`), og et slettet unntak følger med. De tilbys bare der
   det går: ikke til en dato før i dag, ikke når forekomster ville hoppet over
@@ -1859,7 +1862,7 @@ periodene står i matrisen som A-OVT-04 og A-FLY-10.
 | A-PER-12 | Flervalget med perioder (#900, §14.7): antallet logiske statuser med dagene bak, en hel periode som én status («Fjern 1 status?»), en delvis valgt periode med «X av N dager valgt» og «Valgte dager \| Hele perioden», en skjult helg, en periode på ubestemt tid eller utenfor det som er hentet, en blokk i en periode som gjentas, perioder og enkeltdager for flere medarbeidere samlet i én transaksjon med ett steg i Angre og Gjør om, og «Sett status» på hele perioder. Prøvd i `flervalgperioder.test.ts`, `periodeplan.test.ts`, `periodebytte.db.test.ts`, `statusredigering.test.tsx` og nettleserkontrollen (PS3–PS4). |
 | A-PER-13 | Verktøylinjen i «Periode» (#923, §14.7): «Flytt» flytter hele perioden med målet valgt i kalenderen (periodens første dag på målet uansett hvilken dag som er åpnet (#926), hele den nye plasseringen markert, bare egen rad, ikke før i dag eller en periode som har begynt, unntatt for vaktplanansvarlige (#945), ikke en periode på ubestemt tid), «Slett» fjerner perioden, «Merknad» er merknaden for hele perioden fra i dag (serie, celler, en annen status og en blokk i en periode som gjentas), ingen lås eller vaktfritak; «Flytt» begynner i cellen statusen står i, også i en pille. Prøvd i `periodeplan.test.ts`, `statusgjentakelse.test.tsx`, `flytting-tastatur.test.tsx` og nettleserkontrollen (PV1–PV3, mobil i PV2). |
 | A-PER-14 | Bakover i tid for vaktplanansvarlige (#945, §14.8): en ny periode som begynner før i dag, «Flytt» og dra til og fra datoer før i dag, Fra og Til bakover, «Fjern perioden» og «Status for hele perioden» for hele perioden, dag for dag og satt sammen igjen i databasen, og ett steg i Angre; en medarbeider endrer fortsatt bare fra i dag, og en periode på ubestemt tid eller som gjentas bare fra i dag. Prøvd i `periodeplan.test.ts`, `fravaersperioder.test.ts`, `periodeendring.db.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (PF2). |
-| A-PER-15 | En forekomst i en vanlig gjentakelse som flyttes (#945, §14.8): én dag, aldri en periode på 0 dager, og resten av serien står; valget av omfang ved dra, «Flytt» og gestene i tidslinjen; «Denne og alle fremtidige» og «Hele serien» forskyver forekomstene like mye, bare der det går; til før i dag bare denne. Prøvd i `periodeplan.test.ts`, `statusserier.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (PF3, PF4; en dag i en periode flyttes alene som før, PF6). |
+| A-PER-15 | En forekomst i en vanlig gjentakelse som flyttes (#945, §14.8): én dag, aldri en periode på 0 dager, og resten av serien står; valget av omfang ved dra, «Flytt» og gestene i tidslinjen; «Denne og alle fremtidige» og «Hele gjentakelsen» forskyver forekomstene like mye, bare der det går; til før i dag bare denne. Prøvd i `periodeplan.test.ts`, `statusserier.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (PF3, PF4; en dag i en periode flyttes alene som før, PF6). |
 | A-PER-16 | «Hva vil du redigere?» (#945, §14.8): på en dag i en periode først spørsmålet med perioden og «Hele perioden»/«Bare denne dagen», fokus på forslaget, så boblen med valget i bryteren, som kan endres; den velger side over eller under dagen på nytt etter plassen hele menyen trenger (#1039). Prøvd i `statusgjentakelse.test.tsx`, `bobletrinn.test.tsx` og nettleserkontrollen (PF1, PF7, PF5 på mobil). |
 | A-PER-17 | Sammenslåingen over fridager (#951, §14.1): eksemplene i bestillingen (mandag + tirsdag, fredag + mandag, torsdag–fredag + mandag, fredag + mandag–tirsdag, torsdag–fredag + mandag–tirsdag, en uke + mandag, en uke + mandag–tirsdag, to og tre hele uker, en uttrykkelig periode fredag–mandag) og påsken; tellingen som stopper ved en fridag (en sammenslåing over en annen helg teller ikke, Kristi himmelfartsdag); en helligdag i kanten som alt har statusen, hører til oppholdet (nyttårsdagen, 1. mai, QA GP1a); hele forløpet slått sammen når kravet blir oppfylt, i hvilken rekkefølge dagene enn registreres; lagrede perioder over helgen som står; forløpene og pillene (også med helgen skjult) som normaliseringen, også når dagene regelen teller ligger utenfor det hentede; en uttrykkelig periode før i dag og Vakt 1 fredag–mandag lagret dag for dag som én periode, også etter Angre og Gjør om, i kladden og etter publiseringen, og til den siste dagen er borte (også når kladden forkastes); få oppslag per fredag/mandag-par (ytelsen). Prøvd i `perioder.test.ts`, `perioder.db.test.ts`, `periodeendring.db.test.ts`, `periodeplan.test.ts` og `kalendervisning.test.tsx`. Oppryddingen av helgene som sto (#953): helgene uten to like dager på hver side fjernet og periodene delt (fredag–mandag, mandag–søndag, torsdag–mandag, to uker og en mandag, en fredag og to uker), torsdag–tirsdag står, en ny kjøring endrer ingenting, og en periode uten slutt som ville miste en helg, stopper alt. Prøvd i `helgerydding.db.test.ts`. |
 | A-PER-18 | Gjenoppretting av perioder og gjentakende statuser (#957, §14.9; kravene K-HIS-1–8 i [personal.md](personal.md) §8.7): en forkortet, forlenget, flyttet eller fjernet periode og en periode med annen status kommer tilbake som én registrering uten duplikater; nyere registreringer i perioden vises samlet og beholdes som unntak med mindre «Erstatt» velges, også en merknad, et klokkeslett eller en fjerning på en enkeltdag som fortsatt hører til perioden (i serien og før i dag), mens enkeltdager som er det eneste som skiller, gjenopprettes uten valg; unntakene perioden hadde, står; en dag knyttes til perioden igjen når det er mulig; ubestemt tid og dager før i dag; forekomst, «denne og fremtidige» og hele gjentakelsen fra i dag; overtakelse bare med bekreftelse; ett steg i Angre. Prøvd i `endringshistorikk.db.test.ts`, `historikk.test.ts`, `historikkvinduer.test.tsx` og QA EH1–EH7 |

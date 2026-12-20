@@ -481,7 +481,7 @@ describe('endringer, angre og gjør om (A-ANG-01–03, K-DAT-2)', () => {
     db.celler.get('2026-12-03|a')!.entry.series = 's1'
     const r = await vis('planner')
     await act(async () => expect(await r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-03', S.vacation))).toBe(true))
-    // Serveren løsriver cellen fra serien («Bare denne»).
+    // Serveren løsriver cellen fra serien («Bare denne dagen»).
     expect(db.celler.get('2026-12-03|a')?.entry.series).toBeUndefined()
     await act(async () => r.result.current.undo())
     await waitFor(() => expect(db.gjenopprettet).toEqual([{ serie: 's1', dato: '2026-12-03', revisjon: 7 }]))

@@ -3,7 +3,7 @@
  * docs/personal-aktiviteter.md §2.3 og §9.3–9.4, docs/personal-database.md,
  * «Gjentakende statuser»): forekomstene som vanlige registreringer til
  * horisonten, konfliktene som velges bort, kilden som eneste uttrykkelige
- * tilknytning, «Bare denne» og angringen av den, «Denne og alle fremtidige»
+ * tilknytning, «Bare denne dagen» og angringen av den, «Denne og alle fremtidige»
  * over flere deler med takten og antallet bevart, stopp fra en eldre del,
  * utelatte datoer, fritaket og låsen, horisonten og dekningen, funksjonen av,
  * kladden, medlemskapet og en ferdig serie.
@@ -233,7 +233,7 @@ describe('en ny serie', () => {
 })
 
 describe('endringer i serien', () => {
-  it('«Bare denne»: en forekomst som endres eller slettes i kalenderen, løsrives med ny serierevisjon, og knyttes bare uttrykkelig til igjen', async () => {
+  it('«Bare denne dagen»: en forekomst som endres eller slettes i kalenderen, løsrives med ny serierevisjon, og knyttes bare uttrykkelig til igjen', async () => {
     const noor = id('Noor Aasen')
     const start = addDays(iDag, 1)
     const s = await lagre('adminB', noor, [del(start, ukentlig([3]))])
@@ -256,7 +256,7 @@ describe('endringer i serien', () => {
       [d1, 'endret'],
       [d2, 'slettet'],
     ])
-    // Angre av «Bare denne» knytter den til igjen, uttrykkelig og med revisjonen cellen fikk.
+    // Angre av «Bare denne dagen» knytter den til igjen, uttrykkelig og med revisjonen cellen fikk.
     const r1 = await celle(d1!)
     expect(await svar('adminB', GJENOPPRETT, [p.S, s.id, d1, r1.revisjon - 1])).toMatch(/^PT409 /)
     expect(await svar('vanligB', GJENOPPRETT, [p.S, s.id, d1, r1.revisjon])).toBe('42501 Du kan bare endre dine egne statuser.')
@@ -404,7 +404,7 @@ describe('angre og gjør om', () => {
     const start = neste(addDays(iDag, 200), 1)
     const lagret = await lagre('adminB', tobias, [del(start, ukentlig([1], { type: 'antall', antall: 4 }))])
     const alle = await forekomster(tobias, lagret.id)
-    // Den siste mandagen er slettet i kalenderen («Bare denne»): et unntak som står gjennom alt.
+    // Den siste mandagen er slettet i kalenderen («Bare denne dagen»): et unntak som står gjennom alt.
     const slettet = alle[3]!
     await sett('adminB', tobias, slettet, null, (await rader(tobias, slettet, slettet)).get(slettet)!.revisjon)
     const s = (await serien(lagret.id))!
@@ -524,11 +524,11 @@ describe('den første forekomsten (#752)', () => {
     expect((await rader(medarbeider, start, start)).get(start)).toMatchObject({ id: celle.id, serie: s.id })
     return { s, celle }
   }
-  /** Slik klienten sletter: «Denne og alle fremtidige» fra datoen, eller «Hele serien» fra den første datoen fra i dag. */
+  /** Slik klienten sletter: «Denne og alle fremtidige» fra datoen, eller «Hele gjentakelsen» fra den første datoen fra i dag. */
   const slettFra = (person: Person | string, s: Serie, fra: string) => endre(person, s, endreFra(s.deler, fra, null))
   const slettHele = (person: Person | string, s: Serie) => slettFra(person, s, heleFra(s, iDag))
 
-  it('«Hele serien» sletter også den første forekomsten, fra den og fra en senere; «Denne og alle fremtidige» lar de tidligere stå', async () => {
+  it('«Hele gjentakelsen» sletter også den første forekomsten, fra den og fra en senere; «Denne og alle fremtidige» lar de tidligere stå', async () => {
     const ingrid = id('Ingrid Falk')
     const start = neste(addDays(iDag, 20), 2)
     const { s, celle } = await fraCelle(ingrid, start, ukentlig([2], { type: 'antall', antall: 4 }), { merknad: 'Fast' })
@@ -538,7 +538,7 @@ describe('den første forekomsten (#752)', () => {
     const kortere = await slettFra('adminB', s, alle[2]!)
     expect(await forekomster(ingrid, s.id)).toEqual(alle.slice(0, 2))
     expect((await rader(ingrid, start, start)).get(start)).toMatchObject({ id: celle.id, serie: s.id, merknad: 'Fast' })
-    // Hele serien, åpnet fra den andre forekomsten: også den første fjernes, og ingen unntak står igjen.
+    // Hele gjentakelsen, åpnet fra den andre forekomsten: også den første fjernes, og ingen unntak står igjen.
     const tom = await slettHele('adminB', kortere)
     expect(await rader(ingrid, start, addDays(start, 30))).toEqual(new Map())
     expect(unntak(tom)).toEqual([])
@@ -647,7 +647,7 @@ describe('den første forekomsten (#752)', () => {
 
   it('en løsrevet, låst eller tidligere første forekomst står når hele serien slettes', async () => {
     const ingrid = id('Ingrid Falk')
-    // Løsrevet: endret for seg i kalenderen («Bare denne»). Den står for seg selv og tas ikke inn igjen.
+    // Løsrevet: endret for seg i kalenderen («Bare denne dagen»). Den står for seg selv og tas ikke inn igjen.
     const a = neste(addDays(iDag, 110), 4)
     const en = await fraCelle(ingrid, a, ukentlig([4], { type: 'antall', antall: 2 }))
     await sett('adminB', ingrid, a, S_ID.homeOffice, en.celle.revisjon + 1, { merknad: 'Egen' })
@@ -692,7 +692,7 @@ describe('den første forekomsten (#752)', () => {
     const start = neste(addDays(iDag, 200), 5)
     const { s } = await fraCelle(ingrid, start, ukentlig([5], { type: 'antall', antall: 3 }), { status: S_ID.research, merknad: 'Fra før' })
     const alle = await forekomster(ingrid, s.id)
-    // Hele serien slettes, også den første; angre slettingen gir alle datoene tilbake.
+    // Hele gjentakelsen slettes, også den første; angre slettingen gir alle datoene tilbake.
     const slettet = await slettHele('adminB', s)
     expect(await forekomster(ingrid, s.id)).toEqual([])
     const angret = await endre('adminB', slettet, s.deler, { unntak: valgte(s) })
@@ -822,7 +822,7 @@ describe('historikken og medarbeideren', () => {
     await endre('adminB', etter, [])
   })
 
-  it('den neste datoen, også for en serie hvert tredje år, og «Hele serien» begynner der', async () => {
+  it('den neste datoen, også for en serie hvert tredje år, og «Hele gjentakelsen» begynner der', async () => {
     const emil = id('Emil Østby')
     // En arbeidsdag Emil ikke alt har en registrering (fra en tidligere prøve), uansett ukedag i dag (#774).
     const opptatt = await rader(emil, addDays(iDag, 1), addDays(iDag, 60))
