@@ -20,20 +20,32 @@ export function isIsoDate(value: unknown): value is IsoDate {
 
 const dayFormats = new Map<string, Intl.DateTimeFormat>();
 
+/** Det siste svaret per tidssone: datoen og minuttet (siden 1970) den ble regnet for. */
+const todayCache = new Map<string, { minute: number; day: IsoDate }>();
+/** Fra år 2000 har alle tidssoner hele minutter til UTC, så datoen skifter bare på et helt minutt. */
+const WHOLE_MINUTE_OFFSETS_FROM = Date.UTC(2000, 0, 1);
+
 /**
  * Datoen nå i en tidssone (IANA, f.eks. Europe/Oslo). Fagmiljøets «i dag»
  * regnes alltid slik, også på serveren, så midnatt og sommertid følger
- * fagmiljøet og ikke maskinens klokke.
+ * fagmiljøet og ikke maskinens klokke. Svaret gjelder ut minuttet, så
+ * tusenvis av oppslag under én tegning regner datoen én gang (#1112).
  */
-export function todayIn(timeZone: string, now: Date = new Date()): IsoDate {
+export function todayIn(timeZone: string, now?: Date): IsoDate {
+  const ms = now ? now.getTime() : Date.now();
+  const minute = ms >= WHOLE_MINUTE_OFFSETS_FROM ? Math.floor(ms / 60_000) : Number.NaN;
+  const cached = todayCache.get(timeZone);
+  if (cached?.minute === minute) return cached.day;
   let format = dayFormats.get(timeZone);
   if (!format) {
     format = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
     dayFormats.set(timeZone, format);
   }
-  const parts = format.formatToParts(now);
+  const parts = format.formatToParts(new Date(ms));
   const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  return `${part('year')}-${part('month')}-${part('day')}`;
+  const day = `${part('year')}-${part('month')}-${part('day')}`;
+  if (!Number.isNaN(minute)) todayCache.set(timeZone, { minute, day });
+  return day;
 }
 
 export function addDays(date: IsoDate, n: number): IsoDate {

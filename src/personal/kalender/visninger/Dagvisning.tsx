@@ -15,7 +15,7 @@ import type { IsoDate } from '@delt/personal/types'
 import { Trinnbryter, type Trinnvalg } from '../../../components/Trinnbryter'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { Avatar, KIkon, Personnavn } from '../deler'
-import { useKalender } from '../Kalenderdata'
+import { useKalenderbilde } from '../Kalenderdata'
 import { daggrupper, helligdag, kortnavn, personrader, sorter, udekketTekst, type Sortering } from '../visning'
 import type { Dagkategori, Visningsvalg } from '../visningsvalg'
 import { AktiviteterForDag } from '../../aktiviteter/Kalenderaktiviteter'
@@ -48,7 +48,7 @@ const SORTERINGER: Record<Dagkategori, readonly Trinnvalg<Sortering>[]> = {
 }
 
 export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const celle = useCeller(ctx)
   const rules = rulesForDate(state, dag, today)
   const sortering = SORTERINGER[valg.kategori].some((s) => s.verdi === valg.sortering) ? valg.sortering : 'navn'

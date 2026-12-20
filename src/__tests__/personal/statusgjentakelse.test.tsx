@@ -47,7 +47,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
   const React = await import('react')
   const Kontekst = React.createContext<unknown>(null)
-  return { Kontekst, useKalender: () => React.useContext(Kontekst) }
+  return { Kontekst, useKalender: () => React.useContext(Kontekst), useKalenderbilde: () => React.useContext(Kontekst) }
 })
 // Boblen sender periodeendringene til den felles inngangen; planen og lagringen prøves i periodeplan- og periodeflyt-testene.
 vi.mock('../../personal/perioder/Periodeflyt', async (original) => ({

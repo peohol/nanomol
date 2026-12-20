@@ -66,12 +66,13 @@ import { Kalenderfeil } from './api'
 import {
   angreFraMelding,
   byttRevisjon,
-  KalenderdataKontekst,
+  Kalenderdatagiver,
   malMellom,
   medAngre,
   nyttSteg,
   tikk,
   useKalender,
+  useKalenderbilde,
   type Commitvalg,
   type Kalenderdata,
   type Overgang,
@@ -167,7 +168,7 @@ const Kontekst = createContext<Kladdlag | null>(null)
 /** Kladdlaget. Utenfor det (en visning uten kladden) er det bare planen slik kalenderen har den, uten kladd. */
 export function useKladd(): Kladdlag {
   const k = useContext(Kontekst)
-  const { state, role } = useKalender()
+  const { state, role } = useKalenderbilde()
   const planlegger = can(role, 'editCalendar')
   const operativt = useMemo(() => (k ? null : operativtLag(state, planlegger)), [k, state, planlegger])
   return k ?? operativt!
@@ -796,9 +797,9 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
   )
 
   return (
-    <KalenderdataKontekst.Provider value={dataVerdi}>
+    <Kalenderdatagiver verdi={dataVerdi}>
       <Kontekst.Provider value={kladdVerdi}>{children}</Kontekst.Provider>
-    </KalenderdataKontekst.Provider>
+    </Kalenderdatagiver>
   )
 }
 

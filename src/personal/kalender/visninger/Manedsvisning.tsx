@@ -23,7 +23,7 @@ import { rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, StatusDefinition } from '@delt/personal/types'
 import { trykket, type Cellehandlinger } from '../cellehandlinger'
 import { Avatar, Boble, KIkon, StatusIkon, Statustekst } from '../deler'
-import { useKalender } from '../Kalenderdata'
+import { useKalenderbilde } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
 import { dagsplan, dato, detaljtekst, helligdag, klokkeslett, kortnavn, manedsrutenett, skjultForklaring, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag, type Personrad, type Tilleggsstatus } from '../visning'
 import { AktiviteterIManed, NyAktivitet } from '../../aktiviteter/Kalenderaktiviteter'
@@ -95,7 +95,7 @@ function Dagen({
   navn: Map<string, string>
   ctx: Cellehandlinger
 }) {
-  const { state, today, meg } = useKalender()
+  const { state, today, meg } = useKalenderbilde()
   const k = useKladd()
   const kanEndre = useKanEndre(ctx.planlegger)
   const ferie = useFerietilstand()

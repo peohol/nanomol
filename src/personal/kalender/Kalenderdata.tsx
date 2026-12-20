@@ -1,9 +1,12 @@
 /**
  * Kalenderens data i appen: grunnlaget og registreringene slik databasen gir
  * dem, lest om til domenets tilstand (`data.ts`), med endringer, angre og gjør
- * om, meldinger og sanntid. Visningene og kommandoene bruker `useKalender()`
- * med de samme navnene som prototypen (`state`, `commit`, `undo` …), så
- * domenekommandoene i `@delt/personal` kan brukes slik de er.
+ * om, meldinger og sanntid. Kommandoene bruker `useKalender()` med de samme
+ * navnene som prototypen (`state`, `commit`, `undo` …), så domenekommandoene
+ * i `@delt/personal` kan brukes slik de er. Det som bare tegner (visningene,
+ * cellene), bruker `useKalenderbilde()`: bildet får ny identitet bare når det
+ * som vises, er endret, ikke når en melding vises eller angrelisten endres
+ * (#1112).
  *
  * - Registreringene hentes måned for måned for det som vises, og holdes
  *   oppdatert med dørklokken (`public.personal_klokker`): en endring i en
@@ -270,8 +273,32 @@ export function byttRevisjon(k: string, r: number | null, o: Overgang): number |
 
 const Kontekst = createContext<Kalenderdata | null>(null)
 
-/** Konteksten, for et lag som viser kalenderen med noe lagt over (`Kladdlag.tsx`). */
+/** Konteksten, for det som også virker utenfor kalenderen (`useContext` gir `null` der). Gis med `Kalenderdatagiver`. */
 export const KalenderdataKontekst = Kontekst
+
+/**
+ * Det kalenderen viser: tilstanden, rollen, «i dag» og hvem som er aktive. Rutenettet og cellene leser bare dette
+ * (`useKalenderbilde`), så de ikke tegnes på nytt når noe annet i `Kalenderdata` endres: en melding som vises eller
+ * lukkes, sanntidsstatusen, angrelisten (#1112).
+ */
+export type Kalenderbilde = Pick<Kalenderdata, 'state' | 'role' | 'today' | 'meg' | 'fagmiljo' | 'aktivPaa' | 'utenfor'>
+
+const Bildekontekst = createContext<Kalenderbilde | null>(null)
+
+/**
+ * Gir kalenderen til det som ligger under: hele verdien (`useKalender`) og bildet for seg (`useKalenderbilde`), som
+ * bare får ny identitet når et av feltene i det endres. Brukes av `Kalenderkontekst` og av et lag som viser kalenderen
+ * med noe lagt over (`Kladdlag.tsx`).
+ */
+export function Kalenderdatagiver({ verdi, children }: { verdi: Kalenderdata; children: ReactNode }) {
+  const { state, role, today, meg, fagmiljo, aktivPaa, utenfor } = verdi
+  const bilde = useMemo((): Kalenderbilde => ({ state, role, today, meg, fagmiljo, aktivPaa, utenfor }), [state, role, today, meg, fagmiljo, aktivPaa, utenfor])
+  return (
+    <Kontekst.Provider value={verdi}>
+      <Bildekontekst.Provider value={bilde}>{children}</Bildekontekst.Provider>
+    </Kontekst.Provider>
+  )
+}
 
 /** Stegnumrene øker for hver endring i alle lagene, så historiene kan flettes. */
 let stegnr = 0
@@ -284,6 +311,13 @@ export const tikk = (): number => (klokke += 1)
 export function useKalender(): Kalenderdata {
   const k = useContext(Kontekst)
   if (!k) throw new Error('useKalender må brukes inne i Kalenderdata')
+  return k
+}
+
+/** Bare det kalenderen viser (`Kalenderbilde`): for alt som tegnes per celle eller rad. */
+export function useKalenderbilde(): Kalenderbilde {
+  const k = useContext(Bildekontekst)
+  if (!k) throw new Error('useKalenderbilde må brukes inne i Kalenderdata')
   return k
 }
 
@@ -1391,48 +1425,99 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   )
   const utenfor = useCallback((personId: string, dato: IsoDate) => utenforPaa(aktiv.get(personId), dato), [aktiv])
 
-  const verdi: Kalenderdata = {
-    state,
-    role,
-    today,
-    meg,
-    fagmiljo,
-    aktivPaa,
-    utenfor,
-    vis,
-    hentet,
-    hentefeil,
-    foreldet: hentefeil !== null && foreldet,
-    provIgjen,
-    oppdateres: oppdateres || blandet,
-    sanntidNede: kanVaereForeldet(sanntid),
-    commit,
-    leggTilSteg,
-    undo,
-    redo,
-    undoLabel: sisteEndring?.label ?? null,
-    redoLabel: historie.future[0]?.label ?? null,
-    toasts: meldinger,
-    notify,
-    dismiss,
-    angreFra,
-    undoNr: sisteEndring?.nr ?? null,
-    redoNr: historie.future[0]?.nr ?? null,
-    glemGjorOm,
-    revisjon,
-    versjon,
-    taImot,
-    kladdklokke,
-    endringsklokke,
-    hentPaNytt,
-    bekreftTilgang: hentGrunnlagPaNytt,
-    lagrer,
-    kladdsvar,
-    bindKladd,
-    paEgneOverganger,
-    vaktOvergang,
-  }
-  return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
+  const erForeldet = hentefeil !== null && foreldet
+  const underOppdatering = oppdateres || blandet
+  const sanntidNede = kanVaereForeldet(sanntid)
+  const undoLabel = sisteEndring?.label ?? null
+  const undoNr = sisteEndring?.nr ?? null
+  const redoLabel = historie.future[0]?.label ?? null
+  const redoNr = historie.future[0]?.nr ?? null
+  // Samme objekt til noe i det endres, så en tegning her uten endring ikke tegner alt under på nytt (#1112).
+  const verdi = useMemo(
+    (): Kalenderdata => ({
+      state,
+      role,
+      today,
+      meg,
+      fagmiljo,
+      aktivPaa,
+      utenfor,
+      vis,
+      hentet,
+      hentefeil,
+      foreldet: erForeldet,
+      provIgjen,
+      oppdateres: underOppdatering,
+      sanntidNede,
+      commit,
+      leggTilSteg,
+      undo,
+      redo,
+      undoLabel,
+      redoLabel,
+      toasts: meldinger,
+      notify,
+      dismiss,
+      angreFra,
+      undoNr,
+      redoNr,
+      glemGjorOm,
+      revisjon,
+      versjon,
+      taImot,
+      kladdklokke,
+      endringsklokke,
+      hentPaNytt,
+      bekreftTilgang: hentGrunnlagPaNytt,
+      lagrer,
+      kladdsvar,
+      bindKladd,
+      paEgneOverganger,
+      vaktOvergang,
+    }),
+    [
+      state,
+      role,
+      today,
+      meg,
+      fagmiljo,
+      aktivPaa,
+      utenfor,
+      vis,
+      hentet,
+      hentefeil,
+      erForeldet,
+      provIgjen,
+      underOppdatering,
+      sanntidNede,
+      commit,
+      leggTilSteg,
+      undo,
+      redo,
+      undoLabel,
+      redoLabel,
+      meldinger,
+      notify,
+      dismiss,
+      angreFra,
+      undoNr,
+      redoNr,
+      glemGjorOm,
+      revisjon,
+      versjon,
+      taImot,
+      kladdklokke,
+      endringsklokke,
+      hentPaNytt,
+      hentGrunnlagPaNytt,
+      lagrer,
+      kladdsvar,
+      bindKladd,
+      paEgneOverganger,
+      vaktOvergang,
+    ],
+  )
+  return <Kalenderdatagiver verdi={verdi}>{children}</Kalenderdatagiver>
 }
 
 /** Meldingene, med «Angre» på den som gjelder steget som angres nå (`undoNr`). Brukes også av kladdlaget, med begge lagenes rekkefølge. */

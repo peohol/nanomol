@@ -32,7 +32,7 @@ import { Modallag } from '../../components/Modallag'
 import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { FERIEFUNKSJON } from '../../personaltilgang'
 import { Knapp } from '../kalender/deler'
-import { useKalender } from '../kalender/Kalenderdata'
+import { useKalender, useKalenderbilde } from '../kalender/Kalenderdata'
 import { erBortfalt } from './hent'
 import { hentFeriekalender, slettFerieavslag, type Ferieavslag, type Feriekalender as Kalendertilstand } from './api'
 import './feriekalender.css'
@@ -208,7 +208,7 @@ function spenn(datoer: readonly IsoDate[], iDag: IsoDate): string {
 }
 
 function Ferieendring({ tapte, onSvar }: { tapte: readonly Taptgodkjenning[]; onSvar: (ja: boolean) => void }) {
-  const { state, today, meg } = useKalender()
+  const { state, today, meg } = useKalenderbilde()
   const navn = (id: string) => state.people.find((p) => p.id === id)?.name ?? 'Ukjent'
   const per = new Map<string, IsoDate[]>()
   for (const t of tapte) per.set(t.personId, [...(per.get(t.personId) ?? []), t.date])

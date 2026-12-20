@@ -22,7 +22,7 @@
  *   fyller høyden (#910). «Tilpass radhøyden» i skuffen slår det på igjen.
  * - Dag og måned står i full høyde og ruller i flaten (`kalender.css`, #910).
  */
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useHusket } from '../husk'
 import { useEscapelag } from '../../hooks/lagstakk'
 import { useRestenInert } from '../../hooks/useRestenInert'
@@ -99,7 +99,9 @@ export function useFullsidevisning(fagmiljo: string, visning: string, rot: RefOb
   // (ny aktivitet, konsekvensdialogen, omfangsvalget) ikke blir inerte.
   useRestenInert(useContext(GrenseKontekst) ?? rot, aktiv)
   useKalenderEscape('fullside', aktiv, () => settAktiv(false))
-  const verdi: Fullside = { aktiv, tilpass, settTilpass, hurtigplass: aktiv ? hurtigplass : null }
+  // Samme objekt til noe i det endres: visningene leser det, og skal ikke tegnes på nytt for hver tegning av kalenderen (#1112).
+  const plass = aktiv ? hurtigplass : null
+  const verdi = useMemo((): Fullside => ({ aktiv, tilpass, settTilpass, hurtigplass: plass }), [aktiv, tilpass, settTilpass, plass])
   return { verdi, settAktiv, settHurtigplass }
 }
 

@@ -71,6 +71,15 @@ vi.mock('../../auth/klient', () => ({
     auth: { getSession: async () => ({ data: { session: { access_token: (await import('./database')).testtoken(t.bruker) } } }) },
   }),
 }))
+// Rutenettet telles hver gang det tegnes (#1112, `rutenettteller.ts`).
+vi.mock('../../personal/kalender/visninger/Ukevisning', async (original) => {
+  const ekte = await original<typeof import('../../personal/kalender/visninger/Ukevisning')>()
+  return { ...ekte, Ukevisning: (await import('./rutenettteller')).tellende(ekte.Ukevisning) }
+})
+vi.mock('../../personal/kalender/visninger/Tidslinje', async (original) => {
+  const ekte = await original<typeof import('../../personal/kalender/visninger/Tidslinje')>()
+  return { ...ekte, Tidslinje: (await import('./rutenettteller')).tellende(ekte.Tidslinje) }
+})
 vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
 // Dørklokken ringer når testen sier det, som sanntiden gjør etter en endring fra en annen.
 vi.mock('../../gruppechat/dorklokke', () => ({
@@ -85,6 +94,7 @@ vi.mock('../../gruppechat/dorklokke', () => ({
 }))
 
 const { Kalenderdata, useKalender } = await import('../../personal/kalender/Kalenderdata')
+const { rutenett, tegnetFerdig } = await import('./rutenettteller')
 const { Kladdlaget, useKladd, udekketIPlanen, OPPDATERES } = await import('../../personal/kalender/Kladdlag')
 const { lesKalendergrunnlag } = await import('../../personal/kalender/data')
 const { lesGrunnlag } = await import('../../personal/grunnlag')
@@ -1004,7 +1014,7 @@ describe('kladden i kalenderen', () => {
 
   describe('hele kalenderen', () => {
     /** Kalenderen slik siden viser den, som den innloggede, ved uka med `dag[0]`. */
-    async function visKalender(bruker: Person) {
+    async function visKalender(bruker: Person, ved?: ReactNode) {
       cleanup()
       t.bruker = bruker
       const g = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p, bruker)), p.S)
@@ -1014,6 +1024,7 @@ describe('kladden i kalenderen', () => {
             <FlyttProvider>
               <Kalender />
             </FlyttProvider>
+            {ved}
           </Kladdlaget>
         </Kalenderdata>,
       )
@@ -1027,6 +1038,28 @@ describe('kladden i kalenderen', () => {
       return u
     }
     const rute = (navn: string, d: string) => document.querySelector<HTMLElement>(`button[data-mal-person="${id(navn)}"][data-mal-dato="${d}"]`)
+
+    it('en melding som vises og lukkes, tegner ikke rutenettet på nytt, heller ikke med en kladd (#1112)', async () => {
+      await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[0], revisjon: null, erstatter_revisjon: null, status: V1 }]),
+      ])
+      const fanget = { k: null as null | ReturnType<typeof useKalender> }
+      function Fanger() {
+        fanget.k = useKalender()
+        return null
+      }
+      await visKalender('adminB', <Fanger />)
+      await waitFor(() => expect(rute('Alma Berg', dag[0]!)!.querySelector('[data-kladd]')).toBeTruthy())
+      const tegnet = await tegnetFerdig()
+
+      act(() => fanget.k!.notify('Syntetisk melding', 'info'))
+      await waitFor(() => expect(fanget.k!.toasts.map((m) => m.message)).toEqual(['Syntetisk melding']))
+      expect(rutenett.tegninger).toBe(tegnet)
+      act(() => fanget.k!.dismiss(fanget.k!.toasts[0]!.id))
+      await waitFor(() => expect(fanget.k!.toasts).toEqual([]))
+      expect(rutenett.tegninger).toBe(tegnet)
+    })
 
     it('kladden har stiplet ramme i uke, måned og tidslinjen, og kollegene ser ingenting av den, heller ingen markering (P7c)', async () => {
       await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
