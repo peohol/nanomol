@@ -74,6 +74,8 @@ interface Kontekst {
   publisering: number
   oppsettversjon: number
   medarbeiderrevisjon: number
+  /** Det en første arbeidsdag tre dager etter `dag` fjerner for `annen`, og som lagringen krever bekreftet (#1157). */
+  oppstartFjerner: Record<string, number>
   /** Antallet udekkede plasser publiseringen av kladden krever bekreftet. */
   udekket: number
   /** En bruker i fagmiljøet som kan bli vaktplanansvarlig. */
@@ -240,15 +242,21 @@ const INNGANGER: Record<string, Inngang> = {
     endrer: ['vaktandeler', 'innstillingslogg'],
   },
   // #1067: første arbeidsdag; fjerner det som er planlagt før den.
-  'personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint)': {
+  'personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint, bekreftet jsonb)': {
     minste: 'planner',
-    argumenter: (k) => [k.fagmiljo, k.annen, addDays(k.dag, 3), k.medarbeiderrevisjon],
-    endrer: ['medarbeidere', 'innstillingslogg'],
+    argumenter: (k) => [k.fagmiljo, k.annen, addDays(k.dag, 3), k.medarbeiderrevisjon, JSON.stringify(k.oppstartFjerner)],
+    endrer: ['medarbeidere', 'innstillingslogg', 'oppforinger'],
   },
   'personal_medlemmer(fagmiljo uuid)': {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo],
     svar: (m: { bruker: string; vaktplanansvarlig: boolean }[], k) => m.some((x) => x.bruker === k.medlem && !x.vaktplanansvarlig),
+  },
+  // #1157: det som fjernes i kalenderen når et medlemskap avsluttes, for medlemsadministrasjonen.
+  'personal_fjernes_ved_avslutning(fagmiljo uuid, bruker uuid)': {
+    minste: 'localAdmin',
+    argumenter: (k) => [k.fagmiljo, k.medlem],
+    svar: (s: Record<string, unknown>) => 'fjernes' in s && 'tekst' in s && typeof s.kvalifikasjoner === 'number',
   },
   'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)': {
     minste: 'localAdmin',
@@ -518,6 +526,12 @@ const FORRETNINGSFEIL: { signatur: string; hva: string; argumenter: (k: Kontekst
     kode: 'PT428',
   },
   {
+    signatur: 'personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint, bekreftet jsonb)',
+    hva: 'noe å fjerne som ikke er bekreftet',
+    argumenter: (k) => [k.fagmiljo, k.annen, addDays(k.dag, 3), k.medarbeiderrevisjon],
+    kode: 'PT428',
+  },
+  {
     signatur: 'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)',
     hva: 'en eldre revisjon av kladden',
     argumenter: (k) => [k.fagmiljo, k.kladdrevisjon - 1],
@@ -736,6 +750,8 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
   const krav = await p.feil(planlegger, 'select public.personal_publiser_kladd($1, $2, $3)', [fagmiljo, k.kladd!.revisjon, -1])
   expect(krav?.code).toBe('PT428')
   const m = g.medarbeidere.find((x) => x.id === annen) as unknown as { revisjon: number }
+  const oppstartskrav = await p.feil(planlegger, 'select public.personal_sett_oppstart($1, $2, $3, $4)', [fagmiljo, annen, addDays(dag, 3), m.revisjon])
+  expect(oppstartskrav?.code).toBe('PT428')
   const regler = g.regelsett.at(-1)!
   const { version: _v, effectiveFrom: _e, ...gjeldende } = regler
   return {
@@ -748,6 +764,7 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
     publisering: k.sistePublisering!.id,
     oppsettversjon: regler.version,
     medarbeiderrevisjon: m.revisjon,
+    oppstartFjerner: (JSON.parse(oppstartskrav!.detail!) as { fjernes: Record<string, number> }).fjernes,
     udekket: (JSON.parse(krav!.detail!) as { udekket: number }).udekket,
     medlem,
     oppsett: { enhet: { timeZone: g.enhet!.timeZone, workYearStartMonth: g.enhet!.workYearStartMonth, hideWeekendsByDefault: g.enhet!.hideWeekendsByDefault }, regler: gjeldende },

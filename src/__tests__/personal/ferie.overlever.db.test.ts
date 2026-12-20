@@ -309,7 +309,9 @@ describe('i et fagmiljø med kontoer som medarbeidere', () => {
     await behandle(ole, man, 3, 'godkjenn')
     expect(await beskjeder(konto.ole)).toEqual([`godkjent ${man}`])
     const rev = async () => ((await grunnlag(m.p, konto.ada, R)).medarbeidere as unknown as { id: string; revisjon: number }[]).find((x) => x.id === ole)!.revisjon
-    await m.p.kall(konto.ada, 'select public.personal_sett_oppstart($1, $2, $3, $4)', [R, ole, addDays(man, 8), await rev()])
+    // De tre godkjente feriedagene fjernes, og det må bekreftes (#1157).
+    const bekreftet = JSON.stringify({ vakter: 0, oppgaver: 0, feriedager: 3, andre: 0, kladdvakter: 0 })
+    await m.p.kall(konto.ada, 'select public.personal_sett_oppstart($1, $2, $3, $4, $5)', [R, ole, addDays(man, 8), await rev(), bekreftet])
     await m.p.kall(konto.ada, 'select public.personal_sett_oppstart($1, $2, $3, $4)', [R, ole, null, await rev()])
     expect(await statuser(ole, man, addDays(man, 2))).toEqual([])
     expect(await godkjente(ole)).toEqual([])

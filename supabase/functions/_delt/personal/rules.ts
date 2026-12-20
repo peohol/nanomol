@@ -214,21 +214,6 @@ export function cellIndex(entries: CalendarEntry[]): Map<string, CalendarEntry[]
   return idx;
 }
 
-const entryIndexCache = new WeakMap<CalendarEntry[], Map<string, CalendarEntry>>();
-/**
- * Én registrering per person og dato: den første i listen. Med flere samme
- * dag (#1028) gir `entriesAt` alle og `entryAt` hovedstatusen.
- */
-export function entryIndex(entries: CalendarEntry[]): Map<string, CalendarEntry> {
-  let idx = entryIndexCache.get(entries);
-  if (!idx) {
-    idx = new Map();
-    for (const [key, list] of cellIndex(entries)) idx.set(key, list[0]!);
-    entryIndexCache.set(entries, idx);
-  }
-  return idx;
-}
-
 const dateIndexCache = new WeakMap<CalendarEntry[], Map<IsoDate, CalendarEntry[]>>();
 export function entriesByDate(entries: CalendarEntry[]): Map<IsoDate, CalendarEntry[]> {
   let idx = dateIndexCache.get(entries);

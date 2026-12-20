@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from 'react'
 import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
-import { settKvalifikasjoner } from '../kommandoer'
+import { Bekreftelseskrav, settKvalifikasjoner } from '../kommandoer'
 import { kvalifisertI, periodestart, type Innstillinger, type Medarbeider, type Medarbeidergrunnlag } from './modell'
 import { Oppstart } from './Oppstart'
 import { Vaktandel } from './Vaktandel'
@@ -82,7 +82,8 @@ export function Personredigering({
       setLagret(await endring())
       return true
     } catch (e) {
-      setFeil(e instanceof Error ? e.message : 'Noe gikk galt. Prøv igjen.')
+      // Et krav om bekreftelse er ingen feil: det vises der lagringen ble bedt om (første arbeidsdag).
+      if (!(e instanceof Bekreftelseskrav)) setFeil(e instanceof Error ? e.message : 'Noe gikk galt. Prøv igjen.')
       return false
     } finally {
       setArbeider(false)

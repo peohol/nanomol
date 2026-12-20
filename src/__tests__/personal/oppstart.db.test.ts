@@ -39,8 +39,9 @@ const medarbeider = async (navn: string, fagmiljo = R, person: string = konto.ad
   if (!m) throw new Error(`Fant ikke ${navn}`)
   return m
 }
-const settOppstart = (person: string, fagmiljo: string, m: string, oppstart: string | null, revisjon: number) =>
-  p.kall<Innstillinger>(person, 'select public.personal_sett_oppstart($1, $2, $3, $4)', [fagmiljo, m, oppstart, revisjon])
+/** `bekreftet`: det som fjernes, slik databasen sa det (#1157); uten noe å fjerne trengs det ikke. */
+const settOppstart = (person: string, fagmiljo: string, m: string, oppstart: string | null, revisjon: number, bekreftet: Record<string, number> | null = null) =>
+  p.kall<Innstillinger>(person, 'select public.personal_sett_oppstart($1, $2, $3, $4, $5)', [fagmiljo, m, oppstart, revisjon, bekreftet && JSON.stringify(bekreftet)])
 const endre = (person: string, fagmiljo: string, endringer: unknown[]) =>
   p.kall(person, 'select public.personal_endre_kalender($1, $2)', [fagmiljo, JSON.stringify(endringer)])
 const aktivPaa = async (m: string, dag: string) =>
@@ -81,7 +82,14 @@ describe('oppstartsdato for en medarbeider (#1067)', () => {
     const oppstart = addDays(iDag, 10)
     await endre(konto.pia, R, [iDag, addDays(iDag, 3), oppstart, addDays(iDag, 15)].map((dato) => ({ medarbeider: nina.id, dato, revisjon: null, status: S_ID.vacation })))
 
-    const svar = await settOppstart(konto.pia, R, nina.id, oppstart, nina.revisjon)
+    // To av registreringene ligger før datoen og fjernes: det må bekreftes først (#1157).
+    const krav = await feilFra(() => settOppstart(konto.pia, R, nina.id, oppstart, nina.revisjon))
+    expect(krav?.code).toBe('PT428')
+    const { fjernes } = JSON.parse(krav!.detail!) as { fjernes: Record<string, number> }
+    expect(fjernes).toEqual({ vakter: 0, oppgaver: 0, feriedager: 0, andre: 2, kladdvakter: 0 })
+    expect(await dagerMed(nina.id, iDag, addDays(iDag, 20))).toEqual([iDag, addDays(iDag, 3), oppstart, addDays(iDag, 15)])
+
+    const svar = await settOppstart(konto.pia, R, nina.id, oppstart, nina.revisjon, fjernes)
     expect(svar.revisjon).toBe(nina.revisjon + 1)
     expect(svar.perioder).toEqual([{ fra: oppstart, til: null, lagtTil: iDag }])
     nina = await medarbeider('Nina Testesen')

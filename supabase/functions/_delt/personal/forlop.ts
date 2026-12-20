@@ -1,5 +1,5 @@
-import { workCalendarOf } from './catalog.ts';
-import { addDays, holidayName, startOfWeek, weekdayIndex } from './dates.ts';
+import { addDays, startOfWeek, weekdayIndex } from './dates.ts';
+import { isWorkday } from './people.ts';
 import { opplysninger, type Dagsopplysning, type Datert, type Periodeopplysninger } from './perioder.ts';
 import type { IsoDate, RuleSet } from './types.ts';
 
@@ -75,12 +75,6 @@ function utenfor<T>(x: readonly Datert<T>[] | undefined, fra: IsoDate, til: IsoD
   );
 }
 
-/** En dag uten arbeid (helg, helligdag) etter arbeidskalenderen i `rules`. Som `personal.dagtype`. */
-function fridag(rules: RuleSet, dato: IsoDate): boolean {
-  const k = workCalendarOf(rules);
-  return !k.weekdays[weekdayIndex(dato)] || (!k.holidays && !!holidayName(dato, k.holidayCalendar ?? 'no'));
-}
-
 /**
  * Brodagene: dager uten arbeid (helg, helligdag) som forløpene og pillene går
  * over når medarbeideren ikke har noe registrert den dagen, der periodene går
@@ -94,7 +88,7 @@ function fridag(rules: RuleSet, dato: IsoDate): boolean {
 export const brodager =
   (regler: RuleSet, reglerFor: (dato: IsoDate) => RuleSet) =>
   (dato: IsoDate): boolean =>
-    !!regler.periodsBridgeDaysOff && fridag(reglerFor(dato), dato);
+    !!regler.periodsBridgeDaysOff && !isWorkday(dato, reglerFor(dato));
 
 /**
  * Arbeidsdagene med statusen som må stå rett før og rett etter et opphold av

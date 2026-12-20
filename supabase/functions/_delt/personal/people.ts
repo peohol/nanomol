@@ -36,8 +36,12 @@ export function outsideEmployment(kind: DayKind): boolean {
   return kind === 'inactive' || kind === 'unregistered';
 }
 
-export function isScheduledWorkday(person: Person, date: IsoDate, rules: RuleSet): boolean {
-  return dayKind(person, date, rules) === 'work';
+/**
+ * Arbeidsdag i fagmiljøets arbeidskalender (ikke helg, fridag eller helligdag). Det ene
+ * svaret på «er dette en fridag» i appen; som `personal.dagtype` i databasen.
+ */
+export function isWorkday(date: IsoDate, rules: RuleSet): boolean {
+  return calendarDayKind(date, rules) === 'work';
 }
 
 export const DAY_KIND_LABELS: Record<DayKind, string> = {

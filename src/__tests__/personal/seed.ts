@@ -1,6 +1,6 @@
 import { defaultRuleSet, RULES_EPOCH, STATUS_IDS as S } from '@delt/personal/catalog';
 import { addDays, eachDay, holidayName, weekdayIndex } from '@delt/personal/dates';
-import { isScheduledWorkday } from '@delt/personal/people';
+import { dayKind } from '@delt/personal/people';
 import { requiredCount } from '@delt/personal/rules';
 import type { CalendarEntry, DutyShareSchedule, IsoDate, Person, PlannerState, StaffCategory, TimeRange, Unit } from '@delt/personal/types';
 
@@ -104,7 +104,7 @@ export function createSeedState({ withSampleDuties = false }: SeedOptions = {}):
     entries.push({ id: `s${n}`, personId: pid, date, statusId, ruleVersion: 1, ...extra });
     taken.add(key(pid, date));
   };
-  const work = (person: Person, d: IsoDate) => isScheduledWorkday(person, d, rules);
+  const work = (person: Person, d: IsoDate) => dayKind(person, d, rules) === 'work';
   const days = eachDay(SEED_START, SEED_END);
   const hours = (a: number, b: number): TimeRange => ({ start: a * 60, end: b * 60 });
 

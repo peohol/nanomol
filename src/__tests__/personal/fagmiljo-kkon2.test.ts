@@ -6,7 +6,7 @@ import { defaultRuleSet, statusesByGroup } from '@delt/personal/catalog';
 import { assertInvariants, commitRules, DomainError, setStatus, upsertPerson, validateRules } from '@delt/personal/commands';
 import { eachDay, holidayName, weekdayIndex } from '@delt/personal/dates';
 import { analyzeDateMove, commitDateMove } from '@delt/personal/move';
-import { dayKind, isScheduledWorkday } from '@delt/personal/people';
+import { dayKind, isWorkday } from '@delt/personal/people';
 import { dayCoverage, entryAt, entryProblems, isDutyExempt, presenceOf, requiredCount } from '@delt/personal/rules';
 import { acceptProposal, proposeAllocation, setEntryLocked } from '@delt/personal/allocation/proposal';
 import type { PlannerState } from '@delt/personal/types';
@@ -49,7 +49,7 @@ describe('oppsettet', () => {
     const s = createPostState();
     for (const date of [SAT, CHRISTMAS]) {
       expect(dayKind(s.people[0]!, date, s.rules)).toBe('work');
-      expect(isScheduledWorkday(s.people[0]!, date, s.rules)).toBe(true);
+      expect(isWorkday(date, s.rules)).toBe(true);
       expect(requiredCount(s.rules, P.medication, date)).toBe(2);
       expect(requiredCount(s.rules, P.teamLead, date)).toBe(1);
       expect(presenceOf(s, 'q1', date, TODAY)).toBe('present');

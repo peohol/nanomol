@@ -1,0 +1,17 @@
+{
+  "id": "20261220-115129-a3a62f",
+  "semver": "patch",
+  "opprettet": "2026-12-20T11:51:29Z",
+  "sammendrag": "Opprydding i personalkalenderen og tre små rettinger i kalenderabonnementet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Kalenderabonnementet følger standarden for kalenderfiler på tre punkter til: en hendelse i timen som hoppes over når sommertiden begynner, beholder lengden sin, to endringer i samme minutt får hvert sitt versjonsnummer, og en kalender uten hendelser er en gyldig fil.",
+    "Kode som ingen brukte lenger, er fjernet. Det er ingen annen endring i det du ser."
+  ]
+}
