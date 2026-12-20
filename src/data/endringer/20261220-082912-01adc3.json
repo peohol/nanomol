@@ -1,0 +1,15 @@
+{
+  "id": "20261220-082912-01adc3",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:29:12Z",
+  "sammendrag": "Et avvist ferieønske er nå skjult i hele endringshistorikken for andre enn de ferieansvarlige",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Vaktplanansvarlige og lokale administratorer som ikke er ferieansvarlige, kunne i noen tilfeller se spor av et avvist ferieønske i endringshistorikken når ønsket gjaldt flere dager. Nå ser bare de ferieansvarlige det, slik regelen sier.",
+    "Erstattet et ferieønske en annen status, for eksempel Hjemmekontor, og ønsket ble avvist, viser historikken nå at den gamle statusen ble fjernet. Den stemmer dermed med kalenderen, og statusen kan gjenopprettes derfra."
+  ]
+}
