@@ -212,7 +212,8 @@ designjustering har ingen føring i det hele tatt.
 
 `Varselknapp` står rett til venstre for profilbildet. Tallet er de uleste i
 de valgte kategoriene, med «9+» over ni, og hentes når appen åpnes, hvert
-femte minutt og når fanen får fokus, høyst én gang i minuttet
+femte minutt mens fanen brukes, hver halvtime mens den står urørt (og da med
+én gang noen rører den), og når fanen får fokus, høyst én gang i minuttet
 (`useStatussjekk`, som idémenyen også bruker), og når
 noe annet i appen ber om det (`oppfriskVarsler`, når Idéer lukkes).
 Forsiden åpner vinduet med «Alle varsler» (`apneVarsler` i `src/varsler/bjella.ts`, som `Varselknapp`

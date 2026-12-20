@@ -16,7 +16,7 @@ import type { Bevegelse, Tema, Valg } from '../domain/systemvalg'
 import type { Trinn } from '../components/toppmeny/Toppmeny'
 import type { Gruppekilde } from '../grupper/kilde'
 import { INGEN_RETTIGHETER, RettigheterKilde, type Rettigheter } from '../auth/rettigheter'
-import { SAMME_FANEBYTTE_MS } from '../hooks/useJevnligSjekk'
+import { SAMME_FANEBYTTE_MS, SJEKK_HVER, SJELDEN_HVER } from '../hooks/useJevnligSjekk'
 import { fokusEtterEnStund } from './hjelp/fanebytte'
 import { forventHverSinFarge, ikonene } from './hjelp/ikonfarger'
 
@@ -1339,6 +1339,54 @@ describe('hovedmenyen', () => {
     await userEvent.click(within(liste).getByRole('button', { name: /^Datakilder/ }))
     await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen'))
     expect(status).toHaveBeenCalledTimes(2)
+  })
+
+  describe('tilsynet i statusrunden (#1076)', () => {
+    const TOM: Redaktoroversikt = { saker: [], teknisk: 'normal', sist_kontrollert_kl: null }
+    /** Fem minutter der fanen brukes, så statusrunden går. */
+    const femMinutterIBruk = () =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(SJEKK_HVER / 2)
+        window.dispatchEvent(new Event('pointermove'))
+        await vi.advanceTimersByTimeAsync(SJEKK_HVER / 2)
+      })
+
+    it('spør ikke i hver runde, men når svaret er en halvtime gammelt', async () => {
+      vi.useFakeTimers()
+      try {
+        const les = vi.fn(async () => TOM)
+        render(<Hovedmeny admin={{ fagsaker: { les, beslutt: vi.fn() } }} />)
+        await act(() => vi.advanceTimersByTimeAsync(5000))
+        expect(les).toHaveBeenCalledTimes(1)
+        for (let runde = 1; runde < SJELDEN_HVER / SJEKK_HVER; runde++) await femMinutterIBruk()
+        expect(les).toHaveBeenCalledTimes(1)
+        await femMinutterIBruk()
+        expect(les).toHaveBeenCalledTimes(2)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('prøver igjen i neste runde etter en sjekk som feilet', async () => {
+      vi.useFakeTimers()
+      try {
+        const les = vi.fn(async () => TOM)
+        les.mockRejectedValueOnce(new Error('Nettverket svarte ikke.'))
+        render(<Hovedmeny admin={{ fagsaker: { les, beslutt: vi.fn() } }} />)
+        await act(() => vi.advanceTimersByTimeAsync(5000))
+        expect(les).toHaveBeenCalledTimes(1)
+        expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Kildeovervåkingen kunne ikke sjekkes.')
+        await femMinutterIBruk()
+        expect(les).toHaveBeenCalledTimes(2)
+        expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen')
+        // Sjekken lyktes: ingen flere i de neste rundene.
+        await femMinutterIBruk()
+        await femMinutterIBruk()
+        expect(les).toHaveBeenCalledTimes(2)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 
   it('har den korte teksten over valget og navnene ved det når flere datakilder bør ses over', async () => {

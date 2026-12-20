@@ -1359,7 +1359,9 @@ utkast (`les_stoffregister`) er bare for systemarkitektene
 **Appen** viser redigeringen av fagsidene bare for systemarkitektene, og
 redigeringen av fortolkningen for administratorene som har endringsrett i
 fagmiljøet den hører til (`public.kan_endre_lokalt_innhold()`: lokal
-administrator der eller systemarkitekt). Å administrere et annet fagmiljø
+administrator der eller systemarkitekt). Appen leser svaret i rettighetene
+(`lokal_endringsrett` i `mine_rettigheter()`, #1076) og spør funksjonen selv
+bare når en database mangler feltet. Å administrere et annet fagmiljø
 gir den ikke. Databasen avgjør; appen viser bare det brukeren får gjøre.
 Siden P4b gjelder svaret fortolkningen i arbeidskonteksten
 ([Fortolkningen per fagmiljø](#fortolkningen-per-fagmiljø)), også før den har

@@ -4,9 +4,10 @@
  * systemarkitektene, fortolkningen for dem med endringsrett i fagmiljøet den
  * hører til, etter svarene fra databasen og uten den gamle adminrollen.
  */
-import { describe, expect, it } from 'vitest'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { INGEN_RETTIGHETER, lesRettigheter } from '../auth/rettigheter'
-import { kanRedigereKodene, kanRedigereRegelsettet, redigeringsrett } from '../faginnhold/redigeringsrett'
+import { kanRedigereKodene, kanRedigereRegelsettet, redigeringsrett, useLokalEndringsrett } from '../faginnhold/redigeringsrett'
 
 const KF = { id: 'a', nokkel: 'ous-klinisk-farmakologi', navn: 'OUS Klinisk farmakologi' }
 const RT = { id: 'b', nokkel: 'ous-rettstoksikologi', navn: 'OUS Rettstoksikologi' }
@@ -52,5 +53,33 @@ describe('redigeringsretten', () => {
     expect(kanRedigereKodene(rett, ['SDIAZ', 'SNDIA'])).toBe(true)
     expect(kanRedigereKodene(rett, ['UAMFE'])).toBe(false)
     expect(kanRedigereKodene(redigeringsrett(lesRettigheter({}), false), ['SDIAZ'])).toBe(false)
+  })
+})
+
+describe('endringsretten til lokalt innhold (#1076)', () => {
+  afterEach(cleanup)
+
+  it('leses fra rettighetene, uten et eget kall', async () => {
+    const hent = vi.fn(async () => true)
+    const { result, rerender } = renderHook(({ r }) => useLokalEndringsrett('u', r, hent), { initialProps: { r: INGEN_RETTIGHETER } })
+    // Før rettighetene er kjent, er heller ikke endringsretten det.
+    expect(result.current).toBeNull()
+    rerender({ r: lesRettigheter({ arbeidsfagmiljo: KF, lokal_endringsrett: true }) })
+    expect(result.current).toBe(true)
+    rerender({ r: lesRettigheter({ arbeidsfagmiljo: KF, lokal_endringsrett: false }) })
+    expect(result.current).toBe(false)
+    await act(async () => {})
+    expect(hent).not.toHaveBeenCalled()
+  })
+
+  it('spør databasen selv når rettighetene ikke har feltet (før migrasjonen er rullet ut)', async () => {
+    const hent = vi.fn(async () => true)
+    const { result, rerender } = renderHook(({ r }) => useLokalEndringsrett('u', r, hent), { initialProps: { r: INGEN_RETTIGHETER } })
+    await act(async () => {})
+    expect(hent).not.toHaveBeenCalled()
+    rerender({ r: lesRettigheter({ arbeidsfagmiljo: KF }) })
+    expect(result.current).toBeNull()
+    await waitFor(() => expect(result.current).toBe(true))
+    expect(hent).toHaveBeenCalledTimes(1)
   })
 })

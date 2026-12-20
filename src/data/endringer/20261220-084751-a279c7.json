@@ -1,0 +1,15 @@
+{
+  "id": "20261220-084751-a279c7",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:47:51Z",
+  "sammendrag": "Statusen sjekkes ett spørsmål om gangen, og sjeldnere i en fane ingen rører",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Bjella, idémenyen, rettighetene, gruppene, samtalelistene og tilsynet for systemarkitektene sjekkes nå ett spørsmål om gangen i stedet for alle samtidig, og retten til å redigere fortolkningen leses sammen med rettighetene.",
+    "En fane som står åpen uten at noen rører den, sjekker statusen hver halvtime, og med én gang du rører den igjen. Mens du bruker appen, sjekkes den hvert femte minutt som før."
+  ],
+  "utenVarsel": true
+}

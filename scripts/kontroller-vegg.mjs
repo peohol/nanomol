@@ -132,6 +132,8 @@ export const APNE_MODULER = new Map(
       'src/oppdatering/Bevaring.tsx',
       'src/oppdatering/forberedelse.ts',
       'src/hooks/useJevnligSjekk.ts',
+      // Når fanen sist ble brukt (tast, trykk, peker), for klokka i useJevnligSjekk; bare et tidspunkt.
+      'src/hooks/bruk.ts',
     ],
     'reglene for brukernavn og passord, delt med Edge-funksjonene': [
       'supabase/functions/_delt/brukernavn.ts',
