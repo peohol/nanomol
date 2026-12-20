@@ -484,16 +484,23 @@ function Registreringer({ r }: { r: Statusredigering }) {
  * Hvilket lag vakten i boblen hører til, for den som redigerer kalenderen (#1111, A4-08): rutenettet viser en
  * kladdvakt stiplet, men med boblen åpen synes ikke cellen alltid. En vakt fra kladden er merket som kladd, og en
  * gjeldende vakt sier om en endring gjelder med en gang eller legges i kladden (samme regel som `fordelEndring`).
- * Andre statuser er alltid operative og har ikke noe merke.
+ * Kladden tar bare imot vakter: byttes vakten til en annen status, gjelder det alltid med en gang, og det sier
+ * merket. Andre statuser er alltid operative og har ikke noe merke.
  */
+export const LAGTEKST = {
+  kladd: 'Kladd, ikke publisert',
+  tilkladd: 'Gjeldende vakt: vaktendringer legges i kladden, bytte til en annen status gjelder med en gang',
+  straks: 'Publisert vakt: endringer gjelder med en gang',
+} as const
+
 function Lagmerke({ personId, dag, entry }: { personId: string; dag: IsoDate; entry: CalendarEntry | undefined }) {
   const k = useKladd()
   const { today } = useKalender()
   if (!k.planlegger || !entry || dag < today || !vakttyper(k.operativ).has(entry.statusId)) return null
-  const lag = k.erKladd(entry) ? 'kladd' : vaktGaarIKladden(k.operativ, k.kladd, dag, !!k.celle(personId, dag)) ? 'tilkladd' : 'straks'
+  const lag: keyof typeof LAGTEKST = k.erKladd(entry) ? 'kladd' : vaktGaarIKladden(k.operativ, k.kladd, dag, !!k.celle(personId, dag)) ? 'tilkladd' : 'straks'
   return (
     <p className="statusboble__lag" data-lag={lag}>
-      {lag === 'kladd' ? 'Kladd, ikke publisert' : lag === 'tilkladd' ? 'Gjeldende vakt: endringer legges i kladden' : 'Publisert vakt: endringer gjelder med en gang'}
+      {LAGTEKST[lag]}
     </p>
   )
 }

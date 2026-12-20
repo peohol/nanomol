@@ -165,7 +165,7 @@ export function Personredigering({
           <h3 id={`${id}-straks`} className="personalstraks__tittel">
             Lagres med en gang
           </h3>
-          <p className="felt__hjelp">Hver endring under lagres når du trykker «Sett», «Legg til» eller «Fjern», og kan ikke avbrytes etterpå.</p>
+          <p className="felt__hjelp">Hver endring under lagres når du trykker «Sett», «Legg til», «Avslutt» eller «Fjern», og kan ikke avbrytes etterpå.</p>
           {straks && (
             <p className="notis" role="status">
               Lagret. Endringen gjelder med en gang.

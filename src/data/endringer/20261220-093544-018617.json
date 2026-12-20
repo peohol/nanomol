@@ -13,7 +13,7 @@
   "punkter": [
     "På mobil står kalenderen nå på skjermen uten at man må rulle forbi verktøylinjen: visningene heter Dag, Måned og Tidslinje, og filtrene, angre, «Velg flere» og «Grupper etter» ligger samlet under «Filtre og valg».",
     "På PC står filtrene og knappene over kalenderen stille når man bytter uke eller visning, og statusmenyen er bredere, så den sjelden må rulles.",
-    "Vaktplanansvarlige ser i statusmenyen om en vakt er en kladd, en gjeldende vakt som endres i kladden, eller en publisert vakt som endres med en gang.",
+    "Vaktplanansvarlige ser i statusmenyen om en vakt er en kladd, en gjeldende vakt der vaktendringer legges i kladden mens andre statuser gjelder med en gang, eller en publisert vakt som endres med en gang.",
     "I vinduet for en medarbeider står det som lagres med en gang (første arbeidsdag og vaktandel) for seg, med kvitteringen «Lagret», og knappen heter «Lukk» når det ikke er noe å avbryte. Dato og prosent er ikke lenger fylt ut på forhånd. Utpeking av vaktplan- og ferieansvarlige kvitteres også.",
     "Under Ferie har hver bryter navnet sitt synlig, en vurdering som ikke er bekreftet heter «Foreløpig, ikke bekreftet», og «Vis alle» viser ønskene som utvalget eller filtrene skjuler.",
     "Lange navn brytes i medarbeiderlisten, og flere knapper er lettere å treffe med fingeren."

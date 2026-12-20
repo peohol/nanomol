@@ -1024,9 +1024,10 @@ describe('laget en vakt hører til, i boblens hode (#1111)', () => {
     expect(document.querySelector('.statusboble__lag')!.getAttribute('data-lag')).toBe('kladd')
   })
 
-  it('en gjeldende vakt på en dag som ikke er publisert, sier at endringer legges i kladden', () => {
+  it('en gjeldende vakt på en dag som ikke er publisert, sier at vaktendringer legges i kladden, og at en annen status gjelder med en gang', () => {
     visBoble(medVakt(TUE), { dag: WED })
-    expect(merke()).toBe('Gjeldende vakt: endringer legges i kladden')
+    // Kladden tar bare imot vakter (`fordelEndring`): merket lover ikke at Borte eller Ferie venter på publisering.
+    expect(merke()).toBe('Gjeldende vakt: vaktendringer legges i kladden, bytte til en annen status gjelder med en gang')
   })
 
   it('andre statuser, passerte dager og de som ikke redigerer kalenderen, har ikke noe merke', () => {

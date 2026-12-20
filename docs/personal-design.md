@@ -89,10 +89,14 @@ føres inn her.
   statuser, så den sjelden trenger å rulle og dekker færre rader (#1111). For
   en planlegger sier hodet i boblen hvilket lag en vakt hører til, fra i dag
   og fremover: «Kladd, ikke publisert» (stiplet merke), «Gjeldende vakt:
-  endringer legges i kladden» eller «Publisert vakt: endringer gjelder med en
-  gang». Merket er opplysning, ikke en bekreftelse, og følger samme regel som
-  lagringen (`vaktGaarIKladden` i `_delt/personal/kladd.ts`). Kolleger og
-  andre statuser enn vakter har ikke merket.
+  vaktendringer legges i kladden, bytte til en annen status gjelder med en
+  gang» eller «Publisert vakt: endringer gjelder med en gang». Kladden tar
+  bare imot vakter: en annen vakt, en ny merknad på vakten og sletting av
+  vakten venter på publisering, mens Borte, Ferie og andre statuser i stedet
+  for vakten gjelder med en gang, og det sier merket. Merket er opplysning,
+  ikke en bekreftelse, og følger samme regel som lagringen
+  (`vaktGaarIKladden` og `fordelEndring` i `_delt/personal/kladd.ts`).
+  Kolleger og andre statuser enn vakter har ikke merket.
 - **Flere statuser samme dag i statusboblen (#1028, personal.md §6.5):** har
   dagen flere statuser, eller kan noe legges til ved siden av den som står,
   står dagens statuser som brikker rett under hodet (ikon, navn og
