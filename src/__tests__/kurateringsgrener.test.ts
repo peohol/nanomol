@@ -1646,8 +1646,14 @@ describe('historikken', () => {
     await medDokumenter(apen.gren)
     await medDokumenter(apen.gren)
     await agent(claude, 'skriv', { gren: apen.gren, forventet_revisjon: 1, endringer: [{ sett: apen.dosering, innhold: kort(apen.side, 'dosering', 'Enda en') }] })
+    // En forkastet gren: rev. 1 fikk «endringer», rev. 2 var arbeid underveis, rev. 3 er den siste.
     const forkastet = await kuratertGren()
-    await agent(claude, 'skriv', { gren: forkastet.gren, forventet_revisjon: 1, endringer: [{ sett: forkastet.dosering, innhold: kort(forkastet.side, 'dosering', 'Forkastes') }] })
+    await medDokumenter(forkastet.gren)
+    await agent(claude, 'til_kontroll', { gren: forkastet.gren, revisjon: 1 })
+    await agent(chatgpt, 'vurder', { gren: forkastet.gren, revisjon: 1, runde: 1, beslutning: 'endringer', begrunnelse: 'Syntetisk.' })
+    for (const forventet of [1, 2]) {
+      await agent(claude, 'skriv', { gren: forkastet.gren, forventet_revisjon: forventet, endringer: [{ sett: forkastet.dosering, innhold: kort(forkastet.side, 'dosering', `Forkastes ${forventet}`) }] })
+    }
     await agent(claude, 'forkast', { gren: forkastet.gren, grunn: 'Syntetisk' })
 
     const for_ = {
@@ -1680,10 +1686,23 @@ describe('historikken', () => {
     expect(await rydd()).toBe(0)
     expect(await kall.fasit('select id from kuratering.arbeidshistorikk_venter')).toEqual([])
 
-    // Den siste (publiserte) revisjonen og de som er vurdert eller sendt til kontroll, leses som før.
-    expect(await les(k.gren)).toEqual(for_.siste)
-    expect(await les(k.gren, 1)).toEqual(for_.revisjoner[0])
-    expect(await les(k.gren, 4)).toEqual(for_.revisjoner[3])
+    // Den siste (publiserte) revisjonen og de som er vurdert eller sendt til kontroll, beholder tilstanden og alt annet.
+    // Grenen er publisert, så forhåndsvisningen er borte også der: siden står som den publiserte versjonen.
+    const utenVisning = ({ grenrevisjon: { forhandsvisning: _, teknisk, ...r }, ...resten }: Lest) => {
+      const { forhandsvisning_fjernet, ...provd } = teknisk
+      return { ...resten, grenrevisjon: { ...r, teknisk: provd }, forhandsvisning_fjernet }
+    }
+    expect(utenVisning(for_.siste).forhandsvisning_fjernet).toBeUndefined()
+    for (const [etter, far] of [
+      [await les(k.gren), for_.siste],
+      [await les(k.gren, 1), for_.revisjoner[0]!],
+      [await les(k.gren, 4), for_.revisjoner[3]!],
+    ] as const) {
+      expect(etter.grenrevisjon).not.toHaveProperty('forhandsvisning')
+      expect(etter.grenrevisjon.tilstand).toEqual(far.grenrevisjon.tilstand)
+      expect(utenVisning(etter)).toEqual({ ...utenVisning(far), forhandsvisning_fjernet: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) })
+    }
+    expect((await adm<Sammendrag>('les', { gren: k.gren })).publisert_versjon).toBe((await kall.fasit<{ nr: number }>('select max(nr) as nr from public.sideversjoner where infoside = $1', [k.side]))[0]!.nr)
     // Mellomrevisjonene står som rader, uten tilstand og forhåndsvisning, og sier hvorfor.
     for (const n of [2, 3]) {
       const { grenrevisjon: r, ...resten } = await les(k.gren, n)
@@ -1717,12 +1736,18 @@ describe('historikken', () => {
     expect(await publisert(k.slug)).toEqual(for_.publisert)
     expect(await kall.fasit('select to_jsonb(r) as r from kuratering.grenrevisjoner r where r.gren = $1 order by r.revisjon', [apen.gren])).toEqual(for_.apen)
     expect(await kall.fasit('select to_jsonb(d) as d from kuratering.dokumenter d where d.gren = $1 order by d.id', [apen.gren])).toEqual(for_.apneDokumenter)
-    // Den forkastede grenen beholder den siste revisjonen; den første var bare arbeid underveis.
+    // Den forkastede grenen beholder den vurderte og den siste revisjonen hele, med forhåndsvisningen:
+    // der finnes ingen publisert versjon å vise i stedet.
     expect(
-      await kall.fasit('select revisjon, innhold is null as tomt from kuratering.grenrevisjoner where gren = $1 order by revisjon', [forkastet.gren]),
+      await kall.fasit(
+        `select revisjon, innhold is not null as tilstand, forhandsvisning is not null as forhandsvisning, teknisk ? 'forhandsvisning_fjernet' as merket
+         from kuratering.grenrevisjoner where gren = $1 order by revisjon`,
+        [forkastet.gren],
+      ),
     ).toEqual([
-      { revisjon: 1, tomt: true },
-      { revisjon: 2, tomt: false },
+      { revisjon: 1, tilstand: true, forhandsvisning: true, merket: false },
+      { revisjon: 2, tilstand: false, forhandsvisning: false, merket: true },
+      { revisjon: 3, tilstand: true, forhandsvisning: true, merket: false },
     ])
     // Siden kan kurateres videre som før.
     expect((await agent<Sammendrag>(claude, 'apne', { stoff: k.slug, formaal: 'Neste' })).status).toBe('arbeid')
@@ -1734,6 +1759,9 @@ describe('historikken', () => {
     await medDokumenter(apen.gren)
     await medDokumenter(apen.gren)
     await agent(claude, 'skriv', { gren: apen.gren, forventet_revisjon: 1, endringer: [{ sett: apen.dosering, innhold: kort(apen.side, 'dosering', 'Enda en') }] })
+    const forkastet = await kuratertGren()
+    await agent(claude, 'skriv', { gren: forkastet.gren, forventet_revisjon: 1, endringer: [{ sett: forkastet.dosering, innhold: kort(forkastet.side, 'dosering', 'Forkastes') }] })
+    await agent(claude, 'forkast', { gren: forkastet.gren, grunn: 'Syntetisk' })
 
     /** Én oppdatering slik ryddingen gjør den, med eller uten merket ryddingen setter. */
     const forsok = (sporring: string, parametre: unknown[], rydder = true) =>
@@ -1747,6 +1775,12 @@ describe('historikken', () => {
     const TOM_REVISJON = `innhold = null, forhandsvisning = null, teknisk = teknisk || '{"tilstand_fjernet": "2026-12-20", "forhandsvisning_fjernet": "2026-12-20"}'`
     const tomRevisjon = (gren: string, revisjon: number, ekstra = '', rydder = true) =>
       forsok(`update kuratering.grenrevisjoner set ${TOM_REVISJON}${ekstra} where gren = $1 and revisjon = $2`, [gren, revisjon], rydder)
+    const tomVisning = (gren: string, revisjon: number, ekstra = '', rydder = true) =>
+      forsok(
+        `update kuratering.grenrevisjoner set forhandsvisning = null, teknisk = teknisk || '{"forhandsvisning_fjernet": "2026-12-20"}'${ekstra} where gren = $1 and revisjon = $2`,
+        [gren, revisjon],
+        rydder,
+      )
     const tomtDokument = (gren: string, versjon: number, ekstra = '', rydder = true) =>
       forsok(`update kuratering.dokumenter set innhold = null, fjernet_kl = now()${ekstra} where gren = $1 and art = 'selvtest' and versjon = $2`, [gren, versjon], rydder)
 
@@ -1756,8 +1790,20 @@ describe('historikken', () => {
     // Uten ryddingen er vernet som før.
     expect((await tomRevisjon(k.gren, 2, '', false))?.code).toBe('42501')
     expect((await tomtDokument(k.gren, 1, '', false))?.code).toBe('42501')
-    // Ikke den siste revisjonen eller den siste dokumentversjonen, og ingenting i en åpen gren.
+    // I en publisert gren også forhåndsvisningen alene, i revisjonene som beholdes; tilstanden må stå som den er.
+    expect(await tomVisning(k.gren, 4)).toBeNull()
+    expect(await tomVisning(k.gren, 1)).toBeNull()
+    expect((await tomVisning(k.gren, 4, '', false))?.code).toBe('42501')
+    expect((await tomVisning(k.gren, 4, `, innhold = '{}'`))?.code).toBe('42501')
+    expect((await tomVisning(k.gren, 4, `, melding = 'x'`))?.code).toBe('42501')
+    // Ikke i en forkastet gren, der forhåndsvisningen er den eneste visningen som finnes.
+    expect((await tomVisning(forkastet.gren, 2))?.code).toBe('42501')
+    expect(await tomRevisjon(forkastet.gren, 1)).toBeNull()
+    // Ikke tilstanden i den siste revisjonen eller i en som er vurdert eller sendt til kontroll,
+    // ikke den siste dokumentversjonen, og ingenting i en åpen gren.
     expect((await tomRevisjon(k.gren, 4))?.code).toBe('42501')
+    expect((await tomRevisjon(k.gren, 1))?.code).toBe('42501')
+    expect((await tomVisning(apen.gren, 1))?.code).toBe('42501')
     expect((await tomtDokument(k.gren, 2))?.code).toBe('42501')
     expect((await tomRevisjon(apen.gren, 1))?.code).toBe('42501')
     expect((await tomtDokument(apen.gren, 1))?.code).toBe('42501')

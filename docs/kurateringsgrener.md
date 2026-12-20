@@ -587,25 +587,37 @@ slettes
 - tilstanden og forhåndsvisningen i revisjonene som verken er den siste (i en
   publisert gren: den publiserte), er vurdert eller er sendt til kontroll, og
 - innholdet i de eldre versjonene av arbeidsdokumentene. Den siste versjonen
-  av hvert dokument står.
+  av hvert dokument står, og
+- i en publisert gren også forhåndsvisningen i revisjonene som beholdes (Peder
+  20.12.2026: «Slett forhåndsvisningene også»). Forhåndsvisningen er en lagret
+  kopi av siden slik den ville blitt publisert; det som ble publisert, står
+  som sideversjonen (`publisert_versjon`). I en arkivert (forkastet) gren står
+  forhåndsvisningen i den siste og de vurderte revisjonene, for der er den den
+  eneste visningen som finnes.
 
 Radene står, med fingeravtrykket, meldingen, hvem og når, og resultatet av
-prøvepubliseringen. Den siste revisjonen og hver vurderte eller kontrollsendte
-revisjon står urørt, og det samme gjør vurderingene, hendelsene, kommentarene
-og alt i grener som ikke er avsluttet. Publisert faginnhold berøres ikke. De to
-døgnene er til feilsøking rett etter en publisering; ingenting leser
-mellomrevisjonene etter at grenen er avsluttet.
+prøvepubliseringen. Tilstanden i den siste revisjonen og i hver vurderte eller
+kontrollsendte revisjon står urørt (`kuratering.revisjon_beholdes`), og det
+samme gjør vurderingene med begrunnelsene, hendelsene, kommentarene og alt i
+grener som ikke er avsluttet. Publisert faginnhold berøres ikke. De to døgnene
+er til feilsøking rett etter en publisering; ingenting leser mellomrevisjonene
+etter at grenen er avsluttet. Den nøyaktige visningen kontrolløren så i en
+tidligere runde, lagres altså ikke etter publiseringen; tilstanden den ble
+bygget av, står.
 
 Den som leser en ryddet revisjon (`les` med `revisjon`), får den uten
-`tilstand` og `forhandsvisning`, og med datoen i `teknisk.tilstand_fjernet` og
-`teknisk.forhandsvisning_fjernet`. `les_dokument` gir en ryddet versjon med
-`innhold: null`, `innhold_fjernet` og grunnen.
+`forhandsvisning` (og en mellomrevisjon også uten `tilstand`), med datoen i
+`teknisk.forhandsvisning_fjernet` og `teknisk.tilstand_fjernet`.
+`les_dokument` gir en ryddet versjon med `innhold: null`, `innhold_fjernet` og
+grunnen. Kurateringssiden i appen viser en publisert kuratering som versjonen
+den ble publisert som (`publisertVisning` i `src/kuratering/modell.ts`), og
+sier ved en tidligere revisjon at forhåndsvisningen er slettet.
 
 Regelen står ett sted, i databasen: visningen
 `kuratering.arbeidshistorikk_venter` er grenene som skal ryddes, og
 `kuratering.rydd_arbeidshistorikk()` rydder noen av dem om gangen. Bare den
-funksjonen slipper gjennom vernet av historikken, og bare for å tømme nettopp
-dette innholdet. Den nattlige lagringstidsjobben
+funksjonen slipper gjennom vernet av historikken (`kuratering.avvis_endring`),
+og bare for å tømme nettopp dette innholdet. Den nattlige lagringstidsjobben
 (`.github/workflows/gruppechat-lagringstid.yml`,
 `src/drift/kurateringshistorikk.ts`) kaller den til ingen venter, kontrollerer
 skrivebeskyttet at ingenting står igjen, og blir rød ellers. Den samme jobben

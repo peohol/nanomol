@@ -2,7 +2,8 @@
  * Arbeidshistorikken i avsluttede kurateringer (Peder 20.12.2026, #1078,
  * docs/kurateringsgrener.md, «Historikken»): når en gren har vært avsluttet
  * lenger enn fristen, slettes tilstanden og forhåndsvisningen i
- * mellomrevisjonene og innholdet i de eldre dokumentversjonene. Regelen står i
+ * mellomrevisjonene, innholdet i de eldre dokumentversjonene og, i publiserte
+ * grener, forhåndsvisningene som er igjen. Regelen står i
  * databasen (`kuratering.arbeidshistorikk_venter`,
  * `kuratering.rydd_arbeidshistorikk()`); den nattlige lagringstidsjobben
  * (`scripts/gruppechat-lagringstid.ts`) kaller ryddingen, kontrollerer at

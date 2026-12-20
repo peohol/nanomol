@@ -425,6 +425,36 @@ describe('kurateringssiden', () => {
     await waitFor(() => expect(k.publiser).toHaveBeenCalledWith(GREN, 2))
     expect(await screen.findByText('Publisert som versjon 3 av fagsiden.')).toBeTruthy()
   })
+
+  describe('når forhåndsvisningen er slettet etter publiseringen', () => {
+    const slettet = { ok: true, rapport_ok: true, kontrollert_kl: '2026-10-01T12:00:00Z', forhandsvisning_fjernet: '2026-12-22' }
+    const publisert = (vist: number) =>
+      grendetaljer({
+        status: 'publisert',
+        publisert_kl: '2026-12-20T12:00:00Z',
+        publisert_versjon: 2,
+        hindringer: [],
+        grenrevisjon: { revisjon: vist, fingeravtrykk: 'a'.repeat(32), kl: '2026-10-01T12:00:00Z', teknisk: slettet },
+      })
+
+    it('vises den publiserte revisjonen som versjonen den ble publisert som, og kan sammenlignes med grunnlaget', async () => {
+      const k = klient(publisert(2))
+      vis(<Kurateringsside gren={GREN} onGaaTil={vi.fn()} {...felles} />, kilde(k))
+      expect(await screen.findByText('Forhåndsvisningen fra kurateringen er slettet for å spare plass. Siden vises slik den ble publisert, som versjon 2.')).toBeTruthy()
+      expect(k.versjon).toHaveBeenCalledWith(STOFF, 2)
+      expect(screen.getAllByRole('region', { name: 'Citalopram' }).length).toBeGreaterThan(0)
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Sammenlign med versjon 1' }).disabled).toBe(false)
+    })
+
+    it('sier en tidligere revisjon at forhåndsvisningen er slettet, uten å vise en annen side i stedet', async () => {
+      const k = klient(publisert(1))
+      vis(<Kurateringsside gren={GREN} onGaaTil={vi.fn()} {...felles} />, kilde(k))
+      expect(await screen.findByText('Forhåndsvisningen av denne revisjonen er slettet for å spare plass. Tilstanden, vurderingene og hendelsene står.')).toBeTruthy()
+      expect(k.versjon).not.toHaveBeenCalledWith(STOFF, 2)
+      expect(screen.queryAllByRole('region', { name: 'Citalopram' })).toEqual([])
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Sammenlign med versjon 1' }).disabled).toBe(true)
+    })
+  })
 })
 
 describe('kommentartrådene', () => {
