@@ -578,7 +578,10 @@ fritaksrevisjonen (ellers `42501`); for en ny registrering er den feil form
 `public.personal_sett_fritak(...)` krever `manageExemption` (lokal
 administrator), revisjonen og fritaksrevisjonen klienten så, og en status som
 kan ha administrativt fritak. Vaktplanansvarlige kan ikke gi fritak, heller
-ikke på egne registreringer.
+ikke på egne registreringer. Den siste parameteren, `status`, velger
+registreringen når dagen har flere (#1114); uten den gjelder fritaket den
+eneste registreringen dagen som kan ha fritak, og har flere det, er svaret
+`22023` («Velg statusen»).
 
 ### Kollegaens egne statuser (P3: K-TIL-6, B6, B15, B15b, B16)
 
@@ -653,7 +656,9 @@ automatiske forslaget), `aktivitet` (en status fra en aktivitet),
 `gjentakelse` (en forekomst skrevet uten innlogget bruker, eller av
 utvidelsen `personal.utvid_fagmiljoets_serier`, som setter `personal.opphav`
 også når `personal_seriedekning` kjører den i en planleggers økt; den føres
-som den som la inn den gjentakende statusen) eller `system`
+som den som la inn den gjentakende statusen), `medlemskap` (en registrering
+etter i dag som fjernes fordi medlemskapet avsluttes, `personal.avslutt_medarbeider`
+setter `personal.opphav`; aktøren er den som avsluttet, #1114) eller `system`
 (ellers uten innlogget bruker), tom når en person gjorde endringen selv.
 Hvilke kladdceller som er forslagets, står i `kladdceller.fra_forslag`:
 `personal_lagre_forslag` setter `personal.opphav` mens forslaget legges i
@@ -730,7 +735,12 @@ periodeendring.
   tidspunkt i endringsloggen slik rollen ser den (gjennom
   `personal.synlige_endringer`, så en endring av bare fritaket ikke kan
   brukes av den som ikke kan gi fritak) eller i revisjonene av
-  medarbeiderens serier (ellers `22023`). En endring kan ha `tomme`: datoene i en periode som skal
+  medarbeiderens serier (ellers `22023`). Registreringene endringen rører
+  (cellene og `tomme`), ligger i `fra`–`til`, eller er fridager rundt
+  tidsrommet, som følger perioden (#1109); ellers `22023` (#1114). Det samme
+  kallet med bare nye serier (ingen revisjon som stopper et nytt forsøk) og
+  det samme merket, uten noen endring av medarbeiderens kalender siden, gir
+  `PT409` (#1114). En endring kan ha `tomme`: datoene i en periode som skal
   stå uten registrering (et unntak perioden hadde, eller en nyere sletting
   som beholdes). En ny serie fyller de ledige dagene, så forekomstene på de
   datoene fjernes igjen som vanlige endringer av kalenderen og blir unntak i
@@ -1289,9 +1299,12 @@ ingenting (`PT409`). Feilene har de samme meldingene som `reminderErrors`
   tidssone (`at time zone`), så det følger sommertiden (K-VAR-1). Et
   klokkeslett som ikke finnes natten klokka stilles frem, blir det samme
   klokkeslettet etter overgangen.
-- **Nøklene** er `p:<fagmiljø>:<bruker>:<dato>:<dager>:<ttmm>`, så én dag og
-  alt for én mottaker kan erstattes med prefikset (`intern.erstatt_enhetsvarsler`):
-  det som ikke gjelder lenger, avlyses, og det som er uendret, røres ikke.
+- **Nøklene** er `p:<fagmiljø>:<bruker>:<dato>:<dager>:<ttmm>:<status>`, så én
+  dag og alt for én mottaker kan erstattes med prefikset
+  (`intern.erstatt_enhetsvarsler`): det som ikke gjelder lenger, avlyses, og
+  det som er uendret, røres ikke. Statusen står sist fordi en medarbeider kan
+  ha to oppgaver samme dag (flere statuser per dag), med påminnelse på samme
+  tidspunkt; uten den ville den ene overskrive den andre (#1114, A1-08).
 - **Når det planlegges.** Utløserne på `personal.oppforinger` legger hver
   celle der statusen eller tiden er endret, i en kø for transaksjonen
   (`personal.varselko`). Ved slutten av transaksjonen
@@ -1523,6 +1536,13 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
 - **Medlemskapet og oppbevaringen.** `personal.avslutt_medarbeider` avslutter
   seriene samme dag (`personal.avslutt_statusserier`: delene etter fjernes,
   `siste` settes, ny revisjon), og en ny innmelding gjenopptar dem ikke.
+  En gjentakende felles aktivitet for utvalgte der ingen av dem er med i
+  kalenderen etter dagen, slutter samme dag (`personal.avslutt_aktivitetsserie`,
+  den samme som «Slett denne og fremtidige», med en føring `slettet` i
+  aktivitetsloggen, #1114). Ryddingen gjelder hele serien uansett hvem som
+  avslutter: `personal.aktivitetsopprydding` gir `personal.aktivitetsmyndighet`
+  myndighet bare mens den kjører. En aktivitet den som sluttet, eier, står
+  videre og kan endres eller overføres av den lokale administratoren.
   `personal.rydd_statusserier(grense, logg_grense)` låser seriene etter id,
   fjerner deler og unntak som sluttet før grensen (også i bildene som står
   igjen) og revisjonssporet før logggrensen (uten den: grensen), teller de ryddede revisjonene i `ryddet` så revisjonen
@@ -1715,6 +1735,9 @@ A-PER-06).
   status; en serie hos en annen medarbeider avvises (`42501`). Med
   `endring.angre` kan andres celler bare settes tilbake, aldri fjernes uten
   bekreftet overtakelse, og status- og valgkontrollene gjelder ikke.
+  Med flere statuser samme dag leses periodens egen status (`b_status`) først
+  når cellene før og etter perioden sammenlignes, så en annen status samme dag
+  ikke blir tatt for perioden (#1114, A5-10).
 - **Låsene** tas først i den felles rekkefølgen («Låserekkefølgen»):
   oppsettet, seriene (`for no key update`, etter ID), alle datoene sortert
   (cellene, kladden og seriene fra i dag til horisonten), kladden. En

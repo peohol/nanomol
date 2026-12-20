@@ -310,6 +310,12 @@ declare
 begin
   administrere := false;
   overfore := false;
+  -- Ryddingen når et medlemskap avsluttes (`personal.avslutt_medarbeider`, #1114) gjelder hele serien, uansett hvem
+  -- som avslutter; innstillingen settes bare der, for resten av transaksjonen og tilbake etterpå.
+  if aktivitetsmyndighet.omfang_type = 'fagmiljo' and current_setting('personal.aktivitetsopprydding', true) = 'ja' then
+    administrere := true;
+    return;
+  end if;
   if aktivitetsmyndighet.omfang_type <> 'fagmiljo' or aktivitetsmyndighet.bruker is null then
     return;
   end if;
@@ -666,6 +672,49 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.avslutt_aktivitetsserie(s personal.aktivitetsserier, fra date)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+-- Serien slutter før `fra`: forekomstene fra datoen fjernes, de flyttede etter den faktiske datoen (felles for
+-- «Slett denne og fremtidige» og et avsluttet medlemskap, #1114). Sant når noe ble fjernet.
+declare
+  m personal.aktivitetsserier;
+  f record;
+  noe boolean := false;
+begin
+  m := personal.segment_fra(s, avslutt_aktivitetsserie.fra);
+  -- De flyttede forekomstene følger den faktiske datoen.
+  for f in select * from personal.flyttet_over(s, avslutt_aktivitetsserie.fra) loop
+    noe := noe or f.etter;
+    if f.etter then
+      update personal.aktivitetsunntak x
+      set art = 'slettet', ny_dato = null, dager = null, fra_min = null, til_min = null, kategori_id = null, tittel = null, beskrivelse = null, malgruppe = null
+      where x.serie_id = (f.serie).id and x.dato = f.dato;
+    else
+      perform personal.los_forekomst(f.serie, f.dato, (f.serie).eier);
+    end if;
+  end loop;
+  delete from personal.aktivitetsserier x where x.id in (select y.id from personal.utloste_fra(s, avslutt_aktivitetsserie.fra) y);
+  noe := noe or found;
+  if m.id is not null then
+    noe := true;
+    delete from personal.aktivitetsserier x where x.id = any (array(select y.id from personal.senere_segmenter(m) y));
+    delete from personal.aktivitetsunntak u where u.serie_id = m.id and u.dato >= avslutt_aktivitetsserie.fra;
+    if personal.forste_aktivitetsdato(m, personal.aktivitetens_fra(m)) >= avslutt_aktivitetsserie.fra then
+      delete from personal.aktivitetsserier x where x.id = m.id;
+    else
+      update personal.aktivitetsserier x
+      set slutt = avslutt_aktivitetsserie.fra - 1, endret_av = (select auth.uid()), endret_kl = now()
+      where x.id = m.id;
+    end if;
+  end if;
+  return noe;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.avslutt_ferieansvar()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -695,6 +744,8 @@ declare
   m personal.medarbeidere;
   dag date;
   siste personal.medarbeiderperioder;
+  s personal.aktivitetsserier;
+  foer jsonb;
 begin
   select * into m from personal.medarbeidere x where x.id = avslutt_medarbeider.medarbeider for update;
   if not found then
@@ -707,14 +758,39 @@ begin
   end if;
   update personal.medarbeiderperioder p set til = dag where p.id = siste.id;
   update personal.medarbeidere x set aktiv_til = dag where x.id = m.id;
+  -- Det som fjernes, føres med opphavet «medlemskap» (#1114).
+  perform set_config('personal.opphav', 'medlemskap', true);
   perform personal.avslutt_statusserier(m.id, dag);
   perform set_config('personal.serieoperasjon', 'ja', true);
   delete from personal.oppforinger o where o.medarbeider_id = m.id and o.dato > dag;
   perform set_config('personal.serieoperasjon', '', true);
+  perform set_config('personal.opphav', '', true);
   delete from personal.kvalifikasjoner k where k.medarbeider_id = m.id and k.fra > dag;
   update personal.kvalifikasjoner k set til = dag where k.medarbeider_id = m.id and (k.til is null or k.til > dag);
   update personal.medarbeidere x set revisjon = x.revisjon + 1 where x.id = m.id;
   perform personal.logg_innstilling(m, 'medlemskap', jsonb_build_object('aktiv', true), jsonb_build_object('aktiv', false, 'til', dag));
+  -- En gjentakende aktivitet for utvalgte der ingen er med fremover, slutter i dag (#1114, A2V-04): den siste delen
+  -- av serien avgjør. Ryddingen er systemets, ikke den som avslutter: den gjelder hele serien
+  -- (`personal.aktivitetsopprydding`, `personal.aktivitetsmyndighet`).
+  perform set_config('personal.aktivitetsopprydding', 'ja', true);
+  for s in
+    select distinct on (x.rot) x.* from personal.aktivitetsserier x
+    where x.fagmiljo_id = m.fagmiljo_id and x.omfang_type = 'fagmiljo' and x.regel is not null and x.opprinnelig is null
+      and x.malgruppe ->> 'type' = 'personer' and coalesce(x.malgruppe -> 'personer', '[]'::jsonb) ? m.id::text
+    order by x.rot, coalesce(x.gyldig_fra, x.start) desc
+  loop
+    continue when (s.slutt is not null and s.slutt <= dag) or exists (
+      select 1 from jsonb_array_elements_text(s.malgruppe -> 'personer') p (id)
+      join personal.medarbeidere y on y.id::text = p.id
+      where personal.aktiv_fremover(y, dag)
+    );
+    perform personal.las_rot(s.rot);
+    foer := personal.rot_json(s.rot, false);
+    if personal.avslutt_aktivitetsserie(s, dag + 1) then
+      perform personal.logg_aktivitet(m.fagmiljo_id, s.rot, 'slettet', 'fremtidige', dag + 1, foer);
+    end if;
+  end loop;
+  perform set_config('personal.aktivitetsopprydding', '', true);
 end;
 $function$;
 
@@ -5522,6 +5598,8 @@ declare
 begin
   if foer is distinct from etter then
     opphav := case
+      -- En registrering som fjernes fordi medlemskapet avsluttes (`personal.avslutt_medarbeider`, #1114).
+      when tg_op = 'DELETE' and current_setting('personal.opphav', true) = 'medlemskap' then 'medlemskap'
       -- Et ferieønske (eller egenregistrert ferie) som fjernes fordi det er avvist (`personal_bekreft_ferie`).
       when tg_op = 'DELETE' and current_setting('personal.opphav', true) = 'ferieavslag'
         and old.status_id in (
@@ -7240,7 +7318,8 @@ AS $function$
   select coalesce(jsonb_agg(jsonb_build_object(
     'bruker', paaminnelsesvarsler.bruker,
     'fagmiljo', paaminnelsesvarsler.fagmiljo,
-    'nokkel', personal.paaminnelsesprefiks(paaminnelsesvarsler.fagmiljo, paaminnelsesvarsler.bruker, o.dato) || p.dager_foer || ':' || to_char(p.kl, 'HH24MI'),
+    -- Med statusen: to uthevede statuser samme dag gir hver sin påminnelse (#1114, A1-08).
+    'nokkel', personal.paaminnelsesprefiks(paaminnelsesvarsler.fagmiljo, paaminnelsesvarsler.bruker, o.dato) || p.dager_foer || ':' || to_char(p.kl, 'HH24MI') || ':' || o.status_id,
     'tittel', case when vis.oppgave
       then (personal.statusdef(r.regler, o.status_id) ->> 'name') || ' ' || personal.dagfrase(o.dato, p.dager_foer)
       else 'Påminnelse fra kalenderen' end,

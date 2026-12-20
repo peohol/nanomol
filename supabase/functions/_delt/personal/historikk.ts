@@ -41,7 +41,7 @@ import type { IsoDate, TimeRange } from './types.ts';
 // --- Det databasen gir --------------------------------------------------------------------------
 
 /** Hvor en endring kom fra når ingen person gjorde den selv (`personal.endringer.opphav`, #955). */
-export type Opphav = 'fordeling' | 'aktivitet' | 'gjentakelse' | 'system';
+export type Opphav = 'fordeling' | 'aktivitet' | 'gjentakelse' | 'system' | 'medlemskap';
 
 /** En celle slik endringsloggen fører den (`personal.loggrad`). */
 export interface Celletilstand {

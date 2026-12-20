@@ -688,6 +688,33 @@ describe('vakter og sikker gjenoppretting (#957 §10)', () => {
     expect(await antallGjenopprettinger()).toBe(antall)
   })
 
+  it('avviser det samme kallet to ganger uten endringer imellom, og en endring av en arbeidsdag utenfor tidsrommet (A2H-06, #1114)', async () => {
+    const [man, tir] = uke(mandag(G()))
+    await sett(G(), man, S_ID.homeOffice)
+    await sett(G(), man, S_ID.research)
+    const { f, kall } = await forslag(G(), man, 1, 'dag')
+    const prov = (endringer: unknown, merke: unknown) => p.feilkode('adminB', 'select public.personal_gjenopprett($1, $2, $3)', [p.S, JSON.stringify(endringer), JSON.stringify(merke)])
+    // Merket sier mandag, endringen gjelder tirsdag.
+    const tirsdag = kall.map((k) => ({ ...k, endring: { ...k.endring, celler: k.endring.celler.map((c) => ({ ...c, dato: tir })) } }))
+    expect(await prov(tirsdag, f.merke)).toBe('22023')
+    const antall = await antallGjenopprettinger()
+    expect(await prov(kall, f.merke)).toBeNull()
+    expect(await antallGjenopprettinger()).toBe(antall + 1)
+    expect(await prov(kall, f.merke)).toBe('PT409')
+    expect(await antallGjenopprettinger()).toBe(antall + 1)
+
+    // En periode som er fjernet, kommer tilbake som en ny serie: kallet har ingen revisjon som stopper det andre gang.
+    const [, , , , fre] = uke(mandag(G()))
+    await endre({ art: 'sett', medarbeider: G(), status: S_ID.vacation, fra: tir, til: fre })
+    await endre({ art: 'fjern', periode: { medarbeider: G(), status: S_ID.vacation, fra: tir, til: fre, serie: (await serieFra(G(), tir))!.id } })
+    const ny = await forslag(G(), tir, 1, 'periode')
+    expect(ny.kall.flatMap((k) => [...k.endring.celler, ...k.endring.serier.map((x) => x.art)])).toEqual(['ny'])
+    expect(await prov(ny.kall, ny.f.merke)).toBeNull()
+    expect(await prov(ny.kall, ny.f.merke)).toBe('PT409')
+    expect(await antallGjenopprettinger()).toBe(antall + 2)
+    expect((await serierI(G(), tir, fre)).length).toBe(1)
+  })
+
   it('angres og gjøres om som ett steg, og gjør om fører gjenopprettingen igjen', async () => {
     const [man, tir, ons, tor, fre] = uke(mandag(G()))
     await endre({ art: 'sett', medarbeider: G(), status: S_ID.vacation, fra: man, til: fre })

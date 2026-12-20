@@ -8695,7 +8695,7 @@ begin
         select o.status_id into gammel from personal.oppforinger o
         where o.fagmiljo_id = f and o.medarbeider_id = m and o.dato = (x ->> 'dato')::date and o.status_id <> status
           and o.id in (select (e ->> 'oppforing')::uuid from jsonb_array_elements(x -> 'erstatter') e where e ->> 'oppforing' ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
-        order by o.status_id
+        order by o.status_id is not distinct from b_status, o.status_id
         limit 1;
       else
         select coalesce(
@@ -8703,7 +8703,8 @@ begin
            where c.fagmiljo_id = f and c.medarbeider_id = m and c.dato = (x ->> 'dato')::date and c.dato >= personal.i_dag(f)),
           (select o.status_id from personal.oppforinger o
            where o.fagmiljo_id = f and o.medarbeider_id = m and o.dato = (x ->> 'dato')::date and o.status_id <> status
-           order by o.status_id limit 1),
+           -- Med flere statuser samme dag: en annen enn den som byttes (#900), så vernet ikke hoppes over (#1114, A5-10).
+           order by o.status_id is not distinct from b_status, o.status_id limit 1),
           (select o.status_id from personal.oppforinger o where o.fagmiljo_id = f and o.medarbeider_id = m and o.dato = (x ->> 'dato')::date limit 1))
         into gammel;
       end if;
@@ -9378,6 +9379,40 @@ begin
     )
   ) then
     raise exception 'Tilstanden som skal gjenopprettes, finnes ikke i historikken.' using errcode = '22023';
+  end if;
+
+  -- Det samme kallet to ganger uten noen endring imellom (#1114, A2H-06): et kall med bare nye serier har ingen
+  -- revisjon som stopper det, så en ny serie ville ellers tatt over forekomstene og gitt to merker.
+  if not exists (
+    select 1 from jsonb_array_elements(endringer) x
+    where jsonb_array_length(coalesce(x -> 'endring' -> 'celler', '[]'::jsonb)) > 0
+      or jsonb_array_length(coalesce(x -> 'endring' -> 'kladd', '[]'::jsonb)) > 0
+      or exists (select 1 from jsonb_array_elements(coalesce(x -> 'endring' -> 'serier', '[]'::jsonb)) s where s ->> 'art' is distinct from 'ny')
+  ) and exists (
+    select 1 from personal.gjenopprettinger x
+    where x.fagmiljo_id = f and x.medarbeider_id = m and x.omfang = g_omfang and x.fra = g_fra
+      and x.til is not distinct from g_til and x.tilstand_kl = g_tilstand and x.tilstand_foer = g_foer
+      and not exists (select 1 from personal.endringer e where e.fagmiljo_id = f and e.medarbeider_id = m and e.kl > x.kl)
+      and not exists (
+        select 1 from personal.statusserier s join personal.statusseriehistorikk h on h.serie_id = s.id
+        where s.fagmiljo_id = f and s.medarbeider_id = m and h.kl > x.kl
+      )
+  ) then
+    raise exception 'Dette er alt gjenopprettet. Hent kalenderen på nytt.' using errcode = 'PT409';
+  end if;
+  -- Registreringene endringen rører, ligger i tidsrommet; fridagene rundt følger perioden (#1109).
+  if exists (
+    select 1 from jsonb_array_elements(endringer) x
+    cross join lateral (
+      select (c ->> 'dato')::date as dato from jsonb_array_elements(coalesce(x -> 'endring' -> 'celler', '[]'::jsonb)) c
+      where (c ->> 'medarbeider')::uuid = m
+      union all
+      select personal.som_dato(d #>> '{}') from jsonb_array_elements(coalesce(x -> 'tomme', '[]'::jsonb)) d
+    ) c
+    where c.dato is not null and (c.dato < g_fra or c.dato > coalesce(g_til, 'infinity'::date))
+      and personal.dagtype(personal.regler_for(f, c.dato), c.dato) = 'work'
+  ) then
+    raise exception 'Gjenopprettingen endrer dager utenfor tidsrommet.' using errcode = '22023';
   end if;
 
   -- Statusene medarbeideren har fra felles aktiviteter: en gjenoppretting fjerner eller erstatter dem aldri
@@ -11048,7 +11083,7 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint)
+CREATE OR REPLACE FUNCTION public.personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint, status text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -11057,6 +11092,7 @@ AS $function$
 declare
   r constant text := personal.krev_skrivetilgang(personal_sett_fritak.fagmiljo, 'manageExemption');
   o personal.oppforinger;
+  kandidater integer;
 begin
   if personal_sett_fritak.fritak is null then
     raise exception 'Fritaket må være ja eller nei.' using errcode = '22023';
@@ -11067,9 +11103,22 @@ begin
   -- Låsene i samme rekkefølge som endringene: oppsettet, datoen, så raden.
   perform personal.las_oppsett(personal_sett_fritak.fagmiljo);
   perform personal.las_dag(personal_sett_fritak.fagmiljo, personal_sett_fritak.dato);
+  -- Registreringen med statusen; uten status den eneste den dagen som kan ha administrativt vaktfritak (#1114, A1-04).
+  select count(*) into kandidater from personal.oppforinger x
+  where x.fagmiljo_id = personal_sett_fritak.fagmiljo and x.medarbeider_id = personal_sett_fritak.medarbeider
+    and x.dato = personal_sett_fritak.dato
+    and (personal_sett_fritak.status is null or x.status_id = personal_sett_fritak.status)
+    and (personal_sett_fritak.status is not null
+      or (personal.statusdef(personal.regler_for(x.fagmiljo_id, x.dato), x.status_id) ->> 'dutyExemption') = 'administrative');
+  if kandidater > 1 then
+    raise exception 'Dagen har flere statuser som kan ha vaktfritak. Velg statusen.' using errcode = '22023';
+  end if;
   select * into o from personal.oppforinger x
   where x.fagmiljo_id = personal_sett_fritak.fagmiljo and x.medarbeider_id = personal_sett_fritak.medarbeider
     and x.dato = personal_sett_fritak.dato
+    and (personal_sett_fritak.status is null or x.status_id = personal_sett_fritak.status)
+  order by (personal.statusdef(personal.regler_for(x.fagmiljo_id, x.dato), x.status_id) ->> 'dutyExemption') is distinct from 'administrative', x.id
+  limit 1
   for update;
   if not found then
     raise exception 'Fant ikke registreringen.' using errcode = '22023';
@@ -11297,9 +11346,7 @@ AS $function$
 declare
   i_dag date;
   s personal.aktivitetsserier;
-  m personal.aktivitetsserier;
   vist personal.aktivitetsserier;
-  f record;
   foer jsonb;
   d date;
   fra date;
@@ -11334,32 +11381,7 @@ begin
       fra := i_dag;
     end if;
     d := fra;
-    m := personal.segment_fra(s, fra);
-    -- De flyttede forekomstene følger den faktiske datoen.
-    for f in select * from personal.flyttet_over(s, fra) loop
-      noe := noe or f.etter;
-      if f.etter then
-        update personal.aktivitetsunntak x
-        set art = 'slettet', ny_dato = null, dager = null, fra_min = null, til_min = null, kategori_id = null, tittel = null, beskrivelse = null, malgruppe = null
-        where x.serie_id = (f.serie).id and x.dato = f.dato;
-      else
-        perform personal.los_forekomst(f.serie, f.dato, (f.serie).eier);
-      end if;
-    end loop;
-    delete from personal.aktivitetsserier x where x.id in (select y.id from personal.utloste_fra(s, fra) y);
-    noe := noe or found;
-    if m.id is not null then
-      noe := true;
-      delete from personal.aktivitetsserier x where x.id = any (array(select y.id from personal.senere_segmenter(m) y));
-      delete from personal.aktivitetsunntak u where u.serie_id = m.id and u.dato >= fra;
-      if personal.forste_aktivitetsdato(m, personal.aktivitetens_fra(m)) >= fra then
-        delete from personal.aktivitetsserier x where x.id = m.id;
-      else
-        update personal.aktivitetsserier x
-        set slutt = fra - 1, endret_av = (select auth.uid()), endret_kl = now()
-        where x.id = m.id;
-      end if;
-    end if;
+    noe := personal.avslutt_aktivitetsserie(s, fra);
     if not noe then
       raise exception 'Serien har ingen forekomster fra datoen.' using errcode = '22023';
     end if;

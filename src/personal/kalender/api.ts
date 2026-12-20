@@ -105,8 +105,8 @@ export const endreKalender = (fagmiljo: string, endringer: readonly Endring[]): 
   kall('personal_endre_kalender', { fagmiljo, endringer }, lesEndredeCeller)
 
 /** Hva slags opphav en endring av en status har (`personal.opphavsrad`, #955). */
-export type Opphavsslag = 'egen' | 'planlegger' | 'fordeling' | 'aktivitet' | 'gjentakelse' | 'system' | 'ukjent'
-const OPPHAVSSLAG: readonly Opphavsslag[] = ['egen', 'planlegger', 'fordeling', 'aktivitet', 'gjentakelse', 'system', 'ukjent']
+export type Opphavsslag = 'egen' | 'planlegger' | 'fordeling' | 'aktivitet' | 'gjentakelse' | 'system' | 'medlemskap' | 'ukjent'
+const OPPHAVSSLAG: readonly Opphavsslag[] = ['egen', 'planlegger', 'fordeling', 'aktivitet', 'gjentakelse', 'system', 'medlemskap', 'ukjent']
 
 /** Én endring i opphavet: når, hva slags, og hvem (medarbeideren, navnet og rollen i kalenderen da, når de er kjent). */
 export interface Opphavsrad {

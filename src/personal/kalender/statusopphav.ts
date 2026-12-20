@@ -33,6 +33,8 @@ export function opphavstekst(rad: Opphavsrad, { meg, navnFor }: Opphavsvalg): st
       return `Automatisk fra en gjentakende status${navn ? ` som ${navn} la inn` : ''}`
     case 'system':
       return 'Automatisk av systemet'
+    case 'medlemskap':
+      return `Automatisk da medlemskapet ble avsluttet${navn ? ` av ${navn}${rolle}` : ''}`
     case 'ukjent':
       return 'Ukjent hvem'
   }

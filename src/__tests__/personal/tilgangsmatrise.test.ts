@@ -225,7 +225,7 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, JSON.stringify([{ endring: { medarbeider: k.annen, status: S_ID.homeOffice, celler: [ny(k, k.annen, S_ID.homeOffice)] }, valg: null }])],
     endrer: ['oppforinger', 'endringer'],
   },
-  'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint)': {
+  'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint, status text)': {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo, k.borte.medarbeider, k.borte.dato, true, k.borte.revisjon, k.borte.fritak_revisjon],
     endrer: ['oppforinger', 'fritaksringer'],

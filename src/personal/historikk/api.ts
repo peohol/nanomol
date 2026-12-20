@@ -28,7 +28,7 @@ import { kall as les } from '../kalender/api'
 import { liste, objekt, tall, tekst } from '../kalender/data'
 import { lesDel } from '../gjentakelse/statusserieapi'
 
-const OPPHAV = new Set<string>(['fordeling', 'aktivitet', 'gjentakelse', 'system'])
+const OPPHAV = new Set<string>(['fordeling', 'aktivitet', 'gjentakelse', 'system', 'medlemskap'])
 const HENDELSER = new Set<string>(['endring', 'unntak', 'gjenopprettet', 'utvidelse', 'avsluttet'])
 const OMFANG = new Set<string>(['dag', 'periode', 'forekomst', 'fremtidige', 'gjentakelse'])
 const UNNTAK = new Set<string>(['utelatt', 'slettet', 'endret', 'hoppet_over'])
