@@ -17,8 +17,9 @@ on:
       - src/grenrydding/**
       - src/github/rest.ts
       - src/github/gitslett.ts
+  # Én gang i døgnet (natt til norsk tid). Takten står bare her.
   schedule:
-    - cron: '11 * * * *'
+    - cron: '11 3 * * *'
   workflow_dispatch:
     inputs:
       kun_vis:

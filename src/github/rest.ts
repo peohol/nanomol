@@ -1,7 +1,8 @@
 /**
  * GitHubs REST-API med arbeidsflytens nøkkel, for oppryddingene av grener
- * (`src/kuratorjobb/ryddekjoring.ts`, `src/grenrydding/kjoring.ts`). Her står
- * bare det de deler: kallet og grenene. Slettingen går gjennom git, så den
+ * (`src/kuratorjobb/ryddekjoring.ts`, `src/grenrydding/kjoring.ts`) og lista
+ * over ustabile tester (`scripts/ustabile-tester.ts`). Her står bare det de
+ * deler: kallet, jobbloggene og grenene. Slettingen går gjennom git, så den
  * krever at grenen står uendret (`./gitslett`).
  */
 
@@ -21,6 +22,19 @@ export function githubRest(repo: string, token: string, hent: typeof fetch = fet
     if (svar.status === 404) return null
     if (!svar.ok) throw new Error(`GitHub svarte ${svar.status} på ${metode} ${sti.split('?')[0]}.`)
     return svar.status === 204 ? null : svar.json()
+  }
+}
+
+/** Loggen fra én jobb i Actions som tekst; `null` når den er borte (utløpt eller slettet). */
+export function githubJobblogg(repo: string, token: string, hent: typeof fetch = fetch): (jobb: number) => Promise<string | null> {
+  return async (jobb) => {
+    // Svaret er en videresending til loggfila; nøkkelen følger ikke med dit.
+    const svar = await hent(`https://api.github.com/repos/${repo}/actions/jobs/${jobb}/logs`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    })
+    if (svar.status === 404 || svar.status === 410) return null
+    if (!svar.ok) throw new Error(`GitHub svarte ${svar.status} på loggen til jobb ${jobb}.`)
+    return svar.text()
   }
 }
 

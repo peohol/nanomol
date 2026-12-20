@@ -7,10 +7,11 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { lesRettigheter } from '../auth/rettigheter'
 import { IKONER } from '../components/ikon/register'
 import { feilFra, grunnlagsdatabase, kjorMigrasjoner, migrasjonsfiler, nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 
 const FIL = '20261118073100_sandkasse.sql'
 const migrasjonen = readFileSync(resolve(__dirname, '../../supabase/migrations', FIL), 'utf8')
@@ -19,6 +20,8 @@ type Konto = 'peohol' | 'maxhag' | 'vanlig'
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let id: Record<Konto, string>
 
 beforeAll(async () => {
@@ -29,15 +32,12 @@ beforeAll(async () => {
 }, 120_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
-})
-
-afterEach(async () => {
-  await db.close()
+  db = await kopier.neste()
 })
 
 interface Tilstand {

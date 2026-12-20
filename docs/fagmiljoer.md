@@ -390,8 +390,9 @@ fagmiljø, og varslene om dem går bare til dem. De planlagte oppgavene, og det
 å arkivere, overføre, gjenopprette og rydde idéer, er forbeholdt
 systemarkitektene (`intern.krev_idevalg_admin()`, radsikkerheten på
 `oppgaver`, og slettingen av idéer og kommentarer). Den gamle adminrollen gir
-ingenting her; appen spør databasen (`er_systemarkitekt()`) og viser
-Planlagte oppgaver og handlingene bare for systemarkitektene.
+ingenting her; appen leser `systemarkitekt` i rettighetene databasen gir
+(`mine_rettigheter()`) og viser Planlagte oppgaver og handlingene bare for
+systemarkitektene.
 
 **Tilbakeføring.** Radsikkerheten `rekkevidde` kan tas bort og funksjonene
 settes tilbake til forrige versjon i en ny migrasjon; kolonnene kan stå.
@@ -1302,7 +1303,7 @@ er flyttet.
 | `intern.kan_lese_objekt(objekt, bruker)` | Rekkevidden kan leses (`intern.kan_lese_omfang`). Nei uten rekkevidde |
 | `intern.kan_endre_objekt(objekt, bruker)` | Lokalt: `intern.er_lokal_admin_i` i fagmiljøet. Felles (og grupper): systemarkitekt. Og et redaktøransvar som dekker objektet (`intern.redaktoransvar_dekker`, P5) |
 | `public.leser_alt_lokale_innhold()` | Om den innloggede kan lese hvert fagmiljø som har lokalt innhold (`intern.er_medlem_i`). Snarvei for radsikkerhetsreglene; svarer bare om den innloggede |
-| `public.kan_endre_lokalt_innhold()` | Om den innloggede har endringsrett til noe av det lokale innholdet, i fagmiljøet det hører til (`intern.kan_endre_omfang`, ett oppslag per rekkevidde). Appen viser redigeringen av fortolkningen etter den; svarer bare om den innloggede |
+| `public.kan_endre_lokalt_innhold()` | Om den innloggede har endringsrett til noe av det lokale innholdet, i fagmiljøet det hører til (`intern.kan_endre_omfang`, ett oppslag per rekkevidde). Appen viser redigeringen av fortolkningen etter den; svarer bare om den innloggede. Det samme svaret står i feltet `lokal_endringsrett` i `public.mine_rettigheter()` |
 | `intern.krev_endringsrett(objekt, ny)` | Stopper en innlogget uten endringsrett: PT404 «Fant ikke objektet.» når objektet ikke kan leses (samme svar som for et objekt som ikke finnes), ellers 42501. Serverprosessene uten innlogget bruker (migrasjonene, kurateringsagentene, jobbene) berøres ikke |
 
 **Skriveveien.** Porten er `intern.krev_redaktor()` i stedet for

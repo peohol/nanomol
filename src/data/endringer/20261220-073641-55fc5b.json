@@ -1,0 +1,15 @@
+{
+  "id": "20261220-073641-55fc5b",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:36:41Z",
+  "sammendrag": "Kortere ventetid på den automatiske kontrollen av kodeendringer",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Testene som kjøres før en endring slås sammen, fordeles nå på seks maskiner i stedet for fire, og etter hvor lang tid de tar. Den tregeste maskinen avgjør ventetiden, og den blir omtrent to minutter kortere.",
+    "Testene for chat, grupper og varsler lager ikke lenger en ny kopi av testdatabasen når forrige test ikke endret noe i den. De samme testene kjøres som før."
+  ],
+  "utenVarsel": true
+}

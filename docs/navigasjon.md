@@ -288,8 +288,10 @@ Formen skiller dem, ikke fargen alene, og begge kan stå samtidig.
   navnet. Valg uten noe som venter, ser ut som før.
 - **Når menyen åpnes på et undernivå**, viser «Tilbake» det som venter
   andre steder i menyen, så brukeren kan følge markørene dit.
-- **Oppdatering:** statusen sjekkes når appen og fanen åpnes, jevnlig og
-  når et vindu fra menyen lukkes (`useJevnligSjekk`). Å se en idé sjekker
+- **Oppdatering:** statusen sjekkes når appen åpnes, jevnlig, når fanen får
+  fokus (høyst én gang i minuttet) og når et vindu fra menyen lukkes
+  (`useStatussjekk`; tilsynet i administrasjonen hver halvtime,
+  `useSjeldenSjekk`). Å se en idé sjekker
   idéene på nytt med en gang (`meldIdeSett`), og å svare på en invitasjon
   henter gruppene på nytt. Å åpne en meny eller undermeny merker ingenting
   som sett.

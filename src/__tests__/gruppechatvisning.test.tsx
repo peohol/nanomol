@@ -105,11 +105,20 @@ beforeEach(() => {
     removeEventListener: () => undefined,
   })) as unknown as typeof window.matchMedia
   window.scrollTo = () => undefined
+  // jsdom tegner ingenting: meldingslista har en høyde fra starten, som i en nettleser.
+  // En liste uten høyde er skjult for rullingen (`useMeldingslogg`).
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.getAttribute('role') === 'log' ? 400 : 0
+    },
+  })
 })
 
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight')
 })
 
 describe('det rene', () => {

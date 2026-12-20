@@ -1,0 +1,17 @@
+{
+  "id": "20261220-083413-a734f7",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:34:13Z",
+  "sammendrag": "Søket blir raskere klart etter at appen er åpnet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "sok"
+  ],
+  "punkter": [
+    "Søkeregisteret bygges ikke lenger på nytt for hver kilde når kildene kommer tett etter hverandre, så søket er ferdig lastet tidligere og appen arbeider mindre mens det lastes.",
+    "Tekstene gjøres klare for søk mer enn dobbelt så raskt som før. Søket finner det samme."
+  ]
+}

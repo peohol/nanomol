@@ -64,6 +64,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { addDays, todayIn } from '@delt/personal/dates'
+import { DRAG } from '../../personal/kalender/drag'
 import { dato } from '../../personal/kalender/visning'
 import { arbeidsuke, manederMellom, ukerMellom } from './arbeidsuke'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
@@ -1066,7 +1067,7 @@ try {
         await langtTrykkOgDra(mobil, await midten(kilde()), null)
         await vent(500)
         krev(statusI(ALMA, D2) === 'onske-fri' && statusI(ALMA, D1) === '', 'et langt trykk uten bevegelse flyttet statusen')
-        krev(!(await mobil.evaluate(() => document.documentElement.hasAttribute('data-drar'))), 'draget står etter at fingeren er løftet')
+        krev(!(await mobil.evaluate((merke: string) => document.documentElement.hasAttribute(merke), DRAG)), 'draget står etter at fingeren er løftet')
         if (await boble(mobil).count()) await lukkArket()
         // Langt trykk og dra: statusen flyttes til datoen spissen står på.
         await langtTrykkOgDra(mobil, await midten(kilde()), await midten(mal))
@@ -1094,7 +1095,7 @@ try {
         await langtTrykkOgDra(mobil, await midten(annen), null)
         const venter = [D1, D2, D3].map((d) => `${id(ALMA)}|${d}`).sort()
         await innen(5_000, 'området valgt', async () => (await valgte()).join() === venter.join())
-        krev(!(await mobil.evaluate(() => document.documentElement.hasAttribute('data-drar'))), 'det lange trykket begynte et drag')
+        krev(!(await mobil.evaluate((merke: string) => document.documentElement.hasAttribute(merke), DRAG)), 'det lange trykket begynte et drag')
         krev((await mobil.locator('[role="dialog"]').count()) === 0, 'det lange trykket åpnet et ark')
         await bilde(mobil, 'a15b-omraade')
         // Et kort trykk tar én celle ut som før.

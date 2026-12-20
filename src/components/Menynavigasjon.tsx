@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRettigheter } from '../auth/rettigheter'
-import { useSystemarkitekt } from '../auth/systemrolle'
 import { FORSIDEADRESSE, FORTOLKNINGSADRESSE, forslagsadresse, gruppeadresse, type Rute } from '../domain/rute'
 import type { Stoffregister } from '../domain/stoffregister'
 import { useFavoritter } from '../favoritter/Favorittkilde'
@@ -50,7 +49,7 @@ export interface Hovedmenyvalg {
  */
 export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
   const rettigheter = useRettigheter()
-  const systemarkitekt = useSystemarkitekt()
+  const { systemarkitekt } = rettigheter
   const { invitasjoner, feilet: grupperFeilet } = useGrupper()
   const chat = useChatstatus()
   const ideer = idestatus.bruk()

@@ -4,6 +4,10 @@
 # Kjøringen sporer hva testene leser, og kontrollerer at testvalget i CI ville
 # tatt med hver test for det den leste. Feiler noe på main, åpnes et Issue
 # (eller det åpne får en kommentar), så det følges opp.
+#
+# Den skriver også lista over ustabile tester: tester som ble røde og så grønne
+# på samme commit de siste to ukene, i CI eller her. Lista står på kjøringen og,
+# på main, i Issue-et «Ustabile tester i CI», som lukkes når den er tom.
 name: Fullstendig testkjøring
 
 on:
@@ -22,7 +26,8 @@ jobs:
   tester:
     uses: ./.github/workflows/tester.yml
     with:
-      deler: '["1/4","2/4","3/4","4/4"]'
+      # Like mange deler som CI bruker for hele batteriet (DELER_FOR_ALLE i src/drift/kontrollomfang/deler.ts).
+      deler: '["1/6","2/6","3/6","4/6","5/6","6/6"]'
       spor: true
 
   testvalg:
@@ -58,6 +63,56 @@ jobs:
 
       - name: Kontroller testvalget
         run: npm run -s kontroller:testvalg -- "$RUNNER_TEMP/spor"
+
+  # Bare lesing og en oversikt: ingen test kjøres om igjen, og ingenting stoppes
+  # (src/drift/ustabiletester.ts, docs/testing.md «Ustabile tester»).
+  ustabile:
+    name: Ustabile tester
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # For å lese kjøringene, jobbene og loggene deres.
+      actions: read
+      # For å skrive lista i Issue-et.
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Finn testene som ble røde og så grønne
+        id: liste
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run -s ustabile-tester -- "$RUNNER_TEMP/ustabile.md"
+
+      - name: Skriv lista i Issue-et
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITTEL: 'Ustabile tester i CI'
+          ANTALL: ${{ steps.liste.outputs.antall }}
+        run: |
+          set -euo pipefail
+          nummer=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=ansvar:dev&per_page=100" \
+            --jq "[.[] | select(.pull_request == null and .title == env.TITTEL)][0].number // empty")
+          if [ "$ANTALL" -gt 0 ] && [ -n "$nummer" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$nummer" -F body=@"$RUNNER_TEMP/ustabile.md" > /dev/null
+            echo "Lista i #$nummer er skrevet på nytt" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$ANTALL" -gt 0 ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$TITTEL" -F body=@"$RUNNER_TEMP/ustabile.md" -f 'labels[]=ansvar:dev' --jq '"Nytt Issue: #\(.number)"' >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$nummer" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$nummer" -F body=@"$RUNNER_TEMP/ustabile.md" -f state=closed -f state_reason=completed > /dev/null
+            echo "Lista er tom: #$nummer er lukket" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   oppfolging:
     name: Oppfølging av feil

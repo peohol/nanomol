@@ -51,7 +51,7 @@ if ('feil' in innlogging) console.log(`Stoffene og tallene leses ikke denne gang
 const resultat = await kjorKo({
   git: lagGit(gitmappe),
   github: repo ? lagGithub(ghApi(repo)) : null,
-  maling: klient ? () => malRegisteret(klient, new Date().toISOString()) : null,
+  maling: klient ? (forrige) => malRegisteret(klient, new Date().toISOString(), forrige) : null,
   grener: lagGrenleser(process.env),
   reserveregister: STOFFREGISTERDATA.stoffer.map((s) => ({ stoff: s.slug, navn: s.navn, aktiv: true, maal: null })),
   repo: {
@@ -67,7 +67,7 @@ const linjer = [
   '### Kurateringskø',
   '',
   resultat.skrevet ? 'Køen er oppdatert på grenen `kurateringsko/tilstand`.' : 'Ingenting nytt; køen er uendret.',
-  ...(resultat.malt ? [`Stoffene og tallene er lest fra databasen: ${resultat.malt.stoffer} stoffer${resultat.malt.feilet ? `, ${resultat.malt.feilet} sider kunne ikke leses` : ''}.`] : []),
+  ...(resultat.malt ? [`Stoffene og tallene er lest fra databasen: ${resultat.malt.stoffer} stoffer, ${resultat.malt.lest} nye eller endrede sider lest${resultat.malt.feilet ? `, ${resultat.malt.feilet} sider kunne ikke leses` : ''}.`] : []),
   ...(resultat.utlopt.length ? [`Reservasjoner som gikk ut: ${resultat.utlopt.join(', ')}.`] : []),
   ...resultat.behandlet.map((b) => `- ${b.gren}: ${b.handling ?? 'ugyldig forespørsel'} → ${b.utfall}. ${b.melding}`),
   ...(resultat.slettet.length ? [`Slettet gamle øktgrener: ${resultat.slettet.join(', ')}.`] : []),

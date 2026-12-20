@@ -27,7 +27,9 @@ revisjonen og en bestått prøvepublisering. Høyst én gren er aktiv per side.
 6. **Ingen stille overskriving.** Er hovedversjonen eller et delt objekt
    endret etter forgreningen, kreves avstemming og ny kontroll.
 7. **Historikken bare vokser:** sideversjoner, arbeidsrevisjoner,
-   kommentarer, svar, beslutninger og gjenopprettinger bevares.
+   kommentarer, svar, beslutninger og gjenopprettinger bevares. Unntaket er
+   arbeidet underveis i en avsluttet kuratering, som slettes etter fristen
+   («Historikken»).
 8. **De faglige standardene står** (kildeprioritering, dekningsmatriser,
    blindfasen i de novo-kurateringer, påstandsnære referanser, norske
    referanseområder, kontroll av kvantitative data); de svekkes ikke for å øke
@@ -573,3 +575,53 @@ migrasjon føres inn der med en egen migrasjon, og
 
 Revisjonene, vurderingene, hendelsene og dokumentene kan ikke endres eller
 slettes, bare slettes sammen med siden når den slettes for godt.
+
+### Arbeidshistorikken slettes når kurateringen er avsluttet
+
+Unntaket er arbeidet underveis (Peder 20.12.2026, #1078: databasen var over
+kvoten, og det meste av plassen var arbeidshistorikk i avsluttede
+kurateringer). Når en gren har vært publisert eller arkivert i to døgn
+(`kuratering.arbeidshistorikk_frist()`, det eneste stedet fristen står),
+slettes
+
+- tilstanden og forhåndsvisningen i revisjonene som verken er den siste (i en
+  publisert gren: den publiserte), er vurdert eller er sendt til kontroll, og
+- innholdet i de eldre versjonene av arbeidsdokumentene. Den siste versjonen
+  av hvert dokument står, og
+- i en publisert gren også forhåndsvisningen i revisjonene som beholdes (Peder
+  20.12.2026: «Slett forhåndsvisningene også»). Forhåndsvisningen er en lagret
+  kopi av siden slik den ville blitt publisert; det som ble publisert, står
+  som sideversjonen (`publisert_versjon`). I en arkivert (forkastet) gren står
+  forhåndsvisningen i den siste og de vurderte revisjonene, for der er den den
+  eneste visningen som finnes.
+
+Radene står, med fingeravtrykket, meldingen, hvem og når, og resultatet av
+prøvepubliseringen. Tilstanden i den siste revisjonen og i hver vurderte eller
+kontrollsendte revisjon står urørt (`kuratering.revisjon_beholdes`), og det
+samme gjør vurderingene med begrunnelsene, hendelsene, kommentarene og alt i
+grener som ikke er avsluttet. Publisert faginnhold berøres ikke. De to døgnene
+er til feilsøking rett etter en publisering; ingenting leser mellomrevisjonene
+etter at grenen er avsluttet. Den nøyaktige visningen kontrolløren så i en
+tidligere runde, lagres altså ikke etter publiseringen; tilstanden den ble
+bygget av, står.
+
+Den som leser en ryddet revisjon (`les` med `revisjon`), får den uten
+`forhandsvisning` (og en mellomrevisjon også uten `tilstand`), med datoen i
+`teknisk.forhandsvisning_fjernet` og `teknisk.tilstand_fjernet`.
+`les_dokument` gir en ryddet versjon med `innhold: null`, `innhold_fjernet` og
+grunnen. Kurateringssiden i appen viser en publisert kuratering som versjonen
+den ble publisert som (`publisertVisning` i `src/kuratering/modell.ts`), og
+sier ved en tidligere revisjon at forhåndsvisningen er slettet.
+
+Regelen står ett sted, i databasen: visningen
+`kuratering.arbeidshistorikk_venter` er grenene som skal ryddes, og
+`kuratering.rydd_arbeidshistorikk()` rydder noen av dem om gangen. Bare den
+funksjonen slipper gjennom vernet av historikken (`kuratering.avvis_endring`),
+og bare for å tømme nettopp dette innholdet. Den nattlige lagringstidsjobben
+(`.github/workflows/gruppechat-lagringstid.yml`,
+`src/drift/kurateringshistorikk.ts`) kaller den til ingen venter, kontrollerer
+skrivebeskyttet at ingenting står igjen, og blir rød ellers. Den samme jobben
+måler hvor mye som er ledig inne i de to tabellene, og pakker en tabell
+(`vacuum full`) når det er over 25 MB, så databasen faktisk blir mindre. Det
+skjer etter den første ryddingen; siden bruker nye revisjoner plassen som blir
+ledig hver natt. Rapporten i kjøringen viser størrelsen før og etter.

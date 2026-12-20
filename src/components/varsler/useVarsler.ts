@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ENDRINGSREGISTER, VARSLEDE_ENDRINGER } from '../../data/endringslogg'
-import { useJevnligSjekk } from '../../hooks/useJevnligSjekk'
+import { useStatussjekk } from '../../hooks/useJevnligSjekk'
 import { lyttEtterLesteEndringer } from '../../varsler/bjella'
 import {
   arkiverVarsler,
@@ -52,7 +52,7 @@ export interface Varselstatus {
 /**
  * Varslene til den innloggede, samlet fra databasen og endringsloggen og
  * sortert etter valgene. Tallet på bjella hentes når appen og fanen åpnes og
- * jevnlig (`useJevnligSjekk`); hele lista når vinduet åpnes.
+ * jevnlig (`useStatussjekk`); hele lista når vinduet åpnes.
  */
 export function useVarsler(): Varselstatus {
   const [uleste, setUleste] = useState<Ulesttall>({})
@@ -71,7 +71,7 @@ export function useVarsler(): Varselstatus {
   const sjekk = useCallback(() => {
     hentUleste().then(setUleste, () => undefined)
   }, [])
-  useJevnligSjekk(sjekk)
+  useStatussjekk(sjekk)
   useEffect(() => lyttEtterOppfrisking(sjekk), [sjekk])
 
   // Valgene og endringsloggen hentes én gang. Første gang lagres der brukeren

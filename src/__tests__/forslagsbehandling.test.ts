@@ -6,11 +6,12 @@
  * syntetiske data.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { regelimportSql } from '../regler/import'
 import { DAGENS_IMPORT } from './hjelp/dagensregler'
 import { byggPersongalleri, opprettMedlem, type Persongalleri } from './hjelp/persongalleri'
 import { faginnholdskall, feilFra, nyDatabase, opprettBruker, type Faginnholdskall } from './hjelp/testdatabase'
+import { forventVarselparitet } from './hjelp/varselparitet'
 
 let db: PGlite
 let g: Persongalleri
@@ -131,6 +132,8 @@ beforeAll(async () => {
     ])
   })
 }, 120_000)
+
+afterEach(() => forventVarselparitet(db))
 
 describe('arbeidskøen', () => {
   let felles = ''

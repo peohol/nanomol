@@ -37,6 +37,17 @@ Fra ytelsesplanen (#499), og gjelder fortsatt:
   Ingen global kø som kan holde tilbake kliniske eller brukerstartede
   handlinger, og ingen optimalisering som skjuler feil eller gir et uriktig
   «ingenting nytt».
+- **Det appen spør om av seg selv** (`src/hooks/useJevnligSjekk.ts`, #1076)
+  går ikke oftere enn brukeren kan merke. Statusen i menyene (rettighetene,
+  bjella, idélaget, gruppene og samtalelistene) sjekkes hvert femte minutt,
+  og ved fokus og fanebytte høyst én gang i minuttet (`useStatussjekk`). Det
+  som endres sjelden, som tilsynet med datakildene, sjekkes hver halvtime
+  (`useSjeldenSjekk`). Bare det som må være ferskt i det brukeren kommer
+  tilbake, som nødstoppen for verktøyene, sjekkes ved hvert fokus
+  (`useJevnligSjekk`). En tung lesing som stoffregisteret hentes ikke på nytt
+  ved et fanebytte før den er gammel. Egne endringer og dørklokkene henter
+  med én gang. Tilgangen kontrollerer databasen ved hvert kall, så dette
+  styrer bare hvor fersk visningen er.
 - **Måling:** ingen påstand om gevinst uten måling før og etter på samme
   maskin og data. Telemetri logger aldri brukernavn, personnavn, fritekst,
   tokener eller identifiserende søk; bare aggregater og syntetiske verdier.
@@ -197,6 +208,46 @@ Størrelsene står i rapporten for hver kjøring.
   gjøres, men svarer tomt og raskt.
 - Med fem gjentakelser er p95 i praksis den største verdien.
 - Testmaskinen: se miljølinjen øverst i rapporten.
+
+## Bakgrunnskallene
+
+Det en åpen fane spør databasen om uten at brukeren ber om noe, måles for seg
+(#1076):
+
+```sh
+BAKGRUNN_UT=<fil.json> npx vite-node src/__tests__/qa/bakgrunnskallmaling.ts
+```
+
+Skriptet åpner forsiden i det lokale testmiljøet for en vanlig bruker og en
+systemarkitekt, begge med gruppechat og direktemeldinger slått på, styrer
+klokka i siden og teller kallene i én time, per funksjon og tabell. En time
+tar et par minutter. Fire forløp, med samme tidsplan hver gang:
+
+| Forløp | Hva som skjer i timen |
+|---|---|
+| `stille` | Fanen står synlig og urørt |
+| `fokus` | Vinduet får fokus hvert 2,5. minutt (24 ganger) |
+| `fokusbyger` | Tre fokus i løpet av 30 s, hvert 5. minutt (36 fokus) |
+| `fanebytte` | Fanen skjules i 30 s og vises igjen, hvert 5. minutt (12 ganger) |
+
+`BAKGRUNN_FORLOP` og `BAKGRUNN_KONTOER` velger blant dem. Tallene er kall mot
+databasen og innloggingstjenesten i timen; `versjon.json`, som hentes fra
+appens egen adresse, står for seg i rådataene.
+
+Målt 20.12.2026, før (`main` `d94d67b`) og etter den første endringen i #1076
+(minsteavstanden ved fokus, tilsynet hver halvtime, stoffregisteret når det
+er gammelt):
+
+| Forløp | Bruker før | Bruker etter | Systemarkitekt før | Systemarkitekt etter |
+|---|---|---|---|---|
+| `stille` | 178 | 178 | 202 | 182 |
+| `fokus` | 370 | 274 | 442 | 278 |
+| `fokusbyger` | 466 | 274 | 562 | 278 |
+| `fanebytte` | 326 | 222 | 374 | 226 |
+
+Av de 178 kallene i en urørt fane er 80 hjerteslaget til nanomeldingene
+(`nanomeldinger_endringer`, hvert 45. sekund) og 96 statusrunden (åtte kall
+hvert femte minutt).
 
 ## Siste fulle måling: sluttkontrollen (#505)
 

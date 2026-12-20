@@ -14,6 +14,7 @@
  */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fokusEtterEnStund } from './hjelp/fanebytte'
 import {
   arbeidskontekst,
   INGEN_RETTIGHETER,
@@ -53,7 +54,7 @@ function utsatteHentinger<T>() {
   return { hent, svar }
 }
 
-const sjekkPaNytt = () => act(() => void window.dispatchEvent(new Event('focus')))
+const sjekkPaNytt = () => act(() => fokusEtterEnStund())
 
 afterEach(cleanup)
 

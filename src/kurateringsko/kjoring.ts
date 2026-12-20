@@ -55,6 +55,7 @@ import {
   type Greninfo,
   type Kooversikt,
   type Kotilstand,
+  type Sidemaal,
   type Svar,
 } from './modell'
 
@@ -62,8 +63,8 @@ export interface Kjoringsvalg {
   git: Git
   /** `null` når GitHub ikke kan slås opp (lokalt); PR-ene blir da stående. */
   github: Github | null
-  /** Leser stoffene og tallene fra databasen; `null` uten testbrukeren. */
-  maling: (() => Promise<Maling>) | null
+  /** Leser stoffene og tallene fra databasen; `null` uten testbrukeren. Får tallene køen har, så bare endrede sider leses. */
+  maling: ((forrige: Readonly<Record<string, Sidemaal | null>>) => Promise<Maling>) | null
   /** Leser kurateringsgrenene i OUSFAR (`/api/kuratering-ko`); `null` når de ikke kan leses. */
   grener?: (() => Promise<Greninfo[]>) | null
   /** Stoffene fra datafilen, når køen er ny og databasen ikke kan leses. */
@@ -80,7 +81,7 @@ export interface Kjoringsvalg {
 
 export interface Kjoringsresultat {
   behandlet: { gren: string; id: string | null; handling: string | null; utfall: string; melding: string }[]
-  malt: { stoffer: number; feilet: number } | null
+  malt: { stoffer: number; lest: number; feilet: number } | null
   utlopt: string[]
   slettet: string[]
   /** Hvor mange ganger køen ble lest før den kunne skrives. */
@@ -113,7 +114,8 @@ export async function kjorKo(v: Kjoringsvalg): Promise<Kjoringsresultat> {
   // Det som ikke avhenger av køen, hentes én gang.
   const forste = lesKo(git, git.hoder(`${KOMAPPE}/`))
   const gammel = !forste.t.malt_kl || Date.parse(na) - Date.parse(forste.t.malt_kl) >= innst.maling_timer * 3_600_000
-  const maling = v.maling && (v.tvingMaling || gammel) ? await v.maling() : null
+  const maling =
+    v.maling && (v.tvingMaling || gammel) ? await v.maling(Object.fromEntries(Object.values(forste.t.stoffer).map((s) => [s.stoff, s.maal]))) : null
   const repospor = kurateringerIRepo(v.repo.migrasjoner, v.repo.journaler)
   const apne = github ? await github.apnePr() : []
   // Kan ikke grenene leses nå (`null`), står det køen vet om dem, til neste kjøring, og ingen nye stoffer gis ut.
@@ -220,7 +222,7 @@ export async function kjorKo(v: Kjoringsvalg): Promise<Kjoringsresultat> {
 
     for (const s of svar) skrivSvar(git, s.gren, s.commit, s.svar)
     const slettet = slettes.filter((g) => git.slett(g, okter[g]!))
-    return { behandlet, malt: maling ? { stoffer: maling.stoffer.length, feilet: maling.feilet } : null, utlopt, slettet, forsok, skrevet }
+    return { behandlet, malt: maling ? { stoffer: maling.stoffer.length, lest: maling.lest, feilet: maling.feilet } : null, utlopt, slettet, forsok, skrevet }
   }
   throw new Error(`Køen ble skrevet av andre kjøringer ${maks} ganger på rad; prøver igjen ved neste kjøring.`)
 }

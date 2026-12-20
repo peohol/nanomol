@@ -5,8 +5,9 @@
  * fagside som får ny nøkkel — mot en ekte database bygd av migrasjonene.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { faginnholdskall, feilFra, nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
+import { forventVarselparitet } from './hjelp/varselparitet'
 import { gjorTilSystemarkitekt } from './hjelp/persongalleri'
 
 const DOK = (tekst: string) => JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: tekst }] }] })
@@ -100,6 +101,8 @@ describe('diskusjonene i databasen', () => {
     bo = await opprettBruker(db, { brukernavn: 'bob', fornavn: 'Bo', etternavn: 'Bruker', rolle: 'user' })
     cy = await opprettBruker(db, { brukernavn: 'cyrus', fornavn: 'Cy', etternavn: 'Brukersen', rolle: 'user' })
   }, 60_000)
+
+  afterEach(() => forventVarselparitet(db))
 
   it('lar innloggede lage kategorier og tråder, men ikke anonyme', async () => {
     const side = nySide()

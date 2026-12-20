@@ -7,6 +7,7 @@ import { KLINISK_PAKKE } from './src/auth/vegg'
 // @ts-expect-error - byggeskriptet er vanlig JavaScript uten typer.
 import { APNE_MODULER } from './scripts/kontroller-vegg.mjs'
 import { systemvalgskript } from './src/domain/systemvalg'
+import { Varighetsdeler } from './src/drift/kontrollomfang/deler'
 import { medInnholdsregler } from './src/drift/sikkerhetshoder'
 import { hoderFor, type Hoderegel } from './src/drift/vercelhoder'
 import { HISTORISKE_ENDRINGER } from './src/data/endringshistorikk'
@@ -184,7 +185,7 @@ function bakVeggen(moduler: readonly string[]): boolean {
 const testoppsett = {
   test: {
     // Sporet av hva testene leser, gjør bare noe i den fullstendige kjøringen (`docs/testing.md`).
-    setupFiles: ['./src/__tests__/hjelp/utenProduksjon.ts', './src/__tests__/hjelp/testspor.ts'],
+    setupFiles: ['./src/__tests__/hjelp/utenProduksjon.ts', './src/__tests__/hjelp/domventing.ts', './src/__tests__/hjelp/testspor.ts'],
     // Noen kontroller av katalogene og migrasjonene regner synkront i 5–30 s.
     // Vitest 2 lot slike gå forbi grensen på 5 s; Vitest 5 håndhever den.
     // Grensen gjelder også en test som henger, som da stoppes etter ett minutt.
@@ -192,6 +193,8 @@ const testoppsett = {
     // Det samme gjelder før- og etterarbeid, som oppryddingen av testdatabasene
     // på en travel CI-server (standardgrensen er 10 s).
     hookTimeout: 60_000,
+    // Delene i CI fylles etter hvor lenge testfilene tar, ikke etter antall (`docs/testing.md`).
+    sequence: { sequencer: Varighetsdeler },
   },
 }
 

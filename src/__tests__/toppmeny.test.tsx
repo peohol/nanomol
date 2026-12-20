@@ -16,6 +16,8 @@ import type { Bevegelse, Tema, Valg } from '../domain/systemvalg'
 import type { Trinn } from '../components/toppmeny/Toppmeny'
 import type { Gruppekilde } from '../grupper/kilde'
 import { INGEN_RETTIGHETER, RettigheterKilde, type Rettigheter } from '../auth/rettigheter'
+import { SAMME_FANEBYTTE_MS } from '../hooks/useJevnligSjekk'
+import { fokusEtterEnStund } from './hjelp/fanebytte'
 import { forventHverSinFarge, ikonene } from './hjelp/ikonfarger'
 
 const loggUt = vi.fn(async () => {})
@@ -28,9 +30,6 @@ vi.mock('../auth/okt', () => ({
   useOkt: () => ({ loggUt }),
 }))
 vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
-// Planlagte oppgaver er bare for systemarkitektene (D8); databasen svarer i appen.
-const systemarkitekt = vi.hoisted(() => ({ verdi: true }))
-vi.mock('../auth/systemrolle', () => ({ useSystemarkitekt: () => systemarkitekt.verdi }))
 // `hent` overstyrer svaret, for tester som styrer når hver sjekk svarer.
 const ideerMedNytt = vi.hoisted(() => ({ antall: 0, feiler: false, hent: null as null | (() => Promise<number>) }))
 vi.mock('../ideer/api', () => ({
@@ -159,7 +158,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
   loggUt.mockClear()
   rolle.verdi = 'admin'
-  systemarkitekt.verdi = true
   rett.verdi = null
   meldChatstatus({ finnes: false, mobilApen: false, uleste: 0 })
 })
@@ -938,7 +936,6 @@ describe('hovedmenyen', () => {
   it('har endringsloggen også for en vanlig bruker', async () => {
     rolle.verdi = 'user'
     rett.verdi = INGEN_RETTIGHETER
-    systemarkitekt.verdi = false
     render(<Hovedmeny />)
     const meny = await apneMenyen()
     expect(navnene(listene(meny).at(-1)!)).toEqual(['Endringslogg'])
@@ -1011,7 +1008,6 @@ describe('hovedmenyen', () => {
     for (const r of ['user', 'admin']) {
       rolle.verdi = r
       rett.verdi = INGEN_RETTIGHETER
-      systemarkitekt.verdi = false
       render(<Hovedmeny />)
       const meny = await apneMenyen()
       expect(navnene(listene(meny)[1]!), r).toEqual(['Apputvikling'])
@@ -1026,7 +1022,7 @@ describe('hovedmenyen', () => {
   })
 
   it('åpner ikke de planlagte oppgavene for andre enn systemarkitektene, selv når de bes om', async () => {
-    systemarkitekt.verdi = false
+    rett.verdi = { ...ARKITEKT, systemarkitekt: false }
     render(<Hovedmeny />)
     const { apneIdelag } = await import('../components/ideer/idevisning')
     act(() => apneIdelag('oppgaver'))
@@ -1061,7 +1057,7 @@ describe('hovedmenyen', () => {
     expect(meny.querySelectorAll('.markor, .markorlinje')).toHaveLength(0)
   })
 
-  it('markerer nye kommentarer på idéene som usett, på knappen, på Apputvikling og på «Idéer for appen», og ser etter igjen når fanen får fokus', async () => {
+  it('markerer nye kommentarer på idéene som usett, på knappen, på Apputvikling og på «Idéer for appen», og ser etter igjen når fanen får fokus etter en stund', async () => {
     ideerMedNytt.antall = 2
     try {
       render(<Hovedmeny />)
@@ -1074,7 +1070,7 @@ describe('hovedmenyen', () => {
       expect(linjene(within(meny).getByRole('button', { name: /^Idéer for appen/ }))).toEqual([['usett', 'Nye kommentarer på 2 idéer']])
       ideerMedNytt.antall = 1
       await act(async () => {
-        window.dispatchEvent(new Event('focus'))
+        fokusEtterEnStund()
       })
       expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Nytt: Nye kommentarer på én idé.')
       // Idéen er sett (`merkIdeSett`): tallet sjekkes med en gang, og markøren forsvinner.
@@ -1096,7 +1092,7 @@ describe('hovedmenyen', () => {
       expect(hjornet(menyknapp())).toEqual(['oppfolging'])
       ideerMedNytt.feiler = false
       await act(async () => {
-        window.dispatchEvent(new Event('focus'))
+        fokusEtterEnStund()
       })
       await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen'))
     } finally {
@@ -1116,7 +1112,7 @@ describe('hovedmenyen', () => {
       ideerMedNytt.hent = () => svar.shift() ?? Promise.resolve(0)
       const { meldIdeSett } = await import('../components/ideer/idevisning')
       await act(async () => {
-        window.dispatchEvent(new Event('focus'))
+        fokusEtterEnStund()
         meldIdeSett()
         meldIdeSett()
       })
@@ -1237,7 +1233,6 @@ describe('hovedmenyen', () => {
   it('har bare «Brukere» og «Redaktører» i administrasjonen for en lokal administrator, også med den gamle adminrollen', async () => {
     for (const r of ['user', 'admin']) {
       rolle.verdi = r
-      systemarkitekt.verdi = false
       rett.verdi = { ...INGEN_RETTIGHETER, administrerer: [{ id: 'a', nokkel: 'ous-klinisk-farmakologi', navn: 'OUS Klinisk farmakologi', standard: true, apent: true, ikon: 'laboratorium' }], opprettBrukerI: ['a'] }
       render(<Hovedmeny />)
       const liste = await administrasjonen(await apneMenyen())
@@ -1310,6 +1305,40 @@ describe('hovedmenyen', () => {
     act(() => datakildepanel.lukk?.())
     await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen'))
     expect(hjornet(menyknapp())).toEqual([])
+  })
+
+  it('ser ikke etter på nytt ved hvert fokus, men når et vindu i administrasjonen åpnes (#1076)', async () => {
+    const na = new Date().toISOString()
+    const kjoring = (kilde: Kjoring['kilde'], status: Kjoring['status']): Kjoring => ({
+      kilde, id: 1, status, utlost_av: 'cron', startet_kl: na, avsluttet_kl: na, versjon: null,
+      feil: status === 'feilet' ? 'Portalen svarte 503' : null, endringer: { klinisk: 0, metadata: 0, grunnlag: 0 },
+    })
+    const iOrden = DATAKILDER.map((k) => kjoring(k, 'uendret'))
+    const status = vi.fn(async (): Promise<Datakildestatus> => ({
+      kjoringer: iOrden.map((k) => (k.kilde === 'farmakologiportalen' ? kjoring(k.kilde, 'feilet') : k)),
+      endringer: [],
+    }))
+    render(<Hovedmeny admin={{ leser: { status, hentNa: vi.fn() } }} />)
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Farmakologiportalen bør ses over.'), { timeout: 3000 })
+    expect(status).toHaveBeenCalledTimes(1)
+
+    // Vinduet får fokus, og fanen blir synlig igjen: tilsynet er nettopp sjekket.
+    status.mockResolvedValue({ kjoringer: iOrden, endringer: [] })
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    await act(() => new Promise((ok) => setTimeout(ok, SAMME_FANEBYTTE_MS + 50)))
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+      window.dispatchEvent(new Event('focus'))
+    })
+    expect(status).toHaveBeenCalledTimes(1)
+
+    // Den som åpner et vindu i administrasjonen, ser det som gjelder nå.
+    const liste = await administrasjonen(await apneMenyen())
+    await userEvent.click(within(liste).getByRole('button', { name: /^Datakilder/ }))
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen'))
+    expect(status).toHaveBeenCalledTimes(2)
   })
 
   it('har den korte teksten over valget og navnene ved det når flere datakilder bør ses over', async () => {
