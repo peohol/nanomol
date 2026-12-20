@@ -182,6 +182,46 @@ Størrelsene står i rapporten for hver kjøring.
 - Med fem gjentakelser er p95 i praksis den største verdien.
 - Testmaskinen: se miljølinjen øverst i rapporten.
 
+## Bakgrunnskallene
+
+Det en åpen fane spør databasen om uten at brukeren ber om noe, måles for seg
+(#1076):
+
+```sh
+BAKGRUNN_UT=<fil.json> npx vite-node src/__tests__/qa/bakgrunnskallmaling.ts
+```
+
+Skriptet åpner forsiden i det lokale testmiljøet for en vanlig bruker og en
+systemarkitekt, begge med gruppechat og direktemeldinger slått på, styrer
+klokka i siden og teller kallene i én time, per funksjon og tabell. En time
+tar et par minutter. Fire forløp, med samme tidsplan hver gang:
+
+| Forløp | Hva som skjer i timen |
+|---|---|
+| `stille` | Fanen står synlig og urørt |
+| `fokus` | Vinduet får fokus hvert 2,5. minutt (24 ganger) |
+| `fokusbyger` | Tre fokus i løpet av 30 s, hvert 5. minutt (36 fokus) |
+| `fanebytte` | Fanen skjules i 30 s og vises igjen, hvert 5. minutt (12 ganger) |
+
+`BAKGRUNN_FORLOP` og `BAKGRUNN_KONTOER` velger blant dem. Tallene er kall mot
+databasen og innloggingstjenesten i timen; `versjon.json`, som hentes fra
+appens egen adresse, står for seg i rådataene.
+
+Målt 20.12.2026, før (`main` `d94d67b`) og etter den første endringen i #1076
+(minsteavstanden ved fokus, tilsynet hver halvtime, stoffregisteret når det
+er gammelt):
+
+| Forløp | Bruker før | Bruker etter | Systemarkitekt før | Systemarkitekt etter |
+|---|---|---|---|---|
+| `stille` | 178 | 178 | 202 | 182 |
+| `fokus` | 370 | 274 | 442 | 278 |
+| `fokusbyger` | 466 | 274 | 562 | 278 |
+| `fanebytte` | 326 | 222 | 374 | 226 |
+
+Av de 178 kallene i en urørt fane er 80 hjerteslaget til nanomeldingene
+(`nanomeldinger_endringer`, hvert 45. sekund) og 96 statusrunden (åtte kall
+hvert femte minutt).
+
 ## Siste fulle måling: sluttkontrollen (#505)
 
 Hele målingen kjørt på nytt 20.11.2026 med koden på `main` etter alle
