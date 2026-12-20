@@ -2085,8 +2085,14 @@ opphavet `ferieavslag`, fra den ble lagt inn til den ble fjernet (eldre
 loggrader uten registreringens ID etter medarbeider, dato og status). For dem
 har den aldri stått der, så avslaget ses ikke og kan ikke gjenopprettes.
 Avslagene som er skjult for den innloggede, gis ett sted
-(`personal.skjulte_ferieavslag`), og to ting følger av dem (#1104):
+(`personal.skjulte_ferieavslag`), og tre ting følger av dem (#1104):
 
+- **Kjeden bak avslaget.** En godkjenning (Ønske om fri → Ferie) og en
+  tilbakestilling til «Ikke vurdert» (Ferie → Ønske om fri) er statusbytter
+  som gir registreringen en ny ID. Omgjøres en godkjent ferie til avvist, er
+  derfor også ønsket den kom fra, avvist: avslaget følges bakover gjennom
+  overgangene så lenge statusen før er en ønske- eller feriestatus, og hele
+  kjeden skjules.
 - **Statusen ønsket erstattet.** Et statusbytte gir registreringen en ny ID,
   så overgangen (Hjemmekontor → Ønske om fri) har den avviste registreringens
   ID. Den skjules ikke, men vises som at den gamle statusen ble fjernet

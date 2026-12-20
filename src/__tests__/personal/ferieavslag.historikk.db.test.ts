@@ -64,7 +64,7 @@ interface Seriebilde {
 interface Historikk {
   rader: Rad[]
   serier: Seriebilde[]
-  celler: { dato: string; status: string }[]
+  celler?: { dato: string; status: string }[]
 }
 type Del = { fra: string; til: string; vurdering: 'godkjenn' | 'avvis' }
 
@@ -86,9 +86,18 @@ async function vedta(fra: string, deler: (onske: { fra: string; til: string }) =
   )!
   expect(o, 'ønsket finnes').toBeTruthy()
   const v = (await p.kall<{ id: string; revisjon: number }>('systemarkitekt', 'select public.personal_vurder_ferie($1, $2, $3, $4, $5, $6, $7)', [p.S, alma, o.art, o.fra, o.til, JSON.stringify(deler(o)), null]))!
-  await p.kall('systemarkitekt', 'select public.personal_bekreft_ferie($1, $2, $3)', [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])
+  return (await p.kall<{ vedtak: string[] }>('systemarkitekt', 'select public.personal_bekreft_ferie($1, $2, $3)', [p.S, randomUUID(), JSON.stringify([{ id: v.id, revisjon: v.revisjon }])])).vedtak
 }
 const avvisAlt = (fra: string) => vedta(fra, (o) => [{ fra: o.fra, til: o.til, vurdering: 'avvis' }])
+const godkjennAlt = async (fra: string) => (await vedta(fra, (o) => [{ fra: o.fra, til: o.til, vurdering: 'godkjenn' }]))[0]!
+
+/** Den ferieansvarlige omgjør vedtaket (fanen Ferie, Arkiv) på dagene som kan endres. Gir det nye vedtaket, når det er ett. */
+async function omgjor(vedtak: string, beslutning: 'avvist' | 'godkjent' | 'ikke_vurdert') {
+  const arkiv = await p.kall<{ vedtak: { id: string; omgjorbare: string[] }[] }>('systemarkitekt', 'select public.personal_ferie_arkiv($1, $2, $3)', [p.S, addDays(iDag, -30), addDays(iDag, 400)])
+  const v = arkiv.vedtak.find((x) => x.id === vedtak)!
+  expect(v.omgjorbare.length, 'dager som kan omgjøres').toBeGreaterThan(0)
+  return (await p.kall<{ vedtak: string | null }>('systemarkitekt', 'select public.personal_omgjor_ferievedtak($1, $2, $3, $4)', [p.S, vedtak, beslutning, v.omgjorbare])).vedtak
+}
 
 /** Kjører `fn` med adminB som den ferieansvarlige («Vis som»). */
 async function somFerieansvarlig<T>(fn: () => Promise<T>): Promise<T> {
@@ -113,7 +122,7 @@ const bilderOm = (serier: readonly Seriebilde[], datoer: readonly string[]) =>
   )
 /** Alt svaret sier om Alma på datoene, som tekst (svaret dekker også ukene rundt, med de andre prøvenes dager). */
 const om = (h: Historikk, datoer: readonly string[]) =>
-  JSON.stringify({ rader: h.rader.filter((r) => r.medarbeider === alma && datoer.includes(r.dato)), serier: bilderOm(h.serier, datoer), celler: h.celler.filter((c) => datoer.includes(c.dato)) })
+  JSON.stringify({ rader: h.rader.filter((r) => r.medarbeider === alma && datoer.includes(r.dato)), serier: bilderOm(h.serier, datoer), celler: (h.celler ?? []).filter((c) => datoer.includes(c.dato)) })
 
 beforeAll(async () => {
   p = await byggPersonaldatabase()
@@ -282,5 +291,88 @@ describe('et avvist ferieønske i historikken', () => {
       expect(hjemme.length, person).toBeGreaterThan(0)
       expect(h.serier.filter((b) => b.serie === hjemme[0]!.serie).at(-1)!.deler, person).toEqual([])
     }
+  })
+})
+
+describe('en godkjent ferie som omgjøres til avvist', () => {
+  /** Det de fire oppslagene gir om Alma på datoene, for en uten ferieansvar: radene kort, og alt som tekst. */
+  async function sett(person: Person, datoer: readonly string[]) {
+    const h = await registrering(person, datoer[0]!, datoer.at(-1)!)
+    const s = await oversikt(person)
+    const gammel = (await p.kall<Rad[]>(person, GAMMEL, [p.S, datoer[0], datoer.at(-1)])).filter((r) => r.medarbeider === alma)
+    return {
+      registrering: kort(h.rader.filter((r) => r.medarbeider === alma && datoer.includes(r.dato))).sort(),
+      oversikt: kort(s.rader.filter((r) => r.medarbeider === alma && datoer.includes(r.dato))).sort(),
+      gammel: kort(gammel).sort(),
+      serier: [...bilderOm(h.serier, datoer), ...bilderOm(s.serier, datoer)],
+      tekst: om(h, datoer) + om(s, datoer) + JSON.stringify(gammel),
+    }
+  }
+
+  it('skjuler også ønsket ferien kom fra, og viser statusen ønsket erstattet, som fjernet', async () => {
+    const man = uke.mandag(84)
+    const ds = dager(man, 2)
+    // Hjemmekontor mandag; så et ønske mandag–tirsdag med merknad, som godkjennes (ønsket blir Ferie med ny ID) og omgjøres til avvist.
+    await settDager([man], S_ID.homeOffice)
+    await settDager(ds, S_ID.wishOff, 'Hytta')
+    const vedtak = await godkjennAlt(man)
+    expect(await statuser(man, ds[1]!)).toEqual(ds.map((d) => `${d} ${S_ID.vacation}`))
+    await omgjor(vedtak, 'avvist')
+    expect(await statuser(man, ds[1]!)).toEqual([])
+
+    const ventet = [`${man} -→${S_ID.homeOffice}`, `${man} ${S_ID.homeOffice}→-`]
+    for (const person of UTEN_FERIEANSVAR) {
+      const x = await sett(person, ds)
+      expect(x.registrering, person).toEqual(ventet)
+      expect(x.oversikt, person).toEqual(ventet)
+      expect(x.gammel, person).toEqual(ventet)
+      expect(x.serier, person).toEqual([])
+      for (const skjult of [S_ID.wishOff, S_ID.vacation, 'Hytta', 'ferieavslag']) expect(x.tekst, `${person}: ${skjult}`).not.toContain(skjult)
+    }
+    // Hjemmekontor ble fjernet av Alma da ønsket erstattet den, ikke av den ferieansvarlige ved godkjenningen eller avslaget.
+    const h = await registrering('adminB', man, ds[1]!)
+    const [inn, ut] = h.rader.filter((r) => r.medarbeider === alma && r.dato === man)
+    expect(ut!.oppforing).toBe(inn!.oppforing)
+    expect((ut as Rad & { aktor?: number }).aktor).toBe((inn as Rad & { aktor?: number }).aktor)
+
+    await somFerieansvarlig(async () => {
+      const f = await registrering('adminB', man, ds[1]!)
+      expect(kort(f.rader.filter((r) => r.medarbeider === alma && r.dato === man))).toEqual([
+        `${man} -→${S_ID.homeOffice}`,
+        `${man} ${S_ID.homeOffice}→${S_ID.wishOff}`,
+        `${man} ${S_ID.wishOff}→${S_ID.vacation}`,
+        `${man} ${S_ID.vacation}→-`,
+      ])
+      expect(bilderOm(f.serier, ds).some((b) => b.deler?.some((d) => d.status === S_ID.wishOff && d.merknad === 'Hytta'))).toBe(true)
+    })
+  })
+
+  it('skjuler hele kjeden når ønsket er godkjent, tilbakestilt, godkjent igjen og til slutt avvist', async () => {
+    const man = uke.mandag(98)
+    const ds = dager(man, 3)
+    await settDager(ds, S_ID.wishOff)
+    await omgjor(await godkjennAlt(man), 'ikke_vurdert')
+    expect(await statuser(man, ds[2]!)).toEqual(ds.map((d) => `${d} ${S_ID.wishOff}`))
+    await omgjor(await godkjennAlt(man), 'avvist')
+    expect(await statuser(man, ds[2]!)).toEqual([])
+    for (const person of UTEN_FERIEANSVAR) {
+      const x = await sett(person, ds)
+      expect([x.registrering, x.oversikt, x.gammel, x.serier], person).toEqual([[], [], [], []])
+      expect(x.tekst, person).not.toContain(S_ID.wishOff)
+      expect(x.tekst, person).not.toContain(S_ID.vacation)
+    }
+    await somFerieansvarlig(async () => {
+      const f = await registrering('adminB', man, ds[2]!)
+      expect(f.rader.filter((r) => r.medarbeider === alma && ds.includes(r.dato) && r.opphav === 'ferieavslag').map((r) => r.dato).sort()).toEqual(ds)
+    })
+  })
+
+  it('skjuler ikke ønsket bak en godkjent ferie som står', async () => {
+    const man = uke.mandag(112)
+    const ds = dager(man, 2)
+    await settDager(ds, S_ID.wishOff)
+    await godkjennAlt(man)
+    for (const person of UTEN_FERIEANSVAR)
+      expect((await sett(person, ds)).registrering, person).toEqual(ds.flatMap((d) => [`${d} -→${S_ID.wishOff}`, `${d} ${S_ID.wishOff}→${S_ID.vacation}`]).sort())
   })
 })

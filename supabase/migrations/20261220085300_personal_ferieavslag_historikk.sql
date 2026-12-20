@@ -18,23 +18,58 @@
 --    med «Hjemmekontor» mens dagen var tom. Nå vises overgangen som at den
 --    gamle statusen ble fjernet, uten spor av ønsket.
 --
+-- Avvist er også ønsket bak en godkjent ferie som senere omgjøres til avvist
+-- (`personal_omgjor_ferievedtak`): godkjenningen ga registreringen en ny ID, så
+-- avslaget følges bakover gjennom kjeden av ønske- og ferieregistreringer.
+--
 -- De ferieansvarlige ser alt som før. Ingen data endres.
 
 -- --- 1. Avslagene som er skjult for den innloggede ---------------------------------
 
--- Registreringene som er fjernet med opphavet `ferieavslag`, når den innloggede
--- ikke er ferieansvarlig (for de ferieansvarlige: ingen). Uten `security
--- definer`, som `personal.synlige_endringer`, så Postgres legger den rett inn i
--- spørringen; ingen rolle kan kalle den.
+-- Registreringene som er avvist, når den innloggede ikke er ferieansvarlig (for
+-- de ferieansvarlige: ingen): hver registrering som er fjernet med opphavet
+-- `ferieavslag`, og kjeden av ønske- og ferieregistreringer den ble til fra.
+-- En godkjenning (Ønske om fri → Ferie) og en tilbakestilling til «Ikke
+-- vurdert» (Ferie → Ønske om fri) er statusbytter som gir registreringen en
+-- ny ID, så en godkjent ferie som omgjøres til avvist, er en annen
+-- registrering enn ønsket den kom fra. Kjeden følges bakover gjennom
+-- overgangsradene så lenge statusen før er en ønske- eller feriestatus i en
+-- versjon av oppsettet; registreringen før er den nyeste raden på dagen som
+-- endte i den statusen. `kl` er tidspunktet for avslaget, for hele kjeden.
+-- Uten `security definer`, som `personal.synlige_endringer`, så Postgres
+-- legger den rett inn i spørringen; ingen rolle kan kalle den.
 create function personal.skjulte_ferieavslag(fagmiljo uuid)
 returns table (oppforing_id uuid, medarbeider_id uuid, dato date, status text, kl timestamptz)
 language sql
 stable
 as $$
-  select a.oppforing_id, a.medarbeider_id, a.dato, a.foer ->> 'status', a.kl
-  from personal.endringer a
-  where a.fagmiljo_id = skjulte_ferieavslag.fagmiljo and a.opphav = 'ferieavslag'
-    and not personal.er_ferieansvarlig(skjulte_ferieavslag.fagmiljo, (select auth.uid()))
+  with recursive feriestatuser as (
+    select distinct v.status
+    from personal.oppsett o
+    cross join lateral (values (o.regler -> 'vacation' ->> 'wishStatus'), (o.regler -> 'vacation' ->> 'vacationStatus')) v (status)
+    where o.fagmiljo_id = skjulte_ferieavslag.fagmiljo and o.regler ? 'vacation' and v.status is not null
+  ),
+  kjede as (
+    select a.oppforing_id, a.medarbeider_id, a.dato, a.foer ->> 'status' as status, a.kl
+    from personal.endringer a
+    where a.fagmiljo_id = skjulte_ferieavslag.fagmiljo and a.opphav = 'ferieavslag'
+      and not personal.er_ferieansvarlig(skjulte_ferieavslag.fagmiljo, (select auth.uid()))
+    union
+    select forrige.oppforing_id, k.medarbeider_id, k.dato, o.foer ->> 'status', k.kl
+    from kjede k
+    join personal.endringer o
+      on o.fagmiljo_id = skjulte_ferieavslag.fagmiljo and o.medarbeider_id = k.medarbeider_id and o.dato = k.dato
+     and o.oppforing_id = k.oppforing_id
+     and o.foer ->> 'status' <> o.etter ->> 'status'
+     and o.foer ->> 'status' in (select f.status from feriestatuser f)
+    cross join lateral (
+      select p.oppforing_id from personal.endringer p
+      where p.fagmiljo_id = o.fagmiljo_id and p.medarbeider_id = o.medarbeider_id and p.dato = o.dato
+        and p.id < o.id and p.etter ->> 'status' = o.foer ->> 'status'
+      order by p.id desc limit 1
+    ) forrige
+  )
+  select k.oppforing_id, k.medarbeider_id, k.dato, k.status, k.kl from kjede k
 $$;
 
 revoke all on function personal.skjulte_ferieavslag(uuid) from public, anon, authenticated, service_role;
@@ -47,7 +82,8 @@ revoke all on function personal.skjulte_ferieavslag(uuid) from public, anon, aut
 -- (`personal.skriv_kalender_rader`), så raden med to ulike statuser og den
 -- avviste registreringens ID er overgangen. Den får ID-en til registreringen
 -- som sto der før (den nyeste raden som endte i den statusen), slik en vanlig
--- sletting ville fått.
+-- sletting ville fått. En overgang inne i kjeden (ønsket som ble ferie) er
+-- skjult som resten: statusen før er da selv en avvist registrering på dagen.
 create or replace function personal.synlige_endringer(fagmiljo uuid, med_fritak boolean)
 returns table (id bigint, medarbeider_id uuid, dato date, kl timestamptz, aktor uuid, aktor_medarbeider uuid, opphav text, foer jsonb, etter jsonb, oppforing_id uuid)
 language sql
@@ -78,7 +114,16 @@ as $$
     from personal.endringer e
     left join (select distinct v.oppforing_id from avvist v where v.oppforing_id is not null) a on a.oppforing_id = e.oppforing_id
     where e.fagmiljo_id = synlige_endringer.fagmiljo
-      and (a.oppforing_id is null or e.foer ->> 'status' <> e.etter ->> 'status')
+      and (
+        a.oppforing_id is null
+        or (
+          e.foer ->> 'status' <> e.etter ->> 'status'
+          and not exists (
+            select 1 from avvist v
+            where v.medarbeider_id = e.medarbeider_id and v.dato = e.dato and v.status = e.foer ->> 'status'
+          )
+        )
+      )
       -- Eldre loggrader uten registreringens ID: etter medarbeider, dato og status.
       and not exists (
         select 1 from avvist v
@@ -93,7 +138,8 @@ $$;
 
 -- Som 20261214230000_personal_endringshistorikk.sql, uten seriene som har båret
 -- en avvist ferieregistrering, for andre enn de ferieansvarlige: en serie som
--- før avslaget hadde en del med den avviste statusen over den avviste datoen.
+-- før avslaget hadde en del med den avviste statusen over den avviste datoen
+-- (for hele kjeden: både ønsket og ferien det ble til).
 -- Hele serien utelates (også revisjonene før og etter), så verken ønskets
 -- utstrekning, merknaden, unntakene eller tidspunktet for avslaget følger med.
 -- Radene for dagene som ikke ble avvist, står i loggen som før.
