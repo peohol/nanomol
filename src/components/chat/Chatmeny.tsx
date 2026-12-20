@@ -14,6 +14,7 @@ import { useKantmeny } from '../../hooks/useKantmeny'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { merketall } from '../../varsler/modell'
 import { Gruppechat, type Chatgruppe } from '../grupper/Gruppechat'
+import { erBeroring } from '../grupper/gruppechatvisning'
 import { Gruppesymbol, symbollenke, useGruppesymbollenker } from '../grupper/Gruppesymbol'
 import { Button, Knappelenke } from '../Button'
 import { Kanthandtak, maalLengde, useDrattLengde } from '../Kanthandtak'
@@ -173,23 +174,33 @@ export function Chatmeny({
   // Chat og diskusjoner samtidig bare når siden mellom dem får plass.
   useKantmeny('chat', aktivert && apen && !helside, () => settApen(false))
 
+  /**
+   * Der fokus går når en samtale åpnes: skrivefeltet, eller meldingslista der det
+   * ikke kan skrives. På berøringsskjerm lista, så tastaturet ikke dekker meldingene.
+   */
+  const samtalefokus = () => (erBeroring() ? ['.chatsamtale .chatlogg'] : ['.chatsamtale .chatfelt', '.chatsamtale .chatlogg'])
+
   /** Smal flate: chatknappen står i toppmenyen (se `chat.css`). */
   const smal = () => document.querySelector<HTMLElement>('.chatknapp')?.checkVisibility?.() === true
 
   /**
-   * Fokus til `velger` i menyen når den er tegnet på nytt. Med `bareTapt`
+   * Fokus til `velger` i menyen når den er tegnet på nytt: med flere velgere
+   * den første som står synlig, i den rekkefølgen de er gitt. Med `bareTapt`
    * bare når fokus ikke lenger står synlig i menyen.
    *
    * Fokus appen selv setter i panelet, gjør menyen til et lag også når den ble
    * åpnet med pekeren: Escape slipper da fokus og rører ikke siden bak (D7).
    */
-  const flyttFokus = useCallback((velger: string, bareTapt = false) => {
+  const flyttFokus = useCallback((velger: string | readonly string[], bareTapt = false) => {
     requestAnimationFrame(() => {
       const aktiv = document.activeElement as HTMLElement | null
       const iMenyen = !!meny.current?.contains(aktiv) && aktiv?.checkVisibility?.() !== false
       if (bareTapt && iMenyen) return
-      const maal = meny.current?.querySelector<HTMLElement>(velger)
-      if (maal && maal.checkVisibility?.() !== false) {
+      const maal = [velger]
+        .flat()
+        .map((v) => meny.current?.querySelector<HTMLElement>(v))
+        .find((el) => el && el.checkVisibility?.() !== false)
+      if (maal) {
         maal.focus()
         if (maal.closest('.chatpanel') && document.activeElement === maal) setFokus(true)
       } else if (meny.current?.contains(aktiv)) aktiv?.blur()
@@ -320,7 +331,7 @@ export function Chatmeny({
   /** Tilbake til lista fra en samtale, med fokus på raden den sto på. */
   const tilLista = (id: string) => {
     velg(null)
-    flyttFokus(`.chatrad[data-samtale="${id}"] .chatrad__knapp, .chatsamtaler__sokefelt`)
+    flyttFokus([`.chatrad[data-samtale="${id}"] .chatrad__knapp`, '.chatsamtaler__sokefelt'])
   }
   const Overskrift = helside ? 'h1' : 'h2'
 
@@ -405,7 +416,7 @@ export function Chatmeny({
                   onApnet={(id) => {
                     setVisning('liste')
                     velg({ type: 'direkte', id })
-                    flyttFokus('.chatsamtale .chatfelt, .chatsamtale .chatlogg')
+                    flyttFokus(samtalefokus())
                   }}
                 />
               ) : vises === 'innstillinger' ? (
@@ -419,11 +430,11 @@ export function Chatmeny({
                     valgt={vistSamtale}
                     onNy={() => {
                       setVisning('ny')
-                      flyttFokus('.chatny .personsok__inndata, .chatny__av button')
+                      flyttFokus(['.chatny .personsok__inndata', '.chatny__av button'])
                     }}
                     onVelg={(samtale) => {
                       velg(samtale)
-                      flyttFokus('.chatsamtale .chatfelt, .chatsamtale .chatlogg')
+                      flyttFokus(samtalefokus())
                     }}
                   />
                   {harInnstillinger && (

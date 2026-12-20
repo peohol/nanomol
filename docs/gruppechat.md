@@ -430,7 +430,8 @@ prøvd i `src/__tests__/gruppechatvisning.test.tsx`):
 - Lista ruller for seg (`role="log"`, `aria-live="polite"`,
   `aria-relevant="additions"`, `aria-busy` mens eldre hentes), med dagene som
   overskrifter og «Nye meldinger» foran den første uleste fra andre da
-  chatten ble åpnet. Er det mange uleste, åpner lista der; ellers nederst.
+  chatten ble åpnet. Står skillet over det som synes nederst, åpner lista med skillet øverst;
+  ellers nederst.
   Meldinger fra samme avsender innen fem minutter står under ett navn
   (navnet og tidspunktet står likevel for skjermlesere).
 - Lest: `merkLest(siste nr)` bare når lista står nederst og nettleserfanen er
@@ -532,7 +533,10 @@ gamle chatsiden» og «Uleste» under.
   eller gruppeikonet; se «Gruppesymbolet» i `docs/fagmiljoer.md`), og en
   direktemelding profilbildet eller initialene til den andre.
   Verken antall grupper eller hvor gruppene hører til står i menyen. En valgt
-  samtale vises i panelet med «Til alle samtaler» tilbake. ⚙ nederst til
+  samtale vises i panelet med «Til alle samtaler» tilbake. Fokus går til
+  skrivefeltet når en samtale åpnes (meldingslista når det ikke kan skrives,
+  og alltid på berøringsskjerm, så tastaturet ikke dekker meldingene), og
+  «Til alle samtaler» setter det tilbake på samtalens rad. ⚙ nederst til
   høyre viser innstillingene for chatten (`Chatinnstillinger`, de samme som
   i fanen Chat under Innstillinger) med «Til alle samtaler» tilbake; Escape
   går også tilbake. På smale flater fyller menyen skjermen.

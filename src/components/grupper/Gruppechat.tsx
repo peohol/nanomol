@@ -82,10 +82,11 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
     flereEldre: chat.flereEldre,
     henterEldre: chat.henterEldre,
     hentEldre: () => chat.hentEldre(),
-    // Mange uleste: skillet «Nye meldinger» øverst, så de leses fra starten. Lista følger ikke nye før man er nede.
+    // Står skillet «Nye meldinger» over det som synes nederst, åpner lista med skillet øverst,
+    // så de uleste leses fra starten. Lista følger ikke nye før man er nede.
     start: (liste) => {
       const merke = liste.querySelector<HTMLElement>('.chatlogg__nye')
-      if (!merke || merke.offsetTop <= liste.clientHeight / 2) return false
+      if (!merke || merke.offsetTop >= liste.scrollHeight - liste.clientHeight) return false
       liste.scrollTop = merke.offsetTop
       return true
     },
