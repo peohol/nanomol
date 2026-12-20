@@ -30,6 +30,7 @@ import { FullsideKontekst, Fullsideknapp, Fullsidelist, Kalendergrense, useFulls
 import { FlyttProvider } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
 import { useKladd } from './Kladdlag'
+import { Oppstartslinje } from './Oppstartslinje'
 import { Kalenderramme } from './Kalenderramme'
 import { useKalenderEscape } from './escape'
 import { useOmradetrykk } from './omradetrykk'
@@ -126,7 +127,7 @@ function fokuserIDag(rot: HTMLElement | null, rad: string | null, iDag: IsoDate)
  */
 export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDag?: IsoDate; dagApnet?: () => void; ferieansvarlig?: boolean } = {}) {
   const data = useKalender()
-  const { state, role, today, notify, fagmiljo, aktivPaa } = data
+  const { state, role, today, notify, fagmiljo, aktivPaa, venterad } = data
   const planlegger = can(role, 'editCalendar')
   const rett = useRett()
   const { fjern } = useLagring()
@@ -181,7 +182,7 @@ export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDa
     [tidslinje.meld, today], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
-  const folk = useMemo(() => periodefolk(state, rom.fra, rom.til, today, aktivPaa), [state, rom.fra, rom.til, today, aktivPaa])
+  const folk = useMemo(() => periodefolk(state, rom.fra, rom.til, today, aktivPaa, venterad), [state, rom.fra, rom.til, today, aktivPaa, venterad])
   const synlige = useMemo(() => folk.filter((x) => !filter.skjult.includes(x.id)), [folk, filter.skjult])
 
   const til = useCallback(
@@ -383,8 +384,8 @@ export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDa
   const { uttrykkelige } = useKladd()
   const forlop = useForlop(data.fagmiljo, state, today, rom.fra, rom.til, data.endringsklokke, uttrykkelige)
   const ctx = useMemo<Cellehandlinger>(
-    () => ({ folk: synlige, alle: folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, utenfor, forlop }),
-    [synlige, folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, til, dekning, aktivPaa, utenfor, forlop],
+    () => ({ folk: synlige, alle: folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, utenfor, venterad, forlop }),
+    [synlige, folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, til, dekning, aktivPaa, utenfor, venterad, forlop],
   )
   const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
   const endreDag = useCallback((dag: typeof valg.dag) => endreValg((x) => ({ ...x, dag })), [endreValg])
@@ -483,6 +484,7 @@ export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDa
           if (rad) sisteRad.current = rad
         }}
       >
+        {fullsidePa ? null : <Oppstartslinje dag={data.begynner} />}
         {fullside.medList ? (
           // Fullsidevisningen, og den vanlige visningen på smale flater (#1111): én list, resten i skuffen.
           <Fullsidelist

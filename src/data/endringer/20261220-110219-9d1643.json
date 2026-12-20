@@ -1,0 +1,17 @@
+{
+  "id": "20261220-110219-9d1643",
+  "semver": "patch",
+  "opprettet": "2026-12-20T11:02:19Z",
+  "sammendrag": "En nyansatt ser når hun begynner, og finner raden sin i personalkalenderen før første arbeidsdag",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Den som er lagt inn i kalenderen, men ikke har begynt, ser linjen «Du begynner» med ukedag og dato øverst i «Dagen i dag» på forsiden og øverst i kalenderen. «Vis dagen» åpner den første arbeidsdagen. Linjen forsvinner den dagen hun begynner.",
+    "Hun har raden sin i uka og tidslinjen også før hun begynner, med «Ikke begynt» på dagene, og står i en egen gruppe «Ikke begynt» øverst i dagsvisningen. Kollegene ser henne som før, fra uka hun begynner."
+  ]
+}

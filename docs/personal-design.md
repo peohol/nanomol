@@ -600,6 +600,18 @@ føres inn her.
   navn (`--kal-meg-kant`). Sløret er svakere enn i dag, inneværende uke og
   siktet og ligger under dem, pekeren, utvalget og statusene; i høy kontrast
   står en kant i navnekolonnen i stedet.
+- Den som ikke har begynt (Peder 20.12.2026, #1158, A-REV-11): en
+  medarbeider som er lagt inn i kalenderen med en første arbeidsdag frem i
+  tid, ser én rolig linje, «Du begynner <ukedag og dato>.» med lenken «Vis
+  dagen», øverst i «Dagen i dag» på forsiden og øverst i kalenderen (ikke i
+  fullsidevisningen), til og med dagen før (`Oppstartslinje.tsx`, `begynner`
+  i `medarbeidere/modell.ts`). Hun har raden sin også før hun begynner: i uka
+  og tidslinjen som egen rad øverst, med «Ikke begynt» skrevet i de skraverte
+  dagene, og i dagsvisningen i en egen gruppe «Ikke begynt» først, så hun
+  ikke telles blant dem som er til stede (`Venterad`, `VENTEGRUPPE` i
+  `visning.ts`). Raden gjelder bare den innloggede selv (i «Vis som» den
+  simulerte medarbeideren). Kollegene ser henne som før, fra perioden hun
+  begynner i, og måneden og «Dagen i dag» teller henne ikke før hun begynner.
 - I dag (og T) åpner/ruller/fokuserer **selve datoen**, ikke bare perioden;
   vis dagen om den ellers skjules. I tidslinjen står dagens celle midt i det
   som synes til høyre for den faste navnekolonnen (#974). Bevar valgt medarbeiderrad der mulig.

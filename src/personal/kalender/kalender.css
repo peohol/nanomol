@@ -145,6 +145,40 @@
   font: var(--vekt-normal) var(--tekst-liten) / 1.2 var(--skrift-ui);
 }
 
+/* Linjen til den som ikke har begynt (#1158): rolig, én linje, på forsiden og øverst i kalenderen. */
+.oppstartslinje {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-1) var(--rom-3);
+  margin: 0;
+  padding: var(--rom-3) var(--rom-4);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
+  background: var(--flate-hevet);
+}
+
+.oppstartslinje__ikon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--blekk-dempet);
+}
+
+.oppstartslinje__tekst {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--vekt-halvfet);
+}
+
+.oppstartslinje__vis {
+  flex: none;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
 /* Tidsrommet og «Denne uka» under tittelen: samlet, så de brytes som én linje. */
 .kal__under {
   display: inline-flex;

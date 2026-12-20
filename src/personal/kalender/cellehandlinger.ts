@@ -8,7 +8,7 @@
 import type { Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import type { Forlopsoppslag } from './forlop'
-import type { Dekning, Utenfortekst, Visning } from './visning'
+import type { Dekning, Utenfortekst, Venterad, Visning } from './visning'
 
 /** Tastene ved et klikk på en celle: Ctrl/Cmd eller Shift velger cellen, Shift fra den forrige (A-FLT-01). */
 export interface Klikkvalg {
@@ -69,6 +69,8 @@ export interface Cellehandlinger {
   aktivPaa: (personId: string, dag: IsoDate) => boolean
   /** Det en dag medarbeideren ikke er med, heter (`Kalenderdata.utenfor`). */
   utenfor: (personId: string, dag: IsoDate) => Utenfortekst
+  /** Har medarbeideren raden sin dagen uten å være med (`Kalenderdata.venterad`, #1158)? */
+  venterad: Venterad
   /** Det sammenhengende forløpet med samme status som dagen er en del av, også utenfor det som vises (#843). */
   forlop: Forlopsoppslag
 }

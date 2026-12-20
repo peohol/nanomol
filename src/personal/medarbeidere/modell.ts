@@ -187,6 +187,12 @@ export function oppstart(m: Medarbeider): { dato: IsoDate; lagtTil: IsoDate } | 
   return siste?.lagtTil ? { dato: siste.fra, lagtTil: siste.lagtTil } : null
 }
 
+/** Den første arbeidsdagen til en medarbeider som er lagt til, men ikke har begynt `iDag` (#1158); ellers `null`. */
+export function begynner(m: Medarbeider | undefined, iDag: IsoDate): IsoDate | null {
+  const o = m ? oppstart(m) : null
+  return o && iDag < o.dato ? o.dato : null
+}
+
 /** Har medarbeideren ennå ikke begynt dagen: lagt til, men før oppstartsdatoen (#1067)? */
 export const ikkeBegyntPaa = (m: Medarbeider, dag: IsoDate): boolean => medlemsperioder(m).some((p) => p.lagtTil !== undefined && p.lagtTil <= dag && dag < p.fra)
 

@@ -2389,6 +2389,31 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       expect(rute('f', '2027-03-16').getAttribute('aria-label')).not.toMatch(/Ikke begynt|Ikke aktiv|Ikke registrert/)
     })
 
+    it('A-REV-11: den nyansatte selv ser «Du begynner …» øverst og har raden sin med «Ikke begynt» i uka og dagen; en kollega ser ingen av delene (#1158)', async () => {
+      const med = (meg: string): Kalendergrunnlag => {
+        const g = grunnlag('reader', meg)
+        return { ...g, medarbeidere: [...g.medarbeidere, { ...medarbeider('f'), syntetisk: false, perioder: [{ fra: '2027-01-11', til: null, lagtTil: '2026-11-20' }] }] }
+      }
+      const u = await visKalender(med('f'))
+      const linje = () => document.querySelector('.oppstartslinje')
+      expect(linje()?.querySelector('.oppstartslinje__tekst')?.textContent).toBe('Du begynner mandag 11. januar 2027.')
+      expect(linje()?.querySelector('a')?.getAttribute('href')).toBe('#/personal/kalender/dag/2027-01-11')
+      // Uka i dag: raden står der, skravert og med synlig tekst.
+      expect(rute('f', I_DAG).textContent).toBe('Ikke begynt')
+      expect(rute('f', I_DAG).closest('td')?.classList.contains('utenfor')).toBe(true)
+      await tilVisning(u, 'd', '.dagvisning')
+      expect(document.querySelector('#dag-gruppe-venter')?.textContent).toBe('Ikke begynt 1')
+      expect(rute('f', I_DAG).textContent).toMatch(/Ikke begynt$/)
+      cleanup()
+      // En kollega: ingen linje, og den som ikke har begynt, har ingen rad før uka hun begynner.
+      const k = await visKalender(med('a'))
+      expect(linje()).toBeNull()
+      expect(rute('a', I_DAG)).not.toBeNull()
+      expect(rute('f', I_DAG)).toBeNull()
+      await tilVisning(k, 'd', '.dagvisning')
+      expect(document.querySelector('#dag-gruppe-venter')).toBeNull()
+    })
+
     it('en status fra et eldre oppsett har navnet den hadde da, i alle fire visningene og i leseboblen for en kollega', async () => {
       const g = grunnlag('reader', 'b')
       const naa = g.regelsett[0]!

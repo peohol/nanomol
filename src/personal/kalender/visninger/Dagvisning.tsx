@@ -57,7 +57,7 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
   const synlig = new Set(ctx.folk.map((p) => p.id))
   const rader = sorter(
     state,
-    personrader(state, dag, today, ctx.aktivPaa).filter((r) => synlig.has(r.person.id)),
+    personrader(state, dag, today, ctx.aktivPaa, ctx.venterad).filter((r) => synlig.has(r.person.id)),
     sortering,
   )
   const grupper = daggrupper(state, rules, rader, valg.kategori)

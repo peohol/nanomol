@@ -17,6 +17,7 @@ import { addDays, weekdayIndex } from '@delt/personal/dates'
 import { forlopRundt } from '@delt/personal/forlop'
 import { entryAt, periodenesBrodager } from '@delt/personal/rules'
 import { makeState } from './fixtures'
+import type { Venterad } from '../../personal/kalender/visning'
 
 const kal = vi.hoisted(() => ({ verdi: null as unknown }))
 vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => kal.verdi, useKalenderbilde: () => kal.verdi }))
@@ -79,10 +80,19 @@ interface Oppsett {
   registreringer?: CalendarEntry[]
   /** Kombinasjonene for OUS Klinisk farmakologi i katalogen (#1028). */
   kombinert?: boolean
+  /** Den som er lagt til, men ikke har begynt (#1158): dagene før hun er med heter «Ikke begynt», og hun har raden sin likevel. */
+  venter?: string
 }
 
+/** Raden til den som ikke har begynt, som `venterad` i `Kalenderdata` gir den for den innloggede (#1158). */
+const venteradFor =
+  (venter: string | undefined): Venterad =>
+  (id, d) =>
+    id === venter && !aktivPaa(id, d)
+
 /** Kalenderdataene og det kalenderen gir visningene, som i `Kalender.tsx`. */
-function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, fremhev = [], skjult = [], flervalg = false, ekstra = [], registreringer, kombinert = false }: Oppsett = {}) {
+function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, fremhev = [], skjult = [], flervalg = false, ekstra = [], registreringer, kombinert = false, venter }: Oppsett = {}) {
+  const venterad = venteradFor(venter)
   const s0 = tilstand()
   const state = { ...s0, people: [...s0.people, ...ekstra], entries: registreringer ?? s0.entries, ...(kombinert ? { rules: withCombinations(s0.rules) } : {}) }
   kal.verdi = { state, role, today, meg, fagmiljo: 'syntetisk', aktivPaa }
@@ -101,7 +111,8 @@ function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, 
     gaa: vi.fn(),
     dekning: (x) => dekningFor(state, x, today, role === 'planner' || role === 'localAdmin'),
     aktivPaa,
-    utenfor: (id, d) => visning.utenforTekst(d, forsteDag(id)),
+    utenfor: (id, d) => (venterad(id, d) ? 'Ikke begynt' : visning.utenforTekst(d, forsteDag(id))),
+    venterad,
     // Forløpene regnet av registreringene alene, uten databasen (#843).
     forlop: (id, d) => forlopRundt({ status: (x) => entryAt(state, id, x)?.statusId, fra: '2000-01-01', til: '2099-12-31' }, d),
   }
@@ -291,6 +302,52 @@ describe('ukevisningen', () => {
     const per = celle('f4', '2026-12-30')
     expect(per.getAttribute('aria-label')).toMatch(/Ikke aktiv$/)
     expect(per.closest('td')?.classList.contains('utenfor')).toBe(true)
+  })
+
+  it('A-REV-11: den som ikke har begynt, har raden sin i perioden og dagen, i en egen gruppe «Ikke begynt» først (#1158)', () => {
+    const { state } = oppsett()
+    const venterad = venteradFor('f5')
+    // f5 begynner 30. desember: uka før er hun ikke med, og har ingen rad uten `venterad`.
+    const [fra, til] = ['2026-12-14', '2026-12-20']
+    expect(visning.periodefolk(state, fra, til, I_DAG, aktivPaa).map((p) => p.id)).toEqual(['f1', 'f2', 'f3', 'f4'])
+    // Med den står hun på plassen sin i listen, og ingen andre får en rad av den.
+    expect(visning.periodefolk(state, fra, til, I_DAG, aktivPaa, venterad).map((p) => p.id)).toEqual(['f1', 'f2', 'f3', 'f4', 'f5'])
+    expect(visning.periodefolk(state, fra, til, I_DAG, aktivPaa, venteradFor('f2')).map((p) => p.id)).toEqual(['f1', 'f2', 'f3', 'f4'])
+    expect(visning.personrader(state, I_DAG, I_DAG, aktivPaa).some((r) => r.person.id === 'f5')).toBe(false)
+    const rader = visning.personrader(state, I_DAG, I_DAG, aktivPaa, venterad)
+    expect(rader.filter((r) => r.venter).map((r) => [r.person.id, r.status])).toEqual([['f5', undefined]])
+    // Gruppen står først og telles ikke blant dem som er til stede eller i stillingsgruppene.
+    for (const kategori of ['tilstede', 'stilling'] as const) {
+      const grupper = visning.daggrupper(state, state.rules, rader, kategori)
+      expect(grupper[0]).toMatchObject({ id: 'venter', navn: 'Ikke begynt' })
+      expect(grupper.map((g) => g.personer.filter((r) => r.person.id === 'f5').length)).toEqual([1, ...grupper.slice(1).map(() => 0)])
+      expect(grupper.slice(1).map((g) => g.navn)).toEqual(visning.daggrupper(state, state.rules, visning.personrader(state, I_DAG, I_DAG, aktivPaa), kategori).map((g) => g.navn))
+    }
+    // Fra den første arbeidsdagen er hun med som alle andre, uten merket.
+    expect(visning.personrader(state, '2026-12-30', I_DAG, aktivPaa, venterad).find((r) => r.person.id === 'f5')?.venter).toBeUndefined()
+  })
+
+  it('A-REV-11: uka og dagen viser «Ikke begynt» med synlig tekst på raden til den som ikke har begynt (#1158)', () => {
+    const { ctx } = oppsett({ role: 'reader', meg: 'f5', venter: 'f5' })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const for_ = celle('f5', UKA)
+    expect(for_.textContent).toBe('Ikke begynt')
+    expect(for_.getAttribute('aria-label')).toMatch(/Ikke begynt$/)
+    expect(for_.closest('td')?.classList.contains('utenfor')).toBe(true)
+    expect(celle('f5', '2026-12-30').getAttribute('aria-label')).not.toMatch(/Ikke/)
+    cleanup()
+    render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={vi.fn()} />)
+    const grupper = [...document.querySelectorAll('.dag__gruppenavn')].map((h) => h.textContent)
+    expect(grupper[0]).toBe('Ikke begynt 1')
+    const rad = celle('f5', I_DAG)
+    expect(rad.closest('section')?.getAttribute('aria-labelledby')).toBe('dag-gruppe-venter')
+    expect(rad.closest('li')?.classList.contains('utenfor')).toBe(true)
+    expect(rad.textContent).toMatch(/Ikke begynt$/)
+    // Uten `venterad` (en kollega ser på) står hun ikke i dagen.
+    cleanup()
+    const kollega = oppsett({ role: 'reader', meg: 'f1' })
+    render(<Dagvisning dag={I_DAG} ctx={kollega.ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={vi.fn()} />)
+    expect(document.querySelector('#dag-gruppe-venter')).toBeNull()
   })
 
   it('A-FLT-04: skjult helg skjuler helger og helligdager, men i dag vises alltid', () => {

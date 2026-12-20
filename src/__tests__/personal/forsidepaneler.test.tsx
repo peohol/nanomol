@@ -310,6 +310,30 @@ describe('Dagen i dag på forsiden', () => {
     expect(majasSlutt()).toBeUndefined()
   })
 
+  it('A-REV-11: den som ikke har begynt, ser «Du begynner …» øverst med lenke til dagen; kollegene og den som har begynt, ser den ikke (#1158)', async () => {
+    const sett = async (oppstart: string | null) => {
+      const alma = (await grunnlag(p, 'adminB')).medarbeidere.find((m) => m.id === id('Alma Berg')) as unknown as { revisjon: number }
+      await p.kall('adminB', 'select public.personal_sett_oppstart($1, $2, $3, $4)', [p.S, id('Alma Berg'), oppstart, alma.revisjon])
+    }
+    const linje = () => document.querySelector('.oppstartslinje')
+    const forste = addDays(iDag, 10)
+    await sett(forste)
+    try {
+      // vanligB ser kalenderen som Alma Berg, som nå er lagt til, men ikke har begynt.
+      await dagen('vanligB')
+      expect(linje()?.querySelector('.oppstartslinje__tekst')?.textContent).toBe(`Du begynner ${dato.iSetning(forste)}.`)
+      expect(linje()?.querySelector('a')?.getAttribute('href')).toBe(`#/personal/kalender/dag/${forste}`)
+      expect(linje()?.querySelector('a')?.textContent).toBe('Vis dagen')
+      await dagen('adminB')
+      expect(linje()).toBeNull()
+    } finally {
+      await sett(null)
+    }
+    await nullstillMellomlageret()
+    await dagen('vanligB')
+    expect(linje()).toBeNull()
+  })
+
   it('blar med like piler, går tilbake med «I dag» og lenker til dagen i kalenderen', async () => {
     await dagen('vanligB')
     const u = userEvent.setup()

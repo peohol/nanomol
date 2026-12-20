@@ -47,6 +47,7 @@ function oppsett() {
     dekning: (x: IsoDate) => dekningFor(state, x, LORDAG, true),
     aktivPaa: () => true,
     utenfor: () => 'Ikke registrert',
+    venterad: () => false,
     forlop: () => undefined,
   }
   return { state, ctx }
