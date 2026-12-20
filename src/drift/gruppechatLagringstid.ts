@@ -9,8 +9,12 @@
  * står igjen. Spørringene står her, så testene kjører de samme mot
  * testdatabasen.
  *
+ * Den samme jobben rydder arbeidshistorikken i avsluttede kurateringer
+ * (`./kurateringshistorikk.ts`).
+ *
  * Ingen meldingstekst, avsender, gruppe eller samtale leses ut: bare antall og alder.
  */
+import { KURATERING_KONTROLL_SQL, KURATERING_RYDD_SQL } from './kurateringshistorikk'
 
 /** Kontrollen for én tabell: utgåtte meldinger igjen, alderen til den eldste i dager, og fristen. */
 const kontrollSql = (tabell: string, lagringstid: string) => `
@@ -68,14 +72,55 @@ export const ENHETSVARSEL_KONTROLL_SQL = `
     'et døgn etter fristen' as frist
 `
 
-/** Det jobben rydder, i rekkefølge: navnet i rapporten, de to spørringene og hva radene er. */
-export const LAGRINGSJOBBER = [
+export interface Lagringsjobb {
+  /** Navnet i rapporten. */
+  navn: string
+  /** Den skrivende spørringen; gir `slettet`. */
+  rydd: string
+  /** Den skrivebeskyttede kontrollen etterpå. */
+  kontroll: string
+  /** Hva radene er, i rapporten. */
+  hva: string
+  /** Hva den eldste er, i rapporten, når det ikke er en melding. */
+  eldste?: string
+  /**
+   * Ryddingen tar en liten porsjon om gangen: jobben gjentar den til den
+   * svarer 0, høyst så mange ganger per natt. Resten tas neste natt.
+   */
+  gjentas?: number
+}
+
+/** Det jobben rydder, i rekkefølge. */
+export const LAGRINGSJOBBER: readonly Lagringsjobb[] = [
   { navn: 'Gruppechat', rydd: RYDD_SQL, kontroll: KONTROLL_SQL, hva: 'meldinger' },
   { navn: 'Direktemeldinger', rydd: DIREKTE_RYDD_SQL, kontroll: DIREKTE_KONTROLL_SQL, hva: 'meldinger' },
   { navn: 'Nanomeldinger', rydd: NANO_RYDD_SQL, kontroll: NANO_KONTROLL_SQL, hva: 'meldinger' },
   { navn: 'Køen for chatvarsler', rydd: CHATVARSELKO_RYDD_SQL, kontroll: CHATVARSELKO_KONTROLL_SQL, hva: 'meldinger i køen' },
   { navn: 'Planlagte varsler på enheten', rydd: ENHETSVARSEL_RYDD_SQL, kontroll: ENHETSVARSEL_KONTROLL_SQL, hva: 'varsler' },
-] as const
+  {
+    navn: 'Arbeidshistorikken i avsluttede kurateringer',
+    rydd: KURATERING_RYDD_SQL,
+    kontroll: KURATERING_KONTROLL_SQL,
+    hva: 'arbeidshistorikker',
+    eldste: 'Lengst ventende kuratering',
+    gjentas: 60,
+  },
+]
+
+/**
+ * Kjører ryddingen til jobben: én gang, eller porsjon for porsjon til ingenting
+ * er igjen eller taket for natten er nådd. `kjor` kjører den skrivende spørringen.
+ */
+export async function rydd(jobb: Lagringsjobb, kjor: (sporring: string) => Promise<Ryddesvar[]>): Promise<Ryddesvar> {
+  let slettet = 0
+  for (let i = 0; i < (jobb.gjentas ?? 1); i++) {
+    const [svar] = await kjor(jobb.rydd)
+    if (!svar) throw new Error('Databasen svarte uten rader.')
+    slettet += svar.slettet
+    if (svar.slettet === 0) break
+  }
+  return { slettet }
+}
 
 export interface Ryddesvar {
   slettet: number
@@ -97,7 +142,13 @@ export interface Vurdering {
 }
 
 /** Vurderer kjøringen: feilet er den når utgåtte meldinger står igjen etter ryddingen. */
-export function vurderLagringstid(rydd: Ryddesvar, kontroll: Kontrollsvar, navn = 'Gruppechat', hva = 'meldinger'): Vurdering {
+export function vurderLagringstid(
+  rydd: Ryddesvar,
+  kontroll: Kontrollsvar,
+  navn = 'Gruppechat',
+  hva = 'meldinger',
+  eldste = 'Eldste melding',
+): Vurdering {
   const ok = kontroll.gjenstar === 0
   const frist = kontroll.frist ?? `${kontroll.frist_dager} dager`
   const linjer = [
@@ -105,7 +156,7 @@ export function vurderLagringstid(rydd: Ryddesvar, kontroll: Kontrollsvar, navn 
     '',
     `- Slettet nå: ${rydd.slettet} ${hva} eldre enn ${frist}.`,
     `- Utgåtte ${hva} igjen: ${kontroll.gjenstar}.`,
-    `- Eldste melding: ${kontroll.eldste_dager === null ? `ingen ${hva}` : `${kontroll.eldste_dager} dager`}.`,
+    `- ${eldste}: ${kontroll.eldste_dager === null ? `ingen ${hva}` : `${kontroll.eldste_dager} dager`}.`,
   ]
   if (!ok) linjer.push('', `**Feil:** ${kontroll.gjenstar} ${hva} eldre enn lagringstiden står fortsatt i databasen.`)
   return { ok, rapport: linjer.join('\n') }

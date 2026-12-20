@@ -10,6 +10,7 @@ import {
   erAktiv,
   grenenErEndret,
   kanPubliseres,
+  publisertVisning,
   rundeUtenEndringer,
   type Aktivitet,
   type Grendetaljer,
@@ -86,9 +87,14 @@ function Grenvisning({ gren: id, klient: kuratering, onGaaTil, onLukk, ...props 
   const [revisjon, setRevisjon] = useBevart<number | null>('revisjon', null)
   const hent = useCallback(async () => {
     const gren = await kuratering.les(id, revisjon ?? undefined)
-    // Versjonen revisjonen som vises bygger på; en eldre revisjon kan bygge på en eldre versjon.
-    const grunnlag = await kuratering.versjon(gren.stoff, gren.grunnlag?.versjon?.nr ?? gren.grunnversjon)
-    return { gren, grunnlag }
+    const publisertSom = publisertVisning(gren)
+    const [grunnlag, publisert] = await Promise.all([
+      // Versjonen revisjonen som vises bygger på; en eldre revisjon kan bygge på en eldre versjon.
+      kuratering.versjon(gren.stoff, gren.grunnlag?.versjon?.nr ?? gren.grunnversjon),
+      // En publisert kuratering uten lagret forhåndsvisning vises som versjonen den ble publisert som.
+      publisertSom === null ? null : kuratering.versjon(gren.stoff, publisertSom),
+    ])
+    return { gren, grunnlag, publisert }
   }, [kuratering, id, revisjon])
   const { tilstand, hentPaNytt } = useHenting(hent)
   const [sammenligner, setSammenligner] = useBevart('sammenligner', false)
@@ -109,7 +115,8 @@ function Grenvisning({ gren: id, klient: kuratering, onGaaTil, onLukk, ...props 
     hentPaNytt()
   }, [lest, status, revisjon, hentPaNytt])
 
-  const visning = useMemo(() => (lest ? forhandsvisningen(lest) : null), [lest])
+  const publisert = tilstand.status === 'klar' ? tilstand.data.publisert : null
+  const visning = useMemo(() => (lest ? (forhandsvisningen(lest) ?? publisert?.utgave ?? null) : null), [lest, publisert])
   const aktivitet = status?.aktivitet ?? lest?.aktivitet
   const endringene = useEndringene(visning)
   useSlaAvVedRulling(folg, slaAvFolging)
@@ -147,6 +154,7 @@ function Grenvisning({ gren: id, klient: kuratering, onGaaTil, onLukk, ...props 
         onFolg={setFolg}
         siste={revisjon === null || revisjon === gren.revisjon}
         onVelgRevisjon={setRevisjon}
+        kanSammenlignes={visning !== null}
         onSammenlign={() => setSammenligner(true)}
         onKommentarer={() => setKommenterer(true)}
         onEndret={hentPaNytt}
@@ -196,6 +204,7 @@ function Grenbanner({
   onFolg,
   siste,
   onVelgRevisjon,
+  kanSammenlignes,
   onSammenlign,
   onKommentarer,
   onEndret,
@@ -213,6 +222,8 @@ function Grenbanner({
   /** Om den siste revisjonen vises; bare den kan vurderes og publiseres. */
   siste: boolean
   onVelgRevisjon: (revisjon: number | null) => void
+  /** Om revisjonen har en side å vise: forhåndsvisningen, eller versjonen den ble publisert som. */
+  kanSammenlignes: boolean
   onSammenlign: () => void
   onKommentarer: () => void
   onEndret: () => void
@@ -300,7 +311,9 @@ function Grenbanner({
       )}
       {r?.melding && <p className="utgavebanner__linje">«{r.melding}»</p>}
       {!r?.forhandsvisning && r && (
-        <p className={r.teknisk?.forhandsvisning_fjernet ? 'utgavebanner__linje' : 'utgavebanner__feil'}>{uteblittForhandsvisning(r.teknisk)}</p>
+        <p className={r.teknisk?.forhandsvisning_fjernet ? 'utgavebanner__linje' : 'utgavebanner__feil'}>
+          {uteblittForhandsvisning(r.teknisk, kanSammenlignes ? publisertVisning(gren) : null)}
+        </p>
       )}
       {merk.length > 0 && (
         <ul className="utgavebanner__liste" aria-label="Merknader">
@@ -334,7 +347,7 @@ function Grenbanner({
         <Button variant="kant" onClick={onKommentarer}>
           {kommentarknapp(gren)}
         </Button>
-        <Button variant="kant" onClick={onSammenlign} disabled={!r?.forhandsvisning}>
+        <Button variant="kant" onClick={onSammenlign} disabled={!kanSammenlignes}>
           Sammenlign med versjon {gren.grunnversjon}
         </Button>
         {gren.revisjon > 1 && (
