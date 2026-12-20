@@ -98,7 +98,7 @@ const sammendrag = [
         '',
         ...omfang.testfiler.map(([t, hvorfor]) => `- \`${t}\`: ${hvorfor}`),
         '',
-        'De andre testfilene importerer ingen av de endrede filene og viser ikke til dem; den nattlige kjøringen tester alt.',
+        'De andre testfilene importerer ingen av de endrede filene og viser ikke til dem (en føring i endringsloggen velger bare testene som selv bruker eller leser den); den nattlige kjøringen tester alt.',
         '',
         '</details>',
       ]

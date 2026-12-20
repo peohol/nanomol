@@ -15,7 +15,10 @@ import { PERIODESPERRE, type Periodeoperasjon, type Periodeplan } from '@delt/pe
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { drar, settDrag } from '../../personal/kalender/drag'
 
-vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => ({ today: '2026-12-10' }) }))
+vi.mock('../../personal/kalender/Kalenderdata', () => {
+  const verdi = { today: '2026-12-10' }
+  return { useKalender: () => verdi, useKalenderbilde: () => verdi }
+})
 const { Periodegester } = await import('../../personal/kalender/periodegester/Periodegester')
 type Celleinfo = import('../../personal/kalender/visninger/celler').Celleinfo
 type Cellehandlinger = import('../../personal/kalender/cellehandlinger').Cellehandlinger

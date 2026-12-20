@@ -57,7 +57,7 @@ vi.mock('../../auth/klient', () => ({
 }))
 vi.mock('../../auth/rettigheter', async (original) => ({ ...(await original<object>()), harFunksjon: () => true, useRettigheter: () => null }))
 
-const { KalenderdataKontekst } = await import('../../personal/kalender/Kalenderdata')
+const { Kalenderdatagiver } = await import('../../personal/kalender/Kalenderdata')
 type Overgangsvakt = import('../../personal/kalender/Kalenderdata').Overgangsvakt
 type Celleovergang = import('../../personal/kalender/Kalenderdata').Celleovergang
 const { Feriekalender, useFerietilstand } = await import('../../personal/ferie/Feriekalender')
@@ -92,7 +92,7 @@ function Kalender({ children, meg = 'f1' }: { children: ReactNode; meg?: string 
       }
     },
   } as unknown as import('../../personal/kalender/Kalenderdata').Kalenderdata
-  return <KalenderdataKontekst.Provider value={verdi}>{children}</KalenderdataKontekst.Provider>
+  return <Kalenderdatagiver verdi={verdi}>{children}</Kalenderdatagiver>
 }
 
 /** Gir testen ferien. */

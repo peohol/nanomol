@@ -27,7 +27,7 @@
  *   tidslinjens hurtignavigasjon) står i skuffen, og knappen ytterst slår på
  *   fullsidevisningen i stedet for å avslutte den.
  */
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useHusket } from '../husk'
 import { useEscapelag } from '../../hooks/lagstakk'
 import { useRestenInert } from '../../hooks/useRestenInert'
@@ -109,7 +109,9 @@ export function useFullsidevisning(fagmiljo: string, visning: string, rot: RefOb
   // (ny aktivitet, konsekvensdialogen, omfangsvalget) ikke blir inerte.
   useRestenInert(useContext(GrenseKontekst) ?? rot, aktiv)
   useKalenderEscape('fullside', aktiv, () => settAktiv(false))
-  const verdi: Fullside = { aktiv, tilpass, settTilpass, hurtigplass: medList ? hurtigplass : null }
+  // Samme objekt til noe i det endres: visningene leser det, og skal ikke tegnes på nytt for hver tegning av kalenderen (#1112).
+  const plass = medList ? hurtigplass : null
+  const verdi = useMemo((): Fullside => ({ aktiv, tilpass, settTilpass, hurtigplass: plass }), [aktiv, tilpass, settTilpass, plass])
   return { verdi, medList, settAktiv, settHurtigplass }
 }
 

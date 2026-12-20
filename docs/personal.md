@@ -996,7 +996,9 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
 - **Den samlede bekreftelsen** gjelder vurderingene som vises, alt eller
   ingenting: er en endret siden, eller ønsket endret, gjøres ingenting. Et
   nytt forsøk etter et nettbrudd gjør ingenting to ganger. «Ikke vurdert»
-  røres ikke.
+  røres ikke. Bekreftelsen gjelder bare datoene fra i dag: i et ønske som
+  alt har begynt, står de passerte dagene som de ble, og vedtaket gjelder
+  resten (Peder 20.12.2026, A-REV-03).
 - **Godkjenning:** ønskedagene får feriestatusen gjennom de vanlige
   skrivestiene, og hver dato får godkjenningen. Egenregistrert ferie som
   godkjennes, endres ikke. Eksisterende ferie får aldri godkjenning av seg
@@ -1073,6 +1075,10 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   lenke til dagen. «Gjenopprett» legger ferien inn igjen, godkjent som før,
   på de fjernede datoene som er ledige fra i dag, etter en dialog; datoer
   med noe annet (en ny status eller vakt) eller passerte datoer røres aldri.
+  En dag der det eneste som står, er en status fra en felles aktivitet, er
+  ledig: statusen viker for ferien som ellers og kommer tilbake om ferien
+  fjernes; en status fra en aktivitet som er endret for hånd, er en vanlig
+  status og røres ikke (Peder 20.12.2026, A-REV-01).
   Er alle gjenopprettet, er saken avklart. «Avklart» flytter saken til
   arkivet uten kommentar. Ingen av dem gir medarbeideren en ny beskjed.
 - **Arkiv** viser vedtakene (godkjent og avvist, også de omgjorte) og de
@@ -1082,7 +1088,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   «…»-menyen: godkjent til avvist, avvist til godkjent, og begge tilbake til
   «Ikke vurdert». Omgjøringen gjelder datoene fra i dag som står slik
   vedtaket etterlot dem: for et godkjent vedtak dagene som fortsatt har
-  godkjenningen, for et avslag dagene som er ledige, også når
+  godkjenningen, for et avslag dagene som er ledige (som for
+  «Gjenopprett»: en status fra en felles aktivitet hindrer ikke), også når
   medarbeideren har slettet markeringen. Passerte dager står som de ble.
   Dialogen nevner dagene som er endret siden eller passert og ikke røres. Til avvist fjernes ferien som ved en
   avvisning; til godkjent legges den inn med godkjenningen; tilbake til
@@ -1916,6 +1923,22 @@ nettleseren bruker tidslinjen i tillegg flere hundre ms på tvungne
 layoutberegninger (målingen av radhøyden og pillene), som hører til
 tidslinjens del av #897.
 
+**Lesestien** (#1112, målt med syntetiske data på Postgres 16: 40
+medarbeidere, 3 720 registreringer). `personal_forlop` gikk fra om lag 800 ms
+til om lag 50 ms for en måned og `personal_kalender` fra om lag 80 til om lag
+55 ms for 400 dager, med de samme svarene (docs/personal-database.md,
+«Lesefunksjonene slår opp oppsettet én gang per kall»). I appen regnes dagens
+dato i en tidssone én gang i minuttet (`todayIn`), og et forløp regnes én
+gang for alle dagene det dekker (`forlopsoppslag` i `kalender/forlop.ts`).
+Kalenderdataene deles ut i to kontekster (`Kalenderdatagiver`): alt
+(`useKalender`), og bildet det som tegnes, trenger (`useKalenderbilde`:
+tilstanden, rollen, dagen i dag, medarbeideren selv og fagmiljøet).
+Visningene og cellene leser bildet, så en melding som vises eller lukkes,
+sanntidsstatusen og angrelisten ikke tegner rutenettet på nytt
+(`lesesti-tegning.test.tsx`, `kalenderdatakilde.test.tsx`,
+`kladdlag.test.tsx`). Det som bare leser bildet, skal bruke
+`useKalenderbilde`.
+
 | ID | Krav |
 | --- | --- |
 | K-DAT-1 | Klienten får aldri fritaksfeltet eller fritaksavhengige tall uten myndighet, heller ikke i underliggende data |
@@ -2349,7 +2372,9 @@ bindende detaljspesifikasjon.
   hentes alt på nytt med det nye grunnlaget, så publisert omfang og alle
   delene hører til samme operative plan. Planen hentes på nytt når kalenderens dørklokke ringer for
   grunnlaget eller en måned som vises, når dørklokken kobles til igjen, når
-  siden blir synlig og ved midnatt i fagmiljøets tidssone. Alle tre flatene
+  siden blir synlig (høyst én gang i minuttet, `STATUSAVSTAND_MS`, #1112; med
+  en gang når det som vises, er merket som kanskje foreldet) og ved midnatt i
+  fagmiljøets tidssone. Alle tre flatene
   (Dagen i dag, Ukens aktiviteter og fanen Min plan) sier fra når det
   som vises, kanskje ikke er gjeldende: mens dørklokken er nede (kalenderens
   beskjed, til planen er hentet etter ny tilkobling) og når en oppdatering

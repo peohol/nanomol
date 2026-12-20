@@ -34,7 +34,7 @@ import { klikkvalg, type Cellehandlinger } from '../cellehandlinger'
 import { useFerietilstand } from '../../ferie/Feriekalender'
 import type { Ferieavslag } from '../../ferie/api'
 import { KIkon, StatusIkon } from '../deler'
-import { useKalender } from '../Kalenderdata'
+import { useKalenderbilde } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
 import { useRett } from '../rett'
 import { dato, detaljtekst, erArbeidsdag, fridag, klokkeslett, skjultForklaring, statusdef, statustittel, toneKlasse, udekketTekst, type Dekning, type Statusopplysning, type Synlig } from '../visning'
@@ -136,7 +136,7 @@ export const fjernesTekst = (def: StatusDefinition): string => `${def.name} fjer
 
 /** Kladden i en celle: om statusen er fra kladden, og kladdvakten den er i konflikt med. */
 export function useKladdcelle(): (entry: CalendarEntry) => { kladd?: boolean; konflikt?: StatusDefinition } {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const k = useKladd()
   return useCallback(
     (entry: CalendarEntry) => {
@@ -166,7 +166,7 @@ export function useKanEndre(planlegger: boolean): (e: CalendarEntry) => boolean 
  * regelsettet per dag huskes, så tidslinjen ikke regner det samme om og om igjen.
  */
 export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) => Celleinfo {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const { aktivPaa, utenfor, planlegger } = ctx
   const kanEndre = useKanEndre(planlegger)
   const k = useKladd()

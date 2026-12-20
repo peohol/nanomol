@@ -117,11 +117,22 @@ describe('testvalget i et syntetisk repo', () => {
   skriv('src/__tests__/glob.test.ts', `import { d } from '../delt'`)
   skriv('src/__tests__/skript.test.ts', `import { execFileSync } from 'node:child_process'\nexecFileSync('npx', ['vite-node', 'scripts/s.ts'])`)
   skriv('src/__tests__/__snapshots__/glob.test.ts.snap', '')
+  // En virtuell modul Vite-oppsettet bygger av føringene i endringsloggen.
+  skriv('vite.config.ts', `import { foringer } from './src/bygg/foringer'\nexport default { plugins: [foringer()] }`)
+  skriv('src/bygg/foringer.ts', `import { readdirSync } from 'node:fs'\nexport const foringer = () => readdirSync('src/data/endringer')`)
+  skriv('src/data/endringer/en.json', `{}`)
+  skriv('src/logg.ts', `export * from 'virtual:logg'`)
+  skriv('src/app.ts', `import './logg'`)
+  skriv('src/__tests__/logg.test.ts', `import '../logg'`)
+  skriv('src/__tests__/app.test.ts', `import '../app'`)
+  skriv('src/__tests__/foringer.test.ts', `import { readdirSync } from 'node:fs'\nreaddirSync('src/data/endringer')`)
   const graf = byggTestgraf(rot)
   const valg = (...endrede: string[]) => [...velgTester(graf, endrede).valgt.keys()].sort()
 
   it('finner testfilene', () => {
-    expect(graf.tester).toEqual(['src/__tests__/b.test.ts', 'src/__tests__/dok.test.ts', 'src/__tests__/glob.test.ts', 'src/__tests__/mappe.test.ts', 'src/__tests__/skript.test.ts'])
+    expect(graf.tester).toEqual(
+      ['app', 'b', 'dok', 'foringer', 'glob', 'logg', 'mappe', 'skript'].map((navn) => `src/__tests__/${navn}.test.ts`),
+    )
   })
 
   it('velger testene som importerer en endret fil, også gjennom andre filer', () => {
@@ -146,6 +157,17 @@ describe('testvalget i et syntetisk repo', () => {
     // `join(ROT, 'docs', …)` kan gjelde hvilken som helst fil i mappen, så den
     // velges også; en sti som bare står i en kommentar, teller ikke.
     expect(valg('docs/y.md')).toEqual(['src/__tests__/dok.test.ts', 'src/__tests__/mappe.test.ts'])
+  })
+
+  it('følger de virtuelle modulene til koden som lager dem', () => {
+    expect(valg('src/bygg/foringer.ts')).toEqual(['src/__tests__/app.test.ts', 'src/__tests__/logg.test.ts'])
+    expect(valg('vite.config.ts')).toEqual(['src/__tests__/app.test.ts', 'src/__tests__/logg.test.ts'])
+  })
+
+  it('velger for en føring testene som selv bruker modulene eller selv leser føringene, ikke hver test som når dem', () => {
+    expect(valg('src/data/endringer/ny.json')).toEqual(['src/__tests__/foringer.test.ts', 'src/__tests__/logg.test.ts'])
+    // Sammen med kode velges også testene for koden.
+    expect(valg('src/data/endringer/ny.json', 'src/app.ts')).toEqual(['src/__tests__/app.test.ts', 'src/__tests__/foringer.test.ts', 'src/__tests__/logg.test.ts'])
   })
 
   it('velger ingenting for en fil ingen test når', () => {
@@ -174,11 +196,32 @@ describe('testvalget i Nanomol', () => {
     expect(valgt.size).toBeLessThan(graf.tester.length / 4)
   })
 
-  it('følger de virtuelle modulene til det Vite-oppsettet leser, så en ny føring velger endringsloggtestene', () => {
+  it('velger for en ny føring testene for endringsloggen, versjonen og oppdateringen, og testene som leser føringene', () => {
     const valgt = [...valg('src/data/endringer/20991231-000000-abcdef.json').keys()]
-    for (const test of ['src/__tests__/endringsloggsider.test.tsx', 'src/__tests__/endringslogg.utproving.test.tsx', 'src/domain/__tests__/endringssider.test.ts']) {
+    for (const test of [
+      'src/__tests__/endringsloggsider.test.tsx',
+      'src/__tests__/endringslogg.utproving.test.tsx',
+      'src/__tests__/endringsarkiv.test.ts',
+      'src/__tests__/endringshistorikk.test.ts',
+      'src/domain/__tests__/endringssider.test.ts',
+      'src/domain/__tests__/versjon.test.ts',
+      'src/__tests__/oppdatering.test.tsx',
+      'src/__tests__/oppdateringsforberedelse.test.tsx',
+      // Går gjennom alt under `src/`, også føringene.
+      'src/__tests__/identitet.test.ts',
+    ]) {
       expect(valgt).toContain(test)
     }
+    // Tester som bare når modulene gjennom appen, velges ikke av føringen alene …
+    expect(valgt).not.toContain('src/__tests__/navigasjon.test.tsx')
+    expect(valgt.length).toBeLessThan(graf.tester.length / 10)
+    // … men av koden som lager modulene.
+    expect([...valg('src/drift/endringshistorikk.ts').keys()]).toContain('src/__tests__/navigasjon.test.tsx')
+  })
+
+  it('lar ikke grenmønstrene i Vercel-skriptet velge tester for filer det ikke leser', () => {
+    expect([...valg('docs/helt-ny.md').keys()]).not.toContain('src/__tests__/kurateringsko.test.ts')
+    expect([...valg('scripts/vercel-bygg.mjs').keys()]).toContain('src/__tests__/kurateringsko.test.ts')
   })
 
   it('velger få tester for et stilark', () => {

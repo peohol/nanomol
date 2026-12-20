@@ -19,7 +19,7 @@ import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate, Person } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { Avatar, Personnavn } from '../deler'
-import { useKalender } from '../Kalenderdata'
+import { useKalenderbilde } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, megForst, ukedagDato } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Bemanningsmerke, Dekningsprikker, pilleklasse, pilleplasser, piltaster, Udekket, useCeller, useNavnekolonne, usePilleslutter, useTilpassedeStatusmerker } from './celler'
@@ -28,7 +28,7 @@ import { useFastHode } from './rammehode'
 import { Radhoydehandtak, skalastil, UKEHOYDE, useNavnezoom, useSkala, useTilpassetHoyde } from './tidslinjeskala'
 
 export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger }) {
-  const { state, today, meg } = useKalender()
+  const { state, today, meg } = useKalenderbilde()
   const til = addDays(fra, 6)
   const dager = eachDay(fra, til).filter(ctx.vises)
   const celle = useCeller(ctx)

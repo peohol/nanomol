@@ -1,0 +1,15 @@
+{
+  "id": "20261220-102805-5b98b5",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:28:05Z",
+  "sammendrag": "Ferieplanleggingen: et fast møte hindrer ikke lenger at ferien gis tilbake, og et vedtak endrer ikke dager som er passert",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Når et avslag omgjøres til godkjent i Arkiv, eller ferie gjenopprettes fra Endringer, får medarbeideren ferien også på dager der det bare står en status fra en felles aktivitet, for eksempel et fast møte. Før ble den dagen hoppet over.",
+    "Godkjennes eller avvises et ferieønske som alt har begynt, gjelder vedtaket bare dagene fra i dag. Dagene som er passert, står som de ble."
+  ]
+}

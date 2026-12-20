@@ -33,7 +33,7 @@ describe('egen kode utenfor veggen', () => {
 
   it('stanser en modul som ikke er ført opp, uansett hvor den ligger', () => {
     for (const ny of [
-      'src/components/ThcForklaring.tsx',
+      'src/components/fortolkning/ThcForklaring.tsx',
       'src/hooks/useKommentarflyt.ts',
       'src/nyttOmrade/hvasomhelst.ts',
       'supabase/functions/_delt/noeannet.ts',

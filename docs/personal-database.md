@@ -149,6 +149,21 @@ helgefilteret).
 - **Gjelder fra dagen den lagres**, i fagmiljøets tidssone.
   `personal.oppsett_for(fagmiljø, dato)` gir versjonen som gjaldt en dato, så
   tidligere dager vurderes etter reglene som gjaldt da.
+- **Lesefunksjonene slår opp oppsettet én gang per kall** (#1112).
+  `personal.oppsettspenn(fagmiljø)` gir hver versjon som gjelder for minst én
+  dato, med datoene den gjelder (`fra` til, men ikke med, `til`), reglene og
+  statusene som kan stå flere ganger samme dag; spennene følger
+  `oppsett_for` dato for dato (`lesesti.db.test.ts`). `personal_forlop` og
+  `personal_kalender` slår opp i spennene i stedet for å hente oppsettet for
+  hver rad, og `personal_kalender` regner kvalifikasjonskravet én gang per
+  versjon (`personal.krever_kvalifikasjon(regler)`) og ikke i det hele tatt
+  for roller med innsyn. Hjelperne som kalles per rad (`oppsett_for`,
+  `regler_for`, `helligdag`, `arbeidskalender`, `dagtype`, `er_brodag`,
+  `kvalifisert`, `krever_kvalifikasjon`, `oppforing_json`), er skrevet i
+  PL/pgSQL, så planen gjenbrukes mellom radene (`supabase/AGENTS.md`).
+  `personal.oppforing_json(rad, med_fritak, med_serie)` tar imot svaret på om
+  gjentakelsene er på for brukeren, så det slås opp én gang per kall;
+  varianten med to argumenter slår opp selv og brukes der én rad leses.
 - **Serveren validerer.** `personal.oppsettfeil(regler)` gir de samme
   meldingene som `validateRules` i `commands.ts`, og en sjekk i tabellen
   stopper et ugyldig oppsett også utenom kommandoen. I tillegg avvises det
@@ -2144,7 +2159,8 @@ og fanen viser ønsket som ikke vurdert.
 og gir et lagret svar på nytt, låser oppsettet, datoene og så medarbeiderne i
 fast rekkefølge (samme rekkefølge som en endring i kalenderen, så de ikke
 venter på hverandre i ring), krever hver vurdering uendret og ønsket uendret
-med de samme datoene, og skriver kalenderendringene gjennom
+med de samme datoene, tar bare med datoene fra i dag (passerte dager i et
+ønske som har begynt, står; #1153), og skriver kalenderendringene gjennom
 `personal.skriv_kalender_internt` (de samme stiene som
 `personal_endre_kalender` etter kontrollen: låsene, `skriv_kalender_rader`,
 kladdcellene som går ut, normaliseringen), godkjenningene først og så
@@ -2276,8 +2292,10 @@ med godkjenningene eller avslaget og beskjeden, og brukes av både
 bekreftelsen og omgjøringen. Hva som kan røres, regnes i databasen:
 `personal.ferie_omgjorbare(vedtak)` gir datoene som står slik vedtaket
 etterlot dem, fra i dag (for et godkjent vedtak datoene som fortsatt har
-godkjenningen fra det, for et avslag datoene uten registrering,
-`personal.ferie_ledig`; ingenting for et omgjort vedtak), og
+godkjenningen fra det, for et avslag datoene uten registrering ut over
+statuser fra felles aktiviteter (`aktivitet_rot` satt; de viker for ferien
+og kommer tilbake av seg selv, #1153), `personal.ferie_ledig`; ingenting
+for et omgjort vedtak), og
 `personal.feriesak_gjenopprettbare(sak)` de fjernede datoene fra i dag som
 er ledige og ikke gjenopprettet. Inngangene, alle bak
 `personal.krev_ferieansvar`:

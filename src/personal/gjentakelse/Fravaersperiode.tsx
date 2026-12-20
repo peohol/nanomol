@@ -48,7 +48,7 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import { KIkon, Knapp, StatusIkon } from '../kalender/deler'
 import type { Forlopsoppslag } from '../kalender/forlop'
 import { useFlytting } from '../kalender/flytting/Flytting'
-import { useKalender } from '../kalender/Kalenderdata'
+import { useKalender, useKalenderbilde } from '../kalender/Kalenderdata'
 import { forskyv, flytting as periodeflytting } from '../kalender/periodegester/gest'
 import { toneKlasse } from '../kalender/visning'
 import { rollehindring, type Statusredigering, type Statusvalggruppe } from '../kalender/redigering'
@@ -505,7 +505,7 @@ function Periodevisning({
   onFjern?: (() => void) | undefined
   onFjernBlokk?: (() => void) | undefined
 }) {
-  const { state } = useKalender()
+  const { state } = useKalenderbilde()
   const rett = useRett()
   const rules = periodeRegler(state)
   const gjentas = p.serie?.periode.gjentas

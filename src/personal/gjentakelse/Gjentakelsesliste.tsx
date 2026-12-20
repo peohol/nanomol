@@ -15,7 +15,7 @@ import { beskrivSerie, delenFor, erAktiv, forsteForekomst, heleFra, type Serieun
 import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { KIkon, Knapp } from '../kalender/deler'
-import { useKalender } from '../kalender/Kalenderdata'
+import { useKalender, useKalenderbilde } from '../kalender/Kalenderdata'
 import { statusdef } from '../kalender/visning'
 import { useHarGjentakelser } from './serieredigeringskontekst'
 import { hentStatusserier } from './statusserieapi'
@@ -32,7 +32,7 @@ const ART: Record<Serieunntaksart, string> = {
 /** Knappen i kalenderens filterlinje, og listen den åpner. `onApne` viser en forekomst i kalenderen med boblen. */
 export function Gjentakelsesknapp({ onApne }: { onApne: (medarbeider: string, dato: IsoDate) => void }) {
   const har = useHarGjentakelser()
-  const { fagmiljo } = useKalender()
+  const { fagmiljo } = useKalenderbilde()
   const [apen, settApen] = useBevart(`gjentakelser/${fagmiljo}`, false)
   if (!har) return null
   return (

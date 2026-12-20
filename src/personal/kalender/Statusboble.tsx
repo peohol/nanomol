@@ -33,7 +33,7 @@ import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
 import { Avatar, Boble, KIkon, KIkonknapp, Knapp, StatusIkon, useBobletrinn, type Kikonnavn } from './deler'
 import type { Forlopsoppslag } from './forlop'
 import { useFlytting } from './flytting/Flytting'
-import { useKalender } from './Kalenderdata'
+import { useKalenderbilde } from './Kalenderdata'
 import { useKladd } from './Kladdlag'
 import { liste, udekketListe } from './meldingstekst'
 import { LEGG_TIL, useDetaljer, useStatusredigering, type Fortrengning, type Overtakelse, type Statusredigering, type Statusvalggruppe } from './redigering'
@@ -64,7 +64,7 @@ export interface StatusbobleProps {
 
 export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneDag, forlop, vises, oppforing }: StatusbobleProps) {
   const [valgtPerson, settValgtPerson] = useState(personId)
-  const { state } = useKalender()
+  const { state } = useKalenderbilde()
   const navn = valgtPerson ? state.people.find((p) => p.id === valgtPerson)?.name : undefined
   return (
     <Boble
@@ -100,7 +100,7 @@ function AapneDag({ onAapneDag }: { onAapneDag?: () => void }) {
 
 function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg: (id: string) => void }) {
   useBobletrinn('medarbeider')
-  const { state, today, aktivPaa } = useKalender()
+  const { state, today, aktivPaa } = useKalenderbilde()
   const rett = useRett()
   // Statusene slik de het dagen, som i cellen (`statusdef`).
   const rules = rulesForDate(state, dag, today)
@@ -159,7 +159,7 @@ function Redigering({
   vises?: ((dag: IsoDate) => boolean) | undefined
   oppforing?: string | undefined
 }) {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const r = useStatusredigering(personId, dag, oppforing)
   const periode = usePeriodeboble(personId, dag, r, onLukk, { forlop, vises })
   // I «Periode» erstatter periodedelen dagens klokkeslett, merknad, «Gjenta» og statusvalg (#864), og verktøylinjen
@@ -421,7 +421,7 @@ export function Statusvalgliste({
 }
 
 function Lesevisning({ entry }: { entry?: CalendarEntry }) {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const rules = entry ? rulesForDate(state, entry.date, today) : undefined
   const def = entry && rules ? statusdef(state, rules, entry.statusId) : undefined
   if (!entry || !def) return <p className="dempet">Ingen status.</p>
@@ -448,7 +448,7 @@ function Lesevisning({ entry }: { entry?: CalendarEntry }) {
  * til; uten kombinasjoner i oppsettet er boblen som før.
  */
 function Registreringer({ r }: { r: Statusredigering }) {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const rules = rulesForDate(state, r.alle[0]?.date ?? today, today)
   return (
     <div className="statusboble__registreringer" role="group" aria-label="Statusene denne dagen">
@@ -495,7 +495,7 @@ export const LAGTEKST = {
 
 function Lagmerke({ personId, dag, entry }: { personId: string; dag: IsoDate; entry: CalendarEntry | undefined }) {
   const k = useKladd()
-  const { today } = useKalender()
+  const { today } = useKalenderbilde()
   if (!k.planlegger || !entry || dag < today || !vakttyper(k.operativ).has(entry.statusId)) return null
   const lag: keyof typeof LAGTEKST = k.erKladd(entry) ? 'kladd' : vaktGaarIKladden(k.operativ, k.kladd, dag, !!k.celle(personId, dag)) ? 'tilkladd' : 'straks'
   return (
