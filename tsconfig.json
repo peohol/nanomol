@@ -48,6 +48,7 @@
     "scripts/sikkerhetskopi-prove.ts",
     "scripts/nokkelside.ts",
     "scripts/ny-endring.ts",
+    "scripts/personal-simulering.ts",
     "supabase/functions/_delt",
     "api"
   ]

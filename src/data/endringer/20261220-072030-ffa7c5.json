@@ -1,0 +1,14 @@
+{
+  "id": "20261220-072030-ffa7c5",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:20:30Z",
+  "sammendrag": "Personal: verktøy som simulerer og etterprøver vaktfordelingen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Utviklerne har fått et verktøy som prøver fordelingen av Vakt 1, Vakt 2 og Referent over flere år i oppdiktede fagmiljøer og måler rettferdighet, dekning og avstand mellom vakter uavhengig av fordelingen selv. Appen er ikke endret."
+  ]
+}
