@@ -1,0 +1,15 @@
+{
+  "id": "20261220-074654-af35f7",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:46:54Z",
+  "sammendrag": "Chat og nanomeldinger ruller meldingslista med samme kode",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Chatten: blir meldingslista lavere mens du står nederst, for eksempel når du svarer på en melding og svaret legges over skrivefeltet, blir du stående ved de nyeste meldingene. Slik var det alt i nanomeldingene.",
+    "Ellers ingen endring i appen. Meldingslistene i gruppechatten, direktemeldingene og nanomeldingene bruker nå samme kode for rullingen."
+  ]
+}
