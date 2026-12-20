@@ -1,9 +1,9 @@
-import { Button } from './Button'
+import { Button } from '../Button'
 import { ManualCopy } from './ManualCopy'
-import { useTips } from './Tips'
-import { Ikon } from './ikon/Ikon'
-import type { Kommentarplassering } from '../domain/kommentar'
-import { useKommentarflyt } from '../hooks/useKommentarflyt'
+import { useTips } from '../Tips'
+import { Ikon } from '../ikon/Ikon'
+import type { Kommentarplassering } from '../../domain/kommentar'
+import { useKommentarflyt } from '../../hooks/useKommentarflyt'
 
 export interface KommentarlisteProps {
   /** Kommentarene fortolkningen ga, i den rekkefølgen de skal limes inn. */

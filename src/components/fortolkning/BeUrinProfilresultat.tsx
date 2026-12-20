@@ -1,16 +1,16 @@
 import { useId, useMemo, type ReactNode } from 'react'
-import { Card } from './Card'
-import { Details } from './Details'
+import { Card } from '../Card'
+import { Details } from '../Details'
 import { BeUrinMangler, type BeUrinVisningsvalg } from './BeUrinDeler'
 import { BeUrinProfilforklaring } from './BeUrinForklaring'
 import { BeUrinProfilPlot, BeUrinProfiltabell } from './BeUrinProfilPlot'
-import { erProfilmodell, type GodkjentBeUrinModellutgave, type GodkjentBeUrinProfilmodell } from '../domain/beUrinModell'
-import type { BeUrinInndata } from '../domain/beUrinMotor'
+import { erProfilmodell, type GodkjentBeUrinModellutgave, type GodkjentBeUrinProfilmodell } from '../../domain/beUrinModell'
+import type { BeUrinInndata } from '../../domain/beUrinMotor'
 import {
   fortolkBeUrinProfiler,
   mildereProfilutfall,
   type BeUrinProfilresultat as Resultat,
-} from '../domain/beUrinProfiler'
+} from '../../domain/beUrinProfiler'
 import {
   BE_URIN_FORUTSETNING,
   BE_URIN_KORTTITTEL,
@@ -20,8 +20,8 @@ import {
   samlettekst,
   type BeUrinVurderingstekst,
   type BeUrinVurderingstype,
-} from '../domain/beUrinProfilvisning'
-import type { MildereMarginer } from '../domain/thcVisning'
+} from '../../domain/beUrinProfilvisning'
+import type { MildereMarginer } from '../../domain/thcVisning'
 
 /**
  * Fortolkningen med modellform 2, og det høyere marginer ville gitt (#588),

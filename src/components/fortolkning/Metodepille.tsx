@@ -1,6 +1,6 @@
-import { Pill } from './Pill'
-import { metodefarger } from '../domain/analysemetoder'
-import { useAnalyttkatalog } from '../katalog/Analyttkatalogkilde'
+import { Pill } from '../Pill'
+import { metodefarger } from '../../domain/analysemetoder'
+import { useAnalyttkatalog } from '../../katalog/Analyttkatalogkilde'
 
 export interface MetodepilleProps {
   /** Koden til analysemetoden, f.eks. «SPFA». */

@@ -1,5 +1,5 @@
-import type { Ikonnavn } from './ikon/register'
-import type { Kommentarvalg } from '../domain/valg'
+import type { Ikonnavn } from '../ikon/register'
+import type { Kommentarvalg } from '../../domain/valg'
 
 const IKON = {
   under: 'bUnder',

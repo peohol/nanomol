@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useTips } from './Tips'
+import { useTips } from '../Tips'
 
 /**
  * Rammen rundt én prøve i fortolkningene av THC-syre og benzoylekgonin i urin

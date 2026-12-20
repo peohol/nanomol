@@ -9,7 +9,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { RusStep } from '../components/RusStep'
+import { RusStep } from '../components/fortolkning/RusStep'
 import { TipsLag } from '../components/Tips'
 import { type Rusregler } from '../domain/rus'
 import { RUS_ANALYTTER, RUS_MODULER } from '../domain/ouskatalog'

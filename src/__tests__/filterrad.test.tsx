@@ -7,7 +7,7 @@ import { cleanup, screen, within } from '@testing-library/react'
 import { renderMedOusKatalog } from './hjelp/ouskatalogkilde'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Filterbytte } from '../components/Filterbytte'
+import { Filterbytte } from '../components/fortolkning/Filterbytte'
 import { ANALYSEMETODER } from '../domain/ouskatalog'
 
 afterEach(cleanup)

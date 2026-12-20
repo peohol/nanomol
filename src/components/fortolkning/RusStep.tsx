@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useBevart } from '../oppdatering/Bevaring'
-import { Card } from './Card'
+import { useBevart } from '../../oppdatering/Bevaring'
+import { Card } from '../Card'
 import { Kommentarliste } from './Kommentarliste'
 import { Metalinje } from './Metalinje'
 import { Rusutfall } from './Rusutfall'
@@ -14,11 +14,11 @@ import {
   TOM_RUS_INNDATA,
   type RusModul,
   type Rusregler,
-} from '../domain/rus'
-import { flettInn, kjorScenarier, verdifelter as verdifelterFor } from '../domain/scenario'
-import { useKortHopp } from '../hooks/useKortHopp'
-import type { Analyte } from '../types'
-import { indexToDigit, skrivesIFelt, useKeyboard } from '../hooks/useKeyboard'
+} from '../../domain/rus'
+import { flettInn, kjorScenarier, verdifelter as verdifelterFor } from '../../domain/scenario'
+import { useKortHopp } from '../../hooks/useKortHopp'
+import type { Analyte } from '../../types'
+import { indexToDigit, skrivesIFelt, useKeyboard } from '../../hooks/useKeyboard'
 
 export interface RusStepProps {
   /** Søkeoppføringen modulen ble åpnet fra, med analysemetoden. */

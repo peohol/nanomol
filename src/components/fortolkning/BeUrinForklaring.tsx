@@ -1,12 +1,12 @@
-import type { BeUrinSammenligning } from '../domain/beUrinMotor'
-import type { BeUrinFellesmodell, BeUrinModell } from '../domain/beUrinModell'
-import type { BeUrinProfilresultat } from '../domain/beUrinProfiler'
-import { beUrinForklaring } from '../domain/beUrinProfilforklaring'
-import { prosentFor } from '../domain/beUrinPlot'
-import { antallDogn, erEkstrapolert, formaterDogn, formaterRatio, konklusjonISetning, tallMedEnhet } from '../domain/beUrinVisning'
-import { formaterProsent } from '../domain/thcPlot'
-import { formaterDatoNorsk, formaterIrcak } from '../domain/thcTall'
-import { marginvalg } from '../domain/thcVisning'
+import type { BeUrinSammenligning } from '../../domain/beUrinMotor'
+import type { BeUrinFellesmodell, BeUrinModell } from '../../domain/beUrinModell'
+import type { BeUrinProfilresultat } from '../../domain/beUrinProfiler'
+import { beUrinForklaring } from '../../domain/beUrinProfilforklaring'
+import { prosentFor } from '../../domain/beUrinPlot'
+import { antallDogn, erEkstrapolert, formaterDogn, formaterRatio, konklusjonISetning, tallMedEnhet } from '../../domain/beUrinVisning'
+import { formaterProsent } from '../../domain/thcPlot'
+import { formaterDatoNorsk, formaterIrcak } from '../../domain/thcTall'
+import { marginvalg } from '../../domain/thcVisning'
 
 /**
  * Forklaringene i fortolkningen av benzoylekgonin i urin: beregningen bak

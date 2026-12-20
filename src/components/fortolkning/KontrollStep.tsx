@@ -1,11 +1,11 @@
-import { Card } from './Card'
+import { Card } from '../Card'
 import { ManualCopy } from './ManualCopy'
-import { Shortcut } from './Shortcut'
+import { Shortcut } from '../Shortcut'
 import { StepBar } from './StepBar'
 import { bandIkon } from './bandikon'
-import { Ikon } from './ikon/Ikon'
-import type { Kommentarvalg } from '../domain/valg'
-import { indexToDigit } from '../hooks/useKeyboard'
+import { Ikon } from '../ikon/Ikon'
+import type { Kommentarvalg } from '../../domain/valg'
+import { indexToDigit } from '../../hooks/useKeyboard'
 
 export interface KontrollStepProps {
   /** Valget som venter på bekreftelse. */

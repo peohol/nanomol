@@ -4,10 +4,10 @@ import {
   type ThcGrunnlag,
   type ThcKonklusjon,
   type ThcSamletVurdering,
-} from '../domain/thcMotor'
-import type { ThcRegelsett } from '../domain/thcRegelsett'
-import { formaterIrcak } from '../domain/thcTall'
-import { antallDager, endringsfrase, forventetNedgang, nivabeskrivelse, somProsent } from '../domain/thcVisning'
+} from '../../domain/thcMotor'
+import type { ThcRegelsett } from '../../domain/thcRegelsett'
+import { formaterIrcak } from '../../domain/thcTall'
+import { antallDager, endringsfrase, forventetNedgang, nivabeskrivelse, somProsent } from '../../domain/thcVisning'
 
 /**
  * Grunnlaget for fortolkningen, i vanlig språk — til å lese for den som vil

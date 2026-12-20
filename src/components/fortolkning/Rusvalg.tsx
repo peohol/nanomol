@@ -1,8 +1,8 @@
 import type { Ref } from 'react'
-import type { RusAnalytt, RusVerdifelt } from '../domain/rus'
-import { indexToDigit } from '../hooks/useKeyboard'
-import { Shortcut } from './Shortcut'
-import { Tallfelt } from './Tallfelt'
+import type { RusAnalytt, RusVerdifelt } from '../../domain/rus'
+import { indexToDigit } from '../../hooks/useKeyboard'
+import { Shortcut } from '../Shortcut'
+import { Tallfelt } from '../Tallfelt'
 
 export interface RusvalgProps {
   analytter: RusAnalytt[]

@@ -1,8 +1,8 @@
 import { useId, type CSSProperties, type ReactNode } from 'react'
-import { Trinnbryter } from './Trinnbryter'
-import { useTips } from './Tips'
-import { INGEN_SIKKERHETSMARGIN } from '../domain/thcRegelsett'
-import { hvorOfteForStor, marginvalg, type Marginboble, type MildereMarginer } from '../domain/thcVisning'
+import { Trinnbryter } from '../Trinnbryter'
+import { useTips } from '../Tips'
+import { INGEN_SIKKERHETSMARGIN } from '../../domain/thcRegelsett'
+import { hvorOfteForStor, marginvalg, type Marginboble, type MildereMarginer } from '../../domain/thcVisning'
 
 /**
  * Sikkerhetsmarginen i fortolkningene av THC-syre og benzoylekgonin i urin

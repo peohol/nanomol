@@ -1,10 +1,10 @@
-import { Card } from './Card'
+import { Card } from '../Card'
 import { Kommentarliste } from './Kommentarliste'
 import { Kopibevis } from './Kopibevis'
-import { Panelhode } from './Panelhode'
+import { Panelhode } from '../Panelhode'
 import { StepBar } from './StepBar'
-import type { EtgAlternativ } from '../domain/etg'
-import type { Rute } from '../domain/flytting'
+import type { EtgAlternativ } from '../../domain/etg'
+import type { Rute } from '../../domain/flytting'
 
 export interface EtgPasteStepProps {
   alternativ: EtgAlternativ

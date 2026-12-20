@@ -383,10 +383,10 @@ han forenklingen og de nye konklusjonene i #576 («Nytt inntak» i stedet for
 | `src/domain/beUrinPlot.ts`, `beUrinVisning.ts`, `beUrinProfilvisning.ts` | Figuren og ordlyden (form 2 i `beUrinProfilvisning.ts`) |
 | `src/domain/beUrinProfilforklaring.ts` | Forklaringen for form 2, i vanlig språk, lest av motorens resultat |
 | `src/katalog/beUrinModell.ts` | Hentingen (`les_be_urin_modell`, med formene) og meldingene når modellen mangler |
-| `src/components/BeUrinStep.tsx`, `BeUrinSkjema.tsx`, `BeUrinForklaring.tsx`, `BeUrinPlot.tsx`, `BeUrinDeler.tsx` | Modulen, delt mellom formene; resultatet for form 1 står i `BeUrinStep.tsx` |
-| `src/components/Provegruppe.tsx` | Rammen rundt hver prøve og den røde ✕-en som fjerner en tidligere prøve, delt med THC-syre |
-| `src/components/BeUrinProfilresultat.tsx`, `BeUrinProfilPlot.tsx`, `src/styles/beUrin.css` | Resultatet, profiltabellen, figuren og fargene for form 2, og skjemaets utseende |
-| `src/domain/figurakser.ts`, `src/components/Figurdeler.tsx` | Aksene, etikettene og klammen, delt med THC-syremodulen uten endring der |
+| `src/components/fortolkning/BeUrinStep.tsx`, `BeUrinSkjema.tsx`, `BeUrinForklaring.tsx`, `BeUrinPlot.tsx`, `BeUrinDeler.tsx` | Modulen, delt mellom formene; resultatet for form 1 står i `BeUrinStep.tsx` |
+| `src/components/fortolkning/Provegruppe.tsx` | Rammen rundt hver prøve og den røde ✕-en som fjerner en tidligere prøve, delt med THC-syre |
+| `src/components/fortolkning/BeUrinProfilresultat.tsx`, `BeUrinProfilPlot.tsx`, `src/styles/beUrin.css` | Resultatet, profiltabellen, figuren og fargene for form 2, og skjemaets utseende |
+| `src/domain/figurakser.ts`, `src/components/fortolkning/Figurdeler.tsx` | Aksene, etikettene og klammen, delt med THC-syremodulen uten endring der |
 | `supabase/migrations/20261124095000_be_urin_modell.sql` | Tabellen, lesingen og oppføringstypen `be_urin` |
 | `supabase/migrations/20261124143000_be_urin_aktivering.sql` | Aktiveringen av form 1: URUS, UBEZ og modellen i OUS Klinisk farmakologi |
 | `supabase/migrations/20261125094800_be_urin_modellformer.sql` | Formkontrollen for begge formene og lesingen etter formene appen oppgir |

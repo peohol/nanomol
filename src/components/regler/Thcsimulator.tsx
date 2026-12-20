@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { tomThcInndata, type ThcModell } from '../../domain/thcMotor'
 import { THC_TEKSTBOLKER } from '../../domain/thcTekster'
 import { Button } from '../Button'
-import { ThcKommentar, ThcSeksjoner, useThcFortolkning } from '../ThcUtfall'
-import { ThcSkjema } from '../ThcSkjema'
+import { ThcKommentar, ThcSeksjoner, useThcFortolkning } from '../fortolkning/ThcUtfall'
+import { ThcSkjema } from '../fortolkning/ThcSkjema'
 import { Detaljkort } from '../seksjoner/Seksjon'
 
 /**

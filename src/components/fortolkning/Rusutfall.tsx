@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { Panelhode } from './Panelhode'
-import type { RusPlassering, RusResultat } from '../domain/rus'
+import { Panelhode } from '../Panelhode'
+import type { RusPlassering, RusResultat } from '../../domain/rus'
 
 export interface RusutfallProps {
   resultat: RusResultat

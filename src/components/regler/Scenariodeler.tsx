@@ -10,8 +10,8 @@ import {
 import { beskrivForhold, formaterAndel, type Scenariobeskrivelse } from '../../domain/scenariovisning'
 import { ramsOpp } from '../../faginnhold/oppsummering'
 import { Button } from '../Button'
-import { Rusutfall } from '../Rusutfall'
-import { Rusvalg } from '../Rusvalg'
+import { Rusutfall } from '../fortolkning/Rusutfall'
+import { Rusvalg } from '../fortolkning/Rusvalg'
 import { Detaljkort } from '../seksjoner/Seksjon'
 
 /**

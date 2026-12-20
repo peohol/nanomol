@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
-import { Button } from './Button'
-import { Tallfelt } from './Tallfelt'
+import { Button } from '../Button'
+import { Tallfelt } from '../Tallfelt'
 import { Fjernknapp, Provegruppe } from './Provegruppe'
 import { Sikkerhetsmargin } from './Sikkerhetsmargin'
 import {
@@ -11,11 +11,11 @@ import {
   type BeUrinFelt,
   type BeUrinInndata,
   type BeUrinProve,
-} from '../domain/beUrinMotor'
-import type { BeUrinFellesmodell } from '../domain/beUrinModell'
-import { formaterIrcak } from '../domain/thcTall'
-import { tallMedEnhet } from '../domain/beUrinVisning'
-import type { MildereMarginer } from '../domain/thcVisning'
+} from '../../domain/beUrinMotor'
+import type { BeUrinFellesmodell } from '../../domain/beUrinModell'
+import { formaterIrcak } from '../../domain/thcTall'
+import { tallMedEnhet } from '../../domain/beUrinVisning'
+import type { MildereMarginer } from '../../domain/thcVisning'
 
 export interface BeUrinSkjemaProps {
   inndata: BeUrinInndata
