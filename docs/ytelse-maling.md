@@ -176,6 +176,23 @@ nærmere en eldre arbeidsstasjon på sykehusnettet eller en mobil; den lokale
 databasen har ingen nettforsinkelse, så alle tall uten profilens forsinkelse
 er lavere enn i produksjonen.
 
+## Pakkene i bygget
+
+Hvor mye kode nettleseren må hente, holdes av byggingen selv
+(`pakkekontroll` i `vite.config.ts`, regelen i `src/drift/pakkekontroll.ts`):
+
+- **Størrelsen.** `src/drift/pakkegrenser.ts` har en grense, komprimert, for
+  det som hentes før innlogging, for resten av det som må til før forsiden
+  vises, og for tillegget når en fagside åpnes. Bygget skriver ut det som ble
+  målt, og stopper når en grense brytes. Da hentes det nye først når det
+  trengs, eller grensen heves med en begrunnelse i PR-en. Blir en del vesentlig
+  mindre, senkes grensen i samme PR.
+- **Det som hentes når det trengs.** En modul appen henter med `import(…)`
+  (sidene i `src/sidekode.ts` og alt annet som bruker `senere`), kan ikke også
+  importeres direkte av annen kode i appen. Da ville den blitt lastet med en
+  gang likevel, uten at noe så feil ut. Det andre trenger fra en slik modul,
+  legges i en egen, liten modul.
+
 ## Datagrunnlaget
 
 Syntetisk og deterministisk (`ytelsesdata.ts`): det samme antallet gir de
