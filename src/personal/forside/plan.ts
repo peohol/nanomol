@@ -28,7 +28,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays } from '@delt/personal/dates'
 import type { IsoDate, PlannerState } from '@delt/personal/types'
-import { lesbarFeil } from '../../auth/databasefeil'
+import { lesbarKallfeil } from '../kallfeil'
 import { klient } from '../../auth/klient'
 import { STATUSAVSTAND_MS } from '../../hooks/useJevnligSjekk'
 import { FinnesIkke, hentGrunnlag, type Personalgrunnlag } from '../grunnlag'
@@ -111,7 +111,7 @@ type Klokkerad = { maned: string | null; siste_endring: string }
  */
 async function klokkene(fagmiljo: string): Promise<Klokkerad[]> {
   const { data, error } = await klient().from('personal_klokker').select('maned, siste_endring').eq('fagmiljo_id', fagmiljo).eq('slag', 'kalender')
-  if (error) throw lesbarFeil(error)
+  if (error) throw lesbarKallfeil(error)
   return (data ?? []) as Klokkerad[]
 }
 

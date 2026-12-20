@@ -1391,6 +1391,9 @@ describe('kladden i kalenderen', () => {
       expect(screen.getByText(/0 endringer\..*2 plasser udekket/)).toBeTruthy()
       await u.click(screen.getByRole('button', { name: /Publiser forslag/ }))
       const dialog = within(await screen.findByRole('dialog'))
+      // Dialogen sier hvem som ser plassene som udekket: planleggerne, ikke kollegene (`visUdekket`, #1110 A4-10).
+      expect(dialog.getByText(/De står som udekket for vaktplanansvarlige og lokale administratorer\. Kollegene ser ingen tom plass\./)).toBeTruthy()
+      expect(dialog.queryByText(/udekket for alle/)).toBeNull()
       await u.click(dialog.getByRole('button', { name: 'Publiser med 2 udekkede plasser' }))
       await screen.findByText(/Det er ingen kladd nå/)
       expect((await p.kall<{ publisertTil: string }>('adminB', 'select public.personal_kladd($1)', [p.S])).publisertTil).toBe(dag[0])

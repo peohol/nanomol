@@ -244,6 +244,35 @@ describe('«Gjenta» i statusboblen', () => {
     expect(api.lagre.mock.calls[2]![4]).toEqual([...konflikter, ...ny].map((x) => x.dato))
     expect(api.meldinger).toEqual([{ tekst: 'Gjentakelsen er lagret. 13 datoer er hoppet over.', tone: 'success', steg: 1 }])
   })
+
+  it('helg og helligdag er ingen konflikt for en status som bare gjelder arbeidsdager: de hoppes over uten å spørre (#1110, A4-15)', async () => {
+    // «Hver dag» treffer også lørdag og søndag, der statusen aldri kan stå; mandagen etter er opptatt av noe annet.
+    const LOR = addDays(TUE, 4)
+    const helg = [LOR, addDays(LOR, 1), addDays(LOR, 7)].map((dato) => ({ dato, grunn: 'Opplæring gjelder arbeidsdager, og dagen er: helg.' }))
+    const opptatt = { dato: addDays(TUE, 6), grunn: 'Dagen har alt en registrering (Ferie).' }
+    // Bare fridager i veien: lagres på nytt uten dem, uten dialog, og meldingen sier hvorfor.
+    api.lagre.mockRejectedValueOnce(new Seriekonflikter('Noen av datoene er opptatt.', helg))
+    vis(med({ personId: 'f1', date: TUE, statusId: S.meeting }))
+    await userEvent.selectOptions(gjenta()!, 'Hver dag')
+    await waitFor(() => expect(api.lagre).toHaveBeenCalledTimes(2))
+    expect(api.lagre.mock.calls[1]![4]).toEqual(helg.map((x) => x.dato).sort())
+    await waitFor(() => expect(api.meldinger).toEqual([{ tekst: 'Gjentakelsen er lagret. Statusen gjelder bare arbeidsdager.', tone: 'success', steg: 1 }]))
+    expect(screen.queryByRole('dialog', { name: /Noen datoer er opptatt/ })).toBeNull()
+    cleanup()
+
+    // En arbeidsdag er også opptatt: dialogen viser bare den, og fridagene velges bort sammen med den.
+    api.lagre.mockClear()
+    api.meldinger.length = 0
+    api.lagre.mockRejectedValueOnce(new Seriekonflikter('Noen av datoene er opptatt.', [...helg, opptatt]))
+    vis(med({ personId: 'f1', date: TUE, statusId: S.meeting }))
+    await userEvent.selectOptions(gjenta()!, 'Hver dag')
+    const k = within(await screen.findByRole('dialog', { name: /Noen datoer er opptatt/ }))
+    expect(k.getAllByRole('listitem').map((li) => li.textContent)).toEqual([`${norsk(opptatt.dato)}: ${opptatt.grunn}`])
+    await userEvent.click(k.getByRole('button', { name: 'Lagre uten disse datoene' }))
+    await waitFor(() => expect(api.lagre).toHaveBeenCalledTimes(2))
+    expect(api.lagre.mock.calls[1]![4]).toEqual([...helg, opptatt].map((x) => x.dato).sort())
+    await waitFor(() => expect(api.meldinger.at(-1)?.tekst).toBe('Gjentakelsen er lagret. Statusen gjelder bare arbeidsdager. Én dato er hoppet over.'))
+  })
 })
 
 describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
@@ -786,7 +815,8 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(screen.getByRole('alert').textContent).toBe(PERIODEMELDING.tilMangler)
     await userEvent.click(screen.getByRole('button', { name: /^Ferie/ }))
     fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 3) } })
-    expect(document.querySelector('.periodemeny__sammendrag')!.textContent).toMatch(/Ferie .*4 dager/)
+    // Tirsdag–fredag: alle er arbeidsdager, så bare dagene står (#1110, A4-17).
+    expect(document.querySelector('.periodemeny__sammendrag')!.textContent).toMatch(/Ferie .*, 4 dager$/)
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
     expect(api.perioder).toEqual([{ art: 'sett', medarbeider: 'f1', status: S.vacation, fra: TUE, til: addDays(TUE, 3) }])
     // Ingenting lagres utenom inngangen; boblen lukkes når endringen er lagret.
@@ -817,7 +847,8 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     await screen.findByRole('button', { name: 'Avslutt det planlagte fraværet f.o.m. denne dagen' })
     expect(modus().getAttribute('aria-valuetext')).toBe('Periode')
     await waitFor(() => expect(document.activeElement).toBe(modus()))
-    expect(document.querySelector('[data-periodesammendrag]')!.textContent).toMatch(/^Ferie .*7 dager/)
+    // Mandag–søndag: arbeidsdagene i parentes, som Ferie-fanen teller dem (#1110, A4-17).
+    expect(document.querySelector('[data-periodesammendrag]')!.textContent).toMatch(/^Ferie .*7 dager \(5 arbeidsdager\)/)
     // Perioden begynte i går: Fra står fast.
     expect([datofelt('Fra')!.value, datofelt('Fra')!.disabled, datofelt('Til og med')!.value]).toEqual([addDays(TUE, -1), true, addDays(TUE, 5)])
     // «Til stede» på dagen står blant statusvalgene i «Denne dagen», og spør fortsatt.
@@ -849,7 +880,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     await screen.findByRole('button', { name: 'Fjern resten av perioden' })
     await userEvent.click(within(screen.getByRole('group', { name: 'Status for hele perioden' })).getByRole('button', { name: /^Borte/ }))
     const fot = document.querySelector('[data-periodeendring]')!.textContent!
-    expect(fot).toMatch(/6 dager i stedet for Ferie$/)
+    expect(fot).toMatch(/6 dager \(4 arbeidsdager\) i stedet for Ferie$/)
     expect(fot.startsWith(`Borte ${datospenn(TUE, addDays(TUE, 5), TEST_TODAY)}`)).toBe(true)
   })
 
@@ -893,7 +924,7 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     const alle = within(screen.getByRole('group', { name: 'Status for hele perioden' }))
     expect(alle.getByRole('button', { name: /^Ferie/ }).getAttribute('aria-pressed')).toBe('true')
     await userEvent.click(alle.getByRole('button', { name: /^Borte/ }))
-    expect(document.querySelector('[data-periodeendring]')!.textContent).toMatch(/^Borte .*4 dager i stedet for Ferie$/)
+    expect(document.querySelector('[data-periodeendring]')!.textContent).toMatch(/^Borte .*4 dager \(3 arbeidsdager\) i stedet for Ferie$/)
     // Et nytt klikk på periodens egen status går tilbake.
     await userEvent.click(alle.getByRole('button', { name: /^Ferie/ }))
     expect(document.querySelector('[data-periodeendring]')).toBeNull()

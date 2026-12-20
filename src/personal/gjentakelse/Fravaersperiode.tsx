@@ -50,7 +50,7 @@ import type { Forlopsoppslag } from '../kalender/forlop'
 import { useFlytting } from '../kalender/flytting/Flytting'
 import { useKalender, useKalenderbilde } from '../kalender/Kalenderdata'
 import { forskyv, flytting as periodeflytting } from '../kalender/periodegester/gest'
-import { toneKlasse } from '../kalender/visning'
+import { flertall, periodelengde, toneKlasse } from '../kalender/visning'
 import { rollehindring, type Statusredigering, type Statusvalggruppe } from '../kalender/redigering'
 import { useRett } from '../kalender/rett'
 import { Statusvalgliste } from '../kalender/Statusboble'
@@ -460,8 +460,6 @@ function Unntak({ tekst, hindring, onFjern, disabled }: { tekst: string; hindrin
   )
 }
 
-const dager = (n: number) => (n === 1 ? '1 dag' : `${n} dager`)
-
 /**
  * En periode som står: hva den er (statusen, datoene, det daterte
  * sammendraget), handlingene for hele perioden («Fjern perioden», «Avslutt …»),
@@ -541,7 +539,8 @@ function Periodevisning({
   const start = bakover ? p.fra : fraIDag(p.fra, iDag)
   const visAvslutt = !!gjentas || !onFjern || dag > start
   // Det som lagres, når noe er endret: den nye statusen og datoene.
-  const dagerNy = til && til >= fra ? diffDays(fra > iDag || !fraFast ? fra : iDag, til) + 1 : null
+  const lagresFra = fra > iDag || !fraFast ? fra : iDag
+  const lengdeNy = til && til >= lagresFra ? periodelengde(state, lagresFra, til, iDag) : flertall(1, 'dag', 'dager')
   // En annen status i en periode som har begynt, gjelder fra i dag; dagene som har vært, står.
   const nyFra = nyStatus && fraFast && fra < iDag ? iDag : fra
   return (
@@ -552,7 +551,7 @@ function Periodevisning({
           {p.def ? <StatusIkon def={p.def} /> : null}
           <span>
             {navn} {p.til ? datospenn(p.fra, p.til, iDag) : `fra ${kortDato(p.fra, iDag)}, inntil videre`}
-            {p.til ? <span className="periode__antall"> {dager(diffDays(p.fra, p.til) + 1)}</span> : null}
+            {p.til ? <span className="periode__antall"> {periodelengde(state, p.fra, p.til, iDag)}</span> : null}
           </span>
         </p>
         {gjentas ? <p className="periode__meta">{gjentas.uker === 1 ? 'Gjentas hver uke' : `Gjentas hver ${gjentas.uker}. uke`}{gjentas.til ? ` t.o.m. ${kortDato(gjentas.til, iDag)}` : ''}</p> : null}
@@ -625,7 +624,7 @@ function Periodevisning({
           <p className="periodemeny__sammendrag" aria-live="polite" data-periodeendring="">
             {nyDef ? <StatusIkon def={nyDef} /> : null}
             <span>
-              <strong>{nyDef?.name ?? navn}</strong> {ubestemt ? `fra ${kortDato(nyFra, iDag)}, inntil videre` : til ? `${datospenn(nyFra, til, iDag)}, ${dager(dagerNy ?? 1)}` : ''}
+              <strong>{nyDef?.name ?? navn}</strong> {ubestemt ? `fra ${kortDato(nyFra, iDag)}, inntil videre` : til ? `${datospenn(nyFra, til, iDag)}, ${lengdeNy}` : ''}
               {/* En annen status i en periode som gjentas, gjelder blokken og gjentakelsen videre (#900). */}
               {nyStatus ? <span className="dempet"> i stedet for {navn}{gjentas ? ', også i gjentakelsen videre' : ''}</span> : null}
               {nyMerknad ? <span className="dempet">, {merknadssjekk.value ? `merknad «${merknadssjekk.value}»` : 'uten merknad'}</span> : null}

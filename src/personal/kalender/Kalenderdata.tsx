@@ -43,6 +43,7 @@ import { ownChangeBlocker } from '@delt/personal/own'
 import { can } from '@delt/personal/permissions'
 import { cellKey } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
+import { lagringsfeiltekst } from '../kallfeil'
 import { serKvalifikasjoner } from '../medarbeidere/modell'
 import { endreKalender, hentKalendersvar, Kalenderfeil, type Endretcelle } from './api'
 import { gjenopprettForekomst } from '../gjentakelse/statusserieapi'
@@ -1199,7 +1200,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         } catch (e) {
           if (!levende.current) return
           const feil = e as Error
-          notify(feil.message, 'error')
+          notify(lagringsfeiltekst(feil), 'error')
           const forkastet = ref.current.venter
           settVenter([])
           for (const x of forkastet.slice(1)) x.svar(false)

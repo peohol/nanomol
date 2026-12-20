@@ -6,8 +6,9 @@
  */
 import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
-import { uventetFeil, type Databasefeil } from '../../auth/databasefeil'
+import type { Databasefeil } from '../../auth/databasefeil'
 import { FinnesIkke } from '../grunnlag'
+import { bruddEller, feiltekst } from '../kallfeil'
 import { lesOppforing, lesOppforinger, objekt, tekst, type Endring, type Lestoppforing } from './data'
 
 /**
@@ -40,15 +41,14 @@ function udekketI(detaljer: string | undefined): number | undefined {
 }
 
 /**
- * Meldingen fra databasen når den er skrevet for brukeren (stor forbokstav):
+ * Meldingen fra databasen når den er skrevet for brukeren (`feiltekst`):
  * regelbruddene, revisjonskonflikten, egne statuser og bemanningen. Ellers den
  * generelle meldingen med koden. «Finnes ikke.» er funksjonen slått av siden.
+ * Et kall som ikke fikk svar (nettbrudd, utløpt innlogging), blir `Brutt`.
  */
 export function tilKalenderfeil(feil: Databasefeil & { details?: string }): Error {
   if (feil.code === 'P0002') return new FinnesIkke()
-  const melding = feil.message?.trim() ?? ''
-  const udekket = feil.code === 'PT428' ? udekketI(feil.details) : undefined
-  return new Kalenderfeil(/^\p{Lu}/u.test(melding) ? melding : uventetFeil(feil), feil.code === 'PT409', udekket, feil.code)
+  return bruddEller(feil, () => new Kalenderfeil(feiltekst(feil), feil.code === 'PT409', feil.code === 'PT428' ? udekketI(feil.details) : undefined, feil.code))
 }
 
 export async function kall<T>(funksjon: string, argumenter: Record<string, unknown>, les: (svar: unknown) => T): Promise<T> {

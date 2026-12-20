@@ -158,10 +158,14 @@ export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktP
 
   /** Sidene som er hentet av søket, nyest først, og hvor neste henting går til (`null`: alt er hentet). */
   const [hentet, settHentet] = useState<{ sider: Side[]; neste: Tidsgrense | null } | null>(null)
+  const sist = useRef(hentet)
+  sist.current = hentet
   const [feil, settFeil] = useState<string | null>(null)
   const [henter, settHenter] = useState(false)
   // Bare svaret på det siste søket legges inn.
   const lopenr = useRef(0)
+  /** Hentingen av eldre endringer som pågår, og om kalenderen er endret imens (#1110, A2H-05). */
+  const eldre = useRef<{ nr: number; endret: boolean } | null>(null)
 
   /**
    * Henter fra `videre.til` (ellers fra slutten av tidsrommet) og bakover til noe er funnet. Med `ned` hentes i stedet
@@ -171,8 +175,11 @@ export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktP
   const hent = useCallback(
     async (videre?: { sider: Side[]; til: Tidsgrense }, ned?: Tidsgrense | null) => {
       const nr = ++lopenr.current
+      eldre.current = videre ? { nr, endret: false } : null
       settHenter(true)
       settFeil(null)
+      /** Hvor langt tilbake det er hentet etter dette kallet; står som før når det feiler. */
+      let grense = sist.current ? sist.current.neste : undefined
       try {
         const sider = videre?.sider ?? []
         let til: Tidsgrense = videre?.til ?? { ms: sok.klTil }
@@ -198,15 +205,22 @@ export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktP
           // Noe er funnet, eller grensen går ikke bakover (da ville hentingen aldri blitt ferdig).
           if ((ned === undefined && (svar.rader.length || aktiviteter.rader.length)) || !erSenere(forrige, til)) break
         }
-        settHentet({ sider: [...sider, ...nye], neste: ned !== undefined ? ned : til.ms > sok.klFra ? til : null })
+        grense = ned !== undefined ? ned : til.ms > sok.klFra ? til : null
+        settHentet({ sider: [...sider, ...nye], neste: grense })
       } catch (e) {
         if (nr === lopenr.current) settFeil(e instanceof Error ? e.message : String(e))
       } finally {
         if (nr === lopenr.current) settHenter(false)
       }
+      // Kalenderen ble endret mens de eldre endringene ble hentet: nå hentes alt på nytt, like langt tilbake.
+      const ventet = eldre.current?.nr === nr && eldre.current.endret
+      if (eldre.current?.nr === nr) eldre.current = null
+      if (ventet && nr === lopenr.current) void hentRef.current(undefined, grense)
     },
     [fagmiljo, sok, medAktiviteter],
   )
+  const hentRef = useRef(hent)
+  hentRef.current = hent
   // Et nytt søk begynner forfra.
   useEffect(() => {
     settHentet(null)
@@ -214,9 +228,12 @@ export function Endringsoversikt({ grunnlag, onLukk, onApne }: EndringsoversiktP
   }, [hent])
   // Endringer i kalenderen og av aktivitetene (også fra andre) er nye rader: det som vises, står til det nye er hentet,
   // like langt tilbake som før. Ellers ville de eldre endringene brukeren har hentet fram, forsvunnet for hver endring.
-  const sist = useRef(hentet)
-  sist.current = hentet
-  const hentIgjen = useCallback(() => void hent(undefined, sist.current ? sist.current.neste : undefined), [hent])
+  // Kommer endringen mens «Vis eldre endringer» hentes, venter den nye hentingen til de eldre er på plass: ellers
+  // ville svaret på klikket blitt forkastet, og lista stått som før uten beskjed (#1110, A2H-05).
+  const hentIgjen = useCallback(() => {
+    if (eldre.current) return void (eldre.current.endret = true)
+    void hent(undefined, sist.current ? sist.current.neste : undefined)
+  }, [hent])
   useVedKalenderendring(hentIgjen)
   useAktivitetsklokke(medAktiviteter ? fagmiljo : null, hentIgjen)
 

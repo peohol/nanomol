@@ -8,7 +8,8 @@
 import { isRole } from '@delt/personal/permissions'
 import type { Role } from '@delt/personal/types'
 import { klient } from '../auth/klient'
-import { lesbarFeil, UVENTET_FEIL, type Databasefeil } from '../auth/databasefeil'
+import { UVENTET_FEIL, type Databasefeil } from '../auth/databasefeil'
+import { lesbarKallfeil } from './kallfeil'
 
 export interface Personalgrunnlag {
   /** Rollen i kalenderen: `reader` (kollega), `planner` eller `localAdmin`. */
@@ -35,7 +36,7 @@ export class FinnesIkke extends Error {
 const FINNES_IKKE = new Set(['P0002', '42501'])
 
 export function tilPersonalfeil(feil: Databasefeil): Error {
-  return feil.code && FINNES_IKKE.has(feil.code) ? new FinnesIkke() : lesbarFeil(feil)
+  return feil.code && FINNES_IKKE.has(feil.code) ? new FinnesIkke() : lesbarKallfeil(feil)
 }
 
 /** Svaret, når det har en rolle appen kjenner; ellers en feil. */

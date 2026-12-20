@@ -8,9 +8,9 @@
  */
 import type { DutyShareSchedule, Role } from '@delt/personal/types'
 import { klient } from '../auth/klient'
-import { lesbarFeil } from '../auth/databasefeil'
 import { rpcForKonto } from '../auth/kontobundet'
 import { FinnesIkke } from './grunnlag'
+import { lesbarKallfeil } from './kallfeil'
 import { lesInnstillinger, type Innstillinger } from './medarbeidere/modell'
 import { tolkSimulering, type Simulering } from './simulering'
 
@@ -20,7 +20,7 @@ import { tolkSimulering, type Simulering } from './simulering'
  */
 export async function kall<T>(funksjon: string, argumenter: Record<string, unknown>, les: (svar: unknown) => T, konto?: string): Promise<T> {
   const { data, error } = await (konto ? rpcForKonto(konto, funksjon, argumenter) : klient().rpc(funksjon, argumenter))
-  if (error) throw error.code === 'P0002' ? new FinnesIkke() : lesbarFeil(error)
+  if (error) throw error.code === 'P0002' ? new FinnesIkke() : lesbarKallfeil(error)
   return les(data)
 }
 

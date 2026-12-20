@@ -199,6 +199,11 @@
   min-width: 0;
 }
 
+/* «Lagre» for et valg gjort med tastaturet (#1110): knappen beholder bredden, listen gir plass. */
+.gjenta__velger--kompakt > .knapp {
+  flex: none;
+}
+
 .gjenta__konflikter {
   margin: 0;
   padding-inline-start: 1.2em;
