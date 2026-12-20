@@ -44,6 +44,7 @@ Koden står i `scripts/db-maling.ts` (innhenting) og `src/drift/dbmaling.ts`
 | Swap inn/ut, store sidefeil, disk-operasjoner og -MB (alle disker), ledig minne, swap i bruk, oppstartstid, prosessortid (arbeid, tatt av andre på den delte maskinen, vent på disk, ledig) | Maskinens Prometheus-metrikker (`/customer/v1/privileged/metrics`) | Ett HTTP-kall |
 | Midlertidige filer (temp) | Samme metrikker (`pg_stat_database`) | – |
 | Databasestørrelse (summen Supabase måler mot kvoten), siste migrering, tilkoblinger siden oppstart, og per RPC-funksjon: kall, tid, raskeste og tregeste kall, kvadratsum av kalltidene (til standardavviket), buffere og temp | Én skrivebeskyttet spørring mot katalogen, `pg_stat_database` og `pg_stat_statements` | Leser ingen tabeller |
+| De planlagte jobbene (pg_cron): plan, kjøringer og mislykkede kjøringer siste døgn og siste 30 døgn, siste mislykkede, lengste kjøring | Én skrivebeskyttet spørring mot `cron.job` og `cron.job_run_details` | Noen hundre loggrader |
 | Kall, 5xx, automatisert trafikk (HeadlessChrome/Playwright), p50/p95 per RPC, tidsavbrudd | Loggene (ClickHouse via Management API) | Går ikke mot databasen |
 | Kapasitet (nano, micro, …) | `billing/addons` | – |
 
@@ -67,7 +68,9 @@ før nå, fordi loggene kommer fram med litt forsinkelse.
   (snittid og midlertidige filer per vellykket kall). De er normalisert per
   kall, så de påvirkes lite av hvor mye trafikk det var.
 - **Funksjoner** viser de tjue funksjonene som har brukt mest databasetid de
-  siste sju døgnene, uten noen liste som må vedlikeholdes: kall, sum, snitt,
+  siste sju døgnene, uten noen liste som må vedlikeholdes (lesefunksjonene
+  for fagsidene og interaksjonene står alltid når de har kall,
+  `FASTE_FUNKSJONER`): kall, sum, snitt,
   standardavvik, raskeste og tregeste kall, buffere og temp per kall, p95 og
   5xx i API-et, og snittet de sju døgnene før. Raskeste og tregeste kall
   gjelder siden statistikken sist ble nullstilt (som regel siden databasen
@@ -83,6 +86,28 @@ før nå, fordi loggene kommer fram med litt forsinkelse.
   arbeid, ble tatt av andre på den delte maskinen, og sto i vent på disk.
   Høy *tatt av andre* betyr at maskinen strupes; høy *diskvent* sammen med
   swap betyr minnepress.
+- **Planlagte jobber** viser hver jobb i databasen med kjøringer og
+  mislykkede kjøringer. Linjen over tabellen sier fra med uthevet skrift når
+  noe ikke lyktes det siste døgnet. Se «Planlagte jobber» under.
+
+## Planlagte jobber
+
+Databasen kjører noen faste jobber selv (pg_cron): klokken for enhetsvarslene
+hvert minutt, og ryddejobber hver time eller natt. pg_cron fører hver kjøring i
+`cron.job_run_details` og rydder aldri selv. `intern.rydd_jobblogg()` gjør det
+for alle jobbene, kalt av varselklokken én gang i timen:
+
+- en vellykket kjøring slettes etter et døgn;
+- en kjøring som ikke lyktes, står i 30 døgn, så den rekker å bli sett.
+
+En ny jobb trenger derfor ingen egen rydding, og tabellen i rapporten viser
+den uten at noe må legges til. En mislykket kjøring med meldingen
+`job startup timeout` betyr at databasen ikke klarte å starte en prosess for
+jobben i tide; det er samme overbelastning som gir de lange svartidene
+(under), ikke en feil i jobben. Fram til 20.12.2026 var det to slike, begge
+for `mobilinnlogging-rydd`. Jobben går hvert femte minutt, så ett tapt løp
+har ingen følger. Feiler en jobb gjentatte ganger, eller med en annen
+melding, skal årsaken finnes.
 
 ## Hvorfor svartidene spriker (målt 20.12.2026)
 
