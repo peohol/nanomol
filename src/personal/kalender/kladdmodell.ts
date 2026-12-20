@@ -55,6 +55,8 @@ function lesCelle(v: unknown): Kladdcelle | null {
     revisjon,
     erstatterRevisjoner: Object.fromEntries(lest.map((x) => [x.entry.id, x.versjon.revisjon])),
     konflikt: o.konflikt === true,
+    // Statusene kladdcellen har sett ved siden av seg (#1108); mangler fra en eldre database.
+    ...(Array.isArray(o.sett) ? { sett: o.sett.flatMap((x) => tekst(x) ?? []) } : {}),
   }
 }
 
@@ -176,6 +178,23 @@ const sammeRevisjoner = (a: Readonly<Record<string, number>> | undefined, b: Rea
   !!a && Object.keys(a).length === Object.keys(b).length && Object.entries(b).every(([id, r]) => a[id] === r)
 
 // --- Endringene ----------------------------------------------------------------------------
+
+/**
+ * Kladden med `sett` fra `etter` i cellene som ellers er de samme (samme revisjon): statusene en egen endring i
+ * kalenderen la ved siden av en kladdcelle, har kladden sett (#1108, `fordelEndring`). Databasen gjør det samme
+ * (`personal_endre_kalender`), så kladden ikke viser en konflikt til den er hentet på nytt.
+ */
+export function medSettFra(naa: Kladd, etter: Kladd | null): Kladd {
+  const nye = kladdceller(etter)
+  let endret = false
+  const celler = naa.celler.map((c) => {
+    const n = nye.get(nokkelFor(c))
+    if (!n?.sett || n.sett === c.sett || n.revisjon !== c.revisjon) return c
+    endret = true
+    return { ...c, sett: n.sett }
+  })
+  return endret ? { ...naa, celler } : naa
+}
 
 /** Cellene i kladden etter cellenøkkelen. */
 export const kladdceller = (kladd: Kladd | null): Map<string, Kladdcelle> => new Map((kladd?.celler ?? []).map((c) => [nokkelFor(c), c]))

@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Dorklokkevalg } from '../gruppechat/dorklokke'
 import type { Nanosending } from '../nanomeldinger/kall'
-import { lagNanokontroller, type Nanoavhengigheter, type Nanokontroller } from '../nanomeldinger/kontroller'
+import { HVILELIVSTEGN_MS, lagNanokontroller, LIVSTEGN_MS, type Nanoavhengigheter, type Nanokontroller } from '../nanomeldinger/kontroller'
 import { NANOGRENSER, type Nanoendringer, type Nanomelding, type Nanosamtaleendring, type Nanoside, type Nanotilstand } from '../nanomeldinger/modell'
 
 /**
@@ -81,6 +81,7 @@ let kontroller: Nanokontroller | null = null
 afterEach(() => {
   kontroller?.stopp()
   kontroller = null
+  vi.useRealTimers()
 })
 
 /** En åpnet kontroller med bare den nasjonale samtalen, og køene med kallene den gjør. */
@@ -118,7 +119,9 @@ async function apnet(forste: Nanoside) {
   }
   /** Dørklokken ringer med endringstelleren. */
   const ring = (sisteEndring: number) => klokke.valg?.vedRinging(sisteEndring, { id: N })
-  return { k, sendinger, sider, hentinger, samtalen, ring }
+  /** Sanntidskanalen skifter status. */
+  const kanal = (status: Parameters<Dorklokkevalg['vedStatus']>[0]) => klokke.valg?.vedStatus(status)
+  return { k, sendinger, sider, hentinger, samtalen, ring, kanal }
 }
 
 const utkast = (tekst: string) => ({ tekst, format: [], svarTil: null })
@@ -196,6 +199,38 @@ describe('en sending som pågår når panelet lukkes', () => {
     sendinger.nr(1).svar(melding(2, { egen: true, klient_id: 'k1', tekst: 'Første' }))
     await ferdig()
     expect(numre(samtalen())).toEqual([1, 2])
+  })
+})
+
+describe('livstegnet', () => {
+  /** Lar tiden gå ett livstegn om gangen og svarer på hentingene, og teller hvor mange som ble gjort. */
+  async function hentingerI(ms: number, hentinger: ReturnType<typeof ko<readonly Nanotilstand[], Nanoendringer>>) {
+    const for_ = hentinger.kall.length
+    let svart = for_
+    for (let gatt = 0; gatt < ms; gatt += LIVSTEGN_MS) {
+      await vi.advanceTimersByTimeAsync(LIVSTEGN_MS)
+      for (; svart < hentinger.kall.length; svart++) hentinger.nr(svart).svar(endringer())
+      await vi.advanceTimersByTimeAsync(0)
+    }
+    return hentinger.kall.length - for_
+  }
+
+  it('hviler når ingen rører appen og sanntiden står: 12 hentinger i timen i stedet for 80', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    const { hentinger, kanal } = await apnet(side([melding(1)]))
+    kanal('tilkoblet')
+    await ferdig()
+    hentinger.nr(0).svar(endringer())
+    await ferdig()
+    const iTimen = await hentingerI(60 * 60_000, hentinger)
+    expect(iTimen).toBeGreaterThanOrEqual(11)
+    expect(iTimen).toBeLessThanOrEqual(60 * 60_000 / HVILELIVSTEGN_MS + 2)
+  })
+
+  it('går hvert 45. sekund når sanntiden ikke står, så nye meldinger likevel kommer', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    const { hentinger } = await apnet(side([melding(1)]))
+    expect(await hentingerI(60 * 60_000, hentinger)).toBe(80)
   })
 })
 

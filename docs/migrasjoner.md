@@ -99,6 +99,16 @@ en annen database, for å prøve dem lokalt.
   `src/faginnhold/sqlsetninger.ts`). Gjør migrasjonen atomisk (for eksempel
   `create index` uten `concurrently`, og uten `begin`/`commit`), eller del den
   opp. Trengs en slik setning likevel, er det en egen plan utenom automatikken.
+- **Ingen setninger som krever `begin`.** CLI-en sender setningene som én
+  transaksjon, men uten å åpne en transaksjonsblokk. `lock table`, `savepoint`,
+  `release`, `rollback to` og `declare … cursor` (uten `with hold`) på toppnivå
+  avviser PostgreSQL da med «… can only be used in transaction blocks», selv om
+  testene (som pakker fila i `begin`/`commit`) tar dem. 20.12.2026 stoppet en
+  `lock table` øverst i en migrasjon utrullingen for alle. De stoppes derfor i
+  CI og før utrullingen, uten noe merke. Legg setningen i en `do`-blokk, eller
+  klar deg uten: `alter table` og `create trigger` tar uansett låser som holder
+  til migrasjonen er ferdig. Midlertidige tabeller med `on commit drop` lever
+  hele migrasjonen.
 - **Begrensninger på tabeller med rader.** Testdatabasen bygges tom fra
   migrasjonene, så testene viser ikke om radene produksjonen alt har, består
   en ny begrensning. Gjør de ikke det, stopper utrullingen (18.12.2026: en ny
@@ -177,5 +187,6 @@ kjørt, og hvorfor. De vises igjen om fila eller teksten endres.
 | *registrert med en annen versjon* | Den samme migrasjonen er kjørt under en annen versjon. Gi fila den versjonen. |
 | *inneholder drop table …* | Destruktiv uten godkjenningsmerket (over). |
 | *… som gjør at den ikke kjøres i én transaksjon* | Ikke-atomisk (over). Gjør den atomisk eller del den opp. |
+| *inneholder lock table … på toppnivå* | Krever en åpnet transaksjonsblokk (over). Legg setningen i en `do`-blokk, eller klar deg uten. |
 | *Tørrkjøringen planlegger andre migrasjoner …* | CLI-en og kontrollen er uenige om hva som mangler. Ingenting er endret; finn årsaken før noe rulles ut. |
 | En SQL-feil under utrullingen | Migrasjonen (som er atomisk, over) er rullet tilbake og ikke registrert, og de etter den er ikke kjørt. Siden den ikke er kjørt, kan den rettes i en ny PR. |
