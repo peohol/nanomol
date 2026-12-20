@@ -329,7 +329,8 @@ export const pilleklasse = (plass: Pilleplass | undefined): string =>
  * slutten til høyre for pilspissen. Innholdet legges i den synlige delen av
  * pillen, og det som ikke får plass, faller bort bakfra: først slutten, så
  * pilen, så tittelen (`visninger.css`, `usePilleslutter`). En prikk står der
- * dagen har klokkeslett, lås eller en merknad som ikke er pillens tittel.
+ * dagen har klokkeslett, lås eller en merknad som ikke er pillens tittel, og
+ * dempes med statusen når Fremhev ikke gjelder den.
  */
 export function Pilledel({ info, plass, ctx }: { info: Statuscelle; plass: Pilleplass; ctx: Cellehandlinger }) {
   const { entry, def } = info
@@ -354,7 +355,7 @@ export function Pilledel({ info, plass, ctx }: { info: Statuscelle; plass: Pille
           </span>
         </span>
       ) : null}
-      {egen ? <span className={`statuspille__prikk ${toneKlasse(def)}`} aria-hidden="true" /> : null}
+      {egen ? <span className={`statuspille__prikk ${toneKlasse(def)}${dempet}`} aria-hidden="true" /> : null}
     </>
   )
 }

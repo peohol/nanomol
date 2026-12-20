@@ -1131,6 +1131,21 @@ describe('sammenhengende statuser (#843, personal-aktiviteter.md §14.3)', () =>
     }
   })
 
+  it('A-FLT-02 (#1069): prikken for merknaden i en pille dempes med pillen når Fremhev ikke gjelder den', () => {
+    const registreringer = [
+      { id: 'k1', personId: 'f1', date: I_DAG, statusId: S.vacation, ruleVersion: 1, note: 'Kurs i Oslo' },
+      { id: 'k2', personId: 'f1', date: '2026-12-30', statusId: S.vacation, ruleVersion: 1 },
+    ]
+    const prikk = () => celle('f1', I_DAG).querySelector('.statuspille__prikk')!
+    const dempet = (x: Element) => x.classList.contains('statusmerke--dempet')
+    const { ctx } = oppsett({ registreringer, fremhev: [S.away] })
+    const { unmount } = render(<Ukevisning fra={UKA} ctx={ctx} />)
+    expect([dempet(celle('f1', I_DAG).querySelector('.statuspille')!), dempet(prikk())]).toEqual([true, true])
+    unmount()
+    render(<Ukevisning fra={UKA} ctx={oppsett({ registreringer, fremhev: [S.vacation] }).ctx} />)
+    expect([dempet(celle('f1', I_DAG).querySelector('.statuspille')!), dempet(prikk())]).toEqual([false, false])
+  })
+
   it('A-PER-03 (#849): en pille som fortsetter forbi kanten over tomme fridager, går ut til kanten', () => {
     // Opplæring torsdag og fredag i en uke der lørdag og søndag er tomme brodager, og forløpet fortsetter uka etter.
     const dager = Array.from({ length: 7 }, (_, i) => addDays(UKA, i))
