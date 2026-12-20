@@ -7,7 +7,7 @@ import { useSkjuling } from '../../hooks/useSkjuling'
 import { Kopilenkeknapp } from '../direktelenker/Kopilenkeknapp'
 import { UnderOverskrift } from '../Overskriftsniva'
 import { Riktekst } from '../stoffside/Riktekst'
-import { Rikteksteditor } from '../stoffside/Rikteksteditor'
+import { Rikteksteditorlast } from '../stoffside/Rikteksteditorlast'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Forfatterbilde, Forfatternavn, useForfatterkontekst } from './Forfatterkontekst'
@@ -402,7 +402,7 @@ function Kommentarskriver({
         }
       }}
     >
-      <Rikteksteditor key={runde} dokument={tekst} onEndre={setTekst} etikett={etikett} referanser={false} direktelenker autofokus kompakt />
+      <Rikteksteditorlast key={runde} dokument={tekst} onEndre={setTekst} etikett={etikett} referanser={false} direktelenker autofokus kompakt />
       {feil && (
         <p className="skjemafeil" role="alert">
           {feil}

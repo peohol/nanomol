@@ -446,6 +446,11 @@
   background: var(--flate);
 }
 
+/* Plassen til én rad med knapper mens editoren hentes (`Rikteksteditorlast.tsx`). */
+.verktoyrad__knapp--plass {
+  visibility: hidden;
+}
+
 .verktoyrad__knapp--fet {
   font-weight: var(--vekt-fet);
 }
