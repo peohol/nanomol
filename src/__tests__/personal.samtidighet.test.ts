@@ -147,9 +147,10 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
     iR = JSON.parse(psql(mal, `select json_object_agg(bruker_id, id) from personal.medarbeidere where fagmiljo_id = ${R}`))
   }, 180_000)
 
+  // Samme frist som oppsettet: fila lager en database per test, og hver sletting tvinger et kontrollpunkt (#1081).
   afterAll(() => {
     slettDatabaser(databaser)
-  })
+  }, 180_000)
 
   function nyDatabase(): string {
     const db = `${mal}_${databaser.length}`

@@ -111,6 +111,17 @@ testprosessene og skriptene de starter leser, ikke det Vite-oppsettet leser
 for å lage de virtuelle modulene; de følger testvalget gjennom
 `VIRTUELLE_MODULER` i `testvalg.ts`.
 
+## Testserveren i CI
+
+Testene av samtidige transaksjoner (`*.samtidighet.test.ts`) kjører mot ekte
+Postgres 17, som CI starter for hver testdel
+([`tester.yml`](../.github/workflows/tester.yml)). Serveren kastes etter
+jobben, så den er satt til ikke å skrive synkront (`fsync`,
+`synchronous_commit` og `full_page_writes` av). Låsene og transaksjonene
+testene prøver, er de samme; det som faller bort, er ventingen på disk når
+testene lager og sletter databaser. Sett aldri dette på en server med data som
+skal tas vare på.
+
 ## Ustabile tester
 
 En test som blir rød og så grønn på samme commit, sier ingenting om endringen

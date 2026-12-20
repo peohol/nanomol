@@ -332,6 +332,11 @@ export const PERIODESPERRE = {
   ubestemt: { grunn: 'En periode på ubestemt tid har ingen slutt å flytte eller dra i.', hva: 'Bruk statusboblen for å avslutte eller endre perioden.' },
   serien: { grunn: 'Perioden er ikke hentet ennå.', hva: 'Vent litt, og prøv igjen.' },
   tom: { grunn: 'Perioden har ingen dager statusen kan stå på.', hva: 'Velg andre datoer eller en annen status.' },
+  /** Perioden begynner etter horisonten for perioder og gjentakelser (`SERIEHORISONT_DAGER`), så den har ingen dager å skrive ennå. */
+  forLangtFrem: (horisont: IsoDate) => ({
+    grunn: `En periode kan begynne inntil ett år frem (til og med ${formatDateNo(horisont)}).`,
+    hva: 'Velg en tidligere fra-dato, eller registrer dagene én og én.',
+  }),
   gjentakelsen: { grunn: 'Gjentakelsen finnes ikke lenger slik den var.', hva: 'Gjenopprett «denne og fremtidige» i stedet.' },
   flereStatuser: { grunn: 'Gjentakelsen har hatt ulike statuser, og kan ikke gjenopprettes samlet.', hva: 'Gjenopprett forekomstene hver for seg.' },
   flerePlasser: (navn: string, dato: IsoDate, hvem: string) => ({
@@ -677,9 +682,16 @@ function tolkSerie(g: Periodegrunnlag, op: Periodeendringsoperasjon, s: Statusse
       const maal = new Map([...dagerI(s.deler, gammelFra, gammelSlutt)].filter(([d]) => !dager.includes(d)));
       return { ...base, maal, resultat: { fra: gammelFra, ...(til ? { til } : {}) }, serieplan: { ny: false, deler: s.deler, unntak }, vindu: { fra, til: minst(slutt, h) } };
     }
-    const deler = endreFra(s.deler, fra, null);
+    // Fridagene rett før det som fjernes, bandt bare perioden sammen, og dagene som alt er tatt ut, har ingenting å
+    // stå for: perioden slutter på den siste dagen den har, så ingen løse helgedager står igjen (#1109, A2S-04;
+    // databasen: `personal.fridag_uten_feste`).
+    const bro = periodenesBrodager(state, today);
+    const tattUt = new Set(s.unntak.filter((u) => u.art !== 'endret').map((u) => u.dato));
+    let kutt = fra;
+    while (kutt > storst(gammelFra, today) && (bro(addDays(kutt, -1)) || tattUt.has(addDays(kutt, -1)))) kutt = addDays(kutt, -1);
+    const deler = endreFra(s.deler, kutt, null);
     const maal = dagerI(deler, gammelFra, gammelSlutt);
-    return { ...base, maal, resultat: { fra: gammelFra, til: addDays(fra, -1) }, serieplan: { ny: false, deler, unntak: unntakUtenfor(deler) }, vindu: { fra, til: minst(gammelSlutt, h) } };
+    return { ...base, maal, resultat: { fra: gammelFra, til: addDays(kutt, -1) }, serieplan: { ny: false, deler, unntak: unntakUtenfor(deler) }, vindu: { fra: kutt, til: minst(gammelSlutt, h) } };
   }
 
   if (!periode.til && !periode.gjentas && op.art === 'flytt') sperret.push(PERIODESPERRE.ubestemt);
@@ -993,7 +1005,9 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
   const forste = begynt ? today : storst(op.fra, today);
   const apen = !op.til;
   const nyTil = op.til ?? h;
-  if (s && sisteDag && sisteDag >= today && forste <= nyTil) {
+  // Forbi horisonten har serien ingen dager å skrive: dagene gjenopprettes da for seg (3), så planen alltid har en
+  // virkning (#1109, A2H-10).
+  if (s && sisteDag && sisteDag >= today && forste <= nyTil && forste <= h) {
     if (apen && !ubestemtTid(rules, S)) sperret.push(ubestemtSperre);
     const gamle = serieceller(s.id, today);
     const beholdes = (d: IsoDate) => gamle.has(d) && !fjernes.has(d);
@@ -1060,7 +1074,8 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
   const gamledatoer = [...gamle.keys()];
   const bytte = naaStatus !== S && gamledatoer.length ? { bytte: { status: naaStatus, fra: gamledatoer[0]!, til: gamledatoer[gamledatoer.length - 1]! } } : {};
   const forsteDag = [...dager.keys()][0];
-  if (forsteDag && sisteDag && kanGjentas(rules, S) && op.fra >= today && (apen || nyTil > op.fra)) {
+  if (apen && op.fra > h) sperret.push(PERIODESPERRE.forLangtFrem(h));
+  if (forsteDag && sisteDag && kanGjentas(rules, S) && op.fra >= today && op.fra <= h && (apen || nyTil > op.fra)) {
     if (apen && !ubestemtTid(rules, S)) sperret.push(ubestemtSperre);
     const vanlig = felles([...dager.values()].map(utenLaas));
     const innholdPaa = (d: IsoDate): Innhold => {
@@ -1411,7 +1426,10 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   const resultat = { ...t.resultat, dager: sorterteDatoer.length, datoer: sorterteDatoer };
   // En gjenoppretting kan være bare å fjerne det som er kommet til, eller å la alt nyere stå.
   const bareBort = !!gj && (fjernes.size > 0 || nyere.length > 0 || !t.maal.size);
-  if (!sperret.length && op.art !== 'fjern' && !bareBort && !sorterteDatoer.length && !andre.length && !overtakelser.length && (!t.serie || t.bytte)) sperret.push(PERIODESPERRE.tom);
+  if (!sperret.length && op.art !== 'fjern' && !bareBort && !sorterteDatoer.length && !andre.length && !overtakelser.length && (!t.serie || t.bytte)) {
+    // Uten dager fordi perioden begynner forbi horisonten, sier sperren det (#1109, A2S-07).
+    sperret.push(t.serieplan && t.resultat.fra > horisont(today) ? PERIODESPERRE.forLangtFrem(horisont(today)) : PERIODESPERRE.tom);
+  }
 
   // En periode brukeren lager, flytter eller utvider dag for dag (bakover i tid, eller en vakt) over fridager uten
   // statusen er én periode uansett antallet arbeidsdager på hver side (#951): serveren får dagene med, og den

@@ -850,6 +850,11 @@ merknader står urørt.
   parvis, uavhengig av rekkefølgen de ble lagt inn i. Svarene på vaktvalget
   (§6.3) regnes som samme status. Reglene håndheves på serveren; det finnes
   ingen administrasjonsflate for dem.
+- **Den samme registreringen lagt til to ganger er én** (#1109): et møte
+  eller en undervisning med den samme datoen, det samme klokkeslettet og den
+  samme merknaden som en som alt står, legges ikke inn en gang til, så et
+  dobbeltklikk eller et nytt forsøk etter et tapt svar ikke gir to like. To
+  møter samme dag må skille seg i klokkeslett eller merknad.
 - **Grensene i katalogen:** to statuser som bemannes (vakter, Referent), kan
   ikke kombineres og kan ikke stå flere ganger samme dag, så en medarbeider
   har høyst én fordelt oppgave per dag. Et vaktvalg kan bare godta vakter
@@ -935,7 +940,10 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   systemarkitekt- eller administratorstatus gir ingenting. Utpekingen gjelder
   medarbeideren (ikke kontoen) så lenge hen er aktiv, kan prøves med «Vis
   som» i Sandkasse, gis og tas bort bare av lokal administrator og føres i
-  tilgangsloggen. De ferieansvarlige kan behandle sine egne ønsker; det
+  tilgangsloggen. Den opphører når medarbeideren slutter: den som kommer
+  tilbake, er ikke ferieansvarlig før hen utpekes på nytt (som de
+  vaktplanansvarlige, K-TIL-5; ferieansvaret opphører også når hen kommer
+  tilbake samme dag). De ferieansvarlige kan behandle sine egne ønsker; det
   spores som alt annet.
 - **Oppsettet:** `vacation` gir ønskestatusen (`wishStatus`), statusen et
   godkjent ønske blir (`vacationStatus`) og en valgfri tekst i bekreftelsen
@@ -1000,7 +1008,7 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
 - **Godkjenningen gjelder datoene**, ikke registreringene: en dato som
   mister ferien (slettet, forkortet, flyttet, erstattet, uansett vei inn),
   mister godkjenningen, og datoene samles i en oppfølgingssak for de
-  ferieansvarlige. Nye datoer får aldri godkjenning uten et vedtak, heller
+  ferieansvarlige, også mens ferieplanleggingen er slått av i oppsettet. Nye datoer får aldri godkjenning uten et vedtak, heller
   ikke ved sammenslåing med godkjent ferie ved siden av. En endring av bare
   merknaden beholder godkjenningen. Endringer fra fanen Ferie lager ingen
   sak; en ferieansvarlig som endrer godkjent ferie i kalenderen, får en sak
@@ -1042,8 +1050,9 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   godkjent.», «Et ferieønske er avvist.»), med «Vis i kalenderen» (dagen
   for ett ønske, ellers en liste med periodene) og ×. × kvitterer for
   beskjedene i banneret på alle enhetene; kalenderen røres ikke. En
-  beskjed forsvinner også når avslagsmarkeringen slettes og når vedtaket
-  omgjøres. Bannerne følger med mens forsiden står åpen (dørklokken
+  beskjed forsvinner også når avslagsmarkeringen slettes, når vedtaket
+  omgjøres, og når ingen av datoene lenger har godkjenningen (ferien er
+  fjernet). Bannerne følger med mens forsiden står åpen (dørklokken
   `feriekalender`, og når fanen blir synlig igjen). Med formålet «Svar på ferieønsker» på (av som standard, i «Min
   plan») får medarbeideren ett varsel på enheten, «Svar på ferieønske» /
   «Leder har behandlet ferieønsket ditt. Trykk for å se svaret.», som ikke
@@ -1072,7 +1081,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   Dialogen nevner dagene som er endret siden eller passert og ikke røres. Til avvist fjernes ferien som ved en
   avvisning; til godkjent legges den inn med godkjenningen; tilbake til
   «Ikke vurdert» blir det et ferieønske (eller ferie uten ledergodkjenning)
-  i Ferieønsker igjen. Et nytt vedtak gir en ny beskjed, beskjeden om det
+  i Ferieønsker igjen. Et avslag som omgjøres, gir registreringene tilbake
+  med klokkeslettet og merknaden de hadde. Et nytt vedtak gir en ny beskjed, beskjeden om det
   gamle går bort, og åpne saker om det gamle vedtaket avklares. Er noe endret
   siden fanen hentet det, gjøres ingenting, og fanen henter på nytt.
   Gjenopprettingen og omgjøringen gir ingen bemanningsadvarsel; den står
@@ -2360,7 +2370,9 @@ bindende detaljspesifikasjon.
     står én gang, på første dag som vises (i dag når den pågår), med «Til og
     med <dag>» eller «Inntil videre»; ulike merknader eller tider står med
     datoene. Vakter grupperes aldri. Enkeltstående aktiviteter i en periode
-    står for seg.
+    står for seg. En dag som er tatt ut av perioden, deler den (#1109):
+    posten slutter dagen før, og resten står som en egen post (`delAvForlop`),
+    så «Til og med» aldri går forbi en dag uten statusen.
   - **Rekkefølgen** innen dagen: heldag først, så starttid; vakt før status
     før aktivitet ved lik tid.
 - **Ukens aktiviteter** (forsiden, `Ukensaktiviteter.tsx`, standard på for

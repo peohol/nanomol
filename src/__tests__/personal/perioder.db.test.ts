@@ -180,9 +180,10 @@ async function sammeSomTypeScript(medarbeider: string, fra: string, til: string)
   }
   for (const t of forventet.tommes) expect(etter.find((x) => x.id === t)!.deler).toEqual([])
   for (const d of forventet.losrives) expect(serieFor.get(d)).toBeNull()
+  for (const f of forventet.fjernes) expect(serieFor.has(f.dato), `${f.dato} er fjernet`).toBe(false)
   // Normalformen står: begge sier at ingenting er igjen å endre.
   expect(await normaliser(medarbeider, fra, til)).toBe(0)
-  expect(normaliserPerioder(await grunnlagFor(medarbeider, fra, til))).toEqual({ perioder: [], tommes: [], losrives: [] })
+  expect(normaliserPerioder(await grunnlagFor(medarbeider, fra, til))).toEqual({ perioder: [], tommes: [], losrives: [], fjernes: [] })
   return forventet
 }
 
@@ -383,32 +384,32 @@ describe('normaliseringen', () => {
   it('slår to tilstøtende perioder sammen i den eldste, med unntakene, som TypeScript', async () => {
     const fredrik = id('Fredrik Solvik')
     const man = mandag(fredrik, 100, 1)
-    const forste = await lagre(fredrik, [del(man, addDays(man, 2), S_ID.vacation, { merknad: 'Sommer' })])
-    // Den andre perioden lagres rett i databasen, uten normaliseringen, med et unntak.
-    await direkte(fredrik, [addDays(man, 3), addDays(man, 5)], S_ID.vacation, { merknad: 'Sommer' })
-    await direkte(fredrik, [addDays(man, 4)], S_ID.homeOffice)
+    const forste = await lagre(fredrik, [del(man, addDays(man, 1), S_ID.vacation, { merknad: 'Sommer' })])
+    // Den andre perioden (onsdag–fredag) lagres rett i databasen, uten normaliseringen, med et unntak torsdag.
+    await direkte(fredrik, [addDays(man, 2), addDays(man, 4)], S_ID.vacation, { merknad: 'Sommer' })
+    await direkte(fredrik, [addDays(man, 3)], S_ID.homeOffice)
     const andre = await p.somServer(async (tx) => {
       await tx.query("select set_config('personal.serieoperasjon', 'ja', true)")
       const { rows } = await tx.query<{ id: string }>(
         `insert into personal.statusserier (fagmiljo_id, medarbeider_id, materialisert_til, siste) values ($1, $2, personal.seriehorisont($1), $3) returning id`,
-        [p.S, fredrik, addDays(man, 5)],
+        [p.S, fredrik, addDays(man, 4)],
       )
       await tx.query(`insert into personal.statusseriedeler (serie_id, fra, til, anker, status_id, merknad, regel) values ($1, $2, $3, $2, $4, 'Sommer', $5)`, [
         rows[0]!.id,
-        addDays(man, 3),
-        addDays(man, 5),
+        addDays(man, 2),
+        addDays(man, 4),
         S_ID.vacation,
         JSON.stringify(PERIODEREGEL),
       ])
-      await tx.query(`insert into personal.statusserieunntak (serie_id, dato, art) values ($1, $2, 'endret')`, [rows[0]!.id, addDays(man, 4)])
-      await tx.query("update personal.oppforinger set serie = $1 where medarbeider_id = $2 and dato in ($3, $4)", [rows[0]!.id, fredrik, addDays(man, 3), addDays(man, 5)])
+      await tx.query(`insert into personal.statusserieunntak (serie_id, dato, art) values ($1, $2, 'endret')`, [rows[0]!.id, addDays(man, 3)])
+      await tx.query("update personal.oppforinger set serie = $1 where medarbeider_id = $2 and dato in ($3, $4)", [rows[0]!.id, fredrik, addDays(man, 2), addDays(man, 4)])
       return rows[0]!.id
     })
-    const n = await sammeSomTypeScript(fredrik, man, addDays(man, 5))
+    const n = await sammeSomTypeScript(fredrik, man, addDays(man, 4))
     expect(n.perioder.map((x) => [x.serie, x.inn])).toEqual([[forste.id, [andre]]])
     const s = (await alleSerier(fredrik)).find((x) => x.id === forste.id)!
-    expect(s.deler).toEqual([del(man, addDays(man, 5), S_ID.vacation, { merknad: 'Sommer' })])
-    expect(s.unntak).toEqual([{ dato: addDays(man, 4), art: 'endret' }])
+    expect(s.deler).toEqual([del(man, addDays(man, 4), S_ID.vacation, { merknad: 'Sommer' })])
+    expect(s.unntak).toEqual([{ dato: addDays(man, 3), art: 'endret' }])
     expect((await alleSerier(fredrik)).find((x) => x.id === andre)!.deler).toEqual([])
   })
 
@@ -742,6 +743,31 @@ describe('sammenslåingen over fridager (#951)', () => {
     expect(ms).toBeLessThan(1500)
     const ff = await forlop(m, fredager[0]!, addDays(fredager.at(-1)!, 3))
     expect([ff.length, ff.every((f) => f.fra === f.til)]).toEqual([104, true])
+  })
+
+  it('tar helgen ut når arbeidsdagene etter den er tatt ut av perioden, og gir den tilbake med dem, som TypeScript (#1109)', async () => {
+    const m = id('Ingrid Falk')
+    const man = mandag(m, 240, 2)
+    const [tor, fre, lor, son, nesteMan, nesteTir] = [3, 4, 5, 6, 7, 8].map((n) => addDays(man, n)) as [string, string, string, string, string, string]
+    const s = await lagre(m, [del(tor, nesteTir, S_ID.vacation)])
+    expect(await iSerien(m, s.id, man, addDays(man, 13))).toEqual(alleDager(tor, nesteTir))
+    // Mandag og tirsdag slettes rett i databasen (unntak i serien), uten normaliseringen: helgen står igjen, som før #1109.
+    await p.somServer((tx) => tx.query('delete from personal.oppforinger where medarbeider_id = $1 and dato in ($2, $3)', [m, nesteMan, nesteTir]))
+    expect(await iSerien(m, s.id, man, addDays(man, 13))).toEqual([tor, fre, lor, son])
+    const n = await sammeSomTypeScript(m, nesteMan, nesteTir)
+    expect(n.fjernes.map((f) => f.dato)).toEqual([lor, son])
+    expect([...(await rader(m, man, addDays(man, 13))).keys()]).toEqual([tor, fre])
+    expect((await serierI(m, man, addDays(man, 13))).map((x) => [x.deler, x.unntak])).toEqual([[[del(tor, fre, S_ID.vacation)], []]])
+    // Mandag og tirsdag igjen: én periode torsdag–tirsdag med helgen, som første gang.
+    await sett(m, nesteMan, S_ID.vacation)
+    await sett(m, nesteTir, S_ID.vacation)
+    expect([...(await rader(m, man, addDays(man, 13))).keys()]).toEqual(alleDager(tor, nesteTir))
+    expect(await forlop(m, tor, tor)).toMatchObject([{ fra: tor, til: nesteTir }])
+    // Bare mandagen tatt ut i kalenderen: helgen går med, tirsdagen står for seg, og normalformen står.
+    await endre(m, nesteMan, null)
+    expect([...(await rader(m, man, addDays(man, 13))).keys()]).toEqual([tor, fre, nesteTir])
+    expect(await normaliser(m, man, addDays(man, 13))).toBe(0)
+    expect(normaliserPerioder(await grunnlagFor(m, man, addDays(man, 13)))).toEqual({ perioder: [], tommes: [], losrives: [], fjernes: [] })
   })
 
   it('lar en lagret periode fredag–mandag stå som én periode, og bryter ingen eksisterende periode opp', async () => {

@@ -81,10 +81,18 @@ export interface Bakgrunn {
   apiKall: number
   /** Da det siste av dem var ferdig (ms etter `fra`). */
   apiFerdig: number
-  /** Kallene som henter fagsøkets innhold (`les_stoffer`): antall, og da det siste var ferdig. */
+  /** Kallene som henter fagsidene til fagsøket ({@link SOKESIDEKALL}): antall, og da det siste var ferdig. */
   sokedataKall: number
   sokedataFerdig?: number
 }
+
+/**
+ * Kallene som henter fagsidene til fagsøket: før #1099 ett kall
+ * (`les_stoffer`), etter listen over sidene og sidene selv i bolker. Antallet
+ * kall kan derfor ikke sammenlignes over det skillet, men tiden til det siste
+ * er ferdig, kan.
+ */
+export const SOKESIDEKALL: ReadonlySet<string> = new Set(['les_stoffer', 'les_stoffsideversjoner', 'les_stoffer_utvalg'])
 
 /**
  * Alt siden hentet fra API-et etter `fra`, også det som går i bakgrunnen etter
@@ -93,7 +101,7 @@ export interface Bakgrunn {
  */
 export function bakgrunn(ressurser: readonly Ressurs[], fra: number): Bakgrunn {
   const api = ressurser.filter((r) => erApi(r) && r.start >= fra - 1)
-  const sokedata = api.filter((r) => kallnavn(r.sti) === 'les_stoffer')
+  const sokedata = api.filter((r) => SOKESIDEKALL.has(kallnavn(r.sti)))
   const ferdig = (liste: readonly Ressurs[]) => Math.max(...liste.map((r) => r.slutt)) - fra
   return {
     apiKall: api.length,

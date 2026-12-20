@@ -126,6 +126,10 @@ CPU-minutter. Vanlige døgn 30.11–7.12 ga 16–64 bygg og 124–500 minutter.
   `scripts/vercel-bygg.mjs`. Da gjelder prosjektinnstillingen igjen (PR-only:
   en forhåndsvisning for hver commit på en åpen PR); sett den til «Automatic»
   i Vercel for å bygge alle grener.
+- **Ren dokumentasjon:** ta bort den første betingelsen i `skalBygges`
+  (`scripts/vercel-bygg.mjs`), den som stopper produksjonen når
+  `utenDriftseffekt` er sann. Da bygges hver sammenslåing til `main` igjen.
+  Føres da som avvik fra § 8 i [app-prinsipper.md](app-prinsipper.md).
 - **Grenunntakene:** fjern `git` fra `vercel.json` og tøm `GRENREGLER`. Nye
   grener fra `main` bygges da igjen.
 - **Køgrenen:** sett `KOGRENENS_VERCEL` til
