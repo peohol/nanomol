@@ -1353,6 +1353,13 @@ innloggingen til kontoen den hører til (`src/auth/kontobundet.ts`).
   ugyldig regel eller et ugyldig tidsrom. Antallet regnes fra starten, så et
   senere tidsrom gir de samme datoene som et tidligere. Ingenting av dette
   kan kalles fra nettleseren.
+- **Fridagene** (#1159, `*_personal_gjentakelser_fridager.sql`,
+  docs/personal-aktiviteter.md §9.2): regelen kan ha `fridager: true`
+  («Også på fridager»). `personal.hoppes_over(regler, regel, dato)` sier om
+  en gjentakelse hopper over datoen etter arbeidskalenderen i `regler`
+  (`personal.dagtype`), likt `hopperOver` i `gjentakelse.ts`; fasiten
+  `FRIDAGSFASIT` kjøres mot begge. `gjentakelse_datoer` er uendret, så
+  forekomstenes identitet og `antall` ikke avhenger av kalenderen.
 - **Fasiten** `src/__tests__/personal/gjentakelsesfasit.ts` (regnet ut
   uavhengig av motoren) kjøres mot TypeScript (`gjentakelse.test.ts`) og
   mot SQL (`gjentakelse.db.test.ts`), som også sammenligner de to for
@@ -1426,7 +1433,15 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   status som nå fordeles (en vakt), kollegaens egne sperrer, eller en ny
   tid eller merknad som bryter reglene. Den står da som den var, med
   grunnen i unntaket. Nye datoer skrives der cellen er tom og reglene
-  tillater det. Låserekkefølgen er oppsettet, alle seriene som berøres
+  tillater det. En dato gjentakelsen hopper over fordi den er en fridag
+  (`personal.seriedato_hoppes_over`, med regelen i delen som dekker datoen
+  og oppsettet som gjelder den dagen; ikke for perioder), får unntaket
+  `hoppet_over` med grunnen «Dagen er en fridag.» i stedet for en
+  registrering, og er aldri en konflikt. En forekomst som alt sto på en slik
+  dag da regelen kom (20.12.2026), står til gjentakelsen endres neste gang;
+  da regnes den som en dato serien ikke lenger har. En vanlig endring
+  vurderer unntakene på nytt, så krysset «Også på fridager» legger
+  forekomstene inn igjen. Låserekkefølgen er oppsettet, alle seriene som berøres
   (`for no key update`, etter id), datoene stigende
   (`personal.las_seriedager`) og så radene, også ved utvidelsen og
   avslutningen; kalenderkommandoene låser aldri serieraden, så de aldri
@@ -1838,7 +1853,11 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   stoppes.
 - **Forekomstene** regnes ut virtuelt (`personal.aktivitetsforekomster`,
   med `personal.gjentakelse_datoer` i biter på høyst 300 dager), også
-  `endret`-unntak som er flyttet inn i tidsrommet.
+  `endret`-unntak som er flyttet inn i tidsrommet. Genererte forekomster på
+  fridager gjentakelsen hopper over, er ikke med (`personal.hoppes_over`
+  med `personal.oppsettspenn`, #1159); `personal.aktivitetsdatoer` er
+  uendret, så en forekomst som er endret eller flyttet til en fridag, står.
+  `segmentforekomster` og `forekomsterI` i appen gjør det samme.
 - **Lesingen:** `personal_aktiviteter(fagmiljø, fra, til)` gir
   forekomstene som angår «meg» (`personal.meg`, så «Vis som» virker),
   med stillingen vurdert per dag og bare dagene personen er med i

@@ -1,0 +1,19 @@
+{
+  "id": "20261220-114230-5a305e",
+  "semver": "patch",
+  "opprettet": "2026-12-20T11:42:30Z",
+  "sammendrag": "Gjentakelser hopper over helligdager og andre fridager",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "En status eller aktivitet som gjentas, legges ikke lenger på helligdager. «Hjemmekontor hver fredag» står for eksempel ikke 1. juledag, og «Morgenmøte hver hverdag» står ikke 17. mai.",
+    "Helgen hoppes også over når gjentakelsen ikke selv er lagt til en helgedag. «Hver uke på lørdag» står fortsatt på lørdager, og «hver dag» gjelder alle dager.",
+    "Skal gjentakelsen gå også på fridager, krysser du av for «Også på fridager» under «Gjenta» og «Tilpasset …».",
+    "Det som alt står i kalenderen på en fridag, blir stående til du endrer gjentakelsen."
+  ]
+}

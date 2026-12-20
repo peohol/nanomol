@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Person } from '../hjelp/persongalleri'
 import { feilFra } from '../hjelp/testdatabase'
 import { byggPersonaldatabase, migrasjon, type Personaldatabase } from './database'
-import { DATOFASIT, FEILFASIT } from './gjentakelsesfasit'
+import { DATOFASIT, FEILFASIT, FRIDAGSFASIT } from './gjentakelsesfasit'
 
 let p: Personaldatabase
 
@@ -34,6 +34,19 @@ const datoer = async (start: string, regel: unknown, fra: string, til: string) =
 
 const feil = async (start: string, regel: unknown) =>
   (await p.db.query<{ f: string | null }>('select personal.gjentakelsesfeil($1::date, $2::jsonb) as f', [start, JSON.stringify(regel)])).rows[0]!.f
+
+describe('fasiten for fridagene på serveren (#1159)', () => {
+  it.each(FRIDAGSFASIT)('$navn', async ({ regel, kalender, dato, hoppes }) => {
+    const regler = { workCalendar: { ...kalender, holidayCalendar: 'no' } }
+    const svar = await p.db.query<{ h: boolean }>('select personal.hoppes_over($1::jsonb, $2::jsonb, $3::date) as h', [JSON.stringify(regler), JSON.stringify(regel), dato])
+    expect(svar.rows[0]!.h).toBe(hoppes)
+  })
+
+  it('hopper aldri over en aktivitet uten gjentakelse', async () => {
+    const svar = await p.db.query<{ h: boolean }>(`select personal.hoppes_over('{}'::jsonb, null, date '2026-12-25') as h`)
+    expect(svar.rows[0]!.h).toBe(false)
+  })
+})
 
 describe('fasiten på serveren', () => {
   it.each(DATOFASIT)('$navn', async ({ start, regel, fra, til, datoer: forventet }) => {

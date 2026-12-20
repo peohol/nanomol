@@ -3,7 +3,8 @@ import { brodager } from './forlop.ts';
 import { MERKNADSKILLE } from './perioder.ts';
 import { addDays, formatRange, holidayName, isValidRange, todayIn, weekdayIndex } from './dates.ts';
 import { byDisplayPriority, canCombine, combinationErrors } from './kombinasjoner.ts';
-import { DAY_KIND_LABELS, dayKind } from './people.ts';
+import { hopperOver, type Gjentakelse } from './gjentakelse.ts';
+import { calendarDayKind, DAY_KIND_LABELS, dayKind } from './people.ts';
 import { checkNote, NOTE_MAX_LENGTH } from './privacy.ts';
 import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefinition, TimeRange } from './types.ts';
 
@@ -93,6 +94,15 @@ export function rulesForDate(state: Pick<PlannerState, 'rules' | 'ruleVersions' 
   // Uten tidligere regelsett trengs ikke «i dag» (#1112).
   if (!state.ruleVersions.length || date >= (today ?? todayIn(state.unit.timeZone))) return state.rules;
   return inEffect([...state.ruleVersions, state.rules], date);
+}
+
+/**
+ * Om en gjentakelse med regelen hopper over datoen fordi den er en fridag i
+ * fagmiljøets arbeidskalender (#1159, `hopperOver`), som `personal.hoppes_over`
+ * med `personal.regler_for`.
+ */
+export function hopperOverFridag(state: Pick<PlannerState, 'rules' | 'ruleVersions' | 'unit'>, regel: Gjentakelse, dato: IsoDate, today?: IsoDate): boolean {
+  return hopperOver(regel, calendarDayKind(dato, rulesForDate(state, dato, today)));
 }
 
 /**

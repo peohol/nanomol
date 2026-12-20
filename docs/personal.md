@@ -1301,6 +1301,17 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   fagmiljøets arbeids- og bemanningskalender, også helg/helligdag der
   dette er konfigurert. Visningsfilteret påvirker aldri reglene. Vakt
   krever kvalifikasjon for akkurat den vakttypen.
+- **En gjentakelse hopper over fridagene** (A-REV-12, Peders vedtak
+  20.12.2026, #1159). En gjentakende status eller felles aktivitet står ikke
+  på helligdager, og ikke i helgen eller på andre dager fagmiljøet ikke
+  arbeider, når gjentakelsen ikke selv er lagt til den ukedagen
+  («Hjemmekontor hver fredag» står ikke 1. juledag, «hver uke på lørdag»
+  står på lørdager). «Hver dag» gjelder alle dager, som en periode. Med
+  krysset «Også på fridager» i «Gjenta» går gjentakelsen på fridagene
+  også. Dagene som hoppes over, teller med i «N ganger» og flyttes ikke.
+  Registreringer som sto på en fridag fra før, står til gjentakelsen endres.
+  Regelen og hvor den håndheves:
+  [personal-aktiviteter.md](personal-aktiviteter.md) §9.2.
 - **Merknad er valgfritt på alle statuser** og skal bare inneholde
   ikke-sensitive planleggingsopplysninger (§3.2). Merknaden og klokkeslettet
   beholdes når statusen byttes.

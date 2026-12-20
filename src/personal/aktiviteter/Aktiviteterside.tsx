@@ -50,6 +50,7 @@ import { erBortfalt, gjenopprettAktivitet, hentAdministrasjon } from './api'
 import { Aktivitetsbeskrivelse } from './Aktivitetsbeskrivelse'
 import { Aktivitetshistorikk, useAktivitetstekstgrunnlag } from './Aktivitetshistorikk'
 import { Aktivitetsrad } from './Aktivitetsrad'
+import { fridagsregelFor } from './Aktivitetsstatusvalg'
 import { forekomstvalg, type Aktivitetsvalg } from './aktivitetsvalg'
 import { Aktivitetsvindu, serietekst } from './Aktivitetsvindu'
 import { MAKS_DAGER, useAktiviteter, useAktivitetsklokke, useBortfalt, useEtterEndring } from './hent'
@@ -298,6 +299,8 @@ function Administrer({
   const tekstgrunnlag = useAktivitetstekstgrunnlag(grunnlag, fagmiljo, iDag)
   const stillinger = tekstgrunnlag.stillinger
   const adm = tilstand.status === 'klar' ? tilstand.data : null
+  // Fridagene gjentakelsene hopper over, så listen viser de samme datoene som kalenderen (#1159).
+  const hopper = useMemo(() => fridagsregelFor(grunnlag), [grunnlag])
   // Radene med forekomster i tidsrommet, og de med forekomster som er slettet der (de kan gjenopprettes, også når
   // ingen annen forekomst er igjen, og også på en tidligere dato, §13).
   const serier = useMemo(
@@ -305,13 +308,13 @@ function Administrer({
       iSlag(adm?.serier ?? [], slag, (s) => s.regel !== null)
         .map((s) => ({
           s,
-          forekomster: forekomsterI(s, fra, til),
+          forekomster: forekomsterI(s, fra, til, hopper),
           slettede: s.unntak.filter((u) => u.art === 'slettet' && u.dato >= fra && u.dato <= til),
         }))
         .filter((x) => x.forekomster.length > 0 || x.slettede.length > 0)
         .map((x) => ({ ...x, forste: x.forekomster[0]?.dato ?? x.slettede[0]!.dato }))
         .sort((a, b) => (a.forste < b.forste ? -1 : a.forste > b.forste ? 1 : a.s.tittel.localeCompare(b.s.tittel, 'nb'))),
-    [adm, fra, til, slag],
+    [adm, fra, til, slag, hopper],
   )
   const hva = slagtekst(slag)
   const valgt = handling ? adm?.serier.find((s) => s.id === handling.serie) : undefined

@@ -1,4 +1,5 @@
 import { addDays, daysInMonth, diffDays, formatDateNo, isIsoDate, startOfWeek, weekdayIndex } from './dates.ts';
+import type { DayKind } from './people.ts';
 import type { IsoDate } from './types.ts';
 
 /**
@@ -11,6 +12,11 @@ import type { IsoDate } from './types.ts';
  * begge. Startdatoen lagres ved siden av regelen og er bare en forekomst når
  * den følger regelen. Datoene er rene kalenderdatoer, så sommertid flytter
  * aldri en forekomst.
+ *
+ * Regelen gir datoene. Hvilke av dem som hoppes over fordi de er fridager i
+ * fagmiljøet (`hopperOver`, `personal.hoppes_over`), avgjøres der forekomstene
+ * skrives eller vises, med arbeidskalenderen som gjelder datoen. En dato som
+ * hoppes over, teller derfor med i «N ganger».
  */
 
 export type Gjentakelsesfrekvens = 'dag' | 'uke' | 'maned' | 'ar';
@@ -30,6 +36,8 @@ export interface Gjentakelse {
   manedsvalg?: 'dato' | 'ukedag';
   /** Bare `maned` med `ukedag`: den siste slike ukedagen i måneden. */
   siste?: boolean;
+  /** «Også på fridager»: forekomstene står også på fagmiljøets fridager (`hopperOver`). */
+  fridager?: true;
   slutt: Gjentakelsesslutt;
 }
 
@@ -49,10 +57,10 @@ const MANEDER = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'a
 const ORDENSTALL = ['første', 'andre', 'tredje', 'fjerde'] as const;
 
 const NOKLER: Record<Gjentakelsesfrekvens, readonly string[]> = {
-  dag: ['frekvens', 'intervall', 'slutt'],
-  uke: ['frekvens', 'intervall', 'ukedager', 'slutt'],
-  maned: ['frekvens', 'intervall', 'manedsvalg', 'siste', 'slutt'],
-  ar: ['frekvens', 'intervall', 'slutt'],
+  dag: ['frekvens', 'intervall', 'fridager', 'slutt'],
+  uke: ['frekvens', 'intervall', 'ukedager', 'fridager', 'slutt'],
+  maned: ['frekvens', 'intervall', 'manedsvalg', 'siste', 'fridager', 'slutt'],
+  ar: ['frekvens', 'intervall', 'fridager', 'slutt'],
 };
 
 const UGYLDIG = 'Gjentakelsen er ugyldig.';
@@ -174,6 +182,7 @@ export function gjentakelsesfeil(start: unknown, regel: unknown): string | null 
   if (frekvens !== 'dag' && frekvens !== 'uke' && frekvens !== 'maned' && frekvens !== 'ar') return 'Velg hvor ofte det skal gjentas.';
   if (Object.keys(regel).some((k) => !NOKLER[frekvens].includes(k))) return UGYLDIG;
   if (!heltall(regel.intervall, 1, GJENTAKELSE.intervall)) return `Intervallet må være et helt tall fra 1 til ${GJENTAKELSE.intervall}.`;
+  if (regel.fridager !== undefined && regel.fridager !== true) return UGYLDIG;
   if (frekvens === 'uke') {
     const u = regel.ukedager;
     if (!Array.isArray(u) || u.length === 0) return 'Velg minst én ukedag.';
@@ -223,15 +232,38 @@ export function forekomster(start: IsoDate, regel: Gjentakelse, fra: IsoDate, ti
   return ut;
 }
 
-/** De første `n` forekomstene, til forhåndsvisningen i dialogen. */
-export function forsteForekomster(start: IsoDate, regel: Gjentakelse, n: number): IsoDate[] {
+/**
+ * De første `n` forekomstene, til forhåndsvisningen i dialogen. `utelat` tar
+ * ut datoene som hoppes over (fridagene); de teller likevel med i «N ganger».
+ */
+export function forsteForekomster(start: IsoDate, regel: Gjentakelse, n: number, utelat?: (dato: IsoDate) => boolean): IsoDate[] {
   krevGyldig(start, regel);
   const ut: IsoDate[] = [];
   for (const d of alle(start, regel, GJENTAKELSE.siste)) {
     if (ut.length >= n) break;
-    ut.push(d);
+    if (!utelat?.(d)) ut.push(d);
   }
   return ut;
+}
+
+/** Dagens slag i fagmiljøets arbeidskalender (`calendarDayKind`). */
+export type Kalenderdag = Exclude<DayKind, 'inactive' | 'unregistered'>;
+
+/** «Hver dag»: regelen gjelder alle dager, som en periode. */
+export const erHverDag = (regel: Pick<Gjentakelse, 'frekvens' | 'intervall'>): boolean => regel.frekvens === 'dag' && regel.intervall === 1;
+
+/**
+ * Om en forekomst på en dag av dette slaget hoppes over (#1159), som
+ * `personal.hoppes_over`: en gjentakelse går bare på arbeidsdager, til
+ * «Også på fridager» er valgt. En helligdag hoppes over. En helgedag eller en
+ * annen fast fridag står når regelen selv peker på ukedagen (hver uke på
+ * lørdag, den første søndagen i måneden): da har brukeren valgt den. «Hver
+ * dag» gjelder alle dager, også fridagene (`erHverDag`).
+ */
+export function hopperOver(regel: Gjentakelse, dag: Kalenderdag): boolean {
+  if (regel.fridager || dag === 'work' || erHverDag(regel)) return false;
+  if (dag === 'holiday') return true;
+  return !(regel.frekvens === 'uke' || (regel.frekvens === 'maned' && regel.manedsvalg === 'ukedag'));
 }
 
 /**
@@ -312,6 +344,7 @@ export function beskrivGjentakelse(start: IsoDate, regel: Gjentakelse): string {
       if (start.slice(5) === '02-29') tekst += ' (bare i skuddår)';
       break;
   }
+  if (regel.fridager) tekst += ', også på fridager';
   if (regel.slutt.type === 'dato') tekst += `, til og med ${formatDateNo(regel.slutt.dato)}`;
   if (regel.slutt.type === 'antall') tekst += regel.slutt.antall === 1 ? ', én gang' : `, ${regel.slutt.antall} ganger`;
   return tekst;

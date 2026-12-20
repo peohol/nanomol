@@ -71,13 +71,13 @@ const aktivitet = (tittel: string) => ({
   dager: 1,
   fra: 9 * 60,
   til: 10 * 60,
-  regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 3], slutt: { type: 'antall', antall: 4 } },
+  regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 3], fridager: true, slutt: { type: 'antall', antall: 4 } },
   malgruppe: { type: 'alle' },
 })
 const medarbeider = async (person: Person) =>
   (await p.db.query<{ id: string }>('select id from personal.medarbeidere where fagmiljo_id = $1 and bruker_id = $2', [A, p.id(person)])).rows[0]!.id
 const gjentakelse = (start: string) =>
-  JSON.stringify([{ fra: start, anker: start, status: S_ID.homeOffice, regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'antall', antall: 3 } } }])
+  JSON.stringify([{ fra: start, anker: start, status: S_ID.homeOffice, regel: { frekvens: 'uke', intervall: 1, ukedager: [2], fridager: true, slutt: { type: 'antall', antall: 3 } } }])
 
 /** Lesingene for hver av de tre funksjonene, med gyldige argumenter for fagmiljøet. */
 const lesinger = (fagmiljo: string) => [

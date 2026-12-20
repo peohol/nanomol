@@ -58,11 +58,11 @@ const aktivitet = (tittel: string) => ({
   dager: 1,
   fra: 9 * 60,
   til: 10 * 60,
-  regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 3], slutt: { type: 'antall', antall: 4 } },
+  regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 3], fridager: true, slutt: { type: 'antall', antall: 4 } },
   malgruppe: { type: 'alle' },
 })
 const gjentakelse = (start: string) =>
-  JSON.stringify([{ fra: start, anker: start, status: S_ID.homeOffice, regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'antall', antall: 3 } } }])
+  JSON.stringify([{ fra: start, anker: start, status: S_ID.homeOffice, regel: { frekvens: 'uke', intervall: 1, ukedager: [2], fridager: true, slutt: { type: 'antall', antall: 3 } } }])
 
 /** Hver lesing og kommando for de nye funksjonene, med gyldige argumenter for fagmiljøet. */
 const kall = (fagmiljo: string) => [

@@ -80,7 +80,7 @@ function opprett(a: Record<string, unknown>) {
 rydd()
 const FOR = bryter()
 krev(FOR === 'utprøving' || FOR === 'på', `funksjonen står på «${FOR}» i Sandkasse`)
-opprett({ tittel: 'QA Fagmøte', beskrivelse: LANG, start: TIR, fra: 9 * 60, til: 10 * 60, regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'antall', antall: 6 } } })
+opprett({ tittel: 'QA Fagmøte', beskrivelse: LANG, start: TIR, fra: 9 * 60, til: 10 * 60, regel: { frekvens: 'uke', intervall: 1, ukedager: [2], fridager: true, slutt: { type: 'antall', antall: 6 } } })
 opprett({ tittel: 'QA Sommerfest', kategori: 'sosialt', beskrivelse: 'Grilling i bakgården.\nTa med drikke.' })
 opprett({ tittel: 'QA Påminnelse', kategori: 'paaminnelse', fra: 14 * 60, til: 14 * 60 + 15 })
 opprett({ tittel: 'QA Ventilasjon', kategori: 'informasjon', beskrivelse: LANG_LINJE, fra: 7 * 60, til: 8 * 60 })
