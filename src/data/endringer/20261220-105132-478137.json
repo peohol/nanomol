@@ -1,0 +1,14 @@
+{
+  "id": "20261220-105132-478137",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:51:32Z",
+  "sammendrag": "Den første modellen for benzoylekgonin i urin er fjernet fra appen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Fortolkningen av benzoylekgonin i urin har brukt modellen med fem utskillelsesprofiler siden 25. november. Koden for den første modellen med to profiler er nå fjernet, og fortolkningen er uendret."
+  ],
+  "utenVarsel": true
+}

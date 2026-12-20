@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Figuren i fortolkningen av benzoylekgonin i urin, for begge modellformene:
- * valget om alle sikkerhetsmarginer (et skyvefelt med form 1, en avkrysning med form 2) står når skjemaet en stund
+ * Figuren i fortolkningen av benzoylekgonin i urin: valget om alle
+ * sikkerhetsmarginer (en avkrysning) står når skjemaet en stund
  * er ufullstendig og etter Nullstill, og en endring så stor at aksene ikke kan
  * tegnes gir merknaden i stedet for figuren, mens resultatet står.
  *
@@ -13,14 +13,14 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { FOR_STOR_TIL_FIGUR } from '../components/fortolkning/BeUrinPlot'
 import type { BeUrinModellsvar } from '../domain/beUrinModell'
-import { PROFILMODELL, SYNTETISK_MODELL } from '../domain/__tests__/hjelp/beUrinTestmodell'
+import { PROFILMODELL } from '../domain/__tests__/hjelp/beUrinTestmodell'
 import { forberedBeUrinDom, fyll, gruppe, visBeUrin } from './hjelp/beUrinvisning'
 
 forberedBeUrinDom()
 
 const FAGMILJO = { id: 'a', navn: 'OUS Klinisk farmakologi' }
 
-/** Hver form med sitt valg for alle sikkerhetsmarginer og det som viser at resultatet står. */
+/** Modellformen med sitt valg for alle sikkerhetsmarginer og det som viser at resultatet står. */
 interface Form {
   svar: BeUrinModellsvar
   /** Valget, eller `null` når det ikke vises. */
@@ -38,16 +38,6 @@ const marginpunkter = () =>
   within(screen.getByRole('list', { name: 'Denne prøven med sikkerhetsmarginen' })).getAllByRole('listitem').length
 
 const FORMER: [string, Form][] = [
-  [
-    'form 1',
-    {
-      svar: { fagmiljo: FAGMILJO, modell: SYNTETISK_MODELL },
-      valg: () => screen.queryByRole('slider', { name: 'Visualisering' }),
-      alle: () => fireEvent.change(screen.getByRole('slider', { name: 'Visualisering' }), { target: { value: '1' } }),
-      punkter: marginpunkter,
-      resultat: () => screen.getByRole('heading', { name: 'Resultat' }),
-    },
-  ],
   [
     'form 2',
     {

@@ -4,7 +4,7 @@ import { Details } from '../Details'
 import { BeUrinMangler, type BeUrinVisningsvalg } from './BeUrinDeler'
 import { BeUrinProfilforklaring } from './BeUrinForklaring'
 import { BeUrinProfilPlot, BeUrinProfiltabell } from './BeUrinProfilPlot'
-import { erProfilmodell, type GodkjentBeUrinModellutgave, type GodkjentBeUrinProfilmodell } from '../../domain/beUrinModell'
+import type { GodkjentBeUrinProfilmodell } from '../../domain/beUrinModell'
 import type { BeUrinInndata } from '../../domain/beUrinMotor'
 import {
   fortolkBeUrinProfiler,
@@ -24,16 +24,14 @@ import {
 import type { MildereMarginer } from '../../domain/thcVisning'
 
 /**
- * Fortolkningen med modellform 2, og det høyere marginer ville gitt (#588),
- * som skjemaet viser i snakkebobler ved sikkerhetsmarginen. `null` med
- * modellform 1, som har sitt eget resultat.
+ * Fortolkningen, og det høyere marginer ville gitt (#588), som skjemaet viser
+ * i snakkebobler ved sikkerhetsmarginen.
  */
 export function useBeUrinProfilfortolkning(
   inndata: BeUrinInndata,
-  modell: GodkjentBeUrinModellutgave,
-): { resultat: Resultat; mildere: MildereMarginer | undefined } | null {
+  modell: GodkjentBeUrinProfilmodell,
+): { resultat: Resultat; mildere: MildereMarginer | undefined } {
   return useMemo(() => {
-    if (!erProfilmodell(modell)) return null
     const resultat = fortolkBeUrinProfiler(inndata, modell)
     const mildere =
       resultat.type === 'vurdering' ? beMildereMarginer(resultat, mildereProfilutfall(inndata, modell, resultat)) : undefined
@@ -42,7 +40,7 @@ export function useBeUrinProfilfortolkning(
 }
 
 /**
- * Resultatet med modellform 2 (#570, forenklet i #576): de to vurderingene
+ * Resultatet (#570, forenklet i #576): de to vurderingene
  * først, side om side, så et kort forbehold, profilene med figuren, alltid
  * åpne og uten overskrift (#592), og forklaringen lukket under. Det en høyere margin ville
  * endret, står ved sikkerhetsmarginen (#588). Ingen bannere, ingen kopiering:

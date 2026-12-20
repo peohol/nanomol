@@ -6,7 +6,9 @@
  *
  * Utrullingen prøves i alle rekkefølger:
  *
- * 1. Ny app mot form-1-modellen fra #562: fortolker som før.
+ * 1. Appen mot form-1-modellen fra #562: appen kjenner ikke lenger form 1
+ *    (fjernet 20.12.2026, #1082) og får samme melding som ved en form den
+ *    ikke kjenner, ingen fortolkning.
  * 2. Ny app mot form 2: får de fem profilene.
  * 3. Gammel app (uten overskriften) mot form 2: får en melding om å
  *    oppdatere, aldri fem profiler lest som to.
@@ -19,13 +21,7 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
-import {
-  MODELLFORMOVERSKRIFT,
-  tilBeUrinModell,
-  validerBeUrinModell,
-  type BeUrinModell,
-  type BeUrinProfilmodell,
-} from '../domain/beUrinModell'
+import { MODELLFORMOVERSKRIFT, tilBeUrinModell, type BeUrinProfilmodell } from '../domain/beUrinModell'
 import { BESTILTE_KURVER, FORM1_AKTIVERT, PROFILMODELL, medProfil } from '../domain/__tests__/hjelp/beUrinTestmodell'
 import { tilFeil } from '../faginnhold/lagring'
 import { lesBeUrinModell } from '../katalog/beUrinModell'
@@ -81,17 +77,13 @@ const leggInn = (fagmiljo: string, modell: unknown, versjon = (modell as { versj
 const OPPDATER = /krever en nyere utgave av appen/
 
 describe('med form-1-modellen fra #562', () => {
-  it('leser både ny og gammel app den', async () => {
+  it('får appen samme melding som ved en form den ikke kjenner, og ingen modell å fortolke med', async () => {
     await medModell(g.fagmiljo.A, FORM1_AKTIVERT, async () => {
-      const ny = await nyApp('vanligA')
-      const gammel = await gammelApp('vanligA')
-      expect(gammel).toEqual(ny)
-      const r = tilBeUrinModell(ny.modell)
-      expect(r?.ok).toBe(true)
-      if (!r?.ok) return
-      expect(r.modell.versjon).toBe('ous-kf-2026-11-24')
-      expect((r.modell as BeUrinModell).kurver).toEqual(BESTILTE_KURVER)
-      expect('form' in r.modell).toBe(false)
+      expect((await feilFra(() => nyApp('vanligA')))?.message).toMatch(OPPDATER)
+      // Databasen gir den fortsatt til en app som oppgir form 1, men appen godtar den ikke.
+      const lest = await gammelApp('vanligA')
+      expect(tilBeUrinModell(lest.modell)).toEqual(tilBeUrinModell({ ...PROFILMODELL, form: 3 }))
+      expect(tilBeUrinModell(lest.modell)).toEqual({ ok: false, feil: ['Modellen har en form appen ikke kjenner.'] })
     })
   })
 })
@@ -160,11 +152,6 @@ describe('med form 2 i OUS Klinisk farmakologi', () => {
       }
       expect((await gammelApp('vanligA', { [MODELLFORMOVERSKRIFT]: ' 2 , x' })).modell).toEqual(PROFILMODELL)
     })
-  })
-
-  it('ville en gammel app uansett ikke ha brukt fem profiler som to', () => {
-    // Kontrollen i appen fra #562 krevde nøyaktig to kurver.
-    expect(validerBeUrinModell(PROFILMODELL as unknown as BeUrinModell).length).toBeGreaterThan(0)
   })
 
   it('får de i et annet fagmiljø ingen modell, heller ikke med overskriften', async () => {

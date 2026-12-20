@@ -21,7 +21,6 @@ import type { BeUrinModellsvar } from '../domain/beUrinModell'
 import { SAMME_DAG_FEIL } from '../domain/beUrinMotor'
 import { BE_URIN_ROLLER } from '../domain/beUrinProfiler'
 import { BE_URIN_FORUTSETNING, BE_URIN_KVALITATIV, BE_URIN_ROLLENAVN } from '../domain/beUrinProfilvisning'
-import { BE_URIN_TENTATIV } from '../domain/beUrinVisning'
 import { PROFILMODELL } from '../domain/__tests__/hjelp/beUrinTestmodell'
 import { marginbeskrivelse, marginbobler } from './hjelp/marginbobler'
 import { forberedBeUrinDom, fyll, gruppe, visBeUrin } from './hjelp/beUrinvisning'
@@ -57,7 +56,6 @@ describe('resultatet med fem profiler', () => {
     expect(screen.queryByRole('heading', { name: 'Resultat' })).toBeNull()
     expect(document.body.textContent).not.toMatch(/justert for måleusikkerhet|Konsentrasjonsendringene/)
     expect(screen.queryByRole('note')).toBeNull()
-    expect(screen.queryByText(BE_URIN_TENTATIV)).toBeNull()
     expect(screen.queryByText(/tentativ/i)).toBeNull()
     expect(screen.queryByRole('button', { name: /Kopier/ })).toBeNull()
     // Vurderingene står før profilene og forklaringen.
