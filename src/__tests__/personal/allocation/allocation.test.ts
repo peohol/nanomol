@@ -242,7 +242,7 @@ describe('rettferdighet over tid (Peders fasit 26.11.2026)', () => {
       });
     };
 
-    it('L hadde for få (X 9, Y 5, Z 5, L 1): X får 1 og de to andre 9, for de tre har 19 fra før og skal ha 29 til sammen', () => {
+    it('L hadde for få (X 9, Y 5, Z 5, L 1): X får 1 og de to andre 4 og 5, for de tre har 19 fra før og skal ha 29 til sammen', () => {
       const s = withHistory(four(), S.duty1, [['x', 9], ['y', 5], ['z', 5], ['l', 1]]);
       // De tre som er igjen: 19 + 10 = 29, altså 9⅔ hver. X har 9 og skal ha ⅔, de andre 4⅔.
       for (const uten of [left(s), absent(s, S.vacation), absent(s, S.away, true)]) {
@@ -326,12 +326,50 @@ describe('rettferdighet over tid (Peders fasit 26.11.2026)', () => {
     });
 
     it('med i bare én dag av perioden bærer L sin egen skjevhet innenfor grensene: de andre får 3 hver og L 1', () => {
-      // L har ferie de ni første dagene. Andelene er 3,25 / 3,25 / 3,25 / 0,25. L kan ta igjen 0,125 (taket),
-      // og X gir fra seg like mye: målene 3,125 / 3,25 / 3,25 / 0,375.
+      // L har ferie de ni første dagene. Andelene er 3,25 / 3,25 / 3,25 / 0,25. L kan ta igjen en halv vakt (minste
+      // tak, #1087), og X gir fra seg like mye: målene 2,75 / 3,25 / 3,25 / 0,75.
       const days = workdays(NEW.from, NEW.to);
       const s = status(withHistory(four(), S.duty1, [['x', 9], ['y', 5], ['z', 5], ['l', 1]]), 'l', days.slice(0, 9), S.vacation);
-      expect(goals(s)).toEqual([3.125, 3.25, 3.25, 0.375]);
+      expect(goals(s)).toEqual([2.75, 3.25, 3.25, 0.75]);
       expect(newCounts(s, S.duty1, ['x', 'y', 'z', 'l'])).toEqual([3, 3, 3, 1]);
+    });
+  });
+
+  describe('taket for utjevningen i én plan er aldri lavere enn en halv vakt (#1087)', () => {
+    // En LIS (vekt 2) og en overlege (vekt 1) på vakt 1. 18 tidligere vakter, forventet 12 og 6, men A har hatt 15 og B 3.
+    const pair = () => withHistory(onlyDuty1(stateWith([person('a', 'lis'), person('b', 'overlege')])), S.duty1, [['a', 15], ['b', 3]], PAST.slice(0, 18));
+    const ONE = { from: NEW.from, to: NEW.from };
+    const goalsOf = (s: PlannerState, req: { from: IsoDate; to: IsoDate }) => {
+      const p = propose(s, req);
+      return ['a', 'b'].map((id) => {
+        const r = p.fairness.find((f) => f.personId === id && f.statusId === S.duty1)!;
+        return Math.round((r.historyGoal - (r.historyCount - r.count)) * 1000) / 1000;
+      });
+    };
+
+    it('én vakt å fordele: B, som ligger 3 etter, får den, selv om andelen er ⅓ og 50 % av den bare er ⅙', () => {
+      // Andelene er ⅔ og ⅓. Med taket i prosent alene ble målene ½ og ½, og A fikk vakten hver gang (større andel).
+      // Med en halv vakt som minste tak: B ⅓ + ½ = ⅚, A ⅔ − ½ = ⅙.
+      expect(goalsOf(pair(), ONE)).toEqual([0.167, 0.833]);
+      expect(newCounts(pair(), S.duty1, ['a', 'b'], ONE)).toEqual([0, 1]);
+    });
+
+    it('gulvet gir ikke mer enn etterslepet: ligger B ⅓ etter, er målet ⅓ over andelen', () => {
+      // 16 tidligere vakter: forventet 10⅔ og 5⅓, hatt 11 og 5. Med den nye: forventet 11⅓ og 5⅔. B har 5 og mangler ⅔, altså ⅓ mer enn andelen sin (⅓).
+      const s = withHistory(onlyDuty1(stateWith([person('a', 'lis'), person('b', 'overlege')])), S.duty1, [['a', 11], ['b', 5]], PAST.slice(0, 16));
+      expect(goalsOf(s, ONE)).toEqual([0.333, 0.667]);
+    });
+
+    it('når 50 % av andelen er over en halv vakt, er taket uendret: ti nye gir målene 5 og 5', () => {
+      // Andelene er 6⅔ og 3⅓. B kan ta igjen 50 % av 3⅓ = 1⅔ (over en halv vakt), og A gir fra seg like mye.
+      expect(goalsOf(pair(), NEW)).toEqual([5, 5]);
+    });
+
+    it('står største ekstra utjevning på 0 %, tas ingenting igjen: A får vakten etter andelen', () => {
+      const s = pair();
+      const off: PlannerState = { ...s, rules: { ...s.rules, allocation: { ...DEFAULT_ALLOCATION, catchUpLimit: 0 } } };
+      expect(goalsOf(off, ONE)).toEqual([0.667, 0.333]);
+      expect(newCounts(off, S.duty1, ['a', 'b'], ONE)).toEqual([1, 0]);
     });
   });
 
