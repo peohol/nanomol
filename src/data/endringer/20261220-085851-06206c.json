@@ -1,0 +1,14 @@
+{
+  "id": "20261220-085851-06206c",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:58:51Z",
+  "sammendrag": "Raskere tilgangskontroll for funksjoner som kan slås av og på",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Databasen avgjør raskere om en bruker har en funksjon som kan slås av og på i fagmiljøet, som Personal. Reglene er de samme som før."
+  ],
+  "utenVarsel": true
+}
