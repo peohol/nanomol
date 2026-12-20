@@ -103,11 +103,14 @@ it('legger tilbakefyllingen rett etter strukturen og holder den utenfor nye data
 describe.each<Rolle>(['admin', 'user'])('tilbakefyllingen med maxhag som %s fra før', (maxhagRolle) => {
   let o: Oppsett
   let rollerFor: Record<string, string>
+  /** Den siste føringen i tilgangsloggen før tilbakefyllingen; alt etter den er dens egne. */
+  let loggFor: number
 
   beforeAll(async () => {
     o = await oppsett(maxhagRolle, { utenTilbakefylling: true })
     const { rows } = await o.db.query<{ username: string; role: string }>('select username, role from public.profiles')
     rollerFor = Object.fromEntries(rows.map((r) => [r.username, r.role]))
+    loggFor = (await o.db.query<{ id: number }>('select coalesce(max(id), 0)::int as id from public.tilgangslogg')).rows[0]!.id
     await o.db.exec(tilbakefyllingen)
   }, 120_000)
 
@@ -161,36 +164,32 @@ describe.each<Rolle>(['admin', 'user'])('tilbakefyllingen med maxhag som %s fra 
   })
 
   it('fører alt i tilgangsloggen, med begrunnelse og uten innlogget aktør', async () => {
-    const { rows } = await o.db.query<{ handling: string; n: number; uten_grunn: number; med_aktor: number }>(
-      `select handling, count(*)::int as n,
-              count(*) filter (where grunn is null)::int as uten_grunn,
-              count(*) filter (where aktor is not null)::int as med_aktor
-       from public.tilgangslogg group by handling order by 1`,
+    // Bare føringene tilbakefyllingen selv skriver telles. Strukturen og de
+    // senere migrasjonene fører også i loggen (fagmiljøene, funksjonskatalogen,
+    // bryterne), og det de fører, vokser med hver ny funksjon.
+    const { rows } = await o.db.query<{ handling: string; n: number }>(
+      `select handling, count(*)::int as n from public.tilgangslogg where id > $1 group by handling order by 1`,
+      [loggFor],
     )
     expect(rows).toEqual([
-      { handling: 'fagmiljoadministratorer.insert', n: 3, uten_grunn: 0, med_aktor: 0 },
-      { handling: 'fagmiljoer.insert', n: 2, uten_grunn: 0, med_aktor: 0 },
-      // Åpningen av OUS Rettstoksikologi (startporten S2).
-      { handling: 'fagmiljoer.update', n: 1, uten_grunn: 0, med_aktor: 0 },
-      // #616: funksjonen `personal` i katalogen, uten noen godkjenning; #701:
-      // `personal-gjentakelser` og `personal-aktiviteter`, heller ikke godkjent;
-      // #993: `personal-kalenderabonnement`, heller ikke godkjent; #1041:
-      // `personal-ferie`, heller ikke godkjent.
-      { handling: 'funksjoner.insert', n: 5, uten_grunn: 0, med_aktor: 0 },
-      // #720 (N4): beskrivelsen av de tre funksjonene får prosjektnavnet Nanomol Personal.
-      { handling: 'funksjoner.update', n: 3, uten_grunn: 0, med_aktor: 0 },
+      { handling: 'fagmiljoadministratorer.insert', n: 3 },
       // Her kjøres tilbakefyllingen etter de senere migrasjonene, så kontoene
       // står uten medlemskap til den kommer: P3 sperrer dem, og
       // tilbakefyllingen opphever sperren (i produksjonen kom den først).
-      { handling: 'kontosperrer.delete', n: 5, uten_grunn: 0, med_aktor: 0 },
-      { handling: 'kontosperrer.insert', n: 5, uten_grunn: 0, med_aktor: 0 },
-      { handling: 'medlemskap.insert', n: 5, uten_grunn: 0, med_aktor: 0 },
-      { handling: 'systemroller.insert', n: 2, uten_grunn: 0, med_aktor: 0 },
-      // #736: tilgangsnøkkel-piloten slås på (Peders ja 07.12.2026).
-      // #757: innloggingen med mobilen slås på (Peders ja 07.12.2026).
-      // #779: begge åpnes for alle medarbeiderne (Peders ja 08.12.2026).
-      { handling: 'tilgangsnokkel_pilot.update', n: 3, uten_grunn: 0, med_aktor: 0 },
+      { handling: 'kontosperrer.delete', n: 5 },
+      { handling: 'medlemskap.insert', n: 5 },
+      { handling: 'systemroller.insert', n: 2 },
     ])
+    // Begrunnelsen og den tomme aktøren gjelder alt migrasjonene fører, ikke bare tilbakefyllingen.
+    const { rows: avvik } = await o.db.query<{ handling: string }>(
+      `select distinct handling from public.tilgangslogg where grunn is null or aktor is not null order by 1`,
+    )
+    expect(avvik).toEqual([])
+    const { rows: forut } = await o.db.query<{ n: number }>(
+      `select count(*)::int as n from public.tilgangslogg where id <= $1`,
+      [loggFor],
+    )
+    expect(forut[0]!.n).toBeGreaterThan(0)
   })
 
   it('endrer ingenting når den kjøres på nytt', async () => {
