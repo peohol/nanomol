@@ -1,0 +1,18 @@
+{
+  "id": "20261220-070914-508368",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:09:14Z",
+  "sammendrag": "Korte vaktplaner følger rollevektene: utjevningen kan alltid flytte en halv vakt",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal/vaktfordeling",
+    "personal/regler"
+  ],
+  "punkter": [
+    "Med planer på én uke, og når «Fyll hull» dekker enkeltdager, fikk de med liten andel av en vakttype nesten aldri den vakten, så fordelingen gled bort fra rollevektene og vaktandelene. Nå kan utjevningen i én plan alltid flytte minst en halv vakt.",
+    "Planer på to uker eller mer fordeles som før."
+  ]
+}

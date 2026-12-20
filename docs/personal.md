@@ -373,7 +373,18 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   rettferdige andel av perioden (foreløpig standard 50 %, justerbar i
   regelsettet; ikke en vedtatt arbeidstidsgrense). Målet for den som har
   hatt for mange, kan gå ned til ingen vakter i perioden, aldri lavere.
-  Resten jevnes ut i senere planer. Grensen begrenser ønsket kompensasjon,
+  Resten jevnes ut i senere planer. **Taket er aldri lavere enn en halv
+  vakt** for den som har en andel av perioden (vedtatt av Peder 20.12.2026,
+  [#1087](https://github.com/peohol/nanomol/issues/1087)). Vakter er hele:
+  med en andel under én vakt (planer på én uke, lav vaktandel, enkeltdager
+  i «Fyll hull») ville et tak i prosent alene holdt målet under målet til
+  dem med større andel, uansett hvor stort etterslepet er, og fordelingen
+  ville varig forskyves bort fra rollevektene og vaktandelene. Eksempel: en
+  LIS og en overlege på Vakt 1 (vekt 2 : 1) med 15 og 3 tidligere vakter
+  (forventet 12 og 6) og én vakt å fordele. Andelene er ⅔ og ⅓. Overlegen
+  får vakten (målene ⅙ og ⅚); med 50 % alene ville målene vært ½ og ½, og
+  LIS-en ville fått den. Står største ekstra utjevning på 0 %, tas ingenting
+  igjen. Grensen begrenser ønsket kompensasjon,
   ikke faktisk antall vakter: dekning, låste og publiserte vakter,
   tilgjengelighet og avrunding går foran, så faktisk antall kan bli høyere,
   og planen skal da vise det. Prioritetsrekkefølgen over gjelder uendret,
