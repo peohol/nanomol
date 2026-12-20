@@ -83,6 +83,12 @@ export interface Sidemaal {
   elementer_uten_kilde: number
   /** Koblingen til FEST på den publiserte siden (mangler i målinger fra før den ble tatt med). */
   fest?: Festmaal
+  /**
+   * Versjonen av siden tallene er regnet ut fra (`maling.ts`). Siden leses
+   * ikke på nytt mens versjonen er den samme. Mangler i målinger fra før
+   * versjonene, og når versjonen ikke kunne leses; da leses siden neste gang.
+   */
+  versjon?: string
 }
 
 /** Koblingen til FEST slik siden har den: koblet, vurdert uten kobling, eller ikke vurdert ennå. */

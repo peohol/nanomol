@@ -3,8 +3,10 @@
 #
 # Kuratoren skriver en forespørsel i kurateringsko/foresporsel.json på sin egen
 # øktgren (kurateringsko/okt/<noe>). Da starter «videresend» køen på main.
-# Køen kjører også hver time, for å holde fristene og følge PR-ene, og kan
-# startes for hånd.
+# Køen kjører også etter tidsplanen under, for å følge PR-ene, utrullingene og
+# grenene når ingen spør, og kan startes for hånd. Fristene avhenger ikke av
+# tidsplanen: hver kjøring frigir det som er gått ut, før den svarer, så en
+# utløpt reservasjon står aldri i veien for den neste som ber om en oppgave.
 #
 # Selve køen kjører alltid koden og arbeidsflyten slik de står på main. Den er
 # den eneste som skriver køen (grenen kurateringsko/tilstand) og svarene på
@@ -16,8 +18,10 @@ on:
   push:
     branches: ['kurateringsko/okt/**']
     paths: ['kurateringsko/foresporsel.json']
+  # Hver fjerde time. Takten står bare her; kall mot databasen koster, og
+  # det som haster, kommer som en forespørsel (push over).
   schedule:
-    - cron: '23 * * * *'
+    - cron: '23 */4 * * *'
   workflow_dispatch:
     inputs:
       maal:

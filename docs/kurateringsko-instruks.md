@@ -48,7 +48,8 @@ Les `kurateringsko/neste.json` på grenen `kurateringsko/tilstand`.
    minutt til `foresporsel_id` er `reserver-1`. Det tar vanligvis 1–5
    minutter. Har det ikke kommet etter ti minutter, start arbeidsflyten
    «Kurateringskø» på `main` (Run workflow) og vent ti minutter til. Kommer det
-   fortsatt ikke, avslutt kjøringen; køen svarer ved neste timekjøring.
+   fortsatt ikke, avslutt kjøringen; køen svarer ved neste kjøring etter
+   tidsplanen (`docs/kurateringsko.md`, «Kjøringen»).
 4. Les `utfall`:
    - `ingen_oppgave` eller `avvist`: avslutt kjøringen. Grunnen står i `melding`.
    - `ok`: `oppgave` har det du trenger. Noter `oppgave.oppgave` (oppgave-ID-en),

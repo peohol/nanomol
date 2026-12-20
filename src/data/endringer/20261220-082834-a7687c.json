@@ -1,0 +1,14 @@
+{
+  "id": "20261220-082834-a7687c",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:28:34Z",
+  "sammendrag": "Kurateringskøen belaster databasen mindre",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Kurateringskøen leser ikke lenger arbeidsdokumentene for å se hvor kurateringene står, måler bare fagsidene som er endret siden sist, og går hver fjerde time i stedet for hver time når ingen kurator spør. Oppryddingen av gamle grener går én gang i døgnet. En kurator som ber om en oppgave, får svar like raskt som før."
+  ],
+  "utenVarsel": true
+}

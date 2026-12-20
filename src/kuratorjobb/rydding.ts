@@ -19,7 +19,8 @@ const DOGN = 24 * TIME
 
 /**
  * Fristene, i timer. En gren slettes tidligst når fristen er gått, regnet fra
- * tidspunktet regelen sier. Oppryddingen kjører hver time.
+ * tidspunktet regelen sier, ved den første oppryddingen etterpå (tidsplanen står
+ * i arbeidsflyten).
  */
 export const RYDDEFRISTER = {
   /** En jobb som står som `kjorer` lenger enn dette, er avbrutt (jobben selv stoppes etter en time). */

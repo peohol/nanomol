@@ -431,10 +431,12 @@ describe('GitHub', () => {
 
 describe('arbeidsflytene og fristene', () => {
   const les = (f: string) => readFileSync(`${ROT}.github/workflows/${f}`, 'utf8')
+  /** En tidsplan med fem felt. Takten selv står bare i arbeidsflyten. */
+  const TIDSPLAN = /^ {2}schedule:\n {4}- cron: '[\d*/,-]+(?: [\d*/,-]+){4}'$/m
 
-  it('rydder gamle grener hver time fra main, uten hemmeligheter og bare med tilgangene den trenger', () => {
+  it('rydder gamle grener etter en tidsplan fra main, uten hemmeligheter og bare med tilgangene den trenger', () => {
     const flyt = les('rydd-grener.yml')
-    expect(flyt).toMatch(/cron: '\d+ \* \* \* \*'/)
+    expect(flyt).toMatch(TIDSPLAN)
     expect(flyt).toContain("if: github.ref == 'refs/heads/main'")
     expect(flyt).toMatch(/^permissions: \{\}$/m)
     for (const t of ['contents: write', 'pull-requests: read']) expect(flyt).toContain(t)
@@ -446,9 +448,9 @@ describe('arbeidsflytene og fristene', () => {
     expect(flyt).toContain('path: git')
   })
 
-  it('rydder kuratorjobbgrenene hver time, og øktgrenene etter to døgn', () => {
+  it('rydder kuratorjobbgrenene etter en tidsplan, og øktgrenene etter to døgn', () => {
     const jobb = les('rydd-kuratorjobbgrener.yml')
-    expect(jobb).toMatch(/cron: '\d+ \* \* \* \*'/)
+    expect(jobb).toMatch(TIDSPLAN)
     expect(jobb).toContain('npm run -s rydd-kuratorjobbgrener -- ../git $KUN_VIS')
     expect(jobb).toMatch(/path: kode\n\s+persist-credentials: false/)
     expect(INNSTILLINGER.okt_slettes_etter_dager).toBe(2)

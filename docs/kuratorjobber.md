@@ -48,8 +48,8 @@ er ferdig, skal grenen slettes automatisk etter reglene nedenfor.
 
 ## Automatisk opprydding av jobbgrener
 
-Arbeidsflyten `.github/workflows/rydd-kuratorjobbgrener.yml` går hver time fra
-`main`, så en gren står høyst en time etter at fristen er gått, kan startes for hånd (med «kun vis» for en forhåndsvisning uten
+Arbeidsflyten `.github/workflows/rydd-kuratorjobbgrener.yml` går én gang i døgnet fra
+`main` (tidsplanen står i filen), så en gren står høyst et døgn etter at fristen er gått, kan startes for hånd (med «kun vis» for en forhåndsvisning uten
 sletting), og starter også når arbeidsflyten eller reglene endres på `main`.
 Reglene står i `src/kuratorjobb/rydding.ts`, kjøringen i
 `src/kuratorjobb/ryddekjoring.ts`, med tester i
