@@ -922,7 +922,9 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   systemarkitekt- eller administratorstatus gir ingenting. Utpekingen gjelder
   medarbeideren (ikke kontoen) så lenge hen er aktiv, kan prøves med «Vis
   som» i Sandkasse, gis og tas bort bare av lokal administrator og føres i
-  tilgangsloggen. De ferieansvarlige kan behandle sine egne ønsker; det
+  tilgangsloggen. Den opphører når medarbeideren slutter: den som kommer
+  tilbake, er ikke ferieansvarlig før hen utpekes på nytt (som de
+  vaktplanansvarlige, K-TIL-5). De ferieansvarlige kan behandle sine egne ønsker; det
   spores som alt annet.
 - **Oppsettet:** `vacation` gir ønskestatusen (`wishStatus`), statusen et
   godkjent ønske blir (`vacationStatus`) og en valgfri tekst i bekreftelsen
@@ -987,7 +989,7 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
 - **Godkjenningen gjelder datoene**, ikke registreringene: en dato som
   mister ferien (slettet, forkortet, flyttet, erstattet, uansett vei inn),
   mister godkjenningen, og datoene samles i en oppfølgingssak for de
-  ferieansvarlige. Nye datoer får aldri godkjenning uten et vedtak, heller
+  ferieansvarlige, også mens ferieplanleggingen er slått av i oppsettet. Nye datoer får aldri godkjenning uten et vedtak, heller
   ikke ved sammenslåing med godkjent ferie ved siden av. En endring av bare
   merknaden beholder godkjenningen. Endringer fra fanen Ferie lager ingen
   sak; en ferieansvarlig som endrer godkjent ferie i kalenderen, får en sak
@@ -1029,8 +1031,9 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   godkjent.», «Et ferieønske er avvist.»), med «Vis i kalenderen» (dagen
   for ett ønske, ellers en liste med periodene) og ×. × kvitterer for
   beskjedene i banneret på alle enhetene; kalenderen røres ikke. En
-  beskjed forsvinner også når avslagsmarkeringen slettes og når vedtaket
-  omgjøres. Bannerne følger med mens forsiden står åpen (dørklokken
+  beskjed forsvinner også når avslagsmarkeringen slettes, når vedtaket
+  omgjøres, og når ingen av datoene lenger har godkjenningen (ferien er
+  fjernet). Bannerne følger med mens forsiden står åpen (dørklokken
   `feriekalender`, og når fanen blir synlig igjen). Med formålet «Svar på ferieønsker» på (av som standard, i «Min
   plan») får medarbeideren ett varsel på enheten, «Svar på ferieønske» /
   «Leder har behandlet ferieønsket ditt. Trykk for å se svaret.», som ikke
@@ -1059,7 +1062,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   Dialogen nevner dagene som er endret siden eller passert og ikke røres. Til avvist fjernes ferien som ved en
   avvisning; til godkjent legges den inn med godkjenningen; tilbake til
   «Ikke vurdert» blir det et ferieønske (eller ferie uten ledergodkjenning)
-  i Ferieønsker igjen. Et nytt vedtak gir en ny beskjed, beskjeden om det
+  i Ferieønsker igjen. Et avslag som omgjøres, gir registreringene tilbake
+  med klokkeslettet og merknaden de hadde. Et nytt vedtak gir en ny beskjed, beskjeden om det
   gamle går bort, og åpne saker om det gamle vedtaket avklares. Er noe endret
   siden fanen hentet det, gjøres ingenting, og fanen henter på nytt.
   Gjenopprettingen og omgjøringen gir ingen bemanningsadvarsel; den står
