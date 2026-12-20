@@ -153,9 +153,15 @@ $$;
 comment on function public.kuratering_kostatus() is
   'Kurateringsgrenene slik kurateringskøen og oppryddingen av kuratorjobbgrenene følger dem, med nøklene til de utsatte kontrollpunktene og navnene på kuratorjobbgrenene evidensjournalen viser til: ingen fagtekst, og uten å lese dokumentene. Bare for serveren (docs/kurateringsko.md).';
 
+-- Grenene sammenlignes etter ID-en, så to grener med samme opprettelsestidspunkt
+-- (rekkefølgen mellom dem er ikke bestemt, verken før eller nå) ikke stopper
+-- migrasjonen.
 do $$
+declare
+  for_ jsonb := (select jsonb_agg(x order by x ->> 'id') from kostatus_for f, jsonb_array_elements(f.svar) x);
+  etter jsonb := (select jsonb_agg(x order by x ->> 'id') from jsonb_array_elements(public.kuratering_kostatus()) x);
 begin
-  if (select f.svar from kostatus_for f) is distinct from public.kuratering_kostatus() then
+  if for_ is distinct from etter then
     raise exception 'kuratering_kostatus() svarer ikke det samme som før migrasjonen. Ingenting er endret.';
   end if;
 end;

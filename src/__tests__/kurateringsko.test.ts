@@ -912,6 +912,12 @@ describe('tallene fra databasen', () => {
     expect(resultat.stoffer.find((s) => s.stoff === 'citalopram')).toMatchObject({ aktiv: true, maal: { side: false } })
     expect(resultat.stoffer.length).toBeGreaterThan(90)
     expect(resultat).toMatchObject({ lest: 1, feilet: 0 })
+    // Tallene målingen lagrer, og formatet de har. Får en side et nytt tall, eller regnes et annerledes,
+    // økes MAALFORMAT, så sidene som er uendret, også måles på nytt én gang.
+    expect({ format: MAALFORMAT, felt: Object.keys(direkte).sort() }).toEqual({
+      format: 1,
+      felt: ['elementer', 'elementer_uten_kilde', 'fest', 'kl', 'paneler_med_innhold', 'redaksjonelle_paneler', 'referanser', 'side'],
+    })
     // Bare tall: ingenting av innholdet.
     expect(JSON.stringify(resultat)).not.toContain('Syntetisk kilde')
   })

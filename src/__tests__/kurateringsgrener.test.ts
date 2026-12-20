@@ -1516,7 +1516,7 @@ describe('statusen og agentene', () => {
     expect(new Set(etter.map((x) => x.status)).size).toBeGreaterThanOrEqual(4)
 
     // Migrasjonen fyller listene for grenene som fantes: de samme listene som utløseren har satt.
-    const fyll = /\nupdate kuratering\.grener g\nset utsatte[\s\S]*?;\n/.exec(les('20261220083000_kostatus_uten_dokumentlesing.sql'))![0]
+    const fyll = /\nupdate kuratering\.grener g\nset utsatte[\s\S]*?;\n/.exec(les('20261220085000_kostatus_uten_dokumentlesing.sql'))![0]
     const lister = () => kall.fasit('select id, utsatte, kuratorjobber from kuratering.grener order by id')
     const satt = await lister()
     expect(JSON.stringify(satt)).toContain('kuratorjobb/c-3')
