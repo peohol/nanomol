@@ -10,7 +10,7 @@
  *   databasen og i Mine;
  * - AK2 kalenderen: raden i uka og tidslinjen med forklaringen, titlene i
  *   måneden og seksjonen i dagen;
- * - AK3 «Bare denne» fra kalenderen: én forekomst endres, de andre står;
+ * - AK3 «Bare denne dagen» fra kalenderen: én forekomst endres, de andre står;
  * - AK4 forsiden: «Ukens aktiviteter» med en aktivitet i dag, som åpnes (#1007);
  * - AK5 funksjonen av: fanen, raden og panelet er borte, og kommer tilbake;
  * - AK6 smal skjerm med berøring og mørkt tema: måneden med titlene og
@@ -143,7 +143,7 @@ try {
     return `${await admin.locator('tr.kalakt--kompakt .kalakt__antall').count()} dager med aktiviteter i tidslinjen`
   })
 
-  await gpunkt('AK3 «Bare denne» fra kalenderen: én forekomst endres, de andre står', async () => {
+  await gpunkt('AK3 «Bare denne dagen» fra kalenderen: én forekomst endres, de andre står', async () => {
     const dag = addDays(TIR, 7)
     await tilKalenderen(admin, `#/personal/kalender/dag/${dag}`)
     await admin.locator('.kalakt--dag .aktivitetsrad', { hasText: QA }).click()
@@ -151,10 +151,10 @@ try {
     await innen(10_000, 'redigeringen', () => d.isVisible())
     await d.getByLabel('Tittel').fill(`${QA} flyttet`)
     await d.getByRole('button', { name: 'Lagre' }).click()
-    const valg = dialog(admin, /Endre gjentakende oppføring/)
+    const valg = dialog(admin, /Endre gjentakelse/)
     await innen(5_000, 'serievalget', () => valg.isVisible())
     await bilde(admin, 'ak3-serievalg')
-    await valg.getByLabel(/^Bare denne/).check()
+    await valg.getByLabel(/^Bare denne dagen/).check()
     await valg.getByRole('button', { name: 'OK' }).click()
     await innen(10_000, 'endret', async () => forekomster(`${QA} flyttet`).join() === dag)
     krev(!forekomster().includes(dag) && forekomster().includes(TIR) && forekomster().includes(addDays(dag, 7)), `seriens forekomster: ${forekomster().slice(0, 4).join(', ')}`)

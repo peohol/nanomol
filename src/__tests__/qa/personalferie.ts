@@ -20,9 +20,10 @@
  *   ikke.
  * - FE7 sletting av en godkjent feriedag spør «Endre godkjent ferie?»;
  *   «Avbryt» endrer ingenting, bekreftet blir dagen slettet og saken laget.
- * - FE8 bannerne på forsiden (#1045): den godkjente ser «Ferieønsket ditt er
- *   godkjent.» og lukker det med × (kvittert, også etter ny lasting); den
- *   avviste ser «Et ferieønske er avvist.», og «Vis i kalenderen» åpner
+ * - FE8 bannerne på forsiden (#1045): den godkjente ser «Ferieønsket ditt
+ *   (datoene) er godkjent.» og lukker det med × (kvittert, også etter ny
+ *   lasting); den avviste ser «Ferieønsket ditt (datoene) er avvist.»
+ *   (#1160), og «Vis i kalenderen» åpner
  *   dagen. Banneret er borte når markeringen er fjernet (FE6).
  * - FE9 Endringer (#1046): saken etter FE7 med antallet på underfanen;
  *   «Gjenopprett» legger ferien inn igjen, og saken er avklart.
@@ -261,21 +262,24 @@ try {
   })
 
   await qa.punkt('FE8 bannerne på forsiden: × kvitterer, «Vis i kalenderen» åpner dagen', async () => {
-    const banner = (tekst: string) => admin.locator('section.feriebeskjed', { hasText: tekst })
+    // Ett ønske: banneret sier datoene (#1160).
+    const banner = (tekst: string | RegExp) => admin.locator('section.feriebeskjed', { hasText: tekst })
+    const GODKJENT = /Ferieønsket ditt \d.+ er godkjent\./
+    const AVVIST = /Ferieønsket ditt \d.+ er avvist\./
     visSom(NAVN.ida)
     await til(admin, '#/')
-    await innen(15_000, 'banneret om godkjent', () => banner('Ferieønsket ditt er godkjent.').isVisible())
+    await innen(15_000, 'banneret om godkjent', () => banner(GODKJENT).isVisible())
     await bilde(admin, 'fe8-godkjent')
-    await banner('Ferieønsket ditt er godkjent.').getByRole('button', { name: /^Lukk/ }).click()
+    await banner(GODKJENT).getByRole('button', { name: /^Lukk/ }).click()
     await innen(10_000, 'kvitteringen', async () => lokalSql(s, `select count(*) from personal.feriebeskjeder where medarbeider_id = '${id(NAVN.ida)}' and kvittert_kl is not null`) === '1')
     await til(admin, '#/')
     await admin.waitForTimeout(1500)
     krev(!(await banner('godkjent').isVisible()), 'banneret står etter kvitteringen')
     visSom(NAVN.jonas)
     await til(admin, '#/')
-    await innen(15_000, 'banneret om avvist', () => banner('Et ferieønske er avvist.').isVisible())
+    await innen(15_000, 'banneret om avvist', () => banner(AVVIST).isVisible())
     await bilde(admin, 'fe8-avvist')
-    await banner('Et ferieønske er avvist.').getByRole('link', { name: 'Vis i kalenderen' }).click()
+    await banner(AVVIST).getByRole('link', { name: 'Vis i kalenderen' }).click()
     await innen(15_000, 'dagen i kalenderen', async () => admin.url().includes(`/kalender/dag/${dag(3)}`))
   })
 

@@ -359,7 +359,7 @@ describe('seriene (§9.3)', () => {
       [addDays(start, 28), 'Kurs (nytt rom)'],
     ])
     expect(new Set(liste.map((f) => f.id)).size).toBe(5)
-    // «Hele serien» gjelder fra i dag: en ny dato før i dag avvises (§13).
+    // «Hele gjentakelsen» gjelder fra i dag: en ny dato før i dag avvises (§13).
     expect((await endreFeil(k.Ola, etter[1]!, 'hele', null, aktivitet({ start: addDays(iDag, -1), regel: s.regel })))?.code).toBe('22023')
     // «Denne og alle fremtidige» kan ikke begynne før delen den erstatter.
     expect((await endreFeil(k.Ola, etter[1]!, 'fremtidige', tredje, aktivitet({ start: addDays(tredje, -1), regel: s.regel })))?.code).toBe('22023')
@@ -416,7 +416,7 @@ describe('seriene (§9.3)', () => {
     const liste = await mine(k.Kari, iDag, addDays(start, 27))
     expect(datoer(liste, 'Karis takt')).toEqual([addDays(start, 8)])
     expect(datoer(liste, 'Eierdel')).toEqual([start, addDays(start, 14), addDays(start, 21)])
-    // «Hele serien» fra den senere delen hennes sletter delene hennes fra i dag, ikke Olas.
+    // «Hele gjentakelsen» fra den senere delen hennes sletter delene hennes fra i dag, ikke Olas.
     expect(await slett(k.Kari, kari[1]!, 'hele', null)).toEqual([])
     expect(datoer(await mine(k.Kari, iDag, addDays(start, 27)), 'Eierdel')).toEqual([addDays(start, 14), addDays(start, 21)])
     expect((await serier(k.Ola)).serier.filter((x) => x.rot === s.rot).map((x) => [x.tittel, x.grense])).toEqual([['Eierdel', null]])
@@ -437,7 +437,7 @@ describe('seriene (§9.3)', () => {
       [k.Kari, 'Felles tekst'],
       [k.Ola, 'Felles tekst'],
     ])
-    // «Hele serien» fra det siste segmentet gjelder hele roten fra i dag.
+    // «Hele gjentakelsen» fra det siste segmentet gjelder hele roten fra i dag.
     etter = await endre(k.Ada, etter[2]!, 'hele', null, aktivitet({ tittel: 'Hele', start: addDays(start, 14), regel: regel as never }))
     expect(etter.map((x) => x.tittel)).toEqual(['Hele', 'Hele', 'Hele'])
     expect(datoer(await mine(k.Kari, iDag, addDays(iDag, 30)), 'Hele')).toEqual([start, addDays(start, 7), addDays(start, 14), addDays(start, 21), addDays(start, 28)].filter((d) => d <= addDays(iDag, 30)))
@@ -459,9 +459,9 @@ describe('seriene (§9.3)', () => {
     const liste = await mine(k.Ola, start, addDays(iDag, 7))
     expect(liste.filter((f) => f.tittel === 'Gammel serie').map((f) => f.dato)).toEqual([start, addDays(start, 7)])
     expect(liste.filter((f) => f.tittel === 'Ny serie').map((f) => f.dato)).toEqual([iDag, addDays(iDag, 7)])
-    // «Hele serien» velges ikke fra en tidligere forekomst (§13).
+    // «Hele gjentakelsen» velges ikke fra en tidligere forekomst (§13).
     expect((await endreFeil(k.Ola, etter[0]!, 'hele', start, aktivitet({ tittel: 'Ny serie', start, regel: s.regel })))?.code).toBe('22023')
-    // «Hele serien» fra den tidligere delen sletter hele roten fra i dag, og den gamle står.
+    // «Hele gjentakelsen» fra den tidligere delen sletter hele roten fra i dag, og den gamle står.
     expect(await slett(k.Ola, etter[0]!, 'hele', null)).toHaveLength(1)
     expect((await mine(k.Ola, start, addDays(iDag, 30))).filter((f) => f.tittel.endsWith('serie')).map((f) => f.dato)).toEqual([start, addDays(start, 7)])
   })
@@ -607,7 +607,7 @@ describe('flyttede forekomster følger den faktiske datoen (§9.3)', () => {
     expect(datoer(liste, 'Flytt S fram')).toEqual([])
     expect(datoer(liste, 'Flytt S tilbake')).toEqual([addDays(uke(1), 1)])
     expect(datoer(liste, 'Flytt S')).toEqual([uke(1)])
-    // «Hele serien» tar også den som står for seg selv.
+    // «Hele gjentakelsen» tar også den som står for seg selv.
     expect(await slett(k.Ola, igjen[0]!, 'hele', null)).toEqual([])
     expect((await omraade(k.Ola)).filter((f) => f.id.startsWith(s.rot))).toEqual([])
   })

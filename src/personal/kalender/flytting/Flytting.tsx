@@ -350,8 +350,8 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
           settKunngjoring(tekst)
         }
       }
-      // En forekomst i en vanlig gjentakelse til en ledig dag hos samme medarbeider: «Bare denne», «Denne og alle
-      // fremtidige» eller «Hele serien» (#945). Omfanget velges i serieredigeringen, som også lagrer. Er serien en
+      // En forekomst i en vanlig gjentakelse til en ledig dag hos samme medarbeider: «Bare denne dagen», «Denne og alle
+      // fremtidige» eller «Hele gjentakelsen» (#945). Omfanget velges i serieredigeringen, som også lagrer. Er serien en
       // periode, flyttes bare dagen som før (`ellers`): serien er ikke hentet her.
       const forekomst = k.kind === 'entry' && v.kind === 'move' ? s.entries.find((e) => e.id === k.entryId) : undefined
       if (forekomst && sr.gjelder(forekomst) && (!m.personId || m.personId === forekomst.personId) && m.date !== forekomst.date) {

@@ -235,7 +235,7 @@ kjøringen uten at passordet skrives inn.
   nettleserkontrollen av de gjentakende statusene (#701, G1–G9,
   `docs/personal-aktiviteter.md` §2.3 og §9.3–9.4): «Gjenta …» i
   statusboblen hver uke til horisonten, de opptatte datoene før noe lagres,
-  «Bare denne», «Stopp» for denne og alle fremtidige, «Vis som» kollega,
+  «Bare denne dagen», «Stopp» for denne og alle fremtidige, «Vis som» kollega,
   smal skjerm med berøring i mørkt tema, «Endre gjentakelsen» med ny status
   og merknad, «Angre» i meldingen og listen «Gjentakelser». Samme syntetiske Sandkasse som over,
   med funksjonen `personal-gjentakelser` på utprøving; seriene og
@@ -245,7 +245,7 @@ kjøringen uten at passordet skrives inn.
   nettleserkontrollen av de felles aktivitetene (#701, AK1–AK6,
   `docs/personal-aktiviteter.md` §4): «Ny aktivitet» hver uke i fanen
   «Aktiviteter», raden i uka og tidslinjen med forklaringen, titlene i
-  måneden og seksjonen i dagen, «Bare denne» fra kalenderen, «Dagens
+  måneden og seksjonen i dagen, «Bare denne dagen» fra kalenderen, «Dagens
   aktiviteter» på forsiden, at alt er borte når funksjonen slås av, og smal
   skjerm med berøring i mørkt tema. Samme syntetiske Sandkasse som over,
   med funksjonen `personal-aktiviteter` på utprøving og «Vis som» Alma

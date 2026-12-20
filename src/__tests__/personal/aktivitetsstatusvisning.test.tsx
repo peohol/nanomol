@@ -197,7 +197,7 @@ describe('«Slå av for meg» (§12.4)', () => {
     vis(forekomst({ gjentas: true }))
     await userEvent.click(screen.getByRole('switch', { name: 'Slå av for meg' }))
     expect(t.kall).toEqual([])
-    await userEvent.click(screen.getByRole('radio', { name: 'Hele serien' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Hele gjentakelsen' }))
     await userEvent.click(screen.getByRole('button', { name: 'Slå av' }))
     expect(t.kall.at(-1)!.argumenter).toMatchObject({ alle: true, bort: true })
   })

@@ -91,7 +91,7 @@ interface Kontekst {
   aktivitet: { serie: string; revisjon: number; rot: string; dato: string; unntak: string; nyEier: string; logg: number }
   /**
    * En gjentakende status for `annen` (#701, A2); utenfor testmiljøet en id som ikke finnes. Forekomsten er slettet
-   * («Bare denne») og lagt inn igjen med det samme innholdet, så angringen kan knytte den til (`gjenoppretting`).
+   * («Bare denne dagen») og lagt inn igjen med det samme innholdet, så angringen kan knytte den til (`gjenoppretting`).
    */
   serie: { id: string; revisjon: number; gjenoppretting: { dato: string; revisjon: number } }
 }
@@ -468,7 +468,7 @@ const INNGANGER: Record<string, Inngang> = {
   },
   'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, deler jsonb, kilde jsonb, utelat jsonb, unntak jsonb)': {
     minste: 'planner',
-    // Stoppet: forekomsten er alt løsrevet («Bare denne»), så bare serien endres.
+    // Stoppet: forekomsten er alt løsrevet («Bare denne dagen»), så bare serien endres.
     argumenter: (k) => [k.fagmiljo, k.serie.id, k.serie.revisjon, '[]', null, null, null],
     endrer: ['statusserier', 'statusseriedeler', 'statusseriehistorikk'],
     bareTestmiljo: true,
@@ -770,7 +770,7 @@ async function lagSerie(fagmiljo: string, admin: string, medarbeider: string): P
       (x) => x.medarbeider === medarbeider,
     )!
   const { id } = await finn()
-  // «Bare denne» slettet, og det samme innholdet lagt inn igjen som en vanlig registrering.
+  // «Bare denne dagen» slettet, og det samme innholdet lagt inn igjen som en vanlig registrering.
   const rad = async () =>
     (
       await p.somServer((tx) =>

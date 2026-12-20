@@ -8,7 +8,7 @@
  * rettighetene, publiserte vakter og vaktfritaket gjelder som ellers.
  *
  * «Sett statusen og avslutt …» er to steg i angrelisten: først statusen på
- * dagen (et unntak, som «Bare denne»), så slutten på perioden, mot serien
+ * dagen (et unntak, som «Bare denne dagen»), så slutten på perioden, mot serien
  * slik den ble etter det første steget. «Til stede» er ingen status: den
  * fjerner fraværet den dagen (bare dagen, eller resten av perioden).
  */
@@ -71,7 +71,7 @@ export function usePeriodehandlinger(
     })
   }
 
-  /** Statusen bare denne dagen: et unntak fra perioden, som «Bare denne». */
+  /** Statusen bare denne dagen: et unntak fra perioden, som «Bare denne dagen». */
   const bareDenne = (f: Periodeforesporsel, ved?: (lagret: boolean) => void): string | null =>
     f.status ? celle.endre(f.entry, { status: f.status.id }, f.status.navn, ved ? { ved } : undefined) : celle.fjern(f.entry, ved ? { ved } : undefined)
 

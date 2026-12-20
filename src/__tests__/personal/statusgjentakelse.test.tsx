@@ -4,8 +4,8 @@
  * §9.3–9.4): «Gjenta»-feltet i statusboblen bare med funksjonen
  * `personal-gjentakelser` og for en status uten bemanning fra i dag, kilden,
  * alle konfliktene før noe lagres, og for en forekomst vanlig redigering og
- * sletting med valget av omfang («Bare denne», «Denne og alle fremtidige»,
- * «Hele serien») før noe lagres: statusen, merknaden alene, klokkeslettet,
+ * sletting med valget av omfang («Bare denne dagen», «Denne og alle fremtidige»,
+ * «Hele gjentakelsen») før noe lagres: statusen, merknaden alene, klokkeslettet,
  * regelen og «Gjentas ikke», Avbryt, en status som ikke kan gjentas og en
  * tidligere dato. Angre og gjør om i kalenderen (angre av opprettelsen gir
  * enkeltstatusen tilbake), og listen over gjentakelsene som inngang til den
@@ -292,17 +292,17 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     const { onLukk } = await aapne()
     expect((gjenta() as HTMLSelectElement).selectedOptions[0]!.textContent).toBe('Hver uke på tirsdag')
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    let d = await valg(/Slette gjentakende oppføring/)
-    expect(omfang(d)).toEqual([`Bare denne (${norsk(NESTE)})`, 'Denne og alle fremtidige', 'Hele serien'])
-    // «Bare denne» er valgt først.
-    expect((d.getByLabelText(/^Bare denne/) as HTMLInputElement).checked).toBe(true)
+    let d = await valg(/Slette gjentakelse/)
+    expect(omfang(d)).toEqual([`Bare denne dagen (${norsk(NESTE)})`, 'Denne og alle fremtidige', 'Hele gjentakelsen'])
+    // «Bare denne dagen» er valgt først.
+    expect((d.getByLabelText(/^Bare denne dagen/) as HTMLInputElement).checked).toBe(true)
     expect(d.getByText(`Bare ${norsk(NESTE)} slettes. De andre datoene står.`)).toBeTruthy()
     await userEvent.click(d.getByRole('button', { name: 'Avbryt' }))
     expect([api.endre.mock.calls.length, api.lagret.length]).toEqual([0, 0])
     expect(onLukk).toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    d = await valg(/Slette gjentakende oppføring/)
+    d = await valg(/Slette gjentakelse/)
     await userEvent.click(d.getByLabelText('Denne og alle fremtidige'))
     expect(d.getByText(`${norsk(NESTE)} og alle senere datoer slettes. Tidligere datoer står som før.`)).toBeTruthy()
     await userEvent.click(d.getByRole('button', { name: 'Slett' }))
@@ -335,21 +335,21 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Flytt hit' }))
   }
 
-  it('#945: en flyttet forekomst spør om omfanget; «Bare denne» flytter bare datoen, og resten av serien står', async () => {
+  it('#945: en flyttet forekomst spør om omfanget; «Bare denne dagen» flytter bare datoen, og resten av serien står', async () => {
     const til = addDays(NESTE, 1)
     await flytt(til)
-    const d = await valg(/Flytte gjentakende oppføring/)
-    expect(omfang(d)).toEqual([`Bare denne (${norsk(NESTE)})`, 'Denne og alle fremtidige', 'Hele serien'])
+    const d = await valg(/Flytte gjentakelse/)
+    expect(omfang(d)).toEqual([`Bare denne dagen (${norsk(NESTE)})`, 'Denne og alle fremtidige', 'Hele gjentakelsen'])
     expect(d.getByText(`Bare ${norsk(NESTE)} flyttes, til ${norsk(til)}. De andre datoene står.`)).toBeTruthy()
     await userEvent.click(d.getByRole('button', { name: 'Flytt' }))
     expect(api.lagret).toHaveLength(1)
     expect(api.endre).not.toHaveBeenCalled()
   })
 
-  it('#945: «Denne og alle fremtidige» og «Hele serien» flytter alle datoene like mange dager', async () => {
+  it('#945: «Denne og alle fremtidige» og «Hele gjentakelsen» flytter alle datoene like mange dager', async () => {
     const til = addDays(NESTE, 1)
     await flytt(til)
-    let d = await valg(/Flytte gjentakende oppføring/)
+    let d = await valg(/Flytte gjentakelse/)
     await userEvent.click(d.getByLabelText('Denne og alle fremtidige'))
     expect(d.getByText(`${norsk(NESTE)} og alle senere datoer flyttes 1 dag senere. Tidligere datoer står som før.`)).toBeTruthy()
     await userEvent.click(d.getByRole('button', { name: 'Flytt' }))
@@ -359,8 +359,8 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     expect(api.lagret).toEqual([])
     cleanup()
     await flytt(til)
-    d = await valg(/Flytte gjentakende oppføring/)
-    await userEvent.click(d.getByLabelText('Hele serien'))
+    d = await valg(/Flytte gjentakelse/)
+    await userEvent.click(d.getByLabelText('Hele gjentakelsen'))
     await userEvent.click(d.getByRole('button', { name: 'Flytt' }))
     // Datoene før i dag står; fra i dag flyttes serien.
     expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, serie, [{ ...del, til: addDays(TUE, -1) }, { ...del, fra: addDays(TUE, 1), anker: addDays(del.anker, 1), regel: onsdag }], undefined, [], [])
@@ -371,7 +371,7 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     const ferie: Statusserie = { ...serie, deler: [{ fra: TUE, anker: TUE, til: addDays(NESTE, 2), status: S.homeOffice, regel: PERIODEREGEL }] }
     await flytt(addDays(NESTE, 5), ferie, ellers)
     await waitFor(() => expect(ellers).toHaveBeenCalledTimes(1))
-    expect(screen.queryByRole('dialog', { name: /Flytte gjentakende/ })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /Flytte gjentakelse/ })).toBeNull()
     expect([api.lagret, api.endre.mock.calls]).toEqual([[], []])
   })
 
@@ -379,39 +379,39 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     const til = addDays(TUE, -3)
     await flytt(til)
     await waitFor(() => expect(api.lagret).toHaveLength(1))
-    expect(screen.queryByRole('dialog', { name: /Flytte gjentakende/ })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /Flytte gjentakelse/ })).toBeNull()
     expect(api.endre).not.toHaveBeenCalled()
   })
 
-  it('Slett med «Bare denne» er en vanlig sletting av cellen; «Hele serien» sletter fra den første datoen fra i dag', async () => {
+  it('Slett med «Bare denne dagen» er en vanlig sletting av cellen; «Hele gjentakelsen» sletter fra den første datoen fra i dag', async () => {
     await aapne()
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    await userEvent.click((await valg(/Slette gjentakende oppføring/)).getByRole('button', { name: 'Slett' }))
+    await userEvent.click((await valg(/Slette gjentakelse/)).getByRole('button', { name: 'Slett' }))
     expect(api.lagret).toEqual([`Hjemmekontor fjernet for Kari Prøvesen, ${dagMnd(NESTE)}`])
     expect(api.endre).not.toHaveBeenCalled()
     cleanup()
     await aapne()
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    const d = await valg(/Slette gjentakende oppføring/)
-    await userEvent.click(d.getByLabelText('Hele serien'))
+    const d = await valg(/Slette gjentakelse/)
+    await userEvent.click(d.getByLabelText('Hele gjentakelsen'))
     expect(d.getByText(`${norsk(TUE)} og alle senere datoer slettes. Datoer før i dag står som før.`)).toBeTruthy()
     await userEvent.click(d.getByRole('button', { name: 'Slett' }))
     expect(api.endre).toHaveBeenCalledWith(FAGMILJO, serie, [{ ...del, til: addDays(TUE, -1) }], undefined, [], [])
   })
 
-  it('en annen status: omfanget først; «Hele serien» endrer bare statusen, «Bare denne» er en vanlig endring av cellen', async () => {
+  it('en annen status: omfanget først; «Hele gjentakelsen» endrer bare statusen, «Bare denne dagen» er en vanlig endring av cellen', async () => {
     await aapne()
     await userEvent.click(screen.getByRole('button', { name: 'Forskning' }))
-    let d = await valg(/Endre gjentakende oppføring/)
+    let d = await valg(/Endre gjentakelse/)
     expect(api.lagret).toEqual([])
-    await userEvent.click(d.getByLabelText('Hele serien'))
+    await userEvent.click(d.getByLabelText('Hele gjentakelsen'))
     await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
     expect(api.endre).toHaveBeenCalledWith(FAGMILJO, serie, [{ ...del, til: addDays(TUE, -1) }, { fra: TUE, anker: del.anker, regel: UKENTLIG, status: S.research }], undefined, [], [])
     expect(api.meldinger.at(-1)?.tekst).toBe(`Gjentakelsen er endret fra og med ${norsk(TUE)}.`)
     cleanup()
     await aapne()
     await userEvent.click(screen.getByRole('button', { name: 'Forskning' }))
-    d = await valg(/Endre gjentakende oppføring/)
+    d = await valg(/Endre gjentakelse/)
     await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
     expect(api.lagret).toEqual([`Hjemmekontor byttet til Forskning for Kari Prøvesen, ${dagMnd(NESTE)}`])
   })
@@ -425,19 +425,19 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Opplæring' }))
     expect(screen.getByText('Opplæring kan ikke stå sammen med en annen status denne dagen.')).toBeTruthy()
     expect(screen.getByText('Forskning', { selector: '.statusboble__folger li' })).toBeTruthy()
-    expect(screen.queryByRole('dialog', { name: /Endre gjentakende oppføring/ })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /Endre gjentakelse/ })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Avbryt' }))
-    expect(screen.queryByRole('dialog', { name: /Endre gjentakende oppføring/ })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /Endre gjentakelse/ })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Opplæring' }))
     await userEvent.click(screen.getByRole('button', { name: 'Bytt opplæring' }))
-    await valg(/Endre gjentakende oppføring/)
+    await valg(/Endre gjentakelse/)
     expect(api.lagret).toEqual([])
   })
 
   it('en status som ikke kan gjentas (en vakt), og en tidligere dato, gjelder bare denne datoen uten spørsmål', async () => {
     await aapne()
     await userEvent.click(screen.getByRole('button', { name: 'Vakt 1' }))
-    expect(screen.queryByRole('dialog', { name: /gjentakende/ })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /(Endre|Slette|Flytte) gjentakelse/ })).toBeNull()
     expect(api.lagret).toEqual([`Hjemmekontor byttet til Vakt 1 for Kari Prøvesen, ${dagMnd(NESTE)}`])
     cleanup()
     api.lagret = []
@@ -447,7 +447,7 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     expect(gjenta()).toBeNull()
     // Vaktplanansvarlige endrer også dager som har vært (#945); boblen ser først etter en periode.
     await userEvent.click(await screen.findByRole('button', { name: 'Forskning' }))
-    expect(screen.queryByRole('dialog', { name: /gjentakende/ })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /(Endre|Slette|Flytte) gjentakelse/ })).toBeNull()
     expect(api.lagret).toEqual([`Hjemmekontor byttet til Forskning for Kari Prøvesen, ${dagMnd(forbi)}`])
   })
 
@@ -459,15 +459,15 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await screen.findByRole('combobox', { name: 'Gjenta' })
     await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
     await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
-    expect(screen.queryByRole('dialog', { name: /gjentakende/ })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /(Endre|Slette|Flytte) gjentakelse/ })).toBeNull()
     await userEvent.keyboard('{Enter}')
-    let d = await valg(/Endre gjentakende oppføring/)
+    let d = await valg(/Endre gjentakelse/)
     await userEvent.click(d.getByRole('button', { name: 'Avbryt' }))
     expect((screen.getByLabelText('Merknad') as HTMLTextAreaElement).value).toBe('')
     expect([api.endre.mock.calls.length, api.lagret.length]).toEqual([0, 0])
 
     await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt{Enter}')
-    d = await valg(/Endre gjentakende oppføring/)
+    d = await valg(/Endre gjentakelse/)
     await userEvent.click(d.getByLabelText('Denne og alle fremtidige'))
     await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
     expect(api.endre).toHaveBeenCalledWith(
@@ -489,8 +489,8 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
     await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
     await userEvent.click(screen.getByRole('button', { name: 'Forskning' }))
-    let d = await valg(/Endre gjentakende oppføring/)
-    expect(screen.getAllByRole('dialog', { name: /gjentakende/ })).toHaveLength(1)
+    let d = await valg(/Endre gjentakelse/)
+    expect(screen.getAllByRole('dialog', { name: /(Endre|Slette|Flytte) gjentakelse/ })).toHaveLength(1)
     await userEvent.click(d.getByRole('button', { name: 'Avbryt' }))
     expect([api.endre.mock.calls.length, api.lagret.length]).toEqual([0, 0])
     cleanup()
@@ -498,7 +498,7 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
     await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
     await userEvent.click(screen.getByRole('button', { name: 'Forskning' }))
-    d = await valg(/Endre gjentakende oppføring/)
+    d = await valg(/Endre gjentakelse/)
     await userEvent.click(d.getByLabelText('Denne og alle fremtidige'))
     await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
     expect(api.endre).toHaveBeenCalledTimes(1)
@@ -510,15 +510,15 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
       [],
       [],
     )
-    expect(screen.queryByRole('dialog', { name: /gjentakende/ })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /(Endre|Slette|Flytte) gjentakelse/ })).toBeNull()
   })
 
-  it('«Bare denne» for merknad og status samlet er ett steg i angrelisten', async () => {
+  it('«Bare denne dagen» for merknad og status samlet er ett steg i angrelisten', async () => {
     await aapne()
     await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
     await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
     await userEvent.click(screen.getByRole('button', { name: 'Forskning' }))
-    await userEvent.click((await valg(/Endre gjentakende oppføring/)).getByRole('button', { name: 'Lagre' }))
+    await userEvent.click((await valg(/Endre gjentakelse/)).getByRole('button', { name: 'Lagre' }))
     expect(api.lagret).toEqual([`Hjemmekontor byttet til Forskning for Kari Prøvesen, ${dagMnd(NESTE)}`])
     expect(api.endre).not.toHaveBeenCalled()
   })
@@ -528,22 +528,22 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
     await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    let forst = await valg(/Endre gjentakende oppføring/)
-    expect(screen.queryByRole('dialog', { name: /Slette gjentakende/ })).toBeNull()
+    let forst = await valg(/Endre gjentakelse/)
+    expect(screen.queryByRole('dialog', { name: /Slette gjentakelse/ })).toBeNull()
     await userEvent.click(forst.getByLabelText('Denne og alle fremtidige'))
     await userEvent.click(forst.getByRole('button', { name: 'Lagre' }))
     expect(api.endre).toHaveBeenCalledTimes(1)
     // Forekomsten er fortsatt i serien: Slett spør om omfanget, og Avbryt lar merknaden stå.
-    const s = await valg(/Slette gjentakende oppføring/)
+    const s = await valg(/Slette gjentakelse/)
     await userEvent.click(s.getByRole('button', { name: 'Avbryt' }))
     expect([api.endre.mock.calls.length, api.lagret.length]).toEqual([1, 0])
     cleanup()
-    // «Bare denne» løsriver forekomsten: den er en vanlig status, og Slett fjerner den som ellers.
+    // «Bare denne dagen» løsriver forekomsten: den er en vanlig status, og Slett fjerner den som ellers.
     await aapne()
     await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
     await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    forst = await valg(/Endre gjentakende oppføring/)
+    forst = await valg(/Endre gjentakelse/)
     await userEvent.click(forst.getByRole('button', { name: 'Lagre' }))
     await vi.waitFor(() => expect(api.lagret).toEqual([`Merknad for Kari Prøvesen, ${dagMnd(NESTE)}`, `Hjemmekontor fjernet for Kari Prøvesen, ${dagMnd(NESTE)}`]))
   })
@@ -553,15 +553,15 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
     await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    const forst = await valg(/Endre gjentakende oppføring/)
+    const forst = await valg(/Endre gjentakelse/)
     await userEvent.click(forst.getByLabelText('Denne og alle fremtidige'))
     api.endre.mockRejectedValueOnce(new Seriekonflikter('Opptatt.', [{ dato: addDays(TUE, 14), grunn: 'Dagen har alt en registrering (Ferie).' }]))
     await userEvent.click(forst.getByRole('button', { name: 'Lagre' }))
     const k = within(await screen.findByRole('dialog', { name: 'Noen datoer er opptatt' }))
     // Slettingen venter: ingen ny dialog over konflikten.
-    expect(screen.queryByRole('dialog', { name: /Slette gjentakende/ })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /Slette gjentakelse/ })).toBeNull()
     await userEvent.click(k.getByRole('button', { name: 'Avbryt' }))
-    const s = await valg(/Slette gjentakende oppføring/)
+    const s = await valg(/Slette gjentakelse/)
     expect(api.endre).toHaveBeenCalledTimes(1)
     await userEvent.click(s.getByRole('button', { name: 'Avbryt' }))
     cleanup()
@@ -570,13 +570,13 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
     await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    const andre = await valg(/Endre gjentakende oppføring/)
+    const andre = await valg(/Endre gjentakelse/)
     await userEvent.click(andre.getByLabelText('Denne og alle fremtidige'))
     api.endre.mockRejectedValueOnce(new Seriekonflikter('Opptatt.', [{ dato: addDays(TUE, 14), grunn: 'Dagen har alt en registrering (Ferie).' }]))
     await userEvent.click(andre.getByRole('button', { name: 'Lagre' }))
     const k2 = within(await screen.findByRole('dialog', { name: 'Noen datoer er opptatt' }))
     await userEvent.click(k2.getByRole('button', { name: 'Lagre uten disse datoene' }))
-    await valg(/Slette gjentakende oppføring/)
+    await valg(/Slette gjentakelse/)
     expect(api.endre).toHaveBeenCalledTimes(3)
     expect(api.endre.mock.calls[2]![4]).toEqual([addDays(TUE, 14)])
     expect(screen.queryByRole('dialog', { name: 'Noen datoer er opptatt' })).toBeNull()
@@ -587,7 +587,7 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
     await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    const forst = await valg(/Endre gjentakende oppføring/)
+    const forst = await valg(/Endre gjentakelse/)
     await userEvent.click(forst.getByLabelText('Denne og alle fremtidige'))
     api.endre.mockRejectedValueOnce(new Seriekonflikter('Opptatt.', [{ dato: addDays(TUE, 14), grunn: 'Dagen har alt en registrering (Ferie).' }]))
     await userEvent.click(forst.getByRole('button', { name: 'Lagre' }))
@@ -599,9 +599,9 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.keyboard('{Escape}')
     await userEvent.click(k.getByRole('button', { name: /Lukk/ }))
     expect(screen.getByRole('dialog', { name: 'Noen datoer er opptatt' })).toBeTruthy()
-    expect(screen.queryByRole('dialog', { name: /Slette gjentakende/ })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /Slette gjentakelse/ })).toBeNull()
     slipp(serie)
-    await valg(/Slette gjentakende oppføring/)
+    await valg(/Slette gjentakelse/)
     expect(api.endre).toHaveBeenCalledTimes(2)
     expect(api.meldinger.at(-1)?.tone).toBe('success')
     expect(screen.queryByRole('dialog', { name: 'Noen datoer er opptatt' })).toBeNull()
@@ -613,23 +613,23 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
     await userEvent.click(screen.getByRole('button', { name: 'Vakt 1' }))
     // Valget for merknaden vises alt; vakten kommer med i det, og da er bare denne datoen mulig.
-    const d = await valg(/Endre gjentakende oppføring/)
-    expect(omfang(d)).toEqual([`Bare denne (${norsk(NESTE)})`])
+    const d = await valg(/Endre gjentakelse/)
+    expect(omfang(d)).toEqual([`Bare denne dagen (${norsk(NESTE)})`])
     expect(api.lagret).toEqual([])
     await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
     expect(api.lagret).toEqual([`Hjemmekontor byttet til Vakt 1 for Kari Prøvesen, ${dagMnd(NESTE)}`])
     expect(api.endre).not.toHaveBeenCalled()
   })
 
-  it('klokkeslettet med «Bare denne» er en vanlig endring av cellen', async () => {
+  it('klokkeslettet med «Bare denne dagen» er en vanlig endring av cellen', async () => {
     await aapne()
     await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
     await userEvent.click(screen.getByRole('switch', { name: 'Hele dagen' }))
     await userEvent.type(screen.getByLabelText('Fra'), '08:00')
     await userEvent.type(screen.getByLabelText('Til'), '12:00')
     await userEvent.tab()
-    const d = await valg(/Endre gjentakende oppføring/)
-    expect(omfang(d)).toEqual([`Bare denne (${norsk(NESTE)})`, 'Denne og alle fremtidige', 'Hele serien'])
+    const d = await valg(/Endre gjentakelse/)
+    expect(omfang(d)).toEqual([`Bare denne dagen (${norsk(NESTE)})`, 'Denne og alle fremtidige', 'Hele gjentakelsen'])
     await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
     expect(api.lagret).toEqual([`Kl. 08:00–12:00 for Kari Prøvesen, ${dagMnd(NESTE)}`])
     expect(api.endre).not.toHaveBeenCalled()
@@ -638,8 +638,8 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
   it('en ny regel og «Gjentas ikke» gjelder aldri bare én dato; «Gjentas ikke» lar datoen stå', async () => {
     await aapne()
     await userEvent.selectOptions(gjenta()!, 'Hver dag')
-    let d = await valg(/Endre gjentakende oppføring/)
-    expect(omfang(d)).toEqual(['Denne og alle fremtidige', 'Hele serien'])
+    let d = await valg(/Endre gjentakelse/)
+    expect(omfang(d)).toEqual(['Denne og alle fremtidige', 'Hele gjentakelsen'])
     await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
     expect(api.endre).toHaveBeenLastCalledWith(
       FAGMILJO,
@@ -652,7 +652,7 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     cleanup()
     await aapne()
     await userEvent.selectOptions(gjenta()!, 'Gjentas ikke')
-    d = await valg(/Endre gjentakende oppføring/)
+    d = await valg(/Endre gjentakelse/)
     expect(d.getByText(`Statusen står ${norsk(NESTE)}, og alle senere datoer fjernes. Tidligere datoer står som før.`)).toBeTruthy()
     await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
     expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, serie, [{ ...del, til: NESTE }], undefined, [], [])
@@ -666,10 +666,10 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
       await userEvent.type(screen.getByLabelText('Merknad'), 'Siste')
       // Valget i «Gjenta» flytter fokus fra merknadsfeltet, så merknaden lagres først (blur).
       await userEvent.selectOptions(gjenta()!, 'Gjentas ikke')
-      return valg(/Endre gjentakende oppføring/)
+      return valg(/Endre gjentakelse/)
     }
     let d = await skriv()
-    expect(screen.getAllByRole('dialog', { name: /gjentakende/ })).toHaveLength(1)
+    expect(screen.getAllByRole('dialog', { name: /(Endre|Slette|Flytte) gjentakelse/ })).toHaveLength(1)
     expect(d.getByText(`Statusen står ${norsk(NESTE)} med endringen, og alle senere datoer fjernes. Tidligere datoer står som før.`)).toBeTruthy()
     await userEvent.click(d.getByRole('button', { name: 'Avbryt' }))
     expect([api.endre.mock.calls.length, api.lagret.length]).toEqual([0, 0])
@@ -679,26 +679,26 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
     expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, serie, [{ ...del, til: addDays(NESTE, -1) }, { ...del, fra: NESTE, merknad: 'Siste', til: NESTE }], undefined, [], [])
     cleanup()
-    // «Hele serien»: den første datoen fra i dag står, med merknaden, og teksten sier hvilken.
+    // «Hele gjentakelsen»: den første datoen fra i dag står, med merknaden, og teksten sier hvilken.
     d = await skriv()
-    await userEvent.click(d.getByLabelText('Hele serien'))
+    await userEvent.click(d.getByLabelText('Hele gjentakelsen'))
     expect(d.getByText(`Statusen står ${norsk(TUE)} med endringen, og alle senere datoer fjernes. Datoer før i dag står som før.`)).toBeTruthy()
     await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
     expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, serie, [{ ...del, til: addDays(TUE, -1) }, { ...del, fra: TUE, merknad: 'Siste', til: TUE }], undefined, [], [])
     expect(api.endre).toHaveBeenCalledTimes(2)
   })
 
-  it('på den første datoen fra i dag er «Denne og alle fremtidige» det samme som «Hele serien» og står ikke', async () => {
+  it('på den første datoen fra i dag er «Denne og alle fremtidige» det samme som «Hele gjentakelsen» og står ikke', async () => {
     await aapne(TUE)
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    expect(omfang(await valg(/Slette gjentakende oppføring/))).toEqual([`Bare denne (${norsk(TUE)})`, 'Hele serien'])
+    expect(omfang(await valg(/Slette gjentakelse/))).toEqual([`Bare denne dagen (${norsk(TUE)})`, 'Hele gjentakelsen'])
   })
 
   it('angre gir serien den forrige listen, og opptatte datoer hoppes over med beskjed', async () => {
     await aapne(TUE)
     await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
-    const d = await valg(/Slette gjentakende oppføring/)
-    await userEvent.click(d.getByLabelText('Hele serien'))
+    const d = await valg(/Slette gjentakelse/)
+    await userEvent.click(d.getByLabelText('Hele gjentakelsen'))
     await userEvent.click(d.getByRole('button', { name: 'Slett' }))
     expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, serie, [{ ...del, til: addDays(TUE, -1) }], undefined, [], [])
     api.endre.mockRejectedValueOnce(new Seriekonflikter('Opptatt.', [{ dato: addDays(TUE, 14), grunn: 'Dagen har alt en registrering (Ferie).' }]))
@@ -715,7 +715,7 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     api.serier = [medUnntak]
     vis(forekomst(addDays(TUE, 14)), { dag: addDays(TUE, 14) })
     await userEvent.click(await screen.findByRole('button', { name: 'Slett' }))
-    const d = await valg(/Slette gjentakende oppføring/)
+    const d = await valg(/Slette gjentakelse/)
     await userEvent.click(d.getByLabelText('Denne og alle fremtidige'))
     await userEvent.click(d.getByRole('button', { name: 'Slett' }))
     const angret = await api.steg[0]!.angre()

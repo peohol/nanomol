@@ -219,7 +219,7 @@ describe('roller og fagmiljøer (A-AKT-UX-01)', () => {
     expect(await q.slettKode(k.Kari, senere, 'fremtidige', addDays(d, 7))).toBe('42501')
     // Den nye eieren kan ikke endre den tidligere delen.
     expect(await q.endreKode(k.Ola, tidlig, 'bare_denne', start, aktivitet({ tittel: 'Kapret', start }))).toBe('42501')
-    // «Hele serien» fra den tidligere delen stopper ved den nye eierens del.
+    // «Hele gjentakelsen» fra den tidligere delen stopper ved den nye eierens del.
     const hele = await q.endre(k.Kari, tidlig, 'hele', null, aktivitet({ tittel: 'Karis del', start, regel: tidlig.regel as never }))
     expect(hele.serier.every((y) => y.eier?.id === k.Kari)).toBe(true)
     expect((await q.mine(k.Ola)).find((f) => f.dato === d && f.tittel === 'Overført serie')).toBeDefined()

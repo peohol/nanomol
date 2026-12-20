@@ -1,7 +1,7 @@
 /**
  * Det redigeringen av de felles aktivitetene bygger på (#701, B2/B3), uten
  * React: utkastet for en ny aktivitet eller en forekomst, hvilke valg i
- * «Bare denne / Denne og alle fremtidige / Hele serien» som gjelder, og hva
+ * «Bare denne dagen / Denne og alle fremtidige / Hele gjentakelsen» som gjelder, og hva
  * som sendes for hvert valg. Serveren kontrollerer alt på nytt
  * (docs/personal-aktiviteter.md §9.3).
  */
@@ -70,7 +70,7 @@ export function utkastFraSerie(s: Aktivitetsserie, opprinnelig: IsoDate): Aktivi
 export type Aktivitetsvisning = Pick<Aktivitetsforekomst, 'tittel' | 'beskrivelse' | 'kategori' | 'dato' | 'sluttdato' | 'fra' | 'til' | 'gjentas' | 'endret' | 'omfang'>
 
 /**
- * Valgene for en endring av forekomsten (`tillatteOmfang`), uten «Bare denne»
+ * Valgene for en endring av forekomsten (`tillatteOmfang`), uten «Bare denne dagen»
  * når gjentakelsen er endret (en forekomst har ingen egen gjentakelse).
  */
 export function omfangForEndring(s: Aktivitetsserie, opprinnelig: IsoDate, utkast: Aktivitetsinndata, iDag: IsoDate): Endringsomfang[] {
@@ -87,7 +87,7 @@ export const kanFolgeSerien = (s: Aktivitetsserie, opprinnelig: IsoDate): boolea
   s.regel !== null && s.unntak.some((u) => u.dato === opprinnelig && u.art !== 'utlost')
 
 /**
- * Det som sendes for valget: skjemaet som det står, og for «Bare denne» uten
+ * Det som sendes for valget: skjemaet som det står, og for «Bare denne dagen» uten
  * gjentakelse. Databasen sammenligner med forekomsten slik den ble vist
  * (`personal.forekomst`): er gjentakelsen og datoen de samme, får
  * forekomstene i omfanget bare feltene som er endret, og hver del beholder
@@ -97,7 +97,7 @@ export const tilLagring = (utkast: Aktivitetsinndata, omfang: Endringsomfang): A
   omfang === 'bare_denne' ? { ...utkast, regel: null } : utkast
 
 /**
- * Hvor langt «Denne og alle fremtidige» og «Hele serien» faktisk gjelder for
+ * Hvor langt «Denne og alle fremtidige» og «Hele gjentakelsen» faktisk gjelder for
  * den innloggede (§2.1): til dagen før et senere segment med en eier hen ikke
  * kan administrere, eller ingenting når hele resten av serien er med.
  */

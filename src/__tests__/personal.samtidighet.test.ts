@@ -1624,7 +1624,7 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       try {
         expect(await en.kjor('begin isolation level read committed;')).toBe('00000')
         expect(await to.kjor('begin isolation level read committed;')).toBe('00000')
-        // Den første endrer den første tirsdagen i kalenderen («Bare denne»), uten å låse serien …
+        // Den første endrer den første tirsdagen i kalenderen («Bare denne dagen»), uten å låse serien …
         expect(await en.kjor(endre(KONTO.planlegger1, [{ navn: 'Alma Berg', revisjon: revisjonPaa(db, dato), status: 'ferie' }]))).toBe('00000')
         // … den andre knytter den andre tirsdagen til serien igjen og lagres først.
         expect(

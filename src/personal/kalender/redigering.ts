@@ -141,7 +141,7 @@ export function useLagring() {
 
 /**
  * En endring av én celle utenfor boblen, med de samme kontrollene og navnene
- * i angrelisten: «Bare denne» for en gjentakende status (#752), valgt etter
+ * i angrelisten: «Bare denne dagen» for en gjentakende status (#752), valgt etter
  * at endringen ble gjort i boblen. Gir årsaken når den ikke kan lagres.
  */
 export function useCelleendring() {
@@ -180,7 +180,7 @@ export function useCelleendring() {
       return lagre(`${navn} for ${hvorFor(personById(state, personId)?.name, date)}`, { ...r, state: { ...r.state, entries } }, state, { knytt: true })
     })
   /**
-   * Flytter registreringen til en annen dag hos samme medarbeider, som et drag til en ledig dag («Bare denne» for
+   * Flytter registreringen til en annen dag hos samme medarbeider, som et drag til en ledig dag («Bare denne dagen» for
    * en forekomst i en gjentakelse, #945). Er dagen opptatt, sier den hva som går i stedet.
    */
   const flytt = (entry: CalendarEntry, til: IsoDate): string | null =>

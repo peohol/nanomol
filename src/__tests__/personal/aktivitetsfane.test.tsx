@@ -321,8 +321,8 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     await userEvent.clear(tittel)
     await userEvent.type(tittel, 'Fagmøte med lunsj')
     await userEvent.click(within(vindu).getByRole('button', { name: 'Lagre' }))
-    const valg = await screen.findByRole('dialog', { name: 'Endre gjentakende oppføring' })
-    await userEvent.click(within(valg).getByRole('radio', { name: /Hele serien/ }))
+    const valg = await screen.findByRole('dialog', { name: 'Endre gjentakelse' })
+    await userEvent.click(within(valg).getByRole('radio', { name: /Hele gjentakelsen/ }))
     await userEvent.click(within(valg).getByRole('button', { name: 'OK' }))
     await screen.findByText('Fagmøte med lunsj')
     // Endringen kan angres i meldingen, og så gjøres om.

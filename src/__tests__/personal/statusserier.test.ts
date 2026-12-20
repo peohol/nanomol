@@ -2,7 +2,7 @@
  * Listen av deler i en gjentakende status (#701, A2,
  * docs/personal-aktiviteter.md §9.3): «Denne og alle fremtidige» og «Hele
  * serien» med takten, antallet og stoppdatoen bevart, stopp fra en eldre del,
- * og hvor «Hele serien» begynner. Det samme regnes på serveren
+ * og hvor «Hele gjentakelsen» begynner. Det samme regnes på serveren
  * (`personal.sett_sammen_deler`), prøvd i `statusserier.db.test.ts`.
  */
 import { describe, expect, it } from 'vitest'
@@ -96,7 +96,7 @@ describe('regelen i feltet og omfangene (#752)', () => {
     expect(gjeldendeRegel(uten, TIRSDAG)?.regel.slutt).toEqual({ type: 'dato', dato: addDays(TIRSDAG, 28) })
     expect(gjeldendeRegel({ deler: [] }, TIRSDAG)).toBeUndefined()
   })
-  it('statusomfang: «Bare denne» først, ingen serieendring før i dag eller til en status som ikke kan gjentas, ingen ny regel for én dato', () => {
+  it('statusomfang: «Bare denne dagen» først, ingen serieendring før i dag eller til en status som ikke kan gjentas, ingen ny regel for én dato', () => {
     const iDag = TIRSDAG
     const forste = addDays(TIRSDAG, 7)
     expect(statusomfang({ dato: addDays(forste, 7), iDag, forste })).toEqual(['bare_denne', 'fremtidige', 'hele'])
@@ -117,7 +117,7 @@ describe('serieendringFra: avgrensningen og unntakene en kommando sender (#752)'
   const d2 = addDays(TIRSDAG, 21)
   const s = { deler: [del(TIRSDAG, ukentlig)], unntak: [{ dato: d0, art: 'hoppet_over' as const }, { dato: d2, art: 'slettet' as const }] }
 
-  it('«Hele serien» slettes fra den første planlagte datoen, så ingen dato som ble hoppet over, kommer tilbake', () => {
+  it('«Hele gjentakelsen» slettes fra den første planlagte datoen, så ingen dato som ble hoppet over, kommer tilbake', () => {
     expect(serieendringFra(s, { omfang: 'hele', dato: addDays(TIRSDAG, 28), iDag, handling: 'slette' })).toEqual({
       deler: [{ ...del(TIRSDAG, ukentlig), til: addDays(d0, -1) }],
       unntak: [],
@@ -156,7 +156,7 @@ describe('serieendringFra: avgrensningen og unntakene en kommando sender (#752)'
 })
 
 describe('hvor serien står fra i dag', () => {
-  it('«Hele serien» begynner ved den første datoen serien har fra i dag', () => {
+  it('«Hele gjentakelsen» begynner ved den første datoen serien har fra i dag', () => {
     const deler = [del(TIRSDAG, ukentlig)]
     expect(heleFra({ deler }, addDays(TIRSDAG, 1))).toBe(addDays(TIRSDAG, 7))
     expect(heleFra({ deler }, addDays(TIRSDAG, 7))).toBe(addDays(TIRSDAG, 7))
@@ -222,7 +222,7 @@ describe('flytting av en forekomst med omfang (#945)', () => {
     expect(flytt('fremtidige', -8)).toBeNull()
   })
 
-  it('«Hele serien» flytter fra den første forekomsten', () => {
+  it('«Hele gjentakelsen» flytter fra den første forekomsten', () => {
     expect(flytt('hele', 1)).toMatchObject({ deler: [{ ...del(addDays(TIRSDAG, 1), { ...ukentlig, ukedager: [3] }) }], fra: TIRSDAG, dager: 1 })
     expect(flytt('hele', -1)).toBeNull()
   })

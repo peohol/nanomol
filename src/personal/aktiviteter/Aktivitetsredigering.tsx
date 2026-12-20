@@ -8,7 +8,7 @@
  * gjelder (`Malgruppevalg`). Sluttdatoen følger startdatoen (antallet dager
  * står), og en lagret aktivitet beholder heldag eller klokkeslett; tas
  * «Hele dagen» bort igjen, kommer klokkeslettet som sto, tilbake. En endring eller sletting i en serie spør
- * «Bare denne / Denne og alle fremtidige / Hele serien» (`Serievalg`), med
+ * «Bare denne dagen / Denne og alle fremtidige / Hele gjentakelsen» (`Serievalg`), med
  * bare valgene som gjelder, også på en dato før i dag (§13).
  *
  * Utkastet tas vare på over en oppdatering av appen (`useBevart`), under et
@@ -123,7 +123,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
     if (!omfang) return
     void utfor(
       () =>
-        // Forekomsten som ble åpnet, også for «Hele serien»: databasen sammenligner med den.
+        // Forekomsten som ble åpnet, også for «Hele gjentakelsen»: databasen sammenligner med den.
         endreAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, omfang, opprinnelig, tilLagring(utkast, omfang)),
       'Endret',
       lagret('Endringen er lagret.'),

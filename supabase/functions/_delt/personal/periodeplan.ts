@@ -36,7 +36,7 @@ import type { CalendarEntry, IsoDate, PlannerState, Role, RuleSet, TimeRange } f
  * To tilfeller går alltid i cellelaget (#945):
  *
  * - En forekomst i en vanlig gjentakelse (ikke en periode) er én dag: en
- *   flytting eller nye kanter gjelder bare den («Bare denne»), aldri resten
+ *   flytting eller nye kanter gjelder bare den («Bare denne dagen»), aldri resten
  *   av serien. Et annet omfang velges før planen (`forskyvSerie` i
  *   statusserier.ts).
  * - Vaktplanansvarlige og lokale administratorer endrer alt også bakover i

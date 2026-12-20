@@ -1,7 +1,7 @@
 /**
  * Det redigeringen av de felles aktivitetene bygger på (#701, B2/B3,
- * `src/personal/aktiviteter/modell.ts`): utkastene, valgene i «Bare denne /
- * Denne og alle fremtidige / Hele serien» og det som sendes for hvert valg.
+ * `src/personal/aktiviteter/modell.ts`): utkastene, valgene i «Bare denne dagen /
+ * Denne og alle fremtidige / Hele gjentakelsen» og det som sendes for hvert valg.
  * Bare syntetiske data.
  */
 import { describe, expect, it } from 'vitest'
@@ -115,7 +115,7 @@ describe('utkastene', () => {
 })
 
 describe('valgene for en serie (§9.3)', () => {
-  it('gir «Bare denne» og «Denne og alle fremtidige» før i dag, bare «Hele» for en enkelt aktivitet og alle tre ellers (§13)', () => {
+  it('gir «Bare denne dagen» og «Denne og alle fremtidige» før i dag, bare «Hele» for en enkelt aktivitet og alle tre ellers (§13)', () => {
     const s = serie()
     expect(omfangForSletting(s, '2026-12-02', I_DAG)).toEqual(['bare_denne', 'fremtidige'])
     expect(omfangForSletting(serie({ regel: null, start: '2026-12-02' }), '2026-12-02', I_DAG)).toEqual(['hele'])
@@ -148,7 +148,7 @@ describe('valgene for en serie (§9.3)', () => {
     expect(omfangsgrense(serie({ grense: '2026-12-23' }))).toBe('2026-12-22')
   })
 
-  it('tar bort «Bare denne» når gjentakelsen er endret', () => {
+  it('tar bort «Bare denne dagen» når gjentakelsen er endret', () => {
     const s = serie()
     const u = utkastFraSerie(s, '2026-12-16')
     expect(omfangForEndring(s, '2026-12-16', u, I_DAG)).toEqual(['bare_denne', 'fremtidige', 'hele'])
@@ -160,7 +160,7 @@ describe('det som sendes for valget', () => {
   const s = serie()
   const vist = utkastFraSerie(s, '2026-12-16')
 
-  it('sender forekomsten uten gjentakelse for «Bare denne»', () => {
+  it('sender forekomsten uten gjentakelse for «Bare denne dagen»', () => {
     expect(tilLagring({ ...vist, tittel: 'Endret' }, 'bare_denne')).toMatchObject({ start: '2026-12-16', regel: null, tittel: 'Endret' })
   })
 

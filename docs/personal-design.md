@@ -950,7 +950,8 @@ heller ikke via Dagen i dag, Ukens aktiviteter, Min plan, varsler, statistikk el
 Generell motor, enkel side for det enkelte fagmiljøet (A-REG-07). Siden viser
 bare det fagmiljøet trenger: rollevekt for stillingene medarbeiderne har, og
 ingen redigering av et fast bemanningsbehov (piloten). Statusene står
-skrivebeskyttet med én kort setning om at de endres med en KI-kodeagent.
+skrivebeskyttet med én kort setning om å kontakte systemarkitekten for å
+endre dem (#1160).
 «Avanserte valg» er sammenfoldet; hvert valg har et lite «i» med en kort
 forklaring i appens tipsboble. Ulagrede endringer gir en linje fast nederst
 med «Forkast endringer» (kant) og «Gjennomgå endringer» (fylt). Dialogen
@@ -1082,8 +1083,8 @@ vurderingen.
   fra oppsettet i halvfet.
 - **Bannerne på forsiden** (#1045): kompakte, i hele bredden rett under
   hovedhandlingen; grønt med «yes»-ikonet for godkjent, rødt med
-  advarselsikonet for avvist (godkjent først). Teksten sier antallet i ord
-  opp til tolv. «Vis i kalenderen» er en lenke til dagen når banneret
+  advarselsikonet for avvist (godkjent først). Teksten sier datoene når
+  banneret gjelder ett ønske (#1160), ellers antallet i ord opp til tolv. «Vis i kalenderen» er en lenke til dagen når banneret
   gjelder ett ønske; ellers folder den ut lenker til hver periode. × lukker
   med en gang og kommer tilbake om lagringen feiler. På mobil brytes
   knappene under teksten.

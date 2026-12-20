@@ -622,7 +622,7 @@ rullet ut (§1.11).
 8. **Ikke i trinn A:** registrer ikke kollegers fravær eller ønsker, og ikke
    administrative fritak. Kollegene registrerer selv i trinn B.
 9. **Gjentakelser** (fra 4.12.2026): lag en gjentakende status for deg
-   selv (for eksempel hjemmekontor hver fredag), endre «Bare denne» og
+   selv (for eksempel hjemmekontor hver fredag), endre «Bare denne dagen» og
    «Denne og alle fremtidige», og stopp den. Se at den står i
    «Gjentakelser» i kalenderens filterlinje, og at vaktene ikke kan
    gjentas.
