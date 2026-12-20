@@ -101,6 +101,7 @@ interface Databasetall {
   db_bytes: string
   sist_migrering: string | null
   statistikk_fra: string | null
+  tilkoblinger: string | null
   funksjoner: Record<string, Funksjonsteller> | null
 }
 
@@ -111,8 +112,14 @@ async function databasetall(): Promise<Databasetall> {
       (select sum(pg_database_size(datname)) from pg_database)::text db_bytes,
       (select max(version) from supabase_migrations.schema_migrations) sist_migrering,
       (select stats_reset from extensions.pg_stat_statements_info)::text statistikk_fra,
-      (select json_object_agg(f, json_build_object('kall', kall, 'totalMs', round(ms::numeric, 1), 'tempBlokker', temp))
-         from (select substring(query from '"public"\\."(\\w+)"\\(') f, sum(calls) kall, sum(total_exec_time) ms, sum(temp_blks_written) temp
+      (select sessions from pg_stat_database where datname = current_database())::text tilkoblinger,
+      (select json_object_agg(f, json_build_object('kall', kall, 'totalMs', round(ms::numeric, 1), 'tempBlokker', temp,
+                'minMs', round(min_ms::numeric, 1), 'maksMs', round(maks_ms::numeric, 1), 'kvadratsumMs', round(kvadratsum::numeric), 'buffere', buffere))
+         from (select substring(query from '"public"\\."(\\w+)"\\(') f, sum(calls) kall, sum(total_exec_time) ms, sum(temp_blks_written) temp,
+                      min(min_exec_time) min_ms, max(max_exec_time) maks_ms,
+                      -- Kvadratsummen av kalltidene, regnet tilbake fra snitt og standardavvik per setning.
+                      sum(calls * (stddev_exec_time ^ 2 + mean_exec_time ^ 2)) kvadratsum,
+                      sum(shared_blks_hit + shared_blks_read) buffere
                  from extensions.pg_stat_statements where query like 'WITH pgrst_source%' group by 1) x
         where f is not null) funksjoner`)
   if (!rad) throw new Error('Databasespørringen ga ingen rad.')
@@ -136,7 +143,15 @@ async function mal(historikkfil: string) {
   ])
   const funksjoner: Record<string, Funksjonsteller> = {}
   for (const [navn, f] of Object.entries(db.funksjoner ?? {})) {
-    funksjoner[navn] = { kall: Number(f.kall), totalMs: Number(f.totalMs), tempBlokker: Number(f.tempBlokker) }
+    funksjoner[navn] = {
+      kall: Number(f.kall),
+      totalMs: Number(f.totalMs),
+      tempBlokker: Number(f.tempBlokker),
+      minMs: Number(f.minMs),
+      maksMs: Number(f.maksMs),
+      kvadratsumMs: Number(f.kvadratsumMs),
+      buffere: Number(f.buffere),
+    }
   }
   const maling: Maling = {
     versjon: 1,
@@ -146,7 +161,7 @@ async function mal(historikkfil: string) {
     sistMigrering: db.sist_migrering,
     databaseMB: Math.round(Number(db.db_bytes) / 1e5) / 10,
     minne: maskin.minne,
-    teller: maskin.teller,
+    teller: { ...maskin.teller, ...(db.tilkoblinger === null ? {} : { tilkoblinger: Number(db.tilkoblinger) }) },
     statistikkFra: db.statistikk_fra,
     funksjoner,
     trafikk: api,

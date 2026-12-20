@@ -4,6 +4,8 @@ import {
   beregningsstorrelse,
   faser,
   fraMetrikker,
+  funksjonstabell,
+  FUNKSJONSVINDU_DOGN,
   lesHistorikk,
   lesMetrikker,
   perioder,
@@ -77,6 +79,13 @@ describe('maskinens metrikker', () => {
     expect(b.teller).toEqual({ swapInnSider: 1000, swapUtSider: 2000, storeSidefeil: 300, diskOperasjoner: 165, diskMB: 3, tempMB: 50, tempFiler: 7 })
   })
 
+  it('skiller prosessortiden på arbeid, tatt av andre, vent på disk og ledig, summert over kjernene', () => {
+    const cpu = ['idle 900', 'user 50', 'system 20', 'steal 20', 'iowait 10']
+      .flatMap((l) => [0, 1].map((kjerne) => `node_cpu_seconds_total{cpu="${kjerne}",mode="${l.split(' ')[0]}"} ${l.split(' ')[1]}`))
+      .join('\n')
+    expect(fraMetrikker(lesMetrikker(`${PROMETHEUS}${cpu}\n`)).teller).toMatchObject({ cpuArbeidS: 140, cpuStjaletS: 40, cpuDiskventS: 20, cpuLedigS: 1800 })
+  })
+
   it('stopper med en tydelig feil når en metrikk mangler', () => {
     expect(() => fraMetrikker(lesMetrikker('node_load1 0.1'))).toThrow(/node_boot_time_seconds mangler/)
   })
@@ -121,8 +130,39 @@ describe('perioder mellom målingene', () => {
     })
     // (10 800 + 21 600) sider à 4 kB over 10 800 s.
     expect(p?.swapMBPerS).toBe(0.01)
-    expect(p?.funksjoner.les_stoff).toEqual({ kall: 20, snittMs: 2000, tempMBPerKall: 12.3, p95Ms: 2500, feilAndel: 0.05 })
-    expect(p?.funksjoner.les_stoffer).toEqual({ kall: 0, snittMs: null, tempMBPerKall: null, p95Ms: null, feilAndel: null })
+    // Målingene her er fra før spredning og buffere ble målt: de feltene er tomme.
+    const utenNyeTall = { stdavvikMs: null, bufferePerKall: null, kvadratsumMs: null, buffere: null }
+    expect(p?.funksjoner.les_stoff).toEqual({ kall: 20, totalMs: 40_000, snittMs: 2000, tempMBPerKall: 12.3, p95Ms: 2500, feilAndel: 0.05, apiKall: 20, feil5xx: 1, ...utenNyeTall })
+    expect(p?.funksjoner.les_stoffer).toEqual({ kall: 0, totalMs: 0, snittMs: null, tempMBPerKall: null, p95Ms: null, feilAndel: null, apiKall: 0, feil5xx: 0, ...utenNyeTall })
+    expect(p?.tilkoblingerPerTime).toBeNull()
+    expect(p?.cpu).toBeNull()
+  })
+
+  it('regner spredning og buffere per kall av tellerne, for hver funksjon med kall', () => {
+    // To kall i perioden på 100 og 300 ms: snitt 200, standardavvik 100. Kvadratsummen vokser med 100² + 300².
+    const for_ = { kall: 5, totalMs: 1000, tempBlokker: 0, minMs: 1, maksMs: 900, kvadratsumMs: 400_000, buffere: 5000 }
+    const etter = { kall: 7, totalMs: 1400, tempBlokker: 0, minMs: 1, maksMs: 900, kvadratsumMs: 400_000 + 100 ** 2 + 300 ** 2, buffere: 5000 + 3000 }
+    const [p] = perioder([
+      { ...a, funksjoner: { uleste_varsler: for_, falt_ut: { ...for_, kall: 50 }, stille: for_ } },
+      { ...b, funksjoner: { uleste_varsler: etter, falt_ut: for_, stille: for_ }, trafikk: trafikk(10, { rpc: { bare_feil: { kall: 4, feil5xx: 4, p50Ms: 8000, p95Ms: 8000 } } }) },
+    ])
+    expect(p?.funksjoner.uleste_varsler).toMatchObject({ kall: 2, totalMs: 400, snittMs: 200, stdavvikMs: 100, bufferePerKall: 1500 })
+    // En funksjon som har falt ut av statistikken og kommet inn igjen, har lavere tellere enn sist og telles ikke.
+    expect(p?.funksjoner.falt_ut).toBeUndefined()
+    expect(p?.funksjoner.stille).toBeUndefined()
+    // En funksjon som bare feiler, står ikke i statistikken, men synes i trafikken.
+    expect(p?.funksjoner.bare_feil).toMatchObject({ kall: 0, snittMs: null, p95Ms: 8000, feilAndel: 1 })
+  })
+
+  it('regner nye tilkoblinger i timen og hva prosessortiden gikk til', () => {
+    const cpu = (arbeid: number, stjalet: number, diskvent: number, ledig: number) => ({ cpuArbeidS: arbeid, cpuStjaletS: stjalet, cpuDiskventS: diskvent, cpuLedigS: ledig })
+    const [p] = perioder([
+      { ...a, teller: { ...a.teller, tilkoblinger: 1000, ...cpu(100, 10, 10, 1000) } },
+      { ...b, teller: { ...b.teller, tilkoblinger: 1000 + 1800, ...cpu(100 + 2160, 10 + 1080, 10 + 540, 1000 + 17_820) } },
+    ])
+    expect(p?.tilkoblingerPerTime).toBe(600)
+    // 21 600 prosessorsekunder på tre timer med to kjerner.
+    expect(p?.cpu).toEqual({ arbeid: 0.1, stjalet: 0.05, diskvent: 0.025 })
   })
 
   it('regner kall i timen over trafikkvinduets egen lengde', () => {
@@ -202,6 +242,41 @@ describe('rapporten og historikken', () => {
     expect(tekst).toMatch(/### Faser/)
     expect(tekst).toMatch(/\| nano · migrering 20261103093000 \|/)
     expect(tekst).toMatch(/11-06 12:00–15:00 \(rolig\)/)
+  })
+
+  it('viser funksjonene som har brukt mest tid, med spredning og sammenligning med vinduet før', () => {
+    const dag = (n: number) => new Date(Date.parse('2026-12-01T00:00:00.000Z') + n * 86_400_000).toISOString()
+    const teller = (kall: number, ms: number) => ({ kall, totalMs: kall * ms, tempBlokker: 0, minMs: 1, maksMs: 7900, kvadratsumMs: kall * ms ** 2, buffere: kall * 100 })
+    // Fire målinger: uleste_varsler brukte 300 ms per kall i vinduet før og 20 ms i det siste.
+    const liste = [
+      maling(dag(0), { funksjoner: { uleste_varsler: teller(0, 0), liten: teller(0, 0) } }),
+      maling(dag(FUNKSJONSVINDU_DOGN), { funksjoner: { uleste_varsler: teller(100, 300), liten: teller(0, 0) } }),
+      maling(dag(FUNKSJONSVINDU_DOGN + 1), { funksjoner: { uleste_varsler: { ...teller(100, 300), kall: 150, totalMs: 31_000, kvadratsumMs: 100 * 300 ** 2 + 50 * 20 ** 2, buffere: 15_000 }, liten: teller(1, 5) } }),
+      maling(dag(2 * FUNKSJONSVINDU_DOGN), {
+        funksjoner: { uleste_varsler: { ...teller(100, 300), kall: 200, totalMs: 32_000, kvadratsumMs: 100 * 300 ** 2 + 100 * 20 ** 2, buffere: 20_000 }, liten: teller(1, 5) },
+        trafikk: trafikk(60, { rpc: { uleste_varsler: { kall: 60, feil5xx: 3, p50Ms: 200, p95Ms: 900 } } }),
+      }),
+    ]
+    const rader = funksjonstabell(perioder(liste), dag(2 * FUNKSJONSVINDU_DOGN))
+    expect(rader.map((r) => r.navn)).toEqual(['uleste_varsler', 'liten'])
+    expect(rader[0]).toEqual({
+      navn: 'uleste_varsler',
+      kall: 100,
+      totalS: 2,
+      snittMs: 20,
+      stdavvikMs: 0,
+      bufferePerKall: 100,
+      tempMBPerKall: 0,
+      p95Ms: 900,
+      feilAndel: 0.05,
+      for: { kall: 100, snittMs: 300 },
+    })
+    expect(rader[1]).toMatchObject({ navn: 'liten', kall: 1, snittMs: 5, for: { kall: 0, snittMs: null } })
+    // Bare de som har brukt mest tid, vises; nøkkelfunksjonene står likevel når de har kall.
+    expect(funksjonstabell(perioder(liste), dag(2 * FUNKSJONSVINDU_DOGN), FUNKSJONSVINDU_DOGN, 1).map((r) => r.navn)).toEqual(['uleste_varsler'])
+    const tekst = rapport(liste)
+    expect(tekst).toMatch(/### Funksjoner/)
+    expect(tekst).toContain('| uleste_varsler | 100 | 2 | 20 | 0 | 1–7900 | 100 | 0 | 900 ms | 5 % | 300 (100) |')
   })
 
   it('hopper over tomme, ødelagte og ukjente linjer', () => {
