@@ -1,0 +1,15 @@
+{
+  "id": "20261220-072114-93a183",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:21:14Z",
+  "sammendrag": "Chat og nanomeldinger sender meldinger med samme kode",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "En melding som ikke rakk å bli sendt før du lukket chatten, sendes ikke lenger av seg selv hvis du åpner samtalen igjen mer enn ti minutter senere. Den står da med «Ikke sendt», og du velger selv «Prøv igjen» eller «Forkast».",
+    "Ellers ingen endring i appen. Gruppechatten, direktemeldingene og nanomeldingene bruker nå samme kode for sending og tilkobling, så en retting ett sted gjelder alle tre."
+  ]
+}

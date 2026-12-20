@@ -286,9 +286,12 @@ gjennom sanntidstjenesten.
   underveis, ble ikke lest, så ingen vet om den kom fram; databasen gir den
   samme meldingen for samme `klient_id`. Går det ikke (gruppen er arkivert,
   mottakeren har sperret), står meldingen med grunnen, «Prøv igjen» og
-  «Forkast». Køen fra før lukkingen sender ikke videre på egen hånd. Bare i
-  minnet, som utkastene: alt glemmes når kontoen i fanen skifter, og en
-  samtale man har mistet tilgangen til, tømmes.
+  «Forkast». Køen fra før lukkingen sender ikke videre på egen hånd. Det som
+  har ventet i mer enn ti minutter (`GJENOPPTAS_INNEN_MS`), sendes ikke av
+  seg selv: det står som «Ikke sendt» med «Prøv igjen» og «Forkast», så en
+  gammel melding ikke dukker opp hos de andre uten at brukeren har valgt
+  det. Bare i minnet, som utkastene: alt glemmes når kontoen i fanen skifter,
+  og en samtale man har mistet tilgangen til, tømmes.
 
 Publikasjonen: migrasjonen til tråd C legger `public.gruppechatter` i
 `supabase_realtime`, og ingen andre tabeller for chatten. Senere har
@@ -302,7 +305,10 @@ kallene, begge for en gitt klient (appens står i `sanntid.ts` og `api.ts`, så
 kontrollene i det lokale testmiljøet kan bruke de samme med egne
 innlogginger), `kontroller.ts` holder én åpen chat (henting, gjenoppkobling,
 livstegn, sending og lest-merking), og `useGruppechat.ts` kobler den til React
-og holder på kontrolleren så lenge noe venter på å bli sendt.
+og holder på kontrolleren så lenge noe venter på å bli sendt. Runden (svar fra
+før siste start eller stopp overses), oppkoblingen og sendekøen står i
+`src/meldinger/livssyklus.ts` og `src/meldinger/sendeko.ts`, felles med
+nanomeldingene (`docs/nanomeldinger.md`), så en retting der gjelder alle tre.
 Valgene som ikke står over:
 
 - Livstegnet hopper over runder mens fanen er skjult, så en chat som står åpen
@@ -330,7 +336,8 @@ Valgene som ikke står over:
 
 Prøvd i `src/__tests__/gruppechat.tilstand.test.ts`,
 `gruppechat.sanntid.test.ts` (mot en falsk server og kanal,
-`src/__tests__/hjelp/falskchat.ts`) og `gruppechat.krok.test.tsx`.
+`src/__tests__/hjelp/falskchat.ts`), `gruppechat.krok.test.tsx` og
+`sendeko.test.ts` (sendekøen og runden alene).
 
 ## Varslene (tråd C)
 
