@@ -793,7 +793,10 @@ export interface Gjenopprettingsforslag {
   utenAktivitet?: boolean;
   /** Tilstanden hadde administrativt vaktfritak, som ikke gjenopprettes. */
   utenFritak?: boolean;
-  /** Dagen har nå en status fra en felles aktivitet, som ikke fjernes her (medarbeideren slår den av for seg). */
+  /**
+   * Dagen har nå en status fra en felles aktivitet, som ikke fjernes eller erstattes her (medarbeideren slår den av
+   * for seg). I en periode finner planen dagene (`Gjenopprettingsvirkning.aktivitet`).
+   */
   fraAktivitet?: boolean;
   /** En dag som gjenopprettes for seg, har nå også andre registreringer enn den som gjenopprettes (#1028). */
   andreSpor?: boolean;
@@ -928,6 +931,9 @@ export function gjenoppretting(h: Registreringshistorikk, versjoner: readonly Ve
     const enkel: Registrering = { status: t.status, fra: dato, til: dato, dager: [dag], unntak: [] };
     const ekstra = { ...(maal?.aktivitet ? { utenAktivitet: true } : {}), ...(t.fritak ? { utenFritak: true } : {}) };
     if (c && c.status === t.status && sammeInnhold(c, t)) return { ...felles, maal: enkel, operasjon: null, ...ekstra };
+    // Registreringen dagen har nå, er en status fra en felles aktivitet: en gjenoppretting erstatter den ikke
+    // (docs/personal.md §8.7, A-REV-14). Planen gjør det samme når det er en annen registrering samme dag som har den.
+    if (c && h.data.celler.find((x) => x.dato === dato)?.aktivitet) return { ...felles, maal: enkel, operasjon: null, fraAktivitet: true, ...ekstra };
     // Forekomsten i en gjentakelse som fortsatt har datoen som unntak med det samme innholdet: den knyttes til igjen.
     if (omfang === 'forekomst' && maal?.gjentakelse && !fortid(dato)) {
       const serie = maal.gjentakelse.serie;

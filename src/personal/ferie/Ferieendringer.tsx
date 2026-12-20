@@ -140,16 +140,39 @@ export function Ferieendringer({
           onEndret={() => void hentPaNytt()}
           onBortfalt={v.onBortfalt}
         >
-          <p>
-            {v.navn(gjenopprett.medarbeider)} får ferien {datoliste(gjenopprett.gjenopprettbare, v.iDag, v.bro)} tilbake i kalenderen, godkjent av leder som
-            før. Medarbeideren får ingen ny beskjed.
-          </p>
+          <Gjenopprettes sak={gjenopprett} navn={v.navn(gjenopprett.medarbeider)} iDag={v.iDag} bro={v.bro} />
           {gjenopprett.gjenopprettbare.length < gjenopprett.fjernet.length - gjenopprett.gjenopprettet.length && (
             <p className="felt__hjelp">De andre fjernede dagene har fått noe annet i kalenderen eller er passert, og endres ikke.</p>
           )}
           <p className="felt__hjelp">Er alle de fjernede dagene gjenopprettet, er saken avklart.</p>
         </Feriehandling>
       )}
+    </>
+  )
+}
+
+/**
+ * Det «Gjenopprett» gjør med datoene: de ledige får ferien tilbake, og der
+ * ferien alt står uten godkjenning (for eksempel etter en tilbaketrukket
+ * publisering), kommer bare godkjenningen tilbake (#1154, A-REV-06).
+ */
+function Gjenopprettes({ sak, navn, iDag, bro }: { sak: Feriesak; navn: string } & Pick<Ferievisning, 'iDag' | 'bro'>) {
+  const staar = new Set(sak.utenGodkjenning)
+  const ledige = sak.gjenopprettbare.filter((d) => !staar.has(d))
+  return (
+    <>
+      {ledige.length > 0 && (
+        <p>
+          {navn} får ferien {datoliste(ledige, iDag, bro)} tilbake i kalenderen, godkjent av leder som før.
+        </p>
+      )}
+      {sak.utenGodkjenning.length > 0 && (
+        <p>
+          {navn} har alt ferien {datoliste(sak.utenGodkjenning, iDag, bro)} i kalenderen, uten godkjenning. Den blir godkjent av leder som før, og
+          registreringen endres ikke.
+        </p>
+      )}
+      <p>Medarbeideren får ingen ny beskjed.</p>
     </>
   )
 }

@@ -12,8 +12,10 @@
  * «Behold nyere registreringer» valgt, også andre registreringer samme dag
  * som måtte gå ut når én dag gjenopprettes (`sporOmNyere`, #1107); en
  * vaktovertakelse bekreftes i det
- * særskilte trinnet (`Periodekonsekvens`). Er kalenderen endret når det
- * lagres, lagres ingenting, og forhåndsvisningen regnes på nytt.
+ * særskilte trinnet (`Periodekonsekvens`). En dag som nå har en status fra en
+ * felles aktivitet, utelates alltid (også med «Erstatt»), og
+ * forhåndsvisningen navngir den (#1154, A-REV-14). Er kalenderen endret når
+ * det lagres, lagres ingenting, og forhåndsvisningen regnes på nytt.
  */
 import { useId, useMemo, useState } from 'react'
 import { setning } from '@delt/personal/forlop'
@@ -136,7 +138,11 @@ export function Gjenoppretting({ h, versjoner, k, dato, foreldet, onAvbryt, onLa
   const antallKonflikter = konflikter.reduce((n, l) => n + l.datoer.length, 0)
   // Med alt det nyere beholdt kan det hende ingenting står igjen å gjenopprette: da sier forhåndsvisningen det.
   const ingentingIgjen = !!planer?.spor && andre === 'behold' && !!plan && steg === null && planenErUendret(plan)
-  const klar = kan && !!plan && (steg === null || steg === 'overtakelse') && !lagrer && !ingentingIgjen
+  // Dagene som står utenfor fordi de har en status fra en felles aktivitet; er de det eneste som skiller, er det
+  // ingenting å gjenopprette.
+  const fraAktivitet = plan?.gjenoppretting?.aktivitet ?? []
+  const bareFraAktivitet = fraAktivitet.length > 0 && !!plan && steg === null && planenErUendret(plan)
+  const klar = kan && !!plan && (steg === null || steg === 'overtakelse') && !lagrer && !ingentingIgjen && !bareFraAktivitet
 
   const utfor = async (ekstra: Periodevalg = {}) => {
     const op = forslag.operasjon
@@ -283,7 +289,11 @@ export function Gjenoppretting({ h, versjoner, k, dato, foreldet, onAvbryt, onLa
               ) : null}
             </>
           ) : null}
-          {forslag.operasjon && forslag.fraAktivitet ? <p className="gjenoppretting__merknad">{FRA_AKTIVITET}</p> : null}
+          {fraAktivitet.length && steg !== 'venter' && steg !== 'sperret' ? (
+            <p className="gjenoppretting__merknad" role={bareFraAktivitet ? 'status' : undefined} data-fra-aktivitet="">
+              {smaa ? FRA_AKTIVITET : fraAktivitetTekst(fraAktivitet, today, g.fridag, bareFraAktivitet)}
+            </p>
+          ) : null}
           {forslag.utenAktivitet ? <p className="gjenoppretting__merknad">Statusen kom fra en felles aktivitet. Den gjenopprettes som en vanlig status.</p> : null}
           {forslag.utenFritak ? <p className="gjenoppretting__merknad">Administrativt vaktfritak gjenopprettes ikke her. Det gis og fjernes i statusboblen.</p> : null}
           {melding ? (
@@ -307,7 +317,13 @@ export function Gjenoppretting({ h, versjoner, k, dato, foreldet, onAvbryt, onLa
   )
 }
 
-const FRA_AKTIVITET = 'Dagen har nå en status fra en felles aktivitet. Den fjernes ikke her; medarbeideren kan slå den av for seg i statusboblen.'
+const FRA_AKTIVITET = 'Dagen har nå en status fra en felles aktivitet. Den fjernes eller erstattes ikke her; medarbeideren kan slå den av for seg i statusboblen.'
+
+/** Dagene i en periode som står utenfor gjenopprettingen fordi de har en status fra en felles aktivitet (§8.7). */
+function fraAktivitetTekst(datoer: readonly IsoDate[], iDag: IsoDate, fridag: Historikkgrunnlag['fridag'], bare: boolean): string {
+  const forst = `${kortDatoliste(datoer, iDag, fridag)} har en status fra en felles aktivitet og er ikke med i gjenopprettingen.`
+  return `${forst} Statusen fjernes eller erstattes ikke her; medarbeideren kan slå den av for seg i statusboblen.${bare ? ' Det er ingenting annet å gjenopprette.' : ''}`
+}
 
 function Tilstand({ def, tekst }: { def: StatusDefinition | undefined; tekst: string }) {
   return (
@@ -346,6 +362,8 @@ function Konsekvenser({
   const en = op && op.art === 'gjenopprett' ? op : null
   const linjer: string[] = []
   const berorte = new Set([...(v?.faar ?? []), ...(v?.mister ?? []), ...(v?.endres ?? [])])
+  // Bare dager med en status fra en felles aktivitet skiller: ingenting endres (merknaden under sier hvorfor).
+  if (v?.aktivitet.length && !berorte.size && planenErUendret(plan)) return null
   if (smaa && berorte.size <= 1) {
     linjer.push(forslag.omfang === 'forekomst' ? 'Endringen gjelder bare denne forekomsten.' : 'Endringen gjelder bare denne dagen.')
   } else if (v) {

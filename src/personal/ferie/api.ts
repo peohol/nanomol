@@ -242,8 +242,10 @@ export interface Feriesak {
   endretSom: string | null
   avklartKl: string | null
   avklartSom: string | null
-  /** Datoene som kan gjenopprettes nå: fjernet, fra i dag og ledige. */
+  /** Datoene som kan gjenopprettes nå: fjernet, fra i dag, og ledige eller med ferien stående uten godkjenning. */
   gjenopprettbare: IsoDate[]
+  /** De av dem der ferien alt står i kalenderen: bare godkjenningen kommer tilbake (#1154). */
+  utenGodkjenning: IsoDate[]
 }
 
 /** Et vedtak i arkivet. */
@@ -296,6 +298,7 @@ function lesSak(v: unknown): Feriesak | null {
     avklartKl: tekst(o.avklart_kl),
     avklartSom: tekst(o.avklart_som),
     gjenopprettbare: datoliste(o.gjenopprettbare),
+    utenGodkjenning: datoliste(o.uten_godkjenning),
   }
 }
 

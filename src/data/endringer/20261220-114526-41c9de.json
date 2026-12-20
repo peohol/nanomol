@@ -1,0 +1,16 @@
+{
+  "id": "20261220-114526-41c9de",
+  "semver": "patch",
+  "opprettet": "2026-12-20T11:45:26Z",
+  "sammendrag": "Gjenoppretting i kalenderen og i ferieplanleggingen: status fra en felles aktivitet står, og ferie uten godkjenning kan godkjennes igjen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Når en tidligere periode gjenopprettes fra historikken, står en dag med en status fra en felles aktivitet som den er, også med «Erstatt nyere registreringer». Forhåndsvisningen sier hvilke dager som ikke er med.",
+    "Velger du «Behold som unntak» når en ny periode legges over en dag med en status fra en felles aktivitet, blir statusen nå stående. Før ble den overstyrt likevel.",
+    "I fanen Ferie kan «Gjenopprett» under Endringer nå også brukes når ferien står i kalenderen uten godkjenning, for eksempel etter at en publisert vakt er trukket tilbake. Datoen får godkjenningen igjen, og medarbeideren får ingen ny beskjed."
+  ]
+}

@@ -65,7 +65,10 @@ export interface Sak {
   gjenopprettet: string[]
   endret_som: string | null
   avklart_kl: string | null
+  avklart_som?: string | null
   gjenopprettbare: string[]
+  /** De av `gjenopprettbare` der ferien alt står uten godkjenning (#1154). */
+  uten_godkjenning: string[]
 }
 export interface Vedtak {
   id: string

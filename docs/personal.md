@@ -1095,6 +1095,11 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   lenke til dagen. «Gjenopprett» legger ferien inn igjen, godkjent som før,
   på de fjernede datoene som er ledige fra i dag, etter en dialog; datoer
   med noe annet (en ny status eller vakt) eller passerte datoer røres aldri.
+  Står ferien alt på datoen uten godkjenning (en publisert vakt erstattet den
+  og publiseringen ble trukket tilbake, eller medarbeideren har lagt den inn
+  igjen selv), kan datoen også gjenopprettes: den får godkjenningen fra det
+  samme vedtaket igjen, registreringen som står, endres ikke, og dialogen
+  sier hvilke datoer det gjelder (Peder 20.12.2026, A-REV-06, #1154).
   En dag der det eneste som står, er en status fra en felles aktivitet, er
   ledig: statusen viker for ferien som ellers og kommer tilbake om ferien
   fjernes; en status fra en aktivitet som er endret for hånd, er en vanlig
@@ -1126,7 +1131,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   Gjenopprettingen og omgjøringen gir ingen bemanningsadvarsel; den står
   bare i den samlede bekreftelsen.
   Prøvd i `ferie.db.test.ts`, `ferie.gjentakelser.db.test.ts`,
-  `feriefane.test.tsx` og i nettleseren (FE9–FE10).
+  `ferie.gjenopprett.db.test.ts`, `feriefane.test.tsx` og i nettleseren
+  (FE9–FE10).
 - **Bemanningen** (#1047): tilgjengelige per stillingsgruppe og arbeidsdag
   er medarbeiderne som er aktive, har en stilling i gruppen den dagen
   og er planlagt fysisk til stede: hovedstatusen
@@ -1887,8 +1893,18 @@ før (K-KLA-8).
 - **Det som ikke gjenopprettes.** Administrativt vaktfritak er aldri en del av
   en tilstand; det gis og fjernes i statusboblen. En status som kom fra en
   felles aktivitet, gjenopprettes som en vanlig status, og en status dagen nå
-  har fra en aktivitet, fjernes ikke herfra (medarbeideren slår den av for
-  seg). Celler i vaktplankladden har ingen historie før de er publisert.
+  har fra en aktivitet, fjernes eller erstattes ikke herfra (medarbeideren
+  slår den av for seg). En dag med en slik status som det som gjenopprettes,
+  ikke kan stå sammen med, utelates fra gjenopprettingen uten spørsmål, også
+  med «Erstatt nyere registreringer»: dagene ellers gjenopprettes, og
+  forhåndsvisningen sier hvilke dager som ikke er med og hvorfor. Er de det
+  eneste som skiller, er det ingenting å gjenopprette, og knappen er av.
+  Databasen avviser en gjenoppretting som ville tatt ut en status fra en
+  aktivitet (Peder 20.12.2026, A-REV-14, #1154; prøvd i
+  `endringshistorikk.db.test.ts` og `historikkvinduer.test.tsx`). I en vanlig
+  periodeendring gjelder valget som før: «Behold som unntak» lar statusen
+  fra aktiviteten stå, «Erstatt» overstyrer den.
+  Celler i vaktplankladden har ingen historie før de er publisert.
 - **Eldre data.** Endringsloggen har ført før og etter for hver celle siden
   kalenderen kom (27.11.2026), og revisjonene av gjentakelsene siden de kom
   (4.12.2026), så alt som finnes, kan gjenopprettes sikkert. Tilstanden før
