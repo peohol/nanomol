@@ -151,7 +151,7 @@ aldri. Dekningen går foran alle preferanser: en plass står bare udekket når
 ingen kan ta den.
 
 **Preferanser**, veid mot hverandre i én sum (standardvektene i parentes):
-historisk utjevning over 365 dager (20), avstand mellom vakter (12), ulik
+historisk utjevning over 365 dager (20), avstand mellom vakter (8), ulik
 stilling på de to vaktene samme dag (3), jevn belastning i vinduer på seks
 uker (2), rettferdighet i perioden isolert (1), variasjon i ukedager (0,5) og
 stabilitet (0,5 per utbyttet vakt). «Fyll hull» teller endringer foran alle
@@ -171,8 +171,8 @@ borte hele perioden, blir skjevheten stående mellom de andre (#1074).
 kvalifiserte uten vaktfritak; all annen oppføring samme dag blokkerer (§6.4).
 
 **Prioriteringen er en veiing, ikke en streng rekkefølge.** Én vakt for mye
-eller for lite i historikken koster 20, og to vakter på påfølgende dager
-koster 6–9. Motoren godtar derfor vakter to dager på rad for å rette en
+eller for lite i historikken koster 20, og to vakter på påfølgende
+arbeidsdager koster 8–12 (også fredag og mandag, #1200). Motoren godtar derfor vakter to dager på rad for å rette en
 skjevhet på én vakt. Det følger av vektene, ikke av en feil i søket (#1088).
 
 ## 7. Resultater 20. desember 2026
@@ -276,7 +276,8 @@ Referent (avvik over 365 dager, av omtrent fem per medarbeider per år):
 | #1073 | En vakt ved siden av et møte med svaret «Ja» ble byttet ut ved hvert nytt forslag (fagmiljøer med flere statuser samme dag). | Rettet (PR #1075). Tallene over er etter rettingen. |
 | #1074 | Skjevheten hos en som har sluttet eller er borte hele perioden, stanset utjevningen mellom de andre. | Rettet: Peder valgte 20.12.2026 at de som er med, bærer den, etter forventningen de hadde mens personen var med (§7.5). |
 | #1087 | Planer på én uke forskyver fordelingen bort fra rollevektene, fordi taket på 50 % blir under en halv vakt. | Rettet: Peder vedtok 20.12.2026 et minste tak på en halv vakt (§7.5). |
-| #1088 | Vakt to dager på rad forekommer oftere enn nødvendig. | Rettet: Peder vedtok 20.12.2026 standardvekten 12 for avstand, før 6 (§7.5). |
+| #1088 | Vakt to dager på rad forekommer oftere enn nødvendig. | Rettet: Peder vedtok 20.12.2026 standardvekten 12 for avstand, før 6 (§7.5). Satt til 8 med #1200. |
+| #1200 | Vakt fredag og ny vakt mandag regnes ikke som to vakter på rad. | Endret: Peder vedtok 20.12.2026 at de skal det; neste arbeidsdag er dagen etter, og avstandsvekten er 8 (§7.5). |
 | #1094 | Uten flere statuser samme dag: en vakt som erstattet et møte med svaret «Bare vakt 2», kan senere byttes til Vakt 1 av «Fyll hull», fordi svaret ikke lenger står i kalenderen. Én gang på 30 simulerte år med ukesplaner. | Åpen, lav alvorlighet. Piloten er ikke berørt. |
 
 Observasjoner som følger av reglene og ikke er meldt som feil:
@@ -407,11 +408,52 @@ er med #1074 og #1087, og vekten 6.
   (kontrollen, summert over 20 frø: `pilot` 3 → 5, `liten` 13 → 19). Det
   samme gjelder udekkede vaktplasser med bare fire medarbeidere (0,6 ± 0,4
   flere per tre år av omtrent 46; ingen av dem kunne vært dekket).
-- Avstanden regnes fortsatt i kalenderdager: fredag og mandag er tre dager
-  fra hverandre og koster en niendedel av to dager på rad. Helgen er reell
-  hvile, og en regel om arbeidsdager ville gjort mandag etter fredag like
-  dyr som tirsdag etter mandag. Doblingen av vekten gjør likevel også
-  fredag og mandag dobbelt så dyrt som før.
+- Avstanden ble her fortsatt regnet i kalenderdager, så fredag og mandag
+  kostet en niendedel av to dager på rad. Det ble endret samme dag, med
+  vekten 8 (#1200, under).
 - Vekten kan ikke settes mye høyere uten å gå foran rettferdigheten: fra
   omtrent 16 gir fasiten i §6.2 (12 og 8 vakter blir 3 og 7 for to
-  medarbeidere) et annet svar.
+  medarbeidere) et annet svar. Etter #1200 er grensen lavere (under).
+
+**Fredag og mandag er to vakter på rad, og avstandsvekten er 8 (#1200,
+20.12.2026).** Peder vedtok at vakt fredag og ny vakt mandag skal regnes som
+to vakter på rad. Neste arbeidsdag i fagmiljøets arbeidskalender regnes nå
+alltid som dagen etter, også over helligdager; lengre avstander telles i
+kalenderdager som før. Før er `main` etter #1088 (vekt 12, kalenderdager).
+20 frø (11–30) og tre år per scenario, sammenlignet frø for frø; i tabellen
+gjennomsnitt over frøene, brudd og unødig udekket summert.
+
+| Scenario | Avvik snitt, Vakt 1 | Avvik snitt, Vakt 2 | Avvik snitt, Referent | 95 % innenfor, Vakt 1 / Vakt 2 | Vakt dagen etter | Vakt neste arbeidsdag | Uker med to eller flere vakter | Samme stilling samme dag | Brudd | Unødig udekket vakt / oppgave |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `blandet` | 0,51 → 0,55 | 0,55 → 0,56 |  | 1,3 / 1,5 → 1,4 / 1,5 | 1,0 → 1,3 % | 2,8 → 1,5 % | 12,9 → 13,7 % | 10,7 → 11,2 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `pilot` | 0,54 → 0,54 | 0,54 → 0,56 | 0,36 → 0,35 | 1,4 / 1,4 → 1,4 / 1,5 | 1,0 → 1,2 % | 2,6 → 1,4 % | 12,5 → 13,8 % | 10,8 → 10,4 % | 0 → 0 | 0 / 5 → 0 / 3 |
+| `like` | 0,59 → 0,57 | 0,62 → 0,65 |  | 1,5 / 1,6 → 1,5 / 1,6 | 4,2 → 4,5 % | 7,8 → 5,2 % | 37,0 → 37,5 % | 100,0 → 100,0 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `underbemannet` | 0,71 → 0,67 | 0,77 → 0,73 |  | 1,8 / 2,0 → 1,7 / 2,0 | 12,6 → 14,8 % | 20,6 → 17,5 % | 84,9 → 83,7 % | 23,6 → 23,2 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `moter` | 0,56 → 0,54 | 0,56 → 0,59 | 0,38 → 0,36 | 1,4 / 1,5 → 1,4 / 1,5 | 1,9 → 2,4 % | 4,1 → 2,7 % | 17,9 → 19,2 % | 11,9 → 11,4 % | 0 → 0 | 0 / 5 → 0 / 3 |
+| `liten` | 0,76 → 0,76 | 0,81 → 0,82 | 0,75 → 0,78 | 2,0 / 2,2 → 2,0 / 2,2 | 22,5 → 26,0 % | 32,8 → 31,0 % | 94,0 → 93,4 % | 15,4 → 13,9 % | 0 → 0 | 0 / 19 → 0 / 18 |
+
+- Vakt neste arbeidsdag, der fredag og mandag regnes med, blir omtrent
+  halvert i de vanlige oppsettene: i `pilot` fra 2,6 til 1,4 % av vaktene
+  (−1,19 ± 0,08 prosentpoeng, lavere i alle 20 frø), i `blandet` fra 2,8
+  til 1,5 %. Vakt fredag og mandag blir sjelden: forskjellen mellom de to
+  kolonnene for tetthet går i `pilot` fra 1,6 til 0,2 %.
+- Prisen er at vakt dagen etter (mandag og tirsdag osv.) blir litt
+  vanligere (`pilot` 1,0 → 1,2 %, +0,23 ± 0,06), og at flere får to vakter
+  i samme uke (`pilot` 12,5 → 13,8 %). Vaktene som før lå fredag og mandag,
+  flyttes til andre dager i uka.
+- Rettferdigheten er uendret innenfor variasjonen mellom frø, bortsett fra
+  Vakt 1 i `blandet`, som er litt dårligere (0,51 → 0,55, +0,040 ± 0,010).
+  Med underbemanning blir den litt bedre.
+- Ingen brudd og ingen unødig udekket vakt. Unødig udekket Referent er like
+  sjelden som før (summert over 20 frø: `pilot` 5 → 3, `liten` 19 → 18).
+- **Hvorfor 8 og ikke 12.** Med fredag og mandag som dager på rad krever 7
+  vakter på 10 arbeidsdager minst tre par på neste arbeidsdag, mot to fulle
+  og ett billig før. Med vekt 12 ga fasiten i §6.2 (12 og 8 tidligere gir 3
+  og 7 nye) 4 og 6 på 26 av 30 prøvde datoer når den som skulle ta igjen,
+  hadde de siste vaktene (databasefasiten i `fordelingsfasit.test.ts`); med
+  vekt 9 på 3 av 30, med 8 på ingen. Vekt 12 ga i simuleringene litt
+  færre vakter tett enn 8 (`pilot`: vakt neste arbeidsdag 1,2 mot 1,4 %,
+  dagen etter 1,1 mot 1,2 %, uker med to eller flere vakter 13,0 mot
+  13,8 %) og like god rettferdighet; gevinsten er liten, og fasiten går
+  foran.
+- Tidsbruken per forslag er uendret.

@@ -1,0 +1,19 @@
+{
+  "id": "20261220-145502-facc2d",
+  "semver": "patch",
+  "opprettet": "2026-12-20T14:55:02Z",
+  "sammendrag": "Fordelingen unngår vakt fredag og ny vakt mandag",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal/vaktfordeling"
+  ],
+  "punkter": [
+    "Den automatiske vaktfordelingen regner nå vakt fredag og ny vakt mandag som to vakter på rad, og prøver å unngå det like mye som vakt mandag og tirsdag. Før ble helgen regnet med i avstanden.",
+    "Det samme gjelder over helligdager, for eksempel onsdag før påske og tirsdag etter.",
+    "Standardvekten for «Avstand mellom vakter» er 8 (før 12), slik at utjevning av tidligere vakter fortsatt går foran. Fagmiljøer som selv har satt vekten, beholder sin.",
+    "Det er fortsatt et ønske og ingen fast regel: vaktene dekkes og fordeles rettferdig først."
+  ]
+}

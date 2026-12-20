@@ -25,8 +25,10 @@ import { HISTORY_WINDOW, PERIOD_WINDOW, type Problem } from './model.ts';
  *   belastning)², der belastning er vakter vektet med vakttypens belastning.
  *   Skalert med 7 / vinduslengden, siden hver dag ligger i flere vinduer.
  * - spacing: for hvert par av påfølgende vakter for samme person:
- *   gjennomsnittlig belastning / avstand², avstand i kalenderdager. Én dag gir
- *   1, tre dager 0,11, åtte dager 0,016.
+ *   gjennomsnittlig belastning / avstand², avstand i kalenderdager, men neste
+ *   arbeidsdag i fagmiljøets arbeidskalender regnes alltid som dagen etter
+ *   (`spacingGap`). Én dag gir 1, også fredag og mandag og over helligdager;
+ *   tre dager 0,11, åtte dager 0,016.
  * - weekday: per person og vakttype: Σ (antall på ukedagen − forventet)²,
  *   der forventet følger antall mulige dager per ukedag. Vektet med belastning.
  * - mixedCategories: 1 for hvert par av ulike vakttyper samme dag med samme
@@ -106,7 +108,7 @@ export function personCost(pr: Problem, person: number, extra: Shift[]): Breakdo
   for (let i = 1; i < shifts.length; i++) {
     const a = shifts[i - 1]!;
     const b = shifts[i]!;
-    const gap = Math.max(0.5, b.day - a.day);
+    const gap = spacingGap(pr, a.day, b.day);
     out.spacing += (pr.load[a.type]! + pr.load[b.type]!) / 2 / (gap * gap);
   }
   out.spacing *= s.spacing;
@@ -134,6 +136,27 @@ export function personCost(pr: Problem, person: number, extra: Shift[]): Breakdo
   }
   out.weekday *= s.weekday;
   return out;
+}
+
+/**
+ * Avstanden mellom to vakter (dagnummer `a` ≤ `b`) i kalenderdager, men slik
+ * at neste arbeidsdag i fagmiljøets arbeidskalender alltid er dagen etter
+ * (Peder 20.12.2026, #1200): vakt fredag og ny vakt mandag, eller onsdag før
+ * og tirsdag etter påske, er to vakter på rad. Lengre avstander telles i
+ * kalenderdager som før, slik at vektene beholder betydningen sin. Samme dag
+ * 0,5. Utenfor vurderingsrommet telles bare kalenderdager.
+ */
+export function spacingGap(pr: Pick<Problem, 'workdayStart' | 'workdayNumbers'>, a: number, b: number): number {
+  if (a === b) return 0.5;
+  return workdayNumber(pr, b) - workdayNumber(pr, a) <= 1 ? 1 : b - a;
+}
+
+function workdayNumber(pr: Pick<Problem, 'workdayStart' | 'workdayNumbers'>, day: number): number {
+  const last = pr.workdayNumbers.length - 1;
+  const i = day - pr.workdayStart;
+  if (i < 0) return pr.workdayNumbers[0]! + i;
+  if (i > last) return pr.workdayNumbers[last]! + i - last;
+  return pr.workdayNumbers[i]!;
 }
 
 /** Dagnummer 0 (2000-01-01) var en lørdag; mandag = 0. */

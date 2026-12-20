@@ -313,16 +313,18 @@ export function withCombinations<T extends Pick<RuleSet, 'statuses' | 'displayPr
  * utjevning, avstand og jevn belastning høyt; rettferdighet i perioden
  * isolert sett og variasjon i ukedager lavere.
  *
- * Avstand er 12 (Peder 20.12.2026, #1088; før 6): to Vakt 1 på rad koster da
- * 18, litt under én vakts skjevhet for én medarbeider (20). I simuleringene
- * ga det en tredel færre vakter to dager på rad uten at rettferdigheten ble
- * målbart dårligere (docs/personal-simulering.md).
+ * Avstand er 8 (Peder 20.12.2026, #1200; 12 fra #1088 samme dag, før 6): to
+ * Vakt 1 på rad koster da 12, også fredag og mandag. Med 12 og fredag–mandag
+ * som dager på rad gikk avstand foran den historiske utjevningen i Peders
+ * fasit (12 og 8 tidligere gir 3 og 7 nye); med 8 holder den, og vakt neste
+ * arbeidsdag blir omtrent halvert i simuleringene uten at rettferdigheten
+ * blir målbart dårligere (docs/personal-simulering.md §7.5).
  */
 export const DEFAULT_ALLOCATION: AllocationSettings = {
   historyFairness: 20,
   periodFairness: 1,
   shortTerm: 2,
-  spacing: 12,
+  spacing: 8,
   weekday: 0.5,
   mixedCategories: 3,
   historyDays: 365,

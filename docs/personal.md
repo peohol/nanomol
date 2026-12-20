@@ -331,18 +331,27 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   5. Variasjon i ukedager: lavere vekt.
 - **Historisk utjevning og rettferdighet i perioden har hver sin vekt**, og
   begge kan justeres i regelsettet.
-- **Avstand mellom vakter har standardvekten 12** (vedtatt av Peder
-  20.12.2026, [#1088](https://github.com/peohol/nanomol/issues/1088); før
-  6). To Vakt 1 på rad koster da 18 og to Vakt 2 12, mot 20 for hver
+- **Vakt fredag og ny vakt mandag er to vakter på rad** (vedtatt av Peder
+  20.12.2026, [#1200](https://github.com/peohol/nanomol/issues/1200)).
+  Avstanden mellom to vakter måles i kalenderdager, men neste arbeidsdag i
+  fagmiljøets arbeidskalender regnes alltid som dagen etter: fredag og
+  mandag, og onsdag før og tirsdag etter påske, unngås like sterkt som
+  mandag og tirsdag. Lengre avstander telles i kalenderdager som før
+  (fredag og tirsdag er fire dager). Arbeider fagmiljøet i helgene, er
+  fredag og mandag tre dager fra hverandre. Det er et mykt mål, ingen fast
+  minsteavstand.
+- **Avstand mellom vakter har standardvekten 8** (vedtatt av Peder
+  20.12.2026, #1200; 12 fra
+  [#1088](https://github.com/peohol/nanomol/issues/1088) samme dag, før det
+  6). To Vakt 1 på rad koster da 12 og to Vakt 2 8, mot 20 for hver
   medarbeider som ligger én vakt fra målet sitt i den historiske
-  utjevningen. I simuleringene (`docs/personal-simulering.md`) ga det en
-  tredel færre vakter to dager på rad uten at rettferdigheten ble målbart
-  dårligere. Vekten kan fortsatt justeres i regelsettet, og et fagmiljø som
-  selv har satt den, beholder sin verdi. Avstanden måles i kalenderdager:
-  fredag og mandag er tre dagers avstand (en niendedel av kostnaden) og
-  regnes ikke som to dager på rad, fordi helgen ligger imellom. Vekten bør
-  ikke settes mye høyere som standard: fra omtrent 16 går avstand foran
-  utjevningen i fasiten under (12 og 8 tidligere ville gitt 4 og 6 nye).
+  utjevningen. Med fredag og mandag som dager på rad gikk vekten 12 foran
+  utjevningen i fasiten under (12 og 8 tidligere ga ofte 4 og 6 nye når den
+  som skulle ta igjen, hadde de siste vaktene); med 8 holder fasiten. I
+  simuleringene (`docs/personal-simulering.md` §7.5) ble vakt neste
+  arbeidsdag omtrent halvert uten at rettferdigheten ble målbart dårligere.
+  Vekten kan justeres i regelsettet, og et fagmiljø som selv har satt den,
+  beholder sin verdi. Den bør ikke settes høyere som standard.
 - **Tidshorisonten for historisk utjevning kan stilles.** Standard er
   365 dager bakover fra slutten av perioden som fordeles.
 - **Vakt 1 og vakt 2 utjevnes hver for seg.** En oppdatering av vaktplanen
