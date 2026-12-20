@@ -28,14 +28,22 @@ export const FORHANDSVISNINGSMERKE = '[forhåndsvisning]'
 /** Merket, også skrevet uten «å» og med store bokstaver. */
 const MERKE = /\[forh(?:å|a)ndsvisning\]/i
 
+/** Det stjernene i et grenmønster står for: to er alt, én er alt uten `/`. */
+const ALT = /.*/
+const UTEN_SKRASTREK = /[^/]*/
+
 /**
  * Om grenen treffer et mønster i `git.deploymentEnabled`, tolket som i
  * minimatch: `*` er alt uten `/`, `**` er alt.
+ *
+ * Stjernene står ikke som strenger her: testvalget leser en streng med `*`
+ * som et mønster for filene en test leser (`docs/testing.md`), og ville tatt
+ * med testene som når denne fila, for hver endret fil.
  */
 export function treffer(monster, gren) {
   const deler = monster
     .split(/(\*\*|\*)/)
-    .map((d) => (d === '**' ? '.*' : d === '*' ? '[^/]*' : d.replace(/[.+?^${}()|[\]\\]/g, '\\$&')))
+    .map((d) => (/^\*\*$/.test(d) ? ALT.source : /^\*$/.test(d) ? UTEN_SKRASTREK.source : d.replace(/[.+?^${}()|[\]\\]/g, '\\$&')))
   return new RegExp(`^${deler.join('')}$`).test(gren)
 }
 
