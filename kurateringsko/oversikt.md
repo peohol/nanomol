@@ -1,6 +1,6 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-20T04:26:49.418Z. Stoffene sist lest fra databasen 2026-12-19T09:26:47.748Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-20T06:32:46.646Z. Stoffene sist lest fra databasen 2026-12-20T06:32:46.646Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 87 · Publisert: 47 · Blokkert: 1 · Utenfor køen: 1
 
@@ -44,7 +44,7 @@ Ingen kurateringer venter.
 | 22 | perisiazin | de_novo | 366.8 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 13 redaksjonelle seksjoner er tomme. 1 av 35 elementer har ingen kilde. |
 | 23 | sulpirid | de_novo | 366.8 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 13 redaksjonelle seksjoner er tomme. 1 av 36 elementer har ingen kilde. |
 | 24 | loksapin | de_novo | 366.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 13 redaksjonelle seksjoner er tomme. 1 av 39 elementer har ingen kilde. |
-| 25 | lsd | de_novo | 366.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 13 redaksjonelle seksjoner er tomme. 1 av 37 elementer har ingen kilde. |
+| 25 | lsd | de_novo | 366.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 13 redaksjonelle seksjoner er tomme. 1 av 37 elementer har ingen kilde. Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest). |
 | 26 | pimozid | de_novo | 366.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 13 redaksjonelle seksjoner er tomme. 1 av 37 elementer har ingen kilde. |
 | 27 | fenelzin | de_novo | 365.4 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 13 redaksjonelle seksjoner er tomme. |
 | 28 | imipramin | de_novo | 365.4 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 13 redaksjonelle seksjoner er tomme. |
