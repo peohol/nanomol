@@ -92,11 +92,16 @@ function lagre(id: string, forventet: number, r: Scenarioregelsett, av = admin) 
   return kall.rpc(av, 'lagre_utkast', { objekt: id, forventet_revisjon: forventet, innhold: r })
 }
 
+/**
+ * Feilene databasen finner i regelsettet, med de samme kontrollene lagringen
+ * bruker (`intern.skriv_scenarioregelsett`): formen først, så reglene.
+ */
 async function sqlFeil(r: Scenarioregelsett): Promise<string[]> {
-  const rad = await kall.rpc<{ valider_scenarioregelsett: string[] }>(admin, 'valider_scenarioregelsett', {
-    innhold: r,
-  })
-  return rad.valider_scenarioregelsett
+  await kall.fasit(`select intern.krev_scenarioform($1::jsonb)`, [JSON.stringify(r)])
+  const [rad] = await kall.fasit<{ feil: string[] }>(`select array(select intern.scenariofeil($1::jsonb)) as feil`, [
+    JSON.stringify(r),
+  ])
+  return rad!.feil
 }
 
 async function lest(id: string, tilstand: 'utkast' | 'publisert' = 'utkast') {
@@ -229,12 +234,6 @@ describe('valideringen i databasen', () => {
     )
   })
 
-  it('lar bare administratorer validere', async () => {
-    const feil = await feilFra(() =>
-      kall.rpc(bruker, 'valider_scenarioregelsett', { innhold: regelsett('tramadolgruppen') }),
-    )
-    expect(feil?.code).toBe('42501')
-  })
 })
 
 describe('lagring og lesing', () => {

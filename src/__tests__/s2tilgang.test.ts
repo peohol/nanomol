@@ -103,7 +103,7 @@ const HANDLINGER: readonly Handling[] = [
   { navn: 'ser medlemslista', rett: 'administrere', prov: (k) => rader(k, 'select 1 from public.medlemsoversikt($1)', [k.g.fagmiljo[k.side]]) },
   { navn: 'gir en bruker fra det andre fagmiljøet medlemskap', rett: 'administrere', prov: (k) => lykkes(k, 'select public.gi_medlemskap($1, $2)', [k.g.id[k.x.utenfor], k.g.fagmiljo[k.side]]) },
   { navn: 'avslutter medlemskapet til en vanlig bruker', rett: 'administrere', prov: (k) => lykkes(k, 'select public.avslutt_medlemskap($1, $2)', [k.g.id[k.x.medlem], k.g.fagmiljo[k.side]]) },
-  { navn: 'kan gi nytt passord til en vanlig bruker', rett: 'administrere', prov: (k) => verdi(k, 'select nytt_passord from public.mine_kontohandlinger() where bruker_id = $1', [k.g.id[k.x.medlem]]) },
+  { navn: 'kan gi nytt passord til en vanlig bruker', rett: 'administrere', prov: (k) => verdi(k, 'select nytt_passord from public.medlemsoversikt($1) where bruker_id = $2', [k.g.fagmiljo[k.side], k.g.id[k.x.medlem]]) },
 
   // Fortolkningen (P4b, P4c): det oppslagene og katalogen gir.
   { navn: 'får regelsettet i fortolkningen', rett: 'fortolke', prov: (k) => verdi(k, `select public.finn_intervallregelsett($1, 'publisert') is not null`, [k.x.kode]) },

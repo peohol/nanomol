@@ -209,7 +209,6 @@ describe('et fagmiljø uten egne regler', () => {
       expect(await finnFor(p, kodeA), p).toBeNull()
       expect(await forste(p, `select public.les_thc_regelsett('publisert')`), p).toBeNull()
       expect(await forste(p, `select public.les_scenarioregler('publisert')`), p).toEqual({ regelsett: [], kommentarer: [] })
-      expect(await forste(p, `select public.les_referanseomrader('publisert')`), p).toEqual([])
     }
     // Systemarkitekten i B kan lese radene direkte, men fortolkningen gir dem ikke.
     expect(await forste<number>('arkitektB', 'select count(*)::int from public.intervallregelsett')).toBe(DAGENS_IMPORT.length * 2)
@@ -276,10 +275,14 @@ describe('egne regler i B', () => {
     const analytt = (await kall.opprett('laboratorieanalytt', { kode: 'TESTB3', hovedside: side, komponenter: [side] }, g.id.adminB)).id
     await kall.publiser(analytt, 1, g.id.adminB)
     expect(await fagmiljoTil(analytt)).toBe('B')
-    const analyttside = (p: Person) => forste<{ analytt: { id: string } } | null>(p, `select public.les_analyttside('TESTB3', 'publisert')`)
-    expect((await analyttside('vanligB'))?.analytt.id).toBe(analytt)
+    // Radsikkerheten på analyttene gjelder alle oppslag gjennom dem: den som
+    // ikke er medlem i B, ser den ikke. (Den utgåtte `les_analyttside` filtrerte
+    // i tillegg på arbeidsfagmiljøet; den er fjernet, og fortolkningens oppslag
+    // over gjør det selv.)
+    const analyttside = (p: Person) =>
+      forste<string | null>(p, `select (select objekt_id from public.laboratorieanalytter where kode = 'TESTB3' and tilstand = 'publisert') as id`)
+    expect(await analyttside('vanligB')).toBe(analytt)
     expect(await analyttside('vanligA')).toBeNull()
-    expect(await analyttside('dobbeltAB')).toBeNull()
   })
 })
 

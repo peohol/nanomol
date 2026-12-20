@@ -548,21 +548,13 @@ describe('de faste kortene', () => {
   })
 })
 
-describe('les_referanser og finn_infosider', () => {
+describe('les_referanser', () => {
   it('gir referansebasen i hver tilstand', async () => {
     const ubrukt = await lager.opprettUtkast('referanse', { tittel: 'Ubrukt', forfattere: '', aar: '', lenke: '' })
     const utkast = await adminleser.lesReferanser('utkast')
     expect(utkast.map((r) => r.id)).toEqual(expect.arrayContaining([ider.a, ider.b, ubrukt.id]))
     const publisert = await brukerleser.lesReferanser('publisert')
     expect(publisert.map((r) => r.id).sort()).toEqual([ider.a, ider.b].sort())
-  })
-
-  it('finner fortsatt sider på navnet for eldre klienter (utgått)', async () => {
-    const { finn_infosider: treff } = await kall.rpc<{ finn_infosider: { id: string }[] }>(admin, 'finn_infosider', {
-      navn: ['testmiddel', 'BUPROPION', 'Ukjent'],
-      sidetilstand: 'utkast',
-    })
-    expect(treff.map((t) => t.id).sort()).toEqual([ider.side, ref.bupropion].sort())
   })
 })
 

@@ -129,8 +129,8 @@ faginnhold, og hele regelsettet står i hvert øyeblikksbilde. Delene ligger i
 tabellene som begynner på `scenario`; en plassering peker på
 `public.kommentarer` med kommentar-ID-en, og det publiserte regelsettet kan
 bare peke på publiserte kommentarer. `intern.scenariofeil` validerer med
-samme meldinger som `validerScenarioregelsett`, før noe lagres, og
-`valider_scenarioregelsett` gir feilene uten å lagre, for redigeringen. En
+samme meldinger som `validerScenarioregelsett`, før noe lagres; redigeringen
+viser appens egne meldinger før lagringen. En
 modul har høyst ett regelsett, og en analyttkode hører til høyst ett.
 `src/__tests__/scenarioregelsett.test.ts` sammenligner valideringen i
 databasen med appens for dagens regelsett og et rutenett av endrede utgaver,

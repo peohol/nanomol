@@ -472,9 +472,8 @@ regler; de redigeres på en egen side i fortolkningen
 
 Funksjonene som leste en side gjennom en analyttkode eller etter navnet
 (`les_analyttside`, `les_analyttsider`, `les_stoffside`, `les_stoffsider`,
-`les_stoffsidenavn`, `les_referanseomrader`, `finn_infosider`), står i
-databasen som utgått, for eldre utgaver av appen som fortsatt er åpne, men
-brukes ikke.
+`les_stoffsidenavn`, `les_referanseomrader`, `finn_infosider`), ble utgått
+29.09.2026 og fjernet 20.12.2026 (`20261220114913_utgatte_funksjoner.sql`).
 
 **Panelene** står i `paneler.ts`, med formen på `data` for hver elementtype.
 Tabellen står i den rekkefølgen siden viser panelene (`PANELER`, som også
