@@ -715,6 +715,17 @@ describe('vakter og sikker gjenoppretting (#957 §10)', () => {
     expect((await serierI(G(), tir, fre)).length).toBe(1)
   })
 
+  it('setter en flyttet periode før i dag tilbake: merket dekker dagene den flyttes fra (A2H-06, #1114)', async () => {
+    const [a, , c] = treDagerFor(12)
+    await endre({ art: 'sett', medarbeider: G(), status: S_ID.vacation, fra: a, til: a })
+    await endre({ art: 'flytt', periode: { medarbeider: G(), status: S_ID.vacation, fra: a, til: a, serie: (await serieFra(G(), a))?.id }, nyFra: c })
+    expect(await dager(G(), a, c)).toEqual([`${c} ferie`])
+    const { f } = await gjenopprett(G(), c, 1, 'periode')
+    expect(f.fjernes).toEqual([c])
+    expect([f.merke.fra, f.merke.til]).toEqual([a, c])
+    expect(await dager(G(), a, c)).toEqual([`${a} ferie`])
+  })
+
   it('angres og gjøres om som ett steg, og gjør om fører gjenopprettingen igjen', async () => {
     const [man, tir, ons, tor, fre] = uke(mandag(G()))
     await endre({ art: 'sett', medarbeider: G(), status: S_ID.vacation, fra: man, til: fre })

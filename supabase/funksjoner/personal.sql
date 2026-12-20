@@ -774,10 +774,13 @@ begin
   -- (`personal.aktivitetsopprydding`, `personal.aktivitetsmyndighet`).
   perform set_config('personal.aktivitetsopprydding', 'ja', true);
   for s in
-    select distinct on (x.rot) x.* from personal.aktivitetsserier x
-    where x.fagmiljo_id = m.fagmiljo_id and x.omfang_type = 'fagmiljo' and x.regel is not null and x.opprinnelig is null
-      and x.malgruppe ->> 'type' = 'personer' and coalesce(x.malgruppe -> 'personer', '[]'::jsonb) ? m.id::text
-    order by x.rot, coalesce(x.gyldig_fra, x.start) desc
+    -- Seriens siste del først, så målgruppen: en senere del med andre deltakere står (avslutningen tar de senere delene).
+    select * from (
+      select distinct on (x.rot) x.* from personal.aktivitetsserier x
+      where x.fagmiljo_id = m.fagmiljo_id and x.omfang_type = 'fagmiljo' and x.regel is not null and x.opprinnelig is null
+      order by x.rot, coalesce(x.gyldig_fra, x.start) desc
+    ) x
+    where x.malgruppe ->> 'type' = 'personer' and coalesce(x.malgruppe -> 'personer', '[]'::jsonb) ? m.id::text
   loop
     continue when (s.slutt is not null and s.slutt <= dag) or exists (
       select 1 from jsonb_array_elements_text(s.malgruppe -> 'personer') p (id)

@@ -5,7 +5,7 @@
  * - A2H-07: det som fjernes når et medlemskap avsluttes, føres med opphavet
  *   «medlemskap»;
  * - A2V-04: en gjentakende aktivitet for utvalgte der ingen er med fremover,
- *   slutter;
+ *   slutter, men ikke en senere del av serien med andre deltakere;
  * - A1-04: vaktfritaket settes på registreringen med statusen, aldri på en
  *   tilfeldig av flere samme dag;
  * - A1-08: to uthevede statuser samme dag gir hver sin påminnelse.
@@ -22,7 +22,7 @@ import { arbeidsdager } from './arbeidsdager'
 import { byggPersonaldatabase, nyOppsettversjon, syntetiskFagmiljo, type Personaldatabase } from './database'
 import { ENDRE } from './feriemiljo'
 
-type N = 'ada' | 'pia' | 'siri' | 'tor' | 'una' | 'nina'
+type N = 'ada' | 'pia' | 'siri' | 'tor' | 'una' | 'nina' | 'vera'
 let p: Personaldatabase
 let R: string
 let konto: Record<N, string>
@@ -50,7 +50,7 @@ beforeAll(async () => {
     nokkel: 'test-rester-1114',
     navn: 'Fagmiljø rester',
     administrator: 'ada',
-    medlemmer: { ada: 'Ada', pia: 'Pia', siri: 'Siri', tor: 'Tor', una: 'Una', nina: 'Nina' },
+    medlemmer: { ada: 'Ada', pia: 'Pia', siri: 'Siri', tor: 'Tor', una: 'Una', nina: 'Nina', vera: 'Vera' },
     planleggere: ['pia'],
   })
   R = f.id
@@ -112,6 +112,23 @@ describe('et avsluttet medlemskap', () => {
       [R, rot ?? null],
     )
     expect(logg).toEqual([{ handling: 'slettet', omfang: 'fremtidige', dato: d[0]! }])
+  })
+
+  it('lar en senere del av serien med andre deltakere stå (A2V-04)', async () => {
+    const svar = await opprettAktivitet(konto.ada, { tittel: 'Veiledning Vera', start: d[0], malgruppe: { type: 'personer', personer: [med.vera] }, regel: HVER_ARBEIDSDAG })
+    const [serie] = svar.serier as { id: string; rot: string; revisjon: number }[]
+    // Fra d[5] gjelder aktiviteten Siri i stedet.
+    await p.kall(konto.ada, 'select public.personal_endre_aktivitet($1, $2, $3, $4, $5, $6)', [
+      R, serie!.id, serie!.revisjon, 'fremtidige', d[5],
+      JSON.stringify({ kategori: 'mote', tittel: 'Veiledning Vera', beskrivelse: null, start: d[5], dager: 1, fra: 540, til: 600, malgruppe: { type: 'personer', personer: [med.siri] }, regel: HVER_ARBEIDSDAG }),
+    ])
+    const siri = () => rader<{ n: number }>(`select count(*)::int as n from personal.aktivitetsserier where rot = $1 and malgruppe -> 'personer' ? $2`, [serie!.rot, med.siri])
+    expect((await siri())[0]!.n).toBe(1)
+
+    await avsluttMedlemskap(p.db, konto.vera, R)
+
+    expect((await siri())[0]!.n).toBe(1)
+    expect(await rader(`select 1 from personal.aktivitetslogg where rot = $1 and handling = 'slettet'`, [serie!.rot])).toEqual([])
   })
 })
 
