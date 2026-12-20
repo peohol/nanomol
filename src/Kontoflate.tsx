@@ -105,7 +105,7 @@ function useKonto(brukerId: string, rettigheter: Rettigheter) {
   // Kildene databasen ikke rakk å svare for, hviler til brukeren ber om et nytt forsøk.
   const hvilendeSokekilder = useMemo<Hvilende>(() => new Map(), [])
   const hentSokeindeks = useCallback<Sokeindekshenter>(
-    async (delvis, provAlt) => {
+    async (delvis, provAlt, haster) => {
       const { lagSideleser, lagVersjonsleser, lesSokeindeks } = await hentFagsok()
       const db = klient()
       if (provAlt) hvilendeSokekilder.clear()
@@ -120,7 +120,7 @@ function useKonto(brukerId: string, rettigheter: Rettigheter) {
           mellomlager: nettleserlager,
           hviler: hvilendeSokekilder,
         },
-        {},
+        { haster },
         delvis,
       )
     },

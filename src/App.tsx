@@ -185,8 +185,8 @@ function Arbeidsflate({
   const { tema, bevegelse, thcVisualisering, faginnholdsklienter, stoffregister, sokeindeks, kanoniskStoff } = konto
   // Fagsøkets indeks hentes når appen har tid til overs etter at arbeidsflaten
   // er vist, også etter et fagmiljøbytte: et bytte rett etter oppstart skal ikke
-  // vente på den. Den hentes ikke på nytt når den alt er hentet (`krev`).
-  useNaarLedig(sokeindeks.krev)
+  // vente på den. Den hentes ikke på nytt når den alt er hentet (`forbered`).
+  useNaarLedig(sokeindeks.forbered)
   // Fagsidene er den vanligste veien videre fra forsiden og søket: koden
   // deres hentes når appen har tid til overs, så den første ikke venter på den.
   useNaarLedig(Stoffside.forhandslast)

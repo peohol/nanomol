@@ -17,10 +17,13 @@ const harMangler = (indeks: Lestsokeindeks) => Object.keys(indeks.mangler ?? {})
  * Henter indeksen. `delvis` får indekser over det som alt er lest, før den
  * endelige. `provAlt` er sann når brukeren selv ber om et nytt forsøk: da
  * leses også kildene som ellers hviler etter en feil (`Sokekilder.hviler`).
+ * `haster` sier om noen venter på indeksen nå (`krev`), og kan endre seg mens
+ * hentingen pågår: den som bare forberedte indeksen, kan ha begynt å søke.
  */
 export type Sokeindekshenter = (
   delvis: (indeks: Lestsokeindeks) => void,
   provAlt: boolean,
+  haster: () => boolean,
 ) => Promise<Lestsokeindeks>
 
 export type Sokeindekstilstand =
@@ -32,8 +35,11 @@ export type Sokeindekstilstand =
 
 /**
  * Indeksen over alt publisert fagstoff, hentet første gang noen trenger den:
- * når fagsøket får fokus, søkesiden åpnes, eller appen har tid til overs etter
- * at den er åpnet (`krev` fra `useNaarLedig`). Fortolkningen venter aldri på den.
+ * når fagsøket får fokus eller søkesiden åpnes (`krev`), eller når appen har
+ * tid til overs etter at den er åpnet (`forbered` fra `useNaarLedig`).
+ * Fortolkningen venter aldri på den. Forskjellen på de to er bare hvor fort
+ * det går: `krev` sier at noen venter, så indeksen bygges uten å vente på at
+ * nettleseren blir ledig, også når hentingen alt var i gang.
  *
  * Mens den hentes, kan det søkes i det som alt er lest (`henterMer`). En
  * utdatert indeks som hentes på nytt, blir derimot stående hel til den nye er
@@ -59,6 +65,7 @@ export type Sokeindekstilstand =
 export function useSokeindeks(hent: Sokeindekshenter): {
   tilstand: Sokeindekstilstand
   krev: () => void
+  forbered: () => void
   foreld: (hentNaa?: boolean) => void
   provIgjen: () => void
 } {
@@ -69,8 +76,11 @@ export function useSokeindeks(hent: Sokeindekshenter): {
   const hentet = useRef({ kl: 0, mangler: false })
   // Bare det siste svaret teller, om to hentinger skulle krysse hverandre.
   const siste = useRef(0)
+  // Om noen venter på indeksen som hentes nå.
+  const haster = useRef(false)
 
-  const hentOmNodvendig = useCallback((provAlt: boolean) => {
+  const hentOmNodvendig = useCallback((provAlt: boolean, ventes = true) => {
+    if (ventes) haster.current = true
     if (status.current === 'laster') return
     if (status.current === 'klar' && !utdatert.current) {
       const alder = Date.now() - hentet.current.kl
@@ -86,15 +96,17 @@ export function useSokeindeks(hent: Sokeindekshenter): {
     const delvis = (indeks: Lestsokeindeks) => {
       if (denne === siste.current && !hadde) setTilstand({ status: 'klar', indeks, henterMer: true })
     }
-    hent(delvis, provAlt).then(
+    hent(delvis, provAlt, () => denne === siste.current && haster.current).then(
       (indeks) => {
         if (denne !== siste.current) return
+        haster.current = false
         status.current = 'klar'
         hentet.current = { kl: Date.now(), mangler: harMangler(indeks) }
         setTilstand({ status: 'klar', indeks })
       },
       (feil: unknown) => {
         if (denne !== siste.current) return
+        haster.current = false
         if (hadde) {
           status.current = 'klar'
           utdatert.current = true
@@ -108,6 +120,7 @@ export function useSokeindeks(hent: Sokeindekshenter): {
   }, [hent])
 
   const krev = useCallback(() => hentOmNodvendig(false), [hentOmNodvendig])
+  const forbered = useCallback(() => hentOmNodvendig(false, false), [hentOmNodvendig])
 
   const hentetMed = useRef(hent)
   useEffect(() => {
@@ -116,6 +129,7 @@ export function useSokeindeks(hent: Sokeindekshenter): {
     const forrige = status.current
     // Alt som ble hentet med den gamle, også et svar som ennå ikke er kommet, forkastes.
     siste.current += 1
+    haster.current = false
     status.current = 'uhentet'
     utdatert.current = false
     hentet.current = { kl: 0, mangler: false }
@@ -136,5 +150,5 @@ export function useSokeindeks(hent: Sokeindekshenter): {
     hentOmNodvendig(true)
   }, [hentOmNodvendig])
 
-  return { tilstand, krev, foreld, provIgjen }
+  return { tilstand, krev, forbered, foreld, provIgjen }
 }

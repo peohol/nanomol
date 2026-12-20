@@ -1,0 +1,17 @@
+{
+  "id": "20261220-103221-c33bae",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:32:21Z",
+  "sammendrag": "Søket svarer raskere når du søker rett etter at appen er åpnet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "sok"
+  ],
+  "punkter": [
+    "Navnene på fagsidene kan søkes i før resten av innholdet er gjort klart, også når innholdet er lagret fra forrige gang.",
+    "Når du har begynt å søke, gjøres innholdet klart uten å vente på at appen ellers er ferdig med å starte. Søket finner det samme som før."
+  ]
+}

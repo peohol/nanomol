@@ -280,6 +280,35 @@ describe('lesingen av kunnskapsbasen', () => {
     expect(sokGlobalt(iStrekk, 'sarotex')).toEqual(sokGlobalt(iEtt, 'sarotex'))
   })
 
+  it('venter på at nettleseren blir ledig mellom strekkene, men ikke når noen venter på indeksen', async () => {
+    const base = await lesKunnskapsbase({ sider: sideleser, legemidler: legemiddelsok })
+    const iEtt = lagSokeindeks(indekserKunnskapsbase(base))
+    const ledig = vi.fn((ferdig: () => void) => (setTimeout(ferdig, 0), 0))
+    vi.stubGlobal('requestIdleCallback', ledig)
+    try {
+      await indekserStykkevis(base, {}, 0)
+      const pauser = ledig.mock.calls.length
+      expect(pauser).toBeGreaterThan(10)
+      // Noen venter: ingen av pausene venter på ledig tid, men nettleseren slipper fortsatt til.
+      const vent = vi.spyOn(globalThis, 'setTimeout')
+      expect((await indekserStykkevis(base, { haster: () => true }, 0, 0)).dokumenter).toEqual(iEtt.dokumenter)
+      expect(vent.mock.calls.length).toBeGreaterThan(10)
+      vent.mockRestore()
+      expect(ledig).toHaveBeenCalledTimes(pauser)
+      // Strekkene er lengre når noen venter: den lille indeksen her blir ferdig i ett.
+      const utenPause = vi.spyOn(globalThis, 'setTimeout')
+      await indekserStykkevis(base, { haster: () => true }, 0, 60_000)
+      expect(utenPause).not.toHaveBeenCalled()
+      utenPause.mockRestore()
+      // Det spørres før hvert strekk: den som begynner å søke underveis, slipper å vente på resten.
+      let strekk = 0
+      await indekserStykkevis(base, { haster: () => (strekk += 1) > 3 }, 0, 0)
+      expect(ledig).toHaveBeenCalledTimes(pauser + 3)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('gir hver side de samme søkedokumentene som søket på siden selv', async () => {
     const base = await lesKunnskapsbase({ sider: sideleser, legemidler: legemiddelsok })
     const globale = indekserKunnskapsbase(base)
@@ -580,9 +609,17 @@ describe('mellomlagringen', () => {
       delvise.push(d),
     )
     expect(andre.kalt).toEqual(['sokedata_versjoner'])
-    // Registeret, og så alt fra lageret i én omgang, før noe er spurt om.
-    expect(delvise).toHaveLength(2)
-    expect(sokGlobalt(delvise[1]!, 'sarotex')).toEqual(sokGlobalt(ny, 'sarotex'))
+    // Registeret, så navnene på de lagrede sidene, og så alt fra lageret i
+    // én omgang, før noe er spurt om.
+    expect(delvise).toHaveLength(3)
+    // Navnene finnes før innholdet er indeksert, og treffet på dem står fast.
+    const navnetreff = (indeks: Kunnskapsindeks) =>
+      sokGlobalt(indeks, 'amitriptylin').filter((t) => t.dokument.felt === 'navn')
+    expect(navnetreff(delvise[1]!)).toHaveLength(1)
+    expect(navnetreff(delvise[1]!).map((t) => t.dokument)).toEqual(navnetreff(ny).map((t) => t.dokument))
+    expect(sokGlobalt(delvise[1]!, 'sarotex')).toEqual([])
+    expect(sokGlobalt(delvise[2]!, 'sarotex')).toEqual(sokGlobalt(ny, 'sarotex'))
+    expect(delvise[2]!.dokumenter).toEqual(ny.dokumenter)
     expect(lagret.dokumenter).toEqual(ny.dokumenter)
   })
 
