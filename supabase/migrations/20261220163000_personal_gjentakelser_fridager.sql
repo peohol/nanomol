@@ -198,7 +198,7 @@ comment on function personal.seriedato_hoppes_over(uuid, uuid, date) is
 
 -- --- Statusene: fridagen er et unntak, ikke en konflikt -----------------------------------------
 
--- Forrige definisjon: 20261217230000_personal_flere_statuser_perioder.sql.
+-- Forrige definisjon: 20261220160000_personal_gjenoppretting_uten_godkjenning_og_aktivitet.sql (#1154).
 CREATE OR REPLACE FUNCTION personal.skriv_statusserie(s personal.statusserier, fra date, til date, utelat date[], utvidelse boolean, kilde jsonb, meg uuid, egne uuid[])
  RETURNS integer
  LANGUAGE plpgsql
@@ -284,7 +284,8 @@ begin
   end loop;
 
   -- 2. De nye datoene. En avledet status fra en aktivitet regnes som en tom
-  -- celle: den nye forekomsten overstyrer den.
+  -- celle: den nye forekomsten overstyrer den, unntatt på en dato som er valgt
+  -- bort (`utelat`).
   for t in select * from personal.serie_maal(s.id, fra, til) x order by x.dato loop
     continue when utvidelse and not personal.aktiv_paa(m, t.dato);
     continue when exists (select 1 from personal.oppforinger x where x.medarbeider_id = m.id and x.dato = t.dato and x.serie = s.id);
@@ -382,6 +383,16 @@ begin
         grunn := format('Dagen har alt en registrering (%s).',
           coalesce(personal.statusdef(personal.regler_for(m.fagmiljo_id, t.dato), annen) ->> 'name', 'en annen status'));
       end if;
+    end if;
+    -- En dato brukeren har valgt bort («Behold som unntak»), eller som en gjenoppretting lar stå, med en status
+    -- fra en felles aktivitet som forekomsten ikke kan stå sammen med: statusen fra aktiviteten står, og datoen
+    -- blir et unntak (#1154). Ellers viker den for forekomsten som før.
+    if o.id is null and grunn is null and t.dato = any (coalesce(utelat, '{}')) and exists (
+      select 1 from personal.oppforinger x
+      where x.medarbeider_id = m.id and x.dato = t.dato and x.aktivitet_rot is not null
+        and not personal.kan_kombineres(personal.regler_for(m.fagmiljo_id, t.dato), x.status_id, t.status_id)
+    ) then
+      grunn := 'Dagen har en status fra en felles aktivitet.';
     end if;
     if o.id is null and grunn is null then
       brudd := personal.statusbrudd(m, t.dato, t.status_id, true, t.merknad, false);
