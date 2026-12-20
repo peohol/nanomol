@@ -58,7 +58,7 @@ describe('setningene som validerer eksisterende rader', () => {
   it('regner ikke med tabellene migrasjonen, eller en annen ny migrasjon i PR-en, selv oppretter', () => {
     const ny = `
       create table personal.ny (id uuid primary key, b int);
-      create table if not exists "Annen" (id int);
+      create table "Annen" (id int);
       alter table personal.ny add constraint s check (b > 0), alter column b set not null;
       create unique index ny_b on personal.ny (b);
       alter table public.annen add constraint t check (id > 0);`
@@ -74,6 +74,38 @@ describe('setningene som validerer eksisterende rader', () => {
         { filnavn: '20261001000003_d.sql', innhold: senere },
       ]),
     ).toEqual([])
+  })
+
+  it('regner en tabell opprettet med «if not exists» som en som kan finnes fra før, med rader', () => {
+    const kanskje = 'create table if not exists a (id int); alter table a add constraint s check (id > 0);'
+    expect(opprettedeTabeller(kanskje)).toEqual([])
+    expect(validerendeSetninger(kanskje)).toEqual(['add constraint … check'])
+  })
+
+  it('kjenner en ny kolonne der verdien radene får, må bestå en regel', () => {
+    const treff = ['add column … med begrensning på verdien radene får']
+    // Alle radene får standardverdien: to rader er nok til at den ikke er unik.
+    expect(validerendeSetninger("alter table a add column b text default 'a' unique;")).toEqual(treff)
+    expect(validerendeSetninger('alter table a add b int not null default 0 check (b > 0);')).toEqual(treff)
+    expect(validerendeSetninger('alter table a add column b uuid default gen_random_uuid() references c (id);')).toEqual(treff)
+    expect(validerendeSetninger('alter table a add column b int generated always as identity primary key;')).toEqual(treff)
+    expect(validerendeSetninger('alter table a add column b int primary key;')).toEqual(['add column … not null uten default'])
+    // Uten verdi er kolonnen tom i radene som finnes, og tomme verdier består.
+    expect(validerendeSetninger("alter table a add column b text unique, add column c int check (c > 0), add column d uuid references e (id), add f text default 'unique';")).toEqual([])
+  })
+
+  it('leser ikke nøkkelord i tekstverdier som SQL', () => {
+    // «not valid» som verdi utsetter ingen validering.
+    expect(validerendeSetninger("alter table a add constraint s check (status <> 'not valid');")).toEqual(['add constraint … check'])
+    expect(validerendeSetninger("alter table a add constraint s check (b <> 'using index');")).toEqual(['add constraint … check'])
+    expect(validerendeSetninger("alter table a add column b text default 'not null';")).toEqual([])
+  })
+
+  it('leser hele setningen, også etter et semikolon eller komma i en tekstverdi', () => {
+    expect(validerendeSetninger("alter table a add column b text default ';', add constraint s check (b > 'a');")).toEqual(['add constraint … check'])
+    expect(validerendeSetninger("alter table a alter column b set default 'x, y; z''', alter column b set not null;")).toEqual(['set not null'])
+    // Setningen slutter ved sitt eget semikolon: det som står etter, hører ikke til den.
+    expect(validerendeSetninger('alter table a add column b text; select 1, validate constraint, add check (true);')).toEqual([])
   })
 })
 
@@ -106,12 +138,21 @@ alter table personal.oppsett add constraint oppsett_regler_gyldige check (cardin
     expect(endringsfeil(grunn, rettet, { utrullet: [grunn[0]!], kjente: {} })).toEqual([expect.stringContaining('20261001000001_b.sql: inneholder add constraint … check')])
   })
 
-  it('lar migrasjonene som finnes, stå urørt', () => {
+  it('leser migrasjonene som finnes: den som stoppet i produksjonen, går gjennom slik den ble rettet, og merket brukes', () => {
     const alle = readdirSync(MIGRASJONER)
       .filter((f) => f.endsWith('.sql'))
       .sort()
-      .map((f) => lesMigrasjonsfil(f, readFileSync(join(MIGRASJONER, f), 'utf8')))
+      .map((filnavn) => ({ filnavn, innhold: readFileSync(join(MIGRASJONER, filnavn), 'utf8') }))
     expect(alle.length).toBeGreaterThan(400)
-    expect(endringsfeil(alle, alle)).toEqual([])
+    const fil = (filnavn: string) => alle.find((m) => m.filnavn === filnavn)!
+    // Rettet med «not valid» (#1052): begrensningen på `personal.oppsett` gir ikke lenger treff.
+    const rettet = /^alter table personal\.oppsett add constraint oppsett_regler_gyldige check .*;$/m.exec(fil('20261218100000_personal_ferie_grunnmur.sql').innhold)?.[0]
+    expect(rettet).toContain('not valid')
+    expect(validerendeSetninger(rettet!)).toEqual([])
+    expect(validerendeSetninger(rettet!.replace(' not valid', ''))).toEqual(['add constraint … check'])
+    // Den første migrasjonen skrevet etter at kontrollen kom, har merket og går gjennom.
+    expect(radvalideringsfeil([fil('20261220075000_kuratering_arbeidshistorikk_ryddes.sql')])).toEqual([])
+    // Kontrollen er ikke tom mot ekte migrasjoner: flere eldre ville trengt vurderingen i dag.
+    expect(alle.filter((m) => radvalideringsfeil([m]).length > 0).length).toBeGreaterThan(30)
   })
 })

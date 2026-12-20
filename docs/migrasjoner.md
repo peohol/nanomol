@@ -112,8 +112,11 @@ en annen database, for å prøve dem lokalt.
 
   Det gjelder `add constraint` med `check`, `unique`, `primary key`,
   `foreign key` eller `exclude`, `validate constraint`, `set not null`,
-  `alter column … type`, `create unique index` og en ny `not null`-kolonne uten
-  standardverdi (`src/faginnhold/radvalidering.ts`). Kan eldre rader bryte
+  `alter column … type`, `create unique index`, en ny `not null`-kolonne uten
+  standardverdi, og en ny kolonne med standardverdi og en regel verdien må
+  bestå i alle radene (`unique`, `check`, `references`, `primary key`)
+  (`src/faginnhold/radvalidering.ts`). En tabell opprettet med
+  `if not exists` regnes som en som kan finnes fra før. Kan eldre rader bryte
   regelen, bruk `not valid` (regelen gjelder da nye og endrede rader) og
   valider etter en opprydding; da trengs ikke merket. Merket er forfatterens
   vurdering, ikke en godkjenning, og PR-kontrolløren etterprøver den. Kontrollen

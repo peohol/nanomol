@@ -9,8 +9,10 @@ import {
   DOGN,
   feiledeTester,
   harUstabile,
+  MAKS_TREFF_PER_SOK,
   rodeSomBleGronne,
   SAMLEJOBB,
+  sokedogn,
   TITTEL,
   ustabilMarkdown,
   ustabiloversikt,
@@ -55,6 +57,22 @@ describe('røde jobber som ble grønne', () => {
 
   it('leser utfallet fra GitHub: tidsavbrudd er rødt, avbrutt og hoppet over er ingen av delene', () => {
     expect(['success', 'failure', 'timed_out', 'cancelled', 'skipped', null].map(utfallAv)).toEqual(['gronn', 'rod', 'rod', 'annet', 'annet', 'annet'])
+  })
+})
+
+describe('søket etter kjøringene', () => {
+  it('spør om ett døgn om gangen, fra døgnet vinduet begynner i til og med i dag, også over et årsskifte', () => {
+    expect(sokedogn(new Date('2026-12-30T22:15:00Z'), new Date('2027-01-02T03:00:00Z'))).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'])
+    expect(sokedogn(new Date('2026-12-20T09:00:00Z'), new Date('2026-12-20T09:00:00Z'))).toEqual(['2026-12-20'])
+    const na = new Date('2026-12-20T09:00:00Z')
+    expect(sokedogn(new Date(na.getTime() - DOGN * 86_400_000), na)).toHaveLength(DOGN + 1)
+  })
+
+  it('skriptet stopper heller enn å skrive en ufullstendig liste når ett søk når grensen hos GitHub', () => {
+    const skript = readFileSync('scripts/ustabile-tester.ts', 'utf8')
+    expect(MAKS_TREFF_PER_SOK).toBe(1000)
+    expect(skript).toContain("'workflow_runs', MAKS_TREFF_PER_SOK)")
+    expect(skript).toMatch(/total_count >= tak\)\) throw new Error/)
   })
 })
 
@@ -119,6 +137,9 @@ describe('oversikten', () => {
   it('skriver en tabell med antall og lenker til kjøringene, og sier hva som skal gjøres', () => {
     const tekst = ustabilMarkdown(oversikt, '2026-12-20T01:30:00Z')
     expect(tekst).toContain(`de siste ${DOGN} døgnene, per 2026-12-20`)
+    // Leseren får vite hva en gammel dato betyr, og at «samme commit» i en PR ikke alltid er samme kode.
+    expect(tekst).toContain(`står her til den siste røde kjøringen er eldre enn ${DOGN} døgn`)
+    expect(tekst).toContain('sammenslåingen med `main`')
     expect(tekst).toContain(`| \`a.test.tsx > én \\| to\` | 2 | [2026-12-10](${a.lenke}), [2026-12-18](${c.lenke}) |`)
     expect(tekst.indexOf('a.test.tsx')).toBeLessThan(tekst.indexOf('b.test.ts'))
     expect(tekst).toContain(`uten at loggen navngir en test (oppsett, nettverk eller bygg): 1 ([2026-12-19](${oppsett.lenke}))`)

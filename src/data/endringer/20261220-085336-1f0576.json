@@ -1,0 +1,17 @@
+{
+  "id": "20261220-085336-1f0576",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:53:36Z",
+  "sammendrag": "Raskere og tryggere utlegging av nye versjoner",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Når en ny versjon legges ut, kontrolleres bare koden som faktisk legges ut; testene kontrolleres som før i den automatiske kontrollen av hver endring. En feil i en test kan dermed ikke lenger stoppe en utlegging.",
+    "En endring som bare gjelder dokumentasjon, gir ikke lenger en ny utlegging av appen.",
+    "Kontrollen av databaseendringer fanger flere tilfeller der en ny regel kan møte opplysninger som alt er lagret.",
+    "Flere tester som kunne bli røde på en travel testmaskin uten feil i koden, er rettet."
+  ],
+  "utenVarsel": true
+}
