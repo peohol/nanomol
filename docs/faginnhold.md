@@ -25,6 +25,7 @@ kjernen og stegene ikke henter noe fra faginnholdet selv.
 | `supabase/migrations/*_datakort_per_analytt.sql` | Datakortene én gang per kode på en side flere koder deler, og referanseområdet til hver kode (`les_referanseomrader`) |
 | `src/faginnhold/sammenslatte.ts`, `scripts/lag-sammenslaing.ts`, `supabase/migrations/*_sammenslatte_stoffsider.sql` | Den historiske datamigrasjonen for sammenslåinger som måtte flytte innhold |
 | `supabase/migrations/*_stoffidentitet.sql` | Stoffets nøkkel (`slug`) på sidene, og lesingen etter stoffet: `les_stoff`, `les_stoffer`, `les_stoffliste`, `les_stoffreferanseomrader` (bare for appen fra før, `docs/domener.md`) |
+| `supabase/migrations/*_stoffsider_i_bolker.sql` | Sidene til søket noen få om gangen, med en versjon per side: `les_stoffsideversjoner`, `les_stoffer_utvalg` |
 | `supabase/migrations/*_stoffsider_som_json_nodvendige.sql` | Samme lesing, uten å bygge JSON for andre utgaver enn dem svaret inneholder, og uten midlertidige filer (`docs/stoffsidelesing-ytelse.md`) |
 | `supabase/migrations/*_kanoniske_stoffsider.sql` | Datamigrasjonen som ga sidene «Hydroksybupropion» og «Paliperidon (hydroksyrisperidon)» stoffets navn og nøkkel, og HBUP en egen komponent for hydroksybupropion |
 | `src/faginnhold/historiskesider.ts` | Hvordan sidene var lagt opp per analyttkode før, for importene som lager historiske migrasjoner |
@@ -453,8 +454,9 @@ stoff og vises ikke.
 stoffet (ID, nøkkel og navn), siden, innholdselementene og referansene siden
 siterer — hvert objekt som en utgave med revisjonen tilstanden peker på, den
 publiserte revisjonen, øyeblikksbildet og hvem som laget det. Lesemodus leser
-det publiserte; redigeringsmodus utkastet. `les_stoffer` gir alle sidene på
-samme form, til søket, og `les_stoffliste` nøkkelen og navnet til hver side.
+det publiserte; redigeringsmodus utkastet. `les_stoffer_utvalg` gir sidene
+søket ber om, på samme form (se «Søket i hele kunnskapsbasen»), og
+`les_stoffliste` nøkkelen og navnet til hver side.
 `les_referanser` gir referansebasen. Alle kjører med rettighetene til den som
 leser, så radsikkerheten gjelder som ellers. Lesingen bygger bare utgavene
 svaret inneholder, aldri alle utgavene i tilstanden; hold det slik når den
@@ -689,7 +691,7 @@ plass i fanen, lastes siden ikke på nytt (`docs/oppdatering.md`). Markøren st�
 «Referanse» setter inn en sitering som ellers i teksten. Enter i bildeteksten
 gir et nytt avsnitt under figuren, og Backspace først i den velger figuren.
 Knappene ved figuren bytter den og fjerner den. Søket finner bildeteksten:
-`les_stoffer`, som søket i hele kunnskapsbasen leser, gir figurene uten SVG-en
+`les_stoffer_utvalg`, som søket i hele kunnskapsbasen leser, gir figurene uten SVG-en
 (`attrs.svg` er tom), så hver figur ikke går til hver bruker med søket;
 `les_stoff` gir dem som før, og bredden står i begge. Historikken og sammenligningen av utgaver viser
 figurene i et kort som et eget felt, med tittelen, størrelsen, et
@@ -789,8 +791,17 @@ analyttene det er koblet til, er bare andre veier dit (`stoffidentitet` i
 rangeres som stoffets eget navn.
 Dataene kommer fra seks kilder, hver lest i ett kall uansett antall sider
 (migrasjonene `*_sokedata.sql` og `*_laboratoriesok.sql`), utenom CYPinfo, som
-leses i kall på høyst 200 ID-er: `les_stoffer` gir alle sidene på samme form
-som `les_stoff`, med referansene én gang; `les_preparatsok` og
+leses i kall på høyst 200 ID-er, og sidene selv. Sidene leses i bolker
+(migrasjonen `*_stoffsider_i_bolker.sql`): `les_stoffsideversjoner` gir hver
+side med en versjon, uten innholdet, og `les_stoffer_utvalg` sidene med
+ID-ene den får (høyst 25; appen ber om `SIDER_PER_KALL`), på samme form som
+`les_stoff`, med referansene én gang. Versjonen av en side er et avtrykk av
+revisjonene av alt `les_stoff` gir for den — siden, innholdselementene og
+referansene de siterer — så den endres nøyaktig når svaret for siden gjør
+det, og er den samme for alle som ser det samme (`stoffsidebolker.test.ts`
+kontrollerer begge deler). Alle sidene i ett kall (`les_stoffer`) rakk ikke
+databasen å svare på (#696); funksjonen står til økter med eldre kode er
+borte, og fjernes så i en egen migrasjon. `les_preparatsok` og
 `les_interaksjonssok` gir bare preparatnavnene og interaksjonene hver side
 viser — de samme som seksjonene bygger av de fullstendige legemiddeldataene,
 som en test kontrollerer for hvert virkestoff i FEST-utdraget;
@@ -810,14 +821,31 @@ trigger når noe publisert endres (utkast teller ikke). Den er sekvensens
 `nextval` på en ny sekvens lar `last_value` stå. Den tas derfor i bruk med
 ett `nextval` i en egen migrasjon (`*_sokedata_versjon_forste_endring.sql`),
 og en ny sekvens med samme rolle må gjøre det samme. De andre følger
-synkroniseringene. Bare det som er endret, leses på nytt, og et nytt bygg av
-appen leser alt. Feiler en kilde, prøves den to ganger til; feiler den
+synkroniseringene. Bare det som er endret, leses på nytt. For sidene betyr
+det: når versjonen for sidene er en annen (også ved datoskifte), leses
+listen med sideversjonene, og bare sidene som mangler eller har fått ny
+versjon, leses. Hver side lagres for seg (`sok:side:<tilstand>:<id>`), med
+listen under `sok:sider`, så det som er lest, står også når resten feiler,
+og neste forsøk fortsetter der det forrige slapp. Mangler noen av sidene da,
+står `sider` i `mangler`, og de finnes med navnet fra stoffregisteret.
+
+Det lagrede gjelder på tvers av nye bygg av appen. Det følger i stedet
+formen på det som lagres: `LAGERFORMAT` i `globaltSok.ts` økes når et felt i
+svarene eller måten de leses på, endres, og da leses alt på nytt én gang.
+`globaltSok.test.ts` sammenligner det som faktisk lagres, med formen som er
+ført inn for tallet (`src/__tests__/data/lagerformer.ts`), så en endret form
+ikke kommer ut uten nytt tall. Kan det lagrede likevel ikke brukes
+(indekseringen feiler), leses alt fra databasen og skrives over.
+
+Feiler en kilde, prøves den to ganger til; feiler den
 fortsatt, brukes det lagrede, og ellers står kilden i `mangler`, mens de
 andre kildene er med som vanlig. Rakk databasen ikke å svare (tidsavbrudd
 eller 5xx, `Overbelastet` i `src/auth/databasefeil.ts`), prøves kilden ikke
-igjen av seg selv så lenge appen er åpen (`Sokekilder.hviler`): et nytt
-forsøk er den samme tunge spørringen én gang til. Bare «Prøv igjen» fra
-brukeren leser den på nytt.
+igjen med én gang, og heller ikke av seg selv de neste ti minuttene
+(`Sokekilder.hviler`, `HVILETID_MS`): en database som ikke rekker å svare,
+hjelpes ikke av flere spørsmål. Hviletiden er den samme som tiden mellom
+hver gang søket ellers ser etter endringer, så det lagrede ikke blir stående
+lenger enn det. «Prøv igjen» fra brukeren leser kilden med én gang.
 `sokGlobalt` gir det beste treffet per sted, og lar ord som ikke står i
 teksten, stå i navnet eller koden til siden: «sertralin metabolisme» finner
 kortet «Metabolisme» på sertralinsiden. Aliasene til kodene gis av appen fra

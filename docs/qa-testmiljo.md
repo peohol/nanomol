@@ -439,9 +439,10 @@ I produksjon:
   kjøringer mot produksjonen fra samme maskin samtidig.
 - **Én innlogging**: senere forløp får innloggingen og det appen har lagret i
   nettleseren (også fagsøket) fra den første, i stedet for å logge inn på nytt.
-- **Fagsøkets bakgrunnslesinger blokkeres** (`les_stoffer`, `les_preparatsok`,
-  `les_interaksjonssok`, `les_laboratoriesok`). Verktøyene bruker dem ikke, og `les_stoffer` er det
-  tyngste kallet appen gjør.
+- **Fagsøkets bakgrunnslesinger blokkeres** (`les_stoffsideversjoner`,
+  `les_stoffer_utvalg`, `les_stoffer`, `les_preparatsok`, `les_interaksjonssok`,
+  `les_laboratoriesok`; listen er `BLOKKERT_I_PRODUKSJON` i `trafikkvakt.ts`).
+  Verktøyene bruker dem ikke, og lesingen av sidene er det tyngste appen gjør.
 - **Overbelastning stopper kjøringen**: første svar med 5xx, et kall som venter
   over grensen, eller for mange kall. Konteksten lukkes med én gang, alle nye
   kall avbrytes, rapporten sier at kjøringen ble stoppet og hvorfor, og
@@ -482,3 +483,7 @@ belastningen, forsterket av nye forsøk; ikke en feil i lagringen. Vernet over
 fjerner alle fire forholdene fra testkjøringer. Om appen selv bør la være å
 prøve `les_stoffer` på nytt ved 5xx eller tidsavbrudd, er et eget valg, best
 tatt sammen med optimaliseringen av `stoffsider_som_json`.
+
+Det valget ble tatt i #696 (20.12.2026): appen prøver ikke en kilde igjen når
+databasen ikke rakk å svare, og leser sidene i bolker og bare dem som er
+endret (`docs/faginnhold.md`, «Søket i hele kunnskapsbasen»).

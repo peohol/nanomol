@@ -1,0 +1,18 @@
+{
+  "id": "20261220-073335-e56700",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:33:35Z",
+  "sammendrag": "Søket henter innholdet på fagsidene i små deler, og bare det som er endret",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "sok"
+  ],
+  "punkter": [
+    "Søket i innholdet på fagsidene virket ofte ikke, fordi databasen ikke rakk å svare med alle sidene på én gang. Nå hentes sidene noen få om gangen, så hvert svar er lite og kommer raskt.",
+    "Etter første gang hentes bare sidene som er endret. En ny versjon av appen henter ikke lenger alt på nytt.",
+    "Blir hentingen avbrutt, kan det søkes i det som er hentet, og resten hentes neste gang."
+  ]
+}

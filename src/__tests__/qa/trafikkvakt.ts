@@ -154,11 +154,15 @@ export function grenserFor(modus: Modus, miljo: Miljo): Grenser {
 /**
  * Lesingene appen gjør i bakgrunnen for fagsøket, og som verktøyene ikke
  * bruker. `les_stoffer` alene skrev om lag 80 MB midlertidige filer per kall i
- * databasen 6.11.2026. I produksjon blokkeres de i nettleseren, så de aldri
- * når databasen.
+ * databasen 6.11.2026; appen leser nå sidene i bolker (`les_stoffsideversjoner`
+ * og `les_stoffer_utvalg`), og `les_stoffer` står for økter som ennå har den
+ * gamle koden. I produksjon blokkeres de i nettleseren, så de aldri når
+ * databasen.
  */
 export const BLOKKERT_I_PRODUKSJON: readonly string[] = [
   'les_stoffer',
+  'les_stoffsideversjoner',
+  'les_stoffer_utvalg',
   'les_preparatsok',
   'les_interaksjonssok',
   'les_laboratoriesok',

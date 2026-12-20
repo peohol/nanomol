@@ -23,14 +23,18 @@ import { alleLabkomponenter, labsted } from '../farmakologiportalen/stoffside'
 import { FORBINDELSER } from '../kjemi/forbindelser'
 import { STOFFREGISTERDATA, STOFFREGISTER, byggStoffregister, stoffbeskrivelse, stoffslug, type Registerdata, type Stoffoppforing } from '../domain/stoffregister'
 import { GRUNNSTRUKTUR } from './hjelp/registerstruktur'
+import { LAGERFORMER } from './data/lagerformer'
 import { byggSidemodell, publiseringsplan } from '../faginnhold/stoffside'
 import {
   indekserKunnskapsbase,
   indekserStykkevis,
   lagSideleser,
   lagVersjonsleser,
+  SIDER_PER_KALL,
   lesKunnskapsbase,
   lesSokeindeks,
+  HVILETID_MS,
+  LAGERFORMAT,
   type Hvilende,
   type Kunnskapsindeks,
   type Sideleser,
@@ -40,6 +44,7 @@ import type { Mellomlager } from '../auth/mellomlager'
 import { lagFaginnholdslager } from '../faginnhold/lagring'
 import { lagRegisterlager } from '../stoffregister/api'
 import { lagFaginnholdsleser, type Faginnholdsleser, type Stoffsidedata } from '../faginnhold/lesing'
+import type { Tilstand } from '../faginnhold/modell'
 import { SITERING } from '../faginnhold/referanser'
 import {
   indekserSide,
@@ -180,6 +185,44 @@ function tellendeKlient(feiler: (funksjon: string) => boolean = () => false) {
   return { kalt, klient }
 }
 
+/** Alle stoffsidene i én tilstand, lest som søket leser dem: bolk for bolk. */
+async function lesAlleStoffsider(leser: Sideleser, tilstand: Tilstand): Promise<Stoffsidedata[]> {
+  const base = await lesKunnskapsbase({ sider: leser, ventetider: [] }, tilstand)
+  expect(base.mangler).toBeUndefined()
+  return base.sider
+}
+
+/** En sideleser over sidene `alle` gir, med revisjonen av siden som versjon. */
+function sideleserAv(alle: (tilstand: Tilstand) => Promise<Stoffsidedata[]>): Sideleser {
+  return {
+    lesVersjoner: async (tilstand) => (await alle(tilstand)).map((s) => ({ id: s.stoff!.id, versjon: String(s.infoside!.revisjon) })),
+    lesSider: async (tilstand, ider) => (await alle(tilstand)).filter((s) => ider.includes(s.stoff!.id)),
+  }
+}
+
+/**
+ * Fører feltene i `verdi` og typene de har, inn i `felt`, etter stien til
+ * dem. Lister er `[]`, og et dokument (rik tekst) er ett felt: innholdet i
+ * det er ikke en del av formen.
+ */
+function formen(verdi: unknown, sti: string, felt: Map<string, Set<string>>) {
+  const noter = (type: string) => void felt.set(sti, (felt.get(sti) ?? new Set()).add(type))
+  if (Array.isArray(verdi)) {
+    noter('liste')
+    for (const v of verdi) formen(v, `${sti}[]`, felt)
+  } else if (verdi instanceof Map) {
+    noter('Map')
+    for (const v of verdi.values()) formen(v, `${sti}{}`, felt)
+  } else if (verdi === null || typeof verdi !== 'object') {
+    noter(verdi === null ? 'null' : typeof verdi)
+  } else if ((verdi as { type?: unknown }).type === 'doc') {
+    noter('dokument')
+  } else {
+    noter('objekt')
+    for (const [nokkel, v] of Object.entries(verdi)) formen(v, `${sti}.${nokkel}`, felt)
+  }
+}
+
 /** Kildene appen leser fra, mot klienten. */
 function kilderFor(klient: SupabaseClient, ekstra: Partial<Sokekilder> = {}): Sokekilder {
   return { sider: lagSideleser(klient), legemidler: lagLegemiddelsok(klient), versjoner: lagVersjonsleser(klient), ventetider: [], ...ekstra }
@@ -187,7 +230,7 @@ function kilderFor(klient: SupabaseClient, ekstra: Partial<Sokekilder> = {}): So
 
 describe('les_stoffer', () => {
   it('gir hver stoffside på samme form som les_stoff', async () => {
-    const sider = await sideleser.lesStoffsider('publisert')
+    const sider = await lesAlleStoffsider(sideleser, 'publisert')
     expect(sider.map((s) => s.stoff?.slug)).toEqual(['amitriptylin', 'hydroksybupropion', 'kodein', 'nortriptylin'])
     for (const side of sider) {
       expect(side.stoff).toMatchObject({ id: side.infoside!.id, navn: side.infoside!.innhold.navn })
@@ -196,25 +239,25 @@ describe('les_stoffer', () => {
   })
 
   it('gir en vanlig bruker bare det publiserte, og ingenting uten innlogging', async () => {
-    expect(await sideleser.lesStoffsider('utkast')).toEqual([])
-    const utkast = await lagSideleser(kall.klientFor(admin)).lesStoffsider('utkast')
+    expect(await lesAlleStoffsider(sideleser, 'utkast')).toEqual([])
+    const utkast = await lesAlleStoffsider(lagSideleser(kall.klientFor(admin)), 'utkast')
     expect(utkast.map((s) => s.stoff?.slug)).toContain('upublisertmiddel')
     await expect(kall.rpc(null, 'les_stoffer', { sidetilstand: 'publisert' })).rejects.toThrow(/permission denied/)
   })
 })
 
 describe('lesingen av kunnskapsbasen', () => {
-  it('leser alt i fire små kall, uansett hvor mange sider det er', async () => {
+  it('leser sidene i bolker etter versjonene, og FEST i ett kall per kilde', async () => {
     const { kalt, klient } = tellendeKlient()
     const base = await lesKunnskapsbase(kilderFor(klient))
     // Sidene leses etter stoffet, aldri gjennom en analyttkode, og FEST bare med navnene søket trenger.
-    expect(kalt).toEqual(['sokedata_versjoner', 'les_stoffer', 'les_preparatsok', 'les_interaksjonssok'])
+    expect(kalt).toEqual(['sokedata_versjoner', 'les_stoffsideversjoner', 'les_stoffer_utvalg', 'les_preparatsok', 'les_interaksjonssok'])
     expect(base.sider).toHaveLength(4)
     expect(base.mangler).toBeUndefined()
   })
 
   it('finner stoffene i registeret også når databasen ikke har noen sider', async () => {
-    const tom: Sideleser = { lesStoffsider: async () => [] }
+    const tom = sideleserAv(async () => [])
     const base = await lesKunnskapsbase({ sider: tom })
     expect(base.sider).toEqual([])
     const [treff] = sokGlobalt(lagSokeindeks(indekserKunnskapsbase(base)), 'kvetiapin')
@@ -279,11 +322,9 @@ describe('lesingen av kunnskapsbasen', () => {
   })
 
   it('finner registeret når sidene ikke kan leses, og sier fra', async () => {
-    const nede: Sideleser = {
-      lesStoffsider: async () => {
-        throw new Error('Sidene svarer ikke')
-      },
-    }
+    const nede = sideleserAv(async () => {
+      throw new Error('Sidene svarer ikke')
+    })
     const indeks = await lesSokeindeks({ sider: nede, legemidler: legemiddelsok, ventetider: [] })
     expect(indeks.mangler).toEqual({ sider: 'Sidene svarer ikke' })
     expect(sokGlobalt(indeks, 'kvetiapin').map((t) => t.dokument.sted.side.stoff)).toEqual(['kvetiapin'])
@@ -305,43 +346,48 @@ describe('lesingen av kunnskapsbasen', () => {
     expect(sokGlobalt(indeks, 'sarotex')).not.toEqual([])
   })
 
-  it('prøver ikke igjen når databasen ikke rakk å svare, og lar kilden hvile til brukeren ber om et nytt forsøk', async () => {
-    // Tidsavbrudd (57014) og 5xx: et nytt forsøk er den samme tunge spørringen én gang til (#696).
-    for (const svar of [
-      { error: { code: '57014', message: 'canceling statement due to statement timeout' }, status: 500 },
-      { error: { message: 'upstream request timeout' }, status: 504 },
-    ]) {
-      const kalt: string[] = []
-      let nede = true
-      const klient = {
-        rpc: async (funksjon: string, argumenter?: Record<string, unknown>) => {
-          kalt.push(funksjon)
-          return funksjon === 'les_stoffer' && nede ? { data: null, ...svar } : brukerklient.rpc(funksjon, argumenter)
-        },
-      } as unknown as SupabaseClient
-      const hviler: Hvilende = new Map()
-      const kilder = { ...kilderFor(klient), ventetider: [0, 0], hviler }
-      const antall = () => kalt.filter((f) => f === 'les_stoffer').length
+  it.each(['les_stoffsideversjoner', 'les_stoffer_utvalg'])(
+    'prøver ikke igjen når databasen ikke rakk å svare, og lar kilden hvile (%s)',
+    async (tung) => {
+      // Tidsavbrudd (57014) og 5xx: en database som ikke rekker å svare, hjelpes ikke av flere spørsmål (#696).
+      for (const svar of [
+        { error: { code: '57014', message: 'canceling statement due to statement timeout' }, status: 500 },
+        { error: { message: 'upstream request timeout' }, status: 504 },
+      ]) {
+        const kalt: string[] = []
+        let nede = true
+        const klient = {
+          rpc: async (funksjon: string, argumenter?: Record<string, unknown>) => {
+            kalt.push(funksjon)
+            return funksjon === tung && nede ? { data: null, ...svar } : brukerklient.rpc(funksjon, argumenter)
+          },
+        } as unknown as SupabaseClient
+        const hviler: Hvilende = new Map()
+        const kilder = { ...kilderFor(klient), ventetider: [0, 0], hviler }
+        const antall = () => kalt.filter((f) => f === tung).length
 
-      const forste = await lesSokeindeks(kilder)
-      expect(antall()).toBe(1)
-      expect(forste.mangler?.sider).toContain(svar.error.message)
-      expect([...hviler.keys()]).toEqual(['sider'])
+        const start = Date.now()
+        const forste = await lesSokeindeks(kilder)
+        expect(antall()).toBe(1)
+        expect(forste.mangler?.sider).toContain(svar.error.message)
+        expect([...hviler.keys()]).toEqual(['sider'])
+        expect(hviler.get('sider')!.til).toBeGreaterThanOrEqual(start + HVILETID_MS)
 
-      // Senere lesinger i samme økt spør ikke databasen om sidene, heller ikke når den svarer igjen.
-      nede = false
-      const andre = await lesSokeindeks(kilder)
-      expect(antall()).toBe(1)
-      expect(andre.mangler).toEqual(forste.mangler)
+        // Senere lesinger spør ikke databasen om sidene mens kilden hviler, heller ikke når den svarer igjen.
+        nede = false
+        const andre = await lesSokeindeks(kilder)
+        expect(antall()).toBe(1)
+        expect(andre.mangler).toEqual(forste.mangler)
 
-      // «Prøv igjen» tømmer listen, og da leses sidene.
-      hviler.clear()
-      const tredje = await lesSokeindeks(kilder)
-      expect(antall()).toBe(2)
-      expect(tredje.mangler).toBeUndefined()
-      expect(sokGlobalt(tredje, 'doseringstekst')).toHaveLength(1)
-    }
-  })
+        // Når hviletiden er ute, leses sidene igjen. «Prøv igjen» tømmer listen og gjør det samme med én gang.
+        hviler.get('sider')!.til = Date.now()
+        const tredje = await lesSokeindeks(kilder)
+        expect(antall()).toBe(2)
+        expect(tredje.mangler).toBeUndefined()
+        expect(sokGlobalt(tredje, 'doseringstekst')).toHaveLength(1)
+      }
+    },
+  )
 
   it('prøver igjen etter en feil som ikke skyldes at databasen ikke rakk å svare', async () => {
     const kalt: string[] = []
@@ -349,38 +395,49 @@ describe('lesingen av kunnskapsbasen', () => {
       rpc: async (funksjon: string, argumenter?: Record<string, unknown>) => {
         kalt.push(funksjon)
         // Nettet falt ut: klienten gir status 0 og ingen kode.
-        if (funksjon === 'les_stoffer' && kalt.filter((f) => f === funksjon).length < 3)
+        if (funksjon === 'les_stoffer_utvalg' && kalt.filter((f) => f === funksjon).length < 3)
           return { data: null, error: { message: 'TypeError: Failed to fetch' }, status: 0 }
         return brukerklient.rpc(funksjon, argumenter)
       },
     } as unknown as SupabaseClient
     const hviler: Hvilende = new Map()
     const indeks = await lesSokeindeks({ ...kilderFor(klient), ventetider: [0, 0], hviler })
-    expect(kalt.filter((f) => f === 'les_stoffer')).toHaveLength(3)
+    expect(kalt.filter((f) => f === 'les_stoffer_utvalg')).toHaveLength(3)
     expect(indeks.mangler).toBeUndefined()
     expect(hviler.size).toBe(0)
   })
 
-  it('bruker det som er lagret, når kilden hviler', async () => {
+  it('bruker det som er lagret, mens kilden hviler, og ser etter endringer igjen når hviletiden er ute', async () => {
     const lager = minnelager()
     await lesSokeindeks(kilderFor(brukerklient, { mellomlager: lager }))
     // Versjonen er endret siden sist, og databasen rekker ikke å svare.
     const lagret = lager.innhold.get('sok:sider') as { versjon: string }
     lager.innhold.set('sok:sider', { ...lagret, versjon: 'eldre' })
-    const { kalt, klient } = tellendeKlient()
-    const overbelastet = {
-      rpc: async (funksjon: string, argumenter?: Record<string, unknown>) =>
-        funksjon === 'les_stoffer'
-          ? (kalt.push(funksjon), { data: null, error: { code: '57014', message: 'tidsavbrudd' }, status: 500 })
-          : klient.rpc(funksjon, argumenter),
+    const kalt: string[] = []
+    let nede = true
+    const klient = {
+      rpc: async (funksjon: string, argumenter?: Record<string, unknown>) => {
+        kalt.push(funksjon)
+        return funksjon === 'les_stoffsideversjoner' && nede
+          ? { data: null, error: { code: '57014', message: 'tidsavbrudd' }, status: 500 }
+          : brukerklient.rpc(funksjon, argumenter)
+      },
     } as unknown as SupabaseClient
     const hviler: Hvilende = new Map()
+    const antall = () => kalt.filter((f) => f === 'les_stoffsideversjoner').length
     for (let gang = 0; gang < 2; gang += 1) {
-      const indeks = await lesSokeindeks(kilderFor(overbelastet, { mellomlager: lager, hviler }))
+      const indeks = await lesSokeindeks(kilderFor(klient, { mellomlager: lager, hviler }))
+      // Alle sidene finnes fra før, så søket mangler ingenting.
       expect(indeks.mangler).toBeUndefined()
       expect(sokGlobalt(indeks, 'doseringstekst')).toHaveLength(1)
     }
-    expect(kalt.filter((f) => f === 'les_stoffer')).toHaveLength(1)
+    expect(antall()).toBe(1)
+    // Hvilen er tidsbegrenset: det lagrede blir ikke stående lenger enn til neste gang søket ellers ser etter endringer.
+    nede = false
+    hviler.get('sider')!.til = Date.now()
+    await lesSokeindeks(kilderFor(klient, { mellomlager: lager, hviler }))
+    expect(antall()).toBe(2)
+    expect((lager.innhold.get('sok:sider') as { versjon: string }).versjon).toBe(lagret.versjon)
   })
 
   it('gir indekser over det som er lest, før de andre kildene er der', async () => {
@@ -409,10 +466,11 @@ describe('lesingen av kunnskapsbasen', () => {
     expect((await registerlager.les('utkast')).sider.map((s) => s.slug)).toContain('upublisertmiddel')
     let slipp = () => {}
     const sene: Sideleser = {
-      lesStoffsider: async (tilstand) => {
+      lesVersjoner: async (tilstand) => {
         await new Promise<void>((ok) => (slipp = ok))
-        return sideleser.lesStoffsider(tilstand)
+        return sideleser.lesVersjoner(tilstand)
       },
+      lesSider: sideleser.lesSider,
     }
     const delvise: Kunnskapsindeks[] = []
     const ferdig = lesSokeindeks(
@@ -444,7 +502,7 @@ describe('lesingen av kunnskapsbasen', () => {
   it('gir ingen delvis indeks etter den endelige når navnene kommer etter at sidene feilet', async () => {
     let gi: (stoffer: Stoffoppforing[]) => void = () => {}
     const navn = new Promise<Stoffoppforing[]>((ok) => (gi = ok))
-    const nede: Sideleser = { lesStoffsider: async () => Promise.reject(new Error('nede')) }
+    const nede = sideleserAv(async () => Promise.reject(new Error('nede')))
     const delvise: Kunnskapsindeks[] = []
     const indeks = await lesSokeindeks({ sider: nede, stoffer: () => navn, ventetider: [] }, {}, (d) => delvise.push(d))
     expect(indeks.mangler?.sider).toBe('nede')
@@ -479,7 +537,12 @@ describe('mellomlagringen', () => {
     const lager = minnelager()
     const forste = tellendeKlient()
     const ny = await lesSokeindeks(kilderFor(forste.klient, { mellomlager: lager }))
-    expect([...lager.innhold.keys()].sort()).toEqual(['sok:interaksjoner', 'sok:preparater', 'sok:sider'])
+    // Listen over sidene under `sok:sider`, og hver side for seg.
+    const sidene = await sideleser.lesVersjoner('publisert')
+    expect([...lager.innhold.keys()].sort()).toEqual(
+      ['sok:interaksjoner', 'sok:preparater', 'sok:sider', ...sidene.map((v) => `sok:side:publisert:${v.id}`)].sort(),
+    )
+    expect(lager.innhold.get('sok:sider')).toMatchObject({ format: LAGERFORMAT, inndata: 'publisert', data: sidene })
 
     const andre = tellendeKlient()
     const delvise: Kunnskapsindeks[] = []
@@ -506,12 +569,13 @@ describe('mellomlagringen', () => {
     expect(kalt).toEqual(['sokedata_versjoner', 'les_preparatsok', 'les_interaksjonssok'])
   })
 
-  it('bruker det lagrede når en kilde ikke kan leses, og leser alt når versjonene ikke kan leses', async () => {
+  it('bruker det lagrede når en kilde ikke kan leses, og ser etter endrede sider når versjonene ikke kan leses', async () => {
     const lager = minnelager()
     const ny = await lesSokeindeks(kilderFor(tellendeKlient().klient, { mellomlager: lager }))
-    const { kalt, klient } = tellendeKlient((f) => f !== 'les_stoffer')
+    const { kalt, klient } = tellendeKlient((f) => f !== 'les_stoffsideversjoner' && f !== 'les_stoffer_utvalg')
     const indeks = await lesSokeindeks(kilderFor(klient, { mellomlager: lager }))
-    expect(kalt).toEqual(['sokedata_versjoner', 'les_stoffer', 'les_preparatsok', 'les_interaksjonssok'])
+    // Ingen side har fått ny versjon, så ingen av dem leses.
+    expect(kalt).toEqual(['sokedata_versjoner', 'les_stoffsideversjoner', 'les_preparatsok', 'les_interaksjonssok'])
     expect(indeks.mangler).toBeUndefined()
     expect(indeks.dokumenter).toEqual(ny.dokumenter)
   })
@@ -519,13 +583,158 @@ describe('mellomlagringen', () => {
   it('bruker ikke det som er lagret for andre koblinger', async () => {
     const lager = minnelager()
     await lesSokeindeks(kilderFor(tellendeKlient().klient, { mellomlager: lager }))
-    const bareAmitriptylin: Sideleser = {
-      lesStoffsider: async (t) => (await sideleser.lesStoffsider(t)).filter((s) => s.stoff?.slug !== 'kodein'),
-    }
-    const { klient } = tellendeKlient((f) => f.startsWith('les_') && f !== 'les_stoffer')
+    const bareAmitriptylin = sideleserAv(async (t) => (await lesAlleStoffsider(sideleser, t)).filter((s) => s.stoff?.slug !== 'kodein'))
+    const { klient } = tellendeKlient((f) => f.startsWith('les_'))
     const indeks = await lesSokeindeks({ ...kilderFor(klient, { mellomlager: lager }), sider: bareAmitriptylin, versjoner: null })
     // Preparatene som var lagret, gjaldt også Kodein, og brukes ikke.
     expect(indeks.mangler).toEqual({ preparater: 'les_preparatsok svarer ikke', interaksjoner: 'les_interaksjonssok svarer ikke' })
+  })
+
+  it('leser sidene i bolker, og gir det samme som alle sidene lest i ett', async () => {
+    // `les_stoffer` er den gamle lesingen av alt i ett kall; bolkene satt sammen skal gi nøyaktig det samme.
+    const { data, error } = await brukerklient.rpc('les_stoffer', { sidetilstand: 'publisert' })
+    expect(error).toBeNull()
+    const samlet = data as { sider: { stoff: { id: string }; referanser: string[] }[]; referanser: { id: string }[] }
+    const referanse = new Map(samlet.referanser.map((r) => [r.id, r]))
+    const iBolker = await lesAlleStoffsider(sideleser, 'publisert')
+    expect(iBolker).toEqual(samlet.sider.map((side) => ({ ...side, referanser: side.referanser.map((id) => referanse.get(id)) })))
+    expect(iBolker.length).toBeGreaterThan(1)
+  })
+
+  /** `antall` sider med hver sin ID og sitt navn, laget av en publisert side, og en leser over dem som kan styres. */
+  async function mangeSider(antall: number) {
+    const [mal] = await lesAlleStoffsider(sideleser, 'publisert')
+    const sider = Array.from({ length: antall }, (_, i): Stoffsidedata => {
+      const nr = String(i).padStart(2, '0')
+      const id = `00000000-0000-4000-8000-0000000000${nr}`
+      const navn = `Syntetisk${nr}`
+      return {
+        ...structuredClone(mal!),
+        stoff: { id, slug: `syntetisk${nr}`, navn },
+        infoside: { ...mal!.infoside!, id, innhold: { ...mal!.infoside!.innhold, navn } },
+      }
+    })
+    const versjon = new Map(sider.map((s) => [s.stoff!.id, 'v1']))
+    const lest: string[][] = []
+    let feilerFra = Infinity
+    const leser: Sideleser = {
+      lesVersjoner: async () => sider.map((s) => ({ id: s.stoff!.id, versjon: versjon.get(s.stoff!.id)! })),
+      lesSider: async (_tilstand, ider) => {
+        if (lest.length >= feilerFra) throw new Error('Sidene svarer ikke')
+        lest.push([...ider])
+        return sider.filter((s) => ider.includes(s.stoff!.id))
+      },
+    }
+    return {
+      sider,
+      leser,
+      lest,
+      nyVersjon: (side: Stoffsidedata) => versjon.set(side.stoff!.id, `v${Math.random()}`),
+      /** Lesingen feiler etter så mange bolker til. */
+      feilEtter: (bolker: number) => (feilerFra = lest.length + bolker),
+    }
+  }
+
+  it('leser bare sidene som har fått ny versjon, og aldri flere enn noen få om gangen', async () => {
+    const { sider, leser, lest, nyVersjon } = await mangeSider(2 * SIDER_PER_KALL + 3)
+    const lager = minnelager()
+    let globalt = 'a'
+    const kilder = (): Sokekilder => ({ sider: leser, mellomlager: lager, versjoner: async () => ({ sider: globalt }), ventetider: [] })
+    const forste = await lesSokeindeks(kilder())
+    expect(lest.map((b) => b.length)).toEqual([SIDER_PER_KALL, SIDER_PER_KALL, 3])
+    expect(lest.flat()).toEqual(sider.map((s) => s.stoff!.id))
+
+    // Ingenting er endret: ingen side leses.
+    lest.length = 0
+    await lesSokeindeks(kilder())
+    expect(lest).toEqual([])
+
+    // Én publisering: akkurat den siden leses, og resten er det lagrede.
+    nyVersjon(sider[11]!)
+    globalt = 'b'
+    const etter = await lesSokeindeks(kilder())
+    expect(lest).toEqual([[sider[11]!.stoff!.id]])
+    expect(etter.dokumenter).toEqual(forste.dokumenter)
+    expect(lager.innhold.get('sok:sider')).toMatchObject({ versjon: 'b' })
+
+    // En side som er borte, tas ut av søket og av lageret.
+    const borte = sider.pop()!
+    globalt = 'c'
+    lest.length = 0
+    const uten = await lesSokeindeks(kilder())
+    expect(lest).toEqual([])
+    expect(sokGlobalt(uten, borte.stoff!.navn)).toEqual([])
+    expect(sokGlobalt(uten, sider[0]!.stoff!.navn)).not.toEqual([])
+    expect(lager.innhold.get(`sok:side:publisert:${borte.stoff!.id}`)).toBeNull()
+  })
+
+  it('beholder det som er lest når resten feiler, og fortsetter der neste gang', async () => {
+    const { sider, leser, lest, feilEtter } = await mangeSider(2 * SIDER_PER_KALL + 3)
+    const lager = minnelager()
+    const kilder = (): Sokekilder => ({
+      sider: leser,
+      stoffer: async () => sider.map((s) => s.stoff!),
+      mellomlager: lager,
+      versjoner: async () => ({ sider: 'a' }),
+      ventetider: [],
+    })
+    feilEtter(1)
+    const delvis = await lesSokeindeks(kilder())
+    expect(delvis.mangler).toEqual({ sider: 'Sidene svarer ikke' })
+    // Innholdet på sidene som ble lest, er søkbart; de andre finnes med navnet.
+    const innhold = (indeks: Kunnskapsindeks) => new Set(sokGlobalt(indeks, 'doseringstekst').map((t) => t.dokument.sted.side.stoff))
+    expect(innhold(delvis).size).toBe(SIDER_PER_KALL)
+    expect(sokGlobalt(delvis, sider.at(-1)!.stoff!.navn).map((t) => t.dokument.sted.side.stoff)).toEqual([sider.at(-1)!.stoff!.slug])
+    // Listen gjelder ikke for versjonen før alle sidene er lest.
+    expect(lager.innhold.get('sok:sider')).toMatchObject({ versjon: null })
+
+    // Neste forsøk leser bare det som mangler.
+    feilEtter(Infinity)
+    lest.length = 0
+    const hel = await lesSokeindeks(kilder())
+    expect(lest.flat()).toEqual(sider.slice(SIDER_PER_KALL).map((s) => s.stoff!.id))
+    expect(hel.mangler).toBeUndefined()
+    expect(innhold(hel).size).toBe(sider.length)
+    expect(lager.innhold.get('sok:sider')).toMatchObject({ versjon: 'a' })
+    expect(hel.dokumenter).toEqual((await lesSokeindeks({ sider: leser, ventetider: [] })).dokumenter)
+  })
+
+  it('leser alt på nytt når det lagrede ikke lar seg bruke, og når formen er en annen', async () => {
+    const lager = minnelager()
+    const ny = await lesSokeindeks(kilderFor(brukerklient, { mellomlager: lager }))
+    const [forste] = await sideleser.lesVersjoner('publisert')
+    const nokkel = `sok:side:publisert:${forste!.id}`
+    const riktig = lager.innhold.get(nokkel) as { data: Stoffsidedata }
+
+    // En side lagret i en form indekseringen ikke kan lese.
+    lager.innhold.set(nokkel, { ...riktig, data: { ...riktig.data, elementer: 'ikke en liste' } })
+    const { kalt, klient } = tellendeKlient()
+    const indeks = await lesSokeindeks(kilderFor(klient, { mellomlager: lager }))
+    expect(kalt).toContain('les_stoffer_utvalg')
+    expect(indeks.dokumenter).toEqual(ny.dokumenter)
+    expect(lager.innhold.get(nokkel)).toEqual(riktig)
+
+    // Et annet format: ingenting av det lagrede brukes.
+    for (const [n, verdi] of lager.innhold) lager.innhold.set(n, { ...(verdi as object), format: LAGERFORMAT + 1 })
+    const annet = tellendeKlient()
+    await lesSokeindeks(kilderFor(annet.klient, { mellomlager: lager }))
+    expect(annet.kalt).toEqual(['sokedata_versjoner', 'les_stoffsideversjoner', 'les_stoffer_utvalg', 'les_preparatsok', 'les_interaksjonssok'])
+    expect(lager.innhold.get(nokkel)).toEqual(riktig)
+  })
+
+  it('lagrer i formen LAGERFORMAT står for', async () => {
+    const lager = minnelager()
+    await lesSokeindeks(kilderFor(brukerklient, { mellomlager: lager }))
+    const felt = new Map<string, Set<string>>()
+    for (const [nokkel, verdi] of lager.innhold) {
+      formen(verdi, nokkel.startsWith('sok:side:') ? 'sok:side' : nokkel, felt)
+    }
+    const form = [...felt].map(([sti, typer]) => `${sti}: ${[...typer].sort().join(' | ')}`).sort()
+    // Endres dette, er formen på det som ligger lagret i nettleserne, en annen
+    // enn koden venter: øk LAGERFORMAT i globaltSok.ts og før den nye formen
+    // inn under det nye tallet i data/lagerformer.ts.
+    expect({ [LAGERFORMAT]: form }).toEqual({ [LAGERFORMAT]: LAGERFORMER[LAGERFORMAT] })
+    expect(new Set(Object.values(LAGERFORMER).map((f) => f.join())).size).toBe(Object.keys(LAGERFORMER).length)
   })
 })
 
@@ -573,7 +782,7 @@ describe('laboratorieanalysene fra Farmakologiportalen', () => {
       ],
     }
     const indeks = await lesSokeindeks({ sider: sideleser, laboratorier: { les: async () => medCitalopram }, ventetider: [] })
-    expect((await sideleser.lesStoffsider('publisert')).some((s) => s.stoff?.slug === 'citalopram')).toBe(false)
+    expect((await lesAlleStoffsider(sideleser, 'publisert')).some((s) => s.stoff?.slug === 'citalopram')).toBe(false)
     expect(sokGlobalt(indeks, 'syntetisk elektroforese').map((t) => sti(t.dokument.sted))).toEqual([
       ['Citalopram', 'Analyse ved norske laboratorier', 'Citalopram · Syntetisk laboratorium'],
     ])
