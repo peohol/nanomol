@@ -101,6 +101,8 @@ describe('katalogvaktene', () => {
       'personal_ferieansvarlige(fagmiljo uuid)',
       'personal_feriebeskjeder(fagmiljo uuid)',
       'personal_feriegodkjenning(fagmiljo uuid, medarbeider uuid, dato date)',
+      // #1157: det som fjernes i kalenderen når et medlemskap avsluttes, for den lokale administratoren som kan avslutte det.
+      'personal_fjernes_ved_avslutning(fagmiljo uuid, bruker uuid)',
       'personal_forlop(fagmiljo uuid, fra date, til date)',
       'personal_gjenopprett(fagmiljo uuid, endringer jsonb, gjenoppretting jsonb)',
       'personal_gjenopprett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, dato date)',
@@ -132,7 +134,7 @@ describe('katalogvaktene', () => {
       'personal_sett_ferieansvarlig(fagmiljo uuid, medarbeider uuid, ansvarlig boolean)',
       'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint)',
       'personal_sett_kvalifikasjoner(fagmiljo uuid, medarbeider uuid, statuser jsonb, forventet_revisjon bigint)',
-      'personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint)',
+      'personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint, bekreftet jsonb)',
       'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)',
       'personal_slett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date)',
       'personal_slett_ferieavslag(fagmiljo uuid, vedtak uuid)',

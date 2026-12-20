@@ -2194,14 +2194,25 @@ bindende detaljspesifikasjon.
   stilling» uten, B14), vaktene de kan ta og vaktandelen i dag, med
   profilbildet ved navnet, eller forbokstavene uten bilde
   (personal-pilot.md §1.6). Nye står øverst, merket «Ny», til vaktene er valgt i perioden; «Lagre» kvitterer også uten
-  vakter. Et utkast til vakter som noen andre har endret imens, eller laget
+  vakter. Den som får medlemskapet avsluttet og opprettet igjen samme dag, har
+  mistet vaktene hen kunne ta, og står som «Ny» uten vakter til de er valgt på
+  nytt (#1157, A-REV-10). Et utkast til vakter som noen andre har endret imens, eller laget
   før en ny periode, forkastes for godt med en melding, så det aldri lagres
   over endringen, heller ikke om vaktene blir som før. «Endre» åpner medarbeideren:
   vaktene lagres med «Lagre», vaktandelen (ordinær fra en dato og
   midlertidige perioder) med hver endring, regnet med domenefunksjonene
   først, så en dag før i dag avvises før noe sendes. Tidligere, gjeldende og
   fremtidige vaktandeler vises (§6.2); bare det som ikke har begynt, kan
-  fjernes. Fanen og knappene vises bare for dem som kan endre medarbeiderne,
+  fjernes. Den første arbeidsdagen for en som er lagt inn før hen begynner
+  (#1067), lagres med «Sett». Ligger det alt noe i kalenderen fra i dag til
+  dagen før datoen, fjernes det, men ikke før det er bekreftet: skjemaet sier
+  hva som fjernes («Første arbeidsdag 11.01.2027 fjerner 1 publisert vakt og
+  3 godkjente feriedager fra kalenderen til …»), med «Bekreft og fjern» og
+  «Avbryt». Uten noe å fjerne lagres datoen med en gang, og statuser fra
+  felles aktiviteter telles ikke, for de følger aktiviteten (#1157,
+  A-REV-09). Et medlemskap avsluttes i medlemsadministrasjonen (Nanomol Dev);
+  kalenderen leverer oppslaget over det som fjernes der, så det kan vises før
+  avslutningen (A-REV-10). Fanen og knappene vises bare for dem som kan endre medarbeiderne,
   og en kollega ser ikke vaktene. Hver lagring sender
   revisjonen som ble vist; har noen andre endret medarbeideren imens,
   vises serverens melding, og grunnlaget hentes på nytt. Under tabellen

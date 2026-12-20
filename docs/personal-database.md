@@ -285,7 +285,9 @@ eller testmerkingen.
 - **Periodene** (`personal.medarbeiderperioder`) sier hvilke dager
   medarbeideren er med: fra dagen medlemskapet blir aktivt, til og med dagen
   det avsluttes. Et nytt medlemskap samme dag gjenåpner perioden; senere gir
-  det en ny. Perioder kan ikke slettes, begynne bakover i tid, endres bakover
+  det en ny. Ved gjenåpningen slutter kvalifikasjonene som avslutningen
+  stengte, dagen før, og valget av vakter nullstilles, så medarbeideren er
+  «ny» uten vakter til de er valgt på nytt (#1157). Perioder kan ikke slettes, begynne bakover i tid, endres bakover
   eller overlappe, og syntetiske medarbeidere har ingen (de bruker aktiv fra
   og til). `personal.aktiv_paa(medarbeider, dag)` er det kalenderen spør.
 - **Avsluttet medlemskap** stopper den fremtidige planleggingen fra dagen
@@ -294,6 +296,20 @@ eller testmerkingen.
   senere begynner uten, og ingen ny registrering eller ny status kan legges
   på en dag utenfor periodene, heller ikke rett i tabellen. Alt til og med
   dagen står. Tilgangen stopper samme dag (rollen krever aktivt medlemskap).
+  `public.personal_fjernes_ved_avslutning(fagmiljø, bruker)`
+  ([#1157](https://github.com/peohol/nanomol/issues/1157),
+  `*_personal_bekreftelse_ved_fjerning.sql`) er oppslaget
+  medlemsadministrasjonen viser før avslutningen: `{fjernes, kvalifikasjoner,
+  tekst}`, der `fjernes` er tallene fra `personal.planlagt` for alle dagene
+  etter i dag (publiserte vakter, publiserte oppgaver, godkjente feriedager,
+  andre registreringer og vakter i kladden; statuser fra felles aktiviteter
+  telles ikke), `kvalifikasjoner` antallet vakter medarbeideren kan ta, og
+  `tekst` setningene som kan vises (null når ingenting fjernes; `fjernes` er
+  null når brukeren ikke er en medarbeider som er med). Den krever den lokale
+  administratoren i kalenderen (`managePlanners`) og at hen kan avslutte
+  medlemskapet (`intern.krev_medlemskapsmyndighet`); uten kalenderen i
+  fagmiljøet finnes den ikke (`P0002`). Oppslaget endrer ingenting, og
+  avslutningen krever ingen bekreftelse i databasen.
 - **Tilknytningen** (`personal.tilknyttede_fagmiljoer`) føres første gang
   funksjonen tas i bruk i et fagmiljø som ikke er testmiljø, og kan ikke
   endres eller fjernes. Fra da følges medlemskapene hele tiden
@@ -338,7 +354,18 @@ lenger er med etter i dag, kan ikke endres («… er ikke lenger medarbeider.»)
   `*_personal_oppstart.sql`): `public.personal_sett_oppstart(fagmiljø,
   medarbeider, oppstart, revisjon)` krever `editPeople` (lokal administrator
   og vaktplanansvarlige) og setter, flytter eller fjerner (tom) den første
-  arbeidsdagen for en som er lagt til før hen begynner.
+  arbeidsdagen for en som er lagt til før hen begynner. Fra #1157 har den
+  også parameteren `bekreftet` (standard tom): fjerner datoen noe, avvises
+  lagringen med `PT428` til tallene over det som fjernes, sendes tilbake
+  uendret. Meldingen har oppramsingen (`personal.oppramsing`, for eksempel
+  «Første arbeidsdag 11.01.2027 fjerner 1 publisert vakt og 3 godkjente
+  feriedager fra kalenderen til …»), og detaljene tallene (`{"fjernes":
+  {vakter, oppgaver, feriedager, andre, kladdvakter}}` fra
+  `personal.planlagt`). Er kalenderen endret siden, stemmer ikke tallene, og
+  lagringen avvises på nytt med de nye. Uten noe å fjerne lagres datoen uten
+  bekreftelse; statuser fra felles aktiviteter telles ikke, for de kommer
+  tilbake når dagene blir med igjen. En forrige utgave av appen sender ingen
+  bekreftelse og får meldingen som en feil.
   Datoen står på medlemsperioden (`personal.medarbeiderperioder.oppstart`,
   for en syntetisk medarbeider `personal.medarbeidere.oppstart`), så hver
   periode har sitt eget vindu fra periodens første dag til dagen før
@@ -360,8 +387,9 @@ lenger er med etter i dag, kan ikke endres («… er ikke lenger medarbeider.»)
   vaktene er valgt i den gjeldende perioden (`personal.er_ny`). Et valg med
   `personal_sett_kvalifikasjoner` kvitterer, også uten vakter: det setter
   `personal.medarbeidere.vakter_valgt`, øker revisjonen og logges. Den som
-  kommer tilbake etter å ha sluttet, er ny igjen. Lesemodellen gir `ny`
-  sammen med kvalifikasjonene.
+  kommer tilbake etter å ha sluttet, er ny igjen, også samme dag (#1157): i
+  en åpen periode teller bare kvalifikasjonene som gjelder i dag eller
+  senere. Lesemodellen gir `ny` sammen med kvalifikasjonene.
 - Lesemodellen gir alle rollene periodene, revisjonen og vaktandelen;
   kvalifikasjonene bare planleggerne, som før.
 
@@ -2675,6 +2703,12 @@ testdatabasen:
   der funksjonen aldri har vært i bruk, andre fagmiljøer og Sandkasse;
 - «Ny»: kvittert med et valg uten vakter, revisjonen og loggen, ny igjen
   etter en ny periode, og skjult for en kollega;
+- bekreftelsen før noe fjernes (`ansettelse.bekreftelse.db.test.ts`, #1157):
+  oppramsingen i entall og flertall, en senere første arbeidsdag som stopper
+  med `PT428` uten at noe fjernes, tall som ikke lenger stemmer, lagringen
+  etter bekreftelsen (også beskjeden om godkjent ferie), statuser fra felles
+  aktiviteter som ikke telles, oppslaget før et medlemskap avsluttes og hvem
+  som får det, og «ny» uten vakter etter nytt medlemskap samme dag;
 - innstillingene: rollene, kvalifikasjonene fra i dag, formfeil, foreldet
   revisjon, synligheten, vaktandelen fra i dag og vernet av tidligere dager
   rett i tabellen, og pariteten med `validateDutySchedule` og `changesPast`;
