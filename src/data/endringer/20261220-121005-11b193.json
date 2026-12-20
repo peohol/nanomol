@@ -1,0 +1,16 @@
+{
+  "id": "20261220-121005-11b193",
+  "semver": "patch",
+  "opprettet": "2026-12-20T12:10:05Z",
+  "sammendrag": "Medarbeidere: en senere første arbeidsdag sier hva som fjernes fra kalenderen, og må bekreftes",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Setter du en første arbeidsdag som fjerner noe medarbeideren alt har i kalenderen, sier skjemaet nå hva som fjernes, for eksempel «1 publisert vakt og 3 godkjente feriedager». Datoen lagres først når du velger «Bekreft og fjern». Uten noe å fjerne lagres den med en gang, som før.",
+    "En medarbeider som får medlemskapet avsluttet og opprettet igjen samme dag, står nå som «Ny» uten vakter til vaktene er valgt på nytt. Før så det ut som om vaktene gjaldt, men de sluttet samme dag.",
+    "Kalenderen kan nå si hva som fjernes når et medlemskap avsluttes. Visningen i medlemsadministrasjonen kommer i en egen endring."
+  ]
+}

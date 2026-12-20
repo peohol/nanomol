@@ -295,6 +295,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_avklar_feriesak(fagmiljo uuid, sak uuid)': 'personal',
   'personal_ferie_arkiv(fagmiljo uuid, fra date, til date)': 'personal',
   'personal_ferie_saker(fagmiljo uuid)': 'personal',
+  // #1157: oppslaget medlemsadministrasjonen viser før et medlemskap avsluttes: lokal administrator i kalenderen, som også kan avslutte medlemskapet.
+  'personal_fjernes_ved_avslutning(fagmiljo uuid, bruker uuid)': 'personal',
   'personal_gjenopprett_feriesak(fagmiljo uuid, sak uuid, datoer date[])': 'personal',
   'personal_omgjor_ferievedtak(fagmiljo uuid, vedtak uuid, beslutning text, datoer date[])': 'personal',
   // #1047: de daterte stillingene til bemanningen.
@@ -311,7 +313,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint)': 'personal',
   // #620 (P2c): medarbeiderinnstillingene, medlemmene for utpekingen og «Vis som».
   'personal_sett_kvalifikasjoner(fagmiljo uuid, medarbeider uuid, statuser jsonb, forventet_revisjon bigint)': 'personal',
-  'personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint)': 'personal',
+  'personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint, bekreftet jsonb)': 'personal',
   'personal_lagre_vaktandel(fagmiljo uuid, medarbeider uuid, vaktandel jsonb, forventet_revisjon bigint)': 'personal',
   'personal_medlemmer(fagmiljo uuid)': 'personal',
   'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)': 'personal',

@@ -470,6 +470,47 @@ describe('Medarbeidere-fanen', () => {
     await waitFor(() => expect(within(dialog).queryByText(/^Lagt til/)).toBeNull())
   })
 
+  it('ber om bekreftelse med oppramsingen når en senere første arbeidsdag fjerner noe, og lagrer først da (#1157)', async () => {
+    const melding =
+      'Første arbeidsdag 04.01.2027 fjerner 1 publisert vakt og 3 godkjente feriedager fra kalenderen til Nora Ny. Det kan ikke angres. Bekreft for å lagre datoen.'
+    const fjernes = { vakter: 1, oppgaver: 0, feriedager: 3, andre: 0, kladdvakter: 0 }
+    const krav = { feil: { code: 'PT428', message: melding, details: JSON.stringify({ fjernes }) } }
+    db.svar.personal_sett_oppstart = krav
+    const g = grunnlag('planner')
+    Object.assign((g.svar.medarbeidere as Record<string, unknown>[])[1]!, { syntetisk: false, perioder: [{ fra: '2026-11-28', til: null }] })
+    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={g} hentPaNytt={async () => true} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Velg vakter for Nora Ny' }))
+    const dialog = screen.getByRole('dialog')
+    const skjema = within(dialog).getByRole('form', { name: 'Første arbeidsdag' })
+    await userEvent.type(within(dialog).getByLabelText('Dato'), '2027-01-04')
+    await userEvent.click(within(skjema).getByRole('button', { name: 'Sett' }))
+
+    // Databasen sier hva som fjernes. Det vises ved datoen, ikke som en feil øverst, og ingenting er lagret.
+    const varsel = await within(dialog).findByRole('alert')
+    expect(varsel.textContent).toContain(melding)
+    expect(within(dialog).getAllByRole('alert')).toHaveLength(1)
+    expect(kallTil('personal_sett_oppstart')).toEqual([{ fagmiljo: 'f1', medarbeider: 'ny', oppstart: '2027-01-04', forventet_revisjon: 3 }])
+    expect(within(dialog).queryByText(/^Lagt til/)).toBeNull()
+
+    // «Avbryt» lar alt stå, uten et nytt kall.
+    await userEvent.click(within(varsel).getByRole('button', { name: 'Avbryt' }))
+    expect(within(dialog).queryByRole('alert')).toBeNull()
+    expect(kallTil('personal_sett_oppstart')).toHaveLength(1)
+
+    // «Bekreft og fjern» sender tallene som ble vist, og datoen lagres.
+    await userEvent.click(within(skjema).getByRole('button', { name: 'Sett' }))
+    const igjen = await within(dialog).findByRole('alert')
+    db.svar.personal_sett_oppstart = {
+      data: { id: 'ny', revisjon: 4, ny: true, kvalifikasjoner: [], vaktandel: { ordinary: [], temporary: [] }, perioder: [{ fra: '2027-01-04', til: null, lagtTil: '2026-11-28' }] },
+    }
+    await userEvent.click(within(igjen).getByRole('button', { name: 'Bekreft og fjern' }))
+    await waitFor(() =>
+      expect(kallTil('personal_sett_oppstart').at(-1)).toEqual({ fagmiljo: 'f1', medarbeider: 'ny', oppstart: '2027-01-04', forventet_revisjon: 3, bekreftet: fjernes }),
+    )
+    expect(await within(dialog).findByText('Lagt til 28. nov. 2026, begynner 4. jan. 2027')).toBeTruthy()
+    expect(within(dialog).queryByRole('alert')).toBeNull()
+  })
+
   it('merker en som ikke har begynt, med datoen, i lista (#1067)', () => {
     const g = grunnlag('reader')
     Object.assign((g.svar.medarbeidere as Record<string, unknown>[])[0]!, { syntetisk: false, perioder: [{ fra: '2027-01-04', til: null, lagtTil: '2026-11-28' }] })
