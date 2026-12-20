@@ -1,0 +1,16 @@
+{
+  "id": "20261220-130629-fed06c",
+  "semver": "patch",
+  "opprettet": "2026-12-20T13:06:29Z",
+  "sammendrag": "Flere automatiske kontroller av personalkalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Personalkalenderen har fått flere automatiske kontroller som kjøres før hver endring tas i bruk. De sammenligner det appen regner ut med det databasen regner ut, og spiller gjennom lange, tilfeldige forløp av det brukerne kan gjøre. Det er ingen endring i det du ser."
+  ]
+}

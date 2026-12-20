@@ -284,12 +284,12 @@ export function kladdTilstand(op: PlannerState, kladd: Kladd | null, today: IsoD
  * serveren, som ser vaktfritakene: kladden lagt over som i `kladdTilstand`,
  * og et administrativt vaktfritak står der statusen i cellen er den samme
  * etter publiseringen, og faller bort ved et statusbytte, slik
- * `personal.skriv_kalender` gjør. Kladden selv har aldri fritak (K-TIL-7).
+ * `personal.skriv_kalender_rader` gjør. Kladden selv har aldri fritak (K-TIL-7).
  */
 export function publisertKladdTilstand(op: PlannerState, kladd: Kladd | null, today: IsoDate, gjeldende: Gjeldende = sammeSomErstattet): Kladdvisning {
   const v = kladdTilstand(op, kladd, today, gjeldende);
   if (!v.anvendt.length) return v;
-  // Fritaket følger den samme statusen blant registreringene kladdcellen erstatter, som `skriv_kalender`.
+  // Fritaket følger den samme statusen blant registreringene kladdcellen erstatter, som `skriv_kalender_rader`.
   const ny = new Map(v.anvendt.flatMap((c) => (c.ny ? [[c.ny, (v.fjernet.get(nokkel(c)) ?? []).find((x) => x.statusId === c.ny!.statusId)] as const] : [])));
   const entries = v.state.entries.map((e) => {
     if (!ny.has(e)) return e;
