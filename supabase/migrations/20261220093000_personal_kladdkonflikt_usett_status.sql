@@ -45,8 +45,8 @@ comment on column personal.kladdceller.sett is
 -- alltid. En vakt: når statusen ikke godtar den – unntatt en status fra en
 -- felles aktivitet der vaktvalget har et svar som godtar vakten: aktiviteten
 -- spør ikke medarbeideren, så den statusen er ikke et svar (§6.5). Aldri for en
--- status uten bemanningsbehov. I plpgsql, fordi de kalles per rad
--- (supabase/AGENTS.md).
+-- status uten bemanningsbehov. Hjelperne her er i plpgsql, fordi de kalles per
+-- rad fra andre funksjoner (supabase/AGENTS.md).
 create function personal.opptar(regler jsonb, ny text, status text, fra_aktivitet boolean)
 returns boolean
 language plpgsql
@@ -92,30 +92,39 @@ $$;
 -- for cellens vakt, er ikke med: blir den medarbeiderens eget svar, er svaret nytt.
 create function personal.kladdcelle_ser(c personal.kladdceller)
 returns jsonb
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select coalesce(jsonb_agg(s.status_id order by s.status_id), '[]'::jsonb)
-  from (
-    select distinct o.status_id from personal.oppforinger o
-    cross join lateral (select personal.regler_for(c.fagmiljo_id, c.dato) as regler) r
-    where o.medarbeider_id = c.medarbeider_id and o.dato = c.dato
-      and not exists (select 1 from jsonb_array_elements(personal.erstattede(c.erstatter)) x where (x ->> 'id')::uuid = o.id)
-      and (o.aktivitet_rot is null or personal.opptar(r.regler, c.status_id, o.status_id, true))
-  ) s
+declare
+  regler constant jsonb := personal.regler_for(c.fagmiljo_id, c.dato);
+begin
+  return (
+    select coalesce(jsonb_agg(s.status_id order by s.status_id), '[]'::jsonb)
+    from (
+      select distinct o.status_id from personal.oppforinger o
+      where o.medarbeider_id = c.medarbeider_id and o.dato = c.dato
+        and not exists (select 1 from jsonb_array_elements(personal.erstattede(c.erstatter)) x where (x ->> 'id')::uuid = o.id)
+        and (o.aktivitet_rot is null or personal.opptar(regler, c.status_id, o.status_id, true))
+    ) s
+  );
+end;
 $$;
 
 -- `sett` med statusene i `nye`, sortert og uten gjentakelser.
 create function personal.sett_med(sett jsonb, nye jsonb)
 returns jsonb
-language sql
+language plpgsql
 immutable
 set search_path = ''
 as $$
-  select coalesce(jsonb_agg(s.x order by s.x), '[]'::jsonb)
-  from (select distinct x from jsonb_array_elements_text(sett || nye) e (x)) s
+begin
+  return (
+    select coalesce(jsonb_agg(s.x order by s.x), '[]'::jsonb)
+    from (select distinct e.x from jsonb_array_elements_text(sett_med.sett || sett_med.nye) e (x)) s
+  );
+end;
 $$;
 
 -- En ny celle, og en celle som lagres på nytt (ny status, noe annet den
@@ -151,41 +160,52 @@ update personal.kladdceller c set sett = personal.kladdcelle_ser(c);
 -- (`kladdensFjerning`).
 create or replace function personal.i_konflikt(c personal.kladdceller)
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select exists (
-      select 1 from jsonb_array_elements(personal.erstattede(c.erstatter)) x
-      where not exists (
-        select 1 from personal.oppforinger o
-        where o.id = (x ->> 'id')::uuid and o.revisjon = (x ->> 'revisjon')::bigint
-          and o.medarbeider_id = c.medarbeider_id and o.dato = c.dato
-      )
-    )
-    or (c.status_id is not null and exists (
+declare
+  erstattet constant jsonb := personal.erstattede(c.erstatter);
+  regler jsonb;
+begin
+  if exists (
+    select 1 from jsonb_array_elements(erstattet) x
+    where not exists (
       select 1 from personal.oppforinger o
-      cross join lateral (select personal.regler_for(c.fagmiljo_id, c.dato) as regler) r
-      where o.medarbeider_id = c.medarbeider_id and o.dato = c.dato
-        and not exists (select 1 from jsonb_array_elements(personal.erstattede(c.erstatter)) x where (x ->> 'id')::uuid = o.id)
-        and (not personal.kan_kombineres(r.regler, c.status_id, o.status_id)
-          or (personal.opptar(r.regler, c.status_id, o.status_id, o.aktivitet_rot is not null)
-            and not exists (
-              select 1 from jsonb_array_elements_text(c.sett) s
-              where personal.sett_som(r.regler, c.status_id, s) = personal.sett_som(r.regler, c.status_id, o.status_id))))
-    ))
+      where o.id = (x ->> 'id')::uuid and o.revisjon = (x ->> 'revisjon')::bigint
+        and o.medarbeider_id = c.medarbeider_id and o.dato = c.dato
+    )
+  ) then
+    return true;
+  end if;
+  if c.status_id is null then
+    return false;
+  end if;
+  regler := personal.regler_for(c.fagmiljo_id, c.dato);
+  return exists (
+    select 1 from personal.oppforinger o
+    where o.medarbeider_id = c.medarbeider_id and o.dato = c.dato
+      and not exists (select 1 from jsonb_array_elements(erstattet) x where (x ->> 'id')::uuid = o.id)
+      and (not personal.kan_kombineres(regler, c.status_id, o.status_id)
+        or (personal.opptar(regler, c.status_id, o.status_id, o.aktivitet_rot is not null)
+          and not exists (
+            select 1 from jsonb_array_elements_text(c.sett) s
+            where personal.sett_som(regler, c.status_id, s) = personal.sett_som(regler, c.status_id, o.status_id))))
+  );
+end;
 $$;
 
 -- Som før, med `sett`, så appen vurderer konflikten selv når kalenderen endres.
 create or replace function personal.kladdcelle_json(c personal.kladdceller)
 returns jsonb
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select jsonb_build_object(
+begin
+  return jsonb_build_object(
     'medarbeider', c.medarbeider_id,
     'dato', c.dato,
     'revisjon', c.revisjon,
@@ -204,7 +224,8 @@ as $$
       'regelversjon', (personal.oppsett_for(c.fagmiljo_id, c.dato)).versjon
     )) end
   ) || case when jsonb_typeof(c.erstatter) = 'array'
-    then jsonb_build_object('erstatter_alle', c.erstatter) else '{}'::jsonb end
+    then jsonb_build_object('erstatter_alle', c.erstatter) else '{}'::jsonb end;
+end;
 $$;
 
 -- --- Endringer i kalenderen: planleggernes egne statuser er sett av kladden ---------------
