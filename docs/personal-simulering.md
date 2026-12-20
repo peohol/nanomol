@@ -451,7 +451,9 @@ gjennomsnitt over frøene, brudd og unødig udekket summert.
   og ett billig før. Med vekt 12 ga fasiten i §6.2 (12 og 8 tidligere gir 3
   og 7 nye) 4 og 6 på 26 av 30 prøvde datoer når den som skulle ta igjen,
   hadde de siste vaktene (databasefasiten i `fordelingsfasit.test.ts`); med
-  vekt 9 på 3 av 30, med 8 på ingen. Vekt 12 ga omtrent samme nedgang i
-  vakt neste arbeidsdag (`pilot` 1,3 %), men flere uker med to vakter
-  (15,3 %).
+  vekt 9 på 3 av 30, med 8 på ingen. Vekt 12 ga i simuleringene litt
+  færre vakter tett enn 8 (`pilot`: vakt neste arbeidsdag 1,2 mot 1,4 %,
+  dagen etter 1,1 mot 1,2 %, uker med to eller flere vakter 13,0 mot
+  13,8 %) og like god rettferdighet; gevinsten er liten, og fasiten går
+  foran.
 - Tidsbruken per forslag er uendret.
