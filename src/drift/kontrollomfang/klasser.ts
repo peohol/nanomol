@@ -7,6 +7,7 @@
  * vinner. En fil ingen regel kjenner, gir full kontroll: ved usikkerhet
  * utvides omfanget.
  */
+import { DOKUMENTASJON } from './dokumentasjon.mjs'
 
 /** Klassene i stigende risiko; indeksen er rangen. */
 export const KLASSER = ['dokumentasjon', 'design', 'funksjonell', 'felles', 'klinisk', 'sikkerhet'] as const
@@ -44,7 +45,7 @@ interface Regel {
  */
 export const REGLER: readonly Regel[] = [
   // Dokumentasjon uten driftseffekt; appen importerer ingen Markdown.
-  { monster: /\.md$|^docs\/|^\.github\/ISSUE_TEMPLATE\/|^\.claude\//, klasse: 'dokumentasjon', regel: 'dokumentasjon' },
+  { monster: DOKUMENTASJON, klasse: 'dokumentasjon', regel: 'dokumentasjon' },
   // Database, tilgang og sikkerhet, også arbeidsflytene og kontrollene selv.
   { monster: /^supabase\//, klasse: 'sikkerhet', regel: 'database, migrasjoner og edge-funksjoner' },
   { monster: /^(api\/|middleware\.ts$|vercel\.json$|src\/server\/|src\/auth\/)/, klasse: 'sikkerhet', regel: 'server, innlogging og kanten' },

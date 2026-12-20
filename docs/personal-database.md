@@ -565,8 +565,10 @@ nytt, f.eks. ved midnatt (`Kalenderdata.tsx`).
 `personal.endringer` får en rad per endring: hvem, når, før og etter. Ingen
 rad kan endres eller fjernes. `public.personal_historikk(fagmiljø, fra, til)`
 gir den til rollene som redigerer kalenderen (antakelse: kollegaer ser den
-ikke). Uten `manageExemption` er fritaket tatt ut, og en endring av bare
-fritaket er borte.
+ikke), lest gjennom den samme skjermingen som endringshistorikken
+(`personal.synlige_endringer`): uten `manageExemption` er fritaket tatt ut,
+og en endring av bare fritaket er borte; avviste ferieregistreringer ser bare
+de ferieansvarlige (#1104).
 
 ### Opphavet til en status (#955)
 
@@ -948,9 +950,31 @@ erstatter**; de andre registreringene den dagen står urørt ved siden av den.
   `erstatter`, for eldre versjoner av appen, og alle som `erstatter_alle` når
   de er flere.
 - **Konflikt** (`personal.i_konflikt`): en registrering den erstatter, finnes
-  ikke lenger med den revisjonen, eller en annen registrering den dagen kan
-  ikke kombineres med kladdens status (`personal.kan_kombineres`). Med én
-  status per dag er det det samme som før.
+  ikke lenger med den revisjonen, en annen registrering den dagen kan ikke
+  kombineres med kladdens status (`personal.kan_kombineres`), eller dagen har
+  fått en status cellen ikke har sett, som opptar medarbeideren for kladdens
+  vakt eller oppgave (neste punkt). Med én status per dag er det det samme
+  som før.
+- **Det kladdcellen har sett** (#1108, `*_personal_kladdkonflikt_usett_status.sql`):
+  `kladdceller.sett` er statusene dagens andre registreringer hadde da cellen
+  ble lagt eller sist lagret (utløseren `kladdceller_sett`,
+  `personal.kladdcelle_ser`), og dem en planlegger selv legger ved siden av
+  den siden (`personal_endre_kalender`, som da gir kladden ny revisjon så
+  andre som har den åpen, henter den). En registrering med en status utenfor
+  `sett` gir konflikt når den opptar medarbeideren slik fordelingen regner
+  det (`personal.opptar`, som `freeForNew`): for en vakt når statusen ikke
+  godtar vakten (`acceptsDuties`), for en lettere oppgave (Referent) alltid,
+  og der regnes svarene på vaktvalget som samme status (`personal.sett_som`).
+  En status fra en felles aktivitet er ikke medarbeiderens svar: har
+  vaktvalget et svar som godtar vakten, opptar den ikke og føres ikke i
+  `sett`, så medarbeiderens eget svar på det møtet etterpå er nytt. En
+  kollegas Møte med svaret «Nei» etter at vakten ble lagt i kladden for hånd,
+  gir dermed konflikt, mens en vakt planleggeren legger ved siden av et «Nei»
+  hen ser, står. `personal.kladdcelle_json` gir `sett`, så appen vurderer det
+  samme når kalenderen endres (`usettOpptatt` i `kladd.ts`); eldre versjoner
+  av appen får konflikten fra `konflikt` og fra publiseringen. Prøvene:
+  `kladdkonflikt.db.test.ts` (databasen og appen side om side) og
+  `kladd.test.ts`.
 - `personal_endre_kladd` tar i tillegg **registreringsformen**:
   `erstatter: [{oppforing, revisjon}]` (høyst 50) i stedet for
   `erstatter_revisjon`, med registreringene som går ut slik de ble vist
@@ -977,9 +1001,10 @@ erstatter**; de andre registreringene den dagen står urørt ved siden av den.
   inn igjen; fjernet publiseringen ingenting, går den ut. Den er endret siden
   når registreringen publiseringen skrev, er endret, eller noe som er lagt
   til den dagen ikke kan stå sammen med det som gjenopprettes.
-- Svaret på vaktvalget avgjør bare hva den automatiske fordelingen kan gjøre;
-  planleggerne kan sette en vakt selv ved siden av et møte som kan kombineres
-  med den, og møtet står med alt sitt innhold. Domenet (`fordelEndring`,
+- Svaret på vaktvalget avgjør hva den automatiske fordelingen kan gjøre, og
+  gir konflikt når det kommer etter en vakt i kladden og ikke godtar den
+  (over); planleggerne kan sette en vakt selv ved siden av et møte de ser,
+  og møtet står med alt sitt innhold. Domenet (`fordelEndring`,
   `kladdTilstand`, `publiseringsplan`, `trekkTilbake` i `kladd.ts`) har de
   samme reglene.
 
@@ -1520,6 +1545,30 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   nytt. Den avbryter ved avvik: en serie uten slutt som ville miste en helg,
   andre registreringer som er endret, nye registreringer på arbeidsdager,
   helger som står igjen, eller en normalisering som ikke er ferdig.
+- **Fridager uten feste** (#1109, `*_personal_perioder_helgekanter.sql`,
+  docs/personal-aktiviteter.md §14.1). `personal.fridag_uten_feste(fagmiljo,
+  medarbeider, status, bro, serier, dato)` sier om en fridag har mistet
+  arbeidsdagen den var bundet til: den nærmeste arbeidsdagen før eller etter
+  (over høyst 31 fridager, som `kjeden_bindes`) er et unntak i en av seriene
+  og har ikke statusen. Aldri for en arbeidsdag eller en dag i en uttrykkelig
+  periode, og bare med `periodsBridgeDaysOff`.
+  `personal.normaliser_perioder_kjerne` fjerner slike registreringer i
+  serieperioder rundt tidsrommet (to uker til hver side) før kjedene bygges,
+  uten unntak i serien, teller dem i svaret (`antall`, `datoer`), og fyller
+  dem ikke inn igjen så lenge arbeidsdagen mangler. Låste registreringer og
+  de fra aktiviteter står. `normaliserPerioder` i domenet gjør det samme
+  (`fjernes`), holdt lik av prøven i `perioder.db.test.ts`. Eksisterende data
+  røres ikke av migrasjonen; regelen virker ved neste endring i perioden.
+- **Den samme lagringen to ganger** (#1109,
+  `*_personal_lagring_gjentas_ikke.sql`). `personal.skriv_kalender_rader`
+  setter ikke inn en ny registrering (`oppforing: null`) av en status som kan
+  stå flere ganger samme dag, når en lik alt står (samme medarbeider, dato,
+  status, klokkeslett, merknad og lås, ikke fra en aktivitet): svaret er
+  den som står. `public.personal_lagre_statusserie` svarer med en serie som
+  alt står slik lagringen ville gitt (de samme delene, unntak bare på
+  datoene i `utelat`, og minst én registrering skrevet eller ingen å skrive
+  ennå), i stedet for å lage en serie til. Ingen nøkkel fra klienten trengs,
+  så eldre klienter, et dobbeltklikk, et nytt forsøk og to faner dekkes likt.
 - **`personal.uttrykkelige_perioder`** (#951): én rad (medarbeider, status,
   fra, til) per periode brukeren har laget dag for dag over fridager
   (`uttrykkelig` i `personal_endre_perioder`). For vakter, som aldri er
@@ -1733,7 +1782,8 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   `endret`-unntak som er flyttet inn i tidsrommet.
 - **Lesingen:** `personal_aktiviteter(fagmiljø, fra, til)` gir
   forekomstene som angår «meg» (`personal.meg`, så «Vis som» virker),
-  med stillingen vurdert per dato og bare mens personen er medarbeider.
+  med stillingen vurdert per dag og bare dagene personen er med i
+  kalenderen (`personal.aktiv_paa`, #1106).
   `serie`, `opprinnelig` og `revisjon` følger bare med når den innloggede
   kan endre (`kan_endre`). `personal_aktivitetsserier(fagmiljø, fra, til)`
   gir administrasjonen egne segmenter, eller alle for den lokale
@@ -1894,6 +1944,32 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   `personal_velg_bort_aktivitet(fagmiljø, forekomst, dato, alle, bort)` av
   den forekomsten angår (`editOwnStatus`). `oppforing_json` gir `aktivitet`
   (`<rot>:<dato>`).
+- **Overstyring, vaktvalg og bortvalg som følger aktiviteten (#1106,
+  `*_personal_aktivitetsoverstyring.sql`, docs/personal-aktiviteter.md
+  §12.3–§12.4):** når en rad fra en aktivitet endres og blir en egen, setter
+  `personal.aktivitetsstatus_for_endring` `overstyrer_rot` og
+  `overstyrer_dato` på den (forekomsten den overstyrer; bare utløseren
+  skriver dem, og en ny rad har dem aldri). `personal.aktivitetsstatuser`
+  gir ikke statusen for en forekomst en slik rad står for, så overstyringen
+  står gjennom avstemmingen også når de to statusene kunne stått sammen, og
+  faller bort når raden slettes. `oppforing_json` gir `overstyrer`
+  (`<rot>:<dato>`). En status med vaktvalg gis med svaret som godtar vaktene
+  dagen har (`personal.svar_som_godtar(regler, status, vakter)`, i paritet
+  med `answerAccepting` i appen og prøvd mot den), og en ny egen rad på en
+  dag med en status fra en aktivitet stemmer av cellen med en gang
+  (`oppforinger_aktivitetsstatus_etter_ny`). For en aktivitet som ikke
+  gjentas (`personal.er_enkeltaktivitet`: én rad uten regel), lagrer
+  `personal_velg_bort_aktivitet` alltid bortvalget for hele roten. `personal_endre_aktivitet` flytter bortvalgene av enkeltforekomster
+  like langt som serien (`personal.flytt_bortvalg`) og husker flyttingen i
+  `personal.aktivitetsbortvalgflytt` (per endring i aktivitetsloggen, uten
+  tilgang for klienter), så `personal_angre_aktivitet` flytter dem tilbake.
+  `personal_aktiviteter` regner `aktiv` og `gjelder_meg` dag for dag med
+  `personal.aktiv_paa` og stillingen den dagen, som
+  `personal.aktivitetsstatuser`, så oppstartsdatoen (#1067) følges og en
+  flerdagersaktivitet gjelder når minst én av dagene gjør det.
+  `*_personal_aktivitetsoverstyring_rydding.sql` er engangsryddingen: eldre
+  bortvalg for enkeltaktiviteter blir «alle», og entydige dubletter (en egen
+  rad og aktivitetens rad med samme status, tid og merknad) får merket.
 
 ### Klienten (#701, B2–B4)
 
@@ -2027,7 +2103,14 @@ og `public.mine_personalfagmiljoer` bruker den. Utpekingen
 (`public.personal_sett_ferieansvarlig`, lest med
 `public.personal_ferieansvarlige`) krever funksjonen og `managePlanners`, tar
 den felles tilgangslåsen og føres i `tilgangslogg`; radene avsluttes, slettes
-ikke.
+ikke. Utpekingen opphører når medarbeideren slutter: utløseren
+`medarbeidere_ferieansvar` (`personal.avslutt_ferieansvar`) avslutter raden
+når `aktiv_til` settes, med en føring i tilgangsloggen, så den som blir
+medlem igjen, er uten ferieansvar til hen utpekes på nytt (som de
+vaktplanansvarlige, K-TIL-5; #1105). Ett tilfelle er strengere enn for de
+vaktplanansvarlige: avsluttes medlemskapet og gis tilbake samme dag,
+gjenbrukes medlemsperioden, så vaktplanansvaret står, mens ferieansvaret er
+avsluttet og må gis på nytt.
 
 **Tabellene** (alle med radsikkerhet og uten rettigheter for API-rollene):
 
@@ -2074,14 +2157,56 @@ lager saker for fanens egne endringer.
 `personal.ferie_etter_dagendring` for hver dag som får, mister eller endrer en
 registrering: en godkjent dato uten feriestatusen mister godkjenningen (med
 en sak, etter reglene i §6.6), og vurderingene av ønsker som ikke lenger
-finnes med de samme datoene, fjernes.
+finnes med de samme datoene, fjernes. Feriestatusen er den fra den siste
+versjonen av oppsettet som hadde ferieplanleggingen, så godkjenningen følger
+datoen også mens planleggingen er slått av (#1105).
+
+**Vurderingene nullstilles ett sted** (#1105):
+`personal.rydd_ferievurderinger(fagmiljø, medarbeider, dato)` fjerner
+vurderingene nær datoen som ikke lenger har et ønske med de samme datoene.
+Den kalles av utløseren over og av `feriegodkjenninger_vurderinger` når en
+godkjenning kommer til eller går bort, for det endrer hvilke datoer som er
+«Ferie uten ledergodkjenning» uten at noen registrering endres (omgjøringen
+i Arkiv). Også den utløseren er utsatt til transaksjonen er ferdig
+(`deferrable initially deferred`, `security definer`): omgjøringen sletter
+godkjenningene før den endrer registreringene, og bekreftelsen skriver
+kalenderen før godkjenningene, så en utløser som gikk med en gang, ville
+målt vurderingene mot ønsker som bare finnes underveis. Uten
+ferieplanlegging i oppsettet røres ingenting. Utløseren
+`oppsett_onskestatus` fjerner vurderingene av arten `onske` når en ny
+versjon av oppsettet har en annen ønskestatus enn den siste med
+ferieplanlegging.
 
 **Avslagene i historikken.** `personal.synlige_endringer` (historikken,
-oversikten og gjenopprettingen) utelater for alle andre enn de
-ferieansvarlige hver registrering som er fjernet med opphavet `ferieavslag`,
-fra den ble lagt inn til den ble fjernet (eldre loggrader uten
-registreringens ID etter medarbeider, dato og status). For dem har den aldri
-stått der, så avslaget ses ikke og kan ikke gjenopprettes.
+oversikten, gjenopprettingen og den eldre `personal_historikk`) utelater for
+alle andre enn de ferieansvarlige hver registrering som er fjernet med
+opphavet `ferieavslag`, fra den ble lagt inn til den ble fjernet (eldre
+loggrader uten registreringens ID etter medarbeider, dato og status). For dem
+har den aldri stått der, så avslaget ses ikke og kan ikke gjenopprettes.
+Avslagene som er skjult for den innloggede, gis ett sted
+(`personal.skjulte_ferieavslag`), og tre ting følger av dem (#1104):
+
+- **Kjeden bak avslaget.** En godkjenning (Ønske om fri → Ferie) og en
+  tilbakestilling til «Ikke vurdert» (Ferie → Ønske om fri) er statusbytter
+  som gir registreringen en ny ID. Omgjøres en godkjent ferie til avvist, er
+  derfor også ønsket den kom fra, avvist: avslaget følges bakover gjennom
+  overgangene så lenge statusen før er en ønske- eller feriestatus, og hele
+  kjeden skjules.
+- **Statusen ønsket erstattet.** Et statusbytte gir registreringen en ny ID,
+  så overgangen (Hjemmekontor → Ønske om fri) har den avviste registreringens
+  ID. Den skjules ikke, men vises som at den gamle statusen ble fjernet
+  (`etter` er tom, uten opphav, med ID-en til registreringen som sto der), så
+  historikken slutter slik kalenderen står, og den gamle statusen kan
+  gjenopprettes.
+- **Seriebildene.** `personal.seriebilder` utelater hele serien som før
+  avslaget hadde en del med den avviste statusen over den avviste datoen
+  (et ønske over flere dager lagres som en serie): verken ønskets
+  utstrekning, merknaden, unntakene eller tidspunktet for avslaget følger
+  med. Radene for dagene som ikke ble avvist (en delvis godkjenning), står i
+  loggen som før, og perioden med den godkjente ferien er en egen serie.
+
+Prøvd i `ferieavslag.historikk.db.test.ts` for lokal administrator og
+vaktplanansvarlig uten ferieansvar, og for de ferieansvarlige, som ser alt.
 
 **Oppsettet.** Kontrollene fra #1028 heter nå `personal.oppsettformfeil_1028`
 og `personal.oppsettfeil_1028` og får reglene uten `vacation` og
@@ -2121,7 +2246,9 @@ endret (godkjent egenregistrert ferie, et slettet avslag).
 **Beskjedene** (#1045, `*_personal_ferie_beskjeder.sql`). Bekreftelsen
 lager én rad i `feriebeskjeder` per vedtak. `personal.feriebeskjed_gjelder`
 sier om en beskjed fortsatt gjelder: vedtaket er ikke omgjort
-(`opphevet_kl`), og et avslag har fortsatt markeringen sin.
+(`opphevet_kl`), et avslag har fortsatt markeringen sin, og en godkjenning
+gjelder fortsatt minst én dato (en rad i `feriegodkjenninger` fra vedtaket;
+#1105).
 `public.personal_feriebeskjeder(fagmiljø)` gir bannerne på forsiden
 (`{i_dag, beskjeder: [{id, beslutning, fra, til, kl}]}`), bare den
 innloggedes egne (`personal.meg`), ukvitterte og gjeldende;
@@ -2172,11 +2299,17 @@ er ledige og ikke gjenopprettet. Inngangene, alle bak
   opphavet `ferieavslag`; avvist til godkjent legger feriestatusen inn på de
   ledige dagene og markerer avslaget som slettet; tilbake til «Ikke
   vurdert» gjør et godkjent ønske til ønskestatusen igjen (egenregistrert
-  ferie står, uten godkjenning). Et nytt vedtak får `erstatter`. Åpne saker
+  ferie står, uten godkjenning). Et avslag som omgjøres, gir hver
+  registrering tilbake med klokkeslettet, merknaden og låsen den hadde:
+  loggraden med opphavet `ferieavslag` fra vedtakets transaksjon (uten
+  loggrad bare statusen; #1105). Et nytt vedtak får `erstatter`. Åpne saker
   om et godkjent vedtak som omgjøres, avklares.
 
 Alle låser i samme rekkefølge som bekreftelsen og setter
 `personal.ferievedtak`, så de lager ingen nye saker.
+
+At godkjenningene, ferieansvaret, vurderingene og beskjedene følger det de
+gjelder (#1105), er prøvd i `ferie.overlever.db.test.ts`.
 
 **Bemanningen** (#1047, `*_personal_ferie_bemanning.sql`) regnes i
 nettleseren av domenet (`ferie.ts`: `bemanningsdager`, `simulerFerie`,

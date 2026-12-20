@@ -43,7 +43,7 @@ import { Ideside } from '../ideer/Ideside'
 import { useForlatvakt, useMeldVakt, type Forlat, type Skjemastatus } from '../ideer/useForlatvakt'
 import { Forlatvarsel } from '../stoffside/Skjemaer'
 import { Riktekst } from '../stoffside/Riktekst'
-import { Rikteksteditor } from '../stoffside/Rikteksteditor'
+import { Rikteksteditorlast } from '../stoffside/Rikteksteditorlast'
 import { Forfatterbilde, Forfatterkilde, useForfatternavn } from '../traad/Forfatterkontekst'
 import { Tidspunkt, Valgrad } from '../traad/Smadeler'
 import '../../styles/ideer.css'
@@ -611,7 +611,7 @@ function Oppgaveskjema({
       <Felt merkelapp="Overskrift" value={tittel} maxLength={GRUPPEOPPGAVETITTEL_MEST} autoFocus onChange={(e) => setTittel(e.target.value)} />
       <div className="felt">
         <span className="felt__merkelapp">Beskrivelse</span>
-        <Rikteksteditor dokument={tekst} onEndre={setTekst} etikett="Beskrivelse" referanser={false} direktelenker />
+        <Rikteksteditorlast dokument={tekst} onEndre={setTekst} etikett="Beskrivelse" referanser={false} direktelenker />
       </div>
       <Valgrad navn="Prioritet" valg={PRIORITETER} valgt={prioritet} etiketter={PRIORITETSNAVN} onVelg={setPrioritet} />
       {!oppgave && (

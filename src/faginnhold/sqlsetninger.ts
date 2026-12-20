@@ -7,6 +7,8 @@
  *   kontrollen kan sammenligne teksten eksakt.
  * - `ikkeAtomiske` finner det som gjør at CLI-en ikke kjører migrasjonen i én
  *   transaksjon, så en feil underveis kan etterlate den halvveis utført.
+ * - `utenTransaksjonsblokk` finner setningene PostgreSQL bare tar imot i en
+ *   åpnet transaksjonsblokk, som utrullingen aldri åpner.
  * - `utenKommentarer` tar bort kommentarene, så en destruktiv setning ikke
  *   gjemmes av en kommentar mellom ordene (`drop /* … *\/ table`).
  *
@@ -233,6 +235,32 @@ export function ikkeAtomiske(sql: string): string[] {
     const start = starten(setning)
     for (const [monster, navn] of UTENFOR_TRANSAKSJONEN) if (monster.test(start)) funnet.add(navn)
     if (styrerTransaksjonen(start)) funnet.add('begin/commit')
+  }
+  return [...funnet]
+}
+
+/**
+ * Setningene PostgreSQL bare tar imot i en transaksjonsblokk som er åpnet med
+ * `begin`. CLI-en sender migrasjonen som én transaksjon uten `begin`, så en slik
+ * setning på toppnivå gir «… can only be used in transaction blocks» og stopper
+ * utrullingen, mens testdatabasen (som pakker fila i `begin`/`commit`) tar den.
+ * Inne i en `do`-blokk eller funksjon går de fint. `declare … with hold` er
+ * unntaket PostgreSQL selv gjør.
+ */
+const KREVER_TRANSAKSJONSBLOKK: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^LOCK(?:\s|$)/u, 'lock table'],
+  [/^SAVEPOINT(?:\s|$)/u, 'savepoint'],
+  [/^RELEASE(?:\s|$)/u, 'release savepoint'],
+  [/^ROLLBACK\s+(?:(?:WORK|TRANSACTION)\s+)?TO(?:\s|$)/u, 'rollback to savepoint'],
+  [/^DECLARE\s(?![^;]*\sWITH\s+HOLD(?:\s|$))[^;]*\sCURSOR(?:\s|$)/u, 'declare cursor'],
+]
+
+/** Setningene på toppnivå som PostgreSQL avviser når ingen transaksjonsblokk er åpnet. Tom når fila kan rulles ut. */
+export function utenTransaksjonsblokk(sql: string): string[] {
+  const funnet = new Set<string>()
+  for (const setning of cliSetninger(sql)) {
+    const start = starten(setning)
+    for (const [monster, navn] of KREVER_TRANSAKSJONSBLOKK) if (monster.test(start)) funnet.add(navn)
   }
   return [...funnet]
 }

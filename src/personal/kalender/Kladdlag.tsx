@@ -78,7 +78,7 @@ import {
   type Varsel,
 } from './Kalenderdata'
 import { avbrytKladd, endreKladd, hentKladd, lagForslag as lagForslagKall, publiserKladd, trekkTilbake as trekkTilbakeKall } from './kladd'
-import { endredeCeller, erstatning, kladdceller, kladdendringer, type Erstattet, type Kladdsvar, type SistePublisering, type UttrykkeligFor } from './kladdmodell'
+import { endredeCeller, erstatning, kladdceller, kladdendringer, medSettFra, type Erstattet, type Kladdsvar, type SistePublisering, type UttrykkeligFor } from './kladdmodell'
 import { dato, flertall } from './visning'
 import type { Forslagsvisning } from '../fordeling/forslag'
 
@@ -501,6 +501,13 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
         const ut = [...kladdceller(u.kladd)].flatMap(([n, c]) => (!etter.has(n) && c.date >= e.today ? [c] : []))
         // `valg` følger med: «Fjern unntak» knytter cellen til fraværsperioden igjen (#843).
         const p = e.commit(label, f.op, u.operativ, varsel, ut, valg)
+        // Kladdcellene som står, har sett det endringen la ved siden av dem (#1108).
+        const s = svarRef.current
+        const sett = s.kladd && medSettFra(s.kladd, f.kladd)
+        if (sett && sett !== s.kladd) {
+          svarRef.current = { ...s, kladd: sett }
+          settSvarState(svarRef.current)
+        }
         settHistorie((h) => (h.future.length ? { ...h, future: [] } : h))
         return p
       }

@@ -14,7 +14,7 @@
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, eachDay } from '@delt/personal/dates'
-import { arbeidsdagFra, ukefordeler } from './arbeidsdager'
+import { arbeidsdager, arbeidsdagFra, ukefordeler } from './arbeidsdager'
 import { brodager } from '@delt/personal/forlop'
 import { aktuelleOmfang, gjenoppretting, gjenopprettingsomfang, hendelser, lesHistorikk, oversikt, type Gjenopprettingsforslag, type Gjenopprettingsomfang, type Versjon } from '@delt/personal/historikk'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
@@ -100,6 +100,9 @@ const dager = async (medarbeider: string, fra: string, til: string) =>
     .sort((a, b) => a.dato.localeCompare(b.dato))
     .map((o) => `${o.dato} ${o.status}${o.merknad ? ` [${o.merknad}]` : ''}`)
 
+/** Tidsrommet prøvene henter kalenderen for: året fra i dag, eller ukene rundt en dato lenger frem (kalenderen leser høyst 400 dager). */
+const vindu = (dato: string): [string, string] => (dato > addDays(iDag, 365) ? [addDays(dato, -30), addDays(dato, 30)] : [addDays(iDag, -25), addDays(iDag, 370)])
+
 /** Kalenderen slik personen ser den rundt datoen (kladden lagt over for vaktplanansvarlige), med revisjonene og seriene. */
 async function se(person: Person, fra: string, til: string) {
   const g = await grunnlag(p, person)
@@ -146,7 +149,7 @@ async function endre(op: Periodeoperasjon, valg: Periodevalg = {}, person: Perso
 async function historikk(medarbeider: string, dato: string, person: Person = 'adminB') {
   t.bruker = person
   const data = await hentRegistreringshistorikk(p.S, medarbeider, dato, dato)
-  const s = await se(person, addDays(iDag, -25), addDays(iDag, 370))
+  const s = await se(person, ...vindu(dato))
   const fridag = brodager(s.state.rules, (d) => rulesForDate(s.state, d, iDag))
   const h = lesHistorikk(data, { fridag })
   return { data, h, versjoner: h.versjoner(dato) }
@@ -160,7 +163,7 @@ const kort = (versjoner: readonly Versjon[]) =>
 async function forslag(medarbeider: string, dato: string, k: number, omfang: Gjenopprettingsomfang, valg: Periodevalg = {}, person: Person = 'adminB') {
   const { h, versjoner } = await historikk(medarbeider, dato, person)
   const f = gjenoppretting(h, versjoner, k, omfang, dato, iDag)
-  const s = await se(person, addDays(iDag, -25), addDays(iDag, 370))
+  const s = await se(person, ...vindu(dato))
   const plan = f.operasjon ? s.plan(f.operasjon, { ...f.valg, ...valg }) : null
   return { f, plan, kall: plan ? s.kall(plan) : [] }
 }
@@ -235,6 +238,17 @@ describe('enkeltdager (#957 §3 og §5)', () => {
     expect(kort(versjoner)).toEqual(['ingen', `hjemmekontor ${ons}–${ons}`, 'ingen'])
     await gjenopprett(B(), ons, 1, 'dag')
     expect(await dager(B(), ons, ons)).toEqual([`${ons} hjemmekontor [Hjemme]`])
+  })
+
+  it('gjenoppretter en dag lenger frem enn ett år, der perioden den hørte til, ikke har dager å skrive ennå (#1109)', async () => {
+    // Tre dager på rad står som én periode. Forbi året seriene skrives for, kan ikke perioden skrives om: dagen
+    // gjenopprettes for seg, så gjenopprettingen alltid gjør det forhåndsvisningen viser.
+    const [for1, dag, etter1] = arbeidsdager(iDag, 420, 3) as [string, string, string]
+    for (const d of [for1, dag, etter1]) await sett(G(), d, S_ID.timeOff)
+    await sett(G(), dag, S_ID.homeOffice)
+    const { plan } = await gjenopprett(G(), dag, 1, 'dag')
+    expect(plan.resultat.datoer).toEqual([dag])
+    expect(await dager(G(), for1, etter1)).toEqual([for1, dag, etter1].map((d) => `${d} avspasering`))
   })
 
   it('gjenoppretter en dag før i dag for den som kan endre bakover', async () => {

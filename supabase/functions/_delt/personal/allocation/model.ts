@@ -131,7 +131,8 @@ export interface Problem {
   /**
    * Målet for historisk utjevning per vakttype og person: forventet antall
    * over tidshorisonten, men slik at målet i én plan er høyst `catchUpLimit` %
-   * flere vakter enn forventet i perioden, og de andre gir fra seg
+   * flere vakter enn forventet i perioden (aldri lavere enn `MIN_CATCH_UP`
+   * når grensen er over 0), og de andre gir fra seg
    * tilsvarende. En større skjevhet jevnes ut over flere planer, så
    * utjevningen ikke gir en urimelig tett vaktplan. Det er et mål i
    * kostnadsfunksjonen, ikke en grense for faktisk antall: dekning, låste og
@@ -523,6 +524,12 @@ function compensation(
 }
 
 /**
+ * Minste tak for utjevningen i én plan, i vakter (§6.1, #1087). Et etterslep
+ * under en halv vakt er avrunding, ikke en skjevhet taket skal bremse.
+ */
+export const MIN_CATCH_UP = 0.5;
+
+/**
  * Målet for historisk utjevning (se `Problem.historyGoals`). Full utjevning
  * gir personen P + A vakter i perioden, der P er forventet antall i perioden
  * og A avviket: forventet antall over tidshorisonten minus vaktene der
@@ -536,6 +543,12 @@ function compensation(
  * plassene: begge sider skaleres ned til den minste av dem, så summen av
  * justeringene er null. Resten av skjevheten står igjen og jevnes ut i senere
  * planer.
+ *
+ * Taket er aldri lavere enn `MIN_CATCH_UP` (en halv vakt) for den som har
+ * en andel av perioden. Vakter er hele: med en andel under én vakt (korte
+ * planer, lav vaktandel) ville et tak i prosent ellers holdt målet under
+ * målet til dem med større andel, uansett hvor stort etterslepet er, og
+ * fordelingen ville varig forskyves bort fra rollevektene (§6.1, #1087).
  *
  * Den som ikke har noen andel av perioden (P = 0: sluttet, uten
  * kvalifikasjonen, eller med vaktfritak eller vaktandel 0 % alle dagene), kan
@@ -572,8 +585,9 @@ function catchUpGoals(
       const keySum = sum(key);
       if (keySum > 0) key.forEach((x, i) => (full[i]! += (a * x) / keySum));
     });
-    // Hver side for seg, begrenset per person: taket opp, hele periodeandelen ned.
-    const up = full.map((a, i) => Math.min(Math.max(a, 0), period[i]! * limit));
+    // Hver side for seg, begrenset per person: taket opp (aldri lavere enn `MIN_CATCH_UP`), hele periodeandelen ned.
+    const cap = (p: number) => (p > 0 && limit > 0 ? Math.max(p * limit, MIN_CATCH_UP) : 0);
+    const up = full.map((a, i) => Math.min(Math.max(a, 0), cap(period[i]!)));
     const down = full.map((a, i) => Math.min(Math.max(-a, 0), period[i]!));
     const transfer = Math.min(sum(up), sum(down));
     const scale = (xs: number[]) => (sum(xs) > 0 ? transfer / sum(xs) : 0);

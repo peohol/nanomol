@@ -52,6 +52,10 @@ mandat (§7.1, punkt 2).
    avhengigheter, og lag ingen ny kodegjennomgang. Er PR-en overført fra den
    andre systemarkitekten eller har byttet etikett, kontrolleres den i sin
    helhet på gjeldende HEAD.
+   Er en påkrevd kontroll rød for gjeldende HEAD, begynner ikke
+   kodegjennomgangen: si fra til arbeidstråden med lenke til den røde jobben,
+   og kontroller når en versjon er grønn eller kontrollene kjører. Mens de
+   kjører, kan gjennomgangen begynne.
 2. Les hele diffen, alle endrede filer og relevante tilgrensende kodebaner,
    kliniske regler, tester, kilder og faktisk brukerflyt. PR-beskrivelsen er en
    påstand som skal kontrolleres, ikke et bevis. Del opp store kontroller etter
@@ -61,8 +65,12 @@ mandat (§7.1, punkt 2).
    risikoene. Grønne tester er nødvendige, ikke tilstrekkelige. Vurder om
    risikoklassen og testvalget i CI-sammendraget («Kontrollomfang») passer med
    endringen; er de for smale, krev bredere kontroll ([testing.md](testing.md)).
-   Gjenta ikke CI; kjør egne målrettede tester når det gir uavhengig
-   trygghet. Nettleserkontroller kjøres bare i det lokale testmiljøet
+   Gjenta ikke CI: kjør ikke repoets eller PR-ens tester om igjen når CI er
+   grønn eller kjører for samme HEAD, bare når noe annet enn det CI prøvde,
+   skal vises (for eksempel sammenslått med et `main` som har flyttet seg).
+   Kjør egne nye prøver når det gir uavhengig trygghet, og skill i
+   vurderingen mellom det CI viste og det du selv har prøvd.
+   Nettleserkontroller kjøres bare i det lokale testmiljøet
    ([qa-testmiljo.md](qa-testmiljo.md)). Påstå aldri at noe er sett eller
    testet når det ikke er det.
 5. Gjør en selvstendig andre gjennomgang av de viktigste kjørebanene og

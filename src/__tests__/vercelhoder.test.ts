@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { FASTE_HODER } from '../drift/sikkerhetshoder'
-import { hoderFor, kildemonster, type Hoderegel } from '../drift/vercelhoder'
+import { beholdes, hoderFor, INNGANG, kildemonster, kontrollerMellomlagring, type Hoderegel } from '../drift/vercelhoder'
 
 /** Hodene `vercel.json` gir en sti (`src/drift/vercelhoder.ts`), som det lokale produksjonsbygget svarer med. */
 describe('hodene fra vercel.json', () => {
@@ -40,5 +40,69 @@ describe('hodene fra vercel.json', () => {
     for (const sti of ['/', '/index.html', '/versjon.json', '/chatvarsler.js', '/assets/klinisk-abc.js', '/assets/index-abc.js']) {
       expect(hoderFor(regler, sti)).toMatchObject(FASTE_HODER)
     }
+  })
+})
+
+/**
+ * Hva nettleseren får beholde uten å spørre igjen: bare inngangen og
+ * skriftene (`kontrollerMellomlagring`). Byggingen kontrollerer de virkelige
+ * filene; her er det reglene i `vercel.json` og kontrollen selv som prøves.
+ */
+describe('det nettleseren får beholde', () => {
+  const regler = (JSON.parse(readFileSync(resolve(__dirname, '../../vercel.json'), 'utf8')) as { headers: Hoderegel[] }).headers
+  const varig = (sti: string) => beholdes(hoderFor(regler, sti))
+
+  it('er inngangen og skriftene', () => {
+    for (const sti of [`/assets/${INNGANG}-Cc9OcDey.js`, `/assets/${INNGANG}-8UWEXXHP.css`, '/assets/public-sans-latin-wght-normal-DdeTHZLK.woff2']) {
+      expect(varig(sti), sti).toBe(true)
+    }
+  })
+
+  it('er aldri siden selv, versjonsfila, varslene, det kliniske innholdet eller det som hentes senere', () => {
+    for (const sti of [
+      '/',
+      '/index.html',
+      '/versjon.json',
+      '/chatvarsler.js',
+      '/manifest.webmanifest',
+      '/assets/klinisk-BzoajmWh.js',
+      `/assets/klinisk-${INNGANG}-BzoajmWh.js`,
+      '/assets/klinisk-Stoffside-CobqM7uY.js',
+      '/assets/riktekstbibliotek-C2Ay0lyW.js',
+      '/assets/index-vasGbQRW.js',
+      '/assets/Stoffside-hwa3h3hX.css',
+      `/assets/${INNGANG}-Cc9OcDey.js.map`,
+      `/api/assets/${INNGANG}-Cc9OcDey.js`,
+    ]) {
+      expect(varig(sti), sti).toBe(false)
+    }
+  })
+
+  const side = `<script type="module" src="./assets/${INNGANG}-a.js"></script><link rel="stylesheet" href="./assets/${INNGANG}-b.css">`
+  const filer = [`assets/${INNGANG}-a.js`, `assets/${INNGANG}-b.css`, 'assets/klinisk-c.js', 'assets/skrift-d.woff2', 'assets/Stoffside-e.css', 'index.html', 'versjon.json']
+  const kjor = (endring: Partial<Parameters<typeof kontrollerMellomlagring>[0]> = {}) =>
+    kontrollerMellomlagring({ regler, filer, inngangsside: side, ...endring })
+
+  it('godtar bygget slik det er', () => {
+    expect(kjor()).toEqual([])
+  })
+
+  it('stanser en regel som lar nettleseren beholde noe index.html ikke laster', () => {
+    const alt: Hoderegel[] = [...regler, { source: '/assets/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }]
+    const feil = kjor({ regler: alt })
+    expect(feil).toHaveLength(2)
+    expect(feil.join(' ')).toContain('assets/klinisk-c.js')
+    expect(feil.join(' ')).toContain('assets/Stoffside-e.css')
+  })
+
+  it('stanser en senere pakke som har fått inngangens navn', () => {
+    const feil = kjor({ filer: [...filer, `assets/${INNGANG}-f.css`] })
+    expect(feil).toEqual([expect.stringContaining(`assets/${INNGANG}-f.css får beholdes`)])
+  })
+
+  it('stanser et bygg der regelen ikke lenger treffer inngangen', () => {
+    const feil = kjor({ inngangsside: side.replaceAll(`${INNGANG}-`, 'index-'), filer: filer.map((f) => f.replace(`${INNGANG}-`, 'index-')) })
+    expect(feil).toHaveLength(2)
+    expect(feil[0]).toContain('treffer den ikke')
   })
 })

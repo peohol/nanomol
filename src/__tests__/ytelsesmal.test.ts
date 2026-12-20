@@ -53,6 +53,14 @@ describe('hentetInnen', () => {
     const medSokedata = [...ressurser, r('/rest/v1/rpc/les_stoffer', 300, 2300, false, 0, 0), r('/rest/v1/rpc/les_stoffer', 310, 900, false, 0, 0)]
     expect(bakgrunn(medSokedata, 100)).toEqual({ apiKall: 4, apiFerdig: 2200, sokedataKall: 2, sokedataFerdig: 2200 })
     expect(bakgrunn([], 0)).toEqual({ apiKall: 0, apiFerdig: 0, sokedataKall: 0 })
+    // Etter #1099: listen over sidene og sidene i bolker teller som det ene kallet før.
+    const iBolker = [
+      ...ressurser,
+      r('/rest/v1/rpc/les_stoffsideversjoner', 300, 500, false, 0, 0),
+      r('/rest/v1/rpc/les_stoffer_utvalg', 500, 1400, false, 0, 0),
+      r('/rest/v1/rpc/les_stoffer_utvalg', 520, 1900, false, 0, 0),
+    ]
+    expect(bakgrunn(iBolker, 100)).toEqual({ apiKall: 5, apiFerdig: 1800, sokedataKall: 3, sokedataFerdig: 1800 })
   })
 })
 

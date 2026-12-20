@@ -100,7 +100,9 @@ export function useMeldingslogg(valg: Meldingsloggvalg): Meldingslogg {
   na.current = valg
   const [egetMinne] = useState(() => new Map<string, Rulleplass>())
 
-  const [nederst, setNederst] = useState(true)
+  // Ikke nederst før lista er plassert og lest av: det som kjører etter første tegning
+  // (lesemerkingen i chatten), skal ikke tro at alt er sett før plassen er satt.
+  const [nederst, setNederst] = useState(false)
   const nederstFor = useRef(true)
   /** Meldingen lista skal til når den står der, kanskje etter at eldre er hentet. */
   const [hopp, setHopp] = useState<{ nr: number; overst: boolean } | null>(null)

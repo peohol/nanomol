@@ -140,6 +140,8 @@ try {
   await punkt('P3 samtalen i menyen merkes lest når den vises; sanntid inn', async () => {
     await menyen.getByRole('button', { name: new RegExp(sandnavn) }).click()
     await menyen.getByRole('log').waitFor()
+    // Samtalen hentes først (den sto ikke åpen); fokus kommer til skrivefeltet når den er klar.
+    await innen(5_000, 'fokus i skrivefeltet', async () => ada.evaluate(() => document.activeElement?.classList.contains('chatfelt') ?? false))
     await innen(10_000, 'lest i databasen', async () => (await uleste()) === 0)
     await rpc(boK, 'send_gruppemelding', { gruppe: sandkasse, klient_id: crypto.randomUUID(), tekst: 'Syntetisk i sanntid' })
     await innen(10_000, 'ny melding vises', async () => (await menyen.getByText('Syntetisk i sanntid').count()) > 0)

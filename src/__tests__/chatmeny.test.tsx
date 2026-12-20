@@ -126,11 +126,20 @@ beforeEach(() => {
   tilstand.chat.clear()
   tilstand.chat.set(SANDKASSE, lagTestchat({ merkLest, lestTilNr: 0 }))
   tilstand.chat.set(FAGLIG, lagTestchat({ merkLest }))
+  // jsdom tegner ingenting: meldingslista har en høyde fra starten, som i en nettleser.
+  // En liste uten høyde er skjult for rullingen (`useMeldingslogg`) og står ikke nederst.
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.getAttribute('role') === 'log' ? 400 : 0
+    },
+  })
 })
 
 afterEach(() => {
   cleanup()
   delete document.documentElement.dataset.chatmeny
+  Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight')
 })
 
 function vis(start: Rute = { side: 'forside' }, grupper?: MineGrupper) {
@@ -143,13 +152,26 @@ function vis(start: Rute = { side: 'forside' }, grupper?: MineGrupper) {
 const meny = () => screen.getByRole('complementary', { name: 'Grupper og samtaler' })
 
 /**
- * Åpner menyen fra boblen, og venter til fokus er flyttet inn i den (neste
- * bilde). Ellers kan fokusflyttingen komme midt i det testen skriver etterpå,
- * så teksten havner på lukkeknappen; det skjedde av og til under last.
+ * Venter til neste bilde. Menyen flytter fokus dit først da (`flyttFokus`), så
+ * en test som skriver rett etter at menyen eller en samtale er åpnet, må vente
+ * på det. Ellers kan flyttingen komme midt i det testen skriver, og teksten
+ * havner på lukkeknappen eller i meldingslista; det skjedde av og til under last.
  */
+const nesteBilde = () => act(() => new Promise<void>((ferdig) => requestAnimationFrame(() => ferdig())))
+
+/** Åpner menyen fra boblen, og venter til fokus er flyttet inn i den. */
 async function apneMenyen() {
   await userEvent.click(screen.getByRole('button', { name: /Vis chat/ }))
-  await act(() => new Promise<void>((ferdig) => requestAnimationFrame(() => ferdig())))
+  await nesteBilde()
+}
+
+/**
+ * Åpner samtalen fra lista (i `omrade` når to knapper har navnet), og venter
+ * til fokus er flyttet inn i den.
+ */
+async function apneSamtalen(navn: RegExp, omrade?: HTMLElement) {
+  await userEvent.click((omrade ? within(omrade) : screen).getByRole('button', { name: navn }))
+  await nesteBilde()
 }
 
 describe('chatmenyen', () => {
@@ -218,7 +240,7 @@ describe('chatmenyen', () => {
   it('viser en samtale i menyen, og merker den lest når den vises', async () => {
     vis()
     await apneMenyen()
-    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await apneSamtalen(/Sandkassegruppen/)
     expect(within(meny()).getByRole('heading', { name: 'Sandkassegruppen' })).toBeTruthy()
     expect(within(meny()).getByText('Gruppechat · 8 medlemmer')).toBeTruthy()
     expect(within(meny()).getByRole('link', { name: 'Til gruppen' }).getAttribute('href')).toBe(`#/grupper/${SANDKASSE}`)
@@ -231,11 +253,45 @@ describe('chatmenyen', () => {
     expect(within(meny()).queryByRole('log')).toBeNull()
   })
 
+  it('åpner en samtale med fokus i skrivefeltet, og «Til alle samtaler» går tilbake til raden', async () => {
+    vis()
+    await apneMenyen()
+    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await waitFor(() => expect(document.activeElement).toBe(within(meny()).getByRole('textbox', { name: 'Melding til Sandkassegruppen' })))
+    await userEvent.click(screen.getByRole('button', { name: 'Til alle samtaler' }))
+    await waitFor(() => expect(document.activeElement?.closest('.chatrad')?.textContent).toContain('Sandkassegruppen'))
+  })
+
+  it('gir skrivefeltet fokus også når samtalen må hentes først', async () => {
+    tilstand.chat.set(SANDKASSE, lagTestchat({ status: 'laster', meldinger: [] }))
+    const { rerender } = render(<App start={{ side: 'forside' }} gaaTilSpion={vi.fn()} tilbakeSpion={vi.fn()} />)
+    await apneMenyen()
+    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await act(() => new Promise((ferdig) => setTimeout(ferdig, 50)))
+    expect(within(meny()).queryByRole('textbox')).toBeNull()
+    tilstand.chat.set(SANDKASSE, lagTestchat({ merkLest }))
+    rerender(<App start={{ side: 'forside' }} gaaTilSpion={vi.fn()} tilbakeSpion={vi.fn()} />)
+    await waitFor(() => expect(document.activeElement).toBe(within(meny()).getByRole('textbox', { name: 'Melding til Sandkassegruppen' })))
+  })
+
+  it('på berøringsskjerm får meldingslista fokus når en samtale åpnes, så tastaturet ikke dekker den', async () => {
+    const ekte = window.matchMedia
+    window.matchMedia = ((sporring: string) => ({ ...ekte?.(sporring), matches: sporring === '(pointer: coarse)', media: sporring })) as typeof window.matchMedia
+    try {
+      vis()
+      await apneMenyen()
+      await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+      await waitFor(() => expect(document.activeElement).toBe(within(meny()).getByRole('log', { name: 'Meldinger i Sandkassegruppen' })))
+    } finally {
+      window.matchMedia = ekte
+    }
+  })
+
   it('har alt chatfanen på gruppesiden hadde (docs/gruppechat.md, «Chatmenyen»)', async () => {
     tilstand.chat.set(SANDKASSE, lagTestchat({ merkLest, flereEldre: true, kanModerere: true }))
     vis()
     await apneMenyen()
-    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await apneSamtalen(/Sandkassegruppen/)
     const chat = meny()
     // Meldingene etter dag med avsender, og eldre meldinger; ingen tekst om hvem som leser.
     expect(within(chat).queryByText(/^Leses av/)).toBeNull()
@@ -254,7 +310,7 @@ describe('chatmenyen', () => {
   it('utvider til #/chat med samme samtale og utkast, og gjenoppretter med menyen åpen på den', async () => {
     const { gaaTil, tilbake } = vis()
     await apneMenyen()
-    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await apneSamtalen(/Sandkassegruppen/)
     await userEvent.type(screen.getByRole('textbox', { name: 'Melding til Sandkassegruppen' }), 'Halvferdig')
 
     await userEvent.click(screen.getByRole('button', { name: 'Utvid' }))
@@ -327,7 +383,7 @@ describe('chatmenyen', () => {
   it('lukkeknappen lukker til boblen, og utkastet står der neste gang samtalen åpnes', async () => {
     vis()
     await apneMenyen()
-    await userEvent.click(screen.getByRole('button', { name: /Faglig utvikling/ }))
+    await apneSamtalen(/Faglig utvikling/)
     await userEvent.type(screen.getByRole('textbox', { name: 'Melding til Faglig utvikling' }), 'Husk meg')
     await userEvent.click(screen.getByRole('button', { name: 'Lukk chatten' }))
     expect(document.documentElement.dataset.chatmeny).toBe('lukket')
@@ -349,7 +405,7 @@ describe('chatmenyen', () => {
     act(() => visGruppesamtale(FAGLIG))
     const egenskaper = { start: { side: 'grupper', gruppe: FAGLIG } as Rute, gaaTilSpion: vi.fn(), tilbakeSpion: vi.fn() }
     const { rerender } = render(<App {...egenskaper} grupper={{ ...GRUPPER, chat_aktivert: false }} />)
-    await act(() => new Promise((ferdig) => requestAnimationFrame(() => ferdig(undefined))))
+    await nesteBilde()
     expect(document.documentElement.dataset.chatmeny).toBeUndefined()
     rerender(<App {...egenskaper} grupper={GRUPPER} />)
     await waitFor(() => expect(document.documentElement.dataset.chatmeny).toBe('apen'))
@@ -372,7 +428,7 @@ describe('chatmenyen', () => {
     )
     const { rerender } = render(app())
     await apneMenyen()
-    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await apneSamtalen(/Sandkassegruppen/)
     expect(within(meny()).getByRole('log')).toBeTruthy()
     expect(oppdaterGruppene).not.toHaveBeenCalled()
     // Livstegnet gir `ingen_tilgang`; gruppen er borte fra lista og gruppene.
@@ -465,7 +521,7 @@ describe('direktemeldingene i chatmenyen', () => {
   it('viser samtalen med den andre øverst og den låste linjen i stedet for skrivefeltet', async () => {
     vis()
     await apneMenyen()
-    await userEvent.click(within(samtalelista()).getByRole('button', { name: /Kari/ }))
+    await apneSamtalen(/Kari/, samtalelista())
     expect(within(meny()).getByRole('heading', { name: 'Kari' })).toBeTruthy()
     expect(within(meny()).getByText('Direktemelding · @test.kari')).toBeTruthy()
     expect(within(meny()).queryByText('Bare dere to kan lese samtalen.')).toBeNull()
@@ -476,7 +532,7 @@ describe('direktemeldingene i chatmenyen', () => {
   it('åpner samtalen fra adressen #/chat/direkte/<id>, og utvider til den', async () => {
     const { gaaTil } = vis()
     await apneMenyen()
-    await userEvent.click(within(samtalelista()).getByRole('button', { name: /Kari/ }))
+    await apneSamtalen(/Kari/, samtalelista())
     await userEvent.click(screen.getByRole('button', { name: 'Utvid' }))
     expect(gaaTil).toHaveBeenLastCalledWith({ side: 'chat', samtale: { type: 'direkte', id: DM } }, undefined)
     expect(within(screen.getByRole('main', { name: 'Grupper og samtaler' })).getByRole('heading', { name: 'Kari' })).toBeTruthy()
@@ -592,7 +648,7 @@ describe('direktemeldingene i chatmenyen', () => {
     tilstand.api.blokkerBruker = vi.fn(async () => undefined)
     vis()
     await apneMenyen()
-    await userEvent.click(within(samtalelista()).getByRole('button', { name: /Kari/ }))
+    await apneSamtalen(/Kari/, samtalelista())
     await userEvent.click(within(meny()).getByRole('button', { name: 'Valg for samtalen med Kari' }))
     await userEvent.click(screen.getByRole('button', { name: 'Blokker Kari' }))
     expect(tilstand.api.blokkerBruker).not.toHaveBeenCalled()

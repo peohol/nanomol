@@ -331,6 +331,18 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   5. Variasjon i ukedager: lavere vekt.
 - **Historisk utjevning og rettferdighet i perioden har hver sin vekt**, og
   begge kan justeres i regelsettet.
+- **Avstand mellom vakter har standardvekten 12** (vedtatt av Peder
+  20.12.2026, [#1088](https://github.com/peohol/nanomol/issues/1088); før
+  6). To Vakt 1 på rad koster da 18 og to Vakt 2 12, mot 20 for hver
+  medarbeider som ligger én vakt fra målet sitt i den historiske
+  utjevningen. I simuleringene (`docs/personal-simulering.md`) ga det en
+  tredel færre vakter to dager på rad uten at rettferdigheten ble målbart
+  dårligere. Vekten kan fortsatt justeres i regelsettet, og et fagmiljø som
+  selv har satt den, beholder sin verdi. Avstanden måles i kalenderdager:
+  fredag og mandag er tre dagers avstand (en niendedel av kostnaden) og
+  regnes ikke som to dager på rad, fordi helgen ligger imellom. Vekten bør
+  ikke settes mye høyere som standard: fra omtrent 16 går avstand foran
+  utjevningen i fasiten under (12 og 8 tidligere ville gitt 4 og 6 nye).
 - **Tidshorisonten for historisk utjevning kan stilles.** Standard er
   365 dager bakover fra slutten av perioden som fordeles.
 - **Vakt 1 og vakt 2 utjevnes hver for seg.** En oppdatering av vaktplanen
@@ -373,7 +385,18 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   rettferdige andel av perioden (foreløpig standard 50 %, justerbar i
   regelsettet; ikke en vedtatt arbeidstidsgrense). Målet for den som har
   hatt for mange, kan gå ned til ingen vakter i perioden, aldri lavere.
-  Resten jevnes ut i senere planer. Grensen begrenser ønsket kompensasjon,
+  Resten jevnes ut i senere planer. **Taket er aldri lavere enn en halv
+  vakt** for den som har en andel av perioden (vedtatt av Peder 20.12.2026,
+  [#1087](https://github.com/peohol/nanomol/issues/1087)). Vakter er hele:
+  med en andel under én vakt (planer på én uke, lav vaktandel, enkeltdager
+  i «Fyll hull») ville et tak i prosent alene holdt målet under målet til
+  dem med større andel, uansett hvor stort etterslepet er, og fordelingen
+  ville varig forskyves bort fra rollevektene og vaktandelene. Eksempel: en
+  LIS og en overlege på Vakt 1 (vekt 2 : 1) med 15 og 3 tidligere vakter
+  (forventet 12 og 6) og én vakt å fordele. Andelene er ⅔ og ⅓. Overlegen
+  får vakten (målene ⅙ og ⅚); med 50 % alene ville målene vært ½ og ½, og
+  LIS-en ville fått den. Står største ekstra utjevning på 0 %, tas ingenting
+  igjen, og gulvet gjelder ikke. Grensen begrenser ønsket kompensasjon,
   ikke faktisk antall vakter: dekning, låste og publiserte vakter,
   tilgjengelighet og avrunding går foran, så faktisk antall kan bli høyere,
   og planen skal da vise det. Prioritetsrekkefølgen over gjelder uendret,
@@ -827,6 +850,11 @@ merknader står urørt.
   parvis, uavhengig av rekkefølgen de ble lagt inn i. Svarene på vaktvalget
   (§6.3) regnes som samme status. Reglene håndheves på serveren; det finnes
   ingen administrasjonsflate for dem.
+- **Den samme registreringen lagt til to ganger er én** (#1109): et møte
+  eller en undervisning med den samme datoen, det samme klokkeslettet og den
+  samme merknaden som en som alt står, legges ikke inn en gang til, så et
+  dobbeltklikk eller et nytt forsøk etter et tapt svar ikke gir to like. To
+  møter samme dag må skille seg i klokkeslett eller merknad.
 - **Grensene i katalogen:** to statuser som bemannes (vakter, Referent), kan
   ikke kombineres og kan ikke stå flere ganger samme dag, så en medarbeider
   har høyst én fordelt oppgave per dag. Et vaktvalg kan bare godta vakter
@@ -851,13 +879,19 @@ merknader står urørt.
 - **Undervisning har vaktvalget som Møte** (§6.3): «Kan du ha vakt denne
   dagen?» med Ja, Bare vakt 2 og Nei (standard). Legges Møte eller
   Undervisning til ved siden av en vakt, er svaret det smaleste som godtar
-  vakten. I kalenderen må en vakt og et svar samme dag passe sammen, i begge
+  vakten; det gjelder også statusen en felles aktivitet gir
+  ([personal-aktiviteter.md](personal-aktiviteter.md) §12.3). I kalenderen må en vakt og et svar samme dag passe sammen, i begge
   rekkefølger: et svar som ikke godtar vakten, eller en vakt ved siden av et
   slikt svar, avvises med beskjed om å endre svaret først (`dutyAnswer` i
   `rules.ts`). Serveren håndhever det for medarbeiderens egen vakt
   (`personal.egen_sperre`); i kladden i Vaktfordeling kan en planlegger
   fortsatt sette en vakt ved siden av et svar som ikke godtar den, og
-  svaret står (§6.3).
+  svaret står (§6.3). Kommer svaret **etter** at vakten er lagt i kladden,
+  er kladdevakten i konflikt og kan ikke publiseres før planleggeren har
+  lagt den på nytt eller tatt den ut (K-KLA-2, #1108). Det samme gjelder
+  enhver status som kommer ved siden av Referent i kladden (§6.4), unntatt
+  den planleggerne selv legger der. Et møte fra en felles aktivitet er ikke
+  et svar fra medarbeideren og gir ikke konflikt med en vakt.
 - **Ledig for en vakt** bare når alle dagens statuser godtar vakten (§6.3):
   Møte (Ja) og Undervisning (Bare vakt 2) gir bare vakt 2; Møte (Ja) og
   Forskning gir ingen. **Referent fordeles automatisk** bare til den som er
@@ -906,7 +940,10 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   systemarkitekt- eller administratorstatus gir ingenting. Utpekingen gjelder
   medarbeideren (ikke kontoen) så lenge hen er aktiv, kan prøves med «Vis
   som» i Sandkasse, gis og tas bort bare av lokal administrator og føres i
-  tilgangsloggen. De ferieansvarlige kan behandle sine egne ønsker; det
+  tilgangsloggen. Den opphører når medarbeideren slutter: den som kommer
+  tilbake, er ikke ferieansvarlig før hen utpekes på nytt (som de
+  vaktplanansvarlige, K-TIL-5; ferieansvaret opphører også når hen kommer
+  tilbake samme dag). De ferieansvarlige kan behandle sine egne ønsker; det
   spores som alt annet.
 - **Oppsettet:** `vacation` gir ønskestatusen (`wishStatus`), statusen et
   godkjent ønske blir (`vacationStatus`) og en valgfri tekst i bekreftelsen
@@ -971,7 +1008,7 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
 - **Godkjenningen gjelder datoene**, ikke registreringene: en dato som
   mister ferien (slettet, forkortet, flyttet, erstattet, uansett vei inn),
   mister godkjenningen, og datoene samles i en oppfølgingssak for de
-  ferieansvarlige. Nye datoer får aldri godkjenning uten et vedtak, heller
+  ferieansvarlige, også mens ferieplanleggingen er slått av i oppsettet. Nye datoer får aldri godkjenning uten et vedtak, heller
   ikke ved sammenslåing med godkjent ferie ved siden av. En endring av bare
   merknaden beholder godkjenningen. Endringer fra fanen Ferie lager ingen
   sak; en ferieansvarlig som endrer godkjent ferie i kalenderen, får en sak
@@ -1013,8 +1050,9 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   godkjent.», «Et ferieønske er avvist.»), med «Vis i kalenderen» (dagen
   for ett ønske, ellers en liste med periodene) og ×. × kvitterer for
   beskjedene i banneret på alle enhetene; kalenderen røres ikke. En
-  beskjed forsvinner også når avslagsmarkeringen slettes og når vedtaket
-  omgjøres. Bannerne følger med mens forsiden står åpen (dørklokken
+  beskjed forsvinner også når avslagsmarkeringen slettes, når vedtaket
+  omgjøres, og når ingen av datoene lenger har godkjenningen (ferien er
+  fjernet). Bannerne følger med mens forsiden står åpen (dørklokken
   `feriekalender`, og når fanen blir synlig igjen). Med formålet «Svar på ferieønsker» på (av som standard, i «Min
   plan») får medarbeideren ett varsel på enheten, «Svar på ferieønske» /
   «Leder har behandlet ferieønsket ditt. Trykk for å se svaret.», som ikke
@@ -1043,7 +1081,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   Dialogen nevner dagene som er endret siden eller passert og ikke røres. Til avvist fjernes ferien som ved en
   avvisning; til godkjent legges den inn med godkjenningen; tilbake til
   «Ikke vurdert» blir det et ferieønske (eller ferie uten ledergodkjenning)
-  i Ferieønsker igjen. Et nytt vedtak gir en ny beskjed, beskjeden om det
+  i Ferieønsker igjen. Et avslag som omgjøres, gir registreringene tilbake
+  med klokkeslettet og merknaden de hadde. Et nytt vedtak gir en ny beskjed, beskjeden om det
   gamle går bort, og åpne saker om det gamle vedtaket avklares. Er noe endret
   siden fanen hentet det, gjøres ingenting, og fanen henter på nytt.
   Gjenopprettingen og omgjøringen gir ingen bemanningsadvarsel; den står
@@ -2321,8 +2360,11 @@ bindende detaljspesifikasjon.
   - **Ingen dobbeltføring:** en status fra en aktivitet som vises (koblingen
     `aktivitet` = forekomstens id, aldri tittel eller tid), står bare som
     aktiviteten. En egen status og en aktivitet samme dag står begge, også
-    med samme navn. Overstyringer, bortvalg og flyttede forekomster følger av
-    koblingen.
+    med samme navn. Bortvalg og flyttede forekomster følger av koblingen. En
+    overstyring med den samme statusen som aktiviteten gir (svaret på
+    vaktvalget, ny tid eller merknad; koblingen `overstyrer`, #1106), står
+    også bare som aktiviteten; en overstyring med en annen status står ved
+    siden av.
   - **Overskriften:** merknaden når den finnes, ellers statusens navn; for
     vakter (statusene med bemanningsbehov) og fremhevede oppgaver (som
     Referent) alltid statusens navn, med merknaden under (§6.3). En
@@ -2331,7 +2373,9 @@ bindende detaljspesifikasjon.
     står én gang, på første dag som vises (i dag når den pågår), med «Til og
     med <dag>» eller «Inntil videre»; ulike merknader eller tider står med
     datoene. Vakter grupperes aldri. Enkeltstående aktiviteter i en periode
-    står for seg.
+    står for seg. En dag som er tatt ut av perioden, deler den (#1109):
+    posten slutter dagen før, og resten står som en egen post (`delAvForlop`),
+    så «Til og med» aldri går forbi en dag uten statusen.
   - **Rekkefølgen** innen dagen: heldag først, så starttid; vakt før status
     før aktivitet ved lik tid.
 - **Ukens aktiviteter** (forsiden, `Ukensaktiviteter.tsx`, standard på for

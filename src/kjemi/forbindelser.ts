@@ -17,6 +17,7 @@
  */
 import { FORBINDELSESDATA } from '../data/forbindelser.js'
 import { FORBINDELSESNOKKEL } from '../enheter/konsentrasjon.js'
+import { INCHIKEY } from './inchikey.js'
 
 /** Hva forbindelsen er for stoffet på fagsiden. */
 export type Forbindelsesrelasjon = 'selve_stoffet' | 'metabolitt'
@@ -95,7 +96,7 @@ export interface Forbindelse {
 export const FORBINDELSESRELASJONER: readonly Forbindelsesrelasjon[] = ['selve_stoffet', 'metabolitt']
 export const FORBINDELSESFORMER: readonly Forbindelsesform[] = ['fri', 'ion', 'salt']
 
-export const INCHIKEY = /^[A-Z]{14}-[A-Z]{10}-[A-Z]$/
+export { INCHIKEY }
 
 export interface Forbindelsesregister {
   alle: readonly Forbindelse[]

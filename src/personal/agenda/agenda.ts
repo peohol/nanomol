@@ -11,8 +11,12 @@
  * - **Ingen dobbeltføring:** en status en aktivitet gir (`activity` på
  *   registreringen, `<rot>:<opprinnelig dato>`), står ikke når den samme
  *   forekomsten står som aktivitet. Bare koblingen avgjør, aldri tittel eller
- *   tid: en egen status (også en overstyring) og en aktivitet med samme navn
- *   står begge, og en bortvalgt aktivitet gir ingen status å skjule.
+ *   tid: en egen status og en aktivitet med samme navn står begge, og en
+ *   bortvalgt aktivitet gir ingen status å skjule. Det samme gjelder en
+ *   egen registrering som overstyrer statusen fra forekomsten (`overrides`)
+ *   med den samme statusen, som svaret på vaktvalget for et møte (#1106):
+ *   møtet står én gang, som aktiviteten. En overstyring med en annen status
+ *   står ved siden av aktiviteten.
  * - **Perioder:** sammenhengende dager med samme status (forløpet,
  *   `@delt/personal/forlop`) står én gang, med slutten som undertekst, på den
  *   første dagen som vises; en periode som alt har begynt og fortsatt gjelder,
@@ -28,6 +32,7 @@ import { flereDager, kortDato, type Forlop } from '@delt/personal/forlop'
 import { opplysningstekst, type Periodeopplysninger } from '@delt/personal/perioder'
 import { vaktstatuser } from '@delt/personal/kalenderabonnement'
 import { addDays, isoWeek, startOfWeek, weekdayIndex } from '@delt/personal/dates'
+import { statusFamily } from '@delt/personal/catalog'
 import { rulesForDate } from '@delt/personal/rules'
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import type { CalendarEntry, IsoDate, PlannerState, RuleSet, StatusDefinition, TimeRange } from '@delt/personal/types'
@@ -120,6 +125,25 @@ export function plassering(spenn: Dagspenn, rom: Dagspenn, anker: IsoDate): IsoD
   return forste < anker && spenn.til >= anker ? anker : forste
 }
 
+/**
+ * Delen av forløpet rundt `dato` som medarbeideren faktisk har: forløpet går
+ * over dagene som er tatt ut av perioden (`unntak`), men agendaen viser dem
+ * ikke som en del av den, som kalenderen og abonnementet (#1109, A2V-06). Ved
+ * et unntak slutter delen på den siste dagen før med statusen (`har`), så
+ * fridagene inntil unntaket ikke regnes med; `har` kjenner bare `rom`.
+ */
+export function delAvForlop(f: Pick<Forlop, 'fra' | 'til' | 'unntak'>, dato: IsoDate, har: (d: IsoDate) => boolean, rom: Dagspenn): Dagspenn {
+  let { fra, til } = f
+  for (const u of f.unntak ?? []) {
+    if (u < dato && u >= fra) fra = addDays(u, 1)
+    if (u > dato && u <= til) til = addDays(u, -1)
+  }
+  const kjent = (d: IsoDate) => d >= rom.fra && d <= rom.til
+  if (fra > f.fra) while (fra < dato && kjent(fra) && !har(fra)) fra = addDays(fra, 1)
+  if (til < f.til) while (til > dato && kjent(til) && !har(til)) til = addDays(til, -1)
+  return { fra, til }
+}
+
 /** Den samme opplysningen hele perioden, eller `null` (da står de daterte i detaljene). */
 function heleperioden<T>(x: Periodeopplysninger['merknader' | 'tider'] | undefined, f: Pick<Forlop, 'fra' | 'til' | 'apen'>): T | null {
   if (x?.length !== 1 || x[0]!.spenn.length !== 1) return null
@@ -151,11 +175,11 @@ export function agendaposter(g: Agendagrunnlag, v: Agendavalg): Agendapost[] {
   const ut: Agendapost[] = []
 
   // Aktivitetene som står; en status de gir, står da ikke i tillegg.
-  const viste = new Set<string>()
+  const viste = new Map<string, Aktivitetsforekomst>()
   if (!v.bareVakter) {
     for (const f of g.forekomster) {
       if (f.gjelder_meg === false || f.sluttdato < rom.fra || f.dato > rom.til || viste.has(f.id)) continue
-      viste.add(f.id)
+      viste.set(f.id, f)
       const spenn = { fra: f.dato, til: f.sluttdato }
       const flere = f.dato < f.sluttdato
       ut.push({
@@ -178,6 +202,11 @@ export function agendaposter(g: Agendagrunnlag, v: Agendavalg): Agendapost[] {
     for (const entry of egne) {
       if (entry.activity && viste.has(entry.activity)) continue
       const rules = rulesForDate(g.state, entry.date, g.today)
+      // Den samme statusen som aktiviteten gir, satt av medarbeideren selv (svaret på vaktvalget, ny tid eller merknad).
+      // Bare på forekomstens egne dager: er den flyttet til en annen dag, står registreringen igjen som en vanlig egen status.
+      const forekomst = entry.overrides ? viste.get(entry.overrides) : undefined
+      const overstyrt = forekomst && forekomst.dato <= entry.date && entry.date <= forekomst.sluttdato ? forekomst.status : undefined
+      if (overstyrt && statusFamily(rules, overstyrt) === statusFamily(rules, entry.statusId)) continue
       const status = statusdef(g.state, rules, entry.statusId)
       if (!status) continue
       const vakt = erVakt(status, rules)
@@ -187,8 +216,12 @@ export function agendaposter(g: Agendagrunnlag, v: Agendavalg): Agendapost[] {
         ut.push({ slag: 'vakt', id: `s:${entry.id}`, dag: entry.date, spenn: { fra: entry.date, til: entry.date }, apen: false, tid: entry.time ?? null, overskrift: status.name, undertekst: merknad, status, entry, merknad: null, tider: null })
         continue
       }
-      const f = g.forlop?.(g.meg, entry.date, entry.statusId, entry.series ?? null)
-      if (f && f.status === entry.statusId && flereDager(f) && f.fra <= entry.date && f.til >= entry.date) {
+      const hele = g.forlop?.(g.meg, entry.date, entry.statusId, entry.series ?? null)
+      // Perioden slik den står i kalenderen: uten dagene som er tatt ut av den (A2V-06).
+      const harStatusen = (d: IsoDate) => egne.some((e) => e.date === d && e.statusId === entry.statusId)
+      const del = hele && hele.status === entry.statusId && hele.fra <= entry.date && hele.til >= entry.date ? delAvForlop(hele, entry.date, harStatusen, rom) : null
+      const f = hele && del ? { ...hele, ...del, apen: hele.apen && del.til === hele.til } : null
+      if (f && flereDager(f)) {
         // Med serien: to perioder av en status som kan gjentas (to møteserier), kan begynne samme dag (#1028).
         const nokkel = `${f.status}|${f.fra}|${entry.series ?? ''}`
         if (perioder.has(nokkel)) continue

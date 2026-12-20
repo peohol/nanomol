@@ -1,0 +1,19 @@
+{
+  "id": "20261220-092815-65b698",
+  "semver": "patch",
+  "opprettet": "2026-12-20T09:28:15Z",
+  "sammendrag": "Perioder: helgedager blir ikke stående igjen, og en lagring sendt to ganger gir ikke dobbel registrering",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Tar du en dag ut av en periode som går over en helg, følger helgedagene med når arbeidsdagen ved siden av ikke lenger har statusen. Før kunne lørdag og søndag bli stående igjen med for eksempel ferie alene. Legger du arbeidsdagen inn igjen, kommer helgen tilbake.",
+    "«Min plan» og «Ukens aktiviteter» viser ikke lenger en periode som sammenhengende forbi en dag du har tatt ut av den.",
+    "Legger du til det samme møtet eller lagrer den samme perioden to ganger, for eksempel ved et dobbeltklikk, blir det bare én. To møter samme dag må ha ulikt klokkeslett eller ulik merknad.",
+    "En periode kan begynne inntil ett år frem. Velger du en senere dato, sier meldingen nå det, og en dag lenger frem enn ett år kan gjenopprettes fra historikken."
+  ]
+}

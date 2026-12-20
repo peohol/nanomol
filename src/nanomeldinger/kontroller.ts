@@ -70,6 +70,14 @@ import {
 
 /** Hvor ofte endringene hentes uten hendelser, mens panelet står åpent og synlig. */
 export const LIVSTEGN_MS = 45_000
+/**
+ * Så ofte går livstegnet når ingen har rørt appen på en stund og sanntiden
+ * står: like ofte som appen ellers ser etter noe nytt (`SJEKK_HVER` i
+ * `src/hooks/useJevnligSjekk.ts`). Panelet står på forsiden hos alle, så
+ * livstegnet var det største av alt en åpen fane gjorde uten at noen brukte
+ * den.
+ */
+export const HVILELIVSTEGN_MS = 5 * 60_000
 /** Meldinger per side. */
 export const SIDESTORRELSE = 40
 /** Så lenge samles det som er sett, før det skrives til databasen. */
@@ -564,6 +572,9 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
       vedRinging,
       vedStatus: vedKanal,
       livstegnMs: LIVSTEGN_MS,
+      hvilelivstegnMs: HVILELIVSTEGN_MS,
+      // Uten sanntiden er livstegnet eneste vei til nye meldinger.
+      utenHvile: () => t.kanal !== 'tilkoblet',
       vedSynlig: () => void synk(),
       vedPaNett: () => {
         sett({})

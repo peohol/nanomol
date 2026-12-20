@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, type HTMLAttributes, type ReactNode } from 'react'
 import {
   erTomt,
   finnNoder,
@@ -31,12 +31,17 @@ import { Konsentrasjon } from './Konsentrasjon'
  * tekst går gjennom søkefremhevingen.
  * Overskriftene legger seg under den nærmeste overskriften rundt teksten
  * (`UnderOverskrift`).
+ *
+ * `felt` er attributter til elementet rundt teksten, der teksten står som et
+ * felt: plassen til rikteksteditoren mens den hentes (`Editorramme.tsx`).
  */
-export function Riktekst({ dokument }: { dokument: Riktekstnode }) {
+export function Riktekst({ dokument, felt }: { dokument: Riktekstnode; felt?: HTMLAttributes<HTMLDivElement> }) {
   const figurnummer = useMemo(() => new Map(finnNoder(dokument, NODER.figur).map((n, i) => [n, i])), [dokument])
   return (
     <Figurnummer.Provider value={figurnummer}>
-      <div className="riktekst">{barn(dokument)}</div>
+      <div className="riktekst" {...felt}>
+        {barn(dokument)}
+      </div>
     </Figurnummer.Provider>
   )
 }

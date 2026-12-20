@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { klient } from '../../auth/klient'
 import { kanGiRedaktoransvar, useRettigheter } from '../../auth/rettigheter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { kilderSomBorSesOver, lagDatakildeleser, type Datakildeleser } from '../../datakilder/status'
 import { useBareNyeste } from '../../hooks/useBareNyeste'
-import { useSjeldenSjekk } from '../../hooks/useJevnligSjekk'
+import { SJEKK_HVER, SJELDEN_HVER } from '../../hooks/useJevnligSjekk'
+import { useStatussjekk } from '../../hooks/useStatussjekk'
 import { useErLedig, useNaarLedig } from '../../hooks/useNaarLedig'
 import { senere } from '../../oppdatering/senere'
 import { NarApnet } from '../Senere'
@@ -33,16 +34,16 @@ interface Tilsyn {
 const INTET_TILSYN: Tilsyn = { meldinger: [], feilet: false }
 
 /**
- * Det som bør ses over, sjekket når appen er åpnet og ledig, hver halvtime
- * (`useSjeldenSjekk`; et fokus eller fanebytte gir ingen sjekk før det er
- * gått så lang tid siden den forrige), og når et av administrasjonens
- * vinduer åpnes eller lukkes. Datakildene synkroniseres daglig eller
+ * Det som bør ses over, sjekket når appen er åpnet og ledig, og når et av
+ * administrasjonens vinduer åpnes eller lukkes. Ellers står det i
+ * statusrunden (`useStatussjekk`), men spør bare når svaret er en halvtime
+ * gammelt ({@link SJELDEN_HVER}): datakildene synkroniseres daglig eller
  * ukentlig og kildesakene kommer fra planlagte jobber, så det som bør ses
  * over, endrer seg sjelden, og sjekkene er blant de tyngste appen gjør i
  * bakgrunnen (#1076). `hent` gir det i korte tekster (tomt når ingenting
  * venter), og bør ha fast identitet. En sjekk som feiler, lar de forrige
  * meldingene stå og setter `feilet`, så «kunne ikke sjekkes» aldri ser ut
- * som «ingenting venter». Neste sjekk prøver igjen.
+ * som «ingenting venter», og prøves igjen i neste runde.
  */
 function useTilsyn(admin: boolean, hent: () => Promise<string[]>) {
   const [svar, setSvar] = useState<Tilsyn>(INTET_TILSYN)
@@ -52,21 +53,35 @@ function useTilsyn(admin: boolean, hent: () => Promise<string[]>) {
   // Bare den nyeste sjekken teller: en eldre som kommer sist, skal verken
   // bringe tilbake en sak som er håndtert eller gjøre en vellykket sjekk til en feil.
   const { start, forkast } = useBareNyeste()
-  const sjekk = useCallback(() => {
+  /** Når det sist kom et svar; 0 før det første og etter en feil. */
+  const fersktFra = useRef(0)
+  const spor = useCallback(() => {
     if (!admin || !ledig) return
     const gjelder = start()
-    hent().then(
-      (meldinger) => gjelder() && setSvar({ meldinger, feilet: false }),
-      () => gjelder() && setSvar((forrige) => ({ ...forrige, feilet: true })),
+    return hent().then(
+      (meldinger) => {
+        if (!gjelder()) return
+        fersktFra.current = Date.now()
+        setSvar({ meldinger, feilet: false })
+      },
+      () => {
+        if (!gjelder()) return
+        fersktFra.current = 0
+        setSvar((forrige) => ({ ...forrige, feilet: true }))
+      },
     )
   }, [admin, ledig, hent, start])
   // Uten rettighetene (også etter at de er tatt fra en) gjelder ingenting som var sjekket eller er i gang.
   useEffect(() => {
     if (admin) return
     forkast()
+    fersktFra.current = 0
     setSvar(INTET_TILSYN)
   }, [admin, forkast])
-  useSjeldenSjekk(sjekk)
+  // Runden som kommer nærmest en halvtime etter svaret, spør; ikke den etter.
+  const iRunden = useCallback(() => (Date.now() - fersktFra.current >= SJELDEN_HVER - SJEKK_HVER / 2 ? spor() : undefined), [spor])
+  useStatussjekk(iRunden)
+  const sjekk = useCallback(() => void spor(), [spor])
   return { ...svar, sjekk }
 }
 

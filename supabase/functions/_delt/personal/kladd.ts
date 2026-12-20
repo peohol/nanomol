@@ -1,11 +1,12 @@
 import { allocatedTypes, MAX_PERIOD_DAYS, type AllocationRequest } from './allocation/model.ts';
+import { acceptsDuty, answerAccepting, staffingKind, statusFamily } from './catalog.ts';
 import { proposalFingerprint } from './allocation/proposal.ts';
 import { DomainError, newId } from './commands.ts';
 import { addDays, diffDays, eachDay, formatDateNo } from './dates.ts';
 import { seesExemptionDetails } from './permissions.ts';
 import { canCombine } from './kombinasjoner.ts';
 import { cellIndex, cellKey, dayCoverage, entryAt, entryProblems, hasDutyChoice, personById, rulesForDate, statusIndex, transitionErrors } from './rules.ts';
-import type { CalendarEntry, IsoDate, PlannerState, Role, StatusDefinition } from './types.ts';
+import type { CalendarEntry, IsoDate, PlannerState, Role, RuleSet, StatusDefinition } from './types.ts';
 
 /**
  * Den operative planen, vaktplankladden og publiseringen (personal-design.md
@@ -26,6 +27,11 @@ import type { CalendarEntry, IsoDate, PlannerState, Role, StatusDefinition } fro
  *   eller der dagen har fått en status som ikke kan stå sammen med den nye
  *   (f.eks. fordi en kollega har lagt inn Ferie), er i konflikt: den
  *   legges ikke over, teller ikke i dekningen og blokkerer publisering.
+ *   Det samme gjelder en status kladdens vakt ikke har sett (`sett`), og som
+ *   opptar medarbeideren for den: et svar på vaktvalget som ikke godtar
+ *   vakten, eller en hvilken som helst status ved siden av en lettere
+ *   oppgave (#1108, docs/personal.md K-KLA-2, §6.4). En vakt planleggeren
+ *   selv legger ved siden av et slikt svar, står (§6.5).
  *   I OUSFAR avgjøres det av den ordinære revisjonen (`Gjeldende`), så et
  *   vaktfritak aldri gir konflikt (K-TIL-7). Kladden har aldri fritak.
  * - Kladden endrer aldri passerte dager (K-DAT-5): en kladdcelle før i dag er
@@ -101,6 +107,14 @@ export interface Kladdcelle {
   erstatterRevisjoner?: Readonly<Record<string, number>>;
   /** Serverens vurdering da kladden ble hentet, for en celle klienten ikke har den operative cellen til. */
   konflikt?: boolean;
+  /**
+   * Statusene dagens andre registreringer hadde da cellen ble lagt, og dem
+   * planleggerne selv har lagt ved siden av den siden (#1108,
+   * `kladdceller.sett`); en status fra en aktivitet som ikke opptar
+   * medarbeideren for cellens vakt, er ikke med. Uten den (en celle som ikke
+   * er lagret ennå) er alt som står der, sett.
+   */
+  sett?: readonly string[];
 }
 
 /** Det automatiske forslaget kladden kommer fra (P4c). */
@@ -173,18 +187,59 @@ export const medRevisjon =
   };
 
 /**
+ * Opptar registreringen `e` medarbeideren for den fordelte statusen `ny` (som
+ * `freeForNew`)? For en lettere oppgave: alltid (§6.4). For en vakt: når
+ * statusen ikke godtar den (§6.3, §6.5) – unntatt en status fra en felles
+ * aktivitet der vaktvalget har et svar som godtar vakten: aktiviteten spør
+ * ikke medarbeideren, så den statusen er ikke et svar. Aldri for en status
+ * uten bemanningsbehov. Databasen: `personal.opptar`.
+ */
+function opptar(rules: RuleSet, ny: string, e: Pick<CalendarEntry, 'statusId' | 'activity'>): boolean {
+  const behov = rules.staffing.find((r) => r.statusId === ny && r.perWeekday.some((n) => n > 0));
+  if (!behov) return false;
+  if (staffingKind(behov) === 'task') return true;
+  const godtar = (id: string) => acceptsDuty(statusIndex(rules).get(id), ny);
+  return !godtar(e.statusId) && !(e.activity && godtar(answerAccepting(rules, e.statusId, [ny])));
+}
+
+/** Statusen slik kladdcellen kjenner den igjen: for en lettere oppgave er svarene på vaktvalget samme status (§6.4). */
+const settSom = (rules: RuleSet, ny: string, statusId: string): string =>
+  rules.staffing.some((r) => r.statusId === ny && staffingKind(r) === 'task') ? statusFamily(rules, statusId) : statusId;
+
+/**
+ * Har dagen fått en status kladdcellen ikke har sett, og som opptar
+ * medarbeideren for kladdens vakt eller oppgave (#1108)? `igjen` er dagens
+ * registreringer ved siden av den. Databasen: `personal.i_konflikt`.
+ */
+function usettOpptatt(rules: RuleSet, c: Kladdcelle, igjen: readonly CalendarEntry[]): boolean {
+  if (!c.ny || !c.sett) return false;
+  const ny = c.ny.statusId;
+  const sett = new Set(c.sett.map((id) => settSom(rules, ny, id)));
+  return igjen.some((e) => opptar(rules, ny, e) && !sett.has(settSom(rules, ny, e.statusId)));
+}
+
+/** `sett` med statusene til `inn`, som planleggeren selv la ved siden av kladdcellen (uendret når den alt har dem). */
+function medSett(c: Kladdcelle, inn: readonly CalendarEntry[]): Kladdcelle {
+  if (!c.sett) return c;
+  const nye = [...new Set(inn.map((e) => e.statusId))].filter((id) => !c.sett!.includes(id));
+  return nye.length ? { ...c, sett: [...c.sett, ...nye].sort() } : c;
+}
+
+/**
  * Registreringene kladdcellen fjerner når den legges over den operative
  * cellen, eller `null` når den er i konflikt: en registrering den erstatter,
- * er borte eller endret, eller den nye statusen kan ikke stå sammen med det
- * som står igjen den dagen (#1028; uten kombinasjoner: dagen har fått en
- * status kladden ikke kjenner).
+ * er borte eller endret, den nye statusen kan ikke stå sammen med det som
+ * står igjen den dagen (#1028; uten kombinasjoner: dagen har fått en status
+ * kladden ikke kjenner), eller dagen har fått en status den ikke har sett,
+ * som opptar medarbeideren for den (#1108, `usettOpptatt`).
  */
 export function kladdensFjerning(op: PlannerState, c: Kladdcelle, celle: readonly CalendarEntry[], today: IsoDate, gjeldende: Gjeldende): readonly CalendarEntry[] | null {
   const fjernes = gjeldende(c, celle);
   if (!fjernes || !c.ny) return fjernes;
   const ut = new Set(fjernes);
   const rules = rulesForDate(op, c.date, today);
-  return celle.every((e) => ut.has(e) || canCombine(rules, c.ny!.statusId, e.statusId)) ? fjernes : null;
+  const igjen = celle.filter((e) => !ut.has(e));
+  return igjen.every((e) => canCombine(rules, c.ny!.statusId, e.statusId)) && !usettOpptatt(rules, c, igjen) ? fjernes : null;
 }
 
 export interface Kladdvisning {
@@ -329,8 +384,9 @@ export interface Fordelingsvalg {
  *   faller ut av kladden, for hånd og i et nytt forslag.
  * - Med flere statuser samme dag (#1028) gjelder det samme per registrering:
  *   en status som kan stå sammen med kladdens vakt, legges til operativt og
- *   lar kladdcellen stå; en som ikke kan det, tar cellen ut av kladden. En
- *   endring kan legge høyst én ny status i en kladdcelle.
+ *   lar kladdcellen stå, og kladden har da sett den (`Kladdcelle.sett`,
+ *   #1108); en som ikke kan det, tar cellen ut av kladden. En endring kan
+ *   legge høyst én ny status i en kladdcelle.
  */
 export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisning: PlannerState, neste: PlannerState, today: IsoDate, { alltidKladd = false, gjeldende = sammeSomErstattet }: Fordelingsvalg = {}): Fordelt {
   const typer = vakttyper(op);
@@ -410,6 +466,8 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
         const star = ovAnvendt && !nyFjernet && c.date >= today && inn.every(forenlig);
         opEndring.set(k, byttet(opCelle, star ? opUt : [...opUt, ...skjult], inn));
         if (ov && !star) celler.delete(k);
+        // Det planleggeren selv legger ved siden av kladdcellen, har kladden sett (#1108; `personal_endre_kalender`).
+        else if (ov && star) celler.set(k, medSett(ov, inn));
       }
     }
     const nyOp: PlannerState =

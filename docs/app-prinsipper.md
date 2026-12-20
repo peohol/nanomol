@@ -52,6 +52,6 @@ godkjenningsledd, kontrollrunder og betalte tjenester krever Peders bestilling.
 
 | Prinsippet sier | Nanomol | Hvorfor |
 | --- | --- | --- |
-| § 8: Dokumentasjonsendringer uten driftseffekt utløser ikke produksjonsbygg | Hver sammenslåing på `main` bygges og rulles ut | Hver PR som ikke er stille, har en føring i endringsloggen og gir dermed en ny versjon av appen ([endringslogg.md](endringslogg.md)) |
+| § 8: Dokumentasjonsendringer uten driftseffekt utløser ikke produksjonsbygg | Følges for sammenslåinger som bare endrer dokumentasjon ([vercel-bygg.md](vercel-bygg.md)). En dokumentasjons-PR med føring i endringsloggen bygges og rulles ut | Føringen gir en ny versjon av appen, og er dermed en driftseffekt ([endringslogg.md](endringslogg.md)) |
 
 Mangler som ennå ikke er rettet, står som Issues, ikke her.

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { iTur } from '../hooks/bakgrunnsko'
 import type { Favorittlager } from './lagring'
 
 /**
@@ -61,7 +62,7 @@ export function FavorittkildeProvider({
 
   const hent = useCallback(() => {
     const bestilt = endringer.current
-    lager.hent().then(
+    return lager.hent().then(
       (nokler) => {
         if (bestilt === endringer.current && underveis.current === 0) setLagret(nokler)
       },
@@ -73,8 +74,9 @@ export function FavorittkildeProvider({
   useEffect(() => {
     setLagret([])
     hent()
+    // Når fanen blir synlig igjen, i køen for bakgrunnshenting (`bakgrunnsko.ts`).
     const naarSynlig = () => {
-      if (document.visibilityState === 'visible') hent()
+      if (document.visibilityState === 'visible') void iTur(hent)
     }
     document.addEventListener('visibilitychange', naarSynlig)
     return () => document.removeEventListener('visibilitychange', naarSynlig)

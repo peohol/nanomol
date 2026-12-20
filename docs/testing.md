@@ -49,6 +49,11 @@ tregere.
    parallelle jobber ([`tester.yml`](../.github/workflows/tester.yml)). Delene fylles etter hvor
    lenge testfilene tar, ikke etter antall, så ingen del blir mye tregere enn de andre (under).
 3. **Typekontroll og bygg**, parallelt med testene, når klassen krever det.
+   Typekontrollen gjelder hele repoet (`npm run typecheck`), også testene og
+   skriptene. Bygget (`npm run build`) er det samme som Vercel kjører, og
+   typekontrollerer bare koden som legges ut
+   ([`tsconfig.bygg.json`](../tsconfig.bygg.json)): en typefeil i en test
+   stopper PR-en her, men kan ikke stoppe en produksjonssetting.
 4. **Migrasjoner, tester og bygg**: den påkrevde sjekken på `main`. Grønn bare
    når 1 er grønn og 2 og 3 er grønne der omfanget krever dem.
 
@@ -68,6 +73,7 @@ En eldre kjøring for samme PR avbrytes når en ny starter.
   | --- | --- | --- |
   | Arbeidstråden | Testene endringene når (`test:berort`), typekontroll når typer, import eller oppsett er endret, og egen nettleserprøving ved UI-endringer | Hele batteriet |
   | CI | Alt klassen krever, på hver versjon av PR-en, også mot ekte Postgres | – |
+  | PR-kontrolløren | Egne nye prøver mot det den mistenker, og nettleserforløp der kontrollen krever det | Repoets og PR-ens tester om igjen når CI er grønn eller kjører for samme versjon |
   | Den nattlige kjøringen | Hele batteriet på `main`, og kontrollen av testvalget | – |
 
 - Ikke kjør hele testbatteriet (`npm test`) eller `npm run build` etter hver
@@ -81,10 +87,11 @@ En eldre kjøring for samme PR avbrytes når en ny starter.
 
 ## PR-kontrolløren
 
-Kontrolløren gjentar ikke CI. Den vurderer om klassen og testvalget i
-sammendraget passer med endringen, om testene faktisk dekker den
-([pr-kontrollstandard.md](pr-kontrollstandard.md) §2), og kjører egne
-målrettede tester bare der det gir uavhengig trygghet. Ser endringen mer
+Kontrolløren gjentar ikke CI: den kjører ikke testene CI alt har kjørt for
+versjonen, og begynner ikke på en versjon der en påkrevd kontroll er rød
+([pr-kontrollstandard.md](pr-kontrollstandard.md) §2). Den vurderer om klassen
+og testvalget i sammendraget passer med endringen, om testene faktisk dekker
+den, og kjører egne nye prøver der det gir uavhengig trygghet. Ser endringen mer
 risikofylt ut enn klassen tilsier, krever den bredere kontroll: en fullstendig
 kjøring på PR-grenen (Actions → «Fullstendig testkjøring» → Run workflow), og
 en endring i reglene når klassen var feil.
@@ -105,6 +112,47 @@ gjøre stien synlig som en streng i koden som leser den (for eksempel
 testprosessene og skriptene de starter leser, ikke det Vite-oppsettet leser
 for å lage de virtuelle modulene; de følger testvalget gjennom
 `VIRTUELLE_MODULER` i `testvalg.ts`.
+
+## Testserveren i CI
+
+Testene av samtidige transaksjoner (`*.samtidighet.test.ts`) kjører mot ekte
+Postgres 17, som CI starter for hver testdel
+([`tester.yml`](../.github/workflows/tester.yml)). Serveren kastes etter
+jobben, så den er satt til ikke å skrive synkront (`fsync`,
+`synchronous_commit` og `full_page_writes` av). Låsene og transaksjonene
+testene prøver, er de samme; det som faller bort, er ventingen på disk når
+testene lager og sletter databaser. Sett aldri dette på en server med data som
+skal tas vare på.
+
+## Ustabile tester
+
+En test som blir rød og så grønn på samme commit, sier ingenting om endringen
+den stoppet: samme kode ga ulikt svar. Slike tester rettes; de kjøres ikke om
+igjen automatisk, for det ville skjult ekte kappløp i appen.
+
+Nattkjøringen skriver lista over dem
+([`src/drift/ustabiletester.ts`](../src/drift/ustabiletester.ts)): hver jobb i
+CI eller nattkjøringen som de siste 14 døgnene ble rød og senere grønn på
+samme commit, med testene loggen melder som feilet. Lista står på kjøringen og
+i Issue-et «Ustabile tester i CI», som skrives på nytt hver natt og lukkes når
+lista er tom. Den er en oversikt, ikke en kontroll: den stopper ingenting.
+En test som er rettet, står der til den siste røde kjøringen er eldre enn
+14 døgn; les datoene.
+
+De vanlige årsakene i komponenttestene, og hvordan testen skrives i stedet:
+
+- **Testen ser etter noe appen gjør like etterpå.** Fokus som flyttes i neste
+  bilde (`requestAnimationFrame`) eller i en effekt, er ikke flyttet når
+  elementet først står på siden. Vent på det testen påstår
+  (`await waitFor(() => expect(document.activeElement).toBe(…))`), eller på
+  neste bilde før testen skriver i et felt; ellers kan flyttingen komme midt
+  i skrivingen.
+- **Ventegrensen.** `findBy*` og `waitFor` venter ti sekunder
+  ([`hjelp/domventing.ts`](../src/__tests__/hjelp/domventing.ts)), ikke
+  Testing Librarys ene, som en travel CI-maskin ikke alltid rekker. Sett ikke
+  en kortere grense for å få en test til å gå fortere; en test som finner det
+  den venter på, er ferdig like fort uansett.
+- **Datoen.** Se «Datoene i testene» under.
 
 ## Delene testene fordeles på
 

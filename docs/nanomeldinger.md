@@ -171,6 +171,19 @@ direktemeldingene og nanomeldingene.
 - Dørklokken, ny tilkobling, synlig fane, nettet tilbake og et livstegn hvert
   45. sekund fører alle til samme henting: det som er nytt i begge samtalene i
   ett kall. Tallet på uleste i fanen som ikke vises, følger derfor med.
+- Livstegnet er sikkerhetsnettet under dørklokken: det henter det en tapt
+  ringing ikke sa fra om, og oppdager at tilgangen er tatt. Panelet står på
+  forsiden hos alle, så det hviler når ingen har rørt appen på to minutter
+  (pekeren, en tast, hjulet, et trykk) og sanntiden står: da går det hvert
+  fjerde og et halvt minutt, aldri mer enn fem (`HVILELIVSTEGN_MS`, som appens øvrige sjekker), og med en gang
+  brukeren rører appen igjen. En åpen, synlig fane ingen bruker, gjør dermed
+  13–14 kall i timen i stedet for 80. Nye meldinger kommer som før gjennom
+  dørklokken. Uten sanntiden, og mens appen er i bruk, går livstegnet hvert
+  45. sekund. Følgen, godtatt av Peder 20.12.2026: tas tilgangen fra en som
+  har panelet åpent, tømmes panelet innen ett minutt mens appen er i bruk; på
+  en skjerm ingen har rørt på to minutter skjer det ved første berøring, og
+  senest etter fem minutter. Chatten og direktemeldingene hviler ikke og
+  tømmes alltid innen ett minutt (`gruppechat-personvern.md`, «Tap av tilgang»).
 - Egne meldinger sendes én om gangen, i rekkefølgen de ble skrevet, med en
   `klient_id` som gjør at et nytt forsøk aldri gir en melding til.
 - Forlater brukeren forsiden mens en sending pågår, leses ikke svaret. Når

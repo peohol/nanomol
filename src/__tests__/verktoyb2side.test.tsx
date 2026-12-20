@@ -73,14 +73,11 @@ async function beregn(user: Bruker, dose: string, form: string, ja: RegExp[] = [
   await act(async () => {})
   await user.type(screen.getByRole('combobox', { name: 'Virkestoff pasienten bruker' }), 'Escitalopram')
   await user.type(await screen.findByRole('textbox', { name: /Aktuell døgndose av escitalopram/ }), dose)
-  const formvalg = await waitFor(
-    () => {
-      const f = screen.queryByRole('radiogroup', { name: 'Legemiddelform av escitalopram' })
-      if (!f && !/Ingen plan/.test(screen.getByRole('region', { name: /^Steg 4: / }).textContent ?? '')) throw new Error('venter på formvalg eller stopp')
-      return f
-    },
-    { timeout: 3000 },
-  )
+  const formvalg = await waitFor(() => {
+    const f = screen.queryByRole('radiogroup', { name: 'Legemiddelform av escitalopram' })
+    if (!f && !/Ingen plan/.test(screen.getByRole('region', { name: /^Steg 4: / }).textContent ?? '')) throw new Error('venter på formvalg eller stopp')
+    return f
+  })
   if (!formvalg) return false
   await velgForm(user, 'Legemiddelform av escitalopram', form)
   await besvarAlt(user, ja, svar)
@@ -95,10 +92,7 @@ async function velgTilKomplett(user: Bruker, tittel: string) {
   const valgt: string[] = []
   let trykk = 0
   for (;;) {
-    const neste = await waitFor(
-      () => screen.queryByRole('region', { name: tittel }) ?? screen.queryByRole('region', { name: /^Godta dosene for / }) ?? screen.getByRole('group', { name: /^Trinn \d+ av Escitalopram$/ }),
-      { timeout: 3000 },
-    )
+    const neste = await waitFor(() => screen.queryByRole('region', { name: tittel }) ?? screen.queryByRole('region', { name: /^Godta dosene for / }) ?? screen.getByRole('group', { name: /^Trinn \d+ av Escitalopram$/ }))
     if (neste.tagName === 'SECTION' && !neste.hasAttribute('data-entydige')) return { valgt, plan: neste, trykk }
     expect(tidslinjen()).toBeNull()
     expect(screen.queryByRole('button', { name: 'Kopier planen' })).toBeNull()
@@ -266,8 +260,8 @@ describe('Escitalopram versjon 14 (B2) på verktøysiden, uten simulering', () =
     await user.type(screen.getByRole('combobox', { name: 'Virkestoff pasienten bruker' }), 'Escitalopram')
     await user.type(await screen.findByRole('textbox', { name: /Aktuell døgndose av escitalopram/ }), '20')
     await velgForm(user, 'Legemiddelform av escitalopram', TABLETT)
-    const pasient = await screen.findByRole('region', { name: /^Steg 3(, utfylt)?: Om pasienten$/ }, { timeout: 3000 })
-    await waitFor(() => expect(pasient.textContent).not.toContain('Spørsmålene kommer når steg 2 er fylt ut.'), { timeout: 3000 })
+    const pasient = await screen.findByRole('region', { name: /^Steg 3(, utfylt)?: Om pasienten$/ })
+    await waitFor(() => expect(pasient.textContent).not.toContain('Spørsmålene kommer når steg 2 er fylt ut.'))
     expect(within(screen.getByRole('radiogroup', { name: 'Hvor gammel er pasienten?' })).getByRole('radio', { name: '65 år eller eldre' })).toBeTruthy()
     expect(pasient.textContent).not.toMatch(/over 65 år/)
   }, 30_000)
@@ -319,7 +313,7 @@ describe('Unødvendige hindringer er fjernet (spor B, P0-rapporten §8)', () => 
     const user = userEvent.setup()
     vis()
     await tilSteg3(user, '10', TABLETT)
-    const status = await screen.findByText(/^Den godkjente planen gjelder ikke ved /, {}, { timeout: 5000 })
+    const status = await screen.findByText(/^Den godkjente planen gjelder ikke ved /)
     expect(status.textContent).toMatch(/^Den godkjente planen gjelder ikke ved lang behandlingstid, 65 år eller eldre, .*\.$/)
   })
 
@@ -327,15 +321,15 @@ describe('Unødvendige hindringer er fjernet (spor B, P0-rapporten §8)', () => 
     const user = userEvent.setup()
     vis()
     await tilSteg3(user, '20', TABLETT)
-    const lang = await screen.findByRole('radiogroup', { name: /mange måneder/ }, { timeout: 5000 })
+    const lang = await screen.findByRole('radiogroup', { name: /mange måneder/ })
     await user.click(within(lang).getByRole('radio', { name: 'Ja' }))
     await ingenPlan(/Ingen plan med disse svareneDen godkjente planen gjelder bare kort behandlingstid\./)
-    await waitFor(() => expect(screen.getByText(/spørsmål til trengs ikke, fordi svaret over gjør at verktøyet ikke kan lage en plan/)).toBeTruthy(), { timeout: 3000 })
+    await waitFor(() => expect(screen.getByText(/spørsmål til trengs ikke, fordi svaret over gjør at verktøyet ikke kan lage en plan/)).toBeTruthy())
     // Bare det besvarte spørsmålet står, så svaret kan endres; ingen stoppmelding ber om «Prøv igjen senere».
     expect(screen.getAllByRole('radiogroup').filter((g) => g.closest('[data-flytsporsmal-liste]'))).toHaveLength(1)
     expect(planpanel().textContent).not.toMatch(/Prøv igjen senere/)
     await user.click(within(screen.getByRole('radiogroup', { name: /mange måneder/ })).getByRole('radio', { name: 'Nei' }))
-    await waitFor(() => expect(screen.getAllByRole('radiogroup').filter((g) => g.closest('[data-flytsporsmal-liste]')).length).toBeGreaterThan(1), { timeout: 3000 })
+    await waitFor(() => expect(screen.getAllByRole('radiogroup').filter((g) => g.closest('[data-flytsporsmal-liste]')).length).toBeGreaterThan(1))
   })
 
   it('en startdose utenfor godkjenningen krever ingen svar i steg 3 (N04)', async () => {

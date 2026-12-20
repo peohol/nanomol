@@ -1240,21 +1240,42 @@ tilgjengelighet, vaktfordeling og dekning ser den som andre statuser.
   tar horisonten (som statusseriene, i dag til ett år frem) og
   medlemskaps- og stillingsendringer. Ingen dato før i dag endres.
 - **Hvem som vinner.** En egen status (også en gjentakende) går alltid
-  foran. Med flere aktiviteter samme dag gir den første statusen
-  (heldag først, så klokkeslett, tittel). Klokkeslettet følges bare for en
-  aktivitet på én dag.
+  foran: aktivitetens status står bare ved siden av en egen når de to kan
+  stå sammen (docs/personal.md §6.5). Med flere aktiviteter samme dag gir
+  den første statusen (heldag først, så klokkeslett, tittel). Klokkeslettet
+  følges bare for en aktivitet på én dag.
+- **Vaktvalget.** En status med vaktvalg (Møte, Undervisning) gis med
+  svaret som godtar vaktene medarbeideren har den dagen, det snevreste som
+  godtar dem alle (`personal.svar_som_godtar`, samme regel som
+  `answerAccepting` i appen), og uten vakt med svaret «Nei». Kommer vakten
+  etterpå, byttes svaret med en gang, og tas den bort, er svaret «Nei»
+  igjen. Det gjelder bare statusen aktiviteten gir; medarbeiderens eget svar
+  endres aldri av avstemmingen (#1106).
 - **Overstyring.** Statusen kan ikke endres for seg uten et ja. Før boblen
   åpnes, spør kalenderen: «Du har allerede status {status} via aktiviteten
   {aktivitet}. Ønsker du å overstyre denne med en annen status?» (Ja/Nei; en
   vaktplanansvarlig får navnet i stedet for «Du»). Med ja er redigeringen
   som ellers; den nye statusen blir en egen. Statusen fra aktiviteten kan
-  ikke dras eller slettes, bare overstyres.
+  ikke dras eller slettes, bare overstyres. Den egne registreringen husker
+  forekomsten den overstyrer (`overstyrer_rot`/`overstyrer_dato`, satt bare
+  av databasen når en status fra en aktivitet endres), og så lenge den
+  står, gir aktiviteten ikke statusen den dagen, heller ikke når de to
+  kunne stått sammen: et svar på vaktvalget, en ny merknad, et nytt
+  klokkeslett eller en annen status gir én registrering, også etter
+  avstemmingen og når aktiviteten endres, slettes og gjenopprettes (#1106).
+  Overstyringen gjelder forekomsten og dagen den ble gjort; flyttes
+  aktiviteten til en annen dag, står registreringen igjen som en vanlig
+  egen status. En egen status som *legges til* ved siden av aktivitetens
+  (ikke en endring av den), overstyrer ingenting, og de to står begge. «Min
+  plan» og «Ukens aktiviteter» viser aktiviteten og en overstyring med den
+  samme statusen (svaret, tiden eller merknaden) én gang, som aktiviteten;
+  en overstyring med en annen status står ved siden av.
 - **Tilbake.** Sletter noen sin egen status en dag en aktivitet gir dem en
   status, spør kalenderen: «Du er fra tidligere tildelt aktiviteten
   {aktivitet}. Denne gir deg status {status}. Ønsker du å slette din
   selvopprettede status og gjenopprette aktivitetens status?» Med ja
   slettes den egne, og databasen setter aktivitetens status tilbake med en
-  gang.
+  gang. Det samme skjer når en overstyring slettes.
 - **Rettigheter.** Som ellers i kalenderen (§8.4 i personal.md): bare den
   som kan redigere alles statuser (vaktplanansvarlig og lokal
   administrator, `editCalendar`), kan la en aktivitet gi andre en status. En
@@ -1273,7 +1294,8 @@ tilgjengelighet, vaktfordeling og dekning ser den som andre statuser.
   gir ingen. I kalenderen står ikke merknadsikonet for navnet, bare
   aktivitetsikonet (Dagen i dag viser ikonet som for andre merknader), og
   merknadsfeltet i boblen åpnes bare med «Merknad». Overstyres statusen med
-  en annen, følger navnet ikke med. Bare datoer fra i dag får merknaden; en eldre status uten den sier
+  en annen, følger navnet ikke med; et svar på vaktvalget er den samme
+  statusen, og navnet står. Bare datoer fra i dag får merknaden; en eldre status uten den sier
   «Fra en aktivitet».
 - **Aktivitetene slått av.** Står `personal-aktiviteter` på «av» i
   fagmiljøet, gir aktivitetene ingen status: avstemmingen tar bort de
@@ -1288,6 +1310,17 @@ Aktiviteten står fortsatt i kalenderen, men gir ikke vedkommende statusen,
 som kan sette en egen. Den slås på igjen på samme sted, og statusen kommer
 tilbake.
 
+Bortvalget følger aktiviteten (#1106). For en aktivitet som ikke gjentas,
+gjelder det aktiviteten og ikke datoen (lagres som «alle»; serveren avgjør
+det, uansett hva appen sender), så det står når aktiviteten flyttes. Flyttes
+en serie (ny startdato eller regel for hele serien eller fra en dato),
+flyttes bortvalgene av enkeltforekomster like mange dager
+(`personal.flytt_bortvalg`), og angring av flyttingen flytter dem tilbake
+(`personal.aktivitetsbortvalgflytt` husker flyttingen per endring i
+loggen). Et bortvalg av en forekomst som er endret for seg, følger den
+forekomsten. Gjenoppretting av en eldre versjon fra historikken (§15)
+flytter ikke bortvalgene.
+
 | ID | Fasit / krav |
 | --- | --- |
 | A-AKT-ST-01 | Dra en aktivitet (enkelt, serie, flere dager) til en annen dag: bare den som kan endre, også fra og til en passert dag (§13), kan angres. |
@@ -1295,6 +1328,10 @@ tilbake.
 | A-AKT-ST-03 | «Gir status»: bare statuser uten bemanning (klient og server, samme melding), og til andre bare av vaktplanansvarlig/lokal administrator (en medarbeider bare til seg selv); statusen gis, følger endring og sletting av aktiviteten, og en egen status går foran; ingen status når aktivitetene er slått av. |
 | A-AKT-ST-04 | Overstyring etter ja, og sletting av den egne gir aktivitetens status tilbake etter ja; Nei endrer ingenting. |
 | A-AKT-ST-05 | «Slå av for meg» (denne eller alle): ingen status for den, aktiviteten står; på igjen gir statusen tilbake. Bare målgruppen kan velge bort. |
+| A-AKT-ST-06 | En overstyring (svar på vaktvalget, ny merknad eller tid, en annen status) gir én registrering, før og etter avstemmingen og når aktiviteten endres, slettes og gjenopprettes; medarbeideren er ledig for vakten svaret godtar; en egen status lagt til ved siden av står ved siden av; Min plan viser møtet én gang. |
+| A-AKT-ST-07 | En status med vaktvalg fra en aktivitet passer alltid med vakten medarbeideren har, i begge rekkefølger; databasen og appen velger samme svar. |
+| A-AKT-ST-08 | «Slå av for meg» står når aktiviteten flyttes (enkelt og serie), flyttingen kan angres, og «Slå på igjen» virker etterpå. |
+| A-AKT-ST-09 | Lista over aktiviteter (Ukens aktiviteter, Min plan, kalenderabonnementet) regner hvem aktiviteten gjelder, dag for dag som kalenderen (`personal.aktiv_paa`): ingen aktivitet gjelder en medarbeider før første arbeidsdag. |
 
 ## 13. Aktiviteter på passerte datoer (#841)
 
@@ -1404,6 +1441,22 @@ Forskning som perioder.
     slettes tirsdagen i torsdag–fredag + mandag–tirsdag, er torsdag–mandag
     fortsatt én periode. Registreringer av vakter uten en uttrykkelig periode
     har ingen lagret periode; forløpet deres følger regelen.
+  - **En fridag uten feste står ikke igjen** (#1109, revisjonen #1072). Fridagene
+    i en periode har statusen fordi arbeidsdagene rundt har den. Tas den
+    nærmeste arbeidsdagen før eller etter fridagene ut av perioden (den blir et
+    unntak og har ikke statusen lenger), går fridagene ut med den, enten dagen
+    fjernes i statusboblen, i flervalget eller i periodedialogen. De er ikke
+    unntak, så de kommer tilbake når arbeidsdagen får statusen igjen. Ferie
+    torsdag–fredag + mandag–tirsdag der mandag og tirsdag fjernes igjen, er
+    torsdag–fredag uten helgen, som før de ble lagt til; fjernes bare
+    tirsdagen, er torsdag–mandag fortsatt én periode. Fjernes slutten av en
+    periode fra en mandag, slutter perioden fredag (`tolkSerie` trekker kuttet
+    tilbake over fridagene og dagene som alt er tatt ut). En uttrykkelig
+    periode står, og en periode brukeren selv lar begynne eller slutte på en
+    fridag, står så lenge arbeidsdagen inntil ikke er tatt ut. Regelen er den
+    samme i domenet (`normaliserPerioder`) og databasen
+    (`personal.fridag_uten_feste`), og gjelder bare der
+    `periodsBridgeDaysOff` er på.
   - Ingen ny innstilling, dialog eller deling av perioder.
 
   Eksempler (uke mandag–fredag, separate registreringer av samme status):
@@ -1547,7 +1600,17 @@ varigheter av den samme statusen, ikke to systemer.
   dager eller mer som én statusserie med daglige, sammenhengende deler, én
   del for hvert sammenhengende like innhold (`periodeform`). Én dag er en
   vanlig registrering. Andre statuser (vakter) er perioder som forløpet av
-  vanlige registreringer dag for dag.
+  vanlige registreringer dag for dag. En periode kan begynne inntil ett år
+  frem (så langt seriene skrives, `SERIEHORISONT_DAGER`); lenger frem sier
+  planen det med datoen (`PERIODESPERRE.forLangtFrem`, #1109) i stedet for at
+  perioden «ikke har dager», og dagene kan registreres én og én.
+- **Den samme lagringen to ganger** (#1109) gir én periode: en ny periode
+  eller gjentakelse lik en som alt står (de samme delene og unntakene, med
+  registreringene skrevet), svarer med den som står, så et dobbeltklikk, et
+  nytt forsøk etter et tapt svar eller to faner ikke etterlater en serie til.
+  Det samme gjelder et møte eller en undervisning lagt til to ganger med det
+  samme klokkeslettet og den samme merknaden; ulikt klokkeslett eller ulik
+  merknad er to registreringer som før ([personal.md](personal.md) §6.5).
 - **Normaliseringen** (`normaliserPerioder` i perioder.ts og
   `personal.normaliser_perioder` i databasen, holdt like av en prøve) kjøres
   i den samme transaksjonen av kalenderkommandoene og lagringen og
@@ -1555,8 +1618,10 @@ varigheter av den samme statusen, ikke to systemer.
   av den samme statusen blir én periode (serien med den tidligste delen
   står, de andre tømmes), en enkelt dag igjen står for seg, og tomme dager i
   perioden uten unntak skrives som ved utvidelsen. Den endrer aldri
-  innholdet i en registrering, sletter ingen og fyller aldri inn et unntak:
-  et slettet eller utelatt unntak, eller en annen status, står. En
+  innholdet i en registrering og fyller aldri inn et unntak: et slettet
+  eller utelatt unntak, eller en annen status, står. Det eneste den fjerner,
+  er en fridag i perioden som har mistet arbeidsdagen den var bundet til
+  (§14.1, #1109). En
   registrering med periodens egen status på en unntaksdag tas inn. Låste
   registreringer og statuser fra aktiviteter står for seg.
 - **Uten slutt.** En serie uten slutt er en periode bare der statusen kan
@@ -1718,6 +1783,10 @@ Peder 14.12.2026. Reglene for endringshistorikken står i
 - **Før i dag** gjenopprettes en periode dag for dag (seriene begynner aldri
   i fortiden), med det hver dag hadde, og hører sammen som en uttrykkelig
   periode (§14.1).
+- **Lenger frem enn ett år** (#1109), der seriene ikke har dager å skrive
+  ennå, gjenopprettes dagene også hver for seg, så gjenopprettingen alltid
+  gjør det forhåndsvisningen viser. En periode på ubestemt tid som begynner
+  der, kan ikke gjenopprettes, og forhåndsvisningen sier det.
 
 ### 14.10 De samme reglene før og etter i dag (#989)
 
@@ -1772,6 +1841,7 @@ periodene står i matrisen som A-OVT-04 og A-FLY-10.
 | A-PER-17 | Sammenslåingen over fridager (#951, §14.1): eksemplene i bestillingen (mandag + tirsdag, fredag + mandag, torsdag–fredag + mandag, fredag + mandag–tirsdag, torsdag–fredag + mandag–tirsdag, en uke + mandag, en uke + mandag–tirsdag, to og tre hele uker, en uttrykkelig periode fredag–mandag) og påsken; tellingen som stopper ved en fridag (en sammenslåing over en annen helg teller ikke, Kristi himmelfartsdag); en helligdag i kanten som alt har statusen, hører til oppholdet (nyttårsdagen, 1. mai, QA GP1a); hele forløpet slått sammen når kravet blir oppfylt, i hvilken rekkefølge dagene enn registreres; lagrede perioder over helgen som står; forløpene og pillene (også med helgen skjult) som normaliseringen, også når dagene regelen teller ligger utenfor det hentede; en uttrykkelig periode før i dag og Vakt 1 fredag–mandag lagret dag for dag som én periode, også etter Angre og Gjør om, i kladden og etter publiseringen, og til den siste dagen er borte (også når kladden forkastes); få oppslag per fredag/mandag-par (ytelsen). Prøvd i `perioder.test.ts`, `perioder.db.test.ts`, `periodeendring.db.test.ts`, `periodeplan.test.ts` og `kalendervisning.test.tsx`. Oppryddingen av helgene som sto (#953): helgene uten to like dager på hver side fjernet og periodene delt (fredag–mandag, mandag–søndag, torsdag–mandag, to uker og en mandag, en fredag og to uker), torsdag–tirsdag står, en ny kjøring endrer ingenting, og en periode uten slutt som ville miste en helg, stopper alt. Prøvd i `helgerydding.db.test.ts`. |
 | A-PER-18 | Gjenoppretting av perioder og gjentakende statuser (#957, §14.9; kravene K-HIS-1–8 i [personal.md](personal.md) §8.7): en forkortet, forlenget, flyttet eller fjernet periode og en periode med annen status kommer tilbake som én registrering uten duplikater; nyere registreringer i perioden vises samlet og beholdes som unntak med mindre «Erstatt» velges, også en merknad, et klokkeslett eller en fjerning på en enkeltdag som fortsatt hører til perioden (i serien og før i dag), mens enkeltdager som er det eneste som skiller, gjenopprettes uten valg; unntakene perioden hadde, står; en dag knyttes til perioden igjen når det er mulig; ubestemt tid og dager før i dag; forekomst, «denne og fremtidige» og hele gjentakelsen fra i dag; overtakelse bare med bekreftelse; ett steg i Angre. Prøvd i `endringshistorikk.db.test.ts`, `historikk.test.ts`, `historikkvinduer.test.tsx` og QA EH1–EH7 |
 | A-PER-19 | De samme reglene før og etter i dag (#989, §14.10): en periode før oppsettversjonen med `periodsBridgeDaysOff` er ett forløp og én pille over helgene, som i fremtiden; fridagene følger arbeidskalenderen for datoen; det periodene ellers følger, er oppsettet som gjelder nå. Prøvd i `fravaersperioder.test.ts` og `kalendervisning.test.tsx`. |
+| A-PER-20 | Helgekantene, perioder forbi ett år og den samme lagringen to ganger (#1109, §14.1, §14.6, §14.9): fridagene går ut når arbeidsdagen de var bundet til, tas ut (i kalenderen, i dialogen midt i og fra slutten), kommer tilbake med den, og normalformen står etterpå; en periode som slutter i helgen, og en uttrykkelig periode står; domenet og databasen gir det samme; en periode som begynner lenger frem enn ett år, stoppes med datoen i meldingen; en dag forbi året gjenopprettes for seg; det samme møtet og den samme perioden (også på ubestemt tid) lagret to ganger gir én. Prøvd i `perioder.test.ts`, `perioder.db.test.ts`, `periodeplan.test.ts`, `periodeendring.db.test.ts` og `endringshistorikk.db.test.ts`. |
 | A-PER-10 | Den samlede periodefunksjonaliteten i nettleseren (#860, sluttkontrollen i #865): én periode over helgen og årsskiftet, en vakt som periode uten serie, en arbeidsdag uten status som bryter; merknadene per dag i sammendraget og valget ved ulike merknader; «Erstatt», «Behold som unntak», «Avbryt», «Fjern unntak», delvis overlapp, nye kanter over den gamle plassen og angre/gjør om i ett steg; en plan som blir foreldet mens dialogen står, vist på nytt og lagret én gang; overtakelsen A/B/C og en udekket plass som fylles; gestene i tidslinjen (dra, håndtak, markering, autorulling, flytting over den gamle plassen, og over årsskiftet i GP5g, #894); smal skjerm med berøring og mørkt tema, dag, måned og forsiden. Prøvd i `personalgenerelleperiodernettleser.ts` (GP1–GP4, GP6) og `personalgenerelleperiodergester.ts` (GP5) i det lokale testmiljøet, med fraværs-, kalender-, gjentakelses-, forside- og aktivitetsforløpene. |
 
 ## 15. Historikk og gjenoppretting av aktiviteter (#957)

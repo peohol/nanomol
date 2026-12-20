@@ -618,6 +618,15 @@
   outline: none;
 }
 
+/* Teksten på plassen editoren står på mens den hentes (`Editorramme.tsx`),
+   brytes og settes som i editoren, med stilen ProseMirror gir sin. */
+.rikteksteditor[aria-busy] .riktekstfelt {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0;
+}
+
 .riktekstfelt p {
   margin: 0;
 }

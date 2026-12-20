@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
@@ -9,7 +10,9 @@ import { APNE_MODULER } from './scripts/kontroller-vegg.mjs'
 import { systemvalgskript } from './src/domain/systemvalg'
 import { Varighetsdeler } from './src/drift/kontrollomfang/deler'
 import { medInnholdsregler } from './src/drift/sikkerhetshoder'
-import { hoderFor, type Hoderegel } from './src/drift/vercelhoder'
+import { hoderFor, INNGANG, kontrollerMellomlagring, type Hoderegel } from './src/drift/vercelhoder'
+import { PAKKEGRENSER } from './src/drift/pakkegrenser'
+import { kB, kontrollerPakker } from './src/drift/pakkekontroll'
 import { HISTORISKE_ENDRINGER } from './src/data/endringshistorikk'
 import { beregnNyeEndringer, ENDRINGSMAPPE } from './src/drift/endringshistorikk'
 import { ENDRINGSMODUL, registermodul, sidemodul, sidenummer, UTPROVINGSMODUL, utprovingsmodul } from './src/drift/endringsmoduler'
@@ -138,21 +141,63 @@ function sikkerhetsregler(): Plugin {
 }
 
 /**
+ * Hodene fra `vercel.json`, lokalt og i bygget.
+ *
  * Det lokale produksjonsbygget (`vite preview`, som det lokale testmiljøet
  * serverer appen med) svarer med hodene `vercel.json` gir stien, som den
  * publiserte appen. Uten en regel der ber tjeneren nettleseren spørre på nytt
  * hver gang (`no-cache`), som Vercel gjør (`max-age=0, must-revalidate`).
+ *
+ * Byggingen stopper om reglene lar nettleseren beholde noe annet enn
+ * inngangen og skriftene (`kontrollerMellomlagring`). Den går sist, når
+ * `index.html` og stilarkene er med i bygget.
  */
 function produksjonshoder(): Plugin {
+  const regler = () => (JSON.parse(readFileSync(join(ROT, 'vercel.json'), 'utf8')) as { headers?: Hoderegel[] }).headers ?? []
   return {
     name: 'ousfar-produksjonshoder',
+    enforce: 'post',
     configurePreviewServer(server) {
-      const regler = (JSON.parse(readFileSync(join(ROT, 'vercel.json'), 'utf8')) as { headers?: Hoderegel[] }).headers ?? []
+      const gjeldende = regler()
       server.middlewares.use((foresporsel, svar, neste) => {
         const sti = new URL(foresporsel.url ?? '/', 'http://lokalt').pathname
-        for (const [navn, verdi] of Object.entries(hoderFor(regler, sti))) svar.setHeader(navn, verdi)
+        for (const [navn, verdi] of Object.entries(hoderFor(gjeldende, sti))) svar.setHeader(navn, verdi)
         neste()
       })
+    },
+    generateBundle(_valg, pakker) {
+      const side = pakker['index.html']
+      if (side?.type !== 'asset') this.error('Fant ikke index.html i bygget; kan ikke kontrollere hva nettleseren får beholde.')
+      const feil = kontrollerMellomlagring({ regler: regler(), filer: Object.keys(pakker), inngangsside: String(side.source) })
+      if (feil.length > 0) this.error(`Mellomlagringen i vercel.json holder ikke:\n\n${feil.map((f) => `  • ${f}`).join('\n')}\n`)
+    },
+  }
+}
+
+/**
+ * Stopper byggingen når noe som skal hentes først når det trengs, lastes med
+ * en gang likevel, eller en pakke er blitt større enn grensen sin
+ * (`src/drift/pakkekontroll.ts`, `src/drift/pakkegrenser.ts`). Det som ble
+ * målt, skrives ut, så det kan leses av bygget.
+ */
+function pakkekontroll(): Plugin {
+  const sti = (id: string) => (id.startsWith(ROT) ? id.slice(ROT.length) : id).split('?')[0]!
+  return {
+    name: 'ousfar-pakkekontroll',
+    apply: 'build',
+    generateBundle(_valg, pakker) {
+      const { feil, maalt } = kontrollerPakker({
+        pakker: Object.values(pakker).flatMap((p) =>
+          p.type === 'chunk' ? [{ fil: p.fileName, moduler: p.moduleIds.map(sti), krever: p.imports, gzip: gzipSync(p.code).length }] : [],
+        ),
+        moduler: [...this.getModuleIds()].flatMap((id) => {
+          const modul = this.getModuleInfo(id)
+          return modul ? [{ sti: sti(id), direkte: modul.importers.map(sti), senere: modul.dynamicImporters.map(sti) }] : []
+        }),
+        grenser: PAKKEGRENSER,
+      })
+      for (const m of maalt) this.info(`${m.navn}: ${kB(m.gzip)} komprimert (grense ${kB(m.grense)})`)
+      if (feil.length > 0) this.error(`Kodepakkene holder ikke:\n\n${feil.map((f) => `  • ${f}`).join('\n')}\n`)
     },
   }
 }
@@ -185,7 +230,7 @@ function bakVeggen(moduler: readonly string[]): boolean {
 const testoppsett = {
   test: {
     // Sporet av hva testene leser, gjør bare noe i den fullstendige kjøringen (`docs/testing.md`).
-    setupFiles: ['./src/__tests__/hjelp/utenProduksjon.ts', './src/__tests__/hjelp/testspor.ts'],
+    setupFiles: ['./src/__tests__/hjelp/utenProduksjon.ts', './src/__tests__/hjelp/domventing.ts', './src/__tests__/hjelp/testspor.ts'],
     // Noen kontroller av katalogene og migrasjonene regner synkront i 5–30 s.
     // Vitest 2 lot slike gå forbi grensen på 5 s; Vitest 5 håndhever den.
     // Grensen gjelder også en test som henger, som da stoppes etter ett minutt.
@@ -199,12 +244,14 @@ const testoppsett = {
 }
 
 export default defineConfig({
-  plugins: [react(), versjonsfil(), systemvalg(), sikkerhetsregler(), produksjonshoder()],
+  plugins: [react(), versjonsfil(), systemvalg(), sikkerhetsregler(), produksjonshoder(), pakkekontroll()],
   base: './',
   build: {
     outDir: 'dist',
     sourcemap: true,
     rollupOptions: {
+      // Inngangen får et eget navn, så `vercel.json` kan la nettleseren beholde akkurat den (`INNGANG`).
+      input: { [INNGANG]: 'index.html' },
       output: {
         /**
          * Den kliniske delen av appen får et fast navn, slik at

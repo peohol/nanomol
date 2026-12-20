@@ -608,7 +608,7 @@ Bak den samme bryteren, for dem som ser CYPinfo (i dag alle):
   `globaltSok.ts`: `les_cypinfo` for alle legemidlene sidene er koblet til, i
   kall på høyst 200 ID-er, og hver side får sin del med samme regel som siden
   selv (`cypinfoFor`). Kilden gis bare når `cypinfoSynlig` er sann
-  (`App.tsx`), og indeksen hentes på nytt når det endres. `sokedata_versjoner`
+  (`Kontoflate.tsx`), og indeksen hentes på nytt når det endres. `sokedata_versjoner`
   har nøkkelen `cypinfo` (den siste fullførte hentingen), så det som er lagret
   i nettleseren, bare leses på nytt når CYPinfo er endret.
 - **Direktelenker** til kortene: `#/stoff/<side>/farmakogenetikk/cypinfo-<navn>`
@@ -662,7 +662,9 @@ Bygd 17.11.2026. Slik den er:
   `genresultat` og `anbefaling` (se tabellen over), `synkroniseringer` og
   `entiteter` (vernet, 80 % per type). `cypinfo_forrige_synk`,
   `cypinfo_start_synk`, `cypinfo_fullfor_synk` (byttet: alt i én transaksjon,
-  uten mellomlager, siden katalogen er liten) og `cypinfo_avbryt_synk` for
+  uten mellomlager, siden katalogen er liten; bare radene som er nye, endret,
+  borte eller tilbake, skrives, så en uendret katalog ikke skriver noe) og
+  `cypinfo_avbryt_synk` for
   `service_role`; `les_cypinfo(fest_ider, cypinfo_ider)` for innloggede med
   aktivt medlemskap (legemidlene, anbefalingene og gentabellen for genene de
   bruker; i B uten nivå og tekst, fra D med, og da bare for systemarkitektene

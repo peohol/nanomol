@@ -15,12 +15,6 @@
 -- fra `kuratering_kostatus()` er det samme som før, og migrasjonen stopper
 -- hvis det ikke er det. Ingen data endres ellers.
 
--- Ingen skriver i grenene mens listene fylles og svarene sammenlignes.
-lock table kuratering.grener, kuratering.dokumenter in share row exclusive mode;
-
-create temporary table kostatus_for on commit drop as
-select public.kuratering_kostatus() as svar;
-
 -- Nøklene dekningsmatrisen fører som stoppet av sikkerhetsfilteret. I plpgsql,
 -- som hjelperne andre funksjoner kaller (`supabase/AGENTS.md`): planen
 -- gjenbrukes da i økten.
@@ -104,6 +98,15 @@ revoke all on function kuratering.dokument_til_grenen() from public, anon, authe
 create trigger dokumenter_til_grenen after insert on kuratering.dokumenter
   for each row when (new.art in ('dekningsmatrise', 'evidensjournal'))
   execute function kuratering.dokument_til_grenen();
+
+-- Svaret før endringen, til sammenligningen nederst. Ingen skriver i grenene
+-- imellom: de nye kolonnene og utløseren over har alt tatt låsene, og de
+-- holdes til migrasjonen er ferdig. (En egen låsesetning på toppnivå kan ikke
+-- stå i en migrasjon: utrullingen sender setningene uten å åpne en
+-- transaksjonsblokk, og da avviser PostgreSQL den.) Tabellen lever til
+-- transaksjonen migrasjonen kjøres i, er ferdig.
+create temporary table kostatus_for on commit drop as
+select public.kuratering_kostatus() as svar;
 
 -- Grenene som finnes: listene fra de siste dokumentene, lest én gang.
 update kuratering.grener g

@@ -151,7 +151,7 @@ aldri. Dekningen går foran alle preferanser: en plass står bare udekket når
 ingen kan ta den.
 
 **Preferanser**, veid mot hverandre i én sum (standardvektene i parentes):
-historisk utjevning over 365 dager (20), avstand mellom vakter (6), ulik
+historisk utjevning over 365 dager (20), avstand mellom vakter (12), ulik
 stilling på de to vaktene samme dag (3), jevn belastning i vinduer på seks
 uker (2), rettferdighet i perioden isolert (1), variasjon i ukedager (0,5) og
 stabilitet (0,5 per utbyttet vakt). «Fyll hull» teller endringer foran alle
@@ -181,7 +181,8 @@ Kjørt på `main` (acb8e4c, etter rettingen i #1073): 18 scenarier, 10 frø og
 tre år, omtrent 270 000 fordelte vakter per fordeler. Tallene er
 gjennomsnittet over frøene. Avvik er i antall vakter over 365 dager.
 Eksperimentene i 7.3 er kjørt på d94d67b (før #1073, som bare berører vakter
-ved siden av møter).
+ved siden av møter). Tallene i 7.1–7.3 er fra før regelendringene i #1074,
+#1087 og #1088; virkningen av dem står i 7.5.
 
 ### 7.1 Motoren, scenario for scenario
 
@@ -274,16 +275,20 @@ Referent (avvik over 365 dager, av omtrent fem per medarbeider per år):
 | --- | --- | --- |
 | #1073 | En vakt ved siden av et møte med svaret «Ja» ble byttet ut ved hvert nytt forslag (fagmiljøer med flere statuser samme dag). | Rettet (PR #1075). Tallene over er etter rettingen. |
 | #1074 | Skjevheten hos en som har sluttet eller er borte hele perioden, stanset utjevningen mellom de andre. | Rettet: Peder valgte 20.12.2026 at de som er med, bærer den, etter forventningen de hadde mens personen var med (§7.5). |
-| #1087 | Planer på én uke forskyver fordelingen bort fra rollevektene, fordi taket på 50 % blir under en halv vakt. | Peder vedtok 20.12.2026 et minste tak på en halv vakt. Egen PR. |
-| #1088 | Vakt to dager på rad forekommer oftere enn nødvendig. | Peder vedtok 20.12.2026 standardvekten 12 for avstand (før 6). Egen PR. |
+| #1087 | Planer på én uke forskyver fordelingen bort fra rollevektene, fordi taket på 50 % blir under en halv vakt. | Rettet: Peder vedtok 20.12.2026 et minste tak på en halv vakt (§7.5). |
+| #1088 | Vakt to dager på rad forekommer oftere enn nødvendig. | Rettet: Peder vedtok 20.12.2026 standardvekten 12 for avstand, før 6 (§7.5). |
 | #1094 | Uten flere statuser samme dag: en vakt som erstattet et møte med svaret «Bare vakt 2», kan senere byttes til Vakt 1 av «Fyll hull», fordi svaret ikke lenger står i kalenderen. Én gang på 30 simulerte år med ukesplaner. | Åpen, lav alvorlighet. Piloten er ikke berørt. |
 
 Observasjoner som følger av reglene og ikke er meldt som feil:
 
 - Referent står en sjelden gang udekket selv om en full omrokering av
-  vaktene kunne dekket den (0,7 ganger på tre år i oppsett med svært mange
-  møter eller bare fire medarbeidere, ingen i pilotoppsettet). Fordelingen
-  bytter høyst én vakt for å dekke Referent (§6.4).
+  vaktene kunne dekket den: 0,7 ganger på tre år i oppsett med svært mange
+  møter eller bare fire medarbeidere. I pilotoppsettet skjedde det ikke i
+  de ti første frøene, men kontrollen av #1088 fant det over 20 nye frø
+  (60 simulerte år) 3 ganger med avstandsvekten 6 og 5 ganger med 12,
+  altså omtrent én gang hvert tolvte år. Fordelingen
+  bytter høyst én vakt for å dekke Referent (§6.4), og plassen kan dekkes
+  for hånd.
 - Ved underbemanning fordeles de udekkede plassene likt på Vakt 1 og Vakt 2.
 
 Når en regel i fordelingen endres, kjøres de berørte scenariene før og etter
@@ -295,7 +300,8 @@ Ti frø og tre år per scenario, motoren før og etter hver endring. Tallene
 er gjennomsnitt over frøene; brudd og unødig udekket er summen over frøene.
 Forskjeller i gjennomsnittlig avvik under omtrent 0,03 vakter kan ikke
 skilles fra variasjonen mellom frø (standardfeilen i forskjellen frø for frø
-er 0,01–0,03).
+er 0,01–0,03). I `periode1` før #1087 er variasjonen ti ganger større
+(standardfeil omtrent 0,3), fordi avvikene der er store.
 
 **Utjevning mellom dem som er med i perioden (#1074, 20.12.2026).** Før er
 `main` etter #1073.
@@ -314,16 +320,98 @@ er 0,01–0,03).
 | `periode1` | 3,71 → 3,97 | 4,70 → 5,13 |  | 7,3 / 9,6 → 7,6 / 9,4 | 1,1 → 1,1 % | 12,4 → 12,0 % | 1 → 1 | 0 / 0 → 0 / 0 |
 | `periode2` | 0,50 → 0,49 | 0,50 → 0,49 |  | 1,4 / 1,3 → 1,3 / 1,3 | 1,4 → 1,5 % | 15,1 → 15,4 % | 0 → 0 | 0 / 0 → 0 / 0 |
 
-- Endringen gir ingen målbar virkning i simuleringene, verken gevinst eller
-  skade: forskjellene ligger innenfor variasjonen mellom frø. Nytten er den
-  som fasitene i testene viser (X 9, Y 5, Z 5 og L 1 der L har sluttet): et
-  enkelttilfelle som gjennomsnittene over tre år ikke fanger.
-- I `utskifting` var det største avviket for Vakt 2 høyere i alle ti frø
-  (i snitt 0,45 vakter). Med ti nye frø (11–20) var forskjellen 0,05 ± 0,14,
-  og gjennomsnittsavviket 0,01 høyere. Utslaget regnes derfor som tilfeldig.
+- Rettferdighetsmålene endres ikke målbart: forskjellene ligger innenfor
+  variasjonen mellom frø. Nytten er den som fasitene i testene viser (X 9,
+  Y 5, Z 5 og L 1 der L har sluttet): et enkelttilfelle som gjennomsnittene
+  over tre år ikke fanger.
+- Regelen koster litt tetthet der den virker. I `utskifting` fant den
+  uavhengige kontrollen over 30 frø (21–50) at uker med to eller flere
+  vakter går fra 12,9 til 13,2 % (0,30 ± 0,11 prosentpoeng) og vakt neste
+  arbeidsdag fra 3,5 til 3,7 % (0,25 ± 0,10). Det er omtrent én ekstra slik
+  uke per medarbeider på seks år, og følger prioriteringen i §6.1:
+  utjevning går foran avstand.
+- I `utskifting` var det største avviket for Vakt 2 høyere i alle de ti
+  første frøene (i snitt 0,45 vakter). Med ti nye frø (11–20) var
+  forskjellen 0,05 ± 0,14, og kontrollen fant −0,03 ± 0,08 over 30 frø.
+  Utslaget var tilfeldig.
 - Regelen gjelder også den som er borte med vaktfritak hele perioden, og
   alle som har vaktfritak den ene dagen når «Fyll hull» dekker én vakt. Et
   forsøk der regelen ikke gjaldt perioder kortere enn en uke, ga ingen
   forskjell i `utskifting` (20 frø).
-- `periode1` er ikke bedre: der er det taket på utjevningen som begrenser
-  (#1087). Bruddet i `periode1` er #1094 og er det samme før og etter.
+- Forskjellen i `periode1` (3,71 → 3,97 og 4,70 → 5,13) er tilfeldig
+  variasjon: over 30 frø fant kontrollen −0,03 ± 0,19 og 0,02 ± 0,22. Det
+  som begrenser der, er taket på utjevningen (#1087, under). Bruddet i
+  `periode1` er #1094 og er det samme før og etter.
+
+**Taket for utjevningen er aldri lavere enn en halv vakt (#1087,
+20.12.2026).** Før er med #1074.
+
+| Scenario | Avvik snitt, Vakt 1 | Avvik snitt, Vakt 2 | Avvik snitt, Referent | 95 % innenfor, Vakt 1 / Vakt 2 | Vakt dagen etter | Uker med to eller flere vakter | Brudd | Unødig udekket vakt / oppgave |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `periode1` | 3,97 → 0,39 | 5,13 → 0,40 |  | 7,6 / 9,4 → 1,0 / 1,1 | 1,1 → 2,1 % | 12,0 → 20,4 % | 1 → 1 | 0 / 0 → 0 / 0 |
+| `periode2` | 0,49 → 0,48 | 0,49 → 0,48 |  | 1,3 / 1,3 → 1,3 / 1,3 | 1,5 → 1,7 % | 15,4 → 16,3 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `blandet` | 0,54 → 0,54 | 0,55 → 0,53 |  | 1,4 / 1,4 → 1,4 / 1,4 | 1,5 → 1,5 % | 13,9 → 14,4 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `pilot` | 0,55 → 0,52 | 0,55 → 0,55 | 0,40 → 0,37 | 1,4 / 1,5 → 1,3 / 1,5 | 1,4 → 1,6 % | 14,0 → 14,2 % | 0 → 0 | 0 / 1 → 0 / 0 |
+| `utskifting` | 0,53 → 0,54 | 0,57 → 0,56 | 0,42 → 0,38 | 1,4 / 1,5 → 1,4 / 1,5 | 1,5 → 1,8 % | 14,0 → 13,7 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `fravaer` | 1,07 → 1,02 | 0,91 → 0,87 |  | 2,8 / 2,9 → 2,7 / 2,8 | 1,4 → 1,8 % | 14,0 → 14,4 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `moter` | 0,53 → 0,55 | 0,58 → 0,57 | 0,40 → 0,38 | 1,4 / 1,5 → 1,4 / 1,5 | 2,9 → 2,9 % | 20,0 → 19,2 % | 0 → 0 | 0 / 4 → 0 / 1 |
+| `stor` | 0,45 → 0,47 | 0,49 → 0,48 | 0,49 → 0,43 | 1,2 / 1,3 → 1,2 / 1,3 | 0,2 → 0,3 % | 3,1 → 3,4 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `like` | 0,59 → 0,60 | 0,64 → 0,65 |  | 1,5 / 1,6 → 1,5 / 1,7 | 4,5 → 4,6 % | 38,2 → 38,2 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `underbemannet` | 0,74 → 0,71 | 0,73 → 0,74 |  | 2,0 / 1,9 → 1,9 / 1,9 | 14,2 → 14,4 % | 83,9 → 83,8 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `systematisk` | 1,13 → 1,21 | 0,83 → 0,76 |  | 4,1 / 2,6 → 4,8 / 2,1 | 3,4 → 3,5 % | 15,6 → 15,6 % | 0 → 0 | 0 / 0 → 0 / 0 |
+
+- Med ukesplaner (`periode1`) går avviket fra omtrent fire og fem vakter
+  til 0,4, bedre i alle ti frø. Fordelingen følger igjen rollevektene: over
+  tre år lå medarbeiderne før i snitt opptil 17 Vakt 1 og 24 Vakt 2 fra sin
+  andel (LIS for mange Vakt 1 og for få Vakt 2, overleger omvendt), nå
+  høyst 0,4.
+- Prisen er som varslet i saken: med ukesplaner får flere to vakter i samme
+  uke (12 → 20 % av ukene) og vakt dagen etter (1,1 → 2,1 %), fordi den som
+  ligger etter, nå faktisk tar igjen. Vakt 1 og Vakt 2 har også oftere
+  samme stilling samme dag (10,2 → 17,5 %, i ti av ti frø).
+- Referent blir jevnere i alle oppsettene, fordi en andel på under én
+  oppgave per plan før ga et tak nær null. I `pilot` fant den uavhengige
+  kontrollen −0,020 ± 0,006 over 20 frø (bedre i 16 av dem).
+- Med planer på to uker eller mer er rettferdigheten uendret innenfor
+  variasjonen mellom frø. Tettheten øker litt også der: uker med to eller
+  flere vakter går i `periode2` fra 15,4 til 16,3 % (kontrollen: 0,88 ± 0,31
+  prosentpoeng over frøene 11–20) og i `stor` fra 3,1 til 3,4 % (0,57 ±
+  0,19).
+- `systematisk` flytter seg mellom vaktene i de ti første frøene (Vakt 1
+  opp, Vakt 2 ned). Over 20 nye frø fant kontrollen 0,009 ± 0,043 for Vakt 1
+  og −0,085 ± 0,031 for Vakt 2: utslaget i Vakt 1 var tilfeldig, og Vakt 2
+  blir litt jevnere.
+
+**Standardvekten for avstand mellom vakter er 12 (#1088, 20.12.2026).** Før
+er med #1074 og #1087, og vekten 6.
+
+| Scenario | Avvik snitt, Vakt 1 | Avvik snitt, Vakt 2 | Avvik snitt, Referent | 95 % innenfor, Vakt 1 / Vakt 2 | Vakt dagen etter | Vakt neste arbeidsdag | Uker med to eller flere vakter | Brudd | Unødig udekket vakt / oppgave |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `blandet` | 0,54 → 0,53 | 0,53 → 0,56 |  | 1,4 / 1,4 → 1,4 / 1,5 | 1,5 → 1,2 % | 3,9 → 3,0 % | 14,4 → 13,2 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `pilot` | 0,52 → 0,52 | 0,55 → 0,54 | 0,37 → 0,37 | 1,3 / 1,5 → 1,4 / 1,4 | 1,6 → 1,0 % | 4,0 → 2,7 % | 14,2 → 13,1 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `like` | 0,60 → 0,61 | 0,65 → 0,64 |  | 1,5 / 1,7 → 1,6 / 1,5 | 4,6 → 4,1 % | 8,8 → 7,5 % | 38,2 → 37,0 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `underbemannet` | 0,71 → 0,69 | 0,74 → 0,73 |  | 1,9 / 1,9 → 1,8 / 1,9 | 14,4 → 13,0 % | 22,7 → 21,5 % | 83,8 → 84,5 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `moter` | 0,55 → 0,52 | 0,57 → 0,54 | 0,38 → 0,37 | 1,4 / 1,5 → 1,3 / 1,4 | 2,9 → 2,3 % | 5,7 → 4,6 % | 19,2 → 18,5 % | 0 → 0 | 0 / 1 → 0 / 1 |
+
+- Vakt dagen etter forrige vakt blir sjeldnere i alle oppsettene (i
+  `pilot` fra 1,6 til 1,0 % av vaktene), og vakt neste arbeidsdag, der
+  fredag til mandag regnes med, fra 4,0 til 2,7 %.
+- Rettferdigheten er uendret innenfor variasjonen mellom frø. Størst
+  utslag har Vakt 2 i `blandet` (0,03 ± 0,01 høyere).
+- Prisen er at de to vaktene samme dag litt oftere har samme stilling: i
+  `pilot` fra 9,8 til 10,4 % av dagene (0,56 ± 0,20 prosentpoeng), i
+  `blandet` fra 9,9 til 10,5 %. Kontrollen fant 0,3–0,5 prosentpoeng i fem
+  oppsett over 20 nye frø, og 1,9 med bare fire medarbeidere. Avstanden
+  veier nå 12 mot 3 for ulik stilling.
+- Unødig udekket Referent er like sjelden som før innenfor variasjonen
+  (kontrollen, summert over 20 frø: `pilot` 3 → 5, `liten` 13 → 19). Det
+  samme gjelder udekkede vaktplasser med bare fire medarbeidere (0,6 ± 0,4
+  flere per tre år av omtrent 46; ingen av dem kunne vært dekket).
+- Avstanden regnes fortsatt i kalenderdager: fredag og mandag er tre dager
+  fra hverandre og koster en niendedel av to dager på rad. Helgen er reell
+  hvile, og en regel om arbeidsdager ville gjort mandag etter fredag like
+  dyr som tirsdag etter mandag. Doblingen av vekten gjør likevel også
+  fredag og mandag dobbelt så dyrt som før.
+- Vekten kan ikke settes mye høyere uten å gå foran rettferdigheten: fra
+  omtrent 16 gir fasiten i §6.2 (12 og 8 vakter blir 3 og 7 for to
+  medarbeidere) et annet svar.

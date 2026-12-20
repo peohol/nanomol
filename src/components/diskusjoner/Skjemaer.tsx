@@ -15,7 +15,7 @@ import {
   type Sidevalg,
 } from '../../diskusjoner/modell'
 import { TITTEL_MEST, tekstTilLagring } from '../../traad/modell'
-import { Rikteksteditor } from '../stoffside/Rikteksteditor'
+import { Rikteksteditorlast } from '../stoffside/Rikteksteditorlast'
 import { Button } from '../Button'
 import { Felt } from '../konto/Felt'
 import { Modallag } from '../Modallag'
@@ -282,7 +282,7 @@ export function Traadskjema({
         <span className="felt__merkelapp" id={tekstId}>
           Innlegg
         </span>
-        <Rikteksteditor dokument={tekst} onEndre={setTekst} etikett="Innlegg" referanser={false} direktelenker kompakt />
+        <Rikteksteditorlast dokument={tekst} onEndre={setTekst} etikett="Innlegg" referanser={false} direktelenker kompakt />
       </div>
       {feil && (
         <p className="skjemafeil" role="alert">

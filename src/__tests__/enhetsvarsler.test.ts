@@ -830,6 +830,48 @@ describe('klokken', () => {
     expect(await kallene()).toBe(1)
   })
 
+  it('rydder loggen etter alle de planlagte jobbene, og lar kjøringer som ikke lyktes, stå i 30 døgn (#1077)', async () => {
+    // Uten pg_cron, som i testdatabasen, er det ingenting å rydde.
+    expect((await db.query<{ n: number }>('select intern.rydd_jobblogg() as n')).rows[0]!.n).toBe(0)
+    // pg_cron sine tabeller, med de kolonnene ryddingen bruker.
+    await db.exec(`
+      create schema cron;
+      create table cron.job (jobid bigint primary key, jobname text);
+      create table cron.job_run_details (runid bigserial primary key, jobid bigint, status text, start_time timestamptz, end_time timestamptz);
+      insert into cron.job values (1, 'enhetsvarsler'), (2, 'en-annen-jobb');
+    `)
+    const KJORINGER: [navn: string, status: string, startet: string, varte: string | null, star: boolean][] = [
+      ['vellykket for to døgn siden', 'succeeded', '2 days', '1 second', false],
+      ['vellykket for to timer siden', 'succeeded', '2 hours', '1 second', true],
+      ['mislykket for to døgn siden', 'failed', '2 days', '10 seconds', true],
+      ['mislykket for 31 døgn siden', 'failed', '31 days', '10 seconds', false],
+      ['i gang', 'running', '2 hours', null, true],
+      ['aldri ferdig, 31 døgn gammel', 'running', '31 days', null, false],
+    ]
+    // Jobb 3 finnes ikke lenger; loggen etter den ryddes også.
+    for (const jobb of [1, 2, 3]) {
+      for (const [, status, startet, varte] of KJORINGER) {
+        await db.query(
+          `insert into cron.job_run_details (jobid, status, start_time, end_time)
+           values ($1, $2, now() - $3::interval, now() - $3::interval + $4::interval)`,
+          [jobb, status, startet, varte],
+        )
+      }
+    }
+    const slettes = KJORINGER.filter((k) => !k[4]).length
+    expect((await db.query<{ n: number }>('select intern.rydd_jobblogg() as n')).rows[0]!.n).toBe(3 * slettes)
+    const igjen = await db.query<{ jobid: number; status: string; alder: string }>(
+      `select jobid::int as jobid, status, case when start_time > now() - interval '1 day' then '2 hours' else '2 days' end as alder
+       from cron.job_run_details order by jobid, runid`,
+    )
+    const star = KJORINGER.filter((k) => k[4]).map(([, status, startet]) => ({ status, alder: startet }))
+    expect(igjen.rows).toEqual([1, 2, 3].flatMap((jobid) => star.map((k) => ({ jobid, ...k }))))
+    expect((await db.query<{ n: number }>('select intern.rydd_jobblogg() as n')).rows[0]!.n).toBe(0)
+    // Klokken er den som kjører ryddingen, én gang i timen.
+    const { rows } = await db.query<{ kilde: string }>(`select prosrc as kilde from pg_proc where oid = 'intern.enhetsvarsel_klokke()'::regprocedure`)
+    expect(rows[0]!.kilde).toMatch(/extract\(minute from now\(\)\) = 0 then\s+perform intern\.rydd_jobblogg\(\)/)
+  })
+
   it('ber om utsendingen med en gang når et varsel planlegges til et tidspunkt som er passert', async () => {
     await medPgNet()
     await planlegg([varsel('arkitektB', 'a', await om(-5))])

@@ -12,6 +12,12 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
   migrasjonshistorikk; endres et filnavn, kommer repoet ut av takt med
   prosjektet. En ny migrasjon får tidspunktet i UTC som versjon
   (`<14 sifre>_<navn>.sql`), nyere enn alle på `main`.
+- En funksjon som er endret flere ganger, står i flere migrasjoner, og den
+  siste `create function` er ikke alltid det som gjelder (`alter function`,
+  nytt navn, omskriving med `execute`). `npm run db:vis -- <skjema.funksjon>`
+  viser definisjonen slik den står i en database bygd av migrasjonene, med
+  fil og linje den kom fra, historikken og hvem som kaller den. Start en
+  endring derfra, ikke fra et søk på navnet.
 - Migrasjonene rulles ut til produksjonen av GitHub Actions når PR-en slås
   sammen, og historikken kontrolleres automatisk (`docs/migrasjoner.md`).
   Rull dem ikke ut selv; `apply_migration` er bare en reservevei, beskrevet
@@ -46,7 +52,9 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
   skrives i plpgsql eller erstattes av et mengdeuttrykk. En SQL-funksjon med
   `set search_path` flettes aldri inn, og på Postgres 17 planlegges den på nytt
   for hvert kall fra en annen funksjon; testdatabasen (Postgres 18) viser ikke
-  kostnaden. `rettighetshjelpere.test.ts` krever det for tilgangshjelperne.
+  kostnaden. `rettighetshjelpere.test.ts` krever det for tilgangshjelperne og
+  funksjonsbryterhjelperne. Bakgrunnen står i `docs/db-maling.md`, «Hvorfor
+  svartidene spriker».
 - Testdatabasen er tom, produksjonen har rader. En ny begrensning på en
   tabell som finnes fra før (`check`, `unique`, `foreign key`, `set not null`,
   unik indeks, ny type), valideres mot dem ved utrullingen: bruk `not valid`
@@ -56,6 +64,9 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
 - En migrasjon skal kunne kjøres i én transaksjon: ingen `begin`/`commit`,
   `create index concurrently`, `vacuum` o.l. Utrullingen stopper slike, siden en
   feil underveis ville etterlatt dem halvveis utført (`docs/migrasjoner.md`).
+- Ingen `lock table`, `savepoint` eller `declare … cursor` på toppnivå:
+  utrullingen sender setningene uten `begin`, og PostgreSQL avviser dem da, selv
+  om testene tar dem. Legg dem i en `do`-blokk (`docs/migrasjoner.md`).
 - En datamigrasjon som endrer en stoffmonografi, bygges på malen i
   `maler/monografkuratering.sql` og hjelpefunksjonene den bruker
   (`docs/monografkuratering.md`), og avsluttes med rapporten.

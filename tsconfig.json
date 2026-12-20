@@ -34,6 +34,8 @@
     "scripts/berorer-migrasjoner.ts",
     "scripts/kontrollomfang.ts",
     "scripts/kontroller-testvalg.ts",
+    "scripts/testvarigheter.ts",
+    "scripts/ustabile-tester.ts",
     "scripts/migrasjonsmappe.ts",
     "scripts/produksjonsmigrering.ts",
     "scripts/edgeutrulling.ts",
