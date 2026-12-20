@@ -7,6 +7,14 @@
  * (`docs/ytelse-maling.md`).
  */
 
+/**
+ * Navnet filene `index.html` selv laster (inngangen: koden og stilarket før
+ * innlogging), får i bygget: `assets/inngang-<sum>.js` og `.css`. Regelen i
+ * `vercel.json` som lar nettleseren beholde dem, kjenner dem igjen på navnet;
+ * byggeoppsettet (`vite.config.ts`) navngir dem etter det samme.
+ */
+export const INNGANG = 'inngang'
+
 /** En oppføring under `headers` i `vercel.json`. */
 export interface Hoderegel {
   source: string
@@ -64,4 +72,50 @@ export function hoderFor(regler: readonly Hoderegel[], sti: string): Record<stri
     for (const { key, value } of regel.headers) ut[key] = value
   }
   return ut
+}
+
+/** Sant når hodene lar nettleseren beholde fila uten å spørre igjen (`immutable`). */
+export const beholdes = (hoder: Record<string, string>) => /\bimmutable\b/.test(hoder['Cache-Control'] ?? '')
+
+/** Skriftene: de eneste filene utenom inngangen nettleseren får beholde. */
+const SKRIFT = /\.woff2$/
+
+/**
+ * Kontrollerer hvilke filer i bygget `vercel.json` lar nettleseren beholde
+ * uten å spørre igjen, og gir feilene.
+ *
+ * Bare det `index.html` selv laster (inngangen), og skriftene, kan beholdes.
+ * `index.html` hentes alltid på nytt og peker bare på filer som finnes, så
+ * en nettleser spør aldri etter en inngang som er borte. Alt annet hentes av
+ * kode som kan være fra en eldre utlegging, og da kan svaret være «finnes
+ * ikke». Vercel legger hodene våre også på et slikt svar, så med en regel om å
+ * beholde det ville nettleseren husket at fila mangler, også etter at den er
+ * tilbake (en tilbakerulling gir de samme filnavnene). Det kliniske innholdet
+ * skal uansett spørre innloggingsveggen hver gang.
+ *
+ * Omvendt skal inngangen treffes av regelen, så den ikke slutter å virke i
+ * det stille om navngivingen i bygget endres ({@link INNGANG}).
+ */
+export function kontrollerMellomlagring({
+  regler,
+  filer,
+  inngangsside,
+}: {
+  regler: readonly Hoderegel[]
+  /** Filene i bygget, som stier fra rota (`assets/inngang-abc.js`). */
+  filer: readonly string[]
+  /** Innholdet i `index.html`. */
+  inngangsside: string
+}): string[] {
+  const feil: string[] = []
+  for (const fil of filer) {
+    const varig = beholdes(hoderFor(regler, `/${fil}`))
+    const inngang = inngangsside.includes(fil)
+    if (varig && !inngang && !SKRIFT.test(fil)) {
+      feil.push(`${fil} får beholdes av nettleseren (vercel.json), men lastes ikke av index.html. Bare inngangen og skriftene kan beholdes.`)
+    } else if (inngang && !varig) {
+      feil.push(`${fil} lastes av index.html, men regelen i vercel.json som lar nettleseren beholde inngangen, treffer den ikke.`)
+    }
+  }
+  return feil
 }
