@@ -57,6 +57,8 @@ export interface LokaltMiljo {
   supabaseUrl: string
   brukernavn: string
   passord: string
+  /** Bygger appen på nytt; det nye bygget serveres på samme adresse. */
+  byggPaNytt(): void
   avslutt(): Promise<void>
 }
 
@@ -312,19 +314,24 @@ async function startMellomtjener(s: Status): Promise<{ url: string; tjener: Serv
   return { url: `http://127.0.0.1:${MELLOMPORT}`, tjener }
 }
 
-/** Appen bygd mot mellomtjeneren foran den lokale databasen, servert på {@link PORT}. */
-async function serverApp(s: Status, supabaseUrl: string): Promise<{ url: string; prosess: ChildProcess }> {
+/**
+ * Appen bygd mot mellomtjeneren foran den lokale databasen, servert på
+ * {@link PORT}. `bygg` bygger den på nytt i den samme mappen; tjeneren leser
+ * filene for hver forespørsel, så det nye bygget serveres med en gang.
+ */
+async function serverApp(s: Status, supabaseUrl: string): Promise<{ url: string; prosess: ChildProcess; bygg: () => void }> {
   const ut = join(MAPPE, 'app')
   // Som i produksjonen: vite-node setter NODE_ENV=development, og da ville appen
   // blitt bygget med Reacts utviklingsutgave (StrictMode monterer alt to ganger).
   const miljo = { ...process.env, NODE_ENV: 'production', VITE_SUPABASE_URL: supabaseUrl, VITE_SUPABASE_PUBLISHABLE_KEY: s.PUBLISHABLE_KEY }
+  const bygg = () => execFileSync('npx', ['vite', 'build', '--outDir', ut, '--emptyOutDir', '--logLevel', 'warn'], { cwd: REPO, env: miljo, stdio: ['ignore', 'ignore', 'inherit'] })
   logg('bygger appen mot den lokale databasen')
-  execFileSync('npx', ['vite', 'build', '--outDir', ut, '--emptyOutDir', '--logLevel', 'warn'], { cwd: REPO, env: miljo, stdio: ['ignore', 'ignore', 'inherit'] })
+  bygg()
   const url = `http://127.0.0.1:${PORT}`
   const prosess = spawn('npx', ['vite', 'preview', '--outDir', ut, '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { cwd: REPO, env: miljo, stdio: 'ignore' })
   for (let i = 0; i < 60; i++) {
     if (prosess.exitCode !== null) throw new Error(`Appen startet ikke (port ${PORT} kan være i bruk).`)
-    if (await fetch(url).then((r) => r.ok, () => false)) return { url, prosess }
+    if (await fetch(url).then((r) => r.ok, () => false)) return { url, prosess, bygg }
     await vent(500)
   }
   prosess.kill()
@@ -385,13 +392,14 @@ export async function startLokaltMiljo(): Promise<LokaltMiljo> {
   const s = await startLokalDatabase()
   const passord = await sikreAdministrator(s)
   const mellom = await startMellomtjener(s)
-  const { url, prosess } = await serverApp(s, mellom.url)
+  const { url, prosess, bygg } = await serverApp(s, mellom.url)
   logg(`klart: ${url} mot ${mellom.url} (Supabase på ${s.API_URL})`)
   return {
     url,
     supabaseUrl: mellom.url,
     brukernavn: BRUKERNAVN,
     passord,
+    byggPaNytt: bygg,
     avslutt: async () => {
       prosess.kill()
       await new Promise((ok) => mellom.tjener.close(ok))

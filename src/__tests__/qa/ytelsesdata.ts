@@ -34,6 +34,23 @@ export const KOBLEDE_SIDER = 12
 /** Virkestoffet de koblede sidene peker på: finnes i FEST-uttrekkene mellomtjeneren svarer fra. */
 const VIRKESTOFF = { fest_id: 'ID_1C2C9254-987B-4A37-AC48-6349BB671F07', navn: 'Sertralin' }
 
+/**
+ * Virkestoffet i databasens FEST-kopi, som er tom i det lokale testmiljøet:
+ * databasen godtar bare en kobling til et virkestoff kopien har
+ * (`intern.kontroller_legemiddelkobling`, #960). Preparatene kommer fortsatt
+ * fra uttrekkene mellomtjeneren svarer med.
+ */
+const virkestoffSql = /* sql */ `
+do $fest$
+declare synk bigint;
+begin
+  if exists (select 1 from legemiddeldata.virkestoff where fest_id = '${VIRKESTOFF.fest_id}') then return; end if;
+  insert into legemiddeldata.synkroniseringer (kilde, status, avsluttet_kl) values ('FEST', 'fullfort', now()) returning id into synk;
+  insert into legemiddeldata.virkestoff (fest_id, data, hash, forst_sett_kl, sist_endret_kl, sist_sett_synk)
+  values ('${VIRKESTOFF.fest_id}', jsonb_build_object('navn', '${VIRKESTOFF.navn}', 'salter', '[]'::jsonb), 'ytelsesdata', now(), now(), synk);
+end
+$fest$;`
+
 const FORNAVN = [
   'Ola', 'Kari', 'Åse', 'Øystein', 'Ærlend', 'Bjørn', 'Siv', 'Kari-Anne', 'Jan Erik', 'Zoë',
   'Renée', 'José', 'Mette', 'Håkon', 'Ingrid', 'Per', 'Solveig', 'Tor', 'Anne Marie', 'Nils',
@@ -211,6 +228,7 @@ function sikreFagsider(s: Status, admin: string): string[] {
     lokalSql(s, `begin; ${somBruker(admin)} ${syntetiskeFagsiderSql(PRODUKSJONSFORM)} commit;`)
   }
   if (Number(lokalSql(s, koblingerSql)) < KOBLEDE_SIDER) {
+    lokalSql(s, virkestoffSql)
     lokalSql(
       s,
       `begin; ${somBruker(admin)}

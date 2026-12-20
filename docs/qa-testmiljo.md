@@ -73,7 +73,9 @@ kjøringen uten at passordet skrives inn.
 - Appen bygges hver gang mot den lokale databasen og serveres på
   `127.0.0.1:4173`, som produksjonsbygg (`NODE_ENV=production`, ellers arver
   den `development` fra `vite-node`). Innloggingsveggen på Vercels kant finnes
-  ikke lokalt.
+  ikke lokalt. Tjeneren svarer med hodene `vercel.json` gir stien
+  (`src/drift/vercelhoder.ts`), så sikkerhetshodene og mellomlagringen i
+  nettleseren er som i den publiserte appen.
 - Den lokale databasen har ingen FEST-kopi og ikke fagsidene fra produksjonen.
   En mellomtjener foran Supabase (`127.0.0.1:4174`) svarer på `les_legemidler`
   fra de lagrede FEST-uttrekkene (`src/data/verktoy/fest-*.json`), de samme som
@@ -398,9 +400,10 @@ kjøringen uten at passordet skrives inn.
   bryterne for chatten og direktemeldingene står på mens den går
   (`slaPaFunksjoner()`).
 - `npx vite-node src/__tests__/qa/ytelse.ts` er ytelsesmålingen
-  (`docs/ytelse-maling.md`): kald og varm oppstart, fagsider, fortolkningen,
-  «Brukere», fagmiljøbytte og personsøket, med syntetiske personer i flere
-  mengder og syntetiske fagsider (`ytelsesdata.ts`). Den bruker
+  (`docs/ytelse-maling.md`): kald og varm oppstart, første oppstart etter en
+  ny versjon (`byggPaNytt()` i `testmiljo.ts` bygger appen på nytt), fagsider,
+  fortolkningen, «Brukere», fagmiljøbytte og personsøket, med syntetiske
+  personer i flere mengder og syntetiske fagsider (`ytelsesdata.ts`). Den bruker
   `maleside()` i `testmiljo.ts`, som bare finnes lokalt: en kontekst med
   nettleserens hurtigbuffer på, der produksjonsdatabasen stoppes av
   nettleseren (`Network.setBlockedURLs`) i stedet for av avskjæringen, som
