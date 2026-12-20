@@ -1,0 +1,17 @@
+{
+  "id": "20261220-091137-35f131",
+  "semver": "patch",
+  "opprettet": "2026-12-20T09:11:37Z",
+  "sammendrag": "Ferieplanleggingen: godkjenninger, ferieansvar og beskjeder blir ikke lenger stående etter at grunnlaget er borte",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "En som har vært ferieansvarlig og slutter, er ikke lenger ferieansvarlig av seg selv når hen kommer tilbake. Lokal administrator må utpeke hen på nytt, slik det er for vaktplanansvarlige.",
+    "Et avslått ferieønske som settes tilbake til «Ikke vurdert» eller godkjennes i Arkiv, kommer tilbake med klokkeslettet og merknaden det hadde. Før kom et halvdagsønske tilbake som en hel dag uten merknad.",
+    "Godkjent ferie som fjernes mens ferieplanleggingen er slått av i reglene, mister godkjenningen, og de ferieansvarlige får saken når den slås på igjen.",
+    "Banneret «Ferieønsket ditt er godkjent» forsvinner når ferien ikke lenger står i kalenderen, og foreløpige vurderinger blir ikke hengende igjen på ønsker som er endret."
+  ]
+}

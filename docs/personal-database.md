@@ -2079,7 +2079,14 @@ og `public.mine_personalfagmiljoer` bruker den. Utpekingen
 (`public.personal_sett_ferieansvarlig`, lest med
 `public.personal_ferieansvarlige`) krever funksjonen og `managePlanners`, tar
 den felles tilgangslåsen og føres i `tilgangslogg`; radene avsluttes, slettes
-ikke.
+ikke. Utpekingen opphører når medarbeideren slutter: utløseren
+`medarbeidere_ferieansvar` (`personal.avslutt_ferieansvar`) avslutter raden
+når `aktiv_til` settes, med en føring i tilgangsloggen, så den som blir
+medlem igjen, er uten ferieansvar til hen utpekes på nytt (som de
+vaktplanansvarlige, K-TIL-5; #1105). Ett tilfelle er strengere enn for de
+vaktplanansvarlige: avsluttes medlemskapet og gis tilbake samme dag,
+gjenbrukes medlemsperioden, så vaktplanansvaret står, mens ferieansvaret er
+avsluttet og må gis på nytt.
 
 **Tabellene** (alle med radsikkerhet og uten rettigheter for API-rollene):
 
@@ -2126,7 +2133,25 @@ lager saker for fanens egne endringer.
 `personal.ferie_etter_dagendring` for hver dag som får, mister eller endrer en
 registrering: en godkjent dato uten feriestatusen mister godkjenningen (med
 en sak, etter reglene i §6.6), og vurderingene av ønsker som ikke lenger
-finnes med de samme datoene, fjernes.
+finnes med de samme datoene, fjernes. Feriestatusen er den fra den siste
+versjonen av oppsettet som hadde ferieplanleggingen, så godkjenningen følger
+datoen også mens planleggingen er slått av (#1105).
+
+**Vurderingene nullstilles ett sted** (#1105):
+`personal.rydd_ferievurderinger(fagmiljø, medarbeider, dato)` fjerner
+vurderingene nær datoen som ikke lenger har et ønske med de samme datoene.
+Den kalles av utløseren over og av `feriegodkjenninger_vurderinger` når en
+godkjenning kommer til eller går bort, for det endrer hvilke datoer som er
+«Ferie uten ledergodkjenning» uten at noen registrering endres (omgjøringen
+i Arkiv). Også den utløseren er utsatt til transaksjonen er ferdig
+(`deferrable initially deferred`, `security definer`): omgjøringen sletter
+godkjenningene før den endrer registreringene, og bekreftelsen skriver
+kalenderen før godkjenningene, så en utløser som gikk med en gang, ville
+målt vurderingene mot ønsker som bare finnes underveis. Uten
+ferieplanlegging i oppsettet røres ingenting. Utløseren
+`oppsett_onskestatus` fjerner vurderingene av arten `onske` når en ny
+versjon av oppsettet har en annen ønskestatus enn den siste med
+ferieplanlegging.
 
 **Avslagene i historikken.** `personal.synlige_endringer` (historikken,
 oversikten, gjenopprettingen og den eldre `personal_historikk`) utelater for
@@ -2197,7 +2222,9 @@ endret (godkjent egenregistrert ferie, et slettet avslag).
 **Beskjedene** (#1045, `*_personal_ferie_beskjeder.sql`). Bekreftelsen
 lager én rad i `feriebeskjeder` per vedtak. `personal.feriebeskjed_gjelder`
 sier om en beskjed fortsatt gjelder: vedtaket er ikke omgjort
-(`opphevet_kl`), og et avslag har fortsatt markeringen sin.
+(`opphevet_kl`), et avslag har fortsatt markeringen sin, og en godkjenning
+gjelder fortsatt minst én dato (en rad i `feriegodkjenninger` fra vedtaket;
+#1105).
 `public.personal_feriebeskjeder(fagmiljø)` gir bannerne på forsiden
 (`{i_dag, beskjeder: [{id, beslutning, fra, til, kl}]}`), bare den
 innloggedes egne (`personal.meg`), ukvitterte og gjeldende;
@@ -2248,11 +2275,17 @@ er ledige og ikke gjenopprettet. Inngangene, alle bak
   opphavet `ferieavslag`; avvist til godkjent legger feriestatusen inn på de
   ledige dagene og markerer avslaget som slettet; tilbake til «Ikke
   vurdert» gjør et godkjent ønske til ønskestatusen igjen (egenregistrert
-  ferie står, uten godkjenning). Et nytt vedtak får `erstatter`. Åpne saker
+  ferie står, uten godkjenning). Et avslag som omgjøres, gir hver
+  registrering tilbake med klokkeslettet, merknaden og låsen den hadde:
+  loggraden med opphavet `ferieavslag` fra vedtakets transaksjon (uten
+  loggrad bare statusen; #1105). Et nytt vedtak får `erstatter`. Åpne saker
   om et godkjent vedtak som omgjøres, avklares.
 
 Alle låser i samme rekkefølge som bekreftelsen og setter
 `personal.ferievedtak`, så de lager ingen nye saker.
+
+At godkjenningene, ferieansvaret, vurderingene og beskjedene følger det de
+gjelder (#1105), er prøvd i `ferie.overlever.db.test.ts`.
 
 **Bemanningen** (#1047, `*_personal_ferie_bemanning.sql`) regnes i
 nettleseren av domenet (`ferie.ts`: `bemanningsdager`, `simulerFerie`,
