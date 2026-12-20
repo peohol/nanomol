@@ -80,7 +80,8 @@ kjøringen uten at passordet skrives inn.
   En mellomtjener foran Supabase (`127.0.0.1:4174`) svarer på `les_legemidler`
   fra de lagrede FEST-uttrekkene (`src/data/verktoy/fest-*.json`), de samme som
   den lokale kjøringen av forløpene bruker, med kontrolltidspunktet satt til nå.
-  Alt annet går til den lokale databasen.
+  Alt annet går til den lokale databasen, også `les_sideinteraksjoner`: en
+  fagside viser derfor preparatene, men ingen interaksjoner.
 - **Sanntiden (Realtime) står på** (gruppechatten, `docs/gruppechat.md`).
   Mellomtjeneren sender WebSocket-oppgraderingene rett videre, så appen når
   den gjennom samme adresse som resten.

@@ -9,13 +9,14 @@
  * handelsvare som skal hoppes over.
  */
 import type { PGlite } from '@electric-sql/pglite'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { lesDatakildestatus, vurderKilder } from '../datakilder/status'
 import { ENTITETER, lesFest, PARSERVERSJON, type Festpost, type Interaksjonsdata, type Merkevaredata, type Pakningsdata } from '../legemiddeldata/fest'
 import { lagLegemiddellager, type Databasekall } from '../legemiddeldata/lager'
 import { behandleSynk } from '../legemiddeldata/endepunkt'
 import { lagLegemiddelleser, type Legemiddelutvalg, type Virkestofftreff } from '../legemiddeldata/lesing'
-import { byggInteraksjoner, interaksjonsnokler, oppsummerInteraksjoner } from '../legemiddeldata/interaksjoner'
+import { byggInteraksjoner, interaksjonsnokler, oppsummerInteraksjoner, relevansgrad } from '../legemiddeldata/interaksjoner'
 import { byggPreparatvisning, oppsummerForm, oppsummerPreparatvisning } from '../legemiddeldata/preparatmodell'
 import { avvikstekst, Strukturvakt } from '../legemiddeldata/strukturvakt'
 import { synkroniserFest } from '../legemiddeldata/synk'
@@ -27,6 +28,7 @@ import {
   kallSom,
   KODEIN,
   innloggetLeser,
+  interaksjonerForNokler,
   lagZip,
   svar,
   synkroniserUtdrag,
@@ -34,6 +36,7 @@ import {
   UTDRAG,
 } from './hjelp/fest'
 import { faginnholdskall, feilFra, nyDatabase, opprettBruker } from './hjelp/testdatabase'
+import { offentligFeil } from '../kuratorjobb/modell'
 import { beregnDoseplan, festFerskhet } from '../verktoy/motor/plan'
 import { fastDose } from '../verktoy/motor/syntetisk'
 
@@ -612,13 +615,41 @@ describe('strukturkontrollen av uttrekket', () => {
 })
 
 describe('preparatene og interaksjonene på stoffsiden', () => {
+  let db: PGlite
   let leser: ReturnType<typeof lagLegemiddelleser>
+  let innlogget: Databasekall
   let anonym: Databasekall
+  /** Et syntetisk virkestoff med ett preparat med ATC-koden DMP ikke har vurdert interaksjonene for i utdraget. */
+  const BETANEKOL = 'ID_SYNTETISK-BETANEKOL'
 
   beforeAll(async () => {
-    const db = await nyDatabase()
+    db = await nyDatabase()
     await synkroniserUtdrag(db)
+    // Utdraget har oppføringen «ikke vurdert» for betanekol, men ikke noe preparat med koden.
+    await db.query(
+      `insert into legemiddeldata.virkestoff (fest_id, data, hash, forst_sett_kl, sist_endret_kl, sist_sett_synk)
+       select $1, jsonb_build_object('navn', 'Betanekol', 'navn_engelsk', 'Bethanechol', 'salter', '[]'::jsonb), 'syntetisk', now(), now(), max(id)
+       from legemiddeldata.synkroniseringer`,
+      [BETANEKOL],
+    )
+    await db.query(
+      `insert into legemiddeldata.merkevare (fest_id, data, hash, forst_sett_kl, sist_endret_kl, sist_sett_synk)
+       select $1 || '-PREPARAT',
+              m.data || jsonb_build_object(
+                'varenavn', 'Syntetisk betanekol',
+                'atc', jsonb_build_object('kode', 'N07AB02', 'tekst', 'Betanekol'),
+                'virkestoff_med_styrke', '[]'::jsonb,
+                'virkestoff_uten_styrke', jsonb_build_array($1::text)
+              ),
+              'syntetisk', now(), now(), m.sist_sett_synk
+       from legemiddeldata.merkevare m
+       where m.utgatt_kl is null
+       order by m.fest_id
+       limit 1`,
+      [BETANEKOL],
+    )
     leser = innloggetLeser(db)
+    innlogget = kallSom(db, 'authenticated')
     anonym = kallSom(db, 'anon')
   })
 
@@ -801,7 +832,7 @@ describe('preparatene og interaksjonene på stoffsiden', () => {
 
   it('leser ingenting for en side uten kobling', async () => {
     expect(await leser.les([])).toMatchObject({ virkestoff: [], merkevarer: [] })
-    expect(await leser.interaksjoner({ atc: [], virkestoff: [] })).toEqual({ interaksjoner: [], ikke_vurdert: [] })
+    expect(await leser.interaksjoner([])).toEqual({ interaksjoner: [], ikke_vurdert: [], nokler: { atc: [], virkestoff: [] } })
   })
 
   it('slår opp interaksjonene på ATC-koden til preparatene med bare sidens virkestoff', async () => {
@@ -811,15 +842,19 @@ describe('preparatene og interaksjonene på stoffsiden', () => {
     // Kombinasjonspreparatets kode tas ikke med: kodeinsiden har ingen å slå opp på.
     expect(interaksjonsnokler(await leser.les([KODEIN]), [KODEIN]).atc).toEqual([])
 
-    const funnet = await leser.interaksjoner(nokler)
-    // Direkte på ATC-koden (terbinafin, fentanyl) og gjennom klassen N06AA (johannesurt).
-    expect(funnet.interaksjoner.map((i) => i.substansgrupper[0]!.navn ?? i.substansgrupper[0]!.substanser[0]!.navn).sort()).toEqual(
-      ['Fentanyl', 'Johannesurt', 'Terbinafin'],
-    )
+    // Databasen finner de samme nøklene selv, fra virkestoffene siden er koblet til.
+    const funnet = await leser.interaksjoner([AMITRIPTYLIN])
+    expect(funnet.nokler).toEqual(nokler)
+    expect((await leser.interaksjoner([KODEIN])).nokler.atc).toEqual([])
+    // Direkte på ATC-koden (terbinafin) og gjennom klassen N06AA (johannesurt).
+    // «Ingen tiltak nødvendig» (fentanyl) vises ikke, og leses derfor ikke.
+    const med = (i: Interaksjonsdata) => i.substansgrupper[0]!.navn ?? i.substansgrupper[0]!.substanser[0]!.navn
+    expect(funnet.interaksjoner.map(med).sort()).toEqual(['Johannesurt', 'Terbinafin'])
+    expect((await interaksjonerForNokler(innlogget, nokler)).interaksjoner.map(med).sort()).toEqual(['Fentanyl', 'Johannesurt', 'Terbinafin'])
     expect(funnet.ikke_vurdert).toEqual([])
 
-    const oversikt = byggInteraksjoner(funnet, nokler)
-    // «Ingen tiltak nødvendig» (fentanyl) vises ikke; «Bør unngås» står først.
+    const oversikt = byggInteraksjoner(funnet, funnet.nokler)
+    // «Bør unngås» står først.
     expect(oversikt.interaksjoner.map((i) => [i.med, i.gjelder, i.relevanstekst])).toEqual([
       ['Johannesurt', 'Ikke-selektive monoaminreopptakshemmere', 'Bør unngås'],
       ['Terbinafin', 'Amitriptylin', 'Forholdsregler bør tas'],
@@ -832,26 +867,87 @@ describe('preparatene og interaksjonene på stoffsiden', () => {
     expect(oppsummerInteraksjoner(oversikt)).toBe('1 bør unngås · 1 forholdsregler bør tas')
   })
 
+  it('gir seksjonen det samme som da appen regnet ut nøklene selv, for hvert virkestoff i utdraget', async () => {
+    const { rows } = await db.query<{ fest_id: string }>('select fest_id from legemiddeldata.virkestoff order by fest_id')
+    const koblinger = [
+      ...rows.map((r) => [r.fest_id]),
+      [AMITRIPTYLIN, KODEIN],
+      [KODEIN, AMITRIPTYLIN, KODEIN],
+      [AMITRIPTYLINHYDROKLORID],
+      [BETANEKOL, AMITRIPTYLIN],
+      ['ID_FINNES-IKKE'],
+      ['id_små-bokstaver', AMITRIPTYLIN, 'ID_FINNES-IKKE'],
+    ]
+    let medInteraksjoner = 0
+    let medIkkeVurdert = 0
+    let ikkeLest = 0
+    for (const koblet of koblinger) {
+      // Før: preparatene først, nøklene regnet ut av dem i appen, og så interaksjonene for nøklene.
+      const nokler = interaksjonsnokler(await leser.les(koblet), koblet)
+      const for_ = await interaksjonerForNokler(innlogget, nokler)
+      // Nå: ett kall med virkestoffene siden er koblet til.
+      const na = await leser.interaksjoner(koblet)
+      expect(na.nokler, koblet.join()).toEqual(nokler)
+      expect(byggInteraksjoner(na, na.nokler), koblet.join()).toEqual(byggInteraksjoner(for_, nokler))
+      // Det eneste som ikke lenger leses, er relevansene seksjonen ikke viser.
+      expect(na.interaksjoner, koblet.join()).toEqual(for_.interaksjoner.filter((i) => relevansgrad(i.relevans?.kode)))
+      expect(na.ikke_vurdert, koblet.join()).toEqual(for_.ikke_vurdert)
+      if (na.interaksjoner.length > 0) medInteraksjoner += 1
+      if (na.ikke_vurdert.length > 0) medIkkeVurdert += 1
+      ikkeLest += for_.interaksjoner.length - na.interaksjoner.length
+    }
+    // Sammenligningen sier bare noe når utdraget faktisk har interaksjoner, også av dem som ikke vises.
+    expect(medInteraksjoner).toBeGreaterThan(1)
+    expect(medIkkeVurdert).toBeGreaterThan(0)
+    expect(ikkeLest).toBeGreaterThan(0)
+  })
+
   it('sier fra om ATC-koder som ikke er vurdert, også gjennom et overordnet nivå', async () => {
-    const funnet = await leser.interaksjoner({ atc: ['N07AB02'], virkestoff: [] })
+    const funnet = await leser.interaksjoner([BETANEKOL])
+    expect(funnet.nokler.atc).toEqual(['N07AB02'])
     expect(funnet.interaksjoner).toEqual([])
-    const oversikt = byggInteraksjoner(funnet, { atc: ['N07AB02'], virkestoff: [] })
+    const oversikt = byggInteraksjoner(funnet, funnet.nokler)
     expect(oversikt.ikke_vurdert).toEqual(['Betanekol (N07AB02)'])
     expect(oppsummerInteraksjoner(oversikt)).toBe('Ikke vurdert av DMP')
     // Et stoff uten ATC-kode finnes på virkestoffets ID.
-    const perikum = await leser.interaksjoner({ atc: [], virkestoff: ['ID_D8977B6C-F30E-40E2-AA71-E7F3A4B9497E'] })
+    const perikum = await leser.interaksjoner(['ID_D8977B6C-F30E-40E2-AA71-E7F3A4B9497E'])
+    expect(perikum.nokler.atc).toEqual([])
     expect(perikum.interaksjoner).toHaveLength(1)
   })
 
-  it('slår opp interaksjonene bare for innloggede, og på et begrenset antall koder', async () => {
+  it('slår opp interaksjonene bare for innloggede, og for et begrenset antall virkestoff', async () => {
+    await expect(anonym('les_sideinteraksjoner', { virkestoff_ider: [AMITRIPTYLIN] })).rejects.toThrow(/permission denied/)
+    await expect(leser.interaksjoner(Array.from({ length: 51 }, (_, i) => `ID_${i}`))).rejects.toThrow(/Ugyldig liste over sider/)
+    await expect(leser.interaksjoner(['x'.repeat(101)])).rejects.toThrow(/Ugyldig liste over sider/)
+    await expect(innlogget('les_sideinteraksjoner', { virkestoff_ider: [AMITRIPTYLIN, null] })).rejects.toThrow(/Ugyldig liste over virkestoff/)
+    expect(await innlogget('les_sideinteraksjoner', { virkestoff_ider: null })).toEqual({
+      nokler: { atc: [], virkestoff: [] },
+      interaksjoner: [],
+      ikke_vurdert: [],
+    })
+  })
+
+  it('lar forrige versjon av appen slå opp på nøklene den selv regnet ut, innenfor de samme grensene', async () => {
     await expect(anonym('les_interaksjoner', { atc_koder: ['N06AA09'], virkestoff_ider: [] })).rejects.toThrow(
       /permission denied/,
     )
     const mange = Array.from({ length: 101 }, (_, i) => `N06AA${i}`)
-    await expect(leser.interaksjoner({ atc: mange, virkestoff: [] })).rejects.toThrow(/For mange ATC-koder/)
-    await expect(leser.interaksjoner({ atc: ['N05AH04ALTFORELANG'], virkestoff: [] })).rejects.toThrow(
+    await expect(interaksjonerForNokler(innlogget, { atc: mange, virkestoff: [] })).rejects.toThrow(/For mange ATC-koder/)
+    await expect(interaksjonerForNokler(innlogget, { atc: ['N05AH04ALTFORELANG'], virkestoff: [] })).rejects.toThrow(
       /Ugyldig ATC-kode/,
     )
+    const funnet = await interaksjonerForNokler(innlogget, { atc: ['N07AB02'], virkestoff: [] })
+    expect(byggInteraksjoner(funnet, { atc: ['N07AB02'], virkestoff: [] }).ikke_vurdert).toEqual(['Betanekol (N07AB02)'])
+  })
+
+  it('lar koden og statusen følge med en feil fra databasen', async () => {
+    const klient = {
+      rpc: async () => ({ data: null, error: { message: 'canceling statement due to statement timeout', code: '57014' }, status: 500 }),
+    } as unknown as SupabaseClient
+    const feil = await lagLegemiddelleser(klient).interaksjoner([AMITRIPTYLIN]).catch((e: unknown) => e)
+    expect(feil).toBeInstanceOf(Error)
+    expect(feil).toMatchObject({ message: 'canceling statement due to statement timeout', code: '57014', status: 500 })
+    expect(offentligFeil(feil)).toBe('kode 57014, HTTP 500; teksten publiseres ikke')
   })
 })
 

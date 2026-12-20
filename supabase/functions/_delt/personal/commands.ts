@@ -1,4 +1,4 @@
-import { ALLOCATION_FIELD_LIMITS, answerAccepting, DEFAULT_ALLOCATION, isAllocationLimitedField, workCalendarOf } from './catalog.ts';
+import { ALLOCATION_FIELD_LIMITS, answerAccepting, DEFAULT_ALLOCATION, isAllocationLimitedField, statusFamily, workCalendarOf } from './catalog.ts';
 import { addDays, todayIn } from './dates.ts';
 import { combinationRuleErrors } from './kombinasjoner.ts';
 import { staffingLevelErrors, vacationRuleErrors } from './ferie.ts';
@@ -94,7 +94,9 @@ export function setStatus(state: PlannerState, role: Role, draft: EntryDraft, op
 /**
  * Utkastet for et ordinært statusbytte i en celle: merknad og klokkeslett på
  * statusen som erstattes, beholdes, så tilleggsinformasjon ikke går tapt
- * (men ikke aktivitetens navn fra en status fra en aktivitet, #891). En
+ * (men ikke aktivitetens navn fra en status fra en aktivitet som byttes til
+ * en annen status, #891; et svar på vaktvalget er den samme statusen, så
+ * navnet står, #1106). En
  * vakt som erstatter en status med vaktvalg (Møte, #878), gjelder hele dagen
  * og får statusen i merknaden («Møte 12:00–14:00»).
  *
@@ -105,7 +107,7 @@ export function statusChangeDraft(state: PlannerState, cell: Cell, statusId: str
   const old = entryId === undefined ? entryAt(state, cell.personId, cell.date) : state.entries.find((e) => e.id === entryId);
   const hvilken = entryId !== undefined && old ? { entryId: old.id } : {};
   if (old && displacedByDuty(state, old, statusId)) return { ...cell, statusId, note: displacedNote(state, old), ...hvilken };
-  const note = old?.note && !(old.activity && old.statusId !== statusId) ? old.note : undefined;
+  const note = old?.note && !(old.activity && statusFamily(state.rules, old.statusId) !== statusFamily(state.rules, statusId)) ? old.note : undefined;
   return { ...cell, statusId, ...(old?.time ? { time: old.time } : {}), ...(note ? { note } : {}), ...hvilken };
 }
 

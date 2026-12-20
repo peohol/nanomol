@@ -142,6 +142,7 @@ export function Statusbortvalg({ fagmiljo, forekomst: f, iDag, statuser, onEndre
     if (arbeider) return
     // Av igjen gjelder det som er valgt bort; en serie spør om bare denne eller alle.
     if (!bort) return void velg(f.bortvalgt === 'alle', false)
+    // En aktivitet som ikke gjentas, slås av uten spørsmål; serveren lagrer bortvalget for hele aktiviteten, så det følger den når den flyttes.
     if (!f.gjentas) return void velg(false, true)
     settOmfang(true)
   }
@@ -162,7 +163,7 @@ export function Statusbortvalg({ fagmiljo, forekomst: f, iDag, statuser, onEndre
           </Bryter>
           <p className="felt__hjelp">
             {f.bortvalgt
-              ? `Aktiviteten står i kalenderen din, men gir deg ikke statusen ${f.bortvalgt === 'alle' ? 'noen av dagene' : 'denne dagen'}.`
+              ? `Aktiviteten står i kalenderen din, men gir deg ikke statusen${!f.gjentas ? '' : f.bortvalgt === 'alle' ? ' noen av dagene' : ' denne dagen'}.`
               : 'Aktiviteten står fortsatt i kalenderen din, men gir deg ikke statusen, og du kan sette en egen.'}
           </p>
           {feil && (
