@@ -68,7 +68,9 @@ før nå, fordi loggene kommer fram med litt forsinkelse.
   (snittid og midlertidige filer per vellykket kall). De er normalisert per
   kall, så de påvirkes lite av hvor mye trafikk det var.
 - **Funksjoner** viser de tjue funksjonene som har brukt mest databasetid de
-  siste sju døgnene, uten noen liste som må vedlikeholdes: kall, sum, snitt,
+  siste sju døgnene, uten noen liste som må vedlikeholdes (lesefunksjonene
+  for fagsidene og interaksjonene står alltid når de har kall,
+  `FASTE_FUNKSJONER`): kall, sum, snitt,
   standardavvik, raskeste og tregeste kall, buffere og temp per kall, p95 og
   5xx i API-et, og snittet de sju døgnene før. Raskeste og tregeste kall
   gjelder siden statistikken sist ble nullstilt (som regel siden databasen

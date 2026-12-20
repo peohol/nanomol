@@ -19,6 +19,15 @@ const SIDE = 4096
 /** Funksjonene fase- og periodetabellene viser svartid og midlertidige filer for. */
 export const NOKKELFUNKSJONER = ['les_stoff', 'les_stoffer'] as const
 
+/**
+ * Funksjonene som alltid står i funksjonstabellen når de har kall, også
+ * utenfor de som bruker mest tid: nøkkelfunksjonene og lesefunksjonene for
+ * fagsidene og interaksjonene, de gamle sammen med de som erstatter dem
+ * (#696, #695), så virkningen av byttet kan leses. En funksjon som ikke
+ * finnes ennå eller er fjernet, har ingen kall og vises ikke.
+ */
+export const FASTE_FUNKSJONER: readonly string[] = [...NOKKELFUNKSJONER, 'les_stoffsideversjoner', 'les_stoffer_utvalg', 'les_interaksjoner', 'les_sideinteraksjoner']
+
 /** Funksjonstabellen sammenligner de siste døgnene med like mange døgn før dem. */
 export const FUNKSJONSVINDU_DOGN = 7
 /** Så mange funksjoner viser funksjonstabellen, de som bruker mest tid først. */
@@ -437,8 +446,7 @@ export function funksjonstabell(liste: readonly Periode[], naa: string, dogn = F
     }
   })
   const aktive = rader.filter((r) => r.kall > 0 || r.feilAndel !== null).sort((a, b) => b.totalS - a.totalS || b.kall - a.kall || a.navn.localeCompare(b.navn))
-  const faste = new Set<string>(NOKKELFUNKSJONER)
-  return aktive.filter((r, nr) => nr < antall || faste.has(r.navn))
+  return aktive.filter((r, nr) => nr < antall || FASTE_FUNKSJONER.includes(r.navn))
 }
 
 const prosent = (andel: number | null) => (andel === null ? '–' : `${avrund(andel * 100)} %`)

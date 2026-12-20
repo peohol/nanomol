@@ -4,6 +4,7 @@ import {
   beregningsstorrelse,
   faser,
   fraMetrikker,
+  FASTE_FUNKSJONER,
   funksjonstabell,
   FUNKSJONSVINDU_DOGN,
   lesHistorikk,
@@ -272,8 +273,17 @@ describe('rapporten og historikken', () => {
       for: { kall: 100, snittMs: 300 },
     })
     expect(rader[1]).toMatchObject({ navn: 'liten', kall: 1, snittMs: 5, for: { kall: 0, snittMs: null } })
-    // Bare de som har brukt mest tid, vises; nøkkelfunksjonene står likevel når de har kall.
+    // Bare de som har brukt mest tid, vises.
     expect(funksjonstabell(perioder(liste), dag(2 * FUNKSJONSVINDU_DOGN), FUNKSJONSVINDU_DOGN, 1).map((r) => r.navn)).toEqual(['uleste_varsler'])
+    // De faste står likevel når de har kall, også de som bare har trafikk i API-et; en fast funksjon uten kall vises ikke.
+    const medFaste = liste.map((m, nr) => (nr < 3 ? m : { ...m, funksjoner: { ...m.funksjoner, les_stoffer_utvalg: teller(2, 4) }, trafikk: { ...m.trafikk, rpc: { ...m.trafikk.rpc, les_sideinteraksjoner: { kall: 4, feil5xx: 4, p50Ms: 8000, p95Ms: 8000 } } } }))
+    medFaste[2] = { ...medFaste[2]!, funksjoner: { ...medFaste[2]!.funksjoner, les_stoffer_utvalg: teller(0, 0) } }
+    expect(FASTE_FUNKSJONER).toEqual(expect.arrayContaining(['les_stoff', 'les_stoffer', 'les_stoffsideversjoner', 'les_stoffer_utvalg', 'les_interaksjoner', 'les_sideinteraksjoner']))
+    expect(funksjonstabell(perioder(medFaste), dag(2 * FUNKSJONSVINDU_DOGN), FUNKSJONSVINDU_DOGN, 1).map((r) => [r.navn, r.kall, r.feilAndel])).toEqual([
+      ['uleste_varsler', 100, 0.05],
+      ['les_stoffer_utvalg', 2, null],
+      ['les_sideinteraksjoner', 0, 1],
+    ])
     const tekst = rapport(liste)
     expect(tekst).toMatch(/### Funksjoner/)
     expect(tekst).toContain('| uleste_varsler | 100 | 2 | 20 | 0 | 1–7900 | 100 | 0 | 900 ms | 5 % | 300 (100) |')
