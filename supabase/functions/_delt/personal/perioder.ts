@@ -393,6 +393,11 @@ export interface Normalform {
   tommes: string[];
   /** Registreringene som løsrives fordi serieperioden deres er blitt én dag. */
   losrives: IsoDate[];
+  /**
+   * Fridagene som går ut av en serieperiode fordi arbeidsdagen de var bundet til, er tatt ut (#1109): registreringen
+   * fjernes uten unntak i serien, så den kommer tilbake med arbeidsdagen.
+   */
+  fjernes: { dato: IsoDate; status: string }[];
 }
 
 interface Kjede {
@@ -400,6 +405,12 @@ interface Kjede {
   /** Seriene medlemmene hører til, i rekkefølgen de kommer. */
   serier: Periodeserie[];
 }
+
+/**
+ * Så langt fra det endrede tidsrommet ser normaliseringen etter fridager uten feste (#1109): dagen før og etter
+ * tidsrommet, og to uker til hver side. Som vinduet i `personal.normaliser_perioder_kjerne`.
+ */
+const FESTEVINDU_DAGER = 15;
 
 /**
  * Serien som fortsetter forbi den siste registreringen og det som er skrevet
@@ -429,6 +440,10 @@ const forstDel = (a: Periodeserie, b: Periodeserie) => (a.deler[0]!.fra < b.dele
  * lagringen; et unntak fylles aldri inn, men en registrering med periodens
  * egen status på en unntaksdag tas inn. En kjede med en serie som har andre
  * registreringer (en låst dag, eller en dag i en annen kjede), røres ikke.
+ * En fridag i en serieperiode som har mistet arbeidsdagen den var bundet til
+ * (den nærmeste arbeidsdagen før eller etter er et unntak i serien og har
+ * ikke statusen), går ut og fylles ikke inn (#1109, som
+ * `personal.fridag_uten_feste`); en uttrykkelig periode står.
  * Gir bare det som endres, så en normalform som alt står, gir ingenting. Som
  * `personal.normaliser_perioder` i databasen.
  */
@@ -436,18 +451,41 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
   const { regler } = g;
   const reglerFor = g.reglerFor ?? (() => regler);
   const serier = new Map(g.serier.map((s) => [s.id, s]));
-  const rad = new Map(g.celler.map((c) => [c.dato, c]));
+  // Registreringene slik de står etter hvert som fridager uten feste går ut (#1109).
+  let celler = [...g.celler];
+  let rad = new Map(celler.map((c) => [c.dato, c]));
   const unntak = new Map(g.serier.map((s) => [s.id, new Set(s.unntak.map((u) => u.dato))]));
   const bro = brodager(regler, reglerFor);
   // Det endrede tidsrommet og dagen før og etter.
   const nabo = (fra: IsoDate, til: IsoDate | undefined) => fra <= addDays(g.til, 1) && (!til || til >= addDays(g.fra, -1));
-  const ut: Normalform = { perioder: [], tommes: [], losrives: [] };
+  const ut: Normalform = { perioder: [], tommes: [], losrives: [], fjernes: [] };
   const statuser = [...new Set(g.celler.map((c) => c.status).concat(g.serier.flatMap((s) => s.deler.map((d) => d.status))))].sort();
   for (const status of statuser) {
     if (!kanGjentas(regler, status)) continue;
     const periodeserier = new Set(g.serier.filter((s) => periodeform(s.deler, regler) === status).map((s) => s.id));
     const erMedlem = (c: Periodecelle) => c.status === status && !c.laast && !c.aktivitet && (!c.serie || periodeserier.has(c.serie));
-    const medlemmer = g.celler.filter(erMedlem).sort((a, b) => (a.dato < b.dato ? -1 : 1));
+    // Fridagen har mistet arbeidsdagen den var bundet til: den nærmeste arbeidsdagen før eller etter (over høyst 31
+    // fridager, som `overOpphold`) er et unntak i en av seriene og har ikke statusen. Aldri i en uttrykkelig periode.
+    const utenFeste = (dato: IsoDate, ider: readonly string[]): boolean => {
+      if (!bro(dato) || g.uttrykkelig?.some((u) => u.status === status && dato >= u.fra && dato <= u.til)) return false;
+      return [-1, 1].some((steg) => {
+        let x = addDays(dato, steg);
+        for (let n = 1; n < 31 && bro(x); n++) x = addDays(x, steg);
+        return ider.some((id) => unntak.get(id)?.has(x)) && !celler.some((c) => c.dato === x && c.status === status);
+      });
+    };
+    // Rundt det endrede tidsrommet (to uker til hver side) går slike fridager ut, før kjedene bygges.
+    const los = new Set(
+      celler.filter(
+        (c) => erMedlem(c) && !!c.serie && c.dato >= addDays(g.fra, -FESTEVINDU_DAGER) && c.dato <= addDays(g.til, FESTEVINDU_DAGER) && utenFeste(c.dato, [c.serie]),
+      ),
+    );
+    if (los.size) {
+      celler = celler.filter((c) => !los.has(c));
+      rad = new Map(celler.map((c) => [c.dato, c]));
+      for (const c of los) ut.fjernes.push({ dato: c.dato, status });
+    }
+    const medlemmer = celler.filter(erMedlem).sort((a, b) => (a.dato < b.dato ? -1 : 1));
     // Kjedene: tilstøtende medlemmer, over unntak i en av de to seriene, og over tomme brodager (`overOpphold`, #951).
     const har = (x: IsoDate) => rad.get(x)?.status === status;
     const kjeder: Kjede[] = [];
@@ -471,7 +509,7 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
     }
     for (const k of kjeder) k.serier = [...new Set(k.medlemmer.flatMap((c) => (c.serie ? [c.serie] : [])))].map((id) => serier.get(id)!);
     // En serie med registreringer i flere kjeder, eller med registreringer som ikke er medlemmer (en låst dag), røres ikke.
-    const urort = new Set(g.celler.filter((c) => c.serie && periodeserier.has(c.serie) && !erMedlem(c)).map((c) => c.serie!));
+    const urort = new Set(celler.filter((c) => c.serie && periodeserier.has(c.serie) && !erMedlem(c)).map((c) => c.serie!));
     const sett = new Set<string>();
     for (const k of kjeder)
       for (const s of k.serier) {
@@ -552,10 +590,11 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
       // Tomme dager i perioden uten unntak (brodagene, og en dag en serie mangler), til dit seriene er skrevet og
       // foran en serie på ubestemt tid: de skrives (eller hoppes over der statusen ikke kan stå).
       const nye: IsoDate[] = [];
+      const kjedensSerier = k.serier.map((s) => s.id);
       const skrevetTil = k.serier.length ? k.serier.map((s) => s.materialisertTil).sort()[0]! : siste.dato;
       const broTil = zf && zf <= siste.dato ? addDays(zf, -1) : siste.dato;
       for (let x = forste.dato; x <= broTil; x = addDays(x, 1)) {
-        if (medlem.has(x) || kjent.has(x) || rad.has(x) || x > skrevetTil) continue;
+        if (medlem.has(x) || kjent.has(x) || rad.has(x) || x > skrevetTil || utenFeste(x, kjedensSerier)) continue;
         const r = reglerFor(x);
         if (r.statuses.find((s) => s.id === status)?.present && dayKind(g.person, x, r) !== 'work') kjent.set(x, { dato: x, art: 'hoppet_over' });
         else nye.push(x);

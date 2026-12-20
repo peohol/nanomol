@@ -5,13 +5,14 @@
  * Eksempelet A/B/C (overtakelse bare med uttrykkelig bekreftelse, også på
  * serveren), en egen annen status bare med «Erstatt», en kollega uten rett,
  * en celle endret av en annen imens (ingenting lagres), en ny serie (Ferie),
- * kladden og ett steg som angres og gjøres om.
+ * kladden og ett steg som angres og gjøres om. Til slutt helgedagene som
+ * mister festet, og den samme lagringen sendt to ganger (#1109).
  *
  * I Sandkasse (S, `personal` og `personal-gjentakelser` på i testen) er
  * adminB vaktplanansvarlig og vanligB kollega («Vis som» Alma Berg). Bare
  * syntetiske kontoer og medarbeidere.
  */
-import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { STATUS_IDS as S_ID, withMultipleStatuses } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { delerFraDager, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
@@ -25,7 +26,7 @@ import { lagreStatusserie, lesStatusserie } from '../../personal/gjentakelse/sta
 import { angresteg, endrePerioder, periodekall, type Periodekall } from '../../personal/perioder/periodelagring'
 import type { Person } from '../hjelp/persongalleri'
 import { ukefordeler } from './arbeidsdager'
-import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, nyOppsettversjon, publiserKladden, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, nyOppsettversjon, PILOT, publiserKladden, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({ p: null as null | import('./database').Personaldatabase, bruker: 'adminB' as string }))
 
@@ -552,5 +553,149 @@ describe('en uttrykkelig periode over helgen (#951)', () => {
     } finally {
       await settPublisertTil(p, ALT_PUBLISERT)
     }
+  })
+})
+
+/**
+ * #1109 (revisjonen #1072: A2S-04, A3-01 og A3-02). Står sist, fordi oppsettet byttes til pilotens med flere statuser
+ * samme dag (Møte og Undervisning kan stå flere ganger) og perioder over fridager.
+ */
+describe('helgedager uten feste og den samme lagringen sendt to ganger (#1109)', () => {
+  beforeAll(() => nyOppsettversjon(p, () => ({ ...withMultipleStatuses(structuredClone(PILOT)), periodsBridgeDaysOff: true }) as unknown as Record<string, unknown>))
+
+  const M = () => id('Tobias Lunde')
+  /** Torsdag–onsdag over en helg: torsdag, fredag, lørdag, søndag, mandag, tirsdag og onsdag. */
+  const overHelgen = (man: string) => [3, 4, 5, 6, 7, 8, 9].map((n) => addDays(man, n)) as [string, string, string, string, string, string, string]
+  const rader = async (fra: string, til: string, medarbeider = M()) =>
+    (await celler(fra, til))
+      .filter((o) => o.medarbeider === medarbeider)
+      .map((o) => `${o.dato} ${o.status}`)
+      .sort()
+  const forlop = async (fra: string, til: string) =>
+    (await p.kall<{ medarbeider: string; status: string; fra: string; til: string; serie?: string }[]>('adminB', 'select public.personal_forlop($1, $2, $3)', [p.S, fra, til]))
+      .filter((f) => f.medarbeider === M())
+      .sort((a, b) => a.fra.localeCompare(b.fra))
+  const perioder = async (fra: string, til: string) => (await forlop(fra, til)).map((f) => `${f.status} ${f.fra}–${f.til}`)
+  /** Normaliseringen kjørt en gang til: 0 når periodene alt står på normalformen. */
+  const urolig = async (fra: string, til: string) =>
+    (await p.somServer((tx) => tx.query<{ n: number }>('select personal.normaliser_perioder($1, $2, $3::date, $4::date) as n', [p.S, M(), fra, til]))).rows[0]!.n
+  const ferie = (...datoer: string[]) => datoer.map((d) => `${d} ${S_ID.vacation}`)
+  const leggTil = async (...datoer: string[]) => {
+    for (const d of datoer) await sett(M(), d, S_ID.vacation)
+  }
+  const taUt = async (...datoer: string[]) => {
+    for (const d of datoer) await sett(M(), d, null, (await celle(M(), d))!.revisjon)
+  }
+  /** Planlegger og lagrer som appen, mot kalenderen rundt datoene. */
+  async function utfor(fra: string, til: string, op: Periodeoperasjon) {
+    const v = await se('adminB', addDays(fra, -14), addDays(til, 14), 'planner')
+    const plan = v.plan(op)
+    expect([plan.sperret, plan.trengerValg]).toEqual([[], []])
+    t.bruker = 'adminB'
+    await endrePerioder(p.S, v.kall(plan), plan.valg)
+    return plan
+  }
+  const perioden = async (dag: string) => {
+    const f = (await forlop(addDays(dag, -14), addDays(dag, 14))).find((x) => x.status === S_ID.vacation && x.fra <= dag && x.til >= dag)!
+    return { medarbeider: M(), status: f.status, fra: f.fra, til: f.til, ...(f.serie ? { serie: f.serie } : {}) }
+  }
+
+  it('gir de samme registreringene som før når mandag og tirsdag legges til etter torsdag–fredag og tas ut igjen', async () => {
+    const [tor, fre, lor, son, man, tir] = overHelgen(mandag(154))
+    await leggTil(tor, fre)
+    const bare = [await rader(tor, tir), await perioder(tor, tir)]
+    expect(bare).toEqual([ferie(tor, fre), [`${S_ID.vacation} ${tor}–${fre}`]])
+    // To arbeidsdager på hver side av helgen: én periode, og helgen hører med.
+    await leggTil(man, tir)
+    expect([await rader(tor, tir), await perioder(tor, tir)]).toEqual([ferie(tor, fre, lor, son, man, tir), [`${S_ID.vacation} ${tor}–${tir}`]])
+    await taUt(tir, man)
+    expect([await rader(tor, tir), await perioder(tor, tir)]).toEqual(bare)
+    expect(await urolig(addDays(tor, -7), addDays(tir, 7))).toBe(0)
+  })
+
+  it('tar helgen ut når mandagen tas ut midt i perioden, og gir den tilbake når mandagen kommer tilbake', async () => {
+    const [tor, fre, lor, son, man, tir, ons] = overHelgen(mandag(168))
+    await leggTil(tor, fre, man, tir, ons)
+    const hel = [await rader(tor, ons), await perioder(tor, ons)]
+    expect(hel).toEqual([ferie(tor, fre, lor, son, man, tir, ons), [`${S_ID.vacation} ${tor}–${ons}`]])
+    await taUt(man)
+    // Ingen har ferie bare lørdag og søndag: helgen har ikke lenger en arbeidsdag med ferie etter seg.
+    expect(await rader(tor, ons)).toEqual(ferie(tor, fre, tir, ons))
+    expect(await urolig(addDays(tor, -7), addDays(ons, 7))).toBe(0)
+    await leggTil(man)
+    expect([await rader(tor, ons), await perioder(tor, ons)]).toEqual(hel)
+    // Uten arbeidsdagene foran helgen heller: bare tirsdag og onsdag står.
+    await taUt(man, tor, fre)
+    expect(await rader(tor, ons)).toEqual(ferie(tir, ons))
+    expect(await urolig(addDays(tor, -7), addDays(ons, 7))).toBe(0)
+  })
+
+  it('lar perioden slutte fredag når slutten fjernes fra mandag i dialogen, og tar helgen med når en dag fjernes midt i', async () => {
+    const [tor, fre, , , man, tir, ons] = overHelgen(mandag(182))
+    await utfor(tor, ons, { art: 'sett', medarbeider: M(), status: S_ID.vacation, fra: tor, til: ons })
+    expect(await perioder(tor, ons)).toEqual([`${S_ID.vacation} ${tor}–${ons}`])
+    // Midt i: mandagen fjernes, og helgen foran den går med.
+    await utfor(tor, ons, { art: 'fjern', periode: await perioden(man), fra: man, til: man })
+    expect(await rader(tor, ons)).toEqual(ferie(tor, fre, tir, ons))
+    // Slutten: perioden fjernes fra tirsdag, og det som står igjen, slutter fredag (ikke på mandagen som alt er tatt ut).
+    const plan = await utfor(tor, ons, { art: 'fjern', periode: await perioden(tir), fra: tir })
+    expect(plan.resultat).toMatchObject({ fra: tor, til: fre })
+    expect([await rader(tor, ons), await perioder(tor, ons)]).toEqual([ferie(tor, fre), [`${S_ID.vacation} ${tor}–${fre}`]])
+
+    // Halen av en hel periode fra mandag: kuttet trekkes tilbake over helgen, så perioden slutter fredag.
+    const [tor2, fre2, , , man2, , ons2] = overHelgen(mandag(196))
+    await utfor(tor2, ons2, { art: 'sett', medarbeider: M(), status: S_ID.vacation, fra: tor2, til: ons2 })
+    const hale = await utfor(tor2, ons2, { art: 'fjern', periode: await perioden(man2), fra: man2 })
+    expect(hale.resultat).toMatchObject({ fra: tor2, til: fre2 })
+    expect([await rader(tor2, ons2), await perioder(tor2, ons2)]).toEqual([ferie(tor2, fre2), [`${S_ID.vacation} ${tor2}–${fre2}`]])
+    expect(await urolig(addDays(tor2, -7), addDays(ons2, 7))).toBe(0)
+  })
+
+  it('lar en periode brukeren selv lar slutte i helgen, stå med helgedagene', async () => {
+    const [, fre, lor, son] = overHelgen(mandag(210))
+    await utfor(fre, son, { art: 'sett', medarbeider: M(), status: S_ID.vacation, fra: fre, til: son })
+    expect(await rader(fre, addDays(son, 2))).toEqual(ferie(fre, lor, son))
+    expect(await urolig(addDays(fre, -7), addDays(son, 7))).toBe(0)
+    expect(await rader(fre, addDays(son, 2))).toEqual(ferie(fre, lor, son))
+  })
+
+  it('gir én registrering når det samme møtet legges til to ganger, og to når noe skiller dem', async () => {
+    const dag = mandag(224)
+    const mote = { medarbeider: M(), dato: dag, oppforing: null, revisjon: null, status: S_ID.meeting, tid: { start: 600, end: 660 }, merknad: 'Rom 1' }
+    const send = (e: typeof mote) => p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [p.S, JSON.stringify([e])])
+    await send(mote)
+    // Den samme kommandoen én gang til (dobbeltklikk, eller et nytt forsøk etter et svar som ikke kom frem).
+    await send(mote)
+    expect(await rader(dag, dag)).toEqual([`${dag} ${S_ID.meeting}`])
+    // Et annet rom eller klokkeslett er et annet møte.
+    await send({ ...mote, merknad: 'Rom 2' })
+    await send({ ...mote, tid: { start: 780, end: 840 } })
+    expect(await rader(dag, dag)).toHaveLength(3)
+  })
+
+  it('gir én periode når den samme perioden lagres to ganger, også på ubestemt tid', async () => {
+    const man = mandag(238)
+    const fre = addDays(man, 4)
+    const v = await se('adminB', addDays(man, -14), addDays(fre, 14), 'planner')
+    const plan = v.plan({ art: 'sett', medarbeider: M(), status: S_ID.teaching, fra: man, til: fre })
+    expect(plan.sperret).toEqual([])
+    const kall = v.kall(plan)
+    t.bruker = 'adminB'
+    await endrePerioder(p.S, kall, plan.valg)
+    await endrePerioder(p.S, kall, plan.valg)
+    expect(await rader(man, fre)).toEqual(uke(man).map((d) => `${d} ${S_ID.teaching}`))
+    expect((await serier(M())).filter((s) => s.deler.some((d) => d.status === S_ID.teaching && d.fra === man))).toHaveLength(1)
+
+    // Borte inntil videre: den andre lagringen etterlater ikke en serie til, som ellers ville skrevet statusen tilbake
+    // etter at perioden var avsluttet.
+    const N = id('Sanna Myhre')
+    const fra = mandag(252)
+    const w = await se('adminB', addDays(fra, -14), addDays(fra, 14), 'planner')
+    const borte = w.plan({ art: 'sett', medarbeider: N, status: S_ID.away, fra })
+    expect(borte.sperret).toEqual([])
+    const kall2 = w.kall(borte)
+    await endrePerioder(p.S, kall2, borte.valg)
+    await endrePerioder(p.S, kall2, borte.valg)
+    expect((await serier(N)).filter((s) => s.deler.some((d) => d.status === S_ID.away && !d.til))).toHaveLength(1)
   })
 })
