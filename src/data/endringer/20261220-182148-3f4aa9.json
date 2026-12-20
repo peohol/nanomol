@@ -1,0 +1,14 @@
+{
+  "id": "20261220-182148-3f4aa9",
+  "semver": "patch",
+  "opprettet": "2026-12-20T18:21:48Z",
+  "sammendrag": "Skrivefeltet i nanomeldingene gir ingen feil når et vindu lukkes raskt",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Et fokus eller en ny tekst som kom til skrivefeltet etter at det var lukket, ga en feil i nettleserens konsoll. Nå gjør det ingenting. Ingen synlig endring."
+  ],
+  "utenVarsel": true
+}
