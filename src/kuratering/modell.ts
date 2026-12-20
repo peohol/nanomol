@@ -230,6 +230,8 @@ export interface Teknisk {
   kontrollert_kl: string
   /** Datoen forhåndsvisningen ble slettet for å spare plass; bare i eldre revisjoner. */
   forhandsvisning_fjernet?: string
+  /** Datoen tilstanden ble slettet etter at grenen var avsluttet; bare i mellomrevisjoner (docs/kurateringsgrener.md, «Historikken»). */
+  tilstand_fjernet?: string
 }
 
 /** Hvorfor revisjonen ikke har noen forhåndsvisning, i én setning. */

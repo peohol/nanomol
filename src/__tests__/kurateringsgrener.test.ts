@@ -31,6 +31,7 @@ import { lagNokkel, nokkelmigrasjon, nokkelSha256 } from '../kuratorprotokoll/no
 import { SELVTESTKRAV, SELVTESTPORTER, tomSelvtest } from '../kuratorprotokoll/selvtest'
 import { behandleKuratering, behandleKurateringMcp } from '../kuratering/endepunkt'
 import { AGENTHANDLINGER } from '../kuratering/handlinger'
+import { uteblittForhandsvisning, type Teknisk as Provepublisering } from '../kuratering/modell'
 import { faginnholdskall, feilFra, nyDatabase, opprettBruker, som, type Faginnholdskall } from './hjelp/testdatabase'
 
 const DOK = (tekst: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: tekst }] }] })
@@ -1584,6 +1585,232 @@ describe('historikken', () => {
     expect((await feilFra(() => db.query('delete from kuratering.grener where id = $1', [k.gren])))?.code).toBe('42501')
     const hendelser = await adm<{ hendelser: { hendelse: string }[] }>('les', { gren: k.gren })
     expect(hendelser.hendelser.map((h) => h.hendelse)).toContain('apnet')
+  })
+
+  /** En publisert gren: rev. 1 fikk «endringer», rev. 2 og 3 var arbeid underveis, rev. 4 ble godkjent og publisert. Dokumentene har to versjoner. */
+  async function publisertEtterFireRevisjoner() {
+    const k = await kuratertGren()
+    await medDokumenter(k.gren)
+    await agent(claude, 'til_kontroll', { gren: k.gren, revisjon: 1 })
+    await agent(chatgpt, 'vurder', { gren: k.gren, revisjon: 1, runde: 1, beslutning: 'endringer', begrunnelse: 'Doseringen trenger kilde.' })
+    for (const forventet of [1, 2, 3]) {
+      await agent(claude, 'skriv', {
+        gren: k.gren,
+        forventet_revisjon: forventet,
+        melding: `Retting ${forventet}`,
+        endringer: [{ sett: k.dosering, innhold: kort(k.side, 'dosering', `Ny dosering, retting ${forventet}`, { referanser: [k.nyRef] }) }],
+      })
+    }
+    await medDokumenter(k.gren)
+    await agent(claude, 'til_kontroll', { gren: k.gren, revisjon: 4 })
+    await agent(chatgpt, 'vurder', { gren: k.gren, revisjon: 4, runde: 2, beslutning: 'godkjent', begrunnelse: 'Rettet.' })
+    await agent(claude, 'publiser', { gren: k.gren, revisjon: 4 })
+    return k
+  }
+
+  /** Lar det se ut som grenen ble avsluttet for så mange døgn siden. */
+  const avsluttetFor = (gren: string, dogn: number) =>
+    db.query(`update kuratering.grener set oppdatert_kl = now() - $2::float8 * interval '1 day' where id = $1`, [gren, dogn])
+
+  const rydd = async (grener?: number) =>
+    (await db.query<{ n: number }>('select kuratering.rydd_arbeidshistorikk($1) as n', [grener ?? null])).rows[0]!.n
+
+  type Lest = { grenrevisjon: { revisjon: number; fingeravtrykk: string; melding?: string; tilstand?: Json; forhandsvisning?: Json; teknisk: Provepublisering } }
+  /** Grenen slik agenten og appen leser den, uten tidspunktet testen selv flytter på. */
+  const les = async (gren: string, revisjon?: number) => {
+    const { oppdatert_kl: _, ...lest } = await adm<Lest & { oppdatert_kl: string }>('les', { gren, revisjon })
+    return lest as Lest
+  }
+  type Dokument = { art: string; versjon: number; innhold: Json | null; innhold_fjernet?: string; grunn?: string }
+  const dokument = (gren: string, art: string, versjon?: number) => adm<Dokument>('les_dokument', { gren, art, versjon })
+
+  /** Alt i grenen som ryddingen ikke skal røre: radene uten det store innholdet, og vurderingene, hendelsene og kommentarene hele. */
+  const urort = async (gren: string) =>
+    (
+      await kall.fasit<{ j: Json }>(
+        `select jsonb_build_object(
+           'revisjoner', (select jsonb_agg(to_jsonb(r) - array['innhold', 'forhandsvisning', 'teknisk'] || jsonb_build_object('teknisk', r.teknisk - array['tilstand_fjernet', 'forhandsvisning_fjernet']) order by r.revisjon)
+             from kuratering.grenrevisjoner r where r.gren = $1),
+           'dokumenter', (select jsonb_agg(to_jsonb(d) - array['innhold', 'fjernet_kl'] order by d.id) from kuratering.dokumenter d where d.gren = $1),
+           'vurderinger', (select jsonb_agg(to_jsonb(v) order by v.id) from kuratering.vurderinger v where v.gren = $1),
+           'hendelser', (select jsonb_agg(to_jsonb(h) order by h.id) from kuratering.hendelser h where h.gren = $1),
+           'kommentarer', (select jsonb_agg(to_jsonb(c) order by c.id) from kuratering.kommentarer c where c.gren = $1)
+         ) as j`,
+        [gren],
+      )
+    )[0]!.j
+
+  it('sletter arbeidet underveis når grenen har vært avsluttet lenger enn fristen, og bare det', async () => {
+    const k = await publisertEtterFireRevisjoner()
+    const apen = await kuratertGren()
+    await medDokumenter(apen.gren)
+    await medDokumenter(apen.gren)
+    await agent(claude, 'skriv', { gren: apen.gren, forventet_revisjon: 1, endringer: [{ sett: apen.dosering, innhold: kort(apen.side, 'dosering', 'Enda en') }] })
+    const forkastet = await kuratertGren()
+    await agent(claude, 'skriv', { gren: forkastet.gren, forventet_revisjon: 1, endringer: [{ sett: forkastet.dosering, innhold: kort(forkastet.side, 'dosering', 'Forkastes') }] })
+    await agent(claude, 'forkast', { gren: forkastet.gren, grunn: 'Syntetisk' })
+
+    const for_ = {
+      revisjoner: await Promise.all([1, 2, 3, 4].map((n) => les(k.gren, n))),
+      siste: await les(k.gren),
+      dokumenter: await Promise.all(DOKUMENTER.map((art) => dokument(k.gren, art))),
+      urort: await urort(k.gren),
+      apen: await kall.fasit('select to_jsonb(r) as r from kuratering.grenrevisjoner r where r.gren = $1 order by r.revisjon', [apen.gren]),
+      apneDokumenter: await kall.fasit('select to_jsonb(d) as d from kuratering.dokumenter d where d.gren = $1 order by d.id', [apen.gren]),
+      publisert: await publisert(k.slug),
+    }
+    for (const r of for_.revisjoner) expect(r.grenrevisjon).toMatchObject({ tilstand: expect.anything(), forhandsvisning: expect.anything() })
+
+    // Innenfor fristen står alt, også i en avsluttet gren.
+    expect(await rydd()).toBe(0)
+    expect(await les(k.gren, 2)).toEqual(for_.revisjoner[1])
+
+    // Fristen står ett sted, og grenene telles fra det grenen ble avsluttet.
+    const dogn = Number((await kall.fasit<{ dogn: number }>(`select extract(epoch from kuratering.arbeidshistorikk_frist()) / 86400 as dogn`))[0]!.dogn)
+    await avsluttetFor(k.gren, dogn - 0.5)
+    expect(await rydd()).toBe(0)
+    for (const gren of [k.gren, forkastet.gren, apen.gren]) await avsluttetFor(gren, dogn + 1)
+    expect((await kall.fasit<{ id: string }>('select id from kuratering.arbeidshistorikk_venter order by 1')).map((r) => r.id)).toEqual([k.gren, forkastet.gren].sort())
+
+    // Noen om gangen, de som har ventet lengst først; til slutt ingen igjen.
+    await avsluttetFor(forkastet.gren, dogn + 2)
+    expect(await rydd(1)).toBe(1)
+    expect(await les(k.gren, 2)).toEqual(for_.revisjoner[1])
+    expect(await rydd()).toBe(1)
+    expect(await rydd()).toBe(0)
+    expect(await kall.fasit('select id from kuratering.arbeidshistorikk_venter')).toEqual([])
+
+    // Den siste (publiserte) revisjonen og de som er vurdert eller sendt til kontroll, leses som før.
+    expect(await les(k.gren)).toEqual(for_.siste)
+    expect(await les(k.gren, 1)).toEqual(for_.revisjoner[0])
+    expect(await les(k.gren, 4)).toEqual(for_.revisjoner[3])
+    // Mellomrevisjonene står som rader, uten tilstand og forhåndsvisning, og sier hvorfor.
+    for (const n of [2, 3]) {
+      const { grenrevisjon: r, ...resten } = await les(k.gren, n)
+      const { grenrevisjon: far, ...restenFor } = for_.revisjoner[n - 1]!
+      expect(resten).toEqual(restenFor)
+      expect(r).not.toHaveProperty('tilstand')
+      expect(r).not.toHaveProperty('forhandsvisning')
+      const { tilstand_fjernet, forhandsvisning_fjernet, ...teknisk } = r.teknisk
+      expect(tilstand_fjernet).toMatch(/^\d{4}-\d\d-\d\d$/)
+      expect(forhandsvisning_fjernet).toBe(tilstand_fjernet)
+      expect(teknisk).toEqual(far.teknisk)
+      expect(r).toMatchObject({ revisjon: n, fingeravtrykk: far.fingeravtrykk, melding: far.melding })
+      expect(uteblittForhandsvisning(r.teknisk)).toMatch(/slettet for å spare plass/)
+    }
+    // Den siste versjonen av hvert dokument står; de eldre er tømt og sier hvorfor.
+    expect(await Promise.all(DOKUMENTER.map((art) => dokument(k.gren, art)))).toEqual(for_.dokumenter)
+    for (const art of DOKUMENTER) {
+      expect((await dokument(k.gren, art, 2)).innhold).toEqual(for_.dokumenter.find((d) => d.art === art)!.innhold)
+      expect(await dokument(k.gren, art, 1)).toEqual({
+        art,
+        versjon: 1,
+        kl: expect.any(String),
+        innhold: null,
+        innhold_fjernet: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
+        grunn: expect.stringContaining('Den siste versjonen står'),
+      })
+    }
+    // Ingen rad er borte, og vurderingene, hendelsene og kommentarene er urørt.
+    expect(await urort(k.gren)).toEqual(for_.urort)
+    // Det publiserte er urørt, og en åpen gren er urørt uansett alder.
+    expect(await publisert(k.slug)).toEqual(for_.publisert)
+    expect(await kall.fasit('select to_jsonb(r) as r from kuratering.grenrevisjoner r where r.gren = $1 order by r.revisjon', [apen.gren])).toEqual(for_.apen)
+    expect(await kall.fasit('select to_jsonb(d) as d from kuratering.dokumenter d where d.gren = $1 order by d.id', [apen.gren])).toEqual(for_.apneDokumenter)
+    // Den forkastede grenen beholder den siste revisjonen; den første var bare arbeid underveis.
+    expect(
+      await kall.fasit('select revisjon, innhold is null as tomt from kuratering.grenrevisjoner where gren = $1 order by revisjon', [forkastet.gren]),
+    ).toEqual([
+      { revisjon: 1, tomt: true },
+      { revisjon: 2, tomt: false },
+    ])
+    // Siden kan kurateres videre som før.
+    expect((await agent<Sammendrag>(claude, 'apne', { stoff: k.slug, formaal: 'Neste' })).status).toBe('arbeid')
+  })
+
+  it('slipper bare ryddingen gjennom vernet, og bare for å tømme arbeidet underveis i en avsluttet gren', async () => {
+    const k = await publisertEtterFireRevisjoner()
+    const apen = await kuratertGren()
+    await medDokumenter(apen.gren)
+    await medDokumenter(apen.gren)
+    await agent(claude, 'skriv', { gren: apen.gren, forventet_revisjon: 1, endringer: [{ sett: apen.dosering, innhold: kort(apen.side, 'dosering', 'Enda en') }] })
+
+    /** Én oppdatering slik ryddingen gjør den, med eller uten merket ryddingen setter. */
+    const forsok = (sporring: string, parametre: unknown[], rydder = true) =>
+      feilFra(() =>
+        db.transaction(async (tx) => {
+          if (rydder) await tx.query(`select set_config('kuratering.rydder_arbeidshistorikk', 'ja', true)`)
+          await tx.query(sporring, parametre)
+          await tx.rollback()
+        }),
+      )
+    const TOM_REVISJON = `innhold = null, forhandsvisning = null, teknisk = teknisk || '{"tilstand_fjernet": "2026-12-20", "forhandsvisning_fjernet": "2026-12-20"}'`
+    const tomRevisjon = (gren: string, revisjon: number, ekstra = '', rydder = true) =>
+      forsok(`update kuratering.grenrevisjoner set ${TOM_REVISJON}${ekstra} where gren = $1 and revisjon = $2`, [gren, revisjon], rydder)
+    const tomtDokument = (gren: string, versjon: number, ekstra = '', rydder = true) =>
+      forsok(`update kuratering.dokumenter set innhold = null, fjernet_kl = now()${ekstra} where gren = $1 and art = 'selvtest' and versjon = $2`, [gren, versjon], rydder)
+
+    // Det ryddingen gjør, går: en mellomrevisjon og en eldre dokumentversjon i en avsluttet gren.
+    expect(await tomRevisjon(k.gren, 2)).toBeNull()
+    expect(await tomtDokument(k.gren, 1)).toBeNull()
+    // Uten ryddingen er vernet som før.
+    expect((await tomRevisjon(k.gren, 2, '', false))?.code).toBe('42501')
+    expect((await tomtDokument(k.gren, 1, '', false))?.code).toBe('42501')
+    // Ikke den siste revisjonen eller den siste dokumentversjonen, og ingenting i en åpen gren.
+    expect((await tomRevisjon(k.gren, 4))?.code).toBe('42501')
+    expect((await tomtDokument(k.gren, 2))?.code).toBe('42501')
+    expect((await tomRevisjon(apen.gren, 1))?.code).toBe('42501')
+    expect((await tomtDokument(apen.gren, 1))?.code).toBe('42501')
+    // Ikke sletting, og ikke de andre tabellene.
+    expect((await forsok('delete from kuratering.grenrevisjoner where gren = $1 and revisjon = 2', [k.gren]))?.code).toBe('42501')
+    expect((await forsok('delete from kuratering.dokumenter where gren = $1', [k.gren]))?.code).toBe('42501')
+    expect((await forsok(`update kuratering.vurderinger set begrunnelse = 'x' where gren = $1`, [k.gren]))?.code).toBe('42501')
+    expect((await forsok(`update kuratering.hendelser set hendelse = 'x' where gren = $1`, [k.gren]))?.code).toBe('42501')
+    // Bare halvveis: tilstanden uten forhåndsvisningen, eller uten merket som sier hvorfor.
+    expect((await forsok('update kuratering.grenrevisjoner set innhold = null where gren = $1 and revisjon = 2', [k.gren]))?.code).toBe('42501')
+    expect((await forsok('update kuratering.grenrevisjoner set innhold = null, forhandsvisning = null where gren = $1 and revisjon = 2', [k.gren]))?.code).toBe('23514')
+    expect((await forsok('update kuratering.dokumenter set innhold = null where gren = $1 and versjon = 1', [k.gren]))?.code).toBe('42501')
+    // Resultatet av prøvepubliseringen kan ikke endres i samme slengen.
+    expect(
+      (await forsok(`update kuratering.grenrevisjoner set innhold = null, forhandsvisning = null, teknisk = '{"ok": false, "tilstand_fjernet": "x"}' where gren = $1 and revisjon = 2`, [k.gren]))?.code,
+    ).toBe('42501')
+
+    // Ingen annen kolonne kan endres samtidig. Lista kommer fra databasen, så en ny kolonne er med uten at testen endres.
+    const ANNEN_VERDI: Record<string, (k: string) => string> = {
+      uuid: () => 'gen_random_uuid()',
+      integer: (k) => `${k} + 1000`,
+      bigint: (k) => `${k} + 1000`,
+      text: (k) => `coalesce(${k}, '') || 'x'`,
+      'timestamp with time zone': (k) => `coalesce(${k}, now()) + interval '1 second'`,
+    }
+    for (const [tabell, tomt, fri] of [
+      ['grenrevisjoner', (ekstra: string) => tomRevisjon(k.gren, 2, ekstra), ['innhold', 'forhandsvisning', 'teknisk']],
+      ['dokumenter', (ekstra: string) => tomtDokument(k.gren, 1, ekstra), ['innhold', 'fjernet_kl']],
+    ] as const) {
+      const kolonner = await kall.fasit<{ kolonne: string; type: string }>(
+        `select column_name::text as kolonne, data_type::text as type from information_schema.columns
+         where table_schema = 'kuratering' and table_name = $1 and is_identity = 'NO' and not (column_name = any ($2))`,
+        [tabell, [...fri]],
+      )
+      expect(kolonner.length).toBeGreaterThan(5)
+      for (const { kolonne, type } of kolonner) {
+        expect(ANNEN_VERDI, `${tabell}.${kolonne} (${type})`).toHaveProperty([type])
+        expect((await tomt(`, ${kolonne} = ${ANNEN_VERDI[type]!(kolonne)}`))?.code, `${tabell}.${kolonne}`).toBe('42501')
+      }
+    }
+
+    // Forsøkene over ble rullet tilbake: alt står.
+    expect(await kall.fasit('select count(*)::int as n from kuratering.grenrevisjoner where gren = $1 and innhold is not null', [k.gren])).toEqual([{ n: 4 }])
+    // Agentene og appen kommer ikke til ryddingen.
+    for (const rolle of ['anon', 'authenticated', 'service_role']) {
+      const feil = await feilFra(() =>
+        db.transaction(async (tx) => {
+          await tx.query(`select set_config('role', $1, true)`, [rolle])
+          await tx.query('select kuratering.rydd_arbeidshistorikk()')
+        }),
+      )
+      expect(feil?.code, rolle).toBe('42501')
+    }
   })
 })
 

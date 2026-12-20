@@ -41,7 +41,7 @@ export const AGENTHANDLINGER: readonly Agenthandling[] = [
   {
     navn: 'les',
     beskrivelse:
-      'Hele grenen: revisjonen (tilstanden, prøvepubliseringen og forhåndsvisningen av siden slik den ville blitt publisert), grunnversjonen den bygger på, vurderingene, hendelsene og dokumentene.',
+      'Hele grenen: revisjonen (tilstanden, prøvepubliseringen og forhåndsvisningen av siden slik den ville blitt publisert), grunnversjonen den bygger på, vurderingene, hendelsene og dokumentene. I en avsluttet gren er tilstanden og forhåndsvisningen slettet i mellomrevisjonene; `teknisk.tilstand_fjernet` har datoen. Den siste revisjonen og de som er vurdert eller sendt til kontroll, står.',
     argumenter: objekt({ gren, revisjon: heltall('En bestemt revisjon; den siste når den ikke oppgis') }, ['gren']),
     leser: true,
   },
@@ -53,7 +53,7 @@ export const AGENTHANDLINGER: readonly Agenthandling[] = [
   },
   {
     navn: 'les_dokument',
-    beskrivelse: 'Et arbeidsdokument i grenen (evidensjournal, dekningsmatrise, blindprotokoll, selvtest, kildeplan eller notat), den siste versjonen eller en bestemt.',
+    beskrivelse: 'Et arbeidsdokument i grenen (evidensjournal, dekningsmatrise, blindprotokoll, selvtest, kildeplan eller notat), den siste versjonen eller en bestemt. I en avsluttet gren er innholdet i de eldre versjonene slettet (`innhold: null`, med `innhold_fjernet` og grunnen); den siste versjonen står.',
     argumenter: objekt(
       { gren, art: { type: 'string', enum: ['kildeplan', 'evidensjournal', 'dekningsmatrise', 'blindprotokoll', 'selvtest', 'notat'] }, versjon: heltall('Versjonen') },
       ['gren', 'art'],
