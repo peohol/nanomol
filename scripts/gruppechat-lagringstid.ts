@@ -7,27 +7,34 @@
  *
  * Sletter meldingene eldre enn lagringstiden i alle grupper og samtaler, og
  * det som er for gammelt i køen for chatvarsler (`LAGRINGSJOBBER`), kontrollerer at ingen står igjen, og skriver en kort
- * rapport. Stopper med en feil når en rydding ikke gikk, så kjøringen i
+ * rapport. Rydder også arbeidshistorikken i avsluttede kurateringer og gir
+ * plassen tilbake når mye er blitt ledig (`src/drift/kurateringshistorikk.ts`).
+ * Stopper med en feil når en rydding ikke gikk, så kjøringen i
  * GitHub Actions blir rød. Leser aldri ut tekst, avsendere, grupper eller
  * samtaler.
  *
  * Trenger `SUPABASE_ACCESS_TOKEN` (Management API).
  */
 import { appendFileSync } from 'node:fs'
-import { LAGRINGSJOBBER, vurderLagringstid, type Kontrollsvar, type Ryddesvar } from '../src/drift/gruppechatLagringstid'
+import { LAGRINGSJOBBER, rydd, vurderLagringstid, type Kontrollsvar, type Ryddesvar } from '../src/drift/gruppechatLagringstid'
+import { pakkerapport, pakkVedBehov } from '../src/drift/kurateringshistorikk'
 import { sql } from '../src/drift/managementApi'
+
+const meld = (rapport: string) => {
+  console.log(rapport)
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${rapport}\n\n`)
+}
 
 let feilet = false
 for (const jobb of LAGRINGSJOBBER) {
   let steg = 'Ryddingen'
   try {
-    const [rydd] = await sql<Ryddesvar>(jobb.rydd, { skriver: true })
+    const ryddet = await rydd(jobb, (sporring) => sql<Ryddesvar>(sporring, { skriver: true }))
     steg = 'Kontrollen'
     const [kontroll] = await sql<Kontrollsvar>(jobb.kontroll)
-    if (!rydd || !kontroll) throw new Error('Databasen svarte uten rader.')
-    const { ok, rapport } = vurderLagringstid(rydd, kontroll, jobb.navn, jobb.hva)
-    console.log(rapport)
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${rapport}\n\n`)
+    if (!kontroll) throw new Error('Databasen svarte uten rader.')
+    const { ok, rapport } = vurderLagringstid(ryddet, kontroll, jobb.navn, jobb.hva, jobb.eldste)
+    meld(rapport)
     if (!ok) feilet = true
   } catch (feil) {
     // Den neste ryddes likevel; kjøringen blir rød til slutt.
@@ -35,4 +42,14 @@ for (const jobb of LAGRINGSJOBBER) {
     feilet = true
   }
 }
+
+try {
+  const { ok, rapport } = pakkerapport(await pakkVedBehov(sql))
+  meld(rapport)
+  if (!ok) feilet = true
+} catch (feil) {
+  console.error(`Målingen av plassen i kurateringsgrenene feilet: ${feil instanceof Error ? feil.message : String(feil)}`)
+  feilet = true
+}
+
 if (feilet) process.exit(1)

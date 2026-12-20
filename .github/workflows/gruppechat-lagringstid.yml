@@ -11,12 +11,19 @@
 # tekst, avsendere, grupper eller samtaler leses ut, ingen push og ingen
 # artefakter. En rød kjøring betyr at ryddingen ikke gikk; GitHub varsler da
 # eieren av repoet, og neste natt prøver den igjen.
+#
+# Den samme jobben sletter arbeidshistorikken i kurateringer som har vært
+# avsluttet lenger enn fristen (Peder 20.12.2026, #1078,
+# docs/kurateringsgrener.md, «Historikken»): noen grener per kall til ingen
+# venter, og så pakkes tabellene når mye er blitt ledig, så databasen faktisk
+# blir mindre. Pakkingen låser tabellen en kort stund; derfor om natten, og før
+# sikkerhetskopien (02:15 UTC).
 name: Gruppechat – lagringstid
 
 on:
   schedule:
-    # 02:07 UTC hver natt, utenom de andre nattlige jobbene.
-    - cron: '7 2 * * *'
+    # 01:07 UTC hver natt, utenom de andre nattlige jobbene og ferdig før sikkerhetskopien.
+    - cron: '7 1 * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -30,7 +37,7 @@ jobs:
     name: Slett utgåtte chatmeldinger
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     # SUPABASE_ACCESS_TOKEN ligger i miljøet, som bare main får bruke.
     environment: produksjon
     permissions:
