@@ -2748,3 +2748,70 @@ testdatabasen:
   i et virkelig fagmiljø (heller ikke med en rad lagt inn forbi funksjonen),
   og fjernet når testmerkingen tas bort;
 - vaktplanansvarlige: medlemmene den lokale administratoren velger blant.
+
+### Paritetsprøvene, rekkefølgeprøven og forløpssimulatoren (#1113)
+
+Fra revisjonen #1072: prøver som binder sammen regler som er skrevet to
+ganger (i TypeScript og i SQL), og en simulator som finner feil ingen har
+tenkt på å skrive en prøve for. De raske utgavene går med de vanlige testene;
+de tunge kjøres for hånd når noe de dekker, er endret.
+
+- **`paritet.db.test.ts`** regner det samme i domenet eller appen og i
+  databasen over mange dager og tilfeller, og krever likt svar: arbeidsdag og
+  helligdag (`calendarDayKind`, `holidayName` mot `personal.dagtype`,
+  `personal.helligdag`), behovet (`requiredCount` mot `personal.behov`),
+  vaktandelen (`dutySharePercentAt` mot `personal.vaktandel_paa`),
+  hovedstatusen (`displayRank`, `byDisplayPriority` mot
+  `personal.visningsrang`, `personal.cellens_ider`), regelsettet for en dato
+  (`rulesForDate` mot `personal.oppsett_for`), hvem som er med
+  (`aktivPaa`, `erMedFremover` mot `personal.aktiv_paa`,
+  `personal.aktiv_fremover`) og det udekkede vaktbehovet (`dayCoverage` mot
+  `personal.udekket`). Når en regel endres på den ene siden, feiler prøven
+  til den andre er endret likt. En ny regel som skrives to ganger, får en
+  prøve her. Et oppsett gjelder alltid fra dagen det lagres
+  (`personal_lagre_oppsett`): appen bruker det gjeldende oppsettet fra i dag
+  og fremover, så en versjon med start frem i tid ville gitt ulikt svar og
+  finnes ikke.
+- **`statusrekkefolge.db.test.ts`**: statusene samme dag gir det samme
+  uansett rekkefølgen de legges inn i (alle parene, og triplene i alle seks
+  rekkefølger), og egen-sperrene i appen (`ownChangeBlocker`) svarer som
+  `personal.egen_sperre` for over tusen endringer. Den vanlige kjøringen tar
+  hver åttende trippel; `REKKEFOLGE_ALT=1` tar alle (ca. to minutter).
+- **Forløpssimulatoren** (`forlopssimulator.db.test.ts` og mappen
+  `forlopssimulator/`; bruksanvisningen står øverst i `simulator.ts`) lager
+  lange, tilfeldige forløp av det brukerne kan gjøre (statuser, perioder,
+  gjentakelser, ferie, vakter og kladd, aktiviteter, medlemskap,
+  gjenoppretting) mot den ekte databasen, og kontrollerer etter hvert steg
+  egenskapene som alltid skal holde (`egenskaper.ts`, E01–E11) og det hver
+  rolle får lese (`lesemodeller.ts`, L1–L7). L7 er pariteten for forløpet:
+  appens `forlopsoppslag` (`forlopRundt`) skal gi det samme som
+  `personal_forlop` for hver registrering. Fasiten (`fasit.ts`) er skrevet
+  etter dokumentene og bruker ikke domenekoden.
+  - Et forløp er et frø: det samme frøet gir det samme forløpet.
+  - Den raske varianten (tre faste frø, under ett minutt) går alltid.
+  - Den tunge: `FORLOP_KORTE=<antall>` (fra frøet `FORLOP_FRA`, hvert
+    `FORLOP_STEG` steg), `FORLOP_LANGE=<antall>` (et helt arbeidsår) og
+    `FORLOP_TIDLIGERE=1` (frøene som har funnet noe før). Ett forløp på 150
+    steg tar ca. 25 sekunder.
+  - Et brudd stopper forløpet med egenskapen, steget og meldingen, og sporet
+    skrives til `spor-<frø>.json` i mappen `FORLOP_UT` (ellers systemets mappe
+    for midlertidige filer). `FORLOP_FRO=<frø>` spiller det av på nytt, og
+    `FORLOP_KRYMP=<frø>` (`forlopssimulator-krymp.db.test.ts`) fjerner
+    hendelser til det enkleste forløpet som bryter den samme egenskapen
+    (omtrent ett minutt per ti avspillinger).
+  - Et brudd er enten en feil i systemet eller i simulatorens kontroll.
+    Spill av det krympede forløpet steg for steg og les tabellene
+    (`spillAv`, `sluttbilde`) før det konkluderes. En feil i systemet får en
+    sak og sin egen prøve med det krympede forløpet; en feil i kontrollen
+    rettes i simulatoren. Frøet føres opp i `TIDLIGERE`.
+  - `forlopssimulator-rekkefolge.db.test.ts` (tre frø;
+    `FORLOP_REKKEFOLGE=<antall>` for flere) stokker rekkefølgen medarbeiderne
+    handler i, og krever den samme slutt-tilstanden.
+  - PGlite gir `54001 stack depth` etter ca. 2 900 avviste kommandoer i én
+    instans. Hvert forløp bygger sin egen database; en prøve med mange
+    avviste kommandoer må bygge den på nytt underveis, som
+    `statusrekkefolge.db.test.ts`.
+
+Tellevaktene for lesestien (antall oppslag uavhengig av antall rader, ingen
+ny tegning for et uendret bilde, ett løp per forløp) står i
+`lesesti.db.test.ts`, `lesesti-tegning.test.tsx` og `lesesti.test.ts` (#1112).
