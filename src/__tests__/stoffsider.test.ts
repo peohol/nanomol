@@ -170,8 +170,8 @@ describe('når sidene er publisert', () => {
     expect(side.referanser.map((r) => r.innhold.tittel).sort()).toEqual(['Kilde A', 'Kilde B'])
   })
 
-  it('gir les_stoffer hver side på samme form som les_stoff', async () => {
-    const sider = await lagSideleser(kall.klientFor(bruker)).lesStoffsider('publisert')
+  it('gir søkets sidelesing hver side på samme form som les_stoff', async () => {
+    const { sider } = await lesKunnskapsbase({ sider: lagSideleser(kall.klientFor(bruker)) })
     expect(sider).toEqual([
       await brukerleser.lesStoffside('bupropion', 'publisert'),
       await brukerleser.lesStoffside('hydroksybupropion', 'publisert'),

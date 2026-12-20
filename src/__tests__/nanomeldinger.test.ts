@@ -8,7 +8,7 @@
  * den lokale samtalen i fagmiljø A, `N` den nasjonale.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { PASIENTREGEL } from '@delt/pasientopplysninger'
 import { NANO_KONTROLL_SQL, NANO_RYDD_SQL } from '../drift/gruppechatLagringstid'
 import { UTELATTE_TABELLER } from '../drift/sikkerhetskopi/manifest'
@@ -25,9 +25,12 @@ import {
 import { avsluttMedlemskap, byggPersongalleri, fjernAlleMedlemskap, type Person, type Persongalleri } from './hjelp/persongalleri'
 import { syntetiskPersonnummer } from './hjelp/syntetiskPersonnummer'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let galleri: Persongalleri
 let L: string
 let N: string
@@ -116,15 +119,12 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
-})
-
-afterEach(async () => {
-  await db.close()
+  db = await kopier.neste()
 })
 
 describe('åpningen', () => {
@@ -155,7 +155,7 @@ describe('åpningen', () => {
 
   it('avgjør moderatorretten én gang per samtale, ikke én gang per melding (#1077)', async () => {
     // Fellesuttrykket med svaret er `materialized` i begge funksjonene som
-    // lager meldingene (20261220080100_nanomeldinger_moderering_en_gang.sql);
+    // lager meldingene (20261220084100_nanomeldinger_moderering_en_gang.sql);
     // uten det kalles `intern.kan_moderere_nanosamtale` for hver melding.
     for (let i = 0; i < 6; i++) await send('vanligA', L)
     await send('vanligA', N)

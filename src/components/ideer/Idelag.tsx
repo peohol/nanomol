@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useSystemarkitekt } from '../../auth/systemrolle'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { useBareNyeste } from '../../hooks/useBareNyeste'
-import { useJevnligSjekk } from '../../hooks/useJevnligSjekk'
+import { useStatussjekk } from '../../hooks/useJevnligSjekk'
 import { hentIdeerMedNytt } from '../../ideer/api'
 import { oppfriskVarsler } from '../../varsler/api'
 import { senere } from '../../oppdatering/senere'
@@ -48,7 +48,7 @@ export function Idelag() {
       () => gjelder() && idestatus.sett({ ...idestatus.les(), feilet: true }),
     )
   }, [start])
-  useJevnligSjekk(sjekkNytt)
+  useStatussjekk(sjekkNytt)
   // Å se en idé fjerner markøren med en gang, også fra en annen enhet ved neste sjekk.
   useEffect(() => lyttEtterIdeSett(sjekkNytt), [sjekkNytt])
   // Tallet gjelder den som er logget inn: det forsvinner med laget (ved utlogging), så neste bruker ikke ser det.

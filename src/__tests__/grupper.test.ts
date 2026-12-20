@@ -22,6 +22,7 @@ import {
   type Testdata,
 } from './hjelp/persongalleri'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 import { forventVarselparitet } from './hjelp/varselparitet'
 
 interface Svar {
@@ -59,6 +60,8 @@ const DOK = (tekst: string) => JSON.stringify({ type: 'doc', content: [{ type: '
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let galleri: Persongalleri
 let data: Testdata
 let agruppe: string
@@ -190,16 +193,17 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
+  db = await kopier.neste()
 })
 
+// Tallet i bjella skal stemme med lista etter hver prøve (docs/varsler.md). Kontrollen bare leser, så en urørt kopi kan brukes om igjen.
 afterEach(async () => {
   await forventVarselparitet(db)
-  await db.close()
 })
 
 describe('opprettingen', () => {

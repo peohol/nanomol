@@ -300,7 +300,7 @@ describe('svaret appen viser redigeringen av fortolkningen etter', () => {
 
   it('står også som feltet lokal_endringsrett i mine_rettigheter, med samme svar for alle (#1077)', async () => {
     // Appen leser feltet i kallet den alt gjør, i stedet for å spørre for seg.
-    // Feltet kaller funksjonen (20261220080200_mine_rettigheter_lokal_endringsrett.sql).
+    // Feltet kaller funksjonen (20261220084200_mine_rettigheter_lokal_endringsrett.sql).
     type Svar = { felt: boolean | null; funksjon: boolean }
     const les = (p: Person, sql: string) => som(db, g.id[p], async (tx) => (await tx.query<Svar>(sql)).rows[0]!)
     const BEGGE = `select public.mine_rettigheter() -> 'lokal_endringsrett' as felt, public.kan_endre_lokalt_innhold() as funksjon`

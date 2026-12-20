@@ -10,10 +10,11 @@
  * `medlemskap.samtidighet.test.ts` (ekte Postgres 17).
  */
 import type { PGlite, Transaction } from '@electric-sql/pglite'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { AVSLUTTET_MEDLEMSKAP } from '@delt/profil'
 import { byggPersongalleri, type Fagmiljo, type Person, type Persongalleri } from './hjelp/persongalleri'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 
 interface Svar {
   bruker: string
@@ -39,6 +40,8 @@ interface Oversiktsrad {
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let galleri: Persongalleri
 
 beforeAll(async () => {
@@ -47,15 +50,12 @@ beforeAll(async () => {
 }, 120_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
-})
-
-afterEach(async () => {
-  await db.close()
+  db = await kopier.neste()
 })
 
 const id = (p: Person) => galleri.id[p]

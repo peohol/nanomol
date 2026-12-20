@@ -10,7 +10,7 @@
  * fagmiljøer), begge med `Tillat direktemeldinger` på.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { PASIENTREGEL } from '@delt/pasientopplysninger'
 import { DIREKTE_KONTROLL_SQL, DIREKTE_RYDD_SQL } from '../drift/gruppechatLagringstid'
 import { UTELATTE_TABELLER } from '../drift/sikkerhetskopi/manifest'
@@ -20,9 +20,12 @@ import { byggPersongalleri, fjernAlleMedlemskap, opprettMedlem, type Person, typ
 import { syntetiskPersonnummer } from './hjelp/syntetiskPersonnummer'
 import { hvorStaar } from './hjelp/tekstsok'
 import { feilFra, nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let galleri: Persongalleri
 /** Samtalen mellom `vanligA` og `vanligB`. */
 let K: string
@@ -113,15 +116,12 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
-})
-
-afterEach(async () => {
-  await db.close()
+  db = await kopier.neste()
 })
 
 describe('bryteren for hele funksjonen (T22)', () => {

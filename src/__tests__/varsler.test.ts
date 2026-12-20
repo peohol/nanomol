@@ -366,7 +366,7 @@ describe('varslene', () => {
   })
 
   it('teller som lista når hendelser ikke lenger kan vises, og når det er flere enn 200 uleste (#1077)', async () => {
-    // Tellingen bygger ikke lista (20261220080000_uleste_varsler_telling.sql). Her står hvert
+    // Tellingen bygger ikke lista (20261220084000_uleste_varsler_telling.sql). Her står hvert
     // vilkår de to deler, for en vanlig bruker, et gruppemedlem og en systemarkitekt.
     const ny = await opprettBruker(db, { brukernavn: 'paritet', fornavn: 'Pia', etternavn: 'Paritet', rolle: 'user' })
     const fagmiljo = (await db.query<{ id: string }>('select id from public.fagmiljoer where standard')).rows[0]!.id

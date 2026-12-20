@@ -24,6 +24,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { antallDeler, delnavn } from '../src/drift/kontrollomfang/deler'
 import { endredeFiler } from '../src/drift/kontrollomfang/endringer'
 import { hoyesteKlasse, klassifiser, KRAV, type Klassifisering, type Risikoklasse } from '../src/drift/kontrollomfang/klasser'
 import { byggTestgraf, velgTester } from '../src/drift/kontrollomfang/testvalg'
@@ -36,10 +37,6 @@ if (!grunn) {
   console.error('Oppgi grenen eller commiten endringene skal sammenlignes med, f.eks. origin/main.')
   process.exit(1)
 }
-
-/** Delene hele testbatteriet fordeles på i CI, og testfilene per del i et utvalg. */
-const DELER_FOR_ALLE = 4
-const FILER_PER_DEL = 20
 
 
 interface Omfang {
@@ -111,7 +108,6 @@ const sammendrag = [
 console.log(sammendrag)
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${sammendrag}\n`)
 if (process.env.GITHUB_OUTPUT) {
-  const deler = omfang.tester === 'alle' ? DELER_FOR_ALLE : Math.min(DELER_FOR_ALLE, Math.max(1, Math.ceil(omfang.testfiler.length / FILER_PER_DEL)))
   appendFileSync(
     process.env.GITHUB_OUTPUT,
     [
@@ -119,7 +115,7 @@ if (process.env.GITHUB_OUTPUT) {
       `tester=${omfang.tester}`,
       `bygg=${omfang.bygg}`,
       `testfiler=${JSON.stringify(omfang.testfiler.map(([t]) => t))}`,
-      `deler=${JSON.stringify(Array.from({ length: deler }, (_, i) => `${i + 1}/${deler}`))}`,
+      `deler=${JSON.stringify(delnavn(antallDeler(omfang.tester, omfang.testfiler.length)))}`,
       '',
     ].join('\n'),
   )

@@ -585,7 +585,7 @@ export function grunnlagsnokkel(navn: string, filer: readonly string[]): string 
 }
 
 /** Innstillingene økten har fått underveis (`set …`), som ikke følger med kopien. */
-async function oktinnstillinger(db: PGlite): Promise<[string, string][]> {
+export async function oktinnstillinger(db: PGlite): Promise<[string, string][]> {
   const { rows } = await db.query<{ name: string; setting: string }>(
     `select name, setting from pg_settings where source = 'session' order by name`,
   )

@@ -15,12 +15,15 @@ import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { byggPersongalleri, type Person, type Persongalleri } from './hjelp/persongalleri'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 import { forventVarselparitet } from './hjelp/varselparitet'
 
 const DOK = (tekst: string) => JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: tekst }] }] })
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let galleri: Persongalleri
 let agruppe: string
 let tverrgruppe: string
@@ -150,16 +153,17 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
+  db = await kopier.neste()
 })
 
+// Tallet i bjella skal stemme med lista etter hver prøve (docs/varsler.md). Kontrollen bare leser, så en urørt kopi kan brukes om igjen.
 afterEach(async () => {
   await forventVarselparitet(db)
-  await db.close()
 })
 
 describe('idéene i en gruppe', () => {

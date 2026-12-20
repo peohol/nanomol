@@ -20,6 +20,7 @@ import { SYSTEMBOT } from '../kuratorjobb/testbruker'
 import { AMITRIPTYLIN, synkroniserUtdrag } from './hjelp/fest'
 import { byggPersonaldatabase, grunnlag, migrasjon, type Personaldatabase } from './personal/database'
 import { faginnholdskall, feilFra, grunnlagsdatabase, kjorMigrasjoner, migrasjonsfiler, nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 
 const MAPPE = resolve(__dirname, '../../supabase/migrations')
 const FIL = '20261203131900_systembot.sql'
@@ -31,6 +32,8 @@ type Konto = 'peohol' | 'maxhag' | 'bot' | 'vanlig'
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let id: Record<Konto, string>
 
 beforeAll(async () => {
@@ -60,6 +63,7 @@ beforeAll(async () => {
 }, 120_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
@@ -73,12 +77,8 @@ async function utenEpostvakt(database: PGlite, bruker: string): Promise<void> {
 }
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
+  db = await kopier.neste()
   await utenEpostvakt(db, id.bot)
-})
-
-afterEach(async () => {
-  await db.close()
 })
 
 async function konto() {

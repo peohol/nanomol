@@ -7,6 +7,7 @@ import { KLINISK_PAKKE } from './src/auth/vegg'
 // @ts-expect-error - byggeskriptet er vanlig JavaScript uten typer.
 import { APNE_MODULER } from './scripts/kontroller-vegg.mjs'
 import { systemvalgskript } from './src/domain/systemvalg'
+import { Varighetsdeler } from './src/drift/kontrollomfang/deler'
 import { medInnholdsregler } from './src/drift/sikkerhetshoder'
 import { hoderFor, type Hoderegel } from './src/drift/vercelhoder'
 import { HISTORISKE_ENDRINGER } from './src/data/endringshistorikk'
@@ -192,6 +193,8 @@ const testoppsett = {
     // Det samme gjelder før- og etterarbeid, som oppryddingen av testdatabasene
     // på en travel CI-server (standardgrensen er 10 s).
     hookTimeout: 60_000,
+    // Delene i CI fylles etter hvor lenge testfilene tar, ikke etter antall (`docs/testing.md`).
+    sequence: { sequencer: Varighetsdeler },
   },
 }
 
