@@ -100,7 +100,7 @@ gjorde det, varsles ikke.
   og `til_nr` (løpenummeret til den siste). Aldri meldingstekst eller avsender.
   Endringer og slettinger varsler ingen. Varselet merkes lest når brukeren har
   lest chatten til og med `til_nr` (`intern.merk_gruppechat_varsler_lest`,
-  kalt av `merk_gruppechat_lest`), og står ulest om en nyere melding er kommet
+  kalt av `merk_gruppechat_lest`; fjernet 20.12.2026, #1082), og står ulest om en nyere melding er kommet
   imens. `mine_varsler` viser gruppen ved navn, og bare mens chatten er slått
   på og brukeren leser gruppen. Vinduet viser «3 nye meldinger i <gruppe>», og
   et trykk åpner chatfanen gjennom skjemavaktene (`visGruppechat`), som for

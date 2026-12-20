@@ -140,7 +140,7 @@ og står i `funksjonskontroller.ts`. Mens chatten er avslått, svarer alle med
 | `reager_gruppemelding(melding uuid, emoji text)` | `Gruppemelding`. Gir eller tar bort den innloggedes reaksjon |
 | `endre_gruppemelding(melding uuid, tekst text)` | `Gruppemelding` |
 | `slett_gruppemelding(melding uuid)` | `Gruppemelding` (slettet; idempotent) |
-| `merk_gruppechat_lest(gruppe uuid, til_nr bigint)` | `void`. Flytter bare framover; kaller `intern.merk_gruppechat_varsler_lest`, som er tom siden chatten gikk ut av bjella |
+| `merk_gruppechat_lest(gruppe uuid, til_nr bigint)` | `void`. Flytter bare framover. Kallet til den tomme varselmerkingen er fjernet sammen med funksjonen (20.12.2026, #1082), siden chatten ikke har varsler i bjella |
 
 `gruppeoversikt(gruppe).samhandling` får `chat_uleste` (antall meldinger fra
 andre etter `lest_til_nr`, `null` når chatten er avslått), til tallet på fanen.
@@ -350,9 +350,9 @@ Ny kategori `gruppechat` (gruppen «Grupper», kan slås av, på som standard).
 ikke ser det. Uleste legges i det samme varselet (bare antall og siste
 tidspunkt, aldri tekst eller avsendere ut over ID-ene som lagres). Teksten i
 varselet er «Nye meldinger i <gruppe>», og et trykk åpner chatfanen.
-`merk_gruppechat_lest` merker varselet lest (gjennom
-`intern.merk_gruppechat_varsler_lest`, som grunnmuren lager tom og tråd C
-fyller). Endringer og slettinger varsler ingen.
+`merk_gruppechat_lest` merket varselet lest (gjennom
+`intern.merk_gruppechat_varsler_lest`, som grunnmuren laget tom og tråd C
+fylte; fjernet 20.12.2026, #1082, etter at chatten gikk ut av bjella). Endringer og slettinger varsler ingen.
 
 **Levert i C2.** Varselet har én hendelse med `kl`, `gruppechat`, `antall`
 og `til_nr`, og merkes lest når chatten er lest til og med `til_nr`; en
@@ -623,7 +623,7 @@ nettleseren kan kalle.
 | `intern.gruppechat_aktivert()` | `false` til Peder har godkjent aktiveringen | A, C |
 | `intern.ligner_personnummer(tekst)` | Sant når teksten har et gyldig fødsels-, D- eller H-nummer (11 sifre med kontrollsifre, også med mellomrom eller punktum etter de seks første) | A, D |
 | `intern.krev_uten_personnummer(tekst)` | Kaster `22023` med `PASIENTREGEL.avvist` | A |
-| `intern.merk_gruppechat_varsler_lest(gruppe, bruker, til_nr)` | Tom; tråd C fyller den med samme signatur | A kaller, C fyller |
+| ~~`intern.merk_gruppechat_varsler_lest(gruppe, bruker, til_nr)`~~ | Merket chatvarslene i bjella lest; fjernet 20.12.2026 (#1082), siden chatten ikke har varsler i bjella | – |
 | `@delt/pasientopplysninger` | `PASIENTREGEL` (tekstene) og `lignerPersonnummer`, de samme reglene som SQL-en; en test holder dem like | B, D |
 | ~~`src/components/Pasientregel.tsx`~~ | Påminnelsen og advarselen ved skrivefeltene; fjernet igjen i D4 etter Peders beskjed 17.11.2026 (ingen påminnelser i appen) | – |
 | `src/gruppechat/modell.ts` | Typene over, lesefunksjonene, `GRUPPECHAT_GRENSER`, `Gruppechat` | A, B, C |

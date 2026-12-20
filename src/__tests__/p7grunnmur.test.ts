@@ -146,12 +146,6 @@ describe('bryteren og varslene', () => {
     expect((await db.query<{ ja: boolean }>('select intern.gruppechat_aktivert() as ja')).rows[0]!.ja).toBe(true)
   })
 
-  it('merkingen av varslene er tom i grunnmuren', async () => {
-    await expect(
-      db.query('select intern.merk_gruppechat_varsler_lest(gen_random_uuid(), gen_random_uuid(), 1)'),
-    ).resolves.toBeTruthy()
-  })
-
   it('ingen av funksjonene kan kalles fra nettleseren', async () => {
     const { rows } = await db.query<{ navn: string; anon: boolean; innlogget: boolean }>(
       `select p.oid::regprocedure::text as navn,
@@ -159,9 +153,9 @@ describe('bryteren og varslene', () => {
               has_function_privilege('authenticated', p.oid, 'execute') as innlogget
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'intern'
-          and p.proname in ('gruppechat_aktivert', 'ligner_personnummer', 'krev_uten_personnummer', 'merk_gruppechat_varsler_lest')`,
+          and p.proname in ('gruppechat_aktivert', 'ligner_personnummer', 'krev_uten_personnummer')`,
     )
-    expect(rows).toHaveLength(4)
+    expect(rows).toHaveLength(3)
     expect(rows.filter((r) => r.anon || r.innlogget)).toEqual([])
   })
 })

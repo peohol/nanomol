@@ -806,7 +806,7 @@ ord.
 Selve kopieringen — hvilken kommentar som står for tur, kvitteringene, `Enter`
 og hoppet som henter knappene fram — ligger i `src/hooks/useKommentarflyt.ts`
 og deles med limsteget i EtG- og EtS-modulen, slik at de to oppfører seg likt.
-Blokkene i denne modulen står i `src/components/Kommentarliste.tsx`.
+Blokkene i denne modulen står i `src/components/fortolkning/Kommentarliste.tsx`.
 
 ### Reglene modulen følger
 

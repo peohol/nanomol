@@ -1,8 +1,8 @@
 /**
  * Datakildene som er stanset på ubestemt tid: ingen henting kjøres, verken
  * planlagt eller av en administrator, og appen leser og viser ingenting fra
- * dem (`docs/datakilder.md`). En stanset kilde står i «Datakilder» som
- * «Stanset».
+ * dem (`docs/datakilder.md`). «Datakilder» viser den ikke, og endepunktet
+ * svarer 410 med grunnen (`stansetSvar`).
  *
  * Å ta en kilde i bruk igjen er å fjerne den her og legge den planlagte
  * jobben tilbake; første henting laster da alt på nytt fra en tom kopi.

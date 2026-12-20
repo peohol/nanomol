@@ -122,20 +122,19 @@ export function krav(sammensatt: string, { medHas = false } = {}): Krav[] {
     ...['is', 'where'].flatMap((p) => argumenter(sammensatt, p)).map((liste) =>
       velgerliste(liste).flatMap((v) => krav(sammensatte(v).at(-1)!, { medHas })),
     ),
-    ...(medHas ? argumenter(sammensatt, 'has').map((liste) => velgerliste(liste).map((v) => nevnte(fjernNot(v)))) : []),
+    // `:has(…)` krever at hele den relative velgeren står i dokumentet: alle leddene, per alternativ.
+    ...(medHas ? argumenter(sammensatt, 'has').map((liste) => velgerliste(liste).flatMap((v) => kombiner(sammensatte(v).map((d) => krav(d))))) : []),
   ]
-  return grupper.reduce<Krav[]>(
-    (alle, gruppe) =>
-      alle.flatMap((k) => gruppe.map((g) => ({ klasser: [...k.klasser, ...g.klasser], attributter: [...k.attributter, ...g.attributter] }))),
-    [grunn],
-  )
+  return kombiner([[grunn], ...grupper])
 }
 
-const fjernNot = (velger: string) => {
-  let ut = velger
-  for (const arg of argumenter(velger, 'not')) ut = ut.replace(`:not(${arg})`, '')
-  return ut
-}
+/** Alle måtene å oppfylle én av hver gruppe på: `[[a], [b, c]]` → `[a+b, a+c]`. */
+const kombiner = (grupper: Krav[][]): Krav[] =>
+  grupper.reduce<Krav[]>(
+    (alle, gruppe) =>
+      alle.flatMap((k) => gruppe.map((g) => ({ klasser: [...k.klasser, ...g.klasser], attributter: [...k.attributter, ...g.attributter] }))),
+    [{ klasser: [], attributter: [] }],
+  )
 
 /**
  * Klassene en sammensatt velger krever av elementet selv, når hvert

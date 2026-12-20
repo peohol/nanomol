@@ -132,10 +132,11 @@ describe('chatten er ute av bjella (D4b)', () => {
     expect((await rader('adminA')).every((r) => r.lest_kl !== null)).toBe(true)
   })
 
-  it('lesemerkingen i chatten skriver ikke lenger i varslene (#1077)', async () => {
+  it('lesemerkingen i chatten skriver ikke lenger i varslene (#1077, #1082)', async () => {
     // Ingen slike varsler oppstår etter D4b, så oppdateringen traff aldri noe.
     // Her legges ett inn for hånd for å vise at merkingen lar varslene være
-    // (20261220084300_gruppechat_varselmerking_tom.sql).
+    // (20261220084300_gruppechat_varselmerking_tom.sql), også etter at kallet og
+    // funksjonen er fjernet (*_gruppechat_uten_varselmerking.sql).
     const m = await send('vanligA')
     await db.query(
       `insert into public.varsler (mottaker_id, kategori, gruppe, gruppe_id, hendelser)
@@ -153,6 +154,14 @@ describe('chatten er ute av bjella (D4b)', () => {
     expect(await uleste('dobbeltAB')).toBeNull()
     expect(await chatvarsler('dobbeltAB')).toEqual([])
     expect((await rader('dobbeltAB')).filter((r) => r.lest_kl === null)).toEqual([])
+  })
+
+  it('den tomme varselmerkingen er fjernet (#1082)', async () => {
+    const { rows } = await db.query<{ n: number }>(
+      `select count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'intern' and p.proname = 'merk_gruppechat_varsler_lest'`,
+    )
+    expect(rows[0]!.n).toBe(0)
   })
 
   it('utløseren som lagde varslene, er borte', async () => {
