@@ -4,7 +4,9 @@
  * docs/fagmiljoer.md «Hjelperne for tilgang per fagmiljø»), prøvd for hver
  * person i persongalleriet mot begge fagmiljøene. Hjelperne for eget
  * medlemskap uten systemarkitektunntak (#572,
- * `supabase/migrations/20261127190000_eget_medlemskap.sql`) står for seg sist.
+ * `supabase/migrations/20261127190000_eget_medlemskap.sql`) står for seg, og
+ * sist kommer hjelperne som kalles per rad og derfor er skrevet i plpgsql
+ * (#1077, `supabase/migrations/20261220073500_tilgangshjelpere_plpgsql.sql`).
  */
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -12,6 +14,7 @@ import {
   aktiveI,
   byggPersongalleri,
   gjorTilSystemarkitekt,
+  harTilgang,
   opprettFagmiljo,
   PERSONER,
   type Fagmiljo,
@@ -271,5 +274,136 @@ describe('eget medlemskap uten systemarkitektunntak (#572)', () => {
     expect(await feil(null, 'select public.mine_egne_fagmiljoer()')).toBe('42501')
     expect(await feil(galleri.id.systemarkitekt, 'select intern.er_eget_medlem_i(gen_random_uuid())')).toBe('42501')
     expect(await feil(galleri.id.vanligA, 'select intern.er_eget_medlem_i(gen_random_uuid())')).toBe('42501')
+  })
+})
+
+describe('hjelperne som kalles per rad (#1077)', () => {
+  /**
+   * Hjelperne som kalles per rad fra andre funksjoner. En SQL-funksjon med
+   * `set search_path` blir på Postgres 17 (produksjonen) planlagt på nytt for
+   * hvert slikt kall; plpgsql beholder planen. Testdatabasen er Postgres 18 og
+   * viser ikke forskjellen, så språket kontrolleres her.
+   */
+  const OMGJORTE = [
+    'er_systemarkitekt',
+    'har_aktivt_medlemskap',
+    'er_medlem_i',
+    'er_eget_medlem_i',
+    'kan_lese_omfang',
+    'kan_vaere_med_i_gruppe',
+    'grupperolle',
+    'kan_lese_gruppe',
+    'kan_lese_samhandling',
+    'kan_lese_personal',
+    'kan_lese_rekkevidde',
+  ]
+  const erArkitekt = (p: Person) => (PERSONER[p] as { systemarkitekt?: boolean }).systemarkitekt === true
+  const somPerson = <T>(p: Person, sql: string, parametre: unknown[] = []) =>
+    som(db, galleri.id[p], async (tx) => Object.values((await tx.query<Record<string, T>>(sql, parametre)).rows[0]!)[0] as T)
+
+  /** Gruppene prøven bruker: én i fagmiljø A og én tverrfaglig, med medlemmene sine. */
+  const GRUPPER = {
+    lokalA: { fagmiljo: 'A' as Fagmiljo | null, ansvarlig: 'adminA' as Person, medlemmer: ['vanligA', 'dobbeltAB'] as Person[] },
+    tverrfaglig: { fagmiljo: null as Fagmiljo | null, ansvarlig: 'systemarkitekt' as Person, medlemmer: ['vanligB', 'avsluttetA'] as Person[] },
+  }
+  const gruppeId: Record<string, string> = {}
+
+  beforeAll(async () => {
+    for (const [navn, g] of Object.entries(GRUPPER)) {
+      const id = await somPerson<string>(g.ansvarlig, 'select public.opprett_gruppe($1, $2, $3)', [
+        `Hjelpergruppe ${navn}`,
+        'Syntetisk gruppe',
+        g.fagmiljo ? galleri.fagmiljo[g.fagmiljo] : null,
+      ])
+      for (const m of g.medlemmer) {
+        await somPerson(g.ansvarlig, 'select public.inviter_til_gruppe($1, $2)', [id, `test.${m.toLowerCase()}`])
+        await somPerson(m, 'select public.svar_paa_gruppeinvitasjon($1, true)', [id])
+      }
+      gruppeId[navn] = id
+    }
+  }, 60_000)
+
+  /** Rollen personen har i gruppen etter oppsettet over. */
+  const rolleI = (p: Person, navn: keyof typeof GRUPPER): string | null =>
+    GRUPPER[navn].ansvarlig === p ? 'ansvarlig' : GRUPPER[navn].medlemmer.includes(p) ? 'medlem' : null
+
+  it('er skrevet i plpgsql, med samme vern som før', async () => {
+    const { rows } = await db.query<{ navn: string; sprak: string; flyktighet: string; definer: boolean; oppsett: string[] | null }>(
+      `select p.proname as navn, l.lanname as sprak, p.provolatile as flyktighet, p.prosecdef as definer, p.proconfig as oppsett
+       from pg_proc p
+       join pg_namespace n on n.oid = p.pronamespace
+       join pg_language l on l.oid = p.prolang
+       where n.nspname = 'intern' and p.proname = any($1)
+       order by 1`,
+      [OMGJORTE],
+    )
+    expect(rows.map((r) => r.navn)).toEqual([...OMGJORTE].sort())
+    for (const r of rows) {
+      expect(r, r.navn).toMatchObject({ sprak: 'plpgsql', flyktighet: 's', definer: true, oppsett: ['search_path=""'] })
+    }
+  })
+
+  it('svarer riktig for hele persongalleriet (plpgsql kontrollerer ikke navnene før funksjonen kjøres)', async () => {
+    for (const p of PERSONLISTE) {
+      const bruker = galleri.id[p]
+      const aktiv = harTilgang(p)
+      expect(await svar('select intern.er_systemarkitekt($1)', [bruker]), `${p} systemarkitekt`).toBe(erArkitekt(p))
+      expect(await svar('select intern.har_aktivt_medlemskap($1)', [bruker]), `${p} aktivt medlemskap`).toBe(aktiv)
+      // Uten gruppe og fagmiljø er samhandlingen felles.
+      expect(await svar('select intern.kan_lese_samhandling(null, null, $1)', [bruker]), `${p} felles`).toBe(aktiv)
+      expect(await svar(`select intern.kan_lese_rekkevidde('felles', null, null, $1)`, [bruker]), `${p} felles`).toBe(aktiv)
+
+      for (const f of ['A', 'B'] as const) {
+        const fagmiljo = galleri.fagmiljo[f]
+        const medlem = medlemI(p).includes(f)
+        expect(await svar('select intern.kan_lese_samhandling($1, null, $2)', [fagmiljo, bruker]), `${p} lokalt i ${f}`).toBe(medlem)
+        expect(await svar(`select intern.kan_lese_rekkevidde('fagmiljo', $1, null, $2)`, [fagmiljo, bruker]), `${p} lokalt i ${f}`).toBe(medlem)
+        // Personal følger funksjonsbryteren, som bare gjelder egne medlemmer med aktivt medlemskap.
+        const personal = await svar(`select intern.funksjon_tilgjengelig('personal', $1, $2)`, [fagmiljo, bruker])
+        expect(await svar('select intern.kan_lese_personal($1, $2)', [fagmiljo, bruker]), `${p} personal i ${f}`).toBe(aktiv && personal === true)
+        expect(await svar(`select intern.kan_lese_rekkevidde('personal', $1, null, $2)`, [fagmiljo, bruker]), `${p} personal i ${f}`).toBe(
+          aktiv && personal === true,
+        )
+      }
+
+      for (const navn of Object.keys(GRUPPER) as (keyof typeof GRUPPER)[]) {
+        const gruppe = gruppeId[navn]!
+        const rolle = rolleI(p, navn)
+        const fagmiljo = GRUPPER[navn].fagmiljo
+        expect(
+          await svar('select intern.kan_vaere_med_i_gruppe(g, $2) from public.grupper g where g.id = $1', [gruppe, bruker]),
+          `${p} kan være med i ${navn}`,
+        ).toBe(aktiv && (fagmiljo === null || medlemI(p).includes(fagmiljo)))
+        expect(await svar('select intern.grupperolle($1, $2)', [gruppe, bruker]), `${p} rolle i ${navn}`).toBe(rolle)
+        const leser = rolle !== null || erArkitekt(p)
+        expect(await svar('select intern.kan_lese_gruppe($1, $2)', [gruppe, bruker]), `${p} leser ${navn}`).toBe(leser)
+        // Gruppen avgjør alene når den er oppgitt, uansett fagmiljø og omfang.
+        expect(await svar('select intern.kan_lese_samhandling($1, $2, $3)', [galleri.fagmiljo.B, gruppe, bruker]), `${p} i ${navn}`).toBe(leser)
+        expect(await svar(`select intern.kan_lese_rekkevidde('gruppe', null, $1, $2)`, [gruppe, bruker]), `${p} i ${navn}`).toBe(leser)
+      }
+    }
+  })
+
+  it('gir nei uten bruker og for det som ikke finnes', async () => {
+    const ukjent = '00000000-0000-4000-8000-000000000000'
+    for (const [sql, parametre] of [
+      ['select intern.er_systemarkitekt(null)', []],
+      ['select intern.har_aktivt_medlemskap(null)', []],
+      ['select intern.har_aktivt_medlemskap($1)', [ukjent]],
+      ['select intern.kan_lese_gruppe($1, $2)', [ukjent, galleri.id.vanligA]],
+      ['select intern.kan_lese_gruppe(null, $1)', [galleri.id.systemarkitekt]],
+      ['select intern.kan_lese_gruppe($1, null)', [gruppeId.lokalA]],
+      ['select intern.kan_lese_samhandling(null, null, null)', []],
+      [`select intern.kan_lese_rekkevidde('personal', null, null, $1)`, [galleri.id.vanligA]],
+      ['select intern.kan_lese_personal($1, null)', [galleri.fagmiljo.A]],
+      ['select intern.kan_vaere_med_i_gruppe(g, null) from public.grupper g where g.id = $1', [gruppeId.lokalA]],
+    ] as [string, unknown[]][]) {
+      expect(await svar(sql, parametre), sql).toBe(false)
+    }
+    expect(await svar('select intern.grupperolle($1, $2)', [ukjent, galleri.id.vanligA])).toBeNull()
+    expect(await svar('select intern.grupperolle($1, null)', [gruppeId.lokalA])).toBeNull()
+    // En systemarkitekt leser en gruppe som finnes, men ikke en som ikke finnes.
+    expect(await svar('select intern.kan_lese_gruppe($1, $2)', [gruppeId.lokalA, galleri.id.arkitektB])).toBe(true)
+    expect(await svar('select intern.kan_lese_gruppe($1, $2)', [ukjent, galleri.id.arkitektB])).toBe(false)
   })
 })
