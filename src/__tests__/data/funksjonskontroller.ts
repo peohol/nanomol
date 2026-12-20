@@ -238,6 +238,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'les_referanser(sidetilstand objekttilstand)': 'radsikkerhet',
   'les_regelvarsler()': 'innlogget',
   'les_scenarioregler(regeltilstand objekttilstand)': 'radsikkerhet',
+  'les_sideinteraksjoner(virkestoff_ider text[])': 'felles-lesing',
   'les_sideversjon(stoff text, nr integer)': 'felles-lesing',
   'les_sideversjon_bivirkninger(stoff text, nr integer)': 'felles-lesing',
   'les_sideversjoner(stoff text)': 'felles-lesing',

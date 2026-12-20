@@ -220,7 +220,7 @@ function Innhold({ stoff: slug, sted, register, onLukk, utgave }: StoffsideProps
           }),
           festreferanser(
             legemidler.status === 'klar' ? legemidler.utvalg : null,
-            interaksjoner.status === 'klar' ? interaksjoner.oversikt : null,
+            interaksjoner.status === 'klar' ? interaksjoner.visning : null,
           ),
           cypinforeferanser(cypinfo.status === 'klar' ? cypinfo.visning : null),
           bivirkningsreferanser(bivirkninger.status === 'klar' ? bivirkninger.utvalg : null),
