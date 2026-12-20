@@ -12,10 +12,12 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
   migrasjonshistorikk; endres et filnavn, kommer repoet ut av takt med
   prosjektet. En ny migrasjon får tidspunktet i UTC som versjon
   (`<14 sifre>_<navn>.sql`), nyere enn alle på `main`.
-- En funksjon som er endret flere ganger, står i flere migrasjoner, og bare
-  den siste gjelder. `npm run db:vis -- <skjema.funksjon>` viser den, med fil
-  og linje, historikken og hvem som kaller den. Start en endring derfra, ikke
-  fra et søk på navnet.
+- En funksjon som er endret flere ganger, står i flere migrasjoner, og den
+  siste `create function` er ikke alltid det som gjelder (`alter function`,
+  nytt navn, omskriving med `execute`). `npm run db:vis -- <skjema.funksjon>`
+  viser definisjonen slik den står i en database bygd av migrasjonene, med
+  fil og linje den kom fra, historikken og hvem som kaller den. Start en
+  endring derfra, ikke fra et søk på navnet.
 - Migrasjonene rulles ut til produksjonen av GitHub Actions når PR-en slås
   sammen, og historikken kontrolleres automatisk (`docs/migrasjoner.md`).
   Rull dem ikke ut selv; `apply_migration` er bare en reservevei, beskrevet

@@ -114,7 +114,7 @@ async function databasetall(): Promise<Databasetall> {
       (select stats_reset from extensions.pg_stat_statements_info)::text statistikk_fra,
       (select sessions from pg_stat_database where datname = current_database())::text tilkoblinger,
       (select json_object_agg(f, json_build_object('kall', kall, 'totalMs', round(ms::numeric, 1), 'tempBlokker', temp,
-                'minMs', round(min_ms::numeric, 1), 'maksMs', round(maks_ms::numeric, 1), 'kvadratsumMs', round(kvadratsum::numeric), 'buffere', buffere))
+                'minMs', round(min_ms::numeric, 1), 'maksMs', round(maks_ms::numeric, 1), 'kvadratsumMs', round(kvadratsum::numeric, 3), 'buffere', buffere))
          from (select substring(query from '"public"\\."(\\w+)"\\(') f, sum(calls) kall, sum(total_exec_time) ms, sum(temp_blks_written) temp,
                       min(min_exec_time) min_ms, max(max_exec_time) maks_ms,
                       -- Kvadratsummen av kalltidene, regnet tilbake fra snitt og standardavvik per setning.

@@ -69,8 +69,11 @@ før nå, fordi loggene kommer fram med litt forsinkelse.
 - **Funksjoner** viser de tjue funksjonene som har brukt mest databasetid de
   siste sju døgnene, uten noen liste som må vedlikeholdes: kall, sum, snitt,
   standardavvik, raskeste og tregeste kall, buffere og temp per kall, p95 og
-  5xx i API-et, og snittet de sju døgnene før. Effekten av en SQL-endring leses
-  ved å sammenligne *Snitt ms* med *Snitt ms før* uka etter utrullingen.
+  5xx i API-et, og snittet de sju døgnene før. Raskeste og tregeste kall
+  gjelder siden statistikken sist ble nullstilt (som regel siden databasen
+  startet), ikke de sju døgnene; de kan ikke regnes per periode. Effekten av en
+  SQL-endring leses ved å sammenligne *Snitt ms* med *Snitt ms før* uka etter
+  utrullingen.
   *Buffere/kall* sier hvor mye arbeid kallet gjør uavhengig av hvor travel
   maskinen var: faller snittet uten at buffere per kall faller, var det
   maskinen og ikke SQL-en som ble raskere. En funksjon som bare feiler, står

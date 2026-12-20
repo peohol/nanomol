@@ -485,7 +485,7 @@ export function rapport(malinger: readonly Maling[], antallPerioder = 16): strin
         'Tid, spredning, buffere og temp gjelder vellykkede kall; p95 og 5xx er fra API-et. ' +
         `Min og maks er siden statistikken ble nullstilt (${sist.statistikkFra ? kort(new Date(sist.statistikkFra).toISOString()) : '–'}).`,
       '',
-      '| Funksjon | Kall | Sum s | Snitt ms | Stdavvik ms | Min–maks ms | Buffere/kall | Temp MB/kall | p95 i API-et | 5xx | Snitt ms før (kall) |',
+      '| Funksjon | Kall | Sum s | Snitt ms | Stdavvik ms | Min–maks ms siden oppstart | Buffere/kall | Temp MB/kall | p95 i API-et | 5xx | Snitt ms før (kall) |',
       '|---|---|---|---|---|---|---|---|---|---|---|',
     )
     for (const r of rader) {
