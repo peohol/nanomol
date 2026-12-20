@@ -305,8 +305,10 @@ informasjonsutveksling.
       en kontrollør for PR-en, sendes beskjeden dit. Høyst én aktiv kontroll
       per PR.
    3. PR-kontrolløren abonnerer på PR-en, kontrollerer og skriver én samlet
-      vurdering i PR-en. Ved funn gir den også arbeidstråden direkte beskjed,
-      fordi en GitHub-kommentar ikke alltid vekker en tråd.
+      vurdering i PR-en. Er en påkrevd kontroll rød for versjonen, sier den
+      fra og venter på en ny i stedet for å kontrollere koden. Ved funn gir
+      den også arbeidstråden direkte beskjed, fordi en GitHub-kommentar ikke
+      alltid vekker en tråd.
    4. Arbeidstråden retter, svarer kort i PR-en og melder kontrolløren: «Ny
       versjon <sha> er klar.» Kontrolløren kontrollerer på nytt (også når CI
       blir ferdig).
