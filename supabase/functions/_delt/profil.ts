@@ -73,7 +73,7 @@ export interface Profil {
 /**
  * Feltene i en annen brukers profil som nettleseren får lese: profilkortet
  * (P2c, dataminimering), med stillingen (docs/stillinger.md). Rollen og kontostatusen leses bare av kontoen selv
- * (`min_profil()`) og av administrasjonen (`brukeroversikt()`). Samme liste
+ * (`min_profil()`) og av administrasjonen (`medlemsoversikt()`). Samme liste
  * som kolonnerettighetene i databasen; en test holder dem like.
  */
 export const PROFILKORT = ['id', 'username', 'first_name', 'last_name', 'avatar_path', 'updated_at', 'stilling_id'] as const
