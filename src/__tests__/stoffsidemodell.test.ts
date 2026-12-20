@@ -328,6 +328,46 @@ describe('søket', () => {
     expect(sokeord('  Nor  nor TRIP ')).toEqual(['nor', 'trip'])
   })
 
+  it('folder hvert tegn for seg, som definisjonen sier, for alle tegn og i løpende tekst', () => {
+    // Definisjonen av foldingen, tegn for tegn: små bokstaver, æøå, og uten
+    // aksenter når det fortsatt er ett tegn. `fold` gjør det samme raskere,
+    // og avgjør hva søket finner; ett tegn som foldes annerledes, er et treff som blir borte.
+    const erstatninger: Record<string, string> = { æ: 'a', ø: 'o', å: 'a' }
+    const ettTegn = (tegn: string) => {
+      const liten = tegn.toLowerCase()
+      const uten = liten.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      return erstatninger[liten] ?? (uten.length === 1 ? uten : liten.length === 1 ? liten : tegn)
+    }
+    const tegnForTegn = (tekst: string) => [...tekst].map((tegn) => (tegn.length === 1 ? ettTegn(tegn) : tegn)).join('')
+
+    // Hvert tegn i det grunnleggende planet, alene og inne i et ord (også halve surrogatpar og kombinerende tegn).
+    const avvik: string[] = []
+    for (let kode = 0; kode <= 0xffff; kode += 1) {
+      const tegn = String.fromCharCode(kode)
+      for (const tekst of [tegn, `Ab${tegn}Cd`, `${tegn}${tegn} X`]) {
+        if (fold(tekst) !== tegnForTegn(tekst)) avvik.push(kode.toString(16))
+      }
+    }
+    expect(avvik).toEqual([])
+
+    // Tegn utenfor det grunnleggende planet står som de er.
+    for (const tekst of ['𐐀𐐨 DESERET', 'a😀B', '𝒜𝓁𝒻𝒶 Ω']) expect(fold(tekst)).toBe(tegnForTegn(tekst))
+    // Tegn der hele teksten med små bokstaver ville blitt noe annet enn tegn for tegn.
+    expect(fold('ΟΔΟΣ İstanbul ǅ ß ẞ')).toBe(tegnForTegn('ΟΔΟΣ İstanbul ǅ ß ẞ'))
+    expect(fold('ΟΔΟΣ')).toBe('οδοσ')
+    expect(fold('İ').length).toBe(1)
+
+    // Løpende tekst satt sammen av det fagsidene inneholder, med et fast frø.
+    const biter = ['Amitriptylin', ' ', 'Øsofagus', 'ÆRE', 'å', 'Café', 'µg/L', '≥ 50 %', 'CYP2D6*4', 'α-hydroksy', 'São', 'Ångström', '\n', '3,4-MDMA', 'naïve', 'Zürich', 'ΔΣ', '–', '’', '\u00a0', 'ǅ', 'İ', 'e\u0301', '😀']
+    let fro = 20261220
+    const neste = () => (fro = (fro * 1103515245 + 12345) % 2147483648)
+    for (let i = 0; i < 2000; i += 1) {
+      const tekst = Array.from({ length: 1 + (neste() % 12) }, () => biter[neste() % biter.length]).join('')
+      expect(fold(tekst), JSON.stringify(tekst)).toBe(tegnForTegn(tekst))
+      expect(fold(tekst).length).toBe(tekst.length)
+    }
+  })
+
   it('finner ordene i den opprinnelige teksten, uten overlapp', () => {
     expect(treffIntervaller('Nortriptylin og nortriptylin', ['nor'])).toEqual([
       [0, 3],

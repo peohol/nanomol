@@ -740,8 +740,17 @@ export async function lesSokeindeks(
     // som består, skyldes ikke det lagrede, og skal ikke lese alt på nytt
     // hver gang søket prøver igjen.
     if (!lagretBrukt || lestUtenLager.has(lager)) throw feil
-    lestUtenLager.add(lager)
-    return lesOgIndekser({ ...kilder, mellomlager: { les: async () => undefined, skriv: lager.skriv } }, valg, delvis)
+    try {
+      const indeks = await lesOgIndekser({ ...kilder, mellomlager: { les: async () => undefined, skriv: lager.skriv } }, valg, delvis)
+      // Forsøket er brukt når alt er lest og det lagrede dermed skrevet over.
+      // Manglet en kilde (den hviler, eller databasen svarte ikke), står det
+      // ubrukelige igjen, og neste runde får prøve utenom lageret på nytt.
+      if (!indeks.mangler) lestUtenLager.add(lager)
+      return indeks
+    } catch (igjen) {
+      lestUtenLager.add(lager)
+      throw igjen
+    }
   }
 }
 
@@ -759,10 +768,18 @@ async function lesOgIndekser(
   })
   delvis?.(medMangler(lagSokeindeks(indekserKunnskapsbase({ sider: [] }, valg)), { sider: [] }))
   // Én indeks om gangen, i den rekkefølgen dataene kom; den samme kunnskapsbasen
-  // indekseres bare én gang, så den siste delvise er også den endelige.
+  // indekseres bare én gang, så den siste delvise er også den endelige. Kildene
+  // kommer ofte tett etter hverandre: er det kommet en nyere kunnskapsbase før
+  // turen kommer til en som venter, hoppes den over (`null`), så indeksen ikke
+  // bygges én gang per kilde. Den første og den siste bygges alltid.
   let ko: Promise<unknown> = Promise.resolve()
+  let nyeste: Kunnskapsbase | null = null
   const indekser = husketSiste((base: Kunnskapsbase) => {
-    const indeks = ko.then(async () => medMangler(await indekserStykkevis(base, valg), base))
+    const forste = nyeste === null
+    nyeste = base
+    const indeks = ko.then(async () =>
+      forste || nyeste === base ? medMangler(await indekserStykkevis(base, valg), base) : null,
+    )
     ko = indeks.catch(() => undefined)
     return indeks
   })
@@ -771,10 +788,11 @@ async function lesOgIndekser(
     valg.tilstand ?? 'publisert',
     delvis &&
       ((base) => {
-        void indekser(base).then(delvis, () => undefined)
+        void indekser(base).then((indeks) => indeks && delvis(indeks), () => undefined)
       }),
   )
-  return indekser(base)
+  // Den endelige er den nyeste, og er derfor aldri hoppet over.
+  return (await indekser(base))!
 }
 
 /** `lag` som gir det samme svaret igjen når det kalles med det samme som sist. */

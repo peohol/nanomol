@@ -73,11 +73,19 @@ function foldEttTegn(tegn: string): string {
   return uten.length === 1 ? uten : liten.length === 1 ? liten : tegn
 }
 
+/**
+ * Det som kan bli noe annet når det foldes: store bokstaver i ASCII, i
+ * strekk, og hvert tegn utenfor ASCII. Resten av en tekst — det aller meste
+ * — står som det er.
+ */
+const FOLDES = /[A-Z]+|[^\x00-\x7f]/gu
+
+const foldTreff = (treff: string): string =>
+  treff.charCodeAt(0) < 0x80 ? treff.toLowerCase() : treff.length === 1 ? foldTegn(treff) : treff
+
 /** Teksten slik søket sammenligner den. Like lang som originalen, tegn for tegn. */
 export function fold(tekst: string): string {
-  let ut = ''
-  for (const tegn of tekst) ut += tegn.length === 1 ? foldTegn(tegn) : tegn
-  return ut
+  return tekst.replace(FOLDES, foldTreff)
 }
 
 /** Ordene i et søk, slik de sammenlignes. */
