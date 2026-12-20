@@ -2226,7 +2226,7 @@ med de samme datoene, tar bare med datoene fra i dag (passerte dager i et
 ønske som har begynt, står; #1153), og skriver kalenderendringene gjennom
 `personal.skriv_kalender_internt` (de samme stiene som
 `personal_endre_kalender` etter kontrollen: låsene, `skriv_kalender_rader`,
-kladdcellene som går ut, normaliseringen), godkjenningene først og så
+normaliseringen), godkjenningene først og så
 avvisningene (`personal.ferie_avvis`), som loggen merker med opphavet
 `ferieavslag` og som gir tilbake det ønsket erstattet («Avslaget gir
 tilbake» under). Før normaliseringen knytter `personal.knytt_til_gjentakelser` det som er skrevet,
@@ -2234,6 +2234,15 @@ til gjentakelsen det ble tatt ut av (under). Så
 vedtakene, godkjenningene, avslagene og beskjedene, og vurderingene fjernes.
 `personal.ferievedtak` settes lokalt i transaksjonen, så utløseren under ikke
 lager saker for fanens egne endringer.
+
+**Kladden røres ikke av et ferievedtak** (#1155,
+`*_personal_ferie_kladdkonflikt.sql`). `personal.skriv_kalender_internt`
+verken låser eller endrer vaktplankladden. En kladdcelle på en dag vedtaket
+endrer, står, og `personal.i_konflikt` gir konflikt ved lesing og
+publisering når det cellen erstatter, er endret, eller det nye ikke kan stå
+sammen med kladdens status (som for medarbeiderens egne endringer, K-KLA-2).
+Bare planleggernes egne endringer i kalenderen (`personal_endre_kalender`)
+tar ut kladdcellene de gjør ugyldige. Prøvd i `ferie.kladd.db.test.ts`.
 
 **Utløseren** `oppforinger_ferie_*` (utsatt, `security definer`) kjører
 `personal.ferie_etter_dagendring` for hver dag som får, mister eller endrer en
