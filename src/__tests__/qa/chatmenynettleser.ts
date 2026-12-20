@@ -114,6 +114,12 @@ try {
     // Menyen husker at den sto åpen fra en tidligere kjøring; da lukkes den først.
     await lukkChatmenyen(ada)
     await innen(15_000, 'merket 3', async () => (await boble.getAttribute('aria-label'))?.includes('3 uleste') ?? false)
+    // Merket står på kanten av boblen og har formen sin også før diskusjonsmenyen er hentet.
+    const merke = boble.locator('.nyttmerke')
+    const stil: { bakgrunn: string; plass: string } = await merke.evaluate((e: HTMLElement) => ({ bakgrunn: getComputedStyle(e).backgroundColor, plass: getComputedStyle(e).position }))
+    krev(stil.bakgrunn !== 'rgba(0, 0, 0, 0)' && stil.plass === 'absolute', `merket på boblen: ${JSON.stringify(stil)}`)
+    const [m, b] = [await merke.boundingBox(), await boble.boundingBox()]
+    krev(m && b && m.y < b.y && m.x + m.width > b.x + b.width, 'merket står ikke på kanten av boblen')
     await bilde(ada, '01-boble-pc')
   })
 
@@ -212,6 +218,11 @@ try {
     await mobil.goto(`${miljo.url}/#/`)
     const knapp = mobil.locator('.chatknapp button')
     await knapp.waitFor({ timeout: 30_000 })
+    // Merket med de uleste har formen sin også på forsiden, der diskusjonsmenyen ikke er hentet.
+    const merke = mobil.locator('.chatknapp .nyttmerke')
+    await merke.waitFor({ timeout: 10_000 })
+    const bakgrunn: string = await merke.evaluate((e: HTMLElement) => getComputedStyle(e).backgroundColor)
+    krev(bakgrunn !== 'rgba(0, 0, 0, 0)', 'merket på chatknappen har ingen bakgrunn')
     await bilde(mobil, '09-forside-mobil')
     await knapp.click()
     const m = mobil.getByRole('complementary', { name: 'Grupper og samtaler' })

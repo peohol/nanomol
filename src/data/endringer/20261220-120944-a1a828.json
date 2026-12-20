@@ -1,0 +1,14 @@
+{
+  "id": "20261220-120944-a1a828",
+  "semver": "patch",
+  "opprettet": "2026-12-20T12:09:44Z",
+  "sammendrag": "Tallet for nye chatmeldinger står i et blått merke på mobil",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "På mobil sto tallet for nye chatmeldinger ved chatknappen øverst som et løst tall. Nå står det i det blå merket, som ved bjella."
+  ],
+  "utenVarsel": true
+}

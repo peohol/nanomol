@@ -117,3 +117,32 @@
     opacity: 0;
   }
 }
+
+/* --- Det blå merket for noe nytt ---------------------------------------------------
+   Med tallet: på chatknappen og chatboblen, diskusjonsboblen og ved
+   kategoriene i diskusjonene. Står her, ikke hos en av funksjonene, så det
+   har formen sin også før de som lastes ved behov, er hentet. */
+.nyttmerke {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding: 0 var(--rom-1);
+  font-family: var(--skrift-ui);
+  font-size: var(--tekst-merke);
+  font-weight: var(--vekt-fet);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--flate);
+  background: var(--under-blekk);
+  border-radius: var(--runding-pille);
+}
+
+/* På en boble (diskusjonenes og chattens), øverst til høyre; chatboblen
+   flytter det ut på kanten (`chat.css`). */
+.nyttmerke--boble {
+  position: absolute;
+  top: var(--rom-1);
+  right: var(--rom-1);
+  box-shadow: 0 0 0 2px var(--flate);
+}
