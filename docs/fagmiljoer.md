@@ -390,8 +390,9 @@ fagmiljø, og varslene om dem går bare til dem. De planlagte oppgavene, og det
 å arkivere, overføre, gjenopprette og rydde idéer, er forbeholdt
 systemarkitektene (`intern.krev_idevalg_admin()`, radsikkerheten på
 `oppgaver`, og slettingen av idéer og kommentarer). Den gamle adminrollen gir
-ingenting her; appen spør databasen (`er_systemarkitekt()`) og viser
-Planlagte oppgaver og handlingene bare for systemarkitektene.
+ingenting her; appen leser `systemarkitekt` i rettighetene databasen gir
+(`mine_rettigheter()`) og viser Planlagte oppgaver og handlingene bare for
+systemarkitektene.
 
 **Tilbakeføring.** Radsikkerheten `rekkevidde` kan tas bort og funksjonene
 settes tilbake til forrige versjon i en ny migrasjon; kolonnene kan stå.

@@ -565,8 +565,10 @@ nytt, f.eks. ved midnatt (`Kalenderdata.tsx`).
 `personal.endringer` får en rad per endring: hvem, når, før og etter. Ingen
 rad kan endres eller fjernes. `public.personal_historikk(fagmiljø, fra, til)`
 gir den til rollene som redigerer kalenderen (antakelse: kollegaer ser den
-ikke). Uten `manageExemption` er fritaket tatt ut, og en endring av bare
-fritaket er borte.
+ikke), lest gjennom den samme skjermingen som endringshistorikken
+(`personal.synlige_endringer`): uten `manageExemption` er fritaket tatt ut,
+og en endring av bare fritaket er borte; avviste ferieregistreringer ser bare
+de ferieansvarlige (#1104).
 
 ### Opphavet til en status (#955)
 
@@ -2077,11 +2079,35 @@ en sak, etter reglene i §6.6), og vurderingene av ønsker som ikke lenger
 finnes med de samme datoene, fjernes.
 
 **Avslagene i historikken.** `personal.synlige_endringer` (historikken,
-oversikten og gjenopprettingen) utelater for alle andre enn de
-ferieansvarlige hver registrering som er fjernet med opphavet `ferieavslag`,
-fra den ble lagt inn til den ble fjernet (eldre loggrader uten
-registreringens ID etter medarbeider, dato og status). For dem har den aldri
-stått der, så avslaget ses ikke og kan ikke gjenopprettes.
+oversikten, gjenopprettingen og den eldre `personal_historikk`) utelater for
+alle andre enn de ferieansvarlige hver registrering som er fjernet med
+opphavet `ferieavslag`, fra den ble lagt inn til den ble fjernet (eldre
+loggrader uten registreringens ID etter medarbeider, dato og status). For dem
+har den aldri stått der, så avslaget ses ikke og kan ikke gjenopprettes.
+Avslagene som er skjult for den innloggede, gis ett sted
+(`personal.skjulte_ferieavslag`), og tre ting følger av dem (#1104):
+
+- **Kjeden bak avslaget.** En godkjenning (Ønske om fri → Ferie) og en
+  tilbakestilling til «Ikke vurdert» (Ferie → Ønske om fri) er statusbytter
+  som gir registreringen en ny ID. Omgjøres en godkjent ferie til avvist, er
+  derfor også ønsket den kom fra, avvist: avslaget følges bakover gjennom
+  overgangene så lenge statusen før er en ønske- eller feriestatus, og hele
+  kjeden skjules.
+- **Statusen ønsket erstattet.** Et statusbytte gir registreringen en ny ID,
+  så overgangen (Hjemmekontor → Ønske om fri) har den avviste registreringens
+  ID. Den skjules ikke, men vises som at den gamle statusen ble fjernet
+  (`etter` er tom, uten opphav, med ID-en til registreringen som sto der), så
+  historikken slutter slik kalenderen står, og den gamle statusen kan
+  gjenopprettes.
+- **Seriebildene.** `personal.seriebilder` utelater hele serien som før
+  avslaget hadde en del med den avviste statusen over den avviste datoen
+  (et ønske over flere dager lagres som en serie): verken ønskets
+  utstrekning, merknaden, unntakene eller tidspunktet for avslaget følger
+  med. Radene for dagene som ikke ble avvist (en delvis godkjenning), står i
+  loggen som før, og perioden med den godkjente ferien er en egen serie.
+
+Prøvd i `ferieavslag.historikk.db.test.ts` for lokal administrator og
+vaktplanansvarlig uten ferieansvar, og for de ferieansvarlige, som ser alt.
 
 **Oppsettet.** Kontrollene fra #1028 heter nå `personal.oppsettformfeil_1028`
 og `personal.oppsettfeil_1028` og får reglene uten `vacation` og

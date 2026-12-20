@@ -350,6 +350,24 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   vedkommende ble aktiv. Mangler et fravær med vaktfritak (for eksempel
   ferie) for en dag med registrert vakt, får medarbeideren forventning den
   dagen. Slike feil rettes ved å registrere fraværet.
+- **Utjevningen skjer mellom dem som er med i perioden** (vedtatt av Peder
+  20.12.2026, [#1074](https://github.com/peohol/nanomol/issues/1074)). En
+  medarbeider uten andel av perioden (sluttet, uten kvalifikasjonen, eller
+  med vaktfritak eller vaktandel 0 % alle dagene) kan verken ta igjen eller
+  gi fra seg vakter i planen. Skjevheten deres bæres av dem som er med,
+  fordelt etter forventningen hver av dem hadde de dagene i tidshorisonten
+  medarbeideren selv var med i fordelingen. Den som ikke var med da
+  skjevheten oppsto, for eksempel en som begynte etterpå eller hadde
+  vaktfritak de dagene, bærer ingenting av den og får sin vanlige andel. Eksempel: fire likt stilte med 9, 5, 5 og 1
+  tidligere vakter (forventet 5 hver) og 10 nye. Har den med 1 sluttet, har
+  de tre andre 19 vakter fra før og skal ha 29 til sammen, 9⅔ hver: den med
+  9 får 1 ny, og de to andre 4 og 5. Begynner en nyansatt samtidig, får den
+  nyansatte 2 (andelen av perioden er 2,5), den med 9 ingen og de to andre
+  4 hver. Når alle er med, endrer dette ingenting. En som er med i bare
+  deler av perioden, bærer sin egen skjevhet innenfor grensene i neste
+  punkt. Kommer medarbeideren tilbake, regnes skjevheten på nytt fra de
+  faktiske vaktene. Borte uten vaktfritak er ikke «utenfor»: medarbeideren
+  har fortsatt sin andel (§6.2). Referent følger samme regel (§6.4).
 - **Utjevningen gir ikke en urimelig tett plan.** I én plan er målet for
   den som skal ta igjen, høyst en viss andel flere vakter enn sin
   rettferdige andel av perioden (foreløpig standard 50 %, justerbar i
@@ -1907,10 +1925,22 @@ bindende detaljspesifikasjon.
   tittel og sidesti, ingen kall til databasen (K-SKJ-2). Svarer databasen
   «Finnes ikke.» (funksjonen slått av siden rettighetene ble hentet, eller
   avsluttet medlemskap), er siden det samme. Koden ligger i `src/personal/`
-  og hentes bare gjennom lastingene i `src/sidekode.ts` (`Personalside` og
-  forsidepanelene `Dagenidag` og `Minevakterpanel`), aldri på forhånd
+  og hentes bare gjennom lastingene i `src/sidekode.ts` (`Personalside`,
+  forsidepanelene og beskjedene, påminnelsene og byttet), aldri på forhånd
   (K-SKJ-8); en test følger importtreet fra inngangen og hver side og
-  feiler på en statisk import av personalkoden.
+  feiler på en statisk import av personalkoden. Forsidepanelene henter
+  bare det de viser: vinduet for en aktivitet (`Aktivitetsvindu`) hentes
+  når en aktivitet åpnes, og forhåndslastes når nettleseren er ledig
+  (`Aktivitetsvindulaster`, #1084).
+- **Stilarkene** (#1084). Appen har ett navnerom for CSS, og kalenderens
+  stilark blir liggende i dokumentet etter at brukeren har forlatt den. Hver
+  velger i `src/personal/**/*.css` begynner derfor med en av Personals egne
+  klasser eller står på dokumentet (`:root`), og et merke på dokumentet har
+  et navn ingen annen kode bruker (`data-kalenderdrag` mens noe dras,
+  `kalender/drag.ts`; felles kode merker sine egne elementer med
+  `data-drar`). `:where(.kalender) …` avgrenser et merke gestkoden setter
+  på vilkårlige elementer, uten å endre vekten. `stilark.test.ts` håndhever
+  det.
 - **Fanene** står i `PERSONALSIDER` i `src/personaltilgang.ts`, én
   oppføring per side med leddet i adressen (`PERSONALFANER` i
   `src/domain/rute.ts`, `#/personal/medarbeidere`), navnet, ikonet og

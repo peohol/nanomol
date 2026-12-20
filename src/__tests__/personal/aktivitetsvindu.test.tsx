@@ -48,9 +48,10 @@ vi.mock('../../gruppechat/dorklokke', () => ({
 }))
 vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useProfil: () => ({ id: t.bruker }) }))
 
-const { Aktivitetsvindu, forekomstvalg } = await import('../../personal/aktiviteter/Aktivitetsvindu')
+const { Aktivitetsvindu } = await import('../../personal/aktiviteter/Aktivitetsvindu')
+const { forekomstvalg } = await import('../../personal/aktiviteter/aktivitetsvalg')
 const { lesGrunnlag } = await import('../../personal/grunnlag')
-type Aktivitetsvalg = import('../../personal/aktiviteter/Aktivitetsvindu').Aktivitetsvalg
+type Aktivitetsvalg = import('../../personal/aktiviteter/aktivitetsvalg').Aktivitetsvalg
 
 let p: Personaldatabase
 let Q: string

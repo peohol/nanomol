@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_STATUSES } from '@delt/personal/catalog'
 import { PERIODESPERRE, type Periodeoperasjon, type Periodeplan } from '@delt/personal/periodeplan'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
+import { drar, settDrag } from '../../personal/kalender/drag'
 
 vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => ({ today: '2026-12-10' }) }))
 const { Periodegester } = await import('../../personal/kalender/periodegester/Periodegester')
@@ -110,7 +111,7 @@ beforeEach(() => {
     if (el.dataset.testid === 'ramme') return rekt(0, 0, 1000, 600)
     return rekt(0, 0, 0, 0)
   }
-  document.documentElement.removeAttribute('data-drar')
+  settDrag(false)
 })
 afterEach(() => {
   Element.prototype.getBoundingClientRect = original
@@ -148,7 +149,7 @@ describe('dra hele perioden (C1)', () => {
     peker('pointerdown', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
     peker('pointermove', window, midtI('2026-12-18'), radY('a') + 40)
     expect(document.documentElement.getAttribute('data-periodegest')).toBe('flytt')
-    expect(document.documentElement.hasAttribute('data-drar')).toBe(true)
+    expect(drar()).toBe(true)
     const op = forhandsvis.mock.calls.at(-1)![0] as Periodeoperasjon
     // Grepet onsdag (én dag inn), sluppet fredag: ny start torsdag.
     expect(op).toMatchObject({ art: 'flytt', nyFra: '2026-12-17', periode: { medarbeider: 'a', status: 'hjemmekontor', fra: '2026-12-15', til: '2026-12-17' } })
@@ -235,7 +236,7 @@ describe('dra hele perioden (C1)', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
     expect(document.querySelector('[data-periodeloft]')).toBeNull()
-    expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+    expect(drar()).toBe(false)
     peker('pointerup', window, midtI('2026-12-19'), radY('a'))
     expect(apne).not.toHaveBeenCalled()
   })

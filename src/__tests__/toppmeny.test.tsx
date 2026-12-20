@@ -30,9 +30,6 @@ vi.mock('../auth/okt', () => ({
   useOkt: () => ({ loggUt }),
 }))
 vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
-// Planlagte oppgaver er bare for systemarkitektene (D8); databasen svarer i appen.
-const systemarkitekt = vi.hoisted(() => ({ verdi: true }))
-vi.mock('../auth/systemrolle', () => ({ useSystemarkitekt: () => systemarkitekt.verdi }))
 // `hent` overstyrer svaret, for tester som styrer når hver sjekk svarer.
 const ideerMedNytt = vi.hoisted(() => ({ antall: 0, feiler: false, hent: null as null | (() => Promise<number>) }))
 vi.mock('../ideer/api', () => ({
@@ -161,7 +158,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
   loggUt.mockClear()
   rolle.verdi = 'admin'
-  systemarkitekt.verdi = true
   rett.verdi = null
   meldChatstatus({ finnes: false, mobilApen: false, uleste: 0 })
 })
@@ -940,7 +936,6 @@ describe('hovedmenyen', () => {
   it('har endringsloggen også for en vanlig bruker', async () => {
     rolle.verdi = 'user'
     rett.verdi = INGEN_RETTIGHETER
-    systemarkitekt.verdi = false
     render(<Hovedmeny />)
     const meny = await apneMenyen()
     expect(navnene(listene(meny).at(-1)!)).toEqual(['Endringslogg'])
@@ -1013,7 +1008,6 @@ describe('hovedmenyen', () => {
     for (const r of ['user', 'admin']) {
       rolle.verdi = r
       rett.verdi = INGEN_RETTIGHETER
-      systemarkitekt.verdi = false
       render(<Hovedmeny />)
       const meny = await apneMenyen()
       expect(navnene(listene(meny)[1]!), r).toEqual(['Apputvikling'])
@@ -1028,7 +1022,7 @@ describe('hovedmenyen', () => {
   })
 
   it('åpner ikke de planlagte oppgavene for andre enn systemarkitektene, selv når de bes om', async () => {
-    systemarkitekt.verdi = false
+    rett.verdi = { ...ARKITEKT, systemarkitekt: false }
     render(<Hovedmeny />)
     const { apneIdelag } = await import('../components/ideer/idevisning')
     act(() => apneIdelag('oppgaver'))
@@ -1239,7 +1233,6 @@ describe('hovedmenyen', () => {
   it('har bare «Brukere» og «Redaktører» i administrasjonen for en lokal administrator, også med den gamle adminrollen', async () => {
     for (const r of ['user', 'admin']) {
       rolle.verdi = r
-      systemarkitekt.verdi = false
       rett.verdi = { ...INGEN_RETTIGHETER, administrerer: [{ id: 'a', nokkel: 'ous-klinisk-farmakologi', navn: 'OUS Klinisk farmakologi', standard: true, apent: true, ikon: 'laboratorium' }], opprettBrukerI: ['a'] }
       render(<Hovedmeny />)
       const liste = await administrasjonen(await apneMenyen())

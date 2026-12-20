@@ -838,7 +838,18 @@ ført inn for tallet (`src/__tests__/data/lagerformer.ts`), så en endret form
 ikke kommer ut uten nytt tall. Kan det lagrede likevel ikke brukes
 (indekseringen feiler mens noe lagret er i bruk), leses alt fra databasen
 og skrives over, høyst én gang så lenge appen er åpen: en feil som består,
-skyldes ikke det lagrede, og gir ingen ny lesing av alt.
+skyldes ikke det lagrede, og gir ingen ny lesing av alt. Forsøket regnes som
+brukt når alt ble lest (og det lagrede dermed skrevet over), eller når
+lesingen utenom lageret selv feilet; manglet en kilde, prøves det igjen
+neste gang.
+
+Indeksen bygges stykkevis (`indekserStykkevis`), én om gangen. Den første
+delvise og den endelige bygges alltid; kommer det en nyere kunnskapsbase før
+turen kommer til en som venter, hoppes den over, så indeksen ikke bygges én
+gang per kilde når kildene kommer tett. `fold` i `sok.ts` gjør teksten
+søkbar med ett regulært uttrykk over tegnene som faktisk endres;
+`stoffsidemodell.test.ts` kontrollerer at svaret er det samme som
+definisjonen tegn for tegn, for alle tegn.
 
 Feiler en kilde, prøves den to ganger til; feiler den
 fortsatt, brukes det lagrede, og ellers står kilden i `mangler`, mens de

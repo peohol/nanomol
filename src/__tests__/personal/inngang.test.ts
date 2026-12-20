@@ -330,6 +330,19 @@ describe('koden til personalfunksjonene', () => {
     expect(sidekode).not.toMatch(/^\s*(import|export)[^(]*['"]\.\/personal\//m)
   })
 
+  it('henter ikke vinduet for en aktivitet med forsidepanelene, bare når en aktivitet åpnes (#1084)', () => {
+    const vindu = join(SRC, 'personal/aktiviteter/Aktivitetsvindu.tsx')
+    const laster = join(SRC, 'personal/aktiviteter/Aktivitetsvindulaster.tsx')
+    const paneler = dynamiskeImporter(join(SRC, 'sidekode.ts')).filter((f) => erPersonalkode(f) && f !== join(SRC, 'personal/Personalside.tsx'))
+    expect(paneler.length).toBeGreaterThanOrEqual(6)
+    for (const panel of paneler) expect(statiskTre(panel).has(vindu), relative(ROT, panel)).toBe(false)
+    // Panelene som åpner vinduet, har lasteren, og den henter vinduet ved behov.
+    for (const panel of ['personal/agenda/Ukensaktiviteter.tsx', 'personal/aktiviteter/Aktivitetspanel.tsx']) expect(statiskTre(join(SRC, panel)).has(laster), panel).toBe(true)
+    expect(dynamiskeImporter(laster)).toEqual([vindu])
+    // Personalsiden viser vinduet direkte.
+    expect(statiskTre(join(SRC, 'personal/Personalside.tsx')).has(vindu)).toBe(true)
+  })
+
   it('kjenner igjen en statisk import, så kontrollen ikke kan gå grønn av seg selv', () => {
     const tre = statiskTre(join(SRC, 'personal/Personalside.tsx'))
     expect(tre.has(join(SRC, 'personal/faner.tsx'))).toBe(true)

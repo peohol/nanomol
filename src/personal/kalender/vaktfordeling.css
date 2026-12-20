@@ -44,7 +44,7 @@
   font-weight: 600;
 }
 
-[data-gammelt] {
+.personaltabell__ramme[data-gammelt] {
   outline: var(--kant) dashed var(--linje-kontroll);
   outline-offset: 2px;
 }

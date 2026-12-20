@@ -40,6 +40,7 @@ import type { Cellehandlinger } from '../cellehandlinger'
 import { StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { meldPaaEscape } from '../escape'
+import { drar, settDrag } from '../drag'
 import { KANTRULLING, kantrulling, TRYKK } from '../flytting/peker'
 import { panorererNa, usePanorering } from '../panorering'
 import { toneKlasse } from '../visning'
@@ -355,7 +356,7 @@ export function Periodegester({
       clearInterval(rulling)
       rulling = 0
       document.documentElement.removeAttribute('data-periodegest')
-      document.documentElement.removeAttribute('data-drar')
+      settDrag(false)
       if (!behold) {
         fjernMerking()
         settVis(null)
@@ -466,7 +467,7 @@ export function Periodegester({
       settHover(null)
       document.documentElement.setAttribute('data-periodegest', t.art)
       // Som flyttingen: forklaringene og plussknappene står ikke i veien mens det dras.
-      document.documentElement.setAttribute('data-drar', '')
+      settDrag(true)
       oppdater(t.start.x)
       rulling = window.setInterval(rull, KANTRULLING.intervallMs)
     }
@@ -484,7 +485,7 @@ export function Periodegester({
       !live.current.innganger.opptatt &&
       !live.current.ctx.flervalg &&
       !f.hasAttribute('data-zoomer') &&
-      !document.documentElement.hasAttribute('data-drar')
+      !drar()
 
     /**
      * Hvilken gest et trykk i punktet begynner, eller `null` (vanlig klikk, eller ingenting å dra).

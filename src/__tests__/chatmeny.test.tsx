@@ -152,13 +152,23 @@ function vis(start: Rute = { side: 'forside' }, grupper?: MineGrupper) {
 const meny = () => screen.getByRole('complementary', { name: 'Grupper og samtaler' })
 
 /**
- * Åpner menyen fra boblen, og venter til fokus er flyttet inn i den (neste
- * bilde). Ellers kan fokusflyttingen komme midt i det testen skriver etterpå,
- * så teksten havner på lukkeknappen; det skjedde av og til under last.
+ * Venter til neste bilde. Menyen flytter fokus dit først da (`flyttFokus`), så
+ * en test som skriver rett etter at menyen eller en samtale er åpnet, må vente
+ * på det. Ellers kan flyttingen komme midt i det testen skriver, og teksten
+ * havner på lukkeknappen eller i meldingslista; det skjedde av og til under last.
  */
+const nesteBilde = () => act(() => new Promise<void>((ferdig) => requestAnimationFrame(() => ferdig())))
+
+/** Åpner menyen fra boblen, og venter til fokus er flyttet inn i den. */
 async function apneMenyen() {
   await userEvent.click(screen.getByRole('button', { name: /Vis chat/ }))
-  await act(() => new Promise<void>((ferdig) => requestAnimationFrame(() => ferdig())))
+  await nesteBilde()
+}
+
+/** Åpner samtalen med gruppen fra lista, og venter til fokus er flyttet inn i den. */
+async function apneSamtalen(navn: RegExp) {
+  await userEvent.click(screen.getByRole('button', { name: navn }))
+  await nesteBilde()
 }
 
 describe('chatmenyen', () => {
@@ -285,7 +295,7 @@ describe('chatmenyen', () => {
   it('utvider til #/chat med samme samtale og utkast, og gjenoppretter med menyen åpen på den', async () => {
     const { gaaTil, tilbake } = vis()
     await apneMenyen()
-    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await apneSamtalen(/Sandkassegruppen/)
     await userEvent.type(screen.getByRole('textbox', { name: 'Melding til Sandkassegruppen' }), 'Halvferdig')
 
     await userEvent.click(screen.getByRole('button', { name: 'Utvid' }))
@@ -358,7 +368,7 @@ describe('chatmenyen', () => {
   it('lukkeknappen lukker til boblen, og utkastet står der neste gang samtalen åpnes', async () => {
     vis()
     await apneMenyen()
-    await userEvent.click(screen.getByRole('button', { name: /Faglig utvikling/ }))
+    await apneSamtalen(/Faglig utvikling/)
     await userEvent.type(screen.getByRole('textbox', { name: 'Melding til Faglig utvikling' }), 'Husk meg')
     await userEvent.click(screen.getByRole('button', { name: 'Lukk chatten' }))
     expect(document.documentElement.dataset.chatmeny).toBe('lukket')
@@ -380,7 +390,7 @@ describe('chatmenyen', () => {
     act(() => visGruppesamtale(FAGLIG))
     const egenskaper = { start: { side: 'grupper', gruppe: FAGLIG } as Rute, gaaTilSpion: vi.fn(), tilbakeSpion: vi.fn() }
     const { rerender } = render(<App {...egenskaper} grupper={{ ...GRUPPER, chat_aktivert: false }} />)
-    await act(() => new Promise((ferdig) => requestAnimationFrame(() => ferdig(undefined))))
+    await nesteBilde()
     expect(document.documentElement.dataset.chatmeny).toBeUndefined()
     rerender(<App {...egenskaper} grupper={GRUPPER} />)
     await waitFor(() => expect(document.documentElement.dataset.chatmeny).toBe('apen'))

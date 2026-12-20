@@ -1,0 +1,15 @@
+{
+  "id": "20261220-083055-7c3837",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:30:55Z",
+  "sammendrag": "Færre røde kontroller uten feil i koden",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Testene som prøver skjermbildene, ga av og til rødt på en travel testmaskin selv om koden var riktig, fordi de bare ventet ett sekund på at siden ble tegnet. De venter nå lenger, og tre tester som så etter noe appen gjør et øyeblikk senere, venter på det.",
+    "Hver natt lages en oversikt over tester som har vært røde og så grønne på samme kode de siste to ukene, så de blir rettet."
+  ],
+  "utenVarsel": true
+}

@@ -195,6 +195,15 @@ describe('rettferdighet over tid (A-REF-06), fasit 4 i §6.4', () => {
     expect(counts).toEqual([3, 3, 3]);
   });
 
+  it('en som har sluttet, hindrer ikke utjevningen mellom de andre (#1074): A 5, B 3 og C 1 tidligere gir A 3 og B 5 av åtte nye', () => {
+    // Ni tidligere torsdager, forventet 3 hver. C har sluttet. A og B har 8 fra før og skal ha 16 til sammen, 8 hver.
+    const three = [...people, person('c', 'lis', ALL)];
+    const old = withHistory(stateWith(three), S.referent, [['a', 5], ['b', 3], ['c', 1]], past.slice(0, 9));
+    const s = tasksOnly({ ...old, people: three.map((x) => (x.id === 'c' ? { ...x, active: false } : x)), peopleHistory: [{ effectiveFrom: '2026-01-01', people: three }], peopleFrom: TODAY });
+    const p = propose(s);
+    expect([countOf(p.state, 'a'), countOf(p.state, 'b'), countOf(p.state, 'c')]).toEqual([3, 5, 0]);
+  });
+
   it('spres i tid: ingen får to torsdager på rad når det kan unngås', () => {
     const three = [person('a', 'lis', ALL), person('b', 'lis', ALL), person('c', 'lis', ALL)];
     const p = propose(tasksOnly(stateWith(three)), { from: '2027-01-04', to: '2027-02-12' }); // seks torsdager

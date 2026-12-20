@@ -9,13 +9,13 @@ Det er tre oppryddinger, og hver gren hører til nøyaktig én:
 
 | Grener | Ryddes av | Regler |
 | --- | --- | --- |
-| `kuratorjobb/…` med gyldig navn | «Rydd ferdige kuratorjobbgrener», hver time | [kuratorjobber.md](kuratorjobber.md), «Automatisk opprydding av jobbgrener» |
-| `kurateringsko/okt/…` med gyldig navn | Kurateringskøen, hver time | [kurateringsko.md](kurateringsko.md), `okt_slettes_etter_dager` |
-| Alle andre, unntatt hovedgrenen og `kurateringsko/tilstand` | «Rydd gamle grener», hver time | Under |
+| `kuratorjobb/…` med gyldig navn | «Rydd ferdige kuratorjobbgrener», én gang i døgnet | [kuratorjobber.md](kuratorjobber.md), «Automatisk opprydding av jobbgrener» |
+| `kurateringsko/okt/…` med gyldig navn | Kurateringskøen, hver fjerde time og når en kurator spør | [kurateringsko.md](kurateringsko.md), `okt_slettes_etter_dager` |
+| Alle andre, unntatt hovedgrenen og `kurateringsko/tilstand` | «Rydd gamle grener», én gang i døgnet | Under |
 
 ## Rydd gamle grener
 
-Arbeidsflyten `.github/workflows/rydd-grener.yml` går hver time fra `main`,
+Arbeidsflyten `.github/workflows/rydd-grener.yml` går etter tidsplanen i filen (tabellen over) fra `main`,
 kan startes for hånd (med «kun vis» for en forhåndsvisning uten sletting), og
 starter også når reglene endres på `main`. Reglene står i
 `src/grenrydding/regler.ts`, kjøringen i `src/grenrydding/kjoring.ts`, med

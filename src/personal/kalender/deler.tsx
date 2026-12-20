@@ -15,6 +15,7 @@ import { lagErApne, useEscapelag } from '../../hooks/lagstakk'
 import { iSkrivefelt, lagOverSiden } from '../../hooks/useKeyboard'
 import type { StatusDefinition } from '@delt/personal/types'
 import { useDraForALukke } from './arkdra'
+import { drar } from './drag'
 import { KALENDERIKONER, STATUSTEGNING, type Kalenderikon } from './ikoner'
 import { useKalender } from './Kalenderdata'
 import { useKladd } from './Kladdlag'
@@ -476,7 +477,7 @@ export const forklaringstekst = (el: HTMLElement): string | undefined =>
  * Korte forklaringer (`data-hint`) i en liten boble over elementet, med en
  * gang ved peker og tastaturfokus. Én felles boble for hele kalenderen, så et
  * rutenett med tusenvis av celler ikke trenger ett tips per celle. Den vises
- * ikke mens noe dras (`data-drar` på dokumentet), og forsvinner ved trykk,
+ * ikke mens noe dras (`drag.ts`), og forsvinner ved trykk,
  * rulling og Escape. Teksten står også i elementets eget navn for skjermlesere.
  *
  * Et element med `data-hint-rik` får i stedet innholdet en registrert
@@ -509,7 +510,7 @@ export function Hint() {
       settVist(null)
     }
     const vis = (el: HTMLElement) => {
-      if (!el.dataset.hint || document.documentElement.hasAttribute('data-drar')) return skjul()
+      if (!el.dataset.hint || drar()) return skjul()
       aktiv = el
       settVist(el)
     }

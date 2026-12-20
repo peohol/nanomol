@@ -36,6 +36,7 @@
 import { useEffect, useSyncExternalStore, type RefObject } from 'react'
 import { fokustype } from '../../domain/tastatur'
 import { fokusertNa, lagLiggerOver } from '../../hooks/useKeyboard'
+import { drar } from './drag'
 import { meldPaaEscape } from './escape'
 import './panorering.css'
 
@@ -128,11 +129,11 @@ const iRutenettet = (el: EventTarget | null): boolean => !!gjelder && !!rammeFor
 
 /**
  * Pågår en annen operasjon i kalenderen som et trykk med hånden ikke må blande seg i: en flytting (med mus eller med
- * tastaturet, `data-drar`/`data-velger-mal`), en periodegest (`data-periodegest`) eller zoomen (`data-zoomer`).
+ * tastaturet, `drag.ts`/`data-velger-mal`), en periodegest (`data-periodegest`) eller zoomen (`data-zoomer`).
  */
 function annetPagar(): boolean {
   const r = document.documentElement
-  return r.hasAttribute('data-drar') || r.hasAttribute('data-periodegest') || r.hasAttribute('data-velger-mal') || !!gjelder?.querySelector('[data-zoomer]')
+  return drar() || r.hasAttribute('data-periodegest') || r.hasAttribute('data-velger-mal') || !!gjelder?.querySelector('[data-zoomer]')
 }
 
 /**
