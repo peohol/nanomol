@@ -106,6 +106,34 @@ testprosessene og skriptene de starter leser, ikke det Vite-oppsettet leser
 for å lage de virtuelle modulene; de følger testvalget gjennom
 `VIRTUELLE_MODULER` i `testvalg.ts`.
 
+## Ustabile tester
+
+En test som blir rød og så grønn på samme commit, sier ingenting om endringen
+den stoppet: samme kode ga ulikt svar. Slike tester rettes; de kjøres ikke om
+igjen automatisk, for det ville skjult ekte kappløp i appen.
+
+Nattkjøringen skriver lista over dem
+([`src/drift/ustabiletester.ts`](../src/drift/ustabiletester.ts)): hver jobb i
+CI eller nattkjøringen som de siste 14 døgnene ble rød og senere grønn på
+samme commit, med testene loggen melder som feilet. Lista står på kjøringen og
+i Issue-et «Ustabile tester i CI», som skrives på nytt hver natt og lukkes når
+lista er tom. Den er en oversikt, ikke en kontroll: den stopper ingenting.
+
+De vanlige årsakene i komponenttestene, og hvordan testen skrives i stedet:
+
+- **Testen ser etter noe appen gjør like etterpå.** Fokus som flyttes i neste
+  bilde (`requestAnimationFrame`) eller i en effekt, er ikke flyttet når
+  elementet først står på siden. Vent på det testen påstår
+  (`await waitFor(() => expect(document.activeElement).toBe(…))`), eller på
+  neste bilde før testen skriver i et felt; ellers kan flyttingen komme midt
+  i skrivingen.
+- **Ventegrensen.** `findBy*` og `waitFor` venter ti sekunder
+  ([`hjelp/domventing.ts`](../src/__tests__/hjelp/domventing.ts)), ikke
+  Testing Librarys ene, som en travel CI-maskin ikke alltid rekker. Sett ikke
+  en kortere grense for å få en test til å gå fortere; en test som finner det
+  den venter på, er ferdig like fort uansett.
+- **Datoen.** Se «Datoene i testene» under.
+
 ## Delene testene fordeles på
 
 Ventetiden på CI er tiden til den tregeste delen. Vitest deler derfor
