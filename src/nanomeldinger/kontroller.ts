@@ -591,7 +591,7 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
       fjernUtgatte()
       void synk()
       // Det som ikke var bekreftet sendt da panelet ble lukket.
-      ko.gjenoppta(PLASSER.flatMap((p) => t[p]?.id ?? []))
+      ko.gjenoppta(PLASSER.flatMap((p) => t[p]?.id ?? []), na())
     } else void apne()
   }
 

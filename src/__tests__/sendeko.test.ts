@@ -6,11 +6,14 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { lagLivssyklus, type Livssyklus } from '../meldinger/livssyklus'
-import { lagSendeko, type Sending } from '../meldinger/sendeko'
+import { GJENOPPTAS_INNEN_MS, IKKE_SENDT, lagSendeko, type Sending } from '../meldinger/sendeko'
 
 interface Ventende extends Sending {
   tekst: string
 }
+
+/** Klokken like etter at meldingene i testene er skrevet. */
+const LIKE_ETTER = Date.parse('2026-12-20T08:01:00Z')
 
 /** Lar alt som er klart, gå ferdig. */
 const ferdig = () => new Promise<void>((r) => setTimeout(r, 0))
@@ -171,7 +174,7 @@ describe('sendekøen når kontrolleren stoppes og startes igjen', () => {
     // Den første sendingen fra forrige runde får aldri svar; den nye runden venter ikke på den.
     start()
     ko.nullstill()
-    ko.gjenoppta(['a', 'b'])
+    ko.gjenoppta(['a', 'b'], LIKE_ETTER)
     await ferdig()
     expect(sendt()).toEqual(['b:k-en', 'b:k-en'])
     kall[1]!.svar('melding en')
@@ -194,9 +197,60 @@ describe('sendekøen når kontrolleren stoppes og startes igjen', () => {
     liv.stopp()
     start()
     ko.nullstill()
-    ko.gjenoppta(['a'])
+    ko.gjenoppta(['a'], LIKE_ETTER)
     await ferdig()
     expect(sendt()).toEqual(['a:k-en'])
+  })
+
+  it('stiller ikke det som alt står i køen, der en gang til', async () => {
+    const { liv, start, ko, kall, ny, sendt, status } = oppsett()
+    ko.leggTil('a', ny('en'))
+    ko.leggTil('a', ny('to'))
+    await ferdig()
+    liv.stopp()
+    start()
+    ko.nullstill()
+    // To utløsere like etter hverandre (første side hentet to ganger).
+    ko.gjenoppta(['a'], LIKE_ETTER)
+    ko.gjenoppta(['a'], LIKE_ETTER)
+    await ferdig()
+    kall[1]!.svar('melding en')
+    await ferdig()
+    kall[2]!.svar('melding to')
+    await ferdig()
+    expect(sendt()).toEqual(['a:k-en', 'a:k-en', 'a:k-to'])
+    expect(status('a')).toEqual([])
+    // Det som nettopp er stilt i køen av en ny sending, stilles heller ikke der en gang til.
+    ko.leggTil('a', ny('tre'))
+    await ferdig()
+    ko.gjenoppta(['a'], LIKE_ETTER)
+    await ferdig()
+    expect(sendt()).toEqual(['a:k-en', 'a:k-en', 'a:k-to', 'a:k-tre'])
+  })
+
+  it('sender ikke av seg selv det som har ventet lenge: det står som ikke sendt og kan prøves igjen eller forkastes', async () => {
+    const { liv, start, ko, kall, ny, sendt, status } = oppsett()
+    ko.leggTil('a', ny('gammel', '2026-12-20T08:00:00Z'))
+    ko.leggTil('a', ny('fersk', '2026-12-20T08:09:00Z'))
+    await ferdig()
+    liv.stopp()
+    start()
+    ko.nullstill()
+    ko.gjenoppta(['a'], Date.parse('2026-12-20T08:00:00Z') + GJENOPPTAS_INNEN_MS + 1)
+    await ferdig()
+    expect(sendt()).toEqual(['a:k-gammel', 'a:k-fersk'])
+    expect(status('a')).toEqual([
+      ['gammel', 'feilet', IKKE_SENDT],
+      ['fersk', 'sender', null],
+    ])
+    kall[1]!.svar('melding fersk')
+    await ferdig()
+    ko.provIgjen('a', 'k-gammel')
+    await ferdig()
+    expect(sendt()).toEqual(['a:k-gammel', 'a:k-fersk', 'a:k-gammel'])
+    kall[2]!.svar('melding gammel')
+    await ferdig()
+    expect(status('a')).toEqual([])
   })
 })
 

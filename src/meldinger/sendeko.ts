@@ -13,7 +13,9 @@
  *   var underveis, leses ikke. Det ventende står hos kontrolleren, og det som
  *   ikke er bekreftet, sendes på nytt når den startes igjen (`gjenoppta`).
  *   Ingen vet om den første sendingen kom fram; databasen gir den samme
- *   meldingen for samme `klient_id`.
+ *   meldingen for samme `klient_id`. Det som har ventet lenge
+ *   (`GJENOPPTAS_INNEN_MS`), sendes ikke av seg selv: det står som ikke sendt,
+ *   så brukeren selv velger om en gammel melding skal ut nå.
  *
  * Køen eier ikke de ventende meldingene: de står i kontrollerens tilstand,
  * der flettingen også tar dem ut når meldingen kommer en annen vei
@@ -21,6 +23,11 @@
  * aldri i logger.
  */
 import { feiltekst } from './livssyklus'
+
+/** Så gammel kan en ubekreftet melding være og likevel sendes av seg selv når kontrolleren startes igjen. */
+export const GJENOPPTAS_INNEN_MS = 10 * 60_000
+/** Det som står ved en melding som har ventet for lenge til å sendes av seg selv. */
+export const IKKE_SENDT = 'Meldingen ble ikke sendt.'
 
 /** Det køen trenger av en ventende melding. */
 export interface Sending {
@@ -59,12 +66,19 @@ export interface Sendeko<V extends Sending> {
   forkast: (samtale: string, klientId: string) => void
   /** En ny runde: køen fra forrige runde venter ingen på. */
   nullstill: () => void
-  /** Stiller det som ikke er bekreftet sendt i samtalene, i køen igjen, i den rekkefølgen det ble skrevet. */
-  gjenoppta: (samtaler: readonly string[]) => void
+  /**
+   * Stiller det som ikke er bekreftet sendt i samtalene, i køen igjen, i den
+   * rekkefølgen det ble skrevet. Det som alt står i køen, stilles ikke en gang
+   * til, og det som har ventet lenger enn `GJENOPPTAS_INNEN_MS` (målt mot
+   * `na`, klokken `sendt_kl` er satt etter), merkes som ikke sendt.
+   */
+  gjenoppta: (samtaler: readonly string[], na?: number) => void
 }
 
 export function lagSendeko<V extends Sending, M>(valg: Sendekovalg<V, M>): Sendeko<V> {
   let kjede: Promise<void> = Promise.resolve()
+  /** Det som står i køen i runden som går (`klient_id`), så ingenting stilles der to ganger. */
+  let iKoen = new Set<string>()
 
   const finn = (samtale: string, klientId: string) => valg.ventende(samtale).find((v) => v.klient_id === klientId)
 
@@ -92,7 +106,9 @@ export function lagSendeko<V extends Sending, M>(valg: Sendekovalg<V, M>): Sende
 
   const iKo = (samtale: string, klientId: string) => {
     const gjelder = valg.vakt()
-    kjede = kjede.then(() => (gjelder() ? sendNa(samtale, klientId) : undefined))
+    const koen = iKoen
+    koen.add(klientId)
+    kjede = kjede.then(() => (gjelder() ? sendNa(samtale, klientId) : undefined)).finally(() => void koen.delete(klientId))
   }
 
   return {
@@ -110,12 +126,16 @@ export function lagSendeko<V extends Sending, M>(valg: Sendekovalg<V, M>): Sende
     },
     nullstill: () => {
       kjede = Promise.resolve()
+      iKoen = new Set()
     },
-    gjenoppta: (samtaler) => {
+    gjenoppta: (samtaler, na = Date.now()) => {
       samtaler
-        .flatMap((samtale) => valg.ventende(samtale).flatMap((v) => (v.status === 'sender' ? [{ samtale, v }] : [])))
+        .flatMap((samtale) => valg.ventende(samtale).flatMap((v) => (v.status === 'sender' && !iKoen.has(v.klient_id) ? [{ samtale, v }] : [])))
         .sort((a, b) => a.v.sendt_kl.localeCompare(b.v.sendt_kl))
-        .forEach(({ samtale, v }) => iKo(samtale, v.klient_id))
+        .forEach(({ samtale, v }) => {
+          if (na - Date.parse(v.sendt_kl) > GJENOPPTAS_INNEN_MS) oppdater(samtale, v.klient_id, { status: 'feilet', feil: IKKE_SENDT })
+          else iKo(samtale, v.klient_id)
+        })
     },
   }
 }
