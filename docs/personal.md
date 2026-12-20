@@ -1014,6 +1014,17 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   (registreringen, den samlede endringshistorikken og gjenopprettingen) ser
   bare de ferieansvarlige en avvist registrering; for alle andre har den
   aldri stått der, så de verken ser avslaget eller kan gjenopprette det.
+  **Avslaget gir tilbake det ønsket erstattet** (A-REV-02, #1153): hadde
+  medarbeideren en annen status den dagen som ønsket ble byttet fra eller
+  som ble fjernet i samme lagring (for eksempel en forekomst av
+  «Hjemmekontor hver fredag»), står den igjen etter avslaget, med
+  klokkeslettet og merknaden, og en forekomst hører til gjentakelsen igjen.
+  Det gjelder også en godkjent ferie som omgjøres til avvist. For andre
+  enn de ferieansvarlige har statusen stått der hele tiden, og «hvem la
+  inn statusen» er den som la den inn den gangen. Ikke gitt tilbake: en
+  vakt eller oppgave som fordeles, en status fra en felles aktivitet (den
+  kommer tilbake av seg selv), en status reglene ikke lenger tillater der,
+  og en forekomst av en gjentakelse som er endret eller slettet siden.
 - **Godkjenningen gjelder datoene**, ikke registreringene: en dato som
   mister ferien (slettet, forkortet, flyttet, erstattet, uansett vei inn),
   mister godkjenningen, og datoene samles i en oppfølgingssak for de
@@ -1030,8 +1041,10 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   utvalget Ferieønsker (standard),
   Ferie uten ledergodkjenning eller Begge, og filtre på datoer, vurdering og
   medarbeider. Bekreftelsen nederst teller vurderingene og gjelder også dem
-  som er skjult av utvalget eller filtrene, og sier det. Avvisning av
-  egenregistrert ferie krever et eget kryss. Utformingen:
+  som er skjult av utvalget eller filtrene, og sier det. Den teller og
+  viser bare dagene fra i dag (A-REV-03): for et ønske som har begynt,
+  nevner dialogen dagene som gjenstår, og sier at de passerte står som de
+  er. Avvisning av egenregistrert ferie krever et eget kryss. Utformingen:
   [personal-design.md](personal-design.md), «Ferie». Prøvd i
   `feriefane.test.tsx` og i nettleseren med
   `src/__tests__/qa/personalferie.ts` (FE1–FE4).
@@ -1096,8 +1109,9 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   «Ikke vurdert». Omgjøringen gjelder datoene fra i dag som står slik
   vedtaket etterlot dem: for et godkjent vedtak dagene som fortsatt har
   godkjenningen, for et avslag dagene som er ledige (som for
-  «Gjenopprett»: en status fra en felles aktivitet hindrer ikke), også når
-  medarbeideren har slettet markeringen. Passerte dager står som de ble.
+  «Gjenopprett»: en status fra en felles aktivitet hindrer ikke) eller bare
+  har det avslaget selv ga tilbake, uendret siden (det viker for ferien
+  eller ønsket igjen), også når medarbeideren har slettet markeringen. Passerte dager står som de ble.
   Dialogen nevner dagene som er endret siden eller passert og ikke røres. Til avvist fjernes ferien som ved en
   avvisning; til godkjent legges den inn med godkjenningen; tilbake til
   «Ikke vurdert» blir det et ferieønske (eller ferie uten ledergodkjenning)

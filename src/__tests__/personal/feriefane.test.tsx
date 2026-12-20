@@ -270,6 +270,26 @@ describe('fanen Ferie', () => {
     expect(statuser).toEqual(dager(man, 3).map((d) => `${d} ${S_ID.vacation}`))
     expect(await radene()).toEqual([])
   })
+
+  it('viser og bekrefter bare dagene fra i dag for et ønske som har begynt, og sier at de passerte står (#1153)', async () => {
+    const kollega = (await lesDb(p, 'arkitektB')).medarbeidere.find((m) => m.syntetisk && m.id !== alma && m.id !== ansvarlig)!
+    const d = dager(addDays(iDag, -3), 8)
+    await settDager(d, S_ID.wishOff, kollega.id)
+    await p.kall('systemarkitekt', 'select public.personal_vurder_ferie($1, $2, $3, $4, $5, $6, $7)', [p.S, kollega.id, 'onske', d[0], d[7], JSON.stringify([{ fra: d[0], til: d[7], vurdering: 'avvis' }]), null])
+    await visFane()
+    const linje = await screen.findByRole('region', { name: 'Bekreftelse' })
+    expect(within(linje).getByText('1 avvisning')).toBeTruthy()
+    await userEvent.click(within(linje).getByRole('button', { name: 'Bekreft' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Bekreft behandling av ferieønsker' })
+    // Linjen gjelder i dag til ønskets slutt, ikke de tre dagene som er passert.
+    expect(within(dialog).getAllByRole('listitem').map((li) => li.textContent)).toEqual([`${kollega.navn}, ${datospenn(iDag, d[7]!, iDag)}`])
+    expect(within(dialog).getByText(/Bekreftelsen gjelder fra i dag: dager som er passert, står som de er\./)).toBeTruthy()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Bekreft og varsle' }))
+    expect(await screen.findByText(/^Bekreftet: 0 godkjenninger og 1 avvisning\./)).toBeTruthy()
+    const igjen = (await kalender(p, 'arkitektB', d[0]!, d[7]!)).oppforinger.filter((o) => o.medarbeider === kollega.id).map((o) => o.dato)
+    expect(igjen).toEqual(d.slice(0, 3))
+    await settDager(igjen, null, kollega.id)
+  })
 })
 
 describe('Endringer og Arkiv (#1046)', () => {

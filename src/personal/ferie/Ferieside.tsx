@@ -178,7 +178,7 @@ function Ferieonsker({
   const synlig = useCallback((o: Ferieonske) => passer(o, utvalg, filter), [utvalg, filter])
   const viste = useMemo(() => ferie.onsker.filter(synlig), [ferie.onsker, synlig])
   const gruppene = useMemo(() => grupper(viste, gruppering, navn), [viste, gruppering, navn])
-  const grunnlaget = useMemo(() => tilBekreftelse(ferie.onsker, synlig), [ferie.onsker, synlig])
+  const grunnlaget = useMemo(() => tilBekreftelse(ferie.onsker, synlig, iDag), [ferie.onsker, synlig, iDag])
   const medOnsker = useMemo(() => [...new Set(ferie.onsker.map((o) => o.medarbeider))].sort((a, b) => navn(a).localeCompare(navn(b), 'nb')), [ferie.onsker, navn])
   const oppsett = ferie.tilstand.status === 'klar' ? ferie.tilstand.data.oppsett : null
 

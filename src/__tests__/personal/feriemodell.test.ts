@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { Ferieonske } from '../../personal/ferie/api'
-import { delerFor, grupper, onskenokkel, passer, tilBekreftelse, UTEN_FILTER, valgFor } from '../../personal/ferie/modell'
+import { bekreftelsesdeler, delerFor, grupper, onskenokkel, passer, tilBekreftelse, UTEN_FILTER, valgFor } from '../../personal/ferie/modell'
 
 const onske = (medarbeider: string, fra: string, til: string, ekstra: Partial<Ferieonske> = {}): Ferieonske => ({
   medarbeider,
@@ -78,13 +78,36 @@ describe('bekreftelsen', () => {
     const ferie = onske('c', '2027-06-01', '2027-06-01', { art: 'ferie', vurdering: vurdert([{ fra: '2027-06-01', til: '2027-06-01', vurdering: 'avvis' }], 'v3') })
     const ikke = onske('c', '2027-09-01', '2027-09-02')
     const uten = onske('a', '2027-10-01', '2027-10-01', { vurdering: vurdert([{ fra: '2027-10-01', til: '2027-10-01' }], 'v4') })
-    const g = tilBekreftelse([godkjent, delt, ferie, ikke, uten], (o) => o.art === 'onske')
+    const g = tilBekreftelse([godkjent, delt, ferie, ikke, uten], (o) => o.art === 'onske', '2027-01-04')
     expect(g.vurderinger).toEqual([
       { id: 'v1', revisjon: 2 },
       { id: 'v2', revisjon: 2 },
       { id: 'v3', revisjon: 2 },
     ])
-    expect([g.godkjent, g.avvist, g.skjult]).toEqual([2, 2, 1])
+    expect([g.godkjent, g.avvist, g.skjult, g.passert]).toEqual([2, 2, 1, false])
     expect(g.ferieAvvist).toEqual([ferie])
+  })
+
+  it('gjelder bare datoene fra i dag: passerte dager og deler som er helt passert, er ikke med (A-REV-03)', () => {
+    const iDag = '2027-07-07'
+    const uka = ['2027-07-05', '2027-07-06', '2027-07-07', '2027-07-08', '2027-07-09']
+    // Et ønske som har begynt, avvist i sin helhet: bekreftelsen gjelder onsdag–fredag.
+    const begynt = onske('a', uka[0]!, uka[4]!, { datoer: uka, vurdering: vurdert([{ fra: uka[0]!, til: uka[4]!, vurdering: 'avvis' }], 'v1') })
+    expect(bekreftelsesdeler(begynt, iDag)).toEqual([{ nokkel: '2027-07-05|2027-07-09', fra: '2027-07-07', til: '2027-07-09', godkjent: false }])
+    // Delt: den første delen er helt passert og bekreftes ikke; den andre godkjennes.
+    const delt = onske('b', uka[0]!, uka[4]!, {
+      datoer: uka,
+      vurdering: vurdert([{ fra: uka[0]!, til: uka[1]!, vurdering: 'avvis' }, { fra: uka[2]!, til: uka[4]!, vurdering: 'godkjenn' }], 'v2'),
+    })
+    expect(bekreftelsesdeler(delt, iDag).map((d) => [d.fra, d.til, d.godkjent])).toEqual([['2027-07-07', '2027-07-09', true]])
+    // Egenregistrert ferie der bare den passerte delen er avvist: ingenting å bekrefte, og ingen ferie fjernes.
+    const ferie = onske('c', uka[0]!, uka[4]!, { art: 'ferie', datoer: uka, vurdering: vurdert([{ fra: uka[0]!, til: uka[1]!, vurdering: 'avvis' }, { fra: uka[2]!, til: uka[4]! }], 'v3') })
+    const fremtid = onske('c', '2027-08-02', '2027-08-03', { vurdering: vurdert([{ fra: '2027-08-02', til: '2027-08-03', vurdering: 'godkjenn' }], 'v4') })
+
+    const g = tilBekreftelse([begynt, delt, ferie, fremtid], () => true, iDag)
+    expect(g.vurderinger.map((v) => v.id)).toEqual(['v1', 'v2', 'v4'])
+    expect([g.godkjent, g.avvist, g.passert]).toEqual([2, 1, true])
+    expect(g.ferieAvvist).toEqual([])
+    expect(tilBekreftelse([fremtid], () => true, iDag).passert).toBe(false)
   })
 })

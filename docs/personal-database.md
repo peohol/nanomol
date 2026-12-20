@@ -2170,8 +2170,9 @@ med de samme datoene, tar bare med datoene fra i dag (passerte dager i et
 `personal.skriv_kalender_internt` (de samme stiene som
 `personal_endre_kalender` etter kontrollen: låsene, `skriv_kalender_rader`,
 kladdcellene som går ut, normaliseringen), godkjenningene først og så
-avvisningene, som loggen merker med opphavet `ferieavslag`. Før
-normaliseringen knytter `personal.knytt_til_gjentakelser` det som er skrevet,
+avvisningene (`personal.ferie_avvis`), som loggen merker med opphavet
+`ferieavslag` og som gir tilbake det ønsket erstattet («Avslaget gir
+tilbake» under). Før normaliseringen knytter `personal.knytt_til_gjentakelser` det som er skrevet,
 til gjentakelsen det ble tatt ut av (under). Så
 vedtakene, godkjenningene, avslagene og beskjedene, og vurderingene fjernes.
 `personal.ferievedtak` settes lokalt i transaksjonen, så utløseren under ikke
@@ -2231,6 +2232,52 @@ Avslagene som er skjult for den innloggede, gis ett sted
 
 Prøvd i `ferieavslag.historikk.db.test.ts` for lokal administrator og
 vaktplanansvarlig uten ferieansvar, og for de ferieansvarlige, som ser alt.
+
+**Avslaget gir tilbake det ønsket erstattet (#1153, A-REV-02,
+`*_personal_ferie_gir_tilbake.sql`).** `personal.ferie_avvis` fjerner
+registreringene med opphavet `ferieavslag` og kaller
+`personal.ferie_gi_tilbake`, som for hver registrering avvist i
+transaksjonen følger kjeden av ønske- og ferieregistreringer bakover (som
+`personal.skjulte_ferieavslag`) til den som kom først. Det den erstattet,
+er statusen den ble byttet fra (loggraden med to ulike statuser) og det en
+bruker fjernet samme dag i samme lagring. Hver medarbeiders registreringer
+skrives samlet som nye registreringer gjennom
+`personal.skriv_kalender_internt` (`personal.ferie_skriv_tilbake`; går ikke
+alle, hver for seg), med klokkeslettet, merknaden, låsen og fritaket fra
+loggraden. En forekomst knyttes til gjentakelsen igjen, og en periode kommer
+tilbake som én periode. Loggraden for tilbakeføringen har
+`personal.endringer.gir_tilbake`: ID-en til registreringen som sto der før
+(utløseren `personal.logg_oppforing` setter den for akkurat registreringene
+`personal.gir_tilbake` nevner i transaksjonen). Av den følger:
+
+- **Opphavet.** `personal_statusopphav` regner en registrering som er gitt
+  tilbake, og dem den er gitt tilbake etter, som én: «lagt inn» er den som
+  la inn statusen den gangen, for alle som spør.
+- **Historikken for andre enn de ferieansvarlige.**
+  `personal.synlige_endringer` viser verken raden der statusen ble fjernet
+  for ønsket, eller raden der den ble gitt tilbake, og radene til den gamle
+  registreringen får ID-en til den som står der nå (også gjennom flere
+  avslag). `personal.seriebilder` utelater revisjonen som tok forekomsten ut
+  av gjentakelsen, og den som knyttet den til igjen. De ferieansvarlige ser
+  alt som det er ført.
+- **Omgjøringen.** `personal.ferie_ledig_etter_avslag` regner en dag som
+  ledig for avslaget også når det eneste som står der utenom statuser fra
+  felles aktiviteter, er det avslaget selv ga tilbake og som ikke har en
+  senere loggrad. Omgjøringen tar det ut før ferien eller ønsket legges inn;
+  avvises det på nytt, gis det samme tilbake igjen.
+
+Ikke gitt tilbake: en registrering uten ID i loggen (eldre enn #1028), en
+status fra en felles aktivitet (også en som var overstyrt for hånd uten ny
+status: aktiviteten gir den tilbake uten overstyringen), en vakt eller
+oppgave som fordeles (`staffing`), det kalenderens regler ikke tillater der
+nå (feilkode 22023 fra skrivingen: dagen står som den er), og en forekomst
+av en gjentakelse som ikke lenger har datoen som unntak. Kjente
+begrensninger: en periode som gis tilbake, er en ny periode, så periodens
+egen historikk viser for alle at den gamle ble tømt da ønsket kom, og at en
+ny kom ved avslaget (ønsket og avslaget vises ikke); en dag i en periode
+gis tilbake også om resten av perioden er fjernet siden; og avslag fattet
+før migrasjonen gir ingenting tilbake. Prøvd i `ferie.tilbake.db.test.ts`
+og `ferieavslag.historikk.db.test.ts`.
 
 **Oppsettet.** Kontrollene fra #1028 heter nå `personal.oppsettformfeil_1028`
 og `personal.oppsettfeil_1028` og får reglene uten `vacation` og
@@ -2300,10 +2347,10 @@ bekreftelsen og omgjøringen. Hva som kan røres, regnes i databasen:
 etterlot dem, fra i dag (for et godkjent vedtak datoene som fortsatt har
 godkjenningen fra det, for et avslag datoene uten registrering ut over
 statuser fra felles aktiviteter (`aktivitet_rot` satt; de viker for ferien
-og kommer tilbake av seg selv, #1153), `personal.ferie_ledig`; ingenting
-for et omgjort vedtak), og
+og kommer tilbake av seg selv, #1153) og det avslaget selv ga tilbake,
+`personal.ferie_ledig_etter_avslag`; ingenting for et omgjort vedtak), og
 `personal.feriesak_gjenopprettbare(sak)` de fjernede datoene fra i dag som
-er ledige og ikke gjenopprettet. Inngangene, alle bak
+er ledige (`personal.ferie_ledig`) og ikke gjenopprettet. Inngangene, alle bak
 `personal.krev_ferieansvar`:
 
 - `public.personal_ferie_saker(fagmiljø)`: de åpne sakene med vedtaket og
@@ -2322,7 +2369,8 @@ er ledige og ikke gjenopprettet. Inngangene, alle bak
   som står og datoene klienten viste (ellers PT409), opphever det gamle
   (beskjeden om det slutter å gjelde) og skriver kalenderen gjennom
   `personal.skriv_kalender_internt`. Godkjent til avvist fjerner ferien med
-  opphavet `ferieavslag`; avvist til godkjent legger feriestatusen inn på de
+  opphavet `ferieavslag` og gir tilbake det ønsket erstattet
+  (`personal.ferie_avvis`); avvist til godkjent legger feriestatusen inn på de
   ledige dagene og markerer avslaget som slettet; tilbake til «Ikke
   vurdert» gjør et godkjent ønske til ønskestatusen igjen (egenregistrert
   ferie står, uten godkjenning). Et avslag som omgjøres, gir hver

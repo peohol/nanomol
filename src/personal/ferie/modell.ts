@@ -45,6 +45,25 @@ export function delspenn(o: Pick<Ferieonske, 'datoer'>, d: Onskedel): { fra: Iso
   return { fra: x[0] ?? d.fra, til: x[x.length - 1] ?? d.til }
 }
 
+/** Én vurdert del slik bekreftelsen gjelder den: datoene fra i dag. */
+export interface Bekreftelsesdel {
+  nokkel: string
+  fra: IsoDate
+  til: IsoDate
+  godkjent: boolean
+}
+
+/**
+ * Delene av ønsket som bekreftes: de vurderte, med datoene fra i dag. Passerte
+ * dager i et ønske som har begynt, står som de ble, og en del uten datoer fra
+ * i dag bekreftes ikke (A-REV-03, som `personal_bekreft_ferie`).
+ */
+export const bekreftelsesdeler = (o: Pick<Ferieonske, 'fra' | 'til' | 'vurdering' | 'datoer'>, iDag: IsoDate): Bekreftelsesdel[] =>
+  delene(o).flatMap((d) => {
+    const datoer = d.vurdering ? delensDatoer(o, d).filter((x) => x >= iDag) : []
+    return datoer.length ? [{ nokkel: `${d.fra}|${d.til}`, fra: datoer[0]!, til: datoer[datoer.length - 1]!, godkjent: d.vurdering === 'godkjenn' }] : []
+  })
+
 /** Datoene ønsket kan deles etter: hver ønskedato med en senere ønskedato i den samme delen. */
 export const delingspunkter = (o: Pick<Ferieonske, 'fra' | 'til' | 'vurdering' | 'datoer'>): IsoDate[] =>
   delene(o).flatMap((d) => delensDatoer(o, d).slice(0, -1))
@@ -162,22 +181,27 @@ export interface Bekreftelsesgrunnlag {
   ferieAvvist: Ferieonske[]
   /** Vurderte ønsker som filtrene eller utvalget skjuler nå. */
   skjult: number
+  /** Om noe av det som bekreftes, har vurderte dager som er passert: de står som de er. */
+  passert: boolean
 }
 
-/** Hva bekreftelsen gjelder: alle vurderte ønsker, også de skjulte (`synlig`). «Ikke vurdert» røres ikke. */
-export function tilBekreftelse(onsker: readonly Ferieonske[], synlig: (o: Ferieonske) => boolean): Bekreftelsesgrunnlag {
-  const g: Bekreftelsesgrunnlag = { vurderinger: [], godkjent: 0, avvist: 0, ferieAvvist: [], skjult: 0 }
+/**
+ * Hva bekreftelsen gjelder: alle vurderte ønsker, også de skjulte (`synlig`),
+ * for datoene fra i dag (`bekreftelsesdeler`). «Ikke vurdert» røres ikke.
+ */
+export function tilBekreftelse(onsker: readonly Ferieonske[], synlig: (o: Ferieonske) => boolean, iDag: IsoDate): Bekreftelsesgrunnlag {
+  const g: Bekreftelsesgrunnlag = { vurderinger: [], godkjent: 0, avvist: 0, ferieAvvist: [], skjult: 0, passert: false }
   for (const o of onsker) {
     const v = o.vurdering
-    const deler = delene(o)
-    const godkjent = deler.filter((d) => d.vurdering === 'godkjenn').length
-    const avvist = deler.filter((d) => d.vurdering === 'avvis').length
-    if (!v || godkjent + avvist === 0) continue
+    const deler = bekreftelsesdeler(o, iDag)
+    if (!v || !deler.length) continue
+    const avvist = deler.filter((d) => !d.godkjent).length
     g.vurderinger.push({ id: v.id, revisjon: v.revisjon })
-    g.godkjent += godkjent
+    g.godkjent += deler.length - avvist
     g.avvist += avvist
     if (o.art === 'ferie' && avvist) g.ferieAvvist.push(o)
     if (!synlig(o)) g.skjult += 1
+    if (delene(o).some((d) => d.vurdering && delensDatoer(o, d).some((x) => x < iDag))) g.passert = true
   }
   return g
 }
