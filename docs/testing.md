@@ -37,6 +37,14 @@ streng med stien til en endret fil eller en mappe over den. Antallet følger
 det endringen faktisk når, så et voksende testbatteri gjør ikke små endringer
 tregere.
 
+En føring i endringsloggen er data, ikke kode, og hver PR har én. Alene velger
+den testene som selv bruker endringsloggen eller versjonen (de importerer en
+virtuell modul, eller en fil som gjør det), og testene som selv leser
+føringene, ikke hver test som når modulene et sted i appen (`MODULDATA` i
+`testvalg.ts`; Peder 20.12.2026, #1081). En ugyldig føring stopper fortsatt
+disse testene og bygget, og den nattlige kjøringen tar alle. Koden som lager
+modulene, velger som før hver test som når dem.
+
 ## CI
 
 [`ci.yml`](../.github/workflows/ci.yml) har fire jobber:
@@ -73,7 +81,7 @@ En eldre kjøring for samme PR avbrytes når en ny starter.
   | --- | --- | --- |
   | Arbeidstråden | Testene endringene når (`test:berort`), typekontroll når typer, import eller oppsett er endret, og egen nettleserprøving ved UI-endringer | Hele batteriet |
   | CI | Alt klassen krever, på hver versjon av PR-en, også mot ekte Postgres | – |
-  | PR-kontrolløren | Egne nye prøver mot det den mistenker, og nettleserforløp der kontrollen krever det | Repoets og PR-ens tester om igjen når CI er grønn eller kjører for samme versjon |
+  | PR-kontrolløren | Egne nye prøver der det gir uavhengig trygghet, og nettleserforløp der kontrollen krever det | Repoets og PR-ens tester om igjen når CI er grønn eller kjører for samme versjon |
   | Den nattlige kjøringen | Hele batteriet på `main`, og kontrollen av testvalget | – |
 
 - Ikke kjør hele testbatteriet (`npm test`) eller `npm run build` etter hver
@@ -111,7 +119,10 @@ gjøre stien synlig som en streng i koden som leser den (for eksempel
 `join(ROT, 'docs')`), eller med en regel i `klasser.ts`. Sporingen ser det
 testprosessene og skriptene de starter leser, ikke det Vite-oppsettet leser
 for å lage de virtuelle modulene; de følger testvalget gjennom
-`VIRTUELLE_MODULER` i `testvalg.ts`.
+`VIRTUELLE_MODULER` i `testvalg.ts`. En streng med `*` i kode som leser fra
+disk, leses som et mønster for filene den leser (`'**'` er hele repoet): skriv
+ikke slike strenger for annet, for da velges testene som når fila, for hver
+endret fil.
 
 ## Testserveren i CI
 

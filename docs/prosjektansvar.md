@@ -306,7 +306,8 @@ informasjonsutveksling.
       per PR.
    3. PR-kontrolløren abonnerer på PR-en, kontrollerer og skriver én samlet
       vurdering i PR-en. Er en påkrevd kontroll rød for versjonen, sier den
-      fra og venter på en ny i stedet for å kontrollere koden. Ved funn gir
+      fra og kontrollerer koden først når en versjon er grønn eller
+      kontrollene kjører. Ved funn gir
       den også arbeidstråden direkte beskjed, fordi en GitHub-kommentar ikke
       alltid vekker en tråd.
    4. Arbeidstråden retter, svarer kort i PR-en og melder kontrolløren: «Ny
