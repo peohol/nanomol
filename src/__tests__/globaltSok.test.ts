@@ -460,6 +460,30 @@ describe('lesingen av kunnskapsbasen', () => {
     expect(sokGlobalt(indeks, 'kvetiapin')).toEqual(sokGlobalt(forst, 'kvetiapin'))
   })
 
+  it('bygger ikke indeksen én gang per kilde når kildene kommer tett', async () => {
+    // Indekseringen slipper nettleseren til mellom hvert stoff, og kildene svarer imens.
+    let klokke = 0
+    const tid = vi.spyOn(performance, 'now').mockImplementation(() => (klokke += 100))
+    try {
+      const tett: Sokekilder = {
+        sider: sideleser,
+        legemidler: { preparater: async (sider) => sider.map(() => []), interaksjoner: async (sider) => sider.map(() => []) },
+        laboratorier: { les: async () => ({ komponenter: [], analyser: [], laboratorier: [] }) },
+        ventetider: [],
+      }
+      const delvise: Kunnskapsindeks[] = []
+      const indeks = await lesSokeindeks(tett, {}, (d) => delvise.push(d))
+      // Registeret, sidene, og så alt: de tre kildene som kom mens sidene ble indeksert, ga én indeks, ikke tre.
+      expect(delvise).toHaveLength(3)
+      expect(delvise[2]).toBe(indeks)
+      expect(sokGlobalt(delvise[1]!, 'doseringstekst')).toHaveLength(1)
+      tid.mockRestore()
+      expect(indeks.dokumenter).toEqual((await lesSokeindeks(tett)).dokumenter)
+    } finally {
+      tid.mockRestore()
+    }
+  })
+
   it('finner fagsidene i databasen på navnet før sidene selv er lest, og bare de publiserte', async () => {
     const registerlager = lagRegisterlager(kall.klientFor(admin))
     // Utkastet står i registeret for en systemarkitekt, men ikke blant de publiserte.
@@ -767,6 +791,30 @@ describe('mellomlagringen', () => {
     const annet = tellendeKlient()
     await lesSokeindeks(kilderFor(annet.klient, { mellomlager: lager }))
     expect(annet.kalt).toEqual(['sokedata_versjoner', 'les_stoffsideversjoner', 'les_stoffer_utvalg', 'les_preparatsok', 'les_interaksjonssok'])
+    expect(lager.innhold.get(nokkel)).toEqual(riktig)
+  })
+
+  it('prøver utenom lageret igjen når databasen ikke svarte den første gangen', async () => {
+    const lager = minnelager()
+    const ny = await lesSokeindeks(kilderFor(brukerklient, { mellomlager: lager }))
+    const [forste] = await sideleser.lesVersjoner('publisert')
+    const nokkel = `sok:side:publisert:${forste!.id}`
+    const riktig = lager.innhold.get(nokkel) as { data: Stoffsidedata }
+    const ubrukelig = { ...riktig, data: { ...riktig.data, elementer: 'ikke en liste' } }
+    lager.innhold.set(nokkel, ubrukelig)
+
+    // Det lagrede lar seg ikke bruke, og sidene kan ikke leses: ingenting kan skrives over nå.
+    const nede = async (): Promise<never> => {
+      throw new Error('Databasen svarer ikke.')
+    }
+    const uten = await lesSokeindeks({ sider: { lesVersjoner: nede, lesSider: nede }, mellomlager: lager, ventetider: [] })
+    expect(uten.mangler?.sider).toBeDefined()
+    expect(lager.innhold.get(nokkel)).toEqual(ubrukelig)
+
+    // Forsøket er ikke brukt opp: neste gang skrives det ubrukelige over, og søket er helt igjen.
+    const indeks = await lesSokeindeks(kilderFor(brukerklient, { mellomlager: lager }))
+    expect(indeks.mangler).toBeUndefined()
+    expect(indeks.dokumenter).toEqual(ny.dokumenter)
     expect(lager.innhold.get(nokkel)).toEqual(riktig)
   })
 
