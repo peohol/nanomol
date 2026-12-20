@@ -141,10 +141,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'endre_gruppeoppgave(oppgave uuid, tittel text, beskrivelse jsonb, prioritet text)': 'rekkevidde',
   'endre_stoffkategori(kategori uuid, navn text)': 'stoffregister',
   // P2c: brukerlista i administrasjonen, bare kontoene den innloggede administrerer.
-  'brukeroversikt()': 'rekkevidde',
   'er_admin()': 'felles-lesing',
   'er_systemarkitekt()': 'eier',
-  'finn_infosider(navn text[], sidetilstand objekttilstand)': 'radsikkerhet',
   'finn_intervallregelsett(analyttkode text, sidetilstand objekttilstand)': 'radsikkerhet',
   'fjern_gruppeoppgave(oppgave uuid)': 'rekkevidde',
   'fjern_skjult_i_diskusjon(diskusjon uuid, kommentar uuid)': 'rekkevidde',
@@ -208,8 +206,6 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'lagre_utkast(objekt uuid, forventet_revisjon integer, innhold jsonb)': 'rekkevidde',
   'legemiddeldata_status()': 'felles-lesing',
   'legg_til_medlem(brukernavn text, fagmiljo uuid)': 'medlemskapsmyndighet',
-  'les_analyttside(analyttkode text, sidetilstand objekttilstand)': 'radsikkerhet',
-  'les_analyttsider(sidetilstand objekttilstand)': 'radsikkerhet',
   'les_bivirkninger(stoff text)': 'felles-lesing',
   'les_cypinfo(fest_ider text[], cypinfo_ider text[])': 'felles-lesing',
   'les_endringslogg(side jsonb, med_utkast boolean, med_rutiner boolean, etter jsonb, antall integer)': 'rekkevidde',
@@ -234,7 +230,6 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'les_mine_forslag()': 'eier',
   'les_preparatsok(sider jsonb)': 'felles-lesing',
   'les_redaktoransvar(fagmiljo uuid)': 'redaktormyndighet',
-  'les_referanseomrader(sidetilstand objekttilstand)': 'radsikkerhet',
   'les_referanser(sidetilstand objekttilstand)': 'radsikkerhet',
   'les_regelvarsler()': 'innlogget',
   'les_scenarioregler(regeltilstand objekttilstand)': 'radsikkerhet',
@@ -248,10 +243,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'les_stoffer_utvalg(sidetilstand objekttilstand, sider uuid[])': 'radsikkerhet',
   'les_stoffliste(sidetilstand objekttilstand)': 'radsikkerhet',
   'les_stoffregister(sidetilstand objekttilstand)': 'admin-utvidet',
-  'les_stoffside(sidenavn text, sidetilstand objekttilstand)': 'radsikkerhet',
-  'les_stoffsidenavn(sidetilstand objekttilstand)': 'radsikkerhet',
   'les_stoffsideversjoner(sidetilstand objekttilstand)': 'radsikkerhet',
-  'les_stoffsider(sidetilstand objekttilstand)': 'radsikkerhet',
   'les_thc_regelsett(regelsettilstand objekttilstand)': 'radsikkerhet',
   'les_verktoysperrer()': 'innlogget',
   // P2a: snarveien for radsikkerhetsreglene i faginnholdet; svarer bare om den innloggede.
@@ -373,7 +365,6 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'mine_lesbare_fagmiljoer()': 'eier',
   // P2c: den innloggedes egen, hele profil (docs/fagmiljoer.md, «Profiler og profilbilder»).
   'min_profil()': 'eier',
-  'mine_kontohandlinger()': 'kontomyndighet',
   // #731: ny e-postadresse til en annen, etter samme myndighet som passordet.
   'endre_epost(bruker uuid, epost text)': 'kontomyndighet',
   'mine_lesbare_grupper()': 'eier',
@@ -451,7 +442,6 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'trekk_forslag(forslag uuid, begrunnelse text)': 'rekkevidde',
   'uleste_varsler()': 'eier',
   'utgave_som_json(u objektutgaver)': 'radsikkerhet',
-  'valider_scenarioregelsett(innhold jsonb)': 'rekkevidde',
   'verktoysperrehistorikk()': 'systemarkitekt',
   'vis_i_diskusjon(diskusjon uuid, kommentar uuid)': 'rekkevidde',
   // P7 tråd A: gruppechatten (supabase/migrations/*_gruppechat.sql).

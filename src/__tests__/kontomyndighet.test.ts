@@ -511,27 +511,44 @@ describe('det appen får vite om myndigheten', () => {
   type Svar = Map<Navn, { nyttPassord: boolean; endreRolle: boolean }>
   const navn = Object.keys(GALLERI) as Navn[]
 
-  /** `mine_kontohandlinger` slik nettleseren kaller den, med kontoene etter navn. */
+  /**
+   * Knappene brukerlista viser for hver konto, slik nettleseren får dem fra
+   * `medlemsoversikt` i hvert fagmiljø aktøren administrerer. En konto som
+   * står i flere av dem, får handlingen om ett av dem gir den.
+   */
   async function handlinger(aktor: Navn): Promise<Svar> {
-    const { rows } = await som(db, id[aktor], (tx) =>
-      tx.query<{ bruker_id: string; nytt_passord: boolean; endre_rolle: boolean }>(
-        'select * from public.mine_kontohandlinger()',
-      ),
-    )
     const etterId = new Map(navn.map((n) => [id[n], n]))
-    return new Map(rows.map((r) => [etterId.get(r.bruker_id)!, { nyttPassord: r.nytt_passord, endreRolle: r.endre_rolle }]))
+    const svar: Svar = new Map()
+    for (const f of [KF, RT]) {
+      const rader = await som(db, id[aktor], (tx) =>
+        tx.query<{ bruker_id: string; nytt_passord: boolean; endre_rolle: boolean }>(
+          'select bruker_id, nytt_passord, endre_rolle from public.medlemsoversikt($1)',
+          [fagmiljo[f]],
+        ),
+      ).catch((feil: { code?: string }) => {
+        if (feil.code === '42501') return { rows: [] }
+        throw feil
+      })
+      for (const r of rader.rows) {
+        const mal = etterId.get(r.bruker_id)!
+        const for_ = svar.get(mal)
+        svar.set(mal, {
+          nyttPassord: (for_?.nyttPassord ?? false) || r.nytt_passord,
+          endreRolle: (for_?.endreRolle ?? false) || r.endre_rolle,
+        })
+      }
+    }
+    return svar
   }
 
   it.each(navn)('stemmer med det operasjonene tillater, for %s', async (aktor) => {
     const svar = await handlinger(aktor)
-    for (const mal of navn) {
-      const kan = svar.get(mal)
-      expect(kan === undefined || kan.nyttPassord || kan.endreRolle, `${aktor} → ${mal} uten handlinger`).toBe(true)
-      expect(kan?.nyttPassord ?? false, `${aktor} → ${mal}: passord`).toBe((await nyttPassord(aktor, mal)) === null)
+    for (const [mal, kan] of svar) {
+      expect(kan.nyttPassord, `${aktor} → ${mal}: passord`).toBe((await nyttPassord(aktor, mal)) === null)
       // Rollen kan stoppe på andre regler (siste administrator, midlertidig
       // passord), men aldri på myndigheten når knappen vises.
       const nekterRolle = (await rolle(aktor, mal, GALLERI[mal].rolle === 'admin' ? 'user' : 'admin'))?.code === '42501'
-      expect(kan?.endreRolle ?? false, `${aktor} → ${mal}: rolle`).toBe(!nekterRolle)
+      expect(kan.endreRolle, `${aktor} → ${mal}: rolle`).toBe(!nekterRolle)
     }
   })
 
@@ -539,27 +556,23 @@ describe('det appen får vite om myndigheten', () => {
     const svar = await handlinger('maxhag')
     expect(svar.get('brukerKF')).toEqual({ nyttPassord: true, endreRolle: true })
     expect(svar.get('adminKF')).toEqual({ nyttPassord: true, endreRolle: true })
-    expect(svar.has('peohol')).toBe(false)
-    expect(svar.has('maxhag')).toBe(false)
+    expect(svar.get('peohol')).toEqual({ nyttPassord: false, endreRolle: false })
+    expect(svar.get('maxhag')).toEqual({ nyttPassord: false, endreRolle: false })
   })
 
   it('gir en lokal administrator uten den gamle rollen bare nytt passord, og bare i eget fagmiljø', async () => {
     const svar = await handlinger('lokalUtenRolle')
     expect(svar.get('brukerKF')).toEqual({ nyttPassord: true, endreRolle: false })
     expect([...svar.values()].some((kan) => kan.endreRolle)).toBe(false)
-    expect(svar.has('brukerRT')).toBe(false)
-    expect(svar.has('brukerBegge')).toBe(false)
+    expect(svar.get('brukerRT')?.nyttPassord ?? false).toBe(false)
+    expect(svar.get('brukerBegge')?.nyttPassord ?? false).toBe(false)
   })
 
-  it('er tomt for den som ikke har myndighet over noen', async () => {
+  it('gir ingen handlinger til den som ikke har myndighet over noen', async () => {
     for (const aktor of ['brukerKF', 'gammelAdmin', 'tidligereAdmin', 'nyBruker'] as const) {
-      expect((await handlinger(aktor)).size, aktor).toBe(0)
+      const svar = await handlinger(aktor)
+      expect([...svar.values()].some((kan) => kan.nyttPassord || kan.endreRolle), aktor).toBe(false)
     }
-  })
-
-  it('kan ikke kalles uten innlogging', async () => {
-    const feil = await feilFra(() => som(db, null, (tx) => tx.query('select * from public.mine_kontohandlinger()')))
-    expect(feil?.code).toBe('42501')
   })
 })
 

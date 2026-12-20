@@ -95,7 +95,8 @@ slettingen.
 | Hvem som lagret eller endret (`oppsett.lagret_av`, `kladder.opprettet_av` og `endret_av`) | Nulles når tidspunktet er før logggrensen; selve regelversjonen og kladden står | 12 mnd (Peder 7.12.2026, §6 punkt 3) |
 | `vaktplanansvarlige` | Utpekinger som sluttet før grensen | 24 mnd (Peder 7.12.2026, §6 punkt 1) |
 | `ferieansvarlige` (#1041) | Utpekinger som sluttet før grensen | 24 mnd (som `vaktplanansvarlige`) |
-| `ferievedtak`, `feriegodkjenninger`, `ferieavslag`, `feriebeskjeder`, `feriesaker` (#1041) | Vedtaket med alt som peker på det (`on delete cascade`) når den siste datoen det gjelder (`til`), er før logggrensen | 12 mnd (som historikken, personal.md §6.6) |
+| `feriegodkjenninger` og godkjenningsvedtaket de peker på (`ferievedtak` med beslutningen godkjent, #1041) | Godkjenningen når datoen er før grensen, altså sammen med registreringen den gjelder; vedtaket når den siste datoen det gjelder (`til`), er før grensen. Hvem som godkjente og når, følger godkjenningen | 24 mnd (som registreringene; Peder 20.12.2026, §6 punkt 6) |
+| `ferieavslag` og avslagsvedtaket (`ferievedtak` med beslutningen avvist), `feriebeskjeder`, `feriesaker` (#1041) | Vedtaket med alt som peker på det (`on delete cascade`) når den siste datoen det gjelder (`til`), er før logggrensen; beskjeder og saker for et godkjenningsvedtak når de er skrevet før logggrensen | 12 mnd (som historikken, personal.md §6.6) |
 | `ferievurderinger`, `feriebekreftelser` (#1041) | Vurderinger av ønsker som sluttet før logggrensen; bekreftelser skrevet før logggrensen | 12 mnd |
 
 **Tilpasning av `rydd_statusserier`:** den fjerner i dag bare deler der
@@ -280,5 +281,12 @@ Peder fulgte 7.12.2026 anbefalingene i alle punktene:
    oppbevaringstiden.
 5. **Trinn B** krever bare at slettingen er planlagt (personal-pilot.md §2.4,
    punkt 3). Denne planen oppfyller det når den er slått sammen.
+6. **Feriegodkjenningene** (Peder 20.12.2026, #1115 spørsmål 8, etter
+   revisjonen #1072): godkjenningen har samme frist som registreringen den
+   gjelder, 24 måneder. Med 12 måneder ville en feriedag mistet haken ett år
+   før den selv ble slettet og sett ut som «Ferie uten ledergodkjenning» i
+   mellomtiden. Avslagene, som er de mest følsomme, har en egen linje og
+   slettes etter 12 måneder som før. Hvem som godkjente og når, er en del
+   av godkjenningen og følger den.
 
 Aktiveringen av slettingen i produksjonen krever fortsatt Peders eget ja (§3.3).

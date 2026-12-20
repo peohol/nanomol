@@ -849,7 +849,9 @@ merknader står urørt.
   nøyaktig én status per dag. Alle statuser samme dag må kunne kombineres
   parvis, uavhengig av rekkefølgen de ble lagt inn i. Svarene på vaktvalget
   (§6.3) regnes som samme status. Reglene håndheves på serveren; det finnes
-  ingen administrasjonsflate for dem.
+  ingen administrasjonsflate for dem, og det skal det ikke være nå:
+  endringene er sjeldne og har følger for vaktfordelingen, så de gjøres av
+  en utvikler (Peder 20.12.2026, #1115 spørsmål 16).
 - **Den samme registreringen lagt til to ganger er én** (#1109): et møte
   eller en undervisning med den samme datoen, det samme klokkeslettet og den
   samme merknaden som en som alt står, legges ikke inn en gang til, så et
@@ -1029,7 +1031,11 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
 - **I kalenderen** (#1044) har ferie leder har godkjent, en liten grønn
   hake i alle visningene (også på kortene og klyngene i måneden), og
   statusboblen sier «Godkjent av leder»;
-  medarbeideren selv og de ferieansvarlige ser også hvem og når. Haken
+  medarbeideren selv og de ferieansvarlige ser også hvem og når. I
+  endringshistorikken (§8.7) står godkjenningen som en vanlig endring
+  («Ønske om fri → Ferie») med hvem og når, for dem som ser historikken der
+  (også vaktplanansvarlige og lokale administratorer); at ferien er
+  godkjent, ser alle uansett (Peder 20.12.2026, #1115 spørsmål 7). Haken
   gjelder datoen: en dag som kommer til eller får ferien på nytt, har ingen
   hake før et nytt vedtak. Medarbeideren ser sitt eget avslag som en
   stiplet, rød markering «Ikke godkjent» på datoene til hen fjerner den i
@@ -1082,16 +1088,20 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   avvisning; til godkjent legges den inn med godkjenningen; tilbake til
   «Ikke vurdert» blir det et ferieønske (eller ferie uten ledergodkjenning)
   i Ferieønsker igjen. Et avslag som omgjøres, gir registreringene tilbake
-  med klokkeslettet og merknaden de hadde. Et nytt vedtak gir en ny beskjed, beskjeden om det
+  med klokkeslettet og merknaden de hadde. Var en registrering en forekomst
+  av en gjentakelse da vedtaket tok den ut (et ønske som gjentas hver uke,
+  eller en periode som er endret som en gjentakelse), er den det igjen når
+  omgjøringen eller gjenopprettingen gir den tilbake med det samme
+  innholdet, så ønsket står ett sted (#1145). Et nytt vedtak gir en ny beskjed, beskjeden om det
   gamle går bort, og åpne saker om det gamle vedtaket avklares. Er noe endret
   siden fanen hentet det, gjøres ingenting, og fanen henter på nytt.
   Gjenopprettingen og omgjøringen gir ingen bemanningsadvarsel; den står
   bare i den samlede bekreftelsen.
-  Prøvd i `ferie.db.test.ts`, `feriefane.test.tsx` og i nettleseren
-  (FE9–FE10).
+  Prøvd i `ferie.db.test.ts`, `ferie.gjentakelser.db.test.ts`,
+  `feriefane.test.tsx` og i nettleseren (FE9–FE10).
 - **Bemanningen** (#1047): tilgjengelige per stillingsgruppe og arbeidsdag
   er medarbeiderne som er aktive, har en stilling i gruppen den dagen
-  (daterte stillinger) og er planlagt fysisk til stede: hovedstatusen
+  og er planlagt fysisk til stede: hovedstatusen
   regnes som til stede, eller dagen er uten status (som `presenceOf`, også
   med flere statuser samme dag). Hver medarbeider telles én gang. Under
   `vulnerableBelow` er gruppen sårbar (gul), under `criticalBelow` svært
@@ -1131,8 +1141,12 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   arbeidsdager fra i dag: gul eller rød strek under datoen, «Sårbar» eller
   «Svært sårbar» i ukevisningen, og tallene i hintet, skjermleserteksten og
   dagsvisningen. Den regnes bare av registreringene i kalenderen, aldri av
-  de foreløpige vurderingene, og med stillingen kalenderen ellers viser
-  (stillingen nå, ikke de daterte stillingene som i fanen Ferie).
+  de foreløpige vurderingene, og med stillingen kalenderen ellers viser.
+  En stilling kan bare endres fra i dag, så kalenderen og fanen Ferie
+  regner med samme stilling for dagene fremover. En kjent stillingsendring
+  fram i tid (for eksempel en LIS som blir overlege 1. mars) kan ikke
+  legges inn på forhånd; det er en egen funksjon hos Nanomol Dev og bygges
+  bare hvis Peder bestiller den (Peder 20.12.2026, #1115 spørsmål 15).
   Prøvd i `feriebemanning.test.ts` (fasit regnet for hånd),
   `ferietidslinje.test.ts`, `feriefane.test.tsx` og i nettleseren
   (FE11–FE12, FE11b for fanen Regler, FE4 for tidslinjen på mobil).

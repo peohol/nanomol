@@ -130,9 +130,9 @@ Tiltakene foreslås som egne oppgaver.
 ### Fortolkningen og verktøyene
 
 **Fortolkningen tar imot opplysninger om én pasients prøve, men lagrer eller
-deler dem ikke.** Kartlagt i `App.tsx`, `ThcStep.tsx`, `ThcSkjema.tsx`,
-`RusStep.tsx`, `Rusvalg.tsx`, `SearchStep.tsx`, `PasteStep.tsx` og
-`src/oppdatering/bevaring.ts`:
+deler dem ikke.** Kartlagt i `App.tsx`, `components/fortolkning/useFortolkning.ts`,
+`ThcStep.tsx`, `ThcSkjema.tsx`, `RusStep.tsx`, `Rusvalg.tsx`, `SearchStep.tsx`,
+`PasteStep.tsx` og `src/oppdatering/bevaring.ts`:
 
 - **Hva som skrives inn:** analytt, konsentrasjoner og, for THC-syre,
   prøvedatoer for den aktuelle og tidligere prøver. Ingen navn, fødselsnummer

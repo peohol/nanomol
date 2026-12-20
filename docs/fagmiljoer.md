@@ -244,10 +244,12 @@ I tillegg:
   systemarkitekt mistet passordet, settes det utenfra, som når alle
   administratorene er borte (`docs/brukere.md`).
 
-**Det appen viser.** `public.mine_kontohandlinger()` gir den innloggede
-kontoene vedkommende har myndighet over, med hvilke av de to handlingene
-databasen tillater. Den bygger på den samme avgjørelsen som operasjonene
-(`intern.kontoavslag`), så knappene stemmer med det som går gjennom. En
+**Det appen viser.** Brukerlista (`public.medlemsoversikt`, P3) gir for hver
+konto hvilke av de to handlingene databasen tillater (`nytt_passord`,
+`endre_rolle`). Den bygger på den samme avgjørelsen som operasjonene
+(`intern.kontoavslag`), så knappene stemmer med det som går gjennom
+(`kontomyndighet.test.ts`). Den første utgaven, `mine_kontohandlinger()`, er
+fjernet (20.12.2026). En
 systemarkitekt eller lokal administrator uten den gamle rollen får
 adminmenyen med bare «Brukere», og en lokal administrator får aldri
 rolleknappen. Knappene er et grensesnitt: operasjonene kontrollerer på nytt.
@@ -693,10 +695,10 @@ dette.
 | Tabellene i `public` nettleseren når, og `storage.objects` (profilbildene) | Den begrensende regelen `aktivt_medlemskap` for `authenticated`, for alle kommandoer, i tillegg til de tillatende reglene, som ikke er skrevet om. Den legges på alle tabellene en innlogget har en rettighet på, så en tabell som får en ny rettighet, må få regelen (katalogvakten under) |
 | `storage.buckets` og Supabase sine andre tabeller | Radsikkerhet uten noen tillatende regel for nettleseren; gir ingen rader til noen |
 | Visningene | Kjøres som den innloggede (`security_invoker`) og arver tabellenes regler |
-| Portfunksjonene `intern.krev_innlogget`, `intern.krev_registerbruker`, `intern.krev_admin` og `public.er_admin` | Kontrollen er bygd inn, og dekker funksjonene som går gjennom dem |
+| Portfunksjonene `intern.krev_innlogget`, `intern.krev_registerbruker` og `public.er_admin` (og `intern.krev_admin`, fjernet 20.12.2026) | Kontrollen er bygd inn, og dekker funksjonene som går gjennom dem |
 | De andre 40 `security definer`-funksjonene nettleseren kan kalle | `intern.krev_aktivt_medlemskap()` som første setning; listen står i `docs/p2-0-forberedelse.md` («Restlisten») |
 | Edge-funksjonene | `hentInnlogget` (`supabase/functions/_edge/kontekst.ts`) spør `kontooperasjon_aktivt_medlemskap` og avviser med 403 |
-| Vercel-endepunktene (`api/*.ts`) | Slipper inn en innlogget bare når `er_admin()` svarer ja for vedkommende (`src/server/tilgang.ts`), og det krever nå aktivt medlemskap. Cron, GitHub OIDC og kurateringsagentenes nøkler er ingen brukere og berøres ikke |
+| Vercel-endepunktene (`api/*.ts`) | Slipper inn en innlogget bare når `er_systemarkitekt()` svarer ja for vedkommende (`src/server/tilgang.ts`, fra P2d), og det krever nå aktivt medlemskap. Cron, GitHub OIDC og kurateringsagentenes nøkler er ingen brukere og berøres ikke |
 
 Tre funksjoner svarer i stedet for å stoppe, og bare om den innloggede selv:
 `er_admin()` svarer nei, `har_aktivt_medlemskap()` (som reglene bruker)
@@ -1135,11 +1137,10 @@ bilde ingen profil peker på, er usynlig for andre. Skrivereglene er uendret.
 - `public.min_profil()` gir den innloggedes egen profil med alle feltene, som
   appen trenger for førstegangsoppsettet og visningen. Den er tom uten aktivt
   medlemskap, som tabellen var; appen spør da `min_medlemskapsstatus()`.
-- `public.brukeroversikt()` gir brukerlista i administrasjonen profilkortet,
-  rollen og kontostatusen, bare for kontoene den innloggede administrerer:
-  alle for en systemarkitekt, medlemmene (også inviterte) i egne fagmiljøer
-  for en lokal administrator, ingen for andre. Knappene på hver rad avgjøres
-  fortsatt av `mine_kontohandlinger()`.
+- Brukerlista i administrasjonen leses med `public.medlemsoversikt(fagmiljo)`
+  (P3): profilkortet, rollen, kontostatusen og knappene, bare i et fagmiljø
+  den innloggede administrerer. Den første utgaven, `public.brukeroversikt()`,
+  er fjernet (20.12.2026).
 
 **Ytelse.** Systemarkitekten og mengden regnes ut én gang per spørring, og
 forfatterne og bildene slås opp med indeks (`*_forfatter_idx`,
@@ -1239,8 +1240,9 @@ Testene står i `src/__tests__/personsok.test.ts`.
 
 `supabase/migrations/20261114131500_systemrettigheter.sql` (P2d) gir det som
 gjelder hele OUSFAR, bare til systemarkitektene (P0 §5.2). Den gamle
-adminrollen (`profiles.role = 'admin'`) gir ingen av dem; `er_admin()` og
-`krev_admin()` står urørt for det P2a–c bytter ut.
+adminrollen (`profiles.role = 'admin'`) gir ingen av dem; `er_admin()` står
+urørt for det P2a–c bytter ut (`krev_admin()` fikk ingen kall igjen og er
+fjernet 20.12.2026).
 
 | Rettighet | Hvem | Kontroll |
 | --- | --- | --- |
@@ -1291,8 +1293,8 @@ i området, men publiserer ikke; det gjør de lokale administratorene og
 systemarkitektene som før. Den gamle adminrollen kreves ikke
 for faginnholdet og gir ingenting alene: en systemarkitekt eller lokal
 administrator uten den (som `maxhag`) har sine rettigheter, og en med bare
-rollen har ingen (`er_admin()` og `krev_admin()` står urørt for resten av
-appen). Kliniske regler, verdier og tekster er ikke endret, og ingen data
+rollen har ingen (`er_admin()` står urørt for resten av appen;
+`krev_admin()` er fjernet 20.12.2026). Kliniske regler, verdier og tekster er ikke endret, og ingen data
 er flyttet.
 
 **Rettigheten per objekt.** Tre hjelpere bygger på
@@ -1312,8 +1314,7 @@ er flyttet.
 Publiseringen og slettingen av referanser krever i tillegg myndigheten over
 ressursen (`intern.krev_myndighet`), så en redaktør stoppes der.
 Den gjelder `lagre_utkast`, `publiser_utkast`, `gjenopprett_revisjon`,
-`slett_referanse`, `opprett_utkast`, `valider_scenarioregelsett` og de tre
-`lagre_*regelsett`, og gir forfatteren som før. All lagring, publisering, gjenoppretting og sletting låser
+`slett_referanse`, `opprett_utkast` og de tre `lagre_*regelsett`, og gir forfatteren som før. All lagring, publisering, gjenoppretting og sletting låser
 utkastet gjennom `intern.laas_utkast`, også publiseringen fra en
 kurateringsgren; der kontrolleres endringsretten først, så et fremmed objekt
 heller ikke gir en konflikt (PT409) som røper at det finnes. Et nytt objekt
@@ -1498,8 +1499,7 @@ lagringsfunksjonene med de samme meldingene som før.
 
 1. Alle oppslag etter kode eller modul gir bare arbeidskontekstens:
    `finn_intervallregelsett`, `les_intervallregelsett`, `les_scenarioregler`
-   (også kommentarene), `les_thc_regelsett`, `les_referanseomrader`,
-   `les_analyttside`, `les_analyttsider`, `les_stoffside`, visningen
+   (også kommentarene), `les_thc_regelsett`, visningen
    `stoffsider_uten_kode` og endringsloggen for en analytt eller modul
    (`intern.endringsrotter`). Radsikkerheten fra P2a står i tillegg: en
    bruker som bare er medlem i A, får aldri B sine rader, heller ikke direkte
