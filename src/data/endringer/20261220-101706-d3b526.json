@@ -1,0 +1,14 @@
+{
+  "id": "20261220-101706-d3b526",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:17:06Z",
+  "sammendrag": "Koden for fortolkningen ligger nå samlet i egne filer",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Andre del av oppdelingen av appens største fil: fortolkningens tilstand, regler, taster og kopiering er flyttet uendret ut i egne filer. Fortolkningen virker og ser ut som før, også over sidebytte og ny lasting."
+  ],
+  "utenVarsel": true
+}

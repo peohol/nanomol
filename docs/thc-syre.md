@@ -364,7 +364,7 @@ ikke har den (den målte endringen, z = 0). Da samler en klamme punktene, og
 de står også som en liste under figuren, for tastatur, berøring, skjermleser
 og punkter som ligger oppå hverandre. I modulen lagres valget på brukeren
 (`thc_visualisering` i brukerinnstillingene, husket i nettleseren og synket
-med `useKontosynk` i `App`); simulatoren holder sitt eget. `byggGraf` gir de
+med `useKontosynk` i `Kontoflate`); simulatoren holder sitt eget. `byggGraf` gir de
 samme tallene som før når den ikke får flere punkter, så tallgrunnlaget i
 fasiten er uendret.
 

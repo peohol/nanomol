@@ -1456,10 +1456,22 @@ Forskning som perioder.
     periode fra en mandag, slutter perioden fredag (`tolkSerie` trekker kuttet
     tilbake over fridagene og dagene som alt er tatt ut). En uttrykkelig
     periode står, og en periode brukeren selv lar begynne eller slutte på en
-    fridag, står så lenge arbeidsdagen inntil ikke er tatt ut. Regelen er den
-    samme i domenet (`normaliserPerioder`) og databasen
-    (`personal.fridag_uten_feste`), og gjelder bare der
-    `periodsBridgeDaysOff` er på.
+    fridag, står så lenge arbeidsdagen inntil ikke er tatt ut. Det gjelder
+    også en arbeidsdag som aldri kom med fordi en annen status ble beholdt
+    der («Behold eksisterende statuser som unntak»): Ferie mandag–tirsdag
+    uka etter, der torsdag og fredag beholder Hjemmekontor, er uten helgen
+    mellom. Regelen er den samme i domenet (`fridagUtenFeste` i
+    `perioder.ts`, brukt av `normaliserPerioder` og periodeplanen) og
+    databasen (`personal.fridag_uten_feste`), og gjelder bare der
+    `periodsBridgeDaysOff` er på. Periodeplanen lover derfor de samme dagene
+    som blir lagret: antallet dager i forhåndsvisningen og dagene dialogen
+    nevner, er uten slike fridager (`periodeendring.db.test.ts`).
+  - **Dagene som alt er tatt ut, røres ikke når flere dager fjernes.** Når
+    dager fjernes fra en lagret periode (slutten, eller dager midt i), er
+    målet dagene perioden fortsatt har. En dag som er et unntak i perioden
+    og har fått en annen status, er ikke en konflikt: dialogen spør ikke om
+    «Erstatt» eller «Behold» for den, og statusen står (`tolkSerie`, som ved
+    nye kanter; `periodeplan.test.ts`).
   - Ingen ny innstilling, dialog eller deling av perioder.
 
   Eksempler (uke mandag–fredag, separate registreringer av samme status):
