@@ -483,7 +483,9 @@ tilbakestilles i appen. Svaret sier at det er det som står i veien, og ikke en
 vanlig samtidighetskonflikt: `aarsak: "utkast_i_veien"` og
 `objekter: [{id, type}]` (alle objektene samlet), i prøvepubliseringen
 (`teknisk`), i svaret fra `publiser` og i hendelsen `publisering_feilet`;
-`kode` er fortsatt `PT409`. En godkjent gren blokkeres ikke av det: den står
+`kode` er fortsatt `PT409`. `/api/kuratering` og MCP-koblingen gir feltene
+videre i feilen, sammen med grenens `status`
+(`{feil, kode, status, aarsak, objekter}`). En godkjent gren blokkeres ikke av det: den står
 som godkjent og publiseres uten ny kontroll når utkastet er tilbakestilt til
 det publiserte innholdet (et tilbakestilt utkast er en ny revisjon, men står
 ikke i veien). Publiseres utkastet i stedet, er siden publisert på nytt, og
