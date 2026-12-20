@@ -19,8 +19,13 @@
  * - En side med eldre meldinger som er lest før noe chatten alt har fått med
  *   seg, hentes på nytt i stedet for å flettes inn.
  *
+ * Runden, oppkoblingen og sendekøen er de samme som i nanomeldingene
+ * (`src/meldinger/livssyklus.ts` og `sendeko.ts`).
+ *
  * Meldingsteksten skrives aldri i logger.
  */
+import { feiltekst, lagLivssyklus, tilkoblingen } from '../meldinger/livssyklus'
+import { lagSendeko } from '../meldinger/sendeko'
 import { IngenTilgang, Sperret } from './kall'
 import type { Chatendringer, Chatlesere, Chatside, Chatstatus, Direktemeta, Gruppechat, Gruppemelding, Meldingssvar, Tilkobling, Ventende } from './modell'
 import { GRUPPECHAT_GRENSER } from './modell'
@@ -101,24 +106,16 @@ const STARTTILSTAND: Indre = {
   direkte: null,
 }
 
-const feiltekst = (feil: unknown): string => (feil instanceof Error && feil.message ? feil.message : 'Noe gikk galt. Prøv igjen.')
-
-const erSynlig = () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
-const erPaNett = () => typeof navigator === 'undefined' || navigator.onLine !== false
-
 export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatkontroller {
   let t: Indre = STARTTILSTAND
   let utsnitt: Gruppechat | null = null
   const lyttere = new Set<() => void>()
 
-  /** Øker ved hver start og stopp; svar fra en tidligere runde overses. */
-  let runde = 0
-  let aktiv = false
-  let rydd: (() => void)[] = []
+  /** Runden: svar fra før siste start eller stopp overses. */
+  const liv = lagLivssyklus()
 
   let synker = false
   let synkIgjen = false
-  let sendekjede: Promise<void> = Promise.resolve()
   let lestSkrives = false
   let lestSkrevet = 0
 
@@ -130,14 +127,6 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
   const settMeldinger = (ny: Meldingstilstand) => {
     if (ny.meldinger !== t.meldinger || ny.ventende !== t.ventende || ny.sisteEndring !== t.sisteEndring || ny.flereEldre !== t.flereEldre) sett(ny)
   }
-  /** Gjør `f` bare om runden fortsatt er den samme. */
-  const iRunden = <A extends unknown[]>(f: (...a: A) => void) => {
-    const min = runde
-    return (...a: A) => {
-      if (aktiv && runde === min) f(...a)
-    }
-  }
-
   const stengUte = (feil: unknown) => {
     const forste = t.status !== 'ingen_tilgang'
     sett({ ...TOM_MELDINGSTILSTAND, status: 'ingen_tilgang', feil: feiltekst(feil), henterEldre: false, kanSkrive: false, kanModerere: false })
@@ -170,17 +159,18 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
   }
 
   const lastForste = async () => {
-    const ok = iRunden((side: Chatside) => {
+    const ok = liv.iRunden((side: Chatside) => {
       settMeldinger(medForsteSide(t, side))
       brukMeta(side)
       sett({ status: 'klar', feil: null, nettfeil: false })
-      gjenopptaSendinger()
+      // Det som ikke var bekreftet da chatten ble lukket, og som siden ikke bekreftet nå.
+      ko.gjenoppta([gruppe])
     })
-    const min = runde
+    const gjelder = liv.vakt()
     try {
       ok(await avh.lesGruppechat(gruppe, null, SIDESTORRELSE))
     } catch (feil) {
-      if (!aktiv || runde !== min || hvisUtestengt(feil)) return
+      if (!gjelder() || hvisUtestengt(feil)) return
       sett(t.status === 'klar' ? { nettfeil: true } : { status: 'feil', feil: feiltekst(feil), nettfeil: true })
       return
     }
@@ -190,7 +180,7 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
 
   /** Henter det som har skjedd siden endringstelleren, til det ikke er mer. */
   const synk = async (): Promise<void> => {
-    if (!aktiv || t.status === 'ingen_tilgang') return
+    if (!liv.aktiv() || t.status === 'ingen_tilgang') return
     if (t.status !== 'klar') {
       if (t.status === 'feil') return lastForste()
       return
@@ -200,13 +190,13 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
       return
     }
     synker = true
-    const min = runde
+    const gjelder = liv.vakt()
     try {
       do {
         synkIgjen = false
         const fra = t.sisteEndring
         const e = await avh.hentChatendringer(gruppe, fra)
-        if (!aktiv || runde !== min) return
+        if (!gjelder()) return
         settMeldinger(medEndringer(t, e))
         brukEndringsmeta(e)
         if (t.nettfeil) sett({ nettfeil: false })
@@ -214,21 +204,21 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
         if (e.flere && t.sisteEndring > fra) synkIgjen = true
       } while (synkIgjen)
     } catch (feil) {
-      if (aktiv && runde === min && !hvisUtestengt(feil)) sett({ nettfeil: true })
+      if (gjelder() && !hvisUtestengt(feil)) sett({ nettfeil: true })
     } finally {
-      if (runde === min) synker = false
+      if (gjelder()) synker = false
     }
   }
 
   /** Henter også rettighetene og leserne på nytt, etter et brudd. */
   const oppfriskMeta = async () => {
-    if (!aktiv || t.status !== 'klar') return
-    const min = runde
+    if (!liv.aktiv() || t.status !== 'klar') return
+    const gjelder = liv.vakt()
     try {
       const side = await avh.lesGruppechat(gruppe, null, 1)
-      if (aktiv && runde === min) brukMeta(side)
+      if (gjelder()) brukMeta(side)
     } catch (feil) {
-      if (aktiv && runde === min) hvisUtestengt(feil)
+      if (gjelder()) hvisUtestengt(feil)
     }
   }
 
@@ -246,10 +236,7 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
   }
 
   const frigjor = () => {
-    aktiv = false
-    runde += 1
-    for (const f of rydd) f()
-    rydd = []
+    liv.stopp()
     synker = false
     synkIgjen = false
     lestSkrives = false
@@ -257,75 +244,35 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
 
   /* --- Sending -------------------------------------------------------------- */
 
-  const oppdaterVentende = (klientId: string, endring: Partial<Ventende> | null) => {
-    const ventende = endring
-      ? t.ventende.map((v) => (v.klient_id === klientId ? { ...v, ...endring } : v))
-      : t.ventende.filter((v) => v.klient_id !== klientId)
-    sett({ ventende })
-  }
-
-  const sendNa = async (klientId: string) => {
-    const v = t.ventende.find((x) => x.klient_id === klientId)
-    if (!aktiv || !v || t.status !== 'klar') return
-    const min = runde
-    try {
-      const melding = await avh.sendGruppemelding(gruppe, klientId, v.tekst, v.svar_til?.id ?? null)
-      if (!aktiv || runde !== min) return
-      settMeldinger(medMelding(t, melding))
-      oppdaterVentende(klientId, null)
-    } catch (feil) {
-      if (!aktiv || runde !== min || hvisUtestengt(feil)) return
+  const ko = lagSendeko<Ventende, Gruppemelding>({
+    vakt: liv.vakt,
+    klar: () => liv.aktiv() && t.status === 'klar',
+    ventende: () => t.ventende,
+    settVentende: (_gruppe, ventende) => sett({ ventende }),
+    send: (_gruppe, v) => avh.sendGruppemelding(gruppe, v.klient_id, v.tekst, v.svar_til?.id ?? null),
+    vedSvar: (_gruppe, melding) => settMeldinger(medMelding(t, melding)),
+    vedFeil: (feil) => {
+      if (hvisUtestengt(feil)) return true
       // Kan det ikke skrives lenger, vises det med en gang, ikke først ved neste livstegn.
       if (feil instanceof Sperret) void oppfriskMeta()
-      // Kan den alt ha kommet med endringene, er den ikke lenger ventende.
-      if (t.ventende.some((x) => x.klient_id === klientId)) oppdaterVentende(klientId, { status: 'feilet', feil: feiltekst(feil) })
-    }
-  }
-
-  /** Stiller sendingen i køen. Det som står i køen når chatten lukkes, sendes ikke av den køen. */
-  const iKo = (klientId: string) => {
-    const min = runde
-    sendekjede = sendekjede.then(() => (runde === min ? sendNa(klientId) : undefined))
-  }
-
-  /**
-   * Sender på nytt det som ikke var bekreftet da chatten ble lukket, i den
-   * rekkefølgen det ble skrevet, når den første siden står (den kan alt ha
-   * bekreftet det). Svaret på sendingen som var underveis, ble ikke lest, så
-   * ingen vet om den kom fram; databasen gir den samme meldingen for samme
-   * `klient_id`, og en sending som ikke går, kan prøves igjen eller forkastes.
-   */
-  const gjenopptaSendinger = () => {
-    for (const v of t.ventende) if (v.status === 'sender') iKo(v.klient_id)
-  }
+      return false
+    },
+  })
 
   const send = (tekst: string, svarTil: Meldingssvar | null = null) => {
-    if (!aktiv || t.status !== 'klar' || tekst.trim() === '') return
-    const klient_id = avh.nyKlientId()
-    sett({ ventende: [...t.ventende, { klient_id, tekst, sendt_kl: new Date().toISOString(), svar_til: svarTil, status: 'sender', feil: null }] })
-    iKo(klient_id)
-  }
-
-  const provIgjen = (klientId: string) => {
-    const v = t.ventende.find((x) => x.klient_id === klientId)
-    if (!aktiv || t.status !== 'klar' || !v || v.status !== 'feilet') return
-    oppdaterVentende(klientId, { status: 'sender', feil: null })
-    iKo(klientId)
-  }
-
-  const forkast = (klientId: string) => {
-    if (t.ventende.some((x) => x.klient_id === klientId && x.status === 'feilet')) oppdaterVentende(klientId, null)
+    if (!liv.aktiv() || t.status !== 'klar' || tekst.trim() === '') return
+    ko.leggTil(gruppe, { klient_id: avh.nyKlientId(), tekst, sendt_kl: new Date().toISOString(), svar_til: svarTil, status: 'sender', feil: null })
   }
 
   /** Endrer eller sletter; kaster med feilen på norsk når det ikke går. */
   const endreMed = async (kall: () => Promise<Gruppemelding>) => {
-    if (!aktiv || t.status !== 'klar') throw new Error('Chatten er ikke klar.')
-    const min = runde
+    if (!liv.aktiv() || t.status !== 'klar') throw new Error('Chatten er ikke klar.')
+    const gjelder = liv.vakt()
     try {
       const melding = await kall()
-      if (aktiv && runde === min) settMeldinger(medMelding(t, melding))
+      if (gjelder()) settMeldinger(medMelding(t, melding))
     } catch (feil) {
-      if (aktiv && runde === min && !hvisUtestengt(feil) && feil instanceof Sperret) void oppfriskMeta()
+      if (gjelder() && !hvisUtestengt(feil) && feil instanceof Sperret) void oppfriskMeta()
       throw feil instanceof Error ? feil : new Error(feiltekst(feil))
     }
   }
@@ -333,11 +280,11 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
   /* --- Lest ----------------------------------------------------------------- */
 
   const skrivLest = async () => {
-    if (lestSkrives || !aktiv) return
+    if (lestSkrives || !liv.aktiv()) return
     lestSkrives = true
-    const min = runde
+    const gjelder = liv.vakt()
     try {
-      while (aktiv && runde === min && t.lestTilNr > lestSkrevet) {
+      while (gjelder() && t.lestTilNr > lestSkrevet) {
         const til = t.lestTilNr
         await avh.merkGruppechatLest(gruppe, til)
         lestSkrevet = Math.max(lestSkrevet, til)
@@ -345,14 +292,14 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
       }
     } catch (feil) {
       // Neste merking prøver igjen; tallet her står.
-      if (aktiv && runde === min) hvisUtestengt(feil)
+      if (gjelder()) hvisUtestengt(feil)
     } finally {
-      if (runde === min) lestSkrives = false
+      if (gjelder()) lestSkrives = false
     }
   }
 
   const merkLest = (nr: number) => {
-    if (!aktiv || t.status !== 'klar' || !(nr > t.lestTilNr)) return
+    if (!liv.aktiv() || t.status !== 'klar' || !(nr > t.lestTilNr)) return
     sett({ lestTilNr: nr })
     void skrivLest()
   }
@@ -360,23 +307,23 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
   /* --- Eldre ---------------------------------------------------------------- */
 
   const hentEldre = async () => {
-    if (!aktiv || t.status !== 'klar' || !t.flereEldre || t.henterEldre || eldsteNr(t) === null) return
+    if (!liv.aktiv() || t.status !== 'klar' || !t.flereEldre || t.henterEldre || eldsteNr(t) === null) return
     sett({ henterEldre: true })
-    const min = runde
+    const gjelder = liv.vakt()
     try {
       // Endrer chatten seg mens siden hentes, kan siden mangle en sletting chatten har fått: den hentes på nytt.
       for (let forsok = 0; forsok < FLEST_SIDEFORSOK; forsok++) {
         const forNr = t.flereEldre ? eldsteNr(t) : null
         if (forNr === null) break
         const side = await avh.lesGruppechat(gruppe, forNr, SIDESTORRELSE)
-        if (!aktiv || runde !== min) return
+        if (!gjelder()) return
         if (!tarEldre(t, side, forNr)) continue
         settMeldinger(medEldre(t, side, forNr))
         break
       }
       sett({ henterEldre: false })
     } catch (feil) {
-      if (!aktiv || runde !== min || hvisUtestengt(feil)) return
+      if (!gjelder() || hvisUtestengt(feil)) return
       sett({ henterEldre: false, nettfeil: true })
     }
   }
@@ -386,8 +333,8 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
   const handlinger = {
     hentEldre,
     send,
-    provIgjen,
-    forkast,
+    provIgjen: (klientId: string) => ko.provIgjen(gruppe, klientId),
+    forkast: (klientId: string) => ko.forkast(gruppe, klientId),
     endre: (melding: string, tekst: string) => endreMed(() => avh.endreGruppemelding(melding, tekst)),
     slett: (melding: string) => endreMed(() => avh.slettGruppemelding(melding)),
     reager: (melding: string, emoji: string) => endreMed(() => avh.reagerGruppemelding(melding, emoji)),
@@ -398,17 +345,11 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
     },
   }
 
-  const tilkobling = (): Tilkobling => {
-    if (t.status === 'ingen_tilgang') return 'frakoblet'
-    if (t.nettfeil || !erPaNett()) return 'frakoblet'
-    return t.kanal
-  }
-
   const hent = (): Gruppechat => {
     utsnitt ??= {
       status: t.status,
       feil: t.feil,
-      tilkobling: tilkobling(),
+      tilkobling: tilkoblingen(t),
       meldinger: t.meldinger,
       ventende: t.ventende,
       flereEldre: t.flereEldre,
@@ -425,38 +366,24 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
   }
 
   const start = () => {
-    if (aktiv) return
-    aktiv = true
-    runde += 1
+    if (liv.aktiv()) return
     // Det som ikke var bekreftet sendt da chatten sist ble lukket, står.
     t = { ...STARTTILSTAND, ventende: t.ventende }
     utsnitt = null
     lestSkrevet = 0
-    sendekjede = Promise.resolve()
-
-    rydd.push(avh.abonner(gruppe, { vedRinging: iRunden(vedRinging), vedStatus: iRunden(vedKanal) }))
-
-    const naarSynlig = iRunden(() => {
-      if (erSynlig()) void synk()
-    })
-    const paNett = iRunden(() => {
-      sett({})
-      void synk()
-      void oppfriskMeta()
-    })
-    const avNett = iRunden(() => sett({}))
-    const livstegn = setInterval(naarSynlig, LIVSTEGN_MS)
-    // Uten nettleser (kontrollene i det lokale testmiljøet) er det bare livstegnet og dørklokken.
-    const dok = typeof document === 'undefined' ? null : document
-    const vindu = typeof window === 'undefined' ? null : window
-    dok?.addEventListener('visibilitychange', naarSynlig)
-    vindu?.addEventListener('online', paNett)
-    vindu?.addEventListener('offline', avNett)
-    rydd.push(() => {
-      clearInterval(livstegn)
-      dok?.removeEventListener('visibilitychange', naarSynlig)
-      vindu?.removeEventListener('online', paNett)
-      vindu?.removeEventListener('offline', avNett)
+    ko.nullstill()
+    liv.start({
+      abonner: (valg) => avh.abonner(gruppe, valg),
+      vedRinging,
+      vedStatus: vedKanal,
+      livstegnMs: LIVSTEGN_MS,
+      vedSynlig: () => void synk(),
+      vedPaNett: () => {
+        sett({})
+        void synk()
+        void oppfriskMeta()
+      },
+      vedAvNett: () => sett({}),
     })
 
     sett({})
@@ -464,7 +391,7 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
   }
 
   const stopp = () => {
-    if (aktiv) frigjor()
+    if (liv.aktiv()) frigjor()
     // Meldingene blir ikke liggende i minnet. Det ventende står: det som feilet, kan prøves igjen,
     // og det som ikke er bekreftet, sendes på nytt ved neste start.
     t = { ...STARTTILSTAND, ventende: t.ventende }

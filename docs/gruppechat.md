@@ -302,7 +302,10 @@ kallene, begge for en gitt klient (appens står i `sanntid.ts` og `api.ts`, så
 kontrollene i det lokale testmiljøet kan bruke de samme med egne
 innlogginger), `kontroller.ts` holder én åpen chat (henting, gjenoppkobling,
 livstegn, sending og lest-merking), og `useGruppechat.ts` kobler den til React
-og holder på kontrolleren så lenge noe venter på å bli sendt.
+og holder på kontrolleren så lenge noe venter på å bli sendt. Runden (svar fra
+før siste start eller stopp overses), oppkoblingen og sendekøen står i
+`src/meldinger/livssyklus.ts` og `src/meldinger/sendeko.ts`, felles med
+nanomeldingene (`docs/nanomeldinger.md`), så en retting der gjelder alle tre.
 Valgene som ikke står over:
 
 - Livstegnet hopper over runder mens fanen er skjult, så en chat som står åpen
@@ -330,7 +333,8 @@ Valgene som ikke står over:
 
 Prøvd i `src/__tests__/gruppechat.tilstand.test.ts`,
 `gruppechat.sanntid.test.ts` (mot en falsk server og kanal,
-`src/__tests__/hjelp/falskchat.ts`) og `gruppechat.krok.test.tsx`.
+`src/__tests__/hjelp/falskchat.ts`), `gruppechat.krok.test.tsx` og
+`sendeko.test.ts` (sendekøen og runden alene).
 
 ## Varslene (tråd C)
 

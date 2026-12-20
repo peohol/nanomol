@@ -163,7 +163,10 @@ endret, aldri tekst; radsikkerheten på tabellen avgjør hvem som får
 hendelsene.
 
 `src/nanomeldinger/kontroller.ts` (uten React) eier tilstanden mens panelet
-står åpent:
+står åpent. Runden, oppkoblingen (dørklokken, livstegnet, synlig fane og
+nettet) og sendekøen er felles med chatten: `src/meldinger/livssyklus.ts` og
+`src/meldinger/sendeko.ts`, så en retting der gjelder gruppechatten,
+direktemeldingene og nanomeldingene.
 
 - Dørklokken, ny tilkobling, synlig fane, nettet tilbake og et livstegn hvert
   45. sekund fører alle til samme henting: det som er nytt i begge samtalene i
@@ -280,6 +283,7 @@ nettleseren, så feltet gir den videre (`lukkVinduetRundt`).
 - `src/__tests__/nanomeldinger.kontroller.test.ts`: kontrolleren med falske
   kall, når svar kommer i en annen rekkefølge enn de ble bedt om, og når
   panelet lukkes mens noe er underveis
+- `src/__tests__/sendeko.test.ts`: den felles sendekøen og runden alene
 - `src/__tests__/qa/nanomeldingernettleser.ts`: hele flaten i nettleseren mot
   det lokale testmiljøet, på PC og mobil, med syntetiske samtaler
   ([qa-testmiljo.md](qa-testmiljo.md))

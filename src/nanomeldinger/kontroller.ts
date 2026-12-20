@@ -26,11 +26,16 @@
  * - Lesingen merkes med en gang her, og skrives samlet til databasen like
  *   etter.
  *
+ * Runden, oppkoblingen og sendekøen er de samme som i chatten
+ * (`src/meldinger/livssyklus.ts` og `sendeko.ts`).
+ *
  * Meldingsteksten skrives aldri i logger.
  */
 import type { Abonner, Kanalstatus } from '../gruppechat/dorklokke'
 import { IngenTilgang } from '../gruppechat/kall'
 import type { Chatstatus, Tilkobling } from '../gruppechat/modell'
+import { feiltekst, lagLivssyklus, tilkoblingen } from '../meldinger/livssyklus'
+import { lagSendeko } from '../meldinger/sendeko'
 import type { Nanosending } from './kall'
 import {
   NANOGRENSER,
@@ -163,10 +168,7 @@ const START: Indre = {
   grenser: NANOGRENSER,
 }
 
-const feiltekst = (feil: unknown): string => (feil instanceof Error && feil.message ? feil.message : 'Noe gikk galt. Prøv igjen.')
 const somFeil = (feil: unknown): Error => (feil instanceof Error ? feil : new Error(feiltekst(feil)))
-const erSynlig = () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
-const erPaNett = () => typeof navigator === 'undefined' || navigator.onLine !== false
 /** Den lengste ventetiden en tidtaker tar. */
 const LENGSTE_VENT = 2 ** 31 - 1
 
@@ -175,15 +177,13 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
   let utsnitt: Nanomeldinger | null = null
   const lyttere = new Set<() => void>()
 
-  /** Øker ved hver start og stopp; svar fra en tidligere runde overses. */
-  let runde = 0
-  let aktiv = false
-  let rydd: (() => void)[] = []
+  /** Runden: svar fra før siste start eller stopp overses. */
+  const liv = lagLivssyklus()
+  const { iRunden } = liv
 
   let apner = false
   let synker = false
   let synkIgjen = false
-  let sendekjede: Promise<void> = Promise.resolve()
   /** Serverens klokke minus enhetens. */
   let klokkeavvik = 0
   let utlopstid: ReturnType<typeof setTimeout> | null = null
@@ -216,14 +216,6 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
     if (ny !== s) sett({ [plass]: ny })
   }
 
-  /** Gjør `f` bare om runden fortsatt er den samme. */
-  const iRunden = <A extends unknown[]>(f: (...a: A) => void) => {
-    const min = runde
-    return (...a: A) => {
-      if (aktiv && runde === min) f(...a)
-    }
-  }
-
   /* --- Levetiden ------------------------------------------------------------ */
 
   const fjernUtgatte = () => {
@@ -242,7 +234,7 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
   function planleggUtlop() {
     if (utlopstid) clearTimeout(utlopstid)
     utlopstid = null
-    if (!aktiv) return
+    if (!liv.aktiv()) return
     const neste = PLASSER.map((p) => nesteUtlop(t[p], t.grenser)).filter((n): n is number => n !== null)
     if (neste.length === 0) return
     const om = Math.min(...neste) - na()
@@ -265,12 +257,12 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
   }
 
   const apne = async () => {
-    if (!aktiv || apner) return
+    if (!liv.aktiv() || apner) return
     apner = true
-    const min = runde
+    const gjelder = liv.vakt()
     try {
       const svar = await avh.apne(SIDESTORRELSE)
-      if (!aktiv || runde !== min) return
+      if (!gjelder()) return
       stillKlokka(svar.tid)
       sett({
         status: 'klar',
@@ -283,25 +275,25 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
       })
       fjernUtgatte()
     } catch (feil) {
-      if (!aktiv || runde !== min) return
+      if (!gjelder()) return
       if (feil instanceof IngenTilgang) return stengUte(feil)
       sett(t.status === 'klar' ? { nettfeil: true } : { status: 'feil', feil: feiltekst(feil), nettfeil: true })
       return
     } finally {
-      if (runde === min) apner = false
+      if (gjelder()) apner = false
     }
     // Det som skjedde mens åpningen ble lest og abonnementet ble satt opp.
     if (t.kanal === 'tilkoblet') void synk()
   }
 
-  const fornySamtale = async (samtale: string, min: number) => {
+  const fornySamtale = async (samtale: string, gjelder: () => boolean) => {
     const side = await avh.les(samtale, null, SIDESTORRELSE)
-    if (aktiv && runde === min) iSamtale(samtale, (s) => fraSide(side, s))
+    if (gjelder()) iSamtale(samtale, (s) => fraSide(side, s))
   }
 
   /** Henter det som er nytt i begge samtalene, til det ikke er mer. */
   const synk = async (): Promise<void> => {
-    if (!aktiv || t.status === 'ingen_tilgang') return
+    if (!liv.aktiv() || t.status === 'ingen_tilgang') return
     if (t.status !== 'klar') {
       if (t.status === 'feil') return apne()
       return
@@ -311,7 +303,7 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
       return
     }
     synker = true
-    const min = runde
+    const gjelder = liv.vakt()
     try {
       do {
         synkIgjen = false
@@ -320,20 +312,20 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
           return s ? [{ samtale: s.id, etter: s.sisteEndring, fra_nr: s.flereEldre ? eldsteNr(s) : null }] : []
         })
         const svar = await avh.endringer(tilstand)
-        if (!aktiv || runde !== min) return
+        if (!gjelder()) return
         stillKlokka(svar.tid)
         let apnePaNytt = false
         for (const e of svar.samtaler) {
           const fraNr = tilstand.find((x) => x.samtale === e.samtale)?.fra_nr ?? null
           if (!e.tilgang) apnePaNytt = true
-          else if (e.forny) await fornySamtale(e.samtale, min)
+          else if (e.forny) await fornySamtale(e.samtale, gjelder)
           else
             iSamtale(e.samtale, (s) => {
               // Eldre meldinger er lagt foran mens svaret var underveis: det hentes en gang til, med alt.
               if (!dekker(s, fraNr)) synkIgjen = true
               return medEndringer(s, e, fraNr)
             })
-          if (!aktiv || runde !== min) return
+          if (!gjelder()) return
         }
         fjernUtgatte()
         if (t.nettfeil) sett({ nettfeil: false })
@@ -342,13 +334,13 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
           sett({ lokal: null })
           await apne()
         }
-      } while (synkIgjen && aktiv && runde === min)
+      } while (synkIgjen && gjelder())
     } catch (feil) {
-      if (!aktiv || runde !== min) return
+      if (!gjelder()) return
       if (feil instanceof IngenTilgang) stengUte(feil)
       else sett({ nettfeil: true })
     } finally {
-      if (runde === min) synker = false
+      if (gjelder()) synker = false
     }
   }
 
@@ -366,10 +358,7 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
   }
 
   const frigjor = () => {
-    aktiv = false
-    runde += 1
-    for (const f of rydd) f()
-    rydd = []
+    liv.stopp()
     apner = false
     synker = false
     synkIgjen = false
@@ -382,80 +371,36 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
 
   /* --- Sending -------------------------------------------------------------- */
 
-  const oppdaterVentende = (samtale: string, klientId: string, endring: Partial<Nanoventende> | null) =>
-    iSamtale(samtale, (s) => ({
-      ...s,
-      ventende: endring ? s.ventende.map((v) => (v.klient_id === klientId ? { ...v, ...endring } : v)) : s.ventende.filter((v) => v.klient_id !== klientId),
-    }))
-
-  const ventendeI = (samtale: string, klientId: string) => {
+  const samtalen = (samtale: string): Nanosamtale | null => {
     const plass = plassFor(samtale)
-    return (plass && t[plass]?.ventende.find((v) => v.klient_id === klientId)) || null
+    return (plass && t[plass]) || null
   }
 
-  const sendNa = async (samtale: string, klientId: string) => {
-    const v = ventendeI(samtale, klientId)
-    if (!aktiv || !v || t.status !== 'klar') return
-    const min = runde
-    try {
-      const melding = await avh.send(samtale, { klientId, tekst: v.tekst, format: v.format, svarTil: v.svar_til?.id ?? null })
-      if (!aktiv || runde !== min) return
-      iSamtale(samtale, (s) => medMelding(s, melding))
-      oppdaterVentende(samtale, klientId, null)
-    } catch (feil) {
-      if (!aktiv || runde !== min) return
+  const ko = lagSendeko<Nanoventende, Nanomelding>({
+    vakt: liv.vakt,
+    klar: () => liv.aktiv() && t.status === 'klar',
+    ventende: (samtale) => samtalen(samtale)?.ventende ?? [],
+    settVentende: (samtale, ventende) => iSamtale(samtale, (s) => ({ ...s, ventende })),
+    send: (samtale, v) => avh.send(samtale, { klientId: v.klient_id, tekst: v.tekst, format: v.format, svarTil: v.svar_til?.id ?? null }),
+    vedSvar: (samtale, melding) => iSamtale(samtale, (s) => medMelding(s, melding)),
+    vedFeil: (feil) => {
       // Kan tilgangen være borte, sier hentingen det; teksten står til brukeren forkaster den.
       if (feil instanceof IngenTilgang) void synk()
-      if (ventendeI(samtale, klientId)) oppdaterVentende(samtale, klientId, { status: 'feilet', feil: feiltekst(feil) })
-    }
-  }
-
-  /** Stiller sendingen i køen. Det som står i køen når panelet lukkes, sendes ikke av den køen. */
-  const iKo = (samtale: string, klientId: string) => {
-    const min = runde
-    sendekjede = sendekjede.then(() => (runde === min ? sendNa(samtale, klientId) : undefined))
-  }
-
-  /**
-   * Sender på nytt det som ikke var bekreftet da panelet ble lukket, i den
-   * rekkefølgen det ble skrevet. Svaret på den første sendingen ble ikke
-   * lest, så ingen vet om den kom fram; databasen gir den samme meldingen for
-   * samme `klient_id`, og en sending som ikke går, kan prøves igjen eller
-   * forkastes.
-   */
-  const gjenopptaSendinger = () => {
-    PLASSER.flatMap((p) => {
-      const s = t[p]
-      return s ? s.ventende.filter((v) => v.status === 'sender').map((v) => ({ samtale: s.id, v })) : []
-    })
-      .sort((a, b) => a.v.sendt_kl.localeCompare(b.v.sendt_kl))
-      .forEach(({ samtale, v }) => iKo(samtale, v.klient_id))
-  }
+      return false
+    },
+  })
 
   const send = (samtale: string, utkast: Nanoutkast) => {
-    if (!aktiv || t.status !== 'klar' || utkast.tekst.trim() === '' || !plassFor(samtale)) return
-    const klient_id = avh.nyKlientId()
-    const ny: Nanoventende = {
-      klient_id,
+    if (!liv.aktiv() || t.status !== 'klar' || utkast.tekst.trim() === '' || !plassFor(samtale)) return
+    ko.leggTil(samtale, {
+      klient_id: avh.nyKlientId(),
       tekst: utkast.tekst,
       format: utkast.format,
       svar_til: utkast.svarTil,
       sendt_kl: new Date(na()).toISOString(),
       status: 'sender',
       feil: null,
-    }
-    iSamtale(samtale, (s) => ({ ...s, ventende: [...s.ventende, ny] }))
-    iKo(samtale, klient_id)
-  }
-
-  const provIgjen = (samtale: string, klientId: string) => {
-    if (!aktiv || ventendeI(samtale, klientId)?.status !== 'feilet') return
-    oppdaterVentende(samtale, klientId, { status: 'sender', feil: null })
-    iKo(samtale, klientId)
-  }
-
-  const forkast = (samtale: string, klientId: string) => {
-    if (ventendeI(samtale, klientId)?.status === 'feilet') oppdaterVentende(samtale, klientId, null)
+    })
   }
 
   /* --- Endring, sletting og reaksjoner -------------------------------------- */
@@ -464,14 +409,14 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
   const medMeldingen = async <T>(melding: string, kall: () => Promise<T>, etter: (samtale: string, svar: T) => void) => {
     const plass = plassMed(melding)
     const samtale = plass && t[plass]?.id
-    if (!aktiv || t.status !== 'klar' || !samtale) throw new Error('Meldingen finnes ikke lenger.')
-    const min = runde
+    if (!liv.aktiv() || t.status !== 'klar' || !samtale) throw new Error('Meldingen finnes ikke lenger.')
+    const gjelder = liv.vakt()
     try {
       const svar = await kall()
-      if (aktiv && runde === min) etter(samtale, svar)
+      if (gjelder()) etter(samtale, svar)
     } catch (feil) {
       // Meldingen kan være slettet eller utløpt, eller tilgangen endret: hentingen viser hva som gjelder.
-      if (aktiv && runde === min && feil instanceof IngenTilgang) void synk()
+      if (gjelder() && feil instanceof IngenTilgang) void synk()
       throw somFeil(feil)
     }
   }
@@ -501,18 +446,18 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
 
   const skrivLest = async () => {
     lesetid = null
-    if (lestSkrives || !aktiv) return
+    if (lestSkrives || !liv.aktiv()) return
     lestSkrives = true
-    const min = runde
+    const gjelder = liv.vakt()
     try {
-      while (aktiv && runde === min && lesteko.size > 0) {
+      while (gjelder() && lesteko.size > 0) {
         const [samtale, numre] = lesteko.entries().next().value as [string, Set<number>]
         lesteko.delete(samtale)
         try {
           const svar = await avh.merkLest(samtale, [...numre])
-          if (aktiv && runde === min) iSamtale(samtale, (s) => medUleste(s, svar))
+          if (gjelder()) iSamtale(samtale, (s) => medUleste(s, svar))
         } catch (feil) {
-          if (!aktiv || runde !== min) return
+          if (!gjelder()) return
           if (feil instanceof IngenTilgang) {
             void synk()
             continue
@@ -523,14 +468,13 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
         }
       }
     } finally {
-      if (runde === min) lestSkrives = false
+      if (gjelder()) lestSkrives = false
     }
   }
 
   const merkLest = (samtale: string, nr: readonly number[]) => {
-    const plass = plassFor(samtale)
-    const s = plass && t[plass]
-    if (!aktiv || t.status !== 'klar' || !s) return
+    const s = samtalen(samtale)
+    if (!liv.aktiv() || t.status !== 'klar' || !s) return
     const nye = nr.filter((n) => s.uleste.has(n))
     if (nye.length === 0) return
     iSamtale(samtale, (x) => utenUleste(x, nye))
@@ -539,15 +483,15 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
   }
 
   const merkAlleLest = async (samtale: string) => {
-    if (!aktiv || t.status !== 'klar' || !plassFor(samtale)) return
+    if (!liv.aktiv() || t.status !== 'klar' || !plassFor(samtale)) return
     iSamtale(samtale, altLest)
     lesteko.delete(samtale)
-    const min = runde
+    const gjelder = liv.vakt()
     try {
       const svar = await avh.merkLest(samtale, null)
-      if (aktiv && runde === min) iSamtale(samtale, (s) => medUleste(s, svar))
+      if (gjelder()) iSamtale(samtale, (s) => medUleste(s, svar))
     } catch (feil) {
-      if (aktiv && runde === min) void synk()
+      if (gjelder()) void synk()
       throw somFeil(feil)
     }
   }
@@ -555,23 +499,19 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
   /* --- Eldre ---------------------------------------------------------------- */
 
   const hentEldre = async (samtale: string) => {
-    const samtalen = () => {
-      const plass = plassFor(samtale)
-      return (plass && t[plass]) || null
-    }
-    const s = samtalen()
-    if (!aktiv || t.status !== 'klar' || !s || !s.flereEldre || s.henterEldre || eldsteNr(s) === null) return
+    const s = samtalen(samtale)
+    if (!liv.aktiv() || t.status !== 'klar' || !s || !s.flereEldre || s.henterEldre || eldsteNr(s) === null) return
     iSamtale(samtale, (x) => ({ ...x, henterEldre: true }))
-    const min = runde
+    const gjelder = liv.vakt()
     try {
       // Endrer samtalen seg mens siden hentes, kan siden mangle en sletting samtalen har fått: den hentes på nytt.
       for (let forsok = 0; forsok < FLEST_SIDEFORSOK; forsok++) {
-        const na = samtalen()
+        const na = samtalen(samtale)
         const forNr = na && na.flereEldre ? eldsteNr(na) : null
         if (!na || forNr === null) break
         const side = await avh.les(samtale, forNr, SIDESTORRELSE)
-        if (!aktiv || runde !== min) return
-        const tatt = samtalen()
+        if (!gjelder()) return
+        const tatt = samtalen(samtale)
         if (!tatt || !tarEldre(tatt, side, forNr)) continue
         iSamtale(samtale, (x) => medEldre(x, side, forNr))
         fjernUtgatte()
@@ -579,7 +519,7 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
       }
       iSamtale(samtale, (x) => (x.henterEldre ? { ...x, henterEldre: false } : x))
     } catch (feil) {
-      if (!aktiv || runde !== min) return
+      if (!gjelder()) return
       iSamtale(samtale, (x) => ({ ...x, henterEldre: false }))
       if (feil instanceof IngenTilgang) void synk()
       else sett({ nettfeil: true })
@@ -588,8 +528,7 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
 
   const hentTil = async (samtale: string, nr: number) => {
     for (let i = 0; i < FLEST_SIDER; i++) {
-      const plass = plassFor(samtale)
-      const s = plass && t[plass]
+      const s = samtalen(samtale)
       const eldste = s ? eldsteNr(s) : null
       if (!s || eldste === null || eldste <= nr || !s.flereEldre) return
       await hentEldre(samtale)
@@ -603,8 +542,8 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
     hentEldre,
     hentTil,
     send,
-    provIgjen,
-    forkast,
+    provIgjen: ko.provIgjen,
+    forkast: ko.forkast,
     endre,
     slett,
     reager,
@@ -613,17 +552,11 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
     provPaNytt: () => void (t.status === 'feil' ? apne() : synk()),
   }
 
-  const tilkobling = (): Tilkobling => {
-    if (t.status === 'ingen_tilgang') return 'frakoblet'
-    if (t.nettfeil || !erPaNett()) return 'frakoblet'
-    return t.kanal
-  }
-
   const hent = (): Nanomeldinger => {
     utsnitt ??= {
       status: t.status,
       feil: t.feil,
-      tilkobling: tilkobling(),
+      tilkobling: tilkoblingen(t),
       fagmiljo: t.fagmiljo,
       lokal: t.lokal,
       nasjonal: t.nasjonal,
@@ -634,49 +567,36 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
   }
 
   const start = () => {
-    if (aktiv) return
-    aktiv = true
-    runde += 1
-    sendekjede = Promise.resolve()
+    if (liv.aktiv()) return
     // Det som sto fra forrige gang panelet var åpent, vises med en gang og hentes opp.
     const harFraFor = t.status === 'klar'
     t = harFraFor ? { ...t, kanal: 'kobler_til', nettfeil: false } : START
     utsnitt = null
-
-    rydd.push(avh.abonner(null, { vedRinging: iRunden(vedRinging), vedStatus: iRunden(vedKanal) }))
-
-    const naarSynlig = iRunden(() => {
-      if (erSynlig()) void synk()
-    })
-    const paNett = iRunden(() => {
-      sett({})
-      void synk()
-    })
-    const avNett = iRunden(() => sett({}))
-    const livstegn = setInterval(naarSynlig, LIVSTEGN_MS)
-    // Uten nettleser (kontrollene i det lokale testmiljøet) er det bare livstegnet og dørklokken.
-    const dok = typeof document === 'undefined' ? null : document
-    const vindu = typeof window === 'undefined' ? null : window
-    dok?.addEventListener('visibilitychange', naarSynlig)
-    vindu?.addEventListener('online', paNett)
-    vindu?.addEventListener('offline', avNett)
-    rydd.push(() => {
-      clearInterval(livstegn)
-      dok?.removeEventListener('visibilitychange', naarSynlig)
-      vindu?.removeEventListener('online', paNett)
-      vindu?.removeEventListener('offline', avNett)
+    ko.nullstill()
+    liv.start({
+      abonner: (valg) => avh.abonner(null, valg),
+      vedRinging,
+      vedStatus: vedKanal,
+      livstegnMs: LIVSTEGN_MS,
+      vedSynlig: () => void synk(),
+      vedPaNett: () => {
+        sett({})
+        void synk()
+      },
+      vedAvNett: () => sett({}),
     })
 
     sett({})
     if (harFraFor) {
       fjernUtgatte()
       void synk()
-      gjenopptaSendinger()
+      // Det som ikke var bekreftet sendt da panelet ble lukket.
+      ko.gjenoppta(PLASSER.flatMap((p) => t[p]?.id ?? []))
     } else void apne()
   }
 
   const stopp = () => {
-    if (!aktiv) return
+    if (!liv.aktiv()) return
     // Det som er sett og ikke skrevet, skrives før abonnementet tas ned.
     for (const [samtale, numre] of lesteko) void avh.merkLest(samtale, [...numre]).catch(() => undefined)
     lesteko.clear()
