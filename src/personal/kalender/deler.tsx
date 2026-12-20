@@ -19,6 +19,7 @@ import { drar } from './drag'
 import { KALENDERIKONER, STATUSTEGNING, type Kalenderikon } from './ikoner'
 import { useKalender } from './Kalenderdata'
 import { useKladd } from './Kladdlag'
+import { fastHodeBunn } from './visninger/rammehode'
 import { initialer, toneKlasse } from './visning'
 import { useProfilbilde } from '../profilbilder'
 
@@ -290,6 +291,31 @@ export function useBobletrinn(trinn: string) {
 }
 
 /**
+ * Ruller det nærmeste loddrette rulleområdet rundt `el` (ellers siden) `px` ned, så `el` flyttes opp. Er siden for kort
+ * til det, gir et usynlig merke nederst den plassen som mangler; det gis tilbake (fjernes) når boblen lukkes, og siden
+ * står da der den kan.
+ */
+function rullOpp(el: HTMLElement, px: number): HTMLElement | null {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY)) {
+      p.scrollTop += px
+      return null
+    }
+  }
+  const rot = document.scrollingElement ?? document.documentElement
+  const mangler = Math.ceil(px - (rot.scrollHeight - rot.clientHeight - rot.scrollTop))
+  let plass: HTMLElement | null = null
+  if (mangler > 0) {
+    plass = document.createElement('div')
+    plass.setAttribute('aria-hidden', 'true')
+    plass.style.cssText = `position:absolute;left:0;top:${rot.scrollHeight + mangler - 1}px;width:1px;height:1px;pointer-events:none`
+    document.body.append(plass)
+  }
+  rot.scrollTop += px
+  return plass
+}
+
+/**
  * En boble ved et element eller et punkt, med pil mot det, i en portal over
  * alt annet, så den aldri klippes og aldri står utenfor vinduet. På smale
  * flater et ark nedenfra, som også lukkes ved å dra håndtaket ned (`arkdra.ts`).
@@ -324,6 +350,8 @@ export function Boble({
   // Siden velges én gang per anker og trinn, så pilen ikke bytter side når innholdet vokser.
   const valgtSide = useRef<{ anker: unknown; trinn: string | undefined; side: 'under' | 'over' } | null>(null)
   const trinn = useRef<string | undefined>(undefined)
+  /** Plassen nederst på siden som lot boblen rulle cellen sin opp (`rullOpp`). */
+  const plass = useRef<HTMLElement | null>(null)
   const forrige = useRef<HTMLElement | null>(document.activeElement as HTMLElement | null)
   const lukk = useRef(onLukk)
   lukk.current = onLukk
@@ -331,20 +359,41 @@ export function Boble({
     const el = ref.current
     // Forsvinner ankeret (raden flyttes etter en endring), blir boblen stående der den var.
     if (!el || smal || (anker && !anker.isConnected)) return
-    const r = anker?.getBoundingClientRect() ?? new DOMRect(x ?? 0, y ?? 0, 0, 0)
+    let r = anker?.getBoundingClientRect() ?? new DOMRect(x ?? 0, y ?? 0, 0, 0)
     const b = el.offsetWidth
     const h = (innhold.current?.scrollHeight ?? el.offsetHeight) + (el.offsetHeight - el.clientHeight)
     const marg = 12
     const avstand = 10
+    // Over en celle i uka eller tidslinjen dekker boblen heller ikke datooverskriftene (#1111): de sier hvilken dag
+    // man velger for.
+    let tak = Math.max(0, anker?.closest('table')?.tHead?.getBoundingClientRect().bottom ?? 0)
+    const nokkel = anker ?? `${x},${y}`
+    const nytt = valgtSide.current?.anker !== nokkel || valgtSide.current.trinn !== trinn.current
+    // Får boblen ikke plass på noen av sidene, eller vokser den under cellen (en status er valgt), rulles cellen opp mot
+    // overskriftene først, så den får plass under.
+    const linje = anker ? fastHodeBunn(anker) : null
+    const mangler = h + avstand + marg - (innerHeight - r.bottom)
+    if (anker && linje !== null && mangler > 0 && (nytt ? r.top - tak - avstand - marg < h : valgtSide.current?.side === 'under')) {
+      const rull = Math.min(mangler, r.top - linje)
+      if (rull > 0) {
+        const gammel = plass.current
+        plass.current = rullOpp(anker, rull) ?? gammel
+        if (plass.current !== gammel) gammel?.remove()
+        const ny = anker.getBoundingClientRect()
+        // Overskriftene fulgte med opp til de står fast; i vanlig visning flyttes de først i neste bilde.
+        tak = Math.max(0, linje, tak - (r.top - ny.top))
+        r = ny
+      }
+    }
+    if (nytt) {
+      const under = innerHeight - r.bottom
+      valgtSide.current = { anker: nokkel, trinn: trinn.current, side: under >= h + 16 || under > r.top - tak ? 'under' : 'over' }
+    }
     const midt = r.left + r.width / 2
     const left = Math.min(Math.max(marg, midt - b / 2), innerWidth - b - marg)
-    const under = innerHeight - r.bottom
-    const nokkel = anker ?? `${x},${y}`
-    if (valgtSide.current?.anker !== nokkel || valgtSide.current.trinn !== trinn.current)
-      valgtSide.current = { anker: nokkel, trinn: trinn.current, side: under >= h + 16 || under > r.top ? 'under' : 'over' }
-    const side = valgtSide.current.side
-    // Boblen dekker aldri ankeret: får ikke alt plass, ruller innholdet.
-    const maks = Math.max(120, side === 'under' ? innerHeight - r.bottom - avstand - marg : r.top - avstand - marg)
+    const side = valgtSide.current?.side ?? 'under'
+    // Boblen dekker aldri ankeret eller overskriftene over det: får ikke alt plass, ruller innholdet.
+    const maks = Math.max(120, side === 'under' ? innerHeight - r.bottom - avstand - marg : r.top - tak - avstand - marg)
     const hoyde = Math.min(h, maks)
     const top = side === 'under' ? r.bottom + avstand : r.top - avstand - hoyde
     setPos({ left, top, side, maks, pil: Math.min(Math.max(18, midt - left), b - 18) })
@@ -390,6 +439,7 @@ export function Boble({
     }
     document.addEventListener('pointerdown', ned)
     return () => {
+      plass.current?.remove()
       anker?.removeAttribute('data-boble-aapen')
       document.removeEventListener('pointerdown', ned)
       if (f?.isConnected) f.focus({ preventScroll: true })

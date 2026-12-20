@@ -18,7 +18,8 @@
  * - PF6 PC: «Bare denne dagen» og «Flytt» i en periode flytter bare dagen, uten
  *   valget av omfang (kontrollen av #946).
  * - PF7 PC: spørsmålet får plass under dagen, hele menyen ikke; etter svaret
- *   står menyen over dagen, der det er best plass, uten å dekke den (#1039).
+ *   får hele menyen plass uten å dekke dagen og uten rulling inni menyen: over
+ *   dagen når det er plass der, ellers rulles dagen opp (#1039, #1111).
  *
  * Seriene, registreringene og kladden i Sandkasse fra 70 dager før i dag
  * fjernes før og etter.
@@ -195,7 +196,7 @@ try {
     await bilde(admin, 'pf6-dag-i-periode-flyttet')
   })
 
-  await qa.punkt('PF7 PC: hele menyen plasseres etter plassen den selv trenger, ikke etter spørsmålet', async () => {
+  await qa.punkt('PF7 PC: hele menyen får plassen den selv trenger, ikke bare plassen til spørsmålet', async () => {
     await tilVisning(admin, 'u', dag(0))
     if (!perioder(NAVN.ida).includes(`${dag(0)}..${dag(2)}|ferie`)) {
       await nyPeriode(admin, NAVN.ida, dag(0), dag(2), 'Ferie')
@@ -227,9 +228,12 @@ try {
     const side = await boble(admin).getAttribute('data-side')
     const b = (await boble(admin).boundingBox())!
     const r = (await rute.boundingBox())!
-    await bilde(admin, 'pf7-meny-over')
-    krev(side === 'over', `hele menyen står ${side} dagen`)
-    krev(b.y + b.height <= r.y, 'menyen dekker dagen')
+    const ruller = await boble(admin).locator('.boble__innhold').evaluate((el: HTMLElement) => el.scrollHeight - el.clientHeight)
+    const hoyde = admin.viewportSize()!.height
+    await bilde(admin, 'pf7-hele-menyen')
+    krev(side === 'over' ? b.y + b.height <= r.y : b.y >= r.y + r.height, `menyen dekker dagen (står ${side})`)
+    krev(ruller <= 1, `${ruller} px må rulles inni menyen`)
+    krev(b.y >= 0 && b.y + b.height <= hoyde, 'menyen går utenfor vinduet')
     await lukkBoble(admin)
     await admin.setViewportSize(vindu)
   })

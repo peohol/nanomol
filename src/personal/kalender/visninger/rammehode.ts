@@ -43,6 +43,21 @@ function stopplinje(r: HTMLElement): number {
   return linje
 }
 
+/**
+ * Hvor bunnen av datooverskriftene står når de står fast, for tabellen `celle` ligger i (uka og tidslinjen), eller
+ * `null` uten overskrifter. Rammen ruller selv i fullsidevisningen (`sticky`), ellers ruller siden og overskriftene
+ * står ved `stopplinje`. Brukes når en boble ruller cellen sin opp mot overskriftene (#1111): lenger opp ville
+ * overskriftene dekket cellen.
+ */
+export function fastHodeBunn(celle: HTMLElement): number | null {
+  const tabell = celle.closest('table')
+  const hode = tabell?.tHead
+  const ramme = tabell?.parentElement
+  if (!hode || !ramme) return null
+  const egen = ramme.scrollHeight > ramme.clientHeight && /auto|scroll/.test(getComputedStyle(ramme).overflowY)
+  return (egen ? ramme.getBoundingClientRect().top + ramme.clientTop : stopplinje(ramme)) + hode.offsetHeight
+}
+
 /** Flytter overskriftene i `ramme` ned med siden mens `aktiv`. `data-hode-fast` står på rammen mens de er flyttet. */
 export function useFastHode(ramme: RefObject<HTMLElement | null>, aktiv: boolean) {
   useEffect(() => {

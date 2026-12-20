@@ -1,0 +1,17 @@
+{
+  "id": "20261220-184412-dee1d9",
+  "semver": "patch",
+  "opprettet": "2026-12-20T18:44:12Z",
+  "sammendrag": "Statusmenyen dekker ikke datoene, og tidslinjen får mer plass på telefon",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Statusmenyen for den øverste raden i uka åpner under dagen og dekker ikke lenger datoene. Er det for lite plass under, ruller kalenderen dagen opp først, så alle statusene synes uten å rulle i menyen.",
+    "I tidslinjen på telefon er raden med månedsnavnet tatt bort, så kalenderen begynner høyere oppe. Måneden står i tittelen over, og året i hjørnet."
+  ]
+}
