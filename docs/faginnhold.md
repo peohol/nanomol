@@ -856,6 +856,13 @@ søkbar med ett regulært uttrykk over tegnene som faktisk endres;
 `stoffsidemodell.test.ts` kontrollerer at svaret er det samme som
 definisjonen tegn for tegn, for alle tegn.
 
+De andre kildene (preparatene, interaksjonene, CYPinfo og laboratoriene)
+leses én om gangen etter sidene: startet samtidig nådde de tre fra FEST
+tidsgrensen omtrent hver annen gang i produksjonen (20.12.2026). Svarer ikke
+en kilde innen `KILDEFRIST_MS` (10 s, litt over databasens egen
+tidsgrense), startes den neste likevel, og svaret fra den første tas med
+når det kommer.
+
 Feiler en kilde, prøves den to ganger til; feiler den
 fortsatt, brukes det lagrede, og ellers står kilden i `mangler`, mens de
 andre kildene er med som vanlig. Rakk databasen ikke å svare (tidsavbrudd

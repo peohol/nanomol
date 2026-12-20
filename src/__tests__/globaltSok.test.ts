@@ -358,6 +358,57 @@ describe('lesingen av kunnskapsbasen', () => {
     expect(sokGlobalt(indeks, 'kvetiapin').map((t) => t.dokument.sted.side.stoff)).toEqual(['kvetiapin'])
   })
 
+  it('leser de andre kildene én om gangen, og venter høyst fristen på en som ikke svarer', async () => {
+    const logg: string[] = []
+    const kl = new Map<string, number>()
+    const merk = (hva: string) => (logg.push(hva), kl.set(hva, performance.now()))
+    let slipp: () => void = () => {}
+    const henger = new Promise<void>((ok) => (slipp = ok))
+    const sakte: Legemiddelsok = {
+      preparater: async (sider) => {
+        merk('preparater start')
+        await henger
+        logg.push('preparater ferdig')
+        return legemiddelsok.preparater(sider)
+      },
+      interaksjoner: async (sider) => {
+        merk('interaksjoner start')
+        const svar = await legemiddelsok.interaksjoner(sider)
+        logg.push('interaksjoner ferdig')
+        return svar
+      },
+    }
+    const lesing = lesSokeindeks({ sider: sideleser, legemidler: sakte, ventetider: [], kildefrist: 20 })
+    // Preparatene svarer ikke: interaksjonene starter når fristen er ute, ikke samtidig.
+    await vi.waitFor(() => expect(logg).toContain('interaksjoner ferdig'))
+    expect(logg).toEqual(['preparater start', 'interaksjoner start', 'interaksjoner ferdig'])
+    expect(kl.get('interaksjoner start')! - kl.get('preparater start')!).toBeGreaterThanOrEqual(15)
+    // Svaret fra preparatene tas med når det kommer.
+    slipp()
+    const indeks = await lesing
+    expect(logg.at(-1)).toBe('preparater ferdig')
+    expect(indeks.mangler).toBeUndefined()
+    expect(sokGlobalt(indeks, 'sarotex')).not.toEqual([])
+    expect(sokGlobalt(indeks, 'terbinafin')).not.toEqual([])
+
+    // Svarer kildene, venter hver på den forrige.
+    logg.length = 0
+    await lesSokeindeks({
+      sider: sideleser,
+      legemidler: {
+        ...sakte,
+        preparater: async (s) => {
+          logg.push('preparater start')
+          const svar = await legemiddelsok.preparater(s)
+          logg.push('preparater ferdig')
+          return svar
+        },
+      },
+      ventetider: [],
+    })
+    expect(logg).toEqual(['preparater start', 'preparater ferdig', 'interaksjoner start', 'interaksjoner ferdig'])
+  })
+
   it('prøver en kilde igjen før den gir opp', async () => {
     let forsok = 0
     const ustabil: Legemiddelsok = {

@@ -1,0 +1,16 @@
+{
+  "id": "20261220-150751-c3b05e",
+  "semver": "patch",
+  "opprettet": "2026-12-20T15:07:51Z",
+  "sammendrag": "Søket finner oftere preparater, interaksjoner og laboratorieanalyser",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "sok"
+  ],
+  "punkter": [
+    "Preparatene, interaksjonene og laboratorieanalysene hentes til søket én om gangen i stedet for samtidig, så databasen rekker å svare. Før ble de ofte ikke hentet, og søket fant dem ikke før neste forsøk."
+  ]
+}
