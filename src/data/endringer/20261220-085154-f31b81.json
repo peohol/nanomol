@@ -9,7 +9,9 @@
   "omfang": "Mindre omfang",
   "punkter": [
     "Åpner du en samtale med mange uleste, står lista ved «Nye meldinger», og meldingene merkes lest først når du har rullet ned til de nyeste. Før kunne alt bli merket lest med en gang.",
-    "Åpner du en samtale i chatmenyen på PC, står markøren i skrivefeltet. På mobil står den i meldingslista, så tastaturet ikke dekker meldingene. «Til alle samtaler» går tilbake til samtalen du kom fra."
+    "Åpner du en samtale i chatmenyen på PC, står markøren i skrivefeltet. På mobil står den i meldingslista, så tastaturet ikke dekker meldingene. «Til alle samtaler» går tilbake til samtalen du kom fra.",
+    "En melding som ikke rakk å bli sendt før samtalen ble lukket, sier nå det, i chatten og i nanomeldingene.",
+    "Når en idé, en kommentar eller en planlagt oppgave ikke kan lagres, står grunnen fra databasen i meldingen, slik den alt gjør i diskusjonene. Før sto det bare «Noe gikk galt. Prøv igjen.»."
   ],
   "utenVarsel": true
 }
