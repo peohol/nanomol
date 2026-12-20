@@ -485,6 +485,34 @@ describe('indeksen fagsøket bruker', () => {
     expect(hent).toHaveBeenCalledTimes(2)
   })
 
+  it('sier fra til hentingen når noen venter på indeksen, også når den alt var i gang', async () => {
+    let svar: (verdi: Lestsokeindeks) => void = () => {}
+    const hent = vi.fn<Sokeindekshenter>(() => new Promise<Lestsokeindeks>((r) => (svar = r)))
+    const { result } = renderHook(() => useSokeindeks(hent))
+    // Appen forbereder indeksen når den har tid til overs: ingen venter.
+    act(() => result.current.forbered())
+    expect(hent).toHaveBeenCalledTimes(1)
+    const haster = hent.mock.calls[0]![2]
+    expect(haster()).toBe(false)
+    // Så får søket fokus mens den hentes: samme henting, men nå venter noen.
+    act(() => result.current.krev())
+    expect(hent).toHaveBeenCalledTimes(1)
+    expect(haster()).toBe(true)
+    await act(async () => svar(indeks))
+    expect(result.current.tilstand).toEqual({ status: 'klar', indeks })
+    // Neste henting i bakgrunnen haster ikke fordi den forrige gjorde det,
+    // og heller ikke fordi noen søkte i den ferdige indeksen imellom.
+    act(() => result.current.krev())
+    expect(hent).toHaveBeenCalledTimes(1)
+    act(() => {
+      result.current.foreld()
+      result.current.forbered()
+    })
+    expect(hent).toHaveBeenCalledTimes(2)
+    expect(hent.mock.calls[1]![2]()).toBe(false)
+    expect(haster()).toBe(false)
+  })
+
   it('hentes på nytt når den er utdatert, og beholder den gamle til den nye er der', async () => {
     let svar: (verdi: Lestsokeindeks) => void = () => {}
     const hent = vi

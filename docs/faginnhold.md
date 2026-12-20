@@ -842,7 +842,14 @@ brukt når alt ble lest (og det lagrede dermed skrevet over), eller når
 lesingen utenom lageret selv feilet; manglet en kilde, prøves det igjen
 neste gang.
 
-Indeksen bygges stykkevis (`indekserStykkevis`), én om gangen. Den første
+Indeksen bygges stykkevis (`indekserStykkevis`), én om gangen, i korte
+strekk når nettleseren er ledig. Venter noen på den (søket har fokus eller
+et søk står i feltet: `krev` i `useSokeindeks`, mot `forbered` når appen
+bare gjør den klar), er strekkene lengre (`HASTESTREKK_MS`) og kommer rett
+etter hverandre: mens appen starter, er nettleseren sjelden ledig, og
+pausene kostet da mer enn arbeidet. Med noe lagret kommer navnene på de
+lagrede sidene først, før innholdet er indeksert, som når ingenting er
+lagret. Den første
 delvise og den endelige bygges alltid; kommer det en nyere kunnskapsbase før
 turen kommer til en som venter, hoppes den over, så indeksen ikke bygges én
 gang per kilde når kildene kommer tett. `fold` i `sok.ts` gjør teksten

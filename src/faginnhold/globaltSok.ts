@@ -492,7 +492,12 @@ async function lesSokedata(
     )
   }
   if (lagredeSider.size > 0) {
-    base = { sider: lagretListe!.data.flatMap((v) => lagredeSider.get(v.id)?.data ?? []) }
+    const lagrede = lagretListe!.data.flatMap((v) => lagredeSider.get(v.id)?.data ?? [])
+    // Navnene først, som når ingenting er lagret: de er indeksert på et
+    // øyeblikk, så et stoffnavn finnes mens innholdet indekseres. De er de
+    // samme som i indeksen over sidene, så treffene på dem står fast.
+    endret?.({ sider: [], stoffer: lagrede.flatMap((s) => s.stoff ?? []) })
+    base = { sider: lagrede }
     sett(await lagredeTillegg())
   }
 
@@ -617,6 +622,12 @@ function labtekster(base: Kunnskapsbase, stoff: string): Tilleggstekst[] {
 export interface Indekseringsvalg {
   /** Stoffregisteret sidene hører til. Når det ikke er gitt: stoffene i datafilen. */
   registerdata?: Registerdata
+  /**
+   * Om noen venter på indeksen nå (søket har fokus eller et søk står i
+   * feltet). Da bygges den uten å vente på at nettleseren blir ledig
+   * ({@link indekserStykkevis}). Spørres for hvert strekk.
+   */
+  haster?: () => boolean
 }
 
 const TOM_MODELL = byggSidemodell(TOM_STOFFSIDE)
@@ -663,6 +674,13 @@ function stoffdokumenter(base: Kunnskapsbase, { registerdata = STOFFREGISTERDATA
 export const INDEKSERINGSSTREKK_MS = 12
 
 /**
+ * Strekket når noen venter på indeksen: lengre, så den blir fortere ferdig,
+ * men ikke lenger enn at et tastetrykk i mellomtiden kjennes umiddelbart.
+ * Mens appen starter, koster hver pause mer enn selve arbeidet.
+ */
+export const HASTESTREKK_MS = 50
+
+/**
  * Hvor lenge indekseringen venter på at nettleseren blir ledig, før den
  * fortsetter likevel.
  */
@@ -670,31 +688,40 @@ const LENGSTE_PAUSE_MS = 500
 
 /**
  * Venter til nettleseren er ledig: det brukeren gjør, og det appen henter og
- * viser for det, går foran indekseringen.
+ * viser for det, går foran indekseringen. Når noen venter på indeksen
+ * (`haster`), er det den brukeren venter på: da slipper bare det som alt står
+ * i kø — tastetrykk og tegning — til mellom strekkene. Mens appen starter, er
+ * nettleseren sjelden ledig, og hver pause varte ellers opptil
+ * {@link LENGSTE_PAUSE_MS}.
  */
-const slippTil = (): Promise<void> =>
+const slippTil = (haster: boolean): Promise<void> =>
   new Promise((ok) => {
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => ok(), { timeout: LENGSTE_PAUSE_MS })
+    if (!haster && typeof requestIdleCallback === 'function') requestIdleCallback(() => ok(), { timeout: LENGSTE_PAUSE_MS })
     else setTimeout(ok, 0)
   })
 
 /**
  * Den samme indeksen som `lagSokeindeks(indekserKunnskapsbase(base))`, bygd i
  * strekk på høyst omtrent `strekk` millisekunder, hvert når nettleseren er
- * ledig. Hvert stoff indekseres for seg, så alt om en side står i samme del.
+ * ledig. Når noen venter på den (`valg.haster`, spurt før hvert strekk), er
+ * strekkene `hastestrekk` lange og kommer rett etter hverandre. Hvert stoff
+ * indekseres for seg, så alt om en side står i samme del.
  */
 export async function indekserStykkevis(
   base: Kunnskapsbase,
   valg: Indekseringsvalg = {},
   strekk = INDEKSERINGSSTREKK_MS,
+  hastestrekk = HASTESTREKK_MS,
 ): Promise<Sokeindeks> {
   const { stoffer, dokumenterFor } = stoffdokumenter(base, valg)
   const deler: Sokeindeks[] = []
+  let haster = valg.haster?.() ?? false
   let start = performance.now()
   for (const stoff of stoffer) {
     deler.push(lagSokeindeks(dokumenterFor(stoff)))
-    if (performance.now() - start >= strekk) {
-      await slippTil()
+    if (performance.now() - start >= (haster ? hastestrekk : strekk)) {
+      await slippTil(haster)
+      haster = valg.haster?.() ?? false
       start = performance.now()
     }
   }
