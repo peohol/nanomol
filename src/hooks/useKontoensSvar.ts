@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react'
 import { useBareNyeste } from './useBareNyeste'
-import { useStatussjekk } from './useJevnligSjekk'
+import { useStatussjekk } from './useStatussjekk'
 
 /**
- * Et svar fra databasen om kontoen `bruker`, hentet når appen åpnes, jevnlig,
- * og når fanen blir synlig igjen, høyst én gang i minuttet (`useStatussjekk`),
- * så en endring slår gjennom uten ny innlogging. Et svar som feiler, endrer ingenting. Før det
+ * Et svar fra databasen om kontoen `bruker`, hentet når appen åpnes og siden
+ * i statusrunden (`useStatussjekk`: jevnlig, og når fanen blir synlig igjen,
+ * høyst én gang i minuttet), så en endring slår gjennom uten ny innlogging. Et svar som feiler, endrer ingenting. Før det
  * første svaret, og for en annen konto til svaret for den kommer, gis
  * `ingen`. Samme svar gir samme verdi, så ingenting tegnes på nytt uten grunn.
  */
@@ -49,9 +49,10 @@ export function useKontoensSvarMedSjekk<T>(
     },
     [ta, forkast],
   )
-  const sjekk = useCallback(() => {
+  // Løftet sier statusrunden når den neste kan spørre (`useStatussjekk.ts`).
+  const spor = useCallback(() => {
     const gjelder = start()
-    hent().then(
+    return hent().then(
       (verdi) => {
         if (!gjelder()) return
         setFeiletFor(null)
@@ -62,7 +63,8 @@ export function useKontoensSvarMedSjekk<T>(
       },
     )
   }, [hent, ta, bruker, start])
-  useStatussjekk(sjekk)
+  useStatussjekk(spor)
+  const sjekk = useCallback(() => void spor(), [spor])
   const kjent = svar !== null && svar.bruker === bruker
   return { verdi: kjent ? svar.verdi : ingen, kjent, feilet: feiletFor === bruker, sjekk, sett }
 }

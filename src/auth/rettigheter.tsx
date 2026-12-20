@@ -80,6 +80,13 @@ export interface Rettigheter {
   redaktor: boolean
   /** Funksjonene den innloggede har, per fagmiljø (`funksjoner`); tom uten noen. */
   funksjoner: readonly Funksjonstilgang[]
+  /**
+   * Har endringsrett til det lokale innholdet i arbeidsfagmiljøet
+   * (`lokal_endringsrett`, samme svar som `kan_endre_lokalt_innhold()`).
+   * `null` når databasen ikke gir feltet; da spør appen funksjonen selv
+   * (`useLokalEndringsrett`).
+   */
+  lokalEndringsrett: boolean | null
 }
 
 export const INGEN_RETTIGHETER: Rettigheter = {
@@ -93,6 +100,7 @@ export const INGEN_RETTIGHETER: Rettigheter = {
   behandlerForslag: false,
   redaktor: false,
   funksjoner: [],
+  lokalEndringsrett: false,
 }
 
 /**
@@ -147,6 +155,7 @@ export function lesRettigheter(svar: unknown): Rettigheter {
       'behandler_forslag' in r ? r.behandler_forslag === true : systemarkitekt || administrerer.length > 0,
     redaktor: r.redaktor === true,
     funksjoner: lesFunksjoner(r.funksjoner),
+    lokalEndringsrett: 'lokal_endringsrett' in r ? r.lokal_endringsrett === true : null,
   }
 }
 

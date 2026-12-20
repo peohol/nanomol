@@ -125,6 +125,25 @@ export function plassering(spenn: Dagspenn, rom: Dagspenn, anker: IsoDate): IsoD
   return forste < anker && spenn.til >= anker ? anker : forste
 }
 
+/**
+ * Delen av forløpet rundt `dato` som medarbeideren faktisk har: forløpet går
+ * over dagene som er tatt ut av perioden (`unntak`), men agendaen viser dem
+ * ikke som en del av den, som kalenderen og abonnementet (#1109, A2V-06). Ved
+ * et unntak slutter delen på den siste dagen før med statusen (`har`), så
+ * fridagene inntil unntaket ikke regnes med; `har` kjenner bare `rom`.
+ */
+export function delAvForlop(f: Pick<Forlop, 'fra' | 'til' | 'unntak'>, dato: IsoDate, har: (d: IsoDate) => boolean, rom: Dagspenn): Dagspenn {
+  let { fra, til } = f
+  for (const u of f.unntak ?? []) {
+    if (u < dato && u >= fra) fra = addDays(u, 1)
+    if (u > dato && u <= til) til = addDays(u, -1)
+  }
+  const kjent = (d: IsoDate) => d >= rom.fra && d <= rom.til
+  if (fra > f.fra) while (fra < dato && kjent(fra) && !har(fra)) fra = addDays(fra, 1)
+  if (til < f.til) while (til > dato && kjent(til) && !har(til)) til = addDays(til, -1)
+  return { fra, til }
+}
+
 /** Den samme opplysningen hele perioden, eller `null` (da står de daterte i detaljene). */
 function heleperioden<T>(x: Periodeopplysninger['merknader' | 'tider'] | undefined, f: Pick<Forlop, 'fra' | 'til' | 'apen'>): T | null {
   if (x?.length !== 1 || x[0]!.spenn.length !== 1) return null
@@ -197,8 +216,12 @@ export function agendaposter(g: Agendagrunnlag, v: Agendavalg): Agendapost[] {
         ut.push({ slag: 'vakt', id: `s:${entry.id}`, dag: entry.date, spenn: { fra: entry.date, til: entry.date }, apen: false, tid: entry.time ?? null, overskrift: status.name, undertekst: merknad, status, entry, merknad: null, tider: null })
         continue
       }
-      const f = g.forlop?.(g.meg, entry.date, entry.statusId, entry.series ?? null)
-      if (f && f.status === entry.statusId && flereDager(f) && f.fra <= entry.date && f.til >= entry.date) {
+      const hele = g.forlop?.(g.meg, entry.date, entry.statusId, entry.series ?? null)
+      // Perioden slik den står i kalenderen: uten dagene som er tatt ut av den (A2V-06).
+      const harStatusen = (d: IsoDate) => egne.some((e) => e.date === d && e.statusId === entry.statusId)
+      const del = hele && hele.status === entry.statusId && hele.fra <= entry.date && hele.til >= entry.date ? delAvForlop(hele, entry.date, harStatusen, rom) : null
+      const f = hele && del ? { ...hele, ...del, apen: hele.apen && del.til === hele.til } : null
+      if (f && flereDager(f)) {
         // Med serien: to perioder av en status som kan gjentas (to møteserier), kan begynne samme dag (#1028).
         const nokkel = `${f.status}|${f.fra}|${entry.series ?? ''}`
         if (perioder.has(nokkel)) continue

@@ -138,6 +138,8 @@ describe('oversikten', () => {
     }
     const { hent, husk } = lagOversiktshenting(api)
     const forste = hent()
+    // Valgene hentes etter lista, ikke samtidig med den.
+    await vi.waitFor(() => expect(api.mineChatvalg).toHaveBeenCalledTimes(1))
     husk(satt)
     svar({ tillat_direktemeldinger: true, vis_aktiv: false })
     expect((await forste).valg).toEqual(satt)

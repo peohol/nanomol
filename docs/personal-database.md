@@ -1551,6 +1551,30 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   nytt. Den avbryter ved avvik: en serie uten slutt som ville miste en helg,
   andre registreringer som er endret, nye registreringer på arbeidsdager,
   helger som står igjen, eller en normalisering som ikke er ferdig.
+- **Fridager uten feste** (#1109, `*_personal_perioder_helgekanter.sql`,
+  docs/personal-aktiviteter.md §14.1). `personal.fridag_uten_feste(fagmiljo,
+  medarbeider, status, bro, serier, dato)` sier om en fridag har mistet
+  arbeidsdagen den var bundet til: den nærmeste arbeidsdagen før eller etter
+  (over høyst 31 fridager, som `kjeden_bindes`) er et unntak i en av seriene
+  og har ikke statusen. Aldri for en arbeidsdag eller en dag i en uttrykkelig
+  periode, og bare med `periodsBridgeDaysOff`.
+  `personal.normaliser_perioder_kjerne` fjerner slike registreringer i
+  serieperioder rundt tidsrommet (to uker til hver side) før kjedene bygges,
+  uten unntak i serien, teller dem i svaret (`antall`, `datoer`), og fyller
+  dem ikke inn igjen så lenge arbeidsdagen mangler. Låste registreringer og
+  de fra aktiviteter står. `normaliserPerioder` i domenet gjør det samme
+  (`fjernes`), holdt lik av prøven i `perioder.db.test.ts`. Eksisterende data
+  røres ikke av migrasjonen; regelen virker ved neste endring i perioden.
+- **Den samme lagringen to ganger** (#1109,
+  `*_personal_lagring_gjentas_ikke.sql`). `personal.skriv_kalender_rader`
+  setter ikke inn en ny registrering (`oppforing: null`) av en status som kan
+  stå flere ganger samme dag, når en lik alt står (samme medarbeider, dato,
+  status, klokkeslett, merknad og lås, ikke fra en aktivitet): svaret er
+  den som står. `public.personal_lagre_statusserie` svarer med en serie som
+  alt står slik lagringen ville gitt (de samme delene, unntak bare på
+  datoene i `utelat`, og minst én registrering skrevet eller ingen å skrive
+  ennå), i stedet for å lage en serie til. Ingen nøkkel fra klienten trengs,
+  så eldre klienter, et dobbeltklikk, et nytt forsøk og to faner dekkes likt.
 - **`personal.uttrykkelige_perioder`** (#951): én rad (medarbeider, status,
   fra, til) per periode brukeren har laget dag for dag over fridager
   (`uttrykkelig` i `personal_endre_perioder`). For vakter, som aldri er

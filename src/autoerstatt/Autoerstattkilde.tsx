@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { iTur } from '../hooks/bakgrunnsko'
 import { lyttEtterTekstfelt } from './felt'
 import type { Autoerstattlager } from './lagring'
 import type { Autoerstattregel } from './regler'
@@ -52,8 +53,9 @@ export function AutoerstattProvider({
 
   useEffect(() => {
     void hent()
+    // Når fanen blir synlig igjen, i køen for bakgrunnshenting (`bakgrunnsko.ts`).
     const naarSynlig = () => {
-      if (document.visibilityState === 'visible') void hent()
+      if (document.visibilityState === 'visible') void iTur(hent)
     }
     document.addEventListener('visibilitychange', naarSynlig)
     return () => document.removeEventListener('visibilitychange', naarSynlig)
