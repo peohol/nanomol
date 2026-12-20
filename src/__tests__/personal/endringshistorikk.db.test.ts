@@ -19,7 +19,7 @@ import { brodager } from '@delt/personal/forlop'
 import { aktuelleOmfang, gjenoppretting, gjenopprettingsomfang, hendelser, lesHistorikk, oversikt, type Gjenopprettingsforslag, type Gjenopprettingsomfang, type Versjon } from '@delt/personal/historikk'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
-import { kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodereferanse, type Periodevalg } from '@delt/personal/periodeplan'
+import { kanLagres, planenErUendret, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodereferanse, type Periodevalg } from '@delt/personal/periodeplan'
 import { rulesForDate } from '@delt/personal/rules'
 import { endreFra, type Seriedel, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, PlannerState } from '@delt/personal/types'
@@ -835,6 +835,126 @@ describe('den samlede oversikten (#957 §4)', () => {
     const resten = await hentEndringshistorikk(p.S, { ...sok, kl_til: forste.neste! })
     expect(new Set([...forste.rader, ...resten.rader].map((r) => r.id)).size).toBe(alt.rader.length)
     expect(forste.rader.length + resten.rader.length).toBe(alt.rader.length)
+  })
+})
+
+describe('status fra en felles aktivitet (#1154, A-REV-14, §8.7)', () => {
+  /** Dagens registreringer for medarbeideren: «status» med «(aktivitet)» når den kommer fra en felles aktivitet. */
+  const paaDagen = async (medarbeider: string, dato: string) =>
+    (await celler(dato, dato)).filter((o) => o.medarbeider === medarbeider).map((o) => `${o.status}${o.aktivitet ? ' (aktivitet)' : ''}`)
+  const loggrader = (medarbeider: string, dato: string) =>
+    p.somServer(async (tx) => Number((await tx.query<{ n: number }>('select count(*)::int as n from personal.endringer where medarbeider_id = $1 and dato = $2', [medarbeider, dato])).rows[0]!.n))
+  /** En felles aktivitet på dagen som gir medarbeideren statusen. */
+  async function fagdag(medarbeider: string, dato: string, status: string = S_ID.away) {
+    await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-aktiviteter', $1, 'på', 'I testen')`, [p.S])
+    await p.kall('adminB', 'select public.personal_opprett_aktivitet($1, $2)', [
+      p.S,
+      JSON.stringify({ kategori: 'mote', tittel: 'Fagdag', beskrivelse: null, start: dato, dager: 1, fra: null, til: null, regel: null, malgruppe: { type: 'personer', personer: [medarbeider], status } }),
+    ])
+    expect(await paaDagen(medarbeider, dato)).toEqual([`${status} (aktivitet)`])
+  }
+
+  it('utelater dagen fra en periode som gjenopprettes, uten å spørre og også med «Erstatt», og sier hvilken dag det gjelder', async () => {
+    const [man, tir, ons, tor, fre] = uke(mandag(G()))
+    await endre({ art: 'sett', medarbeider: G(), status: S_ID.homeOffice, fra: man, til: fre })
+    const serie = (await serieFra(G(), man))!
+    await endre({ art: 'fjern', periode: { medarbeider: G(), status: S_ID.homeOffice, fra: man, til: fre, serie: serie.id } })
+    await fagdag(G(), ons)
+    const { versjoner } = await historikk(G(), tir)
+    expect(kort(versjoner)).toEqual(['ingen', `hjemmekontor ${man}–${fre}`, 'ingen'])
+
+    // Bare dagen med aktiviteten skiller: det er ingenting å velge, og planen sier at dagen står.
+    for (const valg of [{}, { andre: 'erstatt' as const }, { andre: 'behold' as const }]) {
+      const { plan } = await forslag(G(), tir, 1, 'periode', valg)
+      expect(plan!.trengerValg, JSON.stringify(valg)).toEqual([])
+      expect(plan!.andre, JSON.stringify(valg)).toEqual([])
+      expect(plan!.gjenoppretting, JSON.stringify(valg)).toMatchObject({ faar: [man, tir, tor, fre], mister: [], aktivitet: [ons] })
+    }
+    const foer = await loggrader(G(), ons)
+
+    // Serveren holder regelen også for en plan som er regnet uten den (en eldre klient): den samme perioden som en
+    // vanlig periodeendring med «Erstatt» tar ut statusen fra aktiviteten, og sendt som en gjenoppretting avvises den.
+    const { f } = await forslag(G(), tir, 1, 'periode')
+    const s = await se('adminB', ...vindu(man))
+    const utenRegelen = s.plan({ art: 'sett', medarbeider: G(), status: S_ID.homeOffice, fra: man, til: fre }, { andre: 'erstatt' })
+    expect(kanLagres(utenRegelen)).toBe(true)
+    const antall = await antallGjenopprettinger()
+    const feil = await p.feil('adminB', 'select public.personal_gjenopprett($1, $2, $3)', [p.S, JSON.stringify(s.kall(utenRegelen)), JSON.stringify(f.merke)])
+    expect(feil).toMatchObject({ code: '22023', message: expect.stringContaining('felles aktivitet') })
+    expect(await dager(G(), man, fre)).toEqual([`${ons} borte [Fagdag]`])
+    expect(await antallGjenopprettinger()).toBe(antall)
+
+    await gjenopprett(G(), tir, 1, 'periode', { andre: 'erstatt' })
+    expect(await dager(G(), man, fre)).toEqual([`${man} hjemmekontor`, `${tir} hjemmekontor`, `${ons} borte [Fagdag]`, `${tor} hjemmekontor`, `${fre} hjemmekontor`])
+    expect(await paaDagen(G(), ons)).toEqual([`${S_ID.away} (aktivitet)`])
+    // Statusen fra aktiviteten ble ikke tatt ut og lagt inn igjen underveis: dagen har ingen nye rader i loggen.
+    expect(await loggrader(G(), ons)).toBe(foer)
+  })
+
+  it('spør bare om de andre nyere registreringene; med «Erstatt» erstattes de, og dagen med aktiviteten står', async () => {
+    const [man, tir, ons, tor, fre] = uke(mandag(G()))
+    await endre({ art: 'sett', medarbeider: G(), status: S_ID.homeOffice, fra: man, til: fre })
+    const serie = (await serieFra(G(), man))!
+    await endre({ art: 'fjern', periode: { medarbeider: G(), status: S_ID.homeOffice, fra: man, til: fre, serie: serie.id } })
+    await fagdag(G(), ons)
+    await sett(G(), tor, S_ID.teaching)
+    const uten = await forslag(G(), tir, 1, 'periode')
+    expect(uten.plan!.trengerValg).toEqual(['andre'])
+    expect(uten.plan!.andre.map((x) => [x.dato, x.status])).toEqual([[tor, S_ID.teaching]])
+    expect(uten.plan!.gjenoppretting!.aktivitet).toEqual([ons])
+    await gjenopprett(G(), tir, 1, 'periode', { andre: 'erstatt' })
+    expect(await dager(G(), man, fre)).toEqual([`${man} hjemmekontor`, `${tir} hjemmekontor`, `${ons} borte [Fagdag]`, `${tor} hjemmekontor`, `${fre} hjemmekontor`])
+  })
+
+  it('utelater dagen når en forkortet periode forlenges igjen (serien skrives om), og når dagen gjenopprettes for seg', async () => {
+    const [man, tir, ons, tor, fre] = uke(mandag(G()))
+    await endre({ art: 'sett', medarbeider: G(), status: S_ID.homeOffice, fra: man, til: fre })
+    const serie = (await serieFra(G(), man))!
+    await endre({ art: 'kanter', periode: { medarbeider: G(), status: S_ID.homeOffice, fra: man, til: fre, serie: serie.id }, fra: man, til: tir })
+    await fagdag(G(), ons)
+    const { plan } = await forslag(G(), man, 1, 'periode', { andre: 'erstatt' })
+    expect(plan!.gjenoppretting).toMatchObject({ faar: [tor, fre], aktivitet: [ons] })
+    const foer = await loggrader(G(), ons)
+    await gjenopprett(G(), man, 1, 'periode', { andre: 'erstatt' })
+    expect(await dager(G(), man, fre)).toEqual([`${man} hjemmekontor`, `${tir} hjemmekontor`, `${ons} borte [Fagdag]`, `${tor} hjemmekontor`, `${fre} hjemmekontor`])
+    expect(await loggrader(G(), ons)).toBe(foer)
+    expect((await serierI(G(), man, fre)).map((s) => [s.id, unntakAv(s).map((u) => u.dato)])).toEqual([[serie.id, [ons]]])
+
+    // Onsdagen åpnet for seg: den hadde hjemmekontor, og har nå statusen fra aktiviteten. Ingenting kan gjenopprettes,
+    // og forhåndsvisningen får vite hvorfor (omfanget står igjen med `fraAktivitet`).
+    const h = await historikk(G(), ons)
+    const k = h.versjoner.findIndex((v) => v.registrering?.status === S_ID.homeOffice)
+    expect(k).toBeGreaterThan(0)
+    const dag = gjenoppretting(h.h, h.versjoner, k, 'dag', ons, iDag)
+    expect(dag.operasjon).toBeNull()
+    expect(dag.fraAktivitet).toBe(true)
+    // Perioden rundt står alt som i versjonen på de andre dagene: planen er uendret (ingen serie skrives om bare for
+    // å stå som før), og den sier at det er dagen med aktiviteten som skiller.
+    expect(aktuelleOmfang(h.h, h.versjoner, k, ons, iDag)).toEqual(['periode'])
+    const rundt = await forslag(G(), ons, k, 'periode', { andre: 'erstatt' })
+    expect(rundt.plan!.gjenoppretting).toEqual({ faar: [], mister: [], endres: [], nyere: [], aktivitet: [ons] })
+    expect(rundt.plan!.sperret).toEqual([])
+    expect(planenErUendret(rundt.plan!)).toBe(true)
+    expect(kanLagres(rundt.plan!)).toBe(false)
+  })
+
+  it('i en vanlig periodeendring lar «Behold som unntak» statusen fra aktiviteten stå (før fylte serien dagen likevel), og «Erstatt» overstyrer den som før', async () => {
+    const [man, tir, ons, tor, fre] = uke(mandag(H()))
+    await fagdag(H(), ons)
+    const s = await se('adminB', ...vindu(man))
+    const op: Periodeoperasjon = { art: 'sett', medarbeider: H(), status: S_ID.homeOffice, fra: man, til: fre }
+    expect(s.plan(op).trengerValg).toEqual(['andre'])
+    expect(s.plan(op).gjenoppretting).toBeUndefined()
+    const foer = await loggrader(H(), ons)
+    await endre(op, { andre: 'behold' })
+    expect(await dager(H(), man, fre)).toEqual([`${man} hjemmekontor`, `${tir} hjemmekontor`, `${ons} borte [Fagdag]`, `${tor} hjemmekontor`, `${fre} hjemmekontor`])
+    expect(await paaDagen(H(), ons)).toEqual([`${S_ID.away} (aktivitet)`])
+    expect(await loggrader(H(), ons)).toBe(foer)
+
+    const [man2, , ons2, , fre2] = uke(mandag(H()))
+    await fagdag(H(), ons2)
+    await endre({ art: 'sett', medarbeider: H(), status: S_ID.homeOffice, fra: man2, til: fre2 }, { andre: 'erstatt' })
+    expect(await paaDagen(H(), ons2)).toEqual([S_ID.homeOffice])
   })
 })
 
