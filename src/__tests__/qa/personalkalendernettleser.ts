@@ -40,11 +40,16 @@
  * - K10b verktøylinjen på PC har samme høyde i alle visningene og ukene, så
  *   «Fremhev» og fullsideknappen står stille når visningen eller uka byttes
  *   (1440 og 1024 px, #1111);
+ * - K10c statusmenyen for egen rad i uka (1024×768 og 1440×900): menyen åpner
+ *   under cellen, dekker verken cellen eller datooverskriftene, og alle
+ *   statusene synes uten rulling, også med en status satt; ved 1024×768 rulles
+ *   siden så cellen står under overskriftene (#1111);
  * - K11c smal skjerm: verktøylinjen er én kort liste med visningsnavnene skrevet
  *   helt ut, den første raden i kalenderen står på skjermen uten rulling i
- *   dag, måned og tidslinje (390 og 320 px), og filtrene, angre, «Velg flere»
- *   og visningens egne valg står i «Filtre og valg», som lukkes når
- *   «Velg flere» slås på (#1111);
+ *   dag, måned og tidslinje (390 og 320 px), og for en medarbeider over
+ *   y=420 i tidslinjen ved 390×844 (uten månedsraden på telefon), og
+ *   filtrene, angre, «Velg flere» og visningens egne valg står i «Filtre og
+ *   valg», som lukkes når «Velg flere» slås på (#1111);
  * - K12 mørkt tema på PC;
  * - K13 vaktplankladden (P4b): en vakt etter publisert plan har stiplet ramme,
  *   står bare i kladden, låses i boblen og er usynlig for en kollega
@@ -819,6 +824,58 @@ try {
     return ut.join(', ')
   })
 
+  await kpunkt('K10c PC: statusmenyen for egen rad dekker ikke datoene, og alle statusene synes uten rulling (#1111)', async () => {
+    const ut: string[] = []
+    for (const [bredde, hoyde] of [[1024, 768], [1440, 900]] as const) {
+      const pc: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: bredde, height: hoyde } })
+      try {
+        gjeldende = pc
+        await tilKalenderen(pc, `#/personal/kalender/dag/${MAN}`)
+        await visSomKollega(pc, NAVN.alma)
+        await trykkTast(pc, 'u')
+        await innen(10_000, 'uka', () => celle(pc, NAVN.alma, TIR).isVisible())
+        for (const medStatus of [false, true]) {
+          await pc.evaluate(() => window.scrollTo(0, 0))
+          await celle(pc, NAVN.alma, TIR).click()
+          await innen(5_000, 'statusmenyen', () => boble(pc).isVisible())
+          if (medStatus) {
+            await boble(pc).getByRole('button', { name: /^Hjemmekontor/ }).first().click()
+            await innen(10_000, 'Hjemmekontor lagret', async () => statusI(NAVN.alma, TIR) === 'hjemmekontor')
+          }
+          await vent(500)
+          const m: { boble: [number, number]; ruller: number; hode: number; celle: [number, number]; side: string | null } = await pc.evaluate(() => {
+            const b = [...document.querySelectorAll<HTMLElement>('section.boble[role="dialog"]')].pop()!
+            const r = b.getBoundingClientRect()
+            const inn = b.querySelector('.boble__innhold')!
+            const c = document.querySelector('[data-boble-aapen]')!.getBoundingClientRect()
+            return {
+              boble: [Math.round(r.top), Math.round(r.bottom)],
+              ruller: inn.scrollHeight - inn.clientHeight,
+              hode: Math.round(document.querySelector('.kal__flate thead')!.getBoundingClientRect().bottom),
+              celle: [Math.round(c.top), Math.round(c.bottom)],
+              side: b.dataset.side ?? null,
+            }
+          })
+          await bilde(pc, `k10c-${bredde}-${medStatus ? 'status' : 'tom'}`)
+          const hvor = `${bredde}×${hoyde}${medStatus ? ' med status' : ''}`
+          krev(m.side === 'under' && m.boble[0] >= m.celle[1], `${hvor}: menyen står ikke under cellen (${JSON.stringify(m)})`)
+          krev(m.celle[0] >= m.hode - 1, `${hvor}: overskriftene dekker cellen (${JSON.stringify(m)})`)
+          krev(m.ruller <= 1, `${hvor}: ${m.ruller} px må rulles inni menyen`)
+          krev(m.boble[1] <= hoyde, `${hvor}: menyen går under vinduets kant`)
+          ut.push(`${hvor}: celle ${m.celle[0]}, meny ${m.boble[0]}–${m.boble[1]}`)
+          await pc.keyboard.press('Escape')
+          await innen(2_000, 'menyen lukket', async () => (await boble(pc).count()) === 0 || !(await boble(pc).isVisible()))
+        }
+        sql(`delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato = '${TIR}' and medarbeider_id = '${id(NAVN.alma)}'`)
+        await avsluttVisSom(pc)
+      } finally {
+        gjeldende = admin
+        await pc.context().close()
+      }
+    }
+    return ut.join(', ')
+  })
+
   await kpunkt('K11c smal skjerm: kort verktøylinje, kalenderen på skjermen uten rulling, og filtrene og valgene i «Filtre og valg» (#1111)', async () => {
     const ut: string[] = []
     for (const [bredde, hoyde] of [[390, 844], [320, 640]] as const) {
@@ -854,7 +911,7 @@ try {
           krev(m.avstand <= 24, `${bredde} px ${visning}: ${m.avstand} px mellom verktøylinjen og kalenderen`)
           // Den første dagen eller raden begynner på skjermen, også for administratoren, som har «Vis som» (ca. 110 px) over fanene.
           krev(m.rad > 0 && m.rad + 24 <= m.vindu, `${bredde} px ${visning}: den første raden står ikke på skjermen uten rulling (fra ${m.rad} av ${m.vindu} px)`)
-          if (visning === 'Dag') ut.push(`${bredde} px: linjen ${m.liste} px, første rad fra ${m.rad} av ${m.vindu} px`)
+          if (visning !== 'Måned') ut.push(`${bredde} px ${visning}: første rad fra ${m.rad} av ${m.vindu} px`)
         }
         // Skuffen: lukket står valgene ikke i veien, åpen har den filtrene, angre og visningens egne valg.
         const skuff = mobil.locator('.fullside__skuff')
@@ -881,6 +938,22 @@ try {
         for (const valg of ['Grupper etter', 'Sorter etter']) krev(await skuff.getByRole('slider', { name: valg }).isVisible(), `«${valg}» står ikke i skuffen`)
         krev((await mobil.locator('.kal__flate .dag__valg').count()) === 0, '«Grupper etter» står også over dagen')
         await mobil.keyboard.press('Escape')
+        if (hoyde === 844) {
+          // A4-03: som en medarbeider (kollegaens faner, uten «Vis som», som administratoren har over fanene) står den første
+          // raden i tidslinjen under y=420 ved 390×844, også med raden for aktivitetene.
+          await visSomKollega(mobil, NAVN.alma)
+          await velgVisning(mobil, 'Tidslinje')
+          await vent(500)
+          const forste: number = await mobil.getByRole('group', { name: 'Vis som' }).evaluate((g: HTMLElement) => {
+            g.style.display = 'none'
+            const topp = [...document.querySelectorAll('.kal__flate [data-mal-dato]')].map((e) => e.getBoundingClientRect()).find((b) => b.height > 0)?.top ?? -1
+            g.style.display = ''
+            return Math.round(topp)
+          })
+          await avsluttVisSom(mobil)
+          krev(forste > 0 && forste <= 420, `${bredde} px Tidslinje: den første raden står på ${forste} px for en medarbeider`)
+          ut.push(`${bredde} px Tidslinje som medarbeider: første rad fra ${forste} px`)
+        }
       } finally {
         gjeldende = admin
         await mobil.context().close()

@@ -1643,6 +1643,38 @@ td.utenfor,
   text-align: left;
 }
 
+/* På telefon faller månedsraden bort, så kalenderen begynner høyere oppe (#1111): måneden ved venstre kant står alt i
+   tittelen over rutenettet, og årstallet i hjørnet. Månedsnavnene står igjen for skjermlesere. Datoene står tettere. */
+@media (max-width: 47.5em) {
+  :root,
+  :root[data-tema] {
+    --kal-tidslinje-mnd: 0px;
+  }
+
+  .rutenett--tidslinje .tidslinje__mnd {
+    padding: 0;
+    border: 0;
+  }
+
+  .rutenett--tidslinje .tidslinje__mndknapp {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .rutenett--tidslinje .tidslinje__dagknapp {
+    padding: 0;
+  }
+
+  .rutenett--tidslinje .tidslinje__dagknapp small {
+    line-height: 1.1;
+  }
+}
+
 /* Månedsnavnet står fast til høyre for navnekolonnen innenfor sin måned (`.fast-overskrift`, kalender.css). */
 .tidslinje__mndknapp {
   padding: var(--rom-1) var(--rom-3);
