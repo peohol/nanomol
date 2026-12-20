@@ -1,0 +1,14 @@
+{
+  "id": "20261220-103716-de4eec",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:37:16Z",
+  "sammendrag": "Fortolkningens skjermbilder ligger nå i samme mappe som resten av fortolkningen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Siste del av oppdelingen av appens største fil: stegene i fortolkningen, THC-syre og benzoylekgonin i urin er flyttet uendret til fortolkningens egen mappe, så det er lettere å se hva som hører til fortolkningen."
+  ],
+  "utenVarsel": true
+}

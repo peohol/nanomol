@@ -4,7 +4,7 @@ import { addDays, diffDays, eachDay, formatDateNo, weekdayIndex } from './dates.
 import { datospenn, forlopRundt, kortDato, overOpphold, type Kjent, type Uttrykkelig } from './forlop.ts';
 import { blokkenPaa, endrePeriodeFra, fraIDag, iPerioden, kanIkkeStaa, PERIODEMELDING, PERIODEREGEL, periodedeler, somPeriode, type Fravaersperiode, type Periodegjentakelse } from './fravaersperioder.ts';
 import { erForekomst } from './gjentakelse.ts';
-import { overlappsinnhold, periodeform, ubestemtTid, type Overlappsvalg } from './perioder.ts';
+import { fridagUtenFeste, overlappsinnhold, periodeform, ubestemtTid, type Overlappsvalg } from './perioder.ts';
 import { fordelEndring, sammeSomErstattet, type Gjeldende, type Kladd, type Kladdcelle } from './kladd.ts';
 import { canCombine } from './kombinasjoner.ts';
 import { ownChangeBlocker } from './own.ts';
@@ -669,7 +669,7 @@ function tolkSerie(g: Periodegrunnlag, op: Periodeendringsoperasjon, s: Statusse
   const innholdPaa = (d: IsoDate): Innhold => medMerknad(innholdFor(d), nyMerknad(op));
   const base = { gamle, serie: { s, periode }, medarbeider: p.medarbeider, status: p.status, sperret, redigering: false, nytt: {} };
   const unntakUtenfor = (deler: readonly Seriedel[]) => s.unntak.filter((u) => delPaa(deler, u.dato)).map(({ dato, art }) => ({ dato, art }));
-  const dagerI = (deler: readonly Seriedel[], fra: IsoDate, til: IsoDate) => new Map(forekomsterI(deler, storst(fra, today), minst(til, h)).map((d) => [d, innholdPaa(d)] as const));
+  const dagerI = (deler: readonly Seriedel[], fra: IsoDate, til: IsoDate, unntak: readonly { dato: IsoDate }[]) => utenUnntak(forekomsterI(deler, storst(fra, today), minst(til, h)), unntak, innholdPaa);
 
   if (op.art === 'fjern') {
     const fra = storst(op.fra ?? gammelFra, today);
@@ -679,7 +679,8 @@ function tolkSerie(g: Periodegrunnlag, op: Periodeendringsoperasjon, s: Statusse
       const slutt = til ?? gammelSlutt;
       const dager = forekomsterI(s.deler, fra, minst(slutt, h)).filter((d) => iPerioden(s, d));
       const unntak = [...unntakUtenfor(s.deler).filter((u) => !dager.includes(u.dato)), ...dager.map((dato) => ({ dato, art: 'slettet' as const }))];
-      const maal = new Map([...dagerI(s.deler, gammelFra, gammelSlutt)].filter(([d]) => !dager.includes(d)));
+      // Dagene som står igjen: aldri dem som alt er tatt ut av perioden (unntakene), så en annen status der røres ikke.
+      const maal = dagerI(s.deler, gammelFra, gammelSlutt, unntak);
       return { ...base, maal, resultat: { fra: gammelFra, ...(til ? { til } : {}) }, serieplan: { ny: false, deler: s.deler, unntak }, vindu: { fra, til: minst(slutt, h) } };
     }
     // Fridagene rett før det som fjernes, bandt bare perioden sammen, og dagene som alt er tatt ut, har ingenting å
@@ -690,8 +691,9 @@ function tolkSerie(g: Periodegrunnlag, op: Periodeendringsoperasjon, s: Statusse
     let kutt = fra;
     while (kutt > storst(gammelFra, today) && (bro(addDays(kutt, -1)) || tattUt.has(addDays(kutt, -1)))) kutt = addDays(kutt, -1);
     const deler = endreFra(s.deler, kutt, null);
-    const maal = dagerI(deler, gammelFra, gammelSlutt);
-    return { ...base, maal, resultat: { fra: gammelFra, til: addDays(kutt, -1) }, serieplan: { ny: false, deler, unntak: unntakUtenfor(deler) }, vindu: { fra: kutt, til: minst(gammelSlutt, h) } };
+    const unntak = unntakUtenfor(deler);
+    const maal = dagerI(deler, gammelFra, gammelSlutt, unntak);
+    return { ...base, maal, resultat: { fra: gammelFra, til: addDays(kutt, -1) }, serieplan: { ny: false, deler, unntak }, vindu: { fra: kutt, til: minst(gammelSlutt, h) } };
   }
 
   if (!periode.til && !periode.gjentas && op.art === 'flytt') sperret.push(PERIODESPERRE.ubestemt);
@@ -1387,6 +1389,8 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   // Seriene.
   const serier: Serieskriving[] = [];
   let tomme: IsoDate[] = [];
+  /** Dagene som er tatt ut av serien de nye dagene skrives i (unntakene den får eller beholder). */
+  let tattUt: readonly IsoDate[] = [];
   // Den gamle statusens serie frigis først (#900), så den nye kan skrives på datoene.
   if (t.bytte?.serie) {
     const b = t.bytte.serie;
@@ -1397,6 +1401,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
     const fridager = t.serieplan.ny || t.serie ? fridagerI(g, M, S, t.serieplan.deler, t.vindu) : [];
     const alleUtelat = [...new Set([...u, ...fridager])].sort();
     if (t.serieplan.ny) {
+      tattUt = alleUtelat;
       serier.push({ art: 'ny', deler: t.serieplan.deler, utelat: alleUtelat });
       // En ny serie fyller en ledig dag selv om den er utelatt: dagene som skal stå tomme, fjernes igjen etterpå.
       if (gj)
@@ -1411,7 +1416,10 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
       const unntak = staar.length ? [...t.serieplan.unntak, ...staar].sort((a, b) => a.dato.localeCompare(b.dato)) : t.serieplan.unntak;
       if (t.serieplan.flyttBlokk || !sammeSerie(t.serie.s, t.serieplan.deler, unntak, utelatt))
         serier.push({ art: 'endre', serie: t.serie.s, deler: t.serieplan.deler, unntak, utelat: utelatt });
-      if (t.serieplan.flyttBlokk) serier.push({ art: 'ny', deler: t.serieplan.flyttBlokk.deler, utelat: [...new Set([...u, ...fridagerI(g, M, S, t.serieplan.flyttBlokk.deler, t.vindu)])].sort() });
+      const flyttetUtelat = t.serieplan.flyttBlokk ? [...new Set([...u, ...fridagerI(g, M, S, t.serieplan.flyttBlokk.deler, t.vindu)])].sort() : [];
+      if (t.serieplan.flyttBlokk) serier.push({ art: 'ny', deler: t.serieplan.flyttBlokk.deler, utelat: flyttetUtelat });
+      // Den flyttede blokken skrives i en ny serie, med bare sine egne unntak.
+      tattUt = t.serieplan.flyttBlokk ? flyttetUtelat : [...unntak.map((x) => x.dato), ...utelatt];
     }
   }
 
@@ -1422,7 +1430,14 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   if (tidskonflikter.length && !valg.tid) trengerValg.push('tid');
   if (merknadskonflikter.length && !valg.merknad) trengerValg.push('merknad');
 
-  const sorterteDatoer = [...new Set(datoer)].sort();
+  // Dagene som får statusen. I en periode lagret som serie blir en fridag ikke stående når arbeidsdagen ved siden av er
+  // tatt ut av perioden og ikke har statusen (#1109): databasen fjerner den (`personal.fridag_uten_feste`), så planen
+  // lover den ikke.
+  const lovet = new Set(datoer);
+  const ute = new Set(tattUt);
+  const bundet = periodenesBrodager(state, today);
+  const los = (d: IsoDate) => periodeserie && fridagUtenFeste(d, bundet, (x) => ute.has(x), (x) => lovet.has(x) || harStatus(neste, M, x, S));
+  const sorterteDatoer = [...lovet].filter((d) => !los(d)).sort();
   const resultat = { ...t.resultat, dager: sorterteDatoer.length, datoer: sorterteDatoer };
   // En gjenoppretting kan være bare å fjerne det som er kommet til, eller å la alt nyere stå.
   const bareBort = !!gj && (fjernes.size > 0 || nyere.length > 0 || !t.maal.size);

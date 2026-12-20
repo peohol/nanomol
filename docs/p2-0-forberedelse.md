@@ -159,7 +159,8 @@ Prototypen viser at:
 
 **Restlisten (40 funksjoner) som må få kontrollen én for én**, fordi de leser
 forbi radsikkerheten uten å gå gjennom en port. Testen krever at hver av dem
-står her, så lista holdes oppdatert:
+står her, så lista holdes oppdatert (mine_kontohandlinger sto her til den ble
+fjernet 20.12.2026; appen bruker medlemsoversikt siden 15.11):
 
 | Gruppe | Funksjoner |
 | --- | --- |
@@ -169,7 +170,6 @@ står her, så lista holdes oppdatert:
 | Samhandling (b), bare innlogging | `direktelenke`, `ideoversikt`, `idetraad`, `oppgave`, `oppgaveoversikt`, `les_regelvarsler`, `rydd_idearkiv` |
 | Egne varsler og besøk (b) | `mine_varsler`, `arkiver_varsler`, `gjenopprett_varsler`, `merk_varsler_lest`, `merk_diskusjon_sett`, `merk_ide_sett` |
 | Hjelpere i reglene (b) | `diskusjon_er_apen`, `ide_er_apen` (svarer bare ja/nei, men kan kalles direkte) |
-| Myndighet over kontoer (d), fra P1.2a | `mine_kontohandlinger`. Holder alt: gir bare svar til en systemarkitekt eller en med aktivt adminskap i et aktivt fagmiljø (`intern.administrerte_fagmiljoer`), og operasjonene kontrollerer på nytt selv (tilgangsmatrisen viser det). Får likevel `krev_aktivt_medlemskap()` i P2.0, slik at alle innganger har samme kontroll og lista blir tom uten unntak |
 
 Når P2.0 ble bygd, fikk hver av dem `intern.krev_aktivt_medlemskap()` som
 første setning, og testen «ingen tabell og ingen security definer-funksjon
@@ -213,7 +213,8 @@ alle må holde. Kontooperasjonene selv (nytt passord, rolle) testes grundig i
 ## Avhengigheter til de parallelle oppgavene
 
 - **P1.2a (adminoperasjonene, slått sammen):** ga nettleseren én ny funksjon,
-  `mine_kontohandlinger()`. Den er plassert i (d) og står i restlisten over.
+  `mine_kontohandlinger()`. Den var plassert i (d) og ble fjernet 20.12.2026,
+  da `medlemsoversikt` hadde overtatt svaret.
   Reglene for (d) i `tilgangsomrader.ts` dekker alt med `fagmiljo`,
   `medlemskap`, `systemrolle`, `systemarkitekt`, `tilgang`, `administrator`, `passord`, `konto`
   og `rolle` i navnet; en ny funksjon i `public` som ingen regel treffer,

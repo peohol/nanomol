@@ -89,8 +89,9 @@ function inEffect<T extends { effectiveFrom: IsoDate }>(candidates: T[], date: I
  * Periodene følger likevel de samme reglene før og etter i dag
  * (`periodeRegler`, `periodenesBrodager`).
  */
-export function rulesForDate(state: Pick<PlannerState, 'rules' | 'ruleVersions' | 'unit'>, date: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): RuleSet {
-  if (date >= today || !state.ruleVersions.length) return state.rules;
+export function rulesForDate(state: Pick<PlannerState, 'rules' | 'ruleVersions' | 'unit'>, date: IsoDate, today?: IsoDate): RuleSet {
+  // Uten tidligere regelsett trengs ikke «i dag» (#1112).
+  if (!state.ruleVersions.length || date >= (today ?? todayIn(state.unit.timeZone))) return state.rules;
   return inEffect([...state.ruleVersions, state.rules], date);
 }
 
@@ -237,18 +238,19 @@ export function entriesByDate(entries: CalendarEntry[]): Map<IsoDate, CalendarEn
 export type CellState = Pick<PlannerState, 'entries' | 'rules'> & Partial<Pick<PlannerState, 'ruleVersions' | 'unit'>>;
 
 /** Regelsettet for datoen når tidligere regelsett er kjent (`rulesForDate`), ellers `state.rules`. */
-const cellRules = (state: CellState, date: IsoDate): RuleSet =>
-  state.ruleVersions && state.unit ? rulesForDate(state as Pick<PlannerState, 'rules' | 'ruleVersions' | 'unit'>, date) : state.rules;
+const cellRules = (state: CellState, date: IsoDate, today?: IsoDate): RuleSet =>
+  state.ruleVersions && state.unit ? rulesForDate(state as Pick<PlannerState, 'rules' | 'ruleVersions' | 'unit'>, date, today) : state.rules;
 
 /**
  * Registreringene til en person en dag i visningsrekkefølgen (#1028,
  * `byDisplayPriority` etter regelsettet som gjelder datoen, som
  * `personal.cellens_ider`): hovedstatusen først. Tom liste: ingen status.
+ * `today` er fagmiljøets «i dag»; den som slår opp mange celler, gir den (#1112).
  */
-export function entriesAt(state: CellState, personId: string, date: IsoDate): CalendarEntry[] {
+export function entriesAt(state: CellState, personId: string, date: IsoDate, today?: IsoDate): CalendarEntry[] {
   const list = cellIndex(state.entries).get(cellKey(personId, date));
   if (!list) return [];
-  return list.length === 1 ? list : byDisplayPriority(cellRules(state, date), list);
+  return list.length === 1 ? list : byDisplayPriority(cellRules(state, date, today), list);
 }
 
 /**
@@ -256,8 +258,8 @@ export function entriesAt(state: CellState, personId: string, date: IsoDate): Ca
  * prioriteten, #1028), eller `undefined` (ingen status). Med høyst én
  * registrering per dag er det registreringen.
  */
-export function entryAt(state: CellState, personId: string, date: IsoDate): CalendarEntry | undefined {
-  return entriesAt(state, personId, date)[0];
+export function entryAt(state: CellState, personId: string, date: IsoDate, today?: IsoDate): CalendarEntry | undefined {
+  return entriesAt(state, personId, date, today)[0];
 }
 
 /**
@@ -562,7 +564,7 @@ export type Presence = 'present' | 'away' | 'off';
  */
 export function presenceOf(state: PlannerState, personId: string, date: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): Presence {
   const s = atDate(state, date, today);
-  const entry = entryAt(s, personId, date);
+  const entry = entryAt(s, personId, date, today);
   const kind = dayKind(personById(s, personId), date, s.rules);
   if (kind === 'inactive' || kind === 'unregistered') return 'off';
   const def = entry ? statusIndex(s.rules).get(entry.statusId) : undefined;
@@ -643,7 +645,7 @@ export function isDutyExempt(state: PlannerState, entry: CalendarEntry | undefin
  * registreringene gir det; dagen telles én gang uansett hvor mange.
  */
 export function dayExempt(state: PlannerState, personId: string, date: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): boolean {
-  return entriesAt(state, personId, date).some((e) => isDutyExempt(state, e, today));
+  return entriesAt(state, personId, date, today).some((e) => isDutyExempt(state, e, today));
 }
 
 /** Kan registreringen få administrativt vaktfritak etter regelsettet som gjaldt dagen? */

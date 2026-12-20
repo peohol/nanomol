@@ -200,9 +200,9 @@ const SCENARIOER: readonly Scenario[] = [
   { navn: 'ser profilbildet til forfatteren av en tråd den kan lese', person: 'vanligB', etappe: 'P2c', idag: 'tilgang', mal: 'tilgang', prov: (k) => rader(k, 'select id from storage.objects where id = $1', [k.d.profilbilde]) },
   { navn: 'leser profilkortet til alle', person: 'systemarkitekt', etappe: 'P2c', idag: 'tilgang', mal: 'tilgang', prov: (k) => rader(k, 'select id from public.profiles where id = $1', [k.g.id.vanligB]) },
   { navn: 'leser sin egen hele profil med rollen', person: 'vanligA', etappe: 'P2c', idag: 'tilgang', mal: 'tilgang', prov: (k) => verdi(k, 'select role is not null from public.min_profil()') },
-  { navn: 'ser kontoene i brukerlista uten å administrere noen', person: 'vanligA', etappe: 'P2c', idag: 'avvist', mal: 'avvist', prov: (k) => rader(k, 'select id from public.brukeroversikt()') },
-  { navn: 'ser en konto i et annet fagmiljø i brukerlista', person: 'adminB', etappe: 'P2c', idag: 'avvist', mal: 'avvist', prov: (k) => rader(k, 'select id from public.brukeroversikt() where id = $1', [k.g.id.vanligA]) },
-  { navn: 'ser rollen til et medlem i eget fagmiljø i brukerlista', person: 'adminA', etappe: 'P2c', idag: 'tilgang', mal: 'tilgang', prov: (k) => verdi(k, 'select role is not null from public.brukeroversikt() where id = $1', [k.g.id.vanligA]) },
+  { navn: 'ser kontoene i brukerlista uten å administrere noen', person: 'vanligA', etappe: 'P2c', idag: 'avvist', mal: 'avvist', prov: (k) => rader(k, 'select bruker_id from public.medlemsoversikt($1)', [k.g.fagmiljo.A]) },
+  { navn: 'ser en konto i et annet fagmiljø i brukerlista', person: 'adminB', etappe: 'P2c', idag: 'avvist', mal: 'avvist', prov: (k) => rader(k, 'select bruker_id from public.medlemsoversikt($1) where bruker_id = $2', [k.g.fagmiljo.A, k.g.id.vanligA]) },
+  { navn: 'ser rollen til et medlem i eget fagmiljø i brukerlista', person: 'adminA', etappe: 'P2c', idag: 'tilgang', mal: 'tilgang', prov: (k) => verdi(k, 'select rolle is not null from public.medlemsoversikt($1) where bruker_id = $2', [k.g.fagmiljo.A, k.g.id.vanligA]) },
   // Den som står bak et varsel, er synlig bare så lenge varselet kan leses:
   // varselet om A sin lokale publisering når ikke B (P2b).
   { navn: 'leser profilkortet til en i et annet fagmiljø gjennom et varsel om lokalt innhold', person: 'vanligB', etappe: 'P2c', idag: 'avvist', mal: 'avvist', prov: (k) => rader(k, 'select id from public.profiles where id = $1', [k.g.id.adminA]) },
@@ -240,14 +240,15 @@ const SCENARIOER: readonly Scenario[] = [
   { navn: 'gjør seg selv til lokal admin', person: 'vanligA', etappe: 'P1.1', idag: 'avvist', mal: 'avvist', prov: (k) => lykkes(k, 'insert into public.fagmiljoadministratorer (bruker_id, fagmiljo_id) values ($1, $2)', [k.g.id.vanligA, k.g.fagmiljo.A]) },
 
   // --- Kontroller fra P1.2a som alt holder (myndighet over kontoer) -------
-  // `mine_kontohandlinger()` krever selv et aktivt adminskap i et aktivt
-  // fagmiljø, eller systemarkitekt, før den gir noe.
+  // Brukerlista (`medlemsoversikt`) krever selv et aktivt adminskap i
+  // fagmiljøet, eller systemarkitekt, før den gir noe, og viser handlingene
+  // `intern.kontoavslag` tillater.
   ...(['utenMedlemskap', 'tidligereAdmin', 'vanligA'] as const).map((person): Scenario => (
-    { navn: 'ser kontoer den kan gi nytt passord eller ny rolle', person, etappe: 'P1.2a', idag: 'avvist', mal: 'avvist', prov: (k) => rader(k, 'select bruker_id from public.mine_kontohandlinger()') }
+    { navn: 'ser kontoer den kan gi nytt passord eller ny rolle', person, etappe: 'P1.2a', idag: 'avvist', mal: 'avvist', prov: (k) => rader(k, 'select bruker_id from public.medlemsoversikt($1) where nytt_passord or endre_rolle', [k.g.fagmiljo.A]) }
   )),
-  { navn: 'kan gi nytt passord til en vanlig bruker i eget fagmiljø', person: 'adminA', etappe: 'P1.2a', idag: 'tilgang', mal: 'tilgang', prov: (k) => verdi(k, 'select nytt_passord from public.mine_kontohandlinger() where bruker_id = $1', [k.g.id.vanligA]) },
-  { navn: 'kan gi nytt passord til et medlem som også hører til B', person: 'adminA', etappe: 'P1.2a', idag: 'avvist', mal: 'avvist', prov: (k) => verdi(k, 'select nytt_passord from public.mine_kontohandlinger() where bruker_id = $1', [k.g.id.dobbeltAB]) },
-  { navn: 'kan endre rollen til en lokal admin', person: 'systemarkitekt', etappe: 'P1.2a', idag: 'tilgang', mal: 'tilgang', prov: (k) => verdi(k, 'select endre_rolle from public.mine_kontohandlinger() where bruker_id = $1', [k.g.id.adminA]) },
+  { navn: 'kan gi nytt passord til en vanlig bruker i eget fagmiljø', person: 'adminA', etappe: 'P1.2a', idag: 'tilgang', mal: 'tilgang', prov: (k) => verdi(k, 'select nytt_passord from public.medlemsoversikt($1) where bruker_id = $2', [k.g.fagmiljo.A, k.g.id.vanligA]) },
+  { navn: 'kan gi nytt passord til et medlem som også hører til B', person: 'adminA', etappe: 'P1.2a', idag: 'avvist', mal: 'avvist', prov: (k) => verdi(k, 'select nytt_passord from public.medlemsoversikt($1) where bruker_id = $2', [k.g.fagmiljo.A, k.g.id.dobbeltAB]) },
+  { navn: 'kan endre rollen til en lokal admin', person: 'systemarkitekt', etappe: 'P1.2a', idag: 'tilgang', mal: 'tilgang', prov: (k) => verdi(k, 'select endre_rolle from public.medlemsoversikt($1) where bruker_id = $2', [k.g.fagmiljo.A, k.g.id.adminA]) },
 
   // --- P5: redaktøransvaret (docs/redaktorer-og-forslag.md) ----------------
   // Redaktøren for fortolkningen i A leser og endrer utkastene der, men publiserer ikke og gir ikke ansvar.

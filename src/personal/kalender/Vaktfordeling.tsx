@@ -27,7 +27,7 @@ import type { Faneinnhold } from '../faner'
 import { Belastning } from './Belastning'
 import { Fordelingsforklaring, oppgavenavn } from './Fordelingsforklaring'
 import { Hentestatus, KIkon, Knapp, StatusIkon } from './deler'
-import { useKalender } from './Kalenderdata'
+import { useKalender, useKalenderbilde } from './Kalenderdata'
 import { Kalenderramme } from './Kalenderramme'
 import { OPPDATERES, udekketIPlanen, useKladd, type Grunnlag, type Kladdlag } from './Kladdlag'
 import type { SistePublisering } from './kladdmodell'
@@ -172,7 +172,7 @@ export function beregnetPeriode(kladd: Kladd, today: IsoDate): { from: IsoDate; 
 
 /** «Lag forslag» for en periode: modusen, og tillatelsen til å endre publisert plan når perioden har publiserte dager. */
 function Forslagsskjema({ k }: { k: Kladdlag }) {
-  const { today, fagmiljo } = useKalender()
+  const { today, fagmiljo } = useKalenderbilde()
   const [skjema, settSkjema] = useHusket(`personal-forslag-${fagmiljo}`, () => ({
     fra: today,
     til: endOfMonth(addMonths(today, 1)),
@@ -350,7 +350,7 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
   }, [bekreft, k.arbeider, k.grunnlag])
   const gyldig =
     !!bekreft?.grunnlag && !!k.grunnlag && bekreft.grunnlag.revisjon === k.grunnlag.revisjon && (bekreft.slag === 'avbryt' || bekreft.grunnlag.avtrykk === k.grunnlag.avtrykk)
-  const { today } = useKalender()
+  const { today } = useKalenderbilde()
   const { request: nyttForslag, hinder: oppdateringshinder } = oppdatering(kladd, today)
   const beregnet = beregnetPeriode(kladd, today)
   const publiser = async (g: Grunnlag, n: number) => {
@@ -520,7 +520,7 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
  * (Møte), står ved vakten («i stedet for møte»), ikke i en egen kolonne.
  */
 function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: Udekket[] }) {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const navn = useMemo(() => kortnavn(state.people), [state.people])
   const hvem = (e: CalendarEntry | null) => (e ? (navn.get(e.personId) ?? personById(state, e.personId)?.name ?? '') : '')
   const datoer = useMemo(() => [...new Set([...celler.map((c) => c.date), ...udekket.map((u) => u.date)])].sort(), [celler, udekket])

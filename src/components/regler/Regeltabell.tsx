@@ -11,7 +11,7 @@ import {
   type Simulering,
 } from '../../regler/visning'
 import { Tallfelt } from '../Tallfelt'
-import { bandIkon } from '../bandikon'
+import { bandIkon } from '../fortolkning/bandikon'
 import { Ikon } from '../ikon/Ikon'
 
 /**

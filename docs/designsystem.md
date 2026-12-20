@@ -230,7 +230,7 @@ bare fargene gjennom `--tast-flate`, `--tast-blekk` og `--tast-kant`
   plan»). Hvert panel har egen laste-, tom- og feiltilstand med
   «Prøv igjen», så én feil ikke stopper resten av siden. Bruk det, ikke en egen
   kopi, for nye oppsummeringer.
-- **`Metalinje`** (`src/components/Metalinje.tsx`) er linja over et stoffnavn
+- **`Metalinje`** (`src/components/fortolkning/Metalinje.tsx`) er linja over et stoffnavn
   i fortolkningen, som «KVE · SPFA › Antipsykotika». Kodene er tekst, ikke
   lenker. På fagsiden har linja over navnet i stedet kategoriene fra
   stoffregisteret («Antidepressiver › SSRI»), og ingen koder

@@ -24,7 +24,7 @@ import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { MODALLAGTITTEL, Modallag } from '../../components/Modallag'
 import { Ventefelt } from '../../components/venting/Ventefelt'
 import { KIkon, Knapp, StatusIkon } from '../kalender/deler'
-import { useKalender } from '../kalender/Kalenderdata'
+import { useKalenderbilde } from '../kalender/Kalenderdata'
 import { udekketListe } from '../kalender/meldingstekst'
 import { dato as datotekst, flertall } from '../kalender/visning'
 import { nesteSteg, usePeriodeflyt } from '../perioder/Periodeflyt'
@@ -71,7 +71,7 @@ interface Planer {
 }
 
 export function Gjenoppretting({ h, versjoner, k, dato, foreldet, onAvbryt, onLagret, onForeldet }: GjenopprettingProps) {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const g = useHistorikkgrunnlag()
   const { forhandsvis, lagre, serier } = usePeriodeflyt()
   const id = useId()

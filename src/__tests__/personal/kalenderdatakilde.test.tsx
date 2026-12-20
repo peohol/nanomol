@@ -54,6 +54,7 @@ import type { Medarbeider } from '../../personal/medarbeidere/modell'
 import type { Endring, Kalendergrunnlag, Lestoppforing } from '../../personal/kalender/data'
 import { Rutenett } from './flyttrutenett'
 import { nullstillMellomlageret } from '../hjelp/mellomlager'
+import { rutenett, tegnetFerdig } from './rutenettteller'
 
 /** Den falske databasen: cellene med revisjon, kallene og dørklokken. */
 const db = vi.hoisted(() => ({
@@ -88,6 +89,16 @@ const db = vi.hoisted(() => ({
 }))
 
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
+
+// Rutenettet telles hver gang det tegnes (#1112, `rutenettteller.ts`).
+vi.mock('../../personal/kalender/visninger/Ukevisning', async (original) => {
+  const ekte = await original<typeof import('../../personal/kalender/visninger/Ukevisning')>()
+  return { ...ekte, Ukevisning: (await import('./rutenettteller')).tellende(ekte.Ukevisning) }
+})
+vi.mock('../../personal/kalender/visninger/Tidslinje', async (original) => {
+  const ekte = await original<typeof import('../../personal/kalender/visninger/Tidslinje')>()
+  return { ...ekte, Tidslinje: (await import('./rutenettteller')).tellende(ekte.Tidslinje) }
+})
 // Visningsvalgene på kontoen: standarden, og ingenting lagres.
 // Den innloggede, bare når testen tar mellomlageret med (#898); ellers som uten innlogging (uten lager).
 const innlogget = vi.hoisted(() => ({ id: null as string | null }))
@@ -1656,6 +1667,45 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
     [...document.querySelectorAll<HTMLElement>('button[aria-selected="true"]')].map((b) => `${b.dataset.malPerson}|${b.dataset.malDato}`).sort()
   const velgFlere = () => screen.getByRole('button', { name: 'Velg flere' })
   const ingenBoble = () => expect(document.querySelector('[role="dialog"]')).toBeNull()
+
+  it('en melding som vises og lukkes, tegner ikke rutenettet på nytt (#1112)', async () => {
+    lagret('a', '2026-12-02', S.homeOffice)
+    const fanget = { k: null as null | ReturnType<typeof useKalender> }
+    function Fanger() {
+      fanget.k = useKalender()
+      return null
+    }
+    render(
+      <ShortcutVisibilityProvider>
+        <Kalenderdata fagmiljo="sandkasse" grunnlag={grunnlag('planner')} hentGrunnlag={hentGrunnlag}>
+          <FlyttProvider>
+            <Kalender />
+          </FlyttProvider>
+          <Fanger />
+          <Meldinger />
+        </Kalenderdata>
+      </ShortcutVisibilityProvider>,
+    )
+    await waitFor(() => expect(rute('a', '2026-12-02')).toBeTruthy())
+    const tegnet = await tegnetFerdig()
+
+    act(() => fanget.k!.notify('Syntetisk melding', 'info'))
+    expect(await screen.findByText('Syntetisk melding')).toBeTruthy()
+    expect(fanget.k!.toasts).toHaveLength(1)
+    expect(rutenett.tegninger).toBe(tegnet)
+
+    act(() => fanget.k!.dismiss(fanget.k!.toasts[0]!.id))
+    await waitFor(() => expect(screen.queryByText('Syntetisk melding')).toBeNull())
+    expect(rutenett.tegninger).toBe(tegnet)
+
+    // En endret registrering tegner det: telleren virker.
+    lagret('b', '2026-12-03', S.away, ++db.sisteRevisjon)
+    await act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    await waitFor(() => expect(rutenett.tegninger).toBeGreaterThan(tegnet))
+  })
 
   describe('flervalget', () => {
     it('Ctrl+klikk velger direkte uten boblen, og Shift+klikk velger fra den forrige cellen; vanlig klikk i valgmodus velger også', async () => {

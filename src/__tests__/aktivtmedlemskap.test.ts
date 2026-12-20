@@ -152,7 +152,7 @@ describe('en bruker uten aktivt medlemskap', () => {
 
   it('får ingenting fra funksjonene som kjøres som den innloggede', async () => {
     const invoker = funksjoner.filter((f) => !f.definer)
-    expect(invoker.length).toBeGreaterThan(20)
+    expect(invoker.length).toBeGreaterThan(15)
     for (const person of UTESTENGTE) {
       const ga = []
       for (const f of invoker) {

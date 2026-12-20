@@ -225,6 +225,37 @@ describe('en serieperiode med unntak', () => {
   })
 })
 
+describe('dager fjernes fra en serieperiode med unntak', () => {
+  /** Ferie mandag–mandag for f1, der onsdag er tatt ut og har Hjemmekontor i stedet. */
+  function ferieMedUnntak(art: 'slettet' | 'endret') {
+    const serie: Statusserie = { id: 's1', medarbeider: 'f1', revisjon: 3, deler: periodedeler({ status: S.vacation, fra: MAN, til: NESTE_MAN }), unntak: [{ dato: ONS, art }] }
+    let s = makeState()
+    for (const dag of [MAN, TIR, TOR, FRE, LOR, addDays(LOR, 1), NESTE_MAN]) s = { ...s, entries: [...s.entries, { id: `v${dag}`, personId: 'f1', date: dag, statusId: S.vacation, ruleVersion: s.rules.version, series: 's1' }] }
+    s = added(s, d('f1', ONS, S.homeOffice))
+    return { s, serie, periode: { medarbeider: 'f1', status: S.vacation, fra: MAN, til: NESTE_MAN, serie: 's1' } }
+  }
+
+  it.each(['slettet', 'endret'] as const)('slutten fjernes: dagen som er tatt ut (%s), er ikke i målet, og statusen der er ingen konflikt', (art) => {
+    const { s, serie, periode } = ferieMedUnntak(art)
+    const p = plan(s, { art: 'fjern', periode, fra: FRE }, {}, { serier: [serie] })
+    expect(p.andre).toEqual([])
+    expect(p.trengerValg).toEqual([])
+    expect(p.resultat.datoer).toEqual([MAN, TIR, TOR])
+    expect(p.endring.serier[0]).toMatchObject({ art: 'endre', unntak: [{ dato: ONS, art }] })
+    expect(entryAt(etter(s, p), 'f1', ONS)?.statusId).toBe(S.homeOffice)
+  })
+
+  it.each(['slettet', 'endret'] as const)('en dag midt i fjernes: dagen som alt er tatt ut (%s), røres ikke', (art) => {
+    const { s, serie, periode } = ferieMedUnntak(art)
+    const p = plan(s, { art: 'fjern', periode, fra: TOR, til: TOR }, {}, { serier: [serie] })
+    expect(p.andre).toEqual([])
+    expect(p.trengerValg).toEqual([])
+    expect(p.resultat.datoer).not.toContain(ONS)
+    expect(p.endring.serier[0]).toMatchObject({ art: 'endre', unntak: [{ dato: ONS, art }, { dato: TOR, art: 'slettet' }] })
+    expect(entryAt(etter(s, p), 'f1', ONS)?.statusId).toBe(S.homeOffice)
+  })
+})
+
 describe('flytting av en serieperiode over sin gamle plass (#884)', () => {
   it('flytter merknad og klokkeslett dag for dag i delene, uten å endre seriens egne forekomster som celler', () => {
     const innhold = (d: string) => (d === TIR ? { merknad: 'Hytta', tid: { start: 480, end: 720 } } : { merknad: 'Sommer' })

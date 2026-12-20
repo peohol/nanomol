@@ -26,7 +26,7 @@ import { usePeriodeflyt } from '../perioder/Periodeflyt'
 import { bytteoperasjoner, fjerneoperasjoner, grupperUtvalg, type Fjerneomfang, type Utvalgsdel } from '../perioder/utvalg'
 import { Boble, KIkon, Knapp, StatusIkon } from './deler'
 import type { Forlopsoppslag } from './forlop'
-import { useKalender } from './Kalenderdata'
+import { useKalender, useKalenderbilde } from './Kalenderdata'
 import { udekketListe } from './meldingstekst'
 import { AVLEDET_SLETTES, useFlervalg, type Forhandsvisning } from './redigering'
 import { Statusvalgliste } from './Statusboble'
@@ -187,7 +187,7 @@ function Forhandsvis({
   avbryt: () => void
   lagre: () => void
 }) {
-  const { state } = useKalender()
+  const { state } = useKalenderbilde()
   const statuses = statusIndex(state.rules)
   const navn = useMemo(() => kortnavn(state.people), [state.people])
   const celle = (c: Cell) => `${navn.get(c.personId) ?? ''}, ${dato.dagMnd(c.date)}`
@@ -262,7 +262,7 @@ function Periodeforhandsvisning({
   avbryt: () => void
   lagret: () => void
 }) {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const flyt = usePeriodeflyt()
   const f = useFlervalg([])
   const [omfang, settOmfang] = useState<Record<string, Fjerneomfang>>({})

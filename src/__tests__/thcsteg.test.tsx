@@ -10,7 +10,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { ThcStep, type ThcStepProps } from '../components/ThcStep'
+import { ThcStep, type ThcStepProps } from '../components/fortolkning/ThcStep'
 import { TipsLag } from '../components/Tips'
 import { fortolkThc, lagThcModell, tomThcInndata, type ThcInndata, type ThcModell, type ThcRegler } from '../domain/thcMotor'
 import type { ThcRegelsett } from '../domain/thcRegelsett'

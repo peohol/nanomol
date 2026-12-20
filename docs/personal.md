@@ -849,7 +849,9 @@ merknader står urørt.
   nøyaktig én status per dag. Alle statuser samme dag må kunne kombineres
   parvis, uavhengig av rekkefølgen de ble lagt inn i. Svarene på vaktvalget
   (§6.3) regnes som samme status. Reglene håndheves på serveren; det finnes
-  ingen administrasjonsflate for dem.
+  ingen administrasjonsflate for dem, og det skal det ikke være nå:
+  endringene er sjeldne og har følger for vaktfordelingen, så de gjøres av
+  en utvikler (Peder 20.12.2026, #1115 spørsmål 16).
 - **Den samme registreringen lagt til to ganger er én** (#1109): et møte
   eller en undervisning med den samme datoen, det samme klokkeslettet og den
   samme merknaden som en som alt står, legges ikke inn en gang til, så et
@@ -1034,7 +1036,11 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
 - **I kalenderen** (#1044) har ferie leder har godkjent, en liten grønn
   hake i alle visningene (også på kortene og klyngene i måneden), og
   statusboblen sier «Godkjent av leder»;
-  medarbeideren selv og de ferieansvarlige ser også hvem og når. Haken
+  medarbeideren selv og de ferieansvarlige ser også hvem og når. I
+  endringshistorikken (§8.7) står godkjenningen som en vanlig endring
+  («Ønske om fri → Ferie») med hvem og når, for dem som ser historikken der
+  (også vaktplanansvarlige og lokale administratorer); at ferien er
+  godkjent, ser alle uansett (Peder 20.12.2026, #1115 spørsmål 7). Haken
   gjelder datoen: en dag som kommer til eller får ferien på nytt, har ingen
   hake før et nytt vedtak. Medarbeideren ser sitt eget avslag som en
   stiplet, rød markering «Ikke godkjent» på datoene til hen fjerner den i
@@ -1100,7 +1106,7 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   `feriefane.test.tsx` og i nettleseren (FE9–FE10).
 - **Bemanningen** (#1047): tilgjengelige per stillingsgruppe og arbeidsdag
   er medarbeiderne som er aktive, har en stilling i gruppen den dagen
-  (daterte stillinger) og er planlagt fysisk til stede: hovedstatusen
+  og er planlagt fysisk til stede: hovedstatusen
   regnes som til stede, eller dagen er uten status (som `presenceOf`, også
   med flere statuser samme dag). Hver medarbeider telles én gang. Under
   `vulnerableBelow` er gruppen sårbar (gul), under `criticalBelow` svært
@@ -1140,8 +1146,12 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   arbeidsdager fra i dag: gul eller rød strek under datoen, «Sårbar» eller
   «Svært sårbar» i ukevisningen, og tallene i hintet, skjermleserteksten og
   dagsvisningen. Den regnes bare av registreringene i kalenderen, aldri av
-  de foreløpige vurderingene, og med stillingen kalenderen ellers viser
-  (stillingen nå, ikke de daterte stillingene som i fanen Ferie).
+  de foreløpige vurderingene, og med stillingen kalenderen ellers viser.
+  En stilling kan bare endres fra i dag, så kalenderen og fanen Ferie
+  regner med samme stilling for dagene fremover. En kjent stillingsendring
+  fram i tid (for eksempel en LIS som blir overlege 1. mars) kan ikke
+  legges inn på forhånd; det er en egen funksjon hos Nanomol Dev og bygges
+  bare hvis Peder bestiller den (Peder 20.12.2026, #1115 spørsmål 15).
   Prøvd i `feriebemanning.test.ts` (fasit regnet for hånd),
   `ferietidslinje.test.ts`, `feriefane.test.tsx` og i nettleseren
   (FE11–FE12, FE11b for fanen Regler, FE4 for tidslinjen på mobil).
@@ -1926,6 +1936,22 @@ nettleseren bruker tidslinjen i tillegg flere hundre ms på tvungne
 layoutberegninger (målingen av radhøyden og pillene), som hører til
 tidslinjens del av #897.
 
+**Lesestien** (#1112, målt med syntetiske data på Postgres 16: 40
+medarbeidere, 3 720 registreringer). `personal_forlop` gikk fra om lag 800 ms
+til om lag 50 ms for en måned og `personal_kalender` fra om lag 80 til om lag
+55 ms for 400 dager, med de samme svarene (docs/personal-database.md,
+«Lesefunksjonene slår opp oppsettet én gang per kall»). I appen regnes dagens
+dato i en tidssone én gang i minuttet (`todayIn`), og et forløp regnes én
+gang for alle dagene det dekker (`forlopsoppslag` i `kalender/forlop.ts`).
+Kalenderdataene deles ut i to kontekster (`Kalenderdatagiver`): alt
+(`useKalender`), og bildet det som tegnes, trenger (`useKalenderbilde`:
+tilstanden, rollen, dagen i dag, medarbeideren selv og fagmiljøet).
+Visningene og cellene leser bildet, så en melding som vises eller lukkes,
+sanntidsstatusen og angrelisten ikke tegner rutenettet på nytt
+(`lesesti-tegning.test.tsx`, `kalenderdatakilde.test.tsx`,
+`kladdlag.test.tsx`). Det som bare leser bildet, skal bruke
+`useKalenderbilde`.
+
 | ID | Krav |
 | --- | --- |
 | K-DAT-1 | Klienten får aldri fritaksfeltet eller fritaksavhengige tall uten myndighet, heller ikke i underliggende data |
@@ -2356,7 +2382,9 @@ bindende detaljspesifikasjon.
   hentes alt på nytt med det nye grunnlaget, så publisert omfang og alle
   delene hører til samme operative plan. Planen hentes på nytt når kalenderens dørklokke ringer for
   grunnlaget eller en måned som vises, når dørklokken kobles til igjen, når
-  siden blir synlig og ved midnatt i fagmiljøets tidssone. Alle tre flatene
+  siden blir synlig (høyst én gang i minuttet, `STATUSAVSTAND_MS`, #1112; med
+  en gang når det som vises, er merket som kanskje foreldet) og ved midnatt i
+  fagmiljøets tidssone. Alle tre flatene
   (Dagen i dag, Ukens aktiviteter og fanen Min plan) sier fra når det
   som vises, kanskje ikke er gjeldende: mens dørklokken er nede (kalenderens
   beskjed, til planen er hentet etter ny tilkobling) og når en oppdatering

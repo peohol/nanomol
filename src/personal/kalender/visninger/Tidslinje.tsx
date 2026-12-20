@@ -44,7 +44,7 @@ import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { Avatar, KIkonknapp, Personnavn } from '../deler'
-import { useKalender } from '../Kalenderdata'
+import { useKalenderbilde } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, lop, megForst, udekketTekst } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, pilleklasse, pilleplasser, piltaster, useCeller, useNavnekolonne, usePilleslutter } from './celler'
@@ -160,7 +160,7 @@ export function Tidslinje({
   /** Et nytt vindu som venter på data (`tidslinjevindu.ts`), eller null. */
   laster?: Vinduslasting | null
 }) {
-  const { today } = useKalender()
+  const { today } = useKalenderbilde()
   const dager = useMemo(() => eachDay(fra, til).filter(ctx.vises), [fra, til, ctx.vises])
   // Navnekolonnen er bare så bred som nødvendig; den faste månedsoverskriften og rullingen til en dato starter til høyre for den.
   const { ramme, hjorne } = useNavnekolonne()
@@ -444,7 +444,7 @@ const Tidsrutenett = memo(function Tidsrutenett({
   hjorne: RefObject<HTMLTableCellElement>
   synlig: Kilde<IsoDate>
 }) {
-  const { state, today, meg } = useKalender()
+  const { state, today, meg } = useKalenderbilde()
   const tabell = useRef<HTMLTableElement>(null)
   useSikte(tabell)
   const denneUka = startOfWeek(today)

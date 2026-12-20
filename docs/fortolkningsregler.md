@@ -26,7 +26,7 @@ rusmiddelreglene og THC-syre har egne regeltyper.
 | `src/domain/piller.ts` | Tallene over knappene: referanseområdet fra fagsiden, ringegrensen og den toksiske grensen fra regelsettet, resten fra datasettet |
 | `supabase/migrations/*_referanseomrader_lesing.sql` | `les_referanseomrader`: referanseområdet på fagsiden for hver kode |
 | `src/regler/publiserte.ts`, `src/hooks/usePubliserteRegler.ts` | De publiserte regelsettene fortolkningen bruker: hentingen (`lesPubliserteRegelsett` i `kommentarer.ts`), og oppslaget for én kode |
-| `src/components/BandStep.tsx` | Steg 2: knappene, og hva som står i stedet mens reglene hentes eller mangler |
+| `src/components/fortolkning/BandStep.tsx` | Steg 2: knappene, og hva som står i stedet mens reglene hentes eller mangler |
 | `src/regler/redigering.ts` | Endringene redigeringen gjør — grenser, deling, sammenslåing, kommentarer, ringing, cut-off — som rene funksjoner |
 | `src/regler/visning.ts` | Navnene på nivåer og handlinger, feltene historikken sammenligner, og simulatoren |
 | `src/components/regler/` | Redigeringssiden for fortolkningen (`Fortolkningsredigering.tsx`, `useFortolkningsredigering.ts`) med tabellen, simulatoren og redigeringen. Feltene, lagringen med konflikten (`Regelfelter.tsx`) og historikken under reglene (`Regelhistorikk.tsx`) er felles med scenarioreglene |

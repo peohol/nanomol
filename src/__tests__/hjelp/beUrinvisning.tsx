@@ -5,7 +5,7 @@
  */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, vi } from 'vitest'
-import { BeUrinStep } from '../../components/BeUrinStep'
+import { BeUrinStep } from '../../components/fortolkning/BeUrinStep'
 import { TipsLag } from '../../components/Tips'
 import { byggKatalog, type Katalogoppforing } from '../../domain/analyttkatalog'
 import type { BeUrinModellsvar } from '../../domain/beUrinModell'
