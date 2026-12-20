@@ -31,6 +31,7 @@ import {
   lagVersjonsleser,
   lesKunnskapsbase,
   lesSokeindeks,
+  type Hvilende,
   type Kunnskapsindeks,
   type Sideleser,
   type Sokekilder,
@@ -302,6 +303,84 @@ describe('lesingen av kunnskapsbasen', () => {
     expect(forsok).toBe(3)
     expect(indeks.mangler).toBeUndefined()
     expect(sokGlobalt(indeks, 'sarotex')).not.toEqual([])
+  })
+
+  it('prøver ikke igjen når databasen ikke rakk å svare, og lar kilden hvile til brukeren ber om et nytt forsøk', async () => {
+    // Tidsavbrudd (57014) og 5xx: et nytt forsøk er den samme tunge spørringen én gang til (#696).
+    for (const svar of [
+      { error: { code: '57014', message: 'canceling statement due to statement timeout' }, status: 500 },
+      { error: { message: 'upstream request timeout' }, status: 504 },
+    ]) {
+      const kalt: string[] = []
+      let nede = true
+      const klient = {
+        rpc: async (funksjon: string, argumenter?: Record<string, unknown>) => {
+          kalt.push(funksjon)
+          return funksjon === 'les_stoffer' && nede ? { data: null, ...svar } : brukerklient.rpc(funksjon, argumenter)
+        },
+      } as unknown as SupabaseClient
+      const hviler: Hvilende = new Map()
+      const kilder = { ...kilderFor(klient), ventetider: [0, 0], hviler }
+      const antall = () => kalt.filter((f) => f === 'les_stoffer').length
+
+      const forste = await lesSokeindeks(kilder)
+      expect(antall()).toBe(1)
+      expect(forste.mangler?.sider).toContain(svar.error.message)
+      expect([...hviler.keys()]).toEqual(['sider'])
+
+      // Senere lesinger i samme økt spør ikke databasen om sidene, heller ikke når den svarer igjen.
+      nede = false
+      const andre = await lesSokeindeks(kilder)
+      expect(antall()).toBe(1)
+      expect(andre.mangler).toEqual(forste.mangler)
+
+      // «Prøv igjen» tømmer listen, og da leses sidene.
+      hviler.clear()
+      const tredje = await lesSokeindeks(kilder)
+      expect(antall()).toBe(2)
+      expect(tredje.mangler).toBeUndefined()
+      expect(sokGlobalt(tredje, 'doseringstekst')).toHaveLength(1)
+    }
+  })
+
+  it('prøver igjen etter en feil som ikke skyldes at databasen ikke rakk å svare', async () => {
+    const kalt: string[] = []
+    const klient = {
+      rpc: async (funksjon: string, argumenter?: Record<string, unknown>) => {
+        kalt.push(funksjon)
+        // Nettet falt ut: klienten gir status 0 og ingen kode.
+        if (funksjon === 'les_stoffer' && kalt.filter((f) => f === funksjon).length < 3)
+          return { data: null, error: { message: 'TypeError: Failed to fetch' }, status: 0 }
+        return brukerklient.rpc(funksjon, argumenter)
+      },
+    } as unknown as SupabaseClient
+    const hviler: Hvilende = new Map()
+    const indeks = await lesSokeindeks({ ...kilderFor(klient), ventetider: [0, 0], hviler })
+    expect(kalt.filter((f) => f === 'les_stoffer')).toHaveLength(3)
+    expect(indeks.mangler).toBeUndefined()
+    expect(hviler.size).toBe(0)
+  })
+
+  it('bruker det som er lagret, når kilden hviler', async () => {
+    const lager = minnelager()
+    await lesSokeindeks(kilderFor(brukerklient, { mellomlager: lager }))
+    // Versjonen er endret siden sist, og databasen rekker ikke å svare.
+    const lagret = lager.innhold.get('sok:sider') as { versjon: string }
+    lager.innhold.set('sok:sider', { ...lagret, versjon: 'eldre' })
+    const { kalt, klient } = tellendeKlient()
+    const overbelastet = {
+      rpc: async (funksjon: string, argumenter?: Record<string, unknown>) =>
+        funksjon === 'les_stoffer'
+          ? (kalt.push(funksjon), { data: null, error: { code: '57014', message: 'tidsavbrudd' }, status: 500 })
+          : klient.rpc(funksjon, argumenter),
+    } as unknown as SupabaseClient
+    const hviler: Hvilende = new Map()
+    for (let gang = 0; gang < 2; gang += 1) {
+      const indeks = await lesSokeindeks(kilderFor(overbelastet, { mellomlager: lager, hviler }))
+      expect(indeks.mangler).toBeUndefined()
+      expect(sokGlobalt(indeks, 'doseringstekst')).toHaveLength(1)
+    }
+    expect(kalt.filter((f) => f === 'les_stoffer')).toHaveLength(1)
   })
 
   it('gir indekser over det som er lest, før de andre kildene er der', async () => {

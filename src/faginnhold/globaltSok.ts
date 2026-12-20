@@ -31,7 +31,9 @@
  * `sokedata_versjoner` sier hvilke kilder som er endret siden, og bare de
  * leses på nytt. Feiler en kilde, prøves den igjen et par ganger; feiler den
  * fortsatt, brukes det som er lagret fra før, og ellers står den i
- * {@link Kunnskapsbase.mangler}. De andre kildene er med uansett.
+ * {@link Kunnskapsbase.mangler}. De andre kildene er med uansett. En kilde
+ * som databasen ikke rakk å svare for (tidsavbrudd eller 5xx), prøves ikke
+ * igjen av seg selv så lenge appen er åpen ({@link Sokekilder.hviler}).
  *
  * Hvert treff er et stoff i stoffregisteret. Aliasene i registeret er andre
  * veier til det samme stoffet (se `stoffidentitet` i `sok.ts`). Laboratorienes
@@ -41,6 +43,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Mellomlager } from '../auth/mellomlager'
+import { erOverbelastet, Overbelastet } from '../auth/databasefeil'
 import { KJORER } from '../oppdatering/versjon'
 import { byggSidemodell, type Sidemodell } from './stoffside'
 import { tilFeil } from './lagring'
@@ -120,7 +123,18 @@ export interface Sokekilder {
   mellomlager?: Mellomlager | null
   /** Ventetidene før hvert nytt forsøk når en kilde feiler, i millisekunder. */
   ventetider?: readonly number[]
+  /**
+   * Kildene databasen ikke rakk å svare for ({@link Overbelastet}), med
+   * feilen. Den som leser, fører dem inn her, og de leses ikke igjen før de
+   * er tatt ut: et nytt forsøk er den samme tunge spørringen én gang til.
+   * Appen har én slik liste så lenge den er åpen, og tømmer den når brukeren
+   * selv ber om et nytt forsøk. Uten listen hviler ingen kilder.
+   */
+  hviler?: Hvilende
 }
+
+/** Kildene som ikke leses igjen av seg selv ({@link Sokekilder.hviler}). */
+export type Hvilende = Map<Sokekilde, string>
 
 /** Formen `les_stoffer` gir: sidene, og referansene de siterer, én gang. */
 interface Samletlesing {
@@ -131,8 +145,8 @@ interface Samletlesing {
 export function lagSideleser(klient: SupabaseClient): Sideleser {
   return {
     async lesStoffsider(tilstand) {
-      const { data, error } = await klient.rpc('les_stoffer', { sidetilstand: tilstand })
-      if (error) throw tilFeil(error)
+      const { data, error, status } = await klient.rpc('les_stoffer', { sidetilstand: tilstand })
+      if (error) throw erOverbelastet(error, status) ? new Overbelastet(tilFeil(error).message) : tilFeil(error)
       const { sider = [], referanser = [] } = (data ?? {}) as Partial<Samletlesing>
       const perId = new Map(referanser.map((r) => [r.id, r]))
       return sider.map((side) => ({
@@ -248,7 +262,7 @@ async function medGjenforsok<T>(hent: () => Promise<T>, ventetider: readonly num
       return await hent()
     } catch (feil) {
       const vent = ventetider[forsok]
-      if (vent === undefined) throw feil
+      if (vent === undefined || feil instanceof Overbelastet) throw feil
       await new Promise((ok) => setTimeout(ok, vent))
     }
   }
@@ -289,12 +303,16 @@ async function lesSokedata(
     hent: () => Promise<T>,
   ): Promise<{ data: T } | { feil: string }> {
     if (lagret && versjon !== undefined && lagret.versjon === versjon) return { data: lagret.data }
+    const utenSvar = (feil: string) => (lagret ? { data: lagret.data } : { feil })
+    const hvilende = kilder.hviler?.get(kilde)
+    if (hvilende !== undefined) return utenSvar(hvilende)
     try {
       const data = await medGjenforsok(hent, ventetider)
       void lager?.skriv(lagernokkel(kilde), { bygg: KJORER.bygg, inndata, versjon: versjon ?? null, data } satisfies Lagret<T>)
       return { data }
     } catch (feil) {
-      return lagret ? { data: lagret.data } : { feil: melding(feil) }
+      if (feil instanceof Overbelastet) kilder.hviler?.set(kilde, melding(feil))
+      return utenSvar(melding(feil))
     }
   }
 

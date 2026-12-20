@@ -557,6 +557,19 @@ describe('indeksen fagsøket bruker', () => {
     expect(hent).toHaveBeenCalledTimes(2)
     await waitFor(() => expect(result.current.tilstand).toEqual({ status: 'klar', indeks: ny }))
   })
+  it('ber bare om kildene som hviler, når brukeren selv prøver igjen', async () => {
+    const hent = vi.fn<Sokeindekshenter>().mockResolvedValue({ ...indeks, mangler: { sider: 'tidsavbrudd' } })
+    const { result } = renderHook(() => useSokeindeks(hent))
+    act(() => result.current.krev())
+    await waitFor(() => expect(result.current.tilstand.status).toBe('klar'))
+    act(() => result.current.foreld(true))
+    await waitFor(() => expect(hent).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(result.current.tilstand).not.toHaveProperty('henterMer'))
+    act(() => result.current.provIgjen())
+    await waitFor(() => expect(hent).toHaveBeenCalledTimes(3))
+    expect(hent.mock.calls.map(([, provAlt]) => provAlt)).toEqual([false, false, true])
+  })
+
   it('hentes på nytt med én gang når det den hentes med, byttes (rettighetene endres)', async () => {
     const ny = lagSokeindeks(DOKUMENTER.slice(0, 1))
     const uten = vi.fn().mockResolvedValue(indeks)
