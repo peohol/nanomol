@@ -16,8 +16,9 @@ import { endreStruktur, type Registerdatabase, type Registerendring } from './mo
  * endring i inndelingen vises før databasen har svart; kallene går ett og ett
  * i den rekkefølgen de ble gjort, og når køen er tom, hentes det databasen
  * faktisk har. Sa databasen nei, avviser handlingen med meldingen, og det som
- * vises, rettes av hentingen. Registeret hentes på nytt når fanen blir synlig
- * igjen, så endringer fra andre kommer med.
+ * vises, rettes av hentingen. Blir fanen synlig igjen og det er lenge siden
+ * registeret ble hentet ({@link REGISTERET_ER_GAMMELT_MS}), hentes det på
+ * nytt, så endringer fra andre kommer med.
  *
  * Når appen er vist og nettleseren har tid til overs, ryddes papirkurven
  * for det som har ligget der i mer enn 30 dager (`rydd_stoffpapirkurven`),
@@ -74,10 +75,23 @@ interface Lokal {
   struktur: Registerstruktur
 }
 
+/**
+ * Så gammelt må det hentede registeret være før et fanebytte henter det på
+ * nytt. Registeret endres sjelden og av få, og lesingen er blant de tyngste
+ * appen gjør (#1076). Egne endringer henter det uansett med en gang, og
+ * databasen kontrollerer hver endring mot det den selv har.
+ */
+export const REGISTERET_ER_GAMMELT_MS = 10 * 60_000
+
 export function useLagStoffregisterkilde({ lager, admin, kanEndre, opprettSide }: Valg): Stoffregisterkilde {
   const henting = useHenting(useCallback(() => lager.les(admin ? 'utkast' : 'publisert'), [lager, admin]))
   const { hentPaNytt } = henting
   const data = henting.tilstand.status === 'klar' ? henting.tilstand.data : null
+  // Når det som vises, ble hentet. Uten noe hentet, og etter en henting som feilet, prøver neste fanebytte igjen.
+  const hentet = useRef(0)
+  useEffect(() => {
+    hentet.current = data ? Date.now() : 0
+  }, [data])
   const [lokal, setLokal] = useState<Lokal | null>(null)
   // Et nytt svar fra databasen gjelder foran det som ble vist før det.
   const struktur = data && (lokal?.grunnlag === data ? lokal.struktur : data.struktur)
@@ -124,7 +138,8 @@ export function useLagStoffregisterkilde({ lager, admin, kanEndre, opprettSide }
 
   useEffect(() => {
     const naarSynlig = () => {
-      if (document.visibilityState === 'visible' && underveis.current === 0) hentPaNytt()
+      if (document.visibilityState !== 'visible' || underveis.current > 0) return
+      if (Date.now() - hentet.current >= REGISTERET_ER_GAMMELT_MS) void hentPaNytt()
     }
     document.addEventListener('visibilitychange', naarSynlig)
     return () => document.removeEventListener('visibilitychange', naarSynlig)

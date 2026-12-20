@@ -140,7 +140,8 @@ Slik Claude utfører oppgavene, står i skillen
 `idebesok` husker når hver bruker sist åpnet hver idé. Siden merker idéen
 som sett med tidspunktet tråden ble lest (`lest_kl` fra `idetraad()`), så en
 kommentar som kom imellom, forblir ny (`merk_ide_sett()`). Idémenyen ser
-etter nytt når appen åpnes, når fanen får fokus og hvert femte minutt.
+etter nytt når appen åpnes, hvert femte minutt og når fanen får fokus, høyst
+én gang i minuttet (`useStatussjekk`).
 Kommentarer fra andre etter det er nye: `ideoversikt()` teller dem per idé,
 `ideer_med_nytt()` teller idéene til prikken på idémenyen og valget «Idéer», og `idetraad()`
 gir tidspunktet, så siden kan merke dem «Ny». Regelen står også i

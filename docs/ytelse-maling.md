@@ -37,6 +37,17 @@ Fra ytelsesplanen (#499), og gjelder fortsatt:
   Ingen global kø som kan holde tilbake kliniske eller brukerstartede
   handlinger, og ingen optimalisering som skjuler feil eller gir et uriktig
   «ingenting nytt».
+- **Det appen spør om av seg selv** (`src/hooks/useJevnligSjekk.ts`, #1076)
+  går ikke oftere enn brukeren kan merke. Statusen i menyene (rettighetene,
+  bjella, idélaget, gruppene og samtalelistene) sjekkes hvert femte minutt,
+  og ved fokus og fanebytte høyst én gang i minuttet (`useStatussjekk`). Det
+  som endres sjelden, som tilsynet med datakildene, sjekkes hver halvtime
+  (`useSjeldenSjekk`). Bare det som må være ferskt i det brukeren kommer
+  tilbake, som nødstoppen for verktøyene, sjekkes ved hvert fokus
+  (`useJevnligSjekk`). En tung lesing som stoffregisteret hentes ikke på nytt
+  ved et fanebytte før den er gammel. Egne endringer og dørklokkene henter
+  med én gang. Tilgangen kontrollerer databasen ved hvert kall, så dette
+  styrer bare hvor fersk visningen er.
 - **Måling:** ingen påstand om gevinst uten måling før og etter på samme
   maskin og data. Telemetri logger aldri brukernavn, personnavn, fritekst,
   tokener eller identifiserende søk; bare aggregater og syntetiske verdier.
