@@ -26,7 +26,17 @@ import { kjorMigrasjon, kjorMigrasjonsblokk } from './personalhjelp'
 export const LABORATORIET = { nokkel: 'kalenderveiledning', navn: 'Eksempellaboratoriet' } as const
 const GRUNN = 'Lokal kjøring: kalenderveiledningen (syntetisk)'
 const PILOTNOKKEL = "'ous-klinisk-farmakologi'"
-const PILOTMIGRASJONENE = ['personal_pilot_klinisk_farmakologi', 'personal_pilot_aktiviteter', 'personal_pilot_trinn_b', 'personal_kalenderabonnement_aktivering']
+const PILOTMIGRASJONENE = [
+  'personal_pilot_klinisk_farmakologi',
+  'personal_pilot_aktiviteter',
+  'personal_pilot_trinn_b',
+  'personal_kalenderabonnement_aktivering',
+  'personal_pilot_referent',
+  'personal_pilot_flere_statuser',
+  'personal_ferie_aktivering',
+]
+/** Møte med vaktvalget (#878) kom i piloten etter de fire første migrasjonene over og før Referent. */
+const MOTE_ETTER = 4
 
 type Stilling = 'LIS' | 'Overlege'
 
@@ -34,8 +44,8 @@ interface Person {
   brukernavn: string
   navn: [string, string]
   stilling: Stilling
-  /** Vaktene personen er kvalifisert for. */
-  vakter: ('vakt1' | 'vakt2')[]
+  /** Vaktene og oppgavene personen er kvalifisert for. */
+  vakter: ('vakt1' | 'vakt2' | 'referent')[]
 }
 
 /** Den som logger inn og viser veiledningen, som i innloggingsguiden. */
@@ -44,7 +54,7 @@ export const DEG: Person = { brukernavn: 'testo', navn: ['Testo', 'Testesen'], s
 /** Kollegene, oppdiktede. */
 const KOLLEGER: Person[] = [
   { brukernavn: 'guide-alma', navn: ['Alma', 'Berg'], stilling: 'Overlege', vakter: ['vakt1', 'vakt2'] },
-  { brukernavn: 'guide-jonas', navn: ['Jonas', 'Vik'], stilling: 'LIS', vakter: ['vakt1'] },
+  { brukernavn: 'guide-jonas', navn: ['Jonas', 'Vik'], stilling: 'LIS', vakter: ['vakt1', 'referent'] },
   { brukernavn: 'guide-ingrid', navn: ['Ingrid', 'Dahl'], stilling: 'Overlege', vakter: ['vakt1', 'vakt2'] },
   { brukernavn: 'guide-henrik', navn: ['Henrik', 'Lund'], stilling: 'LIS', vakter: ['vakt1'] },
   { brukernavn: 'guide-sara', navn: ['Sara', 'Moe'], stilling: 'LIS', vakter: ['vakt1'] },
@@ -53,7 +63,7 @@ const KOLLEGER: Person[] = [
 ]
 
 const ALLE = [DEG, ...KOLLEGER]
-/** Lokal administrator i laboratoriet; legger også inn de felles aktivitetene. */
+/** Lokal administrator i laboratoriet; legger også inn de felles aktivitetene og er ferieansvarlig. */
 const ADMINISTRATOR = 'guide-alma'
 
 type Andre = [string, number, string][]
@@ -70,7 +80,7 @@ const ANDRE_STATUSER: [Andre, Andre, Andre, Andre] = [
   [['guide-ingrid', 0, 'ferie'], ['guide-ingrid', 1, 'ferie'], ['guide-sara', 2, 'onske-fri'], ['guide-jonas', 3, 'undervisning']],
 ]
 
-/** Ferien du legger inn i veiledningen: ukedagene (0 = mandag) i eksempeluka. */
+/** Ønsket om fri du legger inn i veiledningen, og som blir godkjent: ukedagene (0 = mandag) i eksempeluka. */
 export const FERIEN = [3, 4] as const
 /**
  * Dagene du legger inn noe på i veiledningen (0 = mandag), i eksempeluka og
@@ -169,6 +179,8 @@ export interface Laboratoriet {
   iDag: IsoDate
   /** Mandagen i eksempeluka (`eksempeluka()`). */
   eksempeluka: IsoDate
+  /** Kontoen til den lokale administratoren, som også er ferieansvarlig. */
+  administrator: string
 }
 
 /** Bygger (eller frisker opp) laboratoriet og gir det veiledningen trenger. */
@@ -186,10 +198,13 @@ export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
   const fagmiljo = sikreFagmiljoet(s, ider[ADMINISTRATOR]!)
   for (const p of ALLE) sikreMedlemskap(s, fagmiljo, ider[p.brukernavn]!, p)
 
-  // Pilotens oppsett, statuser og brytere (til og med trinn B), i dette fagmiljøet.
-  for (const m of PILOTMIGRASJONENE) kjorMigrasjon(s, m, { [PILOTNOKKEL]: `'${LABORATORIET.nokkel}'` })
+  // Pilotens oppsett, statuser og brytere, i dette fagmiljøet og i samme rekkefølge som i piloten.
+  const pilot = (m: string) => kjorMigrasjon(s, m, { [PILOTNOKKEL]: `'${LABORATORIET.nokkel}'` })
+  for (const m of PILOTMIGRASJONENE.slice(0, MOTE_ETTER)) pilot(m)
   // Møte med «Kan du ha vakt denne dagen?» (#878) fikk bare fagmiljøene som fantes da migrasjonen ble kjørt, også piloten.
+  // Den må stå før flere statuser per dag, som gir Møte kombinasjonene.
   kjorMigrasjonsblokk(s, 'personal_mote_vaktvalg', 'mote')
+  for (const m of PILOTMIGRASJONENE.slice(MOTE_ETTER)) pilot(m)
   const tilstand = verdi(s, `select tilstand from public.funksjonsbrytere where funksjon = 'personal-aktiviteter' and fagmiljo_id = '${fagmiljo}'`)
   if (tilstand !== 'på') throw new Error(`Aktivitetene står på «${tilstand}» i ${LABORATORIET.navn}; pilotmigrasjonene virket ikke.`)
   // Veiledningen lager kalenderabonnementet selv; et fra en tidligere kjøring fjernes.
@@ -225,6 +240,10 @@ export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
   sql(
     s,
     `set local personal.rydder_aktiviteter = 'ja';
+     delete from personal.feriebeskjeder where fagmiljo_id = '${fagmiljo}';
+     delete from personal.feriesaker where fagmiljo_id = '${fagmiljo}';
+     delete from personal.ferievedtak where fagmiljo_id = '${fagmiljo}';
+     delete from personal.ferievurderinger where fagmiljo_id = '${fagmiljo}';
      delete from personal.aktivitetslogg where fagmiljo_id = '${fagmiljo}';
      delete from personal.aktivitetsserier where fagmiljo_id = '${fagmiljo}';
      delete from personal.oppforinger where fagmiljo_id = '${fagmiljo}';
@@ -254,5 +273,30 @@ export async function byggLaboratoriet(s: Status): Promise<Laboratoriet> {
        select public.personal_opprett_aktivitet('${fagmiljo}', $j$${JSON.stringify(aktivitet)}$j$::jsonb)`,
     )
   }
-  return { fagmiljo, deg: { id: ider[DEG.brukernavn]!, brukernavn: DEG.brukernavn, passord }, iDag, eksempeluka: eksempel }
+  return { fagmiljo, deg: { id: ider[DEG.brukernavn]!, brukernavn: DEG.brukernavn, passord }, iDag, eksempeluka: eksempel, administrator: ider[ADMINISTRATOR]! }
+}
+
+/**
+ * Den ferieansvarlige (administratoren) godkjenner ønsket om fri som begynner
+ * `fra`, med de samme kallene som fanen Ferie: utpekingen, den foreløpige
+ * vurderingen og den samlede bekreftelsen. Medarbeideren får beskjeden på
+ * forsiden og haken i kalenderen, som når en ekte ferieansvarlig gjør det.
+ */
+export function godkjennOnsket(s: Status, lab: Laboratoriet, fra: IsoDate): void {
+  const f = lab.fagmiljo
+  const medarbeider = (bruker: string) => `(select id from personal.medarbeidere where fagmiljo_id = '${f}' and bruker_id = '${bruker}')`
+  sql(
+    s,
+    `select set_config('request.jwt.claims', '{"sub":"${lab.administrator}","role":"authenticated"}', true);
+     select public.personal_sett_ferieansvarlig('${f}', ${medarbeider(lab.administrator)}, true);
+     create temp table guide_vurdering on commit drop as
+       select public.personal_vurder_ferie('${f}', (o ->> 'medarbeider')::uuid, o ->> 'art', (o ->> 'fra')::date, (o ->> 'til')::date,
+                jsonb_build_array(jsonb_build_object('fra', o ->> 'fra', 'til', o ->> 'til', 'vurdering', 'godkjenn')), null) as v
+       from jsonb_array_elements(public.personal_ferie('${f}') -> 'onsker') o
+       where o ->> 'medarbeider' = ${medarbeider(lab.deg.id)}::text and o ->> 'art' = 'onske' and o ->> 'fra' = '${fra}';
+     select public.personal_bekreft_ferie('${f}', gen_random_uuid(),
+       (select jsonb_agg(jsonb_build_object('id', v ->> 'id', 'revisjon', (v ->> 'revisjon')::int)) from guide_vurdering))`,
+  )
+  const godkjent = verdi(s, `select count(*) from personal.feriegodkjenninger where fagmiljo_id = '${f}' and medarbeider_id = ${medarbeider(lab.deg.id)}`)
+  if (godkjent === '0') throw new Error(`Ønsket om fri fra ${fra} ble ikke godkjent.`)
 }
