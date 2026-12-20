@@ -7,7 +7,7 @@
 import { DEFAULT_STAFFING, PILOT_COMBINATIONS, STATUS_IDS as S, withCombinations, withReferentTask } from '@delt/personal/catalog';
 import { validateRules } from '@delt/personal/commands';
 import { byDisplayPriority, canCombine, combinationErrors, combinationRuleErrors, hasCombinations } from '@delt/personal/kombinasjoner';
-import { dayExempt, entriesAt, entryAt, freeForNew, invariantErrors, planSet, presenceOf } from '@delt/personal/rules';
+import { dayExempt, entriesAt, entryAt, freeForNew, hasStatusAt, invariantErrors, planSet, presenceOf } from '@delt/personal/rules';
 import type { CalendarEntry, PlannerState, RuleSet } from '@delt/personal/types';
 import { describe, expect, it } from 'vitest';
 import { d, makeState } from './fixtures';
@@ -114,6 +114,18 @@ describe('den visuelle prioriteten', () => {
     const moter = [oppforing('c', S.meeting, { time: { start: 600, end: 660 } }), oppforing('b', S.meetingDuty), oppforing('a', S.meeting, { time: { start: 540, end: 600 } })];
     expect(byDisplayPriority(regler, moter).map((e) => e.id)).toEqual(['b', 'a', 'c']);
   });
+
+  it('skiller like møter med ulike svar på svaret, det smaleste først, uansett ID-ene (#1107)', () => {
+    // Hvilken ID et møte får, er tilfeldig: hovedstatusen skal ikke avhenge av den.
+    const svar = [S.meetingDuty, S.meeting, S.meetingDuty2];
+    for (const ider of [['a', 'b', 'c'], ['c', 'b', 'a'], ['b', 'c', 'a']]) {
+      const moter = svar.map((statusId, i) => oppforing(ider[i]!, statusId));
+      expect(byDisplayPriority(regler, moter).map((e) => e.statusId), ider.join()).toEqual([S.meeting, S.meetingDuty2, S.meetingDuty]);
+    }
+    // Klokkeslettet går foran svaret, og to helt like registreringer skilles på ID-en.
+    const tid = [oppforing('a', S.meeting, { time: { start: 600, end: 660 } }), oppforing('b', S.meetingDuty, { time: { start: 540, end: 600 } }), oppforing('d', S.meeting), oppforing('c', S.meeting)];
+    expect(byDisplayPriority(regler, tid).map((e) => e.id)).toEqual(['c', 'd', 'b', 'a']);
+  });
 });
 
 describe('planen med flere statuser samme dag', () => {
@@ -154,6 +166,19 @@ describe('planen med flere statuser samme dag', () => {
     const s = med(medKombinasjoner(), oppforing('mo', S.meeting), oppforing('v2', S.duty2), oppforing('un', S.teaching));
     expect(entriesAt(s, 'f1', DAG).map((e) => e.id)).toEqual(['v2', 'un', 'mo']);
     expect(entryAt(s, 'f1', DAG)?.id).toBe('v2');
+  });
+});
+
+describe('om en status står på dagen', () => {
+  it('ser alle registreringene, ikke bare hovedstatusen, og regner svarene på vaktvalget som samme status (#1107)', () => {
+    const s = med(medKombinasjoner(), oppforing('hk', S.homeOffice), oppforing('mo', S.meetingDuty));
+    expect(entryAt(s, 'f1', DAG)?.statusId).toBe(S.homeOffice);
+    expect(hasStatusAt(s, 'f1', DAG, S.meeting)).toBe(true);
+    expect(hasStatusAt(s, 'f1', DAG, S.meetingDuty2)).toBe(true);
+    expect(hasStatusAt(s, 'f1', DAG, S.homeOffice)).toBe(true);
+    // Hjemmekontor står, men ikke Forskning: dagen har en status, bare ikke denne.
+    expect(hasStatusAt(s, 'f1', DAG, S.research)).toBe(false);
+    expect(hasStatusAt(s, 'f2', DAG, S.homeOffice)).toBe(false);
   });
 });
 

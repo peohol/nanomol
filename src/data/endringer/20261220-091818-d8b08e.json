@@ -1,0 +1,21 @@
+{
+  "id": "20261220-091818-d8b08e",
+  "semver": "patch",
+  "opprettet": "2026-12-20T09:18:18Z",
+  "sammendrag": "Kalenderen håndterer flere statuser samme dag riktig når du gjenoppretter, angrer og velger flere celler",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Gjenoppretter du en tidligere versjon av én dag, blir andre statuser og vakter stående. Må en av dem vike for at den gamle statusen skal få plass, spør kalenderen først, og «Behold» er forhåndsvalgt.",
+    "Gjenoppretter du én dag i en periode til «ingen registrering», er det bare den dagen som endres. Før kunne statuser og vakter på andre dager i perioden bli fjernet.",
+    "Legger du inn en ny status på en dag som alt har en, står den nye valgt i boblen, slik at merknaden og klokkeslettet du skriver, havner på den.",
+    "Velger du flere celler og legger inn en status noen av dem alt har, hoppes de over. Før kunne et møte få svaret «Nei» i tillegg til «Ja».",
+    "Statusene på en dag står i samme rekkefølge overalt, uavhengig av hvilken som ble lagt inn først.",
+    "Angrer du «Bare denne» for en dag i en gjentakelse, knyttes dagen til gjentakelsen igjen også når dagen har andre statuser. Går det ikke, får du beskjed."
+  ]
+}

@@ -292,6 +292,22 @@ describe('flervalg med flere statuser samme dag (#1028)', () => {
     expect(dagens(r.state, 'f1')).toEqual([]);
   });
 
+  it('hopper over en celle som alt har statusen med et annet svar på vaktvalget (#1107)', () => {
+    // Kari har Møte med svaret «Ja», Siri med «Nei», Per har ingenting.
+    let s = added(kombinert(), d('f1', TUE, S.meetingDuty, { note: 'Fagmøte' }));
+    s = added(s, d('f3', TUE, S.meeting, { note: 'Fagmøte' }));
+    const r = applyToCells(s, 'planner', ['f1', 'f3', 'f4'].map((personId) => ({ personId, date: TUE })), { type: 'set', statusId: S.meeting }, { today: TUE });
+    expect(r.results.map((x) => [x.outcome, x.reason ?? null])).toEqual([
+      ['skipped', 'Har allerede statusen'],
+      ['skipped', 'Har allerede statusen'],
+      ['set', null],
+    ]);
+    // Kari får ikke et møte til med svaret «Nei», og er fortsatt ledig for vakt.
+    expect(dagens(r.state, 'f1')).toEqual([S.meetingDuty]);
+    expect(dagens(r.state, 'f4')).toEqual([S.meeting]);
+    expect(r.appliedCount).toBe(1);
+  });
+
   it('et svar på vaktvalget ved siden av en vakt godtar den: flervalget velger svaret, et uttrykkelig «Nei» avvises', () => {
     let s = added(kombinert(), d('f1', TUE, S.duty1));
     s = added(s, d('f4', TUE, S.duty2));

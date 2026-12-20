@@ -902,7 +902,12 @@ merknader står urørt.
 - **Visningen:** hovedstatusen står som før, de andre etter den: ikoner og
   «+N» i uka og måneden, «+N» i tidslinjen, hver for seg i dagsvisningen og
   på forsiden; Min plan og Ukens aktiviteter viser hver registrering
-  ([personal-design.md](personal-design.md) §4, «Felles»).
+  ([personal-design.md](personal-design.md) §4, «Felles»). Rekkefølgen
+  avhenger aldri av hvilken registrering som ble lagt inn først: etter
+  prioriteten kommer hele dagen før klokkeslett, så klokkeslettet, og to
+  like møter med ulike svar på vaktvalget skilles på svaret, det smaleste
+  først («Nei», «Bare vakt 2», «Ja»). Det er likt i appen
+  (`byDisplayPriority`) og databasen (`personal.cellens_ider`, #1107).
 - **Perioder, gjentakelser og aktiviteter** står ved siden av statusene de
   kan stå sammen med. To møter (eller undervisninger) er aldri én periode,
   heller ikke på dager etter hverandre; bare en gjentakelse binder dem. Et
@@ -1770,7 +1775,10 @@ før (K-KLA-8).
   eller slått sammen, følges dit den sto. Historikken for en forekomst viser
   også endringene av gjentakelsen den hører til. Har en dag flere statuser
   (#1028), er hver av dem en registrering for seg: historikken, opphavet og
-  gjenopprettingen gjelder den ene, og de andre samme dag står.
+  gjenopprettingen gjelder den ene, og de andre samme dag står. Kan en av de
+  andre ikke stå sammen med statusen som gjenopprettes, vises den som en
+  nyere registrering, og den erstattes bare etter et uttrykkelig valg
+  (`sporOmNyere`, #1107; se «Nyere registreringer overskrives ikke stille»).
 - **Grupperingen** gjelder visningen, aldri lagringen. Endringer av den samme
   registreringen av den samme personen er én hendelse til det har gått to
   minutter uten nye endringer (`GRUPPERINGSTID_MS`). En annen person avslutter
@@ -1809,10 +1817,22 @@ før (K-KLA-8).
   den. Det avgjørende er at dagen står slik den ble satt for seg: angres en
   gjenoppretting, er dagen fortsatt en nyere endring neste gang den samme
   tilstanden velges. En tom celle er ikke nødvendigvis en urørt celle: en dag
-  som er fjernet for seg, er en nyere endring. Er slike enkeltdager det eneste
-  som skiller perioden fra tilstanden som gjenopprettes, er det dem som
-  gjenopprettes, og forhåndsvisningen sier hvilke. En vakt som nå står hos en
-  kollega, tas bare tilbake med «Bekreft overtakelse», som ellers (A-OVT-01).
+  som er fjernet for seg, er en nyere endring, også når dagen har en annen
+  status som kan stå sammen med den («Fjernet senere» gjelder registreringen
+  som gjenopprettes, `hasStatusAt`). Det samme valget gjelder en enkeltdag
+  (#1107): har dagen fått en annen registrering som ikke kan stå sammen med
+  statusen som gjenopprettes, nevnes den, «Behold nyere registreringer» er
+  forhåndsvalgt, og da er det ingenting å gjenopprette før «Erstatt» er
+  valgt. Registreringen selv, og de som kan stå sammen med den
+  gjenopprettede, gir ikke noe spørsmål. En enkeltdag som gjenopprettes til
+  «ingen registrering», endrer bare den dagen: statuser og vakter som står
+  på andre dager i perioden (unntakene), røres ikke og gir ikke noe
+  spørsmål, og er perioden satt sammen av flere registreringer (en lagret
+  periode og en egen dag etter helgen), skrives ikke resten på nytt. Er
+  slike enkeltdager det eneste som skiller perioden fra tilstanden som
+  gjenopprettes, er det dem som gjenopprettes, og forhåndsvisningen sier
+  hvilke. En vakt som nå står hos en kollega, tas bare tilbake med «Bekreft
+  overtakelse», som ellers (A-OVT-01).
 - **Det som ikke gjenopprettes.** Administrativt vaktfritak er aldri en del av
   en tilstand; det gis og fjernes i statusboblen. En status som kom fra en
   felles aktivitet, gjenopprettes som en vanlig status, og en status dagen nå

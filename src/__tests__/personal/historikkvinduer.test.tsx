@@ -22,8 +22,8 @@ import './hjelp'
 import { ADA, foring, KARI, rad as aktivitetsrad, SOSIALT } from './aktivitetsbilder'
 import { added, d, makeState } from './fixtures'
 import type { Aktivitetsendring } from '@delt/personal/aktivitetshistorikk'
-import { STATUS_IDS as S } from '@delt/personal/catalog'
-import type { Celletilstand, Historikkdata, Loggrad, Registreringsdata } from '@delt/personal/historikk'
+import { STATUS_IDS as S, withCombinations } from '@delt/personal/catalog'
+import type { Celletilstand, Historikkdata, Loggrad, Naacelle, Registreringsdata } from '@delt/personal/historikk'
 import { planleggPeriode, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import { glemBildet } from '../../oppdatering/bevaring'
@@ -218,6 +218,20 @@ function oppsett(rader: Loggrad[], medarbeider = 'f1', ekstra: Partial<Registrer
     celler: [...naa].flatMap(([nokkel, c]) => (c && nokkel.startsWith(`${medarbeider}|`) ? [{ dato: nokkel.split('|')[1]!, ...c }] : [])),
     ...ekstra,
   }
+}
+
+/**
+ * Som `oppsett`, med kombinasjonene for OUS Klinisk farmakologi (#1028): en dag kan ha flere registreringer, hver
+ * med sin ID. `celler` er det som står nå, i kalenderen og i svaret.
+ */
+function oppsettFlere(rader: Loggrad[], celler: (Naacelle & { id: string })[], medarbeider = 'f1') {
+  const state = makeState()
+  t.state = {
+    ...state,
+    rules: withCombinations(state.rules),
+    entries: celler.map((c) => ({ id: c.id, personId: medarbeider, date: c.dato, statusId: c.status, ruleVersion: state.rules.version, ...(c.merknad ? { note: c.merknad } : {}) })),
+  }
+  t.registrering = { ...TOMT, medarbeider, fra: '2026-10-01', til: '2027-01-31', rader, aktorer: AKTORER, celler }
 }
 
 // --- Kalenderkonteksten og inngangene ------------------------------------------------------------
@@ -532,6 +546,64 @@ describe('forhåndsvisningen og gjenopprettingen (#957 §5, §6 og §10)', () =>
     await ferdig()
     expect(t.lagret).toHaveLength(1)
     expect(t.lagret[0]!.plan.valg).toMatchObject({ andre: 'erstatt' })
+  })
+
+  describe('en dag med flere registreringer (#1028, #1107)', () => {
+    /** Opplæring endret til Hjemmekontor; senere er Forskning lagt til ved siden av. */
+    const medForskning = () =>
+      oppsettFlere(
+        [rad('08:00:00', undefined, s(S.training), { oppforing: 'o1' }), rad('09:00:00', s(S.training), s(S.homeOffice), { oppforing: 'o2', aktor: 1 }), rad('10:00:00', undefined, s(S.research), { oppforing: 'o3', aktor: 1 })],
+        [
+          { dato: TIR, status: S.homeOffice, id: 'o2' },
+          { dato: TIR, status: S.research, id: 'o3' },
+        ],
+      )
+    const apneFor = async (oppforing: string, dato = TIR) => {
+      vis()
+      act(() => flyt.apne('f1', dato, oppforing))
+      await ferdig()
+    }
+
+    it('en annen registrering samme dag som måtte gå ut, står som konflikt, og ingenting erstattes uten valget', async () => {
+      medForskning()
+      await apneFor('o2')
+      await velg(/^Opplæring/)
+      const f = vindu('Gjenopprett tidligere status?')
+      expect(tekst(f)).toMatch(/Hjemmekontor→blirOpplæring/)
+      // Forskning kan ikke stå sammen med Opplæring: den nevnes, og «Behold» er valgt.
+      expect(tekst(f)).toMatch(/1 dag har nyere registreringer eller endringer som ikke er en del av det du gjenoppretter:1\. des\.Forskning/)
+      expect((within(f).getByRole('radio', { name: 'Behold nyere registreringer' }) as HTMLInputElement).checked).toBe(true)
+      expect(tekst(f)).toMatch(/ingenting å gjenopprette\. Velg «Erstatt nyere registreringer» for å gjenopprette likevel\./)
+      expect((within(f).getByRole('button', { name: 'Gjenopprett' }) as HTMLButtonElement).disabled).toBe(true)
+      expect(t.lagret).toEqual([])
+
+      await userEvent.click(within(f).getByRole('radio', { name: 'Erstatt nyere registreringer' }))
+      expect(tekst(f)).not.toMatch(/ingenting å gjenopprette/)
+      await userEvent.click(within(f).getByRole('button', { name: 'Gjenopprett' }))
+      await ferdig()
+      expect(t.lagret).toHaveLength(1)
+      expect(t.lagret[0]!.plan.valg).toMatchObject({ andre: 'erstatt' })
+      expect(t.lagret[0]!.plan.endringer.flatMap((e) => e.celler.map((c) => [c.date, c.etter.map((x) => x.statusId)]))).toEqual([[TIR, [S.training]]])
+    })
+
+    it('en registrering som kan stå sammen med den gjenopprettede, står urørt og uten spørsmål', async () => {
+      // Forskning endret til Hjemmekontor; senere er et møte lagt til. Forskning og Møte kan stå sammen.
+      oppsettFlere(
+        [rad('08:00:00', undefined, s(S.research), { oppforing: 'o1' }), rad('09:00:00', s(S.research), s(S.homeOffice), { oppforing: 'o2', aktor: 1 }), rad('10:00:00', undefined, s(S.meeting, 'Fagmøte'), { oppforing: 'o3', aktor: 1 })],
+        [
+          { dato: TIR, status: S.homeOffice, id: 'o2' },
+          { dato: TIR, status: S.meeting, merknad: 'Fagmøte', id: 'o3' },
+        ],
+      )
+      await apneFor('o2')
+      await velg(/^Forskning/)
+      const f = vindu('Gjenopprett tidligere status?')
+      expect(within(f).queryByRole('radio')).toBeNull()
+      expect(tekst(f)).not.toMatch(/nyere registreringer/)
+      await userEvent.click(within(f).getByRole('button', { name: 'Gjenopprett' }))
+      await ferdig()
+      expect(t.lagret[0]!.plan.endringer.flatMap((e) => e.celler.map((c) => [c.date, c.etter.map((x) => x.statusId).sort()]))).toEqual([[TIR, [S.research, S.meeting].sort()]])
+    })
   })
 
   it('en vakt som er gått til en kollega, tas ikke tilbake uten «Bekreft overtakelse»', async () => {
