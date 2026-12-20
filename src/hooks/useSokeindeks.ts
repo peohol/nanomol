@@ -13,8 +13,15 @@ export const PROV_MANGLENDE_ETTER_MS = 30_000
 
 const harMangler = (indeks: Lestsokeindeks) => Object.keys(indeks.mangler ?? {}).length > 0
 
-/** Henter indeksen. `delvis` får indekser over det som alt er lest, før den endelige. */
-export type Sokeindekshenter = (delvis: (indeks: Lestsokeindeks) => void) => Promise<Lestsokeindeks>
+/**
+ * Henter indeksen. `delvis` får indekser over det som alt er lest, før den
+ * endelige. `provAlt` er sann når brukeren selv ber om et nytt forsøk: da
+ * leses også kildene som ellers hviler etter en feil (`Sokekilder.hviler`).
+ */
+export type Sokeindekshenter = (
+  delvis: (indeks: Lestsokeindeks) => void,
+  provAlt: boolean,
+) => Promise<Lestsokeindeks>
 
 export type Sokeindekstilstand =
   | { status: 'uhentet' }
@@ -40,7 +47,8 @@ export type Sokeindekstilstand =
  * til den nye er hentet, så søket ikke blinker; en feil da beholder den gamle.
  * `foreld(true)` henter den nye med én gang, for det som alt viser indeksen og
  * ikke ber om den igjen (søkesiden), og `provIgjen` gjør det samme når
- * brukeren ber om det.
+ * brukeren ber om det. Bare `provIgjen` prøver kildene som hviler fordi
+ * databasen ikke rakk å svare (`provAlt` til `hent`).
  *
  * Byttes `hent` (det søket leser fra, endres med rettighetene: CYPinfo er med
  * bare for dem som ser det på fagsidene), gjelder verken indeksen eller en
@@ -62,7 +70,7 @@ export function useSokeindeks(hent: Sokeindekshenter): {
   // Bare det siste svaret teller, om to hentinger skulle krysse hverandre.
   const siste = useRef(0)
 
-  const krev = useCallback(() => {
+  const hentOmNodvendig = useCallback((provAlt: boolean) => {
     if (status.current === 'laster') return
     if (status.current === 'klar' && !utdatert.current) {
       const alder = Date.now() - hentet.current.kl
@@ -78,7 +86,7 @@ export function useSokeindeks(hent: Sokeindekshenter): {
     const delvis = (indeks: Lestsokeindeks) => {
       if (denne === siste.current && !hadde) setTilstand({ status: 'klar', indeks, henterMer: true })
     }
-    hent(delvis).then(
+    hent(delvis, provAlt).then(
       (indeks) => {
         if (denne !== siste.current) return
         status.current = 'klar'
@@ -98,6 +106,8 @@ export function useSokeindeks(hent: Sokeindekshenter): {
       },
     )
   }, [hent])
+
+  const krev = useCallback(() => hentOmNodvendig(false), [hentOmNodvendig])
 
   const hentetMed = useRef(hent)
   useEffect(() => {
@@ -121,7 +131,10 @@ export function useSokeindeks(hent: Sokeindekshenter): {
     [krev],
   )
 
-  const provIgjen = useCallback(() => foreld(true), [foreld])
+  const provIgjen = useCallback(() => {
+    utdatert.current = true
+    hentOmNodvendig(true)
+  }, [hentOmNodvendig])
 
   return { tilstand, krev, foreld, provIgjen }
 }

@@ -86,7 +86,7 @@ import { Innholdslogg } from './components/endringslogg/Innholdslogg'
 import { lesScenarioregler, reglerForModul } from './faginnhold/scenarioregler'
 import { thcReglerFra } from './faginnhold/thcregler'
 import { lesBeUrinModell } from './katalog/beUrinModell'
-import { lagSideleser, lagVersjonsleser, lesSokeindeks } from './faginnhold/globaltSok'
+import { lagSideleser, lagVersjonsleser, lesSokeindeks, type Hvilende } from './faginnhold/globaltSok'
 import { utenSider } from './faginnhold/sok'
 import { lagRegisterlager } from './stoffregister/api'
 import { StoffregisterkildeProvider, useLagStoffregisterkilde } from './stoffregister/Stoffregisterkilde'
@@ -316,9 +316,12 @@ function useKonto(brukerId: string, rettigheter: Rettigheter) {
   // innholdet er hentet. Søket viser selv at det henter.
   // CYPinfo er med bare for dem som ser det på fagsidene (`CYPINFO_VISES_FOR`).
   const cypinfoISoket = cypinfoSynlig(rettigheter)
+  // Kildene databasen ikke rakk å svare for, hviler til brukeren ber om et nytt forsøk.
+  const hvilendeSokekilder = useMemo<Hvilende>(() => new Map(), [])
   const hentSokeindeks = useCallback<Sokeindekshenter>(
-    (delvis) => {
+    (delvis, provAlt) => {
       const db = klient()
+      if (provAlt) hvilendeSokekilder.clear()
       return lesSokeindeks(
         {
           sider: lagSideleser(db),
@@ -328,12 +331,13 @@ function useKonto(brukerId: string, rettigheter: Rettigheter) {
           laboratorier: lagLabsokleser(db),
           versjoner: lagVersjonsleser(db),
           mellomlager: nettleserlager,
+          hviler: hvilendeSokekilder,
         },
         {},
         delvis,
       )
     },
-    [cypinfoISoket],
+    [cypinfoISoket, hvilendeSokekilder],
   )
   const sokeindeks = useSokeindeks(hentSokeindeks)
 
