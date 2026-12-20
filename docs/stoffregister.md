@@ -39,7 +39,8 @@ plasseringene, statusene og fagsidene (ID, nøkkel, navn, om siden har innhold,
 og oppsummeringen). Sidemenyen og helsiden viser det samme registeret fra den
 samme kilden, så de er alltid like. En endring vises med en gang, før
 databasen har svart; kallene går ett og ett, og når de er ferdige, hentes det
-databasen har. Registeret hentes på nytt når fanen blir synlig igjen.
+databasen har. Blir fanen synlig igjen mer enn ti minutter etter at
+registeret ble hentet, hentes det på nytt (`REGISTERET_ER_GAMMELT_MS`).
 
 ## Helsiden
 

@@ -207,8 +207,9 @@ designjustering har ingen føring i det hele tatt.
 ## Bjella og vinduet
 
 `Varselknapp` står rett til venstre for profilbildet. Tallet er de uleste i
-de valgte kategoriene, med «9+» over ni, og hentes når appen og fanen åpnes og
-hvert femte minutt (`useJevnligSjekk`, som idémenyen også bruker), og når
+de valgte kategoriene, med «9+» over ni, og hentes når appen åpnes, hvert
+femte minutt og når fanen får fokus, høyst én gang i minuttet
+(`useStatussjekk`, som idémenyen også bruker), og når
 noe annet i appen ber om det (`oppfriskVarsler`, når Idéer lukkes).
 Forsiden åpner vinduet med «Alle varsler» (`apneVarsler` i `src/varsler/bjella.ts`, som `Varselknapp`
 hører etter), og viser de samme varslene i panelene sine (`docs/forside.md`).

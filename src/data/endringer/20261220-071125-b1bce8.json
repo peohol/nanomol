@@ -1,0 +1,15 @@
+{
+  "id": "20261220-071125-b1bce8",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:11:25Z",
+  "sammendrag": "Færre kall mot databasen fra en app som står åpen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Bjella, idémenyen, rettighetene, gruppene og samtalelistene sjekkes fortsatt hvert femte minutt, men høyst én gang i minuttet når du veksler mellom vinduer eller faner, i stedet for ved hver veksling.",
+    "Tilsynet med datakildene og kildesakene for systemarkitektene sjekkes hver halvtime og når et vindu i administrasjonen åpnes eller lukkes, og stoffregisteret hentes ikke på nytt ved et fanebytte før det er ti minutter gammelt."
+  ],
+  "utenVarsel": true
+}
