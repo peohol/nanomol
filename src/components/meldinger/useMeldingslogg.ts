@@ -189,9 +189,14 @@ export function useMeldingslogg(valg: Meldingsloggvalg): Meldingslogg {
     [],
   )
 
-  // Første gang lista står.
+  // Første gang lista står, og igjen når den har vært tatt ut av dokumentet (samtalen ble hentet på nytt).
   useLayoutEffect(() => {
-    if (apnet.current || !logg.current) return
+    if (!logg.current) {
+      apnet.current = false
+      plassert.current = false
+      return
+    }
+    if (apnet.current) return
     apnet.current = true
     plasser()
     les()

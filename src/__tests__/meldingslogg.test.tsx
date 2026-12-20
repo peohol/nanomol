@@ -71,6 +71,7 @@ const INGEN: readonly unknown[] = []
 
 function Liste({ numre, ...valg }: Valg) {
   logg = useMeldingslogg({ samtale: 's', meldinger: numre, ventende: INGEN, flereEldre: false, henterEldre: false, hentEldre: () => undefined, ...valg })
+  if (valg.klar === false) return <p>Henter …</p>
   return (
     <div ref={logg.logg} role="log" onScroll={logg.paaRulling}>
       {numre.map((nr) => (
@@ -281,6 +282,18 @@ describe('plassen', () => {
     hoyde = 400
     fireEvent.scroll(el())
     await nesteBilde()
+    expect(el().scrollTop).toBe(320)
+    expect(logg.nederst).toBe(false)
+  })
+
+  it('settes når lista først kommer (samtalen hentes), og der den sto når den kommer igjen', async () => {
+    const { rerender } = render(<Liste numre={[]} klar={false} />)
+    rerender(<Liste numre={rekke(1, 20)} klar />)
+    expect(el().scrollTop).toBe(600)
+    rullTil(320)
+    await nesteBilde()
+    rerender(<Liste numre={rekke(1, 20)} klar={false} />)
+    rerender(<Liste numre={rekke(1, 20)} klar />)
     expect(el().scrollTop).toBe(320)
     expect(logg.nederst).toBe(false)
   })
