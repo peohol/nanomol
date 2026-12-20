@@ -8,9 +8,23 @@
 .ferie__verktoy {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--rom-3);
   margin-bottom: var(--rom-3);
+}
+
+/* Bryteren med navnet over, så det synes hva hver av dem velger (#1111). */
+.ferie__valg {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+  min-width: 0;
+}
+
+.ferie__valgnavn {
+  padding-inline: var(--rom-3);
+  color: var(--blekk-dempet);
+  font: var(--vekt-halvfet) var(--tekst-meta) / 1.3 var(--skrift-ui);
 }
 
 .ferie__filtre {

@@ -19,6 +19,7 @@ import {
   TILBAKETREKKING_MS,
   trekkTilbake,
   utvidelseHinder,
+  vaktGaarIKladden,
   type Kladd,
   type Kladdcelle,
   type Kladdforslag,
@@ -116,6 +117,20 @@ describe('kladden: Lag forslag → juster → Publiser forslag, Avbryt og Trekk 
       expect(() => publiser(op, kladd, IDAG, NAA)).toThrow(/publisert plan/)
       expect(publiserbar(publiseringsplan(op, { ...kladd, tillatPublisert: true }, IDAG))).toBe(true)
     })
+  })
+
+  it('en vakt går i kladden på en upublisert dag, i en celle som alt er i kladden, og i kladdens tidsrom med tillatelse (vaktGaarIKladden)', () => {
+    const { op, kladd } = medKladd()
+    // Publisert til og med i dag: i dag er operativ, mandag er kladd.
+    expect(vaktGaarIKladden(op, kladd, IDAG, false)).toBe(false)
+    expect(vaktGaarIKladden(op, kladd, MAN, false)).toBe(true)
+    expect(vaktGaarIKladden(op, null, MAN, false)).toBe(true)
+    // En publisert dag: bare når cellen alt er i kladden, eller kladden har lov til å endre publisert plan i tidsrommet.
+    const publisert = { ...op, publishedThrough: TOR }
+    expect(vaktGaarIKladden(publisert, kladd, MAN, false)).toBe(false)
+    expect(vaktGaarIKladden(publisert, kladd, MAN, true)).toBe(true)
+    expect(vaktGaarIKladden(publisert, { ...kladd, tillatPublisert: true }, MAN, false)).toBe(true)
+    expect(vaktGaarIKladden(publisert, { ...kladd, tillatPublisert: true }, TOR, false)).toBe(kladd.til >= TOR)
   })
 
   it('en endring i en publisert vakt utenfor kladden gjelder operativt, uten kladd', () => {

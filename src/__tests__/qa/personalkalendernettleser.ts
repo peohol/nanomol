@@ -37,6 +37,14 @@
  *   sidelengs rulling og boblen som bunnark (A-NY-16, K-UI-3);
  * - K11b arket dras ned i håndtaket: under 20 % av høyden smetter det tilbake,
  *   fra 20 % lukkes det av seg selv uten å slippe (#783);
+ * - K10b verktøylinjen på PC har samme høyde i alle visningene og ukene, så
+ *   «Fremhev» og fullsideknappen står stille når visningen eller uka byttes
+ *   (1440 og 1024 px, #1111);
+ * - K11c smal skjerm: verktøylinjen er én kort liste med visningsnavnene skrevet
+ *   helt ut, den første raden i kalenderen står på skjermen uten rulling i
+ *   dag, måned og tidslinje (390 og 320 px), og filtrene, angre, «Velg flere»
+ *   og visningens egne valg står i «Filtre og valg», som lukkes når
+ *   «Velg flere» slås på (#1111);
  * - K12 mørkt tema på PC;
  * - K13 vaktplankladden (P4b): en vakt etter publisert plan har stiplet ramme,
  *   står bare i kladden, låses i boblen og er usynlig for en kollega
@@ -67,11 +75,11 @@
  *
  * Registreringene i Sandkasse fra neste uke og utover, kladden og
  * publiseringene fjernes før og etter, så kjøringen kan gjentas.
- *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalkalendernettleser.ts
+ *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=K2c,K11c] npx vite-node src/__tests__/qa/personalkalendernettleser.ts
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, erstattDagene, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, vent, type Side } from './personalhjelp'
+import { apneFiltreOgValg, bilde, byttFagmiljo, erstattDagene, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, velgVisning, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -136,16 +144,21 @@ async function nesteUke(side: Side) {
 let gjeldende: Side = null
 /** Angre-knappen før den første endringen (K3). */
 let ingenAngre = ''
+/** `QA_PUNKTER=K2c,K11c`: bare de punktene. Noen bygger på det forrige (K3–K4, K13–K16) og kjøres da sammen. */
+const VALGTE = process.env.QA_PUNKTER?.split(',').map((x) => x.trim())
 /** Et punkt med skjermbilde når det feiler. */
-const kpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
-  punkt(kode, async () => {
+const kpunkt = async (kode: string, arbeid: () => Promise<string | void>) => {
+  const id = kode.split(' ')[0]!
+  if (VALGTE && !VALGTE.includes(id)) return
+  await punkt(kode, async () => {
     try {
       return await arbeid()
     } catch (e) {
-      if (gjeldende) await bilde(gjeldende, `feil-${kode.split(' ')[0]}`)
+      if (gjeldende) await bilde(gjeldende, `feil-${id}`)
       throw e
     }
   })
+}
 /** Venter til databasen har statusen, med meldingene i kalenderen når den ikke får den. */
 const iDb = (navn: string, dag: string, status: string) => iDbI(navn, dag, status, gjeldende)
 
@@ -406,7 +419,8 @@ try {
         prove.remove()
         return {
           faner: r(document.querySelector('.kalenderfaner')),
-          verktoy: r(document.querySelector('.kal__verktoy')),
+          // På smale flater er verktøylinjen listen i siden (#1111).
+          verktoy: r(document.querySelector('.kal__verktoy, .fullside__list')),
           ramme: ramme ? r(ramme) : null,
           rullerInni: !!ramme && ramme.scrollWidth > ramme.clientWidth,
           side: document.documentElement.scrollWidth,
@@ -414,7 +428,7 @@ try {
           sidemarg,
         }
       })
-    /** Bytter visning med hurtigtasten (også på mobil, der visningsvelgeren bare viser bokstavene). */
+    /** Bytter visning med hurtigtasten (også på mobil). */
     const visning = async (side: Side, tast: string) => {
       await side.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       await trykkTast(side, tast)
@@ -490,6 +504,8 @@ try {
     return sjekket.join('; ')
   })
 
+  // Også når bare noen punkter kjøres (`QA_PUNKTER`), står admin i kalenderen i neste uke herfra.
+  await tilKalenderen(admin)
   await nesteUke(admin)
 
   await kpunkt('K3 statusboblen: Ferie lagres straks, og «Hele dagen» står uten at Merknad trykkes (#839)', async () => {
@@ -750,6 +766,106 @@ try {
       await cdp.detach().catch(() => undefined)
       await mobil.context().close()
     }
+  })
+
+  await kpunkt('K10b PC: verktøylinjen har samme høyde i alle visningene og ukene, så filtrene og fullsideknappen står stille (#1111)', async () => {
+    const ut: string[] = []
+    for (const bredde of [1440, 1024]) {
+      const pc: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: bredde, height: 800 } })
+      try {
+        gjeldende = pc
+        const mal: string[] = []
+        // To uker med ulik undertittel (ukenummer og årsskifte), og hver visning.
+        for (const [tast, dag] of [['u', MAN], ['u', addDays(MAN, 14)], ['d', MAN], ['m', MAN], ['l', MAN]] as const) {
+          await tilKalenderen(pc, `#/personal/kalender/dag/${dag}`)
+          await pc.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+          await trykkTast(pc, tast)
+          await vent(500)
+          const y: { fremhev: number; fullside: number } = await pc.evaluate(() => {
+            const topp = (v: string) => Math.round(document.querySelector(v)!.getBoundingClientRect().top + scrollY)
+            return { fremhev: topp('.kal__filtre .filterpille'), fullside: topp('[data-fullsideknapp]') }
+          })
+          mal.push(`${tast} ${dag}: ${y.fremhev}/${y.fullside}`)
+        }
+        const ulike = new Set(mal.map((m) => m.split(': ')[1]))
+        krev(ulike.size === 1, `${bredde} px: filtrene eller fullsideknappen flytter seg med visningen: ${mal.join(' | ')}`)
+        ut.push(`${bredde} px: ${[...ulike][0]}`)
+      } finally {
+        gjeldende = admin
+        await pc.context().close()
+      }
+    }
+    return ut.join(', ')
+  })
+
+  await kpunkt('K11c smal skjerm: kort verktøylinje, kalenderen på skjermen uten rulling, og filtrene og valgene i «Filtre og valg» (#1111)', async () => {
+    const ut: string[] = []
+    for (const [bredde, hoyde] of [[390, 844], [320, 640]] as const) {
+      const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: bredde, height: hoyde }, hasTouch: true, isMobile: true })
+      try {
+        gjeldende = mobil
+        await tilKalenderen(mobil, `#/personal/kalender/dag/${MAN}`)
+        const liste = mobil.locator('.fullside__list[data-i-siden]')
+        await innen(10_000, 'listen i siden', () => liste.isVisible())
+        krev((await mobil.locator('.kal__filtre').count()) === 0, 'filterraden står fortsatt under verktøylinjen')
+        const navn: string[] = await mobil.locator('.trinnbryter', { has: mobil.getByRole('slider', { name: 'Visning' }) }).locator('.trinnbryter__valg').allInnerTexts()
+        krev(navn.map((n) => n.trim()).join() === 'Dag,Måned,Tidslinje', `visningene heter ${navn.join()}`)
+        for (const visning of ['Dag', 'Måned', 'Tidslinje']) {
+          await velgVisning(mobil, visning)
+          await vent(500)
+          const m: { liste: number; avstand: number; rad: number; vindu: number; side: number; bredde: number } = await mobil.evaluate(() => {
+            const boks = (v: string) => document.querySelector(v)?.getBoundingClientRect()
+            const l = boks('.fullside__list')!
+            return {
+              liste: Math.round(l.height),
+              avstand: Math.round(boks('.kal__flate')!.top - l.bottom),
+              // Den første dagen eller cellen som faktisk tegnes (måneden har også dager uten egen boks).
+              rad: Math.round([...document.querySelectorAll('.kal__flate [data-mal-dato]')].map((e) => e.getBoundingClientRect()).find((b) => b.height > 0)?.top ?? -1),
+              vindu: innerHeight,
+              side: document.documentElement.scrollWidth,
+              bredde: innerWidth,
+            }
+          })
+          await bilde(mobil, `k11c-${bredde}-${visning.toLowerCase()}`)
+          krev(m.side <= m.bredde, `${bredde} px ${visning}: siden ruller sidelengs: ${m.side} > ${m.bredde}`)
+          // Navigasjonen på én rad og visningsvelgeren med knappene på neste: ingen tredje rad.
+          krev(m.liste <= 132, `${bredde} px ${visning}: verktøylinjen er ${m.liste} px høy`)
+          krev(m.avstand <= 24, `${bredde} px ${visning}: ${m.avstand} px mellom verktøylinjen og kalenderen`)
+          // Den første dagen eller raden begynner på skjermen, også for administratoren, som har «Vis som» (ca. 110 px) over fanene.
+          krev(m.rad > 0 && m.rad + 24 <= m.vindu, `${bredde} px ${visning}: den første raden står ikke på skjermen uten rulling (fra ${m.rad} av ${m.vindu} px)`)
+          if (visning === 'Dag') ut.push(`${bredde} px: linjen ${m.liste} px, første rad fra ${m.rad} av ${m.vindu} px`)
+        }
+        // Skuffen: lukket står valgene ikke i veien, åpen har den filtrene, angre og visningens egne valg.
+        const skuff = mobil.locator('.fullside__skuff')
+        krev((await skuff.getAttribute('data-apen')) === null, 'skuffen er åpen før trykket')
+        await apneFiltreOgValg(mobil)
+        await innen(2_000, 'skuffen', async () => (await skuff.getAttribute('data-apen')) !== null)
+        for (const knapp of [/^(Angre: |Ingenting å angre)/, /^Fremhev/, /^Helg/, 'Velg flere']) krev(await skuff.getByRole('button', { name: knapp }).first().isVisible(), `${knapp} står ikke i skuffen`)
+        krev(await skuff.getByRole('group', { name: 'Hopp til måned' }).isVisible(), 'hurtignavigasjonen i tidslinjen står ikke i skuffen')
+        await bilde(mobil, `k11c-${bredde}-skuff`)
+        const trang: string[] = await skuff.locator('button:visible').evaluateAll((k: HTMLElement[]) =>
+          k.filter((x) => x.getBoundingClientRect().height < 43).map((x) => `${(x.textContent ?? x.getAttribute('aria-label') ?? '').trim()} ${Math.round(x.getBoundingClientRect().height)} px`),
+        )
+        krev(!trang.length, `trykkflater under 44 px i skuffen: ${trang.join(', ')}`)
+        // «Velg flere» trenger kalenderen under: skuffen lukkes av seg selv.
+        await skuff.getByRole('button', { name: 'Velg flere' }).tap()
+        await innen(2_000, 'skuffen lukket etter «Velg flere»', async () => (await skuff.getAttribute('data-apen')) === null)
+        krev(await mobil.getByRole('region', { name: 'Flervalg' }).isVisible(), 'flervalget kom ikke')
+        await apneFiltreOgValg(mobil)
+        await skuff.getByRole('button', { name: 'Velg flere' }).tap()
+        await innen(2_000, 'flervalget av', async () => (await mobil.getByRole('region', { name: 'Flervalg' }).count()) === 0)
+        // Dagsvisningens egne valg står også i skuffen.
+        await velgVisning(mobil, 'Dag')
+        await apneFiltreOgValg(mobil)
+        for (const valg of ['Grupper etter', 'Sorter etter']) krev(await skuff.getByRole('slider', { name: valg }).isVisible(), `«${valg}» står ikke i skuffen`)
+        krev((await mobil.locator('.kal__flate .dag__valg').count()) === 0, '«Grupper etter» står også over dagen')
+        await mobil.keyboard.press('Escape')
+      } finally {
+        gjeldende = admin
+        await mobil.context().close()
+      }
+    }
+    return ut.join(', ')
   })
 
   await kpunkt('K12 mørkt tema på PC: uke, måned og tidslinjen', async () => {

@@ -2228,7 +2228,10 @@ bindende detaljspesifikasjon.
   ruller. En tynn list har navigasjonen, Angre/Gjør om, visningsvelgeren,
   «Filtre og valg» (en skuff over rutenettet med filtrene, Helg, «Velg
   flere», gjentakelsene, «Tilpass radhøyden» og tidslinjens
-  hurtignavigasjon) og «Avslutt». Escape lukker skuffen, så
+  hurtignavigasjon) og «Avslutt». På smale flater er den samme listen
+  kalenderens verktøylinje også i vanlig visning (#1111,
+  `useFullsidevisning().medList`), med fullsideknappen i stedet for
+  «Avslutt», så kalenderen står på skjermen uten rulling. Escape lukker skuffen, så
   fullsidevisningen (etter drag, lag og flervalg, #899). I uke og tidslinje
   fyller radene høyden til radhøyden justeres for hånd ved å dra i
   navnekolonnen (opp/ned ruller, sidelengs endrer radhøyden), eller med

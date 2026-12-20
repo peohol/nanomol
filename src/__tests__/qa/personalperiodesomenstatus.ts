@@ -26,7 +26,7 @@
  */
 import { addDays, startOfWeek, weekdayIndex } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { apneFiltreOgValg, bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, velgVisning, vent, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
@@ -161,11 +161,10 @@ try {
       await mobil.goto(`${miljo.url}/#/`)
       await mobil.locator('button.menyknapp').waitFor({ timeout: 30_000 })
       if ((await arbeidsfagmiljoet(mobil)) !== SANDKASSE) await byttFagmiljo(mobil, SANDKASSE)
-      // Mobilen har dag, måned og tidslinje: dagen fra adressen, så «L» i visningsvelgeren.
+      // Mobilen har dag, måned og tidslinje: dagen fra adressen, så «Tidslinje» i visningsvelgeren.
       await tilVisning(mobil, 'd', fra)
-      const bryter = mobil.locator('.trinnbryter', { has: mobil.getByRole('slider', { name: 'Visning' }) })
-      await bryter.locator('.trinnbryter__valg', { hasText: /^L$/ }).tap()
-      await innen(10_000, 'tidslinjen', async () => /^Tidslinje$/.test((await mobil.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')) ?? ''))
+      await velgVisning(mobil, 'Tidslinje')
+      await apneFiltreOgValg(mobil)
       await mobil.getByRole('button', { name: 'Velg flere' }).tap()
       for (const n of [1, 2]) {
         const c = celle(mobil, NAVN.henrik, addDays(fra, n)).first()

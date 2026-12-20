@@ -1,8 +1,9 @@
-import { useCallback, useId, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo } from 'react'
 import { useHenting } from '../../hooks/useHenting'
 import { Ventefelt } from '../../components/venting/Ventefelt'
 import { hentFerieansvarlige, settFerieansvarlig } from '../ferie/api'
 import type { Medarbeider } from './modell'
+import { useUtpeking } from './utpeking'
 
 /**
  * De ferieansvarlige (#1041, docs/personal.md §6.6): den lokale
@@ -15,23 +16,13 @@ export function Ferieansvarlige({ fagmiljo, medarbeidere, onEndret }: { fagmiljo
   const id = useId()
   const hent = useCallback(() => hentFerieansvarlige(fagmiljo), [fagmiljo])
   const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo)
-  const [arbeider, setArbeider] = useState<string | null>(null)
-  const [feil, setFeil] = useState<string | null>(null)
   const sortert = useMemo(() => [...medarbeidere].sort((a, b) => a.navn.localeCompare(b.navn, 'nb')), [medarbeidere])
-
-  const sett = async (medarbeider: string, ansvarlig: boolean) => {
-    setArbeider(medarbeider)
-    setFeil(null)
-    try {
-      await settFerieansvarlig(fagmiljo, medarbeider, ansvarlig)
-    } catch (e) {
-      setFeil(e instanceof Error ? e.message : 'Noe gikk galt. Prøv igjen.')
-    } finally {
-      setArbeider(null)
-      void hentPaNytt()
-      onEndret()
-    }
-  }
+  const { arbeider, feil, kvittering, sett } = useUtpeking(
+    (medarbeider, ansvarlig) => settFerieansvarlig(fagmiljo, medarbeider, ansvarlig),
+    () => (void hentPaNytt(), onEndret()),
+    'ferieansvarlig',
+    (medarbeider) => medarbeidere.find((m) => m.id === medarbeider)?.navn,
+  )
 
   return (
     <section className="personalansvarlige" aria-labelledby={`${id}-tittel`}>
@@ -42,6 +33,11 @@ export function Ferieansvarlige({ fagmiljo, medarbeidere, onEndret }: { fagmiljo
       {feil && (
         <p className="skjemafeil" role="alert">
           {feil}
+        </p>
+      )}
+      {kvittering && (
+        <p className="notis" role="status">
+          {kvittering}
         </p>
       )}
       {tilstand.status === 'laster' && <Ventefelt tekst="Henter de ferieansvarlige …" />}

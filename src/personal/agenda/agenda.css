@@ -245,6 +245,12 @@
     grid-template-columns: var(--ikon-ui) minmax(0, 1fr);
   }
 
+  /* En aktivitet åpnes med et trykk på raden: trykkflaten er minst 44 px høy (#1111, A4-21). */
+  .agenda__rad:is(button) {
+    align-content: center;
+    min-height: var(--hoyde-trykk);
+  }
+
   .agenda__tid {
     grid-column: 2;
     padding-top: 0;

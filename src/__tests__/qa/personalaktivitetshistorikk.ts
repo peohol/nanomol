@@ -43,7 +43,7 @@
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { datospenn, kortDato } from '@delt/personal/forlop'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikreSandkasse, type Side } from './personalhjelp'
+import { apneFiltreOgValg, bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikreSandkasse, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -571,9 +571,8 @@ try {
     try {
       await mobil.emulateMedia({ colorScheme: 'dark' })
       await tilKalenderen(mobil, `#/personal/kalender/dag/${I_DAG}`)
-      const knapp = mobil.getByRole('button', { name: 'Endringshistorikk', exact: true })
-      await knapp.scrollIntoViewIfNeeded()
-      await knapp.tap()
+      await apneFiltreOgValg(mobil)
+      await mobil.getByRole('button', { name: 'Endringshistorikk', exact: true }).tap()
       await innen(15_000, 'oversikten', async () => (await oversiktsrader(mobil).count()) > 0)
       await filter(mobil, 'Hva').selectOption({ label: 'Aktiviteter' })
       await innen(5_000, 'aktivitetene', async () => (await aktivitetsrader(mobil).count()) > 0 && (await oversiktsrader(mobil).count()) === (await aktivitetsrader(mobil).count()))

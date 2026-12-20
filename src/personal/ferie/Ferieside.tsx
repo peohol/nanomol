@@ -10,7 +10,7 @@
  * lagres med en gang, er felles for de ferieansvarlige og har ingen virkning
  * før den samlede bekreftelsen i linjen nederst.
  */
-import { useCallback, useId, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo, useState, type ReactNode } from 'react'
 import type { Feriescenario, Onskedel, Vurdering } from '@delt/personal/ferie'
 import { datospenn } from '@delt/personal/forlop'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
@@ -54,6 +54,7 @@ import {
   passer,
   tilBekreftelse,
   UTEN_FILTER,
+  ALLE_UTVALG,
   UTVALG,
   valgFor,
   type Feriefilter,
@@ -237,11 +238,24 @@ function Ferieonsker({
   return (
     <>
         {!oppsett && <p className="felt__hjelp">Oppsettet har ikke ferieplanlegging. En lokal administrator kan slå den på under Regler.</p>}
+        {/* Hver bryter med navnet sitt synlig (#1111): «Sårbare perioder» viser til «Bemanning». */}
         <div className="ferie__verktoy">
-          <Trinnbryter etikett="Visning" valg={ONSKEVISNINGER} verdi={visning} onVelg={settVisning} />
-          <Trinnbryter etikett="Vis" valg={UTVALG} verdi={utvalg} onVelg={settUtvalg} />
-          {visning === 'liste' && <Trinnbryter etikett="Grupper etter" valg={GRUPPERINGER} verdi={gruppering} onVelg={settGruppering} />}
-          {harGrupper && <Trinnbryter etikett="Bemanning" valg={SCENARIOER} verdi={scenario} onVelg={settScenario} />}
+          <Navngitt navn="Visning">
+            <Trinnbryter etikett="Visning" valg={ONSKEVISNINGER} verdi={visning} onVelg={settVisning} />
+          </Navngitt>
+          <Navngitt navn="Vis">
+            <Trinnbryter etikett="Vis" valg={UTVALG} verdi={utvalg} onVelg={settUtvalg} />
+          </Navngitt>
+          {visning === 'liste' && (
+            <Navngitt navn="Grupper etter">
+              <Trinnbryter etikett="Grupper etter" valg={GRUPPERINGER} verdi={gruppering} onVelg={settGruppering} />
+            </Navngitt>
+          )}
+          {harGrupper && (
+            <Navngitt navn="Bemanning">
+              <Trinnbryter etikett="Bemanning" valg={SCENARIOER} verdi={scenario} onVelg={settScenario} />
+            </Navngitt>
+          )}
         </div>
         <details className="ferie__filtre" open={erFiltrert(filter) || undefined}>
           <summary>
@@ -321,6 +335,15 @@ function Ferieonsker({
               ? 'Ingen ferieønsker venter på behandling.'
               : 'Ingen ønsker passer utvalget og filtrene.'
             : `${antall(viste.length, 'ønske', 'ønsker')}, ${ikkeVurdert} ikke vurdert${viste.length < ferie.onsker.length ? ` · ${ferie.onsker.length - viste.length} skjult av utvalget eller filtrene` : ''}`}
+          {/* Veien til de skjulte (#1111): begge slagene, uten filtre. */}
+          {viste.length < ferie.onsker.length && (
+            <>
+              {' '}
+              <Button variant="subtle" onClick={() => (settUtvalg(ALLE_UTVALG), settFilter(UTEN_FILTER))}>
+                Vis alle
+              </Button>
+            </>
+          )}
         </p>
 
         {visning === 'tidslinje' && dagene ? (
@@ -411,8 +434,21 @@ function Vurderingsstatus({ o, lokal, navn, tidssone, onProvIgjen }: { o: Ferieo
   if (!v || !v.vurdertKl || valgFor(o) === 'ingen') return null
   return (
     <span className="ferie__vurdert">
-      Vurdert av {v.vurdertSom === null ? 'en tidligere medarbeider' : navn(v.vurdertSom)}, {opphavstid(v.vurdertKl, tidssone)}
+      {/* Vurderingen gjelder ikke, og medarbeideren får ikke beskjed, før den er bekreftet (#1111). */}
+      Foreløpig, ikke bekreftet. Vurdert av {v.vurdertSom === null ? 'en tidligere medarbeider' : navn(v.vurdertSom)}, {opphavstid(v.vurdertKl, tidssone)}
     </span>
+  )
+}
+
+/** En bryter med navnet synlig over (skjermleserne har det alt fra bryteren selv). */
+function Navngitt({ navn, children }: { navn: string; children: ReactNode }) {
+  return (
+    <div className="ferie__valg">
+      <span className="ferie__valgnavn" aria-hidden="true">
+        {navn}
+      </span>
+      {children}
+    </div>
   )
 }
 

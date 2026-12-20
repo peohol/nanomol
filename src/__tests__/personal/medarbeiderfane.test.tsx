@@ -330,8 +330,11 @@ describe('Medarbeidere-fanen', () => {
     await userEvent.type(within(ordinaer).getByLabelText('Prosent'), '60')
     await userEvent.click(within(ordinaer).getByRole('button', { name: 'Sett' }))
     await waitFor(() => expect(kallTil('personal_lagre_vaktandel')).toHaveLength(1))
-    expect(within(dialog).queryByRole('status')).toBeNull()
+    // Vaktandelen kvitteres (#1111), men ingen melding om at vaktene er endret av andre.
+    expect((await within(dialog).findByRole('status')).textContent).toBe('Lagret. Endringen gjelder med en gang.')
     expect((within(dialog).getByRole('checkbox', { name: 'Vakt 2' }) as HTMLInputElement).checked).toBe(true)
+    // Utkastet til vaktene venter fortsatt på «Lagre», så «Avbryt» står.
+    expect(within(dialog).getByRole('button', { name: 'Avbryt' })).toBeTruthy()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
     await waitFor(() => expect(kallTil('personal_sett_kvalifikasjoner')).toHaveLength(1))
     expect(kallTil('personal_sett_kvalifikasjoner')[0]).toEqual({ fagmiljo: 'f1', medarbeider: 'alma', statuser: ['vakt1', 'vakt2'], forventet_revisjon: 4 })
@@ -373,11 +376,45 @@ describe('Medarbeidere-fanen', () => {
     await userEvent.type(within(periode).getByLabelText('Fra'), '2027-02-01')
     await userEvent.clear(within(periode).getByLabelText('Til'))
     await userEvent.type(within(periode).getByLabelText('Til'), '2027-02-28')
+    await userEvent.type(within(periode).getByLabelText('Prosent'), '50')
     await userEvent.click(within(periode).getByRole('button', { name: 'Legg til' }))
     await waitFor(() => expect(kallTil('personal_lagre_vaktandel')).toHaveLength(2))
     const andre = kallTil('personal_lagre_vaktandel')[1] as { vaktandel: { temporary: { from: string; to: string; percent: number; id: string }[] }; forventet_revisjon: number }
     expect(andre.forventet_revisjon).toBe(4)
     expect(andre.vaktandel.temporary).toEqual([{ id: expect.any(String), from: '2027-02-01', to: '2027-02-28', percent: 50 }])
+  })
+
+  it('skiller det som lagres med en gang fra «Lagre»: tomme felt, kvittering og «Lukk» når ingenting venter (#1111)', async () => {
+    db.svar.personal_lagre_vaktandel = {
+      data: { id: 'alma', revisjon: 4, kvalifikasjoner: [{ status: 'vakt1', fra: '2026-01-01', til: null }], vaktandel: { ordinary: [{ from: '2026-06-01', percent: 80 }, { from: '2027-01-01', percent: 60 }], temporary: [] } },
+    }
+    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={async () => true} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Endre Alma Berg' }))
+    const dialog = screen.getByRole('dialog')
+    const straks = within(dialog).getByRole('region', { name: 'Lagres med en gang' })
+    // Ingen dato eller prosent som ikke er lagret, står i feltene; den ordinære prosenten er den som gjelder nå.
+    const ordinaer = within(straks).getByRole('form', { name: 'Ordinær vaktandel' })
+    const periode = within(straks).getByRole('form', { name: 'Ny midlertidig periode' })
+    expect((within(ordinaer).getByLabelText('Ordinær fra') as HTMLInputElement).value).toBe('')
+    expect((within(ordinaer).getByLabelText('Prosent') as HTMLInputElement).value).toBe('80')
+    expect(['Fra', 'Til', 'Prosent'].map((n) => (within(periode).getByLabelText(n) as HTMLInputElement).value)).toEqual(['', '', ''])
+    expect((within(within(straks).getByRole('form', { name: 'Første arbeidsdag' })).getByLabelText('Dato') as HTMLInputElement).value).toBe('')
+    expect(within(within(straks).getByRole('form', { name: 'Første arbeidsdag' })).getByRole('button', { name: 'Sett' }).hasAttribute('disabled')).toBe(true)
+    // Før noe er lagret: «Avbryt» og «Lagre» som før.
+    expect(within(dialog).getByRole('button', { name: 'Avbryt' })).toBeTruthy()
+    expect(within(dialog).queryByRole('status')).toBeNull()
+
+    await userEvent.type(within(ordinaer).getByLabelText('Ordinær fra'), '2027-01-01')
+    await userEvent.clear(within(ordinaer).getByLabelText('Prosent'))
+    await userEvent.type(within(ordinaer).getByLabelText('Prosent'), '60')
+    await userEvent.click(within(ordinaer).getByRole('button', { name: 'Sett' }))
+    expect((await within(straks).findByRole('status')).textContent).toBe('Lagret. Endringen gjelder med en gang.')
+    // Ingenting venter på «Lagre», så det er ingenting å avbryte: én knapp, «Lukk».
+    expect(within(dialog).queryByRole('button', { name: 'Avbryt' })).toBeNull()
+    expect(within(dialog).queryByRole('button', { name: 'Lagre' })).toBeNull()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lukk' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(kallTil('personal_sett_kvalifikasjoner')).toEqual([])
   })
 
   it('viser tidligere, gjeldende og fremtidige ordinære vaktandeler, og lar bare de fremtidige fjernes', async () => {
@@ -462,6 +499,8 @@ describe('Medarbeidere-fanen', () => {
     await userEvent.click(kari)
     await waitFor(() => expect(kallTil('personal_sett_vaktplanansvarlig')).toEqual([{ fagmiljo: 'f1', bruker: 'b2', ansvarlig: true }]))
     expect(hentPaNytt).toHaveBeenCalled()
+    // Utpekingen lagres uten «Lagre»-knapp, og kvitteres (#1111).
+    expect((await screen.findByRole('status')).textContent).toBe('Lagret: Kari Kollega er nå vaktplanansvarlig.')
   })
 })
 

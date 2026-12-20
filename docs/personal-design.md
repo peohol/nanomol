@@ -45,6 +45,17 @@ føres inn her.
 - Ingen animasjon av statusikoner ved hovering. Bruk appens felles ikoner,
   fargetokens, knapper og rullefelt (jf. #608, ikke egen konkurrerende
   fellesløsning). Dato-navigasjon bruker samme stil for begge piler overalt.
+- **To måter å lagre på blandes ikke i samme dialog uten at det vises
+  (#1111):** det som lagres med «Lagre», og det som lagres med en gang, står
+  hver for seg, det siste under overskriften «Lagres med en gang» og med en
+  kvittering («Lagret …») etter hver endring. Utgangen heter «Avbryt» bare
+  når noe kan avbrytes, ellers «Lukk». Felt som lagres med en gang, er ikke
+  forhåndsutfylt med en verdi som kan lagres ved et uhell (dato og prosent
+  står tomme til de er fylt ut). Gjelder medarbeidervinduet og utpekingen av
+  vaktplan- og ferieansvarlige under Medarbeidere.
+- Trykkflater på berøringsskjerm er minst 44 px høye (`--hoyde-trykk`), også
+  radene i «Min plan», månedsknappene i tidslinjen og valgene i statusboblen
+  (#1111).
 - Vis ikke toast for ordinære vellykkede statusendringer; kalenderens
   umiddelbare endring og Angre/Gjør om er tilstrekkelig. Behold tydelig
   tilbakemelding ved feil, konflikt, udekket vakt eller viktig konsekvens
@@ -74,6 +85,14 @@ føres inn her.
   Nei) rett under klokkeslettet. Statusen står én gang blant valgene, og et
   nytt svar lagres som et statusbytte som kan angres. Lesevisningen viser
   svaret med merknaden («Kan ha vakt: Bare vakt 2»).
+- På bred flate (fra 64em) er statusboblen bred nok til tre kolonner med
+  statuser, så den sjelden trenger å rulle og dekker færre rader (#1111). For
+  en planlegger sier hodet i boblen hvilket lag en vakt hører til, fra i dag
+  og fremover: «Kladd, ikke publisert» (stiplet merke), «Gjeldende vakt:
+  endringer legges i kladden» eller «Publisert vakt: endringer gjelder med en
+  gang». Merket er opplysning, ikke en bekreftelse, og følger samme regel som
+  lagringen (`vaktGaarIKladden` i `_delt/personal/kladd.ts`). Kolleger og
+  andre statuser enn vakter har ikke merket.
 - **Flere statuser samme dag i statusboblen (#1028, personal.md §6.5):** har
   dagen flere statuser, eller kan noe legges til ved siden av den som står,
   står dagens statuser som brikker rett under hodet (ikon, navn og
@@ -491,9 +510,24 @@ føres inn her.
   diskret ved kontrollene: T ved «I dag», og inni hvert valg i
   visningsvelgeren («Dag [D]», «Uke [U]», «Måned [M]», «Tidslinje [L]»), så det er
   tydelig hvilken tast som hører til hvilket valg (Peder 2.12.2026, #686). På
-  smale flater står ingen tastemerker; der er merket i velgeren selve
-  tasten (forbokstaven, og L for Tidslinje). Forrige/Neste, Angre og Gjør om har tastene i navnet eller
+  smale flater står ingen tastemerker, og velgeren viser navnene helt ut
+  (Dag, Måned, Tidslinje; #1111). Forrige/Neste, Angre og Gjør om har tastene i navnet eller
   forklaringen (P7c). Ingen ny innstilling og ingen faste forklaringer.
+- **Verktøylinjen (#1111):** kalenderen skal stå på skjermen uten rulling, og
+  kontrollene skal stå stille. På bred flate (fra 75em) står navigasjonen,
+  tittelen, Angre/Gjør om, visningsvelgeren og fullsideknappen på én rad med
+  fast høyde, så filtrene og knappene under ikke flytter seg når visningen
+  eller uka byttes; undertittelen (ukenummer, «denne uka») står på egen linje
+  under tittelen. Mellom 47,5em og 75em står navigasjonen på sin egen rad
+  over. På smal flate er verktøylinjen den samme listen som i
+  fullsidevisningen (under), lagt i siden: navigasjonen på én rad, så
+  visningsvelgeren, «Filtre og valg» og fullsideknappen på den neste.
+  Filtrene, Helg, «Velg flere», Angre/Gjør om, gjentakelsene,
+  «Endringshistorikk» og visningens egne valg («Grupper etter» og «Sorter
+  etter» i dagen, hurtignavigasjonen i tidslinjen) står i skuffen «Filtre og
+  valg», med antallet filtre som er på, ved knappen. Skuffen lukkes av seg
+  selv når «Velg flere» slås på eller av, fordi flervalget trenger kalenderen
+  under (QA K10b og K11c).
 - Tidslinjen erstatter årsvisningen (Peder 11.12.2026, #894). Den har L som
   hurtigtast, fordi T er «I dag»; verken Å eller H bytter visning.
 - Escape (Peder 11.12.2026, #899, `kalender/escape.ts`): ett trykk gjør
@@ -826,6 +860,10 @@ aldri to loddrette rulleområder inni hverandre.
   til høyre. På smale flater bryter listen over to rader, «Filtre og valg»
   og «Avslutt» står med ikonet alene, og Angre/Gjør om flytter inn i
   skuffen.
+- **Smale flater i vanlig visning (#1111):** den samme listen står i siden
+  som verktøylinje, uten toppmenyens materiale, med fullsideknappen der
+  «Avslutt» ellers står og uten «Tilpass radhøyden». Skuffen legger seg over
+  kalenderen under listen og ruller for seg når den er høyere enn skjermen.
 - **Skuffen** «Filtre og valg» åpnes når pekeren har stått kort over
   knappen, ved klikk eller trykk og med tastaturet, og legger seg over
   rutenettet under listen, så ingenting flytter seg. Den har Fremhev,
@@ -1042,8 +1080,10 @@ vurderingen.
   temaer, valgt og ikke valgt, også inni sirkelen rundt tegnet (#1065, QA
   FE14). Sirkelen er bare et svakt slør på knotten; for valgt Ikke vurdert i
   lyst tema er den lys og tett, så spørsmålstegnet står tydelig fram. Den lagres med en gang; under står
-  «Lagrer …», «Ikke lagret. Prøv igjen» (diskret, med knapp) eller «Vurdert
-  av NN, tid». En vurdering en annen har endret imens, gir en kort melding og
+  «Lagrer …», «Ikke lagret. Prøv igjen» (diskret, med knapp) eller
+  «Foreløpig, ikke bekreftet. Vurdert av NN, tid», så det er tydelig at
+  vurderingen ikke gjelder og at medarbeideren ikke får beskjed før
+  «Bekreft» (#1111). En vurdering en annen har endret imens, gir en kort melding og
   den nye vurderingen.
 - **Bekreftelsen:** en fast linje nederst med antall som godkjennes og
   avvises og «Bekreft» (av så lenge noe lagres). Dialogen «Bekreft
@@ -1098,7 +1138,9 @@ vurderingen.
   ønske har én vurderingsrekke per del med datoene foran.
 - **Bemanningen** (#1047): «Visning» (Liste/Tidslinje) og «Bemanning»
   (Foreløpige vurderinger/Alle ønsker innvilget) står i verktøylinjen ved
-  «Vis»; «Grupper etter» bare i lista. «⚠️ Sårbare perioder» er et
+  «Vis»; «Grupper etter» bare i lista. Hver bryter har navnet sitt synlig
+  over seg, og linjen som sier hvor mange ønsker utvalget eller filtrene
+  skjuler, har «Vis alle» (#1111). «⚠️ Sårbare perioder» er et
   sammenleggbart felt over lista (åpent som standard, huskes): oppsummeringen
   i overskriften, én setning om scenarioet og «Kalenderen endres ikke.», og
   periodene som knapper med en gul eller rød prikk, datoene og tallet per

@@ -1,33 +1,24 @@
-import { useCallback, useId, useState } from 'react'
+import { useCallback, useId } from 'react'
 import { useHenting } from '../../hooks/useHenting'
 import { hentMedlemmer, settVaktplanansvarlig } from '../kommandoer'
 import { Ventefelt } from '../../components/venting/Ventefelt'
+import { useUtpeking } from './utpeking'
 
 /**
  * De vaktplanansvarlige (B3, K-TIL-5): den lokale administratoren velger
  * blant fagmiljøets aktive medlemmer, og flere kan ha rollen samtidig. Hver
- * utpeking og fjerning føres i tilgangsloggen på serveren.
+ * utpeking og fjerning føres i tilgangsloggen på serveren, og kvitteres her.
  */
 export function Vaktplanansvarlige({ fagmiljo, onEndret }: { fagmiljo: string; onEndret: () => void }) {
   const id = useId()
   const hent = useCallback(() => hentMedlemmer(fagmiljo), [fagmiljo])
   const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo)
-  const [arbeider, setArbeider] = useState<string | null>(null)
-  const [feil, setFeil] = useState<string | null>(null)
-
-  const sett = async (bruker: string, ansvarlig: boolean) => {
-    setArbeider(bruker)
-    setFeil(null)
-    try {
-      await settVaktplanansvarlig(fagmiljo, bruker, ansvarlig)
-    } catch (e) {
-      setFeil(e instanceof Error ? e.message : 'Noe gikk galt. Prøv igjen.')
-    } finally {
-      setArbeider(null)
-      hentPaNytt()
-      onEndret()
-    }
-  }
+  const { arbeider, feil, kvittering, sett } = useUtpeking(
+    (bruker, ansvarlig) => settVaktplanansvarlig(fagmiljo, bruker, ansvarlig),
+    () => (hentPaNytt(), onEndret()),
+    'vaktplanansvarlig',
+    (bruker) => (tilstand.status === 'klar' ? tilstand.data.find((m) => m.bruker === bruker)?.navn : undefined),
+  )
 
   return (
     <section className="personalansvarlige" aria-labelledby={`${id}-tittel`}>
@@ -38,6 +29,11 @@ export function Vaktplanansvarlige({ fagmiljo, onEndret }: { fagmiljo: string; o
       {feil && (
         <p className="skjemafeil" role="alert">
           {feil}
+        </p>
+      )}
+      {kvittering && (
+        <p className="notis" role="status">
+          {kvittering}
         </p>
       )}
       {tilstand.status === 'laster' && <Ventefelt tekst="Henter medlemmene …" />}

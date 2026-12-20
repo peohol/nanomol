@@ -7,6 +7,8 @@ import { lagreVaktandel } from '../kommandoer'
 import { kortDato } from '../datoer'
 import { endreVaktandel, ordinaerePerioder, vaktandelI, type Innstillinger, type Medarbeider, type Medarbeidergrunnlag, type Vaktandelendring } from './modell'
 
+const TOM_PERIODE = { fra: '', til: '', prosent: '' }
+
 /**
  * Vaktandelen (§6.2): ordinær fra en dato, og midlertidige perioder, bare fra
  * i dag og fremover. Tidligere, gjeldende og fremtidige vises; bare det som
@@ -29,8 +31,10 @@ export function Vaktandel({
 }) {
   const id = useId()
   const naa = vaktandelI(m, iDag)
-  const [ordinaer, setOrdinaer] = useBevart(`personal-vaktandel-${m.id}`, { fra: iDag, prosent: String(naa) })
-  const [periode, setPeriode] = useBevart(`personal-periode-${m.id}`, { fra: iDag, til: iDag, prosent: '50' })
+  // Feltene for det nye står tomme til de fylles ut: forhåndsutfylte datoer og prosenter ser ut som lagrede verdier
+  // (#1111). Prosenten for den ordinære andelen er den som gjelder nå.
+  const [ordinaer, setOrdinaer] = useBevart(`personal-vaktandel-${m.id}`, { fra: '', prosent: String(naa) })
+  const [periode, setPeriode] = useBevart(`personal-periode-${m.id}`, TOM_PERIODE)
   const [feil, setFeil] = useState<string | null>(null)
 
   const bruk = async (endring: Vaktandelendring): Promise<boolean> => {
@@ -128,7 +132,7 @@ export function Vaktandel({
         onSubmit={(e) => {
           e.preventDefault()
           void bruk({ slag: 'midlertidig', fra: periode.fra, til: periode.til, prosent: prosent(periode.prosent) }).then(
-            (ok) => ok && setPeriode({ fra: iDag, til: iDag, prosent: '50' }),
+            (ok) => ok && setPeriode(TOM_PERIODE),
           )
         }}
       >
@@ -138,7 +142,7 @@ export function Vaktandel({
         </label>
         <label className="felt">
           <span className="felt__merkelapp">Til</span>
-          <input className="felt__inndata" type="date" min={periode.fra} required value={periode.til} onChange={(e) => setPeriode((o) => ({ ...o, til: e.target.value }))} />
+          <input className="felt__inndata" type="date" min={periode.fra || iDag} required value={periode.til} onChange={(e) => setPeriode((o) => ({ ...o, til: e.target.value }))} />
         </label>
         <label className="felt personalfelt--smal">
           <span className="felt__merkelapp">Prosent</span>

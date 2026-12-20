@@ -177,12 +177,24 @@ describe('fanen Ferie', () => {
     expect(vurderingen(man, addDays(man, 2))).toBeTruthy()
   })
 
+  it('bryterne har navnet synlig, og «Vis alle» viser det utvalget og filtrene skjuler (#1111)', async () => {
+    await visFane()
+    expect([...document.querySelectorAll('.ferie__valgnavn')].map((e) => e.textContent)).toEqual(expect.arrayContaining(['Visning', 'Vis', 'Grupper etter']))
+    // Ferien uten ledergodkjenning er skjult av utvalget «Ferieønsker».
+    expect(screen.getByText(/skjult av utvalget eller filtrene/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Vis alle' }))
+    expect((screen.getByRole('slider', { name: 'Vis' }) as HTMLInputElement).value).toBe('2')
+    expect(screen.queryByText(/skjult av utvalget eller filtrene/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Vis alle' })).toBeNull()
+  })
+
   it('lagrer vurderingen med en gang, med hvem som vurderte, og viser en endring fra en annen', async () => {
     const man = uke.mandag(14)
     await visFane()
     velg(vurderingen(man, addDays(man, 2)), 1)
     await waitFor(async () => expect((await radene())[0]?.deler[0]?.vurdering).toBe('godkjenn'))
-    expect(await screen.findByText(new RegExp(`^Vurdert av ${ansvarligNavn}, `))).toBeTruthy()
+    // Vurderingen er foreløpig til den er bekreftet, og det står på linjen (#1111).
+    expect(await screen.findByText(new RegExp(`^Foreløpig, ikke bekreftet\\. Vurdert av ${ansvarligNavn}, `))).toBeTruthy()
     expect(within(screen.getByRole('region', { name: 'Bekreftelse' })).getByText('1 godkjenning')).toBeTruthy()
     // En annen ferieansvarlig (her den samme medarbeideren i en annen økt) avviser imens.
     const [rad] = await radene()

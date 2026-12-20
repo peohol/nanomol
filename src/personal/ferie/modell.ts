@@ -75,6 +75,9 @@ export const UTVALG: readonly { verdi: Utvalg; merke: string }[] = [
   { verdi: 'begge', merke: 'Begge' },
 ]
 
+/** Utvalget som ikke skjuler noe. */
+export const ALLE_UTVALG: Utvalg = 'begge'
+
 export type Gruppering = 'medarbeider' | 'start'
 export const GRUPPERINGER: readonly { verdi: Gruppering; merke: string }[] = [
   { verdi: 'medarbeider', merke: 'Medarbeider' },

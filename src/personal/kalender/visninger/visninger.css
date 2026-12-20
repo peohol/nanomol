@@ -1389,6 +1389,15 @@ td.utenfor,
   padding: 0 var(--rom-3);
 }
 
+/* På smale flater står månedene i skuffen «Filtre og valg», med trykkflater på 44 px (#1111, A4-21). */
+@media (max-width: 47.5em) {
+  .tidslinje__maneder .filterpille {
+    justify-content: center;
+    min-width: var(--hoyde-trykk);
+    min-height: var(--hoyde-trykk);
+  }
+}
+
 /* Denne måneden: aksentstreken under, som før. */
 .tidslinje__maneder [data-denne] {
   border-color: var(--aksent);

@@ -21,6 +21,11 @@
  *   tastaturet i det skjulte håndtaket nederst (`tidslinjeskala.tsx`), og aldri lavere enn at tabellen
  *   fyller høyden (#910). «Tilpass radhøyden» i skuffen slår det på igjen.
  * - Dag og måned står i full høyde og ruller i flaten (`kalender.css`, #910).
+ * - På smale flater bruker også den vanlige visningen listen og skuffen
+ *   (`data-i-siden`, #1111), så kalenderen synes uten rulling på en telefon: filtrene,
+ *   Angre og Gjør om og visningens egne valg (dagens gruppering og sortering,
+ *   tidslinjens hurtignavigasjon) står i skuffen, og knappen ytterst slår på
+ *   fullsidevisningen i stedet for å avslutte den.
  */
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useHusket } from '../husk'
@@ -34,7 +39,10 @@ export interface Fullside {
   /** Radene i uke og tidslinje fyller høyden (standard), til radhøyden justeres for hånd. */
   tilpass: boolean
   settTilpass: (ja: boolean) => void
-  /** Plassen i skuffen der tidslinjen setter hurtignavigasjonen sin. */
+  /**
+   * Plassen i skuffen der visningen setter sine egne valg: tidslinjens hurtignavigasjon, og på smale flater dagens
+   * gruppering og sortering. `null` når listen med skuffen ikke vises (vanlig visning på brede flater).
+   */
   hurtigplass: HTMLElement | null
 }
 
@@ -80,6 +88,8 @@ export function Kalendergrense({ children }: { children: ReactNode }) {
  */
 export function useFullsidevisning(fagmiljo: string, visning: string, rot: RefObject<HTMLElement | null>) {
   const [aktiv, settAktiv] = useHusket<boolean>(`personal.kalender.${fagmiljo}.fullside`, false)
+  // På smale flater står listen med skuffen også i den vanlige visningen (#1111).
+  const medList = useSmal() || aktiv
   // Per visning: en høyde valgt for hånd i uka lar tidslinjen fortsatt fylle høyden.
   const [valgt, settValgt] = useState<Record<string, boolean>>({})
   const tilpass = valgt[visning] ?? lesTilpass(visning)
@@ -99,8 +109,8 @@ export function useFullsidevisning(fagmiljo: string, visning: string, rot: RefOb
   // (ny aktivitet, konsekvensdialogen, omfangsvalget) ikke blir inerte.
   useRestenInert(useContext(GrenseKontekst) ?? rot, aktiv)
   useKalenderEscape('fullside', aktiv, () => settAktiv(false))
-  const verdi: Fullside = { aktiv, tilpass, settTilpass, hurtigplass: aktiv ? hurtigplass : null }
-  return { verdi, settAktiv, settHurtigplass }
+  const verdi: Fullside = { aktiv, tilpass, settTilpass, hurtigplass: medList ? hurtigplass : null }
+  return { verdi, medList, settAktiv, settHurtigplass }
 }
 
 /** Knappen som slår på fullsidevisningen, i den vanlige verktøylinjen. */
@@ -119,9 +129,10 @@ type Skuffmodus = 'peker' | 'fast'
 const HORER_TIL = '.boble, .khint, dialog, .ark-slor'
 
 /**
- * Listen øverst i fullsidevisningen. `nav` står til venstre, `angre` og `visning` til høyre, «Filtre og valg» åpner
- * `valg` i skuffen, og «Avslutt» står ytterst. På smale flater står Angre og Gjør om i skuffen, så listen holder seg
- * lav. `antall` er antallet filtre som er på, så de synes også med skuffen lukket.
+ * Listen øverst i fullsidevisningen, og i den vanlige visningen på smale flater (`data-i-siden`). `nav` står til venstre,
+ * `angre` og `visning` til høyre, «Filtre og valg» åpner `valg` i skuffen, og ytterst står «Avslutt» (`onAvslutt`)
+ * eller knappen som slår på fullsidevisningen (`onFullside`). På smale flater står Angre og Gjør om i skuffen, så
+ * listen holder seg lav. `antall` er antallet filtre som er på, så de synes også med skuffen lukket.
  */
 export function Fullsidelist({
   nav,
@@ -131,7 +142,9 @@ export function Fullsidelist({
   antall,
   radhoyde,
   onAvslutt,
+  onFullside,
   onHurtigplass,
+  lukkVed,
 }: {
   nav: ReactNode
   angre: ReactNode
@@ -140,8 +153,13 @@ export function Fullsidelist({
   antall: number
   /** Visningen har rader som kan fylle høyden (uke og tidslinje). */
   radhoyde: boolean
-  onAvslutt: () => void
+  /** Fullsidevisningen er på, og knappen ytterst avslutter den. */
+  onAvslutt?: (() => void) | undefined
+  /** Listen står i siden (smal flate, #1111), og knappen ytterst slår på fullsidevisningen. */
+  onFullside?: (() => void) | undefined
   onHurtigplass: (el: HTMLElement | null) => void
+  /** Skuffen lukkes når verdien endres: et valg i den som trenger kalenderen under (som «Velg flere»). */
+  lukkVed?: unknown
 }) {
   const { tilpass, settTilpass } = useFullside()
   const smal = useSmal()
@@ -160,6 +178,7 @@ export function Fullsidelist({
     if (fokus) knapp.current?.focus({ preventScroll: true })
   }, [])
   useEscapelag(apen !== null, () => lukk(true), omrade)
+  useEffect(() => lukk(), [lukkVed, lukk])
   // Den lukkede skuffen kan ikke nås med tastaturet (React 18 kjenner ikke `inert` som egenskap).
   useEffect(() => {
     skuff.current?.toggleAttribute('inert', !apen)
@@ -191,7 +210,7 @@ export function Fullsidelist({
   }
 
   return (
-    <div className="fullside__list" ref={omrade}>
+    <div className="fullside__list" data-i-siden={onAvslutt ? undefined : ''} ref={omrade}>
       <div className="fullside__rad">
         {nav}
         <div className="fullside__hoyre">
@@ -216,10 +235,14 @@ export function Fullsidelist({
             ) : null}
             <KIkon navn="chev" storrelse="ui" />
           </button>
-          <button type="button" className="fullside__avslutt" onClick={onAvslutt} aria-label="Avslutt fullsidevisning" aria-keyshortcuts="Escape F" data-hint="Avslutt fullsidevisning (Esc)">
-            <KIkon navn="avsluttFullside" storrelse="ui" />
-            <span className="fullside__avslutttekst">Avslutt</span>
-          </button>
+          {onAvslutt ? (
+            <button type="button" className="fullside__avslutt" onClick={onAvslutt} aria-label="Avslutt fullsidevisning" aria-keyshortcuts="Escape F" data-hint="Avslutt fullsidevisning (Esc)">
+              <KIkon navn="avsluttFullside" storrelse="ui" />
+              <span className="fullside__avslutttekst">Avslutt</span>
+            </button>
+          ) : onFullside ? (
+            <Fullsideknapp onClick={onFullside} />
+          ) : null}
         </div>
       </div>
       <div
@@ -238,7 +261,7 @@ export function Fullsidelist({
         <div className="fullside__valg">
           {smal ? angre : null}
           {valg}
-          {radhoyde ? (
+          {radhoyde && onAvslutt ? (
             <button
               type="button"
               className="filterpille"
