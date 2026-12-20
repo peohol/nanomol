@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import type { Profilkort } from '@delt/profil'
 import { useAvatarlenker } from '../../auth/avatarer'
 import { useProfil } from '../../auth/okt'
@@ -15,31 +15,9 @@ import { Nanoskriving, type Nanoskrivinghandtak } from './Nanoskriving'
 import { Nanolenkekilder } from './Nanotekst'
 import { eldsteUleste, hengerSammen, navnene, samtalenavn, ulesteOver, ulestetekst, ulesteUnder, type Nanofane } from './nanovisning'
 import { sitatnavn } from '../meldinger/meldingsvisning'
+import { useMeldingslogg, type Kanter, type Rulleplass } from '../meldinger/useMeldingslogg'
 import { useRadvalg } from '../meldinger/useRadvalg'
 import { useLesevakt } from './useLesevakt'
-
-/** Så nær bunnen (px) regnes lista som rullet helt ned, og følger nye meldinger. */
-const NEDERST_INNEN = 48
-/** Så nær toppen (px) hentes eldre meldinger av seg selv. */
-const ELDRE_INNEN = 64
-/** Så lenge står en melding uthevet etter et hopp til den. */
-const UTHEVET_MS = 1800
-
-const rolig = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-
-/** Hvor en samtale sto da den sist ble vist: nederst, eller med en melding øverst i bildet. */
-export interface Rulleplass {
-  nederst: boolean
-  /** Meldingen øverst i bildet og hvor langt ned i lista den sto (px). */
-  nr: number | null
-  fra: number
-}
-
-/** Meldingene øverst og nederst i bildet (løpenumrene), for tallene på uleste over og under. */
-interface Kanter {
-  topp: number | null
-  bunn: number | null
-}
 
 export interface NanosamtalevisningProps {
   nano: Nanomeldinger
@@ -60,13 +38,12 @@ export interface NanosamtalevisningProps {
  * meldinger; har hen rullet opp, står den stille, og «N nye meldinger» tar hen
  * ned. Er det uleste over det som vises, står «N uleste» øverst og tar hen til
  * den eldste av dem. Eldre meldinger hentes ved toppen uten at det man leser,
- * flytter seg. En melding er lest når den har stått synlig en kort stund
- * (`useLesevakt`). Knappene er et grensesnitt, ikke en tilgangskontroll:
- * databasen avgjør hver handling.
+ * flytter seg. Rullingen er felles med chatten (`useMeldingslogg`). En melding
+ * er lest når den har stått synlig en kort stund (`useLesevakt`). Knappene er
+ * et grensesnitt, ikke en tilgangskontroll: databasen avgjør hver handling.
  */
 export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rulleminne }: NanosamtalevisningProps) {
   const meg = useProfil()
-  const logg = useRef<HTMLDivElement>(null)
   const skriving = useRef<Nanoskrivinghandtak>(null)
   const { meldinger, ventende } = samtale
   const navn = samtalenavn(fane, fagmiljo)
@@ -81,25 +58,9 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
     return true
   })
   const { valgt } = radvalg
-  const [uthevet, setUthevet] = useState<number | null>(null)
-  /** Lista står nederst (eller er så kort at den ikke ruller). */
-  const [nederst, setNederst] = useState(true)
-  const nederstFor = useRef(true)
   const [kanter, setKanter] = useState<Kanter>({ topp: null, bunn: null })
   /** Der «Nye meldinger» står: den eldste uleste da samtalen ble vist. Settes én gang, så skillet ikke flytter seg mens man leser. */
   const [skille] = useState(() => eldsteUleste(samtale))
-  /** Meldingen lista skal til når den står der (etter et hopp, kanskje til en som måtte hentes). */
-  const [hopp, setHopp] = useState<{ nr: number; overst: boolean } | null>(null)
-  const apnet = useRef(false)
-  /** Plassen er satt med lista tegnet, og høyden lista hadde da den sist ble lest. */
-  const plassert = useRef(false)
-  const hoyde = useRef(0)
-  const plasser = useRef(() => undefined as void)
-  /** Meldingen øverst og hvor den sto, mens eldre hentes, så den blir stående. */
-  const anker = useRef<{ id: string; fra: number } | null>(null)
-  const tilBunns = useRef(false)
-  const antallVentende = useRef(ventende.length)
-  const bilde = useRef<number | null>(null)
 
   // Den nyeste tilstanden for det som ikke skal lages på nytt for hver endring.
   const na = useRef({ nano, samtale })
@@ -114,131 +75,17 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
   const navnPa = useMemo(() => navnene(meldinger, fane), [meldinger, fane])
   const bildelenke = (sti: string | null | undefined) => (sti ? (lenker.get(sti) ?? null) : null)
 
-  const rader = useCallback(() => [...(logg.current?.querySelectorAll<HTMLElement>('[data-nr]') ?? [])], [])
-  const rad = useCallback((nr: number) => logg.current?.querySelector<HTMLElement>(`[data-nr="${nr}"]`) ?? null, [])
-
-  const rullTilBunns = useCallback((jevnt = false) => {
-    const el = logg.current
-    if (!el) return
-    if (jevnt && !rolig() && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-    else el.scrollTop = el.scrollHeight
-  }, [])
-
-  /** Leser av hvor lista står: nederst eller ikke, og hvilke meldinger som står øverst og nederst i bildet. */
-  const les = useCallback(() => {
-    bilde.current = null
-    const el = logg.current
-    if (!el) return
-    // Lista er ikke tegnet ennå (det store vinduet åpner), eller skjult (forsidepanelene er foldet mens ett dras):
-    // plassen settes, fra der den sist sto synlig, når den har fått høyde igjen. Skjult ser den ut som nederst.
-    if (el.clientHeight === 0) {
-      plassert.current = false
-      return
-    }
-    if (!plassert.current) plasser.current()
-    // Høyden er endret siden sist (vinduet, tastaturet): sto lista nederst, blir den der.
-    if (el.clientHeight !== hoyde.current) {
-      hoyde.current = el.clientHeight
-      if (nederstFor.current) el.scrollTop = el.scrollHeight
-    }
-    const bunn = el.scrollHeight - el.scrollTop - el.clientHeight <= NEDERST_INNEN
-    nederstFor.current = bunn
-    setNederst(bunn)
-    let topp: HTMLElement | null = null
-    let siste: HTMLElement | null = null
-    for (const r of rader()) {
-      if (!topp && r.offsetTop + r.offsetHeight > el.scrollTop) topp = r
-      if (r.offsetTop < el.scrollTop + el.clientHeight) siste = r
-      else break
-    }
-    const nye: Kanter = { topp: topp ? Number(topp.dataset.nr) : null, bunn: siste ? Number(siste.dataset.nr) : null }
-    setKanter((forrige) => (forrige.topp === nye.topp && forrige.bunn === nye.bunn ? forrige : nye))
-    rulleminne.set(na.current.samtale.id, { nederst: bunn, nr: nye.topp, fra: topp ? topp.offsetTop - el.scrollTop : 0 })
-  }, [rader, rulleminne])
-
-  const planleggLesing = useCallback(() => {
-    bilde.current ??= requestAnimationFrame(les)
-  }, [les])
-  useEffect(
-    () => () => {
-      if (bilde.current !== null) cancelAnimationFrame(bilde.current)
-    },
-    [],
-  )
-
-  // Første gang meldingene står: der samtalen sto sist, ellers ved de nyeste.
-  plasser.current = () => {
-    const el = logg.current
-    if (!el || el.clientHeight === 0) return
-    plassert.current = true
-    hoyde.current = el.clientHeight
-    const plass = rulleminne.get(samtale.id)
-    const forrige = plass && !plass.nederst && plass.nr !== null ? rad(plass.nr) : null
-    if (forrige && plass) {
-      el.scrollTop = forrige.offsetTop - plass.fra
-      nederstFor.current = false
-    } else {
-      el.scrollTop = el.scrollHeight
-      nederstFor.current = true
-    }
-  }
-  useLayoutEffect(() => {
-    if (apnet.current) return
-    apnet.current = true
-    plasser.current()
-    les()
-  }, [les])
-
-  // Etter hver endring i lista: et hopp, eldre lagt til over, egne sendt, eller nye mens man står nederst.
-  useLayoutEffect(() => {
-    const el = logg.current
-    if (!el || !apnet.current) return
-    const maal = hopp ? rad(hopp.nr) : null
-    if (hopp && maal) {
-      anker.current = null
-      const til = Math.max(0, hopp.overst ? maal.offsetTop - el.clientHeight * 0.18 : maal.offsetTop - (el.clientHeight - maal.offsetHeight) / 2)
-      if (!rolig() && typeof el.scrollTo === 'function') el.scrollTo({ top: til, behavior: 'smooth' })
-      else el.scrollTop = til
-      // Hoppet til de uleste har skillet «Nye meldinger» å se etter; et sitat fremhever originalen.
-      if (!hopp.overst) setUthevet(hopp.nr)
-      setHopp(null)
-      maal.focus({ preventScroll: true })
-      return
-    }
-    const holdt = anker.current
-    if (holdt) {
-      const melding = el.querySelector<HTMLElement>(`[data-melding="${holdt.id}"]`)
-      if (melding) el.scrollTop = melding.offsetTop - holdt.fra
-      if (!samtale.henterEldre) anker.current = null
-    } else {
-      const nyVentende = ventende.length > antallVentende.current
-      if (tilBunns.current || nyVentende || nederstFor.current) {
-        tilBunns.current = false
-        rullTilBunns()
-      }
-    }
-    antallVentende.current = ventende.length
-    planleggLesing()
-  // Hele `ventende`, ikke bare tallet: en melding som ikke ble sendt, får grunnen og valgene under seg og blir høyere.
-  }, [meldinger, ventende, samtale.henterEldre, hopp, rad, rullTilBunns, planleggLesing])
-
-  // Lista blir lavere eller høyere (svaret over skrivefeltet, tastaturet på mobil): står den nederst, blir den der.
-  useEffect(() => {
-    const el = logg.current
-    if (!el || typeof ResizeObserver !== 'function') return
-    const observator = new ResizeObserver(() => {
-      if (nederstFor.current) rullTilBunns()
-      planleggLesing()
-    })
-    observator.observe(el)
-    return () => observator.disconnect()
-  }, [rullTilBunns, planleggLesing])
-
-  useEffect(() => {
-    if (uthevet === null) return
-    const id = setTimeout(() => setUthevet(null), UTHEVET_MS)
-    return () => clearTimeout(id)
-  }, [uthevet])
+  /** Rullingen: lista følger bunnen, holder plassen når eldre hentes, og kommer tilbake der samtalen sto (fanebytte, det store vinduet). */
+  const { logg, nederst, uthevet, paaRulling, hentEldre, hoppTil, tilDeNyeste, vedSending } = useMeldingslogg({
+    samtale: samtale.id,
+    meldinger,
+    ventende,
+    flereEldre: samtale.flereEldre,
+    henterEldre: samtale.henterEldre,
+    hentEldre: () => nano.hentEldre(samtale.id),
+    rulleminne,
+    vedLesing: (nye) => setKanter((forrige) => (forrige.topp === nye.topp && forrige.bunn === nye.bunn ? forrige : nye)),
+  })
 
   // Meldingen som endres, er borte (slettet eller utløpt): endringen avbrytes.
   useEffect(() => {
@@ -247,35 +94,6 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
 
   useLesevakt(logg, samtale.uleste, meldinger, (nr) => nano.merkLest(samtale.id, nr))
 
-  const hentEldre = useCallback(() => {
-    const el = logg.current
-    const forste = el?.querySelector<HTMLElement>('[data-melding]')
-    if (el && forste?.dataset.melding) anker.current = { id: forste.dataset.melding, fra: forste.offsetTop - el.scrollTop }
-    void na.current.nano.hentEldre(na.current.samtale.id)
-  }, [])
-
-  const paaRulling = () => {
-    const el = logg.current
-    if (!el) return
-    planleggLesing()
-    // Rullingen fra en skjult lista, før plassen er satt igjen, henter ikke eldre.
-    if (!plassert.current) return
-    if (el.scrollTop <= ELDRE_INNEN && samtale.flereEldre && !samtale.henterEldre && !anker.current && !hopp) hentEldre()
-  }
-
-  /** Går til meldingen med nummeret, og henter eldre først når den ikke står i lista. */
-  const hoppTil = useCallback(
-    (nr: number, overst = false) => {
-      nederstFor.current = false
-      setHopp({ nr, overst })
-      if (rad(nr)) return
-      // Finnes ikke meldingen lenger (slettet eller utløpt), glemmes hoppet når hentingen er over.
-      const glem = () => setTimeout(() => setHopp((h) => (h?.nr === nr ? null : h)), 300)
-      void na.current.nano.hentTil(na.current.samtale.id, nr).then(glem, glem)
-    },
-    [rad],
-  )
-
   /** Teksten i en melding som ikke ble sendt, tilbake i skrivefeltet, så den kan rettes. */
   const hentTilbake = (v: Nanoventende) => {
     const dokument = tilDokument(v)
@@ -283,12 +101,6 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
     nano.forkast(samtale.id, v.klient_id)
     skriving.current?.sett(dokument)
     skriving.current?.fokus()
-  }
-
-  const tilDeNyeste = () => {
-    rullTilBunns(true)
-    nederstFor.current = true
-    setNederst(true)
   }
 
   const utkastNa = useRef(utkast)
@@ -424,7 +236,7 @@ export function Nanosamtalevisning({ nano, samtale, fane, fagmiljo, ikon, rullem
           svarnavn={svarTil ? sitatnavn(svarTil, meg.id) : null}
           endrer={endres}
           onSend={(nytt) => {
-            tilBunns.current = true
+            vedSending()
             nano.send(samtale.id, nytt)
           }}
           onEndre={nano.endre}

@@ -400,7 +400,11 @@ kriterium 1 og 4; `docs/qa-testmiljo.md`).
 - Står brukeren nederst, følger lista nye meldinger. Har hen rullet opp,
   står lista stille, og en knapp «N nye meldinger» tar hen ned. Eldre
   meldinger hentes når man ruller til toppen eller trykker «Vis eldre», og
-  plasseringen i lista beholdes.
+  plasseringen i lista beholdes. Blir lista lavere (tastaturet på mobil),
+  blir den nederst om den sto der. Rullingen er felles med nanomeldingene:
+  `useMeldingslogg` i `src/components/meldinger/`, prøvd alene i
+  `src/__tests__/meldingslogg.test.tsx`. Radene, skillene, skrivefeltet og
+  hva som regnes som lest, er chattens egne.
 - Skrivefeltet: Enter sender, Shift+Enter gir ny linje; på berøringsskjerm
   gir Enter ny linje og sendeknappen (papirflyet, navnet «Send») sender. Utkastet bevares (`useBevart`).
 - En arkivert gruppe viser historikken uten skrivefelt, med «Gruppen er

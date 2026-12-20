@@ -252,7 +252,9 @@ de uleste begynte. Står brukeren nederst, følger lista nye meldinger; har hen
 rullet opp, står lista i ro og «↓ N nye meldinger» går til dem. Plassen står
 når eldre meldinger hentes, og når lista har vært skjult (som mens
 forsidepanelene er foldet under et drag): den settes da tilbake til der den
-sist sto synlig.
+sist sto synlig. Rullingen er felles med chatten (`useMeldingslogg` i
+`src/components/meldinger/`); skillet, tallene på uleste og lesingen
+(`useLesevakt`) er nanomeldingenes egne.
 
 **Skrivingen.** Enter sender på PC; sendeknappen står alltid ved feltet.
 Telleren kommer når grensen nærmer seg. Formateringen har ingen fast
@@ -284,6 +286,8 @@ nettleseren, så feltet gir den videre (`lukkVinduetRundt`).
   kall, når svar kommer i en annen rekkefølge enn de ble bedt om, og når
   panelet lukkes mens noe er underveis
 - `src/__tests__/sendeko.test.ts`: den felles sendekøen og runden alene
+- `src/__tests__/meldingslogg.test.tsx`: den felles rullingen alene (bunnen,
+  eldre meldinger, hoppet, plassen når lista har vært skjult)
 - `src/__tests__/qa/nanomeldingernettleser.ts`: hele flaten i nettleseren mot
   det lokale testmiljøet, på PC og mobil, med syntetiske samtaler
   ([qa-testmiljo.md](qa-testmiljo.md))
