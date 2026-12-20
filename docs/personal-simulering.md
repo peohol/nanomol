@@ -357,8 +357,9 @@ er 0,01–0,03). I `periode1` før #1087 er variasjonen ti ganger større
 
 - Med ukesplaner (`periode1`) går avviket fra omtrent fire og fem vakter
   til 0,4, bedre i alle ti frø. Fordelingen følger igjen rollevektene: over
-  tre år lå hver medarbeider før i snitt 6–17 Vakt 1 og 8–24 Vakt 2 fra sin
-  andel (LIS for mange Vakt 1, overleger for mange Vakt 2), nå høyst 0,4.
+  tre år lå medarbeiderne før i snitt opptil 17 Vakt 1 og 24 Vakt 2 fra sin
+  andel (LIS for mange Vakt 1 og for få Vakt 2, overleger omvendt), nå
+  høyst 0,4.
 - Prisen er som varslet i saken: med ukesplaner får flere to vakter i samme
   uke (12 → 20 % av ukene) og vakt dagen etter (1,1 → 2,1 %), fordi den som
   ligger etter, nå faktisk tar igjen.
