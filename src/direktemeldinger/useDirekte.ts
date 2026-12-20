@@ -57,7 +57,9 @@ export function lagOversiktshenting(api: Oversiktsapi = direkteapi): { hent: () 
       const ved = kjente
       const ferske = ved !== null && Date.now() - ved.fra < SJELDEN_HVER
       try {
-        const [samtaler, hentet] = await Promise.all([api.mineDirektesamtaler(), ferske ? null : api.mineChatvalg()])
+        // Etter hverandre, ikke samtidig: da går de over samme tilkobling (`useStatussjekk.ts`).
+        const samtaler = await api.mineDirektesamtaler()
+        const hentet = ferske ? null : await api.mineChatvalg()
         // En endring som kom mens valgene ble hentet, er nyere enn svaret og blir stående.
         if (hentet && kjente === ved) husk(hentet)
         return { pa: true, samtaler, valg: kjente?.valg ?? hentet ?? AVSLAATTE_CHATVALG }

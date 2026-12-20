@@ -36,8 +36,8 @@ export interface Redigeringsrett {
 }
 
 /**
- * `lokalEndringsrett` er svaret fra `public.kan_endre_lokalt_innhold()`, og
- * `null` før det er kommet. `redaktorens` er regelsettene den innloggede er
+ * `lokalEndringsrett` er endringsretten til lokalt innhold
+ * ({@link useLokalEndringsrett}), og `null` før den er kjent. `redaktorens` er regelsettene den innloggede er
  * redaktør for (`redigerbareRegelsett`), og `null` til de er hentet for en
  * redaktør.
  */
@@ -72,7 +72,22 @@ export async function hentLokalEndringsrett(): Promise<boolean> {
   return data === true
 }
 
-/** Om kontoen `bruker` har endringsrett til lokalt innhold; `null` til svaret er kommet. */
-export function useLokalEndringsrett(bruker: string, hent: () => Promise<boolean> = hentLokalEndringsrett): boolean | null {
-  return useKontoensSvar<boolean | null>(bruker, hent, null)
+const UTEN_KALL = async (): Promise<boolean | null> => null
+
+/**
+ * Om kontoen `bruker` har endringsrett til lokalt innhold; `null` til svaret
+ * er kommet. Svaret står i rettighetene (`lokal_endringsrett`, #1076), så det
+ * følger dem uten et eget kall. Bare en database uten feltet (før
+ * migrasjonen er rullet ut) gjør at appen spør `kan_endre_lokalt_innhold()`
+ * selv, som før.
+ */
+export function useLokalEndringsrett(
+  bruker: string,
+  rettigheter: Rettigheter,
+  hent: () => Promise<boolean> = hentLokalEndringsrett,
+): boolean | null {
+  const ukjent = rettigheter === INGEN_RETTIGHETER
+  const reserve = useKontoensSvar<boolean | null>(bruker, !ukjent && rettigheter.lokalEndringsrett === null ? hent : UTEN_KALL, null)
+  if (ukjent) return null
+  return rettigheter.lokalEndringsrett ?? reserve
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ENDRINGSREGISTER, VARSLEDE_ENDRINGER } from '../../data/endringslogg'
-import { useStatussjekk } from '../../hooks/useJevnligSjekk'
+import { useStatussjekk } from '../../hooks/useStatussjekk'
 import { lyttEtterLesteEndringer } from '../../varsler/bjella'
 import {
   arkiverVarsler,
@@ -68,9 +68,7 @@ export function useVarsler(): Varselstatus {
   /** Lagringene av statusen, etter hverandre, så den siste alltid lagres sist. */
   const lagringen = useRef<Promise<void>>(Promise.resolve())
 
-  const sjekk = useCallback(() => {
-    hentUleste().then(setUleste, () => undefined)
-  }, [])
+  const sjekk = useCallback(() => hentUleste().then(setUleste, () => undefined), [])
   useStatussjekk(sjekk)
   useEffect(() => lyttEtterOppfrisking(sjekk), [sjekk])
 

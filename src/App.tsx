@@ -466,7 +466,7 @@ function Arbeidsflate({
   // Hva den innloggede får redigere: fagsidene (felles) og fortolkningen
   // (lokalt), etter rettighetene i databasen (P2a), og regelsettene
   // den innloggede er redaktør for (P5).
-  const lokalEndringsrett = useLokalEndringsrett(profil.id)
+  const lokalEndringsrett = useLokalEndringsrett(profil.id, rettigheter)
   const { mineRedaktoransvar } = konto
   const arbeidsfagmiljoId = rettigheter.arbeidsfagmiljo?.id ?? null
   const redaktorensRegelsett = useMemo(

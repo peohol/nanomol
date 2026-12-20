@@ -90,8 +90,10 @@ describe('rettighetene etter et bytte', () => {
     const { hent, svar } = utsatteHentinger<Rettigheter>()
     const { result } = renderHook(() => useMineRettigheter('u', hent))
     await act(async () => svar[0]!.los(iFagmiljo(KF)))
+    // En vanlig sjekk starter, og før den har svart, ber appen selv om en ny
+    // (statusrunden starter aldri to samtidig, #1076).
     sjekkPaNytt()
-    sjekkPaNytt()
+    act(() => result.current.oppdater())
     expect(hent).toHaveBeenCalledTimes(3)
     await act(async () => svar[2]!.los(iFagmiljo(RT)))
     await act(async () => svar[1]!.los(iFagmiljo(KF)))
