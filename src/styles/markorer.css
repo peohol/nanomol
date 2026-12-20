@@ -137,3 +137,12 @@
   background: var(--under-blekk);
   border-radius: var(--runding-pille);
 }
+
+/* På en boble (diskusjonenes og chattens), øverst til høyre; chatboblen
+   flytter det ut på kanten (`chat.css`). */
+.nyttmerke--boble {
+  position: absolute;
+  top: var(--rom-1);
+  right: var(--rom-1);
+  box-shadow: 0 0 0 2px var(--flate);
+}
