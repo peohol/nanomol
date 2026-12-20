@@ -51,7 +51,11 @@ revoke all on function personal.rydd_ferievurderinger(uuid, uuid, date) from pub
 
 -- En godkjenning som går bort eller kommer til, endrer ønskene av arten
 -- `ferie` uten at noen registrering endres (omgjøringen i Arkiv, vedtakene),
--- så utløseren på registreringene ser det ikke.
+-- så utløseren på registreringene ser det ikke. Utløseren er utsatt til
+-- transaksjonen er ferdig, som utløserne på `oppforinger`: omgjøringen
+-- sletter godkjenningene før den endrer registreringene, og bekreftelsen
+-- skriver kalenderen før godkjenningene, så ønskene underveis er ikke de som
+-- blir stående. Oppryddingen måles mot slutt-tilstanden.
 create function personal.ferievurderinger_etter_godkjenning()
 returns trigger
 language plpgsql
@@ -68,8 +72,9 @@ $$;
 
 revoke all on function personal.ferievurderinger_etter_godkjenning() from public, anon, authenticated, service_role;
 
-create trigger feriegodkjenninger_vurderinger
+create constraint trigger feriegodkjenninger_vurderinger
 after insert or delete on personal.feriegodkjenninger
+deferrable initially deferred
 for each row execute function personal.ferievurderinger_etter_godkjenning();
 
 -- --- 2. Godkjenningen følger datoen også når planleggingen er av --------------------

@@ -924,7 +924,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   som» i Sandkasse, gis og tas bort bare av lokal administrator og føres i
   tilgangsloggen. Den opphører når medarbeideren slutter: den som kommer
   tilbake, er ikke ferieansvarlig før hen utpekes på nytt (som de
-  vaktplanansvarlige, K-TIL-5). De ferieansvarlige kan behandle sine egne ønsker; det
+  vaktplanansvarlige, K-TIL-5; ferieansvaret opphører også når hen kommer
+  tilbake samme dag). De ferieansvarlige kan behandle sine egne ønsker; det
   spores som alt annet.
 - **Oppsettet:** `vacation` gir ønskestatusen (`wishStatus`), statusen et
   godkjent ønske blir (`vacationStatus`) og en valgfri tekst i bekreftelsen

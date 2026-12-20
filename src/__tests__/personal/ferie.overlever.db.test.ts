@@ -130,21 +130,22 @@ describe('omgjøringen i Arkiv', () => {
       { medarbeider: m.alma, dato: man, oppforing: null, revisjon: null, status: S_ID.wishOff, merknad: 'Bryllup, helst hele dagen' },
       { medarbeider: m.alma, dato: addDays(man, 1), oppforing: null, revisjon: null, status: S_ID.wishOff, tid: { start: 12 * 60, end: 16 * 60 } },
     ])])
+    await m.tabell('update personal.oppforinger set laast = true where medarbeider_id = $1 and dato = $2', [m.alma, man])
     const o = (await m.onskeFor(m.alma, man))!
     const v = (await m.vurder(o, [{ fra: o.fra, til: o.til, vurdering: 'avvis' }], null))!
     const avslag = (await m.bekreft([v])).vedtak[0]!
     expect(await m.statuser(m.alma, man, addDays(man, 1))).toEqual([])
     return avslag
   }
-  const innhold = async (man: string) => (await m.rader(m.alma, man, addDays(man, 1))).map((r) => [r.status, r.merknad, r.tid])
+  const innhold = async (man: string) => (await m.rader(m.alma, man, addDays(man, 1))).map((r) => [r.status, r.merknad, r.tid, r.laast])
 
   it('avvist → «Ikke vurdert» gir ønsket tilbake med merknaden og klokkeslettet det hadde', async () => {
     const man = uke.mandag(84)
     const avslag = await avvistOnske(man)
     await m.p.kall('systemarkitekt', OMGJOR, [m.p.S, avslag, 'ikke_vurdert', (await m.vedtaket(avslag)).omgjorbare])
     expect(await innhold(man)).toEqual([
-      [S_ID.wishOff, 'Bryllup, helst hele dagen', undefined],
-      [S_ID.wishOff, undefined, { start: 720, end: 960 }],
+      [S_ID.wishOff, 'Bryllup, helst hele dagen', undefined, true],
+      [S_ID.wishOff, undefined, { start: 720, end: 960 }, undefined],
     ])
     expect((await m.onskeFor(m.alma, man))!.merknader).toEqual(['Bryllup, helst hele dagen'])
   })
@@ -154,8 +155,8 @@ describe('omgjøringen i Arkiv', () => {
     const avslag = await avvistOnske(man)
     await m.p.kall('systemarkitekt', OMGJOR, [m.p.S, avslag, 'godkjent', (await m.vedtaket(avslag)).omgjorbare])
     expect(await innhold(man)).toEqual([
-      [S_ID.vacation, 'Bryllup, helst hele dagen', undefined],
-      [S_ID.vacation, undefined, { start: 720, end: 960 }],
+      [S_ID.vacation, 'Bryllup, helst hele dagen', undefined, true],
+      [S_ID.vacation, undefined, { start: 720, end: 960 }, undefined],
     ])
     expect(await m.godkjente(m.alma, man, addDays(man, 1))).toEqual(m.dager(man, 2))
   })
@@ -197,6 +198,22 @@ describe('omgjøringen i Arkiv', () => {
     await m.bekreft([v3])
     expect((await m.onskeFor(m.alma, tor, 'ferie'))!.vurdering).toBeNull()
   })
+
+  // Omgjøringen sletter godkjenningene før den endrer registreringene. Underveis ser mandag–fredag ut som
+  // ett ønske; vurderingen skal måles mot det som står til slutt (utløseren på godkjenningene er utsatt).
+  for (const [i, beslutning] of (['ikke_vurdert', 'avvist'] as const).entries()) {
+    it(`godkjent ønske → ${beslutning}: vurderingen av egenregistrert ferie rett etter står`, async () => {
+      const man = uke.mandag(133 + 7 * i)
+      const vedtak = await m.behandle(man, 2, 'godkjenn')
+      const ons = addDays(man, 2)
+      await m.legg('vanligB', m.alma, m.dager(ons, 3), S_ID.vacation)
+      const z = (await m.onskeFor(m.alma, ons, 'ferie'))!
+      const vz = (await m.vurder(z, [{ fra: z.fra, til: z.til, vurdering: 'godkjenn' }], null))!
+      await m.p.kall('systemarkitekt', OMGJOR, [m.p.S, vedtak, beslutning, (await m.vedtaket(vedtak)).omgjorbare])
+      expect((await m.onskeFor(m.alma, ons, 'ferie'))!.datoer).toEqual(m.dager(ons, 3))
+      expect(await vurderinger(vz.id)).toHaveLength(1)
+    })
+  }
 
   it('kontroll: en vurdering av et annet ønske hos samme medarbeider står når en godkjenning ved siden av omgjøres', async () => {
     const man = uke.mandag(112)

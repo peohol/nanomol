@@ -2056,7 +2056,10 @@ ikke. Utpekingen opphører når medarbeideren slutter: utløseren
 `medarbeidere_ferieansvar` (`personal.avslutt_ferieansvar`) avslutter raden
 når `aktiv_til` settes, med en føring i tilgangsloggen, så den som blir
 medlem igjen, er uten ferieansvar til hen utpekes på nytt (som de
-vaktplanansvarlige, K-TIL-5; #1105).
+vaktplanansvarlige, K-TIL-5; #1105). Ett tilfelle er strengere enn for de
+vaktplanansvarlige: avsluttes medlemskapet og gis tilbake samme dag,
+gjenbrukes medlemsperioden, så vaktplanansvaret står, mens ferieansvaret er
+avsluttet og må gis på nytt.
 
 **Tabellene** (alle med radsikkerhet og uten rettigheter for API-rollene):
 
@@ -2113,7 +2116,12 @@ vurderingene nær datoen som ikke lenger har et ønske med de samme datoene.
 Den kalles av utløseren over og av `feriegodkjenninger_vurderinger` når en
 godkjenning kommer til eller går bort, for det endrer hvilke datoer som er
 «Ferie uten ledergodkjenning» uten at noen registrering endres (omgjøringen
-i Arkiv). Uten ferieplanlegging i oppsettet røres ingenting. Utløseren
+i Arkiv). Også den utløseren er utsatt til transaksjonen er ferdig
+(`deferrable initially deferred`, `security definer`): omgjøringen sletter
+godkjenningene før den endrer registreringene, og bekreftelsen skriver
+kalenderen før godkjenningene, så en utløser som gikk med en gang, ville
+målt vurderingene mot ønsker som bare finnes underveis. Uten
+ferieplanlegging i oppsettet røres ingenting. Utløseren
 `oppsett_onskestatus` fjerner vurderingene av arten `onske` når en ny
 versjon av oppsettet har en annen ønskestatus enn den siste med
 ferieplanlegging.
