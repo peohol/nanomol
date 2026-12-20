@@ -1170,6 +1170,14 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   dempet. Et trykk på et ønske åpner vurderingen under tidslinjen.
   Kalenderen hentes for alle dagene tidslinjen viser, også før i dag; dager
   den ikke er hentet eller fullstendig for, står skravert, ikke tomme.
+- **Et ferievedtak under en vaktplankladd** (A-REV-04, Peders vedtak
+  20.12.2026, #1155). Har vaktplanansvarlig lagt en vakt i kladden på en dag
+  vedtaket endrer (for eksempel i stedet for et ubehandlet ønske som så
+  godkjennes), står vakten i kladden og er i konflikt, som når medarbeideren
+  selv endrer dagen (K-KLA-2): kladden kan ikke publiseres før
+  vaktplanansvarlig har lagt vakten på nytt eller tatt den ut. Det gjelder
+  bekreftelsen, avslaget, omgjøringen og «Gjenopprett». Den ferieansvarlige
+  ser ikke nødvendigvis kladden, og vedtaket fjerner aldri noe i den.
 - **I den vanlige kalenderen** ser vaktplanansvarlige, lokale
   administratorer og de ferieansvarlige sårbar og svært sårbar bemanning på
   arbeidsdager fra i dag: gul eller rød strek under datoen, «Sårbar» eller
@@ -2028,7 +2036,7 @@ sanntidsstatusen og angrelisten ikke tegner rutenettet på nytt
 | K-HIS-7 | Den samlede endringshistorikken åpner med de siste sju dagene, skiller når endringen ble gjort fra datoene den gjelder, og hentes først når vinduet åpnes, sidevis gjennom indeksene; grensen mellom to sider gis videre som databasen ga den, så ingen endring mistes eller gjentas. Etter en endring i kalenderen hentes oversikten på nytt like langt tilbake som den var hentet (#964). Endringene av de felles aktivitetene står i den samme lista (A-AKT-HI-09 og A-AKT-HI-10) |
 | K-HIS-8 | Raden for en gjenoppretting kan ikke endres; kontosletting nuller bare hvem som gjorde den, og raden følger loggenes oppbevaringstid |
 | K-KLA-1 | Bare planleggerne ser kladden i eksplisitte planleggerflater; Dagen i dag, Ukens aktiviteter, Min plan, ordinær statistikk og varsler viser operativ plan for alle roller; ingen kladd i kollegers API-svar |
-| K-KLA-2 | En medarbeiders nye status på en dag med egen kladdevakt lagres, og kladdevakten markeres som i konflikt, teller ikke i dekningen og regnes som udekket; bare gyldige kladdevakter kan publiseres |
+| K-KLA-2 | En medarbeiders nye status på en dag med egen kladdevakt lagres, og kladdevakten markeres som i konflikt, teller ikke i dekningen og regnes som udekket; bare gyldige kladdevakter kan publiseres. Det samme gjelder et ferievedtak som endrer dagen (§6.6, #1155) |
 | K-KLA-3 | En kladd med konflikt kan ikke publiseres; serveren kontrollerer på nytt ved publisering, også når to planleggere publiserer samtidig |
 | K-KLA-4 | Endret grunnlag uten konflikt vises før publisering, og «Oppdater» gir en gyldig kladd med færrest mulige endringer |
 | K-KLA-5 | Endring i publisert plan (manuelt, overtakelse eller publisert forslag) er atomisk med versjonskontroll per celle; en samtidig egen statusendring gir konflikt for hele endringen, prøvd med to forbindelser mot ekte Postgres 17 |
