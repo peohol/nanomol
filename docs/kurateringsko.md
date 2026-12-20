@@ -103,7 +103,11 @@ Køen gir ut det klare stoffet med flest poeng; grunnene står i klartekst i
 
 Tallene fra sidene (elementer, seksjoner med innhold, referanser, elementer
 uten kilde) leses med appens egne lesere som testbrukeren (den samme som
-funksjonstesten bruker), høyst én gang i døgnet. Bare tallene lagres, og
+funksjonstesten bruker), høyst én gang i døgnet, og bare for sidene som er
+nye eller endret: versjonen av siden (`les_stoffsideversjoner`) står sammen
+med tallene (`maal.versjon`), og en side med samme versjon leses ikke. Sidene
+leses én om gangen. Kan versjonene ikke leses, leses alle sidene. Tallene som
+er lagret uten versjon, regnes ut én gang til. Bare tallene lagres, og
 hvordan koblingen til FEST står (`maal.fest`: `koblet`, `ingen_i_fest`,
 `trenger_vurdering` eller `ikke_vurdert`, aldri begrunnelsen). En side som ikke
 er koblet eller venter på en faglig vurdering, får en grunn som ber kuratoren
@@ -173,8 +177,11 @@ kontrollpunktene og navnene på kuratorjobbgrenene evidensjournalen viser til),
 gjennom `/api/kuratering-ko`. Arbeidsflyten logger inn med GitHubs OIDC-token,
 så det finnes ingen hemmelighet å lagre; serveren slipper bare inn
 «Kurateringskø» og oppryddingen av kuratorjobbgrenene
-(`docs/kuratorjobber.md`) på `main`. Svarer OUSFAR ikke, går kjøringen videre uten grenene og prøver igjen
-neste time; imens gis bare kurateringer som fortsettes, ut.
+(`docs/kuratorjobber.md`) på `main`. De to listene står på grenen
+(`kuratering.grener`) og settes når en dekningsmatrise eller en evidensjournal
+lagres, så lesingen aldri åpner dokumentene. Svarer OUSFAR ikke, går
+kjøringen videre uten grenene og prøver igjen ved neste kjøring; imens gis
+bare kurateringer som fortsettes, ut.
 
 - **Riktig stoff og art.** En gren hører bare til et stoff når den gjelder
   det samme stoffet og har arten kurateringen krever: `de_novo` for en de
@@ -302,7 +309,10 @@ Arbeidsflyten «Kurateringskø» (`.github/workflows/kurateringsko.yml`) kjører
 
 - når en forespørsel committes på en øktgren (den lille jobben «videresend»
   starter køen på `main`, uten hemmeligheter, som for kuratorjobbene);
-- hver time, for fristene, grenene, PR-ene og utrullingene;
+- hver fjerde time (tidsplanen står i arbeidsflyten, og bare der), for
+  grenene, PR-ene og utrullingene når ingen spør. Fristene trenger ikke
+  tidsplanen: hver kjøring frigir det som er gått ut, før den svarer, så en
+  utløpt reservasjon aldri står i veien for den neste som ber om en oppgave;
 - for hånd: Actions → Kurateringskø → Run workflow (med `maal` for å måle
   sidene med en gang).
 

@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { lagFaginnholdslager } from '../faginnhold/lagring'
 import { lagFaginnholdsleser } from '../faginnhold/lesing'
@@ -40,7 +41,7 @@ import {
   type Registerstoff,
   type Utrulling,
 } from '../kurateringsko/ko'
-import { maalSide, malRegisteret, REDAKSJONELLE_PANELER } from '../kurateringsko/maling'
+import { MAALFORMAT, maalSide, malRegisteret, REDAKSJONELLE_PANELER } from '../kurateringsko/maling'
 import { lagGrenleser } from '../kurateringsko/grener'
 import {
   FORESPORSELSFIL,
@@ -840,41 +841,141 @@ describe('historikken i repoet', () => {
 })
 
 describe('tallene fra databasen', () => {
+  const STOFF = 'syntetisk-stoff'
+  let klient: SupabaseClient
+  let lager: ReturnType<typeof lagFaginnholdslager>
+  let leser: ReturnType<typeof lagFaginnholdsleser>
+  let side: string
   let resultat: Awaited<ReturnType<typeof malRegisteret>>
   let direkte: Sidemaal
+
+  const tekst = (kilde: string | null) => ({
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Syntetisk.' }, ...(kilde ? [{ type: SITERING, attrs: { referanser: [kilde] } }] : [])] }],
+  })
+  const publiser = async () => {
+    for (const steg of publiseringsplan(await leser.lesStoffside(STOFF, 'utkast'))) await lager.publiserUtkast(steg.id, steg.revisjon)
+  }
+
+  /**
+   * Klienten med en versjon for hver side (`versjoner`, eller en feil når den
+   * er `null`), og med sidene som faktisk ble lest. `stopp` lar lesingen av
+   * én side feile.
+   */
+  function medVersjoner(versjoner: Readonly<Record<string, string>> | null, stopp: string | null = null) {
+    const lest: string[] = []
+    const pakket = new Proxy(klient, {
+      get(mal, navn, mottaker) {
+        if (navn !== 'rpc') return Reflect.get(mal, navn, mottaker) as unknown
+        return (funksjon: string, argumenter: Record<string, unknown>) => {
+          if (funksjon === 'les_stoffsideversjoner') {
+            return Promise.resolve(
+              versjoner
+                ? { data: Object.entries(versjoner).map(([slug, versjon]) => ({ id: slug, slug, versjon })), error: null }
+                : { data: null, error: { message: 'Syntetisk: versjonene kan ikke leses.' } },
+            )
+          }
+          if (funksjon === 'les_stoff') {
+            lest.push(String(argumenter.stoff))
+            if (argumenter.stoff === stopp) return Promise.resolve({ data: null, error: { message: 'Syntetisk: siden kan ikke leses.' } })
+          }
+          return mal.rpc(funksjon, argumenter)
+        }
+      },
+    })
+    return { klient: pakket, lest }
+  }
+  const maalFor = (m: Awaited<ReturnType<typeof malRegisteret>>) => m.stoffer.find((s) => s.stoff === STOFF)?.maal ?? null
 
   beforeAll(async () => {
     const db = await nyDatabase()
     const admin = await opprettBruker(db, { brukernavn: 'redaktor', fornavn: 'Rita', etternavn: 'Redaktør', rolle: 'admin', systemarkitekt: true })
     const bruker = await opprettBruker(db, { brukernavn: SYSTEMBOT, fornavn: 'System', etternavn: 'Bot', rolle: 'user' })
     const kall = faginnholdskall(db, admin)
-    const lager = lagFaginnholdslager(kall.klientFor(admin))
+    lager = lagFaginnholdslager(kall.klientFor(admin))
+    leser = lagFaginnholdsleser(kall.klientFor(admin))
     const kilde = (await lager.opprettUtkast('referanse', { tittel: 'Syntetisk kilde', forfattere: 'Nordmann O', aar: '2020', lenke: '' })).id
-    const side = (await lager.opprettUtkast('infoside', { navn: 'Syntetisk stoff' })).id
-    const tekst = (sitert: boolean) => ({
-      type: 'doc',
-      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Syntetisk.' }, ...(sitert ? [{ type: SITERING, attrs: { referanser: [kilde] } }] : [])] }],
-    })
-    await lager.opprettUtkast('innholdselement', { infoside: side, posisjon: 0, panel: 'indikasjon', elementtype: 'riktekst', data: { dokument: tekst(true) } })
-    await lager.opprettUtkast('innholdselement', { infoside: side, posisjon: 0, panel: 'dosering', elementtype: 'riktekst', data: { dokument: tekst(false) } })
-    const leser = lagFaginnholdsleser(kall.klientFor(admin))
-    for (const steg of publiseringsplan(await leser.lesStoffside('syntetisk-stoff', 'utkast'))) await lager.publiserUtkast(steg.id, steg.revisjon)
-    const klient = kall.klientFor(bruker)
+    side = (await lager.opprettUtkast('infoside', { navn: 'Syntetisk stoff' })).id
+    await lager.opprettUtkast('innholdselement', { infoside: side, posisjon: 0, panel: 'indikasjon', elementtype: 'riktekst', data: { dokument: tekst(kilde) } })
+    await lager.opprettUtkast('innholdselement', { infoside: side, posisjon: 0, panel: 'dosering', elementtype: 'riktekst', data: { dokument: tekst(null) } })
+    await publiser()
+    klient = kall.klientFor(bruker)
     resultat = await malRegisteret(klient, T0)
-    direkte = maalSide(byggSidemodell(await lagFaginnholdsleser(klient).lesStoffside('syntetisk-stoff', 'publisert')), T0)
+    direkte = maalSide(byggSidemodell(await lagFaginnholdsleser(klient).lesStoffside(STOFF, 'publisert')), T0)
   }, 120_000)
 
   it('leser alle de aktive stoffene i registeret, med tallene for sidene som finnes', () => {
-    const syntetisk = resultat.stoffer.find((s) => s.stoff === 'syntetisk-stoff')
-    expect(syntetisk).toEqual({ stoff: 'syntetisk-stoff', navn: 'Syntetisk stoff', aktiv: true, maal: direkte })
+    const syntetisk = resultat.stoffer.find((s) => s.stoff === STOFF)
+    expect(syntetisk).toMatchObject({ stoff: STOFF, navn: 'Syntetisk stoff', aktiv: true, maal: direkte })
     expect(direkte).toMatchObject({ side: true, elementer: 2, paneler_med_innhold: 2, referanser: 1, elementer_uten_kilde: 1, fest: 'ikke_vurdert' })
     // Stoffene i datafilen uten publisert side i denne databasen.
     expect(resultat.stoffer.find((s) => s.stoff === 'citalopram')).toMatchObject({ aktiv: true, maal: { side: false } })
     expect(resultat.stoffer.length).toBeGreaterThan(90)
-    expect(resultat.feilet).toBe(0)
+    expect(resultat).toMatchObject({ lest: 1, feilet: 0 })
     // Bare tall: ingenting av innholdet.
     expect(JSON.stringify(resultat)).not.toContain('Syntetisk kilde')
   })
+
+  it('leser bare sidene som er nye eller endret siden tallene ble regnet ut', async () => {
+    // Første gang: siden leses, og versjonen står med tallene.
+    const forste = medVersjoner({ [STOFF]: 'v1' })
+    const malt = await malRegisteret(forste.klient, T0)
+    expect(forste.lest).toEqual([STOFF])
+    expect(malt).toMatchObject({ lest: 1, feilet: 0 })
+    const tall = maalFor(malt)!
+    expect(tall).toEqual({ ...direkte, versjon: expect.stringContaining('v1') })
+    const har = { [STOFF]: tall }
+
+    // Samme versjon: ingen side leses, og køen beholder tallene den har (`maal` er `null`).
+    const uendret = medVersjoner({ [STOFF]: 'v1' })
+    const igjen = await malRegisteret(uendret.klient, om(T0, 24), har)
+    expect(uendret.lest).toEqual([])
+    expect(igjen).toMatchObject({ lest: 0, feilet: 0 })
+    expect(maalFor(igjen)).toBeNull()
+    expect(igjen.stoffer.length).toBe(malt.stoffer.length)
+    // Stoffene uten side koster ingen lesing og får tallene sine som før.
+    expect(igjen.stoffer.find((s) => s.stoff === 'citalopram')).toMatchObject({ maal: { side: false } })
+
+    // Siden endres og får ny versjon: bare den leses, og tallene er nye.
+    await lager.opprettUtkast('innholdselement', { infoside: side, posisjon: 0, panel: 'tdm', elementtype: 'kinetikkort', data: { tittel: 'Syntetisk kort', dokument: tekst(null) } })
+    await publiser()
+    const endret = medVersjoner({ [STOFF]: 'v2' })
+    const ny = await malRegisteret(endret.klient, om(T0, 48), har)
+    expect(endret.lest).toEqual([STOFF])
+    expect(maalFor(ny)).toMatchObject({ kl: om(T0, 48), elementer: 3, paneler_med_innhold: 3, elementer_uten_kilde: 2, versjon: expect.stringContaining('v2') })
+  }, 60_000)
+
+  it('leser siden én gang til når tallene er fra før versjonene, eller regnet ut på en eldre måte', async () => {
+    const { versjon, ...utenVersjon } = maalFor(await malRegisteret(medVersjoner({ [STOFF]: 'v1' }).klient, T0))!
+    expect(versjon).toBe(`${MAALFORMAT}:v1`)
+    for (const fra of [utenVersjon, { ...utenVersjon, versjon: `${MAALFORMAT - 1}:v1` }, { ...utenVersjon, side: false, versjon }]) {
+      const m = medVersjoner({ [STOFF]: 'v1' })
+      expect(maalFor(await malRegisteret(m.klient, T0, { [STOFF]: fra }))).toMatchObject({ side: true, versjon })
+      expect(m.lest).toEqual([STOFF])
+    }
+  }, 60_000)
+
+  it('en side som ikke kan leses, beholder tallene og prøves igjen neste gang', async () => {
+    const forrige = { [STOFF]: { ...direkte, versjon: `${MAALFORMAT}:v1` } }
+    const m = medVersjoner({ [STOFF]: 'v2' }, STOFF)
+    const malt = await malRegisteret(m.klient, T0, forrige)
+    expect(m.lest).toEqual([STOFF])
+    expect(malt).toMatchObject({ lest: 0, feilet: 1 })
+    // Ingen nye tall og ingen ny versjon: køen lar tallene stå, og neste måling ser at versjonen fortsatt er en annen.
+    expect(maalFor(malt)).toBeNull()
+  }, 60_000)
+
+  it('leser alle sidene når versjonene ikke kan leses, og lagrer da ingen versjon', async () => {
+    const m = medVersjoner(null)
+    const malt = await malRegisteret(m.klient, T0, { [STOFF]: { ...direkte, versjon: `${MAALFORMAT}:v1` } })
+    expect(m.lest).toEqual([STOFF])
+    expect(maalFor(malt)).toMatchObject({ side: true })
+    expect(maalFor(malt)).not.toHaveProperty('versjon')
+    // En side versjonslisten ikke har med, leses også.
+    const uten = medVersjoner({})
+    await malRegisteret(uten.klient, T0, { [STOFF]: { ...direkte, versjon: `${MAALFORMAT}:v1` } })
+    expect(uten.lest).toEqual([STOFF])
+  }, 60_000)
 })
 
 /* --- Hele livsløpet gjennom git -------------------------------------------- */
@@ -947,7 +1048,7 @@ describe('livsløpet gjennom git', () => {
     kjorKo({
       git,
       github,
-      maling: async () => ({ stoffer: REGISTER, feilet: 0 }),
+      maling: async () => ({ stoffer: REGISTER, lest: REGISTER.length, feilet: 0 }),
       reserveregister: [],
       repo: { migrasjoner: [], journaler: [] },
       na: () => na,
@@ -1039,10 +1140,38 @@ describe('livsløpet gjennom git', () => {
     expect(await kjor(o, T0)).toMatchObject({ skrevet: false })
   }, 60_000)
 
+  it('målingen får tallene køen har, og en uendret side beholder dem', async () => {
+    const o = oppsett()
+    const sett: Readonly<Record<string, Sidemaal | null>>[] = []
+    const med = (na: string, stoffer: Registerstoff[]) =>
+      kjorKo({
+        git: o.git,
+        github: null,
+        maling: async (forrige) => {
+          sett.push(forrige)
+          return { stoffer, lest: stoffer.filter((s) => s.maal).length, feilet: 0 }
+        },
+        reserveregister: [],
+        repo: { migrasjoner: [], journaler: [] },
+        na: () => na,
+        innst: INNST,
+      })
+    const medVersjon = REGISTER.map((r) => ({ ...r, maal: { ...r.maal!, versjon: `1:${r.stoff}` } }))
+    expect(await med(T0, medVersjon)).toMatchObject({ skrevet: true, malt: { stoffer: 3, lest: 3, feilet: 0 } })
+    expect(sett).toEqual([{}])
+    // Neste måling: bare beta er endret. De andre kommer uten tall og beholder dem de har, med versjonen.
+    const senere = om(T0, INNST.maling_timer)
+    const beta = { ...maal(5), kl: senere, versjon: '1:beta-2' }
+    expect(await med(senere, REGISTER.map((r) => ({ ...r, maal: r.stoff === 'beta' ? beta : null })))).toMatchObject({ malt: { stoffer: 3, lest: 1 } })
+    expect(sett[1]).toEqual(Object.fromEntries(medVersjon.map((r) => [r.stoff, r.maal])))
+    expect(Object.fromEntries(Object.values(ko(o).stoffer).map((s) => [s.stoff, s.maal]))).toEqual({ alfa: medVersjon[0]!.maal, beta, gamma: medVersjon[2]!.maal })
+    expect(ko(o).malt_kl).toBe(senere)
+  }, 60_000)
+
   it('gir ikke ut et nytt stoff når grenene i OUSFAR ikke kunne leses', async () => {
     const o = oppsett()
     const med = (grener: () => Promise<Greninfo[]>) =>
-      kjorKo({ git: o.git, github: null, maling: async () => ({ stoffer: REGISTER, feilet: 0 }), grener, reserveregister: [], repo: { migrasjoner: [], journaler: [] }, na: () => T0, innst: INNST })
+      kjorKo({ git: o.git, github: null, maling: async () => ({ stoffer: REGISTER, lest: REGISTER.length, feilet: 0 }), grener, reserveregister: [], repo: { migrasjoner: [], journaler: [] }, na: () => T0, innst: INNST })
     sporr(o, 'kurateringsko/okt/en', { id: '1', handling: 'reserver' })
     await med(async () => {
       throw new Error('Syntetisk: OUSFAR svarer ikke.')
@@ -1110,12 +1239,38 @@ describe('livsløpet gjennom git', () => {
     await kjor(o, om(T0, 24 * dager + 2))
     expect(ko(o).okter).toEqual({})
   }, 60_000)
+  it('en reservasjon som er gått ut, frigis av kjøringen som svarer den neste som spør', async () => {
+    const o = oppsett()
+    sporr(o, 'kurateringsko/okt/en', { id: '1', handling: 'reserver' })
+    await kjor(o, T0)
+    const forste = svar(o, 'kurateringsko/okt/en').oppgave!
+    expect(forste).toMatchObject({ stoff: 'beta' })
+    // Før fristen står reservasjonen i veien (én aktiv om gangen her).
+    sporr(o, 'kurateringsko/okt/to', { id: '1', handling: 'reserver' })
+    await kjor(o, om(T0, 1))
+    expect(svar(o, 'kurateringsko/okt/to')).toMatchObject({ utfall: 'ingen_oppgave' })
+    // Etter fristen, uten noen kjøring etter tidsplanen i mellomtiden: den
+    // samme kjøringen frigir den utløpte reservasjonen og gir ut en oppgave
+    // (her det avbrutte stoffet, til den som spør nå).
+    const etter = om(forste.frist_kl, 1)
+    sporr(o, 'kurateringsko/okt/to', { id: '2', handling: 'reserver' })
+    const kjoring = await kjor(o, etter)
+    expect(kjoring.utlopt).toEqual(['beta'])
+    expect(svar(o, 'kurateringsko/okt/to')).toMatchObject({ foresporsel_id: '2', utfall: 'ok', oppgave: { stoff: 'beta', forsok: 2 } })
+    expect(ko(o).stoffer.beta!.reservasjon).toMatchObject({ okt: 'kurateringsko/okt/to' })
+  }, 60_000)
 })
 
 /* --- Arbeidsflyten ---------------------------------------------------------- */
 
 describe('arbeidsflyten', () => {
   const flyt = readFileSync(`${ROT}.github/workflows/kurateringsko.yml`, 'utf8')
+
+  it('starter når en kurator spør, og ellers etter én tidsplan', () => {
+    // Forespørslene besvares med en gang; tidsplanen (takten står bare der) følger opp når ingen spør.
+    expect(flyt).toMatch(/^ {2}push:\n {4}branches: \['kurateringsko\/okt\/\*\*'\]\n {4}paths: \['kurateringsko\/foresporsel\.json'\]$/m)
+    expect(flyt.match(/- cron: '[\d*/,-]+(?: [\d*/,-]+){4}'/g)).toHaveLength(1)
+  })
 
   it('leser kurateringsgrenene med OIDC-tokenet, bare fra jobben på main', () => {
     const ko = flyt.slice(flyt.indexOf('\n  ko:'))

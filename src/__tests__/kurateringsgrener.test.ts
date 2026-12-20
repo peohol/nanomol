@@ -1462,6 +1462,70 @@ describe('statusen og agentene', () => {
     expect(JSON.stringify(etter)).not.toContain('syntetisk fagtekst')
   })
 
+  it('gir kurateringskøen det samme svaret som da listene ble lest ut av dokumentene ved hvert kall', async () => {
+    // Fasiten er spørringen funksjonen hadde før listene ble lagret på grenen.
+    const les = (fil: string) => readFileSync(new URL(`../../supabase/migrations/${fil}`, import.meta.url), 'utf8')
+    const gammel = /as \$\$([\s\S]*?)\$\$;/.exec(les('20261116081000_kostatus_kuratorjobber.sql'))![1]!
+    const sammenlign = async () => {
+      const [svar] = await kall.fasit<{ gammel: Json[]; ny: Json[] }>(`select (${gammel}) as gammel, public.kuratering_kostatus() as ny`)
+      expect(svar!.ny).toEqual(svar!.gammel)
+      return svar!.ny
+    }
+    const dokument = (gren: string, art: string, innhold: Json) => agent(claude, 'dokument', { gren, art, innhold })
+    const [a, b] = (await kall.fasit<{ p: string[] }>('select kuratering.kontrollpunkter() as p'))[0]!.p
+    const utsatt = (nokkel: unknown) => ({ nokkel, status: 'utsatt_sikkerhetsfilter' })
+
+    // Grener i flere statuser: uten dokumenter, til kontroll, publisert og forkastet.
+    const uten = await kuratertGren('Uten dokumenter')
+    const klar = await kuratertGren('Til kontroll')
+    await medDokumenter(klar.gren)
+    await agent(claude, 'til_kontroll', { gren: klar.gren, revisjon: 1 })
+    const ferdig = await kuratertGren('Ferdig')
+    await tilGodkjent(ferdig.gren)
+    await adm('publiser', { gren: ferdig.gren, revisjon: 1 })
+    const forkastet = await kuratertGren('Forkastet')
+    await dokument(forkastet.gren, 'dekningsmatrise', { omrader: [utsatt(a)] })
+    await agent(claude, 'forkast', { gren: forkastet.gren })
+    await sammenlign()
+
+    // Flere versjoner, i en annen rekkefølge enn modellens, doble, ukjente og ugyldige oppføringer.
+    const g = await kuratertGren('Mange versjoner')
+    await dokument(g.gren, 'dekningsmatrise', { omrader: [utsatt(b), utsatt('ikke_et_kontrollpunkt'), 'tekst', 7, null, utsatt(null), utsatt(a), utsatt(b), { nokkel: a, status: 'dekket' }] })
+    await dokument(g.gren, 'evidensjournal', { kuratorjobber: ['kuratorjobb/b-2 (syntetisk)', 'kuratorjobb/a-1', 'kuratorjobb/b-2', 7, null] })
+    expect((await sammenlign()).find((x) => x.id === g.gren)).toMatchObject({ utsatte: [a, b], kuratorjobber: ['kuratorjobb/a-1', 'kuratorjobb/b-2'] })
+    // Grenen har det dokumentet sier; hva som er et kontrollpunkt, avgjøres når statusen leses.
+    expect((await kall.fasit<{ utsatte: string[] }>('select utsatte from kuratering.grener where id = $1', [g.gren]))[0]!.utsatte).toContain('ikke_et_kontrollpunkt')
+    for (const innhold of [{ omrader: { nokkel: a, status: 'utsatt_sikkerhetsfilter' } }, { omrader: 'x' }, {}, { omrader: [utsatt(b)] }]) {
+      await dokument(g.gren, 'dekningsmatrise', innhold)
+      await sammenlign()
+    }
+    for (const innhold of [{ kuratorjobber: 'kuratorjobb/tekst' }, { kuratorjobber: { gren: 'kuratorjobb/objekt' } }, {}, { kuratorjobber: ['kuratorjobb/c-3'] }]) {
+      await dokument(g.gren, 'evidensjournal', innhold)
+      await sammenlign()
+    }
+    // Den siste versjonen bestemmer, også om en eldre legges inn etterpå.
+    await kall.fasit(
+      `insert into kuratering.dokumenter (gren, infoside, art, versjon, innhold)
+       select d.gren, d.infoside, d.art, 0, $2::jsonb from kuratering.dokumenter d where d.gren = $1 and d.versjon = 1 and d.art in ('dekningsmatrise', 'evidensjournal')`,
+      [g.gren, JSON.stringify({ omrader: [utsatt(a)], kuratorjobber: ['kuratorjobb/eldst'] })],
+    )
+    const etter = await sammenlign()
+    expect(etter.find((x) => x.id === g.gren)).toMatchObject({ utsatte: [b], kuratorjobber: ['kuratorjobb/c-3'] })
+    expect(etter.find((x) => x.id === uten.gren)).toMatchObject({ utsatte: [], kuratorjobber: [] })
+    expect(etter.find((x) => x.id === forkastet.gren)).toMatchObject({ status: 'arkivert', utsatte: [a] })
+    expect(new Set(etter.map((x) => x.status)).size).toBeGreaterThanOrEqual(4)
+
+    // Migrasjonen fyller listene for grenene som fantes: de samme listene som utløseren har satt.
+    const fyll = /\nupdate kuratering\.grener g\nset utsatte[\s\S]*?;\n/.exec(les('20261220083000_kostatus_uten_dokumentlesing.sql'))![0]
+    const lister = () => kall.fasit('select id, utsatte, kuratorjobber from kuratering.grener order by id')
+    const satt = await lister()
+    expect(JSON.stringify(satt)).toContain('kuratorjobb/c-3')
+    await kall.fasit(`update kuratering.grener set utsatte = '{}', kuratorjobber = '{}'`)
+    await kall.fasit(fyll)
+    expect(await lister()).toEqual(satt)
+    await sammenlign()
+  })
+
   it('gir alle innloggede kurateringene per fagside, uten fagtekst og uten de forkastede', async () => {
     const pagaar = await kuratertGren('Oversiktsstoff')
     const forkastet = await kuratertGren('Forkastet oversiktsstoff')
@@ -1578,6 +1642,22 @@ describe('de novo', () => {
 })
 
 describe('historikken', () => {
+  it('hjelperne andre funksjoner kaller for hver rad, er skrevet i plpgsql', async () => {
+    // En SQL-funksjon med `set search_path` planlegges på nytt for hvert kall fra en annen funksjon på
+    // Postgres 17 (produksjonen). Testdatabasen er Postgres 18 og viser ikke kostnaden, så språket kontrolleres her.
+    const HJELPERE = ['kuratorjobber_i', 'revisjon_beholdes', 'utsatte_i']
+    const rader = await kall.fasit<{ navn: string; sprak: string; oppsett: string[] | null }>(
+      `select p.proname as navn, l.lanname as sprak, p.proconfig as oppsett
+       from pg_proc p
+       join pg_namespace n on n.oid = p.pronamespace
+       join pg_language l on l.oid = p.prolang
+       where n.nspname = 'kuratering' and p.proname = any($1)
+       order by 1`,
+      [HJELPERE],
+    )
+    expect(rader).toEqual(HJELPERE.map((navn) => ({ navn, sprak: 'plpgsql', oppsett: ['search_path=""'] })))
+  })
+
   it('kan ikke endres eller slettes', async () => {
     const k = await kuratertGren()
     expect((await feilFra(() => db.query('update kuratering.grenrevisjoner set melding = $1', ['x'])))?.code).toBe('42501')
