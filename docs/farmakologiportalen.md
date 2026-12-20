@@ -97,7 +97,11 @@ GitHub. Én kjøring:
 4. lager rapporten til «Datakilder» (under);
 5. ber databasen bytte inn alt i én transaksjon (`fp_fullfor_synk`). Hver type
    må ha minst 80 % av radene fra før (komponenter og analyser 90 %). Ellers,
-   eller går noe galt, står det som lå der fra før, urørt.
+   eller går noe galt, står det som lå der fra før, urørt. Bare radene som er
+   nye, endret, borte eller tilbake, skrives; en rad som er lik som før, røres
+   ikke (`20261220095000_fp_og_cypinfo_bytter_bare_endrede_rader`, som for
+   FEST i `docs/legemiddeldata.md`). `sist_sett_synk` er derfor den siste
+   kjøringen som skrev raden.
 
 Er ingenting endret, blir kjøringen «uendret». Kjøringen lager ingen commit
 og ingen migrasjon. Rådataene lagres ved siden av det OUSFAR leste, med
