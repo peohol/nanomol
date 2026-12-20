@@ -9,8 +9,13 @@
  * viser den samme samtalen, med de samme meldingene, ventende meldingene og
  * lest-merkingen, ikke hver sin kopi. Kontrolleren startes av den første
  * visningen og stoppes (abonnement og livstegn) når den siste forsvinner.
+ *
+ * En kontroller med meldinger som ikke er bekreftet sendt, står til samtalen
+ * åpnes igjen, så de sendes da og ikke forsvinner. Bare i minnet, som
+ * utkastene: alt glemmes når kontoen i fanen skifter.
  */
 import { useEffect, useSyncExternalStore } from 'react'
+import { vedOktskifte } from '../auth/oktskifte'
 import { meldGruppeendring } from '../components/grupper/gruppevisning'
 import {
   endreGruppemelding,
@@ -35,6 +40,8 @@ export interface Chatkrok {
   (id: string): Gruppechat
   /** Henter det nye og rettighetene på nytt i alle samtalene som står åpne, etter noe brukeren selv har endret. */
   oppfriskAlle: () => void
+  /** Glemmer alt som er hentet og alt som venter på å bli sendt, i alle samtalene. */
+  glem: () => void
 }
 
 /**
@@ -64,20 +71,31 @@ export function lagChatkrok(avhengigheter: Chatavhengigheter): Chatkrok {
         if (delt.brukere > 0) return
         delt.kontroller.stopp()
         // Glemmes når ingen har tatt den i bruk igjen innen samme runde (React tar
-        // effektene ned og opp igjen i utviklingsmodus), så meldingene ikke blir
-        // liggende i minnet.
+        // effektene ned og opp igjen i utviklingsmodus). Meldingene ligger ikke i
+        // minnet etter stoppet; kontrolleren står bare så lenge noe venter på å bli sendt.
         queueMicrotask(() => {
-          if (delt.brukere === 0 && delte.get(id) === delt) delte.delete(id)
+          if (delt.brukere === 0 && delte.get(id) === delt && delt.kontroller.hent().ventende.length === 0) delte.delete(id)
         })
       }
-    }, [id])
+      // Kontrolleren også: etter `glem` er den en ny, som må startes.
+    }, [id, kontroller])
     return useSyncExternalStore(kontroller.lytt, kontroller.hent)
   }
+
+  const glem = () => {
+    const alle = [...delte.values()]
+    delte.clear()
+    for (const { kontroller } of alle) kontroller.tom()
+  }
+  // Ingenting av den forrige kontoens samtaler står igjen når kontoen i fanen skifter,
+  // og ingenting den skrev, sendes for den neste.
+  vedOktskifte(glem)
 
   return Object.assign(useChat, {
     oppfriskAlle: () => {
       for (const { kontroller, brukere } of delte.values()) if (brukere > 0) kontroller.hent().oppfrisk()
     },
+    glem,
   })
 }
 

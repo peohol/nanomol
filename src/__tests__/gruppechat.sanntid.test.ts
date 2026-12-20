@@ -4,12 +4,14 @@
  * docs/gruppechat.md, «Sanntiden»), mot en falsk server og en falsk kanal:
  * dørklokken, gjenoppkobling med riktig historikk (kriterium 7), samtidige
  * meldinger uten tap eller duplikater (kriterium 8), tap av tilgang mens
- * chatten er åpen (kriterium 4 i klienten), dobbel sending, livstegnet og
- * oppryddingen. Tilgangen selv prøves mot databasen (tråd A).
+ * chatten er åpen (kriterium 4 i klienten), dobbel sending, sendinger som
+ * pågår når chatten lukkes, eldre sider som hentes mens chatten endrer seg,
+ * livstegnet og oppryddingen. Tilgangen selv prøves mot databasen (tråd A).
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { vi } from 'vitest'
 import { lagChatkontroller, LIVSTEGN_MS, SIDESTORRELSE, type Chatkontroller } from '../gruppechat/kontroller'
+import type { Chatside, Gruppemelding } from '../gruppechat/modell'
 import { Falskchatserver, vent } from './hjelp/falskchat'
 import { TESTPERSONER } from './hjelp/testchat'
 
@@ -32,6 +34,21 @@ const tekster = (k: Chatkontroller) => k.hent().meldinger.map((m) => m.tekst)
 function settSynlighet(synlig: boolean) {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (synlig ? 'visible' : 'hidden') })
   document.dispatchEvent(new Event('visibilitychange'))
+}
+
+/** Kall som svarer når testen sier det, i den rekkefølgen de ble gjort. */
+function ko<A, S>() {
+  const kall: { argumenter: A; svar: (verdi: S) => void; feil: (grunn: Error) => void }[] = []
+  const gjor = (argumenter: A) =>
+    new Promise<S>((svar, feil) => {
+      kall.push({ argumenter, svar, feil })
+    })
+  const nr = (i: number) => {
+    const k = kall[i]
+    if (!k) throw new Error(`Kall ${i} er ikke gjort`)
+    return k
+  }
+  return { kall, gjor, nr }
 }
 
 beforeEach(() => {
@@ -311,6 +328,147 @@ describe('sending', () => {
   })
 })
 
+describe('en sending som pågår når chatten lukkes', () => {
+  /** En åpen chat der hver sending svarer når testen sier det. */
+  async function medTregeSendinger() {
+    const server = new Falskchatserver()
+    const sendinger = ko<{ klientId: string; tekst: string }, Gruppemelding>()
+    const k = aapne_(server, MEG, { sendGruppemelding: (_g: string, klientId: string, tekst: string) => sendinger.gjor({ klientId, tekst }) })
+    await vent()
+    const sendt = () => sendinger.kall.map((s) => s.argumenter.klientId)
+    /** Databasen lagrer meldingen og svarer på kallet. */
+    const lagre = (i: number) => {
+      const { klientId, tekst } = sendinger.nr(i).argumenter
+      sendinger.nr(i).svar(server.skriv(MEG, tekst, klientId))
+    }
+    return { server, k, sendinger, sendt, lagre }
+  }
+  const status = (k: Chatkontroller) => k.hent().ventende.map((v) => [v.tekst, v.status])
+
+  it('sendes på nytt med samme klient-ID når chatten åpnes igjen, og køen etter den', async () => {
+    const { server, k, sendinger, sendt, lagre } = await medTregeSendinger()
+    k.hent().send('Første')
+    k.hent().send('Andre')
+    await vent()
+    const [forste, andre] = k.hent().ventende.map((v) => v.klient_id)
+    // Én om gangen: den andre venter på den første.
+    expect(sendt()).toEqual([forste])
+
+    // Brukeren lukker chatten. Den første sendingen nådde aldri databasen, og svaret kommer etterpå.
+    k.stopp()
+    sendinger.nr(0).feil(new Error('Nettet falt ut'))
+    await vent()
+    expect(status(k)).toEqual([
+      ['Første', 'sender'],
+      ['Andre', 'sender'],
+    ])
+    // Køen fra forrige gang sender ikke videre på egen hånd, og meldingene ligger ikke i minnet.
+    expect(sendt()).toEqual([forste])
+    expect(k.hent().meldinger).toEqual([])
+
+    k.start()
+    expect(status(k)).toEqual([
+      ['Første', 'sender'],
+      ['Andre', 'sender'],
+    ])
+    await vent()
+    expect(sendt()).toEqual([forste, forste])
+    lagre(1)
+    await vent()
+    expect(sendt()).toEqual([forste, forste, andre])
+    lagre(2)
+    await vent()
+    expect(k.hent().ventende).toEqual([])
+    expect(tekster(k)).toEqual(['Første', 'Andre'])
+    expect(server.rader).toHaveLength(2)
+  })
+
+  it('sendes ikke på nytt når den første siden viser at den kom fram', async () => {
+    const { server, k, sendinger, sendt } = await medTregeSendinger()
+    k.hent().send('Kom fram')
+    await vent()
+    const { klientId, tekst } = sendinger.nr(0).argumenter
+    k.stopp()
+    // Databasen lagret meldingen; svaret ble aldri lest.
+    sendinger.nr(0).svar(server.skriv(MEG, tekst, klientId))
+    await vent()
+    expect(status(k)).toEqual([['Kom fram', 'sender']])
+
+    k.start()
+    await vent()
+    expect(k.hent().ventende).toEqual([])
+    expect(tekster(k)).toEqual(['Kom fram'])
+    expect(sendt()).toEqual([klientId])
+  })
+
+  it('kan prøves igjen eller forkastes når den nye sendingen heller ikke går', async () => {
+    const { k, sendinger, sendt } = await medTregeSendinger()
+    k.hent().send('Første')
+    k.hent().send('Andre')
+    await vent()
+    const [forste, andre] = k.hent().ventende.map((v) => v.klient_id)
+    k.stopp()
+    k.start()
+    await vent()
+    sendinger.nr(1).feil(new Error('Gruppen er arkivert.'))
+    await vent()
+    sendinger.nr(2).feil(new Error('Gruppen er arkivert.'))
+    await vent()
+    expect(k.hent().ventende.map((v) => [v.tekst, v.status, v.feil])).toEqual([
+      ['Første', 'feilet', 'Gruppen er arkivert.'],
+      ['Andre', 'feilet', 'Gruppen er arkivert.'],
+    ])
+
+    // Det som feilet, står også etter at chatten er lukket og åpnet igjen, og sendes ikke av seg selv.
+    k.stopp()
+    k.start()
+    await vent()
+    expect(sendt()).toHaveLength(3)
+    k.hent().forkast(andre!)
+    k.hent().provIgjen(forste!)
+    await vent()
+    expect(status(k)).toEqual([['Første', 'sender']])
+    expect(sendt()).toEqual([forste, forste, andre, forste])
+  })
+
+  it('glemmes helt når kontrolleren tømmes, og sendes ikke etterpå', async () => {
+    const { k, sendt } = await medTregeSendinger()
+    const lytter = vi.fn()
+    k.lytt(lytter)
+    k.hent().send('Skrevet av den forrige kontoen')
+    k.hent().send('Og en til')
+    await vent()
+    lytter.mockClear()
+    k.tom()
+    expect(k.hent().ventende).toEqual([])
+    expect(lytter).toHaveBeenCalled()
+    k.start()
+    await vent()
+    expect(k.hent().ventende).toEqual([])
+    expect(sendt()).toHaveLength(1)
+  })
+
+  it('en bekreftet sending eldre enn det som er hentet, lager ikke hull i lista', async () => {
+    const { server, k, sendinger, lagre } = await medTregeSendinger()
+    k.hent().send('Før alle de andre')
+    await vent()
+    k.stopp()
+    // Den kom fram, og så skrev de andre mer enn en side før chatten ble åpnet igjen.
+    lagre(0)
+    for (let i = 1; i <= SIDESTORRELSE; i++) server.skriv(KARI, `Senere ${i}`)
+    k.start()
+    await vent()
+    expect(nr(k)[0]).toBe(2)
+    lagre(1)
+    await vent()
+    expect(k.hent().ventende).toEqual([])
+    expect(nr(k)[0]).toBe(2)
+    expect(sendinger.kall).toHaveLength(2)
+    await k.hent().hentEldre()
+    expect(nr(k)[0]).toBe(1)
+  })
+})
+
 describe('tap av tilgang mens chatten er åpen (kriterium 4 i klienten)', () => {
   it('i verste fall, når tilgangen tas rett etter et livstegn, er chatten tømt før det har gått ett minutt', async () => {
     // Kontrakten: innen ett minutt. Livstegnet må la det være tid igjen til et tregt svar.
@@ -408,6 +566,72 @@ describe('eldre meldinger og lest', () => {
     expect(nr(k)).toEqual(Array.from({ length: antall }, (_, i) => i + 1))
     expect(k.hent().flereEldre).toBe(false)
     expect(k.hent().henterEldre).toBe(false)
+  })
+
+  /** En åpen chat med meldingene 11–60 hentet, der de eldre sidene svarer når testen sier det. */
+  async function medTregeSider() {
+    const server = new Falskchatserver()
+    for (let i = 1; i <= SIDESTORRELSE + 10; i++) server.skriv(KARI, `Tekst ${i}`)
+    const avh = server.for(MEG)
+    const sider = ko<number, Chatside>()
+    const k = aapne_(server, MEG, {
+      lesGruppechat: (g: string, forNr: number | null, antall: number) => (forNr === null ? avh.lesGruppechat(g, forNr, antall) : sider.gjor(forNr)),
+    })
+    await vent()
+    expect(nr(k)[0]).toBe(11)
+    /** Siden slik databasen ville lest den nå. */
+    const lesNa = (forNr: number) => avh.lesGruppechat(server.gruppe, forNr, SIDESTORRELSE)
+    return { server, k, sider, lesNa }
+  }
+  const melding = (k: Chatkontroller, n: number) => k.hent().meldinger.find((m) => m.nr === n)
+
+  it('henter en eldre side på nytt når en sletting er behandlet mens den var underveis', async () => {
+    const { server, k, sider, lesNa } = await medTregeSider()
+    const henting = k.hent().hentEldre()
+    await vent()
+    expect(sider.nr(0).argumenter).toBe(11)
+    // Databasen leser siden, med teksten i melding 5. Så sletter en moderator meldingen,
+    // og chatten får slettingen med endringene før siden kommer fram.
+    const lestForSlettingen = await lesNa(11)
+    server.slett(server.rader[4]!.id, 'moderator')
+    await vent()
+    expect(k.hent().henterEldre).toBe(true)
+
+    sider.nr(0).svar(lestForSlettingen)
+    await vent()
+    // Siden med den gamle teksten kom ikke inn, og den leses en gang til.
+    expect(nr(k)[0]).toBe(11)
+    expect(sider.kall).toHaveLength(2)
+    sider.nr(1).svar(await lesNa(11))
+    await henting
+    expect(nr(k)[0]).toBe(1)
+    expect(melding(k, 5)).toMatchObject({ tekst: null, slettet: { av: 'moderator' } })
+    expect(k.hent().henterEldre).toBe(false)
+    expect(k.hent().flereEldre).toBe(false)
+  })
+
+  it('gir seg etter noen forsøk på en eldre side, og lar brukeren hente igjen', async () => {
+    const { server, k, sider, lesNa } = await medTregeSider()
+    const henting = k.hent().hentEldre()
+    await vent()
+    const gammel = await lesNa(11)
+    server.slett(server.rader[4]!.id, 'moderator')
+    await vent()
+    for (let i = 0; i < 3; i++) {
+      sider.nr(i).svar(gammel)
+      await vent()
+    }
+    await henting
+    expect(sider.kall).toHaveLength(3)
+    expect(nr(k)[0]).toBe(11)
+    expect(k.hent().henterEldre).toBe(false)
+    expect(k.hent().flereEldre).toBe(true)
+
+    const igjen = k.hent().hentEldre()
+    await vent()
+    sider.nr(3).svar(await lesNa(11))
+    await igjen
+    expect(melding(k, 5)?.tekst).toBeNull()
   })
 
   it('merker lest bare framover, ett kall om gangen, og ber bjella hente på nytt', async () => {

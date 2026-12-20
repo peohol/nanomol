@@ -13,6 +13,9 @@
  * - endringstelleren flytter bare framover, og bare med svarene som faktisk
  *   dekker alt fram til den (den første siden og endringene, ikke eldre
  *   sider eller enkeltsvar);
+ * - en side med eldre meldinger tas bare inn når den er minst like ny som
+ *   samtalen (`tarEldre`), så en melding som er slettet imens, ikke kommer
+ *   tilbake med teksten;
  * - meldinger som har passert lagringstiden, fjernes når endringene sier
  *   hvor fristen går (`frist`, i direktesamtalene).
  *
@@ -89,10 +92,24 @@ export function medForsteSide(t: Meldingstilstand, side: Chatside): Meldingstils
 }
 
 /**
- * En side med eldre meldinger, lagt foran. Endringstelleren flyttes ikke: siden
- * sier ingenting om hva som har skjedd med de nyere meldingene.
+ * Om siden med meldingene før `forNr` kan legges foran. Den må være hentet
+ * for det som nå er eldst, og være minst like ny som samtalen: en side lest
+ * før en sletting eller en endring samtalen alt har fått med seg, ville
+ * ellers lagt den gamle teksten inn igjen, og ingen senere henting ville
+ * rettet det, for endringstelleren står alt etter den.
  */
-export function medEldre(t: Meldingstilstand, side: Chatside): Meldingstilstand {
+export function tarEldre(t: Meldingstilstand, side: Chatside, forNr: number): boolean {
+  return eldsteNr(t) === forNr && side.siste_endring >= t.sisteEndring
+}
+
+/**
+ * En side med eldre meldinger, hentet før `forNr`, lagt foran.
+ * Endringstelleren flyttes ikke: siden sier ingenting om hva som har skjedd
+ * med de nyere meldingene. En side som ikke kan tas inn (`tarEldre`), legges
+ * bort; kontrolleren henter den på nytt.
+ */
+export function medEldre(t: Meldingstilstand, side: Chatside, forNr: number): Meldingstilstand {
+  if (!tarEldre(t, side, forNr)) return t
   return { ...medMeldinger(t, flettMeldinger(t.meldinger, side.meldinger)), flereEldre: side.flere_eldre }
 }
 
@@ -125,7 +142,12 @@ export function medEndringer(t: Meldingstilstand, e: Chatendringer): Meldingstil
   return medMeldinger(t, innenFristen(flettMeldinger(t.meldinger, e.meldinger, fraNr), e.frist), Math.max(t.sisteEndring, e.siste_endring))
 }
 
-/** Én melding fra et svar (sendt, endret, slettet). Endringstelleren flyttes ikke. */
+/**
+ * Én melding fra et svar (sendt, endret, slettet). Endringstelleren flyttes
+ * ikke. En melding eldre enn det som er hentet (en sending som først ble
+ * bekreftet da samtalen ble åpnet igjen, med mange nyere imens), tas ikke
+ * med: den kommer med de eldre sidene.
+ */
 export function medMelding(t: Meldingstilstand, melding: Gruppemelding): Meldingstilstand {
-  return medMeldinger(t, flettMeldinger(t.meldinger, [melding]))
+  return medMeldinger(t, flettMeldinger(t.meldinger, [melding], t.flereEldre ? eldsteNr(t) : null))
 }
