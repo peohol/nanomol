@@ -1,0 +1,16 @@
+{
+  "id": "20261220-101644-6413f5",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:16:44Z",
+  "sammendrag": "Personalkalenderen: de 19 vedtakene etter revisjonen er ført inn i dokumentasjonen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Kravlisten for personalkalenderen har fått de 19 vedtakene fra revisjonen 20.12.2026, med hvilken sak som bygger hvert av dem.",
+    "Reglene for ferie sier nå at godkjenningen står i endringshistorikken for dem som ser den, og at en stillingsendring ikke kan legges inn fram i tid.",
+    "Planen for automatisk sletting oppbevarer feriegodkjenningen like lenge som feriedagen den gjelder."
+  ]
+}
