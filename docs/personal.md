@@ -2340,7 +2340,9 @@ bindende detaljspesifikasjon.
   vinduet henter på nytt bare når kalenderen eller aktivitetene er endret.
   Oversikten hentes da like langt tilbake som brukeren har hentet den med
   «Vis eldre endringer» (#964): det som står på skjermen, og historikken
-  som står åpen for en aktivitet, blir stående.
+  som står åpen for en aktivitet, blir stående. Endres kalenderen mens en
+  eldre side hentes, venter den nye hentingen til siden er kommet, så de
+  eldre endringene ikke faller bort (#1110).
   Samme vinduer på mobil (ark) og PC, i lyst og mørkt tema.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én

@@ -1,0 +1,22 @@
+{
+  "id": "20261220-103749-df7b6a",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:37:49Z",
+  "sammendrag": "Tydeligere feilmeldinger og tekster i personalkalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Når en endring ikke blir lagret fordi nettet er borte eller du er logget ut, sier kalenderen det på norsk, og hva du gjør. Tekniske feiltekster på engelsk vises ikke lenger.",
+    "«Gjenta» i statusboblen lagrer ikke lenger mens du blar i listen med piltastene. Valget lagres når du trykker Enter eller «Lagre». Med mus og berøring er det som før.",
+    "Når du publiserer et forslag med udekkede plasser, sier bekreftelsen at de står som udekket for vaktplanansvarlige og lokale administratorer, og at kollegene ikke ser noen tom plass.",
+    "En periode som går over helg eller fridager, viser også antall arbeidsdager: «5 dager (2 arbeidsdager)».",
+    "«Hver dag» for en status som bare gjelder arbeidsdager, hopper over helg og helligdager uten å spørre. Du får bare spørsmål når en arbeidsdag er opptatt.",
+    "«Vis eldre endringer» i endringshistorikken mister ikke lenger et klikk når kalenderen endres samtidig.",
+    "Merket «Ikke godkjent» for et avslått ferieønske blir ikke lenger avkortet i smale celler. Der teksten ikke får plass, står varselikonet alene."
+  ]
+}

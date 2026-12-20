@@ -126,6 +126,10 @@ export interface Dagsplan {
 export const visUdekket = (state: PlannerState, dag: IsoDate, today: IsoDate, planlegger: boolean): boolean =>
   planlegger && dag >= today && !!state.publishedThrough && dag <= state.publishedThrough
 
+/** Hvem som ser plassene som står udekket etter en publisering, sagt til den som publiserer ({@link visUdekket}, #1110). */
+export const udekketEtterPublisering = (antall: number): string =>
+  `${antall === 1 ? 'Den' : 'De'} står som udekket for vaktplanansvarlige og lokale administratorer. Kollegene ser ingen tom plass.`
+
 /** Hvem som ser dagens plan: vaktplanansvarlige og lokale administratorer (`planlegger`), med kladdens konflikter i kalenderen. */
 export interface Dagsplanvalg {
   planlegger?: boolean
@@ -430,6 +434,18 @@ const F = {
 /** Kalenderdatoer som tekst. Datoen er fagmiljøets, uten klokkeslett, så den leses i UTC. */
 /** «1 vakt», «2 vakter». */
 export const flertall = (n: number, en: string, flere: string): string => `${n} ${n === 1 ? en : flere}`
+
+/**
+ * Lengden på en periode i ord: «5 dager», og arbeidsdagene i parentes når de
+ * er færre («5 dager (2 arbeidsdager)»). Ferie-fanen teller arbeidsdager, så
+ * de to tallene skal kunne leses sammen (#1110, A4-17).
+ */
+export function periodelengde(state: PlannerState, fra: IsoDate, til: IsoDate, today: IsoDate): string {
+  const dager = eachDay(fra, til)
+  const arbeid = dager.filter((d) => erArbeidsdag(rulesForDate(state, d, today), d)).length
+  const alle = flertall(dager.length, 'dag', 'dager')
+  return arbeid === dager.length ? alle : `${alle} (${flertall(arbeid, 'arbeidsdag', 'arbeidsdager')})`
+}
 
 export const dato = {
   lang: (d: IsoDate) => stor(F.lang.format(utc(d))),

@@ -1165,7 +1165,11 @@ serieredigering ved siden av den vanlige.
   nytt, eller avbrutt eller feilet, også i konfliktdialogen (`utfor` gir
   utfallet først da). Mens «Lagre uten disse datoene» lagres, kan
   konfliktdialogen verken avbrytes eller lukkes, så utfallet er alltid det
-  kallet gir. Den gjelder så cellen slik den står: er den fortsatt en
+  kallet gir. Helg og helligdag er ingen konflikt for en status som bare
+  gjelder arbeidsdager («Hver dag» for Møte): de dagene velges bort uten å
+  spørre, dialogen viser bare det som faktisk er i veien, og meldingen sier
+  «Statusen gjelder bare arbeidsdager.» (#1110). Den gjelder så cellen slik
+  den står: er den fortsatt en
   forekomst, spørres det igjen; er den løsrevet, er den en vanlig status. En
   status som ikke kan gjentas (en vakt), går også i køen når en endring av
   cellen venter. Ble den forrige ikke lagret, viser feltene igjen det som
@@ -1180,7 +1184,11 @@ serieredigering ved siden av den vanlige.
   statusen står på: hurtigvalg som hopper over den (hver ukedag fra en
   lørdag), står ikke, «Tilpasset …» kan ikke lagres uten den, og serveren
   avviser en ny serie som ikke tar med kildedatoen (22023). Felles
-  aktiviteter er uendret. For en forekomst
+  aktiviteter er uendret. I statusboblen lagrer et valg med mus eller
+  berøring med en gang. Med tastaturet lagres ingenting mens man blar i
+  listen med piltastene: valget står med knappen «Lagre» («Velg» for
+  «Tilpasset …») til Enter eller knappen bekrefter det (`bekreftTastatur`,
+  #1110). For en forekomst
   er et annet valg en ny regel, som aldri gjelder bare én dato; «Gjentas
   ikke» lar forekomsten (eller den første datoen ved «Hele serien») stå og
   fjerner de senere, og er noe annet enn Slett.

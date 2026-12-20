@@ -15,8 +15,9 @@ import type { Aktivitetsadministrasjon, Aktivitetsforekomst, Aktivitetsinndata, 
 import type { Aktivitetsbilde, Aktivitetsendring, Aktivitetsloggrad } from '@delt/personal/aktivitetshistorikk'
 import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
-import { uventetFeil, type Databasefeil } from '../../auth/databasefeil'
+import type { Databasefeil } from '../../auth/databasefeil'
 import { Kalenderfeil } from '../kalender/api'
+import { bruddEller, feiltekst } from '../kallfeil'
 
 /** Nøkkelen til funksjonen i katalogen over funksjoner (`public.funksjoner`). */
 export { AKTIVITETSFUNKSJON } from '../../personaltilgang'
@@ -35,12 +36,11 @@ export const erNektet = (feil: unknown): feil is Kalenderfeil => feil instanceof
 /** Lesingen er bortfalt for den innloggede: aktivitetene er slått av (`P0002`), eller tilgangen er nektet (`42501`). */
 export const erBortfalt = (feil: unknown): boolean => feil instanceof AktivitetFinnesIkke || erNektet(feil)
 
-/** Meldingen fra databasen når den er skrevet for brukeren (stor forbokstav), ellers den generelle med koden. */
+/** Meldingen fra databasen når den er skrevet for brukeren (`feiltekst`), ellers den generelle med koden; `Brutt` når kallet ikke fikk svar. */
 export function tilAktivitetsfeil(feil: Databasefeil): Error {
-  const melding = feil.message?.trim() ?? ''
-  const lesbar = /^\p{Lu}/u.test(melding) ? melding : uventetFeil(feil)
+  const lesbar = feiltekst(feil)
   if (feil.code === 'P0002') return new AktivitetFinnesIkke(lesbar === 'Finnes ikke.' ? 'Aktivitetene er ikke lenger tilgjengelige.' : lesbar)
-  return new Kalenderfeil(lesbar, feil.code === 'PT409', undefined, feil.code)
+  return bruddEller(feil, () => new Kalenderfeil(lesbar, feil.code === 'PT409', undefined, feil.code))
 }
 
 async function kall<T>(funksjon: string, argumenter: Record<string, unknown>): Promise<T> {

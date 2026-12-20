@@ -7,9 +7,15 @@
  * «Angre»; angre og gjør om sender den forrige eller den neste listen av
  * deler og unntak mot revisjonen serien fikk, og velger bort datoene som er
  * blitt opptatt, med beskjed.
+ *
+ * Helg og helligdag er ingen konflikt for en status som bare gjelder
+ * arbeidsdager («Hver dag» for Opplæring): de dagene hoppes over uten å
+ * spørre, og meldingen sier at statusen gjelder arbeidsdager (#1110, A4-15).
  */
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { addDays, formatDateNo } from '@delt/personal/dates'
+import { calendarDayKind } from '@delt/personal/people'
+import { rulesForDate, statusIndex } from '@delt/personal/rules'
 import { SERIEHORISONT_DAGER, type Seriedel, type Seriekonflikt, type Statusserie } from '@delt/personal/statusserier'
 import type { IsoDate } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
@@ -31,9 +37,12 @@ export interface Seriekommando {
   kilde?: Seriekilde | null
   /** Unntakene serien skal ha fra i dag (`serieendringFra`); uten: som de er. */
   unntak?: readonly Unntaksvalg[]
-  /** Datoene som hoppes over uten å spørre, fordi statusen ikke kan stå der (`periodensFridager`, #849); meldingen teller dem ikke. */
+  /** Datoene som hoppes over uten å spørre, fordi statusen ikke kan stå der (helg og helligdag for en status som gjelder arbeidsdager); meldingen teller dem ikke. */
   fridager?: readonly IsoDate[]
 }
+
+/** Det meldingen sier når datoer er hoppet over fordi statusen bare gjelder arbeidsdager. */
+export const GJELDER_ARBEIDSDAGER = 'Statusen gjelder bare arbeidsdager.'
 
 /** Hvordan en kommando endte: lagret (og kalenderen hentet), avbrutt i konfliktdialogen, eller feilet. */
 export type Serieutfall = 'lagret' | 'avbrutt' | 'feilet'
@@ -100,6 +109,13 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
     f?.(u)
   }
 
+  /** Kan statusen kommandoen gir datoen, aldri stå der, fordi dagen ikke er en arbeidsdag (`notWorkday` i `rules.ts`)? */
+  const utenforArbeidsdagene = (c: Seriekommando, dato: IsoDate): boolean => {
+    const status = c.deler.find((d) => d.fra <= dato && (!d.til || dato <= d.til))?.status
+    const rules = rulesForDate(k.state, dato, k.today)
+    return !!status && !!statusIndex(rules).get(status)?.present && calendarDayKind(dato, rules) !== 'work'
+  }
+
   async function kjor(c: Seriekommando, utelat: IsoDate[]) {
     lagrer.current = true
     settOpptatt(true)
@@ -115,14 +131,23 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
         : { deler: [], unntak: [], ...(c.kilde ? { kilde: { dato: c.kilde.dato, frigi: true } } : {}) }
       const nr = k.leggTilSteg(c.label, motsteg(k.fagmiljo, k.today, ny, for_, { deler: ny.deler, unntak: unntaksvalg(ny) }))
       const hoppet = c.fridager ? utelat.filter((d) => !c.fridager!.includes(d)).length : utelat.length
-      k.notify(hoppet ? `${c.ferdig} ${antallDatoer(hoppet)} er hoppet over.` : c.ferdig, 'success', nr)
+      const ferdig = c.fridager?.length ? `${c.ferdig} ${GJELDER_ARBEIDSDAGER}` : c.ferdig
+      k.notify(hoppet ? `${ferdig} ${antallDatoer(hoppet)} er hoppet over.` : ferdig, 'success', nr)
       onFerdig?.(ny)
       // Det neste som venter, skal se cellene slik de ble.
       await k.hentPaNytt(k.today, addDays(k.today, SERIEHORISONT_DAGER)).catch(() => {})
       avgjort('lagret')
     } catch (e) {
       if (e instanceof Seriekonflikter) {
-        settVentende({ kommando: c, konflikter: e.konflikter, utelat: [...new Set([...utelat, ...e.konflikter.map((x) => x.dato)])].sort() })
+        // Dagene statusen aldri kan stå på, er ikke opptatt: de velges bort uten å spørre, og bare det som
+        // faktisk er i veien, vises. Er ingenting annet i veien, lagres det med en gang.
+        const fri = e.konflikter.filter((x) => utenforArbeidsdagene(c, x.dato)).map((x) => x.dato)
+        const reelle = e.konflikter.filter((x) => !fri.includes(x.dato))
+        const kommando = fri.length ? { ...c, fridager: [...new Set([...(c.fridager ?? []), ...fri])].sort() } : c
+        const valgtBort = [...new Set([...utelat, ...e.konflikter.map((x) => x.dato)])].sort()
+        // Bare når noe nytt velges bort, så et kall som avvises for de samme datoene, ikke gjentas.
+        if (!reelle.length && fri.some((d) => !utelat.includes(d))) await kjor(kommando, valgtBort)
+        else settVentende({ kommando, konflikter: reelle.length ? reelle : e.konflikter, utelat: valgtBort })
       } else {
         settVentende(null)
         k.notify(e instanceof Error ? e.message : String(e), 'error')

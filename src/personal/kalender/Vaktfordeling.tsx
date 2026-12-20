@@ -31,7 +31,7 @@ import { useKalender, useKalenderbilde } from './Kalenderdata'
 import { Kalenderramme } from './Kalenderramme'
 import { OPPDATERES, udekketIPlanen, useKladd, type Grunnlag, type Kladdlag } from './Kladdlag'
 import type { SistePublisering } from './kladdmodell'
-import { dato, flertall, kortnavn, toneKlasse } from './visning'
+import { dato, flertall, kortnavn, toneKlasse, udekketEtterPublisering } from './visning'
 import './vaktfordeling.css'
 import { Ventefelt } from '../../components/venting/Ventefelt'
 
@@ -491,8 +491,7 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
       >
         <p>
           {flertall(n, 'plass står', 'plasser står')} udekket{' '}
-          {plan.fra === plan.til ? dato.dagMnd(plan.fra) : `fra ${dato.dagMnd(plan.fra)} til ${dato.dagMnd(plan.til)}`}. {n === 1 ? 'Den' : 'De'} vises som
-          udekket for alle etter publiseringen.
+          {plan.fra === plan.til ? dato.dagMnd(plan.fra) : `fra ${dato.dagMnd(plan.fra)} til ${dato.dagMnd(plan.til)}`}. {udekketEtterPublisering(n)}
         </p>
         {n === udekket ? (
           <ul className="vaktfordeling__liste">

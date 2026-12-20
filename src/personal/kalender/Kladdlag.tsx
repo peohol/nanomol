@@ -82,6 +82,7 @@ import { avbrytKladd, endreKladd, hentKladd, lagForslag as lagForslagKall, publi
 import { endredeCeller, erstatning, kladdceller, kladdendringer, medSettFra, type Erstattet, type Kladdsvar, type SistePublisering, type UttrykkeligFor } from './kladdmodell'
 import { dato, flertall } from './visning'
 import type { Forslagsvisning } from '../fordeling/forslag'
+import { lagringsfeiltekst } from '../kallfeil'
 
 const VENT = 'Vent til den forrige endringen er lagret.'
 const IKKE_HENTET = 'Kladden er ikke hentet ennå. Prøv igjen om et øyeblikk.'
@@ -438,7 +439,7 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
         return lesUt(s.kladd)
       } catch (e) {
         if (levende.current) {
-          notify((e as Error).message, 'error')
+          notify(lagringsfeiltekst(e), 'error')
           if (e instanceof Kalenderfeil && e.konflikt) void hent()
         }
         return null
@@ -602,7 +603,7 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
           return { ok: false, udekket: e.udekket }
         }
         if (levende.current) {
-          notify((e as Error).message, 'error')
+          notify(lagringsfeiltekst(e), 'error')
           // En konflikt, eller et forslag som er blitt foreldet: kladden hentes på nytt, så det vises.
           if (e instanceof Kalenderfeil) void hent()
         }

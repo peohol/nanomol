@@ -9,7 +9,7 @@
  * Lagringen går gjennom `apnePeriodeendring` som en `sett`-operasjon.
  */
 import { useId, type ReactNode } from 'react'
-import { diffDays, isValidRange, parseTime } from '@delt/personal/dates'
+import { isValidRange, parseTime } from '@delt/personal/dates'
 import { datospenn, kortDato } from '@delt/personal/forlop'
 import { gjentakelsesfeilForPeriode, PERIODEUKER, periodefeil, type Periodegjentakelse } from '@delt/personal/fravaersperioder'
 import type { Periodeoperasjon } from '@delt/personal/periodeplan'
@@ -26,7 +26,7 @@ import { Avatar, Boble, Knapp, StatusIkon } from '../kalender/deler'
 import { useKalenderbilde } from '../kalender/Kalenderdata'
 import { rollehindring, useStatusredigering, type Statusvalggruppe } from '../kalender/redigering'
 import { useRett } from '../kalender/rett'
-import { dato } from '../kalender/visning'
+import { dato, flertall, periodelengde } from '../kalender/visning'
 import type { Periodeanker } from './Periodeflyt'
 import './perioder.css'
 
@@ -48,8 +48,6 @@ export interface Periodeutkast {
   merknad?: string
   merknadApen?: boolean
 }
-
-const dager = (n: number) => (n === 1 ? '1 dag' : `${n} dager`)
 
 /**
  * Utkastet som operasjon, eller hvorfor det ikke kan lagres ennå. Reglene
@@ -165,7 +163,7 @@ export function Periodeskjema({
   const hindring = (s: Statusvalggruppe['items'][number]['status']) => rollehindring(s, rett)
   // En feil vises først når brukeren har valgt status, så skjemaet ikke begynner med en feil.
   const visFeil = status ? feil : null
-  const antall = til && til >= fra ? diffDays(fra, til) + 1 : null
+  const lengde = til && til >= fra ? periodelengde(state, fra, til, today) : flertall(1, 'dag', 'dager')
   return (
     <div className="periodemeny" role="group" aria-label="Periode">
       {hode}
@@ -201,7 +199,7 @@ export function Periodeskjema({
           <span>
             {def ? (
               <>
-                <strong>{def.name}</strong> {ubestemt ? `fra ${kortDato(fra, today)}, inntil videre` : til ? `${datospenn(fra, til, today)}, ${dager(antall ?? 1)}` : ''}
+                <strong>{def.name}</strong> {ubestemt ? `fra ${kortDato(fra, today)}, inntil videre` : til ? `${datospenn(fra, til, today)}, ${lengde}` : ''}
               </>
             ) : (
               <span className="dempet">Velg status</span>

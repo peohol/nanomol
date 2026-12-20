@@ -53,6 +53,7 @@ export function Statusgjentakelse({ entry }: { entry: CalendarEntry }) {
       <Gjentavelger
         kompakt
         kreverStart
+        bekreftTastatur
         navn={`status/${fagmiljo}/${entry.personId}/${entry.date}`}
         start={entry.date}
         regel={gjeldende?.regel ?? null}

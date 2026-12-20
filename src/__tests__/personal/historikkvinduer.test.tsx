@@ -51,6 +51,8 @@ const t = vi.hoisted(() => ({
   /** Søkene i den samlede oversikten, og svarene i tur og orden (det siste gjentas). */
   sok: [] as Historikksok[],
   sider: [] as Endringshistorikk[],
+  /** Svarene på søkene venter på denne når den er satt, så en test kan la noe skje mens et søk er ute. */
+  port: null as Promise<void> | null,
   lagret: [] as { plan: Periodeplan; gjenoppretting: unknown }[],
   svar: [] as Lagring[],
   /** Periodeendringene (`personal-gjentakelser`) er på. */
@@ -95,7 +97,8 @@ vi.mock('../../personal/historikk/api', async (original) => ({
   },
   hentEndringshistorikk: (_fagmiljo: string, sok: Historikksok) => {
     t.sok.push(sok)
-    return Promise.resolve(t.sider.length > 1 ? t.sider.shift()! : t.sider[0]!)
+    const svar = t.sider.length > 1 ? t.sider.shift()! : t.sider[0]!
+    return t.port ? t.port.then(() => svar) : Promise.resolve(svar)
   },
 }))
 vi.mock('../../personal/aktiviteter/api', async (original) => {
@@ -730,6 +733,36 @@ describe('den samlede endringshistorikken (#957 §4)', () => {
     ])
     expect(linjer()).toHaveLength(5)
     expect(within(o).queryByRole('button', { name: 'Vis eldre endringer' })).toBeNull()
+  })
+
+  it('viser de eldre endringene også når kalenderen endres mens de hentes, og henter så det nye (#1110, A2H-05)', async () => {
+    const [a, b, c, e] = blandet().rader as [Loggrad, Loggrad, Loggrad, Loggrad]
+    t.sider = [side([e], { neste: kl('10:00:00') }), side([c, b], { neste: kl('09:00:00') }), side([a])]
+    await apne()
+    const o = vindu('Endringshistorikk')
+    expect(linjer()).toHaveLength(1)
+
+    // Svaret på «Vis eldre endringer» er ute når en kollega endrer noe i kalenderen.
+    let slipp = () => {}
+    t.port = new Promise<void>((r) => (slipp = r))
+    t.sok = []
+    await userEvent.click(within(o).getByRole('button', { name: 'Vis eldre endringer' }))
+    act(() => settKlokke(++klokke))
+    // Ingen ny henting ennå: den ville forkastet svaret brukeren venter på.
+    expect(t.sok).toHaveLength(1)
+    const ny = rad('11:00:00', undefined, s(S.vacation), { medarbeider: 'f4', dato: FRE, aktor: 1 })
+    t.port = null
+    t.sider = [side([ny, e], { neste: kl('10:00:00') }), side([c, b])]
+    await act(async () => slipp())
+    // Side 2 er vist, og så er alt hentet på nytt like langt tilbake, med den nye endringen øverst.
+    await ferdig()
+    expect(t.sok.slice(1)).toEqual([
+      { kl_fra: kl('09:00:00'), kl_til: '2026-11-24T23:00:00.000Z' },
+      { kl_fra: kl('09:00:00'), kl_til: kl('10:00:00') },
+    ])
+    expect(linjer()).toHaveLength(4)
+    expect(linjer()[0]).toMatch(/^Per HansenOpprettetingen registrering → ble Ferie/)
+    expect(within(o).getByRole('status').textContent).toBe('4 endringer, hentet tilbake til 23. nov. 2026, 10:00')
   })
 
   it('åpner historikken for registreringen fra en rad, og går tilbake med filtrene i behold', async () => {

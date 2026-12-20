@@ -13,12 +13,20 @@
   height: 0.75rem;
 }
 
+/* Får ikke «Ikke godkjent» plass ved siden av ikonet, står ikonet alene i stedet for en avkortet tekst («Ikke g…»,
+   #1110): teksten bryter da til en linje under, og merket viser bare den første linjen. */
 .ferieavslagsmerke {
+  --avslag-hoyde: 2rem;
+  --avslag-linje: calc(var(--avslag-hoyde) - 2 * var(--kant));
+
   display: inline-flex;
-  align-items: center;
-  gap: var(--rom-1);
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 0 var(--rom-1);
   max-width: 100%;
-  min-height: 2rem;
+  height: var(--avslag-hoyde);
+  overflow: hidden;
   padding: 0 var(--rom-3) 0 var(--rom-2);
   color: var(--alvorlig);
   font-size: var(--tekst-liten);
@@ -29,19 +37,20 @@
 }
 
 .ferieavslagsmerke--kompakt {
-  min-height: 1.25rem;
+  --avslag-hoyde: 1.25rem;
+
   padding: 0 var(--rom-1);
 }
 
+/* Ikonet og teksten er like høye som merket, så hver linje er én hel høyde. */
 .ferieavslagsmerke__ikon {
   width: 0.875rem;
-  height: 0.875rem;
+  height: var(--avslag-linje);
   flex: none;
 }
 
 .ferieavslagsmerke__navn {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: var(--avslag-linje);
   white-space: nowrap;
 }
 
@@ -96,8 +105,10 @@
 }
 
 .mkort--avslag .ferieavslagsmerke {
+  --avslag-hoyde: 1.5rem;
+
   width: 100%;
-  min-height: 1.5rem;
+  justify-content: flex-start;
 }
 
 .mklynge .statusmerke__godkjent,

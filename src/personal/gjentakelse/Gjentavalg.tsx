@@ -10,7 +10,7 @@
  *
  * Utkastet tas vare på ved en oppdatering av appen (`useBevart`).
  */
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { addDays, formatDateNo } from '@delt/personal/dates'
 import { bareSiste, GJENTAKELSE, kanVelgeSiste, UKEDAGER, ukedagsnavnIManeden, type Gjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
@@ -243,19 +243,46 @@ export interface GjentavelgerProps {
   kompakt?: boolean
   /** Bare regler med `start` som første dato: hurtigvalgene og «Tilpasset …» (en gjentakende status, #752). */
   kreverStart?: boolean
+  /**
+   * Der `onEndre` lagrer med en gang: et valg tastaturet blar seg til, står
+   * ubekreftet til brukeren trykker Enter eller «Lagre» (#1110, A4-04).
+   */
+  bekreftTastatur?: boolean
 }
+
+/** Tastene som bekrefter et valg i en liste; alle andre taster blar eller søker i den. */
+const BEKREFTER: ReadonlySet<string> = new Set(['Enter', ' '])
 
 /**
  * Nedtrekkslisten «Gjenta» med hurtigvalgene for startdatoen og «Tilpasset …».
  * En regel som ikke er et hurtigvalg, står som eget valg med oppsummeringen.
+ *
+ * En lukket liste bytter valg for hver piltast. Med `bekreftTastatur` gir
+ * derfor bare pekeren, Enter og mellomrom et valg med en gang; det tastaturet
+ * blar seg til, vises i listen med «Lagre» ved siden av, og gjelder først når
+ * det er bekreftet.
  */
-export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, disabled, kompakt, kreverStart }: GjentavelgerProps) {
+export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, disabled, kompakt, kreverStart, bekreftTastatur }: GjentavelgerProps) {
   const id = useId()
   // Åpen dialog tas vare på ved en oppdatering av appen, som utkastet i den.
   const [tilpasset, settTilpasset] = useBevart(`gjenta/${navn}/tilpasset`, false)
   const valg = useMemo(() => forhandsvalg(start, kreverStart), [start, kreverStart])
   const treff = valg.find((v) => sammeRegel(v.regel, regel))
   const egen = !treff && regel ? vurder(regelStart, utkastFra(regelStart, regel)) : null
+  /** Valget som gjelder. */
+  const staar = treff?.id ?? 'egen'
+  /** Valget tastaturet har bladd seg til uten at det er bekreftet. */
+  const [ubekreftet, settUbekreftet] = useState<string | null>(null)
+  /** Om det siste som skjedde i listen, var en tast som blar. */
+  const blar = useRef(false)
+  // Regelen er endret utenfra (lagret, eller en annen dag): det ubekreftete gjelder ikke lenger.
+  useEffect(() => settUbekreftet(null), [staar, start])
+  const velg = (valgt: string) => {
+    settUbekreftet(null)
+    if (valgt === staar) return
+    if (valgt === 'tilpasset') return settTilpasset(true)
+    onEndre(valg.find((v) => v.id === valgt)?.regel ?? null)
+  }
   return (
     <div className={kompakt ? 'gjenta__velger gjenta__velger--kompakt' : 'felt gjenta__velger'}>
       <label className={kompakt ? 'kun-skjermleser' : 'felt__merkelapp'} htmlFor={`${id}-gjenta`}>
@@ -266,12 +293,20 @@ export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, 
         id={`${id}-gjenta`}
         className="felt__inndata"
         disabled={disabled}
-        value={treff?.id ?? 'egen'}
+        value={ubekreftet ?? staar}
+        onPointerDown={() => (blar.current = false)}
+        onKeyDown={(e) => {
+          blar.current = !BEKREFTER.has(e.key)
+          if (e.key !== 'Enter' || ubekreftet === null) return
+          e.preventDefault()
+          velg(ubekreftet)
+        }}
         onChange={(e) => {
-          if (e.target.value !== 'tilpasset') return onEndre(valg.find((v) => v.id === e.target.value)?.regel ?? null)
+          const valgt = e.target.value
+          if (bekreftTastatur && blar.current) return settUbekreftet(valgt === staar ? null : valgt)
           // Listen står på regelen, ikke på «Tilpasset …», så den kan velges igjen etter at dialogen er avbrutt.
-          e.target.value = treff?.id ?? 'egen'
-          settTilpasset(true)
+          if (valgt === 'tilpasset') e.target.value = staar
+          velg(valgt)
         }}
       >
         {valg.map((v) => (
@@ -282,6 +317,11 @@ export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, 
         {egen ? <option value="egen">{egen.oppsummering ?? egen.feil}</option> : null}
         <option value="tilpasset">Tilpasset …</option>
       </select>
+      {ubekreftet !== null ? (
+        <Knapp variant="primary" disabled={disabled} onClick={() => velg(ubekreftet)}>
+          {ubekreftet === 'tilpasset' ? 'Velg' : 'Lagre'}
+        </Knapp>
+      ) : null}
       <Gjentadialog
         apen={tilpasset}
         navn={navn}

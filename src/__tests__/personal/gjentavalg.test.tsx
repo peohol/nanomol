@@ -6,7 +6,7 @@
  * valget mellom «Bare denne», «Denne og alle fremtidige» og «Hele serien».
  */
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -77,13 +77,14 @@ describe('utkastet', () => {
   })
 })
 
-function Prove({ start = '2026-12-07', fra = null as Gjentakelse | null, onEndre = (_: Gjentakelse | null) => {}, kreverStart = false }) {
+function Prove({ start = '2026-12-07', fra = null as Gjentakelse | null, onEndre = (_: Gjentakelse | null) => {}, kreverStart = false, bekreftTastatur = false }) {
   const [regel, settRegel] = useState<Gjentakelse | null>(fra)
   return (
     <Gjentavelger
       navn="prove"
       start={start}
       kreverStart={kreverStart}
+      bekreftTastatur={bekreftTastatur}
       regel={regel}
       onEndre={(r) => {
         settRegel(r)
@@ -101,6 +102,80 @@ describe('«Gjenta» og den tilpassede dialogen', () => {
     expect((valg as HTMLSelectElement).value).toBe('ingen')
     await userEvent.selectOptions(valg, 'Hver uke på mandag')
     expect(onEndre).toHaveBeenLastCalledWith({ frekvens: 'uke', intervall: 1, ukedager: [1], slutt: { type: 'aldri' } })
+  })
+
+  describe('der valget lagres med en gang (statusboblen, #1110 A4-04)', () => {
+    /** En lukket liste bytter valg for hver piltast: nettleseren sender tasten og så endringen. */
+    const pil = (liste: HTMLElement, tast: string, verdi: string) => {
+      fireEvent.keyDown(liste, { key: tast })
+      fireEvent.change(liste, { target: { value: verdi } })
+    }
+    /** Verdiene i listen for «Hver dag» og «Hver uke på mandag» (`forhandsvalg`). */
+    const [DAG, UKE] = ['valg-0', 'valg-1']
+    const HVER_DAG = { frekvens: 'dag', intervall: 1, slutt: { type: 'aldri' } }
+    const HVER_UKE = { frekvens: 'uke', intervall: 1, ukedager: [1], slutt: { type: 'aldri' } }
+
+    it('piltastene lagrer ingenting: valget står ubekreftet til Enter', () => {
+      const onEndre = vi.fn()
+      render(<Prove onEndre={onEndre} bekreftTastatur />)
+      const liste = screen.getByLabelText('Gjenta') as HTMLSelectElement
+      pil(liste, 'ArrowDown', DAG)
+      expect(liste.value).toBe(DAG)
+      pil(liste, 'ArrowDown', UKE)
+      expect(onEndre).not.toHaveBeenCalled()
+      expect(liste.value).toBe(UKE)
+      expect(screen.getByRole('button', { name: 'Lagre' })).toBeTruthy()
+      fireEvent.keyDown(liste, { key: 'Enter' })
+      expect(onEndre).toHaveBeenCalledTimes(1)
+      expect(onEndre).toHaveBeenLastCalledWith(HVER_UKE)
+      expect(screen.queryByRole('button', { name: 'Lagre' })).toBeNull()
+    })
+
+    it('«Lagre» bekrefter det tastaturet har bladd seg til, og å bla tilbake til det som gjelder, lagrer ingenting', async () => {
+      const onEndre = vi.fn()
+      render(<Prove onEndre={onEndre} bekreftTastatur />)
+      const liste = screen.getByLabelText('Gjenta') as HTMLSelectElement
+      // En bokstav som søker i listen, blar også.
+      pil(liste, 'h', DAG)
+      pil(liste, 'ArrowUp', 'ingen')
+      expect(screen.queryByRole('button', { name: 'Lagre' })).toBeNull()
+      fireEvent.keyDown(liste, { key: 'Enter' })
+      expect(onEndre).not.toHaveBeenCalled()
+      pil(liste, 'ArrowDown', DAG)
+      await userEvent.click(screen.getByRole('button', { name: 'Lagre' }))
+      expect(onEndre).toHaveBeenCalledTimes(1)
+      expect(onEndre).toHaveBeenLastCalledWith(HVER_DAG)
+    })
+
+    it('pekeren, og Enter i den åpne listen, velger med en gang som før', async () => {
+      const onEndre = vi.fn()
+      render(<Prove onEndre={onEndre} bekreftTastatur />)
+      const liste = screen.getByLabelText('Gjenta') as HTMLSelectElement
+      await userEvent.selectOptions(liste, 'Hver dag')
+      expect(onEndre).toHaveBeenLastCalledWith(HVER_DAG)
+      // Etter piltaster i den åpne listen: Enter velger, og endringen kommer etter den.
+      fireEvent.keyDown(liste, { key: 'ArrowDown' })
+      pil(liste, 'Enter', UKE)
+      expect(onEndre).toHaveBeenLastCalledWith(HVER_UKE)
+      expect(screen.queryByRole('button', { name: 'Lagre' })).toBeNull()
+    })
+
+    it('«Tilpasset …» åpner dialogen først når det er bekreftet', () => {
+      render(<Prove bekreftTastatur />)
+      const liste = screen.getByLabelText('Gjenta') as HTMLSelectElement
+      pil(liste, 'End', 'tilpasset')
+      expect(screen.queryByRole('dialog')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Velg' }))
+      expect(screen.getByRole('dialog', { name: /Tilpasset gjentakelse/ })).toBeTruthy()
+      expect(liste.value).toBe('ingen')
+    })
+
+    it('uten bekreftelse (skjemaet for en aktivitet, som lagres med egen knapp) følger valget piltastene', () => {
+      const onEndre = vi.fn()
+      render(<Prove onEndre={onEndre} />)
+      pil(screen.getByLabelText('Gjenta'), 'ArrowDown', DAG)
+      expect(onEndre).toHaveBeenLastCalledWith(HVER_DAG)
+    })
   })
 
   it('lager en tilpasset regel med oppsummering og første datoer, og viser den som eget valg', async () => {

@@ -24,6 +24,15 @@ føres inn her.
 - **Svært kort, enkel tekst** (Peder 27.11.2026): ingen innledning når
   valget sier seg selv; knappen sier hva som skjer; under et valg står bare
   én konsekvens, eller hvorfor valget ikke går.
+- **En feil sier hva som skjedde, og hva brukeren gjør** (#1110): uten
+  kontakt med tjeneren «Fikk ikke kontakt med tjeneren. Sjekk
+  nettforbindelsen og prøv igjen.» (ved en lagring «Fikk ikke lagret
+  endringen. …»), og når innloggingen er utløpt «Du er logget ut. Logg inn
+  igjen og prøv på nytt.». Databasens egen melding vises bare når den er
+  skrevet for brukeren (den har en feilkode fra Personals funksjoner); ellers
+  står den felles meldingen for en uventet feil. Tekniske feiltekster
+  («Failed to fetch», «JWT expired») vises aldri. Reglene står ett sted,
+  `src/personal/kallfeil.ts`.
 - **Samme mekanismer i dag, uke, måned og tidslinjen** (Peder 27.11.2026): slipp,
   valgbobler, statusbobler, forklaringer, datoetiketter og slippmål er
   felles, så samme handling oppfører seg likt i alle visninger.
@@ -238,7 +247,9 @@ føres inn her.
     «Ubestemt tid» og «Gjenta perioden» bare der statusen tillater det,
     «Hele dagen»/klokkeslett og «Merknad» for hele perioden, statusvalgene
     (som da velger) og en fot som står fast nederst med det som lagres
-    («Ferie 14.–18. des., 5 dager») og «Lagre periode». Statusen dagen har,
+    («Ferie 14.–18. des., 5 dager»; går perioden over fridager, står
+    arbeidsdagene i parentes, «5 dager (2 arbeidsdager)», `periodelengde`,
+    #1110) og «Lagre periode». Statusen dagen har,
     er valgt fra start. En dag i en periode åpner først med spørsmålet «Hva
     vil du redigere?» under hodet (#945): perioden i dempet tekst og to
     knapper under hverandre, «Hele perioden» og «Bare denne dagen». Forslaget
@@ -897,7 +908,10 @@ Vedtatt arbeidsflyt (erstatter «Lag forslag → Godta → Publiser → Publiser
    forslag i én atomisk serverkommando. Ingen separat Godta eller ny
    publiseringsdialog. Faktisk udekkede behov kan publiseres etter tydelig
    advarsel/bekreftelse; ugyldige kandidater kan ikke. Vis før/etter og
-   antall i samme tidsrom; serveren validerer versjoner, medlemskap,
+   antall i samme tidsrom; bekreftelsen sier også hvem som ser det
+   udekkede etterpå («De står som udekket for vaktplanansvarlige og lokale
+   administratorer. Kollegene ser ingen tom plass.»,
+   `udekketEtterPublisering`, #1110). Serveren validerer versjoner, medlemskap,
    låser, kvalifikasjoner, planperiode og rettigheter på nytt. Operativ
    plan vises for alle berettigede medlemmer først etter commit.
 5. **Avbryt** forkaster bare den aktive kladden med alle dens
@@ -1058,8 +1072,9 @@ vurderingen.
   cellens forklaring; i måneden på kortet, og på klyngens ikon når alle i
   den har godkjent ferie (ellers ved hvert navn i klyngeboblen). Avslaget
   er et stiplet, rødt merke med advarselsikonet og «Ikke godkjent», bare
-  for medarbeideren selv: alene på en ellers tom dag, bare ikonet ved siden
-  av statusene og i tidslinjen, og i måneden som et eget kort under
+  for medarbeideren selv: alene på en ellers tom dag (bare ikonet når
+  teksten ikke får plass i cellen, aldri en avkortet tekst, #1110), bare
+  ikonet ved siden av statusene og i tidslinjen, og i måneden som et eget kort under
   statusene. I statusboblen står «Godkjent av leder» i grønt under
   hodet (med hvem og når i dempet tekst når det gis), og avslaget som en
   stiplet, rød boks med «Fjern markeringen», uansett hva dagen ellers har. Dialogen «Endre godkjent
