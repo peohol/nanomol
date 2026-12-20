@@ -73,6 +73,7 @@ En eldre kjøring for samme PR avbrytes når en ny starter.
   | --- | --- | --- |
   | Arbeidstråden | Testene endringene når (`test:berort`), typekontroll når typer, import eller oppsett er endret, og egen nettleserprøving ved UI-endringer | Hele batteriet |
   | CI | Alt klassen krever, på hver versjon av PR-en, også mot ekte Postgres | – |
+  | PR-kontrolløren | Egne nye prøver mot det den mistenker, og nettleserforløp der kontrollen krever det | Repoets og PR-ens tester om igjen når CI er grønn eller kjører for samme versjon |
   | Den nattlige kjøringen | Hele batteriet på `main`, og kontrollen av testvalget | – |
 
 - Ikke kjør hele testbatteriet (`npm test`) eller `npm run build` etter hver
@@ -86,10 +87,11 @@ En eldre kjøring for samme PR avbrytes når en ny starter.
 
 ## PR-kontrolløren
 
-Kontrolløren gjentar ikke CI. Den vurderer om klassen og testvalget i
-sammendraget passer med endringen, om testene faktisk dekker den
-([pr-kontrollstandard.md](pr-kontrollstandard.md) §2), og kjører egne
-målrettede tester bare der det gir uavhengig trygghet. Ser endringen mer
+Kontrolløren gjentar ikke CI: den kjører ikke testene CI alt har kjørt for
+versjonen, og begynner ikke på en versjon der en påkrevd kontroll er rød
+([pr-kontrollstandard.md](pr-kontrollstandard.md) §2). Den vurderer om klassen
+og testvalget i sammendraget passer med endringen, om testene faktisk dekker
+den, og kjører egne nye prøver der det gir uavhengig trygghet. Ser endringen mer
 risikofylt ut enn klassen tilsier, krever den bredere kontroll: en fullstendig
 kjøring på PR-grenen (Actions → «Fullstendig testkjøring» → Run workflow), og
 en endring i reglene når klassen var feil.
