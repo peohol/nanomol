@@ -148,8 +148,10 @@ mange referanser som får et nytt nummer mens kildene kommer.
 
 Oppstartsscenariene (`kald`, `varm`, `nyversjon`) venter til siden ikke henter
 mer, og fører det den hentet fra API-et i alt: antall kall, når det siste
-svaret kom, og hentingen av fagsøkets innhold (`les_stoffer`, appens tyngste
-kall) for seg. Det viser arbeidet som går i bakgrunnen etter at siden står.
+svaret kom, og hentingen av fagsidene til fagsøket for seg (`SOKESIDEKALL`
+i `ytelsesmal.ts`: før #1099 ett kall, `les_stoffer`, appens tyngste; etter
+listen over sidene og sidene i bolker, så antallet kall ikke kan sammenlignes
+over det skillet, men tiden til de er hentet, kan). Det viser arbeidet som går i bakgrunnen etter at siden står.
 «Ikke henter mer» (`tilRo` i `ytelsesside.ts`) er at ingen forespørsler er
 ute, at ingen er sendt eller blitt ferdig på fire og et halvt sekund (lenger
 enn appen høyst venter med det den utsetter til nettleseren er ledig), og at
@@ -163,6 +165,18 @@ Det lokale bygget serveres med hodene `vercel.json` gir hver sti
 regel der ber tjeneren nettleseren spørre på nytt for hver fil, som Vercel
 gjør; en regel om lengre mellomlagring virker lokalt som i produksjonen, så
 `varm` og `direkte` viser forskjellen.
+
+Nettleseren får beholde inngangen (`assets/inngang-*.js` og `.css`, det
+`index.html` selv laster) og skriftene (`.woff2`) i ett år uten å spørre
+igjen (`immutable`); alt annet spør den etter på nytt. Navnene har en
+sjekksum, så en ny versjon gir nye navn. Mer kan ikke beholdes: Vercel
+legger hodene våre også på svaret «finnes ikke», og en eldre versjon av
+koden som spør etter en fil som er borte, ville da fått nettleseren til å
+huske at den mangler, også etter en tilbakerulling som legger den tilbake.
+Det kliniske innholdet skal uansett innom innloggingsveggen hver gang.
+Bygget stopper hvis regelen i `vercel.json` treffer mer enn dette, eller
+ikke lenger treffer inngangen (`kontrollerMellomlagring` i
+`src/drift/vercelhoder.ts`).
 
 ### Profilene
 

@@ -730,7 +730,7 @@ function rapport(miljoinfo: Record<string, unknown>, mengder: Record<number, Rec
   deler.push('## Oppstarten: alt hentet fra API-et til nettet er i ro (også i bakgrunnen etter at siden står)')
   deler.push(
     tabell(
-      ['Scenario', 'Profil', 'API-kall i alt', 'Siste svar', 'Henting av fagsøkets innhold (les_stoffer)', 'Ferdig hentet'],
+      ['Scenario', 'Profil', 'API-kall i alt', 'Siste svar', 'Kall som henter fagsøkets sider (ikke sammenlignbart over #1099)', 'Sidene ferdig hentet'],
       grupper(app.filter((k) => typeof k.ekstra.apiKall === 'number'), (k) => `${k.scenario}|${k.profil}`).map((l) => [
         l[0]!.scenario,
         l[0]!.profil,

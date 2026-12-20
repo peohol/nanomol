@@ -10,7 +10,7 @@ import { APNE_MODULER } from './scripts/kontroller-vegg.mjs'
 import { systemvalgskript } from './src/domain/systemvalg'
 import { Varighetsdeler } from './src/drift/kontrollomfang/deler'
 import { medInnholdsregler } from './src/drift/sikkerhetshoder'
-import { hoderFor, type Hoderegel } from './src/drift/vercelhoder'
+import { hoderFor, INNGANG, kontrollerMellomlagring, type Hoderegel } from './src/drift/vercelhoder'
 import { PAKKEGRENSER } from './src/drift/pakkegrenser'
 import { kB, kontrollerPakker } from './src/drift/pakkekontroll'
 import { HISTORISKE_ENDRINGER } from './src/data/endringshistorikk'
@@ -141,21 +141,35 @@ function sikkerhetsregler(): Plugin {
 }
 
 /**
+ * Hodene fra `vercel.json`, lokalt og i bygget.
+ *
  * Det lokale produksjonsbygget (`vite preview`, som det lokale testmiljøet
  * serverer appen med) svarer med hodene `vercel.json` gir stien, som den
  * publiserte appen. Uten en regel der ber tjeneren nettleseren spørre på nytt
  * hver gang (`no-cache`), som Vercel gjør (`max-age=0, must-revalidate`).
+ *
+ * Byggingen stopper om reglene lar nettleseren beholde noe annet enn
+ * inngangen og skriftene (`kontrollerMellomlagring`). Den går sist, når
+ * `index.html` og stilarkene er med i bygget.
  */
 function produksjonshoder(): Plugin {
+  const regler = () => (JSON.parse(readFileSync(join(ROT, 'vercel.json'), 'utf8')) as { headers?: Hoderegel[] }).headers ?? []
   return {
     name: 'ousfar-produksjonshoder',
+    enforce: 'post',
     configurePreviewServer(server) {
-      const regler = (JSON.parse(readFileSync(join(ROT, 'vercel.json'), 'utf8')) as { headers?: Hoderegel[] }).headers ?? []
+      const gjeldende = regler()
       server.middlewares.use((foresporsel, svar, neste) => {
         const sti = new URL(foresporsel.url ?? '/', 'http://lokalt').pathname
-        for (const [navn, verdi] of Object.entries(hoderFor(regler, sti))) svar.setHeader(navn, verdi)
+        for (const [navn, verdi] of Object.entries(hoderFor(gjeldende, sti))) svar.setHeader(navn, verdi)
         neste()
       })
+    },
+    generateBundle(_valg, pakker) {
+      const side = pakker['index.html']
+      if (side?.type !== 'asset') this.error('Fant ikke index.html i bygget; kan ikke kontrollere hva nettleseren får beholde.')
+      const feil = kontrollerMellomlagring({ regler: regler(), filer: Object.keys(pakker), inngangsside: String(side.source) })
+      if (feil.length > 0) this.error(`Mellomlagringen i vercel.json holder ikke:\n\n${feil.map((f) => `  • ${f}`).join('\n')}\n`)
     },
   }
 }
@@ -236,6 +250,8 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: true,
     rollupOptions: {
+      // Inngangen får et eget navn, så `vercel.json` kan la nettleseren beholde akkurat den (`INNGANG`).
+      input: { [INNGANG]: 'index.html' },
       output: {
         /**
          * Den kliniske delen av appen får et fast navn, slik at
