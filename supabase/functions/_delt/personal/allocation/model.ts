@@ -413,7 +413,10 @@ export function buildProblem(base: PlannerState, request: AllocationRequest, tod
   );
   const targetsFor = (w: Window) => types.map((_, t) => expectedIn(table, t, w));
   const targets = windows.map(targetsFor);
-  const historyGoals = catchUpGoals(settings, people.length, types.length, fixed, windows, targets);
+  // Forventet antall per person de dagene i tidshorisonten før perioden da `person` selv hadde en andel.
+  const beforePeriod: Window = { start: windows[HISTORY_WINDOW]!.start, end: windows[PERIOD_WINDOW]!.start - 1 };
+  const sharedBefore = (t: number, person: number) => expectedIn(table, t, beforePeriod, undefined, person);
+  const historyGoals = catchUpGoals(settings, people.length, types.length, fixed, windows, targets, sharedBefore);
   const adjust = compensation(settings, people.length, types.length, slots, fixed, windows, targets, historyGoals);
   const openIn = (w: Window, t: number) => slots.filter((sl) => sl.type === t && sl.day >= w.start && sl.day <= w.end).length;
   const openTotal = types.map((_, t) => openIn(windows[PERIOD_WINDOW]!, t));
@@ -533,8 +536,25 @@ function compensation(
  * plassene: begge sider skaleres ned til den minste av dem, så summen av
  * justeringene er null. Resten av skjevheten står igjen og jevnes ut i senere
  * planer.
+ *
+ * Den som ikke har noen andel av perioden (P = 0: sluttet, uten
+ * kvalifikasjonen, eller med vaktfritak eller vaktandel 0 % alle dagene), kan
+ * verken ta igjen eller gi fra seg. Uten videre ville skjevheten deres stått
+ * uten motpart og stanset utjevningen mellom de andre. Den legges derfor på
+ * deltakernes A, fordelt etter `sharedBefore`: forventningen hver av dem
+ * hadde i tidshorisonten før perioden de dagene personen selv hadde en andel.
+ * Den som ikke var med da skjevheten oppsto (nyansatt, eller med vaktfritak
+ * de dagene), bærer ingenting av den (§6.1, #1074).
  */
-function catchUpGoals(settings: AllocationSettings, nPeople: number, nTypes: number, fixed: { day: number; type: number }[][], windows: Window[], targets: number[][][]): number[][] {
+function catchUpGoals(
+  settings: AllocationSettings,
+  nPeople: number,
+  nTypes: number,
+  fixed: { day: number; type: number }[][],
+  windows: Window[],
+  targets: number[][][],
+  sharedBefore: (type: number, person: number) => number[],
+): number[][] {
   const hw = windows[HISTORY_WINDOW]!;
   const pw = windows[PERIOD_WINDOW]!;
   const limit = Math.max(0, settings.catchUpLimit) / 100;
@@ -542,7 +562,16 @@ function catchUpGoals(settings: AllocationSettings, nPeople: number, nTypes: num
   return Array.from({ length: nTypes }, (_, t) => {
     const before = Array.from({ length: nPeople }, (_, i) => fixed[i]!.filter((x) => x.type === t && x.day >= hw.start && x.day <= hw.end && (x.day < pw.start || x.day > pw.end)).length);
     const period = targets[PERIOD_WINDOW]![t]!;
-    const full = before.map((b, i) => targets[HISTORY_WINDOW]![t]![i]! - b - period[i]!);
+    const deviation = before.map((b, i) => targets[HISTORY_WINDOW]![t]![i]! - b - period[i]!);
+    // Den som ikke har noen andel av perioden, kan verken ta igjen eller gi fra seg. Skjevheten deres legges på
+    // deltakerne etter forventningen hver av dem hadde mens personen var med, så de jevnes ut seg imellom.
+    const full = deviation.slice();
+    deviation.forEach((a, j) => {
+      if (period[j]! > 0 || a === 0) return;
+      const key = sharedBefore(t, j).map((x, i) => (period[i]! > 0 ? x : 0));
+      const keySum = sum(key);
+      if (keySum > 0) key.forEach((x, i) => (full[i]! += (a * x) / keySum));
+    });
     // Hver side for seg, begrenset per person: taket opp, hele periodeandelen ned.
     const up = full.map((a, i) => Math.min(Math.max(a, 0), period[i]! * limit));
     const down = full.map((a, i) => Math.min(Math.max(-a, 0), period[i]!));
