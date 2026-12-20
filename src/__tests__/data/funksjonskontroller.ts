@@ -310,7 +310,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   // #955: hvem som la inn en status, for planleggerne og medarbeideren selv.
   'personal_statusopphav(fagmiljo uuid, medarbeider uuid, dato date, oppforing uuid)': 'personal',
   'personal_endre_kalender(fagmiljo uuid, endringer jsonb)': 'personal',
-  'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint)': 'personal',
+  'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint, status text)': 'personal',
   // #620 (P2c): medarbeiderinnstillingene, medlemmene for utpekingen og «Vis som».
   'personal_sett_kvalifikasjoner(fagmiljo uuid, medarbeider uuid, statuser jsonb, forventet_revisjon bigint)': 'personal',
   'personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint, bekreftet jsonb)': 'personal',

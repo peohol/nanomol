@@ -1,0 +1,19 @@
+{
+  "id": "20261220-195235-7a957c",
+  "semver": "patch",
+  "opprettet": "2026-12-20T19:52:35Z",
+  "sammendrag": "Rettelser i historikk, påminnelser og vaktfritak når en dag har flere statuser",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Når et medlemskap avsluttes, viser historikken at de fremtidige dagene ble fjernet automatisk av den grunnen. Aktiviteter som bare gjaldt den som slutter, stopper samtidig.",
+    "Påminnelser gjelder hver oppgave for seg, så to oppgaver samme dag gir to påminnelser.",
+    "Vaktfritak settes på riktig status når dagen har flere statuser, og en periode som endres, sammenlignes med sin egen status.",
+    "En gjenoppretting som alt er gjort, gjøres ikke en gang til, og en gjenoppretting kan ikke endre arbeidsdager utenfor tidsrommet den gjelder."
+  ]
+}

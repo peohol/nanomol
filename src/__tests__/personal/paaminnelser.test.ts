@@ -245,7 +245,7 @@ describe('planleggingen (K-VAR-1, K-VAR-2)', () => {
     expect(await varsler('kalender')).toEqual([])
     await sett(konto.planR, kari, dag, S_ID.referent)
     const v = await varsler('kalender', konto.kollegaR)
-    expect(v.map((x) => x.nokkel)).toEqual([`p:${R}:${konto.kollegaR}:${dag}:1:1530`, `p:${R}:${konto.kollegaR}:${dag}:0:0800`])
+    expect(v.map((x) => x.nokkel)).toEqual([`p:${R}:${konto.kollegaR}:${dag}:1:1530:${S_ID.referent}`, `p:${R}:${konto.kollegaR}:${dag}:0:0800:${S_ID.referent}`])
     // Ett døgn før og samme dag, i Oslo-tid (sommer- eller vintertid etter dagen).
     const utc = (dato: string, kl: string) => new Date(new Date(`${dato}T${kl}:00Z`).getTime() - osloOffset(dato) * 3_600_000).toISOString().replace('.000', '')
     expect(v.map((x) => x.kl)).toEqual([utc(addDays(dag, -1), '15:30'), utc(dag, '08:00')])
@@ -291,7 +291,7 @@ describe('planleggingen (K-VAR-1, K-VAR-2)', () => {
     expect((await varsler('kalender', konto.annenR)).map((x) => x.data.dato)).toEqual([annen])
     // Nytt valg: planlagt på nytt; ingen valg: alt avlyst.
     await lagre(konto.annenR, [{ status: S_ID.referent, dager: 0, kl: '07:15' }])
-    expect((await varsler('kalender', konto.annenR)).map((x) => x.nokkel)).toEqual([`p:${R}:${konto.annenR}:${annen}:0:0715`])
+    expect((await varsler('kalender', konto.annenR)).map((x) => x.nokkel)).toEqual([`p:${R}:${konto.annenR}:${annen}:0:0715:${S_ID.referent}`])
     await lagre(konto.annenR, [])
     expect(await varsler('kalender', konto.annenR)).toEqual([])
     // En merknad alene endrer ingenting, og en passert dag får ingen påminnelse.

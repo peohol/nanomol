@@ -183,6 +183,10 @@ const varsler = (formal: 'kalender' | 'kalenderendring', bruker?: string): Promi
 const paaminnelsesdager = async (navn: Fornavn) => [...new Set((await varsler('kalender', konto[navn])).map((v) => v.data.dato!))].sort()
 /** Dagene `navn` har vakt i den operative planen. */
 const vaktdager = async (navn: Fornavn, fra = dag[0]!, til = dag[14]!) => [...new Set((await operativeVakter(konto.Pia, fra, til)).filter((v) => v.navn === navn).map((v) => v.dato))].sort()
+/** Nøkkelen til påminnelsen om vakten `navn` har `dato` (statusen står sist, #1114 A1-08). */
+const paaminnelsesnokkel = async (navn: Fornavn, dato: string, dager: number, kl: string) => `p:${F}:${konto[navn]}:${dato}:${dager}:${kl}:${(await celle(navn, dato))!.status}`
+const paaminnelsesnokler = async (navn: Fornavn, dager: number, kl: string) =>
+  Promise.all((await vaktdager(navn)).map((d) => paaminnelsesnokkel(navn, d, dager, kl)))
 
 /** Lagrer påminnelsesvalgene som `navn`, fra versjonen hen ser nå (`personal_lagre_paaminnelser`). */
 async function lagrePaaminnelser(navn: Fornavn, valg: { status: string; dager: number; kl: string }[]) {
@@ -417,9 +421,9 @@ describe('arbeidsforløpet fra egne statuser til avsluttet medlemskap (P7b)', ()
       expect((await varsler('kalender', konto[navn])).every((v) => v.tillatt), navn).toBe(true)
     }
     // Én påminnelse per vakt etter valget: Kari dagen før kl. 15, de andre samme dag kl. 07.30.
-    expect((await varsler('kalender', konto.Kari)).map((v) => v.nokkel)).toEqual((await vaktdager('Kari')).map((d) => `p:${F}:${konto.Kari}:${d}:1:1500`))
+    expect((await varsler('kalender', konto.Kari)).map((v) => v.nokkel)).toEqual(await paaminnelsesnokler('Kari', 1, '1500'))
     for (const navn of ANDRE)
-      expect((await varsler('kalender', konto[navn])).map((v) => v.nokkel), navn).toEqual((await vaktdager(navn)).map((d) => `p:${F}:${konto[navn]}:${d}:0:0730`))
+      expect((await varsler('kalender', konto[navn])).map((v) => v.nokkel), navn).toEqual(await paaminnelsesnokler(navn, 0, '0730'))
     // Ingen andre får påminnelser: Une og Ada har ikke valgt dem, og Pia har ingen vakter.
     const mottakere = new Set<string>([konto.Kari, ...ANDRE.map((n) => konto[n])])
     expect((await varsler('kalender')).every((v) => mottakere.has(v.bruker_id))).toBe(true)
@@ -467,8 +471,8 @@ describe('arbeidsforløpet fra egne statuser til avsluttet medlemskap (P7b)', ()
     expect(await paaminnelsesdager(motpart)).toEqual(await vaktdager(motpart))
     expect(await paaminnelsesdager(motpart)).toContain(kariFra)
     expect(await paaminnelsesdager(motpart)).not.toContain(motpartFra)
-    expect((await varsler('kalender', konto.Kari)).find((v) => v.data.dato === motpartFra)?.nokkel).toBe(`p:${F}:${konto.Kari}:${motpartFra}:1:1500`)
-    expect((await varsler('kalender', konto[motpart])).find((v) => v.data.dato === kariFra)?.nokkel).toBe(`p:${F}:${konto[motpart]}:${kariFra}:0:0730`)
+    expect((await varsler('kalender', konto.Kari)).find((v) => v.data.dato === motpartFra)?.nokkel).toBe(await paaminnelsesnokkel('Kari', motpartFra, 1, '1500'))
+    expect((await varsler('kalender', konto[motpart])).find((v) => v.data.dato === kariFra)?.nokkel).toBe(await paaminnelsesnokkel(motpart, kariFra, 0, '0730'))
     // Endringsvarselet går bare til Kari, som valgte det; kollegaen valgte det ikke.
     expect((await varsler('kalenderendring')).map((v) => [v.bruker_id, v.nokkel, v.tillatt])).toEqual([[konto.Kari, `e:${F}`, true]])
 

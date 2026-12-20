@@ -33,8 +33,9 @@ export const INGEN_REGISTRERING = 'Ingen registrering'
 export function opphavsrad(h: Pick<Handling, 'kl' | 'aktor' | 'art' | 'opphav'>, aktorer: readonly Aktor[], medarbeider: string): Opphavsrad {
   const a = h.aktor === undefined ? undefined : aktorer[h.aktor]
   const hvem = a ? { ...(a.medarbeider ? { medarbeider: a.medarbeider } : {}), ...(a.navn ? { navn: a.navn } : {}), ...(a.rolle ? { rolle: a.rolle } : {}) } : {}
-  // En automatisk endring: opphavet (vaktfordelingen med den som publiserte), ellers systemet.
-  if (h.opphav) return { kl: h.kl, slag: h.opphav, ...(h.opphav === 'fordeling' ? hvem : {}) }
+  // En automatisk endring: opphavet (vaktfordelingen med den som publiserte, et avsluttet medlemskap med den som
+  // avsluttet), ellers systemet.
+  if (h.opphav) return { kl: h.kl, slag: h.opphav, ...(h.opphav === 'fordeling' || h.opphav === 'medlemskap' ? hvem : {}) }
   if (h.art === 'automatisk') return { kl: h.kl, slag: 'system' }
   if (!a) return { kl: h.kl, slag: 'ukjent' }
   return { kl: h.kl, slag: a.medarbeider === medarbeider ? 'egen' : 'planlegger', ...hvem }

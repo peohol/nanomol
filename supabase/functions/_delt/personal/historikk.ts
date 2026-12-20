@@ -41,7 +41,7 @@ import type { IsoDate, TimeRange } from './types.ts';
 // --- Det databasen gir --------------------------------------------------------------------------
 
 /** Hvor en endring kom fra når ingen person gjorde den selv (`personal.endringer.opphav`, #955). */
-export type Opphav = 'fordeling' | 'aktivitet' | 'gjentakelse' | 'system';
+export type Opphav = 'fordeling' | 'aktivitet' | 'gjentakelse' | 'system' | 'medlemskap';
 
 /** En celle slik endringsloggen fører den (`personal.loggrad`). */
 export interface Celletilstand {
@@ -1110,8 +1110,11 @@ export function gjenoppretting(h: Registreringshistorikk, versjoner: readonly Ve
     if (mf.length || celler.length) ops.push(gj(mf, celler, apen && mf.length ? undefined : (mf[mf.length - 1]?.dato ?? celler[celler.length - 1])));
   }
 
-  const forste = maal?.fra ?? naa?.fra ?? dato;
-  const sisteDag = maal ? (maal.apen ? undefined : maal.til) : naa?.apen ? undefined : naa?.til;
+  // Merket dekker også dagene registreringen nå mister (en flyttet periode settes tilbake): serveren godtar bare
+  // endringer innenfor merket (#1114, A2H-06).
+  const forste = [maal?.fra ?? naa?.fra ?? dato, ...bort].sort()[0]!;
+  const slutt = maal ? (maal.apen ? undefined : maal.til) : naa?.apen ? undefined : naa?.til;
+  const sisteDag = slutt && [slutt, ...bort].sort().at(-1);
   return {
     omfang,
     maal,
