@@ -1,0 +1,14 @@
+{
+  "id": "20261220-102943-5e1c2a",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:29:43Z",
+  "sammendrag": "Små endringer kontrolleres raskere fordi linjen i endringsloggen ikke lenger utløser urelaterte tester",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Hver endring har en linje i endringsloggen. Den utløste før rundt 75 testfiler, de fleste uten sammenheng med endringen, og utløser nå bare testene som selv bruker endringsloggen eller versjonen. Den nattlige kjøringen tar fortsatt alle testene. Vedtatt av Peder 20.12.2026."
+  ],
+  "utenVarsel": true
+}

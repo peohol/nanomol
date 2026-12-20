@@ -2165,7 +2165,8 @@ og fanen viser ønsket som ikke vurdert.
 og gir et lagret svar på nytt, låser oppsettet, datoene og så medarbeiderne i
 fast rekkefølge (samme rekkefølge som en endring i kalenderen, så de ikke
 venter på hverandre i ring), krever hver vurdering uendret og ønsket uendret
-med de samme datoene, og skriver kalenderendringene gjennom
+med de samme datoene, tar bare med datoene fra i dag (passerte dager i et
+ønske som har begynt, står; #1153), og skriver kalenderendringene gjennom
 `personal.skriv_kalender_internt` (de samme stiene som
 `personal_endre_kalender` etter kontrollen: låsene, `skriv_kalender_rader`,
 kladdcellene som går ut, normaliseringen), godkjenningene først og så
@@ -2297,8 +2298,10 @@ med godkjenningene eller avslaget og beskjeden, og brukes av både
 bekreftelsen og omgjøringen. Hva som kan røres, regnes i databasen:
 `personal.ferie_omgjorbare(vedtak)` gir datoene som står slik vedtaket
 etterlot dem, fra i dag (for et godkjent vedtak datoene som fortsatt har
-godkjenningen fra det, for et avslag datoene uten registrering,
-`personal.ferie_ledig`; ingenting for et omgjort vedtak), og
+godkjenningen fra det, for et avslag datoene uten registrering ut over
+statuser fra felles aktiviteter (`aktivitet_rot` satt; de viker for ferien
+og kommer tilbake av seg selv, #1153), `personal.ferie_ledig`; ingenting
+for et omgjort vedtak), og
 `personal.feriesak_gjenopprettbare(sak)` de fjernede datoene fra i dag som
 er ledige og ikke gjenopprettet. Inngangene, alle bak
 `personal.krev_ferieansvar`:

@@ -10,6 +10,10 @@
  *    sammenlignes teksten med stien til hver endret fil: hele stien, filnavnet
  *    eller en mappe over den. Det velger heller for mange enn for få.
  *
+ * Ett unntak snevrer inn: en føring i endringsloggen ({@link MODULDATA}) velger
+ * ikke hver test som når de virtuelle modulene et sted i appen, bare dem som
+ * selv bruker modulene eller selv leser føringene (Peder 20.12.2026, #1081).
+ *
  * Den nattlige kjøringen sporer hva testene faktisk leser, og kontrollerer at
  * dette valget ville tatt med hver av dem (`scripts/kontroller-testvalg.ts`).
  */
@@ -60,6 +64,16 @@ export interface Testgraf {
  * ville tatt med nesten hele appen.
  */
 export const VIRTUELLE_MODULER = 'virtuelle moduler fra Vite-oppsettet'
+
+/**
+ * Dataene de virtuelle modulene bygges av: føringene i endringsloggen. En
+ * føring er ikke kode. Den gir appen en ny versjon og en ny linje i loggen, og
+ * er den ugyldig, stopper versjonsberegningen: i bygget og i hver test som
+ * bruker modulene. En endret føring velger derfor testene som selv leser
+ * føringene, og testene som selv bruker modulene ({@link brukerModulene}),
+ * ikke hver test som når dem gjennom appen. Den nattlige kjøringen tar alle.
+ */
+export const MODULDATA = /^src\/data\/endringer\/[^/]+\.json$/
 
 const tilRelativ = (rot: string, absolutt: string) => relative(rot, absolutt).split(sep).join('/')
 
@@ -192,6 +206,23 @@ export function lukning(graf: Testgraf, test: string): Set<string> {
   return lukningLangs(graf.kanter, test, graf.flate)
 }
 
+/**
+ * Kantene uten det som står bak de virtuelle modulene: lukningen langs dem er
+ * det en test er avhengig av som kode den selv importerer, leser eller starter.
+ */
+function kanterUtenModulene(graf: Testgraf): Map<string, Set<string>> {
+  return new Map([...graf.kanter].map(([fil, mal]) => [fil, graf.flate.has(fil) ? new Set<string>() : mal]))
+}
+
+/**
+ * Om testen selv bruker de virtuelle modulene: den importerer en av dem, eller
+ * en fil som gjør det (`src/data/endringslogg.ts`, `src/oppdatering/versjon.ts`).
+ */
+function brukerModulene(graf: Testgraf, test: string): boolean {
+  const nar = (fil: string) => [...(graf.kanter.get(fil) ?? [])].some((mal) => graf.flate.has(mal))
+  return nar(test) || [...(graf.kanter.get(test) ?? [])].some(nar)
+}
+
 /** Et filmønster som regulært uttrykk: `**` er alt, `*` er alt uten `/`. */
 function globRegex(monster: string): RegExp {
   const del = (d: string) => (d === '**/' ? '(?:.*/)?' : d === '**' ? '.*' : d === '*' ? '[^/]*' : regexTekst(d))
@@ -293,6 +324,18 @@ export function testvelger(graf: Testgraf): (endrede: readonly string[]) => Test
     return globbere.get(fil)!
   }
   const lesere = new Map(graf.tester.map((t) => [t, [...lukninger.get(t)!].filter((f) => lesStrenger(f) !== '')]))
+  // For en føring i endringsloggen: leserne testen når uten de virtuelle
+  // modulene, når den ikke selv bruker modulene (`MODULDATA`).
+  const egneLesere = new Map<string, string[]>()
+  let utenModulene: Map<string, Set<string>> | undefined
+  const lesereAv = (test: string, sti: string) => {
+    if (!MODULDATA.test(sti) || brukerModulene(graf, test)) return lesere.get(test)!
+    if (!egneLesere.has(test)) {
+      const egne = lukningLangs((utenModulene ??= kanterUtenModulene(graf)), test)
+      egneLesere.set(test, lesere.get(test)!.filter((f) => egne.has(f)))
+    }
+    return egneLesere.get(test)!
+  }
 
   return (endrede) => {
     const valgt = new Map<string, string>()
@@ -312,9 +355,9 @@ export function testvelger(graf: Testgraf): (endrede: readonly string[]) => Test
       }
       for (const { sti, monster } of monstre) {
         const hel = new RegExp(String.raw`['"\`]${regexTekst(sti)}['"\`]`)
-        const leser = lesere
-          .get(test)!
-          .find((f) => (stifiler.has(f) ? hel.test(lesStrenger(f)) : monster.test(lesStrenger(f)) || globber(f).some((g) => g.test(sti))))
+        const leser = lesereAv(test, sti).find((f) =>
+          stifiler.has(f) ? hel.test(lesStrenger(f)) : monster.test(lesStrenger(f)) || globber(f).some((g) => g.test(sti)),
+        )
         if (leser) {
           valgt.set(test, `${leser === test ? 'testen' : leser} viser til ${sti}`)
           break

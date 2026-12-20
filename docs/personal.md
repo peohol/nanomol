@@ -1001,7 +1001,9 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
 - **Den samlede bekreftelsen** gjelder vurderingene som vises, alt eller
   ingenting: er en endret siden, eller ønsket endret, gjøres ingenting. Et
   nytt forsøk etter et nettbrudd gjør ingenting to ganger. «Ikke vurdert»
-  røres ikke.
+  røres ikke. Bekreftelsen gjelder bare datoene fra i dag: i et ønske som
+  alt har begynt, står de passerte dagene som de ble, og vedtaket gjelder
+  resten (Peder 20.12.2026, A-REV-03).
 - **Godkjenning:** ønskedagene får feriestatusen gjennom de vanlige
   skrivestiene, og hver dato får godkjenningen. Egenregistrert ferie som
   godkjennes, endres ikke. Eksisterende ferie får aldri godkjenning av seg
@@ -1078,6 +1080,10 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   lenke til dagen. «Gjenopprett» legger ferien inn igjen, godkjent som før,
   på de fjernede datoene som er ledige fra i dag, etter en dialog; datoer
   med noe annet (en ny status eller vakt) eller passerte datoer røres aldri.
+  En dag der det eneste som står, er en status fra en felles aktivitet, er
+  ledig: statusen viker for ferien som ellers og kommer tilbake om ferien
+  fjernes; en status fra en aktivitet som er endret for hånd, er en vanlig
+  status og røres ikke (Peder 20.12.2026, A-REV-01).
   Er alle gjenopprettet, er saken avklart. «Avklart» flytter saken til
   arkivet uten kommentar. Ingen av dem gir medarbeideren en ny beskjed.
 - **Arkiv** viser vedtakene (godkjent og avvist, også de omgjorte) og de
@@ -1087,7 +1093,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   «…»-menyen: godkjent til avvist, avvist til godkjent, og begge tilbake til
   «Ikke vurdert». Omgjøringen gjelder datoene fra i dag som står slik
   vedtaket etterlot dem: for et godkjent vedtak dagene som fortsatt har
-  godkjenningen, for et avslag dagene som er ledige, også når
+  godkjenningen, for et avslag dagene som er ledige (som for
+  «Gjenopprett»: en status fra en felles aktivitet hindrer ikke), også når
   medarbeideren har slettet markeringen. Passerte dager står som de ble.
   Dialogen nevner dagene som er endret siden eller passert og ikke røres. Til avvist fjernes ferien som ved en
   avvisning; til godkjent legges den inn med godkjenningen; tilbake til
