@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Dorklokkevalg } from '../gruppechat/dorklokke'
+import type { Dorklokkevalg } from '../sanntid/dorklokke'
 import type { Nanosending } from '../nanomeldinger/kall'
 import { HVILELIVSTEGN_MS, lagNanokontroller, LIVSTEGN_MS, type Nanoavhengigheter, type Nanokontroller } from '../nanomeldinger/kontroller'
 import { NANOGRENSER, type Nanoendringer, type Nanomelding, type Nanosamtaleendring, type Nanoside, type Nanotilstand } from '../nanomeldinger/modell'

@@ -7,7 +7,7 @@ import { visningsnavn } from '@delt/profil'
 import { UKATEGORISERTE, lesDiskusjonsside, type Diskusjonsside } from '../diskusjoner/modell'
 import { klartekst, rensDokument } from '../faginnhold/riktekst'
 import { KATEGORINAVN, erKategori, type Idekategori } from '../ideer/modell'
-import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tall, tekst, tekstEllerNull } from '../domain/lesing'
 import type { Lenkemal } from './mal'
 
 /** En kommentar lenken peker på, med det forhåndsvisningen viser. */

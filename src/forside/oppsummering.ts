@@ -4,7 +4,7 @@
  * borte i stedet for å velte panelet.
  */
 import { lesGruppe, lesInvitasjon, lesSamhandling, liste, type Gruppe, type Gruppeinvitasjon, type Gruppesamhandling } from '../grupper/modell'
-import { erObjekt, tall, tekst } from '../ideer/lesing'
+import { erObjekt, tall, tekst } from '../domain/lesing'
 import { lesVarselliste, type Databasevarsel, type Favorittside } from '../varsler/modell'
 
 /** En gruppe på forsiden: med antall medlemmer og det som er nytt der. */

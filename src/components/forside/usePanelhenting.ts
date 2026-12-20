@@ -3,7 +3,7 @@ import { nettleserlager, type Mellomlager } from '../../auth/mellomlager'
 import { husker } from '../../auth/oktlagring'
 import { useProfil } from '../../auth/okt'
 import { useArbeidskontekst } from '../../auth/rettigheter'
-import { erObjekt } from '../../ideer/lesing'
+import { erObjekt } from '../../domain/lesing'
 import { KJORER } from '../../oppdatering/versjon'
 
 /**

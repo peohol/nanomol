@@ -4,7 +4,7 @@
  * tidspunktene. Alt her er rene funksjoner.
  */
 import { NODER, erTomt, rensDokument, type Riktekstdokument, type Riktekstnode } from '../faginnhold/riktekst'
-import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tall, tekst, tekstEllerNull } from '../domain/lesing'
 
 /* --- Formen dataene har ------------------------------------------------------ */
 

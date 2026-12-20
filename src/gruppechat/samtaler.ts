@@ -12,9 +12,9 @@ import { klient } from '../auth/klient'
 import { lesbarFeil } from '../auth/databasefeil'
 import { lagSignal } from '../domain/signal'
 import { useKontoensSvarMedSjekk } from '../hooks/useKontoensSvar'
-import { erObjekt, tall, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tall, tekstEllerNull } from '../domain/lesing'
 import { lesGruppe, type Gruppe } from '../grupper/modell'
-import type { Abonner } from './dorklokke'
+import type { Abonner } from '../sanntid/dorklokke'
 import { abonnerPaGruppechat } from './sanntid'
 
 /** Én samtale i lista. */

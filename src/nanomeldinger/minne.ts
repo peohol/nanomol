@@ -7,7 +7,7 @@
  */
 import { useEffect } from 'react'
 import { vedOktskifte } from '../auth/oktskifte'
-import { erObjekt } from '../ideer/lesing'
+import { erObjekt } from '../domain/lesing'
 import { useBevart, type Bevaringsform } from '../oppdatering/Bevaring'
 import type { Nanosvar } from './modell'
 import type { Tekstnode } from './tekst'

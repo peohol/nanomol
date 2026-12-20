@@ -3,7 +3,7 @@
  * docs/diskusjoner.md, «Sanntiden»), mot en falsk kanal og et falskt dokument.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Dorklokkevalg } from '../gruppechat/dorklokke'
+import type { Dorklokkevalg } from '../sanntid/dorklokke'
 import { gjelderTraad, lyttPaDiskusjoner, type Diskusjonsendring } from '../diskusjoner/klokke'
 
 function oppsett() {

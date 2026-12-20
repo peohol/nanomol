@@ -8,7 +8,7 @@
  * Verdier som ikke har formen, blir tomme i stedet for å velte visningen.
  */
 import type { Profilkort } from '@delt/profil'
-import { erObjekt, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tekst, tekstEllerNull } from '../domain/lesing'
 
 /** Søket venter så lenge etter siste tastetrykk, og trenger så mange tegn (som databasen). */
 export const SOKEPAUSE_MS = 250

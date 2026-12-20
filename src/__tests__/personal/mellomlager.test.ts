@@ -15,7 +15,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CalendarEntry } from '@delt/personal/types'
-import type { Dorklokkevalg } from '../../gruppechat/dorklokke'
+import type { Dorklokkevalg } from '../../sanntid/dorklokke'
 import type { Personalgrunnlag } from '../../personal/grunnlag'
 
 const t = vi.hoisted(() => ({
@@ -24,7 +24,7 @@ const t = vi.hoisted(() => ({
 }))
 
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
-vi.mock('../../gruppechat/dorklokke', () => ({
+vi.mock('../../sanntid/dorklokke', () => ({
   lagAbonner: () => (fagmiljo: string, valg: Dorklokkevalg) => {
     const k = { fagmiljo, valg, stoppet: false }
     t.kanaler.push(k)

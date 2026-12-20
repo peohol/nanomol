@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react'
 import { todayIn } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
-import { lagAbonner, type Dorklokkevalg, type Kanalstatus } from '../../gruppechat/dorklokke'
+import { lagAbonner, type Dorklokkevalg, type Kanalstatus } from '../../sanntid/dorklokke'
 import { manedFor, type Maned } from './data'
 
 const abonnerKanal = lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })

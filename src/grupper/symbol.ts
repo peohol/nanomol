@@ -3,7 +3,7 @@
  * eller et eget bilde, eller ingen (da står gruppeikonet). Gruppechattene
  * arver det. Rene funksjoner og konstanter; kallene står i `api.ts`.
  */
-import { erObjekt, tekst } from '../ideer/lesing'
+import { erObjekt, tekst } from '../domain/lesing'
 
 export type Gruppesymbol = { emoji: string } | { bilde: string; endret: string }
 
