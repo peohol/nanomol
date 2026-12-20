@@ -12,7 +12,7 @@ import type { CalendarEntry, IsoDate, PlannerState } from '@delt/personal/types'
 import { createPostState, POST_IDS as P } from './annetFagmiljo'
 
 const kal = vi.hoisted(() => ({ verdi: null as unknown }))
-vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => kal.verdi }))
+vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => kal.verdi, useKalenderbilde: () => kal.verdi }))
 
 const { Ukevisning } = await import('../../personal/kalender/visninger/Ukevisning')
 const { Dagvisning } = await import('../../personal/kalender/visninger/Dagvisning')

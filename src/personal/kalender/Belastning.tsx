@@ -30,7 +30,7 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import { Infoikon } from '../Infoikon'
 import { dagerI, gyldigTidsromvalg, TIDSROMVALG, tidsromTekst, valgtTidsrom } from '../tidsrom'
 import { Knapp } from './deler'
-import { useKalender } from './Kalenderdata'
+import { useKalenderbilde } from './Kalenderdata'
 import { hentBelastning } from './kladd'
 import { useKladd } from './Kladdlag'
 import { Svarstatus, useServersvar } from './serversvar'
@@ -116,7 +116,7 @@ function Endring({ c }: { c: NonNullable<WorkloadRow['change']> }) {
 }
 
 export function Belastning() {
-  const { fagmiljo, today, state } = useKalender()
+  const { fagmiljo, today, state } = useKalenderbilde()
   const k = useKladd()
   const [valg, settValg] = useBevart(`personal-belastning-${fagmiljo}`, () => ({ tidsrom: '3', type: '', fra: today, til: addDays(today, 90) }))
   // Hurtigvalgene slutter der planen slutter: kladden, den publiserte planen eller i dag.

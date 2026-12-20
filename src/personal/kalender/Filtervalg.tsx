@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Person, StatusDefinition } from '@delt/personal/types'
 import { Boble, KIkon, Knapp, StatusIkon } from './deler'
-import { useKalender } from './Kalenderdata'
+import { useKalenderbilde } from './Kalenderdata'
 import { statusgrupper } from './visning'
 import type { Filter } from './visningsvalg'
 
@@ -26,7 +26,7 @@ export interface FiltervalgProps {
 const veksle = (liste: readonly string[], id: string) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id])
 
 export function Filtervalg({ filter, settFilter, folk, statuser }: FiltervalgProps) {
-  const { state } = useKalender()
+  const { state } = useKalenderbilde()
   const [apen, settApen] = useState<null | 'fremhev' | 'folk'>(null)
   const knapp = useRef<Record<'fremhev' | 'folk', HTMLButtonElement | null>>({ fremhev: null, folk: null })
   const ids = new Set(folk.map((p) => p.id))

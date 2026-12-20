@@ -24,7 +24,7 @@ import { cellIndex, cellKey, rulesForDate, statusIndex } from '@delt/personal/ru
 import type { IsoDate, StatusDefinition, TimeRange } from '@delt/personal/types'
 import { MODALLAGTITTEL, Modallag } from '../../components/Modallag'
 import { KIkon, Knapp, StatusIkon, type Kikonnavn } from '../kalender/deler'
-import { useKalender } from '../kalender/Kalenderdata'
+import { useKalenderbilde } from '../kalender/Kalenderdata'
 import { liste, udekketListe } from '../kalender/meldingstekst'
 import { dato, kortnavn, sammenlign } from '../kalender/visning'
 import './perioder.css'
@@ -62,7 +62,7 @@ interface Vaktbilde {
 }
 
 export function Periodekonsekvens({ plan, steg, beholdOvertakelse, foreldet, opptatt, onVelg, onTilbake, onAvbryt }: PeriodekonsekvensProps) {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const status = (id: string, d: IsoDate) => statusIndex(rulesForDate(state, d, today)).get(id)
   const navn = kortnavn(state.people)
   const navnPaa = (id: string) => navn.get(id) ?? state.people.find((p) => p.id === id)?.name ?? 'En kollega'

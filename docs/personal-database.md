@@ -149,6 +149,21 @@ helgefilteret).
 - **Gjelder fra dagen den lagres**, i fagmiljøets tidssone.
   `personal.oppsett_for(fagmiljø, dato)` gir versjonen som gjaldt en dato, så
   tidligere dager vurderes etter reglene som gjaldt da.
+- **Lesefunksjonene slår opp oppsettet én gang per kall** (#1112).
+  `personal.oppsettspenn(fagmiljø)` gir hver versjon som gjelder for minst én
+  dato, med datoene den gjelder (`fra` til, men ikke med, `til`), reglene og
+  statusene som kan stå flere ganger samme dag; spennene følger
+  `oppsett_for` dato for dato (`lesesti.db.test.ts`). `personal_forlop` og
+  `personal_kalender` slår opp i spennene i stedet for å hente oppsettet for
+  hver rad, og `personal_kalender` regner kvalifikasjonskravet én gang per
+  versjon (`personal.krever_kvalifikasjon(regler)`) og ikke i det hele tatt
+  for roller med innsyn. Hjelperne som kalles per rad (`oppsett_for`,
+  `regler_for`, `helligdag`, `arbeidskalender`, `dagtype`, `er_brodag`,
+  `kvalifisert`, `krever_kvalifikasjon`, `oppforing_json`), er skrevet i
+  PL/pgSQL, så planen gjenbrukes mellom radene (`supabase/AGENTS.md`).
+  `personal.oppforing_json(rad, med_fritak, med_serie)` tar imot svaret på om
+  gjentakelsene er på for brukeren, så det slås opp én gang per kall;
+  varianten med to argumenter slår opp selv og brukes der én rad leses.
 - **Serveren validerer.** `personal.oppsettfeil(regler)` gir de samme
   meldingene som `validateRules` i `commands.ts`, og en sjekk i tabellen
   stopper et ugyldig oppsett også utenom kommandoen. I tillegg avvises det

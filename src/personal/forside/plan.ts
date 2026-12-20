@@ -30,6 +30,7 @@ import { addDays } from '@delt/personal/dates'
 import type { IsoDate, PlannerState } from '@delt/personal/types'
 import { lesbarFeil } from '../../auth/databasefeil'
 import { klient } from '../../auth/klient'
+import { STATUSAVSTAND_MS } from '../../hooks/useJevnligSjekk'
 import { FinnesIkke, hentGrunnlag, type Personalgrunnlag } from '../grunnlag'
 import { hentOgLagreGrunnlag } from '../lagretGrunnlag'
 import { hentKalendersvar, type Kalendersvar } from '../kalender/api'
@@ -260,6 +261,8 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
   const [henter, settHenter] = useState(false)
   const [utdatert, settUtdatert] = useState<Utdatert>(null)
   const kall = useRef(0)
+  /** Når den siste hentingen begynte. */
+  const hentet = useRef(0)
   /** Hvorfor planen er merket, og det første kallet som gjør den gjeldende igjen når det lykkes. */
   const merke = useRef<{ grunn: NonNullable<Utdatert>; fra: number } | null>(null)
   const merk = useCallback((grunn: NonNullable<Utdatert>) => {
@@ -285,6 +288,7 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
 
   const hent = useCallback(async () => {
     const n = (kall.current += 1)
+    hentet.current = Date.now()
     const t = rom.current
     if (!t) return
     const vis = (plan: Lesbarplan) => settSvar((x) => (x && x.nokkel === gjeldende && 'plan' in x && x.plan === plan ? x : { nokkel: gjeldende, plan }))
@@ -339,10 +343,14 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
     }
   }, [hent])
 
-  // Synlig igjen: kan være en ny dag, eller endringer gjort et annet sted imens.
+  // Synlig igjen: det dørklokken ikke ringer for (rollen), kan være endret imens. Endringer i
+  // planen ringer, også etter et brudd (tilkoblingen under), og en ny dag fanges nederst, så den
+  // som veksler mellom vinduer, gir høyst én henting i minuttet (#1112). Det som er merket som
+  // kanskje foreldet, hentes med en gang.
   useEffect(() => {
     const synlig = () => {
-      if (document.visibilityState === 'visible') oppdater()
+      if (document.visibilityState !== 'visible') return
+      if (merke.current || Date.now() - hentet.current >= STATUSAVSTAND_MS) oppdater()
     }
     document.addEventListener('visibilitychange', synlig)
     return () => document.removeEventListener('visibilitychange', synlig)

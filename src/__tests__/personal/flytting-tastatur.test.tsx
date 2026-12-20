@@ -19,7 +19,7 @@ import { added, d, makeState } from './fixtures'
 import { celle, Rutenett } from './flyttrutenett'
 
 const k = vi.hoisted(() => ({ verdi: null as unknown as Record<string, unknown> }))
-vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => k.verdi }))
+vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => k.verdi, useKalenderbilde: () => k.verdi }))
 
 const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
 const { kildeFra, malFra } = await import('../../personal/kalender/flytting/flytt')

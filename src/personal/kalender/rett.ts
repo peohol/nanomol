@@ -12,7 +12,7 @@ import { useMemo } from 'react'
 import { allocatedStatusIds, ownCellBlocker, ownChangeBlocker, ownDayBlocker, ownEntryBlocker } from '@delt/personal/own'
 import { can } from '@delt/personal/permissions'
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
-import { useKalender } from './Kalenderdata'
+import { useKalenderbilde } from './Kalenderdata'
 
 export interface Rett {
   /** Vaktplanansvarlig eller lokal administrator: kan endre alt i kalenderen. */
@@ -43,7 +43,7 @@ export interface Rett {
 }
 
 export function useRett(): Rett {
-  const { state, role, today, meg } = useKalender()
+  const { state, role, today, meg } = useKalenderbilde()
   return useMemo(() => {
     const planlegger = can(role, 'editCalendar')
     const egne = can(role, 'editOwnStatus') && !!meg

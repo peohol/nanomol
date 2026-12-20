@@ -30,6 +30,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { STATUS_IDS as S_ID, withCombinations } from '@delt/personal/catalog'
 import { addDays, isoWeek, startOfWeek } from '@delt/personal/dates'
 import { arbeidsdagFra, arbeidsdager } from './arbeidsdager'
+import { synligEtterEnStund } from './fanebytte'
 import type { CalendarEntry, RuleSet } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import type { Person } from '../hjelp/persongalleri'
@@ -234,7 +235,8 @@ const kanalen = (status: 'tilkoblet' | 'frakoblet') =>
   act(() => {
     for (const k of t.klokker) k.vedStatus(status)
   })
-const synlig = () => act(() => document.dispatchEvent(new Event('visibilitychange')))
+/** Siden blir synlig igjen etter en stund, så planen hentes på nytt (#1112). */
+const synlig = () => act(() => synligEtterEnStund())
 /** Kallene til funksjonen siden `fra` (en lengde av `t.kall`). */
 const kallTil = (funksjon: string, fra: number) => t.kall.slice(fra).filter((k) => k === funksjon).length
 /** Det synlige, korte navnet i et navnefelt (#791); hele navnet står bare for skjermlesere. */
@@ -374,7 +376,7 @@ describe('Dagen i dag på forsiden', () => {
     await tilDag(dag[0]!)
     expect(plass('Vakt 1')).toHaveLength(1)
     t.feilEnGang.add('personal_kalender')
-    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    synlig()
     await waitFor(() => expect(screen.getByText(UTDATERT)).toBeTruthy())
     expect(plass('Vakt 1')).toHaveLength(1)
     expect(screen.queryByText('Kunne ikke hente dette nå.')).toBeNull()
@@ -385,7 +387,7 @@ describe('Dagen i dag på forsiden', () => {
     expect(plass('Vakt 1')).toHaveLength(1)
 
     t.finnesIkke.add('personal_grunnlag')
-    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    synlig()
     await waitFor(() => expect(document.querySelector('.dagen')).toBeNull())
     expect(document.body.textContent).toBe('')
   })
@@ -619,6 +621,33 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     await waitFor(() => expect(screen.queryByText(SANNTID_NEDE, { exact: false })).toBeNull())
     expect(kallTil('personal_kalender', kall)).toBeGreaterThan(0)
     expect(kallTil('personal_grunnlag', kall)).toBeGreaterThanOrEqual(2)
+  })
+
+  it('henter ikke på nytt for hvert fanebytte: høyst én gang i minuttet, og med en gang når det viste kan være foreldet (#1112)', async () => {
+    await settPublisertTil(p, dag[0]!)
+    await operativt(['Alma Berg', dag[0]!, V1])
+    await dagen('vanligB')
+    await tilDag(dag[0]!)
+    const kall = t.kall.length
+    const rettEtter = () => act(() => document.dispatchEvent(new Event('visibilitychange')))
+    // Brukeren veksler mellom vinduene rett etter hentingen: ingen kall.
+    for (let i = 0; i < 5; i += 1) rettEtter()
+    await new Promise((r) => setTimeout(r, 300))
+    expect(t.kall.slice(kall)).toEqual([])
+    // Etter en stund hentes planen (rollen ringer ikke), og bare én gang for flere vekslinger på rad.
+    synlig()
+    for (let i = 0; i < 5; i += 1) rettEtter()
+    await waitFor(() => expect(kallTil('personal_kalender', kall)).toBe(1))
+    await new Promise((r) => setTimeout(r, 300))
+    expect(kallTil('personal_kalender', kall)).toBe(1)
+    // En henting som feilet, lar det viste stå som kanskje foreldet: da hentes det ved neste synlighet uansett.
+    t.feilEnGang.add('personal_kalender')
+    synlig()
+    await waitFor(() => expect(screen.getByText(UTDATERT)).toBeTruthy())
+    const etter = t.kall.length
+    rettEtter()
+    await waitFor(() => expect(screen.queryByText(UTDATERT)).toBeNull())
+    expect(kallTil('personal_kalender', etter)).toBe(1)
   })
 
   it('viser en vakt publisert mellom kallene med publiseringen den hører til: Vakt 2 blir udekket', async () => {

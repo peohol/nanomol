@@ -38,7 +38,7 @@ import { PERIODESPERRE, type Periodeoperasjon, type Periodeplan } from '@delt/pe
 import type { IsoDate, Person, StatusDefinition } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { StatusIkon } from '../deler'
-import { useKalender } from '../Kalenderdata'
+import { useKalenderbilde } from '../Kalenderdata'
 import { meldPaaEscape } from '../escape'
 import { drar, settDrag } from '../drag'
 import { KANTRULLING, kantrulling, TRYKK } from '../flytting/peker'
@@ -187,7 +187,7 @@ export function Periodegester({
   celle: (p: Person, d: IsoDate) => Celleinfo
   innganger: Periodeinnganger
 }) {
-  const { today } = useKalender()
+  const { today } = useKalenderbilde()
   const [vis, settVis] = useState<Forhandsvisning | null>(null)
   const [hover, settHover] = useState<Hover | null>(null)
   /** Hovet slik lytterne ser det, så samme periode ikke tegnes på nytt ved hver bevegelse. */
