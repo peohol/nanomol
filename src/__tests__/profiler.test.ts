@@ -6,7 +6,8 @@
  * Prøver regelen for hvem som ser hvem for hvert par i persongalleriet, at
  * andre bare får profilkortet, at forfatterne og varslene gjør en person
  * synlig bare så langt den innloggede kan lese dem, at profilbildene følger
- * profilene, og at egen profil og brukerlista virker. Alt er syntetisk.
+ * profilene, og at egen profil virker. Brukerlista (`medlemsoversikt`) prøves i
+ * `medlemskapsadministrasjon.test.ts`. Alt er syntetisk.
  */
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -15,9 +16,6 @@ import {
   avsluttMedlemskap,
   byggPersongalleri,
   opprettMedlem,
-  aktiveI,
-  definisjon as def,
-  felles,
   harTilgang,
   PERSONER,
   serProfilkortet as skalSe,
@@ -199,24 +197,6 @@ describe('egen profil', () => {
         (await tx.query<{ id: string; role: string }>('select id, role from public.min_profil()')).rows,
       )
       expect(rader, p).toEqual(harTilgang(p) ? [{ id: galleri.id[p], role: PERSONER[p].rolle }] : [])
-    }
-  })
-})
-
-describe('brukerlista', () => {
-  it('gir systemarkitekten alle, en lokal administrator medlemmene i eget fagmiljø, og andre ingenting', async () => {
-    for (const p of PERSONLISTE) {
-      const kontoer = await somPerson(p, async (tx) =>
-        (await tx.query<{ id: string }>('select id from public.brukeroversikt()')).rows.map((r) => r.id),
-      ).catch((f: { code?: string }) => f.code)
-      if (!harTilgang(p)) {
-        expect(kontoer, p).toBe('42501')
-        continue
-      }
-      const ventet = def(p).systemarkitekt
-        ? PERSONLISTE
-        : PERSONLISTE.filter((b) => felles(def(p).lokalAdminI ?? [], aktiveI(b)))
-      expect(navnFor(kontoer as string[]), p).toEqual([...ventet].sort())
     }
   })
 })
