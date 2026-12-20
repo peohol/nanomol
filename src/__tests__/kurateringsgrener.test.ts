@@ -636,6 +636,7 @@ describe('publiseringen', () => {
 
     const svar = await adm<{ ok: boolean; status: string; kode: string }>('publiser', { gren: k.gren, revisjon: 1 })
     expect(svar).toMatchObject({ ok: false, status: 'blokkert', kode: 'PT409' })
+    expect(svar).not.toHaveProperty('aarsak')
     expect(await antall()).toEqual(telt)
     expect(JSON.stringify(await publisert(k.slug))).toContain('Manuell dosering')
 
@@ -645,18 +646,67 @@ describe('publiseringen', () => {
     expect(lest.hindringer.join(' ')).toContain('ikke faglig godkjent')
   })
 
-  it('overtar ikke et upublisert utkast fra vanlig redigering', async () => {
+  it('overtar ikke et upublisert utkast fra vanlig redigering, og sier at det er det som står i veien', async () => {
     const k = await kuratertGren()
     await tilGodkjent(k.gren)
     await kall.lagre(k.dosering, 1, kort(k.side, 'dosering', 'Påbegynt manuelt'))
-    const svar = await adm<{ ok: boolean; feil: string }>('publiser', { gren: k.gren, revisjon: 1 })
-    expect(svar.ok).toBe(false)
-    expect(svar.feil).toContain('upublisert utkast')
+    type Stoppet = { ok: boolean; status: string; feil: string; kode: string; aarsak?: string; objekter?: { id: string; type: string }[] }
+    const publiser = () => adm<Stoppet>('publiser', { gren: k.gren, revisjon: 1 })
+    const svar = await publiser()
+    // Samme kode som en samtidighetskonflikt, men årsaken og objektene står for seg, og grenen er fortsatt godkjent.
+    expect(svar).toMatchObject({
+      ok: false,
+      status: 'godkjent',
+      kode: 'PT409',
+      aarsak: 'utkast_i_veien',
+      objekter: [{ id: k.dosering, type: 'innholdselement' }],
+    })
+    expect(svar.feil).toBe(
+      `Objektet ${k.dosering} har et upublisert utkast fra vanlig redigering. Det må publiseres eller tilbakestilles i appen før grenen kan publiseres.`,
+    )
     const [utkast] = await kall.fasit<{ revisjon: number }>(`select revisjon from public.objekttilstander where objekt_id = $1 and tilstand = 'utkast'`, [
       k.dosering,
     ])
     expect(utkast!.revisjon).toBe(2)
     expect(JSON.stringify((await kall.revisjoner(k.dosering)).at(-1)!.innhold)).toContain('Påbegynt manuelt')
+
+    // Et nytt forsøk stopper likt, og hendelsen føres én gang.
+    expect(await publiser()).toMatchObject({ ok: false, status: 'godkjent', aarsak: 'utkast_i_veien' })
+    const lest = await adm<{ status: string; hendelser: { hendelse: string; fra?: string; til?: string; data?: Json }[] }>('les', { gren: k.gren })
+    expect(lest.status).toBe('godkjent')
+    expect(lest.hendelser.filter((h) => h.hendelse === 'publisering_feilet')).toMatchObject([
+      { fra: 'godkjent', til: 'godkjent', data: { kode: 'PT409', aarsak: 'utkast_i_veien', objekter: [{ id: k.dosering, type: 'innholdselement' }] } },
+    ])
+
+    // Utkastet tilbakestilles til det publiserte i appen. Det er en ny revisjon, men ingenting å miste:
+    // grenen publiseres uten ny kontroll, og tilbakestillingen selv publiserer ingenting.
+    await kall.gjenopprett(k.dosering, 2, 1)
+    expect(JSON.stringify(await publisert(k.slug))).not.toContain('Ny dosering')
+    expect(await publiser()).toMatchObject({ ok: true, status: 'publisert' })
+    expect(JSON.stringify(await publisert(k.slug))).toContain('Ny dosering')
+    expect(JSON.stringify(await publisert(k.slug))).not.toContain('Påbegynt manuelt')
+  })
+
+  it('prøvepubliseringen sier også at et utkast står i veien, og nevner alle objektene', async () => {
+    const s = await nyFagside()
+    await kall.lagre(s.dosering, 1, kort(s.side, 'dosering', 'Påbegynt manuelt'))
+    await kall.lagre(s.indikasjon, 1, kort(s.side, 'indikasjon', 'Også påbegynt'))
+    const g = await agent<Sammendrag>(claude, 'apne', { stoff: s.slug, formaal: 'Syntetisk kuratering' })
+    const svar = await agent<{ teknisk: Provepublisering }>(claude, 'skriv', {
+      gren: g.id,
+      forventet_revisjon: 0,
+      endringer: [
+        { sett: s.dosering, innhold: kort(s.side, 'dosering', 'Ny dosering') },
+        { sett: s.indikasjon, innhold: kort(s.side, 'indikasjon', 'Ny indikasjon') },
+        { rapport: { oppsummering: 'Syntetisk', seksjoner: [{ seksjon: 'dosering', endret: ['Skrevet om'] }, { seksjon: 'indikasjon', endret: ['Skrevet om'] }] } },
+      ],
+    })
+    const ider = [s.dosering, s.indikasjon].sort()
+    expect(svar.teknisk).toMatchObject({ ok: false, kode: 'PT409', aarsak: 'utkast_i_veien' })
+    expect(svar.teknisk.objekter?.map((o) => o.id).sort()).toEqual(ider)
+    expect(svar.teknisk.feil).toBe(
+      `Objektene ${ider.join(', ')} har et upublisert utkast fra vanlig redigering. Det må publiseres eller tilbakestilles i appen før grenen kan publiseres.`,
+    )
   })
 
   it('tar bivirkningsimportene i grenen med i publiseringen, og bare da', async () => {

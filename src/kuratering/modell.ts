@@ -224,6 +224,13 @@ export interface Teknisk {
   feil?: string
   kode?: string
   detalj?: string
+  /**
+   * Årsaken når feilen har en egen: `utkast_i_veien` når noe grenen endrer, har et upublisert utkast fra
+   * vanlig redigering (koden er `PT409`, men det løses i appen, ikke ved å lese grenen på nytt).
+   */
+  aarsak?: string
+  /** Objektene årsaken gjelder. */
+  objekter?: { id: string; type: string }[]
   rapport_ok: boolean
   rapportfeil?: string
   seksjoner?: { seksjon: string; art: string }[]

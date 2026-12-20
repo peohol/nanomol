@@ -85,13 +85,42 @@ describe('/api/kuratering', () => {
     const konflikt = klient({ data: { ok: false, status: 'blokkert', kode: 'PT409', feil: 'Siden er publisert på nytt.' } })
     const svar = await behandleKuratering(post('https://x/api/kuratering', { handling: 'publiser', data: { gren: 'g', revisjon: 2 } }), {}, konflikt)
     expect(svar.status).toBe(409)
-    expect(await svar.json()).toEqual({ feil: 'Siden er publisert på nytt.', kode: 'PT409' })
+    expect(await svar.json()).toEqual({ feil: 'Siden er publisert på nytt.', kode: 'PT409', status: 'blokkert' })
     const teknisk = klient({ data: { ok: false, status: 'blokkert', kode: 'XX000', feil: 'intern detalj om tabellen' } })
     const mcp = await (
       await behandleKurateringMcp(post('https://x/api/kuratering-mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'publiser', arguments: { gren: 'g', revisjon: 2 } } }), {}, teknisk)
     ).json()
     expect(mcp.result.isError).toBe(true)
     expect(JSON.stringify(mcp)).not.toContain('tabellen')
+  })
+})
+
+describe('et utkast i veien for publiseringen', () => {
+  const objekter = [{ id: 'o1', type: 'kinetikkort' }, { id: 'o2', type: 'tekstblokk' }]
+  const svaret = { ok: false, status: 'godkjent', kode: 'PT409', feil: 'To objekter har et utkast som ikke er publisert.', aarsak: 'utkast_i_veien', objekter }
+  const ventet = { feil: svaret.feil, kode: 'PT409', status: 'godkjent', aarsak: 'utkast_i_veien', objekter }
+
+  it('når agenten med årsaken, objektene og grenens status, i begge endepunktene', async () => {
+    const http = await behandleKuratering(post('https://x/api/kuratering', { handling: 'publiser', data: { gren: 'g', revisjon: 2 } }), {}, klient({ data: svaret }))
+    expect(http.status).toBe(409)
+    expect(await http.json()).toEqual(ventet)
+
+    const mcp = await (
+      await behandleKurateringMcp(post('https://x/api/kuratering-mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'publiser', arguments: { gren: 'g', revisjon: 2 } } }), {}, klient({ data: svaret }))
+    ).json()
+    expect(mcp.result.isError).toBe(true)
+    expect(JSON.parse(mcp.result.content[0].text)).toEqual(ventet)
+  })
+
+  it('tomme felt tas ikke med, og en ukjent feil gir fortsatt ingen detaljer', async () => {
+    const utenArsak = klient({ data: { ok: false, status: 'blokkert', kode: 'PT409', feil: 'Siden er publisert på nytt.', aarsak: null, objekter: null } })
+    const svar = await behandleKuratering(post('https://x/api/kuratering', { handling: 'publiser', data: { gren: 'g', revisjon: 2 } }), {}, utenArsak)
+    expect(await svar.json()).toEqual({ feil: 'Siden er publisert på nytt.', kode: 'PT409', status: 'blokkert' })
+
+    const ukjent = klient({ data: { ok: false, status: 'blokkert', kode: 'XX000', feil: 'intern detalj', objekter: [{ id: 'hemmelig' }] } })
+    const skjult = await behandleKuratering(post('https://x/api/kuratering', { handling: 'publiser', data: { gren: 'g', revisjon: 2 } }), {}, ukjent)
+    expect(skjult.status).toBe(500)
+    expect(JSON.stringify(await skjult.json())).not.toMatch(/hemmelig|blokkert|intern/)
   })
 })
 
