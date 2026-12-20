@@ -32,7 +32,11 @@ interface Fil {
   sammendrag: Sammendrag[]
 }
 
-const les = (fil: string): Fil => JSON.parse(readFileSync(fil, 'utf8')) as Fil
+/** Sammendraget regnes på nytt fra kjøringene, så en eldre fil følger dagens mål og tabeller. */
+const les = (fil: string): Fil => {
+  const { resultater } = JSON.parse(readFileSync(fil, 'utf8')) as Fil
+  return { resultater, sammendrag: resultater.map(sammendrag) }
+}
 
 if (args[0] === 'liste') {
   for (const s of SCENARIER) console.log(`${s.id.padEnd(14)} ${s.navn}: ${s.hva}`)

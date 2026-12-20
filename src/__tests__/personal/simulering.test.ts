@@ -6,7 +6,8 @@
  *
  * Prøver at samme frø gir samme forløp, at den uavhengige evalueringen
  * regner forventet antall som fasiten regnet for hånd (§6.2), at den finner
- * skjevhet og brudd når de er der, og at begge fordelerne gir gyldige planer.
+ * skjevhet og brudd når de er der, at begge fordelerne gir gyldige planer, og
+ * at sammenligningen før og etter ikke skjuler det den skal avsløre.
  * Bare oppdiktede medarbeidere.
  */
 import { describe, expect, it } from 'vitest'
@@ -14,7 +15,7 @@ import './hjelp'
 import { STATUS_IDS as S } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { eksakt } from '../../personal/simulering/eksperimenter'
-import { evaluer } from '../../personal/simulering/fasit'
+import { evaluer, type Evaluering } from '../../personal/simulering/fasit'
 import { enkel, motor } from '../../personal/simulering/fordelere'
 import { simuler, type Forlop } from '../../personal/simulering/forlop'
 import { kjorScenario, sammendrag, sammenlign, somTekst } from '../../personal/simulering/rapport'
@@ -26,6 +27,8 @@ import { regelsett, VANLIGE_VANER, type Medarbeider, type Verden } from '../../p
 const kvartal = (id: string) => ({ ...scenario(id), aar: 0.25 })
 /** Evalueringen uten tidsbruken, som ikke er lik fra gang til gang. */
 const utenTid = (e: ReturnType<typeof evaluer>) => ({ ...e, ms: [] })
+/** Svaret når to kjøringer er sammenlignet og ingenting er endret. */
+const UENDRET = 'Ingen merkbare forskjeller.'
 
 describe('tilfeldige tall med fast frø', () => {
   it('samme frø gir samme tall, og en gren avhenger ikke av hvor mye som er trukket før', () => {
@@ -139,7 +142,56 @@ describe('rapporten og eksperimentene', () => {
   it('sammendraget kan skrives ut og sammenlignes med seg selv uten forskjeller', () => {
     const s = sammendrag(kjorScenario(kvartal('liten'), 'motor', motor, [1, 2]))
     expect(somTekst([s])).toContain('| liten | motor |')
-    expect(sammenlign([s], [s])).not.toMatch(/[+−-]\d+[,.]\d*[1-9]/)
+    expect(sammenlign([s], [s])).toBe(UENDRET)
+  })
+
+  it('før og etter kobles på scenario og fordeler: en fil med to fordelere er lik seg selv, og en endring står på riktig fordeler', () => {
+    const fil = (['motor', 'enkel'] as const).map((navn) => sammendrag(kjorScenario(kvartal('liten'), navn, navn === 'motor' ? motor : enkel, [1, 2])))
+    // De to fordelerne gir ulike tall, så en kobling bare på scenario ville vist «endringer» her.
+    expect(Math.abs(fil[0]!.sammeKategori.snitt - fil[1]!.sammeKategori.snitt)).toBeGreaterThan(1)
+    expect(sammenlign(fil, fil)).toBe(UENDRET)
+    expect(sammenlign(fil, [...fil].reverse())).toBe(UENDRET)
+
+    const etter = [fil[0]!, { ...fil[1]!, sammeKategori: { ...fil[1]!.sammeKategori, snitt: fil[1]!.sammeKategori.snitt + 5 } }]
+    const rader = sammenlign(fil, etter).split('\n').slice(2)
+    expect(rader).toHaveLength(1)
+    expect(rader[0]).toMatch(/^\| liten \| enkel \| +\| Samme kategori % \|.*\| \+5,0 \|$/)
+  })
+
+  it('det som ikke har noe motstykke, meldes, og én kjøring mot én annen fordeler sammenlignes', () => {
+    const [m, e] = (['motor', 'enkel'] as const).map((navn) => sammendrag(kjorScenario(kvartal('liten'), navn, navn === 'motor' ? motor : enkel, [1])))
+    expect(sammenlign([m!], [e!])).toContain('| liten | motor → enkel |')
+    const tekst = sammenlign([m!], [m!, e!])
+    expect(tekst).toContain(UENDRET)
+    expect(tekst).toContain('Ikke sammenlignet: liten (enkel) finnes bare etter.')
+    expect(sammenlign([m!, e!], [m!])).toContain('Ikke sammenlignet: liten (enkel) finnes bare før.')
+    expect(sammenlign([], [m!])).not.toContain(UENDRET)
+  })
+
+  it('ett nytt brudd, én unødig udekket vakt eller en liten ustabilitet i ett av mange frø vises alltid', () => {
+    const r = kjorScenario(kvartal('liten'), 'motor', motor, [1])
+    // 25 like frø, så gjennomsnittet av ett tilfelle er 0,04: under enhver avrunding til én desimal eller hele tall.
+    const medFro = (endre?: (e: Evaluering) => Evaluering) => ({
+      ...r,
+      kjoringer: Array.from({ length: 25 }, (_, i) => ({ fro: i + 1, evaluering: i === 7 && endre ? endre(r.kjoringer[0]!.evaluering) : r.kjoringer[0]!.evaluering })),
+    })
+    const for_ = sammendrag(medFro())
+    expect(for_.brudd).toEqual({ snitt: 0, verst: 0, sum: 0 })
+    expect(for_.unodigVakter.sum).toBe(0)
+    expect(sammenlign([for_], [for_])).toBe(UENDRET)
+
+    const medBrudd = sammendrag(medFro((e) => ({ ...e, brudd: ['2027-08-04 vakt1 l5: plantet brudd'] })))
+    expect(sammenlign([for_], [medBrudd])).toContain('| liten | motor |  | Brudd, i alt (verste frø) | 0 (0) | 1 (1) | +1 |')
+    expect(sammenlign([medBrudd], [for_])).toContain('| Brudd, i alt (verste frø) | 1 (1) | 0 (0) | -1 |')
+    // Utskriften av én kjøring viser bruddet som antall, ikke som et gjennomsnitt avrundet til 0.
+    expect(somTekst([medBrudd]).split('\n').at(-1)).toContain('| 1 (1) |')
+    expect(somTekst([for_]).split('\n').at(-1)).toContain('| 0 (0) |')
+
+    const medUdekket = sammendrag(medFro((e) => ({ ...e, unodigUdekket: { ...e.unodigUdekket, vakter: e.unodigUdekket.vakter + 1 } })))
+    expect(sammenlign([for_], [medUdekket])).toContain('| Unødig udekket vakt, i alt (verste frø) | 0 (0) | 1 (1) | +1 |')
+
+    const medUstabilitet = sammendrag(medFro((e) => ({ ...e, ustabilitet: (e.ustabilitet ?? 0) + 0.004 })))
+    expect(sammenlign([for_], [medUstabilitet])).toContain('| Ustabilitet, i alt (verste frø) | 0 (0) | 0,004 (0,004) | +0,004 |')
   })
 
   it('den eksakte fasiten: motoren dekker like mye som det uttømmende søket i små problemer', () => {

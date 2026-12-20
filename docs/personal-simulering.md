@@ -36,10 +36,17 @@ npm run personal:simulering -- folsomhet --scenario blandet
 - `--fordeling` prøver andre vekter enn standard uten å endre koden.
 - Arbeidsgangen ved en endring: kjør med `--ut for.json` på `main`, kjør det
   samme på grenen med `--ut etter.json`, og legg `sammenlign` ved PR-en.
+- `sammenlign` kobler før og etter på scenario og fordeler. Av de vanlige
+  målene vises bare det som er merkbart endret. Målene som skal være null
+  (brudd, unødig udekket og ustabilitet), vises ved enhver endring, som
+  summen over frøene med det dårligste frøet i parentes, så ett nytt brudd i
+  ett av mange frø ikke forsvinner i et gjennomsnitt. Det som ikke har noe
+  motstykke i den andre filen, meldes som ikke sammenlignet.
 
 ## 2. Oppbygging
 
-Koden ligger i `src/personal/simulering/` og brukes ikke av appen.
+Koden ligger i `src/personal/simulering/` og brukes ikke av appen. (Filen
+`src/personal/simulering.ts` ved siden av er noe annet: «Vis som» i appen.)
 
 | Fil | Innhold |
 | --- | --- |
@@ -82,9 +89,9 @@ Evalueringen regner alt fra verdenen og den ferdige kalenderen.
   etter stillingsvekt × vaktandel blant dem som er ansatt, kvalifisert og
   uten vaktfritak den dagen (§6.2); Referent med vekt 1 (§6.4). En udekket
   plass gir ingen forventning (§6.1).
-- **Avvik**: |antall − forventet| i vakter over 365 dager, målt hver fjerde
-  uke fra første år. Oppgis som gjennomsnitt, 95-prosentil og største, og
-  95-prosentilen i prosent av forventet antall på et år.
+- **Avvik**: |antall − forventet| i vakter over 365 dager, målt ved hvert
+  månedsskifte etter det første året. Oppgis som gjennomsnitt, 95-prosentil
+  og største, og 95-prosentilen i prosent av forventet antall på et år.
 - **Trend**: om avvikene vokser eller minker over tid (vakter per år).
 - **Udekket** og **unødig udekket**: plasser som står tomme, og av dem hvor
   mange som kunne vært dekket. Det siste finnes ved uttømmende søk dag for
@@ -105,6 +112,12 @@ Evalueringen regner alt fra verdenen og den ferdige kalenderen.
 - **Tidsbruk** per «Fordel på nytt».
 
 Hvert tall oppgis som gjennomsnittet over frøene og det dårligste frøet.
+Brudd oppgis som summen over frøene, så ett brudd i ett frø synes.
+
+Evalueringen deler to ting med motoren: regelsettets oppsett (rollevekter,
+bemanningsbehov og hvilke statuser som godtar vakt) og helligdagskalenderen.
+En feil i selve oppsettet eller helligdagene oppdages derfor ikke her; de
+har egne tester.
 
 ## 5. Det motoren sammenlignes med
 
@@ -251,7 +264,7 @@ Referent (avvik over 365 dager, av omtrent fem per medarbeider per år):
   ingen får mer enn to vakter mer eller mindre over tre år, og plassen i
   lista gir ingen fordel.
 - **Følsomhet** (`folsomhet`): blir én medarbeider opptatt én dag hen ikke
-  hadde vakt, endrer «Fordel på nytt» 19 % av vaktene i perioden, mens
+  hadde vakt, endrer «Fordel på nytt» 21 % av vaktene i perioden, mens
   «Fyll hull» ikke endrer noe. «Fordel på nytt» er derfor ikke egnet etter
   at en plan er kunngjort; «Fyll hull» er det.
 
