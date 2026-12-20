@@ -212,6 +212,11 @@ try {
     await mobil.goto(`${miljo.url}/#/`)
     const knapp = mobil.locator('.chatknapp button')
     await knapp.waitFor({ timeout: 30_000 })
+    // Merket med de uleste har formen sin også på forsiden, der diskusjonsmenyen ikke er hentet.
+    const merke = mobil.locator('.chatknapp .nyttmerke')
+    await merke.waitFor({ timeout: 10_000 })
+    const bakgrunn: string = await merke.evaluate((e: HTMLElement) => getComputedStyle(e).backgroundColor)
+    krev(bakgrunn !== 'rgba(0, 0, 0, 0)', 'merket på chatknappen har ingen bakgrunn')
     await bilde(mobil, '09-forside-mobil')
     await knapp.click()
     const m = mobil.getByRole('complementary', { name: 'Grupper og samtaler' })

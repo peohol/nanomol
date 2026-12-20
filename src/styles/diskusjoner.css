@@ -324,23 +324,6 @@
   background: var(--flate-hevet);
 }
 
-/* Det blå merket for noe nytt: på boblen og ved kategorinavnet. */
-.nyttmerke {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.125rem;
-  height: 1.125rem;
-  padding: 0 var(--rom-1);
-  font-family: var(--skrift-ui);
-  font-size: var(--tekst-merke);
-  font-weight: var(--vekt-fet);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--flate);
-  background: var(--under-blekk);
-  border-radius: var(--runding-pille);
-}
-
 /* På kanten av boblen, øverst til høyre. */
 .nyttmerke--boble {
   position: absolute;
