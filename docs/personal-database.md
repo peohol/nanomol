@@ -2798,7 +2798,9 @@ de tunge kjøres for hånd når noe de dekker, er endret.
     for midlertidige filer). `FORLOP_FRO=<frø>` spiller det av på nytt, og
     `FORLOP_KRYMP=<frø>` (`forlopssimulator-krymp.db.test.ts`) fjerner
     hendelser til det enkleste forløpet som bryter den samme egenskapen
-    (omtrent ett minutt per ti avspillinger).
+    (omtrent ett minutt per ti avspillinger). Et brudd på en lesekontroll
+    (L1–L7) krympes med lesingen etter den siste hendelsen, i den samme runden
+    som i forløpet (runden velger leserne og tidsrommet).
   - Et brudd er enten en feil i systemet eller i simulatorens kontroll.
     Spill av det krympede forløpet steg for steg og les tabellene
     (`spillAv`, `sluttbilde`) før det konkluderes. En feil i systemet får en

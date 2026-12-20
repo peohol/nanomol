@@ -54,7 +54,7 @@ function lagre(r: Forlopsresultat, valg: Valg, ms: number): void {
     utfil('forlop.jsonl'),
     JSON.stringify({ fro: r.fro, start: valg.start, antall: valg.antall, tidssprang: valg.tidssprang, steg: r.steg.length, fra: r.steg[0]?.kl, til: r.steg.at(-1)?.kl, brudd: r.brudd, provd: r.provd, utfall: r.utfall, observasjoner: r.observasjoner, registreringer: r.sluttbilde.oppforinger.length, ms: Math.round(ms) }) + '\n',
   )
-  if (r.brudd) writeFileSync(sporfil(r.fro), JSON.stringify({ fro: r.fro, start: valg.start, tidssprang: valg.tidssprang, brudd: r.brudd, hendelser: r.hendelser, steg: r.steg }, null, 1))
+  if (r.brudd) writeFileSync(sporfil(r.fro), JSON.stringify({ fro: r.fro, start: valg.start, tidssprang: valg.tidssprang, lesHver: valg.lesHver, brudd: r.brudd, hendelser: r.hendelser, steg: r.steg }, null, 1))
 }
 
 async function kjor(valg: Valg): Promise<Forlopsresultat> {
@@ -84,8 +84,9 @@ describe.skipIf(!!ettFro || tung)('Forløpssimulatoren: den raske varianten (fas
 
 describe.skipIf(!ettFro)('Forløpssimulatoren: ett frø på nytt', () => {
   it(`frø ${ettFro}`, async () => {
-    const r = await kjor({ fro: Number(ettFro), antall: tall('FORLOP_STEG', 150), start: process.env.FORLOP_START, lesHver: tall('FORLOP_LES', 10), ...(process.env.FORLOP_TIDSSPRANG ? { tidssprang: Number(process.env.FORLOP_TIDSSPRANG) } : {}) })
-    writeFileSync(sporfil(r.fro), JSON.stringify({ fro: r.fro, start: process.env.FORLOP_START, brudd: r.brudd, hendelser: r.hendelser, steg: r.steg }, null, 1))
+    const lesHver = tall('FORLOP_LES', 10)
+    const r = await kjor({ fro: Number(ettFro), antall: tall('FORLOP_STEG', 150), start: process.env.FORLOP_START, lesHver, ...(process.env.FORLOP_TIDSSPRANG ? { tidssprang: Number(process.env.FORLOP_TIDSSPRANG) } : {}) })
+    writeFileSync(sporfil(r.fro), JSON.stringify({ fro: r.fro, start: process.env.FORLOP_START, lesHver, brudd: r.brudd, hendelser: r.hendelser, steg: r.steg }, null, 1))
     expect(r.brudd, oppsummer(r)).toBeNull()
   }, 3_600_000)
 })

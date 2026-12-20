@@ -91,6 +91,11 @@ export interface Valg {
   samtidig?: number
   /** Lesekontrollene kjøres hvert n-te steg (og til slutt). */
   lesHver?: number
+  /**
+   * Bare den avsluttende lesekontrollen, som denne runden (`Brudd.runde`): slik spilles et forløp som brøt en
+   * lesekontroll, av når det krympes. Rundene underveis faller bort, så antallet hendelser foran ikke flytter lesingen.
+   */
+  lesTilSlutt?: number
   /** Bare disse hendelsestypene (ellers alle med vekt). */
   typer?: string[]
   /** Kalles for hvert steg (fremdrift). */
@@ -118,7 +123,7 @@ interface Kjoring {
 const tell = (k: Kjoring, egenskap: string) => (k.provd[egenskap] = (k.provd[egenskap] ?? 0) + 1)
 
 /** Utfører én hendelse og kontrollerer egenskapene. Gir bruddet, eller `null`. */
-async function steg(k: Kjoring, h: Hendelse, valg: Pick<Valg, 'lesHver' | 'gjenta' | 'vedSteg'>, utforMed?: Hendelsestype['utfor']): Promise<Brudd | null> {
+async function steg(k: Kjoring, h: Hendelse, valg: Pick<Valg, 'lesHver' | 'lesTilSlutt' | 'gjenta' | 'vedSteg'>, utforMed?: Hendelsestype['utfor']): Promise<Brudd | null> {
   const { v } = k
   if (h.t === 'samtidig') return samtidig(k, h, valg)
   if (h.t !== 'tid') v.settKlokke(new Date(v.naa().getTime() + PAUSE_MS))
@@ -188,9 +193,13 @@ async function steg(k: Kjoring, h: Hendelse, valg: Pick<Valg, 'lesHver' | 'gjent
   }
 
   const lesHver = valg.lesHver ?? 10
-  if (lesHver > 0 && nr % lesHver === 0) return lesekontroll(k)
+  if (valg.lesTilSlutt === undefined && lesHver > 0 && nr % lesHver === 0) return lesekontroll(k)
   return null
 }
+
+/** Lesekontrollen etter den siste hendelsen: i runden `lesTilSlutt`, ellers den neste når det leses underveis. */
+const lesTilSlutt = (k: Kjoring, valg: Pick<Valg, 'lesHver' | 'lesTilSlutt'>): Promise<Brudd | null> =>
+  valg.lesTilSlutt !== undefined ? lesekontroll(k, valg.lesTilSlutt) : (valg.lesHver ?? 10) > 0 ? lesekontroll(k) : Promise.resolve(null)
 
 /**
  * To som handler på det samme grunnlaget, etter hverandre: B leser og lager
@@ -199,7 +208,7 @@ async function steg(k: Kjoring, h: Hendelse, valg: Pick<Valg, 'lesHver' | 'gjent
  * vanlige steg: avviser databasen B, skal ingenting være endret; godtar den
  * B, skal alle egenskapene holde etterpå.
  */
-async function samtidig(k: Kjoring, h: Hendelse, valg: Pick<Valg, 'lesHver' | 'gjenta' | 'vedSteg'>): Promise<Brudd | null> {
+async function samtidig(k: Kjoring, h: Hendelse, valg: Pick<Valg, 'lesHver' | 'lesTilSlutt' | 'gjenta' | 'vedSteg'>): Promise<Brudd | null> {
   const [a, b] = [h.a as Hendelse, h.b as Hendelse]
   const typeB = HENDELSER[b.t]
   if (!typeB) throw new Error(`Ukjent hendelsestype: ${b.t}`)
@@ -228,14 +237,14 @@ async function samtidig(k: Kjoring, h: Hendelse, valg: Pick<Valg, 'lesHver' | 'g
 }
 
 /** Lesekontrollene: det hver rolle får lese, mot bildet. */
-async function lesekontroll(k: Kjoring): Promise<Brudd | null> {
-  k.runde += 1
+async function lesekontroll(k: Kjoring, runde = k.runde + 1): Promise<Brudd | null> {
+  k.runde = runde
   const navn = (id: string) => k.v.navn.get(id) ?? id
   for (const { navn: id, kontroll } of LESEKONTROLLER) {
     tell(k, id)
     const brudd = await kontroll(k.v, k.bilde, navn, k.runde)
     // Hver lesekontroll teller også under egenskapene den prøver (ID-en først i navnet på bruddet).
-    if (brudd.length) return brudd[0]!
+    if (brudd.length) return { ...brudd[0]!, runde }
   }
   return null
 }
@@ -303,7 +312,7 @@ export async function kjorForlop(valg: Valg): Promise<Forlopsresultat> {
       k.hendelser.push(h)
       brudd = await steg(k, h, valg)
     }
-    if (!brudd && (valg.lesHver ?? 10) > 0) brudd = await lesekontroll(k)
+    brudd ??= await lesTilSlutt(k, valg)
     await valg.vedSlutt?.(k.v, k.bilde)
     return resultat(k, valg.fro, brudd)
   } finally {
@@ -321,7 +330,7 @@ export async function spillAv(hendelser: readonly Hendelse[], valg: Omit<Valg, '
       brudd = await steg(k, h, valg)
       if (brudd) break
     }
-    if (!brudd && (valg.lesHver ?? 10) > 0) brudd = await lesekontroll(k)
+    brudd ??= await lesTilSlutt(k, valg)
     await valg.vedSlutt?.(k.v, k.bilde)
     return resultat(k, valg.fro ?? 0, brudd)
   } finally {

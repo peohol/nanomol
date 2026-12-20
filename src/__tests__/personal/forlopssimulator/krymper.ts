@@ -6,7 +6,9 @@
  * resten av forløpet beholder meningen når noe tas bort.
  */
 import { spillAv, type Valg } from './simulator'
-import type { Forlopsresultat, Hendelse } from './typer'
+import type { Brudd, Forlopsresultat, Hendelse } from './typer'
+
+type Lesing = Pick<Valg, 'lesHver' | 'lesTilSlutt'>
 
 export interface Krympet {
   hendelser: Hendelse[]
@@ -15,18 +17,34 @@ export interface Krympet {
 }
 
 /**
- * Krymper `hendelser` (som bryter `egenskap`) til et lite forløp som bryter
- * den samme egenskapen. `maksAvspillinger` begrenser arbeidet.
+ * Krymper `hendelser` (som ga `brudd`) til et lite forløp som bryter den samme egenskapen. `maksAvspillinger`
+ * begrenser arbeidet.
+ *
+ * Et brudd på en egenskap i tilstanden spilles av uten lesekontroller (raskest). Et brudd på en lesekontroll
+ * (`brudd.runde`) spilles av med bare den avsluttende lesingen, i den samme runden, så antallet hendelser foran
+ * ikke flytter lesingen. Gir ikke det bruddet igjen (lesingen sto mellom de to i en samtidig hendelse), leses det
+ * underveis som i det opprinnelige forløpet (`valg.lesHver`).
  */
-export async function krymp(hendelser: readonly Hendelse[], egenskap: string, valg: Omit<Valg, 'fro' | 'antall'> = {}, maksAvspillinger = 400, logg: (tekst: string, hendelser: readonly Hendelse[]) => void = () => {}): Promise<Krympet> {
+export async function krymp(hendelser: readonly Hendelse[], brudd: Pick<Brudd, 'egenskap' | 'runde'>, valg: Omit<Valg, 'fro' | 'antall' | 'lesTilSlutt'> = {}, maksAvspillinger = 400, logg: (tekst: string, hendelser: readonly Hendelse[]) => void = () => {}): Promise<Krympet> {
+  const { egenskap } = brudd
   let avspillinger = 0
-  const bryter = async (h: readonly Hendelse[]): Promise<Forlopsresultat | null> => {
+  const spill = async (h: readonly Hendelse[], lesing: Lesing): Promise<Forlopsresultat | null> => {
     avspillinger += 1
-    const r = await spillAv(h, { ...valg, lesHver: valg.lesHver ?? 0 })
+    const r = await spillAv(h, { ...valg, ...lesing })
     return r.brudd?.egenskap === egenskap ? r : null
   }
-  let beste = await bryter(hendelser)
+  // Lesemåtene, den raskeste først: den første som gir bruddet igjen, brukes i hele krympingen.
+  const lesemater: Lesing[] = brudd.runde === undefined ? [{ lesHver: 0 }] : [{ lesTilSlutt: brudd.runde }, { lesHver: valg.lesHver }]
+  let lesing = lesemater[0]!
+  let beste: Forlopsresultat | null = null
+  for (const m of lesemater) {
+    beste = await spill(hendelser, m)
+    if (!beste) continue
+    lesing = m
+    break
+  }
   if (!beste) throw new Error(`Forløpet bryter ikke «${egenskap}» når det spilles av.`)
+  const bryter = (h: readonly Hendelse[]) => spill(h, lesing)
   // Alt etter bruddet er uten betydning.
   let naa = hendelser.slice(0, beste.brudd!.steg)
   let n = 2

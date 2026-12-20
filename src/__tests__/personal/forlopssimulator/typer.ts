@@ -57,6 +57,8 @@ export interface Hendelsestype {
 export interface Brudd {
   egenskap: string
   melding: string
+  /** Bare for brudd på lesekontrollene: runden lesingen var i (den velger leserne og tidsrommet). */
+  runde?: number
 }
 
 export interface Steg {
