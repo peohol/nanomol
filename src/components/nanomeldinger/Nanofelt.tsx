@@ -43,6 +43,13 @@ export interface NanofeltProps {
 /** Dokumentet er alltid ett avsnitt: en melding har ingen linjeskift. */
 const Dokument = Editornode.create({ name: 'doc', topNode: true, content: 'paragraph' })
 
+/**
+ * Feltet står i dokumentet og kan brukes. Før det er satt opp og etter at det
+ * er lukket, har TipTap ingen visning og kaster ved hver bruk av den; et kall
+ * som kommer da (et sent fokus, en hendelse idet vinduet lukkes), gjør ingenting.
+ */
+const brukbar = (editor: Editor | null): editor is Editor => editor !== null && !editor.isDestroyed
+
 /** Lukker dialogvinduet elementet står i, den samme veien som Escape ellers går (`Modallag`). */
 function lukkVinduetRundt(element: Element): void {
   const vindu = element.closest('dialog') as (HTMLDialogElement & { requestClose?: () => void }) | null
@@ -158,8 +165,8 @@ export function Nanofelt({ handtak, dokument, etikett, beskrevetAv, ugyldig, aut
 
   // Navnet og beskrivelsen følger fanen og tilstanden uten at feltet settes opp på nytt.
   useEffect(() => {
-    const el = editor?.view.dom
-    if (!el) return
+    if (!brukbar(editor)) return
+    const el = editor.view.dom
     el.setAttribute('aria-label', etikett)
     if (beskrevetAv) el.setAttribute('aria-describedby', beskrevetAv)
     else el.removeAttribute('aria-describedby')
@@ -171,11 +178,14 @@ export function Nanofelt({ handtak, dokument, etikett, beskrevetAv, ugyldig, aut
     handtak,
     () => ({
       fokus: () => {
+        if (!brukbar(editor)) return
         // Med en gang, så det første tegnet etter «Svar» havner i feltet; TipTap flytter så markøren til slutten.
-        editor?.view.focus()
-        editor?.commands.focus('end')
+        editor.view.focus()
+        editor.commands.focus('end')
       },
-      sett: (nytt) => editor?.commands.setContent(nytt, { emitUpdate: false }),
+      sett: (nytt) => {
+        if (brukbar(editor)) editor.commands.setContent(nytt, { emitUpdate: false })
+      },
     }),
     [editor],
   )
@@ -232,7 +242,7 @@ function Formatvalg({
 
   apneLenke.current = () => {
     // Uten markering gjelder lenken markøren står i; uten den er det ingenting å lenke.
-    if (!tilstand.markert && !tilstand.lenke) return
+    if (!brukbar(editor) || (!tilstand.markert && !tilstand.lenke)) return
     editor.chain().focus().extendMarkRange('link').run()
     setAdresse(tilstand.lenke ?? '')
     setUgyldig(false)
@@ -249,7 +259,7 @@ function Formatvalg({
     if (!apen || fast) return setPlass(null)
     const plasser = () => {
       const el = valg.current
-      if (!el) return
+      if (!el || !brukbar(editor)) return
       const fra = editor.view.coordsAtPos(tilstand.fra)
       const til = editor.view.coordsAtPos(tilstand.til)
       const bredde = el.offsetWidth
@@ -314,7 +324,8 @@ function Formatvalg({
       style={fast ? undefined : (plass ?? undefined)}
       onBlur={(event) => {
         // Fokuset går et annet sted enn til feltet eller valgene: lenken blir som den var.
-        if (lenker && !valg.current?.contains(event.relatedTarget as Node | null) && !editor.view.dom.contains(event.relatedTarget as Node | null)) setLenker(false)
+        const mot = event.relatedTarget as Node | null
+        if (lenker && !valg.current?.contains(mot) && !(brukbar(editor) && editor.view.dom.contains(mot))) setLenker(false)
       }}
     >
       {lenker ? (
