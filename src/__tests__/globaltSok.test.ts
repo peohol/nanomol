@@ -688,6 +688,18 @@ describe('mellomlagringen', () => {
     // Listen gjelder ikke for versjonen før alle sidene er lest.
     expect(lager.innhold.get('sok:sider')).toMatchObject({ versjon: null })
 
+    // Feiler resten også neste gang, finnes de manglende sidene fortsatt med navnet, selv om noen sider nå er lagret.
+    feilEtter(0)
+    const igjen = await lesSokeindeks(kilder())
+    expect(igjen.mangler).toEqual({ sider: 'Sidene svarer ikke' })
+    expect(innhold(igjen).size).toBe(SIDER_PER_KALL)
+    expect(sokGlobalt(igjen, sider.at(-1)!.stoff!.navn).map((t) => t.dokument.sted.side.stoff)).toEqual([sider.at(-1)!.stoff!.slug])
+    // Det samme mens kilden hviler.
+    const hviler: Hvilende = new Map([['sider', { feil: 'Databasen rakk ikke å svare', til: Date.now() + HVILETID_MS }]])
+    const hvilende = await lesSokeindeks({ ...kilder(), hviler })
+    expect(hvilende.mangler).toEqual({ sider: 'Databasen rakk ikke å svare' })
+    expect(sokGlobalt(hvilende, sider.at(-1)!.stoff!.navn)).toHaveLength(1)
+
     // Neste forsøk leser bare det som mangler.
     feilEtter(Infinity)
     lest.length = 0

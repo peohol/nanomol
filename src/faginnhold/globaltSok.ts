@@ -496,15 +496,16 @@ async function lesSokedata(
     sett(await lagredeTillegg())
   }
 
-  // Uten noe lagret: navnene først, så søket finner sidene før innholdet er
-  // lest. Det kan komme før eller etter versjonene; sidene går foran det.
+  // Navnene på sidene, lest høyst én gang: uten noe lagret kommer de først,
+  // så søket finner sidene før innholdet er lest (det kan komme før eller
+  // etter versjonene; sidene går foran det), og de leses også når noen av
+  // sidene mangler etter lesingen under.
+  let navnene: Promise<readonly Stoffoppforing[] | undefined> | undefined
+  const lesNavnene = () => (navnene ??= Promise.resolve(kilder.stoffer?.()).catch(() => undefined))
   if (lagredeSider.size === 0 && kilder.stoffer) {
-    kilder.stoffer().then(
-      (stoffer) => {
-        if (!base.stoffer && (base.sider.length === 0 || base.mangler?.sider !== undefined)) sett({ stoffer })
-      },
-      () => undefined,
-    )
+    void lesNavnene().then((stoffer) => {
+      if (stoffer && base.sider.length === 0 && !base.stoffer) sett({ stoffer })
+    })
   }
 
   const versjoner = (await kilder.versjoner?.().catch(() => null)) ?? {}
@@ -516,13 +517,17 @@ async function lesSokedata(
     return avslutt()
   }
   if (sider.length !== base.sider.length || sider.some((side, i) => side !== base.sider[i]) || sidefeil !== undefined) {
-    // Mangler noen av sidene, finner søket dem fortsatt med navnet.
     base = { sider, ...(sidefeil !== undefined && { mangler: { ...mangler }, stoffer: base.stoffer }) }
     sett(await lagredeTillegg())
   }
+  // Mangler noen av sidene, finner søket dem fortsatt med navnet, også når
+  // de andre var lagret fra et tidligere forsøk og navnene ikke ble lest først.
+  const navnForManglende =
+    sidefeil === undefined ? [] : [lesNavnene().then((stoffer) => void (stoffer && !base.stoffer && sett({ stoffer })))]
 
-  await Promise.all(
-    tilleggskilder.map(async ({ kilde, les }) => {
+  await Promise.all([
+    ...navnForManglende,
+    ...tilleggskilder.map(async ({ kilde, les }) => {
       const definisjon = TILLEGGSKILDER[kilde]
       const liste = definisjon.inndata(base.sider)
       if (liste.length === 0) return
@@ -537,7 +542,7 @@ async function lesSokedata(
         sett({ [kilde]: svar.data })
       }
     }),
-  )
+  ])
   return avslutt()
 }
 
