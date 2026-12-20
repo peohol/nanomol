@@ -82,7 +82,7 @@ vi.mock('../../personal/kalender/visninger/Tidslinje', async (original) => {
 })
 vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
 // Dørklokken ringer når testen sier det, som sanntiden gjør etter en endring fra en annen.
-vi.mock('../../gruppechat/dorklokke', () => ({
+vi.mock('../../sanntid/dorklokke', () => ({
   lagAbonner: () => (_fagmiljo: string, valg: { vedRinging: (n: number | null, rad?: Record<string, unknown> | null) => void; vedStatus?: (status: string) => void }) => {
     t.ringer = valg.vedRinging
     t.status = valg.vedStatus ?? null

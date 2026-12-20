@@ -5,10 +5,10 @@
  * (tråd C), og visningen i `src/components/grupper/Gruppechat*.tsx` (tråd B).
  *
  * Verdier som ikke har formen, blir tomme i stedet for å velte visningen, som
- * ellers i appen (`src/ideer/lesing.ts`).
+ * ellers i appen (`src/domain/lesing.ts`).
  */
 import { visningsnavn, type Profilkort } from '@delt/profil'
-import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tall, tekst, tekstEllerNull } from '../domain/lesing'
 
 /**
  * Grensene databasen håndhever (`les_gruppechat(...).grenser` er fasit).

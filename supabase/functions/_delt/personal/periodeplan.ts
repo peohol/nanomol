@@ -318,7 +318,8 @@ export interface Periodeplan {
   deler?: Periodeplan[];
   /**
    * En gjenoppretting (#957): dagene som får statusen, dagene som blir uten registrering, dagene som bare får
-   * et annet klokkeslett eller en annen merknad, og dagene med nyere endringer (valget `andre`).
+   * et annet klokkeslett eller en annen merknad, dagene med nyere endringer (valget `andre`), og dagene som står
+   * utenfor fordi de har en status fra en felles aktivitet.
    */
   gjenoppretting?: Gjenopprettingsvirkning;
 }
@@ -328,6 +329,12 @@ export interface Gjenopprettingsvirkning {
   mister: IsoDate[];
   endres: IsoDate[];
   nyere: IsoDate[];
+  /**
+   * Dagene som utelates fordi de nå har en status fra en felles aktivitet som det som gjenopprettes, ikke kan stå
+   * sammen med: en gjenoppretting erstatter den aldri, heller ikke med valget `andre` = `erstatt` (docs/personal.md
+   * §8.7, A-REV-14).
+   */
+  aktivitet: IsoDate[];
 }
 
 /** Kalenderen planen regnes mot, slik brukeren ser den. */
@@ -1170,8 +1177,8 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
 }
 
 /** Det en gjenoppretting gjør med medarbeiderens dager: kalenderen før og etter på de berørte datoene. */
-function virkning(for_: PlannerState, etter: PlannerState, M: string, datoer: readonly IsoDate[], nyere: readonly IsoDate[]): Gjenopprettingsvirkning {
-  const ut: Gjenopprettingsvirkning = { faar: [], mister: [], endres: [], nyere: [...nyere].sort() };
+function virkning(for_: PlannerState, etter: PlannerState, M: string, datoer: readonly IsoDate[], nyere: readonly IsoDate[], aktivitet: readonly IsoDate[]): Gjenopprettingsvirkning {
+  const ut: Gjenopprettingsvirkning = { faar: [], mister: [], endres: [], nyere: [...nyere].sort(), aktivitet: [...aktivitet].sort() };
   for (const d of datoer) {
     const a = entriesAt(for_, M, d);
     const b = entriesAt(etter, M, d);
@@ -1232,6 +1239,8 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   /** En gjenoppretting (#957): innholdet fra versjonen gjelder, og dagene med nyere endringer er et valg. */
   const gj = t.gjenoppretter;
   const nyere: IsoDate[] = [];
+  /** Dagene en gjenoppretting lar stå fordi de har en status fra en felles aktivitet (§8.7, A-REV-14). */
+  const fraAktivitet: IsoDate[] = [];
   /** Serien som skrives, er en periode: den tar inn en lik registrering selv (ellers må dagen være tom først). */
   const periodeserie = !!t.serieplan && periodeform(t.serieplan.deler, periodeRegler(state)) === S;
   const kladdceller = new Map((g.lag?.kladd?.celler ?? []).map((c) => [cellKey(c.personId, c.date), c]));
@@ -1243,7 +1252,13 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
 
   // Dagene perioden ikke lenger har (cellelaget; serien fjerner sine egne forekomster selv). Med en annen status
   // fjernes alle de gamle registreringene; dagene får nye.
-  if (!gammelSerie) for (const [d, e] of t.gamle) if (!t.maal.has(d) || t.bytte) fjernes.add(e.id);
+  // En gjenoppretting fjerner aldri en status fra en felles aktivitet.
+  if (!gammelSerie)
+    for (const [d, e] of t.gamle) {
+      if (t.maal.has(d) && !t.bytte) continue;
+      if (gj && e.activity) fraAktivitet.push(d);
+      else fjernes.add(e.id);
+    }
 
   for (const [d, m] of t.maal) {
     // En fridag statusen ikke gjelder (Opplæring i helgen), eller som en gjentakelse hopper over (#1159), tar
@@ -1260,6 +1275,16 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
     const cur = dagens.find((e) => gamleIder.has(e.id)) ?? dagens.find((e) => !!t.losrevne?.has(e.id)) ?? (flere ? undefined : dagens.find((e) => e.statusId === S && !fjernes.has(e.id)));
     const egen = !!cur && gamleIder.has(cur.id);
     const hindrer = dagens.filter((e) => e !== cur && !gamleIder.has(e.id) && !fjernes.has(e.id) && !canCombine(rules, e.statusId, S));
+
+    // En gjenoppretting erstatter aldri en status fra en felles aktivitet (§8.7, A-REV-14): dagen står som den er
+    // uansett valg, uten spørsmål, og forhåndsvisningen navngir den. Er statusen fra aktiviteten den samme som
+    // gjenopprettes, har dagen den alt.
+    if (gj && (cur?.activity || hindrer.some((x) => x.activity))) {
+      if (serielag) utelat.push(d);
+      if (cur?.activity && cur.statusId === S && !hindrer.some((x) => x.activity)) datoer.push(d);
+      else if (!fraAktivitet.includes(d)) fraAktivitet.push(d);
+      continue;
+    }
 
     // En dag som er endret for seg etter versjonen som gjenopprettes (#957): med «Behold» står den som den er.
     if (gj?.nyere.has(d)) {
@@ -1442,7 +1467,8 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
       if (gj)
         tomme = u.filter((d) => {
           const r = rulesForDate(state, d, today);
-          return !entriesAt(celleneste, M, d).some((c) => !c.activity && (c.statusId === S || !canCombine(r, c.statusId, S))) && kanStaa(state, M, S, d, today);
+          // En utelatt dag med en status fra en aktivitet som statusen ikke kan stå sammen med, lar serien stå (#1154).
+          return !entriesAt(celleneste, M, d).some((c) => (!c.activity && c.statusId === S) || !canCombine(r, c.statusId, S)) && kanStaa(state, M, S, d, today);
         });
     } else if (t.serie) {
       const utelatt = t.serieplan.flyttBlokk ? [] : alleUtelat;
@@ -1476,7 +1502,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   const sorterteDatoer = [...lovet].filter((d) => !los(d)).sort();
   const resultat = { ...t.resultat, dager: sorterteDatoer.length, datoer: sorterteDatoer };
   // En gjenoppretting kan være bare å fjerne det som er kommet til, eller å la alt nyere stå.
-  const bareBort = !!gj && (fjernes.size > 0 || nyere.length > 0 || !t.maal.size);
+  const bareBort = !!gj && (fjernes.size > 0 || nyere.length > 0 || fraAktivitet.length > 0 || !t.maal.size);
   if (!sperret.length && op.art !== 'fjern' && !bareBort && !sorterteDatoer.length && !andre.length && !overtakelser.length && (!t.serie || t.bytte)) {
     // Uten dager fordi perioden begynner forbi horisonten, sier sperren det (#1109, A2S-07).
     sperret.push(t.serieplan && t.resultat.fra > horisont(today) ? PERIODESPERRE.forLangtFrem(horisont(today)) : PERIODESPERRE.tom);
@@ -1515,6 +1541,15 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
     }
   }
 
+  // En gjenoppretting der dagene med en status fra en felles aktivitet er det eneste som skiller: det er ingenting
+  // å gjenopprette, og ingen serie skrives om bare for å stå som før (planen er uendret, og forhåndsvisningen sier
+  // hvorfor).
+  const virkningen = gj ? virkning(state, neste, M, berorte, nyere, fraAktivitet) : undefined;
+  if (virkningen?.aktivitet.length && !virkningen.faar.length && !virkningen.mister.length && !virkningen.endres.length && !celler.length && !kladdUt.length && !kladd && !overtakelser.length) {
+    serier.length = 0;
+    tomme = [];
+  }
+
   const endring: Periodeendring = {
     operasjon: op,
     medarbeider: M,
@@ -1546,7 +1581,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
       trengerValg,
       endring,
       endringer: [endring],
-      ...(gj ? { gjenoppretting: virkning(state, neste, M, berorte, nyere) } : {}),
+      ...(virkningen ? { gjenoppretting: virkningen } : {}),
     },
     neste,
     serieborte: new Set([...serieborte, ...forstBorte]),
@@ -1668,6 +1703,7 @@ function planleggFlere(g: Periodegrunnlag, op: Extract<Periodeoperasjon, { art: 
             mister: [...new Set(alle((p) => p.gjenoppretting?.mister ?? []))].sort(),
             endres: [...new Set(alle((p) => p.gjenoppretting?.endres ?? []))].sort(),
             nyere: [...new Set(alle((p) => p.gjenoppretting?.nyere ?? []))].sort(),
+            aktivitet: [...new Set(alle((p) => p.gjenoppretting?.aktivitet ?? []))].sort(),
           },
         }
       : {}),

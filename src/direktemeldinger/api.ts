@@ -4,7 +4,7 @@
  * `public.direktesamtaler`.
  */
 import { klient } from '../auth/klient'
-import { DIREKTEKILDE, lagAbonner, type Abonner } from '../gruppechat/dorklokke'
+import { DIREKTEKILDE, lagAbonner, type Abonner } from '../sanntid/dorklokke'
 import { lagDirekteapi } from './kall'
 
 export const direkteapi = lagDirekteapi(klient)

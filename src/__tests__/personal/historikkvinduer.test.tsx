@@ -69,7 +69,7 @@ const t = vi.hoisted(() => ({
   loggoppslag: [] as string[],
   gjenopprettet: [] as { logg: number; foer: boolean; revisjon: number }[],
   /** Dørklokkene som lytter. */
-  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+  klokker: new Set<import('../../sanntid/dorklokke').Dorklokkevalg>(),
 }))
 
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
@@ -124,7 +124,7 @@ vi.mock('../../personal/aktiviteter/api', async (original) => {
 vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useProfil: () => ({ id: 'k-ola' }) }))
 vi.mock('../../personal/kalender/klokke', async (original) => ({
   ...(await original<object>()),
-  abonnerKalender: (_fagmiljo: string, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+  abonnerKalender: (_fagmiljo: string, valg: import('../../sanntid/dorklokke').Dorklokkevalg) => {
     t.klokker.add(valg)
     return () => t.klokker.delete(valg)
   },
@@ -549,6 +549,48 @@ describe('forhåndsvisningen og gjenopprettingen (#957 §5, §6 og §10)', () =>
     await ferdig()
     expect(t.lagret).toHaveLength(1)
     expect(t.lagret[0]!.plan.valg).toMatchObject({ andre: 'erstatt' })
+  })
+
+  it('en dag som nå har en status fra en felles aktivitet, utelates uten spørsmål, og forhåndsvisningen sier hvilken (#1154, A-REV-14)', async () => {
+    /** Ferie hele uka; dagene fjernes en time senere, og torsdagen får Borte fra en felles aktivitet. */
+    const medAktivitet = (fjernet: string[]) => {
+      oppsett([
+        ...UKE.map((dato) => rad('08:00:00', undefined, s(S.vacation), { dato })),
+        ...fjernet.map((dato) => rad('09:00:00', s(S.vacation), undefined, { dato })),
+        rad('10:00:00', undefined, s(S.away, 'Fagdag'), { dato: TOR, opphav: 'aktivitet' }),
+      ])
+      const forekomst = `r1:${TOR}`
+      t.state = { ...t.state, entries: t.state.entries.map((e) => (e.date === TOR ? { ...e, activity: forekomst } : e)) }
+      t.registrering = { ...t.registrering, celler: t.registrering.celler.map((c) => (c.dato === TOR ? { ...c, aktivitet: forekomst } : c)) }
+    }
+    medAktivitet([TOR, FRE])
+    await apne(MAN)
+    await velg(/^Ferie 30\. nov\.–4\. des\./)
+    const f = vindu('Gjenopprett ferie 30. nov.–4. des.?')
+    // Statusen fra aktiviteten er ikke et valg: det spørres ikke om «Behold» eller «Erstatt».
+    expect(within(f).queryByRole('radio')).toBeNull()
+    expect(tekst(f)).toMatch(/Får ferie: 4\. des\.(?!\.)/)
+    expect(tekst(f)).toMatch(/3\. des\. har en status fra en felles aktivitet og er ikke med i gjenopprettingen\. Statusen fjernes eller erstattes ikke her; medarbeideren kan slå den av for seg i statusboblen\./)
+    expect(tekst(f)).not.toMatch(/ingenting annet å gjenopprette/)
+    await userEvent.click(within(f).getByRole('button', { name: 'Gjenopprett' }))
+    await ferdig()
+    const { plan } = t.lagret[0]!
+    expect(plan.gjenoppretting).toMatchObject({ faar: [FRE], aktivitet: [TOR] })
+    // Torsdagen skrives ikke som celle, og serien skriver ikke på den.
+    expect(plan.endringer.flatMap((e) => e.celler.map((c) => c.date))).not.toContain(TOR)
+    expect(plan.endringer.flatMap((e) => e.serier.flatMap((x) => x.utelat))).toEqual([TOR])
+    cleanup()
+
+    // Bare dagen med aktiviteten skiller: det er ingenting å gjenopprette, og knappen er av.
+    t.lagret = []
+    medAktivitet([TOR])
+    await apne(MAN)
+    await velg(/^Ferie 30\. nov\.–4\. des\./)
+    const g = vindu('Gjenopprett ferie 30. nov.–4. des.?')
+    expect(tekst(g)).toMatch(/3\. des\. har en status fra en felles aktivitet og er ikke med i gjenopprettingen\..+Det er ingenting annet å gjenopprette\./)
+    expect(tekst(g)).not.toMatch(/Får ferie/)
+    expect((within(g).getByRole('button', { name: 'Gjenopprett' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(t.lagret).toEqual([])
   })
 
   describe('en dag med flere registreringer (#1028, #1107)', () => {

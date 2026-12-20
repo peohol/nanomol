@@ -300,7 +300,8 @@ direktemeldingene (`public.direktesamtaler`) og diskusjonene
 dørklokker der, med den samme dørklokken i appen.
 
 **I appen (C1).** `src/gruppechat/tilstand.ts` fletter meldingene (rene
-funksjoner), `dorklokke.ts` er abonnementet på dørklokken og `kall.ts`
+funksjoner), `src/sanntid/dorklokke.ts` er abonnementet på dørklokken (felles
+for chatten, direktemeldingene, diskusjonene, nanomeldingene og Personal) og `kall.ts`
 kallene, begge for en gitt klient (appens står i `sanntid.ts` og `api.ts`, så
 kontrollene i det lokale testmiljøet kan bruke de samme med egne
 innlogginger), `kontroller.ts` holder én åpen chat (henting, gjenoppkobling,

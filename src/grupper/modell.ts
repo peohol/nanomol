@@ -5,10 +5,10 @@
  * migrasjonen `*_grupper.sql` og i docs/fagmiljoer.md, «Gruppene».
  *
  * Verdier som ikke har formen, blir tomme i stedet for å velte visningen, som
- * ellers i appen (`src/ideer/lesing.ts`).
+ * ellers i appen (`src/domain/lesing.ts`).
  */
 import type { Profilkort } from '@delt/profil'
-import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tall, tekst, tekstEllerNull } from '../domain/lesing'
 import { lesGruppesymbol, type Gruppesymbol } from './symbol'
 
 /** Rollene i en gruppe, fra den med minst myndighet. */

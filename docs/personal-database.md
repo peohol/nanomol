@@ -678,7 +678,13 @@ periodeendring.
   stå uten registrering (et unntak perioden hadde, eller en nyere sletting
   som beholdes). En ny serie fyller de ledige dagene, så forekomstene på de
   datoene fjernes igjen som vanlige endringer av kalenderen og blir unntak i
-  serien. Svaret er det samme som fra periodeendringen, med seriene slik de
+  serien. En gjenoppretting tar aldri ut en status fra en felles aktivitet
+  (docs/personal.md §8.7, A-REV-14, #1154): planen (`planleggPeriode`)
+  utelater dagene uansett valg og gir dem i
+  `Gjenopprettingsvirkning.aktivitet`, og funksjonen sammenligner
+  medarbeiderens statuser fra aktiviteter før og etter lagringen og avviser
+  med `22023` om en av dem er borte, også for en plan som er regnet uten
+  regelen. Svaret er det samme som fra periodeendringen, med seriene slik de
   står etterpå, så Angre har revisjonene. Angre og gjør om går gjennom
   `periodelagring.ts` som ett steg; gjør om fører gjenopprettingen på nytt.
 - **`personal.gjenopprettinger`**: fagmiljøet, medarbeideren, tidspunktet
@@ -1426,8 +1432,12 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   (`statusserier.kilde`), eller en rad serien selv løsrev og får tilbake
   ved angre og gjør om. En dato som er opptatt eller bryter
   reglene, gir `22023` med alle `konflikter` i detaljen, og ingenting
-  lagres før brukeren har valgt dem bort (`utelat`). Ved utvidelsen blir
-  en slik dato `hoppet_over`, og serien får ny revisjon.
+  lagres før brukeren har valgt dem bort (`utelat`). En status fra en
+  felles aktivitet opptar ikke datoen (forekomsten overstyrer den), unntatt
+  når datoen er valgt bort: da står statusen fra aktiviteten, og datoen blir
+  `utelatt` (#1154; før fylte serien datoen likevel, så «Behold som unntak»
+  ikke holdt for statuser fra aktiviteter). Ved utvidelsen blir
+  en dato som er opptatt eller bryter reglene, `hoppet_over`, og serien får ny revisjon.
 - **«Bare denne dagen».** En forekomst som endres eller slettes i kalenderen
   (utenfor en seriekommando), løsrives av utløseren
   `oppforinger_serieunntak`, blir et unntak og gir serien ny revisjon, så
@@ -2369,7 +2379,11 @@ statuser fra felles aktiviteter (`aktivitet_rot` satt; de viker for ferien
 og kommer tilbake av seg selv, #1153) og det avslaget selv ga tilbake,
 `personal.ferie_ledig_etter_avslag`; ingenting for et omgjort vedtak), og
 `personal.feriesak_gjenopprettbare(sak)` de fjernede datoene fra i dag som
-er ledige (`personal.ferie_ledig`) og ikke gjenopprettet. Inngangene, alle bak
+ikke er gjenopprettet, og som er ledige (`personal.ferie_ledig`) eller har
+feriestatusen stående uten godkjenning (`personal.ferie_uten_godkjenning`,
+#1154, A-REV-06). `personal.feriesak_json` gir de siste for seg
+(`uten_godkjenning`), så dialogen kan si at bare godkjenningen kommer
+tilbake. Inngangene, alle bak
 `personal.krev_ferieansvar`:
 
 - `public.personal_ferie_saker(fagmiljø)`: de åpne sakene med vedtaket og
@@ -2377,7 +2391,9 @@ er ledige (`personal.ferie_ledig`) og ikke gjenopprettet. Inngangene, alle bak
 - `public.personal_avklar_feriesak(fagmiljø, sak)`: avklarer (sann om den
   var åpen).
 - `public.personal_gjenopprett_feriesak(fagmiljø, sak, datoer)`: legger
-  feriestatusen og godkjenningen fra vedtaket inn igjen på datoene; er de
+  feriestatusen inn igjen på de ledige datoene og godkjenningen fra vedtaket
+  på alle datoene (der ferien alt står, skrives ikke registreringen, så den
+  beholder klokkeslettet og merknaden); er de
   ikke nøyaktig de som kan gjenopprettes nå, PT409. Saken avklares når alle
   fjernede datoer er gjenopprettet; ellers står den til den avklares.
 - `public.personal_ferie_arkiv(fagmiljø, fra, til)`: vedtakene og de

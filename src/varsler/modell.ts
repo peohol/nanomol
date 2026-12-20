@@ -7,7 +7,7 @@
 import { navneliste, oppramsing } from '@delt/oppramsing'
 import { sammenlignVersjon, varslesIBjella, type Endring, type Endringsmerke } from '../domain/versjon'
 import { PANELREKKEFOLGE, panelFor } from '../faginnhold/paneler'
-import { erObjekt, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tekst, tekstEllerNull } from '../domain/lesing'
 import { lesDiskusjonsside, type Diskusjonsside } from '../diskusjoner/modell'
 
 /* --- Kategoriene ----------------------------------------------------------- */

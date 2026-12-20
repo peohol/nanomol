@@ -29,7 +29,7 @@ const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
   bruker: '' as string,
   kall: [] as string[],
-  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+  klokker: new Set<import('../../sanntid/dorklokke').Dorklokkevalg>(),
   /** Funksjonene som feiler (som når nettet svikter) neste gang de kalles. */
   feilEnGang: new Set<string>(),
 }))
@@ -48,8 +48,8 @@ vi.mock('../../auth/klient', () => ({
     },
   }),
 }))
-vi.mock('../../gruppechat/dorklokke', () => ({
-  lagAbonner: () => (_gruppe: string | null, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+vi.mock('../../sanntid/dorklokke', () => ({
+  lagAbonner: () => (_gruppe: string | null, valg: import('../../sanntid/dorklokke').Dorklokkevalg) => {
     t.klokker.add(valg)
     return () => t.klokker.delete(valg)
   },

@@ -22,7 +22,7 @@ import { randomBytes } from 'node:crypto'
 import { internAuthAdresse } from '@delt/brukernavn'
 import { IngenTilgang, lagChatapi } from '../../gruppechat/kall'
 import { lagChatkontroller, LIVSTEGN_MS, type Chatkontroller } from '../../gruppechat/kontroller'
-import { lagAbonner, type Abonner } from '../../gruppechat/dorklokke'
+import { lagAbonner, type Abonner } from '../../sanntid/dorklokke'
 import { arkiverTidligereGrupper, chatabonnementer } from './kontroll'
 import { sikreAdministrator, sikreTestkonto, slaPaFunksjoner, startLokalDatabase, type Status } from './lokalmiljo'
 

@@ -6,7 +6,7 @@
 import { ENDRINGSREGISTER } from '../data/endringslogg'
 import type { Endringsmerke } from '../domain/versjon'
 import { finnEndring } from '../domain/versjonering'
-import { erObjekt, tallEllerNull, tekst, tekstEllerNull } from './lesing'
+import { erObjekt, tallEllerNull, tekst, tekstEllerNull } from '../domain/lesing'
 import { erKategori, erOppgavestatus, type Idekategori, type Oppgavestatus } from './modell'
 
 /** En oppgave slik lista viser den, uten prompten. */

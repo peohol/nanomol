@@ -32,7 +32,7 @@ vi.mock('../../auth/klient', () => ({
   }),
 }))
 vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
-vi.mock('../../gruppechat/dorklokke', () => ({ lagAbonner: () => () => () => {} }))
+vi.mock('../../sanntid/dorklokke', () => ({ lagAbonner: () => () => () => {} }))
 
 const { Kalenderdata, useKalender } = await import('../../personal/kalender/Kalenderdata')
 const { Kladdlaget } = await import('../../personal/kalender/Kladdlag')

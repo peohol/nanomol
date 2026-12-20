@@ -5,7 +5,7 @@
  * `Rettigheter.behandlerForslag`. Databasen kontrollerer hver handling på
  * nytt (`intern.kan_behandle_forslag`).
  */
-import { erObjekt, tall } from '../ideer/lesing'
+import { erObjekt, tall } from '../domain/lesing'
 import { hentMineForslag, kall } from './api'
 import { lesForslagsrader, lesPerson, type Forslag, type Forslagsperson, type Forslagsrad } from './modell'
 

@@ -35,7 +35,7 @@ import { byggPersonaldatabase, grunnlag as lesDb, kalender, migrasjon, type Pers
 const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
   bruker: '' as string,
-  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+  klokker: new Set<import('../../sanntid/dorklokke').Dorklokkevalg>(),
   /**
    * Et nettbrudd for det neste kallet til funksjonen: `tapt` utfører det og mister svaret, `feil` når aldri
    * databasen. `vent` holder kallet til løftet er innfridd.
@@ -57,8 +57,8 @@ vi.mock('../../auth/klient', () => ({
     },
   }),
 }))
-vi.mock('../../gruppechat/dorklokke', () => ({
-  lagAbonner: () => (_gruppe: string | null, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+vi.mock('../../sanntid/dorklokke', () => ({
+  lagAbonner: () => (_gruppe: string | null, valg: import('../../sanntid/dorklokke').Dorklokkevalg) => {
     t.klokker.add(valg)
     return () => t.klokker.delete(valg)
   },
@@ -364,6 +364,37 @@ describe('Endringer og Arkiv (#1046)', () => {
     ])
     // Det nye vedtaket kan omgjøres tilbake.
     await waitFor(() => within(screen.getByRole('list', { name: 'Arkivet' })).getByRole('button', { name: `Omgjør vedtaket for Alma Berg, ${datospenn(man, addDays(man, 1), iDag)}` }))
+  })
+
+  it('gjenoppretter også en dag der ferien står igjen uten godkjenning, og dialogen sier at bare godkjenningen kommer tilbake (#1154)', async () => {
+    // Godkjent ferie mandag–onsdag; Alma fjerner tirsdagen og onsdagen og legger ferien inn igjen selv på tirsdagen.
+    const man = uke.mandag(134)
+    const [tir, ons] = [addDays(man, 1), addDays(man, 2)]
+    await settDager(dager(man, 3), S_ID.wishOff)
+    await visFane()
+    velg(vurderingen(man, ons), 1)
+    await userEvent.click(within(screen.getByRole('region', { name: 'Bekreftelse' })).getByRole('button', { name: 'Bekreft' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Bekreft behandling av ferieønsker' })).getByRole('button', { name: 'Bekreft og varsle' }))
+    expect(await screen.findByText(/^Bekreftet: 1 godkjenning/)).toBeTruthy()
+    await settDager([tir, ons], null)
+    await settDager([tir], S_ID.vacation)
+    const godkjente = async () =>
+      (await p.db.query<{ dato: string }>(`select to_char(dato, 'YYYY-MM-DD') as dato from personal.feriegodkjenninger where medarbeider_id = $1 and dato between $2 and $3 order by dato`, [alma, man, ons])).rows.map((r) => r.dato)
+    expect(await godkjente()).toEqual([man])
+    await ring()
+    const del = await apne(/^Endringer/)
+    const liste = await within(del).findByRole('list', { name: 'Endringer i godkjent ferie' })
+    const sak = (await within(liste).findByText(`${datospenn(tir, ons, iDag)} fjernet`)).closest('li')!
+    await userEvent.click(within(sak).getByRole('button', { name: 'Gjenopprett' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Gjenopprette ferien?' })
+    expect(within(dialog).getByText(`Alma Berg får ferien ${datospenn(ons, ons, iDag)} tilbake i kalenderen, godkjent av leder som før.`)).toBeTruthy()
+    expect(
+      within(dialog).getByText(`Alma Berg har alt ferien ${datospenn(tir, tir, iDag)} i kalenderen, uten godkjenning. Den blir godkjent av leder som før, og registreringen endres ikke.`),
+    ).toBeTruthy()
+    expect(within(dialog).getByText('Medarbeideren får ingen ny beskjed.')).toBeTruthy()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Gjenopprett' }))
+    await waitFor(async () => expect(await godkjente()).toEqual([man, tir, ons]))
+    expect(await statuserFor(man, ons)).toEqual(dager(man, 3).map((d) => `${d} ${S_ID.vacation}`))
   })
 
   it('viser de faktiske datoene i arkivet når et vedtak har hull på en arbeidsdag', async () => {

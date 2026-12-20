@@ -3,7 +3,7 @@
  * (docs/nanomeldinger.md). Kallene selv står i `kall.ts`.
  */
 import { klient } from '../auth/klient'
-import { lagAbonner, type Dorklokkekilde } from '../gruppechat/dorklokke'
+import { lagAbonner, type Dorklokkekilde } from '../sanntid/dorklokke'
 import { lagNanoapi } from './kall'
 
 /** Samtaleradene: én rad per samtale i `public.nanosamtaler`, uten tekst. Radsikkerheten avgjør hvem som får hendelsene. */

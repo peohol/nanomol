@@ -55,7 +55,7 @@ const t = vi.hoisted(() => ({
   /** Kalles før hvert kall til en funksjon i databasen (for endringer mellom to bestemte kall). */
   underveis: null as null | ((funksjon: string) => Promise<void>),
   /** Dørklokkene som lytter. */
-  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+  klokker: new Set<import('../../sanntid/dorklokke').Dorklokkevalg>(),
   /** Visningsvalget på kontoen, og det som er lagret av det. */
   innstilling: null as unknown,
   lagret: [] as unknown[],
@@ -113,8 +113,8 @@ vi.mock('../../auth/innstillinger', () => ({
     t.lagret.push(v)
   },
 }))
-vi.mock('../../gruppechat/dorklokke', () => ({
-  lagAbonner: () => (_gruppe: string | null, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+vi.mock('../../sanntid/dorklokke', () => ({
+  lagAbonner: () => (_gruppe: string | null, valg: import('../../sanntid/dorklokke').Dorklokkevalg) => {
     t.klokker.add(valg)
     return () => t.klokker.delete(valg)
   },

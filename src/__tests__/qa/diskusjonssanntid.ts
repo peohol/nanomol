@@ -17,7 +17,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
 import { internAuthAdresse } from '@delt/brukernavn'
-import { lagAbonner } from '../../gruppechat/dorklokke'
+import { lagAbonner } from '../../sanntid/dorklokke'
 import { DISKUSJONSKILDE, gjelderTraad, lyttPaDiskusjoner, type Diskusjonsendring } from '../../diskusjoner/klokke'
 import type { Diskusjonsside } from '../../diskusjoner/modell'
 import { arkiverTidligereGrupper } from './kontroll'

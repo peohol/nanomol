@@ -7,7 +7,7 @@
 import { visningsnavn, type Profil } from '@delt/profil'
 import type { Riktekstdokument } from '../faginnhold/riktekst'
 import { lesInnlegg, lesKommentarer, rensInnleggstekst, type Innlegg, type Kommentar } from '../traad/modell'
-import { erObjekt, tall, tallEllerNull, tekst, tekstEllerNull } from './lesing'
+import { erObjekt, tall, tallEllerNull, tekst, tekstEllerNull } from '../domain/lesing'
 
 /* --- Kategoriene ----------------------------------------------------------- */
 
