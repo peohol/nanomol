@@ -142,10 +142,10 @@ vi.mock('../diskusjoner/api', () => api)
 
 /** Dørklokken: abonnementene menyen har, så testen kan ringe og si fra om kanalen. */
 const klokke = vi.hoisted(() => {
-  const abonnementer = new Set<{ side: string; valg: import('../gruppechat/dorklokke').Dorklokkevalg }>()
+  const abonnementer = new Set<{ side: string; valg: import('../sanntid/dorklokke').Dorklokkevalg }>()
   return {
     abonnementer,
-    abonnerPaDiskusjoner: (side: string | null, valg: import('../gruppechat/dorklokke').Dorklokkevalg) => {
+    abonnerPaDiskusjoner: (side: string | null, valg: import('../sanntid/dorklokke').Dorklokkevalg) => {
       const a = { side: side ?? '', valg }
       abonnementer.add(a)
       // Kanalen kobles til som i appen, rett etter at abonnementet er startet.
@@ -156,7 +156,7 @@ const klokke = vi.hoisted(() => {
     ring: (diskusjon: string | null, side = 'stoff:litium') => {
       for (const a of abonnementer) if (a.side === side) a.valg.vedRinging(1, { side, diskusjon_id: diskusjon })
     },
-    status: (status: import('../gruppechat/dorklokke').Kanalstatus) => {
+    status: (status: import('../sanntid/dorklokke').Kanalstatus) => {
       for (const a of abonnementer) a.valg.vedStatus(status)
     },
   }

@@ -29,7 +29,7 @@ import { lagSendeko } from '../meldinger/sendeko'
 import { IngenTilgang, Sperret } from './kall'
 import type { Chatendringer, Chatlesere, Chatside, Chatstatus, Direktemeta, Gruppechat, Gruppemelding, Meldingssvar, Tilkobling, Ventende } from './modell'
 import { GRUPPECHAT_GRENSER } from './modell'
-import type { Abonner, Kanalstatus } from './dorklokke'
+import type { Abonner, Kanalstatus } from '../sanntid/dorklokke'
 import { eldsteNr, medEldre, medEndringer, medForsteSide, medMelding, tarEldre, TOM_MELDINGSTILSTAND, type Meldingstilstand } from './tilstand'
 
 /**

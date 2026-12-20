@@ -157,7 +157,7 @@ bære annet enn tekst, de fire slagene formatering og adresser som begynner med
 ## Sanntiden
 
 Mønsteret er gruppechattens ([gruppechat.md](gruppechat.md), «Sanntiden»), og
-dørklokken og flettingen gjenbrukes (`gruppechat/dorklokke.ts`,
+dørklokken og flettingen gjenbrukes (`sanntid/dorklokke.ts`,
 `flettMeldinger`, `ubekreftede`). Sanntiden bærer bare at `nanosamtaler` er
 endret, aldri tekst; radsikkerheten på tabellen avgjør hvem som får
 hendelsene.

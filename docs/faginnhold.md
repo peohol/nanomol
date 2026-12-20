@@ -1077,7 +1077,8 @@ står, fordi ingen av dem kan tas bort uten at en test mister det den prøver:
 
 | Generator | Hvorfor den står |
 | --- | --- |
-| `psykofarmaka.ts`, `import.ts` | `monografpaneler.test.tsx` prøver panelene med datasettet gjennom `doserader`, og `psykofarmakaimport.test.ts` kjører importen i databasen |
+| `psykofarmaka.ts` | `monografpaneler.test.tsx` prøver panelene med datasettet gjennom `doserader`, og `psykofarmakaimport.test.ts` kjører importen i databasen |
+| `import.ts` | Ikke bare engangskode: de levende generatorene (`nyefagsider.ts`, `festkoblinger.ts`, `rettinger.ts`, `kortoppdateringer.ts`) bruker `innlogging`, `lit`, `Importfeil`, `finnReferanse` og `tilDokument` fra den, og testene over resten |
 | `stoffsider.ts`, `antihypertensiver.ts` | `festkoblinger.test.ts` (og `stoffregister.test.ts` for fagsidene uten kode) henter sidene importene laget, fra planene |
 | `tdm.ts` | `stoffsider.ts` bygger på den, og `tdmimport.test.ts` kjører importen i databasen |
 | `indikasjoner.ts` | `stoffregister.test.ts` henter de nye sidene fra den (`NYE_STOFFSIDER`, `CBD_STOFFSIDER`) |

@@ -35,7 +35,7 @@ import { byggPersonaldatabase, grunnlag as lesDb, kalender, migrasjon, type Pers
 const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
   bruker: '' as string,
-  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+  klokker: new Set<import('../../sanntid/dorklokke').Dorklokkevalg>(),
   /**
    * Et nettbrudd for det neste kallet til funksjonen: `tapt` utfører det og mister svaret, `feil` når aldri
    * databasen. `vent` holder kallet til løftet er innfridd.
@@ -57,8 +57,8 @@ vi.mock('../../auth/klient', () => ({
     },
   }),
 }))
-vi.mock('../../gruppechat/dorklokke', () => ({
-  lagAbonner: () => (_gruppe: string | null, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+vi.mock('../../sanntid/dorklokke', () => ({
+  lagAbonner: () => (_gruppe: string | null, valg: import('../../sanntid/dorklokke').Dorklokkevalg) => {
     t.klokker.add(valg)
     return () => t.klokker.delete(valg)
   },

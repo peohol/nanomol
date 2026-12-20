@@ -69,7 +69,7 @@ const t = vi.hoisted(() => ({
   loggoppslag: [] as string[],
   gjenopprettet: [] as { logg: number; foer: boolean; revisjon: number }[],
   /** Dørklokkene som lytter. */
-  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+  klokker: new Set<import('../../sanntid/dorklokke').Dorklokkevalg>(),
 }))
 
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
@@ -124,7 +124,7 @@ vi.mock('../../personal/aktiviteter/api', async (original) => {
 vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useProfil: () => ({ id: 'k-ola' }) }))
 vi.mock('../../personal/kalender/klokke', async (original) => ({
   ...(await original<object>()),
-  abonnerKalender: (_fagmiljo: string, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+  abonnerKalender: (_fagmiljo: string, valg: import('../../sanntid/dorklokke').Dorklokkevalg) => {
     t.klokker.add(valg)
     return () => t.klokker.delete(valg)
   },

@@ -6,9 +6,9 @@
  * `*_p5_endringsforslag.sql`.
  *
  * Verdier som ikke har formen, blir tomme i stedet for å velte visningen, som
- * ellers i appen (`src/ideer/lesing.ts`).
+ * ellers i appen (`src/domain/lesing.ts`).
  */
-import { erObjekt, tall, tallEllerNull, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tall, tallEllerNull, tekst, tekstEllerNull } from '../domain/lesing'
 
 export const FORSLAGSSTATUSER = [
   'ny',

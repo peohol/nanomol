@@ -5,11 +5,11 @@
  * visningen i `src/components/nanomeldinger/`.
  *
  * Verdier som ikke har formen, blir tomme i stedet for å velte visningen, som
- * ellers i appen (`src/ideer/lesing.ts`).
+ * ellers i appen (`src/domain/lesing.ts`).
  */
 import type { Profilkort } from '@delt/profil'
 import { lesProfilkort, lesReaksjoner, lesSitatforfatter, REAKSJONER, type Reaksjon } from '../gruppechat/modell'
-import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tall, tekst, tekstEllerNull } from '../domain/lesing'
 
 /** Reaksjonene som kan velges: de samme som i chatten (`intern.nanoreaksjonsvalg()` gir `intern.reaksjonsvalg()`). */
 export const NANOREAKSJONER = REAKSJONER

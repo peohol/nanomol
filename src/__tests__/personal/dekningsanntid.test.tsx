@@ -53,7 +53,7 @@ const t = vi.hoisted(() => ({
   /** Det kalenderen har vist, tegning for tegning: om måneden med vakten er hentet, om den oppdateres, og hvor mange som mangler. */
   vist: [] as { hentet: boolean; oppdateres: boolean; mangler: number | undefined }[],
   /** Dørklokkene som lytter. */
-  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+  klokker: new Set<import('../../sanntid/dorklokke').Dorklokkevalg>(),
   /** Dagens dato i appen, når testen har latt det bli midnatt (`null`: den virkelige). */
   iDag: null as string | null,
 }))
@@ -107,8 +107,8 @@ vi.mock('../../auth/klient', () => ({
 }))
 vi.mock('../../auth/okt', async (o) => ({ ...(await o<object>()), useProfil: () => ({ id: t.bruker }) }))
 vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
-vi.mock('../../gruppechat/dorklokke', () => ({
-  lagAbonner: () => (_gruppe: string | null, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+vi.mock('../../sanntid/dorklokke', () => ({
+  lagAbonner: () => (_gruppe: string | null, valg: import('../../sanntid/dorklokke').Dorklokkevalg) => {
     t.klokker.add(valg)
     return () => t.klokker.delete(valg)
   },

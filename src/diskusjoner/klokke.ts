@@ -1,14 +1,14 @@
 /**
  * Diskusjonene i sanntid (docs/diskusjoner.md, «Sanntiden»): dørklokken for
  * rommene på én side, med det appen trenger rundt den. Samme dørklokke som
- * chatten (`src/gruppechat/dorklokke.ts`): hendelsen sier bare at noe er endret
+ * chatten (`src/sanntid/dorklokke.ts`): hendelsen sier bare at noe er endret
  * og i hvilken tråd; appen henter selv tråden eller lista på nytt, gjennom
  * funksjonene som kontrollerer tilgangen.
  *
  * Fila bruker ikke appens klient (den står i `sanntid.ts`), så testene og
  * kontrollene i det lokale testmiljøet kan bruke den med en egen.
  */
-import type { Abonner, Dorklokkekilde } from '../gruppechat/dorklokke'
+import type { Abonner, Dorklokkekilde } from '../sanntid/dorklokke'
 import type { Diskusjonsside } from './modell'
 
 /** Én rad per rom i `public.diskusjonsklokker`; den første endringen i et rom lager raden. */

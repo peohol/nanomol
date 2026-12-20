@@ -45,7 +45,7 @@ const t = vi.hoisted(() => ({
   /** Når sann, feiler lesingen av aktivitetene, som når nettet er borte. */
   nettFeil: false,
   /** Dørklokkene som lytter. */
-  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+  klokker: new Set<import('../../sanntid/dorklokke').Dorklokkevalg>(),
 }))
 
 vi.mock('../../auth/klient', () => ({
@@ -56,8 +56,8 @@ vi.mock('../../auth/klient', () => ({
     },
   }),
 }))
-vi.mock('../../gruppechat/dorklokke', () => ({
-  lagAbonner: () => (_gruppe: string | null, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+vi.mock('../../sanntid/dorklokke', () => ({
+  lagAbonner: () => (_gruppe: string | null, valg: import('../../sanntid/dorklokke').Dorklokkevalg) => {
     t.klokker.add(valg)
     return () => t.klokker.delete(valg)
   },

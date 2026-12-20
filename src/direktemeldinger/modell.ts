@@ -8,7 +8,7 @@
  * Verdier som ikke har formen, blir tomme i stedet for å velte visningen.
  */
 import { kortnavn, visningsnavn, type Profilkort } from '@delt/profil'
-import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tall, tekst, tekstEllerNull } from '../domain/lesing'
 import { lesProfilkort } from '../gruppechat/modell'
 
 /** Én direktesamtale i samtalelista. Ingen tekst. */

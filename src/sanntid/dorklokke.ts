@@ -10,7 +10,7 @@
  * det lokale testmiljøet kan bruke den samme dørklokken.
  */
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
-import { erObjekt, tall } from '../ideer/lesing'
+import { erObjekt, tall } from '../domain/lesing'
 
 export type Kanalstatus = 'tilkoblet' | 'frakoblet'
 

@@ -12,7 +12,7 @@ import { IngenTilgang } from '../../gruppechat/kall'
 import type { Chatavhengigheter } from '../../gruppechat/kontroller'
 import type { Chatendringer, Chatside, Gruppemelding } from '../../gruppechat/modell'
 import { GRUPPECHAT_GRENSER, REAKSJONER } from '../../gruppechat/modell'
-import type { Dorklokkevalg, Kanalstatus } from '../../gruppechat/dorklokke'
+import type { Dorklokkevalg, Kanalstatus } from '../../sanntid/dorklokke'
 import { TESTPERSONER } from './testchat'
 
 interface Rad {

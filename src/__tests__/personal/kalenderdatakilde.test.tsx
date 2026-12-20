@@ -110,7 +110,7 @@ vi.mock('../../auth/okt', async (o) => ({
   },
 }))
 vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
-vi.mock('../../gruppechat/dorklokke', () => ({
+vi.mock('../../sanntid/dorklokke', () => ({
   lagAbonner:
     () =>
     (

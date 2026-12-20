@@ -12,7 +12,7 @@
  */
 import type { Riktekstdokument } from '../faginnhold/riktekst'
 import { GRUPPEOPPGAVESTATUSER, type Gruppeoppgavestatus } from '../ideer/modell'
-import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tall, tekst, tekstEllerNull } from '../domain/lesing'
 import { rensInnleggstekst } from '../traad/modell'
 import { enAv, liste } from './modell'
 

@@ -31,7 +31,7 @@
  *
  * Meldingsteksten skrives aldri i logger.
  */
-import type { Abonner, Kanalstatus } from '../gruppechat/dorklokke'
+import type { Abonner, Kanalstatus } from '../sanntid/dorklokke'
 import { IngenTilgang } from '../gruppechat/kall'
 import type { Chatstatus, Tilkobling } from '../gruppechat/modell'
 import { feiltekst, lagLivssyklus, tilkoblingen } from '../meldinger/livssyklus'

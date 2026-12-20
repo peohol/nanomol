@@ -13,7 +13,7 @@ import { visGruppesamtale } from '../components/chat/chatstyring'
 import type { Hendelse } from '../components/oppsummering/hendelse'
 import { lenkeadresse } from '../direktelenker/mal'
 import { gruppeadresse } from '../domain/rute'
-import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tall, tekst, tekstEllerNull } from '../domain/lesing'
 
 type Person = { username: string; first_name: string; last_name: string } | null
 

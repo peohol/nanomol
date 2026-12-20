@@ -7,7 +7,7 @@
  */
 import { klartekst, type Riktekstdokument } from '../faginnhold/riktekst'
 import { iSetning, utenSum } from '../domain/names'
-import { erObjekt, tall, tekst, tekstEllerNull } from '../ideer/lesing'
+import { erObjekt, tall, tekst, tekstEllerNull } from '../domain/lesing'
 import { adresse, erId, fortolkningsnokkel, fortolkningsrute, gruppeadresse, personaladresse, stoffadresse, type Rute } from '../domain/rute'
 import { lesInnlegg, lesKommentarer, rensInnleggstekst, type Innlegg, type Kommentar } from '../traad/modell'
 

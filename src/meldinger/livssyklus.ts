@@ -20,7 +20,7 @@
  * Uten React og uten kjennskap til hva som hentes; kontrolleren sier hva som
  * skal skje.
  */
-import type { Dorklokkevalg } from '../gruppechat/dorklokke'
+import type { Dorklokkevalg } from '../sanntid/dorklokke'
 import type { Chatstatus, Tilkobling } from '../gruppechat/modell'
 
 /** Feilen på norsk, slik databasen ga den, eller den felles teksten. */
