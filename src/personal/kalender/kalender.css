@@ -85,7 +85,7 @@
 }
 
 /* Forrige og neste: samme pil, speilet, så de er like. */
-:where(.knapp, .ikonknapp)[data-retning='forrige'] .ikon {
+:where(.knapp, .ikonknapp)[data-pilretning='forrige'] .ikon {
   transform: scaleX(-1);
 }
 
@@ -758,7 +758,7 @@
 }
 
 /* Uke og tidslinje: rutenettet fyller flaten og ruller selv begge veier; overskriftene står fast med `sticky`. */
-.kalender[data-fullside] :is(.tidslinje, .rutenett-flate) {
+.kalender[data-fullside] :is(.tidslinjevisning, .rutenett-flate) {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;

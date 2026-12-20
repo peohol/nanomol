@@ -107,8 +107,8 @@ try {
     const rad = celle(admin, NAVN.jonas, D).first()
     const tekst = (await rad.locator('.dag__status').innerText()).replace(/\s+/g, ' ').trim()
     krev(/Evalueringskollegium/.test(tekst) && /13:30–15:00/.test(tekst) && !/Møte/.test(tekst), `dagen: ${tekst}`)
-    krev((await rad.locator('.statusmerke__merknad, .dag__detalj').count()) === 0, 'merknadsikon eller detaljlinje står fortsatt')
-    krev((await rad.locator('.statusmerke .statusmerke__tid').count()) === 1, 'klokkeslettet står ikke i pillen')
+    krev((await rad.locator('.kalendermerke__merknad, .dag__detalj').count()) === 0, 'merknadsikon eller detaljlinje står fortsatt')
+    krev((await rad.locator('.kalendermerke .kalendermerke__tid').count()) === 1, 'klokkeslettet står ikke i pillen')
     await bilde(admin, 'sp1-dagen')
     return tekst
   })
@@ -117,8 +117,8 @@ try {
     await tilVisning(admin, 'u', D)
     await bilde(admin, 'sp2-uka')
     const ida = celle(admin, NAVN.ida, D).first()
-    krev((await ida.locator('.statusmerke').count()) === 3, `Ida: ${await ida.innerText()}`)
-    const rader = await ida.evaluate((el: Element) => new Set([...el.querySelectorAll('.statusmerke')].map((m) => Math.round(m.getBoundingClientRect().top))).size)
+    krev((await ida.locator('.kalendermerke').count()) === 3, `Ida: ${await ida.innerText()}`)
+    const rader = await ida.evaluate((el: Element) => new Set([...el.querySelectorAll('.kalendermerke')].map((m) => Math.round(m.getBoundingClientRect().top))).size)
     krev(rader <= 2, `${rader} rader med piller`)
     const jonas = celle(admin, NAVN.jonas, D).first()
     const fJonas = await forklaring(admin, jonas)
@@ -137,7 +137,7 @@ try {
       .first()
       .evaluate((el: Element) => {
         const td = el.closest('td')!.getBoundingClientRect()
-        return Math.max(0, ...[...el.querySelectorAll('.statusmerke, .statusmerke__flere')].map((m) => m.getBoundingClientRect()).filter((r) => r.width).map((r) => Math.max(r.right - td.right, td.left - r.left, r.bottom - td.bottom)))
+        return Math.max(0, ...[...el.querySelectorAll('.kalendermerke, .kalendermerke__flere')].map((m) => m.getBoundingClientRect()).filter((r) => r.width).map((r) => Math.max(r.right - td.right, td.left - r.left, r.bottom - td.bottom)))
       })
     krev(ut <= 1, `pillene stikker ${ut} px ut av cellen`)
     const fHenrik = await forklaring(admin, celle(admin, NAVN.henrik, D).first())
@@ -168,7 +168,7 @@ try {
     krev(fTom === '', `forklaring uten noe nytt: «${fTom}»`)
     await bilde(admin, 'sp4-tidslinjen')
     // Rull Idas «+N» inn under navnekolonnen: det som ligger øverst der, er navnekolonnen.
-    const flere = celle(admin, NAVN.ida, D).first().locator('.statusmerke__flere')
+    const flere = celle(admin, NAVN.ida, D).first().locator('.kalendermerke__flere')
     const over = await flere.evaluate((el: Element) => {
       const ramme = el.closest('.rutenett-ramme') as HTMLElement
       const navn = ramme.querySelector('.radhode') as HTMLElement
@@ -176,7 +176,7 @@ try {
       ramme.scrollLeft += r.left - navn.getBoundingClientRect().left - 4
       const n = el.getBoundingClientRect()
       const top = document.elementFromPoint(n.left + n.width / 2, n.top + n.height / 2)
-      return top?.closest('.radhode') ? 'navnet' : top?.closest('.statusmerke__flere') ? 'merket' : (top?.className ?? '')
+      return top?.closest('.radhode') ? 'navnet' : top?.closest('.kalendermerke__flere') ? 'merket' : (top?.className ?? '')
     })
     await bilde(admin, 'sp4-tidslinjen-rullet')
     krev(over === 'navnet', `øverst der «+N» er rullet under navnekolonnen: ${over}`)

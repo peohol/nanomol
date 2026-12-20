@@ -107,13 +107,13 @@ export function Ukensaktiviteter({ fagmiljo, tittel, ikon }: Modulinnholdprops) 
         </Panelhode>
         {uke && iDag ? (
           <div className="ukeagenda__nav">
-            <KIkonknapp ikon="chev" data-retning="forrige" etikett="Forrige uke" onClick={() => tilUke(addDays(uke.fra, -7))} />
+            <KIkonknapp ikon="chev" data-pilretning="forrige" etikett="Forrige uke" onClick={() => tilUke(addDays(uke.fra, -7))} />
             <p className="ukeagenda__uke" aria-live="polite" tabIndex={-1} ref={ukenavn}>
               {uketittel(uke, iDag)}
             </p>
             <KIkonknapp ikon="chev" etikett="Neste uke" onClick={() => tilUke(addDays(uke.fra, 7))} />
             {!denne ? (
-              <Knapp ikon="pil" data-retning={iDag < uke.fra ? 'forrige' : 'neste'} onClick={() => tilUke(iDag, true)}>
+              <Knapp ikon="pil" data-pilretning={iDag < uke.fra ? 'forrige' : 'neste'} onClick={() => tilUke(iDag, true)}>
                 Denne uken
               </Knapp>
             ) : null}

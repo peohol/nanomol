@@ -497,7 +497,7 @@ try {
       await vent(800)
       const m = (await fraMidten(admin))!
       krev(Math.abs(m.avvik) <= m.bredde, `i dag står ${m.avvik} px fra midten (${navn})`)
-      const pil = await admin.getByRole('button', { name: 'I dag', exact: true }).getAttribute('data-retning')
+      const pil = await admin.getByRole('button', { name: 'I dag', exact: true }).getAttribute('data-pilretning')
       krev(!pil, `«I dag» peker ${pil} når dagen i dag synes (${navn})`)
       await bilde(admin, `tl9-i-dag-${fil}`)
       ut.push(`${navn}: ${m.avvik} px fra midten (kolonne ${m.bredde} px)`)

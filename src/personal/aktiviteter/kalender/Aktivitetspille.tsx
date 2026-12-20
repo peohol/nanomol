@@ -1,8 +1,8 @@
 /**
  * Pillene og indikatorene for aktivitetene i en celle (§10.4). De bruker
  * statuspillenes egne regler for høyde, typografi, luft, avrunding og
- * ikonstørrelse (`statusmerke` i uka, `mkort` i måneden,
- * `statusmerke--kompakt` i tidslinjen, `statusikon`), med aktivitetens egen
+ * ikonstørrelse (`kalendermerke` i uka, `mkort` i måneden,
+ * `kalendermerke--kompakt` i tidslinjen, `statusikon`), med aktivitetens egen
  * farge (`kalakt__pille`), og er
  * innholdsbrede opp til cellens bredde, med ellips for en lang tittel.
  *
@@ -23,9 +23,9 @@ export type Celleform = 'uke' | 'maned' | 'tidslinje'
 
 /** Statuspillenes klasser i hver visning, som aktivitetspillene låner formen fra. */
 const PILLEKLASSE: Record<Celleform, string> = {
-  uke: 'statusmerke',
+  uke: 'kalendermerke',
   maned: 'mkort',
-  tidslinje: 'statusmerke statusmerke--kompakt',
+  tidslinje: 'kalendermerke kalendermerke--kompakt',
 }
 
 const klasse = (form: Celleform, ekstra: string) => `${PILLEKLASSE[form]} kalakt__pille ${ekstra}`

@@ -173,7 +173,7 @@ try {
     krev((await radcelle(admin, ONS).locator('.kalakt__brikke').count()) === 2, 'onsdag har ikke to piller')
     const hoyde = await admin.evaluate(() => {
       const a = document.querySelector('.kalakt__brikke')!.getBoundingClientRect().height
-      const s = document.querySelector('td .statusmerke:not(.kalakt__pille)')?.getBoundingClientRect().height
+      const s = document.querySelector('td .kalendermerke:not(.kalakt__pille)')?.getBoundingClientRect().height
       return { a, s: s ?? null }
     })
     krev(hoyde.s === null || Math.abs(hoyde.a - hoyde.s) < 1, `pillen er ${hoyde.a} px, statuspillen ${hoyde.s} px`)
@@ -286,7 +286,7 @@ try {
     krev((await overheng(admin, 'tr.kalakt--kompakt .kalakt__pille')) === 0, 'en indikator stikker ut av cellen')
     const h = await admin.evaluate(() => {
       const a = document.querySelector('tr.kalakt--kompakt .kalakt__pille')!.getBoundingClientRect().height
-      const s = document.querySelector('td .statusmerke--kompakt:not(.kalakt__pille)')?.getBoundingClientRect().height
+      const s = document.querySelector('td .kalendermerke--kompakt:not(.kalakt__pille)')?.getBoundingClientRect().height
       return { a, s: s ?? null }
     })
     krev(h.s === null || Math.abs(h.a - h.s) < 1, `indikatoren er ${h.a} px, statusen ${h.s} px`)

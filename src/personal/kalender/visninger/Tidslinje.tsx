@@ -307,7 +307,7 @@ export function Tidslinje({
   }, [ramme]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="tidslinje">
+    <div className="tidslinjevisning">
       {/* I fullsidevisningen står hurtignavigasjonen i skuffen under listen (#902). */}
       {fullside.hurtigplass ? (
         createPortal(<Hurtignavigasjon synlig={synlig} today={today} gaa={(d) => ctx.gaa('tidslinje', d)} />, fullside.hurtigplass)
@@ -384,7 +384,7 @@ function Hurtignavigasjon({ synlig, today, gaa }: { synlig: Kilde<IsoDate>; toda
   return (
     <div className="tidslinje__hopp" role="group" aria-label="Hopp til måned">
       <div className="tidslinje__aarvalg">
-        <KIkonknapp ikon="chev" data-retning="forrige" etikett={`Forrige år (${aar - 1})`} onClick={() => settAar((a) => a - 1)} />
+        <KIkonknapp ikon="chev" data-pilretning="forrige" etikett={`Forrige år (${aar - 1})`} onClick={() => settAar((a) => a - 1)} />
         <span className="tidslinje__aarvalgtall" aria-live="polite">
           {aar}
         </span>

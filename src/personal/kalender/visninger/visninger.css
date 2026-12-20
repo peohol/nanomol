@@ -1,6 +1,6 @@
 /**
  * Visningene i kalenderen (dag, uke, måned og tidslinjen): rutenettet, cellene,
- * statusmerkene, dekningen og markeringen av i dag og inneværende uke,
+ * kalendermerkene, dekningen og markeringen av i dag og inneværende uke,
  * overført fra prototypen (`design/app/app.css`) på OUSFARs tokens. Statusenes
  * toner og verktøylinjen står i `kalender.css`.
  *
@@ -498,7 +498,7 @@ td.utenfor,
 }
 
 /* Statusmerket: ikon og navn i statusens tone. Fargen bærer aldri betydningen alene. */
-.statusmerke {
+.kalendermerke {
   display: inline-flex;
   align-items: center;
   gap: var(--rom-2);
@@ -514,20 +514,20 @@ td.utenfor,
   -webkit-user-select: none;
 }
 
-.statusmerke[data-flytt],
+.kalendermerke[data-flytt],
 .tilstede[data-flytt-tom],
 .mkort[data-flytt] {
   cursor: grab;
 }
 
-.statusmerke__navn {
+.kalendermerke__navn {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.statusmerke__merknad {
+.kalendermerke__merknad {
   width: 0.875rem;
   height: 0.875rem;
   flex: none;
@@ -536,14 +536,14 @@ td.utenfor,
 
 /* Tittelen (merknaden, ellers statusnavnet) og klokkeslettet med klokkeikonet (#1051). På én linje i uka; i
    dagsvisningen klokkeslettet på linje 2. */
-.statusmerke__tekst {
+.kalendermerke__tekst {
   display: flex;
   align-items: center;
   gap: var(--rom-1) var(--rom-2);
   min-width: 0;
 }
 
-.statusmerke__tid {
+.kalendermerke__tid {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -553,37 +553,37 @@ td.utenfor,
   white-space: nowrap;
 }
 
-.statusmerke__klokke {
+.kalendermerke__klokke {
   width: 0.75rem;
   height: 0.75rem;
   flex: none;
   opacity: 0.8;
 }
 
-.dag__status .statusmerke {
+.dag__status .kalendermerke {
   padding-block: var(--rom-1);
 }
 
-.dag__status .statusmerke__tekst {
+.dag__status .kalendermerke__tekst {
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
 }
 
-.dag__status .statusmerke__navn {
+.dag__status .kalendermerke__navn {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
 /* Ikonene i cellene animeres aldri (A-UX-02), heller ikke merknadsikonet ved peker. */
-.statusmerke [data-anim],
+.kalendermerke [data-anim],
 .mkort [data-anim],
 .dekning [data-anim] {
   animation: none !important;
 }
 
 /* Et ønske: stiplet kant uten fyll. */
-.tone-onske.statusmerke,
+.tone-onske.kalendermerke,
 .tone-onske.mkort {
   background: none;
   outline: var(--kant) dashed var(--system-farge);
@@ -591,14 +591,14 @@ td.utenfor,
 }
 
 /* Fremhev: det som ikke er valgt, dempes. */
-.statusmerke--dempet {
+.kalendermerke--dempet {
   opacity: 0.3;
 }
 
 /* Statusene i en celle i uka (#1051): merker ved siden av hverandre i høyst to rader. Med flere enn ett er merkene
    lavere og tettere. Det som ikke får plass, faller bort trinnvis (`tilpassStatusmerker`, `data-trang`): 1 uten
    klokkeslett, 2 uten klokkeikonet, 3 bare ikonene; deretter står de siste merkene i «+N» (`data-skjult`). */
-.statusmerkene {
+.kalendermerkene {
   --merke-hoyde: 2rem;
   display: flex;
   flex: 1 1 auto;
@@ -611,36 +611,36 @@ td.utenfor,
   overflow: hidden;
 }
 
-.statusmerkene:has(> .statusmerke + .statusmerke) {
+.kalendermerkene:has(> .kalendermerke + .kalendermerke) {
   --merke-hoyde: 1.5rem;
 }
 
-.statusmerkene > .statusmerke {
+.kalendermerkene > .kalendermerke {
   min-width: 0;
   min-height: var(--merke-hoyde);
 }
 
-.statusmerkene:has(> .statusmerke + .statusmerke) > .statusmerke {
+.kalendermerkene:has(> .kalendermerke + .kalendermerke) > .kalendermerke {
   gap: var(--rom-1);
   padding-inline: var(--rom-1) var(--rom-2);
 }
 
-.statusmerkene[data-trang='1'] .statusmerke__klokkeslett,
-.statusmerkene:is([data-trang='2'], [data-trang='3']) .statusmerke__tid,
-.statusmerkene[data-trang='3'] :is(.statusmerke__tekst, .statusmerke__las),
-.statusmerkene > .statusmerke[data-skjult] {
+.kalendermerkene[data-trang='1'] .kalendermerke__klokkeslett,
+.kalendermerkene:is([data-trang='2'], [data-trang='3']) .kalendermerke__tid,
+.kalendermerkene[data-trang='3'] :is(.kalendermerke__tekst, .kalendermerke__las),
+.kalendermerkene > .kalendermerke[data-skjult] {
   display: none;
 }
 
-.statusmerkene[data-trang='3'] > .statusmerke {
+.kalendermerkene[data-trang='3'] > .kalendermerke {
   padding-inline: var(--rom-1);
 }
 
-.statusmerkene > .statusmerke__flere:empty {
+.kalendermerkene > .kalendermerke__flere:empty {
   display: none;
 }
 
-.statusmerke__tillegg {
+.kalendermerke__tillegg {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -648,7 +648,7 @@ td.utenfor,
   margin-inline-start: var(--rom-1);
 }
 
-.statusmerke__tilleggsikon {
+.kalendermerke__tilleggsikon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -659,12 +659,12 @@ td.utenfor,
   color: var(--status-blekk);
 }
 
-.statusmerke__tilleggsikon .ikon {
+.kalendermerke__tilleggsikon .ikon {
   width: 0.875rem;
   height: 0.875rem;
 }
 
-.statusmerke__flere {
+.kalendermerke__flere {
   color: var(--blekk-dempet);
   font-size: var(--tekst-meta);
   font-weight: var(--vekt-halvfet);
@@ -674,8 +674,8 @@ td.utenfor,
 /* Over en pille (som spenner over flere dager) og i tidslinjen står de andre statusene i cellens høyre kant, over
    pillen, så de hører til dagen de gjelder. De ligger i samme lag som pillene (de kommer etter dem), under den faste
    navnekolonnen, så de ruller bak den (#1051). */
-.celle--pille .statusmerke__tillegg,
-.celle--tidslinje .statusmerke__tillegg {
+.celle--pille .kalendermerke__tillegg,
+.celle--tidslinje .kalendermerke__tillegg {
   position: absolute;
   z-index: 1;
   right: var(--rom-1);
@@ -684,7 +684,7 @@ td.utenfor,
   transform: translateY(-50%);
 }
 
-.celle--tidslinje .statusmerke__tillegg {
+.celle--tidslinje .kalendermerke__tillegg {
   top: auto;
   right: 1px;
   bottom: 1px;
@@ -693,8 +693,8 @@ td.utenfor,
 
 /* «+N» over pillen og ikonet: hvit tekst med svart kontur, som kan leses på alle statusfarger uten å dekke ikonet
    (Peder 18.12.2026, #1051), i lyst og mørkt tema. */
-.celle--pille .statusmerke__flere,
-.celle--tidslinje .statusmerke__flere {
+.celle--pille .kalendermerke__flere,
+.celle--tidslinje .kalendermerke__flere {
   padding: 3px;
   color: #fff;
   line-height: 0.5;
@@ -705,7 +705,7 @@ td.utenfor,
 
 /* Fremhev med et treff blant statusene i «+N»: «+N» står i den statusens tone, så treffet synes også når det ikke
    har plass som ikon (tidslinjen, eller flere enn to andre statuser). */
-.statusmerke__flere.statusmerke__flere--treff {
+.kalendermerke__flere.kalendermerke__flere--treff {
   padding: 0 3px;
   border-radius: var(--runding-merke);
   background: var(--status-flate);
@@ -716,7 +716,7 @@ td.utenfor,
 }
 
 /* Kompakt: bare ikonet, i et avrundet kort inni cellen (tidslinjen). */
-.statusmerke--kompakt {
+.kalendermerke--kompakt {
   position: relative;
   justify-content: center;
   width: 100%;
@@ -727,7 +727,7 @@ td.utenfor,
 }
 
 /* Tidslinjen: merknad, klokkeslett eller lås som en prikk i hjørnet, med en ring som skiller den fra fargen (A-MRK-03). */
-.statusmerke__prikk {
+.kalendermerke__prikk {
   position: absolute;
   top: 0.125rem;
   right: 0.125rem;
@@ -1235,7 +1235,7 @@ td.utenfor,
   overflow-wrap: anywhere;
 }
 
-.mkort .statusmerke__merknad {
+.mkort .kalendermerke__merknad {
   width: 0.75rem;
   height: 0.75rem;
 }
@@ -1248,7 +1248,7 @@ td.utenfor,
 }
 
 /* Vaktplankladden (bare vaktplanansvarlige): stiplet ramme. */
-.statusmerke[data-kladd],
+.kalendermerke[data-kladd],
 .mkort[data-kladd] {
   background: color-mix(in srgb, var(--status-flate) 55%, transparent);
   outline: var(--kant) dashed var(--system-farge);
@@ -1256,7 +1256,7 @@ td.utenfor,
 }
 
 /* En tildeling kladden fjerner: gjennomstreket, stiplet og uten fyll. */
-.statusmerke--fjernes,
+.kalendermerke--fjernes,
 .mkort--fjernes {
   background: none;
   outline: var(--kant) dashed var(--system-farge);
@@ -1266,12 +1266,12 @@ td.utenfor,
 }
 
 /* En endring i kalenderen har tatt plassen til en kladdvakt. Merket også med ikon, ikke bare farge. */
-.statusmerke[data-konflikt],
+.kalendermerke[data-konflikt],
 .mkort[data-konflikt] {
   box-shadow: inset 0 0 0 var(--kant) var(--varsel);
 }
 
-.statusmerke__konflikt {
+.kalendermerke__konflikt {
   flex: none;
   width: 0.875rem;
   height: 0.875rem;
@@ -1279,7 +1279,7 @@ td.utenfor,
 }
 
 /* I tidslinjen står konfliktmerket i hjørnet, så kolonnen ikke blir bredere. */
-.statusmerke--kompakt .statusmerke__konflikt {
+.kalendermerke--kompakt .kalendermerke__konflikt {
   position: absolute;
   top: -0.375rem;
   right: -0.375rem;
@@ -1341,7 +1341,7 @@ td.utenfor,
 }
 
 /* --- Tidslinjen (#894) --------------------------------------------------------------------- */
-.tidslinje {
+.tidslinjevisning {
   display: flex;
   flex-direction: column;
   gap: var(--rom-3);
