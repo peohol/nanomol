@@ -71,43 +71,79 @@ export const velgerliste = (velger: string) => delPaToppniva(velger, /,/)
 /** `.a[x] > .b c` → `['.a[x]', '.b', 'c']` (kombinatorene faller bort). */
 export const sammensatte = (velger: string) => delPaToppniva(velger, /[\s>+~]/)
 
-/** Innholdet i `:is(…)`, `:where(…)` og `:has(…)` på toppnivå i en sammensatt velger. */
+/** Innholdet i hver `:<pseudo>(…)` på toppnivå i en sammensatt velger (ikke inni en annen parentes). */
 function argumenter(sammensatt: string, pseudo: string): string[] {
   const ut: string[] = []
-  let i = sammensatt.indexOf(`:${pseudo}(`)
-  while (i >= 0) {
-    let dybde = 0
-    let j = i + pseudo.length + 1
-    const start = j + 1
-    for (; j < sammensatt.length; j++) {
-      if (sammensatt[j] === '(') dybde++
-      if (sammensatt[j] === ')' && --dybde === 0) break
+  const merke = `:${pseudo}(`
+  let dybde = 0
+  for (let i = 0; i < sammensatt.length; i++) {
+    if (dybde === 0 && sammensatt.startsWith(merke, i)) {
+      const start = i + merke.length
+      let j = start
+      for (let indre = 1; j < sammensatt.length; j++) {
+        if (sammensatt[j] === '(') indre++
+        if (sammensatt[j] === ')' && --indre === 0) break
+      }
+      ut.push(sammensatt.slice(start, j))
+      i = j
+      continue
     }
-    ut.push(sammensatt.slice(start, j))
-    i = sammensatt.indexOf(`:${pseudo}(`, j)
+    if (sammensatt[i] === '(') dybde++
+    if (sammensatt[i] === ')') dybde--
   }
   return ut
 }
 
-/** Det som står utenfor parenteser og hakeparenteser i en sammensatt velger. */
-const utenArgumenter = (sammensatt: string) => sammensatt.replace(/\[[^\]]*\]/g, '').replace(/\([^()]*(\([^()]*\))*[^()]*\)/g, '')
-
 const KLASSE = /\.(-?[_a-zA-Z][\w-]*)/g
 const ATTRIBUTT = /\[\s*(data-[\w-]+)/g
 
+/** Det et element må ha for at en sammensatt velger skal treffe det. */
+export interface Krav {
+  klasser: string[]
+  attributter: string[]
+}
+
+const fjernParenteser = (tekst: string) => tekst.replace(/\([^()]*(\([^()]*\))*[^()]*\)/g, '')
+
 /**
- * Klassene en sammensatt velger krever av elementet selv. `:is(.a, .b)` og
- * `:where(.a, .b)` teller når hvert alternativ krever en klasse; da regnes
- * alle med. Klassene i `:not(…)` og `:has(…)` krever ikke noe av elementet.
+ * Det en sammensatt velger krever av elementet selv, som alternativer: ett
+ * `Krav` per måte velgeren kan treffe på. `.a:is(.b, .c)` gir `.a.b` og
+ * `.a.c`. Det som står i `:not(…)`, krever ikke noe. Det i `:has(…)` teller
+ * bare med `medHas` (for dokumentroten: `:root:has(.egen)` gjelder bare mens
+ * noe eget står i dokumentet).
+ */
+export function krav(sammensatt: string, { medHas = false } = {}): Krav[] {
+  const ytre = fjernParenteser(sammensatt)
+  const grunn: Krav = {
+    klasser: [...ytre.replace(/\[[^\]]*\]/g, '').matchAll(KLASSE)].map((m) => m[1]!),
+    attributter: [...ytre.matchAll(ATTRIBUTT)].map((m) => m[1]!),
+  }
+  const grupper = [
+    ...['is', 'where'].flatMap((p) => argumenter(sammensatt, p)).map((liste) =>
+      velgerliste(liste).flatMap((v) => krav(sammensatte(v).at(-1)!, { medHas })),
+    ),
+    ...(medHas ? argumenter(sammensatt, 'has').map((liste) => velgerliste(liste).map((v) => nevnte(fjernNot(v)))) : []),
+  ]
+  return grupper.reduce<Krav[]>(
+    (alle, gruppe) =>
+      alle.flatMap((k) => gruppe.map((g) => ({ klasser: [...k.klasser, ...g.klasser], attributter: [...k.attributter, ...g.attributter] }))),
+    [grunn],
+  )
+}
+
+const fjernNot = (velger: string) => {
+  let ut = velger
+  for (const arg of argumenter(velger, 'not')) ut = ut.replace(`:not(${arg})`, '')
+  return ut
+}
+
+/**
+ * Klassene en sammensatt velger krever av elementet selv, når hvert
+ * alternativ (se `krav`) krever minst én; ellers ingen.
  */
 export function ankerklasser(sammensatt: string): string[] {
-  const egne = [...utenArgumenter(sammensatt).matchAll(KLASSE)].map((m) => m[1]!)
-  const alternativer = ['is', 'where'].flatMap((p) => argumenter(sammensatt, p))
-  const fraAlternativer = alternativer.flatMap((liste) => {
-    const valg = velgerliste(liste).map((v) => ankerklasser(sammensatte(v).at(-1)!))
-    return valg.every((k) => k.length > 0) ? valg.flat() : []
-  })
-  return [...egne, ...fraAlternativer]
+  const alternativer = krav(sammensatt)
+  return alternativer.every((k) => k.klasser.length > 0) ? alternativer.flatMap((k) => k.klasser) : []
 }
 
 /** Alle `data-`attributtene og klassene som nevnes i en sammensatt velger, også inni parenteser. */

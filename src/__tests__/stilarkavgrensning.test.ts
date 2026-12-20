@@ -25,12 +25,15 @@
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ankerklasser, erDokumentrot, nevnte, sammensatte, stilregler, velgerliste, type Stilregel } from './hjelp/stilark'
+import { ankerklasser, erDokumentrot, krav, nevnte, sammensatte, stilregler, velgerliste, type Krav, type Stilregel } from './hjelp/stilark'
 
-/** Områdene som har egne stilark, med koden som hører til dem (stier under `src/`). */
+/**
+ * Områdene som har egne stilark: mappene med koden deres, og stilark utenfor
+ * dem (stier under `src/`). Et stilark i en av mappene hører også til området.
+ */
 const OMRADER = [
-  { navn: 'Personal', stilark: (fil: string) => fil.startsWith('personal/'), kode: ['personal/'] },
-  { navn: 'Verktøy', stilark: (fil: string) => fil === 'styles/verktoy.css', kode: ['verktoy/', 'components/verktoy/'] },
+  { navn: 'Personal', kode: ['personal/'], stilark: [] },
+  { navn: 'Verktøy', kode: ['verktoy/', 'components/verktoy/'], stilark: ['styles/verktoy.css'] },
 ] as const
 
 /** Grunnstilen, som bevisst gjelder hele dokumentet. */
@@ -77,7 +80,7 @@ const filer = (mappe: string, slutt: RegExp) =>
     .filter((f) => slutt.test(f))
     .map((f) => f.replaceAll('\\', '/'))
 
-const omradeFor = (fil: string) => OMRADER.find((o) => o.stilark(fil))
+const omradeFor = (fil: string) => OMRADER.find((o) => [...o.kode, ...o.stilark].some((sti) => fil.startsWith(sti)))
 const erOmradekode = (fil: string) => OMRADER.some((o) => o.kode.some((k) => fil.startsWith(k)))
 
 const stilark = filer('src', /\.css$/)
@@ -119,16 +122,16 @@ function brudd(fil: string, v: string, egenskaper: string[]): string | null {
     return ankerklasser(resten[0]!).length > 0 || resten[0]!.startsWith('#') ? null : 'begynner ikke med en klasse'
   }
   const fremmede = fremmedeKlasser.get(omrade)!
-  const egen = (n: { attributter: string[]; klasser: string[] }) =>
-    n.attributter.some((a) => !FELLES_ATTRIBUTTER.has(a)) || n.klasser.some((k) => !fremmede.has(k))
-  if (rot.map(nevnte).some(egen)) return null
+  const egenKlasse = (k: Krav) => k.klasser.some((c) => !fremmede.has(c))
+  const egetAttributt = (k: Krav) => k.attributter.some((a) => !FELLES_ATTRIBUTTER.has(a))
+  // Hver måte velgeren kan treffe på, må kreve noe eget; det i `:not(…)` krever ingenting.
+  if (rot.some((r) => krav(r, { medHas: true }).every((k) => egenKlasse(k) || egetAttributt(k)))) return null
   if (resten.length === 0) {
     return egenskaper.every((e) => e.startsWith('--')) ? null : `setter mer enn variabler på dokumentet uten en tilstand ${omrade.navn} eier`
   }
   const anker = ankerklasser(resten[0]!)
-  if (anker.some((k) => !fremmede.has(k))) return null
-  // En felles klasse med et attributt bare området setter (`.avkryssing[data-mangler]`), er avgrenset.
-  if (anker.length > 0 && nevnte(resten[0]!).attributter.some((a) => !FELLES_ATTRIBUTTER.has(a))) return null
+  // En egen klasse, eller en felles klasse med et attributt bare området setter (`.avkryssing[data-mangler]`).
+  if (krav(resten[0]!).every((k) => egenKlasse(k) || (k.klasser.length > 0 && egetAttributt(k)))) return null
   return anker.length === 0 ? `begynner ikke med en klasse ${omrade.navn} eier` : `begynner med en klasse som ikke er ${omrade.navn} sin (${anker.join(', ')})`
 }
 
@@ -171,6 +174,16 @@ describe('stilarkene holder seg innenfor sin del av appen', () => {
     // Samme klasse i to områder: Verktøy og Personal kan begge være lastet.
     expect(brudd('styles/verktoy.css', '.kalender', ['color'])).not.toBeNull()
     expect(brudd('styles/flater.css', 'details[open] > .detalj__kropp', ['grid-template-rows'])).not.toBeNull()
+    // Hver gren i en liste må være avgrenset, ikke bare én (#1175).
+    expect(brudd('personal/kalender/kalender.css', ':where(.tone-green, .knapp)', ['color'])).not.toBeNull()
+    expect(brudd('personal/kalender/kalender.css', ':is(.tone-green, .knapp) .ikon', ['color'])).not.toBeNull()
+    // Det som står i `:not(…)`, avgrenser ikke (#1175).
+    expect(brudd('personal/kalender/kalender.css', ':root:not([data-eget]) *', ['color'])).not.toBeNull()
+    expect(brudd('personal/kalender/kalender.css', 'html:not(.tone-green) .knapp', ['color'])).not.toBeNull()
+    expect(brudd('personal/kalender/kalender.css', '.knapp:not([data-eget])', ['color'])).not.toBeNull()
+    expect(brudd('personal/kalender/kalender.css', '.knapp:not(:is(.tone-green))', ['color'])).not.toBeNull()
+    // Et stilark i områdets kodemappe hører til området.
+    expect(brudd('components/verktoy/_k.css', '.knapp', ['color'])).not.toBeNull()
   })
 
   it('godtar velgere som er avgrenset', () => {
@@ -180,5 +193,9 @@ describe('stilarkene holder seg innenfor sin del av appen', () => {
     expect(brudd('styles/flater.css', '.detalj[open] > .detalj__kropp', ['grid-template-rows'])).toBeNull()
     expect(brudd('styles/chat.css', ':root[data-chatmeny="apen"]', ['--x'])).toBeNull()
     expect(brudd('styles/verktoy.css', '.avkryssing[data-mangler]', ['color'])).toBeNull()
+    expect(brudd('personal/kalender/kalender.css', '.tone-green:where(.knapp, .ikonknapp)', ['color'])).toBeNull()
+    expect(brudd('personal/kalender/kalender.css', ':where(.tone-green, .kalender) .ikon', ['color'])).toBeNull()
+    expect(brudd('personal/kalender/kalender.css', ':root:has(.kalender) .knapp', ['color'])).toBeNull()
+    expect(brudd('personal/kalender/kalender.css', '.kalender:not(.knapp)', ['color'])).toBeNull()
   })
 })
