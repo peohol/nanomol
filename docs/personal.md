@@ -868,7 +868,12 @@ merknader står urørt.
   `rules.ts`). Serveren håndhever det for medarbeiderens egen vakt
   (`personal.egen_sperre`); i kladden i Vaktfordeling kan en planlegger
   fortsatt sette en vakt ved siden av et svar som ikke godtar den, og
-  svaret står (§6.3).
+  svaret står (§6.3). Kommer svaret **etter** at vakten er lagt i kladden,
+  er kladdevakten i konflikt og kan ikke publiseres før planleggeren har
+  lagt den på nytt eller tatt den ut (K-KLA-2, #1108). Det samme gjelder
+  enhver status som kommer ved siden av Referent i kladden (§6.4), unntatt
+  den planleggerne selv legger der. Et møte fra en felles aktivitet er ikke
+  et svar fra medarbeideren og gir ikke konflikt med en vakt.
 - **Ledig for en vakt** bare når alle dagens statuser godtar vakten (§6.3):
   Møte (Ja) og Undervisning (Bare vakt 2) gir bare vakt 2; Møte (Ja) og
   Forskning gir ingen. **Referent fordeles automatisk** bare til den som er

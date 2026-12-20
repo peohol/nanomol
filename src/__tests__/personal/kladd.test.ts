@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STATUS_IDS as S, withCombinations } from '@delt/personal/catalog'
+import { STATUS_IDS as S, withCombinations, withReferentTask } from '@delt/personal/catalog'
 import { entriesAt, entryAt } from '@delt/personal/rules'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import {
@@ -24,6 +24,7 @@ import {
   type Kladdforslag,
   vaktensOpphav,
 } from '@delt/personal/kladd'
+import { medSettFra } from '../../personal/kalender/kladdmodell'
 import { added, d, makeState } from './fixtures'
 
 /**
@@ -476,5 +477,88 @@ describe('kladden med flere statuser samme dag (#1028)', () => {
     // Endres det den erstatter, er cellen i konflikt.
     const endret = { ...op, entries: [e('m1', 'f1', MAN, S.meetingDuty), { ...e('u1', 'f1', MAN, S.research), note: 'Ny' }] }
     expect(kladdTilstand(endret, f.kladd, IDAG).konflikter).toHaveLength(1)
+  })
+})
+
+describe('en status kladdens vakt ikke har sett (#1108, K-KLA-2)', () => {
+  const e = (id: string, personId: string, date: string, statusId: string): CalendarEntry => ({ id, personId, date, statusId, ruleVersion: 1 })
+  /** Pilotens kombinasjoner med Referent som lettere oppgave (§6.4), publisert til og med i dag. */
+  function pilot(entries: CalendarEntry[] = []): PlannerState {
+    const s = makeState()
+    return { ...s, rules: withReferentTask(withCombinations(s.rules)), publishedThrough: IDAG, entries }
+  }
+  /** Kladdcellen slik databasen gir den: den nye statusen og statusene den har sett ved siden av seg. */
+  const celle = (statusId: string, sett?: string[]): Kladdcelle => ({ personId: 'f1', date: TOR, ny: e('k1', 'f1', TOR, statusId), erstatter: [], ...(sett ? { sett } : {}) })
+  const kladdMed = (c: Kladdcelle): Kladd => ({ fra: TOR, til: TOR, tillatPublisert: false, celler: [c] })
+  const konflikt = (op: PlannerState, c: Kladdcelle) => kladdTilstand(op, kladdMed(c), IDAG).konflikter.length === 1
+
+  // Fasiten følger §6.3–§6.5 direkte: hvem som er ledig for vakten, og hva planleggeren har sett.
+  it.each([
+    ['Møte (Nei) etter Vakt 1', S.duty1, [], S.meeting, true],
+    ['Møte (Bare vakt 2) etter Vakt 1', S.duty1, [], S.meetingDuty2, true],
+    ['Møte (Bare vakt 2) etter Vakt 2', S.duty2, [], S.meetingDuty2, false],
+    ['Møte (Ja) etter Vakt 1', S.duty1, [], S.meetingDuty, false],
+    ['Møte (Nei) som planleggeren så da vakten ble lagt', S.duty1, [S.meeting], S.meeting, false],
+    ['svaret endret fra Ja til Nei etter at vakten ble lagt', S.duty1, [S.meetingDuty], S.meeting, true],
+    ['Møte (Ja) etter Referent', S.referent, [], S.meetingDuty, true],
+    ['Møte som planleggeren så da Referent ble lagt', S.referent, [S.meeting], S.meeting, false],
+    ['svaret endret ved siden av Referent (samme status, §6.4)', S.referent, [S.meeting], S.meetingDuty, false],
+  ])('%s', (_navn, vakt, sett, status, ventet) => {
+    expect(konflikt(pilot([e('m1', 'f1', TOR, status)]), celle(vakt, sett))).toBe(ventet)
+  })
+
+  // En felles aktivitet spør ikke medarbeideren: møtet den gir, er ikke et svar på vaktvalget (§6.5).
+  it.each([
+    ['Møte fra en aktivitet etter Vakt 1', S.duty1, S.meeting, false],
+    ['Hjemmekontor fra en aktivitet etter Vakt 1 (kan ikke kombineres)', S.duty1, S.homeOffice, true],
+    ['Møte fra en aktivitet etter Referent', S.referent, S.meeting, true],
+  ])('%s', (_navn, vakt, status, ventet) => {
+    expect(konflikt(pilot([{ ...e('m1', 'f1', TOR, status), activity: 'a1' }]), celle(vakt, []))).toBe(ventet)
+  })
+
+  it('en celle som ikke er lagret ennå (uten `sett`), har sett alt som står der', () => {
+    expect(konflikt(pilot([e('m1', 'f1', TOR, S.meeting)]), celle(S.duty1))).toBe(false)
+  })
+
+  it('konflikten teller ikke i dekningen og blokkerer publiseringen', () => {
+    const op = pilot([e('m1', 'f1', TOR, S.meeting)])
+    const plan = publiseringsplan(op, kladdMed(celle(S.duty1, [])), IDAG)
+    expect(plan.konflikter).toHaveLength(1)
+    expect(publiserbar(plan)).toBe(false)
+    expect(plan.udekket.some((u) => u.date === TOR && u.status.id === S.duty1)).toBe(true)
+    expect(() => publiser(op, kladdMed(celle(S.duty1, [])), IDAG, NAA)).toThrow(/i konflikt/)
+  })
+
+  it('en status planleggeren selv legger ved siden av kladdcellen, har kladden sett; cellen står', () => {
+    const op = pilot()
+    const kladd = kladdMed(celle(S.referent, []))
+    const visning = kladdTilstand(op, kladd, IDAG).state
+    const f = fordelEndring(op, kladd, visning, { ...visning, entries: [...visning.entries, e('m1', 'f1', TOR, S.meeting)] }, IDAG)
+    expect(f.op.entries.map((x) => x.statusId)).toEqual([S.meeting])
+    expect(f.kladd!.celler.map((c) => [c.ny?.statusId, c.sett])).toEqual([[S.referent, [S.meeting]]])
+    expect(kladdTilstand(f.op, f.kladd, IDAG).konflikter).toHaveLength(0)
+    // Den samme statusen fra en kollega uten at kladden har sett den, er en konflikt.
+    expect(kladdTilstand(f.op, kladd, IDAG).konflikter).toHaveLength(1)
+  })
+
+  it('appen fører det endringen la ved siden av cellen, inn i kladden den har hentet (`medSettFra`)', () => {
+    const hentet = kladdMed({ ...celle(S.referent, []), revisjon: 3 })
+    const etter = kladdMed({ ...celle(S.referent, [S.meeting]), revisjon: 3 })
+    expect(medSettFra(hentet, etter).celler[0]!.sett).toEqual([S.meeting])
+    // Uendret kladd er samme objekt, og en celle som er lagret på nytt i mellomtiden, røres ikke.
+    expect(medSettFra(etter, etter)).toBe(etter)
+    expect(medSettFra(hentet, null)).toBe(hentet)
+    const nyere = kladdMed({ ...celle(S.referent, []), revisjon: 4 })
+    expect(medSettFra(nyere, etter)).toBe(nyere)
+  })
+
+  it('en kladdcelle i konflikt som legges på nytt, bygger på det som står der nå', () => {
+    const op = pilot([e('m1', 'f1', TOR, S.meeting)])
+    const kladd = kladdMed(celle(S.duty1, []))
+    const visning = kladdTilstand(op, kladd, IDAG).state
+    expect(entriesAt(visning, 'f1', TOR).map((x) => x.statusId)).toEqual([S.meeting])
+    const f = fordelEndring(op, kladd, visning, { ...visning, entries: [...visning.entries, e('v2', 'f1', TOR, S.duty1)] }, IDAG)
+    expect(kladdTilstand(f.op, f.kladd, IDAG).konflikter).toHaveLength(0)
+    expect(f.kladd!.celler[0]!.sett).toBeUndefined()
   })
 })

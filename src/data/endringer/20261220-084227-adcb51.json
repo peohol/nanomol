@@ -1,0 +1,18 @@
+{
+  "id": "20261220-084227-adcb51",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:42:27Z",
+  "sammendrag": "En vakt i kladden kommer i konflikt når medarbeideren etterpå svarer at hen ikke kan ha vakt",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Har du lagt en vakt i kladden for hånd, og medarbeideren etterpå registrerer et møte eller undervisning med svaret «Nei» (eller «Bare vakt 2» når vakten er vakt 1), vises vakten nå som i konflikt. Kladden kan ikke publiseres før du har lagt vakten på nytt eller tatt den ut. Før ble vakten publisert oppå svaret uten varsel.",
+    "Det samme gjelder Referent i kladden når medarbeideren etterpå får en annen status den dagen.",
+    "En vakt du selv legger ved siden av et svar du ser, står som før. Et møte fra en felles aktivitet regnes ikke som et svar fra medarbeideren."
+  ]
+}

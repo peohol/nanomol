@@ -199,6 +199,8 @@ describe('kladden (A-PUB-01, A-PUB-05, A-PUB-06, A-PUB-08, K-KLA-1)', () => {
         dato: dag[1],
         revisjon: expect.any(Number),
         konflikt: false,
+        // Statusene cellen har sett ved siden av seg (#1108): dagen var tom.
+        sett: [],
         erstatter: null,
         ny: expect.objectContaining({ status: V1, merknad: 'Avtalt', medarbeider: id('Maja Holte'), dato: dag[1] }),
       },
