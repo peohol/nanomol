@@ -292,7 +292,7 @@ describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
     expect(kladdTilstand(opptatt, kladd, IDAG, gjeldende).konflikter).toHaveLength(1)
   })
 
-  it('planen slik den blir publisert: fritaket står når statusen er den samme, og faller bort ved et statusbytte (personal.skriv_kalender)', () => {
+  it('planen slik den blir publisert: fritaket står når statusen er den samme, og faller bort ved et statusbytte (personal.skriv_kalender_rader)', () => {
     const op0 = added(added({ ...makeState(), publishedThrough: TOR }, d('f1', MAN, S.away)), d('f2', MAN, S.away))
     const op = { ...op0, entries: op0.entries.map((x) => ({ ...x, exempt: true })) }
     const celle = (personId: string, statusId: string, note?: string) => {

@@ -46,10 +46,15 @@ const k = kalenderhjelp(s, sandkasse, () => miljo.url)
 const { sql, id, celle, boble, angreNavn, angreEtter, lukkBoble, visSomKollega, avsluttVisSom } = k
 const { MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, registrer, tilVisning, apneBoble, tilPeriode, periodegruppe } = periodehjelp(s, sandkasse, k, adminId)
 const I_DAG = todayIn('Europe/Oslo')
-const { alma: ALMA, jonas: JONAS, maja: MAJA } = NAVN
+const { alma: ALMA, jonas: JONAS, maja: MAJA, henrik: HENRIK } = NAVN
 
-/** Den første nyttårsdagen minst to uker fram, så perioden over årsskiftet ligger frem i tid. */
-const NYTT = ((aar) => (`${aar}-01-01` < addDays(I_DAG, 14) ? `${aar + 1}-01-01` : `${aar}-01-01`))(Number(I_DAG.slice(0, 4)) + 1)
+/**
+ * Den første nyttårsdagen der perioden over årsskiftet (fra fire dager før) begynner etter i dag. De siste dagene i
+ * desember er det neste årsskifte; perioden begynner da høyst 366 dager frem, som er det lengste en periode kan
+ * begynne (#1109). Perioden står hos Henrik, som forløpets uke ikke bruker, så den også kan ligge i den uka (#1114:
+ * i romjulen valgte kjøringen før et årsskifte over ett år frem, og lagringen ble avvist).
+ */
+const NYTT = ((aar) => (addDays(`${aar}-01-01`, -4) <= I_DAG ? `${aar + 1}-01-01` : `${aar}-01-01`))(Number(I_DAG.slice(0, 4)) + 1)
 const SLUTT = addDays(NYTT, -4)
 
 /** Alt som er registrert i Sandkasse fra 70 dager før i dag: det et navigasjons- eller Escape-trykk ikke skal endre. */
@@ -109,6 +114,14 @@ const kantdato = (side: Side): Promise<string> =>
     const kant = r.getBoundingClientRect().left + (Number(r.dataset.rull) || 0) + 52
     return [...r.querySelectorAll<HTMLElement>('[data-dato-hode]')].find((h) => h.getBoundingClientRect().right > kant)!.dataset.datoHode!
   })
+/** Synes datoens kolonne i tidslinjen, til høyre for den faste navnekolonnen? */
+const synligDato = (side: Side, dato: string): Promise<boolean> =>
+  side.evaluate((d: string) => {
+    const r = document.querySelector<HTMLElement>('.tidslinje__ramme')!
+    const hode = r.querySelector<HTMLElement>(`[data-dato-hode="${d}"]`)?.getBoundingClientRect()
+    const ramme = r.getBoundingClientRect()
+    return !!hode && hode.right > ramme.left + (Number(r.dataset.rull) || 0) + 8 && hode.left < ramme.right
+  }, dato)
 /** Midten av cellen, rullet inn midt i rammen (ingen kantrulling). */
 async function midten(side: Side, navn: string, dato: string) {
   const c = celle(side, navn, dato).first()
@@ -142,25 +155,25 @@ async function lukkEtterLagring(side: Side) {
 const henter = (side: Side): Promise<boolean> => side.evaluate(() => !!document.querySelector('.kalender .kal__henter, .kalender .ventefelt, .kalender [role="status"] .venteindikator'))
 
 try {
-  /** Utgangspunktet: Alma har Ferie mandag–fredag i forløpets uke (en hel periode), Jonas Ferie over årsskiftet. */
+  /** Utgangspunktet: Alma har Ferie mandag–fredag i forløpets uke (en hel periode), Henrik Ferie over årsskiftet. */
   const grunnlag = () => {
     rydd()
     // Vaktene er publisert, så de er operative og står i registreringene.
     sql(`insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${addDays(NYTT, 30)}') on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til`)
     for (let d = 0; d <= 4; d++) registrer(ALMA, dag(d), 'ferie')
-    for (let d = SLUTT; d <= addDays(NYTT, 2); d = addDays(d, 1)) registrer(JONAS, d, 'ferie')
-    for (const navn of [ALMA, JONAS]) sql(`select personal.normaliser_perioder('${sandkasse}', '${id(navn)}', null, null)`)
-    return { alma: perioder(ALMA), jonas: perioder(JONAS) }
+    for (let d = SLUTT; d <= addDays(NYTT, 2); d = addDays(d, 1)) registrer(HENRIK, d, 'ferie')
+    for (const navn of [ALMA, HENRIK]) sql(`select personal.normaliser_perioder('${sandkasse}', '${id(navn)}', null, null)`)
+    return { alma: perioder(ALMA), henrik: perioder(HENRIK) }
   }
   const start = grunnlag()
-  const jonasFor = start.jonas
+  const henrikFor = start.henrik
   /** Et punkt som trenger utgangspunktet, legger det tilbake om et punkt før endte midt i en endring. */
   const sikreGrunnlag = async (side: Side) => {
-    if (perioder(ALMA) === start.alma && perioder(JONAS) === start.jonas) return
+    if (perioder(ALMA) === start.alma && perioder(HENRIK) === start.henrik) return
     grunnlag()
-    await innen(10_000, 'utgangspunktet i kalenderen', async () => (await celle(side, JONAS, SLUTT).first().getAttribute('aria-label'))?.includes('Ferie') ?? false).catch(() => undefined)
+    await innen(10_000, 'utgangspunktet i kalenderen', async () => (await celle(side, HENRIK, SLUTT).first().getAttribute('aria-label'))?.includes('Ferie') ?? false).catch(() => undefined)
   }
-  logg(`Sandkasse ${sandkasse}, i dag ${I_DAG}, uka fra ${MAN}, årsskiftet ${NYTT}; Jonas: ${jonasFor}; Alma: ${perioder(ALMA)}`)
+  logg(`Sandkasse ${sandkasse}, i dag ${I_DAG}, uka fra ${MAN}, årsskiftet ${NYTT}; Henrik: ${henrikFor}; Alma: ${perioder(ALMA)}`)
 
   const admin = await nySide({ viewport: { width: 1440, height: 900 } })
   qa.side = admin
@@ -213,7 +226,9 @@ try {
     // Kalenderen åpner på i dag når den vises igjen (docs/personal.md §8.8), med zoomen enheten husker.
     const etter = { kant: await kantdato(admin), zoom: await zoom(admin) }
     krev(etter.zoom === '2', `zoomen etter retur er ${etter.zoom}`)
-    krev(etter.kant <= I_DAG && I_DAG <= addDays(etter.kant, 7), `i dag står ikke ved kanten: ${JSON.stringify(etter)} (før: ${JSON.stringify(vist)})`)
+    // Dagen i dag står ved kanten: den er datoen ved kanten eller en av de sju neste, eller den er synlig rett til
+    // venstre for den (kolonnen kan stå delvis under navnekolonnen når tidslinjen alt viste i dag, #1114).
+    krev((etter.kant <= I_DAG || (etter.kant === addDays(I_DAG, 1) && (await synligDato(admin, I_DAG)))) && I_DAG <= addDays(etter.kant, 7), `i dag står ikke ved kanten: ${JSON.stringify(etter)} (før: ${JSON.stringify(vist)})`)
     ut.push(`tidslinjen etter ${ms} ms, kant ${etter.kant}, zoom ${etter.zoom}`)
     await bilde(admin, 'fr1-tilbake-fullside')
     // En annen endrer (rett i databasen, som fra en annen økt): kommer i bakgrunnen, først i kalenderen, så på forsiden.
@@ -221,7 +236,7 @@ try {
     const forEndring = await rull(admin)
     registrer(JONAS, dag(3), 'hjemmekontor')
     sql(`select personal.normaliser_perioder('${sandkasse}', '${id(JONAS)}', null, null)`)
-    await innen(15_000, 'Jonas Hjemmekontor i tidslinjen', async () => /Hjemmekontor/.test((await celle(admin, JONAS, dag(3)).first().getAttribute('data-hint')) ?? (await celle(admin, JONAS, dag(3)).first().innerText())))
+    await innen(15_000, 'Jonas Hjemmekontor i tidslinjen', async () => /Hjemmekontor/.test((await celle(admin, JONAS, dag(3)).first().getAttribute('aria-label')) ?? ''))
     await vent(500)
     krev(Math.abs((await rull(admin)) - forEndring) <= 2 && (await zoom(admin)) === '2', `tidslinjen flyttet seg ved oppdateringen: ${forEndring} → ${await rull(admin)}`)
     krev(!(await henter(admin)), 'en venteindikator under oppdateringen i bakgrunnen')
@@ -285,7 +300,7 @@ try {
   await punkt('FR3 en periode over årsskiftet: ny status og ny slutt i én lagring, Angre/Gjør om i ett steg, «Fjern perioden»', async () => {
     const nySlutt = addDays(NYTT, 6)
     await tilVisning(admin, 'l', addDays(NYTT, -2))
-    await apneBoble(admin, JONAS, addDays(NYTT, -1))
+    await apneBoble(admin, HENRIK, addDays(NYTT, -1))
     if (!(await periodegruppe(admin).count())) await tilPeriode(admin)
     const fraFelt = await periodegruppe(admin).getByLabel('Fra', { exact: true }).inputValue()
     const tilFelt = await periodegruppe(admin).getByLabel('Til og med').inputValue()
@@ -296,29 +311,29 @@ try {
     const forrige = await angreNavn(admin)
     await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
     const etter = () => {
-      const deler = perioder(JONAS).split(',').filter(Boolean)
+      const deler = perioder(HENRIK).split(',').filter(Boolean)
       return deler.length > 0 && deler.every((d) => d.endsWith('|borte')) && deler[0]!.startsWith(`${SLUTT}..`) && deler[deler.length - 1]!.split('|')[0]!.endsWith(`..${nySlutt}`)
     }
     await innen(10_000, 'Borte til den nye slutten', async () => etter()).catch((e: Error) => {
-      throw new Error(`${e.message}: ${perioder(JONAS)}`)
+      throw new Error(`${e.message}: ${perioder(HENRIK)}`)
     })
-    const lagret = perioder(JONAS)
-    krev(antallSerier(JONAS) === 1, `Jonas har ${antallSerier(JONAS)} serier`)
+    const lagret = perioder(HENRIK)
+    krev(antallSerier(HENRIK) === 1, `Henrik har ${antallSerier(HENRIK)} serier`)
     await lukkEtterLagring(admin)
     await angreEtter(admin, forrige)
-    await innen(10_000, 'Ferie tilbake i ett steg', async () => perioder(JONAS) === jonasFor)
+    await innen(10_000, 'Ferie tilbake i ett steg', async () => perioder(HENRIK) === henrikFor)
     await admin.keyboard.press('Control+Shift+z')
-    await innen(10_000, 'Borte igjen i ett steg', async () => perioder(JONAS) === lagret)
+    await innen(10_000, 'Borte igjen i ett steg', async () => perioder(HENRIK) === lagret)
     // «Fjern perioden» fra en dag i det nye året fjerner hele perioden, også før årsskiftet.
-    await apneBoble(admin, JONAS, addDays(NYTT, 3))
+    await apneBoble(admin, HENRIK, addDays(NYTT, 3))
     if (!(await boble(admin).getByRole('button', { name: 'Fjern perioden' }).count())) await tilPeriode(admin)
     const forFjern = await angreNavn(admin)
     await boble(admin).getByRole('button', { name: 'Fjern perioden' }).click()
-    await innen(10_000, 'perioden borte', async () => antallSerier(JONAS) === 0 && dagene(JONAS, SLUTT, nySlutt).replace(/,/g, '') === '')
+    await innen(10_000, 'perioden borte', async () => antallSerier(HENRIK) === 0 && dagene(HENRIK, SLUTT, nySlutt).replace(/,/g, '') === '')
     await lukkEtterLagring(admin)
     await angreEtter(admin, forFjern)
-    await innen(10_000, 'perioden tilbake', async () => perioder(JONAS) === lagret)
-    return `${jonasFor} → ${lagret}`
+    await innen(10_000, 'perioden tilbake', async () => perioder(HENRIK) === lagret)
+    return `${henrikFor} → ${lagret}`
   })
 
   await punkt('FR4 «Vis som» kollega i fullsiden: egen rad øverst, en annens periode til lesing, bare egne celler i et område', async () => {
@@ -340,10 +355,10 @@ try {
       await bilde(admin, `fr4-vis-som-fullside-${tema === 'light' ? 'lyst' : 'moerkt'}`)
     }
     await admin.emulateMedia({ colorScheme: 'light' })
-    // Jonas' periode: boblen bare til lesing, uten «Fjern perioden» og uten varighet.
-    await apneBoble(admin, JONAS, SLUTT).catch(async () => {
+    // Henriks periode: boblen bare til lesing, uten «Fjern perioden» og uten varighet.
+    await apneBoble(admin, HENRIK, SLUTT).catch(async () => {
       await tilVisning(admin, 'l', SLUTT)
-      await apneBoble(admin, JONAS, SLUTT)
+      await apneBoble(admin, HENRIK, SLUTT)
     })
     krev((await boble(admin).getByRole('button', { name: 'Fjern perioden' }).count()) === 0, 'kollegaen kan fjerne en annens periode')
     krev((await boble(admin).getByRole('slider', { name: 'Varighet', exact: true }).count()) === 0, 'kollegaen får varighet i en annens boble')

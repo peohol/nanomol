@@ -14,7 +14,7 @@
  */
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { addDays, formatDateNo } from '@delt/personal/dates'
-import { calendarDayKind } from '@delt/personal/people'
+import { isWorkday } from '@delt/personal/people'
 import { rulesForDate, statusIndex } from '@delt/personal/rules'
 import { SERIEHORISONT_DAGER, type Seriedel, type Seriekonflikt, type Statusserie } from '@delt/personal/statusserier'
 import type { IsoDate } from '@delt/personal/types'
@@ -113,7 +113,7 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
   const utenforArbeidsdagene = (c: Seriekommando, dato: IsoDate): boolean => {
     const status = c.deler.find((d) => d.fra <= dato && (!d.til || dato <= d.til))?.status
     const rules = rulesForDate(k.state, dato, k.today)
-    return !!status && !!statusIndex(rules).get(status)?.present && calendarDayKind(dato, rules) !== 'work'
+    return !!status && !!statusIndex(rules).get(status)?.present && !isWorkday(dato, rules)
   }
 
   async function kjor(c: Seriekommando, utelat: IsoDate[]) {

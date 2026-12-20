@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import './hjelp';
 import { eachDay } from '@delt/personal/dates';
-import { dayKind, isScheduledWorkday, outsideEmployment } from '@delt/personal/people';
+import { dayKind, isWorkday, outsideEmployment } from '@delt/personal/people';
 import { defaultRuleSet } from '@delt/personal/catalog';
 import type { Person, RuleSet } from '@delt/personal/types';
 
@@ -16,10 +16,10 @@ describe('planlagt tilstedeværelse uten arbeidsmønster', () => {
 
   it('helligdager regnes ikke som arbeidsdag, også når de faller på en hverdag', () => {
     for (const d of ['2026-04-02', '2026-04-03', '2026-04-06', '2026-05-01', '2026-05-14', '2026-05-25', '2026-12-25']) {
-      expect(isScheduledWorkday(person(), d, RULES)).toBe(false);
+      expect(isWorkday(d, RULES)).toBe(false);
     }
     expect(dayKind(person(), '2026-05-14', RULES)).toBe('holiday');
-    expect(isScheduledWorkday(person(), '2026-05-13', RULES)).toBe(true);
+    expect(isWorkday('2026-05-13', RULES)).toBe(true);
   });
 
   it('inaktiv eller ikke registrert person er utenfor aktiv periode', () => {

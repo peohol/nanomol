@@ -12,7 +12,7 @@ import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { addDays, eachDay } from '@delt/personal/dates'
 import { datospenn } from '@delt/personal/forlop'
-import { calendarDayKind } from '@delt/personal/people'
+import { isWorkday } from '@delt/personal/people'
 import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate, PlannerState, StatusDefinition } from '@delt/personal/types'
 import { Avatar, KIkon } from '../kalender/deler'
@@ -75,7 +75,7 @@ export function Ferietidslinje({
 }) {
   const datoene = useMemo(() => eachDay(dager.fra, dager.til), [dager.fra, dager.til])
   const kolonne = useMemo(() => new Map(datoene.map((d, i) => [d, i + 2])), [datoene])
-  const fri = useMemo(() => new Set(datoene.filter((d) => calendarDayKind(d, rulesForDate(state, d, iDag)) !== 'work')), [datoene, state, iDag])
+  const fri = useMemo(() => new Set(datoene.filter((d) => !isWorkday(d, rulesForDate(state, d, iDag)))), [datoene, state, iDag])
   // Dagene utenfor det kalenderen er hentet og fullstendig for, som sammenhengende felt.
   const ukjente = useMemo(
     () =>

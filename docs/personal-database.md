@@ -960,7 +960,7 @@ gjør kladden operativ i én transaksjon (K-KLA-3, A-PUB-01–03):
    kalenderen …»), og ingen celle i publisert plan uten tillatelse;
 3. publisert omfang utvides til kladdens slutt, og cellene fra i dag som
    endrer noe, skrives med de samme reglene og den samme kontrollen som
-   `personal_endre_kalender` (`personal.skriv_kalender`); en ugyldig kandidat
+   `personal_endre_kalender` (`personal.skriv_kalender_rader`); en ugyldig kandidat
    avviser alt;
 4. de udekkede plassene i publiseringens tidsrom (`personal.udekket`, som
    `dayCoverage`) må være det brukeren bekreftet, ellers `PT428` med antallet
@@ -1163,7 +1163,7 @@ Det samme endepunktet gir ett svar til (`handling: 'belastning'`, P4d:
 A-BEL-01–05), regnet fra det samme grunnlaget, i planen slik den blir når
 kladden publiseres nå (`publisertKladdTilstand`): kladden lagt over, og et
 administrativt fritak står der statusen i cellen er den samme, og faller bort
-ved et statusbytte, som `personal.skriv_kalender` gjør. Handlingen
+ved et statusbytte, som `personal.skriv_kalender_rader` gjør. Handlingen
 `vurdering` (vurderingen av én plass, «Vis vurdering») er tatt bort
 (Peder 3.12.2026, #672) og avvises nå som en ukjent forespørsel (`400`) før
 tjenesterollen brukes. Motorens vurdering (`assessSlots`, `explainSlot`) og

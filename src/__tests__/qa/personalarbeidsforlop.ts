@@ -66,9 +66,9 @@ import { join } from 'node:path'
 import { addDays, todayIn } from '@delt/personal/dates'
 import { DRAG } from '../../personal/kalender/drag'
 import { dato } from '../../personal/kalender/visning'
-import { arbeidsuke, manederMellom, ukerMellom } from './arbeidsuke'
+import { arbeidsuke, ukerMellom } from './arbeidsuke'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { apneFiltreOgValg, bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, velgVisning, vent, type Side } from './personalhjelp'
+import { apneFiltreOgValg, bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, krev, logg, pilotreglerSql, punkt, rapport, SANDKASSE, sikrePilotoppsett, sikreSandkasse, velgVisning, vent, type Side } from './personalhjelp'
 import { medPush } from './pushhjelp'
 import { apneTestmiljo, type Testmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
@@ -77,6 +77,8 @@ const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
 const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
 const sandkasse = sikreSandkasse(s, adminId)
+// Andre kontroller legger til ferieplanlegging og periodeoppsett i Sandkasse; forløpet regner med pilotoppsettet.
+sikrePilotoppsett(s, sandkasse)
 let miljo: Testmiljo | undefined
 const h = kalenderhjelp(s, sandkasse, () => miljo!.url)
 const { sql, id, statusI, kladdcelle, kladden, celle, boble, tilKalenderen, settStatus, angreNavn, angreEtter, lukkBoble, visSomKollega, avsluttVisSom, tilVaktfordelingen } = h
@@ -582,8 +584,9 @@ async function kollegaSerVakten(side: Side, kall: string[], v: string, prefiks: 
 
 /**
  * Testforutsetningene, kontrollert før noe endres. Forløpet regner med Sandkasse slik `*_personal_utproving.sql` lager
- * den: oppsettet som gjelder hver dag D0–D4, er pilotoppsettet (versjon 1; et nytt oppsett med de samme reglene er det
- * samme), og medarbeiderne som er med i perioden, er de syntetiske derfra, med hele perioden, de samme
+ * den: oppsettet som gjelder hver dag D0–D4, er pilotoppsettet (versjon 1 med Møte-statusene fra `sikreSandkasse`; et
+ * nytt oppsett med de samme reglene er det samme, og `sikrePilotoppsett` lager det når en annen kontroll har lagt noe
+ * til), og medarbeiderne som er med i perioden, er de syntetiske derfra, med hele perioden, de samme
  * kvalifikasjonene hver dag og uten vaktandel. Ellers kan forslaget, overtakelsen (A3, A10, A16) og byttet bli andre
  * enn forløpet regner med, uten at appen feiler. Registreringene, datolåsene og varselvalgene i perioden settes til et
  * kjent utgangspunkt av `nyGjennomgang` og tilbake av ryddingen; en kladd fra før rører kjøringen ikke.
@@ -595,9 +598,9 @@ function forutsetningene(): string[] {
   const annetOppsett = lokalSql(
     s,
     `select coalesce(string_agg(d::date::text, ', ' order by d), '') from ${dager}
-     where personal.regler_for('${sandkasse}', d::date) is distinct from (select o.regler from personal.oppsett o where o.fagmiljo_id = '${sandkasse}' and o.versjon = 1)`,
+     where personal.regler_for('${sandkasse}', d::date) is distinct from ${pilotreglerSql(sandkasse)}`,
   )
-  if (annetOppsett) avvik.push(`oppsettet er et annet enn pilotoppsettet (versjon 1) ${annetOppsett}`)
+  if (annetOppsett) avvik.push(`oppsettet er et annet enn pilotoppsettet (versjon 1 med Møte) ${annetOppsett}`)
   const fil = readdirSync('supabase/migrations').find((f) => f.endsWith('_personal_utproving.sql'))!
   const kilde = /medarbeidere constant jsonb := '(\[[\s\S]*?\])';/.exec(readFileSync(join('supabase/migrations', fil), 'utf8'))
   krev(kilde, `fant ikke de syntetiske medarbeiderne i ${fil}`)
@@ -1037,20 +1040,21 @@ try {
       })
 
       await apunkt(`A15 smal skjerm med berøring: langt trykk og dra flytter Ønske om fri ${D2} → ${D1}; et kort trykk og et langt trykk uten bevegelse flytter ingenting`, async () => {
-        // På smal skjerm er uka en dagsliste; flyttingen mellom datoer prøves i måneden (slippet tolkes likt i alle visningene).
+        // På smal skjerm er dagen en liste, og måneden samler fraværet som ikoner med antall (#843), så en status har
+        // ikke noe eget kort å dra der. Flyttingen mellom datoer prøves i tidslinjen (slippet tolkes likt i alle visningene).
         await fane('Kalender')
-        await velgVisning(mobil, 'Måned')
+        await velgVisning(mobil, 'Tidslinje')
         await mobil.getByRole('button', { name: 'I dag', exact: true }).tap()
-        const kilde = () => mobil.locator(`button.mkort[data-mal-person="${id(ALMA)}"][data-mal-dato="${D2}"]`)
-        await blaFrem(mobil, D2, manederMellom(I_DAG, D2), () => mobil.getByRole('button', { name: 'Neste' }).tap(), async () => (await mobil.locator(`[data-mal-dato="${I_DAG}"]`).count()) > 0)
-        await innen(10_000, 'måneden med Ønske om fri', () => kilde().isVisible())
-        krev(await kilde().getAttribute('data-flytt'), 'kollegaens egen status kan ikke flyttes')
+        const kilde = () => celle(mobil, ALMA, D2)
+        await innen(10_000, 'tidslinjen med Ønske om fri', () => kilde().isVisible())
+        // Statusmerket i cellen er det som dras (`data-flytt`, `celler.tsx`).
+        krev(await kilde().locator('[data-flytt]').count(), 'kollegaens egen status kan ikke flyttes')
         await kilde().evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'center', inline: 'center' }))
         await vent(300)
-        const mal = mobil.locator(`div[data-mal-dato="${D1}"]`)
-        const ut = await utenforSkjermen(mobil, `div[data-mal-dato="${D1}"], div[data-mal-dato="${D2}"]`)
+        const mal = celle(mobil, ALMA, D1)
+        const ut = await utenforSkjermen(mobil, [D1, D2].map((d) => `button[data-mal-person="${id(ALMA)}"][data-mal-dato="${d}"]`).join(', '))
         krev(!ut.length, `datoene står utenfor skjermen: ${ut.join(', ')}`)
-        await bilde(mobil, 'a15-maaneden')
+        await bilde(mobil, 'a15-tidslinjen')
         // Et kort trykk uten bevegelse åpner bare bunnarket.
         await kilde().tap()
         await innen(5_000, 'bunnarket etter et kort trykk', () => boble(mobil).isVisible())
@@ -1068,7 +1072,7 @@ try {
         await h.iDb(ALMA, D1, 'onske-fri', mobil)
         await h.iDb(ALMA, D2, '', mobil)
         await bilde(mobil, 'a15-flyttet')
-        await ingenSiderulling(mobil, 'uka etter flyttingen')
+        await ingenSiderulling(mobil, 'tidslinjen etter flyttingen')
       })
 
       await apunkt(`A15b smal skjerm med berøring: i «Velg flere» velger et langt trykk området fra startcellen som Shift+klikk (${D1}–${D3}), bare egne celler, uten å flytte noe`, async () => {
