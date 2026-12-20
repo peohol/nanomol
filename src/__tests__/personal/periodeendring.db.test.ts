@@ -80,6 +80,7 @@ async function se(person: Person, fra: string, til: string, rolle: Role) {
   }
   return {
     state,
+    grunnlag: g2,
     plan: (op: Periodeoperasjon, valg?: Periodevalg) => planleggPeriode(g2, op, valg),
     kall: (pl: Periodeplan) => periodekall(pl.endring, { versjon, erstatter: erstatning(state, (e) => versjon(e)?.revisjon, () => new Error('Ikke hentet.')) }),
   }
@@ -730,5 +731,49 @@ describe('helgedager uten feste og den samme lagringen sendt to ganger (#1109)',
     await endrePerioder(p.S, kall2, borte.valg)
     await endrePerioder(p.S, kall2, borte.valg)
     expect((await serier(N)).filter((s) => s.deler.some((d) => d.status === S_ID.away && !d.til))).toHaveLength(1)
+  })
+})
+
+describe('en periode over en egen publisert vakt (#1159, A4-05)', () => {
+  // Kollegaen er Alma («Vis som»), og de andre prøvene har lagt registreringer for henne i ukene sine: disse to
+  // prøvene tar hver sin uke der hun ikke har noe mandag–onsdag.
+  const egne = ukefordeler(() => iDag, 1)
+  async function ledigUke(): Promise<[string, string, string]> {
+    for (let n = 14; ; n += 7) {
+      const man = egne.mandag(n)
+      const dager: [string, string, string] = [man, addDays(man, 1), addDays(man, 2)]
+      if (!(await celler(man, dager[2])).some((o) => o.medarbeider === A())) return dager
+    }
+  }
+
+  it('lagres uten vaktdagen når kollegaen velger det, og vakten står urørt', async () => {
+    const [man, tir, ons] = await ledigUke()
+    await sett(A(), tir, S_ID.duty1)
+    const v = await se('vanligB', addDays(man, -14), addDays(ons, 14), 'reader')
+    const op: Periodeoperasjon = { art: 'sett', medarbeider: A(), status: S_ID.wishOff, fra: man, til: ons }
+    // Planen navngir dagen og venter på valget; den er ikke lenger en blindvei.
+    const plan = v.plan(op)
+    expect(plan.sperret).toEqual([])
+    expect(plan.egneVakter).toEqual([{ dato: tir, status: S_ID.duty1 }])
+    expect(plan.trengerValg).toEqual(['vakter'])
+    const uten = v.plan(op, { vakter: 'utelat' })
+    expect(kanLagres(uten)).toBe(true)
+    t.bruker = 'vanligB'
+    await endrePerioder(p.S, v.kall(uten), uten.valg)
+    const dager = (await celler(man, ons)).filter((o) => o.medarbeider === A()).map((o) => `${o.dato} ${o.status}`).sort()
+    expect(dager).toEqual([`${man} ${S_ID.wishOff}`, `${tir} ${S_ID.duty1}`, `${ons} ${S_ID.wishOff}`])
+    // Dagene som ble lagret, er de planen lovet.
+    expect(uten.resultat.datoer).toEqual([man, ons])
+  })
+
+  it('avvises fortsatt av serveren når vaktdagen sendes med', async () => {
+    const [man, tir, ons] = await ledigUke()
+    await sett(A(), tir, S_ID.duty1)
+    // Planen slik en vaktplanansvarlig ville fått den (vakten erstattes), sendt av kollegaen.
+    const v = await se('vanligB', addDays(man, -14), addDays(ons, 14), 'reader')
+    const somPlanlegger = planleggPeriode({ ...v.grunnlag, role: 'planner' }, { art: 'sett', medarbeider: A(), status: S_ID.wishOff, fra: man, til: ons }, { andre: 'erstatt' })
+    expect(await kode('vanligB', v.kall(somPlanlegger), { andre: 'erstatt' })).toBe('42501')
+    expect((await celle(A(), tir))?.status).toBe(S_ID.duty1)
+    expect(await celle(A(), man)).toBeUndefined()
   })
 })

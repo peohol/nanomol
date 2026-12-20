@@ -35,6 +35,8 @@ const t = vi.hoisted(() => ({
   sperre: null as null | { grunn: string; hva: string },
   /** Gjentakelsene (`personal-gjentakelser`) er på. */
   aktiv: true,
+  /** Den innloggede: vaktplanansvarlig, eller en kollega med sin egen medarbeider. */
+  hvem: { role: 'planner', meg: null } as { role: 'planner' | 'reader'; meg: string | null },
 }))
 
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
@@ -45,7 +47,7 @@ vi.mock('../../personal/kalender/Kalenderdata', async () => {
 vi.mock('../../personal/perioder/periodeendring', () => ({
   usePeriodeendring: () => ({
     forhandsvis: (op: Periodeoperasjon, valg: Periodevalg = {}) => {
-      const p = planleggPeriode({ state: t.state, role: 'planner', meg: null, today: I_DAG, serier: [], revisjon: () => 1 }, op, valg)
+      const p = planleggPeriode({ state: t.state, ...t.hvem, today: I_DAG, serier: [], revisjon: () => 1 }, op, valg)
       return t.sperre ? { ...p, sperret: [...p.sperret, t.sperre] } : p
     },
     lagre: (plan: Periodeplan) => {
@@ -80,6 +82,7 @@ beforeEach(() => {
   t.svar = []
   t.meldinger = []
   t.sperre = null
+  t.hvem = { role: 'planner', meg: null }
 })
 afterEach(() => {
   cleanup()
@@ -175,6 +178,33 @@ describe('den felles inngangen apnePeriodeendring', () => {
     await expect(utfall).resolves.toBe('lagret')
     expect(t.lagret[0]!.valg).toEqual({ overtakelse: 'behold' })
     expect(t.lagret[0]!.overtakelser).toEqual([])
+  })
+
+  it('en egen publisert vakt (#1159): dialogen navngir dagen, og «Lagre uten denne dagen» lagrer resten', async () => {
+    t.hvem = { role: 'reader', meg: 'f1' }
+    vis(added(makeState(), d('f1', TIR, S.duty1)))
+    const utfall = start({ art: 'sett', medarbeider: 'f1', status: S.wishOff, fra: MAN, til: ONS })
+    const d1 = dialog('Én dag er opptatt')
+    const rad = document.querySelector(`[data-egen-vakt="${TIR}"]`)!
+    expect(rad.textContent).toBe('Tirsdag 1. desember: Vakt 1')
+    expect(document.querySelector('[data-periodekonsekvens="vakter"]')!.textContent).toMatch(/Bytte av vakt går via vaktplanansvarlig/)
+    expect(t.lagret).toHaveLength(0)
+    await userEvent.click(d1.getByRole('button', { name: /^Lagre uten denne dagen/ }))
+    await expect(utfall).resolves.toBe('lagret')
+    expect(t.lagret.map((p) => p.valg)).toEqual([{ vakter: 'utelat' }])
+    expect(t.lagret[0]!.resultat.datoer).toEqual([MAN, ONS])
+  })
+
+  it('flere egne vakter: «Lagre uten disse dagene», og Avbryt lagrer ingenting', async () => {
+    t.hvem = { role: 'reader', meg: 'f1' }
+    vis(added(added(makeState(), d('f1', TIR, S.duty1)), d('f1', TOR, S.duty2)))
+    const utfall = start({ art: 'sett', medarbeider: 'f1', status: S.wishOff, fra: MAN, til: FRE })
+    const d1 = dialog('Noen dager er opptatt')
+    expect([...document.querySelectorAll('[data-egen-vakt]')].map((x) => x.getAttribute('data-egen-vakt'))).toEqual([TIR, TOR])
+    expect(d1.getByRole('button', { name: /^Lagre uten disse dagene/ })).toBeTruthy()
+    await userEvent.click(d1.getByRole('button', { name: 'Avbryt' }))
+    await expect(utfall).resolves.toBe('avbrutt')
+    expect(t.lagret).toHaveLength(0)
   })
 
   it('Avbryt og Escape lagrer ingenting og gir «avbrutt»', async () => {
@@ -332,7 +362,7 @@ describe('forhåndsvisningen for årsgestene', () => {
 describe('nesteSteg', () => {
   it('sperret før valgene, forbigående sperrer som «venter», ellers det første valget som mangler', () => {
     t.state = abc()
-    const p = planleggPeriode({ state: t.state, role: 'planner', meg: null, today: I_DAG, serier: [], revisjon: () => 1 }, vakt1, {})
+    const p = planleggPeriode({ state: t.state, ...t.hvem, today: I_DAG, serier: [], revisjon: () => 1 }, vakt1, {})
     expect(nesteSteg(p)).toBe('overtakelse')
     expect(nesteSteg({ ...p, valg: { overtakelse: 'bekreft' } })).toBeNull()
     expect(nesteSteg({ ...p, sperret: [PERIODESPERRE.hentes, PERIODESPERRE.serien] })).toBe('venter')
