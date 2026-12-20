@@ -143,16 +143,18 @@ export function possibleDay(table: ShareTable, person: number, t: number, k: num
  * plasser fordelt etter dagens vekter, summert. `demand` kan erstatte
  * tabellens plasser (samme dager eller færre), f.eks. for kalenderen før og
  * etter et forslag med samme tabell. En dag der ingen har vekt, gir ingen
- * forventning.
+ * forventning. Med `alongside` telles bare dagene der den personen selv
+ * hadde vekt: forventningen de andre hadde mens personen var med i
+ * fordelingen.
  */
-export function expectedIn(table: ShareTable, t: number, w: Window, demand: ArrayLike<number> = table.demand[t]!): number[] {
+export function expectedIn(table: ShareTable, t: number, w: Window, demand: ArrayLike<number> = table.demand[t]!, alongside?: number): number[] {
   const from = Math.max(w.start, table.window.start) - table.window.start;
   const to = Math.min(w.end, table.window.end) - table.window.start;
   const out = table.weight.map(() => 0);
   for (let k = from; k <= to; k++) {
     const n = demand[k]!;
     const total = table.weightSum[t]![k]!;
-    if (!n || !(total > 0)) continue;
+    if (!n || !(total > 0) || (alongside !== undefined && !(table.weight[alongside]![t]![k]! > 0))) continue;
     table.weight.forEach((perType, i) => (out[i]! += (n * perType[t]![k]!) / total));
   }
   return out;

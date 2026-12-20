@@ -6,7 +6,7 @@ import { addDays, diffDays } from '@delt/personal/dates';
 import { PermissionError } from '@delt/personal/permissions';
 import { analyzeMove, commitMove } from '@delt/personal/move';
 import { entryProblems, presenceOf } from '@delt/personal/rules';
-import type { CalendarEntry, Person, PlannerState, StaffingRequirement } from '@delt/personal/types';
+import type { CalendarEntry, IsoDate, Person, PlannerState, StaffingRequirement } from '@delt/personal/types';
 import { acceptProposal, explainSlot, proposeAllocation, PUBLISHED_WITHOUT_PERMISSION, publishPlan, setEntryLocked, STALE_PROPOSAL_MESSAGE, type Proposal } from '@delt/personal/allocation/proposal';
 import { allocationPeriodError, buildProblem, HISTORY_WINDOW, type AllocationRequest } from '@delt/personal/allocation/model';
 import { improve, Solution } from '@delt/personal/allocation/search';
@@ -214,6 +214,125 @@ describe('rettferdighet over tid (Peders fasit 26.11.2026)', () => {
       expect([row(s, 'a').historyTarget, row(s, 'b').historyTarget]).toEqual([19, 11]);
       expect(newCounts(s, S.duty1, ['a', 'b'])).toEqual([7, 3]);
     }
+  });
+
+  describe('en som ikke er med i perioden, hindrer ikke utjevningen mellom de andre (#1074, valg c)', () => {
+    // Fire likt stilte, 20 tidligere vakter (forventet 5 hver), 10 nye. L er ikke med i den nye perioden.
+    const four = () => onlyDuty1(stateWith(['x', 'y', 'z', 'l'].map((id) => person(id, 'lis'))));
+    /** L har sluttet fra i dag. */
+    const left = (s: PlannerState): PlannerState => ({
+      ...s,
+      people: s.people.map((p) => (p.id === 'l' ? { ...p, active: false } : p)),
+      peopleHistory: [{ effectiveFrom: '2026-01-01', people: s.people }],
+      peopleFrom: TODAY,
+    });
+    /** Medarbeideren har `statusId` alle dagene. */
+    const status = (s: PlannerState, id: string, days: IsoDate[], statusId: string, exempt = false): PlannerState => ({
+      ...s,
+      entries: [...s.entries, ...days.map((date): CalendarEntry => ({ id: `${id}-${date}`, personId: id, date, statusId, ruleVersion: 1, ...(exempt ? { exempt: true } : {}) }))],
+    });
+    const absent = (s: PlannerState, statusId: string, exempt = false) => status(s, 'l', workdays(NEW.from, NEW.to), statusId, exempt);
+    const sorted = (xs: number[]) => xs.slice().sort((a, b) => a - b);
+    /** Målet for antall nye vakter i perioden per medarbeider (målet over tidshorisonten minus vaktene fra før). */
+    const goals = (s: PlannerState) => {
+      const p = propose(s, NEW);
+      return ['x', 'y', 'z', 'l'].map((id) => {
+        const r = p.fairness.find((f) => f.personId === id && f.statusId === S.duty1)!;
+        return Math.round((r.historyGoal - (r.historyCount - r.count)) * 1000) / 1000;
+      });
+    };
+
+    it('L hadde for få (X 9, Y 5, Z 5, L 1): X får 1 og de to andre 9, for de tre har 19 fra før og skal ha 29 til sammen', () => {
+      const s = withHistory(four(), S.duty1, [['x', 9], ['y', 5], ['z', 5], ['l', 1]]);
+      // De tre som er igjen: 19 + 10 = 29, altså 9⅔ hver. X har 9 og skal ha ⅔, de andre 4⅔.
+      for (const uten of [left(s), absent(s, S.vacation), absent(s, S.away, true)]) {
+        const [x, y, z] = newCounts(uten, S.duty1, ['x', 'y', 'z']);
+        expect(x).toBe(1);
+        expect(sorted([y!, z!])).toEqual([4, 5]);
+      }
+    });
+
+    it('L hadde for mange (X 2, Y 5, Z 5, L 8): X tar igjen opp til taket, 5 nye, selv om den som hadde for mange, er borte', () => {
+      const s = withHistory(four(), S.duty1, [['x', 2], ['y', 5], ['z', 5], ['l', 8]]);
+      // Full utjevning mellom de tre ville gitt X 5⅓. Taket er 50 % over periodeandelen (3⅓ + 1⅔ = 5).
+      for (const uten of [left(s), absent(s, S.vacation)]) {
+        const [x, y, z] = newCounts(uten, S.duty1, ['x', 'y', 'z']);
+        expect(x).toBe(5);
+        expect(sorted([y!, z!])).toEqual([2, 3]);
+      }
+    });
+
+    describe('den som ikke var med da skjevheten oppsto, bærer ingenting av den', () => {
+      // En femte, N, er med i den nye perioden, men hadde ingen forventning i de 20 tidligere dagene. Periodeandelen er
+      // 2,5 for hver av de fire som er med. L mangler 4. De deles på X, Y og Z (forventet 5 hver tidligere), 1⅓ hver:
+      // X har da 2⅔ for mange og gir fra seg hele andelen sin (2,5), Y og Z tar igjen 1,25 hver (taket), N står på 2,5.
+      // Målene 0 / 3,75 / 3,75 / 2,5 gir 0, 4, 4 og 2. Fordelt på alle fire etter periodeandel ville N fått 4.
+      const history = (): PlannerState => withHistory(four(), S.duty1, [['x', 9], ['y', 5], ['z', 5], ['l', 1]]);
+      const counts = (s: PlannerState) => newCounts(s, S.duty1, ['x', 'y', 'z', 'n']);
+
+      it('en nyansatt får sin andel av perioden, ikke mer', () => {
+        const s = history();
+        const withNew: PlannerState = {
+          ...s,
+          people: [...s.people.map((p) => (p.id === 'l' ? { ...p, active: false } : p)), person('n', 'lis')],
+          peopleHistory: [{ effectiveFrom: '2026-01-01', people: s.people }],
+          peopleFrom: TODAY,
+        };
+        expect(counts(withNew)).toEqual([0, 4, 4, 2]);
+      });
+
+      it('det samme gjelder en som hadde vaktfritak alle de tidligere dagene (ferie, eller Borte med fritak)', () => {
+        for (const [statusId, exempt] of [[S.vacation, false], [S.away, true]] as const) {
+          const s = history();
+          const withN: PlannerState = { ...s, people: [...s.people, person('n', 'lis')] };
+          expect(counts(absent(status(withN, 'n', PAST, statusId, exempt), S.vacation))).toEqual([0, 4, 4, 2]);
+        }
+      });
+
+      it('en som begynte etter at L sluttet, bærer ingenting av skjevheten, heller ikke når hen har fått egen historikk', () => {
+        // De 8 første dagene: X, Y, Z og L (forventet 2 hver), X fikk 4 og L ingen. Så sluttet L og N begynte:
+        // 12 dager med X, Y, Z og N, 3 hver. L mangler 2. De deles på dem som var med de 8 dagene, ⅔ hver på X, Y og Z:
+        // X har da 1⅓ for mange og gir fra seg det, Y og Z tar igjen ⅔ hver, og N står på andelen sin (2,5).
+        const s = four();
+        const people = [...s.people.map((p) => (p.id === 'l' ? { ...p, active: false } : p)), person('n', 'lis')];
+        let later: PlannerState = { ...s, people, peopleHistory: [{ effectiveFrom: '2026-01-01', people: s.people }], peopleFrom: PAST[8]! };
+        later = withHistory(later, S.duty1, [['x', 4], ['y', 2], ['z', 2]], PAST.slice(0, 8));
+        later = withHistory(later, S.duty1, [['x', 3], ['y', 3], ['z', 3], ['n', 3]], PAST.slice(8));
+        const p = propose(later, NEW);
+        const goal = (id: string) => {
+          const r = p.fairness.find((f) => f.personId === id && f.statusId === S.duty1)!;
+          return Math.round((r.historyGoal - (r.historyCount - r.count)) * 1000) / 1000;
+        };
+        expect(['x', 'y', 'z', 'n'].map(goal)).toEqual([1.167, 3.167, 3.167, 2.5]);
+      });
+
+      it('uten at noen er utenfor perioden, får den nyansatte også sin andel: X 1, Y og Z 2 eller 3, L 3 eller 4, N 2', () => {
+        // Kontroll av utgangspunktet: alle fem er med (2 hver). L tar igjen 1 (taket), X gir fra seg 1.
+        const s = history();
+        const withNew: PlannerState = { ...s, people: [...s.people, person('n', 'lis')], peopleHistory: [{ effectiveFrom: '2026-01-01', people: s.people }], peopleFrom: TODAY };
+        expect(newCounts(withNew, S.duty1, ['x', 'y', 'z', 'l', 'n'])).toEqual([1, 2, 2, 3, 2]);
+      });
+    });
+
+    it('når alle er med, er målene uendret: L tar igjen etter taket, og Y og Z står på sin andel', () => {
+      const s = withHistory(four(), S.duty1, [['x', 9], ['y', 5], ['z', 5], ['l', 1]]);
+      // Periodeandelen er 2,5. L kan ta igjen 1,25 i denne planen, og X gir fra seg like mye.
+      expect(goals(s)).toEqual([1.25, 2.5, 2.5, 3.75]);
+    });
+
+    it('Borte uten vaktfritak er ikke «utenfor»: L har fortsatt sin andel, og de andre dekker', () => {
+      const s = absent(withHistory(four(), S.duty1, [['x', 9], ['y', 5], ['z', 5], ['l', 1]]), S.away);
+      expect(goals(s)).toEqual([1.25, 2.5, 2.5, 3.75]);
+    });
+
+    it('med i bare én dag av perioden bærer L sin egen skjevhet innenfor grensene: de andre får 3 hver og L 1', () => {
+      // L har ferie de ni første dagene. Andelene er 3,25 / 3,25 / 3,25 / 0,25. L kan ta igjen 0,125 (taket),
+      // og X gir fra seg like mye: målene 3,125 / 3,25 / 3,25 / 0,375.
+      const days = workdays(NEW.from, NEW.to);
+      const s = status(withHistory(four(), S.duty1, [['x', 9], ['y', 5], ['z', 5], ['l', 1]]), 'l', days.slice(0, 9), S.vacation);
+      expect(goals(s)).toEqual([3.125, 3.25, 3.25, 0.375]);
+      expect(newCounts(s, S.duty1, ['x', 'y', 'z', 'l'])).toEqual([3, 3, 3, 1]);
+    });
   });
 
   it('stillingskategori: rollevektene gjelder også det historiske målet (LIS 2, overlege 1 på vakt 1)', () => {

@@ -273,7 +273,7 @@ Referent (avvik over 365 dager, av omtrent fem per medarbeider per år):
 | Sak | Funn | Status 20.12.2026 |
 | --- | --- | --- |
 | #1073 | En vakt ved siden av et møte med svaret «Ja» ble byttet ut ved hvert nytt forslag (fagmiljøer med flere statuser samme dag). | Rettet (PR #1075). Tallene over er etter rettingen. |
-| #1074 | Skjevheten hos en som har sluttet eller er borte hele perioden, stanset utjevningen mellom de andre. | Peder valgte 20.12.2026 at de som er med, bærer den, etter forventningen de hadde da den oppsto. Egen PR. |
+| #1074 | Skjevheten hos en som har sluttet eller er borte hele perioden, stanset utjevningen mellom de andre. | Rettet: Peder valgte 20.12.2026 at de som er med, bærer den, etter forventningen de hadde mens personen var med (§7.5). |
 | #1087 | Planer på én uke forskyver fordelingen bort fra rollevektene, fordi taket på 50 % blir under en halv vakt. | Peder vedtok 20.12.2026 et minste tak på en halv vakt. Egen PR. |
 | #1088 | Vakt to dager på rad forekommer oftere enn nødvendig. | Peder vedtok 20.12.2026 standardvekten 12 for avstand (før 6). Egen PR. |
 | #1094 | Uten flere statuser samme dag: en vakt som erstattet et møte med svaret «Bare vakt 2», kan senere byttes til Vakt 1 av «Fyll hull», fordi svaret ikke lenger står i kalenderen. Én gang på 30 simulerte år med ukesplaner. | Åpen, lav alvorlighet. Piloten er ikke berørt. |
@@ -287,4 +287,43 @@ Observasjoner som følger av reglene og ikke er meldt som feil:
 - Ved underbemanning fordeles de udekkede plassene likt på Vakt 1 og Vakt 2.
 
 Når en regel i fordelingen endres, kjøres de berørte scenariene før og etter
-(`sammenlign`), og resultatet føres inn her i samme PR.
+(`sammenlign`), og resultatet føres inn i §7.5 i samme PR.
+
+### 7.5 Før og etter regelendringene
+
+Ti frø og tre år per scenario, motoren før og etter hver endring. Tallene
+er gjennomsnitt over frøene; brudd og unødig udekket er summen over frøene.
+Forskjeller i gjennomsnittlig avvik under omtrent 0,03 vakter kan ikke
+skilles fra variasjonen mellom frø (standardfeilen i forskjellen frø for frø
+er 0,01–0,03).
+
+**Utjevning mellom dem som er med i perioden (#1074, 20.12.2026).** Før er
+`main` etter #1073.
+
+| Scenario | Avvik snitt, Vakt 1 | Avvik snitt, Vakt 2 | Avvik snitt, Referent | 95 % innenfor, Vakt 1 / Vakt 2 | Vakt dagen etter | Uker med to eller flere vakter | Brudd | Unødig udekket vakt / oppgave |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `blandet` | 0,56 → 0,54 | 0,57 → 0,55 |  | 1,4 / 1,5 → 1,4 / 1,4 | 1,5 → 1,5 % | 14,1 → 13,9 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `pilot` | 0,53 → 0,55 | 0,55 → 0,55 | 0,39 → 0,40 | 1,4 / 1,4 → 1,4 / 1,5 | 1,4 → 1,4 % | 13,8 → 14,0 % | 0 → 0 | 0 / 0 → 0 / 1 |
+| `utskifting` | 0,51 → 0,53 | 0,55 → 0,57 | 0,41 → 0,42 | 1,4 / 1,4 → 1,4 / 1,5 | 1,5 → 1,5 % | 13,5 → 14,0 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `fravaer` | 1,08 → 1,07 | 0,89 → 0,91 |  | 3,0 / 3,0 → 2,8 / 2,9 | 1,4 → 1,4 % | 13,7 → 14,0 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `moter` | 0,53 → 0,53 | 0,59 → 0,58 | 0,38 → 0,40 | 1,4 / 1,5 → 1,4 / 1,5 | 2,6 → 2,9 % | 19,2 → 20,0 % | 0 → 0 | 0 / 7 → 0 / 4 |
+| `stor` | 0,47 → 0,45 | 0,48 → 0,49 | 0,48 → 0,49 | 1,3 / 1,3 → 1,2 / 1,3 | 0,3 → 0,2 % | 3,2 → 3,1 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `like` | 0,59 → 0,59 | 0,66 → 0,64 |  | 1,5 / 1,7 → 1,5 / 1,6 | 4,4 → 4,5 % | 38,0 → 38,2 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `underbemannet` | 0,74 → 0,74 | 0,75 → 0,73 |  | 1,8 / 2,0 → 2,0 / 1,9 | 13,9 → 14,2 % | 84,1 → 83,9 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `systematisk` | 1,11 → 1,13 | 0,83 → 0,83 |  | 4,1 / 2,5 → 4,1 / 2,6 | 3,2 → 3,4 % | 15,6 → 15,6 % | 0 → 0 | 0 / 0 → 0 / 0 |
+| `periode1` | 3,71 → 3,97 | 4,70 → 5,13 |  | 7,3 / 9,6 → 7,6 / 9,4 | 1,1 → 1,1 % | 12,4 → 12,0 % | 1 → 1 | 0 / 0 → 0 / 0 |
+| `periode2` | 0,50 → 0,49 | 0,50 → 0,49 |  | 1,4 / 1,3 → 1,3 / 1,3 | 1,4 → 1,5 % | 15,1 → 15,4 % | 0 → 0 | 0 / 0 → 0 / 0 |
+
+- Endringen gir ingen målbar virkning i simuleringene, verken gevinst eller
+  skade: forskjellene ligger innenfor variasjonen mellom frø. Nytten er den
+  som fasitene i testene viser (X 9, Y 5, Z 5 og L 1 der L har sluttet): et
+  enkelttilfelle som gjennomsnittene over tre år ikke fanger.
+- I `utskifting` var det største avviket for Vakt 2 høyere i alle ti frø
+  (i snitt 0,45 vakter). Med ti nye frø (11–20) var forskjellen 0,05 ± 0,14,
+  og gjennomsnittsavviket 0,01 høyere. Utslaget regnes derfor som tilfeldig.
+- Regelen gjelder også den som er borte med vaktfritak hele perioden, og
+  alle som har vaktfritak den ene dagen når «Fyll hull» dekker én vakt. Et
+  forsøk der regelen ikke gjaldt perioder kortere enn en uke, ga ingen
+  forskjell i `utskifting` (20 frø).
+- `periode1` er ikke bedre: der er det taket på utjevningen som begrenser
+  (#1087). Bruddet i `periode1` er #1094 og er det samme før og etter.
