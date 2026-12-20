@@ -451,8 +451,11 @@ kjøringer startet for hånd i en samtale som kan skrive.
 andre enn kuratoren (den siste vurderingen av den), en bestått prøve og ingen
 sperrer, og skriver så hele grenen inn i én transaksjon: nye referanser,
 siden, kortene som fjernes, endres og legges til, og bivirkningene. Revisjonene føres på kuratoren og
-publiseringene på den som publiserte; endringsloggen får én kuratering med
-rapporten og grenen (`innholdsendringer.gren`), og siden får én ny
+publiseringene på den som publiserte. Revisjonene får kilden
+«Kurateringsgren: <formålet> (grenrevisjon N)» (`kuratering.revisjonskilde`);
+et formål som ikke får plass i de 300 tegnene en kilde kan ha, kortes ved en
+ordgrense og merkes med «…», så et langt formål aldri stopper grenen.
+Endringsloggen får én kuratering med rapporten og grenen (`innholdsendringer.gren`), og siden får én ny
 sideversjon. Stopper noe, er ingenting publisert: grenen blir `blokkert` med
 grunnen.
 

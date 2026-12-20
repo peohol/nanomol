@@ -1,0 +1,14 @@
+{
+  "id": "20261220-065338-19ce92",
+  "semver": "patch",
+  "opprettet": "2026-12-20T06:53:38Z",
+  "sammendrag": "Kurateringer med lang formålstekst stopper ikke lenger",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "En kuratering med et langt formål kunne verken prøves eller publiseres. Nå kortes formålet i historikken ved et ordskille når det er for langt. Ingen endring i appen."
+  ]
+}
