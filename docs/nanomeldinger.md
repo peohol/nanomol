@@ -179,9 +179,11 @@ direktemeldingene og nanomeldingene.
   brukeren rører appen igjen. En åpen, synlig fane ingen bruker, gjør dermed
   12 kall i timen i stedet for 80. Nye meldinger kommer som før gjennom
   dørklokken. Uten sanntiden, og mens appen er i bruk, går livstegnet hvert
-  45. sekund. Følgen: tas tilgangen fra en som har panelet åpent uten å røre
-  appen, tømmes panelet ved første berøring, og senest etter fem minutter
-  (før: ett minutt). Chatten og direktemeldingene hviler ikke.
+  45. sekund. Følgen, godtatt av Peder 20.12.2026: tas tilgangen fra en som
+  har panelet åpent, tømmes panelet innen ett minutt mens appen er i bruk; på
+  en skjerm ingen har rørt på to minutter skjer det ved første berøring, og
+  senest etter fem minutter. Chatten og direktemeldingene hviler ikke og
+  tømmes alltid innen ett minutt (`gruppechat-personvern.md`, «Tap av tilgang»).
 - Egne meldinger sendes én om gangen, i rekkefølgen de ble skrevet, med en
   `klient_id` som gjør at et nytt forsøk aldri gir en melding til.
 - Forlater brukeren forsiden mens en sending pågår, leses ikke svaret. Når
