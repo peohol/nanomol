@@ -14,10 +14,10 @@
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { addDays, diffDays, startOfWeek } from '@delt/personal/dates'
+import { addDays, diffDays, holidayName, startOfWeek } from '@delt/personal/dates'
 import { lagGuidePdf } from './guidePdf'
 import { GUIDE } from './kalenderguideTekst'
-import { byggLaboratoriet, DEG, FERIEN } from './kalenderguideData'
+import { byggLaboratoriet, DEG, FERIEN, godkjennOnsket } from './kalenderguideData'
 import { lokalSql, startLokalDatabase } from './lokalmiljo'
 import { innen } from './personalhjelp'
 import { falskPushtjeneste, nokkeltjeneste } from './pushhjelp'
@@ -158,6 +158,20 @@ async function main(): Promise<void> {
     await nokkeltjeneste(kontekst)
     await falskPushtjeneste(kontekst)
 
+    /**
+     * Dagene fram til neste arbeidsdag (0 på en vanlig hverdag): bildene av én dag og av uka viser en
+     * arbeidsdag også når veiledningen lages i en helg eller på en helligdag.
+     */
+    const helg = (d: string) => [0, 6].includes(new Date(`${d}T12:00:00Z`).getUTCDay()) || !!holidayName(d, 'no')
+    let tilHverdag = 0
+    while (helg(addDays(lab.iDag, tilHverdag))) tilHverdag++
+    /** Blar `ganger` fram med knappen. */
+    const fram = async (knappen: Pw, ganger: number) => {
+      for (let i = 0; i < ganger; i++) await knappen.click()
+      // Pekeren bort, så forklaringsboblen på knappen ikke kommer med i bildet.
+      await side.mouse.move(1, 1)
+      await vent(400)
+    }
     /** Mandagen i eksempeluka, der Testo legger inn statuser, ferie og aktiviteter (`eksempeluka()`). */
     const uka = lab.eksempeluka
     /** Onsdag i eksempeluka: der Testo legger inn hjemmekontor og gjentakelsen. */
@@ -238,6 +252,7 @@ async function main(): Promise<void> {
     await steg('navigere-1', async () => {
       await til('#/')
       await knapp('Gå til kalenderen').waitFor({ timeout: 20_000 })
+      await fram(side.getByRole('button', { name: 'Neste dag' }), tilHverdag)
       await bilde(side, 'navigere-1-forside', { utsnitt: [dagenIDag()], ring: [knapp('Gå til kalenderen')] })
     })
     await steg('navigere-2', async () => {
@@ -298,6 +313,7 @@ async function main(): Promise<void> {
     })
     await steg('filter-5', async () => {
       await velgVisning('Dag')
+      await fram(knapp('Neste'), tilHverdag)
       await bilde(side, 'filter-5-dag', { ring: [bryter('Grupper etter'), bryter('Sorter etter')] })
       await velgVisning('Uke')
     })
@@ -349,6 +365,20 @@ async function main(): Promise<void> {
       await bilde(side, 'status-6-mote', { utsnitt: [boble(), celle(tirsdag)], ring: [vaktvalg] })
       await lukk()
     })
+    await steg('status-7', async () => {
+      // Forskning ved siden av møtet (flere statuser samme dag, #1028). Ikke Hjemmekontor: den ville gått
+      // sammen med onsdagens til en periode, og gjentakelsen på onsdagen gjelder én dag.
+      await celle(tirsdag).click()
+      await innen(5_000, 'statusmenyen', () => boble().isVisible())
+      const dagens = boble().getByRole('group', { name: 'Statusene denne dagen' })
+      await dagens.getByRole('button', { name: 'Legg til status' }).click()
+      await vent(400)
+      await side.mouse.move(1, 1)
+      await bilde(side, 'status-7-flere', { utsnitt: [boble(), celle(tirsdag)], ring: [dagens] })
+      await boble().getByRole('button', { name: 'Forskning', exact: true }).click()
+      await rolig()
+      await lukk()
+    })
     await steg('status-4', async () => {
       await velgVisning('Måned')
       const datoen = side.locator(`.maned__dag[data-mal-dato="${torsdag}"]`)
@@ -367,9 +397,27 @@ async function main(): Promise<void> {
       const linje = side.getByRole('region', { name: 'Flervalg' })
       await bilde(side, 'status-5-flere', { ring: [knapp('Velg flere'), linje] })
       await linje.getByRole('button', { name: 'Sett status' }).click()
-      await side.getByRole('button', { name: 'Ferie', exact: true }).last().click()
+      await side.getByRole('button', { name: 'Ønske om fri', exact: true }).last().click()
       await rolig()
       await linje.getByRole('button', { name: 'Avslutt' }).click()
+      await rolig()
+      await side.mouse.move(1, 1)
+      await bilde(side, 'ferie-1-onske', { ring: [ferie.map(celle)] })
+    })
+
+    // ── Del 4c: ferie ─────────────────────────────────────────────────
+    await steg('ferie', async () => {
+      // Den ferieansvarlige godkjenner ønsket om fri fra flervalget.
+      godkjennOnsket(s, lab, addDays(uka, FERIEN[0]))
+      await til('#/')
+      const beskjed = side.getByRole('region', { name: 'Svar på ferieønsker' })
+      await beskjed.waitFor({ timeout: 20_000 })
+      await bilde(side, 'ferie-2-beskjed', { utsnitt: [beskjed], ring: [beskjed] })
+      await beskjed.getByRole('button', { name: /^Lukk/ }).click()
+      await rolig()
+      await tilUka(uka)
+      await side.mouse.move(1, 1)
+      await bilde(side, 'ferie-3-godkjent', { ring: [FERIEN.map((d) => celle(addDays(uka, d)))] })
     })
 
     await steg('aktivitet-1', async () => {
@@ -547,10 +595,13 @@ async function main(): Promise<void> {
       await til('#/')
       await knapp('Gå til kalenderen').waitFor({ timeout: 20_000 })
       const piler = side.getByRole('button', { name: /Forrige dag|Neste dag/ })
+      await fram(piler.last(), tilHverdag)
       await bilde(side, 'forside-1-dagen', { utsnitt: [dagenIDag()], ring: [piler.first(), piler.last()] })
       const uken = side.getByRole('region', { name: 'Ukens aktiviteter' })
       await uken.locator('.agenda').first().waitFor({ timeout: 20_000 })
       await uken.scrollIntoViewIfNeeded()
+      // I en helg er det meste av uka passert; da vises neste uke.
+      if (tilHverdag > 0 && new Date(`${lab.iDag}T12:00:00Z`).getUTCDay() % 6 === 0) await fram(uken.getByRole('button', { name: 'Neste uke' }), 1)
       await bilde(side, 'forside-1b-uken', { utsnitt: [uken], ring: [uken.getByRole('button', { name: 'Neste uke' })] })
       // Pekeren over «Ukens aktiviteter»: ⋯ og × kommer fram (#978).
       const kortet = (id: string) => side.locator(`[data-dnd-id="${id}"]`)

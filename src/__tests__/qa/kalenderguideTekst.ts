@@ -87,6 +87,9 @@ const deler: Del[] = [
         bilde: 'navigere-7-aktiviteter',
       },
     ],
+    merk: [
+      'På mobilen har kalenderen visningene <b>Dag</b>, <b>Måned</b> og <b>Tidslinje</b>. Filtrene, angrepilen, <b>Velg flere</b> og <b>Grupper etter</b> ligger samlet under <b>Filtre og valg</b>.',
+    ],
   },
   {
     tittel: 'Tilpass det du ser',
@@ -119,7 +122,7 @@ const deler: Del[] = [
   {
     tittel: 'Legg til, endre og slett statuser og aktiviteter',
     ingress:
-      'Du registrerer dine egne statuser, som hjemmekontor, ferie eller avspasering. Andres statuser kan du se, men ikke endre. Vaktene fordeles av vaktplanansvarlig.',
+      'Du registrerer dine egne statuser, som hjemmekontor, avspasering eller ønske om fri. Andres statuser kan du se, men ikke endre. Vaktene og Referent fordeles av vaktplanansvarlig.',
     steg: [
       {
         tekst: 'Trykk på din egen rute den dagen det gjelder, og velg statusen i menyen. Den lagres med en gang.',
@@ -141,11 +144,16 @@ const deler: Del[] = [
         bilde: 'status-6-mote',
       },
       {
+        tekst: 'En dag kan ha flere statuser, for eksempel Møte og Forskning. Trykk på ruten og så <b>Legg til status</b> øverst i menyen. Menyen viser bare statusene som kan stå sammen med dem du har, og du velger øverst hvilken av dagens statuser du vil endre.',
+        bilde: 'status-7-flere',
+        tips: 'Ferie, Borte, Avspasering og Ønske om fri står alltid alene den dagen.',
+      },
+      {
         tekst: 'I <b>Måned</b> legger du til en status med plusstegnet som kommer fram når du holder pekeren over en dato. Plusstegnet med kalenderen ved siden av lager en ny aktivitet den dagen.',
         bilde: 'status-4-pluss',
       },
       {
-        tekst: 'Flere dager på en gang: trykk <b>Velg flere</b>, merk dagene (Shift-klikk merker alt imellom), og velg status under <b>Sett status</b>.',
+        tekst: 'Flere dager på en gang: trykk <b>Velg flere</b>, merk dagene (Shift-klikk merker alt imellom), og velg status under <b>Sett status</b>, her <b>Ønske om fri</b>.',
         bilde: 'status-5-flere',
         tips: 'På mobilen holder du fingeren på den siste dagen for å merke alt imellom.',
       },
@@ -156,7 +164,7 @@ const deler: Del[] = [
       {
         tekst: 'Aktivitetene står i Aktiviteter, i kalenderen og på forsiden. Trykk på en aktivitet, her en kollegas fagmøte, for å se detaljene.',
         bilde: 'aktivitet-2-kalender',
-        tips: 'Gir en aktivitet deg en status, for eksempel Møte, tar <b>Slå av for meg</b> i aktiviteten den bort for deg.',
+        tips: 'Gir en aktivitet deg en status, for eksempel Møte, tar <b>Slå av for meg</b> i aktiviteten den bort for deg. Endrer du statusen, for eksempel svaret på vaktspørsmålet, står den slik du satte den.',
       },
       {
         tekst: 'Aktiviteter du har laget selv, endrer eller sletter du i det samme vinduet med <b>Lagre</b> eller <b>Slett</b>. Du kan også dra dem til en annen dag i kalenderen.',
@@ -193,6 +201,31 @@ const deler: Del[] = [
         bilde: 'periode-5-tidslinje',
       },
     ],
+    merk: [
+      'Har du en publisert vakt i perioden, sier kalenderen hvilken dag det gjelder. <b>Lagre uten denne dagen</b> lagrer perioden for de andre dagene, og vakten står. Snakk med vaktplanansvarlig om du trenger den dagen fri.',
+    ],
+  },
+  {
+    tittel: 'Ferie: ønske om fri og godkjenning',
+    ingress:
+      'Ferie søker du om ved å legge inn <b>Ønske om fri</b> på dagene. Den ferieansvarlige behandler ønskene, og du får svaret i Nanomol.',
+    steg: [
+      {
+        tekst: 'Legg inn <b>Ønske om fri</b> på dagene du vil ha fri, med <b>Velg flere</b> eller som en <b>Periode</b> når det er mange dager. Ønsket står i kalenderen til det er behandlet.',
+        bilde: 'ferie-1-onske',
+      },
+      {
+        tekst: 'Når ønsket er behandlet, står svaret øverst på forsiden, med datoene. Har du slått på varsler, får du også et varsel. <b>Vis i kalenderen</b> går til dagene, og krysset lukker beskjeden.',
+        bilde: 'ferie-2-beskjed',
+      },
+      {
+        tekst: 'De godkjente dagene blir <b>Ferie</b> med en hake. Dager som ikke ble godkjent, er merket <b>Ikke godkjent</b>, og en status du hadde der før, kommer tilbake.',
+        bilde: 'ferie-3-godkjent',
+      },
+    ],
+    merk: [
+      'Kalenderen spør før du endrer eller sletter godkjent ferie. Du må da selv informere leder og sørge for at endringen også registreres i GAT.',
+    ],
   },
   {
     tittel: 'Gjentakende statuser og aktiviteter',
@@ -201,7 +234,7 @@ const deler: Del[] = [
       {
         tekst: 'Legg inn statusen den første dagen. Velg så i feltet med pilene i ring, for eksempel <b>Hver uke på onsdag</b>.',
         bilde: 'gjentakelse-1-velg',
-        tips: '<b>Tilpasset …</b> gir annenhver uke, bestemte ukedager og en sluttdato eller et antall ganger.',
+        tips: '<b>Tilpasset …</b> gir annenhver uke, bestemte ukedager og en sluttdato eller et antall ganger. Gjentakelser hopper over helligdager og andre fridager; kryss av for <b>Også på fridager</b> der om du vil ha dem med.',
       },
       { tekst: 'Statusen står nå hver onsdag framover.', bilde: 'gjentakelse-2-serien' },
       {
@@ -274,10 +307,10 @@ const deler: Del[] = [
 
 export const GUIDE: Guide = {
   tittel: 'Slik bruker du personalkalenderen',
-  undertittel: 'Kalenderen, statuser og perioder, aktivitetene, gjentakelser, kalenderabonnementet, varsler og forsiden i Nanomol',
+  undertittel: 'Kalenderen, statuser og perioder, ferie, aktivitetene, gjentakelser, kalenderabonnementet, varsler og forsiden i Nanomol',
   adresse: ADRESSE,
   innledning: [
-    'Personalkalenderen viser hvem som er på jobb, hvem som har vakt og hva som skjer i fagmiljøet. Du registrerer dine egne statuser, som hjemmekontor eller ferie, og ser kollegenes.',
+    'Personalkalenderen viser hvem som er på jobb, hvem som har vakt og hva som skjer i fagmiljøet. Du registrerer dine egne statuser, som hjemmekontor eller ønske om fri, og ser kollegenes.',
     'Bildene viser testbrukeren <b>Testo Testesen</b> og oppdiktede kolleger. Du ser ditt eget navn og fagmiljø.',
   ],
   bokser: [
@@ -285,7 +318,7 @@ export const GUIDE: Guide = {
       tittel: 'Kort fortalt',
       punkter: [
         'Du endrer bare dine egne statuser. Alt lagres med en gang, og angrepilen (Ctrl+Z) setter det tilbake.',
-        'Vaktene fordeles av vaktplanansvarlig. Spør dem om du vil bytte.',
+        'Vaktene og Referent fordeles av vaktplanansvarlig, og ferie godkjennes av den ferieansvarlige.',
         'Skriv aldri fraværsgrunn, diagnoser eller annet personlig i merknadene.',
       ],
     },
@@ -298,6 +331,7 @@ export const GUIDE: Guide = {
       `Hurtigtaster i kalenderen på PC: ${taster(VISNINGER)} bytter visning, T går til i dag, Alt+pil til venstre eller høyre blar, F gir fullsidevisning, Ctrl+Z angrer og Ctrl+Y gjør om. Piltastene flytter mellom rutene, Enter åpner en rute og Esc lukker.`,
       `I Aktiviteter bytter ${taster(AKTIVITETSVISNINGER)} visning, og T og Alt+pil virker som i kalenderen.`,
       'I Tidslinje holder du mellomrom nede og drar for å flytte deg rundt.',
+      'Er du nyansatt, står det øverst i kalenderen og på forsiden når du begynner, og du finner deg selv i kalenderen med «Ikke begynt» fram til da.',
       'Ser du noe som er feil i planen, si fra til vaktplanansvarlig.',
     ],
   },
