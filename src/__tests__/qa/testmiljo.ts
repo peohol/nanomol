@@ -81,6 +81,12 @@ export interface Testmiljo {
    * (`side.context().close()`).
    */
   maleside(valg?: Record<string, unknown>): Promise<Pw>
+  /**
+   * Bare lokalt, for ytelsesmålingen: bygger appen på nytt og serverer det nye
+   * bygget på samme adresse, slik en ny versjon legges ut mens brukerne har
+   * den forrige i nettleseren (hvert lokale bygg er et nytt, `vite.config.ts`).
+   */
+  byggPaNytt(): Promise<void>
   /** Lukker nettleseren (og appen lokalt) og gir trafikken i kjøringen. */
   avslutt(): Promise<Trafikkrapport>
 }
@@ -282,6 +288,10 @@ export async function apneTestmiljo(valg: Testmiljovalg = {}): Promise<Testmiljo
       await cdp.send('Network.setBlockedURLs', { urls: ['*://*.supabase.co/*', '*://*.supabase.co:*/*'] })
       side.__cdp = cdp
       return side
+    },
+    async byggPaNytt() {
+      if (!lokalt) throw new Teststopp('Appen bygges bare på nytt i det lokale testmiljøet.')
+      lokalt.byggPaNytt()
     },
     async avslutt() {
       clearInterval(vaktur)

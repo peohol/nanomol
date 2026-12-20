@@ -75,6 +75,34 @@ export function hentetInnen(ressurser: readonly Ressurs[], fra: number, t: numbe
   }
 }
 
+/** Det oppstarten hentet fra API-et i alt, til nettet var i ro. */
+export interface Bakgrunn {
+  /** API-kall startet etter `fra`. */
+  apiKall: number
+  /** Da det siste av dem var ferdig (ms etter `fra`). */
+  apiFerdig: number
+  /** Kallene som henter fagsøkets innhold (`les_stoffer`): antall, og da det siste var ferdig. */
+  sokedataKall: number
+  sokedataFerdig?: number
+}
+
+/**
+ * Alt siden hentet fra API-et etter `fra`, også det som går i bakgrunnen etter
+ * at siden står: hvor mange kall, når det siste var ferdig, og hentingen av
+ * fagsøkets innhold for seg, som er det tyngste kallet appen har.
+ */
+export function bakgrunn(ressurser: readonly Ressurs[], fra: number): Bakgrunn {
+  const api = ressurser.filter((r) => erApi(r) && r.start >= fra - 1)
+  const sokedata = api.filter((r) => kallnavn(r.sti) === 'les_stoffer')
+  const ferdig = (liste: readonly Ressurs[]) => Math.max(...liste.map((r) => r.slutt)) - fra
+  return {
+    apiKall: api.length,
+    apiFerdig: api.length ? ferdig(api) : 0,
+    sokedataKall: sokedata.length,
+    ...(sokedata.length && { sokedataFerdig: ferdig(sokedata) }),
+  }
+}
+
 /** Antall av hvert navn, flest først: `les_stoff ×2, profiles`. */
 export function telling(navn: readonly string[]): string {
   const n = new Map<string, number>()

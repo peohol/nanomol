@@ -4,7 +4,7 @@
  * navnene på API-kallene.
  */
 import { describe, expect, it } from 'vitest'
-import { fordeling, hentetInnen, endring, kallnavn, referansestabilitet, renummereringer, tabell, telling, visFordeling, type Ressurs } from './qa/ytelsesmal'
+import { bakgrunn, fordeling, hentetInnen, endring, kallnavn, referansestabilitet, renummereringer, tabell, telling, visFordeling, type Ressurs } from './qa/ytelsesmal'
 
 describe('fordeling', () => {
   it('gir median, p95 (nærmeste rang), min og maks, og hopper over det som mangler', () => {
@@ -46,6 +46,13 @@ describe('hentetInnen', () => {
 
   it('regner fra en senere nullstilling', () => {
     expect(hentetInnen(ressurser, 90, 600).api).toEqual(['les_stoff', 'profiles'])
+  })
+
+  it('gir alt som ble hentet fra API-et til nettet var i ro, og fagsøkets innhold for seg', () => {
+    expect(bakgrunn(ressurser, 0)).toEqual({ apiKall: 3, apiFerdig: 520, sokedataKall: 0 })
+    const medSokedata = [...ressurser, r('/rest/v1/rpc/les_stoffer', 300, 2300, false, 0, 0), r('/rest/v1/rpc/les_stoffer', 310, 900, false, 0, 0)]
+    expect(bakgrunn(medSokedata, 100)).toEqual({ apiKall: 4, apiFerdig: 2200, sokedataKall: 2, sokedataFerdig: 2200 })
+    expect(bakgrunn([], 0)).toEqual({ apiKall: 0, apiFerdig: 0, sokedataKall: 0 })
   })
 })
 

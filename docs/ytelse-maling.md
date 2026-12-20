@@ -60,7 +60,7 @@ produksjonen. Hele kjøringen tar omtrent to timer på testmaskinen; bruk
 | `YTELSE_UT` | midlertidig mappe | Rapporten (`ytelse-rapport.md`) og rådataene (`ytelse-malinger.json`) |
 | `YTELSE_GJENTAKELSER` | 5 | Gjentakelser per scenario og profil |
 | `YTELSE_PROFILER` | `rask,treg` | Profilene under |
-| `YTELSE_SCENARIER` | alle | `kald,varm,fagside,direkte,fortolkning,fagmiljobytte,brukere,personsok,sql` |
+| `YTELSE_SCENARIER` | alle | `kald,varm,nyversjon,fagside,direkte,gjenbesok,fortolkning,fagmiljobytte,brukere,personsok,sql` |
 | `YTELSE_PERSONER` | `50,500,5000` | Personmengdene for personsøket, «Brukere» og SQL-en; de andre scenariene bruker den midterste |
 | `YTELSE_SQL_GJENTAKELSER` | 5 | Gjentakelser per SQL-kall (etter én oppvarming) |
 | `YTELSE_FORTSETT` | av | Fortsetter en avbrutt kjøring i den samme `YTELSE_UT` |
@@ -114,8 +114,10 @@ siden ikke svarer på tastene).
 | --- | --- |
 | `kald` | Tom nettleser: innlogging, forsiden, og fagsøket |
 | `varm` | Innlogget, med det appen har lagret og nettleserens hurtigbuffer: appen åpnes på nytt |
+| `nyversjon` | Som `varm`, men appen bygges på nytt før den åpnes igjen: første oppstart etter at en ny versjon er lagt ut, med økten, det appen lagret og hurtigbufferen fra det forrige bygget |
 | `fagside` | Fra forsiden til en fagside koblet til FEST |
 | `direkte` | Direkte lenke til en fagside i en ny innlasting (varm) |
+| `gjenbesok` | Fagside A, så B, så A igjen i samme økt: den andre visningen av A, og kallene den starter |
 | `fortolkning` | Fra forsiden til fortolkningen, og første treff i analyttsøket |
 | `fagmiljobytte` | Bytte arbeidsfagmiljø i kontomenyen (annenhver vei), til navnet og panelene står |
 | `brukere` | Administrasjon → Brukere, for hver personmengde |
@@ -125,6 +127,24 @@ siden ikke svarer på tastene).
 I tillegg leses serverens tid per kall (`pg_stat_statements`) for hvert
 scenario, og for fagsiden føres referanselisten hver gang den endres: hvor
 mange referanser som får et nytt nummer mens kildene kommer.
+
+Oppstartsscenariene (`kald`, `varm`, `nyversjon`) venter til siden ikke henter
+mer, og fører det den hentet fra API-et i alt: antall kall, når det siste
+svaret kom, og hentingen av fagsøkets innhold (`les_stoffer`, appens tyngste
+kall) for seg. Det viser arbeidet som går i bakgrunnen etter at siden står.
+«Ikke henter mer» (`tilRo` i `ytelsesside.ts`) er at ingen forespørsler er
+ute, at ingen er sendt eller blitt ferdig på fire og et halvt sekund (lenger
+enn appen høyst venter med det den utsetter til nettleseren er ledig), og at
+nettleseren deretter har vært ledig uten at det kom nye. Playwrights
+`networkidle` brukes ikke: den slår til ved den første pausen i innlastingen.
+
+### Hurtigbufferen
+
+Det lokale bygget serveres med hodene `vercel.json` gir hver sti
+(`produksjonshoder` i `vite.config.ts`, `src/drift/vercelhoder.ts`). Uten en
+regel der ber tjeneren nettleseren spørre på nytt for hver fil, som Vercel
+gjør; en regel om lengre mellomlagring virker lokalt som i produksjonen, så
+`varm` og `direkte` viser forskjellen.
 
 ### Profilene
 

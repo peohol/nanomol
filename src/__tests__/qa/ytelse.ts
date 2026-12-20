@@ -33,8 +33,8 @@ import { arkiverTidligereGrupper, klient, rpc, vent, type Side } from './kontrol
 import { lokalSql, sikreAdministrator, slaPaFunksjoner, startLokalDatabase, type Status } from './lokalmiljo'
 import { apneTestmiljo, type Testmiljo } from './testmiljo'
 import { datamengde, KOBLEDE_SIDER, MALEBOERE, sikreYtelsesdata, somBruker, stoffnavn, type Ytelsesdata } from './ytelsesdata'
-import { endring, type Enhet, type Fordeling, fordeling, hentetInnen, referansestabilitet, tabell, telling, visFordeling } from './ytelsesmal'
-import { apneMaleside, GRENSE, les, loggInn, lukk, nullstill, type Profil, type Sidemaling, ventPaMerke } from './ytelsesside'
+import { bakgrunn, endring, type Enhet, type Fordeling, fordeling, hentetInnen, referansestabilitet, tabell, telling, visFordeling } from './ytelsesmal'
+import { apneMaleside, GRENSE, les, loggInn, lukk, nullstill, tilRo, type Profil, type Sidemaling, ventPaMerke } from './ytelsesside'
 import { arbeidsfagmiljoet, FAGMILJOKNAPP } from './fagmiljovalg'
 
 const UT = process.env.YTELSE_UT ?? join(tmpdir(), 'ousfar-ytelse')
@@ -125,10 +125,14 @@ function lesServer(s: Status, scenario: string, profil: Profil, personer: number
   for (const [kall, n] of navngitt) serverkall.push({ scenario, profil, personer, kall, antall: n.antall, snitt: n.sum / n.antall, maks: n.maks })
 }
 
-/** Koden hentet fra siden ble åpnet (også innloggingssiden) til merket: hele oppstarten. */
+/**
+ * Koden hentet fra siden ble åpnet (også innloggingssiden) til merket: hele
+ * oppstarten. Og det den hentet fra API-et i alt, til nettet var i ro
+ * ({@link tilRo}): også det som går i bakgrunnen etter at siden står.
+ */
 function medHeleOppstarten(m: Sidemaling, til: string): [Sidemaling, Kjoring['ekstra']] {
   const i = hentetInnen(m.ressurser, 0, m.t0 + (m.merker[til] ?? 0))
-  return [m, { kodeOverfort: i.kodeOverfort, kodeUtpakket: i.kodeUtpakket, stilOverfort: i.stilOverfort, kodefiler: i.kodefiler.length }]
+  return [m, { kodeOverfort: i.kodeOverfort, kodeUtpakket: i.kodeUtpakket, stilOverfort: i.stilOverfort, kodefiler: i.kodefiler.length, ...bakgrunn(m.ressurser, m.t0) }]
 }
 
 // --- Scenariene ------------------------------------------------------------------
@@ -152,7 +156,7 @@ async function varmForside(k: Kontekst, profil: Profil): Promise<Side> {
   const side = await nySide(k.miljo, profil)
   await loggInn(side, k.miljo.url, k.admin.brukernavn, k.admin.passord)
   await merke(side, 'forside_paneler')
-  await side.waitForLoadState('networkidle')
+  await tilRo(side)
   return side
 }
 
@@ -174,7 +178,7 @@ const SCENARIER: Record<string, Scenario> = {
       await merke(side, 'skall')
       await fagsok(side, stoffnavn(koblet(k, nr)))
       await merke(side, 'forside_paneler')
-      await vent(300)
+      await tilRo(side)
       forKjoring('kald', profil, HOVEDMENGDE, nr, ...medHeleOppstarten(await les(side), 'forside_paneler'))
     } finally {
       await lukk(side)
@@ -190,6 +194,7 @@ const SCENARIER: Record<string, Scenario> = {
       await merke(side, 'skall')
       await fagsok(side, stoffnavn(koblet(k, nr)))
       await merke(side, 'forside_paneler')
+      await tilRo(side)
       forKjoring('varm', profil, HOVEDMENGDE, nr, ...medHeleOppstarten(await les(side), 'forside_paneler'))
     } finally {
       await lukk(side)
@@ -221,6 +226,57 @@ const SCENARIER: Record<string, Scenario> = {
       await vent(1500)
       const m = await les(side)
       forKjoring('direkte', profil, HOVEDMENGDE, nr, m, referansestabilitet(m.referanser))
+    } finally {
+      await lukk(side)
+    }
+  },
+
+  /**
+   * Tilbake til en fagside som er vist før i samme økt (A, så B, så A igjen):
+   * det som måles, er den andre visningen av A, og kallene den starter.
+   */
+  async gjenbesok(k, profil, nr) {
+    const side = await varmForside(k, profil)
+    try {
+      const apne = async (slug: string) => {
+        await side.evaluate(
+          ([s, navn]: [string, string]) => {
+            const y = (window as never as { __ytelse: { nullstill(): void; forventetNavn: string | null } }).__ytelse
+            y.nullstill()
+            y.forventetNavn = navn
+            location.hash = `#/stoff/${s}`
+          },
+          [slug, stoffnavn(slug)],
+        )
+        await merke(side, 'fagside_komplett')
+        await vent(1500)
+      }
+      await apne(koblet(k, nr))
+      await apne(koblet(k, nr + 1))
+      await apne(koblet(k, nr))
+      const m = await les(side)
+      forKjoring('gjenbesok', profil, HOVEDMENGDE, nr, m, referansestabilitet(m.referanser))
+    } finally {
+      await lukk(side)
+    }
+  },
+
+  /**
+   * Første oppstart etter at en ny versjon er lagt ut: økten, det appen lagret
+   * og hurtigbufferen er fra forrige bygg, og appen bygges på nytt før den
+   * åpnes igjen. Viser hva av det lagrede som overlever en oppdatering.
+   */
+  async nyversjon(k, profil, nr) {
+    const side = await varmForside(k, profil)
+    try {
+      await side.goto('about:blank')
+      await k.miljo.byggPaNytt()
+      await side.goto(`${k.miljo.url}/#/`)
+      await merke(side, 'skall')
+      await fagsok(side, stoffnavn(koblet(k, nr)))
+      await merke(side, 'forside_paneler')
+      await tilRo(side)
+      forKjoring('nyversjon', profil, HOVEDMENGDE, nr, ...medHeleOppstarten(await les(side), 'forside_paneler'))
     } finally {
       await lukk(side)
     }
@@ -515,6 +571,8 @@ const MERKER: Record<string, readonly string[]> = {
   varm: ['skall', 'forside', 'forside_tittel', 'fagsok_svar', 'fagsok_feil', 'forside_paneler'],
   fagside: ['fagside_navn', 'fagside_innhold', 'fagside_komplett'],
   direkte: ['skall', 'fagside_navn', 'fagside_innhold', 'fagside_komplett'],
+  gjenbesok: ['fagside_navn', 'fagside_innhold', 'fagside_komplett'],
+  nyversjon: ['skall', 'forside', 'forside_tittel', 'fagsok_svar', 'fagsok_feil', 'forside_paneler'],
   fortolkning: ['fortolkning', 'fortolkning_treff'],
   fagmiljobytte: ['forside_tittel', 'forside_paneler'],
   brukere: ['brukere'],
@@ -564,6 +622,10 @@ function nokkeltall(d: Pick<Rader, 'kjoringer' | 'sqlMalinger'>): Map<string, No
     }
     if (k.scenario.startsWith('personsøk')) ut.set(navn(k, 'svar'), { enhet: 'ms', verdi: fra((x) => x.ekstra.svar), kall: fra((x) => x.ekstra.kall) })
     if (l.some((x) => typeof x.ekstra.nyttNummer === 'number')) ut.set(navn(k, 'referanser med nytt nummer'), { enhet: 'antall', verdi: fra((x) => x.ekstra.nyttNummer) })
+    if (l.some((x) => typeof x.ekstra.apiKall === 'number')) {
+      ut.set(navn(k, 'siste API-svar (nettet i ro)'), { enhet: 'ms', verdi: fra((x) => x.ekstra.apiFerdig), kall: fra((x) => x.ekstra.apiKall) })
+      ut.set(navn(k, 'fagsøkets innhold hentet'), { enhet: 'ms', verdi: fra((x) => x.ekstra.sokedataFerdig), kall: fra((x) => x.ekstra.sokedataKall) })
+    }
   }
   for (const m of d.sqlMalinger) ut.set(`SQL ${m.rpc} · ${m.hvem} · ${m.personer} · «${m.sok}»`, { enhet: 'ms', verdi: m.ms })
   return ut
@@ -622,7 +684,7 @@ function rapport(miljoinfo: Record<string, unknown>, mengder: Record<number, Rec
     tabell(['Scenario', 'Profil', 'Personer', 'Merke', 'Tid: median (p95; min–maks)', 'API-kall startet innen', 'JS hentet innen: overført / utpakket', 'Lange oppgaver innen (sum)'], rader),
   )
 
-  const fagsider = app.filter((k) => k.scenario === 'fagside' || k.scenario === 'direkte')
+  const fagsider = app.filter((k) => k.scenario === 'fagside' || k.scenario === 'direkte' || k.scenario === 'gjenbesok')
   deler.push('## Fagsiden: referanselisten mens kildene kommer')
   deler.push(
     tabell(
@@ -654,13 +716,28 @@ function rapport(miljoinfo: Record<string, unknown>, mengder: Record<number, Rec
   deler.push(
     tabell(
       ['Scenario', 'Profil', 'JS overført', 'JS utpakket', 'CSS overført', 'Kodefiler'],
-      grupper(app.filter((k) => k.scenario === 'kald' || k.scenario === 'varm'), (k) => `${k.scenario}|${k.profil}`).map((l) => [
+      grupper(app.filter((k) => k.scenario === 'kald' || k.scenario === 'varm' || k.scenario === 'nyversjon'), (k) => `${k.scenario}|${k.profil}`).map((l) => [
         l[0]!.scenario,
         l[0]!.profil,
         visFordeling(fordeling(l.map((k) => k.ekstra.kodeOverfort as number)), true),
         visFordeling(fordeling(l.map((k) => k.ekstra.kodeUtpakket as number)), true),
         visFordeling(fordeling(l.map((k) => k.ekstra.stilOverfort as number)), true),
         antall(fordeling(l.map((k) => k.ekstra.kodefiler as number))),
+      ]),
+    ),
+  )
+
+  deler.push('## Oppstarten: alt hentet fra API-et til nettet er i ro (også i bakgrunnen etter at siden står)')
+  deler.push(
+    tabell(
+      ['Scenario', 'Profil', 'API-kall i alt', 'Siste svar', 'Henting av fagsøkets innhold (les_stoffer)', 'Ferdig hentet'],
+      grupper(app.filter((k) => typeof k.ekstra.apiKall === 'number'), (k) => `${k.scenario}|${k.profil}`).map((l) => [
+        l[0]!.scenario,
+        l[0]!.profil,
+        antall(fordeling(l.map((k) => k.ekstra.apiKall as number))),
+        visFordeling(fordeling(l.map((k) => k.ekstra.apiFerdig as number))),
+        antall(fordeling(l.map((k) => k.ekstra.sokedataKall as number))),
+        visFordeling(fordeling(l.map((k) => k.ekstra.sokedataFerdig as number | undefined))),
       ]),
     ),
   )

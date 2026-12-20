@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { LENGSTE_VENTETID_MS } from '../../hooks/useNaarLedig'
 import { innen, type Side } from './kontroll'
 import type { Testmiljo } from './testmiljo'
 import type { Ressurs } from './ytelsesmal'
@@ -51,6 +52,7 @@ export async function apneMaleside(
   valg: { vindu?: Record<string, unknown>; feilsok?: boolean; logg?: (t: string) => void } = {},
 ): Promise<Side> {
   const side = await miljo.maleside(valg.vindu)
+  folgNettet(side)
   await side.addInitScript({ content: MALER })
   const logg = valg.logg ?? console.log
   if (valg.feilsok) {
@@ -65,6 +67,64 @@ export async function apneMaleside(
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: p.cpu })
   }
   return side
+}
+
+/** Forespørslene en side har ute, og når den sist sendte en eller fikk en ferdig. */
+interface Nett {
+  ute: Map<object, string>
+  sist: number
+}
+const NETT = new WeakMap<object, Nett>()
+
+/** Følger med på sidens forespørsler fra den er ny, så {@link tilRo} vet hva som er ute. */
+function folgNettet(side: Side): void {
+  const nett: Nett = { ute: new Map(), sist: Date.now() }
+  const ferdig = (foresporsel: object) => {
+    nett.ute.delete(foresporsel)
+    nett.sist = Date.now()
+  }
+  side.on('request', (foresporsel: Side) => {
+    nett.ute.set(foresporsel, foresporsel.url())
+    nett.sist = Date.now()
+  })
+  side.on('requestfinished', ferdig)
+  side.on('requestfailed', ferdig)
+  NETT.set(side, nett)
+}
+
+/**
+ * Så lenge må nettet ha vært stille før siden regnes som ferdig med å hente:
+ * lenger enn appen høyst venter med det den utsetter til nettleseren er ledig
+ * (`useNaarLedig`), så også det er kommet i gang.
+ */
+export const RO_MS = LENGSTE_VENTETID_MS + 500
+
+/**
+ * Venter til siden ikke henter mer, heller ikke det appen utsetter til den er
+ * ledig (fagsøkets innhold, koden til fagsiden): ingen forespørsler er ute,
+ * ingen er sendt eller blitt ferdig på {@link RO_MS}, og nettleseren har
+ * etter det vært ledig uten at det kom nye.
+ *
+ * Playwrights `networkidle` duger ikke til dette: den gjelder én gang per
+ * navigasjon, ved den første pausen på et halvt sekund, og en senere venting
+ * på den returnerer med en gang, også mens siden henter (#1089).
+ */
+export async function tilRo(side: Side, ms = GRENSE): Promise<void> {
+  const nett = NETT.get(side)
+  if (!nett) throw new Error('tilRo gjelder bare sider fra apneMaleside')
+  const frist = Date.now() + ms
+  for (;;) {
+    try {
+      await innen(Math.max(0, frist - Date.now()), 'siden slutter å hente', () => nett.ute.size === 0 && Date.now() - nett.sist >= RO_MS, 100)
+    } catch (feil) {
+      const ute = [...nett.ute.values()]
+      throw new Error(`${(feil as Error).message} (${ute.length > 0 ? `ute: ${ute.slice(0, 5).join(', ')}` : 'det kom stadig nye forespørsler'})`)
+    }
+    // Det appen har utsatt til nettleseren er ledig, har nå fått kjøre; startet det noe, ventes det på nytt.
+    const sist = nett.sist
+    await side.evaluate(() => new Promise<void>((ledig) => (window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 0)))(() => ledig())))
+    if (nett.ute.size === 0 && nett.sist === sist) return
+  }
 }
 
 /** Lukker sidens kontekst (og med den økten og hurtigbufferen). */
