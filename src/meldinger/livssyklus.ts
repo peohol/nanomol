@@ -114,7 +114,8 @@ export function lagLivssyklus(): Livssyklus {
     const livstegnet = iRunden(() => {
       if (!erSynlig()) return
       const hviler = hvile !== undefined && Date.now() - sistRort >= I_BRUK_MS && !o.utenHvile?.()
-      if (!hviler || Date.now() - sistSynlig >= hvile) synlig()
+      // Under hvilen: det siste livstegnet før det er gått `hvile`, så det aldri går lenger mellom to.
+      if (!hviler || Date.now() - sistSynlig + o.livstegnMs > hvile) synlig()
     })
     const rort = iRunden(() => {
       const na = Date.now()

@@ -7,6 +7,7 @@
  * (`qa/gruppechatnettleser.ts`, `qa/nanomeldingernettleser.ts`).
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMeldingslogg, type Kanter, type Meldingslogg, type Meldingsloggvalg, type Rulleplass } from '../components/meldinger/useMeldingslogg'
 
@@ -65,12 +66,15 @@ afterEach(() => {
   for (const navn of [...Object.keys(maal), 'scrollTop']) Reflect.deleteProperty(HTMLElement.prototype, navn)
 })
 
-type Valg = Partial<Meldingsloggvalg> & { numre: number[] }
+type Valg = Partial<Meldingsloggvalg> & { numre: number[]; sett?: (nederst: boolean) => void }
 let logg: Meldingslogg
 const INGEN: readonly unknown[] = []
 
-function Liste({ numre, ...valg }: Valg) {
+function Liste({ numre, sett, ...valg }: Valg) {
   logg = useMeldingslogg({ samtale: 's', meldinger: numre, ventende: INGEN, flereEldre: false, henterEldre: false, hentEldre: () => undefined, ...valg })
+  // Som lesemerkingen i chatten: det flaten gjør med `nederst` etter hver tegning.
+  const { nederst } = logg
+  useEffect(() => sett?.(nederst), [sett, nederst])
   if (valg.klar === false) return <p>Henter …</p>
   return (
     <div ref={logg.logg} role="log" onScroll={logg.paaRulling}>
@@ -236,6 +240,17 @@ describe('plassen', () => {
     expect(el().scrollTop).toBe(600)
   })
 
+  it('står ikke nederst for flaten før plassen er satt, så det over skillet ikke regnes som sett', () => {
+    const sett = vi.fn()
+    render(<Liste numre={rekke(1, 20)} sett={sett} start={(liste) => ((liste.scrollTop = 100), true)} />)
+    expect(el().scrollTop).toBe(100)
+    expect(sett).not.toHaveBeenCalledWith(true)
+    cleanup()
+    const ogsa = vi.fn()
+    render(<Liste numre={rekke(1, 20)} sett={ogsa} />)
+    expect(ogsa).toHaveBeenLastCalledWith(true)
+  })
+
   it('kommer tilbake der samtalen sto når visningen settes opp igjen med samme minne', async () => {
     const rulleminne = new Map<string, Rulleplass>()
     render(<Liste numre={rekke(1, 20)} rulleminne={rulleminne} />)
@@ -264,12 +279,14 @@ describe('plassen', () => {
     rullTil(0)
     await nesteBilde()
     expect(hentEldre).not.toHaveBeenCalled()
-    expect(logg.nederst).toBe(true)
+    // Plassen er ikke satt: lista står ikke nederst ennå, så ingenting regnes som sett.
+    expect(logg.nederst).toBe(false)
     hoyde = 400
     fireEvent.scroll(el())
     expect(hentEldre).not.toHaveBeenCalled()
     await nesteBilde()
     expect(el().scrollTop).toBe(600)
+    expect(logg.nederst).toBe(true)
   })
 
   it('setter lista tilbake der den sto når den har vært skjult', async () => {

@@ -1087,13 +1087,17 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   avvisning; til godkjent legges den inn med godkjenningen; tilbake til
   «Ikke vurdert» blir det et ferieønske (eller ferie uten ledergodkjenning)
   i Ferieønsker igjen. Et avslag som omgjøres, gir registreringene tilbake
-  med klokkeslettet og merknaden de hadde. Et nytt vedtak gir en ny beskjed, beskjeden om det
+  med klokkeslettet og merknaden de hadde. Var en registrering en forekomst
+  av en gjentakelse da vedtaket tok den ut (et ønske som gjentas hver uke,
+  eller en periode som er endret som en gjentakelse), er den det igjen når
+  omgjøringen eller gjenopprettingen gir den tilbake med det samme
+  innholdet, så ønsket står ett sted (#1145). Et nytt vedtak gir en ny beskjed, beskjeden om det
   gamle går bort, og åpne saker om det gamle vedtaket avklares. Er noe endret
   siden fanen hentet det, gjøres ingenting, og fanen henter på nytt.
   Gjenopprettingen og omgjøringen gir ingen bemanningsadvarsel; den står
   bare i den samlede bekreftelsen.
-  Prøvd i `ferie.db.test.ts`, `feriefane.test.tsx` og i nettleseren
-  (FE9–FE10).
+  Prøvd i `ferie.db.test.ts`, `ferie.gjentakelser.db.test.ts`,
+  `feriefane.test.tsx` og i nettleseren (FE9–FE10).
 - **Bemanningen** (#1047): tilgjengelige per stillingsgruppe og arbeidsdag
   er medarbeiderne som er aktive, har en stilling i gruppen den dagen
   (daterte stillinger) og er planlagt fysisk til stede: hovedstatusen

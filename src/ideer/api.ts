@@ -3,6 +3,7 @@
  * `idetraad()`, som teller opp hjertene og kommentarene; skrivingen går rett
  * mot tabellene, der radsikkerheten avgjør hvem som får gjøre hva.
  */
+import { lesbarFeil, UVENTET_FEIL, type Databasefeil } from '../auth/databasefeil'
 import { hentInnstilling, lagreInnstilling } from '../auth/innstillinger'
 import { klient } from '../auth/klient'
 import type { Riktekstdokument } from '../faginnhold/riktekst'
@@ -20,11 +21,9 @@ import {
 } from './modell'
 import { lesOppgave, lesOppgaveoversikt, type Oppgave, type Oppgavedetaljer } from './oppgaver'
 
-const FEIL = 'Noe gikk galt. Prøv igjen.'
-
-/** Kaster en lesbar feil når Supabase svarte med en. */
-function sjekk<T>({ data, error }: { data: T; error: unknown }): T {
-  if (error) throw new Error(FEIL)
+/** Kaster en lesbar feil når Supabase svarte med en: databasens egen begrunnelse når den har en (`lesbarFeil`), som i diskusjonene. */
+function sjekk<T>({ data, error }: { data: T; error: Databasefeil | null }): T {
+  if (error) throw lesbarFeil(error)
   return data
 }
 
@@ -76,7 +75,7 @@ export async function ryddIdearkiv(): Promise<void> {
 /** Gjør idéen til en planlagt oppgave og gir ID-en til oppgaven. */
 export async function overforIde(id: string): Promise<string> {
   const oppgave = sjekk(await klient().rpc('overfor_ide', { ide: id }))
-  if (typeof oppgave !== 'string') throw new Error(FEIL)
+  if (typeof oppgave !== 'string') throw new Error(UVENTET_FEIL)
   return oppgave
 }
 
@@ -172,7 +171,7 @@ export async function settHjerte(
   const tabell = klient().from('idehjerter')
   if (gitt) {
     const { error } = await tabell.insert({ ide_id: ide, kommentar_id: kommentar })
-    if (error && (error as { code?: string }).code !== '23505') throw new Error(FEIL)
+    if (error && error.code !== '23505') throw lesbarFeil(error)
     return
   }
   const slett = tabell.delete().eq('ide_id', ide).eq('bruker_id', bruker)
