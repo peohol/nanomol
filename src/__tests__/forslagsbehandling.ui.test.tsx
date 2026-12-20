@@ -32,7 +32,7 @@ const { lesForslagsko, muligeBehandlinger, ventende } = await import('../forslag
 const { taRedigeringsonske } = await import('../faginnhold/redigeringsonske')
 const { FaginnholdskildeProvider } = await import('../components/stoffside/Faginnholdskilde')
 const { Forslagsside } = await import('../components/forslag/Forslagsside')
-const { TilbehandlingMenyvalg } = await import('../components/forslag/behandling/Tilbehandling')
+const { TilbehandlingMenyvalg } = await import('../components/forslag/behandling/TilbehandlingMenyvalg')
 
 beforeAll(() => {
   window.scrollTo = () => undefined

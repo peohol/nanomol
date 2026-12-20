@@ -87,7 +87,7 @@ import { Rikteksteditor } from './components/stoffside/rikteksteditorkode'
 import { lesScenarioregler, reglerForModul } from './faginnhold/scenarioregler'
 import { thcReglerFra } from './faginnhold/thcregler'
 import { lesBeUrinModell } from './katalog/beUrinModell'
-import { lagSideleser, lagVersjonsleser, lesSokeindeks, type Hvilende } from './faginnhold/globaltSok'
+import type { Hvilende } from './faginnhold/globaltSok'
 import { utenSider } from './faginnhold/sok'
 import { lagRegisterlager } from './stoffregister/api'
 import { StoffregisterkildeProvider, useLagStoffregisterkilde } from './stoffregister/Stoffregisterkilde'
@@ -145,6 +145,7 @@ import {
   Versjonsside,
 } from './sidekode'
 import { useBevart } from './oppdatering/Bevaring'
+import { Lastefeil } from './oppdatering/nylasting'
 import { meldSide, roligOyeblikk } from './oppdatering/sider'
 import { fortolkningsform, initialState, isIdle, reducer, stageOf, type Action, type Stage } from './state'
 import type { Analyte } from './types'
@@ -256,6 +257,16 @@ function useKatalogkontekst(kilde: Katalogkilde | null, arbeidskontekst: string 
 }
 
 /**
+ * Lesingen av fagsøkets kilder, hentet først når indeksen skal bygges (ved
+ * ledig tid, eller første gang noen søker): den drar med seg lesingen av
+ * fagsidene og forbindelsesdataene, som ikke trengs for å vise appen.
+ */
+const hentFagsok = () =>
+  import('./faginnhold/globaltSok').catch((feil: unknown) => {
+    throw new Lastefeil(feil)
+  })
+
+/**
  * Det som følger kontoen og ikke fagmiljøet fortolkningen gjelder:
  * preferansene, stoffregisteret og fagsøket, favorittene og autoerstatt.
  * Hentes én gang og står gjennom et bytte av fagmiljø.
@@ -320,7 +331,8 @@ function useKonto(brukerId: string, rettigheter: Rettigheter) {
   // Kildene databasen ikke rakk å svare for, hviler til brukeren ber om et nytt forsøk.
   const hvilendeSokekilder = useMemo<Hvilende>(() => new Map(), [])
   const hentSokeindeks = useCallback<Sokeindekshenter>(
-    (delvis, provAlt) => {
+    async (delvis, provAlt) => {
+      const { lagSideleser, lagVersjonsleser, lesSokeindeks } = await hentFagsok()
       const db = klient()
       if (provAlt) hvilendeSokekilder.clear()
       return lesSokeindeks(

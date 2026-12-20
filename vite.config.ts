@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
@@ -10,6 +11,8 @@ import { systemvalgskript } from './src/domain/systemvalg'
 import { Varighetsdeler } from './src/drift/kontrollomfang/deler'
 import { medInnholdsregler } from './src/drift/sikkerhetshoder'
 import { hoderFor, type Hoderegel } from './src/drift/vercelhoder'
+import { PAKKEGRENSER } from './src/drift/pakkegrenser'
+import { kB, kontrollerPakker } from './src/drift/pakkekontroll'
 import { HISTORISKE_ENDRINGER } from './src/data/endringshistorikk'
 import { beregnNyeEndringer, ENDRINGSMAPPE } from './src/drift/endringshistorikk'
 import { ENDRINGSMODUL, registermodul, sidemodul, sidenummer, UTPROVINGSMODUL, utprovingsmodul } from './src/drift/endringsmoduler'
@@ -157,6 +160,34 @@ function produksjonshoder(): Plugin {
   }
 }
 
+/**
+ * Stopper byggingen når noe som skal hentes først når det trengs, lastes med
+ * en gang likevel, eller en pakke er blitt større enn grensen sin
+ * (`src/drift/pakkekontroll.ts`, `src/drift/pakkegrenser.ts`). Det som ble
+ * målt, skrives ut, så det kan leses av bygget.
+ */
+function pakkekontroll(): Plugin {
+  const sti = (id: string) => (id.startsWith(ROT) ? id.slice(ROT.length) : id).split('?')[0]!
+  return {
+    name: 'ousfar-pakkekontroll',
+    apply: 'build',
+    generateBundle(_valg, pakker) {
+      const { feil, maalt } = kontrollerPakker({
+        pakker: Object.values(pakker).flatMap((p) =>
+          p.type === 'chunk' ? [{ fil: p.fileName, moduler: p.moduleIds.map(sti), krever: p.imports, gzip: gzipSync(p.code).length }] : [],
+        ),
+        moduler: [...this.getModuleIds()].flatMap((id) => {
+          const modul = this.getModuleInfo(id)
+          return modul ? [{ sti: sti(id), direkte: modul.importers.map(sti), senere: modul.dynamicImporters.map(sti) }] : []
+        }),
+        grenser: PAKKEGRENSER,
+      })
+      for (const m of maalt) this.info(`${m.navn}: ${kB(m.gzip)} komprimert (grense ${kB(m.grense)})`)
+      if (feil.length > 0) this.error(`Kodepakkene holder ikke:\n\n${feil.map((f) => `  • ${f}`).join('\n')}\n`)
+    },
+  }
+}
+
 /** Sant for pakken med `App`, hoveddelen av den kliniske appen. */
 const medApp = (moduler: readonly string[]) => moduler.some((id) => id.endsWith('/src/App.tsx'))
 
@@ -199,7 +230,7 @@ const testoppsett = {
 }
 
 export default defineConfig({
-  plugins: [react(), versjonsfil(), systemvalg(), sikkerhetsregler(), produksjonshoder()],
+  plugins: [react(), versjonsfil(), systemvalg(), sikkerhetsregler(), produksjonshoder(), pakkekontroll()],
   base: './',
   build: {
     outDir: 'dist',
