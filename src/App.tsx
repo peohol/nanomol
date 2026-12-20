@@ -1,24 +1,13 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useProfil } from './auth/okt'
 import { RettigheterKilde, useArbeidskontekst, useMineRettigheter, useOppdaterRettigheter, type Rettigheter } from './auth/rettigheter'
-import { kanRedigereKodene, redigeringsrett, useLokalEndringsrett } from './faginnhold/redigeringsrett'
+import { redigeringsrett, useLokalEndringsrett } from './faginnhold/redigeringsrett'
 import { redigerbareRegelsett } from './redaktorer/ansvar'
 import { klient } from './auth/klient'
 import { FaginnholdskildeProvider, type Faginnholdskilde } from './components/stoffside/Faginnholdskilde'
-import { SearchStep } from './components/SearchStep'
-import { BandStep } from './components/BandStep'
-import { EtgPasteStep } from './components/EtgPasteStep'
-import { EtgStep } from './components/EtgStep'
-import { KontrollStep } from './components/KontrollStep'
-import { PasteStep } from './components/PasteStep'
-import { RusStep } from './components/RusStep'
-import { useHentScenarioregler } from './components/regler/Scenarioreglerkilde'
 import { Sidemeny } from './components/Sidemeny'
-import { ThcStep } from './components/ThcStep'
-import { BeUrinStep } from './components/BeUrinStep'
 import { CopyFlash } from './components/CopyFlash'
 import { Senere } from './components/Senere'
-import { ruteAv } from './components/Kopibevis'
 import { Idelag } from './components/ideer/Idelag'
 import { Administrasjon } from './components/konto/Administrasjon'
 import { Kontomeny } from './components/konto/Kontomeny'
@@ -29,8 +18,6 @@ import { Fagmiljomeny } from './components/toppmeny/Fagmiljomeny'
 import { Toppmeny } from './components/toppmeny/Toppmeny'
 import { ToppmenyInnhold, ToppmenyKilde } from './components/toppmeny/Toppmenykilde'
 import { Ikonknapp } from './components/Ikonknapp'
-import { Button } from './components/Button'
-import { Ikon } from './components/ikon/Ikon'
 import { Endringsloggvindu } from './components/Endringsloggvindu'
 import { Chatmeny } from './components/chat/Chatmeny'
 import { Chatvarselvakt } from './components/chat/Chatvarselvakt'
@@ -49,49 +36,20 @@ import {
   PERSONALNAVN,
 } from './diskusjoner/modell'
 import { useMineGrupper, type Gruppekilde } from './grupper/kilde'
-import { filtrertPool } from './domain/analysemetoder'
-import { erEtgAnalytt, etgTilfeller, type EtgAlternativ, type Etgtilfeller } from './domain/etg'
-import type { Rute } from './domain/flytting'
-import { erRedigering, FORSIDE, fortolkningsnokkel, fortolkningsrute, lesRute, redigeringsrute, sidesti } from './domain/rute'
+import { erRedigering, FORSIDE, fortolkningsrute, lesRute, redigeringsrute, sidesti } from './domain/rute'
 import { Forside } from './components/forside/Forside'
 import { useGlemPanelerUtenTilgang } from './components/forside/useForsideoppsett'
 import { Ukjentside } from './components/forside/Ukjentside'
-import { rusModulFor } from './domain/rus'
-import { erThcAnalytt } from './domain/thc'
-import { search } from './domain/search'
-import {
-  CUTOFF_NOKKEL,
-  CUTOFF_SPORSMAL,
-  cutoffvalg,
-  regelsettvalg,
-  type Kommentarvalg,
-} from './domain/valg'
 import { lagEndringsloggleser } from './endringslogg/api'
 import { endringssideFor } from './endringslogg/sider'
-import { analytterForFortolkning, referanseomraderI } from './domain/analyttkatalog'
 import { stoffbeskrivelse } from './domain/stoffregister'
 import { Innholdslogg } from './components/endringslogg/Innholdslogg'
 import { Rikteksteditor } from './components/stoffside/rikteksteditorkode'
-import { lesScenarioregler, reglerForModul } from './faginnhold/scenarioregler'
-import { thcReglerFra } from './faginnhold/thcregler'
-import { lesBeUrinModell } from './katalog/beUrinModell'
 import { utenSider } from './faginnhold/sok'
 import { arbeidsflate, flatebakgrunn } from './components/grupper/arbeidsflate'
 import { ForslagskildeProvider } from './components/forslag/Forslagskilde'
 import { Fortolkningsforslag } from './components/forslag/Fortolkningsforslag'
 import { kallMot } from './legemiddeldata/lager'
-import { useClipboard } from './hooks/useClipboard'
-import { useCopyFlash } from './hooks/useCopyFlash'
-import { useHenting } from './hooks/useHenting'
-import { usePubliserteRegler } from './hooks/usePubliserteRegler'
-import {
-  digitToIndex,
-  erBekreftelse,
-  lagOverSiden,
-  SKJULT_FORTOLKNING,
-  VIST_FORTOLKNING,
-  useKeyboard,
-} from './hooks/useKeyboard'
 import { oppover, useRute } from './hooks/useRute'
 import {
   AnalyttkatalogKilde,
@@ -102,8 +60,6 @@ import {
   useHentAnalyttkatalog,
 } from './katalog/Analyttkatalogkilde'
 import { useNaarLedig } from './hooks/useNaarLedig'
-import { lesPubliserteRegelsett } from './regler/kommentarer'
-import { slaOpp } from './regler/publiserte'
 import {
   Diskusjonsmeny,
   Forslagsside,
@@ -119,43 +75,20 @@ import {
   Verktoyside,
   Versjonsside,
 } from './sidekode'
-import { useBevart } from './oppdatering/Bevaring'
-import { meldSide, roligOyeblikk } from './oppdatering/sider'
-import { fortolkningsform, initialState, isIdle, reducer, stageOf, type Action, type Stage } from './state'
-import type { Analyte } from './types'
+import { meldSide } from './oppdatering/sider'
+import { isIdle } from './state'
 import { lagVerktoysperrelager } from './verktoy/sperrer'
 import { lagRegelvarsellager } from './verktoy/overvaking/regelvarsler'
 import { VerktoytilgangProvider, verktoyeneVisesFor } from './verktoy/synlighet'
 import { kalenderbytte, personalfagmiljo, synligRute, utenPersonal } from './personaltilgang'
 import { Oppstart } from './components/konto/Oppstart'
 import { Kontoflate, type Konto } from './Kontoflate'
+import { BLINK, useFortolkning } from './components/fortolkning/useFortolkning'
+import { Fortolkningsscene } from './components/fortolkning/Fortolkningsscene'
 
 // Åpnes appen på en slik side (en direkte lenke, eller siden som sto før en
 // oppdatering), hentes koden til den sammen med appen, ikke etter den.
 if (typeof window !== 'undefined') for (const kode of sidekodeFor(lesRute(window.location.hash))) kode.forhandslast()
-
-const KOPIFEIL = 'Fikk ikke tilgang til utklippstavlen. Kopier teksten manuelt.'
-
-/**
- * Kvitteringen for kopieringen, i millisekunder.
- *
- * `BLINK` er hele blinket. `STEGBYTTE` er hvor lenge båndknappene blir stående
- * etterpå, så blinket rekker å starte ved knappen som ble brukt før limsteget
- * overtar; resten av blinket går der. Begge er korte med vilje — kvitteringen
- * skal rekke å bli sett uten å legge seg i veien for neste svar.
- *
- * `STEGBYTTE` holder bare igjen bildet. Tilstanden går videre med én gang
- * kommentaren er kopiert, slik at et tastetrykk i mellomtiden gjør det samme
- * som ellers i limsteget i stedet for å falle på gulvet.
- */
-const BLINK = 500
-const INGEN_ALTERNATIVER: EtgAlternativ[] = []
-const STEGBYTTE = 130
-
-/** Enter og mellomrom skal ikke både trykke en fokusert knapp og utløse stegets handling. */
-function buttonHasFocus(): boolean {
-  return document.activeElement?.tagName === 'BUTTON'
-}
 
 /**
  * Appen, når analyttkatalogen til fagmiljøet fortolkningen gjelder
@@ -248,16 +181,6 @@ function Arbeidsflate({
   // adskilte domener (docs/domener.md): ingen av dem lenker til eller leser
   // fra den andre.
   const katalog = useAnalyttkatalog()
-  // Fortolkningen overlever en oppdatering av appen, med analytten lest tilbake etter koden.
-  const fortolkningsformen = useMemo(() => fortolkningsform(katalog.fortolkninger), [katalog])
-  // Analyttene etter nøkkelen fortolkningssiden deres har i adressen.
-  const analyttEtterNokkel = useMemo(
-    () => new Map(katalog.fortolkninger.map((a) => [fortolkningsnokkel(a.kode), a])),
-    [katalog],
-  )
-  const [state, setState] = useBevart('fortolkning', initialState, fortolkningsformen)
-  const dispatch = useCallback((action: Action) => setState((forrige) => reducer(forrige, action)), [setState])
-  const [failedCopy, setFailedCopy] = useState<string | null>(null)
   const profil = useProfil()
   const { tema, bevegelse, thcVisualisering, faginnholdsklienter, stoffregister, sokeindeks, kanoniskStoff } = konto
   // Fagsøkets indeks hentes når appen har tid til overs etter at arbeidsflaten
@@ -270,30 +193,6 @@ function Arbeidsflate({
   // Skjemaene på fagsidene, i diskusjonene, gruppene og idéene trenger
   // rikteksteditoren; lesingen gjør ikke det, og venter derfor ikke på den.
   useNaarLedig(Rikteksteditor.forhandslast)
-  const copy = useClipboard()
-  const { flash, show } = useCopyFlash(BLINK)
-  /**
-   * Steget bildet henger igjen i mens kvitteringen starter der knappen sto —
-   * det steget kopieringen gikk ut fra. `null` når ingenting dveler. Se
-   * `STEGBYTTE` og `vist`.
-   */
-  const [dveler, setDveler] = useState<Stage | null>(null)
-  const stegbytte = useRef<number>()
-  /** Ruten båndknappen sto i — beviset i limsteget flyter opp fra den. */
-  const [bevisFra, setBevisFra] = useState<Rute | null>(null)
-
-  const stage = stageOf(state)
-  // Kopieringen svarer først etter en tur innom nettleseren, og skal legge
-  // kvitteringen i det steget den gikk ut fra. Refen holder det steget uten å
-  // binde `kopierOgGaaVidere` til en ny utgave for hver rendring.
-  const staaende = useRef(stage)
-  staaende.current = stage
-  // Søket dekker alt fagmiljøet kan fortolke, og filteret på hovedsiden
-  // smalner inn hva det kan finne.
-  const pool = useMemo(
-    () => filtrertPool(katalog.fortolkninger, state.metodefilter),
-    [katalog, state.metodefilter],
-  )
 
   // Nødstoppen for de kliniske verktøyene, lest av verktøysidene.
   const verktoysperrer = useMemo(() => lagVerktoysperrelager(klient()), [])
@@ -316,46 +215,6 @@ function Arbeidsflate({
     () => ({ ...faginnholdsklienter, kanRedigere: redigering.felles }),
     [faginnholdsklienter, redigering.felles],
   )
-  // Fortolkningsreglene databasen gir, er fagmiljøets fortolkningen gjelder
-  // (arbeidskonteksten, P4b). Byttes det, også til ingen, tømmes reglene før de nye hentes.
-  const regelkontekst = arbeidskontekst
-  const regelfagmiljo = rettigheter.arbeidsfagmiljo?.navn ?? null
-  // Reglene rusmiddelmodulene fortolkes med, hentet én gang for hele appen.
-  const scenarioregler = useHentScenarioregler(
-    useCallback(() => lesScenarioregler(klient()), []),
-    regelkontekst,
-  )
-  const hits = useMemo(() => search(state.query, pool), [state.query, pool])
-  // Tilfellene EtG-modulen velger mellom: scenariene i modulens regelsett.
-  const etgtilfeller = useMemo<Etgtilfeller | null>(() => {
-    const analytt = state.analyte
-    if (!analytt?.modul || !erEtgAnalytt(analytt)) return null
-    const modul = { id: analytt.modul.id, navn: analytt.navn }
-    return etgTilfeller(analytt, reglerForModul(scenarioregler.tilstand, modul, scenarioregler.provIgjen, regelfagmiljo))
-  }, [state.analyte, scenarioregler, regelfagmiljo])
-  const etgAlternativer = etgtilfeller?.status === 'klar' ? etgtilfeller.alternativer : INGEN_ALTERNATIVER
-
-  // Fortolkningsreglene er de publiserte regelsettene i databasen, hentet
-  // når appen åpnes. Referanseområdet for hver analytt står i fagmiljøets
-  // egen katalog. Steg 2 og tastene bruker det som gjelder analytten.
-  const hentRegler = useCallback(
-    async () => ({ regelsett: await lesPubliserteRegelsett(faginnhold.leser), referanseomrader: referanseomraderI(katalog) }),
-    [faginnhold.leser, katalog],
-  )
-  const regler = usePubliserteRegler(hentRegler, regelkontekst)
-
-  // THC-syremodulen fortolker med regelsettet og tekstene som er publisert.
-  const thc = useHenting(
-    useCallback(() => faginnhold.leser.lesThcRegelsett('publisert'), [faginnhold.leser]),
-    regelkontekst,
-  )
-  const { hentPaNytt: hentThcPaNytt } = thc
-  const thcRegler = useMemo(
-    () => thcReglerFra(thc.tilstand, hentThcPaNytt, regelfagmiljo),
-    [thc.tilstand, hentThcPaNytt, regelfagmiljo],
-  )
-  // Modellen for benzoylekgonin i urin hentes av modulen selv, når den åpnes.
-  const hentBeUrinModell = useCallback(() => lesBeUrinModell(klient()), [])
   const endringsloggleser = useMemo(() => lagEndringsloggleser(klient()), [])
   const { register, hentPaNytt: hentStoffsiderPaNytt } = stoffregister
   // En gammel adresse til en analytt fører til fortolkningen, etter katalogen.
@@ -395,11 +254,6 @@ function Arbeidsflate({
   const side = sidesti(rute)
   useEffect(() => meldSide(side), [side])
   useEffect(() => () => meldSide(null), [])
-  // Redigeringen av reglene og kommentarene en fortolkning gir, for
-  // administratorene i fagmiljøet, på en egen adresse under fortolkningen.
-  const redigererFortolkning = erRedigering(rute) && redigering.lokalt && state.analyte !== null
-  // Stoffsidene, søkesiden, verktøyene og redigeringen legger seg over fortolkningen, som står skjult bak.
-  const fortolkningSkjult = rute.side !== 'fortolkning' || redigererFortolkning
 
   // De arkiverte fagsidene og dem i papirkurven står ikke i søket.
   const sokbar = sokeindeks.tilstand
@@ -413,19 +267,12 @@ function Arbeidsflate({
     (adresse: string) => gaaTil(lesRute(adresse, register, katalog)),
     [gaaTil, register, katalog],
   )
-  const regeloppslag = useMemo(
-    () => (state.analyte ? slaOpp(regler.tilstand, state.analyte.kode) : null),
-    [regler.tilstand, state.analyte],
-  )
-  const regelsett = regeloppslag?.status === 'klar' ? regeloppslag.regelsett : null
-  const valgene = useMemo(() => (regelsett ? regelsettvalg(regelsett) : []), [regelsett])
 
   // En administrator kan ha publisert endringer på en fagside. Stoffsidene
   // hentes på nytt når hen går fra den, og fagsøket henter indeksen på nytt
   // neste gang det brukes, eller med én gang når hen går rett til søkesiden:
   // den har alt bedt om indeksen før denne effekten kjører, og ber ikke igjen.
   const varPaInfoside = useRef(paaInfoside)
-  const { hentPaNytt } = regler
   const { foreld: foreldSokeindeks } = sokeindeks
   const paaSokeside = rute.side === 'sok'
   useEffect(() => {
@@ -442,14 +289,6 @@ function Arbeidsflate({
     foreldSokeindeks,
   ])
 
-  // Etter en publisering i redigeringen bruker fortolkningen de nye reglene med en gang.
-  const { provIgjen: hentScenarioreglerPaNytt } = scenarioregler
-  const reglerPublisert = useCallback(() => {
-    hentPaNytt()
-    hentThcPaNytt()
-    hentScenarioreglerPaNytt()
-  }, [hentPaNytt, hentThcPaNytt, hentScenarioreglerPaNytt])
-
   // Redigeringen er bare for dem med endringsrett; for andre er adressen fortolkningen.
   useEffect(() => {
     if (erRedigering(rute) && redigering.kjent && !redigering.lokalt && rute.side === 'fortolkning') {
@@ -464,102 +303,6 @@ function Arbeidsflate({
     if (rute.side === 'verktoy' && !visVerktoy) gaaTil(FORSIDE, { erstatt: true })
   }, [rute, visVerktoy, gaaTil])
 
-  // Tilstandsmaskinen trenger alternativene det nye søket gir for å se om det
-  // smalner inn til én analytt, så søket kjøres her og ikke først når steget
-  // tegnes opp. Datasettet er lite nok til at det ikke merkes.
-  const setQuery = useCallback(
-    (value: string) => {
-      const matches = search(value, pool).map((hit) => hit.analyte)
-      dispatch({ type: 'sett-sok', value, matches })
-    },
-    [pool],
-  )
-
-  const slippBildet = useCallback(() => {
-    window.clearTimeout(stegbytte.current)
-    setDveler(null)
-  }, [])
-
-  /**
-   * Kopierer kommentaren knappen bærer og går videre til limsteget.
-   *
-   * Knappen står i bildet bare så lenge steget foran vises, enten den ble
-   * klikket eller valgt med et tastetrykk. Blinket legges der den står nå, og
-   * ruten følger med til limsteget, der beviset flyter opp fra den. Veien er
-   * den samme for konsentrasjonsbåndene, for cut-off-valget og for EtG og
-   * EtS.
-   */
-  const kopierOgGaaVidere = useCallback(
-    async (tekst: string, velger: string, videre: Action) => {
-      if (!(await copy(tekst))) {
-        setFailedCopy(tekst)
-        return
-      }
-      setFailedCopy(null)
-      const knapp = document.querySelector(velger)
-      show(knapp)
-      setBevisFra(ruteAv(knapp))
-      dispatch(videre)
-      setDveler(staaende.current)
-      window.clearTimeout(stegbytte.current)
-      stegbytte.current = window.setTimeout(() => setDveler(null), STEGBYTTE)
-    },
-    [copy, show],
-  )
-
-  const kopierValg = useCallback(
-    (valg: Kommentarvalg) =>
-      kopierOgGaaVidere(valg.kommentar, `[data-band="${valg.key}"]`, {
-        type: 'velg-band',
-        key: valg.key,
-      }),
-    [kopierOgGaaVidere],
-  )
-
-  /**
-   * Et valg i steg 2. De fleste kopierer kommentaren med én gang; cut-off-valget
-   * går innom kontrollspørsmålet først, siden funnet må være bekreftet av
-   * laboratoriet før kommentaren gjelder.
-   */
-  const velgValg = useCallback(
-    (valg: Kommentarvalg) => {
-      if (valg.key === CUTOFF_NOKKEL) {
-        dispatch({ type: 'spor', kontroll: 'cutoff' })
-        return
-      }
-      void kopierValg(valg)
-    },
-    [kopierValg],
-  )
-
-  /** Hovedkommentaren for tilfellet kopieres straks; resten hører til limsteget. */
-  const pickEtg = useCallback(
-    (alternativ: EtgAlternativ) => {
-      const forste = alternativ.plasseringer[0]
-      if (!forste) return
-      return kopierOgGaaVidere(forste.tekst, `[data-etg="${alternativ.id}"]`, {
-        type: 'velg-etg',
-        valg: alternativ.id,
-      })
-    },
-    [kopierOgGaaVidere],
-  )
-
-  const back = useCallback(() => {
-    slippBildet()
-    setFailedCopy(null)
-    dispatch({ type: 'tilbake' })
-  }, [slippBildet])
-
-  const velgAnalytt = useCallback(
-    (analyte: Analyte) => {
-      slippBildet()
-      setFailedCopy(null)
-      dispatch({ type: 'velg-analytt', analyte })
-    },
-    [slippBildet],
-  )
-
   /**
    * Lukker siden som står: ett steg opp i hierarkiet, langs veien brukeren
    * gikk (`useRute`, `domain/hierarki.ts`). Nettleserens tilbake følger historikken.
@@ -571,217 +314,15 @@ function Arbeidsflate({
   /** Redigeringen av en fortolkning går opp til fortolkningen av analytten. */
   const avsluttRedigering = opp
 
-  /**
-   * Fortolkningen av en analytt har sin egen adresse (`#/fortolkning/<nøkkel>`),
-   * og adressen og analytten følger hverandre. Velges en analytt i appen, går
-   * adressen dit, så tilbakeknappen i nettleseren går til der man var. Endres
-   * adressen utenfra — tilbake- og framknappen, et bokmerke, en lenke fra et
-   * varsel — åpnes analytten den peker på, eller søket når den ikke peker på
-   * noen. Det gjelder også når brukeren kommer til søket (`#/fortolkning`) fra
-   * en annen side, som forsiden eller menyen: da åpnes søket, og analytten som
-   * sto, ligger igjen i historikken. Ved oppstart vinner adressen når den har
-   * en analytt; ellers skrives den om til analytten som alt er åpen
-   * (fortolkningen overlevde en oppdatering av appen).
-   */
-  const analyttnokkel = state.analyte ? fortolkningsnokkel(state.analyte.kode) : undefined
-  const startet = useRef(false)
-  const forrigeAdresse = useRef<string | null>(null)
-  const forrigeAnalytt = useRef(analyttnokkel)
-  useEffect(() => {
-    const oppstart = !startet.current
-    startet.current = true
-    const adresseEndret = !oppstart && forrigeAdresse.current !== (rute.side === 'fortolkning' ? (rute.analytt ?? '') : null)
-    const analyttEndret = analyttnokkel !== forrigeAnalytt.current
-    forrigeAdresse.current = rute.side === 'fortolkning' ? (rute.analytt ?? '') : null
-    forrigeAnalytt.current = analyttnokkel
-    if (rute.side !== 'fortolkning' || rute.analytt === analyttnokkel) return
-    if ((oppstart && rute.analytt) || (adresseEndret && !analyttEndret)) {
-      const analytt = rute.analytt ? analyttEtterNokkel.get(rute.analytt) : undefined
-      if (analytt) velgAnalytt(analytt)
-      else if (rute.analytt) gaaTil(fortolkningsrute(state.analyte?.kode), { erstatt: true })
-      else {
-        slippBildet()
-        setFailedCopy(null)
-        dispatch({ type: 'forlat-analytt' })
-      }
-      return
-    }
-    gaaTil(fortolkningsrute(state.analyte?.kode), { erstatt: oppstart })
-  }, [rute, analyttnokkel, state.analyte, velgAnalytt, gaaTil, slippBildet, dispatch, analyttEtterNokkel])
+  // Fortolkningsflyten: tilstanden, reglene, tastaturet og kopieringen (`components/fortolkning/`).
+  const fortolkning = useFortolkning({ katalog, rettigheter, arbeidskontekst, faginnhold, rute, gaaTil, redigering })
+  const { state, vist, flash, harRegler, kanRedigeres, fortolkningsanalytter, reglerPublisert } = fortolkning
 
-  // Analyttene fortolkningen gjelder, for «Foreslå endring» i reglene og redigeringsretten.
-  const fortolkningsanalytter = useMemo(
-    () => (state.analyte ? analytterForFortolkning(state.analyte, katalog) : []),
-    [state.analyte, katalog],
-  )
-  /**
-   * Fortolkningen har regler og kommentarer: en modul med scenarioregler,
-   * THC-syre, eller en kode med et publisert regelsett. EtG og EtS har ingen.
-   * Alle kan foreslå endringer i dem. Administratorene kan redigere dem, og en
-   * redaktør for ett regelsett bare fortolkningen for kodene i det.
-   */
-  const harRegler = useMemo(() => {
-    const analytt = state.analyte
-    if (!analytt) return false
-    if (rusModulFor(analytt) || erThcAnalytt(analytt)) return true
-    const { tilstand } = regler
-    return tilstand.status === 'klar' && fortolkningsanalytter.some((a) => tilstand.etterKode.has(a.kode))
-  }, [state.analyte, regler, fortolkningsanalytter])
-  const kanRedigeres = useMemo(
-    () =>
-      harRegler &&
-      !!state.analyte &&
-      kanRedigereKodene(redigering, [state.analyte.kode, ...fortolkningsanalytter.map((a) => a.kode)]),
-    [harRegler, redigering, state.analyte, fortolkningsanalytter],
-  )
-
-  const settMetodefilter = useCallback((metode: string | null) => {
-    dispatch({ type: 'sett-metodefilter', metode })
-  }, [])
-
-  const reset = useCallback(() => {
-    slippBildet()
-    setFailedCopy(null)
-    dispatch({ type: 'nullstill' })
-    // En fortolkning som er nullstilt, har ingenting å miste.
-    roligOyeblikk()
-  }, [slippBildet])
-
-  useEffect(() => () => window.clearTimeout(stegbytte.current), [])
-
-  /**
-   * Valget kontrollsteget spør om. Det leses av regelsettet og ikke av
-   * spørsmålet som står, så bildet kan bli stående det korte øyeblikket etter
-   * at spørsmålet er besvart — se `dveler`.
-   */
-  const kontrollvalg = useMemo(() => (regelsett ? cutoffvalg(regelsett) : null), [regelsett])
-
-  /** Ja: kommentaren kopieres, og flyten går videre som ellers. */
-  const bekreftKontroll = useCallback(() => {
-    if (!state.kontroll || !kontrollvalg) return
-    void kopierValg(kontrollvalg)
-  }, [state.kontroll, kontrollvalg, kopierValg])
-
-  /**
-   * Alt + 1, Alt + 2 osv. setter filteret på hver sin analysemetode, i den
-   * rekkefølgen filterraden viser dem. Alt + 0 velger «Alle»: null hører ikke
-   * til noen metode, og står derfor for «ingen av dem».
-   *
-   * Snarveien ligger utenom `useKeyboard`, som med vilje slipper alle
-   * modifikatorkombinasjoner gjennom til nettleseren. Den leser `event.code`
-   * og ikke `event.key`, siden Alt gjør om tegnet på flere tastaturoppsett —
-   * det er den fysiske talltasten som gjelder.
-   *
-   * Ligger et lag over siden (`lagOverSiden`), hviler snarveien: endringsloggen
-   * fanger tastaturet for seg, sidemenyen — stoffregisteret — filtrerer ikke
-   * søket, og i fagsøket og diskusjonene skriver Alt + et tall et tegn (som en klamme)
-   * på flere tastaturoppsett.
-   */
-  useEffect(() => {
-    function paaTast(event: KeyboardEvent) {
-      if (!event.altKey || event.ctrlKey || event.metaKey) return
-      const truffet = /^Digit(\d)$/.exec(event.code)
-      if (!truffet?.[1]) return
-      const tall = Number(truffet[1])
-      if (tall > katalog.metoder.length || lagOverSiden()) return
-      event.preventDefault()
-      dispatch({
-        type: 'sett-metodefilter',
-        metode: tall === 0 ? null : (katalog.metoder[tall - 1]?.kode ?? null),
-      })
-    }
-    window.addEventListener('keydown', paaTast)
-    return () => window.removeEventListener('keydown', paaTast)
-  }, [katalog, dispatch])
-
-  // Enter og mellomrom bekrefter det samme, overalt i appen.
-  const confirm = useCallback(
-    (event: KeyboardEvent) => {
-      if (buttonHasFocus()) return
-      if (stage === 'search') {
-        // Bare når det ikke er noe å velge mellom. Ellers får mellomrom
-        // skrives inn i søkefeltet som vanlig. Det ene alternativet velger som
-        // regel seg selv i det søket smalner inn til det; her står det igjen
-        // fordi brukeren nettopp kom tilbake fra den analytten.
-        if (hits.length !== 1 || !hits[0]) return
-        event.preventDefault()
-        dispatch({ type: 'velg-analytt', analyte: hits[0].analyte })
-      } else if (stage === 'paste') {
-        // Mellomrom skal ikke avslutte fra et sted der tasten alt har en jobb
-        // — som feltet for manuell kopiering, der teksten skal kunne markeres
-        // og kopieres i fred.
-        if (!erBekreftelse(event)) return
-        event.preventDefault()
-        reset()
-      }
-    },
-    [stage, hits, reset],
-  )
-
-  useKeyboard({
-    Escape: (e) => {
-      e.preventDefault()
-      back()
-    },
-    Enter: confirm,
-    ' ': confirm,
-
-    ...Object.fromEntries(
-      '0123456789'.split('').map((digit) => [
-        digit,
-        (e: KeyboardEvent) => {
-          const index = digitToIndex(digit)
-          if (index === null) return
-
-          if (stage === 'search' && state.query !== '') {
-            const hit = hits[index]
-            if (!hit) return
-            e.preventDefault()
-            dispatch({ type: 'velg-analytt', analyte: hit.analyte })
-          } else if (stage === 'band') {
-            const valg = valgene[index]
-            if (!valg) return
-            e.preventDefault()
-            velgValg(valg)
-          } else if (stage === 'kontroll') {
-            // 1 er ja, 2 er nei — i den rekkefølgen knappene står.
-            const svar = [bekreftKontroll, back][index]
-            if (!svar) return
-            e.preventDefault()
-            svar()
-          } else if (stage === 'etg') {
-            const alternativ = etgAlternativer[index]
-            if (!alternativ) return
-            e.preventDefault()
-            void pickEtg(alternativ)
-          } else if (stage === 'paste') {
-            // Alle sifre avslutter, slik at man kan bruke samme talltast som i
-            // forrige bilde for å komme raskt videre.
-            e.preventDefault()
-            reset()
-          }
-        },
-      ]),
-    ),
-  })
-
-  const valgtValg = state.bandKey ? valgene.find((v) => v.key === state.bandKey) : undefined
-  const rusModul = state.analyte ? rusModulFor(state.analyte) : undefined
-  const etgAlternativ = state.etgValg ? etgAlternativer.find((a) => a.id === state.etgValg) : undefined
-  // Et valgt tilfelle reglene ikke har: mens de hentes eller ikke kunne
-  // hentes, vises valget av tilfelle med statusen deres, og har de det ikke
-  // (lenger), for eksempel etter en oppdatering, velges det på nytt.
-  const etgValgUtenTilfelle = state.etgValg !== null && !etgAlternativ
-  useEffect(() => {
-    if (etgValgUtenTilfelle && etgtilfeller?.status === 'klar') dispatch({ type: 'velg-etg', valg: null })
-  }, [etgValgUtenTilfelle, etgtilfeller, dispatch])
-
-  /**
-   * Steget som vises. Det henger etter `stage` i det korte øyeblikket knappene
-   * i steget foran blir stående, så kvitteringen rekker å starte der knappen
-   * sto. Tastene følger `stage` og venter ikke på bildet.
-   */
-  const vist = dveler ?? stage
+  // Redigeringen av reglene og kommentarene en fortolkning gir, for
+  // administratorene i fagmiljøet, på en egen adresse under fortolkningen.
+  const redigererFortolkning = erRedigering(rute) && redigering.lokalt && state.analyte !== null
+  // Stoffsidene, søkesiden, verktøyene og redigeringen legger seg over fortolkningen, som står skjult bak.
+  const fortolkningSkjult = rute.side !== 'fortolkning' || redigererFortolkning
 
   // Diskusjonene hører til siden som står åpen: en fagside, fortolkningen
   // av én analytt, stoffregisteret, en gruppe den innloggede leser, eller
@@ -1017,105 +558,12 @@ function Arbeidsflate({
                 brukeren har fylt inn, er der når hen kommer tilbake. Tastene dens
                 gjelder bare mens den vises og fokus står i den eller ingen
                 steder — se `tastenGjelderFortolkningen`. */}
-            <main
-              className="scene"
-              hidden={fortolkningSkjult}
-              data-fortolkning={fortolkningSkjult ? SKJULT_FORTOLKNING : VIST_FORTOLKNING}
-            >
-              {/* Forsiden er ett klikk unna, men aldri ett Escape unna: søket er siste stopp. */}
-              {vist === 'search' && (
-                <Button variant="subtle" className="fortolkning__forsiden" icon={<Ikon navn="back" />} onClick={tilForsiden}>
-                  Til forsiden
-                </Button>
-              )}
-              {vist === 'search' && (
-                <SearchStep
-                  query={state.query}
-                  hits={hits}
-                  metodefilter={state.metodefilter}
-                  onFilter={settMetodefilter}
-                  onQueryChange={setQuery}
-                  onSelect={velgAnalytt}
-                  onReset={reset}
-                  synlig={!fortolkningSkjult}
-                />
-              )}
-
-              {vist === 'band' && state.analyte && regeloppslag && (
-                <BandStep
-                  analyte={state.analyte}
-                  regler={regeloppslag}
-                  valg={valgene}
-                  onPick={velgValg}
-                  onBack={back}
-                  onProvIgjen={hentPaNytt}
-                  failed={failedCopy ? { message: KOPIFEIL, comment: failedCopy } : null}
-                  fagmiljo={regelfagmiljo}
-                />
-              )}
-
-              {vist === 'kontroll' && kontrollvalg && (
-                <KontrollStep
-                  valg={kontrollvalg}
-                  sporsmal={CUTOFF_SPORSMAL}
-                  onJa={bekreftKontroll}
-                  onNei={back}
-                  failed={failedCopy ? { message: KOPIFEIL, comment: failedCopy } : null}
-                />
-              )}
-
-              {vist === 'thc' && state.analyte && <ThcStep analyte={state.analyte} regler={thcRegler} onBack={back} copy={copy} flashAt={show} visualisering={thcVisualisering} />}
-              {vist === 'be_urin' && state.analyte && (
-                <BeUrinStep analyte={state.analyte} hentModell={hentBeUrinModell} kontekst={regelkontekst} onBack={back} />
-              )}
-
-              {vist === 'rus' && state.analyte && rusModul && (
-                <RusStep
-                  // Modulen holder sine egne valg. Bytter analytten, skal de nulles,
-                  // og nøkkelen gir modulen en frisk tilstand i stedet for å måtte
-                  // rydde i den fra utsiden.
-                  key={rusModul.id}
-                  analyte={state.analyte}
-                  modul={rusModul}
-                  regler={reglerForModul(scenarioregler.tilstand, rusModul, scenarioregler.provIgjen, regelfagmiljo)}
-                  onBack={back}
-                  onFinish={reset}
-                  copy={copy}
-                  flashAt={show}
-                />
-              )}
-
-              {(vist === 'etg' || (vist === 'etg-paste' && etgValgUtenTilfelle)) && state.analyte && etgtilfeller && (
-                <EtgStep
-                  analyte={state.analyte}
-                  tilfeller={etgtilfeller}
-                  onPick={(alternativ) => void pickEtg(alternativ)}
-                  onBack={back}
-                  failed={failedCopy ? { message: KOPIFEIL, comment: failedCopy } : null}
-                />
-              )}
-
-              {vist === 'etg-paste' && etgAlternativ && (
-                <EtgPasteStep
-                  alternativ={etgAlternativ}
-                  fra={bevisFra}
-                  onBack={back}
-                  onFinish={reset}
-                  copy={copy}
-                  flashAt={show}
-                />
-              )}
-
-              {vist === 'paste' && state.analyte && valgtValg && (
-                <PasteStep
-                  analyte={state.analyte}
-                  valg={valgtValg}
-                  fra={bevisFra}
-                  onBack={back}
-                  onFinish={reset}
-                />
-              )}
-            </main>
+            <Fortolkningsscene
+              fortolkning={fortolkning}
+              fortolkningSkjult={fortolkningSkjult}
+              tilForsiden={tilForsiden}
+              thcVisualisering={thcVisualisering}
+            />
 
             {diskusjonsside && (
               <Suspense fallback={null}>
