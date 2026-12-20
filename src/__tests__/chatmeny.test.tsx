@@ -126,11 +126,20 @@ beforeEach(() => {
   tilstand.chat.clear()
   tilstand.chat.set(SANDKASSE, lagTestchat({ merkLest, lestTilNr: 0 }))
   tilstand.chat.set(FAGLIG, lagTestchat({ merkLest }))
+  // jsdom tegner ingenting: meldingslista har en høyde fra starten, som i en nettleser.
+  // En liste uten høyde er skjult for rullingen (`useMeldingslogg`) og står ikke nederst.
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.getAttribute('role') === 'log' ? 400 : 0
+    },
+  })
 })
 
 afterEach(() => {
   cleanup()
   delete document.documentElement.dataset.chatmeny
+  Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight')
 })
 
 function vis(start: Rute = { side: 'forside' }, grupper?: MineGrupper) {
@@ -242,6 +251,40 @@ describe('chatmenyen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Til alle samtaler' }))
     expect(within(meny()).getByRole('region', { name: 'Samtaler' })).toBeTruthy()
     expect(within(meny()).queryByRole('log')).toBeNull()
+  })
+
+  it('åpner en samtale med fokus i skrivefeltet, og «Til alle samtaler» går tilbake til raden', async () => {
+    vis()
+    await apneMenyen()
+    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await waitFor(() => expect(document.activeElement).toBe(within(meny()).getByRole('textbox', { name: 'Melding til Sandkassegruppen' })))
+    await userEvent.click(screen.getByRole('button', { name: 'Til alle samtaler' }))
+    await waitFor(() => expect(document.activeElement?.closest('.chatrad')?.textContent).toContain('Sandkassegruppen'))
+  })
+
+  it('gir skrivefeltet fokus også når samtalen må hentes først', async () => {
+    tilstand.chat.set(SANDKASSE, lagTestchat({ status: 'laster', meldinger: [] }))
+    const { rerender } = render(<App start={{ side: 'forside' }} gaaTilSpion={vi.fn()} tilbakeSpion={vi.fn()} />)
+    await apneMenyen()
+    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await act(() => new Promise((ferdig) => setTimeout(ferdig, 50)))
+    expect(within(meny()).queryByRole('textbox')).toBeNull()
+    tilstand.chat.set(SANDKASSE, lagTestchat({ merkLest }))
+    rerender(<App start={{ side: 'forside' }} gaaTilSpion={vi.fn()} tilbakeSpion={vi.fn()} />)
+    await waitFor(() => expect(document.activeElement).toBe(within(meny()).getByRole('textbox', { name: 'Melding til Sandkassegruppen' })))
+  })
+
+  it('på berøringsskjerm får meldingslista fokus når en samtale åpnes, så tastaturet ikke dekker den', async () => {
+    const ekte = window.matchMedia
+    window.matchMedia = ((sporring: string) => ({ ...ekte?.(sporring), matches: sporring === '(pointer: coarse)', media: sporring })) as typeof window.matchMedia
+    try {
+      vis()
+      await apneMenyen()
+      await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+      await waitFor(() => expect(document.activeElement).toBe(within(meny()).getByRole('log', { name: 'Meldinger i Sandkassegruppen' })))
+    } finally {
+      window.matchMedia = ekte
+    }
   })
 
   it('har alt chatfanen på gruppesiden hadde (docs/gruppechat.md, «Chatmenyen»)', async () => {

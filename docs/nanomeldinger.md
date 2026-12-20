@@ -175,9 +175,9 @@ direktemeldingene og nanomeldingene.
   ringing ikke sa fra om, og oppdager at tilgangen er tatt. Panelet står på
   forsiden hos alle, så det hviler når ingen har rørt appen på to minutter
   (pekeren, en tast, hjulet, et trykk) og sanntiden står: da går det hvert
-  femte minutt (`HVILELIVSTEGN_MS`, som appens øvrige sjekker), og med en gang
+  fjerde og et halvt minutt, aldri mer enn fem (`HVILELIVSTEGN_MS`, som appens øvrige sjekker), og med en gang
   brukeren rører appen igjen. En åpen, synlig fane ingen bruker, gjør dermed
-  12 kall i timen i stedet for 80. Nye meldinger kommer som før gjennom
+  13–14 kall i timen i stedet for 80. Nye meldinger kommer som før gjennom
   dørklokken. Uten sanntiden, og mens appen er i bruk, går livstegnet hvert
   45. sekund. Følgen, godtatt av Peder 20.12.2026: tas tilgangen fra en som
   har panelet åpent, tømmes panelet innen ett minutt mens appen er i bruk; på

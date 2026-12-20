@@ -465,6 +465,34 @@ describe('rullingen og historikken', () => {
     render(<Gruppechat chat={lagTestchat({ lestTilNr: 3 })} gruppe={GRUPPE} />)
     expect(within(logg()).getByText('Nye meldinger').closest('li')?.nextElementSibling?.getAttribute('data-nr')).toBe('4')
   })
+
+  it('åpner ved «Nye meldinger» når skillet ikke synes nederst, og merker lest først nede', () => {
+    // Alt som er hentet, er ulest: skillet står øverst i en lang liste.
+    const maal: Record<string, (el: HTMLElement) => number> = {
+      scrollHeight: (el) => (el.getAttribute('role') === 'log' ? 2000 : 0),
+      offsetTop: (el) => (el.classList.contains('chatlogg__nye') ? 100 : 0),
+    }
+    for (const [navn, les] of Object.entries(maal)) {
+      Object.defineProperty(HTMLElement.prototype, navn, {
+        configurable: true,
+        get(this: HTMLElement) {
+          return les(this)
+        },
+      })
+    }
+    try {
+      const merkLest = vi.fn()
+      render(<Gruppechat chat={lagTestchat({ meldinger: syntetiskeMeldinger(30), lestTilNr: 0, merkLest })} gruppe={GRUPPE} />)
+      expect(logg().scrollTop).toBe(100)
+      expect(merkLest).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: /nye meldinger/ })).toBeTruthy()
+      logg().scrollTop = 1600
+      fireEvent.scroll(logg())
+      expect(merkLest).toHaveBeenCalledWith(30)
+    } finally {
+      for (const navn of Object.keys(maal)) Reflect.deleteProperty(HTMLElement.prototype, navn)
+    }
+  })
 })
 
 describe('tilstandene', () => {

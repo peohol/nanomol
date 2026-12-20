@@ -27,7 +27,7 @@ import { feiltekst } from './livssyklus'
 /** Så gammel kan en ubekreftet melding være og likevel sendes av seg selv når kontrolleren startes igjen. */
 export const GJENOPPTAS_INNEN_MS = 10 * 60_000
 /** Det som står ved en melding som har ventet for lenge til å sendes av seg selv. */
-export const IKKE_SENDT = 'Meldingen ble ikke sendt.'
+export const IKKE_SENDT = 'Samtalen ble lukket før meldingen var sendt.'
 
 /** Det køen trenger av en ventende melding. */
 export interface Sending {

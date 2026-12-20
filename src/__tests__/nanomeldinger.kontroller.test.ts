@@ -215,7 +215,7 @@ describe('livstegnet', () => {
     return hentinger.kall.length - for_
   }
 
-  it('hviler når ingen rører appen og sanntiden står: 12 hentinger i timen i stedet for 80', async () => {
+  it('hviler når ingen rører appen og sanntiden står: 14 hentinger i timen i stedet for 80', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
     const { hentinger, kanal } = await apnet(side([melding(1)]))
     kanal('tilkoblet')
@@ -223,8 +223,8 @@ describe('livstegnet', () => {
     hentinger.nr(0).svar(endringer())
     await ferdig()
     const iTimen = await hentingerI(60 * 60_000, hentinger)
-    expect(iTimen).toBeGreaterThanOrEqual(11)
-    expect(iTimen).toBeLessThanOrEqual(60 * 60_000 / HVILELIVSTEGN_MS + 2)
+    expect(iTimen).toBeGreaterThanOrEqual(12)
+    expect(iTimen).toBeLessThanOrEqual(60 * 60_000 / (HVILELIVSTEGN_MS - LIVSTEGN_MS) + 2)
   })
 
   it('går hvert 45. sekund når sanntiden ikke står, så nye meldinger likevel kommer', async () => {

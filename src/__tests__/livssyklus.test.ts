@@ -75,15 +75,31 @@ describe('livstegnet med hvile (nanomeldingene)', () => {
     expect(hentet.antall).toBe(80)
   })
 
-  it('går hvert femte minutt når ingen har rørt appen på en stund: 12 kall i timen i stedet for 80', () => {
+  it('går minst hvert femte minutt når ingen har rørt appen på en stund: 14 kall i timen i stedet for 80', () => {
     const hentet = startet({ hvilelivstegnMs: HVILE_MS })
     // De to første minuttene er appen i bruk (den ble nettopp åpnet).
     vi.advanceTimersByTime(I_BRUK_MS)
     expect(hentet.antall).toBe(2)
     hentet.antall = 0
     vi.advanceTimersByTime(TIME)
-    expect(hentet.antall).toBeGreaterThanOrEqual(11)
-    expect(hentet.antall).toBeLessThanOrEqual(12)
+    expect(hentet.antall).toBeGreaterThanOrEqual(13)
+    expect(hentet.antall).toBeLessThanOrEqual(14)
+  })
+
+  it('lar aldri mer enn fem minutter gå mellom to livstegn under hvilen', () => {
+    const hentet = startet({ hvilelivstegnMs: HVILE_MS })
+    let sist = Date.now()
+    let lengst = 0
+    for (let t = 0; t < TIME; t += LIVSTEGN_MS) {
+      const for_ = hentet.antall
+      vi.advanceTimersByTime(LIVSTEGN_MS)
+      if (hentet.antall > for_) {
+        lengst = Math.max(lengst, Date.now() - sist)
+        sist = Date.now()
+      }
+    }
+    expect(lengst).toBeLessThanOrEqual(HVILE_MS)
+    expect(lengst).toBeGreaterThan(HVILE_MS - LIVSTEGN_MS)
   })
 
   it('henter med en gang brukeren er tilbake etter en hvil, og går så hvert 45. sekund igjen', () => {
@@ -102,9 +118,11 @@ describe('livstegnet med hvile (nanomeldingene)', () => {
 
   it('henter ikke når brukeren er tilbake rett etter et livstegn', () => {
     const hentet = startet({ hvilelivstegnMs: HVILE_MS })
-    // Hvilen: livstegnet går først når det er fem minutter siden forrige.
-    vi.advanceTimersByTime(I_BRUK_MS + HVILE_MS)
-    const for_ = hentet.antall
+    // Hviler: vent til et livstegn har gått.
+    vi.advanceTimersByTime(I_BRUK_MS)
+    let for_ = hentet.antall
+    while (hentet.antall === for_) vi.advanceTimersByTime(LIVSTEGN_MS)
+    for_ = hentet.antall
     vi.advanceTimersByTime(1000)
     ror()
     expect(hentet.antall).toBe(for_)
@@ -118,7 +136,7 @@ describe('livstegnet med hvile (nanomeldingene)', () => {
     tilkoblet.verdi = true
     hentet.antall = 0
     vi.advanceTimersByTime(TIME)
-    expect(hentet.antall).toBeLessThanOrEqual(12)
+    expect(hentet.antall).toBeLessThanOrEqual(14)
   })
 
   it('går ikke mens fanen er skjult, og lytter ikke etter stoppet', () => {
