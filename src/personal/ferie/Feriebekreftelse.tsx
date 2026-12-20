@@ -3,9 +3,10 @@
  * vanlig dialog som sier nøyaktig hva som bekreftes, også det filtrene
  * skjuler, før noe skjer.
  *
- * - Alle vurderte ønsker bekreftes, alt eller ingenting; «Ikke vurdert» røres
- *   ikke. Er noe endret siden (PT409), gjøres ingenting: lista hentes på nytt,
- *   og dialogen ber om en ny gjennomgang.
+ * - Alle vurderte ønsker bekreftes, alt eller ingenting, for datoene fra i
+ *   dag (A-REV-03); «Ikke vurdert» og passerte dager røres ikke. Er noe
+ *   endret siden (PT409), gjøres ingenting: lista hentes på nytt, og dialogen
+ *   ber om en ny gjennomgang.
  * - Egenregistrert ferie som avvises, fjernes fra kalenderen. Det er en egen,
  *   uttrykkelig beslutning: dialogen nevner ferien og krever et eget kryss.
  * - Bekreftelsen har en ID som tas vare på sammen med nøyaktig de vurderingene
@@ -23,7 +24,7 @@ import { FinnesIkke } from '../grunnlag'
 import { Kalenderfeil } from '../kalender/api'
 import { KIkon, Knapp } from '../kalender/deler'
 import { bekreftFerie, type Ferieonske } from './api'
-import { antall, delene, delspenn, type Bekreftelsesgrunnlag } from './modell'
+import { antall, bekreftelsesdeler, type Bekreftelsesgrunnlag } from './modell'
 
 /** Vurderingene en bekreftelse gjelder (ID og revisjon), i fast rekkefølge: bekreftelsens ID hører til nøyaktig denne lista. */
 export const vurderingsliste = (v: readonly { id: string; revisjon: number }[]): string =>
@@ -111,14 +112,8 @@ export function Feriebekreftelse({
     }
   }
 
-  const hvaSkjer = (o: Ferieonske) =>
-    delene(o)
-      .filter((d) => d.vurdering)
-      .map((d) => ({
-        nokkel: `${d.fra}|${d.til}`,
-        datoer: ((x) => datospenn(x.fra, x.til, iDag))(delspenn(o, d)),
-        godkjent: d.vurdering === 'godkjenn',
-      }))
+  /** Det som bekreftes for ønsket: de vurderte delene, med datoene fra i dag. */
+  const hvaSkjer = (o: Ferieonske) => bekreftelsesdeler(o, iDag).map((d) => ({ ...d, datoer: datospenn(d.fra, d.til, iDag) }))
 
   return (
     <Modallag
@@ -161,7 +156,9 @@ export function Feriebekreftelse({
             {antall(grunnlag.skjult, 'av dem er', 'av dem er')} skjult av utvalget eller filtrene nå, og bekreftes også.
           </p>
         )}
-        <p className="felt__hjelp">Ønsker som ikke er vurdert, røres ikke.</p>
+        <p className="felt__hjelp">
+          Ønsker som ikke er vurdert, røres ikke.{grunnlag.passert && ' Bekreftelsen gjelder fra i dag: dager som er passert, står som de er.'}
+        </p>
         {kritiskeDager > 0 && (
           <p className="ferie__advarsel ferie__advarsel--bemanning" role="note">
             <span>
@@ -173,7 +170,16 @@ export function Feriebekreftelse({
           <div className="ferie__advarsel" role="note">
             <p>
               <KIkon navn="advarsel" storrelse="ui" /> Ferie medarbeideren har lagt inn selv, fjernes fra kalenderen når den avvises:{' '}
-              {grunnlag.ferieAvvist.map((o) => `${navn(o.medarbeider)} (${datospenn(o.fra, o.til, iDag)})`).join(', ')}.
+              {grunnlag.ferieAvvist
+                .map(
+                  (o) =>
+                    `${navn(o.medarbeider)} (${hvaSkjer(o)
+                      .filter((d) => !d.godkjent)
+                      .map((d) => d.datoer)
+                      .join(', ')})`,
+                )
+                .join(', ')}
+              .
             </p>
             <label className="avkryssing">
               <input type="checkbox" checked={ferieForstatt} onChange={(e) => settFerieForstatt(e.target.checked)} aria-describedby={`${id}-ferie`} />

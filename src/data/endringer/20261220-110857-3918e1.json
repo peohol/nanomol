@@ -1,0 +1,16 @@
+{
+  "id": "20261220-110857-3918e1",
+  "semver": "patch",
+  "opprettet": "2026-12-20T11:08:57Z",
+  "sammendrag": "Ferieplanleggingen: et avslag gir tilbake statusen ferieønsket erstattet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Hadde medarbeideren en annen status den dagen, for eksempel hjemmekontor hver fredag, og byttet den til et ferieønske, står statusen der igjen når ønsket avvises. Før ble dagen stående tom.",
+    "Avslaget kan fortsatt omgjøres i Arkiv for hele ønsket: statusen som kom tilbake, viker da for ferien igjen.",
+    "Dialogen «Bekreft behandling av ferieønsker» viser og teller bare dagene fra i dag for et ønske som alt har begynt, og sier at de passerte dagene står som de er."
+  ]
+}
