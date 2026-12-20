@@ -1,0 +1,17 @@
+{
+  "id": "20261220-102921-a470b3",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:29:21Z",
+  "sammendrag": "Perioder: forhåndsvisningen teller de samme dagene som blir lagret",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Når du lager eller forlenger en periode og beholder en annen status på fredag eller mandag, teller forhåndsvisningen ikke lenger med helgen ved siden av. Den ble ikke lagret før heller, men antallet dager som ble vist, var for høyt.",
+    "Når du fjerner dager fra en periode, spør ikke dialogen lenger om en dag du alt har tatt ut av perioden og gitt en annen status. Den dagen står som den er."
+  ]
+}

@@ -413,6 +413,23 @@ interface Kjede {
 const FESTEVINDU_DAGER = 15;
 
 /**
+ * Har fridagen mistet arbeidsdagen den var bundet til (#1109)? Den nærmeste
+ * arbeidsdagen før eller etter (over høyst 31 fridager, som `overOpphold`) er
+ * tatt ut av perioden (et unntak i serien) og har ikke statusen. En slik
+ * fridag bandt bare arbeidsdagene sammen, og blir ikke stående. Som
+ * `personal.fridag_uten_feste` i databasen; brukt av normalformen her og av
+ * periodeplanen, så planen lover de samme dagene som blir lagret.
+ */
+export function fridagUtenFeste(dato: IsoDate, bro: (d: IsoDate) => boolean, tattUt: (d: IsoDate) => boolean, harStatusen: (d: IsoDate) => boolean): boolean {
+  if (!bro(dato)) return false;
+  return [-1, 1].some((steg) => {
+    let x = addDays(dato, steg);
+    for (let n = 1; n < 31 && bro(x); n++) x = addDays(x, steg);
+    return tattUt(x) && !harStatusen(x);
+  });
+}
+
+/**
  * Serien som fortsetter forbi den siste registreringen og det som er skrevet
  * (eller på ubestemt tid), og av dem den som slutter sist (så den med lavest
  * id); `undefined` når ingen gjør det. Som halen i
@@ -466,14 +483,14 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
     const erMedlem = (c: Periodecelle) => c.status === status && !c.laast && !c.aktivitet && (!c.serie || periodeserier.has(c.serie));
     // Fridagen har mistet arbeidsdagen den var bundet til: den nærmeste arbeidsdagen før eller etter (over høyst 31
     // fridager, som `overOpphold`) er et unntak i en av seriene og har ikke statusen. Aldri i en uttrykkelig periode.
-    const utenFeste = (dato: IsoDate, ider: readonly string[]): boolean => {
-      if (!bro(dato) || g.uttrykkelig?.some((u) => u.status === status && dato >= u.fra && dato <= u.til)) return false;
-      return [-1, 1].some((steg) => {
-        let x = addDays(dato, steg);
-        for (let n = 1; n < 31 && bro(x); n++) x = addDays(x, steg);
-        return ider.some((id) => unntak.get(id)?.has(x)) && !celler.some((c) => c.dato === x && c.status === status);
-      });
-    };
+    const utenFeste = (dato: IsoDate, ider: readonly string[]): boolean =>
+      !g.uttrykkelig?.some((u) => u.status === status && dato >= u.fra && dato <= u.til) &&
+      fridagUtenFeste(
+        dato,
+        bro,
+        (x) => ider.some((id) => unntak.get(id)?.has(x)),
+        (x) => celler.some((c) => c.dato === x && c.status === status),
+      );
     // Rundt det endrede tidsrommet (to uker til hver side) går slike fridager ut, før kjedene bygges.
     const los = new Set(
       celler.filter(

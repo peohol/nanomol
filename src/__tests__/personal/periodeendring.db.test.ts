@@ -587,9 +587,9 @@ describe('helgedager uten feste og den samme lagringen sendt to ganger (#1109)',
     for (const d of datoer) await sett(M(), d, null, (await celle(M(), d))!.revisjon)
   }
   /** Planlegger og lagrer som appen, mot kalenderen rundt datoene. */
-  async function utfor(fra: string, til: string, op: Periodeoperasjon) {
+  async function utfor(fra: string, til: string, op: Periodeoperasjon, valg: Periodevalg = {}) {
     const v = await se('adminB', addDays(fra, -14), addDays(til, 14), 'planner')
-    const plan = v.plan(op)
+    const plan = v.plan(op, valg)
     expect([plan.sperret, plan.trengerValg]).toEqual([[], []])
     t.bruker = 'adminB'
     await endrePerioder(p.S, v.kall(plan), plan.valg)
@@ -649,6 +649,39 @@ describe('helgedager uten feste og den samme lagringen sendt to ganger (#1109)',
     expect(hale.resultat).toMatchObject({ fra: tor2, til: fre2 })
     expect([await rader(tor2, ons2), await perioder(tor2, ons2)]).toEqual([ferie(tor2, fre2), [`${S_ID.vacation} ${tor2}–${fre2}`]])
     expect(await urolig(addDays(tor2, -7), addDays(ons2, 7))).toBe(0)
+  })
+
+  it('planen lover de samme dagene som blir lagret når en annen status beholdes ved siden av helgen (forløpssimulatoren, frø 1002 og 1004)', async () => {
+    // Ferie mandag–onsdag, så forlenget til tirsdag uka etter. Torsdag og fredag har Hjemmekontor, som beholdes:
+    // helgen har ingen arbeidsdag å stå inntil på den siden, og hører ikke til perioden.
+    const a = mandag(259)
+    const [man, ons, tor, fre, lor, son, man2, tir2] = [0, 2, 3, 4, 5, 6, 7, 8].map((n) => addDays(a, n)) as [string, string, string, string, string, string, string, string]
+    await utfor(man, ons, { art: 'sett', medarbeider: M(), status: S_ID.vacation, fra: man, til: ons })
+    await sett(M(), tor, S_ID.homeOffice)
+    await sett(M(), fre, S_ID.homeOffice)
+    const forlenget = await utfor(man, tir2, { art: 'kanter', periode: await perioden(man), fra: man, til: tir2 }, { andre: 'behold' })
+    const lagret = (await rader(man, tir2)).filter((r) => r.endsWith(` ${S_ID.vacation}`))
+    expect(lagret).toEqual(ferie(man, addDays(man, 1), ons, man2, tir2))
+    expect(ferie(...forlenget.resultat.datoer)).toEqual(lagret)
+    expect(forlenget.resultat.dager).toBe(5)
+    expect(await rader(lor, son)).toEqual([])
+
+    // En ny periode torsdag–lørdag der torsdag og fredag beholder Hjemmekontor: lørdagen alene blir ikke stående.
+    const b = mandag(273)
+    const [tor3, fre3, lor3] = [3, 4, 5].map((n) => addDays(b, n)) as [string, string, string]
+    await sett(M(), tor3, S_ID.homeOffice)
+    await sett(M(), fre3, S_ID.homeOffice)
+    const ny = await utfor(tor3, lor3, { art: 'sett', medarbeider: M(), status: S_ID.vacation, fra: tor3, til: lor3 }, { andre: 'behold' })
+    expect((await rader(tor3, lor3)).filter((r) => r.endsWith(` ${S_ID.vacation}`))).toEqual(ferie(...ny.resultat.datoer))
+    expect(ny.resultat.datoer).toEqual([])
+  })
+
+  it('planen lover ikke helgen foran en dag som fjernes midt i perioden', async () => {
+    const [tor, fre, , , man, tir, ons] = overHelgen(mandag(287))
+    await utfor(tor, ons, { art: 'sett', medarbeider: M(), status: S_ID.vacation, fra: tor, til: ons })
+    const plan = await utfor(tor, ons, { art: 'fjern', periode: await perioden(man), fra: man, til: man })
+    expect(plan.resultat.datoer).toEqual([tor, fre, tir, ons])
+    expect(await rader(tor, ons)).toEqual(ferie(...plan.resultat.datoer))
   })
 
   it('lar en periode brukeren selv lar slutte i helgen, stå med helgedagene', async () => {
