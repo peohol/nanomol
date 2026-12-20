@@ -1,0 +1,17 @@
+{
+  "id": "20261220-095751-4547ba",
+  "semver": "patch",
+  "opprettet": "2026-12-20T09:57:51Z",
+  "sammendrag": "Ferie: et ønske som omgjøres til «Ikke vurdert», hører til gjentakelsen det kom fra",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Når et ferievedtak omgjøres til «Ikke vurdert», eller godkjent ferie gjenopprettes etter at den ble fjernet, blir dagene igjen en del av gjentakelsen de kom fra, for eksempel et ønske om fri som gjentas hver uke. Før ble de stående som løse dager ved siden av gjentakelsen.",
+    "Det du ser i kalenderen, er som før. Endringen gjør at «alle i serien» og historikken stemmer etter en omgjøring."
+  ]
+}

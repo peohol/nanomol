@@ -661,7 +661,10 @@ aktiviteter.
   angre av «Bare denne» gir cellen innholdet tilbake og knytter den så
   uttrykkelig til serien igjen (`personal_gjenopprett_serieforekomst`,
   med revisjonen cellen fikk); lykkes det ikke, står den som vanlig
-  registrering.
+  registrering. Det samme gjør ferieflyten når den gir en registrering
+  tilbake med innholdet forekomsten hadde (omgjøring til «Ikke vurdert»,
+  gjenoppretting fra en sak; `personal.knytt_til_gjentakelser`,
+  docs/personal.md §6.6, #1145).
 - **Dekningen:** `personal.utvid_statusserier()` flytter horisonten frem
   hver time (pg_cron i Supabase, kalt direkte i testene) og ved hver
   seriekommando, bare der `personal` og `personal-gjentakelser` ikke er

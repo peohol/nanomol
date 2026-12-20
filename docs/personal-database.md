@@ -2148,7 +2148,9 @@ med de samme datoene, og skriver kalenderendringene gjennom
 `personal.skriv_kalender_internt` (de samme stiene som
 `personal_endre_kalender` etter kontrollen: låsene, `skriv_kalender_rader`,
 kladdcellene som går ut, normaliseringen), godkjenningene først og så
-avvisningene, som loggen merker med opphavet `ferieavslag`. Så
+avvisningene, som loggen merker med opphavet `ferieavslag`. Før
+normaliseringen knytter `personal.knytt_til_gjentakelser` det som er skrevet,
+til gjentakelsen det ble tatt ut av (under). Så
 vedtakene, godkjenningene, avslagene og beskjedene, og vurderingene fjernes.
 `personal.ferievedtak` settes lokalt i transaksjonen, så utløseren under ikke
 lager saker for fanens egne endringer.
@@ -2307,6 +2309,22 @@ er ledige og ikke gjenopprettet. Inngangene, alle bak
 
 Alle låser i samme rekkefølge som bekreftelsen og setter
 `personal.ferievedtak`, så de lager ingen nye saker.
+
+**Gjentakelsen registreringen ble tatt ut av** (#1145):
+`personal.skriv_kalender_internt` kaller
+`personal.knytt_til_gjentakelser(fagmiljø, endringer)` etter radene og før
+normaliseringen, for bekreftelsen, gjenopprettingen og omgjøringen. En løs
+registrering som nettopp er skrevet, knyttes til en gjentakelse hos
+medarbeideren når datoen er et unntak der av arten `endret` eller `slettet`
+og registreringen er lik forekomsten gjentakelsen ville hatt (status,
+klokkeslett og merknad, som `personal_gjenopprett_serieforekomst`): unntaket
+fjernes, og gjentakelsen får en revisjon med hendelsen `gjenopprettet`. Bare
+gjentakelser som ikke er perioder; en periode styres av normaliseringen
+alene. En gjentakelse en annen transaksjon holder, hoppes over uten å vente.
+Uten dette ble et ønske som var forekomster av en gjentakelse, stående to
+steder etter en omgjøring til «Ikke vurdert»: som unntak i gjentakelsen og i
+en ny periode normaliseringen laget av de løse registreringene. Prøvd i
+`ferie.gjentakelser.db.test.ts`.
 
 At godkjenningene, ferieansvaret, vurderingene og beskjedene følger det de
 gjelder (#1105), er prøvd i `ferie.overlever.db.test.ts`.
