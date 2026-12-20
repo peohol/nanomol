@@ -80,14 +80,19 @@ export function useSokeindeks(hent: Sokeindekshenter): {
   const haster = useRef(false)
 
   const hentOmNodvendig = useCallback((provAlt: boolean, ventes = true) => {
-    if (ventes) haster.current = true
-    if (status.current === 'laster') return
+    if (status.current === 'laster') {
+      // Samme henting, men nå venter noen på den.
+      if (ventes) haster.current = true
+      return
+    }
     if (status.current === 'klar' && !utdatert.current) {
       const alder = Date.now() - hentet.current.kl
       if (alder < SJEKK_ENDRINGER_ETTER_MS && !(hentet.current.mangler && alder >= PROV_MANGLENDE_ETTER_MS)) return
     }
     const denne = (siste.current += 1)
     const hadde = status.current === 'klar'
+    // Gjelder hentingen som starter her: en `krev` som ikke hentet noe, teller ikke for den neste.
+    haster.current = ventes
     status.current = 'laster'
     utdatert.current = false
     if (!hadde) setTilstand({ status: 'laster' })

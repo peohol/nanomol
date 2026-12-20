@@ -500,7 +500,10 @@ describe('indeksen fagsøket bruker', () => {
     expect(haster()).toBe(true)
     await act(async () => svar(indeks))
     expect(result.current.tilstand).toEqual({ status: 'klar', indeks })
-    // Neste henting i bakgrunnen haster ikke fordi den forrige gjorde det.
+    // Neste henting i bakgrunnen haster ikke fordi den forrige gjorde det,
+    // og heller ikke fordi noen søkte i den ferdige indeksen imellom.
+    act(() => result.current.krev())
+    expect(hent).toHaveBeenCalledTimes(1)
     act(() => {
       result.current.foreld()
       result.current.forbered()
