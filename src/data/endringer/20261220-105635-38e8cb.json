@@ -1,0 +1,18 @@
+{
+  "id": "20261220-105635-38e8cb",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:56:35Z",
+  "sammendrag": "Perioder: en periode over en dag med egen vakt kan lagres uten den dagen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Når du legger inn en periode, for eksempel «Ønske om fri», over en dag der du har en publisert vakt, sier dialogen nå hvilken dag det gjelder og hvilken vakt du har.",
+    "Du kan velge «Lagre uten denne dagen». Da lagres perioden for de andre dagene, og vakten står som før. Tidligere fikk du bare beskjed om at perioden ikke kunne lagres.",
+    "Bytte av vakt går fortsatt via vaktplanansvarlig."
+  ]
+}

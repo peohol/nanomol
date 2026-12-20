@@ -2,7 +2,8 @@
  * Konsekvensdialogen for en periodeendring (#860 del D, #864, felles kontrakt
  * §3): det samme vinduet for statusboblen, dra, håndtakene og markeringen i
  * året. Den viser bare det brukeren må ta stilling til, i den rekkefølgen
- * planen trenger valgene (`trengerValg`): egne andre statuser («Erstatt» /
+ * planen trenger valgene (`trengerValg`): dager med en egen vakt («Lagre uten
+ * denne dagen»), egne andre statuser («Erstatt» /
  * «Behold som unntak»), ulike klokkeslett samme dag, og til slutt, bare når en
  * kollega mister en vakt, det særskilte overtakelsestrinnet. Et valg er selve
  * handlingen; under hvert valg står én konsekvens (personal-design.md §2).
@@ -71,7 +72,7 @@ export function Periodekonsekvens({ plan, steg, beholdOvertakelse, foreldet, opp
   const mottaker = hvem?.medarbeider ?? ''
   const statusId = hvem?.status ?? ''
   const hoved = status(statusId, plan.resultat.fra)
-  const tittel = { andre: 'Noen datoer har andre statuser', tid: 'Ulike klokkeslett samme dag', merknad: 'Ulike merknader samme dag', overtakelse: 'Bekreft overtakelse', sperret: 'Kan ikke lagres' }[steg]
+  const tittel = { vakter: plan.egneVakter.length === 1 ? 'Én dag er opptatt' : 'Noen dager er opptatt', andre: 'Noen datoer har andre statuser', tid: 'Ulike klokkeslett samme dag', merknad: 'Ulike merknader samme dag', overtakelse: 'Bekreft overtakelse', sperret: 'Kan ikke lagres' }[steg]
   const lukk = () => !opptatt && onAvbryt()
 
   return (
@@ -102,6 +103,7 @@ export function Periodekonsekvens({ plan, steg, beholdOvertakelse, foreldet, opp
           </p>
         ) : null}
         <Hode plan={plan} def={hoved} navn={navnPaa(mottaker)} iDag={today} />
+        {steg === 'vakter' ? <Vakter plan={plan} hoved={hoved} status={status} onVelg={onVelg} opptatt={opptatt} /> : null}
         {steg === 'andre' ? <Andre plan={plan} hoved={hoved} status={status} iDag={today} onVelg={onVelg} opptatt={opptatt} /> : null}
         {steg in OPPLYSNINGSVALG ? <Opplysninger art={steg as Opplysningsart} plan={plan} iDag={today} onVelg={onVelg} opptatt={opptatt} /> : null}
         {steg === 'overtakelse' ? (
@@ -155,6 +157,60 @@ function grupperAndre(andre: readonly Periodeandre[]) {
     grupper.set(nokkel, g)
   }
   return [...grupper.values()].sort((a, b) => (a.datoer[0]! < b.datoer[0]! ? -1 : 1))
+}
+
+/**
+ * Dagene med en egen vakt medarbeideren ikke kan endre selv (#1159): hver dag navngitt med vakten, og ett valg som
+ * lagrer perioden uten dem. Samme mønster som «Lagre uten disse datoene» for gjentakelser; vakten står som den er.
+ */
+function Vakter({
+  plan,
+  hoved,
+  status,
+  onVelg,
+  opptatt,
+}: {
+  plan: Periodeplan
+  hoved: StatusDefinition | undefined
+  status: (id: string, d: IsoDate) => StatusDefinition | undefined
+  onVelg: (v: Periodevalg) => void
+  opptatt?: boolean | undefined
+}) {
+  const id = useId()
+  const en = plan.egneVakter.length === 1
+  const ny = hoved?.name ?? 'Statusen'
+  return (
+    <>
+      <p id={id}>{en ? 'Denne dagen' : `Disse ${plan.egneVakter.length} dagene`} får ikke statusen. Bytte av vakt går via vaktplanansvarlig.</p>
+      <ul className="periodekonsekvens__liste" aria-labelledby={id}>
+        {plan.egneVakter.map((v) => {
+          const def = status(v.status, v.dato)
+          return (
+            <li key={`${v.dato}${v.status}`} className="periodekonsekvens__rad" data-sperret="" data-egen-vakt={v.dato}>
+              <span className="periodekonsekvens__tegn" aria-hidden="true">
+                {def ? <StatusIkon def={def} /> : <KIkon navn="lock" />}
+              </span>
+              <span>
+                <strong>
+                  {dato.lang(v.dato)}: {def?.name ?? 'Vakt'}
+                </strong>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <Valgene
+        opptatt={opptatt}
+        valg={[
+          {
+            tekst: en ? 'Lagre uten denne dagen' : 'Lagre uten disse dagene',
+            under: setning(`${ny} lagres for de andre dagene, og ${en ? 'vakten' : 'vaktene'} står som før`),
+            velg: () => onVelg({ vakter: 'utelat' }),
+          },
+        ]}
+      />
+    </>
+  )
 }
 
 function Andre({

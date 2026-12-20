@@ -304,6 +304,15 @@ føres inn her.
     eksisterende statuser som unntak»; «Behold eksisterende klokkeslett»,
     «Bruk det nye klokkeslettet»). Avbryt står i foten, «Tilbake» i hodet
     etter et første valg. Et valg regner planen på nytt før neste trinn.
+  - *En dag med egen publisert vakt* (#1159): en kollega som legger en
+    periode over en dag der hen har en publisert vakt eller fordelt oppgave,
+    får først trinnet «Én dag er opptatt» («Noen dager er opptatt» for
+    flere). Hver dag står navngitt med vakten («Tirsdag 1. desember: Vakt
+    1»), med «Bytte av vakt går via vaktplanansvarlig.» over, og ett valg:
+    «Lagre uten denne dagen» («… disse dagene»). Perioden lagres for de
+    andre dagene, og vakten står som før; samme mønster som «Lagre uten
+    disse datoene» for gjentakelser. Vaktplanansvarlige får vakten som en
+    annen status de kan erstatte eller beholde, som før.
   - *Overtakelse* (bare når en kollega mister en vakt): «Bekreft
     overtakelse» viser et lite utsnitt av kalenderen, en rad per berørt
     medarbeider (den som overtar øverst), en kolonne per dato og

@@ -22,7 +22,7 @@ import { erForekomst } from '@delt/personal/gjentakelse'
 import type { Uttrykkelig } from '@delt/personal/forlop'
 import type { Gjenopprettingsmerke } from '@delt/personal/historikk'
 import type { Kladd, Kladdcelle } from '@delt/personal/kladd'
-import type { Periodeendring, Periodevalg } from '@delt/personal/periodeplan'
+import { serverensValg, type Periodeendring, type Periodevalg } from '@delt/personal/periodeplan'
 import { cellKey } from '@delt/personal/rules'
 import { delPaa, SERIEHORISONT_DAGER, type Seriedel, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
@@ -75,13 +75,16 @@ export function lesPeriodesvar(v: unknown): Periodesvar {
   }
 }
 
+/** Delen slik serveren tar den imot: valgene uten dem som bare gjelder planen (`serverensValg`). */
+const tilServeren = <T extends { valg: Periodevalg | null }>(del: T) => ({ ...del, valg: serverensValg(del.valg) })
+
 /** Lagrer endringen samlet. Kaster `Seriekonflikter` for datoer en serie ikke kan få, ellers `Kalenderfeil` (`konflikt` ved en eldre revisjon). */
 export const endrePerioder = (fagmiljo: string, endring: Periodekall, valg: Periodevalg | null): Promise<Periodesvar> =>
-  kall('personal_endre_perioder', { fagmiljo, endring, valg }, lesPeriodesvar)
+  kall('personal_endre_perioder', { fagmiljo, endring, valg: serverensValg(valg) }, lesPeriodesvar)
 
 /** Flere endringer i én transaksjon, i rekkefølge (#900): alt lagres, eller ingenting. Svarene i samme rekkefølge. */
 export const endreFlerePerioder = (fagmiljo: string, deler: readonly { endring: Periodekall; valg: Periodevalg | null }[]): Promise<Periodesvar[]> =>
-  kall('personal_endre_perioder_flere', { fagmiljo, endringer: deler }, (v) => liste(v).map(lesPeriodesvar))
+  kall('personal_endre_perioder_flere', { fagmiljo, endringer: deler.map(tilServeren) }, (v) => liste(v).map(lesPeriodesvar))
 
 /** Lagrer én endring med `personal_endre_perioder`, flere samlet med `personal_endre_perioder_flere`. */
 export const endreAlle = async (fagmiljo: string, deler: readonly { endring: Periodekall; valg: Periodevalg | null }[]): Promise<Periodesvar[]> =>
@@ -100,7 +103,7 @@ export interface Gjenopprettingsdel {
  * er de samme som for en vanlig periodeendring.
  */
 export const gjenopprettPerioder = (fagmiljo: string, deler: readonly Gjenopprettingsdel[], merke: Gjenopprettingsmerke): Promise<Periodesvar[]> =>
-  kall('personal_gjenopprett', { fagmiljo, endringer: deler, gjenoppretting: merke }, (v) => liste(v).map(lesPeriodesvar))
+  kall('personal_gjenopprett', { fagmiljo, endringer: deler.map(tilServeren), gjenoppretting: merke }, (v) => liste(v).map(lesPeriodesvar))
 
 /** Kallene for planens endringer slik en gjenoppretting sender dem. */
 export const gjenopprettingsdeler = (endringer: readonly Periodeendring[], kall: readonly Periodekall[], valg: Periodevalg): Gjenopprettingsdel[] =>

@@ -7,7 +7,7 @@ import { erForekomst } from './gjentakelse.ts';
 import { fridagUtenFeste, overlappsinnhold, periodeform, ubestemtTid, type Overlappsvalg } from './perioder.ts';
 import { fordelEndring, sammeSomErstattet, type Gjeldende, type Kladd, type Kladdcelle } from './kladd.ts';
 import { canCombine } from './kombinasjoner.ts';
-import { ownChangeBlocker } from './own.ts';
+import { ownChangeBlocker, ownEntryBlocker } from './own.ts';
 import { dayKind, outsideEmployment } from './people.ts';
 import { can, missingAction, permissionMessage } from './permissions.ts';
 import { checkNote } from './privacy.ts';
@@ -176,6 +176,22 @@ export interface Periodevalg {
   tid?: Overlappsvalg;
   /** Ulike merknader samme dato: behold den som står, eller bruk den nye. */
   merknad?: Overlappsvalg;
+  /** Dager med en egen vakt medarbeideren ikke kan endre selv: perioden lagres uten dem (#1159). */
+  vakter?: 'utelat';
+}
+
+/** Valgene i den rekkefølgen dialogen spør om dem. */
+export const PERIODEVALG = ['vakter', 'andre', 'overtakelse', 'tid', 'merknad'] as const satisfies readonly (keyof Periodevalg)[];
+export type Periodevalgnavn = (typeof PERIODEVALG)[number];
+
+/**
+ * Valgene slik serveren tar dem imot (`personal_endre_perioder`). `vakter` gjelder bare planen: dagene er alt ute av
+ * det som sendes, og serveren kontrollerer resten som før.
+ */
+export function serverensValg(valg: Periodevalg | null): Omit<Periodevalg, 'vakter'> | null {
+  if (!valg) return null;
+  const { vakter: _plan, ...resten } = valg;
+  return resten;
 }
 
 /** En egen annen status som overlapper. */
@@ -275,6 +291,12 @@ export interface Periodeplan {
   andre: Periodeandre[];
   /** Andres vakter som tas over (valget `overtakelse`). */
   overtakelser: Periodeovertakelse[];
+  /**
+   * Dagene i tidsrommet med en egen publisert vakt eller fordelt oppgave som medarbeideren ikke kan endre selv
+   * (`ownEntryBlocker`), og som statusen ikke kan stå sammen med: perioden kan bare lagres uten dem (valget
+   * `vakter`, #1159). Planen er alt regnet uten dagene.
+   */
+  egneVakter: Periodeandre[];
   /** Udekkede plasser som fylles, uten dialog. */
   fylles: { dato: IsoDate; status: string }[];
   /** Nye udekkede plasser (kildedager ved flytting, Vakt 2 som faller bort …). */
@@ -287,7 +309,7 @@ export interface Periodeplan {
   /** Det som ikke kan gjøres: tom når planen kan lagres. */
   sperret: Periodesperre[];
   /** Valgene brukeren må ta før lagring; tom (og `sperret` tom) = lagres direkte. */
-  trengerValg: ('andre' | 'overtakelse' | 'tid' | 'merknad')[];
+  trengerValg: Periodevalgnavn[];
   /** Det som lagres: den første av `endringer` (den eneste for én operasjon). */
   endring: Periodeendring;
   /** Alt som lagres, i rekkefølge, i én transaksjon (flere for `flere`: én per medarbeider og status). */
@@ -1189,6 +1211,9 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   /** Forekomstene av serien selv som får nytt innhold når serien skrives. */
   const serieskrevet = new Set<string>();
   const andre: Periodeandre[] = [];
+  const egneVakter: Periodeandre[] = [];
+  /** Medarbeideren endrer sin egen kalender uten å være vaktplanansvarlig: en egen vakt kan bare stå utenfor perioden. */
+  const utenVakter = !t.gjenoppretter && M === g.meg && !can(role, 'editCalendar');
   const overtakelser: Periodeovertakelse[] = [];
   const fylles: Periodeplan['fylles'] = [];
   const tidskonflikter: Periodeplan['tidskonflikter'] = [];
@@ -1262,6 +1287,15 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
       tas = holdere;
     } else if (tak !== undefined && !(cur?.statusId === S) && (dayCoverage(state, d, today).find((sl) => sl.status.id === S)?.missing ?? 0) > 0) {
       fylles.push({ dato: d, status: S });
+    }
+
+    // En egen publisert vakt (eller fordelt oppgave) kan medarbeideren ikke endre selv: dagen står utenfor
+    // perioden, med vakten som den er, og dialogen navngir den (#1159). Som «Behold som unntak», men uten valg.
+    const vakter = utenVakter && d >= today ? hindrer.filter((x) => ownEntryBlocker(state, g.meg, x, today)) : [];
+    if (vakter.length) {
+      for (const x of vakter) egneVakter.push({ dato: d, status: x.statusId });
+      if (serielag) utelat.push(d);
+      continue;
     }
 
     // Egne andre statuser som ikke kan stå sammen med statusen.
@@ -1425,6 +1459,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
 
   const udekket = sperret.length ? [] : coverageEffects(state, neste, berorte, today);
   const trengerValg: Periodeplan['trengerValg'] = [];
+  if (egneVakter.length && !valg.vakter) trengerValg.push('vakter');
   if ((andre.length || nyere.length) && !valg.andre) trengerValg.push('andre');
   if ((overtakelser.length || flerePlasser) && !valg.overtakelse) trengerValg.push('overtakelse');
   if (tidskonflikter.length && !valg.tid) trengerValg.push('tid');
@@ -1500,6 +1535,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
       sammenslaas: unikPeriode([...sammen, ...naboer]),
       andre,
       overtakelser,
+      egneVakter,
       fylles,
       udekket,
       netto: netto(state, neste, berorte, today),
@@ -1612,6 +1648,7 @@ function planleggFlere(g: Periodegrunnlag, op: Extract<Periodeoperasjon, { art: 
     resultat: { fra, til: tiler[tiler.length - 1] ?? fra, dager: deler.reduce((n, p) => n + p.resultat.dager, 0), datoer: [...new Set(alle((p) => p.resultat.datoer))].sort() },
     sammenslaas: unikPeriode(alle((p) => p.sammenslaas)),
     andre: alle((p) => p.andre),
+    egneVakter: alle((p) => p.egneVakter),
     overtakelser: alle((p) => p.overtakelser),
     fylles: alle((p) => p.fylles),
     udekket: alle((p) => p.udekket),
@@ -1619,7 +1656,7 @@ function planleggFlere(g: Periodegrunnlag, op: Extract<Periodeoperasjon, { art: 
     tidskonflikter: alle((p) => p.tidskonflikter),
     merknadskonflikter: alle((p) => p.merknadskonflikter),
     sperret: unikSperre(alle((p) => p.sperret)),
-    trengerValg: (['andre', 'overtakelse', 'tid', 'merknad'] as const).filter((v) => trenger.has(v)),
+    trengerValg: PERIODEVALG.filter((v) => trenger.has(v)),
     endring: endringer[0] ?? tom,
     endringer: endringer.length ? endringer : [tom],
     deler,

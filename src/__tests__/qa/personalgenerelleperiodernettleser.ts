@@ -24,6 +24,9 @@
  *   en udekket plass som fylles uten dialog.
  * - GP6 smal skjerm med berøring (ingen gester, perioden i boblen), mørk
  *   modus, og dag/uke/måned/forside med varighet og dagens opplysninger.
+ * - GP7 en kollega legger en periode over en egen publisert vakt (#1159):
+ *   dialogen navngir dagen med vakten, «Lagre uten denne dagen» lagrer resten,
+ *   og vakten står.
  *
  * Seriene, registreringene og kladden i Sandkasse fra 70 dager før i dag
  * fjernes før og etter.
@@ -45,7 +48,7 @@ kjorMigrasjon(s, 'personal_gjentakelse_utproving')
 sikrePeriodeoppsett(s, sandkasse)
 
 const k = kalenderhjelp(s, sandkasse, () => miljo.url)
-const { sql, id, statusI, celle, boble, tilKalenderen, angreNavn, angreEtter, gjorOm, lukkBoble } = k
+const { sql, id, statusI, celle, boble, tilKalenderen, angreNavn, angreEtter, gjorOm, lukkBoble, visSomKollega, avsluttVisSom } = k
 const { I_DAG, MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, registrer, egenOpplysning, tilVisning, apneBoble, tilPeriode, periodegruppe, nyPeriode, dialog, velg, pillene } = periodehjelp(s, sandkasse, k, adminId)
 
 rydd()
@@ -361,6 +364,33 @@ try {
     await bilde(admin, 'gp6b-dag')
     await tilVisning(admin, 'm', dag(1))
     await bilde(admin, 'gp6b-maned')
+  })
+
+  await gpunkt('GP7 kollega: en periode over en egen publisert vakt navngir dagen og lagres uten den (#1159)', async () => {
+    const man = dag(14)
+    const tir = addDays(man, 1)
+    registrer(NAVN.alma, tir, 'vakt1')
+    await tilVisning(admin, 'u', man)
+    await visSomKollega(admin, NAVN.alma)
+    try {
+      await nyPeriode(admin, NAVN.alma, man, addDays(man, 2), 'Ønske om fri')
+      const tittel = 'Én dag er opptatt'
+      await innen(10_000, `dialogen «${tittel}»`, () => dialog(admin, tittel).isVisible())
+      const rad = dialog(admin, tittel).locator(`[data-egen-vakt="${tir}"]`)
+      krev(/^Tirsdag \d{1,2}\. \p{L}+: Vakt 1$/u.test((await rad.innerText()).replace(/\s+/g, ' ').trim()), `dagen er ikke navngitt: ${await rad.innerText()}`)
+      await bilde(admin, 'gp7-egen-vakt')
+      // Avbryt lagrer ingenting.
+      await velg(admin, tittel, 'Avbryt')
+      await vent(500)
+      krev(dagene(NAVN.alma, man, addDays(man, 2)) === ',vakt1,', `etter Avbryt: ${dagene(NAVN.alma, man, addDays(man, 2))}`)
+      await lukkBoble(admin)
+      await nyPeriode(admin, NAVN.alma, man, addDays(man, 2), 'Ønske om fri')
+      await velg(admin, tittel, /^Lagre uten denne dagen/)
+      await innen(10_000, 'perioden uten vaktdagen', async () => dagene(NAVN.alma, man, addDays(man, 2)) === 'onske-fri,vakt1,onske-fri')
+      await lukkBoble(admin)
+    } finally {
+      await avsluttVisSom(admin)
+    }
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)

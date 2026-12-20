@@ -374,6 +374,58 @@ describe('egne statuser', () => {
   })
 })
 
+describe('en periode over en egen publisert vakt (#1159, A4-05)', () => {
+  const egen = { role: 'reader' as const, meg: 'f1' }
+  const onske = (fra: string, til: string): Periodeoperasjon => ({ art: 'sett', medarbeider: 'f1', status: S.wishOff, fra, til })
+
+  it('navngir dagen med vakten og kan lagres uten den, i stedet for å være sperret', () => {
+    const s = added(makeState(), d('f1', TIR, S.duty1))
+    const p = plan(s, onske(MAN, ONS), {}, egen)
+    expect(p.sperret).toEqual([])
+    expect(p.egneVakter).toEqual([{ dato: TIR, status: S.duty1 }])
+    expect(p.trengerValg).toEqual(['vakter'])
+    expect(kanLagres(p)).toBe(false)
+    // Planen er alt regnet uten dagen: det er dette valget lagrer.
+    expect(p.resultat.datoer).toEqual([MAN, ONS])
+    const uten = plan(s, onske(MAN, ONS), { vakter: 'utelat' }, egen)
+    expect(uten.trengerValg).toEqual([])
+    expect(kanLagres(uten)).toBe(true)
+    expect(uten.resultat.datoer).toEqual([MAN, ONS])
+    const serie = uten.endring.serier.find((x) => x.art === 'ny')
+    if (serie) expect(serie.utelat).toContain(TIR)
+    else expect(uten.endring.celler.map((c) => c.date).sort()).toEqual([MAN, ONS])
+    // Vakten er urørt.
+    expect(uten.endring.celler.filter((c) => c.date === TIR)).toEqual([])
+  })
+
+  it('spør først om vaktdagene og så om de andre statusene, som fortsatt kan erstattes eller beholdes', () => {
+    const s = added(added(makeState(), d('f1', TIR, S.duty1)), d('f1', ONS, S.homeOffice))
+    const p = plan(s, onske(MAN, ONS), {}, egen)
+    expect(p.trengerValg).toEqual(['vakter', 'andre'])
+    expect(p.andre.map((a) => [a.dato, a.status])).toEqual([[ONS, S.homeOffice]])
+    const erstatt = plan(s, onske(MAN, ONS), { vakter: 'utelat', andre: 'erstatt' }, egen)
+    expect(kanLagres(erstatt)).toBe(true)
+    expect(erstatt.resultat.datoer).toEqual([MAN, ONS])
+    const behold = plan(s, onske(MAN, ONS), { vakter: 'utelat', andre: 'behold' }, egen)
+    expect(behold.resultat.datoer).toEqual([MAN])
+  })
+
+  it('er sperret når alle dagene har egen vakt', () => {
+    const s = added(added(makeState(), d('f1', MAN, S.duty1)), d('f1', TIR, S.duty2))
+    const p = plan(s, onske(MAN, TIR), {}, egen)
+    expect(p.egneVakter.map((v) => v.dato)).toEqual([MAN, TIR])
+    expect(p.sperret.map((x) => x.grunn)).toEqual([PERIODESPERRE.tom.grunn])
+  })
+
+  it('gjelder ikke vaktplanansvarlige: vakten er en annen status som kan erstattes eller beholdes', () => {
+    const s = added(makeState(), d('f1', TIR, S.duty1))
+    const p = plan(s, onske(MAN, ONS), {}, { role: 'planner', meg: 'f1' })
+    expect(p.egneVakter).toEqual([])
+    expect(p.andre.map((a) => [a.dato, a.status])).toEqual([[TIR, S.duty1]])
+    expect(p.trengerValg).toEqual(['andre'])
+  })
+})
+
 describe('serielaget (status som kan gjentas)', () => {
   it('en ny Ferie over flere dager lagres som serie, med andre statuser som unntak ved «Behold»', () => {
     let s = makeState()
