@@ -181,6 +181,13 @@ describe('«Slå av for meg» (§12.4)', () => {
     expect(t.kall.at(-1)).toEqual({ funksjon: 'personal_velg_bort_aktivitet', argumenter: { fagmiljo: 'f', forekomst: forekomst().id, dato: '2026-12-14', alle: false, bort: true } })
     expect(onEndret).toHaveBeenCalled()
     cleanup()
+    // Serveren lagrer bortvalget for hele aktiviteten («alle»), så det følger den når den flyttes (#1106).
+    vis(forekomst({ bortvalgt: 'alle' }))
+    expect(screen.getByText('Aktiviteten står i kalenderen din, men gir deg ikke statusen.')).toBeTruthy()
+    await userEvent.click(screen.getByRole('switch', { name: 'Slå av for meg' }))
+    expect(t.kall.at(-1)!.argumenter).toMatchObject({ alle: true, bort: false })
+    // Et bortvalg lagret av en eldre versjon («bare denne») slås på igjen slik det står.
+    cleanup()
     vis(forekomst({ bortvalgt: 'denne' }))
     await userEvent.click(screen.getByRole('switch', { name: 'Slå av for meg' }))
     expect(t.kall.at(-1)!.argumenter).toMatchObject({ alle: false, bort: false })

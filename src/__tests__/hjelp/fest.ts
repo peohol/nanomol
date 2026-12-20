@@ -11,7 +11,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { crc32, deflateRawSync } from 'node:zlib'
 import { lagLegemiddellager, type Databasekall } from '../../legemiddeldata/lager'
-import { lagLegemiddelleser, type Legemiddelleser } from '../../legemiddeldata/lesing'
+import { lagLegemiddelleser, type Interaksjonsnokler, type Interaksjonsutvalg, type Legemiddelleser } from '../../legemiddeldata/lesing'
 import { synkroniserFest } from '../../legemiddeldata/synk'
 
 // Stien bygges uten den globale `URL`, så hjelperen også virker i prøver som kjøres med jsdom.
@@ -138,4 +138,14 @@ export function innloggetLeser(db: PGlite): Legemiddelleser {
     },
   } as unknown as SupabaseClient
   return lagLegemiddelleser(klient)
+}
+
+/**
+ * Interaksjonene for et sett nøkler, lest med `les_interaksjoner`: slik appen
+ * leste dem før `les_sideinteraksjoner`, med nøklene regnet ut i nettleseren.
+ * Funksjonen står for åpne økter med forrige versjon av appen, og er fasiten
+ * den nye sammenlignes med.
+ */
+export async function interaksjonerForNokler(kall: Databasekall, nokler: Interaksjonsnokler): Promise<Interaksjonsutvalg> {
+  return (await kall('les_interaksjoner', { atc_koder: [...nokler.atc], virkestoff_ider: [...nokler.virkestoff] })) as Interaksjonsutvalg
 }

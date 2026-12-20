@@ -13,7 +13,7 @@ import { Ventefelt } from '../venting/Ventefelt'
 
 /** Stoffene siden interagerer med, slik søket på siden finner dem, med detaljkortet de står i. */
 export function interaksjonssoketekster(tilstand: Interaksjonstilstand): Tilleggstekst[] {
-  return tilstand.status === 'klar' ? interaksjonstekster(tilstand.oversikt.interaksjoner) : []
+  return tilstand.status === 'klar' ? interaksjonstekster(tilstand.visning.interaksjoner) : []
 }
 
 /**
@@ -63,7 +63,7 @@ function oppsummering(tilstand: Interaksjonstilstand): string {
     case 'feil':
       return 'Fikk ikke hentet interaksjonene'
     case 'klar':
-      return oppsummerInteraksjoner(tilstand.oversikt)
+      return oppsummerInteraksjoner(tilstand.visning)
   }
 }
 
@@ -82,7 +82,7 @@ function Interaksjonsvisning({ tilstand }: { tilstand: Interaksjonstilstand }) {
     )
   }
 
-  const { interaksjoner, atc, ikke_vurdert } = tilstand.oversikt
+  const { interaksjoner, atc, ikke_vurdert } = tilstand.visning
   return (
     <div className="interaksjoner">
       {ikke_vurdert.length > 0 && (

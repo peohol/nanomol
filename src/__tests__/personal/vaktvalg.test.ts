@@ -134,6 +134,13 @@ describe('merknaden på vakten', () => {
     expect(statusChangeDraft(s, { personId: 'a', date: DAG }, S.meeting)).toEqual({ personId: 'a', date: DAG, statusId: S.meeting, time: MOTE })
   })
 
+  it('et svar på vaktvalget for et møte fra en aktivitet beholder aktivitetens navn; en annen status gjør det ikke (#1106)', () => {
+    const s = fasit(S.meeting, 'Fagmøte')
+    const fraAktivitet = { ...s, entries: s.entries.map((e) => (e.personId === 'a' && e.date === DAG ? { ...e, activity: `r1:${DAG}` } : e)) }
+    expect(statusChangeDraft(fraAktivitet, { personId: 'a', date: DAG }, S.meetingDuty)).toEqual({ personId: 'a', date: DAG, statusId: S.meetingDuty, time: MOTE, note: 'Fagmøte' })
+    expect(statusChangeDraft(fraAktivitet, { personId: 'a', date: DAG }, S.homeOffice)).toEqual({ personId: 'a', date: DAG, statusId: S.homeOffice, time: MOTE })
+  })
+
   it('uten klokkeslett er merknaden bare navnet, og den kortes ned til lengdegrensen', () => {
     const s: PlannerState = { ...makeState(), people: [person('a', 'lis')], entries: [] }
     const uten = added(s, d('a', DAG, S.meetingDuty))

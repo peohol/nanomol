@@ -1,0 +1,21 @@
+{
+  "id": "20261220-084320-44cf79",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:43:20Z",
+  "sammendrag": "En status fra en aktivitet som du har endret, kommer ikke tilbake av seg selv",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Svarer du «Ja» eller «Bare vakt 2» på «Kan du ha vakt denne dagen?» for et møte fra en felles aktivitet, står svaret. Før kom møtet tilbake med svaret «Nei» innen en time, og du ble regnet som opptatt i vaktfordelingen.",
+    "Det samme gjelder når du endrer merknaden eller klokkeslettet, eller bytter til en annen status: aktivitetens status kommer først tilbake når du sletter din egen.",
+    "Min plan og Ukens aktiviteter viser møtet én gang etter at du har svart.",
+    "«Slå av for meg» står når aktiviteten flyttes til en annen dag.",
+    "Et møte fra en aktivitet på en dag du har vakt, får svaret som passer med vakten.",
+    "En nyansatt ser ikke felles aktiviteter som gjelder dagene før første arbeidsdag."
+  ]
+}

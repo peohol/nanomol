@@ -365,6 +365,13 @@ export interface CalendarEntry {
    * den; en endring av cellen overstyrer statusen og står uten.
    */
   activity?: string;
+  /**
+   * En egen registrering som overstyrer statusen fra en felles aktivitet
+   * (#1106, §12.3): forekomsten den overstyrer (`<rot>:<opprinnelig dato>`).
+   * Aktiviteten gir ikke statusen så lenge registreringen står. Bare
+   * databasen setter den.
+   */
+  overrides?: string;
 }
 
 // ---------------------------------------------------------------------------
