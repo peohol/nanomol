@@ -340,6 +340,36 @@ i Nanomol (prototypen hadde ingen ferieplanlegging).
 | A-UX-05 | Forsideavatarer: bare eksisterende tillatt profilbilde i eget fagmiljø, ellers initialer; syntetiske avatarer i test. Ingen ny bildelagring, ingen utvidelse av tilgang. | B1, personal-design.md §3, §3.4 | Vedtatt | Tilpasses | Negativ tilgangstest |
 | A-UX-06 | Arbeids- og bemanningskalender, gruppe/fysisk tilstedeværelse og fremhevede oppgaver varierer per fagmiljø, uavhengig av visningsfilter. Prøv annet syntetisk fagmiljø med helgebemanning og annen oppgavekonfigurasjon. | B17, §8.6 | Vedtatt | Tilpasses | K-KON-2/K-KON-5 |
 
+### REV – Vedtak etter revisjonen 20.12.2026
+
+Revisjonen av personalkalenderen (#1072) la 19 spørsmål frem for Peder
+(#1115), hvert med et eksempel og én anbefaling. Peder vedtok anbefalingen
+på alle 20.12.2026 («Gjør det du anbefaler»). Radene under er vedtakene.
+PR-en som bygger en rad, oppdaterer kolonnene «I Nanomol» og «Tester» og
+fører regelen inn i [personal.md](personal.md).
+
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Tester |
+| --- | --- | --- | --- | --- | --- |
+| A-REV-01 | **Status fra en felles aktivitet viker for ferie:** en dag der det eneste som står, er en status fra en felles aktivitet, regnes som ledig ved omgjøring til godkjent og ved «Gjenopprett»; statusen kommer tilbake om ferien fjernes. En håndsatt status eller en vakt røres ikke. | #1115 spm. 1 (A2F-03) | Vedtatt 20.12.2026 | Bygges i #1153 | – |
+| A-REV-02 | **Avslaget gir tilbake det ønsket erstattet** (for eksempel en forekomst av en gjentakende status), så historikken for andre stemmer med kalenderen. | #1115 spm. 2 (A2F-06) | Vedtatt 20.12.2026 | Bygges i #1153 | – |
+| A-REV-03 | **Bekreftelsen gjelder bare datoene fra i dag;** passerte dager i et ønske som har begynt, står som de ble. | #1115 spm. 3 (A2F-10) | Vedtatt 20.12.2026 | Bygges i #1153 | – |
+| A-REV-04 | **En feriegodkjenning lar planleggerens vakt stå i kladden som en konflikt,** som andre endringer under en kladd. | #1115 spm. 4 (A2F-07) | Vedtatt 20.12.2026 | Bygges i #1155 | – |
+| A-REV-05 | **Bemanningshintet i kalenderen** sier hvor mange av de fraværende som har et ubehandlet ønske («1 av 3 til stede, 2 med ønske om fri»); tallene i kalenderen og fanen Ferie står begge. | #1115 spm. 5 (A2F-13) | Vedtatt 20.12.2026 | Bygges i #1156 | – |
+| A-REV-06 | **«Gjenopprett» i Endringer godkjenner også datoer der ferien står igjen uten godkjenning** (for eksempel etter en tilbaketrukket publisering). | #1115 spm. 6 (A2F-08) | Vedtatt 20.12.2026 | Bygges i #1154 | – |
+| A-REV-07 | **Hvem som godkjente ferien,** står i endringshistorikken for dem som ser den der (også vaktplanansvarlige og lokale administratorer). §6.6 er presisert; ingen kodeendring. | #1115 spm. 7 (A2H-09) | Vedtatt 20.12.2026 | Dokumentasjon (§6.6) | – |
+| A-REV-08 | **Feriegodkjenningen oppbevares like lenge som registreringen** (24 måneder); avslagene har egen linje (12 måneder). | #1115 spm. 8 (A2F-15) | Vedtatt 20.12.2026 | Planen i [personal-oppbevaring.md](personal-oppbevaring.md) §3.1 og §6 punkt 6; bygges med #754 | – |
+| A-REV-09 | **En senere første arbeidsdag** som fjerner noe, krever bekreftelse med oppramsing («1 publisert vakt, 3 godkjente feriedager»). Slettingen beholdes. | #1115 spm. 9 (A2V-02) | Vedtatt 20.12.2026 | Bygges i #1157 | – |
+| A-REV-10 | **Et medlemskap som avsluttes:** det som fjernes i kalenderen, vises før avslutningen (med Nanomol Dev), og medarbeideren merkes «ny» når kvalifikasjonene mangler. | #1115 spm. 10 (A2V-07) | Vedtatt 20.12.2026 | Bygges i #1157; Dev-delen via #1116 | – |
+| A-REV-11 | **En nyansatt før første arbeidsdag** ser «Du begynner mandag 11. januar 2027.» på forsiden og i kalenderen, og har egen rad med «Ikke begynt». | #1115 spm. 11 (A4-07) | Vedtatt 20.12.2026 | Bygges i #1158 | – |
+| A-REV-12 | **Gjentakelser hopper over fagmiljøets fridager** som standard, med et valg for dem som skal gå på fridager. | #1115 spm. 12 (A2V-08) | Vedtatt 20.12.2026 | Bygges i #1159 | – |
+| A-REV-13 | **En periode over en egen publisert vakt:** dialogen navngir dagen og tilbyr «Lagre uten denne dagen». | #1115 spm. 13 (A4-05) | Vedtatt 20.12.2026 | Bygges i #1159 | – |
+| A-REV-14 | **En gjenoppretting fra historikken erstatter ikke en status fra en felles aktivitet;** dagene utelates, og forhåndsvisningen sier det (§8.7). | #1115 spm. 14 (A2H-08) | Vedtatt 20.12.2026 | Bygges i #1154 | – |
+| A-REV-15 | **Stillingsendringer fram i tid** bygges ikke nå; §6.6 er forenklet (kalenderen og fanen Ferie regner med samme stilling fremover). | #1115 spm. 15 (A1-07, A2F-14) | Vedtatt 20.12.2026 | Dokumentasjon (§6.6) | – |
+| A-REV-16 | **Hvilke statuser som kan stå sammen,** får ingen side i Regler; endres av en utvikler. | #1115 spm. 16 (A5) | Vedtatt 20.12.2026 | Dokumentasjon (§6.5); ingen endring | – |
+| A-REV-17 | **Feriebeskjeden på forsiden sier datoene når den gjelder ett ønske** («Ferieønsket ditt 16.–17. feb. er godkjent.»); varselet på enheten er uendret. Endrer A-FER-07. | #1115 spm. 17 (A4-18) | Vedtatt 20.12.2026 | Bygges i #1160 | – |
+| A-REV-18 | **Dialogen for gjentakelser:** «Endre gjentakelse» med «Bare denne dagen / Denne og alle fremtidige / Hele gjentakelsen». Endrer ordene i [personal-aktiviteter.md](personal-aktiviteter.md) §9.3. | #1115 spm. 18 (A4-14) | Vedtatt 20.12.2026 | Bygges i #1160 | – |
+| A-REV-19 | **Teksten under statusene i Regler:** «Disse reglene kan ikke endres her. Kontakt systemarkitekten hvis du ønsker å endre dem.» Endrer A-REG-06. | #1115 spm. 19 (A4-24) | Vedtatt 20.12.2026 | Bygges i #1160 | – |
+
 ## Hvor kravene er prøvd
 
 Testene for personalfunksjonene viser til ID-ene de prøver (`git grep A-STA-01`). Hvor radene ble bygd og prøvd trinn for trinn (P3–P7c), med testfilene og det som sto igjen, er dokumentert i [gjennomføringen per trinn](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/personal-akseptmatrise.md#gjennomføring-i-ousfar), og kontrollen av hele matrisen i den samlede produktaksepten (personal.md §5).
