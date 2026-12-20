@@ -57,6 +57,21 @@ jobs:
 
       - run: npm ci
 
+      # Testserveren kastes etter jobben og trenger ikke tåle strømbrudd. Uten
+      # synkron skriving koster ikke hver «create database» og «drop database»
+      # et kontrollpunkt på disk; oppryddingen etter testene med flest databaser
+      # gikk ellers over fristen når maskinen var travel. Låsene og
+      # transaksjonene testene prøver, er de samme.
+      - name: Postgres uten synkron skriving
+        env:
+          OUSFAR_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: >-
+          psql "$OUSFAR_POSTGRES_URL" -X -q -v ON_ERROR_STOP=1
+          -c "alter system set fsync = off"
+          -c "alter system set synchronous_commit = off"
+          -c "alter system set full_page_writes = off"
+          -c "select pg_reload_conf()"
+
       - name: Tester
         env:
           OUSFAR_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/postgres

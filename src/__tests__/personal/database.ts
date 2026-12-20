@@ -331,6 +331,8 @@ export interface Oppforing {
   serie?: string
   /** Aktiviteten statusen kommer fra. */
   aktivitet?: string
+  /** Forekomsten av en aktivitet (`<rot>:<opprinnelig dato>`) den egne registreringen overstyrer statusen fra (#1106). */
+  overstyrer?: string
   /** Bare for roller uten innsyn i kvalifikasjonene: medarbeideren er ikke kvalifisert for statusen dagen (P7b). */
   ukvalifisert?: true
 }
@@ -370,6 +372,7 @@ export function tilstand(g: Grunnlag, oppforinger: readonly Oppforing[]): Planne
       // Som klienten (`lesOppforing`): forekomsten av en serie og en aktivitet.
       ...(o.serie ? { series: o.serie } : {}),
       ...(o.aktivitet ? { activity: o.aktivitet } : {}),
+      ...(o.overstyrer ? { overrides: o.overstyrer } : {}),
     })),
     dutyShares: {},
   }

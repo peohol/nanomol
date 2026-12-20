@@ -149,8 +149,9 @@ Reglene:
    (jobben `enhetsvarsler`). Er et varsel klart, ber den Edge-funksjonen
    `chatvarsel-utsending` om utsendingen med pg_net, som chatten
    (`intern.chatvarsel_vekk`). Et varsel som planlegges til et tidspunkt som
-   alt er passert, ber om utsendingen med en gang. Én gang i timen sletter
-   klokken loggen over sine egne kjøringer som er eldre enn et døgn, siden
+   alt er passert, ber om utsendingen med en gang. Én gang i timen rydder
+   klokken også loggen etter alle de planlagte jobbene
+   (`intern.rydd_jobblogg()`, `docs/db-maling.md`, «Planlagte jobber»), siden
    pg_cron ikke gjør det selv.
 2. **Kontrollen.** `public.enhetsvarsel_hent()` tar varslene som skal sendes,
    og kjører `intern.enhetsvarsel_tillatt` for hvert: aktivt medlemskap,

@@ -59,7 +59,7 @@ export const FORDELINGSVALG: readonly { felt: keyof AllocationSettings; navn: st
     felt: 'catchUpLimit',
     navn: 'Største ekstra utjevning i én plan',
     forklaring:
-      'Hvor mange prosent flere vakter enn sin andel i perioden en medarbeider høyst skal få i én plan for å ta igjen tidligere underskudd. Grensen er aldri lavere enn en halv vakt. Resten tas igjen senere. Dekning går foran.',
+      'Hvor mange prosent flere vakter enn sin andel i perioden en medarbeider høyst skal få i én plan for å ta igjen tidligere underskudd. Er grensen over 0, er den aldri lavere enn en halv vakt. Resten tas igjen senere. Dekning går foran.',
   },
 ]
 

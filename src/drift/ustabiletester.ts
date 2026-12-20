@@ -3,7 +3,9 @@
  * (`docs/testing.md`, «Ustabile tester»).
  *
  * Samme kode ga da ulikt svar, så årsaken ligger i testen eller i det den
- * venter på, ikke i endringen som ble stoppet. Hver slik rød kjøring koster en
+ * venter på, ikke i endringen som ble stoppet. (Ett unntak: i en PR tester CI
+ * sammenslåingen med `main`, så `main` kan være rettet mellom to kjøringer av
+ * samme commit. Lista sier fra om det.) Hver slik rød kjøring koster en
  * runde venting og gjør det lettere å overse en ekte feil. Lista skrives hver
  * natt (`scripts/ustabile-tester.ts`), så de blir rettet i stedet for kjørt
  * om igjen. Ingen test kjøres automatisk på nytt: det ville skjult ekte kappløp.
@@ -14,6 +16,20 @@
 
 /** Hvor langt tilbake lista ser. */
 export const DOGN = 14
+
+/**
+ * Flest kjøringer GitHub gir for ett søk med datofilter. Lista spør derfor om
+ * ett døgn om gangen ({@link sokedogn}), og stopper heller enn å skrive en
+ * ufullstendig liste om ett døgn skulle nå grensen.
+ */
+export const MAKS_TREFF_PER_SOK = 1000
+
+/** Datoene (UTC) fra og med døgnet `fra` ligger i, til og med døgnet til `til`: ett søk per døgn. */
+export function sokedogn(fra: Date, til: Date): string[] {
+  const ut: string[] = []
+  for (let d = Date.UTC(fra.getUTCFullYear(), fra.getUTCMonth(), fra.getUTCDate()); d <= til.getTime(); d += 86_400_000) ut.push(new Date(d).toISOString().slice(0, 10))
+  return ut
+}
 
 /** Arbeidsflytene som kjører testene. */
 export const ARBEIDSFLYTER = ['ci.yml', 'fullstendig-testkjoring.yml'] as const
@@ -123,7 +139,7 @@ const lenker = (jobber: readonly Jobbforsok[]) =>
 
 /** Oversikten slik den står i Issue-et og på kjøringen. */
 export function ustabilMarkdown(o: Ustabiloversikt, na: string): string {
-  const innledning = `Tester som ble røde og så grønne på samme commit de siste ${DOGN} døgnene, per ${dato(na)}. Samme kode ga ulikt svar, så årsaken ligger i testen eller i det den venter på, ikke i endringen som ble stoppet.`
+  const innledning = `Tester som ble røde og så grønne på samme commit de siste ${DOGN} døgnene, per ${dato(na)}. Samme kode ga ulikt svar, så årsaken ligger nesten alltid i testen eller i det den venter på, ikke i endringen som ble stoppet.`
   if (!harUstabile(o)) return `${innledning}\n\nIngen de siste ${DOGN} døgnene.\n`
   const deler = [innledning]
   if (o.tester.length > 0) {
@@ -134,6 +150,7 @@ export function ustabilMarkdown(o: Ustabiloversikt, na: string): string {
   if (o.uten.length > 0) deler.push(`Røde jobber som ble grønne uten at loggen navngir en test (oppsett, nettverk eller bygg): ${o.uten.length} (${lenker(o.uten)}).`)
   deler.push(
     'Rett årsaken i testen (`docs/testing.md`, «Ustabile tester»); ingen test kjøres automatisk om igjen. Lista skrives på nytt hver natt, og Issue-et lukkes når den er tom.',
+    `Les datoene: en test som er rettet, står her til den siste røde kjøringen er eldre enn ${DOGN} døgn. I en PR tester CI sammenslåingen med \`main\`, så en rød og så grønn kjøring av samme commit kan en sjelden gang skyldes at \`main\` ble rettet imellom.`,
   )
   return `${deler.join('\n\n')}\n`
 }

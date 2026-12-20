@@ -20,7 +20,7 @@ import { byggInteraksjoner, interaksjonsnokler } from '../legemiddeldata/interak
 import { lagLegemiddelleser, lagLegemiddelsok, type Legemiddelleser, type Legemiddelsok } from '../legemiddeldata/lesing'
 import { byggPreparatvisning } from '../legemiddeldata/preparatmodell'
 import { interaksjonerFraSok, preparatformer, preparatformerFraSok, preparattekster } from '../legemiddeldata/stoffside'
-import { AMITRIPTYLIN, AMITRIPTYLINHYDROKLORID, KODEIN, kallSom, synkroniserUtdrag } from './hjelp/fest'
+import { AMITRIPTYLIN, AMITRIPTYLINHYDROKLORID, interaksjonerForNokler, KODEIN, kallSom, synkroniserUtdrag } from './hjelp/fest'
 import { faginnholdskall, kjorMigrasjoner, nyDatabase, opprettBruker, type Faginnholdskall } from './hjelp/testdatabase'
 
 let db: PGlite
@@ -41,17 +41,19 @@ beforeAll(async () => {
   sok = lagLegemiddelsok(brukerklient)
 }, 120_000)
 
-/** Det seksjonene på siden viser for koblingen, bygd av de fullstendige dataene. */
+/**
+ * Det seksjonene på siden viser for koblingen, bygd av de fullstendige
+ * dataene med appens egen regel for nøklene (`interaksjonsnokler`) — ikke med
+ * databasens, som søkedataene selv bruker.
+ */
 async function paSiden(koblet: string[]) {
   const utvalg = await legemidler.les(koblet)
   const nokler = interaksjonsnokler(utvalg, koblet)
   return {
     preparater: preparattekster(preparatformer(byggPreparatvisning(utvalg, koblet))),
-    interaksjoner: byggInteraksjoner(await legemidler.interaksjoner(nokler), nokler).interaksjoner.map(({ id, relevans, med }) => ({
-      id,
-      relevans,
-      med,
-    })),
+    interaksjoner: byggInteraksjoner(await interaksjonerForNokler(kallSom(db, 'authenticated'), nokler), nokler).interaksjoner.map(
+      ({ id, relevans, med }) => ({ id, relevans, med }),
+    ),
   }
 }
 

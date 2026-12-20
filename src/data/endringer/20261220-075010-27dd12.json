@@ -1,0 +1,15 @@
+{
+  "id": "20261220-075010-27dd12",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:50:10Z",
+  "sammendrag": "Fagsider og diskusjoner laster mindre kode",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Verktøyet for å skrive og formatere tekst hentes nå først når appen har tid til overs eller et skjema åpnes, og ikke sammen med fagsiden, diskusjonene, gruppene og idéene. Sidene har dermed mindre å hente før de vises. Skjemaene ser ut og virker som før.",
+    "Koden for å dra og slippe (paneler på forsiden, diskusjoner og stoffregisteret) hentes på samme måte først når siden er vist, eller når pekeren eller tastaturet kommer til lista."
+  ],
+  "utenVarsel": true
+}

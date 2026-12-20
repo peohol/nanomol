@@ -326,9 +326,9 @@ describe('forsiden med paneler som hører til en funksjon', () => {
   it('folder alle panelene til overskriften mens ett dras, også det de tegner etter kortet (#985)', async () => {
     vis(MED_SYNTETISK)
     const topp = await screen.findByRole('region', { name: 'Syntetisk dag' })
-    await within(topp).findByText('topp kf 0', undefined, { timeout: 5_000 })
+    await within(topp).findByText('topp kf 0')
     const panel = await screen.findByRole('region', { name: 'Syntetisk panel' })
-    await within(panel).findByText('panel kf 0', undefined, { timeout: 5_000 })
+    await within(panel).findByText('panel kf 0')
     const stil = document.createElement('style')
     stil.textContent = readFileSync(resolve(__dirname, '../styles/forside.css'), 'utf8')
     document.head.append(stil)

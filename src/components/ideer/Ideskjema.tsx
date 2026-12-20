@@ -10,7 +10,7 @@ import {
   type Idetraad,
 } from '../../ideer/modell'
 import { TITTEL_MEST, tekstTilLagring } from '../../traad/modell'
-import { Rikteksteditor } from '../stoffside/Rikteksteditor'
+import { Rikteksteditorlast } from '../stoffside/Rikteksteditorlast'
 import { Forlatvarsel } from '../stoffside/Skjemaer'
 import { Button } from '../Button'
 import type { Skjemastatus } from './useForlatvakt'
@@ -124,7 +124,7 @@ export function Ideskjema({
         <span className="felt__merkelapp" id={beskrivelseId}>
           Beskrivelse
         </span>
-        <Rikteksteditor dokument={tekst} onEndre={setTekst} etikett="Beskrivelse" referanser={false} direktelenker />
+        <Rikteksteditorlast dokument={tekst} onEndre={setTekst} etikett="Beskrivelse" referanser={false} direktelenker />
       </div>
 
       {feil && (

@@ -189,10 +189,18 @@ describe('et møte fra en felles aktivitet er ikke medarbeiderens svar (§6.5)',
     expect(await kladdevakt('Alma Berg', fredag, 'vakt1')).toBe('lagret')
     await fagmote()
     expect(await vurder('Alma Berg', fredag, { publiser: true })).toEqual(GYLDIG)
-    // Hvilket svar møtet fra aktiviteten da står med, hører til #1106.
-    const etter = await statuser('Alma Berg', fredag)
-    expect(etter).toHaveLength(2)
-    expect(etter).toContain('vakt1')
+    // Møtet fra aktiviteten får svaret som godtar vakten når den er publisert (#1106).
+    expect(await statuser('Alma Berg', fredag)).toEqual(['mote-vakt', 'vakt1'])
+  })
+
+  it('medarbeideren svarer «Ja» på møtet fra aktiviteten etter kladdens Vakt 1: svaret godtar vakten, ingen konflikt (#1106)', async () => {
+    expect(await kladdevakt('Alma Berg', fredag, 'vakt1')).toBe('lagret')
+    await fagmote()
+    expect(await egetSvar({ status: 'mote-vakt' })).toBe('lagret')
+    // Registreringen er nå medarbeiderens egen (en overstyring), og den står når vakten publiseres.
+    expect((await dagen('Alma Berg', fredag)).map((o) => [o.status, !!o.aktivitet, !!o.overstyrer])).toEqual([['mote-vakt', false, true]])
+    expect(await vurder('Alma Berg', fredag, { publiser: true })).toEqual(GYLDIG)
+    expect(await statuser('Alma Berg', fredag)).toEqual(['mote-vakt', 'vakt1'])
   })
 
   it('medarbeideren svarer «Bare vakt 2» på møtet fra aktiviteten etter kladdens Vakt 1: konflikt', async () => {

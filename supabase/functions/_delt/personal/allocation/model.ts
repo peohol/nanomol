@@ -131,7 +131,8 @@ export interface Problem {
   /**
    * Målet for historisk utjevning per vakttype og person: forventet antall
    * over tidshorisonten, men slik at målet i én plan er høyst `catchUpLimit` %
-   * flere vakter enn forventet i perioden, og de andre gir fra seg
+   * flere vakter enn forventet i perioden (aldri lavere enn `MIN_CATCH_UP`
+   * når grensen er over 0), og de andre gir fra seg
    * tilsvarende. En større skjevhet jevnes ut over flere planer, så
    * utjevningen ikke gir en urimelig tett vaktplan. Det er et mål i
    * kostnadsfunksjonen, ikke en grense for faktisk antall: dekning, låste og

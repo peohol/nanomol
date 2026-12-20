@@ -53,6 +53,13 @@ Fra ytelsesplanen (#499), og gjelder fortsatt:
   tokener eller identifiserende søk; bare aggregater og syntetiske verdier.
 - Foretrekk dokumentert forbedring framfor ny mellomlagerinfrastruktur eller
   omfattende omskriving.
+- **Kode som hentes senere, merkes ikke av brukeren:** står noe på plassen
+  til koden mens den hentes, har det samme høyde og tar fokuset som det
+  ferdige. Rikteksteditoren (`Rikteksteditorlast.tsx`) hentes når
+  nettleseren har tid til overs; åpnes et skjema før det, står den samme
+  rammen, verktøyraden og teksten der (`Editorramme.tsx`), og editoren tar
+  over fokuset når den kommer, om ikke brukeren har gått til et annet felt.
+  Nettleserkontrollen er `src/__tests__/qa/editorplassnettleser.ts`.
 
 ## Slik kjøres den
 
@@ -141,8 +148,10 @@ mange referanser som får et nytt nummer mens kildene kommer.
 
 Oppstartsscenariene (`kald`, `varm`, `nyversjon`) venter til siden ikke henter
 mer, og fører det den hentet fra API-et i alt: antall kall, når det siste
-svaret kom, og hentingen av fagsøkets innhold (`les_stoffer`, appens tyngste
-kall) for seg. Det viser arbeidet som går i bakgrunnen etter at siden står.
+svaret kom, og hentingen av fagsidene til fagsøket for seg (`SOKESIDEKALL`
+i `ytelsesmal.ts`: før #1099 ett kall, `les_stoffer`, appens tyngste; etter
+listen over sidene og sidene i bolker, så antallet kall ikke kan sammenlignes
+over det skillet, men tiden til de er hentet, kan). Det viser arbeidet som går i bakgrunnen etter at siden står.
 «Ikke henter mer» (`tilRo` i `ytelsesside.ts`) er at ingen forespørsler er
 ute, at ingen er sendt eller blitt ferdig på fire og et halvt sekund (lenger
 enn appen høyst venter med det den utsetter til nettleseren er ledig), og at
@@ -157,6 +166,18 @@ regel der ber tjeneren nettleseren spørre på nytt for hver fil, som Vercel
 gjør; en regel om lengre mellomlagring virker lokalt som i produksjonen, så
 `varm` og `direkte` viser forskjellen.
 
+Nettleseren får beholde inngangen (`assets/inngang-*.js` og `.css`, det
+`index.html` selv laster) og skriftene (`.woff2`) i ett år uten å spørre
+igjen (`immutable`); alt annet spør den etter på nytt. Navnene har en
+sjekksum, så en ny versjon gir nye navn. Mer kan ikke beholdes: Vercel
+legger hodene våre også på svaret «finnes ikke», og en eldre versjon av
+koden som spør etter en fil som er borte, ville da fått nettleseren til å
+huske at den mangler, også etter en tilbakerulling som legger den tilbake.
+Det kliniske innholdet skal uansett innom innloggingsveggen hver gang.
+Bygget stopper hvis regelen i `vercel.json` treffer mer enn dette, eller
+ikke lenger treffer inngangen (`kontrollerMellomlagring` i
+`src/drift/vercelhoder.ts`).
+
 ### Profilene
 
 | Profil | Nett | Maskin |
@@ -168,6 +189,23 @@ gjør; en regel om lengre mellomlagring virker lokalt som i produksjonen, så
 nærmere en eldre arbeidsstasjon på sykehusnettet eller en mobil; den lokale
 databasen har ingen nettforsinkelse, så alle tall uten profilens forsinkelse
 er lavere enn i produksjonen.
+
+## Pakkene i bygget
+
+Hvor mye kode nettleseren må hente, holdes av byggingen selv
+(`pakkekontroll` i `vite.config.ts`, regelen i `src/drift/pakkekontroll.ts`):
+
+- **Størrelsen.** `src/drift/pakkegrenser.ts` har en grense, komprimert, for
+  det som hentes før innlogging, for resten av det som må til før forsiden
+  vises, og for tillegget når en fagside åpnes. Bygget skriver ut det som ble
+  målt, og stopper når en grense brytes. Da hentes det nye først når det
+  trengs, eller grensen heves med en begrunnelse i PR-en. Blir en del vesentlig
+  mindre, senkes grensen i samme PR.
+- **Det som hentes når det trengs.** En modul appen henter med `import(…)`
+  (sidene i `src/sidekode.ts` og alt annet som bruker `senere`), kan ikke også
+  importeres direkte av annen kode i appen. Da ville den blitt lastet med en
+  gang likevel, uten at noe så feil ut. Det andre trenger fra en slik modul,
+  legges i en egen, liten modul.
 
 ## Datagrunnlaget
 

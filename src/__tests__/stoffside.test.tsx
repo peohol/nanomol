@@ -43,9 +43,9 @@ import { SITERING } from '../faginnhold/referanser'
 import { formaterTall } from '../faginnhold/paneler'
 import type { Interaksjonsdata } from '../legemiddeldata/fest'
 import {
-  TOMME_INTERAKSJONER,
+  TOMME_SIDEINTERAKSJONER,
   TOMT_UTVALG,
-  type Interaksjonsutvalg,
+  type Sideinteraksjoner,
   type Legemiddelleser,
   type Legemiddelutvalg,
 } from '../legemiddeldata/lesing'
@@ -388,7 +388,9 @@ function interaksjon(
   }
 }
 
-const INTERAKSJONER: Interaksjonsutvalg = {
+const INTERAKSJONER: Sideinteraksjoner = {
+  // Nøklene databasen slo opp på: koden til preparatet med bare sidens virkestoff, og virkestoffet med saltet.
+  nokler: { atc: ['N06AA09'], virkestoff: ['ID_AMI', 'ID_AMISALT'] },
   interaksjoner: [
     interaksjon('ID_I1', ['2', 'Forholdsregler bør tas'], 'Testhemmer', 'N06AA', {
       situasjonskriterier: ['Gjelder ved høye doser.'],
@@ -439,7 +441,7 @@ function legemiddelleser(): Legemiddelleser {
       { id: 'ID_AMISALT', navn: 'Amitriptylinhydroklorid', navn_engelsk: null, utgatt: false, salt_av: ['Amitriptylin'], moderstoff: [{ id: 'ID_AMI', navn: 'Amitriptylin' }], salter: [], preparater: 0, preparatnavn: [], treff_pa: ['amitriptylin'] },
       { id: 'ID_AMI', navn: 'Amitriptylin', navn_engelsk: 'Amitriptyline', utgatt: false, salt_av: [], moderstoff: [], salter: [{ id: 'ID_AMISALT', navn: 'Amitriptylinhydroklorid' }], preparater: 4, preparatnavn: ['Sarotex'], treff_pa: ['amitriptylin'] },
     ]),
-    interaksjoner: vi.fn(async ({ atc }) => (atc.includes('N06AA09') ? INTERAKSJONER : TOMME_INTERAKSJONER)),
+    interaksjoner: vi.fn(async (ider: readonly string[]) => (ider.includes('ID_AMI') ? INTERAKSJONER : TOMME_SIDEINTERAKSJONER)),
   }
 }
 
@@ -1505,13 +1507,14 @@ describe('interaksjonene', () => {
     expect(k.legemidler.interaksjoner).not.toHaveBeenCalled()
   })
 
-  it('slår opp på ATC-koden til preparatene, og viser de alvorligste først', async () => {
+  it('slår opp på virkestoffene siden er koblet til, og viser de alvorligste først', async () => {
     const user = userEvent.setup()
     const k = kilde({ data: medKobling })
     vis('amitriptylin', k)
     // «Ingen tiltak nødvendig» telles ikke og vises ikke.
     expect(await screen.findByText('1 bør unngås · 1 forholdsregler bør tas')).toBeTruthy()
-    expect(k.legemidler.interaksjoner).toHaveBeenCalledWith({ atc: ['N06AA09'], virkestoff: ['ID_AMI', 'ID_AMISALT'] })
+    // Databasen finner ATC-kodene selv: kallet får bare virkestoffene siden er koblet til.
+    expect(k.legemidler.interaksjoner).toHaveBeenCalledWith(['ID_AMI'])
     await user.click(skuffknapp('Interaksjoner'))
     const seksjon = screen.getByRole('region', { name: 'Interaksjoner' })
     const kort = within(seksjon)
@@ -1587,9 +1590,29 @@ describe('interaksjonene', () => {
     expect(skuffknapp('Farligin').getAttribute('aria-expanded')).toBe('true')
   })
 
+  it('starter oppslaget samtidig med preparatene, og leser ikke det samme igjen når siden åpnes på nytt', async () => {
+    const k = kilde({ data: medKobling })
+    // Preparatene svarer ikke ennå: interaksjonene er likevel bedt om.
+    let slipp!: (utvalg: Legemiddelutvalg) => void
+    k.legemidler.les = vi.fn(() => new Promise<Legemiddelutvalg>((ferdig) => (slipp = ferdig)))
+    vis('amitriptylin', k)
+    await waitFor(() => expect(k.legemidler.interaksjoner).toHaveBeenCalledWith(['ID_AMI']))
+    // Seksjonen venter på preparatene, som har FEST som kilde med datoen.
+    expect(screen.queryByText(/1 bør unngås/)).toBeNull()
+    slipp(UTVALG)
+    expect(await screen.findByText('1 bør unngås · 1 forholdsregler bør tas')).toBeTruthy()
+
+    cleanup()
+    vis('amitriptylin', k)
+    expect(await screen.findByText('1 bør unngås · 1 forholdsregler bør tas')).toBeTruthy()
+    expect(k.legemidler.les).toHaveBeenCalledTimes(1)
+    expect(k.legemidler.interaksjoner).toHaveBeenCalledTimes(1)
+  })
+
   it('sier fra når stoffet ikke er vurdert, og når interaksjonene ikke kan hentes', async () => {
     const k = kilde({ data: medKobling })
     k.legemidler.interaksjoner = vi.fn(async () => ({
+      nokler: INTERAKSJONER.nokler,
       interaksjoner: [],
       ikke_vurdert: [{ id: 'ID_V', atc: [{ kode: 'N06AA09', tekst: 'Amitriptylin' }] }],
     }))
@@ -3134,7 +3157,7 @@ describe('kjemiske grunndata', () => {
     vis('amitriptylin', k)
     // Metabolitten regnes om med molekylvekten siden alt har; litium hentes for seg.
     // Oppsummeringen av den lukkede seksjonen viser det samme som teksten.
-    expect(await screen.findByText('Nortriptylin 13–40 µg/L, litium 3500 µg/L', {}, { timeout: 3000 })).toBeTruthy()
+    expect(await screen.findByText('Nortriptylin 13–40 µg/L, litium 3500 µg/L')).toBeTruthy()
     expect(les).toHaveBeenCalledWith(['2160', '4543'])
     expect(les).toHaveBeenCalledWith(['28486'])
     await apneSkuff(user, 'Indikasjon')
@@ -3358,7 +3381,7 @@ describe('CYPinfo i «Farmakogenetikk»', () => {
     return { ...kilde({ data: bareKobling }), legemidler: legemiddelleser(), cypinfo }
   }
   /** Til den lukkede seksjonen sier hvilke gener CYPinfo har; romslig ventetid når mange tester kjører samtidig. */
-  const cypinfoHentet = () => screen.findByText(/CYPinfo: CYP2C19, CYP2D6/, {}, { timeout: 3000 })
+  const cypinfoHentet = () => screen.findByText(/CYPinfo: CYP2C19, CYP2D6/)
 
   it('viser alle CYPinfos anbefaling ved hver fenotype, etter sidens FEST-kobling', async () => {
     const user = userEvent.setup()

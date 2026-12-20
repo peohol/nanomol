@@ -25,7 +25,7 @@ import { VISNINGSENHETER } from '../enheter/konsentrasjon'
 import { lagFaginnholdsleser, type Stoffsidedata } from '../faginnhold/lesing'
 import { forekomster } from '../faginnhold/referanser'
 import { byggSidemodell } from '../faginnhold/stoffside'
-import { byggInteraksjoner, interaksjonsnokler } from '../legemiddeldata/interaksjoner'
+import { byggInteraksjoner } from '../legemiddeldata/interaksjoner'
 import { lagLegemiddelleser, type Legemiddelutvalg } from '../legemiddeldata/lesing'
 import { byggPreparatvisning } from '../legemiddeldata/preparatmodell'
 import { finnKobling } from '../legemiddeldata/stoffside'
@@ -236,16 +236,14 @@ export async function funksjonstest(
       if (u.merkevarer.length === 0) return { status: 'ok', melding: 'Koblet, men FEST har ingen preparater med virkestoffene; preparater, interaksjoner og preparatomtaler mangler derfor.', antall }
       return { status: 'ok', melding: `Legemiddeldataene ble lest (FEST kontrollert ${u.kontrollert_kl}).`, antall }
     })
-    if (utvalg) {
-      bygg('preparatvisning', 'Preparatseksjonen', () => byggPreparatvisning(utvalg, virkestoff))
-      const nokler = interaksjonsnokler(utvalg, virkestoff)
-      const interaksjoner = await kall('interaksjoner', 'les_interaksjoner', () => legemidler.interaksjoner(nokler), (i) => ({
-        status: 'ok',
-        melding: 'Interaksjonene ble lest.',
-        antall: { interaksjoner: i.interaksjoner.length, ikke_vurdert: i.ikke_vurdert.length },
-      }))
-      if (interaksjoner) bygg('interaksjonsvisning', 'Interaksjonsseksjonen', () => byggInteraksjoner(interaksjoner, nokler))
-    }
+    if (utvalg) bygg('preparatvisning', 'Preparatseksjonen', () => byggPreparatvisning(utvalg, virkestoff))
+    // Interaksjonene leses fra de koblede virkestoffene, som på siden, og trenger ikke preparatene.
+    const interaksjoner = await kall('interaksjoner', 'les_sideinteraksjoner', () => legemidler.interaksjoner(virkestoff), (i) => ({
+      status: 'ok',
+      melding: 'Interaksjonene ble lest.',
+      antall: { interaksjoner: i.interaksjoner.length, ikke_vurdert: i.ikke_vurdert.length },
+    }))
+    if (interaksjoner) bygg('interaksjonsvisning', 'Interaksjonsseksjonen', () => byggInteraksjoner(interaksjoner, interaksjoner.nokler))
   }
 
   /* --- Bivirkningene fra preparatomtalene --------------------------------- */

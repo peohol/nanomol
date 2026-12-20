@@ -1,0 +1,14 @@
+{
+  "id": "20261220-095500-4be1c7",
+  "semver": "patch",
+  "opprettet": "2026-12-20T09:55:00Z",
+  "sammendrag": "Appen åpnes raskere når den har vært åpnet før",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Nettleseren beholder nå startkoden og skriftene til appen til en ny versjon kommer, i stedet for å spørre etter dem hver gang appen åpnes. Ingenting ser annerledes ut."
+  ],
+  "utenVarsel": true
+}

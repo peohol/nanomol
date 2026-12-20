@@ -6,7 +6,7 @@
  * ventet, hoppes over, så siden aldri viser halve tall.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { INCHIKEY } from './forbindelser'
+import { INCHIKEY } from './inchikey'
 import type { Pubchemdata } from './pubchem'
 
 /** En forbindelse i kopien, med når den sist ble hentet og endret. */

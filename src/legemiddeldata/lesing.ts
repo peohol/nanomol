@@ -4,11 +4,12 @@
  * Nettleseren leser bare OUSFARs egen kopi i Supabase, aldri FEST direkte, og
  * bare gjennom funksjonene som er åpne for innloggede: `les_legemidler` (alt
  * en stoffside trenger om virkestoffene den er koblet til), `sok_virkestoff`
- * (til å velge koblingen) og `les_interaksjoner` (interaksjonene for
- * ATC-kodene og virkestoffene). Søket i hele kunnskapsbasen leser bare navnene,
- * med `les_preparatsok` og `les_interaksjonssok`. De er beskrevet i
- * migrasjonene `*_legemiddeldata.sql`, `*_legemiddelkobling.sql`,
- * `*_interaksjoner.sql` og `*_sokedata.sql`.
+ * (til å velge koblingen) og `les_sideinteraksjoner` (interaksjonene for
+ * virkestoffene siden er koblet til, med nøklene de er slått opp på). Søket i
+ * hele kunnskapsbasen leser bare navnene, med `les_preparatsok` og
+ * `les_interaksjonssok`. De er beskrevet i migrasjonene `*_legemiddeldata.sql`,
+ * `*_legemiddelkobling.sql`, `*_interaksjoner.sql`, `*_sokedata.sql` og
+ * `*_sideinteraksjoner.sql`.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type {
@@ -84,6 +85,17 @@ export interface Interaksjonsutvalg {
 
 export const TOMME_INTERAKSJONER: Interaksjonsutvalg = { interaksjoner: [], ikke_vurdert: [] }
 
+/**
+ * Interaksjonene for en side, gitt virkestoffene den er koblet til: nøklene
+ * databasen slo opp på (regelen i `interaksjonsnokler`), og interaksjonene med
+ * relevansene seksjonen viser.
+ */
+export interface Sideinteraksjoner extends Interaksjonsutvalg {
+  nokler: Interaksjonsnokler
+}
+
+export const TOMME_SIDEINTERAKSJONER: Sideinteraksjoner = { ...TOMME_INTERAKSJONER, nokler: { atc: [], virkestoff: [] } }
+
 /** Et preparat i søkedataene: legemiddelformens kode og tekst, og varenavnet. */
 export type Preparatsokerad = [kode: string | null, tekst: string | null, navn: string]
 
@@ -124,13 +136,15 @@ export function lagLegemiddelsok(klient: SupabaseClient): Legemiddelsok {
 export interface Legemiddelleser {
   les(virkestoff: readonly string[]): Promise<Legemiddelutvalg>
   sok(tekst: string): Promise<Virkestofftreff[]>
-  interaksjoner(nokler: Interaksjonsnokler): Promise<Interaksjonsutvalg>
+  /** Interaksjonene for virkestoffene siden er koblet til. Trenger ikke svaret fra `les`. */
+  interaksjoner(virkestoff: readonly string[]): Promise<Sideinteraksjoner>
 }
 
 export function lagLegemiddelleser(klient: SupabaseClient): Legemiddelleser {
   async function kall<T>(funksjon: string, argumenter: Record<string, unknown>): Promise<T | null> {
-    const { data, error } = await klient.rpc(funksjon, argumenter)
-    if (error) throw new Error(error.message)
+    const { data, error, status } = await klient.rpc(funksjon, argumenter)
+    // Koden og statusen følger med, så den som fanger feilen kan si hva slags feil det var.
+    if (error) throw Object.assign(new Error(error.message), { code: error.code, status })
     return (data ?? null) as T | null
   }
 
@@ -142,13 +156,10 @@ export function lagLegemiddelleser(klient: SupabaseClient): Legemiddelleser {
     },
     sok: async (tekst) =>
       tekst.trim().length < 2 ? [] : ((await kall<Virkestofftreff[]>('sok_virkestoff', { sok: tekst })) ?? []),
-    interaksjoner: async ({ atc, virkestoff }) => {
-      if (atc.length === 0 && virkestoff.length === 0) return TOMME_INTERAKSJONER
-      const utvalg = await kall<Interaksjonsutvalg>('les_interaksjoner', {
-        atc_koder: [...atc],
-        virkestoff_ider: [...virkestoff],
-      })
-      return utvalg ? { ...TOMME_INTERAKSJONER, ...utvalg } : TOMME_INTERAKSJONER
+    interaksjoner: async (virkestoff) => {
+      if (virkestoff.length === 0) return TOMME_SIDEINTERAKSJONER
+      const svar = await kall<Sideinteraksjoner>('les_sideinteraksjoner', { virkestoff_ider: [...virkestoff] })
+      return svar ? { ...TOMME_SIDEINTERAKSJONER, ...svar } : TOMME_SIDEINTERAKSJONER
     },
   }
 }

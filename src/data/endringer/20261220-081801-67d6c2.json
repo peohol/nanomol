@@ -1,0 +1,15 @@
+{
+  "id": "20261220-081801-67d6c2",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:18:01Z",
+  "sammendrag": "Mindre kode å hente før appen vises",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Appen henter mindre kode før forsiden vises: det fagsøket trenger for å lese fagsidene, hentes nå når søket gjøres klart i bakgrunnen, og siden med endringsforslag hentes først når den åpnes. Ingenting ser annerledes ut.",
+    "Byggingen av appen passer nå på at kodepakkene ikke vokser i det stille, og at sider som skal hentes først når de trengs, faktisk blir det."
+  ],
+  "utenVarsel": true
+}

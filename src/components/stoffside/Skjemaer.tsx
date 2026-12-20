@@ -34,7 +34,7 @@ import type { Ikonnavn } from '../ikon/register'
 import { Modallag } from '../Modallag'
 import { Felt } from '../konto/Felt'
 import { Referansevelger } from './Referansevelger'
-import { Rikteksteditor } from './Rikteksteditor'
+import { Rikteksteditorlast } from './Rikteksteditorlast'
 import { Effektpille, mekanismeklasse } from './Mekanismevisning'
 import { mekanismeikon } from './panelvisning'
 import { Ikon } from '../ikon/Ikon'
@@ -536,7 +536,7 @@ export function TekstSkjema(props: SkjemaProps<{ dokument: Riktekstdokument }>) 
   return (
     <Skjemaramme {...props} kontroller={() => ({ data: { dokument } })}>
       {/* Editoren leser dokumentet bare når den åpnes: det lagrede, eller utkastet etter en oppdatering. */}
-      <Rikteksteditor dokument={dokument} onEndre={setDokument} etikett={props.tittel} justerbar />
+      <Rikteksteditorlast dokument={dokument} onEndre={setDokument} etikett={props.tittel} justerbar />
     </Skjemaramme>
   )
 }
@@ -554,7 +554,7 @@ export function KinetikkSkjema(props: SkjemaProps<{ tittel: string; dokument: Ri
   return (
     <Skjemaramme {...props} kontroller={kontroller}>
       {!props.fastTittel && <Tekstfelt merke="Overskrift" verdi={tittel} onEndre={setTittel} skrift />}
-      <Rikteksteditor dokument={dokument} onEndre={setDokument} etikett={tittel || props.tittel} justerbar />
+      <Rikteksteditorlast dokument={dokument} onEndre={setDokument} etikett={tittel || props.tittel} justerbar />
     </Skjemaramme>
   )
 }
@@ -620,7 +620,7 @@ export function MekanismekortSkjema(props: SkjemaProps<Mekanismekortdata>) {
         <span className="felt__merkelapp" id={tekstId}>
           Utdypende tekst (valgfri)
         </span>
-        <Rikteksteditor dokument={dokument} onEndre={setDokument} etikett="Utdypende tekst" justerbar />
+        <Rikteksteditorlast dokument={dokument} onEndre={setDokument} etikett="Utdypende tekst" justerbar />
       </div>
     </Skjemaramme>
   )

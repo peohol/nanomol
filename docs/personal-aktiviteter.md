@@ -1240,21 +1240,42 @@ tilgjengelighet, vaktfordeling og dekning ser den som andre statuser.
   tar horisonten (som statusseriene, i dag til ett år frem) og
   medlemskaps- og stillingsendringer. Ingen dato før i dag endres.
 - **Hvem som vinner.** En egen status (også en gjentakende) går alltid
-  foran. Med flere aktiviteter samme dag gir den første statusen
-  (heldag først, så klokkeslett, tittel). Klokkeslettet følges bare for en
-  aktivitet på én dag.
+  foran: aktivitetens status står bare ved siden av en egen når de to kan
+  stå sammen (docs/personal.md §6.5). Med flere aktiviteter samme dag gir
+  den første statusen (heldag først, så klokkeslett, tittel). Klokkeslettet
+  følges bare for en aktivitet på én dag.
+- **Vaktvalget.** En status med vaktvalg (Møte, Undervisning) gis med
+  svaret som godtar vaktene medarbeideren har den dagen, det snevreste som
+  godtar dem alle (`personal.svar_som_godtar`, samme regel som
+  `answerAccepting` i appen), og uten vakt med svaret «Nei». Kommer vakten
+  etterpå, byttes svaret med en gang, og tas den bort, er svaret «Nei»
+  igjen. Det gjelder bare statusen aktiviteten gir; medarbeiderens eget svar
+  endres aldri av avstemmingen (#1106).
 - **Overstyring.** Statusen kan ikke endres for seg uten et ja. Før boblen
   åpnes, spør kalenderen: «Du har allerede status {status} via aktiviteten
   {aktivitet}. Ønsker du å overstyre denne med en annen status?» (Ja/Nei; en
   vaktplanansvarlig får navnet i stedet for «Du»). Med ja er redigeringen
   som ellers; den nye statusen blir en egen. Statusen fra aktiviteten kan
-  ikke dras eller slettes, bare overstyres.
+  ikke dras eller slettes, bare overstyres. Den egne registreringen husker
+  forekomsten den overstyrer (`overstyrer_rot`/`overstyrer_dato`, satt bare
+  av databasen når en status fra en aktivitet endres), og så lenge den
+  står, gir aktiviteten ikke statusen den dagen, heller ikke når de to
+  kunne stått sammen: et svar på vaktvalget, en ny merknad, et nytt
+  klokkeslett eller en annen status gir én registrering, også etter
+  avstemmingen og når aktiviteten endres, slettes og gjenopprettes (#1106).
+  Overstyringen gjelder forekomsten og dagen den ble gjort; flyttes
+  aktiviteten til en annen dag, står registreringen igjen som en vanlig
+  egen status. En egen status som *legges til* ved siden av aktivitetens
+  (ikke en endring av den), overstyrer ingenting, og de to står begge. «Min
+  plan» og «Ukens aktiviteter» viser aktiviteten og en overstyring med den
+  samme statusen (svaret, tiden eller merknaden) én gang, som aktiviteten;
+  en overstyring med en annen status står ved siden av.
 - **Tilbake.** Sletter noen sin egen status en dag en aktivitet gir dem en
   status, spør kalenderen: «Du er fra tidligere tildelt aktiviteten
   {aktivitet}. Denne gir deg status {status}. Ønsker du å slette din
   selvopprettede status og gjenopprette aktivitetens status?» Med ja
   slettes den egne, og databasen setter aktivitetens status tilbake med en
-  gang.
+  gang. Det samme skjer når en overstyring slettes.
 - **Rettigheter.** Som ellers i kalenderen (§8.4 i personal.md): bare den
   som kan redigere alles statuser (vaktplanansvarlig og lokal
   administrator, `editCalendar`), kan la en aktivitet gi andre en status. En
@@ -1273,7 +1294,8 @@ tilgjengelighet, vaktfordeling og dekning ser den som andre statuser.
   gir ingen. I kalenderen står ikke merknadsikonet for navnet, bare
   aktivitetsikonet (Dagen i dag viser ikonet som for andre merknader), og
   merknadsfeltet i boblen åpnes bare med «Merknad». Overstyres statusen med
-  en annen, følger navnet ikke med. Bare datoer fra i dag får merknaden; en eldre status uten den sier
+  en annen, følger navnet ikke med; et svar på vaktvalget er den samme
+  statusen, og navnet står. Bare datoer fra i dag får merknaden; en eldre status uten den sier
   «Fra en aktivitet».
 - **Aktivitetene slått av.** Står `personal-aktiviteter` på «av» i
   fagmiljøet, gir aktivitetene ingen status: avstemmingen tar bort de
@@ -1288,6 +1310,17 @@ Aktiviteten står fortsatt i kalenderen, men gir ikke vedkommende statusen,
 som kan sette en egen. Den slås på igjen på samme sted, og statusen kommer
 tilbake.
 
+Bortvalget følger aktiviteten (#1106). For en aktivitet som ikke gjentas,
+gjelder det aktiviteten og ikke datoen (lagres som «alle»; serveren avgjør
+det, uansett hva appen sender), så det står når aktiviteten flyttes. Flyttes
+en serie (ny startdato eller regel for hele serien eller fra en dato),
+flyttes bortvalgene av enkeltforekomster like mange dager
+(`personal.flytt_bortvalg`), og angring av flyttingen flytter dem tilbake
+(`personal.aktivitetsbortvalgflytt` husker flyttingen per endring i
+loggen). Et bortvalg av en forekomst som er endret for seg, følger den
+forekomsten. Gjenoppretting av en eldre versjon fra historikken (§15)
+flytter ikke bortvalgene.
+
 | ID | Fasit / krav |
 | --- | --- |
 | A-AKT-ST-01 | Dra en aktivitet (enkelt, serie, flere dager) til en annen dag: bare den som kan endre, også fra og til en passert dag (§13), kan angres. |
@@ -1295,6 +1328,10 @@ tilbake.
 | A-AKT-ST-03 | «Gir status»: bare statuser uten bemanning (klient og server, samme melding), og til andre bare av vaktplanansvarlig/lokal administrator (en medarbeider bare til seg selv); statusen gis, følger endring og sletting av aktiviteten, og en egen status går foran; ingen status når aktivitetene er slått av. |
 | A-AKT-ST-04 | Overstyring etter ja, og sletting av den egne gir aktivitetens status tilbake etter ja; Nei endrer ingenting. |
 | A-AKT-ST-05 | «Slå av for meg» (denne eller alle): ingen status for den, aktiviteten står; på igjen gir statusen tilbake. Bare målgruppen kan velge bort. |
+| A-AKT-ST-06 | En overstyring (svar på vaktvalget, ny merknad eller tid, en annen status) gir én registrering, før og etter avstemmingen og når aktiviteten endres, slettes og gjenopprettes; medarbeideren er ledig for vakten svaret godtar; en egen status lagt til ved siden av står ved siden av; Min plan viser møtet én gang. |
+| A-AKT-ST-07 | En status med vaktvalg fra en aktivitet passer alltid med vakten medarbeideren har, i begge rekkefølger; databasen og appen velger samme svar. |
+| A-AKT-ST-08 | «Slå av for meg» står når aktiviteten flyttes (enkelt og serie), flyttingen kan angres, og «Slå på igjen» virker etterpå. |
+| A-AKT-ST-09 | Lista over aktiviteter (Ukens aktiviteter, Min plan, kalenderabonnementet) regner hvem aktiviteten gjelder, dag for dag som kalenderen (`personal.aktiv_paa`): ingen aktivitet gjelder en medarbeider før første arbeidsdag. |
 
 ## 13. Aktiviteter på passerte datoer (#841)
 

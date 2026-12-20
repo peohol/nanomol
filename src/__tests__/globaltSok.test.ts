@@ -60,7 +60,7 @@ import {
   type Sokefelt,
   type Sokeindeks,
 } from '../faginnhold/sok'
-import { byggInteraksjoner, interaksjonsnokler } from '../legemiddeldata/interaksjoner'
+import { byggInteraksjoner } from '../legemiddeldata/interaksjoner'
 import {
   lagLegemiddelleser,
   lagLegemiddelsok,
@@ -291,11 +291,10 @@ describe('lesingen av kunnskapsbasen', () => {
       const koblet = koblede(modell)
       const tillegg = []
       if (koblet.length > 0) {
-        const utvalg = await legemidler.les(koblet)
-        const nokler = interaksjonsnokler(utvalg, koblet)
+        const [utvalg, interaksjoner] = await Promise.all([legemidler.les(koblet), legemidler.interaksjoner(koblet)])
         tillegg.push(
           ...preparattekster(preparatformer(byggPreparatvisning(utvalg, koblet))),
-          ...interaksjonstekster(byggInteraksjoner(await legemidler.interaksjoner(nokler), nokler).interaksjoner),
+          ...interaksjonstekster(byggInteraksjoner(interaksjoner, interaksjoner.nokler).interaksjoner),
         )
       }
       const paSiden = indekserSide(stoffidentitet(STOFFREGISTER.finn(slug)!), modell, tillegg)
