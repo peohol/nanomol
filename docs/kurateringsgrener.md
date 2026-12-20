@@ -474,10 +474,20 @@ når ID-en er tatt av noe annet.
 
 Publiseringen stopper (konflikt, `PT409`) når siden er publisert på nytt etter
 grunnversjonen, også gjennom en delt referanse, og når noe grenen endrer har et
-upublisert utkast fra vanlig redigering. Det utkastet overtas ikke; det må
-publiseres eller tilbakestilles i appen, og grenen oppdateres
-(`oppdater_grunnlag`), som også sier hvilke objekter som er endret i
-hovedversjonen.
+upublisert utkast fra vanlig redigering. Er siden publisert på nytt, blokkeres
+grenen og oppdateres (`oppdater_grunnlag`), som også sier hvilke objekter som
+er endret i hovedversjonen.
+
+Et utkast fra vanlig redigering overtas ikke; det må publiseres eller
+tilbakestilles i appen. Svaret sier at det er det som står i veien, og ikke en
+vanlig samtidighetskonflikt: `aarsak: "utkast_i_veien"` og
+`objekter: [{id, type}]` (alle objektene samlet), i prøvepubliseringen
+(`teknisk`), i svaret fra `publiser` og i hendelsen `publisering_feilet`;
+`kode` er fortsatt `PT409`. En godkjent gren blokkeres ikke av det: den står
+som godkjent og publiseres uten ny kontroll når utkastet er tilbakestilt til
+det publiserte innholdet (et tilbakestilt utkast er en ny revisjon, men står
+ikke i veien). Publiseres utkastet i stedet, er siden publisert på nytt, og
+grenen stopper på det.
 
 ## Blindfasen
 
