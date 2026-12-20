@@ -143,7 +143,9 @@ async function jobber(): Promise<Record<string, Jobbteller> | undefined> {
         from cron.job_run_details r where r.jobid = j.jobid
       ) d`)
     return rad?.jobber ?? undefined
-  } catch {
+  } catch (feil) {
+    // Uten pg_cron finnes ikke tabellene. Målingen skal ikke stoppe av det, men si fra, så avsnittet ikke blir borte i stillhet.
+    console.warn(`Fikk ikke lest de planlagte jobbene, så målingen lagres uten dem: ${feil instanceof Error ? feil.message : String(feil)}`)
     return undefined
   }
 }
