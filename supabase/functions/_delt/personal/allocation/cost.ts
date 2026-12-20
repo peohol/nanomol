@@ -11,7 +11,8 @@ import { HISTORY_WINDOW, PERIOD_WINDOW, type Problem } from './model.ts';
  *   (hver dags plasser fordelt etter stillingsvekt × vaktandel ×
  *   fritaksfaktor, expected.ts; før perioden teller bare vaktene som faktisk
  *   ble satt opp), men slik at målet i én plan er høyst `catchUpLimit` % flere
- *   vakter enn forventet i perioden for å ta igjen (`historyGoals` i
+ *   vakter enn forventet i perioden for å ta igjen, likevel aldri under en
+ *   halv vakt når grensen er over 0 (`historyGoals` og `MIN_CATCH_UP` i
  *   model.ts). Dekning er et hardt mål og går foran.
  * - period (rettferdighet i perioden): det samme, bare for den nye perioden
  *   isolert sett.

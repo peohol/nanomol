@@ -1,0 +1,18 @@
+{
+  "id": "20261220-071622-a0184a",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:16:22Z",
+  "sammendrag": "Færre vakter to dager på rad",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal/vaktfordeling",
+    "personal/regler"
+  ],
+  "punkter": [
+    "Vaktfordelingen legger nå dobbelt så stor vekt på avstand mellom vaktene. I simuleringer ga det en tredel færre vakter to dager på rad, uten at fordelingen ble mindre rettferdig.",
+    "Standardverdien for «Avstand mellom vakter» under Regler er endret fra 6 til 12. Har fagmiljøet selv satt en verdi, beholdes den."
+  ]
+}
