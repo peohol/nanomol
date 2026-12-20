@@ -184,7 +184,9 @@ export function agendaposter(g: Agendagrunnlag, v: Agendavalg): Agendapost[] {
       if (entry.activity && viste.has(entry.activity)) continue
       const rules = rulesForDate(g.state, entry.date, g.today)
       // Den samme statusen som aktiviteten gir, satt av medarbeideren selv (svaret på vaktvalget, ny tid eller merknad).
-      const overstyrt = entry.overrides ? viste.get(entry.overrides)?.status : undefined
+      // Bare på forekomstens egne dager: er den flyttet til en annen dag, står registreringen igjen som en vanlig egen status.
+      const forekomst = entry.overrides ? viste.get(entry.overrides) : undefined
+      const overstyrt = forekomst && forekomst.dato <= entry.date && entry.date <= forekomst.sluttdato ? forekomst.status : undefined
       if (overstyrt && statusFamily(rules, overstyrt) === statusFamily(rules, entry.statusId)) continue
       const status = statusdef(g.state, rules, entry.statusId)
       if (!status) continue

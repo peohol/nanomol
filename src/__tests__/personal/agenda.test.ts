@@ -128,6 +128,20 @@ describe('agendaposter: ingen dobbeltføring', () => {
     expect(agendaposter({ state: tilstand([reg('f1', '2026-12-16', S.meetingDuty, { overrides: 'r1:2026-12-16' })]), meg: 'f1', today: I_DAG, forekomster: [uten] }, UKE)).toHaveLength(2)
   })
 
+  it('flyttes forekomsten til en annen dag, står overstyringen igjen som en egen status (#1106)', () => {
+    // Forekomsten 16. er flyttet til 17. med «bare denne» (samme id, ny dato); svaret 16. gjelder fortsatt.
+    const flyttet = akt('r1:2026-12-16', '2026-12-17', { tittel: 'Fagmøte', status: S.meeting })
+    const state = tilstand([reg('f1', '2026-12-16', S.meetingDuty, { note: 'Fagmøte', overrides: 'r1:2026-12-16' })])
+    expect(vist(agendaposter({ state, meg: 'f1', today: I_DAG, forekomster: [flyttet] }, UKE)).map((x) => [x[0], x[1]])).toEqual([
+      ['2026-12-16', 'status'],
+      ['2026-12-17', 'aktivitet'],
+    ])
+    // En overstyring på en av dagene i en flerdagersaktivitet skjules fortsatt.
+    const kurs = akt('r1:2026-12-15', '2026-12-15', { tittel: 'Fagmøte', status: S.meeting, sluttdato: '2026-12-17' })
+    const dagTo = tilstand([reg('f1', '2026-12-16', S.meetingDuty, { note: 'Fagmøte', overrides: 'r1:2026-12-15' })])
+    expect(vist(agendaposter({ state: dagTo, meg: 'f1', today: I_DAG, forekomster: [kurs] }, UKE)).map((x) => x[1])).toEqual(['aktivitet'])
+  })
+
   it('en status fra en annen forekomst i serien (flyttet) skjules bare av sin egen forekomst', () => {
     // Forekomsten 16. er flyttet til 17. (samme id, ny dato); statusen 17. hører til den.
     const flyttet = akt('r1:2026-12-16', '2026-12-17', { tittel: 'Fagmøte', endret: true, gjentas: true })
