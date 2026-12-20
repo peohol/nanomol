@@ -42,6 +42,13 @@ Fra ytelsesplanen (#499), og gjelder fortsatt:
   tokener eller identifiserende søk; bare aggregater og syntetiske verdier.
 - Foretrekk dokumentert forbedring framfor ny mellomlagerinfrastruktur eller
   omfattende omskriving.
+- **Kode som hentes senere, merkes ikke av brukeren:** står noe på plassen
+  til koden mens den hentes, har det samme høyde og tar fokuset som det
+  ferdige. Rikteksteditoren (`Rikteksteditorlast.tsx`) hentes når
+  nettleseren har tid til overs; åpnes et skjema før det, står den samme
+  rammen, verktøyraden og teksten der (`Editorramme.tsx`), og editoren tar
+  over fokuset når den kommer, om ikke brukeren har gått til et annet felt.
+  Nettleserkontrollen er `src/__tests__/qa/editorplassnettleser.ts`.
 
 ## Slik kjøres den
 

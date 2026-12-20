@@ -1,6 +1,6 @@
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
 import { senere } from '../../oppdatering/senere'
-import type { RikteksteditorProps } from './Rikteksteditor'
+import { Editorplass, type RikteksteditorProps } from './Editorramme'
 
 /**
  * Rikteksteditoren, hentet først når et skjema med den vises.
@@ -12,32 +12,22 @@ import type { RikteksteditorProps } from './Rikteksteditor'
  * editoren selv, så koden deres ikke venter på biblioteket
  * (`docs/ytelse-maling.md`, «Prinsipper»). Appen henter editoren når
  * nettleseren har tid til overs (`App.tsx`), så den som regel er der når et
- * skjema åpnes; ellers står {@link Editorplass} der til den er hentet.
+ * skjema åpnes.
  */
 const Rikteksteditor = senere(() => import('./Rikteksteditor'), 'Rikteksteditor')
 
 /**
- * Plassen editoren får, i samme form som den selv: raden med knappene og
- * tekstfeltet, tomme. Skjemaet rundt har da høyden sin med en gang, og
- * skriveflatene finner tekstfeltet de strekker (`.rikteksteditor__tekst`).
+ * Mens editoren hentes, står {@link Editorplass} der: like høy som editoren
+ * blir, og med et felt fokuset kan stå i. Har feltet fokuset når editoren
+ * kommer, tar editoren det over – sist i teksten når skjemaet ba om det
+ * (`autofokus`), ellers først, som om fokuset var satt i editoren selv. Har
+ * brukeren flyttet seg til et annet felt, får fokuset stå der.
  */
-function Editorplass({ kompakt }: Pick<RikteksteditorProps, 'kompakt'>) {
-  return (
-    <div className="rikteksteditor" aria-busy="true">
-      <div className="verktoyrad" aria-hidden="true">
-        <span className="verktoyrad__knapp verktoyrad__knapp--plass" />
-      </div>
-      <div className="rikteksteditor__tekst">
-        <div className={kompakt ? 'riktekst riktekstfelt riktekstfelt--kompakt' : 'riktekst riktekstfelt'} />
-      </div>
-    </div>
-  )
-}
-
 export function Rikteksteditorlast(props: RikteksteditorProps) {
+  const [fokusert, setFokusert] = useState(Boolean(props.autofokus))
   return (
-    <Suspense fallback={<Editorplass kompakt={props.kompakt} />}>
-      <Rikteksteditor {...props} />
+    <Suspense fallback={<Editorplass {...props} onFokus={setFokusert} />}>
+      <Rikteksteditor {...props} autofokus={fokusert && (props.autofokus || 'forst')} />
     </Suspense>
   )
 }
