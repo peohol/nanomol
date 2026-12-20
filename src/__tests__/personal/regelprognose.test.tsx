@@ -370,10 +370,11 @@ describe('teksten i dialogen «Hva vil de foreslåtte endringene medføre?»', (
 
   it('beholder belastning, avanserte valg og det foreldede forslaget når de er relevante', () => {
     const s = fasit()
-    const utkast: RuleSet = { ...s.rules, staffing: s.rules.staffing.map((b) => (b.statusId === S.duty1 ? { ...b, load: 2 } : b)), allocation: { ...allocationSettings(s.rules), spacing: 9 } }
+    const avstand = allocationSettings(s.rules).spacing
+    const utkast: RuleSet = { ...s.rules, staffing: s.rules.staffing.map((b) => (b.statusId === S.duty1 ? { ...b, load: 2 } : b)), allocation: { ...allocationSettings(s.rules), spacing: avstand + 3 } }
     render(<Konsekvenser gjeldende={s.rules} utkast={utkast} kategorier={s.categories} grunnlag={{ tilstand: s, iDag: DAG, virkning: ruleImpact(s, utkast, DAG), forslag: true }} />)
     expect(endringene()[0]).toMatch(/^Belastningen for Vakt 1 økes fra 1,5 til 2\. Hvor tung vakttypen regnes når vaktene spres i tid/)
-    expect(endringene()[1]).toMatch(/^«Avstand mellom vakter» økes fra 6 til 9\. Hvor sterkt/)
+    expect(endringene()[1]).toMatch(new RegExp(`^«Avstand mellom vakter» økes fra ${avstand} til ${avstand + 3}\\. Hvor sterkt`))
     expect(linjer(screen.getByRole('region', { name: 'Forutsetninger' }))).toEqual([
       'Allerede tildelte vakter og historikken endres ikke.',
       'Endret belastning og avanserte valg virker først når et nytt forslag beregnes i Vaktfordeling.',

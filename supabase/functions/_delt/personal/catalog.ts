@@ -312,12 +312,17 @@ export function withCombinations<T extends Pick<RuleSet, 'statuses' | 'displayPr
  * vedtatte tall. Rekkefølgen i prioritet (Peder 26.11.2026): historisk
  * utjevning, avstand og jevn belastning høyt; rettferdighet i perioden
  * isolert sett og variasjon i ukedager lavere.
+ *
+ * Avstand er 12 (Peder 20.12.2026, #1088; før 6): to Vakt 1 på rad koster da
+ * 18, litt under én vakts skjevhet for én medarbeider (20). I simuleringene
+ * ga det en tredel færre vakter to dager på rad uten at rettferdigheten ble
+ * målbart dårligere (docs/personal-simulering.md).
  */
 export const DEFAULT_ALLOCATION: AllocationSettings = {
   historyFairness: 20,
   periodFairness: 1,
   shortTerm: 2,
-  spacing: 6,
+  spacing: 12,
   weekday: 0.5,
   mixedCategories: 3,
   historyDays: 365,

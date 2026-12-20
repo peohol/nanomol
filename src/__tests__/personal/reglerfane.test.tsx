@@ -29,7 +29,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultRuleSet, STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { allocationSettings, defaultRuleSet, STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { arbeidsdagFra } from './arbeidsdager'
 import type { CoverageChange } from '@delt/personal/commands'
@@ -998,7 +998,7 @@ describe('gjennomgangen av endringene (P7c)', () => {
 
 const gjeldendeSpacing = async () => {
   const r = (await versjoner()).at(-1)!
-  return r.allocation?.spacing ?? 6
+  return allocationSettings(r).spacing
 }
 
 describe('fast bemanning (P7c, piloten og Sandkasse)', () => {
