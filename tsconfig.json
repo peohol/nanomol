@@ -36,6 +36,7 @@
     "scripts/kontroller-testvalg.ts",
     "scripts/testvarigheter.ts",
     "scripts/ustabile-tester.ts",
+    "scripts/nettleserkontroll.ts",
     "scripts/migrasjonsmappe.ts",
     "scripts/produksjonsmigrering.ts",
     "scripts/edgeutrulling.ts",

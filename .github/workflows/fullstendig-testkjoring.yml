@@ -5,6 +5,12 @@
 # tatt med hver test for det den leste. Feiler noe på main, åpnes et Issue
 # (eller det åpne får en kommentar), så det følges opp.
 #
+# Den kjører også noen få nettleserkontroller i det lokale testmiljøet
+# (docs/testing.md, «Nattlig nettleserkontroll»): den bygde appen mot en egen
+# database i Docker, i en ekte nettleser. Aldri mot produksjonen, og uten
+# hemmeligheter. Feiler et forløp to ganger på main, følges det opp i det
+# samme Issue-et.
+#
 # Den skriver også lista over ustabile tester: tester som ble røde og så grønne
 # på samme commit de siste to ukene, i CI eller her. Lista står på kjøringen og,
 # på main, i Issue-et «Ustabile tester i CI», som lukkes når den er tom.
@@ -114,10 +120,54 @@ jobs:
             echo "Lista er tom: #$nummer er lukket" >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  # Ingen hemmeligheter og ingen adresse utenfor maskinen: forløpene starter
+  # det lokale testmiljøet selv (docs/qa-testmiljo.md), og kjøreren gir dem
+  # ikke det som kunne valgt produksjonen (src/drift/nettleserkontroll.ts).
+  nettleser:
+    name: Nettleserkontroll i testmiljøet
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      # Playwright er ikke en avhengighet i repoet (docs/qa-testmiljo.md), så
+      # kontrollen henter den selv, i fast versjon.
+      PLAYWRIGHT: playwright@1.63.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Hent nettleseren
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-audit --no-fund "$PLAYWRIGHT"
+          npx playwright install --with-deps chromium
+
+      - name: Kjør forløpene
+        run: npm run -s nettleserkontroll -- "$RUNNER_TEMP/nettleserkontroll"
+
+      # Bare syntetiske kontoer og data: loggene og skjermbildene fra forløpene.
+      - name: Ta vare på logger og skjermbilder
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nettleserkontroll
+          path: ${{ runner.temp }}/nettleserkontroll
+          retention-days: 7
+          if-no-files-found: ignore
+
   oppfolging:
     name: Oppfølging av feil
-    needs: [tester, testvalg]
-    if: always() && github.ref == 'refs/heads/main' && (needs.tester.result != 'success' || needs.testvalg.result != 'success')
+    needs: [tester, testvalg, nettleser]
+    if: always() && github.ref == 'refs/heads/main' && (needs.tester.result != 'success' || needs.testvalg.result != 'success' || needs.nettleser.result != 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -130,11 +180,12 @@ jobs:
           LENKE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TESTER: ${{ needs.tester.result }}
           TESTVALG: ${{ needs.testvalg.result }}
+          NETTLESER: ${{ needs.nettleser.result }}
         run: |
           set -euo pipefail
-          tekst="Den fullstendige testkjøringen på main feilet: tester **$TESTER**, kontroll av testvalget **$TESTVALG**. Kjøringen: $LENKE
+          tekst="Den fullstendige testkjøringen på main feilet: tester **$TESTER**, kontroll av testvalget **$TESTVALG**, nettleserkontroll i testmiljøet **$NETTLESER**. Kjøringen: $LENKE
 
-          Feil her er feil på main som testvalget i CI ikke fanget, eller hull i testvalget. Rett årsaken, eller testvalget (docs/testing.md), i en vanlig PR."
+          Feil her er feil på main som testvalget i CI ikke fanget, hull i testvalget, eller et nettleserforløp som feilet i begge forsøkene. Rett årsaken, testvalget eller forløpet (docs/testing.md), i en vanlig PR."
           nummer=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=ansvar:dev&per_page=100" \
             --jq "[.[] | select(.pull_request == null and .title == env.TITTEL)][0].number // empty")
           if [ -n "$nummer" ]; then

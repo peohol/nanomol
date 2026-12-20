@@ -1,0 +1,14 @@
+{
+  "id": "20261220-105041-52e143",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:50:41Z",
+  "sammendrag": "Appen prøves hver natt i en ekte nettleser, i et eget testmiljø",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Hver natt åpnes en nybygd utgave av appen i en nettleser i et eget testmiljø med oppdiktede kontoer, og fire forløp prøves: innloggingen, tekstskjemaet på en fagside, inngangen til personalkalenderen og chatten. Kontrollen går aldri mot den publiserte appen. Feiler et forløp to ganger, følges det opp som en vanlig oppgave. Vedtatt av Peder 20.12.2026."
+  ],
+  "utenVarsel": true
+}

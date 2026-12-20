@@ -82,7 +82,7 @@ En eldre kjøring for samme PR avbrytes når en ny starter.
   | Arbeidstråden | Testene endringene når (`test:berort`), typekontroll når typer, import eller oppsett er endret, og egen nettleserprøving ved UI-endringer | Hele batteriet |
   | CI | Alt klassen krever, på hver versjon av PR-en, også mot ekte Postgres | – |
   | PR-kontrolløren | Egne nye prøver der det gir uavhengig trygghet, og nettleserforløp der kontrollen krever det | Repoets og PR-ens tester om igjen når CI er grønn eller kjører for samme versjon |
-  | Den nattlige kjøringen | Hele batteriet på `main`, og kontrollen av testvalget | – |
+  | Den nattlige kjøringen | Hele batteriet på `main`, kontrollen av testvalget og noen få nettleserforløp i testmiljøet | – |
 
 - Ikke kjør hele testbatteriet (`npm test`) eller `npm run build` etter hver
   rettelse, heller ikke før PR-en er klar: CI kjører det klassen krever, på
@@ -123,6 +123,36 @@ for å lage de virtuelle modulene; de følger testvalget gjennom
 disk, leses som et mønster for filene den leser (`'**'` er hele repoet): skriv
 ikke slike strenger for annet, for da velges testene som når fila, for hver
 endret fil.
+
+## Nattlig nettleserkontroll
+
+Den samme arbeidsflyten kjører hver natt noen få nettleserkontroller i det
+lokale testmiljøet ([qa-testmiljo.md](qa-testmiljo.md)): den bygde appen mot en
+egen database i Docker, i en ekte nettleser. Det er det ingen av de andre
+testene ser, og det holder skriptene i `src/__tests__/qa/` i live
+(Peder 20.12.2026, #1081).
+
+- **Forløpene** står i `NATTLIGE_FORLOP`
+  ([`nettleserkontroll.ts`](../src/drift/nettleserkontroll.ts)): gruppechatten
+  i sanntid (uten nettleser), innloggingen med engangskode, tekstskjemaet på en
+  fagside og inngangen til personalkalenderen. Lista er kort med vilje. Et
+  forløp tas inn når det har gått grønt lokalt og i Actions, og lista utvides
+  først når den har stått grønn i noen uker.
+- **Aldri mot produksjonen.** Forløpene starter det lokale miljøet selv, med
+  syntetiske kontoer. Jobben har ingen hemmeligheter, og kjøreren
+  ([`scripts/nettleserkontroll.ts`](../scripts/nettleserkontroll.ts)) gir ikke
+  forløpene det som kunne valgt produksjonen (`QA_PRODUKSJON`, `APP_URL` og
+  nøklene). Vernet i `testmiljo.ts` gjelder uendret.
+- **Ustabile forløp gir ikke støy.** Et forløp som feiler, prøves én gang til.
+  Går det grønt da, står det som ustabilt i sammendraget på kjøringen, og
+  natten er grønn. Feiler det i begge forsøkene på `main`, er natten rød, og
+  det følges opp i Issue-et «Fullstendig testkjøring feiler på main», som
+  testene. Loggene og skjermbildene ligger da ved kjøringen i en uke.
+- **Stopper ingenting.** Kontrollen er ikke en påkrevd kontroll på PR-er. Den
+  kan kjøres på en gren med «Run workflow», og for hånd der Docker og
+  Playwright finnes: `npm run nettleserkontroll`.
+- Et forløp som ikke holder seg stabilt, tas ut av lista i en vanlig PR, med
+  et Issue om årsaken; det rettes ikke ved å øke antall forsøk.
 
 ## Testserveren i CI
 
