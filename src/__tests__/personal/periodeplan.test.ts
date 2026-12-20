@@ -9,11 +9,11 @@ import './hjelp'
 import { added, d, makeState } from './fixtures'
 import { STATUS_IDS as S, withCombinations } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
-import { beskrivPeriodeendring, delerFraDager, erUendret, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
+import { beskrivPeriodeendring, delerFraDager, erUendret, kanLagres, PERIODESPERRE, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { entryAt } from '@delt/personal/rules'
 import { periodedeler } from '@delt/personal/fravaersperioder'
-import type { Statusserie } from '@delt/personal/statusserier'
+import { SERIEHORISONT_DAGER, type Statusserie } from '@delt/personal/statusserier'
 import type { PlannerState, Role } from '@delt/personal/types'
 
 const I_DAG = '2026-11-24'
@@ -783,6 +783,24 @@ describe('like statuser over helgen (#951)', () => {
     expect(plan(makeState(), op).endring.uttrykkelig).toBeUndefined()
     // En periode i en serie (fra i dag) trenger det ikke: serien er perioden.
     expect(plan(medBro(makeState()), hjemme(FRE, NESTE_MAN)).endring.uttrykkelig).toBeUndefined()
+  })
+})
+
+describe('en periode som begynner lenger frem enn ett år (#1109)', () => {
+  const H = addDays(I_DAG, SERIEHORISONT_DAGER)
+  const ferie = (fra: string, til: string): Periodeoperasjon => ({ art: 'sett', medarbeider: 'f3', status: S.vacation, fra, til })
+
+  it('sier at perioden begynner for langt frem, og ikke at den er uten dager', () => {
+    const p = plan(makeState(), ferie(addDays(H, 1), addDays(H, 5)))
+    expect(p.sperret).toEqual([PERIODESPERRE.forLangtFrem(H)])
+    expect(p.sperret[0]!.grunn).toContain('inntil ett år frem')
+    expect(kanLagres(p)).toBe(false)
+  })
+
+  it('lagrer en periode som begynner innenfor året, og sier som før når perioden er uten dager av en annen grunn', () => {
+    expect(plan(makeState(), ferie(addDays(H, -2), addDays(H, 5))).sperret).toEqual([])
+    // Opplæring står ikke i helgen: lørdag–søndag har ingen dager.
+    expect(plan(makeState(), { art: 'sett', medarbeider: 'f3', status: S.training, fra: LOR, til: addDays(LOR, 1) }).sperret).toEqual([PERIODESPERRE.tom])
   })
 })
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useRettigheter } from '../../auth/rettigheter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { useBareNyeste } from '../../hooks/useBareNyeste'
-import { useStatussjekk } from '../../hooks/useJevnligSjekk'
+import { useStatussjekk } from '../../hooks/useStatussjekk'
 import { hentIdeerMedNytt } from '../../ideer/api'
 import { oppfriskVarsler } from '../../varsler/api'
 import { senere } from '../../oppdatering/senere'
@@ -43,7 +43,7 @@ export function Idelag() {
   const { start } = useBareNyeste()
   const sjekkNytt = useCallback(() => {
     const gjelder = start()
-    hentIdeerMedNytt().then(
+    return hentIdeerMedNytt().then(
       (antall) => gjelder() && idestatus.sett({ antall, feilet: false }),
       () => gjelder() && idestatus.sett({ ...idestatus.les(), feilet: true }),
     )

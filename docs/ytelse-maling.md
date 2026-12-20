@@ -37,17 +37,29 @@ Fra ytelsesplanen (#499), og gjelder fortsatt:
   Ingen global kø som kan holde tilbake kliniske eller brukerstartede
   handlinger, og ingen optimalisering som skjuler feil eller gir et uriktig
   «ingenting nytt».
-- **Det appen spør om av seg selv** (`src/hooks/useJevnligSjekk.ts`, #1076)
-  går ikke oftere enn brukeren kan merke. Statusen i menyene (rettighetene,
-  bjella, idélaget, gruppene og samtalelistene) sjekkes hvert femte minutt,
-  og ved fokus og fanebytte høyst én gang i minuttet (`useStatussjekk`). Det
-  som endres sjelden, som tilsynet med datakildene, sjekkes hver halvtime
-  (`useSjeldenSjekk`). Bare det som må være ferskt i det brukeren kommer
+- **Det appen spør om av seg selv** (#1076) går ikke oftere enn brukeren kan
+  merke, og ikke samtidig. Statusen i menyene (rettighetene, bjella,
+  idélaget, gruppene og samtalelistene) er én **statusrunde**
+  (`src/hooks/useStatussjekk.ts`): hvert femte minutt mens fanen brukes, og
+  ved fokus og fanebytte høyst én gang i minuttet. Står fanen synlig uten at
+  noen rører den (`bruk.ts`: tast, trykk, peker eller rulling), går runden
+  hver halvtime, og med én gang fanen røres igjen. I runden spør deltakerne
+  én om gangen, hver når den forrige har fått svar: databasen lukker ledige
+  tilkoblinger etter et halvt minutt, så samtidige kall åpner hver sin nye,
+  mens kall etter hverandre går over den samme. Ingen venter på runden. Den
+  første sjekken når appen åpnes, og alt brukeren selv setter i gang, går med
+  én gang og utenom runden, så dette er ingen kø for handlinger. Det som
+  endres sjelden, som tilsynet med datakildene, står i samme runde, men spør
+  bare når svaret er en halvtime gammelt (og i neste runde etter en feil). Bare det som må være ferskt i det brukeren kommer
   tilbake, som nødstoppen for verktøyene, sjekkes ved hvert fokus
   (`useJevnligSjekk`). En tung lesing som stoffregisteret hentes ikke på nytt
   ved et fanebytte før den er gammel. Egne endringer og dørklokkene henter
   med én gang. Tilgangen kontrollerer databasen ved hvert kall, så dette
-  styrer bare hvor fersk visningen er.
+  styrer bare hvor fersk visningen er. Det som hentes på nytt når fanen
+  blir synlig igjen (favorittene og autoerstatt), står i den samme køen
+  (`bakgrunnsko.ts`). Kontovalgene gjør ikke det: de samles alt til ett kall
+  i samme øyeblikk (`brukerinnstillinger`), og i køen ville de blitt ett kall
+  hver.
 - **Måling:** ingen påstand om gevinst uten måling før og etter på samme
   maskin og data. Telemetri logger aldri brukernavn, personnavn, fritekst,
   tokener eller identifiserende søk; bare aggregater og syntetiske verdier.
@@ -148,8 +160,10 @@ mange referanser som får et nytt nummer mens kildene kommer.
 
 Oppstartsscenariene (`kald`, `varm`, `nyversjon`) venter til siden ikke henter
 mer, og fører det den hentet fra API-et i alt: antall kall, når det siste
-svaret kom, og hentingen av fagsøkets innhold (`les_stoffer`, appens tyngste
-kall) for seg. Det viser arbeidet som går i bakgrunnen etter at siden står.
+svaret kom, og hentingen av fagsidene til fagsøket for seg (`SOKESIDEKALL`
+i `ytelsesmal.ts`: før #1099 ett kall, `les_stoffer`, appens tyngste; etter
+listen over sidene og sidene i bolker, så antallet kall ikke kan sammenlignes
+over det skillet, men tiden til de er hentet, kan). Det viser arbeidet som går i bakgrunnen etter at siden står.
 «Ikke henter mer» (`tilRo` i `ytelsesside.ts`) er at ingen forespørsler er
 ute, at ingen er sendt eller blitt ferdig på fire og et halvt sekund (lenger
 enn appen høyst venter med det den utsetter til nettleseren er ledig), og at
@@ -163,6 +177,18 @@ Det lokale bygget serveres med hodene `vercel.json` gir hver sti
 regel der ber tjeneren nettleseren spørre på nytt for hver fil, som Vercel
 gjør; en regel om lengre mellomlagring virker lokalt som i produksjonen, så
 `varm` og `direkte` viser forskjellen.
+
+Nettleseren får beholde inngangen (`assets/inngang-*.js` og `.css`, det
+`index.html` selv laster) og skriftene (`.woff2`) i ett år uten å spørre
+igjen (`immutable`); alt annet spør den etter på nytt. Navnene har en
+sjekksum, så en ny versjon gir nye navn. Mer kan ikke beholdes: Vercel
+legger hodene våre også på svaret «finnes ikke», og en eldre versjon av
+koden som spør etter en fil som er borte, ville da fått nettleseren til å
+huske at den mangler, også etter en tilbakerulling som legger den tilbake.
+Det kliniske innholdet skal uansett innom innloggingsveggen hver gang.
+Bygget stopper hvis regelen i `vercel.json` treffer mer enn dette, eller
+ikke lenger treffer inngangen (`kontrollerMellomlagring` i
+`src/drift/vercelhoder.ts`).
 
 ### Profilene
 
@@ -237,12 +263,14 @@ BAKGRUNN_UT=<fil.json> npx vite-node src/__tests__/qa/bakgrunnskallmaling.ts
 
 Skriptet åpner forsiden i det lokale testmiljøet for en vanlig bruker og en
 systemarkitekt, begge med gruppechat og direktemeldinger slått på, styrer
-klokka i siden og teller kallene i én time, per funksjon og tabell. En time
-tar et par minutter. Fire forløp, med samme tidsplan hver gang:
+klokka i siden og teller kallene i én time, per funksjon og tabell, og det
+høyeste antallet kall som var ute samtidig. En time tar et par minutter. Fem
+forløp, med samme tidsplan hver gang:
 
 | Forløp | Hva som skjer i timen |
 |---|---|
 | `stille` | Fanen står synlig og urørt |
+| `bruk` | Pekeren flyttes i fanen hvert 2. minutt, uten fokus- eller fanebytter |
 | `fokus` | Vinduet får fokus hvert 2,5. minutt (24 ganger) |
 | `fokusbyger` | Tre fokus i løpet av 30 s, hvert 5. minutt (36 fokus) |
 | `fanebytte` | Fanen skjules i 30 s og vises igjen, hvert 5. minutt (12 ganger) |
@@ -251,20 +279,26 @@ tar et par minutter. Fire forløp, med samme tidsplan hver gang:
 databasen og innloggingstjenesten i timen; `versjon.json`, som hentes fra
 appens egen adresse, står for seg i rådataene.
 
-Målt 20.12.2026, før (`main` `d94d67b`) og etter den første endringen i #1076
-(minsteavstanden ved fokus, tilsynet hver halvtime, stoffregisteret når det
-er gammelt):
+Målt 20.12.2026 gjennom #1076: før (`main` `d94d67b`), etter minsteavstanden
+ved fokus, tilsynet og stoffregisteret (#1097), etter at de doble oppslagene
+ble fjernet (#1120), og etter statusrunden og køen (ett kall om gangen,
+sjeldnere i en urørt fane). Kall i timen, og i parentes flest samtidige
+(målt fra #1120):
 
-| Forløp | Bruker før | Bruker etter | Systemarkitekt før | Systemarkitekt etter |
-|---|---|---|---|---|
-| `stille` | 178 | 178 | 202 | 182 |
-| `fokus` | 370 | 274 | 442 | 278 |
-| `fokusbyger` | 466 | 274 | 562 | 278 |
-| `fanebytte` | 326 | 222 | 374 | 226 |
+| Forløp | Bruker: før | #1097 | #1120 | nå | Systemarkitekt: før | #1097 | #1120 | nå |
+|---|---|---|---|---|---|---|---|---|
+| `stille` | 178 | 178 | 167 (8) | 96 (3) | 202 | 182 | 171 (8) | 100 (3) |
+| `bruk` | | | 167 (8) | 156 (3) | | | 171 (8) | 160 (3) |
+| `fokus` | 370 | 274 | 251 (9) | 227 (2) | 442 | 278 | 255 (9) | 231 (2) |
+| `fokusbyger` | 466 | 274 | 251 (8) | 227 (2) | 562 | 278 | 255 (8) | 231 (2) |
+| `fanebytte` | 326 | 222 | 211 (12) | 199 (4) | 374 | 226 | 215 (12) | 203 (4) |
 
-Av de 178 kallene i en urørt fane er 80 hjerteslaget til nanomeldingene
-(`nanomeldinger_endringer`, hvert 45. sekund) og 96 statusrunden (åtte kall
-hvert femte minutt).
+Av kallene i en urørt fane er nå 84 hjerteslaget til nanomeldingene
+(`nanomeldinger_endringer`, hvert 45. sekund), og statusrunden er 12 (hver
+halvtime). Før var statusrunden 96 (åtte kall samtidig hvert femte minutt).
+De samtidige kallene som står igjen, er hjerteslaget og innloggingen ved
+siden av køen; ved fanebytte også kontovalgene, som alt er samlet til ett
+kall.
 
 ## Siste fulle måling: sluttkontrollen (#505)
 

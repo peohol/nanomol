@@ -201,7 +201,7 @@ describe('normaliseringen', () => {
     const medlem = (dato: IsoDate, x: Partial<Periodecelle> = {}): Periodecelle => ({ dato, status: S.vacation, serie: 's1', ...x })
     const c = [medlem('2026-12-14'), { dato: '2026-12-16', status: S.homeOffice }, medlem('2026-12-18')]
     // Normalformen står: unntakene står, ingenting skrives.
-    expect(normaliserPerioder(grunnlag(c, [serie]))).toEqual({ perioder: [], tommes: [], losrives: [] })
+    expect(normaliserPerioder(grunnlag(c, [serie]))).toEqual({ perioder: [], tommes: [], losrives: [], fjernes: [] })
     // Ferie igjen (uten serie) på den utelatte dagen tas inn, og unntaket der fjernes.
     const n = normaliserPerioder(grunnlag([...c, { dato: '2026-12-17', status: S.vacation }], [serie]))
     expect(n.perioder).toHaveLength(1)
@@ -212,6 +212,32 @@ describe('normaliseringen', () => {
     expect(n.perioder[0]!.nye).toEqual([])
   })
 
+  it('tar fridagene ut når arbeidsdagen de var bundet til, er tatt ut av perioden, og fyller dem ikke inn igjen (#1109)', () => {
+    // Ferie torsdag 10.–tirsdag 15. des. som én periode; helgen 12.–13. er skrevet.
+    const serie = (...ute: IsoDate[]): Periodeserie => ({ id: 'a', deler: [del('2026-12-10', '2026-12-15')], unntak: ute.map((dato) => ({ dato, art: 'slettet' as const })), materialisertTil: '2027-12-10' })
+    const helg = [{ dato: '2026-12-12', status: S.vacation }, { dato: '2026-12-13', status: S.vacation }]
+    // Mandag og tirsdag er tatt ut: helgen går ut, og perioden er torsdag–fredag uten unntak.
+    const slutt = normaliserPerioder(grunnlag(celler('2026-12-10', '2026-12-13', { serie: 'a' }), [serie('2026-12-14', '2026-12-15')]))
+    expect(slutt.fjernes).toEqual(helg)
+    expect(slutt.perioder.map((p) => [p.fra, p.til, p.rader, p.nye, p.unntak])).toEqual([['2026-12-10', '2026-12-11', ['2026-12-10', '2026-12-11'], [], []]])
+    // Bare mandagen er tatt ut: helgen går ut og fylles ikke inn, og normalformen står etterpå.
+    const midt = [...celler('2026-12-10', '2026-12-13', { serie: 'a' }), ...celler('2026-12-15', '2026-12-15', { serie: 'a' })]
+    const hull = normaliserPerioder(grunnlag(midt, [serie('2026-12-14')]))
+    expect([hull.fjernes, hull.perioder, hull.tommes]).toEqual([helg, [], []])
+    const uten = midt.filter((c) => !helg.some((h) => h.dato === c.dato))
+    expect(normaliserPerioder(grunnlag(uten, [serie('2026-12-14')]))).toEqual({ perioder: [], tommes: [], losrives: [], fjernes: [] })
+    // Får mandagen statusen igjen, tas den inn, og helgen skrives som før.
+    const tilbake = normaliserPerioder(grunnlag([...uten, { dato: '2026-12-14', status: S.vacation }], [serie('2026-12-14')]))
+    expect(tilbake.perioder.map((p) => [p.nye, p.unntak])).toEqual([[['2026-12-12', '2026-12-13'], []]])
+    // Med statusen på arbeidsdagene på begge sider står helgen, også med et unntak lenger unna.
+    const hel = [...celler('2026-12-10', '2026-12-14', { serie: 'a' })]
+    expect(normaliserPerioder(grunnlag(hel, [serie('2026-12-15')])).fjernes).toEqual([])
+    // En uttrykkelig periode over fridagene står, og uten perioder over fridagene gjelder regelen ikke.
+    const g = grunnlag(celler('2026-12-10', '2026-12-13', { serie: 'a' }), [serie('2026-12-14', '2026-12-15')])
+    expect(normaliserPerioder({ ...g, uttrykkelig: [{ status: S.vacation, fra: '2026-12-11', til: '2026-12-14' }] }).fjernes).toEqual([])
+    expect(normaliserPerioder({ ...g, regler: defaultRuleSet() }).fjernes).toEqual([])
+  })
+
   it('slår tilstøtende perioder sammen i den eldste, løser opp én dag igjen, og tømmer en periode uten registreringer', () => {
     const a: Periodeserie = { id: 'a', deler: [del('2026-12-14', '2026-12-15')], unntak: [], materialisertTil: '2027-12-10' }
     const b: Periodeserie = { id: 'b', deler: [del('2026-12-16', '2026-12-17')], unntak: [], materialisertTil: '2027-12-10' }
@@ -220,9 +246,9 @@ describe('normaliseringen', () => {
     expect(n.perioder.map((p) => [p.serie, p.inn, p.deler])).toEqual([['a', ['b'], [del('2026-12-14', '2026-12-17')]]])
     expect(n.tommes).toEqual(['b'])
     // Én dag igjen av en periode.
-    expect(normaliserPerioder(grunnlag(celler('2026-12-14', '2026-12-14', { serie: 'a' }), [a]))).toEqual({ perioder: [], tommes: ['a'], losrives: ['2026-12-14'] })
+    expect(normaliserPerioder(grunnlag(celler('2026-12-14', '2026-12-14', { serie: 'a' }), [a]))).toEqual({ perioder: [], tommes: ['a'], losrives: ['2026-12-14'], fjernes: [] })
     // Ingen registreringer igjen.
-    expect(normaliserPerioder(grunnlag([], [a]))).toEqual({ perioder: [], tommes: ['a'], losrives: [] })
+    expect(normaliserPerioder(grunnlag([], [a]))).toEqual({ perioder: [], tommes: ['a'], losrives: [], fjernes: [] })
   })
 
   it('beholder halen av en periode på ubestemt tid, og rører bare kjedene rundt tidsrommet', () => {
@@ -232,7 +258,7 @@ describe('normaliseringen', () => {
     const n = normaliserPerioder(grunnlag(c, [borte]))
     expect(n.perioder.map((p) => [p.serie, p.fra, p.til, p.deler])).toEqual([['x', '2026-12-10', undefined, [del('2026-12-10', undefined, { status: S.away })]]])
     // Før perioden (som berører alt etter den): ingenting.
-    expect(normaliserPerioder(grunnlag(c, [borte], '2026-11-01', '2026-11-02'))).toEqual({ perioder: [], tommes: [], losrives: [] })
+    expect(normaliserPerioder(grunnlag(c, [borte], '2026-11-01', '2026-11-02'))).toEqual({ perioder: [], tommes: [], losrives: [], fjernes: [] })
   })
 
   it('lar en enkeltdag etter det som er skrevet, gå inn i perioden på ubestemt tid uten å avslutte den', () => {
@@ -249,7 +275,7 @@ describe('normaliseringen', () => {
     // Borte alle arbeidsdager inntil videre fra mandag 14.: helgen skrives ikke inn, og delen endres ikke.
     const borte: Periodeserie = { id: 'x', deler: [del('2026-12-14', undefined, { status: S.away, regel: hverdager })], unntak: [], materialisertTil: '2026-12-25' }
     const uker = [...celler('2026-12-14', '2026-12-18', { status: S.away, serie: 'x' }), ...celler('2026-12-21', '2026-12-25', { status: S.away, serie: 'x' })]
-    expect(normaliserPerioder(grunnlag(uker, [borte]))).toEqual({ perioder: [], tommes: [], losrives: [] })
+    expect(normaliserPerioder(grunnlag(uker, [borte]))).toEqual({ perioder: [], tommes: [], losrives: [], fjernes: [] })
     // En daglig periode uten slutt med en dag foran: den første delen begynner tidligere, resten står.
     const daglig: Periodeserie = {
       id: 'y',
@@ -355,7 +381,7 @@ describe('sammenslåingen over fridager (#951)', () => {
     // Fredag–mandag lagret som én serie med helgen: står som den er.
     const x: Periodeserie = { id: 'x', deler: [del('2026-12-11', '2026-12-14', { status: H })], unntak: [], materialisertTil: '2027-06-01' }
     const c = dager('2026-12-11', '2026-12-14').map((dato): Periodecelle => ({ dato, status: H, serie: 'x' }))
-    expect(normaliserPerioder(grunnlag(c, [x]))).toEqual({ perioder: [], tommes: [], losrives: [] })
+    expect(normaliserPerioder(grunnlag(c, [x]))).toEqual({ perioder: [], tommes: [], losrives: [], fjernes: [] })
     // Opplæring fredag–mandag, der helgen er utelatt i serien: også én.
     const o: Periodeserie = {
       id: 'o',
@@ -367,7 +393,7 @@ describe('sammenslåingen over fridager (#951)', () => {
       materialisertTil: '2027-06-01',
     }
     const t = ['2026-12-11', '2026-12-14'].map((dato): Periodecelle => ({ dato, status: S.training, serie: 'o' }))
-    expect(normaliserPerioder(grunnlag(t, [o]))).toEqual({ perioder: [], tommes: [], losrives: [] })
+    expect(normaliserPerioder(grunnlag(t, [o]))).toEqual({ perioder: [], tommes: [], losrives: [], fjernes: [] })
     // En serie alle arbeidsdager (over helgene) står også, selv der en helligdag gir én dag på en side.
     const hverdager = { frekvens: 'uke' as const, intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'aldri' as const } }
     const u: Periodeserie = { id: 'u', deler: [del('2027-05-03', '2027-05-14', { status: H, regel: hverdager })], unntak: [], materialisertTil: '2027-06-01' }
