@@ -1,0 +1,17 @@
+{
+  "id": "20261220-104934-8ee230",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:49:34Z",
+  "sammendrag": "Kalenderen sier hvor mange av de fraværende som har et ønske om fri",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Når kalenderen varsler om sårbar bemanning, sier forklaringen nå hvor mange av de fraværende som har et ønske om fri som ingen har avgjort, for eksempel «LIS 1 av 3 til stede (2 med ønske om fri)».",
+    "Det forklarer hvorfor kalenderen kan vise et lavere tall enn fanen Ferie for samme dag: kalenderen regner et ønske som fravær, mens fanen Ferie med «Foreløpige vurderinger» regner det som om det ikke fantes. Begge tallene er som før."
+  ]
+}

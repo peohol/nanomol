@@ -29,7 +29,7 @@ import { isListedStatus, statusFamily, workCalendarOf } from '@delt/personal/cat
 import { calendarDayKind, dayKind } from '@delt/personal/people'
 import { activePeopleAt, dayCoverage, entriesAt, entryAt, peopleInPeriod, personAt, rulesForDate, statusIndex, type Cell, type CoverageSlot } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefinition, StatusGroup } from '@delt/personal/types'
-import { bemanningsdager, type Bemanningsniva } from '@delt/personal/ferie'
+import { bemanningsdager, vacationOf, type Bemanningsdag, type Bemanningsniva } from '@delt/personal/ferie'
 
 // --- Visningsgruppene ----------------------------------------------------------------------
 
@@ -357,6 +357,23 @@ export interface Dekning {
 }
 
 /**
+ * Bemanningen en sårbar dag i ord: «Svært sårbar bemanning: LIS 1, Overleger
+ * 3». Har noen av de fraværende i en gruppe et ønske ingen har avgjort, sier
+ * gruppen det, så tallet kan leses sammen med fanen Ferie, som med
+ * «Foreløpige vurderinger» regner dem som til stede (#1156): «LIS 1 av 3 til
+ * stede (2 med ønske om fri)».
+ */
+export function bemanningstekst(rules: RuleSet, b: Bemanningsdag): string {
+  const navn = new Map((rules.staffingLevels?.groups ?? []).map((g) => [g.id, g.name]))
+  const onske = statusIndex(rules).get(vacationOf(rules)?.wishStatus ?? '')?.name
+  const grupper = b.grupper.map((g) => {
+    const gruppe = navn.get(g.gruppe) ?? g.gruppe
+    return g.onsker && onske ? `${gruppe} ${g.antall} av ${g.medlemmer} til stede (${g.onsker} med ${liten(onske)})` : `${gruppe} ${g.antall}`
+  })
+  return `${b.niva === 'kritisk' ? 'Svært sårbar' : 'Sårbar'} bemanning: ${grupper.join(', ')}`
+}
+
+/**
  * Dekningen dagen slik den vises; en registrering utenfor medlemskapet dekker
  * ingenting (`dayCoverage`). Bare der `visUdekket` sier ja: ellers er den tom,
  * så ingen prikker og ingen «Udekket» står. Med `bemanning` (vaktplanansvarlige
@@ -364,8 +381,7 @@ export interface Dekning {
  */
 export function dekningFor(state: PlannerState, dag: IsoDate, today: IsoDate, planlegger: boolean, bemanning = false): Dekning {
   const b = bemanning && dag >= today ? bemanningsdager(state, dag, dag, today)[0] : undefined
-  const grupper = new Map((state.rules.staffingLevels?.groups ?? []).map((g) => [g.id, g.name]))
-  const sarbar = b && b.niva !== 'ordinar' ? { niva: b.niva, tekst: `${b.niva === 'kritisk' ? 'Svært sårbar' : 'Sårbar'} bemanning: ${b.grupper.map((g) => `${grupper.get(g.gruppe) ?? g.gruppe} ${g.antall}`).join(', ')}` } : undefined
+  const sarbar = b && b.niva !== 'ordinar' ? { niva: b.niva, tekst: bemanningstekst(rulesForDate(state, dag, today), b) } : undefined
   const med = (d: Dekning): Dekning => (sarbar ? { ...d, bemanning: sarbar } : d)
   if (!visUdekket(state, dag, today, planlegger)) return med({ slots: [], udekket: [] })
   const slots = dayCoverage(state, dag, today)
@@ -417,6 +433,7 @@ export function initialer(navn: string): string {
 
 const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('nb-NO', { timeZone: 'UTC', ...o })
 const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const liten = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 const utc = (d: IsoDate) => new Date(`${d}T00:00:00Z`)
 const F = {
   lang: fmt({ weekday: 'long', day: 'numeric', month: 'long' }),

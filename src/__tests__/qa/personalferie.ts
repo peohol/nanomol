@@ -413,6 +413,9 @@ try {
     // Bare kalenderen teller: ønsket står der som «Ønske om fri» (ikke til stede), så én er igjen, svært sårbar.
     // Den foreløpige godkjenningen (FE11) endrer ingenting her.
     krev((await hode.first().getAttribute('data-bemanning')) === 'kritisk', `nivået: ${await hode.first().getAttribute('data-bemanning')}`)
+    // Hintet sier at fraværet er et ønske ingen har avgjort (#1156).
+    const hint = (await hode.first().locator('.kolhode__bemanning').getAttribute('data-hint')) ?? ''
+    krev(/av \d+ til stede \(\d+ med ønske om fri\)/.test(hint), `hintet: ${hint}`)
     await bilde(admin, 'fe12-kalenderen')
   })
 
