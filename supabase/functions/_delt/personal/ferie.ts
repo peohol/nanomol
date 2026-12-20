@@ -1,6 +1,6 @@
 import { isListedStatus } from './catalog.ts';
 import { addDays, eachDay, todayIn } from './dates.ts';
-import { calendarDayKind } from './people.ts';
+import { isWorkday } from './people.ts';
 import { lignerFodselsnummer } from './privacy.ts';
 import { entryAt, peopleForDate, presenceOf, rulesForDate } from './rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, RuleSet, StaffingLevelGroup, StaffingLevels, VacationSettings } from './types.ts';
@@ -244,7 +244,7 @@ export function bemanningsdager(state: PlannerState, fra: IsoDate, til: IsoDate,
   for (const dato of eachDay(fra, til)) {
     const rules = rulesForDate(state, dato, today);
     const groups = rules.staffingLevels?.groups ?? [];
-    if (!groups.length || calendarDayKind(dato, rules) !== 'work') continue;
+    if (!groups.length || !isWorkday(dato, rules)) continue;
     const onske = vacationOf(rules)?.wishStatus;
     const per = new Map<string, Stillingstall>();
     for (const p of peopleForDate(state, dato, today)) {

@@ -79,7 +79,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { apneFiltreOgValg, bilde, byttFagmiljo, erstattDagene, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, velgVisning, vent, type Side } from './personalhjelp'
+import { apneFiltreOgValg, bilde, byttFagmiljo, erstattDagene, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjonsblokk, krev, logg, lukkFiltreOgValg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, velgVisning, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -170,6 +170,19 @@ const gruppekort = (side: Side): Promise<{ v: number; t: number; h: number }[]> 
       return { v: Math.round(r.left), t: Math.round(r.top), h: Math.round(r.right) }
     }),
   )
+/** Bredden gruppekortene har å dele, og om to kort à minstebredden (`--dag-kort-min`) får plass side om side. */
+const plassTilKort = (side: Side): Promise<{ bredde: number; minst: number; to: boolean }> =>
+  side.evaluate(() => {
+    const grupper = document.querySelector<HTMLElement>('.dag__grupper')!
+    const stil = getComputedStyle(grupper)
+    const prove = document.createElement('div')
+    prove.style.width = stil.getPropertyValue('--dag-kort-min')
+    grupper.append(prove)
+    const minst = prove.getBoundingClientRect().width
+    prove.remove()
+    const bredde = grupper.getBoundingClientRect().width
+    return { bredde: Math.round(bredde), minst: Math.round(minst), to: bredde >= 2 * minst + (parseFloat(stil.columnGap) || 0) }
+  })
 /** Det i dagsvisningen som ikke leses helt: avkortet navn eller status, noe utenfor raden, eller sidelengs rulling. */
 const uleselig = (side: Side): Promise<string[]> =>
   side.evaluate(() => {
@@ -210,8 +223,12 @@ const radbrudd = (side: Side): Promise<string[]> =>
     }
     return feil
   })
-/** Velger inndelingen i dagsvisningen med bryteren, og gir tilbake den som var valgt. */
+/**
+ * Velger inndelingen i dagsvisningen med bryteren, og gir tilbake den som var valgt. På smale flater står bryteren i
+ * «Filtre og valg» (#1111): skuffen åpnes for valget og lukkes etterpå, så dagen under kan måles.
+ */
 async function grupperEtter(side: Side, til: 'Stilling' | 'Tilstedeværelse'): Promise<string> {
+  await apneFiltreOgValg(side)
   const bryter = side.getByRole('slider', { name: 'Grupper etter' })
   const for_ = (await bryter.getAttribute('aria-valuetext')) ?? ''
   if (for_ !== til) {
@@ -219,6 +236,7 @@ async function grupperEtter(side: Side, til: 'Stilling' | 'Tilstedeværelse'): P
     await side.keyboard.press(til === 'Stilling' ? 'ArrowRight' : 'ArrowLeft')
     await innen(5_000, `Grupper etter ${til}`, async () => (await bryter.getAttribute('aria-valuetext')) === til)
   }
+  await lukkFiltreOgValg(side)
   return for_
 }
 
@@ -304,7 +322,8 @@ try {
     const sjekket: string[] = []
     try {
       for (const [side, hvem, bredder] of [
-        [admin, 'admin', [1440, 1000, 940]],
+        // Fra 1100 px har innholdet plass til to kort; smalere avgjør bredden innholdet har igjen mellom kantknappene (#1114).
+        [admin, 'admin', [1440, 1100, 1000, 940]],
         // Rundt radens brytepunkt (kortet 24rem = 384 px) fra begge sider: kort à ca. 358, 380, 381, 382 og 386 px.
         [mobil, 'mobil', [390, 412, 415, 416, 420]],
       ] as const) {
@@ -319,7 +338,9 @@ try {
             const k = await gruppekort(side)
             const [a, b] = k as [(typeof k)[0], (typeof k)[0]]
             krev(k.length >= 2, `${bredde} px, ${inndeling}: bare ${k.length} gruppe`)
-            if (side === admin) {
+            const plass = await plassTilKort(side)
+            krev(side === admin ? bredde < 1100 || plass.to : !plass.to, `${bredde} px, ${inndeling}: innholdet er ${plass.bredde} px bredt (kortet minst ${plass.minst} px)`)
+            if (plass.to) {
               krev(a.t === b.t && b.v > a.h, `${bredde} px, ${inndeling}: de to første kortene står ikke side om side: ${JSON.stringify(k)}`)
               krev(k.slice(2).every((x) => x.t > a.t), `${bredde} px, ${inndeling}: et tredje kort står på samme rad: ${JSON.stringify(k)}`)
             } else krev(k.every((x, i) => x.v === a.v && (!i || x.t > (k[i - 1]?.t ?? 0))), `${bredde} px, ${inndeling}: kortene står ikke under hverandre: ${JSON.stringify(k)}`)
@@ -328,7 +349,7 @@ try {
             const feil = await uleselig(side)
             krev(!feil.length, `${bredde} px, ${inndeling}: ${feil.slice(0, 4).join('; ')}`)
             await bilde(side, `k02c-${bredde}-${inndeling === 'Stilling' ? 'stilling' : 'tilstede'}`)
-            sjekket.push(`${bredde}/${inndeling}: ${k.length} kort à ${a.h - a.v} px`)
+            sjekket.push(`${bredde}/${inndeling}: ${k.length} kort à ${a.h - a.v} px${plass.to ? '' : ', ett per rad'}`)
           }
         }
         if (valgt[hvem] === 'Stilling') await grupperEtter(side, 'Stilling')

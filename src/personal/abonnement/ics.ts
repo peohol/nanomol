@@ -10,7 +10,11 @@
  * - heldagshendelser har `VALUE=DATE` og eksklusiv sluttdato;
  * - klokkeslett gjøres om til UTC (`…Z`) fra fagmiljøets tidssone, så
  *   overgangen mellom sommer- og vintertid avgjøres her, med plattformens
- *   tidssonedata, og ikke av en `VTIMEZONE` hver app tolker selv;
+ *   tidssonedata, og ikke av en `VTIMEZONE` hver app tolker selv; en hendelse
+ *   i timen som hoppes over om våren, beholder lengden sin (slutten er alltid
+ *   etter starten, RFC 5545 §3.6.1);
+ * - en kalender uten hendelser har én komponent likevel (§3.4 krever minst
+ *   én): en `VTIMEZONE` for UTC som ingenting viser til;
  * - fritekst renses for kontrolltegn og maskeres (`\\`, `;`, `,`, linjeskift),
  *   så en tittel aldri kan lage nye linjer eller egenskaper;
  * - linjene brettes etter 75 byte uten å dele et tegn, og avsluttes med CRLF;
@@ -59,8 +63,15 @@ const PRODUKT = '-//Nanomol//Personalkalender//NO'
 
 const SEKVENS_FRA = Date.UTC(2026, 0, 1)
 
-/** Versjonsnummeret for en hendelse endret `endret`: øker med tiden, 0 før 2026. */
-export const sekvens = (endret: Date): number => Math.max(0, Math.floor((endret.getTime() - SEKVENS_FRA) / 60000))
+/**
+ * Versjonsnummeret for en hendelse endret `endret`: øker med tiden, 0 før 2026. Sekunder, så to endringer i samme
+ * minutt får hvert sitt (#1114); tallet er alltid høyere enn minuttene det var før, og stopper på det største et
+ * heltall kan ha i iCalendar (31 bit, fra 2094).
+ */
+export const sekvens = (endret: Date): number => Math.min(2 ** 31 - 1, Math.max(0, Math.floor((endret.getTime() - SEKVENS_FRA) / 1000)))
+
+/** Komponenten en kalender uten hendelser har (RFC 5545 §3.4): UTC, som ingen hendelse viser til. */
+const TOM_KALENDER = ['BEGIN:VTIMEZONE', 'TZID:UTC', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0000', 'TZOFFSETTO:+0000', 'END:STANDARD', 'END:VTIMEZONE']
 
 /** Fjerner kontrolltegn (også linjeskift) og maskerer det iCalendar gir mening i tekst. */
 export function icsTekst(verdi: string): string {
@@ -152,7 +163,11 @@ function hendelseslinjer(h: Kalenderhendelse, tidssone: string): string[] {
   const linjer = ['BEGIN:VEVENT', `UID:${icsTekst(h.uid)}`, `DTSTAMP:${stempel}`]
   const tid = h.tid && h.fra === h.til && h.tid.slutt > h.tid.start && h.tid.start >= 0 && h.tid.slutt <= 1440 ? h.tid : null
   if (tid) {
-    linjer.push(`DTSTART:${utcStempel(lokalTilUtc(h.fra, tid.start, tidssone))}`, `DTEND:${utcStempel(lokalTilUtc(h.fra, tid.slutt, tidssone))}`)
+    const start = lokalTilUtc(h.fra, tid.start, tidssone)
+    const slutt = lokalTilUtc(h.fra, tid.slutt, tidssone)
+    // I timen som hoppes over om våren, flyttes starten fram til slutten: hendelsen beholder da lengden sin fra den nye starten.
+    const etter = slutt > start ? slutt : new Date(start.getTime() + (tid.slutt - tid.start) * 60000)
+    linjer.push(`DTSTART:${utcStempel(start)}`, `DTEND:${utcStempel(etter)}`)
   } else {
     linjer.push(
       `DTSTART;VALUE=DATE:${kompaktDato(h.fra)}`,
@@ -164,7 +179,7 @@ function hendelseslinjer(h: Kalenderhendelse, tidssone: string): string[] {
   if (h.kategori) linjer.push(`CATEGORIES:${icsTekst(h.kategori)}`)
   if (h.url && /^https:\/\/[^\s"<>\\]+$/.test(h.url)) linjer.push(`URL:${h.url}`)
   // Noen apper (særlig Google) oppdaterer en hendelse med samme UID bare når
-  // versjonen øker: `SEQUENCE` følger endringstidspunktet (minutter siden 2026).
+  // versjonen øker: `SEQUENCE` følger endringstidspunktet (sekunder siden 2026).
   if (endret && !Number.isNaN(endret.getTime())) linjer.push(`LAST-MODIFIED:${stempel}`, `SEQUENCE:${sekvens(endret)}`)
   // Abonnementet er til orientering: det skal ikke gjøre noen opptatt i møteplanleggingen.
   linjer.push('TRANSP:TRANSPARENT', 'X-MICROSOFT-CDO-BUSYSTATUS:FREE', 'END:VEVENT')
@@ -185,10 +200,10 @@ export function lagIcs(k: Kalenderinnhold): string {
     `X-WR-TIMEZONE:${tidssone}`,
     `REFRESH-INTERVAL;VALUE=DURATION:${ONSKET_INTERVALL}`,
     `X-PUBLISHED-TTL:${ONSKET_INTERVALL}`,
-    ...[...k.hendelser]
-      .sort((a, b) => (a.fra === b.fra ? (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0) : a.fra < b.fra ? -1 : 1))
-      .flatMap((h) => hendelseslinjer(h, tidssone)),
-    'END:VCALENDAR',
   ]
+  const hendelser = [...k.hendelser]
+    .sort((a, b) => (a.fra === b.fra ? (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0) : a.fra < b.fra ? -1 : 1))
+    .flatMap((h) => hendelseslinjer(h, tidssone))
+  linjer.push(...(hendelser.length ? hendelser : TOM_KALENDER), 'END:VCALENDAR')
   return `${linjer.map(brett).join('\r\n')}\r\n`
 }

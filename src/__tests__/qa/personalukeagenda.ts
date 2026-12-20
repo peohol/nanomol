@@ -98,13 +98,16 @@ if (tidligere[1]) registrer(ALMA, tidligere[1], 'vakt2')
 registrer(ALMA, I_DAG, 'vakt1', 'Møte 13:00–14:00')
 aktivitet({ tittel: 'QA Fagmøte', start: I_DAG, fra: t(8, 30), til: t(9) })
 aktivitet({ tittel: 'QA Levere timelister', kategori: 'paaminnelse', start: I_DAG, fra: t(14), til: t(14, 15) })
-const MORGEN = addDays(I_DAG, 1)
-const TRAVEL = addDays(I_DAG, 2)
-registrer(ALMA, MORGEN, 'opplaering', 'Innføring i LC-MS/MS', [t(9), t(15)])
-registrer(ALMA, TRAVEL, 'mote', 'Metodeutvalget', [t(10), t(11)])
-aktivitet({ tittel: 'QA Lunsjseminar om farmakogenetikk', start: TRAVEL, fra: t(11, 30), til: t(12, 15) })
-aktivitet({ tittel: 'QA Kakefredag', kategori: 'sosialt', start: TRAVEL, fra: t(14), til: t(15) })
-aktivitet({ tittel: 'QA Nytt prøvesvarsystem', kategori: 'informasjon', start: TRAVEL })
+// De to neste dagene når de ligger i denne uka: på lørdag er det bare søndagen igjen, og på søndag ingen (#1114).
+// Uten dem ville postene havnet i neste uke, oppå det som står der, og punktene under ville sett en annen uke enn de venter.
+const [MORGEN, TRAVEL] = [1, 2].map((n) => addDays(I_DAG, n)).filter((d) => d <= dag(6)) as [string?, string?]
+if (MORGEN) registrer(ALMA, MORGEN, 'opplaering', 'Innføring i LC-MS/MS', [t(9), t(15)])
+if (TRAVEL) {
+  registrer(ALMA, TRAVEL, 'mote', 'Metodeutvalget', [t(10), t(11)])
+  aktivitet({ tittel: 'QA Lunsjseminar om farmakogenetikk', start: TRAVEL, fra: t(11, 30), til: t(12, 15) })
+  aktivitet({ tittel: 'QA Kakefredag', kategori: 'sosialt', start: TRAVEL, fra: t(14), til: t(15) })
+  aktivitet({ tittel: 'QA Nytt prøvesvarsystem', kategori: 'informasjon', start: TRAVEL })
+}
 // Neste uke: nesten tom, med et kurs som gir Alma status «Borte» (vises bare som kurset).
 const NESTE = startOfWeek(addDays(I_DAG, 7))
 registrer(ALMA, NESTE, 'hjemmekontor')
@@ -170,22 +173,25 @@ try {
     krev(bredde < 720, `panelet er ${Math.round(bredde)} px bredt, ikke halv bredde`)
     await utsnitt(p, 'ua1-uke-lyst')
     // Dagen med flest poster: de to viktigste, med egen status først, og «Vis N til».
-    const travel = p.locator('.agenda__dag', { has: admin.locator(`a[href="#/personal/kalender/dag/${TRAVEL}"]`) })
-    if (await travel.count()) {
+    const travel = p.locator('.agenda__dag', { has: admin.locator(`a[href="#/personal/kalender/dag/${TRAVEL ?? ''}"]`) })
+    if (TRAVEL && (await travel.count())) {
       const forst = await overskrifter(travel)
       krev(forst.length === 2 && forst.includes('Metodeutvalget'), `sammenfoldet: ${forst.join(' | ')}`)
       await travel.getByRole('button', { name: /^Vis \d+ til/ }).click()
       krev((await overskrifter(travel)).length === 4, 'alle postene vises ikke')
     }
     if (tidligere.length) await p.locator('.ukeagenda__tidligereknapp').click()
-    await p.getByRole('button', { name: /Innføring i LC-MS\/MS/ }).click()
-    await innen(5_000, 'detaljene', () => p.locator('.agenda__detaljer').first().isVisible())
+    // Statusen med merknaden som overskrift står i morgen; på søndag er det ingen senere dag i uka å åpne.
+    if (MORGEN) {
+      await p.getByRole('button', { name: /Innføring i LC-MS\/MS/ }).click()
+      await innen(5_000, 'detaljene', () => p.locator('.agenda__detaljer').first().isVisible())
+    }
     await utsnitt(p, 'ua1-uke-apnet-lyst')
     await bilde(admin, 'ua1-forsiden-lyst')
     await tema(admin, true)
     await utsnitt(p, 'ua1-uke-apnet-morkt')
     await tema(admin, false)
-    return iDagTitler.join(' | ')
+    return `${iDagTitler.join(' | ')}${TRAVEL ? '' : MORGEN ? '; uten dagen med mange poster (lørdag)' : '; uten senere dager i uka (søndag)'}`
   })
 
   await qa.punkt('UA2 neste uker: et kurs med status bare som kurset, ferien over årsskiftet én gang, og «Denne uken»', async () => {

@@ -288,7 +288,11 @@ abonnementet trenger:
 - **Klokkeslett** regnes om til UTC fra fagmiljøets tidssone, med plattformens
   tidssonedata (`Intl`). Sommertid avgjøres da her, og appene trenger ingen
   `VTIMEZONE`. Et klokkeslett som ikke finnes om våren, flyttes en time fram; et
-  som finnes to ganger om høsten, er det første.
+  som finnes to ganger om høsten, er det første. En hendelse som begynner og
+  slutter i timen som hoppes over, beholder lengden sin fra den nye starten, så
+  slutten alltid er etter starten (#1114).
+- **En kalender uten hendelser** har én komponent likevel, fordi RFC 5545
+  krever minst én: en `VTIMEZONE` for UTC som ingenting viser til (#1114).
 - **Tekst** renses for kontrolltegn og linjeskift og maskeres (`\`, `;`, `,`),
   så en tittel ikke kan lage nye linjer eller egenskaper. Linjene brettes etter
   75 byte uten å dele et tegn, og avsluttes med CRLF.
@@ -297,8 +301,9 @@ abonnementet trenger:
 - **Samme innhold gir samme fil:** ingenting avhenger av klokka (`DTSTAMP` er
   tidspunktet hendelsen sist ble endret, når kalenderen vet det, ellers fast).
   Med et endringstidspunkt får hendelsen også `LAST-MODIFIED` og `SEQUENCE`
-  (minutter siden 2026), så appene som bare oppdaterer når versjonen øker
-  (særlig Google), tar med endringen.
+  (sekunder siden 2026, høyst det største heltallet iCalendar tillater), så
+  appene som bare oppdaterer når versjonen øker (særlig Google), tar med
+  endringen, også når to endringer kommer i samme minutt (#1114).
 
 ## 10. Svaret
 
@@ -320,6 +325,10 @@ abonnementet trenger:
 
 - `src/__tests__/personal/kalenderabonnement-ics.test.ts`: filformatet, med
   fasiten for sommertid skrevet for hånd, prøvekalenderen og svarene.
+- `src/__tests__/personal/kalenderabonnement-rfc.test.ts`: fila lest med en
+  uavhengig leser (`kalenderabonnement-icsleser.ts`, fra revisjonen i #1072)
+  og holdt mot RFC 5545: prøvekalenderen hver dag i et år, timen som hoppes
+  over om våren, versjonsnummeret og den tomme kalenderen.
 - `src/__tests__/personal/kalenderabonnement.db.test.ts`: lage, endre,
   erstatte og avslutte; ugyldige valg; hentingen bare for tjenesterollen;
   funksjonen og kalenderen av; medlemskapet avsluttet og meldt inn igjen;

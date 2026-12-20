@@ -3,7 +3,7 @@ import './hjelp';
 import { added, d, makeState } from './fixtures';
 import { DEFAULT_GROUPS, DEFAULT_STATUSES, defaultRuleSet, GROUP_IDS as G, STATUS_IDS as S, statusesByGroup } from '@delt/personal/catalog';
 import { setStatus } from '@delt/personal/commands';
-import { dayCoverage, entryAt, entryIndex, entryProblems, freeForNew, invariantErrors, planSet, presenceOf, statusIndex } from '@delt/personal/rules';
+import { dayCoverage, entryAt, entryProblems, freeForNew, invariantErrors, planSet, presenceOf, statusIndex } from '@delt/personal/rules';
 import type { CalendarEntry, PlannerState } from '@delt/personal/types';
 
 /** Syntetiske data (oppdiktede navn). Tirsdag 24.11.2026 er en vanlig arbeidsdag. */
@@ -78,9 +78,8 @@ describe('én status per medarbeider per dag', () => {
     expect(invariantErrors([entry('f1', TUE, S.referent), entry('f4', TUE, S.duty1), entry('f2', TUE, S.duty2), entry('f3', TUE, S.training), entry('f5', TUE, S.training)], rules, TUE)).toEqual([]);
   });
 
-  it('cellen har høyst én registrering i oppslaget', () => {
+  it('oppslaget finner registreringen i cellen', () => {
     const s = withEntries(entry('f1', TUE, S.referent));
-    expect(entryIndex(s.entries).get(`${TUE}|f1`)?.statusId).toBe(S.referent);
     expect(entryAt(s, 'f1', TUE)?.statusId).toBe(S.referent);
     expect(entryAt(s, 'f2', TUE)).toBeUndefined();
   });
