@@ -1,0 +1,18 @@
+{
+  "id": "20261220-122206-13609d",
+  "semver": "patch",
+  "opprettet": "2026-12-20T12:22:06Z",
+  "sammendrag": "Vaktfordeling: en vakt i kladden blir stående som konflikt når ferien godkjennes",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Har du som vaktplanansvarlig lagt en vakt i kladden på en dag med et ferieønske, og ønsket så blir godkjent, forsvant vakten tidligere fra kladden uten beskjed.",
+    "Nå står vakten i kladden, merket som konflikt, slik den gjør når medarbeideren selv endrer dagen. Du ser da hvorfor dagen mangler vakt, og legger vakten på en annen eller tar den ut før du publiserer.",
+    "Det samme gjelder når et ferieønske avvises, et vedtak gjøres om eller ferie gjenopprettes."
+  ]
+}
