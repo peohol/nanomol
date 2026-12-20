@@ -1733,7 +1733,8 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   `endret`-unntak som er flyttet inn i tidsrommet.
 - **Lesingen:** `personal_aktiviteter(fagmiljø, fra, til)` gir
   forekomstene som angår «meg» (`personal.meg`, så «Vis som» virker),
-  med stillingen vurdert per dato og bare mens personen er medarbeider.
+  med stillingen vurdert per dag og bare dagene personen er med i
+  kalenderen (`personal.aktiv_paa`, #1106).
   `serie`, `opprinnelig` og `revisjon` følger bare med når den innloggede
   kan endre (`kan_endre`). `personal_aktivitetsserier(fagmiljø, fra, til)`
   gir administrasjonen egne segmenter, eller alle for den lokale
@@ -1894,6 +1895,32 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   `personal_velg_bort_aktivitet(fagmiljø, forekomst, dato, alle, bort)` av
   den forekomsten angår (`editOwnStatus`). `oppforing_json` gir `aktivitet`
   (`<rot>:<dato>`).
+- **Overstyring, vaktvalg og bortvalg som følger aktiviteten (#1106,
+  `*_personal_aktivitetsoverstyring.sql`, docs/personal-aktiviteter.md
+  §12.3–§12.4):** når en rad fra en aktivitet endres og blir en egen, setter
+  `personal.aktivitetsstatus_for_endring` `overstyrer_rot` og
+  `overstyrer_dato` på den (forekomsten den overstyrer; bare utløseren
+  skriver dem, og en ny rad har dem aldri). `personal.aktivitetsstatuser`
+  gir ikke statusen for en forekomst en slik rad står for, så overstyringen
+  står gjennom avstemmingen også når de to statusene kunne stått sammen, og
+  faller bort når raden slettes. `oppforing_json` gir `overstyrer`
+  (`<rot>:<dato>`). En status med vaktvalg gis med svaret som godtar vaktene
+  dagen har (`personal.svar_som_godtar(regler, status, vakter)`, i paritet
+  med `answerAccepting` i appen og prøvd mot den), og en ny egen rad på en
+  dag med en status fra en aktivitet stemmer av cellen med en gang
+  (`oppforinger_aktivitetsstatus_etter_ny`). For en aktivitet som ikke
+  gjentas (`personal.er_enkeltaktivitet`: én rad uten regel), lagrer
+  `personal_velg_bort_aktivitet` alltid bortvalget for hele roten. `personal_endre_aktivitet` flytter bortvalgene av enkeltforekomster
+  like langt som serien (`personal.flytt_bortvalg`) og husker flyttingen i
+  `personal.aktivitetsbortvalgflytt` (per endring i aktivitetsloggen, uten
+  tilgang for klienter), så `personal_angre_aktivitet` flytter dem tilbake.
+  `personal_aktiviteter` regner `aktiv` og `gjelder_meg` dag for dag med
+  `personal.aktiv_paa` og stillingen den dagen, som
+  `personal.aktivitetsstatuser`, så oppstartsdatoen (#1067) følges og en
+  flerdagersaktivitet gjelder når minst én av dagene gjør det.
+  `*_personal_aktivitetsoverstyring_rydding.sql` er engangsryddingen: eldre
+  bortvalg for enkeltaktiviteter blir «alle», og entydige dubletter (en egen
+  rad og aktivitetens rad med samme status, tid og merknad) får merket.
 
 ### Klienten (#701, B2–B4)
 

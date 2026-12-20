@@ -851,7 +851,8 @@ merknader står urørt.
 - **Undervisning har vaktvalget som Møte** (§6.3): «Kan du ha vakt denne
   dagen?» med Ja, Bare vakt 2 og Nei (standard). Legges Møte eller
   Undervisning til ved siden av en vakt, er svaret det smaleste som godtar
-  vakten. I kalenderen må en vakt og et svar samme dag passe sammen, i begge
+  vakten; det gjelder også statusen en felles aktivitet gir
+  ([personal-aktiviteter.md](personal-aktiviteter.md) §12.3). I kalenderen må en vakt og et svar samme dag passe sammen, i begge
   rekkefølger: et svar som ikke godtar vakten, eller en vakt ved siden av et
   slikt svar, avvises med beskjed om å endre svaret først (`dutyAnswer` i
   `rules.ts`). Serveren håndhever det for medarbeiderens egen vakt
@@ -2306,8 +2307,11 @@ bindende detaljspesifikasjon.
   - **Ingen dobbeltføring:** en status fra en aktivitet som vises (koblingen
     `aktivitet` = forekomstens id, aldri tittel eller tid), står bare som
     aktiviteten. En egen status og en aktivitet samme dag står begge, også
-    med samme navn. Overstyringer, bortvalg og flyttede forekomster følger av
-    koblingen.
+    med samme navn. Bortvalg og flyttede forekomster følger av koblingen. En
+    overstyring med den samme statusen som aktiviteten gir (svaret på
+    vaktvalget, ny tid eller merknad; koblingen `overstyrer`, #1106), står
+    også bare som aktiviteten; en overstyring med en annen status står ved
+    siden av.
   - **Overskriften:** merknaden når den finnes, ellers statusens navn; for
     vakter (statusene med bemanningsbehov) og fremhevede oppgaver (som
     Referent) alltid statusens navn, med merknaden under (§6.3). En

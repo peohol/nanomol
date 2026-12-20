@@ -303,7 +303,8 @@ describe('velge bort en aktivitet', () => {
     })
     const pagaende = await forbi('Seminar', 1, 3)
     expect((await celle('Ola', iDag))?.status).toBe(STATUS_IDS.away)
-    expect(await velgBort(k.Ola, pagaende, false, true)).toEqual({ bortvalgt: 'denne' })
+    // En aktivitet som ikke gjentas, velges bort som helhet, også når appen sender «bare denne» (#1106).
+    expect(await velgBort(k.Ola, pagaende, false, true)).toEqual({ bortvalgt: 'alle' })
     expect(await celle('Ola', iDag)).toBeUndefined()
     expect(await celle('Ola', dag(1))).toBeUndefined()
 
