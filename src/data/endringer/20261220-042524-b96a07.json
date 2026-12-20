@@ -1,0 +1,16 @@
+{
+  "id": "20261220-042524-b96a07",
+  "semver": "patch",
+  "opprettet": "2026-12-20T04:25:24Z",
+  "sammendrag": "Merknadsprikkene dempes med statusen ved Fremhev",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Når du fremhever noen statuser i kalenderen, dempes nå også prikken for merknad, klokkeslett eller lås i pillene som ikke er fremhevet."
+  ]
+}
