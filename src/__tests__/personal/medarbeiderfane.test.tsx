@@ -57,14 +57,15 @@ const STATUSER = [
   { id: 'gammel', name: 'Gammel vakt', requiresQualification: true, active: false },
   { id: 'ferie', name: 'Ferie', requiresQualification: false, active: true },
 ]
+/** Periodene følger `aktiv_fra`/`aktiv_til` når prøven ikke gir dem, som `personal.perioder_json` for en syntetisk medarbeider. */
 const medarbeider = (id: string, navn: string, ekstra: Record<string, unknown> = {}) => ({
+  perioder: [{ fra: ekstra.aktiv_fra ?? '2026-01-01', til: ekstra.aktiv_til ?? null }],
   id,
   navn,
   stilling: 'lis',
   syntetisk: true,
   aktiv_fra: '2026-01-01',
   aktiv_til: null,
-  perioder: [],
   revisjon: 3,
   vaktandel: { ordinary: [], temporary: [] },
   kvalifikasjoner: [{ status: 'vakt1', fra: '2026-01-01', til: null }],

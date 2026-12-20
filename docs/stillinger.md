@@ -81,7 +81,10 @@ styrer forventet antall vakter, så et bytte skal ikke skrive om tidligere dager
   fører hver endring, uansett vei: «Kontoen din», «Brukere» i hvilket som helst
   fagmiljø, eller en erstatning når en stilling fjernes fra lista.
 - En endring gjelder **fra i dag** (norsk tid, `intern.stillingsdag()`), aldri
-  bakover. Flere endringer samme dag gir dagens siste. En vakt på tabellen
+  bakover. Tidssonen er fast (Europe/Oslo), også for et fagmiljø med en annen
+  tidssone i personalkalenderen (`personal.i_dag`): stillingen hører til
+  kontoen, ikke til fagmiljøet, så dagen kan ikke følge ett fagmiljø. Det er en
+  bevisst forenkling (#1114). Flere endringer samme dag gir dagens siste. En vakt på tabellen
   stopper også en direkte endring av en tidligere dag; bare dagens rad kan
   endres. Historikken går med kontoen hvis den slettes. For en medarbeider i
   personalkalenderen tar kalenderen først vare på stillingen bakover, datert

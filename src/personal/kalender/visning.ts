@@ -25,7 +25,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from '@delt/personal/dates'
-import { isListedStatus, statusFamily, workCalendarOf } from '@delt/personal/catalog'
+import { isListedStatus, statusFamily, statusrolle, workCalendarOf } from '@delt/personal/catalog'
 import { dayKind, isWorkday } from '@delt/personal/people'
 import { activePeopleAt, dayCoverage, entriesAt, entryAt, peopleInPeriod, personAt, rulesForDate, statusIndex, type Cell, type CoverageSlot } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefinition, StatusGroup } from '@delt/personal/types'
@@ -304,7 +304,7 @@ export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, akt
   const personer = personrader(state, dato, today, aktivPaa)
   const dekning = dayCoverage(state, dato, today)
   const plasser: Plass[] = []
-  for (const status of rules.statuses.filter((s) => s.highlighted)) {
+  for (const status of rules.statuses.filter((s) => statusrolle(rules, s.id).fremhevet)) {
     const slot = dekning.find((s) => s.status.id === status.id)
     if (!slot) {
       for (const r of personer)
@@ -531,11 +531,11 @@ export function hentetidsrom(visning: Visning, p: Periode): { fra: IsoDate; til:
 export const helligdag = (rules: RuleSet, d: IsoDate): string | undefined => holidayName(d, workCalendarOf(rules).holidayCalendar ?? 'no')
 
 /**
- * Det Helg-filteret skjuler: helger og helligdager, etter helligdagskalenderen
- * i oppsettet som gjaldt dagen (`rulesForDate`). Arbeidsdag og behov følger
- * fagmiljøets regler uansett.
+ * Det Helg-filteret skjuler: fridagene i arbeidskalenderen som gjaldt dagen
+ * (`isWorkday` med `rulesForDate`), det samme som perioder flyttet med skjulte
+ * fridager teller med (`dagspenn`). Et fagmiljø med lørdagsarbeid ser lørdagene (#1114).
  */
-export const erHelg = (state: PlannerState, d: IsoDate, today?: IsoDate): boolean => isWeekend(d) || !!helligdag(rulesForDate(state, d, today), d)
+export const erHelg = (state: PlannerState, d: IsoDate, today?: IsoDate): boolean => !erArbeidsdag(rulesForDate(state, d, today), d)
 
 /**
  * Forrige eller neste periode. Dagsnavigasjonen hopper over dager som er skjult. I tidslinjen (#894) er det en

@@ -157,11 +157,10 @@ export function lesMedarbeidergrunnlag(g: Personalgrunnlag): Medarbeidergrunnlag
 
 /**
  * Periodene medarbeideren er med i kalenderen, uten dagene før
- * oppstartsdatoen. En syntetisk medarbeider uten perioder fra serveren har
- * én, fra `aktivFra` til `aktivTil`.
+ * oppstartsdatoen (`personal.perioder_json`, også for de syntetiske). Ingen
+ * perioder: aldri med, som `personal.aktiv_paa` (avsluttet før oppstart, #1114).
  */
-export const medlemsperioder = (m: Medarbeider): readonly Medlemsperiode[] =>
-  m.syntetisk && m.perioder.length === 0 ? [{ fra: m.aktivFra, til: m.aktivTil }] : m.perioder
+export const medlemsperioder = (m: Medarbeider): readonly Medlemsperiode[] => m.perioder
 
 /** Med i planleggingen etter i dag: ellers kan innstillingene ikke endres (`personal.aktiv_fremover`). */
 export function erMedFremover(m: Medarbeider, iDag: IsoDate): boolean {

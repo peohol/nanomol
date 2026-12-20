@@ -109,7 +109,7 @@ export function shareTable(base: PlannerState, people: Person[], types: string[]
       const task = taskTypes.has(statusId);
       const weights = rules.staffing.find((r) => r.statusId === statusId)?.categoryWeights;
       people.forEach((p, i) => {
-        const others = entriesAt(noDuty, p.id, date);
+        const others = entriesAt(noDuty, p.id, date, today);
         // Kravene til personen og dagen (aktiv, kvalifisert, arbeidsdag), uten hensyn til statusene som står der.
         if (planSet(noDuty, { personId: p.id, date, statusId }, today, new Set(others.map((o) => o.id))).violations.length) return;
         qualified[i]![t]![k] = 1;

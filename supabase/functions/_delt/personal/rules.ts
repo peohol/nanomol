@@ -1,4 +1,4 @@
-import { acceptsDuty, dutyChoices, staffingKind, statusFamily, taskStatusIds, workCalendarOf } from './catalog.ts';
+import { acceptsDuty, dutyChoices, statusFamily, statusrolle, workCalendarOf } from './catalog.ts';
 import { brodager } from './forlop.ts';
 import { MERKNADSKILLE } from './perioder.ts';
 import { addDays, formatRange, holidayName, isValidRange, todayIn, weekdayIndex } from './dates.ts';
@@ -261,10 +261,10 @@ export function entryAt(state: CellState, personId: string, date: IsoDate, today
  * Har personen statusen denne dagen (#1028)? Svarene på vaktvalget regnes som samme status (`statusFamily`). Dagen
  * kan ha andre statuser i tillegg: hovedstatusen (`entryAt`) svarer ikke på dette.
  */
-export function hasStatusAt(state: CellState, personId: string, date: IsoDate, statusId: string): boolean {
-  const rules = cellRules(state, date);
+export function hasStatusAt(state: CellState, personId: string, date: IsoDate, statusId: string, today?: IsoDate): boolean {
+  const rules = cellRules(state, date, today);
   const family = statusFamily(rules, statusId);
-  return entriesAt(state, personId, date).some((e) => statusFamily(rules, e.statusId) === family);
+  return entriesAt(state, personId, date, today).some((e) => statusFamily(rules, e.statusId) === family);
 }
 
 /**
@@ -411,7 +411,7 @@ export function invalidEntries(state: PlannerState, from: IsoDate, to: IsoDate, 
 // ---------------------------------------------------------------------------
 
 /** Er statusen en vakt som fordeles (ikke en lettere oppgave som Referent)? */
-const isDuty = (rules: RuleSet, statusId: string): boolean => rules.staffing.some((r) => r.statusId === statusId && staffingKind(r) === 'duty');
+const isDuty = (rules: RuleSet, statusId: string): boolean => statusrolle(rules, statusId).rolle === 'vakt';
 
 /**
  * Vaktene som står i cellen (#1028), unntatt `except`: dem et svar på vaktvalget ved siden av må godta
@@ -478,7 +478,7 @@ export function planSet(state: PlannerState, draft: EntryDraft, today: IsoDate =
   const known = personById(state, draft.personId);
   const person = personById(s, draft.personId);
   const def = statusIndex(s.rules).get(draft.statusId);
-  const cell = entriesAt(state, draft.personId, draft.date).filter((e) => !ignore.has(e.id));
+  const cell = entriesAt(state, draft.personId, draft.date, today).filter((e) => !ignore.has(e.id));
   const conflicts = cell.filter((e) => !canCombine(s.rules, e.statusId, draft.statusId));
   const replaces =
     draft.entryId !== undefined
@@ -582,8 +582,8 @@ export function freeForNew(state: PlannerState, draft: EntryDraft, today: IsoDat
   const plan = planSet(state, draft, today);
   const v = [...plan.violations];
   const rules = rulesForDate(state, draft.date, today);
-  const oppgave = taskStatusIds(state.rules).has(draft.statusId);
-  for (const e of entriesAt(state, draft.personId, draft.date)) {
+  const oppgave = statusrolle(rules, draft.statusId).rolle === 'oppgave';
+  for (const e of entriesAt(state, draft.personId, draft.date, today)) {
     const def = statusIndex(rules).get(e.statusId);
     if (!oppgave && acceptsDuty(def, draft.statusId)) continue;
     v.push({ code: 'occupied', message: `Har ${def?.name.toLowerCase() ?? 'en annen status'} samme dag.`, entryId: e.id });
@@ -603,7 +603,7 @@ export function freeForNew(state: PlannerState, draft: EntryDraft, today: IsoDat
  */
 export function displacedByDuty(state: PlannerState, entry: CalendarEntry, dutyId: string, today: IsoDate = todayIn(state.unit.timeZone)): boolean {
   const rules = rulesForDate(state, entry.date, today);
-  return hasDutyChoice(state, entry, today) && rules.staffing.some((r) => r.statusId === dutyId && staffingKind(r) === 'duty') && !canCombine(rules, entry.statusId, dutyId);
+  return hasDutyChoice(state, entry, today) && isDuty(rules, dutyId) && !canCombine(rules, entry.statusId, dutyId);
 }
 
 /** Har registreringens status vaktvalg (som Møte, uansett svar), etter regelsettet som gjelder dagen? */

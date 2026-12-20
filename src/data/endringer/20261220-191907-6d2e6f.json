@@ -1,0 +1,17 @@
+{
+  "id": "20261220-191907-6d2e6f",
+  "semver": "patch",
+  "opprettet": "2026-12-20T19:19:07Z",
+  "sammendrag": "Kalenderen bruker én definisjon av vakt, fridag og aktiv medarbeider",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Når helgene er skjult, skjuler kalenderen de dagene som er fri etter fagmiljøets arbeidskalender. En periode som flyttes mens helgene er skjult, teller nå dagene på samme måte, også rundt helligdager.",
+    "Hva som er en vakt, en lettere oppgave eller en status som tar plass, regnes nå ett sted for hele kalenderen, abonnementet og fordelingen. For tidligere dager brukes alltid oppsettet som gjaldt da, uavhengig av klokka."
+  ]
+}

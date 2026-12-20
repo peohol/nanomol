@@ -1,3 +1,4 @@
+import { statusrolle } from './catalog.ts';
 import type { RuleSet, StatusDefinition } from './types.ts';
 
 /**
@@ -19,8 +20,8 @@ export interface Reminder {
 }
 
 /** Oppgavetypene påminnelsene kan gjelde: de aktive, fremhevede statusene (vaktene og Referent i piloten). */
-export function reminderTasks(rules: Pick<RuleSet, 'statuses'>): StatusDefinition[] {
-  return rules.statuses.filter((s) => s.active && s.highlighted === true);
+export function reminderTasks(rules: Pick<RuleSet, 'statuses' | 'staffing'>): StatusDefinition[] {
+  return rules.statuses.filter((s) => statusrolle(rules, s.id).paaminnes);
 }
 
 const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;

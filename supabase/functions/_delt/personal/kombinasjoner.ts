@@ -1,4 +1,4 @@
-import { isListedStatus, statusFamily } from './catalog.ts';
+import { isListedStatus, statusFamily, statusrolle } from './catalog.ts';
 import type { RuleSet, StatusDefinition } from './types.ts';
 
 /**
@@ -118,7 +118,7 @@ export function byDisplayPriority<T extends { id: string; statusId: string; time
 }
 
 /** Bemannes statusen (én per dag eller med bemanningsbehov)? */
-const bemannes = (rules: Pick<RuleSet, 'staffing'>, s: StatusDefinition): boolean => s.uniquePerDay || rules.staffing.some((r) => r.statusId === s.id);
+const bemannes = (rules: Pick<RuleSet, 'statuses' | 'staffing'>, s: StatusDefinition): boolean => statusrolle(rules, s.id).plass;
 
 /**
  * Feilene i kombinasjonsreglene i et regelsett (`validateRules`, som

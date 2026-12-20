@@ -1,6 +1,6 @@
-import { workCalendarOf } from './catalog.ts';
+import { statusrolle } from './catalog.ts';
 import { DomainError, newId } from './commands.ts';
-import { addDays, diffDays, eachDay, formatDateNo, weekdayIndex } from './dates.ts';
+import { addDays, diffDays, eachDay, formatDateNo } from './dates.ts';
 import { datospenn, forlopRundt, kortDato, overOpphold, type Kjent, type Uttrykkelig } from './forlop.ts';
 import { blokkenPaa, endrePeriodeFra, fraIDag, iPerioden, kanIkkeStaa, PERIODEMELDING, PERIODEREGEL, periodedeler, somPeriode, type Fravaersperiode, type Periodegjentakelse } from './fravaersperioder.ts';
 import { erForekomst } from './gjentakelse.ts';
@@ -8,7 +8,7 @@ import { fridagUtenFeste, overlappsinnhold, periodeform, ubestemtTid, type Overl
 import { fordelEndring, sammeSomErstattet, type Gjeldende, type Kladd, type Kladdcelle } from './kladd.ts';
 import { canCombine } from './kombinasjoner.ts';
 import { ownChangeBlocker, ownEntryBlocker } from './own.ts';
-import { dayKind, outsideEmployment } from './people.ts';
+import { dayKind, isWorkday, outsideEmployment } from './people.ts';
 import { can, missingAction, permissionMessage } from './permissions.ts';
 import { checkNote } from './privacy.ts';
 import { cellIndex, cellKey, coverageEffects, dayCoverage, entriesAt, entriesByDate, entryAt, hopperOverFridag, periodenesBrodager, periodeRegler, personAt, personById, planSet, rulesForDate, staffingCap, statusIndex, transitionErrors, type CoverageEffect, type Violation } from './rules.ts';
@@ -429,8 +429,6 @@ export function delerFraDager(status: string, fra: IsoDate, til: IsoDate, innhol
 
 // --- Datoene ------------------------------------------------------------------------------------
 
-const vakttype = (rules: RuleSet, statusId: string) => !!statusIndex(rules).get(statusId)?.uniquePerDay || rules.staffing.some((r) => r.statusId === statusId);
-
 /** Kan statusen stå på dagen for medarbeideren (ikke en fridag for en status som gjelder arbeidsdager, ingen bemanning, eller utenfor medlemskapet)? */
 function kanStaa(state: PlannerState, personId: string, statusId: string, dato: IsoDate, today: IsoDate): boolean {
   const rules = rulesForDate(state, dato, today);
@@ -439,18 +437,25 @@ function kanStaa(state: PlannerState, personId: string, statusId: string, dato: 
   return !kanIkkeStaa(rules, person, statusId, dato) && staffingCap(rules, statusId, dato) !== 0;
 }
 
+/**
+ * Om dagen vises når fridagene er skjult: en arbeidsdag i arbeidskalenderen for
+ * datoen (`isWorkday`, som `erHelg` i kalenderen), ikke bare ukedagsmønsteret,
+ * så en helligdag telles ikke med (#1114).
+ */
+const vistUtenFridager = (state: PlannerState, d: IsoDate, today: IsoDate): boolean => isWorkday(d, rulesForDate(state, d, today));
+
 /** Den `n`. viste dagen fra og med `fra` (arbeidsdagene, når fridagene er skjult). */
 function vistDag(state: PlannerState, fra: IsoDate, n: number, today: IsoDate): IsoDate {
   let d = fra;
   let telt = 0;
   for (let i = 0; i < 3660; i++, d = addDays(d, 1)) {
-    if (workCalendarOf(rulesForDate(state, d, today)).weekdays[weekdayIndex(d)]) telt += 1;
+    if (vistUtenFridager(state, d, today)) telt += 1;
     if (telt >= n) return d;
   }
   return d;
 }
 
-const vist = (state: PlannerState, d: IsoDate, today: IsoDate) => workCalendarOf(rulesForDate(state, d, today)).weekdays[weekdayIndex(d)];
+
 
 /** Kildedagene lagt på de nye datoene: med kalenderdager, eller med de viste dagene når fridagene er skjult (`dagspenn`). */
 function flyttedager(state: PlannerState, kilde: readonly IsoDate[], fra: IsoDate, nyFra: IsoDate, dagspenn: number | undefined, today: IsoDate): Map<IsoDate, IsoDate> {
@@ -461,9 +466,9 @@ function flyttedager(state: PlannerState, kilde: readonly IsoDate[], fra: IsoDat
     return ut;
   }
   // Den viste rekkefølgen: dag nummer i (av de viste) fra kildens start går til dag nummer i fra den nye starten.
-  const indeks = (start: IsoDate, d: IsoDate) => eachDay(start, d).filter((x) => vist(state, x, today)).length;
+  const indeks = (start: IsoDate, d: IsoDate) => eachDay(start, d).filter((x) => vistUtenFridager(state, x, today)).length;
   for (const d of kilde) {
-    if (!vist(state, d, today)) continue;
+    if (!vistUtenFridager(state, d, today)) continue;
     ut.set(vistDag(state, nyFra, indeks(fra, d), today), d);
   }
   return ut;
@@ -1072,7 +1077,7 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
       else if (kanStaa(state, M, S, d, today)) {
         // Opptatt: en annen registrering med statusen, eller en den ikke kan stå sammen med (#1028).
         const r = rulesForDate(state, d, today);
-        const opptatt = entriesAt(state, M, d).some((e) => e.series !== s.id && !e.activity && (e.statusId === S || !canCombine(r, e.statusId, S)));
+        const opptatt = entriesAt(state, M, d, today).some((e) => e.series !== s.id && !e.activity && (e.statusId === S || !canCombine(r, e.statusId, S)));
         if (opptatt) utelat.push(d);
         else unntak.push({ dato: d, art: 'slettet' });
       }
@@ -1150,13 +1155,13 @@ function tolkGjenoppretting(g: Periodegrunnlag, op: Gjenopprettingsoperasjon, sp
 function periodeFor(state: PlannerState, e: CalendarEntry, today: IsoDate): Periodereferanse {
   const k: Kjent = {
     // Forløpet for registreringens status; de andre statusene samme dag er ikke en del av det (#1028).
-    status: (d) => (harStatus(state, e.personId, d, e.statusId) ? e.statusId : entryAt(state, e.personId, d)?.statusId),
+    status: (d) => (harStatus(state, e.personId, d, e.statusId) ? e.statusId : entryAt(state, e.personId, d, today)?.statusId),
     fra: addDays(e.date, -400),
     til: addDays(e.date, 400),
     bro: periodenesBrodager(state, today),
     innhold: (d) => {
-      const dagens = entriesAt(state, e.personId, d);
-      const x = (dagens.find((y) => y.statusId === e.statusId && y.series === e.series) ?? dagens.find((y) => y.statusId === e.statusId) ?? entryAt(state, e.personId, d))?.series;
+      const dagens = entriesAt(state, e.personId, d, today);
+      const x = (dagens.find((y) => y.statusId === e.statusId && y.series === e.series) ?? dagens.find((y) => y.statusId === e.statusId) ?? entryAt(state, e.personId, d, today))?.series;
       return x ? { serie: x } : {};
     },
     // En status som kan stå flere ganger samme dag (Møte), er bare forløpet til sin egen serie (#1028).
@@ -1270,7 +1275,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
     // Registreringen dagen har med statusen (eller periodens egen ved et bytte), og de andre statusene den ikke
     // kan stå sammen med (#1028). De andre står urørt; med én status per dag er det enhver annen registrering. En
     // status som kan stå flere ganger samme dag (Møte), legges ved siden av den samme statusen.
-    const dagens = entriesAt(state, M, d);
+    const dagens = entriesAt(state, M, d, today);
     const flere = canCombine(rules, S, S);
     const cur = dagens.find((e) => gamleIder.has(e.id)) ?? dagens.find((e) => !!t.losrevne?.has(e.id)) ?? (flere ? undefined : dagens.find((e) => e.statusId === S && !fjernes.has(e.id)));
     const egen = !!cur && gamleIder.has(cur.id);
@@ -1531,7 +1536,7 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
     const egen = t.serie?.s.id;
     for (const [d, steg] of [[forste, -1], [siste, 1]] as const) {
       let x = addDays(d, steg);
-      while (!entryAt(neste, M, x) && fridag(x) && Math.abs(diffDays(d, x)) < 14) x = addDays(x, steg);
+      while (!entryAt(neste, M, x, today) && fridag(x) && Math.abs(diffDays(d, x)) < 14) x = addDays(x, steg);
       const e = medStatus(state, M, x, S);
       if (!e || gamleIder.has(e.id)) continue;
       // En status som kan stå flere ganger samme dag (Møte), blir aldri én periode med en annen registrering (#1028).
@@ -1750,7 +1755,7 @@ function netto(for_: PlannerState, etter: PlannerState, datoer: readonly IsoDate
     const ut = new Map<string, number>();
     for (const d of datoer)
       for (const e of entriesByDate(s.entries).get(d) ?? []) {
-        if (!vakttype(rulesForDate(s, d, today), e.statusId)) continue;
+        if (!statusrolle(rulesForDate(s, d, today), e.statusId).plass) continue;
         const k = `${e.personId}|${e.statusId}`;
         ut.set(k, (ut.get(k) ?? 0) + 1);
       }

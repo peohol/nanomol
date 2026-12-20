@@ -1,4 +1,4 @@
-import { ALLOCATION_FIELD_LIMITS, answerAccepting, DEFAULT_ALLOCATION, isAllocationLimitedField, statusFamily, workCalendarOf } from './catalog.ts';
+import { ALLOCATION_FIELD_LIMITS, answerAccepting, DEFAULT_ALLOCATION, isAllocationLimitedField, statusFamily, statusrolle, workCalendarOf } from './catalog.ts';
 import { addDays, todayIn } from './dates.ts';
 import { combinationRuleErrors } from './kombinasjoner.ts';
 import { staffingLevelErrors, vacationRuleErrors } from './ferie.ts';
@@ -182,7 +182,7 @@ export function applyToCells(state: PlannerState, role: Role, cells: Cell[], op:
   let current = state;
   const results: BulkCellResult[] = [];
   for (const cell of cells) {
-    const alle = entriesAt(current, cell.personId, cell.date);
+    const alle = entriesAt(current, cell.personId, cell.date, today);
     const old = alle[0];
     if (op.type === 'clear') {
       if (!old) {
@@ -195,7 +195,7 @@ export function applyToCells(state: PlannerState, role: Role, cells: Cell[], op:
       continue;
     }
     // Svarene på vaktvalget regnes som samme status (§6.5): et møte med et annet svar får ikke et møte til (#1107).
-    if (hasStatusAt(current, cell.personId, cell.date, op.statusId)) {
+    if (hasStatusAt(current, cell.personId, cell.date, op.statusId, today)) {
       results.push({ cell, outcome: 'skipped', reason: 'Har allerede statusen' });
       continue;
     }
@@ -350,10 +350,10 @@ export function validateRules(rules: RuleSet): string[] {
     if (s.uniquePerDay && !s.present) errors.push(`«${s.name}» er én per dag og må regnes som fysisk til stede.`);
     if (s.dutyExemption !== undefined && !EXEMPTIONS.has(s.dutyExemption)) errors.push(`«${s.name}» har ukjent vaktfritak.`);
     // En vakt kan aldri samtidig være vaktfritak.
-    if (s.dutyExemption && (s.uniquePerDay || rules.staffing.some((r) => r.statusId === s.id))) errors.push(`«${s.name}» bemannes og kan ikke gi vaktfritak.`);
+    if (s.dutyExemption && statusrolle(rules, s.id).plass) errors.push(`«${s.name}» bemannes og kan ikke gi vaktfritak.`);
     // Alle statuser kan være endelige perioder (#860 A); bare valget om en periode kan gjelde på ubestemt tid er sperret til statuser som kan gjentas.
     if (s.indefinite !== undefined && typeof s.indefinite !== 'boolean') errors.push(`«${s.name}» har ukjent valg for ubestemt tid.`);
-    if (s.indefinite && (s.uniquePerDay || s.highlighted || rules.staffing.some((r) => r.statusId === s.id)))
+    if (s.indefinite && statusrolle(rules, s.id).enkeltvis)
       errors.push(`«${s.name}» kan ikke gjelde på ubestemt tid: bare statuser som kan gjentas.`);
     errors.push(...dutyChoiceErrors(rules, s));
   }
@@ -400,12 +400,11 @@ const VARIANT_LOOK = ['name', 'group', 'icon', 'tone', 'present', 'active', 'hig
 /** Feilene i vaktvalget til én status (#878, docs/personal.md §6.3), som `personal.oppsettfeil`. */
 function dutyChoiceErrors(rules: RuleSet, s: StatusDefinition): string[] {
   const errors: string[] = [];
-  const staffed = (id: string) => rules.staffing.some((r) => r.statusId === id);
   if (s.acceptsDuties) {
     // En vakt som ikke lenger har bemanningsbehov, kan stå: svaret godtar den bare ikke før behovet er der igjen.
     if (s.acceptsDuties.some((id) => !rules.statuses.some((x) => x.id === id && x.variantOf === undefined && !x.acceptsDuties))) errors.push(`«${s.name}» kan bare godta vakter som finnes.`);
-    if (s.uniquePerDay || staffed(s.id)) errors.push(`«${s.name}» bemannes og kan ikke godta vakter.`);
-    if (s.acceptsDuties.some((id) => rules.staffing.some((r) => r.statusId === id && r.kind === 'task'))) errors.push(`«${s.name}» kan bare godta vakter, ikke lettere oppgaver.`);
+    if (statusrolle(rules, s.id).plass) errors.push(`«${s.name}» bemannes og kan ikke godta vakter.`);
+    if (s.acceptsDuties.some((id) => statusrolle(rules, id).rolle === 'oppgave')) errors.push(`«${s.name}» kan bare godta vakter, ikke lettere oppgaver.`);
     if (s.dutyExemption) errors.push(`«${s.name}» gir vaktfritak og kan ikke godta vakter.`);
   }
   if (s.variantOf !== undefined) {

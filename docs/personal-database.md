@@ -273,6 +273,34 @@ P2c) eller et syntetisk navn og en stilling (testmiljø), aldri begge.
 - **En konto som slettes,** kobles fra medarbeideren, og perioden avsluttes
   samme dag; historikken står som «Tidligere medarbeider» (B9).
 
+### Statusenes roller (A1-03, #1114)
+
+Hva en status *er* i kalenderen, regnes ett sted: `statusrolle(regler, id)` i
+`supabase/functions/_delt/personal/catalog.ts`, ut fra statusdefinisjonen og
+bemanningsbehovene i samme regelsett (gjerne `rulesForDate` for datoen).
+Ingen flate har sin egen liste over «vakter».
+
+| Felt | Betyr | Brukes av |
+| --- | --- | --- |
+| `rolle` | `vakt` (bemanningsbehov av arten vakt), `oppgave` (lettere oppgave, §6.4), `uthevet` eller `vanlig` | fordelingen, frie dager, kladden |
+| `fordeles` | har et bemanningsbehov med minst én plass (`personal.fordeles`) | `fordelteBehov`, «Udekket» |
+| `vakt` | fordeles som vakt | kalenderabonnementet (ICS), vaktvalget |
+| `fremhevet` / `paaminnes` | uthevet / uthevet og aktiv | dagsplanen og agendaen / påminnelsene |
+| `plass` | tar en plass den dagen (bemanningsbehov eller én per dag) | perioder, ferie, kombinasjoner, kladd |
+| `enkeltvis` | kan ikke gjentas (`personal.kan_gjentas` sier det motsatte) | gjentakelser |
+
+Rollen følger regelsettet: samme status kan ha en annen rolle i en tidligere
+versjon av oppsettet, og den som vurderer en dato, slår opp rollen i reglene
+for datoen. `statusrolle.test.ts` låser rollene for oppsettene som finnes
+(fasiten i `statusroller.ts`), og `paritet.db.test.ts` holder `fordeles`,
+oppgave og gjentakelse like i TypeScript og SQL.
+
+Det samme gjelder «i dag» og fridagene: en funksjon som tar `today`, sender den
+videre til `entriesAt`/`entryAt`/`hasStatusAt`, så rekkefølgen av statusene en
+tidligere dag ikke avhenger av klokka (`lesesti.test.ts`), og «er dette en
+fridag» er `isWorkday` i `people.ts` (som `personal.dagtype`), også for
+helgefilteret i kalenderen og perioder som flyttes med fridagene skjult.
+
 ### 1:1 med medlemmene (P2c: K-MED-1, K-MED-3, K-MED-5, B13)
 
 Utenfor et testmiljø er medarbeiderne nøyaktig fagmiljøets aktive medlemmer

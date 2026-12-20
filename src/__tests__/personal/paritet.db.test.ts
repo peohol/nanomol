@@ -3,7 +3,8 @@
  * som er skrevet to ganger (revisjonen #1072, A1 og A5-12; #1113): arbeidsdag
  * og helligdag, bemanningsbehov per dag, vaktandel per dag, den visuelle
  * prioriteten (hovedstatusen), regelsettet som gjelder en dato, hvem som er
- * med i kalenderen en dag og fremover, og det udekkede vaktbehovet.
+ * med i kalenderen en dag og fremover, det udekkede vaktbehovet, og statusenes
+ * roller (hva som fordeles, påminnes og kan gjentas, A1-03 i #1114).
  *
  * Hver prøve regner det samme på begge sider over mange dager og tilfeller og
  * krever likt svar, så den feiler når bare den ene siden endres. Forløpet
@@ -13,11 +14,12 @@
  *
  * Bare syntetiske data.
  */
-import { DEFAULT_STAFFING, REFERENT_TASK, withMultipleStatuses } from '@delt/personal/catalog'
+import { DEFAULT_STAFFING, REFERENT_TASK, statusrolle, withMultipleStatuses } from '@delt/personal/catalog'
 import { addDays, eachDay, holidayName } from '@delt/personal/dates'
 import { dutySharePercentAt } from '@delt/personal/dutyShare'
 import { byDisplayPriority, displayRank } from '@delt/personal/kombinasjoner'
 import { calendarDayKind } from '@delt/personal/people'
+import { kanGjentas } from '@delt/personal/statusserier'
 import { dayCoverage, missingCount, requiredCount, rulesForDate } from '@delt/personal/rules'
 import type { DutyShareSchedule, RuleSet, WorkCalendar } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -25,6 +27,7 @@ import { lesGrunnlag } from '../../personal/grunnlag'
 import { aktivPaa, byggTilstand, lesKalendergrunnlag, lesOppforinger } from '../../personal/kalender/data'
 import { erMedFremover, lesMedarbeidergrunnlag } from '../../personal/medarbeidere/modell'
 import { avsluttMedlemskap, opprettMedlem } from '../hjelp/persongalleri'
+import { FASIT, medStatus } from './statusroller'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, PILOT, settPublisertTil, syntetiskFagmiljo, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -326,5 +329,19 @@ describe('paritet: udekket vaktbehov, TypeScript mot SQL', () => {
     // Tilfellene slår ut: dager uten noe udekket, og dager med én og to udekkede plasser.
     expect([...new Set(db)].sort((x, y) => x - y)).toEqual([0, 1, 2])
     expect(await sql<number>('select personal.udekket($1, $2, $3) as r', [S, fra, til])).toBe(db.reduce((n, x) => n + x, 0))
+  })
+})
+
+describe('paritet: statusenes roller, TypeScript mot SQL (A1-03)', () => {
+  it('personal.fordeles, personal.er_oppgave og personal.kan_gjentas = statusrolle for hver kombinasjon i fasiten', async () => {
+    for (const rad of FASIT) {
+      const regler = medStatus([rad[0], rad[1], rad[2], rad[3], rad[4]])
+      const db = await sql<{ fordeles: boolean; oppgave: boolean; gjentas: boolean }>(
+        `select jsonb_build_object('fordeles', personal.fordeles($1::jsonb, 'x'), 'oppgave', personal.er_oppgave($1::jsonb, 'x'), 'gjentas', personal.kan_gjentas($1::jsonb, 'x')) as r`,
+        [JSON.stringify(regler)],
+      )
+      const r = statusrolle(regler, 'x')
+      expect(db, rad.slice(0, 5).join(', ')).toEqual({ fordeles: r.fordeles, oppgave: r.paaminnes, gjentas: kanGjentas(regler, 'x') })
+    }
   })
 })
