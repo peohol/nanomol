@@ -23,6 +23,10 @@ P0-driveren `scripts/verktoy-p0-app.mjs` og nye skript av samme slag. Vanlige
   og de navngitte skriptene over, også P0-driveren, må finnes og bruke
   `apneTestmiljo()`. Et skript som styrer nettleseren selv, gjør CI rød
   og kan ikke slås sammen.
+- **Hver natt** kjøres noen få av kontrollene i GitHub Actions, i det samme
+  lokale testmiljøet og aldri mot produksjonen (`npm run nettleserkontroll`,
+  [testing.md](testing.md), «Nattlig nettleserkontroll»). Et skript tas inn i
+  lista der når det går grønt mot `main`.
 
 ## Kjøring
 
