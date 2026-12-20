@@ -159,8 +159,15 @@ describe('oppsettet', () => {
 
   it('godtar en stillings-ID med elleve sifre på rad, men ikke slik tekst', async () => {
     const regler = structuredClone(MED)
-    regler.staffingLevels!.groups[0]!.categories = ['00000000-0000-4000-8000-012345678901']
-    expect((await tabell<{ f: string[] }>('select personal.oppsettformfeil($1) as f', [JSON.stringify(regler)]))[0]!.f).toEqual([])
+    // Stillingene får tilfeldige ID-er. Uten unntaket for dem stoppet hver 230. ID oppsettet (#1084): elleve sifre
+    // i den siste gruppen, med en bokstav foran eller bak. Det samme må hele kontrollen og domenet godta, for
+    // migrasjonen som gir Sandkasse ferieplanleggingen, spør `oppsettfeil`.
+    for (const stilling of ['00000000-0000-4000-8000-012345678901', '00000000-0000-4000-8000-a12345678901', '00000000-0000-4000-8000-12345678901a']) {
+      regler.staffingLevels!.groups[0]!.categories = [stilling]
+      expect((await tabell<{ f: string[] }>('select personal.oppsettformfeil($1) as f', [JSON.stringify(regler)]))[0]!.f, stilling).toEqual([])
+      expect((await tabell<{ f: string[] }>('select personal.oppsettfeil($1) as f', [JSON.stringify(regler)]))[0]!.f, stilling).toEqual([])
+      expect(validateRules({ ...regler, version: 1, effectiveFrom: '2000-01-01' }), stilling).toEqual([])
+    }
     regler.staffingLevels!.groups[0]!.categories = ['01019912345']
     expect((await tabell<{ f: string[] }>('select personal.oppsettformfeil($1) as f', [JSON.stringify(regler)]))[0]!.f).toEqual([
       'Oppsettet kan ikke inneholde tekst som ligner et fødselsnummer.',

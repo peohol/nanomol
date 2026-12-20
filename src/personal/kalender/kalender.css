@@ -62,7 +62,8 @@
 .tone-amber { --system-farge: var(--status-amber); }
 .tone-sky { --system-farge: var(--status-sky); }
 
-[class*='tone-'] {
+/* Alle tonene over: fargene som regnes ut av systemfargen. */
+:is(.tone-green, .tone-blue, .tone-violet, .tone-teal, .tone-red, .tone-slate, .tone-rose, .tone-gold, .tone-amber, .tone-sky) {
   --status-flate: color-mix(in srgb, var(--system-farge) var(--status-flate-mengde), var(--flate));
   --status-blekk: color-mix(in srgb, var(--system-farge) var(--status-blekk-mengde), var(--blekk-sterk));
 }
@@ -84,7 +85,7 @@
 }
 
 /* Forrige og neste: samme pil, speilet, så de er like. */
-[data-retning='forrige'] .ikon {
+:where(.knapp, .ikonknapp)[data-retning='forrige'] .ikon {
   transform: scaleX(-1);
 }
 
@@ -427,7 +428,7 @@
   background: var(--slor);
 }
 
-[data-boble-aapen] {
+:where(.kalender) [data-boble-aapen] {
   outline: var(--fokusring) solid var(--aksent);
   outline-offset: 1px;
   position: relative;
@@ -614,13 +615,13 @@
 
 /* Områdevalget med langt trykk i flervalg (`omradetrykk.ts`): ingen meny eller tekstmarkering fra nettleseren
    under trykket, og en kort, diskret ring rundt sluttcellen når området er valgt. */
-[data-omradetrykk] [data-mal-dato] {
+:where(.kalender)[data-omradetrykk] [data-mal-dato] {
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-[data-omrade-bekreftet] {
+:where(.kalender) [data-omrade-bekreftet] {
   animation: omradetrykk var(--fart-flyt, 300ms) ease-out 2;
 }
 

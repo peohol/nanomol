@@ -1,0 +1,18 @@
+{
+  "id": "20261220-083837-195da7",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:38:37Z",
+  "sammendrag": "Musepekeren forsvinner ikke lenger etter et besøk i personalkalenderen, og forsiden henter mindre",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "personal",
+    "forside"
+  ],
+  "punkter": [
+    "Etter et besøk i personalkalenderen kunne musepekeren bli borte mens man dro i kanten på chatmenyen, diskusjonsmenyen eller et skrivefelt, eller sorterte i stoffregisteret. Nå skjules pekeren bare mens noe dras i selve kalenderen.",
+    "Forsiden med «Ukens aktiviteter» og aktivitetspanelene henter mindre før den vises: vinduet for en aktivitet hentes først når det trengs."
+  ]
+}

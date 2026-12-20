@@ -14,6 +14,7 @@ import { OWN_BLOCK } from '@delt/personal/own'
 import { updateDetails } from '@delt/personal/commands'
 import { entryAt } from '@delt/personal/rules'
 import type { PlannerState, Role } from '@delt/personal/types'
+import { drar } from '../../personal/kalender/drag'
 import { added, d, makeState } from './fixtures'
 import { celle, Rutenett } from './flyttrutenett'
 
@@ -428,25 +429,25 @@ describe('mus: klikk uten drag og dra og slipp (A-FLY-01, A-FLY-09)', () => {
     peker('pointerup', kilde, 102, 101)
     fireEvent.click(kilde)
     expect(apnet).toHaveBeenCalledTimes(1)
-    expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+    expect(drar()).toBe(false)
     expect(commit).not.toHaveBeenCalled()
   })
 
-  it('dra og slipp: data-drar mens det dras, målet under spissen brukes, og klikket etter slippet svelges', () => {
+  it('dra og slipp: dragmerket står mens det dras, målet under spissen brukes, og klikket etter slippet svelges', () => {
     const s = added(makeState(), d('f1', MON, S.homeOffice))
     vis(s, ['f1', 'f3'], [MON, THU])
     const kilde = within(celle('f1', MON)).getByRole('button')
     peker('pointerdown', kilde, 100, 100)
     under = celle('f3', THU)
     peker('pointermove', document.body, 300, 200)
-    expect(document.documentElement.hasAttribute('data-drar')).toBe(true)
+    expect(drar()).toBe(true)
     expect(kilde.hasAttribute('data-flyttes')).toBe(true)
     expect(celle('f3', THU).getAttribute('data-slippmal')).toBe('ok')
     // Kortet er en kopi uten flyttingens attributter.
     expect(document.querySelector('.flyttkort [data-flytt]')).toBeNull()
     expect(document.querySelector('.flyttkort .flyttkort__innhold')).toBeTruthy()
     peker('pointerup', document.body, 300, 200)
-    expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+    expect(drar()).toBe(false)
     expect(commit).toHaveBeenCalledTimes(1)
     expect(entryAt(commit.mock.calls[0]![1] as PlannerState, 'f3', THU)?.statusId).toBe(S.homeOffice)
     fireEvent.click(kilde)
@@ -463,15 +464,15 @@ describe('mus: klikk uten drag og dra og slipp (A-FLY-01, A-FLY-09)', () => {
       peker('pointerdown', kilde, 100, 100, 'touch')
       peker('pointermove', kilde, 100, 140, 'touch')
       act(() => void vi.advanceTimersByTime(500))
-      expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+      expect(drar()).toBe(false)
       peker('pointerup', kilde, 100, 140, 'touch')
       // Langt trykk: draget begynner, men slippes fingeren uten bevegelse, skjer ingenting.
       under = celle('f3', THU)
       peker('pointerdown', kilde, 100, 100, 'touch')
       act(() => void vi.advanceTimersByTime(500))
-      expect(document.documentElement.hasAttribute('data-drar')).toBe(true)
+      expect(drar()).toBe(true)
       peker('pointerup', kilde, 100, 100, 'touch')
-      expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+      expect(drar()).toBe(false)
       expect(commit).not.toHaveBeenCalled()
       // Langt trykk og så bevegelse: slippes der spissen er.
       peker('pointerdown', kilde, 100, 100, 'touch')
@@ -492,7 +493,7 @@ describe('mus: klikk uten drag og dra og slipp (A-FLY-01, A-FLY-09)', () => {
     under = celle('f3', THU)
     peker('pointermove', document.body, 300, 200)
     fireEvent.keyDown(document.body, { key: 'Escape' })
-    expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+    expect(drar()).toBe(false)
     expect(document.querySelector('[data-slippmal]')).toBeNull()
     peker('pointerup', document.body, 300, 200)
     expect(commit).not.toHaveBeenCalled()

@@ -10,6 +10,7 @@ import { useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useEscapelag } from '../../hooks/lagstakk'
 import { useLukkMedEscape } from '../../hooks/useLukkMedEscape'
+import { DRAG } from '../../personal/kalender/drag'
 import { meldPaaEscape, paameldteNivaer, useKalenderEscape, type Escapeniva } from '../../personal/kalender/escape'
 import { erPanoreringstast, panorererNa, usePanoreringsmodus } from '../../personal/kalender/panorering'
 
@@ -266,7 +267,7 @@ describe('håndverktøyet: mellomrom holdt i tidslinjen', () => {
     mellomrom(celle)
     expect(rot.dataset.panorering).toBe('klar')
     mellomrom(celle, 'keyUp')
-    for (const attr of ['data-drar', 'data-velger-mal']) {
+    for (const attr of [DRAG, 'data-velger-mal']) {
       document.documentElement.setAttribute(attr, '')
       mellomrom(celle)
       expect(rot.dataset.panorering).toBeUndefined()

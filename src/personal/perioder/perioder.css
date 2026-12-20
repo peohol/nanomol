@@ -225,27 +225,27 @@
   line-height: 1;
 }
 
-[data-art='har'] > .overtakelse__brikke,
+:where(.overtakelse__rutenett) [data-art='har'] > .overtakelse__brikke,
 .overtakelse__brikke[data-art='har'] {
   background: var(--status-flate);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--system-farge) 45%, transparent);
 }
 
-[data-art='overtar'] > .overtakelse__brikke,
+:where(.overtakelse__rutenett) [data-art='overtar'] > .overtakelse__brikke,
 .overtakelse__brikke[data-art='overtar'] {
   background: var(--status-flate);
   box-shadow: inset 0 0 0 2px var(--signal);
   color: var(--signal);
 }
 
-[data-art='fylles'] > .overtakelse__brikke,
+:where(.overtakelse__rutenett) [data-art='fylles'] > .overtakelse__brikke,
 .overtakelse__brikke[data-art='fylles'] {
   border: 1.5px dashed color-mix(in srgb, var(--system-farge) 80%, var(--blekk));
   color: var(--blekk);
 }
 
 /* Det kollegaen mister: statusfargen, dempet og overstreket med oransje. */
-[data-art='mister'] > .overtakelse__brikke,
+:where(.overtakelse__rutenett) [data-art='mister'] > .overtakelse__brikke,
 .overtakelse__brikke[data-art='mister'] {
   background: repeating-linear-gradient(135deg, var(--status-flate) 0 4px, transparent 4px 7px);
   box-shadow: inset 0 0 0 1.5px var(--signal);
@@ -259,7 +259,7 @@
 }
 
 /* Pilen peker opp i mottakerens rad: vakten kommer fra kollegaene under. */
-[data-art='overtar'] .overtakelse__brikke .ikon,
+:where(.overtakelse__rutenett) [data-art='overtar'] .overtakelse__brikke .ikon,
 .overtakelse__brikke[data-art='overtar'] .ikon {
   transform: rotate(-90deg);
 }

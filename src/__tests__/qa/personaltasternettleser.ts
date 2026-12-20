@@ -29,6 +29,7 @@
  *   QA_SKJERMBILDER=<mappe> [QA_PUNKTER=TA1,TA3] npx vite-node src/__tests__/qa/personaltasternettleser.ts
  */
 import { addDays } from '@delt/personal/dates'
+import { DRAG } from '../../personal/kalender/drag'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
@@ -209,7 +210,7 @@ try {
       krev((await pekerI(admin, { x: fra.x - 200, y: fra.y + 40 })) === 'grabbing', 'ikke en lukket hånd under draget')
       const r1 = await rull(admin)
       krev(Math.abs(r1 - r0 - 200) <= 2, `rullingen ${r0} → ${r1}, ikke +200`)
-      krev(!(await admin.evaluate(() => document.documentElement.hasAttribute('data-periodegest') || document.documentElement.hasAttribute('data-drar'))), 'en gest eller flytting begynte')
+      krev(!(await admin.evaluate((merke: string) => document.documentElement.hasAttribute('data-periodegest') || document.documentElement.hasAttribute(merke), DRAG)), 'en gest eller flytting begynte')
       await bilde(admin, `ta3-hand-drar-${tema === 'light' ? 'lyst' : 'moerkt'}`)
       await admin.mouse.up()
       await vent(300)

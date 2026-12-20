@@ -122,6 +122,15 @@ export function forekomsterI(s: Aktivitetsserie, fra: IsoDate, til: IsoDate): { 
     .sort((a, b) => (a.dato < b.dato ? -1 : a.dato > b.dato ? 1 : 0))
 }
 
+/**
+ * Raden i roten som har forekomsten med den opprinnelige datoen på datoen den
+ * faktisk har: den som står for seg selv, eller segmentet som regner den ut
+ * (ikke et segment der den er slettet eller identiteten er brukt, `utlost`).
+ * Identiteten er entydig i roten (databasens invariant), så det er høyst én.
+ */
+export const raden = (serier: readonly Aktivitetsserie[], rot: string, opprinnelig: IsoDate, dato: IsoDate): Aktivitetsserie | undefined =>
+  serier.find((s) => s.rot === rot && forekomsterI(s, dato, dato).some((f) => f.opprinnelig === opprinnelig))
+
 /** Sluttdatoen for et utkast over flere dager. */
 export const sluttdato = (a: Pick<Aktivitetsinndata, 'start' | 'dager'>): IsoDate => addDays(a.start, a.dager - 1)
 
