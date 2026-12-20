@@ -12,7 +12,7 @@ import {
 } from '@tiptap/react'
 import { NodeSelection } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useAutoerstattregler } from '../../autoerstatt/Autoerstattkilde'
 import { Autoerstatt } from '../../autoerstatt/editor'
 import { UTEN_AUTOERSTATT } from '../../autoerstatt/felt'
@@ -37,20 +37,27 @@ import {
   overskriftselement,
   overskriftsniva,
   rensDokument,
-  type Riktekstdokument,
 } from '../../faginnhold/riktekst'
 import { figurattributter, lesFigurbredde, type Figurbredde } from '../../faginnhold/svg'
-import { lengdeinnstilling } from '../../auth/innstillinger'
 import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
 import { tekstavtrykk } from '../../oppdatering/fingeravtrykk'
 import { Button } from '../Button'
 import { Direktelenkepanel } from '../direktelenker/Direktelenkepanel'
 import { Lenkebrikkevisning } from '../direktelenker/Lenkebrikke'
-import { Ikon } from '../ikon/Ikon'
-import { Kanthandtak, maalLengde, useDrattLengde } from '../Kanthandtak'
 import { lesKonsentrasjonsattrs, useKonsentrasjonskilde } from './Konsentrasjon'
 import { useOverskriftsniva } from '../Overskriftsniva'
 import { Referansevelger } from './Referansevelger'
+import {
+  Editorramme,
+  FORMATKNAPPER,
+  Verktoyrad,
+  editorvalg,
+  feltattributter,
+  felttekst,
+  type RikteksteditorProps,
+  type Verktoypanel,
+  type Verktoyradbruk,
+} from './Editorramme'
 import { FIGUR_INN, FIGURNODER, FigurhandlingerKontekst, figurposisjon } from './Figurnode'
 import { Figurvindu } from './Figurvindu'
 import { Tegnmeny } from './Tegnmeny'
@@ -275,45 +282,6 @@ function Konsentrasjonsmerke({ node, selected }: NodeViewProps) {
   )
 }
 
-export interface RikteksteditorProps {
-  dokument: Riktekstdokument
-  onEndre: (dokument: Riktekstdokument) => void
-  /** Navnet på feltet for skjermlesere, f.eks. «Farmakodynamikk». */
-  etikett: string
-  /**
-   * Med referansesystemet (standard): siteringer kan settes inn, og
-   * konsentrasjoner merkes. Uten, som i idéene, er verktøyraden bare
-   * formateringen.
-   */
-  referanser?: boolean
-  /**
-   * Knappen som setter inn en direktelenke til en diskusjon, en idé eller en
-   * kommentar som en brikke, som i diskusjonene og idéene.
-   */
-  direktelenker?: boolean
-  /**
-   * Knappen som setter inn en SVG-figur med bildetekst. Som standard der
-   * referansene er slått på, altså på fagsidene.
-   */
-  figurer?: boolean
-  /** Markøren står i teksten når editoren åpnes. */
-  autofokus?: boolean
-  /** Lavere tekstfelt, til korte tekster som kommentarer. */
-  kompakt?: boolean
-  /**
-   * Feltet kan dras høyere eller lavere i nedre kant, som i fagsidenes
-   * redigering. Høyden følger brukeren til neste felt og neste maskin.
-   */
-  justerbar?: boolean
-  /** En kort tekst under feltet, som skjermlesere leser med feltet. */
-  hjelp?: string
-}
-
-/** Høyden brukeren har dratt et justerbart felt til (`justerbar`). */
-const TEKSTHOYDE = lengdeinnstilling('redigering.teksthoyde')
-
-type Verktoypanel = 'lenke' | 'referanse' | 'direktelenke' | 'konsentrasjon' | null
-
 /** Tegnmenyen når den står åpen, og om den ble åpnet med tastaturet. */
 type Tegnmenytilstand = { medTastatur: boolean } | null
 
@@ -419,32 +387,18 @@ function byttFigur(editor: Editor, svg: string, bredde: Figurbredde, vindu: { by
   return byttet ? null : FIGURFEIL.bytt
 }
 
-export function Rikteksteditor({
-  dokument,
-  onEndre,
-  etikett,
-  referanser = true,
-  direktelenker = false,
-  figurer = referanser,
-  autofokus = false,
-  kompakt = false,
-  justerbar = false,
-  hjelp,
-}: RikteksteditorProps) {
+export type { RikteksteditorProps }
+
+export function Rikteksteditor(props: RikteksteditorProps) {
+  const { dokument, onEndre, etikett, referanser, direktelenker, figurer, autofokus, kompakt, justerbar, hjelp } = editorvalg(props)
   const hjelpId = useId()
-  const beskrevetAv = hjelp ? hjelpId : ''
   const [panel, setPanel] = useState<Verktoypanel>(null)
-  const valgt = useDrattLengde('teksthoyde', justerbar ? TEKSTHOYDE : null)
-  // Høyden mens kanten dras; den lagres når draget er ferdig.
-  const [underveis, setUnderveis] = useState<number | null>(null)
-  const hoyde = underveis ?? valgt.lengde
   const [tegnmeny, setTegnmeny] = useState<Tegnmenytilstand>(null)
   const [figurvindu, setFigurvindu] = useBevart<Figurvindutilstand>(figurer ? `figurvindu:${etikett}` : null, null, FIGURVINDUFORM)
   const tegnknapp = useRef<HTMLButtonElement>(null)
   const over = useOverskriftsniva()
   const regler = useAutoerstattregler()
   const editor = useEditor({
-    autofocus: autofokus ? 'end' : false,
     extensions: [
       StarterKit.configure({
         heading: false,
@@ -469,16 +423,8 @@ export function Rikteksteditor({
       ...(figurer ? FIGURNODER : []),
       Autoerstatt.configure({ regler }),
     ],
-    content: figurer ? dokument : rensDokument(dokument, { figurer }),
-    editorProps: {
-      attributes: {
-        class: kompakt ? 'riktekst riktekstfelt riktekstfelt--kompakt' : 'riktekst riktekstfelt',
-        'aria-label': etikett,
-        'aria-multiline': 'true',
-        role: 'textbox',
-        ...(beskrevetAv ? { 'aria-describedby': beskrevetAv } : {}),
-      },
-    },
+    content: felttekst(dokument, figurer),
+    editorProps: { attributes: feltattributter(etikett, kompakt, hjelp ? hjelpId : '') },
     onUpdate: ({ editor: e }) => onEndre(rensDokument(e.getJSON(), { figurer })),
   })
 
@@ -504,17 +450,26 @@ export function Rikteksteditor({
     [editor, setFigurvindu],
   )
 
+  // Fokuset settes når feltet står i siden, ikke idet editoren lages (TipTaps
+  // `autofocus`): er editoren hentet etter skjemaet (`Rikteksteditorlast`),
+  // kan den være laget før feltet er satt inn, og fokuset ble da borte.
+  // Rekker ikke feltet inn i siden med en gang, kaster `useEditor` den første
+  // editoren og lager en ny; fokuset venter da på den.
+  const fokusVedStart = useRef(autofokus)
+  useEffect(() => {
+    const plass = fokusVedStart.current
+    if (!editor || editor.isDestroyed || !plass) return
+    fokusVedStart.current = false
+    editor.commands.focus(plass === 'forst' ? 'start' : 'end')
+  }, [editor])
+
   if (!editor) return null
   /** Bredden figuren som byttes har; en figur som ikke finnes der lenger, gir «Auto» til vinduet sier fra. */
   const startbredde = figurvindu && 'bytt' in figurvindu ? (lesFigurbredde(figurSomByttes(editor, figurvindu)?.attrs.bredde) ?? null) : null
 
   return (
     <FigurhandlingerKontekst.Provider value={figurer ? figurhandlinger : null}>
-      <div
-        className="rikteksteditor"
-        data-hoyde={hoyde !== null || undefined}
-        style={hoyde !== null ? ({ '--tekstfelt-valgt': `${hoyde}px` } as CSSProperties) : undefined}
-      >
+      <Editorramme justerbar={justerbar} hjelp={hjelp} hjelpId={hjelpId}>
         <Verktoylinje
           editor={editor}
           panel={panel}
@@ -570,38 +525,7 @@ export function Rikteksteditor({
           />
         )}
         <EditorContent editor={editor} className="rikteksteditor__tekst" />
-        {justerbar && (
-          <Kanthandtak
-            etikett="Høyden på tekstfeltet"
-            kant="bunn"
-            maal={(handtak) => {
-              const felt = handtak.parentElement!
-              return {
-                lengde: felt.querySelector('.rikteksteditor__tekst')!.getBoundingClientRect().height,
-                minst: maalLengde(felt, 'var(--tekstfelt-min)', 'hoyde'),
-                mest: maalLengde(felt, 'var(--tekstfelt-dratt-mest)', 'hoyde'),
-              }
-            }}
-            onEndre={(ny) => {
-              valgt.endrer()
-              setUnderveis(ny)
-            }}
-            onFerdig={(ny) => {
-              valgt.sett(ny)
-              setUnderveis(null)
-            }}
-            onNullstill={() => {
-              valgt.sett(null)
-              setUnderveis(null)
-            }}
-          />
-        )}
-      </div>
-      {hjelp && (
-        <p id={hjelpId} className="felt__hjelp rikteksteditor__hjelp">
-          {hjelp}
-        </p>
-      )}
+      </Editorramme>
       {figurvindu && (
         <Figurvindu
           navn={etikett}
@@ -619,195 +543,21 @@ export function Rikteksteditor({
   )
 }
 
-interface Formatknapp {
-  navn: string
-  merke: string
-  /** Merket vises med formateringen det setter, som «B» i fet. */
-  stil?: 'fet' | 'kursiv' | 'understreket' | 'kode' | 'sitat'
-  tast?: string
-  /** Om formateringen står på der markøren er. Mangler for knapper som setter inn noe. */
-  aktiv?: (e: Editor) => boolean
-  utfor: (e: Editor) => void
-}
-
-/** Knappene i verktøyraden, i grupper med en skillestrek mellom. */
-const FORMATGRUPPER: Formatknapp[][] = [
-  [
-    { navn: 'Fet', merke: 'B', stil: 'fet', tast: 'Control+B', aktiv: (e) => e.isActive(MERKER.fet), utfor: (e) => e.chain().focus().toggleBold().run() },
-    { navn: 'Kursiv', merke: 'I', stil: 'kursiv', tast: 'Control+I', aktiv: (e) => e.isActive(MERKER.kursiv), utfor: (e) => e.chain().focus().toggleItalic().run() },
-    { navn: 'Understreket', merke: 'U', stil: 'understreket', tast: 'Control+U', aktiv: (e) => e.isActive(MERKER.understreket), utfor: (e) => e.chain().focus().toggleUnderline().run() },
-    { navn: 'Senket skrift', merke: 'x₂', tast: 'Control+,', aktiv: (e) => e.isActive(MERKER.senket), utfor: (e) => e.chain().focus().toggleSubscript().run() },
-    { navn: 'Hevet skrift', merke: 'x²', tast: 'Control+.', aktiv: (e) => e.isActive(MERKER.hevet), utfor: (e) => e.chain().focus().toggleSuperscript().run() },
-    { navn: 'Kode', merke: '</>', stil: 'kode', tast: 'Control+E', aktiv: (e) => e.isActive(MERKER.kode), utfor: (e) => e.chain().focus().toggleCode().run() },
-  ],
-  OVERSKRIFTSNIVAER.map((level) => ({
-    navn: `Overskrift ${level}`,
-    merke: `H${level}`,
-    tast: `Control+Alt+${level}`,
-    aktiv: (e: Editor) => e.isActive(NODER.overskrift, { level }),
-    utfor: (e: Editor) => e.chain().focus().toggleHeading({ level }).run(),
-  })),
-  [
-    { navn: 'Punktliste', merke: '•', aktiv: (e) => e.isActive(NODER.punktliste), utfor: (e) => e.chain().focus().toggleBulletList().run() },
-    { navn: 'Nummerert liste', merke: '1.', aktiv: (e) => e.isActive(NODER.nummerertListe), utfor: (e) => e.chain().focus().toggleOrderedList().run() },
-    { navn: 'Sitat', merke: '“', stil: 'sitat', tast: 'Control+Shift+B', aktiv: (e) => e.isActive(NODER.sitat), utfor: (e) => e.chain().focus().toggleBlockquote().run() },
-    { navn: 'Sett inn skillelinje', merke: '―', utfor: (e) => e.chain().focus().setHorizontalRule().run() },
-  ],
-]
-
-const FORMATKNAPPER = FORMATGRUPPER.flat()
-
+/** Verktøyraden med det editoren gir den: knappene følger markøren og virker på teksten. */
 function Verktoylinje({
-  editor,
-  panel,
-  onPanel,
-  tegnmenyApen,
-  tegnknapp,
-  onTegnmeny,
   etikett,
   referanser,
   direktelenker,
   figurer,
-  onFigur,
-}: {
-  editor: Editor
-  panel: Verktoypanel
-  onPanel: (p: Verktoypanel) => void
-  tegnmenyApen: boolean
-  tegnknapp: Ref<HTMLButtonElement>
-  /** Åpner eller lukker tegnmenyen; `medTastatur` når knappen ble trykket med tastaturet. */
-  onTegnmeny: (medTastatur: boolean) => void
-  etikett: string
-  referanser: boolean
-  direktelenker: boolean
-  figurer: boolean
-  onFigur: () => void
-}) {
+  ...bruk
+}: Omit<Verktoyradbruk, 'aktive'> & { etikett: string; referanser: boolean; direktelenker: boolean; figurer: boolean }) {
   // Knappene viser hva som står på der markøren er, og tegnes på nytt når det endres.
   const aktive = useEditorState({
-    editor,
+    editor: bruk.editor,
     selector: ({ editor: e }) =>
       FORMATKNAPPER.map((k) => k.aktiv?.(e)).concat(e.isActive(MERKER.lenke), e.isActive(NODER.konsentrasjon)),
   })
-  const veksle = (p: Exclude<Verktoypanel, null>) => onPanel(panel === p ? null : p)
-
-  return (
-    <div className="verktoyrad" role="toolbar" aria-label={`Formatering – ${etikett}`}>
-      {FORMATGRUPPER.map((gruppe) => (
-        <Fragment key={gruppe[0]?.navn}>
-          {gruppe.map((knapp) => (
-            <Verktoyknapp
-              key={knapp.navn}
-              navn={knapp.navn}
-              tast={knapp.tast}
-              stil={knapp.stil}
-              aktiv={aktive[FORMATKNAPPER.indexOf(knapp)]}
-              onClick={() => knapp.utfor(editor)}
-            >
-              {knapp.merke}
-            </Verktoyknapp>
-          ))}
-          <span className="verktoyrad__skille" aria-hidden="true" />
-        </Fragment>
-      ))}
-      <Verktoyknapp navn="Lenke" aktiv={aktive[FORMATKNAPPER.length] ?? false} apner={panel === 'lenke'} onClick={() => veksle('lenke')}>
-        Lenke
-      </Verktoyknapp>
-      <Verktoyknapp
-        navn="Sett inn spesialtegn"
-        knappRef={tegnknapp}
-        meny
-        apner={tegnmenyApen}
-        // Et tastetrykk gir et klikk uten detalj (0); da går fokus inn i menyen.
-        onClick={(e) => onTegnmeny(e.detail === 0)}
-      >
-        Ω
-      </Verktoyknapp>
-      {direktelenker && (
-        <Verktoyknapp
-          navn="Sett inn direktelenke til en diskusjon, en idé eller en kommentar"
-          stil="referanse"
-          apner={panel === 'direktelenke'}
-          onClick={() => veksle('direktelenke')}
-        >
-          <Ikon navn="lenke" storrelse="ui" />
-          Direktelenke
-        </Verktoyknapp>
-      )}
-      {figurer && (
-        <Verktoyknapp navn="Sett inn figur (SVG)" stil="referanse" meny onClick={onFigur}>
-          <Ikon navn="image" storrelse="ui" />
-          Figur
-        </Verktoyknapp>
-      )}
-      {referanser && (
-        <Verktoyknapp
-          navn="Merk en konsentrasjon som kan vises i andre enheter"
-          stil="referanse"
-          aktiv={aktive[FORMATKNAPPER.length + 1] ?? false}
-          apner={panel === 'konsentrasjon'}
-          onClick={() => veksle('konsentrasjon')}
-        >
-          <Ikon navn="serum" storrelse="ui" />
-          Konsentrasjon
-        </Verktoyknapp>
-      )}
-      {referanser && (
-        <Verktoyknapp
-          navn="Sett inn referanse"
-          stil="referanse"
-          apner={panel === 'referanse'}
-          onClick={() => veksle('referanse')}
-        >
-          <Ikon navn="refs" storrelse="ui" />
-          Referanse
-        </Verktoyknapp>
-      )}
-    </div>
-  )
-}
-
-function Verktoyknapp({
-  navn,
-  tast,
-  stil,
-  aktiv,
-  apner,
-  meny = false,
-  knappRef,
-  onClick,
-  children,
-}: {
-  navn: string
-  tast?: string | undefined
-  stil?: Formatknapp['stil'] | 'referanse' | undefined
-  aktiv?: boolean | undefined
-  /** Satt for knappene som åpner et panel under raden. */
-  apner?: boolean
-  /** Knappen åpner en meny ved seg selv, ikke et panel under raden. */
-  meny?: boolean
-  knappRef?: Ref<HTMLButtonElement>
-  onClick: (e: MouseEvent<HTMLButtonElement>) => void
-  children: ReactNode
-}) {
-  return (
-    <button
-      ref={knappRef}
-      type="button"
-      className={stil ? `verktoyrad__knapp verktoyrad__knapp--${stil}` : 'verktoyrad__knapp'}
-      aria-label={navn}
-      title={navn}
-      {...(aktiv !== undefined && { 'aria-pressed': aktiv })}
-      {...(apner !== undefined && { 'aria-expanded': apner })}
-      {...(meny && { 'aria-haspopup': 'dialog' as const })}
-      {...(tast && { 'aria-keyshortcuts': tast })}
-      // Markeringen i teksten skal ikke forsvinne av at knappen trykkes.
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onClick}
-    >
-      {children}
-    </button>
-  )
+  return <Verktoyrad etikett={etikett} referanser={referanser} direktelenker={direktelenker} figurer={figurer} bruk={{ ...bruk, aktive }} />
 }
 
 function Lenkepanel({ editor, onLukk }: { editor: Editor; onLukk: () => void }) {

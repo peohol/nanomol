@@ -83,6 +83,7 @@ import { endringssideFor } from './endringslogg/sider'
 import { analytterForFortolkning, referanseomraderI } from './domain/analyttkatalog'
 import { stoffbeskrivelse } from './domain/stoffregister'
 import { Innholdslogg } from './components/endringslogg/Innholdslogg'
+import { Rikteksteditor } from './components/stoffside/rikteksteditorkode'
 import { lesScenarioregler, reglerForModul } from './faginnhold/scenarioregler'
 import { thcReglerFra } from './faginnhold/thcregler'
 import { lesBeUrinModell } from './katalog/beUrinModell'
@@ -431,6 +432,9 @@ function Arbeidsflate({
   // Fagsidene er den vanligste veien videre fra forsiden og søket: koden
   // deres hentes når appen har tid til overs, så den første ikke venter på den.
   useNaarLedig(Stoffside.forhandslast)
+  // Skjemaene på fagsidene, i diskusjonene, gruppene og idéene trenger
+  // rikteksteditoren; lesingen gjør ikke det, og venter derfor ikke på den.
+  useNaarLedig(Rikteksteditor.forhandslast)
   const copy = useClipboard()
   const { flash, show } = useCopyFlash(BLINK)
   /**

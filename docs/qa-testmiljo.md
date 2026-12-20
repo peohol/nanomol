@@ -101,6 +101,12 @@ kjøringen uten at passordet skrives inn.
   nettleserkontrollen: Bos kommentar og nye tråd kommer opp hos Ada uten at
   siden lastes, og boblen får merket for noe nytt med menyen lukket.
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/editorplassnettleser.ts` er
+  nettleserkontrollen av plassen rikteksteditoren står på mens den hentes:
+  tekstskjemaet på en fagside og kommentarfeltet i en diskusjon, på PC og
+  mobil, åpnes med editoren hentet på forhånd og med hentingen holdt igjen;
+  plassen er like høy, og fokuset står der det ville stått og følger med til
+  editoren, men ikke fra et felt brukeren har flyttet seg til.
 - `npx vite-node src/__tests__/qa/gruppechatnettleser.ts` er
   nettleserkontrollen av gruppechatten (`docs/p7-testplan.md`, N1–N10): Ada og
   Bo i hver sin nettleserkontekst, med de samme syntetiske kontoene og
