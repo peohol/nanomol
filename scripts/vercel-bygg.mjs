@@ -101,5 +101,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const filer = process.env.VERCEL_ENV === 'production' ? endredeFiler(process.env.VERCEL_GIT_PREVIOUS_SHA) : null
   const { bygg, grunn } = skalBygges(process.env, vercel.git?.deploymentEnabled, { filer, vedlagt: vedlagteFiler(vercel) })
   console.log(grunn)
+  // Så loggen viser hva regelen for ren dokumentasjon så, også når det bygges.
+  if (process.env.VERCEL_ENV === 'production') console.log(`Endret siden forrige utrulling (${process.env.VERCEL_GIT_PREVIOUS_SHA?.slice(0, 7) || 'ukjent'}): ${filer ? `${filer.length} filer` : 'kunne ikke leses'}.`)
   process.exit(bygg ? 1 : 0)
 }

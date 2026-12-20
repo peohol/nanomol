@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { byggesAutomatisk, FAGFORHANDSVISNINGSPREFIKS, FAGPREFIKS, GRENREGLER, KOGRENENS_VERCEL } from '../drift/vercelbygg'
@@ -138,6 +138,23 @@ describe('produksjonsbygg for ren dokumentasjon', () => {
       expect(klassifiser(fil).klasse, fil).not.toBe('dokumentasjon')
       expect(utenDriftseffekt([fil]), fil).toBe(false)
     }
+  })
+
+  it('koden som legges ut, importerer ingen dokumentasjon: bare da er et dokument uten driftseffekt', () => {
+    // Regelen (og klassen «dokumentasjon» i CI) hviler på dette. Et dokument appen skal vise,
+    // må legges ved en funksjon (`includeFiles`) eller ligge som kode, ikke importeres som Markdown.
+    const IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*['"][^'"\n]*\.mdx?(?:\?\w+)?['"]|import\.meta\.glob\([^)]*\.mdx?\b/
+    const kode = /\.(?:[cm]?[jt]sx?|css)$/
+    const filer = (sti: string): string[] =>
+      readdirSync(resolve(ROT, sti), { withFileTypes: true }).flatMap((f) =>
+        f.isDirectory() ? (f.name === '__tests__' || f.name === 'node_modules' ? [] : filer(join(sti, f.name))) : kode.test(f.name) && !/\.test\.tsx?$/.test(f.name) ? [join(sti, f.name)] : [],
+      )
+    const lagtUt = [...['src', 'api', 'supabase/functions'].flatMap(filer), 'middleware.ts', 'vite.config.ts', 'vite.server.config.ts']
+    expect(lagtUt.length).toBeGreaterThan(500)
+    expect(lagtUt.filter((fil) => IMPORT.test(readFileSync(resolve(ROT, fil), 'utf8')))).toEqual([])
+    // Mønsteret kjenner igjen de måtene en slik import kan skrives på.
+    for (const linje of ["import tekst from '../docs/a.md'", "import tekst from '../../docs/a.md?raw'", "const t = await import('./b.mdx')", "import.meta.glob('../docs/*.md', { query: '?raw' })", "export { x } from './c.md'"]) expect(IMPORT.test(linje), linje).toBe(true)
+    for (const linje of ["const sti = 'docs/a.md'", "// se docs/a.md, importert fra './x'", "import { a } from './mdx'", "import x from './modell'"]) expect(IMPORT.test(linje), linje).toBe(false)
   })
 
   describe('filene som er endret siden forrige utrulling', () => {

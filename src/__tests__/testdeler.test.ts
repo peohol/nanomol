@@ -122,4 +122,14 @@ describe('fordelingen Vitest bruker', () => {
     expect(les('vite.config.ts')).toMatch(/sequence: \{ sequencer: Varighetsdeler \}/)
     expect(les('.github/workflows/tester.yml')).toContain('--shard="$DEL"')
   })
+
+  it('testserveren i CI skriver ikke synkront, og det settes før testene kjøres', () => {
+    // Uten dette koster hver «drop database» et kontrollpunkt på disk, og oppryddingen
+    // etter fila med flest databaser gikk over fristen på en travel maskin (#1081).
+    const flyt = les('.github/workflows/tester.yml')
+    const innstilling = flyt.indexOf('alter system set fsync = off')
+    expect(innstilling).toBeGreaterThan(-1)
+    expect(flyt.indexOf('select pg_reload_conf()')).toBeGreaterThan(innstilling)
+    expect(flyt.indexOf('npx vitest run')).toBeGreaterThan(flyt.indexOf('select pg_reload_conf()'))
+  })
 })
