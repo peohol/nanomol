@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
@@ -7,6 +8,7 @@ import { KLINISK_PAKKE } from './src/auth/vegg'
 import { APNE_MODULER } from './scripts/kontroller-vegg.mjs'
 import { systemvalgskript } from './src/domain/systemvalg'
 import { medInnholdsregler } from './src/drift/sikkerhetshoder'
+import { hoderFor, type Hoderegel } from './src/drift/vercelhoder'
 import { HISTORISKE_ENDRINGER } from './src/data/endringshistorikk'
 import { beregnNyeEndringer, ENDRINGSMAPPE } from './src/drift/endringshistorikk'
 import { ENDRINGSMODUL, registermodul, sidemodul, sidenummer, UTPROVINGSMODUL, utprovingsmodul } from './src/drift/endringsmoduler'
@@ -134,6 +136,26 @@ function sikkerhetsregler(): Plugin {
   }
 }
 
+/**
+ * Det lokale produksjonsbygget (`vite preview`, som det lokale testmiljøet
+ * serverer appen med) svarer med hodene `vercel.json` gir stien, som den
+ * publiserte appen. Uten en regel der ber tjeneren nettleseren spørre på nytt
+ * hver gang (`no-cache`), som Vercel gjør (`max-age=0, must-revalidate`).
+ */
+function produksjonshoder(): Plugin {
+  return {
+    name: 'ousfar-produksjonshoder',
+    configurePreviewServer(server) {
+      const regler = (JSON.parse(readFileSync(join(ROT, 'vercel.json'), 'utf8')) as { headers?: Hoderegel[] }).headers ?? []
+      server.middlewares.use((foresporsel, svar, neste) => {
+        const sti = new URL(foresporsel.url ?? '/', 'http://lokalt').pathname
+        for (const [navn, verdi] of Object.entries(hoderFor(regler, sti))) svar.setHeader(navn, verdi)
+        neste()
+      })
+    },
+  }
+}
+
 /** Sant for pakken med `App`, hoveddelen av den kliniske appen. */
 const medApp = (moduler: readonly string[]) => moduler.some((id) => id.endsWith('/src/App.tsx'))
 
@@ -174,7 +196,7 @@ const testoppsett = {
 }
 
 export default defineConfig({
-  plugins: [react(), versjonsfil(), systemvalg(), sikkerhetsregler()],
+  plugins: [react(), versjonsfil(), systemvalg(), sikkerhetsregler(), produksjonshoder()],
   base: './',
   build: {
     outDir: 'dist',

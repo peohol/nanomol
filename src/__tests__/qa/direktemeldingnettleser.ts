@@ -132,8 +132,8 @@ try {
     await sok.fill('qa-chat-bo')
     await innen(5_000, 'ingen treff før Bo slår på', async () => (await meny(ada).getByText('Ingen treff.').count()) > 0)
     await rpc(boK, 'sett_chatvalg', { tillat: true, vis_aktiv: null })
-    await sok.fill('qa-chat-b')
-    await sok.fill('qa-chat-bo')
+    // Svarene huskes per søk så lenge vinduet står (`usePersonsok`): et søk som ikke er gjort før, på navnet, spør databasen.
+    await sok.fill('Bo Prøvesen')
     await innen(5_000, 'Bo i treffene', async () => (await meny(ada).getByRole('option', { name: /Bo Prøvesen/ }).count()) > 0)
     await bilde(ada, '02-ny-direktemelding-pc')
     await meny(ada).getByRole('option', { name: /Bo Prøvesen/ }).click()

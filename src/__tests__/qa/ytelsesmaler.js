@@ -14,7 +14,9 @@
  *   Står bare for den som har flere fagmiljøer å velge mellom, som `qa-admin`.
  * - `forside_paneler`: alle panelene på forsiden er hentet.
  * - `fagside_navn`, `fagside_innhold` (panelene hentet), `fagside_komplett`
- *   (ingen «Henter …» igjen på siden).
+ *   (ingen «Henter …» igjen på siden). Med `forventetNavn` gjelder de først
+ *   når det er det navnet som står: fra én fagside til en annen står den
+ *   forrige ferdig idet målingen begynner.
  * - `fortolkning`: søkefeltet i fortolkningen.
  * - `brukere`: listen over medlemmer under Administrasjon → Brukere.
  * - `personsok`: det første svaret i personsøket etter siste tastetrykk
@@ -36,6 +38,7 @@
     personsok: [],
     tast: null,
     forventetTittel: null,
+    forventetNavn: null,
     nullstill() {
       y.t0 = performance.now()
       y.merker = {}
@@ -75,6 +78,8 @@
   const q = (s) => document.querySelector(s)
   const synlig = (e) => e && (e.checkVisibility ? e.checkVisibility() : e.offsetParent !== null)
   const tekst = (e) => (e ? e.textContent.trim() : '')
+  // Med et ventet navn gjelder fagsidens merker først når det navnet står.
+  const riktigFagside = () => !y.forventetNavn || y.merker.fagside_navn !== undefined
   const regler = {
     skall: () => q('.toppmeny .toppmeny__sok input'),
     forside: () => q('.forside__hovedhandling button'),
@@ -88,11 +93,14 @@
       const p = document.querySelectorAll('.forside__paneler section.oppsummering')
       return p.length > 0 && [...p].every((x) => x.getAttribute('aria-busy') !== 'true')
     },
-    fagside_navn: () => tekst(q('.stoffside .identitet__navn')),
-    fagside_innhold: () => q('.stoffside__paneler[aria-busy="false"]'),
+    fagside_navn: () => {
+      const navn = tekst(q('.stoffside .identitet__navn'))
+      return navn && (!y.forventetNavn || navn === y.forventetNavn)
+    },
+    fagside_innhold: () => riktigFagside() && q('.stoffside__paneler[aria-busy="false"]'),
     fagside_komplett: () => {
       const s = q('.stoffside')
-      return s && q('.stoffside__paneler[aria-busy="false"]') && !/Henter [^.]*…/.test(s.textContent)
+      return riktigFagside() && s && q('.stoffside__paneler[aria-busy="false"]') && !/Henter [^.]*…/.test(s.textContent)
     },
     fortolkning: () => synlig(q('input[aria-label="Søk etter analytt eller kode"]')),
     fortolkning_treff: () => synlig(q('.steg--sok .alternativer li')),

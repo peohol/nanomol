@@ -42,6 +42,11 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
   `security definer`-funksjon. Produksjonen kjører Postgres 17, der den kjøres
   som den innloggede ved slutten av transaksjonen; testdatabasen kjører
   Postgres 18 og viser ikke feilen. En test i `faginnhold.test.ts` krever det.
+- En hjelper som kalles per rad fra andre funksjoner (som tilgangshjelperne),
+  skrives i plpgsql eller erstattes av et mengdeuttrykk. En SQL-funksjon med
+  `set search_path` flettes aldri inn, og på Postgres 17 planlegges den på nytt
+  for hvert kall fra en annen funksjon; testdatabasen (Postgres 18) viser ikke
+  kostnaden. `rettighetshjelpere.test.ts` krever det for tilgangshjelperne.
 - Testdatabasen er tom, produksjonen har rader. En ny begrensning på en
   tabell som finnes fra før (`check`, `unique`, `foreign key`, `set not null`,
   unik indeks, ny type), valideres mot dem ved utrullingen: bruk `not valid`

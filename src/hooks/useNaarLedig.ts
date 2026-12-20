@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 /** Hvor lenge nettleseren høyst får vente med det før det gjøres likevel. */
-const LENGSTE_VENTETID_MS = 4000
+export const LENGSTE_VENTETID_MS = 4000
 
 /**
  * Gjør `gjor` én gang når nettleseren har tid til overs etter at appen er
