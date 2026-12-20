@@ -59,6 +59,24 @@ describe('den delte stillingslista', () => {
     expect(svar).toHaveLength(1)
   })
 
+  it('henter ikke lista for et vindu som står lukket, men når det åpnes (#1076)', async () => {
+    const { result, rerender } = renderHook(({ apen }) => useStillinger(apen), { initialProps: { apen: false } })
+    await act(async () => {})
+    expect(svar).toHaveLength(0)
+    expect(result.current).toEqual([])
+
+    rerender({ apen: true })
+    await waitFor(() => expect(svar).toHaveLength(1))
+    await act(async () => svar[0]!([kategori('Lege')]))
+    expect(navnene(result.current)).toEqual(['Lege'])
+
+    // Lukket igjen står lista som den er, uten ny lesing.
+    rerender({ apen: false })
+    await act(async () => {})
+    expect(svar).toHaveLength(1)
+    expect(navnene(result.current)).toEqual(['Lege'])
+  })
+
   it('legger ikke inn en lesing fra forrige innlogging', async () => {
     const { result } = renderHook(() => useStillinger())
     await waitFor(() => expect(svar).toHaveLength(1))
