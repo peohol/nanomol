@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { kortnavn, type Profilkort } from '@delt/profil'
 import { useAvatarlenker } from '../../auth/avatarer'
 import { useProfil } from '../../auth/okt'
@@ -8,6 +8,7 @@ import type { Gruppe } from '../../grupper/modell'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { sitatnavn } from '../meldinger/meldingsvisning'
+import { useMeldingslogg } from '../meldinger/useMeldingslogg'
 import { useRadvalg } from '../meldinger/useRadvalg'
 import { Gruppechatmelding, Ventendemelding, type Chathandlinger } from './Gruppechatmelding'
 import { Gruppechatskriving, glemUtkastene, useSvar } from './Gruppechatskriving'
@@ -18,17 +19,6 @@ import { Ventefelt } from '../venting/Ventefelt'
 /** Det chatten trenger å vite om gruppen. */
 export type Chatgruppe = Pick<Gruppe, 'id' | 'navn' | 'status'>
 
-/** Så nær bunnen (px) regnes lista som rullet helt ned, og følger nye meldinger. */
-const NEDERST_INNEN = 48
-/** Så nær toppen (px) hentes eldre meldinger av seg selv. */
-const ELDRE_INNEN = 64
-/** Så lenge står en melding uthevet etter et hopp til den fra et sitat. */
-const UTHEVET_MS = 1800
-/** Høyst så mange sider eldre meldinger hentes for å finne originalen til et sitat. */
-const HOPP_SIDER = 10
-
-const rolig = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-
 /**
  * Chatten i en gruppe (docs/gruppechat.md, «Brukerflaten»): meldingene etter
  * dag og skrivefeltet.
@@ -36,6 +26,7 @@ const rolig = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matc
  * Står brukeren nederst i lista, følger den nye meldinger; har hen rullet
  * opp, står den stille, og «N nye meldinger» tar hen ned. Eldre meldinger
  * hentes ved toppen eller med «Vis eldre», uten at det man leser flytter seg.
+ * Rullingen er felles med nanomeldingene (`useMeldingslogg`).
  * Meldingene merkes lest når de nyeste er synlige og fanen i nettleseren er
  * framme. Handlingene på en melding (reaksjonene, svar, endre og slett) står
  * i den samme menyen som i nanomeldingene, der pekeren, fokuset eller et
@@ -49,7 +40,6 @@ const rolig = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matc
 export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstand; gruppe: Chatgruppe; art?: Samtaletype }) {
   const overskrift = useId()
   const meg = useProfil()
-  const logg = useRef<HTMLDivElement>(null)
   const felt = useRef<HTMLTextAreaElement>(null)
   const { meldinger, ventende, status } = chat
   const aktiv = gruppe.status === 'aktiv'
@@ -64,20 +54,12 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
 
   const kanSkrive = aktiv && chat.kanSkrive
   const [svarTil, setSvarTil] = useSvar(gruppe.id)
-  /** Meldingen lista skal til (et sitat), kanskje etter at eldre er hentet, og den som står uthevet etterpå. */
-  const [hopp, setHopp] = useState<number | null>(null)
-  /** Sider med eldre meldinger hentet for hoppet; det gis opp etter `HOPP_SIDER`, så et brudd ikke gir en evig løkke. */
-  const hoppsider = useRef(0)
-  const [uthevet, setUthevet] = useState<number | null>(null)
   const radvalg = useRadvalg(() => {
     if (!felt.current) return false
     felt.current.focus()
     return true
   })
 
-  /** Lista står nederst (eller er så kort at den ikke ruller). */
-  const [nederst, setNederst] = useState(true)
-  const nederstFor = useRef(true)
   /** Den nyeste meldingen brukeren har sett nederst i lista; nyere fra andre telles på knappen. */
   const [sistSett, setSistSett] = useState<number | null>(null)
   /**
@@ -90,12 +72,24 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
     start.current = { lestTil: chat.lestTilNr, skille: meldinger.find((m) => m.nr > chat.lestTilNr && !m.egen)?.nr ?? null }
   }
   const skille = start.current?.skille ?? null
-  const apnet = useRef(false)
-  /** Meldingen øverst og hvor den sto, mens eldre hentes, så den blir stående. */
-  const anker = useRef<{ id: string; fra: number } | null>(null)
-  /** Neste oppdatering skal til bunnen: brukeren sendte selv. */
-  const tilBunns = useRef(false)
-  const antallVentende = useRef(ventende.length)
+
+  /** Rullingen: lista følger bunnen, holder plassen når eldre hentes, og går til originalen for et sitat. */
+  const { logg, nederst, uthevet, paaRulling, hentEldre, hoppTil, tilDeNyeste, vedSending } = useMeldingslogg({
+    samtale: gruppe.id,
+    klar: status === 'klar',
+    meldinger,
+    ventende,
+    flereEldre: chat.flereEldre,
+    henterEldre: chat.henterEldre,
+    hentEldre: () => chat.hentEldre(),
+    // Mange uleste: skillet «Nye meldinger» øverst, så de leses fra starten. Lista følger ikke nye før man er nede.
+    start: (liste) => {
+      const merke = liste.querySelector<HTMLElement>('.chatlogg__nye')
+      if (!merke || merke.offsetTop <= liste.clientHeight / 2) return false
+      liste.scrollTop = merke.offsetTop
+      return true
+    },
+  })
 
   const forfattere = useMemo(() => {
     const unike = new Map<string, Profilkort>()
@@ -110,51 +104,15 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
   }, [meldinger, forfattere])
   const navn = (m: Gruppemelding) => (motpart && !m.egen ? motpart : (m.forfatter && navnene.get(m.forfatter.id)) || avsendernavn(m))
 
-  const rullTilBunns = useCallback((jevnt = false) => {
-    const el = logg.current
-    if (!el) return
-    if (jevnt && !rolig() && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-    else el.scrollTop = el.scrollHeight
-  }, [])
-
-  // Første gang meldingene står: ned til den første uleste fra andre, eller til bunnen.
+  // Første gang meldingene står: det som var lest da, er sett.
   useLayoutEffect(() => {
-    if (!start.current || apnet.current) return
-    apnet.current = true
-    setSistSett(start.current.lestTil)
-    const el = logg.current
-    const merke = el?.querySelector<HTMLElement>('.chatlogg__nye')
-    if (el && merke && merke.offsetTop > el.clientHeight / 2) {
-      // Mange uleste: skillet øverst, så de leses fra starten. Lista følger ikke nye før man er nede.
-      el.scrollTop = merke.offsetTop
-      nederstFor.current = false
-      setNederst(false)
-    } else rullTilBunns()
-  }, [status, rullTilBunns])
-
-  // Etter hver endring i lista: eldre lagt til over, egne sendt, eller nye mens man står nederst.
-  useLayoutEffect(() => {
-    const el = logg.current
-    if (!el || !apnet.current) return
-    const holdt = anker.current
-    if (holdt) {
-      const melding = el.querySelector<HTMLElement>(`[data-melding="${holdt.id}"]`)
-      if (melding) el.scrollTop = melding.offsetTop - holdt.fra
-      if (!chat.henterEldre) anker.current = null
-      return
-    }
-    const nyVentende = ventende.length > antallVentende.current
-    antallVentende.current = ventende.length
-    if (tilBunns.current || nyVentende || nederstFor.current) {
-      tilBunns.current = false
-      rullTilBunns()
-    }
-  }, [meldinger, ventende.length, chat.henterEldre, rullTilBunns])
+    if (start.current) setSistSett((forrige) => forrige ?? start.current!.lestTil)
+  }, [status])
 
   // Det man ser nederst er sett.
   useEffect(() => {
-    if (nederst && apnet.current) setSistSett((forrige) => Math.max(forrige ?? 0, sisteNr))
-  }, [nederst, sisteNr])
+    if (nederst && status === 'klar') setSistSett((forrige) => Math.max(forrige ?? 0, sisteNr))
+  }, [nederst, sisteNr, status])
 
   // Merkes lest når de nyeste er synlige og nettleserfanen er framme. Står chatten skjult
   // (chatmenyen parkert bak hovedmenyen), merkes ingenting.
@@ -174,57 +132,11 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
     if (status === 'ingen_tilgang') glemUtkastene(gruppe.id)
   }, [status, gruppe.id])
 
-  const hentEldre = () => {
-    const el = logg.current
-    const forste = el?.querySelector<HTMLElement>('[data-melding]')
-    if (el && forste?.dataset.melding) anker.current = { id: forste.dataset.melding, fra: forste.offsetTop - el.scrollTop }
-    void chat.hentEldre()
-  }
-
-  const paaRulling = () => {
-    const el = logg.current
-    if (!el) return
-    const bunn = el.scrollHeight - el.scrollTop - el.clientHeight <= NEDERST_INNEN
-    nederstFor.current = bunn
-    setNederst(bunn)
-    if (el.scrollTop <= ELDRE_INNEN && chat.flereEldre && !chat.henterEldre && !anker.current) hentEldre()
-  }
-
   const tilDeNye = () => {
-    rullTilBunns(true)
-    nederstFor.current = true
-    setNederst(true)
+    tilDeNyeste()
     const alle = logg.current?.querySelectorAll<HTMLElement>('.chatmelding')
     alle?.[alle.length - 1]?.focus({ preventScroll: true })
   }
-
-  // Hoppet til et sitat: står originalen i lista, går lista dit og uthever den; ellers hentes
-  // eldre meldinger til den kommer, eller det ikke er flere (originalen er da borte).
-  useLayoutEffect(() => {
-    if (hopp === null) return
-    const el = logg.current
-    const maal = el?.querySelector<HTMLElement>(`[data-nr="${hopp}"]`)
-    if (el && maal) {
-      const til = Math.max(0, maal.offsetTop - (el.clientHeight - maal.offsetHeight) / 2)
-      if (!rolig() && typeof el.scrollTo === 'function') el.scrollTo({ top: til, behavior: 'smooth' })
-      else el.scrollTop = til
-      nederstFor.current = false
-      setUthevet(hopp)
-      setHopp(null)
-      maal.focus({ preventScroll: true })
-    } else if (chat.henterEldre) return
-    else if (!chat.flereEldre || hoppsider.current >= HOPP_SIDER) setHopp(null)
-    else {
-      hoppsider.current += 1
-      hentEldre()
-    }
-  })
-
-  useEffect(() => {
-    if (uthevet === null) return
-    const id = setTimeout(() => setUthevet(null), UTHEVET_MS)
-    return () => clearTimeout(id)
-  }, [uthevet])
 
   const handlinger = useMemo<Chathandlinger>(
     () => ({
@@ -237,12 +149,9 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
             felt.current?.focus()
           }
         : null,
-      hopp: (nr) => {
-        hoppsider.current = 0
-        setHopp(nr)
-      },
+      hopp: (nr) => hoppTil(nr),
     }),
-    [kanSkrive, setSvarTil],
+    [kanSkrive, setSvarTil, hoppTil],
   )
 
   if (status === 'ingen_tilgang') {
@@ -376,7 +285,7 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
           svar={svarTil ? { til: svarTil, navn: sitat(svarTil) ?? '' } : null}
           onAvbrytSvar={() => setSvarTil(null)}
           onSend={(tekst) => {
-            tilBunns.current = true
+            vedSending()
             chat.send(tekst, svarTil)
             setSvarTil(null)
             felt.current?.focus()

@@ -1,0 +1,18 @@
+{
+  "id": "20261220-070648-b05eef",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:06:48Z",
+  "sammendrag": "Vaktene jevnes ut mellom dem som er med, også når en med skjevhet er borte",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal/vaktfordeling"
+  ],
+  "punkter": [
+    "Har en medarbeider med for mange eller for få vakter sluttet, eller har vaktfritak hele perioden, jevnes vaktene nå likevel ut mellom dem som er med. Før ble skjevheten mellom dem stående.",
+    "Nyansatte og de som hadde vaktfritak da skjevheten oppsto, får sin vanlige andel og bærer ingenting av den.",
+    "Det samme gjelder Referent."
+  ]
+}

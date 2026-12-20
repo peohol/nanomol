@@ -4,8 +4,11 @@
  *
  * Dataene kommer fra fem kilder, som leses hver for seg (se {@link lesSokeindeks}):
  *
- * - **sider**: `les_stoffer` gir alle fagsidene på samme form som `les_stoff`,
- *   men figurene uten SVG-en (`attrs.svg` er tom): søket trenger bare bildeteksten.
+ * - **sider**: `les_stoffsideversjoner` gir hver fagside med en versjon, og
+ *   `les_stoffer_utvalg` sidene selv, noen få om gangen ({@link SIDER_PER_KALL}),
+ *   på samme form som `les_stoff`, men figurene uten SVG-en (`attrs.svg` er
+ *   tom): søket trenger bare bildeteksten. Bare sidene som mangler eller har
+ *   fått ny versjon, leses.
  * - **preparater** og **interaksjoner**: `les_preparatsok` og
  *   `les_interaksjonssok` gir bare navnene søket finner — preparatnavnene per
  *   legemiddelform og det hver interaksjon er med — for hver side, med de
@@ -20,7 +23,7 @@
  *
  * Før sidene selv er lest, finner søket dem med navnet: navnene på de
  * publiserte fagsidene står i stoffregisteret (`les_stoffregister`), som er
- * lite og svarer raskt, mens `les_stoffer` er stort. Uten dette ventet et søk
+ * lite og svarer raskt, mens innholdet er stort. Uten dette ventet et søk
  * på et stoffnavn på hele innholdet første gang.
  *
  * Indeksen bygges i korte strekk når nettleseren er ledig
@@ -29,11 +32,13 @@
  *
  * Det som er lest, lagres i nettleseren, og neste gang vises det med én gang.
  * `sokedata_versjoner` sier hvilke kilder som er endret siden, og bare de
- * leses på nytt. Feiler en kilde, prøves den igjen et par ganger; feiler den
- * fortsatt, brukes det som er lagret fra før, og ellers står den i
+ * leses på nytt; for sidene sier versjonen av hver side hvilke. Det lagrede
+ * gjelder på tvers av nye versjoner av appen, til formen på det endres
+ * ({@link LAGERFORMAT}). Feiler en kilde, prøves den igjen et par ganger;
+ * feiler den fortsatt, brukes det som er lagret fra før, og ellers står den i
  * {@link Kunnskapsbase.mangler}. De andre kildene er med uansett. En kilde
  * som databasen ikke rakk å svare for (tidsavbrudd eller 5xx), prøves ikke
- * igjen av seg selv så lenge appen er åpen ({@link Sokekilder.hviler}).
+ * igjen før det er gått en stund ({@link Sokekilder.hviler}).
  *
  * Hvert treff er et stoff i stoffregisteret. Aliasene i registeret er andre
  * veier til det samme stoffet (se `stoffidentitet` i `sok.ts`). Laboratorienes
@@ -44,7 +49,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Mellomlager } from '../auth/mellomlager'
 import { erOverbelastet, Overbelastet } from '../auth/databasefeil'
-import { KJORER } from '../oppdatering/versjon'
 import { byggSidemodell, type Sidemodell } from './stoffside'
 import { tilFeil } from './lagring'
 import { TOM_STOFFSIDE, type Stoffsidedata, type Utgave } from './lesing'
@@ -103,10 +107,29 @@ export interface Sokedataversjoner {
 
 const VERSJONSNOKLER = ['sider', 'fest', 'cypinfo', 'laboratorier'] as const satisfies readonly (keyof Sokedataversjoner)[]
 
-export interface Sideleser {
-  /** Alle stoffsidene i én tilstand, alfabetisk. */
-  lesStoffsider(tilstand: Tilstand): Promise<Stoffsidedata[]>
+/** En fagside i databasen med versjonen av den: endres når noe i det `les_stoff` gir for siden, endres. */
+export interface Sideversjon {
+  id: string
+  versjon: string
 }
+
+export interface Sideleser {
+  /** Hver stoffside i én tilstand, alfabetisk, med versjonen. Leser ikke innholdet. */
+  lesVersjoner(tilstand: Tilstand): Promise<Sideversjon[]>
+  /** Stoffsidene med disse ID-ene, høyst {@link SIDER_PER_KALL} om gangen. */
+  lesSider(tilstand: Tilstand, ider: readonly string[]): Promise<Stoffsidedata[]>
+}
+
+/**
+ * Så mange sider leses i hvert kall. Alle sidene i ett kall rakk ikke
+ * databasen å svare på (#696); åtte sider er godt under ett sekund også når
+ * den er presset (målt i produksjonen 20.12.2026: 0,1–0,5 s for 1,3 MB).
+ * Databasen tar høyst 25.
+ */
+export const SIDER_PER_KALL = 8
+
+const bolker = <T,>(liste: readonly T[], storrelse: number): T[][] =>
+  Array.from({ length: Math.ceil(liste.length / storrelse) }, (_, i) => liste.slice(i * storrelse, (i + 1) * storrelse))
 
 /** Det søket leser fra. Uten en kilde er dataene fra den ikke med. */
 export interface Sokekilder {
@@ -125,29 +148,46 @@ export interface Sokekilder {
   ventetider?: readonly number[]
   /**
    * Kildene databasen ikke rakk å svare for ({@link Overbelastet}), med
-   * feilen. Den som leser, fører dem inn her, og de leses ikke igjen før de
-   * er tatt ut: et nytt forsøk er den samme tunge spørringen én gang til.
-   * Appen har én slik liste så lenge den er åpen, og tømmer den når brukeren
-   * selv ber om et nytt forsøk. Uten listen hviler ingen kilder.
+   * feilen og når de tidligst leses igjen ({@link HVILETID_MS} etter feilen).
+   * Den som leser, fører dem inn her: en database som ikke rekker å svare,
+   * hjelpes ikke av flere spørsmål. Appen har én slik liste så lenge den er
+   * åpen, og tømmer den når brukeren selv ber om et nytt forsøk. Uten listen
+   * hviler ingen kilder.
    */
   hviler?: Hvilende
 }
 
-/** Kildene som ikke leses igjen av seg selv ({@link Sokekilder.hviler}). */
-export type Hvilende = Map<Sokekilde, string>
+/** Kildene som ikke leses igjen før tiden er ute ({@link Sokekilder.hviler}). */
+export type Hvilende = Map<Sokekilde, { feil: string; til: number }>
 
-/** Formen `les_stoffer` gir: sidene, og referansene de siterer, én gang. */
+/**
+ * Hvor lenge en kilde hviler etter at databasen ikke rakk å svare. Like lenge
+ * som det går før søket ellers ser etter endringer (`SJEKK_ENDRINGER_ETTER_MS`
+ * i `useSokeindeks`), så det som er lagret fra før, ikke blir stående lenger
+ * enn det.
+ */
+export const HVILETID_MS = 10 * 60_000
+
+/** Formen `les_stoffer_utvalg` gir: sidene, og referansene de siterer, én gang. */
 interface Samletlesing {
   sider: (Omit<Stoffsidedata, 'referanser'> & { referanser: string[] })[]
   referanser: Utgave<Referanseinnhold>[]
 }
 
 export function lagSideleser(klient: SupabaseClient): Sideleser {
+  async function kall<T>(funksjon: string, argumenter: Record<string, unknown>): Promise<T | null> {
+    const { data, error, status } = await klient.rpc(funksjon, argumenter)
+    if (error) throw erOverbelastet(error, status) ? new Overbelastet(tilFeil(error).message) : tilFeil(error)
+    return (data ?? null) as T | null
+  }
   return {
-    async lesStoffsider(tilstand) {
-      const { data, error, status } = await klient.rpc('les_stoffer', { sidetilstand: tilstand })
-      if (error) throw erOverbelastet(error, status) ? new Overbelastet(tilFeil(error).message) : tilFeil(error)
-      const { sider = [], referanser = [] } = (data ?? {}) as Partial<Samletlesing>
+    async lesVersjoner(tilstand) {
+      const versjoner = (await kall<Sideversjon[]>('les_stoffsideversjoner', { sidetilstand: tilstand })) ?? []
+      return versjoner.map(({ id, versjon }) => ({ id, versjon }))
+    },
+    async lesSider(tilstand, ider) {
+      const svar = await kall<Partial<Samletlesing>>('les_stoffer_utvalg', { sidetilstand: tilstand, sider: ider })
+      const { sider = [], referanser = [] } = svar ?? {}
       const perId = new Map(referanser.map((r) => [r.id, r]))
       return sider.map((side) => ({
         ...TOM_STOFFSIDE,
@@ -242,15 +282,42 @@ const TILLEGG = Object.keys(TILLEGGSKILDER) as Tillegg[]
 
 /* --- Lesingen ----------------------------------------------------------------- */
 
+/**
+ * Formen på det som lagres i nettleseren. Det lagrede er svarene fra
+ * databasen slik leserne gir dem, og gjelder på tvers av nye versjoner av
+ * appen. Tallet økes når formen eller betydningen av noe som lagres, endres
+ * (et nytt eller endret felt i svaret fra en av funksjonene, eller i måten en
+ * leser gjør det om på): da leses alt på nytt én gang. `globaltSok.test.ts`
+ * stopper en endring i formen som ikke har fått nytt tall.
+ */
+export const LAGERFORMAT = 1
+
 /** Det som lagres per kilde: hva det ble lest for, versjonen, og dataene. */
 interface Lagret<T> {
-  bygg: string
+  format: number
   inndata: string
   versjon: string | null
   data: T
 }
 
+/**
+ * Én fagside slik den er lagret, med versjonen den ble lest i. Sidene lagres
+ * hver for seg, så en endret side ikke skriver alle de andre om igjen; under
+ * `sider` står listen over dem (`Lagret<Sideversjon[]>`), i rekkefølge.
+ */
+interface Lagretside {
+  format: number
+  versjon: string
+  data: Stoffsidedata
+}
+
 const lagernokkel = (kilde: Sokekilde) => `sok:${kilde}`
+const sidenokkel = (tilstand: Tilstand, id: string) => `sok:side:${tilstand}:${id}`
+
+const erLagretside = (verdi: unknown): verdi is Lagretside => {
+  const { format, versjon, data } = (verdi ?? {}) as Partial<Lagretside>
+  return format === LAGERFORMAT && typeof versjon === 'string' && typeof data === 'object' && data !== null
+}
 
 function melding(feil: unknown): string {
   return feil instanceof Error ? feil.message : String(feil)
@@ -291,7 +358,22 @@ async function lesSokedata(
     if (!lager) return undefined
     if (!lest.has(kilde)) lest.set(kilde, lager.les(lagernokkel(kilde)).catch(() => undefined))
     const lagret = (await lest.get(kilde)) as Lagret<T> | undefined
-    return lagret?.bygg === KJORER.bygg && lagret.inndata === inndata ? lagret : undefined
+    return lagret?.format === LAGERFORMAT && lagret.inndata === inndata ? lagret : undefined
+  }
+
+  /** Feilen kilden hviler med, når den ikke skal leses nå. */
+  const hvilende = (kilde: Sokekilde): string | undefined => {
+    const hvile = kilder.hviler?.get(kilde)
+    return hvile && Date.now() < hvile.til ? hvile.feil : undefined
+  }
+  /** Leser med nye forsøk. En kilde databasen ikke rakk å svare for, hviler etterpå. */
+  async function hentFra<T>(kilde: Sokekilde, hent: () => Promise<T>): Promise<T> {
+    try {
+      return await medGjenforsok(hent, ventetider)
+    } catch (feil) {
+      if (feil instanceof Overbelastet) kilder.hviler?.set(kilde, { feil: melding(feil), til: Date.now() + HVILETID_MS })
+      throw feil
+    }
   }
 
   /** Dataene fra en kilde: de lagrede når versjonen er den samme, ellers lest på nytt. */
@@ -304,16 +386,73 @@ async function lesSokedata(
   ): Promise<{ data: T } | { feil: string }> {
     if (lagret && versjon !== undefined && lagret.versjon === versjon) return { data: lagret.data }
     const utenSvar = (feil: string) => (lagret ? { data: lagret.data } : { feil })
-    const hvilende = kilder.hviler?.get(kilde)
-    if (hvilende !== undefined) return utenSvar(hvilende)
+    const hviler = hvilende(kilde)
+    if (hviler !== undefined) return utenSvar(hviler)
     try {
-      const data = await medGjenforsok(hent, ventetider)
-      void lager?.skriv(lagernokkel(kilde), { bygg: KJORER.bygg, inndata, versjon: versjon ?? null, data } satisfies Lagret<T>)
+      const data = await hentFra(kilde, hent)
+      void lager?.skriv(lagernokkel(kilde), { format: LAGERFORMAT, inndata, versjon: versjon ?? null, data } satisfies Lagret<T>)
       return { data }
     } catch (feil) {
-      if (feil instanceof Overbelastet) kilder.hviler?.set(kilde, melding(feil))
       return utenSvar(melding(feil))
     }
+  }
+
+  /**
+   * Sidene: listen over dem med versjonene, og bare sidene som mangler eller
+   * har fått ny versjon, lest noen få om gangen og lagret hver for seg. Det
+   * som er lest, står også når resten feiler, så neste forsøk fortsetter der
+   * dette slapp. En side som ikke kunne leses på nytt, står som den var
+   * lagret; `feil` bare når en side mangler helt.
+   */
+  async function lesSidene(
+    lagretListe: Lagret<Sideversjon[]> | undefined,
+    lagrede: Map<string, Lagretside>,
+    versjon: string | undefined,
+  ): Promise<{ sider: Stoffsidedata[]; feil?: string }> {
+    const iRekkefolge = (liste: readonly Sideversjon[]) => liste.flatMap((v) => lagrede.get(v.id)?.data ?? [])
+    const ajour = (liste: readonly Sideversjon[]) => liste.every((v) => lagrede.get(v.id)?.versjon === v.versjon)
+    const svar = (liste: readonly Sideversjon[], feil?: string) => ({
+      sider: iRekkefolge(liste),
+      ...(feil !== undefined && liste.some((v) => !lagrede.has(v.id)) && { feil }),
+    })
+    const forrige = lagretListe?.data ?? []
+    if (lagretListe && versjon !== undefined && lagretListe.versjon === versjon && ajour(forrige)) return svar(forrige)
+    const hviler = hvilende('sider')
+    if (hviler !== undefined) return lagretListe ? svar(forrige, hviler) : { sider: [], feil: hviler }
+
+    let liste: Sideversjon[]
+    try {
+      liste = await hentFra('sider', () => kilder.sider.lesVersjoner(tilstand))
+    } catch (feil) {
+      return lagretListe ? svar(forrige, melding(feil)) : { sider: [], feil: melding(feil) }
+    }
+    const versjonFor = new Map(liste.map((v) => [v.id, v.versjon]))
+    let feil: string | undefined
+    for (const ider of bolker(liste.filter((v) => lagrede.get(v.id)?.versjon !== v.versjon).map((v) => v.id), SIDER_PER_KALL)) {
+      try {
+        for (const data of await hentFra('sider', () => kilder.sider.lesSider(tilstand, ider))) {
+          const id = data.stoff?.id
+          const sideversjon = id === undefined ? undefined : versjonFor.get(id)
+          if (id === undefined || sideversjon === undefined) continue
+          const side: Lagretside = { format: LAGERFORMAT, versjon: sideversjon, data }
+          lagrede.set(id, side)
+          void lager?.skriv(sidenokkel(tilstand, id), side)
+        }
+      } catch (lesefeil) {
+        feil = melding(lesefeil)
+        break
+      }
+    }
+    // Sider som er borte, tar ikke plass lenger.
+    for (const { id } of forrige) if (!versjonFor.has(id)) void lager?.skriv(sidenokkel(tilstand, id), null)
+    // Listen gjelder for versjonen bare når alle sidene er lest i den; ellers ses det etter igjen neste gang.
+    void lager?.skriv(lagernokkel('sider'), {
+      format: LAGERFORMAT,
+      inndata: tilstand,
+      versjon: ajour(liste) ? (versjon ?? null) : null,
+      data: liste,
+    } satisfies Lagret<Sideversjon[]>)
+    return svar(liste, feil)
   }
 
   let base: Kunnskapsbase = { sider: [] }
@@ -342,40 +481,57 @@ async function lesSokedata(
   }
 
   // Det som er lagret fra forrige gang, kan søkes i med én gang.
-  const lagredeSider = await fraLager<Stoffsidedata[]>('sider', tilstand)
-  if (lagredeSider) {
-    base = { sider: lagredeSider.data }
+  const lagretListe = await fraLager<Sideversjon[]>('sider', tilstand)
+  const lagredeSider = new Map<string, Lagretside>()
+  if (lager && lagretListe) {
+    await Promise.all(
+      lagretListe.data.map(async ({ id }) => {
+        const side = await lager.les(sidenokkel(tilstand, id)).catch(() => undefined)
+        if (erLagretside(side)) lagredeSider.set(id, side)
+      }),
+    )
+  }
+  if (lagredeSider.size > 0) {
+    base = { sider: lagretListe!.data.flatMap((v) => lagredeSider.get(v.id)?.data ?? []) }
     sett(await lagredeTillegg())
   }
 
-  // Uten noe lagret: navnene først, så søket finner sidene før innholdet er
-  // lest. Det kan komme før eller etter versjonene; sidene går foran det.
-  if (!lagredeSider && kilder.stoffer) {
-    kilder.stoffer().then(
-      (stoffer) => {
-        if (base.sider.length === 0 && !base.stoffer) sett({ stoffer })
-      },
-      () => undefined,
-    )
+  // Navnene på sidene, lest høyst én gang: uten noe lagret kommer de først,
+  // så søket finner sidene før innholdet er lest (det kan komme før eller
+  // etter versjonene; sidene går foran det), og de leses også når noen av
+  // sidene mangler etter lesingen under.
+  let navnene: Promise<readonly Stoffoppforing[] | undefined> | undefined
+  const lesNavnene = () => (navnene ??= Promise.resolve(kilder.stoffer?.()).catch(() => undefined))
+  if (lagredeSider.size === 0 && kilder.stoffer) {
+    void lesNavnene().then((stoffer) => {
+      if (stoffer && base.sider.length === 0 && !base.stoffer) sett({ stoffer })
+    })
   }
 
   const versjoner = (await kilder.versjoner?.().catch(() => null)) ?? {}
 
-  const sider = await lesKilde('sider', tilstand, lagredeSider, versjoner.sider, () =>
-    kilder.sider.lesStoffsider(tilstand),
-  )
-  if ('feil' in sider) {
-    sett({ mangler: { sider: sider.feil } })
+  const { sider, feil: sidefeil } = await lesSidene(lagretListe, lagredeSider, versjoner.sider)
+  const mangler: Manglende = { ...(sidefeil !== undefined && { sider: sidefeil }) }
+  // Mangler noen av sidene, finner søket dem fortsatt med navnet: lesingen
+  // venter på navnene, også når de ikke ble lest først fordi noen av sidene
+  // var lagret fra et tidligere forsøk.
+  const medNavnene = async () => {
+    const stoffer = await lesNavnene()
+    if (stoffer && !base.stoffer) sett({ stoffer })
+  }
+  if (sider.length === 0 && sidefeil !== undefined) {
+    sett({ mangler: { ...mangler } })
+    await medNavnene()
     return avslutt()
   }
-  if (sider.data !== base.sider) {
-    base = { sider: sider.data }
+  if (sider.length !== base.sider.length || sider.some((side, i) => side !== base.sider[i]) || sidefeil !== undefined) {
+    base = { sider, ...(sidefeil !== undefined && { mangler: { ...mangler }, stoffer: base.stoffer }) }
     sett(await lagredeTillegg())
   }
 
-  const mangler: Manglende = {}
-  await Promise.all(
-    tilleggskilder.map(async ({ kilde, les }) => {
+  await Promise.all([
+    ...(sidefeil === undefined ? [] : [medNavnene()]),
+    ...tilleggskilder.map(async ({ kilde, les }) => {
       const definisjon = TILLEGGSKILDER[kilde]
       const liste = definisjon.inndata(base.sider)
       if (liste.length === 0) return
@@ -390,7 +546,7 @@ async function lesSokedata(
         sett({ [kilde]: svar.data })
       }
     }),
-  )
+  ])
   return avslutt()
 }
 
@@ -483,11 +639,10 @@ export function indekserKunnskapsbase(base: Kunnskapsbase, valg: Indekseringsval
 
 /** Stoffene som indekseres, i fast rekkefølge, og dokumentene for hvert av dem. */
 function stoffdokumenter(base: Kunnskapsbase, { registerdata = STOFFREGISTERDATA }: Indekseringsvalg) {
-  // Navnene fra registeret til sidene er lest; deretter sidene selv.
-  const register = byggStoffregister(
-    base.sider.length > 0 ? base.sider.flatMap((s) => s.stoff ?? []) : (base.stoffer ?? []),
-    registerdata,
-  )
+  // Sidene som er lest, og navnene fra registeret for dem som ikke er det.
+  const lest = base.sider.flatMap((s) => s.stoff ?? [])
+  const lesteIder = new Set(lest.map((s) => s.id))
+  const register = byggStoffregister([...lest, ...(base.stoffer ?? []).filter((s) => !lesteIder.has(s.id))], registerdata)
   const perSlug = new Map(base.sider.flatMap((s) => (s.stoff && s.infoside ? [[s.stoff.slug, s] as const] : [])))
   return {
     stoffer: register.stoffer,
@@ -566,6 +721,36 @@ export type Kunnskapsindeks = Sokeindeks & { mangler?: Manglende }
 export async function lesSokeindeks(
   kilder: Sokekilder,
   valg: Indekseringsvalg & { tilstand?: Tilstand } = {},
+  delvis?: (indeks: Kunnskapsindeks) => void,
+): Promise<Kunnskapsindeks> {
+  const lager = kilder.mellomlager
+  if (!lager) return lesOgIndekser(kilder, valg, delvis)
+  let lagretBrukt = false
+  const les: Mellomlager['les'] = async (nokkel) => {
+    const verdi = await lager.les(nokkel)
+    lagretBrukt ||= verdi !== undefined && verdi !== null
+    return verdi
+  }
+  try {
+    return await lesOgIndekser({ ...kilder, mellomlager: { les, skriv: lager.skriv } }, valg, delvis)
+  } catch (feil) {
+    // Lot det lagrede seg ikke bruke (en form koden ikke lenger kan lese),
+    // leses alt fra databasen og skrives over, så feilen ikke blir stående.
+    // Bare når noe lagret var i bruk, og bare én gang for lageret: en feil
+    // som består, skyldes ikke det lagrede, og skal ikke lese alt på nytt
+    // hver gang søket prøver igjen.
+    if (!lagretBrukt || lestUtenLager.has(lager)) throw feil
+    lestUtenLager.add(lager)
+    return lesOgIndekser({ ...kilder, mellomlager: { les: async () => undefined, skriv: lager.skriv } }, valg, delvis)
+  }
+}
+
+/** Mellomlagrene som alt er forsøkt lest utenom én gang (se {@link lesSokeindeks}), så lenge appen er åpen. */
+const lestUtenLager = new WeakSet<Mellomlager>()
+
+async function lesOgIndekser(
+  kilder: Sokekilder,
+  valg: Indekseringsvalg & { tilstand?: Tilstand },
   delvis?: (indeks: Kunnskapsindeks) => void,
 ): Promise<Kunnskapsindeks> {
   const medMangler = (indeks: Sokeindeks, base: Kunnskapsbase): Kunnskapsindeks => ({
