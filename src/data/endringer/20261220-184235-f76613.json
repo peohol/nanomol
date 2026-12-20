@@ -1,0 +1,14 @@
+{
+  "id": "20261220-184235-f76613",
+  "semver": "patch",
+  "opprettet": "2026-12-20T18:42:35Z",
+  "sammendrag": "Endringer i databasefunksjonene er lettere å kontrollere",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Den gjeldende utgaven av hver databasefunksjon står nå samlet i repoet, så en endring viser bare linjene som er endret, og en test passer på at oversikten alltid stemmer."
+  ],
+  "utenVarsel": true
+}
