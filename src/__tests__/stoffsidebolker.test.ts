@@ -1,7 +1,7 @@
 /**
  * Fagsidene lest i bolker gir det samme som `les_stoffer`, og versjonen av en
  * side endres nøyaktig når svaret for siden endres
- * (20261220073000_stoffsider_i_bolker, #696).
+ * (20261220081500_stoffsider_i_bolker, #696).
  *
  * Databasen fylles med syntetiske fagsider, publisert og endret igjen i
  * utkastet, og noen av kortene får figurer. Så prøves:
