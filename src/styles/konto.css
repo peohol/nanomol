@@ -589,6 +589,11 @@
   color: var(--blekk);
 }
 
+/* Det personalkalenderen fjerner når medlemskapet avsluttes. */
+.tilgangsbekreftelse > .tilgangsbekreftelse__kalender {
+  font-weight: var(--vekt-medium);
+}
+
 .tilgangsbekreftelse > .tilgangsbekreftelse__tittel {
   font-family: var(--skrift-display);
   font-size: var(--tekst-lesing);

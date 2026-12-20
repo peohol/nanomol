@@ -1,0 +1,15 @@
+{
+  "id": "20261220-180344-babbde",
+  "semver": "minor",
+  "opprettet": "2026-12-20T18:03:44Z",
+  "sammendrag": "Før et medlemskap avsluttes, står det hva som fjernes i personalkalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Bekreftelsen i «Brukere» sier hva personalkalenderen fjerner når medlemskapet avsluttes, som vakter, ferie og vakter i kladden etter i dag, og knappen heter da «Avslutt og fjern i kalenderen».",
+    "Avslutningen kan bekreftes først når kalenderen har svart. Svarer den ikke, står det at ingen vet om noe mer fjernes, og knappen heter «Avslutt likevel»."
+  ],
+  "bareSystemarkitekter": true
+}

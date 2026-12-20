@@ -3,8 +3,9 @@ import { Button } from '../Button'
 
 /**
  * Bekreftelsen før en handling som fjerner tilgang: tittelen sier hva, teksten
- * hva som skjer. «Avbryt» har fokus, så et tastetrykk for mye ikke fjerner
- * noe. Brukes av brukerlista og gruppene.
+ * hva som skjer, og `tillegg` det som følger i tillegg (egne avsnitt). «Avbryt»
+ * har fokus, så et tastetrykk for mye ikke fjerner noe. Brukes av brukerlista
+ * og gruppene.
  */
 export function Bekreftelseskort({
   tittel,
@@ -13,6 +14,7 @@ export function Bekreftelseskort({
   onBekreft,
   onAvbryt,
   children,
+  tillegg,
 }: {
   tittel: string
   /** Teksten på knappen som utfører handlingen. */
@@ -21,11 +23,13 @@ export function Bekreftelseskort({
   onBekreft: () => void
   onAvbryt: () => void
   children: ReactNode
+  tillegg?: ReactNode
 }) {
   return (
     <div className="tilgangsbekreftelse" role="group" aria-label={tittel}>
       <p className="tilgangsbekreftelse__tittel">{tittel}</p>
       <p>{children}</p>
+      {tillegg}
       <div className="skjema__knapper">
         <Button disabled={opptatt} onClick={onBekreft}>
           {bekreft}

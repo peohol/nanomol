@@ -56,6 +56,7 @@ vi.mock('../personsok/api', () => ({
 vi.mock('../auth/api', () => ({
   hentMedlemsoversikt: vi.fn(async (fagmiljo: string) => okt.medlemmer[fagmiljo] ?? []),
   avsluttMedlemskap: vi.fn(async () => ({ sperret: true })),
+  kalenderfjerningVedAvslutning: vi.fn(async (): Promise<string | null> => null),
   giMedlemskap: vi.fn(async () => ({ sperret: false })),
   leggTilMedlem: vi.fn(async () => ({ sperret: false })),
   settFagmiljoadministrator: vi.fn(async () => ({ sperret: false })),
@@ -512,6 +513,9 @@ describe('brukerlista', () => {
     await velg(rader[0]!, 'Kari Nordmann', 'Avslutt medlemskapet')
     const bekreft = within(lag).getByRole('group', { name: 'Avslutte medlemskapet til Kari Nordmann i OUS Klinisk farmakologi?' })
     expect(bekreft.textContent).toMatch(/kontoen sperres og logges ut på alle enheter/)
+    // Fjerner personalkalenderen ingenting, er bekreftelsen som før, uten spor av den.
+    await waitFor(() => expect(bekreft.textContent).not.toMatch(/Ser etter/))
+    expect(bekreft.textContent).not.toMatch(/kalender/i)
     // «Avbryt» har fokus, så et tastetrykk for mye ikke fjerner noe.
     expect(document.activeElement?.textContent).toBe('Avbryt')
     expect(api.avsluttMedlemskap).not.toHaveBeenCalled()
@@ -521,6 +525,54 @@ describe('brukerlista', () => {
     expect((await within(lag).findByRole('status')).textContent).toBe(
       'Kari Nordmann er ikke lenger medlem av OUS Klinisk farmakologi. Kontoen er sperret og logget ut.',
     )
+  })
+
+  it('viser hva personalkalenderen fjerner, og avslutter først når det er bekreftet', async () => {
+    const api = await import('../auth/api')
+    vi.mocked(api.avsluttMedlemskap).mockClear()
+    const tekst =
+      'I personalkalenderen fjernes 1 publisert vakt for Kari Nordmann. Det kan ikke angres.'
+    let svar: (tekst: string | null) => void = () => {}
+    vi.mocked(api.kalenderfjerningVedAvslutning).mockImplementationOnce(() => new Promise((s) => (svar = s)))
+    const { lag, rader } = await brukerlista(MEG, { kf: [medlem(KARI, { kan_avslutte: true })] })
+    await velg(rader[0]!, 'Kari Nordmann', 'Avslutt medlemskapet')
+    expect(api.kalenderfjerningVedAvslutning).toHaveBeenLastCalledWith('2', 'kf')
+    const bekreft = within(lag).getByRole('group', { name: /^Avslutte medlemskapet/ })
+    // Til kalenderen har svart, kan avslutningen ikke bekreftes.
+    expect(bekreft.textContent).toMatch(/Ser etter om noe mer fjernes/)
+    // Kalenderen nevnes ikke før den har svart (docs/personal.md §8.3, K-SKJ-2).
+    expect(bekreft.textContent).not.toMatch(/kalender/i)
+    expect((within(bekreft).getByRole('button', { name: 'Avslutt medlemskapet' }) as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => svar(tekst))
+    expect(bekreft.textContent).toContain(tekst)
+    expect(within(bekreft).queryByRole('button', { name: 'Avslutt medlemskapet' })).toBeNull()
+    expect(api.avsluttMedlemskap).not.toHaveBeenCalled()
+    await userEvent.click(within(bekreft).getByRole('button', { name: 'Avslutt og fjern i kalenderen' }))
+    expect(api.avsluttMedlemskap).toHaveBeenCalledWith('2', 'kf')
+  })
+
+  it('sier fra når personalkalenderen ikke svarte, uten å nevne den, og lar avslutningen gå likevel', async () => {
+    const api = await import('../auth/api')
+    vi.mocked(api.avsluttMedlemskap).mockClear()
+    vi.mocked(api.kalenderfjerningVedAvslutning).mockRejectedValueOnce(new Error('Noe gikk galt. Prøv igjen.'))
+    const { lag, rader } = await brukerlista(MEG, { kf: [medlem(KARI, { kan_avslutte: true })] })
+    await velg(rader[0]!, 'Kari Nordmann', 'Avslutt medlemskapet')
+    const bekreft = within(lag).getByRole('group', { name: /^Avslutte medlemskapet/ })
+    const likevel = await within(bekreft).findByRole('button', { name: 'Avslutt likevel' })
+    expect(bekreft.textContent).toMatch(/Fikk ikke sjekket om noe mer fjernes samtidig/)
+    expect(bekreft.textContent).not.toMatch(/kalender/i)
+    await userEvent.click(likevel)
+    expect(api.avsluttMedlemskap).toHaveBeenCalledWith('2', 'kf')
+  })
+
+  it('spør ikke personalkalenderen når en administrator fjernes', async () => {
+    const api = await import('../auth/api')
+    vi.mocked(api.kalenderfjerningVedAvslutning).mockClear()
+    const { lag, rader } = await brukerlista(MEG, { kf: [medlem(KARI, { administrator: true, kan_fjerne_som_administrator: true })] })
+    await velg(rader[0]!, 'Kari Nordmann', 'Fjern som administrator')
+    const bekreft = within(lag).getByRole('group', { name: /^Fjerne Kari Nordmann som administrator/ })
+    expect(bekreft.textContent).not.toMatch(/kalender/i)
+    expect(api.kalenderfjerningVedAvslutning).not.toHaveBeenCalled()
   })
 
   it('sier at de andre medlemskapene står, og lar en avbrutt bekreftelse være uten følger', async () => {
