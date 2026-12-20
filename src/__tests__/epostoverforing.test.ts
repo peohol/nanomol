@@ -8,10 +8,11 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { INTERN_AUTH_DOMENE } from '@delt/brukernavn'
 import { OUS_DOMENE } from '@delt/epost'
 import { feilFra, grunnlagsdatabase, kjorMigrasjoner, migrasjonsfiler, nyDatabase, opprettBruker } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 
 const MAPPE = resolve(__dirname, '../../supabase/migrations')
 const FIL = '20261206100100_ous_adresser.sql'
@@ -22,6 +23,8 @@ type Konto = 'peohol' | 'maxhag' | 'vanlig' | 'tidligere' | 'bot' | 'syntetisk'
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 const id = {} as Record<Konto, string>
 
 beforeAll(async () => {
@@ -56,15 +59,12 @@ beforeAll(async () => {
 }, 120_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
-})
-
-afterEach(async () => {
-  await db.close()
+  db = await kopier.neste()
 })
 
 async function adresser(): Promise<Record<string, string>> {

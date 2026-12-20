@@ -12,7 +12,7 @@
  * én tråd. Samtidige endringer står i `grupper.samtidighet.test.ts`.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   byggPersongalleri,
   leggInnTestdata,
@@ -22,6 +22,7 @@ import {
   type Testdata,
 } from './hjelp/persongalleri'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 
 interface Svar {
   gruppe: string
@@ -58,6 +59,8 @@ const DOK = (tekst: string) => JSON.stringify({ type: 'doc', content: [{ type: '
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let galleri: Persongalleri
 let data: Testdata
 let agruppe: string
@@ -189,15 +192,12 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
-})
-
-afterEach(async () => {
-  await db.close()
+  db = await kopier.neste()
 })
 
 describe('opprettingen', () => {

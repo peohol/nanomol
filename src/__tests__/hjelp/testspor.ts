@@ -2,7 +2,9 @@
  * Testoppsettet for sporet av hva testene leser (`scripts/testspor.mjs`,
  * `docs/testing.md`). Med `NANOMOL_TESTSPOR` satt til en mappe skriver hver
  * testfil det den og prosessene den starter, leste, til en egen fil der,
- * med testfilens sti på første linje. Uten variabelen gjør den ingenting.
+ * med testfilens sti på første linje, og hvor lenge testfila tok, til en fil
+ * ved siden av (`.varighet`), som delene i CI fordeles etter
+ * (`scripts/testvarigheter.ts`). Uten variabelen gjør den ingenting.
  */
 import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
@@ -23,5 +25,10 @@ if (mappe && testfil) {
   const spor = sporTil(fil)
   process.env.NANOMOL_TESTSPOR_FIL = fil
   if (!process.env.NODE_OPTIONS?.includes(SPOR)) process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} --import=${SPOR}`.trim()
-  afterAll(() => spor.lagre())
+  // Fra oppsettet til siste opprydding: importen, før- og etterarbeidet og testene.
+  const start = performance.now()
+  afterAll(() => {
+    spor.lagre()
+    writeFileSync(fil.replace(/\.spor$/, '.varighet'), `${relative(rot, testfil)} ${((performance.now() - start) / 1000).toFixed(1)}\n`)
+  })
 }
