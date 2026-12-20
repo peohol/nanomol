@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useBevart } from '../oppdatering/Bevaring'
-import { Button } from './Button'
-import { Card } from './Card'
+import { useBevart } from '../../oppdatering/Bevaring'
+import { Button } from '../Button'
+import { Card } from '../Card'
 import { Metalinje } from './Metalinje'
 import { StepBar } from './StepBar'
 import { ManualCopy } from './ManualCopy'
-import { Shortcut } from './Shortcut'
+import { Shortcut } from '../Shortcut'
 import { ThcSkjema } from './ThcSkjema'
 import { ThcKommentar, ThcSeksjoner, useThcFortolkning, type ThcVisualiseringsvalg } from './ThcUtfall'
-import { Ikon } from './ikon/Ikon'
-import type { Analyte } from '../types'
+import { Ikon } from '../ikon/Ikon'
+import type { Analyte } from '../../types'
 import { Regelstatus } from './Regelstatus'
 import {
   lesBevartThcInndata,
@@ -17,9 +17,9 @@ import {
   type ThcInndata,
   type ThcModell,
   type ThcRegler,
-} from '../domain/thcMotor'
-import { erBekreftelse } from '../hooks/useKeyboard'
-import { rullTilKort, useKortHopp } from '../hooks/useKortHopp'
+} from '../../domain/thcMotor'
+import { erBekreftelse } from '../../hooks/useKeyboard'
+import { rullTilKort, useKortHopp } from '../../hooks/useKortHopp'
 
 export interface ThcStepProps {
   /** Søkeoppføringen modulen ble åpnet fra: koden, metoden og navnet. */

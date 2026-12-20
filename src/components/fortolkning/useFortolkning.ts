@@ -4,7 +4,7 @@ import { kanRedigereKodene, type Redigeringsrett } from '../../faginnhold/redige
 import { klient } from '../../auth/klient'
 import type { Faginnholdskilde } from '../stoffside/Faginnholdskilde'
 import { useHentScenarioregler } from '../regler/Scenarioreglerkilde'
-import { ruteAv } from '../Kopibevis'
+import { ruteAv } from './Kopibevis'
 import { filtrertPool } from '../../domain/analysemetoder'
 import { erEtgAnalytt, etgTilfeller, type EtgAlternativ, type Etgtilfeller } from '../../domain/etg'
 import type { Rute } from '../../domain/flytting'

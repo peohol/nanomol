@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
-import { Ikon } from './ikon/Ikon'
-import type { Flash } from '../hooks/useCopyFlash'
+import { Ikon } from '../ikon/Ikon'
+import type { Flash } from '../../hooks/useCopyFlash'
 
 export interface CopyFlashProps {
   flash: Flash

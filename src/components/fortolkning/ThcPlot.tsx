@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Etikett, Klamme, Kurvestrek } from './Figurdeler'
-import { Tips } from './Tips'
+import { Tips } from '../Tips'
 import {
   byggGraf,
   figurkurver,
@@ -11,11 +11,11 @@ import {
   type Marginpunkt,
   type ThcPunktutfall,
   type ThcTerskel,
-} from '../domain/thcPlot'
-import type { ThcGrunnlag } from '../domain/thcMotor'
-import type { ThcRegelsett } from '../domain/thcRegelsett'
-import { antallDager, konklusjonsnavnISetning, marginvalg } from '../domain/thcVisning'
-import { THC_KURVEROLLER } from '../domain/thcRegelsett'
+} from '../../domain/thcPlot'
+import type { ThcGrunnlag } from '../../domain/thcMotor'
+import type { ThcRegelsett } from '../../domain/thcRegelsett'
+import { antallDager, konklusjonsnavnISetning, marginvalg } from '../../domain/thcVisning'
+import { THC_KURVEROLLER } from '../../domain/thcRegelsett'
 
 /**
  * Visualiseringen av en fortolkning mot forrige prøve: de tre

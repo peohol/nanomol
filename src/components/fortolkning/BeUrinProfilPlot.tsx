@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 import { BeUrinFigur, Figurmerknad } from './BeUrinPlot'
 import { Kurvestrek } from './Figurdeler'
-import { visningsmarginer } from '../domain/beUrinMotor'
-import type { BeUrinFellesmodell } from '../domain/beUrinModell'
-import { byggProfilgraf, prosentFor } from '../domain/beUrinPlot'
+import { visningsmarginer } from '../../domain/beUrinMotor'
+import type { BeUrinFellesmodell } from '../../domain/beUrinModell'
+import { byggProfilgraf, prosentFor } from '../../domain/beUrinPlot'
 import {
   BE_URIN_KRONISKE_ROLLER,
   BE_URIN_SPORADISKE_ROLLER,
@@ -11,11 +11,11 @@ import {
   profilMarginpunkter,
   type BeUrinProfilsammenligning,
   type BeUrinRolle,
-} from '../domain/beUrinProfiler'
-import { BE_URIN_GRADTEKST, BE_URIN_ROLLENAVN } from '../domain/beUrinProfilvisning'
-import { antallDogn } from '../domain/beUrinVisning'
-import { formaterProsent } from '../domain/thcPlot'
-import { marginvalg } from '../domain/thcVisning'
+} from '../../domain/beUrinProfiler'
+import { BE_URIN_GRADTEKST, BE_URIN_ROLLENAVN } from '../../domain/beUrinProfilvisning'
+import { antallDogn } from '../../domain/beUrinVisning'
+import { formaterProsent } from '../../domain/thcPlot'
+import { marginvalg } from '../../domain/thcVisning'
 
 /**
  * Figuren med de fem utskillelsesprofilene (modellform 2) og tabellen som er

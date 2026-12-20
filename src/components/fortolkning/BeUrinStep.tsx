@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useBevart } from '../oppdatering/Bevaring'
+import { useBevart } from '../../oppdatering/Bevaring'
 import { BeUrinMangler, BeUrinVisualisering, MildereMargin, type BeUrinResultatProps } from './BeUrinDeler'
 import { BeUrinBeregning } from './BeUrinForklaring'
 import { BeUrinPlot } from './BeUrinPlot'
 import { BeUrinProfilresultat, useBeUrinProfilfortolkning } from './BeUrinProfilresultat'
 import { BeUrinSkjema } from './BeUrinSkjema'
-import { Button } from './Button'
-import { Card } from './Card'
-import { Panelhode } from './Panelhode'
+import { Button } from '../Button'
+import { Card } from '../Card'
+import { Panelhode } from '../Panelhode'
 import { Regelstatus } from './Regelstatus'
 import { StepBar } from './StepBar'
 import { Korthode } from './ThcStep'
-import { Ikon } from './ikon/Ikon'
+import { Ikon } from '../ikon/Ikon'
 import {
   fortolkBeUrin,
   lesBevartBeUrinInndata,
@@ -20,14 +20,14 @@ import {
   type BeUrinInndata,
   type BeUrinMildereUtfall,
   type BeUrinResultat,
-} from '../domain/beUrinMotor'
+} from '../../domain/beUrinMotor'
 import {
   erProfilmodell,
   type BeUrinModellstatus,
   type BeUrinModellsvar,
   type GodkjentBeUrinModell,
   type GodkjentBeUrinModellutgave,
-} from '../domain/beUrinModell'
+} from '../../domain/beUrinModell'
 import {
   BE_URIN_KONKLUSJONSFORKLARING,
   BE_URIN_KONKLUSJONSTEKST,
@@ -35,12 +35,12 @@ import {
   ekstrapolasjonsmerknad,
   erEkstrapolert,
   konklusjonISetning,
-} from '../domain/beUrinVisning'
-import { formaterDatoNorsk } from '../domain/thcTall'
-import { useHenting } from '../hooks/useHenting'
-import { useKortHopp } from '../hooks/useKortHopp'
-import { beUrinModellFra } from '../katalog/beUrinModell'
-import type { Analyte } from '../types'
+} from '../../domain/beUrinVisning'
+import { formaterDatoNorsk } from '../../domain/thcTall'
+import { useHenting } from '../../hooks/useHenting'
+import { useKortHopp } from '../../hooks/useKortHopp'
+import { beUrinModellFra } from '../../katalog/beUrinModell'
+import type { Analyte } from '../../types'
 
 /** Navnet skjemaet tas vare på under når appen oppdateres: per fagmiljø og modellversjon. */
 export const beUrinBevaringsnavn = (fagmiljo: string, versjon: string) => `fortolkning/be-urin/${fagmiljo}/${versjon}`

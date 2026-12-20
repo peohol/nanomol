@@ -33,9 +33,9 @@ som fasit i testene (se [Redigeringen](#redigeringen)).
 | `src/domain/thcVisning.ts` | Det modulen og redigeringssiden skriver om reglene: nivåene, marginene og kurvene per bruksmønster |
 | `src/domain/thc.ts` | Koden, analysemetoden og søkeoppføringen |
 | `src/faginnhold/thcregler.ts` | Fra det databasen gir til en kontrollert modell, eller feilen modulen viser |
-| `src/components/ThcStep.tsx`, `ThcSkjema.tsx`, `ThcUtfall.tsx`, `ThcPlot.tsx`, `ThcForklaring.tsx` | Modulen: skjemaet, kommentaren, profiltabellen med figuren og forklaringen, delt med simulatoren |
-| `src/components/Sikkerhetsmargin.tsx` | Bryteren for sikkerhetsmarginen med informasjonstegnet, delt med benzoylekgonin i urin |
-| `src/components/Provegruppe.tsx` | Rammen rundt hver prøve med valgene i kanten, og den røde ✕-en som fjerner en tidligere prøve, delt med benzoylekgonin i urin |
+| `src/components/fortolkning/ThcStep.tsx`, `ThcSkjema.tsx`, `ThcUtfall.tsx`, `ThcPlot.tsx`, `ThcForklaring.tsx` | Modulen: skjemaet, kommentaren, profiltabellen med figuren og forklaringen, delt med simulatoren |
+| `src/components/fortolkning/Sikkerhetsmargin.tsx` | Bryteren for sikkerhetsmarginen med informasjonstegnet, delt med benzoylekgonin i urin |
+| `src/components/fortolkning/Provegruppe.tsx` | Rammen rundt hver prøve med valgene i kanten, og den røde ✕-en som fjerner en tidligere prøve, delt med benzoylekgonin i urin |
 | `src/components/regler/Thcregler.tsx`, `Thckommentarer.tsx`, `Thcsimulator.tsx` | Reglene, kommentarene og simulatoren på redigeringssiden for fortolkningen, som seksjon med detaljkort |
 | `src/components/regler/Thcredigering.tsx`, `Thckommentarer.tsx` | Redigeringen av reglene og tekstene |
 | `src/domain/__tests__/hjelp/thcOpprinnelig.ts` | Den opprinnelige modulen, med regnearkets konstanter i koden. Bare fasit i testene |

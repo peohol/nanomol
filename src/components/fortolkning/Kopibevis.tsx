@@ -1,9 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { flyttingMellom, type Flytting, type Rute } from '../domain/flytting'
-import { Ikon } from './ikon/Ikon'
-import type { Ikonnavn } from './ikon/register'
-import { useTips } from './Tips'
-import type { BandTone } from '../domain/bands'
+import { flyttingMellom, type Flytting, type Rute } from '../../domain/flytting'
+import { Ikon } from '../ikon/Ikon'
+import type { Ikonnavn } from '../ikon/register'
+import { useTips } from '../Tips'
+import type { BandTone } from '../../domain/bands'
 
 /**
  * Fargetonen beviset bæres i — den samme som knappen det kom fra. `noytral` er

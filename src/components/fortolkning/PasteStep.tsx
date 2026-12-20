@@ -1,12 +1,12 @@
-import { Button } from './Button'
-import { Card } from './Card'
+import { Button } from '../Button'
+import { Card } from '../Card'
 import { Kopibevis } from './Kopibevis'
 import { StepBar } from './StepBar'
 import { bandIkon } from './bandikon'
-import { Ikon } from './ikon/Ikon'
-import type { Rute } from '../domain/flytting'
-import type { Kommentarvalg } from '../domain/valg'
-import type { Analyte } from '../types'
+import { Ikon } from '../ikon/Ikon'
+import type { Rute } from '../../domain/flytting'
+import type { Kommentarvalg } from '../../domain/valg'
+import type { Analyte } from '../../types'
 
 export interface PasteStepProps {
   analyte: Analyte

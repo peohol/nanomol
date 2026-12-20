@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
-import { Button } from './Button'
-import { Card } from './Card'
-import { Details } from './Details'
-import { Panelhode } from './Panelhode'
-import { Trinnbryter } from './Trinnbryter'
-import { Ikon } from './ikon/Ikon'
-import type { BeUrinInndata } from '../domain/beUrinMotor'
-import { marginliste, marginmerke, somProsent } from '../domain/thcVisning'
+import { Button } from '../Button'
+import { Card } from '../Card'
+import { Details } from '../Details'
+import { Panelhode } from '../Panelhode'
+import { Trinnbryter } from '../Trinnbryter'
+import { Ikon } from '../ikon/Ikon'
+import type { BeUrinInndata } from '../../domain/beUrinMotor'
+import { marginliste, marginmerke, somProsent } from '../../domain/thcVisning'
 
 /**
  * Delene modulen for benzoylekgonin i urin har felles for begge modellformene:

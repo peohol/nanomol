@@ -30,7 +30,7 @@ import {
   type FasitUtfall,
 } from '../domain/__tests__/hjelp/thcFasit'
 import { Thcregler } from '../components/regler/Thcregler'
-import { ThcStep } from '../components/ThcStep'
+import { ThcStep } from '../components/fortolkning/ThcStep'
 import { TipsLag } from '../components/Tips'
 import { renskTall } from '../domain/tallfelt'
 import { fortolkThc, lagThcModell, tomThcInndata, type ThcInndata, type ThcModell, type ThcResultat } from '../domain/thcMotor'

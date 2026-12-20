@@ -1,15 +1,15 @@
 import type { CSSProperties } from 'react'
-import { Card } from './Card'
+import { Card } from '../Card'
 import { ManualCopy } from './ManualCopy'
 import { Metalinje } from './Metalinje'
-import { Panelhode } from './Panelhode'
-import { Shortcut } from './Shortcut'
+import { Panelhode } from '../Panelhode'
+import { Shortcut } from '../Shortcut'
 import { StepBar } from './StepBar'
 import { Regelstatus } from './Regelstatus'
-import { useTips } from './Tips'
-import type { EtgAlternativ, Etgtilfeller } from '../domain/etg'
-import { indexToDigit } from '../hooks/useKeyboard'
-import type { Analyte } from '../types'
+import { useTips } from '../Tips'
+import type { EtgAlternativ, Etgtilfeller } from '../../domain/etg'
+import { indexToDigit } from '../../hooks/useKeyboard'
+import type { Analyte } from '../../types'
 
 export interface EtgStepProps {
   /** Søkeoppføringen modulen ble åpnet fra: kodene, metoden og navnet. */

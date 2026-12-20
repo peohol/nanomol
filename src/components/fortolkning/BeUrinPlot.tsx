@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { Etikett, Klamme } from './Figurdeler'
-import { marginpunkter, visningsmarginer, type BeUrinKonklusjon, type BeUrinMarginpunkt, type BeUrinSammenligning } from '../domain/beUrinMotor'
-import type { BeUrinModell } from '../domain/beUrinModell'
-import { byggBeUrinGraf, prosentFor, type BeUrinGraf, type BeUrinTerskelrolle } from '../domain/beUrinPlot'
-import { konklusjonISetning } from '../domain/beUrinVisning'
-import { formaterProsent } from '../domain/thcPlot'
-import { marginvalg } from '../domain/thcVisning'
+import { marginpunkter, visningsmarginer, type BeUrinKonklusjon, type BeUrinMarginpunkt, type BeUrinSammenligning } from '../../domain/beUrinMotor'
+import type { BeUrinModell } from '../../domain/beUrinModell'
+import { byggBeUrinGraf, prosentFor, type BeUrinGraf, type BeUrinTerskelrolle } from '../../domain/beUrinPlot'
+import { konklusjonISetning } from '../../domain/beUrinVisning'
+import { formaterProsent } from '../../domain/thcPlot'
+import { marginvalg } from '../../domain/thcVisning'
 
 /**
  * Figuren i fortolkningen av benzoylekgonin i urin: de to

@@ -1,12 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { BeUrinMangler } from './BeUrinDeler'
-import { Details } from './Details'
+import { Details } from '../Details'
 import { ThcForklaring } from './ThcForklaring'
 import { ThcPlot, ThcProfiltabell } from './ThcPlot'
-import { fortolkThc, mildereVedHoyereMargin, type ThcInndata, type ThcModell, type ThcResultat } from '../domain/thcMotor'
-import type { ThcVisning } from '../domain/thcPlot'
-import type { ThcRegelsett } from '../domain/thcRegelsett'
-import { THC_SAMLET_UTEN_TREFF, THC_VENTER, thcMildereMarginer, type MildereMarginer } from '../domain/thcVisning'
+import { fortolkThc, mildereVedHoyereMargin, type ThcInndata, type ThcModell, type ThcResultat } from '../../domain/thcMotor'
+import type { ThcVisning } from '../../domain/thcPlot'
+import type { ThcRegelsett } from '../../domain/thcRegelsett'
+import { THC_SAMLET_UTEN_TREFF, THC_VENTER, thcMildereMarginer, type MildereMarginer } from '../../domain/thcVisning'
 
 /**
  * Utfallet av en THC-fortolkning, slik fortolkningsmodulen og simulatoren på

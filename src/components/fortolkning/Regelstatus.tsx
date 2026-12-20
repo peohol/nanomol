@@ -1,6 +1,6 @@
-import { Button } from './Button'
-import { Panelhode } from './Panelhode'
-import { Ikon } from './ikon/Ikon'
+import { Button } from '../Button'
+import { Panelhode } from '../Panelhode'
+import { Ikon } from '../ikon/Ikon'
 
 export interface RegelstatusProps {
   /** Reglene er på vei, eller de mangler eller kunne ikke hentes. */

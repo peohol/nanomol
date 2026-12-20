@@ -11,7 +11,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { FOR_STOR_TIL_FIGUR } from '../components/BeUrinPlot'
+import { FOR_STOR_TIL_FIGUR } from '../components/fortolkning/BeUrinPlot'
 import type { BeUrinModellsvar } from '../domain/beUrinModell'
 import { PROFILMODELL, SYNTETISK_MODELL } from '../domain/__tests__/hjelp/beUrinTestmodell'
 import { forberedBeUrinDom, fyll, gruppe, visBeUrin } from './hjelp/beUrinvisning'

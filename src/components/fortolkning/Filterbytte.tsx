@@ -1,10 +1,10 @@
 import { useMemo, type MouseEvent } from 'react'
 import { Metodepille } from './Metodepille'
-import { Pill } from './Pill'
-import { Shortcut } from './Shortcut'
-import { useTips } from './Tips'
-import { AV_SNARVEI, metodesnarvei, type Analysemetode } from '../domain/analysemetoder'
-import { useAnalyttkatalog } from '../katalog/Analyttkatalogkilde'
+import { Pill } from '../Pill'
+import { Shortcut } from '../Shortcut'
+import { useTips } from '../Tips'
+import { AV_SNARVEI, metodesnarvei, type Analysemetode } from '../../domain/analysemetoder'
+import { useAnalyttkatalog } from '../../katalog/Analyttkatalogkilde'
 
 /**
  * Filteret for søket: én rad med alle analysemetodene som piller, og «Alle»

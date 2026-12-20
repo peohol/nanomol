@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
-import { Button } from './Button'
+import { Button } from '../Button'
 import { Sikkerhetsmargin } from './Sikkerhetsmargin'
 import { Fjernknapp, Provegruppe } from './Provegruppe'
-import { Tallfelt } from './Tallfelt'
+import { Tallfelt } from '../Tallfelt'
 import {
   FORRIGE_PROVEFELT,
   erUtenMargin,
@@ -14,10 +14,10 @@ import {
   type ThcFeltkrav,
   type ThcInndata,
   type ThcProve,
-} from '../domain/thcMotor'
-import type { ThcRegelsett } from '../domain/thcRegelsett'
-import { beregnIrcak, dagerMellom, formaterIrcak } from '../domain/thcTall'
-import { kortTidtekst, langTidtekst, underCutofftekst, type MildereMarginer } from '../domain/thcVisning'
+} from '../../domain/thcMotor'
+import type { ThcRegelsett } from '../../domain/thcRegelsett'
+import { beregnIrcak, dagerMellom, formaterIrcak } from '../../domain/thcTall'
+import { kortTidtekst, langTidtekst, underCutofftekst, type MildereMarginer } from '../../domain/thcVisning'
 
 export interface ThcSkjemaProps {
   inndata: ThcInndata
