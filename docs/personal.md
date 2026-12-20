@@ -850,6 +850,11 @@ merknader står urørt.
   parvis, uavhengig av rekkefølgen de ble lagt inn i. Svarene på vaktvalget
   (§6.3) regnes som samme status. Reglene håndheves på serveren; det finnes
   ingen administrasjonsflate for dem.
+- **Den samme registreringen lagt til to ganger er én** (#1109): et møte
+  eller en undervisning med den samme datoen, det samme klokkeslettet og den
+  samme merknaden som en som alt står, legges ikke inn en gang til, så et
+  dobbeltklikk eller et nytt forsøk etter et tapt svar ikke gir to like. To
+  møter samme dag må skille seg i klokkeslett eller merknad.
 - **Grensene i katalogen:** to statuser som bemannes (vakter, Referent), kan
   ikke kombineres og kan ikke stå flere ganger samme dag, så en medarbeider
   har høyst én fordelt oppgave per dag. Et vaktvalg kan bare godta vakter
@@ -2365,7 +2370,9 @@ bindende detaljspesifikasjon.
     står én gang, på første dag som vises (i dag når den pågår), med «Til og
     med <dag>» eller «Inntil videre»; ulike merknader eller tider står med
     datoene. Vakter grupperes aldri. Enkeltstående aktiviteter i en periode
-    står for seg.
+    står for seg. En dag som er tatt ut av perioden, deler den (#1109):
+    posten slutter dagen før, og resten står som en egen post (`delAvForlop`),
+    så «Til og med» aldri går forbi en dag uten statusen.
   - **Rekkefølgen** innen dagen: heldag først, så starttid; vakt før status
     før aktivitet ved lik tid.
 - **Ukens aktiviteter** (forsiden, `Ukensaktiviteter.tsx`, standard på for

@@ -163,6 +163,29 @@ describe('agendaposter: perioder', () => {
     expect(vist(agendaposter({ state, meg: 'f1', today: I_DAG, forekomster: [], forlop: ferie }, UKE))).toEqual([['2026-12-16', 'status', 'Ferie', 'Til og med fredag 18. des.', null]])
   })
 
+  it('en dag tatt ut av perioden står ikke som en del av den, heller ikke når den er i dag (#1109, A2V-06)', () => {
+    // Borte mandag–onsdag, tirsdagen tatt ut: forløpet går over unntaket, men agendaen viser dagene medarbeideren har.
+    const borte: Forlopsoppslag = (_id, dato) => (dato >= '2026-12-14' && dato <= '2026-12-16' ? { status: S.away, fra: '2026-12-14', til: '2026-12-16', unntak: ['2026-12-15'] } : undefined)
+    const state = { ...makeState(), entries: ['2026-12-14', '2026-12-16'].map((d) => reg('f1', d, S.away)) }
+    const poster = agendaposter({ state, meg: 'f1', today: '2026-12-15', forekomster: [], forlop: borte }, UKE)
+    expect(vist(poster)).toEqual([
+      ['2026-12-14', 'status', 'Borte', null, null],
+      ['2026-12-16', 'status', 'Borte', null, null],
+    ])
+    expect(ukeagenda(poster, UKE, '2026-12-15').dager.flatMap((d) => (d.dag === '2026-12-15' ? d.poster : []))).toEqual([])
+  })
+
+  it('en periode over en helg med en dag tatt ut etter helgen: delen før slutter på fredagen (A2V-06)', () => {
+    // Ferie torsdag 10.–onsdag 16., mandag 14. tatt ut; helgen har ingen registrering lenger.
+    const ferieMedHull: Forlopsoppslag = (_id, dato) => (dato >= '2026-12-10' && dato <= '2026-12-16' ? { status: S.vacation, fra: '2026-12-10', til: '2026-12-16', unntak: ['2026-12-14'] } : undefined)
+    const state = { ...makeState(), entries: ['2026-12-10', '2026-12-11', '2026-12-15', '2026-12-16'].map((d) => reg('f1', d, S.vacation)) }
+    const rom = { fra: '2026-12-07', til: '2026-12-20' }
+    expect(vist(agendaposter({ state, meg: 'f1', today: '2026-12-08', forekomster: [], forlop: ferieMedHull }, rom))).toEqual([
+      ['2026-12-10', 'status', 'Ferie', 'Til og med fredag 11. des.', null],
+      ['2026-12-15', 'status', 'Ferie', 'Til og med onsdag 16. des.', null],
+    ])
+  })
+
   it('i en annen uke den første dagen som vises; en periode på ubestemt tid «Inntil videre»', () => {
     const apen: Forlopsoppslag = (_id, dato) => (dato >= '2026-12-10' ? { status: S.homeOffice, fra: '2026-12-10', til: '2027-01-31', apen: true } : undefined)
     const state = tilstand(['2026-12-21', '2026-12-22'].map((x) => reg('f1', x, S.homeOffice)))
