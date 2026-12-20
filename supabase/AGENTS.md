@@ -42,6 +42,12 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
   `security definer`-funksjon. Produksjonen kjører Postgres 17, der den kjøres
   som den innloggede ved slutten av transaksjonen; testdatabasen kjører
   Postgres 18 og viser ikke feilen. En test i `faginnhold.test.ts` krever det.
+- En hjelper som kalles per rad fra andre funksjoner (som tilgangshjelperne),
+  skrives i plpgsql eller erstattes av et mengdeuttrykk. En SQL-funksjon med
+  `set search_path` flettes aldri inn, og på Postgres 17 planlegges den på nytt
+  for hvert kall fra en annen funksjon; testdatabasen viser ikke kostnaden
+  (`docs/db-maling.md`). `rettighetshjelpere.test.ts` krever det for
+  tilgangshjelperne.
 - En migrasjon skal kunne kjøres i én transaksjon: ingen `begin`/`commit`,
   `create index concurrently`, `vacuum` o.l. Utrullingen stopper slike, siden en
   feil underveis ville etterlatt dem halvveis utført (`docs/migrasjoner.md`).
