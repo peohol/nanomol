@@ -146,6 +146,8 @@ export interface Sokekilder {
   mellomlager?: Mellomlager | null
   /** Ventetidene før hvert nytt forsøk når en kilde feiler, i millisekunder. */
   ventetider?: readonly number[]
+  /** Hvor lenge de andre kildene venter på én som ikke svarer ({@link KILDEFRIST_MS}). */
+  kildefrist?: number
   /**
    * Kildene databasen ikke rakk å svare for ({@link Overbelastet}), med
    * feilen og når de tidligst leses igjen ({@link HVILETID_MS} etter feilen).
@@ -211,6 +213,30 @@ export function lagVersjonsleser(klient: SupabaseClient): () => Promise<Sokedata
 
 /** Ventetidene før nye forsøk når ikke annet er gitt: ett sekund, så fire. */
 const VENTETIDER = [1000, 4000]
+
+/**
+ * De andre kildene (preparatene, interaksjonene, CYPinfo og laboratoriene)
+ * leses én om gangen: startet samtidig nådde de tre fra FEST tidsgrensen
+ * omtrent hver annen gang i produksjonen (7 av 13, 20.12.2026), hver på
+ * 8–11 s, på en database der samtidige kall er det som gir de lange
+ * ventetidene. Svarer ikke en kilde innen denne fristen, startes den neste
+ * likevel, og svaret fra den første tas med når det kommer. Litt over
+ * databasens egen tidsgrense, så en kilde som når den, vanligvis har svart
+ * med en feil før fristen.
+ */
+export const KILDEFRIST_MS = 10_000
+
+/** Venter på `lesing`, men høyst `ms` millisekunder. Lesingen fortsetter etterpå. */
+function hoyst(lesing: Promise<unknown>, ms: number): Promise<void> {
+  let klokke: ReturnType<typeof setTimeout> | undefined
+  return Promise.race([
+    lesing.then(
+      () => undefined,
+      () => undefined,
+    ),
+    new Promise<void>((ok) => (klokke = setTimeout(ok, ms))),
+  ]).finally(() => clearTimeout(klokke))
+}
 
 /** Nøkkelen til en sides søkedata fra FEST: virkestoffene den er koblet til. */
 export function koblingsnokkel(koblet: readonly string[]): string {
@@ -534,24 +560,30 @@ async function lesSokedata(
     sett(await lagredeTillegg())
   }
 
-  await Promise.all([
-    ...(sidefeil === undefined ? [] : [medNavnene()]),
-    ...tilleggskilder.map(async ({ kilde, les }) => {
-      const definisjon = TILLEGGSKILDER[kilde]
-      const liste = definisjon.inndata(base.sider)
-      if (liste.length === 0) return
-      const inndata = JSON.stringify(liste)
-      const svar = await lesKilde(kilde, inndata, await fraLager(kilde, inndata), versjoner[definisjon.versjon], () =>
-        les(liste),
-      )
-      if ('feil' in svar) {
-        mangler[kilde] = svar.feil
-        sett({ mangler: { ...mangler } })
-      } else if (svar.data !== base[kilde]) {
-        sett({ [kilde]: svar.data })
-      }
-    }),
-  ])
+  const lesTillegg = async ({ kilde, les }: (typeof tilleggskilder)[number]) => {
+    const definisjon = TILLEGGSKILDER[kilde]
+    const liste = definisjon.inndata(base.sider)
+    if (liste.length === 0) return
+    const inndata = JSON.stringify(liste)
+    const svar = await lesKilde(kilde, inndata, await fraLager(kilde, inndata), versjoner[definisjon.versjon], () =>
+      les(liste),
+    )
+    if ('feil' in svar) {
+      mangler[kilde] = svar.feil
+      sett({ mangler: { ...mangler } })
+    } else if (svar.data !== base[kilde]) {
+      sett({ [kilde]: svar.data })
+    }
+  }
+
+  const pagar: Promise<unknown>[] = sidefeil === undefined ? [] : [medNavnene()]
+  // Én kilde om gangen, men ingen venter lenger enn fristen på en som ikke svarer.
+  for (const tillegg of tilleggskilder) {
+    const lesing = lesTillegg(tillegg)
+    pagar.push(lesing)
+    await hoyst(lesing, kilder.kildefrist ?? KILDEFRIST_MS)
+  }
+  await Promise.all(pagar)
   return avslutt()
 }
 
