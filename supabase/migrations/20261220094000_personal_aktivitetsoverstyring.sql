@@ -15,7 +15,7 @@
 -- 4. Lista over aktiviteter (`personal_aktiviteter`) bruker `personal.aktiv_paa` dag for dag, som
 --    kalenderen og statusene, så en aktivitet ikke «gjelder meg» før første arbeidsdag (#1067).
 --
--- Eldre data ryddes i 20261220090500_personal_aktivitetsoverstyring_rydding.sql.
+-- Eldre data ryddes i 20261220094500_personal_aktivitetsoverstyring_rydding.sql.
 
 -- --- 1. Overstyringen ---------------------------------------------------------------------------
 

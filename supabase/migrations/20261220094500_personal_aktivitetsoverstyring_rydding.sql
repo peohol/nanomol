@@ -1,4 +1,4 @@
--- Engangsrydding etter 20261220090000_personal_aktivitetsoverstyring.sql (#1106). Kan kjøres flere ganger.
+-- Engangsrydding etter 20261220094000_personal_aktivitetsoverstyring.sql (#1106). Kan kjøres flere ganger.
 --
 -- 1. «Slå av for meg» for en aktivitet som ikke gjentas, gjelder aktiviteten: bortvalgene som er lagret
 --    på en dato («bare denne»), gjøres om til «alle», også de som ble stående igjen på en gammel dato
