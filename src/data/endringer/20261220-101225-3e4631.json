@@ -1,0 +1,14 @@
+{
+  "id": "20261220-101225-3e4631",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:12:25Z",
+  "sammendrag": "Kontrollen av endringer bruker mindre tid på det som alt er prøvd",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Den uavhengige kontrollen av hver endring kjører ikke lenger om igjen tester som den automatiske kontrollen alt har kjørt, og den begynner ikke på en versjon der den automatiske kontrollen er rød. Vedtatt av Peder 20.12.2026."
+  ],
+  "utenVarsel": true
+}
