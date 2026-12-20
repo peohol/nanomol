@@ -313,7 +313,7 @@ export function withCombinations<T extends Pick<RuleSet, 'statuses' | 'displayPr
  * utjevning, avstand og jevn belastning høyt; rettferdighet i perioden
  * isolert sett og variasjon i ukedager lavere.
  *
- * Avstand er 8 (#1200, 20.12.2026; 12 fra #1088 samme dag, før det 6): to
+ * Avstand er 8 (Peder 20.12.2026, #1200; 12 fra #1088 samme dag, før 6): to
  * Vakt 1 på rad koster da 12, også fredag og mandag. Med 12 og fredag–mandag
  * som dager på rad gikk avstand foran den historiske utjevningen i Peders
  * fasit (12 og 8 tidligere gir 3 og 7 nye); med 8 holder den, og vakt neste

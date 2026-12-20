@@ -340,7 +340,8 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   (fredag og tirsdag er fire dager). Arbeider fagmiljøet i helgene, er
   fredag og mandag tre dager fra hverandre. Det er et mykt mål, ingen fast
   minsteavstand.
-- **Avstand mellom vakter har standardvekten 8** (#1200, 20.12.2026; 12 fra
+- **Avstand mellom vakter har standardvekten 8** (vedtatt av Peder
+  20.12.2026, #1200; 12 fra
   [#1088](https://github.com/peohol/nanomol/issues/1088) samme dag, før det
   6). To Vakt 1 på rad koster da 12 og to Vakt 2 8, mot 20 for hver
   medarbeider som ligger én vakt fra målet sitt i den historiske
