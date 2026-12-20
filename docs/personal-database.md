@@ -493,7 +493,10 @@ samme meldingene som `combinationErrors`). En registrering, og en dag i
 celleformen, kan bare være med én gang i en endring. Svaret har for hver
 endring `oppforing` (registreringen, eller dagens hovedstatus i celleformen)
 og `alle`: alle registreringene den dagen i visningsrekkefølgen
-(`personal.cellens_oppforinger`). Appen bruker celleformen når dagen har høyst
+(`personal.cellens_oppforinger`; rekkefølgen i `personal.cellens_ider` er den
+samme som `byDisplayPriority` i appen: prioriteten, hele dagen før
+klokkeslett, klokkeslettet, svaret på vaktvalget med det smaleste først
+(`personal.svarbredde`), statusens ID og til slutt registreringens ID, #1107). Appen bruker celleformen når dagen har høyst
 én registrering før og etter, så eldre versjoner av appen og databasen
 forstår hverandre så lenge ingen fagmiljø har kombinasjoner
 (`endringerMellom` i data.ts).
@@ -1418,7 +1421,10 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   kaller så `public.personal_gjenopprett_serieforekomst(fagmiljo, serie,
   dato, revisjon)` med revisjonen cellen fikk (`Kalenderdata.tsx`), og bare
   når datoen er et `endret` eller `slettet` unntak og innholdet stemmer
-  med delen. Låsen og fritaket alene endrer ikke forekomsten.
+  med delen. Har dagen flere registreringer (#1028), er det den med seriens
+  innhold som ikke alt er i en serie, som knyttes; revisjonen skiller to
+  like, og de andre røres ikke. Svaret har hele dagen (`alle`, #1107).
+  Låsen og fritaket alene endrer ikke forekomsten.
 - **Dekningen.** `personal.utvid_statusserier()` skriver det som kommer
   innenfor horisonten, hver time med pg_cron (`personal-statusserier`),
   bare der `personal.serier_i_drift` (funksjonene ikke `av`) og for aktive

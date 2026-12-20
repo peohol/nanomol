@@ -7,12 +7,12 @@
  * Klinisk farmakologi; bare syntetiske medarbeidere.
  */
 import { STATUS_IDS as S_ID, withCombinations } from '@delt/personal/catalog'
-import { addDays } from '@delt/personal/dates'
+import { addDays, weekdayIndex } from '@delt/personal/dates'
 import { brodager } from '@delt/personal/forlop'
-import { gjenoppretting, lesHistorikk, oversikt, sporFor, type Gjenopprettingsomfang, type Versjon } from '@delt/personal/historikk'
+import { gjenoppretting, lesHistorikk, oversikt, sporFor, sporOmNyere, type Gjenopprettingsomfang, type Versjon } from '@delt/personal/historikk'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { canCombine } from '@delt/personal/kombinasjoner'
-import { kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
+import { kanLagres, planenErUendret, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { rulesForDate } from '@delt/personal/rules'
 import type { Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, PlannerState } from '@delt/personal/types'
@@ -93,17 +93,23 @@ async function historikk(m: string, dato: string, oppforing?: string) {
 const kort = (versjoner: readonly Versjon[]) =>
   versjoner.map((v) => (v.registrering ? `${v.registrering.status}${v.registrering.dager[0]?.merknad ? ` [${v.registrering.dager[0].merknad}]` : ''}` : 'ingen'))
 
-/** Gjenoppretter versjon `k` av registreringen, slik forhåndsvisningen og lagringen gjør det. */
-async function gjenopprett(m: string, dato: string, oppforing: string, k: number, omfang: Gjenopprettingsomfang = 'dag') {
+/**
+ * Gjenoppretter versjon `k` av registreringen, slik forhåndsvisningen og lagringen gjør det. Uten `andre` skal
+ * forhåndsvisningen ikke spørre om noe; med `andre` skal den spørre om de nyere registreringene (`sporOmNyere`),
+ * og svaret er valget.
+ */
+async function gjenopprett(m: string, dato: string, oppforing: string, k: number, omfang: Gjenopprettingsomfang = 'dag', andre?: 'behold' | 'erstatt') {
   const { h, versjoner } = await historikk(m, dato, oppforing)
   const f = gjenoppretting(h, versjoner, k, omfang, dato, iDag)
   const s = await se(addDays(iDag, -25), addDays(iDag, 120))
-  const plan = s.plan(f.operasjon!, f.valg)
+  const basis = s.plan(f.operasjon!, f.valg)
+  expect(sporOmNyere(f, basis)).toBe(!!andre)
+  const plan = andre ? s.plan(f.operasjon!, { ...f.valg, andre }) : basis
   expect(plan.sperret).toEqual([])
   expect(plan.trengerValg).toEqual([])
   expect(kanLagres(plan)).toBe(true)
   await gjenopprettPerioder(p.S, s.kall(plan), f.merke)
-  return { f, plan }
+  return { f, plan, basis }
 }
 
 beforeAll(async () => {
@@ -210,6 +216,142 @@ describe('historikken og gjenopprettingen per registrering', () => {
   })
 })
 
+describe('en dag gjenopprettes når den har fått andre registreringer (#1107)', () => {
+  it('spør før en nyere registrering som ikke kan stå sammen med statusen, erstattes; «Behold» lar dagen stå', async () => {
+    const M = id('Maja Holte')
+    const d = dag(61)
+    await legg(M, d, S_ID.training)
+    await endre(await med(M, d, S_ID.training), S_ID.homeOffice)
+    await legg(M, d, S_ID.research)
+    const hjemme = await med(M, d, S_ID.homeOffice)
+    const { h, versjoner } = await historikk(M, d, hjemme.id)
+    expect(kort(versjoner)).toEqual([S_ID.homeOffice, S_ID.training, 'ingen'])
+    const f = gjenoppretting(h, versjoner, 1, 'dag', d, iDag)
+    expect([f.naa?.status, f.maal?.status]).toEqual([S_ID.homeOffice, S_ID.training])
+    const s = await se(addDays(iDag, -25), addDays(iDag, 120))
+    // Forhåndsvisningen: Forskning står som en nyere registrering, og vinduet spør.
+    const basis = s.plan(f.operasjon!, f.valg)
+    expect(basis.andre.map((a) => [a.dato, a.status])).toEqual([[d, S_ID.research]])
+    expect(sporOmNyere(f, basis)).toBe(true)
+    // «Behold» (forhåndsvalgt i vinduet): ingenting å gjenopprette.
+    expect(planenErUendret(s.plan(f.operasjon!, { ...f.valg, andre: 'behold' }))).toBe(true)
+    expect(await kortDag(M, d)).toEqual([S_ID.research, S_ID.homeOffice].sort())
+
+    // «Erstatt» er et aktivt valg: da går Forskning ut, og Opplæring står.
+    await gjenopprett(M, d, hjemme.id, 1, 'dag', 'erstatt')
+    expect(await kortDag(M, d)).toEqual([S_ID.training])
+  })
+
+  it('en slettet Ferie på en dag som siden har fått Hjemmekontor og et møte: møtet nevnes og fjernes bare etter valget', async () => {
+    const M = id('Jonas Vik')
+    const d = dag(65)
+    await legg(M, d, S_ID.vacation)
+    const ferie = await med(M, d, S_ID.vacation)
+    await endre(ferie, null)
+    await legg(M, d, S_ID.homeOffice)
+    await legg(M, d, S_ID.meeting, 'Fagmøte')
+    const { h, versjoner } = await historikk(M, d, ferie.id)
+    const k = kort(versjoner).indexOf(S_ID.vacation)
+    expect(k).toBeGreaterThan(0)
+    const f = gjenoppretting(h, versjoner, k, 'dag', d, iDag)
+    const s = await se(addDays(iDag, -25), addDays(iDag, 120))
+    const basis = s.plan(f.operasjon!, f.valg)
+    expect(basis.andre.map((a) => a.status)).toContain(S_ID.meeting)
+    expect(sporOmNyere(f, basis)).toBe(true)
+    expect(planenErUendret(s.plan(f.operasjon!, { ...f.valg, andre: 'behold' }))).toBe(true)
+    expect(await kortDag(M, d)).toEqual([S_ID.homeOffice, `${S_ID.meeting} [Fagmøte]`].sort())
+    await gjenopprett(M, d, ferie.id, k, 'dag', 'erstatt')
+    expect(await kortDag(M, d)).toEqual([S_ID.vacation])
+  })
+
+  it('statuser som kan stå sammen med den gjenopprettede, står urørt uten spørsmål; en dag med én registrering er som før', async () => {
+    const M = id('Jonas Vik')
+    const d = dag(67)
+    await legg(M, d, S_ID.homeOffice, 'Formiddag')
+    await endre(await med(M, d, S_ID.homeOffice), S_ID.homeOffice, 'Hele dagen')
+    await legg(M, d, S_ID.meeting, 'Fagmøte')
+    const hjemme = await med(M, d, S_ID.homeOffice)
+    const { f, basis } = await gjenopprett(M, d, hjemme.id, 1)
+    expect([f.andreSpor, basis.andre]).toEqual([true, []])
+    expect(await kortDag(M, d)).toEqual([`${S_ID.homeOffice} [Formiddag]`, `${S_ID.meeting} [Fagmøte]`].sort())
+
+    // Én registrering på dagen, med en annen status nå: den er registreringen selv, og erstattes uten spørsmål.
+    const e = dag(69)
+    await legg(M, e, S_ID.training)
+    await endre(await med(M, e, S_ID.training), S_ID.homeOffice)
+    const naa = await med(M, e, S_ID.homeOffice)
+    const enkel = await gjenopprett(M, e, naa.id, 1)
+    expect(enkel.f.andreSpor).toBeUndefined()
+    expect(await kortDag(M, e)).toEqual([S_ID.training])
+  })
+})
+
+describe('en dag ved siden av en gjentakelse (#1107, simulatoren i #1072)', () => {
+  it('en egen dag rett etter en gjentakelse hver tredje dag hører ikke til gjentakelsen: «ingen registrering» fjerner den', async () => {
+    const M = id('Emil Østby')
+    // Tirsdag, fredag og mandag er forekomstene; tirsdagen etter får den samme statusen for seg.
+    const tir = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(dag(75), i)).find((d) => weekdayIndex(d) === 1)!
+    const [fre, man, neste] = [3, 6, 7].map((i) => addDays(tir, i)) as [string, string, string]
+    const deler = [{ fra: tir, anker: tir, status: S_ID.homeOffice, regel: { frekvens: 'dag', intervall: 3, slutt: { type: 'antall', antall: 3 } } }]
+    await p.kall('adminB', 'select public.personal_lagre_statusserie($1, $2, $3, null, null)', [p.S, M, JSON.stringify(deler)])
+    await legg(M, neste, S_ID.homeOffice)
+    const egen = await med(M, neste, S_ID.homeOffice)
+    expect(egen.serie).toBeUndefined()
+    const { h, versjoner } = await historikk(M, neste, egen.id)
+    expect(kort(versjoner)).toEqual([S_ID.homeOffice, 'ingen'])
+    // Dagen er ikke en forekomst (regelen gir hver tredje dag, tre ganger), og er ikke en del av gjentakelsen.
+    expect(h.registrering(neste, versjoner[0]!.i)?.gjentakelse).toBeUndefined()
+    await gjenopprett(M, neste, egen.id, 1)
+    expect(await kortDag(M, neste)).toEqual([])
+    // Forekomstene står, og gjentakelsen har ikke fått et unntak for en dato den aldri ga.
+    expect(await Promise.all([tir, fre, man].map((d) => kortDag(M, d)))).toEqual([[S_ID.homeOffice], [S_ID.homeOffice], [S_ID.homeOffice]])
+    const serien = async () => (await p.kall<unknown[]>('adminB', 'select public.personal_statusserier($1)', [p.S])).flatMap((x) => lesStatusserie(x) ?? []).find((x) => x.medarbeider === M && x.deler[0]?.fra === tir)!
+    expect((await serien()).unntak).toEqual([])
+
+    // En forekomst som gjenopprettes til «ingen registrering», blir et unntak i gjentakelsen, og de andre står.
+    const forekomst = await med(M, fre, S_ID.homeOffice)
+    const v = (await historikk(M, fre, forekomst.id)).versjoner
+    expect(kort(v).at(-1)).toBe('ingen')
+    await gjenopprett(M, fre, forekomst.id, v.length - 1, 'forekomst')
+    expect(await Promise.all([tir, fre, man].map((d) => kortDag(M, d)))).toEqual([[S_ID.homeOffice], [], [S_ID.homeOffice]])
+    expect((await serien()).unntak.map((u) => [u.dato, u.art])).toEqual([[fre, 'slettet']])
+  })
+})
+
+describe('en dag tas ut av en periode som har unntak (#1107, simulatoren i #1072)', () => {
+  it('«ingen registrering» for én dag i perioden rører ikke statusene og vaktene som står på de andre dagene', async () => {
+    const M = id('Emil Østby')
+    // Mandag til fredag Borte, med Forskning på tirsdagen og Vakt 1 på onsdagen etterpå (unntak i perioden).
+    const man = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(dag(89), i)).find((d) => weekdayIndex(d) === 0)!
+    const [tir, ons, tor, fre] = [1, 2, 3, 4].map((i) => addDays(man, i)) as [string, string, string, string]
+    const { endreAlle } = await import('../../personal/perioder/periodelagring')
+    const sett = async (status: string, fra: string, til: string) => {
+      const s = await se(man, fre)
+      const plan = s.plan({ art: 'sett', medarbeider: M, status, fra, til }, { andre: 'erstatt', overtakelse: 'bekreft' })
+      expect(kanLagres(plan)).toBe(true)
+      await endreAlle(p.S, s.kall(plan))
+    }
+    await sett(S_ID.away, man, fre)
+    await sett(S_ID.research, tir, tir)
+    await sett(S_ID.duty1, ons, ons)
+    const uken = () => Promise.all([man, tir, ons, tor, fre].map((d) => kortDag(M, d)))
+    expect(await uken()).toEqual([[S_ID.away], [S_ID.research], [S_ID.duty1], [S_ID.away], [S_ID.away]])
+
+    const borte = await med(M, tor, S_ID.away)
+    expect(borte.serie).toBeDefined()
+    const { h, versjoner } = await historikk(M, tor, borte.id)
+    // Perioden er endret to ganger siden (unntakene); den eldste versjonen er dagen uten registrering.
+    const k = versjoner.length - 1
+    expect(kort(versjoner).at(-1)).toBe('ingen')
+    const f = gjenoppretting(h, versjoner, k, 'dag', tor, iDag)
+    // Forslaget erstatter ingenting: de andre dagene står, uten spørsmål.
+    expect(f.valg).toEqual({ andre: 'behold' })
+    const { plan } = await gjenopprett(M, tor, borte.id, k)
+    expect(plan.endringer.flatMap((e) => e.celler).filter((c) => c.date !== tor)).toEqual([])
+    expect(await uken()).toEqual([[S_ID.away], [S_ID.research], [S_ID.duty1], [], [S_ID.away]])
+  })
+})
+
 describe('kontrollfunnene på #1033', () => {
   it('gjenoppretter den tomme versjonen av det ene av to møter fra i dag uten å røre det andre', async () => {
     const M = id('Alma Berg')
@@ -307,5 +449,36 @@ describe('den samlede oversikten', () => {
     const h = oversikt(data).find((x) => x.medarbeider === M)!
     expect(h.hva).toBe('opprettet')
     expect(h.dager.map((x) => x.etter?.status).sort()).toEqual([S_ID.homeOffice, S_ID.meeting].sort())
+  })
+})
+
+// Sist i filen: beskrivelsen gir fagmiljøet et nytt oppsett som gjelder resten av kjøringen.
+describe('en dag tas ut av en periode over helgen (#1107, simulatoren i #1072)', () => {
+  beforeAll(async () => {
+    await nyOppsettversjon(p, (r) => ({ ...r, periodsBridgeDaysOff: true }))
+  })
+
+  it('en dag i en periode som er satt sammen av en lagret periode og en egen dag etter helgen: bare dagen fjernes', async () => {
+    const M = id('Emil Østby')
+    const man = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(dag(103), i)).find((d) => weekdayIndex(d) === 0)!
+    const [ons, lor, son, nesteMan] = [2, 5, 6, 7].map((i) => addDays(man, i)) as [string, string, string, string]
+    // Én handling legger inn uken og mandagen etter: uken blir en lagret periode, og mandagen står for seg (én
+    // arbeidsdag etter helgen binder ikke, #951). Historikken viser det som én periode, for handlingen var én.
+    const celler = [0, 1, 2, 3, 4, 7].map((i) => ({ medarbeider: M, dato: addDays(man, i), oppforing: null, revisjon: null, status: S_ID.wishOff }))
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify(celler)])
+    const rader = async () => (await kalender(p, 'arkitektB', man, nesteMan)).oppforinger.filter((o) => o.medarbeider === M).map((o) => [o.dato, o.id, o.serie ?? null])
+    const for_ = await rader()
+    expect(for_.map(([d, , serie]) => [d, !!serie])).toEqual([...[0, 1, 2, 3, 4].map((i) => [addDays(man, i), true]), [nesteMan, false]])
+
+    const onsdagen = await med(M, ons, S_ID.wishOff)
+    const { h, versjoner } = await historikk(M, ons, onsdagen.id)
+    const k = versjoner.length - 1
+    expect(kort(versjoner).at(-1)).toBe('ingen')
+    const f = gjenoppretting(h, versjoner, k, 'dag', ons, iDag)
+    expect([f.naa?.til, f.naa?.serie]).toEqual([nesteMan, undefined])
+    await gjenopprett(M, ons, onsdagen.id, k)
+    // Bare onsdagen er borte: helgen er ikke skrevet, og mandagen etter er den samme registreringen som før.
+    expect(await rader()).toEqual(for_.filter(([d]) => d !== ons))
+    expect([await kortDag(M, lor), await kortDag(M, son)]).toEqual([[], []])
   })
 })

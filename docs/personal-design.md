@@ -92,7 +92,8 @@ føres inn her.
   dagsvisningen hver for seg, ellers ikonet) åpner boblen for nettopp den;
   et trykk ellers i cellen åpner hovedstatusen. «+ Legg til status» viser bare
   statusene som kan stå sammen med alle dagens, og den nye blir valgt når den
-  er lagt inn. En status med vaktvalg ved siden av en vakt får det snevreste
+  er lagt inn, også etter at databasen har bekreftet lagringen
+  (`nyRegistrering`, `valgtRegistrering`, #1107). En status med vaktvalg ved siden av en vakt får det snevreste
   svaret som godtar vakten («Bare vakt 2» ved Vakt 2, ellers «Ja»), også i
   flervalget og ved flytting; et svar som velges uttrykkelig og ikke godtar
   vakten, avvises med årsaken, og en vakt legges heller ikke ved siden av et
@@ -111,7 +112,9 @@ føres inn her.
   «Bytt statusene» bare når én står i veien og den kan stå i kilden. I
   flervalget fjerner «Fjern» alle statusene i en valgt celle, og en status
   legges ved siden av dem den kan stå sammen med og erstatter de andre, som
-  forhåndsvisningen nevner.
+  forhåndsvisningen nevner. En celle som alt har statusen, hoppes over, også
+  når den har et annet svar på vaktvalget (svarene er samme status,
+  [personal.md](personal.md) §6.5; `hasStatusAt`, #1107).
 - Hvem som la inn statusen, vises ikke som standard (Peder 14.12.2026,
   #955). En diskret infoknapp (i i en sirkel, som `Infoikon`) står øverst
   til høyre i hodet til statusboblen for lokale administratorer,

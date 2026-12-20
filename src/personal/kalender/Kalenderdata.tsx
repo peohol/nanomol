@@ -117,6 +117,10 @@ export interface Commitvalg {
   knytt?: boolean
 }
 
+/** Når en dag ikke lar seg knytte til serien igjen: etter «Fjern unntak», og etter Angre eller Gjør om av «Bare denne». */
+const IKKE_KNYTTET = 'Dagen kunne ikke knyttes til perioden igjen'
+const IKKE_KNYTTET_ANGRE = 'Dagen kunne ikke knyttes til perioden eller gjentakelsen igjen, og står som en egen status'
+
 /** Meldingen en endring får når den er lagret (udekkede vakter); en endring som avvises, får bare feilen. */
 export interface Varsel {
   tekst: string
@@ -1131,7 +1135,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       // («Bare denne dagen») tilbake til serien, uttrykkelig og med revisjonen cellen nettopp fikk; en vanlig endring
       // gjør det aldri. Med `knytt` gjelder det også en celle som alt hadde seriens innhold (ingen endring å
       // lagre), med revisjonen den har. Lykkes det ikke (serien er endret imens), står cellen som vanlig
-      // registrering: stille ved angre, med beskjed ved «Fjern unntak».
+      // registrering, og brukeren får beskjed: senere endringer av serien gjelder ikke dagen (#1107).
       if (v.slag.type !== 'ny' || v.slag.knytt) {
         const lagret = new Map(lagrede.map((c) => [cellKey(c.personId, c.date), c.alle] as const))
         for (const [k, celle] of v.mal) {
@@ -1149,7 +1153,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
               // Revisjonen cellen fikk, er den neste endringen fra denne fanen bundet til.
               endret.add(k)
             } catch (feil) {
-              if (v.slag.type === 'ny') v.varsel = { tekst: `Dagen kunne ikke knyttes til perioden igjen: ${(feil as Error).message}`, tone: 'error' }
+              v.varsel = { tekst: `${v.slag.type === 'ny' ? IKKE_KNYTTET : IKKE_KNYTTET_ANGRE}: ${(feil as Error).message}`, tone: 'error' }
             }
           }
         }

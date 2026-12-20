@@ -15,6 +15,7 @@ import {
   entryAt,
   entryFromPlan,
   entryProblems,
+  hasStatusAt,
   personById,
   planSet,
   presenceOf,
@@ -193,7 +194,8 @@ export function applyToCells(state: PlannerState, role: Role, cells: Cell[], op:
       results.push({ cell, outcome: 'clear', replaced: old, removed: alle });
       continue;
     }
-    if (alle.some((e) => e.statusId === op.statusId)) {
+    // Svarene på vaktvalget regnes som samme status (§6.5): et møte med et annet svar får ikke et møte til (#1107).
+    if (hasStatusAt(current, cell.personId, cell.date, op.statusId)) {
       results.push({ cell, outcome: 'skipped', reason: 'Har allerede statusen' });
       continue;
     }

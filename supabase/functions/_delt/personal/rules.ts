@@ -263,6 +263,16 @@ export function entryAt(state: CellState, personId: string, date: IsoDate, today
 }
 
 /**
+ * Har personen statusen denne dagen (#1028)? Svarene på vaktvalget regnes som samme status (`statusFamily`). Dagen
+ * kan ha andre statuser i tillegg: hovedstatusen (`entryAt`) svarer ikke på dette.
+ */
+export function hasStatusAt(state: CellState, personId: string, date: IsoDate, statusId: string): boolean {
+  const rules = cellRules(state, date);
+  const family = statusFamily(rules, statusId);
+  return entriesAt(state, personId, date).some((e) => statusFamily(rules, e.statusId) === family);
+}
+
+/**
  * Registreringen slik den står nå (#1028): samme ID, ellers samme status samme dag (et bytte gir ny ID), ellers den
  * eneste registreringen den dagen. `undefined` når den er borte.
  */

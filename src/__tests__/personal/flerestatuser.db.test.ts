@@ -6,6 +6,7 @@
  * farmakologi. Bare syntetiske medarbeidere.
  */
 import { STATUS_IDS as S_ID, withCombinations } from '@delt/personal/catalog'
+import { byDisplayPriority } from '@delt/personal/kombinasjoner'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Person } from '../hjelp/persongalleri'
 import { dagfordeler } from './arbeidsdager'
@@ -27,6 +28,7 @@ interface Endring {
   revisjon: number | null
   status: string | null
   merknad?: string
+  tid?: { start: number; end: number }
 }
 interface Svarcelle {
   medarbeider: string
@@ -130,6 +132,33 @@ describe('registreringsformen', () => {
     // En endring av møtet tar ikke vakten ut av tellingen.
     const mote = (await dagen('Maja Holte', d)).find((o) => o.status === S_ID.meetingDuty)!
     expect(await svar('adminB', [endret(mote, S_ID.meetingDuty, { merknad: 'Flyttet' }), ny('Jonas Vik', d, S_ID.duty1)])).toBe('22023 Vakt 1 er alt tildelt samme dag.')
+  })
+})
+
+describe('visningsrekkefølgen', () => {
+  it('er den samme i databasen som i appen, og like møter med ulike svar skilles på svaret, ikke på ID-en (#1107)', async () => {
+    const regler = withCombinations(structuredClone(PILOT)) as unknown as Parameters<typeof byDisplayPriority>[0]
+    const ider = async (navn: string, dato: string) =>
+      (await p.somServer((tx) => tx.query<{ ider: string[] }>('select personal.cellens_ider($1, $2) as ider', [id(navn), dato]))).rows[0]!.ider
+    const svarene = [S_ID.meeting, S_ID.meetingDuty2, S_ID.meetingDuty]
+    // De tre svarene lagt inn i hver rekkefølge, på hver sin dag: ID-ene er tilfeldige, rekkefølgen skal ikke være det.
+    const rekkefolger = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+    for (const [i, rekke] of rekkefolger.entries()) {
+      const d = dag(40 + i)
+      for (const k of rekke) await endre('adminB', [ny('Sanna Myhre', d, svarene[k]!)])
+      const rader = await dagen('Sanna Myhre', d)
+      const fraDatabasen = await ider('Sanna Myhre', d)
+      const status = new Map(rader.map((o) => [o.id, o.status]))
+      expect(fraDatabasen.map((x) => status.get(x)), rekke.join()).toEqual(svarene)
+      expect(byDisplayPriority(regler, rader.map((o) => ({ id: o.id, statusId: o.status }))).map((o) => o.id), rekke.join()).toEqual(fraDatabasen)
+    }
+    // Klokkeslettet går foran svaret: et møte hele dagen står før et med klokkeslett, uansett svar.
+    const d = dag(47)
+    await endre('adminB', [ny('Sanna Myhre', d, S_ID.meeting, { tid: { start: 600, end: 660 } }), ny('Sanna Myhre', d, S_ID.meetingDuty), ny('Sanna Myhre', d, S_ID.homeOffice)])
+    const rader = await dagen('Sanna Myhre', d)
+    const fraDatabasen = await ider('Sanna Myhre', d)
+    expect(fraDatabasen.map((x) => rader.find((o) => o.id === x)!.status)).toEqual([S_ID.homeOffice, S_ID.meetingDuty, S_ID.meeting])
+    expect(byDisplayPriority(regler, rader.map((o) => ({ id: o.id, statusId: o.status, ...(o.tid ? { time: o.tid } : {}) }))).map((o) => o.id)).toEqual(fraDatabasen)
   })
 })
 

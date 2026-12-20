@@ -88,9 +88,21 @@ export function displayRank(rules: Pick<RuleSet, 'statuses' | 'displayPriority'>
 }
 
 /**
+ * Hvor mye svaret på vaktvalget åpner for (docs/personal.md §6.3): antallet vakter statusen godtar. «Nei» er
+ * smalest (0), så «Bare vakt 2», så «Ja». En status uten vaktvalg gir 0.
+ */
+const answerWidth = (rules: Pick<RuleSet, 'statuses'>, statusId: string): number => definisjon(rules, statusId)?.acceptsDuties?.length ?? 0;
+
+const tekstorden = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
  * Registreringene i visningsrekkefølgen: etter prioriteten, så hele dagen
- * før klokkeslett, så klokkeslettet, så ID-en (så rekkefølgen er stabil).
- * Den første er dagens hovedstatus.
+ * før klokkeslett, så klokkeslettet. To like møter med ulike svar på
+ * vaktvalget skilles på svaret, det smaleste først («Nei», «Bare vakt 2»,
+ * «Ja»), så hovedstatusen ikke avhenger av hvilken som ble lagt inn først
+ * (#1107). Til slutt statusens ID og registreringens ID, så rekkefølgen er
+ * stabil. Den første er dagens hovedstatus. `personal.cellens_ider` i
+ * databasen følger den samme rekkefølgen.
  */
 export function byDisplayPriority<T extends { id: string; statusId: string; time?: { start: number; end: number } }>(rules: Pick<RuleSet, 'statuses' | 'displayPriority'>, entries: readonly T[]): T[] {
   return [...entries].sort(
@@ -99,7 +111,9 @@ export function byDisplayPriority<T extends { id: string; statusId: string; time
       (a.time ? 1 : 0) - (b.time ? 1 : 0) ||
       (a.time?.start ?? 0) - (b.time?.start ?? 0) ||
       (a.time?.end ?? 0) - (b.time?.end ?? 0) ||
-      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+      answerWidth(rules, a.statusId) - answerWidth(rules, b.statusId) ||
+      tekstorden(a.statusId, b.statusId) ||
+      tekstorden(a.id, b.id),
   );
 }
 

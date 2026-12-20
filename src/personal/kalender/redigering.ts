@@ -35,6 +35,7 @@ import {
   entriesAt,
   entryAt,
   entryProblems,
+  hasStatusAt,
   personAt,
   personById,
   dutiesAt,
@@ -69,22 +70,29 @@ const brudd = (v: readonly Violation[]): string => v.map((x) => x.message).join(
 const hvorFor = (navn: string | undefined, dag: IsoDate) => `${navn ?? ''}, ${dato.dagMnd(dag)}`
 
 /**
- * Registreringen en endring ga i cellen (#1028): den som er ny eller endret etter, eller `undefined`. Et statusbytte
- * gir en ny registrering; samme status med ny merknad eller tid beholder ID-en.
+ * Registreringen en endring ga i cellen (#1028): den som er ny, ellers den som er endret, eller `undefined`. Et
+ * statusbytte gir en ny registrering; samme status med ny merknad eller tid beholder ID-en. Den nye går foran: en
+ * annen registrering samme dag kan også være skrevet på nytt av endringen (#1107).
  */
 export function nyRegistrering(for_: PlannerState, etter: PlannerState, cell: Cell): CalendarEntry | undefined {
   const gamle = new Map(for_.entries.map((e) => [e.id, e]))
-  return etter.entries.find((e) => e.personId === cell.personId && e.date === cell.date && gamle.get(e.id) !== e)
+  const cellens = etter.entries.filter((e) => e.personId === cell.personId && e.date === cell.date)
+  return cellens.find((e) => !gamle.has(e.id)) ?? cellens.find((e) => gamle.get(e.id) !== e)
 }
 
 /** Er statusen en vakt (bemannet, ikke en lettere oppgave som Referent) etter regelsettet? */
 
-/** Registreringen i boblen: den valgte (`oppforing`), eller hovedstatusen; `LEGG_TIL` er en ny ved siden av de andre. */
+/**
+ * Registreringen i boblen: den valgte (`oppforing`), eller hovedstatusen; `LEGG_TIL` er en ny ved siden av de andre.
+ * `fulgt` er registreringen valget sist ga: når ID-en ikke finnes lenger (databasen har gitt den lagrede
+ * registreringen sin egen ID), følger valget den samme statusen i stedet for å falle tilbake til hovedstatusen (#1107).
+ */
 export const LEGG_TIL = 'legg-til'
-export function valgtRegistrering(state: PlannerState, personId: string, dag: IsoDate, oppforing: string | undefined): CalendarEntry | undefined {
+export function valgtRegistrering(state: PlannerState, personId: string, dag: IsoDate, oppforing: string | undefined, fulgt?: CalendarEntry): CalendarEntry | undefined {
   if (oppforing === LEGG_TIL) return undefined
   const liste = entriesAt(state, personId, dag)
-  return (oppforing && liste.find((e) => e.id === oppforing)) || liste[0]
+  if (!oppforing) return liste[0]
+  return liste.find((e) => e.id === oppforing) ?? (fulgt && (liste.find((e) => e.id === fulgt.id) ?? liste.find((e) => e.statusId === fulgt.statusId))) ?? liste[0]
 }
 
 /**
@@ -257,7 +265,12 @@ export function useStatusredigering(personId: string, dag: IsoDate, oppforing?: 
   // Registreringen boblen gjelder (#1028): den valgte, ellers hovedstatusen; «+ Legg til status» gir en ny ved siden av.
   const [valgtId, settValgtId] = useState(oppforing)
   const alle = entriesAt(state, personId, dag)
-  const entry = valgtRegistrering(state, personId, dag, valgtId)
+  // Registreringen valget sist ga: den følges når den lagrede registreringen får en annen ID enn den lokale (#1107).
+  const fulgt = useRef<{ valg: string | undefined; entry: CalendarEntry | undefined }>({ valg: oppforing, entry: undefined })
+  const entry = valgtRegistrering(state, personId, dag, valgtId, fulgt.current.valg === valgtId ? fulgt.current.entry : undefined)
+  useEffect(() => {
+    fulgt.current = { valg: valgtId, entry }
+  }, [valgtId, entry])
   const leggTil = !entry && alle.length > 0
   const valgt = entry ? statusdef(state, rules, entry.statusId) : undefined
   // Et svar på vaktvalget velges med statusen det er en variant av (Møte, #878).
@@ -701,10 +714,7 @@ export function useFlervalg(valgte: readonly Cell[]) {
       return feiltekst(e)
     }
     // Celler der ingenting skulle endres (ingen status å fjerne, har allerede statusen), står ikke som hoppet over.
-    const uendret = (c: Cell) => {
-      const alle = entriesAt(state, c.personId, c.date)
-      return op.type === 'clear' ? !alle.length : alle.some((e) => e.statusId === op.statusId)
-    }
+    const uendret = (c: Cell) => (op.type === 'clear' ? !entriesAt(state, c.personId, c.date).length : hasStatusAt(state, c.personId, c.date, op.statusId))
     const avvist = resultat.results.filter((r) => r.outcome === 'skipped' && !uendret(r.cell)).map((r) => ({ cell: r.cell, reason: r.reason ?? '' }))
     const antall = resultat.appliedCount
     const label = op.type === 'set' ? `${statuses.get(op.statusId)?.name ?? 'Status'} satt på ${celler(antall)}` : `Status fjernet fra ${celler(antall)}`

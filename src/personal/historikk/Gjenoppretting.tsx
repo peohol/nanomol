@@ -9,15 +9,17 @@
  * samme `usePeriodeendring` som alle andre periodeendringer (`Periodeflyt`):
  * de samme rettighetene, reglene, konfliktene og bekreftelsene, og lagringen
  * er ett steg i Angre. Dager med nyere registreringer vises samlet, med
- * «Behold nyere registreringer» valgt; en vaktovertakelse bekreftes i det
+ * «Behold nyere registreringer» valgt, også andre registreringer samme dag
+ * som måtte gå ut når én dag gjenopprettes (`sporOmNyere`, #1107); en
+ * vaktovertakelse bekreftes i det
  * særskilte trinnet (`Periodekonsekvens`). Er kalenderen endret når det
  * lagres, lagres ingenting, og forhåndsvisningen regnes på nytt.
  */
 import { useId, useMemo, useState } from 'react'
 import { setning } from '@delt/personal/forlop'
-import { aktuelleOmfang, flereDager, gjenoppretting, type Gjenopprettingsforslag, type Gjenopprettingsomfang, type Registrering, type Registreringshistorikk, type Versjon } from '@delt/personal/historikk'
+import { aktuelleOmfang, flereDager, gjenoppretting, sporOmNyere, type Gjenopprettingsforslag, type Gjenopprettingsomfang, type Registrering, type Registreringshistorikk, type Versjon } from '@delt/personal/historikk'
 import { planenErUendret, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
-import { entryAt } from '@delt/personal/rules'
+import { entryAt, hasStatusAt } from '@delt/personal/rules'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { MODALLAGTITTEL, Modallag } from '../../components/Modallag'
 import { Ventefelt } from '../../components/venting/Ventefelt'
@@ -49,6 +51,7 @@ const STAAR_SLIK = 'Kalenderen står allerede slik.'
 const UTEN_OPPLYSNINGER = 'uten klokkeslett og merknad'
 const UTEN_PERIODEENDRINGER = 'Gjenoppretting er ikke slått på i dette fagmiljøet ennå.'
 const INGENTING_IGJEN = 'Når de nyere registreringene beholdes, er det ingenting å gjenopprette. Velg «Erstatt nyere registreringer» for å gjenopprette også disse dagene.'
+const INGENTING_IGJEN_DAGEN = 'Når de nyere registreringene beholdes, er det ingenting å gjenopprette. Velg «Erstatt nyere registreringer» for å gjenopprette likevel.'
 
 /** En dag med noe nyere enn det som gjenopprettes: en annen status, eller dagen er fjernet eller endret for seg. */
 interface Konfliktlinje {
@@ -87,7 +90,7 @@ export function Gjenoppretting({ h, versjoner, k, dato, foreldet, onAvbryt, onLa
     const op = forslag?.operasjon
     if (!op || !forhandsvis) return null
     const basis = forhandsvis(op, forslag.valg)
-    const spor = basis.trengerValg.includes('andre')
+    const spor = sporOmNyere(forslag, basis)
     let valg: Periodevalg = { ...forslag.valg, ...(spor ? { andre } : {}) }
     let plan = spor ? forhandsvis(op, valg) : basis
     // Innholdet fra versjonen gjelder der to er ulike: valgene om klokkeslett og merknad tas ikke her.
@@ -101,6 +104,7 @@ export function Gjenoppretting({ h, versjoner, k, dato, foreldet, onAvbryt, onLa
   }, [forslag, andre, forhandsvis, serier, state]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const steg = planer ? nesteSteg(planer.plan) : null
+  const gjenopprettet = forslag?.maal?.status
   const konflikter = useMemo((): Konfliktlinje[] => {
     if (!planer?.spor) return []
     const per = new Map<string, IsoDate[]>()
@@ -108,12 +112,14 @@ export function Gjenoppretting({ h, versjoner, k, dato, foreldet, onAvbryt, onLa
     const linjer: Konfliktlinje[] = [...per].map(([status, datoer]) => ({ nokkel: status, def: g.def(status, datoer[0]!), tekst: g.statusnavn(status, datoer[0]!), datoer }))
     // En tom celle er ikke nødvendigvis en urørt celle: dagen kan være fjernet med vilje etterpå.
     const nyere = planer.basis.gjenoppretting?.nyere ?? []
-    const fjernet = nyere.filter((d) => !entryAt(state, M, d))
-    const endret = nyere.filter((d) => !!entryAt(state, M, d))
+    // Dagen kan ha andre statuser (#1028): det som teller, er om registreringen som gjenopprettes, står der.
+    const staar = (d: IsoDate) => (gjenopprettet ? hasStatusAt(state, M, d, gjenopprettet) : !!entryAt(state, M, d))
+    const fjernet = nyere.filter((d) => !staar(d))
+    const endret = nyere.filter(staar)
     if (fjernet.length) linjer.push({ nokkel: 'fjernet', tekst: 'Fjernet senere', datoer: fjernet })
     if (endret.length) linjer.push({ nokkel: 'endret', tekst: 'Klokkeslett eller merknad endret senere', datoer: endret })
     return linjer
-  }, [planer, g, state, M])
+  }, [planer, g, state, M, gjenopprettet])
 
   if (!forslag || !omfang) return null
   const { maal, naa } = forslag
@@ -258,7 +264,7 @@ export function Gjenoppretting({ h, versjoner, k, dato, foreldet, onAvbryt, onLa
                   </fieldset>
                   {ingentingIgjen ? (
                     <p className="gjenoppretting__merknad" role="status">
-                      {INGENTING_IGJEN}
+                      {smaa ? INGENTING_IGJEN_DAGEN : INGENTING_IGJEN}
                     </p>
                   ) : null}
                 </div>

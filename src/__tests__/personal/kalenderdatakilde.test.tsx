@@ -494,6 +494,21 @@ describe('endringer, angre og gjør om (A-ANG-01–03, K-DAT-2)', () => {
     expect(db.gjenopprettet).toHaveLength(1)
   })
 
+  it('angre sier fra når forekomsten ikke lar seg knytte til serien igjen (#1107)', async () => {
+    lagret('a', '2026-12-03', S.away, 5)
+    db.celler.get('2026-12-03|a')!.entry.series = 's1'
+    const r = await vis('planner')
+    await act(async () => expect(await r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-03', S.vacation))).toBe(true))
+    db.gjenopprettFeil = 'Datoen kan ikke knyttes til gjentakelsen igjen.'
+    await act(async () => r.result.current.undo())
+    // Innholdet er tilbake, men dagen står utenfor serien: det skal brukeren få vite.
+    await waitFor(() => expect(db.celler.get('2026-12-03|a')?.entry.statusId).toBe(S.away))
+    await waitFor(() =>
+      expect(r.result.current.toasts.map((t) => [t.message, t.tone])).toEqual([['Dagen kunne ikke knyttes til perioden eller gjentakelsen igjen, og står som en egen status: Datoen kan ikke knyttes til gjentakelsen igjen.', 'error']]),
+    )
+    expect(celle(r.result.current.state, 'a', '2026-12-03')?.series).toBeUndefined()
+  })
+
   describe('«Fjern unntak» i en fraværsperiode (`knytt`, #843)', () => {
     /** Cellen med periodens status og serien, som `useCelleendring().knytt` gir den. */
     const knyttet = (s: PlannerState, statusId: string) => {

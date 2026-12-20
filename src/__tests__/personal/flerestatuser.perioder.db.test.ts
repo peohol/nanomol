@@ -192,6 +192,59 @@ describe('gjentakende statuser', () => {
     expect(f?.detail).toContain('Dagen har alt en registrering')
   })
 
+  describe('«Bare denne» angres på en dag med flere statuser (#1107)', () => {
+    const KNYTT = 'select public.personal_gjenopprett_serieforekomst($1, $2, $3, $4)'
+    type Rad = Awaited<ReturnType<typeof kalender>>['oppforinger'][number]
+    const dagens = async (m: string, dato: string): Promise<Rad[]> => (await kalender(p, 'adminB', dato, dato)).oppforinger.filter((o) => o.medarbeider === m)
+    const en = (rader: Rad[], status: string) => rader.find((o) => o.status === status)!
+    const endre = (o: Rad, ekstra: Record<string, unknown> = {}) =>
+      p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: o.medarbeider, dato: o.dato, oppforing: o.id, revisjon: o.revisjon, status: o.status, ...ekstra }])])
+
+    /**
+     * En forekomst av en ukentlig Forskning endres for seg (en merknad løsriver den), får innholdet tilbake og
+     * knyttes til serien igjen, på en dag der medarbeideren også har Hjemmekontor. `forst`: hvilken som ble lagt inn først.
+     */
+    async function angreBareDenne(m: string, tir: string, forst: 'hjemmekontor' | 'serien') {
+      if (forst === 'hjemmekontor') await legg(m, [tir, S_ID.homeOffice])
+      const { serie } = await p.kall<{ serie: { id: string } }>('adminB', LAGRE, [p.S, m, ukentlig(tir, 2, S_ID.research)])
+      if (forst === 'serien') await legg(m, [tir, S_ID.homeOffice])
+      expect(en(await dagens(m, tir), S_ID.research).serie).toBe(serie.id)
+      await endre(en(await dagens(m, tir), S_ID.research), { merknad: 'Lab' })
+      expect(en(await dagens(m, tir), S_ID.research).serie).toBeUndefined()
+      await endre(en(await dagens(m, tir), S_ID.research))
+      const for_ = await dagens(m, tir)
+      return { serie: serie.id, forskning: en(for_, S_ID.research), hjemme: en(for_, S_ID.homeOffice) }
+    }
+
+    it.each(['hjemmekontor', 'serien'] as const)('forekomsten knyttes til serien igjen, og den andre statusen står urørt (%s lagt inn først)', async (forst) => {
+      const tir = addDays(mandag(forst === 'hjemmekontor' ? 140 : 154), 1)
+      const { serie, forskning, hjemme } = await angreBareDenne(V(), tir, forst)
+      type Svar = { oppforinger: { oppforing: Rad; alle: Rad[] }[] }
+      const svar = await p.kall<Svar>('adminB', KNYTT, [p.S, serie, tir, forskning.revisjon])
+      const etter = await dagens(V(), tir)
+      expect(en(etter, S_ID.research)).toMatchObject({ id: forskning.id, serie })
+      // Feil rad endres aldri.
+      expect(en(etter, S_ID.homeOffice)).toEqual(hjemme)
+      // Svaret har hele dagen, så appen ikke mister den andre statusen.
+      expect(svar.oppforinger[0]!.oppforing).toMatchObject({ id: forskning.id, serie })
+      expect(svar.oppforinger[0]!.alle.map((o) => o.status).sort()).toEqual(sortert(S_ID.homeOffice, S_ID.research))
+      // Unntaket er borte: en endring av serien gjelder dagen igjen.
+      expect((await serier(V())).find((s) => s.id === serie)?.unntak ?? []).toEqual([])
+    })
+
+    it('avviser fortsatt en foreldet revisjon, en annen status sin revisjon og en dag som ikke har seriens innhold', async () => {
+      const tir = addDays(mandag(168), 1)
+      const { serie, forskning, hjemme } = await angreBareDenne(V(), tir, 'serien')
+      expect((await p.feil('adminB', KNYTT, [p.S, serie, tir, forskning.revisjon - 1]))?.code).toBe('PT409')
+      expect((await p.feil('adminB', KNYTT, [p.S, serie, tir, hjemme.revisjon]))?.code).toBe('PT409')
+      // Med en merknad har forekomsten ikke seriens innhold: den står for seg.
+      await endre(forskning, { merknad: 'Lab' })
+      const med = en(await dagens(V(), tir), S_ID.research)
+      expect(await p.feil('adminB', KNYTT, [p.S, serie, tir, med.revisjon])).toMatchObject({ code: '22023', message: 'Datoen kan ikke knyttes til gjentakelsen igjen.' })
+      expect(en(await dagens(V(), tir), S_ID.homeOffice)).toEqual(hjemme)
+    })
+  })
+
   it('slår sammen dager med Hjemmekontor til én periode, men aldri møter', async () => {
     const [man, tir, ons] = uke(mandag(70))
     await legg(A(), [man, S_ID.homeOffice], [tir, S_ID.homeOffice], [ons, S_ID.homeOffice], [man, S_ID.meeting], [tir, S_ID.meeting], [ons, S_ID.meeting])

@@ -143,6 +143,11 @@ export interface Registreringsdata extends Historikkdata {
    * så en forekomst knyttes til sin egen gjentakelse når to har den samme statusen samme dag (#1028).
    */
   serieSpor?: Record<IsoDate, { egen?: string; andre: string[] }>;
+  /**
+   * Datoene der andre spor enn det valgte har en registrering nå (`sporFor`): en gjenoppretting av én dag spør før
+   * den erstatter noen av dem (#1107).
+   */
+  andreNaa?: IsoDate[];
 }
 
 // --- Sporene (#1028) ----------------------------------------------------------------------------
@@ -247,6 +252,7 @@ export function sporFor(data: Registreringsdata, maal: { dato: IsoDate; oppforin
   const beholdt = new Set<number>();
   const celler: Naacelle[] = [];
   const serieSpor: Record<IsoDate, { egen?: string; andre: string[] }> = {};
+  const andreNaa: IsoDate[] = [];
   for (const [dato, spor] of alle) {
     const x = spor.length <= 1 ? spor[0] : dato === maal.dato ? valgt : (spor.find((y) => !!status && y.statuser.has(status)) ?? spor.find(har) ?? spor[0]);
     if (!x) continue;
@@ -254,6 +260,7 @@ export function sporFor(data: Registreringsdata, maal: { dato: IsoDate; oppforin
     if (x.naa) celler.push(x.naa);
     const andre = spor.flatMap((y) => (y !== x && y.naa?.serie ? [y.naa.serie] : []));
     if (andre.length || (spor.length > 1 && x.naa?.serie)) serieSpor[dato] = { ...(x.naa?.serie ? { egen: x.naa.serie } : {}), andre };
+    if (spor.some((y) => y !== x && !!y.naa)) andreNaa.push(dato);
   }
   return {
     ...data,
@@ -261,6 +268,7 @@ export function sporFor(data: Registreringsdata, maal: { dato: IsoDate; oppforin
     celler: celler.sort((a, b) => a.dato.localeCompare(b.dato)),
     flereSpor: true,
     serieSpor,
+    andreNaa: andreNaa.sort(),
   };
 }
 
@@ -509,7 +517,9 @@ export function lesHistorikk(data: Registreringsdata, valg: Historikkvalg): Regi
     for (const serie of serierPaa(dato)) {
       const b = bilde(serie, i);
       const del = b && delPaa(b.deler, dato);
-      if (del && del.status === status && (del.regel.frekvens === 'dag' || erForekomst(del.anker, del.regel, dato)) && !b.unntak.some((u) => u.dato === dato)) return serie;
+      // En periode (hver dag, uten slutt i regelen) gir hver dag i delen; en gjentakelse bare forekomstene sine, også
+      // når den teller dager («hver tredje dag», et antall ganger): dagen etter den siste hører ikke til den (#1107).
+      if (del && del.status === status && ((erPeriodeform([del]) && del.regel.slutt.type === 'aldri') || erForekomst(del.anker, del.regel, dato)) && !b.unntak.some((u) => u.dato === dato)) return serie;
     }
     return undefined;
   };
@@ -785,6 +795,18 @@ export interface Gjenopprettingsforslag {
   utenFritak?: boolean;
   /** Dagen har nå en status fra en felles aktivitet, som ikke fjernes her (medarbeideren slår den av for seg). */
   fraAktivitet?: boolean;
+  /** En dag som gjenopprettes for seg, har nå også andre registreringer enn den som gjenopprettes (#1028). */
+  andreSpor?: boolean;
+}
+
+/**
+ * Skal forhåndsvisningen spørre om de nyere registreringene («Behold» eller «Erstatt»)? Når planen selv trenger
+ * valget, og når en dag som gjenopprettes for seg, har andre registreringer som måtte gå ut for at statusen skal
+ * få plass (#1107): `valg` i forslaget bekrefter bare at registreringen selv erstattes, aldri de andre.
+ * `basis` er planen regnet med forslagets valg.
+ */
+export function sporOmNyere(f: Pick<Gjenopprettingsforslag, 'andreSpor'>, basis: { trengerValg: readonly string[]; andre: readonly unknown[] }): boolean {
+  return basis.trengerValg.includes('andre') || (!!f.andreSpor && basis.andre.length > 0);
 }
 
 /** Er versjonen den eldste: slik det sto før den eldste endringen som er oppbevart (ingen handling er kjent)? */
@@ -882,19 +904,26 @@ export function gjenoppretting(h: Registreringshistorikk, versjoner: readonly Ve
     const c = h.tilstand(dato, sisteI);
     const merke: Gjenopprettingsmerke = { medarbeider: M, omfang, fra: dato, til: dato, ...merkeTid };
     const naa = h.registrering(dato, sisteI);
-    const felles = { omfang, naa, merke, valg: { andre: 'erstatt' as const }, ...tom };
+    const grunn = { omfang, naa, merke, ...tom };
     if (!t) {
+      // Dagen blir stående uten registreringen: ingenting annet erstattes, heller ikke det som står på de andre dagene
+      // i perioden dagen tas ut av (#1107).
+      const felles = { ...grunn, valg: { andre: 'behold' as const } };
       if (!c || !naa) return { ...felles, maal: null, operasjon: null };
       if (h.data.celler.find((x) => x.dato === dato)?.aktivitet) return { ...felles, maal: null, operasjon: null, fraAktivitet: true };
-      // Fra i dag fjernes dagen gjennom perioden (et unntak i en serie); før i dag, og når dagen har flere registreringer
-      // og denne ikke står i en serie, fjernes registreringen selv (etter ID-en, så de andre står, #1028).
-      const egen = ider([dato]);
+      // Fra i dag fjernes dagen gjennom perioden når hele perioden er én serie (dagen blir et unntak i den). Ellers
+      // fjernes registreringen selv (etter ID-en når dagen har flere, #1028): før i dag, og når perioden er satt sammen
+      // av flere registreringer. Da er det bare dagen som endres, og resten av perioden skrives ikke på nytt (#1107).
       const op: Enkeltoperasjon =
-        fortid(dato) || (egen.oppforinger && !naa.serie)
-          ? { art: 'gjenopprett', medarbeider: M, status: c.status, fra: dato, til: dato, dager: [], naa: { status: c.status, fjernes: [dato] }, ...egen }
+        fortid(dato) || !naa.serie
+          ? { art: 'gjenopprett', medarbeider: M, status: c.status, fra: dato, til: dato, dager: [], naa: { status: c.status, fjernes: [dato] }, ...ider([dato]) }
           : { art: 'fjern', periode: ref(naa), fra: dato, til: dato };
       return { ...felles, maal: null, operasjon: op };
     }
+    // Registreringen selv erstattes uten spørsmål (valget er bekreftelsen serveren krever). Har dagen også andre
+    // registreringer (#1028), er de ikke en del av det som gjenopprettes: forhåndsvisningen spør før noen av dem
+    // erstattes (`sporOmNyere`, #1107).
+    const felles = { ...grunn, valg: { andre: 'erstatt' as const }, ...(h.data.andreNaa?.includes(dato) ? { andreSpor: true } : {}) };
     const dag = dagAv(dato, t);
     const enkel: Registrering = { status: t.status, fra: dato, til: dato, dager: [dag], unntak: [] };
     const ekstra = { ...(maal?.aktivitet ? { utenAktivitet: true } : {}), ...(t.fritak ? { utenFritak: true } : {}) };

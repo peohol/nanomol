@@ -76,7 +76,7 @@ vi.mock('../../personal/kalender/flytting/Flytting', () => ({
 
 const { Kontekst } = (await import('../../personal/kalender/Kalenderdata')) as unknown as { Kontekst: React.Context<unknown> }
 const { Statusboble } = await import('../../personal/kalender/Statusboble')
-const { AVLEDET_SLETTES } = await import('../../personal/kalender/redigering')
+const { AVLEDET_SLETTES, LEGG_TIL, nyRegistrering, valgtRegistrering: valgt } = await import('../../personal/kalender/redigering')
 const { Flervalgslinje } = await import('../../personal/kalender/Flervalgslinje')
 
 const TUE = TEST_TODAY
@@ -952,6 +952,40 @@ describe('flere statuser samme dag i boblen (#1028)', () => {
     expect(fake.lagret).toEqual(['Møte for Kari Prøvesen, 24. nov'])
     // Boblen gjelder nå den nye, så merknaden og klokkeslettet gjelder den.
     expect(valgtRegistrering()).toBe('Møte')
+  })
+
+  it('den nye statusen står valgt også når databasen har gitt den en annen ID enn den lokale (#1107)', async () => {
+    visBoble(kombinert({ personId: 'f1', date: TUE, statusId: S.research }))
+    await userEvent.click(valg('Legg til status'))
+    await userEvent.click(valg('Møte'))
+    expect(valgtRegistrering()).toBe('Møte')
+    // Svaret fra databasen: de samme registreringene som nye objekter, og møtet med databasens ID.
+    await act(async () => fake.utenfra({ ...naa(), entries: naa().entries.map((e) => (e.statusId === S.meeting ? { ...e, id: 'fra-databasen' } : { ...e })) }))
+    expect(dagens()).toEqual([S.research, S.meeting])
+    expect(valgtRegistrering()).toBe('Møte')
+    // Det som gjøres rett etterpå, gjelder møtet, ikke forskningen.
+    await userEvent.click(within(screen.getByRole('toolbar', { name: 'Verktøy' })).getByRole('button', { name: 'Slett' }))
+    expect(dagens()).toEqual([S.research])
+  })
+
+  it('registreringen en endring ga, er den nye, også når en annen samme dag er skrevet på nytt (#1107)', () => {
+    const for_ = kombinert({ personId: 'f1', date: TUE, statusId: S.research }, { personId: 'f2', date: TUE, statusId: S.homeOffice })
+    const forskning = for_.entries.find((e) => e.statusId === S.research)!
+    const mote: CalendarEntry = { id: 'ny', personId: 'f1', date: TUE, statusId: S.meeting, ruleVersion: forskning.ruleVersion }
+    const celle = { personId: 'f1', date: TUE }
+    // Forskningen er et nytt objekt med det samme innholdet, og står foran møtet.
+    const etter = { ...for_, entries: [...for_.entries.map((e) => ({ ...e })), mote] }
+    expect(nyRegistrering(for_, etter, celle)?.id).toBe('ny')
+    // Uten en ny registrering: den som er endret (samme status med ny merknad beholder ID-en).
+    const endret = { ...for_, entries: for_.entries.map((e) => (e === forskning ? { ...e, note: 'Lab' } : e)) }
+    expect(nyRegistrering(for_, endret, celle)?.id).toBe(forskning.id)
+    expect(nyRegistrering(for_, for_, celle)).toBeUndefined()
+    // Valget følger statusen når ID-en er byttet, og faller ellers tilbake til hovedstatusen.
+    const lagret = { ...etter, entries: etter.entries.map((e) => (e.id === 'ny' ? { ...e, id: 'fra-databasen' } : e)) }
+    expect(valgt(lagret, 'f1', TUE, 'ny', mote)?.id).toBe('fra-databasen')
+    expect(valgt(lagret, 'f1', TUE, 'ny')?.statusId).toBe(S.research)
+    expect(valgt(lagret, 'f1', TUE, undefined, mote)?.statusId).toBe(S.research)
+    expect(valgt(lagret, 'f1', TUE, LEGG_TIL, mote)).toBeUndefined()
   })
 
   it('en trykket status redigeres og slettes for seg; de andre står', async () => {
