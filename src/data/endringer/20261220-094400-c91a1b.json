@@ -1,0 +1,14 @@
+{
+  "id": "20261220-094400-c91a1b",
+  "semver": "patch",
+  "opprettet": "2026-12-20T09:44:00Z",
+  "sammendrag": "Kurateringen sier fra når et gammelt utkast i appen står i veien",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Når noe en kuratering endrer, har et upublisert utkast fra vanlig redigering, sier svaret at det er det som står i veien, og nevner alle objektene. En godkjent kuratering blir stående som godkjent og kan publiseres uten ny kontroll når utkastet er tilbakestilt i appen."
+  ],
+  "utenVarsel": true
+}
