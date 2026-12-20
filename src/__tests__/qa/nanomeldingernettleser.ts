@@ -694,6 +694,9 @@ try {
     k.paa(bo)
     const start = Date.now()
     sql(s, `update public.medlemskap set status = 'deaktivert', til = now() where bruker_id = '${id.bo}' and status = 'aktiv'`)
+    // Bo bruker appen: da går livstegnet hvert 45. sekund. Hvilen når ingen rører den, prøves i `livssyklus.test.ts`.
+    await bo.mouse.move(20, 20)
+    await bo.mouse.move(40, 40)
     await innen(90_000, 'Bos panel er tømt', async () => (await nano(bo).locator('.nanomelding').count()) === 0 && (await bo.locator('.nanopanel .nanoskriving').count()) === 0)
     const tid = Date.now() - start
     await k.bilde(bo, 'mobil-uten-tilgang')

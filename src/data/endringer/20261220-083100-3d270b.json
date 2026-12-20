@@ -1,0 +1,15 @@
+{
+  "id": "20261220-083100-3d270b",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:31:00Z",
+  "sammendrag": "Nanomeldingene spør databasen sjeldnere når ingen bruker appen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Står forsiden åpen uten at noen rører appen, ser nanomeldingene etter endringer hvert femte minutt i stedet for hvert 45. sekund. Nye meldinger kommer som før med en gang, og når du rører appen igjen, hentes alt på nytt straks.",
+    "Tas tilgangen fra en som har panelet åpent uten å bruke appen, tømmes panelet når appen røres, og senest etter fem minutter. Mens appen er i bruk, skjer det innen ett minutt som før."
+  ],
+  "utenVarsel": true
+}
