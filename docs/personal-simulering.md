@@ -1,0 +1,290 @@
+# Personal: simulering og evaluering av vaktfordelingen
+
+Verktøyet prøver den automatiske fordelingen av Vakt 1, Vakt 2 og Referent
+(`docs/personal.md` §6) over flere år i oppdiktede fagmiljøer, og måler
+resultatet med en beregning som er skrevet uavhengig av fordelingsmotoren.
+Det ble laget i evalueringen i desember 2026
+([#1071](https://github.com/peohol/nanomol/issues/1071)) og skal brukes hver
+gang reglene eller motoren endres: kjør før og etter, og sammenlign.
+
+Alt er syntetisk. Medarbeiderne heter «LIS 1», «Overlege 2» og så videre, og
+kalenderne lages av tilfeldige tall med fast frø. Ingenting er hentet fra en
+arbeidsplass (`docs/personal.md` §3.1).
+
+## 1. Slik kjøres den
+
+Simuleringene tar minutter og er ikke en del av testene. Bare en rask prøve
+av at verktøyet selv virker, ligger i testene
+(`src/__tests__/personal/simulering.test.ts`).
+
+```
+npm run personal:simulering -- liste
+npm run personal:simulering -- --scenario blandet,pilot --fro 10 --fordeler motor,enkel --ut for.json
+npm run personal:simulering -- sammenlign for.json etter.json
+npm run personal:simulering -- vis for.json
+npm run personal:simulering -- detaljer --scenario periode1 --fro 1
+npm run personal:simulering -- --scenario blandet --fro 10 --fordeling '{"spacing":12}'
+npm run personal:simulering -- eksakt --antall 400
+npm run personal:simulering -- sokegap --scenario blandet
+npm run personal:simulering -- rekkefolge --scenario blandet
+npm run personal:simulering -- folsomhet --scenario blandet
+```
+
+- Uten `--scenario` kjøres alle. `--fro 10` betyr frøene 1–10; samme frø gir
+  samme resultat. Hele batteriet (18 scenarier, 10 frø, tre år, begge
+  fordelerne) tar omtrent 25 minutter fordelt på fire prosesser.
+- `--fordeling` prøver andre vekter enn standard uten å endre koden.
+- Arbeidsgangen ved en endring: kjør med `--ut for.json` på `main`, kjør det
+  samme på grenen med `--ut etter.json`, og legg `sammenlign` ved PR-en.
+- `sammenlign` kobler før og etter på scenario og fordeler. Av de vanlige
+  målene vises bare det som er merkbart endret. Målene som skal være null
+  (brudd, unødig udekket og ustabilitet), vises ved enhver endring, som
+  summen over frøene med det dårligste frøet i parentes, så ett nytt brudd i
+  ett av mange frø ikke forsvinner i et gjennomsnitt. Det som ikke har noe
+  motstykke i den andre filen, meldes som ikke sammenlignet.
+
+## 2. Oppbygging
+
+Koden ligger i `src/personal/simulering/` og brukes ikke av appen. (Filen
+`src/personal/simulering.ts` ved siden av er noe annet: «Vis som» i appen.)
+
+| Fil | Innhold |
+| --- | --- |
+| `tilfeldig.ts` | Tilfeldige tall med fast frø. Hver del av simuleringen har sin egen gren, så en endring ett sted ikke flytter tallene et annet. |
+| `verden.ts` | Den syntetiske verdenen: medarbeidere med ansettelse, stilling, kvalifikasjoner og vaktandel over tid, og kalenderen deres (ferie, møter med vaktvalg, forskning, kurs, uforutsett fravær). Hver registrering har en dag den blir kjent. `tilstand` oversetter verdenen til domenets `PlannerState` slik appen gjør det fra databasen. |
+| `forlop.ts` | Tiden: planperioder fordeles en viss tid før de begynner og publiseres, nye statuser blir kjent underveis, en vakt som kolliderer med ferie eller fravær tas bort og dekkes med «Fyll hull», og planleggeren kan overstyre for hånd. |
+| `fordelere.ts` | Det som sammenlignes: `motor` (appens fordeling, uendret) og `enkel` (se §5). |
+| `fasit.ts` | Den uavhengige evalueringen (§4). Bruker ikke motorens kode for forventet antall, kandidater eller kostnad. |
+| `scenarier.ts` | Scenariene (§3). |
+| `rapport.ts` | Sammendrag over frø, tabeller og sammenligning før og etter. |
+| `eksperimenter.ts` | Eksakt fasit ved uttømmende søk, grundigere søk, rekkefølge og følsomhet (§5). |
+
+## 3. Scenariene
+
+Hvert scenario varer tre år fra 4. januar 2027 (med skuddår og tre
+årsskifter) og planlegges i perioder på fire uker, to uker før perioden
+begynner, om ikke annet står.
+
+| Navn | Hva det prøver |
+| --- | --- |
+| `like` | Åtte likt stilte. Avvikene viser fordelingens egen støy. |
+| `blandet` | Seks LIS og seks overleger, vaktandel 100, 80 og 60 %, deltid med fast fridag, fast forskningsdag, to med bare én av vaktene. Grunnscenariet. |
+| `pilot` | Som `blandet`, med flere statuser samme dag og Referent hver torsdag (§6.4–6.5). |
+| `ujevn` | Fire av tolv er ledige under halvparten av dagene, uten vaktfritak. |
+| `moter` | Møte eller undervisning nesten annenhver dag, med svarene Ja, Bare vakt 2 og Nei (§6.3). |
+| `fravaer` | Permisjon med vaktfritak i åtte måneder, forskning på heltid i fem måneder og fravær i tre måneder uten vaktfritak. |
+| `utskifting` | To slutter, tre begynner (én midt i en periode), én bytter stilling, én mister en kvalifikasjon. |
+| `underbemannet` | Fem medarbeidere til to vakter hver dag. |
+| `overstyring` | Planleggeren gir hver åttende vakt til en annen etter at forslaget er godtatt. |
+| `systematisk` | Én medarbeider får gitt bort halvparten av vaktene sine hver gang. |
+| `periode1`, `periode2`, `periode8`, `periode13`, `periode26` | Grunnscenariet planlagt i perioder på 1, 2, 8, 13 og 26 uker. |
+| `kjent` | Grunnscenariet uten sene endringer: alt er kjent når planene lages. |
+| `liten`, `stor` | Fire og tjue medarbeidere. |
+
+## 4. Målene
+
+Evalueringen regner alt fra verdenen og den ferdige kalenderen.
+
+- **Forventet antall** per medarbeider og type: hver dekket plass fordeles
+  etter stillingsvekt × vaktandel blant dem som er ansatt, kvalifisert og
+  uten vaktfritak den dagen (§6.2); Referent med vekt 1 (§6.4). En udekket
+  plass gir ingen forventning (§6.1).
+- **Avvik**: |antall − forventet| i vakter over 365 dager, målt ved hvert
+  månedsskifte etter det første året. Oppgis som gjennomsnitt, 95-prosentil
+  og største, og 95-prosentilen i prosent av forventet antall på et år.
+- **Trend**: om avvikene vokser eller minker over tid (vakter per år).
+- **Udekket** og **unødig udekket**: plasser som står tomme, og av dem hvor
+  mange som kunne vært dekket. Det siste finnes ved uttømmende søk dag for
+  dag: først flest mulig vakter, så flest mulig referentoppgaver.
+- **Tetthet**: andelen vakter som følges av en ny vakt dagen etter, eller
+  neste arbeidsdag (fredag til mandag regnes med); andelen uker med to eller
+  flere vakter for samme medarbeider; flest vakter én medarbeider har hatt i
+  én uke.
+- **Samme kategori**: andelen dager der Vakt 1 og Vakt 2 har samme stilling.
+- **Ukedag**: hvor skjevt hver medarbeiders vakter fordeler seg på ukedagene.
+- **Brudd**: automatisk tildelte vakter som bryter et absolutt krav (ikke
+  ansatt, ikke kvalifisert, vaktandel 0 %, en status som ikke godtar vakten,
+  to vakter samme dag). Skal være null.
+- **Endringer per hull**: hvor mange vakter «Fyll hull» endrer for hver vakt
+  som måtte dekkes på nytt. Skal være omtrent én.
+- **Ustabilitet**: endringer «Fyll hull» foreslår rett etter et godtatt
+  forslag, uten at noe er endret. Skal være null.
+- **Tidsbruk** per «Fordel på nytt».
+
+Hvert tall oppgis som gjennomsnittet over frøene og det dårligste frøet.
+Brudd oppgis som summen over frøene, så ett brudd i ett frø synes.
+
+Evalueringen deler to ting med motoren: regelsettets oppsett (rollevekter,
+bemanningsbehov og hvilke statuser som godtar vakt) og helligdagskalenderen.
+En feil i selve oppsettet eller helligdagene oppdages derfor ikke her; de
+har egne tester.
+
+## 5. Det motoren sammenlignes med
+
+- **`enkel`**: en enkel og gjennomsiktig metode. Den går dag for dag og gir
+  hver plass til den ledige som ligger lengst etter sin forventede andel de
+  siste 365 dagene, med et fratrekk for vakt dagen før eller etter. Ingen
+  grense for hvor mye som tas igjen i én plan, og ingen hensyn til ukedager
+  eller stilling samme dag.
+- **Eksakt fasit** (`eksakt`): små, tilfeldige problemer (fire medarbeidere,
+  åtte dager med én vakt eller fire dager med to) løses ved å prøve alle
+  muligheter. Viser om motorens søk finner den beste løsningen etter sine
+  egne mål.
+- **Grundigere søk** (`sokegap`): planperioder i full størrelse fra en
+  simulering løses også med et langt tyngre, tilfeldig styrt søk
+  (200 000 steg). Viser hvor mye som er å hente på en tyngre
+  optimaliseringsmetode.
+- **Rekkefølge** (`rekkefolge`): den samme simuleringen med medarbeiderne
+  stokket i lista.
+- **Følsomhet** (`folsomhet`): én medarbeider blir opptatt én dag hen ikke
+  hadde vakt. Hvor mye av planen endres?
+
+## 6. Problemet, formalisert
+
+Slik motoren og evalueringen forstår reglene i `docs/personal.md` §6.
+
+**Absolutte krav.** En vakt kan bare gis til en som er aktiv, kvalifisert,
+har vaktandel over 0 % og er uten status den dagen (eller bare har statuser
+som godtar vakten, §6.3 og §6.5). Høyst én vakt per medarbeider per dag.
+Dager før i dag, låste vakter og publiserte vakter uten tillatelse endres
+aldri. Dekningen går foran alle preferanser: en plass står bare udekket når
+ingen kan ta den.
+
+**Preferanser**, veid mot hverandre i én sum (standardvektene i parentes):
+historisk utjevning over 365 dager (20), avstand mellom vakter (6), ulik
+stilling på de to vaktene samme dag (3), jevn belastning i vinduer på seks
+uker (2), rettferdighet i perioden isolert (1), variasjon i ukedager (0,5) og
+stabilitet (0,5 per utbyttet vakt). «Fyll hull» teller endringer foran alle
+preferansene. Vakt 1 og Vakt 2 utjevnes hver for seg; i belastning teller
+Vakt 1 1,5 og Vakt 2 1.
+
+**Forventet belastning.** Hver dags plasser fordeles etter stillingsvekt ×
+vaktandel × fritaksfaktor (§6.2). For tidligere dager teller bare vakter som
+faktisk står i kalenderen.
+
+**Utjevningen i én plan.** Målet for den som ligger etter, er høyst 50 % over
+periodeandelen; den som ligger foran, kan gå ned til null. Det som tas igjen,
+må tas fra noen som er med i perioden: har den med skjevheten sluttet eller er
+borte hele perioden, blir skjevheten stående mellom de andre (#1074).
+
+**Referent** fordeles for seg etter vaktene, med vekt 1 for alle
+kvalifiserte uten vaktfritak; all annen oppføring samme dag blokkerer (§6.4).
+
+**Prioriteringen er en veiing, ikke en streng rekkefølge.** Én vakt for mye
+eller for lite i historikken koster 20, og to vakter på påfølgende dager
+koster 6–9. Motoren godtar derfor vakter to dager på rad for å rette en
+skjevhet på én vakt. Det følger av vektene, ikke av en feil i søket (#1088).
+
+## 7. Resultater 20. desember 2026
+
+Kjørt på `main` (acb8e4c, etter rettingen i #1073): 18 scenarier, 10 frø og
+tre år, omtrent 270 000 fordelte vakter per fordeler. Tallene er
+gjennomsnittet over frøene. Avvik er i antall vakter over 365 dager.
+Eksperimentene i 7.3 er kjørt på d94d67b (før #1073, som bare berører vakter
+ved siden av møter).
+
+### 7.1 Motoren, scenario for scenario
+
+| Scenario | Avvik snitt (Vakt 1 / Vakt 2) | 95 % innenfor | Største (dårligste frø) | Vakt dagen etter | Uker med to eller flere vakter | Samme stilling på begge vaktene | Brudd | Tid per forslag |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `like` | 0,59 / 0,66 | 1,5 / 1,7 | 2,3 / 2,6 (3,6) | 4,4 % | 38 % | 100 % | 0 | 0,16 s |
+| `blandet` | 0,56 / 0,57 | 1,4 / 1,5 | 2,9 / 2,8 (4,1) | 1,5 % | 14 % | 10 % | 0 | 0,18 s |
+| `pilot` | 0,53 / 0,55 | 1,4 / 1,4 | 2,3 / 2,5 (3,8) | 1,4 % | 14 % | 9 % | 0 | 0,28 s |
+| `ujevn` | 0,52 / 0,54 | 1,4 / 1,5 | 2,4 / 2,7 (3,4) | 1,3 % | 13 % | 9 % | 0 | 0,20 s |
+| `moter` | 0,53 / 0,59 | 1,4 / 1,5 | 2,1 / 2,5 (3,3) | 2,6 % | 19 % | 10 % | 0 | 0,22 s |
+| `fravaer` | 1,08 / 0,89 | 3,0 / 3,0 | 13,0 / 6,7 (15,2) | 1,4 % | 14 % | 13 % | 0 | 0,18 s |
+| `utskifting` | 0,51 / 0,55 | 1,4 / 1,4 | 2,4 / 2,4 (2,9) | 1,5 % | 14 % | 18 % | 0 | 0,27 s |
+| `underbemannet` | 0,74 / 0,75 | 1,8 / 2,0 | 2,4 / 2,8 (3,6) | 13,9 % | 84 % | 22 % | 0 | 0,08 s |
+| `overstyring` | 0,81 / 0,87 | 2,2 / 2,3 | 3,7 / 4,2 (5,1) | 5,6 % | 22 % | 19 % | 0 | 0,20 s |
+| `systematisk` | 1,11 / 0,83 | 4,1 / 2,5 | 8,8 / 5,2 (10,6) | 3,2 % | 16 % | 14 % | 0 | 0,20 s |
+| `periode1` | 3,71 / 4,70 | 7,3 / 9,6 | 9,4 / 11,6 (12,9) | 1,1 % | 12 % | 10 % | 0,1 | 0,06 s |
+| `periode2` | 0,50 / 0,50 | 1,4 / 1,3 | 2,2 / 2,2 (3,1) | 1,4 % | 15 % | 12 % | 0 | 0,08 s |
+| `periode8` | 0,71 / 0,77 | 1,9 / 2,0 | 2,7 / 3,1 (3,6) | 1,6 % | 13 % | 9 % | 0 | 0,40 s |
+| `periode13` | 0,72 / 0,82 | 1,8 / 2,1 | 3,0 / 3,8 (5,3) | 1,8 % | 13 % | 9 % | 0 | 0,81 s |
+| `periode26` | 0,95 / 1,00 | 2,4 / 2,6 | 3,6 / 4,0 (5,2) | 1,9 % | 12 % | 9 % | 0 | 1,94 s |
+| `kjent` | 0,47 / 0,51 | 1,3 / 1,3 | 1,9 / 2,1 (2,9) | 1,1 % | 12 % | 11 % | 0 | 0,21 s |
+| `liten` | 0,77 / 0,84 | 1,9 / 2,2 | 2,7 / 3,5 (4,5) | 24,5 % | 94 % | 13 % | 0 | 0,10 s |
+| `stor` | 0,47 / 0,48 | 1,3 / 1,3 | 1,8 / 2,0 (2,4) | 0,3 % | 3 % | 8 % | 0 | 0,24 s |
+
+Ingen vakt sto udekket når den kunne vært dekket, i noe scenario. «Fyll hull»
+endret i snitt 0,9–1,0 vakter per vakt som måtte dekkes på nytt, og foreslo
+ingen endringer rett etter et godtatt forslag. Det ene bruddet (`periode1`,
+frø 7) er forklart i 7.4.
+
+Referent (avvik over 365 dager, av omtrent fem per medarbeider per år):
+
+| Scenario | Avvik snitt | 95 % innenfor | Største (dårligste frø) | Udekket | Udekket, men kunne vært dekket (antall på tre år) |
+| --- | --- | --- | --- | --- | --- |
+| `pilot` | 0,39 | 1,1 | 1,8 (2,4) | 0,2 % | 0,0 |
+| `moter` | 0,38 | 1,0 | 1,6 (1,9) | 1,9 % | 0,7 (høyst 2) |
+| `utskifting` | 0,41 | 1,1 | 1,6 (2,0) | 0,3 % | 0,0 |
+| `liten` | 0,82 | 2,0 | 2,8 (3,2) | 17,0 % | 0,7 (høyst 2) |
+| `stor` | 0,48 | 1,0 | 1,5 (1,7) | 0,0 % | 0,0 |
+
+### 7.2 Hva tallene viser
+
+- **Fordelingen er rettferdig over tid i vanlige oppsett.** Med planer på
+  to til fire uker avviker en medarbeider i snitt omtrent en halv vakt fra
+  forventet antall over et år, 95 % ligger innenfor halvannen, og det største
+  avviket er rundt tre. Avvikene vokser ikke over tid, og ingen medarbeider
+  eller plass i lista favoriseres: gjennomsnittet per medarbeider over tre år
+  ligger innenfor 0,7 vakter fra null (av 50–100 vakter).
+- **Den enkle metoden er omtrent like rettferdig**, og gir færre vakter to
+  dager på rad (0,8 % mot 1,5 %). Motoren er klart bedre på det den enkle
+  ikke ser: ulik stilling på de to vaktene (samme stilling 10 % av dagene mot
+  37 %), jevne ukedager (0,07 mot 0,13) og dekning (den enkle lot en vakt stå
+  udekket uten grunn 0,2 ganger per tre år).
+- **Lange planperioder gir litt større avvik** (0,7–0,8 ved 8 og 13 uker,
+  1,0 ved 26 uker), fordi fravær som blir kjent etter planen, må dekkes av
+  andre. Uten sene endringer (`kjent`) er avviket 0,5.
+- **Planer på én uke forskyver fordelingen** bort fra rollevektene (avvik
+  3,7 og 4,7 i snitt). Se #1087.
+- **Langt fravær uten vaktfritak tas bare delvis igjen** (`fravaer`: største
+  avvik 13 vakter). Det følger av taket på 50 % per plan og tidshorisonten
+  på 365 dager, og er en vedtatt skjerming, ikke en feil (§6.1).
+- **Manuelle overstyringer rettes opp så langt taket tillater.** Gis hver
+  åttende vakt til en annen, øker avviket til 0,8–0,9. Gis halvparten av én
+  medarbeiders vakter bort hver gang (`systematisk`), blir den medarbeideren
+  liggende 14 Vakt 1 etter over tre år.
+- **Tidsbruken er lav**: 0,1–0,3 sekunder per forslag for fire uker, to
+  sekunder for et halvt år (høyst 3,3 sekunder).
+
+### 7.3 Søket målt mot fasit og mot tyngre metoder
+
+- **Eksakt fasit** (`eksakt --antall 400`): dekningen var lik det beste
+  mulige i alle 800 små problemer. Motoren fant den beste løsningen etter
+  sine egne mål i 311 av 400 (én vakt per dag) og 247 av 400 (to vakter per
+  dag). I de andre var kostnaden i snitt 4 % høyere enn den beste.
+- **Tyngre søk** (`sokegap`): et tilfeldig styrt søk med 200 000 steg fant
+  planer med 3,2 % lavere kostnad i `blandet` (høyst 9 %) og 2,3 % i `pilot`.
+  Det tilsvarer 0,2 kostnadsenheter per vakt, mot 20 for én vakts skjevhet.
+  En tyngre optimaliseringsmetode vil ikke gi merkbart bedre planer.
+- **Rekkefølge** (`rekkefolge`): stokkes medarbeiderlista, blir planene
+  andre (omtrent en femdel av vaktene havner hos samme medarbeider), men
+  ingen får mer enn to vakter mer eller mindre over tre år, og plassen i
+  lista gir ingen fordel.
+- **Følsomhet** (`folsomhet`): blir én medarbeider opptatt én dag hen ikke
+  hadde vakt, endrer «Fordel på nytt» 21 % av vaktene i perioden, mens
+  «Fyll hull» ikke endrer noe. «Fordel på nytt» er derfor ikke egnet etter
+  at en plan er kunngjort; «Fyll hull» er det.
+
+### 7.4 Funn
+
+| Sak | Funn | Status 20.12.2026 |
+| --- | --- | --- |
+| #1073 | En vakt ved siden av et møte med svaret «Ja» ble byttet ut ved hvert nytt forslag (fagmiljøer med flere statuser samme dag). | Rettet (PR #1075). Tallene over er etter rettingen. |
+| #1074 | Skjevheten hos en som har sluttet eller er borte hele perioden, stanset utjevningen mellom de andre. | Peder valgte 20.12.2026 at de som er med, bærer den, etter forventningen de hadde da den oppsto. Egen PR. |
+| #1087 | Planer på én uke forskyver fordelingen bort fra rollevektene, fordi taket på 50 % blir under en halv vakt. | Peder vedtok 20.12.2026 et minste tak på en halv vakt. Egen PR. |
+| #1088 | Vakt to dager på rad forekommer oftere enn nødvendig. | Peder vedtok 20.12.2026 standardvekten 12 for avstand (før 6). Egen PR. |
+| #1094 | Uten flere statuser samme dag: en vakt som erstattet et møte med svaret «Bare vakt 2», kan senere byttes til Vakt 1 av «Fyll hull», fordi svaret ikke lenger står i kalenderen. Én gang på 30 simulerte år med ukesplaner. | Åpen, lav alvorlighet. Piloten er ikke berørt. |
+
+Observasjoner som følger av reglene og ikke er meldt som feil:
+
+- Referent står en sjelden gang udekket selv om en full omrokering av
+  vaktene kunne dekket den (0,7 ganger på tre år i oppsett med svært mange
+  møter eller bare fire medarbeidere, ingen i pilotoppsettet). Fordelingen
+  bytter høyst én vakt for å dekke Referent (§6.4).
+- Ved underbemanning fordeles de udekkede plassene likt på Vakt 1 og Vakt 2.
+
+Når en regel i fordelingen endres, kjøres de berørte scenariene før og etter
+(`sammenlign`), og resultatet føres inn her i samme PR.

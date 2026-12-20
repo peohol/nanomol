@@ -34,6 +34,7 @@ ett sted hver:
 | [personal-pilot.md](personal-pilot.md) | Piloten i OUS Klinisk farmakologi: beslutningsgrunnlaget for personvernet, trinnene, sjekklisten og behandlingsoversikten |
 | [personal-oppbevaring.md](personal-oppbevaring.md) | Automatisk sletting etter oppbevaringstiden (#754) |
 | [personal-kalenderabonnement.md](personal-kalenderabonnement.md) | Abonnement på egne vakter, statuser og aktiviteter i Outlook, Google og Apple (#993), med personvernvurderingen før aktivering |
+| [personal-simulering.md](personal-simulering.md) | Langtidssimulering og uavhengig evaluering av vakt- og referentfordelingen (#1071): kjøres før og etter hver endring i reglene eller motoren |
 
 ## 1. Formål
 
