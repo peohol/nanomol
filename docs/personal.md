@@ -1925,10 +1925,22 @@ bindende detaljspesifikasjon.
   tittel og sidesti, ingen kall til databasen (K-SKJ-2). Svarer databasen
   «Finnes ikke.» (funksjonen slått av siden rettighetene ble hentet, eller
   avsluttet medlemskap), er siden det samme. Koden ligger i `src/personal/`
-  og hentes bare gjennom lastingene i `src/sidekode.ts` (`Personalside` og
-  forsidepanelene `Dagenidag` og `Minevakterpanel`), aldri på forhånd
+  og hentes bare gjennom lastingene i `src/sidekode.ts` (`Personalside`,
+  forsidepanelene og beskjedene, påminnelsene og byttet), aldri på forhånd
   (K-SKJ-8); en test følger importtreet fra inngangen og hver side og
-  feiler på en statisk import av personalkoden.
+  feiler på en statisk import av personalkoden. Forsidepanelene henter
+  bare det de viser: vinduet for en aktivitet (`Aktivitetsvindu`) hentes
+  når en aktivitet åpnes, og forhåndslastes når nettleseren er ledig
+  (`Aktivitetsvindulaster`, #1084).
+- **Stilarkene** (#1084). Appen har ett navnerom for CSS, og kalenderens
+  stilark blir liggende i dokumentet etter at brukeren har forlatt den. Hver
+  velger i `src/personal/**/*.css` begynner derfor med en av Personals egne
+  klasser eller står på dokumentet (`:root`), og et merke på dokumentet har
+  et navn ingen annen kode bruker (`data-kalenderdrag` mens noe dras,
+  `kalender/drag.ts`; felles kode merker sine egne elementer med
+  `data-drar`). `:where(.kalender) …` avgrenser et merke gestkoden setter
+  på vilkårlige elementer, uten å endre vekten. `stilark.test.ts` håndhever
+  det.
 - **Fanene** står i `PERSONALSIDER` i `src/personaltilgang.ts`, én
   oppføring per side med leddet i adressen (`PERSONALFANER` i
   `src/domain/rute.ts`, `#/personal/medarbeidere`), navnet, ikonet og

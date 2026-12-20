@@ -41,7 +41,8 @@ import { tidssoneFor } from '../kalender/data'
 import { useDagensDato } from '../kalender/klokke'
 import { useAktivitetsangring } from './angring'
 import { Aktivitetsrad } from './Aktivitetsrad'
-import { Aktivitetsvindu, forekomstvalg, type Aktivitetsvalg } from './Aktivitetsvindu'
+import { forekomstvalg, type Aktivitetsvalg } from './aktivitetsvalg'
+import { Aktivitetsvindulaster, useAktivitetsvinduKlart } from './Aktivitetsvindulaster'
 import { useAktiviteter } from './hent'
 import { iKategori } from './visning'
 import './aktiviteter.css'
@@ -62,6 +63,7 @@ export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitets
   const iDag = useDagensDato(useMemo(() => (g ? tidssoneFor(g, fagmiljo.id) : null), [g, fagmiljo.id]))
   const aktiviteter = useAktiviteter(g ? fagmiljo.id : null, iDag, iDag)
   const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>(`aktivitetspanel/${fagmiljo.id}/${kategori ?? 'alle'}/vindu`, null)
+  useAktivitetsvinduKlart()
   const rader = useMemo(
     (): Aktivitetsforekomst[] => (aktiviteter.status === 'klar' && iDag ? iKategori(aktiviteter.forekomster, kategori).sort(sammenlignForekomster) : []),
     [aktiviteter, iDag, kategori],
@@ -112,7 +114,7 @@ export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitets
           </Maallenke>
         )}
       </section>
-      {vindu && g ? <Aktivitetsvindu fagmiljo={fagmiljo.id} grunnlag={g} valg={vindu} onEndret={onEndret} onUtfort={utfort} onLukk={lukk} /> : null}
+      {vindu && g ? <Aktivitetsvindulaster fagmiljo={fagmiljo.id} grunnlag={g} valg={vindu} onEndret={onEndret} onUtfort={utfort} onLukk={lukk} /> : null}
       {melding}
     </>
   )

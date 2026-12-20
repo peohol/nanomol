@@ -25,6 +25,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { addMonths, endOfMonth, startOfMonth } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
+import { drar } from '../drag'
 
 export interface Tidsrom {
   fra: IsoDate
@@ -80,7 +81,7 @@ const RULLEFELT = 'data-rullefelt'
  */
 function opptatt(): boolean {
   if (typeof document === 'undefined') return false
-  return document.documentElement.hasAttribute('data-drar') || !!document.querySelector(`.periodegester:not([aria-hidden]), [data-zoomer], [${RULLEFELT}]`)
+  return drar() || !!document.querySelector(`.periodegester:not([aria-hidden]), [data-zoomer], [${RULLEFELT}]`)
 }
 
 /**

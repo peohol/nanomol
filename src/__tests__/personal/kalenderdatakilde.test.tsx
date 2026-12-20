@@ -49,6 +49,7 @@ import { DomainError, removeEntry, setExemption, setStatus, updateDetails } from
 import { endOfMonth } from '@delt/personal/dates'
 import { OWN_BLOCK } from '@delt/personal/own'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
+import { drar } from '../../personal/kalender/drag'
 import type { Medarbeider } from '../../personal/medarbeidere/modell'
 import type { Endring, Kalendergrunnlag, Lestoppforing } from '../../personal/kalender/data'
 import { Rutenett } from './flyttrutenett'
@@ -1841,7 +1842,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
         expect(status).toBeTruthy()
         finger('pointerdown', status)
         await hold()
-        expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+        expect(drar()).toBe(false)
         expect(rute('b', '2026-12-03').hasAttribute('data-omrade-bekreftet')).toBe(true)
         finger('pointerup', status)
         act(() => void status.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })))
@@ -1860,7 +1861,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
         // Løftet før tiden: et vanlig trykk, som velger bare cellen.
         await trykk(rute('b', '2026-12-04'), OMRADETRYKK.holdMs - 200)
         expect(valgt()).toEqual(['a|2026-12-01', 'a|2026-12-03', 'b|2026-12-01', 'b|2026-12-02', 'b|2026-12-03', 'b|2026-12-04'])
-        expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+        expect(drar()).toBe(false)
         expect(db.endringer).toEqual([])
         expect(iDb('b', '2026-12-03')).toBe(S.away)
         expect(iDb('a', '2026-12-01')).toBe(S.homeOffice)
@@ -1925,7 +1926,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
         // Med én finger igjen virker gesten som før.
         await trykk(rute('b', '2026-12-02'))
         expect(valgt()).toEqual(['a|2026-12-01', 'a|2026-12-02', 'b|2026-12-01', 'b|2026-12-02'])
-        expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+        expect(drar()).toBe(false)
         expect(db.endringer).toEqual([])
       })
 
@@ -1935,9 +1936,9 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
         const status = rute('a', '2026-12-02').querySelector('[data-flytt]')!
         finger('pointerdown', status)
         await hold()
-        expect(document.documentElement.hasAttribute('data-drar')).toBe(true)
+        expect(drar()).toBe(true)
         finger('pointerup', status)
-        expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+        expect(drar()).toBe(false)
         expect(valgt()).toEqual([])
         expect(db.endringer).toEqual([])
       })
