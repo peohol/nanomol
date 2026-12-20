@@ -2,6 +2,7 @@ import { acceptsDuty, allocationSettings, staffingKind, taskStatusIds } from '..
 import { diffDays, formatDateNo, isIsoDate, todayIn, weekdayIndex } from '../dates.ts';
 import { DomainError } from '../commands.ts';
 import { dutyShareAt } from '../dutyShare.ts';
+import { isWorkday } from '../people.ts';
 import { entriesByDate, entryProblems, freeForNew, personById, requiredCount, rulesForDate, rulesInPeriod, staffingCap, statusIndex, type EntryDraft, type Violation } from '../rules.ts';
 import type { AllocationSettings, CalendarEntry, IsoDate, Person, PlannerState, StaffingKind, StaffingRequirement } from '../types.ts';
 import { dateOfDay, dayNumber, expectedIn, possibleDay, shareTable, type Window } from './expected.ts';
@@ -105,6 +106,15 @@ export interface Problem {
   fixed: { day: number; type: number }[][];
   /** De samme, per dag (for målet om ulik kategori samme dag). */
   fixedByDay: Map<number, { person: number; type: number }[]>;
+  /**
+   * Arbeidsdagnummeret for hver dag i vurderingsrommet, fra dagnummer
+   * `workdayStart`: antall arbeidsdager i fagmiljøets arbeidskalender til og
+   * med dagen, etter regelsettet som gjaldt datoen (`isWorkday`). Avstanden
+   * mellom vakter regner neste arbeidsdag som dagen etter (`spacingGap` i
+   * cost.ts).
+   */
+  workdayStart: number;
+  workdayNumbers: Int32Array;
   /** Låste eller publiserte vakter som bryter reglene. De endres ikke, men vises. */
   untouchedInvalid: CalendarEntry[];
   /** Kan samme person ha begge plassene samme dag? Aldri: én status per medarbeider per dag. */
@@ -399,6 +409,15 @@ export function buildProblem(base: PlannerState, request: AllocationRequest, tod
   }
   for (const list of fixed) list.sort((a, b) => a.day - b.day || a.type - b.type);
 
+  // Arbeidsdagnummer i hele vurderingsrommet, slik at neste arbeidsdag kan regnes som dagen etter (A-FOR-10).
+  const workdayStart = hStart - SPACING_MARGIN;
+  const workdayNumbers = new Int32Array(toDay + SPACING_MARGIN - workdayStart + 1);
+  for (let i = 0, n = 0; i < workdayNumbers.length; i++) {
+    const date = dateOfDay(workdayStart + i);
+    if (isWorkday(date, rulesForDate(base, date, today))) n += 1;
+    workdayNumbers[i] = n;
+  }
+
   // Forventet antall (se expected.ts). Før perioden: vaktene som faktisk ble satt opp, så manglende
   // registreringer ikke gir inntrykk av for få vakter. Fra perioden: behovet. Vaktenes tabell ser bort fra
   // de lettere oppgavene, også bakover i tid, så de ikke påvirker ukedagsmål eller annen vaktstatistikk (§6.4).
@@ -461,6 +480,8 @@ export function buildProblem(base: PlannerState, request: AllocationRequest, tod
     invalid,
     fixed,
     fixedByDay,
+    workdayStart,
+    workdayNumbers,
     untouchedInvalid,
     sameDayOk,
     publishedGaps,

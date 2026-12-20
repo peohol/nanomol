@@ -27,7 +27,7 @@ export const FORDELINGSVALG: readonly { felt: keyof AllocationSettings; navn: st
     navn: 'Historisk utjevning',
     forklaring: 'Hvor sterkt fordelingen jevner ut skjevheter fra tidligere vakter, så hver medarbeider over tid nærmer seg sitt forventede antall.',
   },
-  { felt: 'spacing', navn: 'Avstand mellom vakter', forklaring: 'Hvor sterkt fordelingen unngår at samme medarbeider får vakter tett på hverandre.' },
+  { felt: 'spacing', navn: 'Avstand mellom vakter', forklaring: 'Hvor sterkt fordelingen unngår at samme medarbeider får vakter tett på hverandre. Neste arbeidsdag regnes som dagen etter, så fredag og mandag er to vakter på rad.' },
   {
     felt: 'shortTerm',
     navn: 'Jevn belastning over tid',

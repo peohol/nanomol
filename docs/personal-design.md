@@ -1070,8 +1070,9 @@ etterprøve.
   - Ved fordelingen forsøker den å: utjevne forskjeller i tidligere
     vaktbelastning, basert på rollevekter, individuelle vaktandeler og
     vaktfritak; spre vaktene jevnt over tid; unngå at samme medarbeider får
-    vakter tett etter hverandre; variere hvilke ukedager medarbeiderne har
-    vakt; gi ulike vakter samme dag til medarbeidere i ulike stillinger; og
+    vakter tett etter hverandre, også fredag og mandag; variere hvilke
+    ukedager medarbeiderne har vakt; gi ulike vakter samme dag til
+    medarbeidere i ulike stillinger; og
     beholde eksisterende gyldige tildelinger ved oppdatering av planen. Et
     hensyn som har vekt 0 i fagmiljøets regler, nevnes ikke (uten historisk
     utjevning står «fordele vaktene i perioden etter …» i stedet), og ulike

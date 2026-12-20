@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import '../hjelp';
 import { added, d, makeState, newStatus, onlyDuties, person, withHistory as withHistoryOn, workdays } from '../fixtures';
 import { DEFAULT_ALLOCATION, DEFAULT_STATUSES, STATUS_IDS as S } from '@delt/personal/catalog';
-import { addDays, diffDays } from '@delt/personal/dates';
+import { addDays, eachDay } from '@delt/personal/dates';
 import { PermissionError } from '@delt/personal/permissions';
 import { analyzeMove, commitMove } from '@delt/personal/move';
 import { entryProblems, presenceOf } from '@delt/personal/rules';
+import { isWorkday } from '@delt/personal/people';
 import type { CalendarEntry, IsoDate, Person, PlannerState, StaffingRequirement } from '@delt/personal/types';
 import { acceptProposal, explainSlot, proposeAllocation, PUBLISHED_WITHOUT_PERMISSION, publishPlan, setEntryLocked, STALE_PROPOSAL_MESSAGE, type Proposal } from '@delt/personal/allocation/proposal';
 import { allocationPeriodError, buildProblem, HISTORY_WINDOW, type AllocationRequest } from '@delt/personal/allocation/model';
@@ -59,34 +60,60 @@ describe('fasit: rollevekter og rettferdighet', () => {
     expect(allValid(s)).toBe(true);
   });
 
-  it('ved like gode alternativer: ulik kategori samme dag, ingen vakt to dager på rad', () => {
+  it('ved like gode alternativer: ulik kategori samme dag, ingen vakt to arbeidsdager på rad', () => {
     const s = propose(twoAndTwo()).state;
     const cat = new Map(s.people.map((p) => [p.id, p.categoryId]));
-    for (const date of workdays(JAN_FROM, JAN_TO)) {
+    const days = workdays(JAN_FROM, JAN_TO);
+    for (const date of days) {
       const day = duties(s).filter((e) => e.date === date);
       expect(day).toHaveLength(2);
       expect(cat.get(day[0]!.personId)).not.toBe(cat.get(day[1]!.personId));
     }
-    // Hver person har 6 av 12 hverdager; det går uten å ha vakt to kalenderdager på rad.
+    // Hver person har 6 av 12 arbeidsdager; det går uten vakt to arbeidsdager på rad, heller ikke fredag og mandag (#1200).
     for (const p of s.people) {
-      const dates = duties(s).filter((e) => e.personId === p.id).map((e) => e.date).sort();
-      for (let i = 1; i < dates.length; i++) expect(diffDays(dates[i - 1]!, dates[i]!)).toBeGreaterThan(1);
+      const mine = duties(s).filter((e) => e.personId === p.id).map((e) => days.indexOf(e.date)).sort((a, b) => a - b);
+      for (let i = 1; i < mine.length; i++) expect(mine[i]! - mine[i - 1]!).toBeGreaterThan(1);
     }
   });
 
-  it('avstand mellom vakter (#1088): to Vakt 1 på rad koster 18, fredag og mandag 2, for avstanden regnes i kalenderdager', () => {
-    // Én medarbeider får begge vaktene. Kostnaden er vekten (12) × belastningen (1,5 for Vakt 1) / avstanden i annen.
+  describe('avstand mellom vakter (#1088, #1200): kalenderdager, men neste arbeidsdag er alltid dagen etter', () => {
+    // Én medarbeider får begge vaktene. Kostnaden er vekten (8) × belastningen (1,5 for Vakt 1) / avstanden i annen.
     const one = onlyDuties(stateWith([person('a', 'lis')]), [S.duty1]);
-    const spacing = (from: string, to: string) => {
-      const p = propose(one, { from, to });
+    const spacing = (from: string, to: string, s: PlannerState = one) => {
+      const p = propose(s, { from, to });
       expect(countOf(p.state, 'a', S.duty1, from, to)).toBe(2);
       return p.score.breakdown.spacing;
     };
-    expect(DEFAULT_ALLOCATION.spacing).toBe(12);
-    // Mandag 4. og tirsdag 5. januar 2027: én dags avstand.
-    expect(spacing('2027-01-04', '2027-01-05')).toBeCloseTo(18, 6);
-    // Fredag 8. og mandag 11. januar: tre dagers avstand, en niendedel. Helgen imellom gjør at det ikke regnes som to dager på rad.
-    expect(spacing('2027-01-08', '2027-01-11')).toBeCloseTo(2, 6);
+    /** Vakt bare på disse ukedagene (mandag = 0). */
+    const bare = (...weekdays: number[]) => withStaffing(one, (n, wd) => (weekdays.includes(wd) ? n : 0));
+
+    it('mandag og tirsdag koster 12', () => {
+      expect(DEFAULT_ALLOCATION.spacing).toBe(8);
+      // Mandag 4. og tirsdag 5. januar 2027: én dag.
+      expect(spacing('2027-01-04', '2027-01-05')).toBeCloseTo(12, 6);
+    });
+
+    it('fredag og mandag er to vakter på rad og koster like mye: 12 (Peder 20.12.2026)', () => {
+      // Fredag 8. og mandag 11. januar 2027. Før #1200: tre kalenderdager, en niendedel.
+      expect(spacing('2027-01-08', '2027-01-11')).toBeCloseTo(12, 6);
+    });
+
+    it('over helligdager: onsdag før påske og tirsdag etter er to vakter på rad', () => {
+      // Påsken 2027: skjærtorsdag 25.3., langfredag 26.3. og 2. påskedag 29.3. er helligdager.
+      expect(eachDay('2027-03-24', '2027-03-30').filter((x) => isWorkday(x, one.rules))).toEqual(['2027-03-24', '2027-03-30']);
+      expect(spacing('2027-03-24', '2027-03-30')).toBeCloseTo(12, 6);
+    });
+
+    it('lengre avstander telles i kalenderdager som før: mandag–onsdag en firedel, fredag–tirsdag en sekstendel', () => {
+      // Mandag 4. og onsdag 6. januar: 12 / 4. Fredag 8. og tirsdag 12. januar: fire dager, 12 / 16, ikke 12 / 4.
+      expect(spacing('2027-01-04', '2027-01-06', bare(0, 2))).toBeCloseTo(3, 6);
+      expect(spacing('2027-01-08', '2027-01-12', bare(1, 4))).toBeCloseTo(0.75, 6);
+    });
+
+    it('arbeider fagmiljøet i helgene, er fredag og mandag tre dager fra hverandre som før', () => {
+      const helg = { ...one, rules: { ...one.rules, workCalendar: { weekdays: [true, true, true, true, true, true, true] as const, holidays: false, holidayCalendar: 'no' as const } } } as PlannerState;
+      expect(spacing('2027-01-08', '2027-01-11', helg)).toBeCloseTo(12 / 9, 6);
+    });
   });
 
   it('ukedagene varierer: ingen får samme vakttype på samme ukedag mer enn nødvendig', () => {
@@ -195,6 +222,21 @@ describe('rettferdighet over tid (Peders fasit 26.11.2026)', () => {
   it('uten historikk, eller med lik historikk, deles perioden likt', () => {
     expect(newCounts(twoLis(), S.duty1, ['a', 'b'])).toEqual([5, 5]);
     expect(newCounts(withHistory(twoLis(), S.duty1, [['a', 10], ['b', 10]]), S.duty1, ['a', 'b'])).toEqual([5, 5]);
+  });
+
+  it('eksempelet også når den som skal ta igjen, hadde de siste vaktene, og fredag og mandag er vakter på rad (#1200)', () => {
+    // a hadde de 12 første, b de 8 siste av 20 arbeidsdager rett før i dag. Den nye perioden er 10 arbeidsdager over en
+    // helg, så 7 vakter for b gir minst tre par på neste arbeidsdag. Utjevningen går likevel foran avstanden (vekt 8;
+    // med 12 ble det 4 og 6).
+    const lis = twoLis();
+    const past = eachDay('2026-12-03', '2026-12-31').filter((x) => isWorkday(x, lis.rules));
+    expect(past).toHaveLength(20);
+    const s: PlannerState = { ...lis, entries: past.map((date, k): CalendarEntry => ({ id: `h-${date}`, personId: k < 12 ? 'a' : 'b', date, statusId: S.duty1, ruleVersion: 1 })) };
+    const from = '2027-01-11';
+    const to = '2027-01-22';
+    const p = proposeAllocation(s, 'planner', { from, to, mode: 'new' }, '2027-01-03');
+    expect(p.uncovered).toEqual([]);
+    expect([countOf(p.state, 'a', S.duty1, from, to), countOf(p.state, 'b', S.duty1, from, to)]).toEqual([3, 7]);
   });
 
   it('manglende registreringer gir ikke inntrykk av for få vakter: dager uten vakter gir ingen forventning', () => {

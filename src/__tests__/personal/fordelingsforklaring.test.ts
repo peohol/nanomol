@@ -21,7 +21,7 @@ describe('punktene i «Hvordan fordeles vaktene?»', () => {
     expect(h).toEqual([
       'Utjevne forskjeller i tidligere vaktbelastning, basert på rollevekter, individuelle vaktandeler og vaktfritak.',
       'Spre vaktene jevnt over tid.',
-      'Unngå at samme medarbeider får vakter tett etter hverandre.',
+      'Unngå at samme medarbeider får vakter tett etter hverandre, også fredag og mandag.',
       'Variere hvilke ukedager medarbeiderne har vakt.',
       'Gi ulike vakter samme dag til medarbeidere i ulike stillinger.',
       'Beholde eksisterende gyldige tildelinger ved oppdatering av planen.',

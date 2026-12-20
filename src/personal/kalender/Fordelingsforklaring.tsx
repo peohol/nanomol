@@ -30,7 +30,7 @@ const HENSYN: readonly { tekst: string; gjelder: (a: AllocationSettings, vakttyp
     gjelder: (a) => a.historyFairness <= 0 && a.periodFairness > 0,
   },
   { tekst: 'Spre vaktene jevnt over tid.', gjelder: (a) => a.shortTerm > 0 },
-  { tekst: 'Unngå at samme medarbeider får vakter tett etter hverandre.', gjelder: (a) => a.spacing > 0 },
+  { tekst: 'Unngå at samme medarbeider får vakter tett etter hverandre, også fredag og mandag.', gjelder: (a) => a.spacing > 0 },
   { tekst: 'Variere hvilke ukedager medarbeiderne har vakt.', gjelder: (a) => a.weekday > 0 },
   { tekst: 'Gi ulike vakter samme dag til medarbeidere i ulike stillinger.', gjelder: (a, n) => a.mixedCategories > 0 && n > 1 },
   // «Fyll hull» bytter ut så få gyldige vakter som mulig; «Fordel på nytt» veier det med `stability`.
