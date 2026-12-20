@@ -11,7 +11,7 @@ import { ownChangeBlocker, ownEntryBlocker } from './own.ts';
 import { dayKind, outsideEmployment } from './people.ts';
 import { can, missingAction, permissionMessage } from './permissions.ts';
 import { checkNote } from './privacy.ts';
-import { cellIndex, cellKey, coverageEffects, dayCoverage, entriesAt, entriesByDate, entryAt, periodenesBrodager, periodeRegler, personAt, personById, planSet, rulesForDate, staffingCap, statusIndex, transitionErrors, type CoverageEffect, type Violation } from './rules.ts';
+import { cellIndex, cellKey, coverageEffects, dayCoverage, entriesAt, entriesByDate, entryAt, hopperOverFridag, periodenesBrodager, periodeRegler, personAt, personById, planSet, rulesForDate, staffingCap, statusIndex, transitionErrors, type CoverageEffect, type Violation } from './rules.ts';
 import { delerFra, delPaa, endreFra, kanGjentas, medEndring, sammeRegel, SERIEHORISONT_DAGER, seriensInnhold, type Seriedel, type Serieendring, type Serieunntak, type Statusserie } from './statusserier.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role, RuleSet, TimeRange } from './types.ts';
 
@@ -1246,8 +1246,9 @@ function planlegg(g: Periodegrunnlag, op: Enkeltoperasjon, valg: Periodevalg): {
   if (!gammelSerie) for (const [d, e] of t.gamle) if (!t.maal.has(d) || t.bytte) fjernes.add(e.id);
 
   for (const [d, m] of t.maal) {
-    // En fridag statusen ikke gjelder (Opplæring i helgen), hopper serien over uten å spørre (`fridagerI`).
-    if (serielag && !kanStaa(state, M, S, d, today)) continue;
+    // En fridag statusen ikke gjelder (Opplæring i helgen), eller som en gjentakelse hopper over (#1159), tar
+    // serien ikke med, uten å spørre (`fridagerI`).
+    if (t.serieplan && (!kanStaa(state, M, S, d, today) || hopperOverI(state, t.serieplan.deler, d, today))) continue;
     const rules = rulesForDate(state, d, today);
     const def = statusIndex(rules).get(S);
     const navn = def?.name ?? 'Statusen';
@@ -1687,9 +1688,24 @@ function sammeSerie(s: Statusserie, deler: readonly Seriedel[], unntak: readonly
 
 const unikSperre = (liste: Periodesperre[]) => [...new Map(liste.map((s) => [`${s.dato ?? ''}|${s.grunn}`, s])).values()];
 
-/** Datoene en status som gjelder arbeidsdager, ikke kan stå i serien (helg, helligdag): de hoppes over uten å spørre (#849). */
+/**
+ * Om serien med disse delene hopper over datoen som fridag (#1159), som `personal.skriv_statusserie`: bare en
+ * vanlig gjentakelse (også en periode som gjentas), til «Også på fridager» er valgt. En serieperiode følger
+ * periodenes egne regler.
+ */
+function hopperOverI(state: PlannerState, deler: readonly Seriedel[], d: IsoDate, today: IsoDate): boolean {
+  const del = delPaa(deler, d);
+  return !!del && hopperOverFridag(state, del.regel, d, today) && !periodeform(deler, periodeRegler(state));
+}
+
+/**
+ * Datoene serien ikke tar med fordi de er fridager: der en status som gjelder arbeidsdager, ikke kan stå (helg,
+ * helligdag, #849), og der en gjentakelse hopper over fridagen (#1159). De hoppes over uten å spørre.
+ */
 function fridagerI(g: Periodegrunnlag, M: string, S: string, deler: readonly Seriedel[], vindu: { fra: IsoDate; til: IsoDate }): IsoDate[] {
-  return forekomsterI(deler, storst(vindu.fra, g.today), minst(vindu.til, horisont(g.today))).filter((d) => !kanStaa(g.state, M, S, d, g.today));
+  return forekomsterI(deler, storst(vindu.fra, g.today), minst(vindu.til, horisont(g.today))).filter(
+    (d) => !kanStaa(g.state, M, S, d, g.today) || hopperOverI(g.state, deler, d, g.today),
+  );
 }
 
 /** Nettoendringen i vakter per medarbeider og vakttype på de berørte dagene. */

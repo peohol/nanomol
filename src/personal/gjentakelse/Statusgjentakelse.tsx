@@ -13,10 +13,11 @@
  * og for en status som kan gjentas eller alt gjentas; serveren avgjør alt på
  * nytt.
  */
-import { useEffect, useState } from 'react'
-import { periodeRegler } from '@delt/personal/rules'
+import { useCallback, useEffect, useState } from 'react'
+import { calendarDayKind } from '@delt/personal/people'
+import { periodeRegler, rulesForDate } from '@delt/personal/rules'
 import { gjeldendeRegel, kanGjentas, sammeRegel, type Statusserie } from '@delt/personal/statusserier'
-import type { CalendarEntry } from '@delt/personal/types'
+import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { useKalender } from '../kalender/Kalenderdata'
 import { Gjentavelger } from './Gjentavalg'
 import { useSerieredigering } from './serieredigeringskontekst'
@@ -28,6 +29,8 @@ export function Statusgjentakelse({ entry }: { entry: CalendarEntry }) {
   const { fagmiljo, today, state } = k
   const sr = useSerieredigering()
   const [serie, settSerie] = useState<Statusserie | null>(null)
+  // Fagmiljøets arbeidskalender: en gjentakelse hopper over fridagene til «Også på fridager» er valgt (#1159).
+  const dagslag = useCallback((d: IsoDate) => calendarDayKind(d, rulesForDate(state, d, today)), [state, today])
 
   // Serien forekomsten hører til, med delene; hentes på nytt når serien eller cellen er endret.
   const revisjon = k.revisjon(entry)
@@ -59,6 +62,7 @@ export function Statusgjentakelse({ entry }: { entry: CalendarEntry }) {
         regel={gjeldende?.regel ?? null}
         regelStart={gjeldende?.anker}
         disabled={sr.opptatt}
+        dagslag={dagslag}
         onEndre={(regel) => {
           if (!entry.series) return regel ? sr.gjenta(entry, regel) : undefined
           if (gjeldende && regel && sammeRegel(regel, gjeldende.regel)) return

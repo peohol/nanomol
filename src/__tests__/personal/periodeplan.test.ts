@@ -627,8 +627,8 @@ describe('en annen status for en periode som gjentas, med flere deler (#905, kon
       [blokker[2], SLUTT, S.away, 'Hytta'],
     ])
     expect(p.endring.bytter).toEqual({ status: S.vacation, fra: MAN, til: SLUTT })
-    // Alle blokkene, også de i den senere delen, er nye forekomster.
-    expect(p.resultat.datoer).toEqual(expect.arrayContaining(alle))
+    // Alle blokkene, også de i den senere delen, er nye forekomster. Første nyttårsdag hopper gjentakelsen over (#1159).
+    expect(p.resultat.datoer).toEqual(alle.filter((d) => d !== '2027-01-01'))
   })
 
   it('en ny takt erstatter bare delen blokken er i; senere deler står i den gamle serien', () => {

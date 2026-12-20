@@ -121,7 +121,7 @@
   min-block-size: var(--hoyde-trykk);
 }
 
-.gjenta__valg input[type='radio'] {
+.gjenta__valg input:is([type='radio'], [type='checkbox']) {
   inline-size: 1.15em;
   block-size: 1.15em;
   margin: 0;
@@ -130,6 +130,16 @@
 
 .gjenta__valg > label {
   cursor: pointer;
+}
+
+.gjenta__fridager > label {
+  cursor: pointer;
+}
+
+.gjenta__hjelp {
+  margin: 0;
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
 }
 
 .gjenta__vurdering {

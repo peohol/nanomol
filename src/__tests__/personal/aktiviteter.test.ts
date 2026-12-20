@@ -106,7 +106,7 @@ const flyttRett = (serie: string, dato: string, ny: string, tittel: string) =>
     )
   })
 
-const ukentlig = (ukedager: number[], slutt: unknown = { type: 'aldri' }) => ({ frekvens: 'uke', intervall: 1, ukedager, slutt })
+const ukentlig = (ukedager: number[], slutt: unknown = { type: 'aldri' }) => ({ frekvens: 'uke', intervall: 1, ukedager, fridager: true, slutt })
 const ukedag = (d: string) => ((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1
 const datoer = (liste: Aktivitetsforekomst[], tittel: string) => liste.filter((f) => f.tittel === tittel).map((f) => f.dato)
 
@@ -186,7 +186,7 @@ describe('kontrollene', () => {
       aktivitet({ malgruppe: { type: 'personer', personer: ['ikke-en-id'] } }),
       aktivitet({ malgruppe: { type: 'ingen' } as never }),
       aktivitet({ regel: { frekvens: 'uke', intervall: 1, ukedager: [], slutt: { type: 'aldri' } } as never }),
-      aktivitet({ regel: { frekvens: 'dag', intervall: 0, slutt: { type: 'aldri' } } as never }),
+      aktivitet({ regel: { frekvens: 'dag', intervall: 0, fridager: true, slutt: { type: 'aldri' } } as never }),
       aktivitet({ start: '1999-12-31' }),
       { ...aktivitet(), ekstra: 1 },
       [],
@@ -324,7 +324,7 @@ describe('eierskap og rettigheter (A-AKT-03)', () => {
 describe('seriene (§9.3)', () => {
   it('endrer og sletter bare denne, og lar den følge serien igjen', async () => {
     const start = addDays(iDag, 1)
-    let s: Aktivitetsserie | undefined = await opprett(k.Ola, aktivitet({ tittel: 'Morgenmøte', start, regel: { frekvens: 'dag', intervall: 1, slutt: { type: 'antall', antall: 5 } } }))
+    let s: Aktivitetsserie | undefined = await opprett(k.Ola, aktivitet({ tittel: 'Morgenmøte', start, regel: { frekvens: 'dag', intervall: 1, fridager: true, slutt: { type: 'antall', antall: 5 } } }))
     const andre = addDays(start, 1)
     ;[s] = await endre(k.Ola, s!, 'bare_denne', andre, aktivitet({ tittel: 'Morgenmøte (lang)', start: andre, fra: 8 * 60, til: 11 * 60 }))
     ;[s] = await slett(k.Ola, s!, 'bare_denne', addDays(start, 2))
@@ -367,7 +367,7 @@ describe('seriene (§9.3)', () => {
 
   it('lar «denne og alle fremtidige» fra et eldre segment gjelde de senere, med fasen, antallet og unntakene', async () => {
     const start = addDays(iDag, 1)
-    const regel = { frekvens: 'uke', intervall: 2, ukedager: [ukedag(start)], slutt: { type: 'antall', antall: 6 } }
+    const regel = { frekvens: 'uke', intervall: 2, ukedager: [ukedag(start)], fridager: true, slutt: { type: 'antall', antall: 6 } }
     const uker = (n: number) => addDays(start, 14 * n)
     const s = await opprett(k.Ola, aktivitet({ tittel: 'Fase A', start, regel: regel as never }))
     let [s0, s1] = await endre(k.Ola, s, 'fremtidige', uker(3), aktivitet({ tittel: 'Fase B', start: uker(3), regel: regel as never }))
@@ -388,7 +388,7 @@ describe('seriene (§9.3)', () => {
     expect(segmenter).toHaveLength(3)
     expect(segmenter.every((x) => x.start === start)).toBe(true)
     // En ny gjentakelse fra det eldre segmentet slår de senere sammen med det nye.
-    const ny = { frekvens: 'uke', intervall: 1, ukedager: [ukedag(start)], slutt: { type: 'antall', antall: 3 } }
+    const ny = { frekvens: 'uke', intervall: 1, ukedager: [ukedag(start)], fridager: true, slutt: { type: 'antall', antall: 3 } }
     const [, ...resten] = await endre(k.Ola, s1!, 'fremtidige', uker(1), aktivitet({ tittel: 'Fase D', start: uker(1), regel: ny as never }))
     expect(resten).toHaveLength(1)
     expect(datoer(await mine(k.Ola, iDag, addDays(iDag, 120)), 'Fase D')).toEqual([uker(1), addDays(uker(1), 7), addDays(uker(1), 14)])
@@ -448,7 +448,7 @@ describe('seriene (§9.3)', () => {
 
   it('endrer «hele serien» bare fra i dag: tidligere forekomster står (§9.3)', async () => {
     const start = addDays(iDag, -14)
-    const s = await tidligereSerie(k.Ola, start, { frekvens: 'dag', intervall: 7, slutt: { type: 'aldri' } }, { tittel: 'Gammel serie', malgruppe: { type: 'personer', personer: [m.Ola!] } })
+    const s = await tidligereSerie(k.Ola, start, { frekvens: 'dag', intervall: 7, fridager: true, slutt: { type: 'aldri' } }, { tittel: 'Gammel serie', malgruppe: { type: 'personer', personer: [m.Ola!] } })
     const forste = (await p.db.query<{ d: string }>('select personal.forste_aktivitetsdato(s, $2)::text as d from personal.aktivitetsserier s where id = $1', [s.id, iDag])).rows[0]!.d
     expect(forste).toBe(iDag)
     const etter = await endre(k.Ola, s, 'hele', null, aktivitet({ tittel: 'Ny serie', start: forste, regel: s.regel, malgruppe: { type: 'personer', personer: [m.Ola!] } }))
@@ -470,7 +470,7 @@ describe('seriene (§9.3)', () => {
 describe('avholdte forekomster (§9.3)', () => {
   it('står når serien slettes fra en dato etter den opprinnelige datoen, eller får en ny gjentakelse', async () => {
     const start = addDays(iDag, -14)
-    const regel = { frekvens: 'dag', intervall: 7, slutt: { type: 'aldri' } }
+    const regel = { frekvens: 'dag', intervall: 7, fridager: true, slutt: { type: 'aldri' } }
     let s = await tidligereSerie(k.Ola, start, regel, { tittel: 'Avholdtserie' })
     await flyttRett(s.id, addDays(iDag, 7), addDays(iDag, -3), 'Flyttet og avholdt')
     s = (await serier(k.Ola, start, addDays(iDag, 30))).serier.find((x) => x.id === s.id)!
@@ -483,7 +483,7 @@ describe('avholdte forekomster (§9.3)', () => {
     let t = await tidligereSerie(k.Ola, start, regel, { tittel: 'Ny regel' })
     await flyttRett(t.id, addDays(iDag, 14), addDays(iDag, -2), 'Også avholdt')
     t = (await serier(k.Ola, start, addDays(iDag, 30))).serier.find((x) => x.id === t.id)!
-    await endre(k.Ola, t, 'fremtidige', iDag, aktivitet({ tittel: 'Ny regel', start: iDag, regel: { frekvens: 'dag', intervall: 1, slutt: { type: 'antall', antall: 2 } } as never }))
+    await endre(k.Ola, t, 'fremtidige', iDag, aktivitet({ tittel: 'Ny regel', start: iDag, regel: { frekvens: 'dag', intervall: 1, fridager: true, slutt: { type: 'antall', antall: 2 } } as never }))
     expect(datoer(await mine(k.Ola, start, addDays(iDag, 30)), 'Også avholdt')).toEqual([addDays(iDag, -2)])
   })
 })
@@ -614,7 +614,7 @@ describe('flyttede forekomster følger den faktiske datoen (§9.3)', () => {
 
   it('endrer fra en dato med en ny gjentakelse: den flyttet tilbake står med sitt innhold, den flyttet fram får endringen, ingen dubletter', async () => {
     const { s, uke } = await flyttetSerie(k.Lis, 'Flytt E')
-    const ny = { frekvens: 'uke', intervall: 2, ukedager: [ukedag(uke(2))], slutt: { type: 'aldri' } }
+    const ny = { frekvens: 'uke', intervall: 2, ukedager: [ukedag(uke(2))], fridager: true, slutt: { type: 'aldri' } }
     const etter = await endre(k.Lis, s, 'fremtidige', uke(2), aktivitet({ tittel: 'Flytt E ny', start: uke(2), regel: ny as never }))
     expect(etter.map((x) => x.opprinnelig)).toEqual([null, uke(4), null])
     const liste = await omraade(k.Lis)
@@ -630,7 +630,7 @@ describe('flyttede forekomster følger den faktiske datoen (§9.3)', () => {
 
   it('endrer og sletter bare denne etter den faktiske datoen, også når den opprinnelige er før i dag', async () => {
     const start = addDays(iDag, -14)
-    let s = await tidligereSerie(k.Ola, start, { frekvens: 'dag', intervall: 7, slutt: { type: 'aldri' } }, { tittel: 'Utsatt' })
+    let s = await tidligereSerie(k.Ola, start, { frekvens: 'dag', intervall: 7, fridager: true, slutt: { type: 'aldri' } }, { tittel: 'Utsatt' })
     await flyttRett(s.id, addDays(iDag, -7), addDays(iDag, 2), 'Utsatt til senere')
     s = (await serier(k.Ola, start, addDays(iDag, 30))).serier.find((x) => x.id === s.id)!
     s = (await endre(k.Ola, s, 'bare_denne', addDays(iDag, -7), aktivitet({ tittel: 'Utsatt igjen', start: addDays(iDag, 3) })))[0]!
@@ -666,7 +666,7 @@ describe('flyttede forekomster følger den faktiske datoen (§9.3)', () => {
 
     // En ukentlig serie som begynte for tre uker siden: «denne og alle fremtidige» fra to uker siden deler den der.
     const start = addDays(iDag, -21)
-    const s = await tidligereSerie(k.Kari, start, { frekvens: 'dag', intervall: 7, slutt: { type: 'aldri' } }, { tittel: 'Bakovermøte' })
+    const s = await tidligereSerie(k.Kari, start, { frekvens: 'dag', intervall: 7, fridager: true, slutt: { type: 'aldri' } }, { tittel: 'Bakovermøte' })
     const fra = addDays(iDag, -14)
     const etter = await endre(k.Kari, s, 'fremtidige', fra, aktivitet({ tittel: 'Bakovermøte (nytt rom)', start: fra, fra: null, til: null, regel: s.regel as never }))
     expect(etter.map((x) => [x.tittel, x.slutt, x.gyldig_fra])).toEqual([
@@ -685,7 +685,7 @@ describe('flyttede forekomster følger den faktiske datoen (§9.3)', () => {
     const start = addDays(iDag, 1)
     const uke = (n: number) => addDays(start, 7 * n)
     const s = await opprett(k.Ola, aktivitet({ tittel: 'Takt', start, regel: ukentlig([ukedag(start)]) as never }))
-    const annen = { frekvens: 'uke', intervall: 2, ukedager: [ukedag(start)], slutt: { type: 'aldri' } }
+    const annen = { frekvens: 'uke', intervall: 2, ukedager: [ukedag(start)], fridager: true, slutt: { type: 'aldri' } }
     const [, s1] = await endre(k.Ola, s, 'fremtidige', uke(2), aktivitet({ tittel: 'Takt', start: uke(2), regel: annen as never }))
     // Klienten sender delen den åpnet, med dens første dato fra i dag og dens regel.
     const etter = await endre(k.Ola, s1!, 'hele', null, aktivitet({ tittel: 'Takt ny', start: s1!.start, regel: s1!.regel }))
@@ -729,7 +729,7 @@ describe('flyttede forekomster følger den faktiske datoen (§9.3)', () => {
     const forbi = addDays(iDag, -7)
     const utsatt = addDays(iDag, 2)
     const lag = async (tittel: string) => {
-      const x = await tidligereSerie(k.Kari, addDays(iDag, -14), { frekvens: 'dag', intervall: 7, slutt: { type: 'antall', antall: 2 } }, { tittel })
+      const x = await tidligereSerie(k.Kari, addDays(iDag, -14), { frekvens: 'dag', intervall: 7, fridager: true, slutt: { type: 'antall', antall: 2 } }, { tittel })
       await flyttRett(x.id, forbi, utsatt, `${tittel} utsatt`)
       return (await serier(k.Kari, addDays(iDag, -14), addDays(iDag, 30))).serier.find((y) => y.id === x.id)!
     }
@@ -873,9 +873,9 @@ describe('stabile identiteter (§9.3)', () => {
   it('regner aldri ut en identitet som står for seg selv igjen, gjennom flere nye gjentakelser', async () => {
     const { s, uke } = await flyttetSerie(k.Lis, 'Brukt')
     const regler = [
-      { frekvens: 'uke', intervall: 2, ukedager: [ukedag(uke(2))], slutt: { type: 'aldri' } },
-      { frekvens: 'uke', intervall: 1, ukedager: [ukedag(uke(2))], slutt: { type: 'aldri' } },
-      { frekvens: 'dag', intervall: 1, slutt: { type: 'aldri' } },
+      { frekvens: 'uke', intervall: 2, ukedager: [ukedag(uke(2))], fridager: true, slutt: { type: 'aldri' } },
+      { frekvens: 'uke', intervall: 1, ukedager: [ukedag(uke(2))], fridager: true, slutt: { type: 'aldri' } },
+      { frekvens: 'dag', intervall: 1, fridager: true, slutt: { type: 'aldri' } },
     ]
     let seg: Aktivitetsserie = s
     for (const [i, regel] of regler.entries()) {
@@ -891,7 +891,7 @@ describe('stabile identiteter (§9.3)', () => {
   })
 
   it('regner ikke ut igjen en identitet som er ryddet bort etter oppbevaringstiden', async () => {
-    const s = await tidligereSerie(k.Lis, addDays(iDag, -28), { frekvens: 'dag', intervall: 7, slutt: { type: 'aldri' } }, { tittel: 'Ryddet' })
+    const s = await tidligereSerie(k.Lis, addDays(iDag, -28), { frekvens: 'dag', intervall: 7, fridager: true, slutt: { type: 'aldri' } }, { tittel: 'Ryddet' })
     // Den ene er flyttet til før grensen, den andre også, og står for seg selv.
     await flyttRett(s.id, addDays(iDag, 7), addDays(iDag, -20), 'Ryddet A')
     await flyttRett(s.id, addDays(iDag, 14), addDays(iDag, -19), 'Ryddet B')
@@ -901,7 +901,7 @@ describe('stabile identiteter (§9.3)', () => {
     expect(seg.map((x) => x.opprinnelig)).toEqual([null])
     for (const [i, intervall] of [1, 7].entries()) {
       const tittel = `Ryddet ${i + 1}`
-      const rader = await endre(k.Lis, seg[0]!.start === iDag ? seg[0]! : seg.at(-1)!, 'fremtidige', iDag, aktivitet({ tittel, start: iDag, regel: { frekvens: 'dag', intervall, slutt: { type: 'aldri' } } as never }))
+      const rader = await endre(k.Lis, seg[0]!.start === iDag ? seg[0]! : seg.at(-1)!, 'fremtidige', iDag, aktivitet({ tittel, start: iDag, regel: { frekvens: 'dag', intervall, fridager: true, slutt: { type: 'aldri' } } as never }))
       seg = rader.filter((x) => !x.opprinnelig && x.start === iDag)
       const liste = await mine(k.Lis, iDag, addDays(iDag, 30))
       expect(datoer(liste, tittel), tittel).not.toContain(addDays(iDag, 7))
@@ -914,7 +914,7 @@ describe('stabile identiteter (§9.3)', () => {
   it('håndhever invarianten for hele roten: en identitet som står for seg selv, kan ikke også regnes ut (23514)', async () => {
     const { s, uke } = await flyttetSerie(k.Lis, 'Invariant')
     // Den samme takten med en annen regel, så serien deles og forekomsten i uke 4 står for seg selv.
-    const regel = { frekvens: 'dag', intervall: 7, slutt: { type: 'aldri' } }
+    const regel = { frekvens: 'dag', intervall: 7, fridager: true, slutt: { type: 'aldri' } }
     const rader = await endre(k.Lis, s, 'fremtidige', uke(2), aktivitet({ tittel: 'Invariant ny', start: uke(2), regel: regel as never }))
     expect(rader.some((x) => x.opprinnelig === uke(4))).toBe(true)
     // Markeringen av den brukte identiteten fjernes rett i tabellen (ingen kommando gjør det).
@@ -967,8 +967,8 @@ describe('loggen, kontoslettingen og oppbevaringen (A-AKT-07)', () => {
 
   it('fjerner historikken etter oppbevaringstiden uten å regne ut slettede forekomster på nytt', async () => {
     const start = addDays(iDag, -30)
-    const s = await tidligereSerie(k.Lis, start, { frekvens: 'dag', intervall: 10, slutt: { type: 'aldri' } }, { tittel: 'Oppbevaring' })
-    const enkel = await tidligereSerie(k.Lis, addDays(iDag, -25), { frekvens: 'dag', intervall: 1, slutt: { type: 'antall', antall: 1 } }, { tittel: 'Oppbevaring enkel' })
+    const s = await tidligereSerie(k.Lis, start, { frekvens: 'dag', intervall: 10, fridager: true, slutt: { type: 'aldri' } }, { tittel: 'Oppbevaring' })
+    const enkel = await tidligereSerie(k.Lis, addDays(iDag, -25), { frekvens: 'dag', intervall: 1, fridager: true, slutt: { type: 'antall', antall: 1 } }, { tittel: 'Oppbevaring enkel' })
     expect(datoer(await mine(k.Lis, start, iDag), 'Oppbevaring')).toEqual([start, addDays(start, 10), addDays(start, 20), iDag])
     await p.somServer((tx) => tx.query('select personal.rydd_aktiviteter($1, now() - interval \'1 day\')', [addDays(iDag, -15)]))
     expect(datoer(await mine(k.Lis, start, iDag), 'Oppbevaring')).toEqual([addDays(start, 20), iDag])
@@ -981,13 +981,13 @@ describe('loggen, kontoslettingen og oppbevaringen (A-AKT-07)', () => {
   it('rydder etter den faktiske datoen: flyttede forekomster i begge retninger, flere dager og ferdige serier', async () => {
     const grense = addDays(iDag, -15)
     const start = addDays(iDag, -30)
-    const s = await tidligereSerie(k.Lis, start, { frekvens: 'dag', intervall: 10, slutt: { type: 'aldri' } }, { tittel: 'Rydd' })
+    const s = await tidligereSerie(k.Lis, start, { frekvens: 'dag', intervall: 10, fridager: true, slutt: { type: 'aldri' } }, { tittel: 'Rydd' })
     // Fra før grensen til etter den, og fra etter grensen til før den.
     await flyttRett(s.id, start, addDays(iDag, -5), 'Rydd inn')
     await flyttRett(s.id, addDays(iDag, -10), addDays(iDag, -20), 'Rydd ut')
     await tidligereSerie(k.Lis, addDays(grense, -2), null, { tittel: 'Rydd tre dager', dager: 3 })
     await tidligereSerie(k.Lis, addDays(grense, -3), null, { tittel: 'Rydd før', dager: 3 })
-    await tidligereSerie(k.Lis, addDays(iDag, -40), { frekvens: 'dag', intervall: 1, slutt: { type: 'antall', antall: 3 } }, { tittel: 'Rydd ferdig' })
+    await tidligereSerie(k.Lis, addDays(iDag, -40), { frekvens: 'dag', intervall: 1, fridager: true, slutt: { type: 'antall', antall: 3 } }, { tittel: 'Rydd ferdig' })
     const foer = await mine(k.Lis, addDays(iDag, -45), iDag)
     expect(datoer(foer, 'Rydd ut')).toEqual([addDays(iDag, -20)])
     await p.somServer((tx) => tx.query(`select personal.rydd_aktiviteter($1, now() - interval '1 day')`, [grense]))

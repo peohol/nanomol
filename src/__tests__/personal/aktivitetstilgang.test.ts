@@ -34,7 +34,8 @@ const syn: Record<string, string> = {}
 type Svar = { serier: Aktivitetsserie[]; logg: number }
 type Administrasjon = { serier: Aktivitetsserie[]; kan: { administrere_alle: boolean; overfore: boolean } }
 
-const ukentlig = (ukedag: number) => ({ frekvens: 'uke', intervall: 1, ukedager: [ukedag], slutt: { type: 'aldri' } })
+/** Også på fridager, så en helligdag aldri gir et annet utfall (docs/testing.md, «Datoene i testene»). */
+const ukentlig = (ukedag: number) => ({ frekvens: 'uke', intervall: 1, ukedager: [ukedag], fridager: true, slutt: { type: 'aldri' } })
 const ukedag = (d: string) => ((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1
 
 const aktivitet = (a: Partial<Aktivitetsinndata> = {}): Aktivitetsinndata => ({

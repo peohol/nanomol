@@ -248,7 +248,7 @@ describe('status fra en aktivitet', () => {
     const d = dag(10)
     await opprett(k.Ada, aktivitet({ tittel: 'Dagsmøte', start: d, malgruppe: { type: 'personer', personer: personer('Per'), status: STATUS_IDS.away } }))
     expect((await celle('Per', d))?.status).toBe(STATUS_IDS.away)
-    const regel = { frekvens: 'uke', intervall: 1, ukedager: [ukedag(d)], slutt: { type: 'antall', antall: 2 } }
+    const regel = { frekvens: 'uke', intervall: 1, ukedager: [ukedag(d)], fridager: true, slutt: { type: 'antall', antall: 2 } }
     await p.kall(k.Per, 'select public.personal_lagre_statusserie($1, $2, $3, null, null)', [
       Q,
       m.Per,
@@ -263,7 +263,7 @@ describe('status fra en aktivitet', () => {
 describe('velge bort en aktivitet', () => {
   it('fjerner statusen for den som velger den bort, viser aktiviteten fortsatt, og gir den tilbake', async () => {
     const start = dag(14)
-    const regel = { frekvens: 'uke', intervall: 1, ukedager: [ukedag(start)], slutt: { type: 'antall', antall: 3 } }
+    const regel = { frekvens: 'uke', intervall: 1, ukedager: [ukedag(start)], fridager: true, slutt: { type: 'antall', antall: 3 } }
     await opprett(k.Ada, aktivitet({ tittel: 'Ukemøte', start, regel: regel as never, malgruppe: { type: 'personer', personer: personer('Kari', 'Lis'), status: STATUS_IDS.away } }))
     const forste = (await mine(k.Kari, start, start)).find((f) => f.tittel === 'Ukemøte')!
     expect(await velgBort(k.Kari, forste, false, true)).toEqual({ bortvalgt: 'denne' })

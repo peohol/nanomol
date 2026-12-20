@@ -368,15 +368,23 @@ export interface Segmentforekomst {
 }
 
 /**
+ * Om segmentets gjentakelse hopper over datoen som fridag i fagmiljøets
+ * arbeidskalender (#1159, `hopperOver`): `hopperOverFridag` i rules.ts med
+ * kalenderens tilstand. En forekomst som er endret for seg, står.
+ */
+export type Fridagsregel = (regel: Gjentakelse, dato: IsoDate) => boolean;
+
+/**
  * Segmentets effektive forekomster som overlapper tidsrommet, som
  * `personal.aktivitetsforekomster` gjør for én rad: de genererte uten unntak og
- * de endrede der den nye datoen overlapper. Slettede er borte.
+ * uten fridagene gjentakelsen hopper over (`hopper`), og de endrede der den
+ * nye datoen overlapper. Slettede er borte.
  */
-export function segmentforekomster(s: Aktivitetsserie, fra: IsoDate, til: IsoDate): Segmentforekomst[] {
+export function segmentforekomster(s: Aktivitetsserie, fra: IsoDate, til: IsoDate, hopper?: Fridagsregel): Segmentforekomst[] {
   const unntak = new Map(s.unntak.map((u) => [u.dato, u]));
   const ut: Segmentforekomst[] = [];
   for (const d of segmentdatoer(s, addDays(fra, -(s.dager - 1)), til)) {
-    if (unntak.has(d)) continue;
+    if (unntak.has(d) || (s.regel && hopper?.(s.regel, d))) continue;
     ut.push({ opprinnelig: d, dato: d, dager: s.dager, fra: s.fra, til: s.til, tittel: s.tittel, kategori: s.kategori, malgruppe: s.malgruppe, endret: false });
   }
   for (const u of s.unntak) {

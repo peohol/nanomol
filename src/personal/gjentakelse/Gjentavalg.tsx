@@ -12,14 +12,14 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { addDays, formatDateNo } from '@delt/personal/dates'
-import { bareSiste, GJENTAKELSE, kanVelgeSiste, UKEDAGER, ukedagsnavnIManeden, type Gjentakelse } from '@delt/personal/gjentakelse'
+import { bareSiste, erHverDag, GJENTAKELSE, kanVelgeSiste, UKEDAGER, ukedagsnavnIManeden, type Gjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
 import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { KIkon, Knapp } from '../kalender/deler'
 import { Datofelt } from '../Datofelt'
-import { forhandsvalg, sammeRegel, utkastFra, vurder, type Gjentautkast } from './utkast'
+import { forhandsvalg, sammeRegel, utkastFra, vurder, type Dagslag, type Gjentautkast } from './utkast'
 import './gjentakelse.css'
 
 const FREKVENSER = [
@@ -33,9 +33,21 @@ const FREKVENSER = [
 const kortDato = (d: IsoDate, start: IsoDate) =>
   `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.${d.slice(0, 4) === start.slice(0, 4) ? '' : d.slice(0, 4)}`
 
-export function Gjentavalg({ start, utkast, onEndre, kreverStart }: { start: IsoDate; utkast: Gjentautkast; onEndre: (u: Gjentautkast) => void; kreverStart?: boolean }) {
+export function Gjentavalg({
+  start,
+  utkast,
+  onEndre,
+  kreverStart,
+  dagslag,
+}: {
+  start: IsoDate
+  utkast: Gjentautkast
+  onEndre: (u: Gjentautkast) => void
+  kreverStart?: boolean
+  dagslag?: Dagslag
+}) {
   const id = useId()
-  const v = useMemo(() => vurder(start, utkast, 5, kreverStart), [start, utkast, kreverStart])
+  const v = useMemo(() => vurder(start, utkast, 5, kreverStart, dagslag), [start, utkast, kreverStart, dagslag])
   const endre = (endring: Partial<Gjentautkast>) => onEndre({ ...utkast, ...endring })
   const flertall = utkast.intervall.trim() !== '1'
   const dag = Number(start.slice(8, 10))
@@ -150,6 +162,17 @@ export function Gjentavalg({ start, utkast, onEndre, kreverStart }: { start: Iso
         </div>
       </fieldset>
 
+      {/* «Hver dag» gjelder alle dager; ellers går en gjentakelse bare på arbeidsdager til dette er valgt (#1159). */}
+      {erHverDag(v.regel) ? null : (
+        <div className="gjenta__fridager">
+          <label className="gjenta__valg">
+            <input type="checkbox" checked={v.regel.fridager === true} onChange={(e) => endre({ fridager: e.target.checked })} />
+            Også på fridager
+          </label>
+          <p className="gjenta__hjelp">Ellers hoppes helligdager og andre fridager over.</p>
+        </div>
+      )}
+
       <div className="gjenta__vurdering" aria-live="polite">
         {v.feil ? (
           <p className="gjenta__feil" role="alert">
@@ -159,10 +182,10 @@ export function Gjentavalg({ start, utkast, onEndre, kreverStart }: { start: Iso
           <>
             <p className="gjenta__oppsummering">{v.oppsummering}</p>
             <p className="gjenta__datoer">
-              Første datoer: {v.forste.map((d) => kortDato(d, start)).join(', ')}
+              {v.forste.length ? `Første datoer: ${v.forste.map((d) => kortDato(d, start)).join(', ')}` : 'Ingen datoer: alle er fridager.'}
               {v.forste.length === 5 ? ' …' : ''}
             </p>
-            {v.startenErIkkeMed ? <p className="gjenta__merknad">{formatDateNo(start)} er ikke med, fordi den ikke følger regelen.</p> : null}
+            {v.startenErIkkeMed && v.forste.length ? <p className="gjenta__merknad">{formatDateNo(start)} er ikke med, fordi den ikke følger regelen.</p> : null}
           </>
         )}
       </div>
@@ -180,6 +203,8 @@ export interface GjentadialogProps {
   onLukk: () => void
   /** Regelen må ha `start` som første dato (en gjentakende status, #752). */
   kreverStart?: boolean
+  /** Fagmiljøets arbeidskalender, så datoene vises uten fridagene som hoppes over (#1159). */
+  dagslag?: Dagslag
 }
 
 /**
@@ -204,10 +229,10 @@ export function Gjentadialog({ apen, ...props }: GjentadialogProps) {
   return apen ? <Dialoginnhold {...props} /> : null
 }
 
-function Dialoginnhold({ navn, start, regel, onLagre, onLukk, kreverStart }: Omit<GjentadialogProps, 'apen'>) {
+function Dialoginnhold({ navn, start, regel, onLagre, onLukk, kreverStart, dagslag }: Omit<GjentadialogProps, 'apen'>) {
   const [utkast, settUtkast] = useBevart<Gjentautkast>(`gjenta/${navn}`, () => utkastFra(start, regel))
   useFokusTilbake()
-  const v = vurder(start, utkast, 5, kreverStart)
+  const v = vurder(start, utkast, 5, kreverStart, dagslag)
   return (
     <Modallag
       apen
@@ -225,7 +250,7 @@ function Dialoginnhold({ navn, start, regel, onLagre, onLukk, kreverStart }: Omi
         </div>
       }
     >
-      <Gjentavalg start={start} utkast={utkast} onEndre={settUtkast} kreverStart={kreverStart} />
+      <Gjentavalg start={start} utkast={utkast} onEndre={settUtkast} kreverStart={kreverStart} dagslag={dagslag} />
     </Modallag>
   )
 }
@@ -248,6 +273,8 @@ export interface GjentavelgerProps {
    * ubekreftet til brukeren trykker Enter eller «Lagre» (#1110, A4-04).
    */
   bekreftTastatur?: boolean
+  /** Fagmiljøets arbeidskalender (`Dagslag`): hurtigvalgene og datoene følger fridagene (#1159). */
+  dagslag?: Dagslag
 }
 
 /** Tastene som bekrefter et valg i en liste; alle andre taster blar eller søker i den. */
@@ -262,13 +289,13 @@ const BEKREFTER: ReadonlySet<string> = new Set(['Enter', ' '])
  * blar seg til, vises i listen med «Lagre» ved siden av, og gjelder først når
  * det er bekreftet.
  */
-export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, disabled, kompakt, kreverStart, bekreftTastatur }: GjentavelgerProps) {
+export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, disabled, kompakt, kreverStart, bekreftTastatur, dagslag }: GjentavelgerProps) {
   const id = useId()
   // Åpen dialog tas vare på ved en oppdatering av appen, som utkastet i den.
   const [tilpasset, settTilpasset] = useBevart(`gjenta/${navn}/tilpasset`, false)
-  const valg = useMemo(() => forhandsvalg(start, kreverStart), [start, kreverStart])
+  const valg = useMemo(() => forhandsvalg(start, kreverStart, dagslag), [start, kreverStart, dagslag])
   const treff = valg.find((v) => sammeRegel(v.regel, regel))
-  const egen = !treff && regel ? vurder(regelStart, utkastFra(regelStart, regel)) : null
+  const egen = !treff && regel ? vurder(regelStart, utkastFra(regelStart, regel), 5, false, dagslag) : null
   /** Valget som gjelder. */
   const staar = treff?.id ?? 'egen'
   /** Valget tastaturet har bladd seg til uten at det er bekreftet. */
@@ -328,6 +355,7 @@ export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, 
         start={start}
         regel={regel}
         kreverStart={kreverStart}
+        dagslag={dagslag}
         onLukk={() => settTilpasset(false)}
         onLagre={(r) => {
           settTilpasset(false)

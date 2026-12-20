@@ -10,7 +10,8 @@
 import { addDays, eachDay, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { SERIEHORISONT_DAGER } from '@delt/personal/statusserier'
 
-const helligdag = (d: string) => holidaysForYear(Number(d.slice(0, 4))).has(d)
+/** Om datoen er en norsk helligdag, uansett ukedag. */
+export const helligdag = (d: string) => holidaysForYear(Number(d.slice(0, 4))).has(d)
 
 /** Den første hverdagen uten helligdag fra og med `dato`, fremover (eller bakover med `retning` -1). */
 export function arbeidsdagFra(dato: string, retning: 1 | -1 = 1): string {
@@ -21,6 +22,21 @@ export function arbeidsdagFra(dato: string, retning: 1 | -1 = 1): string {
 
 /** Arbeidsdagen minst `n` dager etter `iDag` (eller den siste før, med `retning` -1). */
 export const arbeidsdag = (iDag: string, n: number, retning: 1 | -1 = 1) => arbeidsdagFra(addDays(iDag, n), retning)
+
+/**
+ * Den første helligdagen på en hverdag minst `fra` dager etter `iDag` der den
+ * samme ukedagen uka før og uka etter er arbeidsdager (#1159): en ukentlig
+ * gjentakelse fra uka før treffer da helligdagen og ingen annen fridag. Andre
+ * påskedag og andre pinsedag er alltid slike, så det finnes en hvert år.
+ */
+export function helligdagMellomArbeidsdager(iDag: string, fra = 8): string {
+  for (let d = addDays(iDag, fra); d <= addDays(iDag, SERIEHORISONT_DAGER - 8); d = addDays(d, 1))
+    if (weekdayIndex(d) < 5 && helligdag(d) && [-7, 7].every((n) => arbeidsdagFra(addDays(d, n)) === addDays(d, n))) return d
+  throw new Error('Ingen helligdag på en hverdag med arbeidsdager uka før og etter det neste året.')
+}
+
+/** Om datoen er en fridag i standardkalenderen: helg eller helligdag. */
+export const erFridag = (d: string): boolean => weekdayIndex(d) >= 5 || helligdag(d)
 
 /**
  * Arbeidsdagene minst `forskyvninger` dager etter `iDag` (i stigende

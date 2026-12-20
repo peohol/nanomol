@@ -7,6 +7,7 @@
  * (`gjentakelse.db.test.ts`), så server og klient gir samme datoer.
  */
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
+import type { WorkCalendar } from '@delt/personal/types'
 
 export interface Datofasit {
   navn: string
@@ -163,6 +164,23 @@ export const DATOFASIT: Datofasit[] = [
     til: '2026-12-03',
     datoer: [],
   },
+  {
+    // Regelen gir de samme datoene med og uten «Også på fridager»; fridagene avgjøres etterpå (`FRIDAGSFASIT`).
+    navn: 'ukentlig fredag over jul, også på fridager',
+    start: '2026-12-18',
+    regel: { frekvens: 'uke', intervall: 1, ukedager: [5], fridager: true, slutt: { type: 'antall', antall: 3 } },
+    fra: '2026-12-01',
+    til: '2027-01-31',
+    datoer: ['2026-12-18', '2026-12-25', '2027-01-01'],
+  },
+  {
+    navn: 'ukentlig fredag over jul, tre ganger: fridagene teller med i antallet',
+    start: '2026-12-18',
+    regel: { frekvens: 'uke', intervall: 1, ukedager: [5], slutt: { type: 'antall', antall: 3 } },
+    fra: '2026-12-01',
+    til: '2027-01-31',
+    datoer: ['2026-12-18', '2026-12-25', '2027-01-01'],
+  },
 ]
 
 export const FEILFASIT: Feilfasit[] = [
@@ -186,6 +204,8 @@ export const FEILFASIT: Feilfasit[] = [
   { navn: 'siste som ikke er sist', start: '2026-12-04', regel: { frekvens: 'maned', intervall: 1, manedsvalg: 'ukedag', siste: true, slutt: aldri }, feil: 'Startdatoen er ikke den siste fredagen i måneden.' },
   { navn: 'den femte uten siste', start: '2026-01-29', regel: { frekvens: 'maned', intervall: 1, manedsvalg: 'ukedag', slutt: aldri }, feil: 'Startdatoen er den femte torsdagen i måneden. Velg den siste.' },
   { navn: 'siste som tekst', start: '2026-01-29', regel: { frekvens: 'maned', intervall: 1, manedsvalg: 'ukedag', siste: 'ja', slutt: aldri }, feil: 'Gjentakelsen er ugyldig.' },
+  { navn: 'fridager som usann', start: '2026-12-04', regel: { frekvens: 'dag', intervall: 1, fridager: false, slutt: aldri }, feil: 'Gjentakelsen er ugyldig.' },
+  { navn: 'fridager som tekst', start: '2026-12-04', regel: { frekvens: 'uke', intervall: 1, ukedager: [5], fridager: 'ja', slutt: aldri }, feil: 'Gjentakelsen er ugyldig.' },
   { navn: 'uten slutt', start: '2026-12-04', regel: { frekvens: 'dag', intervall: 1 }, feil: 'Velg når gjentakelsen slutter.' },
   { navn: 'ukjent slutt', start: '2026-12-04', regel: { frekvens: 'dag', intervall: 1, slutt: { type: 'snart' } }, feil: 'Velg når gjentakelsen slutter.' },
   { navn: 'sluttdato før start', start: '2026-12-04', regel: { frekvens: 'dag', intervall: 1, slutt: { type: 'dato', dato: '2026-12-03' } }, feil: 'Sluttdatoen kan ikke være før startdatoen.' },
@@ -196,4 +216,66 @@ export const FEILFASIT: Feilfasit[] = [
   { navn: 'ekstra felt i slutt', start: '2026-12-04', regel: { frekvens: 'dag', intervall: 1, slutt: { type: 'aldri', dato: '2027-01-01' } }, feil: 'Gjentakelsen er ugyldig.' },
   { navn: 'ingen datoer før slutten', start: '2026-12-07', regel: { frekvens: 'uke', intervall: 1, ukedager: [3], slutt: { type: 'dato', dato: '2026-12-08' } }, feil: 'Regelen gir ingen datoer.' },
   { navn: '29. februar uten skuddår før slutten', start: '2028-02-29', regel: { frekvens: 'ar', intervall: 1, slutt: { type: 'dato', dato: '2028-02-28' } }, feil: 'Sluttdatoen kan ikke være før startdatoen.' },
+]
+
+/**
+ * Fridagene en gjentakelse hopper over (#1159, docs/personal-aktiviteter.md
+ * §2.2): regelen, datoen og arbeidskalenderen, og om forekomsten hoppes over.
+ * Satt opp for hånd etter kalenderen: 18.12.2026 er en fredag, 19.12. en
+ * lørdag, 25.12. første juledag (fredag), 26.12. andre juledag (lørdag),
+ * 15.5.2027 den tredje lørdagen i mai, 17.5.2027 grunnlovsdagen og den tredje
+ * mandagen i mai, 1.1.2028 første nyttårsdag (lørdag). «Hver dag» gjelder
+ * alle dager. Kjøres mot `hopperOver`
+ * med `calendarDayKind` og mot `personal.hoppes_over` i databasen.
+ */
+/** Arbeidskalenderen i regelsettet (`workCalendar`): ukedagene mandag–søndag, og om helligdagene er arbeidsdager. */
+type Kalender = Pick<WorkCalendar, 'weekdays' | 'holidays'>
+
+export interface Fridagsfasit {
+  navn: string
+  regel: Gjentakelse
+  kalender: Kalender
+  dato: string
+  hoppes: boolean
+}
+
+/** Mandag–fredag, fri på helligdager (standarden). */
+const VANLIG: Kalender = { weekdays: [true, true, true, true, true, false, false], holidays: false }
+/** Mandag–torsdag: fredagen er en fast fridag. */
+const KORT_UKE: Kalender = { weekdays: [true, true, true, true, false, false, false], holidays: false }
+/** Alle dager, også helligdagene. */
+const ALLTID: Kalender = { weekdays: [true, true, true, true, true, true, true], holidays: true }
+
+const fredag: Gjentakelse = { frekvens: 'uke', intervall: 1, ukedager: [5], slutt: aldri }
+const lordag: Gjentakelse = { frekvens: 'uke', intervall: 1, ukedager: [6], slutt: aldri }
+const hverDag: Gjentakelse = { frekvens: 'dag', intervall: 1, slutt: aldri }
+const annenhverDag: Gjentakelse = { frekvens: 'dag', intervall: 2, slutt: aldri }
+const maanedDato: Gjentakelse = { frekvens: 'maned', intervall: 1, manedsvalg: 'dato', slutt: aldri }
+const maanedUkedag: Gjentakelse = { frekvens: 'maned', intervall: 1, manedsvalg: 'ukedag', slutt: aldri }
+const aarlig: Gjentakelse = { frekvens: 'ar', intervall: 1, slutt: aldri }
+
+export const FRIDAGSFASIT: Fridagsfasit[] = [
+  { navn: 'hver fredag på en vanlig fredag', regel: fredag, kalender: VANLIG, dato: '2026-12-18', hoppes: false },
+  { navn: 'hver fredag på første juledag', regel: fredag, kalender: VANLIG, dato: '2026-12-25', hoppes: true },
+  { navn: 'hver fredag på første juledag, også på fridager', regel: { ...fredag, fridager: true }, kalender: VANLIG, dato: '2026-12-25', hoppes: false },
+  { navn: 'hver fredag på første juledag der helligdagene er arbeidsdager', regel: fredag, kalender: ALLTID, dato: '2026-12-25', hoppes: false },
+  { navn: 'hver lørdag: regelen peker selv på helgedagen', regel: lordag, kalender: VANLIG, dato: '2026-12-19', hoppes: false },
+  { navn: 'hver lørdag på andre juledag', regel: lordag, kalender: VANLIG, dato: '2026-12-26', hoppes: true },
+  { navn: 'hver dag på en lørdag: «hver dag» gjelder alle dager', regel: hverDag, kalender: VANLIG, dato: '2026-12-19', hoppes: false },
+  { navn: 'hver dag på første juledag', regel: hverDag, kalender: VANLIG, dato: '2026-12-25', hoppes: false },
+  { navn: 'hver dag, ti ganger, på en lørdag', regel: { ...hverDag, slutt: { type: 'antall', antall: 10 } }, kalender: VANLIG, dato: '2026-12-19', hoppes: false },
+  { navn: 'annenhver dag på første juledag', regel: annenhverDag, kalender: VANLIG, dato: '2026-12-25', hoppes: true },
+  { navn: 'annenhver dag på en lørdag', regel: annenhverDag, kalender: VANLIG, dato: '2026-12-19', hoppes: true },
+  { navn: 'annenhver dag på en lørdag, også på fridager', regel: { ...annenhverDag, fridager: true }, kalender: VANLIG, dato: '2026-12-19', hoppes: false },
+  { navn: 'annenhver dag på en mandag', regel: annenhverDag, kalender: VANLIG, dato: '2026-12-21', hoppes: false },
+  { navn: 'annenhver dag på en lørdag som er arbeidsdag', regel: annenhverDag, kalender: ALLTID, dato: '2026-12-19', hoppes: false },
+  { navn: 'hver måned den 15. på en lørdag', regel: maanedDato, kalender: VANLIG, dato: '2027-05-15', hoppes: true },
+  { navn: 'hver måned den tredje lørdagen: regelen peker selv på helgedagen', regel: maanedUkedag, kalender: VANLIG, dato: '2027-05-15', hoppes: false },
+  { navn: 'hver måned den tredje mandagen på grunnlovsdagen', regel: maanedUkedag, kalender: VANLIG, dato: '2027-05-17', hoppes: true },
+  { navn: 'hvert år på grunnlovsdagen', regel: aarlig, kalender: VANLIG, dato: '2027-05-17', hoppes: true },
+  { navn: 'hvert år på grunnlovsdagen, også på fridager', regel: { ...aarlig, fridager: true }, kalender: VANLIG, dato: '2027-05-17', hoppes: false },
+  { navn: 'hvert år på første nyttårsdag, en lørdag', regel: aarlig, kalender: VANLIG, dato: '2028-01-01', hoppes: true },
+  { navn: 'hver fredag der fredagen er en fast fridag: regelen peker selv på dagen', regel: fredag, kalender: KORT_UKE, dato: '2026-12-18', hoppes: false },
+  { navn: 'annenhver dag på en fast fridag', regel: annenhverDag, kalender: KORT_UKE, dato: '2026-12-18', hoppes: true },
+  { navn: 'hver måned den 18. på en fast fridag', regel: maanedDato, kalender: KORT_UKE, dato: '2026-12-18', hoppes: true },
 ]

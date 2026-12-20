@@ -13,6 +13,7 @@ import {
   type Aktivitetskategori,
   type Aktivitetsserie,
   type Endringsomfang,
+  type Fridagsregel,
   type Malgruppe,
 } from '@delt/personal/aktiviteter'
 import { addDays, formatDateNo } from '@delt/personal/dates'
@@ -107,11 +108,16 @@ export const omfangsgrense = (s: Aktivitetsserie): IsoDate | null => (s.grense ?
  * Forekomstene raden har med en dato i tidsrommet, etter datoen de faktisk
  * har: en slettet er borte, en flyttet står på den nye datoen (også inn i
  * tidsrommet fra en dato utenfor), og en rad som står for seg selv, på sin.
- * Stigende etter datoen.
+ * En fridag gjentakelsen hopper over (`hopper`, #1159), er ikke med, som i
+ * kalenderen (`personal.aktivitetsforekomster`). Stigende etter datoen.
  */
-export function forekomsterI(s: Aktivitetsserie, fra: IsoDate, til: IsoDate): { opprinnelig: IsoDate; dato: IsoDate }[] {
+export function forekomsterI(s: Aktivitetsserie, fra: IsoDate, til: IsoDate, hopper?: Fridagsregel): { opprinnelig: IsoDate; dato: IsoDate }[] {
   if (!s.regel) return s.start >= fra && s.start <= til ? [{ opprinnelig: s.opprinnelig ?? s.start, dato: s.start }] : []
-  const kandidater = new Set([...segmentdatoer(s, fra, til), ...s.unntak.filter((u) => u.art === 'endret' && u.ny_dato! >= fra && u.ny_dato! <= til).map((u) => u.dato)])
+  const regel = s.regel
+  const kandidater = new Set([
+    ...segmentdatoer(s, fra, til).filter((d) => !hopper?.(regel, d) || s.unntak.some((u) => u.dato === d)),
+    ...s.unntak.filter((u) => u.art === 'endret' && u.ny_dato! >= fra && u.ny_dato! <= til).map((u) => u.dato),
+  ])
   return [...kandidater]
     .flatMap((o) => {
       const u = s.unntak.find((x) => x.dato === o)

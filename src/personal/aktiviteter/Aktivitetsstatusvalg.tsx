@@ -11,7 +11,9 @@
  */
 import { useId, useState } from 'react'
 import { isListedStatus } from '@delt/personal/catalog'
-import { medTillegg, type Aktivitetsforekomst, type Malgruppe } from '@delt/personal/aktiviteter'
+import { medTillegg, type Aktivitetsforekomst, type Fridagsregel, type Malgruppe } from '@delt/personal/aktiviteter'
+import { hopperOver } from '@delt/personal/gjentakelse'
+import { calendarDayKind } from '@delt/personal/people'
 import { kanGjentas } from '@delt/personal/statusserier'
 import type { IsoDate, RuleSet, StatusDefinition } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
@@ -22,10 +24,26 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import { velgBortAktivitet } from './api'
 import './aktivitetsstatus.css'
 
+/** Fagmiljøets regelsett, eldst først. */
+function regelsettene(grunnlag: Personalgrunnlag): RuleSet[] {
+  const alle = Array.isArray(grunnlag.svar.regelsett) ? (grunnlag.svar.regelsett as RuleSet[]) : []
+  return alle.filter((r) => typeof r?.version === 'number').sort((a, b) => a.version - b.version)
+}
+
 /** Regelsettet som gjelder fra i dag (det siste), som statusvalgene bygger på; databasen kontrollerer det samme. */
 export function gjeldendeRegler(grunnlag: Personalgrunnlag): RuleSet | null {
-  const alle = Array.isArray(grunnlag.svar.regelsett) ? (grunnlag.svar.regelsett as RuleSet[]) : []
-  return alle.filter((r) => typeof r?.version === 'number').sort((a, b) => a.version - b.version).at(-1) ?? null
+  return regelsettene(grunnlag).at(-1) ?? null
+}
+
+/**
+ * Fridagene en gjentakelse hopper over (#1159), etter arbeidskalenderen i
+ * regelsettet som gjaldt datoen, som `personal.aktivitetsforekomster`.
+ */
+export function fridagsregelFor(grunnlag: Personalgrunnlag): Fridagsregel | undefined {
+  const nyestForst = regelsettene(grunnlag).reverse()
+  const eldste = nyestForst.at(-1)
+  if (!eldste) return undefined
+  return (regel, dato) => hopperOver(regel, calendarDayKind(dato, nyestForst.find((r) => r.effectiveFrom <= dato) ?? eldste))
 }
 
 /**

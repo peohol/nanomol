@@ -44,6 +44,9 @@ dialogmønster:
 - Månedlig: samme dato eller samme ukedag i måneden (f.eks. andre tirsdag
   eller siste fredag).
 - Slutter: aldri, til og med valgt dato, eller etter N forekomster.
+- «Også på fridager» (#1159): uten krysset hopper gjentakelsen over
+  fagmiljøets fridager (§9.2). Krysset står på fra starten når datoen det
+  gjentas fra, selv ville blitt hoppet over, og vises ikke for «hver dag».
 - Vis en kort, dynamisk oppsummering på norsk, og gjerne de første datoene
   før lagring, særlig når regelen ikke følger den valgte startdatoen.
   Ugyldig/tom regel skal ikke kunne lagres.
@@ -93,7 +96,9 @@ Referent eller andre bemannede oppgaver; disse håndteres i den eksisterende
 vaktplanen. Gjentakelser må følge de samme arbeidsdags-, medlemskaps-,
 kvalifikasjons-, status- og fritaksreglene som enkeltoppføringer. Helg/
 helligdag behandles etter fagmiljøets arbeidskalender og statusens
-gyldighetsregler, ikke etter en universell antakelse om arbeidsdager.
+gyldighetsregler, ikke etter en universell antakelse om arbeidsdager: en
+gjentakelse hopper over fridagene som standard (§9.2, «Fridagene», Peders
+vedtak 20.12.2026 i #1115 spm. 12), med valget «Også på fridager».
 
 - Høyst én effektiv status per medarbeider og dag, uansett klokkeslett
   og om registreringen er enkeltstående, gjentakende eller et unntak.
@@ -484,6 +489,7 @@ type Gjentakelse = {
   ukedager?: number[]                // uke: 1 = mandag … 7 = søndag, minst én, stigende uten dubletter
   manedsvalg?: 'dato' | 'ukedag'     // maned: samme dato som starten, eller samme ukedag i måneden
   siste?: boolean                    // maned + ukedag: den siste slike ukedagen i måneden
+  fridager?: true                    // «Også på fridager» (#1159); mangler ellers
   slutt:
     | { type: 'aldri' }
     | { type: 'dato'; dato: string } // inklusiv, ikke før starten
@@ -510,13 +516,24 @@ type Gjentakelse = {
   sommertid.
 - En flerdagersaktivitet gjentas med samme antall dager; starten følger
   regelen.
+- **Fridagene (#1159).** Regelen gir de samme datoene med og uten
+  `fridager`; om en dato hoppes over, avgjøres der forekomstene skrives og
+  leses, med arbeidskalenderen som gjelder for datoen. Uten `fridager`
+  hoppes en helligdag alltid over, og en helgedag eller annen dag
+  fagmiljøet ikke arbeider, når regelen ikke selv peker på ukedagen (`uke`
+  gjør det, og `maned` med `ukedag`). «Hver dag» (`dag` med intervall 1)
+  hopper aldri over noe: hver dag betyr hver dag, som en periode. En dato
+  som hoppes over, teller med i `antall` og flyttes ikke. Eksempler:
+  «Hjemmekontor hver fredag» står ikke 1. juledag, «Morgenmøte hver
+  hverdag» ikke 17. mai, «annenhver dag» ikke i helgen, mens «hver uke på
+  lørdag» står hver lørdag som ikke er helligdag.
 
 Implementert to steder med én fasit:
 
 | Hvor | Grensesnitt |
 | --- | --- |
-| `supabase/functions/_delt/personal/gjentakelse.ts` | `gjentakelsesfeil(start, regel)` (norsk melding eller `null`), `forekomster(start, regel, fra, til)`, `forsteForekomster(start, regel, n)`, `beskrivGjentakelse(start, regel)` (kort norsk oppsummering) |
-| `personal.gjentakelsesfeil(start date, regel jsonb)` (tekst eller `null`) og `personal.gjentakelse_datoer(start date, regel jsonb, fra date, til date)` (`setof date`, stigende) | Serverens autoritative beregning; `fra`–`til` høyst 400 dager; ugyldig regel eller tidsrom gir `22023` med meldingen |
+| `supabase/functions/_delt/personal/gjentakelse.ts` | `gjentakelsesfeil(start, regel)` (norsk melding eller `null`), `forekomster(start, regel, fra, til)`, `forsteForekomster(start, regel, n, utelat?)`, `beskrivGjentakelse(start, regel)` (kort norsk oppsummering), `hopperOver(regel, dagslag)` (fridagene; `hopperOverFridag` i `rules.ts` slår opp dagen) |
+| `personal.gjentakelsesfeil(start date, regel jsonb)` (tekst eller `null`), `personal.gjentakelse_datoer(start date, regel jsonb, fra date, til date)` (`setof date`, stigende) og `personal.hoppes_over(regler jsonb, regel jsonb, dato date)` | Serverens autoritative beregning; `fra`–`til` høyst 400 dager; ugyldig regel eller tidsrom gir `22023` med meldingen |
 
 Fasiten (`src/__tests__/personal/gjentakelsesfasit.ts`) har konkrete
 datoer og kjøres mot begge (A-GJT-01/02). Dialogen «Gjenta» og valget
@@ -605,7 +622,8 @@ og valgene het før «Bare denne» og «Hele serien» under overskriften
   og endret), `personal.statusseriedeler` (delene i §9.3),
   `personal.statusserieunntak` (dato og art: `utelatt` valgt bort ved
   lagring, `slettet`, `endret` løsrevet fra serien med raden, `hoppet_over`
-  opptatt eller ugyldig da datoen kom innenfor horisonten) og
+  opptatt eller ugyldig da datoen kom innenfor horisonten, eller en fridag
+  gjentakelsen hopper over, §9.2, med grunnen «Dagen er en fridag.») og
   `personal.statusseriehistorikk` (revisjonssporet, med hendelsen og et
   bilde av unntakene etter revisjonen). Seriens revisjon er antallet
   revisjoner den har hatt: radene i sporet pluss dem ryddingen har fjernet
@@ -1597,7 +1615,9 @@ samletall ([#865](https://github.com/peohol/nanomol/issues/865#issuecomment-7583
   `til` (ingen ny datamodell); den samme gjentakelsen laget med «Gjenta»
   er også en periode som gjentas. Hver uke alle arbeidsdagene, der
   periodene går over fridagene, er én sammenhengende periode og lagres
-  slik. Omgjøringen rører ikke en periode som gjentas.
+  slik. Omgjøringen rører ikke en periode som gjentas. Som andre
+  gjentakelser hopper den over helligdager (§9.2, #1159); skjemaet «Periode»
+  har ikke valget «Også på fridager», det har bare «Gjenta».
 - På en dag i en periode som gjentas står oppsummeringen («Ferie
   mandag–fredag hver 2. uke fra 14. des., t.o.m. 26. feb.»), og Fra og
   Til gjelder blokken dagen er i. En endring av blokken, takten eller

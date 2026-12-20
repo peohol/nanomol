@@ -5,7 +5,10 @@
  * Bare syntetiske data.
  */
 import { describe, expect, it } from 'vitest'
-import { STANDARDKATEGORIER, type Aktivitetsserie } from '@delt/personal/aktiviteter'
+import { segmentforekomster, STANDARDKATEGORIER, type Aktivitetsserie, type Fridagsregel } from '@delt/personal/aktiviteter'
+import { defaultRuleSet } from '@delt/personal/catalog'
+import { hopperOver } from '@delt/personal/gjentakelse'
+import { calendarDayKind } from '@delt/personal/people'
 import {
   dagerMellom,
   effektivDato,
@@ -141,6 +144,21 @@ describe('valgene for en serie (§9.3)', () => {
     const brukt = serie({ unntak: [{ ...flyttet('2026-12-16', '2026-12-16'), art: 'utlost', ny_dato: null, dager: null, fra: null, til: null, kategori: null, tittel: null, malgruppe: null }] })
     expect(kanFolgeSerien(brukt, '2026-12-16')).toBe(false)
     expect(forekomsterI(brukt, '2026-12-09', '2026-12-23').map((f) => f.opprinnelig)).toEqual(['2026-12-09', '2026-12-23'])
+  })
+
+  it('viser ikke forekomstene på fridagene gjentakelsen hopper over; en som er flyttet for seg, står (#1159)', () => {
+    const regler = defaultRuleSet()
+    const hopper: Fridagsregel = (regel, d) => hopperOver(regel, calendarDayKind(d, regler))
+    // Hver fredag fra 18. desember 2026: første juledag og første nyttårsdag er fredager.
+    const fredager = serie({ start: '2026-12-18', regel: { frekvens: 'uke', intervall: 1, ukedager: [5], slutt: { type: 'aldri' } } })
+    const datoer = (s: Aktivitetsserie, h?: Fridagsregel) => forekomsterI(s, '2026-12-18', '2027-01-08', h).map((f) => f.dato)
+    expect(datoer(fredager)).toEqual(['2026-12-18', '2026-12-25', '2027-01-01', '2027-01-08'])
+    expect(datoer(fredager, hopper)).toEqual(['2026-12-18', '2027-01-08'])
+    expect(datoer({ ...fredager, regel: { ...fredager.regel!, fridager: true } }, hopper)).toEqual(['2026-12-18', '2026-12-25', '2027-01-01', '2027-01-08'])
+    const medFlyttet = { ...fredager, unntak: [flyttet('2026-12-25', '2026-12-28')] }
+    expect(datoer(medFlyttet, hopper)).toEqual(['2026-12-18', '2026-12-28', '2027-01-08'])
+    // Det samme som kalenderen viser (`segmentforekomster`, som `personal.aktivitetsforekomster`).
+    for (const s of [fredager, medFlyttet]) expect(segmentforekomster(s, '2026-12-18', '2027-01-08', hopper).map((f) => f.dato)).toEqual(datoer(s, hopper))
   })
 
   it('sier hvor langt valgene gjelder når en senere del har en annen eier', () => {

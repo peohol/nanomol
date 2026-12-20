@@ -33,7 +33,9 @@
  *   datoene», og Avbryt i konflikten lagrer ikke merknaden;
  * - G14 merknaden og så «Gjentas ikke» (feltet forlates når «Gjenta» får
  *   fokus): ett valg som nevner datoen som står, Avbryt endrer ingenting, og
- *   merknaden lagres på datoen som står når serien avsluttes.
+ *   merknaden lagres på datoen som står når serien avsluttes;
+ * - G15 fridagene (#1159): «Hver uke» hopper over helligdagen, og med krysset
+ *   «Også på fridager» i «Tilpasset …» står gjentakelsen der også.
  *
  * Seriene og registreringene i Sandkasse fra neste uke fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalgjentakelsenettleser.ts
@@ -42,6 +44,7 @@ import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
+import { erFridag, helligdagMellomArbeidsdager } from '../personal/arbeidsdager'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
 const s = await startLokalDatabase()
@@ -76,6 +79,12 @@ const unntak = (navn: string): string =>
     s,
     `select coalesce(string_agg(u.dato || ':' || u.art, ',' order by u.dato), '') from personal.statusserieunntak u join personal.statusserier x on x.id = u.serie_id where x.medarbeider_id = '${id(navn)}'`,
   )
+/** Unntakene uten fridagene gjentakelsen hopper over av seg selv (#1159, G15). */
+const egneUnntak = (navn: string): string =>
+  unntak(navn)
+    .split(',')
+    .filter((u) => !(u.endsWith(':hoppet_over') && erFridag(u.slice(0, 10))))
+    .join(',')
 
 /** Til uke-visningen for uka som begynner `mandag` (neste uke eller senere). */
 async function tilUke(side: Side, mandag: string) {
@@ -133,7 +142,10 @@ try {
     await gjenta(admin).selectOption({ label: 'Hver uke på tirsdag' })
     await innen(15_000, 'forekomstene', async () => forekomster(NAVN.alma).length > 40)
     const n = forekomster(NAVN.alma)
-    krev(n[0] === TIR && n.every((x, i) => i === 0 || addDays(n[i - 1]!, 7) === x), `ikke hver uke: ${n.slice(0, 4).join(', ')}`)
+    // Hver tirsdag fra datoen, uten tirsdagene som er helligdager (#1159, G15).
+    const ventet: string[] = []
+    for (let d = TIR; d <= n.at(-1)!; d = addDays(d, 7)) if (!erFridag(d)) ventet.push(d)
+    krev(n.join() === ventet.join(), `ikke hver uke: ${n.slice(0, 4).join(', ')}`)
     krev(n.at(-1)! <= addDays(I_DAG, 366), `forbi horisonten: ${n.at(-1)}`)
     await lukkBoble(admin)
     await tilUke(admin, addDays(MAN, 14))
@@ -165,7 +177,7 @@ try {
     await k.getByRole('button', { name: 'Lagre uten disse datoene' }).click()
     await innen(15_000, 'forekomstene', async () => forekomster(NAVN.sanna).length > 40)
     krev(statusI(NAVN.sanna, opptatt) === 'ferie', 'den opptatte datoen er endret')
-    krev(unntak(NAVN.sanna) === `${opptatt}:utelatt`, `unntakene: ${unntak(NAVN.sanna)}`)
+    krev(egneUnntak(NAVN.sanna) === `${opptatt}:utelatt`, `unntakene: ${unntak(NAVN.sanna)}`)
     await innen(5_000, 'konfliktene lukket', async () => (await k.count()) === 0)
     await vent(300)
     await lukkBoble(admin)
@@ -185,7 +197,7 @@ try {
     await innen(10_000, 'Ferie lagret', async () => statusI(NAVN.alma, dag) === 'ferie')
     await lukkBoble(admin)
     krev(!forekomster(NAVN.alma).includes(dag), 'forekomsten er fortsatt i serien')
-    krev(unntak(NAVN.alma) === `${dag}:endret`, `unntakene: ${unntak(NAVN.alma)}`)
+    krev(egneUnntak(NAVN.alma) === `${dag}:endret`, `unntakene: ${unntak(NAVN.alma)}`)
     krev(statusI(NAVN.alma, addDays(dag, 7)) === 'hjemmekontor', 'neste uke er endret')
     await apneBoble(admin, NAVN.alma, dag)
     krev((await valgtRegel(admin)) === 'Gjentas ikke', 'den løsrevne viser fortsatt regelen')
@@ -494,6 +506,52 @@ try {
     krev(merknadI() === 'Siste', `merknaden: ${merknadI()}`)
     krev(lokalSql(s, `select coalesce(merknad, '') from personal.oppforinger where medarbeider_id = '${id(NAVN.sanna)}' and dato = '${addDays(dag, -7)}'`) === for_, 'uka før er endret')
     await lukkBoble(admin).catch(() => {})
+  })
+
+  await gpunkt('G15 fridagene: «Hver uke» hopper over helligdagen, og «Også på fridager» tar den med', async () => {
+    // Fra ukedagen uka før en helligdag, så gjentakelsen treffer den.
+    const fri = helligdagMellomArbeidsdager(MAN, 7)
+    const dag = addDays(fri, -7)
+    const ukedag = new Intl.DateTimeFormat('nb-NO', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${dag}T12:00:00Z`))
+    rydd()
+    await admin.reload()
+    await tilUke(admin, startOfWeek(dag))
+    await settStatus(admin, NAVN.sanna, dag, 'Hjemmekontor')
+    await lukkBoble(admin).catch(() => {})
+    await apneBoble(admin, NAVN.sanna, dag)
+    await gjenta(admin).selectOption({ label: `Hver uke på ${ukedag}` })
+    await innen(15_000, 'forekomstene', async () => forekomster(NAVN.sanna, dag).length > 20)
+    krev(!forekomster(NAVN.sanna, dag).includes(fri), `står på helligdagen ${fri}`)
+    krev(forekomster(NAVN.sanna, dag).includes(addDays(fri, 7)), `mangler uka etter ${fri}`)
+    krev(unntak(NAVN.sanna).split(',').includes(`${fri}:hoppet_over`), `unntakene: ${unntak(NAVN.sanna)}`)
+    krev((await admin.getByRole('dialog', { name: /Konflikt|opptatt/i }).count()) === 0, 'helligdagen ble en konflikt')
+    await lukkBoble(admin).catch(() => {})
+    // Krysset står av for en vanlig ukedag, og forhåndsvisningen har ikke helligdagen.
+    await apneBoble(admin, NAVN.sanna, dag)
+    await innen(10_000, 'regelen', async () => (await valgtRegel(admin)) === `Hver uke på ${ukedag}`)
+    await gjenta(admin).selectOption({ label: 'Tilpasset …' })
+    const t = dialog(admin, /Tilpasset gjentakelse/)
+    await innen(5_000, 'dialogen', () => t.isVisible())
+    const kryss = t.getByRole('checkbox', { name: 'Også på fridager' })
+    krev(!(await kryss.isChecked()), 'krysset står på fra starten')
+    await bilde(admin, 'g15-uten-fridager')
+    await kryss.check()
+    await bilde(admin, 'g15-med-fridager')
+    await t.getByRole('button', { name: 'Ferdig' }).click()
+    const omfang = dialog(admin, /Endre gjentakelse/)
+    await innen(10_000, 'omfanget eller lagret', async () => (await omfang.isVisible()) || forekomster(NAVN.sanna, dag).includes(fri))
+    if (await omfang.isVisible()) {
+      await omfang.getByLabel('Hele gjentakelsen').check()
+      await omfang.getByRole('button', { name: 'Lagre', exact: true }).click()
+    }
+    await innen(15_000, 'helligdagen er med', async () => forekomster(NAVN.sanna, dag).includes(fri))
+    krev(!unntak(NAVN.sanna).includes(fri), `unntaket står: ${unntak(NAVN.sanna)}`)
+    await lukkBoble(admin).catch(() => {})
+    await apneBoble(admin, NAVN.sanna, dag)
+    await innen(10_000, 'regelen med fridagene', async () => (await valgtRegel(admin)).includes('også på fridager'))
+    await bilde(admin, 'g15-regelen')
+    await lukkBoble(admin).catch(() => {})
+    return `${ukedag} ${dag}, helligdagen ${fri}`
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)

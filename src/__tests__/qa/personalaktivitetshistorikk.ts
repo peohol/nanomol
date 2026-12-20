@@ -152,7 +152,7 @@ const bryter = lokalSql(s, `select tilstand from public.funksjonsbrytere where f
 krev(bryter === 'utprøving' || bryter === 'på', `funksjonen står på «${bryter}» i Sandkasse`)
 
 // Fagmøtet: opprettet, endret to ganger rett etter hverandre (én hendelse), og så én forekomst slettet.
-const UKENTLIG = { tittel: FAGMOTE, start: TIR, fra: 9 * 60, til: 10 * 60, regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'antall', antall: 6 } } }
+const UKENTLIG = { tittel: FAGMOTE, start: TIR, fra: 9 * 60, til: 10 * 60, regel: { frekvens: 'uke', intervall: 1, ukedager: [2], fridager: true, slutt: { type: 'antall', antall: 6 } } }
 opprett(UKENTLIG)
 eldre()
 endre(FAGMOTE, { ...UKENTLIG, fra: 10 * 60, til: 11 * 60 })

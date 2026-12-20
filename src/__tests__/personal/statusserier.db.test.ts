@@ -46,7 +46,11 @@ const ENDRE = 'select public.personal_endre_statusserie($1, $2, $3, $4, $5, $6, 
 const GJENOPPRETT = 'select public.personal_gjenopprett_serieforekomst($1, $2, $3, $4)'
 const DEKNING = 'select public.personal_seriedekning($1)'
 
-const ukentlig = (ukedager: number[], slutt: Gjentakelse['slutt'] = { type: 'aldri' }, intervall = 1): Gjentakelse => ({ frekvens: 'uke', intervall, ukedager, slutt })
+/**
+ * Også på fridager, så en helligdag aldri gir et annet utfall enn regelen sier (docs/testing.md,
+ * «Datoene i testene»); at en gjentakelse ellers hopper over fridagene, prøves i `gjentakelser.fridager.db.test.ts`.
+ */
+const ukentlig = (ukedager: number[], slutt: Gjentakelse['slutt'] = { type: 'aldri' }, intervall = 1): Gjentakelse => ({ frekvens: 'uke', intervall, ukedager, fridager: true, slutt })
 const del = (fra: string, regel: Gjentakelse, innhold: Partial<Seriedel> = {}): Seriedel => ({ fra, anker: fra, status: S_ID.homeOffice, regel, ...innhold })
 const json = (v: unknown) => (v === null || v === undefined ? null : JSON.stringify(v))
 

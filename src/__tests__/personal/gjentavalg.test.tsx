@@ -5,7 +5,9 @@
  * oppsummering og første datoer, at en ugyldig regel ikke kan lagres, og
  * valget mellom «Bare denne dagen», «Denne og alle fremtidige» og «Hele gjentakelsen».
  */
+import { defaultRuleSet } from '@delt/personal/catalog'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
+import { calendarDayKind } from '@delt/personal/people'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
@@ -14,7 +16,13 @@ import { glemBildet, taBilde } from '../../oppdatering/bevaring'
 import { medPekerhendelser, trykkPaaValg } from '../hjelp/pekerhendelser'
 import { Gjentavelger } from '../../personal/gjentakelse/Gjentavalg'
 import { Serievalg, serieforklaring } from '../../personal/gjentakelse/Serievalg'
-import { forhandsvalg, regelFra, utkastFra, vurder } from '../../personal/gjentakelse/utkast'
+import { forhandsvalg, regelFra, utkastFra, vurder, type Dagslag } from '../../personal/gjentakelse/utkast'
+
+/** Standardkalenderen: mandag–fredag, fri på helligdagene. */
+const REGLER = defaultRuleSet()
+const KALENDER: Dagslag = (d) => calendarDayKind(d, REGLER)
+/** Første juledag 2026, en fredag. */
+const JULEDAG = '2026-12-25'
 
 beforeAll(() => {
   medPekerhendelser()
@@ -77,7 +85,64 @@ describe('utkastet', () => {
   })
 })
 
-function Prove({ start = '2026-12-07', fra = null as Gjentakelse | null, onEndre = (_: Gjentakelse | null) => {}, kreverStart = false, bekreftTastatur = false }) {
+describe('fridagene i utkastet (#1159)', () => {
+  const fredager: Gjentakelse = { frekvens: 'uke', intervall: 1, ukedager: [5], slutt: { type: 'aldri' } }
+
+  it('viser de første datoene uten fridagene gjentakelsen hopper over', () => {
+    const v = vurder('2026-12-18', utkastFra('2026-12-18'), 5, true, KALENDER)
+    expect(v.regel).toEqual(fredager)
+    expect(v.forste).toEqual(['2026-12-18', '2027-01-08', '2027-01-15', '2027-01-22', '2027-01-29'])
+    expect(v.feil).toBeNull()
+    // Uten kalenderen (eller med «Også på fridager») står alle datoene regelen gir.
+    expect(vurder('2026-12-18', { ...utkastFra('2026-12-18'), fridager: true }, 3, true, KALENDER).forste).toEqual(['2026-12-18', '2026-12-25', '2027-01-01'])
+    expect(vurder('2026-12-18', utkastFra('2026-12-18'), 3).forste).toEqual(['2026-12-18', '2026-12-25', '2027-01-01'])
+  })
+
+  it('velger «Også på fridager» selv når starten er en fridag regelen ellers hopper over, til brukeren har valgt', () => {
+    const u = utkastFra(JULEDAG)
+    expect(regelFra(JULEDAG, u, KALENDER)).toEqual({ ...fredager, fridager: true })
+    expect(vurder(JULEDAG, u, 5, true, KALENDER).feil).toBeNull()
+    // Slått av: datoen statusen står på, er ikke med, og regelen kan ikke lagres for en status.
+    const av = vurder(JULEDAG, { ...u, fridager: false }, 2, true, KALENDER)
+    expect(av.regel).toEqual(fredager)
+    expect(av.forste).toEqual(['2027-01-08', '2027-01-15'])
+    expect(av.feil).toBe('Regelen må ta med 25.12.2026, datoen den gjentas fra.')
+    // En lagret regel står som den er.
+    expect(regelFra(JULEDAG, utkastFra(JULEDAG, fredager), KALENDER)).toEqual(fredager)
+    expect(regelFra('2026-12-18', utkastFra('2026-12-18', { ...fredager, fridager: true }), KALENDER)).toEqual({ ...fredager, fridager: true })
+  })
+
+  it('«hver dag» gjelder alle dager og har ikke valget; en lørdag regelen selv peker på, står', () => {
+    const lordag = '2026-12-19'
+    expect(regelFra(lordag, { ...utkastFra(lordag), frekvens: 'dag', fridager: true }, KALENDER)).toEqual({ frekvens: 'dag', intervall: 1, slutt: { type: 'aldri' } })
+    expect(vurder(lordag, { ...utkastFra(lordag), frekvens: 'dag' }, 3, true, KALENDER).forste).toEqual(['2026-12-19', '2026-12-20', '2026-12-21'])
+    // Hver uke på lørdag: andre juledag hoppes over, lørdagene ellers står.
+    expect(vurder(lordag, utkastFra(lordag), 3, true, KALENDER).forste).toEqual(['2026-12-19', '2027-01-02', '2027-01-09'])
+    // Annenhver dag fra en lørdag: starten ville blitt hoppet over, så valget er på.
+    expect(regelFra(lordag, { ...utkastFra(lordag), frekvens: 'dag', intervall: '2' }, KALENDER)).toEqual({ frekvens: 'dag', intervall: 2, fridager: true, slutt: { type: 'aldri' } })
+  })
+
+  it('har hurtigvalg som tar med en start på en fridag', () => {
+    expect(forhandsvalg(JULEDAG, true, KALENDER).map((v) => v.tekst)).toEqual([
+      'Gjentas ikke',
+      'Hver dag',
+      'Hver uke på fredag, også på fridager',
+      'Hver måned den fjerde fredagen, også på fridager',
+      'Hvert år 25. desember, også på fridager',
+      'Hver uke på mandag–fredag, også på fridager',
+    ])
+    expect(forhandsvalg('2026-12-18', true, KALENDER).map((v) => v.tekst)).toEqual(forhandsvalg('2026-12-18', true).map((v) => v.tekst))
+  })
+})
+
+function Prove({
+  start = '2026-12-07',
+  fra = null as Gjentakelse | null,
+  onEndre = (_: Gjentakelse | null) => {},
+  kreverStart = false,
+  bekreftTastatur = false,
+  dagslag = undefined as Dagslag | undefined,
+}) {
   const [regel, settRegel] = useState<Gjentakelse | null>(fra)
   return (
     <Gjentavelger
@@ -85,6 +150,7 @@ function Prove({ start = '2026-12-07', fra = null as Gjentakelse | null, onEndre
       start={start}
       kreverStart={kreverStart}
       bekreftTastatur={bekreftTastatur}
+      dagslag={dagslag}
       regel={regel}
       onEndre={(r) => {
         settRegel(r)
@@ -202,6 +268,25 @@ describe('«Gjenta» og den tilpassede dialogen', () => {
     expect(onEndre).toHaveBeenLastCalledWith({ frekvens: 'uke', intervall: 1, ukedager: [3, 5], slutt: { type: 'antall', antall: 4 } })
     const valg = screen.getByLabelText('Gjenta') as HTMLSelectElement
     expect(valg.selectedOptions[0]!.textContent).toBe('Hver uke på onsdag og fredag, 4 ganger')
+  })
+
+  it('«Også på fridager»: datoene følger valget, og «hver dag» har det ikke (#1159)', async () => {
+    const onEndre = vi.fn()
+    render(<Prove start="2026-12-18" onEndre={onEndre} kreverStart dagslag={KALENDER} />)
+    await userEvent.selectOptions(screen.getByLabelText('Gjenta'), 'Tilpasset …')
+    const d = within(screen.getByRole('dialog', { name: /Tilpasset gjentakelse/ }))
+    const valg = d.getByRole('checkbox', { name: 'Også på fridager' }) as HTMLInputElement
+    expect(valg.checked).toBe(false)
+    expect(d.getByText('Første datoer: 18.12., 8.1.2027, 15.1.2027, 22.1.2027, 29.1.2027 …')).toBeTruthy()
+    await userEvent.click(valg)
+    expect(d.getByText('Hver uke på fredag, også på fridager')).toBeTruthy()
+    expect(d.getByText('Første datoer: 18.12., 25.12., 1.1.2027, 8.1.2027, 15.1.2027 …')).toBeTruthy()
+    trykkPaaValg('dag')
+    expect(d.queryByRole('checkbox', { name: 'Også på fridager' })).toBeNull()
+    trykkPaaValg('uke')
+    await userEvent.click(d.getByRole('button', { name: 'Ferdig' }))
+    expect(onEndre).toHaveBeenLastCalledWith({ frekvens: 'uke', intervall: 1, ukedager: [5], fridager: true, slutt: { type: 'aldri' } })
+    expect((screen.getByLabelText('Gjenta') as HTMLSelectElement).selectedOptions[0]!.textContent).toBe('Hver uke på fredag, også på fridager')
   })
 
   it('for en gjentakende status kan en tilpasset regel uten startdatoen ikke lagres (#752)', async () => {

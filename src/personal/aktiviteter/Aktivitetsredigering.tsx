@@ -21,6 +21,7 @@
  */
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { aktivitetsfeil, AKTIVITET, kanGiStatusTil, medTillegg, STATUS_BARE_EGEN, type Aktivitetsinndata, type Aktivitetskategori, type Aktivitetsserie, type Endringsomfang } from '@delt/personal/aktiviteter'
+import { calendarDayKind } from '@delt/personal/people'
 import type { IsoDate, RuleSet } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Ikonknapp } from '../../components/Ikonknapp'
@@ -78,6 +79,8 @@ const navnFor = (fagmiljo: string, m: Redigeringsmaal) => `aktivitet/${fagmiljo}
 export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrupper, regler = null, tillegg, onEndret, onUtfort, onHistorikk, onLukk }: AktivitetsredigeringProps) {
   const id = useId()
   const navn = navnFor(fagmiljo, maal)
+  // Fagmiljøets arbeidskalender: en gjentakelse hopper over fridagene til «Også på fridager» er valgt (#1159).
+  const dagslag = useMemo(() => (regler ? (d: IsoDate) => calendarDayKind(d, regler) : undefined), [regler])
   const serie = maal.slag === 'forekomst' ? maal.serie : null
   const opprinnelig = maal.slag === 'forekomst' ? maal.opprinnelig : maal.dato
   const vist = useMemo(() => (serie ? utkastFraSerie(serie, opprinnelig) : nyttUtkast(opprinnelig, kategorier)), [serie, opprinnelig, kategorier])
@@ -312,7 +315,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
             </fieldset>
 
             <div className="aktred__bolk">
-              <Gjentavelger navn={`${navn}/gjenta`} start={utkast.start} regel={utkast.regel} onEndre={(regel) => endre({ regel })} disabled={arbeider} />
+              <Gjentavelger navn={`${navn}/gjenta`} start={utkast.start} regel={utkast.regel} onEndre={(regel) => endre({ regel })} disabled={arbeider} dagslag={dagslag} />
             </div>
 
             <div className="aktred__bolk">

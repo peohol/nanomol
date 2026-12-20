@@ -11,6 +11,7 @@ import {
   forekomster,
   forsteForekomster,
   gjentakelsesfeil,
+  hopperOver,
   kanVelgeSiste,
   sisteForekomst,
   standardGjentakelse,
@@ -18,8 +19,10 @@ import {
   ukedagsnavnIManeden,
   type Gjentakelse,
 } from '@delt/personal/gjentakelse'
+import { calendarDayKind } from '@delt/personal/people'
+import { defaultRuleSet } from '@delt/personal/catalog'
 import { describe, expect, it } from 'vitest'
-import { DATOFASIT, FEILFASIT } from './gjentakelsesfasit'
+import { DATOFASIT, FEILFASIT, FRIDAGSFASIT } from './gjentakelsesfasit'
 
 describe('fasiten for datoene', () => {
   it.each(DATOFASIT)('$navn', ({ start, regel, fra, til, datoer }) => {
@@ -41,6 +44,25 @@ describe('fasiten for feilene', () => {
   it.each(FEILFASIT)('$navn', ({ start, regel, feil }) => {
     expect(gjentakelsesfeil(start, regel)).toBe(feil)
     expect(() => forekomster(start, regel as Gjentakelse, '2026-01-01', '2026-12-31')).toThrow(feil)
+  })
+})
+
+describe('fasiten for fridagene (#1159)', () => {
+  it.each(FRIDAGSFASIT)('$navn', ({ regel, kalender, dato, hoppes }) => {
+    const rules = { ...defaultRuleSet(), workCalendar: { ...kalender, holidayCalendar: 'no' as const } }
+    expect(gjentakelsesfeil(dato, regel)).toBeNull()
+    expect(hopperOver(regel, calendarDayKind(dato, rules))).toBe(hoppes)
+  })
+
+  it('tar fridagene ut av de første datoene, og teller dem med i antallet', () => {
+    const rules = defaultRuleSet()
+    const hopper = (regel: Gjentakelse) => (d: string) => hopperOver(regel, calendarDayKind(d, rules))
+    const fredager: Gjentakelse = { frekvens: 'uke', intervall: 1, ukedager: [5], slutt: { type: 'aldri' } }
+    expect(forsteForekomster('2026-12-18', fredager, 3, hopper(fredager))).toEqual(['2026-12-18', '2027-01-08', '2027-01-15'])
+    // «Tre ganger» er de tre datoene regelen gir: juledagen og nyttårsdagen er to av dem.
+    const tre: Gjentakelse = { ...fredager, slutt: { type: 'antall', antall: 3 } }
+    expect(forsteForekomster('2026-12-18', tre, 5, hopper(tre))).toEqual(['2026-12-18'])
+    expect(forsteForekomster('2026-12-18', { ...tre, fridager: true }, 5, hopper({ ...tre, fridager: true }))).toEqual(['2026-12-18', '2026-12-25', '2027-01-01'])
   })
 })
 
@@ -106,6 +128,9 @@ describe('oppsummeringen', () => {
     expect(s('2024-02-29', { frekvens: 'ar', intervall: 1, slutt: { type: 'aldri' } })).toBe('Hvert år 29. februar (bare i skuddår)')
     expect(s('2026-12-04', { frekvens: 'ar', intervall: 2, slutt: { type: 'aldri' } })).toBe('Annethvert år 4. desember')
     expect(s('2026-12-04', { frekvens: 'ar', intervall: 5, slutt: { type: 'aldri' } })).toBe('Hvert 5. år 4. desember')
+    expect(s('2026-12-18', { frekvens: 'uke', intervall: 1, ukedager: [5], fridager: true, slutt: { type: 'dato', dato: '2027-01-31' } })).toBe(
+      'Hver uke på fredag, også på fridager, til og med 31.01.2027',
+    )
   })
 })
 
