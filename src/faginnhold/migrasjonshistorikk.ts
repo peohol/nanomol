@@ -15,7 +15,7 @@
  * `scripts/kontroller-migrasjoner.ts` skriver spørringen.
  */
 import { createHash } from 'node:crypto'
-import { cliSetninger, ikkeAtomiske, utenKommentarer } from './sqlsetninger'
+import { cliSetninger, ikkeAtomiske, utenKommentarer, utenTransaksjonsblokk } from './sqlsetninger'
 import { erklaringsfeil } from './endringserklaering'
 import { radvalideringsfeil } from './radvalidering'
 
@@ -289,6 +289,23 @@ export function ikkeAtomiskfeil(filer: readonly Migrasjonsfil[]): string[] {
 }
 
 /**
+ * Feilmeldingene for filer med setninger på toppnivå som PostgreSQL bare tar
+ * imot i en åpnet transaksjonsblokk (`utenTransaksjonsblokk`). Testene tar dem,
+ * utrullingen stopper på dem (20.12.2026: `lock table` øverst i en migrasjon
+ * stoppet utrullingen for alle). Heller ikke her finnes det noe merke.
+ */
+export function transaksjonsblokkfeil(filer: readonly Migrasjonsfil[]): string[] {
+  return filer.flatMap((f) => {
+    const funnet = utenTransaksjonsblokk(f.innhold)
+    if (!funnet.length) return []
+    return [
+      `${filnavn(f)}: inneholder ${funnet.join(', ')} på toppnivå, som PostgreSQL avviser under utrullingen ` +
+        '(setningene sendes uten begin). Legg setningen i en do-blokk, eller klar deg uten (docs/migrasjoner.md).',
+    ]
+  })
+}
+
+/**
  * Feilmeldingene for filer som endrer faginnholdet uten å oppgi agenten, eller
  * kuraterer uten rapport (`endringserklaering.ts`).
  */
@@ -300,6 +317,7 @@ export function agentfeil(filer: readonly Migrasjonsfil[]): string[] {
 export const utrullingsfeil = (filer: readonly Migrasjonsfil[]) => [
   ...destruktivfeil(filer),
   ...ikkeAtomiskfeil(filer),
+  ...transaksjonsblokkfeil(filer),
   ...agentfeil(filer),
 ]
 
@@ -316,7 +334,8 @@ export const filnavn = (f: Migrasjonsfil) => `${f.versjon}_${f.navn}.sql`
  * - En ny migrasjon har en versjon som ikke er nyere enn alle på grenen, så den
  *   ville kjørt i en annen rekkefølge i testene enn i produksjonen.
  * - En ny eller endret migrasjon har destruktive setninger uten godkjenning.
- * - En ny eller endret migrasjon ville ikke blitt kjørt i én transaksjon.
+ * - En ny eller endret migrasjon ville ikke blitt kjørt i én transaksjon, eller
+ *   har en setning utrullingen avviser fordi ingen transaksjonsblokk er åpnet.
  * - En ny eller endret migrasjon validerer radene en eksisterende tabell alt
  *   har, uten å si at de er vurdert (`radvalidering.ts`). Bare her, ikke før
  *   utrullingen: vurderingen hører til kontrollen av PR-en.
