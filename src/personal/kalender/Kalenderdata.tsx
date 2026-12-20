@@ -44,12 +44,12 @@ import { can } from '@delt/personal/permissions'
 import { cellKey } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
 import { lagringsfeiltekst } from '../kallfeil'
-import { serKvalifikasjoner } from '../medarbeidere/modell'
+import { begynner as begynnerPaa, serKvalifikasjoner } from '../medarbeidere/modell'
 import { endreKalender, hentKalendersvar, Kalenderfeil, type Endretcelle } from './api'
 import { gjenopprettForekomst } from '../gjentakelse/statusserieapi'
 import { endreKalenderMedKladd } from './kladd'
 import { kladdInn, kladdUt, type Kladdsvar } from './kladdmodell'
-import type { Utenfortekst } from './visning'
+import type { Utenfortekst, Venterad } from './visning'
 import { abonnerKalender, ENDRET_UNDERVEIS, FORSOK, ringingen, useDagensDato } from './klokke'
 import { brukLageret, lagredeManeder, lesManedene, naa, skrivManedene, useBrukerId, visningFor, type Lagretmaned } from './mellomlager'
 import { frakoblet, grunnlagHentet, kanVaereForeldet, manederHentet, SANNTID_START, tilkoblet, type Sanntid } from './sanntid'
@@ -140,6 +140,10 @@ export interface Kalenderdata {
   aktivPaa: (personId: string, dato: IsoDate) => boolean
   /** Det en dag medarbeideren ikke er med, heter: «Ikke registrert», «Ikke begynt» (før oppstartsdatoen) eller «Ikke aktiv». */
   utenfor: (personId: string, dato: IsoDate) => Utenfortekst
+  /** Den første arbeidsdagen til den innloggede (`meg`) når hun ikke har begynt ennå (#1158); ellers `null`. */
+  begynner: IsoDate | null
+  /** Den innloggede har raden sin også før første arbeidsdag, med «Ikke begynt» (#1158). */
+  venterad: Venterad
   /** Ber om at tidsrommet hentes og holdes oppdatert. */
   vis: (fra: IsoDate, til: IsoDate) => void
   /** Er alt i tidsrommet hentet? */
@@ -1429,6 +1433,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     [aktiv],
   )
   const utenfor = useCallback((personId: string, dato: IsoDate) => utenforPaa(aktiv.get(personId), dato), [aktiv])
+  const begynner = useMemo(() => begynnerPaa(meg ? aktiv.get(meg) : undefined, today), [aktiv, meg, today])
+  const venterad = useCallback<Venterad>((personId, dato) => personId === meg && utenfor(personId, dato) === 'Ikke begynt', [meg, utenfor])
 
   const erForeldet = hentefeil !== null && foreldet
   const underOppdatering = oppdateres || blandet
@@ -1447,6 +1453,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       fagmiljo,
       aktivPaa,
       utenfor,
+      begynner,
+      venterad,
       vis,
       hentet,
       hentefeil,
@@ -1488,6 +1496,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       fagmiljo,
       aktivPaa,
       utenfor,
+      begynner,
+      venterad,
       vis,
       hentet,
       hentefeil,

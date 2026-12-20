@@ -62,6 +62,7 @@ function oppsett(state: PlannerState) {
     dekning: (x: IsoDate) => dekningFor(state, x, today, true),
     aktivPaa,
     utenfor,
+    venterad: () => false,
     forlop: forlopsoppslag(state, today, vindu.fra, vindu.til),
   }
   return { verdi, ctx }

@@ -95,6 +95,8 @@ export interface Personrad {
    * som avgjør gruppen; uten kombinasjoner i oppsettet er listen aldri der.
    */
   andre?: Tilleggsstatus[]
+  /** Raden står selv om personen ikke er med dagen ({@link Venterad}): i sin egen gruppe i dagsvisningen. */
+  venter?: true
 }
 
 export interface Dagsplan {
@@ -152,17 +154,30 @@ const etterNavn = (a: Personrad, b: Personrad) => sammenlign(a.person.name, b.pe
 export type AktivPaa = (personId: string, dato: IsoDate) => boolean
 
 /**
+ * Hvem som har en rad en dag uten å være med: den innloggede selv før første
+ * arbeidsdag (#1158), så hun finner seg selv i kalenderen med «Ikke begynt».
+ */
+export type Venterad = (personId: string, dato: IsoDate) => boolean
+
+/**
  * Radene i en periode (A-KAL-08): medarbeiderne i listen for perioden
  * (`peopleInPeriod`) med minst én dag i perioden de er med i kalenderen etter
  * medlemskapet (`aktivPaa`), eller en registrering der. Listen gjelder i dag
  * for alle fremtidige dager, så den alene gir en rad også til den som først
  * begynner eller alt har sluttet etter perioden. Inne i perioden står dagene
- * utenfor medlemskapet som før («Ikke registrert», «Ikke aktiv»).
+ * utenfor medlemskapet som før («Ikke registrert», «Ikke aktiv»). Den som
+ * har en `venterad` en av dagene, står også der, på plassen sin i listen.
  */
-export function periodefolk(state: PlannerState, fra: IsoDate, til: IsoDate, today: IsoDate, aktivPaa: AktivPaa): Person[] {
+export function periodefolk(state: PlannerState, fra: IsoDate, til: IsoDate, today: IsoDate, aktivPaa: AktivPaa, venterad?: Venterad): Person[] {
   const registrert = new Set(state.entries.filter((e) => e.date >= fra && e.date <= til).map((e) => e.personId))
   const dager = eachDay(fra, til)
-  return peopleInPeriod(state, fra, til, today).filter((p) => registrert.has(p.id) || dager.some((d) => aktivPaa(p.id, d)))
+  const med = new Set(
+    peopleInPeriod(state, fra, til, today)
+      .filter((p) => registrert.has(p.id) || dager.some((d) => aktivPaa(p.id, d)))
+      .map((p) => p.id),
+  )
+  if (venterad) for (const p of state.people) if (dager.some((d) => venterad(p.id, d))) med.add(p.id)
+  return state.people.filter((p) => med.has(p.id))
 }
 
 /**
@@ -187,9 +202,10 @@ export function statusdef(state: PlannerState, rules: RuleSet, statusId: string)
 /**
  * Medarbeiderne en dag, med status og visningsgruppe: de som er med dagen,
  * og den som har en registrering der uten å være med. En registrering vises
- * alltid, som i uka og tidslinjen; den dekker ingenting (`dayCoverage`).
+ * alltid, som i uka og tidslinjen; den dekker ingenting (`dayCoverage`). Den
+ * med en `venterad` dagen står til slutt, merket (`Personrad.venter`).
  */
-export function personrader(state: PlannerState, dato: IsoDate, today: IsoDate, aktivPaa?: AktivPaa): Personrad[] {
+export function personrader(state: PlannerState, dato: IsoDate, today: IsoDate, aktivPaa?: AktivPaa, venterad?: Venterad): Personrad[] {
   const rules = rulesForDate(state, dato, today)
   const med = activePeopleAt(state, dato, today).filter((p) => !aktivPaa || aktivPaa(p.id, dato))
   const ider = new Set(med.map((p) => p.id))
@@ -199,6 +215,8 @@ export function personrader(state: PlannerState, dato: IsoDate, today: IsoDate, 
     const p = personAt(state, e.personId, dato, today) ?? state.people.find((x) => x.id === e.personId)
     if (p) utenfor.set(p.id, p)
   }
+  const ventende = new Set(venterad ? state.people.filter((p) => !ider.has(p.id) && venterad(p.id, dato)).map((p) => p.id) : [])
+  for (const id of ventende) if (!utenfor.has(id)) utenfor.set(id, personAt(state, id, dato, today) ?? state.people.find((x) => x.id === id)!)
   return [...med, ...utenfor.values()].map((person) => {
     // Hovedstatusen først (#1028); de andre står i `andre`.
     const [entry, ...resten] = entriesAt(state, person.id, dato, today)
@@ -215,6 +233,7 @@ export function personrader(state: PlannerState, dato: IsoDate, today: IsoDate, 
       gruppe: visningsgruppe(rules, entry?.statusId),
       ...(andre.length ? { andre } : {}),
       ...(!entry && kind !== 'work' ? { fri: fridag(rules, dato) ?? 'Helg' } : {}),
+      ...(ventende.has(person.id) ? { venter: true as const } : {}),
     }
   })
 }
@@ -241,19 +260,27 @@ export function etterStilling(state: PlannerState, rader: Personrad[]): { id: st
   return state.categories.map((c) => ({ id: c.id, navn: c.name, personer: rader.filter((r) => r.person.categoryId === c.id) })).filter((g) => g.personer.length)
 }
 
+/** Gruppen i dagsvisningen for den som ikke har begynt (`Personrad.venter`, #1158). */
+export const VENTEGRUPPE = { id: 'venter', navn: 'Ikke begynt' } as const
+
 /**
  * Gruppene i dagsvisningen: etter stilling, eller visningsgruppene med dem
- * som har fri (helg, helligdag) til slutt.
+ * som har fri (helg, helligdag) til slutt. Den som ikke har begynt, står i sin
+ * egen gruppe først, så hun ikke telles blant dem som er til stede.
  */
 export function daggrupper(
   state: PlannerState,
   rules: RuleSet,
-  rader: Personrad[],
+  alle: Personrad[],
   kategori: 'tilstede' | 'stilling',
 ): { id: string; navn: string; personer: Personrad[] }[] {
-  if (kategori === 'stilling') return etterStilling(state, rader)
+  const venter = alle.filter((r) => r.venter)
+  const rader = venter.length ? alle.filter((r) => !r.venter) : alle
+  const forst = venter.length ? [{ ...VENTEGRUPPE, personer: venter }] : []
+  if (kategori === 'stilling') return [...forst, ...etterStilling(state, rader)]
   const fri = rader.filter((r) => r.fri)
   return [
+    ...forst,
     ...iGrupper(rules, rader).map((g) => ({ id: g.gruppe, navn: g.navn, personer: g.personer })),
     ...(fri.length ? [{ id: 'fri', navn: fri[0]!.fri!, personer: fri }] : []),
   ]
@@ -467,6 +494,8 @@ export function periodelengde(state: PlannerState, fra: IsoDate, til: IsoDate, t
 export const dato = {
   lang: (d: IsoDate) => stor(F.lang.format(utc(d))),
   langAar: (d: IsoDate) => stor(F.langAar.format(utc(d))),
+  /** «mandag 11. januar 2027», til bruk inni en setning. */
+  iSetning: (d: IsoDate) => F.langAar.format(utc(d)),
   kort: (d: IsoDate) => stor(F.kort.format(utc(d)).replace(/\./g, '')),
   dagMnd: (d: IsoDate) => F.dagMnd.format(utc(d)).replace(/\.$/, ''),
   dagMndLang: (d: IsoDate) => F.dagMndLang.format(utc(d)),

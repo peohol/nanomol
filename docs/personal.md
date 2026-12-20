@@ -2278,7 +2278,10 @@ bindende detaljspesifikasjon.
   serveren; en tom dag utenfor medlemskapet kan ikke velges i flervalget,
   mens en registrering der kan velges og fjernes. Før den første dagen i hele medlemskapshistorikken er
   cellen «Ikke registrert», etter den «Ikke aktiv», og fra en nyansatt ble
-  lagt til og frem til oppstartsdatoen «Ikke begynt» (#1067). Statusens navn, ikon og
+  lagt til og frem til oppstartsdatoen «Ikke begynt» (#1067). Den nyansatte
+  selv har raden sin i uka, tidslinjen og dagen også før oppstartsdatoen, og
+  ser «Du begynner <ukedag og dato>.» øverst i kalenderen og i «Dagen i dag»
+  på forsiden (#1158, A-REV-11, personal-design.md §4). Statusens navn, ikon og
   farge er oppsettet som gjaldt dagen, i cellene, dagslisten, månedskortene
   og statusboblen (A-STA-11). Flyttingen (`flytting/`) er dra og slipp, langt trykk og
   tastatur med presisjonsmarkøren og valgbobler for bytte, erstatning,

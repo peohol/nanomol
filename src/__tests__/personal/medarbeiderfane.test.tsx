@@ -641,7 +641,7 @@ describe('modellen', () => {
   })
 
   it('leser oppstartsdatoen fra periodene og ser dagene før den som «ikke begynt» (#1067)', async () => {
-    const { ikkeBegyntPaa, lesMedarbeidergrunnlag, oppstart, periodestart } = await import('../../personal/medarbeidere/modell')
+    const { begynner, ikkeBegyntPaa, lesMedarbeidergrunnlag, oppstart, periodestart } = await import('../../personal/medarbeidere/modell')
     const { aktivPaa, utenforPaa } = await import('../../personal/kalender/data')
     const [nina, ida, sofie] = lesMedarbeidergrunnlag(
       grunnlag('planner', {
@@ -663,5 +663,10 @@ describe('modellen', () => {
     expect(['2026-06-01', '2026-12-05'].map((d) => utenforPaa(ida, d))).toEqual(['Ikke aktiv', 'Ikke begynt'])
     // En syntetisk medarbeider følger periodene fra serveren når den har dem.
     expect([aktivPaa(sofie, '2026-12-06'), aktivPaa(sofie, '2026-12-07'), utenforPaa(sofie, '2026-12-01')]).toEqual([false, true, 'Ikke begynt'])
+    // Den første arbeidsdagen til den som ikke har begynt (#1158): til og med dagen før, og aldri uten oppstartsdato.
+    expect([begynner(nina, '2026-11-28'), begynner(nina, '2027-01-03'), begynner(nina, '2027-01-04'), begynner(nina, '2027-02-01')]).toEqual(['2027-01-04', '2027-01-04', null, null])
+    expect(begynner(undefined, '2026-12-01')).toBeNull()
+    const [fast] = lesMedarbeidergrunnlag(grunnlag('planner', { medarbeidere: [medarbeider('fast', 'Frida Fast', { syntetisk: false, perioder: [{ fra: '2027-01-04', til: null }] })] })).medarbeidere as [never]
+    expect(begynner(fast, '2026-12-01')).toBeNull()
   })
 })

@@ -24,6 +24,8 @@ import { PANELKNAPP, Panelstatus } from '../../components/oppsummering/Oppsummer
 import { personaladresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import type { Kalendergrunnlag } from '../kalender/data'
+import { Oppstartslinje } from '../kalender/Oppstartslinje'
+import { begynner } from '../medarbeidere/modell'
 import { Profilbilder } from '../profilbilder'
 import { Avatar, KIkon, KIkonknapp, Knapp, Personnavn, StatusIkon, Statustekst } from '../kalender/deler'
 import { dagsplan, dato, etterStilling, klokkeslett, kortnavn, statustittel, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass, type Tilleggsstatus } from '../kalender/visning'
@@ -33,6 +35,13 @@ import { Foreldet } from './Foreldet'
 import { useLesbarplan, type Tidsrom } from './plan'
 import '../kalender/kalender.css'
 import './forside.css'
+
+/** Den innloggedes første arbeidsdag når hun ikke har begynt ennå (#1158); ellers `null`. */
+const forsteArbeidsdag = (g: Kalendergrunnlag): IsoDate | null =>
+  begynner(
+    g.medarbeidere.find((m) => m.id === g.meg),
+    g.iDag,
+  )
 
 /** Måneden dagen er i: navigeringen i den trenger ingen ny henting. */
 const maneden = (dag: IsoDate): Tidsrom => ({ fra: startOfMonth(dag), til: endOfMonth(dag) })
@@ -53,6 +62,7 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
   const til = (d: IsoDate) => settValgt(d === today ? null : d)
   return (
     <div className="dagen" aria-busy={tilstand.status === 'laster'}>
+      {tilstand.status === 'klar' ? <Oppstartslinje dag={forsteArbeidsdag(tilstand.plan.grunnlag)} /> : null}
       <div className="dagen__hode">
         <div className="dagen__datonav">
           <KIkonknapp ikon="chev" data-retning="forrige" etikett="Forrige dag" onClick={() => til(addDays(dag, -1))} />
