@@ -5,6 +5,7 @@ import { visningsnavn } from '@delt/profil'
 import {
   avsluttMedlemskap,
   endreEpost,
+  kalenderfjerningVedAvslutning,
   giMedlemskap,
   hentMedlemsoversikt,
   leggTilMedlem,
@@ -38,6 +39,7 @@ import { Bekreftelseskort } from './Bekreftelseskort'
 import { etterNavn, grupperEtterRolle } from './brukerroller'
 import { Felt } from './Felt'
 import { Ventefelt } from '../venting/Ventefelt'
+import { Venteindikator } from '../venting/Venteindikator'
 
 /** Skjemaet som står åpent øverst i lista. */
 type Skjema = 'opprett' | 'legg_til' | 'nytt_fagmiljo' | null
@@ -672,6 +674,8 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
 
       {bekreft && bekreft.fagmiljo.id === valgt?.id && (
         <Tilgangsbekreftelse
+          // En ny bekreftelse begynner på nytt, også oppslaget i personalkalenderen.
+          key={`${bekreft.handling}:${bekreft.medlem.id}:${bekreft.fagmiljo.id}`}
           bekreftelse={bekreft}
           opptatt={arbeider !== null}
           onBekreft={() => bekreftet(bekreft)}
@@ -759,15 +763,50 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
   )
 }
 
+/** Hva personalkalenderen fjerner når medlemskapet avsluttes, slik oppslaget har svart. */
+type Kalenderfjerning =
+  | { tilstand: 'henter' }
+  /** `tekst` er setningene fra kalenderen, `null` når ingenting fjernes. */
+  | { tilstand: 'klar'; tekst: string | null }
+  /** Oppslaget feilet: ingen vet om noe fjernes. */
+  | { tilstand: 'ukjent' }
+
+/**
+ * Slår opp hva personalkalenderen fjerner hvis medlemskapet avsluttes
+ * (`kalenderfjerningVedAvslutning`). Bare når `gjelder`; ellers er svaret
+ * `klar` uten tekst. Et svar som kommer etter at bekreftelsen er lukket,
+ * brukes ikke.
+ */
+function useKalenderfjerning(gjelder: boolean, bruker: string, fagmiljo: string): Kalenderfjerning {
+  const [svar, setSvar] = useState<Kalenderfjerning>(gjelder ? { tilstand: 'henter' } : { tilstand: 'klar', tekst: null })
+  useEffect(() => {
+    if (!gjelder) return
+    let aktuell = true
+    kalenderfjerningVedAvslutning(bruker, fagmiljo).then(
+      (tekst) => aktuell && setSvar({ tilstand: 'klar', tekst }),
+      () => aktuell && setSvar({ tilstand: 'ukjent' }),
+    )
+    return () => {
+      aktuell = false
+    }
+  }, [gjelder, bruker, fagmiljo])
+  return svar
+}
+
 /**
  * Bekreftelsen før en handling som fjerner tilgang. Den sier hva som skjer,
- * også at kontoen sperres og logges ut når det er det siste medlemskapet.
+ * også at kontoen sperres og logges ut når det er det siste medlemskapet, og
+ * hva personalkalenderen fjerner (docs/personal-database.md). Avslutningen kan
+ * bekreftes først når kalenderen har svart; fjerner den noe, eller vet ingen
+ * det, sier knappen det. Til kalenderen har svart, og når den ikke svarer,
+ * nevnes den ikke: den som ikke har den, skal ikke se spor av den
+ * (docs/personal.md §8.3, K-SKJ-2).
  */
 function Tilgangsbekreftelse({
   bekreftelse: {
     medlem,
     handling,
-    fagmiljo: { navn: fagmiljo },
+    fagmiljo: { id: fagmiljoId, navn: fagmiljo },
   },
   opptatt,
   onBekreft,
@@ -780,16 +819,40 @@ function Tilgangsbekreftelse({
 }) {
   const navn = visningsnavn(medlem)
   const avslutt = handling === 'avslutt'
+  const kalender = useKalenderfjerning(avslutt, medlem.id, fagmiljoId)
   const tittel = avslutt
     ? `Avslutte medlemskapet til ${navn} i ${fagmiljo}?`
     : `Fjerne ${navn} som administrator i ${fagmiljo}?`
+  const bekreft = !avslutt
+    ? 'Fjern som administrator'
+    : kalender.tilstand === 'ukjent'
+      ? 'Avslutt likevel'
+      : kalender.tilstand === 'klar' && kalender.tekst
+        ? 'Avslutt og fjern i kalenderen'
+        : 'Avslutt medlemskapet'
   return (
     <Bekreftelseskort
       tittel={tittel}
-      bekreft={avslutt ? 'Avslutt medlemskapet' : 'Fjern som administrator'}
-      opptatt={opptatt}
+      bekreft={bekreft}
+      opptatt={opptatt || kalender.tilstand === 'henter'}
       onBekreft={onBekreft}
       onAvbryt={onAvbryt}
+      tillegg={
+        avslutt &&
+        !(kalender.tilstand === 'klar' && kalender.tekst === null) && (
+          <p className="tilgangsbekreftelse__kalender" aria-live="polite">
+            {kalender.tilstand === 'henter' ? (
+              <>
+                <Venteindikator storrelse="tekst" forsinket /> Ser etter om noe mer fjernes …
+              </>
+            ) : kalender.tilstand === 'ukjent' ? (
+              'Fikk ikke sjekket om noe mer fjernes samtidig, og det som fjernes, kan ikke gjenopprettes. Avbryt og prøv igjen, eller avslutt likevel.'
+            ) : (
+              kalender.tekst
+            )}
+          </p>
+        )
+      }
     >
       {avslutt ? (
         <>

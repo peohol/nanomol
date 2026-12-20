@@ -405,6 +405,24 @@ export function avsluttMedlemskap(bruker: string, fagmiljo: string): Promise<Med
   return rpc('avslutt_medlemskap', { bruker, fagmiljo })
 }
 
+/**
+ * Det personalkalenderen fjerner når medlemskapet avsluttes
+ * (`public.personal_fjernes_ved_avslutning`, docs/personal-database.md):
+ * setningene som skal vises før avslutningen, eller `null` når ingenting
+ * fjernes. Uten kalenderen i fagmiljøet (`P0002`) eller uten tilgang til den
+ * (`42501`) fjernes ingenting der den innloggede kan se, og svaret er `null`.
+ * Alt annet er en feil: da vet ingen om noe fjernes.
+ */
+export async function kalenderfjerningVedAvslutning(bruker: string, fagmiljo: string): Promise<string | null> {
+  const { data, error } = await klient().rpc('personal_fjernes_ved_avslutning', { fagmiljo, bruker })
+  if (error) {
+    if (error.code === 'P0002' || error.code === '42501') return null
+    throw new Error(UVENTET_FEIL)
+  }
+  const tekst = (data as { tekst?: unknown } | null)?.tekst
+  return typeof tekst === 'string' && tekst.trim() !== '' ? tekst : null
+}
+
 /** Gir en konto (igjen) aktivt medlemskap i fagmiljøet. */
 export function giMedlemskap(bruker: string, fagmiljo: string): Promise<Medlemskapssvar> {
   return rpc('gi_medlemskap', { bruker, fagmiljo })

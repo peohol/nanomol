@@ -826,7 +826,16 @@ hver gruppe har rollens ikon, navn, antall og hva rollen betyr. Raden viser
 statusene (Verktøy, Invitert, Sperret, Må bytte passord) og handlingene i en
 meny, hver med en setning om hva den gjør. Det som
 fjerner tilgang, må bekreftes, og bekreftelsen sier at kontoen sperres og
-logges ut når det er det siste medlemskapet. Nye brukere opprettes i
+logges ut når det er det siste medlemskapet. Før et medlemskap avsluttes,
+spør bekreftelsen personalkalenderen hva den fjerner
+(`public.personal_fjernes_ved_avslutning`, docs/personal-database.md), og
+avslutningen kan bekreftes først når den har svart. Fjerner den noe, vises
+setningene derfra, og knappen heter «Avslutt og fjern i kalenderen». Uten
+kalenderen i fagmiljøet eller tilgang til den (`P0002`, `42501`) er
+bekreftelsen som før; svarer den ikke, sier bekreftelsen at ingen vet om noe
+mer fjernes, og knappen heter «Avslutt likevel», så tilgangen fortsatt kan
+fjernes. Før svaret og når det uteblir, nevnes ikke kalenderen, så den som
+ikke har den, ikke ser spor av den (docs/personal.md §8.3). Nye brukere opprettes i
 fagmiljøet som vises ([Opprettelse av brukere](#opprettelse-av-brukere)). I en
 fane som står åpen, ser
 `src/auth/tilgangsstans.ts` etter avslaget om avsluttet medlemskap i hvert
