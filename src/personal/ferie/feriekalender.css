@@ -1,14 +1,14 @@
 /* Ferien i kalenderen (#1044, docs/personal-design.md «Ferie»): haken på godkjent ferie, den private
    markeringen av et avslått ønske og linjene i statusboblen. */
 
-.statusmerke__godkjent {
+.kalendermerke__godkjent {
   width: 0.875rem;
   height: 0.875rem;
   flex: none;
   color: var(--referanse);
 }
 
-.statuspille .statusmerke__godkjent {
+.statuspille .kalendermerke__godkjent {
   width: 0.75rem;
   height: 0.75rem;
 }
@@ -111,8 +111,8 @@
   justify-content: flex-start;
 }
 
-.mklynge .statusmerke__godkjent,
-.mkort .statusmerke__godkjent {
+.mklynge .kalendermerke__godkjent,
+.mkort .kalendermerke__godkjent {
   width: 0.75rem;
   height: 0.75rem;
 }

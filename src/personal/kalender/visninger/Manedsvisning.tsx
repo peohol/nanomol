@@ -301,7 +301,7 @@ function Manedskort({
   return (
     <button
       type="button"
-      className={['mkort', toneKlasse(def), fremhevet ? '' : 'statusmerke--dempet'].filter(Boolean).join(' ')}
+      className={['mkort', toneKlasse(def), fremhevet ? '' : 'kalendermerke--dempet'].filter(Boolean).join(' ')}
       data-flytt={endres ? entry.id : undefined}
       data-kladd={kl.kladd ? '' : undefined}
       data-konflikt={kl.konflikt ? '' : undefined}
@@ -317,10 +317,10 @@ function Manedskort({
       <span className="mkort__navn" aria-hidden="true">
         {navn}
       </span>
-      {detaljtekst(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
-      {entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+      {detaljtekst(entry) ? <KIkon navn="merknad" className="kalendermerke__merknad" /> : null}
+      {entry.locked ? <KIkon navn="lock" className="kalendermerke__merknad" /> : null}
       {godkjent ? <Godkjenthake /> : null}
-      {kl.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
+      {kl.konflikt ? <KIkon navn="advarsel" className="kalendermerke__konflikt" /> : null}
       <Tilleggsikoner ikoner={ikoner} fremhev={!ctx.fremhevet()} />
     </button>
   )
@@ -388,7 +388,7 @@ function Klynge({
     <>
       <button
         type="button"
-        className={['mklynge', toneKlasse(def), fremhevet ? '' : 'statusmerke--dempet'].filter(Boolean).join(' ')}
+        className={['mklynge', toneKlasse(def), fremhevet ? '' : 'kalendermerke--dempet'].filter(Boolean).join(' ')}
         data-kladd={rader.some((r) => kladd(r.entry).kladd) ? '' : undefined}
         data-flytt={en && endres ? en.entry.id : undefined}
         data-mal-dato={en ? dag : undefined}
@@ -436,7 +436,7 @@ function Klynge({
                       <Statustekst tittel={r.entry.note?.trim()} tid={klokkeslett(r.entry)} />
                     </span>
                   </span>
-                  {r.entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+                  {r.entry.locked ? <KIkon navn="lock" className="kalendermerke__merknad" /> : null}
                   {godkjent(r.entry) ? (
                     <>
                       <Godkjenthake />

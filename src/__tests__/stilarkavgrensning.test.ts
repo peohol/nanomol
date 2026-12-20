@@ -62,15 +62,9 @@ const UNNTAK: Record<string, string> = {
  * krymper: fjern linjen i samme endring.
  */
 const KJENTE_BRUDD: Record<string, string> = {
-  // Personal (#1084): idéenes statusmerke og forslagenes tidslinje får kalenderens utseende når kalenderen er lastet.
-  'personal/kalender/visninger/visninger.css: .statusmerke': '#1084',
-  'personal/kalender/visninger/visninger.css: .statusmerke [data-anim]': '#1084',
-  'personal/kalender/visninger/visninger.css: .tidslinje': '#1084',
-  // Personal (#1084): treffer alle felles knapper med `data-retning='forrige'`.
-  "personal/kalender/kalender.css: :where(.knapp, .ikonknapp)[data-retning='forrige'] .ikon": '#1084',
   // Verktøy (#1085): en utskrift av hvilken som helst side blir blank når Verktøy har vært åpnet i økten.
   'styles/verktoy.css: body *': '#1085',
-  // Verktøy (#1085): samme klassenavn som forslagenes og kalenderens tidslinje.
+  // Verktøy (#1085): samme klassenavn som forslagenes tidslinje.
   'styles/verktoy.css: .tidslinje': '#1085',
   'styles/verktoy.css: .tidslinje .tidslinje__navn--utskrift': '#1085',
 }

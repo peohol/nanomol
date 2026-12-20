@@ -65,13 +65,13 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
       {tilstand.status === 'klar' ? <Oppstartslinje dag={forsteArbeidsdag(tilstand.plan.grunnlag)} /> : null}
       <div className="dagen__hode">
         <div className="dagen__datonav">
-          <KIkonknapp ikon="chev" data-retning="forrige" etikett="Forrige dag" onClick={() => til(addDays(dag, -1))} />
+          <KIkonknapp ikon="chev" data-pilretning="forrige" etikett="Forrige dag" onClick={() => til(addDays(dag, -1))} />
           <h2 className="dagen__dato" aria-live="polite">
             {dato.lang(dag)}
           </h2>
           <KIkonknapp ikon="chev" etikett="Neste dag" onClick={() => til(addDays(dag, 1))} />
           {dag !== today ? (
-            <Knapp ikon="pil" data-retning={today < dag ? 'forrige' : 'neste'} onClick={() => til(today)}>
+            <Knapp ikon="pil" data-pilretning={today < dag ? 'forrige' : 'neste'} onClick={() => til(today)}>
               I dag
             </Knapp>
           ) : null}

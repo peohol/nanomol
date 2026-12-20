@@ -145,7 +145,7 @@ describe('raden i uka (A-AKT-UX-05)', () => {
     expect(within(rad()).getByRole('rowheader').textContent).toBe('Aktiviteter')
     expect(celle(2).className).toBe('idag')
     // Én: en pille med hele tittelen i navnet.
-    expect(within(celle(3)).getByRole('button', { name: 'Lunsj, hele dagen, Sosialt' }).className).toContain('statusmerke')
+    expect(within(celle(3)).getByRole('button', { name: 'Lunsj, hele dagen, Sosialt' }).className).toContain('kalendermerke')
     // To: to piller, også med en lang tittel (ellipsen er stilarkets).
     expect(within(celle(4)).getByRole('button', { name: new RegExp(`^${lang}, 09:00–10:00`) })).toBeTruthy()
     expect(within(celle(4)).getByRole('button', { name: /^Kake/ })).toBeTruthy()
@@ -293,7 +293,7 @@ describe('tidslinjen og måneden (A-AKT-UX-05/06)', () => {
       </table>,
     )
     const total = within(celle(3)).getByRole('button', { name: /^2 aktiviteter, .*\. Vis dagen$/ })
-    expect(total.className).toContain('statusmerke--kompakt')
+    expect(total.className).toContain('kalendermerke--kompakt')
     expect(total.textContent).toBe('2')
     await userEvent.click(within(celle(5)).getByRole('button', { name: /^1 aktivitet,/ }))
     expect(f.visDag).toHaveBeenLastCalledWith(dager[5])

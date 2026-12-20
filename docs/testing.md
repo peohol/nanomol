@@ -222,8 +222,10 @@ npm run testvarigheter -- <mappe>
 ```
 
 Én testfil kan ikke deles på flere deler. Den lengste (i dag
-`personal.samtidighet.test.ts`, drøyt tre minutter) setter derfor en nedre
-grense for ventetiden, uansett antall deler.
+`personal/endringshistorikk.db.test.ts`, om lag to minutter) setter derfor en
+nedre grense for ventetiden, uansett antall deler. Blir en fil for lang, deles
+den i flere filer med et felles oppsett, slik samtidighetstestene i Personal
+er delt (`personal*.samtidighet.test.ts`, `hjelp/personalsamtidighet.ts`).
 
 ## Datoene i testene
 

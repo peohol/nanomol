@@ -156,7 +156,7 @@ export function TilIDag({
   // Som i visningsvelgeren står ingen tastemerker på smale flater (#686).
   const smal = useSmal()
   return (
-    <Knapp ikon={retning ? 'pil' : 'idag'} data-retning={retning} onClick={onClick} data-hint="I dag (T)" shortcut={smal ? undefined : 'T'}>
+    <Knapp ikon={retning ? 'pil' : 'idag'} data-pilretning={retning} onClick={onClick} data-hint="I dag (T)" shortcut={smal ? undefined : 'T'}>
       I dag
     </Knapp>
   )
@@ -187,7 +187,7 @@ export function Periodenavigasjon({
 }) {
   return (
     <div className="kal__nav">
-      <KIkonknapp ikon="chev" data-retning="forrige" etikett="Forrige" aria-keyshortcuts="Alt+ArrowLeft" onClick={() => onBla(-1)} />
+      <KIkonknapp ikon="chev" data-pilretning="forrige" etikett="Forrige" aria-keyshortcuts="Alt+ArrowLeft" onClick={() => onBla(-1)} />
       <KIkonknapp ikon="chev" etikett="Neste" aria-keyshortcuts="Alt+ArrowRight" onClick={() => onBla(1)} />
       <TilIDag vist={vist} today={today} onClick={onIDag} retning={iDagRetning} />
       <h2 className="kal__tittel" aria-live="polite" tabIndex={-1} data-idag-fokus={idagFokus ? '' : undefined}>

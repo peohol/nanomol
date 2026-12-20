@@ -1,13 +1,13 @@
 /**
  * Byggeklossene i dag, uke, måned og tidslinjen: hva en celle (medarbeider og
- * dato) inneholder, statusmerket, dekningsprikkene, piltastene og det en
+ * dato) inneholder, kalendermerket, dekningsprikkene, piltastene og det en
  * celle trenger for boblen, flervalget og flyttingen. Visningene bruker bare
  * disse, så en celle ser og oppfører seg likt overalt.
  *
  * Kontrakten med flyttingen (`flytting/`) er bare disse attributtene; ingen
  * av dem kjenner hverandre ellers:
  *
- * - `data-flytt="<entry-id>"`: en status som kan dras (statusmerket,
+ * - `data-flytt="<entry-id>"`: en status som kan dras (kalendermerket,
  *   månedskortet). Bare når den innloggede kan flytte den: vaktplanansvarlig,
  *   eller en egen status uten sperre (`useRett().sperre`) og uten lås.
  * - `data-flytt-tom="<personId>|<dato>"`: «Til stede», en tom celle som kan
@@ -335,7 +335,7 @@ export const pilleklasse = (plass: Pilleplass | undefined): string =>
 export function Pilledel({ info, plass, ctx }: { info: Statuscelle; plass: Pilleplass; ctx: Cellehandlinger }) {
   const { entry, def } = info
   const egen = !!entry.time || !!entry.locked || statustittel(def, entry) !== plass.tittel
-  const dempet = ctx.fremhevet(entry) ? '' : ' statusmerke--dempet'
+  const dempet = ctx.fremhevet(entry) ? '' : ' kalendermerke--dempet'
   return (
     <>
       {plass.del === 'start' ? (
@@ -426,7 +426,7 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
   const tid = kompakt ? undefined : klokkeslett(entry)
   return (
     <span
-      className={['statusmerke', toneKlasse(def), kompakt ? 'statusmerke--kompakt' : '', ctx.fremhevet(entry) ? '' : 'statusmerke--dempet']
+      className={['kalendermerke', toneKlasse(def), kompakt ? 'kalendermerke--kompakt' : '', ctx.fremhevet(entry) ? '' : 'kalendermerke--dempet']
         .filter(Boolean)
         .join(' ')}
       data-flytt={info.endres ? entry.id : undefined}
@@ -437,20 +437,20 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
     >
       <StatusIkon def={def} />
       {kompakt ? null : (
-        <span className="statusmerke__tekst">
-          <span className="statusmerke__navn">{statustittel(def, entry)}</span>
+        <span className="kalendermerke__tekst">
+          <span className="kalendermerke__navn">{statustittel(def, entry)}</span>
           {tid ? (
-            <span className="statusmerke__tid">
-              <KIkon navn="klokke" className="statusmerke__klokke" />
-              <span className="statusmerke__klokkeslett">{tid}</span>
+            <span className="kalendermerke__tid">
+              <KIkon navn="klokke" className="kalendermerke__klokke" />
+              <span className="kalendermerke__klokkeslett">{tid}</span>
             </span>
           ) : null}
         </span>
       )}
-      {!kompakt && entry.locked ? <KIkon navn="lock" className="statusmerke__merknad statusmerke__las" /> : null}
-      {kompakt && (detalj || entry.locked) ? <span className="statusmerke__prikk" /> : null}
+      {!kompakt && entry.locked ? <KIkon navn="lock" className="kalendermerke__merknad kalendermerke__las" /> : null}
+      {kompakt && (detalj || entry.locked) ? <span className="kalendermerke__prikk" /> : null}
       {info.godkjent ? <Godkjenthake /> : null}
-      {info.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
+      {info.konflikt ? <KIkon navn="advarsel" className="kalendermerke__konflikt" /> : null}
     </span>
   )
 }
@@ -465,17 +465,17 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
 export function Statusmerkene({ info, ctx }: { info: Statuscelle; ctx: Cellehandlinger }) {
   const alle = [info, ...fremhevetForst(info.andre ?? [], ctx)]
   return (
-    <span className="statusmerkene" data-forklaring={JSON.stringify(alle.map(opplysning))} data-fremhev={ctx.fremhevet() ? undefined : ''}>
+    <span className="kalendermerkene" data-forklaring={JSON.stringify(alle.map(opplysning))} data-fremhev={ctx.fremhevet() ? undefined : ''}>
       {alle.map((x) => (
         <Statusmerke key={x.entry.id} info={x} ctx={ctx} />
       ))}
-      <span className="statusmerke__flere" />
+      <span className="kalendermerke__flere" />
     </span>
   )
 }
 
 /** Den lille grønne haken på ferie leder har godkjent (#1044). Forklaringen står i cellens navn. */
-export const Godkjenthake = () => <KIkon navn="yes" className="statusmerke__godkjent" />
+export const Godkjenthake = () => <KIkon navn="yes" className="kalendermerke__godkjent" />
 
 /**
  * Den innloggedes eget avslåtte ferieønske på dagen (#1044): stiplet og rødt, med utropstegn; bare hen ser det. På en
@@ -534,7 +534,7 @@ export const fremhevetForst = <T extends { entry: CalendarEntry }>(andre: readon
 
 /** Klassene til «+N»: i tonen til et treff det samler (`treff`), eller dempet med Fremhev på (`fremhev`) uten treff. */
 export const flereKlasse = (treff: string | undefined, fremhev: boolean | undefined): string =>
-  ['statusmerke__flere', treff ? `statusmerke__flere--treff ${treff}` : '', fremhev && !treff ? 'statusmerke--dempet' : ''].filter(Boolean).join(' ')
+  ['kalendermerke__flere', treff ? `kalendermerke__flere--treff ${treff}` : '', fremhev && !treff ? 'kalendermerke--dempet' : ''].filter(Boolean).join(' ')
 
 /**
  * Ikonene til de andre statusene samme dag (#1028), høyst `MAKS_TILLEGGSIKONER`, og «+N» for resten; `kompakt` bare
@@ -547,10 +547,10 @@ export function Tilleggsikoner({ ikoner, kompakt, fremhev }: { ikoner: readonly 
   const skjulte = ikoner.slice(viste.length)
   const treff = fremhev ? skjulte.find((a) => !a.dempet) : undefined
   return (
-    <span className="statusmerke__tillegg" aria-hidden="true">
+    <span className="kalendermerke__tillegg" aria-hidden="true">
       {viste.map((a) => (
         // Et trykk eller dobbeltklikk på ikonet gjelder den statusen (`data-oppforing`, #1028).
-        <span key={a.id} className={['statusmerke__tilleggsikon', toneKlasse(a.def), a.dempet ? 'statusmerke--dempet' : ''].filter(Boolean).join(' ')} data-oppforing={a.oppforing ? a.id : undefined}>
+        <span key={a.id} className={['kalendermerke__tilleggsikon', toneKlasse(a.def), a.dempet ? 'kalendermerke--dempet' : ''].filter(Boolean).join(' ')} data-oppforing={a.oppforing ? a.id : undefined}>
           <StatusIkon def={a.def} />
         </span>
       ))}
@@ -562,9 +562,9 @@ export function Tilleggsikoner({ ikoner, kompakt, fremhev }: { ikoner: readonly 
 /** En tildeling kladden fjerner: gjennomstreket, i statusens tone. */
 export function Fjernes({ def, kompakt }: { def: StatusDefinition; kompakt?: boolean }) {
   return (
-    <span className={['statusmerke', 'statusmerke--fjernes', toneKlasse(def), kompakt ? 'statusmerke--kompakt' : ''].filter(Boolean).join(' ')} aria-hidden="true">
+    <span className={['kalendermerke', 'kalendermerke--fjernes', toneKlasse(def), kompakt ? 'kalendermerke--kompakt' : ''].filter(Boolean).join(' ')} aria-hidden="true">
       <StatusIkon def={def} />
-      {kompakt ? null : <s className="statusmerke__navn">{def.name}</s>}
+      {kompakt ? null : <s className="kalendermerke__navn">{def.name}</s>}
     </span>
   )
 }
@@ -620,7 +620,7 @@ function Cellegrunn({ info, kompakt, ctx, tekst, pille }: { info: Celleinfo; kom
     ) : null
   return (
     <span
-      className={`tilstede${kompakt ? ' tilstede--kompakt' : ''}${ctx.fremhevet() ? '' : ' statusmerke--dempet'}`}
+      className={`tilstede${kompakt ? ' tilstede--kompakt' : ''}${ctx.fremhevet() ? '' : ' kalendermerke--dempet'}`}
       data-flytt-tom={info.flyttTom}
       aria-hidden="true"
     >
@@ -690,7 +690,7 @@ const malt = new WeakMap<HTMLElement, string>()
  * ennå ikke får plass, går videre, så siden beregnes høyst noen få ganger uansett hvor mange celler uka har.
  */
 export function tilpassStatusmerker(rot: ParentNode, alleNaa?: boolean) {
-  const alle = [...rot.querySelectorAll<HTMLElement>('.statusmerkene')]
+  const alle = [...rot.querySelectorAll<HTMLElement>('.kalendermerkene')]
   const sign = alle.map((el) => `${el.clientWidth}|${el.hasAttribute('data-fremhev')}|${el.dataset.forklaring ?? ''}`)
   let igjen = alle.filter((el, i) => alleNaa || malt.get(el) !== sign[i] || el.dataset.trang === undefined)
   alle.forEach((el, i) => malt.set(el, sign[i]!))
@@ -702,7 +702,7 @@ export function tilpassStatusmerker(rot: ParentNode, alleNaa?: boolean) {
   }
 }
 
-const merkene = (el: HTMLElement) => [...el.children].filter((x): x is HTMLElement => x.classList.contains('statusmerke'))
+const merkene = (el: HTMLElement) => [...el.children].filter((x): x is HTMLElement => x.classList.contains('kalendermerke'))
 
 /** Trinnet (`data-trang`), og over `TRINN` de siste merkene skjult og talt i «+N». */
 function settNiva(el: HTMLElement, niva: number) {
@@ -710,18 +710,18 @@ function settNiva(el: HTMLElement, niva: number) {
   const skjulte = Math.max(0, niva - TRINN)
   el.dataset.trang = String(Math.min(niva, TRINN))
   m.forEach((x, i) => x.toggleAttribute('data-skjult', i >= m.length - skjulte))
-  const flere = el.querySelector<HTMLElement>(':scope > .statusmerke__flere')
+  const flere = el.querySelector<HTMLElement>(':scope > .kalendermerke__flere')
   if (!flere) return
   flere.textContent = skjulte ? `+${skjulte}` : ''
   const fremhev = el.hasAttribute('data-fremhev')
-  const treff = fremhev ? m.slice(m.length - skjulte).find((x) => !x.classList.contains('statusmerke--dempet')) : undefined
+  const treff = fremhev ? m.slice(m.length - skjulte).find((x) => !x.classList.contains('kalendermerke--dempet')) : undefined
   const klasse = flereKlasse(treff && [...treff.classList].filter((c) => c.startsWith('tone-')).join(' '), fremhev && skjulte > 0)
   if (flere.className !== klasse) flere.className = klasse
 }
 
 /** Om statusene får plass på trinnet: ingenting utenfor de to radene, og titlene hele (på trinn 2 bare lesbare). */
 function passer(el: HTMLElement, niva: number): { passer: boolean; avkortet: boolean[] } {
-  const navn = merkene(el).map((m) => m.querySelector<HTMLElement>('.statusmerke__navn'))
+  const navn = merkene(el).map((m) => m.querySelector<HTMLElement>('.kalendermerke__navn'))
   const avkortet = navn.map((n) => !n || n.offsetParent === null || n.scrollWidth > n.clientWidth + 1)
   const utenfor = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1
   const titler = niva >= TRINN || navn.every((n, i) => !avkortet[i] || (niva === 2 && !!n && n.clientWidth >= MINSTE_TITTEL))

@@ -150,7 +150,7 @@ const synligDag = (side: Side, fridag = false): Promise<string> =>
     const hode = [...document.querySelectorAll<HTMLElement>(`.kalender [data-dato-hode]${fri ? '.fridag' : ':not(.fridag)'}:not(.idag)`)].find((th) => {
       const r = th.getBoundingClientRect()
       const celle = document.querySelector(`.kalender button[data-mal-person="${meg}"][data-mal-dato="${th.dataset.datoHode}"]`)
-      return r.left > navn + 80 && r.right < innerWidth - 40 && !celle?.querySelector('.statusmerke, .statuspille')
+      return r.left > navn + 80 && r.right < innerWidth - 40 && !celle?.querySelector('.kalendermerke, .statuspille')
     })
     return hode!.dataset.datoHode!
   }, [meg, fridag])

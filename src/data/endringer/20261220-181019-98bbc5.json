@@ -1,0 +1,15 @@
+{
+  "id": "20261220-181019-98bbc5",
+  "semver": "patch",
+  "opprettet": "2026-12-20T18:10:19Z",
+  "sammendrag": "Idéer og forslag får ikke lenger utseende fra personalkalenderen",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Statusmerkene på idéene og tidslinjen i forslagene kunne få utseendet til personalkalenderen når kalenderen hadde vært åpnet i samme økt. Kalenderen bruker nå egne navn på dem, og ser ut som før.",
+    "Testene av samtidige endringer i personalkalenderen er delt i fire filer, så den automatiske kontrollen blir ferdig raskere. Ingen test er fjernet."
+  ],
+  "utenVarsel": true
+}

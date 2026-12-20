@@ -2083,7 +2083,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await u.keyboard('l')
       await waitFor(() => expect(document.querySelector('.rutenett--tidslinje')).not.toBeNull())
       await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
-      const prikk = (p: string, dag: string) => !!rute(p, dag).querySelector('.statusmerke__prikk')
+      const prikk = (p: string, dag: string) => !!rute(p, dag).querySelector('.kalendermerke__prikk')
       expect([prikk('a', '2026-12-02'), prikk('a', '2026-12-03'), prikk('b', '2026-12-04')]).toEqual([true, true, false])
       expect(rute('a', '2026-12-02').dataset.hint).toContain('Rom 2')
       expect(rute('a', '2026-12-03').dataset.hint).toContain('08:00')

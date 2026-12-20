@@ -2,7 +2,7 @@
  * Aktivitetene i kalenderen (#701, §10.4): seksjonen i dagen, raden i uka og
  * tidslinjen, flaten under datolinjen i måneden, pillene, indikatorene, «+» og
  * den felles boblen. Pillene låner høyde, typografi, luft og avrunding fra
- * statuspillenes egne regler (`statusmerke`, `mkort`), som ikke endres her;
+ * statuspillenes egne regler (`kalendermerke`, `mkort`), som ikke endres her;
  * her står bare aktivitetens farge og det en knapp trenger.
  */
 
@@ -173,7 +173,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.kalakt__total.statusmerke--kompakt {
+.kalakt__total.kalendermerke--kompakt {
   justify-content: center;
 }
 

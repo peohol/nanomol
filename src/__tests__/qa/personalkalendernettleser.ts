@@ -191,7 +191,7 @@ const uleselig = (side: Side): Promise<string[]> =>
     for (const rad of document.querySelectorAll<HTMLElement>('.dag__rad')) {
       const r = rad.getBoundingClientRect()
       const hvem = rad.querySelector('.dag__navn')?.firstChild?.textContent ?? '?'
-      for (const el of rad.querySelectorAll('.dag__navn, .statusmerke__navn, .statusmerke__tid'))
+      for (const el of rad.querySelectorAll('.dag__navn, .kalendermerke__navn, .kalendermerke__tid'))
         if (kuttet(el)) feil.push(`${hvem}: «${el.textContent}» er avkortet`)
       for (const el of rad.querySelectorAll('.dag__navn, .dag__status > *')) {
         const e = el.getBoundingClientRect()
@@ -328,7 +328,7 @@ try {
         [mobil, 'mobil', [390, 412, 415, 416, 420]],
       ] as const) {
         await tilKalenderen(side, `#/personal/kalender/dag/${MAN}`)
-        await innen(10_000, 'statusene', async () => (await side.locator('.dag__rad .statusmerke__navn').count()) >= navn.length)
+        await innen(10_000, 'statusene', async () => (await side.locator('.dag__rad .kalendermerke__navn').count()) >= navn.length)
         for (const bredde of bredder) {
           await side.setViewportSize({ width: bredde, height: side === admin ? 900 : 844 })
           for (const inndeling of ['Stilling', 'Tilstedeværelse'] as const) {

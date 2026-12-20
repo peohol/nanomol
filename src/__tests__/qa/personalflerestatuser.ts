@@ -80,11 +80,11 @@ try {
     // Merkene står inni cellen, ved siden av hverandre (#1051).
     const utenfor = await celle(admin, NAVN.ida, D).first().evaluate((el: Element) => {
       const td = el.closest('td')!.getBoundingClientRect()
-      const t = el.querySelector('.statusmerkene')?.getBoundingClientRect()
+      const t = el.querySelector('.kalendermerkene')?.getBoundingClientRect()
       return t ? Math.max(0, t.right - td.right, td.left - t.left) : -1
     })
     krev(utenfor === 0, `merkene stikker ${utenfor} px ut av cellen`)
-    const merker = await celle(admin, NAVN.ida, D).first().locator('.statusmerkene > .statusmerke').count()
+    const merker = await celle(admin, NAVN.ida, D).first().locator('.kalendermerkene > .kalendermerke').count()
     krev(merker === 3, 'cellen viser ikke de andre statusene')
     await bilde(admin, 'fl1-uka')
     return statuser()
@@ -121,7 +121,7 @@ try {
     await tilVisning(admin, 'm', D)
     await bilde(admin, 'fl3-maneden')
     await tilVisning(admin, 'l', D)
-    const flere = await celle(admin, NAVN.ida, D).first().locator('.statusmerke__flere').innerText().catch(() => '')
+    const flere = await celle(admin, NAVN.ida, D).first().locator('.kalendermerke__flere').innerText().catch(() => '')
     krev(/^\+\d$/.test(flere.trim()), `tidslinjen: «${flere}»`)
     await bilde(admin, 'fl3-tidslinjen')
     return flere

@@ -200,7 +200,7 @@ helgefilteret).
     kalenderen (som tar den delt) enten er med i stempelet eller venter til
     lagringen er ferdig. En annen versjon gir `PT409`; et annet stempel gir
     `PT412`, og fanen viser den nye virkningen før noe kan lagres. Prøvd på
-    ekte Postgres 17 med to forbindelser (`personal.samtidighet.test.ts`).
+    ekte Postgres 17 med to forbindelser (`personal-tilgang.samtidighet.test.ts`).
   - Dialogen regner virkningen ut på nytt når dørklokken ringer for
     fagmiljøet, når siden har hentet grunnlaget på nytt og ved ny dag. Mens
     den regnes ut, og når hentingen eller lagringen avvises, vises ingen
@@ -1519,7 +1519,7 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   medlemskapet, skjermingen og pariteten),
   `statusserier.test.ts` (listen), `statusgjentakelse.test.tsx` (boblen,
   listen og angre), `kalenderdatakilde.test.tsx` (gjenopprettingen etter
-  angre), samtidigheten mot ekte Postgres i `personal.samtidighet.test.ts`
+  angre), samtidigheten mot ekte Postgres i `personal-aktiviteter.samtidighet.test.ts`
   (to serieendringer, celle mot serie i begge rekkefølger uten vranglås,
   ny serie mot celle, revisjonen når to endringer committes i omvendt
   rekkefølge, og utvidelsen før et forslag mot en annen serie), fasitene i `fordelingsfasit.test.ts` og
@@ -1697,7 +1697,7 @@ A-PER-06).
   henter `personal_statusserier` bare når funksjonen `personal-gjentakelser`
   er på, og først når en plan trenger seriene (en forhåndsvisning eller
   flervalget), ikke ved hver montering (#900).
-- **Prøvene**: `periodeendring.db.test.ts`, `personal.samtidighet.test.ts`
+- **Prøvene**: `periodeendring.db.test.ts`, `personal-aktiviteter.samtidighet.test.ts`
   («når en periodeendring lagres samtidig med en annen endring») og tilgangsmatrisen.
 
 ### Perioden som én status (#900)
@@ -2669,9 +2669,16 @@ kalender som er endret imens, og oversikten med filtrene.
 Tilgangsmatrisen (`tilgangsmatrise.test.ts`) prøver de tre funksjonene for
 hver rolle og fagmiljø.
 
-`src/__tests__/personal.samtidighet.test.ts` kjører de samtidige endringene
-med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
-`OUSFAR_POSTGRES_URL` er satt, og i CI med Postgres 17):
+Samtidighetstestene kjører de samtidige endringene med to forbindelser mot ekte
+Postgres med hele databasestrukturen (kjøres når `OUSFAR_POSTGRES_URL` er satt,
+og i CI med Postgres 17). De står i fire filer med felles oppsett
+(`src/__tests__/hjelp/personalsamtidighet.ts`), så CI kan kjøre dem i hver sin
+del: `personal.samtidighet.test.ts` (cellene, oppsettet, medlemskapet og
+`repeatable read`), `personal-tilgang.samtidighet.test.ts` (tilgang, «Vis som»,
+fordelingsgrunnlaget, kollega mot planlegger, dørklokken, fritaket, reglene og
+påminnelsene), `personal-kladd.samtidighet.test.ts` (kladden) og
+`personal-aktiviteter.samtidighet.test.ts` (aktiviteter, gjentakelser,
+perioder og svartidene):
 
 - i `read committed`, som data-API-et bruker: to som lagrer oppsettet fra den
   samme versjonen, to som endrer den samme cellen, den samme vakten til to,

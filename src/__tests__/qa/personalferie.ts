@@ -246,10 +246,10 @@ try {
 
   await qa.punkt('FE5 kalenderen: haken på godkjent ferie, og «Godkjent av leder» med hvem og når for medarbeideren', async () => {
     await tilVisning(admin, 'u', dag(0))
-    await innen(10_000, 'haken', async () => (await celle(admin, NAVN.ida, dag(0)).locator('.statusmerke__godkjent').count()) > 0)
+    await innen(10_000, 'haken', async () => (await celle(admin, NAVN.ida, dag(0)).locator('.kalendermerke__godkjent').count()) > 0)
     await bilde(admin, 'fe5-uka')
     await tilVisning(admin, 'm', dag(0))
-    await innen(10_000, 'haken i måneden', async () => (await admin.locator('.maned__dag .statusmerke__godkjent').count()) > 0)
+    await innen(10_000, 'haken i måneden', async () => (await admin.locator('.maned__dag .kalendermerke__godkjent').count()) > 0)
     await bilde(admin, 'fe5-maneden')
     visSom(NAVN.ida)
     await tilVisning(admin, 'u', dag(0))
