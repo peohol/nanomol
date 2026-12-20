@@ -32,7 +32,7 @@ teksten) står i `docs/direktelenker.md`.
 Idéer og Planlagte oppgaver åpnes fra idémenyen i toppmenyen (`Ideknapp`, en
 `Nedtrekksmeny` med ett valg for hvert), og hvert av lagene har en knapp øverst
 til det andre. Planlagte oppgaver vises bare for systemarkitektene
-(`useSystemarkitekt`, som spør `er_systemarkitekt()`); andre ser bare Idéer. Begge bruker `Modallag`, med `tilbake` i hodet på sidene inni.
+(`systemarkitekt` i rettighetene, `useRettigheter()`); andre ser bare Idéer. Begge bruker `Modallag`, med `tilbake` i hodet på sidene inni.
 `Ideknapp` eier begge lagene, og bare ett står åpent om gangen.
 
 ## Hvem som får gjøre hva

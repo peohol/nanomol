@@ -33,7 +33,7 @@ export function Kontopanel({ apen, onLukk }: { apen: boolean; onLukk: () => void
 
   const [fornavn, setFornavn] = useState(profil.first_name)
   const [etternavn, setEtternavn] = useState(profil.last_name)
-  const stillinger = useStillinger()
+  const stillinger = useStillinger(apen)
   const [stilling, setStilling] = useState(profil.stilling_id ?? null)
   const [bilde, setBilde] = useState<Blob | null>(null)
   const [profilfeil, setProfilfeil] = useState<string | null>(null)
