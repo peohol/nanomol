@@ -218,7 +218,7 @@
 /* Smalt er «Utvid» skjult, og bare lukkeknappen står igjen. */
 @media (max-width: 47.5em) {
   .chatmeny:not([data-helside]) {
-    --chatknapper: var(--hoyde-liten);
+    --chatknapper: var(--hoyde-trykk);
   }
 }
 
@@ -277,6 +277,15 @@
 
 .chatpanel__knapp:hover {
   background: var(--flate-hevet);
+}
+
+/* Trykkflatene er minst 44 px på smale flater, som de andre knappene
+   (`handlinger.css`), og står da på linje med raden ved siden av. */
+@media (max-width: 47.5em) {
+  .chatpanel__knapp {
+    width: var(--hoyde-trykk);
+    height: var(--hoyde-trykk);
+  }
 }
 
 /* ⚙ nederst til høyre i oversikten, også når lista er lang. */
