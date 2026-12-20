@@ -257,6 +257,15 @@ describe('møtet ved siden av vakten med flere statuser samme dag (#1028)', () =
     expect(dagen.find((e) => e.statusId !== S.meetingDuty)?.note).toBeUndefined()
   })
 
+  it('vakten ved siden av møtet er gyldig: et nytt forslag etterpå endrer ingenting (#1073)', () => {
+    const etter = fordel(kombinert(S.meetingDuty))
+    expect(entriesAt(etter, 'a', DAG).map((e) => e.statusId)).toHaveLength(2)
+    for (const mode of ['repair', 'new'] as const) {
+      const p = proposeAllocation(etter, 'planner', { from: DAG, to: DAG, mode }, TODAY)
+      expect(p.changes, mode).toEqual([])
+    }
+  })
+
   it('svaret avgjør fortsatt hvilke vakter fordelingen kan gi', () => {
     const etter = fordel(kombinert(S.meetingDuty2))
     expect(entriesAt(etter, 'a', DAG).map((e) => e.statusId).sort()).toEqual([S.duty2, S.meetingDuty2].sort())

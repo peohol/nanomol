@@ -216,6 +216,64 @@ describe('rettferdighet over tid (Peders fasit 26.11.2026)', () => {
     }
   });
 
+  describe('en som ikke er med i perioden, hindrer ikke utjevningen mellom de andre (#1074)', () => {
+    // Fire likt stilte, 20 tidligere vakter (forventet 5 hver), 10 nye. L er ikke med i den nye perioden.
+    const four = () => onlyDuty1(stateWith(['x', 'y', 'z', 'l'].map((id) => person(id, 'lis'))));
+    /** L har sluttet fra i dag. */
+    const left = (s: PlannerState): PlannerState => ({
+      ...s,
+      people: s.people.map((p) => (p.id === 'l' ? { ...p, active: false } : p)),
+      peopleHistory: [{ effectiveFrom: '2026-01-01', people: s.people }],
+      peopleFrom: TODAY,
+    });
+    /** L har `statusId` hele den nye perioden. */
+    const absent = (s: PlannerState, statusId: string, exempt = false): PlannerState => ({
+      ...s,
+      entries: [...s.entries, ...workdays(NEW.from, NEW.to).map((date): CalendarEntry => ({ id: `l-${date}`, personId: 'l', date, statusId, ruleVersion: 1, ...(exempt ? { exempt: true } : {}) }))],
+    });
+    const xyz = (s: PlannerState) => newCounts(s, S.duty1, ['x', 'y', 'z']);
+    const sorted = (xs: number[]) => xs.slice().sort((a, b) => a - b);
+    /** Målet for antall nye vakter i perioden per medarbeider (målet over tidshorisonten minus vaktene fra før). */
+    const goals = (s: PlannerState) => {
+      const p = propose(s, NEW);
+      return ['x', 'y', 'z', 'l'].map((id) => {
+        const r = p.fairness.find((f) => f.personId === id && f.statusId === S.duty1)!;
+        return Math.round((r.historyGoal - (r.historyCount - r.count)) * 1000) / 1000;
+      });
+    };
+
+    it('L hadde for få (X 9, Y 5, Z 5, L 1): X får 1 og de to andre 9, for de tre har 19 fra før og skal ha 29 til sammen', () => {
+      const s = withHistory(four(), S.duty1, [['x', 9], ['y', 5], ['z', 5], ['l', 1]]);
+      // De tre som er igjen: 19 + 10 = 29, altså 9⅔ hver. X har 9 og skal ha ⅔, de andre 4⅔.
+      for (const uten of [left(s), absent(s, S.vacation), absent(s, S.away, true)]) {
+        const [x, y, z] = xyz(uten);
+        expect(x).toBe(1);
+        expect(sorted([y!, z!])).toEqual([4, 5]);
+      }
+    });
+
+    it('L hadde for mange (X 2, Y 5, Z 5, L 8): X tar igjen opp til taket, 5 nye, selv om den som hadde for mange, er borte', () => {
+      const s = withHistory(four(), S.duty1, [['x', 2], ['y', 5], ['z', 5], ['l', 8]]);
+      // Full utjevning mellom de tre ville gitt X 5⅓. Taket er 50 % over periodeandelen (3⅓ + 1⅔ = 5).
+      for (const uten of [left(s), absent(s, S.vacation)]) {
+        const [x, y, z] = xyz(uten);
+        expect(x).toBe(5);
+        expect(sorted([y!, z!])).toEqual([2, 3]);
+      }
+    });
+
+    it('når alle er med, er målene uendret: L tar igjen etter taket, og Y og Z står på sin andel', () => {
+      const s = withHistory(four(), S.duty1, [['x', 9], ['y', 5], ['z', 5], ['l', 1]]);
+      // Periodeandelen er 2,5. L kan ta igjen 1,25 i denne planen, og X gir fra seg like mye.
+      expect(goals(s)).toEqual([1.25, 2.5, 2.5, 3.75]);
+    });
+
+    it('Borte uten vaktfritak er ikke «utenfor»: L har fortsatt sin andel, og de andre dekker', () => {
+      const s = absent(withHistory(four(), S.duty1, [['x', 9], ['y', 5], ['z', 5], ['l', 1]]), S.away);
+      expect(goals(s)).toEqual([1.25, 2.5, 2.5, 3.75]);
+    });
+  });
+
   it('stillingskategori: rollevektene gjelder også det historiske målet (LIS 2, overlege 1 på vakt 1)', () => {
     // 24 dager tidligere, 6 hver. Forventet var LIS 8 og overlege 4: LIS ligger 2 under, overlegene 2 over.
     // Med 12 nye blir forventet samlet LIS 12 og overlege 6, så LIS får 6 nye hver og overlegene ingen.

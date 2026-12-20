@@ -1,0 +1,17 @@
+{
+  "id": "20261220-062435-cddcbd",
+  "semver": "patch",
+  "opprettet": "2026-12-20T06:24:35Z",
+  "sammendrag": "To rettinger i den automatiske vaktfordelingen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal/vaktfordeling"
+  ],
+  "punkter": [
+    "En vakt som fordelingen har lagt ved siden av et møte med svaret «Ja», står nå når du lager et nytt forslag. Før ble den byttet ut hver gang.",
+    "Tidligere vakter jevnes nå ut mellom dem som er med i perioden, også når en medarbeider har sluttet eller har ferie eller annet vaktfritak hele perioden. Før fikk den som hadde hatt for mange vakter, ingen lettelse i slike planer."
+  ]
+}

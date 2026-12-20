@@ -297,8 +297,15 @@ export function buildProblem(base: PlannerState, request: AllocationRequest, tod
   const untouchedInvalid: CalendarEntry[] = [];
   let publishedGaps = 0;
   const allByDate = entriesByDate(base.entries);
-  /** En annen status hos personen samme dag (bare i kalenderen etter vaktene, der en åpen oppgave kan stå sammen med en ny vakt). */
+  /**
+   * En annen status hos personen samme dag gjør en åpen oppgave ugyldig (§6.4:
+   * all annen oppføring blokkerer, også vakten personen nettopp fikk). Det
+   * gjelder bare oppgavene: en åpen vakt er gyldig når `entryProblems` sier
+   * det, også ved siden av en status den kan stå sammen med (#1028), som et
+   * møte med svaret «Ja».
+   */
   const occupied = (e: CalendarEntry): Violation[] => {
+    if (kind !== 'task') return [];
     const other = (allByDate.get(e.date) ?? []).find((x) => x.personId === e.personId && x.id !== e.id);
     if (!other) return [];
     const name = statusIndex(rulesForDate(base, e.date, today)).get(other.statusId)?.name.toLowerCase() ?? 'en annen status';
@@ -526,6 +533,14 @@ function compensation(
  * plassene: begge sider skaleres ned til den minste av dem, så summen av
  * justeringene er null. Resten av skjevheten står igjen og jevnes ut i senere
  * planer.
+ *
+ * Avviket regnes blant dem som har en andel av perioden (P > 0). Den som ikke
+ * har det (sluttet, uten kvalifikasjonen, eller vaktfritak eller vaktandel
+ * 0 % hele perioden), kan verken ta igjen eller gi fra seg noe i denne planen.
+ * Skjevheten deres fordeles derfor på de andre etter periodeandel, så de som
+ * deltar, jevnes ut seg imellom (#1074). Uten det ville et etterslep hos en
+ * som er borte, stå som en fordring ingen kan innfri, og den som har hatt for
+ * mange, fikk ingen lettelse. Når alle deltar, endrer dette ingenting.
  */
 function catchUpGoals(settings: AllocationSettings, nPeople: number, nTypes: number, fixed: { day: number; type: number }[][], windows: Window[], targets: number[][][]): number[][] {
   const hw = windows[HISTORY_WINDOW]!;
@@ -535,7 +550,11 @@ function catchUpGoals(settings: AllocationSettings, nPeople: number, nTypes: num
   return Array.from({ length: nTypes }, (_, t) => {
     const before = Array.from({ length: nPeople }, (_, i) => fixed[i]!.filter((x) => x.type === t && x.day >= hw.start && x.day <= hw.end && (x.day < pw.start || x.day > pw.end)).length);
     const period = targets[PERIOD_WINDOW]![t]!;
-    const full = before.map((b, i) => targets[HISTORY_WINDOW]![t]![i]! - b - period[i]!);
+    const deviation = before.map((b, i) => targets[HISTORY_WINDOW]![t]![i]! - b - period[i]!);
+    // Den som ikke har noen andel av perioden, kan ikke gjøre opp noe nå. Skjevheten deres fordeles på de andre etter periodeandel.
+    const outside = sum(deviation.filter((_, i) => !(period[i]! > 0)));
+    const share = sum(period);
+    const full = deviation.map((a, i) => (period[i]! > 0 ? a + (outside * period[i]!) / share : a));
     // Hver side for seg, begrenset per person: taket opp, hele periodeandelen ned.
     const up = full.map((a, i) => Math.min(Math.max(a, 0), period[i]! * limit));
     const down = full.map((a, i) => Math.min(Math.max(-a, 0), period[i]!));

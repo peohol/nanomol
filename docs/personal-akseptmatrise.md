@@ -301,6 +301,7 @@ i Nanomol (prototypen hadde ingen ferieplanlegging).
 | A-FAS-10 | Overtakelse Jonas/Maja (A-OVT-03). | §7.2 | Vedtatt | Direkte: testen portes | `commands.test.ts` |
 | A-FAS-11 | Dekningen i en liten instans sammenlignes med et **uavhengig, uttømmende søk** som ikke bruker motoren. | spes. §5 B | Vedtatt | Direkte: testen portes | «dekningen er like høy som et uavhengig søk» |
 | A-FAS-12 | Vaktbelastningen sammenlignes med en **uavhengig beregning** etter §6.2 skrevet i testen (ikke domenets tabeller) og med tall regnet for hånd: uten kladd (12/8 mot 10/10), nytt forslag (+3/+7 → 15/15), forslag som erstatter vakter (−2/+2, forventet uendret), manuell justering (29 vakter, 29/3 hver), deltid 50 % og administrativt fritak 4 av 10 dager (12/7 + 8/5 osv.; likt svar uten fritaksmyndighet), og LIS/overlege 2 : 1 og 1 : 2 (20/3 og 10/3). | #672 (P7c) | Vedtatt 01.12.2026 (Issue #672) | Nytt | — (`belastningsfasit.test.ts`) |
+| A-FAS-13 | Utjevning når noen er utenfor perioden: fire like, 9/5/5/1 tidligere (forventet 5 hver), 10 nye. Den med 1 har sluttet eller har vaktfritak hele perioden → 1 og 4/5 til de tre andre. 2/5/5/8 og den med 8 borte → 5 (taket) og 2/3. Alle med → målene uendret (1,25/2,5/2,5/3,75); Borte uten fritak er ikke «utenfor». | §6.1, #1074 | Presisering av vedtatt regel (evalueringen #1071) | Nytt | — (`allocation.test.ts` «en som ikke er med i perioden …») |
 
 ### NY – Nye krav i integrasjonen (finnes ikke i prototypen)
 
