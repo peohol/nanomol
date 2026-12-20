@@ -15,6 +15,7 @@ import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { byggPersongalleri, type Person, type Persongalleri } from './hjelp/persongalleri'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
+import { forventVarselparitet } from './hjelp/varselparitet'
 
 const DOK = (tekst: string) => JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: tekst }] }] })
 
@@ -157,6 +158,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  await forventVarselparitet(db)
   await db.close()
 })
 

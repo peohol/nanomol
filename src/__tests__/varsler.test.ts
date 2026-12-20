@@ -5,8 +5,9 @@
  * migrasjonene.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { faginnholdskall, feilFra, nyDatabase, opprettBruker, som, type Faginnholdskall } from './hjelp/testdatabase'
+import { forventVarselparitet } from './hjelp/varselparitet'
 
 const DOK = JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hei' }] }] })
 
@@ -71,6 +72,8 @@ describe('varslene', () => {
     cy = await opprettBruker(db, { brukernavn: 'cyclark', fornavn: 'Cy', etternavn: 'Clark', rolle: 'user' })
     kall = faginnholdskall(db, admin)
   }, 60_000)
+
+  afterEach(() => forventVarselparitet(db))
 
   it('varsler den som skrev idéen, den som fikk svar og de andre i tråden, men ikke den som skrev', async () => {
     const ide = await nyIde(ada, 'Mørk modus')
@@ -360,6 +363,82 @@ describe('varslene', () => {
     )
     expect(await uleste(ny)).toEqual({ fortolkning: 1 })
     expect((await varsler(ny)).filter((v) => v.lest_kl === null)).toHaveLength(1)
+  })
+
+  it('teller som lista når hendelser ikke lenger kan vises, og når det er flere enn 200 uleste (#1077)', async () => {
+    // Tellingen bygger ikke lista (20261220080000_uleste_varsler_telling.sql). Her står hvert
+    // vilkår de to deler, for en vanlig bruker, et gruppemedlem og en systemarkitekt.
+    const ny = await opprettBruker(db, { brukernavn: 'paritet', fornavn: 'Pia', etternavn: 'Paritet', rolle: 'user' })
+    const fagmiljo = (await db.query<{ id: string }>('select id from public.fagmiljoer where standard')).rows[0]!.id
+    const gruppe = await en<string>(admin, 'select public.opprett_gruppe($1, $2, $3)', ['Paritetsgruppen', 'Syntetisk gruppe', fagmiljo])
+    await sql(admin, 'select public.inviter_til_gruppe($1, $2)', [gruppe, 'ada.l'])
+    await sql(ada, 'select public.svar_paa_gruppeinvitasjon($1, true)', [gruppe])
+    const oppgave = await en<string>(admin, `select public.opprett_gruppeoppgave($1, 'Syntetisk oppgave', null, null, 'normal')`, [gruppe])
+
+    const ide = await nyIde(cy, 'Paritet')
+    const synligKommentar = await nyKommentar(cy, ide)
+    const skjultKommentar = await nyKommentar(cy, ide)
+    const side = 'stoff:paritet-syntetisk'
+    const kategori = await en<string>(cy, 'select public.opprett_diskusjonskategori($1, $2, $3)', [side, 'Paritet', '🔔'])
+    const diskusjon = await en<string>(cy, 'select public.opprett_diskusjon($1, $2, $3, $4)', [side, kategori, 'Paritet', DOK])
+    const skjultInnlegg = await en<string>(cy, 'insert into public.diskusjonskommentarer (diskusjon_id, tekst) values ($1, $2) returning id', [diskusjon, DOK])
+    // Slik en kommentar med svar står igjen når den slettes: uten tekst og forfatter.
+    await db.query('update public.idekommentarer set tekst = null, forfatter_id = null, slettet = true where id = $1', [skjultKommentar])
+    await db.query('update public.diskusjonskommentarer set tekst = null, forfatter_id = null, slettet = true where id = $1', [skjultInnlegg])
+    const UKJENT = '00000000-0000-4000-8000-000000000001'
+
+    // Hver rad: navnet, hvem som skal se den i lista, og innholdet.
+    const alle = ['ny', 'ada', 'admin'] as const
+    const medlemmer = ['ada', 'admin'] as const // admin er systemarkitekt og leser alle grupper
+    const RADER: { navn: string; ser: readonly string[]; kategori: string; hendelser: object[]; ekstra?: Record<string, string> }[] = [
+      { navn: 'bare en skjult idékommentar', ser: [], kategori: 'aktive_ideer', hendelser: [{ kommentar: skjultKommentar }] },
+      { navn: 'en skjult og en synlig idékommentar', ser: alle, kategori: 'mine_ideer', hendelser: [{ kommentar: skjultKommentar }, { kommentar: synligKommentar }] },
+      { navn: 'bare et skjult innlegg', ser: [], kategori: 'mine_diskusjoner', hendelser: [{ innlegg: skjultInnlegg }] },
+      { navn: 'et innlegg som er borte', ser: [], kategori: 'aktive_diskusjoner', hendelser: [{ innlegg: UKJENT }] },
+      { navn: 'et forslag som ikke finnes', ser: [], kategori: 'mine_forslag', hendelser: [{ forslag: UKJENT }] },
+      { navn: 'en gruppeoppgave, uten gruppe på varselet', ser: medlemmer, kategori: 'gruppeoppgaver', hendelser: [{ gruppeoppgave: oppgave }] },
+      { navn: 'en gruppeoppgave som er borte', ser: [], kategori: 'gruppeoppgaver', hendelser: [{ gruppeoppgave: UKJENT }] },
+      { navn: 'en gruppechat, uten gruppe på varselet', ser: medlemmer, kategori: 'gruppechat', hendelser: [{ gruppechat: gruppe }] },
+      { navn: 'et varsel i gruppen', ser: medlemmer, kategori: 'gruppeideer', hendelser: [{ kl: 'x' }], ekstra: { gruppe_id: gruppe } },
+      { navn: 'et varsel i fagmiljøet', ser: alle, kategori: 'fortolkning', hendelser: [{ kl: 'x' }], ekstra: { fagmiljo_id: fagmiljo } },
+      // Personal er ikke slått på, så ingen leser varsler derfra.
+      { navn: 'et varsel fra Personal', ser: [], kategori: 'mine_diskusjoner', hendelser: [{ kl: 'x' }], ekstra: { fagmiljo_id: fagmiljo, omfang: 'personal' } },
+    ]
+    const personer = { ny, ada, admin }
+    const lagt: Record<string, Map<string, string>> = { ny: new Map(), ada: new Map(), admin: new Map() }
+    for (const [person, bruker] of Object.entries(personer)) {
+      for (const [i, r] of RADER.entries()) {
+        const { rows } = await db.query<{ id: string }>(
+          `insert into public.varsler (mottaker_id, kategori, gruppe, hendelser, oppdatert_kl, gruppe_id, fagmiljo_id, omfang)
+           values ($1, $2, $3, $4, now() - interval '1 day', $5, $6, $7) returning id`,
+          [bruker, r.kategori, `paritet:${i}`, JSON.stringify(r.hendelser), r.ekstra?.gruppe_id ?? null, r.ekstra?.fagmiljo_id ?? null, r.ekstra?.omfang ?? null],
+        )
+        lagt[person]!.set(rows[0]!.id, r.navn)
+      }
+    }
+    for (const [person, bruker] of Object.entries(personer)) {
+      const synlige = (await varsler(bruker)).filter((v) => v.lest_kl === null && lagt[person]!.has(v.id)).map((v) => lagt[person]!.get(v.id))
+      expect(synlige.sort(), person).toEqual(RADER.filter((r) => r.ser.includes(person)).map((r) => r.navn).sort())
+    }
+    await forventVarselparitet(db)
+    expect(await uleste(ny)).toMatchObject({ mine_ideer: 1, fortolkning: 1 })
+    expect(await uleste(ny)).not.toHaveProperty('gruppeoppgaver')
+    expect(await uleste(ada)).toMatchObject({ gruppeoppgaver: 1, gruppechat: 1, gruppeideer: 1 })
+
+    // Flere enn 200 uleste: lista tar de 200 sist oppdaterte og viser dem som fortsatt har noe
+    // å vise. Disse er nyere enn alt annet, og de ti nyeste har ingenting å vise, så 190 står
+    // igjen, og radene over faller utenfor.
+    await db.query(
+      `insert into public.varsler (mottaker_id, kategori, gruppe, hendelser, oppdatert_kl)
+       select $1, 'favoritter', 'mange:' || n,
+         case when n > 195 then jsonb_build_array(jsonb_build_object('innlegg', $2::text)) else '[{"kl": "x"}]'::jsonb end,
+         now() + n * interval '1 second'
+       from generate_series(1, 205) n`,
+      [ny, UKJENT],
+    )
+    expect((await varsler(ny)).filter((v) => v.lest_kl === null)).toHaveLength(190)
+    expect(await uleste(ny)).toEqual({ favoritter: 190 })
+    await forventVarselparitet(db)
   })
 
   it('rydder bort leste varsler etter 30 dager', async () => {

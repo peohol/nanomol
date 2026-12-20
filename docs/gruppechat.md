@@ -140,7 +140,7 @@ og står i `funksjonskontroller.ts`. Mens chatten er avslått, svarer alle med
 | `reager_gruppemelding(melding uuid, emoji text)` | `Gruppemelding`. Gir eller tar bort den innloggedes reaksjon |
 | `endre_gruppemelding(melding uuid, tekst text)` | `Gruppemelding` |
 | `slett_gruppemelding(melding uuid)` | `Gruppemelding` (slettet; idempotent) |
-| `merk_gruppechat_lest(gruppe uuid, til_nr bigint)` | `void`. Flytter bare framover; kaller `intern.merk_gruppechat_varsler_lest` |
+| `merk_gruppechat_lest(gruppe uuid, til_nr bigint)` | `void`. Flytter bare framover; kaller `intern.merk_gruppechat_varsler_lest`, som er tom siden chatten gikk ut av bjella |
 
 `gruppeoversikt(gruppe).samhandling` får `chat_uleste` (antall meldinger fra
 andre etter `lest_til_nr`, `null` når chatten er avslått), til tallet på fanen.

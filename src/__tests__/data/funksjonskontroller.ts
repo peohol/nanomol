@@ -446,7 +446,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'svar_paa_gruppeinvitasjon(gruppe uuid, godta boolean)': 'eier',
   'tom_stoffpapirkurven()': 'systemarkitekt',
   'trekk_forslag(forslag uuid, begrunnelse text)': 'rekkevidde',
-  'uleste_varsler()': 'radsikkerhet',
+  'uleste_varsler()': 'eier',
   'utgave_som_json(u objektutgaver)': 'radsikkerhet',
   'valider_scenarioregelsett(innhold jsonb)': 'rekkevidde',
   'verktoysperrehistorikk()': 'systemarkitekt',

@@ -297,6 +297,24 @@ describe('svaret appen viser redigeringen av fortolkningen etter', () => {
       await tx.rollback()
     })
   })
+
+  it('står også som feltet lokal_endringsrett i mine_rettigheter, med samme svar for alle (#1077)', async () => {
+    // Appen leser feltet i kallet den alt gjør, i stedet for å spørre for seg.
+    // Feltet kaller funksjonen (20261220080200_mine_rettigheter_lokal_endringsrett.sql).
+    type Svar = { felt: boolean | null; funksjon: boolean }
+    const les = (p: Person, sql: string) => som(db, g.id[p], async (tx) => (await tx.query<Svar>(sql)).rows[0]!)
+    const BEGGE = `select public.mine_rettigheter() -> 'lokal_endringsrett' as felt, public.kan_endre_lokalt_innhold() as funksjon`
+    const svar = new Map<Person, Svar>()
+    for (const p of PERSONENE) {
+      // Uten aktivt medlemskap gis ingen rettigheter i det hele tatt, og da er svaret nei.
+      if (await feilFra(() => les(p, BEGGE))) expect((await les(p, 'select public.kan_endre_lokalt_innhold() as funksjon')).funksjon, p).toBe(false)
+      else svar.set(p, await les(p, BEGGE))
+    }
+    for (const [p, { felt, funksjon }] of svar) expect(felt, p).toBe(funksjon)
+    // Begge svarene forekommer, ellers viste prøven ingenting.
+    expect(new Set([...svar.values()].map((s) => s.felt))).toEqual(new Set([true, false]))
+    expect(svar.size).toBeGreaterThan(PERSONENE.length / 2)
+  })
 })
 
 /* --- 2. Hva hver person ser ---------------------------------------------- */

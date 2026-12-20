@@ -22,6 +22,7 @@ import {
   type Testdata,
 } from './hjelp/persongalleri'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
+import { forventVarselparitet } from './hjelp/varselparitet'
 
 interface Svar {
   gruppe: string
@@ -197,6 +198,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  await forventVarselparitet(db)
   await db.close()
 })
 

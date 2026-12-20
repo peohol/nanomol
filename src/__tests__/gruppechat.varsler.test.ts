@@ -19,6 +19,7 @@ import { lesGruppesamtaler } from '../gruppechat/samtaler'
 import { lesVarselliste } from '../varsler/modell'
 import { byggPersongalleri, type Person, type Persongalleri } from './hjelp/persongalleri'
 import { kjorMigrasjoner, nyDatabase, som } from './hjelp/testdatabase'
+import { forventVarselparitet } from './hjelp/varselparitet'
 
 /** Migrasjonen som tok chatten ut av bjella (D4b). */
 const UT_AV_BJELLA = '20261118224500_chatvarsler_ut_av_bjella.sql'
@@ -86,6 +87,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  await forventVarselparitet(db)
   await db.close()
 })
 
@@ -124,6 +126,21 @@ describe('chatten er ute av bjella (D4b)', () => {
     await merkLest('adminA', m.nr)
     expect(await uleste('adminA')).toBe(0)
     expect((await rader('adminA')).every((r) => r.lest_kl !== null)).toBe(true)
+  })
+
+  it('lesemerkingen i chatten skriver ikke lenger i varslene (#1077)', async () => {
+    // Ingen slike varsler oppstår etter D4b, så oppdateringen traff aldri noe.
+    // Her legges ett inn for hånd for å vise at merkingen lar varslene være
+    // (20261220080300_gruppechat_varselmerking_tom.sql).
+    const m = await send('vanligA')
+    await db.query(
+      `insert into public.varsler (mottaker_id, kategori, gruppe, gruppe_id, hendelser)
+       values ($1, 'gruppechat', 'gruppechat:' || $2::text, $2::uuid, jsonb_build_array(jsonb_build_object('gruppechat', $2::text, 'til_nr', $3::bigint)))`,
+      [id('adminA'), agruppe, m.nr],
+    )
+    await merkLest('adminA', m.nr)
+    expect(await uleste('adminA')).toBe(0)
+    expect((await rader('adminA')).filter((r) => r.lest_kl === null)).toHaveLength(1)
   })
 
   it('den som fjernes, har verken uleste eller varsler fra chatten', async () => {
