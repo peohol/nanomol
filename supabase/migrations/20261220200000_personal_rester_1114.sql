@@ -19,6 +19,7 @@
 
 -- A2H-07 ------------------------------------------------------------------------------------------
 
+-- validerer-eksisterende-rader: regelen godtar en verdi til ('medlemskap'); alle eldre rader har en av verdiene den gamle regelen godtok.
 alter table personal.endringer drop constraint endringer_opphav;
 alter table personal.endringer add constraint endringer_opphav
   check (opphav in ('fordeling', 'aktivitet', 'gjentakelse', 'system', 'ferieavslag', 'medlemskap'));
