@@ -251,15 +251,18 @@ const { OMRADETRYKK } = await import('../../personal/kalender/omradetrykk')
 const I_DAG = '2026-12-01'
 const MANED = { fra: '2026-12-01', til: '2026-12-31' }
 
-function medarbeider(id: string): Medarbeider {
+/** Periodene følger `aktivFra`/`aktivTil`, som `personal.perioder_json` for en syntetisk medarbeider. */
+function medarbeider(id: string, aktiv: Partial<Pick<Medarbeider, 'aktivFra' | 'aktivTil'>> = {}): Medarbeider {
+  const aktivFra = aktiv.aktivFra ?? '2026-01-01'
+  const aktivTil = aktiv.aktivTil ?? null
   return {
     id,
     navn: `Syntetisk ${id}`,
     stilling: 'lis',
     syntetisk: true,
-    aktivFra: '2026-01-01',
-    aktivTil: null,
-    perioder: [],
+    aktivFra,
+    aktivTil,
+    perioder: [{ fra: aktivFra, til: aktivTil }],
     revisjon: 1,
     vaktandel: { ordinary: [], temporary: [] },
     kvalifikasjoner: [{ status: S.duty1, fra: '2026-01-01', til: null }],
@@ -2249,7 +2252,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
     /** c begynner 1. mars, d slutter 27. januar; i dag er 1. desember. */
     const medPerioder = (): Kalendergrunnlag => {
       const g = grunnlag('planner')
-      return { ...g, medarbeidere: [...g.medarbeidere, { ...medarbeider('c'), aktivFra: '2027-03-01' }, { ...medarbeider('d'), aktivTil: '2027-01-27' }] }
+      return { ...g, medarbeidere: [...g.medarbeidere, medarbeider('c', { aktivFra: '2027-03-01' }), medarbeider('d', { aktivTil: '2027-01-27' })] }
     }
     const rader = () => [...new Set([...document.querySelectorAll<HTMLElement>('button[data-mal-person]')].map((b) => b.dataset.malPerson))].sort()
     async function tilUka(u: ReturnType<typeof userEvent.setup>, uker: number) {
@@ -2366,7 +2369,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
           { fra: '2027-06-01', til: null },
         ],
       }
-      const u = await visKalender({ ...g, medarbeidere: [...g.medarbeidere, e, { ...medarbeider('c'), aktivFra: '2027-06-01' }] })
+      const u = await visKalender({ ...g, medarbeidere: [...g.medarbeidere, e, medarbeider('c', { aktivFra: '2027-06-01' })] })
       await tilVisning(u, 'l', '.rutenett--tidslinje')
       await u.click(screen.getByRole('button', { name: 'Neste' }))
       await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())

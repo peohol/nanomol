@@ -102,6 +102,28 @@ describe('«i dag» (A5-03)', () => {
     expect(entriesAt(state, 'p0', dato)).toEqual(medIDag)
     expect(medIDag.map((e) => e.id).sort()).toEqual(['a', 'b'])
   })
+
+  it('hovedstatusen på en tidligere dag følger regelsettet som gjaldt da, uansett klokke (A1-06)', () => {
+    const g = grunn()
+    const dato = hverdager[0]!
+    const state: PlannerState = {
+      ...g,
+      rules: { ...g.rules, displayPriority: [S.meeting, S.research] },
+      ruleVersions: [{ ...g.ruleVersions[0]!, displayPriority: [S.research, S.meeting] }],
+      entries: [
+        { id: 'a', personId: 'p0', date: dato, statusId: S.research, ruleVersion: 1 },
+        { id: 'b', personId: 'p0', date: dato, statusId: S.meeting, ruleVersion: 1, time: { start: 600, end: 660 } },
+      ],
+    }
+    const hoved = () => [entryAt(state, 'p0', dato, TEST_TODAY)?.id, entriesAt(state, 'p0', dato, TEST_TODAY).map((e) => e.id)]
+    // Klokka står før dagen (som rundt midnatt eller i en prøve med fast «i dag»): uten «i dag» gjelder det nye regelsettet.
+    vi.setSystemTime(new Date(`${addDays(dato, -1)}T12:00:00Z`))
+    expect(entryAt(state, 'p0', dato)?.id).toBe('b')
+    expect(hoved()).toEqual(['a', ['a', 'b']])
+    vi.setSystemTime(new Date(`${TEST_TODAY}T12:00:00Z`))
+    expect(hoved()).toEqual(['a', ['a', 'b']])
+    expect(entryAt(state, 'p0', dato)?.id).toBe('a')
+  })
 })
 
 describe('forløpsoppslaget (A5-04)', () => {

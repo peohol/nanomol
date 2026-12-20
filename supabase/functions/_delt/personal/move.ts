@@ -111,7 +111,7 @@ function statusAt(state: PlannerState, entry: CalendarEntry, to: Cell, today: Is
  */
 function conflictsAt(state: PlannerState, cell: Cell, statusId: string, today: IsoDate, except: ReadonlySet<string>): CalendarEntry[] {
   const rules = atDate(state, cell.date, today).rules;
-  return entriesAt(state, cell.personId, cell.date).filter((e) => !except.has(e.id) && !canCombine(rules, e.statusId, statusId));
+  return entriesAt(state, cell.personId, cell.date, today).filter((e) => !except.has(e.id) && !canCombine(rules, e.statusId, statusId));
 }
 
 /**
@@ -174,7 +174,7 @@ export function analyzeMove(state: PlannerState, role: Role, entryId: string, to
   if (!personById(state, to.personId)) return { ...base, reasons: ['Ukjent medarbeider.'] };
   if (entry.personId === to.personId && entry.date === to.date) return { ...base, outcome: 'same' };
   const origin: Cell = { personId: entry.personId, date: entry.date };
-  const identical = entriesAt(state, to.personId, to.date).find((b) => b.id !== entry.id && (b.date === entry.date || b.personId === entry.personId) && identicalEntries(b, entry));
+  const identical = entriesAt(state, to.personId, to.date, today).find((b) => b.id !== entry.id && (b.date === entry.date || b.personId === entry.personId) && identicalEntries(b, entry));
   if (identical) return { ...base, outcome: 'same', blocker: identical };
   // Statusene i målcellen som står i veien; de andre står (#1028).
   const conflicts = conflictsAt(state, to, entry.statusId, today, new Set([entry.id]));
@@ -219,7 +219,7 @@ function chosen(a: MoveAnalysis, kind: MoveKind, counterpartId?: string): MoveOp
 /** Kan cellen dras som «Til stede»: aktiv, planlagt til stede på en arbeidsdag og uten registrert status? */
 export function presenceDraggable(state: PlannerState, cell: Cell, today: IsoDate = todayIn(state.unit.timeZone)): boolean {
   const s = atDate(state, cell.date, today);
-  return !entryAt(state, cell.personId, cell.date) && dayKind(personById(s, cell.personId), cell.date, s.rules) === 'work';
+  return !entryAt(state, cell.personId, cell.date, today) && dayKind(personById(s, cell.personId), cell.date, s.rules) === 'work';
 }
 
 /**
@@ -232,7 +232,7 @@ export function presenceDraggable(state: PlannerState, cell: Cell, today: IsoDat
 export function analyzePresenceMove(state: PlannerState, role: Role, from: Cell, to: Cell, today: IsoDate = todayIn(state.unit.timeZone)): MoveAnalysis {
   assertCan(role, 'editCalendar');
   if (!presenceDraggable(state, from, today)) throw new DomainError('Bare en dag der personen er planlagt til stede uten status, kan flyttes som «Til stede».');
-  const target = entryAt(state, to.personId, to.date);
+  const target = entryAt(state, to.personId, to.date, today);
   if (!target) {
     const placeholder: CalendarEntry = { id: '', ...from, statusId: '', ruleVersion: 0 };
     return { entry: placeholder, to, outcome: 'same', reasons: [], options: [] };
@@ -381,7 +381,7 @@ export function analyzeDrop(state: PlannerState, role: Role, source: DropSource,
   if (!target.personId || target.personId === entry.personId) return analyzeDateMove(state, role, entry.id, target.date, today);
   // Samme status i cellen (også ved siden av andre, #1028), bare for vakttyper (én per dag eller med
   // bemanningsbehov): ellers er det et vanlig bytte mellom de to cellene.
-  const there = entriesAt(state, target.personId, target.date).some((e) => e.statusId === entry.statusId);
+  const there = entriesAt(state, target.personId, target.date, today).some((e) => e.statusId === entry.statusId);
   if (there && target.date !== entry.date && isDutyType(state, entry.statusId, target.date, today)) return analyzeDateMove(state, role, entry.id, target.date, today, target.personId);
   return { ...analyzeMove(state, role, entry.id, { personId: target.personId, date: target.date }, today), counterparts: [] };
 }

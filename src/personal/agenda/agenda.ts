@@ -30,9 +30,8 @@
  */
 import { flereDager, kortDato, type Forlop } from '@delt/personal/forlop'
 import { opplysningstekst, type Periodeopplysninger } from '@delt/personal/perioder'
-import { vaktstatuser } from '@delt/personal/kalenderabonnement'
 import { addDays, isoWeek, startOfWeek, weekdayIndex } from '@delt/personal/dates'
-import { statusFamily } from '@delt/personal/catalog'
+import { statusFamily, statusrolle } from '@delt/personal/catalog'
 import { rulesForDate } from '@delt/personal/rules'
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import type { CalendarEntry, IsoDate, PlannerState, RuleSet, StatusDefinition, TimeRange } from '@delt/personal/types'
@@ -103,8 +102,10 @@ export interface Agendavalg extends Dagspenn {
  * ukedag) og de fremhevede (som Referent). De står alltid med statustypen som
  * overskrift, står dag for dag, og er det «Bare vakter» og «Neste vakt» gjelder.
  */
-export const erVakt = (status: Pick<StatusDefinition, 'id' | 'highlighted'>, rules: Pick<RuleSet, 'statuses' | 'staffing'>): boolean =>
-  !!status.highlighted || vaktstatuser(rules).has(status.id)
+export const erVakt = (status: Pick<StatusDefinition, 'id'>, rules: Pick<RuleSet, 'statuses' | 'staffing'>): boolean => {
+  const r = statusrolle(rules, status.id)
+  return r.vakt || r.fremhevet
+}
 
 const tekst = (s: string | undefined | null): string | null => s?.trim() || null
 

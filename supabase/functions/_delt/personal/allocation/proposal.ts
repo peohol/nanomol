@@ -136,7 +136,7 @@ export const PUBLISHED_WITHOUT_PERMISSION = 'Forslaget endrer publisert vaktplan
  */
 function newEntry(state: PlannerState, personId: string, date: IsoDate, statusId: string, today: IsoDate): { after: CalendarEntry; displaces?: CalendarEntry } {
   const rules = rulesForDate(state, date, today);
-  const old = entryAt(state, personId, date);
+  const old = entryAt(state, personId, date, today);
   const displaces = old && displacedByDuty(state, old, statusId, today) ? old : undefined;
   const after: CalendarEntry = { id: newId('e'), personId, date, statusId, ruleVersion: rules.version, ...(displaces ? { note: displacedNote(state, displaces, today) } : {}) };
   return { after, ...(displaces ? { displaces } : {}) };

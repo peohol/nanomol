@@ -1,5 +1,5 @@
 import { allocatedTypes, MAX_PERIOD_DAYS, type AllocationRequest } from './allocation/model.ts';
-import { acceptsDuty, answerAccepting, staffingKind, statusFamily } from './catalog.ts';
+import { acceptsDuty, answerAccepting, statusFamily, statusrolle } from './catalog.ts';
 import { proposalFingerprint } from './allocation/proposal.ts';
 import { DomainError, newId } from './commands.ts';
 import { addDays, diffDays, eachDay, formatDateNo } from './dates.ts';
@@ -195,16 +195,16 @@ export const medRevisjon =
  * uten bemanningsbehov. Databasen: `personal.opptar`.
  */
 function opptar(rules: RuleSet, ny: string, e: Pick<CalendarEntry, 'statusId' | 'activity'>): boolean {
-  const behov = rules.staffing.find((r) => r.statusId === ny && r.perWeekday.some((n) => n > 0));
-  if (!behov) return false;
-  if (staffingKind(behov) === 'task') return true;
+  const rolle = statusrolle(rules, ny);
+  if (!rolle.fordeles) return false;
+  if (rolle.rolle === 'oppgave') return true;
   const godtar = (id: string) => acceptsDuty(statusIndex(rules).get(id), ny);
   return !godtar(e.statusId) && !(e.activity && godtar(answerAccepting(rules, e.statusId, [ny])));
 }
 
 /** Statusen slik kladdcellen kjenner den igjen: for en lettere oppgave er svarene på vaktvalget samme status (§6.4). */
 const settSom = (rules: RuleSet, ny: string, statusId: string): string =>
-  rules.staffing.some((r) => r.statusId === ny && staffingKind(r) === 'task') ? statusFamily(rules, statusId) : statusId;
+  statusrolle(rules, ny).rolle === 'oppgave' ? statusFamily(rules, statusId) : statusId;
 
 /**
  * Har dagen fått en status kladdcellen ikke har sett, og som opptar

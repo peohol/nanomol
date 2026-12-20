@@ -29,8 +29,9 @@ import {
 
 const TOM_VAKTANDEL = { ordinary: [], temporary: [] }
 
+/** Periodene følger `aktivFra`/`aktivTil` når prøven ikke gir dem, som `personal.perioder_json` for en syntetisk medarbeider. */
 function medarbeider(id: string, ekstra: Partial<Medarbeider> = {}): Medarbeider {
-  return {
+  const m: Medarbeider = {
     id,
     navn: `Syntetisk ${id}`,
     stilling: 'lis',
@@ -44,6 +45,7 @@ function medarbeider(id: string, ekstra: Partial<Medarbeider> = {}): Medarbeider
     ny: false,
     ...ekstra,
   }
+  return ekstra.perioder ? m : { ...m, perioder: [{ fra: m.aktivFra, til: m.aktivTil }] }
 }
 
 function grunnlag(medarbeidere: Medarbeider[]): Kalendergrunnlag {

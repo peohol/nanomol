@@ -1,4 +1,4 @@
-import { acceptsDuty, allocationSettings, staffingKind, taskStatusIds } from '../catalog.ts';
+import { acceptsDuty, allocationSettings, fordelteBehov, statusrolle, taskStatusIds } from '../catalog.ts';
 import { diffDays, formatDateNo, isIsoDate, todayIn, weekdayIndex } from '../dates.ts';
 import { DomainError } from '../commands.ts';
 import { dutyShareAt } from '../dutyShare.ts';
@@ -165,7 +165,7 @@ export interface Problem {
  */
 export function allocationBlockers(state: PlannerState, draft: EntryDraft, today: IsoDate): Violation[] {
   const v = freeForNew(state, draft, today);
-  if (!v.length && !taskStatusIds(state.rules).has(draft.statusId) && dutyShareAt(state, draft.personId, draft.date) <= 0) {
+  if (!v.length && statusrolle(rulesForDate(state, draft.date, today), draft.statusId).rolle !== 'oppgave' && dutyShareAt(state, draft.personId, draft.date) <= 0) {
     v.push({ code: 'noDutyShare', message: `${personById(state, draft.personId)?.name ?? 'Medarbeideren'} har vaktandel 0 % og tildeles ikke vakt automatisk.` });
   }
   return v;
@@ -207,8 +207,7 @@ function fullReason(rules: PlannerState['rules'], statusId: string, cap: number)
  * `kind` bare de med den fordelingsmåten.
  */
 export function allocatedTypes(state: Pick<PlannerState, 'rules'>, kind?: StaffingKind): StaffingRequirement[] {
-  const statuses = statusIndex(state.rules);
-  return state.rules.staffing.filter((r) => statuses.has(r.statusId) && r.perWeekday.some((n) => n > 0) && (!kind || staffingKind(r) === kind));
+  return fordelteBehov(state.rules, kind);
 }
 
 /**

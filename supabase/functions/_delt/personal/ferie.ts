@@ -1,4 +1,4 @@
-import { isListedStatus } from './catalog.ts';
+import { isListedStatus, statusrolle } from './catalog.ts';
 import { addDays, eachDay, todayIn } from './dates.ts';
 import { isWorkday } from './people.ts';
 import { lignerFodselsnummer } from './privacy.ts';
@@ -60,7 +60,7 @@ export function vacationRuleErrors(rules: Pick<RuleSet, 'statuses' | 'staffing' 
   if (!wish || !vacation) errors.push('Ferieplanleggingen viser til en status som ikke finnes.');
   if (wish && !wish.wish) errors.push(`«${wish.name}» er ikke et ønske og kan ikke være ferieønsket.`);
   if (vacation && (vacation.wish || v.vacationStatus === v.wishStatus)) errors.push(`«${vacation.name}» er et ønske og kan ikke være ferien et ønske blir.`);
-  const staffed = (id: string) => rules.staffing.some((r) => r.statusId === id) || def(id)?.uniquePerDay === true;
+  const staffed = (id: string) => statusrolle(rules, id).plass;
   if ((wish && staffed(wish.id)) || (vacation && staffed(vacation.id))) errors.push('Ferieplanleggingen kan ikke gjelde en status som bemannes.');
   if (v.changeNotice !== undefined && (!v.changeNotice.trim() || v.changeNotice.length > CHANGE_NOTICE_MAX))
     errors.push(`Teksten ved endring av godkjent ferie må ha 1–${CHANGE_NOTICE_MAX} tegn.`);
@@ -254,7 +254,7 @@ export function bemanningsdager(state: PlannerState, fra: IsoDate, til: IsoDate,
       per.set(p.categoryId, t);
       t.medlemmer += 1;
       if (tilstede === 'present') t.antall += 1;
-      else if (onske && entryAt(state, p.id, dato)?.statusId === onske) t.onsker += 1;
+      else if (onske && entryAt(state, p.id, dato, today)?.statusId === onske) t.onsker += 1;
     }
     const grupper = groups.map((g) => {
       const sum = (felt: keyof Stillingstall) => g.categories.reduce((n, c) => n + (per.get(c)?.[felt] ?? 0), 0);

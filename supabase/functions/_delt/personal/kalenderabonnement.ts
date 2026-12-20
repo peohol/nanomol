@@ -11,7 +11,7 @@
  * som bare er med når de er valgt. En ny statustype i oppsettet kommer dermed
  * med av seg selv, men aldri et ønske.
  */
-import { isListedStatus, staffingKind, statusFamily } from './catalog.ts';
+import { isListedStatus, statuserMed, statusFamily } from './catalog.ts';
 import type { RuleSet, StatusDefinition } from './types.ts';
 
 export interface Abonnementsvalg {
@@ -53,8 +53,7 @@ export const lesAbonnementsvalg = (v: unknown): Abonnementsvalg => (abonnementsv
  * i abonnementet, som før den ble fordelt, så valgene for den står.
  */
 export function vaktstatuser(rules: Pick<RuleSet, 'statuses' | 'staffing'>): Set<string> {
-  const kjente = new Set(rules.statuses.map((s) => s.id));
-  return new Set(rules.staffing.filter((r) => kjente.has(r.statusId) && r.perWeekday.some((n) => n > 0) && staffingKind(r) === 'duty').map((r) => r.statusId));
+  return statuserMed(rules, (r) => r.vakt);
 }
 
 /** Statustypene som kan velges under «Tilpass statuser»: de aktive som vises for seg, utenom vaktene. */

@@ -1,3 +1,4 @@
+import { statusrolle } from './catalog.ts';
 import { addDays, diffDays, formatDateNo } from './dates.ts';
 import { beskrivGjentakelse, nesteForekomst, sisteForekomst, type Gjentakelse } from './gjentakelse.ts';
 import type { Endringsomfang } from './aktiviteter.ts';
@@ -72,8 +73,7 @@ export interface Seriekonflikt {
  */
 export function kanGjentas(rules: RuleSet, statusId: string): boolean {
   const def = rules.statuses.find((s) => s.id === statusId);
-  if (!def || !def.active || def.uniquePerDay || def.highlighted) return false;
-  return !rules.staffing.some((s) => s.statusId === statusId);
+  return !!def?.active && !statusrolle(rules, statusId).enkeltvis;
 }
 
 /** Innholdet uten tomme felt, i fast form. */

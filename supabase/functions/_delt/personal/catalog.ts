@@ -211,9 +211,84 @@ export const DEFAULT_STAFFING: StaffingRequirement[] = [
 /** Fordelingsmåten til et bemanningsbehov: `duty` når den ikke er oppgitt (docs/personal.md §6.4). */
 export const staffingKind = (req: Pick<StaffingRequirement, 'kind'> | undefined): StaffingKind => (req?.kind === 'task' ? 'task' : 'duty');
 
+// --- Statusenes roller (A1-03, #1114; docs/personal-database.md, «Statusenes roller») -------------
+
+/** Rollen en status har i planleggingen. */
+export type Rolle = 'vakt' | 'oppgave' | 'uthevet' | 'vanlig';
+
+/**
+ * Hva en status er i planleggingen: den ene klassifiseringen fordelingen, kladden, periodeplanen, Min plan,
+ * påminnelsene, gjentakelsene og kalenderabonnementet bygger på, så samme registrering aldri er «vakt» ett sted og
+ * «øvrig status» et annet uten at det er bestemt her.
+ */
+export interface Statusrolle {
+  /**
+   * `vakt`: et bemanningsbehov som fordeles som vakt (Vakt 1 og 2); `oppgave`: et bemanningsbehov som fordeles som
+   * lettere oppgave (Referent, `kind: 'task'`, §6.4); `uthevet`: fremhevet uten bemanningsbehov; ellers `vanlig`.
+   */
+  rolle: Rolle;
+  /** Bemanningsbehovet er over null minst én ukedag, og statusen finnes i katalogen: fordelingen og kladden (SQL `personal.fordeles`). */
+  fordeles: boolean;
+  /** En vakt som fordeles: «vakter» i kalenderabonnementet og i Min plan. Referent er ikke med (personal-kalenderabonnement.md §2). */
+  vakt: boolean;
+  /** Fremhevet (`highlighted`): står først i dagen og som vakt i Min plan. */
+  fremhevet: boolean;
+  /** Fremhevet og aktiv: oppgavene påminnelsene kan gjelde (SQL `personal.er_oppgave`). */
+  paaminnes: boolean;
+  /** Tar en plass: har et bemanningsbehov (også med null) eller står høyst én per dag. Telles per vakttype i periodeplanen. */
+  plass: boolean;
+  /** Står én og én dag: tar en plass eller er fremhevet, og kan derfor ikke gjentas eller gjelde på ubestemt tid (§2.3). */
+  enkeltvis: boolean;
+}
+
+/** Bemanningsbehovet er over null minst én ukedag. */
+export const harBehov = (r: Pick<StaffingRequirement, 'perWeekday'>): boolean => r.perWeekday.some((n) => n > 0);
+
+type Rolleregler = Pick<RuleSet, 'statuses' | 'staffing'>;
+const rollelager = new WeakMap<Rolleregler, Map<string, Statusrolle>>();
+
+function lagRolle(rules: Rolleregler, statusId: string): Statusrolle {
+  const def = rules.statuses.find((s) => s.id === statusId);
+  const krav = rules.staffing.filter((r) => r.statusId === statusId);
+  const arter = new Set(krav.map(staffingKind));
+  const fremhevet = def?.highlighted === true;
+  const fordeles = !!def && krav.some(harBehov);
+  const rolle: Rolle = arter.has('duty') ? 'vakt' : arter.has('task') ? 'oppgave' : fremhevet ? 'uthevet' : 'vanlig';
+  const plass = krav.length > 0 || def?.uniquePerDay === true;
+  return {
+    rolle,
+    fordeles,
+    vakt: fordeles && krav.some((r) => staffingKind(r) === 'duty' && harBehov(r)),
+    fremhevet,
+    paaminnes: fremhevet && def?.active === true,
+    plass,
+    enkeltvis: plass || fremhevet,
+  };
+}
+
+/** Rollen til statusen i regelsettet (huskes per regelsett, som ikke endres). */
+export function statusrolle(rules: Rolleregler, statusId: string): Statusrolle {
+  let roller = rollelager.get(rules);
+  if (!roller) rollelager.set(rules, (roller = new Map()));
+  let r = roller.get(statusId);
+  if (!r) roller.set(statusId, (r = lagRolle(rules, statusId)));
+  return r;
+}
+
+/** Statusene i regelsettet (i katalogen eller med bemanningsbehov) som har rollen `hvilken`. */
+export function statuserMed(rules: Rolleregler, hvilken: (r: Statusrolle) => boolean): Set<string> {
+  const ids = new Set([...rules.statuses.map((s) => s.id), ...rules.staffing.map((r) => r.statusId)]);
+  return new Set([...ids].filter((id) => hvilken(statusrolle(rules, id))));
+}
+
+/** Bemanningsbehovene som fordeles (eventuelt bare som `kind`): statusen finnes, og behovet er over null minst én ukedag. */
+export function fordelteBehov(rules: Rolleregler, kind?: StaffingKind): StaffingRequirement[] {
+  return rules.staffing.filter((r) => harBehov(r) && statusrolle(rules, r.statusId).fordeles && (!kind || staffingKind(r) === kind));
+}
+
 /** Statusene i regelsettet som har bemanningsbehov og fordeles som lettere oppgaver (`kind: 'task'`). */
-export function taskStatusIds(rules: Pick<RuleSet, 'staffing'>): Set<string> {
-  return new Set(rules.staffing.filter((r) => staffingKind(r) === 'task').map((r) => r.statusId));
+export function taskStatusIds(rules: Rolleregler): Set<string> {
+  return statuserMed(rules, (r) => r.rolle === 'oppgave');
 }
 
 /**

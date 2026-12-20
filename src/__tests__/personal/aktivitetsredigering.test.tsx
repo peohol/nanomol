@@ -79,11 +79,11 @@ const grunnlag = (meg: string | null = P.ada, rolle: 'reader' | 'planner' = 'rea
       kategorier: STILLINGER,
       regelsett: [{ version: 1, effectiveFrom: '2026-01-01', groups: [], statuses: [], staffing: [{ statusId: 'vakt', perWeekday: [1, 1, 1, 1, 1, 0, 0], onHolidays: false, categoryWeights: { [S.vektet]: 2 } }] }],
       medarbeidere: [
-        { id: P.bo, navn: 'Bo Berg', stilling: S.bio, syntetisk: true, aktiv_fra: '2026-01-01' },
-        { id: P.ada, navn: 'Ada Aas', stilling: S.lege, syntetisk: true, aktiv_fra: '2026-01-01' },
-        { id: P.cy, navn: 'Cy Ask', stilling: S.lege, syntetisk: true, aktiv_fra: '2026-01-01' },
-        { id: P.dag, navn: 'Dag Dal', stilling: null, syntetisk: true, aktiv_fra: '2026-01-01' },
-        { id: P.eva, navn: 'Eva Eng', stilling: S.bio, syntetisk: true, aktiv_fra: '2026-01-01', aktiv_til: '2026-11-30' },
+        { id: P.bo, navn: 'Bo Berg', stilling: S.bio, syntetisk: true, aktiv_fra: '2026-01-01', perioder: [{ fra: '2026-01-01', til: null }] },
+        { id: P.ada, navn: 'Ada Aas', stilling: S.lege, syntetisk: true, aktiv_fra: '2026-01-01', perioder: [{ fra: '2026-01-01', til: null }] },
+        { id: P.cy, navn: 'Cy Ask', stilling: S.lege, syntetisk: true, aktiv_fra: '2026-01-01', perioder: [{ fra: '2026-01-01', til: null }] },
+        { id: P.dag, navn: 'Dag Dal', stilling: null, syntetisk: true, aktiv_fra: '2026-01-01', perioder: [{ fra: '2026-01-01', til: null }] },
+        { id: P.eva, navn: 'Eva Eng', stilling: S.bio, syntetisk: true, aktiv_fra: '2026-01-01', aktiv_til: '2026-11-30', perioder: [{ fra: '2026-01-01', til: '2026-11-30' }] },
       ],
     },
   })
