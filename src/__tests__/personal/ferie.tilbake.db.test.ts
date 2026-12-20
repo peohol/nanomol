@@ -25,6 +25,8 @@ const LAGRE_SERIE = 'select public.personal_lagre_statusserie($1, $2, $3, null, 
 const ENDRE_SERIE = 'select public.personal_endre_statusserie($1, $2, $3, $4, null, null, null)'
 const OPPRETT = 'select public.personal_opprett_aktivitet($1, $2)'
 const OPPHAV = 'select public.personal_statusopphav($1, $2, $3, $4)'
+const REGISTRERING = 'select public.personal_registreringshistorikk($1, $2, $3, $4)'
+const FRITAK = 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)'
 const ukentlig = (fra: string, status: string) =>
   JSON.stringify([{ fra, anker: fra, status, regel: { frekvens: 'uke', intervall: 1, ukedager: [weekdayIndex(fra) + 1], slutt: { type: 'antall', antall: 3 } } }])
 const aktivitet = (start: string, personer: string[], status: string, tittel: string) =>
@@ -149,6 +151,30 @@ describe('avslaget gir tilbake det ønsket erstattet', () => {
     const hjemme = (await m.rader(m.alma, tir))[0]!
     await m.p.kall('vanligB', ENDRE, [m.p.S, JSON.stringify([{ medarbeider: m.alma, dato: tir, oppforing: hjemme.id, revisjon: hjemme.revisjon, status: S_ID.homeOffice, merknad: 'Venter på rørlegger' }])])
     expect((await m.vedtaket(tredje)).omgjorbare).toEqual([man, dager[2]])
+  })
+
+  it('en status med vaktfritak står igjen med fritaket, og avslaget kan fortsatt omgjøres den dagen', async () => {
+    const man = uke.mandag(91)
+    await m.legg('vanligB', m.alma, [man], S_ID.away)
+    const borte = (await m.rader(m.alma, man))[0]!
+    await m.p.kall('arkitektB', FRITAK, [m.p.S, m.alma, man, borte.revisjon, borte.fritak_revisjon])
+    // Den lokale administratoren (ikke ferieansvarlig) ser fritaket i opphavet og historikken.
+    const opphavFoer = await opphav(man, borte.id, 'arkitektB')
+    const historikk = async () =>
+      (await m.p.kall<{ rader: { kl: string; etter: unknown }[] }>('arkitektB', REGISTRERING, [m.p.S, m.alma, man, man])).rader.map((r) => [r.kl, r.etter])
+    const historikkFoer = await historikk()
+    expect(JSON.stringify(historikkFoer)).toContain('fritak')
+    await m.bytt('vanligB', m.alma, [man], S_ID.away, S_ID.wishOff)
+    const avslag = await avvis(man)
+
+    const etter = await m.rader(m.alma, man)
+    expect(etter).toHaveLength(1)
+    expect(etter[0]).toMatchObject({ status: S_ID.away, fritak: true })
+    // Fritaket skrives sammen med statusen: det er ikke en endring etter avslaget, verken for omgjøringen …
+    expect((await m.vedtaket(avslag)).omgjorbare).toEqual([man])
+    // … eller for den som ikke skal se avslaget: opphavet og historikken er som før ønsket.
+    expect(await opphav(man, etter[0]!.id, 'arkitektB')).toEqual(opphavFoer)
+    expect(await historikk()).toEqual(historikkFoer)
   })
 })
 

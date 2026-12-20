@@ -1,0 +1,14 @@
+{
+  "id": "20261220-123527-d6710f",
+  "semver": "patch",
+  "opprettet": "2026-12-20T12:35:27Z",
+  "sammendrag": "Ferie: et avslag kan omgjøres også når det ga tilbake en status med vaktfritak",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Avslås et ferieønske som erstattet en status med vaktfritak, står statusen igjen med fritaket som før. Nå kan avslaget også omgjøres den dagen. Før regnet kalenderen fritaket som en endring etter avslaget, og dagen kunne ikke omgjøres."
+  ]
+}

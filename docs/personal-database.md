@@ -2301,8 +2301,12 @@ bruker fjernet samme dag i samme lagring. Hver medarbeiders registreringer
 skrives samlet som nye registreringer gjennom
 `personal.skriv_kalender_internt` (`personal.ferie_skriv_tilbake`; går ikke
 alle, hver for seg), med klokkeslettet, merknaden, låsen og fritaket fra
-loggraden. En forekomst knyttes til gjentakelsen igjen, og en periode kommer
-tilbake som én periode. Loggraden for tilbakeføringen har
+loggraden. Fritaket står i innsettingen (#1194,
+`*_personal_fritak_i_ny_registrering.sql`: `personal.skriv_kalender_rader`
+skriver en ny registrering med fritaket i samme operasjon), så
+tilbakeføringen er én loggrad og ikke en endring etter avslaget. En forekomst
+knyttes til gjentakelsen igjen, og en periode kommer tilbake som én periode.
+Loggraden for tilbakeføringen har
 `personal.endringer.gir_tilbake`: ID-en til registreringen som sto der før
 (utløseren `personal.logg_oppforing` setter den for akkurat registreringene
 `personal.gir_tilbake` nevner i transaksjonen). Av den følger:
