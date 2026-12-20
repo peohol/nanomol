@@ -1156,6 +1156,15 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   fram i tid (for eksempel en LIS som blir overlege 1. mars) kan ikke
   legges inn på forhånd; det er en egen funksjon hos Nanomol Dev og bygges
   bare hvis Peder bestiller den (Peder 20.12.2026, #1115 spørsmål 15).
+  Tallet i kalenderen kan være lavere enn i fanen Ferie for samme dag:
+  kalenderen regner et ønske som står, som fravær, mens fanen med
+  standardvalget «Foreløpige vurderinger» regner ønsker som ikke er foreløpig
+  godkjent, som om de ikke fantes. Begge tallene står (Peder 20.12.2026,
+  #1156), og kalenderens hint sier forskjellen: har noen av de fraværende i
+  en stillingsgruppe et ønske ingen har avgjort (ønskestatusen som
+  hovedstatus), står gruppen som «LIS 1 av 3 til stede (2 med ønske om
+  fri)», ellers som før («LIS 1»). Egenregistrert ferie uten godkjenning
+  er ferie i kalenderen og telles ikke som et ønske her.
   Prøvd i `feriebemanning.test.ts` (fasit regnet for hånd),
   `ferietidslinje.test.ts`, `feriefane.test.tsx` og i nettleseren
   (FE11–FE12, FE11b for fanen Regler, FE4 for tidslinjen på mobil).

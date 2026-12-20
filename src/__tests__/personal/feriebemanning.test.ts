@@ -168,6 +168,53 @@ describe('i den vanlige kalenderen', () => {
   })
 })
 
+describe('et ønske ingen har avgjort, i kalenderen og i fanen Ferie (#1156, revisjonens A2F-13)', () => {
+  // To av tre LIS har et ubehandlet «Ønske om fri» mandag; én overlege er borte.
+  const s = tilstand([
+    ['l1', MAN, S.wishOff],
+    ['l2', MAN, S.wishOff],
+    ['o1', MAN, S.away],
+  ])
+  const onsker: Simulertonske[] = ['l1', 'l2'].map((medarbeider) => ({ medarbeider, art: 'onske', datoer: [MAN], deler: [{ fra: MAN, til: MAN }] }))
+  const lisTall = (t: PlannerState) => {
+    const g = bemanningsdager(t, MAN, MAN, '2027-01-01')[0]!.grupper[0]!
+    return `${g.antall} ${g.niva}`
+  }
+
+  it('kalenderen regner ønsket som fravær, fanen med «Foreløpige vurderinger» som om det ikke fantes: begge tallene står', () => {
+    expect(lisTall(s)).toBe('1 kritisk')
+    expect(lisTall(simulerFerie(s, onsker, 'forelopige'))).toBe('3 ordinar')
+    expect(lisTall(simulerFerie(s, onsker, 'alle'))).toBe('1 kritisk')
+    // Et foreløpig avvist ønske står i kalenderen til det er bekreftet.
+    const avvist: Simulertonske[] = onsker.map((o) => ({ ...o, deler: [{ fra: MAN, til: MAN, vurdering: 'avvis' }] }))
+    expect(lisTall(simulerFerie(s, avvist, 'forelopige'))).toBe('3 ordinar')
+  })
+
+  it('teller hvor mange gruppen har dagen, og hvor mange av de fraværende som har et ønske', () => {
+    const tall = (t: PlannerState) => bemanningsdager(t, MAN, MAN, '2027-01-01')[0]!.grupper.map((g) => `${g.antall} av ${g.medlemmer}, ${g.onsker} ønsker`)
+    // Borte er fravær, men ikke et ønske.
+    expect(tall(s)).toEqual(['1 av 3, 2 ønsker', '2 av 3, 0 ønsker'])
+    // I scenarioene er ønskene avgjort: borte, eller blitt ferie.
+    expect(tall(simulerFerie(s, onsker, 'forelopige'))).toEqual(['3 av 3, 0 ønsker', '2 av 3, 0 ønsker'])
+    expect(tall(simulerFerie(s, onsker, 'alle'))).toEqual(['1 av 3, 0 ønsker', '2 av 3, 0 ønsker'])
+    // Uten ferieplanlegging finnes ingen ønskestatus å telle.
+    expect(tall({ ...s, rules: { ...s.rules, vacation: undefined } })).toEqual(['1 av 3, 0 ønsker', '2 av 3, 0 ønsker'])
+  })
+
+  it('hintet i kalenderen sier hvor mange av de fraværende som har et ønske, bare for gruppene det gjelder', () => {
+    const [lis, overleger] = s.rules.staffingLevels!.groups.map((g) => g.name)
+    expect(dekningFor(s, MAN, '2027-01-01', false, true).bemanning).toEqual({
+      niva: 'kritisk',
+      tekst: `Svært sårbar bemanning: ${lis} 1 av 3 til stede (2 med ønske om fri), ${overleger} 2`,
+    })
+    // Ett ønske, og en sårbar dag uten ønsker er som før.
+    const ett = tilstand([['l1', TIR, S.wishOff]])
+    expect(dekningFor(ett, TIR, '2027-01-01', false, true).bemanning?.tekst).toBe(`Sårbar bemanning: ${lis} 2 av 3 til stede (1 med ønske om fri), ${overleger} 3`)
+    const uten = tilstand([['l1', TIR, S.vacation]])
+    expect(dekningFor(uten, TIR, '2027-01-01', false, true).bemanning?.tekst).toBe(`Sårbar bemanning: ${lis} 2, ${overleger} 3`)
+  })
+})
+
 describe('tidsrommet bemanningen regnes for', () => {
   it('henter også dagene tidslinjen viser, høyst 400 dager, og stopper beregningen der kalenderen ikke er fullstendig', () => {
     // Fra i dag til månedsslutt etter det siste ønsket (minst et halvt år).

@@ -2,7 +2,7 @@ import { isListedStatus } from './catalog.ts';
 import { addDays, eachDay, todayIn } from './dates.ts';
 import { calendarDayKind } from './people.ts';
 import { lignerFodselsnummer } from './privacy.ts';
-import { peopleForDate, presenceOf, rulesForDate } from './rules.ts';
+import { entryAt, peopleForDate, presenceOf, rulesForDate } from './rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, RuleSet, StaffingLevelGroup, StaffingLevels, VacationSettings } from './types.ts';
 
 /**
@@ -207,8 +207,18 @@ export const nivaFor = (g: Pick<StaffingLevelGroup, 'vulnerableBelow' | 'critica
 
 export interface Gruppetall {
   gruppe: string;
+  /** Planlagt til stede. */
   antall: number;
   niva: Bemanningsniva;
+  /** Medarbeiderne i gruppen dagen: de som er til stede, og de som er fraværende. */
+  medlemmer: number;
+  /**
+   * De fraværende som har ønskestatusen (`vacation.wishStatus`) som
+   * hovedstatus: et ønske som står i kalenderen, er ikke bekreftet avgjort
+   * (godkjent blir det ferie, avvist tas det bort), så de kan fortsatt bli
+   * til stede (#1156).
+   */
+  onsker: number;
 }
 
 /** Bemanningen en arbeidsdag: tilgjengelige per stillingsgruppe, i oppsettets rekkefølge, og den mest sårbare gruppen sitt nivå. */
@@ -218,12 +228,16 @@ export interface Bemanningsdag {
   niva: Bemanningsniva;
 }
 
+/** Tallene per stilling en dag, før de summeres per stillingsgruppe. */
+type Stillingstall = Pick<Gruppetall, 'antall' | 'medlemmer' | 'onsker'>;
+
 /**
  * Tilgjengelige for ordinær bemanning per stillingsgruppe på arbeidsdagene i
  * tidsrommet (fagmiljøets arbeidskalender etter oppsettet som gjelder dagen):
  * planlagt til stede (`presenceOf`, hovedstatusen avgjør, hver medarbeider én
  * gang) med stillingen dagen. Kvalifikasjon for en vakt inngår ikke. Tom liste
- * uten stillingsgrupper i oppsettet.
+ * uten stillingsgrupper i oppsettet. Hver gruppe har også hvor mange den har
+ * dagen, og hvor mange av de fraværende som har et ønske ingen har avgjort.
  */
 export function bemanningsdager(state: PlannerState, fra: IsoDate, til: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): Bemanningsdag[] {
   const ut: Bemanningsdag[] = [];
@@ -231,14 +245,21 @@ export function bemanningsdager(state: PlannerState, fra: IsoDate, til: IsoDate,
     const rules = rulesForDate(state, dato, today);
     const groups = rules.staffingLevels?.groups ?? [];
     if (!groups.length || calendarDayKind(dato, rules) !== 'work') continue;
-    const per = new Map<string, number>();
+    const onske = vacationOf(rules)?.wishStatus;
+    const per = new Map<string, Stillingstall>();
     for (const p of peopleForDate(state, dato, today)) {
-      if (presenceOf(state, p.id, dato, today) !== 'present') continue;
-      per.set(p.categoryId, (per.get(p.categoryId) ?? 0) + 1);
+      const tilstede = presenceOf(state, p.id, dato, today);
+      if (tilstede === 'off') continue;
+      const t = per.get(p.categoryId) ?? { antall: 0, medlemmer: 0, onsker: 0 };
+      per.set(p.categoryId, t);
+      t.medlemmer += 1;
+      if (tilstede === 'present') t.antall += 1;
+      else if (onske && entryAt(state, p.id, dato)?.statusId === onske) t.onsker += 1;
     }
     const grupper = groups.map((g) => {
-      const antall = g.categories.reduce((n, c) => n + (per.get(c) ?? 0), 0);
-      return { gruppe: g.id, antall, niva: nivaFor(g, antall) };
+      const sum = (felt: keyof Stillingstall) => g.categories.reduce((n, c) => n + (per.get(c)?.[felt] ?? 0), 0);
+      const antall = sum('antall');
+      return { gruppe: g.id, antall, niva: nivaFor(g, antall), medlemmer: sum('medlemmer'), onsker: sum('onsker') };
     });
     ut.push({ dato, grupper, niva: verstNiva(grupper.map((g) => g.niva)) });
   }

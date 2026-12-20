@@ -1144,7 +1144,10 @@ vurderingen.
 - **I den vanlige kalenderen** er sårbar bemanning en gul (svært sårbar: rød)
   strek under datotallet i uke, måned og tidslinje, i ukevisningen også
   «Sårbar»/«Svært sårbar» med varseltrekant under datoen, og i
-  dagsvisningen en linje som «Udekket» (gul for sårbar).
+  dagsvisningen en linje som «Udekket» (gul for sårbar). Teksten sier
+  tallene per stillingsgruppe, og hvor mange av de fraværende som har et
+  ønske ingen har avgjort: «Svært sårbar bemanning: LIS 1 av 3 til stede
+  (2 med ønske om fri), Overleger 3» (#1156).
 
 ## 6. Kontroll
 
