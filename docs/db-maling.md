@@ -41,9 +41,9 @@ Koden står i `scripts/db-maling.ts` (innhenting) og `src/drift/dbmaling.ts`
 
 | Del | Kilde | Kostnad |
 |---|---|---|
-| Swap inn/ut, store sidefeil, disk-operasjoner og -MB (alle disker), ledig minne, swap i bruk, oppstartstid | Maskinens Prometheus-metrikker (`/customer/v1/privileged/metrics`) | Ett HTTP-kall |
+| Swap inn/ut, store sidefeil, disk-operasjoner og -MB (alle disker), ledig minne, swap i bruk, oppstartstid, prosessortid (arbeid, tatt av andre på den delte maskinen, vent på disk, ledig) | Maskinens Prometheus-metrikker (`/customer/v1/privileged/metrics`) | Ett HTTP-kall |
 | Midlertidige filer (temp) | Samme metrikker (`pg_stat_database`) | – |
-| Databasestørrelse (summen Supabase måler mot kvoten), siste migrering, kall/tid/temp per RPC-funksjon | Én skrivebeskyttet spørring mot katalogen og `pg_stat_statements` | Leser ingen tabeller |
+| Databasestørrelse (summen Supabase måler mot kvoten), siste migrering, tilkoblinger siden oppstart, og per RPC-funksjon: kall, tid, raskeste og tregeste kall, kvadratsum av kalltidene (til standardavviket), buffere og temp | Én skrivebeskyttet spørring mot katalogen, `pg_stat_database` og `pg_stat_statements` | Leser ingen tabeller |
 | Kall, 5xx, automatisert trafikk (HeadlessChrome/Playwright), p50/p95 per RPC, tidsavbrudd | Loggene (ClickHouse via Management API) | Går ikke mot databasen |
 | Kapasitet (nano, micro, …) | `billing/addons` | – |
 
@@ -66,6 +66,69 @@ før nå, fordi loggene kommer fram med litt forsinkelse.
 - **SQL-endringer** synes i *ms · MB/kall* for `les_stoff` og `les_stoffer`
   (snittid og midlertidige filer per vellykket kall). De er normalisert per
   kall, så de påvirkes lite av hvor mye trafikk det var.
+- **Funksjoner** viser de tjue funksjonene som har brukt mest databasetid de
+  siste sju døgnene, uten noen liste som må vedlikeholdes: kall, sum, snitt,
+  standardavvik, raskeste og tregeste kall, buffere og temp per kall, p95 og
+  5xx i API-et, og snittet de sju døgnene før. Raskeste og tregeste kall
+  gjelder siden statistikken sist ble nullstilt (som regel siden databasen
+  startet), ikke de sju døgnene; de kan ikke regnes per periode. Effekten av en
+  SQL-endring leses ved å sammenligne *Snitt ms* med *Snitt ms før* uka etter
+  utrullingen.
+  *Buffere/kall* sier hvor mye arbeid kallet gjør uavhengig av hvor travel
+  maskinen var: faller snittet uten at buffere per kall faller, var det
+  maskinen og ikke SQL-en som ble raskere. En funksjon som bare feiler, står
+  med 5xx og p95, men uten tid.
+- **Nye tilkoblinger/t** er databaseprosesser som er startet. Hver er «kald»
+  (se under). **Prosessor** viser andelen av prosessortiden som gikk til
+  arbeid, ble tatt av andre på den delte maskinen, og sto i vent på disk.
+  Høy *tatt av andre* betyr at maskinen strupes; høy *diskvent* sammen med
+  swap betyr minnepress.
+
+## Hvorfor svartidene spriker (målt 20.12.2026)
+
+Raskeste kall er som på en utviklermaskin (0,4–10 ms), snittet er 50–300 ms for
+funksjoner som gjør lite, og de tregeste kallene ligger rett under
+tidsgrensen på 8 s. Målt med bare lesing av statistikk og logger (#1077):
+
+1. **Kalde tilkoblinger.** PostgREST lukker tilkoblinger som har stått ubrukt
+   i 30 s (`db_pool_max_idletime`; kan ikke endres hos Supabase, bare
+   `db_pool`, antallet). Appens statusrunde går hvert femte minutt, så nesten
+   hver runde starter nye databaseprosesser, og alle kallene i runden gjør det
+   samtidig. En ny prosess må logge inn og lese katalogen før den gjør noe.
+   Et døgn i loggene: 34 % av kallene kom etter minst 30 s stillhet. De fire
+   letteste funksjonene hadde da en median på 248 ms i API-et, mot 55 ms når
+   det nettopp hadde vært trafikk. Bufferoppslag per kall i produksjonen ligger
+   mellom varm og kald prosess lokalt. Databasen har fått 449 000 tilkoblinger
+   på 45 døgn, om lag 10 000 i døgnet, også fra de planlagte jobbene (én ny
+   prosess per kjøring).
+2. **Flere tunge kall samtidig.** De lange halene kommer ikke når det er
+   stille, men når flere kall går samtidig: 90-prosentilen var 6,9 s når det
+   hadde vært fire eller flere kall de siste 30 sekundene, mot 1,4 s etter
+   stillhet. Maskinen har to delte kjerner og 453 MB minne, veksler til disk
+   hele tiden, og noen få funksjoner er tunge (`les_stoff`, `les_stoffer`,
+   `les_kommentarer`, kurateringskøen). Mens én av dem går, venter de små.
+3. **Ikke disken, og ikke prosessoren når det er stille.** Funksjonene leser
+   under to blokker fra disk per kall (resten ligger i delt minne), og en ren
+   regneprøve tar 53 ms i produksjonen mot 28 ms lokalt.
+
+Følgene: færre kall per runde gir mer enn raskere SQL i hvert kall (ett kall
+er én kald start, åtte kall er åtte samtidig), de tunge funksjonene bør gjøres
+lettere eller kalles sjeldnere, og en funksjon som kalles per rad, skal ikke
+planlegges på nytt hver gang (`supabase/AGENTS.md`).
+
+To ting som så mistenkelige ut, men ikke er årsaken:
+
+- **Midlertidige filer:** 802 GB siden oppstart, men bare 22 GB kan spores til
+  setninger i `pg_stat_statements`. Størst av dem er sikkerhetskopiens
+  kontrollsummer om natten (0,4–0,8 GB og 30–70 s per tabell) og `les_stoffer`
+  (52 MB per kall). Resten skrives jevnt, to–tre filer i minuttet på om lag
+  11 MB, også når ingen bruker appen. Det er størrelsen på én lesing av
+  `pg_stat_statements`, som har 4 800 setninger og 13 MB tekst, mens `work_mem`
+  er 2 MB; sannsynlig kilde er Supabases egen overvåking, som ikke fører sine
+  egne setninger. Filene slettes med en gang og når sjelden disken.
+  Målingen her skriver 7–15 MB på samme måte hver tredje time.
+- **Sanntidstjenesten** (`realtime.list_changes`): 1,4 millioner kall, men
+  6,7 ms i snitt og jevnt fordelt, under 0,3 % av én kjerne.
 
 ## Begrensninger
 

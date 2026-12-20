@@ -1,0 +1,14 @@
+{
+  "id": "20261220-083105-3ad3de",
+  "semver": "patch",
+  "opprettet": "2026-12-20T08:31:05Z",
+  "sammendrag": "Bedre målinger av databasen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Målingene av databasen viser nå hvor jevnt hver funksjon svarer og hvor mye arbeid den gjør, og årsaken til de ujevne svartidene er beskrevet. Et lite verktøy viser kodeagentene hvilken utgave av en databasefunksjon som gjelder."
+  ],
+  "utenVarsel": true
+}
