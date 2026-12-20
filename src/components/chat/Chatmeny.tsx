@@ -57,6 +57,9 @@ const TITTEL = 'Grupper og samtaler'
 /** Det oversikten i menyen viser: lista, «Ny chat» eller innstillingene bak ⚙. */
 type Oversiktsvisning = 'liste' | 'ny' | 'innstillinger'
 
+/** Så lenge fokus venter på en samtale som hentes, før det gir opp. */
+const VENT_PA_FOKUS_MS = 10_000
+
 /**
  * Chatmenyen (docs/gruppechat.md, «Chatmenyen»): gruppene og samtalene til den innloggede i venstre kant, og den
  * samme chatten som helside på `#/chat`.
@@ -183,27 +186,54 @@ export function Chatmeny({
   /** Smal flate: chatknappen står i toppmenyen (se `chat.css`). */
   const smal = () => document.querySelector<HTMLElement>('.chatknapp')?.checkVisibility?.() === true
 
+  /** Fokus som venter på at samtalen er hentet; kallet stopper ventingen. */
+  const venter = useRef<(() => void) | null>(null)
+  useEffect(() => () => venter.current?.(), [])
+
   /**
    * Fokus til `velger` i menyen når den er tegnet på nytt: med flere velgere
-   * den første som står synlig, i den rekkefølgen de er gitt. Med `bareTapt`
-   * bare når fokus ikke lenger står synlig i menyen.
+   * den første som står synlig, i den rekkefølgen de er gitt. Med `vent`
+   * venter det på målet (en samtale som hentes først, står i «laster») i
+   * høyst `VENT_PA_FOKUS_MS`, og gir opp om brukeren har flyttet fokus selv.
    *
    * Fokus appen selv setter i panelet, gjør menyen til et lag også når den ble
    * åpnet med pekeren: Escape slipper da fokus og rører ikke siden bak (D7).
    */
-  const flyttFokus = useCallback((velger: string | readonly string[], bareTapt = false) => {
-    requestAnimationFrame(() => {
-      const aktiv = document.activeElement as HTMLElement | null
-      const iMenyen = !!meny.current?.contains(aktiv) && aktiv?.checkVisibility?.() !== false
-      if (bareTapt && iMenyen) return
-      const maal = [velger]
+  const flyttFokus = useCallback((velger: string | readonly string[], vent = false) => {
+    venter.current?.()
+    const finn = () =>
+      [velger]
         .flat()
         .map((v) => meny.current?.querySelector<HTMLElement>(v))
         .find((el) => el && el.checkVisibility?.() !== false)
-      if (maal) {
-        maal.focus()
-        if (maal.closest('.chatpanel') && document.activeElement === maal) setFokus(true)
-      } else if (meny.current?.contains(aktiv)) aktiv?.blur()
+    const gi = (maal: HTMLElement) => {
+      maal.focus()
+      if (maal.closest('.chatpanel') && document.activeElement === maal) setFokus(true)
+    }
+    requestAnimationFrame(() => {
+      const maal = finn()
+      if (maal) return gi(maal)
+      const aktiv = document.activeElement as HTMLElement | null
+      if (meny.current?.contains(aktiv)) aktiv?.blur()
+      const rot = meny.current
+      if (!vent || !rot) return
+      const fra = document.activeElement
+      const stopp = () => {
+        observator.disconnect()
+        clearTimeout(tid)
+        if (venter.current === stopp) venter.current = null
+      }
+      const observator = new MutationObserver(() => {
+        if (document.activeElement !== fra) return stopp()
+        const funnet = finn()
+        if (funnet) {
+          stopp()
+          gi(funnet)
+        }
+      })
+      const tid = setTimeout(stopp, VENT_PA_FOKUS_MS)
+      observator.observe(rot, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] })
+      venter.current = stopp
     })
   }, [])
 
@@ -416,7 +446,7 @@ export function Chatmeny({
                   onApnet={(id) => {
                     setVisning('liste')
                     velg({ type: 'direkte', id })
-                    flyttFokus(samtalefokus())
+                    flyttFokus(samtalefokus(), true)
                   }}
                 />
               ) : vises === 'innstillinger' ? (
@@ -434,7 +464,7 @@ export function Chatmeny({
                     }}
                     onVelg={(samtale) => {
                       velg(samtale)
-                      flyttFokus(samtalefokus())
+                      flyttFokus(samtalefokus(), true)
                     }}
                   />
                   {harInnstillinger && (
