@@ -62,6 +62,9 @@ try {
   await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
   if ((await arbeidsfagmiljoet(admin)) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
 
+  /** Utgangen fra vinduet: «Lukk» når bare det som lagres med en gang, er endret, ellers «Avbryt» (#1111). */
+  const utgang = (dialog: Side) => dialog.getByRole('button', { name: /^(Lukk|Avbryt)$/ })
+
   await qa.punkt('OS1 PC: «Første arbeidsdag» i redigeringen, merket i lista, og ferien før datoen fjernet', async () => {
     await tilMedarbeidere(admin)
     await rad(admin).getByRole('button').click()
@@ -74,7 +77,7 @@ try {
     await innen(10_000, 'oppstartsdatoen lagret', async () => oppstartIDb() === OPPSTART)
     await innen(10_000, '«Lagt til … begynner …»', async () => /Lagt til .+, begynner .+/.test(await dialog.innerText()))
     await bilde(admin, 'os1-redigering-etter')
-    await dialog.getByRole('button', { name: 'Avbryt' }).click()
+    await utgang(dialog).click()
     await innen(10_000, 'merket i lista', async () => /Begynner/.test(await rad(admin).innerText()))
     const ferie = lokalSql(s, `select count(*) from personal.oppforinger where medarbeider_id = '${nora}'`)
     krev(ferie === '0', `ferien før oppstartsdatoen står fortsatt (${ferie})`)
@@ -109,7 +112,7 @@ try {
     await bilde(mobil, 'os3-mobil-redigering')
     await dialog.getByRole('button', { name: 'Fjern oppstartsdatoen' }).tap()
     await innen(10_000, 'oppstartsdatoen fjernet', async () => oppstartIDb() === '')
-    await dialog.getByRole('button', { name: 'Avbryt' }).tap()
+    await utgang(dialog).tap()
     await tilVisning(mobil, 'l', I_DAG)
     const dagen = celle(mobil, NORA, addDays(OPPSTART, -1)).first()
     await dagen.scrollIntoViewIfNeeded()

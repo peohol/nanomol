@@ -68,7 +68,7 @@ import { DRAG } from '../../personal/kalender/drag'
 import { dato } from '../../personal/kalender/visning'
 import { arbeidsuke, manederMellom, ukerMellom } from './arbeidsuke'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { apneFiltreOgValg, bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, velgVisning, vent, type Side } from './personalhjelp'
 import { medPush } from './pushhjelp'
 import { apneTestmiljo, type Testmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
@@ -991,17 +991,11 @@ try {
       await mobil.locator('a.kalenderfane', { hasText: navn }).tap()
       await innen(10_000, `fanen ${navn}`, async () => (await mobil.locator('a.kalenderfane[aria-current="page"]').innerText()).includes(navn))
     }
-    /** Visningen, med valget på visningsbryteren (på smal skjerm D, M og L). */
-    const visning = async (kort: string, navn: RegExp) => {
-      const bryter = mobil.locator('.trinnbryter', { has: mobil.getByRole('slider', { name: 'Visning' }) })
-      await bryter.locator('.trinnbryter__valg', { hasText: new RegExp(`^${kort}$`) }).tap()
-      await innen(10_000, `visningen ${kort}`, async () => navn.test((await mobil.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')) ?? ''))
-    }
-    /** Dagsvisningen for dagen: fanen Kalender, «D», «I dag» og «Neste» til dagen, hvert trykk én periode frem og høyst én per dag. */
+    /** Dagsvisningen for dagen: fanen Kalender, «Dag», «I dag» og «Neste» til dagen, hvert trykk én periode frem og høyst én per dag. */
     const tilDagen = async (dag: string) => {
       await fane('Kalender')
       await kalenderKlar()
-      await visning('D', /^Dag$/)
+      await velgVisning(mobil, 'Dag')
       await mobil.getByRole('button', { name: 'I dag', exact: true }).tap()
       await innen(10_000, `dagen i dag (${I_DAG})`, () => viser(mobil, I_DAG))
       const grense = dagerMellom(I_DAG, dag)
@@ -1045,7 +1039,7 @@ try {
       await apunkt(`A15 smal skjerm med berøring: langt trykk og dra flytter Ønske om fri ${D2} → ${D1}; et kort trykk og et langt trykk uten bevegelse flytter ingenting`, async () => {
         // På smal skjerm er uka en dagsliste; flyttingen mellom datoer prøves i måneden (slippet tolkes likt i alle visningene).
         await fane('Kalender')
-        await visning('M', /^Måned$/)
+        await velgVisning(mobil, 'Måned')
         await mobil.getByRole('button', { name: 'I dag', exact: true }).tap()
         const kilde = () => mobil.locator(`button.mkort[data-mal-person="${id(ALMA)}"][data-mal-dato="${D2}"]`)
         await blaFrem(mobil, D2, manederMellom(I_DAG, D2), () => mobil.getByRole('button', { name: 'Neste' }).tap(), async () => (await mobil.locator(`[data-mal-dato="${I_DAG}"]`).count()) > 0)
@@ -1078,7 +1072,7 @@ try {
       })
 
       await apunkt(`A15b smal skjerm med berøring: i «Velg flere» velger et langt trykk området fra startcellen som Shift+klikk (${D1}–${D3}), bare egne celler, uten å flytte noe`, async () => {
-        await visning('L', /^Tidslinje$/)
+        await velgVisning(mobil, 'Tidslinje')
         await mobil.getByRole('button', { name: 'I dag', exact: true }).tap()
         const valgte = async () =>
           (await mobil.locator('button[aria-selected="true"][data-mal-dato]').evaluateAll((b: HTMLElement[]) => b.map((x) => `${x.dataset.malPerson}|${x.dataset.malDato}`))).sort()
@@ -1086,6 +1080,7 @@ try {
         const annen = mobil.locator(`button[data-mal-dato="${D3}"]:not([data-mal-person="${id(ALMA)}"])`).first()
         await innen(10_000, 'tidslinjen med Almas celler', () => start.isVisible())
         await start.evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'center', inline: 'center' }))
+        await apneFiltreOgValg(mobil)
         await mobil.getByRole('button', { name: 'Velg flere' }).tap()
         await start.tap()
         await innen(5_000, 'startcellen valgt', async () => (await valgte()).join() === `${id(ALMA)}|${D1}`)

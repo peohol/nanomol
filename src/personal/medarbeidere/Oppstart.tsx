@@ -30,7 +30,8 @@ export function Oppstart({
   const naa = oppstart(m)
   // Tidligst dagen etter at medarbeideren ble lagt til.
   const tidligst = addDays(naa?.lagtTil ?? periodestart(m), 1)
-  const [dato, setDato] = useBevart(`personal-oppstart-${m.id}`, naa?.dato ?? (tidligst > iDag ? tidligst : addDays(iDag, 1)))
+  // Uten en lagret dato står feltet tomt: en forhåndsutfylt dato ser ut som en lagret verdi (#1111).
+  const [dato, setDato] = useBevart(`personal-oppstart-${m.id}`, naa?.dato ?? '')
   const sett = (ny: string | null) => onLagre(() => settOppstart(fagmiljo, m.id, ny, m.revisjon))
 
   return (
@@ -63,7 +64,7 @@ export function Oppstart({
           <span className="felt__merkelapp">{naa ? 'Ny dato' : 'Dato'}</span>
           <input className="felt__inndata" type="date" min={tidligst} required value={dato} aria-describedby={`${id}-hjelp`} onChange={(e) => setDato(e.target.value)} />
         </label>
-        <Button type="submit" variant="kant" disabled={arbeider || dato === naa?.dato}>
+        <Button type="submit" variant="kant" disabled={arbeider || !dato || dato === naa?.dato}>
           Sett
         </Button>
       </form>

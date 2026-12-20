@@ -38,7 +38,7 @@
  */
 import { addDays, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, erstattDagene, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { apneFiltreOgValg, bilde, byttFagmiljo, erstattDagene, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -339,6 +339,7 @@ try {
     await tilTidslinjen(mobil, addDays(NYTTAR, -12))
     const side = await mobil.evaluate(() => ({ side: document.documentElement.scrollWidth, vindu: document.documentElement.clientWidth }))
     krev(side.side <= side.vindu, `siden ruller sidelengs (${side.side} px i ${side.vindu} px)`)
+    await apneFiltreOgValg(mobil)
     const hopp = (await mobil.getByRole('group', { name: 'Hopp til måned' }).boundingBox())!
     krev(hopp.x >= 0 && hopp.x + hopp.width <= side.vindu + 1, `hurtignavigasjonen går utenfor skjermen (${JSON.stringify(hopp)})`)
     const for_ = await sikt(mobil)

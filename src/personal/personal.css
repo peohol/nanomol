@@ -58,10 +58,16 @@
   background: var(--aksent-flate);
 }
 
+/* Navnet står på én linje så langt det rekker; et svært langt navn brytes, så kolonnene til høyre (og «Endre»)
+   blir stående i tabellen (#1111, A4-19). */
 .personaltabell__person {
   display: inline-flex;
   align-items: center;
   gap: var(--rom-2);
+  width: max-content;
+  max-width: min(22rem, 60vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .personaltabell .personaltabell__midt {
@@ -207,6 +213,26 @@
 
 .personalfelt--smal {
   max-width: 7rem;
+}
+
+/* Det som lagres med en gang i «Endre»-vinduet for en medarbeider, samlet under én overskrift (#1111). */
+.personalstraks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  padding-top: var(--rom-4);
+  border-top: var(--kant) solid var(--linje);
+}
+
+.personalstraks__tittel {
+  margin: 0;
+  color: var(--blekk-sterk);
+  font: var(--vekt-halvfet) var(--tekst-ui) / 1.3 var(--skrift-ui);
+}
+
+.personalstraks > .felt__hjelp,
+.personalstraks > .notis {
+  margin: 0;
 }
 
 .personalvaktandel {

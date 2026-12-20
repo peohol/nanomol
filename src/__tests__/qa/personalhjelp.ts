@@ -230,6 +230,22 @@ export async function hovedvalgene(side: Side): Promise<string[]> {
   return valg
 }
 
+/**
+ * På smale flater står filtrene, angre og visningens egne valg i skuffen «Filtre og valg» (#1111),
+ * som i fullsidevisningen: åpner skuffen når den finnes og er lukket. Uten skuff gjør kallet ingenting.
+ */
+export async function apneFiltreOgValg(side: Side) {
+  const knapp = side.locator('.fullside__valgknapp[aria-expanded="false"]')
+  if (await knapp.count()) await knapp.first().click()
+}
+
+/** Velger visningen på visningsbryteren med navnet den står med (Dag, Uke, 4 uker, Måned, Tidslinje). */
+export async function velgVisning(side: Side, navn: string) {
+  const bryter = side.getByRole('slider', { name: 'Visning' })
+  await side.locator('.trinnbryter', { has: bryter }).locator('.trinnbryter__valg', { hasText: new RegExp(`^${navn}$`) }).click()
+  await innen(10_000, `visningen ${navn}`, async () => (await bryter.getAttribute('aria-valuetext')) === navn)
+}
+
 /** Går til adressen i appen, slik en lenke eller adressefeltet gjør. */
 export async function tilAdressen(side: Side, adresse: string) {
   await side.evaluate((a: string) => (window.location.hash = a), adresse)

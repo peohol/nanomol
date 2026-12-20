@@ -20,9 +20,12 @@ const sammeVakter = (a: string[], b: string[]) => [...a].sort().join() === [...b
 /**
  * Det kalenderen eier for én medarbeider: hvilke vakter hen kan ta, og
  * vaktandelen (§7.4). Navnet og stillingen kommer fra profilen og endres der.
- * Vaktene lagres med «Lagre», vaktandelen med hver endring. Hver lagring
- * sender revisjonen som ble vist; har noen andre endret medarbeideren imens,
- * avviser serveren den, og grunnlaget hentes på nytt.
+ * Vaktene lagres med «Lagre», den første arbeidsdagen og vaktandelen med hver
+ * endring. De to prinsippene står hver for seg (#1111): det som lagres med en
+ * gang, står under sin egen overskrift og kvitteres med «Lagret», og utgangen
+ * heter «Lukk» når det ikke er noe å avbryte. Hver lagring sender revisjonen
+ * som ble vist; har noen andre endret medarbeideren imens, avviser serveren
+ * den, og grunnlaget hentes på nytt.
  *
  * Utkastet til vaktene er bundet til vaktene og perioden det ble laget fra
  * (K-MED-2). Har noen andre endret vaktene siden, eller har medarbeideren fått
@@ -68,6 +71,8 @@ export function Personredigering({
   }
   const [feil, setFeil] = useState<string | null>(null)
   const [arbeider, setArbeider] = useState(false)
+  /** Noe er lagret med en gang i dette vinduet (første arbeidsdag, vaktandel). */
+  const [straks, setStraks] = useState(false)
   const id = useId()
 
   const lagre = async (endring: () => Promise<Innstillinger>): Promise<boolean> => {
@@ -89,6 +94,12 @@ export function Personredigering({
   const vakter = can(grunnlag.rolle, 'editPeople')
   const andel = can(grunnlag.rolle, 'editDutyShare')
   const endret = vakter && !sammeVakter(kan, fraFor)
+  const lagreStraks = async (endring: () => Promise<Innstillinger>): Promise<boolean> => {
+    setStraks(false)
+    const ok = await lagre(endring)
+    setStraks(ok)
+    return ok
+  }
   const lagreVakter = async () => {
     // For en ny medarbeider kvitterer «Lagre» valget, også uten vakter.
     if (!endret && !m.ny) return onLukk()
@@ -104,16 +115,19 @@ export function Personredigering({
       onLukk={onLukk}
       autofokus="input"
       fot={
-        <>
-          <Button variant="subtle" onClick={onLukk}>
-            Avbryt
-          </Button>
-          {vakter && (
+        // Uten noe som venter på «Lagre», er det ingenting å avbryte: utgangen heter «Lukk» (#1111).
+        vakter && (endret || m.ny || !straks) ? (
+          <>
+            <Button variant="subtle" onClick={onLukk}>
+              Avbryt
+            </Button>
             <Button onClick={() => void lagreVakter()} disabled={arbeider}>
               Lagre
             </Button>
-          )}
-        </>
+          </>
+        ) : (
+          <Button onClick={onLukk}>Lukk</Button>
+        )
       }
     >
       {feil && (
@@ -142,12 +156,25 @@ export function Personredigering({
             </div>
           )}
           <p className="felt__hjelp" id={`${id}-kan`}>
-            Gjelder fra i dag. Uten noen valgt får medarbeideren ingen vakter.
+            Lagres med «Lagre» nederst og gjelder fra i dag. Uten noen valgt får medarbeideren ingen vakter.
           </p>
         </fieldset>
       )}
-      {vakter && <Oppstart fagmiljo={fagmiljo} medarbeider={m} grunnlag={grunnlag} arbeider={arbeider} onLagre={lagre} />}
-      {andel && <Vaktandel fagmiljo={fagmiljo} medarbeider={m} grunnlag={grunnlag} arbeider={arbeider} onLagre={lagre} />}
+      {(vakter || andel) && (
+        <section className="personalstraks" aria-labelledby={`${id}-straks`}>
+          <h3 id={`${id}-straks`} className="personalstraks__tittel">
+            Lagres med en gang
+          </h3>
+          <p className="felt__hjelp">Hver endring under lagres når du trykker «Sett», «Legg til», «Avslutt» eller «Fjern», og kan ikke avbrytes etterpå.</p>
+          {straks && (
+            <p className="notis" role="status">
+              Lagret. Endringen gjelder med en gang.
+            </p>
+          )}
+          {vakter && <Oppstart fagmiljo={fagmiljo} medarbeider={m} grunnlag={grunnlag} arbeider={arbeider} onLagre={lagreStraks} />}
+          {andel && <Vaktandel fagmiljo={fagmiljo} medarbeider={m} grunnlag={grunnlag} arbeider={arbeider} onLagre={lagreStraks} />}
+        </section>
+      )}
     </Modallag>
   )
 }

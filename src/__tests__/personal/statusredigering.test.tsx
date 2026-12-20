@@ -1041,3 +1041,37 @@ describe('flere statuser samme dag i boblen (#1028)', () => {
     expect(dagens()).toEqual([S.duty1, S.meetingDuty])
   })
 })
+
+describe('laget en vakt hører til, i boblens hode (#1111)', () => {
+  const medVakt = (publisertTil: string) => medEntries({ ...makeState(), publishedThrough: publisertTil }, { personId: 'f1', date: WED, statusId: S.duty1 })
+  const merke = () => document.querySelector('.statusboble__lag')?.textContent ?? null
+
+  it('en publisert vakt sier at endringer gjelder med en gang', () => {
+    visBoble(medVakt(WED), { dag: WED })
+    expect(merke()).toBe('Publisert vakt: endringer gjelder med en gang')
+  })
+
+  it('en vakt fra kladden er merket som kladd', () => {
+    fake.kladdIder = new Set(['t0'])
+    visBoble(medVakt(TUE), { dag: WED })
+    expect(merke()).toBe('Kladd, ikke publisert')
+    expect(document.querySelector('.statusboble__lag')!.getAttribute('data-lag')).toBe('kladd')
+  })
+
+  it('en gjeldende vakt på en dag som ikke er publisert, sier at vaktendringer legges i kladden, og at en annen status gjelder med en gang', () => {
+    visBoble(medVakt(TUE), { dag: WED })
+    // Kladden tar bare imot vakter (`fordelEndring`): merket lover ikke at Borte eller Ferie venter på publisering.
+    expect(merke()).toBe('Gjeldende vakt: vaktendringer legges i kladden, bytte til en annen status gjelder med en gang')
+  })
+
+  it('andre statuser, passerte dager og de som ikke redigerer kalenderen, har ikke noe merke', () => {
+    visBoble(medEntries({ ...makeState(), publishedThrough: WED }, { personId: 'f1', date: WED, statusId: S.away }), { dag: WED })
+    expect(merke()).toBeNull()
+    cleanup()
+    visBoble(medEntries({ ...makeState(), publishedThrough: WED }, { personId: 'f1', date: MON, statusId: S.duty1 }), { dag: MON })
+    expect(merke()).toBeNull()
+    cleanup()
+    visBoble(medVakt(WED), { dag: WED, role: 'reader', meg: 'f1' })
+    expect(merke()).toBeNull()
+  })
+})

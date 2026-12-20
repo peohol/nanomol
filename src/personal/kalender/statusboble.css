@@ -25,6 +25,14 @@
   width: min(24rem, calc(100vw - 24px));
 }
 
+/* Brede flater: statusgruppene står tre i bredden (`.statusvalg`), så hele menyen får plass under en rad øverst i
+   rutenettet uten rulling i boblen (#1111, A4-11). */
+@media (min-width: 64em) {
+  .statusboble {
+    width: min(34rem, calc(100vw - 24px));
+  }
+}
+
 .statusboble__redigering,
 .personvelger,
 .statusboble__overta,
@@ -54,6 +62,23 @@
 .statusboble__tittel {
   color: var(--blekk-sterk);
   font: var(--vekt-halvfet) var(--tekst-ui) / var(--linjehoyde-ui) var(--skrift-ui);
+}
+
+/* Laget vakten hører til, for den som redigerer kalenderen (#1111): kladden stiplet, som cellen i rutenettet. */
+.statusboble__lag {
+  width: fit-content;
+  margin: var(--rom-1) 0 0;
+  padding: 0.0625rem var(--rom-2);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-merke);
+  color: var(--blekk-dempet);
+  font: var(--vekt-medium) var(--tekst-meta) / 1.4 var(--skrift-ui);
+}
+
+.statusboble__lag[data-lag='kladd'] {
+  border-style: dashed;
+  border-color: var(--linje-sterk);
+  color: var(--blekk);
 }
 
 /* Datoen med pilknappen til dagsvisningen rett til høyre (#839): en liten,
@@ -635,7 +660,8 @@
     border-radius: var(--runding-panel);
   }
 
-  .statusvalg__valg {
+  .statusvalg__valg,
+  .statusboble__registrering {
     min-height: var(--hoyde-trykk);
   }
 }

@@ -6,8 +6,8 @@
  * dekker vinduet, hvem som ruller) prøves i nettleseren
  * (`qa/personalfullsidenettleser.ts`, FS1–FS7).
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { useRef } from 'react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { useRef, useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FullsideKontekst, Fullsidelist, Kalendergrense, useFullsidevisning } from '../../personal/kalender/fullside'
 import { fyllFaktor, minsteFaktor, RADHOYDE_FULLSIDE, radzoomet, RADZOOMLENGDE, tilLagring, UKEHOYDE } from '../../personal/kalender/visninger/tidslinjeskala'
@@ -110,6 +110,97 @@ describe('fullsidevisningen', () => {
     expect(screen.getByRole('button', { name: 'Tilpass radhøyden' }).getAttribute('aria-pressed')).toBe('false')
     expect(localStorage.getItem('personal.kalender.fullside.tilpass.uke')).toBe('nei')
     expect(localStorage.getItem('personal.kalender.fullside.tilpass.tidslinje')).toBeNull()
+  })
+})
+
+/** Smal flate: `matchMedia` svarer ja på alt så lenge prøven varer. */
+function smalFlate() {
+  const for_ = window.matchMedia
+  window.matchMedia = ((sporring: string) => ({ matches: true, media: sporring, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+  return () => void (window.matchMedia = for_)
+}
+
+/** Kalenderens verktøylinje slik `Kalender` setter den sammen: listen i fullsidevisningen og på smale flater. */
+function Linje({ visning = 'dag' }: { visning?: string }) {
+  const rot = useRef<HTMLDivElement>(null)
+  const f = useFullsidevisning('fagmiljo', visning, rot)
+  const [flervalg, settFlervalg] = useState(false)
+  return (
+    <FullsideKontekst.Provider value={f.verdi}>
+      <div ref={rot}>
+        {f.medList ? (
+          <Fullsidelist
+            nav={<span>Desember 2026</span>}
+            angre={<button type="button">Angre</button>}
+            visning={<button type="button">Dag</button>}
+            valg={
+              <button type="button" aria-pressed={flervalg} onClick={() => settFlervalg((x) => !x)}>
+                Velg flere
+              </button>
+            }
+            antall={0}
+            radhoyde
+            onAvslutt={f.verdi.aktiv ? () => f.settAktiv(false) : undefined}
+            onFullside={f.verdi.aktiv ? undefined : () => f.settAktiv(true)}
+            onHurtigplass={f.settHurtigplass}
+            lukkVed={flervalg}
+          />
+        ) : (
+          <p>Vanlig verktøylinje</p>
+        )}
+        <output>{f.verdi.hurtigplass ? 'plass' : 'ingen plass'}</output>
+      </div>
+    </FullsideKontekst.Provider>
+  )
+}
+
+describe('listen i den vanlige visningen på smale flater (#1111)', () => {
+  it('brede flater har den vanlige verktøylinjen og ingen plass i en skuff', () => {
+    render(<Linje />)
+    expect(screen.getByText('Vanlig verktøylinje')).toBeTruthy()
+    expect(screen.getByText('ingen plass')).toBeTruthy()
+  })
+
+  it('smale flater har listen i siden: skuffen med Angre og valgene, plass til visningens egne valg, og ingenting er inert', () => {
+    const tilbake = smalFlate()
+    try {
+      render(
+        <div>
+          <header data-testid="toppmeny">Toppmeny</header>
+          <Linje />
+        </div>,
+      )
+      const knapp = screen.getByRole('button', { name: /Filtre og valg/ })
+      const skuff = screen.getByRole('group', { name: 'Filtre og valg', hidden: true })
+      expect(knapp.closest('.fullside__list')!.hasAttribute('data-i-siden')).toBe(true)
+      expect(screen.getByTestId('toppmeny').closest('[inert]')).toBeNull()
+      expect(screen.getByText('plass')).toBeTruthy()
+      // Lukket skuff kan ikke nås; åpen har den Angre og valgene, men ikke «Tilpass radhøyden» (bare fullsidevisningen).
+      expect(skuff.hasAttribute('inert')).toBe(true)
+      fireEvent.click(knapp)
+      expect(skuff.hasAttribute('inert')).toBe(false)
+      expect(within(skuff).getByRole('button', { name: 'Angre' })).toBeTruthy()
+      expect(within(skuff).queryByRole('button', { name: 'Tilpass radhøyden' })).toBeNull()
+      // «Velg flere» trenger kalenderen under: skuffen lukkes av seg selv.
+      fireEvent.click(within(skuff).getByRole('button', { name: 'Velg flere' }))
+      expect(knapp.getAttribute('aria-expanded')).toBe('false')
+    } finally {
+      tilbake()
+    }
+  })
+
+  it('knappen ytterst slår på fullsidevisningen, som avsluttes tilbake til listen i siden', () => {
+    const tilbake = smalFlate()
+    try {
+      render(<Linje />)
+      expect(screen.queryByRole('button', { name: 'Avslutt fullsidevisning' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Fullsidevisning (F)' }))
+      expect(screen.getByRole('button', { name: /Filtre og valg/ }).closest('.fullside__list')!.hasAttribute('data-i-siden')).toBe(false)
+      fireEvent.click(screen.getByRole('button', { name: 'Avslutt fullsidevisning' }))
+      expect(screen.getByRole('button', { name: 'Fullsidevisning (F)' })).toBeTruthy()
+    } finally {
+      tilbake()
+    }
   })
 })
 

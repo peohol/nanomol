@@ -433,11 +433,10 @@ export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDa
     <Trinnbryter<Visning>
       etikett="Visning"
       // På smale flater er uka dagslisten, så valget viser det som faktisk vises.
-      // Smalt står bare tasten som merke; ellers navnet med hurtigtasten inni («Dag [D]»).
+      // Navnet står alltid (#1111); hurtigtasten inni («Dag [D]») bare der det er et tastatur å vente.
       valg={VISNINGER.filter((v) => !smal || v.verdi !== 'uke').map((v) => ({
         verdi: v.verdi,
-        merke: smal ? v.tast : v.tekst,
-        navn: v.tekst,
+        merke: v.tekst,
         tast: smal ? undefined : v.tast,
       }))}
       verdi={visning}
@@ -484,7 +483,8 @@ export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDa
           if (rad) sisteRad.current = rad
         }}
       >
-        {fullsidePa ? (
+        {fullside.medList ? (
+          // Fullsidevisningen, og den vanlige visningen på smale flater (#1111): én list, resten i skuffen.
           <Fullsidelist
             nav={nav}
             angre={angre}
@@ -493,8 +493,10 @@ export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDa
             // Filtrene som er på, synes også med skuffen lukket.
             antall={(filter.skjult.length ? 1 : 0) + (filter.fremhev.length ? 1 : 0)}
             radhoyde={visning === 'uke' || visning === 'tidslinje'}
-            onAvslutt={() => settFullside(false)}
+            onAvslutt={fullsidePa ? () => settFullside(false) : undefined}
+            onFullside={fullsidePa ? undefined : () => settFullside(true)}
             onHurtigplass={fullside.settHurtigplass}
+            lukkVed={flervalg}
           />
         ) : (
           <>

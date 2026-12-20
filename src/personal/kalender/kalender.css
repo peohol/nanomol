@@ -145,6 +145,44 @@
   font: var(--vekt-normal) var(--tekst-liten) / 1.2 var(--skrift-ui);
 }
 
+/* Tidsrommet og «Denne uka» under tittelen: samlet, så de brytes som én linje. */
+.kal__under {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--rom-3);
+  min-width: 0;
+}
+
+/* Verktøylinjen er like høy i alle uker og visninger, så visningsvelgeren, filtrene og rutenettet ikke hopper
+   (52 px mellom «denne uka» eller dagsvisningen og resten, #1111, A4-12). Der innholdet har full bredde, er den én
+   linje: tittelen brytes inni seg selv (to linjer får plass), og det under tittelen står på sin egen linje. På
+   smalere flater står navigasjonen alltid på sin egen linje over resten. */
+@media not all and (max-width: 47.5em) {
+  .kal__verktoy > .kal__nav {
+    flex: 1 1 100%;
+  }
+}
+
+@media (min-width: 75em) {
+  .kal__verktoy {
+    flex-wrap: nowrap;
+    min-height: 3.5rem;
+  }
+
+  .kal__verktoy > .kal__nav {
+    flex: 1 1 auto;
+  }
+
+  .kal__verktoy > .kal__hoyre {
+    flex: none;
+  }
+
+  .kal__verktoy .kal__under {
+    flex-basis: 100%;
+  }
+}
+
 .kal__denne {
   align-self: center;
   padding: 0.125rem 0.5rem;
@@ -926,6 +964,59 @@
   .fullside__rad .kal__tittel {
     font-size: 1.0625rem;
   }
+}
+
+/* Listen i den vanlige visningen på smale flater (`data-i-siden`, #1111): i siden uten eget materiale, med
+   navigasjonen på første linje og visningsvelgeren, «Filtre og valg» og fullsideknappen på den andre. Skuffen er et
+   kort under listen, over kalenderen. */
+.fullside__list[data-i-siden] {
+  border-bottom: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.fullside__list[data-i-siden] .fullside__rad {
+  min-height: 0;
+  padding: 0;
+}
+
+.fullside__list[data-i-siden] .fullside__hoyre {
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  gap: var(--rom-2);
+}
+
+/* Visningsvelgeren fyller linjen, med navnene i full lengde (A4-22). */
+.fullside__list[data-i-siden] .trinnbryter {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fullside__list[data-i-siden] .trinnbryter__spor {
+  flex: 1;
+}
+
+/* Navnene på visningene får plass ved siden av knappene når valgene står tettere (også i fullsidevisningen). */
+@media (max-width: 47.5em) {
+  .fullside__list .trinnbryter__valg {
+    padding-inline: var(--rom-2);
+  }
+}
+
+@media (max-width: 22.5em) {
+  .fullside__list .trinnbryter__valg {
+    padding-inline: var(--rom-1);
+    font-size: var(--tekst-meta);
+  }
+}
+
+.fullside__list[data-i-siden] .fullside__skuff {
+  top: calc(100% + var(--rom-2));
+  max-height: calc(100dvh - 12rem);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
 }
 
 /* Grensen rundt kalendersiden for inert i fullsidevisningen (`Kalendergrense`): ingen egen boks. */

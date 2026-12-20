@@ -19,7 +19,7 @@
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalperiodeverktoy.ts
  */
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, velgVisning, vent, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
@@ -119,9 +119,7 @@ try {
       await mobil.locator('button.menyknapp').waitFor({ timeout: 30_000 })
       if ((await arbeidsfagmiljoet(mobil)) !== SANDKASSE) await byttFagmiljo(mobil, SANDKASSE)
       await tilVisning(mobil, 'd', dag(1))
-      const bryter = mobil.locator('.trinnbryter', { has: mobil.getByRole('slider', { name: 'Visning' }) })
-      await bryter.locator('.trinnbryter__valg', { hasText: /^L$/ }).tap()
-      await innen(10_000, 'tidslinjen', async () => /^Tidslinje$/.test((await mobil.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')) ?? ''))
+      await velgVisning(mobil, 'Tidslinje')
       const c = celle(mobil, NAVN.ida, dag(1)).first()
       await c.evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'center', inline: 'center' }))
       await c.tap()

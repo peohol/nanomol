@@ -202,15 +202,21 @@ try {
       await innen(10_000, 'Ferie for Ida', async () => perioder(NAVN.ida).includes(`${dag(0)}..${dag(2)}|ferie`))
       await lukkBoble(admin)
     }
-    await apneBoble(admin, NAVN.ida, dag(1), false)
-    await innen(10_000, 'spørsmålet', () => sporsmal(admin).isVisible())
+    const apneSporsmalet = async () => {
+      await apneBoble(admin, NAVN.ida, dag(1), false)
+      await innen(10_000, 'spørsmålet', () => sporsmal(admin).isVisible())
+    }
+    await apneSporsmalet()
     const rute = celle(admin, NAVN.ida, dag(1)).first()
     const forSporsmal = (await boble(admin).boundingBox())!
     const anker = (await rute.boundingBox())!
     // Vinduet akkurat høyt nok til spørsmålet under dagen (10 px avstand, 12 px marg og litt til), ikke til hele menyen.
+    // Siden velges når boblen åpnes, så den åpnes på nytt i det nye vinduet (uavhengig av hvor høyt dagen står fra før).
     const vindu = admin.viewportSize()!
+    await lukkBoble(admin)
     await admin.setViewportSize({ width: vindu.width, height: Math.ceil(anker.y + anker.height + forSporsmal.height + 40) })
     await vent(300)
+    await apneSporsmalet()
     krev((await boble(admin).getAttribute('data-side')) === 'under', 'spørsmålet står ikke under dagen')
     const a = (await rute.boundingBox())!
     krev(a.y > 300, `dagen står for høyt til prøven (${a.y})`)

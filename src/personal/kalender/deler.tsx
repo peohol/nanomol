@@ -192,8 +192,13 @@ export function Periodenavigasjon({
       <TilIDag vist={vist} today={today} onClick={onIDag} retning={iDagRetning} />
       <h2 className="kal__tittel" aria-live="polite" tabIndex={-1} data-idag-fokus={idagFokus ? '' : undefined}>
         {vist.tittel}
-        {vist.under ? <small>{vist.under}</small> : null}
-        {etterTittel}
+        {/* Det som står under tittelen, holdes samlet, så verktøylinjen er like høy i alle uker og visninger (#1111). */}
+        {vist.under || etterTittel ? (
+          <span className="kal__under">
+            {vist.under ? <small>{vist.under}</small> : null}
+            {etterTittel}
+          </span>
+        ) : null}
       </h2>
     </div>
   )

@@ -2210,13 +2210,13 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
 
     /** Valgene i visningsvelgeren (dagsvisningen har egne trinnbrytere for inndeling og sortering). */
     const visningsvalg = () => [...screen.getByRole('slider', { name: 'Visning' }).closest('.trinnbryter')!.querySelectorAll('.trinnbryter__valg')]
-    it('på smale flater står ingen tastemerker, heller ikke med «Vis hurtigtaster»; velgeren viser forbokstavene (#686)', async () => {
+    it('på smale flater står ingen tastemerker, heller ikke med «Vis hurtigtaster»; velgeren viser navnene helt ut (#686, #1111)', async () => {
       localStorage.setItem('far:hurtigtaster', 'vis')
       vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }))
       try {
         await visKalender()
         expect(document.querySelector('.hurtigtast')).toBeNull()
-        expect(visningsvalg().map((v) => v.textContent)).toEqual(['D', 'M', 'L'])
+        expect(visningsvalg().map((v) => v.textContent)).toEqual(['Dag', 'Måned', 'Tidslinje'])
       } finally {
         vi.unstubAllGlobals()
         localStorage.removeItem('far:hurtigtaster')

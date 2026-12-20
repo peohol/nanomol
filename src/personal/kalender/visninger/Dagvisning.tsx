@@ -10,11 +10,13 @@
  * dagsvisning.
  */
 import { useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
 import { Trinnbryter, type Trinnvalg } from '../../../components/Trinnbryter'
 import type { Cellehandlinger } from '../cellehandlinger'
-import { Avatar, KIkon, Personnavn } from '../deler'
+import { Avatar, KIkon, Personnavn, useSmal } from '../deler'
+import { useFullside } from '../fullside'
 import { useKalenderbilde } from '../Kalenderdata'
 import { daggrupper, helligdag, kortnavn, personrader, sorter, udekketTekst, type Sortering } from '../visning'
 import type { Dagkategori, Visningsvalg } from '../visningsvalg'
@@ -63,29 +65,35 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
   const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
   const dk = ctx.dekning(dag)
   const fri = helligdag(rules, dag)
+  // På smale flater står grupperingen og sorteringen i skuffen «Filtre og valg», så listen synes uten rulling (#1111).
+  const skuff = useFullside().hurtigplass
+  const iSkuffen = useSmal() ? skuff : null
+  const valgene = (
+    <>
+      <div className="dag__valg">
+        <span className="dag__valgnavn" aria-hidden="true">
+          <KIkon navn="inndeling" /> Grupper etter
+        </span>
+        <Trinnbryter<Dagkategori> etikett="Grupper etter" valg={KATEGORIER} verdi={valg.kategori} onVelg={(kategori) => endreValg({ ...valg, kategori })} />
+      </div>
+      <div className="dag__valg">
+        <span className="dag__valgnavn" aria-hidden="true">
+          <KIkon navn="sorter" /> Sorter etter
+        </span>
+        <Trinnbryter<Sortering> etikett="Sorter etter" valg={SORTERINGER[valg.kategori]} verdi={sortering} onVelg={(sortering) => endreValg({ ...valg, sortering })} />
+      </div>
+    </>
+  )
   let n = 0
   return (
     <div className="dagvisning">
-      <div className="dag__verktoy">
-        <div className="dag__valg">
-          <span className="dag__valgnavn" aria-hidden="true">
-            <KIkon navn="inndeling" /> Grupper etter
-          </span>
-          <Trinnbryter<Dagkategori> etikett="Grupper etter" valg={KATEGORIER} verdi={valg.kategori} onVelg={(kategori) => endreValg({ ...valg, kategori })} />
+      {iSkuffen ? createPortal(<div className="dag__verktoy">{valgene}</div>, iSkuffen) : null}
+      {iSkuffen && !fri ? null : (
+        <div className="dag__verktoy">
+          {iSkuffen ? null : valgene}
+          {fri ? <span className="dag__fridag">{fri}</span> : null}
         </div>
-        <div className="dag__valg">
-          <span className="dag__valgnavn" aria-hidden="true">
-            <KIkon navn="sorter" /> Sorter etter
-          </span>
-          <Trinnbryter<Sortering>
-            etikett="Sorter etter"
-            valg={SORTERINGER[valg.kategori]}
-            verdi={sortering}
-            onVelg={(sortering) => endreValg({ ...valg, sortering })}
-          />
-        </div>
-        {fri ? <span className="dag__fridag">{fri}</span> : null}
-      </div>
+      )}
       {dk.udekket.length || dk.bemanning ? (
         <p className="dag__udekket" data-bemanning={dk.udekket.length ? undefined : dk.bemanning?.niva}>
           <KIkon navn={dk.udekket.length ? 'udekket' : 'advarsel'} /> {udekketTekst(dk)}

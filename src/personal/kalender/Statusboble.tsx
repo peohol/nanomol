@@ -21,6 +21,7 @@
  */
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { DUTY_QUESTION, dutyChoices, type DutyChoice } from '@delt/personal/catalog'
+import { vaktGaarIKladden, vakttyper } from '@delt/personal/kladd'
 import { entriesAt, personAt, personById, rulesForDate, timeText } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
@@ -33,6 +34,7 @@ import { Avatar, Boble, KIkon, KIkonknapp, Knapp, StatusIkon, useBobletrinn, typ
 import type { Forlopsoppslag } from './forlop'
 import { useFlytting } from './flytting/Flytting'
 import { useKalenderbilde } from './Kalenderdata'
+import { useKladd } from './Kladdlag'
 import { liste, udekketListe } from './meldingstekst'
 import { LEGG_TIL, useDetaljer, useStatusredigering, type Fortrengning, type Overtakelse, type Statusredigering, type Statusvalggruppe } from './redigering'
 import { useRett } from './rett'
@@ -185,6 +187,7 @@ function Redigering({
           {dato.lang(dag)}
           <AapneDag onAapneDag={onAapneDag} />
         </p>
+        <Lagmerke personId={personId} dag={dag} entry={r.entry} />
       </div>
       {/* Øverst til høyre, diskret: historikken for registreringen, også for en tom celle (#957), og hvem som la inn
           statusen (#955). */}
@@ -474,6 +477,31 @@ function Registreringer({ r }: { r: Statusredigering }) {
         </button>
       ) : null}
     </div>
+  )
+}
+
+/**
+ * Hvilket lag vakten i boblen hører til, for den som redigerer kalenderen (#1111, A4-08): rutenettet viser en
+ * kladdvakt stiplet, men med boblen åpen synes ikke cellen alltid. En vakt fra kladden er merket som kladd, og en
+ * gjeldende vakt sier om en endring gjelder med en gang eller legges i kladden (samme regel som `fordelEndring`).
+ * Kladden tar bare imot vakter: byttes vakten til en annen status, gjelder det alltid med en gang, og det sier
+ * merket. Andre statuser er alltid operative og har ikke noe merke.
+ */
+export const LAGTEKST = {
+  kladd: 'Kladd, ikke publisert',
+  tilkladd: 'Gjeldende vakt: vaktendringer legges i kladden, bytte til en annen status gjelder med en gang',
+  straks: 'Publisert vakt: endringer gjelder med en gang',
+} as const
+
+function Lagmerke({ personId, dag, entry }: { personId: string; dag: IsoDate; entry: CalendarEntry | undefined }) {
+  const k = useKladd()
+  const { today } = useKalenderbilde()
+  if (!k.planlegger || !entry || dag < today || !vakttyper(k.operativ).has(entry.statusId)) return null
+  const lag: keyof typeof LAGTEKST = k.erKladd(entry) ? 'kladd' : vaktGaarIKladden(k.operativ, k.kladd, dag, !!k.celle(personId, dag)) ? 'tilkladd' : 'straks'
+  return (
+    <p className="statusboble__lag" data-lag={lag}>
+      {LAGTEKST[lag]}
+    </p>
   )
 }
 

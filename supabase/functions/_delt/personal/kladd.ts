@@ -52,6 +52,14 @@ export const vakttyper = (state: PlannerState): Set<string> => new Set(allocated
 
 export const erPublisert = (state: PlannerState, dag: IsoDate): boolean => !!state.publishedThrough && dag <= state.publishedThrough;
 
+/**
+ * Om en endring av en vakt på dagen (fra i dag) går i kladden og ikke i den operative planen: når dagen ikke er
+ * publisert, når cellen alt er i kladden (`iKladden`), eller i kladdens tidsrom når kladden tillater endringer i
+ * publisert plan. Brukes av `fordelEndring`, og av statusboblen til å si hvilket lag en vakt hører til.
+ */
+export const vaktGaarIKladden = (op: PlannerState, kladd: Pick<Kladd, 'fra' | 'til' | 'tillatPublisert'> | null, dag: IsoDate, iKladden: boolean): boolean =>
+  iKladden || !erPublisert(op, dag) || (!!kladd?.tillatPublisert && dag >= kladd.fra && dag <= kladd.til);
+
 const nokkel = (e: { personId: string; date: IsoDate }) => cellKey(e.personId, e.date);
 const maks = (a: IsoDate | undefined, b: IsoDate | undefined) => (!a ? b : !b ? a : a > b ? a : b);
 const minst = (a: IsoDate | undefined, b: IsoDate | undefined) => (!a ? b : !b ? a : a < b ? a : b);
@@ -386,7 +394,6 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
   const a = cellIndex(kladdvisning.entries);
   const b = cellIndex(neste.entries);
   const o = cellIndex(op.entries);
-  const iPeriode = (d: IsoDate) => !!kladd && d >= kladd.fra && d <= kladd.til;
   const endringer = [...new Set([...a.keys(), ...b.keys()])].flatMap((k) => {
     const { ut, inn } = forskjell(a.get(k) ?? [], b.get(k) ?? []);
     if (!ut.length && !inn.length) return [];
@@ -403,7 +410,7 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
       return [{ ...felles, egenKladd: false, fast: null, fritak: true }];
     }
     const vakt = inn.some(erVakt) || (!inn.length && ut.some(erVakt));
-    const kladdTillatt = ovAnvendt || !erPublisert(op, c.date) || (!!kladd?.tillatPublisert && iPeriode(c.date));
+    const kladdTillatt = vaktGaarIKladden(op, kladd, c.date, ovAnvendt);
     const egenKladd = vakt && kladdTillatt;
     // En passert dag, og en publisert dag kladden ikke har lov til å endre, kan bare endres operativt.
     const fast = c.date < today ? ('fortid' as const) : !kladdTillatt ? ('publisert' as const) : null;

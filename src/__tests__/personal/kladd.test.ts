@@ -19,6 +19,7 @@ import {
   TILBAKETREKKING_MS,
   trekkTilbake,
   utvidelseHinder,
+  vaktGaarIKladden,
   type Kladd,
   type Kladdcelle,
   type Kladdforslag,
@@ -117,6 +118,42 @@ describe('kladden: Lag forslag → juster → Publiser forslag, Avbryt og Trekk 
       expect(() => publiser(op, kladd, IDAG, NAA)).toThrow(/publisert plan/)
       expect(publiserbar(publiseringsplan(op, { ...kladd, tillatPublisert: true }, IDAG))).toBe(true)
     })
+  })
+
+  it('en vakt går i kladden på en upublisert dag, i en celle som alt er i kladden, og i kladdens tidsrom med tillatelse (vaktGaarIKladden)', () => {
+    const { op, kladd } = medKladd()
+    // Publisert til og med i dag: i dag er operativ, mandag er kladd.
+    expect(vaktGaarIKladden(op, kladd, IDAG, false)).toBe(false)
+    expect(vaktGaarIKladden(op, kladd, MAN, false)).toBe(true)
+    expect(vaktGaarIKladden(op, null, MAN, false)).toBe(true)
+    // En publisert dag: bare når cellen alt er i kladden, eller kladden har lov til å endre publisert plan i tidsrommet.
+    const publisert = { ...op, publishedThrough: TOR }
+    expect(vaktGaarIKladden(publisert, kladd, MAN, false)).toBe(false)
+    expect(vaktGaarIKladden(publisert, kladd, MAN, true)).toBe(true)
+    expect(vaktGaarIKladden(publisert, { ...kladd, tillatPublisert: true }, MAN, false)).toBe(true)
+    expect(vaktGaarIKladden(publisert, { ...kladd, tillatPublisert: true }, TOR, false)).toBe(kladd.til >= TOR)
+  })
+
+  it('der en vakt går i kladden, er det bare vaktendringer som legges der: en annen status gjelder med en gang (merket i statusboblen, #1111)', () => {
+    // En gjeldende vakt på en publisert mandag, i tidsrommet der kladden har lov til å endre publisert plan.
+    const op = added({ ...makeState(), publishedThrough: TOR }, d('f1', MAN, S.duty1))
+    const kladd: Kladd = { fra: MAN, til: TOR, tillatPublisert: true, celler: [] }
+    expect(vaktGaarIKladden(op, kladd, MAN, false)).toBe(true)
+    const iKladden = (neste: PlannerState) => {
+      const f = fordelEndring(op, kladd, op, neste, IDAG)
+      expect(f.op).toBe(op)
+      return f.kladd!.celler.map((c) => [c.personId, c.date, c.ny?.statusId ?? null, c.ny?.note ?? null])
+    }
+    // Bytte til en annen vakt, ny merknad på vakten og sletting av vakten venter alle på publisering.
+    expect(iKladden(added(op, d('f1', MAN, S.duty2)))).toEqual([['f1', MAN, S.duty2, null]])
+    expect(iKladden(added(op, { ...d('f1', MAN, S.duty1), note: 'Bytter med f4' }))).toEqual([['f1', MAN, S.duty1, 'Bytter med f4']])
+    expect(iKladden({ ...op, entries: [] })).toEqual([['f1', MAN, null, null]])
+    // Borte eller Ferie i stedet for vakten gjelder med en gang og synes for kollegene, uten kladd.
+    for (const status of [S.away, S.vacation]) {
+      const f = fordelEndring(op, kladd, op, added(op, d('f1', MAN, status)), IDAG)
+      expect(f.op.entries.map((e) => [e.personId, e.date, e.statusId])).toEqual([['f1', MAN, status]])
+      expect(f.kladd).toBe(kladd)
+    }
   })
 
   it('en endring i en publisert vakt utenfor kladden gjelder operativt, uten kladd', () => {
