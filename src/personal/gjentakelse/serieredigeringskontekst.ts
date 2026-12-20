@@ -10,14 +10,14 @@ import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import type { Serieendring } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
-import { useKalender } from '../kalender/Kalenderdata'
+import { useKalenderbilde } from '../kalender/Kalenderdata'
 import type { Periodehandlinger } from './periodehandlinger'
 
 export const GJENTAKELSESFUNKSJON = 'personal-gjentakelser'
 
 /** Har den innloggede gjentakelsene i kalenderens fagmiljø? */
 export function useHarGjentakelser(): boolean {
-  const { fagmiljo } = useKalender()
+  const { fagmiljo } = useKalenderbilde()
   return harFunksjon(useRettigheter(), GJENTAKELSESFUNKSJON, fagmiljo)
 }
 

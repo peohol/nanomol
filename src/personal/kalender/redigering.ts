@@ -51,7 +51,7 @@ import { kanGjentas, type Serieendring, type Serieinnhold } from '@delt/personal
 import type { CalendarEntry, IsoDate, Person, PlannerState, StatusDefinition, TimeRange } from '@delt/personal/types'
 import { useAktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
-import { useKalender } from './Kalenderdata'
+import { useKalender, useKalenderbilde } from './Kalenderdata'
 import { endringsmelding } from './meldingstekst'
 import { useRett, type Rett } from './rett'
 import { dato, statusdef, statusgrupper } from './visning'
@@ -145,7 +145,7 @@ export function useLagring() {
  * at endringen ble gjort i boblen. Gir årsaken når den ikke kan lagres.
  */
 export function useCelleendring() {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const { rett, lagre, kjor, fjern } = useLagring()
   /**
    * Statusen, merknaden og klokkeslettet i én endring (det som ikke er med, står; `null` fjerner): ett steg
@@ -247,7 +247,7 @@ export function rollehindring(s: Pick<StatusDefinition, 'id' | 'active' | 'name'
 }
 
 export function useStatusredigering(personId: string, dag: IsoDate, oppforing?: string) {
-  const { state, role, today } = useKalender()
+  const { state, role, today } = useKalenderbilde()
   const { rett, lagre, kjor, fjern: fjernEntry } = useLagring()
   const serie = useSerieredigering()
   const aktivitetsstatus = useAktivitetsstatuser()
@@ -502,7 +502,7 @@ const tilFelt = (m: number | undefined) => (m === undefined ? '' : formatTime(m)
  * Merknaden kontrolleres med `checkNote`, og et ugyldig tidsrom lagres ikke.
  */
 export function useDetaljer(personId: string, dag: IsoDate, hvor: string, oppforing?: string) {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const { rett, lagre, kjor } = useLagring()
   const serie = useSerieredigering()
   /** Registreringen feltene gjelder (#1028): nettopp den, ellers hovedstatusen. */
@@ -672,7 +672,7 @@ export interface Forhandsvisning {
 const celler = (n: number) => `${n} ${n === 1 ? 'celle' : 'celler'}`
 
 export function useFlervalg(valgte: readonly Cell[]) {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const { rett, lagre, kjor } = useLagring()
   const statuses = statusIndex(state.rules)
   // Kolleger ser bare statusene de selv kan sette (A-NY-18).

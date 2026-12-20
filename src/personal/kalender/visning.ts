@@ -197,7 +197,7 @@ export function personrader(state: PlannerState, dato: IsoDate, today: IsoDate, 
   }
   return [...med, ...utenfor.values()].map((person) => {
     // Hovedstatusen først (#1028); de andre står i `andre`.
-    const [entry, ...resten] = entriesAt(state, person.id, dato)
+    const [entry, ...resten] = entriesAt(state, person.id, dato, today)
     const status = entry ? statusdef(state, rules, entry.statusId) : undefined
     const andre = resten.flatMap((e) => {
       const s = statusdef(state, rules, e.statusId)
@@ -288,7 +288,7 @@ export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, akt
     for (let i = 0; i < slot.missing; i++) {
       const k = iKonflikt[i]
       if (!k && !udekket) continue
-      const naa = k && entryAt(state, k.personId, dato)
+      const naa = k && entryAt(state, k.personId, dato, today)
       const person = k && personAt(state, k.personId, dato, today)
       plasser.push({ status, ...(k ? { konflikt: { ...(person ? { person } : {}), ...(naa ? { naa: statusdef(state, rules, naa.statusId) } : {}) } } : {}) })
     }

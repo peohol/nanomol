@@ -40,7 +40,7 @@ const t = vi.hoisted(() => ({
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
   const React = await import('react')
   const Kontekst = React.createContext<unknown>(null)
-  return { Kontekst, useKalender: () => React.useContext(Kontekst) }
+  return { Kontekst, useKalender: () => React.useContext(Kontekst), useKalenderbilde: () => React.useContext(Kontekst) }
 })
 vi.mock('../../personal/perioder/periodeendring', () => ({
   usePeriodeendring: () => ({

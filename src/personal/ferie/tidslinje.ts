@@ -100,7 +100,7 @@ export function tidslinjerader(
 
 /** Hva kalenderen har for medarbeideren på dagen, sett fra ferien: godkjent ferie, ferie uten godkjenning eller annet fravær. */
 export function kalenderslag(state: PlannerState, medarbeider: string, dato: IsoDate, godkjente: ReadonlySet<string>, iDag: IsoDate): Kalenderslag | undefined {
-  const entries = entriesAt(state, medarbeider, dato)
+  const entries = entriesAt(state, medarbeider, dato, iDag)
   if (!entries.length) return undefined
   // Ferien vises også når en annen status samme dag er hovedstatusen (#1028).
   const ferie = vacationOf(rulesForDate(state, dato, iDag))?.vacationStatus

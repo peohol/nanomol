@@ -23,7 +23,7 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import { Datofelt } from '../Datofelt'
 import { Statusvalgliste } from '../kalender/Statusboble'
 import { Avatar, Boble, Knapp, StatusIkon } from '../kalender/deler'
-import { useKalender } from '../kalender/Kalenderdata'
+import { useKalenderbilde } from '../kalender/Kalenderdata'
 import { rollehindring, useStatusredigering, type Statusvalggruppe } from '../kalender/redigering'
 import { useRett } from '../kalender/rett'
 import { dato } from '../kalender/visning'
@@ -140,7 +140,7 @@ export function Periodeskjema({
   /** Merknaden er åpnet utenfra («Merknad» i boblens verktøylinje, #923). */
   merknadApen?: boolean | undefined
 }) {
-  const { state, today, fagmiljo } = useKalender()
+  const { state, today, fagmiljo } = useKalenderbilde()
   const rett = useRett()
   const [u, settU] = useBevart<Periodeutkast>(`periodeskjema/${fagmiljo}/${nokkel}`, () => (startStatus ? { status: startStatus } : {}))
   const endre = (x: Periodeutkast) => settU((v) => ({ ...v, ...x }))
@@ -418,7 +418,7 @@ function Periodedetaljer({ u, onEndre, disabled }: { u: Periodeutkast; onEndre: 
  * endres ingenting.
  */
 export function Periodemeny({ op, anker, onAvbryt, onVelg }: { op: Sett; anker: Periodeanker | null; onAvbryt: () => void; onVelg: (op: Sett) => void }) {
-  const { state, today } = useKalender()
+  const { state, today } = useKalenderbilde()
   const r = useStatusredigering(op.medarbeider, op.fra)
   const person = state.people.find((p) => p.id === op.medarbeider)
   const til = op.til ?? op.fra

@@ -1,0 +1,20 @@
+{
+  "id": "20261220-095809-753393",
+  "semver": "patch",
+  "opprettet": "2026-12-20T09:58:09Z",
+  "sammendrag": "Personalkalenderen henter og tegner raskere",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "personal",
+    "forside"
+  ],
+  "punkter": [
+    "Periodene i kalenderen hentes raskere fra databasen: i målinger med syntetiske data gikk en måned fra om lag 0,8 sekunder til om lag 0,05. Det merkes mest når du blar, og når kalenderen oppdateres etter en endring.",
+    "Kalenderen tegnes ikke på nytt når en melding vises eller lukkes nederst på siden, så den henger mindre rett etter en endring.",
+    "Dagen i dag, Ukens aktiviteter og Min plan henter ikke alt på nytt hver gang du kommer tilbake til fanen, men høyst én gang i minuttet. Endringer andre gjør, kommer fortsatt med en gang.",
+    "Det som vises, er det samme som før."
+  ]
+}

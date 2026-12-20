@@ -9,7 +9,7 @@ import { canCombine } from '@delt/personal/kombinasjoner'
 import type { Kombinerbar } from '@delt/personal/historikk'
 import { periodenesBrodager, rulesForDate } from '@delt/personal/rules'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
-import { useKalender } from '../kalender/Kalenderdata'
+import { useKalender, useKalenderbilde } from '../kalender/Kalenderdata'
 import { statusdef } from '../kalender/visning'
 import { TIDLIGERE_MEDARBEIDER } from '../medarbeidere/modell'
 import type { Tekstgrunnlag } from './historikktekst'
@@ -28,7 +28,7 @@ export interface Historikkgrunnlag extends Tekstgrunnlag {
 export const UKJENT_STATUS = 'Ukjent status'
 
 export function useHistorikkgrunnlag(): Historikkgrunnlag {
-  const { state, today, meg } = useKalender()
+  const { state, today, meg } = useKalenderbilde()
   return useMemo(() => {
     const reglerFor = (d: IsoDate) => rulesForDate(state, d, today)
     const def = (status: string, dato: IsoDate) => statusdef(state, reglerFor(dato), status)

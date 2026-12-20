@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { KIkon, Knapp } from '../kalender/deler'
-import { useKalender } from '../kalender/Kalenderdata'
+import { useKalenderbilde } from '../kalender/Kalenderdata'
 import { opphavstid } from '../kalender/statusopphav'
 import { AVSLATT } from '../kalender/visninger/celler'
 import { hentFeriegodkjenning, type Feriegodkjenning } from './api'
@@ -30,7 +30,7 @@ export function Ferielinje({ personId, dag, entry }: { personId: string; dag: Is
 }
 
 function Godkjent({ personId, dag }: { personId: string; dag: IsoDate }) {
-  const { fagmiljo, state } = useKalender()
+  const { fagmiljo, state } = useKalenderbilde()
   const [hvem, settHvem] = useState<Feriegodkjenning | null>(null)
   useEffect(() => {
     let aktuell = true

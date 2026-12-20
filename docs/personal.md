@@ -1923,6 +1923,22 @@ nettleseren bruker tidslinjen i tillegg flere hundre ms på tvungne
 layoutberegninger (målingen av radhøyden og pillene), som hører til
 tidslinjens del av #897.
 
+**Lesestien** (#1112, målt med syntetiske data på Postgres 16: 40
+medarbeidere, 3 720 registreringer). `personal_forlop` gikk fra om lag 800 ms
+til om lag 50 ms for en måned og `personal_kalender` fra om lag 80 til om lag
+55 ms for 400 dager, med de samme svarene (docs/personal-database.md,
+«Lesefunksjonene slår opp oppsettet én gang per kall»). I appen regnes dagens
+dato i en tidssone én gang i minuttet (`todayIn`), og et forløp regnes én
+gang for alle dagene det dekker (`forlopsoppslag` i `kalender/forlop.ts`).
+Kalenderdataene deles ut i to kontekster (`Kalenderdatagiver`): alt
+(`useKalender`), og bildet det som tegnes, trenger (`useKalenderbilde`:
+tilstanden, rollen, dagen i dag, medarbeideren selv og fagmiljøet).
+Visningene og cellene leser bildet, så en melding som vises eller lukkes,
+sanntidsstatusen og angrelisten ikke tegner rutenettet på nytt
+(`lesesti-tegning.test.tsx`, `kalenderdatakilde.test.tsx`,
+`kladdlag.test.tsx`). Det som bare leser bildet, skal bruke
+`useKalenderbilde`.
+
 | ID | Krav |
 | --- | --- |
 | K-DAT-1 | Klienten får aldri fritaksfeltet eller fritaksavhengige tall uten myndighet, heller ikke i underliggende data |
@@ -2353,7 +2369,9 @@ bindende detaljspesifikasjon.
   hentes alt på nytt med det nye grunnlaget, så publisert omfang og alle
   delene hører til samme operative plan. Planen hentes på nytt når kalenderens dørklokke ringer for
   grunnlaget eller en måned som vises, når dørklokken kobles til igjen, når
-  siden blir synlig og ved midnatt i fagmiljøets tidssone. Alle tre flatene
+  siden blir synlig (høyst én gang i minuttet, `STATUSAVSTAND_MS`, #1112; med
+  en gang når det som vises, er merket som kanskje foreldet) og ved midnatt i
+  fagmiljøets tidssone. Alle tre flatene
   (Dagen i dag, Ukens aktiviteter og fanen Min plan) sier fra når det
   som vises, kanskje ikke er gjeldende: mens dørklokken er nede (kalenderens
   beskjed, til planen er hentet etter ny tilkobling) og når en oppdatering

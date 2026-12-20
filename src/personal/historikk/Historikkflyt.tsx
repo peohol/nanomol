@@ -17,7 +17,7 @@ import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Personalgrunnlag } from '../grunnlag'
 import { KIkon, KIkonknapp } from '../kalender/deler'
-import { useKalender } from '../kalender/Kalenderdata'
+import { useKalenderbilde } from '../kalender/Kalenderdata'
 import { useKladd } from '../kalender/Kladdlag'
 import { useRett } from '../kalender/rett'
 import { Endringsoversikt } from './Endringsoversikt'
@@ -47,7 +47,7 @@ export const useHistorikk = (): Historikkflyt => useContext(Kontekst)
 
 /** `grunnlag`: grunnlaget for fagmiljøet, som oversikten skriver aktivitetene med. */
 export function HistorikkProvider({ grunnlag, children }: { grunnlag: Personalgrunnlag; children: ReactNode }) {
-  const { fagmiljo } = useKalender()
+  const { fagmiljo } = useKalenderbilde()
   const { planlegger } = useRett()
   const [apent, settApent] = useBevart<Apent>(`historikk/${fagmiljo}`, LUKKET)
   const apne = useCallback(
