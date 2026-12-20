@@ -17,9 +17,11 @@ on:
       - src/kuratorjobb/ryddekjoring.ts
       - src/github/rest.ts
       - src/github/gitslett.ts
-  # Hver time, så en gren står høyst en time etter at fristen er gått.
+  # Én gang i døgnet (natt til norsk tid), så en gren står høyst et døgn etter
+  # at fristen er gått. Takten står bare her; hver kjøring leser
+  # kurateringsgrenene i databasen.
   schedule:
-    - cron: '41 * * * *'
+    - cron: '41 3 * * *'
   workflow_dispatch:
     inputs:
       kun_vis:
