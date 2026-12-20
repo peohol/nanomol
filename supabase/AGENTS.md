@@ -56,6 +56,9 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
 - En migrasjon skal kunne kjøres i én transaksjon: ingen `begin`/`commit`,
   `create index concurrently`, `vacuum` o.l. Utrullingen stopper slike, siden en
   feil underveis ville etterlatt dem halvveis utført (`docs/migrasjoner.md`).
+- Ingen `lock table`, `savepoint` eller `declare … cursor` på toppnivå:
+  utrullingen sender setningene uten `begin`, og PostgreSQL avviser dem da, selv
+  om testene tar dem. Legg dem i en `do`-blokk (`docs/migrasjoner.md`).
 - En datamigrasjon som endrer en stoffmonografi, bygges på malen i
   `maler/monografkuratering.sql` og hjelpefunksjonene den bruker
   (`docs/monografkuratering.md`), og avsluttes med rapporten.
