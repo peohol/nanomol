@@ -1,0 +1,14 @@
+{
+  "id": "20261220-111140-275c1f",
+  "semver": "patch",
+  "opprettet": "2026-12-20T11:11:40Z",
+  "sammendrag": "Skriptene bak høstens engangsimporter er fjernet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Skriptene som la inn høstens importer av fagsider, referanseområder og indikasjoner, skal aldri kjøres igjen og er fjernet. Regelen for når slike verktøy kan fjernes, står i dokumentasjonen."
+  ],
+  "utenVarsel": true
+}

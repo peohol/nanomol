@@ -23,7 +23,7 @@ kjernen og stegene ikke henter noe fra faginnholdet selv.
 | `supabase/migrations/*_analyttsider_samlet_lesing.sql` | Alle sidene i én tilstand i ett kall, for søket i hele kunnskapsbasen |
 | `supabase/migrations/*_enkeltelementer.sql` | At kortene som står én gang i panelet sitt, ikke kan opprettes to ganger |
 | `supabase/migrations/*_datakort_per_analytt.sql` | Datakortene én gang per kode på en side flere koder deler, og referanseområdet til hver kode (`les_referanseomrader`) |
-| `src/faginnhold/sammenslatte.ts`, `scripts/lag-sammenslaing.ts`, `supabase/migrations/*_sammenslatte_stoffsider.sql` | Den historiske datamigrasjonen for sammenslåinger som måtte flytte innhold |
+| `src/faginnhold/sammenslatte.ts`, `supabase/migrations/*_sammenslatte_stoffsider.sql` | Den historiske datamigrasjonen for sammenslåinger som måtte flytte innhold; generatoren står fordi testen lager SQL for oppdiktede tilfeller med den |
 | `supabase/migrations/*_stoffidentitet.sql` | Stoffets nøkkel (`slug`) på sidene, og lesingen etter stoffet: `les_stoff`, `les_stoffer`, `les_stoffliste`, `les_stoffreferanseomrader` (bare for appen fra før, `docs/domener.md`) |
 | `supabase/migrations/*_stoffsider_i_bolker.sql` | Sidene til søket noen få om gangen, med en versjon per side: `les_stoffsideversjoner`, `les_stoffer_utvalg` |
 | `supabase/migrations/*_stoffsider_som_json_nodvendige.sql` | Samme lesing, uten å bygge JSON for andre utgaver enn dem svaret inneholder, og uten midlertidige filer (`docs/stoffsidelesing-ytelse.md`) |
@@ -35,9 +35,9 @@ kjernen og stegene ikke henter noe fra faginnholdet selv.
 | `supabase/migrations/*_revisjonskilde.sql` | Kilden i revisjonene, for innhold som er importert |
 | `supabase/migrations/*_innholdsendringer.sql`, `src/endringslogg/` | Endringsloggen for sidene: hver lagring, publisering og kuratering som én endring, med hvem — person, KI-agent eller system (`docs/innholdsendringer.md`) |
 | `supabase/import/psykofarmaka/` | Importdatasettet for psykofarmakasidene, én fil per analyttkode |
-| `src/faginnhold/import.ts`, `psykofarmaka.ts`, `scripts/importer-psykofarmaka.ts` | Kontrollen av datasettet, planen og SQL-en som legger det inn |
+| `src/faginnhold/import.ts`, `psykofarmaka.ts` | Kontrollen av datasettet, planen og SQL-en som la det inn; står fordi testene bruker dem (se «Engangsimportene» under) |
 | `supabase/migrations/*_psykofarmaka_import_*.sql`, `*_psykofarmaka_kursendring.sql` | Importen slik den ble rullet ut, og kursendringen som tok bort preparatnavnene etterpå |
-| `supabase/import/tdm/`, `src/faginnhold/tdm.ts`, `scripts/importer-tdm.ts` | Referanseområdene og TDM-kortene fra referanseområdeprosjektet og Tidsskriftet, og SQL-en som legger dem til på sidene |
+| `supabase/import/tdm/`, `src/faginnhold/tdm.ts` | Referanseområdene og TDM-kortene fra referanseområdeprosjektet og Tidsskriftet, og SQL-en som la dem til på sidene |
 | `supabase/migrations/*_tdm_referanseomrader_*.sql` | Den importen slik den ble rullet ut |
 | `supabase/import/rettinger/`, `src/faginnhold/rettinger.ts`, `scripts/lag-rettinger.ts`, `supabase/migrations/*_rettinger.sql` | Rettinger av rader i tabellene over serumkonsentrasjoner, med kilden og begrunnelsen |
 | `supabase/import/oppdateringer/`, `src/faginnhold/kortoppdateringer.ts`, `scripts/lag-kortoppdateringer.ts` | Oppdateringer av kort på sidene etter en nyere kilde, som de nasjonale referanseområdene for antiepileptika fra 2017 |
@@ -938,10 +938,9 @@ med kolonner som ikke går opp, referanser som ikke er definert — og lister
 alle feilene samtidig. `psykofarmakaimport.test.ts` kjører hele importen i
 testdatabasen.
 
-**Innleggingen.** Importen rulles ut som migrasjoner:
-`npm run import:psykofarmaka -- <brukernavn> --migrasjoner <mappe>` lager
-filene, som legges i `supabase/migrations/` og rulles ut når PR-en slås
-sammen (`docs/migrasjoner.md`; MCP-ens `execute_sql` har bare
+**Innleggingen.** Importen ble rullet ut som migrasjoner: et skript (fjernet
+20.12.2026, #1082) skrev filene med `importmigrasjoner`, og de ble lagt i
+`supabase/migrations/` og rullet ut da PR-en ble slått sammen (`docs/migrasjoner.md`; MCP-ens `execute_sql` har bare
 leserettigheter). De går gjennom de samme funksjonene som appen, som
 administratoren som er oppgitt: `opprett_utkast` for hvert objekt, så
 `publiser_utkast` i den rekkefølgen databasen krever. Hver revisjon får kilden
@@ -950,8 +949,7 @@ transaksjonen, og som data-API-et ikke kan sette. Finnes ikke administratoren
 — som i testdatabasen og i nye grener — gjør migrasjonene ingenting. Først
 kommer referansene, deretter én blokk per kode, som hver er én transaksjon. En
 kode som alt har en side, hoppes over, og sider og referanser som finnes fra
-før, gjenbrukes. Uten `--migrasjoner` skrives den samme SQL-en som én fil, for
-SQL-editoren; der stopper den med en feil om administratoren mangler.
+før, gjenbrukes.
 
 Migrasjonene som er kjørt, er historikk og endres aldri; testen låser md5-en
 deres til den produksjonen har registrert. Datasettet kan endre seg etter dem
@@ -971,8 +969,7 @@ et kort som mangler (samme panel, type og tittel), legges til; et
 referanseområde med nøyaktig de samme tallene får kildene det mangler; og et
 referanseområde med andre tall røres ikke, men meldes. Verdier som avviker fra
 det som står på sidene, rettes altså aldri av importen — de avgjøres av en
-fagperson og rettes for seg. `npx vite-node scripts/importer-tdm.ts --
-<brukernavn> <mappe>` lager migrasjonene.
+fagperson og rettes for seg.
 
 **Fagsider uten kode.** `supabase/import/stoffsider/` har stoffene de samme
 kildene gir anbefalinger for, men som appen ikke har noen analyttkode for:
@@ -981,15 +978,13 @@ flunitrazepam fra Helland mfl., og atomoksetin og metylfenidat fra Frost mfl.
 (de nasjonale områdene fra 2019, med rapportens tidligere område i
 grunnlaget). Filene har `side` (navnet på siden) i stedet for `kode`; importen
 lager da bare fagsiden, og en fil med navnet til en side en analyttkode alt
-hadde, avvises. Den utvider en side som finnes, som TDM-importen. `npx vite-node
-scripts/importer-stoffsider.ts -- <brukernavn> <mappe>` lager migrasjonene
+hadde, avvises. Den utvider en side som finnes, som TDM-importen
 (`src/faginnhold/stoffsider.ts`). Indikasjonene deres står for seg i
 `supabase/import/indikasjoner/` (bare `indikasjon`, sammendraget av
 preparatomtalene i Felleskatalogen med dem som referanser). Filene legges inn
 i omganger (`INDIKASJONSIMPORTER` i `src/faginnhold/indikasjoner.ts`), hver
 med sin migrasjon og datoen de ble hentet, så en ny omgang ikke endrer
-migrasjonene som er kjørt: `scripts/importer-indikasjoner.ts -- <brukernavn>
-<migrasjon> <mappe>`. En fil kan gjelde en side med analyttkode (`kode`), som
+migrasjonene som er kjørt. En fil kan gjelde en side med analyttkode (`kode`), som
 amfetaminsiden (AMF1), med indikasjonene for deksamfetamin og
 lisdeksamfetamin. En omgang kan også lage sider som ennå ikke finnes
 (`NYE_STOFFSIDER`): slik ble GHB-siden (natriumoksybat) og ketaminsiden
@@ -1046,9 +1041,9 @@ farmakokinetikken. Bivirkninger, kontraindikasjoner, preparatnavn, figurer og
 måleområdet er utelatt, som for psykofarmaka. Avvik mellom kildene i
 dokumentet (halveringstider i oversikten og under hvert stoff, en toksisk
 grense som var rettet i teksten) er avgjort i datasettet og listet i
-beskrivelsen av PR-en. `npx vite-node scripts/importer-antihypertensiver.ts --
-<brukernavn> <mappe>` lager migrasjonene (`src/faginnhold/antihypertensiver.ts`),
-og sidene kobles til FEST med en egen import.
+beskrivelsen av PR-en. Migrasjonene er laget med
+`src/faginnhold/antihypertensiver.ts`, og sidene er koblet til FEST med en egen
+import.
 
 **Rettinger.** En feil i det som ble importert, rettes med en rettingsfil i
 `supabase/import/rettinger/`: kilden, og per retting koden, raden slik den
@@ -1074,6 +1069,22 @@ de felles nasjonale referanseområdene for antiepileptika (Reimers mfl.,
 Tidsskr Nor Legeforen 2017): områdene for topiramat og okskarbazepin,
 grunnlaget på alle antiepileptikasidene og lamotrigin, og området for
 klonazepam ved epilepsi.
+
+**Engangsimportene.** Skriptene som skrev importene for psykofarmaka, TDM,
+fagsider uten kode, indikasjoner, antihypertensiver og sammenslåingene, er
+fjernet etter regelen i `docs/migrasjoner.md` (20.12.2026, #1082). Generatorene
+står, fordi ingen av dem kan tas bort uten at en test mister det den prøver:
+
+| Generator | Hvorfor den står |
+| --- | --- |
+| `psykofarmaka.ts`, `import.ts` | `monografpaneler.test.tsx` prøver panelene med datasettet gjennom `doserader`, og `psykofarmakaimport.test.ts` kjører importen i databasen |
+| `stoffsider.ts`, `antihypertensiver.ts` | `festkoblinger.test.ts` (og `stoffregister.test.ts` for fagsidene uten kode) henter sidene importene laget, fra planene |
+| `tdm.ts` | `stoffsider.ts` bygger på den, og `tdmimport.test.ts` kjører importen i databasen |
+| `indikasjoner.ts` | `stoffregister.test.ts` henter de nye sidene fra den (`NYE_STOFFSIDER`, `CBD_STOFFSIDER`) |
+| `sammenslatte.ts` | `sammenslatte.test.ts` lager SQL for oppdiktede tilfeller med den |
+
+Testene som sammenligner migrasjonene byte for byte med generatoren, står også:
+de viser at det testene over henter fra generatoren, er det som ble rullet ut.
 
 **Farmakodynamikken som mekanismekort.** Farmakodynamikken er ett
 detaljkort per mål: målproteinet eller prosessen som tittel, med subtypen

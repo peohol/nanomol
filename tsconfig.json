@@ -26,7 +26,6 @@
     "src",
     "middleware.ts",
     "scripts/bootstrap-admin.ts",
-    "scripts/importer-psykofarmaka.ts",
     "vite.config.ts",
     "vite.server.config.ts",
     "scripts/importer-intervallregelsett.ts",

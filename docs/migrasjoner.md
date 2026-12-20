@@ -160,6 +160,34 @@ skillen `utfor-oppgaver`). Da:
   har;
 - kjøres kontrollen av historikken (under), og den skal ikke gi noen rader.
 
+## Engangsimporter og verktøyene bak dem
+
+Noen migrasjoner er laget av et skript fra en fil i `supabase/import/`, som
+importene høsten 2026 (psykofarmaka, TDM, fagsider uten kode, indikasjoner,
+antihypertensiver og sammenslåingene). Når en slik migrasjon er rullet ut,
+verner CI fila (kontrollen av historikken, under), og skriptet skal aldri
+kjøres igjen: innholdet er endret i kureringen siden. Regelen (Peder
+20.12.2026, #1082):
+
+1. **Skriptet** som skrev migrasjonen, fjernes når den er rullet ut og ingen
+   ny omgang skal lages med det.
+2. **Generatoren** (modulen skriptet kalte) og testene som bare gjenskaper
+   migrasjonen eller prøver generatorens egen kontroll, fjernes når ingen kode
+   i bruk mister testdekning: verken appen, et levende skript eller en test av
+   dagens oppførsel bruker noe fra den. En test som både gjenskaper en import
+   og prøver noe som fortsatt gjelder, deles først.
+3. **Testen som kjører migrasjonen** på databasen slik den var da, står og
+   kjøres som før (de historiske migrasjonstestene). Bruker den generatoren,
+   står generatoren så lenge testen står.
+4. `supabase/import/` og migrasjonene røres ikke.
+
+Verktøy som retter eller oppdaterer innhold etter en ny kilde
+(`lag-rettinger.ts`, `lag-kortoppdateringer.ts`) og generatorene som fortsatt
+lager migrasjoner (`lag-fagsider.ts`, `lag-festkoblinger.ts`,
+`lag-bivirkningsimport.ts`, `importer-intervallregelsett.ts`), er ikke
+engangsverktøy. Hva som står igjen av hver import, og hvorfor, står i
+`docs/faginnhold.md`.
+
 ## Kontrollen av historikken
 
 `npm run kontroller:migrasjoner` kontrollerer filnavnene (14 sifre, understrek,
