@@ -57,7 +57,11 @@ vi.mock('../ideer/api', () => api)
 vi.mock('../varsler/api', () => ({ oppfriskVarsler: () => {} }))
 vi.mock('../auth/okt', () => ({ useProfil: () => tilstand.meg, useOkt: () => ({}) }))
 vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
-vi.mock('../auth/systemrolle', () => ({ useSystemarkitekt: () => true }))
+vi.mock('../auth/rettigheter', async (importOriginal) => {
+  const ekte = await importOriginal<typeof import('../auth/rettigheter')>()
+  const arkitekt = { ...ekte.INGEN_RETTIGHETER, systemarkitekt: true }
+  return { ...ekte, useRettigheter: () => arkitekt }
+})
 vi.mock('../auth/api', () => ({ hentProfilkort: vi.fn(async () => [KARI]) }))
 
 const { Idelag } = await import('../components/ideer/Idelag')

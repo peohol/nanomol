@@ -155,7 +155,11 @@ varsel uten hendelser vises ikke. Slettes idéen, går varslene med.
 lest, så et varsel som har fått noe nytt imens, står ulest. Den rydder også
 bort leste varsler eldre enn fristen. Å åpne en idé (`merk_ide_sett`) merker
 varslene om den lest. `uleste_varsler()` teller de uleste per kategori, til
-tallet på bjella. Tabellen kan bare leses, og bare egne rader.
+tallet på bjella. Den bygger ikke lista, men teller med de samme vilkårene
+som `mine_varsler()` (rekkevidden, minst én hendelse som fortsatt kan vises,
+de 200 nyeste uleste); `forventVarselparitet` i testene kontrollerer etter hver
+prøve at tallet og lista stemmer for alle brukere. Et nytt vilkår i lista må
+derfor også inn i tellingen. Tabellen kan bare leses, og bare egne rader.
 
 `arkiver_varsler(varsler, til)` legger varslene i arkivet (`arkivert_kl`) og
 merker dem lest, med samme vakt som `merk_varsler_lest`: et ulest varsel som
@@ -207,8 +211,9 @@ designjustering har ingen føring i det hele tatt.
 ## Bjella og vinduet
 
 `Varselknapp` står rett til venstre for profilbildet. Tallet er de uleste i
-de valgte kategoriene, med «9+» over ni, og hentes når appen og fanen åpnes og
-hvert femte minutt (`useJevnligSjekk`, som idémenyen også bruker), og når
+de valgte kategoriene, med «9+» over ni, og hentes når appen åpnes, hvert
+femte minutt og når fanen får fokus, høyst én gang i minuttet
+(`useStatussjekk`, som idémenyen også bruker), og når
 noe annet i appen ber om det (`oppfriskVarsler`, når Idéer lukkes).
 Forsiden åpner vinduet med «Alle varsler» (`apneVarsler` i `src/varsler/bjella.ts`, som `Varselknapp`
 hører etter), og viser de samme varslene i panelene sine (`docs/forside.md`).

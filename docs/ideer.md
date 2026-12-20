@@ -32,7 +32,7 @@ teksten) står i `docs/direktelenker.md`.
 Idéer og Planlagte oppgaver åpnes fra idémenyen i toppmenyen (`Ideknapp`, en
 `Nedtrekksmeny` med ett valg for hvert), og hvert av lagene har en knapp øverst
 til det andre. Planlagte oppgaver vises bare for systemarkitektene
-(`useSystemarkitekt`, som spør `er_systemarkitekt()`); andre ser bare Idéer. Begge bruker `Modallag`, med `tilbake` i hodet på sidene inni.
+(`systemarkitekt` i rettighetene, `useRettigheter()`); andre ser bare Idéer. Begge bruker `Modallag`, med `tilbake` i hodet på sidene inni.
 `Ideknapp` eier begge lagene, og bare ett står åpent om gangen.
 
 ## Hvem som får gjøre hva
@@ -140,7 +140,8 @@ Slik Claude utfører oppgavene, står i skillen
 `idebesok` husker når hver bruker sist åpnet hver idé. Siden merker idéen
 som sett med tidspunktet tråden ble lest (`lest_kl` fra `idetraad()`), så en
 kommentar som kom imellom, forblir ny (`merk_ide_sett()`). Idémenyen ser
-etter nytt når appen åpnes, når fanen får fokus og hvert femte minutt.
+etter nytt når appen åpnes, hvert femte minutt og når fanen får fokus, høyst
+én gang i minuttet (`useStatussjekk`).
 Kommentarer fra andre etter det er nye: `ideoversikt()` teller dem per idé,
 `ideer_med_nytt()` teller idéene til prikken på idémenyen og valget «Idéer», og `idetraad()`
 gir tidspunktet, så siden kan merke dem «Ny». Regelen står også i

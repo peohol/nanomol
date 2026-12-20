@@ -8,7 +8,7 @@ import { Angretoast, type Angring } from '../Angretoast'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Modallag } from '../Modallag'
-import { useSystemarkitekt } from '../../auth/systemrolle'
+import { useRettigheter } from '../../auth/rettigheter'
 import { Forfatterkilde } from '../traad/Forfatterkontekst'
 import type { Fremheving } from '../traad/Kommentartraad'
 import { Ideliste } from './Ideliste'
@@ -60,7 +60,7 @@ export function Ideer({
   /** Til Planlagte oppgaver, eventuelt rett til én oppgave. */
   onOppgaver: (oppgave?: string) => void
 }) {
-  const systemarkitekt = useSystemarkitekt()
+  const { systemarkitekt } = useRettigheter()
   /** Til Planlagte oppgaver, bare for systemarkitektene. */
   const tilOppgaver = systemarkitekt ? onOppgaver : undefined
   // Siden i laget, og det som skrives på den, overlever en oppdatering av appen.

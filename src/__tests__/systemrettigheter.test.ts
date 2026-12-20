@@ -220,6 +220,8 @@ describe('mine_rettigheter()', () => {
       behandler_forslag: false,
       // #598: funksjonene den innloggede har; ingen er slått på i galleriet (funksjonsbrytere.test.ts).
       funksjoner: [],
+      // #1077: endringsrett til det lokale innholdet i arbeidsfagmiljøet, som `kan_endre_lokalt_innhold()` (rekkevidde.test.ts).
+      lokal_endringsrett: false,
     }
     // En systemarkitekt administrerer alle fagmiljøene (`public.mine_administrerte_fagmiljoer`).
     const alle = (
@@ -241,6 +243,7 @@ describe('mine_rettigheter()', () => {
       opprett_bruker: true,
       opprett_bruker_i: alle.filter((f) => f.apent),
       behandler_forslag: true,
+      lokal_endringsrett: true,
     }
     expect(alle).toEqual(expect.arrayContaining([A, B]))
     // Fagmiljøene personen har aktivt medlemskap i, som arbeidsfagmiljøet kan velges blant, etter navn.
@@ -270,6 +273,7 @@ describe('mine_rettigheter()', () => {
       administrerer: [A],
       opprett_bruker: true,
       opprett_bruker_i: [A],
+      lokal_endringsrett: true,
       arbeidsfagmiljo: A,
       mine_fagmiljoer: mine('adminA'),
       velgbare_fagmiljoer: mine('adminA'),
@@ -280,6 +284,7 @@ describe('mine_rettigheter()', () => {
       administrerer: [B],
       opprett_bruker: true,
       opprett_bruker_i: [B],
+      lokal_endringsrett: true,
       arbeidsfagmiljo: B,
       mine_fagmiljoer: mine('adminB'),
       velgbare_fagmiljoer: mine('adminB'),
@@ -289,6 +294,7 @@ describe('mine_rettigheter()', () => {
       ...ingen,
       redaktor: true,
       behandler_forslag: true,
+      lokal_endringsrett: true,
       arbeidsfagmiljo: A,
       mine_fagmiljoer: mine('redaktorFortolkningA'),
       velgbare_fagmiljoer: mine('redaktorFortolkningA'),

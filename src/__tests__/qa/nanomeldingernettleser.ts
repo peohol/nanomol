@@ -395,7 +395,9 @@ try {
     const hosBo = rad(bo, 'Jeg blir med!').locator('.reaksjon', { hasText: '👍' })
     const ulesteFor = (await api('bo').apne()).lokal!.uleste_antall
     await innen(10_000, 'Bo ser reaksjonen uten omlasting', async () => (await hosBo.count()) === 1)
-    krev((await api('bo').apne()).lokal!.uleste_antall === ulesteFor, 'en reaksjon gjør ikke meldingen ulest')
+    // Lesingen skrives litt etter at en melding er sett, så Bo kan ha lest en til imens: tallet skal ikke øke.
+    const ulesteEtter = (await api('bo').apne()).lokal!.uleste_antall
+    krev(ulesteEtter <= ulesteFor, `en reaksjon gjør ikke meldingen ulest (${ulesteFor} → ${ulesteEtter} uleste)`)
     await hosBo.tap()
     await innen(10_000, 'Ada ser at to har reagert', async () => (await brikke.locator('.reaksjon__antall').innerText()) === '2')
     krev(((await brikke.getAttribute('aria-label')) ?? '').includes('Du og Bo Prøvesen'), `navnene på dem som har reagert (${await brikke.getAttribute('aria-label')})`)

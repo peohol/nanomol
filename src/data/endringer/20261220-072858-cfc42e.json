@@ -1,0 +1,14 @@
+{
+  "id": "20261220-072858-cfc42e",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:28:58Z",
+  "sammendrag": "Arbeidshistorikken i avsluttede kurateringer slettes fortløpende",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Når en kuratering har vært publisert eller arkivert i to døgn, slettes arbeidet underveis: mellomrevisjonenes innhold og forhåndsvisning, og eldre versjoner av arbeidsdokumentene. I publiserte kurateringer slettes også de lagrede forhåndsvisningene; kurateringssiden viser da siden slik den ble publisert. Innholdet i den siste revisjonen og i alt som er vurdert eller sendt til kontroll, vurderingene med begrunnelsene og hendelsene står. Det frigjør plass i databasen."
+  ],
+  "utenVarsel": true
+}

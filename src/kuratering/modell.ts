@@ -228,15 +228,24 @@ export interface Teknisk {
   rapportfeil?: string
   seksjoner?: { seksjon: string; art: string }[]
   kontrollert_kl: string
-  /** Datoen forhåndsvisningen ble slettet for å spare plass; bare i eldre revisjoner. */
+  /**
+   * Datoen forhåndsvisningen ble slettet for å spare plass: i mellomrevisjonene, og i
+   * alle revisjonene når kurateringen er publisert (docs/kurateringsgrener.md, «Historikken»).
+   */
   forhandsvisning_fjernet?: string
+  /** Datoen tilstanden ble slettet etter at grenen var avsluttet; bare i mellomrevisjoner (docs/kurateringsgrener.md, «Historikken»). */
+  tilstand_fjernet?: string
 }
 
-/** Hvorfor revisjonen ikke har noen forhåndsvisning, i én setning. */
-export function uteblittForhandsvisning(teknisk: Teknisk | undefined): string {
-  return teknisk?.forhandsvisning_fjernet
-    ? 'Forhåndsvisningen av denne eldre revisjonen er slettet for å spare plass; den siste revisjonen i grenen har sin.'
-    : `Revisjonen har ingen forhåndsvisning fordi prøvepubliseringen feilet: ${teknisk?.feil ?? 'ukjent feil'}`
+/**
+ * Hvorfor revisjonen ikke har noen forhåndsvisning, i én setning.
+ * `publisertSom` er versjonen siden vises som i stedet ({@link publisertVisning}).
+ */
+export function uteblittForhandsvisning(teknisk: Teknisk | undefined, publisertSom: number | null = null): string {
+  if (!teknisk?.forhandsvisning_fjernet) return `Revisjonen har ingen forhåndsvisning fordi prøvepubliseringen feilet: ${teknisk?.feil ?? 'ukjent feil'}`
+  return publisertSom === null
+    ? 'Forhåndsvisningen av denne revisjonen er slettet for å spare plass. Tilstanden, vurderingene og hendelsene står.'
+    : `Forhåndsvisningen fra kurateringen er slettet for å spare plass. Siden vises slik den ble publisert, som versjon ${publisertSom}.`
 }
 
 /** Fagsiden og bivirkningene slik de blir publisert, i samme form som `les_stoff` og `les_bivirkninger`. */
@@ -324,6 +333,17 @@ export interface Grendetaljer extends Grensammendrag {
   merknader?: string[]
   /** Kommentartrådene, sperrende og åpne først. */
   traader?: Traad[]
+}
+
+/**
+ * Versjonen en publisert kuratering vises som når forhåndsvisningen er
+ * slettet: den siste revisjonen er den som ble publisert, og det som ble
+ * publisert, står som sideversjonen. `null` ellers.
+ */
+export function publisertVisning(gren: Grendetaljer): number | null {
+  const r = gren.grenrevisjon
+  const slettet = r && !r.forhandsvisning && r.teknisk?.forhandsvisning_fjernet
+  return slettet && gren.status === 'publisert' && r.revisjon === gren.revisjon ? (gren.publisert_versjon ?? null) : null
 }
 
 /** Hvem som sto for en versjon, slik endringsloggen viser det. */

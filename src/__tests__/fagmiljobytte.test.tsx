@@ -18,6 +18,7 @@
  */
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fokusEtterEnStund } from './hjelp/fanebytte'
 
 const databasen = vi.hoisted(() => ({
   kall: [] as string[],
@@ -158,11 +159,11 @@ function utsatt() {
   return { lofte, innfri }
 }
 
-/** Bytter fagmiljøet et annet sted; appen ser det når fanen får fokus. */
+/** Bytter fagmiljøet et annet sted; appen ser det når fanen får fokus igjen etter en stund. */
 async function byttTil(fagmiljo: 'kf' | 'rt' | null) {
   const katalogkall = antall('les_analyttkatalog')
   databasen.fagmiljo = fagmiljo
-  await act(async () => void window.dispatchEvent(new Event('focus')))
+  await act(async () => fokusEtterEnStund())
   await waitFor(() => expect(antall('les_analyttkatalog')).toBe(katalogkall + 1))
 }
 

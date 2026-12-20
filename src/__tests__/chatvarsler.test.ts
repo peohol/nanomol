@@ -9,7 +9,7 @@
  * `Tillat direktemeldinger` på. Chatten og direktemeldingene slås på her.
  */
 import type { PGlite, Transaction } from '@electric-sql/pglite'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createHmac } from 'node:crypto'
 import { CHATADRESSE, chatvarselinnhold, erPushtjeneste } from '@delt/chatvarsel'
 import { FAST_VARSEL, NETTLESERE_UTEN_GRUNNLAG, utenGrunnlag } from '@delt/enhetsvarsel'
@@ -28,11 +28,14 @@ import {
 import { fraBase64url, tilBase64url, type Bytes, type Pushabonnement } from '../../supabase/functions/_edge/webpush'
 import { byggPersongalleri, fjernAlleMedlemskap, type Person, type Persongalleri } from './hjelp/persongalleri'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 import { dekrypter, nyeVapidnokler, nyttAbonnement, type Testabonnement } from './hjelp/webpush'
 import { CHATVARSELKO_KONTROLL_SQL, CHATVARSELKO_RYDD_SQL, vurderLagringstid, type Kontrollsvar, type Ryddesvar } from '../drift/gruppechatLagringstid'
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let galleri: Persongalleri
 let agruppe: string
 let K: string
@@ -126,16 +129,12 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
-})
-
-// Hver test har sin egen kopi; den lukkes, så minnet ikke vokser med antallet tester.
-afterEach(async () => {
-  await db.close()
+  db = await kopier.neste()
 })
 
 describe('abonnementene', () => {

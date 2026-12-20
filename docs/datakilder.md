@@ -184,8 +184,9 @@ i databasen og leses med `datakilder_status`, men ikke i vinduet. En stanset
 kilde skal ikke hentes og vises ikke. Er en kilde **Feil** eller **Ukjent**,
 står det en prikk på menyknappen, på «Administrasjon» og på «Datakilder», og
 menyknappen sier hvilke kilder som bør ses over (`kilderSomBorSesOver`, med
-én endring per kilde fra `datakilder_status`). Den sjekkes når appen og fanen
-åpnes, hvert femte minutt og når panelet lukkes.
+én endring per kilde fra `datakilder_status`). Den sjekkes når appen
+åpnes, hver halvtime og når et vindu i administrasjonen åpnes eller lukkes
+(`useSjeldenSjekk`).
 
 ## Stansede kilder
 

@@ -45,8 +45,9 @@ tregere.
    migrasjonskontrollen. Sammendraget i kjøringen viser hver endret fil med
    klasse og regel, hver valgt testfil med grunnen, og hvorfor resten ikke
    trengtes.
-2. **Tester**: utvalget i én til fire jobber (20 testfiler per jobb), eller hele batteriet fordelt på fire
-   parallelle jobber ([`tester.yml`](../.github/workflows/tester.yml)).
+2. **Tester**: utvalget i én til fire jobber (20 testfiler per jobb), eller hele batteriet fordelt på seks
+   parallelle jobber ([`tester.yml`](../.github/workflows/tester.yml)). Delene fylles etter hvor
+   lenge testfilene tar, ikke etter antall, så ingen del blir mye tregere enn de andre (under).
 3. **Typekontroll og bygg**, parallelt med testene, når klassen krever det.
 4. **Migrasjoner, tester og bygg**: den påkrevde sjekken på `main`. Grønn bare
    når 1 er grønn og 2 og 3 er grønne der omfanget krever dem.
@@ -105,6 +106,32 @@ testprosessene og skriptene de starter leser, ikke det Vite-oppsettet leser
 for å lage de virtuelle modulene; de følger testvalget gjennom
 `VIRTUELLE_MODULER` i `testvalg.ts`.
 
+## Delene testene fordeles på
+
+Ventetiden på CI er tiden til den tregeste delen. Vitest deler derfor
+testfilene etter varighet
+([`deler.ts`](../src/drift/kontrollomfang/deler.ts), satt som `sequence.sequencer`
+i `vite.config.ts`): de lengste først, hver til den delen som har minst fra
+før. Vitest finner selv testfilene, så hver testfil kjøres i nøyaktig én del,
+og antallet deler står ett sted (`DELER_FOR_ALLE`; den nattlige kjøringen
+bruker det samme, og en test holder dem like).
+
+Varighetene står i
+[`testvarigheter.json`](../src/drift/kontrollomfang/testvarigheter.json). En
+testfil som ikke står der, får medianen, så nye tester trenger ingen
+oppføring. Blir delene ujevne (se varigheten per jobb i en fullstendig
+kjøring), oppdateres fila fra en nattkjøring, som måler hver testfil sammen
+med sporet:
+
+```
+gh run download <kjøring> --pattern 'testspor-*' --dir <mappe>
+npm run testvarigheter -- <mappe>
+```
+
+Én testfil kan ikke deles på flere deler. Den lengste (i dag
+`personal.samtidighet.test.ts`, drøyt tre minutter) setter derfor en nedre
+grense for ventetiden, uansett antall deler.
+
 ## Datoene i testene
 
 Testene skal ikke avhenge av kalenderdatoen de kjøres på, uten at det er
@@ -135,6 +162,15 @@ kontrollerer at en kopi er lik en database bygd fra grunnen av (struktur,
 rettigheter, radsikkerhet, funksjoner, antall rader og innstillinger), og at
 kopiene står hver for seg. Med `NANOMOL_TESTDATABASE_FRA_GRUNNEN=ja` bygges
 hver database fra grunnen av, som før.
+
+En testfil som setter opp et eget grunnlag (personer, grupper, brytere) og vil
+gi hver test sin egen kopi av det, bruker
+[`testkopier`](../src/__tests__/hjelp/testkopier.ts): `db = await kopier.neste()`
+i `beforeEach`. En kopi tar rundt 0,7 s, så den som forrige test lot stå urørt
+(testen leste bare, eller brukte ikke databasen), brukes om igjen. Databasen
+avgjør det selv, ut fra transaksjonsnummeret og sekvensene, og økten
+nullstilles; har testen skrevet noe, også i en transaksjon som ble rullet
+tilbake, får neste test en ny kopi. Kall ikke `basis.clone()` i `beforeEach`.
 
 ## Endringer i testvalget
 

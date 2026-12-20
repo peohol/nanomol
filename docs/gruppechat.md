@@ -140,7 +140,7 @@ og står i `funksjonskontroller.ts`. Mens chatten er avslått, svarer alle med
 | `reager_gruppemelding(melding uuid, emoji text)` | `Gruppemelding`. Gir eller tar bort den innloggedes reaksjon |
 | `endre_gruppemelding(melding uuid, tekst text)` | `Gruppemelding` |
 | `slett_gruppemelding(melding uuid)` | `Gruppemelding` (slettet; idempotent) |
-| `merk_gruppechat_lest(gruppe uuid, til_nr bigint)` | `void`. Flytter bare framover; kaller `intern.merk_gruppechat_varsler_lest` |
+| `merk_gruppechat_lest(gruppe uuid, til_nr bigint)` | `void`. Flytter bare framover; kaller `intern.merk_gruppechat_varsler_lest`, som er tom siden chatten gikk ut av bjella |
 
 `gruppeoversikt(gruppe).samhandling` får `chat_uleste` (antall meldinger fra
 andre etter `lest_til_nr`, `null` når chatten er avslått), til tallet på fanen.
@@ -400,7 +400,11 @@ kriterium 1 og 4; `docs/qa-testmiljo.md`).
 - Står brukeren nederst, følger lista nye meldinger. Har hen rullet opp,
   står lista stille, og en knapp «N nye meldinger» tar hen ned. Eldre
   meldinger hentes når man ruller til toppen eller trykker «Vis eldre», og
-  plasseringen i lista beholdes.
+  plasseringen i lista beholdes. Blir lista lavere (tastaturet på mobil),
+  blir den nederst om den sto der. Rullingen er felles med nanomeldingene:
+  `useMeldingslogg` i `src/components/meldinger/`, prøvd alene i
+  `src/__tests__/meldingslogg.test.tsx`. Radene, skillene, skrivefeltet og
+  hva som regnes som lest, er chattens egne.
 - Skrivefeltet: Enter sender, Shift+Enter gir ny linje; på berøringsskjerm
   gir Enter ny linje og sendeknappen (papirflyet, navnet «Send») sender. Utkastet bevares (`useBevart`).
 - En arkivert gruppe viser historikken uten skrivefelt, med «Gruppen er

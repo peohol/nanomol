@@ -9,8 +9,9 @@
  * `vanligB` og `adminB` er vanlige medlemmer uten funksjonen.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { feilFra, som } from './hjelp/testdatabase'
+import { forventVarselparitet } from './hjelp/varselparitet'
 import { byggPersonaldatabase, type Personaldatabase } from './personal/database'
 
 const DOK = (tekst: string) => JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: tekst }] }] })
@@ -63,6 +64,8 @@ beforeAll(async () => {
 afterAll(async () => {
   await db.close()
 })
+
+afterEach(() => forventVarselparitet(db))
 
 describe('diskusjonene i Personal', () => {
   it('står i fagmiljøets rom med rekkevidden personal', async () => {

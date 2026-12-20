@@ -4,7 +4,7 @@ import { kanGiRedaktoransvar, useRettigheter } from '../../auth/rettigheter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { kilderSomBorSesOver, lagDatakildeleser, type Datakildeleser } from '../../datakilder/status'
 import { useBareNyeste } from '../../hooks/useBareNyeste'
-import { useJevnligSjekk } from '../../hooks/useJevnligSjekk'
+import { useSjeldenSjekk } from '../../hooks/useJevnligSjekk'
 import { useErLedig, useNaarLedig } from '../../hooks/useNaarLedig'
 import { senere } from '../../oppdatering/senere'
 import { NarApnet } from '../Senere'
@@ -33,12 +33,16 @@ interface Tilsyn {
 const INTET_TILSYN: Tilsyn = { meldinger: [], feilet: false }
 
 /**
- * Det som bør ses over, sjekket som idéene ser etter nye kommentarer: når
- * appen er åpnet og ledig, når fanen åpnes, jevnlig og når et vindu lukkes.
- * `hent` gir det i korte tekster (tomt når ingenting venter), og bør ha fast
- * identitet. En sjekk som feiler, lar de forrige meldingene stå og setter
- * `feilet`, så «kunne ikke sjekkes» aldri ser ut som «ingenting venter».
- * Neste sjekk prøver igjen.
+ * Det som bør ses over, sjekket når appen er åpnet og ledig, hver halvtime
+ * (`useSjeldenSjekk`; et fokus eller fanebytte gir ingen sjekk før det er
+ * gått så lang tid siden den forrige), og når et av administrasjonens
+ * vinduer åpnes eller lukkes. Datakildene synkroniseres daglig eller
+ * ukentlig og kildesakene kommer fra planlagte jobber, så det som bør ses
+ * over, endrer seg sjelden, og sjekkene er blant de tyngste appen gjør i
+ * bakgrunnen (#1076). `hent` gir det i korte tekster (tomt når ingenting
+ * venter), og bør ha fast identitet. En sjekk som feiler, lar de forrige
+ * meldingene stå og setter `feilet`, så «kunne ikke sjekkes» aldri ser ut
+ * som «ingenting venter». Neste sjekk prøver igjen.
  */
 function useTilsyn(admin: boolean, hent: () => Promise<string[]>) {
   const [svar, setSvar] = useState<Tilsyn>(INTET_TILSYN)
@@ -62,7 +66,7 @@ function useTilsyn(admin: boolean, hent: () => Promise<string[]>) {
     forkast()
     setSvar(INTET_TILSYN)
   }, [admin, forkast])
-  useJevnligSjekk(sjekk)
+  useSjeldenSjekk(sjekk)
   return { ...svar, sjekk }
 }
 
@@ -124,8 +128,17 @@ export function Administrasjon({
   // Ingen gammel status henger igjen etter utlogging.
   useEffect(() => () => adminstatus.sett({}), [])
 
-  // Et vindu åpnes bare for den som har valget.
-  useEffect(() => lyttEtterAdminpanel((neste) => tillatt.has(neste) && setPanel(neste)), [tillatt, setPanel])
+  // Et vindu åpnes bare for den som har valget. Den som åpner administrasjonen, ser det som gjelder nå.
+  useEffect(
+    () =>
+      lyttEtterAdminpanel((neste) => {
+        if (!tillatt.has(neste)) return
+        setPanel(neste)
+        sjekkDatakilder()
+        sjekkKilder()
+      }),
+    [tillatt, setPanel, sjekkDatakilder, sjekkKilder],
+  )
 
   // Hvert vindu lukker bare seg selv: når ett vindu åpner et annet (kildeovervåkingen
   // åpner nødstoppen), lukkes det første etterpå, og det skal ikke lukke det nye.

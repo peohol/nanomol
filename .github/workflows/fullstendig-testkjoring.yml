@@ -22,7 +22,8 @@ jobs:
   tester:
     uses: ./.github/workflows/tester.yml
     with:
-      deler: '["1/4","2/4","3/4","4/4"]'
+      # Like mange deler som CI bruker for hele batteriet (DELER_FOR_ALLE i src/drift/kontrollomfang/deler.ts).
+      deler: '["1/6","2/6","3/6","4/6","5/6","6/6"]'
       spor: true
 
   testvalg:

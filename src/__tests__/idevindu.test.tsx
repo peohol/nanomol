@@ -103,8 +103,12 @@ const somDatabasen = (traad: Idetraad | null): Idetraad | null =>
 vi.mock('../ideer/api', () => ({ ...api, hentIdetraad: async (id: string) => somDatabasen(await api.hentIdetraad(id)) }))
 vi.mock('../auth/okt', () => ({ useProfil: () => tilstand.meg, useOkt: () => ({}) }))
 vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
-// Systemarkitekten (D8) er Anne; databasen avgjør det i appen.
-vi.mock('../auth/systemrolle', () => ({ useSystemarkitekt: () => tilstand.meg.id === ADMIN.id }))
+// Systemarkitekten (D8) er Anne; rettighetene fra databasen sier det i appen.
+vi.mock('../auth/rettigheter', async (importOriginal) => {
+  const ekte = await importOriginal<typeof import('../auth/rettigheter')>()
+  const arkitekt = { ...ekte.INGEN_RETTIGHETER, systemarkitekt: true }
+  return { ...ekte, useRettigheter: () => (tilstand.meg.id === ADMIN.id ? arkitekt : ekte.INGEN_RETTIGHETER) }
+})
 vi.mock('../auth/api', () => ({ hentProfilkort: vi.fn(async () => [KARI, OLA, ADMIN]) }))
 
 const { Ideer } = await import('../components/ideer/Ideer')

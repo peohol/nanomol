@@ -7,7 +7,7 @@ import type { Oppgave } from '../../ideer/oppgaver'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Modallag } from '../Modallag'
-import { useSystemarkitekt } from '../../auth/systemrolle'
+import { useRettigheter } from '../../auth/rettigheter'
 import { Forfatterkilde } from '../traad/Forfatterkontekst'
 import { veksleSkuff } from '../Skuff'
 import { Oppgaveliste } from './Oppgaveliste'
@@ -46,7 +46,7 @@ export function Oppgaver({
   /** Til Idéer. */
   onIdeer: () => void
 }) {
-  const systemarkitekt = useSystemarkitekt()
+  const { systemarkitekt } = useRettigheter()
   // Siden i laget, og det som skrives på den, overlever en oppdatering av appen.
   const [visning, setVisning, visningGjenopprettet] = useBevart<Visning>('oppgaver', LISTE)
   const [oppgaver, setOppgaver] = useState<Oppgave[]>([])
