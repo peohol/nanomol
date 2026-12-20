@@ -948,9 +948,31 @@ erstatter**; de andre registreringene den dagen står urørt ved siden av den.
   `erstatter`, for eldre versjoner av appen, og alle som `erstatter_alle` når
   de er flere.
 - **Konflikt** (`personal.i_konflikt`): en registrering den erstatter, finnes
-  ikke lenger med den revisjonen, eller en annen registrering den dagen kan
-  ikke kombineres med kladdens status (`personal.kan_kombineres`). Med én
-  status per dag er det det samme som før.
+  ikke lenger med den revisjonen, en annen registrering den dagen kan ikke
+  kombineres med kladdens status (`personal.kan_kombineres`), eller dagen har
+  fått en status cellen ikke har sett, som opptar medarbeideren for kladdens
+  vakt eller oppgave (neste punkt). Med én status per dag er det det samme
+  som før.
+- **Det kladdcellen har sett** (#1108, `*_personal_kladdkonflikt_usett_status.sql`):
+  `kladdceller.sett` er statusene dagens andre registreringer hadde da cellen
+  ble lagt eller sist lagret (utløseren `kladdceller_sett`,
+  `personal.kladdcelle_ser`), og dem en planlegger selv legger ved siden av
+  den siden (`personal_endre_kalender`, som da gir kladden ny revisjon så
+  andre som har den åpen, henter den). En registrering med en status utenfor
+  `sett` gir konflikt når den opptar medarbeideren slik fordelingen regner
+  det (`personal.opptar`, som `freeForNew`): for en vakt når statusen ikke
+  godtar vakten (`acceptsDuties`), for en lettere oppgave (Referent) alltid,
+  og der regnes svarene på vaktvalget som samme status (`personal.sett_som`).
+  En status fra en felles aktivitet er ikke medarbeiderens svar: har
+  vaktvalget et svar som godtar vakten, opptar den ikke og føres ikke i
+  `sett`, så medarbeiderens eget svar på det møtet etterpå er nytt. En
+  kollegas Møte med svaret «Nei» etter at vakten ble lagt i kladden for hånd,
+  gir dermed konflikt, mens en vakt planleggeren legger ved siden av et «Nei»
+  hen ser, står. `personal.kladdcelle_json` gir `sett`, så appen vurderer det
+  samme når kalenderen endres (`usettOpptatt` i `kladd.ts`); eldre versjoner
+  av appen får konflikten fra `konflikt` og fra publiseringen. Prøvene:
+  `kladdkonflikt.db.test.ts` (databasen og appen side om side) og
+  `kladd.test.ts`.
 - `personal_endre_kladd` tar i tillegg **registreringsformen**:
   `erstatter: [{oppforing, revisjon}]` (høyst 50) i stedet for
   `erstatter_revisjon`, med registreringene som går ut slik de ble vist
@@ -977,9 +999,10 @@ erstatter**; de andre registreringene den dagen står urørt ved siden av den.
   inn igjen; fjernet publiseringen ingenting, går den ut. Den er endret siden
   når registreringen publiseringen skrev, er endret, eller noe som er lagt
   til den dagen ikke kan stå sammen med det som gjenopprettes.
-- Svaret på vaktvalget avgjør bare hva den automatiske fordelingen kan gjøre;
-  planleggerne kan sette en vakt selv ved siden av et møte som kan kombineres
-  med den, og møtet står med alt sitt innhold. Domenet (`fordelEndring`,
+- Svaret på vaktvalget avgjør hva den automatiske fordelingen kan gjøre, og
+  gir konflikt når det kommer etter en vakt i kladden og ikke godtar den
+  (over); planleggerne kan sette en vakt selv ved siden av et møte de ser,
+  og møtet står med alt sitt innhold. Domenet (`fordelEndring`,
   `kladdTilstand`, `publiseringsplan`, `trekkTilbake` i `kladd.ts`) har de
   samme reglene.
 
