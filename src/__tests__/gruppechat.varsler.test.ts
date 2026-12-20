@@ -14,17 +14,20 @@
  * er ikke med i gruppen.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { lesGruppesamtaler } from '../gruppechat/samtaler'
 import { lesVarselliste } from '../varsler/modell'
 import { byggPersongalleri, type Person, type Persongalleri } from './hjelp/persongalleri'
 import { kjorMigrasjoner, nyDatabase, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 
 /** Migrasjonen som tok chatten ut av bjella (D4b). */
 const UT_AV_BJELLA = '20261118224500_chatvarsler_ut_av_bjella.sql'
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let galleri: Persongalleri
 let agruppe: string
 
@@ -78,15 +81,12 @@ beforeAll(async () => {
 }, 300_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
-})
-
-afterEach(async () => {
-  await db.close()
+  db = await kopier.neste()
 })
 
 describe('chatten er ute av bjella (D4b)', () => {

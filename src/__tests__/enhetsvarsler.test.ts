@@ -11,7 +11,7 @@
  * Chatten er slått på, så formålet `chat` finnes for alle med medlemskap.
  */
 import type { PGlite, Transaction } from '@electric-sql/pglite'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { FAST_VARSEL, pushemne, VARSELSTI, type Enhetsvarselinnhold } from '@delt/enhetsvarsel'
 import { lesEnhetsvarsler, sendEnhetsvarsler, type Varseldatabase } from '../../supabase/functions/_edge/enhetsvarsler'
 import type { Bytes } from '../../supabase/functions/_edge/webpush'
@@ -25,6 +25,7 @@ import {
   type Persongalleri,
 } from './hjelp/persongalleri'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 import { syntetiskPersonnummer } from './hjelp/syntetiskPersonnummer'
 import { dekrypter, nyeVapidnokler, nyttAbonnement, type Testabonnement } from './hjelp/webpush'
 
@@ -35,6 +36,8 @@ const STI = '#/prove'
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let galleri: Persongalleri
 let T: string
 let enheter: Record<'arkitektB' | 'arkitektB2' | 'vanligB', Testabonnement>
@@ -195,6 +198,9 @@ beforeAll(async () => {
   await kall('arkitektB', 'select public.sett_funksjonsbryter($1, $2, $3, $4)', [FUNKSJON, T, 'utprøving', GRUNN], basis)
   // Formålet er av som standard: arkitektB slår det på selv.
   await kall('arkitektB', 'select public.sett_enhetsvarselvalg($1, true)', [FORMAL], basis)
+  // Grunnlagene testene starter med. De ligger i grunnlaget, ikke i hver kopi,
+  // så en kopi en test lot stå urørt, kan brukes om igjen.
+  await basis.exec(`insert into intern.provegrunnlag values ('a'), ('b'), ('c')`)
   enheter = {
     arkitektB: await nyttAbonnement(),
     arkitektB2: await nyttAbonnement(),
@@ -203,16 +209,12 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
-  await db.exec(`insert into intern.provegrunnlag values ('a'), ('b'), ('c')`)
-})
-
-afterEach(async () => {
-  await db.close()
+  db = await kopier.neste()
 })
 
 describe('formålene og valgene', () => {

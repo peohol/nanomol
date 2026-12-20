@@ -13,9 +13,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { lesProfilkortdetaljer, type Profilkortdetaljer } from '../profilkort/modell'
 import { byggPersongalleri, harTilgang, PERSONER, serProfilkortet, type Person, type Persongalleri } from './hjelp/persongalleri'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let galleri: Persongalleri
 
 const PERSONLISTE = Object.keys(PERSONER) as Person[]
@@ -61,11 +64,12 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
+  db = await kopier.neste()
 })
 
 describe('hvem som får svar', () => {

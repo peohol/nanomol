@@ -9,7 +9,7 @@
  * fortolkningen i fagmiljø A.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { VARSELFORMAL } from '../enhetsvarsler/formal'
 import { delAvAppen } from '@delt/enhetsvarsel'
 import { navneliste } from '@delt/oppramsing'
@@ -19,6 +19,7 @@ import { diskusjonsoverskrift, fortolkningsemne, gruppeside, PERSONALNAVN, perso
 import { syntetiskeFagsiderSql } from './hjelp/syntetiskeFagsider'
 import { avsluttMedlemskap, byggPersongalleri, leggInnTestdata, opprettMedlem, type Person, type Persongalleri, type Testdata } from './hjelp/persongalleri'
 import { nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
+import { testkopier } from './hjelp/testkopier'
 import { nyttAbonnement } from './hjelp/webpush'
 
 const DOK = JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hemmelig kommentartekst' }] }] })
@@ -37,6 +38,8 @@ const FORNAVN: Partial<Record<Person, string>> = {
 
 let basis: PGlite
 let db: PGlite
+// En egen kopi av grunnlaget per test; en kopi forrige test lot stå urørt, brukes om igjen.
+const kopier = testkopier(() => basis)
 let galleri: Persongalleri
 let data: Testdata
 /** Primærmedlem i B og også medlem i A, så medlemskapet i A kan avsluttes. */
@@ -101,15 +104,12 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
+  await kopier.lukk()
   await basis.close()
 })
 
 beforeEach(async () => {
-  db = (await basis.clone()) as PGlite
-})
-
-afterEach(async () => {
-  await db.close()
+  db = await kopier.neste()
 })
 
 describe('formålet', () => {
