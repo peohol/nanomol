@@ -499,19 +499,26 @@ describe('lesingen av kunnskapsbasen', () => {
     expect(sokGlobalt(feiler, 'noradrenalin')).toHaveLength(1)
   })
 
-  it('gir ingen delvis indeks etter den endelige når navnene kommer etter at sidene feilet', async () => {
+  it('venter på navnene når sidene feilet, så sidene finnes med navnet, og gir ingen delvis indeks etter den endelige', async () => {
     let gi: (stoffer: Stoffoppforing[]) => void = () => {}
     const navn = new Promise<Stoffoppforing[]>((ok) => (gi = ok))
     const nede = sideleserAv(async () => Promise.reject(new Error('nede')))
     const delvise: Kunnskapsindeks[] = []
-    const indeks = await lesSokeindeks({ sider: nede, stoffer: () => navn, ventetider: [] }, {}, (d) => delvise.push(d))
-    expect(indeks.mangler?.sider).toBe('nede')
-    const forEtter = delvise.length
-    gi([{ slug: 'nortriptylin', navn: 'Nortriptylin' } as Stoffoppforing])
+    const lesing = lesSokeindeks({ sider: nede, stoffer: () => navn, ventetider: [] }, {}, (d) => delvise.push(d))
+    // Sidene har feilet lenge før navnene kommer; en side utenfor det medfølgende registeret finnes bare med dem.
     await new Promise((ok) => setTimeout(ok, 20))
-    // Søket er ferdig og viser feilen; et sent svar endrer det ikke.
-    expect(delvise).toHaveLength(forEtter)
     expect(delvise.at(-1)?.mangler?.sider).toBe('nede')
+    gi([{ id: 'syntetisk', slug: 'syntetiskmetabolitt', navn: 'Syntetiskmetabolitt' }])
+    const indeks = await lesing
+    expect(indeks.mangler?.sider).toBe('nede')
+    expect(sokGlobalt(indeks, 'syntetiskmetabolitt').map((t) => t.dokument.sted.side.stoff)).toEqual(['syntetiskmetabolitt'])
+    // Søket er ferdig; ingenting kommer etter den endelige indeksen.
+    const forEtter = delvise.length
+    await new Promise((ok) => setTimeout(ok, 20))
+    expect(delvise).toHaveLength(forEtter)
+    // Kan heller ikke navnene leses, er søket ferdig med feilen for sidene.
+    const uten = await lesSokeindeks({ sider: nede, stoffer: () => Promise.reject(new Error('nede')), ventetider: [] })
+    expect(uten.mangler).toEqual({ sider: 'nede' })
   })
 
   it('leser søkedataene for mange sider i deler, med ett svar per side', async () => {
@@ -725,6 +732,35 @@ describe('mellomlagringen', () => {
     expect(kalt).toContain('les_stoffer_utvalg')
     expect(indeks.dokumenter).toEqual(ny.dokumenter)
     expect(lager.innhold.get(nokkel)).toEqual(riktig)
+
+    // En feil som består, skyldes ikke det lagrede: alt leses ikke fra databasen én gang til.
+    const lagret = lager.innhold.get(nokkel)
+    const odelagt: Sideleser = {
+      lesVersjoner: sideleser.lesVersjoner,
+      lesSider: async (t, ider) => (await sideleser.lesSider(t, ider)).map((s) => ({ ...s, elementer: 'ikke en liste' as never })),
+    }
+    const lest: string[] = []
+    const tellende: Sideleser = {
+      lesVersjoner: (t) => (lest.push('versjoner'), odelagt.lesVersjoner(t)),
+      lesSider: (t, ider) => (lest.push('sider'), odelagt.lesSider(t, ider)),
+    }
+    const bestar = (l: Mellomlager) => lesSokeindeks({ sider: tellende, mellomlager: l, versjoner: lagVersjonsleser(brukerklient), ventetider: [] })
+    // Dette lageret har alt lest utenom én gang: feilen kastes, og ingenting leses på nytt.
+    lager.innhold.set(nokkel, { ...riktig, data: { ...riktig.data, elementer: 'ikke en liste' } })
+    await expect(bestar(lager)).rejects.toThrow()
+    expect(lest).toEqual([])
+    lager.innhold.set(nokkel, lagret)
+    // Et nytt lager uten noe lagret: feilen kommer fra databasen, og gir ingen ny lesing.
+    const tomt = minnelager()
+    await expect(bestar(tomt)).rejects.toThrow()
+    expect(lest).toEqual(['versjoner', 'sider'])
+    // Nå er det ødelagte lagret. Én lesing utenom lageret, og så ingen flere.
+    lest.length = 0
+    await expect(bestar(tomt)).rejects.toThrow()
+    expect(lest).toEqual(['versjoner', 'sider'])
+    lest.length = 0
+    await expect(bestar(tomt)).rejects.toThrow()
+    expect(lest).toEqual([])
 
     // Et annet format: ingenting av det lagrede brukes.
     for (const [n, verdi] of lager.innhold) lager.innhold.set(n, { ...(verdi as object), format: LAGERFORMAT + 1 })

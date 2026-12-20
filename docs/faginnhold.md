@@ -826,8 +826,9 @@ det: når versjonen for sidene er en annen (også ved datoskifte), leses
 listen med sideversjonene, og bare sidene som mangler eller har fått ny
 versjon, leses. Hver side lagres for seg (`sok:side:<tilstand>:<id>`), med
 listen under `sok:sider`, så det som er lest, står også når resten feiler,
-og neste forsøk fortsetter der det forrige slapp. Mangler noen av sidene da,
-står `sider` i `mangler`, og de finnes med navnet fra stoffregisteret.
+og neste forsøk fortsetter der det forrige slapp. Mangler noen av sidene da
+(eller alle), står `sider` i `mangler`, og lesingen venter på navnene fra
+stoffregisteret, så sidene finnes med navnet.
 
 Det lagrede gjelder på tvers av nye bygg av appen. Det følger i stedet
 formen på det som lagres: `LAGERFORMAT` i `globaltSok.ts` økes når et felt i
@@ -835,7 +836,9 @@ svarene eller måten de leses på, endres, og da leses alt på nytt én gang.
 `globaltSok.test.ts` sammenligner det som faktisk lagres, med formen som er
 ført inn for tallet (`src/__tests__/data/lagerformer.ts`), så en endret form
 ikke kommer ut uten nytt tall. Kan det lagrede likevel ikke brukes
-(indekseringen feiler), leses alt fra databasen og skrives over.
+(indekseringen feiler mens noe lagret er i bruk), leses alt fra databasen
+og skrives over, høyst én gang så lenge appen er åpen: en feil som består,
+skyldes ikke det lagrede, og gir ingen ny lesing av alt.
 
 Feiler en kilde, prøves den to ganger til; feiler den
 fortsatt, brukes det lagrede, og ellers står kilden i `mangler`, mens de

@@ -512,21 +512,25 @@ async function lesSokedata(
 
   const { sider, feil: sidefeil } = await lesSidene(lagretListe, lagredeSider, versjoner.sider)
   const mangler: Manglende = { ...(sidefeil !== undefined && { sider: sidefeil }) }
+  // Mangler noen av sidene, finner søket dem fortsatt med navnet: lesingen
+  // venter på navnene, også når de ikke ble lest først fordi noen av sidene
+  // var lagret fra et tidligere forsøk.
+  const medNavnene = async () => {
+    const stoffer = await lesNavnene()
+    if (stoffer && !base.stoffer) sett({ stoffer })
+  }
   if (sider.length === 0 && sidefeil !== undefined) {
     sett({ mangler: { ...mangler } })
+    await medNavnene()
     return avslutt()
   }
   if (sider.length !== base.sider.length || sider.some((side, i) => side !== base.sider[i]) || sidefeil !== undefined) {
     base = { sider, ...(sidefeil !== undefined && { mangler: { ...mangler }, stoffer: base.stoffer }) }
     sett(await lagredeTillegg())
   }
-  // Mangler noen av sidene, finner søket dem fortsatt med navnet, også når
-  // de andre var lagret fra et tidligere forsøk og navnene ikke ble lest først.
-  const navnForManglende =
-    sidefeil === undefined ? [] : [lesNavnene().then((stoffer) => void (stoffer && !base.stoffer && sett({ stoffer })))]
 
   await Promise.all([
-    ...navnForManglende,
+    ...(sidefeil === undefined ? [] : [medNavnene()]),
     ...tilleggskilder.map(async ({ kilde, les }) => {
       const definisjon = TILLEGGSKILDER[kilde]
       const liste = definisjon.inndata(base.sider)
@@ -721,14 +725,28 @@ export async function lesSokeindeks(
 ): Promise<Kunnskapsindeks> {
   const lager = kilder.mellomlager
   if (!lager) return lesOgIndekser(kilder, valg, delvis)
+  let lagretBrukt = false
+  const les: Mellomlager['les'] = async (nokkel) => {
+    const verdi = await lager.les(nokkel)
+    lagretBrukt ||= verdi !== undefined && verdi !== null
+    return verdi
+  }
   try {
-    return await lesOgIndekser(kilder, valg, delvis)
-  } catch {
-    // Det lagrede lot seg ikke bruke (en form koden ikke lenger kan lese):
-    // alt leses fra databasen og skrives over, så feilen ikke blir stående.
+    return await lesOgIndekser({ ...kilder, mellomlager: { les, skriv: lager.skriv } }, valg, delvis)
+  } catch (feil) {
+    // Lot det lagrede seg ikke bruke (en form koden ikke lenger kan lese),
+    // leses alt fra databasen og skrives over, så feilen ikke blir stående.
+    // Bare når noe lagret var i bruk, og bare én gang for lageret: en feil
+    // som består, skyldes ikke det lagrede, og skal ikke lese alt på nytt
+    // hver gang søket prøver igjen.
+    if (!lagretBrukt || lestUtenLager.has(lager)) throw feil
+    lestUtenLager.add(lager)
     return lesOgIndekser({ ...kilder, mellomlager: { les: async () => undefined, skriv: lager.skriv } }, valg, delvis)
   }
 }
+
+/** Mellomlagrene som alt er forsøkt lest utenom én gang (se {@link lesSokeindeks}), så lenge appen er åpen. */
+const lestUtenLager = new WeakSet<Mellomlager>()
 
 async function lesOgIndekser(
   kilder: Sokekilder,
