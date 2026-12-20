@@ -83,7 +83,7 @@ import { endringssideFor } from './endringslogg/sider'
 import { analytterForFortolkning, referanseomraderI } from './domain/analyttkatalog'
 import { stoffbeskrivelse } from './domain/stoffregister'
 import { Innholdslogg } from './components/endringslogg/Innholdslogg'
-import { Rikteksteditorlast } from './components/stoffside/Rikteksteditorlast'
+import { Rikteksteditor } from './components/stoffside/rikteksteditorkode'
 import { lesScenarioregler, reglerForModul } from './faginnhold/scenarioregler'
 import { thcReglerFra } from './faginnhold/thcregler'
 import { lesBeUrinModell } from './katalog/beUrinModell'
@@ -434,7 +434,7 @@ function Arbeidsflate({
   useNaarLedig(Stoffside.forhandslast)
   // Skjemaene på fagsidene, i diskusjonene, gruppene og idéene trenger
   // rikteksteditoren; lesingen gjør ikke det, og venter derfor ikke på den.
-  useNaarLedig(Rikteksteditorlast.forhandslast)
+  useNaarLedig(Rikteksteditor.forhandslast)
   const copy = useClipboard()
   const { flash, show } = useCopyFlash(BLINK)
   /**

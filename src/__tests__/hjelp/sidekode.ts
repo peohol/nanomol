@@ -1,11 +1,11 @@
-import { Rikteksteditorlast } from '../../components/stoffside/Rikteksteditorlast'
+import { Rikteksteditor } from '../../components/stoffside/rikteksteditorkode'
 import { SENERE_SIDER } from '../../sidekode'
 
 /**
  * Henter rikteksteditoren, som skjemaene ellers henter først når de vises
  * (`Rikteksteditorlast.tsx`), så en test som åpner et skjema, ikke venter på den.
  */
-export const hentEditoren = () => Rikteksteditorlast.forhandslast()
+export const hentEditoren = () => Rikteksteditor.forhandslast()
 
 /**
  * Henter koden til sidene appen ellers henter først når de vises

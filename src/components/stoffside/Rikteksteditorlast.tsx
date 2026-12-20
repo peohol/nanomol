@@ -1,6 +1,6 @@
 import { Suspense, useState } from 'react'
-import { senere } from '../../oppdatering/senere'
 import { Editorplass, type RikteksteditorProps } from './Editorramme'
+import { Rikteksteditor } from './rikteksteditorkode'
 
 /**
  * Rikteksteditoren, hentet først når et skjema med den vises.
@@ -11,12 +11,9 @@ import { Editorplass, type RikteksteditorProps } from './Editorramme'
  * diskusjonene, gruppene, idéene) importerer derfor denne i stedet for
  * editoren selv, så koden deres ikke venter på biblioteket
  * (`docs/ytelse-maling.md`, «Prinsipper»). Appen henter editoren når
- * nettleseren har tid til overs (`App.tsx`), så den som regel er der når et
- * skjema åpnes.
- */
-const Rikteksteditor = senere(() => import('./Rikteksteditor'), 'Rikteksteditor')
-
-/**
+ * nettleseren har tid til overs (`App.tsx`, fra `rikteksteditorkode.ts`), så
+ * den som regel er der når et skjema åpnes.
+ *
  * Mens editoren hentes, står {@link Editorplass} der: like høy som editoren
  * blir, og med et felt fokuset kan stå i. Har feltet fokuset når editoren
  * kommer, tar editoren det over – sist i teksten når skjemaet ba om det
