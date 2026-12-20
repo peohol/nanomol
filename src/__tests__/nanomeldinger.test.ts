@@ -153,6 +153,29 @@ describe('åpningen', () => {
     expect(a.nasjonal).toMatchObject({ samtale: N, kan_moderere: true })
   })
 
+  it('avgjør moderatorretten én gang per samtale, ikke én gang per melding (#1077)', async () => {
+    // Fellesuttrykket med svaret er `materialized` i begge funksjonene som
+    // lager meldingene (20261220084100_nanomeldinger_moderering_en_gang.sql);
+    // uten det kalles `intern.kan_moderere_nanosamtale` for hver melding.
+    for (let i = 0; i < 6; i++) await send('vanligA', L)
+    await send('vanligA', N)
+    await db.exec(`set track_functions = 'all'`)
+    const kall = (sql: string, parametre: unknown[] = []) =>
+      som(db, id('adminA'), async (tx) => {
+        const teller = async () =>
+          (await tx.query<{ n: number }>(
+            `select coalesce(sum(calls), 0)::int as n from pg_stat_xact_user_functions where schemaname = 'intern' and funcname = 'kan_moderere_nanosamtale'`,
+          )).rows[0]!.n
+        const for_ = await teller()
+        await tx.query(sql, parametre)
+        return (await teller()) - for_
+      })
+    // To samtaler (den lokale og den nasjonale), sju meldinger.
+    expect(await kall('select public.apne_nanomeldinger()')).toBe(2)
+    const tilstand = [L, N].map((samtale) => ({ samtale, etter: 0, fra_nr: null }))
+    expect(await kall('select public.nanomeldinger_endringer($1::jsonb)', [JSON.stringify(tilstand)])).toBe(2)
+  })
+
   it('avviser den som ikke har aktivt medlemskap, og den som ikke er innlogget', async () => {
     expect(await feil(() => apne('utenMedlemskap'))).toEqual(UTEN_MEDLEMSKAP)
     expect(await feil(() => apne('tidligereAdmin'))).toEqual(UTEN_MEDLEMSKAP)

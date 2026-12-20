@@ -74,8 +74,6 @@ export const LIVSTEGN_MS = 45_000
 export const SIDESTORRELSE = 40
 /** Så lenge samles det som er sett, før det skrives til databasen. */
 export const LESEPAUSE_MS = 400
-/** Flest sider som hentes for å nå en eldre melding. */
-const FLEST_SIDER = 12
 /** Flest forsøk på en side med eldre meldinger når samtalen endrer seg mens den hentes. */
 const FLEST_SIDEFORSOK = 3
 
@@ -114,8 +112,6 @@ export interface Nanomeldinger {
   /** Serverens klokke nå, i millisekunder. */
   na: () => number
   hentEldre: (samtale: string) => Promise<void>
-  /** Henter eldre meldinger til meldingen med nummeret står i lista. */
-  hentTil: (samtale: string, nr: number) => Promise<void>
   /** Sender meldingen; den står som ventende til databasen har svart. */
   send: (samtale: string, utkast: Nanoutkast) => void
   provIgjen: (samtale: string, klientId: string) => void
@@ -526,21 +522,11 @@ export function lagNanokontroller(avh: Nanoavhengigheter): Nanokontroller {
     }
   }
 
-  const hentTil = async (samtale: string, nr: number) => {
-    for (let i = 0; i < FLEST_SIDER; i++) {
-      const s = samtalen(samtale)
-      const eldste = s ? eldsteNr(s) : null
-      if (!s || eldste === null || eldste <= nr || !s.flereEldre) return
-      await hentEldre(samtale)
-    }
-  }
-
   /* --- Utsnittet ------------------------------------------------------------ */
 
   const handlinger = {
     na,
     hentEldre,
-    hentTil,
     send,
     provIgjen: ko.provIgjen,
     forkast: ko.forkast,

@@ -5,7 +5,7 @@
  * migrasjonene, og tilbakefyllingen mot varsler som fantes før migrasjonen.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import {
   FAGMILJOER,
   avsluttMedlemskap,
@@ -18,6 +18,7 @@ import {
   type Testdata,
 } from './hjelp/persongalleri'
 import { faginnholdskall, kjorMigrasjoner, nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
+import { forventVarselparitet } from './hjelp/varselparitet'
 
 const MIGRASJONEN = '20261114121000'
 const DOK = JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hei' }] }] })
@@ -66,6 +67,8 @@ describe('varslene per fagmiljø', () => {
     // vanlig bruker i A legger inn en idé og to tråder.
     data = await leggInnTestdata(db, galleri)
   }, 120_000)
+
+  afterEach(() => forventVarselparitet(db))
 
   it('varsler om fortolkningen bare medlemmene i fagmiljøet den hører til', async () => {
     expect(await mottakere('fortolkning')).toEqual(

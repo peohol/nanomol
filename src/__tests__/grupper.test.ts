@@ -12,7 +12,7 @@
  * én tråd. Samtidige endringer står i `grupper.samtidighet.test.ts`.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   byggPersongalleri,
   leggInnTestdata,
@@ -23,6 +23,7 @@ import {
 } from './hjelp/persongalleri'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
 import { testkopier } from './hjelp/testkopier'
+import { forventVarselparitet } from './hjelp/varselparitet'
 
 interface Svar {
   gruppe: string
@@ -198,6 +199,11 @@ afterAll(async () => {
 
 beforeEach(async () => {
   db = await kopier.neste()
+})
+
+// Tallet i bjella skal stemme med lista etter hver prøve (docs/varsler.md). Kontrollen bare leser, så en urørt kopi kan brukes om igjen.
+afterEach(async () => {
+  await forventVarselparitet(db)
 })
 
 describe('opprettingen', () => {

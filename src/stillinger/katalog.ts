@@ -91,13 +91,15 @@ vedOktskifte(() => {
 
 /**
  * Stillingslista, hentet første gang noe trenger den. Tom til den er hentet,
- * og om den ikke kunne hentes.
+ * og om den ikke kunne hentes. Et vindu som står montert mens det er lukket,
+ * sier `trengs` først når det åpnes, så lista ikke hentes for et vindu ingen
+ * ser (#1076).
  */
-export function useStillinger(): Stillingskatalog {
+export function useStillinger(trengs = true): Stillingskatalog {
   const verdi = katalog.bruk()
   useEffect(() => {
-    if (verdi === null) void oppfriskStillinger()
-  }, [verdi])
+    if (trengs && verdi === null) void oppfriskStillinger()
+  }, [trengs, verdi])
   return verdi ?? []
 }
 

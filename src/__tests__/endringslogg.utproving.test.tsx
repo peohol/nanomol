@@ -12,7 +12,11 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 const tilstand = vi.hoisted(() => ({ systemarkitekt: false, hentet: 0 }))
 
-vi.mock('../auth/systemrolle', () => ({ useSystemarkitekt: () => tilstand.systemarkitekt }))
+vi.mock('../auth/rettigheter', async (importOriginal) => {
+  const ekte = await importOriginal<typeof import('../auth/rettigheter')>()
+  const arkitekt = { ...ekte.INGEN_RETTIGHETER, systemarkitekt: true }
+  return { ...ekte, useRettigheter: () => (tilstand.systemarkitekt ? arkitekt : ekte.INGEN_RETTIGHETER) }
+})
 vi.mock('virtual:ousfar-endringer/utproving', async () => {
   tilstand.hentet++
   const { REGISTER } = await import('virtual:ousfar-endringer')

@@ -2,9 +2,10 @@
  * Direktemeldingene i chatmenyen (docs/direktemeldinger-personvern.md):
  * samtalelista, egne valg, aktivitetsprikken og merkingen av egen aktivitet.
  *
- * - Lista og valgene hentes som gruppesamtalene: jevnlig, når fanen blir
- *   synlig, når dørklokken ringer i en av samtalene, og når noe i appen har
- *   merket meldinger lest. Svarer databasen at direktemeldingene ikke er slått
+ * - Lista hentes som gruppesamtalene: jevnlig, når fanen blir synlig, når
+ *   dørklokken ringer i en av samtalene, og når noe i appen har merket
+ *   meldinger lest. Valgene hentes sammen med den første gang, og deretter
+ *   bare når de er gamle (`lagOversiktshenting`). Svarer databasen at direktemeldingene ikke er slått
  *   på (eller kontoen mangler aktivt medlemskap), er de borte fra menyen.
  * - Aktivitetsprikken hentes hvert minutt mens menyen vises og det finnes
  *   samtaler. Den sier bare «aktiv nå», aldri et tidspunkt.
@@ -15,6 +16,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { IngenTilgang } from '../gruppechat/kall'
 import { useOppfriskVedRinging } from '../gruppechat/samtaler'
+import { SJELDEN_HVER } from '../hooks/useJevnligSjekk'
 import { useKontoensSvarMedSjekk } from '../hooks/useKontoensSvar'
 import { glemProfilkortene } from '../profilkort/api'
 import { abonnerPaDirektesamtale, direkteapi } from './api'
@@ -35,16 +37,43 @@ export const UTEN_DIREKTE: Direkteoversikt = { pa: false, samtaler: [], valg: AV
 /** Så ofte aktivitetsprikken hentes, og så sjelden egen aktivitet merkes. */
 export const AKTIVITET_HVER_MS = 60_000
 
-/** Lista og valgene; avslått eller uten tilgang gir {@link UTEN_DIREKTE}. */
-export async function hentDirekteoversikt(api: Pick<Direkteapi, 'mineDirektesamtaler' | 'mineChatvalg'> = direkteapi): Promise<Direkteoversikt> {
-  try {
-    const [samtaler, valg] = await Promise.all([api.mineDirektesamtaler(), api.mineChatvalg()])
-    return { pa: true, samtaler, valg }
-  } catch (feil) {
-    if (feil instanceof IngenTilgang) return UTEN_DIREKTE
-    throw feil
+type Oversiktsapi = Pick<Direkteapi, 'mineDirektesamtaler' | 'mineChatvalg'>
+
+/**
+ * Henter lista og valgene; avslått eller uten tilgang gir {@link UTEN_DIREKTE}.
+ * Lista hentes hver gang. Valgene endrer bare den innloggede selv, så de
+ * hentes første gang og deretter når de er eldre enn {@link SJELDEN_HVER}
+ * (en endring fra en annen enhet kommer med da); imellom gjelder de sist
+ * hentede, eller dem `husk` har fått etter en endring her (#1076).
+ */
+export function lagOversiktshenting(api: Oversiktsapi = direkteapi): { hent: () => Promise<Direkteoversikt>; husk: (valg: Chatvalg) => void } {
+  let kjente: { valg: Chatvalg; fra: number } | null = null
+  const husk = (valg: Chatvalg) => {
+    kjente = { valg, fra: Date.now() }
+  }
+  return {
+    husk,
+    async hent() {
+      const ved = kjente
+      const ferske = ved !== null && Date.now() - ved.fra < SJELDEN_HVER
+      try {
+        const [samtaler, hentet] = await Promise.all([api.mineDirektesamtaler(), ferske ? null : api.mineChatvalg()])
+        // En endring som kom mens valgene ble hentet, er nyere enn svaret og blir stående.
+        if (hentet && kjente === ved) husk(hentet)
+        return { pa: true, samtaler, valg: kjente?.valg ?? hentet ?? AVSLAATTE_CHATVALG }
+      } catch (feil) {
+        if (!(feil instanceof IngenTilgang)) throw feil
+        kjente = null
+        return UTEN_DIREKTE
+      }
+    },
   }
 }
+
+/** Lista og valgene, hentet én gang. */
+export const hentDirekteoversikt = (api: Oversiktsapi = direkteapi): Promise<Direkteoversikt> => lagOversiktshenting(api).hent()
+
+const UTEN_HENTING: ReturnType<typeof lagOversiktshenting> = { hent: () => Promise.resolve(UTEN_DIREKTE), husk: () => undefined }
 
 export interface Direktemeldinger extends Direkteoversikt {
   kjent: boolean
@@ -60,7 +89,9 @@ export interface Direktemeldinger extends Direkteoversikt {
  * `vist`: menyen eller helsiden vises, så aktivitetsprikken trengs.
  */
 export function useDirekte(bruker: string, aktivert: boolean, vist: boolean): Direktemeldinger {
-  const hent = useMemo(() => (aktivert ? () => hentDirekteoversikt() : () => Promise.resolve(UTEN_DIREKTE)), [aktivert])
+  // Valgene som huskes mellom rundene, er kontoens: en annen konto begynner uten.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const { hent, husk } = useMemo(() => (aktivert ? lagOversiktshenting() : UTEN_HENTING), [aktivert, bruker])
   const { verdi, kjent, sjekk, sett } = useKontoensSvarMedSjekk(bruker, hent, UTEN_DIREKTE)
   useOppfriskVedRinging(aktivert && verdi.pa, abonnerPaDirektesamtale, sjekk)
 
@@ -70,13 +101,14 @@ export function useDirekte(bruker: string, aktivert: boolean, vist: boolean): Di
   const settValg = useCallback(
     async (endring: Partial<Chatvalg>) => {
       const valg = await direkteapi.settChatvalg(endring)
+      husk(valg)
       sett({ ...verdi, valg })
       // Om det kan skrives i samtalene, følger bryteren: lista og de åpne samtalene med en gang.
       glemProfilkortene()
       sjekk()
       useDirektesamtale.oppfriskAlle()
     },
-    [verdi, sett, sjekk],
+    [verdi, sett, sjekk, husk],
   )
 
   /** Noe den innloggede har endret (som en blokkering): lista og de åpne samtalene hentes på nytt. */

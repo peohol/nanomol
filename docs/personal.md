@@ -350,6 +350,24 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   vedkommende ble aktiv. Mangler et fravær med vaktfritak (for eksempel
   ferie) for en dag med registrert vakt, får medarbeideren forventning den
   dagen. Slike feil rettes ved å registrere fraværet.
+- **Utjevningen skjer mellom dem som er med i perioden** (vedtatt av Peder
+  20.12.2026, [#1074](https://github.com/peohol/nanomol/issues/1074)). En
+  medarbeider uten andel av perioden (sluttet, uten kvalifikasjonen, eller
+  med vaktfritak eller vaktandel 0 % alle dagene) kan verken ta igjen eller
+  gi fra seg vakter i planen. Skjevheten deres bæres av dem som er med,
+  fordelt etter forventningen hver av dem hadde de dagene i tidshorisonten
+  medarbeideren selv var med i fordelingen. Den som ikke var med da
+  skjevheten oppsto, for eksempel en som begynte etterpå eller hadde
+  vaktfritak de dagene, bærer ingenting av den og får sin vanlige andel. Eksempel: fire likt stilte med 9, 5, 5 og 1
+  tidligere vakter (forventet 5 hver) og 10 nye. Har den med 1 sluttet, har
+  de tre andre 19 vakter fra før og skal ha 29 til sammen, 9⅔ hver: den med
+  9 får 1 ny, og de to andre 4 og 5. Begynner en nyansatt samtidig, får den
+  nyansatte 2 (andelen av perioden er 2,5), den med 9 ingen og de to andre
+  4 hver. Når alle er med, endrer dette ingenting. En som er med i bare
+  deler av perioden, bærer sin egen skjevhet innenfor grensene i neste
+  punkt. Kommer medarbeideren tilbake, regnes skjevheten på nytt fra de
+  faktiske vaktene. Borte uten vaktfritak er ikke «utenfor»: medarbeideren
+  har fortsatt sin andel (§6.2). Referent følger samme regel (§6.4).
 - **Utjevningen gir ikke en urimelig tett plan.** I én plan er målet for
   den som skal ta igjen, høyst en viss andel flere vakter enn sin
   rettferdige andel av perioden (foreløpig standard 50 %, justerbar i

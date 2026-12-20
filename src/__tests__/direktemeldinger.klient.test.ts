@@ -19,7 +19,8 @@ import {
   ulesteDirekte,
   type Direktesamtale,
 } from '../direktemeldinger/modell'
-import { hentDirekteoversikt, UTEN_DIREKTE } from '../direktemeldinger/useDirekte'
+import { hentDirekteoversikt, lagOversiktshenting, UTEN_DIREKTE } from '../direktemeldinger/useDirekte'
+import { SJELDEN_HVER } from '../hooks/useJevnligSjekk'
 import { IngenTilgang, Sperret } from '../gruppechat/kall'
 import { lagChatkontroller, type Chatkontroller } from '../gruppechat/kontroller'
 import type { Chatside, Direktemeta } from '../gruppechat/modell'
@@ -104,6 +105,60 @@ describe('oversikten', () => {
     const valg = { tillat_direktemeldinger: true, vis_aktiv: false }
     const pa = { mineDirektesamtaler: async () => [samtale('a')], mineChatvalg: async () => valg }
     expect(await hentDirekteoversikt(pa)).toEqual({ pa: true, samtaler: [samtale('a')], valg })
+  })
+
+  it('henter lista hver gang, men valgene bare første gang og når de er gamle (#1076)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      let valg = { tillat_direktemeldinger: true, vis_aktiv: false }
+      const api = { mineDirektesamtaler: vi.fn(async () => [samtale('a')]), mineChatvalg: vi.fn(async () => valg) }
+      const { hent } = lagOversiktshenting(api)
+      expect(await hent()).toEqual({ pa: true, samtaler: [samtale('a')], valg })
+      // Endret på en annen enhet: kommer med når valgene er gamle.
+      const forrige = valg
+      valg = { tillat_direktemeldinger: false, vis_aktiv: false }
+      vi.setSystemTime(Date.now() + SJELDEN_HVER - 1)
+      expect((await hent()).valg).toEqual(forrige)
+      expect(api.mineDirektesamtaler).toHaveBeenCalledTimes(2)
+      expect(api.mineChatvalg).toHaveBeenCalledTimes(1)
+      vi.setSystemTime(Date.now() + 1)
+      expect((await hent()).valg).toEqual(valg)
+      expect(api.mineChatvalg).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('bruker valgene den innloggede nettopp satte, også når en henting av de gamle svarer etterpå', async () => {
+    const satt = { tillat_direktemeldinger: false, vis_aktiv: true }
+    let svar!: (valg: typeof satt) => void
+    const api = {
+      mineDirektesamtaler: vi.fn(async () => [samtale('a')]),
+      mineChatvalg: vi.fn(() => new Promise<typeof satt>((ok) => (svar = ok))),
+    }
+    const { hent, husk } = lagOversiktshenting(api)
+    const forste = hent()
+    husk(satt)
+    svar({ tillat_direktemeldinger: true, vis_aktiv: false })
+    expect((await forste).valg).toEqual(satt)
+    expect((await hent()).valg).toEqual(satt)
+    expect(api.mineChatvalg).toHaveBeenCalledTimes(1)
+  })
+
+  it('glemmer valgene når direktemeldingene slås av, og henter dem igjen når de er på', async () => {
+    const valg = { tillat_direktemeldinger: true, vis_aktiv: true }
+    let pa = true
+    const api = {
+      mineDirektesamtaler: vi.fn(async () => (pa ? [] : Promise.reject(new IngenTilgang('Direktemeldingene er ikke slått på.')))),
+      mineChatvalg: vi.fn(async () => valg),
+    }
+    const { hent } = lagOversiktshenting(api)
+    await hent()
+    pa = false
+    expect(await hent()).toBe(UTEN_DIREKTE)
+    pa = true
+    expect(await hent()).toEqual({ pa: true, samtaler: [], valg })
+    expect(api.mineChatvalg).toHaveBeenCalledTimes(2)
   })
 })
 
