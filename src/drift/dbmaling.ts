@@ -40,6 +40,20 @@ export interface Funksjonsteller {
   buffere?: number
 }
 
+/** En planlagt jobb (pg_cron) slik loggen viser den. Vellykkede kjøringer ryddes etter et døgn, andre etter 30. */
+export interface Jobbteller {
+  plan: string
+  aktiv: boolean
+  /** Kjøringer og mislykkede kjøringer det siste døgnet. */
+  kjoringer: number
+  feilet: number
+  /** Mislykkede kjøringer de siste 30 døgnene. */
+  feilet30: number
+  /** Lengste kjøring det siste døgnet, i sekunder. */
+  maksS: number | null
+  sisteFeil: string | null
+}
+
 export interface Rpctrafikk {
   kall: number
   feil5xx: number
@@ -88,6 +102,8 @@ export interface Maling {
   /** Når pg_stat_statements sist ble nullstilt; funksjonstellerne gjelder siden da. */
   statistikkFra: string | null
   funksjoner: Record<string, Funksjonsteller>
+  /** De planlagte jobbene; mangler i eldre målinger og der pg_cron ikke finnes. */
+  jobber?: Record<string, Jobbteller>
   trafikk: Trafikk
 }
 
@@ -429,7 +445,32 @@ const prosent = (andel: number | null) => (andel === null ? '–' : `${avrund(an
 const tall = (verdi: number | null, enhet = '') => (verdi === null ? '–' : `${verdi}${enhet}`)
 const kort = (iso: string) => iso.slice(5, 16).replace('T', ' ')
 
-/** Rapporten i Markdown: fasene først, så de siste periodene. */
+/** De planlagte jobbene i siste måling, med en tydelig linje når en kjøring ikke har lyktes. */
+function jobbrapport(sist: Maling | undefined): string[] {
+  const jobber = Object.entries(sist?.jobber ?? {}).sort(([a], [b]) => a.localeCompare(b))
+  if (!jobber.length) return []
+  const sum = (felt: 'feilet' | 'feilet30') => jobber.reduce((n, [, j]) => n + j[felt], 0)
+  const status = sum('feilet')
+    ? `**${sum('feilet')} kjøringer lyktes ikke det siste døgnet.**`
+    : sum('feilet30')
+      ? `Alle kjøringene det siste døgnet lyktes; ${sum('feilet30')} lyktes ikke de siste 30 døgnene.`
+      : 'Ingen kjøringer har mislyktes de siste 30 døgnene.'
+  return [
+    '',
+    '### Planlagte jobber',
+    '',
+    status,
+    '',
+    '| Jobb | Plan | Kjøringer siste døgn | Mislykket siste døgn | Mislykket siste 30 døgn | Siste mislykkede (UTC) | Lengste kjøring |',
+    '|---|---|---|---|---|---|---|',
+    ...jobber.map(
+      ([navn, j]) =>
+        `| ${navn}${j.aktiv ? '' : ' (slått av)'} | \`${j.plan}\` | ${j.kjoringer} | ${j.feilet} | ${j.feilet30} | ${j.sisteFeil ? kort(new Date(j.sisteFeil).toISOString()) : '–'} | ${tall(j.maksS, ' s')} |`,
+    ),
+  ]
+}
+
+/** Rapporten i Markdown: fasene først, så de siste periodene, de planlagte jobbene og funksjonene. */
 export function rapport(malinger: readonly Maling[], antallPerioder = 16): string {
   const ps = perioder(malinger)
   const sist = [...malinger].sort((a, b) => a.tid.localeCompare(b.tid)).at(-1)
@@ -475,6 +516,7 @@ export function rapport(malinger: readonly Maling[], antallPerioder = 16): strin
         `${p.swapMBPerS} | ${p.sidefeilPerS} | ${p.iops} | ${p.tempMBPerTime} | ${tall(p.funksjoner[f1 as string]?.p95Ms ?? null, ' ms')} | ${tall(p.funksjoner[f2 as string]?.p95Ms ?? null, ' ms')} | ${p.databaseMB} |`,
     )
   }
+  linjer.push(...jobbrapport(sist))
   const rader = sist ? funksjonstabell(ps, sist.tid) : []
   if (sist && rader.length) {
     linjer.push(

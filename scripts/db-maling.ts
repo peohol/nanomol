@@ -5,9 +5,9 @@
  *   npm run db:maling -- rapport --historikk <fil.jsonl> […] # skriver sammenligningen i Markdown;
  *                                                          # flere historikkfiler slås sammen
  *
- * En måling henter maskinens metrikker én gang, gjør én liten skrivebeskyttet
- * spørring mot statistikktabellene og tre små spørringer mot loggene (som ikke
- * går mot databasen). Trafikken telles fra der forrige måling i historikken sluttet,
+ * En måling henter maskinens metrikker én gang, gjør to små skrivebeskyttede
+ * spørringer (statistikktabellene og loggen etter de planlagte jobbene) og tre
+ * små spørringer mot loggene (som ikke går mot databasen). Trafikken telles fra der forrige måling i historikken sluttet,
  * høyst 24 timer tilbake (grensen i logg-API-et), og fram til ti minutter før
  * nå, fordi loggene kommer fram med litt forsinkelse. Den belaster ikke appen
  * og endrer ingenting.
@@ -23,6 +23,7 @@ import {
   lesMetrikker,
   rapport,
   type Funksjonsteller,
+  type Jobbteller,
   type Maling,
   type Rpctrafikk,
   type Trafikk,
@@ -126,6 +127,27 @@ async function databasetall(): Promise<Databasetall> {
   return rad
 }
 
+/** De planlagte jobbene og loggen etter dem; ingenting når prosjektet ikke har pg_cron. */
+async function jobber(): Promise<Record<string, Jobbteller> | undefined> {
+  const dogn = (felt: string, vilkar = 'true') => `count(*) filter (where ${vilkar} and r.start_time > now() - interval '${felt}')`
+  try {
+    const [rad] = await sql<{ jobber: Record<string, Jobbteller> | null }>(`
+      select json_object_agg(j.jobname, json_build_object(
+               'plan', j.schedule, 'aktiv', j.active, 'kjoringer', d.kjoringer, 'feilet', d.feilet, 'feilet30', d.feilet30,
+               'maksS', d.maks_s, 'sisteFeil', d.siste_feil)) jobber
+      from cron.job j
+      cross join lateral (
+        select ${dogn('1 day')} kjoringer, ${dogn('1 day', "r.status = 'failed'")} feilet, ${dogn('30 days', "r.status = 'failed'")} feilet30,
+               round(max(extract(epoch from r.end_time - r.start_time)) filter (where r.start_time > now() - interval '1 day')::numeric, 1) maks_s,
+               max(r.start_time) filter (where r.status = 'failed') siste_feil
+        from cron.job_run_details r where r.jobid = j.jobid
+      ) d`)
+    return rad?.jobber ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
 async function mal(historikkfil: string) {
   const historikk = existsSync(historikkfil) ? lesHistorikk(readFileSync(historikkfil, 'utf8')) : []
   const naa = new Date()
@@ -135,11 +157,12 @@ async function mal(historikkfil: string) {
   const forrige = historikk.map((m) => Date.parse(m.trafikk.til)).sort((a, b) => b - a)[0]
   const tidligst = til.getTime() - MAKS_VINDU_TIMER * 3600_000
   const fra = new Date(forrige && forrige > tidligst && forrige < til.getTime() ? forrige : til.getTime() - STANDARDVINDU_TIMER * 3600_000)
-  const [maskin, tillegg, db, api] = await Promise.all([
+  const [maskin, tillegg, db, api, planlagte] = await Promise.all([
     metrikker(),
     management<unknown>('/billing/addons'),
     databasetall(),
     trafikk(fra.toISOString(), til.toISOString()),
+    jobber(),
   ])
   const funksjoner: Record<string, Funksjonsteller> = {}
   for (const [navn, f] of Object.entries(db.funksjoner ?? {})) {
@@ -164,6 +187,7 @@ async function mal(historikkfil: string) {
     teller: { ...maskin.teller, ...(db.tilkoblinger === null ? {} : { tilkoblinger: Number(db.tilkoblinger) }) },
     statistikkFra: db.statistikk_fra,
     funksjoner,
+    ...(planlagte ? { jobber: planlagte } : {}),
     trafikk: api,
   }
   appendFileSync(historikkfil, `${JSON.stringify(maling)}\n`)

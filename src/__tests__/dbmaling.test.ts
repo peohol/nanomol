@@ -279,6 +279,17 @@ describe('rapporten og historikken', () => {
     expect(tekst).toContain('| uleste_varsler | 100 | 2 | 20 | 0 | 1–7900 | 100 | 0 | 900 ms | 5 % | 300 (100) |')
   })
 
+  it('viser de planlagte jobbene og sier tydelig fra når en kjøring ikke har lyktes', () => {
+    const jobb = (feilet: number, feilet30: number) => ({ plan: '*/5 * * * *', aktiv: true, kjoringer: 288, feilet, feilet30, maksS: 1.4, sisteFeil: feilet30 ? '2026-12-17T10:35:00.000378+00:00' : null })
+    const med = (jobber: Maling['jobber']) => rapport([maling('2026-12-20T09:00:00.000Z'), maling('2026-12-20T12:00:00.000Z', { jobber })])
+    expect(med(undefined)).not.toMatch(/Planlagte jobber/)
+    expect(med({ enhetsvarsler: { ...jobb(0, 0), plan: '* * * * *', kjoringer: 1440 } })).toMatch(/Ingen kjøringer har mislyktes de siste 30 døgnene\./)
+    const eldre = med({ 'mobilinnlogging-rydd': jobb(0, 2), enhetsvarsler: jobb(0, 0) })
+    expect(eldre).toMatch(/Alle kjøringene det siste døgnet lyktes; 2 lyktes ikke de siste 30 døgnene\./)
+    expect(eldre).toContain('| mobilinnlogging-rydd | `*/5 * * * *` | 288 | 0 | 2 | 12-17 10:35 | 1.4 s |')
+    expect(med({ 'mobilinnlogging-rydd': jobb(3, 5), 'nanomeldinger-rydd': jobb(1, 1) })).toMatch(/\*\*4 kjøringer lyktes ikke det siste døgnet\.\*\*/)
+  })
+
   it('hopper over tomme, ødelagte og ukjente linjer', () => {
     const m = maling('2026-11-06T12:00:00.000Z')
     expect(lesHistorikk(`${JSON.stringify(m)}\n\n{ødelagt\n${JSON.stringify({ versjon: 2 })}\n`)).toEqual([m])
