@@ -49,6 +49,11 @@ tregere.
    parallelle jobber ([`tester.yml`](../.github/workflows/tester.yml)). Delene fylles etter hvor
    lenge testfilene tar, ikke etter antall, så ingen del blir mye tregere enn de andre (under).
 3. **Typekontroll og bygg**, parallelt med testene, når klassen krever det.
+   Typekontrollen gjelder hele repoet (`npm run typecheck`), også testene og
+   skriptene. Bygget (`npm run build`) er det samme som Vercel kjører, og
+   typekontrollerer bare koden som legges ut
+   ([`tsconfig.bygg.json`](../tsconfig.bygg.json)): en typefeil i en test
+   stopper PR-en her, men kan ikke stoppe en produksjonssetting.
 4. **Migrasjoner, tester og bygg**: den påkrevde sjekken på `main`. Grønn bare
    når 1 er grønn og 2 og 3 er grønne der omfanget krever dem.
 
@@ -118,6 +123,8 @@ CI eller nattkjøringen som de siste 14 døgnene ble rød og senere grønn på
 samme commit, med testene loggen melder som feilet. Lista står på kjøringen og
 i Issue-et «Ustabile tester i CI», som skrives på nytt hver natt og lukkes når
 lista er tom. Den er en oversikt, ikke en kontroll: den stopper ingenting.
+En test som er rettet, står der til den siste røde kjøringen er eldre enn
+14 døgn; les datoene.
 
 De vanlige årsakene i komponenttestene, og hvordan testen skrives i stedet:
 

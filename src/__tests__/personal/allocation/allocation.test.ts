@@ -74,6 +74,21 @@ describe('fasit: rollevekter og rettferdighet', () => {
     }
   });
 
+  it('avstand mellom vakter (#1088): to Vakt 1 på rad koster 18, fredag og mandag 2, for avstanden regnes i kalenderdager', () => {
+    // Én medarbeider får begge vaktene. Kostnaden er vekten (12) × belastningen (1,5 for Vakt 1) / avstanden i annen.
+    const one = onlyDuties(stateWith([person('a', 'lis')]), [S.duty1]);
+    const spacing = (from: string, to: string) => {
+      const p = propose(one, { from, to });
+      expect(countOf(p.state, 'a', S.duty1, from, to)).toBe(2);
+      return p.score.breakdown.spacing;
+    };
+    expect(DEFAULT_ALLOCATION.spacing).toBe(12);
+    // Mandag 4. og tirsdag 5. januar 2027: én dags avstand.
+    expect(spacing('2027-01-04', '2027-01-05')).toBeCloseTo(18, 6);
+    // Fredag 8. og mandag 11. januar: tre dagers avstand, en niendedel. Helgen imellom gjør at det ikke regnes som to dager på rad.
+    expect(spacing('2027-01-08', '2027-01-11')).toBeCloseTo(2, 6);
+  });
+
   it('ukedagene varierer: ingen får samme vakttype på samme ukedag mer enn nødvendig', () => {
     // 8 uker, 40 førstevakter: hver LIS har 40 · 2/6 ≈ 13, altså 2–3 per ukedag.
     const s = propose(twoAndTwo(), { from: '2027-01-04', to: '2027-02-26' }).state;
@@ -401,9 +416,10 @@ describe('rettferdighet over tid (Peders fasit 26.11.2026)', () => {
   it('historisk utjevning og rettferdighet i perioden har hver sin vekt', () => {
     const s = withHistory(twoLis(), S.duty1, [['a', 12], ['b', 8]]);
     const weights = (historyFairness: number, periodFairness: number): PlannerState => ({ ...s, rules: { ...s.rules, allocation: { ...DEFAULT_ALLOCATION, historyFairness, periodFairness } } });
-    // Bare rettferdighet i perioden: likt i perioden. Bare historikk: full utjevning.
+    // Bare rettferdighet i perioden: likt i perioden. Bare historikk (standardvekten): full utjevning. De andre målene
+    // har standardvektene sine: sju av ti dager gir B mange vakter på rad, og det veies mot utjevningen (#1088).
     expect(newCounts(weights(0, 10), S.duty1, ['a', 'b'])).toEqual([5, 5]);
-    expect(newCounts(weights(10, 0), S.duty1, ['a', 'b'])).toEqual([3, 7]);
+    expect(newCounts(weights(DEFAULT_ALLOCATION.historyFairness, 0), S.duty1, ['a', 'b'])).toEqual([3, 7]);
     const p = propose(s, NEW);
     expect(p.score.breakdown.history).toBeCloseTo(0, 6);
     expect(p.score.breakdown.period).toBeCloseTo(DEFAULT_ALLOCATION.periodFairness * (2 * 2 + 2 * 2), 6);

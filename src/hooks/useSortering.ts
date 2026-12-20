@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import type { DropResult, SortableBoard } from '@peohol/smett'
 import { oktvakt } from '../auth/oktskifte'
+import { naarLedig } from './useNaarLedig'
 import '../styles/sortering.css'
 
 /** En flytting brukeren har gjort ved å dra, med mus, finger eller tastatur. */
@@ -122,6 +123,31 @@ export function useEtterDrag<T>(verdi: T): T {
   return vist.current
 }
 
+/** Det som viser at noen er på vei til å bruke lista: pekeren over den, eller fokus i den. */
+const TAR_I = ['pointerover', 'focusin'] as const
+
+/**
+ * Venter til lista trenger dra-og-slippet: nettleseren har tid til overs
+ * (`naarLedig`), eller noen er på vei til å bruke den. Slik er biblioteket på
+ * plass før det første draget, uten at det hentes mens siden bygges opp.
+ */
+function forBruk(element: HTMLElement): { klar: Promise<void>; avbryt: () => void } {
+  let avbryt = () => {}
+  const klar = new Promise<void>((ferdig) => {
+    const naa = () => {
+      avbryt()
+      ferdig()
+    }
+    const ikkeLedig = naarLedig(naa)
+    for (const hendelse of TAR_I) element.addEventListener(hendelse, naa)
+    avbryt = () => {
+      ikkeLedig()
+      for (const hendelse of TAR_I) element.removeEventListener(hendelse, naa)
+    }
+  })
+  return { klar, avbryt }
+}
+
 /**
  * Dra-og-slipp i lister, med Smett (`@peohol/smett`) over dnd-kit: loddrett,
  * innenfor en liste og mellom lister. Diskusjonsmenyen sorterer kategoriene og
@@ -150,7 +176,10 @@ export function useEtterDrag<T>(verdi: T): T {
  * bare så lenge komponenten med lista står, og kontoen i fanen er den samme
  * som da draget begynte (`oktvakt`). Ellers legges lista bare tilbake.
  *
- * Biblioteket hentes først når lista vises, så det ikke tynger appen ellers.
+ * Biblioteket hentes først når lista er vist og nettleseren har tid til
+ * overs, eller straks pekeren eller tastaturet kommer til lista
+ * ({@link forBruk}), så det verken tynger appen ellers eller konkurrerer med
+ * det som skal vises først.
  * Kan det ikke tas i bruk (en nettleser uten det dnd-kit trenger), står lista
  * uten dra-og-slipp; knappene for å flytte virker uansett.
  */
@@ -185,9 +214,12 @@ export function useSortering(
     let slipp: Promise<void> | null = null
     /** Kontoen er den samme som da draget begynte. */
     let sammeKonto = oktvakt()
+    /** Ventingen på at lista skal trenge biblioteket. */
+    let venter: ReturnType<typeof forBruk> | undefined
 
     // Gjør et tidligere brett på samme liste fortsatt ferdig et slipp, venter dette til det er over.
     void (avsluttes.get(element) ?? Promise.resolve())
+      .then(() => (ferdig ? null : (venter = forBruk(element)).klar))
       .then(() => (ferdig ? null : import('@peohol/smett')))
       .then((smett) => {
         if (!smett || ferdig) return
@@ -323,6 +355,7 @@ export function useSortering(
 
     return () => {
       ferdig = true
+      venter?.avbryt()
       const avslutt = () => {
         stopp?.()
         brett?.destroy()

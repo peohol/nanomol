@@ -13,10 +13,11 @@ import {
   KJENTE_AVVIK,
   lesMigrasjonsfil,
   md5,
+  transaksjonsblokkfeil,
   utrullingsfeil,
   ventendeMigrasjoner,
 } from '../faginnhold/migrasjonshistorikk'
-import { ikkeAtomiske } from '../faginnhold/sqlsetninger'
+import { ikkeAtomiske, utenTransaksjonsblokk } from '../faginnhold/sqlsetninger'
 import { migrasjonsfiler } from './hjelp/testdatabase'
 
 const MAPPE = fileURLToPath(new URL('../../supabase/migrations', import.meta.url))
@@ -341,6 +342,41 @@ describe('ikke-atomiske migrasjoner', () => {
 
   it('finnes ikke blant migrasjonene som er kjørt', () => {
     const treff = migrasjonsfiler().filter((f) => ikkeAtomiske(readFileSync(`${MAPPE}/${f}`, 'utf8')).length)
+    expect(treff).toEqual([])
+  })
+})
+
+describe('setninger som krever en åpnet transaksjonsblokk', () => {
+  const fil = (innhold: string) => lesMigrasjonsfil('20261001000000_a.sql', innhold)
+
+  it('finner dem på toppnivå, der utrullingen sender dem uten begin', () => {
+    expect(
+      utenTransaksjonsblokk(`-- forklaring
+        lock table a, b in share row exclusive mode;
+        savepoint s; rollback to savepoint s; rollback transaction to s; release s;
+        declare c cursor for select 1;`),
+    ).toEqual(['lock table', 'savepoint', 'rollback to savepoint', 'release savepoint', 'declare cursor'])
+    expect(utenTransaksjonsblokk('LOCK a;')).toEqual(['lock table'])
+  })
+
+  it('lar dem stå i blokker og funksjoner, og lar andre setninger være', () => {
+    const vanlig = `do $$ begin lock table a in share row exclusive mode; end $$;
+      create function f() returns void language plpgsql as $$ declare c cursor for select 1; begin lock table a; end; $$;
+      create table lock_logg (release text, savepoint text);
+      create temporary table for_ on commit drop as select 1;
+      declare c cursor with hold for select 1; close c;
+      set local statement_timeout = 0; -- lock table a står bare i en kommentar`
+    expect(utenTransaksjonsblokk(vanlig)).toEqual([])
+    expect(transaksjonsblokkfeil([fil(vanlig)])).toEqual([])
+  })
+
+  it('stopper utrullingen uten noe merke som slipper dem gjennom', () => {
+    const feil = utrullingsfeil([fil('-- destruktiv-godkjent: Peder\nlock table a;\nalter table a add column b int;')])
+    expect(feil).toEqual([expect.stringContaining('20261001000000_a.sql: inneholder lock table på toppnivå')])
+  })
+
+  it('finnes ikke blant migrasjonene', () => {
+    const treff = migrasjonsfiler().filter((f) => utenTransaksjonsblokk(readFileSync(`${MAPPE}/${f}`, 'utf8')).length)
     expect(treff).toEqual([])
   })
 })

@@ -27,7 +27,7 @@ import {
 import { TITTEL_MEST, tekstTilLagring, type Kommentar } from '../../traad/modell'
 import { UnderOverskrift } from '../Overskriftsniva'
 import { Riktekst } from '../stoffside/Riktekst'
-import { Rikteksteditor } from '../stoffside/Rikteksteditor'
+import { Rikteksteditorlast } from '../stoffside/Rikteksteditorlast'
 import { Button } from '../Button'
 import { Ikonknapp } from '../Ikonknapp'
 import { Ikon } from '../ikon/Ikon'
@@ -451,7 +451,7 @@ function Tekstskjema({
   const [tekst, setTekst] = useBevart<Riktekstdokument>(`traad:${id}/tekst`, () => start ?? tomtDokument())
   return (
     <div className="kommentarskriver">
-      <Rikteksteditor dokument={tekst} onEndre={setTekst} etikett="Innlegget" referanser={false} direktelenker autofokus kompakt />
+      <Rikteksteditorlast dokument={tekst} onEndre={setTekst} etikett="Innlegget" referanser={false} direktelenker autofokus kompakt />
       <div className="skjema__knapper kommentarskriver__knapper">
         <Button variant="subtle" onClick={onAvbryt}>
           Avbryt

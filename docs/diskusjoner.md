@@ -277,7 +277,8 @@ tegnet dem og tegner den nye rekkefølgen fra tilstanden. Gjøres det før,
 setter dnd-kit inn igjen en rad React har tatt bort.
 
 Smett ligger som en pakket fil i `vendor/` (`peohol-smett-<versjon>.tgz`) og
-hentes først når lista vises. En ny versjon: bygg og pakk den i Smett-repoet
+hentes først når lista er vist og nettleseren har tid til overs, eller straks
+noen tar i lista. En ny versjon: bygg og pakk den i Smett-repoet
 (`npm pack`), legg filen i `vendor/`, pek `package.json` på den og kjør
 `npm install`.
 

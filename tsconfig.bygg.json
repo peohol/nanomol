@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": true,
+    "tsBuildInfoFile": "node_modules/.cache/nanomol-typekontroll/bygg.tsbuildinfo"
+  },
+  "include": ["src", "api", "middleware.ts", "vite.config.ts", "vite.server.config.ts", "supabase/functions/_delt"],
+  "exclude": ["src/**/__tests__", "src/**/*.test.ts", "src/**/*.test.tsx"]
+}

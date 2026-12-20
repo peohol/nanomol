@@ -156,9 +156,12 @@ async function apneMenyen() {
   await nesteBilde()
 }
 
-/** Åpner samtalen med gruppen fra lista, og venter til fokus er flyttet inn i den. */
-async function apneSamtalen(navn: RegExp) {
-  await userEvent.click(screen.getByRole('button', { name: navn }))
+/**
+ * Åpner samtalen fra lista (i `omrade` når to knapper har navnet), og venter
+ * til fokus er flyttet inn i den.
+ */
+async function apneSamtalen(navn: RegExp, omrade?: HTMLElement) {
+  await userEvent.click((omrade ? within(omrade) : screen).getByRole('button', { name: navn }))
   await nesteBilde()
 }
 
@@ -228,7 +231,7 @@ describe('chatmenyen', () => {
   it('viser en samtale i menyen, og merker den lest når den vises', async () => {
     vis()
     await apneMenyen()
-    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await apneSamtalen(/Sandkassegruppen/)
     expect(within(meny()).getByRole('heading', { name: 'Sandkassegruppen' })).toBeTruthy()
     expect(within(meny()).getByText('Gruppechat · 8 medlemmer')).toBeTruthy()
     expect(within(meny()).getByRole('link', { name: 'Til gruppen' }).getAttribute('href')).toBe(`#/grupper/${SANDKASSE}`)
@@ -245,7 +248,7 @@ describe('chatmenyen', () => {
     tilstand.chat.set(SANDKASSE, lagTestchat({ merkLest, flereEldre: true, kanModerere: true }))
     vis()
     await apneMenyen()
-    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await apneSamtalen(/Sandkassegruppen/)
     const chat = meny()
     // Meldingene etter dag med avsender, og eldre meldinger; ingen tekst om hvem som leser.
     expect(within(chat).queryByText(/^Leses av/)).toBeNull()
@@ -382,7 +385,7 @@ describe('chatmenyen', () => {
     )
     const { rerender } = render(app())
     await apneMenyen()
-    await userEvent.click(screen.getByRole('button', { name: /Sandkassegruppen/ }))
+    await apneSamtalen(/Sandkassegruppen/)
     expect(within(meny()).getByRole('log')).toBeTruthy()
     expect(oppdaterGruppene).not.toHaveBeenCalled()
     // Livstegnet gir `ingen_tilgang`; gruppen er borte fra lista og gruppene.
@@ -475,7 +478,7 @@ describe('direktemeldingene i chatmenyen', () => {
   it('viser samtalen med den andre øverst og den låste linjen i stedet for skrivefeltet', async () => {
     vis()
     await apneMenyen()
-    await userEvent.click(within(samtalelista()).getByRole('button', { name: /Kari/ }))
+    await apneSamtalen(/Kari/, samtalelista())
     expect(within(meny()).getByRole('heading', { name: 'Kari' })).toBeTruthy()
     expect(within(meny()).getByText('Direktemelding · @test.kari')).toBeTruthy()
     expect(within(meny()).queryByText('Bare dere to kan lese samtalen.')).toBeNull()
@@ -486,7 +489,7 @@ describe('direktemeldingene i chatmenyen', () => {
   it('åpner samtalen fra adressen #/chat/direkte/<id>, og utvider til den', async () => {
     const { gaaTil } = vis()
     await apneMenyen()
-    await userEvent.click(within(samtalelista()).getByRole('button', { name: /Kari/ }))
+    await apneSamtalen(/Kari/, samtalelista())
     await userEvent.click(screen.getByRole('button', { name: 'Utvid' }))
     expect(gaaTil).toHaveBeenLastCalledWith({ side: 'chat', samtale: { type: 'direkte', id: DM } }, undefined)
     expect(within(screen.getByRole('main', { name: 'Grupper og samtaler' })).getByRole('heading', { name: 'Kari' })).toBeTruthy()
@@ -602,7 +605,7 @@ describe('direktemeldingene i chatmenyen', () => {
     tilstand.api.blokkerBruker = vi.fn(async () => undefined)
     vis()
     await apneMenyen()
-    await userEvent.click(within(samtalelista()).getByRole('button', { name: /Kari/ }))
+    await apneSamtalen(/Kari/, samtalelista())
     await userEvent.click(within(meny()).getByRole('button', { name: 'Valg for samtalen med Kari' }))
     await userEvent.click(screen.getByRole('button', { name: 'Blokker Kari' }))
     expect(tilstand.api.blokkerBruker).not.toHaveBeenCalled()

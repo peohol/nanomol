@@ -3134,7 +3134,7 @@ describe('kjemiske grunndata', () => {
     vis('amitriptylin', k)
     // Metabolitten regnes om med molekylvekten siden alt har; litium hentes for seg.
     // Oppsummeringen av den lukkede seksjonen viser det samme som teksten.
-    expect(await screen.findByText('Nortriptylin 13–40 µg/L, litium 3500 µg/L', {}, { timeout: 3000 })).toBeTruthy()
+    expect(await screen.findByText('Nortriptylin 13–40 µg/L, litium 3500 µg/L')).toBeTruthy()
     expect(les).toHaveBeenCalledWith(['2160', '4543'])
     expect(les).toHaveBeenCalledWith(['28486'])
     await apneSkuff(user, 'Indikasjon')
@@ -3358,7 +3358,7 @@ describe('CYPinfo i «Farmakogenetikk»', () => {
     return { ...kilde({ data: bareKobling }), legemidler: legemiddelleser(), cypinfo }
   }
   /** Til den lukkede seksjonen sier hvilke gener CYPinfo har; romslig ventetid når mange tester kjører samtidig. */
-  const cypinfoHentet = () => screen.findByText(/CYPinfo: CYP2C19, CYP2D6/, {}, { timeout: 3000 })
+  const cypinfoHentet = () => screen.findByText(/CYPinfo: CYP2C19, CYP2D6/)
 
   it('viser alle CYPinfos anbefaling ved hver fenotype, etter sidens FEST-kobling', async () => {
     const user = userEvent.setup()

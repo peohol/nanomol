@@ -16,7 +16,9 @@ import {
   DOGN,
   feiledeTester,
   harUstabile,
+  MAKS_TREFF_PER_SOK,
   rodeSomBleGronne,
+  sokedogn,
   TITTEL,
   ustabilMarkdown,
   ustabiloversikt,
@@ -34,13 +36,17 @@ interface Kjoring {
 
 const MAKS_SIDER = 30
 
-/** Alle sidene av en liste i Actions-API-et, under nøkkelen `felt`. */
-async function alleSider<T>(api: Restkall, sti: string, felt: string): Promise<T[]> {
+/**
+ * Alle sidene av en liste i Actions-API-et, under nøkkelen `felt`. Med `tak`
+ * stopper den når søket har så mange treff at GitHub ikke gir alle.
+ */
+async function alleSider<T>(api: Restkall, sti: string, felt: string, tak?: number): Promise<T[]> {
   const ut: T[] = []
   for (let side = 1; side <= MAKS_SIDER; side += 1) {
     const svar = (await api(`${sti}${sti.includes('?') ? '&' : '?'}per_page=100&page=${side}`)) as Record<string, unknown> | null
     const rader = svar?.[felt]
     if (!Array.isArray(rader)) throw new Error(`Fikk ingen gyldig liste fra ${sti.split('?')[0]}.`)
+    if (tak !== undefined && (typeof svar?.total_count !== 'number' || svar.total_count >= tak)) throw new Error(`${svar?.total_count ?? 'Ukjent antall'} treff fra ${sti}: GitHub gir høyst ${tak}, så lista ville blitt ufullstendig.`)
     ut.push(...(rader as T[]))
     if (rader.length < 100) return ut
   }
@@ -48,9 +54,11 @@ async function alleSider<T>(api: Restkall, sti: string, felt: string): Promise<T
 }
 
 /** Jobbene i hvert forsøk på kjøringene som kan ha en rød jobb som ble grønn. */
-async function jobbforsok(api: Restkall, fra: string): Promise<Jobbforsok[]> {
+async function jobbforsok(api: Restkall, fra: Date, til: Date): Promise<Jobbforsok[]> {
   const kjoringer: Kjoring[] = []
-  for (const flyt of ARBEIDSFLYTER) kjoringer.push(...(await alleSider<Kjoring>(api, `actions/workflows/${flyt}/runs?created=${encodeURIComponent(`>=${fra}`)}`, 'workflow_runs')))
+  for (const flyt of ARBEIDSFLYTER) {
+    for (const dogn of sokedogn(fra, til)) kjoringer.push(...(await alleSider<Kjoring>(api, `actions/workflows/${flyt}/runs?created=${dogn}`, 'workflow_runs', MAKS_TREFF_PER_SOK)))
+  }
   const perCommit = new Map<string, Kjoring[]>()
   for (const k of kjoringer) perCommit.set(k.head_sha, [...(perCommit.get(k.head_sha) ?? []), k])
   // Bare en commit som er kjørt mer enn én gang, kan ha blitt både rød og grønn.
@@ -78,7 +86,7 @@ try {
   const na = new Date()
   const api = githubRest(repo, token)
   const logg = githubJobblogg(repo, token)
-  const rode = rodeSomBleGronne(await jobbforsok(api, new Date(na.getTime() - DOGN * 86_400_000).toISOString()))
+  const rode = rodeSomBleGronne(await jobbforsok(api, new Date(na.getTime() - DOGN * 86_400_000), na))
   const funn: { jobb: Jobbforsok; tester: string[] }[] = []
   for (const jobb of rode) funn.push({ jobb, tester: feiledeTester((await logg(jobb.id)) ?? '') })
   const oversikt = ustabiloversikt(funn)

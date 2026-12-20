@@ -331,6 +331,18 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   5. Variasjon i ukedager: lavere vekt.
 - **Historisk utjevning og rettferdighet i perioden har hver sin vekt**, og
   begge kan justeres i regelsettet.
+- **Avstand mellom vakter har standardvekten 12** (vedtatt av Peder
+  20.12.2026, [#1088](https://github.com/peohol/nanomol/issues/1088); før
+  6). To Vakt 1 på rad koster da 18 og to Vakt 2 12, mot 20 for hver
+  medarbeider som ligger én vakt fra målet sitt i den historiske
+  utjevningen. I simuleringene (`docs/personal-simulering.md`) ga det en
+  tredel færre vakter to dager på rad uten at rettferdigheten ble målbart
+  dårligere. Vekten kan fortsatt justeres i regelsettet, og et fagmiljø som
+  selv har satt den, beholder sin verdi. Avstanden måles i kalenderdager:
+  fredag og mandag er tre dagers avstand (en niendedel av kostnaden) og
+  regnes ikke som to dager på rad, fordi helgen ligger imellom. Vekten bør
+  ikke settes mye høyere som standard: fra omtrent 16 går avstand foran
+  utjevningen i fasiten under (12 og 8 tidligere ville gitt 4 og 6 nye).
 - **Tidshorisonten for historisk utjevning kan stilles.** Standard er
   365 dager bakover fra slutten av perioden som fordeles.
 - **Vakt 1 og vakt 2 utjevnes hver for seg.** En oppdatering av vaktplanen
@@ -384,7 +396,7 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   (forventet 12 og 6) og én vakt å fordele. Andelene er ⅔ og ⅓. Overlegen
   får vakten (målene ⅙ og ⅚); med 50 % alene ville målene vært ½ og ½, og
   LIS-en ville fått den. Står største ekstra utjevning på 0 %, tas ingenting
-  igjen. Grensen begrenser ønsket kompensasjon,
+  igjen, og gulvet gjelder ikke. Grensen begrenser ønsket kompensasjon,
   ikke faktisk antall vakter: dekning, låste og publiserte vakter,
   tilgjengelighet og avrunding går foran, så faktisk antall kan bli høyere,
   og planen skal da vise det. Prioritetsrekkefølgen over gjelder uendret,

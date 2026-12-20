@@ -1,0 +1,14 @@
+{
+  "id": "20261220-091250-235384",
+  "semver": "patch",
+  "opprettet": "2026-12-20T09:12:50Z",
+  "sammendrag": "Databaseendringen for kurateringskøen rulles ut igjen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Databaseendringen som lar kurateringskøen se hvor kurateringene står uten å lese arbeidsdokumentene, stoppet under utrullingen og holdt senere databaseendringer tilbake. Den er rettet, og kontrollen av nye databaseendringer stopper nå den samme feilen før den når produksjonen."
+  ],
+  "utenVarsel": true
+}

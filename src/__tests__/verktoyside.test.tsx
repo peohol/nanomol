@@ -433,7 +433,7 @@ describe('med en regel godkjent bare i testen', () => {
     await user.type(screen.getByRole('combobox', { name: 'Virkestoff pasienten bruker' }), 'Escitalopram')
     await user.type(screen.getByRole('textbox', { name: /Aktuell døgndose/ }), '25')
     // K6: ett nytt forsøk etter to sekunder, så feilen, i panelet; «Prøv igjen» leser på nytt.
-    const feil = await within(planpanel()).findByRole('alert', {}, { timeout: 4000 })
+    const feil = await within(planpanel()).findByRole('alert')
     expect(feil.textContent).toMatch(/Fikk ikke hentet preparatene fra FEST.*Nettverket svarte ikke\./)
     expect(legemidler.les).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole('radiogroup')).toBeNull()
@@ -674,7 +674,7 @@ describe('valgene som hører sammen', () => {
     const fremgang = screen.getByRole('group', { name: 'Fremgangsmåte' })
     await user.click(within(fremgang).getByRole('radio', { name: TEST_DEPOT.tittel }))
     await user.type(screen.getByRole('textbox', { name: /Aktuell døgndose/ }), '6')
-    const unntak = (vent = false) => (vent ? screen.findByRole('radiogroup', { name: 'Et syntetisk unntak som må besvares.' }, { timeout: 3000 }) : sporsmal('Et syntetisk unntak som må besvares.'))
+    const unntak = (vent = false) => (vent ? screen.findByRole('radiogroup', { name: 'Et syntetisk unntak som må besvares.' }) : sporsmal('Et syntetisk unntak som må besvares.'))
     await user.click(within(await unntak(true)).getByRole('radio', { name: 'Stemmer ikke' }))
     await user.click(screen.getByRole('checkbox', { name: /godkjenningsfritak/ }))
 
@@ -1516,7 +1516,7 @@ describe('pilotgjennomgangen med de godkjente reglene (P11.2, P11.4)', () => {
       await user.click(await screen.findByRole('button', { name: 'Aripiprazol: peroral → depotinjeksjon' }))
       await user.type(await screen.findByRole('textbox', { name: /Aktuell døgndose av aripiprazol/ }), '10')
       // FEST har flere former: steg 2 spør, og verktøyet velger ikke selv.
-      const form = await screen.findByRole('radiogroup', { name: 'Legemiddelform av aripiprazol' }, { timeout: 3000 })
+      const form = await screen.findByRole('radiogroup', { name: 'Legemiddelform av aripiprazol' })
       await user.click(within(form).getByRole('radio', { name: 'Tablett' }))
       // Uten svar: ingen plan, bare preparatene for steg 2 er hentet, og knappen sier hvor mange spørsmål som gjenstår.
       const hopp = await screen.findByRole('button', { name: /^(Ett|\d+) spørsmål igjen$/ })
