@@ -247,11 +247,12 @@
   user-select: none;
 }
 
-[data-dra] {
+/* `:where` avgrenser til brettet uten å endre hvor sterk regelen er. */
+:where(.registerbrett) [data-dra] {
   cursor: grab;
 }
 
-[data-dra] :is(button, a, input) {
+:where(.registerbrett) [data-dra] :is(button, a, input) {
   cursor: pointer;
 }
 
