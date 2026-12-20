@@ -21,7 +21,7 @@ import {
   PARSERVERSJON,
   type Legemiddeldata,
 } from '../cypinfo/modell'
-import { byggCypinfovisning, CYPINFO_VISES_FOR } from '../cypinfo/stoffside'
+import { byggCypinfovisning } from '../cypinfo/stoffside'
 import { listeavvik } from '../cypinfo/struktur'
 import { genene, gruppekall, parvisDekning, planlagteKall, produktet, synkroniserCypinfo } from '../cypinfo/synk'
 import { KILDEOPPSETT, lesDatakildestatus, vurderKilder } from '../datakilder/status'
@@ -414,7 +414,6 @@ describe('synkroniseringen', () => {
     const kariprazin = CYPINFOKOBLINGER.find((k) => k.side === 'Kariprazin')!
     const sporsmal = { fest_ider: ['ID_4596EE8B-CD03-43E0-AEA8-CDB60778EA43'], cypinfo_ider: [kariprazin.cypinfo_id] }
     // Visningen er for alle (23.11.2026), og databasen krever bare et aktivt medlemskap.
-    expect(CYPINFO_VISES_FOR).toBe('alle')
     const somAdmin = await faginnholdskall(db, admin).klientFor(admin).rpc('les_cypinfo', sporsmal)
     expect(somAdmin.error).toBeNull()
     const { data, error } = await faginnholdskall(db, admin).klientFor(bruker).rpc('les_cypinfo', sporsmal)

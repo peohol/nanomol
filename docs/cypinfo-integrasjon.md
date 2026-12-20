@@ -561,11 +561,11 @@ pasient noe sted, og fagsidene kaller aldri CYPinfo; de leser bare kopien.
 ## Visningen i «Farmakogenetikk»
 
 Bygd 17.11.2026, først bare for systemarkitektene, og for alle fra
-24.11.2026 (#551; `CYPINFO_VISES_FOR = 'alle'` i `src/cypinfo/stoffside.ts`;
-`systemarkitekter` setter den tilbake). Databasen følger bryteren:
-`les_cypinfo` krever et aktivt medlemskap (`20261123210000_cypinfo_for_alle.sql`);
-tilbake til bare systemarkitektene er `intern.krev_systemarkitekt` som i
-`20261117094000_cypinfo_visning.sql`, i samme endring som bryteren.
+24.11.2026 (#551). `les_cypinfo` krever et aktivt medlemskap
+(`20261123210000_cypinfo_for_alle.sql`). Bryteren for hvem som så CYPinfo
+(`CYPINFO_VISES_FOR`) ble fjernet 20.12.2026 (#1082): skal en ny kilde vises
+for systemarkitektene først, er det noen få linjer å skrive på nytt, og
+`intern.krev_systemarkitekt` som i `20261117094000_cypinfo_visning.sql`.
 
 CYPinfo får en egen gruppe, **«Anbefalinger fra CYPinfo»**, i seksjonen
 «Farmakogenetikk», under de redaksjonelle kortene. De
@@ -607,8 +607,8 @@ Bak den samme bryteren, for dem som ser CYPinfo (i dag alle):
 - **Søket i hele kunnskapsbasen** finner det samme, med kilden `cypinfo` i
   `globaltSok.ts`: `les_cypinfo` for alle legemidlene sidene er koblet til, i
   kall på høyst 200 ID-er, og hver side får sin del med samme regel som siden
-  selv (`cypinfoFor`). Kilden gis bare når `cypinfoSynlig` er sann
-  (`Kontoflate.tsx`), og indeksen hentes på nytt når det endres. `sokedata_versjoner`
+  selv (`cypinfoFor`). Kilden gis ikke når CYPinfo er stanset
+  (`lagCypinfosokOmIBruk`). `sokedata_versjoner`
   har nøkkelen `cypinfo` (den siste fullførte hentingen), så det som er lagret
   i nettleseren, bare leses på nytt når CYPinfo er endret.
 - **Direktelenker** til kortene: `#/stoff/<side>/farmakogenetikk/cypinfo-<navn>`
@@ -749,7 +749,7 @@ katalogen.
   gengruppe (i utdraget 25 + 9 + 20), så hver anbefaling har ID, nivå og tekst.
 - Et tomt svar, 5xx, tidsavbrudd og ny form stopper kjøringen, og katalogen fra
   før står.
-- Fagsiden viser CYPinfo for alle (`CYPINFO_VISES_FOR = 'alle'`), og
+- Fagsiden viser CYPinfo for alle, og
   oppsummeringen sier aldri «ingen relevante gener» når CYPinfo sier noe annet
   (#544).
 

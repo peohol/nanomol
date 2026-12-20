@@ -15,8 +15,8 @@
  *   samme preparatene og interaksjonene som seksjonene på siden viser.
  * - **cypinfo**: `les_cypinfo` gir CYPinfos anbefalinger for alle
  *   legemidlene sidene er koblet til, i noen få kall. Hver side får sin del
- *   (`cypinfoFor`). Bare for dem som ser CYPinfo på fagsidene
- *   (`CYPINFO_VISES_FOR`); for andre gis kilden ikke.
+ *   (`cypinfoFor`). Kilden gis ikke når CYPinfo er stanset
+ *   (`lagCypinfosokOmIBruk`).
  * - **laboratorier**: `les_laboratoriesok` gir navnene og metodene i
  *   analysene fra Farmakologiportalen for alle forbindelsene i registeret, og
  *   hver side får de samme analysene som seksjonen på siden viser.

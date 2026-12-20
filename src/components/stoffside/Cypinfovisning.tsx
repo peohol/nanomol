@@ -3,7 +3,6 @@ import type { Niva } from '../../cypinfo/modell'
 import {
   CYPINFO_ADRESSE,
   CYPINFO_TITTEL,
-  CYPINFO_VISES_FOR,
   gensettittel,
   legemiddeloppsummering,
   type Cypinfolegemiddel,
@@ -50,7 +49,6 @@ export function Cypinfovisning({ tilstand }: { tilstand: Cypinfotilstand }) {
           <>
             Hva CYPinfo anbefaler ved de ulike fenotypene, med CYPinfos tekst. For en pasients eget resultat:{' '}
             <Kildelenke lenke={CYPINFO_ADRESSE}>cypinfo.no</Kildelenke>.
-            {CYPINFO_VISES_FOR === 'systemarkitekter' && ' Vises foreløpig bare for systemarkitekter.'}
           </>
         }
       >

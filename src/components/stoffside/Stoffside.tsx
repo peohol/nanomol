@@ -58,9 +58,7 @@ import { BIVIRKNINGSPANEL, bivirkningsreferanser } from '../../bivirkninger/refe
 import { visningForKort } from '../../bivirkninger/stoffside'
 import type { Visning } from '../../bivirkninger/modell'
 import { useStoffside, type Sidemodus } from './useStoffside'
-import { cypinfoSynlig } from '../../cypinfo/stoffside'
 import { INTERAKSJONSPANEL, PREPARATPANEL } from '../../legemiddeldata/stoffside'
-import { useRettigheter } from '../../auth/rettigheter'
 import type { Stoff, Stoffregister } from '../../domain/stoffregister'
 import { useFanetittel } from '../../hooks/useFanetittel'
 import { Ventedekke } from '../venting/Ventedekke'
@@ -190,7 +188,7 @@ function Innhold({ stoff: slug, sted, register, onLukk, utgave }: StoffsideProps
   const koblet = useMemo(() => finnKobling(modell).kobling.virkestoff.map((v) => v.fest_id), [modell])
   const legemidler = useLegemidler(koblet)
   const interaksjoner = useInteraksjoner(legemidler, koblet)
-  const cypinfo = useCypinfo(koblet, navn, cypinfoSynlig(useRettigheter())).tilstand
+  const cypinfo = useCypinfo(koblet, navn).tilstand
   const bivirkninger = useBivirkninger(slug).tilstand
   const kjemi = useKjemi(slug)
   const laboratorier = useLaboratorieanalyser(slug, kjemi)

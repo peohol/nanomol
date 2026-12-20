@@ -1,6 +1,4 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useRettigheter } from '../../auth/rettigheter'
-import { cypinfoSynlig } from '../../cypinfo/stoffside'
 import { STANSEDE_KILDER, stansFor } from '../../datakilder/stans'
 import { KILDEOPPSETT, type Datakilde } from '../../datakilder/status'
 import type { Rute } from '../../domain/rute'
@@ -18,12 +16,11 @@ import { Sidesammenligning, Utgavevisning } from './Utgavevisning'
 
 /**
  * Kildene en tidligere versjon viser data fra slik de er nå, uten dem som er
- * stanset (`STANSEDE_KILDER`), og med CYPinfo bare for den som ser CYPinfo på
- * fagsidene (`cypinfoSynlig`): «FEST, CYPinfo, PubChem og Farmakologiportalen».
+ * stanset (`STANSEDE_KILDER`): «FEST, CYPinfo, PubChem og Farmakologiportalen».
  * ClinPGx og CPIC er fjernet (#437).
  */
-export function navaerendeKilder(medCypinfo: boolean, stansede = STANSEDE_KILDER): string {
-  const kilder: Datakilde[] = ['fest', ...(medCypinfo ? (['cypinfo'] as const) : []), 'pubchem', 'farmakologiportalen']
+export function navaerendeKilder(stansede = STANSEDE_KILDER): string {
+  const kilder: Datakilde[] = ['fest', 'cypinfo', 'pubchem', 'farmakologiportalen']
   return LISTE.format(kilder.filter((k) => !stansFor(k, stansede)).map((k) => KILDEOPPSETT[k].navn))
 }
 
@@ -69,7 +66,7 @@ export function Versjonsside({ stoff, nr, ...props }: Utgavesideprops & { stoff:
 
 function Versjonsinnhold({ stoff, nr, onGaaTil, onLukk, ...props }: Utgavesideprops & { stoff: string; nr: number }) {
   const { kuratering, kanRedigere } = useFaginnholdskilde()
-  const kilder = navaerendeKilder(cypinfoSynlig(useRettigheter()))
+  const kilder = navaerendeKilder()
   const hent = useCallback(async () => {
     if (!kuratering) throw new Error('Versjonene er ikke tilgjengelige her.')
     const [versjon, versjoner] = await Promise.all([kuratering.versjon(stoff, nr), kuratering.versjoner(stoff)])

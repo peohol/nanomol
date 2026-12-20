@@ -428,20 +428,16 @@ describe('innloggingen som System Bot', () => {
     expect(a.forsok).toEqual([`${SYSTEMBOT}@auth.ousfar.invalid`])
   })
 
-  it('prøver brukernavnet i OUSFAR_TESTBRUKER bare når systembot ikke kommer inn (før omdøpingen er rullet ut)', async () => {
+  it('prøver ikke lenger et brukernavn fra miljøet (omdøpingen til systembot er rullet ut, #698)', async () => {
     const a = auth(['kuratortest@auth.ousfar.invalid'])
-    expect('klient' in (await loggInnSomTestbruker({ ...MILJO, OUSFAR_TESTBRUKER: 'kuratortest' }, a.lag))).toBe(true)
-    expect(a.forsok).toEqual([`${SYSTEMBOT}@auth.ousfar.invalid`, 'kuratortest@auth.ousfar.invalid'])
-    const b = auth([`${SYSTEMBOT}@auth.ousfar.invalid`])
-    await loggInnSomTestbruker({ ...MILJO, OUSFAR_TESTBRUKER: 'kuratortest' }, b.lag)
-    expect(b.forsok).toEqual([`${SYSTEMBOT}@auth.ousfar.invalid`])
+    expect('feil' in (await loggInnSomTestbruker({ ...MILJO, OUSFAR_TESTBRUKER: 'kuratortest' }, a.lag))).toBe(true)
+    expect(a.forsok).toEqual([`${SYSTEMBOT}@auth.ousfar.invalid`])
   })
 
   it('melder hva som mangler, uten passordet eller feilteksten fra innloggingen', async () => {
     const a = auth([])
-    const feil = await loggInnSomTestbruker({ ...MILJO, OUSFAR_TESTBRUKER: 'Ugyldig navn' }, a.lag)
+    const feil = await loggInnSomTestbruker(MILJO, a.lag)
     expect(feil).toEqual({ feil: 'System Bot kunne ikke logge inn (400). Kontroller passordet i hemmeligheten OUSFAR_TESTPASSORD.' })
-    // Et ugyldig brukernavn prøves ikke.
     expect(a.forsok).toEqual([`${SYSTEMBOT}@auth.ousfar.invalid`])
     expect(JSON.stringify(feil)).not.toMatch(/syntetisk-passord-xyz|Ugyldig/)
     expect(await loggInnSomTestbruker({ ...MILJO, OUSFAR_TESTPASSORD: '' }, a.lag)).toEqual({

@@ -29,12 +29,15 @@ npm run dev        # utviklingsserver
 npm run build      # typesjekk + produksjonsbygg til dist/
 npm test           # hele testbatteriet, inkludert kontrastmåling av paletten
 npm run test:berort  # bare testene endringene mot origin/main kan påvirke (docs/testing.md)
-npm run data       # bygger datasettene på nytt fra kildene i originaldata/
+npm run data       # bygger test- og importgrunnlaget på nytt fra originaldata/
 ```
 
 `npm run data` bygger `src/data/analytter.json` (fra `kommentarer.pdf`) og
-`src/data/antihypertensiver.json` (fra `AHT.docx`). Datasettene er sjekket inn,
-så det trengs bare når kildene endres. PDF-lesingen krever Python 3 med
+`src/data/antihypertensiver.json` (fra `AHT.docx`). Appen leser ikke disse
+filene: analyttkatalogen ligger i databasen siden 15.11.2026 og endres med en
+migrasjon (`docs/fagmiljoer.md`, «Analyttkatalogen per fagmiljø»). Filene er
+kildegrunnlaget katalogen ble importert fra, og fasit for testene. De er
+sjekket inn, så skriptet trengs bare når kildene endres. PDF-lesingen krever Python 3 med
 `pdfplumber` (`pip install pdfplumber`); markdown- og Word-lesingen krever
 ingenting ekstra.
 
@@ -138,9 +141,9 @@ valget huskes til neste gang.
 scripts/build_data.py       Leser kommentarer.pdf og bygger psykofarmakadatasettet
 scripts/build_antihypertensiver.py
                             Leser AHT.docx og bygger antihypertensivdatasettet
-src/data/analytter.json     Generert datasett (sjekket inn)
+src/data/analytter.json     Generert test- og importgrunnlag (sjekket inn)
 src/data/antihypertensiver.json
-                            Generert datasett (sjekket inn)
+                            Generert test- og importgrunnlag (sjekket inn)
 src/data/aliaser.json       Håndholdte ekstra søkeord per analyttkode
 src/data/endringer/         Én fil per endring, uten versjonsnummer (håndholdt)
 src/data/endringslogg.ts    Endringsloggen appen viser: de nye endringene over arkivet

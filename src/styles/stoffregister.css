@@ -120,9 +120,7 @@
   color: var(--blekk-dempet);
 }
 
-.stoffkort__handlinger,
-.stoffkort__redigering,
-.stoffkort__plassering {
+.stoffkort__handlinger {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -135,59 +133,6 @@
 
 .stoffkort__handlinger .knapp {
   text-decoration: none;
-}
-
-.stoffkort__plassering {
-  padding-top: var(--rom-3);
-  border-top: var(--kant) solid var(--linje);
-  font-size: var(--tekst-liten);
-}
-
-.stoffkort__etikett {
-  font-weight: var(--vekt-halvfet);
-  color: var(--blekk-dempet);
-}
-
-.stoffkort__plass {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--rom-1);
-  padding: 0 var(--rom-1) 0 var(--rom-3);
-  min-height: var(--hoyde-liten);
-  background: var(--flate-hevet);
-  border-radius: var(--runding-pille);
-}
-
-.stoffkort__plass:not(:has(button)) {
-  padding-right: var(--rom-3);
-}
-
-.stoffkort__fjern {
-  display: grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  color: var(--blekk-dempet);
-  background: transparent;
-  border: 0;
-  border-radius: var(--runding-pille);
-  cursor: pointer;
-}
-
-.stoffkort__fjern:hover,
-.stoffkort__fjern:focus-visible {
-  color: var(--blekk);
-  background: var(--flate);
-}
-
-.stoffkort__velg {
-  width: auto;
-  min-height: var(--hoyde-liten);
-  font-size: var(--tekst-liten);
-}
-
-.stoffkort__redigering {
-  margin-left: calc(-1 * var(--rom-2));
 }
 
 /* --- Arkivet og papirkurven --------------------------------------------------- */

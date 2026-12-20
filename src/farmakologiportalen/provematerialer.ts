@@ -38,7 +38,3 @@ export const matrisenokkel = (navn: string): string => navn.normalize('NFC').rep
 export function matriseFor(provemateriale: string | null | undefined): Matrise | null {
   return provemateriale ? (ETTER_KILDE.get(matrisenokkel(provemateriale)) ?? null) : null
 }
-
-export function finnMatrise(nokkel: string): Matrise | undefined {
-  return MATRISER.find((m) => m.nokkel === nokkel)
-}

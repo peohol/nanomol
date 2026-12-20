@@ -123,23 +123,6 @@
   border-top: var(--kant) solid var(--linje);
 }
 
-.grupperad__navn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--rom-1);
-  min-width: 0;
-}
-
-.grupperad__lenke {
-  color: inherit;
-  text-decoration: none;
-}
-
-.grupperad__lenke:hover .brukerrad__fullt,
-.grupperad__lenke:focus-visible .brukerrad__fullt {
-  text-decoration: underline;
-}
-
 /* --- Fanene ----------------------------------------------------------------- */
 
 /* Fanene på en side som lenker: i gruppen og på endringsforslagene. */
@@ -192,19 +175,6 @@ button.gruppeside__fane {
 
 .gruppeside__fane:hover {
   color: var(--blekk);
-}
-
-/* Tallet på det som venter eller er nytt i fanen. */
-.gruppeside__fanetall {
-  min-width: 1.25rem;
-  padding: var(--rom-1) var(--rom-2);
-  font-size: var(--tekst-merke);
-  font-weight: var(--vekt-halvfet);
-  line-height: 1;
-  text-align: center;
-  color: var(--paa-aksent);
-  background: var(--aksent);
-  border-radius: var(--runding-pille);
 }
 
 /* --- Idéene i gruppen ------------------------------------------------------ */

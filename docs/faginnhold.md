@@ -806,9 +806,7 @@ viser — de samme som seksjonene bygger av de fullstendige legemiddeldataene,
 som en test kontrollerer for hvert virkestoff i FEST-utdraget;
 `les_cypinfo` gir CYPinfos anbefalinger for alle legemidlene sidene er
 koblet til, og hver side får sin del med samme regel som siden selv
-(`cypinfoFor`), for dem som ser CYPinfo på fagsidene (`CYPINFO_VISES_FOR`,
-alle fra 23.11.2026; ellers gis kilden ikke, og indeksen hentes på nytt når det
-endres); og `les_laboratoriesok` navnene og metodene i
+(`cypinfoFor`), for alle (fra 23.11.2026), og ikke når CYPinfo er stanset; og `les_laboratoriesok` navnene og metodene i
 laboratorieanalysene fra Farmakologiportalen for alle forbindelsene i
 registeret, uten måleområdene, så hver side får de samme analysene som
 seksjonen viser (`velgAnalyser` i `src/farmakologiportalen/stoffside.ts`).

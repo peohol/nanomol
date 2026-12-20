@@ -8,7 +8,7 @@ import { regelsettfelter, tekstene, visRingegrense } from '../../regler/visning'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { seksjonsikon } from '../stoffside/panelvisning'
-import { Detaljkort, Seksjon, seksjonsanker } from '../seksjoner/Seksjon'
+import { Detaljkort, Seksjon } from '../seksjoner/Seksjon'
 import { Uthev } from '../Uthev'
 import { kommentarnavnoppslag, Regelhistorikk, upubliserteFelt } from './Regelhistorikk'
 import { Regelredigering, type RegelredigeringProps } from './Regelredigering'
@@ -16,9 +16,6 @@ import { Regelsimulator, Regeltabell } from './Regeltabell'
 
 /** Nøkkelen seksjonen har i adressen (`#/analytt/KODE/fortolkning`), som scenarioreglene. */
 export const FORTOLKNING = 'fortolkning'
-
-/** Ankeret seksjonen har på siden. */
-export const FORTOLKNING_ANKER = seksjonsanker(FORTOLKNING)
 
 /** Feltene oppsummeringene sammenligner, med tekstene regelsettet har slått opp. */
 export function regelsettfelterMedTekst(regelsett: Intervallregelsett) {
