@@ -30,8 +30,17 @@ import { REPO } from '../../supabase/functions/_delt/identitet.js'
 export const MCP_PROTOKOLL = '2025-06-18'
 const MCP_PROTOKOLLER = new Set(['2024-11-05', '2025-03-26', MCP_PROTOKOLL])
 
-/** Svaret fra databasen på én handling, eller feilen med HTTP-statusen den svarer til. */
-export type Utfall = { ok: true; data: unknown } | { ok: false; status: number; kode: string; feil: string }
+/**
+ * Svaret fra databasen på én handling, eller feilen med HTTP-statusen den
+ * svarer til. `detaljer` er det databasen ellers sier om en feil den har
+ * svart på selv (grenens status, årsaken, objektene det gjelder).
+ */
+export type Utfall =
+  | { ok: true; data: unknown }
+  | { ok: false; status: number; kode: string; feil: string; detaljer?: Record<string, unknown> }
+
+/** Feilen slik agenten får den, i `/api/kuratering` og som verktøyfeil i MCP. */
+const feilsvar = (utfall: Extract<Utfall, { ok: false }>) => ({ ...utfall.detaljer, feil: utfall.feil, kode: utfall.kode })
 
 const STATUS_FOR_KODE: Record<string, number> = { '42501': 403, PT404: 404, PT409: 409, '22023': 400, '22P02': 400 }
 
@@ -54,19 +63,26 @@ export async function utforHandling(klient: SupabaseClient, nokkel: string, hand
   const { data: svaret, error } = await klient.rpc('kuratering_agent', { nokkel, handling, data: figurer.verdi })
   if (error) return feilutfall(error.code, error.message, 'Databasen svarte med en feil.')
   // En handling som må lagre utfallet av en feil (publiseringen blokkerer
-  // grenen med grunnen), svarer `{ok: false, kode, feil}` i stedet for å kaste den.
-  if (erAvvist(svaret)) return feilutfall(svaret.kode, svaret.feil, 'Publiseringen feilet; grenen er blokkert, og grunnen står i den.')
+  // grenen med grunnen), svarer `{ok: false, kode, feil, …}` i stedet for å
+  // kaste den. Resten av svaret (grenens status, og årsaken og objektene når
+  // et utkast står i veien) er skrevet for agenten og følger med feilen.
+  if (erAvvist(svaret)) {
+    const { ok: _ok, kode, feil, ...resten } = svaret
+    const detaljer = Object.fromEntries(Object.entries(resten).filter(([, verdi]) => verdi !== null && verdi !== undefined))
+    return feilutfall(kode, feil, 'Publiseringen feilet, og grunnen står i grenen.', detaljer)
+  }
   return { ok: true, data: svaret }
 }
 
-const erAvvist = (svaret: unknown): svaret is { ok: false; kode?: string; feil?: string } =>
+const erAvvist = (svaret: unknown): svaret is { ok: false; kode?: string; feil?: string } & Record<string, unknown> =>
   svaret !== null && typeof svaret === 'object' && (svaret as { ok?: unknown }).ok === false
 
 // Feilene databasen gir med en kjent kode, er skrevet for agenten; andre
-// feil sier ingenting om databasen utad.
-function feilutfall(kode: string | undefined, melding: string | undefined, ukjent: string): Utfall {
+// feil sier ingenting om databasen utad, heller ikke i detaljene.
+function feilutfall(kode: string | undefined, melding: string | undefined, ukjent: string, detaljer: Record<string, unknown> = {}): Utfall {
   const status = STATUS_FOR_KODE[kode ?? '']
-  return status ? { ok: false, status, kode: kode!, feil: melding ?? ukjent } : { ok: false, status: 500, kode: kode ?? 'ukjent', feil: ukjent }
+  if (!status) return { ok: false, status: 500, kode: kode ?? 'ukjent', feil: ukjent }
+  return { ok: false, status, kode: kode!, feil: melding ?? ukjent, ...(Object.keys(detaljer).length > 0 ? { detaljer } : {}) }
 }
 
 export interface Avhengigheter {
@@ -91,7 +107,7 @@ export async function behandleKuratering(foresporsel: Request, miljo: Miljo, { k
   }
   if (typeof kropp?.handling !== 'string') return svar(400, { feil: 'Handlingen mangler.' })
   const utfall = await utforHandling(db, nokkel, kropp.handling, kropp.data)
-  return utfall.ok ? svar(200, utfall.data) : svar(utfall.status, { feil: utfall.feil, kode: utfall.kode })
+  return utfall.ok ? svar(200, utfall.data) : svar(utfall.status, feilsvar(utfall))
 }
 
 /* --- MCP ------------------------------------------------------------------ */
@@ -250,7 +266,7 @@ async function kallVerktoy(
   if (!utfall.ok && utfall.status === 403) return { utfall, svar: rpcFeil(id, -32001, utfall.feil) }
   const instruks = navn === 'oversikt' ? await lesInstruks() : null
   const foran = instruks === null ? undefined : `${INSTRUKSINNLEDNING}\n\n${instruks}`
-  return { utfall, svar: tekstsvar(id, utfall.ok ? utfall.data : { feil: utfall.feil, kode: utfall.kode }, !utfall.ok, foran) }
+  return { utfall, svar: tekstsvar(id, utfall.ok ? utfall.data : feilsvar(utfall), !utfall.ok, foran) }
 }
 
 /** `/api/kuratering-mcp`. */

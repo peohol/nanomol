@@ -2,12 +2,14 @@
  * Måling av bakgrunnskallene (#1076): hvor mange kall en åpen forsidefane
  * gjør i timen uten at brukeren ber om noe, i det lokale testmiljøet
  * (docs/qa-testmiljo.md). Klokka i siden styres (Playwrights `clock`), så en
- * time tar et par minutter.
+ * time tar et par minutter. For hvert forløp telles kallene per funksjon og
+ * tabell, og det høyeste antallet som var ute samtidig.
  *
  *   BAKGRUNN_UT=<fil.json> npx vite-node src/__tests__/qa/bakgrunnskallmaling.ts
  *
  * Forløpene (samme tidsplan hver gang, så før og etter kan sammenlignes):
  * - `stille`: fanen står synlig og urørt i en time.
+ * - `bruk`: pekeren flyttes i fanen hvert 2. minutt, uten fokus- eller fanebytter.
  * - `fokus`: vinduet får fokus hvert 2,5. minutt (24 ganger).
  * - `fokusbyger`: tre fokus i løpet av 30 s, hvert 5. minutt (36 fokus).
  * - `fanebytte`: fanen skjules i 30 s og vises igjen, hvert 5. minutt (12 ganger).
@@ -27,13 +29,14 @@ const STEG = 5_000
 
 interface Hendelse {
   ved: number
-  hva: 'fokus' | 'skjul' | 'vis'
+  hva: 'fokus' | 'skjul' | 'vis' | 'bruk'
 }
 const hvert = (ms: number, lag: (t: number) => Hendelse[]): Hendelse[] =>
   Array.from({ length: Math.floor(TIME / ms) }, (_, i) => lag(i * ms)).flat()
 
 const FORLOP: Record<string, Hendelse[]> = {
   stille: [],
+  bruk: hvert(120_000, (t) => [{ ved: t + 60_000, hva: 'bruk' }]),
   fokus: hvert(150_000, (t) => [{ ved: t + 20_000, hva: 'fokus' }]),
   fokusbyger: hvert(300_000, (t) => [
     { ved: t + 100_000, hva: 'fokus' },
@@ -58,6 +61,11 @@ function navn(adresse: string, database: ReadonlySet<string>): string | null {
 }
 
 async function utfor(side: Side, hendelse: Hendelse['hva']) {
+  if (hendelse === 'bruk') {
+    // En virkelig bevegelse med pekeren, til et nytt sted hver gang.
+    await side.mouse.move(300 + Math.round(Math.random() * 400), 300 + Math.round(Math.random() * 200))
+    return
+  }
   await side.evaluate((hva: string) => {
     const sett = (tilstand: 'visible' | 'hidden') => {
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => tilstand })
@@ -77,14 +85,30 @@ async function utfor(side: Side, hendelse: Hendelse['hva']) {
   }, hendelse)
 }
 
-async function mal(side: Side, database: ReadonlySet<string>, plan: Hendelse[]): Promise<Record<string, number>> {
-  const antall: Record<string, number> = {}
+interface Maling {
+  /** Kall i timen, per funksjon, tabell eller tjeneste. */
+  kall: Record<string, number>
+  /** Det høyeste antallet kall mot databasen som var ute samtidig. */
+  flestSamtidig: number
+}
+
+async function mal(side: Side, database: ReadonlySet<string>, plan: Hendelse[]): Promise<Maling> {
+  const kall: Record<string, number> = {}
+  const ute = new Set<Side>()
+  let flestSamtidig = 0
   const tell = (r: Side) => {
     if (r.method() === 'OPTIONS') return
     const n = navn(r.url(), database)
-    if (n) antall[n] = (antall[n] ?? 0) + 1
+    if (!n) return
+    kall[n] = (kall[n] ?? 0) + 1
+    if (n.startsWith('app:')) return
+    ute.add(r)
+    flestSamtidig = Math.max(flestSamtidig, ute.size)
   }
+  const ferdig = (r: Side) => ute.delete(r)
   side.on('request', tell)
+  side.on('requestfinished', ferdig)
+  side.on('requestfailed', ferdig)
   const ko = [...plan]
   for (let t = 0; t < TIME; t += STEG) {
     while (ko.length && ko[0]!.ved <= t) await utfor(side, ko.shift()!.hva)
@@ -93,7 +117,9 @@ async function mal(side: Side, database: ReadonlySet<string>, plan: Hendelse[]):
   }
   await vent(500)
   side.off('request', tell)
-  return antall
+  side.off('requestfinished', ferdig)
+  side.off('requestfailed', ferdig)
+  return { kall, flestSamtidig }
 }
 
 const s = await startLokalDatabase()
@@ -104,7 +130,7 @@ const tilbakestill = slaPaFunksjoner(s, 'gruppechat_aktivert', 'direktemeldinger
 const miljo = await apneTestmiljo()
 // Appen når databasen gjennom mellomtjeneren i det lokale miljøet (`lokalmiljo.ts`).
 const database = new Set([new URL(s.API_URL).host, '127.0.0.1:4174'])
-const resultat: Record<string, Record<string, Record<string, number>>> = {}
+const resultat: Record<string, Record<string, Maling>> = {}
 try {
   const valgte = process.env.BAKGRUNN_FORLOP?.split(',') ?? Object.keys(FORLOP)
   const kontoer = (process.env.BAKGRUNN_KONTOER ?? 'bruker,systemarkitekt').split(',')
@@ -122,11 +148,11 @@ try {
       await vent(8000)
       await side.clock.pauseAt(new Date(Date.now() + 15_000))
       await vent(1000)
-      const antall = await mal(side, database, FORLOP[forlop]!)
-      resultat[konto]![forlop] = antall
-      const supabase = Object.entries(antall).filter(([n]) => !n.startsWith('app:')).reduce((sum, [, n]) => sum + n, 0)
-      logg(`${konto} · ${forlop}: ${supabase} kall mot databasen i timen`)
-      for (const [n, a] of Object.entries(antall).sort((a, b) => b[1] - a[1])) logg(`    ${String(a).padStart(4)}  ${n}`)
+      const maling = await mal(side, database, FORLOP[forlop]!)
+      resultat[konto]![forlop] = maling
+      const supabase = Object.entries(maling.kall).filter(([n]) => !n.startsWith('app:')).reduce((sum, [, n]) => sum + n, 0)
+      logg(`${konto} · ${forlop}: ${supabase} kall mot databasen i timen, høyst ${maling.flestSamtidig} samtidig`)
+      for (const [n, a] of Object.entries(maling.kall).sort((a, b) => b[1] - a[1])) logg(`    ${String(a).padStart(4)}  ${n}`)
       await side.context().close()
     }
   }

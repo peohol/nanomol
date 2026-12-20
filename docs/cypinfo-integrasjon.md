@@ -608,7 +608,7 @@ Bak den samme bryteren, for dem som ser CYPinfo (i dag alle):
   `globaltSok.ts`: `les_cypinfo` for alle legemidlene sidene er koblet til, i
   kall på høyst 200 ID-er, og hver side får sin del med samme regel som siden
   selv (`cypinfoFor`). Kilden gis bare når `cypinfoSynlig` er sann
-  (`App.tsx`), og indeksen hentes på nytt når det endres. `sokedata_versjoner`
+  (`Kontoflate.tsx`), og indeksen hentes på nytt når det endres. `sokedata_versjoner`
   har nøkkelen `cypinfo` (den siste fullførte hentingen), så det som er lagret
   i nettleseren, bare leses på nytt når CYPinfo er endret.
 - **Direktelenker** til kortene: `#/stoff/<side>/farmakogenetikk/cypinfo-<navn>`
