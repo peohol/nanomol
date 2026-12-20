@@ -1,0 +1,17 @@
+{
+  "id": "20261220-062435-cddcbd",
+  "semver": "patch",
+  "opprettet": "2026-12-20T06:24:35Z",
+  "sammendrag": "En vakt ved siden av et møte står når det lages nytt forslag",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal/vaktfordeling"
+  ],
+  "punkter": [
+    "En vakt som fordelingen har lagt ved siden av et møte med svaret «Ja», står nå når du lager et nytt forslag. Før ble den byttet ut hver gang.",
+    "Endres svaret til «Nei», eller til «Bare vakt 2» når vakten er vakt 1, byttes vakten ut i neste forslag, som før."
+  ]
+}

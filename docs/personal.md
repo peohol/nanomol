@@ -582,6 +582,10 @@ ledig for en ny vakt.
   statuser.
   I fagmiljøer med flere statuser samme dag (§6.5) står vakten ved siden av
   møtet i stedet, uten merknad, og Undervisning har det samme vaktvalget.
+  Vakten er gyldig der så lenge alle dagens andre statuser godtar den: et
+  senere forslag beholder den da som andre gyldige vakter, og bytter den ut
+  hvis svaret endres til ett som ikke godtar vakten
+  ([#1073](https://github.com/peohol/nanomol/issues/1073)).
 - **Før publisering ligger møtet urørt under kladden.** Tas vakten ut av
   kladden, for hånd, ved flytting eller i et nytt forslag, står møtet igjen
   med svaret og klokkeslettet. I endringstabellen i Vaktfordeling står

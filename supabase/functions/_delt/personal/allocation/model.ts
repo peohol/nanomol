@@ -1,4 +1,4 @@
-import { allocationSettings, staffingKind, taskStatusIds } from '../catalog.ts';
+import { acceptsDuty, allocationSettings, staffingKind, taskStatusIds } from '../catalog.ts';
 import { diffDays, formatDateNo, isIsoDate, todayIn, weekdayIndex } from '../dates.ts';
 import { DomainError } from '../commands.ts';
 import { dutyShareAt } from '../dutyShare.ts';
@@ -297,11 +297,18 @@ export function buildProblem(base: PlannerState, request: AllocationRequest, tod
   const untouchedInvalid: CalendarEntry[] = [];
   let publishedGaps = 0;
   const allByDate = entriesByDate(base.entries);
-  /** En annen status hos personen samme dag (bare i kalenderen etter vaktene, der en åpen oppgave kan stå sammen med en ny vakt). */
+  /**
+   * En annen status hos personen samme dag som gjør en åpen tildeling ugyldig,
+   * etter samme regel som for en ny (`freeForNew`): en vakt kan stå ved siden
+   * av statuser som godtar den (§6.3, §6.5, som et møte med svaret «Ja»),
+   * mens all annen oppføring blokkerer en lettere oppgave (§6.4, også vakten
+   * personen nettopp fikk). `entryProblems` ser bare registreringen selv.
+   */
   const occupied = (e: CalendarEntry): Violation[] => {
-    const other = (allByDate.get(e.date) ?? []).find((x) => x.personId === e.personId && x.id !== e.id);
+    const statuses = statusIndex(rulesForDate(base, e.date, today));
+    const other = (allByDate.get(e.date) ?? []).find((x) => x.personId === e.personId && x.id !== e.id && !(kind === 'duty' && acceptsDuty(statuses.get(x.statusId), e.statusId)));
     if (!other) return [];
-    const name = statusIndex(rulesForDate(base, e.date, today)).get(other.statusId)?.name.toLowerCase() ?? 'en annen status';
+    const name = statuses.get(other.statusId)?.name.toLowerCase() ?? 'en annen status';
     return [{ code: 'occupied', message: `Har ${name} samme dag.`, entryId: other.id }];
   };
   for (let day = startDay; day <= toDay; day++) {
