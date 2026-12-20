@@ -400,9 +400,9 @@ kjøringen uten at passordet skrives inn.
   de samme kvalifikasjonene og uten vaktandel. Er en ikke oppfylt, begynner
   ikke kjøringen, og den sier hvilken. Smal skjerm går med bare berøring.
 - `npx vite-node src/__tests__/qa/helhetnettleser.ts` er den helhetlige
-  kontrollen fra D7 (#473): forsiden (panelene, «Tilpass
-  forsiden» på to maskiner, feil i ett panel, fagmiljøbytte uten gamle data,
-  bjella), at «Åpne fortolkning» virker før panelene har svart,
+  kontrollen fra D7 (#473): forsiden (panelene, tilpasningen rett på siden
+  og at den følger kontoen til en ny maskin, feil i ett panel, fagmiljøbytte
+  uten gamle data, bjella), at «Åpne fortolkning» virker før panelene har svart,
   navigasjonen (Escape i fortolkningen og over den, nettleserens tilbake og
   fram, inngangsveien, de gamle adressene), gruppene (invitasjoner, siste
   aktivitet, arbeidsflaten med ulagret tekst, arkivert gruppe), at en som

@@ -13,10 +13,11 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
-import { arkiverTidligereGrupper, innen, klient, krev, lagAvslagsvakt, lagKontroll, rpc, vent, type Side } from './kontroll'
+import { arkiverTidligereGrupper, innen, klient, krev, lagAvslagsvakt, lagKontroll, rpc, tegnet, vent, type Side } from './kontroll'
 import { lokalSql, sikreAdministrator, sikreTestkonto, slaPaFunksjoner, startLokalDatabase, visForsidensEgnePaneler } from './lokalmiljo'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet, byttFagmiljoITopp, FAGMILJOKNAPP } from './fagmiljovalg'
+import { STANDARDKOLONNER as TESTSTANDARD } from '../hjelp/forsidestandard'
 
 const { punkt, bilde, paa, oppsettFeilet, rapport } = lagKontroll('d7')
 
@@ -47,9 +48,13 @@ async function gjenopprettStandard(side: Side) {
   await side.getByRole('button', { name: 'Legg til panel' }).click()
   await side.getByRole('group', { name: 'Legg til panel' }).getByRole('button', { name: 'Gjenopprett standard' }).click()
 }
+/** Så mange paneler har forsiden med testenes standard (`visForsidensEgnePaneler`). */
+const EGNE_PANELER = TESTSTANDARD.venstre.length + TESTSTANDARD.hoyre.length
+/** Panelene med hendelser (`Oppsummeringskort`), som har høyst tre rader; Nanomeldinger er en løpende samtale. */
+const HENDELSESPANELER = ['Viktig nytt', 'Aktuelt for deg', 'Mine grupper', 'Oppdaterte fagsider']
 /** Nanomeldinger alene, til venstre: standarden for den som ikke har personalpanelene (#1014). */
 const bareNanomeldinger = async (side: Side) =>
-  (await paneltitler(side)).length === 0 &&
+  (await paneltitler(side)).join('|') === 'Nanomeldinger' &&
   (await side.locator('[data-dnd-container="venstre"] > [data-dnd-id]').evaluateAll((e: Element[]) => e.map((x) => x.getAttribute('data-dnd-id')))).join('|') === 'nanomeldinger'
 /** Radene i et oppsummeringspanel, når det er ferdig hentet. */
 async function panelrader(side: Side, tittel: string): Promise<string[]> {
@@ -147,7 +152,7 @@ try {
     visForsidensEgnePaneler(s, adaId)
     await ada.reload()
     await paForsiden(ada).waitFor({ timeout: 30_000 })
-    await innen(10_000, 'forsidens egne paneler', async () => (await paneltitler(ada)).length === 4)
+    await innen(10_000, 'forsidens egne paneler', async () => (await paneltitler(ada)).length === EGNE_PANELER)
   }
 
   await punkt('F1 innlogging uten dyp lenke åpner forsiden med fagmiljøets navn i toppmenyen og fokus på «Åpne fortolkning»', async () => {
@@ -164,10 +169,10 @@ try {
     return tittel
   })
 
-  await punkt('F2 forsidens egne panel: fire, hvert med høyst tre hendelser', async () => {
+  await punkt('F2 forsidens egne panel: alle fra standarden, hvert med høyst tre hendelser', async () => {
     const titler = await paneltitler(ada)
-    krev(titler.length === 4, `panelene: ${titler.join(' | ')}`)
-    for (const t of ['Viktig nytt', 'Aktuelt for deg', 'Mine grupper', 'Oppdaterte fagsider']) {
+    krev(titler.length === EGNE_PANELER && [...HENDELSESPANELER, 'Nanomeldinger'].every((t) => titler.includes(t)), `panelene: ${titler.join(' | ')}`)
+    for (const t of HENDELSESPANELER) {
       const rader = await panelrader(ada, t)
       krev(rader.length <= 3, `${t} har ${rader.length} rader`)
     }
@@ -521,6 +526,7 @@ try {
     await flate.waitFor()
     await flate.getByRole('button', { name: 'Ny idé' }).click()
     await flate.getByRole('form', { name: 'Ny idé' }).getByLabel('Overskrift', { exact: true }).locator('visible=true').first().fill('Syntetisk utkast som ikke er lagret')
+    await tegnet(ada)
     await ada.keyboard.press('Escape')
     await ada.getByText('Du har endringer som ikke er lagret.').waitFor({ timeout: 3_000 })
     krev(hash(ada).startsWith(`#/grupper/${tvers}/ideer`), `adressen etter Escape: ${hash(ada)}`)

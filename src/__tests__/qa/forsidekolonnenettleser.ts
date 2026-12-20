@@ -61,6 +61,12 @@ const luft = (side: Side): Promise<number> =>
 
 const titler = (p: Panel[]) => p.map((x) => x.tittel)
 
+/**
+ * Den siste gruppen i «Mine grupper»: da er panelet hentet. Bare i panelet,
+ * for chatmenyen viser de samme gruppene som samtaler.
+ */
+const gruppen = (side: Side) => side.getByRole('region', { name: 'Mine grupper', exact: true }).getByText(`${PREFIKS} 3`)
+
 /** I hver kolonne står hvert panel rett under det forrige, med bare den faste luften imellom. */
 function utenEkstraLuft(p: Panel[], gap: number): string {
   const kolonner = new Map<number, Panel[]>()
@@ -98,7 +104,7 @@ try {
   await punkt('F1 PC: to uavhengige kolonner, et oppsett uten kolonner fordelt annethvert, uten ekstra luft', async () => {
     paa(pc)
     await pc.goto(`${miljo.url}/#/`)
-    await pc.getByText(`${PREFIKS} 3`).waitFor({ timeout: 30_000 })
+    await gruppen(pc).waitFor({ timeout: 30_000 })
     const p = await paneler(pc)
     const venstre = p.filter((x) => x.kolonne === 0)
     const hoyre = p.filter((x) => x.kolonne === 1)
@@ -167,7 +173,7 @@ try {
       const side: Side = paa(await miljo.brukerside('qa-chat-ada', passord, valg))
       try {
         await side.goto(`${miljo.url}/#/`)
-        await side.getByText(`${PREFIKS} 3`).waitFor({ timeout: 30_000 })
+        await gruppen(side).waitFor({ timeout: 30_000 })
         const p = await paneler(side)
         krev(new Set(p.map((x) => x.kolonne)).size === 1 && new Set(p.map((x) => x.x)).size === 1, `${new Set(p.map((x) => x.x)).size} kolonner`)
         krev(JSON.stringify(titler(p)) === JSON.stringify(KOLONNE_FOR_KOLONNE), `rekkefølgen: ${titler(p)}`)

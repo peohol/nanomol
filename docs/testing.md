@@ -135,9 +135,10 @@ testene ser, og det holder skriptene i `src/__tests__/qa/` i live
 - **Forløpene** står i `NATTLIGE_FORLOP`
   ([`nettleserkontroll.ts`](../src/drift/nettleserkontroll.ts)): gruppechatten
   i sanntid (uten nettleser), innloggingen med engangskode, tekstskjemaet på en
-  fagside og inngangen til personalkalenderen. Lista er kort med vilje. Et
-  forløp tas inn når det har gått grønt lokalt og i Actions, og lista utvides
-  først når den har stått grønn i noen uker.
+  fagside, inngangen til personalkalenderen og forsiden (kolonnene, og den
+  helhetlige kontrollen av forsiden, navigasjonen og gruppene, #1179). Lista
+  er kort med vilje. Et forløp tas inn når det har gått grønt lokalt og i
+  Actions, og lista utvides først når den har stått grønn i noen uker.
 - **Aldri mot produksjonen.** Forløpene starter det lokale miljøet selv, med
   syntetiske kontoer. Jobben har ingen hemmeligheter, og kjøreren
   ([`scripts/nettleserkontroll.ts`](../scripts/nettleserkontroll.ts)) gir ikke
