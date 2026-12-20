@@ -17,6 +17,11 @@
  *   `listen`), nullstilles med `discard all` før kopien gis videre.
  * Kan tilstanden ikke leses, for eksempel fordi testen lot en transaksjon
  * stå åpen, får neste test en ny kopi.
+ *
+ * Det som henger på selve databaseobjektet i testen, ser databasen ikke:
+ * tilbakekall fra `db.listen` og `db.onNotification` følger kopien til neste
+ * test. En test som lytter, melder seg av selv (funksjonen `listen` gir
+ * tilbake) eller bruker en egen `basis.clone()`.
  */
 import type { PGlite } from '@electric-sql/pglite'
 import { oktinnstillinger } from './migrasjonskjoring'

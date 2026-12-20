@@ -26,9 +26,11 @@ if (mappe && testfil) {
   process.env.NANOMOL_TESTSPOR_FIL = fil
   if (!process.env.NODE_OPTIONS?.includes(SPOR)) process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} --import=${SPOR}`.trim()
   // Fra oppsettet til siste opprydding: importen, før- og etterarbeidet og testene.
-  const start = performance.now()
+  // Klokka hentes nå: en test som lar en falsk klokke stå, skal ikke gi et galt tall.
+  const na = process.hrtime.bigint.bind(process.hrtime)
+  const start = na()
   afterAll(() => {
     spor.lagre()
-    writeFileSync(fil.replace(/\.spor$/, '.varighet'), `${relative(rot, testfil)} ${((performance.now() - start) / 1000).toFixed(1)}\n`)
+    writeFileSync(fil.replace(/\.spor$/, '.varighet'), `${relative(rot, testfil)} ${(Number(na() - start) / 1e9).toFixed(1)}\n`)
   })
 }
