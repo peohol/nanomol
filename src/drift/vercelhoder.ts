@@ -46,10 +46,20 @@ export function kildemonster(source: string): RegExp {
   return new RegExp(`^${ut}$`)
 }
 
-/** Hodene reglene gir stien: alle regler som treffer, gjelder, og en senere regel vinner for det samme hodet. */
+/** Feltene i en regel som leses her. Vilkår på forespørselen (`has`, `missing`) er ikke blant dem. */
+const KJENTE_FELT: ReadonlySet<string> = new Set(['source', 'headers'])
+
+/**
+ * Hodene reglene gir stien: alle regler som treffer, gjelder, og en senere
+ * regel vinner for det samme hodet. En regel med et felt som ikke leses her
+ * (som `has` og `missing`, der Vercel også ser på forespørselen), kastes det
+ * på, så den aldri gjelder flere forespørsler lokalt enn hos Vercel.
+ */
 export function hoderFor(regler: readonly Hoderegel[], sti: string): Record<string, string> {
   const ut: Record<string, string> = {}
   for (const regel of regler) {
+    const ukjent = Object.keys(regel).find((felt) => !KJENTE_FELT.has(felt))
+    if (ukjent) throw new Error(`Regelen for «${regel.source}» i vercel.json har feltet «${ukjent}»; det kan ikke kontrolleres lokalt.`)
     if (!kildemonster(regel.source).test(sti)) continue
     for (const { key, value } of regel.headers) ut[key] = value
   }

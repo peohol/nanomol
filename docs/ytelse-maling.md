@@ -132,6 +132,11 @@ Oppstartsscenariene (`kald`, `varm`, `nyversjon`) venter til siden ikke henter
 mer, og fører det den hentet fra API-et i alt: antall kall, når det siste
 svaret kom, og hentingen av fagsøkets innhold (`les_stoffer`, appens tyngste
 kall) for seg. Det viser arbeidet som går i bakgrunnen etter at siden står.
+«Ikke henter mer» (`tilRo` i `ytelsesside.ts`) er at ingen forespørsler er
+ute, at ingen er sendt eller blitt ferdig på fire og et halvt sekund (lenger
+enn appen høyst venter med det den utsetter til nettleseren er ledig), og at
+nettleseren deretter har vært ledig uten at det kom nye. Playwrights
+`networkidle` brukes ikke: den slår til ved den første pausen i innlastingen.
 
 ### Hurtigbufferen
 

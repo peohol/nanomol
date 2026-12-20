@@ -31,6 +31,11 @@ describe('hodene fra vercel.json', () => {
     expect(hoderFor(to, '/index.html')).toEqual({ A: '1', B: '1' })
   })
 
+  it('kaster på en regel med vilkår den ikke leser, så den aldri gjelder flere forespørsler enn hos Vercel', () => {
+    const medVilkar = { source: '/(.*)', headers: [{ key: 'A', value: '1' }], has: [{ type: 'header', key: 'x-prov' }] } as Hoderegel
+    expect(() => hoderFor([medVilkar], '/index.html')).toThrow(/«has».*kan ikke kontrolleres lokalt/)
+  })
+
   it('kan lese hver kilde i vercel.json, og gir sikkerhetshodene på alle stier', () => {
     for (const sti of ['/', '/index.html', '/versjon.json', '/chatvarsler.js', '/assets/klinisk-abc.js', '/assets/index-abc.js']) {
       expect(hoderFor(regler, sti)).toMatchObject(FASTE_HODER)

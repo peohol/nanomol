@@ -34,7 +34,7 @@ import { lokalSql, sikreAdministrator, slaPaFunksjoner, startLokalDatabase, type
 import { apneTestmiljo, type Testmiljo } from './testmiljo'
 import { datamengde, KOBLEDE_SIDER, MALEBOERE, sikreYtelsesdata, somBruker, stoffnavn, type Ytelsesdata } from './ytelsesdata'
 import { bakgrunn, endring, type Enhet, type Fordeling, fordeling, hentetInnen, referansestabilitet, tabell, telling, visFordeling } from './ytelsesmal'
-import { apneMaleside, GRENSE, les, loggInn, lukk, nullstill, type Profil, type Sidemaling, ventPaMerke } from './ytelsesside'
+import { apneMaleside, GRENSE, les, loggInn, lukk, nullstill, tilRo, type Profil, type Sidemaling, ventPaMerke } from './ytelsesside'
 import { arbeidsfagmiljoet, FAGMILJOKNAPP } from './fagmiljovalg'
 
 const UT = process.env.YTELSE_UT ?? join(tmpdir(), 'ousfar-ytelse')
@@ -134,9 +134,6 @@ function medHeleOppstarten(m: Sidemaling, til: string): [Sidemaling, Kjoring['ek
   const i = hentetInnen(m.ressurser, 0, m.t0 + (m.merker[til] ?? 0))
   return [m, { kodeOverfort: i.kodeOverfort, kodeUtpakket: i.kodeUtpakket, stilOverfort: i.stilOverfort, kodefiler: i.kodefiler.length, ...bakgrunn(m.ressurser, m.t0) }]
 }
-
-/** Venter til siden ikke henter mer (også fagsøkets innhold, som hentes når appen er ledig). */
-const tilRo = (side: Side) => side.waitForLoadState('networkidle', { timeout: GRENSE })
 
 // --- Scenariene ------------------------------------------------------------------
 
