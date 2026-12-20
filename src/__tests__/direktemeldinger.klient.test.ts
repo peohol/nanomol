@@ -177,7 +177,7 @@ describe('en åpen samtale følger sperren', () => {
   function aapneDirekte() {
     const server = new Falskchatserver()
     const avh = server.for(TESTPERSONER.meg.id)
-    const tilstand = { sperre: null as Direktemeta['sperre'] }
+    const tilstand = { sperre: null as Direktemeta['sperre'], treg: Promise.resolve() }
     const medMeta = (side: Chatside): Chatside => ({
       ...side,
       kan_skrive: tilstand.sperre === null,
@@ -198,13 +198,28 @@ describe('en åpen samtale følger sperren', () => {
         direkte: { motpart: { ...kari }, sperre: tilstand.sperre, dempet: false },
       }),
       sendGruppemelding: async (g, id, t, s) => {
+        await tilstand.treg
         if (tilstand.sperre) throw new Sperret('Kan ikke motta nye direktemeldinger.')
         return avh.sendGruppemelding(g, id, t, s)
       },
     })
     aapen = k
     k.start()
-    return { k, tilstand, lesninger }
+    return { k, tilstand, lesninger, server }
+  }
+
+  /** En sending som er underveis når samtalen lukkes; `slipp` lar nettet svare. */
+  async function lukketMedSendingUnderveis() {
+    const apnet = aapneDirekte()
+    await vent()
+    let slipp = () => undefined as void
+    apnet.tilstand.treg = new Promise<void>((r) => {
+      slipp = r
+    })
+    apnet.k.hent().send('Rakk ikke fram')
+    await vent()
+    apnet.k.stopp()
+    return { ...apnet, slipp }
   }
 
   it('henter sperren med en gang når en sending avvises, og lar meldingen stå med teksten', async () => {
@@ -220,6 +235,31 @@ describe('en åpen samtale følger sperren', () => {
     expect(lesninger).toHaveBeenCalledTimes(2)
     expect(k.hent().kanSkrive).toBe(false)
     expect(k.hent().direkte?.sperre).toBe('mottaker')
+  })
+
+  it('sender det som ikke var bekreftet da samtalen ble lukket, én gang når den åpnes igjen', async () => {
+    const { k, server, slipp } = await lukketMedSendingUnderveis()
+    expect(k.hent().ventende.map((v) => [v.tekst, v.status])).toEqual([['Rakk ikke fram', 'sender']])
+    k.start()
+    await vent()
+    // Den første sendingen kommer også fram til slutt; samme klient-ID gir samme melding.
+    slipp()
+    await vent()
+    expect(k.hent().ventende).toEqual([])
+    expect(k.hent().meldinger.map((m) => m.tekst)).toEqual(['Rakk ikke fram'])
+    expect(server.rader).toHaveLength(1)
+  })
+
+  it('lar meldingen stå med grunnen når mottakeren har sperret før samtalen åpnes igjen', async () => {
+    const { k, tilstand, server, slipp } = await lukketMedSendingUnderveis()
+    tilstand.sperre = 'mottaker'
+    slipp()
+    await vent()
+    k.start()
+    await vent()
+    expect(k.hent().ventende[0]).toMatchObject({ tekst: 'Rakk ikke fram', status: 'feilet', feil: 'Kan ikke motta nye direktemeldinger.' })
+    expect(k.hent().kanSkrive).toBe(false)
+    expect(server.rader).toHaveLength(0)
   })
 
   it('får sperren med endringene, uten å lese samtalen på nytt', async () => {

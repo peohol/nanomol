@@ -15,6 +15,7 @@ import {
   medEndringer,
   medForsteSide,
   medMelding,
+  tarEldre,
   TOM_MELDINGSTILSTAND,
   ubekreftede,
   type Meldingstilstand,
@@ -98,10 +99,31 @@ describe('tilstanden', () => {
 
   it('eldre sider legges foran uten duplikater, og flytter ikke endringstelleren', () => {
     let t = start([m(51, 60), m(52, 61)], true)
-    t = medEldre(t, side([m(49, 99), m(50, 99), m(51, 60)], { flere_eldre: false, siste_endring: 99 }))
+    t = medEldre(t, side([m(49, 99), m(50, 99), m(51, 60)], { flere_eldre: false, siste_endring: 99 }), 51)
     expect(nr(t)).toEqual([49, 50, 51, 52])
     expect(t.flereEldre).toBe(false)
     expect(t.sisteEndring).toBe(61)
+  })
+
+  it('en eldre side tas bare inn når den er minst like ny som samtalen, og hentet for det som nå er eldst', () => {
+    let t = start([m(51, 60), m(52, 61)], true)
+    // Melding 50 slettes (endring 62); samtalen får slettingen, som gjelder en melding den ikke har hentet.
+    t = medEndringer(t, { meldinger: [m(50, 62, { tekst: null })], siste_endring: 62, flere: false })
+    expect(nr(t)).toEqual([51, 52])
+    const lestFor = side([m(49), m(50)], { flere_eldre: false, siste_endring: 61 })
+    expect(tarEldre(t, lestFor, 51)).toBe(false)
+    expect(medEldre(t, lestFor, 51)).toBe(t)
+    const lestEtter = side([m(49), m(50, 62, { tekst: null })], { flere_eldre: false, siste_endring: 62 })
+    expect(tarEldre(t, lestEtter, 51)).toBe(true)
+    // Hentet for et annet sted i samtalen enn det som nå er eldst.
+    expect(tarEldre(t, lestEtter, 52)).toBe(false)
+    t = medEldre(t, lestEtter, 51)
+    expect(t.meldinger.map((x) => [x.nr, x.tekst === null])).toEqual([
+      [49, false],
+      [50, true],
+      [51, false],
+      [52, false],
+    ])
   })
 
   it('endringene flytter telleren framover, aldri bakover', () => {
@@ -125,6 +147,13 @@ describe('tilstanden', () => {
     const t = medMelding(start([m(1)]), m(5, 5))
     expect(t.sisteEndring).toBe(1)
     expect(nr(t)).toEqual([1, 5])
+  })
+
+  it('et svar med en melding eldre enn det som er hentet, venter til de eldre hentes', () => {
+    const t = start([m(51), m(52)], true)
+    expect(medMelding(t, m(10, 10))).toBe(t)
+    expect(nr(medMelding(t, m(51, 53, { tekst: 'Redigert' })))).toEqual([51, 52])
+    expect(medMelding(t, m(51, 53, { tekst: 'Redigert' })).meldinger[0]!.tekst).toBe('Redigert')
   })
 
   it('meldinger eldre enn fristen i endringene forsvinner fra en åpen samtale; uten frist står alt', () => {
@@ -157,7 +186,7 @@ describe('tilstanden', () => {
     expect(nr(t)).toEqual([51, 52])
     expect(t.sisteEndring).toBe(53)
     // Når alt er hentet, tas de med.
-    t = medEldre(t, side([m(10, 53, { tekst: 'Redigert' })], { flere_eldre: false }))
+    t = medEldre(t, side([m(10, 53, { tekst: 'Redigert' })], { flere_eldre: false }), 51)
     t = medEndringer(t, { meldinger: [m(9, 54)], siste_endring: 54, flere: false })
     expect(nr(t)).toEqual([9, 10, 51, 52])
   })

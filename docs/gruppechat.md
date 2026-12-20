@@ -280,6 +280,15 @@ gjennom sanntidstjenesten.
   andres, så ingen andre ser den).
 - **Feil ved sending:** den ventende meldingen står med «Ikke sendt», feilen
   fra databasen og «Prøv igjen» (samme `klient_id`) og «Forkast».
+- **Chatten lukkes mens noe sendes:** det som ikke er bekreftet sendt, står i
+  minnet til samtalen åpnes igjen, og sendes da på nytt med samme
+  `klient_id`, i den rekkefølgen det ble skrevet. Svaret på sendingen som var
+  underveis, ble ikke lest, så ingen vet om den kom fram; databasen gir den
+  samme meldingen for samme `klient_id`. Går det ikke (gruppen er arkivert,
+  mottakeren har sperret), står meldingen med grunnen, «Prøv igjen» og
+  «Forkast». Køen fra før lukkingen sender ikke videre på egen hånd. Bare i
+  minnet, som utkastene: alt glemmes når kontoen i fanen skifter, og en
+  samtale man har mistet tilgangen til, tømmes.
 
 Publikasjonen: migrasjonen til tråd C legger `public.gruppechatter` i
 `supabase_realtime`, og ingen andre tabeller for chatten. Senere har
@@ -292,7 +301,8 @@ funksjoner), `dorklokke.ts` er abonnementet på dørklokken og `kall.ts`
 kallene, begge for en gitt klient (appens står i `sanntid.ts` og `api.ts`, så
 kontrollene i det lokale testmiljøet kan bruke de samme med egne
 innlogginger), `kontroller.ts` holder én åpen chat (henting, gjenoppkobling,
-livstegn, sending og lest-merking), og `useGruppechat.ts` kobler den til React.
+livstegn, sending og lest-merking), og `useGruppechat.ts` kobler den til React
+og holder på kontrolleren så lenge noe venter på å bli sendt.
 Valgene som ikke står over:
 
 - Livstegnet hopper over runder mens fanen er skjult, så en chat som står åpen
@@ -302,6 +312,11 @@ Valgene som ikke står over:
   har, hentes ingenting.
 - Endringer i meldinger eldre enn det som er hentet, tas ikke inn (de ville
   stått over et hull); de kommer i riktig versjon når eldre meldinger hentes.
+- En side med eldre meldinger tas bare inn når den er minst like ny som
+  chatten (`tarEldre`: `siste_endring` i siden mot endringstelleren). En side
+  lest før en sletting eller en endring chatten alt har fått med seg, ville
+  ellers vist den gamle teksten til chatten ble lastet på nytt; den hentes i
+  stedet en gang til, høyst tre ganger, og så kan brukeren hente igjen.
 - Etter et brudd (kanalen eller nettet tilbake) leses også rettighetene og
   leserne på nytt (`les_gruppechat` med én melding), så en gruppe som er
   arkivert imens, ikke viser skrivefeltet.

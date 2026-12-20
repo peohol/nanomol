@@ -1,0 +1,15 @@
+{
+  "id": "20261220-070302-bf3fbf",
+  "semver": "patch",
+  "opprettet": "2026-12-20T07:03:02Z",
+  "sammendrag": "Chatten: en melding som sendes idet chatten lukkes, går ikke tapt",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Lukker du chatten eller bytter samtale mens en melding sendes, står meldingen der når du åpner samtalen igjen, og sendes da. Før kunne den forsvinne uten beskjed. Gjelder gruppechat og direktemeldinger.",
+    "En melding som slettes mens du blar oppover i samme samtale, blir ikke lenger stående med teksten hos deg."
+  ],
+  "utenVarsel": true
+}
