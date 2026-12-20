@@ -6,7 +6,8 @@
  * medlemskap uten systemarkitektunntak (#572,
  * `supabase/migrations/20261127190000_eget_medlemskap.sql`) står for seg, og
  * sist kommer hjelperne som kalles per rad og derfor er skrevet i plpgsql
- * (#1077, `supabase/migrations/20261220073500_tilgangshjelpere_plpgsql.sql`).
+ * (#1077, `supabase/migrations/20261220073500_tilgangshjelpere_plpgsql.sql` og
+ * `20261220101500_funksjonsbryterhjelpere_plpgsql.sql`).
  */
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -296,6 +297,12 @@ describe('hjelperne som kalles per rad (#1077)', () => {
     'kan_lese_samhandling',
     'kan_lese_personal',
     'kan_lese_rekkevidde',
+    // Funksjonsbryteren bak Personal: tre lag som kalles for hver rad der
+    // (20261220101500_funksjonsbryterhjelpere_plpgsql.sql). Svarene deres
+    // prøves i funksjonsbrytere.test.ts.
+    'funksjon_tilgjengelig',
+    'funksjonstilstand',
+    'funksjonsbryteravslag',
   ]
   const erArkitekt = (p: Person) => (PERSONER[p] as { systemarkitekt?: boolean }).systemarkitekt === true
   const somPerson = <T>(p: Person, sql: string, parametre: unknown[] = []) =>
