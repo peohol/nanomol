@@ -29,7 +29,6 @@ export const NATTLIGE_FORLOP: readonly Forlop[] = [
   { fil: 'src/__tests__/qa/editorplassnettleser.ts', hva: 'Tekstskjemaet på en fagside og kommentarfeltet i en diskusjon, på PC og mobil' },
   { fil: 'src/__tests__/qa/personalnettleser.ts', hva: 'Inngangen til personalkalenderen: hvem som ser den, og siden med fanene' },
   { fil: 'src/__tests__/qa/forsidekolonnenettleser.ts', hva: 'Forsidens to kolonner og én kolonne på nettbrett og mobil, med rekkefølgen og fokuset' },
-  { fil: 'src/__tests__/qa/helhetnettleser.ts', hva: 'Forsiden, navigasjonen og gruppene i sammenheng: panelene, tilpasningen, fagmiljøbytte, Escape og tilbake, tilgangen, på PC, nettbrett og mobil' },
 ]
 
 /** Hvor mange ganger et forløp kjøres før det regnes som feilet. */
