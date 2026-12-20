@@ -1,0 +1,16 @@
+{
+  "id": "20261220-065623-6a0850",
+  "semver": "patch",
+  "opprettet": "2026-12-20T06:56:23Z",
+  "sammendrag": "Tryggere databaseendringer og mindre dobbeltarbeid i testingen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. En databaseendring som setter en ny regel på opplysninger som alt er lagret, stoppes nå før den slås sammen, til det er vurdert om de lagrede opplysningene oppfyller regelen. En slik endring stoppet i produksjonen 18. desember.",
+    "Kodeagentene kjører bare testene endringen deres berører, før den sendes til kontroll. Hele testbatteriet kjøres som før av den automatiske kontrollen, på hver versjon.",
+    "En eldre test som ble rød hver gang appen fikk en ny funksjonsbryter, teller nå bare det den selv skal kontrollere."
+  ],
+  "utenVarsel": true
+}

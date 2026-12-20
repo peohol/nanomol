@@ -42,6 +42,12 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
   `security definer`-funksjon. Produksjonen kjører Postgres 17, der den kjøres
   som den innloggede ved slutten av transaksjonen; testdatabasen kjører
   Postgres 18 og viser ikke feilen. En test i `faginnhold.test.ts` krever det.
+- Testdatabasen er tom, produksjonen har rader. En ny begrensning på en
+  tabell som finnes fra før (`check`, `unique`, `foreign key`, `set not null`,
+  unik indeks, ny type), valideres mot dem ved utrullingen: bruk `not valid`
+  der eldre rader kan bryte regelen, ellers skriv
+  `-- validerer-eksisterende-rader: <hvorfor radene består>` i fila. CI stopper
+  den ellers (`docs/migrasjoner.md`).
 - En migrasjon skal kunne kjøres i én transaksjon: ingen `begin`/`commit`,
   `create index concurrently`, `vacuum` o.l. Utrullingen stopper slike, siden en
   feil underveis ville etterlatt dem halvveis utført (`docs/migrasjoner.md`).

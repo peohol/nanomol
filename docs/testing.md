@@ -56,13 +56,25 @@ En eldre kjøring for samme PR avbrytes når en ny starter.
 ## Under utviklingen
 
 - Kjør målrettede tester underveis: `npx vitest run <testfiler>` for det du
-  arbeider med, og `npm run test:berort` før PR-en er klar. Den kjører det CI
-  vil kjøre for endringene mot `origin/main` (også det som ikke er lagt til i
-  Git) og skriver ut klassen og grunnene.
-- Ikke kjør hele testbatteriet eller `npm run build` etter hver rettelse. Kjør
-  bygget når klassen krever det og endringen kan påvirke det (typer, import,
-  oppsett), og hele batteriet bare ved feilsøking på tvers av systemdeler. CI
-  kjører det klassen krever på hver versjon av PR-en.
+  arbeider med, og `npm run test:berort` før PR-en er klar. Den kjører testene
+  endringene mot `origin/main` når (også det som ikke er lagt til i Git): de
+  endrede testene og testene som bruker de endrede filene, og skriver ut
+  klassen og grunnene. Utvalget er det samme når klassen krever alle tester;
+  da sier den at CI kjører hele batteriet.
+- Arbeidet er delt slik, så de samme testene ikke kjøres flere steder:
+
+  | Hvem | Kjører | Kjører ikke |
+  | --- | --- | --- |
+  | Arbeidstråden | Testene endringene når (`test:berort`), typekontroll når typer, import eller oppsett er endret, og egen nettleserprøving ved UI-endringer | Hele batteriet |
+  | CI | Alt klassen krever, på hver versjon av PR-en, også mot ekte Postgres | – |
+  | Den nattlige kjøringen | Hele batteriet på `main`, og kontrollen av testvalget | – |
+
+- Ikke kjør hele testbatteriet (`npm test`) eller `npm run build` etter hver
+  rettelse, heller ikke før PR-en er klar: CI kjører det klassen krever, på
+  flere maskiner og raskere enn en lokal kjøring, og lokalt hoppes testene mot
+  ekte Postgres uansett over. Kjør bygget når endringen kan påvirke det (typer,
+  import, oppsett), og hele batteriet bare ved feilsøking på tvers av
+  systemdeler.
 - Nettleserkontroller og visuell kontroll gjelder som før
   ([qa-testmiljo.md](qa-testmiljo.md)); de er ikke en del av CI.
 
