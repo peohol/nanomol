@@ -190,9 +190,9 @@ describe('hentingen ved oppstart og fagmiljøbytte', { timeout: 20_000 }, () => 
     await visApp()
     expect(document.querySelector('.forside')).not.toBeNull()
     await waitFor(() => expect(Math.min(...reglene())).toBeGreaterThan(0))
-    await waitFor(() => expect(antall('from:autoerstatt_regler')).toBe(1), { timeout: 3000 })
+    await waitFor(() => expect(antall('from:autoerstatt_regler')).toBe(1))
     // Fagsøket henter også når appen er ledig; det står gjennom byttet som resten av kontoens kilder.
-    await waitFor(() => expect(antall('sokedata_versjoner')).toBe(1), { timeout: 3000 })
+    await waitFor(() => expect(antall('sokedata_versjoner')).toBe(1))
     const forstegang = reglene()
     const konto = KONTOENS.map(antall)
 
@@ -209,7 +209,7 @@ describe('hentingen ved oppstart og fagmiljøbytte', { timeout: 20_000 }, () => 
 
   it('viser aldri katalogen og reglene for ett fagmiljø under et annet, heller ikke uten fagmiljø eller når katalogen feiler', async () => {
     await visApp()
-    await waitFor(() => expect(antall('sokedata_versjoner')).toBe(1), { timeout: 3000 })
+    await waitFor(() => expect(antall('sokedata_versjoner')).toBe(1))
     const konto = KONTOENS.map(antall)
     const regler = reglene()
     expect(databasen.visninger.at(-1)).toEqual({ kontekst: 'kf', katalog: 'kf', feil: false })

@@ -99,6 +99,11 @@ jobs:
 
       - run: npm ci
 
+      # Hele repoet, også testene og skriptene. Bygget under typekontrollerer
+      # bare koden som legges ut (tsconfig.bygg.json), slik Vercel kjører det.
+      - name: Typekontroll
+        run: npm run typecheck
+
       # Med oppkoblingen satt, som på Vercel. Uten den fjerner byggingen alt
       # innloggingen gjør, og kontrollen av veggen ville sett en annen app enn
       # den som legges ut. Verdiene er bare plassholdere; bygget brukes ikke.

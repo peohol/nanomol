@@ -1290,7 +1290,7 @@ describe('hovedmenyen', () => {
     }))
     render(<Hovedmeny admin={{ leser: { status, hentNa: vi.fn() } }} />)
     // Første sjekk venter til appen er ledig (jsdom har ikke `requestIdleCallback`: et sekund).
-    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Farmakologiportalen bør ses over.'), { timeout: 3000 })
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Farmakologiportalen bør ses over.'))
     expect(status).toHaveBeenCalledWith(1)
     expect(hjornet(menyknapp())).toEqual(['oppfolging'])
     const meny = await apneMenyen()
@@ -1319,7 +1319,7 @@ describe('hovedmenyen', () => {
       endringer: [],
     }))
     render(<Hovedmeny admin={{ leser: { status, hentNa: vi.fn() } }} />)
-    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Farmakologiportalen bør ses over.'), { timeout: 3000 })
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Farmakologiportalen bør ses over.'))
     expect(status).toHaveBeenCalledTimes(1)
 
     // Vinduet får fokus, og fanen blir synlig igjen: tilsynet er nettopp sjekket.
@@ -1353,7 +1353,7 @@ describe('hovedmenyen', () => {
       endringer: [],
     }))
     render(<Hovedmeny admin={{ leser: { status, hentNa: vi.fn() } }} />)
-    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: 2 datakilder bør ses over.'), { timeout: 3000 })
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: 2 datakilder bør ses over.'))
     const meny = await apneMenyen()
     expect(linjene(within(meny).getByRole('button', { name: /^Administrasjon/ }))).toEqual([['oppfolging', '2 datakilder bør ses over']])
     const liste = await administrasjonen(meny)
@@ -1392,14 +1392,14 @@ describe('hovedmenyen', () => {
     const fagsaker = { les, beslutt: vi.fn() }
     const { unmount } = render(<Hovedmeny admin={{ fagsaker }} />)
     // Første sjekk venter til appen er ledig (jsdom har ikke `requestIdleCallback`: et sekund).
-    await waitFor(() => expect(les).toHaveBeenCalled(), { timeout: 3000 })
+    await waitFor(() => expect(les).toHaveBeenCalled())
     expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen')
     expect(hjornet(menyknapp())).toEqual([])
     unmount()
 
     les.mockResolvedValue({ saker: [sak], teknisk: 'normal', sist_kontrollert_kl: naa })
     render(<Hovedmeny admin={{ fagsaker }} />)
-    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Én faglig sak venter på beslutning.'), { timeout: 3000 })
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Én faglig sak venter på beslutning.'))
     const liste = await administrasjonen(await apneMenyen())
     expect(linjene(within(liste).getByRole('button', { name: /^Kildeovervåking/ }))).toEqual([['oppfolging', 'Én faglig sak venter på beslutning']])
 
@@ -1420,7 +1420,7 @@ describe('hovedmenyen', () => {
     const svar = [forste.svar, eldre.svar, feilende.svar]
     const les = vi.fn(() => svar.shift() ?? Promise.resolve<Redaktoroversikt>({ saker: [], teknisk: 'normal', sist_kontrollert_kl: naa }))
     render(<Hovedmeny admin={{ fagsaker: { les, beslutt: vi.fn() } }} />)
-    await waitFor(() => expect(les).toHaveBeenCalledOnce(), { timeout: 3000 })
+    await waitFor(() => expect(les).toHaveBeenCalledOnce())
     await act(async () => forste.lykkes({ saker: [sak], teknisk: 'normal', sist_kontrollert_kl: naa }))
     await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Én faglig sak venter på beslutning.'))
 

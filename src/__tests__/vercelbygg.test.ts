@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { byggesAutomatisk, FAGFORHANDSVISNINGSPREFIKS, FAGPREFIKS, GRENREGLER, KOGRENENS_VERCEL } from '../drift/vercelbygg'
 import { KOGREN, OKTPREFIKS } from '../kurateringsko/modell'
 import { JOBBGRENPREFIKS } from '../kuratorjobb/modell'
-import { FORHANDSVISNINGSMERKE, skalBygges } from '../../scripts/vercel-bygg.mjs'
+import { endredeFiler, FORHANDSVISNINGSMERKE, skalBygges, utenDriftseffekt, vedlagteFiler } from '../../scripts/vercel-bygg.mjs'
+import { klassifiser } from '../drift/kontrollomfang/klasser'
 
 const ROT = resolve(__dirname, '../..')
 
@@ -80,5 +82,143 @@ describe('Vercels forhåndsvisninger', () => {
     expect(stoppet.stdout).toContain('Stoppet')
     expect(kjor({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'claude/x', VERCEL_GIT_COMMIT_MESSAGE: `Rett knappen ${FORHANDSVISNINGSMERKE}` }).status).toBe(1)
     expect(kjor({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: `${FAGFORHANDSVISNINGSPREFIKS}a`, VERCEL_GIT_COMMIT_MESSAGE: 'x' }).status).toBe(1)
+  })
+})
+
+/**
+ * Dokumentasjon uten driftseffekt gir ikke produksjonsbygg (app-prinsippene § 8,
+ * #1081): bare når alt som er endret siden forrige utrulling, er dokumentasjon.
+ */
+describe('produksjonsbygg for ren dokumentasjon', () => {
+  const vercel = JSON.parse(readFileSync(resolve(ROT, 'vercel.json'), 'utf8')) as Record<string, unknown>
+  const vedlagt = vedlagteFiler(vercel)
+  const produksjon = (filer: string[] | null) => skalBygges({ VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main' }, GRENREGLER, { filer, vedlagt })
+
+  it('stopper bygget når bare dokumenter er endret, og sier hvorfor', () => {
+    const utfall = produksjon(['docs/testing.md', 'README.md', 'docs/verktøy-k4-kontrollgrunnlag.md', '.github/ISSUE_TEMPLATE/oppgave.md'])
+    expect(utfall.bygg).toBe(false)
+    expect(utfall.grunn).toContain('bare dokumentasjon')
+  })
+
+  it('bygger når noe annet også er endret: en føring i endringsloggen, kode, oppsett eller en arbeidsflyt', () => {
+    for (const fil of ['src/data/endringer/20261220-073641-55fc5b.json', 'src/App.tsx', 'vercel.json', 'package.json', '.github/workflows/ci.yml', 'supabase/migrations/20261220000000_x.sql', 'scripts/vercel-bygg.mjs']) {
+      expect(produksjon(['docs/testing.md', fil]).bygg, fil).toBe(true)
+    }
+  })
+
+  it('bygger når et dokument som følger med en funksjon ut i produksjonen, er endret', () => {
+    // Kurateringsverktøyene leser de to dokumentene når de kjører (`includeFiles` i vercel.json).
+    expect(vedlagt).toEqual(['docs/kontrollorinstruks.md', 'docs/kuratorprotokoll.md'])
+    for (const fil of vedlagt) expect(produksjon([fil]).bygg, fil).toBe(true)
+    expect(vedlagteFiler({ functions: { a: { includeFiles: 'x/{a,b}/{c,d}.md' }, b: { maxDuration: 5 } } })).toEqual(['x/a/c.md', 'x/a/d.md', 'x/b/c.md', 'x/b/d.md'])
+    expect(vedlagteFiler({})).toEqual([])
+  })
+
+  it('bygger når det ikke er kjent hva som er endret', () => {
+    expect(produksjon(null).bygg).toBe(true)
+    expect(produksjon([]).bygg).toBe(true)
+    expect(utenDriftseffekt([])).toBe(false)
+    expect(skalBygges({ VERCEL_ENV: 'production' }, GRENREGLER).bygg).toBe(true)
+    // Et ukjent miljø er ikke produksjonen: det bygges som før.
+    expect(skalBygges({}, GRENREGLER, { filer: ['docs/testing.md'], vedlagt }).bygg).toBe(true)
+  })
+
+  it('en bestilt forhåndsvisning bygges selv om bare dokumenter er endret', () => {
+    const forhand = (melding: string) => skalBygges({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'claude/x', VERCEL_GIT_COMMIT_MESSAGE: melding }, GRENREGLER, { filer: ['docs/testing.md'], vedlagt })
+    expect(forhand(`Se på dette ${FORHANDSVISNINGSMERKE}`).bygg).toBe(true)
+    expect(forhand('Rett teksten').bygg).toBe(false)
+  })
+
+  it('bruker den samme regelen for dokumentasjon som risikoklassene i CI', () => {
+    for (const fil of ['docs/testing.md', 'README.md', '.claude/x.json', '.github/ISSUE_TEMPLATE/oppgave.md']) {
+      expect(klassifiser(fil).klasse, fil).toBe('dokumentasjon')
+      expect(utenDriftseffekt([fil]), fil).toBe(true)
+    }
+    for (const fil of ['src/App.tsx', 'docs.ts', 'src/data/endringer/x.json']) {
+      expect(klassifiser(fil).klasse, fil).not.toBe('dokumentasjon')
+      expect(utenDriftseffekt([fil]), fil).toBe(false)
+    }
+  })
+
+  describe('filene som er endret siden forrige utrulling', () => {
+    const git = (mappe: string, ...arg: string[]) =>
+      execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...arg], { cwd: mappe, encoding: 'utf8' }).trim()
+
+    it('leser dem fra git, også navn med æøå, og en fil flyttet inn blant dokumentene står som slettet der den lå', () => {
+      const mappe = mkdtempSync(join(tmpdir(), 'nanomol-vercelbygg-'))
+      try {
+        git(mappe, 'init', '-q')
+        mkdirSync(join(mappe, 'docs'))
+        mkdirSync(join(mappe, 'src'))
+        writeFileSync(join(mappe, 'docs/a.md'), 'a\n')
+        writeFileSync(join(mappe, 'src/kode.ts'), 'export const a = 1\n')
+        git(mappe, 'add', '-A')
+        git(mappe, 'commit', '-q', '-m', 'første')
+        const forrige = git(mappe, 'rev-parse', 'HEAD')
+        expect(endredeFiler(forrige, mappe)).toEqual([])
+
+        writeFileSync(join(mappe, 'docs/verktøy-blåbær.md'), 'b\n')
+        git(mappe, 'add', '-A')
+        git(mappe, 'commit', '-q', '-m', 'dokument')
+        expect(endredeFiler(forrige, mappe)).toEqual(['docs/verktøy-blåbær.md'])
+        expect(utenDriftseffekt(endredeFiler(forrige, mappe)!)).toBe(true)
+
+        renameSync(join(mappe, 'src/kode.ts'), join(mappe, 'docs/kode.md'))
+        git(mappe, 'add', '-A')
+        git(mappe, 'commit', '-q', '-m', 'flyttet')
+        expect(endredeFiler(forrige, mappe)).toEqual(['docs/kode.md', 'docs/verktøy-blåbær.md', 'src/kode.ts'])
+        expect(utenDriftseffekt(endredeFiler(forrige, mappe)!)).toBe(false)
+
+        // En commit klonen ikke har, eller noe som ikke er en commit: ukjent, og da bygges det.
+        expect(endredeFiler('0123456789abcdef0123456789abcdef01234567', mappe)).toBeNull()
+        expect(endredeFiler('HEAD~1', mappe)).toBeNull()
+        expect(endredeFiler(undefined, mappe)).toBeNull()
+        expect(endredeFiler('', mappe)).toBeNull()
+      } finally {
+        rmSync(mappe, { recursive: true, force: true })
+      }
+    })
+
+    it('skriptet bygger produksjonen når ingenting er endret siden forrige utrulling, eller den forrige er ukjent', () => {
+      const kjor = (forrige: string) =>
+        spawnSync(process.execPath, ['scripts/vercel-bygg.mjs'], { cwd: ROT, env: { PATH: process.env.PATH ?? '', VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main', VERCEL_GIT_PREVIOUS_SHA: forrige }, encoding: 'utf8' })
+      expect(kjor('').status).toBe(1)
+      expect(kjor('0123456789abcdef0123456789abcdef01234567').status).toBe(1)
+    })
+  })
+})
+
+/**
+ * Produksjonsbygget typekontrollerer koden som legges ut, ikke testene og
+ * skriptene; CI kontrollerer alt (#1081). En typefeil i en test skal stoppe
+ * PR-en, ikke en produksjonssetting.
+ */
+describe('typekontrollen i produksjonsbygget', () => {
+  const json = (fil: string) => JSON.parse(readFileSync(resolve(ROT, fil), 'utf8')) as Record<string, unknown>
+  const bygg = json('tsconfig.bygg.json') as { extends: string; include: string[]; exclude: string[]; compilerOptions: Record<string, unknown> }
+  const alt = json('tsconfig.json') as { include: string[] }
+  const skript = (json('package.json') as { scripts: Record<string, string> }).scripts
+
+  it('bruker de samme reglene som resten, på koden som legges ut: appen, serveren og funksjonene', () => {
+    expect(bygg.extends).toBe('./tsconfig.json')
+    // Bare mellomlagringen er lagt til; ingen regel er slått av.
+    expect(Object.keys(bygg.compilerOptions).sort()).toEqual(['incremental', 'tsBuildInfoFile'])
+    expect(String(bygg.compilerOptions.tsBuildInfoFile)).toMatch(/^node_modules\/\.cache\//)
+    expect(bygg.include).toEqual(expect.arrayContaining(['src', 'api', 'middleware.ts', 'vite.config.ts', 'vite.server.config.ts']))
+    expect(bygg.exclude).toEqual(expect.arrayContaining(['src/**/__tests__', 'src/**/*.test.ts', 'src/**/*.test.tsx']))
+    expect(bygg.include.filter((sti) => sti.startsWith('scripts/'))).toEqual([])
+  })
+
+  it('kontrollerer ingenting CI ikke også kontrollerer', () => {
+    for (const sti of bygg.include) expect(alt.include, sti).toContain(sti)
+  })
+
+  it('bygget bruker det snevre oppsettet, og CI typekontrollerer hele repoet før bygget', () => {
+    expect(skript.build).toMatch(/^tsc --noEmit -p tsconfig\.bygg\.json && vite build /)
+    expect(skript.typecheck).toBe('tsc --noEmit')
+    const ci = readFileSync(resolve(ROT, '.github/workflows/ci.yml'), 'utf8')
+    const jobb = ci.slice(ci.indexOf('  bygg:\n'), ci.indexOf('  kontroller:\n'))
+    expect(jobb.indexOf('run: npm run typecheck')).toBeGreaterThan(0)
+    expect(jobb.indexOf('run: npm run build')).toBeGreaterThan(jobb.indexOf('run: npm run typecheck'))
   })
 })

@@ -13,12 +13,31 @@ produksjonsdatabasen ([qa-testmiljo.md](qa-testmiljo.md)).
 
 | Gren | Bygges av Vercel | Hvorfor |
 | --- | --- | --- |
-| `main` | Ja, til produksjonen (nanomol.no og ousfar.vercel.app) | Ordinær produksjonssetting |
+| `main` | Ja, til produksjonen (nanomol.no og ousfar.vercel.app), unntatt når bare dokumentasjon er endret (under) | Ordinær produksjonssetting |
 | En annen gren, med eller uten PR | Bare commits med `[forhåndsvisning]` i commit-meldingen | Noen skal se på endringen før sammenslåingen |
 | `kurateringsko/tilstand`, `kurateringsko/okt/**` | Nei, heller ikke med merket | Køen kjører i GitHub Actions ([kurateringsko.md](kurateringsko.md)) |
 | `kuratorjobb/**` | Nei, heller ikke med merket | Jobbene kjører i GitHub Actions mot produksjonen ([kuratorjobber.md](kuratorjobber.md)) |
 | `fag/**` | Nei, heller ikke med merket | Nanomol Fags samle-PR-er (under) |
 | `fag/forhandsvisning/**` | Ja, hver commit | Fags unntak når en visuell kontroll krever en forhåndsvisning |
+
+## Ren dokumentasjon gir ikke produksjonsbygg
+
+Er alt som er endret på `main` siden forrige vellykkede utrulling,
+dokumentasjon uten driftseffekt, stoppes produksjonsbygget: appen ville blitt
+bygget og lagt ut helt lik (app-prinsippene § 8, #1081). Dokumentasjon er det
+samme her som i risikoklassen i CI (`src/drift/kontrollomfang/dokumentasjon.mjs`):
+Markdown, `docs/`, Issue-malene og `.claude/`. Alt annet bygges, også:
+
+- en føring i endringsloggen (`src/data/endringer/`), som gir en ny versjon av
+  appen. De fleste PR-er har en, så regelen gjelder de få uten;
+- dokumentene en funksjon får med seg ut (`includeFiles` i `vercel.json`: i dag
+  `docs/kontrollorinstruks.md` og `docs/kuratorprotokoll.md`, som
+  kurateringsverktøyene leser når de kjører);
+- alt når det ikke er kjent hva som er endret, for eksempel fordi den forrige
+  utrullingen ligger lenger tilbake enn Vercels klone rekker.
+
+Den neste commiten som bygges, sammenlignes med den forrige utrullingen, ikke
+med den stoppede commiten, så ingenting faller mellom to bygg.
 
 ## Slik bestilles en forhåndsvisning
 
@@ -42,7 +61,7 @@ forhåndsvisninger, og PR-kontrollen trenger ingen.
    gren flere mønstre, bygges den når ett av dem sier `true`.
 2. **Bestillingen** avgjøres av `scripts/vercel-bygg.mjs`, som er
    `ignoreCommand` i `vercel.json` (Vercels *Ignored Build Step*). Det bygger
-   alt som ikke er en forhåndsvisning, forhåndsvisninger av grener med et
+   alt som ikke er en forhåndsvisning (unntatt ren dokumentasjon, over), forhåndsvisninger av grener med et
    `true`-mønster, og forhåndsvisninger av commits med merket (også skrevet
    `[forhandsvisning]`). Alt annet stoppes etter noen sekunder, før
    installasjonen og bygget. Skriptet skriver grunnen i Vercels logg, og
