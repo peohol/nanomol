@@ -1,0 +1,14 @@
+{
+  "id": "20261220-093403-427763",
+  "semver": "patch",
+  "opprettet": "2026-12-20T09:34:03Z",
+  "sammendrag": "Dokumentasjonen av vaktfordelingen er utfylt etter den siste kontrollen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Dokumentasjonen av simuleringene sier nå at økt vekt på avstand mellom vakter gir litt oftere samme stilling på begge vaktene samme dag, og at Referent en sjelden gang kan stå udekket også i pilotoppsettet."
+  ],
+  "utenVarsel": true
+}

@@ -282,9 +282,13 @@ Referent (avvik over 365 dager, av omtrent fem per medarbeider per år):
 Observasjoner som følger av reglene og ikke er meldt som feil:
 
 - Referent står en sjelden gang udekket selv om en full omrokering av
-  vaktene kunne dekket den (0,7 ganger på tre år i oppsett med svært mange
-  møter eller bare fire medarbeidere, ingen i pilotoppsettet). Fordelingen
-  bytter høyst én vakt for å dekke Referent (§6.4).
+  vaktene kunne dekket den: 0,7 ganger på tre år i oppsett med svært mange
+  møter eller bare fire medarbeidere. I pilotoppsettet skjedde det ikke i
+  de ti første frøene, men kontrollen av #1088 fant det over 20 nye frø
+  (60 simulerte år) 3 ganger med avstandsvekten 6 og 5 ganger med 12,
+  altså omtrent én gang hvert tolvte år. Fordelingen
+  bytter høyst én vakt for å dekke Referent (§6.4), og plassen kan dekkes
+  for hånd.
 - Ved underbemanning fordeles de udekkede plassene likt på Vakt 1 og Vakt 2.
 
 Når en regel i fordelingen endres, kjøres de berørte scenariene før og etter
@@ -394,6 +398,15 @@ er med #1074 og #1087, og vekten 6.
   fredag til mandag regnes med, fra 4,0 til 2,7 %.
 - Rettferdigheten er uendret innenfor variasjonen mellom frø. Størst
   utslag har Vakt 2 i `blandet` (0,03 ± 0,01 høyere).
+- Prisen er at de to vaktene samme dag litt oftere har samme stilling: i
+  `pilot` fra 9,8 til 10,4 % av dagene (0,56 ± 0,20 prosentpoeng), i
+  `blandet` fra 9,9 til 10,5 %. Kontrollen fant 0,3–0,5 prosentpoeng i fem
+  oppsett over 20 nye frø, og 1,9 med bare fire medarbeidere. Avstanden
+  veier nå 12 mot 3 for ulik stilling.
+- Unødig udekket Referent er like sjelden som før innenfor variasjonen
+  (kontrollen, summert over 20 frø: `pilot` 3 → 5, `liten` 13 → 19). Det
+  samme gjelder udekkede vaktplasser med bare fire medarbeidere (0,6 ± 0,4
+  flere per tre år av omtrent 46; ingen av dem kunne vært dekket).
 - Avstanden regnes fortsatt i kalenderdager: fredag og mandag er tre dager
   fra hverandre og koster en niendedel av to dager på rad. Helgen er reell
   hvile, og en regel om arbeidsdager ville gjort mandag etter fredag like
