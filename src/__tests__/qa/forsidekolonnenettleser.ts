@@ -18,6 +18,12 @@ import { apneTestmiljo } from './testmiljo'
 
 const { punkt, bilde, paa, oppsettFeilet, rapport } = lagKontroll('forsidekolonner')
 const PREFIKS = 'Kolonnegruppe'
+/**
+ * En egen konto, så «Mine grupper» bare har kontrollens tre grupper. Med en
+ * konto andre kontroller også bruker, tar gruppene deres med noe nytt de
+ * øverste plassene (de med noe nytt først, høyst tre).
+ */
+const KONTO = 'qa-kolonne-ada'
 const PC = { viewport: { width: 1440, height: 1000 } }
 const NETTBRETT = { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }
 const MOBIL = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true }
@@ -61,6 +67,12 @@ const luft = (side: Side): Promise<number> =>
 
 const titler = (p: Panel[]) => p.map((x) => x.tittel)
 
+/**
+ * Den siste gruppen i «Mine grupper»: da er panelet hentet. Bare i panelet,
+ * for chatmenyen viser de samme gruppene som samtaler.
+ */
+const gruppen = (side: Side) => side.getByRole('region', { name: 'Mine grupper', exact: true }).getByText(`${PREFIKS} 3`)
+
 /** I hver kolonne står hvert panel rett under det forrige, med bare den faste luften imellom. */
 function utenEkstraLuft(p: Panel[], gap: number): string {
   const kolonner = new Map<number, Panel[]>()
@@ -78,27 +90,27 @@ function utenEkstraLuft(p: Panel[], gap: number): string {
 const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
 const passord = randomBytes(18).toString('base64url')
-await sikreTestkonto(s, 'qa-chat-ada', passord, ['Ada', 'Testesen'])
+await sikreTestkonto(s, KONTO, passord, ['Ada', 'Testesen'])
 const miljo = await apneTestmiljo()
 try {
   const admin = await klient(s, 'qa-admin', adminpassord)
   await arkiverTidligereGrupper(admin, PREFIKS)
-  const ada = await klient(s, 'qa-chat-ada', passord)
+  const ada = await klient(s, KONTO, passord)
   for (const n of [1, 2, 3]) {
     const gruppe = await rpc<string>(admin, 'opprett_gruppe', { navn: `${PREFIKS} ${n}`, beskrivelse: 'Syntetisk.', fagmiljo: null })
-    await rpc(admin, 'inviter_til_gruppe', { gruppe, brukernavn: 'qa-chat-ada' })
+    await rpc(admin, 'inviter_til_gruppe', { gruppe, brukernavn: KONTO })
     await rpc(ada, 'svar_paa_gruppeinvitasjon', { gruppe, godta: true })
   }
   const oppsett = [...SYNLIGE.map((modul) => ({ modul, synlig: true })), ...SKJULTE.map((modul) => ({ modul, synlig: false }))]
   const { error } = await ada.from('brukerinnstillinger').upsert({ nokkel: 'forside.moduler', verdi: oppsett }, { onConflict: 'bruker_id,nokkel' })
   if (error) throw new Error(`oppsettet ble ikke lagret: ${error.message}`)
 
-  const pc: Side = paa(await miljo.brukerside('qa-chat-ada', passord, PC))
+  const pc: Side = paa(await miljo.brukerside(KONTO, passord, PC))
 
   await punkt('F1 PC: to uavhengige kolonner, et oppsett uten kolonner fordelt annethvert, uten ekstra luft', async () => {
     paa(pc)
     await pc.goto(`${miljo.url}/#/`)
-    await pc.getByText(`${PREFIKS} 3`).waitFor({ timeout: 30_000 })
+    await gruppen(pc).waitFor({ timeout: 30_000 })
     const p = await paneler(pc)
     const venstre = p.filter((x) => x.kolonne === 0)
     const hoyre = p.filter((x) => x.kolonne === 1)
@@ -164,10 +176,10 @@ try {
     ['F5', 'mobil', MOBIL],
   ] as const) {
     await punkt(`${kode} ${navn}: én kolonne, venstre kolonne først`, async () => {
-      const side: Side = paa(await miljo.brukerside('qa-chat-ada', passord, valg))
+      const side: Side = paa(await miljo.brukerside(KONTO, passord, valg))
       try {
         await side.goto(`${miljo.url}/#/`)
-        await side.getByText(`${PREFIKS} 3`).waitFor({ timeout: 30_000 })
+        await gruppen(side).waitFor({ timeout: 30_000 })
         const p = await paneler(side)
         krev(new Set(p.map((x) => x.kolonne)).size === 1 && new Set(p.map((x) => x.x)).size === 1, `${new Set(p.map((x) => x.x)).size} kolonner`)
         krev(JSON.stringify(titler(p)) === JSON.stringify(KOLONNE_FOR_KOLONNE), `rekkefølgen: ${titler(p)}`)

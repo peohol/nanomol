@@ -1,0 +1,14 @@
+{
+  "id": "20261220-120230-a5ce24",
+  "semver": "patch",
+  "opprettet": "2026-12-20T12:02:30Z",
+  "sammendrag": "Forsiden prøves også hver natt i det egne testmiljøet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Kontrollene av forsiden og hovedmenyen i nettleseren er oppdatert til forsiden og menyen slik de er nå, og forsiden er tatt med i den nattlige prøven i testmiljøet med oppdiktede kontoer."
+  ],
+  "utenVarsel": true
+}

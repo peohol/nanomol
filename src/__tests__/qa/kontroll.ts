@@ -22,6 +22,14 @@ export function krev(betingelse: unknown, hva: string): asserts betingelse {
   if (!betingelse) throw new Error(hva)
 }
 
+/**
+ * Venter til siden har tegnet det siste den fikk (to bilderuter), så også det
+ * appen gjør etter tegningen, som å melde fra om et skjema er endret, er gjort.
+ * En bruker rekker aldri neste tast før det; Playwright kan.
+ */
+export const tegnet = (side: Side): Promise<void> =>
+  side.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))))
+
 /** Venter til `sjekk` er sann, høyst `ms`; gir tiden det tok. En sjekk som kaster, teller som usann. */
 export async function innen(ms: number, hva: string, sjekk: () => boolean | Promise<boolean>, hvert = 150): Promise<number> {
   const start = Date.now()

@@ -94,6 +94,8 @@ async function gaaTil(side: Side, ...navn: string[]) {
 /**
  * Elementene i panelet som kan rulle (innhold høyere eller bredere enn dem,
  * med `overflow` som lar det rulle), og om noe stikker ut sidelengs.
+ * Markørene i hjørnet av «Tilbake» stikker ut med vilje (#738), så de er tatt
+ * bort mens det måles.
  */
 const rulleomrader = (side: Side): Promise<{ loddrett: string[]; vannrett: string[] }> =>
   side.evaluate(() => {
@@ -101,9 +103,15 @@ const rulleomrader = (side: Side): Promise<{ loddrett: string[]; vannrett: strin
     const alle = [panel, ...panel.querySelectorAll('*')] as HTMLElement[]
     const navn = (e: HTMLElement) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`
     const kan = (v: string) => v === 'auto' || v === 'scroll'
-    return {
-      loddrett: alle.filter((e) => kan(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map(navn),
-      vannrett: alle.filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'hidden').map(navn),
+    const markorer = [...panel.querySelectorAll<HTMLElement>('.hjornemarkorer')]
+    for (const m of markorer) m.style.display = 'none'
+    try {
+      return {
+        loddrett: alle.filter((e) => kan(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map(navn),
+        vannrett: alle.filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'hidden').map(navn),
+      }
+    } finally {
+      for (const m of markorer) m.style.display = ''
     }
   })
 
