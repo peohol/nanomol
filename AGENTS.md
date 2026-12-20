@@ -33,7 +33,7 @@ Nanomol fortolker og kommenterer farmakologiske analyser og har fagsider og klin
 - Gir gjentatte forsøk ikke fremdrift, finn årsaken og endre fremgangsmåte; står det fast, si fra til koordinatoren. En planlagt kjøring uten noe å gjøre avsluttes kort.
 - Fullfør ende-til-ende, med tester, kontroller og egen gjennomgang av diffen. Test etter risiko ([docs/testing.md](docs/testing.md)): målrettet underveis, `npm run test:berort` før PR-en er klar.
 - Svekk eller slett ikke tester for å få grønt; verifiser endret atferd eksplisitt.
-- Endre kilden eller byggeprosessen, ikke genererte filer. `npm run data` bare når kildedataene endres.
+- Endre kilden eller byggeprosessen, ikke genererte filer. `npm run data` bygger bare testgrunnlaget.
 - Nettleserkontroller, også egen prøving av UI på relevante skjermstørrelser, kjøres lokalt med `apneTestmiljo()` ([docs/qa-testmiljo.md](docs/qa-testmiljo.md)), aldri omfattende mot den publiserte appen. Bestill en Vercel-forhåndsvisning bare når et menneske skal se på den ([docs/vercel-bygg.md](docs/vercel-bygg.md)).
 - Database og migrasjoner følger [supabase/AGENTS.md](supabase/AGENTS.md).
 

@@ -102,6 +102,5 @@ jobs:
       - name: Kjør køen
         env:
           GH_TOKEN: ${{ github.token }}
-          OUSFAR_TESTBRUKER: ${{ secrets.OUSFAR_TESTBRUKER }}
           OUSFAR_TESTPASSORD: ${{ secrets.OUSFAR_TESTPASSORD }}
         run: npm run -s kurateringsko -- kjor ../git

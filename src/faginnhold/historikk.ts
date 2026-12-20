@@ -103,12 +103,6 @@ export function forrigeSynlige<T>(historikk: Historikk<T>, revisjon: number): Re
   return forrige
 }
 
-/** Den publiserte revisjonen etter siste publisering, eller `null`. */
-export function sistPublisert(historikk: Historikk<unknown>): number | null {
-  const publiseringer = historikk.hendelser.filter((h) => h.handling === 'publisert')
-  return publiseringer.at(-1)?.revisjon ?? null
-}
-
 /* --- Tekst, ord for ord ---------------------------------------------------- */
 
 export type Tekstdelslag = 'lik' | 'fjernet' | 'lagt_til'

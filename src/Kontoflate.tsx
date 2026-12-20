@@ -20,7 +20,6 @@ import { lagRegisterlager } from './stoffregister/api'
 import { StoffregisterkildeProvider, useLagStoffregisterkilde } from './stoffregister/Stoffregisterkilde'
 import { lagLegemiddelleser, lagLegemiddelsok } from './legemiddeldata/lesing'
 import { lagCypinfoleserOmIBruk, lagCypinfosokOmIBruk } from './cypinfo/lesing'
-import { cypinfoSynlig } from './cypinfo/stoffside'
 import { lagBivirkningsleser } from './bivirkninger/lesing'
 import { lagKjemileser } from './kjemi/lesing'
 import { lagLableser, lagLabsokleser } from './farmakologiportalen/lesing'
@@ -100,8 +99,6 @@ function useKonto(brukerId: string, rettigheter: Rettigheter) {
   // andre navnene et stoff er kjent under, står i stoffregisteret, og navnene
   // på de publiserte sidene leses derfra først, så et stoffnavn finnes før
   // innholdet er hentet. Søket viser selv at det henter.
-  // CYPinfo er med bare for dem som ser det på fagsidene (`CYPINFO_VISES_FOR`).
-  const cypinfoISoket = cypinfoSynlig(rettigheter)
   // Kildene databasen ikke rakk å svare for, hviler til brukeren ber om et nytt forsøk.
   const hvilendeSokekilder = useMemo<Hvilende>(() => new Map(), [])
   const hentSokeindeks = useCallback<Sokeindekshenter>(
@@ -114,7 +111,7 @@ function useKonto(brukerId: string, rettigheter: Rettigheter) {
           sider: lagSideleser(db),
           stoffer: async () => (await lagRegisterlager(db).les('publisert')).sider,
           legemidler: lagLegemiddelsok(db),
-          cypinfo: cypinfoISoket ? lagCypinfosokOmIBruk(db) : null,
+          cypinfo: lagCypinfosokOmIBruk(db),
           laboratorier: lagLabsokleser(db),
           versjoner: lagVersjonsleser(db),
           mellomlager: nettleserlager,
@@ -124,7 +121,7 @@ function useKonto(brukerId: string, rettigheter: Rettigheter) {
         delvis,
       )
     },
-    [cypinfoISoket, hvilendeSokekilder],
+    [hvilendeSokekilder],
   )
   const sokeindeks = useSokeindeks(hentSokeindeks)
 

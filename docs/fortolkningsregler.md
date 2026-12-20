@@ -24,7 +24,7 @@ rusmiddelreglene og THC-syre har egne regeltyper.
 | `src/domain/intervallregler.ts` | Motoren: intervallene, regelen en verdi treffer, cut-off og båndene steg 2 viser |
 | `src/domain/valg.ts` | `regelsettvalg`: valgene på steg 2 fra et regelsett, med «Til stede under cut-off» sist |
 | `src/domain/piller.ts` | Tallene over knappene: referanseområdet fra fagsiden, ringegrensen og den toksiske grensen fra regelsettet, resten fra datasettet |
-| `supabase/migrations/*_referanseomrader_lesing.sql` | `les_referanseomrader`: referanseområdet på fagsiden for hver kode |
+| `src/domain/analyttkatalog.ts` | `referanseomraderI`: referanseområdet for hver kode, fra analyttkatalogen (`les_analyttkatalog`) |
 | `src/regler/publiserte.ts`, `src/hooks/usePubliserteRegler.ts` | De publiserte regelsettene fortolkningen bruker: hentingen (`lesPubliserteRegelsett` i `kommentarer.ts`), og oppslaget for én kode |
 | `src/components/fortolkning/BandStep.tsx` | Steg 2: knappene, og hva som står i stedet mens reglene hentes eller mangler |
 | `src/regler/redigering.ts` | Endringene redigeringen gjør — grenser, deling, sammenslåing, kommentarer, ringing, cut-off — som rene funksjoner |
@@ -207,8 +207,8 @@ klinisk output som før fagsidene kom. Den ble ikke endret av byttet, men
 ## I fortolkningen
 
 Appen henter de publiserte regelsettene og kommentarene én gang når den
-åpnes (`lesPubliserteRegelsett`), sammen med referanseområdene
-(`les_referanseomrader`), og steg 2 bruker det som gjelder analytten:
+åpnes (`lesPubliserteRegelsett`), sammen med referanseområdene fra
+analyttkatalogen (`referanseomraderI`), og steg 2 bruker det som gjelder analytten:
 knappene, kommentarene, «Til stede under cut-off» og tallene over knappene.
 Kjernen og stegene henter ingenting selv; regelsettet og referanseområdet
 kommer som et argument (`Regeloppslag`), og `fortolkningUendret.test.ts` passer på at de

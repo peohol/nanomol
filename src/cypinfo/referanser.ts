@@ -3,8 +3,8 @@
  * kopien sist ble kontrollert mot CYPinfo. Automatisk, som referansene fra
  * FEST og PubChem (`src/faginnhold/referanser.ts`): den lages av det
  * siden har hentet, hver gang siden vises, og bare når siden viser
- * anbefalinger fra CYPinfo. Den som ikke ser CYPinfo ennå (`CYPINFO_VISES_FOR`),
- * får ingen referanse, fordi siden ikke henter noe for dem.
+ * anbefalinger fra CYPinfo. Når CYPinfo er stanset, henter siden ingenting,
+ * og da kommer heller ingen referanse.
  *
  * CYPinfo oppgir ingen lisens, så referansen sier ingenting om lisens.
  *

@@ -7,9 +7,7 @@
  *
  * Miljøet: `SUPABASE_URL` og `SUPABASE_PUBLISHABLE_KEY` (de offentlige
  * verdiene appen også har) og `OUSFAR_TESTPASSORD` (hemmelig). Brukernavnet er
- * ikke hemmelig og står her. `OUSFAR_TESTBRUKER` er valgfri: et brukernavn som
- * prøves bare når `systembot` ikke kommer inn, slik at automatikken går videre
- * med det gamle navnet til omdøpingen er rullet ut (#698).
+ * ikke hemmelig og står her.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { internAuthAdresse } from '@delt/brukernavn'
@@ -33,20 +31,11 @@ export async function loggInnSomTestbruker(
   if (!url || !nokkel) return { feil: 'SUPABASE_URL og SUPABASE_PUBLISHABLE_KEY mangler i miljøet.' }
   if (!passord) return { feil: 'System Bot er ikke satt opp: hemmeligheten OUSFAR_TESTPASSORD mangler (docs/kuratorjobber.md).' }
 
-  const brukernavn = [...new Set([SYSTEMBOT, verdi('OUSFAR_TESTBRUKER')].filter((b): b is string => b !== null))]
-  let status: string | number = 'ukjent status'
-  for (const navn of brukernavn) {
-    let adresse: string
-    try {
-      adresse = internAuthAdresse(navn)
-    } catch {
-      continue
-    }
-    const klient = klientlager(url, nokkel)
-    const { error } = await klient.auth.signInWithPassword({ email: adresse, password: passord })
-    if (!error) return { klient }
-    // Feilmeldingen fra Auth tas ikke med; den kan si noe om kontoen.
-    status = error.status ?? status
+  const klient = klientlager(url, nokkel)
+  const { error } = await klient.auth.signInWithPassword({ email: internAuthAdresse(SYSTEMBOT), password: passord })
+  if (!error) return { klient }
+  // Feilmeldingen fra Auth tas ikke med; den kan si noe om kontoen.
+  return {
+    feil: `System Bot kunne ikke logge inn (${error.status ?? 'ukjent status'}). Kontroller passordet i hemmeligheten OUSFAR_TESTPASSORD.`,
   }
-  return { feil: `System Bot kunne ikke logge inn (${status}). Kontroller passordet i hemmeligheten OUSFAR_TESTPASSORD.` }
 }

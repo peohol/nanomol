@@ -17,18 +17,6 @@ import type { Tilleggstekst } from '../faginnhold/sok'
 import type { Cypinfokilde, Cypinfoutvalg } from './lesing'
 import { NIVAER, type Niva } from './modell'
 
-/**
- * Hvem som ser CYPinfo på fagsidene. Systemarkitektene først (Peder 17.11.2026), alle fra
- * 23.11.2026 (Peder, #437). `les_cypinfo` håndhever det samme i databasen, så begge byttes i
- * samme endring.
- */
-export type Cypinfopublikum = 'systemarkitekter' | 'alle'
-export const CYPINFO_VISES_FOR: Cypinfopublikum = 'alle'
-
-/** Om den innloggede ser CYPinfo på fagsidene. */
-export const cypinfoSynlig = (r: { systemarkitekt: boolean }, publikum: Cypinfopublikum = CYPINFO_VISES_FOR): boolean =>
-  publikum === 'alle' || r.systemarkitekt
-
 export const CYPINFO_ADRESSE = 'https://cypinfo.no'
 export const CYPINFO_TITTEL = 'Anbefalinger fra CYPinfo'
 

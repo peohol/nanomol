@@ -165,7 +165,7 @@ passord og en kode fra en autentiseringsapp. Det kan bygges på gratisplanen.
 | Rolle | Krav før ekstern pilot | Begrunnelse |
 | --- | --- | --- |
 | Systemarkitekt | **Påkrevd** | Full myndighet overalt |
-| Adminrollen (`role = 'admin'`) | **Påkrevd** | Skriver og publiserer faginnhold (`krev_admin`) |
+| Adminrollen (`role = 'admin'`) | **Påkrevd** | Skriver og publiserer faginnhold (skrivingen kontrolleres av `krev_endringsrett`) |
 | Lokal administrator | **Påkrevd** | Oppretter kontoer, gir passord og medlemskap |
 | Redaktør (P5) | Påkrevd når rollen kommer | Endrer faginnhold |
 | Gruppeansvarlig | Frivillig | Myndighet bare i egen gruppe, ingen kliniske ressurser |
@@ -196,7 +196,7 @@ passord og en kode fra en autentiseringsapp. Det kan bygges på gratisplanen.
      `intern.krev_aktivt_medlemskap()`.
    - Hvert predikat som gir mer enn vanlig medlemskap, kaller den i sin
      privilegerte gren: systemarkitekt (`er_systemarkitekt`,
-     `krev_systemarkitekt`), adminrollen (`er_admin`, `krev_admin`), lokal
+     `krev_systemarkitekt`), adminrollen (`er_admin`), lokal
      administrator (`er_lokal_admin_i`, `krev_medlemskapsmyndighet`,
      `krev_myndighet_over`), redaktør- og registerrettene (`krev_redaktor`,
      `har_registerrett`, `krev_endringsrett`, `kan_endre_*`), moderering

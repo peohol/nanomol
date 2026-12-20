@@ -475,7 +475,7 @@ det er ikke en duplisering av et automatisk lag.
   utvalgskriterium kontrolløren håndhever, ikke et råd.
 - **Overlapp med CYPinfo.** Dette er den ene regelen om overlapp;
   kontrollørinstruksen viser hit. CYPinfo vises for alle brukere fra
-  2026-11-23 (`CYPINFO_VISES_FOR` i `src/cypinfo/stoffside.ts` er `alle`), så
+  2026-11-23 (bryteren `CYPINFO_VISES_FOR` er fjernet; visningen er for alle), så
   et forhold CYPinfo dekker for det samme legemiddelet, skrives ikke på nytt.
   Dekker CYPinfo ett gen for legemiddelet og en retningslinje et annet,
   gjelder dette bare det andre genet, og teksten sier hvilket. Tekst fra før

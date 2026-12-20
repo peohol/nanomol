@@ -21,10 +21,8 @@ import { CYPINFO_KILDE, cypinforeferanser } from '../cypinfo/referanser'
 import { NIVAER, type Anbefalingsdata, type Genresultatdata, type Legemiddeldata } from '../cypinfo/modell'
 import {
   byggCypinfovisning,
-  CYPINFO_VISES_FOR,
   cypinfoForesporsel,
   cypinfokort,
-  cypinfoSynlig,
   cypinfosoketekster,
   gensettittel,
   legemiddeloppsummering,
@@ -76,16 +74,6 @@ function utvalg(fest_ider: readonly string[], cypinfo_ider: readonly string[] = 
 }
 
 const fagside = (side: string) => CYPINFO.fagsider.find((f) => f.side === side)!
-
-describe('hvem som ser CYPinfo', () => {
-  it('er alle fra 23.11.2026, og bare systemarkitektene når bryteren settes tilbake', () => {
-    expect(CYPINFO_VISES_FOR).toBe('alle')
-    expect(cypinfoSynlig({ systemarkitekt: true })).toBe(true)
-    expect(cypinfoSynlig({ systemarkitekt: false })).toBe(true)
-    expect(cypinfoSynlig({ systemarkitekt: false }, 'systemarkitekter')).toBe(false)
-    expect(cypinfoSynlig({ systemarkitekt: true }, 'systemarkitekter')).toBe(true)
-  })
-})
 
 describe('det fagsiden spør etter', () => {
   it('er FEST-ID-ene i sidens kobling og legemidlene koblingslisten har for siden', () => {

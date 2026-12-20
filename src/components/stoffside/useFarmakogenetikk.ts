@@ -24,7 +24,7 @@ export type Medstatus<V> = V & { status: Kildetilstand<unknown, unknown>['status
  * sidens FEST-kobling, og dem koblingslisten har for siden. `vis` er usann for
  * den som ikke skal se CYPinfo ennå; da leses ingenting.
  */
-export function useCypinfo(festIder: readonly string[], side: string, vis: boolean) {
+export function useCypinfo(festIder: readonly string[], side: string) {
   const leser = useFaginnholdskilde().cypinfo
   const delt = useMemo(
     () =>
@@ -36,7 +36,7 @@ export function useCypinfo(festIder: readonly string[], side: string, vis: boole
       },
     [leser],
   )
-  const ider = useMemo(() => (vis ? slaSammenIder(cypinfoForesporsel(festIder, side)) : []), [festIder, side, vis])
+  const ider = useMemo(() => slaSammenIder(cypinfoForesporsel(festIder, side)), [festIder, side])
   return useKilde(delt, ider, byggCypinfovisning)
 }
 

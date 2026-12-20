@@ -209,5 +209,3 @@ export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
 
   return { rot, markeringer: markeringerINiva(rot) }
 }
-
-export type Hovedmenyen = ReturnType<typeof useHovedmenyen>

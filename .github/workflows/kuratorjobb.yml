@@ -151,7 +151,6 @@ jobs:
 
       - name: Kjør jobben
         env:
-          OUSFAR_TESTBRUKER: ${{ secrets.OUSFAR_TESTBRUKER }}
           OUSFAR_TESTPASSORD: ${{ secrets.OUSFAR_TESTPASSORD }}
         run: |
           if ! npm run -s kuratorjobb -- kjor ../jobb; then

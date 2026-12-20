@@ -68,7 +68,6 @@ jobs:
       # appen har i nettleseren. Ingen av dem er hemmelige.
       SUPABASE_URL: https://jfzqowsmjtthpbipnxnf.supabase.co
       SUPABASE_PUBLISHABLE_KEY: sb_publishable_-xx8oSXHh9dBqs3EnxyprA_vijEb2AU
-      OUSFAR_TESTBRUKER: ${{ secrets.OUSFAR_TESTBRUKER }}
       OUSFAR_TESTPASSORD: ${{ secrets.OUSFAR_TESTPASSORD }}
       MED_PSYCHIATRIENET: ${{ inputs.psychiatrienet }}
       OPPGAVE: ${{ inputs.oppgave }}

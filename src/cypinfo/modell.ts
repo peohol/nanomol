@@ -24,7 +24,6 @@ import { erObjekt } from '../datakilder/struktur.js'
 export const PARSERVERSJON = 2
 
 export const CYPINFO_API = 'https://cypinfo.no/api'
-export const CYPINFO_NETTSTED = 'https://cypinfo.no'
 
 /** Typene i kopien, som tabellene i skjemaet `cypinfo`. */
 export const ENTITETNAVN = ['legemiddel', 'genresultat', 'anbefaling'] as const

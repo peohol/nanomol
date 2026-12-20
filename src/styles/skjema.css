@@ -108,12 +108,6 @@
   width: 100%;
 }
 
-/* To felt som hører sammen, alltid side om side. */
-.feltrad--par {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--rom-3);
-}
-
 /* --- Felt -------------------------------------------------------------------
    Ledeteksten over feltet. Tallene står store og med faste sifferbredder. */
 .skjemafelt {

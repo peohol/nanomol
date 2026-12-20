@@ -289,9 +289,8 @@ at det ble ett bilde per side (`sidebilder`). Sidebildene er PNG i gråtoner,
   `kuratortest` (navnet er fra før omdøpingen; et miljø kan ikke gis nytt navn
   uten at hemmelighetene legges inn på nytt), som bare `main` får bruke.
   Brukernavnet er ikke hemmelig og står i koden. Hemmeligheten
-  `OUSFAR_TESTBRUKER` trengs ikke lenger: har den et brukernavn, prøves det
-  bare når `systembot` ikke kommer inn, slik at automatikken gikk videre med
-  det gamle navnet til omdøpingen var rullet ut. Den kan slettes. Jobben som videresender fra jobbgrenene, har ingen hemmeligheter, og
+  `OUSFAR_TESTBRUKER` (det gamle brukernavnet, prøvd til omdøpingen var rullet
+  ut) leses ikke lenger og kan slettes i GitHub. Jobben som videresender fra jobbgrenene, har ingen hemmeligheter, og
   en endret arbeidsflyt på en jobbgren får ikke tak i dem.
 - Skriptet skriver aldri ut passordet eller feilmeldingen fra innloggingen.
 - Repoet, jobbgrenene og loggene i Actions er offentlige. Resultatet har bare
