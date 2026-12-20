@@ -118,6 +118,16 @@ ikke møtes i én stor fil. De felles står i `main.tsx`, i denne rekkefølgen:
 Komponentene i fagsiden, seksjonene, referansene, merkene og det
 modale laget henter sitt eget stilark selv.
 
+Alle stilark er globale: et stilark som er lastet, gjelder hele dokumentet ut
+økten. Derfor begynner hver velger med en klasse, eller med en tilstand på
+dokumentet (`:root[data-…]`). Et områdes stilark (Personal, Verktøy) begynner
+med en klasse som er områdets egen, ikke en felles klasse eller et annet
+områdes; et attributt felles kode også setter (som `data-drar` og
+`data-flyttes`) står aldri først. `src/__tests__/stilarkavgrensning.test.ts`
+vokter regelen, med en kort liste over navngitte unntak. Trenger en velger å
+begynne med et attributt, avgrens den med `:where(.egen-klasse)`, som ikke
+endrer hvor sterk regelen er.
+
 ## Ikoner
 
 Ikonene står i `src/components/ikon/`. `register.ts` har tegningene fra

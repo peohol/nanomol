@@ -291,7 +291,7 @@
   transition: transform var(--fart-glid) var(--kurve);
 }
 
-details[open] > .detalj__tittel .detalj__pil {
+details:where(.detalj)[open] > .detalj__tittel .detalj__pil {
   transform: rotate(90deg);
 }
 
@@ -301,7 +301,7 @@ details[open] > .detalj__tittel .detalj__pil {
   transition: grid-template-rows var(--fart-glid) var(--kurve);
 }
 
-details[open] > .detalj__kropp {
+details:where(.detalj)[open] > .detalj__kropp {
   grid-template-rows: 1fr;
 }
 

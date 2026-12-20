@@ -1,0 +1,14 @@
+{
+  "id": "20261220-102446-7bbcd2",
+  "semver": "patch",
+  "opprettet": "2026-12-20T10:24:46Z",
+  "sammendrag": "En test passer på at utseendet i én del av appen ikke smitter over på en annen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. En ny test fanger stiler i én del av appen som også ville treffet andre deler, slik det skjedde da detaljkortene på fagsidene ble nedtonet. To felles stiler er avgrenset uten at utseendet endres, og funnene i kalenderen og verktøyene er gitt videre til dem som eier dem."
+  ],
+  "utenVarsel": true
+}
