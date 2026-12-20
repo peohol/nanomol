@@ -22,7 +22,8 @@ Edge-funksjonene har sin egen utrulling, som venter på denne
      vurdert (under);
    - testene, som kjører alle migrasjonene i en database i minnet, og bygget.
      En PR som endrer `supabase/` får alltid alle testene og bygget
-     ([testing.md](testing.md)).
+     ([testing.md](testing.md)). Blant dem er kontrollen av øyeblikksbildet
+     av funksjonene (under).
 
    Kontrollen av migrasjonsfilene kjører
    bare når PR-en endrer migrasjonene eller noe kontrollen og utrullingen
@@ -53,6 +54,31 @@ også startes på nytt med *Run workflow* (bare på `main`).
 `npm run produksjonsmigrering -- forkontroll | utrull | etterkontroll` er
 stegene (`scripts/produksjonsmigrering.ts`). Med `SUPABASE_DB_URL` gjelder de
 en annen database, for å prøve dem lokalt.
+
+## Øyeblikksbildet av funksjonene
+
+Migrasjonene legges bare til, så en funksjon som er endret mange ganger, står i
+like mange filer, og en PR som endrer den, viser hele den nye definisjonen.
+`supabase/funksjoner/<skjema>.sql` har derfor den gjeldende definisjonen av
+hver funksjon, én gang, ordnet etter navn og argumenter
+(`src/drift/funksjonsbilde.ts`, #1116):
+
+- **Lages av `npm run db:bilde`** fra en database bygd av migrasjonene, den
+  samme som testene bruker. Fila endres aldri for hånd.
+- **En PR som legger til en migrasjon som lager, endrer eller fjerner en
+  funksjon, tar med bildet.** Diffen i bildet viser da bare linjene som er
+  endret, og det er den kontrollen leser; migrasjonen er det som rulles ut.
+- **Kan ikke komme ut av takt:** `funksjonsbilde.test.ts` feiler, med fila og
+  den første linjen som skiller, når bildet ikke stemmer med migrasjonene.
+  To PR-er som endrer forskjellige funksjoner, flettes av Git som vanlig; står
+  endringene inntil hverandre, gir den siste en konflikt, og den løses med
+  `npm run db:bilde` etter at grenen er oppdatert.
+- **Det er testdatabasens funksjoner:** det Supabase har fra før
+  (`auth`, `storage`, utvidelsene), står utenfor, og migrasjonene som bare
+  kjøres i produksjonen (`BARE_I_PRODUKSJON` i
+  `src/__tests__/hjelp/migrasjonskjoring.ts`), er med slik testdatabasen
+  gjenskaper dem. `npm run db:vis -- <skjema.funksjon>` viser i tillegg hvor
+  definisjonen kom fra og hvem som kaller den.
 
 ## Sikkerheten
 

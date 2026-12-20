@@ -14,10 +14,14 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
   (`<14 sifre>_<navn>.sql`), nyere enn alle på `main`.
 - En funksjon som er endret flere ganger, står i flere migrasjoner, og den
   siste `create function` er ikke alltid det som gjelder (`alter function`,
-  nytt navn, omskriving med `execute`). `npm run db:vis -- <skjema.funksjon>`
-  viser definisjonen slik den står i en database bygd av migrasjonene, med
-  fil og linje den kom fra, historikken og hvem som kaller den. Start en
-  endring derfra, ikke fra et søk på navnet.
+  nytt navn, omskriving med `execute`). Den gjeldende definisjonen står i
+  `supabase/funksjoner/<skjema>.sql`, og `npm run db:vis -- <skjema.funksjon>`
+  viser i tillegg fil og linje den kom fra, historikken og hvem som kaller
+  den. Start en endring derfra, ikke fra et søk på navnet.
+- En migrasjon som lager, endrer eller fjerner en funksjon, tar med
+  øyeblikksbildet i `supabase/funksjoner/`, laget av `npm run db:bilde`
+  (`docs/migrasjoner.md`, «Øyeblikksbildet av funksjonene»); en test feiler
+  ellers. Rediger aldri bildet for hånd.
 - Migrasjonene rulles ut til produksjonen av GitHub Actions når PR-en slås
   sammen, og historikken kontrolleres automatisk (`docs/migrasjoner.md`).
   Rull dem ikke ut selv; `apply_migration` er bare en reservevei, beskrevet
