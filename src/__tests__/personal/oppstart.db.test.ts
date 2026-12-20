@@ -224,4 +224,48 @@ describe('oppstartsdato for en medarbeider (#1067)', () => {
     await settOppstart(konto.ada, R, pia.id, null, pia.revisjon)
     expect(await dagerMed(pia.id, dato, dato)).toEqual([dato])
   })
+
+  it('lista over felles aktiviteter følger kalenderen dag for dag: ingen aktivitet gjelder medarbeideren før første arbeidsdag (#1106)', async () => {
+    // Samme regel som kalenderen (`personal.aktiv_paa`): Ukens aktiviteter, Min plan og kalenderabonnementet
+    // bygger på lista, og skal ikke si noe annet enn kalenderen om hvem aktiviteten gjelder.
+    const hverdager: Aktivitetsinndata = {
+      kategori: 'mote',
+      tittel: 'Morgenmøte',
+      beskrivelse: null,
+      start: iDag,
+      dager: 1,
+      fra: 480,
+      til: 495,
+      regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'antall', antall: 15 } },
+      malgruppe: { type: 'alle', status: S_ID.away },
+    }
+    await p.kall(konto.ada, 'select public.personal_opprett_aktivitet($1, $2)', [R, JSON.stringify(hverdager)])
+    const pia = await medarbeider('Pia Testesen')
+    const ada = await medarbeider('Ada Testesen')
+    const oppstart = addDays(iDag, 10)
+    const til = addDays(iDag, 20)
+    await settOppstart(konto.ada, R, pia.id, oppstart, pia.revisjon)
+
+    const morgenmoter = async (person: string) =>
+      (await p.kall<{ dato: string; tittel: string; gjelder_meg: boolean }[]>(person, 'select public.personal_aktiviteter($1, $2, $3)', [R, iDag, til])).filter((f) => f.tittel === 'Morgenmøte')
+    const medStatus = async (m: string) =>
+      new Set((await kalender(p, konto.ada, iDag, til, R)).oppforinger.filter((o) => o.medarbeider === m && o.aktivitet && o.merknad === 'Morgenmøte').map((o) => o.dato))
+
+    const piaSer = await morgenmoter(konto.pia)
+    expect(piaSer.length).toBeGreaterThan(0)
+    expect(piaSer.filter((f) => f.dato < oppstart)).toEqual([])
+    // Dagene aktiviteten gir status i kalenderen, er de samme som dagene den står som «gjelder meg».
+    const adaSer = await morgenmoter(konto.ada)
+    expect(adaSer.some((f) => f.dato < oppstart)).toBe(true)
+    for (const [m, ser] of [[pia.id, piaSer], [ada.id, adaSer]] as const) {
+      const status = await medStatus(m)
+      const gjelder = new Set(ser.filter((f) => f.gjelder_meg).map((f) => f.dato))
+      // Statusen skrives bare på dagene den kan stå (ikke i helger og på fridager); sammenlikn dagene Ada har den.
+      const dager = [...(await medStatus(ada.id))]
+      expect(dager.length).toBeGreaterThan(3)
+      expect(dager.filter((d) => status.has(d))).toEqual(dager.filter((d) => gjelder.has(d)))
+    }
+    await settOppstart(konto.ada, R, pia.id, null, (await medarbeider('Pia Testesen')).revisjon)
+    expect((await morgenmoter(konto.pia)).some((f) => f.dato < oppstart && f.gjelder_meg)).toBe(true)
+  })
 })
