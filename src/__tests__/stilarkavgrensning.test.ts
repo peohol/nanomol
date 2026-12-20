@@ -182,6 +182,8 @@ describe('stilarkene holder seg innenfor sin del av appen', () => {
     expect(brudd('personal/kalender/kalender.css', 'html:not(.tone-green) .knapp', ['color'])).not.toBeNull()
     expect(brudd('personal/kalender/kalender.css', '.knapp:not([data-eget])', ['color'])).not.toBeNull()
     expect(brudd('personal/kalender/kalender.css', '.knapp:not(:is(.tone-green))', ['color'])).not.toBeNull()
+    expect(brudd('personal/kalender/kalender.css', ':root:has(:is(.knapp, .kalender)) .skuff', ['color'])).not.toBeNull()
+    expect(brudd('personal/kalender/kalender.css', ':root:has(.knapp:not(.kalender)) .skuff', ['color'])).not.toBeNull()
     // Et stilark i områdets kodemappe hører til området.
     expect(brudd('components/verktoy/_k.css', '.knapp', ['color'])).not.toBeNull()
   })
@@ -196,6 +198,8 @@ describe('stilarkene holder seg innenfor sin del av appen', () => {
     expect(brudd('personal/kalender/kalender.css', '.tone-green:where(.knapp, .ikonknapp)', ['color'])).toBeNull()
     expect(brudd('personal/kalender/kalender.css', ':where(.tone-green, .kalender) .ikon', ['color'])).toBeNull()
     expect(brudd('personal/kalender/kalender.css', ':root:has(.kalender) .knapp', ['color'])).toBeNull()
+    expect(brudd('personal/kalender/kalender.css', ':root:has(> body .kalender) .knapp', ['color'])).toBeNull()
+    expect(brudd('personal/kalender/kalender.css', ':root:has(.kalender dialog[open]) .knapp', ['color'])).toBeNull()
     expect(brudd('personal/kalender/kalender.css', '.kalender:not(.knapp)', ['color'])).toBeNull()
   })
 })

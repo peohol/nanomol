@@ -591,7 +591,7 @@ aldri inn i dem.
 - Den lukkede seksjonen oppsummerer: «CYPinfo: CYP2C19, CYP2D6».
 - En side CYPinfo ikke har noe for, viser ingenting fra CYPinfo.
 
-Bak den samme bryteren, for dem som ser CYPinfo (i dag alle):
+Også dette ser alle:
 
 - **Referansen.** CYPinfo står i referansefeltet til «Farmakogenetikk» og i
   referanselisten nederst, merket som automatisk: tittelen

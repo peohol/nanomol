@@ -209,51 +209,6 @@
   stroke-width: 1.5;
 }
 
-/* Banneret i modellform 1 av benzoylekgonin i urin når en høyere
-   sikkerhetsmargin gir en mildere konklusjon: midtstilt i kortet, med overskriften og varseltrekanten øverst
-   og hvert mildere utfall under en skillelinje, med knappen under teksten. */
-.thc-mildere {
-  display: flex;
-  flex-direction: column;
-  align-self: center;
-  align-items: center;
-  gap: var(--rom-3);
-  max-width: 100%;
-  text-align: center;
-  white-space: normal;
-}
-
-.thc-mildere__hode {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--rom-2);
-  font-size: var(--tekst-lesing);
-  font-weight: var(--vekt-halvfet);
-  line-height: var(--linjehoyde-ui);
-}
-
-.thc-mildere__liste {
-  display: flex;
-  flex-direction: column;
-  align-self: stretch;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.thc-mildere__utfall {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--rom-3);
-  padding-block: var(--rom-4);
-  border-top: var(--kant) solid var(--toksisk-kant);
-}
-
-.thc-mildere__utfall:last-child {
-  padding-bottom: 0;
-}
-
 /* --- Visualiseringen ------------------------------------------------------ */
 
 .thc-plot__figur {
@@ -351,14 +306,6 @@
   fill: var(--blekk);
 }
 
-/* Bryteren for visualiseringen står midt over figuren (modellform 1 av
-   benzoylekgonin i urin; THC-syremodulen har avkryssingen i tabellens sted). */
-.thc-visningsvalg {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-}
-
 /* Punktene med alle marginene som tekst under figuren, med prikken i
    punktets farge. */
 .thc-marginpunkter {
@@ -397,72 +344,6 @@
 
 .thc-marginpunkter__prikk--rod {
   background: var(--alvorlig-kant);
-}
-
-/* Legenden i modellform 1 av benzoylekgonin i urin, i vanlig HTML over
-   figuren. Hver kurve har sin egen linje: en liten pille, og ved siden av hva
-   kurven skiller i fortolkningen. THC-syremodulen har tabellen i stedet (#586). */
-.thc-legende {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--rom-3);
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.thc-legende__rad {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--rom-2) var(--rom-4);
-}
-
-.thc-legende__oppforing {
-  display: flex;
-  align-items: center;
-  min-height: calc(var(--hoyde-liten) - var(--rom-1) / 2);
-  padding: 0 var(--rom-5) 0 var(--rom-3);
-  background: var(--flate-hevet);
-  border-radius: var(--runding-pille);
-}
-
-/* Fargestreken og navnet side om side: en tom span får ellers ingen bredde. */
-.thc-legende__punkt {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--rom-3);
-  font-size: var(--tekst-etikett);
-  font-weight: var(--vekt-halvfet);
-}
-
-.thc-legende__strek {
-  flex: none;
-  width: var(--rom-7);
-  height: var(--rom-1);
-  border-radius: var(--runding-pille);
-}
-
-.thc-legende__strek--nedre {
-  background: var(--referanse-kant);
-}
-
-.thc-legende__strek--ovre {
-  background: var(--alvorlig-kant);
-}
-
-.thc-legende__strek--ubrukt {
-  height: 0;
-  border-top: 2px dashed var(--blekk-dempet);
-  border-radius: 0;
-}
-
-.thc-legende__terskel {
-  font-size: var(--tekst-liten);
-  line-height: var(--linjehoyde-tett);
-  color: var(--blekk-dempet);
 }
 
 /* Forklaringen under figuren: bolkene side om side når det er plass, hver

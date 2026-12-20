@@ -21,8 +21,7 @@ export type Medstatus<V> = V & { status: Kildetilstand<unknown, unknown>['status
 
 /**
  * CYPinfo for legemidlene siden er koblet til: dem med en av FEST-ID-ene i
- * sidens FEST-kobling, og dem koblingslisten har for siden. `vis` er usann for
- * den som ikke skal se CYPinfo ennå; da leses ingenting.
+ * sidens FEST-kobling, og dem koblingslisten har for siden.
  */
 export function useCypinfo(festIder: readonly string[], side: string) {
   const leser = useFaginnholdskilde().cypinfo
