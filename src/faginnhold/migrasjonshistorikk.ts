@@ -17,6 +17,7 @@
 import { createHash } from 'node:crypto'
 import { cliSetninger, ikkeAtomiske, utenKommentarer } from './sqlsetninger'
 import { erklaringsfeil } from './endringserklaering'
+import { radvalideringsfeil } from './radvalidering'
 
 /** `<versjon>_<navn>.sql`: versjonen er 14 sifre (UTC-tidspunkt), navnet små bokstaver, tall og understrek. */
 export const MIGRASJONSFILNAVN = /^(\d{14})_([a-z0-9_]+)\.sql$/
@@ -316,6 +317,9 @@ export const filnavn = (f: Migrasjonsfil) => `${f.versjon}_${f.navn}.sql`
  *   ville kjørt i en annen rekkefølge i testene enn i produksjonen.
  * - En ny eller endret migrasjon har destruktive setninger uten godkjenning.
  * - En ny eller endret migrasjon ville ikke blitt kjørt i én transaksjon.
+ * - En ny eller endret migrasjon validerer radene en eksisterende tabell alt
+ *   har, uten å si at de er vurdert (`radvalidering.ts`). Bare her, ikke før
+ *   utrullingen: vurderingen hører til kontrollen av PR-en.
  */
 export function endringsfeil(
   grunn: readonly Migrasjonsfil[],
@@ -338,7 +342,8 @@ export function endringsfeil(
       feil.push(`${filnavn(f)}: versjonen er ikke nyere enn den nyeste migrasjonen på grenen (${nyeste}); gi fila et nytt tidspunkt`)
   }
   const endrede = pr.filter((f) => iGrunn.has(filnavn(f)) && iGrunn.get(filnavn(f))!.innhold !== f.innhold)
-  return [...feil, ...utrullingsfeil([...nye, ...endrede])]
+  const aktuelle = [...nye, ...endrede]
+  return [...feil, ...utrullingsfeil(aktuelle), ...radvalideringsfeil(aktuelle.map((f) => ({ filnavn: filnavn(f), innhold: f.innhold })))]
 }
 
 /**

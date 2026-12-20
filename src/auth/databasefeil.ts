@@ -15,6 +15,21 @@ export interface Databasefeil {
 
 export const UVENTET_FEIL = 'Noe gikk galt. Prøv igjen.'
 
+/** Postgres' kode for en spørring som ble avbrutt ved tidsgrensen. */
+const TIDSAVBRUDD = '57014'
+
+/**
+ * Databasen rakk ikke å svare: spørringen ble avbrutt ved tidsgrensen, eller
+ * tjeneren svarte med en 5xx-feil. Å spørre igjen med én gang gir den samme
+ * tunge spørringen én gang til, så en slik feil prøves ikke på nytt av seg selv.
+ */
+export class Overbelastet extends Error {}
+
+/** Om feilen fra data-API-et (med HTTP-statusen) sier at databasen ikke rakk å svare. */
+export function erOverbelastet(feil: Databasefeil, status?: number): boolean {
+  return feil.code === TIDSAVBRUDD || (status !== undefined && status >= 500)
+}
+
 /** Så mye av databasens egen melding som tas med. */
 const DETALJ_MAKS = 300
 

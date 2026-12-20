@@ -12,9 +12,13 @@
  *
  * I GitHub Actions skrives `klasse`, `tester` (`alle`, `utvalg` eller
  * `ingen`), `bygg`, `testfiler` og `deler` (JSON for jobbmatrisen) til stegets
- * utdata, og begrunnelsen til sammendraget. Med `--kjor` kjøres testene her og
- * nå, slik arbeidstrådene tester underveis. Kan endringene ikke leses, kjøres
+ * utdata, og begrunnelsen til sammendraget. Kan endringene ikke leses, kjøres
  * alt: omfanget innskrenkes bare når det er sikkert.
+ *
+ * Med `--kjor` kjøres testene endringene når, her og nå, slik arbeidstrådene
+ * tester før PR-en er klar: de endrede testene og testene som bruker de
+ * endrede filene. Det er det samme utvalget også når klassen krever alle
+ * tester; resten av batteriet kjører CI, på hver versjon av PR-en.
  */
 import { spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
@@ -44,6 +48,8 @@ interface Omfang {
   bygg: boolean
   filer: Klassifisering[]
   testfiler: [string, string][]
+  /** Testene endringene når, når klassen krever alle: det `--kjor` kjører. Ukjent (`null`) uten `--kjor`, og når endringene ikke kan leses. */
+  berorte: [string, string][] | null
   merknad?: string
 }
 
@@ -51,15 +57,18 @@ function finnOmfang(): Omfang {
   try {
     const endrede = endredeFiler(ROT, grunn!)
     const filer = endrede.map(klassifiser)
-    if (filer.length === 0) return { klasse: 'dokumentasjon', tester: 'ingen', bygg: false, filer, testfiler: [], merknad: 'Ingen endrede filer.' }
+    if (filer.length === 0)
+      return { klasse: 'dokumentasjon', tester: 'ingen', bygg: false, filer, testfiler: [], berorte: null, merknad: 'Ingen endrede filer.' }
     const klasse = hoyesteKlasse(filer)
     const krav = KRAV[klasse]
-    if (krav.tester === 'alle') return { klasse, tester: 'alle', bygg: krav.bygg, filer, testfiler: [] }
-    const testfiler = [...velgTester(byggTestgraf(ROT), endrede).valgt]
-    return { klasse, tester: testfiler.length > 0 ? 'utvalg' : 'ingen', bygg: krav.bygg, filer, testfiler }
+    const berorte = () => [...velgTester(byggTestgraf(ROT), endrede).valgt]
+    // CI trenger ikke utvalget når alt kjøres; bare den lokale kjøringen gjør det.
+    if (krav.tester === 'alle') return { klasse, tester: 'alle', bygg: krav.bygg, filer, testfiler: [], berorte: kjor ? berorte() : null }
+    const testfiler = berorte()
+    return { klasse, tester: testfiler.length > 0 ? 'utvalg' : 'ingen', bygg: krav.bygg, filer, testfiler, berorte: null }
   } catch (feil) {
     const merknad = `Endringene mot ${grunn} kunne ikke vurderes (${(feil as Error).message.split('\n')[0]}), så alt kjøres.`
-    return { klasse: 'sikkerhet', tester: 'alle', bygg: true, filer: [], testfiler: [], merknad }
+    return { klasse: 'sikkerhet', tester: 'alle', bygg: true, filer: [], testfiler: [], berorte: null, merknad }
   }
 }
 
@@ -117,7 +126,24 @@ if (process.env.GITHUB_OUTPUT) {
 }
 
 if (kjor && omfang.tester !== 'ingen') {
-  const filtre = omfang.tester === 'alle' ? [] : omfang.testfiler.map(([t]) => t)
-  const kjoring = spawnSync('npx', ['vitest', 'run', ...filtre], { cwd: ROT, stdio: 'inherit' })
+  // Klassen krever alle tester: her kjøres de endringene når, og CI tar hele batteriet.
+  const lokale = omfang.tester === 'alle' ? omfang.berorte : omfang.testfiler
+  if (omfang.tester === 'alle' && lokale) {
+    // Én linje per grunn: en hjelper mange tester bruker, gir ellers hundrevis av like linjer.
+    const grunner = new Map<string, string[]>()
+    for (const [t, hvorfor] of lokale) grunner.set(hvorfor, [...(grunner.get(hvorfor) ?? []), t])
+    console.log(
+      [
+        '',
+        `CI kjører hele batteriet (klasse ${omfang.klasse}) på hver versjon av PR-en. Her kjøres de ${lokale.length} testfilene endringene når:`,
+        ...[...grunner].map(([hvorfor, tester]) => `- ${tester.length > 3 ? `${tester.length} testfiler` : tester.join(', ')}: ${hvorfor}`),
+        'Hele batteriet lokalt (`npm test`) er for feilsøking på tvers av systemdeler (docs/testing.md).',
+        '',
+      ].join('\n'),
+    )
+  }
+  // Tomt utvalg: ingenting å kjøre her. Ukjent utvalg (endringene kunne ikke leses): alt.
+  if (lokale && lokale.length === 0) process.exit(0)
+  const kjoring = spawnSync('npx', ['vitest', 'run', ...(lokale ?? []).map(([t]) => t)], { cwd: ROT, stdio: 'inherit' })
   process.exit(kjoring.status ?? 1)
 }

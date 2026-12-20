@@ -257,6 +257,52 @@ describe('møtet ved siden av vakten med flere statuser samme dag (#1028)', () =
     expect(dagen.find((e) => e.statusId !== S.meetingDuty)?.note).toBeUndefined()
   })
 
+  describe('en vakt som alt står ved siden av møtet (#1073)', () => {
+    const nyttForslag = (s: PlannerState, mode: 'repair' | 'new') => proposeAllocation(s, 'planner', { from: DAG, to: DAG, mode }, TODAY)
+    /** A har fått `vakt` i et forslag, og har (eller får etterpå) Møte med `svar`. B og C er ledige. */
+    const medVakt = (vakt: string, svar: string): PlannerState => {
+      const s = kombinert(S.meetingDuty)
+      const tre: PlannerState = { ...s, people: [...s.people, person('c', 'lis')] }
+      const medVakten = added(tre, d('a', DAG, vakt))
+      return { ...medVakten, entries: medVakten.entries.map((e) => (e.statusId === S.meetingDuty ? { ...e, statusId: svar } : e)) }
+    }
+    const vaktene = (s: PlannerState, personId: string) => entriesAt(s, personId, DAG).map((e) => e.statusId).filter((id) => id === S.duty1 || id === S.duty2)
+
+    it('svaret «Ja»: vakten er gyldig, og et nytt forslag endrer ingenting', () => {
+      const etter = fordel(kombinert(S.meetingDuty))
+      expect(entriesAt(etter, 'a', DAG).map((e) => e.statusId)).toHaveLength(2)
+      for (const mode of ['repair', 'new'] as const) expect(nyttForslag(etter, mode).changes, mode).toEqual([])
+    })
+
+    it('svaret «Nei» (også et møte lagt inn etter forslaget): vakten byttes ut i både «Fyll hull» og «Fordel på nytt»', () => {
+      for (const vakt of [S.duty1, S.duty2]) {
+        const s = medVakt(vakt, S.meeting)
+        expect(vaktene(s, 'a')).toEqual([vakt])
+        for (const mode of ['repair', 'new'] as const) {
+          const p = nyttForslag(s, mode)
+          expect(vaktene(p.state, 'a'), `${vakt} ${mode}`).toEqual([])
+          expect(p.uncovered, `${vakt} ${mode}`).toEqual([])
+          expect(p.changes.find((c) => c.before?.personId === 'a')?.reason, `${vakt} ${mode}`).toContain('møte samme dag')
+        }
+      }
+    })
+
+    it('svaret «Bare vakt 2»: vakt 1 byttes ut, vakt 2 står', () => {
+      for (const mode of ['repair', 'new'] as const) {
+        expect(vaktene(nyttForslag(medVakt(S.duty1, S.meetingDuty2), mode).state, 'a'), mode).not.toContain(S.duty1)
+        const p = nyttForslag(medVakt(S.duty2, S.meetingDuty2), mode)
+        expect(p.changes.filter((c) => c.before?.personId === 'a'), mode).toEqual([])
+        expect(vaktene(p.state, 'a'), mode).toEqual([S.duty2])
+      }
+    })
+
+    it('en regelendring som gjør at svaret ikke lenger godtar vakten, gjør vakten ugyldig', () => {
+      const s = medVakt(S.duty2, S.meetingDuty)
+      const rules = { ...s.rules, statuses: s.rules.statuses.map((x) => (x.id === S.meetingDuty ? { ...x, acceptsDuties: [S.duty1] } : x)) }
+      expect(vaktene(nyttForslag({ ...s, rules }, 'repair').state, 'a')).not.toContain(S.duty2)
+    })
+  })
+
   it('svaret avgjør fortsatt hvilke vakter fordelingen kan gi', () => {
     const etter = fordel(kombinert(S.meetingDuty2))
     expect(entriesAt(etter, 'a', DAG).map((e) => e.statusId).sort()).toEqual([S.duty2, S.meetingDuty2].sort())

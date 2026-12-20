@@ -16,8 +16,10 @@ Edge-funksjonene har sin egen utrulling, som venter på denne
      migrasjon som er kjørt i produksjonen er endret, fjernet eller omdøpt, at
      nye migrasjoner er nyere enn dem på `main`, og at ingen ny migrasjon har
      destruktive setninger uten godkjenning eller ikke kan kjøres i én
-     transaksjon (under), og at en ny migrasjon som endrer faginnhold, oppgir
-     agenten, og en kuratering rapporten (`docs/innholdsendringer.md`);
+     transaksjon (under), at en ny migrasjon som endrer faginnhold, oppgir
+     agenten, og en kuratering rapporten (`docs/innholdsendringer.md`), og at
+     en ny migrasjon som validerer radene en tabell alt har, sier at de er
+     vurdert (under);
    - testene, som kjører alle migrasjonene i en database i minnet, og bygget.
      En PR som endrer `supabase/` får alltid alle testene og bygget
      ([testing.md](testing.md)).
@@ -97,6 +99,26 @@ en annen database, for å prøve dem lokalt.
   `src/faginnhold/sqlsetninger.ts`). Gjør migrasjonen atomisk (for eksempel
   `create index` uten `concurrently`, og uten `begin`/`commit`), eller del den
   opp. Trengs en slik setning likevel, er det en egen plan utenom automatikken.
+- **Begrensninger på tabeller med rader.** Testdatabasen bygges tom fra
+  migrasjonene, så testene viser ikke om radene produksjonen alt har, består
+  en ny begrensning. Gjør de ikke det, stopper utrullingen (18.12.2026: en ny
+  `check` på `personal.oppsett` møtte eldre oppsett, `23514`). En ny migrasjon
+  som validerer rader i en tabell den ikke selv oppretter, stoppes derfor i CI
+  til fila sier hvorfor radene består:
+
+  ```sql
+  -- validerer-eksisterende-rader: kolonnen er ny i denne fila, alle rader har standardverdien
+  ```
+
+  Det gjelder `add constraint` med `check`, `unique`, `primary key`,
+  `foreign key` eller `exclude`, `validate constraint`, `set not null`,
+  `alter column … type`, `create unique index` og en ny `not null`-kolonne uten
+  standardverdi (`src/faginnhold/radvalidering.ts`). Kan eldre rader bryte
+  regelen, bruk `not valid` (regelen gjelder da nye og endrede rader) og
+  valider etter en opprydding; da trengs ikke merket. Merket er forfatterens
+  vurdering, ikke en godkjenning, og PR-kontrolløren etterprøver den. Kontrollen
+  ser bare setningene, ikke radene, og ikke utløsere eller oppdateringer som
+  kan feile på eldre data.
 
 ## Oppsettet i GitHub
 

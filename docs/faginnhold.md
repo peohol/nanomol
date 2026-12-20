@@ -813,7 +813,11 @@ og en ny sekvens med samme rolle må gjøre det samme. De andre følger
 synkroniseringene. Bare det som er endret, leses på nytt, og et nytt bygg av
 appen leser alt. Feiler en kilde, prøves den to ganger til; feiler den
 fortsatt, brukes det lagrede, og ellers står kilden i `mangler`, mens de
-andre kildene er med som vanlig.
+andre kildene er med som vanlig. Rakk databasen ikke å svare (tidsavbrudd
+eller 5xx, `Overbelastet` i `src/auth/databasefeil.ts`), prøves kilden ikke
+igjen av seg selv så lenge appen er åpen (`Sokekilder.hviler`): et nytt
+forsøk er den samme tunge spørringen én gang til. Bare «Prøv igjen» fra
+brukeren leser den på nytt.
 `sokGlobalt` gir det beste treffet per sted, og lar ord som ikke står i
 teksten, stå i navnet eller koden til siden: «sertralin metabolisme» finner
 kortet «Metabolisme» på sertralinsiden. Aliasene til kodene gis av appen fra
@@ -834,7 +838,7 @@ rangering. Indeksen hentes når appen har tid til overs etter at den er
 (`useSokeindeks`), og hentes på nytt neste gang når en administrator går ut
 av en fagside, der noe kan være publisert. Når fagsøket får fokus og
 indeksen er eldre enn ti minutter, ses det etter endringer, og manglet en
-kilde, prøves den igjen etter et halvt minutt. Det kan søkes før alt er
+kilde, prøves den igjen etter et halvt minutt (ikke en kilde som hviler). Det kan søkes før alt er
 hentet: `lesSokeindeks` gir først en indeks over stoffregisteret, så over det
 som var lagret fra forrige gang, og så en ny hver gang en kilde er lest. Kunne
 en kilde ikke hentes, sier rullegardinen og søkesiden nøyaktig hva søket

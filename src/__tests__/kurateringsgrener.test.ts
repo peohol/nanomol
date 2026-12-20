@@ -167,9 +167,9 @@ async function medDokumenter(gren: string, arter = DOKUMENTER) {
 }
 
 /** En gren med en kuratering som består prøvepubliseringen. */
-async function kuratertGren(navn?: string) {
+async function kuratertGren(navn?: string, formaal = 'Syntetisk kuratering') {
   const s = await nyFagside(navn)
-  const g = await agent<Sammendrag>(claude, 'apne', { stoff: s.slug, formaal: 'Syntetisk kuratering' })
+  const g = await agent<Sammendrag>(claude, 'apne', { stoff: s.slug, formaal })
   const nyRef = crypto.randomUUID()
   const svar = await agent<{ revisjon: number; teknisk: Teknisk; nye: string[] }>(claude, 'skriv', {
     gren: g.id,
@@ -582,6 +582,47 @@ describe('publiseringen', () => {
     )
     expect((await agent<{ ok: boolean }>(claude, 'publiser', { gren: k.gren, revisjon: 1 })).ok).toBe(true)
     expect(JSON.stringify(await publisert(k.slug))).toContain('Ny kinetikk')
+  })
+
+  it('gir revisjonene en kilde som får plass og kan leses, uansett hvor langt formålet er', async () => {
+    const kilde = async (formaal: string, revisjon = 1) =>
+      (await kall.fasit<{ k: string }>('select kuratering.revisjonskilde($1, $2) as k', [formaal, revisjon]))[0]!.k
+    const ord = (tegn: number) => 'Syntetisk formål med mange ord '.repeat(20).slice(0, tegn - 1) + 'x'
+
+    // Et formål som får plass, står som før: 17 tegn foran, 17 bak, og 266 til formålet i første revisjon.
+    expect(await kilde('Syntetisk kuratering')).toBe('Kurateringsgren: Syntetisk kuratering (grenrevisjon 1)')
+    expect(await kilde(ord(266))).toBe(`Kurateringsgren: ${ord(266)} (grenrevisjon 1)`)
+    expect(await kilde(ord(266))).toHaveLength(300)
+    expect(await kilde(ord(265), 10)).toBe(`Kurateringsgren: ${ord(265)} (grenrevisjon 10)`)
+
+    // Ett tegn mer, og formålet kortes ved en ordgrense og merkes, så halen alltid står.
+    for (const [formaal, revisjon] of [[ord(267), 1], [ord(266), 10], [ord(336), 3], [ord(500), 1], [ord(500), 12345]] as const) {
+      const k = await kilde(formaal, revisjon)
+      const hale = `… (grenrevisjon ${revisjon})`
+      expect(k.length).toBeLessThanOrEqual(300)
+      expect(k.length).toBeGreaterThan(300 - 45)
+      expect(k.startsWith('Kurateringsgren: Syntetisk formål')).toBe(true)
+      expect(k.endsWith(hale)).toBe(true)
+      const beholdt = k.slice('Kurateringsgren: '.length, -hale.length)
+      expect(formaal.startsWith(`${beholdt} `)).toBe(true)
+      expect(beholdt).toBe(beholdt.trimEnd())
+    }
+    // Uten en ordgrense i nærheten kuttes det der plassen tar slutt.
+    expect(await kilde('y'.repeat(500))).toBe(`Kurateringsgren: ${'y'.repeat(265)}… (grenrevisjon 1)`)
+    expect(await kilde(`${'y'.repeat(200)} ${'z'.repeat(299)}`)).toBe(`Kurateringsgren: ${'y'.repeat(200)} ${'z'.repeat(64)}… (grenrevisjon 1)`)
+
+    // Hele veien: en gren med det lengste formålet som kan lagres, prøvepubliseres og publiseres.
+    const k = await kuratertGren('Langt formål', ord(500))
+    expect(k.svar.teknisk).toMatchObject({ ok: true, rapport_ok: true })
+    await tilGodkjent(k.gren)
+    expect((await adm<{ ok: boolean }>('publiser', { gren: k.gren, revisjon: 1 })).ok).toBe(true)
+    const [revisjon] = await kall.fasit<{ kilde: string }>(
+      'select kilde from public.objektrevisjoner where objekt_id = $1 order by revisjon desc limit 1',
+      [k.dosering],
+    )
+    expect(revisjon!.kilde).toBe(await kilde(ord(500)))
+    expect(revisjon!.kilde.length).toBeLessThanOrEqual(300)
+    expect(revisjon!.kilde).toMatch(/^Kurateringsgren: Syntetisk formål .*… \(grenrevisjon 1\)$/)
   })
 
   it('stopper ved en konflikt med hovedversjonen, og godkjenningen faller bort når grenen oppdateres', async () => {

@@ -14,6 +14,10 @@
  * - Reaksjonene går som en endring: svaret er meldingen slik den er etterpå.
  * - Egne meldinger sendes én om gangen, i den rekkefølgen de ble skrevet,
  *   med en `klient_id` som gjør at et nytt forsøk aldri gir en melding til.
+ *   En sending som ikke var bekreftet da chatten ble lukket, står til den
+ *   åpnes igjen, og sendes da på nytt med samme `klient_id`.
+ * - En side med eldre meldinger som er lest før noe chatten alt har fått med
+ *   seg, hentes på nytt i stedet for å flettes inn.
  *
  * Meldingsteksten skrives aldri i logger.
  */
@@ -21,7 +25,7 @@ import { IngenTilgang, Sperret } from './kall'
 import type { Chatendringer, Chatlesere, Chatside, Chatstatus, Direktemeta, Gruppechat, Gruppemelding, Meldingssvar, Tilkobling, Ventende } from './modell'
 import { GRUPPECHAT_GRENSER } from './modell'
 import type { Abonner, Kanalstatus } from './dorklokke'
-import { eldsteNr, medEldre, medEndringer, medForsteSide, medMelding, TOM_MELDINGSTILSTAND, type Meldingstilstand } from './tilstand'
+import { eldsteNr, medEldre, medEndringer, medForsteSide, medMelding, tarEldre, TOM_MELDINGSTILSTAND, type Meldingstilstand } from './tilstand'
 
 /**
  * Hvor ofte chatten henter endringene uten hendelser, mens den står åpen og
@@ -32,6 +36,8 @@ import { eldsteNr, medEldre, medEndringer, medForsteSide, medMelding, TOM_MELDIN
 export const LIVSTEGN_MS = 45_000
 /** Meldinger per side. */
 export const SIDESTORRELSE = 50
+/** Flest forsøk på en side med eldre meldinger når chatten endrer seg mens den hentes. */
+const FLEST_SIDEFORSOK = 3
 
 export interface Chatavhengigheter {
   lesGruppechat: (gruppe: string, forNr: number | null, antall: number) => Promise<Chatside>
@@ -56,7 +62,13 @@ export interface Chatkontroller {
   /** Kaller `lytter` ved hver endring; gir tilbake funksjonen som slutter å lytte. */
   lytt: (lytter: () => void) => () => void
   start: () => void
+  /**
+   * Tar ned abonnementet og livstegnet og glemmer meldingene. Det som er
+   * sendt og ikke bekreftet, står til neste start.
+   */
   stopp: () => void
+  /** Stopper og glemmer alt, også det som ikke er bekreftet sendt. */
+  tom: () => void
 }
 
 interface Indre extends Meldingstilstand {
@@ -162,6 +174,7 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
       settMeldinger(medForsteSide(t, side))
       brukMeta(side)
       sett({ status: 'klar', feil: null, nettfeil: false })
+      gjenopptaSendinger()
     })
     const min = runde
     try {
@@ -253,7 +266,7 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
 
   const sendNa = async (klientId: string) => {
     const v = t.ventende.find((x) => x.klient_id === klientId)
-    if (!aktiv || !v || t.status === 'ingen_tilgang') return
+    if (!aktiv || !v || t.status !== 'klar') return
     const min = runde
     try {
       const melding = await avh.sendGruppemelding(gruppe, klientId, v.tekst, v.svar_til?.id ?? null)
@@ -269,8 +282,21 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
     }
   }
 
+  /** Stiller sendingen i køen. Det som står i køen når chatten lukkes, sendes ikke av den køen. */
   const iKo = (klientId: string) => {
-    sendekjede = sendekjede.then(() => sendNa(klientId))
+    const min = runde
+    sendekjede = sendekjede.then(() => (runde === min ? sendNa(klientId) : undefined))
+  }
+
+  /**
+   * Sender på nytt det som ikke var bekreftet da chatten ble lukket, i den
+   * rekkefølgen det ble skrevet, når den første siden står (den kan alt ha
+   * bekreftet det). Svaret på sendingen som var underveis, ble ikke lest, så
+   * ingen vet om den kom fram; databasen gir den samme meldingen for samme
+   * `klient_id`, og en sending som ikke går, kan prøves igjen eller forkastes.
+   */
+  const gjenopptaSendinger = () => {
+    for (const v of t.ventende) if (v.status === 'sender') iKo(v.klient_id)
   }
 
   const send = (tekst: string, svarTil: Meldingssvar | null = null) => {
@@ -282,7 +308,7 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
 
   const provIgjen = (klientId: string) => {
     const v = t.ventende.find((x) => x.klient_id === klientId)
-    if (!aktiv || !v || v.status !== 'feilet') return
+    if (!aktiv || t.status !== 'klar' || !v || v.status !== 'feilet') return
     oppdaterVentende(klientId, { status: 'sender', feil: null })
     iKo(klientId)
   }
@@ -334,14 +360,20 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
   /* --- Eldre ---------------------------------------------------------------- */
 
   const hentEldre = async () => {
-    const for_ = eldsteNr(t)
-    if (!aktiv || t.status !== 'klar' || !t.flereEldre || t.henterEldre || for_ === null) return
+    if (!aktiv || t.status !== 'klar' || !t.flereEldre || t.henterEldre || eldsteNr(t) === null) return
     sett({ henterEldre: true })
     const min = runde
     try {
-      const side = await avh.lesGruppechat(gruppe, for_, SIDESTORRELSE)
-      if (!aktiv || runde !== min) return
-      settMeldinger(medEldre(t, side))
+      // Endrer chatten seg mens siden hentes, kan siden mangle en sletting chatten har fått: den hentes på nytt.
+      for (let forsok = 0; forsok < FLEST_SIDEFORSOK; forsok++) {
+        const forNr = t.flereEldre ? eldsteNr(t) : null
+        if (forNr === null) break
+        const side = await avh.lesGruppechat(gruppe, forNr, SIDESTORRELSE)
+        if (!aktiv || runde !== min) return
+        if (!tarEldre(t, side, forNr)) continue
+        settMeldinger(medEldre(t, side, forNr))
+        break
+      }
       sett({ henterEldre: false })
     } catch (feil) {
       if (!aktiv || runde !== min || hvisUtestengt(feil)) return
@@ -396,7 +428,8 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
     if (aktiv) return
     aktiv = true
     runde += 1
-    t = STARTTILSTAND
+    // Det som ikke var bekreftet sendt da chatten sist ble lukket, står.
+    t = { ...STARTTILSTAND, ventende: t.ventende }
     utsnitt = null
     lestSkrevet = 0
     sendekjede = Promise.resolve()
@@ -432,6 +465,17 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
 
   const stopp = () => {
     if (aktiv) frigjor()
+    // Meldingene blir ikke liggende i minnet. Det ventende står: det som feilet, kan prøves igjen,
+    // og det som ikke er bekreftet, sendes på nytt ved neste start.
+    t = { ...STARTTILSTAND, ventende: t.ventende }
+    utsnitt = null
+  }
+
+  const tom = () => {
+    stopp()
+    t = STARTTILSTAND
+    utsnitt = null
+    for (const lytter of [...lyttere]) lytter()
   }
 
   return {
@@ -442,5 +486,6 @@ export function lagChatkontroller(gruppe: string, avh: Chatavhengigheter): Chatk
     },
     start,
     stopp,
+    tom,
   }
 }

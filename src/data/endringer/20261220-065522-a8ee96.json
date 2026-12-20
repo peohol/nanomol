@@ -1,0 +1,17 @@
+{
+  "id": "20261220-065522-a8ee96",
+  "semver": "patch",
+  "opprettet": "2026-12-20T06:55:22Z",
+  "sammendrag": "Søket spør ikke databasen om igjen når den ikke rekker å svare",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "sok"
+  ],
+  "punkter": [
+    "Når databasen ikke rekker å svare med innholdet på fagsidene, prøver søket ikke lenger på nytt av seg selv. Hvert nye forsøk var en ny tung spørring som gjorde appen tregere for alle. «Prøv igjen» i søket virker som før.",
+    "Søket på navn, preparater og de andre kildene er uendret."
+  ]
+}
