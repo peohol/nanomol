@@ -33,7 +33,8 @@ import { personaladresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { useAktivitetsangring } from '../aktiviteter/angring'
-import { Aktivitetsvindu, forekomstvalg, type Aktivitetsvalg } from '../aktiviteter/Aktivitetsvindu'
+import { forekomstvalg, type Aktivitetsvalg } from '../aktiviteter/aktivitetsvalg'
+import { Aktivitetsvindulaster, useAktivitetsvinduKlart } from '../aktiviteter/Aktivitetsvindulaster'
 import { KIkon, KIkonknapp, Knapp } from '../kalender/deler'
 import { dato } from '../kalender/visning'
 import type { Lesbarplan } from '../forside/plan'
@@ -74,6 +75,7 @@ export function Ukensaktiviteter({ fagmiljo, tittel, ikon }: Modulinnholdprops) 
   const planrom = useMemo(() => (uke && iDag ? planromFor(uke, iDag) : null), [uke, iDag])
   const data = useAgendadata(fagmiljo.id, 'ukens-aktiviteter', planrom, uke)
   const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>(`ukensaktiviteter/${fagmiljo.id}/vindu`, null)
+  useAktivitetsvinduKlart()
   const { utfort, melding } = useAktivitetsangring(fagmiljo.id, data.aktiviteterEndret)
   const apne = useCallback((f: Aktivitetsforekomst) => settVindu(forekomstvalg(f)), [settVindu])
   const lukk = useCallback(() => settVindu(null), [settVindu])
@@ -131,7 +133,7 @@ export function Ukensaktiviteter({ fagmiljo, tittel, ikon }: Modulinnholdprops) 
           Min plan
         </Knappelenke>
       </section>
-      {vindu && grunnlag ? <Aktivitetsvindu fagmiljo={fagmiljo.id} grunnlag={grunnlag} valg={vindu} onEndret={data.aktiviteterEndret} onUtfort={utfort} onLukk={lukk} /> : null}
+      {vindu && grunnlag ? <Aktivitetsvindulaster fagmiljo={fagmiljo.id} grunnlag={grunnlag} valg={vindu} onEndret={data.aktiviteterEndret} onUtfort={utfort} onLukk={lukk} /> : null}
       {melding}
     </>
   )

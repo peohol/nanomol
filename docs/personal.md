@@ -373,7 +373,18 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   rettferdige andel av perioden (foreløpig standard 50 %, justerbar i
   regelsettet; ikke en vedtatt arbeidstidsgrense). Målet for den som har
   hatt for mange, kan gå ned til ingen vakter i perioden, aldri lavere.
-  Resten jevnes ut i senere planer. Grensen begrenser ønsket kompensasjon,
+  Resten jevnes ut i senere planer. **Taket er aldri lavere enn en halv
+  vakt** for den som har en andel av perioden (vedtatt av Peder 20.12.2026,
+  [#1087](https://github.com/peohol/nanomol/issues/1087)). Vakter er hele:
+  med en andel under én vakt (planer på én uke, lav vaktandel, enkeltdager
+  i «Fyll hull») ville et tak i prosent alene holdt målet under målet til
+  dem med større andel, uansett hvor stort etterslepet er, og fordelingen
+  ville varig forskyves bort fra rollevektene og vaktandelene. Eksempel: en
+  LIS og en overlege på Vakt 1 (vekt 2 : 1) med 15 og 3 tidligere vakter
+  (forventet 12 og 6) og én vakt å fordele. Andelene er ⅔ og ⅓. Overlegen
+  får vakten (målene ⅙ og ⅚); med 50 % alene ville målene vært ½ og ½, og
+  LIS-en ville fått den. Står største ekstra utjevning på 0 %, tas ingenting
+  igjen. Grensen begrenser ønsket kompensasjon,
   ikke faktisk antall vakter: dekning, låste og publiserte vakter,
   tilgjengelighet og avrunding går foran, så faktisk antall kan bli høyere,
   og planen skal da vise det. Prioritetsrekkefølgen over gjelder uendret,
@@ -858,7 +869,12 @@ merknader står urørt.
   `rules.ts`). Serveren håndhever det for medarbeiderens egen vakt
   (`personal.egen_sperre`); i kladden i Vaktfordeling kan en planlegger
   fortsatt sette en vakt ved siden av et svar som ikke godtar den, og
-  svaret står (§6.3).
+  svaret står (§6.3). Kommer svaret **etter** at vakten er lagt i kladden,
+  er kladdevakten i konflikt og kan ikke publiseres før planleggeren har
+  lagt den på nytt eller tatt den ut (K-KLA-2, #1108). Det samme gjelder
+  enhver status som kommer ved siden av Referent i kladden (§6.4), unntatt
+  den planleggerne selv legger der. Et møte fra en felles aktivitet er ikke
+  et svar fra medarbeideren og gir ikke konflikt med en vakt.
 - **Ledig for en vakt** bare når alle dagens statuser godtar vakten (§6.3):
   Møte (Ja) og Undervisning (Bare vakt 2) gir bare vakt 2; Møte (Ja) og
   Forskning gir ingen. **Referent fordeles automatisk** bare til den som er
@@ -1926,10 +1942,22 @@ bindende detaljspesifikasjon.
   tittel og sidesti, ingen kall til databasen (K-SKJ-2). Svarer databasen
   «Finnes ikke.» (funksjonen slått av siden rettighetene ble hentet, eller
   avsluttet medlemskap), er siden det samme. Koden ligger i `src/personal/`
-  og hentes bare gjennom lastingene i `src/sidekode.ts` (`Personalside` og
-  forsidepanelene `Dagenidag` og `Minevakterpanel`), aldri på forhånd
+  og hentes bare gjennom lastingene i `src/sidekode.ts` (`Personalside`,
+  forsidepanelene og beskjedene, påminnelsene og byttet), aldri på forhånd
   (K-SKJ-8); en test følger importtreet fra inngangen og hver side og
-  feiler på en statisk import av personalkoden.
+  feiler på en statisk import av personalkoden. Forsidepanelene henter
+  bare det de viser: vinduet for en aktivitet (`Aktivitetsvindu`) hentes
+  når en aktivitet åpnes, og forhåndslastes når nettleseren er ledig
+  (`Aktivitetsvindulaster`, #1084).
+- **Stilarkene** (#1084). Appen har ett navnerom for CSS, og kalenderens
+  stilark blir liggende i dokumentet etter at brukeren har forlatt den. Hver
+  velger i `src/personal/**/*.css` begynner derfor med en av Personals egne
+  klasser eller står på dokumentet (`:root`), og et merke på dokumentet har
+  et navn ingen annen kode bruker (`data-kalenderdrag` mens noe dras,
+  `kalender/drag.ts`; felles kode merker sine egne elementer med
+  `data-drar`). `:where(.kalender) …` avgrenser et merke gestkoden setter
+  på vilkårlige elementer, uten å endre vekten. `stilark.test.ts` håndhever
+  det.
 - **Fanene** står i `PERSONALSIDER` i `src/personaltilgang.ts`, én
   oppføring per side med leddet i adressen (`PERSONALFANER` i
   `src/domain/rute.ts`, `#/personal/medarbeidere`), navnet, ikonet og

@@ -4,6 +4,12 @@
  * sidemenyen leser det, og hver publisert fagside slik siden leser den.
  * Bare tallene tas vare på; innholdet er bak innloggingen, og køen står på en
  * offentlig gren.
+ *
+ * En side leses bare når den er endret siden tallene ble regnet ut: versjonen
+ * av siden (`les_stoffsideversjoner`, et avtrykk som endres når noe i svaret
+ * for siden endres) står sammen med tallene, og en side med samme versjon
+ * hoppes over. Sidene leses én om gangen; databasen er liten, og ingen venter
+ * på tallene.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { byggStoffregister } from '../domain/stoffregister'
@@ -51,33 +57,67 @@ function festmaal(modell: Sidemodell): Festmaal {
 }
 
 export interface Maling {
+  /** Stoffene i registeret. `maal` er `null` for en side som er uendret eller ikke kunne leses: tallene fra før står. */
   stoffer: Registerstoff[]
-  /** Sidene som ikke kunne leses; de beholder tallene fra før. */
+  /** Sidene som ble lest fordi de var nye eller endret. */
+  lest: number
+  /** Sidene som ikke kunne leses; de beholder tallene fra før og prøves neste gang. */
   feilet: number
 }
 
-/** De aktive stoffene i registeret, med tallene for den publiserte siden hver har. */
-export async function malRegisteret(klient: SupabaseClient, kl: string, samtidige = 4): Promise<Maling> {
+/**
+ * Formatet på tallene. Økes når {@link maalSide} regner annerledes eller får
+ * et nytt tall, så alle sidene måles på nytt én gang.
+ */
+export const MAALFORMAT = 1
+
+/** Versjonen som lagres med tallene: formatet og versjonen av siden. */
+const maalversjon = (sideversjon: string) => `${MAALFORMAT}:${sideversjon}`
+
+/**
+ * Versjonen av hver publiserte side, etter nøkkelen. Tom når den ikke kan
+ * leses (funksjonen mangler, eller databasen svarer ikke); da leses alle
+ * sidene, som før.
+ */
+async function sideversjoner(klient: SupabaseClient): Promise<Map<string, string>> {
+  try {
+    const { data, error } = await klient.rpc('les_stoffsideversjoner', { sidetilstand: 'publisert' })
+    if (error || !Array.isArray(data)) return new Map()
+    return new Map((data as { slug?: unknown; versjon?: unknown }[]).flatMap((r) => (typeof r.slug === 'string' && typeof r.versjon === 'string' ? [[r.slug, r.versjon] as const] : [])))
+  } catch {
+    return new Map()
+  }
+}
+
+/**
+ * De aktive stoffene i registeret, med tallene for den publiserte siden hver
+ * har. `forrige` er tallene køen har fra før, etter nøkkelen: en side med
+ * samme versjon som da leses ikke.
+ */
+export async function malRegisteret(klient: SupabaseClient, kl: string, forrige: Readonly<Record<string, Sidemaal | null | undefined>> = {}): Promise<Maling> {
   const database = await lagRegisterlager(klient).les('publisert')
   const register = byggStoffregister(database.sider, undefined, database.struktur)
   const harSide = new Set(database.sider.map((s) => s.slug))
+  const versjoner = await sideversjoner(klient)
   const leser = lagFaginnholdsleser(klient)
-  const stoffer = [...register.stoffer]
   const ut: Registerstoff[] = []
+  let lest = 0
   let feilet = 0
-  for (let i = 0; i < stoffer.length; i += samtidige) {
-    await Promise.all(
-      stoffer.slice(i, i + samtidige).map(async (s) => {
-        let maal: Sidemaal | null = null
-        try {
-          const data = harSide.has(s.slug) ? await leser.lesStoffside(s.slug, 'publisert') : null
-          maal = maalSide(data?.infoside ? byggSidemodell(data) : null, kl)
-        } catch {
-          feilet += 1
-        }
-        ut.push({ stoff: s.slug, navn: s.navn, aktiv: true, maal })
-      }),
-    )
+  for (const s of register.stoffer) {
+    const versjon = versjoner.has(s.slug) ? maalversjon(versjoner.get(s.slug)!) : undefined
+    const fra = forrige[s.slug]
+    let maal: Sidemaal | null = null
+    if (!harSide.has(s.slug)) maal = maalSide(null, kl)
+    else if (!versjon || !fra?.side || fra.versjon !== versjon) {
+      try {
+        const data = await leser.lesStoffside(s.slug, 'publisert')
+        maal = { ...maalSide(data.infoside ? byggSidemodell(data) : null, kl), ...(versjon ? { versjon } : {}) }
+        lest += 1
+      } catch {
+        feilet += 1
+      }
+    }
+    ut.push({ stoff: s.slug, navn: s.navn, aktiv: true, maal })
   }
-  return { stoffer: ut.sort((a, b) => a.stoff.localeCompare(b.stoff)), feilet }
+  return { stoffer: ut.sort((a, b) => a.stoff.localeCompare(b.stoff)), lest, feilet }
 }

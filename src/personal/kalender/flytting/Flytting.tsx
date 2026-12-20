@@ -32,6 +32,7 @@ import { endringsmelding } from '../meldingstekst'
 import { useRett } from '../rett'
 import { dato } from '../visning'
 import { iSkrivefelt, skrivesIFelt } from '../../../hooks/useKeyboard'
+import { settDrag } from '../drag'
 import { meldPaaEscape } from '../escape'
 import { erPanoreringstast, panorererNa } from '../panorering'
 import { useAktivitetsflate } from '../../aktiviteter/kalender/flate'
@@ -537,7 +538,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       anim.spiss = { ...anim.maling }
       topp = Math.max(0, document.querySelector('.toppmeny')?.getBoundingClientRect().bottom ?? 0)
       t.el.setAttribute('data-flyttes', '')
-      document.documentElement.setAttribute('data-drar', '')
+      settDrag(true)
       if (lag.current) lag.current.dataset.modus = 'dra'
       if (t.beroring) navigator.vibrate?.(12)
       flyttTil(anim.spiss)
@@ -552,7 +553,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       if (dra) {
         dra.el.removeAttribute('data-flyttes')
         fn.current.merking.merk(null, null)
-        document.documentElement.removeAttribute('data-drar')
+        settDrag(false)
         if (lag.current) delete lag.current.dataset.modus
         kortPlass.current?.replaceChildren()
       }

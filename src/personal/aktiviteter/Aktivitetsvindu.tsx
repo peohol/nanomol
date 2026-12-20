@@ -26,7 +26,7 @@
  *   `Aktivitetshistorikk`).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { type Aktivitetsadministrasjon, type Aktivitetsforekomst, type Aktivitetsserie } from '@delt/personal/aktiviteter'
+import type { Aktivitetsadministrasjon, Aktivitetsforekomst, Aktivitetsserie } from '@delt/personal/aktiviteter'
 import { beskrivGjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
 import { useProfil } from '../../auth/okt'
@@ -36,7 +36,8 @@ import type { Personalgrunnlag } from '../grunnlag'
 import { AktivitetFinnesIkke, erNektet, hentAdministrasjon, hentAktiviteter } from './api'
 import type { Utfort } from './angring'
 import { Aktivitetsredigering } from './Aktivitetsredigering'
-import { forekomsterI } from './modell'
+import { delerAv, type Aktivitetsvalg } from './aktivitetsvalg'
+import { raden } from './modell'
 import { useAktivitetsklokke, useBortfalt } from './hent'
 import { Aktivitetsdetalj } from './Aktivitetsdetalj'
 import { Aktivitetshistorikk, useAktivitetstekstgrunnlag } from './Aktivitetshistorikk'
@@ -44,31 +45,7 @@ import { malgruppegrunnlag } from './Malgruppevalg'
 import { gjeldendeRegler, Statusbortvalg } from './Aktivitetsstatusvalg'
 import { Ventefelt } from '../../components/venting/Ventefelt'
 
-/** En ny aktivitet fra en dato, eller forekomsten med identiteten `id` (`<rot>:<opprinnelig>`) som har datoen `dato`. */
-export type Aktivitetsvalg = { slag: 'ny'; dato: IsoDate } | { slag: 'forekomst'; id: string; dato: IsoDate }
-
-/** Valget for en forekomst: bare identiteten og datoen. */
-export const forekomstvalg = (f: Pick<Aktivitetsforekomst, 'id' | 'dato'>): Aktivitetsvalg => ({ slag: 'forekomst', id: f.id, dato: f.dato })
-
-/** Roten og den opprinnelige datoen i en forekomst-ID. */
-export function delerAv(id: string): { rot: string; opprinnelig: IsoDate } {
-  const i = id.lastIndexOf(':')
-  return { rot: id.slice(0, i), opprinnelig: id.slice(i + 1) }
-}
-
-/**
- * Raden i roten som har forekomsten med den opprinnelige datoen på datoen den
- * faktisk har: den som står for seg selv, eller segmentet som regner den ut
- * (ikke et segment der den er slettet eller identiteten er brukt, `utlost`).
- * Identiteten er entydig i roten (databasens invariant), så det er høyst én.
- */
-export const raden = (serier: readonly Aktivitetsserie[], rot: string, opprinnelig: IsoDate, dato: IsoDate): Aktivitetsserie | undefined =>
-  serier.find((s) => s.rot === rot && forekomsterI(s, dato, dato).some((f) => f.opprinnelig === opprinnelig))
-
-// Grunnlaget for målgruppen hører til målgruppevalget (§10.7); eksportert her også for dem som har hentet det herfra.
-export { malgruppegrunnlag }
-
-interface Vinduprops {
+export interface Vinduprops {
   fagmiljo: string
   grunnlag: Personalgrunnlag
   valg: Aktivitetsvalg
@@ -194,8 +171,6 @@ function radenFor({ forekomst: f, adm }: Oppslag, rot: string, opprinnelig: IsoD
   if (!f) return raden(adm.serier, rot, opprinnelig, dato)
   return f.kan_endre ? adm.serier.find((s) => s.id === f.serie && raden([s], rot, opprinnelig, dato)) : undefined
 }
-
-export { Aktivitetsdetalj }
 
 /** «Hver uke på tirsdag» for en serie, eller ingenting for en enkelt aktivitet. */
 export const serietekst = (start: IsoDate, regel: Parameters<typeof beskrivGjentakelse>[1] | null): string | null => (regel ? beskrivGjentakelse(start, regel) : null)

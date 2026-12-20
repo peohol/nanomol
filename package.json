@@ -15,6 +15,7 @@
     "kontrollomfang": "vite-node scripts/kontrollomfang.ts --",
     "kontroller:testvalg": "vite-node scripts/kontroller-testvalg.ts --",
     "testvarigheter": "vite-node scripts/testvarigheter.ts --",
+    "ustabile-tester": "vite-node scripts/ustabile-tester.ts --",
     "endring": "vite-node scripts/ny-endring.ts --",
     "qa:lokal": "vite-node src/__tests__/qa/lokalmiljo.ts --",
     "import:bivirkninger": "vite-node scripts/lag-bivirkningsimport.ts --",

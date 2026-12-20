@@ -124,27 +124,29 @@
   color: var(--alvorlig-blekk, var(--alvorlig));
 }
 
-/* --- Markeringen av målet ------------------------------------------------------------------------ */
-[data-slippmal='ok'] {
+/* --- Markeringen av målet ------------------------------------------------------------------------
+   Merkene settes av flyttingen på celler og statuser i kalenderen. `:where(.kalender)` holder velgerne
+   innenfor kalenderen uten å endre vekten deres (#1084). */
+:where(.kalender) [data-slippmal='ok'] {
   outline: 2px solid var(--flytt-ok) !important;
   outline-offset: -2px;
   background-color: var(--flytt-ok-flate) !important;
 }
 
-[data-slippmal='valg'] {
+:where(.kalender) [data-slippmal='valg'] {
   outline: 2px dashed var(--flytt-valg) !important;
   outline-offset: -3px;
   background-color: var(--flytt-valg-flate) !important;
 }
 
-[data-slippmal='nei'] {
+:where(.kalender) [data-slippmal='nei'] {
   outline: 2px dotted var(--flytt-nei) !important;
   outline-offset: -3px;
   background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--flytt-nei-skravur) 6px 8px) !important;
 }
 
 /* De andre dagene en hel periode får på målet (#923): samme flate som målet, med en tynnere ramme. */
-[data-periodemal]:not([data-slippmal]) {
+:where(.kalender) [data-periodemal]:not([data-slippmal]) {
   outline: 1px solid var(--flytt-ok) !important;
   outline-offset: -1px;
   background-color: var(--flytt-ok-flate) !important;
@@ -194,52 +196,53 @@
 }
 
 /* Målet som er valgt med tastaturet, også når cellen ikke selv kan ha fokus. */
-[data-tastmal] {
+:where(.kalender) [data-tastmal] {
   box-shadow: 0 0 0 var(--fokusring) var(--fokus) !important;
   position: relative;
   z-index: 1;
 }
 
-[data-velger-mal] [data-mal-dato]:hover {
+:where(:root)[data-velger-mal] :where(.kalender) [data-mal-dato]:hover {
   cursor: copy;
 }
 
 /* --- Kilden og draget ------------------------------------------------------------------------------ */
-[data-flytt],
-[data-flytt-tom],
-[data-flytt-aktivitet] {
+:where(.kalender) [data-flytt],
+:where(.kalender) [data-flytt-tom],
+:where(.kalender) [data-flytt-aktivitet] {
   -webkit-touch-callout: none;
   -webkit-user-drag: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-[data-flytt],
-[data-flytt-aktivitet] {
+:where(.kalender) [data-flytt],
+:where(.kalender) [data-flytt-aktivitet] {
   cursor: grab;
 }
 
 /* Bare kalenderens egne kilder (`KILDE` i flytt.ts): detaljkortene på
    fagsidene bærer også `data-flyttes`, og skal ikke tones ned. */
-:is([data-flytt], [data-flytt-tom], [data-flytt-aktivitet])[data-flyttes] {
+:where(.kalender) :is([data-flytt], [data-flytt-tom], [data-flytt-aktivitet])[data-flyttes] {
   opacity: 0.35;
 }
 
-/* Presisjonsmarkøren erstatter musepekeren mens noe dras. */
-[data-drar],
-[data-drar] * {
+/* Presisjonsmarkøren erstatter musepekeren mens noe dras i kalenderen (`drag.ts`). Merket er kalenderens eget og
+   står på dokumentet: `data-drar` på et kanthåndtak eller i stoffregisteret skjuler ingen peker (#1084). */
+:where(:root)[data-kalenderdrag],
+:where(:root)[data-kalenderdrag] * {
   cursor: none !important;
   user-select: none;
   -webkit-user-select: none;
 }
 
 /* Meldingene ligger aldri over et mål under draget: de slipper pekeren gjennom og tones ned. */
-[data-drar] .kmeldinger,
-[data-drar] .kmeldinger * {
+:where(:root)[data-kalenderdrag] .kmeldinger,
+:where(:root)[data-kalenderdrag] .kmeldinger * {
   pointer-events: none !important;
 }
 
-[data-drar] .kmeldinger {
+:where(:root)[data-kalenderdrag] .kmeldinger {
   opacity: 0.2;
 }
 

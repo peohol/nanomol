@@ -228,7 +228,7 @@
 }
 
 /* Fargen skifter bare utenfor i dag: dagens pille har aksentfargen som fyll (#701, §10.4). */
-th:not(.idag) > .kolhode:hover .kolhode__dato {
+:where(.rutenett) th:not(.idag) > .kolhode:hover .kolhode__dato {
   color: var(--aksent);
 }
 
@@ -255,12 +255,12 @@ th:not(.idag) > .kolhode:hover .kolhode__dato {
 }
 
 /* Faktisk udekket behov: rød strek under datooverskriften og rød dato, alltid med tekst. */
-th[data-udekket] {
+:where(.rutenett) th[data-udekket] {
   box-shadow: inset 0 -3px 0 var(--kal-udekket);
 }
 
-th[data-udekket] .kolhode__dato,
-th[data-udekket] .tidslinje__dagknapp span,
+:where(.rutenett) th[data-udekket] .kolhode__dato,
+:where(.rutenett) th[data-udekket] .tidslinje__dagknapp span,
 .maned__dag[data-udekket] .maned__tall {
   color: var(--alvorlig-blekk);
 }
@@ -292,15 +292,15 @@ th[data-udekket] .tidslinje__dagknapp span,
   color: var(--alvorlig-blekk);
 }
 
-th[data-bemanning] .kolhode__dato,
-th[data-bemanning] .tidslinje__dagknapp span,
+:where(.rutenett) th[data-bemanning] .kolhode__dato,
+:where(.rutenett) th[data-bemanning] .tidslinje__dagknapp span,
 .maned__dag[data-bemanning] .maned__tall {
   text-decoration: underline 3px var(--toksisk);
   text-underline-offset: 3px;
 }
 
-th[data-bemanning='kritisk'] .kolhode__dato,
-th[data-bemanning='kritisk'] .tidslinje__dagknapp span,
+:where(.rutenett) th[data-bemanning='kritisk'] .kolhode__dato,
+:where(.rutenett) th[data-bemanning='kritisk'] .tidslinje__dagknapp span,
 .maned__dag[data-bemanning='kritisk'] .maned__tall {
   text-decoration-color: var(--alvorlig);
 }
@@ -398,7 +398,7 @@ td.utenfor,
     outline-offset: -2px;
   }
 
-  th[data-udekket],
+  :where(.rutenett) th[data-udekket],
   .maned__dag[data-udekket] {
     border-top: 3px dashed CanvasText;
   }
@@ -770,7 +770,7 @@ td.utenfor,
 .dag__rad:hover .tilstede,
 .dag__rad:focus-visible .tilstede,
 .tilstede[data-slippmal],
-[data-slippmal] > .tilstede {
+:where(.kalender) [data-slippmal] > .tilstede {
   opacity: 1;
 }
 
@@ -1149,7 +1149,7 @@ td.utenfor,
   opacity: 1;
 }
 
-[data-drar] .maned__pluss {
+:where(:root)[data-kalenderdrag] .maned__pluss {
   opacity: 0 !important;
 }
 

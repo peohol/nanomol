@@ -255,8 +255,9 @@ describe('stoffregisteret i hovedmenyen', { timeout: 20_000 }, () => {
     expect(window.location.hash).toBe('#/stoff/bupropion')
     expect(fortolkningen().hidden).toBe(true)
     expect(meny.getAttribute('data-apen')).toBe('nei')
-    // Siden starter med fokus på navnet, ikke igjen i menyen.
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+    // Siden starter med fokus på navnet, ikke igjen i menyen. Fokuset settes når siden er tegnet
+    // (en effekt i `Stoffside`), like etter at overskriften står der; på en travel maskin kom testen først.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })))
     // Nivåene i menyen la ingenting i historikken; bare stoffsiden gjorde det.
     expect(window.history.length).toBe(historikk + 1)
 

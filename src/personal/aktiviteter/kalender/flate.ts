@@ -6,7 +6,7 @@ import { createContext, useContext } from 'react'
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import type { IsoDate } from '@delt/personal/types'
 import type { Utfort } from '../angring'
-import type { Aktivitetsvalg } from '../Aktivitetsvindu'
+import type { Aktivitetsvalg } from '../aktivitetsvalg'
 
 export interface Aktivitetsflate {
   /** Forekomstene som pågår på datoen, i fast rekkefølge. */
