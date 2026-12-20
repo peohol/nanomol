@@ -23,9 +23,9 @@ import {
 import { BE_URIN_ROLLENAVN } from '../beUrinProfilvisning'
 import {
   BESTILTE_PROFILER,
+  FORM1_AKTIVERT,
   MARGINER,
   PROFILMODELL,
-  SYNTETISK_MODELL,
   godkjentProfilmodell,
   medProfil,
 } from './hjelp/beUrinTestmodell'
@@ -513,11 +513,12 @@ describe('modellkontrollen', () => {
     ])
   })
 
-  it('godtar fortsatt en modell av form 1, og aldri fem profiler som to', () => {
-    expect(tilBeUrinModell(SYNTETISK_MODELL)?.ok).toBe(true)
-    expect(tilBeUrinModell({ ...SYNTETISK_MODELL, form: 1 })?.ok).toBe(true)
+  it('godtar ikke lenger en modell av form 1 (#1082), og leser aldri fem profiler som to', () => {
+    const ukjent = { ok: false, feil: ['Modellen har en form appen ikke kjenner.'] }
+    expect(tilBeUrinModell(FORM1_AKTIVERT)).toEqual(ukjent)
+    expect(tilBeUrinModell({ ...FORM1_AKTIVERT, form: 1 })).toEqual(ukjent)
     // En modell av form 2 med `kurver` i tillegg leses fortsatt som form 2.
-    const r = tilBeUrinModell({ ...PROFILMODELL, kurver: SYNTETISK_MODELL.kurver })
+    const r = tilBeUrinModell({ ...PROFILMODELL, kurver: FORM1_AKTIVERT.kurver })
     expect(r?.ok && 'profiler' in r.modell).toBe(true)
   })
 })

@@ -7,9 +7,10 @@
  * Den lokale databasen er bygd av migrasjonene, så modulen er aktivert som i
  * produksjonen: metoden URUS og koden UBEZ (20261124143000_be_urin_aktivering.sql)
  * og modellen av form 2 med fem profiler (20261125121500_be_urin_fem_profiler.sql)
- * i OUS Klinisk farmakologi. B1–B6 bytter den en stund ut med form-1-modellen
- * som var aktivert før (`ous-kf-2026-11-24`), siden appen fortsatt kan lese
- * den, og setter den aktiverte tilbake. B7–B14 prøver den aktiverte modellen:
+ * i OUS Klinisk farmakologi. B1 bytter den en stund ut med form-1-modellen
+ * som var aktivert før (`ous-kf-2026-11-24`): appen kjenner ikke lenger form 1
+ * (#1082), så modulen sier fra som ved en form appen ikke kjenner, og
+ * fortolker ingenting. B7–B15 prøver den aktiverte modellen:
  * at en vanlig fortolkning får plass på én PC-skjerm, de nye konklusjonene,
  * høyere margin, tastaturet, informasjonstegnet, profilene og figuren,
  * forklaringen, de tidligere prøvene, feil ved feltet, samme dag, mørkt tema
@@ -35,6 +36,12 @@ await sikreAdministrator(s)
 const miljo = await apneTestmiljo()
 
 async function apne(side: Side) {
+  await sokOgVelg(side)
+  await side.getByRole('group', { name: 'Forrige prøve' }).waitFor({ timeout: 30_000 })
+}
+
+/** Søker opp urinoppføringen og åpner den, uten å vente på skjemaet. */
+async function sokOgVelg(side: Side) {
   await side.goto(`${miljo.url}/#/fortolkning`)
   const sok = side.getByRole('combobox', { name: 'Søk etter analytt eller kode' }).or(side.getByLabel('Søk etter analytt eller kode')).first()
   await sok.waitFor({ timeout: 30_000 })
@@ -43,7 +50,6 @@ async function apne(side: Side) {
   await side.getByRole('button', { name: /Benzoylekgonin i urin/ }).waitFor({ timeout: 30_000 })
   krev((await side.getByRole('button', { name: /BEZ1/ }).count()) === 1, 'serumoppføringen mangler i søket')
   await side.getByRole('button', { name: new RegExp(KODE) }).first().click()
-  await side.getByRole('group', { name: 'Forrige prøve' }).waitFor({ timeout: 30_000 })
 }
 
 async function fyll(side: Side, gruppe: string, be: string, kreatinin: string, dato: string) {
@@ -53,7 +59,6 @@ async function fyll(side: Side, gruppe: string, be: string, kreatinin: string, d
   await g.getByLabel('Prøvedato').fill(dato)
 }
 
-const resultat = (side: Side): Promise<string> => side.locator('.thc-resultat').innerText()
 
 const OUS = `(select id from public.fagmiljoer where navn = 'OUS Klinisk farmakologi')`
 const [aktivertVersjon, aktivertJson] = lokalSql(
@@ -82,88 +87,16 @@ try {
   try {
     const pc: Side = paa(await miljo.side(PC))
 
-    await punkt('B1 PC: søk, felt, Q og resultatet med merkingen, uten kopiering', async () => {
+    await punkt('B1 PC: form-1-modellen fortolkes ikke, og modulen sier fra som ved en ukjent form', async () => {
       paa(pc)
-      await apne(pc)
-      await fyll(pc, 'Forrige prøve', '50', '2', '2026-01-01')
-      await fyll(pc, 'Denne prøven', '60', '2', '2026-01-04')
-      const q = await pc.getByRole('group', { name: 'Forrige prøve' }).getByRole('status').innerText()
-      krev(q === 'Kreatinin-normalisert konsentrasjon 25', `den kreatinin-normaliserte konsentrasjonen: ${q}`)
-      krev((await pc.getByRole('group', { name: 'Forrige prøve' }).getByLabel('Benzoylekgonin', { exact: true }).count()) === 1, 'feltet har en enhet')
-      const r = await resultat(pc)
-      krev(r.includes('Tentativ modell – ikke klinisk validert.'), 'merkingen mangler')
-      krev(r.includes('Nytt inntak.'), `resultatet: ${r}`)
-      krev(r.includes('Vurder høyere sikkerhetsmargin'), 'forslaget om høyere margin mangler')
-      krev((await pc.getByRole('button', { name: /Kopier/ }).count()) === 0, 'det finnes en kopieringsknapp')
-      krev((await pc.locator('svg.thc-plot__figur polyline').count()) === 2, 'figuren har ikke to profiler')
-      await bilde(pc, '01-resultat-pc')
-      return 'Nytt inntak., banner, to profiler'
-    })
-
-    await punkt('B2 PC: alle marginer, og «Bruk 99 %» gir et mildere resultat', async () => {
-      paa(pc)
-      await pc.getByText('Visualiser med alle sikkerhetsmarginer').click()
-      await vent(300)
-      krev((await pc.locator('.thc-marginpunkter__punkt').count()) === 3, 'ikke tre punkter')
-      await bilde(pc, '02-alle-marginer-pc')
-      await pc.getByRole('button', { name: 'Bruk 99 % sikkerhetsmargin' }).click()
-      const r = await resultat(pc)
-      krev(r.includes('Kan ikke fastslås.'), `etter 99 %: ${r}`)
-      return 'tre punkter; 99 % gir «Kan ikke fastslås.»'
-    })
-
-    await punkt('B3 PC: Enter og mellomrom gjør ingenting', async () => {
-      paa(pc)
-      const for_ = await resultat(pc)
-      await pc.getByRole('group', { name: 'Denne prøven' }).getByLabel(/^Kreatinin/).focus()
-      await pc.keyboard.press('Enter')
-      await pc.keyboard.press(' ')
-      krev((await resultat(pc)) === for_, 'resultatet endret seg')
-      await pc.keyboard.press('Tab')
-      const fokus = await pc.evaluate(() => document.activeElement?.getAttribute('type') ?? document.activeElement?.tagName)
-      return `uendret; Tab til ${fokus}`
-    })
-
-    await punkt('B4 PC: samlet vurdering med en eldre prøve', async () => {
-      paa(pc)
-      await pc.getByRole('button', { name: 'Nullstill' }).click()
-      await pc.getByRole('button', { name: '+ Legg til tidligere prøve' }).click()
-      await fyll(pc, 'Forrige prøve', '50', '2', '2026-01-10')
-      await fyll(pc, 'Denne prøven', '36', '2', '2026-01-13')
-      await fyll(pc, 'Tidligere prøve', '26', '2', '2026-01-09')
-      const r = await resultat(pc)
-      krev(r.includes('Kan ikke fastslås.') && r.includes('Nytt inntak etter 09.01.2026 (modellindikasjon)'), `resultatet: ${r}`)
-      await bilde(pc, '03-samlet-pc')
-      return 'hovedresultatet står, treffet vises for seg'
-    })
-
-    await punkt('B5 PC: samme dag og mørkt tema', async () => {
-      paa(pc)
-      await pc.getByRole('button', { name: 'Nullstill' }).click()
-      await fyll(pc, 'Forrige prøve', '50', '2', '2026-01-10')
-      await fyll(pc, 'Denne prøven', '40', '2', '2026-01-10')
-      const r = await resultat(pc)
-      krev(r.includes('Prøvene har samme dato.'), `resultatet: ${r}`)
-      krev((await pc.locator('svg.thc-plot__figur').count()) === 0, 'figur samme dag')
-      await pc.emulateMedia({ colorScheme: 'dark' })
-      await fyll(pc, 'Denne prøven', '30', '2', '2026-01-14')
-      await vent(300)
-      await bilde(pc, '04-moerkt-pc')
-      await pc.emulateMedia({ colorScheme: 'light' })
-      return 'ingen figur samme dag'
-    })
-
-    await punkt('B6 mobil: alt får plass uten sideveis rulling', async () => {
-      const side: Side = paa(await miljo.side(MOBIL))
-      await apne(side)
-      await fyll(side, 'Forrige prøve', '50', '2', '2026-01-01')
-      await fyll(side, 'Denne prøven', '60', '2', '2026-01-04')
-      const [bredde, vindu] = await side.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])
-      krev(bredde <= vindu, `siden er ${bredde} px bred i et vindu på ${vindu} px`)
-      await bilde(side, '05-mobil')
-      await side.locator('svg.thc-plot__figur').scrollIntoViewIfNeeded()
-      await bilde(side, '06-mobil-figur')
-      return `${bredde} px av ${vindu}`
+      await sokOgVelg(pc)
+      const varsel = pc.getByRole('alert')
+      await varsel.waitFor({ timeout: 30_000 })
+      const t = await varsel.innerText()
+      krev(/krever en nyere utgave av appen/.test(t), `meldingen: ${t}`)
+      krev((await pc.getByRole('group', { name: 'Forrige prøve' }).count()) === 0, 'skjemaet vises')
+      await bilde(pc, '01-form1-avvist-pc')
+      return t.replace(/\s+/g, ' ').slice(0, 90)
     })
 
   } finally {

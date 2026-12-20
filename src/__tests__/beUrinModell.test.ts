@@ -20,7 +20,6 @@ import {
   FORM1_AKTIVERT,
   MARGINER,
   PROFILMODELL,
-  SYNTETISK_MODELL,
 } from '../domain/__tests__/hjelp/beUrinTestmodell'
 import THC_REGELSETT from '../domain/__tests__/fasit/thc-regelsett.json'
 import { lesAnalyttkatalog } from '../katalog/Analyttkatalogkilde'
@@ -38,7 +37,7 @@ let kall: Faginnholdskall
 
 const modellFor = (p: Person) => lesBeUrinModell(kall.klientFor(g.id[p]))
 
-const leggInn = (fagmiljo: string, modell: unknown, versjon = SYNTETISK_MODELL.versjon) =>
+const leggInn = (fagmiljo: string, modell: unknown, versjon = PROFILMODELL.versjon) =>
   db.query('insert into public.be_urin_modeller (fagmiljo_id, versjon, modell) values ($1, $2, $3)', [
     fagmiljo,
     versjon,
@@ -171,13 +170,13 @@ describe('etter aktiveringen', () => {
 describe('med en annen modell i OUS Klinisk farmakologi', () => {
   beforeAll(async () => {
     await db.query('delete from public.be_urin_modeller where fagmiljo_id = $1', [g.fagmiljo.A])
-    await leggInn(g.fagmiljo.A, SYNTETISK_MODELL)
+    await leggInn(g.fagmiljo.A, PROFILMODELL)
   })
 
   it('får alle med A som arbeidskontekst nøyaktig den, med alle sifrene', async () => {
     for (const p of ['vanligA', 'adminA', 'systemarkitekt', 'dobbeltAB'] as const) {
       const svar = await modellFor(p)
-      expect(svar.modell, p).toEqual(SYNTETISK_MODELL)
+      expect(svar.modell, p).toEqual(PROFILMODELL)
       expect(tilBeUrinModell(svar.modell)?.ok, p).toBe(true)
     }
   })
@@ -204,9 +203,9 @@ describe('med en annen modell i OUS Klinisk farmakologi', () => {
   })
 
   it('tar bare imot én modell per fagmiljø og bare med formen', async () => {
-    expect((await feilFra(() => leggInn(g.fagmiljo.A, SYNTETISK_MODELL)))?.code).toBe('23505')
+    expect((await feilFra(() => leggInn(g.fagmiljo.A, PROFILMODELL)))?.code).toBe('23505')
     expect((await feilFra(() => leggInn(g.fagmiljo.B, { versjon: 'x' }, 'x')))?.code).toBe('23514')
-    expect((await feilFra(() => leggInn(g.fagmiljo.B, SYNTETISK_MODELL, 'annen versjon')))?.code).toBe('23514')
+    expect((await feilFra(() => leggInn(g.fagmiljo.B, PROFILMODELL, 'annen versjon')))?.code).toBe('23514')
   })
 })
 

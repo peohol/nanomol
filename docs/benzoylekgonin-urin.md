@@ -5,10 +5,10 @@ når en ny modell skal aktiveres. Bestilt av Peder 24.11.2026 (#562), utvidet
 med fem utskillelsesprofiler 25.11.2026 (#570), og forenklet med nye
 konklusjoner 25.11.2026 (#576).
 
-Modulen har to **modellformer**. Form 1 (#562, to profiler) er den som er
-aktivert i dag. Form 2 (#570, fem profiler og to vurderinger) er
-implementert og venter på sin egen aktivering; se «Form 2» under og
-«Utrullingen av form 2».
+Modulen bruker **modellform 2** (#570, fem profiler og to vurderinger); se
+«Form 2» under. Form 1 (#562, to profiler) var den første. Den ble avløst i
+produksjonen 25.11.2026 og fjernet fra appen 20.12.2026 (#1082); se «Form 1
+(fjernet)» og «Utrullingen av form 2».
 
 Modulen er **intern beslutningsstøtte** i OUS Klinisk farmakologi, ikke et
 laboratoriesvar. Den har ingen kommentar, ingen kopiering, ingen eksport og
@@ -26,75 +26,26 @@ modellen `ous-kf-2026-11-24` (form 1) i OUS Klinisk farmakologi. Peder
 godkjente kortreglene og tekstene for form 2 25.11.2026, og at prøver fra samme
 dag ikke sammenlignes. `supabase/migrations/20261125121500_be_urin_fem_profiler.sql`
 bytter modellen til `ous-kf-2026-11-25` (form 2); URUS, UBEZ og tilgangen er
-uendret. Andre fagmiljøer har ingen modell og ingen oppføring. Appen kan
-fortsatt lese form 1, til den ryddes bort.
+uendret. Andre fagmiljøer har ingen modell og ingen oppføring. Appen kjenner
+bare form 2 fra 20.12.2026 (#1082, Peders ja).
 
-## Form 1: to profiler (#562)
+## Form 1 (fjernet)
 
-Q er benzoylekgonin/kreatinin i samme kvotientenhet som regresjonene, t i
-døgn. De to profilene er bestillingens, med alle oppgitte sifre:
+Form 1 (#562) sammenlignet to prøver med to bieksponentielle profiler, med
+bestillingens sifre:
 
 - C1(t) = 107.189780 · e^(−0.07822197·t) + 3.879389 · e^(−0.00796211·t)
 - C2(t) = 115.772143 · e^(−0.408875962·t) + 4.569599 · e^(−0.015911821·t)
 
-Kurvene er to ekstreme empiriske utskillelsesprofiler, ikke validerte
-populasjonspersentiler eller biologiske maksimumsgrenser. I appen heter de
-nøytralt «Utskillelsesprofil 1» og «Utskillelsesprofil 2».
-
-1. Q1 = f · B1/K1 og Q2 = f · B2/K2 (f er modellens `kvotientfaktor`, 1 når
-   feltenes enheter er regresjonenes). Begge prøvene er påkrevd.
-2. d er kalenderdøgnene mellom prøvedatoene (`dagerMellom`, samme som THC;
-   UTC-datoer, så sommertid flytter ingenting).
-3. For hver profil: t_i der C_i(t_i) = Q1 (`tidForVerdi` fra `thcKurver.ts`),
-   og terskelen R_i = C_i(t_i + d)/Q1. Samme dato gir d = 0 og R_i = 1
-   nøyaktig. t_i er et matematisk punkt på kurven, ikke tiden siden inntak.
-4. R_målt = Q2/Q1, og R_korr = R_målt · exp(z · √(2 · (CV_BE² + CV_kreatinin²))),
-   z = Φ⁻¹(1 − margin). Marginene er «Ingen (50 %)», 90 % og 99 %, med 90 %
-   som standard, og z er de samme som THC-syreregelsettets.
-5. Antall profiler R_korr ligger strengt over: 0 «Ikke nødvendigvis nytt
-   inntak.», 1 «Kan ikke fastslås.», 2 «Nytt inntak.». Ratioene sammenlignes
-   direkte med full presisjon. Profilene krysser hverandre (rundt Q ≈ 3,7
-   for korte tidsrom), så ingen rekkefølge forutsettes; med like terskler
-   finnes det ikke noe mellomutfall.
-
-**Validering.** Ingen konklusjon, graf eller gammelt resultat ved et tomt
-eller ugyldig felt: datoer må være ekte, denne prøven kan ikke være før
-forrige, kreatinin må være over 0, og benzoylekgonin må være kvantifisert og
-over 0 i begge prøvene. 0, ikke påvist og under kvantifiseringsgrensen kan
-modellen ikke vurdere; det sies, og ingenting imputeres. En numerisk feil
-(et tidspunkt som ikke lar seg finne med full presisjon) gir heller ingen
-konklusjon.
-
-**Ekstrapolasjon.** Ligger Q1 over startverdien C_i(0) (≈ 111,1 og ≈ 120,3),
-er t_i < 0 og terskelen regnet ved matematisk ekstrapolasjon. Modulen sier
-det, uten å hevde at modellen er dokumentert der. Det empiriske
-gyldighetsområdet er ikke oppgitt; om det skal bli en stoppgrense, avklares
-før aktivering.
-
-**Skjemaet** er det samme for begge formene (#576, under «Form 2»).
-
-**Sikkerhetsmarginen.** Bryteren, figuren med valgt eller alle marginer og banneret
-«Vurder høyere sikkerhetsmargin» (`MildereMargin`) er slik THC-syremodulen hadde
-dem før #586; THC-syre bruker nå den korte teksten ved kommentaren. Banneret viser hver
-mildere konklusjon en høyere margin gir, også nytt inntak etter en eldre
-prøve; valgt margin endres bare når brukeren trykker.
-
-**Samlet vurdering.** «+ Legg til tidligere prøve» legger til
-prøver med de samme tre feltene; alle må være tatt før forrige prøve. Bare
-når hovedsammenligningen gir «Kan ikke fastslås», sammenlignes denne prøven
-med hver av dem, nyeste først, med samme margin og modell og hver prøves egen
-Q og tidsrom. Den første som overskrider begge profilene, vises for seg som
-«Nytt inntak etter [dato] (modellindikasjon)»; hovedkonklusjonen, figuren og
-beregningen står uendret. Ingen treff sies kort. En tom eller ugyldig tidligere
-prøve gir ingen konklusjon før den er fylt ut eller fjernet, ikke en lydløs
-fortolkning. Det er ingen regel om automatisk
-nytt inntak ved Q = 0 (som i THC).
-
-**Figuren** er THC-syremodulens: x er døgn siden forrige prøve, y er
-100 · (R − 1), begge profilene starter på 0 %, og denne prøven står ved d.
-Endepunktene er motorens terskler. Fargen følger terskelen profilen er for
-disse prøvene (nedre grønn, øvre rød), og legenden sier det med ord. Samme
-dag tegnes ingen figur, bare beregningen.
+Profilene lever videre uendret som `bi_a` og `bi_b` i form 2. Peder godkjente
+24.11.2026 at form 1 fjernes fra appen når form 2 er i bruk, og det ble gjort
+20.12.2026 (#1082). Databasen er urørt: formkontrollen
+(`intern.be_urin_modellform`) godtar fortsatt form 1, og migrasjonene står.
+Ligger en modell av form 1 i et fagmiljø, gir `public.les_be_urin_modell()`
+den ikke til appen, siden appen bare oppgir form 2, og brukeren får samme
+melding som ved en ukjent form: «… krever en nyere utgave av appen. Last inn
+siden på nytt for å oppdatere.» (22023). Regnemåten, valideringen og
+figuren for form 1 står i #562 og i git-historikken.
 
 ## Form 2: fem profiler (#570)
 
@@ -106,7 +57,9 @@ laboratoriesvar; «kommentar» betyr tekst i resultatpanelet.
 **Modellen.** Q = benzoylekgonin/kreatinin, med benzoylekgonin i nmol/L,
 kreatinin i mmol/L og Q i nmol/mmol (kvotientfaktor 1). t og d er
 kalenderdøgn. CV 0,2 og 0,05, marginene 50/90/99 % (standard 90 %) og
-korreksjonen er de samme som i form 1. Modellen har feltet `form: 2` og
+korreksjonen er de samme som i form 1: R_målt = Q2/Q1, og
+R_korr = R_målt · exp(z · √(2 · (CV_BE² + CV_kreatinin²))), z = Φ⁻¹(1 − margin),
+med z fra THC-syreregelsettet. Modellen har feltet `form: 2` og
 listen `profiler` med fem profiler, hver med fast ID og type:
 
 | ID | Type | Navn i appen | Parametre | Kilde |
@@ -114,8 +67,8 @@ listen `profiler` med fem profiler, hver med fast ID og type:
 | `enkeltinntak` | mono | Utskillelse etter enkeltinntak | a = 1, k = 24·ln 2/7 = 2,3765046190626693 d⁻¹ | Cone et al. 2003, doi:10.1093/jat/27.7.386: egen log-lineær regresjon av 18 profiler, største t½ ≈ 6,95 h, rundet til 7 h |
 | `gjentatte_doser` | mono | Utskillelse etter gjentatte doser innenfor et kort tidsrom | a = 1, k = 24·ln 2/35 = 0,47530092381253386 d⁻¹ | Jufer et al. 2000, doi:10.1093/jat/24.7.467 (PMID 11043648): 35 h er valgt fra største t½ 34,5 h; et valgt referansepunkt, ikke en dokumentert øvre grense (se under) |
 | `moderat` | mono | Moderat utskillelse | a = 267,2691490332445, k = 0,2891162303589332 d⁻¹ (t½ = 57,54 h) | Log-lineær regresjon av 13 lokale kvotienter (R²(log) = 0,9053, RMSE(log) = 0,7242). Bare de avledede parametrene står her; rådataene skal aldri i repoet, testene eller dokumentasjonen |
-| `bi_a` | bi | Treg eller ekstrem, per sammenligning | C1 i form 1, alle sifre | #562 |
-| `bi_b` | bi | Treg eller ekstrem, per sammenligning | C2 i form 1, alle sifre | #562 |
+| `bi_a` | bi | Treg eller ekstrem, per sammenligning | C1 over, alle sifre | #562 |
+| `bi_b` | bi | Treg eller ekstrem, per sammenligning | C2 over, alle sifre | #562 |
 
 Rekkefølgen i listen spiller ingen rolle; ID-en er nøkkelen, ikke navnet.
 
@@ -163,7 +116,7 @@ vet: konklusjonene før begrunnelsen, ingen bannere, ingen gjentakelser, ingen
 lange tekster, ingen ikoner, skillelinjer eller kort i kort. En vanlig
 fortolkning får plass på én PC-skjerm uten rulling.
 
-**Skjemaet** (`BeUrinSkjema.tsx`, felles for begge formene). Forrige prøve og
+**Skjemaet** (`BeUrinSkjema.tsx`). Forrige prøve og
 denne prøven står side om side på bred skjerm, under hverandre på smal. Hver
 prøve står i en ramme med navnet i kanten (`Provegruppe`, delt med THC-syre).
 Hver prøve har benzoylekgonin, kreatinin og prøvedato; enheten står inne i feltet
@@ -247,8 +200,7 @@ prøvene er uendret fra #570.
   sammenlignes ikke, siden tiden mellom dem er ukjent. Det gis ingen
   vurderinger, figur eller forklaring, bare `SAMME_DAG_FEIL`. Eldre prøver i
   den samlede vurderingen er alltid fra før forrige prøve, så de har aldri
-  samme dato som denne prøven. Form 1 sammenligner fortsatt samme dag, til den
-  fjernes.
+  samme dato som denne prøven.
 - Ved manglende eller ugyldige verdier og numeriske feil gis ingen
   vurderinger og ingen sannsynlighetsutsagn (over).
 
@@ -366,24 +318,25 @@ han forenklingen og de nye konklusjonene i #576 («Nytt inntak» i stedet for
    stopper uten å endre noe hvis THC-syreregelsettet har en annen
    måleusikkerhet enn 0,2 og 0,05, eller modellen i fagmiljøet ikke er
    `ous-kf-2026-11-24` av form 1. URUS, UBEZ og tilgangen er uendret.
-   Tilbakeføring: en ny migrasjon som legger inn form-1-modellen
-   `ous-kf-2026-11-24` igjen (den står i 20261124143000, og som
-   `FORM1_AKTIVERT` i testene). En app fra før form 2 får meldingen om å
-   oppdatere.
-3. **Opprydding:** når form 2 er aktivert og ingen eldre app er i bruk, kan
-   form 1 fjernes fra appen i en egen endring.
+   Tilbakeføring til form 1 er ikke lenger mulig med en migrasjon alene:
+   appen kjenner ikke form 1 etter oppryddingen (punkt 3), så det krever ny
+   utvikling. En modell av form 1 i databasen gir meldingen om å oppdatere.
+3. **Opprydding (20.12.2026, #1082, Peders ja):** form 1 er fjernet fra
+   appen. Appen oppgir bare «2» i overskriften. Databasen, formkontrollen og
+   migrasjonene er urørt, og form 2 ble ikke endret i samme endring. Den
+   lokale nettleserkontrollen ble kjørt før og etter.
 
 ## Delene
 
 | Hvor | Hva |
 | --- | --- |
-| `src/domain/beUrinModell.ts` | Modellen i begge formene, kontrollen av dem, svaret fra databasen og overskriften med formene |
-| `src/domain/beUrinMotor.ts` | Lesingen av inndataene (begge formene) og motoren for form 1: Q, tersklene, konklusjonen, samlet vurdering, mildere margin, punktene per margin |
+| `src/domain/beUrinModell.ts` | Modellen, kontrollen av den, svaret fra databasen og overskriften med formene |
+| `src/domain/beUrinMotor.ts` | Lesingen av inndataene, Q, logaritmen av korreksjonen og marginene som vises |
 | `src/domain/beUrinProfiler.ts` | Motoren for form 2: tersklene, treg/ekstrem, gradene, vurderingene, samlet vurdering, mildere margin |
 | `src/domain/beUrinPlot.ts`, `beUrinVisning.ts`, `beUrinProfilvisning.ts` | Figuren og ordlyden (form 2 i `beUrinProfilvisning.ts`) |
 | `src/domain/beUrinProfilforklaring.ts` | Forklaringen for form 2, i vanlig språk, lest av motorens resultat |
 | `src/katalog/beUrinModell.ts` | Hentingen (`les_be_urin_modell`, med formene) og meldingene når modellen mangler |
-| `src/components/fortolkning/BeUrinStep.tsx`, `BeUrinSkjema.tsx`, `BeUrinForklaring.tsx`, `BeUrinPlot.tsx`, `BeUrinDeler.tsx` | Modulen, delt mellom formene; resultatet for form 1 står i `BeUrinStep.tsx` |
+| `src/components/fortolkning/BeUrinStep.tsx`, `BeUrinSkjema.tsx`, `BeUrinForklaring.tsx`, `BeUrinPlot.tsx`, `BeUrinDeler.tsx` | Modulen: rammen, skjemaet, forklaringen, figurgrunnlaget og de små delene |
 | `src/components/fortolkning/Provegruppe.tsx` | Rammen rundt hver prøve og den røde ✕-en som fjerner en tidligere prøve, delt med THC-syre |
 | `src/components/fortolkning/BeUrinProfilresultat.tsx`, `BeUrinProfilPlot.tsx`, `src/styles/beUrin.css` | Resultatet, profiltabellen, figuren og fargene for form 2, og skjemaets utseende |
 | `src/domain/figurakser.ts`, `src/components/fortolkning/Figurdeler.tsx` | Aksene, etikettene og klammen, delt med THC-syremodulen uten endring der |
@@ -391,10 +344,10 @@ han forenklingen og de nye konklusjonene i #576 («Nytt inntak» i stedet for
 | `supabase/migrations/20261124143000_be_urin_aktivering.sql` | Aktiveringen av form 1: URUS, UBEZ og modellen i OUS Klinisk farmakologi |
 | `supabase/migrations/20261125094800_be_urin_modellformer.sql` | Formkontrollen for begge formene og lesingen etter formene appen oppgir |
 | `supabase/migrations/20261125121500_be_urin_fem_profiler.sql` | Aktiveringen av form 2: modellen `ous-kf-2026-11-25` i OUS Klinisk farmakologi |
-| `src/domain/__tests__/beUrinMotor.test.ts`, `src/__tests__/beUrinModell.test.ts`, `beUrinSteg.test.tsx` | Testene av form 1 |
+| `src/domain/__tests__/beUrinMotor.test.ts`, `src/__tests__/beUrinModell.test.ts`, `beUrinSteg.test.tsx` | Testene av inndataene, hentingen og rammen rundt resultatet |
 | `src/domain/__tests__/beUrinProfiler.test.ts`, `beUrinProfilforklaring.test.ts`, `src/__tests__/beUrinModellformer.test.ts`, `beUrinProfilSteg.test.tsx`, `beUrinFigurvalg.test.tsx` | Testene av form 2 (også grensene F = 1, 5 og 10 og forklaringen), formkontrollen og eldre/nyere app mot eldre/nyere database |
-| `src/__tests__/qa/benzoylekgoninnettleser.ts` | Den lokale nettleserkontrollen av begge formene, med skjermbilder |
-| `src/domain/__tests__/hjelp/beUrinTestmodell.ts`, `src/__tests__/hjelp/beUrinvisning.tsx` | De bestilte profilene med syntetiske enheter og CV-er for form 1, modellen for form 2 slik #570 oppgir den, og oppsettet for skjermtestene; bare for testene |
+| `src/__tests__/qa/benzoylekgoninnettleser.ts` | Den lokale nettleserkontrollen av form 2, og av at form 1 avvises, med skjermbilder |
+| `src/domain/__tests__/hjelp/beUrinTestmodell.ts`, `src/__tests__/hjelp/beUrinvisning.tsx` | De bestilte profilene (`FORM1_AKTIVERT`, for å vise at form 1 avvises), modellen for form 2 slik #570 oppgir den, og oppsettet for skjermtestene; bare for testene |
 
 ## Konfigurasjonen, tilgangen og aktiveringen
 
@@ -408,11 +361,10 @@ han forenklingen og de nye konklusjonene i #576 («Nytt inntak» i stedet for
 - **Versjonert.** Modellen har `versjon`, som databasen krever er den samme i
   kolonnen og i modellen. Den endres bare med en migrasjon; appen skriver
   ikke til den. Appen kontrollerer hele modellen før den brukes
-  (`validerBeUrinModell`: enhetene som tekst, der tom tekst betyr
-  laboratoriets egne enheter uten navn i appen, to navngitte profiler med
-  positive tall, 0 < CV < 1,
-  marginene med z mot AS 241, standarden blant dem), og en modell som ikke
-  består, brukes ikke.
+  (`validerBeUrinProfilmodell`: form 2, enhetene som tekst, der tom tekst
+  betyr laboratoriets egne enheter uten navn i appen, de fem profilene med
+  riktig type og positive tall, 0 < CV < 1, marginene med z mot AS 241,
+  standarden blant dem), og en modell som ikke består, brukes ikke.
 - **Søket.** Oppføringen er en vanlig katalogoppføring med typen `be_urin`
   i fagmiljøets katalog (`docs/fagmiljoer.md`); søket, adressen og
   tilgangen følger katalogen som for de andre modulene. Den lenker ikke til
@@ -439,8 +391,7 @@ i OUS Klinisk farmakologi. Peders avklaringer (24.11.2026), og hva de blir:
    migrasjonen kjører, og står deretter fast i modellversjonen; en senere
    endring av THC-syreregelsettet endrer ikke denne modellen.
 4. **Det ekstrapolerte området** behandles som i THC-syre: ekstrapolert
-   bakover, med merknaden i beregningen (form 1). Ingen stoppgrense. Form 2
-   regner likt, men sier det ikke i brukerflaten (#576).
+   bakover. Ingen stoppgrense. Form 2 sier det ikke i brukerflaten (#576).
 5. **Modellen er godkjent** av Peder.
 
 Oppføringens `navn` er det søketreffet viser. Serumoppføringen heter
@@ -448,9 +399,9 @@ Oppføringens `navn` er det søketreffet viser. Serumoppføringen heter
 skiller bare koden og fargen de to treffene.
 
 Nettleserkontrollen (`src/__tests__/qa/benzoylekgoninnettleser.ts`, lokalt
-testmiljø) prøver den aktiverte oppføringen og modellen med oppdiktede
-prøveverdier, og deretter form 2 med den syntetiske modellen lagt inn bare i
-den lokale databasen.
+testmiljø) prøver den aktiverte oppføringen og modellen (form 2) med
+oppdiktede prøveverdier, og at en modell av form 1, lagt inn en stund bare i
+den lokale databasen, ikke fortolkes (#1082).
 
 En eldre app kjenner ikke typen `be_urin` og ville avvist hele katalogen.
 Katalogen gir derfor bare typene appen oppgir at den kjenner, og en app fra

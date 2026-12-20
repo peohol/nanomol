@@ -13,18 +13,16 @@ import type { Analyte } from '../types'
  * modell i klientpakken og ingen reserve. Uten en modell i fagmiljøet
  * fortolker modulen ingenting.
  *
- * Modellen finnes i to former. Form 1 ({@link BeUrinModell}, uten feltet
- * `form`) er den første: to bieksponentielle profiler og konklusjonen etter
- * hvor mange av dem endringen ligger over. Form 2 ({@link BeUrinProfilmodell},
- * #570) har fem profiler, tre monoeksponentielle og de to bieksponentielle, og
- * vurderer sporadisk og kronisk bruk hver for seg. Appen sender formene den
- * kjenner ({@link MODELLFORMOVERSKRIFT}), og databasen gir ingen app en form
- * den ikke kjenner.
+ * Appen kjenner én form av modellen, form 2 ({@link BeUrinProfilmodell},
+ * #570): fem profiler, tre monoeksponentielle og to bieksponentielle, med
+ * sporadisk og kronisk bruk vurdert hver for seg. Form 1 (to profiler, #562)
+ * ble tatt ut av appen 20.12.2026 (#1082); databasen kan fortsatt ha den i
+ * historikken. Appen sender formene den kjenner ({@link MODELLFORMOVERSKRIFT}),
+ * og databasen gir ingen app en form den ikke kjenner.
  */
 
 /** Formene appen kjenner. */
-export const BE_URIN_MODELLFORMER = [1, 2] as const
-export type BeUrinModellform = (typeof BE_URIN_MODELLFORMER)[number]
+export const BE_URIN_MODELLFORMER = [2] as const
 
 /** Overskriften appen oppgir formene den kjenner i (kommaskilt). */
 export const MODELLFORMOVERSKRIFT = 'x-far-be-urin-modellformer'
@@ -32,7 +30,7 @@ export const MODELLFORMOVERSKRIFT = 'x-far-be-urin-modellformer'
 /** Overskriftene modellen hentes med. */
 export const modelloverskrifter = (): Record<string, string> => ({ [MODELLFORMOVERSKRIFT]: BE_URIN_MODELLFORMER.join(',') })
 
-/** Det begge formene har. */
+/** Det modellen har utenom profilene: enhetene, måleusikkerheten og marginene. */
 export interface BeUrinFellesmodell {
   /** Hvilken utgave av modellen dette er, slik den er godkjent. */
   versjon: string
@@ -54,20 +52,7 @@ export interface BeUrinFellesmodell {
   standard_sikkerhetsmargin: number
 }
 
-/** En utskillelsesprofil: C(t) = a1·e^(−k1·t) + a2·e^(−k2·t), t i døgn, C i kvotientenheten. */
-export interface BeUrinKurve extends Kurve {
-  /** Navnet i figuren og forklaringen, nøytralt («Utskillelsesprofil 1»). */
-  navn: string
-}
-
-/** Form 1: de to bieksponentielle profilene (#562). */
-export interface BeUrinModell extends BeUrinFellesmodell {
-  form?: 1
-  /** De to profilene. Rekkefølgen sier ikke hvilken som er strengest; det varierer med Q og tid. */
-  kurver: [BeUrinKurve, BeUrinKurve]
-}
-
-/* --- Form 2: fem profiler (#570) ------------------------------------------ */
+/* --- Profilene (#570) ----------------------------------------------------- */
 
 /** De monoeksponentielle profilene: C(t) = a·e^(−k·t). Terskelen e^(−k·d) avhenger ikke av a eller Q. */
 export const BE_URIN_MONOPROFILER = ['enkeltinntak', 'gjentatte_doser', 'moderat'] as const
@@ -104,17 +89,8 @@ export interface BeUrinProfilmodell extends BeUrinFellesmodell {
 
 declare const godkjent: unique symbol
 type Godkjent<T> = T & { readonly [godkjent]: true }
-/** En modell av form 1 som har bestått {@link validerBeUrinModell}. Motoren tar bare imot denne. */
-export type GodkjentBeUrinModell = Godkjent<BeUrinModell>
-/** En modell av form 2 som har bestått {@link validerBeUrinProfilmodell}. */
+/** En modell som har bestått {@link validerBeUrinProfilmodell}. Motoren tar bare imot denne. */
 export type GodkjentBeUrinProfilmodell = Godkjent<BeUrinProfilmodell>
-/** En godkjent modell av en av formene. */
-export type GodkjentBeUrinModellutgave = GodkjentBeUrinModell | GodkjentBeUrinProfilmodell
-
-/** Sant for en modell av form 2. */
-export function erProfilmodell<T extends BeUrinFellesmodell>(m: T): m is T & BeUrinProfilmodell {
-  return (m as { form?: unknown }).form === 2
-}
 
 const KURVEFELT = ['a1', 'k1', 'a2', 'k2'] as const
 
@@ -128,15 +104,12 @@ function ikkeTom(verdi: unknown): verdi is string {
 
 const erObjekt = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
-/**
- * Det som gjør at modellen ikke engang har formen sin: delene som ikke er
- * objekter eller lister. `profilfelt` er listen med profilene i formen.
- */
-function formfeil(m: unknown, profilfelt: 'kurver' | 'profiler'): string[] {
+/** Det som gjør at modellen ikke engang har formen sin: delene som ikke er objekter eller lister. */
+function formfeil(m: unknown): string[] {
   if (!erObjekt(m)) return ['Modellen har ikke formen den skal ha.']
   const feil: string[] = []
   if (!erObjekt(m.enheter)) feil.push('Modellen mangler enhetene.')
-  const profiler = m[profilfelt]
+  const profiler = m.profiler
   if (!Array.isArray(profiler) || !profiler.every(erObjekt)) feil.push('Modellen mangler utskillelsesprofilene.')
   if (!erObjekt(m.maleusikkerhet)) feil.push('Modellen mangler måleusikkerheten.')
   if (!Array.isArray(m.sikkerhetsmarginer) || !m.sikkerhetsmarginer.every(erObjekt)) {
@@ -145,7 +118,7 @@ function formfeil(m: unknown, profilfelt: 'kurver' | 'profiler'): string[] {
   return feil
 }
 
-/** Feilene i det begge formene har: versjonen, enhetene, kvotientfaktoren, CV-ene og marginene. */
+/** Feilene utenom profilene: versjonen, enhetene, kvotientfaktoren, CV-ene og marginene. */
 function fellesfeil(m: BeUrinFellesmodell): string[] {
   const feil: string[] = []
   if (!ikkeTom(m.versjon)) feil.push('Modellen mangler versjon.')
@@ -164,29 +137,6 @@ function fellesfeil(m: BeUrinFellesmodell): string[] {
 /** Feltene som må være positive tall i en profil av hver type. */
 const PROFILFELT = { mono: ['a', 'k'], bi: KURVEFELT } as const
 
-/** Alt som er galt med en modell av form 1, i vanlig språk. Tom liste betyr at den kan brukes. */
-export function validerBeUrinModell(m: BeUrinModell): string[] {
-  const form = formfeil(m, 'kurver')
-  if (form.length > 0) return form
-  const feil: string[] = []
-  if (m.form !== undefined && m.form !== 1) feil.push('Modellen har en annen form enn de to utskillelsesprofilene.')
-  if (m.kurver.length !== 2) {
-    feil.push('Modellen må ha nøyaktig to utskillelsesprofiler.')
-  } else {
-    m.kurver.forEach((kurve, i) => {
-      const navn = ikkeTom(kurve.navn) ? kurve.navn : `Profil ${i + 1}`
-      if (!ikkeTom(kurve.navn)) feil.push(`Utskillelsesprofil ${i + 1} mangler navn.`)
-      for (const felt of KURVEFELT) {
-        if (!positivt(kurve[felt])) feil.push(`${navn}: ${felt} må være et tall større enn 0.`)
-      }
-    })
-    if (ikkeTom(m.kurver[0].navn) && m.kurver[0].navn === m.kurver[1].navn) {
-      feil.push('De to utskillelsesprofilene må ha ulike navn.')
-    }
-  }
-  return [...fellesfeil(m), ...feil]
-}
-
 /** Typen hver profil-ID skal ha. */
 const PROFILTYPE: Record<BeUrinProfilId, BeUrinProfil['type']> = {
   ...(Object.fromEntries(BE_URIN_MONOPROFILER.map((id) => [id, 'mono'])) as Record<BeUrinMonoId, 'mono'>),
@@ -199,7 +149,7 @@ const PROFIL_IDER = Object.keys(PROFILTYPE) as BeUrinProfilId[]
  * profilene nøyaktig én gang, med riktig type og positive parametre.
  */
 export function validerBeUrinProfilmodell(m: BeUrinProfilmodell): string[] {
-  const form = formfeil(m, 'profiler')
+  const form = formfeil(m)
   if (form.length > 0) return form
   const feil: string[] = []
   if (m.form !== 2) feil.push('Modellen har ikke formen med fem utskillelsesprofiler.')
@@ -238,9 +188,6 @@ const godkjennMed =
     return feil.length === 0 ? { ok: true, modell: m as Godkjent<T> } : { ok: false, feil }
   }
 
-/** Kontrollerer en modell av form 1 og gir den videre som godkjent, eller feilene. */
-export const godkjennBeUrinModell = godkjennMed(validerBeUrinModell)
-
 /** Kontrollerer en modell av form 2 og gir den videre som godkjent, eller feilene. */
 export const godkjennBeUrinProfilmodell = godkjennMed(validerBeUrinProfilmodell)
 
@@ -268,18 +215,15 @@ export function lesBeUrinModellsvar(data: unknown): BeUrinModellsvar {
 }
 
 /**
- * Modellen i svaret, kontrollert etter formen den har: `null` når fagmiljøet
- * ikke har noen, og feilene når den ikke kan brukes. Formen kontrolleres felt
- * for felt; en modell med noe annet enn tall der det skal stå tall, består
- * ikke, og en form appen ikke kjenner, brukes aldri som en annen.
+ * Modellen i svaret, kontrollert: `null` når fagmiljøet ikke har noen, og
+ * feilene når den ikke kan brukes. Formen kontrolleres felt for felt; en
+ * modell med noe annet enn tall der det skal stå tall, består ikke, og en
+ * form appen ikke kjenner (også form 1, uten feltet `form`), brukes aldri
+ * som en annen.
  */
-export function tilBeUrinModell(
-  modell: unknown,
-): { ok: true; modell: GodkjentBeUrinModellutgave } | { ok: false; feil: string[] } | null {
+export function tilBeUrinModell(modell: unknown): Godkjenning<BeUrinProfilmodell> | null {
   if (modell === null) return null
-  const form = erObjekt(modell) ? modell.form : undefined
-  if (form === undefined || form === 1) return godkjennBeUrinModell(modell as BeUrinModell)
-  if (form === 2) return godkjennBeUrinProfilmodell(modell as BeUrinProfilmodell)
+  if (!erObjekt(modell) || modell.form === 2) return godkjennBeUrinProfilmodell(modell as BeUrinProfilmodell)
   return { ok: false, feil: ['Modellen har en form appen ikke kjenner.'] }
 }
 
@@ -287,7 +231,7 @@ export function tilBeUrinModell(
 export type BeUrinModellstatus =
   | { status: 'laster' }
   | { status: 'feil'; melding: string; provIgjen: () => void }
-  | { status: 'klar'; modell: GodkjentBeUrinModellutgave; fagmiljo: string }
+  | { status: 'klar'; modell: GodkjentBeUrinProfilmodell; fagmiljo: string }
 
 /* --- Oppføringen -------------------------------------------------------- */
 
