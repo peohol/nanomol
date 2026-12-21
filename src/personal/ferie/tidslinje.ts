@@ -25,16 +25,21 @@ export const TIDSLINJE_HOYST = 399
 /**
  * Dagene tidslinjen viser: fra mandagen i uka det første ønsket begynner i til
  * den siste dagen i ønskene, høyst `TIDSLINJE_HOYST` dager, så den ikke kan
- * rulles forbi den siste feriedagen (#1229). `null` uten ønsker.
+ * rulles forbi den siste feriedagen (#1229). Et ønske som begynner etter de
+ * `TIDSLINJE_HOYST` dagene, strekker den ikke ut i tomme dager; det står ikke
+ * på tidslinjen (`senereOnsker`). `null` uten ønsker.
  */
 export function tidslinjedager(onsker: readonly Pick<Ferieonske, 'fra' | 'til'>[]): { fra: IsoDate; til: IsoDate } | null {
   if (!onsker.length) return null
   const forste = onsker.reduce((m, o) => (o.fra < m ? o.fra : m), onsker[0]!.fra)
-  const siste = onsker.reduce((m, o) => (o.til > m ? o.til : m), onsker[0]!.til)
   const fra = startOfWeek(forste)
   const hoyst = addDays(fra, TIDSLINJE_HOYST - 1)
+  const siste = onsker.reduce((m, o) => (o.fra <= hoyst && o.til > m ? o.til : m), forste)
   return { fra, til: siste < hoyst ? siste : hoyst }
 }
+
+/** Ønskene som begynner etter dagene tidslinjen viser, og derfor ikke står på den. */
+export const senereOnsker = <T extends Pick<Ferieonske, 'fra'>>(onsker: readonly T[], dager: { til: IsoDate }): T[] => onsker.filter((o) => o.fra > dager.til)
 
 /** Kalenderens innhold på en dag uten synlig ønske. */
 export type Kalenderslag = 'godkjent' | 'ferie' | 'borte'

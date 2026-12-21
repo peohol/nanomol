@@ -361,6 +361,7 @@ function Ferieonsker({
               navn={navn}
               valgt={apnet}
               onVelg={settApnet}
+              onVisFra={(fra) => settFilter((f) => ({ ...f, fra, til: '' }))}
               detalj={(() => {
                 const o = viste.find((x) => onskenokkel(x) === apnet)
                 return o && <ul className="ferie__liste ferie__tl-detalj">{onskerad(o, true)}</ul>

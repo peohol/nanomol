@@ -1,0 +1,14 @@
+{
+  "id": "20261221-080320-ca1148",
+  "semver": "patch",
+  "opprettet": "2026-12-21T08:03:20Z",
+  "sammendrag": "Ferie: et ønske langt fram strekker ikke lenger tidslinjen ut med tomme dager",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Et ferieønske mer enn et år fram gjorde at tidslinjen kunne rulles langt forbi det siste ønsket den viste. Nå slutter den ved det siste ønsket, og under står det hvor mange ønsker som kommer senere, med «Vis dem»."
+  ]
+}

@@ -1196,7 +1196,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
 - **Tidslinjen** («Visning: Liste/Tidslinje») viser ønskene som passer
   utvalget og filtrene, per medarbeider fra mandagen i uka det første
   ønsket begynner i til den siste ønskedagen, så den ikke kan rulles forbi
-  den (#1229), med bemanningen per stillingsgruppe øverst (antall
+  den, høyst 399 dager; ønsker som begynner etter det, står ikke på den, og
+  under står hvor mange og «Vis dem», som setter datofilteret (#1229), med bemanningen per stillingsgruppe øverst (antall
   tilgjengelige medarbeidere den dagen). Godkjent ferie står i feriefargen
   med hake, ferie uten godkjenning uten hake, ønskene lys grønne (foreløpig
   godkjent), lys røde (foreløpig avvist) eller stiplede (ikke vurdert), og
