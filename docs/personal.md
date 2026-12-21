@@ -1283,6 +1283,236 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   «Ferieplanleggingen». Prøvd i `ferie.db.test.ts` og
   `tilgangsmatrise.test.ts`.
 
+### 6.7 Vaktforespørsler: «Gi bort vakten» og «Bytt vakt»
+
+Bestilt av Peder 21.12.2026 ([#1242](https://github.com/peohol/nanomol/issues/1242),
+varslene i Dev [#1243](https://github.com/peohol/nanomol/issues/1243), B25 i
+§8.12). Skjermet av funksjonen `personal-vaktforesporsler`: på `utprøving` i
+Sandkasse, av i alle andre fagmiljøer til Peder sier ja (§3.4). Reglene er
+felles kode i `_delt/personal/vaktforesporsler.ts` og prøvd mot fasiter regnet
+for hånd i `vaktforesporsler.test.ts`.
+
+**Hva det er.** En medarbeider kan be om at en egen, fremtidig, publisert
+ordinær vakt (Vakt 1, Vakt 2 og andre statuser som fordeles som vakt; ikke
+Referent og andre lettere oppgaver, §6.4) gis bort eller byttes. Begge er
+forespørsler: planen endres ikke før en annen medarbeider uttrykkelig har
+godtatt, og da gjennomføres endringen automatisk, uten godkjenning fra
+vaktplanansvarlig. Den som spør, har ansvaret for vakten til endringen er
+gjennomført. Medarbeideren kan fortsatt ikke endre publiserte vakter selv
+(K-TIL-6); forespørslene er den eneste, avgrensede veien. Vaktplanansvarlige og
+lokale administratorer endrer planen som før.
+
+**Prinsippet.** Den som bytter, velger selv hvem hen vil bytte en likeverdig
+vakt med. Den som gir bort, velger ikke hvem som får spørsmålet: det avgjør
+Nanomol etter de samme reglene som vaktfordelingen.
+
+**Hovedregel for automatiske forespørsler.** Automatiserte forespørsler som
+krever aktiv medvirkning fra en medarbeider, skal som hovedregel respektere
+medarbeiderens registrerte arbeidsfrie perioder. (Gjelder ikke de ordinære
+påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
+
+#### Tiden
+
+- **Vaktens start** er kl. 08:00 på vaktdagen i fagmiljøets tidssone: vaktene er
+  dagbaserte og har ikke eget klokkeslett. **Arbeidstiden** er 08:00–16:00 på
+  arbeidsdager etter fagmiljøets arbeidskalender og de norske helligdagene. Begge
+  er faste, uten innstilling.
+- **Svartiden per mottaker** følger tiden fra forespørselen sendes til vakten
+  starter: over 14 døgn 72 timer; over 7 til og med 14 døgn 48 timer; over 3
+  til og med 7 døgn 24 timer; fra og med 24 timer til og med 3 døgn 6
+  arbeidstimer; under 24 timer ingen (kontakt vaktplanansvarlig).
+- **Klokken står stille** i helger, på helligdager og andre fridager i
+  arbeidskalenderen. 72, 48 og 24 timer telles som hele timer på arbeidsdager
+  (veggklokketid, så sommertiden ikke gir en time for mye eller for lite); 6
+  timer telles bare i arbeidstiden. En forespørsel sendt når klokken står (en
+  lørdag, eller om kvelden før en fridag) regnes fra arbeidstidens start den
+  neste arbeidsdagen. Eksempler: fredag kl. 12 med 72 timer utløper onsdag
+  kl. 12; mandag kl. 13 med 6 arbeidstimer utløper tirsdag kl. 11.
+- **Sluttfristen** er den absolutte fristen for hele prosessen: 24 timer før
+  vakten starter, men aldri senere enn at det er minst fire arbeidstimer igjen
+  til vakten, så den som spør, får beskjed i arbeidstiden og kan kontakte
+  vaktplanansvarlig. En vakt mandag har derfor sluttfrist fredag kl. 12, og en
+  vakt dagen etter påske har den onsdag før påske kl. 12.
+- **Fristen for en ny mottaker** regnes på nytt hver gang, fra da hen spørres.
+  Går den forbi sluttfristen, blir sluttfristen fristen, men bare når minst
+  halvparten av den ordinære svartiden er igjen (på den samme klokken).
+  Ellers er det for sent, og ingen flere spørres. En frist som er satt,
+  kortes aldri ned.
+- Fristene vises alltid med ukedag, dato og klokkeslett.
+
+#### Skjerming av medarbeidere som har fri
+
+- **Statusene som skjermer** har valget «Skjerm fra vaktforespørsler»
+  (`shieldsFromRequests`) i oppsettet. Standard: Ferie, Avspasering og Borte
+  (som også dekker permisjon og sykefravær uten egne statuser). Ønske om fri,
+  Hjemmekontor, Forskning, Undervisning, Kurs og ordinære arbeidsdager
+  skjermer ikke. Ingen nye fraværskategorier og ingen årsaker. En status med
+  klokkeslett skjermer bare det tidsrommet; med flere statuser samme dag
+  skjermer én som skjermer.
+- **En reell mulighet til å svare** har den som ikke er skjermet idet klokken
+  begynner å gå, og som har minst halvparten av svartiden (på den samme
+  klokken) utenfor skjermingen. Litt ferie mot slutten utelukker derfor ikke,
+  mens den som skulle måtte svare i ferien, ikke spørres.
+- **Gi bort:** den som ikke kan ha vakten den dagen (ferie samme dag osv.),
+  er ikke aktuell så lenge det står. Den som kan ha vakten, men har fri nå
+  eller i det meste av svartiden, hoppes over midlertidig og spørres ikke;
+  Nanomol går rett videre til den neste. Den som hoppes over, regnes ikke som
+  spurt, får ingenting registrert, ingen lavere prioritet og ingen varsler, og
+  kan spørres senere om forespørselen fortsatt står når hen er tilbake. Er
+  alle aktuelle skjermet, venter forespørselen og prøves igjen ved
+  arbeidstidens start og når kalenderen endres, til det ikke lenger er tid
+  (da slutter den som «ingen kunne»).
+- **Bytte:** er kollegaen skjermet, sendes ingenting. Beskjeden er «Ingrid er
+  for tiden utilgjengelig for vaktforespørsler. Du kan sende en forespørsel fra
+  mandag 18. januar.», med det tidligste tidspunktet når det kan regnes ut
+  innen sluttfristen, og aldri grunnen. Ingenting sendes automatisk senere.
+- **Fri registrert etter at forespørselen er sendt:** har mottakeren ikke
+  lenger halvparten av svartiden utenfor skjermingen, avsluttes hens del av
+  forespørselen uten at det regnes som et avslag. Ved gi bort spørres den
+  neste automatisk; et bytte avsluttes, og den som spurte, får beskjed uten
+  grunn. Handlingene, vinduet og banneret forsvinner, og ingen vakter endres.
+
+#### Gi bort vakten
+
+- «Gi bort vakten» i statusboblen åpner en bekreftelse uten felt for grunn:
+  «Gi bort Vakt 1 torsdag 14. januar? Nanomol spør aktuelle medarbeidere etter
+  tur om noen kan overta vakten. Du har fortsatt ansvar for vakten til noen
+  har overtatt den.» med Avbryt og Send forespørsel. Er ingen aktuelle, eller
+  er det for kort tid, sies det med én gang, og ingenting sendes.
+- **De aktuelle** oppfyller de samme harde kravene som en ny vakt i den
+  automatiske fordelingen (`allocationBlockers`): riktig fagmiljø og aktiv,
+  kvalifisert, arbeidsdag, vaktandel over 0 %, ingen status den dagen som ikke
+  godtar vakten (med flere statuser per dag og svaret på «Kan du ha vakt
+  denne dagen?», §6.3, §6.5), ingen annen vakt og intet vaktfritak den dagen
+  (§6.2, B24). De må også kunne svare (en konto med aktivt medlemskap; i et
+  testmiljø også de syntetiske). Ingen statuser forsvinner: overtakelsen
+  legger vakten ved siden av det som står, og avvises ellers.
+- **Rangeringen** bruker fordelingens egne ledd og vekter (§6.1,
+  `personCost`): hvor mye den samlede fordelingen endres når vakten flyttes til
+  medarbeideren, med resten av den publiserte planen som den er. Det gir den
+  historiske belastningen mot forventet (høy vekt), avstanden mellom vaktene
+  (høy), belastningen i perioden (moderat) og variasjonen i ukedager (lav).
+  Ingen egen modell.
+- **Nylig mottatte forespørsler** gir en moderat, midlertidig vekt: hver
+  forespørsel om overtakelse medarbeideren har fått de siste 30 dagene
+  (også de som venter på svar nå), teller som en halv vakt i den historiske
+  utjevningen, jevnt avtagende til null over 30 dager
+  (`historyFairness × Σ (1 − alder/30 døgn)`). Uansett svaret: avslag, ja og
+  ikke svart teller likt. Vekten gjelder bare hvem som spørres og i hvilken
+  rekkefølge, aldri den ordinære fordelingen, og utelukker aldri noen. To
+  samtidige forespørsler spres derfor på ulike medarbeidere. Ellers like
+  kandidater skilles av forespørselen, så det ikke alltid blir den samme.
+- **Én om gangen.** Bare én mottaker har forespørselen om gangen. Den som
+  spør, får ikke vite hvem som er spurt, rekkefølgen eller hvem som har sagt
+  nei. Mottakeren får ikke vite hvem som gir vakten bort, eller at hen er
+  valgt fordi hen har hatt få vakter. Ingen begrunnelse ved avslag, og ingen
+  andre ser noe.
+- **Videre.** Avslår mottakeren, eller fristen går ut, spørres den neste etter
+  en ny vurdering, uten at appen må være åpen. Ingen spørres to ganger om
+  samme forespørsel, og en utløpt forespørsel kan ikke godtas. Kan ingen
+  overta før sluttfristen, slutter forespørselen, og den som spurte, får
+  beskjed: «Ingen kunne overta Vakt 1 torsdag 14. januar. Vakten er fortsatt
+  din. Kontakt vaktplanansvarlig om du ikke kan ha den.» Den som spurte, får
+  ingen beskjed for hvert avslag.
+
+#### Bytt vakt
+
+- **To innganger:** dra en egen vakt over en annens vakt av samme slag (åpner
+  alltid en bekreftelse, aldri et bytte med én gang), eller «Bytt vakt» i
+  statusboblen, som fremhever de mulige vaktene på samme måte uten at musen
+  holdes nede, og gir en liste i tid over mulige vakter også utenfor
+  perioden som vises. Esc avbryter. Virker på mobil og PC.
+- **Lovlig bytte:** samme slag (Vakt 1 med Vakt 1, Vakt 2 med Vakt 2, ellers
+  identiske ordinære vakter), begge fremtidige og publiserte, to medarbeidere,
+  to datoer, og begge oppfyller de harde kravene etter byttet (vakten tas ut
+  hos begge og legges på den andres dato). Feil på kollegaens side sier bare
+  at byttet ikke er mulig etter vaktplanens regler, aldri kvalifikasjoner
+  eller fritak. **Advarsler** som ikke hindrer: vakt to arbeidsdager på rad
+  etter byttet (fredag og mandag regnes som på rad), for hver av dem.
+- **Fremhevingen:** vakten som flyttes, fremheves; mulige vakter står i full
+  farge med en diskret markering; vakter av samme slag som ikke kan byttes,
+  er dempet; alt annet er sterkt dempet; den mulige vakten under pekeren
+  fremheves ekstra. Navn, datoer og rutenett står, og ingenting hopper.
+  «Ikke mulig etter planen» og «for tiden utilgjengelig» skilles med en kort
+  tekst.
+- **Bekreftelsen:** «Foreslå vaktbytte med Ingrid?» med en tabell over hvem
+  som har hvilken vakt nå og etter byttet, advarslene, og «Vaktplanen endres
+  først når Ingrid har godtatt byttet.» Kollegaen ser hvem som spør og hva
+  byttet betyr for egen kalender, og kan avslå, godta eller bestemme senere.
+- **Fristene** er de samme, regnet fra den tidligste av de to vaktene.
+  Avslag eller utløpt frist avslutter byttet (ingen videresending), og den
+  som spurte, får beskjed.
+- **Planleggerne:** dra og slipp i kalenderen er fortsatt deres administrative
+  endring. Valgboblen etter et slipp på en vakt av samme slag har i tillegg
+  «Foreslå vaktbytte» når begge er publiserte vakter og den ene er deres
+  egen.
+
+#### Varsling, vinduet og banneret
+
+- **Hendelsene:** ny forespørsel om å overta (mottakeren), ny forespørsel om
+  bytte (kollegaen), gjennomført overtakelse eller bytte (begge), bytte avslått
+  eller utløpt (den som spurte), ingen kunne overta (den som spurte), og en
+  forespørsel avsluttet fordi den ikke lenger er gyldig (den som spurte). Hver
+  gir varsel i appen (bjella), e-post og varsel på alle aktive enheter.
+- **Obligatorisk:** kategorien «Vaktforespørsler» kan ikke slås av i de
+  vanlige innstillingene, men følger enhetens tillatelse og bryteren «Varsler
+  på denne enheten», utlogging, sperring og avsluttet medlemskap.
+- **Lite innhold:** e-posten og låseskjermen sier bare at det er en
+  vaktforespørsel og fristen, aldri navn, fravær eller grunner. Lenken i
+  e-posten åpner forespørselen etter innloggingen, på mobil og PC, i riktig
+  fagmiljø; er den besvart, utløpt, trukket eller ugyldig, sies det klart. En
+  lenke godtar eller avslår aldri noe selv.
+- **Pålitelig:** e-postene ligger i en kø med en nøkkel per hendelse og
+  mottaker, så et nytt forsøk aldri gir to; det som ikke lenger gjelder,
+  sendes ikke; en feil i varslingen endrer aldri planen.
+- **Vinduet** vises automatisk én gang per forespørsel, på tvers av enhetene,
+  første gang mottakeren kommer inn i appen: vakten, datoen, egen kalender den
+  dagen og nærmeste vakter, ved bytte kollegaen og begge vaktene, fristen, og
+  Avslå, Overta vakten (Godta bytte), Bestem senere og Se i kalenderen. Esc,
+  lukk og «Bestem senere» avslår aldri, og å åpne er ikke å svare. Flere
+  forespørsler står i samme vindu, og svaret på én rører ikke de andre. Er
+  appen alt åpen, kommer en diskret beskjed, og vinduet ved neste naturlige
+  besøk.
+- **Banneret** står på forsiden over modulene, uansett tilpasningen, så lenge
+  det finnes en aktiv forespørsel å svare på: antallet, den nærmeste fristen
+  først, en rolig informasjonsfarge (ikke rødt), sterkere markering når
+  fristen nærmer seg, og Se forespørselen og Se i kalenderen. Kan ikke skjules
+  for godt. Forespørslene vises ikke i «Ukens aktiviteter».
+- **Kalenderen og Min plan:** egen vakt med en aktiv forespørsel har et
+  diskret merke; boblen viser status og «Trekk forespørselen» («Søker etter
+  noen som kan overta vakten. Du har fortsatt ansvar for vakten.» / «Venter
+  på svar fra Ingrid om bytte med Vakt 1 tirsdag 19. januar.»). Andre ser
+  ingenting. «Min plan» har innkommende øverst (også utenfor perioden) og
+  utgående diskret, med svar og tilbaketrekking derfra.
+
+#### Rettferdighet, sikkerhet og personvern
+
+- **Fordelingen** bruker de faktiske vaktene etter overtakelser og bytter: den
+  som gir bort to vakter, har to færre i historikken, og den som tar dem, to
+  flere. Ingen egen saldo. Avslag og ubesvarte forespørsler påvirker aldri
+  forventet antall, fordelingen eller belastningen.
+- **Én aktiv forespørsel per vakt**, som utgangspunkt eller motpart. Den som
+  spør, kan trekke den når som helst; bare den som har forespørselen nå, kan
+  svare; en avsluttet forespørsel kan ikke behandles på nytt. Alt kontrolleres
+  på serveren på nytt idet den godtas, mot kalenderen slik den er da.
+- **Gjennomføringen** er atomisk: et bytte flytter begge eller ingen, og en
+  overtakelse lar aldri vakten stå uten noen. Låsen på vakten følger med;
+  merknaden og klokkeslettet gjør ikke (personlig informasjon følger ikke
+  vakten). Endringen føres i historikken med opphavet «vaktforespørsel», og
+  gir ikke det vanlige endringsvarselet i tillegg (B10). Ingen ensidig angring.
+- **Endringer underveis:** endrer en planlegger en av vaktene, avsluttes
+  forespørselen. Blir mottakeren uaktuell (ny status, fri, sluttet), går
+  forespørselen videre (gi bort) eller avsluttes (bytte).
+- **Personvern:** ingen begrunnelser. Hvem som er spurt, lagres bare så lenge
+  forespørselen er aktiv; etterpå står bare tidspunktet for hver mottatt
+  forespørsel om overtakelse, uten utfall og uten hvilken vakt, i 30 dager
+  for rangeringen. Ingen oversikt over hvem som avslår, ikke svarer eller
+  hjelper. Gjennomførte endringer spores i historikken som andre endringer.
+- **Utenfor:** velge mottaker ved gi bort, avtalte direkte overtakelser, et
+  åpent marked, parallelle forespørsler, bytte mellom ulike vakttyper,
+  Referent og lettere oppgaver, poeng eller saldo, begrunnelser, rangering
+  etter svarandel, en ny hovedfane og en godkjenningskø for planleggerne.
+
 ## 7. Første arbeidsløp: vaktplanen
 
 ### 7.1 Utgangspunktet

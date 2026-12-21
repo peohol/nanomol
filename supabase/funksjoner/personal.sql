@@ -833,6 +833,48 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.avslutt_vaktforesporsel(foresporsel uuid, utfall text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  f personal.vaktforesporsler;
+  aktiv uuid;
+  alle uuid[];
+begin
+  select * into f from personal.vaktforesporsler x where x.id = foresporsel for update;
+  if not found or f.tilstand <> 'aktiv' then
+    return;
+  end if;
+  select m.medarbeider_id into aktiv from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id and m.avsluttet is null;
+  select coalesce(array_agg(m.medarbeider_id), '{}') into alle from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id;
+  update personal.vaktforesporsler x set tilstand = utfall, avsluttet_kl = now(), vurderes_kl = null where x.id = f.id
+  returning * into f;
+  delete from personal.vaktforesporsel_vakter v where v.foresporsel_id = f.id;
+  delete from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id;
+  if aktiv is not null then
+    perform personal.vaktforesporsel_glem(f, aktiv);
+  end if;
+  case utfall
+    when 'gjennomfort' then
+      if f.art = 'overtakelse' then
+        perform personal.vaktforesporsel_varsle(f, 'overtatt', f.initiativtaker);
+        perform personal.vaktforesporsel_varsle(f, 'overtatt', f.overtatt_av);
+      else
+        perform personal.vaktforesporsel_varsle(f, 'byttet', f.initiativtaker);
+        perform personal.vaktforesporsel_varsle(f, 'byttet', f.motpart);
+      end if;
+    when 'trukket' then
+      null;
+    else
+      perform personal.vaktforesporsel_varsle(f, utfall, f.initiativtaker);
+  end case;
+  perform personal.ring_foresporsler(f.fagmiljo_id, alle || array[f.initiativtaker, f.motpart, f.overtatt_av]);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.avstem_aktivitetsstatuser(fagmiljo uuid, datoer date[], medarbeider uuid DEFAULT NULL::uuid)
  RETURNS integer
  LANGUAGE plpgsql
@@ -2973,7 +3015,7 @@ begin
         -- Profilbildet er bare visning: et nytt bilde gjør ikke forslaget foreldet.
         select jsonb_agg(m - 'bilde' order by n) from jsonb_array_elements(x.g -> 'medarbeidere') with ordinality e(m, n)
       ), '[]'::jsonb))
-      from (select public.personal_grunnlag(forslagsgrunnlag.fagmiljo)
+      from (select personal.grunnlag_json(forslagsgrunnlag.fagmiljo, 'planner', null)
         - array['rolle', 'meg', 'simulering', 'vaktplanansvarlige', 'testmiljo', 'ferieansvarlig'] as g) x
     ),
     'fra', forslagsgrunnlag.fra,
@@ -3072,6 +3114,16 @@ begin
   end loop;
   return false;
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.fristtekst(fagmiljo uuid, kl timestamp with time zone)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select personal.dagfrase((fristtekst.kl at time zone t.tz)::date, 99) || ' kl. ' || to_char(fristtekst.kl at time zone t.tz, 'HH24.MI')
+  from (select coalesce((personal.gjeldende_oppsett(fristtekst.fagmiljo)).tidssone, 'Europe/Oslo') as tz) t
 $function$;
 
 CREATE OR REPLACE FUNCTION personal.funksjonsbryter_endret()
@@ -3311,6 +3363,82 @@ begin
     new.eier_som := null;
   end if;
   return new;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.grunnlag_json(fagmiljo uuid, r text, aktor uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  return jsonb_build_object(
+    'rolle', r,
+    'grunnlagsklokke', personal.grunnlagsklokke(grunnlag_json.fagmiljo),
+    'i_dag', personal.i_dag(grunnlag_json.fagmiljo),
+    'publisertTil', personal.publisert_til(grunnlag_json.fagmiljo),
+    'enhet', personal.enhet(grunnlag_json.fagmiljo),
+    'testmiljo', (select f.testmiljo from public.fagmiljoer f where f.id = grunnlag_json.fagmiljo),
+    'meg', personal.meg(grunnlag_json.fagmiljo, aktor),
+    'simulering', personal.vis_som_json(grunnlag_json.fagmiljo, aktor),
+    'regelsett', coalesce((
+      select jsonb_agg(personal.regelsett(o) order by o.versjon)
+      from personal.oppsett o where o.fagmiljo_id = grunnlag_json.fagmiljo
+    ), '[]'::jsonb),
+    'kategorier', coalesce((
+      select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.navn, 'short', s.navn) order by k.rekkefolge, s.rekkefolge, s.navn)
+      from public.stillinger s join public.stillingskategorier k on k.id = s.kategori_id
+    ), '[]'::jsonb),
+    'medarbeidere', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', m.id,
+        'navn', coalesce(m.syntetisk_navn, nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), ''), p.username, 'Tidligere medarbeider'),
+        'stilling', case
+          when m.syntetisk_navn is not null then m.syntetisk_stilling_id
+          -- En tidligere medarbeider: den siste stillingen kalenderen tok vare på (B9).
+          when m.bruker_id is null then (
+            select t.stilling_id from personal.tidligere_stillinger t where t.medarbeider_id = m.id order by t.fra desc limit 1
+          )
+          else p.stilling_id
+        end,
+        'syntetisk', m.syntetisk_navn is not null,
+        'aktiv_fra', m.aktiv_fra,
+        'aktiv_til', m.aktiv_til,
+        'perioder', personal.perioder_json(m),
+        'revisjon', m.revisjon,
+        'vaktandel', coalesce((select v.plan from personal.vaktandeler v where v.medarbeider_id = m.id), '{"ordinary": [], "temporary": []}'::jsonb)
+      )
+      -- Profilbildet slik resten av appen viser det: stien i den private bøtta, som
+      -- nettleseren bare får en lenke til når den ser profilen (§1.6). Bare for
+      -- de aktive medlemmene i fagmiljøet (personal-design.md §3).
+      || case when p.avatar_path is not null and exists (
+        select 1 from public.medlemskap ms
+        where ms.bruker_id = m.bruker_id and ms.fagmiljo_id = m.fagmiljo_id and ms.status = 'aktiv'
+      ) then jsonb_build_object('bilde', jsonb_build_object('sti', p.avatar_path, 'endret', p.updated_at)) else '{}'::jsonb end
+      || case when personal.kan(r, 'editCalendar') then jsonb_build_object('kvalifikasjoner', coalesce((
+        select jsonb_agg(jsonb_build_object('status', k.status_id, 'fra', k.fra, 'til', k.til) order by k.status_id, k.fra)
+        from personal.kvalifikasjoner k where k.medarbeider_id = m.id
+      ), '[]'::jsonb), 'ny', personal.er_ny(m)) else '{}'::jsonb end
+      order by coalesce(m.syntetisk_navn, p.first_name || ' ' || p.last_name), m.id)
+      from personal.medarbeidere m
+      left join public.profiles p on p.id = m.bruker_id
+      where m.fagmiljo_id = grunnlag_json.fagmiljo
+    ), '[]'::jsonb),
+    'vaktplanansvarlige', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'bruker', v.bruker_id,
+        'navn', coalesce(nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), ''), p.username),
+        'fra', v.fra
+      ) order by p.first_name, p.last_name, v.bruker_id)
+      from personal.vaktplanansvarlige v
+      join public.profiles p on p.id = v.bruker_id
+      where v.fagmiljo_id = grunnlag_json.fagmiljo and v.til is null
+        and personal.er_vaktplanansvarlig(v.fagmiljo_id, v.bruker_id)
+        and personal.reell_rolle(v.fagmiljo_id, v.bruker_id) is not null
+    ), '[]'::jsonb),
+    'ferieansvarlig', personal.er_ferieansvarlig(grunnlag_json.fagmiljo, aktor)
+  );
 end;
 $function$;
 
@@ -3809,6 +3937,42 @@ begin
         and u.fra <= kjeden_bindes.a and u.til >= kjeden_bindes.b)
     or (personal.arbeidsdager_inntil(kjeden_bindes.fagmiljo, kjeden_bindes.medarbeider, kjeden_bindes.status, kjeden_bindes.bro, kjeden_bindes.a, -1)
       and personal.arbeidsdager_inntil(kjeden_bindes.fagmiljo, kjeden_bindes.medarbeider, kjeden_bindes.status, kjeden_bindes.bro, kjeden_bindes.b, 1));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.kladd_etter_vaktforesporsel(fagmiljo uuid, endringer jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  k uuid;
+  endret boolean;
+begin
+  select c.kladd_id into k from personal.kladdceller c
+  join jsonb_array_elements(endringer) x on c.medarbeider_id = (x ->> 'medarbeider')::uuid and c.dato = (x ->> 'dato')::date
+  where c.fagmiljo_id = kladd_etter_vaktforesporsel.fagmiljo
+  limit 1;
+  if k is null then
+    return;
+  end if;
+  perform personal.las_kladd(kladd_etter_vaktforesporsel.fagmiljo);
+  update personal.kladdceller c set sett = personal.sett_med(c.sett, n.statuser)
+  from (
+    select (y ->> 'medarbeider')::uuid as medarbeider, (y ->> 'dato')::date as dato, jsonb_agg(distinct y ->> 'status') as statuser
+    from jsonb_array_elements(endringer) y
+    where y ->> 'status' is not null
+    group by 1, 2
+  ) n
+  where c.kladd_id = k and c.medarbeider_id = n.medarbeider and c.dato = n.dato and not c.sett @> n.statuser;
+  endret := found;
+  delete from personal.kladdceller c using jsonb_array_elements(endringer) x
+  where c.kladd_id = k and c.medarbeider_id = (x ->> 'medarbeider')::uuid and c.dato = (x ->> 'dato')::date
+    and personal.i_konflikt(c);
+  if found or endret then
+    perform personal.etter_kladdendring(k);
+  end if;
 end;
 $function$;
 
@@ -5128,6 +5292,29 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.krev_mottaker(fagmiljo uuid, foresporsel uuid, meg uuid)
+ RETURNS personal.vaktforesporsler
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  f personal.vaktforesporsler;
+  m personal.vaktforesporsel_mottakere;
+begin
+  -- En som ikke har forespørselen, får det samme svaret som når den er avsluttet: ingenting om hvem som har den.
+  select * into f from personal.vaktforesporsler x where x.id = krev_mottaker.foresporsel and x.fagmiljo_id = krev_mottaker.fagmiljo for update;
+  select * into m from personal.vaktforesporsel_mottakere x where x.foresporsel_id = f.id and x.medarbeider_id = meg and x.avsluttet is null;
+  if f.id is null or f.tilstand <> 'aktiv' or meg is null or m.foresporsel_id is null then
+    raise exception 'Forespørselen er ikke aktiv lenger.' using errcode = 'PT409';
+  end if;
+  if m.svarfrist <= now() then
+    raise exception 'Fristen for å svare er ute.' using errcode = 'PT409';
+  end if;
+  return f;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.krev_rotinvariant(rot uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -5715,6 +5902,8 @@ declare
 begin
   if foer is distinct from etter then
     opphav := case
+      -- En overtakelse eller et bytte som en medarbeider har godtatt (`personal_godta_vaktforesporsel`, #1242).
+      when current_setting('personal.opphav', true) = 'vaktforesporsel' then 'vaktforesporsel'
       -- En registrering som fjernes fordi medlemskapet avsluttes (`personal.avslutt_medarbeider`, #1114).
       when tg_op = 'DELETE' and current_setting('personal.opphav', true) = 'medlemskap' then 'medlemskap'
       -- Et ferieønske (eller egenregistrert ferie eller avspasering, #1236) som fjernes fordi det er avvist (`personal_bekreft_ferie`).
@@ -7136,53 +7325,17 @@ CREATE OR REPLACE FUNCTION personal.oppsettformfeil(regler jsonb)
 AS $function$
 declare
   feil text[];
-  v jsonb;
-  l jsonb;
-  g jsonb;
-  k text;
-  id_form constant text := '^[a-z0-9]+(-[a-z0-9]+)*$';
-  uuid_form constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+  s jsonb;
 begin
-  if jsonb_typeof(regler) is distinct from 'object' then
-    return personal.oppsettformfeil_1028(regler);
+  if jsonb_typeof(regler) is distinct from 'object' or jsonb_typeof(regler -> 'statuses') is distinct from 'array' then
+    return personal.oppsettformfeil_1243(regler);
   end if;
-  feil := personal.oppsettformfeil_1028(regler - 'vacation' - 'staffingLevels');
-  v := regler -> 'vacation';
-  if v is not null and (jsonb_typeof(v) is distinct from 'object'
-     or jsonb_typeof(v -> 'wishStatus') is distinct from 'string' or jsonb_typeof(v -> 'vacationStatus') is distinct from 'string'
-     or (v ? 'changeNotice' and jsonb_typeof(v -> 'changeNotice') is distinct from 'string')
-     or (v ? 'approvalStatuses' and (jsonb_typeof(v -> 'approvalStatuses') is distinct from 'array'
-       or jsonb_array_length(v -> 'approvalStatuses') > 20
-       or exists (select 1 from jsonb_array_elements(v -> 'approvalStatuses') x where jsonb_typeof(x) <> 'string')))
-     or exists (select 1 from jsonb_object_keys(v) x where x not in ('wishStatus', 'vacationStatus', 'approvalStatuses', 'changeNotice'))) then
-    feil := feil || 'Ferieplanleggingen har feil form.'::text;
-  end if;
-  l := regler -> 'staffingLevels';
-  if l is not null then
-    if jsonb_typeof(l) is distinct from 'object' or jsonb_typeof(l -> 'groups') is distinct from 'array'
-       or jsonb_array_length(l -> 'groups') > 12
-       or exists (select 1 from jsonb_object_keys(l) x where x <> 'groups') then
-      feil := feil || 'Stillingsgruppene har feil form.'::text;
-    else
-      for g in select value from jsonb_array_elements(l -> 'groups') loop
-        if jsonb_typeof(g) is distinct from 'object' or jsonb_typeof(g -> 'id') is distinct from 'string'
-           or jsonb_typeof(g -> 'name') is distinct from 'string' or jsonb_typeof(g -> 'categories') is distinct from 'array'
-           or exists (select 1 from jsonb_object_keys(g) x where x not in ('id', 'name', 'categories', 'vulnerableBelow', 'criticalBelow')) then
-          feil := feil || 'Stillingsgruppene har feil form.'::text;
-        elsif not (g ->> 'id' ~ id_form and char_length(g ->> 'id') <= 40) then
-          feil := feil || 'Oppsettet har feil form: en ID kan bare ha små bokstaver, sifre og bindestrek.'::text;
-        end if;
-      end loop;
-    end if;
-  end if;
-  -- Ingen tekst i ferieplanleggingen kan ligne et fødselsnummer (som resten av oppsettet).
-  for k in
-    select x #>> '{}' from jsonb_path_query(jsonb_build_array(v, l), 'strict $.**') x
-    where jsonb_typeof(x) = 'string' and (x #>> '{}') !~ uuid_form
-  loop
-    if personal.ligner_fodselsnummer(k) then
-      feil := feil || 'Oppsettet kan ikke inneholde tekst som ligner et fødselsnummer.'::text;
-      exit;
+  feil := personal.oppsettformfeil_1243(jsonb_set(regler, '{statuses}', (
+    select coalesce(jsonb_agg(case when jsonb_typeof(x) = 'object' then x - 'shieldsFromRequests' else x end order by n), '[]'::jsonb)
+    from jsonb_array_elements(regler -> 'statuses') with ordinality e (x, n))));
+  for s in select x from jsonb_array_elements(regler -> 'statuses') x loop
+    if jsonb_typeof(s) = 'object' and s ? 'shieldsFromRequests' and jsonb_typeof(s -> 'shieldsFromRequests') is distinct from 'boolean' then
+      feil := feil || format('«%s» har ukjent valg for skjerming fra vaktforespørsler.', s ->> 'name');
     end if;
   end loop;
   return array(select distinct f from unnest(feil) f order by f);
@@ -7287,6 +7440,67 @@ begin
   end if;
   -- Ingen tekst i oppsettet kan ligne et fødselsnummer (docs/pasientopplysninger.md).
   for k in select v #>> '{}' from jsonb_path_query(regler, 'strict $.**') v where jsonb_typeof(v) = 'string' loop
+    if personal.ligner_fodselsnummer(k) then
+      feil := feil || 'Oppsettet kan ikke inneholde tekst som ligner et fødselsnummer.'::text;
+      exit;
+    end if;
+  end loop;
+  return array(select distinct f from unnest(feil) f order by f);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.oppsettformfeil_1243(regler jsonb)
+ RETURNS text[]
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+declare
+  feil text[];
+  v jsonb;
+  l jsonb;
+  g jsonb;
+  k text;
+  id_form constant text := '^[a-z0-9]+(-[a-z0-9]+)*$';
+  uuid_form constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+begin
+  if jsonb_typeof(regler) is distinct from 'object' then
+    return personal.oppsettformfeil_1028(regler);
+  end if;
+  feil := personal.oppsettformfeil_1028(regler - 'vacation' - 'staffingLevels');
+  v := regler -> 'vacation';
+  if v is not null and (jsonb_typeof(v) is distinct from 'object'
+     or jsonb_typeof(v -> 'wishStatus') is distinct from 'string' or jsonb_typeof(v -> 'vacationStatus') is distinct from 'string'
+     or (v ? 'changeNotice' and jsonb_typeof(v -> 'changeNotice') is distinct from 'string')
+     or (v ? 'approvalStatuses' and (jsonb_typeof(v -> 'approvalStatuses') is distinct from 'array'
+       or jsonb_array_length(v -> 'approvalStatuses') > 20
+       or exists (select 1 from jsonb_array_elements(v -> 'approvalStatuses') x where jsonb_typeof(x) <> 'string')))
+     or exists (select 1 from jsonb_object_keys(v) x where x not in ('wishStatus', 'vacationStatus', 'approvalStatuses', 'changeNotice'))) then
+    feil := feil || 'Ferieplanleggingen har feil form.'::text;
+  end if;
+  l := regler -> 'staffingLevels';
+  if l is not null then
+    if jsonb_typeof(l) is distinct from 'object' or jsonb_typeof(l -> 'groups') is distinct from 'array'
+       or jsonb_array_length(l -> 'groups') > 12
+       or exists (select 1 from jsonb_object_keys(l) x where x <> 'groups') then
+      feil := feil || 'Stillingsgruppene har feil form.'::text;
+    else
+      for g in select value from jsonb_array_elements(l -> 'groups') loop
+        if jsonb_typeof(g) is distinct from 'object' or jsonb_typeof(g -> 'id') is distinct from 'string'
+           or jsonb_typeof(g -> 'name') is distinct from 'string' or jsonb_typeof(g -> 'categories') is distinct from 'array'
+           or exists (select 1 from jsonb_object_keys(g) x where x not in ('id', 'name', 'categories', 'vulnerableBelow', 'criticalBelow')) then
+          feil := feil || 'Stillingsgruppene har feil form.'::text;
+        elsif not (g ->> 'id' ~ id_form and char_length(g ->> 'id') <= 40) then
+          feil := feil || 'Oppsettet har feil form: en ID kan bare ha små bokstaver, sifre og bindestrek.'::text;
+        end if;
+      end loop;
+    end if;
+  end if;
+  -- Ingen tekst i ferieplanleggingen kan ligne et fødselsnummer (som resten av oppsettet).
+  for k in
+    select x #>> '{}' from jsonb_path_query(jsonb_build_array(v, l), 'strict $.**') x
+    where jsonb_typeof(x) = 'string' and (x #>> '{}') !~ uuid_form
+  loop
     if personal.ligner_fodselsnummer(k) then
       feil := feil || 'Oppsettet kan ikke inneholde tekst som ligner et fødselsnummer.'::text;
       exit;
@@ -7812,6 +8026,19 @@ AS $function$
 begin
   return (personal.oppsett_for(regler_for.fagmiljo, regler_for.dato)).regler;
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.ring_foresporsler(fagmiljo uuid, medarbeidere uuid[])
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  insert into public.personal_foresporselklokker as k (medarbeider_id, fagmiljo_id)
+  select distinct m, ring_foresporsler.fagmiljo from unnest(ring_foresporsler.medarbeidere) m where m is not null
+  order by 1
+  on conflict (medarbeider_id) do update set siste_endring = now()
+  where k.xmin <> pg_current_xact_id()::xid
 $function$;
 
 CREATE OR REPLACE FUNCTION personal.ring_fritak_ved_slutt()
@@ -9080,6 +9307,32 @@ exception when others then
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.spor_vaktforesporsel(f personal.vaktforesporsler, medarbeider uuid, svarfrist timestamp with time zone)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if svarfrist is null or svarfrist <= now() or svarfrist > f.sluttfrist then
+    raise exception 'Svarfristen må være etter nå og senest ved sluttfristen.' using errcode = '22023';
+  end if;
+  if medarbeider = f.initiativtaker or not exists (
+    select 1 from personal.medarbeidere m where m.id = spor_vaktforesporsel.medarbeider and m.fagmiljo_id = f.fagmiljo_id
+  ) then
+    raise exception 'Ukjent mottaker.' using errcode = '22023';
+  end if;
+  insert into personal.vaktforesporsel_mottakere (foresporsel_id, fagmiljo_id, medarbeider_id, svarfrist)
+  values (f.id, f.fagmiljo_id, medarbeider, svarfrist);
+  if f.art = 'overtakelse' then
+    insert into personal.mottatte_vaktforesporsler (fagmiljo_id, medarbeider_id) values (f.fagmiljo_id, medarbeider);
+  end if;
+  update personal.vaktforesporsler x set vurderes_kl = null where x.id = f.id;
+  perform personal.vaktforesporsel_varsle(f, 'ny', medarbeider);
+  perform personal.ring_foresporsler(f.fagmiljo_id, array[medarbeider]);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.standardkategorier()
  RETURNS jsonb
  LANGUAGE sql
@@ -9772,6 +10025,313 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.vaktforesporsel_glem(f personal.vaktforesporsler, mottaker uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  nokkel constant text := personal.vaktforesporsel_nokkel(f, mottaker, 'ny');
+begin
+  delete from public.varsler v where v.gruppe = 'vaktforesporsel:' || f.id || ':' || mottaker and v.kategori = 'vaktforesporsler';
+  perform intern.avlys_enhetsvarsler('vaktforesporsel', array[nokkel]);
+  perform intern.avlys_eposter('vaktforesporsel', array[nokkel]);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.vaktforesporsel_json(f personal.vaktforesporsler, meg uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  mitt personal.vaktforesporsel_mottakere;
+  rolle text;
+  vaktdag date;
+  ut jsonb;
+begin
+  select * into mitt from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id and m.medarbeider_id = meg;
+  rolle := case
+    when f.initiativtaker = meg then 'initiativtaker'
+    when mitt.avsluttet is null and mitt.foresporsel_id is not null then 'mottaker'
+    when f.tilstand = 'gjennomfort' and meg in (f.overtatt_av, f.motpart) then 'mottaker'
+    when f.tilstand <> 'aktiv' and f.art = 'bytte' and f.motpart = meg then 'mottaker'
+  end;
+  if rolle is null then
+    return jsonb_build_object('id', f.id, 'rolle', 'ingen', 'tilstand', case when f.tilstand = 'aktiv' then 'besvart' else 'avsluttet' end);
+  end if;
+  ut := jsonb_build_object(
+    'id', f.id, 'art', f.art, 'rolle', rolle, 'tilstand', f.tilstand, 'fagmiljo', f.fagmiljo_id,
+    'dato', f.dato, 'status', f.status_id,
+    'navn', personal.statusdef(personal.regler_for(f.fagmiljo_id, f.dato), f.status_id) ->> 'name',
+    'oppforing', f.oppforing_id, 'sluttfrist', f.sluttfrist, 'opprettet', f.opprettet_kl, 'avsluttet', f.avsluttet_kl);
+  if f.art = 'bytte' then
+    ut := ut || jsonb_build_object('motpart', jsonb_build_object(
+      'dato', f.motpart_dato, 'oppforing', f.motpart_oppforing_id,
+      'navn', (select personal.medarbeidernavn(x) from personal.medarbeidere x where x.id = f.motpart)),
+      'initiativtaker', (select personal.medarbeidernavn(x) from personal.medarbeidere x where x.id = f.initiativtaker));
+    if rolle = 'initiativtaker' then
+      ut := ut || jsonb_build_object('svarfrist', (
+        select m.svarfrist from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id and m.avsluttet is null));
+    end if;
+  end if;
+  if rolle = 'mottaker' and mitt.foresporsel_id is not null then
+    ut := ut || jsonb_build_object('svarfrist', mitt.svarfrist, 'vist', mitt.vist_kl);
+  end if;
+  -- Mottakerens egen kalender rundt dagen hen ville fått vakten: det som står den dagen, og de nærmeste vaktene.
+  if rolle = 'mottaker' and f.tilstand = 'aktiv' then
+    vaktdag := f.dato;
+    ut := ut || jsonb_build_object(
+      'dagen', coalesce((
+        select jsonb_agg(jsonb_build_object('status', o.status_id,
+          'navn', personal.statusdef(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id) ->> 'name',
+          'tid', case when o.fra_min is not null then jsonb_build_object('start', o.fra_min, 'end', o.til_min) end)
+          order by o.fra_min nulls first, o.status_id)
+        from personal.oppforinger o
+        where o.medarbeider_id = meg and o.dato = vaktdag and o.id is distinct from f.motpart_oppforing_id
+      ), '[]'::jsonb),
+      'naermeste', coalesce((
+        select jsonb_agg(jsonb_build_object('dato', x.dato, 'status', x.status_id, 'navn', x.navn) order by x.dato)
+        from (
+          (select o.dato, o.status_id, personal.statusdef(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id) ->> 'name' as navn
+           from personal.oppforinger o
+           where o.medarbeider_id = meg and o.dato < vaktdag and o.dato >= personal.i_dag(f.fagmiljo_id) - 14
+             and personal.fordeles(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id)
+             and o.id is distinct from f.motpart_oppforing_id
+           order by o.dato desc limit 2)
+          union all
+          (select o.dato, o.status_id, personal.statusdef(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id) ->> 'name'
+           from personal.oppforinger o
+           where o.medarbeider_id = meg and o.dato > vaktdag
+             and personal.fordeles(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id)
+             and o.id is distinct from f.motpart_oppforing_id
+           order by o.dato limit 2)
+        ) x
+      ), '[]'::jsonb));
+  end if;
+  return ut;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.vaktforesporsel_melding(f personal.vaktforesporsler, art text, mottaker uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  vakt constant text := personal.vakttekst(f.fagmiljo_id, f.dato, f.status_id);
+  motvakt constant text := case when f.art = 'bytte' then personal.vakttekst(f.fagmiljo_id, f.motpart_dato, f.status_id) end;
+  frist timestamptz;
+  inne text;
+  epost text;
+  navn text;
+begin
+  if art = 'ny' then
+    select m.svarfrist into frist from personal.vaktforesporsel_mottakere m
+    where m.foresporsel_id = f.id and m.medarbeider_id = mottaker and m.avsluttet is null;
+    select personal.medarbeidernavn(x) into navn from personal.medarbeidere x where x.id = f.initiativtaker;
+    inne := case f.art
+      when 'overtakelse' then format('Kan du overta %s?', vakt)
+      else format('%s foreslår et vaktbytte: du tar %s, og %s tar %s.', navn, vakt, navn, motvakt)
+    end;
+    epost := format('Du har fått en vaktforespørsel i Nanomol. Svar innen %s.', personal.fristtekst(f.fagmiljo_id, frist));
+    return jsonb_build_object(
+      'inne', inne,
+      'tittel', 'Vaktforespørsel',
+      'push', format('Du har fått en vaktforespørsel. Svar innen %s.', personal.fristtekst(f.fagmiljo_id, frist)),
+      'emne', 'Vaktforespørsel i Nanomol',
+      'epost', epost,
+      'lenke', 'Se og besvar forespørselen',
+      'senest', frist);
+  end if;
+  inne := case art
+    when 'overtatt' then case when mottaker = f.initiativtaker
+      then format('En kollega har overtatt %s. Vakten er ikke lenger din.', vakt)
+      else format('Du har overtatt %s.', vakt) end
+    when 'byttet' then case when mottaker = f.initiativtaker
+      then format('Vaktbyttet er gjennomført: du har nå %s i stedet for %s.', motvakt, vakt)
+      else format('Vaktbyttet er gjennomført: du har nå %s i stedet for %s.', vakt, motvakt) end
+    when 'avslatt' then format('Vaktbyttet ble ikke godtatt. %s er fortsatt din.', vakt)
+    when 'utlopt' then format('Vaktbyttet ble ikke besvart innen fristen. %s er fortsatt din.', vakt)
+    when 'ingen' then format('Ingen kunne overta %s. Vakten er fortsatt din. Kontakt vaktplanansvarlig om du ikke kan ha den.', vakt)
+    else case f.art
+      when 'bytte' then format('Vaktbyttet med %s kan ikke gjennomføres lenger, og forespørselen er avsluttet. Se vaktplanen for hvem som har vaktene.', vakt)
+      else format('Forespørselen om %s gjelder ikke lenger. Se vaktplanen for hvem som har vakten.', vakt) end
+  end;
+  return jsonb_build_object(
+    'inne', inne,
+    'tittel', 'Vaktforespørsel',
+    'push', 'Det er nytt om en vaktforespørsel. Trykk for å se.',
+    'emne', 'Vaktforespørsel i Nanomol',
+    'epost', inne,
+    'lenke', 'Se forespørselen',
+    'senest', now() + interval '1 day');
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.vaktforesporsel_nokkel(f personal.vaktforesporsler, mottaker uuid, art text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$ select 'vf:' || f.id || ':' || mottaker || ':' || art $function$;
+
+CREATE OR REPLACE FUNCTION personal.vaktforesporsel_sti(f personal.vaktforesporsler)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$ select '#/personal/foresporsel/' || f.id || '/' || f.fagmiljo_id $function$;
+
+CREATE OR REPLACE FUNCTION personal.vaktforesporsel_varselkontroll(bruker uuid, nokkel text, data jsonb, fagmiljo uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  medarbeider constant uuid := (data ->> 'medarbeider')::uuid;
+  foresporsel constant uuid := (data ->> 'foresporsel')::uuid;
+begin
+  if fagmiljo is null or medarbeider is null or foresporsel is null
+     or not personal.kan(personal.rolle(fagmiljo, bruker), 'view')
+     or personal.meg(fagmiljo, bruker) is distinct from medarbeider then
+    return false;
+  end if;
+  if data ->> 'art' = 'ny' then
+    return exists (
+      select 1 from personal.vaktforesporsel_mottakere m
+      join personal.vaktforesporsler f on f.id = m.foresporsel_id
+      where m.foresporsel_id = foresporsel and m.medarbeider_id = medarbeider and m.avsluttet is null
+        and m.svarfrist > now() and f.tilstand = 'aktiv' and f.fagmiljo_id = vaktforesporsel_varselkontroll.fagmiljo
+    );
+  end if;
+  return exists (select 1 from personal.vaktforesporsler f where f.id = foresporsel and f.fagmiljo_id = vaktforesporsel_varselkontroll.fagmiljo);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.vaktforesporsel_varsle(f personal.vaktforesporsler, art text, mottaker uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  m constant jsonb := personal.vaktforesporsel_melding(f, art, mottaker);
+  sti constant text := personal.vaktforesporsel_sti(f);
+  nokkel constant text := personal.vaktforesporsel_nokkel(f, mottaker, art);
+  bjellegruppe constant text := 'vaktforesporsel:' || f.id || ':' || mottaker;
+  b uuid;
+begin
+  delete from public.varsler v where v.gruppe = bjellegruppe and v.kategori = 'vaktforesporsler';
+  for b in select x from personal.varselmottakere(f.fagmiljo_id, mottaker) x loop
+    insert into public.varsler (mottaker_id, kategori, gruppe, fagmiljo_id, omfang, hendelser)
+    values (b, 'vaktforesporsler', bjellegruppe, f.fagmiljo_id, 'personal', jsonb_build_array(jsonb_build_object(
+      'kl', now(), 'art', art, 'tekst', m ->> 'inne', 'sti', sti, 'vaktforesporsel', f.id)));
+    perform intern.planlegg_enhetsvarsler('vaktforesporsel', jsonb_build_array(jsonb_build_object(
+      'bruker', b, 'fagmiljo', f.fagmiljo_id, 'nokkel', nokkel, 'tittel', m ->> 'tittel', 'tekst', m ->> 'push',
+      'sti', sti, 'kl', now(), 'data', jsonb_build_object('foresporsel', f.id, 'medarbeider', mottaker, 'art', art))));
+    perform intern.legg_i_epostko('vaktforesporsel', jsonb_build_array(jsonb_build_object(
+      'bruker', b, 'fagmiljo', f.fagmiljo_id, 'nokkel', nokkel, 'emne', m ->> 'emne', 'tekst', m ->> 'epost',
+      'lenketekst', m ->> 'lenke', 'sti', sti, 'senest', m ->> 'senest',
+      'data', jsonb_build_object('foresporsel', f.id, 'medarbeider', mottaker, 'art', art))));
+  end loop;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.vaktforesporsler_endret()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform personal.vaktforesporsler_etter_endring(
+    (select coalesce(jsonb_agg(distinct jsonb_build_object('fagmiljo', x.fagmiljo_id, 'medarbeider', x.medarbeider_id)), '[]'::jsonb)
+     from (select fagmiljo_id, medarbeider_id from nye union select fagmiljo_id, medarbeider_id from gamle) x),
+    array(select g.id from gamle g
+          where not exists (select 1 from nye n where n.id = g.id and n.medarbeider_id = g.medarbeider_id and n.dato = g.dato and n.status_id = g.status_id)));
+  return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.vaktforesporsler_etter_endring(celler jsonb, borte uuid[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  r uuid;
+begin
+  if current_setting('personal.opphav', true) = 'vaktforesporsel' or not exists (
+    select 1 from personal.vaktforesporsler f
+    where f.tilstand = 'aktiv' and f.fagmiljo_id in (select (c ->> 'fagmiljo')::uuid from jsonb_array_elements(celler) c)
+  ) then
+    return;
+  end if;
+  for r in
+    select distinct v.foresporsel_id from personal.vaktforesporsel_vakter v where v.oppforing_id = any (borte) order by 1
+  loop
+    perform personal.avslutt_vaktforesporsel(r, 'ugyldig');
+  end loop;
+  update personal.vaktforesporsler f set vurderes_kl = now()
+  where f.tilstand = 'aktiv'
+    and (f.vurderes_kl is null or f.vurderes_kl > now())
+    and f.fagmiljo_id in (select (c ->> 'fagmiljo')::uuid from jsonb_array_elements(celler) c)
+    and (
+      exists (
+        select 1 from personal.vaktforesporsel_mottakere m
+        join jsonb_array_elements(celler) c on (c ->> 'medarbeider')::uuid = m.medarbeider_id
+        where m.foresporsel_id = f.id and m.avsluttet is null
+      )
+      or (f.art = 'overtakelse' and not exists (
+        select 1 from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id and m.avsluttet is null))
+    );
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.vaktforesporsler_ny()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform personal.vaktforesporsler_etter_endring(
+    (select coalesce(jsonb_agg(distinct jsonb_build_object('fagmiljo', n.fagmiljo_id, 'medarbeider', n.medarbeider_id)), '[]'::jsonb) from nye n),
+    '{}');
+  return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.vaktforesporsler_slettet()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform personal.vaktforesporsler_etter_endring(
+    (select coalesce(jsonb_agg(distinct jsonb_build_object('fagmiljo', g.fagmiljo_id, 'medarbeider', g.medarbeider_id)), '[]'::jsonb) from gamle g),
+    array(select g.id from gamle g));
+  return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.vakttekst(fagmiljo uuid, dato date, status text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce(personal.statusdef(personal.regler_for(vakttekst.fagmiljo, vakttekst.dato), vakttekst.status) ->> 'name', 'Vakten')
+    || ' ' || personal.dagfrase(vakttekst.dato, 99)
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.varselkontroll(bruker uuid, nokkel text, data jsonb, fagmiljo uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -9900,6 +10460,8 @@ begin
     from jsonb_to_recordset(celler) k (fagmiljo_id uuid, medarbeider_id uuid, dato date, oppgave_endret boolean, aktor uuid)
     cross join lateral personal.varselmottakere(k.fagmiljo_id, k.medarbeider_id) b (b)
     where k.oppgave_endret and k.aktor is distinct from b.b and intern.enhetsvarselvalg_pa('kalenderendring', b.b)
+      -- En vaktforespørsel som er gjennomført, har sine egne varsler (#1242), så ingen får to.
+      and current_setting('personal.opphav', true) is distinct from 'vaktforesporsel'
     group by k.fagmiljo_id, b.b
     order by k.fagmiljo_id, b.b
   loop

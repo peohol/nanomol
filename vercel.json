@@ -33,7 +33,8 @@
   ],
   "crons": [
     { "path": "/api/legemiddeldata-synk", "schedule": "15 4 * * *" },
-    { "path": "/api/pubchem-synk", "schedule": "15 3 * * 3" }
+    { "path": "/api/pubchem-synk", "schedule": "15 3 * * 3" },
+    { "path": "/api/personal-vaktforesporsler", "schedule": "*/5 * * * *" }
   ],
   "functions": {
     "api/legemiddeldata-synk.ts": { "maxDuration": 300 },
@@ -42,6 +43,7 @@
     "api/cypinfo.ts": { "maxDuration": 300 },
     "api/kuratering-mcp.ts": { "includeFiles": "docs/{kontrollorinstruks,kuratorprotokoll}.md" },
     "api/personal-fordeling.js": { "maxDuration": 60 },
+    "api/personal-vaktforesporsler.js": { "maxDuration": 60 },
     "api/sikkerhetskopi.js": { "maxDuration": 120 }
   }
 }

@@ -117,6 +117,11 @@ interface Inngang {
    * viser seg der som `annen` mens kallet prøves.
    */
   somMedarbeider?: true
+  /**
+   * Med argumenter uten noe å handle på (en forespørsel som ikke finnes) svarer funksjonen med denne
+   * forretningsfeilen når tilgangskontrollen er passert, og endrer ingenting.
+   */
+  forretningsfeil?: string
 }
 
 /** Én forekomst, langt frem: rører ingen av dagene de andre prøvene bruker. */
@@ -321,6 +326,42 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, ['00000000-0000-4000-8000-000000000003']],
     bareTestmiljo: true,
     somMedarbeider: true,
+  },
+  // #1242: vaktforespørslene, bare den innloggedes egne som medarbeider (prøvd i `vaktforesporsler.db.test.ts`).
+  'personal_vaktforesporsler(fagmiljo uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo],
+    bareTestmiljo: true,
+    somMedarbeider: true,
+    svar: (v: { innkommende: unknown[]; utgaende: unknown[]; bundne: unknown[] }) => [v.innkommende, v.utgaende, v.bundne].every(Array.isArray),
+  },
+  'personal_vaktforesporsel(fagmiljo uuid, foresporsel uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, '00000000-0000-4000-8000-000000000005'],
+    bareTestmiljo: true,
+    somMedarbeider: true,
+    svar: (f: { rolle: string }) => f.rolle === 'ingen',
+  },
+  'personal_avsla_vaktforesporsel(fagmiljo uuid, foresporsel uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, '00000000-0000-4000-8000-000000000005'],
+    bareTestmiljo: true,
+    somMedarbeider: true,
+    forretningsfeil: 'PT409',
+  },
+  'personal_trekk_vaktforesporsel(fagmiljo uuid, foresporsel uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, '00000000-0000-4000-8000-000000000005'],
+    bareTestmiljo: true,
+    somMedarbeider: true,
+    forretningsfeil: 'PT409',
+  },
+  'personal_vaktforesporsel_vist(fagmiljo uuid, foresporsler uuid[])': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, ['00000000-0000-4000-8000-000000000005']],
+    bareTestmiljo: true,
+    somMedarbeider: true,
+    svar: (n: number) => n === 0,
   },
   'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)': {
     minste: 'localAdmin',
@@ -592,6 +633,19 @@ const TJENESTEFUNKSJONER: Record<string, (k: Kontekst, bruker: string | null) =>
  * henting prøves i `kalenderabonnement.db.test.ts`; her at nettleseren ikke når den.
  */
 const NOKKELFUNKSJONER = ['personal_kalenderabonnement_hent(nokkel_hash text)']
+
+/**
+ * Vaktforespørslene på serveren (#1242): bare tjenesterollen, for en bruker som bare trenger å se kalenderen (det er
+ * egne vakter og egne svar). Innholdet og kontrollene prøves i `vaktforesporsler.db.test.ts`; her at nettleseren ikke
+ * når dem, med argumentene i den rekkefølgen signaturen har.
+ */
+const FORESPORSELFUNKSJONER: Record<string, (k: Kontekst) => unknown[]> = {
+  'personal_vaktforesporsel_grunnlag(fagmiljo uuid, bruker uuid, foresporsel uuid, fra date, til date)': (k) => [k.fagmiljo, null, null, k.dag, k.dag],
+  'personal_opprett_vaktforesporsel(fagmiljo uuid, bruker uuid, foresporsel jsonb)': (k) => [k.fagmiljo, k.medlem, '{}'],
+  'personal_godta_vaktforesporsel(fagmiljo uuid, bruker uuid, foresporsel uuid, avtrykk jsonb)': (k) => [k.fagmiljo, k.medlem, '00000000-0000-4000-8000-000000000005', '[]'],
+  'personal_vaktforesporsel_steg(fagmiljo uuid, foresporsel uuid, forventet jsonb, steg jsonb)': (k) => [k.fagmiljo, '00000000-0000-4000-8000-000000000005', '{}', '{}'],
+  'personal_vaktforesporsler_forfalt()': () => [],
+}
 
 /**
  * Ferieplanleggingen (#1041): rettigheten «Ferieansvarlig» er en utpeking, ingen rolle, så ingen rolle og ingen
@@ -909,6 +963,7 @@ beforeAll(async () => {
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-gjentakelser', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-kalenderabonnement', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-ferie', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-vaktforesporsler', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
   await settPublisertTil(p, null)
   const gS = await grunnlag(p, 'arkitektB')
@@ -944,7 +999,9 @@ describe('funksjonene i kalenderen', () => {
       select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as signatur
       from pg_proc p where p.pronamespace = 'public'::regnamespace order by 1`)
     const iDatabasen = rows.map((r) => r.signatur).filter((s) => s.startsWith('personal_') || FUNKSJONSKONTROLLER[s] === 'personal')
-    expect(iDatabasen.sort()).toEqual([...Object.keys(INNGANGER), ...Object.keys(TJENESTEFUNKSJONER), ...NOKKELFUNKSJONER, ...Object.keys(FERIEANSVAR)].sort())
+    expect(iDatabasen.sort()).toEqual(
+      [...Object.keys(INNGANGER), ...Object.keys(TJENESTEFUNKSJONER), ...NOKKELFUNKSJONER, ...Object.keys(FORESPORSELFUNKSJONER), ...Object.keys(FERIEANSVAR)].sort(),
+    )
   })
 
   for (const navn of ['Q', 'S'] as const) {
@@ -978,6 +1035,10 @@ describe('funksjonene i kalenderen', () => {
             const u = await prov(m.id[hvem]!, sql, args)
             expect([u.kode, u.endret], `${hvem}: ${signatur} utenfor et testmiljø`).toEqual(['P0002', []])
           }
+          return
+        }
+        if (inngang.forretningsfeil) {
+          expect([utfall.kode, utfall.endret], hva).toEqual([inngang.forretningsfeil, []])
           return
         }
         expect(utfall.kode, hva).toBeNull()
@@ -1097,6 +1158,22 @@ describe('kalenderabonnementet på serveren (#993)', () => {
       for (const signatur of NOKKELFUNKSJONER) {
         for (const [hvem, konto] of [...Object.entries(m.id), ...Object.entries(m.utenfor)]) {
           expect(await kode(konto, sqlFor(signatur, 1), ['0'.repeat(64)]), `${hvem}: ${signatur}`).toBe('42501')
+        }
+      }
+      expect(await avtrykk()).toEqual(for_)
+    }
+  })
+})
+
+describe('vaktforespørslene på serveren (#1242)', () => {
+  it('funksjonene bare tjenesterollen når, avviser alle innloggede, også den lokale administratoren, og endrer ingenting', async () => {
+    for (const navn of ['Q', 'S'] as const) {
+      const m = miljo[navn]
+      const for_ = await avtrykk()
+      for (const [signatur, argumenter] of Object.entries(FORESPORSELFUNKSJONER)) {
+        const args = argumenter(m.kontekst)
+        for (const [hvem, konto] of [...Object.entries(m.id), ...Object.entries(m.utenfor)]) {
+          expect(await kode(konto, sqlFor(signatur, args.length), args), `${hvem}: ${signatur}`).toBe('42501')
         }
       }
       expect(await avtrykk()).toEqual(for_)

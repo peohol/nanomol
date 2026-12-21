@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { STATUS_IDS as S, withRequestShielding, defaultRuleSet, SHIELDED_FROM_REQUESTS } from '@delt/personal/catalog'
+import { STATUS_IDS as S, withRequestShielding, defaultRuleSet, SHIELDED_FROM_REQUESTS, withMultipleStatuses } from '@delt/personal/catalog'
 import type { CalendarEntry, PlannerState, RuleSet } from '@delt/personal/types'
 import {
   kandidatfrist,
+  kanTaVakten,
   lokaltTidspunkt,
   nyligvekt,
   skjermet,
@@ -236,11 +237,24 @@ describe('kandidatene til en overtakelse', () => {
     expect(v.aktuelle.map((k) => k.personId).sort()).toEqual(['f4', 'f5'])
     expect(v.valgt).not.toBeNull()
   })
+  /** Kombinasjonene som i OUS KF (#1028): Møte kan stå sammen med vaktene. */
+  const kombinert = (s: PlannerState): PlannerState => ({ ...likt(s), rules: withMultipleStatuses(s.rules) })
   it('ferie, vaktandel 0 % og et møte med svaret «Nei» utelukker; et møte med «Ja» gjør det ikke', () => {
-    const s = kalender([gi, status('m', 'f4', dato, S.meetingDuty), status('x', 'f5', dato, S.vacation)], likt)
+    const s = kalender([gi, status('m', 'f4', dato, S.meetingDuty), status('x', 'f5', dato, S.vacation)], kombinert)
     expect(velgKandidat(grunnlag(s)).aktuelle.map((k) => k.personId)).toEqual(['f4'])
     const s2 = kalender([gi, status('m', 'f4', dato, S.meeting)], (x) => ({ ...likt(x), dutyShares: { f5: { ordinary: [{ from: '2026-01-01', percent: 0 }], temporary: [] } } }))
     expect(velgKandidat(grunnlag(s2)).aktuelle).toEqual([])
+  })
+  it('ingen status forsvinner: et møte med «Ja» som ikke kan stå sammen med vakten, gjør medarbeideren uaktuell', () => {
+    // Uten kombinasjonene ville fordelingen erstattet møtet med en merknad (#878); en forespørsel gjør aldri det.
+    const s = kalender([gi, status('m', 'f4', dato, S.meetingDuty)], likt)
+    expect(velgKandidat(grunnlag(s)).aktuelle.map((k) => k.personId)).toEqual(['f5'])
+  })
+  it('den som spørres, kan ta vakten mens den som gir den bort, fortsatt har den (plassen regnes ikke som opptatt)', () => {
+    const s = kalender([gi], likt)
+    expect(kanTaVakten(s, gi, 'f4', '2027-01-08')).toBe(true)
+    expect(kanTaVakten(kalender([gi, status('x', 'f4', dato, S.vacation)], likt), gi, 'f4', '2027-01-08')).toBe(false)
+    expect(kanTaVakten(s, gi, 'f2', '2027-01-08')).toBe(false)
   })
   it('den som er spurt før, og den som ikke kan svare, er ikke med', () => {
     const s = kalender([gi], likt)
@@ -330,6 +344,11 @@ describe('bytte', () => {
     const v = vurderBytte(kalender([a, b, status('f', 'f1', '2027-02-23', S.vacation)]), a, b, today)
     expect(v.feil).toHaveLength(1)
     expect(v.feil[0]).toMatch(/^Du kan ikke ha vakt 1 tirsdag 23\. februar 2027: har ferie samme dag\.$/)
+  })
+  it('et bytte som ville tatt bort en status, er ikke mulig', () => {
+    // f4 har et møte med «Ja» tirsdag 23. uten kombinasjonene: vakten kunne bare kommet i stedet for møtet.
+    const v = vurderBytte(kalender([a, b, status('m', 'f4', a.date, S.meetingDuty)]), a, b, today)
+    expect(v.feil).toEqual(['Per Hansen kan ikke ta vakt 1 torsdag 18. februar 2027 etter vaktplanens regler.'])
   })
   it('vakter to arbeidsdager på rad etter byttet er advarsler, ikke hindringer; fredag og mandag er på rad', () => {
     // f1 har også Vakt 2 mandag 22. februar; byttet gir f1 Vakt 1 fredag 19.: fredag og mandag på rad.

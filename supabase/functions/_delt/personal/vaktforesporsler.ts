@@ -3,6 +3,7 @@ import { addDays, eachDay, formatDateLong, toUtc, todayIn } from './dates.ts';
 import { isWorkday } from './people.ts';
 import { allocationBlockers, buildProblem, dateOfDay, dayNumber } from './allocation/model.ts';
 import { dayCost, personCost, sum } from './allocation/cost.ts';
+import { combinesWithAll } from './kombinasjoner.ts';
 import { entriesAt, freeForNew, personById, rulesForDate, statusIndex, type Violation } from './rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, RuleSet, TimeRange } from './types.ts';
 
@@ -337,6 +338,29 @@ export function kanForesporres(state: PlannerState, entry: CalendarEntry, today:
   return null;
 }
 
+/**
+ * Kan vakten legges ved siden av det medarbeideren har den dagen, uten at noe
+ * forsvinner? En forespørsel legger alltid vakten til (registreringsformen,
+ * #1028), så en status med vaktvalg som ikke kan stå sammen med vakten (et
+ * møte der kombinasjonene ikke tillater det), gjør medarbeideren uaktuell i
+ * stedet for å bli erstattet av en merknad som i fordelingen (#878).
+ */
+export function kanLeggesVed(state: PlannerState, personId: string, dato: IsoDate, statusId: string, today: IsoDate): boolean {
+  const regler = rulesForDate(state, dato, today);
+  return combinesWithAll(regler, entriesAt(state, personId, dato, today).map((e) => e.statusId), statusId);
+}
+
+/**
+ * Kan medarbeideren ta over vakten etter fordelingens absolutte regler, uten
+ * at noe hen har den dagen forsvinner? Vurderes med vakten fjernet fra den som
+ * har den, så plassen den står på, ikke regnes som opptatt. Brukes både når
+ * kandidatene velges, når en som er spurt vurderes på nytt, og når hen godtar.
+ */
+export function kanTaVakten(state: PlannerState, vakt: CalendarEntry, personId: string, today: IsoDate): boolean {
+  const uten: PlannerState = { ...state, entries: state.entries.filter((e) => e.id !== vakt.id) };
+  return !allocationBlockers(uten, { personId, date: vakt.date, statusId: vakt.statusId }, today).length && kanLeggesVed(uten, personId, vakt.date, vakt.statusId, today);
+}
+
 /** Beskjeden når det er for kort tid til vakten. */
 export const FOR_SENT = 'Det er for kort tid til vakten til at Nanomol kan spørre noen. Kontakt vaktplanansvarlig.';
 
@@ -424,7 +448,7 @@ export function velgKandidat(g: Kandidatgrunnlag): Kandidatvalg {
     const forDagen = dayCost(pr, dag, []);
     pr.people.forEach((p, i) => {
       if (p.id === vakt.personId || g.spurt.has(p.id) || !g.kanSvare(p.id)) return;
-      if (allocationBlockers(uten, { personId: p.id, date: vakt.date, statusId: vakt.statusId }, today).length) return;
+      if (!kanTaVakten(state, vakt, p.id, today)) return;
       const kostnad = sum(personCost(pr, i, [{ day: dag, type }])) - sum(personCost(pr, i, [])) + dayCost(pr, dag, [{ person: i, type }]) - forDagen;
       const nylig = nyligvekt(settings.historyFairness, g.mottatt.get(p.id) ?? [], naa);
       aktuelle.push({ personId: p.id, kostnad, nylig, poeng: kostnad + nylig });
@@ -505,7 +529,8 @@ export function vurderBytte(state: PlannerState, a: CalendarEntry, b: CalendarEn
   const uten: PlannerState = { ...state, entries: state.entries.filter((e) => !begge.has(e.id)) };
   const egneBrudd: Violation[] = freeForNew(uten, { personId: a.personId, date: b.date, statusId: a.statusId }, today);
   if (egneBrudd.length) feil.push(`Du kan ikke ha ${navn.toLowerCase()} ${formatDateLong(b.date)}: ${egneBrudd[0]!.message.replace(/\.$/, '').toLowerCase()}.`);
-  if (freeForNew(uten, { personId: b.personId, date: a.date, statusId: a.statusId }, today).length) {
+  if (!egneBrudd.length && !kanLeggesVed(uten, a.personId, b.date, a.statusId, today)) feil.push(`Du kan ikke ha ${navn.toLowerCase()} ${formatDateLong(b.date)} ved siden av det du har den dagen.`);
+  if (freeForNew(uten, { personId: b.personId, date: a.date, statusId: a.statusId }, today).length || !kanLeggesVed(uten, b.personId, a.date, a.statusId, today)) {
     feil.push(`${personById(state, b.personId)?.name ?? 'Kollegaen'} kan ikke ta ${navn.toLowerCase()} ${formatDateLong(a.date)} etter vaktplanens regler.`);
   }
   if (feil.length) return { feil, advarsler, advarslerMotpart };

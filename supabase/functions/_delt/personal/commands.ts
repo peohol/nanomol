@@ -353,6 +353,7 @@ export function validateRules(rules: RuleSet): string[] {
     if (s.dutyExemption && statusrolle(rules, s.id).plass) errors.push(`«${s.name}» bemannes og kan ikke gi vaktfritak.`);
     // Alle statuser kan være endelige perioder (#860 A); bare valget om en periode kan gjelde på ubestemt tid er sperret til statuser som kan gjentas.
     if (s.indefinite !== undefined && typeof s.indefinite !== 'boolean') errors.push(`«${s.name}» har ukjent valg for ubestemt tid.`);
+    if (s.shieldsFromRequests !== undefined && typeof s.shieldsFromRequests !== 'boolean') errors.push(`«${s.name}» har ukjent valg for skjerming fra vaktforespørsler.`);
     if (s.indefinite && statusrolle(rules, s.id).enkeltvis)
       errors.push(`«${s.name}» kan ikke gjelde på ubestemt tid: bare statuser som kan gjentas.`);
     errors.push(...dutyChoiceErrors(rules, s));

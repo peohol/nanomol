@@ -121,8 +121,9 @@ describe('begge adressene', () => {
       .filter((f) => KODEFIL.test(f) && !f.startsWith('src/__tests__/'))
       .filter((f) => utenKommentarer(les(f)).includes('KANONISK_ADRESSE'))
     // Auth-innstillingene (site_url) er en serverinnstilling: e-postene har bare
-    // koden og ingen lenke (docs/innlogging.md).
-    expect(brukere).toEqual(['src/drift/authInnstillinger.ts', 'src/kuratorprotokoll/agentklient.ts'])
+    // koden og ingen lenke (docs/innlogging.md). En e-post fra serveren har ingen
+    // adresse brukeren er på, så lenken i den går til den kanoniske (#1243).
+    expect(brukere).toEqual(['src/drift/authInnstillinger.ts', 'src/kuratorprotokoll/agentklient.ts', 'src/server/epost.ts'])
   })
 
   it('har maskinkallene i arbeidsflytene på den kanoniske adressen', () => {

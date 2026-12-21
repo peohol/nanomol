@@ -81,8 +81,8 @@ describe('kategoriene og valgene', () => {
   it('grupperer kategoriene etter hva de gjelder, hver kategori i bjella i én gruppe', () => {
     const grupper = kategorierIGrupper()
     expect(grupper.map((g) => g.gruppe)).toEqual(['fortolkning', 'ideer', 'diskusjoner', 'grupper', 'forslag', 'favoritter', 'appen'])
-    // Alle utenom chatten, som står på chatknappen (D4b).
-    expect(grupper.flatMap((g) => g.kategorier).sort()).toEqual(KATEGORIREKKEFOLGE.filter((k) => k !== 'gruppechat').sort())
+    // Alle utenom chatten, som står på chatknappen (D4b), og vaktforespørslene, som ikke er et valg (#1242).
+    expect(grupper.flatMap((g) => g.kategorier).sort()).toEqual(KATEGORIREKKEFOLGE.filter((k) => k !== 'gruppechat' && k !== 'vaktforesporsler').sort())
     expect(grupper.find((g) => g.gruppe === 'ideer')!.kategorier).toEqual(['mine_ideer', 'aktive_ideer', 'nye_ideer'])
     expect(grupper.find((g) => g.gruppe === 'favoritter')!.kategorier).toEqual(['favoritter', 'favorittdiskusjoner'])
     expect(grupper.find((g) => g.gruppe === 'forslag')!.kategorier).toEqual(['mine_forslag', 'forslag_til_behandling'])

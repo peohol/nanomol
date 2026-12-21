@@ -181,6 +181,17 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION intern.avlys_eposter(formal text, nokler text[], bruker uuid DEFAULT NULL::uuid)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  update intern.epostko e set ferdig_kl = now(), utfall = 'stoppet'
+  where e.formal = avlys_eposter.formal and e.nokkel = any (avlys_eposter.nokler) and e.ferdig_kl is null
+    and (avlys_eposter.bruker is null or e.bruker_id = avlys_eposter.bruker)
+$function$;
+
 CREATE OR REPLACE FUNCTION intern.avslutt_nokkeloekter()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1508,36 +1519,11 @@ AS $function$ select replace(replace(replace(prefiks, '\', '\\'), '%', '\%'), '_
 
 CREATE OR REPLACE FUNCTION intern.enhetsvarsel_tillatt(v intern.enhetsvarsler)
  RETURNS boolean
- LANGUAGE plpgsql
+ LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare
-  f intern.enhetsvarselformal;
-  svar boolean;
-begin
-  select * into f from intern.enhetsvarselformal x where x.formal = v.formal;
-  if not found
-    or not intern.har_aktivt_medlemskap(v.bruker_id)
-    or not intern.enhetsvarselvalg_pa(v.formal, v.bruker_id)
-    or (f.funksjon is not null and not intern.funksjon_tilgjengelig(f.funksjon, v.fagmiljo_id, v.bruker_id)) then
-    return false;
-  end if;
-  if f.tilgang is not null then
-    execute format('select %s($1)', f.tilgang::regproc) into svar using v.bruker_id;
-    if not coalesce(svar, false) then
-      return false;
-    end if;
-  end if;
-  if f.kontroll is not null then
-    execute format('select %s($1, $2, $3, $4)', f.kontroll::regproc) into svar using v.bruker_id, v.nokkel, v.data, v.fagmiljo_id;
-    return coalesce(svar, false);
-  end if;
-  return true;
-exception when others then
-  raise warning 'enhetsvarsel_tillatt: %', sqlstate;
-  return false;
-end;
+  select intern.varsel_tillatt(v.formal, v.bruker_id, v.nokkel, v.data, v.fagmiljo_id)
 $function$;
 
 CREATE OR REPLACE FUNCTION intern.enhetsvarselsvar(utfall jsonb)
@@ -1558,6 +1544,7 @@ CREATE OR REPLACE FUNCTION intern.enhetsvarselvalg_pa(formal text, bruker uuid)
  SET search_path TO ''
 AS $function$
   select coalesce(
+    (select true from intern.enhetsvarselformal f where f.formal = enhetsvarselvalg_pa.formal and f.obligatorisk),
     (select v.pa from public.enhetsvarselvalg v where v.bruker_id = enhetsvarselvalg_pa.bruker and v.formal = enhetsvarselvalg_pa.formal),
     (select f.standard from intern.enhetsvarselformal f where f.formal = enhetsvarselvalg_pa.formal),
     false
@@ -6668,6 +6655,31 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('ousfar.tilgang', 0));
   perform set_config('ousfar.tilgangsaktor', coalesce(aktor::text, ''), true);
   perform set_config('ousfar.tilgangsgrunn', grunn, true);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION intern.legg_i_epostko(formal text, eposter jsonb)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  n integer;
+begin
+  if pg_catalog.jsonb_typeof(eposter) is distinct from 'array' then
+    raise exception 'E-postene må være en liste.' using errcode = '22023';
+  end if;
+  perform intern.krev_uten_personnummer(concat_ws(' ', e ->> 'emne', e ->> 'tekst', e ->> 'lenketekst'))
+  from jsonb_array_elements(eposter) e;
+  insert into intern.epostko (formal, bruker_id, nokkel, fagmiljo_id, emne, tekst, lenketekst, sti, data, senest_kl)
+  select legg_i_epostko.formal, (e ->> 'bruker')::uuid, e ->> 'nokkel', (e ->> 'fagmiljo')::uuid, e ->> 'emne', e ->> 'tekst',
+    e ->> 'lenketekst', e ->> 'sti', coalesce(e -> 'data', '{}'::jsonb),
+    coalesce((e ->> 'senest')::timestamptz, now() + interval '1 day')
+  from jsonb_array_elements(eposter) e
+  on conflict on constraint epostko_nokkel do nothing;
+  get diagnostics n = row_count;
+  return n;
 end;
 $function$;
 
@@ -12273,6 +12285,41 @@ AS $function$
     select jsonb_object_keys(case when jsonb_typeof(p_til) = 'object' then p_til else '{}'::jsonb end)
   ) felt
   where p_fra -> k is distinct from p_til -> k
+$function$;
+
+CREATE OR REPLACE FUNCTION intern.varsel_tillatt(formal text, bruker uuid, nokkel text, data jsonb, fagmiljo uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  f intern.enhetsvarselformal;
+  svar boolean;
+begin
+  select * into f from intern.enhetsvarselformal x where x.formal = varsel_tillatt.formal;
+  if not found
+    or not intern.har_aktivt_medlemskap(varsel_tillatt.bruker)
+    or not intern.enhetsvarselvalg_pa(varsel_tillatt.formal, varsel_tillatt.bruker)
+    or (f.funksjon is not null and not intern.funksjon_tilgjengelig(f.funksjon, varsel_tillatt.fagmiljo, varsel_tillatt.bruker)) then
+    return false;
+  end if;
+  if f.tilgang is not null then
+    execute format('select %s($1)', f.tilgang::regproc) into svar using varsel_tillatt.bruker;
+    if not coalesce(svar, false) then
+      return false;
+    end if;
+  end if;
+  if f.kontroll is not null then
+    execute format('select %s($1, $2, $3, $4)', f.kontroll::regproc) into svar
+      using varsel_tillatt.bruker, varsel_tillatt.nokkel, varsel_tillatt.data, varsel_tillatt.fagmiljo;
+    return coalesce(svar, false);
+  end if;
+  return true;
+exception when others then
+  raise warning 'varsel_tillatt: %', sqlstate;
+  return false;
+end;
 $function$;
 
 CREATE OR REPLACE FUNCTION intern.varselforslag(forslag uuid)
