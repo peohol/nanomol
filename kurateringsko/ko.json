@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-21T21:56:17.419Z",
+  "oppdatert_kl": "2026-12-21T21:57:16.767Z",
   "malt_kl": "2026-12-21T04:28:15.265Z",
   "teller": 144,
   "stoffer": {
@@ -11977,74 +11977,27 @@
     },
     "kurateringsko/okt/20261221-215103": {
       "ider": [
+        "blokkert-1",
         "reserver-2",
         "frigi-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-2",
-        "sha256": "634a8952c08571d9cc2e8b34f2c1fa5fb764bb790f9794996b8d100469bbf1af",
+        "id": "blokkert-1",
+        "sha256": "73ca4f9073a6ae74889c5273e0da04f33d228cac1b0e202511dd4ceeb94e60e0",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-2",
-          "foresporsel_sha256": "634a8952c08571d9cc2e8b34f2c1fa5fb764bb790f9794996b8d100469bbf1af",
-          "handling": "reserver",
-          "utfall": "ok",
-          "melding": "eslikarbazepin er reservert til 2026-12-22T00:56:17.419Z.",
-          "behandlet_kl": "2026-12-21T21:56:17.419Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50908551474",
-          "oppgave": {
-            "oppgave": "eslikarbazepin-0144",
-            "stoff": "eslikarbazepin",
-            "navn": "Eslikarbazepin",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-22T00:56:17.419Z",
-            "jobbgren": "kuratorjobb/eslikarbazepin-0137",
-            "kurateringsgren": "kuratering/eslikarbazepin-0143",
-            "pr": null,
-            "gren": "0c0a9464-9ae5-43d5-8257-d81a05af5955",
-            "gjenoppta": {
-              "oppgave": "eslikarbazepin-0143",
-              "okt": "kurateringsko/okt/20261221-215103",
-              "avbrutt_kl": "2026-12-21T21:53:29.605Z",
-              "grunn": "Frigitt av kuratoren.",
-              "fase": null,
-              "jobbgren": "kuratorjobb/eslikarbazepin-0137",
-              "kurateringsgren": "kuratering/eslikarbazepin-0143",
-              "pr": null,
-              "gren": "0c0a9464-9ae5-43d5-8257-d81a05af5955",
-              "kunnskapsgrense": "2026-12-15"
-            },
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-21T04:28:16.090Z",
-              "side": true,
-              "elementer": 0,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 0,
-              "referanser": 0,
-              "elementer_uten_kilde": 0,
-              "fest": "ikke_vurdert",
-              "versjon": "1:699414d77cfaa66847015d3581d03de5"
-            },
-            "prioritet": {
-              "poeng": 1470,
-              "grunner": [
-                "Fortsetter den avbrutte kurateringen eslikarbazepin-0143.",
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "13 av 13 redaksjonelle seksjoner er tomme.",
-                "Bare 0 referanser.",
-                "Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest)."
-              ]
-            }
-          }
+          "foresporsel_id": "blokkert-1",
+          "foresporsel_sha256": "73ca4f9073a6ae74889c5273e0da04f33d228cac1b0e202511dd4ceeb94e60e0",
+          "handling": "blokkert",
+          "utfall": "avvist",
+          "melding": "Oppgaven eslikarbazepin-0143 er ikke reservert lenger (reservert). Reserver på nytt for å fortsette.",
+          "behandlet_kl": "2026-12-21T21:57:16.767Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50908699162"
         }
       },
       "besvart_commit": "6008ba537940d6c5a2f2e9929ac2c782523fee67",
-      "sist_brukt_kl": "2026-12-21T21:56:17.419Z"
+      "sist_brukt_kl": "2026-12-21T21:57:16.767Z"
     },
     "kurateringsko/okt/20261221-215350": {
       "ider": [
