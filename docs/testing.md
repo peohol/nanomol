@@ -1,6 +1,6 @@
 # Testing etter risiko
 
-Gjelder alle fire prosjektene: arbeidstrådene, PR-kontrolløren og CI. Vi kjører
+Gjelder alle fire ansvarsområdene: arbeidstrådene, PR-kontrolløren og CI. Vi kjører
 de riktige testene til riktig tid, ikke alle tester ved hver endring.
 Kontrollomfanget følger endringens faktiske omfang, avhengigheter og risiko, og
 utvides ved usikkerhet. Fullstendige kjøringer fanger samspillet mellom

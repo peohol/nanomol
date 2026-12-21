@@ -1,17 +1,18 @@
-# Nanomol Dev – prosjektinstruks
+# Dev – områdeinstruks
 
-Gjelder koordinatoren og alle tråder i Claude-prosjektet Nanomol Dev, hos hver
-systemarkitekt. Prosjektinnstillingen i Claude sier bare at denne fila gjelder
-slik den er på `main` ([prosjektinstrukser.md](../prosjektinstrukser.md)).
+Instruksen for ansvarsområdet Dev i Claude-prosjektet Nanomol. Den kommer i
+tillegg til [nanomol.md](nanomol.md), som leses først og gjelder foran denne.
+Les fila når en oppgave eller PR berører Dev. (Er denne fila
+prosjektinstruksen din, er prosjektet et av de gamle områdeprosjektene, og da
+går «Overgangen» i [prosjektinstrukser.md](../prosjektinstrukser.md) foran
+nanomol.md og [pr-kontrollstandard.md](../pr-kontrollstandard.md) §1.)
 
 ## Les først
 
-Første handling i hver oppgave og kontrollrunde, også små: les
-[AGENTS.md](../../AGENTS.md) og denne fila slik de er på `main`, med
-SHA-regelen i AGENTS.md («Lesing av instruksene»), og deretter
-[prosjektansvar.md](../prosjektansvar.md). PR-kontrolløren leser også
-[pr-kontrollstandard.md](../pr-kontrollstandard.md). Les ellers dokumentene i
-`docs/` som gjelder oppgaven.
+Etter [nanomol.md](nanomol.md), [AGENTS.md](../../AGENTS.md) og
+[prosjektansvar.md](../prosjektansvar.md): dokumentene i `docs/` som gjelder
+oppgaven. PR-kontrolløren leser også
+[pr-kontrollstandard.md](../pr-kontrollstandard.md).
 
 ## Ansvar
 
@@ -21,36 +22,36 @@ stoffregisteret (utenom opprettelsen og aktiveringen av fagsider), varsler, disk
 tilgangsstyring, datasynkene, database, migrasjoner, CI, arbeidsflyter og
 regelsettet på `main`, kurateringsverktøyenes kode, de felles
 styringsdokumentene (`AGENTS.md`-filene, `docs/prosjektansvar.md`,
-`docs/prosjektinstrukser.md`, `docs/pr-kontrollstandard.md`, PR- og
-Issue-malen), innføringen av de felles app-prinsippene
-([app-prinsipper.md](../app-prinsipper.md)) og prosjektetikettene.
+`docs/prosjektinstrukser.md`, `docs/pr-kontrollstandard.md`, filene i
+`docs/prosjekter/`, PR- og Issue-malen), innføringen av de felles
+app-prinsippene ([app-prinsipper.md](../app-prinsipper.md)) og
+prosjektetikettene.
 
-Etiketten er `ansvar:dev`. Hver PR fra prosjektet får nøyaktig denne ene
-prosjektetiketten.
+Etiketten er `ansvar:dev`. Hver PR med Dev som hovedområde får nøyaktig denne
+ene prosjektetiketten.
 
 ## Ikke ansvar
 
 - Faginnholdet på fagsidene, kurateringen og opprettelsen og aktiveringen av
-  fagsider: Nanomol Fag.
-- Verktøyene i verktøymenyen, også deres UI og UX: Nanomol Verktøy.
+  fagsider: Fag, i Claude-prosjektet Nanomol Fag.
+- Verktøyene i verktøymenyen, også deres UI og UX: Verktøy ([verktoy.md](verktoy.md)).
 - Vaktplaner, vaktbytter, fravær, personalkalender og annen intern
   arbeidsorganisering, også deres moduler på dashboardet og deres egne
-  tilgangsregler: Nanomol Personal.
+  tilgangsregler: Personal ([personal.md](personal.md)).
 
 ## Arbeidsflyten
 
-Etter [prosjektansvar.md](../prosjektansvar.md) §3–6: Issue med etikett og ansvarlig først, så arbeidstråd, PR, en egen
-PR-kontrollør per PR og sammenslåing av den kontrollerte versjonen når
-«Prosjektansvar» og CI er grønne. Ansvarlig systemarkitekt er GitHub-brukeren
-plattformen oppgir («GitHub login» i øktens kontekst).
+Som i [nanomol.md](nanomol.md) og [prosjektansvar.md](../prosjektansvar.md)
+§3–6.
 
 ## Særregler
 
 - Dev eier styringsdokumentene. Endringer i dem er vanlige PR-er og gjelder for
-  alle prosjektene straks de er slått sammen; bare endringene
+  begge Claude-prosjektene straks de er slått sammen; bare endringene
   [pr-kontrollstandard.md](../pr-kontrollstandard.md) §7.1 nevner (som
   fullmakter, kontrollørens mandat og godkjenningsreglene), venter på Peders
   uttrykkelige ja.
-- Dev innfører nye versjoner av app-prinsippene for alle prosjektene, sentralt
-  og uten å gjenta dem i prosjektfilene; prosjektspesifikke tiltak overleveres
-  som Issues ([app-prinsipper.md](../app-prinsipper.md)).
+- Dev innfører nye versjoner av app-prinsippene for alle områdene, sentralt
+  og uten å gjenta dem i områdefilene. Tiltak som har eget formål i Personal
+  eller Verktøy, blir egne Issues med det områdets etikett; tiltak i Fag
+  overleveres til Nanomol Fag ([app-prinsipper.md](../app-prinsipper.md)).

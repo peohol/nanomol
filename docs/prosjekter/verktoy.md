@@ -1,15 +1,16 @@
-# Nanomol Verktøy – prosjektinstruks
+# Verktøy – områdeinstruks
 
-Gjelder koordinatoren og alle tråder i Claude-prosjektet Nanomol Verktøy, hos
-hver systemarkitekt. Prosjektinnstillingen i Claude sier bare at denne fila
-gjelder slik den er på `main` ([prosjektinstrukser.md](../prosjektinstrukser.md)).
+Instruksen for ansvarsområdet Verktøy i Claude-prosjektet Nanomol. Den kommer
+i tillegg til [nanomol.md](nanomol.md), som leses først og gjelder foran denne.
+Les fila når en oppgave eller PR berører verktøyene i verktøymenyen. (Er denne fila
+prosjektinstruksen din, er prosjektet et av de gamle områdeprosjektene, og da
+går «Overgangen» i [prosjektinstrukser.md](../prosjektinstrukser.md) foran
+nanomol.md og [pr-kontrollstandard.md](../pr-kontrollstandard.md) §1.)
 
 ## Les først
 
-Første handling i hver oppgave og kontrollrunde, også små: les
-[AGENTS.md](../../AGENTS.md) og denne fila slik de er på `main`, med
-SHA-regelen i AGENTS.md («Lesing av instruksene»), og deretter
-[prosjektansvar.md](../prosjektansvar.md) og de styrende verktøydokumentene:
+Etter [nanomol.md](nanomol.md), [AGENTS.md](../../AGENTS.md) og
+[prosjektansvar.md](../prosjektansvar.md): de styrende verktøydokumentene
 [verktøy-produktrevisjon-2026-11.md](../verktøy-produktrevisjon-2026-11.md),
 [verktøy-klinisk-leveranseplan-2026-11.md](../verktøy-klinisk-leveranseplan-2026-11.md),
 [verktøy-k5-dosefleksible-forlop.md](../verktøy-k5-dosefleksible-forlop.md) og
@@ -46,7 +47,10 @@ i regeldekningen (`vdk1-regeldekning`, `npm run verktoy:regler -- regeldekning`)
 Der verktøydokumentene sier at ChatGPT kontrollerer, godkjenner eller slår
 sammen, gjelder nå PR-kontrolløren og den kliniske kontrollen under, og Peders
 formelle godkjenning av nye regler (ordningen ble avviklet 14.12.2026, #766).
-Oversikten over åpne oppgaver og avhengigheter: Issue #1216.
+Der de sier at koordinatoren tildeler versjonsnumre, gjelder
+[endringslogg.md](../endringslogg.md): nummeret settes automatisk.
+Oversikten over åpne oppgaver og avhengigheter ved overtakelsen 21.12.2026:
+Issue #1216.
 
 ## Ansvar
 
@@ -55,23 +59,26 @@ godkjenninger, doseplanmotoren, spørsmål og stopp, verktøyenes UI og UX,
 kildeovervåkingen og QA av verktøyene. Det gjelder også når endringen berører
 felles filer som CSS.
 
-Etiketten er `ansvar:verktoy`. Hver PR fra prosjektet får nøyaktig denne ene
-prosjektetiketten.
+Etiketten er `ansvar:verktoy`. Hver PR med Verktøy som hovedområde får
+nøyaktig denne ene prosjektetiketten.
 
 ## Ikke ansvar
 
-- Faginnholdet på fagsidene og kurateringen: Nanomol Fag.
+- Faginnholdet på fagsidene og kurateringen: Fag, i Claude-prosjektet Nanomol
+  Fag.
 - Appens felles UI, design og infrastruktur når endringen har et eget formål
-  utenfor verktøyene: Nanomol Dev. Krever løsningen en selvstendig endring der,
-  skill den ut som et Issue med etiketten `ansvar:dev`, og skriv avhengigheten
-  ned i begge.
+  utenfor verktøyene: Dev ([dev.md](dev.md)). Trenger en verktøyoppgave en
+  endring der, gjøres den samlet når det er hensiktsmessig, med kravene i
+  dev.md for den delen; en felles endring andre også skal bruke, eller som
+  skal rulles ut for seg, blir et eget Issue med `ansvar:dev` ([nanomol.md](nanomol.md)). De kliniske kravene under
+  gjelder for alt som kan endre verktøyenes kliniske output, uansett etikett.
 - Vaktplaner, fravær og annen intern arbeidsorganisering, også når de har en
-  beregningsmotor eller ligger i en meny: Nanomol Personal.
+  beregningsmotor eller ligger i en meny: Personal ([personal.md](personal.md)).
 
 ## Arbeidsflyten
 
-Etter [prosjektansvar.md](../prosjektansvar.md) §3–6, som i de andre prosjektene. Ansvarlig systemarkitekt er
-GitHub-brukeren plattformen oppgir («GitHub login» i øktens kontekst).
+Som i [nanomol.md](nanomol.md) og [prosjektansvar.md](../prosjektansvar.md)
+§3–6.
 
 ## Klinisk kvalitet
 

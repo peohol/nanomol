@@ -12,13 +12,14 @@
 
 - Refs #
 
-## Ansvarlig prosjekt
+## Ansvarsområde
 
-<!-- Nøyaktig ett, etter oppgavens formål (docs/prosjektansvar.md), og den samme etiketten på PR-en: `ansvar:dev`, `ansvar:fag`, `ansvar:verktoy` eller `ansvar:personal`. -->
+<!-- Hovedområdet, nøyaktig ett, etter oppgavens primære formål (docs/prosjektansvar.md §2), og den samme etiketten på PR-en: `ansvar:dev`, `ansvar:fag`, `ansvar:verktoy` eller `ansvar:personal`. -->
 
-- Prosjekt:
+- Hovedområde:
+- Andre områder som berøres: <!-- Dev, Personal eller Verktøy, så kontrolløren leser områdefilene deres og kontrollerer etter kravene der. «Ingen» hvis ingen. -->
 - Avhengigheter: <!-- Andre oppgaver, Issues eller PR-er denne venter på eller som venter på den. «Ingen» hvis ingen. -->
-- Virkninger utenfor prosjektets ansvarsområde: <!-- For eksempel felles CSS, en felles komponent eller databasen, og hva det betyr der. «Ingen» hvis ingen. -->
+- Virkninger utenfor hovedområdet: <!-- For eksempel felles CSS, en felles komponent eller databasen, og hva det betyr der. «Ingen» hvis ingen. -->
 
 ## Tekniske detaljer
 

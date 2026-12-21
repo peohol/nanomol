@@ -4,8 +4,9 @@
  * systemarkitekten utledes fra Issue-et.
  *
  * - Prosjektet er nøyaktig én prosjektetikett, en av `prosjekter` i
- *   `.github/prosjektansvar.json`, den samme på PR-en og Issue-et. Den avgjør
- *   hvilket prosjekt som eier, kontrollerer og slår sammen PR-en.
+ *   `.github/prosjektansvar.json`, den samme på PR-en og Issue-et. Den angir
+ *   ansvarsområdet, og dermed hvilket Claude-prosjekt som kontrollerer og slår
+ *   sammen PR-en (`docs/prosjektansvar.md` §1).
  * - Arbeidsoppgaven er Issue-et PR-en viser til under «## Arbeidsoppgave».
  * - Personen er nøyaktig én assignee på Issue-et, en av systemarkitektene, og
  *   den samme på alle Issue-ene PR-en viser til. Den avgjør hvem sitt prosjekt
@@ -76,7 +77,7 @@ const BESKRIVELSE_MAKS = 100
 /**
  * Leser og sjekker `.github/prosjektansvar.json`.
  * @returns {{ prosjekter: Map<string, string>, etiketter: Map<string, { navn: string, farge: string, beskrivelse: string }>, statusetiketter: Map<string, { navn: string, farge: string, beskrivelse: string, sperrer: boolean }>, systemarkitekter: Map<string, string> }}
- *   `prosjekter` gir prosjektnavnet for hver etikett, `etiketter` hele oppføringen.
+ *   `prosjekter` gir navnet på ansvarsområdet for hver etikett, `etiketter` hele oppføringen.
  *   `statusetiketter` er valgfri i fila og tom når den mangler.
  */
 export function lesRegler(tekst = readFileSync(new URL(`../${REGLER_STI}`, import.meta.url), 'utf8')) {
@@ -109,7 +110,7 @@ export function lesRegler(tekst = readFileSync(new URL(`../${REGLER_STI}`, impor
 }
 
 const REGLER = lesRegler()
-/** De gyldige etikettene og prosjektet hver av dem gir ansvaret til. */
+/** De gyldige etikettene og ansvarsområdet hver av dem gir ansvaret til. */
 export const PROSJEKTETIKETTER = REGLER.prosjekter
 /** GitHub-brukerne som kan være ansvarlige, med navnet de har i meldingene. */
 export const SYSTEMARKITEKTER = REGLER.systemarkitekter
@@ -271,9 +272,9 @@ export function vurderPr({ pr, saker, aktivertKl, repo, etterligning = [], regle
   else if (eierskap.length === 0) {
     const sakliste = opplisting(numre.map((n) => `#${n}`))
     const [login] = ansvarlige
-    melding = `${etikett.prosjekt} eier PR-en (${etikett.etikett}), og ${person(login, regler)} er ansvarlig etter Issue ${sakliste}. Den kontrolleres og slås sammen av PR-kontrolløren i ${etikett.prosjekt} hos ${regler.systemarkitekter.get(login)}.`
+    melding = `${etikett.prosjekt} eier PR-en (${etikett.etikett}), og ${person(login, regler)} er ansvarlig etter Issue ${sakliste}. Den kontrolleres og slås sammen av PR-kontrolløren hos ${regler.systemarkitekter.get(login)}.`
   } else {
-    melding = `${etikett.prosjekt} eier PR-en (${etikett.etikett}) og kontrollerer den.`
+    melding = `${etikett.prosjekt} eier PR-en (${etikett.etikett}).`
   }
   return { ok, overgang, sperret: sperre.sperret, feil, advarsler, melding }
 }

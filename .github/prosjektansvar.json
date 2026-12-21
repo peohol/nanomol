@@ -1,24 +1,24 @@
 {
   "prosjekter": {
     "ansvar:dev": {
-      "navn": "Nanomol Dev",
+      "navn": "Dev",
       "farge": "1d76db",
-      "beskrivelse": "Nanomol Dev eier PR-en: appens generelle UI, UX og infrastruktur (docs/prosjektansvar.md)"
+      "beskrivelse": "Dev eier PR-en: appens generelle UI, UX og infrastruktur (docs/prosjektansvar.md)"
     },
     "ansvar:fag": {
-      "navn": "Nanomol Fag",
+      "navn": "Fag",
       "farge": "0e8a16",
-      "beskrivelse": "Nanomol Fag eier PR-en: kuratering og faglig kontroll av fagsidene (docs/prosjektansvar.md)"
+      "beskrivelse": "Fag eier PR-en: kuratering og faglig kontroll av fagsidene (docs/prosjektansvar.md)"
     },
     "ansvar:verktoy": {
-      "navn": "Nanomol Verktøy",
+      "navn": "Verktøy",
       "farge": "d93f0b",
-      "beskrivelse": "Nanomol Verktøy eier PR-en: verktøyene i verktøymenyen, faglig og teknisk (docs/prosjektansvar.md)"
+      "beskrivelse": "Verktøy eier PR-en: verktøyene i verktøymenyen, faglig og teknisk (docs/prosjektansvar.md)"
     },
     "ansvar:personal": {
-      "navn": "Nanomol Personal",
+      "navn": "Personal",
       "farge": "5319e7",
-      "beskrivelse": "Nanomol Personal eier PR-en: vaktplaner, fravær og intern arbeidsorganisering (docs/personal.md)"
+      "beskrivelse": "Personal eier PR-en: vaktplaner, fravær og intern arbeidsorganisering (docs/personal.md)"
     }
   },
   "statusetiketter": {

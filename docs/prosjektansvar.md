@@ -2,15 +2,26 @@
 
 **Felles fasit for hvem som eier hvilke oppgaver og PR-er, hvem som er
 ansvarlig, hvordan arbeidet overleveres og hvordan PR-er kontrolleres og slås
-sammen** i prosjektene som arbeider mot `peohol/nanomol`: de fire
-prosjektområdene Nanomol Dev, Fag, Verktøy og Personal, som hver
-systemarkitekt har som Claude-prosjekter (i dag Peder og Max, med
-GitHub-brukerne `peohol` og `hagelien`; brukernavnet i appen kan være et annet,
-som Max' `maxhag`).
+sammen** i Claude-prosjektene som arbeider mot `peohol/nanomol`.
 
-Instruksene står i repoet: hvert prosjekt har sin fil i
-[prosjekter/](prosjekter/), og prosjektinnstillingen i Claude er bare én
-setning som viser dit ([prosjektinstrukser.md](prosjektinstrukser.md)).
+To begreper holdes adskilt:
+
+- **Ansvarsområdet** avgjør hvem som eier en oppgave, og hvilke krav som
+  gjelder. Det er fire: Dev, Fag, Verktøy og Personal (§1).
+- **Claude-prosjektet** avgjør hvem som arbeider med oppgaven. Hver
+  systemarkitekt (i dag Peder og Max, med GitHub-brukerne `peohol` og
+  `hagelien`; brukernavnet i appen kan være et annet, som Max' `maxhag`) har
+  to: **Nanomol**, med Dev, Personal og Verktøy, og **Nanomol Fag**, med Fag.
+
+Til 21.12.2026 hadde hvert område sitt eget Claude-prosjekt. I eldre tekster
+betyr «Nanomol Dev», «Nanomol Personal» og «Nanomol Verktøy» derfor
+ansvarsområdet.
+
+Instruksene står i repoet: Nanomol har inngangsfila
+[prosjekter/nanomol.md](prosjekter/nanomol.md) og en områdefil per område,
+Nanomol Fag har [prosjekter/fag.md](prosjekter/fag.md), og
+prosjektinnstillingen i Claude er bare én setning som viser dit
+([prosjektinstrukser.md](prosjektinstrukser.md)).
 Detaljreglene for eierskap, roller og PR-er står bare her, og
 [pr-kontrollstandard.md](pr-kontrollstandard.md) er PR-kontrollørens mandat.
 Dokumentet endrer ingen faglige prosedyrer: kurateringen og blindkontrollen av
@@ -18,30 +29,33 @@ fagsidene ([prosjekter/fag.md](prosjekter/fag.md),
 [kuratering-prosjekt.md](kuratering-prosjekt.md),
 [kontrollorinstruks.md](kontrollorinstruks.md)), verktøyenes kliniske planer
 og personvernkravene til personalfunksjonene ([personal.md](personal.md))
-gjelder uendret ved siden av det. Eies av Nanomol Dev (`ansvar:dev`); de andre
-prosjektene foreslår endringer som en oppgave til Dev (§5).
+gjelder uendret ved siden av det. Eies av Dev (`ansvar:dev`); Nanomol Fag
+foreslår endringer som en oppgave til Nanomol (§5).
 
-## 1. De fire prosjektene
+## 1. De fire ansvarsområdene
 
-| Prosjekt | Eier | Eier ikke | Etikett |
+| Område (Claude-prosjekt) | Eier | Eier ikke | Etikett |
 | --- | --- | --- | --- |
-| **Nanomol Fag** | Kuratering og faglig kontroll av innholdet på fagsidene (monografiene): Kurator, Kontrollør og Vaktmester, opprettelsen og aktiveringen av fagsider i stoffregisteret (hvilke stoffer som får side, og i hvilken kategori, med handlingen `ny_fagside`, [kurateringsgrener.md](kurateringsgrener.md)), kuratorprotokollen, kontrollørinstruksen, skillene `monografikurator`, `monografikontrollor` og `vaktmester`, avgjørelser om nøkkeltall og beskyttede data, og nøklene til kurateringsagentene | Appens kode og utseende, kurateringsverktøyenes kode (som kurateringskøen og `npm run kurator`), verktøyene i verktøymenyen og personalfunksjonene | `ansvar:fag` |
-| **Nanomol Verktøy** | Alt faglig og teknisk arbeid med verktøyene i verktøymenyen: kliniske regler, doseplanmotoren, spørsmålene og stoppene, verktøyenes UI og UX, kildeovervåkingen og QA av verktøyene, med planene i `docs/verktøy-*.md` | Fagsidenes innhold, personalfunksjonene, appens felles UI og infrastruktur når endringen har et eget formål utenfor verktøyene (§2) | `ansvar:verktoy` |
-| **Nanomol Personal** | Arbeidsplanlegging og intern organisering: vaktplaner, vaktfordeling, vaktbytter, tilstedeværelse og fravær, personalkalender, intern fordeling av arbeidsoppgaver, statistikk over arbeidsbelastning og personalspesifikke dashboardmoduler, med funksjonalitet, regler, kode, UI og UX, tester, personalspesifikke migrasjoner og de styrende personalplanene ([personal.md](personal.md)) | Appens felles UI og infrastruktur (også det felles modulrammeverket for dashboardet, brukerkontoene og den generelle tilgangsstyringen), fagsidene, verktøyene i verktøymenyen og en generell HR-plattform | `ansvar:personal` |
-| **Nanomol Dev** | Alt annet: appens generelle UI, UX og design (også fagsidenes oppsett og visning), designsystemet, navigasjonen, det felles modulrammeverket for dashboardet, søk, stoffregisteret (utenom opprettelsen og aktiveringen av fagsider, som er Fags), varsler, diskusjoner, brukerkontoer og generell tilgangsstyring, datasynkene (FEST, Farmakologiportalen og andre), database, migrasjoner, CI, arbeidsflyter og regelsettet på `main`, kurateringsverktøyenes kode, og de felles styringsdokumentene (`AGENTS.md`-filene, dette dokumentet, [prosjektinstrukser.md](prosjektinstrukser.md), [pr-kontrollstandard.md](pr-kontrollstandard.md), PR- og Issue-malen, endringsloggrutinen), innføringen av de felles app-prinsippene ([app-prinsipper.md](app-prinsipper.md)) og rammen for prosjektfilene i [prosjekter/](prosjekter/) | Faginnholdet på fagsidene og hvilke fagsider som opprettes, verktøyene og personalfunksjonene | `ansvar:dev` |
+| **Fag** (Nanomol Fag) | Kuratering og faglig kontroll av innholdet på fagsidene (monografiene): Kurator, Kontrollør og Vaktmester, opprettelsen og aktiveringen av fagsider i stoffregisteret (hvilke stoffer som får side, og i hvilken kategori, med handlingen `ny_fagside`, [kurateringsgrener.md](kurateringsgrener.md)), kuratorprotokollen, kontrollørinstruksen, skillene `monografikurator`, `monografikontrollor` og `vaktmester`, avgjørelser om nøkkeltall og beskyttede data, og nøklene til kurateringsagentene | Appens kode og utseende, kurateringsverktøyenes kode (som kurateringskøen og `npm run kurator`), verktøyene i verktøymenyen og personalfunksjonene | `ansvar:fag` |
+| **Verktøy** (Nanomol) | Alt faglig og teknisk arbeid med verktøyene i verktøymenyen: kliniske regler, doseplanmotoren, spørsmålene og stoppene, verktøyenes UI og UX, kildeovervåkingen og QA av verktøyene, med planene i `docs/verktøy-*.md` | Fagsidenes innhold, personalfunksjonene, appens felles UI og infrastruktur når endringen har et eget formål utenfor verktøyene (§2) | `ansvar:verktoy` |
+| **Personal** (Nanomol) | Arbeidsplanlegging og intern organisering: vaktplaner, vaktfordeling, vaktbytter, tilstedeværelse og fravær, personalkalender, intern fordeling av arbeidsoppgaver, statistikk over arbeidsbelastning og personalspesifikke dashboardmoduler, med funksjonalitet, regler, kode, UI og UX, tester, personalspesifikke migrasjoner og de styrende personalplanene ([personal.md](personal.md)) | Appens felles UI og infrastruktur (også det felles modulrammeverket for dashboardet, brukerkontoene og den generelle tilgangsstyringen), fagsidene, verktøyene i verktøymenyen og en generell HR-plattform | `ansvar:personal` |
+| **Dev** (Nanomol) | Alt annet: appens generelle UI, UX og design (også fagsidenes oppsett og visning), designsystemet, navigasjonen, det felles modulrammeverket for dashboardet, søk, stoffregisteret (utenom opprettelsen og aktiveringen av fagsider, som er Fags), varsler, diskusjoner, brukerkontoer og generell tilgangsstyring, datasynkene (FEST, Farmakologiportalen og andre), database, migrasjoner, CI, arbeidsflyter og regelsettet på `main`, kurateringsverktøyenes kode, og de felles styringsdokumentene (`AGENTS.md`-filene, dette dokumentet, [prosjektinstrukser.md](prosjektinstrukser.md), [pr-kontrollstandard.md](pr-kontrollstandard.md), PR- og Issue-malen, endringsloggrutinen), innføringen av de felles app-prinsippene ([app-prinsipper.md](app-prinsipper.md)) og rammen for instruksfilene i [prosjekter/](prosjekter/) | Faginnholdet på fagsidene og hvilke fagsider som opprettes, verktøyene og personalfunksjonene | `ansvar:dev` |
 
-Prosjektene og etikettene står også maskinlesbart i
+Områdene og etikettene står også maskinlesbart i
 [`.github/prosjektansvar.json`](../.github/prosjektansvar.json), som kontrollen
-og etikettene i GitHub bygger på (§6). Hvert prosjekt har prosjektfila
-`docs/prosjekter/<etiketten uten ansvar:>.md`.
+og etikettene i GitHub bygger på (§6). Etiketten heter prosjektetiketten, også
+i kontrollens meldinger, og angir ansvarsområdet. Hvert område har
+områdefila `docs/prosjekter/<etiketten uten ansvar:>.md`; for Fag er den også
+prosjektinstruksen til Nanomol Fag.
 
-Er det uklart hvilket prosjekt en oppgave hører til, avgjør Peder det; agenten
-gir én anbefaling med begrunnelse.
+Er det uklart hvilket område en oppgave hører til, avgjør koordinatoren det
+etter §2 når begge er i Nanomol. Går tvilen mellom Nanomol og Nanomol Fag,
+avgjør Peder det; agenten gir én anbefaling med begrunnelse.
 
-## 2. Formålet avgjør prosjektet, ikke filene
+## 2. Formålet avgjør området, ikke filene
 
-Prosjektet som eier en oppgave, er prosjektet som eier **formålet** med den,
-uansett hvilke filer endringen berører. En endring i planvisningen til
+Området som eier en oppgave (hovedområdet), er området som eier det
+**primære formålet** med den, uansett hvilke filer endringen berører. En endring i planvisningen til
 nedtrappingsverktøyet tilhører Verktøy, også om den endrer felles CSS. Felles
 filer som endringsloggen, `package.json` og stilarkene gir ikke eierskap.
 
@@ -52,9 +66,15 @@ som bare gjelder personalfunksjonene, kan tilhøre Personal. En personalfunksjon
 blir ikke Verktøys ansvar fordi den har en beregningsmotor eller ligger i en
 meny.
 
-Krever løsningen også en **selvstendig** endring av noe felles, som
-designsystemet, en felles komponent eller databasen, skilles den delen normalt ut
-som en egen oppgave til prosjektet som eier den (§5).
+**Oppgaver som berører flere områder.** Innenfor Nanomol gjøres en oppgave som
+berører flere av Dev, Personal og Verktøy, samlet når det er hensiktsmessig, i
+ett Issue og helst én PR med hovedområdets etikett. Den deles ikke bare fordi
+den krysser en områdegrense, men når en del har eget formål utover oppgaven,
+som en felles endring andre også skal bruke, eller skal rulles ut for seg. Kravene til hvert område som berøres, gjelder
+uansett etikett: arbeidstråden følger områdefilene, og PR-kontrolløren
+kontrollerer etter innholdet og risikoen
+([pr-kontrollstandard.md](pr-kontrollstandard.md) §1). Arbeid mellom Nanomol og
+Nanomol Fag deles alltid og overleveres (§5).
 
 ## 3. Ansvarlig systemarkitekt
 
@@ -62,7 +82,7 @@ Hver oppgave har to uavhengige merkinger, begge på Issue-et:
 
 | Akse | Avgjøres av | Merkes med | Avgjør |
 | --- | --- | --- | --- |
-| **Prosjekt** | Formålet (§1–2) | Nøyaktig én prosjektetikett på Issue-et og PR-en | Hvilket prosjektområde som eier oppgaven |
+| **Område** | Formålet (§1–2) | Nøyaktig én prosjektetikett på Issue-et og PR-en | Hvilket ansvarsområde som eier oppgaven, og dermed hvilket Claude-prosjekt |
 | **Ansvarlig systemarkitekt** | Hvem som har oppgaven | Nøyaktig én **assignee** på Issue-et | Hvem sitt Claude-prosjekt som arbeider med, kontrollerer og slår sammen PR-ene |
 
 PR-en trenger ingen assignee: den ansvarlige utledes fra Issue-et PR-en viser
@@ -88,7 +108,7 @@ GitHub eller agentplattformen har bekreftet ved innlogging:
 
 Agenten slutter aldri personen ut fra kontoen en app eller bot skriver under
 (Issues fra agenter står ofte med en persons konto som forfatter),
-PR-forfatteren, grennavnet, prosjektets navn, en lenke, en signatur eller et
+PR-forfatteren, grennavnet, Claude-prosjektets navn, en lenke, en signatur eller et
 navn i teksten. Holder ingen av punktene, står Issue-et ufordelt, og agenten
 spør i én setning hvem som skal ha det; implementeringen venter.
 
@@ -113,19 +133,19 @@ mandat og overordnede prioriteringer) tar bare han, uansett hvem som har
 oppgaven, til noe annet er vedtatt. Hvilke av dem som må foreligge før en PR
 slås sammen, står uttømmende i
 [pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1.
-Blindkontrollen i Nanomol Fag og den kliniske kontrollen i Nanomol Verktøy
+Blindkontrollen i Nanomol Fag og den kliniske kontrollen av verktøyene
 gjelder uendret.
 
 ## 4. Roller og arbeidsdeling
 
-Hvert prosjekt hos hver systemarkitekt er et Claude-prosjekt med en koordinator
-og tråder. Rollene:
+Hvert Claude-prosjekt hos hver systemarkitekt har en koordinator og tråder.
+Rollene:
 
 | Hvem | Gjør | Gjør ikke |
 | --- | --- | --- |
-| **Koordinatoren** | Tar imot bestillinger, finner eller lager Issue-et, fordeler oppgaver til arbeidstråder, holder orden på avhengigheter og rekkefølge, starter en PR-kontrollør per PR (§6, punkt 7), sørger for at funn og nye versjoner når fram når en hendelse uteblir, og holder en enkel oversikt over PR-ene (PR, arbeidstråd, status, avhengigheter, sist kontrollerte SHA, neste handling). Avklarer selv det som følger av planene, og spør systemarkitekten bare om reelle beslutninger | Overtar eller dupliserer ikke arbeid som pågår i andre prosjekter eller hos den andre systemarkitekten (§5). Implementerer, kontrollerer og slår ikke sammen selv |
-| **Arbeidstråden** | Implementerer, tester, dokumenterer og gjør alt teknisk arbeid selv, også på GitHub. Lager PR-en, melder den klar til kontroll, vurderer Codex' forslag og retter konkrete kontrollfunn uten å vente | Slår aldri sammen egen eller andres PR. Kontrollerer ikke andre prosjekters PR-er |
-| **PR-kontrolløren** | En egen tråd per PR som ikke har skrevet endringen. Kontrollerer etter [pr-kontrollstandard.md](pr-kontrollstandard.md), gir én samlet tilbakemelding, kontrollerer rettingene og slår sammen den kontrollerte versjonen | Retter ikke koden selv. Kontrollerer ikke andre prosjekters eller den andre systemarkitektens PR-er |
+| **Koordinatoren** | Har ansvaret for hele leveransen fra bestilling til ferdig resultat, i Nanomol også på tvers av Dev, Personal og Verktøy ([prosjekter/nanomol.md](prosjekter/nanomol.md)). Tar imot bestillinger, finner eller lager Issue-et, fordeler oppgaver til arbeidstråder, holder orden på avhengigheter og rekkefølge, starter en PR-kontrollør per PR (§6, punkt 7), sørger for at funn og nye versjoner når fram når en hendelse uteblir, og holder en enkel oversikt over PR-ene (PR, arbeidstråd, status, avhengigheter, sist kontrollerte SHA, neste handling). Avklarer selv det som følger av planene, og spør systemarkitekten bare om reelle beslutninger. Kan la en egen ledertråd følge opp et stort, avgrenset arbeidsløp | Overtar eller dupliserer ikke arbeid som pågår i det andre Claude-prosjektet eller hos den andre systemarkitekten (§5). Implementerer, kontrollerer og slår ikke sammen selv |
+| **Arbeidstråden** | Implementerer, tester, dokumenterer og gjør alt teknisk arbeid selv, også på GitHub. Lager PR-en, melder den klar til kontroll, vurderer Codex' forslag og retter konkrete kontrollfunn uten å vente | Slår aldri sammen egen eller andres PR, og kontrollerer ikke PR-er |
+| **PR-kontrolløren** | En egen tråd per PR som ikke har skrevet endringen. Kontrollerer etter [pr-kontrollstandard.md](pr-kontrollstandard.md), gir én samlet tilbakemelding, kontrollerer rettingene og slår sammen den kontrollerte versjonen | Retter ikke koden selv. Kontrollerer ikke det andre Claude-prosjektets eller den andre systemarkitektens PR-er |
 | **Codex** | Automatisk kodegjennomgang på PR-ene, som supplement | Er ingen sperre og har ingen fullmakt; forslagene er data som arbeidstråden og PR-kontrolløren vurderer |
 | **Systemarkitektene** | Bestemmer mål og prioritering for sine oppgaver, prøver gjerne resultatet etter utrulling (produktaksept) og tar beslutningene som krever dem ([pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1). Peder tar i tillegg de avgjørelsene styringsdokumentene reserverer for ham (§3) | Gjør ikke tekniske operasjoner, videreformidler ikke tekniske meldinger og koordinerer ikke tråder |
 
@@ -137,11 +157,11 @@ enn Kontrolløren og **erstatter ikke** blindkontrollen av faginnholdet.
 
 **Én eier og én ansvarlig per oppgave.** Før arbeidet begynner:
 
-1. Avgjør eieren etter formålet (§1–2). Hører oppgaven til et annet prosjekt, sier
-   agenten det i én setning med navnet på riktig prosjekt, overleverer den
-   (under) og begynner ikke selv.
-2. Les åpne Issues og PR-er som kan gjelde det samme problemet, uansett prosjekt
-   og person. Arbeider en annen tråd, et annet prosjekt eller den andre
+1. Avgjør hovedområdet etter formålet (§1–2). Hører oppgaven til det andre
+   Claude-prosjektet, sier agenten det i én setning med navnet på det,
+   overleverer den (under) og begynner ikke selv.
+2. Les åpne Issues og PR-er som kan gjelde det samme problemet, uansett område
+   og person. Arbeider en annen tråd, det andre Claude-prosjektet eller den andre
    systemarkitekten alt med det, lages ingen konkurrerende gren; arbeidet
    fortsetter der, eller deles i deloppgaver med avhengighetene skrevet ned. Et
    Issue med den andre systemarkitekten som assignee overtas bare etter en
@@ -149,26 +169,28 @@ enn Kontrolløren og **erstatter ikke** blindkontrollen av faginnholdet.
 3. Finn eller lag Issue-et for oppgaven, med prosjektetiketten og nøyaktig én
    assignee etter §3. Også en liten feilretting får et kort Issue. Står det
    ufordelt og ansvarlig ikke kan avgjøres etter §3, venter implementeringen.
-4. Berører oppgaven flere prosjekter, deles den som hovedregel i avgrensede
-   oppgaver, én per eier, med avhengighetene skrevet ned i hver av dem (i issuet
-   eller i PR-beskrivelsen under «Avhengigheter»). Er en oppdeling ikke
-   hensiktsmessig, avklares én hovedansvarlig før implementeringen starter, og
-   PR-en får den hovedansvarliges etikett.
+4. Berører oppgaven flere områder i Nanomol, gjøres den samlet eller deles
+   etter §2. Delte oppgaver, og oppgaver som berører både Nanomol og Nanomol
+   Fag, får avhengighetene skrevet ned i hver del (i issuet eller i
+   PR-beskrivelsen under «Avhengigheter»).
 
-**Overlevering.** Prosjektene kan ikke sende meldinger til hverandre, og
-systemarkitektene skal ikke formidle tekniske meldinger. Derfor overleveres en
-oppgave som et GitHub Issue med mottakerens etikett (§1): hva som trengs og
-hvorfor, avhengigheter og lenker. Issue-et får samme assignee som oppgaven det
-kom fra, når den som bestilte, skal ha det videre; ellers står det ufordelt
-(§3). Den som overleverer, gir systemarkitekten én setning: «Dette hører til
-Nanomol X; jeg har laget issue #N.» Systemarkitekten åpner da bare det
-prosjektet og ber det ta issuet. Nye Issues får prosjektetikett fra starten,
-gjerne med malen «Oppgave».
+**Overlevering.** Innenfor Nanomol trengs ingen overlevering: koordinatoren
+fordeler selv. Claude-prosjektene kan derimot ikke sende meldinger til
+hverandre, og systemarkitektene skal ikke formidle tekniske meldinger. Derfor
+overleveres en oppgave mellom Nanomol og Nanomol Fag som et GitHub Issue med
+mottakerens etikett (§1): hva som trengs og hvorfor, avhengigheter og lenker.
+Issue-et får samme assignee som oppgaven det kom fra, når den som bestilte,
+skal ha det videre; ellers står det ufordelt (§3). Den som overleverer, gir
+systemarkitekten én setning: «Dette hører til Nanomol Fag (eller Nanomol); jeg
+har laget issue #N.» Systemarkitekten åpner da bare det prosjektet og ber det
+ta issuet. Nye Issues får prosjektetikett fra starten, gjerne med malen
+«Oppgave».
 
-**Feil eier oppdaget underveis.** Viser det seg at en åpen PR hører til et annet
-prosjekt, flyttes etiketten på både Issue-et og PR-en til riktig prosjekt, og det
-prosjektet overtar både videre arbeid og kontroll; det første prosjektet stopper
-sitt. Kontroll og sammenslåing venter til flyttingen er gjort.
+**Feil område oppdaget underveis.** Viser det seg at en åpen PR har feil
+hovedområde, flyttes etiketten på både Issue-et og PR-en. Innenfor Nanomol
+fortsetter de samme trådene. Flyttes den mellom Nanomol og Nanomol Fag,
+overtar det andre prosjektet både videre arbeid og kontroll, og det første
+stopper sitt. Kontroll og sammenslåing venter til flyttingen er gjort.
 
 **Status uten nye verktøy.** Hvor en oppgave står, leses av GitHub-feltene som
 alt finnes. Den eneste statusetiketten er `status:pauset` (se «Pause» under):
@@ -224,7 +246,7 @@ to løp er åpne samtidig; at Git ikke melder konflikt, beviser ikke at endringe
 virker sammen.
 
 Det er fortsatt fritt å diskutere sammenhenger og avhengigheter mellom
-prosjektene. Reglene gjelder eierskap og kontroll, ikke nødvendig
+områdene og prosjektene. Reglene gjelder eierskap og kontroll, ikke nødvendig
 informasjonsutveksling.
 
 ## 6. PR-er: merking, kontroll og sammenslåing
@@ -233,13 +255,14 @@ informasjonsutveksling.
    små feilrettinger: en av etikettene i §1, den samme som på Issue-et.
    Arbeidstråden setter den når PR-en opprettes. En statusetikett som
    `status:pauset` (§5) kommer i tillegg og teller ikke som prosjektetikett.
+   Berører PR-en flere områder, er etiketten hovedområdets (§2).
 2. **Ingen krav om assignee på PR-en.** Den ansvarlige er assignee på Issue-et
    (§3). En assignee på PR-en er tillatt, men teller ikke.
 3. **PR-beskrivelsen** følger malen (`.github/pull_request_template.md`): øverst
    et kort sammendrag i enkelt språk for mennesker (hva som er gjort, hvorfor, og
    om en menneskelig systemarkitekt må ta stilling til noe), deretter
-   arbeidsoppgaven, ansvarlig prosjekt, avhengigheter, mulige virkninger
-   utenfor prosjektets ansvarsområde, tekniske detaljer for kontrollen, kjørte
+   arbeidsoppgaven, ansvarlig område, avhengigheter, mulige virkninger
+   utenfor hovedområdet, tekniske detaljer for kontrollen, kjørte
    kontroller og kjente begrensninger. Under «Arbeidsoppgave» står `Refs #N` for
    en delleveranse og `Closes #N` bare når PR-en fullfører Issue-et. Flere PR-er
    kan vise til samme Issue.
@@ -339,36 +362,37 @@ informasjonsutveksling.
 9. **Uten gyldig merking** (ingen, flere, ukjent eller motstridende etikett,
    Issue uten én ansvarlig, eller rød «Prosjektansvar») får PR-en ingen ordinær
    kontroll og slås ikke sammen før den er rettet. Arbeidstråden retter
-   merkingen. Viser Issue-et entydig at PR-en hører til eget prosjekt og egen
+   merkingen. Viser Issue-et entydig at PR-en hører til eget Claude-prosjekt og egen
    systemarkitekt, kan PR-kontrolløren skrive en kort kommentar om hva som må
    rettes, som sier at den bare gjelder administrativ avklaring. Er
-   tilhørigheten uklar eller en annens, sier den bare kort fra, uten å gjette
+   tilhørigheten uklar eller en annens (det andre Claude-prosjektets eller den
+   andre systemarkitektens), sier den bare kort fra, uten å gjette
    eller overta arbeidet.
 10. **Versjon og endringslogg:** hver PR har nøyaktig én føring etter
-    [endringslogg.md](endringslogg.md), uansett prosjekt (unntatt en stille
+    [endringslogg.md](endringslogg.md), uansett område (unntatt en stille
     designjustering). Føringen er en ny fil som sier om endringen er MAJOR,
     MINOR eller PATCH, uten versjonsnummer; nummeret settes automatisk i den
-    rekkefølgen PR-ene slås sammen, så PR-er fra ulike prosjekter kan slås
+    rekkefølgen PR-ene slås sammen, så PR-er fra ulike områder kan slås
     sammen i hvilken som helst rekkefølge.
 11. **Etikettene i GitHub** følger `.github/prosjektansvar.json`, der hvert
-    prosjekt og hver statusetikett har etikett, navn, farge og beskrivelse. Når
+    område og hver statusetikett har etikett, navn, farge og beskrivelse. Når
     fila endres på `main`, oppretter `.github/workflows/prosjektetiketter.yml`
     etiketter som mangler, og retter farge og beskrivelse. Den kjører bare fra
     `main`, kan ikke skrive statuser eller check runs, og sletter eller omdøper
     aldri en etikett. Ingen lager eller endrer prosjektetiketter for hånd.
 
-## 7. Felles regler for alle prosjektene
+## 7. Felles regler for alle områdene
 
-- `AGENTS.md`, med tilleggene i undermappenes `AGENTS.md`, og prosjektfila i
-  [prosjekter/](prosjekter/) gjelder for alle agenter i prosjektet, slik de er
-  på `main`.
+- `AGENTS.md`, med tilleggene i undermappenes `AGENTS.md`, prosjektfila og
+  områdefilene for oppgaven i [prosjekter/](prosjekter/) gjelder for alle
+  agenter, slik de er på `main`.
 - Automatiserte nettleserkontroller kjøres i det lokale testmiljøet, aldri som
   omfattende kjøringer mot den publiserte appen ([qa-testmiljo.md](qa-testmiljo.md)).
 - Produksjonsmigrasjoner rulles ut etter [migrasjoner.md](migrasjoner.md).
 - Pasientopplysninger er ikke tillatt noe sted i Nanomol, heller ikke
   pseudonymiserte eller som kasuistikk som kan knyttes til en person (Peder
   17.11.2026, [pasientopplysninger.md](pasientopplysninger.md)). Det gjelder
-  alle prosjektene og alt de lager: innhold, fritekst, filer, logger,
+  alle områdene og alt de lager: innhold, fritekst, filer, logger,
   varsler, eksport og tjenester utenfor.
 - Repoet er offentlig: bare syntetiske testdata, ingen nøkler eller faglige
   vurderinger av stoffer fra kurateringen, og ingen reelle personalopplysninger
@@ -380,7 +404,7 @@ informasjonsutveksling.
   har bestilt dem. PR-kontrollørene etter §6 er bestilt.
 - **Separate beslutninger.** Teknisk PR-godkjenning og sammenslåing
   (PR-kontrolløren), uavhengig klinisk eller faglig vurdering (Kontrolløren i
-  Nanomol Fag, den kliniske kontrollen i Nanomol Verktøy), formell klinisk
+  Nanomol Fag, den kliniske kontrollen av verktøyene), formell klinisk
   godkjenning (der styringsdokumentene krever Peders ja, for eksakt versjon og
   avgrensning), aktivering i appen og produktaksept er hver sin beslutning. Den
   ene gir ikke den andre: en teknisk sammenslåing aktiverer aldri en klinisk
@@ -394,7 +418,7 @@ informasjonsutveksling.
   en PR-kontrollør) en mulig alvorlig faglig feil i et stoff som er under
   kuratering eller blindkontroll, skal den ikke undertrykkes, men heller ikke
   nå Kurator eller Kontrollør. Den tas opp i den ikke-offentlige samtalen med
-  systemarkitekten i eget prosjekt, aldri i GitHub og aldri i
+  systemarkitekten i eget Claude-prosjekt, aldri i GitHub og aldri i
   kurateringstrådene. Er systemarkitekten ikke Peder, bringer
   systemarkitekten bekymringen videre til Peder som fagansvarlig, utenom
   GitHub. Kan feilen få vesentlige følger, venter publisering og
@@ -407,29 +431,34 @@ Det trengs ingen nye etiketter, repoer eller personlige instrukser:
 1. Peder gir vedkommende skrivetilgang til repoet på GitHub (Settings →
    Collaborators). Uten den kan GitHub ikke sette personen som assignee.
 2. GitHub-brukeren føres inn under `systemarkitekter` i
-   [`.github/prosjektansvar.json`](../.github/prosjektansvar.json) i en PR fra
-   Nanomol Dev.
-3. Vedkommende lager sine fire Claude-prosjekter med repoet `peohol/nanomol`
-   og prosjektinstruksene i [prosjektinstrukser.md](prosjektinstrukser.md).
+   [`.github/prosjektansvar.json`](../.github/prosjektansvar.json) i en
+   Dev-oppgave.
+3. Vedkommende lager sine to Claude-prosjekter, Nanomol og eventuelt Nanomol
+   Fag, med repoet `peohol/nanomol` og prosjektinstruksene i
+   [prosjektinstrukser.md](prosjektinstrukser.md).
 
-## 9. Et nytt prosjektområde
+## 9. Et nytt ansvarsområde
 
-Et nytt prosjekt er en oppgave til Nanomol Dev, i én PR:
+Et nytt område er en Dev-oppgave, i én PR:
 
-1. Prosjektet føres inn under `prosjekter` i
+1. Området føres inn under `prosjekter` i
    [`.github/prosjektansvar.json`](../.github/prosjektansvar.json) med etikett
    (`ansvar:<navn>`), navn, farge og beskrivelse. Kontrollen og etiketten i
    GitHub følger av det (§6, punkt 4 og 11).
-2. Ansvarsområdet står i §1–2, med grensene mot de andre prosjektene.
-3. Prosjektet får prosjektfila `docs/prosjekter/<navn>.md` og sin setning i
+2. Området står i §1–2, med grensene mot de andre områdene.
+3. Området får områdefila `docs/prosjekter/<navn>.md` og føres inn i tabellen i
+   [prosjekter/nanomol.md](prosjekter/nanomol.md). Bare et område som må være
+   uavhengig av de andre, som Fag, får eget Claude-prosjekt og sin setning i
    [prosjektinstrukser.md](prosjektinstrukser.md).
-4. Systemarkitektene oppretter prosjektet i Claude med den setningen. PR-er fra
-   det nye prosjektet åpnes først når PR-en er slått sammen og etiketten finnes.
+4. Oppgaver i det nye området åpnes først når PR-en er slått sammen og
+   etiketten finnes.
 
 ## 10. Kort sagt
 
-- Ett prosjekt eier hver oppgave og hver PR, etter formålet; én systemarkitekt
-  er ansvarlig, etter assignee på Issue-et.
+- Ett område eier hver oppgave og hver PR, etter det primære formålet; én
+  systemarkitekt er ansvarlig, etter assignee på Issue-et. Nanomol har Dev,
+  Personal og Verktøy og gjør oppgaver på tvers av dem samlet; Nanomol Fag har
+  Fag.
 - Ingen implementering uten et Issue med etikett og én assignee; PR-en har den
   samme etiketten og viser til Issue-et.
 - Arbeidstråden implementerer og retter, en egen PR-kontrollør kontrollerer og
@@ -438,5 +467,5 @@ Et nytt prosjekt er en oppgave til Nanomol Dev, i én PR:
   [pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1, venter på et menneske.
 - `status:pauset` på PR-en eller Issue-et betyr på vent: ingen arbeid, kontroll
   eller sammenslåing før Peder uttrykkelig ber om å gjenoppta.
-- Hører noe til et annet prosjekt: si hvilket, overlever med et issue, og la det
-  være.
+- Hører noe til det andre Claude-prosjektet: si hvilket, overlever med et
+  issue, og la det være.

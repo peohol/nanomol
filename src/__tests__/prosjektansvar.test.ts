@@ -70,12 +70,12 @@ type Regler = { prosjekter: Map<string, string>; etiketter: Map<string, { navn: 
 const REGELFIL = lesRegler(les(REGLER_STI)) as Regler
 
 describe('reglene i .github/prosjektansvar.json', () => {
-  it('kjenner nøyaktig de fire prosjektene', () => {
+  it('kjenner nøyaktig de fire ansvarsområdene, med navnet på området, ikke på et Claude-prosjekt', () => {
     expect(Object.fromEntries(PROSJEKTER)).toEqual({
-      'ansvar:dev': 'Nanomol Dev',
-      'ansvar:fag': 'Nanomol Fag',
-      'ansvar:verktoy': 'Nanomol Verktøy',
-      'ansvar:personal': 'Nanomol Personal',
+      'ansvar:dev': 'Dev',
+      'ansvar:fag': 'Fag',
+      'ansvar:verktoy': 'Verktøy',
+      'ansvar:personal': 'Personal',
     })
   })
 
@@ -83,7 +83,7 @@ describe('reglene i .github/prosjektansvar.json', () => {
     expect(PROSJEKTER).toEqual(REGELFIL.prosjekter)
     expect(ARKITEKTER).toEqual(REGELFIL.systemarkitekter)
     // Uten egne regler i kallet brukes fila, også for den nye etiketten.
-    expect(vurder(['ansvar:personal'])).toMatchObject({ ok: true, etikett: 'ansvar:personal', prosjekt: 'Nanomol Personal' })
+    expect(vurder(['ansvar:personal'])).toMatchObject({ ok: true, etikett: 'ansvar:personal', prosjekt: 'Personal' })
   })
 
   it('har farge og beskrivelse for hver etikett, som GitHub godtar, og ulike farger', () => {
@@ -94,8 +94,8 @@ describe('reglene i .github/prosjektansvar.json', () => {
       expect(beskrivelse, etikett).toMatch(new RegExp(`^${navn} eier PR-en`))
     }
     expect(new Set([...REGELFIL.etiketter.values()].map((e) => e.farge)).size).toBe(REGELFIL.etiketter.size)
-    // De eksisterende etikettene beholder fargen og beskrivelsen de har i GitHub i dag.
-    expect(REGELFIL.etiketter.get('ansvar:dev')).toMatchObject({ farge: '1d76db', beskrivelse: 'Nanomol Dev eier PR-en: appens generelle UI, UX og infrastruktur (docs/prosjektansvar.md)' })
+    // De eksisterende etikettene beholder fargen; beskrivelsen nevner området (etiketten selv omdøpes aldri).
+    expect(REGELFIL.etiketter.get('ansvar:dev')).toMatchObject({ farge: '1d76db', beskrivelse: 'Dev eier PR-en: appens generelle UI, UX og infrastruktur (docs/prosjektansvar.md)' })
     expect(REGELFIL.etiketter.get('ansvar:fag')).toMatchObject({ farge: '0e8a16' })
     expect(REGELFIL.etiketter.get('ansvar:verktoy')).toMatchObject({ farge: 'd93f0b' })
   })
@@ -241,7 +241,7 @@ describe('arbeidsoppgaven i PR-beskrivelsen', () => {
       '<!-- for eksempel «Refs #123» -->',
       '- Refs #',
       '- Se annen/repo#5, https://github.com/annen/repo/issues/6 og peohol/nanomol/pull/7',
-      '## Ansvarlig prosjekt',
+      '## Ansvarsområde',
       '- Closes #401',
     ].join('\n')
     expect(arbeidsoppgaver(tekst, REPO)).toEqual([])
@@ -254,8 +254,10 @@ describe('vurderingen av en PR (ny ordning)', () => {
   it('Peder i Dev: grønn uten assignee på PR-en; ansvarlig og kontrollør utledes fra Issue-et', () => {
     const v = vurderHele()
     expect(v).toMatchObject({ ok: true, overgang: false, feil: [], advarsler: [] })
-    expect(v.melding).toContain('Nanomol Dev eier PR-en (ansvar:dev), og Peder (peohol) er ansvarlig etter Issue #477')
-    expect(v.melding).toContain('PR-kontrolløren i Nanomol Dev hos Peder')
+    expect(v.melding).toContain('Dev eier PR-en (ansvar:dev), og Peder (peohol) er ansvarlig etter Issue #477')
+    expect(v.melding).toContain('kontrolleres og slås sammen av PR-kontrolløren hos Peder.')
+    // Meldingen nevner ingen av de gamle Claude-prosjektene per område.
+    expect(v.melding).not.toMatch(/Nanomol (Dev|Personal|Verktøy)/)
     expect(v.melding).not.toContain('ChatGPT')
   })
 
@@ -270,7 +272,8 @@ describe('vurderingen av en PR (ny ordning)', () => {
   it.each(ETIKETTER)('fungerer likt i %s', (etikett) => {
     const v = vurderHele(pr({ etiketter: [etikett] }), saker({ 477: sak({ etiketter: [etikett], ansvarlige: ['hagelien'] }) }))
     expect(v.ok).toBe(true)
-    expect(v.melding).toContain(`PR-kontrolløren i ${PROSJEKTER.get(etikett)} hos Max`)
+    expect(v.melding).toContain(`${PROSJEKTER.get(etikett)} eier PR-en (${etikett})`)
+    expect(v.melding).toContain('PR-kontrolløren hos Max.')
   })
 
   it('avviser kryssende prosjektetiketter på PR og Issue', () => {
@@ -534,7 +537,7 @@ describe('Nanomol Personal, for begge systemarkitektene', () => {
     const v = vurderHele(pr({ etiketter: [etikett] }), saker({ 477: sak({ etiketter: [etikett], ansvarlige: [login] }) }))
     expect(v).toMatchObject({ ok: true, overgang: false, feil: [], advarsler: [] })
     expect(v.melding).toContain(`${PROSJEKTER.get(etikett)} eier PR-en (${etikett}), og ${ARKITEKTER.get(login)} (${login}) er ansvarlig etter Issue #477`)
-    expect(v.melding).toContain(`PR-kontrolløren i ${PROSJEKTER.get(etikett)} hos ${ARKITEKTER.get(login)}.`)
+    expect(v.melding).toContain(`PR-kontrolløren hos ${ARKITEKTER.get(login)}.`)
     // Isolert: ingen andre prosjekter eller personer nevnes.
     for (const annen of ETIKETTER.filter((e) => e !== etikett)) expect(v.melding).not.toContain(annen)
     for (const annen of [...ARKITEKTER.keys()].filter((l) => l !== login)) expect(v.melding).not.toContain(annen)
@@ -610,7 +613,7 @@ describe('overgangen for PR-er som fantes før kravet', () => {
     expect(v).toMatchObject({ ok: true, overgang: true, feil: [] })
     expect(v.advarsler).toHaveLength(1)
     for (const a of v.advarsler) expect(a).toMatch(/^PR-en ble opprettet før kravet om ansvarlig og arbeidsoppgave gjaldt, og kan fullføres uten\./)
-    expect(v.melding).toContain('Nanomol Dev eier PR-en (ansvar:dev)')
+    expect(v.melding).toBe('Dev eier PR-en (ansvar:dev).')
   })
 
   it('krever fortsatt prosjektetiketten', () => {
@@ -951,6 +954,9 @@ describe('dokumentene sier det samme', () => {
   /** Prosjektfila til hvert prosjekt: `docs/prosjekter/<etiketten uten ansvar:>.md`. */
   const prosjektfil = (etikett: string) => `docs/prosjekter/${etikett.slice('ansvar:'.length)}.md`
   const prosjektfiler = new Map(ETIKETTER.map((e) => [e, les(prosjektfil(e))]))
+  /** Områdene i Claude-prosjektet Nanomol; Fag er eget Claude-prosjekt (Nanomol Fag). */
+  const NANOMOL_OMRADER = ['ansvar:dev', 'ansvar:personal', 'ansvar:verktoy']
+  const nanomol = les('docs/prosjekter/nanomol.md')
   const kodeblokker = [...instrukser.matchAll(/```text\n([\s\S]*?)```/g)].map((m) => m[1]!.trim())
 
   it('styringsdokumentet og malene nevner alle etikettene', () => {
@@ -959,43 +965,98 @@ describe('dokumentene sier det samme', () => {
       expect(mal).toContain(`\`${e}\``)
       expect(sakmal).toContain(e)
     }
-    expect(mal).toMatch(/## Ansvarlig prosjekt/)
+    expect(mal).toMatch(/## Ansvarsområde/)
+    expect(mal).toMatch(/Andre områder som berøres/)
     expect(mal).toMatch(/Avhengigheter/)
     expect(mal).toMatch(/utenfor/)
     // Ingen styrende tekst sier lenger at det bare finnes tre prosjekter.
-    for (const [navn, tekst] of Object.entries({ ansvar, mal, sakmal, instrukser, standard, agents, ...Object.fromEntries(prosjektfiler) })) {
+    for (const [navn, tekst] of Object.entries({ ansvar, mal, sakmal, instrukser, standard, agents, nanomol, ...Object.fromEntries(prosjektfiler) })) {
       expect(tekst, navn).not.toMatch(/\b(tre|3) (prosjekt|prosjektområd|etikett)|alle tre prosjekt/i)
     }
   })
 
-  it('har én prosjektfil per prosjekt, med egen etikett og ingen andres', () => {
-    expect(readdirSync(new URL('../../docs/prosjekter/', import.meta.url)).sort()).toEqual(ETIKETTER.map((e) => prosjektfil(e).split('/').at(-1)).sort())
+  it('har inngangsfila nanomol.md og én områdefil per område, med egen etikett og ingen andres', () => {
+    expect(NANOMOL_OMRADER.every((e) => ETIKETTER.includes(e))).toBe(true)
+    expect(ETIKETTER.filter((e) => !NANOMOL_OMRADER.includes(e))).toEqual(['ansvar:fag'])
+    expect(readdirSync(new URL('../../docs/prosjekter/', import.meta.url)).sort()).toEqual([...ETIKETTER.map((e) => prosjektfil(e).split('/').at(-1)), 'nanomol.md'].sort())
     for (const [egen, tekst] of prosjektfiler) {
-      expect(tekst, egen).toMatch(new RegExp(`^# ${PROSJEKTER.get(egen)} – prosjektinstruks$`, 'm'))
+      const iNanomol = NANOMOL_OMRADER.includes(egen)
+      expect(tekst, egen).toMatch(new RegExp(iNanomol ? `^# ${PROSJEKTER.get(egen)} – områdeinstruks$` : '^# Nanomol Fag – prosjektinstruks$', 'm'))
       expect(tekst, egen).toContain(`Etiketten er \`${egen}\``)
       for (const annen of ETIKETTER.filter((e) => e !== egen)) expect(tekst, egen).not.toContain(`Etiketten er \`${annen}\``)
       for (const del of ['## Les først', '## Ansvar', '## Ikke ansvar', '## Arbeidsflyten', 'prosjektansvar.md', 'AGENTS.md', 'pr-kontrollstandard.md']) expect(tekst, `${egen}: ${del}`).toContain(del)
-      // Første handling er å lese instruksene fra main.
-      expect(tekst, egen).toMatch(/Første handling i hver oppgave og kontrollrunde[\s\S]{0,40}les\s+\[AGENTS\.md\]/)
-      // Den ansvarlige kommer fra plattformens innlogging og Issue-et, aldri fra et navn i fila.
-      expect(tekst, egen).toMatch(/GitHub\s+login/)
+      if (iNanomol) {
+        // Områdefila leses etter inngangsfila, som har regelen om å lese fra main først, og viser til overgangen.
+        expect(tekst, egen).toMatch(/\[nanomol\.md\]\(nanomol\.md\), som leses først og gjelder foran denne/)
+        expect(tekst, egen).toContain('«Overgangen» i [prosjektinstrukser.md]')
+      } else {
+        expect(tekst, egen).toMatch(/Første handling i hver oppgave og kontrollrunde[\s\S]{0,40}les\s+\[AGENTS\.md\]/)
+        expect(tekst, egen).toMatch(/GitHub\s+login/)
+      }
       for (const login of ARKITEKTER.keys()) expect(tekst, egen).not.toMatch(new RegExp(`\\b${login}\\b(?!/)`))
-      // De andre prosjektene står under «Ikke ansvar».
-      const ikke = tekst.split('## Ikke ansvar')[1]!.split(/^## /m)[0]!
+      // De andre områdene står under «Ikke ansvar».
+      const ikke = tekst.split('## Ikke ansvar')[1]!.split(/^## /m)[0]!.replace(/\s+/g, ' ')
       for (const annen of ETIKETTER.filter((e) => e !== egen)) expect(ikke, `${egen} → ${annen}`).toContain(PROSJEKTER.get(annen)!)
+      expect(ikke, egen).toContain(iNanomol ? 'Claude-prosjektet Nanomol Fag' : 'Claude-prosjektet Nanomol')
     }
   })
 
-  it('gir hvert prosjekt én kort, lik prosjektinstruks som viser til prosjektfila på main, og en felles engangsprompt', () => {
-    for (const e of ETIKETTER) {
-      expect(kodeblokker).toContain(`Følg gjeldende instrukser i ${prosjektfil(e)} på main i ${REPO}.`)
+  it('inngangsfila til Nanomol leser instruksene fra main, viser til områdefilene og gir koordinatoren hele leveransen', () => {
+    const flat = nanomol.replace(/\s+/g, ' ')
+    expect(nanomol).toMatch(/^# Nanomol – prosjektinstruks$/m)
+    expect(nanomol).toMatch(/Første handling i hver oppgave og kontrollrunde[\s\S]{0,40}les\s+\[AGENTS\.md\]/)
+    expect(nanomol).toMatch(/GitHub\s+login/)
+    for (const login of ARKITEKTER.keys()) expect(nanomol).not.toMatch(new RegExp(`\\b${login}\\b(?!/)`))
+    for (const e of NANOMOL_OMRADER) {
+      expect(nanomol).toContain(`\`${e}\``)
+      expect(nanomol).toContain(`](${prosjektfil(e).split('/').at(-1)})`)
     }
+    expect(nanomol).not.toContain('`ansvar:fag`)') // Fag er ikke et område i Nanomol
+    expect(nanomol).not.toMatch(/Etiketten er `/)
+    for (const del of ['## Les først', '## Ansvar', '## Ikke ansvar', '## Koordinatoren', '## Arbeidsflyten', 'prosjektansvar.md', 'pr-kontrollstandard.md']) expect(nanomol).toContain(del)
+    // Bare områdefilene oppgaven berører, men kravene til alle områdene den berører, uansett etikett.
+    expect(flat).toContain('Les så områdefila for hvert område oppgaven berører, og bare dem')
+    expect(flat).toContain('Kravene i områdefila til hvert område som berøres, gjelder uansett etikett')
+    expect(flat).toContain('gjøres den samlet når det er hensiktsmessig')
+    for (const del of ['hele leveransen, fra bestilling til ferdig resultat', 'systemarkitekten aldri formidler tekniske beskjeder', 'ledertråd', 'ikke et fast nivå', 'Åpne Issues er ingen bestilling']) expect(flat).toContain(del)
+    expect(nanomol.split('## Ikke ansvar')[1]!.split(/^## /m)[0]).toContain('Nanomol Fag')
+  })
+
+  it('gir hvert Claude-prosjekt én kort, lik prosjektinstruks som viser til prosjektfila på main, og en felles engangsprompt for overtakelsen', () => {
+    expect(kodeblokker.filter((k) => k.startsWith('Følg gjeldende instrukser'))).toEqual([
+      `Følg gjeldende instrukser i docs/prosjekter/nanomol.md på main i ${REPO}.`,
+      `Følg gjeldende instrukser i docs/prosjekter/fag.md på main i ${REPO}.`,
+    ])
     const engangs = kodeblokker.filter((k) => !k.startsWith('Følg gjeldende instrukser'))
-    expect(engangs).toEqual([expect.stringMatching(/^Ta i bruk den nye arbeidsflyten med uavhengig PR-kontrollør: gjør stegene under «Ibruktaking» i docs\/prosjektinstrukser\.md på main/)])
-    expect(instrukser).toMatch(/^## Ibruktaking$/m)
+    expect(engangs).toEqual([expect.stringMatching(/^Ta i bruk den nye organiseringen.*«Overtakelse» i docs\/prosjektinstrukser\.md på main i peohol\/nanomol\.$/)])
+    expect(instrukser).toMatch(/^## Overtakelse$/m)
+    expect(instrukser).toMatch(/^## Overgangen fra fire til to prosjekter$/m)
+    // I overgangen kontrollerer et gammelt områdeprosjekt bare sin egen etikett, så en PR aldri får to kontrollører.
+    const overgang = instrukser.split('## Overgangen fra fire til to prosjekter')[1]!.split(/^## /m)[0]!.replace(/\s+/g, ' ')
+    for (const del of ['denne regelen går for dem foran nanomol.md', 'kontrollerer bare med sin egen etikett', 'overtar det gamle prosjektet for det nye området både arbeid og kontroll', 'aldri to koordinatorer eller PR-kontrollører for samme PR']) expect(overgang).toContain(del)
+    expect(standard.replace(/\s+/g, ' ')).toContain('kontrollerer bare sin egen etikett')
+    const overtak = instrukser.split('## Overtakelse')[1]!.replace(/\s+/g, ' ')
+    for (const del of ['Rydd prosjektminnet', 'Åpne Issues er ingen bestilling', 'uten å hente personopplysninger', 'Lukk så overleveringssakene']) expect(overtak).toContain(del)
     // Ingen personlige varianter eller GitHub-brukere i instruksene.
     for (const k of kodeblokker) for (const login of ARKITEKTER.keys()) expect(k).not.toMatch(new RegExp(`\\b${login}\\b(?!/)`))
     expect(instrukser).not.toMatch(/GitHub-ansvarlig:/)
+  })
+
+  it('holder ansvarsområde og Claude-prosjekt adskilt, og lar en oppgave på tvers av områdene i Nanomol gjøres samlet', () => {
+    const flat = ansvar.replace(/\s+/g, ' ')
+    expect(ansvar).toMatch(/^## 1\. De fire ansvarsområdene$/m)
+    for (const del of ['**Ansvarsområdet** avgjør hvem som eier en oppgave', '**Claude-prosjektet** avgjør hvem som arbeider med oppgaven', '**Nanomol**, med Dev, Personal og Verktøy, og **Nanomol Fag**, med Fag', 'I eldre tekster betyr «Nanomol Dev», «Nanomol Personal» og «Nanomol Verktøy» derfor ansvarsområdet']) expect(flat).toContain(del)
+    expect(flat).toContain('Den deles ikke bare fordi den krysser en områdegrense')
+    expect(flat).toContain('Kravene til hvert område som berøres, gjelder uansett etikett')
+    expect(flat).toContain('Arbeid mellom Nanomol og Nanomol Fag deles alltid og overleveres')
+    expect(flat).toContain('Innenfor Nanomol trengs ingen overlevering')
+    // Kontrolløren: alle tre etikettene i Nanomol, egen systemarkitekt, omfang etter innholdet.
+    const std = standard.replace(/\s+/g, ' ')
+    expect(std).toContain('(Nanomol: `ansvar:dev`, `ansvar:personal` og `ansvar:verktoy`; Nanomol Fag: `ansvar:fag`)')
+    expect(std).toContain('Det andre Claude-prosjektets og den andre systemarkitektens PR-er kontrolleres ikke')
+    expect(std).toContain('**Omfanget følger innholdet, ikke etiketten.**')
+    expect(std).toContain('Gjelder hver PR som endrer personalfunksjonene, uansett etikett')
+    expect(agents).toMatch(/Dev, Personal og Verktøy i Claude-prosjektet Nanomol, Fag i Nanomol Fag/)
   })
 
   it('leser instruksene fra main med SHA-kontroll, og instrukser på en gren gir ingen fullmakter', () => {
@@ -1008,7 +1069,7 @@ describe('dokumentene sier det samme', () => {
 
   it('gir Personal et eget styringsdokument med ansvarsgrenser, personvern og overleveringen av vaktplanen', () => {
     const personal = les('docs/personal.md')
-    expect(personal).toMatch(/Eies av Nanomol Personal \(`ansvar:personal`\)/)
+    expect(personal).toMatch(/Eies av Personal \(`ansvar:personal`\)/)
     for (const del of ['## 2. Ansvarsområdet', '## 3. Personvern', '## 4. Produktprinsipper', '## 5. Produktaksept og kontroll', '## 6. Vedtatte regler', '## 7. Første arbeidsløp: vaktplanen']) expect(personal).toContain(del)
     for (const krav of [/syntetiske ansatte/, /ikke\*\* fraværsgrunn, diagnoser, helseopplysninger/i, /systemarkitektrolle gir \*\*ikke i seg selv\*\* innsyn/, /håndhevet på serversiden/, /ingen personvern- eller arbeidstidsrettslig\s+godkjenning/i, /Ingen generell HR-plattform/, /beregnet forslag skal være\s+tydelig skilt fra den operative, publiserte planen/]) expect(personal).toMatch(krav)
     for (const premiss of [/Motsatte stillingsvekter for vakt 1 og vakt 2/, /prosent tilstedeværelse/, /avstand mellom\s+vakter/, /Overleger skal ha færre vakt 1\*\*, men ikke nødvendigvis færre vakter totalt/, /ikke et krav om eksakt algoritme/]) expect(personal).toMatch(premiss)
@@ -1112,7 +1173,7 @@ describe('dokumentene sier det samme', () => {
 
   it('regelsettet er en sperre: det bekreftes ved ibruktaking og før hver sammenslåing', () => {
     expect(ansvar.replace(/\s+/g, ' ')).toContain('PR-kontrolløren bekrefter før hver sammenslåing at regelsettet er aktivt, krever begge og ikke har unntak')
-    const ibruk = les('docs/prosjektinstrukser.md').split('## Ibruktaking')[1]!.replace(/\s+/g, ' ')
+    const ibruk = les('docs/prosjektinstrukser.md').split('## Overtakelse')[1]!.replace(/\s+/g, ' ')
     expect(ibruk).toMatch(/2\. Bekreft fra GitHub at regelsettet «Påkrevde kontroller på main» er aktivt[^.]*«Prosjektansvar» og «Migrasjoner, tester og bygg»/)
     expect(standard.replace(/\s+/g, ' ')).toContain('Bekreft fra GitHub at regelsettet «Påkrevde kontroller på main» er aktivt')
   })
@@ -1137,7 +1198,7 @@ describe('dokumentene sier det samme', () => {
   it('gir Personal personvernreglene i prosjektfila', () => {
     const p = prosjektfiler.get('ansvar:personal')!.replace(/\s+/g, ' ')
     expect(p).toMatch(/## Personvern \(viktigst\)/)
-    for (const del of ['Aldri reelle ansattlister, vaktplaner, fraværsopplysninger', 'appens systemarkitektrolle gir ikke i seg selv innsyn', 'blir ikke Verktøys fordi den har en beregningsmotor', 'skill den ut som et Issue med etiketten `ansvar:dev`', 'ingen personvern- eller arbeidstidsrettslig godkjenning']) expect(p).toContain(del)
+    for (const del of ['Aldri reelle ansattlister, vaktplaner, fraværsopplysninger', 'appens systemarkitektrolle gir ikke i seg selv innsyn', 'blir ikke Verktøys fordi den har en beregningsmotor', 'blir et eget Issue med `ansvar:dev`', 'personvernmessige kontrollen, for hver PR som endrer personalfunksjonene, uansett etikett', 'ingen personvern- eller arbeidstidsrettslig godkjenning']) expect(p).toContain(del)
   })
 
   it('den gamle ChatGPT-ordningen er avviklet: ingen overgangsregel, gammel standard eller etikett', () => {
@@ -1150,7 +1211,7 @@ describe('dokumentene sier det samme', () => {
   })
 
   it('beskriver hvordan et nytt prosjekt legges til, og at skjæringstidspunktet står fast', () => {
-    expect(ansvar).toMatch(/## 9\. Et nytt prosjektområde/)
+    expect(ansvar).toMatch(/## 9\. Et nytt ansvarsområde/)
     expect(ansvar).toMatch(/Skjæringstidspunktet er den eldste\s+commiten på `main` som endret fila/)
     expect(ansvar).toContain('.github/workflows/prosjektetiketter.yml')
     expect(ansvar).toMatch(/sletter eller omdøper\s+aldri en etikett/)

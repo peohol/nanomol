@@ -4,7 +4,7 @@ Nanomol følger de felles prinsippene for agentdrevet apputvikling i
 [`peohol/app-prinsipper`](https://github.com/peohol/app-prinsipper)
 (`PRINSIPPER.md`), tilpasset appen. Her står hvilken versjon som er
 innarbeidet, hvor prinsippene er gjort gjeldende, og de vesentlige avvikene.
-Eies av Nanomol Dev og gjelder alle fire prosjektene.
+Eies av Dev og gjelder alle fire ansvarsområdene.
 
 ## Versjonen
 
@@ -16,8 +16,8 @@ involveres. Forrige versjon var
 [`f706b2c`](https://github.com/peohol/app-prinsipper/blob/f706b2c7ce7d1fa490f43032f45d781b735d1490/PRINSIPPER.md)
 (13.12.2026, #931); risikobasert testing (§ 3) kom inn 12.12.2026 (#919).
 
-En ny versjon gjelder ikke av seg selv. Når Peder ber om det, vurderer Nanomol
-Dev endringene siden versjonen over, innarbeider det som mangler i dokumentene
+En ny versjon gjelder ikke av seg selv. Når Peder ber om det, vurderer
+Dev-området endringene siden versjonen over, innarbeider det som mangler i dokumentene
 under, og oppdaterer versjonen her.
 
 ## Hvor prinsippene står

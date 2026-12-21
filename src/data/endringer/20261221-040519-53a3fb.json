@@ -1,0 +1,14 @@
+{
+  "id": "20261221-040519-53a3fb",
+  "semver": "patch",
+  "opprettet": "2026-12-21T04:05:19Z",
+  "sammendrag": "Dev, Personal og Verktøy styres nå fra ett felles prosjekt",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Arbeidet med Dev, Personal og Verktøy samles i ett utviklingsprosjekt, Nanomol, mens Fag fortsatt er eget prosjekt. Instruksene og kontrollen av endringer er oppdatert for det."
+  ],
+  "utenVarsel": true
+}

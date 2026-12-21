@@ -49,20 +49,24 @@ describe('agentinstruksene', () => {
     expect(les('AGENTS.md').length).toBeLessThan(8000)
   })
 
-  it('lar hver prosjektfil kreve at AGENTS.md leses først, og hver prosjektinstruks peke til en prosjektfil som finnes', () => {
+  it('lar hver prosjektfil kreve at AGENTS.md leses først, hver prosjektinstruks peke til en prosjektfil som finnes, og hver områdefil nås fra en prosjektfil', () => {
     const etiketter = Object.keys(JSON.parse(les('.github/prosjektansvar.json')).prosjekter) as string[]
-    const filer = etiketter.map((e) => `docs/prosjekter/${e.replace(/^ansvar:/, '')}.md`)
-    for (const fil of filer) {
+    const omradefiler = etiketter.map((e) => `docs/prosjekter/${e.replace(/^ansvar:/, '')}.md`)
+    const instrukser = [...les('docs/prosjektinstrukser.md').matchAll(/```text\n(Følg gjeldende instrukser[^\n]*)\n```/g)].map((b) => b[1]!)
+    const prosjektfiler = instrukser.map((instruks) => instruks.match(/(docs\/prosjekter\/[a-z]+\.md) på main/)?.[1])
+    expect(prosjektfiler).toEqual(['docs/prosjekter/nanomol.md', 'docs/prosjekter/fag.md'])
+    for (const fil of prosjektfiler as string[]) {
       const tekst = les(fil)
       expect(tekst, fil).not.toContain('CLAUDE.md')
       // Claude laster ikke AGENTS.md selv i prosjekttrådene, så prosjektfila må kreve at den leses først.
       expect(tekst, fil).toMatch(/^## Les først\n+Første handling i hver oppgave[^\n]*\n?[^\n]*AGENTS\.md/m)
     }
-    const instrukser = [...les('docs/prosjektinstrukser.md').matchAll(/```text\n(Følg gjeldende instrukser[^\n]*)\n```/g)].map((b) => b[1]!)
-    expect(instrukser).toHaveLength(etiketter.length)
-    for (const instruks of instrukser) {
-      const fil = instruks.match(/(docs\/prosjekter\/[a-z]+\.md) på main/)?.[1]
-      expect(fil && filer.includes(fil), instruks).toBe(true)
+    // Hver områdefil er selv en prosjektfil eller lenket fra inngangsfila til Nanomol, og ber om å lese den først.
+    const nanomol = les('docs/prosjekter/nanomol.md')
+    for (const fil of omradefiler.filter((f) => !prosjektfiler.includes(f))) {
+      expect(nanomol, fil).toContain(`](${fil.split('/').at(-1)})`)
+      expect(les(fil), fil).not.toContain('CLAUDE.md')
+      expect(les(fil), fil).toMatch(/\[nanomol\.md\]\(nanomol\.md\), som leses først/)
     }
   })
 })

@@ -1,8 +1,10 @@
 # Nanomol Fag – prosjektinstruks
 
 Gjelder koordinatoren og alle tråder i Claude-prosjektet Nanomol Fag, hos hver
-systemarkitekt. Prosjektinnstillingen i Claude sier bare at denne fila gjelder
-slik den er på `main` ([prosjektinstrukser.md](../prosjektinstrukser.md)).
+systemarkitekt. Prosjektet har ett ansvarsområde, Fag; de tre andre (Dev,
+Personal og Verktøy) hører til Claude-prosjektet Nanomol.
+Prosjektinnstillingen i Claude sier bare at denne fila gjelder slik den er på
+`main` ([prosjektinstrukser.md](../prosjektinstrukser.md)).
 Prosjektet kuraterer og kontrollerer fagsidene (monografiene). Arbeidsmodellen
 i detalj, med briefene til trådene, står i
 [kuratering-prosjekt.md](../kuratering-prosjekt.md).
@@ -33,14 +35,14 @@ prosjektetiketten.
 
 ## Ikke ansvar
 
-- Appens kode, UI og infrastruktur, også kurateringsverktøyenes kode:
-  Nanomol Dev.
-- Verktøyene i verktøymenyen: Nanomol Verktøy.
-- Vaktplaner, fravær og annen intern arbeidsorganisering: Nanomol Personal.
+- Appens kode, UI og infrastruktur, også kurateringsverktøyenes kode: Dev.
+- Verktøyene i verktøymenyen: Verktøy.
+- Vaktplaner, fravær og annen intern arbeidsorganisering: Personal.
 
-Trenger arbeidet en endring der, lag et Issue med mottakerens etikett (hva og
-hvorfor, uten faglige vurderinger av stoffer), og si det til systemarkitekten i
-én setning.
+Alle tre hører til Claude-prosjektet Nanomol. Trenger arbeidet en endring der,
+lag et Issue med mottakerens etikett (hva og hvorfor, uten faglige vurderinger
+av stoffer), og si til systemarkitekten i én setning: «Dette hører til Nanomol;
+jeg har laget issue #N.»
 
 ## Arbeidsflyten og trådene
 
