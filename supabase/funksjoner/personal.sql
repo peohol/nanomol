@@ -1716,6 +1716,7 @@ CREATE OR REPLACE FUNCTION personal.endringsvarsel(fagmiljo uuid, bruker uuid, m
 AS $function$
 declare
   venter jsonb;
+  fra_dag constant date := personal.i_dag(fagmiljo);
   alt jsonb;
   endringer jsonb;
   data jsonb;
@@ -1735,12 +1736,12 @@ begin
       data := jsonb_build_object('medarbeider', medarbeider, 'stor', true);
     else
       alt := coalesce(grunnlag, '{}'::jsonb) || coalesce(case when jsonb_typeof(venter -> 'foer') = 'object' then venter -> 'foer' end, '{}'::jsonb);
-      endringer := personal.oppgaveendringer(fagmiljo, medarbeider, alt);
+      endringer := personal.oppgaveendringer(fagmiljo, medarbeider, alt, fra_dag);
       select coalesce(sum((e ->> 'antall')::integer), 0) into antall from jsonb_array_elements(endringer) e;
       if antall = 0 then
         return null;
       end if;
-      data := jsonb_build_object('medarbeider', medarbeider, 'foer', alt, 'sjekk', md5(endringer::text));
+      data := jsonb_build_object('medarbeider', medarbeider, 'foer', alt, 'sjekk', md5(endringer::text), 'fra', fra_dag);
       if octet_length(data::text) > 1900 then
         data := jsonb_build_object('medarbeider', medarbeider, 'stor', true);
       else
@@ -6769,7 +6770,7 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION personal.oppgaveendringer(fagmiljo uuid, medarbeider uuid, grunnlag jsonb)
+CREATE OR REPLACE FUNCTION personal.oppgaveendringer(fagmiljo uuid, medarbeider uuid, grunnlag jsonb, fra date)
  RETURNS jsonb
  LANGUAGE sql
  STABLE SECURITY DEFINER
@@ -6778,7 +6779,7 @@ AS $function$
   with dager as (
     select d.key::date as dato, d.value as foer, (personal.oppsett_for(oppgaveendringer.fagmiljo, d.key::date)).regler
     from jsonb_each(coalesce(oppgaveendringer.grunnlag, '{}'::jsonb)) d
-    where d.key::date >= personal.i_dag(oppgaveendringer.fagmiljo)
+    where d.key::date >= oppgaveendringer.fra
   ),
   rader as (
     select x.dato, e ->> 0 as status, (e ->> 1)::smallint as fra, (e ->> 2)::smallint as til, 1 as foer, 0 as naa
@@ -10497,7 +10498,7 @@ begin
     return nokkel = 'e:' || fagmiljo
       and (not data ? 'sjekk'
            or (personal.viser_oppgave(fagmiljo)
-               and data ->> 'sjekk' = md5(personal.oppgaveendringer(fagmiljo, medarbeider, data -> 'foer')::text)));
+               and data ->> 'sjekk' = md5(personal.oppgaveendringer(fagmiljo, medarbeider, data -> 'foer', coalesce((data ->> 'fra')::date, personal.i_dag(fagmiljo)))::text)));
   end if;
   if nokkel not like 'p:%' then
     return false;

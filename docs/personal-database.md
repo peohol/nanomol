@@ -1385,8 +1385,10 @@ aldri hvem som endret det:
   Gjelder alt én dag, åpner varselet dagen (`#/kalender/dag/…`).
 - Summen ingen endring: ingenting planlegges, og kontrollen rett før
   utsending stopper et varsel som venter, fordi den regner endringene på nytt
-  og sammenligner med kontrollsummen i `data.sjekk`. Det samme skjer om
-  mottakeren selv endrer den samme dagen før varselet er sendt.
+  og sammenligner med kontrollsummen i `data.sjekk`, fra dagen varselet ble
+  planlagt (`data.fra`), så et varsel som sendes etter midnatt, ikke stoppes
+  fordi gårsdagen falt ut. Det samme skjer om mottakeren selv endrer den
+  samme dagen før varselet er sendt.
 - `data` kan ha høyst 2000 byte. Blir grunnlaget større (rundt hundre dager
   endret på én gang), er teksten nøytral til varselet er sendt (`data.stor`).
 

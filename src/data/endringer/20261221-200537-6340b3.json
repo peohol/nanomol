@@ -1,0 +1,14 @@
+{
+  "id": "20261221-200537-6340b3",
+  "semver": "patch",
+  "opprettet": "2026-12-21T20:05:37Z",
+  "sammendrag": "Endringsvarsel rundt midnatt",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Rettet: et varsel om endringer i planen din, gjort like før midnatt, kunne utebli helt."
+  ]
+}

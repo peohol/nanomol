@@ -521,6 +521,10 @@ describe('endringsvarselet sier hva som er endret, der det er ført inn etter av
     expect(await kontroll(flere)).toBe(true)
     // Et varsel som ikke stemmer med det som er endret, sendes ikke.
     expect(await kontroll(flere, { ...flere.data, sjekk: 'feil' })).toBe(false)
+    // Kontrollen regner fra dagen varselet ble planlagt (`fra`), ikke fra «i dag» når det sendes: går midnatt
+    // imellom, faller ikke gårsdagen ut av kontrollsummen. Regnet fra en senere dag stemmer den ikke.
+    expect(flere.data.fra).toBe(iDag)
+    expect(await kontroll(flere, { ...flere.data, fra: addDays(neste, 1) })).toBe(false)
 
     // Den ene tatt tilbake: bare den andre står igjen.
     await sett(konto.planR, kari, neste, null)
