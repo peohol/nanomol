@@ -10855,8 +10855,12 @@ begin
      or (art = 'bytte' and (b.dato < i_dag or b.dato > grense or b.medarbeider_id = meg or b.status_id <> a.status_id or b.dato = a.dato)) then
     raise exception 'Vakten kan ikke gis bort eller byttes.' using errcode = '22023';
   end if;
-  if exists (select 1 from personal.vaktforesporsel_vakter v where v.oppforing_id in (a.id, b.id)) then
+  if exists (select 1 from personal.vaktforesporsel_vakter v where v.oppforing_id = a.id) then
     raise exception 'Vakten har alt en aktiv forespørsel.' using errcode = 'PT409';
+  end if;
+  -- Kollegaens vakt: som enhver annen vakt som ikke kan byttes, så ingen ser forespørselen den har (§6.7).
+  if b.id is not null and exists (select 1 from personal.vaktforesporsel_vakter v where v.oppforing_id = b.id) then
+    raise exception 'Vakten kan ikke gis bort eller byttes.' using errcode = '22023';
   end if;
   if (foresporsel ->> 'sluttfrist')::timestamptz <= now() then
     raise exception 'Det er for kort tid til vakten. Kontakt vaktplanansvarlig.' using errcode = '22023';
@@ -12298,7 +12302,8 @@ begin
       select jsonb_agg(v.oppforing_id order by v.oppforing_id)
       from personal.vaktforesporsel_vakter v
       join personal.vaktforesporsler f on f.id = v.foresporsel_id
-      where f.fagmiljo_id = personal_vaktforesporsler.fagmiljo and f.tilstand = 'aktiv'
+      join personal.oppforinger o on o.id = v.oppforing_id
+      where f.fagmiljo_id = personal_vaktforesporsler.fagmiljo and f.tilstand = 'aktiv' and meg is not null and o.medarbeider_id = meg
     ), '[]'::jsonb)
   );
 end;

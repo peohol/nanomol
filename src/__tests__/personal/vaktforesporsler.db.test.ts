@@ -154,7 +154,10 @@ describe('å gi bort en vakt', () => {
     const f = await gi(a, 'Jonas Vik')
     expect(f).toMatchObject({ art: 'overtakelse', rolle: 'initiativtaker', tilstand: 'aktiv', dato: dag(20) })
     expect(await feilSomTjeneste(OPPRETT, [p.S, p.id('vanligB'), JSON.stringify({ art: 'overtakelse', oppforing: a.id, revisjon: a.revisjon, sluttfrist: om(72) })])).toBe('PT409')
-    expect((await mine('adminB')).bundne).toContain(a.id)
+    // Bare den som har vakten, får vite at den er bundet; ingen andre ser at den forsøkes gitt bort.
+    expect((await mine('vanligB')).bundne).toContain(a.id)
+    expect((await mine('adminB')).bundne).not.toContain(a.id)
+    expect((await mine('systemarkitekt')).bundne).not.toContain(a.id)
     await p.kall('vanligB', TREKK, [p.S, f.id])
   })
 
@@ -250,7 +253,7 @@ describe('å gi bort en vakt', () => {
     expect((await bjella('systemarkitekt', f.id))[0]!.hendelser[0]!.tekst).toMatch(/^Du har overtatt Vakt 1 /)
     expect(await feilSomTjeneste(GODTA, [p.S, p.id('systemarkitekt'), f.id, JSON.stringify(await avtrykk(['Alma Berg', 'Jonas Vik'], [d]))])).toBe('PT409')
     expect(await mottakerne(f.id)).toEqual([])
-    expect((await mine('adminB')).bundne).not.toContain(a.id)
+    expect((await mine('vanligB')).bundne).not.toContain(a.id)
   })
 
   it('avsluttes når vaktplanansvarlig tar bort vakten, og vurderes på nytt når mottakerens dag endres', async () => {
@@ -298,8 +301,15 @@ describe('å bytte vakt', () => {
     const inn = (await mine('systemarkitekt')).innkommende.find((x) => x.id === f.id)!
     expect(inn).toMatchObject({ art: 'bytte', initiativtaker: 'Alma Berg', motpart: expect.objectContaining({ dato: d2 }) })
     expect((await bjella('systemarkitekt', f.id))[0]!.hendelser[0]!.tekst).toMatch(/^Alma Berg foreslår et vaktbytte: du tar Vakt 1 .*, og Alma Berg tar Vakt 1 /)
-    // Begge vaktene er bundet.
-    expect((await mine('adminB')).bundne).toEqual(expect.arrayContaining([a.id, b.id]))
+    // Begge vaktene er bundet, og hver ser bare sin egen; en tredje ser ingen av dem.
+    expect((await mine('vanligB')).bundne).toContain(a.id)
+    expect((await mine('vanligB')).bundne).not.toContain(b.id)
+    expect((await mine('systemarkitekt')).bundne).toContain(b.id)
+    expect((await mine('adminB')).bundne).not.toEqual(expect.arrayContaining([a.id]))
+    expect((await mine('adminB')).bundne).not.toEqual(expect.arrayContaining([b.id]))
+    // En ny forespørsel mot kollegaens bundne vakt avvises som enhver vakt som ikke kan byttes, ikke som «har en forespørsel».
+    const c = await vakt('Alma Berg', dag(38))
+    expect(await feilSomTjeneste(OPPRETT, [p.S, p.id('vanligB'), JSON.stringify({ art: 'bytte', oppforing: c.id, revisjon: c.revisjon, motpart_oppforing: b.id, motpart_revisjon: b.revisjon, sluttfrist: om(72), mottaker: { medarbeider: id('Jonas Vik'), svarfrist: om(24) } })])).toBe('22023')
     await godta(f.id)
     expect((await rader('Alma Berg', d1)).length + (await rader('Jonas Vik', d2)).length).toBe(0)
     expect((await rader('Jonas Vik', d1)).map((o) => o.status)).toEqual([S_ID.duty1])

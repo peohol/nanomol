@@ -25,6 +25,7 @@ import {
   kandidatfrist,
   lokalDato,
   lokaltTidspunkt,
+  motpartKanIkke,
   sluttfrist,
   svarmulighet,
   svartid,
@@ -275,7 +276,9 @@ export function byttemulighet(g: Foresporselgrunnlag, a: CalendarEntry, b: Calen
   const slutt = sluttfrist(g.state, forst, g.iDag)
   const tom = { ...v, utilgjengelig: null, frist: null, sluttfrist: slutt }
   if (v.feil.length) return tom
-  if (!underveis && (g.bundne.has(a.id) || g.bundne.has(b.id))) return { ...tom, feil: ['Vakten har alt en aktiv forespørsel.'] }
+  if (!underveis && g.bundne.has(a.id)) return { ...tom, feil: ['Vakten har alt en aktiv forespørsel.'] }
+  // Kollegaens vakt med en aktiv forespørsel ser ut som enhver vakt som ikke kan byttes: ingen andre ser forespørselen (§6.7).
+  if (!underveis && g.bundne.has(b.id)) return { ...tom, feil: [motpartKanIkke(g.state, a, b, g.iDag)], advarsler: [], advarslerMotpart: [] }
   if (!g.kanSvare.has(b.personId)) return { ...tom, feil: ['Kollegaen kan ikke få vaktforespørsler i Nanomol.'] }
   const frist = kandidatfrist(g.state, g.naa, vaktstart(g.state, forst), slutt, g.iDag)
   if (!frist) return { ...tom, feil: [FOR_SENT] }

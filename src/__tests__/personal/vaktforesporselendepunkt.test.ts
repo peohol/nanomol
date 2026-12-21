@@ -245,6 +245,32 @@ describe('å bytte vakt', () => {
     await fjern('Sanna Myhre', naa)
   })
 
+  it('en tredje kan ikke skille en vakt med en aktiv forespørsel fra andre vakter som ikke kan byttes', async () => {
+    const [d1, d2, d3, d4] = [dag(84), dag(85), dag(86), dag(87)]
+    // Jonas foreslår et bytte med Noor: Noors vakt er bundet.
+    await visSom('systemarkitekt', 'Jonas Vik')
+    const j = await vakt('Jonas Vik', d1)
+    const n = await vakt('Noor Aasen', d2)
+    const r = await kall('systemarkitekt', { handling: 'ny', fagmiljo: p.S, art: 'bytte', oppforing: j.id, dato: d1, motpart: n.id, motpartDato: d2 })
+    expect(r.status, JSON.stringify(r.svar)).toBe(200)
+    // Maja har fri på Almas vaktdag: kan ikke ta den etter reglene.
+    const a = await vakt('Alma Berg', d3)
+    const m = await vakt('Maja Holte', d4)
+    await legg('Maja Holte', [d3], S_ID.vacation)
+    const mal = (await kall('vanligB', { handling: 'byttemal', fagmiljo: p.S, oppforing: a.id, dato: d3 })).svar.mal as Record<string, unknown>[]
+    const form = (x: Record<string, unknown> | undefined) => x && { ...x, oppforing: undefined, dato: undefined, medarbeider: undefined }
+    const bundet = form(mal.find((x) => x.oppforing === n.id))
+    expect(bundet).toEqual(form(mal.find((x) => x.oppforing === m.id)))
+    expect(bundet).toMatchObject({ gyldig: false, advarsler: [] })
+    // Å foreslå det likevel: samme slags avslag som for Maja, uten ordet forespørsel.
+    const mot = (b: Oppforing, d: string) => kall('vanligB', { handling: 'ny', fagmiljo: p.S, art: 'bytte', oppforing: a.id, dato: d3, motpart: b.id, motpartDato: d })
+    const [tilNoor, tilMaja] = [await mot(n, d2), await mot(m, d4)]
+    expect(tilNoor.status).toBe(tilMaja.status)
+    expect(String(tilNoor.svar.feil)).toMatch(/^Noor Aasen kan ikke ta vakt 1 .* etter vaktplanens regler\.$/)
+    expect(String(tilNoor.svar.feil)).not.toMatch(/forespørsel/i)
+    await p.kall('systemarkitekt', 'select public.personal_trekk_vaktforesporsel($1, $2)', [p.S, (r.svar.foresporsel as { id: string }).id])
+  })
+
   it('avviser et bytte kollegaen ikke kan ta etter reglene, uten å si hvorfor', async () => {
     const [d1, d2] = [dag(74), dag(75)]
     const a = await vakt('Alma Berg', d1)

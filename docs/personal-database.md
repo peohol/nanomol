@@ -1418,8 +1418,10 @@ med `_delt/personal/vaktforesporsler.ts`), aldri i nettleseren.
 
 **Nettleseren** (`authenticated`, med funksjonen og `view`):
 `personal_vaktforesporsler(fagmiljø)` gir de innkommende, de en har sendt,
-vaktene som er bundet (uten hvem som er spurt), tidssonen og om prøvehjelpen
-finnes; `personal_vaktforesporsel(fagmiljø, id)` gir én (lenken), eller at den
+den innloggedes egne vakter som er bundet av en aktiv forespørsel (aldri
+andres: en kollegas bundne vakt ser ut som enhver vakt som ikke kan byttes,
+også i byttemålene og avslaget), tidssonen og om fagmiljøet er et testmiljø
+(appen viser da prøvehjelpen for systemarkitekter); `personal_vaktforesporsel(fagmiljø, id)` gir én (lenken), eller at den
 ikke lenger er aktiv for den innloggede; `personal_avsla_vaktforesporsel`,
 `personal_trekk_vaktforesporsel` (`PT409` når den ikke er aktiv) og
 `personal_vaktforesporsel_vist`.

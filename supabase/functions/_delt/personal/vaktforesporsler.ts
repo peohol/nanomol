@@ -545,6 +545,12 @@ function vakterPaRad(state: PlannerState, personId: string, dato: IsoDate, unnta
  * siden kollegaen ikke skal få vite kvalifikasjonene eller fritaket. Vakter
  * to arbeidsdager på rad som byttet gir, er advarsler.
  */
+/** Beskjeden når kollegaen ikke kan ta den egne vakten, uten grunnen (kvalifikasjoner, fritak, forespørsler). */
+export function motpartKanIkke(state: PlannerState, a: CalendarEntry, b: CalendarEntry, today: IsoDate): string {
+  const navn = statusIndex(rulesForDate(state, a.date, today)).get(a.statusId)?.name ?? 'Vakten';
+  return `${personById(state, b.personId)?.name ?? 'Kollegaen'} kan ikke ta ${navn.toLowerCase()} ${formatDateLong(a.date)} etter vaktplanens regler.`;
+}
+
 export function vurderBytte(state: PlannerState, a: CalendarEntry, b: CalendarEntry, today: IsoDate): Byttevurdering {
   const feil: string[] = [];
   const advarsler: string[] = [];
@@ -566,7 +572,7 @@ export function vurderBytte(state: PlannerState, a: CalendarEntry, b: CalendarEn
   if (egneBrudd.length) feil.push(`Du kan ikke ha ${navn.toLowerCase()} ${formatDateLong(b.date)}: ${egneBrudd[0]!.message.replace(/\.$/, '').toLowerCase()}.`);
   if (!egneBrudd.length && !kanLeggesVed(uten, a.personId, b.date, a.statusId, today)) feil.push(`Du kan ikke ha ${navn.toLowerCase()} ${formatDateLong(b.date)} ved siden av det du har den dagen.`);
   if (freeForNew(uten, { personId: b.personId, date: a.date, statusId: a.statusId }, today).length || !kanLeggesVed(uten, b.personId, a.date, a.statusId, today)) {
-    feil.push(`${personById(state, b.personId)?.name ?? 'Kollegaen'} kan ikke ta ${navn.toLowerCase()} ${formatDateLong(a.date)} etter vaktplanens regler.`);
+    feil.push(motpartKanIkke(state, a, b, today));
   }
   if (feil.length) return { feil, advarsler, advarslerMotpart };
   const etter: PlannerState = {
