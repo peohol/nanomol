@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-21T22:00:21.510Z. Stoffene sist lest fra databasen 2026-12-21T04:28:15.265Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-21T22:12:37.218Z. Stoffene sist lest fra databasen 2026-12-21T04:28:15.265Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 83 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 47 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **fenfluramin** (fenfluramin-0145), frist 2026-12-22T01:00:21.510Z
+- **fenfluramin** (fenfluramin-0145), frist 2026-12-22T01:12:37.218Z
 
 ## Til gjennomgang
 
