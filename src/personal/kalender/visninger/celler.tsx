@@ -10,9 +10,8 @@
  * - `data-flytt="<entry-id>"`: en status som kan dras (kalendermerket,
  *   månedskortet). Bare når den innloggede kan flytte den: vaktplanansvarlig,
  *   eller en egen status uten sperre (`useRett().sperre`) og uten lås.
- * - `data-flytt-tom="<personId>|<dato>"`: «Til stede», en tom celle som kan
- *   dras. Virtuell, ingen status lagres. Bare for vaktplanansvarlige, på dager
- *   medarbeideren er aktiv og `presenceDraggable` sier ja.
+ * - «Til stede» er det en arbeidsdag uten status betyr, ikke en status: cellen
+ *   er tom og dras ikke (Peder 21.12.2026, #1218).
  * - `data-mal-dato="<dato>"` og `data-mal-person="<personId>"`: et slippmål.
  *   Med person er det cellen eller månedskortet til personen den dagen (et
  *   slipp rett på en annens status er et bytteforsøk). Med bare dato (dagen i
@@ -26,7 +25,6 @@
  */
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { fortsetterEtter, piller, sluttekst, type Forlop } from '@delt/personal/forlop'
-import { presenceDraggable } from '@delt/personal/move'
 import { byDisplayPriority } from '@delt/personal/kombinasjoner'
 import { cellIndex, cellKey, periodenesBrodager, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, RuleSet, StatusDefinition } from '@delt/personal/types'
@@ -91,8 +89,7 @@ export type Celleinfo = {
   | { type: 'utenfor' }
   /** `bro`: en fridag forløpene og pillene går over (`periodenesBrodager`, #849; før og etter i dag likt, #989). */
   | { type: 'fri'; bro?: boolean }
-  /** `flyttTom`: verdien til `data-flytt-tom` når Til stede kan dras herfra. */
-  | { type: 'tilstede'; flyttTom?: string }
+  | { type: 'tilstede' }
 )
 
 export type Statuscelle = Extract<Celleinfo, { type: 'status' }>
@@ -214,15 +211,10 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
         if (gammel) return { type: 'fjernes', arbeidsdag, def: gammel, tekst: fjernesTekst(gammel) }
         if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenfor(person.id, dag) }
         if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg', ...(brodag(dag) ? { bro: true } : {}) }
-        return {
-          type: 'tilstede',
-          arbeidsdag,
-          tekst: 'Til stede',
-          flyttTom: planlegger && presenceDraggable(state, { personId: person.id, date: dag }, today) ? `${person.id}|${dag}` : undefined,
-        }
+        return { type: 'tilstede', arbeidsdag, tekst: 'Til stede' }
       })
     }
-  }, [state, today, kanEndre, aktivPaa, utenfor, planlegger, k, kladdcelle, ferie])
+  }, [state, today, kanEndre, aktivPaa, utenfor, k, kladdcelle, ferie])
 }
 
 /** Cellen med den innloggedes eget avslag (#1044) lagt til, også i navnet. */
@@ -606,27 +598,12 @@ function Cellegrunn({ info, kompakt, ctx, tekst, pille }: { info: Celleinfo; kom
         {kompakt ? null : info.tekst}
       </span>
     )
-  if (info.type === 'fri')
-    return tekst ? (
-      <span className="dempet" aria-hidden="true">
-        {info.tekst}
-      </span>
-    ) : null
-  if (!info.flyttTom)
-    return tekst ? (
-      <span className="dempet" aria-hidden="true">
-        {info.tekst}
-      </span>
-    ) : null
-  return (
-    <span
-      className={`tilstede${kompakt ? ' tilstede--kompakt' : ''}${ctx.fremhevet() ? '' : ' kalendermerke--dempet'}`}
-      data-flytt-tom={info.flyttTom}
-      aria-hidden="true"
-    >
-      {kompakt ? null : info.tekst}
+  // Fridag og Til stede: tomme, bortsett fra teksten i dagsvisningen.
+  return tekst ? (
+    <span className="dempet" aria-hidden="true">
+      {info.tekst}
     </span>
-  )
+  ) : null
 }
 
 /**

@@ -70,19 +70,6 @@
   outline: 0 !important;
 }
 
-/* Til stede: en subtil, halvtransparent kontur uten fyll. */
-.flyttkort__tilstede {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.75rem;
-  padding: 0 var(--rom-3);
-  border: var(--kant-tykk) dashed var(--aksent);
-  color: var(--blekk);
-  font: var(--vekt-halvfet) var(--tekst-liten) / 1 var(--skrift-ui);
-  white-space: nowrap;
-  --flyttkort-flate: transparent;
-}
-
 .flyttmarkor {
   position: fixed;
   top: 0;
@@ -208,7 +195,6 @@
 
 /* --- Kilden og draget ------------------------------------------------------------------------------ */
 :where(.kalender) [data-flytt],
-:where(.kalender) [data-flytt-tom],
 :where(.kalender) [data-flytt-aktivitet] {
   -webkit-touch-callout: none;
   -webkit-user-drag: none;
@@ -223,7 +209,7 @@
 
 /* Bare kalenderens egne kilder (`KILDE` i flytt.ts): detaljkortene på
    fagsidene bærer også `data-flyttes`, og skal ikke tones ned. */
-:where(.kalender) :is([data-flytt], [data-flytt-tom], [data-flytt-aktivitet])[data-flyttes] {
+:where(.kalender) :is([data-flytt], [data-flytt-aktivitet])[data-flyttes] {
   opacity: 0.35;
 }
 

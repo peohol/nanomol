@@ -5,7 +5,7 @@
  * her står bare det kalenderen trenger rundt dem.
  *
  * - Kilden og målet leses fra elementene visningene merker (`data-flytt`,
- *   `data-flytt-tom`, `data-mal-dato`, `data-mal-person`), så flyttingen
+ *   `data-flytt-aktivitet`, `data-mal-dato`, `data-mal-person`), så flyttingen
  *   ikke kjenner visningene.
  * - Et slipp tolkes til ett av fire utfall: ingenting (samme sted eller to
  *   like statuser), direkte flytting, valg (bytt, flytt og erstatt, bytt
@@ -51,8 +51,8 @@ const ingenSperre: Sperre = () => null
 export const MAL = '[data-mal-dato]'
 /** Det som også tar imot en aktivitet: en dag i aktivitetsraden (`data-mal-aktivitet="<dato>"`, #828). */
 const MAL_AKTIVITET = `${MAL}, [data-mal-aktivitet]`
-/** Det som kan dras: en status, Til stede i en tom celle, eller en aktivitet (#828). */
-export const KILDE = '[data-flytt], [data-flytt-tom], [data-flytt-aktivitet]'
+/** Det som kan dras: en status eller en aktivitet (#828). «Til stede» er ingen status og dras ikke (#1218). */
+export const KILDE = '[data-flytt], [data-flytt-aktivitet]'
 
 /**
  * En felles aktivitet som dras (#828): forekomsten (`<rot>:<opprinnelig>`) og
@@ -117,21 +117,12 @@ export function malFra(el: Element | null | undefined, kilde?: Flyttkilde | null
   return { el: m, target: personId ? { personId, date } : { date } }
 }
 
-/**
- * Kilden elementet ligger i, eller `null`. Til stede er cellen selv: personen
- * og datoen står i `data-mal-*` på elementet eller cellen rundt (eller som
- * «person|dato» i `data-flytt-tom`, som i prototypen).
- */
+/** Kilden elementet ligger i, eller `null`. */
 export function kildeFra(el: Element | null | undefined): { el: HTMLElement; kilde: Flyttkilde } | null {
   const k = el?.closest?.<HTMLElement>(KILDE)
   if (!k || k.closest(UTENFOR)) return null
   if (k.dataset.flyttAktivitet && k.dataset.flyttDag) return { el: k, kilde: { kind: 'aktivitet', forekomst: k.dataset.flyttAktivitet, dag: k.dataset.flyttDag } }
-  if (k.dataset.flytt) return { el: k, kilde: { kind: 'entry', entryId: k.dataset.flytt } }
-  const [p, d] = (k.dataset.flyttTom ?? '').split('|')
-  const celle = k.closest<HTMLElement>(MAL)
-  const personId = d ? p : celle?.dataset.malPerson
-  const date = d || celle?.dataset.malDato
-  return personId && date ? { el: k, kilde: { kind: 'presence', cell: { personId, date } } } : null
+  return k.dataset.flytt ? { el: k, kilde: { kind: 'entry', entryId: k.dataset.flytt } } : null
 }
 
 /** Alle målene i dokumentet i rekkefølge, ett per person og dato (til tastaturet). */
@@ -149,7 +140,7 @@ export function alleMal(rot: ParentNode = document): Mal[] {
   return ut
 }
 
-export const malnokkel = (t: DropTarget) => `${t.personId ?? ''}|${t.date}`
+const malnokkel = (t: DropTarget) => `${t.personId ?? ''}|${t.date}`
 
 export type Piltast = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown'
 export const erPiltast = (k: string): k is Piltast => k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown'
@@ -308,11 +299,6 @@ export function vurderSlipp(state: PlannerState, rolle: Role, kilde: DropSource,
   }
   const ledige = (o: MoveOption) => ledigeVakter(state, o.state, o.uncovered, navn)
 
-  // Til stede sluppet på en status: et uttrykkelig bytte, aldri en skjult sletting.
-  if (kilde.kind === 'presence') {
-    const o = a.options[0]!
-    return { type: 'valg', etikett: 'Bytt med Til stede', valg: [valg(o, 'Bytt statusene', ledige(o))] }
-  }
   if (a.outcome === 'ok') return { type: 'ok', valg: valg(a.options[0]!, describeMove(state, a, 'move'), []) }
 
   // Vakten er tatt på måldatoen: «Bytt vaktdager» og «A overtar vakten til B», for hver motpart.
@@ -367,7 +353,7 @@ export interface Lagring {
 
 /** Dagene en flytting kan endre eller vurdere konsekvensene for: kildens og målets. */
 export function berorteDager(state: PlannerState, kilde: DropSource, mal: DropTarget): IsoDate[] {
-  const fra = kilde.kind === 'presence' ? kilde.cell.date : state.entries.find((e) => e.id === kilde.entryId)?.date
+  const fra = state.entries.find((e) => e.id === kilde.entryId)?.date
   return [...new Set([fra, mal.date].filter((d): d is IsoDate => !!d))]
 }
 

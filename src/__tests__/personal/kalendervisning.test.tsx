@@ -18,6 +18,7 @@ import { forlopRundt } from '@delt/personal/forlop'
 import { entryAt, periodenesBrodager } from '@delt/personal/rules'
 import { makeState } from './fixtures'
 import type { Venterad } from '../../personal/kalender/visning'
+import { KILDE } from '../../personal/kalender/flytting/flytt'
 
 const kal = vi.hoisted(() => ({ verdi: null as unknown }))
 vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => kal.verdi, useKalenderbilde: () => kal.verdi }))
@@ -363,17 +364,17 @@ describe('ukevisningen', () => {
     expect(document.querySelector('[aria-current="date"]')?.textContent).toContain('Lør 2 jan')
   })
 
-  it('A-FLY: attributtene til flyttingen for vaktplanansvarlige: status, Til stede og slippmål', () => {
+  it('A-FLY: attributtene til flyttingen for vaktplanansvarlige: status og slippmål, aldri Til stede (#1218)', () => {
     const { ctx } = oppsett()
     render(<Ukevisning fra={UKA} ctx={ctx} />)
     const kari = celle('f1', I_DAG)
     expect(kari.querySelector('[data-flytt]')?.getAttribute('data-flytt')).toBe('e1')
     expect(kari.getAttribute('data-rad')).toBe('0')
     expect(kari.getAttribute('data-kol')).toBe('1')
-    // Til stede på en arbeidsdag uten status kan dras; ikke på helligdagen eller utenfor periodene.
-    expect(celle('f1', UKA).querySelector('[data-flytt-tom]')?.getAttribute('data-flytt-tom')).toBe(`f1|${UKA}`)
-    expect(celle('f1', '2027-01-01').querySelector('[data-flytt-tom]')).toBeNull()
-    expect(celle('f5', UKA).querySelector('[data-flytt-tom]')).toBeNull()
+    // Til stede på en arbeidsdag uten status er en tom celle: et slippmål, men ingenting å dra.
+    expect(celle('f1', UKA).getAttribute('data-mal-person')).toBe('f1')
+    expect(celle('f1', UKA).querySelector(KILDE)).toBeNull()
+    expect(celle('f1', UKA).textContent).toBe('')
     // En låst status kan vaktplanansvarlige flytte.
     expect(celle('f3', I_DAG).querySelector('[data-flytt]')?.getAttribute('data-flytt')).toBe('e4')
   })
@@ -384,7 +385,7 @@ describe('ukevisningen', () => {
     expect(celle('f2', '2026-12-30').querySelector('[data-flytt]')?.getAttribute('data-flytt')).toBe('e2')
     expect(celle('f2', '2026-12-31').querySelector('[data-flytt]')).toBeNull()
     expect(celle('f1', I_DAG).querySelector('[data-flytt]')).toBeNull()
-    expect(document.querySelector('[data-flytt-tom]')).toBeNull()
+    expect(celle('f1', UKA).querySelector(KILDE)).toBeNull()
     await userEvent.dblClick(celle('f2', '2026-12-30'))
     expect(ctx.slett).toHaveBeenCalledWith(expect.objectContaining({ id: 'e2' }))
     vi.mocked(ctx.slett).mockClear()

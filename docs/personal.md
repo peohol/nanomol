@@ -22,8 +22,8 @@ Referent, ferieplanlegging (fra 18.12.2026) og kalenderabonnement (fra
 16.12.2026). Andre fagmiljøer står av; Sandkasse er testmiljø med syntetiske
 medarbeidere. Kvalitetsrevisjonen i desember 2026 (#1071, #1072) er avsluttet.
 Åpne spørsmål og valg som ikke er vedtatt står i §8.14; det som gjenstår,
-følges opp i Issues med `ansvar:personal`. Prototypen i `peohol/vaktplan` er
-fortsatt referanse til den avvikles (§7.1, P8 i §8.11).
+følges opp i Issues med `ansvar:personal`. Prototypen i `peohol/vaktplan` avvikles
+etter Peders beslutning 21.12.2026 (§7.1, P8 i §8.11).
 
 **Dokumentene.** Dette dokumentet er rammen og fasiten for vedtatte regler
 (§6), produktpremisser (§7) og de tekniske kravene `K-…` (§8). Detaljene står
@@ -869,6 +869,10 @@ merknader står urørt.
 - **Hver status er en egen registrering** med sin merknad, sitt klokkeslett,
   sin periode, gjentakelse og aktivitet, og redigeres, flyttes og slettes for
   seg. Det er ingen øvre grense for antallet.
+- **«Til stede» er ingen registrering**, men standardstatusen når ingenting
+  annet er valgt, og kan ikke dras (B22 i §8.12, #1218). Spørsmålet om hva et
+  dratt «Til stede» skal gjøre med en celle med flere statuser, faller dermed
+  bort.
 - **Hvilke statuser som kan stå sammen, er data i fagmiljøets
   statuskatalog**, ikke kode: `combinesWith` (symmetrisk liste over
   hovedstatuser), `repeatable` (kan stå flere ganger samme dag) og
@@ -1241,9 +1245,10 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
 
 ### 7.1 Utgangspunktet
 
-Repoet [`peohol/vaktplan`](https://github.com/peohol/vaktplan) (privat) er
-referanse og prototype. Det skal beholdes som det er til integrasjonen i
-Nanomol er verifisert i piloten, og arkiveres ikke nå (P8 i §8.11). Ved etableringen 24.11.2026 hadde
+Repoet `peohol/vaktplan` (privat) var referanse og prototype. Peder
+besluttet 21.12.2026 å slette det (P8 i §8.11, #1217); lenkene til
+`vaktplan#N` i dokumentene er historiske, og reglene, designet og kravene står
+i Nanomol. Ved etableringen 24.11.2026 hadde
 det tre filer: en tom `README.md` og to regneark, `Vaktfordeling.xlsx` (ett ark
 med formler, som ser ut til å være fordelingsberegningen) og `vaktplan.xlsx`
 (ett ark med en planoversikt uten formler).
@@ -1378,8 +1383,8 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 - **Flytting.** En status flyttes direkte til en celle uten status. Har
   målet en status, velger man mellom «Bytt statusene», «Flytt og erstatt
   eksisterende status» og «Avbryt». Merknad og klokkeslett følger statusen,
-  og den siste endringen kan angres. Til stede uten status kan dras
-  som en virtuell celle og byttes med en status. I månedsvisningen
+  og den siste endringen kan angres. Til stede er standardstatusen (en
+  arbeidsdag uten status) og dras ikke (B22, 21.12.2026). I månedsvisningen
   flyttes personen med statusen til ny dato. Ved full vakttype tilbys
   eksplisitt bytte av vaktdager eller overtakelse, med alle konsekvenser
   og atomisk validering, likt i dag, uke, måned og tidslinjen (Peder
@@ -2662,15 +2667,15 @@ går parallelt.
 | **P5** | Dagen i dag og Mine vakter, med kollegenes faktiske vakttall fra den publiserte planen (vakttallene tatt bort 2.12.2026, #687) | P4, #599 | A-NY-09, A-NY-10 og A-BEL-06 og relevante A-UX; K-UI-1, K-UI-4, K-KLA-1 |
 | **P6** | Påminnelser og varsel ved endring | P4, #600, B7, B10 | A-NY-11; K-UI-1, K-VAR-1–4 |
 | **P7** | Samlet produktaksept med syntetiske data i Sandkasse og det lokale testmiljøet, negativ tilgangskontroll, ytelse og mobil. Deretter avklaringen i §3.4 og aktiveringen for OUS Klinisk farmakologi i to trinn (B21): skjermet pilot (`utprøving`) etter Peders ja, og `på` etter et nytt ja. Første plan starter fra blanke ark | P1–P6 | Hele akseptmatrisen; §3.4 ført inn; Peders ja til hvert trinn |
-| **P8** | Avvikling av prototypen, etter verifisert pilot og særskilt beslutning, med kontroll av gamle utrullinger og historikk uten å gjengi innhold | P7 | Peders beslutning |
+| **P8** | Avvikling av prototypen, etter verifisert pilot og særskilt beslutning, med kontroll av gamle utrullinger og historikk uten å gjengi innhold | P7 | Peders beslutning (21.12.2026: slettes, §8.12) |
 
 **Status 9.12.2026:** P0–P7 er gjennomført. P2–P6 er bygd og teknisk
 kontrollert, og produktaksepten er gjort (§5). Begge trinnene i P7 er
 gjennomført i OUS Klinisk farmakologi: trinn A 3.12.2026 og trinn B
 7.12.2026 ([personal-pilot.md](personal-pilot.md) §2, #690). Prøvingen på
 iPhone og varsel ved endring med flere kontoer er utsatt til etter trinn B
-(Peder 3.12.2026, [personal-pilot.md](personal-pilot.md) §3.1). P8 står
-igjen.
+(Peder 3.12.2026, [personal-pilot.md](personal-pilot.md) §3.1). P8 er
+besluttet 21.12.2026: prototypen slettes (§8.12).
 
 Teknisk sammenslåing, produktaksept og godkjenning for reell bruk er
 separate beslutninger (§5).
@@ -2716,7 +2721,7 @@ fortsatt den nøytrale teksten.
 | --- | --- | --- |
 | B1 | Hvilken designretning? | Forsiden fra B, resten fra A; én samlet prototype med alle endringene i personal-design.md. Designvalg er ikke endelig produktaksept. |
 | B17 | Ferie/Fri og tilstedeværelse? | Slå sammen Ferie og Fri til Ferie med solikon. Ferie gir fritak, ordinær deltidsfri registreres som Borte uten fritak; historikk beholder betydning. Tre konfigurerbare visningsgrupper, jf. §6.2 og §7.2. |
-| B18 | Flytting og navigasjon? | Virtuell Til stede-draggable; månedsdrag flytter person med status mellom datoer, med eksplisitt bytte/overtakelse. Alle fire visninger og detaljene i personal-design.md §4. |
+| B18 | Flytting og navigasjon? | ~~Virtuell Til stede-draggable~~ (erstattet av B22 21.12.2026); månedsdrag flytter person med status mellom datoer, med eksplisitt bytte/overtakelse. Alle fire visninger og detaljene i personal-design.md §4. |
 | B19 | Fra forslag til publisering? | Ett aktivt, delt redigerbart forslag per fagmiljø; Lag forslag → Publiser forslag eller Avbryt. Tidligere publisert plan uendret til atomisk publisering. Sikker, validert tilbaketrekking av siste publisering i 24 timer, jf. §8.7 og personal-design.md §5. |
 
 **Avgjort av Peder 3.12.2026** etter den praktiske produktaksepten:
@@ -2731,6 +2736,13 @@ fortsatt den nøytrale teksten.
 | --- | --- | --- |
 | B21 | Hvordan tas kalenderen i bruk i OUS Klinisk farmakologi? | I to separate trinn. **Trinn A, skjermet pilot (`utprøving`):** etter de nødvendige personvernavklaringene og Peders uttrykkelige ja, bare for systemarkitekter med aktivt medlemskap i fagmiljøet. Kalenderen starter fra blanke ark, medarbeidere og stillinger knyttes automatisk til medlemskapene, ingenting overføres fra Sandkasse, og øvrige ansatte ser ingen spor (K-SKJ-2), håndhevet på serveren. **Trinn B (`på`):** først etter at Peder har prøvd systemet og gitt et nytt, uttrykkelig ja. Dataene fra piloten bevares, og føringen i endringsloggen for alle kommer først da. Ingen automatisk overgang; begge trinn kan reverseres ved å slå av funksjonen uten å slette data. Eksisterende brytere og godkjenninger gjenbrukes ([personal-pilot.md](personal-pilot.md) §2) |
 
+**Avgjort av Peder 21.12.2026:**
+
+| Nr. | Spørsmål | Avgjørelse |
+| --- | --- | --- |
+| B22 | Hva skal skje når «Til stede» dras (revisjonens A5-09, [#1218](https://github.com/peohol/nanomol/issues/1218))? | «Til stede» kan ikke dras. Det er standardstatusen når ingenting annet er valgt: en arbeidsdag uten status. Erstatter den virtuelle Til stede-draggablen i B18; resten av B18 står ([personal-design.md](personal-design.md) §4) |
+| P8 | Prototypen ([#1217](https://github.com/peohol/nanomol/issues/1217)) | Slettes: repoet `peohol/vaktplan` og Vercel-prosjektet `vaktplan-prototype`. Ingenting i Nanomol er avhengig av dem |
+
 Avgjørelsene føres inn i §6 (regler) eller her, med dato.
 
 ### 8.13 Før bruk med reelle opplysninger
@@ -2743,7 +2755,7 @@ virksomheten som er ansvarlig. Ingen import av regneark eller syntetisk historik
 ark. Eneste unntak hittil: etter Peders uttrykkelige bestilling 7.12.2026 ble
 den gamle vaktplanen ført inn i pilotens kalender én gang
 ([personal-pilot.md](personal-pilot.md) §3.4). Et nytt unntak krever en ny,
-uttrykkelig bestilling fra Peder. Prototypen arkiveres eller slettes først etter P8.
+uttrykkelig bestilling fra Peder. Prototypen slettes etter Peders beslutning 21.12.2026 (P8).
 
 Beslutningsgrunnlaget med anbefalinger, og hvilke avklaringer som trengs før
 trinn A og før trinn B, står i [personal-pilot.md](personal-pilot.md) §1.
@@ -2757,12 +2769,6 @@ gjaldt.
 
 **Venter på Peder:**
 
-- Avvikling av prototypen (P8 i §8.11): det private repoet `peohol/vaktplan`
-  og Vercel-prosjektet `vaktplan-prototype` finnes fortsatt
-  ([#1217](https://github.com/peohol/nanomol/issues/1217)).
-- Hva skal skje når «Til stede» dras til en celle med flere statuser? I dag
-  byttes bare hovedstatusen (`analyzePresenceMove` i `move.ts`; revisjonens
-  A5-09, [#1218](https://github.com/peohol/nanomol/issues/1218)).
 - Skal vaktsvaret på Møte også stoppe planleggerens egen kladdevakt? I dag
   kan vaktplanansvarlig sette vakten manuelt (§6.3); håndheving i databasen
   ble bevisst ikke laget, fordi publiseringen går gjennom samme skrivesti og

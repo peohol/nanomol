@@ -499,34 +499,30 @@ describe('mus: klikk uten drag og dra og slipp (A-FLY-01, A-FLY-09)', () => {
     expect(commit).not.toHaveBeenCalled()
   })
 
-  it('Til stede kan dras fra en tom celle; på en status er det et uttrykkelig bytte', () => {
+  it('Til stede dras ikke: et trykk og drag fra en tom celle begynner ingen flytting (#1218)', () => {
     const s = added(makeState(), d('f3', MON, S.homeOffice))
     vis(s, ['f1', 'f3'], [MON])
     peker('pointerdown', celle('f1', MON), 100, 100)
     under = within(celle('f3', MON)).getByRole('button')
     peker('pointermove', document.body, 100, 200)
-    expect(document.querySelector('.flyttkort')?.textContent).toBe('Til stede')
-    expect(celle('f3', MON).getAttribute('data-slippmal')).toBe('valg')
+    expect(drar()).toBe(false)
+    expect(document.querySelector('.flyttkort')?.textContent ?? '').toBe('')
+    expect(celle('f3', MON).getAttribute('data-slippmal')).toBeNull()
     peker('pointerup', document.body, 100, 200)
-    const dialog = screen.getByRole('dialog', { name: 'Bytt med Til stede' })
-    fireEvent.click(within(dialog).getByText('Bytt statusene'))
-    const [, etter] = commit.mock.calls[0] as [string, PlannerState]
-    expect(entryAt(etter, 'f1', MON)?.statusId).toBe(S.homeOffice)
-    expect(entryAt(etter, 'f3', MON)).toBeUndefined()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(commit).not.toHaveBeenCalled()
   })
 })
 
 describe('kilden og målet leses bare fra data-attributtene', () => {
-  it('status, Til stede (fra cellen eller «person|dato») og mål, aldri inne i en boble', () => {
+  it('status og mål, aldri Til stede (en tom celle) og aldri inne i en boble', () => {
     document.body.innerHTML = `
-      <div data-mal-dato="${MON}" data-mal-person="f1" data-flytt-tom=""><i id="a"></i></div>
+      <div data-mal-dato="${MON}" data-mal-person="f1"><i id="a"></i></div>
       <div data-mal-dato="${THU}"><span data-flytt="e1"><b id="b"></b></span></div>
-      <span id="c" data-flytt-tom="f2|${THU}"></span>
       <div class="boble"><div data-mal-dato="${MON}" data-mal-person="f1"><span id="d" data-flytt="e2"></span></div></div>`
     const el = (id: string) => document.getElementById(id)
-    expect(kildeFra(el('a'))?.kilde).toEqual({ kind: 'presence', cell: { personId: 'f1', date: MON } })
+    expect(kildeFra(el('a'))).toBeNull()
     expect(kildeFra(el('b'))?.kilde).toEqual({ kind: 'entry', entryId: 'e1' })
-    expect(kildeFra(el('c'))?.kilde).toEqual({ kind: 'presence', cell: { personId: 'f2', date: THU } })
     expect(malFra(el('a'))?.target).toEqual({ personId: 'f1', date: MON })
     expect(malFra(el('b'))?.target).toEqual({ date: THU })
     expect(kildeFra(el('d'))).toBeNull()

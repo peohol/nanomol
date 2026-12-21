@@ -10,11 +10,8 @@ import {
   analyzeDateMove,
   analyzeDrop,
   commitDrop,
-  analyzePresenceMove,
   commitDateMove,
-  commitPresenceMove,
   describeMove,
-  presenceDraggable,
 } from '@delt/personal/move';
 import { dayCoverage, entryAt, entryProblems, isDutyExempt } from '@delt/personal/rules';
 import type { PlannerState } from '@delt/personal/types';
@@ -202,7 +199,7 @@ describe('ett felles slipp i dag, uke, måned og tidslinjen (analyzeDrop, Peder 
     expect(a.reasons.join(' ')).toContain('alt tildelt Per Hansen');
   });
 
-  it('et bytte mellom to helt like statuser gjør ingenting: samme dag, samme person og Til stede mot Til stede', () => {
+  it('et bytte mellom to helt like statuser gjør ingenting: samme dag og samme person', () => {
     let s = added(makeState(), d('f1', TUE, S.homeOffice, { note: 'Rapport' }));
     s = added(added(s, d('f4', TUE, S.homeOffice, { note: 'Rapport' })), d('f1', THU, S.homeOffice, { note: 'Rapport' }));
     for (const target of [{ personId: 'f4', date: TUE }, { personId: 'f1', date: THU }, { date: THU }]) {
@@ -211,8 +208,6 @@ describe('ett felles slipp i dag, uke, måned og tidslinjen (analyzeDrop, Peder 
       expect(a.options).toEqual([]);
       expect(a.reasons).toEqual([]);
     }
-    const empty = analyzeDrop(s, 'planner', { kind: 'presence', cell: { personId: 'f5', date: TUE } }, { personId: 'f3', date: TUE }, TODAY);
-    expect(empty.outcome).toBe('same');
     // Ulik merknad er ikke helt likt: da er det et vanlig bytte.
     const other = added(s, d('f5', TUE, S.homeOffice, { note: 'Møte' }));
     expect(analyzeDrop(other, 'planner', src(other, 'f1', TUE), { personId: 'f5', date: TUE }, TODAY).outcome).toBe('conflict');
@@ -298,55 +293,16 @@ describe('ett felles slipp i dag, uke, måned og tidslinjen (analyzeDrop, Peder 
       for (const o of own.options) expect(o.state.entries.filter((e) => e.date === THU && e.statusId === id)).toHaveLength(1);
     }
   });
-
-  it('Til stede sluppet på en status bytter dem, i alle visninger', () => {
-    const s = added(makeState(), d('f4', TUE, S.homeOffice));
-    const a = analyzeDrop(s, 'planner', { kind: 'presence', cell: { personId: 'f1', date: TUE } }, { personId: 'f4', date: TUE }, TODAY);
-    expect(a.outcome).toBe('ok');
-    expect(a.counterparts).toEqual([]);
-  });
 });
 
-describe('Til stede som virtuell celle (A-FLY-01, A-FLY-02)', () => {
-  const withHomeOffice = () => added(makeState(), d('f4', TUE, S.homeOffice, { note: 'Rapport' }));
-
-  it('bare en arbeidsdag uten status kan dras som Til stede', () => {
-    const s = withHomeOffice();
-    expect(presenceDraggable(s, { personId: 'f1', date: TUE }, TODAY)).toBe(true);
-    expect(presenceDraggable(s, { personId: 'f4', date: TUE }, TODAY)).toBe(false);
-    expect(presenceDraggable(s, { personId: 'f1', date: SAT }, TODAY)).toBe(false);
-    expect(() => analyzePresenceMove(s, 'planner', { personId: 'f1', date: SAT }, { personId: 'f4', date: TUE }, TODAY)).toThrow(DomainError);
-  });
-
-  it('Til stede på en statuscelle bytter: den faktiske statusen flyttes tilbake til kilden, målet blir uten status', () => {
-    const s = withHomeOffice();
-    const a = analyzePresenceMove(s, 'planner', { personId: 'f1', date: TUE }, { personId: 'f4', date: TUE }, TODAY);
-    expect(a.outcome).toBe('ok');
-    const r = commitPresenceMove(s, 'planner', { personId: 'f1', date: TUE }, { personId: 'f4', date: TUE }, TODAY);
+describe('Til stede er det en arbeidsdag uten status betyr, og dras ikke (#1218, A-FLY-01, A-FLY-02)', () => {
+  it('en status flyttet bort gjør kilden til Til stede, og en status flyttet til en tom celle erstatter Til stede', () => {
+    const s = added(makeState(), d('f4', TUE, S.homeOffice, { note: 'Rapport' }));
+    const r = commitDrop(s, 'planner', { kind: 'entry', entryId: idAt(s, 'f4', TUE) }, { personId: 'f1', date: TUE }, 'move', undefined, TODAY);
     expect(cell(r.state, 'f1', TUE)).toMatchObject({ statusId: S.homeOffice, note: 'Rapport' });
+    // Kilden står uten status, altså Til stede; ingenting lagres for den.
     expect(entryAt(r.state, 'f4', TUE)).toBeUndefined();
-    // Aldri skjult sletting: ingen status forsvinner, og ingen status lagres for Til stede.
     expect(r.removed).toEqual([]);
     expect(r.state.entries).toHaveLength(1);
-  });
-
-  it('tom til tom endrer ingenting', () => {
-    const s = withHomeOffice();
-    const a = analyzePresenceMove(s, 'planner', { personId: 'f1', date: TUE }, { personId: 'f5', date: TUE }, TODAY);
-    expect(a.outcome).toBe('same');
-    expect(a.options).toEqual([]);
-    expect(() => commitPresenceMove(s, 'planner', { personId: 'f1', date: TUE }, { personId: 'f5', date: TUE }, TODAY)).toThrow(DomainError);
-  });
-
-  it('byttet følger de vanlige reglene: en vakt kan ikke flyttes til en som ikke er kvalifisert', () => {
-    const s = added(makeState(), d('f1', TUE, S.duty1));
-    // f3 Siri Eksempel har ingen kvalifikasjoner.
-    const a = analyzePresenceMove(s, 'planner', { personId: 'f3', date: TUE }, { personId: 'f1', date: TUE }, TODAY);
-    expect(a.outcome).toBe('rejected');
-  });
-
-  it('negativt: en leser kan ikke flytte Til stede', () => {
-    const s = withHomeOffice();
-    expect(() => analyzePresenceMove(s, 'reader', { personId: 'f1', date: TUE }, { personId: 'f4', date: TUE }, TODAY)).toThrow(PermissionError);
   });
 });

@@ -1,0 +1,16 @@
+{
+  "id": "20261221-071237-d14379",
+  "semver": "patch",
+  "opprettet": "2026-12-21T07:12:37Z",
+  "sammendrag": "«Til stede» kan ikke lenger dras i kalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "«Til stede» er det en arbeidsdag uten status betyr, og kan ikke dras. Tomme dager ser like ut for alle og tar imot en status som dras dit, som før."
+  ]
+}

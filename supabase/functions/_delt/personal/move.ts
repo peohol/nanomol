@@ -1,10 +1,9 @@
 import { assertInvariants, DomainError } from './commands.ts';
 import { formatDateNo, todayIn } from './dates.ts';
 import { assertCan } from './permissions.ts';
-import { dayKind } from './people.ts';
 import { canCombine } from './kombinasjoner.ts';
 import { answerAccepting } from './catalog.ts';
-import { atDate, coverageEffects, dayCoverage, displacedByDuty, displacedNote, dutiesAt, entriesAt, entriesByDate, entryAt, personById, planSet, requiredCount, rulesForDate, statusIndex, type Cell, type CoverageEffect, type EntryDraft, type SetPlan } from './rules.ts';
+import { atDate, coverageEffects, dayCoverage, displacedByDuty, displacedNote, dutiesAt, entriesAt, entriesByDate, personById, planSet, requiredCount, rulesForDate, statusIndex, type Cell, type CoverageEffect, type EntryDraft, type SetPlan } from './rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role } from './types.ts';
 
 /**
@@ -22,9 +21,8 @@ import type { CalendarEntry, IsoDate, PlannerState, Role } from './types.ts';
  *   tredje person. Er vakten tatt på måldatoen, avvises den med årsak. Til
  *   egen rad gir `analyzeDrop` i stedet de samme valgene som i måneden.
  *
- * «Til stede» uten status kan dras som en virtuell celle (`analyzePresenceMove`):
- * slippes den på en celle med status, flyttes den statusen til den tomme
- * kilden, og målet blir uten status. Tom til tom endrer ingenting.
+ * «Til stede» er ikke en status, men det en arbeidsdag uten status betyr, og
+ * kan ikke dras (Peder 21.12.2026, #1218). Bare registreringer flyttes.
  *
  * I månedsvisningen flyttes personen med statusen til en ny dato
  * (`analyzeDateMove`). Er vakttypen alt fullt bemannet av andre den dagen,
@@ -213,38 +211,6 @@ function chosen(a: MoveAnalysis, kind: MoveKind, counterpartId?: string): MoveOp
 }
 
 // ---------------------------------------------------------------------------
-// Til stede som virtuell celle (B18)
-// ---------------------------------------------------------------------------
-
-/** Kan cellen dras som «Til stede»: aktiv, planlagt til stede på en arbeidsdag og uten registrert status? */
-export function presenceDraggable(state: PlannerState, cell: Cell, today: IsoDate = todayIn(state.unit.timeZone)): boolean {
-  const s = atDate(state, cell.date, today);
-  return !entryAt(state, cell.personId, cell.date, today) && dayKind(personById(s, cell.personId), cell.date, s.rules) === 'work';
-}
-
-/**
- * Vurder å slippe den virtuelle «Til stede»-cellen `from` på `to`. Har målet
- * en status, er det et uttrykkelig bytte: statusen flyttes til den tomme
- * kilden, og målet blir uten status. Det er den samme flyttingen som å dra
- * målets status til kilden, med de samme kravene og rettighetene. Ingen
- * status lagres for «Til stede». Tom til tom endrer ingenting (`same`).
- */
-export function analyzePresenceMove(state: PlannerState, role: Role, from: Cell, to: Cell, today: IsoDate = todayIn(state.unit.timeZone)): MoveAnalysis {
-  assertCan(role, 'editCalendar');
-  if (!presenceDraggable(state, from, today)) throw new DomainError('Bare en dag der personen er planlagt til stede uten status, kan flyttes som «Til stede».');
-  const target = entryAt(state, to.personId, to.date, today);
-  if (!target) {
-    const placeholder: CalendarEntry = { id: '', ...from, statusId: '', ruleVersion: 0 };
-    return { entry: placeholder, to, outcome: 'same', reasons: [], options: [] };
-  }
-  return analyzeMove(state, role, target.id, from, today);
-}
-
-export function commitPresenceMove(current: PlannerState, role: Role, from: Cell, to: Cell, today: IsoDate = todayIn(current.unit.timeZone)): MoveOption {
-  return chosen(analyzePresenceMove(current, role, from, to, today), 'move');
-}
-
-// ---------------------------------------------------------------------------
 // Månedsvisningen: personen med statusen til en ny dato (B18)
 // ---------------------------------------------------------------------------
 
@@ -347,8 +313,8 @@ export function describeMove(state: PlannerState, a: Pick<MoveAnalysis, 'entry' 
 // Ett felles slipp for dag, uke, måned og helår (Peder 27.11.2026)
 // ---------------------------------------------------------------------------
 
-/** Det som dras: en status, eller den virtuelle «Til stede» i en tom celle. */
-export type DropSource = { kind: 'entry'; entryId: string } | { kind: 'presence'; cell: Cell };
+/** Det som dras: en status. «Til stede» er ingen status og dras ikke (#1218). */
+export type DropSource = { kind: 'entry'; entryId: string };
 
 /** Der det slippes: en dato (måned) eller en persons celle (dag, uke, helår). */
 export interface DropTarget {
@@ -368,15 +334,10 @@ export interface DropTarget {
  * - Ellers flyttes statusen til cellen, med bytte eller erstatning når
  *   cellen har en annen status (`analyzeMove`). Sluppet rett på en annens
  *   status er det et forsøk på å bytte de to statusene.
- * - Til stede sluppet på en status bytter dem (`analyzePresenceMove`).
  *
  * Svaret har alltid `counterparts`; tom liste når det ikke er en datoflytting.
  */
 export function analyzeDrop(state: PlannerState, role: Role, source: DropSource, target: DropTarget, today: IsoDate = todayIn(state.unit.timeZone)): DateMoveAnalysis {
-  if (source.kind === 'presence') {
-    const cell: Cell = { personId: target.personId ?? source.cell.personId, date: target.date };
-    return { ...analyzePresenceMove(state, role, source.cell, cell, today), counterparts: [] };
-  }
   const entry = entryById(state, source.entryId);
   if (!target.personId || target.personId === entry.personId) return analyzeDateMove(state, role, entry.id, target.date, today);
   // Samme status i cellen (også ved siden av andre, #1028), bare for vakttyper (én per dag eller med
