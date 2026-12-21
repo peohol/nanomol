@@ -11,7 +11,7 @@
  * før den samlede bekreftelsen i linjen nederst.
  */
 import { useCallback, useId, useMemo, useState, type ReactNode } from 'react'
-import type { Feriescenario, Onskedel, Vurdering } from '@delt/personal/ferie'
+import { statusIArt, type Feriescenario, type Onskeart, type Onskedel, type Vurdering } from '@delt/personal/ferie'
 import { datospenn } from '@delt/personal/forlop'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Button } from '../../components/Button'
@@ -55,7 +55,9 @@ import {
   tilBekreftelse,
   UTEN_FILTER,
   ALLE_UTVALG,
-  UTVALG,
+  artnavn,
+  stor,
+  utvalgene,
   valgFor,
   type Feriefilter,
   type Gruppering,
@@ -136,14 +138,16 @@ export function Ferieside({ fagmiljo, grunnlag, hentPaNytt: hentGrunnlag }: Fane
     { id: 'arkiv' as const, navn: 'Arkiv' },
   ]
   const bro = useMemo(() => brodagerI(grunnlag, fagmiljo.id, iDag), [grunnlag, fagmiljo.id, iDag])
-  const visning = { fagmiljo: fagmiljo.id, navn, iDag, bro, tidssone, onBortfalt: bortfalt }
+  const statuser = useMemo(() => statuserI(grunnlag.svar), [grunnlag.svar])
+  const navnPaArt = useCallback((art: Onskeart) => artnavn(art, (s) => statuser.get(s)?.name), [statuser])
+  const visning = { fagmiljo: fagmiljo.id, navn, iDag, bro, tidssone, artnavn: navnPaArt, onBortfalt: bortfalt }
   return (
     <Profilbilder medarbeidere={medarbeidere}>
       <div className="gruppeside__del ferie">
         <Fanevalg faner={faner} fane={del} felles={felles} etikett="Ferie" className="ferie__deler" faneklasse="ferie__delvalg" onVelg={settDel} />
         <div role="tabpanel" id={fanepanelId(felles, del)} aria-labelledby={faneId(felles, del)} className="ferie__del-innhold">
           {del === 'onsker' ? (
-            <Ferieonsker grunnlag={grunnlag} ferie={ferie} {...visning} />
+            <Ferieonsker grunnlag={grunnlag} ferie={ferie} statuser={statuser} {...visning} />
           ) : del === 'endringer' ? (
             <Ferieendringer saker={saker.tilstand} hentPaNytt={saker.hentPaNytt} {...visning} />
           ) : (
@@ -164,13 +168,14 @@ function Ferieonsker({
   iDag,
   bro,
   tidssone,
+  artnavn: navnPaArt,
+  statuser,
   onBortfalt: hentGrunnlag,
-}: Ferievisning & { grunnlag: Faneinnhold['grunnlag']; ferie: Ferietilstand }) {
+}: Ferievisning & { grunnlag: Faneinnhold['grunnlag']; ferie: Ferietilstand; statuser: ReadonlyMap<string, StatusDefinition> }) {
   const id = useId()
   const fagmiljo = { id: fagmiljoId }
-  const statuser = useMemo(() => statuserI(grunnlag.svar), [grunnlag.svar])
 
-  const [utvalg, settUtvalg] = useHusket<Utvalg>(`ferie/${fagmiljo.id}/utvalg`, ALLE_UTVALG, enAv(UTVALG))
+  const [utvalg, settUtvalg] = useHusket<Utvalg>(`ferie/${fagmiljo.id}/utvalg`, ALLE_UTVALG, enAv(utvalgene(false)))
   const [gruppering, settGruppering] = useHusket<Gruppering>(`ferie/${fagmiljo.id}/gruppering`, 'medarbeider', enAv(GRUPPERINGER))
   const [filter, settFilter] = useBevart<Feriefilter>(`ferie/${fagmiljo.id}/filter`, UTEN_FILTER, FILTERFORM)
   const [bekrefter, settBekrefter] = useState(false)
@@ -182,6 +187,7 @@ function Ferieonsker({
   const grunnlaget = useMemo(() => tilBekreftelse(ferie.onsker, synlig, iDag), [ferie.onsker, synlig, iDag])
   const medOnsker = useMemo(() => [...new Set(ferie.onsker.map((o) => o.medarbeider))].sort((a, b) => navn(a).localeCompare(navn(b), 'nb')), [ferie.onsker, navn])
   const oppsett = ferie.tilstand.status === 'klar' ? ferie.tilstand.data.oppsett : null
+  const utvalgsvalg = utvalgene(!!oppsett?.approvalStatuses?.length)
 
   // Bemanningen: simulert i nettleseren fra kalenderen, med valgene som vises (#1047).
   const [scenario, settScenario] = useHusket<Feriescenario>(`ferie/${fagmiljo.id}/scenario`, 'forelopige', enAv(SCENARIOER))
@@ -228,7 +234,8 @@ function Ferieonsker({
         lokal={ferie.lokale.get(k)}
         visNavn={visNavn}
         navn={navn}
-        status={statuser.get(o.art === 'onske' ? (oppsett?.wishStatus ?? '') : (oppsett?.vacationStatus ?? ''))}
+        status={oppsett ? statuser.get(statusIArt(oppsett, o.art)) : undefined}
+        artnavn={navnPaArt}
         iDag={iDag}
         tidssone={tidssone}
         onVurder={ferie.vurder}
@@ -244,7 +251,7 @@ function Ferieonsker({
             <Trinnbryter etikett="Visning" valg={ONSKEVISNINGER} verdi={visning} onVelg={settVisning} />
           </Navngitt>
           <Navngitt navn="Vis">
-            <Trinnbryter etikett="Vis" valg={UTVALG} verdi={utvalg} onVelg={settUtvalg} />
+            <Trinnbryter etikett="Vis" valg={utvalgsvalg} verdi={utvalg} onVelg={settUtvalg} />
           </Navngitt>
           {visning === 'liste' && (
             <Navngitt navn="Grupper etter">
@@ -355,7 +362,8 @@ function Ferieonsker({
               dager={dagene}
               komplett={kalenderen.data.komplett}
               bemanning={bemanning?.[scenario] ?? null}
-              feriestatus={statuser.get(oppsett?.vacationStatus ?? '')}
+              statusFor={(art: Onskeart) => (oppsett ? statuser.get(statusIArt(oppsett, art)) : undefined)}
+              artnavn={navnPaArt}
               iDag={iDag}
               bro={bro}
               navn={navn}
@@ -403,6 +411,7 @@ function Ferieonsker({
           grunnlag={grunnlaget}
           onsker={ferie.onsker}
           navn={navn}
+          artnavn={navnPaArt}
           iDag={iDag}
           venter={ferie.ulagret}
           kritiskeDager={kritiske}
@@ -459,6 +468,7 @@ function Onskerad({
   visNavn,
   navn,
   status,
+  artnavn: navnPaArt,
   iDag,
   tidssone,
   onVurder,
@@ -468,6 +478,7 @@ function Onskerad({
   visNavn: boolean
   navn: (m: string | null) => string
   status?: StatusDefinition
+  artnavn: (art: Onskeart) => string
   iDag: IsoDate
   tidssone: string
   onVurder: (o: Ferieonske, deler: Onskedel[]) => void
@@ -490,7 +501,7 @@ function Onskerad({
           <span className="ferie__datoer">{datoer}</span>
           <span className="ferie__meta">
             {antall(o.arbeidsdager, 'arbeidsdag', 'arbeidsdager')}
-            {o.art === 'ferie' && ' · Ferie uten ledergodkjenning'}
+            {o.art !== 'onske' && ` · ${stor(navnPaArt(o.art))} uten ledergodkjenning`}
           </span>
           {o.merknader.length > 0 && <span className="ferie__merknad">{o.merknader.join(' · ')}</span>}
         </span>

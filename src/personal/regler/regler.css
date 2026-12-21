@@ -315,6 +315,14 @@
   min-width: 9rem;
 }
 
+/* Statusene leder godkjenner i tillegg til ferien (#1236): en feltgruppe uten egen ramme. */
+.personalregler__godkjenner {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
 .personalregler__stillinger {
   display: flex;
   flex-wrap: wrap;

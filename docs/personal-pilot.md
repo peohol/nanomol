@@ -385,6 +385,16 @@ Deretter utpeker den lokale administratoren de ferieansvarlige i fanen
 Medarbeidere; før det ser ingen fanen Ferie. Den slås av med bryteren
 (Administrasjon → Funksjoner).
 
+**Avspasering (Peder 21.12.2026, #1236):** etter ønske fra lederen behandles
+også Avspasering medarbeideren har lagt inn selv, som ferie lagt inn selv: den
+står uten ledergodkjenning til de ferieansvarlige godkjenner eller avviser den
+i den samme bekreftelsen. Migrasjonen
+`20261221110100_personal_ferie_avspasering.sql` gir oppsettet i OUS Klinisk
+farmakologi og Sandkasse dette (`approvalStatuses`). Ingen nye slags
+opplysninger lagres: vurderingene, vedtakene, godkjenningene og avslagene i
+tabellen under gjelder da også avspaseringen, uten grunn eller saldo, og en
+godkjenning i appen erstatter heller ikke registreringen i GAT.
+
 **Det som lagres i tillegg**, kontrollert i koden 18.12.2026:
 
 | Hva | Om hvem | Merknad |

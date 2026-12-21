@@ -6,10 +6,10 @@
  * `Kalenderfeil.konflikt` er en vurdering eller et ønske som er endret siden
  * det ble hentet, og `FinnesIkke` er funksjonen som er slått av.
  */
-import type { Onskeart, Onskedel, Vurdering } from '@delt/personal/ferie'
+import { erOnskeart, type Onskeart, type Onskedel, type Vurdering } from '@delt/personal/ferie'
 import { cellKey } from '@delt/personal/rules'
 import { isIsoDate } from '@delt/personal/dates'
-import type { IsoDate } from '@delt/personal/types'
+import type { IsoDate, VacationSettings } from '@delt/personal/types'
 import { kall } from '../kalender/api'
 import { lesStillinger, liste, objekt, tall, tekst, type Stillingsperiode } from '../kalender/data'
 
@@ -23,7 +23,7 @@ export interface Ferievurdering {
   vurdertKl: string
 }
 
-/** Et ønske: et forløp av ønskestatusen, eller av feriestatusen på datoer uten godkjenning. */
+/** Et ønske: et forløp av ønskestatusen, eller av feriestatusen eller en annen status leder godkjenner på datoer uten godkjenning. */
 export interface Ferieonske {
   medarbeider: string
   art: Onskeart
@@ -35,12 +35,8 @@ export interface Ferieonske {
   vurdering: Ferievurdering | null
 }
 
-/** Hvilke statuser som er ønsket og ferien et ønske blir (`RuleSet.vacation`). */
-export interface Ferieoppsett {
-  wishStatus: string
-  vacationStatus: string
-  changeNotice?: string
-}
+/** Hvilke statuser som er ønsket, ferien et ønske blir og de andre leder godkjenner (`RuleSet.vacation`). */
+export type Ferieoppsett = VacationSettings
 
 export interface Feriesvar {
   /** `null` når oppsettet ikke har ferieplanlegging. */
@@ -84,7 +80,7 @@ function lesOnske(v: unknown): Ferieonske | null {
   const medarbeider = tekst(o.medarbeider)
   const fra = dato(o.fra)
   const til = dato(o.til)
-  if (!medarbeider || !fra || !til || (o.art !== 'onske' && o.art !== 'ferie')) return null
+  if (!medarbeider || !fra || !til || !erOnskeart(o.art)) return null
   return {
     medarbeider,
     art: o.art,
@@ -103,8 +99,12 @@ export function lesFerie(v: unknown): Feriesvar {
   const wishStatus = tekst(oppsett.wishStatus)
   const vacationStatus = tekst(oppsett.vacationStatus)
   const changeNotice = tekst(oppsett.changeNotice)
+  const approvalStatuses = liste(oppsett.approvalStatuses).flatMap((x) => tekst(x) ?? [])
   return {
-    oppsett: wishStatus && vacationStatus ? { wishStatus, vacationStatus, ...(changeNotice ? { changeNotice } : {}) } : null,
+    oppsett:
+      wishStatus && vacationStatus
+        ? { wishStatus, vacationStatus, ...(approvalStatuses.length ? { approvalStatuses } : {}), ...(changeNotice ? { changeNotice } : {}) }
+        : null,
     onsker: liste(o.onsker).flatMap((x) => lesOnske(x) ?? []),
   }
 }
@@ -138,27 +138,40 @@ export interface Ferieavslag {
   art: Onskeart
 }
 
-/** Ferien i kalenderen: de godkjente datoene (`cellKey`) og den innloggedes egne avslag. */
+/**
+ * De godkjente datoene (`cellKey`) med statusen godkjenningen gjelder:
+ * feriestatusen, eller en annen status leder har godkjent (#1236). Tom tekst:
+ * databasen sa ikke hvilken (en eldre versjon), og det er feriestatusen.
+ */
+export type Godkjente = ReadonlyMap<string, string>
+
+/** Har en registrering med statusen godkjenningen på datoen? `feriestatus` gjelder når databasen ikke sa hvilken status. */
+export function godkjentPaa(godkjente: Godkjente, personId: string, dato: IsoDate, statusId: string, feriestatus: string | undefined): boolean {
+  const s = godkjente.get(cellKey(personId, dato))
+  return s !== undefined && statusId === (s || feriestatus)
+}
+
+/** Ferien i kalenderen: de godkjente datoene og den innloggedes egne avslag. */
 export interface Feriekalender {
-  godkjente: ReadonlySet<string>
+  godkjente: Godkjente
   avslag: Ferieavslag[]
 }
 
 export function lesFeriekalender(v: unknown): Feriekalender {
   const o = objekt(v)
-  const godkjente = new Set(
-    liste(o.godkjente).flatMap((x) => {
+  const godkjente = new Map(
+    liste(o.godkjente).flatMap((x): [string, string][] => {
       const g = objekt(x)
       const m = tekst(g.medarbeider)
       const d = tekst(g.dato)
-      return m && d ? [cellKey(m, d)] : []
+      return m && d ? [[cellKey(m, d), tekst(g.status) ?? '']] : []
     }),
   )
   const avslag = liste(o.avslag).flatMap((x): Ferieavslag[] => {
     const a = objekt(x)
     const vedtak = tekst(a.vedtak)
     const datoer = liste(a.datoer).flatMap((d) => tekst(d) ?? [])
-    return vedtak && datoer.length ? [{ vedtak, datoer, art: a.art === 'ferie' ? 'ferie' : 'onske' }] : []
+    return vedtak && datoer.length ? [{ vedtak, datoer, art: erOnskeart(a.art) ? a.art : 'onske' }] : []
   })
   return { godkjente, avslag }
 }
@@ -189,6 +202,9 @@ export interface Feriebeskjed {
   beslutning: 'godkjent' | 'avvist'
   fra: IsoDate
   til: IsoDate
+  art: Onskeart
+  /** Navnet på statusen for en annen status leder har behandlet («Avspasering», #1236); ellers utelatt. */
+  navn?: string
 }
 
 export interface Feriebeskjeder {
@@ -205,7 +221,8 @@ export function lesFeriebeskjeder(v: unknown): Feriebeskjeder {
     const fra = dato(o.fra)
     const til = dato(o.til)
     const beslutning = o.beslutning === 'godkjent' || o.beslutning === 'avvist' ? o.beslutning : null
-    return id && fra && til && beslutning ? [{ id, beslutning, fra, til }] : []
+    const navn = tekst(o.navn)
+    return id && fra && til && beslutning ? [{ id, beslutning, fra, til, art: erOnskeart(o.art) ? o.art : 'onske', ...(navn ? { navn } : {}) }] : []
   })
   return { iDag: dato(svar.i_dag) ?? new Date().toISOString().slice(0, 10), beskjeder }
 }
@@ -286,7 +303,7 @@ function lesSak(v: unknown): Feriesak | null {
   const vid = tekst(vt.id)
   const fra = dato(vt.fra)
   const til = dato(vt.til)
-  if (!id || !medarbeider || !vid || !fra || !til || (vt.art !== 'onske' && vt.art !== 'ferie')) return null
+  if (!id || !medarbeider || !vid || !fra || !til || !erOnskeart(vt.art)) return null
   return {
     id,
     medarbeider,
@@ -308,7 +325,7 @@ function lesVedtak(v: unknown): Ferievedtak | null {
   const medarbeider = tekst(o.medarbeider)
   const fra = dato(o.fra)
   const til = dato(o.til)
-  if (!id || !medarbeider || !fra || !til || (o.art !== 'onske' && o.art !== 'ferie') || (o.beslutning !== 'godkjent' && o.beslutning !== 'avvist')) return null
+  if (!id || !medarbeider || !fra || !til || !erOnskeart(o.art) || (o.beslutning !== 'godkjent' && o.beslutning !== 'avvist')) return null
   return {
     id,
     medarbeider,

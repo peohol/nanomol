@@ -1746,6 +1746,17 @@ AS $function$
     ), false)
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.er_ferieart(art text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+begin
+  return art in ('onske', 'ferie') or art ~ '^status:[a-z0-9]+(-[a-z0-9]+)*$';
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.er_forekomst_i_bilderad(e jsonb, dato date)
  RETURNS boolean
  LANGUAGE sql
@@ -2020,6 +2031,37 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.ferie_art(v jsonb, status text)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+begin
+  return case
+    when v is null or status is null then null
+    when status = v ->> 'wishStatus' then 'onske'
+    when status = v ->> 'vacationStatus' then 'ferie'
+    when status = any (personal.ferie_godkjenningsstatuser(v)) then 'status:' || status
+  end;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.ferie_artstatus(v jsonb, art text)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+begin
+  return case
+    when art = 'onske' then v ->> 'wishStatus'
+    when art = 'ferie' then v ->> 'vacationStatus'
+    when art like 'status:%' then substr(art, char_length('status:') + 1)
+  end;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.ferie_avvis(fagmiljo uuid, endringer jsonb)
  RETURNS void
  LANGUAGE plpgsql
@@ -2098,11 +2140,10 @@ begin
   where x.medarbeider_id = ferie_etter_dagendring.medarbeider and x.dato = ferie_etter_dagendring.dato
   for update;
   if found then
-    select o.regler -> 'vacation' ->> 'vacationStatus' into feriestatus
-    from personal.oppsett o
-    where o.fagmiljo_id = ferie_etter_dagendring.fagmiljo and o.regler ? 'vacation'
-    order by o.versjon desc
-    limit 1;
+    -- Statusen vedtaket godkjente: feriestatusen, eller den andre statusen leder godkjente (#1236).
+    select personal.ferie_godkjent_status(personal.ferieoppsett_sist(ferie_etter_dagendring.fagmiljo), v.art) into feriestatus
+    from personal.ferievedtak v
+    where v.id = g.vedtak_id;
   end if;
   if feriestatus is not null and not exists (
     select 1 from personal.oppforinger o
@@ -2156,8 +2197,8 @@ declare
   feriestatuser constant text[] := array(
     select distinct v.status
     from personal.oppsett o
-    cross join lateral (values (o.regler -> 'vacation' ->> 'wishStatus'), (o.regler -> 'vacation' ->> 'vacationStatus')) v (status)
-    where o.fagmiljo_id = f and o.regler ? 'vacation' and v.status is not null);
+    cross join lateral unnest(personal.ferie_statuser(o.regler -> 'vacation')) v (status)
+    where o.fagmiljo_id = f and o.regler ? 'vacation');
   medarbeider uuid;
   a record;
   x record;
@@ -2261,6 +2302,38 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.ferie_godkjenningsstatuser(v jsonb)
+ RETURNS text[]
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+begin
+  if v is null then
+    return '{}'::text[];
+  end if;
+  return array(
+    select t.s
+    from unnest(array[v ->> 'vacationStatus'] || array(
+      select jsonb_array_elements_text(case when jsonb_typeof(v -> 'approvalStatuses') = 'array' then v -> 'approvalStatuses' else '[]'::jsonb end)
+    )) with ordinality t (s, n)
+    where t.s is not null
+    group by t.s
+    order by min(t.n));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.ferie_godkjent_status(v jsonb, art text)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+begin
+  return case when art = 'onske' then v ->> 'vacationStatus' else personal.ferie_artstatus(v, art) end;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.ferie_ledig(medarbeider uuid, dato date)
  RETURNS boolean
  LANGUAGE sql
@@ -2350,6 +2423,20 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.ferie_statuser(v jsonb)
+ RETURNS text[]
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+begin
+  if v is null then
+    return '{}'::text[];
+  end if;
+  return array(select s from unnest(array[v ->> 'wishStatus'] || personal.ferie_godkjenningsstatuser(v)) s where s is not null);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.ferie_uten_godkjenning(medarbeider uuid, dato date, feriestatus text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2429,8 +2516,14 @@ declare
   r record;
 begin
   for r in
-    select n.fagmiljo_id, n.medarbeider_id, m.b
-    from (select distinct t.fagmiljo_id, t.medarbeider_id from nye t) n
+    select n.fagmiljo_id, n.medarbeider_id, m.b, n.bare_ferie
+    from (
+      select t.fagmiljo_id, t.medarbeider_id,
+        -- Gjelder alt ferieønsker eller ferie (ikke en annen status leder godkjenner, #1236)?
+        bool_and(not exists (select 1 from personal.ferievedtak v where v.id = t.vedtak_id and v.art like 'status:%')) as bare_ferie
+      from nye t
+      group by t.fagmiljo_id, t.medarbeider_id
+    ) n
     cross join lateral personal.varselmottakere(n.fagmiljo_id, n.medarbeider_id) m (b)
     where intern.enhetsvarselvalg_pa('ferie', m.b)
     order by n.fagmiljo_id, m.b
@@ -2439,8 +2532,9 @@ begin
       'bruker', r.b,
       'fagmiljo', r.fagmiljo_id,
       'nokkel', 'ferie:' || r.fagmiljo_id,
-      'tittel', 'Svar på ferieønske',
-      'tekst', 'Leder har behandlet ferieønsket ditt. Trykk for å se svaret.',
+      'tittel', case when r.bare_ferie then 'Svar på ferieønske' else 'Svar fra leder' end,
+      'tekst', case when r.bare_ferie then 'Leder har behandlet ferieønsket ditt. Trykk for å se svaret.'
+        else 'Leder har behandlet fraværet ditt. Trykk for å se svaret.' end,
       'sti', personal.dagsti(r.fagmiljo_id, (
         select min(v.fra) from personal.feriebeskjeder b
         join personal.ferievedtak v on v.id = b.vedtak_id
@@ -2463,6 +2557,7 @@ CREATE OR REPLACE FUNCTION personal.ferieonsker(fagmiljo uuid, medarbeider uuid 
 AS $function$
   with i as (
     select r -> 'vacation' ->> 'wishStatus' as onske, r -> 'vacation' ->> 'vacationStatus' as ferie,
+      personal.ferie_godkjenningsstatuser(r -> 'vacation') as egne,
       coalesce((r -> 'periodsBridgeDaysOff') = 'true'::jsonb, false) as bro, r as regler,
       personal.i_dag(ferieonsker.fagmiljo) as i_dag
     from (select (personal.gjeldende_oppsett(ferieonsker.fagmiljo)).regler as r) x
@@ -2470,13 +2565,13 @@ AS $function$
   ),
   d as (
     select o.medarbeider_id, o.dato, o.merknad, o.serie, o.status_id,
-      case when o.status_id = i.onske then 'onske' else 'ferie' end as art
+      case when o.status_id = i.onske then 'onske' when o.status_id = i.ferie then 'ferie' else 'status:' || o.status_id end as art
     from i
     join personal.oppforinger o
       on o.fagmiljo_id = ferieonsker.fagmiljo
       and (ferieonsker.medarbeider is null or o.medarbeider_id = ferieonsker.medarbeider)
       and o.dato >= i.i_dag - 400
-      and (o.status_id = i.onske or (o.status_id = i.ferie and not exists (
+      and (o.status_id = i.onske or (o.status_id = any (i.egne) and not exists (
         select 1 from personal.feriegodkjenninger g where g.medarbeider_id = o.medarbeider_id and g.dato = o.dato)))
   ),
   n as (
@@ -2522,6 +2617,22 @@ AS $function$
   select (personal.gjeldende_oppsett(ferieoppsett.fagmiljo)).regler -> 'vacation'
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.ferieoppsett_sist(fagmiljo uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  return (
+    select o.regler -> 'vacation'
+    from personal.oppsett o
+    where o.fagmiljo_id = ferieoppsett_sist.fagmiljo and o.regler ? 'vacation'
+    order by o.versjon desc
+    limit 1);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.feriesak_gjenopprettbare(s personal.feriesaker)
  RETURNS date[]
  LANGUAGE plpgsql
@@ -2529,7 +2640,8 @@ CREATE OR REPLACE FUNCTION personal.feriesak_gjenopprettbare(s personal.feriesak
  SET search_path TO ''
 AS $function$
 declare
-  feriestatus constant text := personal.ferieoppsett(s.fagmiljo_id) ->> 'vacationStatus';
+  feriestatus constant text := personal.ferie_godkjent_status(personal.ferieoppsett(s.fagmiljo_id),
+    (select v.art from personal.ferievedtak v where v.id = s.vedtak_id));
   i_dag constant date := personal.i_dag(s.fagmiljo_id);
 begin
   if s.avklart_kl is not null
@@ -5605,12 +5717,9 @@ begin
     opphav := case
       -- En registrering som fjernes fordi medlemskapet avsluttes (`personal.avslutt_medarbeider`, #1114).
       when tg_op = 'DELETE' and current_setting('personal.opphav', true) = 'medlemskap' then 'medlemskap'
-      -- Et ferieønske (eller egenregistrert ferie) som fjernes fordi det er avvist (`personal_bekreft_ferie`).
+      -- Et ferieønske (eller egenregistrert ferie eller avspasering, #1236) som fjernes fordi det er avvist (`personal_bekreft_ferie`).
       when tg_op = 'DELETE' and current_setting('personal.opphav', true) = 'ferieavslag'
-        and old.status_id in (
-          select personal.ferieoppsett(old.fagmiljo_id) ->> 'wishStatus'
-          union all select personal.ferieoppsett(old.fagmiljo_id) ->> 'vacationStatus'
-        ) then 'ferieavslag'
+        and old.status_id = any (personal.ferie_statuser(personal.ferieoppsett(old.fagmiljo_id))) then 'ferieavslag'
       when tg_op <> 'DELETE' and publiserer is not null and exists (
         select 1 from personal.kladdceller c
         where c.kladd_id = publiserer::uuid and c.medarbeider_id = rad.medarbeider_id and c.dato = rad.dato and c.fra_forslag
@@ -6570,24 +6679,31 @@ CREATE OR REPLACE FUNCTION personal.oppsett_onskestatus()
  SET search_path TO ''
 AS $function$
 declare
-  ny constant text := new.regler -> 'vacation' ->> 'wishStatus';
-  forrige text;
+  ny constant jsonb := new.regler -> 'vacation';
+  forrige jsonb;
 begin
   if ny is null then
     return null;
   end if;
-  select o.regler -> 'vacation' ->> 'wishStatus' into forrige
+  select o.regler -> 'vacation' into forrige
   from personal.oppsett o
   where o.fagmiljo_id = new.fagmiljo_id and o.versjon < new.versjon and o.regler ? 'vacation'
   order by o.versjon desc
   limit 1;
-  if forrige is not null and forrige <> ny then
-    -- Samme lås som vurderingen og bekreftelsen, medarbeiderne i fast rekkefølge.
-    perform personal.las_ferieonsker(x.id)
-    from (select distinct r.medarbeider_id as id from personal.ferievurderinger r
-          where r.fagmiljo_id = new.fagmiljo_id and r.art = 'onske' order by 1) x;
-    delete from personal.ferievurderinger r where r.fagmiljo_id = new.fagmiljo_id and r.art = 'onske';
+  if forrige is null then
+    return null;
   end if;
+  -- En vurdering gjelder ønsker av én status (arten): har statusen fått en annen art, eller
+  -- behandles den ikke lenger (#1236), er det nye ønsker, og vurderingen nullstilles.
+  -- Samme lås som vurderingen og bekreftelsen, medarbeiderne i fast rekkefølge.
+  perform personal.las_ferieonsker(x.id)
+  from (select distinct r.medarbeider_id as id from personal.ferievurderinger r
+        where r.fagmiljo_id = new.fagmiljo_id
+          and personal.ferie_art(ny, personal.ferie_artstatus(forrige, r.art)) is distinct from r.art
+        order by 1) x;
+  delete from personal.ferievurderinger r
+  where r.fagmiljo_id = new.fagmiljo_id
+    and personal.ferie_art(ny, personal.ferie_artstatus(forrige, r.art)) is distinct from r.art;
   return null;
 end;
 $function$;
@@ -6609,6 +6725,12 @@ declare
   stillinger text[] := '{}';
   c jsonb;
   terskel constant int := 50;
+  ekstra text[];
+  sett text[];
+  alle text[];
+  sx text;
+  d jsonb;
+  e jsonb;
 begin
   -- Den semantiske kontrollen bare når formen er riktig.
   if cardinality(personal.oppsettformfeil(regler)) > 0 then
@@ -6633,6 +6755,39 @@ begin
     ) then
       feil := feil || 'Ferieplanleggingen kan ikke gjelde en status som bemannes.'::text;
     end if;
+    -- De andre statusene leder godkjenner (#1236), som `approvalStatusErrors` i ferie.ts.
+    ekstra := array(select jsonb_array_elements_text(coalesce(v -> 'approvalStatuses', '[]'::jsonb)));
+    sett := array[v ->> 'wishStatus', v ->> 'vacationStatus'];
+    foreach sx in array ekstra loop
+      d := personal.hovedstatusdef(regler, sx);
+      if d is null then
+        feil := feil || 'Ferieplanleggingen viser til en status som ikke finnes.'::text;
+      elsif (d -> 'wish') = 'true'::jsonb then
+        feil := feil || format('«%s» er et ønske og kan ikke være en status leder godkjenner.', d ->> 'name');
+      elsif (d -> 'uniquePerDay') = 'true'::jsonb
+         or exists (select 1 from jsonb_array_elements(regler -> 'staffing') b where b ->> 'statusId' = sx) then
+        feil := feil || 'Ferieplanleggingen kan ikke gjelde en status som bemannes.'::text;
+      end if;
+      if d is not null and sx = any (sett) then
+        feil := feil || format('«%s» står flere ganger i ferieplanleggingen.', d ->> 'name');
+      end if;
+      sett := sett || sx;
+    end loop;
+    -- Ingen av dem kan stå samme dag som en annen status leder godkjenner, eller som seg selv.
+    alle := array(select t.x from unnest(array[v ->> 'vacationStatus'] || ekstra) with ordinality t (x, n) group by t.x order by min(t.n));
+    for i in 1 .. coalesce(cardinality(alle), 0) loop
+      for j in i .. cardinality(alle) loop
+        continue when cardinality(ekstra) = 0 or not (alle[i] = any (ekstra) or alle[j] = any (ekstra));
+        d := personal.hovedstatusdef(regler, alle[i]);
+        e := personal.hovedstatusdef(regler, alle[j]);
+        continue when d is null or e is null;
+        if i = j and (d -> 'repeatable') = 'true'::jsonb then
+          feil := feil || format('«%s» kan stå flere ganger samme dag og kan ikke være en status leder godkjenner.', d ->> 'name');
+        elsif i <> j and coalesce(d -> 'combinesWith', '[]'::jsonb) ? alle[j] and coalesce(e -> 'combinesWith', '[]'::jsonb) ? alle[i] then
+          feil := feil || format('«%s» og «%s» kan stå samme dag og kan ikke begge være statuser leder godkjenner.', d ->> 'name', e ->> 'name');
+        end if;
+      end loop;
+    end loop;
     if v ? 'changeNotice' and (btrim(v ->> 'changeNotice') = '' or char_length(v ->> 'changeNotice') > 300) then
       feil := feil || 'Teksten ved endring av godkjent ferie må ha 1–300 tegn.'::text;
     end if;
@@ -6995,7 +7150,10 @@ begin
   if v is not null and (jsonb_typeof(v) is distinct from 'object'
      or jsonb_typeof(v -> 'wishStatus') is distinct from 'string' or jsonb_typeof(v -> 'vacationStatus') is distinct from 'string'
      or (v ? 'changeNotice' and jsonb_typeof(v -> 'changeNotice') is distinct from 'string')
-     or exists (select 1 from jsonb_object_keys(v) x where x not in ('wishStatus', 'vacationStatus', 'changeNotice'))) then
+     or (v ? 'approvalStatuses' and (jsonb_typeof(v -> 'approvalStatuses') is distinct from 'array'
+       or jsonb_array_length(v -> 'approvalStatuses') > 20
+       or exists (select 1 from jsonb_array_elements(v -> 'approvalStatuses') x where jsonb_typeof(x) <> 'string')))
+     or exists (select 1 from jsonb_object_keys(v) x where x not in ('wishStatus', 'vacationStatus', 'approvalStatuses', 'changeNotice'))) then
     feil := feil || 'Ferieplanleggingen har feil form.'::text;
   end if;
   l := regler -> 'staffingLevels';
@@ -8443,7 +8601,13 @@ AS $function$
   with recursive feriestatuser as (
     select distinct v.status
     from personal.oppsett o
-    cross join lateral (values (o.regler -> 'vacation' ->> 'wishStatus'), (o.regler -> 'vacation' ->> 'vacationStatus')) v (status)
+    cross join lateral (
+      values (o.regler -> 'vacation' ->> 'wishStatus'), (o.regler -> 'vacation' ->> 'vacationStatus')
+      union all
+      -- I spørringen, ikke gjennom personal.ferie_statuser: funksjonen legges da fortsatt rett inn i
+      -- personal.synlige_endringer, som leser endringsloggen gjennom indeksene.
+      select jsonb_array_elements_text(case when jsonb_typeof(o.regler -> 'vacation' -> 'approvalStatuses') = 'array' then o.regler -> 'vacation' -> 'approvalStatuses' else '[]'::jsonb end)
+    ) v (status)
     where o.fagmiljo_id = skjulte_ferieavslag.fagmiljo and o.regler ? 'vacation' and v.status is not null
   ),
   kjede as (

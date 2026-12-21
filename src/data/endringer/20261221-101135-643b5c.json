@@ -1,0 +1,19 @@
+{
+  "id": "20261221-101135-643b5c",
+  "semver": "minor",
+  "opprettet": "2026-12-21T10:11:35Z",
+  "sammendrag": "Avspasering godkjennes av leder i fanen Ferie, sammen med ferieønskene",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "personal",
+    "forside"
+  ],
+  "punkter": [
+    "Avspasering du legger inn i kalenderen, står som før, men uten ledergodkjenning til de ferieansvarlige har sett på den, på samme måte som ferie du legger inn selv.",
+    "De ferieansvarlige godkjenner eller avviser avspaseringen i fanen Ferie, i den samme bekreftelsen som ferieønskene. Godkjent avspasering får haken «Godkjent av leder»; avvist avspasering fjernes fra kalenderen, og du får beskjed om svaret.",
+    "Den lokale administratoren velger under Regler («Leder godkjenner også») hvilke statuser utenom ferien leder skal godkjenne. I Klinisk farmakologi og Sandkassen gjelder det Avspasering."
+  ]
+}

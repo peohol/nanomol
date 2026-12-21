@@ -54,9 +54,9 @@ describe('ferieplanleggingen slås av og på i oppsettet', () => {
     // Alma legger selv inn Ferie tirsdag igjen: «Nye datoer får aldri godkjenning uten et vedtak».
     await m.legg('vanligB', m.alma, [tir], S_ID.vacation)
     expect(await m.onskeFor(m.alma, tir, 'ferie')).toMatchObject({ fra: tir, til: tir })
-    const kal = await m.p.kall<{ godkjente: { medarbeider: string; dato: string }[] }>('adminB', FERIEKALENDER, [m.p.S])
-    expect(kal.godkjente).not.toContainEqual({ medarbeider: m.alma, dato: tir })
-    expect(kal.godkjente).toContainEqual({ medarbeider: m.alma, dato: man })
+    const kal = await m.p.kall<{ godkjente: { medarbeider: string; dato: string; status: string }[] }>('adminB', FERIEKALENDER, [m.p.S])
+    expect(kal.godkjente.filter((g) => g.medarbeider === m.alma).map((g) => g.dato)).not.toContain(tir)
+    expect(kal.godkjente).toContainEqual({ medarbeider: m.alma, dato: man, status: S_ID.vacation })
     expect(await m.p.kall('vanligB', 'select public.personal_feriegodkjenning($1, $2, $3)', [m.p.S, m.alma, tir])).toMatchObject({ godkjent: false })
   })
 

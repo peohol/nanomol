@@ -19,6 +19,7 @@
  */
 import { STATUS_IDS as S_ID, withMultipleStatuses } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
+import type { Onskeart } from '@delt/personal/ferie'
 import { randomUUID } from 'node:crypto'
 import type { Person } from '../hjelp/persongalleri'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, migrasjon, nyOppsettversjon, PILOT, settPublisertTil, type Grunnlag, type Oppforing, type Personaldatabase } from './database'
@@ -49,7 +50,8 @@ export interface Vurdering {
 }
 export interface Onske {
   medarbeider: string
-  art: 'onske' | 'ferie'
+  /** `onske`, `ferie` eller `status:<id>` for en annen status leder godkjenner (#1236). */
+  art: Onskeart
   fra: string
   til: string
   datoer: string[]
@@ -106,7 +108,7 @@ export interface Miljo {
   /** Bytter statusen på registreringene med `fra`-statusen på datoene. */
   bytt: (person: Person | string, medarbeider: string, datoer: readonly string[], fra: string, til: string) => Promise<unknown>
   onsker: (person?: Person | string) => Promise<Onske[]>
-  onskeFor: (medarbeider: string, fra: string, art?: 'onske' | 'ferie') => Promise<Onske | undefined>
+  onskeFor: (medarbeider: string, fra: string, art?: Onskeart) => Promise<Onske | undefined>
   vurder: (o: Pick<Onske, 'medarbeider' | 'art' | 'fra' | 'til'>, deler: Del[], revisjon: number | null, person?: Person | string) => Promise<Vurdering | null>
   bekreft: (vurderinger: Pick<Vurdering, 'id' | 'revisjon'>[], person?: Person | string, bekreftelse?: string) => Promise<{ godkjent: number; avvist: number; vedtak: string[] }>
   /** Ønske om fri fra `fra` i `n` dager for medarbeideren, vurdert og bekreftet. Gir vedtakets ID. */

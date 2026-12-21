@@ -1,5 +1,6 @@
-import { isListedStatus, statusrolle } from './catalog.ts';
+import { isListedStatus, STATUS_IDS, statusrolle } from './catalog.ts';
 import { addDays, eachDay, todayIn } from './dates.ts';
+import { canCombine } from './kombinasjoner.ts';
 import { isWorkday } from './people.ts';
 import { lignerFodselsnummer } from './privacy.ts';
 import { entryAt, peopleForDate, presenceOf, rulesForDate } from './rules.ts';
@@ -10,21 +11,26 @@ import type { CalendarEntry, IsoDate, PlannerState, RuleSet, StaffingLevelGroup,
  * det og begrepene appen og databasen deler.
  *
  * - Et **ferieønske** er et forløp av ønskestatusen (`vacation.wishStatus`),
- *   eller et forløp av feriestatusen (`vacation.vacationStatus`) på datoer uten
- *   godkjenning («Ferie uten ledergodkjenning»). Databasen regner dem ut
- *   (`personal.ferieonsker`), med de samme reglene for forløp som kalenderen.
+ *   eller et forløp av feriestatusen (`vacation.vacationStatus`) eller en av
+ *   de andre statusene leder godkjenner (`vacation.approvalStatuses`, som
+ *   Avspasering, #1236) på datoer uten godkjenning («Ferie uten
+ *   ledergodkjenning»). Arten sier hvilken (`Onskeart`). Databasen regner dem
+ *   ut (`personal.ferieonsker`), med de samme reglene for forløp som kalenderen.
  * - En **vurdering** er foreløpig (`godkjenn`, `avvis` eller ingen), lagret
  *   per del av ønsket, felles for de ferieansvarlige og uten virkning før den
  *   bekreftes.
  * - En **godkjenning** gjelder datoene, ikke registreringene: en dato er
- *   godkjent når medarbeideren har feriestatusen der og databasen har et
- *   vedtak for datoen.
+ *   godkjent når medarbeideren har statusen vedtaket godkjente der
+ *   (`godkjentStatus`) og databasen har et vedtak for datoen.
  *
  * Databasen holder de samme reglene for oppsettet (`personal.oppsettfeil`).
  */
 
 /** Ferieplanleggingen i regelsettet, eller `undefined` når fagmiljøet ikke har den. */
 export const vacationOf = (rules: Pick<RuleSet, 'vacation'> | undefined): VacationSettings | undefined => rules?.vacation;
+
+/** Høyeste antall andre statuser leder godkjenner (`approvalStatuses`). */
+export const APPROVAL_STATUSES_MAX = 20;
 
 /** Høyeste antall tegn i teksten ved endring av godkjent ferie. */
 export const CHANGE_NOTICE_MAX = 300;
@@ -50,7 +56,9 @@ export function vacationRuleErrors(rules: Pick<RuleSet, 'statuses' | 'staffing' 
     typeof v.wishStatus !== 'string' ||
     typeof v.vacationStatus !== 'string' ||
     (v.changeNotice !== undefined && typeof v.changeNotice !== 'string') ||
-    !onlyKeys(v, ['wishStatus', 'vacationStatus', 'changeNotice'])
+    (v.approvalStatuses !== undefined &&
+      (!Array.isArray(v.approvalStatuses) || v.approvalStatuses.length > APPROVAL_STATUSES_MAX || v.approvalStatuses.some((x) => typeof x !== 'string'))) ||
+    !onlyKeys(v, ['wishStatus', 'vacationStatus', 'approvalStatuses', 'changeNotice'])
   )
     return ['Ferieplanleggingen har feil form.'];
   const errors: string[] = [];
@@ -62,9 +70,45 @@ export function vacationRuleErrors(rules: Pick<RuleSet, 'statuses' | 'staffing' 
   if (vacation && (vacation.wish || v.vacationStatus === v.wishStatus)) errors.push(`«${vacation.name}» er et ønske og kan ikke være ferien et ønske blir.`);
   const staffed = (id: string) => statusrolle(rules, id).plass;
   if ((wish && staffed(wish.id)) || (vacation && staffed(vacation.id))) errors.push('Ferieplanleggingen kan ikke gjelde en status som bemannes.');
+  errors.push(...approvalStatusErrors(rules, v, def));
   if (v.changeNotice !== undefined && (!v.changeNotice.trim() || v.changeNotice.length > CHANGE_NOTICE_MAX))
     errors.push(`Teksten ved endring av godkjent ferie må ha 1–${CHANGE_NOTICE_MAX} tegn.`);
   if (v.changeNotice !== undefined && lignerFodselsnummer(v.changeNotice)) errors.push(FODSELSNUMMER);
+  return errors;
+}
+
+/**
+ * Feilene i de andre statusene leder godkjenner (`vacation.approvalStatuses`):
+ * hver er en hovedstatus som ikke er et ønske, ikke bemannes og ikke alt står
+ * i ferieplanleggingen, og ingen av dem kan stå samme dag som en annen status
+ * leder godkjenner (heller ikke som seg selv), så en dato har høyst én
+ * godkjenning å gjelde.
+ */
+function approvalStatusErrors(rules: Pick<RuleSet, 'statuses' | 'staffing'>, v: VacationSettings, def: (id: string) => RuleSet['statuses'][number] | undefined): string[] {
+  const extra = v.approvalStatuses ?? [];
+  if (!extra.length) return [];
+  const errors: string[] = [];
+  const seen = new Set([v.wishStatus, v.vacationStatus]);
+  for (const id of extra) {
+    const s = def(id);
+    if (!s) errors.push('Ferieplanleggingen viser til en status som ikke finnes.');
+    else if (s.wish) errors.push(`«${s.name}» er et ønske og kan ikke være en status leder godkjenner.`);
+    else if (statusrolle(rules, id).plass) errors.push('Ferieplanleggingen kan ikke gjelde en status som bemannes.');
+    if (s && seen.has(id)) errors.push(`«${s.name}» står flere ganger i ferieplanleggingen.`);
+    seen.add(id);
+  }
+  const alle = [...new Set(approvalStatusesOf(v))].flatMap((id) => def(id) ?? []);
+  alle.forEach((a, i) =>
+    alle.slice(i).forEach((b) => {
+      if (!extra.includes(a.id) && !extra.includes(b.id)) return;
+      if (!canCombine(rules, a.id, b.id)) return;
+      errors.push(
+        a.id === b.id
+          ? `«${a.name}» kan stå flere ganger samme dag og kan ikke være en status leder godkjenner.`
+          : `«${a.name}» og «${b.name}» kan stå samme dag og kan ikke begge være statuser leder godkjenner.`,
+      );
+    }),
+  );
   return errors;
 }
 
@@ -146,12 +190,56 @@ export function withVacationPlanning<T extends Pick<RuleSet, 'statuses'>>(rules:
   };
 }
 
+/** Statusene leder også godkjenner i OUS Klinisk farmakologi og Sandkasse: Avspasering (lederens ønske, Peder 21.12.2026, #1236). */
+export const PILOT_APPROVAL_STATUSES: readonly string[] = [STATUS_IDS.timeOff];
+
+/**
+ * Regelsettet med Avspasering blant statusene leder godkjenner
+ * (`*_personal_ferie_avspasering.sql`; testen holder dem like). Uten
+ * ferieplanleggingen, uten statusen, eller når fagmiljøet alt har valgt
+ * statusene, er regelsettet uendret.
+ */
+export function withTimeOffApproval<T extends Pick<RuleSet, 'statuses' | 'vacation'>>(rules: T): T {
+  const v = rules.vacation;
+  const extra = PILOT_APPROVAL_STATUSES.filter((id) => rules.statuses.some((s) => s.id === id && isListedStatus(s)));
+  if (!v || v.approvalStatuses !== undefined || !extra.length) return rules;
+  return { ...rules, vacation: { ...v, approvalStatuses: [...extra] } };
+}
+
 // ---------------------------------------------------------------------------
 // Ønskene og vurderingene
 // ---------------------------------------------------------------------------
 
-/** Arten av et ferieønske: et ønske om fri, eller ferie medarbeideren har registrert selv uten godkjenning. */
-export type Onskeart = 'onske' | 'ferie';
+/** Prefikset i arten til en av de andre statusene leder godkjenner: `status:avspasering`. */
+const STATUSART = 'status:';
+
+/**
+ * Arten av et ferieønske: et ønske om fri (`onske`), ferie medarbeideren har
+ * registrert selv uten godkjenning (`ferie`), eller en av de andre statusene
+ * leder godkjenner, registrert selv uten godkjenning (`status:<id>`, #1236).
+ */
+export type Onskeart = 'onske' | 'ferie' | `status:${string}`;
+
+/** Er verdien en art (svar fra databasen)? */
+export const erOnskeart = (x: unknown): x is Onskeart =>
+  x === 'onske' || x === 'ferie' || (typeof x === 'string' && x.startsWith(STATUSART) && ID.test(x.slice(STATUSART.length)));
+
+/** Statusene medarbeiderne legger inn selv og leder godkjenner: feriestatusen først, så de andre (`approvalStatuses`). */
+export const approvalStatusesOf = (v: VacationSettings): string[] => [v.vacationStatus, ...(v.approvalStatuses ?? [])];
+
+/** Arten et forløp av statusen er, eller `undefined` når ferieplanleggingen ikke behandler statusen. */
+export const artFor = (v: VacationSettings, status: string): Onskeart | undefined =>
+  status === v.wishStatus ? 'onske' : status === v.vacationStatus ? 'ferie' : v.approvalStatuses?.includes(status) ? `status:${status}` : undefined;
+
+/** Den andre statusen leder godkjenner, for arten `status:<id>`; ellers `undefined`. */
+export const statusAvArt = (art: Onskeart): string | undefined => (art.startsWith(STATUSART) ? art.slice(STATUSART.length) : undefined);
+
+/** Statusen ønsket står med i kalenderen. */
+export const statusIArt = (v: VacationSettings, art: Onskeart): string =>
+  art === 'onske' ? v.wishStatus : art === 'ferie' ? v.vacationStatus : statusAvArt(art)!;
+
+/** Statusen datoene får når ønsket godkjennes: et ønske om fri blir feriestatusen; det medarbeideren har lagt inn selv, står. */
+export const godkjentStatus = (v: VacationSettings, art: Onskeart): string => (art === 'onske' ? v.vacationStatus : statusIArt(v, art));
 
 /** En foreløpig vurdering. Utelatt: ikke vurdert. */
 export type Vurdering = 'godkjenn' | 'avvis';
@@ -293,27 +381,29 @@ export const vurderingPaa = (o: Pick<Simulertonske, 'deler'>, dato: IsoDate): Vu
 export function innvilgetI(scenario: Feriescenario, o: Simulertonske, dato: IsoDate): boolean {
   if (scenario === 'alle') return true;
   const v = vurderingPaa(o, dato);
-  return v === 'godkjenn' || (v === undefined && o.art === 'ferie');
+  return v === 'godkjenn' || (v === undefined && o.art !== 'onske');
 }
 
 /**
  * Kalenderen slik den ville vært i scenarioet: en innvilget ønskedato får
- * feriestatusen (fravær), og en dato som ikke innvilges, regnes som om ønsket
- * ikke fantes (registreringen av ønsket, eller den avviste ferien, tas bort).
- * Andre registreringer står. Endrer aldri `state`.
+ * feriestatusen (fravær), det medarbeideren har lagt inn selv, står, og en
+ * dato som ikke innvilges, regnes som om ønsket ikke fantes (registreringen av
+ * ønsket, eller den avviste ferien eller avspaseringen, tas bort). Andre
+ * registreringer står. Endrer aldri `state`.
  */
 export function simulerFerie(state: PlannerState, onsker: readonly Simulertonske[], scenario: Feriescenario): PlannerState {
   const v = vacationOf(state.rules);
   if (!v || !onsker.length) return state;
-  // Datoene per medarbeider og art: innvilget eller ikke.
-  const utfall = new Map<string, boolean>();
-  for (const o of onsker) for (const d of o.datoer) utfall.set(`${o.medarbeider}|${d}|${o.art === 'onske' ? v.wishStatus : v.vacationStatus}`, innvilgetI(scenario, o, d));
+  // Datoene per medarbeider og status: statusen de får når de innvilges, eller `null`.
+  const utfall = new Map<string, string | null>();
+  for (const o of onsker)
+    for (const d of o.datoer) utfall.set(`${o.medarbeider}|${d}|${statusIArt(v, o.art)}`, innvilgetI(scenario, o, d) ? godkjentStatus(v, o.art) : null);
   if (!utfall.size) return state;
   const entries: CalendarEntry[] = [];
   for (const e of state.entries) {
     const u = utfall.get(`${e.personId}|${e.date}|${e.statusId}`);
     if (u === undefined) entries.push(e);
-    else if (u) entries.push(e.statusId === v.vacationStatus ? e : { ...e, statusId: v.vacationStatus });
+    else if (u) entries.push(e.statusId === u ? e : { ...e, statusId: u });
   }
   return { ...state, entries };
 }

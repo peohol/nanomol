@@ -97,16 +97,26 @@ export function Konsekvenser({
 
   const ferielinje = (for_: VacationSettings | null, etter: VacationSettings | null): ReactNode => {
     if (!etter) return 'Ferieplanleggingen slås av: fanen Ferie viser ingen ferieønsker, og hakene for godkjent ferie vises ikke mens den er av.'
+    const andre = (v: VacationSettings) => v.approvalStatuses ?? []
+    const godkjenner = (ids: readonly string[]) =>
+      ids.length ? <>leder godkjenner også {opplisting(ids.map((x) => status(x)))} som medarbeiderne legger inn selv</> : 'leder godkjenner ingen andre statuser enn ferien'
     const tekst = (t: string | undefined) => (t ? <>teksten ved endring av godkjent ferie er «{t}»</> : 'ingen tekst ved endring av godkjent ferie')
     if (!for_)
       return (
         <>
-          Ferieplanleggingen slås på: {status(etter.wishStatus)} er ferieønsket, et godkjent ønske blir {status(etter.vacationStatus)}, og {tekst(etter.changeNotice)}.
+          Ferieplanleggingen slås på: {status(etter.wishStatus)} er ferieønsket, et godkjent ønske blir {status(etter.vacationStatus)},{' '}
+          {andre(etter).length > 0 && <>{godkjenner(andre(etter))}, </>}og {tekst(etter.changeNotice)}.
         </>
       )
     const deler = [
       for_.wishStatus !== etter.wishStatus && <>ferieønsket blir {status(etter.wishStatus)}, og de foreløpige vurderingene som ikke er bekreftet, nullstilles</>,
       for_.vacationStatus !== etter.vacationStatus && <>et godkjent ønske blir {status(etter.vacationStatus)}</>,
+      andre(for_).join() !== andre(etter).join() && (
+        <>
+          {godkjenner(andre(etter))}
+          {andre(for_).some((x) => !andre(etter).includes(x)) && ', og de foreløpige vurderingene av det som tas ut, nullstilles (godkjenninger som er bekreftet, står)'}
+        </>
+      ),
       for_.changeNotice !== etter.changeNotice && tekst(etter.changeNotice),
     ].filter(Boolean)
     return <>Ferieplanleggingen endres: {opplisting(deler)}.</>

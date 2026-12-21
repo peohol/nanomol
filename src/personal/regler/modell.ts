@@ -14,6 +14,7 @@
 import { addDays } from '@delt/personal/dates'
 import { removeStaffing, setStaffing, staffableStatuses, validateRules } from '@delt/personal/commands'
 import { isListedStatus } from '@delt/personal/catalog'
+import { canCombine } from '@delt/personal/kombinasjoner'
 import type { AllocationSettings, IsoDate, RuleSet, StaffCategory, StaffingLevelGroup, StaffingRequirement, StatusDefinition, Unit, VacationSettings } from '@delt/personal/types'
 import type { Kalendergrunnlag } from '../kalender/data'
 import { erMedFremover } from '../medarbeidere/modell'
@@ -182,6 +183,33 @@ export function nyFerieplanlegging(regler: RuleSet, ferieId: string): VacationSe
 export function settFerieplanlegging(regler: RuleSet, vacation: VacationSettings | undefined): RuleSet {
   const { vacation: _, ...uten } = regler
   return vacation ? { ...uten, vacation } : uten
+}
+
+/**
+ * Statusene leder kan godkjenne i tillegg til ferien når medarbeideren har
+ * lagt dem inn selv, som Avspasering (#1236): ikke ønsker, ikke bemannet,
+ * ikke ferien selv, og aldri flere av dem samme dag (verken med seg selv eller
+ * feriestatusen; `vacationRuleErrors` sier fra om to av dem kan kombineres).
+ * De som står i oppsettet nå, er alltid med.
+ */
+export function godkjenningsstatuser(regler: RuleSet): StatusDefinition[] {
+  const v = regler.vacation
+  if (!v) return []
+  const bemannet = new Set(regler.staffing.map((s) => s.statusId))
+  const valgt = new Set(v.approvalStatuses ?? [])
+  const kan = (s: StatusDefinition) =>
+    s.active && !s.wish && !bemannet.has(s.id) && s.id !== v.vacationStatus && !canCombine(regler, s.id, s.id) && !canCombine(regler, s.id, v.vacationStatus)
+  return regler.statuses.filter((s) => isListedStatus(s) && (valgt.has(s.id) || kan(s)))
+}
+
+/** Tar statusen med blant dem leder godkjenner (`med`), eller ut; i katalogens rekkefølge, og uten feltet når ingen er valgt. */
+export function settGodkjenningsstatus(regler: RuleSet, id: string, med: boolean): RuleSet {
+  if (!regler.vacation) return regler
+  const { approvalStatuses = [], ...uten } = regler.vacation
+  const valgt = new Set(approvalStatuses.filter((x) => x !== id))
+  if (med) valgt.add(id)
+  const ny = [...regler.statuses.map((s) => s.id).filter((x) => valgt.has(x)), ...[...valgt].filter((x) => !regler.statuses.some((s) => s.id === x))]
+  return settFerieplanlegging(regler, ny.length ? { ...uten, approvalStatuses: ny } : uten)
 }
 
 /** Teksten ved endring av godkjent ferie; en tom tekst fjernes. */

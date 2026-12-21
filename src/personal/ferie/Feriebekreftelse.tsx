@@ -16,6 +16,7 @@
  *   liste får en ny ID, så den aldri får svaret for en tidligere.
  */
 import { useId, useState } from 'react'
+import type { Onskeart } from '@delt/personal/ferie'
 import { datospenn } from '@delt/personal/forlop'
 import type { IsoDate } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
@@ -24,7 +25,7 @@ import { FinnesIkke } from '../grunnlag'
 import { Kalenderfeil } from '../kalender/api'
 import { KIkon, Knapp } from '../kalender/deler'
 import { bekreftFerie, type Ferieonske } from './api'
-import { antall, bekreftelsesdeler, type Bekreftelsesgrunnlag } from './modell'
+import { antall, bekreftelsesdeler, gjelderFerie, type Bekreftelsesgrunnlag } from './modell'
 
 /** Vurderingene en bekreftelse gjelder (ID og revisjon), i fast rekkefølge: bekreftelsens ID hører til nøyaktig denne lista. */
 export const vurderingsliste = (v: readonly { id: string; revisjon: number }[]): string =>
@@ -39,6 +40,7 @@ export function Feriebekreftelse({
   grunnlag,
   onsker,
   navn,
+  artnavn,
   iDag,
   venter,
   kritiskeDager = 0,
@@ -52,6 +54,8 @@ export function Feriebekreftelse({
   grunnlag: Bekreftelsesgrunnlag
   onsker: readonly Ferieonske[]
   navn: (m: string) => string
+  /** Hva et ønske av arten er: «ferieønske», «ferie», «avspasering» (`artnavn`). */
+  artnavn: (art: Onskeart) => string
   iDag: IsoDate
   /** Vurderinger lagres ennå, eller ble ikke lagret: ingenting kan bekreftes. */
   venter: boolean
@@ -70,6 +74,9 @@ export function Feriebekreftelse({
   const vurderte = new Set(grunnlag.vurderinger.map((v) => v.id))
   const liste = onsker.filter((o) => o.vurdering && vurderte.has(o.vurdering.id))
   const maaForstaa = grunnlag.ferieAvvist.length > 0
+  // Fravær med en annen status leder godkjenner (avspasering, #1236) nevnes ved navn.
+  const andre = liste.some((o) => !gjelderFerie(o.art))
+  const andreAvvist = grunnlag.ferieAvvist.some((o) => !gjelderFerie(o.art))
 
   const lukk = () => {
     if (arbeider) return
@@ -136,7 +143,10 @@ export function Feriebekreftelse({
       <div className="ferie__dialog">
         <p>
           {antall(grunnlag.godkjent, 'godkjenning', 'godkjenninger')} og {antall(grunnlag.avvist, 'avvisning', 'avvisninger')} blir gjeldende, og
-          medarbeiderne får beskjed. Godkjente ønsker blir ferie; avviste fjernes fra kalenderen.
+          medarbeiderne får beskjed.{' '}
+          {andre
+            ? 'Godkjente ferieønsker blir ferie, og det som er lagt inn selv, blir stående som godkjent; avviste fjernes fra kalenderen.'
+            : 'Godkjente ønsker blir ferie; avviste fjernes fra kalenderen.'}
         </p>
         <ul className="ferie__oversikt" aria-label="Det som bekreftes">
           {liste.flatMap((o) =>
@@ -145,7 +155,7 @@ export function Feriebekreftelse({
                 <KIkon navn={d.godkjent ? 'yes' : 'no'} storrelse="ui" etikett={d.godkjent ? 'Godkjennes' : 'Avvises'} />
                 <span>
                   {navn(o.medarbeider)}, {d.datoer}
-                  {o.art === 'ferie' && ' (ferie lagt inn selv)'}
+                  {o.art !== 'onske' && ` (${artnavn(o.art)} lagt inn selv)`}
                 </span>
               </li>
             )),
@@ -169,11 +179,12 @@ export function Feriebekreftelse({
         {maaForstaa && (
           <div className="ferie__advarsel" role="note">
             <p>
-              <KIkon navn="advarsel" storrelse="ui" /> Ferie medarbeideren har lagt inn selv, fjernes fra kalenderen når den avvises:{' '}
+              <KIkon navn="advarsel" storrelse="ui" />{' '}
+              {andreAvvist ? 'Det medarbeideren har lagt inn selv, fjernes fra kalenderen når det avvises:' : 'Ferie medarbeideren har lagt inn selv, fjernes fra kalenderen når den avvises:'}{' '}
               {grunnlag.ferieAvvist
                 .map(
                   (o) =>
-                    `${navn(o.medarbeider)} (${hvaSkjer(o)
+                    `${navn(o.medarbeider)} (${andreAvvist ? `${artnavn(o.art)} ` : ''}${hvaSkjer(o)
                       .filter((d) => !d.godkjent)
                       .map((d) => d.datoer)
                       .join(', ')})`,
@@ -183,7 +194,7 @@ export function Feriebekreftelse({
             </p>
             <label className="avkryssing">
               <input type="checkbox" checked={ferieForstatt} onChange={(e) => settFerieForstatt(e.target.checked)} aria-describedby={`${id}-ferie`} />
-              <span id={`${id}-ferie`}>Ja, fjern denne ferien fra kalenderen</span>
+              <span id={`${id}-ferie`}>{andreAvvist ? 'Ja, fjern dette fra kalenderen' : 'Ja, fjern denne ferien fra kalenderen'}</span>
             </label>
           </div>
         )}

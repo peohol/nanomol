@@ -984,7 +984,9 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   tilbake samme dag). De ferieansvarlige kan behandle sine egne ønsker; det
   spores som alt annet.
 - **Oppsettet:** `vacation` gir ønskestatusen (`wishStatus`), statusen et
-  godkjent ønske blir (`vacationStatus`) og en valgfri tekst i bekreftelsen
+  godkjent ønske blir (`vacationStatus`), andre statuser leder godkjenner
+  når medarbeideren har lagt dem inn selv (`approvalStatuses`, valgfri, se
+  under) og en valgfri tekst i bekreftelsen
   ved endring av godkjent ferie (`changeNotice`, høyst 300 tegn).
   `staffingLevels` gir stillingsgruppene med tersklene for sårbar
   (`vulnerableBelow`) og svært sårbar (`criticalBelow`) bemanning. OUS
@@ -1013,6 +1015,24 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   Endres datoene i et ønske (også av sammenslåingen, og også en dato inni
   over en fridag), er det et nytt ønske, og vurderingen nullstilles; en ny
   merknad nullstiller ikke.
+- **Andre statuser leder godkjenner** (Peder 21.12.2026,
+  [#1236](https://github.com/peohol/nanomol/issues/1236)): en status i
+  `approvalStatuses`, som Avspasering, behandles som ferie medarbeideren
+  har lagt inn selv. Et forløp av statusen på datoer uten godkjenning er et
+  ønske i fanen Ferie («Avspasering uten ledergodkjenning», arten
+  `status:<id>`), og vurderes, deles opp og bekreftes i den samme samlede
+  bekreftelsen som ferieønskene, uten eget skjermbilde. Godkjent: statusen
+  står som den er, med haken for godkjenningen. Avvist: som ferie lagt inn
+  selv (fjernes, gir tilbake det den erstattet, eget kryss i bekreftelsen).
+  Oppfølgingssakene, arkivet, omgjøringene og beskjedene til medarbeideren
+  gjelder den på samme måte («Avspasering 5. jan. er godkjent.»). En slik
+  status kan ikke være et ønske, bemannes eller være feriestatusen, og
+  verken den, en annen slik status eller feriestatusen kan stå samme dag
+  (`approvalStatusErrors` og `personal.oppsettfeil`), så en dato har høyst
+  én godkjenning. Den lokale administratoren velger dem i fanen Regler
+  («Leder godkjenner også»); tas en ut, nullstilles de foreløpige
+  vurderingene av den, mens godkjenningene som er bekreftet, står. Slått på
+  for Avspasering i OUS Klinisk farmakologi og Sandkasse 21.12.2026.
 - **De foreløpige vurderingene** (Ikke vurdert, Godkjenn, Avvis, per del av
   ønsket) lagres fortløpende, er felles for de ferieansvarlige og usynlige for
   alle andre, og har ingen virkning i kalenderen, varslene, fordelingen eller
@@ -1070,7 +1090,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   administrator. Lista viser ønskene som ikke er behandlet, gruppert på
   medarbeider (standard) eller «Startdato» (måneden ønsket begynner i), med
   utvalget Begge (standard, Peder 21.12.2026, #1229), Ferieønsker eller
-  Ferie uten ledergodkjenning, og filtre på datoer, vurdering og
+  Ferie uten ledergodkjenning («Uten ledergodkjenning» når andre statuser
+  også godkjennes, #1236), og filtre på datoer, vurdering og
   medarbeider. Bekreftelsen nederst teller vurderingene og gjelder også dem
   som er skjult av utvalget eller filtrene, og sier det. Den teller og
   viser bare dagene fra i dag (A-REV-03): for et ønske som har begynt,
@@ -2754,6 +2775,7 @@ fortsatt den nøytrale teksten.
 | Nr. | Spørsmål | Avgjørelse |
 | --- | --- | --- |
 | B22 | Hva skal skje når «Til stede» dras (revisjonens A5-09, [#1218](https://github.com/peohol/nanomol/issues/1218))? | «Til stede» kan ikke dras. Det er standardstatusen når ingenting annet er valgt: en arbeidsdag uten status. Erstatter den virtuelle Til stede-draggablen i B18; resten av B18 står ([personal-design.md](personal-design.md) §4) |
+| B23 | Skal avspasering behandles av leder ([#1236](https://github.com/peohol/nanomol/issues/1236))? | Ja, som ferie lagt inn selv: avspasering står uten ledergodkjenning til de ferieansvarlige godkjenner eller avviser den i fanen Ferie, i den samme bekreftelsen som ferieønskene, uten eget skjermbilde (§6.6, «Andre statuser leder godkjenner») |
 | P8 | Prototypen ([#1217](https://github.com/peohol/nanomol/issues/1217)) | Slettes: repoet `peohol/vaktplan` og Vercel-prosjektet `vaktplan-prototype`. Ingenting i Nanomol er avhengig av dem |
 
 Avgjørelsene føres inn i §6 (regler) eller her, med dato.

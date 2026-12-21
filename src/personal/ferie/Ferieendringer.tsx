@@ -10,6 +10,7 @@
  * arkivet, uten kommentar.
  */
 import { useState } from 'react'
+import type { Onskeart } from '@delt/personal/ferie'
 import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Ventefelt } from '../../components/venting/Ventefelt'
@@ -19,6 +20,7 @@ import { Avatar, KIkon, Knapp } from '../kalender/deler'
 import { opphavstid } from '../kalender/statusopphav'
 import { avklarFeriesak, gjenopprettFeriesak, type Feriesak } from './api'
 import { Feriehandling } from './Feriehandling'
+import { gjelderFerie, omtale } from './modell'
 import { datoliste } from '@delt/personal/perioder'
 
 export interface Ferievisning {
@@ -28,16 +30,18 @@ export interface Ferievisning {
   /** Helg og fridager datoene vises over (`brodagerI`). */
   bro: (dato: IsoDate) => boolean
   tidssone: string
+  /** Hva et ønske av arten er, med liten forbokstav: «ferieønske», «ferie», «avspasering» (`artnavn` i modell.ts). */
+  artnavn: (art: Onskeart) => string
   onBortfalt: () => void
 }
 
 /** «Opprinnelig ferie 5.–23. juli», «19.–23. juli fjernet», «19. juli gjenopprettet»: det samme i Endringer og Arkiv. */
-export function Sakinnhold({ sak, navn, iDag, bro, tidssone, visNavn = true }: { sak: Feriesak; visNavn?: boolean } & Pick<Ferievisning, 'navn' | 'iDag' | 'bro' | 'tidssone'>) {
+export function Sakinnhold({ sak, navn, iDag, bro, tidssone, artnavn, visNavn = true }: { sak: Feriesak; visNavn?: boolean } & Pick<Ferievisning, 'navn' | 'iDag' | 'bro' | 'tidssone' | 'artnavn'>) {
   const hvem = sak.endretSom ? `av ${navn(sak.endretSom)}` : ''
   return (
     <span className="ferie__tekst">
       {visNavn && <span className="ferie__navn">{navn(sak.medarbeider)}</span>}
-      <span className="ferie__meta ferie__meta--hel">Opprinnelig ferie {datoliste(sak.vedtak.datoer, iDag, bro)}</span>
+      <span className="ferie__meta ferie__meta--hel">Opprinnelig {gjelderFerie(sak.vedtak.art) ? 'ferie' : artnavn(sak.vedtak.art)} {datoliste(sak.vedtak.datoer, iDag, bro)}</span>
       <span className="ferie__datoer">{datoliste(sak.fjernet, iDag, bro)} fjernet</span>
       {sak.gjenopprettet.length > 0 && <span className="ferie__meta">{datoliste(sak.gjenopprettet, iDag, bro)} gjenopprettet</span>}
       <span className="ferie__meta ferie__meta--hel">
@@ -104,7 +108,7 @@ export function Ferieendringer({
           <li key={s.id} className="ferie__onske ferie__sak">
             <div className="ferie__hode">
               <Avatar navn={v.navn(s.medarbeider)} id={s.medarbeider} liten />
-              <Sakinnhold sak={s} navn={v.navn} iDag={v.iDag} bro={v.bro} tidssone={v.tidssone} />
+              <Sakinnhold sak={s} navn={v.navn} iDag={v.iDag} bro={v.bro} tidssone={v.tidssone} artnavn={v.artnavn} />
               <a className="ferie__lenke" href={personaladresse('kalender', s.fjernet[0] ?? s.vedtak.fra)} data-hint="Åpne dagen i kalenderen">
                 <KIkon navn="kalender" storrelse="ui" />
                 <span className="kun-skjermleser">
@@ -128,7 +132,7 @@ export function Ferieendringer({
       {gjenopprett && (
         <Feriehandling
           apen
-          tittel="Gjenopprette ferien?"
+          tittel={`Gjenopprette ${gjelderFerie(gjenopprett.vedtak.art) ? 'ferien' : 'fraværet'}?`}
           ikon="reset"
           knapp="Gjenopprett"
           onUtfor={() => gjenopprettFeriesak(v.fagmiljo, gjenopprett.id, gjenopprett.gjenopprettbare)}
@@ -140,7 +144,7 @@ export function Ferieendringer({
           onEndret={() => void hentPaNytt()}
           onBortfalt={v.onBortfalt}
         >
-          <Gjenopprettes sak={gjenopprett} navn={v.navn(gjenopprett.medarbeider)} iDag={v.iDag} bro={v.bro} />
+          <Gjenopprettes sak={gjenopprett} navn={v.navn(gjenopprett.medarbeider)} hva={omtale(gjenopprett.vedtak.art, v.artnavn)} iDag={v.iDag} bro={v.bro} />
           {gjenopprett.gjenopprettbare.length < gjenopprett.fjernet.length - gjenopprett.gjenopprettet.length && (
             <p className="felt__hjelp">De andre fjernede dagene har fått noe annet i kalenderen eller er passert, og endres ikke.</p>
           )}
@@ -156,19 +160,19 @@ export function Ferieendringer({
  * ferien alt står uten godkjenning (for eksempel etter en tilbaketrukket
  * publisering), kommer bare godkjenningen tilbake (#1154, A-REV-06).
  */
-function Gjenopprettes({ sak, navn, iDag, bro }: { sak: Feriesak; navn: string } & Pick<Ferievisning, 'iDag' | 'bro'>) {
+function Gjenopprettes({ sak, navn, hva, iDag, bro }: { sak: Feriesak; navn: string; hva: string } & Pick<Ferievisning, 'iDag' | 'bro'>) {
   const staar = new Set(sak.utenGodkjenning)
   const ledige = sak.gjenopprettbare.filter((d) => !staar.has(d))
   return (
     <>
       {ledige.length > 0 && (
         <p>
-          {navn} får ferien {datoliste(ledige, iDag, bro)} tilbake i kalenderen, godkjent av leder som før.
+          {navn} får {hva} {datoliste(ledige, iDag, bro)} tilbake i kalenderen, godkjent av leder som før.
         </p>
       )}
       {sak.utenGodkjenning.length > 0 && (
         <p>
-          {navn} har alt ferien {datoliste(sak.utenGodkjenning, iDag, bro)} i kalenderen, uten godkjenning. Den blir godkjent av leder som før, og
+          {navn} har alt {hva} {datoliste(sak.utenGodkjenning, iDag, bro)} i kalenderen, uten godkjenning. Den blir godkjent av leder som før, og
           registreringen endres ikke.
         </p>
       )}

@@ -8,7 +8,7 @@
  * er skjult, sies i dialogen.
  */
 import { addDays } from '@delt/personal/dates'
-import type { Onskedel, Vurdering } from '@delt/personal/ferie'
+import { statusAvArt, type Onskeart, type Onskedel, type Vurdering } from '@delt/personal/ferie'
 import { periodenesBrodager } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
 import type { Personalgrunnlag } from '../grunnlag'
@@ -86,13 +86,43 @@ export function slaSammen(o: Pick<Ferieonske, 'fra' | 'til' | 'vurdering'>): Ons
 
 // --- Utvalget, filtrene og grupperingen ---------------------------------------------------------
 
-/** Hvilke ønsker lista viser: ønskene om fri, ferien medarbeiderne har lagt inn selv uten godkjenning, eller begge. */
+/**
+ * Hva et ønske av arten er, med liten forbokstav: «ferieønske», «ferie» eller
+ * navnet på den andre statusen leder godkjenner, som «avspasering» (#1236).
+ * `statusnavn` gir navnet på en status i oppsettet.
+ */
+export function artnavn(art: Onskeart, statusnavn: (id: string) => string | undefined): string {
+  const id = statusAvArt(art)
+  return art === 'onske' ? 'ferieønske' : id ? (statusnavn(id) ?? id).toLowerCase() : 'ferie'
+}
+
+/**
+ * Det leder godkjenner for et ønske av arten, slik tekstene omtaler det:
+ * «ferien» for ferieønsker og ferie, ellers navnet på statusen, som
+ * «avspasering» (#1236).
+ */
+export const omtale = (art: Onskeart, navn: (art: Onskeart) => string): string => (gjelderFerie(art) ? 'ferien' : navn(art))
+
+/** Ønsket gjelder ferie (et ferieønske eller ferie lagt inn selv), ikke en annen status leder godkjenner. */
+export const gjelderFerie = (art: Onskeart): boolean => !statusAvArt(art)
+
+/** Med stor forbokstav. */
+export const stor = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`
+
+/**
+ * Hvilke ønsker lista viser: ønskene om fri, det medarbeiderne har lagt inn
+ * selv uten godkjenning (ferie, og avspasering der leder også godkjenner den),
+ * eller begge.
+ */
 export type Utvalg = 'onsker' | 'ferie' | 'begge'
-export const UTVALG: readonly { verdi: Utvalg; merke: string }[] = [
+
+/** Valgene i utvalget; med andre statuser leder godkjenner (`andre`) heter det midterste «Uten ledergodkjenning». */
+export const utvalgene = (andre: boolean): readonly { verdi: Utvalg; merke: string }[] => [
   { verdi: 'onsker', merke: 'Ferieønsker' },
-  { verdi: 'ferie', merke: 'Ferie uten ledergodkjenning' },
+  { verdi: 'ferie', merke: andre ? 'Uten ledergodkjenning' : 'Ferie uten ledergodkjenning' },
   { verdi: 'begge', merke: 'Begge' },
 ]
+export const UTVALG = utvalgene(false)
 
 /** Utvalget som ikke skjuler noe. */
 export const ALLE_UTVALG: Utvalg = 'begge'
@@ -202,7 +232,7 @@ export function tilBekreftelse(onsker: readonly Ferieonske[], synlig: (o: Ferieo
     g.vurderinger.push({ id: v.id, revisjon: v.revisjon })
     g.godkjent += deler.length - avvist
     g.avvist += avvist
-    if (o.art === 'ferie' && avvist) g.ferieAvvist.push(o)
+    if (o.art !== 'onske' && avvist) g.ferieAvvist.push(o)
     if (!synlig(o)) g.skjult += 1
     if (delene(o).some((d) => d.vurdering && delensDatoer(o, d).some((x) => x < iDag))) g.passert = true
   }
