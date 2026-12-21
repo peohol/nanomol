@@ -23,10 +23,6 @@ concurrency:
   group: db-maling
   cancel-in-progress: false
 
-env:
-  ARTEFAKT: db-malinger
-  FIL: db-malinger.jsonl
-
 jobs:
   mal:
     name: Mål databasen
@@ -37,8 +33,6 @@ jobs:
     environment: produksjon
     permissions:
       contents: read
-      # Bare for overgangen: historikken fra det siste artefaktet.
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,24 +46,7 @@ jobs:
       # Uten installasjonsskript, og før hemmeligheten er i miljøet.
       - run: npm ci --ignore-scripts
 
-      # Overgang (#1225): historikken i det siste artefaktet tas inn i databasen.
-      # Fjernes, med artefaktene, når databasen har den.
-      - name: Hent historikken fra artefaktet
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mkdir -p malinger
-          forrige=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow db-maling.yml --branch main --status success \
-            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [ -n "$forrige" ]; then
-            gh run download "$forrige" --repo "$GITHUB_REPOSITORY" --name "$ARTEFAKT" --dir malinger \
-              || echo "Fant ingen historikk i kjøring $forrige; begynner på nytt."
-          else
-            echo 'Ingen vellykket kjøring før denne; begynner på nytt.'
-          fi
-
       - name: Mål
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: npm run -s db:maling -- maling --historikk "malinger/$FIL"
+        run: npm run -s db:maling -- maling

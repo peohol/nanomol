@@ -329,8 +329,8 @@ describe('arbeidsflyten', () => {
     // Historikken ligger i databasen: ingen push, så verken CI eller Vercel starter av målingene,
     // og verken artefakt eller sammendrag, som alle kan se i et offentlig repo.
     expect(flyt).not.toMatch(/git (push|commit|clone)|contents: write/)
-    expect(flyt).toMatch(/permissions:\n\s+contents: read\n(\s+#.*\n)?\s+actions: read/)
-    expect(flyt).not.toMatch(/upload-artifact|GITHUB_STEP_SUMMARY/)
+    expect(flyt).toMatch(/permissions:\n\s+contents: read\n\s+steps:/)
+    expect(flyt).not.toMatch(/upload-artifact|download-artifact|gh run download|GITHUB_STEP_SUMMARY|actions: read/)
     expect(flyt).toContain('npm run -s db:maling -- maling')
     expect(flyt).not.toMatch(/SUPABASE_SECRET_KEY|SUPABASE_DB_PASSWORD|db push|apply_migration/)
     for (const linje of flyt.split('\n').filter((l) => /^\s*- uses: /.test(l))) expect(linje, linje).toMatch(/@[0-9a-f]{40} # v/)
