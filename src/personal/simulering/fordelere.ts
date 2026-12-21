@@ -10,12 +10,13 @@
  *   kan. Den viser hvor mye motorens søk og vekter faktisk gir, og er en
  *   uavhengig kontroll: den bruker ingenting av motorens regnestykke.
  */
-import { acceptsDuty, STATUS_IDS as S } from '@delt/personal/catalog'
+import { acceptsDuty } from '@delt/personal/catalog'
 import { addDays, holidayName, weekdayIndex } from '@delt/personal/dates'
 import { acceptProposal, proposeAllocation } from '@delt/personal/allocation/proposal'
 import { peopleForDate } from '@delt/personal/rules'
 import { dutyShareAt } from '@delt/personal/dutyShare'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
+import { girFritak } from './fasit'
 import type { Fordeler } from './forlop'
 import { hash } from './tilfeldig'
 
@@ -50,7 +51,7 @@ export const enkel: Fordeler = (state, request, iDag) => {
   }
   entries.forEach(leggTil)
   const iCelle = (id: string, d: IsoDate) => celle.get(`${id}|${d}`) ?? []
-  const fritak = (id: string, d: IsoDate) => iCelle(id, d).some((e) => e.statusId === S.vacation || e.statusId === S.training || (e.statusId === S.away && e.exempt === true))
+  const fritak = (id: string, d: IsoDate) => girFritak(iCelle(id, d))
 
   const vekter = (t: string, d: IsoDate): Map<string, number> => {
     const ut = new Map<string, number>()
