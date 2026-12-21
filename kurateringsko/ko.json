@@ -1,7 +1,7 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-20T20:28:04.092Z",
-  "malt_kl": "2026-12-20T06:32:46.646Z",
+  "oppdatert_kl": "2026-12-21T04:28:15.265Z",
+  "malt_kl": "2026-12-21T04:28:15.265Z",
   "teller": 139,
   "stoffer": {
     "alprazolam": {
@@ -20,14 +20,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 64,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:23e9de158eeb4f6f36339c149d0d7265"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -63,14 +64,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 42,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 35,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:28897dd87b9dbb143b9c554ba9bb186e"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -105,14 +107,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 55,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 49,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:9019e7ba20e68e8e12df25edfd002ffe"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -147,14 +150,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 33,
         "elementer_uten_kilde": 4,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:8b1a1f29a3dc29709e49b48c8f454a41"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -184,14 +188,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 13,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:6ba0db803fd15645a2393f767c202b52"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -405,14 +410,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 62,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 86,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:e6b5df4dfec210c2eacd9bb475649623"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -537,14 +543,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 8,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:a12e9e9ec10ba42a74427407667496d3"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -693,14 +700,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 55,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 51,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:53bfeff2eff0fc263a7c4c32c92720ef"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -730,14 +738,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 37,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 8,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:8e2c841c63058b21699d98bcdfa1a123"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -867,14 +876,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 21,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:c97b6be8d20bf2b460e4901413703396"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -1003,14 +1013,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 36,
         "elementer_uten_kilde": 4,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:e82c61bcf23df5764ad216d25a07a63b"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -1228,14 +1239,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 55,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:4308afa9162c0079ab59eed4ce03a1bb"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -1339,14 +1351,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 118,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:09534fbd73545841cdf5bc4bec0270dc"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -1381,14 +1394,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 107,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:0743caaf5c16eba00424289c9e3be2b3"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -1418,14 +1432,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 79,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:2afbabc0ebf19d57eecd727664a59cfd"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -1654,14 +1669,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 53,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:0cfc392826b147b97fe4b6b823f415a9"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -1795,14 +1811,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 64,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:bf85abdc505f92f5a8f5afbcb34fe43c"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -1832,14 +1849,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 38,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 7,
         "elementer_uten_kilde": 16,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:5eed0456cc53609788d9757452047149"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -1980,14 +1998,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 41,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 89,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:d9eb857f1652f8cdd4a85acae0472659"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -2105,14 +2124,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 55,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 71,
         "elementer_uten_kilde": 4,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:64e6910197c0d90193fe1b9f59c72d39"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -2348,14 +2368,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 52,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:10f2e10cf6e8abfecf20864a6a6f60ad"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -2385,14 +2406,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 39,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 9,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:c775d4449acc200811173fc3370e0729"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -2571,14 +2593,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 28,
         "elementer_uten_kilde": 4,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:508eb093dd216b0ed9566e41d2806324"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -2613,14 +2636,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 38,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 41,
         "elementer_uten_kilde": 4,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:ed1adb011b15b19e8afe49feff92a251"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -2655,14 +2679,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 40,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 38,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:92ba7756b6b358e281368e2a97f8f30a"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -2692,14 +2717,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 88,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:505a1af6794e2766dce0df48a1fa7987"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -2838,14 +2864,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 58,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:2b46d3d92e021715e93ebe1299378d66"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -2875,14 +2902,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 79,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:68fc2c8e88d7ebf391eebc8684fd3c30"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -3078,14 +3106,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 42,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 77,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:9c806a21542692160c07d071743e823d"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -3320,14 +3349,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 61,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 19,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:f6f880b65b8f084b81be1493c8ab8627"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -3362,14 +3392,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 27,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:45f1bb33013626c7b436c0375af1742a"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -3404,14 +3435,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 15,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:1dae02512372d73a6c019f38f79cc198"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -3441,14 +3473,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 40,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 16,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:dc8b6fe240c1654f37d153693371b4c8"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -3582,14 +3615,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 87,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:e83a170d44cb80a7afc4aec1ea99d100"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -3619,14 +3653,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 60,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:96a273544a3363bd44c50c89ba9e53cf"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -3812,14 +3847,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 12,
         "elementer_uten_kilde": 4,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:e5ad203d3fb1a77782e0f0d8dc166788"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -3923,14 +3959,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 11,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:3a78f38c59aa20239cdd49fbbedd74c3"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -4028,14 +4065,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 40,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 10,
         "elementer_uten_kilde": 2,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:7a3a990b34e1e8282ff49c5bd13fabef"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -4204,14 +4242,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 18,
         "elementer_uten_kilde": 2,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:f5ec3ba102d97b390b9ea7aca6782b20"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -4321,14 +4360,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 97,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:1653dfa333b15d03998e43b257a92f65"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -4358,14 +4398,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 50,
         "elementer_uten_kilde": 4,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:48b3113b19e83509074107e6e1a0838c"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -4587,14 +4628,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 9,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:fa97377f014553d2eea488b92a417e02"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -4692,7 +4734,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 72.1,
+        "poeng": 72.4,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-04.",
@@ -4700,14 +4742,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 84,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:5ea90734c3c48467670fe368f178b880"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -4749,14 +4792,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 42,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 52,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:e7c8b6273b10764bf0836392985fcfa5"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -4952,14 +4996,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 82,
         "elementer_uten_kilde": 4,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:554fc62f04a9e96a83622c209d003dfd"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5076,14 +5121,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 74,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:22fd65fb996cc67abc07e9a4c48621a1"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5118,14 +5164,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 21,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:83bbd20320669420345afd6aaa978935"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5160,14 +5207,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 59,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 23,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:3d136d825eba96ff6ad6c578b1c99fca"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5202,14 +5250,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 57,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:2758d7aa027ff7f71dfc93680688f422"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5244,14 +5293,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 35,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 21,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:17ed5b178bb3e3415a724ea91aeb29be"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5286,14 +5336,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 39,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:06ff4b4192161971ced1bce1c3f06e21"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5335,14 +5386,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 12,
         "elementer_uten_kilde": 2,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:82f753eaececdd07c934782c6d640517"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5451,14 +5503,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 114,
         "elementer_uten_kilde": 2,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:a572b573f705823f6ca4d91eb23583c9"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5688,14 +5741,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 12,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:335d7c9079b81e2345aa3c8512eba6a0"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5856,14 +5910,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 103,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:b846d50d14a3ad9fbddc599d91a7c6e1"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6097,14 +6152,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 26,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:1fba6a302f61ff336f25e9242a0e1595"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6134,14 +6190,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 11,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:533c895a049a5a9aced351acc34455de"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6250,14 +6307,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 67,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:8dc8b52460936e0d21f643965efe78ed"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6287,14 +6345,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 11,
         "elementer_uten_kilde": 2,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:7d487bfd2d9cda726ec00910e80ab28d"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6396,14 +6455,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 39,
         "elementer_uten_kilde": 4,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:320ee9812867248fb55ff6417fb751f9"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6591,14 +6651,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 37,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 58,
         "elementer_uten_kilde": 1,
-        "fest": "ikke_vurdert"
+        "fest": "ikke_vurdert",
+        "versjon": "1:7a77e9a031db5d0b0dee406357910bea"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6634,14 +6695,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 68,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:2622ca866c97381189590e3177acd6bf"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6671,14 +6733,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 67,
         "elementer_uten_kilde": 3,
-        "fest": "ikke_vurdert"
+        "fest": "ikke_vurdert",
+        "versjon": "1:c693afa5d30bd3e367a9d71672ef1ff5"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6796,14 +6859,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 18,
         "elementer_uten_kilde": 2,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:55071a2cf5036930db2d29eb7e7e368b"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6978,14 +7042,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 36,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 55,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:512f994a62b525b38df68c3eb8c61f26"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7020,14 +7085,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 43,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:9099d2f6ad655faee31f47193fe42edf"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7063,14 +7129,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 41,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 28,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:49375058920a9e441c46ef613e3bedeb"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7106,14 +7173,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 98,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:25e078c4a2e0caef0d7823a451061928"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7143,14 +7211,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 16,
         "elementer_uten_kilde": 5,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:fee86cb396d3c0e166a2e6771af58b3d"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7293,14 +7362,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 88,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:c1a22c6a5c2677daf1d8fafac01621f8"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7335,14 +7405,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 22,
         "elementer_uten_kilde": 2,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:20b0e6fbed594653f7fc5c17b9ebf1bd"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7378,14 +7449,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 91,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:2011c6ba951908fed4cf05671f1820d0"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7415,14 +7487,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 118,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:77e549b6f56237e047a3f708e33310ac"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7523,14 +7596,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 64,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:a984503891012b6384d13db048daae9b"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7565,14 +7639,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 59,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:5cc60b723ca9ee17bb5dea3d174fb96b"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7607,14 +7682,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 36,
         "elementer_uten_kilde": 4,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:77693c03dc07a18335ab2751d772fa86"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7649,14 +7725,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 57,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 48,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:82d754a65562071236dba927e25c7150"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7686,14 +7763,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 129,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:80cfbab50bcf64397398c0581f973cd3"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7842,14 +7920,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 91,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:f4fa662ed09e348ede58b0e9931399b3"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7879,14 +7958,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 8,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:ac75aa29630bfbab39d653456e5c451d"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -8021,14 +8101,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 15,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:31817da3bf494497860f11979f420152"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -8146,14 +8227,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 57,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:a94293e22cb09871397d5ecbe9369d3b"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -8386,14 +8468,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 17,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:4d3afd8a821d450314369a1a26643696"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -8429,14 +8512,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 26,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:98fbda7751ad48417535d940f09fa6be"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -8471,14 +8555,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 80,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:a23c1067e6d0cf7b7f7ad2cf9bec3b63"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -8513,14 +8598,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 13,
         "elementer_uten_kilde": 2,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:3a491473faeb0b2448d686dc8ee9ac0c"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -8639,14 +8725,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 25,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:a16416833a068da97c171eb922d4fa71"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -8688,14 +8775,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 105,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:40ac8e964d5aafe55b1a551edc1b94d7"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -8925,14 +9013,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 10,
         "referanser": 74,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:c477ac57db081e61a90e4d8f39e9306b"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9064,14 +9153,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 59,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 100,
         "elementer_uten_kilde": 2,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:c7d772aa310e274ace1f6041336b9cd6"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9107,14 +9197,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 77,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:d35f6098356750875221c3f8c8d31033"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9144,14 +9235,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 42,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 19,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:2d96e14e2e6a506305177c86b02a7fa9"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9267,14 +9359,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 20,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:91e9e2c3f254ec73ac747b1b3d247631"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9304,14 +9397,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 16,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:22177f4560307ddd145e87a20befe88b"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9440,14 +9534,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 44,
         "elementer_uten_kilde": 4,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:fb90b3cde7c3c335deaa4fcf52e937b2"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9674,14 +9769,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 59,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 45,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:4284dc4b4b0d8630ae202136f3190a33"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9717,14 +9813,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 99,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:c20da3940fb2e0330178936a02bb2e04"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9760,14 +9857,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 142,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:8e377953c8e8fa3195babeb835f3cd10"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9802,14 +9900,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 13,
         "referanser": 27,
         "elementer_uten_kilde": 3,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:c178dda9004b22fdd05d6fb736cd7be3"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9845,14 +9944,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 112,
         "elementer_uten_kilde": 0,
-        "fest": "ikke_vurdert"
+        "fest": "ikke_vurdert",
+        "versjon": "1:8c2e231ba6fee2ad12577f109d47758b"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9887,14 +9987,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 36,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 41,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:4b2aff70a075a58d91e9dcbade35e843"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9929,14 +10030,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 85,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:c61495e87983c6da4d5a54a9a7ee7e73"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9971,14 +10073,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 40,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 101,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:fb720c7c899c98f9d0aa81f745461c6f"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10014,14 +10117,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 33,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 43,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:87950e0f3c64f9cbc1c2a4d07d08e2f4"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10056,14 +10160,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 128,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:b81818fdfd3e083a28ce5d7a184e71c1"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10099,14 +10204,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 39,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 35,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:8afbd9aaa8cf0695e8ad1d54fac7e407"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10136,14 +10242,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 148,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:d93a21338a3c9fac8861c4605b20f173"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10244,14 +10351,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 37,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 111,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:8920f74deb385c43c345f03f08b54456"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10286,14 +10394,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 29,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 10,
         "referanser": 49,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:966a47400cc309a2bd61bdd4ba677351"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10329,14 +10438,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 35,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 32,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:db10bb710dae2b94008a067cb09ded89"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10372,14 +10482,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 37,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 54,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:0c01c424776745b8ce23a5581f8967a7"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10415,14 +10526,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 33,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 29,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:af4f3496f2aa184422c79f4ace6401c4"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10458,14 +10570,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 36,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 49,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:489dd62e89e79c32d92ce636478a8050"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10500,14 +10613,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 38,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 10,
         "referanser": 89,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:a1d3fc54a117d1d5b903cd027d158a59"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10542,14 +10656,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 72,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:1184b88a9849f41cd833e153be8cf559"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10585,14 +10700,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 32,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 34,
         "elementer_uten_kilde": 1,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:b9690bc90b86e857dd9e40c2a5dc12ea"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10629,14 +10745,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 31,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 43,
         "elementer_uten_kilde": 1,
-        "fest": "ikke_vurdert"
+        "fest": "ikke_vurdert",
+        "versjon": "1:4896b7e64f1f77cfac82ce581c15cf90"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10673,14 +10790,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 37,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 11,
         "referanser": 46,
         "elementer_uten_kilde": 1,
-        "fest": "ikke_vurdert"
+        "fest": "ikke_vurdert",
+        "versjon": "1:658067fb34e8ecc1b42e3aa3432dc5a4"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10710,14 +10828,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 35,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 12,
         "referanser": 44,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:0d4e6a696f2f5305787865b0da88a913"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10836,14 +10955,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 0,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "ikke_vurdert"
+        "fest": "ikke_vurdert",
+        "versjon": "1:699414d77cfaa66847015d3581d03de5"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -10950,14 +11070,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 0,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "ikke_vurdert"
+        "fest": "ikke_vurdert",
+        "versjon": "1:5dcaabf7917161de3142c683e5c67f83"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11039,14 +11160,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 0,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "ikke_vurdert"
+        "fest": "ikke_vurdert",
+        "versjon": "1:846d9c5196c6c929a88681ae3c334312"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11126,14 +11248,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:b906f2a2f2a14f29ec5416a1255fc7bf"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11169,14 +11292,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:18f3e2ab8d0f6a3655f47627051bd6ce"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11212,14 +11336,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:f824985620bbe1ca5654aef1d8c7a3ea"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11255,14 +11380,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:5ac7b59dc5e35e4810b807db322f42f2"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11298,14 +11424,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:7487e8751a9e4f48194b0afe3954d75e"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11341,14 +11468,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:cabce17d2cf040d2ced0d4c2eb61ea35"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11384,14 +11512,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:db77b3a8e12a663d76b14610fae7e9fa"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11427,14 +11556,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:b9b8df85e7d5598b25c20c2a29b7c876"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11470,14 +11600,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:fad6bbe3d95b6b114657f38fb2ceef24"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11513,14 +11644,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:47a9b3bf62285d9f8d57da8fab94dcb4"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11556,14 +11688,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:486c128fb4e73038dc330c5fbb026b34"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11599,14 +11732,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:d7178a7ee39eb4ea517ce0dc7fa17bb7"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11642,14 +11776,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-20T06:32:47.556Z",
+        "kl": "2026-12-21T04:28:16.090Z",
         "side": true,
         "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "koblet"
+        "fest": "koblet",
+        "versjon": "1:dcd252b2f28c2c3f075abbf013c58f12"
       },
       "reservasjon": null,
       "forsok": 0,
