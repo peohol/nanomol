@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react'
 import { Bevaringsomrade, useBevart } from '../../oppdatering/Bevaring'
-import type { Profilkort } from '@delt/profil'
-import { hentProfilkort } from '../../auth/api'
 import { hentOppgaver } from '../../ideer/api'
 import type { Oppgave } from '../../ideer/oppgaver'
 import { Button } from '../Button'
@@ -50,7 +48,6 @@ export function Oppgaver({
   // Siden i laget, og det som skrives på den, overlever en oppdatering av appen.
   const [visning, setVisning, visningGjenopprettet] = useBevart<Visning>('oppgaver', LISTE)
   const [oppgaver, setOppgaver] = useState<Oppgave[]>([])
-  const [profiler, setProfiler] = useState<Profilkort[]>([])
   const [feil, setFeil] = useState<string | null>(null)
   const [apneSkuffer, setApneSkuffer] = useState<ReadonlySet<string>>(new Set())
   const vakt = useForlatvakt()
@@ -89,7 +86,6 @@ export function Oppgaver({
       setApneSkuffer(new Set())
     }
     void hentListe()
-    void hentProfilkort().then(setProfiler, () => undefined)
   }, [apen, oppgave, hentListe, nullstill])
 
   const gaaTil = (neste: Visning) => {
@@ -133,7 +129,7 @@ export function Oppgaver({
         ) : null
       }
     >
-      <Forfatterkilde profiler={profiler} systemarkitekt={systemarkitekt}>
+      <Forfatterkilde systemarkitekt={systemarkitekt}>
         <Bevaringsomrade navn="oppgaver">
           <div ref={rot} className="idevindu" key={`${apning}:${visning.side === 'oppgave' ? visning.id : visning.side}`}>
             {feil && visning.side === 'liste' && (

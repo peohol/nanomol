@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FocusEvent, type ReactNode } from 'react'
-import type { Profilkort } from '@delt/profil'
 import { Bevaringsomrade, useBevart } from '../../oppdatering/Bevaring'
-import { hentProfilkort } from '../../auth/api'
 import {
   flyttDiskusjonTil,
   flyttKategoriTil,
@@ -353,7 +351,6 @@ function Diskusjonsflate({
   const [visning, setVisning] = useBevart<Visning>('visning', LISTE)
   const [sok, setSok] = useBevart('sok', '')
   const [tekster, setTekster] = useState<Diskusjonstekster[] | null>(null)
-  const [profiler, setProfiler] = useState<Profilkort[]>([])
   /** Kommentaren en direktelenke førte til, i tråden som står åpen. */
   const [fremhev, setFremhev] = useState<Fremheving | null>(null)
   const kropp = useRef<HTMLDivElement>(null)
@@ -431,14 +428,6 @@ function Diskusjonsflate({
       void hent()
     }, [hent, tilkoblet]),
   )
-
-  // Navnene og bildene til dem som skriver, hentes første gang menyen åpnes.
-  const profilerHentet = useRef(false)
-  useEffect(() => {
-    if (!apen || profilerHentet.current) return
-    profilerHentet.current = true
-    void hentProfilkort().then(setProfiler, () => undefined)
-  }, [apen])
 
   // Tekstene til søket hentes når det søkes, og på nytt når trådene er endret.
   const soker = sok.trim() !== ''
@@ -609,7 +598,7 @@ function Diskusjonsflate({
   )
 
   return (
-    <Forfatterkilde profiler={profiler}>
+    <Forfatterkilde>
       {/* Lukket: boblen. Med pekeren over vokser den og sier hva den er (`diskusjoner.css`). */}
       <button
         type="button"

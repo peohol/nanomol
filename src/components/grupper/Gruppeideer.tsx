@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
-import type { Profilkort } from '@delt/profil'
-import { hentProfilkort } from '../../auth/api'
 import { gruppeadresse } from '../../domain/rute'
 import { useNavigasjonsvakt } from '../../hooks/navigasjonsvakt'
 import { erstattAdressen } from '../../hooks/useRute'
@@ -74,7 +72,6 @@ export function Gruppeideer({
   const [liste, setListe] = useState<Gruppeideliste>(INGEN_GRUPPEIDEER)
   const [lastet, setLastet] = useState(false)
   const [feil, setFeil] = useState<string | null>(null)
-  const [profiler, setProfiler] = useState<Profilkort[]>([])
   const [skjema, setSkjema] = useBevart<Skjema>('ideer/skjema', null)
   const [sok, setSok] = useBevart('ideer/sok', '')
   const [apneSkuffer, setApneSkuffer] = useState<ReadonlySet<string>>(new Set())
@@ -108,10 +105,6 @@ export function Gruppeideer({
       setLastet(true)
     }
   }, [gruppe.id])
-
-  useEffect(() => {
-    void hentProfilkort().then(setProfiler, () => undefined)
-  }, [])
 
   // En lenke til en kommentar under idéen: den vises når idéen står, også når
   // idéen alt stod åpen.
@@ -291,7 +284,7 @@ export function Gruppeideer({
   )
 
   return (
-    <Forfatterkilde profiler={profiler}>
+    <Forfatterkilde>
       <div ref={rot} className="arbeidsflate gruppeideer idevindu" data-detalj={paaLista ? undefined : 'ja'}>
         <div className="arbeidsflate__liste">{listedel}</div>
         <div className="arbeidsflate__detalj">

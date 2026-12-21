@@ -401,7 +401,7 @@ punktene besto 20.11.2026:
 | K6 Koden til en side lar seg ikke hente (som etter en oppdatering) | Appen henter den på nytt, og gruppesiden vises i stedet for en tom side |
 | K7 Fagsøket med tastaturet rett etter innlogging | Ctrl + K, navnet, pil ned og Enter åpner riktig fagside |
 | K8 Mobil (412 px) | Ingen vannrett rulling på forsiden eller fagsiden |
-| K9 Navnene på forsiden ved 5 000 personer | 1 000 av 5 004 profiler hentes; resten får navnet «Noen» (fantes før planen, #530) |
+| K9 Navnene på forsiden ved 5 000 personer | 1 000 av 5 004 profiler hentes; resten får navnet «Noen» (fantes før planen, #530). Rettet etterpå: profilene slås opp etter id for dem som vises (`src/auth/profilkort.ts`), og K9 krever nå at ingen står som «Noen» |
 
 Ellers:
 
@@ -431,4 +431,4 @@ Ellers:
   støyen), og fagsøket i varm oppstart på rask profil (−10 %, p95 uendret).
 - **Videre arbeid:** rekkefølgen `les_stoff` → `les_legemidler` →
   `les_interaksjoner` på fagsidene (om lag 1 s av `fagside_komplett` på treg
-  profil), og navnene ved over 1 000 synlige profiler (#530).
+  profil). Navnene ved over 1 000 synlige profiler er rettet (#530).

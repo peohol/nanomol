@@ -36,7 +36,7 @@ const tilstand = vi.hoisted(() => ({ bruker: 'leser' }))
 vi.mock('../auth/okt', () => ({
   useProfil: () => ({ id: tilstand.bruker, role: 'user', first_name: 'Lars', last_name: 'Leser', username: 'leser' }),
 }))
-vi.mock('../auth/api', () => ({ hentProfilkort: () => Promise.resolve([]) }))
+vi.mock('../auth/api', () => ({ hentProfilkortFor: () => Promise.resolve([]) }))
 /** Nanomeldingene har egne tester (nanomeldinger.test.ts, nanomeldinger.klient.test.ts og qa/nanomeldingernettleser.ts); her står panelet bare på plassen sin. */
 vi.mock('../components/nanomeldinger/Nanopanel', () => ({ Nanopanel: () => <section aria-label="Nanomeldinger" /> }))
 /** Testene gjelder forsiden, ikke hvilke paneler som er framme i standarden. */
