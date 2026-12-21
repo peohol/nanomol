@@ -29,31 +29,38 @@
 
 -- --- Datoen i tekst -------------------------------------------------------------------
 
--- «tirsdag 22. desember».
+-- «tirsdag 22. desember». Kalles per rad, så i plpgsql (supabase/AGENTS.md):
+-- en SQL-funksjon med `set search_path` planlegges på nytt for hvert kall på
+-- Postgres 17.
 create function personal.datofrase(dato date)
 returns text
-language sql
+language plpgsql
 immutable
 set search_path = ''
 as $$
-  select (array['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'])[extract(isodow from dato)::integer]
+begin
+  return (array['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'])[extract(isodow from dato)::integer]
     || ' ' || extract(day from dato)::integer || '. '
-    || (array['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'])[extract(month from dato)::integer]
+    || (array['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'])[extract(month from dato)::integer];
+end;
 $$;
 
 revoke all on function personal.datofrase(date) from public, anon, authenticated, service_role;
 
+-- Også per rad: nå i plpgsql, av samme grunn.
 create or replace function personal.dagfrase(dato date, dager integer)
 returns text
-language sql
+language plpgsql
 immutable
 set search_path = ''
 as $$
-  select case dagfrase.dager
+begin
+  return case dager
     when 0 then 'i dag'
     when 1 then 'i morgen'
     else personal.datofrase(dato)
-  end
+  end;
+end;
 $$;
 
 -- --- 1. Påminnelsen ------------------------------------------------------------------

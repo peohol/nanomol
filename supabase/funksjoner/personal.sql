@@ -1161,15 +1161,17 @@ $function$;
 
 CREATE OR REPLACE FUNCTION personal.dagfrase(dato date, dager integer)
  RETURNS text
- LANGUAGE sql
+ LANGUAGE plpgsql
  IMMUTABLE
  SET search_path TO ''
 AS $function$
-  select case dagfrase.dager
+begin
+  return case dager
     when 0 then 'i dag'
     when 1 then 'i morgen'
     else personal.datofrase(dato)
-  end
+  end;
+end;
 $function$;
 
 CREATE OR REPLACE FUNCTION personal.dagsti(fagmiljo uuid, dato date)
@@ -1200,13 +1202,15 @@ $function$;
 
 CREATE OR REPLACE FUNCTION personal.datofrase(dato date)
  RETURNS text
- LANGUAGE sql
+ LANGUAGE plpgsql
  IMMUTABLE
  SET search_path TO ''
 AS $function$
-  select (array['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'])[extract(isodow from dato)::integer]
+begin
+  return (array['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'])[extract(isodow from dato)::integer]
     || ' ' || extract(day from dato)::integer || '. '
-    || (array['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'])[extract(month from dato)::integer]
+    || (array['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'])[extract(month from dato)::integer];
+end;
 $function$;
 
 CREATE OR REPLACE FUNCTION personal.datospenn(fagmiljo uuid, bro boolean, datoer date[], egne date[])
