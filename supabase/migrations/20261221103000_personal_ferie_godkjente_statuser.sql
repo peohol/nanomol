@@ -1072,8 +1072,14 @@ AS $function$
   with recursive feriestatuser as (
     select distinct v.status
     from personal.oppsett o
-    cross join lateral unnest(personal.ferie_statuser(o.regler -> 'vacation')) v (status)
-    where o.fagmiljo_id = skjulte_ferieavslag.fagmiljo and o.regler ? 'vacation'
+    cross join lateral (
+      values (o.regler -> 'vacation' ->> 'wishStatus'), (o.regler -> 'vacation' ->> 'vacationStatus')
+      union all
+      -- I spørringen, ikke gjennom personal.ferie_statuser: funksjonen legges da fortsatt rett inn i
+      -- personal.synlige_endringer, som leser endringsloggen gjennom indeksene.
+      select jsonb_array_elements_text(case when jsonb_typeof(o.regler -> 'vacation' -> 'approvalStatuses') = 'array' then o.regler -> 'vacation' -> 'approvalStatuses' else '[]'::jsonb end)
+    ) v (status)
+    where o.fagmiljo_id = skjulte_ferieavslag.fagmiljo and o.regler ? 'vacation' and v.status is not null
   ),
   kjede as (
     select a.oppforing_id, a.medarbeider_id, a.dato, a.foer ->> 'status' as status, a.kl
