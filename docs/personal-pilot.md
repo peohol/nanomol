@@ -665,16 +665,33 @@ trinn A og bekreftet 7.12.2026 et tilfredsstillende resultat (#690):
 Ikke prøvd, som vedtatt 3.12.2026: iPhone og varsel ved endring med to
 kontoer (§3.1), etter trinn B.
 
+Etter trinn B (8.–20.12.2026) kom ønskene om endringer fra Peder, som har
+brukt kalenderen selv, og ble bygd som egne saker (blant annet #1007, #1028,
+#1041, #1067). Tilbakemeldinger fra andre medarbeidere er ikke samlet noe
+sted.
+
 Pilotgjennomgangen er en produktaksept. Den er ingen personvern- eller
 arbeidstidsrettslig godkjenning, og ingen godkjenning av trinn B.
 
 ### 3.4 Den gamle vaktplanen ført inn (7.12.2026)
 
-Etter Peders bestilling 7.12.2026 ble fagmiljøets gamle vaktplan (et
-regneark for 29.6.2026–8.1.2027) ført inn i pilotens kalender én gang, som
-unntak fra «blanke ark» ([personal.md](personal.md) §8.13). Ingen kopi av
+Etter Peders uttrykkelige bestilling 7.12.2026 ble fagmiljøets gamle
+vaktplan (et regneark for 29.6.2026–8.1.2027) ført inn i pilotens kalender
+**én gang**. Det var et engangsunntak, både fra «blanke ark»
+([personal.md](personal.md) §8.13) og fra regelen om at agentene ikke henter
+eller ser reelle personalopplysninger ([databehandlere.md](databehandlere.md)
+§3, punkt 1 under personvern i [prosjekter/personal.md](prosjekter/personal.md)):
+en agent leste regnearket og skrev radene i produksjonen. Ingen kopi av
 regnearket eller dataene er tatt vare på i repoet, på GitHub eller i
-prosjektfilene. Skal noe lignende gjøres igjen, er dette fremgangsmåten:
+prosjektfilene.
+
+**Det er ingen godkjent fremgangsmåte.** En ny import krever en ny,
+uttrykkelig bestilling fra Peder og er en særlig risikofylt dataoperasjon
+([supabase/AGENTS.md](../supabase/AGENTS.md),
+[pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1). Velg da helst en
+metode der agenten ikke ser dataene, for eksempel et skript eller en
+importfunksjon som Peder kjører selv. Beskrivelsen under sier bare hva som ble
+gjort, så tolkningen kan forstås og rettes:
 
 - **Kjøringen:** én `do`-blokk mot produksjonen via Supabase Management API,
   først som tørrkjøring (unntak til slutt). (1) Medarbeiderperiodene,

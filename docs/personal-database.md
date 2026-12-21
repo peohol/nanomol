@@ -2891,8 +2891,9 @@ eller [qa-testmiljo.md](qa-testmiljo.md):
   og bygg den nye definisjonen fra
   `git show origin/main:supabase/funksjoner/<skjema>.sql`, ikke fra et
   regenerert bilde.
-- **Tilgangen.** Hver offentlige `personal_*`-funksjon må stå i
-  `INNGANGER` i `tilgangsmatrise.test.ts` (eller i lista for ferieansvar),
+- **Tilgangen.** Hver offentlige `personal_*`-funksjon må stå i en av
+  listene i `tilgangsmatrise.test.ts` (`INNGANGER`, `FERIEANSVAR`,
+  `TJENESTEFUNKSJONER` eller `NOKKELFUNKSJONER`),
   kalle `personal.krev_tilgang`/`personal.krev_skrivetilgang` direkte i
   teksten og ha `revoke all … from public, anon, authenticated,
   service_role` før den gis til de rette. En endret signatur føres i

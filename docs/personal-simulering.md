@@ -163,7 +163,8 @@ vaktandel × fritaksfaktor (§6.2). For tidligere dager teller bare vakter som
 faktisk står i kalenderen.
 
 **Utjevningen i én plan.** Målet for den som ligger etter, er høyst 50 % over
-periodeandelen; den som ligger foran, kan gå ned til null. Det som tas igjen,
+periodeandelen, men taket er aldri lavere enn en halv vakt (`MIN_CATCH_UP`,
+#1087); den som ligger foran, kan gå ned til null. Det som tas igjen,
 må tas fra noen som er med i perioden: har den med skjevheten sluttet eller er
 borte hele perioden, blir skjevheten stående mellom de andre (#1074).
 
@@ -462,8 +463,10 @@ gjennomsnitt over frøene, brudd og unødig udekket summert.
 
 ### 8.1 Vurdert og forkastet (desember 2026)
 
-- **Eksakt optimering (heltallsoptimering eller en løser):** søket ligger
-  2–3 % unna det beste (§7.3), svakhetene satt i reglene, og en løser er en
+- **Eksakt optimering (heltallsoptimering eller en løser):** i små problemer
+  traff søket det beste i 70 % av tilfellene og lå ellers i snitt 4 % over;
+  i full størrelse fant et langt tyngre søk bare 2–3 % bedre planer (§7.3).
+  Svakhetene satt i reglene, og en løser er en
   ny, tung avhengighet som gjør resultatet vanskeligere å forklare.
 - **Den enkle metoden (§5) i stedet for motoren:** litt jevnere telling,
   men klart oftere samme stilling på begge vaktene, skjevere ukedager,
