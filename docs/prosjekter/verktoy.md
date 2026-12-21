@@ -39,7 +39,14 @@ Hva de andre `docs/verktøy-*.md` er (`verktøy-` utelatt i navnene):
   `utviklingsplan` og den hvilende `p12-regelforvaltning`.
 
 Godkjenningene står i koden, bundet til regelversjon og fingeravtrykk
-(`src/verktoy/regler/`), ikke i dokumentene.
+(`src/verktoy/regler/`), ikke i dokumentene. Hva hvert statusnivå betyr, og
+hvordan klinisk status leses, står i `p4-regelmodell` §5.1; vedtak og
+forkastede løsninger i `produktrevisjon-2026-11` §6; de gyldige godkjenningene
+i regeldekningen (`vdk1-regeldekning`, `npm run verktoy:regler -- regeldekning`).
+Der verktøydokumentene sier at ChatGPT kontrollerer, godkjenner eller slår
+sammen, gjelder nå PR-kontrolløren og den kliniske kontrollen under, og Peders
+formelle godkjenning av nye regler (ordningen ble avviklet 14.12.2026, #766).
+Oversikten over åpne oppgaver og avhengigheter: Issue #1216.
 
 ## Ansvar
 

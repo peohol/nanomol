@@ -1,6 +1,6 @@
 # K5-D: Dosefleksible, komplette psykofarmakaforløp
 
-**Status: PLANLAGT – IKKE STARTET (04.11.2026).** Denne planen skal gjennomføres **etter** de pågående kliniske leveransene og arbeidstrådene for brukeropplevelse. Den er en videreføring av [klinisk leveranseplan K0–K5](verktøy-klinisk-leveranseplan-2026-11.md), særlig K5, og **erstatter ikke** den pågående [brukervennlighetsplanen](verktøy-brukervennlighet-2026-11.md) på dens arbeidsgren.
+**Status: PLANLAGT – IKKE STARTET (04.11.2026; fortsatt ikke startet 21.12.2026, startporten venter på P5).** Arbeidet følges i Issue #1213. Der planen sier at ChatGPT kontrollerer eller slår sammen, gjelder PR-kontrolløren og den kliniske kontrollen i [prosjektfila](prosjekter/verktoy.md), og hver ny regelversjon krever Peders formelle godkjenning (ChatGPT-ordningen ble avviklet 14.12.2026; hvordan godkjenningen registreres: #1211, [regelmodellen](verktøy-p4-regelmodell.md) §5.1). Denne planen skal gjennomføres **etter** de pågående kliniske leveransene og arbeidstrådene for brukeropplevelse. Den er en videreføring av [klinisk leveranseplan K0–K5](verktøy-klinisk-leveranseplan-2026-11.md), særlig K5, og **erstatter ikke** den pågående [brukervennlighetsplanen](verktøy-brukervennlighet-2026-11.md) på dens arbeidsgren.
 
 **Beslutning:** Prioriter klinisk validerte **doseområder** fremfor flere regler som bare fungerer ved én forhåndsdefinert startdose. Gjenbruk etablert regelmotor, FEST, visning, kopiering, nødstopper, kilde- og godkjenningssystem. Bygg ikke enda et separat verktøy eller en parallell klinisk motor.
 
@@ -10,6 +10,8 @@
 - [ ] Samlet kode på `main` har bestått relevant bygg, tester, klinisk regel-/FEST-kontroll og oppdatert syntetisk brukerflyt mot publisert administrator-app, inklusive skjermvisning og kopi. Håndter en PR som lukkes uten merge som et **uoppfylt behov**, ikke som levert funksjon.
 - [ ] Koordinatoren oppdaterer den kliniske fremdriftsplanen og lager et nytt, datert nullpunkt. Dokumenter eventuelle gjenstående K1–K4-mangler; disse skal inngå i prioriteringen, ikke skjules. Ikke gjør oppfyllelse av alle senere K5-mål til en forutsetning for å begynne på dem.
 - [ ] Ikke endre `VERKTOYENE_VISES_FOR='admin'` som følge av denne planen. Bred tilgang krever egen produkt-/klinisk beslutning og dokumentert produksjonstest.
+
+Status for hvert punkt føres i [leveranseplanen](verktøy-klinisk-leveranseplan-2026-11.md) §10.5, ikke her. Produktrevisjonen §3 P5 og §5 krever i tillegg at Peders aksepttest (P5, #1212) er bestått og vesentlige funn rettet før porten vurderes. Per 21.12.2026 er punkt 1 og 4 oppfylt, punkt 2 bestått for 1.129.2 (må kjøres på nytt på gjeldende `main`), og punkt 3 og P5 gjenstår.
 
 **Ingen implementering av K5-D før disse portene er kontrollert.** Denne dokument-PR-en endrer ingen klinisk regel, godkjenning, dosering, beregning, brukerflate eller publisering. Ingen ny automasjon opprettes.
 
@@ -110,3 +112,42 @@ Følgende er **undersøkelses- og testkandidater, ikke forhåndsgodkjente doser*
 > Les denne planen og gjeldende klinisk leveranseplan, aktuell `main`, ferdige PR-er, dekningsrapport og brukerflyt. Bekreft først at startporten i §1 er oppfylt. Dersom ikke, **ikke start K5-D**; oppgi nøyaktig hva som gjenstår i pågående arbeid. Dersom ja: utfør K5-D0 og legg opp konkrete parallelle, konfliktfrie arbeidsoppgaver for D1 og de fire kliniske sporene. Prioriter generalisering av allerede godkjente strategier fra enkelte eksempelstartdoser til dokumentert forsvarlige doseområder; ingen ny aktiv klinisk regel uten uavhengig signoff for eksakt gyldighetsområde/fingeravtrykk. Registrer status her, opprett avgrensede PR-er, gjennomfør tester og be ChatGPT kontrollere dem før merge. Bevar nødstopper, norske FEST-krav, sluttmål og kopierbar tidslinje. Utfør rutinemessige tekniske valg selv.
 
 **Ikke igangsatt:** Alle sjekklister står åpne. Planen kan og bør revideres mot faktiske resultater fra de pågående arbeidstrådene **når** startporten er nådd; den er ikke en forhåndsgodkjenning av kliniske doseområder.
+
+### 7.1 Peders oppdrag 10.11.2026 (vedtatt arbeidsrekkefølge og prinsipper)
+
+Peder ga 10.11.2026 Verktøy-prosjektet dette oppdraget for neste fase. Det er sitert ordrett fra punkt 4 og 5 (utdrag) fordi det ellers bare fantes i Claude-prosjektet. Det er vedtatt rekkefølge og prioritering for K5-D, men ingen forhåndsgodkjenning av noen regel eller dose.
+
+> Ikke start K5-D0 eller implementering før den dokumenterte startporten er oppfylt.
+> Når P5 er bestått og eventuelle vesentlige funn er rettet, skal neste arbeidsrekkefølge være:
+>
+> **K5-D0: Nytt dekningsnullpunkt.** Kartlegg hvilke vanlige norske kliniske situasjoner som faktisk gir en komplett plan, og hvilke som stopper. Bruk et representativt utvalg, foreløpig omkring 24 scenarioer fordelt på de fire verktøyene. Registrer startdose, formulering, sluttmål, godkjent klinisk omfang og konkret stoppårsak. Mål både hele kombinasjonsrommet og dekningen av de prioriterte scenarioene. Ikke presenter scenarioandelen som andelen av pasientene i klinisk praksis.
+>
+> **K5-D1: Nødvendig dosefleksibilitet.** Undersøk hvilke funksjoner eksisterende regelmotor allerede støtter. Gjenbruk dem. Målet er at klinisk godkjente regler kan gjelde et dokumentert doseområde, fremfor bare én eller to eksempelstartdoser. Ingen automatisk ekstrapolasjon uten særskilt klinisk godkjenning.
+>
+> **K5-D2: Nye kliniske leveranser.** Prioriter i denne rekkefølgen, men la uavhengige fagspor arbeide parallelt når det er hensiktsmessig:
+> 1. Trappe ned antidepressiv: Flere startdoser for escitalopram, deretter komplett nedtrapping av sertralin eller amitriptylin. Langvarig behandling vurderes særskilt.
+> 2. Bytte antidepressiv: Flere klinisk forsvarlige start- og måldoser for eksisterende SSRI-bytter. Prioriter deretter fullføring av sertralin → mirtazapin.
+> 3. Bytte antipsykotikum: Flere vanlige startdoser ved olanzapin- og risperidonbytter, deretter relevante depotoverganger.
+> 4. Kombinere stemningsstabiliserende: Flere norske formuleringer og doser for eksisterende litium-/valproatbehandling når lamotrigin legges til, deretter nye relevante kombinasjoner.
+>
+> Dette er prioriterte undersøkelseskandidater, ikke forhåndsgodkjente kliniske regler.
+>
+> **Bindende prinsipper:** Nye kliniske regler eller utvidede doseområder krever uavhengig faglig kontroll og eksakt godkjenning av regelversjon, fingeravtrykk og gyldighetsområde. Hvert positivt forløp skal være komplett fram til seponering, fullført bytte eller definert vedlikeholdsbehandling. Norske preparater, styrker, delbarhet og legemiddelformer skal være praktisk gjennomførbare og kildekontrollerte. Ikke gi en ufullstendig plan som om den er komplett. Ikke utvid pasientgrupper eller fjern sikkerhetssperrer for å oppnå større dekning. Informasjonen brukeren må se og besvare, skal begrenses til det som er nødvendig for den aktuelle kliniske beslutningen. Endre ikke administratortilgangen uten separat beslutning. Ikke kopier eller systematisk avled Psychiatrienets beskyttede anbefalinger. Bruk selvstendige, etterprøvbare kliniske kilder.
+>
+> Etter godkjent P5 skal innsatsen primært brukes på å øke antallet vanlige behandlingsforløp som gir komplette, klinisk kontrollerte planer.
+
+Oppdraget sa også at ChatGPT kontrollerer og slår sammen; det gjelder ikke lenger (statuslinjen øverst).
+
+## 8. Merknader før start (10.11.2026, forslag – ikke vedtatt)
+
+Skrevet ved gjennomgangen av planen mot det som var levert på `main` 0b89aad (1.129.2), i PR #358, som Peder lukket 17.11.2026 uten sammenslåing fordi P5 måtte vente (ikke fordi innholdet var avvist). Merknadene endrer ingen sjekkliste over og er innspill til K5-D0, ikke beslutninger. Det vedtatte står i §7.1.
+
+1. **D1 er trolig mest data og klinisk kontroll, lite motor.** Regelmodellen har alt bindende startdosekrav som liste eller intervall og et klinisk omfang per legemiddelform (`klinisk_omfang.tilfeller`), og forhåndskontrollen sier hvilke startdoser som er godkjent. Litium + lamotrigin dekker allerede 1–10 tabletter Lithionit, og paliperidon → Xeplion 3–12 mg. Escitalopram 15 mg stopper i dag fordi omfanget bare har 10 og 20 mg, ikke fordi motoren mangler noe. D1 bør derfor starte som en kort kartlegging i D0 og bli en egen motor-PR bare der en konkret dose ikke kan beregnes eller vises riktig.
+2. **D0 gjenbruker det som finnes.** Forløpene i appkontrollen (K0-01–K0-12, H-01–H-48) og P4-fasiten har allerede startdose, form, mål, utfall og stoppgrunn. Nullpunktet bør bygges som et utvalg av omkring 24 prioriterte forløp i samme format, med nye dosevarianter (for eksempel escitalopram 5 og 15 mg, sertralin 50 og 150 mg, olanzapin 10 og 15 mg, risperidon 2 og 6 mg, flere valproatformer), ikke som et nytt verktøy. Utvalget dekker i dag mest K1 og K2; K3 og K4 må få like mange.
+3. **Lang behandlingstid er det største kliniske gapet.** Den godkjente escitalopramplanen gjelder bare kort behandlingstid, mens de fleste som trapper ned, har brukt legemidlet i mange måneder eller år. Flere startdoser øker dekningen lite så lenge disse pasientene stopper. Kildearbeidet for en langsommere variant (utkastet `seponering-escitalopram-langsom` er kontrollert og ikke godkjent) bør derfor gå parallelt med første dosefamilie, og D0 bør vise hvor mange av de prioriterte forløpene som stopper på behandlingstid.
+4. **Praktisk form.** Escitalopramplanen fra tablett går over til dråper fra første reduksjon. Peders aksepttest (P5, #1212) bør vise om det er akseptabelt i praksis før samme mønster brukes for flere doser.
+5. **Måltall.** Dekningen rapporteres både for hele kombinasjonsrommet og for de prioriterte forløpene, og aldri som andel pasienter.
+
+**Anbefalt første kliniske leveranse etter D0 (forslag):** escitalopram til seponering som dosefamilie 5–20 mg (5, 10, 15 og 20 mg; tablett og dråper), kort behandlingstid, med samme strategi som den godkjente regelen og ny versjon med eget fingeravtrykk, uavhengig klinisk kontroll av hvert nytt trinn og Peders formelle godkjenning. Den gjenbruker godkjente kilder og motor, har lav risiko, og 15 mg er en vanlig dose som stopper i dag. Escitalopram 15 mg → sertralin er den naturlige neste leveransen i K2 med de samme kildene.
+
+**Uavklarte kliniske spørsmål som er innspill til D0 og D2** (blant annet beslutningspunktene fra P1 og sju regelversjoner som ble sendt til kontroll 03.11.2026 uten å bli vurdert) er samlet i Issue #1214.
