@@ -73,6 +73,3 @@ ansvarlig først, så arbeidstråd, PR, en egen PR-kontrollør per PR og
 sammenslåing av den kontrollerte versjonen når «Prosjektansvar» og CI er
 grønne. PR-kontrolløren kontrollerer PR-er med alle de tre områdenes
 etiketter, når Issue-et har egen systemarkitekt som assignee.
-
-Går en systemarkitekt fortsatt med de gamle prosjektene Nanomol Dev, Personal
-og Verktøy, gjelder «Overgangen» i [prosjektinstrukser.md](../prosjektinstrukser.md).
