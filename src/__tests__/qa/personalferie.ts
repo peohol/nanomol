@@ -44,6 +44,9 @@
  * - FE15 månedsnavnene i ferietidslinjen (#1065): rullet sidelengs står hvert
  *   navn innenfor sin egen måned, så de aldri legger seg oppå hverandre, på PC
  *   og mobil.
+ * - FE16 tidslinjen (#1229) slutter ved den siste ønskedagen, merkene langs
+ *   rullefeltet når helt ut, og et trykk på det siste ruller til ønsket; lyst
+ *   og mørkt tema.
  *
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalferie.ts
  */
@@ -119,7 +122,8 @@ async function til(side: Side, adresse: string) {
 }
 const underfane = (side: Side, navn: RegExp) => side.getByRole('tablist', { name: 'Ferie' }).getByRole('tab', { name: navn })
 const fane = (side: Side) => side.locator('nav.kalenderfaner').getByRole('link', { name: 'Ferie' })
-const bryter = (side: Side, navn: string) => side.locator('.ferievurdering', { has: side.getByRole('slider', { name: new RegExp(`^Vurdering av ${navn}`) }) })
+/** Vurderingen av et ønske om fri (utvalget Begge viser også ferie uten ledergodkjenning, #1229). */
+const bryter = (side: Side, navn: string) => side.locator(".ferie__onske[data-art='onske'] .ferievurdering", { has: side.getByRole('slider', { name: new RegExp(`^Vurdering av ${navn}`) }) })
 const velgVurdering = (side: Side, navn: string, valg: string) => bryter(side, navn).locator('.trinnbryter__valg', { hasText: valg }).click()
 const trinn = (side: Side, etikett: string, valg: string) =>
   side.locator('.trinnbryter', { has: side.getByRole('slider', { name: etikett }) }).locator('.trinnbryter__valg', { hasText: valg }).click()
@@ -546,6 +550,53 @@ try {
       qa.side = admin
     }
     krev(funn.length === 0, funn.join('; '))
+  })
+
+  await qa.punkt('FE16 tidslinjen slutter ved den siste ønskedagen, og merkene langs rullefeltet ruller til ønsket, lyst og mørkt', async () => {
+    // Ønsket fra FE15 (dag 110) er det siste.
+    qa.side = admin
+    await til(admin, '#/personal/ferie')
+    await underfane(admin, /^Ferieønsker/).click()
+    await trinn(admin, 'Visning', 'Tidslinje')
+    const rull = admin.getByRole('region', { name: 'Tidslinje over ferieønskene' })
+    await innen(15_000, 'tidslinjen', () => rull.isVisible())
+    const siste = await rull.evaluate((e: HTMLElement) => [...e.querySelectorAll<HTMLElement>('.ferie__tl-dato')].at(-1)!.title)
+    krev(siste.includes(String(Number(dag(110).slice(8, 10)))), `den siste datoen er «${siste}», ventet ${dag(110)}`)
+    const merker = admin.locator('.ferie__tl-merker')
+    await innen(5_000, 'merkene', () => merker.isVisible())
+    const antall = await merker.locator('.ferie__tl-rullemerke').count()
+    krev(antall > 0, 'ingen merker')
+    // Det siste merket står helt til høyre, og et trykk på det ruller til ønsket.
+    await rull.evaluate((e: HTMLElement) => (e.scrollLeft = 0))
+    await merker.scrollIntoViewIfNeeded()
+    const pos = await merker.evaluate((m: HTMLElement) => {
+      const b = m.firstElementChild!.getBoundingClientRect()
+      const x = Math.max(...[...m.querySelectorAll('.ferie__tl-rullemerke')].map((r) => r.getBoundingClientRect().right))
+      return { andel: (x - b.left) / b.width }
+    })
+    krev(pos.andel > 0.95, `det siste merket slutter ved ${(pos.andel * 100).toFixed(1)} % av banen`)
+    await bilde(admin, 'fe16-tidslinje-merker-lyst')
+    const boks = (await merker.locator('.ferie__tl-rullemerke').evaluateAll((r: Element[]) => {
+      const siste = r.reduce((a: Element, b: Element) => (b.getBoundingClientRect().right > a.getBoundingClientRect().right ? b : a))
+      const x = siste.getBoundingClientRect()
+      return { x: x.left + x.width / 2, y: x.top + x.height / 2 }
+    }))!
+    await admin.mouse.click(boks.x, boks.y)
+    await innen(5_000, 'rullet til det siste ønsket', async () => {
+      const synlig = await rull.evaluate((e: HTMLElement) => {
+        const r = e.getBoundingClientRect()
+        const knapper = [...e.querySelectorAll<HTMLElement>('.ferie__tl-onske')]
+        const lengst = knapper.reduce((a, b) => (b.offsetLeft > a.offsetLeft ? b : a))
+        const k = lengst.getBoundingClientRect()
+        return k.left >= r.left && k.right <= r.right
+      })
+      return synlig
+    })
+    await admin.evaluate(() => document.documentElement.setAttribute('data-tema', 'moerkt'))
+    await bilde(admin, 'fe16-tidslinje-merker-morkt')
+    await admin.evaluate(() => document.documentElement.removeAttribute('data-tema'))
+    await trinn(admin, 'Visning', 'Liste')
+    return `${antall} merker`
   })
 
   await qa.punkt('FE4 mobil, mørkt: lista med vurderingene og tidslinjen', async () => {

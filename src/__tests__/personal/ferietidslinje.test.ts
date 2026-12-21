@@ -35,9 +35,11 @@ const helg = (d: IsoDate) => ['2027-01-16', '2027-01-17', '2027-01-23', '2027-01
 const dager = { fra: '2027-01-11', til: '2027-01-24' }
 
 describe('dagene på tidslinjen', () => {
-  it('er hele uker fra det første ønsket til det siste, høyst et år og en måned', () => {
+  it('går fra mandagen i uka det første ønsket begynner i til den siste ønskedagen, høyst et år og en måned', () => {
     expect(tidslinjedager([])).toBeNull()
-    expect(tidslinjedager([onske('a', '2027-01-13', '2027-01-14'), onske('b', '2027-01-19', '2027-01-20')])).toEqual({ fra: '2027-01-11', til: '2027-01-24' })
+    expect(tidslinjedager([onske('a', '2027-01-13', '2027-01-14'), onske('b', '2027-01-19', '2027-01-20')])).toEqual({ fra: '2027-01-11', til: '2027-01-20' })
+    // Den siste dagen er den siste i ønskene, ikke i det som begynner sist.
+    expect(tidslinjedager([onske('a', '2027-01-13', '2027-01-29'), onske('b', '2027-01-19', '2027-01-20')])).toEqual({ fra: '2027-01-11', til: '2027-01-29' })
     const lang = tidslinjedager([onske('a', '2027-01-13', '2027-01-14'), onske('b', '2029-01-01', '2029-01-02')])!
     expect(lang.fra).toBe('2027-01-11')
     expect((Date.parse(lang.til) - Date.parse(lang.fra)) / 86_400_000 + 1).toBe(TIDSLINJE_HOYST)

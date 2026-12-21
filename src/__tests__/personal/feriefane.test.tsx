@@ -163,12 +163,12 @@ describe('fanen Ferie', () => {
     await visFane()
     expect(vurderingen(man, addDays(man, 2))).toBeTruthy()
     expect(screen.getByText('3 arbeidsdager')).toBeTruthy()
-    // Ferien lagt inn uten godkjenning står bare i det utvalget.
-    expect(screen.queryByRole('slider', { name: `Vurdering av Alma Berg, ${datospenn(addDays(man, 7), addDays(man, 7), iDag)}` })).toBeNull()
-    fireEvent.change(screen.getByRole('slider', { name: 'Vis' }), { target: { value: '2' } })
+    // Standardutvalget er Begge (#1229): også ferien lagt inn uten godkjenning, som står bare i dem.
+    expect((screen.getByRole('slider', { name: 'Vis' }) as HTMLInputElement).value).toBe('2')
     expect(screen.getByRole('slider', { name: `Vurdering av Alma Berg, ${datospenn(addDays(man, 7), addDays(man, 7), iDag)}` })).toBeTruthy()
     expect(screen.getByText(/Ferie uten ledergodkjenning$/, { selector: '.ferie__meta' })).toBeTruthy()
     fireEvent.change(screen.getByRole('slider', { name: 'Vis' }), { target: { value: '0' } })
+    expect(screen.queryByRole('slider', { name: `Vurdering av Alma Berg, ${datospenn(addDays(man, 7), addDays(man, 7), iDag)}` })).toBeNull()
     // Filteret på datoene.
     fireEvent.change(screen.getByLabelText('Fra'), { target: { value: addDays(man, 3) } })
     expect(screen.queryByRole('slider', { name: `Vurdering av Alma Berg, ${datospenn(man, addDays(man, 2), iDag)}` })).toBeNull()
@@ -181,6 +181,7 @@ describe('fanen Ferie', () => {
     await visFane()
     expect([...document.querySelectorAll('.ferie__valgnavn')].map((e) => e.textContent)).toEqual(expect.arrayContaining(['Visning', 'Vis', 'Grupper etter']))
     // Ferien uten ledergodkjenning er skjult av utvalget «Ferieønsker».
+    fireEvent.change(screen.getByRole('slider', { name: 'Vis' }), { target: { value: '0' } })
     expect(screen.getByText(/skjult av utvalget eller filtrene/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Vis alle' }))
     expect((screen.getByRole('slider', { name: 'Vis' }) as HTMLInputElement).value).toBe('2')

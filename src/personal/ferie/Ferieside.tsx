@@ -170,7 +170,7 @@ function Ferieonsker({
   const fagmiljo = { id: fagmiljoId }
   const statuser = useMemo(() => statuserI(grunnlag.svar), [grunnlag.svar])
 
-  const [utvalg, settUtvalg] = useHusket<Utvalg>(`ferie/${fagmiljo.id}/utvalg`, 'onsker', enAv(UTVALG))
+  const [utvalg, settUtvalg] = useHusket<Utvalg>(`ferie/${fagmiljo.id}/utvalg`, ALLE_UTVALG, enAv(UTVALG))
   const [gruppering, settGruppering] = useHusket<Gruppering>(`ferie/${fagmiljo.id}/gruppering`, 'medarbeider', enAv(GRUPPERINGER))
   const [filter, settFilter] = useBevart<Feriefilter>(`ferie/${fagmiljo.id}/filter`, UTEN_FILTER, FILTERFORM)
   const [bekrefter, settBekrefter] = useState(false)

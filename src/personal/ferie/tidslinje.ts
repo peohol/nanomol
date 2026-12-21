@@ -23,17 +23,17 @@ import { delene, delspenn, onskenokkel } from './modell'
 export const TIDSLINJE_HOYST = 399
 
 /**
- * Dagene tidslinjen viser: hele uker fra uka det første ønsket begynner i til
- * uka det siste slutter i, høyst `TIDSLINJE_HOYST` dager. `null` uten ønsker.
+ * Dagene tidslinjen viser: fra mandagen i uka det første ønsket begynner i til
+ * den siste dagen i ønskene, høyst `TIDSLINJE_HOYST` dager, så den ikke kan
+ * rulles forbi den siste feriedagen (#1229). `null` uten ønsker.
  */
 export function tidslinjedager(onsker: readonly Pick<Ferieonske, 'fra' | 'til'>[]): { fra: IsoDate; til: IsoDate } | null {
   if (!onsker.length) return null
   const forste = onsker.reduce((m, o) => (o.fra < m ? o.fra : m), onsker[0]!.fra)
   const siste = onsker.reduce((m, o) => (o.til > m ? o.til : m), onsker[0]!.til)
   const fra = startOfWeek(forste)
-  const til = addDays(startOfWeek(siste), 6)
   const hoyst = addDays(fra, TIDSLINJE_HOYST - 1)
-  return { fra, til: til < hoyst ? til : hoyst }
+  return { fra, til: siste < hoyst ? siste : hoyst }
 }
 
 /** Kalenderens innhold på en dag uten synlig ønske. */
