@@ -149,7 +149,7 @@ describe('forventet antall (A-REF-04, A-REF-05), fasit 1–3 i §6.4', () => {
     expect([countOf(p.state, 'a', two.from, two.to), countOf(p.state, 'b', two.from, two.to)]).toEqual([1, 1]);
   });
 
-  it('fasit 3: ferie fire av ti torsdager gir 3 og 7; forskning de samme dagene gir 5 og 5', () => {
+  it('fasit 3: ferie fire av ti torsdager gir 3 og 7; hjemmekontor de samme dagene gir 5 og 5', () => {
     const period = { from: '2027-01-04', to: '2027-03-12' };
     const days = thursdays(period.from, period.to);
     expect(days).toHaveLength(10);
@@ -159,11 +159,11 @@ describe('forventet antall (A-REF-04, A-REF-05), fasit 1–3 i §6.4', () => {
     expect(row(ferie, 'a')!.target).toBeCloseTo(3);
     expect(row(ferie, 'b')!.target).toBeCloseTo(7);
     expect([countOf(ferie.state, 'a', period.from, period.to), countOf(ferie.state, 'b', period.from, period.to)]).toEqual([3, 7]);
-    const forskning = propose(tasksOnly(stateWith(people, absent(S.research))), period);
-    expect(row(forskning, 'a')!.target).toBeCloseTo(5);
-    expect(row(forskning, 'b')!.target).toBeCloseTo(5);
-    expect([countOf(forskning.state, 'a', period.from, period.to), countOf(forskning.state, 'b', period.from, period.to)]).toEqual([5, 5]);
-    expect(ofType(forskning.state, S.referent, period.from, period.to).filter((e) => days.slice(0, 4).includes(e.date)).map((e) => e.personId)).toEqual(['b', 'b', 'b', 'b']);
+    const hjemmekontor = propose(tasksOnly(stateWith(people, absent(S.homeOffice))), period);
+    expect(row(hjemmekontor, 'a')!.target).toBeCloseTo(5);
+    expect(row(hjemmekontor, 'b')!.target).toBeCloseTo(5);
+    expect([countOf(hjemmekontor.state, 'a', period.from, period.to), countOf(hjemmekontor.state, 'b', period.from, period.to)]).toEqual([5, 5]);
+    expect(ofType(hjemmekontor.state, S.referent, period.from, period.to).filter((e) => days.slice(0, 4).includes(e.date)).map((e) => e.personId)).toEqual(['b', 'b', 'b', 'b']);
   });
 });
 

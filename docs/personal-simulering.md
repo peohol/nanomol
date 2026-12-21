@@ -54,7 +54,7 @@ Koden ligger i `src/personal/simulering/` og brukes ikke av appen. (Filen
 | `verden.ts` | Den syntetiske verdenen: medarbeidere med ansettelse, stilling, kvalifikasjoner og vaktandel over tid, og kalenderen deres (ferie, møter med vaktvalg, forskning, kurs, uforutsett fravær). Hver registrering har en dag den blir kjent. `tilstand` oversetter verdenen til domenets `PlannerState` slik appen gjør det fra databasen. |
 | `forlop.ts` | Tiden: planperioder fordeles en viss tid før de begynner og publiseres, nye statuser blir kjent underveis, en vakt som kolliderer med ferie eller fravær tas bort og dekkes med «Fyll hull», og planleggeren kan overstyre for hånd. |
 | `fordelere.ts` | Det som sammenlignes: `motor` (appens fordeling, uendret) og `enkel` (se §5). |
-| `fasit.ts` | Den uavhengige evalueringen (§4). Bruker ikke motorens kode for forventet antall, kandidater eller kostnad. |
+| `fasit.ts` | Den uavhengige evalueringen (§4). Bruker ikke motorens kode for forventet antall, kandidater eller kostnad. Statusene med vaktfritak står i egen liste (`ALLTID_FRITAK`, etter §6.2), som den enkle fordeleren også bruker. |
 | `scenarier.ts` | Scenariene (§3). |
 | `rapport.ts` | Sammendrag over frø, tabeller og sammenligning før og etter. |
 | `eksperimenter.ts` | Eksakt fasit ved uttømmende søk, grundigere søk, rekkefølge og følsomhet (§5). |
@@ -70,9 +70,9 @@ begynner, om ikke annet står.
 | `like` | Åtte likt stilte. Avvikene viser fordelingens egen støy. |
 | `blandet` | Seks LIS og seks overleger, vaktandel 100, 80 og 60 %, deltid med fast fridag, fast forskningsdag, to med bare én av vaktene. Grunnscenariet. |
 | `pilot` | Som `blandet`, med flere statuser samme dag og Referent hver torsdag (§6.4–6.5). |
-| `ujevn` | Fire av tolv er ledige under halvparten av dagene, uten vaktfritak. |
+| `ujevn` | Fire av tolv er ledige under halvparten av dagene (hjemmekontor og avspasering), uten vaktfritak. |
 | `moter` | Møte eller undervisning nesten annenhver dag, med svarene Ja, Bare vakt 2 og Nei (§6.3). |
-| `fravaer` | Permisjon med vaktfritak i åtte måneder, forskning på heltid i fem måneder og fravær i tre måneder uten vaktfritak. |
+| `fravaer` | Permisjon med vaktfritak i åtte måneder, hjemmekontor på heltid i fem måneder og fravær i tre måneder uten vaktfritak. |
 | `utskifting` | To slutter, tre begynner (én midt i en periode), én bytter stilling, én mister en kvalifikasjon. |
 | `underbemannet` | Fem medarbeidere til to vakter hver dag. |
 | `overstyring` | Planleggeren gir hver åttende vakt til en annen etter at forslaget er godtatt. |
@@ -183,7 +183,9 @@ tre år, omtrent 270 000 fordelte vakter per fordeler. Tallene er
 gjennomsnittet over frøene. Avvik er i antall vakter over 365 dager.
 Eksperimentene i 7.3 er kjørt på d94d67b (før #1073, som bare berører vakter
 ved siden av møter). Tallene i 7.1–7.3 er fra før regelendringene i #1074,
-#1087 og #1088; virkningen av dem står i 7.5.
+#1087 og #1088; virkningen av dem står i 7.5. Tallene i 7.1–7.5 er fra før
+B24 (21.12.2026), da Forskning, Undervisning og Ønske om fri ikke ga
+vaktfritak; virkningen står i 7.6.
 
 ### 7.1 Motoren, scenario for scenario
 
@@ -458,6 +460,27 @@ gjennomsnitt over frøene, brudd og unødig udekket summert.
   13,8 %) og like god rettferdighet; gevinsten er liten, og fasiten går
   foran.
 - Tidsbruken per forslag er uendret.
+
+### 7.6 Vaktfritak for forskning, undervisning og ønske om fri (B24)
+
+Peder vedtok 21.12.2026 at Forskning, Undervisning (med vaktvalget bare
+svaret «Nei») og Ønske om fri gir vaktfritak (`docs/personal.md` §6.2, B24,
+#1240). Evalueringen (`ALLTID_FRITAK` i `fasit.ts`) og den enkle fordeleren
+følger samme tabell. Kjørt `blandet,pilot,moter,ujevn,fravaer`, 10 frø, begge
+fordelerne, på `main` (44fb267) mot grenen; `ujevn` og `fravaer` bruker på
+grenen hjemmekontor og avspasering der de før brukte forskning, så de to er
+ikke helt de samme forløpene.
+
+- Rettferdigheten er uendret innenfor variasjonen mellom frø: avvik snitt og
+  p95 flytter seg høyst ±0,11 for motoren i `blandet`, `pilot`, `moter` og
+  `ujevn` (for eksempel `blandet` Vakt 2 p95 1,43 → 1,46, `pilot` Vakt 1
+  1,39 → 1,35). `fravaer` er litt høyere (Vakt 1 snitt 1,01 → 1,11, p95
+  2,77 → 3,01), der variasjonen mellom frø er størst (7.1).
+- Ingen brudd, ingen ustabilitet, og ingen unødig udekket vakt for motoren.
+  Tidsbruken per forslag er uendret.
+- Uten B24 i evalueringen ga den samme grenen avvik p95 opp mot 5,8
+  (`blandet` Vakt 2): målestokken, ikke motoren, var feil. Derfor må
+  evalueringen endres sammen med regelen.
 
 ## 8. Vurdert og forkastet, begrensninger og kontrollmetode
 

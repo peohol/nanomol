@@ -16,7 +16,7 @@
  *
  * Alle medarbeiderne i kalenderen er syntetiske (K-SKJ-9).
  */
-import { defaultRuleSet, STATUS_IDS } from '@delt/personal/catalog'
+import { defaultRuleSet, EXEMPT_SINCE_B24, STATUS_IDS } from '@delt/personal/catalog'
 import type { PlannerState, RuleSet, StatusDefinition } from '@delt/personal/types'
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -50,15 +50,24 @@ export function utenPerioder<T extends { statuses: StatusDefinition[] }>(regler:
 }
 
 /**
+ * Et oppsett slik migrasjonene før `*_personal_vaktfritak_b24.sql` la det inn:
+ * uten vaktfritak på Forskning, Undervisning og Ønske om fri (B24, Peder
+ * 21.12.2026).
+ */
+export function utenB24<T extends { statuses: StatusDefinition[] }>(regler: T): T {
+  return { ...regler, statuses: regler.statuses.map(({ dutyExemption, ...s }) => (EXEMPT_SINCE_B24.includes(s.id) || !dutyExemption ? s : { ...s, dutyExemption })) }
+}
+
+/**
  * Pilotoppsettet slik `*_personal_utproving.sql` la det inn i Sandkasse: med
  * det felles skjoldet på Vakt 1 og Vakt 2, som `*_personal_egne_statuser.sql`
- * erstatter med hvert sitt (`shield-1`, `shield-2`, som domenet), og uten
- * Møte, som `*_personal_mote_vaktvalg.sql` legger til (#878).
+ * erstatter med hvert sitt (`shield-1`, `shield-2`, som domenet), uten
+ * Møte, som `*_personal_mote_vaktvalg.sql` legger til (#878), og uten B24.
  */
-export const PILOT_I_UTPROVINGEN: Omit<RuleSet, 'version' | 'effectiveFrom'> = utenPerioder({
+export const PILOT_I_UTPROVINGEN: Omit<RuleSet, 'version' | 'effectiveFrom'> = utenB24(utenPerioder({
   ...PILOT,
   statuses: utenMote(PILOT.statuses).map((s) => (s.id === STATUS_IDS.duty1 || s.id === STATUS_IDS.duty2 ? { ...s, icon: 'shield' } : s)),
-})
+}))
 
 
 /** Feilen databasen ga, med SQLSTATE-koden. */

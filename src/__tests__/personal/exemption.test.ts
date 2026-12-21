@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import './hjelp';
 import { added, d, makeState, onlyDuties, person, workdays } from './fixtures';
-import { STATUS_IDS as S } from '@delt/personal/catalog';
+import { EXEMPT_SINCE_B24, STATUS_IDS as S, withB24Exemptions, withMultipleStatuses } from '@delt/personal/catalog';
 import { applyToCells, commitRules, DomainError, removeEntry, setExemption, setStatus, updateDetails, validateRules } from '@delt/personal/commands';
 import { analyzeMove, commitMove } from '@delt/personal/move';
 import { canTransition, missingAction, PermissionError, ROLES, seesExemptionDetails } from '@delt/personal/permissions';
-import { entryAt, isDutyExempt } from '@delt/personal/rules';
+import { dayExempt, entryAt, isDutyExempt } from '@delt/personal/rules';
 import { buildProblem, HISTORY_WINDOW } from '@delt/personal/allocation/model';
 import { acceptProposal, explainSlot, proposeAllocation } from '@delt/personal/allocation/proposal';
 import { workload } from '@delt/personal/allocation/workload';
 import type { PlannerState } from '@delt/personal/types';
+import { fritakstekst } from '../../personal/regler/modell';
 
 /**
  * Vaktfritak (Issue #16): Ferie og Opplæring gir alltid fritak, Borte bare
@@ -52,7 +53,7 @@ describe('administrativt vaktfritak', () => {
   });
 
   it('bare statuser med administrativt fritak kan få det; ferie og opplæring har det alltid', () => {
-    const s = added(added(base(), d('a', DAY, S.research)), d('b', DAY, S.vacation));
+    const s = added(added(base(), d('a', DAY, S.homeOffice)), d('b', DAY, S.vacation));
     expect(() => setExemption(s, 'localAdmin', idAt(s, 'a', DAY), true, TODAY)).toThrow(/kan ikke ha administrativt vaktfritak/);
     expect(() => setExemption(s, 'localAdmin', idAt(s, 'b', DAY), true, TODAY)).toThrow(DomainError);
     expect(isDutyExempt(s, entryAt(s, 'b', DAY), TODAY)).toBe(true);
@@ -101,7 +102,7 @@ describe('administrativt vaktfritak', () => {
   });
 
   it('et fritaksflagg på en status som ikke kan ha det, gir ikke vaktfritak', () => {
-    const s = added(base(), d('a', DAY, S.research));
+    const s = added(base(), d('a', DAY, S.homeOffice));
     const bad: PlannerState = { ...s, entries: s.entries.map((e) => ({ ...e, exempt: true })) };
     expect(isDutyExempt(bad, entryAt(bad, 'a', DAY), TODAY)).toBe(false);
     expect(isDutyExempt(granted(), entryAt(granted(), 'a', DAY), TODAY)).toBe(true);
@@ -115,6 +116,51 @@ describe('administrativt vaktfritak', () => {
   });
 });
 
+describe('vaktfritak med vaktvalget (B24, Peder 21.12.2026)', () => {
+  // Undervisning med «Kan du ha vakt denne dagen?», som i OUS Klinisk farmakologi.
+  const withChoice = (): PlannerState => {
+    const s = base();
+    return { ...s, rules: withMultipleStatuses(s.rules) };
+  };
+
+  it('svaret «Nei» gir vaktfritak; «Ja» og «Bare vakt 2» gir det ikke', () => {
+    const s = withChoice();
+    const def = (id: string) => s.rules.statuses.find((x) => x.id === id)!;
+    expect(def(S.teaching)).toMatchObject({ acceptsDuties: [], dutyExemption: 'always' });
+    expect(def(S.teachingDuty2).dutyExemption).toBeUndefined();
+    expect(def(S.teachingDuty).dutyExemption).toBeUndefined();
+    expect(validateRules(s.rules)).toEqual([]);
+    for (const [statusId, exempt] of [[S.teaching, true], [S.teachingDuty2, false], [S.teachingDuty, false]] as const) {
+      const t = added(s, d('a', DAY, statusId));
+      expect(dayExempt(t, 'a', DAY, TODAY), statusId).toBe(exempt);
+    }
+  });
+
+  it('fanen Regler sier at Undervisning med vaktvalget gir vaktfritak når svaret er «Nei»', () => {
+    const def = (s: PlannerState, id: string) => s.rules.statuses.find((x) => x.id === id)!;
+    expect(fritakstekst(def(withChoice(), S.teaching))).toBe('Når svaret er «Nei»');
+    expect(fritakstekst(def(base(), S.teaching))).toBe('Alltid');
+    expect(fritakstekst(def(withChoice(), S.meeting))).toBe('Nei');
+    expect(fritakstekst(def(base(), S.away))).toBe('Når administrator gir det');
+  });
+
+  it('et svar som godtar vakter, kan ikke gi vaktfritak', () => {
+    const s = withChoice();
+    const rules = { ...s.rules, statuses: s.rules.statuses.map((x) => (x.id === S.teachingDuty ? { ...x, dutyExemption: 'always' as const } : x)) };
+    expect(validateRules(rules).join(' ')).toContain('gir vaktfritak og kan ikke godta vakter');
+  });
+
+  it('et lagret oppsett fra før B24 får vaktfritaket på hovedstatusene, ikke på svarene som godtar vakter, og bare én gang', () => {
+    const before = withMultipleStatuses({
+      ...base().rules,
+      statuses: base().rules.statuses.map(({ dutyExemption, ...x }) => (EXEMPT_SINCE_B24.includes(x.id) || !dutyExemption ? x : { ...x, dutyExemption })),
+    });
+    const after = withB24Exemptions(before);
+    expect(after).toEqual(withChoice().rules);
+    expect(withB24Exemptions(after)).toBe(after);
+  });
+});
+
 describe('vaktfritak i forventet vaktbelastning', () => {
   const TEN = workdays('2027-01-04', '2027-01-15');
   const req = { from: TEN[0]!, to: TEN[9]!, mode: 'new' as const };
@@ -125,11 +171,15 @@ describe('vaktfritak i forventet vaktbelastning', () => {
     return buildProblem(s, req, TODAY).targets[HISTORY_WINDOW]![0]!.map((x) => Math.round(x * 1000) / 1000);
   };
 
-  it('eksempel 2 og 3: ferie, opplæring og innvilget fritak gir 3 og 7; forskning og vanlig Borte gir 5 og 5', () => {
+  it('eksempel 2 og 3: ferie, opplæring, forskning, undervisning, ønske om fri og innvilget fritak gir 3 og 7; hjemmekontor og vanlig Borte gir 5 og 5', () => {
     expect(targetsWith(S.vacation)).toEqual([3, 7]);
     expect(targetsWith(S.training)).toEqual([3, 7]);
     expect(targetsWith(S.away, true)).toEqual([3, 7]);
-    expect(targetsWith(S.research)).toEqual([5, 5]);
+    // B24 (Peder 21.12.2026).
+    expect(targetsWith(S.research)).toEqual([3, 7]);
+    expect(targetsWith(S.teaching)).toEqual([3, 7]);
+    expect(targetsWith(S.wishOff)).toEqual([3, 7]);
+    expect(targetsWith(S.homeOffice)).toEqual([5, 5]);
     expect(targetsWith(S.away)).toEqual([5, 5]);
   });
 

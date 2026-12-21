@@ -64,12 +64,13 @@ export const DEFAULT_STATUSES: StatusDefinition[] = [
   status({ id: S.referent, name: 'Referent', group: G.present, present: true, highlighted: true, icon: 'pencil', tone: 'violet', uniquePerDay: true }),
   status({ id: S.training, name: 'Opplæring', group: G.present, present: true, icon: 'bulb', tone: 'teal', dutyExemption: 'always', description: 'Gir vaktfritak: ingen forventede vakter disse dagene.' }),
   status({ id: S.homeOffice, name: 'Hjemmekontor', group: G.elsewhere, present: false, icon: 'house', tone: 'slate' }),
-  status({ id: S.research, name: 'Forskning', group: G.elsewhere, present: false, icon: 'microscope', tone: 'rose' }),
-  status({ id: S.teaching, name: 'Undervisning', group: G.elsewhere, present: false, icon: 'cap', tone: 'sky' }),
+  // Forskning, Undervisning og Ønske om fri gir vaktfritak (Peder 21.12.2026, B24 i docs/personal.md §8.12).
+  status({ id: S.research, name: 'Forskning', group: G.elsewhere, present: false, icon: 'microscope', tone: 'rose', dutyExemption: 'always' }),
+  status({ id: S.teaching, name: 'Undervisning', group: G.elsewhere, present: false, icon: 'cap', tone: 'sky', dutyExemption: 'always' }),
   status({ id: S.away, name: 'Borte', group: G.absent, present: false, icon: 'cross', tone: 'red', dutyExemption: 'administrative', indefinite: true, description: 'Ikke til stede, også ordinære arbeidsfrie dager ved deltid. Ingen grunn registreres. En administrator kan innvilge vaktfritak.' }),
   status({ id: S.vacation, name: 'Ferie', group: G.absent, present: false, icon: 'sun', tone: 'gold', dutyExemption: 'always', description: 'Faktisk ferie, også ulønnet ferie. Gir vaktfritak: ingen forventede vakter disse dagene.' }),
   status({ id: S.timeOff, name: 'Avspasering', group: G.absent, present: false, icon: 'clock', tone: 'amber' }),
-  status({ id: S.wishOff, name: 'Ønske om fri', group: G.absent, present: false, icon: 'question', tone: 'gold', wish: true, description: 'Regnes som fravær i vaktfordelingen, men vises annerledes enn registrert fravær.' }),
+  status({ id: S.wishOff, name: 'Ønske om fri', group: G.absent, present: false, icon: 'question', tone: 'gold', wish: true, dutyExemption: 'always', description: 'Regnes som fravær i vaktfordelingen, men vises annerledes enn registrert fravær.' }),
   // Møte (#878, docs/personal.md §6.3): sist i katalogen, så indeksene til de andre står; i gruppen Til stede står den sist.
   ...withVariants(
     status({ id: S.meeting, name: 'Møte', group: G.present, present: true, icon: 'kaffe', tone: 'amber', acceptsDuties: [], description: 'Et møte i løpet av dagen. Svaret på «Kan du ha vakt denne dagen?» avgjør om den automatiske fordelingen kan gi vakt.' }),
@@ -81,10 +82,12 @@ export const DEFAULT_STATUSES: StatusDefinition[] = [
 /**
  * Hovedstatusen med variantene for de andre svarene på vaktvalget (#878):
  * variantene ser ut som hovedstatusen og skiller seg bare i ID og
- * `acceptsDuties` (`validateRules` krever det).
+ * `acceptsDuties` (`validateRules` krever det). Vaktfritaket følger bare
+ * hovedstatusen, svaret «Nei»: et svar som godtar vakter, gir aldri vaktfritak
+ * (B24).
  */
 export function withVariants(base: StatusDefinition, ...variants: { id: string; acceptsDuties: string[] }[]): StatusDefinition[] {
-  const { description: _d, ...look } = base;
+  const { description: _d, dutyExemption: _x, ...look } = base;
   return [base, ...variants.map((v) => ({ ...look, ...v, variantOf: base.id }))];
 }
 
@@ -354,6 +357,21 @@ export function withTeachingDutyChoice<T extends Pick<RuleSet, 'statuses'>>(rule
   const base: StatusDefinition = { ...teaching, acceptsDuties: [], ...(teaching.description ? {} : { description: TEACHING_DESCRIPTION }) };
   const [, ...variants] = withVariants(base, { id: S.teachingDuty2, acceptsDuties: [S.duty2] }, { id: S.teachingDuty, acceptsDuties: [S.duty1, S.duty2] });
   return { ...rules, statuses: [...rules.statuses.map((s) => (s.id === S.teaching ? base : s)), ...variants] };
+}
+
+/** Statusene som fikk vaktfritak 21.12.2026 (Peder, B24 i docs/personal.md §8.12): Forskning, Undervisning og Ønske om fri. */
+export const EXEMPT_SINCE_B24: readonly string[] = [S.research, S.teaching, S.wishOff];
+
+/**
+ * Regelsettet med vaktfritak på Forskning, Undervisning og Ønske om fri (B24),
+ * slik `*_personal_vaktfritak_b24.sql` gir de lagrede oppsettene en ny versjon
+ * (testen holder dem like). Fritaket legges på hovedstatusen, ikke på svarene
+ * på vaktvalget som godtar vakter. En status som alt har et vaktfritak, står.
+ */
+export function withB24Exemptions<T extends Pick<RuleSet, 'statuses'>>(rules: T): T {
+  const ny = (s: StatusDefinition) => EXEMPT_SINCE_B24.includes(s.id) && isListedStatus(s) && !s.dutyExemption && !s.acceptsDuties?.length;
+  if (!rules.statuses.some(ny)) return rules;
+  return { ...rules, statuses: rules.statuses.map((s) => (ny(s) ? { ...s, dutyExemption: 'always' as const } : s)) };
 }
 
 /**

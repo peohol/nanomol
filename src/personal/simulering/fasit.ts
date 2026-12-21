@@ -152,9 +152,21 @@ function grunnlag(verden: Verden, entries: CalendarEntry[], utelatt: ReadonlySet
   return { verden, dager, celle, typer: fordelte(verden), oppgaver }
 }
 
-/** Vaktfritak dagen (§6.2): Ferie og Opplæring alltid, Borte med innvilget administrativt fritak. */
+/**
+ * Statusene som alltid gir vaktfritak, etter tabellen i §6.2, skrevet ut her og ikke lest fra
+ * oppsettet: Ferie og Opplæring, og fra B24 (21.12.2026) Forskning, Undervisning og Ønske om fri.
+ * Undervisning bare som hovedstatusen (svaret «Nei»); svarene som godtar vakter, har egne ID-er
+ * og gir aldri vaktfritak.
+ */
+export const ALLTID_FRITAK: ReadonlySet<string> = new Set([S.vacation, S.training, S.research, S.teaching, S.wishOff])
+
+/** Gir dagens registreringer vaktfritak (§6.2): en status som alltid gir det, eller Borte med innvilget administrativt fritak? */
+export const girFritak = (dagens: readonly CalendarEntry[]): boolean =>
+  dagens.some((e) => ALLTID_FRITAK.has(e.statusId) || (e.statusId === S.away && e.exempt === true))
+
+/** Vaktfritak dagen (§6.2). */
 function harFritak(g: Grunnlag, m: Medarbeider, dato: IsoDate): boolean {
-  return (g.celle.get(nokkel(m.id, dato)) ?? []).some((e) => e.statusId === S.vacation || e.statusId === S.training || (e.statusId === S.away && e.exempt === true))
+  return girFritak(g.celle.get(nokkel(m.id, dato)) ?? [])
 }
 
 /** Vekten i fordelingen av dagens vakter (§6.2), eller dagens oppgave (§6.4). */

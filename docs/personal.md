@@ -485,7 +485,8 @@ medarbeidere som er kvalifisert for vakttypen, er med. Hver dags vakter
 fordeles forholdsmessig etter vektene, og forventet antall er summen over
 perioden. Statuser uten vaktfritak avgjør bare **hvor** vaktene kan legges,
 ikke hvor mange en medarbeider skal ha. Statuser med vaktfritak (Ferie,
-Opplæring og «Borte» med innvilget administrativt fritak) gir fritaksfaktor 0
+Opplæring, Forskning, Undervisning, Ønske om fri og «Borte» med innvilget
+administrativt fritak) gir fritaksfaktor 0
 de dagene og reduserer derfor forventet antall. Én felles beregning brukes av fordelingen
 og oversikten; oversikten bygger på registrerte vakter, fordelingen i
 tillegg på bemanningsbehovet for dagene som fordeles.
@@ -517,8 +518,15 @@ reduksjon. Historiske Fri-registreringer beholder sin tidligere betydning.
 | Møte (§6.3) | Etter svaret: Ja, bare vakt 2, eller Nei | Nei |
 | Opplæring | Nei | Ja |
 | Ferie | Nei | Ja |
+| Forskning, Ønske om fri (B24) | Nei | Ja |
+| Undervisning (B24) | Nei; med vaktvalget (§6.5) etter svaret, som Møte | Ja; med vaktvalget bare med svaret Nei |
 | Borte | Nei | Nei, med mindre administrativt vaktfritak er gitt |
-| Hjemmekontor, Forskning, Undervisning, Avspasering, Ønske om fri | Nei | Nei |
+| Hjemmekontor, Avspasering | Nei | Nei |
+
+Forskning, Undervisning og Ønske om fri gir vaktfritak fra 21.12.2026 (B24,
+§8.12). Ny versjon av oppsettet gjelder fra den dagen, så forventet
+vaktbelastning før regnes som før. Et svar på vaktvalget som godtar vakter
+(Ja, Bare vakt 2), gir aldri vaktfritak: medarbeideren har sagt seg ledig.
 
 - **Administrativt vaktfritak** på «Borte» kan gis av lokale administratorer
   og systemarkitekter med lokal myndighet i fagmiljøet. Det brukes for
@@ -531,7 +539,7 @@ reduksjon. Historiske Fri-registreringer beholder sin tidligere betydning.
 
 **Utjevning over tid** (§6.1) gjelder med denne modellen, vakt 1 og vakt 2
 hver for seg. Gyldig vaktfritak gir ingen senere kompensasjon. En skjevhet
-som skyldes vanlig redusert tilgjengelighet (for eksempel mye forskning),
+som skyldes vanlig redusert tilgjengelighet (for eksempel mye hjemmekontor),
 jevnes ut senere. Avstand mellom vakter og jevn belastning gjelder fortsatt,
 og manglende historiske registreringer gir ingen kunstig vaktgjeld.
 
@@ -555,8 +563,9 @@ bare for roller med fritaksmyndighet (se lesemodellen under).
    De 4 dagene får B hele vekten, de 6 andre deles likt: A 6 · ½ = **3**,
    B 4 + 6 · ½ = **7**. Det samme gjelder opplæring og «Borte» med
    administrativt vaktfritak.
-3. Som 2, men A har forskning de 4 dagene i stedet for ferie. Forskning gir
-   ikke vaktfritak, så forventet er **5 og 5**. Kan A ikke få 5 fordi A er
+3. Som 2, men A har hjemmekontor de 4 dagene i stedet for ferie. Hjemmekontor
+   gir ikke vaktfritak, så forventet er **5 og 5**. (Før B24 var eksempelet
+   forskning, som nå gir vaktfritak som ferie: 3 og 7.) Kan A ikke få 5 fordi A er
    opptatt, er skjevheten synlig i oversikten og jevnes ut i senere planer.
 
 **Tilgang til vaktandel og vaktfritak** (§3.3, gjelder også i Nanomol):
@@ -741,10 +750,11 @@ fritaket *hvor mange* hen forventes å ha over tid.
   vaktene). Ingen status overskrives for å gi plass til oppgaven.
 - **Referentfritak = vaktfritak.** Alle statuser og administrative fritak som
   gir vaktfritak, gir det samme fritaket for Referent, med den samme
-  beregningen; det finnes ingen egen innstilling. Ferie, Opplæring og Borte
-  med administrativt vaktfritak reduserer forventet antall. Vakt 1, Vakt 2,
-  Hjemmekontor, Forskning, Undervisning, Møte, Avspasering og Borte uten
-  fritak hindrer tildeling den dagen, men reduserer ikke forventet antall.
+  beregningen; det finnes ingen egen innstilling. Ferie, Opplæring,
+  Forskning, Undervisning (med vaktvalget svaret Nei), Ønske om fri og Borte
+  med administrativt vaktfritak reduserer forventet antall (B24). Vakt 1,
+  Vakt 2, Hjemmekontor, Møte, Avspasering og Borte uten fritak hindrer
+  tildeling den dagen, men reduserer ikke forventet antall.
 
 **Forventet antall** regnes for seg, ikke med vaktene. For hver dag med
 referentbehov får hver aktiv, kvalifisert medarbeider uten vaktfritak andelen
@@ -842,8 +852,9 @@ Eksisterende registreringer, merknader, historikk og påminnelsesvalg beholdes.
    100 %. Begge er kvalifisert: forventet **½ og ½** per torsdag, og A kan få
    oppgaven.
 3. *Fritak og tilgjengelighet.* A og B, ti torsdager. A har ferie fire av dem:
-   forventet A 6 · ½ = **3**, B 4 + 3 = **7**. Har A i stedet forskning de fire
-   torsdagene: forventet **5 og 5**, og A kan bare få oppgaven de seks andre.
+   forventet A 6 · ½ = **3**, B 4 + 3 = **7**. Har A i stedet hjemmekontor de
+   fire torsdagene: forventet **5 og 5**, og A kan bare få oppgaven de seks
+   andre. (Før B24 var eksempelet forskning, som nå gir 3 og 7.)
 4. *Historisk utjevning.* A og B, ti tidligere torsdager med registrert
    referent: A 6 og B 4 (forventet 5 og 5). Åtte nye torsdager: forventet 4 og
    4, samlet 9 og 9. Fordelingen gir **A 3 og B 5**. Hadde bare fire av de ti
@@ -930,6 +941,9 @@ merknader står urørt.
   Forskning gir ingen. **Referent fordeles automatisk** bare til den som er
   uten status (§6.4), men kan settes manuelt sammen med Møte og Undervisning.
 - **Vaktfritak** gjelder dagen når én av statusene gir det, og telles én gang.
+  Undervisning gir det bare med svaret Nei (B24); legges Undervisning ved
+  siden av en vakt, blir svaret det som godtar vakten, og dagen har ikke
+  vaktfritak av den.
 - **Redigeringen:** hver status redigeres for seg i statusboblen; «+ Legg
   til status» viser bare de som kan stå sammen med dagens, og et bytte som
   fjerner andre statuser, må bekreftes. Egne statuser følger sperrene per
@@ -1311,8 +1325,8 @@ Besluttet av Peder 25.11.2026, i prototypen i `peohol/vaktplan` (PR #5):
   vaktbelastning uttrykkes med vaktandel, og kalenderen avgjør bare
   plasseringen (§6.2).
 - **Forskning, undervisning og ønske om fri regnes ikke som til stede** i
-  planleggingen (de gjør medarbeideren opptatt, men gir ikke vaktfritak,
-  §6.2). I visningen står forskning og undervisning under «Jobber et annet
+  planleggingen (de gjør medarbeideren opptatt; ~~men gir ikke vaktfritak~~,
+  erstattet 21.12.2026: de gir vaktfritak, B24, §6.2). I visningen står forskning og undervisning under «Jobber et annet
   sted» og ønske om fri under «Fraværende» (B17).
 - ~~Hjemmekontor, forskning, undervisning, annen oppgave og ønske om fri
   utelukker vakt 1 og vakt 2 samme dag.~~ Erstattet 26.11.2026 av regelen om
@@ -2776,6 +2790,7 @@ fortsatt den nøytrale teksten.
 | --- | --- | --- |
 | B22 | Hva skal skje når «Til stede» dras (revisjonens A5-09, [#1218](https://github.com/peohol/nanomol/issues/1218))? | «Til stede» kan ikke dras. Det er standardstatusen når ingenting annet er valgt: en arbeidsdag uten status. Erstatter den virtuelle Til stede-draggablen i B18; resten av B18 står ([personal-design.md](personal-design.md) §4) |
 | B23 | Skal avspasering behandles av leder ([#1236](https://github.com/peohol/nanomol/issues/1236))? | Ja, som ferie lagt inn selv: avspasering står uten ledergodkjenning til de ferieansvarlige godkjenner eller avviser den i fanen Ferie, i den samme bekreftelsen som ferieønskene, uten eget skjermbilde (§6.6, «Andre statuser leder godkjenner») |
+| B24 | Skal forskning, undervisning og ønske om fri gi vaktfritak ([#1240](https://github.com/peohol/nanomol/issues/1240))? | Ja, fra 21.12.2026: dagene gir ingen forventede vakter, som ferie. Undervisning med «Kan du ha vakt denne dagen?» gir det bare med svaret Nei. Tidligere dager regnes som før (§6.2, §6.5) |
 | P8 | Prototypen ([#1217](https://github.com/peohol/nanomol/issues/1217)) | Slettes: repoet `peohol/vaktplan` og Vercel-prosjektet `vaktplan-prototype`. Ingenting i Nanomol er avhengig av dem |
 
 Avgjørelsene føres inn i §6 (regler) eller her, med dato.

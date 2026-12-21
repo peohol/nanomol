@@ -120,21 +120,22 @@ describe('oversikt over vaktbelastning', () => {
       s = withHistory(s, S.duty1, [['a', 8]], awayDays);
       return withHistory(s, S.duty1, [['a', 4], ['b', 8]], PAST.filter((x) => !awayDays.includes(x)));
     };
-    for (const statusId of [S.away, S.research, S.teaching, S.timeOff, S.wishOff]) {
+    for (const statusId of [S.away, S.homeOffice, S.timeOff]) {
       expect(rowsOf(make(statusId)).map((r) => [r.before.count, r.before.expected])).toEqual([
         [12, 10],
         [8, 10],
       ]);
     }
     // Med vaktfritak de 8 dagene får a hele vakten der: a 8 + 12·½ = 14, b 12·½ = 6.
-    for (const [statusId, exempt] of [[S.vacation, false], [S.away, true]] as const) {
+    // Det samme gjelder forskning, undervisning og ønske om fri (B24).
+    for (const [statusId, exempt] of [[S.vacation, false], [S.away, true], [S.research, false], [S.teaching, false], [S.wishOff, false]] as const) {
       expect(rowsOf(make(statusId, exempt)).map((r) => [r.before.count, r.before.expected])).toEqual([
         [12, 14],
         [8, 6],
       ]);
     }
     // Praktisk tilgjengelighet: b var ledig 12 av 20 vaktdager, a alle.
-    expect(rowsOf(make(S.research)).map((r) => [r.availability.free, r.availability.days])).toEqual([
+    expect(rowsOf(make(S.homeOffice)).map((r) => [r.availability.free, r.availability.days])).toEqual([
       [20, 20],
       [12, 20],
     ]);

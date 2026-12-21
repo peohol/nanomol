@@ -105,13 +105,13 @@ export const SCENARIER: Scenario[] = [
   {
     id: 'ujevn',
     navn: 'Ujevn tilgjengelighet',
-    hva: 'Fire av tolv har mye forskning og undervisning uten vaktfritak og er ledige under halvparten av dagene. De skal likevel ha like mange vakter som de andre over tid (§6.2).',
+    hva: 'Fire av tolv har mye hjemmekontor og avspasering uten vaktfritak og er ledige under halvparten av dagene. De skal likevel ha like mange vakter som de andre over tid (§6.2).',
     oppsett: 'standard',
     aar: 3,
     plan: VANLIG_PLAN,
     folk: (rng) => {
       let folk = gruppe(rng, 6, 6)
-      for (const id of ['l1', 'l2', 'o1', 'o2']) folk = endre(folk, id, (m) => ({ vaner: { ...m.vaner, forskning: 0.35, undervisning: 0.15 } }))
+      for (const id of ['l1', 'l2', 'o1', 'o2']) folk = endre(folk, id, (m) => ({ vaner: { ...m.vaner, hjemmekontor: 0.35, avspasering: 0.15 } }))
       return folk
     },
   },
@@ -127,14 +127,14 @@ export const SCENARIER: Scenario[] = [
   {
     id: 'fravaer',
     navn: 'Lange fravær og tilbakekomst',
-    hva: 'Én har permisjon med vaktfritak i åtte måneder, én forsker på heltid i fem måneder uten fritak, og én er borte tre måneder uten fritak. Den første skal ikke ta igjen noe, de to andre skal ta igjen gradvis.',
+    hva: 'Én har permisjon med vaktfritak i åtte måneder, én har hjemmekontor på heltid i fem måneder uten fritak, og én er borte tre måneder uten fritak. Den første skal ikke ta igjen noe, de to andre skal ta igjen gradvis.',
     oppsett: 'standard',
     aar: 3,
     plan: VANLIG_PLAN,
     folk: (rng, start) => {
       let folk = gruppe(rng, 6, 6)
       folk = endre(folk, 'l1', () => ({ lange: [{ fra: dag(start, 20), til: addDays(dag(start, 55), -1), statusId: S.away, fritak: true }] }))
-      folk = endre(folk, 'l3', () => ({ lange: [{ fra: dag(start, 30), til: addDays(dag(start, 52), -1), statusId: S.research }] }))
+      folk = endre(folk, 'l3', () => ({ lange: [{ fra: dag(start, 30), til: addDays(dag(start, 52), -1), statusId: S.homeOffice }] }))
       folk = endre(folk, 'o2', () => ({ lange: [{ fra: dag(start, 60), til: addDays(dag(start, 73), -1), statusId: S.away }] }))
       return folk
     },

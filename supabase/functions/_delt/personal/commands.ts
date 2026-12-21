@@ -395,7 +395,7 @@ export function validateRules(rules: RuleSet): string[] {
 }
 
 /** Feltene en variant av vaktvalget deler med statusen den er en variant av (#878). */
-const VARIANT_LOOK = ['name', 'group', 'icon', 'tone', 'present', 'active', 'highlighted', 'wish', 'dutyExemption', 'indefinite', 'uniquePerDay', 'requiresQualification', 'repeatable'] as const;
+const VARIANT_LOOK = ['name', 'group', 'icon', 'tone', 'present', 'active', 'highlighted', 'wish', 'indefinite', 'uniquePerDay', 'requiresQualification', 'repeatable'] as const;
 
 /** Feilene i vaktvalget til én status (#878, docs/personal.md §6.3), som `personal.oppsettfeil`. */
 function dutyChoiceErrors(rules: RuleSet, s: StatusDefinition): string[] {
@@ -405,7 +405,8 @@ function dutyChoiceErrors(rules: RuleSet, s: StatusDefinition): string[] {
     if (s.acceptsDuties.some((id) => !rules.statuses.some((x) => x.id === id && x.variantOf === undefined && !x.acceptsDuties))) errors.push(`«${s.name}» kan bare godta vakter som finnes.`);
     if (statusrolle(rules, s.id).plass) errors.push(`«${s.name}» bemannes og kan ikke godta vakter.`);
     if (s.acceptsDuties.some((id) => statusrolle(rules, id).rolle === 'oppgave')) errors.push(`«${s.name}» kan bare godta vakter, ikke lettere oppgaver.`);
-    if (s.dutyExemption) errors.push(`«${s.name}» gir vaktfritak og kan ikke godta vakter.`);
+    // Vaktfritak bare på svaret «Nei», som ikke godtar noen vakt (B24).
+    if (s.dutyExemption && s.acceptsDuties.length) errors.push(`«${s.name}» gir vaktfritak og kan ikke godta vakter.`);
   }
   if (s.variantOf !== undefined) {
     const base = rules.statuses.find((x) => x.id === s.variantOf);
