@@ -1,0 +1,570 @@
+/* Vaktforespørslene (#1242, docs/personal-design.md «Vaktforespørsler»): banneret på forsiden, kortet i vinduet og i
+   «Min plan», og forespørselslinjen i statusboblen. Rolig: aksentens lyse flate, ingen rødt. Når fristen er nær, er det
+   markøren for oppfølging og en tykkere kant som sier det, ikke fargen alene. Alle verdier er tokens. */
+
+/* --- Banneret ------------------------------------------------------------------------------------------------- */
+
+.vfbanner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--rom-3) var(--rom-4);
+  padding: var(--rom-4) var(--rom-5);
+  border: var(--kant) solid var(--aksent);
+  border-radius: var(--runding-kort);
+  background: var(--aksent-flate);
+}
+
+.vfbanner[data-snart] {
+  border-width: var(--kant-tykk);
+  border-color: var(--oppfolging);
+}
+
+.vfbanner__ikon {
+  width: var(--ikon-panel);
+  height: var(--ikon-panel);
+  align-self: start;
+}
+
+.vfbanner__tekst {
+  min-width: 0;
+}
+
+.vfbanner__tekst p {
+  margin: 0;
+}
+
+.vfbanner__tittel {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  font-family: var(--skrift-display);
+  font-size: var(--tekst-seksjon);
+  font-style: italic;
+  line-height: var(--linjehoyde-tett);
+}
+
+.vfbanner__sporsmal {
+  margin-top: var(--rom-1);
+  font-weight: var(--vekt-halvfet);
+}
+
+.vfbanner__frist {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.vfbanner[data-snart] .vfbanner__frist {
+  color: var(--oppfolging-blekk);
+  font-weight: var(--vekt-halvfet);
+}
+
+.vfbanner__knapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+  justify-content: flex-end;
+}
+
+@media (max-width: 47.5em) {
+  .vfbanner {
+    grid-template-columns: auto 1fr;
+    padding: var(--rom-4);
+  }
+
+  .vfbanner__knapper {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+
+  .vfbanner__knapper > * {
+    flex: 1 1 auto;
+  }
+}
+
+/* --- Kortet: én forespørsel ----------------------------------------------------------------------------------- */
+
+.vfvindu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-6);
+}
+
+.vfvindu__fot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.vfkort {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+}
+
+.vfvindu .vfkort + .vfkort {
+  padding-top: var(--rom-6);
+  border-top: var(--kant) solid var(--linje);
+}
+
+.vfkort p {
+  margin: 0;
+}
+
+.vfkort__sporsmal {
+  margin: 0;
+  font-family: var(--skrift-display);
+  font-size: var(--tekst-seksjon);
+  font-weight: var(--vekt-medium);
+  line-height: var(--linjehoyde-tett);
+}
+
+/* Vakten som gis bort: det kortet handler om, stort og tydelig. */
+.vfkort__vakt {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-3);
+  font-size: var(--tekst-ingress);
+}
+
+.vfkort__vaktikon {
+  width: var(--ikon-panel);
+  height: var(--ikon-panel);
+  flex: none;
+  --system-farge: var(--aksent);
+}
+
+.vfkort__bytte {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--tekst-ui);
+}
+
+.vfkort__bytte th,
+.vfkort__bytte td {
+  padding: var(--rom-2) var(--rom-3);
+  border-bottom: var(--kant) solid var(--linje);
+  text-align: left;
+  vertical-align: top;
+}
+
+.vfkort__bytte thead th {
+  font-weight: var(--vekt-halvfet);
+}
+
+.vfkort__bytte tbody th {
+  width: 1%;
+  white-space: nowrap;
+  color: var(--blekk-dempet);
+  font-weight: var(--vekt-normal);
+}
+
+.vfkort__bytte tr[data-etter] td {
+  font-weight: var(--vekt-halvfet);
+}
+
+.vfkort__kalender {
+  display: grid;
+  gap: var(--rom-3);
+  margin: 0;
+  font-size: var(--tekst-ui);
+}
+
+.vfkort__kalender dt {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.vfkort__kalender dd {
+  margin: 0;
+}
+
+.vfkort__frist {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  font-weight: var(--vekt-halvfet);
+}
+
+.vfkort[data-snart] .vfkort__frist {
+  color: var(--oppfolging-blekk);
+}
+
+.vfkort__fristikon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+}
+
+.vfkort__ansvar {
+  color: var(--blekk-dempet);
+}
+
+/* De to svarene side om side, like store: å avslå er like lett som å godta. */
+.vfkort__svar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--rom-3);
+}
+
+.vfkort__andre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+}
+
+.vfkort__feil {
+  color: var(--alvorlig-blekk);
+}
+
+.vfkort__utfall {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-3);
+  font-weight: var(--vekt-halvfet);
+}
+
+.vfkort__utfallsikon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+/* --- «Min plan»: innkommende øverst, egne forespørsler diskret ------------------------------------------------- */
+
+.vfliste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+}
+
+.vfliste__overskrift {
+  margin: 0;
+  font-family: var(--skrift-display);
+  font-size: var(--tekst-seksjon);
+  font-style: italic;
+}
+
+.vfliste__inn {
+  padding: var(--rom-5);
+  border: var(--kant) solid var(--aksent);
+  border-radius: var(--runding-kort);
+  background: var(--flate);
+}
+
+.vfliste__inn[data-snart] {
+  border-width: var(--kant-tykk);
+  border-color: var(--oppfolging);
+}
+
+.vfliste__ut {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vfliste__utrad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-4);
+  padding: var(--rom-3) var(--rom-4);
+  border: var(--kant) dashed var(--linje);
+  border-radius: var(--runding-underkort);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.vfliste__utrad strong {
+  color: var(--blekk);
+}
+
+.vfliste__utrad > span {
+  flex: 1 1 16rem;
+}
+
+/* --- Statusboblen: vaktforespørselen for en egen vakt --------------------------------------------------------- */
+
+.vfboble {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+}
+
+.vfboble p {
+  margin: 0;
+}
+
+.vfboble__handlinger {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+}
+
+.vfboble__status {
+  display: flex;
+  gap: var(--rom-3);
+  padding: var(--rom-3) var(--rom-4);
+  border-radius: var(--runding-underkort);
+  background: var(--aksent-flate);
+}
+
+.vfboble__statusikon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  margin-top: 0.1em;
+}
+
+.vfboble__dempet {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+/* Merket på en egen vakt med en aktiv forespørsel: en liten ring i hjørnet, bare for den som sendte den. */
+.kalendermerke[data-foresporsel],
+.mkort[data-foresporsel] {
+  position: relative;
+}
+
+.kalendermerke[data-foresporsel]::after,
+.mkort[data-foresporsel]::after {
+  position: absolute;
+  top: calc(var(--rom-1) / 2);
+  right: calc(var(--rom-1) / 2);
+  width: var(--rom-2);
+  height: var(--rom-2);
+  border: var(--kant-tykk) solid var(--aksent);
+  border-radius: 50%;
+  background: var(--flate);
+  content: '';
+  pointer-events: none;
+}
+
+/* --- Bekreftelsene ---------------------------------------------------------------------------------------------- */
+
+.vfdialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+}
+
+.vfdialog p {
+  margin: 0;
+}
+
+.vfdialog__ansvar {
+  color: var(--blekk-dempet);
+}
+
+.vfdialog__feil {
+  padding: var(--rom-3) var(--rom-4);
+  border-radius: var(--runding-underkort);
+  background: var(--flate-hevet);
+  font-weight: var(--vekt-halvfet);
+}
+
+.vfdialog__advarsler {
+  margin: 0;
+  padding-left: var(--rom-6);
+  color: var(--oppfolging-blekk);
+  font-size: var(--tekst-liten);
+}
+
+.vfdialog__fot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--rom-3);
+}
+
+/* --- Byttemodus: kalenderen og linja ---------------------------------------------------------------------------- */
+
+/* Alt annet enn vaktene byttet gjelder, er sterkt dempet; navn, datoer og rutenett står som før, og ingenting flytter
+   seg (bare farge, ramme og gjennomsiktighet endres). */
+:root[data-byttemodus] .kalendermerke:not([data-byttemal], [data-byttekilde]),
+:root[data-byttemodus] .mkort:not([data-byttemal], [data-byttekilde]),
+:root[data-byttemodus] .mklynge,
+:root[data-byttemodus] .statuspille {
+  opacity: 0.25;
+  transition: opacity var(--fart-rask) var(--kurve);
+}
+
+/* Samme type, men ikke etter reglene: dempet, men tydeligere enn resten. */
+:root[data-byttemodus] .kalendermerke[data-byttemal='ugyldig'],
+:root[data-byttemodus] .mkort[data-byttemal='ugyldig'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Kan byttes: full farge med en diskret ramme; under pekeren tydeligere. */
+:root[data-byttemodus] .kalendermerke[data-byttemal='gyldig'],
+:root[data-byttemodus] .mkort[data-byttemal='gyldig'] {
+  outline: var(--kant-tykk) solid var(--aksent);
+  outline-offset: var(--kant);
+  cursor: pointer;
+}
+
+:root[data-byttemodus] .kalendermerke[data-byttemal='gyldig']:hover,
+:root[data-byttemodus] .mkort[data-byttemal='gyldig']:hover,
+:root[data-byttemodus] .kalendermerke[data-byttemal='gyldig'][data-slippmal],
+:root[data-byttemodus] .mkort[data-byttemal='gyldig'][data-slippmal] {
+  outline-width: calc(var(--kant-tykk) + var(--kant));
+  box-shadow: 0 0 0 var(--rom-1) var(--aksent-flate);
+}
+
+/* Etter planen, men kollegaen er utilgjengelig for forespørsler nå: stiplet, ikke dempet bort. */
+:root[data-byttemodus] .kalendermerke[data-byttemal='utilgjengelig'],
+:root[data-byttemodus] .mkort[data-byttemal='utilgjengelig'] {
+  outline: var(--kant-tykk) dashed var(--oppfolging);
+  outline-offset: var(--kant);
+  opacity: 0.75;
+  cursor: help;
+}
+
+/* Vakten som byttes. */
+:root[data-byttemodus] .kalendermerke[data-byttekilde],
+:root[data-byttemodus] .mkort[data-byttekilde] {
+  outline: var(--kant-tykk) solid var(--blekk);
+  outline-offset: var(--kant);
+}
+
+.byttelinje {
+  position: fixed;
+  right: var(--rom-6);
+  bottom: var(--rom-6);
+  z-index: var(--lag-popover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  width: min(24rem, calc(100vw - 2 * var(--rom-4)));
+  max-height: min(28rem, 60vh);
+  padding: var(--rom-4);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-panel);
+  background: var(--flate);
+  box-shadow: var(--skygge-modal);
+}
+
+.byttelinje p {
+  margin: 0;
+}
+
+.byttelinje__hode {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-3);
+}
+
+.byttelinje__tittel {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--vekt-halvfet);
+}
+
+.byttelinje__hjelp,
+.byttelinje__beskjed {
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}
+
+.byttelinje__beskjed[role='alert'],
+.byttelinje__beskjed[role='status'] {
+  color: var(--blekk);
+  font-weight: var(--vekt-halvfet);
+}
+
+.byttelinje__liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.byttelinje__valg {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--rom-3);
+  width: 100%;
+  min-height: var(--hoyde-trykk);
+  padding: var(--rom-2) var(--rom-3);
+  border: var(--kant) solid var(--aksent);
+  border-radius: var(--runding-felt);
+  background: var(--aksent-flate);
+  color: var(--blekk);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.byttelinje__valg:hover {
+  border-width: var(--kant-tykk);
+}
+
+.byttelinje__valg:focus-visible {
+  outline: var(--fokusring);
+  outline-offset: var(--kant-tykk);
+}
+
+.byttelinje__valg[data-type='utilgjengelig'] {
+  border-style: dashed;
+  border-color: var(--oppfolging);
+  background: var(--flate);
+  color: var(--blekk-dempet);
+}
+
+.byttelinje__dato {
+  font-weight: var(--vekt-halvfet);
+}
+
+.byttelinje__navn {
+  grid-column: 1;
+  font-size: var(--tekst-liten);
+}
+
+.byttelinje__merke {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--oppfolging-blekk);
+  font-size: var(--tekst-liten);
+}
+
+@media (max-width: 47.5em) {
+  .byttelinje {
+    right: var(--rom-3);
+    bottom: calc(var(--rom-6) + 4rem + env(safe-area-inset-bottom));
+    left: var(--rom-3);
+    width: auto;
+    max-height: 45vh;
+  }
+}
+
+/* Prøvehjelpen (bare systemarkitekter i et testmiljø): stiplet og dempet, så den ikke forveksles med appens egne valg. */
+.vfprove {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-1) var(--rom-2);
+  flex: 1 1 100%;
+  margin-top: var(--rom-2);
+  padding: var(--rom-1) var(--rom-2);
+  border: var(--kant) dashed var(--linje);
+  border-radius: var(--runding-underkort);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.vfprove__etikett {
+  font-weight: 600;
+}
+
+.vfprove__feil {
+  flex-basis: 100%;
+}

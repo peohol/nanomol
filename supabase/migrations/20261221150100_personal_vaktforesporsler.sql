@@ -1227,6 +1227,10 @@ begin
   return jsonb_build_object(
     'naa', now(),
     'i_dag', personal.i_dag(personal_vaktforesporsler.fagmiljo),
+    'tidssone', coalesce((personal.gjeldende_oppsett(personal_vaktforesporsler.fagmiljo)).tidssone, 'Europe/Oslo'),
+    -- Prøvehjelpen (`personal_vaktforesporsel_hopp`): bare systemarkitekter i et testmiljø.
+    'provehjelp', coalesce((select f.testmiljo from public.fagmiljoer f where f.id = personal_vaktforesporsler.fagmiljo), false)
+      and intern.er_systemarkitekt((select auth.uid())),
     'innkommende', coalesce((
       select jsonb_agg(personal.vaktforesporsel_json(f, meg) order by m.svarfrist, f.id)
       from personal.vaktforesporsel_mottakere m
@@ -1268,7 +1272,8 @@ begin
   if not found then
     return jsonb_build_object('id', personal_vaktforesporsel.foresporsel, 'rolle', 'ingen', 'tilstand', 'avsluttet');
   end if;
-  return jsonb_build_object('naa', now(), 'i_dag', personal.i_dag(f.fagmiljo_id))
+  return jsonb_build_object('naa', now(), 'i_dag', personal.i_dag(f.fagmiljo_id),
+    'tidssone', coalesce((personal.gjeldende_oppsett(f.fagmiljo_id)).tidssone, 'Europe/Oslo'))
     || personal.vaktforesporsel_json(f, personal.meg(personal_vaktforesporsel.fagmiljo, (select auth.uid())));
 end;
 $$;
@@ -1715,6 +1720,49 @@ begin
   ), '[]'::jsonb);
 end;
 $$;
+
+-- Prøvehjelpen (docs/personal.md §6.7, «Prøving»): i et testmiljø kan en
+-- systemarkitekt la tiden gå frem til svarfristen til den som har
+-- forespørselen nå (`svarfrist`), eller til sluttfristen (`sluttfrist`), så
+-- videresendingen, avslutningen og beskjedene kan prøves uten å vente i dager.
+-- Bare fristene flyttes, og bare fremover i tid (til nå); serveren kjører
+-- klokken med en gang etterpå. Finnes ikke i et virkelig fagmiljø.
+create function public.personal_vaktforesporsel_hopp(fagmiljo uuid, bruker uuid, foresporsel uuid, til text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  f constant uuid := personal_vaktforesporsel_hopp.fagmiljo;
+begin
+  if not coalesce((select x.testmiljo from public.fagmiljoer x where x.id = f), false)
+     or not intern.er_systemarkitekt(bruker) then
+    raise exception 'Finnes ikke.' using errcode = 'P0002';
+  end if;
+  perform 1 from personal.vaktforesporsler x
+  where x.id = personal_vaktforesporsel_hopp.foresporsel and x.fagmiljo_id = f and x.tilstand = 'aktiv'
+  for update;
+  if not found then
+    raise exception 'Forespørselen er ikke aktiv.' using errcode = 'PT409';
+  end if;
+  if til = 'sluttfrist' then
+    update personal.vaktforesporsler x set sluttfrist = least(x.sluttfrist, now())
+    where x.id = personal_vaktforesporsel_hopp.foresporsel;
+  elsif til = 'svarfrist' then
+    update personal.vaktforesporsel_mottakere m set svarfrist = least(m.svarfrist, now())
+    where m.foresporsel_id = personal_vaktforesporsel_hopp.foresporsel and m.avsluttet is null;
+    -- Venter den på en mottaker (alle skjermet nå), vurderes den på nytt med en gang.
+    update personal.vaktforesporsler x set vurderes_kl = least(x.vurderes_kl, now())
+    where x.id = personal_vaktforesporsel_hopp.foresporsel and x.vurderes_kl is not null;
+  else
+    raise exception 'Ukjent frist.' using errcode = '22023';
+  end if;
+end;
+$$;
+
+revoke all on function public.personal_vaktforesporsel_hopp(uuid, uuid, uuid, text) from public, anon, authenticated, service_role;
+grant execute on function public.personal_vaktforesporsel_hopp(uuid, uuid, uuid, text) to service_role;
 
 revoke all on function public.personal_vaktforesporsel_grunnlag(uuid, uuid, uuid, date, date),
   public.personal_opprett_vaktforesporsel(uuid, uuid, jsonb), public.personal_godta_vaktforesporsel(uuid, uuid, uuid, jsonb),

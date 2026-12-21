@@ -37,6 +37,9 @@ export const ABONNEMENTSFUNKSJON = 'personal-kalenderabonnement'
 /** Funksjonen for ferieplanleggingen (#1041), i tillegg til `personal`. */
 export const FERIEFUNKSJON = 'personal-ferie'
 
+/** Funksjonen for vaktforespørslene, «Gi bort vakten» og «Bytt vakt» (#1242), i tillegg til `personal`. */
+export const FORESPORSELFUNKSJON = 'personal-vaktforesporsler'
+
 /**
  * Handlingene i kalenderen som avgjør hvilke sider en rolle ser: navnene i
  * `Permission` (`@delt/personal/types`) og `personal.kan` i databasen, og

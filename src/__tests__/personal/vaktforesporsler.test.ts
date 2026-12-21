@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { STATUS_IDS as S, withRequestShielding, defaultRuleSet, SHIELDED_FROM_REQUESTS, withMultipleStatuses } from '@delt/personal/catalog'
 import type { CalendarEntry, PlannerState, RuleSet } from '@delt/personal/types'
 import {
+  fristtekst,
   kandidatfrist,
   kanTaVakten,
   lokaltTidspunkt,
@@ -358,5 +359,24 @@ describe('bytte', () => {
     expect(v.feil).toEqual([])
     expect(v.advarsler).toEqual(['Du får vakt to arbeidsdager på rad: fredag 19. februar og mandag 22. februar.'])
     expect(v.advarslerMotpart).toEqual([])
+  })
+})
+
+describe('fristtekst', () => {
+  const OSLO = 'Europe/Oslo'
+  it('viser lokal tid i fagmiljøets tidssone', () => {
+    expect(fristtekst(OSLO, Date.UTC(2027, 0, 6, 11, 0))).toBe('onsdag 6. januar kl. 12.00')
+    expect(fristtekst(OSLO, Date.UTC(2027, 0, 6, 23, 30))).toBe('torsdag 7. januar kl. 00.30')
+  })
+  it('er riktig på dagene med skifte til og fra sommertid', () => {
+    // Søndag 28. mars 2027 hopper klokken fra 02.00 til 03.00; 01.30Z er 03.30 lokalt.
+    expect(fristtekst(OSLO, Date.UTC(2027, 2, 28, 1, 30))).toBe('søndag 28. mars kl. 03.30')
+    expect(fristtekst(OSLO, Date.UTC(2027, 2, 28, 22, 0))).toBe('mandag 29. mars kl. 00.00')
+    // Søndag 31. oktober 2027 går klokken tilbake fra 03.00 til 02.00; 01.30Z er 02.30 lokalt (andre gang).
+    expect(fristtekst(OSLO, Date.UTC(2027, 9, 31, 1, 30))).toBe('søndag 31. oktober kl. 02.30')
+    expect(fristtekst(OSLO, Date.UTC(2027, 9, 31, 22, 59))).toBe('søndag 31. oktober kl. 23.59')
+  })
+  it('stemmer med lokaltTidspunkt', () => {
+    expect(fristtekst(OSLO, lokaltTidspunkt(OSLO, '2027-07-01', 8 * 60 + 15))).toBe('torsdag 1. juli kl. 08.15')
   })
 })

@@ -41,6 +41,7 @@ import { useRett } from './rett'
 import { Statusopphavsknapp } from './Statusopphav'
 import { Historikkknapp } from '../historikk/Historikkflyt'
 import { Ferielinje } from '../ferie/Ferielinje'
+import { Foresporselvalg } from '../foresporsler/Foresporselvalg'
 import { dato, kortnavn, statusdef, toneKlasse } from './visning'
 import './statusboble.css'
 
@@ -159,7 +160,7 @@ function Redigering({
   vises?: ((dag: IsoDate) => boolean) | undefined
   oppforing?: string | undefined
 }) {
-  const { state, today } = useKalenderbilde()
+  const { state, today, fagmiljo } = useKalenderbilde()
   const r = useStatusredigering(personId, dag, oppforing)
   const periode = usePeriodeboble(personId, dag, r, onLukk, { forlop, vises })
   // I «Periode» erstatter periodedelen dagens klokkeslett, merknad, «Gjenta» og statusvalg (#864), og verktøylinjen
@@ -230,6 +231,8 @@ function Redigering({
       {/* Dagens statuser og «+ Legg til status» når dagen har flere, eller en kan legges til (#1028). */}
       {!iPeriodemodus && (r.alle.length > 1 || r.kanLeggeTil) ? <Registreringer r={r} /> : null}
       {r.entry?.activity ? <Fraaktivitet entry={r.entry} kilde={kilde} overstyres={r.kanRedigere} /> : null}
+      {/* «Gi bort vakten» og «Bytt vakt» for en egen publisert vakt, eller forespørselen den har (#1242). */}
+      {iPeriodemodus ? null : <Foresporselvalg alle={r.alle} fagmiljo={fagmiljo} onLukk={onLukk} />}
       {r.kanRedigere && r.entry ? (
         <div className="statusboble__verktoy" role="toolbar" aria-label="Verktøy">
           {pv ? (
@@ -556,7 +559,9 @@ function Overta({ o }: { o: Overtakelse }) {
     return () => {
       requestAnimationFrame(() => {
         if (!boble?.isConnected || boble.contains(document.activeElement)) return
-        ;(boble.querySelector<HTMLElement>('[data-autofocus]') ?? boble).focus({ preventScroll: true })
+        ;(boble.querySelector<HTMLElement>('[data-autofocus]') ?? boble).focus({
+          preventScroll: true,
+        })
       })
     }
   }, [])

@@ -139,6 +139,11 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  *
  *   #/personal/<fagmiljø-ID>
  *
+ * En vaktforespørsel (#1242), som e-posten og varslene lenker til, er «Min
+ * plan» med forespørselen åpen:
+ *
+ *   #/personal/foresporsel/<forespørsel-ID>/<fagmiljø-ID>
+ *
  * De eldre adressene under `#/kalender` (fram til #925, også i varsler som
  * alt er sendt) leses fortsatt og skrives om til de nye
  * ({@link kanoniskAdresse}): `#/kalender` er kalenderen, `#/kalender/mine`
@@ -236,6 +241,11 @@ export type Rute =
        * det (`kalenderbytte` i src/personaltilgang.ts).
        */
       fagmiljo?: string
+      /**
+       * En vaktforespørsel (#1242), fra lenken i e-posten, varselet eller
+       * bjella: «Min plan» med forespørselen åpen. Bare med `fane: 'min-plan'`.
+       */
+      foresporsel?: string
     }
 
 /**
@@ -300,7 +310,11 @@ export function fortolkningsrute(kode?: string | null): Rute {
 
 /** Ruten til redigeringen av reglene og kommentarene for analytten med koden. */
 export function redigeringsrute(kode: string): Rute {
-  return { side: 'fortolkning', analytt: fortolkningsnokkel(kode), rediger: true }
+  return {
+    side: 'fortolkning',
+    analytt: fortolkningsnokkel(kode),
+    rediger: true,
+  }
 }
 
 /** Sant når ruten er redigeringen av en fortolkning. */
@@ -344,6 +358,8 @@ const FORSLAG = new RegExp(`^#\\/forslag(?:\\/(${ID}|${TIL_BEHANDLING}))?\\/?$`,
 
 const PERSONAL = new RegExp(`^#\\/personal(?:\\/(${PERSONALFANER.join('|')})(?:\\/(${ID}))?|\\/(${ID}))?\\/?$`, 'i')
 const PERSONALDAG = new RegExp(`^#\\/personal\\/kalender\\/dag\\/(\\d{4}-\\d{2}-\\d{2})(?:\\/(${ID}))?\\/?$`, 'i')
+/** En vaktforespørsel (#1242): `#/personal/foresporsel/<ID>/<fagmiljø-ID>`, som e-posten og varslene lenker til. */
+const PERSONALFORESPORSEL = new RegExp(`^#\\/personal\\/foresporsel\\/(${ID})(?:\\/(${ID}))?\\/?$`, 'i')
 
 /** Sidene under de eldre adressene `#/kalender/<side>` (før #925), med siden de er i dag. */
 const GAMLE_KALENDERFANER: Readonly<Record<string, Personalfane>> = {
@@ -354,7 +370,9 @@ const GAMLE_KALENDERFANER: Readonly<Record<string, Personalfane>> = {
   regler: 'regler',
 }
 /** Sidene som har byttet navn i adressen, med siden de er i dag («Mine vakter» ble «Min plan», #1007). */
-const GAMLE_PERSONALFANER: Readonly<Record<string, Personalfane>> = { 'mine-vakter': 'min-plan' }
+const GAMLE_PERSONALFANER: Readonly<Record<string, Personalfane>> = {
+  'mine-vakter': 'min-plan',
+}
 const GAMMEL_PERSONALFANE = new RegExp(`^#\\/personal\\/(${Object.keys(GAMLE_PERSONALFANER).join('|')})(?:\\/(${ID}))?\\/?$`, 'i')
 const GAMMEL_KALENDER = new RegExp(`^#\\/kalender(?:\\/(${Object.keys(GAMLE_KALENDERFANER).join('|')}))?(?:\\/(${ID}))?\\/?$`, 'i')
 const GAMMEL_KALENDERDAG = new RegExp(`^#\\/kalender\\/dag\\/(\\d{4}-\\d{2}-\\d{2})(?:\\/(${ID}))?\\/?$`, 'i')
@@ -370,6 +388,11 @@ function erDato(dag: string): boolean {
  * uten side til stedet brukeren sist var (`#/personal`), med fagmiljøet til
  * slutt når den gjelder et bestemt.
  */
+/** Adressen til en vaktforespørsel (#1242), med fagmiljøet den gjelder. Den samme som `personal.vaktforesporsel_sti` i databasen. */
+export function foresporselsadresse(foresporsel: string, fagmiljo?: string): string {
+  return `#/personal/foresporsel/${foresporsel}${fagmiljo ? `/${fagmiljo}` : ''}`
+}
+
 export function personaladresse(fane?: Personalfane, dag?: string, fagmiljo?: string): string {
   const sti = dag ? `#/personal/kalender/dag/${dag}` : fane ? `#/personal/${fane}` : '#/personal'
   return fagmiljo ? `${sti}/${fagmiljo}` : sti
@@ -377,17 +400,35 @@ export function personaladresse(fane?: Personalfane, dag?: string, fagmiljo?: st
 
 /** Ruten til en side i Personal, med fagmiljøet fra adressen når den har et. En dag er alltid i kalenderen. */
 function personalrute(del: { fane?: Personalfane; dag?: string }, fagmiljo: string | undefined): Rute {
-  return { side: 'personal', ...(del.dag ? { fane: 'kalender', dag: del.dag } : del), ...(fagmiljo ? { fagmiljo: fagmiljo.toLowerCase() } : {}) }
+  return {
+    side: 'personal',
+    ...(del.dag ? { fane: 'kalender', dag: del.dag } : del),
+    ...(fagmiljo ? { fagmiljo: fagmiljo.toLowerCase() } : {}),
+  }
 }
 
 /** Ruten for en adresse i Personal, også de eldre under `#/kalender`, eller `undefined`. */
 function lesPersonal(hash: string): Rute | undefined {
+  const foresporsel = PERSONALFORESPORSEL.exec(hash)
+  if (foresporsel)
+    return {
+      side: 'personal',
+      fane: 'min-plan',
+      foresporsel: foresporsel[1]!.toLowerCase(),
+      ...(foresporsel[2] ? { fagmiljo: foresporsel[2].toLowerCase() } : {}),
+    }
   const dag = PERSONALDAG.exec(hash) ?? GAMMEL_KALENDERDAG.exec(hash)
   if (dag) return erDato(dag[1]!) ? personalrute({ dag: dag[1]! }, dag[2]) : undefined
   const side = PERSONAL.exec(hash)
   if (side) return personalrute(side[1] ? { fane: side[1].toLowerCase() as Personalfane } : {}, side[2] ?? side[3])
   const gammel = GAMMEL_KALENDER.exec(hash)
-  if (gammel) return personalrute({ fane: gammel[1] ? GAMLE_KALENDERFANER[gammel[1].toLowerCase()]! : 'kalender' }, gammel[2])
+  if (gammel)
+    return personalrute(
+      {
+        fane: gammel[1] ? GAMLE_KALENDERFANER[gammel[1].toLowerCase()]! : 'kalender',
+      },
+      gammel[2],
+    )
   const omdopt = GAMMEL_PERSONALFANE.exec(hash)
   if (omdopt) return personalrute({ fane: GAMLE_PERSONALFANER[omdopt[1]!.toLowerCase()]! }, omdopt[2])
   return undefined
@@ -419,7 +460,12 @@ export function lesRute(hash: string, register: Stoffregister = STOFFREGISTER, k
   const verktoy = VERKTOYSIDE.exec(hash)
   if (verktoy) return verktoy[1] ? { side: 'verktoy', verktoy: verktoy[1].toLowerCase() } : { side: 'verktoy' }
   const versjon = VERSJON.exec(hash)
-  if (versjon?.[1] && versjon[2]) return { side: 'versjon', stoff: versjon[1].toLowerCase(), nr: Number(versjon[2]) }
+  if (versjon?.[1] && versjon[2])
+    return {
+      side: 'versjon',
+      stoff: versjon[1].toLowerCase(),
+      nr: Number(versjon[2]),
+    }
   const gren = KURATERING.exec(hash)
   if (gren?.[1]) return { side: 'kuratering', gren: gren[1].toLowerCase() }
   const gruppe = GRUPPER.exec(hash)
@@ -436,7 +482,15 @@ export function lesRute(hash: string, register: Stoffregister = STOFFREGISTER, k
   const chat = CHAT.exec(hash)
   if (chat) {
     const [, type, id] = chat
-    return type && id ? { side: 'chat', samtale: { type: type.toLowerCase() as Samtaletype, id: id.toLowerCase() } } : { side: 'chat' }
+    return type && id
+      ? {
+          side: 'chat',
+          samtale: {
+            type: type.toLowerCase() as Samtaletype,
+            id: id.toLowerCase(),
+          },
+        }
+      : { side: 'chat' }
   }
   const forslag = FORSLAG.exec(hash)
   if (forslag) {
@@ -551,7 +605,7 @@ export function adresse(rute: Rute): string {
     case 'chat':
       return chatadresse(rute.samtale)
     case 'personal':
-      return personaladresse(rute.fane, rute.dag, rute.fagmiljo)
+      return rute.foresporsel ? foresporselsadresse(rute.foresporsel, rute.fagmiljo) : personaladresse(rute.fane, rute.dag, rute.fagmiljo)
     default:
       if (!rute.analytt) return FORTOLKNINGSADRESSE
       if (!rute.rediger) return `#/fortolkning/${rute.analytt}`

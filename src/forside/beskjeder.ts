@@ -12,8 +12,8 @@
  */
 import type { ComponentType } from 'react'
 import type { Fagmiljoreferanse } from '../auth/rettigheter'
-import { FERIEFUNKSJON } from '../personaltilgang'
-import { Feriebeskjeder } from '../sidekode'
+import { FERIEFUNKSJON, FORESPORSELFUNKSJON } from '../personaltilgang'
+import { Feriebeskjeder, Foresporselbeskjed } from '../sidekode'
 
 /** Det en beskjed får å vise innholdet med. */
 export interface Beskjedprops {
@@ -29,6 +29,11 @@ export interface Beskjeddefinisjon {
 }
 
 export const REGISTRERTE_BESKJEDER = {
+  /** OUSFAR Personal: vaktforespørsler medarbeideren skal svare på (#1242, docs/personal.md §6.7). Står først: de har en frist. */
+  personal_vaktforesporsler: {
+    funksjon: FORESPORSELFUNKSJON,
+    innhold: Foresporselbeskjed,
+  },
   /** OUSFAR Personal: svar på ferieønsker til medarbeideren (#1045, docs/personal.md §6.6). */
   personal_ferie: { funksjon: FERIEFUNKSJON, innhold: Feriebeskjeder },
 } as const satisfies Record<string, Beskjeddefinisjon>

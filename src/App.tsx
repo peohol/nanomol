@@ -533,6 +533,7 @@ function Arbeidsflate({
                     fagmiljo={personal}
                     fane={rute.fane}
                     dag={rute.dag}
+                    foresporsel={rute.foresporsel}
                     onGaaTil={gaaTil}
                     onLukk={lukkInfoside}
                     onFinnesIkke={avvisPersonal}

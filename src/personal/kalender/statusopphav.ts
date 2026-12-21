@@ -6,7 +6,10 @@
  */
 import type { Opphavsrad } from './api'
 
-export const ROLLENAVN: Record<NonNullable<Opphavsrad['rolle']>, string> = { localAdmin: 'lokal administrator', planner: 'vaktplanansvarlig' }
+export const ROLLENAVN: Record<NonNullable<Opphavsrad['rolle']>, string> = {
+  localAdmin: 'lokal administrator',
+  planner: 'vaktplanansvarlig',
+}
 
 export interface Opphavsvalg {
   /** Den innloggedes medarbeider (eller den i «Vis som»), som får «deg». */
@@ -35,6 +38,9 @@ export function opphavstekst(rad: Opphavsrad, { meg, navnFor }: Opphavsvalg): st
       return 'Automatisk av systemet'
     case 'medlemskap':
       return `Automatisk da medlemskapet ble avsluttet${navn ? ` av ${navn}${rolle}` : ''}`
+    case 'vaktforesporsel':
+      // Den som godtok forespørselen (#1242): det er en gjennomført endring, og den skal kunne spores.
+      return `Etter en vaktforespørsel${navn ? `, godtatt av ${navn}` : ''}`
     case 'ukjent':
       return 'Ukjent hvem'
   }
@@ -42,4 +48,8 @@ export function opphavstekst(rad: Opphavsrad, { meg, navnFor }: Opphavsvalg): st
 
 /** Tidspunktet, som «14. des. 2026, 21:05», i fagmiljøets tidssone. */
 export const opphavstid = (kl: string, tidssone: string): string =>
-  new Intl.DateTimeFormat('nb-NO', { dateStyle: 'medium', timeStyle: 'short', timeZone: tidssone }).format(new Date(kl))
+  new Intl.DateTimeFormat('nb-NO', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: tidssone,
+  }).format(new Date(kl))

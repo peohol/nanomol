@@ -515,7 +515,9 @@ td.utenfor,
 }
 
 .kalendermerke[data-flytt],
-.mkort[data-flytt] {
+.mkort[data-flytt],
+.kalendermerke[data-bytt],
+.mkort[data-bytt] {
   cursor: grab;
 }
 

@@ -28,6 +28,7 @@ import { Filtervalg } from './Filtervalg'
 import { Flervalgslinje } from './Flervalgslinje'
 import { FullsideKontekst, Fullsideknapp, Fullsidelist, Kalendergrense, useFullsidevisning } from './fullside'
 import { FlyttProvider } from './flytting/Flytting'
+import { VaktbytteProvider } from '../foresporsler/Vaktbytte'
 import { useKalender } from './Kalenderdata'
 import { useKladd } from './Kladdlag'
 import { Oppstartslinje } from './Oppstartslinje'
@@ -64,14 +65,17 @@ export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
           {/* Flyttingen spør om omfanget for en forekomst i en gjentakelse (#945), så den står inni serieredigeringen. */}
           <AktivitetsstatusProvider>
             <SerieredigeringProvider>
-              <FlyttProvider>
-                <PeriodeflytProvider>
-                  {/* Gjenopprettingen i historikken er en periodeendring (#957), så den står inni periodeflyten. */}
-                  <HistorikkProvider grunnlag={innhold.grunnlag}>
-                    <Kalender apneDag={dag} dagApnet={dagApnet} ferieansvarlig={!!innhold.grunnlag.ferieansvarlig} />
-                  </HistorikkProvider>
-                </PeriodeflytProvider>
-              </FlyttProvider>
+              {/* «Gi bort vakten» og «Bytt vakt» (#1242): utenfor flyttingen, som drar en egen vakt til et bytte. */}
+              <VaktbytteProvider>
+                <FlyttProvider>
+                  <PeriodeflytProvider>
+                    {/* Gjenopprettingen i historikken er en periodeendring (#957), så den står inni periodeflyten. */}
+                    <HistorikkProvider grunnlag={innhold.grunnlag}>
+                      <Kalender apneDag={dag} dagApnet={dagApnet} ferieansvarlig={!!innhold.grunnlag.ferieansvarlig} />
+                    </HistorikkProvider>
+                  </PeriodeflytProvider>
+                </FlyttProvider>
+              </VaktbytteProvider>
             </SerieredigeringProvider>
           </AktivitetsstatusProvider>
         </Aktivitetskilde>
@@ -125,7 +129,15 @@ function fokuserIDag(rot: HTMLElement | null, rad: string | null, iDag: IsoDate)
  * Kalenderen. `apneDag` (fra forsiden og «Min plan», `#/personal/kalender/dag/…`)
  * åpner den dagen i dagsvisningen; `dagApnet` sier at det er gjort.
  */
-export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDag?: IsoDate; dagApnet?: () => void; ferieansvarlig?: boolean } = {}) {
+export function Kalender({
+  apneDag,
+  dagApnet,
+  ferieansvarlig = false,
+}: {
+  apneDag?: IsoDate
+  dagApnet?: () => void
+  ferieansvarlig?: boolean
+} = {}) {
   const data = useKalender()
   const { state, role, today, notify, fagmiljo, aktivPaa, venterad } = data
   const planlegger = can(role, 'editCalendar')
@@ -332,7 +344,12 @@ export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDa
   usePanoreringsmodus(rot, visning === 'tidslinje')
   // Et langt trykk med finger på en celle i flervalg er det samme som Shift+klikk der (A-FLT-01, #672).
   const omradetrykk = flervalg && harAnker
-  useOmradetrykk(rot, omradetrykk, (el) => aapne(el.dataset.malPerson, el.dataset.malDato as IsoDate, el, { velg: true, omrade: true }))
+  useOmradetrykk(rot, omradetrykk, (el) =>
+    aapne(el.dataset.malPerson, el.dataset.malDato as IsoDate, el, {
+      velg: true,
+      omrade: true,
+    }),
+  )
   // Samme sletting som i statusboblen (`redigering.ts`); en sperret sletting sier hvorfor. Slettingen bruker alltid den
   // siste tilstanden, uten at cellene tegnes på nytt for det.
   const sisteFjern = useRef(fjern)
@@ -352,7 +369,10 @@ export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDa
   )
   // «Åpne» i listen over gjentakelser: forekomsten i dagsvisningen (uten å endre den valgte visningen), med boblen
   // ved cellen når den er tegnet, så den endres og slettes her som ellers (#752).
-  const [aapnes, settAapnes] = useState<{ personId: string; dato: IsoDate } | null>(null)
+  const [aapnes, settAapnes] = useState<{
+    personId: string
+    dato: IsoDate
+  } | null>(null)
   const apneForekomst = useCallback(
     (personId: string, dato: IsoDate) => {
       settApen(null)
@@ -448,7 +468,12 @@ export function Kalender({ apneDag, dagApnet, ferieansvarlig = false }: { apneDa
     <>
       <Filtervalg
         filter={filter}
-        settFilter={(f) => endreValg((x) => ({ ...x, filter: typeof f === 'function' ? f(x.filter) : f }))}
+        settFilter={(f) =>
+          endreValg((x) => ({
+            ...x,
+            filter: typeof f === 'function' ? f(x.filter) : f,
+          }))
+        }
         folk={folk}
         statuser={state.rules.statuses.filter((s) => s.active)}
       />

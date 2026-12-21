@@ -27,7 +27,10 @@ import { Avvist, kall, supabaseoppsett, UUID, type Rpc, type Serveroppsett } fro
 import { byttemal, dekker, godtaKontroll, Ikke, IkkeAktiv, lesForesporselgrunnlag, nesteSteg, nyOvertakelse, nyttBytte, tidsrom, type Foresporselgrunnlag } from './motor'
 
 /** Handlingene endepunktet tar imot fra nettleseren; tilgangsmatrisen prøver hver av dem. */
-export const HANDLINGER = ['ny', 'byttemal', 'svar'] as const
+export const HANDLINGER = ['ny', 'byttemal', 'svar', 'hopp'] as const
+
+/** Fristene prøvehjelpen kan hoppe til (bare systemarkitekter i et testmiljø, `personal_vaktforesporsel_hopp`). */
+export const HOPP = ['svarfrist', 'sluttfrist'] as const
 
 /** Hvor lenge klokken arbeider før den lar resten stå til neste gang (Vercels grense er 60 s). */
 const KLOKKETID = 40_000
@@ -36,6 +39,7 @@ type Foresporsel =
   | { handling: 'ny'; fagmiljo: string; art: 'overtakelse' | 'bytte'; oppforing: string; dato: IsoDate; motpart: string | null; motpartDato: IsoDate | null }
   | { handling: 'byttemal'; fagmiljo: string; oppforing: string; dato: IsoDate }
   | { handling: 'svar'; fagmiljo: string; foresporsel: string; svar: 'godta' | 'avsla' }
+  | { handling: 'hopp'; fagmiljo: string; foresporsel: string; til: (typeof HOPP)[number] }
 
 const uuid = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
 
@@ -46,6 +50,10 @@ async function lesForesporsel(r: Request): Promise<Foresporsel> {
   if (handling === 'svar') {
     if (!uuid(o.foresporsel) || (o.svar !== 'godta' && o.svar !== 'avsla')) throw new Avvist(400, 'Ukjent forespørsel.')
     return { handling, fagmiljo, foresporsel: o.foresporsel, svar: o.svar }
+  }
+  if (handling === 'hopp') {
+    if (!uuid(o.foresporsel) || !HOPP.includes(o.til as never)) throw new Avvist(400, 'Ukjent forespørsel.')
+    return { handling, fagmiljo, foresporsel: o.foresporsel, til: o.til as (typeof HOPP)[number] }
   }
   if (!uuid(o.oppforing) || !isIsoDate(o.dato)) throw new Avvist(400, 'Ukjent vakt.')
   if (handling === 'byttemal') return { handling, fagmiljo, oppforing: o.oppforing, dato: o.dato }
@@ -169,6 +177,12 @@ export async function behandleVaktforesporsler(
       const laget = await kall(tjeneste, 'personal_opprett_vaktforesporsel', { fagmiljo, bruker, foresporsel: ny })
       await eposter(tjeneste, sender)
       return svar(200, { foresporsel: laget })
+    }
+
+    // Prøvehjelpen: databasen slipper bare en systemarkitekt i et testmiljø gjennom; klokken går med en gang.
+    if (f.handling === 'hopp') {
+      await kall(tjeneste, 'personal_vaktforesporsel_hopp', { fagmiljo, bruker, foresporsel: f.foresporsel, til: f.til })
+      return svar(200, await klokke(tjeneste, sender))
     }
 
     // Svaret: databasen kontrollerer at den er aktiv og den innloggedes, før fristen.

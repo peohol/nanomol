@@ -268,3 +268,50 @@ describe('klokken og e-postene', () => {
     await p.kall('vanligB', 'select public.personal_trekk_vaktforesporsel($1, $2)', [p.S, f])
   })
 })
+
+describe('prøvehjelpen i testmiljøet', () => {
+  const hopp = (person: string, f: string, til: string) => kall(person, { handling: 'hopp', fagmiljo: p.S, foresporsel: f, til })
+
+  it('lar bare en systemarkitekt hoppe til fristene, og klokken går med en gang', async () => {
+    const d = dag(100)
+    const f = ((await giBort(await vakt('Alma Berg', d))).svar.foresporsel as { id: string }).id
+    const forste = (await aktiv(f))!
+    // En vanlig medarbeider ser den ikke, og kan ikke bruke den.
+    const provehjelp = async (person: string) => (await p.kall<{ provehjelp: boolean }>(person, 'select public.personal_vaktforesporsler($1)', [p.S])).provehjelp
+    expect(await provehjelp('vanligB')).toBe(false)
+    expect(await provehjelp('systemarkitekt')).toBe(true)
+    expect((await hopp('vanligB', f, 'svarfrist')).status).toBe(404)
+    expect(await aktiv(f)).toBe(forste)
+    expect((await hopp('systemarkitekt', f, 'ukjent')).status).toBe(400)
+    // Systemarkitekten i testmiljøet: svarfristen går ut, og den neste spørres med en gang.
+    const r = await hopp('systemarkitekt', f, 'svarfrist')
+    expect(r.status, JSON.stringify(r.svar)).toBe(200)
+    const etter = await mottakere(f)
+    expect(etter.find((x) => x.medarbeider_id === forste)?.avsluttet).toBe('utlopt')
+    expect(etter.find((x) => x.avsluttet === null)?.medarbeider_id).not.toBe(forste)
+    // Sluttfristen: ingen kunne, og vakten er fortsatt Almas.
+    expect((await hopp('systemarkitekt', f, 'sluttfrist')).status).toBe(200)
+    expect(await tilstand(f)).toBe('ingen')
+    expect((await rader('Alma Berg', d)).map((o) => o.status)).toEqual([S_ID.duty1])
+    // En avsluttet forespørsel kan ikke hoppes i.
+    expect((await hopp('systemarkitekt', f, 'svarfrist')).status).toBe(409)
+  })
+
+  it('finnes ikke i et fagmiljø som ikke er et testmiljø', async () => {
+    const d = dag(101)
+    const f = ((await giBort(await vakt('Alma Berg', d))).svar.foresporsel as { id: string }).id
+    // Fagmiljøet gjøres til et vanlig fagmiljø uten å slå av funksjonene (utløserne krever det ellers).
+    const testmiljo = (verdi: boolean) =>
+      p.somServer(async (tx) => {
+        await tx.query('set local session_replication_role = replica')
+        await tx.query('update public.fagmiljoer set testmiljo = $2 where id = $1', [p.S, verdi])
+      })
+    await testmiljo(false)
+    try {
+      expect((await hopp('systemarkitekt', f, 'svarfrist')).status).toBe(404)
+    } finally {
+      await testmiljo(true)
+    }
+    await p.kall('vanligB', 'select public.personal_trekk_vaktforesporsel($1, $2)', [p.S, f])
+  })
+})

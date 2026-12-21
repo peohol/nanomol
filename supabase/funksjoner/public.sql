@@ -12093,7 +12093,8 @@ begin
   if not found then
     return jsonb_build_object('id', personal_vaktforesporsel.foresporsel, 'rolle', 'ingen', 'tilstand', 'avsluttet');
   end if;
-  return jsonb_build_object('naa', now(), 'i_dag', personal.i_dag(f.fagmiljo_id))
+  return jsonb_build_object('naa', now(), 'i_dag', personal.i_dag(f.fagmiljo_id),
+    'tidssone', coalesce((personal.gjeldende_oppsett(f.fagmiljo_id)).tidssone, 'Europe/Oslo'))
     || personal.vaktforesporsel_json(f, personal.meg(personal_vaktforesporsel.fagmiljo, (select auth.uid())));
 end;
 $function$;
@@ -12157,6 +12158,40 @@ begin
       where x.fagmiljo_id = f and x.tilstand = 'aktiv'
     ), '[]'::jsonb)
   );
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.personal_vaktforesporsel_hopp(fagmiljo uuid, bruker uuid, foresporsel uuid, til text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  f constant uuid := personal_vaktforesporsel_hopp.fagmiljo;
+begin
+  if not coalesce((select x.testmiljo from public.fagmiljoer x where x.id = f), false)
+     or not intern.er_systemarkitekt(bruker) then
+    raise exception 'Finnes ikke.' using errcode = 'P0002';
+  end if;
+  perform 1 from personal.vaktforesporsler x
+  where x.id = personal_vaktforesporsel_hopp.foresporsel and x.fagmiljo_id = f and x.tilstand = 'aktiv'
+  for update;
+  if not found then
+    raise exception 'Forespørselen er ikke aktiv.' using errcode = 'PT409';
+  end if;
+  if til = 'sluttfrist' then
+    update personal.vaktforesporsler x set sluttfrist = least(x.sluttfrist, now())
+    where x.id = personal_vaktforesporsel_hopp.foresporsel;
+  elsif til = 'svarfrist' then
+    update personal.vaktforesporsel_mottakere m set svarfrist = least(m.svarfrist, now())
+    where m.foresporsel_id = personal_vaktforesporsel_hopp.foresporsel and m.avsluttet is null;
+    -- Venter den på en mottaker (alle skjermet nå), vurderes den på nytt med en gang.
+    update personal.vaktforesporsler x set vurderes_kl = least(x.vurderes_kl, now())
+    where x.id = personal_vaktforesporsel_hopp.foresporsel and x.vurderes_kl is not null;
+  else
+    raise exception 'Ukjent frist.' using errcode = '22023';
+  end if;
 end;
 $function$;
 
@@ -12243,6 +12278,10 @@ begin
   return jsonb_build_object(
     'naa', now(),
     'i_dag', personal.i_dag(personal_vaktforesporsler.fagmiljo),
+    'tidssone', coalesce((personal.gjeldende_oppsett(personal_vaktforesporsler.fagmiljo)).tidssone, 'Europe/Oslo'),
+    -- Prøvehjelpen (`personal_vaktforesporsel_hopp`): bare systemarkitekter i et testmiljø.
+    'provehjelp', coalesce((select f.testmiljo from public.fagmiljoer f where f.id = personal_vaktforesporsler.fagmiljo), false)
+      and intern.er_systemarkitekt((select auth.uid())),
     'innkommende', coalesce((
       select jsonb_agg(personal.vaktforesporsel_json(f, meg) order by m.svarfrist, f.id)
       from personal.vaktforesporsel_mottakere m

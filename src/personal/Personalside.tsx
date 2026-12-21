@@ -6,7 +6,8 @@ import { Lukkeknapp } from '../components/Lukkeknapp'
 import { ToppmenyInnhold } from '../components/toppmeny/Toppmenykilde'
 import { personaladresse, type Personalfane, type Rute } from '../domain/rute'
 import { useLukkMedEscape } from '../hooks/useLukkMedEscape'
-import { meldPersonalhandlinger } from '../personaltilgang'
+import { FORESPORSELFUNKSJON, meldPersonalhandlinger } from '../personaltilgang'
+import { apneVindu, Foresporselvinduet, useVinduVedInngang } from './foresporsler/Foresporselvindu'
 import { fanerFor, sidehandlinger } from './faner'
 import { useSisteSide } from './husk'
 import { KIkon } from './kalender/deler'
@@ -50,6 +51,7 @@ export function Personalside({
   fagmiljo,
   fane,
   dag,
+  foresporsel,
   onGaaTil,
   onLukk,
   onFinnesIkke,
@@ -58,6 +60,8 @@ export function Personalside({
   fane?: Personalfane
   /** Dagen kalenderen åpner på i dagsvisningen (`#/personal/kalender/dag/…`, fra forsiden og «Min plan»). */
   dag?: string
+  /** Vaktforespørselen lenken gjelder (`#/personal/foresporsel/…`, #1242): «Min plan» med den åpen. */
+  foresporsel?: string | undefined
   onGaaTil: (rute: Rute, valg?: { erstatt?: boolean }) => void
   onLukk: () => void
   /** Databasen svarer at kalenderen ikke finnes for den innloggede. */
@@ -75,6 +79,7 @@ export function Personalside({
       fagmiljo={fagmiljo}
       fane={fane}
       dag={dag}
+      foresporsel={foresporsel}
       grunnlag={tilstand.status === 'klar' && tilstand.data.finnes ? tilstand.data.grunnlag : null}
       feil={tilstand.status === 'feil' ? tilstand.melding : null}
       ikkeBekreftet={feilet}
@@ -93,7 +98,10 @@ interface Laas {
   venter: boolean
 }
 const LAASETEKST = {
-  visSom: { venter: 'Kalenderen hentes med valget i «Vis som» …', feil: 'Kalenderen kunne ikke hentes med valget i «Vis som».' },
+  visSom: {
+    venter: 'Kalenderen hentes med valget i «Vis som» …',
+    feil: 'Kalenderen kunne ikke hentes med valget i «Vis som».',
+  },
   tilgang: {
     venter: 'Kalenderen hentes på nytt …',
     feil: 'Tilgangen din i kalenderen kunne ikke bekreftes på nytt. Kalenderen vises igjen når den er hentet.',
@@ -104,6 +112,7 @@ function Kalenderflate({
   fagmiljo,
   fane,
   dag,
+  foresporsel,
   grunnlag,
   feil,
   ikkeBekreftet,
@@ -114,6 +123,7 @@ function Kalenderflate({
   fagmiljo: Fagmiljoreferanse
   fane?: Personalfane
   dag?: string
+  foresporsel?: string | undefined
   /** `null` til grunnlaget er hentet, eller når det ikke kunne hentes (`feil`). */
   grunnlag: Personalgrunnlag | null
   feil: string | null
@@ -200,6 +210,15 @@ function Kalenderflate({
   useEffect(() => {
     if (rolle) meldPersonalhandlinger(fagmiljo.id, sidehandlinger(rolle, ferieansvarlig))
   }, [rolle, ferieansvarlig, fagmiljo.id])
+  // Vaktforespørslene (#1242): vinduet av seg selv ved inngangen for dem som ikke er sett, og fra lenken den ene. Lenken
+  // åpner «Min plan» med forespørselen, og adressen blir «Min plan», så den ikke åpnes igjen ved neste besøk.
+  const medForesporsler = har(FORESPORSELFUNKSJON) && grunnlag !== null && !laas
+  useVinduVedInngang(medForesporsler ? fagmiljo.id : null, !!foresporsel)
+  useEffect(() => {
+    if (!foresporsel || grunnlag === null || laas) return
+    if (har(FORESPORSELFUNKSJON)) apneVindu({ fagmiljo: fagmiljo.id, ider: [foresporsel], fraLenke: true })
+    onGaaTil({ side: 'personal', fane: 'min-plan' }, { erstatt: true })
+  }, [foresporsel, grunnlag, laas, har, fagmiljo.id, onGaaTil])
   const medFaner = faner.length > 1
   // Dagen er åpnet i kalenderen: adressen blir kalenderens, så den ikke åpner dagen igjen ved neste besøk.
   const dagApnet = useCallback(() => onGaaTil({ side: 'personal', fane: 'kalender' }, { erstatt: true }), [onGaaTil])
@@ -268,6 +287,7 @@ function Kalenderflate({
           </div>
         </div>
       )}
+      {medForesporsler ? <Foresporselvinduet /> : null}
       {grunnlag && vist && <vist.Innhold fagmiljo={fagmiljo} grunnlag={grunnlag} hentPaNytt={hentForFane} {...(dag && vist.id === 'kalender' ? { dag, dagApnet } : {})} />}
     </section>
   )

@@ -35,7 +35,7 @@ export function opphavsrad(h: Pick<Handling, 'kl' | 'aktor' | 'art' | 'opphav'>,
   const hvem = a ? { ...(a.medarbeider ? { medarbeider: a.medarbeider } : {}), ...(a.navn ? { navn: a.navn } : {}), ...(a.rolle ? { rolle: a.rolle } : {}) } : {}
   // En automatisk endring: opphavet (vaktfordelingen med den som publiserte, et avsluttet medlemskap med den som
   // avsluttet), ellers systemet.
-  if (h.opphav) return { kl: h.kl, slag: h.opphav, ...(h.opphav === 'fordeling' || h.opphav === 'medlemskap' ? hvem : {}) }
+  if (h.opphav) return { kl: h.kl, slag: h.opphav, ...(h.opphav === 'fordeling' || h.opphav === 'medlemskap' || h.opphav === 'vaktforesporsel' ? hvem : {}) }
   if (h.art === 'automatisk') return { kl: h.kl, slag: 'system' }
   if (!a) return { kl: h.kl, slag: 'ukjent' }
   return { kl: h.kl, slag: a.medarbeider === medarbeider ? 'egen' : 'planlegger', ...hvem }
@@ -50,7 +50,12 @@ export function hendelsesverb(foer: Pick<Versjon, 'registrering'>, etter: Pick<V
   return foer.registrering ? 'endret' : 'lagt_inn'
 }
 
-const VERB: Record<Hendelsesverb, string> = { lagt_inn: 'Lagt inn', endret: 'Endret', fjernet: 'Fjernet', flyttet: 'Flyttet' }
+const VERB: Record<Hendelsesverb, string> = {
+  lagt_inn: 'Lagt inn',
+  endret: 'Endret',
+  fjernet: 'Fjernet',
+  flyttet: 'Flyttet',
+}
 
 /** Merket for hva slags hendelse det er, når den ikke er en vanlig manuell endring. */
 export function hendelsesmerke(h: Pick<Handling, 'art' | 'motpart'>): string | null {
@@ -101,8 +106,14 @@ export function tidsrom(forste: string, siste: string, tidssone: string): string
   const a = opphavstid(forste, tidssone)
   const b = opphavstid(siste, tidssone)
   if (a === b) return b
-  const kl = new Intl.DateTimeFormat('nb-NO', { timeStyle: 'short', timeZone: tidssone })
-  const dag = new Intl.DateTimeFormat('nb-NO', { dateStyle: 'medium', timeZone: tidssone })
+  const kl = new Intl.DateTimeFormat('nb-NO', {
+    timeStyle: 'short',
+    timeZone: tidssone,
+  })
+  const dag = new Intl.DateTimeFormat('nb-NO', {
+    dateStyle: 'medium',
+    timeZone: tidssone,
+  })
   const sammeDag = dag.format(new Date(forste)) === dag.format(new Date(siste))
   return sammeDag ? `${dag.format(new Date(siste))}, ${kl.format(new Date(forste))}–${kl.format(new Date(siste))}` : `${a}–${b}`
 }
@@ -138,7 +149,10 @@ export function registreringstekst(r: Registrering | null, g: Tekstgrunnlag): Re
   if (laast.length) detaljer.push(laast.length === r.dager.length ? 'Låst' : `Låst: ${datoliste(laast, g.iDag)}`)
   if (r.aktivitet) detaljer.push('Fra en felles aktivitet')
   if (r.fritak) detaljer.push('Med administrativt vaktfritak')
-  return { tittel: `${g.statusnavn(r.status, r.fra)} ${registreringsdatoer(r, g.iDag)}`, detaljer }
+  return {
+    tittel: `${g.statusnavn(r.status, r.fra)} ${registreringsdatoer(r, g.iDag)}`,
+    detaljer,
+  }
 }
 
 /** Valget av omfang i forhåndsvisningen (#957 §5–7), med de konkrete datoene der de finnes. */
@@ -204,7 +218,12 @@ export function oversiktslinjer(h: Pick<Oversiktshendelse, 'dager'>, g: Tekstgru
   return [...ut.values()]
 }
 
-export const OVERSIKTSART: Record<Oversiktsart, string> = { opprettet: 'Opprettet', endret: 'Endret', slettet: 'Slettet', gjenopprettet: 'Gjenopprettet' }
+export const OVERSIKTSART: Record<Oversiktsart, string> = {
+  opprettet: 'Opprettet',
+  endret: 'Endret',
+  slettet: 'Slettet',
+  gjenopprettet: 'Gjenopprettet',
+}
 
 /** Så mange linjer av en hendelse i oversikten vises før resten samles i «og N til». */
 export const MAKS_OVERSIKTSLINJER = 4

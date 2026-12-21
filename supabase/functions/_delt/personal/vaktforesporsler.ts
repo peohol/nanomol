@@ -88,6 +88,15 @@ export function lokaltTidspunkt(tidssone: string, dato: IsoDate, minutter: numbe
 /** Den lokale datoen i tidssonen i øyeblikket `ms`. */
 export const lokalDato = (tidssone: string, ms: number): IsoDate => todayIn(tidssone, new Date(ms));
 
+/** Et tidspunkt slik fristene står i appen, e-postene og varslene: «onsdag 6. januar kl. 12.00» i fagmiljøets tidssone. */
+export function fristtekst(tidssone: string, ms: number): string {
+  const lokal = ms + forskyvning(tidssone, ms);
+  const dato = new Date(lokal).toISOString().slice(0, 10) as IsoDate;
+  const min = Math.floor((((lokal % DOGN) + DOGN) % DOGN) / 60_000);
+  const to = (n: number) => String(n).padStart(2, '0');
+  return `${formatDateLong(dato, false)} kl. ${to(Math.floor(min / 60))}.${to(min % 60)}`;
+}
+
 /** Vaktens start: arbeidstidens start på vaktdagen, i fagmiljøets tidssone. */
 export const vaktstart = (state: Pick<PlannerState, 'unit'>, dato: IsoDate): number => lokaltTidspunkt(state.unit.timeZone, dato, ARBEIDSTID.start);
 
@@ -116,8 +125,14 @@ export function klokkeintervaller(state: Regelkilde, klokke: Klokke, fraDato: Is
     if (!isWorkday(dato, rulesForDate(state, dato, today))) continue;
     const iv =
       klokke === 'dogn'
-        ? { fra: lokaltTidspunkt(tz, dato, 0), til: lokaltTidspunkt(tz, addDays(dato, 1), 0) }
-        : { fra: lokaltTidspunkt(tz, dato, ARBEIDSTID.start), til: lokaltTidspunkt(tz, dato, ARBEIDSTID.end) };
+        ? {
+            fra: lokaltTidspunkt(tz, dato, 0),
+            til: lokaltTidspunkt(tz, addDays(dato, 1), 0),
+          }
+        : {
+            fra: lokaltTidspunkt(tz, dato, ARBEIDSTID.start),
+            til: lokaltTidspunkt(tz, dato, ARBEIDSTID.end),
+          };
     const forrige = ut[ut.length - 1];
     if (forrige && forrige.til === iv.fra) forrige.til = iv.til;
     else ut.push(iv);
@@ -255,8 +270,14 @@ export function skjermet(state: PlannerState, personId: string, fraDato: IsoDate
       if (!skjermer(regler, e.statusId)) continue;
       ut.push(
         e.time
-          ? { fra: lokaltTidspunkt(tz, dato, e.time.start), til: lokaltTidspunkt(tz, dato, e.time.end) }
-          : { fra: lokaltTidspunkt(tz, dato, 0), til: lokaltTidspunkt(tz, addDays(dato, 1), 0) },
+          ? {
+              fra: lokaltTidspunkt(tz, dato, e.time.start),
+              til: lokaltTidspunkt(tz, dato, e.time.end),
+            }
+          : {
+              fra: lokaltTidspunkt(tz, dato, 0),
+              til: lokaltTidspunkt(tz, addDays(dato, 1), 0),
+            },
       );
     }
   }
@@ -298,7 +319,12 @@ export function svarmulighet(state: PlannerState, personId: string, frist: Kandi
   const total = tell(iv, frist.start, frist.frist);
   const tilgjengelig = tell(uten(iv, skjerm), frist.start, frist.frist);
   const skjermetVedStart = skjerm.some((x) => x.fra <= frist.start && frist.start < x.til);
-  return { skjermetVedStart, svartid: total, tilgjengelig, rimelig: (underveis || !skjermetVedStart) && tilgjengelig * 2 >= total };
+  return {
+    skjermetVedStart,
+    svartid: total,
+    tilgjengelig,
+    rimelig: (underveis || !skjermetVedStart) && tilgjengelig * 2 >= total,
+  };
 }
 
 /**
@@ -357,7 +383,10 @@ export function kanLeggesVed(state: PlannerState, personId: string, dato: IsoDat
  * kandidatene velges, når en som er spurt vurderes på nytt, og når hen godtar.
  */
 export function kanTaVakten(state: PlannerState, vakt: CalendarEntry, personId: string, today: IsoDate): boolean {
-  const uten: PlannerState = { ...state, entries: state.entries.filter((e) => e.id !== vakt.id) };
+  const uten: PlannerState = {
+    ...state,
+    entries: state.entries.filter((e) => e.id !== vakt.id),
+  };
   return !allocationBlockers(uten, { personId, date: vakt.date, statusId: vakt.statusId }, today).length && kanLeggesVed(uten, personId, vakt.date, vakt.statusId, today);
 }
 
@@ -438,7 +467,10 @@ export function velgKandidat(g: Kandidatgrunnlag): Kandidatvalg {
   const today = lokalDato(tz, naa);
   const start = vaktstart(state, vakt.date);
   const frist = kandidatfrist(state, naa, start, sluttfrist(state, vakt.date, today), today);
-  const uten: PlannerState = { ...state, entries: state.entries.filter((e) => e.id !== vakt.id) };
+  const uten: PlannerState = {
+    ...state,
+    entries: state.entries.filter((e) => e.id !== vakt.id),
+  };
   const pr = buildProblem(uten, { from: vakt.date, to: vakt.date, mode: 'repair' }, today, 'duty');
   const type = pr.types.indexOf(vakt.statusId);
   const dag = dayNumber(vakt.date);
@@ -526,7 +558,10 @@ export function vurderBytte(state: PlannerState, a: CalendarEntry, b: CalendarEn
   else if (kanForesporres(state, b, today)) feil.push('Den andre vakten kan ikke byttes.');
   if (feil.length) return { feil, advarsler, advarslerMotpart };
   const begge = new Set([a.id, b.id]);
-  const uten: PlannerState = { ...state, entries: state.entries.filter((e) => !begge.has(e.id)) };
+  const uten: PlannerState = {
+    ...state,
+    entries: state.entries.filter((e) => !begge.has(e.id)),
+  };
   const egneBrudd: Violation[] = freeForNew(uten, { personId: a.personId, date: b.date, statusId: a.statusId }, today);
   if (egneBrudd.length) feil.push(`Du kan ikke ha ${navn.toLowerCase()} ${formatDateLong(b.date)}: ${egneBrudd[0]!.message.replace(/\.$/, '').toLowerCase()}.`);
   if (!egneBrudd.length && !kanLeggesVed(uten, a.personId, b.date, a.statusId, today)) feil.push(`Du kan ikke ha ${navn.toLowerCase()} ${formatDateLong(b.date)} ved siden av det du har den dagen.`);
@@ -534,7 +569,10 @@ export function vurderBytte(state: PlannerState, a: CalendarEntry, b: CalendarEn
     feil.push(`${personById(state, b.personId)?.name ?? 'Kollegaen'} kan ikke ta ${navn.toLowerCase()} ${formatDateLong(a.date)} etter vaktplanens regler.`);
   }
   if (feil.length) return { feil, advarsler, advarslerMotpart };
-  const etter: PlannerState = { ...uten, entries: [...uten.entries, { ...a, id: `${a.id}:bytte`, date: b.date }, { ...b, id: `${b.id}:bytte`, date: a.date }] };
+  const etter: PlannerState = {
+    ...uten,
+    entries: [...uten.entries, { ...a, id: `${a.id}:bytte`, date: b.date }, { ...b, id: `${b.id}:bytte`, date: a.date }],
+  };
   const nye = (personId: string, dato: IsoDate, gammel: IsoDate) => {
     const foer = new Set(vakterPaRad(state, personId, gammel, begge, today));
     return vakterPaRad(etter, personId, dato, new Set(), today).filter((d) => !foer.has(d) && d !== gammel);

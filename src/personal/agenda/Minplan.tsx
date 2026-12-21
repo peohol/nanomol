@@ -9,6 +9,8 @@
  *   fremhevede oppgaver: en ren oversikt over egne kommende vakter.
  * - Under lista: «Abonner på kalender» (#993) og varslene fra kalenderen
  *   (`Kalendervarsler`, P6), med oppgavetypene vist med statusikonene.
+ * - Øverst vaktforespørslene (#1242, `Foresporselsliste`): de hen skal svare
+ *   på, og de hen har sendt.
  * - Bare den innloggedes egne registreringer og aktivitetene som gjelder
  *   hen, ingen tall for andre (#687). Sidens grunnlag hentes på nytt når noe
  *   utenfor planen kan være endret (`hentPaNytt`), så tilgangen til fanen
@@ -19,11 +21,14 @@ import { addDays } from '@delt/personal/dates'
 import { statusIndex } from '@delt/personal/rules'
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import type { IsoDate } from '@delt/personal/types'
+import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { Button } from '../../components/Button'
 import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
 import { Ventedekke } from '../../components/venting/Ventedekke'
 import { useBevart } from '../../oppdatering/Bevaring'
+import { FORESPORSELFUNKSJON } from '../../personaltilgang'
 import type { Faneinnhold } from '../faner'
+import { Foresporselsliste } from '../foresporsler/Foresporselsliste'
 import { useHusket } from '../husk'
 import { Abonnementsknapp } from '../abonnement/Abonnement'
 import { useAktivitetsangring } from '../aktiviteter/angring'
@@ -44,7 +49,10 @@ import './agenda.css'
 export const MIN_PLAN_DAGER = 366
 
 /** Tidsrommet i Min plan: fra i dag og `steg` ganger {@link MIN_PLAN_DAGER} dager. */
-export const minplanrom = (iDag: IsoDate, steg = 1): Dagspenn => ({ fra: iDag, til: addDays(iDag, MIN_PLAN_DAGER * steg - 1) })
+export const minplanrom = (iDag: IsoDate, steg = 1): Dagspenn => ({
+  fra: iDag,
+  til: addDays(iDag, MIN_PLAN_DAGER * steg - 1),
+})
 
 /** «16. des. 2027»: så langt lista er hentet. */
 const tilOgMed = (t: Dagspenn) => `${dato.dagMnd(t.til)} ${t.til.slice(0, 4)}`
@@ -66,9 +74,13 @@ export function Minplanside({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
   const rules = data.plan.status === 'klar' ? data.plan.plan.state.rules : null
   const statuser = useMemo(() => (rules ? statusIndex(rules) : undefined), [rules])
   const plan = data.plan
+  const rettigheter = useRettigheter()
+  const harForesporsler = harFunksjon(rettigheter, FORESPORSELFUNKSJON, fagmiljo.id)
   return (
     // Bare første henting: når mer hentes, merker Ventedekke ukene, og statusområdet dets skal ikke ligge inni noe opptatt.
     <div className="gruppeside__del minplan" aria-busy={plan.status === 'laster'}>
+      {/* De innkommende vaktforespørslene øverst, også for vakter utenfor tidsrommet, og de egne diskret (#1242). */}
+      {harForesporsler ? <Foresporselsliste fagmiljo={fagmiljo.id} /> : null}
       {plan.status === 'klar' ? (
         <>
           <div className="minplan__verktoy">
