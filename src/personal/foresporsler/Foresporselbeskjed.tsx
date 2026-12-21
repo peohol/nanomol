@@ -48,7 +48,7 @@ export function Foresporselbeskjed({ fagmiljo }: Beskjedprops) {
           </div>
           <div className="vfbanner__knapper">
             <Knapp
-              variant="sekundar"
+              variant="primary"
               onClick={() =>
                 apneVindu({
                   fagmiljo: fagmiljo.id,

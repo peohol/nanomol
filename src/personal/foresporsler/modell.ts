@@ -13,6 +13,9 @@ import { fristtekst } from '@delt/personal/vaktforesporsler'
 import type { IsoDate, TimeRange } from '@delt/personal/types'
 import { liste, objekt, tekst } from '../kalender/data'
 
+/** Adressen til serverendepunktet (`api/personal-vaktforesporsler.js`). */
+export const FORESPORSELADRESSE = '/api/personal-vaktforesporsler'
+
 export type Foresporselsart = 'overtakelse' | 'bytte'
 export type Foresporselstilstand = 'aktiv' | 'gjennomfort' | 'avslatt' | 'utlopt' | 'ingen' | 'trukket' | 'ugyldig'
 

@@ -18,6 +18,7 @@ import { lesMedarbeidergrunnlag } from './medarbeidere/modell'
 import type { Kalenderrolle } from './roller'
 import { lesSimulering, type Simulering } from './simulering'
 import { VisSom } from './VisSom'
+import { hentPaNytt as hentForesporslene } from './foresporsler/lager'
 import '../styles/grupper.css'
 import './personal.css'
 
@@ -179,7 +180,13 @@ function Kalenderflate({
     if (ikkeBekreftet && grunnlag && !laas) settLaas({ grunn: 'tilgang', venter: false })
   }, [ikkeBekreftet, grunnlag, laas])
   const velgVisSom = useCallback(
-    (rolle: Kalenderrolle | null, medarbeider: string | null) => laasOgBekreft('visSom', () => visSom(fagmiljo.id, rolle, medarbeider)),
+    (rolle: Kalenderrolle | null, medarbeider: string | null) =>
+      laasOgBekreft('visSom', async () => {
+        const s = await visSom(fagmiljo.id, rolle, medarbeider)
+        // Forespørslene hører til den som vises; de deles mellom flatene og hentes derfor på nytt her.
+        void hentForesporslene(fagmiljo.id)
+        return s
+      }),
     [fagmiljo.id, laasOgBekreft],
   )
   const syntetiske = useMemo(() => (grunnlag ? lesMedarbeidergrunnlag(grunnlag).medarbeidere.filter((m) => m.syntetisk) : []), [grunnlag])

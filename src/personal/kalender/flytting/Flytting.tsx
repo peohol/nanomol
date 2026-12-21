@@ -302,7 +302,9 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     if (k.kind === 'periode') return null
     if (k.kind === 'bytte') {
       const e = s.entries.find((x) => x.id === k.entryId)
-      return e ? (live.current.vaktbytte?.sperre(e) ?? 'Vakten kan ikke byttes her.') : 'Fant ikke vakten.'
+      const vb = live.current.vaktbytte
+      if (!e) return 'Fant ikke vakten.'
+      return vb ? vb.sperre(e) : 'Vakten kan ikke byttes her.'
     }
     if (r.planlegger) return null
     if (!r.egne) return OWN_BLOCK.planner

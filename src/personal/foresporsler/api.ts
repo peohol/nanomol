@@ -7,10 +7,8 @@
 import type { IsoDate } from '@delt/personal/types'
 import { kall, tilServeren } from '../kalender/api'
 import { liste, objekt, tekst } from '../kalender/data'
-import { lesEnkeltforesporsel, lesForesporsel, lesForesporsler, type Enkeltforesporsel, type Foresporsler, type Vaktforesporsel } from './modell'
+import { FORESPORSELADRESSE, lesEnkeltforesporsel, lesForesporsel, lesForesporsler, type Enkeltforesporsel, type Foresporsler, type Vaktforesporsel } from './modell'
 
-/** Adressen til serverendepunktet (`api/personal-vaktforesporsler.js`). */
-export const FORESPORSELADRESSE = '/api/personal-vaktforesporsler'
 
 export const hentForesporsler = (fagmiljo: string): Promise<Foresporsler> => kall('personal_vaktforesporsler', { fagmiljo }, (svar) => lesForesporsler(svar))
 

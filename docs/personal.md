@@ -1513,6 +1513,25 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
   Referent og lettere oppgaver, poeng eller saldo, begrunnelser, rangering
   etter svarandel, en ny hovedfane og en godkjenningskø for planleggerne.
 
+#### Prøving og aktivering
+
+- **Sandkasse** har funksjonen på (`utprøving`) med de syntetiske
+  medarbeiderne. Den som er systemarkitekt og medlem, velger «Vis som» en
+  medarbeider for å sende og en annen for å svare; varslene i bjella og på
+  enheten går da til kontoen som viser medarbeideren. E-post sendes bare når
+  `RESEND_API_KEY` står i Vercel.
+- **Prøvehjelpen:** i et testmiljø har systemarkitekter «Hopp til
+  svarfristen» og «Hopp til sluttfristen» under hver forespørsel i «Min
+  plan». Fristen settes til nå, og klokken går med en gang, så
+  videresendingen, utløpet og beskjedene kan prøves uten å vente i dager.
+  Databasen avviser den i alle andre fagmiljøer
+  (`personal_vaktforesporsel_hopp`), og ingenting av den finnes i
+  produksjonens virkelige fagmiljøer.
+- **Klokken** (`/api/personal-vaktforesporsler`, `GET` med `CRON_SECRET`)
+  kjøres av Vercel hvert femte minutt: utløpte frister, ny vurdering og
+  e-postene. Et avslag og et godtatt svar behandles med en gang.
+- **OUS Klinisk farmakologi** får funksjonen først etter Peders ja (§3.4).
+
 ## 7. Første arbeidsløp: vaktplanen
 
 ### 7.1 Utgangspunktet
@@ -3021,6 +3040,7 @@ fortsatt den nøytrale teksten.
 | B22 | Hva skal skje når «Til stede» dras (revisjonens A5-09, [#1218](https://github.com/peohol/nanomol/issues/1218))? | «Til stede» kan ikke dras. Det er standardstatusen når ingenting annet er valgt: en arbeidsdag uten status. Erstatter den virtuelle Til stede-draggablen i B18; resten av B18 står ([personal-design.md](personal-design.md) §4) |
 | B23 | Skal avspasering behandles av leder ([#1236](https://github.com/peohol/nanomol/issues/1236))? | Ja, som ferie lagt inn selv: avspasering står uten ledergodkjenning til de ferieansvarlige godkjenner eller avviser den i fanen Ferie, i den samme bekreftelsen som ferieønskene, uten eget skjermbilde (§6.6, «Andre statuser leder godkjenner») |
 | B24 | Skal forskning, undervisning og ønske om fri gi vaktfritak ([#1240](https://github.com/peohol/nanomol/issues/1240))? | Ja, fra 21.12.2026: dagene gir ingen forventede vakter, som ferie. Undervisning med «Kan du ha vakt denne dagen?» gir det bare med svaret Nei. Tidligere dager regnes som før (§6.2, §6.5) |
+| B25 | Skal medarbeiderne selv kunne gi bort og bytte vakter ([#1242](https://github.com/peohol/nanomol/issues/1242), varslene i Dev [#1243](https://github.com/peohol/nanomol/issues/1243))? | Ja, som forespørsler (Peder 21.12.2026): planen endres først når en annen medarbeider uttrykkelig godtar, og da uten godkjenning fra vaktplanansvarlig. Den som gir bort, velger ikke hvem som spørres; den som bytter, velger kollegaen. Svarfristene, sluttfristen, rangeringen med vekten for nylig mottatte forespørsler, skjermingen av dem som har fri, varslingen (obligatorisk, med e-post), banneret og vinduet står i §6.7. På i Sandkasse (utprøving); i OUS KF først etter Peders ja |
 | P8 | Prototypen ([#1217](https://github.com/peohol/nanomol/issues/1217)) | Slettes: repoet `peohol/vaktplan` og Vercel-prosjektet `vaktplan-prototype`. Ingenting i Nanomol er avhengig av dem |
 
 Avgjørelsene føres inn i §6 (regler) eller her, med dato.

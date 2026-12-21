@@ -42,6 +42,8 @@ import { Statusopphavsknapp } from './Statusopphav'
 import { Historikkknapp } from '../historikk/Historikkflyt'
 import { Ferielinje } from '../ferie/Ferielinje'
 import { Foresporselvalg } from '../foresporsler/Foresporselvalg'
+import { useVaktbytte } from '../foresporsler/Vaktbytte'
+import { OWN_BLOCK } from '@delt/personal/own'
 import { dato, kortnavn, statusdef, toneKlasse } from './visning'
 import './statusboble.css'
 
@@ -162,6 +164,9 @@ function Redigering({
 }) {
   const { state, today, fagmiljo } = useKalenderbilde()
   const r = useStatusredigering(personId, dag, oppforing)
+  // Med vaktforespørslene kan den egne vakten gis bort eller byttes her: da gjelder ikke «Bytte av vakt går via vaktplanansvarlig».
+  const vb = useVaktbytte()
+  const forespores = !!vb?.tilgjengelig && r.alle.some((e) => vb.sendt(e.id) || !vb.sperre(e))
   const periode = usePeriodeboble(personId, dag, r, onLukk, { forlop, vises })
   // I «Periode» erstatter periodedelen dagens klokkeslett, merknad, «Gjenta» og statusvalg (#864), og verktøylinjen
   // gjelder hele perioden (#923): lås og vaktfritak gjelder én dag og står bare i «Denne dagen».
@@ -312,7 +317,7 @@ function Redigering({
       ) : (
         <>
           <Lesevisning entry={r.entry} />
-          {r.sperre && !r.bareLese ? <p className="statusboble__sperre">{r.sperre}</p> : null}
+          {r.sperre && !r.bareLese && !(forespores && r.sperre === OWN_BLOCK.duty) ? <p className="statusboble__sperre">{r.sperre}</p> : null}
         </>
       )}
     </div>

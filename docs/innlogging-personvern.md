@@ -20,14 +20,23 @@ behandlingsansvarlig for plattformens egen behandling (vedtatt 01.12.2026).
 | Innlogging på en PC med mobilen (alle med aktivt medlemskap og tilgangsnøkkel, #757 og #779): koden PC-en viste, hashen av PC-ens hemmelighet og dens offentlige nøkkel, hvem som godkjente og fra hvilken økt, og når. Innloggingen selv bare kryptert til PC-en, til den er hentet | `intern.mobilinnlogginger`, EU (Stockholm); godkjenningen og hentingen i tilgangsloggen | Forespørselen slettes 10–15 minutter etter at den gikk ut; loggen som tilgangsloggen ellers ([mobilinnlogging.md](mobilinnlogging.md)) |
 
 Ingen pasientopplysninger, og ingen andre opplysninger enn adressen og koden
-går til Resend. Sporing av åpning og klikk er slått av for domenet.
+går til Resend, med ett unntak: varslene om vaktforespørsler (under). Sporing
+av åpning og klikk er slått av for domenet.
 
 ## Formål og grunnlag
 
 Formålet er å logge brukeren trygt inn og å kunne gjenopprette tilgangen.
 E-postadressen erstatter passordet; den brukes ikke til annet, ikke til
 nyhetsbrev, varsler eller markedsføring, og vises bare for administratorene
-som kan endre den. Grunnlaget er det samme som for kontoen ellers, og
+som kan endre den. **Unntaket** er varslene om vaktforespørsler i
+personalkalenderen (Peders bestilling 21.12.2026, #1242 og #1243,
+[personal.md](personal.md) §6.7): når en medarbeider spørres om å overta eller
+bytte en vakt, eller en forespørsel hen sendte er avgjort, kommer en kort
+e-post med en lenke til appen. Den sier bare at det er en vaktforespørsel og
+svarfristen, eller utfallet med vaktens dato, aldri andres navn, fravær eller
+grunner, og bare i fagmiljøer der funksjonen er slått på. Adressen, emnet og
+teksten ligger hos Resend i 30 dager, som e-posten med koden
+([enhetsvarsler.md](enhetsvarsler.md), «E-post»). Grunnlaget er det samme som for kontoen ellers, og
 skrives ned i behandlingsoversikten (oppfølgingsplanen §3.4, punkt 1).
 
 Den utledede OUS-adressen (`brukernavn@ous-hf.no`) er en arbeidsadresse
@@ -55,7 +64,7 @@ samlede oversikten for plattformen hører til #671 og venter ikke på denne.
 | --- | --- |
 | Behandling | Innlogging med engangskode på e-post i Nanomol |
 | Behandlingsansvarlig | Peder (`peohol`), personlig (vedtatt 01.12.2026, #671) |
-| Formål | Logge brukeren trygt inn og gjenopprette tilgangen; ikke annet |
+| Formål | Logge brukeren trygt inn og gjenopprette tilgangen; dessuten varslene om vaktforespørsler (#1242), ikke annet |
 | Registrerte | Brukerne med konto i Nanomol (medlemmer av fagmiljøene) |
 | Opplysninger | E-postadressen, når den sist ble bekreftet, adresseendringer med hvem som endret, engangskoden (bare som hash i databasen) og e-posten med koden; IP-adresse og nettleser i Auth som før |
 | Kilde | Den utledede OUS-adressen (`brukernavn@ous-hf.no`) ved overgangen; ellers adressen en administrator registrerer |

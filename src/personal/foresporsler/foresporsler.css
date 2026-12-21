@@ -409,6 +409,8 @@
 
 :root[data-byttemodus] .kalendermerke[data-byttemal='gyldig']:hover,
 :root[data-byttemodus] .mkort[data-byttemal='gyldig']:hover,
+:root[data-byttemodus] .kalendermerke[data-byttemal='gyldig']:focus-visible,
+:root[data-byttemodus] .mkort[data-byttemal='gyldig']:focus-visible,
 :root[data-byttemodus] .kalendermerke[data-byttemal='gyldig'][data-slippmal],
 :root[data-byttemodus] .mkort[data-byttemal='gyldig'][data-slippmal] {
   outline-width: calc(var(--kant-tykk) + var(--kant));

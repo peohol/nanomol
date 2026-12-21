@@ -39,14 +39,15 @@ Varslene berører ikke fortolkningen; de forteller bare at noe er endret.
 | `favorittdiskusjoner` | Noen starter en ny tråd på en fagside du har som favoritt | Ja, av som standard |
 | `gruppeideer` | Noen skriver en ny idé i en gruppe du er med i | Ja, på som standard |
 | `gruppeoppgaver` | Du får en oppgave i en gruppe, eller de ansvarlige behandler en idé du skrev i en gruppe | Ja, på som standard |
+| `vaktforesporsler` | En vaktforespørsel til deg, eller utfallet av en du har sendt (Personal, #1242). Med e-post og varsel på enheten | Nei; vises ikke blant valgene (`utenValg`) |
 | ~~`gruppechat`~~ | Ikke i bjella fra D4b: uleste chatmeldinger står på chatknappen (`docs/gruppechat.md`, «Uleste») | Vises ikke |
 
 Kategoriene står i `VARSELKATEGORIER`. Hver har en `gruppe` fra
-`VARSELGRUPPER` (Fortolkning, Idéer, Diskusjoner, Grupper, Endringsforslag, Favorittsider, Appen):
+`VARSELGRUPPER` (Fortolkning, Idéer, Diskusjoner, Grupper, Endringsforslag, Favorittsider, Vaktplan, Appen):
 innstillingene viser gruppene i den rekkefølgen, hver med ikon og overskrift
 og kategoriene sine under. Ikonene for gruppene står i `Varsler.tsx`. En
 kategori med `bareForBehandlere` vises i innstillingene bare for dem som kan
-behandle endringsforslag. En kategori med `utenforBjella` har et annet
+behandle endringsforslag. En obligatorisk kategori med `utenValg` står i bjella, men ikke blant valgene, der den bare ville vært en bryter som ikke kan slås av. En kategori med `utenforBjella` har et annet
 naturlig sted: den vises ikke i innstillingene, og varsler i den
 verken vises eller telles i bjella, uansett et eldre valg (i dag bare
 `gruppechat`). En ny
