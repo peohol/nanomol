@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-21T20:50:15.726Z",
+  "oppdatert_kl": "2026-12-21T20:50:48.262Z",
   "malt_kl": "2026-12-21T04:28:15.265Z",
   "teller": 142,
   "stoffer": {
@@ -11999,7 +11999,7 @@
           }
         }
       },
-      "besvart_commit": null,
+      "besvart_commit": "be943cae0f4d3600b7c9413810c5ab65f6d63e7c",
       "sist_brukt_kl": "2026-12-21T20:50:15.726Z"
     },
     "kurateringsko/okt/20261221-210501": {
@@ -12020,7 +12020,7 @@
           "kjoring": "https://github.com/peohol/nanomol/actions/runs/50895959609"
         }
       },
-      "besvart_commit": null,
+      "besvart_commit": "3aa05141e2e3368e1c2e12191b8de1155c14a496",
       "sist_brukt_kl": "2026-12-21T20:50:15.726Z"
     }
   }
