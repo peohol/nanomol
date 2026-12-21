@@ -1,0 +1,16 @@
+{
+  "id": "20261221-200935-5c2f19",
+  "semver": "minor",
+  "opprettet": "2026-12-21T20:09:35Z",
+  "sammendrag": "Fødselsnumre avvises i flere skrivefelt, og systemarkitektene kan fjerne teksten i låste flater",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "En ny eller endret tekst som ser ut til å inneholde et fødselsnummer, blir ikke lagret i diskusjonene, idéene, gruppene, gruppeoppgavene eller endringsforslagene. Det som står der fra før, er urørt.",
+    "En systemarkitekt kan nå fjerne teksten i en overført idé, i en idé, kommentar eller oppgave i en arkivert gruppe, og i et endringsforslag og hendelsene i tidslinjen. Resten står, og fjerningen noteres i tilgangsloggen.",
+    "Tilgangsloggen tar ikke lenger kopi av gruppens beskrivelse, bare at den ble endret."
+  ]
+}

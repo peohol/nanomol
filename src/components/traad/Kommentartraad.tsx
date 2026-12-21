@@ -12,7 +12,7 @@ import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Forfatterbilde, Forfatternavn, useForfatterkontekst } from './Forfatterkontekst'
 import { Langtekst } from './Langtekst'
-import { Hjerteknapp, Idehandling, Skjulehandlinger, Slettknapp, Tidspunkt } from './Smadeler'
+import { Fjerneknapp, Hjerteknapp, Idehandling, Skjulehandlinger, Slettknapp, Tidspunkt } from './Smadeler'
 import '../../styles/traad.css'
 
 /**
@@ -31,6 +31,8 @@ export interface Kommentarkanal {
   slett: (kommentar: string) => Promise<void>
   /** Den innloggede kan slette andres kommentarer (en systemarkitekt under idéene). */
   sletterAndres: boolean
+  /** En systemarkitekt kan fjerne teksten i en kommentar i en frosset tråd (#446). Bare satt for en systemarkitekt. */
+  fjernTekst?: (kommentar: string) => Promise<void>
   /** En moderator kan skjule innholdet i en kommentar, og vise det igjen (diskusjonene). Bare satt for en moderator. */
   skjuling?: (handling: Skjulehandling, kommentar: string) => Promise<void>
 }
@@ -281,6 +283,7 @@ function Kommentarvisning({
               )}
               <Kopilenkeknapp mal={{ slag: kanal.slag, id: kanal.traad, kommentar: kommentar.id }} hva="kommentaren" />
               {!laast && (eier || kanal.sletterAndres) && <Slettknapp hva="kommentaren" onSlett={() => void utfor(kanal.slett)} />}
+              {laast && kanal.fjernTekst && <Fjerneknapp hva="kommentaren" onFjern={() => void utfor(kanal.fjernTekst!)} />}
               {kanal.skjuling && !laast && !eier && (
                 <Skjulehandlinger
                   hva="kommentaren"

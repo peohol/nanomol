@@ -18,12 +18,14 @@ import { UnderOverskrift } from '../Overskriftsniva'
 import { Riktekst } from '../stoffside/Riktekst'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
+import { useRettigheter } from '../../auth/rettigheter'
+import { fjernTekst } from '../../fjerntekst'
 import { Forfatterbilde, Forfatternavn, useForfatterkontekst } from '../traad/Forfatterkontekst'
 import { Gruppeoppgavestatusmerke, Kategorimerke } from './Merker'
 import { meldIdeSett } from './idevisning'
 import { Kommentartraad, type Fremheving, type Kommentarkanal } from '../traad/Kommentartraad'
 import { Kopilenkeknapp } from '../direktelenker/Kopilenkeknapp'
-import { Hjerteknapp, Idehandling, Slettknapp, Tidspunkt } from '../traad/Smadeler'
+import { Fjerneknapp, Hjerteknapp, Idehandling, Slettknapp, Tidspunkt } from '../traad/Smadeler'
 
 const DATO = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -130,8 +132,12 @@ export function Ideside({
   }, [lastet, innebygd])
 
 
-  /** Kommentarene under idéen. Den som modererer idéen, kan slette alle (D8, og moderatorene i gruppen). */
+  /**
+   * Kommentarene under idéen. Den som modererer idéen, kan slette alle (D8, og moderatorene i gruppen).
+   * I en frosset tråd kan en systemarkitekt fjerne teksten (#446).
+   */
   const moderererer = traad?.kan_moderere ?? false
+  const { systemarkitekt } = useRettigheter()
   const kanal = useMemo<Kommentarkanal>(
     () => ({
       slag: 'ide',
@@ -140,8 +146,9 @@ export function Ideside({
       endre: (kommentar, tekst) => endreKommentar(kommentar, tekst),
       slett: (kommentar) => slettKommentar(kommentar),
       sletterAndres: moderererer,
+      fjernTekst: systemarkitekt ? (kommentar) => fjernTekst('idekommentar', kommentar) : undefined,
     }),
-    [id, moderererer],
+    [id, moderererer, systemarkitekt],
   )
 
   /**
@@ -200,6 +207,8 @@ export function Ideside({
   const eier = traad.forfatter_id === meg.id
   const administrerer = traad.kan_behandle && !innebygd
   const gruppeide = traad.gruppe_id !== null
+  /** En frosset idé (overført, gjort om, i en arkivert gruppe) kan ingen slette; en systemarkitekt kan fjerne teksten (#446). */
+  const kanFjerneTekst = systemarkitekt && !innebygd && (laast || traadLaast) && !(tilstand === 'arkivert' && administrerer)
   const niva = innebygd ? 4 : overskriftsniva
   const Overskrift = `h${niva}` as 'h2' | 'h3' | 'h4'
 
@@ -304,6 +313,17 @@ export function Ideside({
           </Idehandling>
         )}
         {!laast && (eier || traad.kan_moderere) && !innebygd && <Slettknapp hva="idéen" onSlett={slett} />}
+        {kanFjerneTekst && (
+          <Fjerneknapp
+            hva="idéen"
+            onFjern={() =>
+              void utfor(async () => {
+                await fjernTekst('ide', traad.id)
+                await hent()
+              })
+            }
+          />
+        )}
         <Kopilenkeknapp mal={{ slag: 'ide', id: traad.id, kommentar: null }} hva="idéen" />
       </div>
 

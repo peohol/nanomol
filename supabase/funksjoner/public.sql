@@ -1745,6 +1745,60 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.fjern_tekst(slag text, id text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  fjernet constant text := 'Teksten er fjernet.';
+  tabell text;
+  funnet boolean;
+begin
+  perform intern.krev_systemarkitekt('Bare systemarkitektene kan fjerne teksten.');
+  perform set_config('intern.fjerner_tekst', 'on', true);
+  case fjern_tekst.slag
+    when 'ide' then
+      tabell := 'ideer';
+      update public.ideer i set tittel = fjernet, tekst = null where i.id = fjern_tekst.id::uuid;
+      funnet := found;
+    when 'idekommentar' then
+      tabell := 'idekommentarer';
+      update public.idekommentarer k set tekst = null, forfatter_id = null, slettet = true where k.id = fjern_tekst.id::uuid;
+      funnet := found;
+      delete from public.idehjerter h where h.kommentar_id = fjern_tekst.id::uuid;
+    when 'gruppeoppgave' then
+      tabell := 'gruppeoppgaver';
+      update public.gruppeoppgaver o set tittel = fjernet, beskrivelse = null where o.id = fjern_tekst.id::uuid;
+      funnet := found;
+    when 'endringsforslag' then
+      tabell := 'endringsforslag';
+      update public.endringsforslag f
+      set forslag = fjernet, begrunnelse = fjernet, kilder = '[]'::jsonb,
+        vedtak_begrunnelse = case when f.vedtak_begrunnelse is null then null else fjernet end
+      where f.id = fjern_tekst.id::uuid;
+      funnet := found;
+    when 'forslagshendelse' then
+      tabell := 'endringsforslag_hendelser';
+      update public.endringsforslag_hendelser h set tekst = fjernet
+      where h.id::text = fjern_tekst.id and h.tekst is not null;
+      funnet := found;
+    else
+      raise exception 'Ukjent slag: %.', fjern_tekst.slag using errcode = '22023';
+  end case;
+  perform set_config('intern.fjerner_tekst', '', true);
+  if not funnet then
+    raise exception 'Fant ikke teksten som skulle fjernes.' using errcode = 'P0002';
+  end if;
+  insert into public.tilgangslogg (aktor, handling, grunn, foer, etter)
+  values (
+    intern.tilgangsaktor(), tabell || '.update', 'Teksten er fjernet av en systemarkitekt.',
+    jsonb_build_object('id', fjern_tekst.id), jsonb_build_object('id', fjern_tekst.id, 'tekst_fjernet', true)
+  );
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.fjern_tilgangsnokkel(nokkel uuid)
  RETURNS void
  LANGUAGE plpgsql

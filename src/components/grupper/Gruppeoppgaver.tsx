@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react'
 import { Felt } from '../konto/Felt'
 import { visningsnavn } from '@delt/profil'
+import { useRettigheter } from '../../auth/rettigheter'
+import { fjernTekst } from '../../fjerntekst'
 import { useProfil } from '../../auth/okt'
 import { gruppeadresse } from '../../domain/rute'
 import { useNavigasjonsvakt } from '../../hooks/navigasjonsvakt'
@@ -44,7 +46,7 @@ import { Forlatvarsel } from '../stoffside/Skjemaer'
 import { Riktekst } from '../stoffside/Riktekst'
 import { Rikteksteditorlast } from '../stoffside/Rikteksteditorlast'
 import { Forfatterbilde, Forfatterkilde, useForfatternavn } from '../traad/Forfatterkontekst'
-import { Tidspunkt, Valgrad } from '../traad/Smadeler'
+import { Fjerneknapp, Tidspunkt, Valgrad } from '../traad/Smadeler'
 import '../../styles/ideer.css'
 import { Ventefelt } from '../venting/Ventefelt'
 
@@ -349,6 +351,7 @@ function Oppgavevisning({
   const [feil, setFeil] = useState<string | null>(null)
   const [arbeider, setArbeider] = useState(false)
   const [fjerner, setFjerner] = useState(false)
+  const { systemarkitekt } = useRettigheter()
   const tildelId = useId()
   const overskrift = useRef<HTMLHeadingElement>(null)
   const opphav = useForfatternavn(oppgave?.opprettet_av ?? null)
@@ -500,6 +503,13 @@ function Oppgavevisning({
               Fjern oppgaven
             </Button>
           </div>
+        </div>
+      )}
+
+      {/* I en arkivert gruppe kan ingen endre eller fjerne oppgaven; en systemarkitekt kan fjerne teksten (#446). */}
+      {!oppgave.kan_endre && systemarkitekt && (
+        <div className="idehandlinger">
+          <Fjerneknapp hva="oppgaven" onFjern={() => void utfor(() => fjernTekst('gruppeoppgave', oppgave.id))} />
         </div>
       )}
 

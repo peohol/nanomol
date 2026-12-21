@@ -107,6 +107,8 @@ vi.mock('../auth/okt', () => ({ useProfil: () => MEG, useOkt: () => ({}) }))
 vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
 vi.mock('../auth/api', () => ({ hentProfilkortFor: vi.fn(async (ider: readonly string[]) => [MEG, OLA].filter((p) => ider.includes(p.id))) }))
 vi.mock('../grupper/api', async (original) => ({ ...(await original<object>()), ...grupperApi }))
+const fjerning = vi.hoisted(() => ({ fjernTekst: vi.fn(async () => undefined) }))
+vi.mock('../fjerntekst', () => fjerning)
 vi.mock('../ideer/api', () => ({
   hentIdetraad: vi.fn(async () => null),
   merkIdeSett: vi.fn(async () => {}),
@@ -114,6 +116,7 @@ vi.mock('../ideer/api', () => ({
 }))
 
 const { Gruppeflate } = await import('../components/grupper/Gruppeflate')
+const { INGEN_RETTIGHETER, RettigheterKilde } = await import('../auth/rettigheter')
 const { GruppekildeProvider } = await import('../grupper/kilde')
 const { INGEN_GRUPPER, lesGruppeoversikt } = await import('../grupper/modell')
 const { lesGruppeoppgave, lesGruppeoppgaveliste } = await import('../grupper/oppgaver')
@@ -220,6 +223,17 @@ describe('én oppgave', () => {
     expect(lenke.getAttribute('href')).toBe(`#/grupper/${GRUPPE}/ideer/${IDE}`)
     expect(screen.getByText(/av Ola Olsen, gjort om av Ola Olsen/)).toBeTruthy()
     expect(screen.getByRole('heading', { level: 3, name: 'Idéen oppgaven kom fra' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Fjern teksten/ })).toBeNull()
+  })
+
+  it('lar en systemarkitekt fjerne teksten i en oppgave ingen kan endre, som i en arkivert gruppe (#446)', async () => {
+    const bruker = userEvent.setup()
+    window.history.replaceState(null, '', `#/grupper/${GRUPPE}/oppgaver/${O2}`)
+    render(<RettigheterKilde verdi={{ ...INGEN_RETTIGHETER, systemarkitekt: true }}>{flate(O2)}</RettigheterKilde>)
+    await screen.findByRole('heading', { level: 2, name: 'Les gjennom rutinen' })
+    await bruker.click(screen.getByRole('button', { name: 'Fjern teksten i oppgaven' }))
+    await bruker.click(screen.getByRole('button', { name: 'Bekreft fjerning av teksten i oppgaven' }))
+    expect(fjerning.fjernTekst).toHaveBeenCalledWith('gruppeoppgave', O2)
   })
 
   it('lar de ansvarlige tildele og fjerne, med bekreftelse og beskjed om at idéen åpnes igjen', async () => {
