@@ -1,17 +1,17 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-21T22:12:37.218Z. Stoffene sist lest fra databasen 2026-12-21T04:28:15.265Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-21T23:04:35.942Z. Stoffene sist lest fra databasen 2026-12-21T04:28:15.265Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 83 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 47 · Blokkert: 2 · Utenfor køen: 1
+Klar: 83 · Venter på godkjenning: 2 · Publisert: 48 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **fenfluramin** (fenfluramin-0145), frist 2026-12-22T01:12:37.218Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
 - **etosuksimid**: kurateringsgren i Nanomol (klar), venter på godkjenning
-- **felbamat**: kurateringsgren i Nanomol (klar), venter på godkjenning
+- **fenfluramin**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
