@@ -1,26 +1,18 @@
 {
-  "oppdatert_kl": "2026-12-21T21:11:39.676Z",
+  "oppdatert_kl": "2026-12-21T21:50:18.162Z",
   "malt_kl": "2026-12-21T04:28:15.265Z",
   "antall": {
     "klar": 85,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 1,
+    "venter_godkjenning": 2,
     "sammenslatt": 0,
     "publisert": 47,
     "blokkert": 1,
     "utenfor": 1
   },
   "maks_aktive": 3,
-  "aktive": [
-    {
-      "stoff": "felbamat",
-      "oppgave": "felbamat-0142",
-      "okt": "kurateringsko/okt/20261221-205002",
-      "frist_kl": "2026-12-21T23:50:15.726Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -160,6 +152,12 @@
     {
       "stoff": "etosuksimid",
       "gren": "b38a0089-8876-41e0-a327-c9b5d1569dc1",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    },
+    {
+      "stoff": "felbamat",
+      "gren": "b30c1660-d091-4b24-a629-baec6f76a88e",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
     }
