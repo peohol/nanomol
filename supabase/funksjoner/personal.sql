@@ -1168,9 +1168,7 @@ AS $function$
   select case dagfrase.dager
     when 0 then 'i dag'
     when 1 then 'i morgen'
-    else (array['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'])[extract(isodow from dato)::integer]
-      || ' ' || extract(day from dato)::integer || '. '
-      || (array['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'])[extract(month from dato)::integer]
+    else personal.datofrase(dato)
   end
 $function$;
 
@@ -1198,6 +1196,17 @@ begin
     else 'nonWorkday'
   end;
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.datofrase(dato date)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select (array['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'])[extract(isodow from dato)::integer]
+    || ' ' || extract(day from dato)::integer || '. '
+    || (array['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'])[extract(month from dato)::integer]
 $function$;
 
 CREATE OR REPLACE FUNCTION personal.datospenn(fagmiljo uuid, bro boolean, datoer date[], egne date[])
@@ -1695,22 +1704,71 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION personal.endringsvarsel(fagmiljo uuid, bruker uuid, medarbeider uuid)
+CREATE OR REPLACE FUNCTION personal.endringsvarsel(fagmiljo uuid, bruker uuid, medarbeider uuid, grunnlag jsonb)
  RETURNS jsonb
- LANGUAGE sql
- STABLE
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select jsonb_build_object(
+declare
+  venter jsonb;
+  alt jsonb;
+  endringer jsonb;
+  data jsonb;
+  antall integer;
+  forste jsonb;
+  dag date;
+  navn text;
+  tekst text;
+  sti text := personal.mine_vakter_sti(fagmiljo);
+  noytral constant text := 'Vaktene eller oppgavene dine i kalenderen er endret. Trykk for å se dem.';
+begin
+  if personal.viser_oppgave(fagmiljo) then
+    select v.data into venter from intern.enhetsvarsler v
+    where v.formal = 'kalenderendring' and v.bruker_id = endringsvarsel.bruker and v.nokkel = 'e:' || endringsvarsel.fagmiljo
+      and v.ferdig_kl is null;
+    if coalesce((venter ->> 'stor')::boolean, false) then
+      data := jsonb_build_object('medarbeider', medarbeider, 'stor', true);
+    else
+      alt := coalesce(grunnlag, '{}'::jsonb) || coalesce(case when jsonb_typeof(venter -> 'foer') = 'object' then venter -> 'foer' end, '{}'::jsonb);
+      endringer := personal.oppgaveendringer(fagmiljo, medarbeider, alt);
+      select coalesce(sum((e ->> 'antall')::integer), 0) into antall from jsonb_array_elements(endringer) e;
+      if antall = 0 then
+        return null;
+      end if;
+      data := jsonb_build_object('medarbeider', medarbeider, 'foer', alt, 'sjekk', md5(endringer::text));
+      if octet_length(data::text) > 1900 then
+        data := jsonb_build_object('medarbeider', medarbeider, 'stor', true);
+      else
+        forste := endringer -> 0;
+        dag := (forste ->> 'dato')::date;
+        if not exists (select 1 from jsonb_array_elements(endringer) e where (e ->> 'dato')::date <> dag) then
+          sti := personal.dagsti(fagmiljo, dag);
+        end if;
+        if antall = 1 then
+          navn := personal.statusdef((personal.oppsett_for(fagmiljo, dag)).regler, forste ->> 'status') ->> 'name';
+          tekst := case forste ->> 'endring'
+            when 'fatt' then 'Du har fått ' || navn || ' ' || personal.datofrase(dag) || '.'
+            when 'tatt' then navn || ' ' || personal.datofrase(dag) || ' er tatt bort fra deg.'
+            else navn || ' ' || personal.datofrase(dag) || ' er endret.' end;
+        else
+          tekst := antall || ' av vaktene eller oppgavene dine er endret.';
+        end if;
+      end if;
+    end if;
+  end if;
+
+  return jsonb_build_object(
     'bruker', bruker,
     'fagmiljo', fagmiljo,
     'nokkel', 'e:' || fagmiljo,
     'tittel', 'Planen din er endret',
-    'tekst', 'Vaktene eller oppgavene dine i kalenderen er endret. Trykk for å se dem.',
-    'sti', personal.mine_vakter_sti(fagmiljo),
+    'tekst', coalesce(tekst, noytral),
+    'sti', sti,
     'kl', now() + personal.endringsvarsel_venting(),
-    'data', jsonb_build_object('medarbeider', medarbeider)
-  )
+    'data', coalesce(data, jsonb_build_object('medarbeider', medarbeider))
+  );
+end;
 $function$;
 
 CREATE OR REPLACE FUNCTION personal.endringsvarsel_venting()
@@ -4410,21 +4468,32 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION personal.koe_celler(celler jsonb)
+CREATE OR REPLACE FUNCTION personal.koe_celler(celler jsonb, rader jsonb)
  RETURNS void
  LANGUAGE sql
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  insert into personal.varselko as k (fagmiljo_id, medarbeider_id, dato, oppgave_endret, aktor)
+  insert into personal.varselko as k (fagmiljo_id, medarbeider_id, dato, oppgave_endret, aktor, oppgaver_endring)
   select c.fagmiljo_id, c.medarbeider_id, c.dato,
-         bool_or(personal.er_oppgave(r.regler, c.foer) or personal.er_oppgave(r.regler, c.etter)), (select auth.uid())
-  from jsonb_to_recordset(celler) c (fagmiljo_id uuid, medarbeider_id uuid, dato date, foer text, etter text)
+         coalesce((select bool_or(personal.er_oppgave(r.regler, s)) from unnest(c.statuser) s where s is not null), false),
+         (select auth.uid()),
+         coalesce((
+           select jsonb_agg(jsonb_build_array(x.status_id, x.fra_min, x.til_min, x.fortegn))
+           from jsonb_to_recordset(koe_celler.rader) x (fagmiljo_id uuid, medarbeider_id uuid, dato date, status_id text, fra_min smallint, til_min smallint, fortegn integer)
+           where x.medarbeider_id = c.medarbeider_id and x.dato = c.dato and x.fagmiljo_id = c.fagmiljo_id
+             and personal.er_oppgave(r.regler, x.status_id)
+         ), '[]'::jsonb)
+  from (
+    select c.fagmiljo_id, c.medarbeider_id, c.dato, array_agg(c.foer) || array_agg(c.etter) as statuser
+    from jsonb_to_recordset(koe_celler.celler) c (fagmiljo_id uuid, medarbeider_id uuid, dato date, foer text, etter text)
+    group by c.fagmiljo_id, c.medarbeider_id, c.dato
+  ) c
   cross join lateral (select (personal.oppsett_for(c.fagmiljo_id, c.dato)).regler) r
-  group by c.fagmiljo_id, c.medarbeider_id, c.dato
   on conflict (transaksjon, fagmiljo_id, medarbeider_id, dato) do update
     set oppgave_endret = k.oppgave_endret or excluded.oppgave_endret,
-        aktor = case when k.aktor is not distinct from excluded.aktor then k.aktor end
+        aktor = case when k.aktor is not distinct from excluded.aktor then k.aktor end,
+        oppgaver_endring = k.oppgaver_endring || excluded.oppgaver_endring
 $function$;
 
 CREATE OR REPLACE FUNCTION personal.kombinasjonsbrudd(oppforing uuid)
@@ -6696,6 +6765,46 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.oppgaveendringer(fagmiljo uuid, medarbeider uuid, grunnlag jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  with dager as (
+    select d.key::date as dato, d.value as foer, (personal.oppsett_for(oppgaveendringer.fagmiljo, d.key::date)).regler
+    from jsonb_each(coalesce(oppgaveendringer.grunnlag, '{}'::jsonb)) d
+    where d.key::date >= personal.i_dag(oppgaveendringer.fagmiljo)
+  ),
+  rader as (
+    select x.dato, e ->> 0 as status, (e ->> 1)::smallint as fra, (e ->> 2)::smallint as til, 1 as foer, 0 as naa
+    from dager x cross join jsonb_array_elements(x.foer) e
+    union all
+    select x.dato, o.status_id, o.fra_min, o.til_min, 0, 1
+    from dager x
+    join personal.oppforinger o
+      on o.medarbeider_id = oppgaveendringer.medarbeider and o.fagmiljo_id = oppgaveendringer.fagmiljo and o.dato = x.dato
+    where personal.er_oppgave(x.regler, o.status_id)
+  ),
+  per_tid as (
+    select r.dato, r.status, sum(r.foer) as f, sum(r.naa) as n
+    from rader r group by r.dato, r.status, r.fra, r.til
+  ),
+  per_status as (
+    select t.dato, t.status, sum(t.f) as f, sum(t.n) as n, sum(greatest(t.f - t.n, 0)) as ulike
+    from per_tid t group by t.dato, t.status
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'dato', s.dato,
+    'status', s.status,
+    'endring', case when s.n > s.f then 'fatt' when s.f > s.n then 'tatt' else 'endret' end,
+    'antall', case when s.n <> s.f then abs(s.n - s.f) else s.ulike end
+  ) order by s.dato, personal.katalogplass(x.regler, s.status), s.status), '[]'::jsonb)
+  from per_status s
+  join dager x on x.dato = s.dato
+  where s.n <> s.f or s.ulike > 0
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.oppgavenavn(regler jsonb, status text)
  RETURNS text
  LANGUAGE sql
@@ -6707,6 +6816,37 @@ AS $function$
     select 1 from jsonb_array_elements(regler -> 'staffing') r
     where r ->> 'statusId' = oppgavenavn.status and r ->> 'kind' = 'task'
   )
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.oppgaver_foer(fagmiljo uuid, medarbeider uuid, dato date, endring jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  regler constant jsonb := (personal.oppsett_for(fagmiljo, dato)).regler;
+  svar jsonb;
+begin
+  select coalesce(jsonb_agg(jsonb_build_array(s.status_id, s.fra_min, s.til_min) order by s.status_id, s.fra_min, s.til_min), '[]'::jsonb)
+  into svar
+  from (
+    select x.status_id, x.fra_min, x.til_min, sum(x.fortegn) as antall
+    from (
+      select o.status_id, o.fra_min, o.til_min, 1 as fortegn
+      from personal.oppforinger o
+      where o.medarbeider_id = oppgaver_foer.medarbeider and o.dato = oppgaver_foer.dato and o.fagmiljo_id = oppgaver_foer.fagmiljo
+        and personal.er_oppgave(regler, o.status_id)
+      union all
+      select e ->> 0, (e ->> 1)::smallint, (e ->> 2)::smallint, (e ->> 3)::integer
+      from jsonb_array_elements(coalesce(endring, '[]'::jsonb)) e
+    ) x
+    group by x.status_id, x.fra_min, x.til_min
+  ) s
+  -- En status som står flere ganger samme dag, telles hver gang.
+  cross join generate_series(1, greatest(s.antall, 0)::integer);
+  return svar;
+end;
 $function$;
 
 CREATE OR REPLACE FUNCTION personal.oppgaver_json(fagmiljo uuid)
@@ -7705,9 +7845,11 @@ AS $function$
     'tittel', case when vis.oppgave
       then (personal.statusdef(r.regler, o.status_id) ->> 'name') || ' ' || personal.dagfrase(o.dato, p.dager_foer)
       else 'Påminnelse fra kalenderen' end,
-    'tekst', case when vis.oppgave
-      then 'Påminnelse fra kalenderen.'
-      else 'Du har en vakt eller oppgave i kalenderen. Trykk for å se den.' end,
+    -- Datoen står i teksten når tittelen sier «i dag» eller «i morgen» (#691).
+    'tekst', case
+      when not vis.oppgave then 'Du har en vakt eller oppgave i kalenderen. Trykk for å se den.'
+      when p.dager_foer <= 1 then initcap(left(personal.datofrase(o.dato), 1)) || substr(personal.datofrase(o.dato), 2) || '. Trykk for å se dagen.'
+      else 'Trykk for å se dagen.' end,
     'sti', personal.dagsti(paaminnelsesvarsler.fagmiljo, o.dato),
     'kl', ((o.dato - p.dager_foer) + p.kl) at time zone g.tidssone,
     'data', jsonb_build_object('medarbeider', o.medarbeider_id, 'dato', o.dato, 'status', o.status_id, 'dager', p.dager_foer, 'kl', to_char(p.kl, 'HH24:MI'))
@@ -10348,7 +10490,10 @@ begin
     return false;
   end if;
   if nokkel like 'e:%' then
-    return nokkel = 'e:' || fagmiljo;
+    return nokkel = 'e:' || fagmiljo
+      and (not data ? 'sjekk'
+           or (personal.viser_oppgave(fagmiljo)
+               and data ->> 'sjekk' = md5(personal.oppgaveendringer(fagmiljo, medarbeider, data -> 'foer')::text)));
   end if;
   if nokkel not like 'p:%' then
     return false;
@@ -10393,13 +10538,16 @@ CREATE OR REPLACE FUNCTION personal.varsler_oppforinger()
 AS $function$
 declare
   celler jsonb;
+  rader jsonb;
 begin
   if tg_op = 'INSERT' then
-    select jsonb_agg(jsonb_build_object('fagmiljo_id', n.fagmiljo_id, 'medarbeider_id', n.medarbeider_id, 'dato', n.dato, 'etter', n.status_id))
-    into celler from nye n;
+    select jsonb_agg(jsonb_build_object('fagmiljo_id', n.fagmiljo_id, 'medarbeider_id', n.medarbeider_id, 'dato', n.dato, 'etter', n.status_id)),
+           jsonb_agg(to_jsonb(n) || '{"fortegn": -1}'::jsonb)
+    into celler, rader from nye n;
   elsif tg_op = 'DELETE' then
-    select jsonb_agg(jsonb_build_object('fagmiljo_id', g.fagmiljo_id, 'medarbeider_id', g.medarbeider_id, 'dato', g.dato, 'foer', g.status_id))
-    into celler from gamle g;
+    select jsonb_agg(jsonb_build_object('fagmiljo_id', g.fagmiljo_id, 'medarbeider_id', g.medarbeider_id, 'dato', g.dato, 'foer', g.status_id)),
+           jsonb_agg(to_jsonb(g) || '{"fortegn": 1}'::jsonb)
+    into celler, rader from gamle g;
   else
     -- Flyttes en registrering til en annen celle, er begge cellene endret.
     select jsonb_agg(c.celle) into celler
@@ -10413,9 +10561,30 @@ begin
       where (g.medarbeider_id, g.dato) <> (n.medarbeider_id, n.dato)
     ) c (celle)
     where (n.medarbeider_id, n.dato, n.status_id, n.fra_min, n.til_min) is distinct from (g.medarbeider_id, g.dato, g.status_id, g.fra_min, g.til_min);
+    -- En ny status får en ny ID (`personal.skriv_kalender_rader`): den gamle
+    -- raden er da borte og den nye ny, som ved sletting og innlegging. Før
+    -- #691 ga det ingenting i køen, så påminnelsene ble ikke planlagt på nytt.
+    select coalesce(celler, '[]'::jsonb) || coalesce(jsonb_agg(c.celle), '[]'::jsonb) into celler
+    from (
+      select jsonb_build_object('fagmiljo_id', n.fagmiljo_id, 'medarbeider_id', n.medarbeider_id, 'dato', n.dato, 'etter', n.status_id)
+      from nye n where not exists (select 1 from gamle g where g.id = n.id)
+      union all
+      select jsonb_build_object('fagmiljo_id', g.fagmiljo_id, 'medarbeider_id', g.medarbeider_id, 'dato', g.dato, 'foer', g.status_id)
+      from gamle g where not exists (select 1 from nye n where n.id = g.id)
+    ) c (celle);
+    if jsonb_array_length(celler) = 0 then
+      celler := null;
+    end if;
+    if celler is not null then
+      select jsonb_agg(x.r) into rader from (
+        select to_jsonb(n) || '{"fortegn": -1}'::jsonb from nye n
+        union all
+        select to_jsonb(g) || '{"fortegn": 1}'::jsonb from gamle g
+      ) x (r);
+    end if;
   end if;
   if celler is not null then
-    perform personal.koe_celler(celler);
+    perform personal.koe_celler(celler, coalesce(rader, '[]'::jsonb));
   end if;
   return null;
 end;
@@ -10430,10 +10599,11 @@ AS $function$
 declare
   celler jsonb;
   r record;
+  varsel jsonb;
 begin
   with tatt as (
     delete from personal.varselko k where k.transaksjon = pg_current_xact_id()
-    returning k.fagmiljo_id, k.medarbeider_id, k.dato, k.oppgave_endret, k.aktor
+    returning k.fagmiljo_id, k.medarbeider_id, k.dato, k.oppgave_endret, k.aktor, k.oppgaver_endring
   )
   select jsonb_agg(to_jsonb(t)) into celler
   from tatt t
@@ -10456,8 +10626,9 @@ begin
   end loop;
 
   for r in
-    select k.fagmiljo_id, b.b, min(k.medarbeider_id::text)::uuid as medarbeider
-    from jsonb_to_recordset(celler) k (fagmiljo_id uuid, medarbeider_id uuid, dato date, oppgave_endret boolean, aktor uuid)
+    select k.fagmiljo_id, b.b, min(k.medarbeider_id::text)::uuid as medarbeider,
+           jsonb_object_agg(k.dato::text, personal.oppgaver_foer(k.fagmiljo_id, k.medarbeider_id, k.dato, k.oppgaver_endring)) as grunnlag
+    from jsonb_to_recordset(celler) k (fagmiljo_id uuid, medarbeider_id uuid, dato date, oppgave_endret boolean, aktor uuid, oppgaver_endring jsonb)
     cross join lateral personal.varselmottakere(k.fagmiljo_id, k.medarbeider_id) b (b)
     where k.oppgave_endret and k.aktor is distinct from b.b and intern.enhetsvarselvalg_pa('kalenderendring', b.b)
       -- En vaktforespørsel som er gjennomført, har sine egne varsler (#1242), så ingen får to.
@@ -10465,7 +10636,11 @@ begin
     group by k.fagmiljo_id, b.b
     order by k.fagmiljo_id, b.b
   loop
-    perform intern.planlegg_enhetsvarsler('kalenderendring', jsonb_build_array(personal.endringsvarsel(r.fagmiljo_id, r.b, r.medarbeider)));
+    perform pg_advisory_xact_lock(hashtextextended('personal.endringsvarsel:' || r.fagmiljo_id || ':' || r.b, 0));
+    varsel := personal.endringsvarsel(r.fagmiljo_id, r.b, r.medarbeider, r.grunnlag);
+    if varsel is not null then
+      perform intern.planlegg_enhetsvarsler('kalenderendring', jsonb_build_array(varsel));
+    end if;
   end loop;
   return null;
 end;

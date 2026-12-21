@@ -182,10 +182,11 @@ bilde gjør ikke et forslag foreldet
 
 ### 1.7 Innholdet i varsler på låseskjermen
 
-Enheten viser i dag Personals nøytrale tekst («Påminnelse fra kalenderen»,
-«Planen din er endret»), og et trykk åpner dagen eller «Min plan», når den
-er bundet til mottakeren; ellers «Nanomol: Du har et nytt varsel» og bare
-Kalender (#805, 8.12.2026). Varslene sendes bare til den det gjelder, og tilgangen
+Enheten viser Personals tittel og tekst, og et trykk åpner dagen eller «Min
+plan», når den er bundet til mottakeren; ellers «Nanomol: Du har et nytt
+varsel» og bare Kalender (#805, 8.12.2026). Fra 21.12.2026 sier teksten egen
+oppgave og dag, for eksempel «Vakt 1 i morgen» og «Du har fått Vakt 1 tirsdag
+29. desember.» (ordlyden i [personal.md](personal.md) §8.9). Varslene sendes bare til den det gjelder, og tilgangen
 kontrolleres på nytt rett før hver utsending.
 
 **Anbefaling (3.12.2026):** behold den nøytrale teksten i begge trinn. Egen oppgave og
@@ -195,8 +196,10 @@ publiserte vakter og er av som standard.
 **Oppdatert 9.12.2026:** Peder skrev i Nanomol Dev at varslene skal være
 «relativt spesifikke», bortsett fra innhold i meldinger og diskusjoner. Dev
 leste det som avklaringen av B7 ([personal.md](personal.md) §8.12).
-[#691](https://github.com/peohol/nanomol/issues/691) står klar, men er ikke
-bygd; til da vises den nøytrale teksten.
+Peder godkjente ordlyden 21.12.2026, og den er bygd i
+[#691](https://github.com/peohol/nanomol/issues/691) for OUS Klinisk
+farmakologi og Sandkasse. Kollegers navn, hvem som endret, fravær, fritak og
+merknader vises aldri (§1.2, §1.8).
 
 ### 1.8 Restrisikoen ved skjermet vaktfritak
 

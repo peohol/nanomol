@@ -317,11 +317,11 @@ også de andre formålene kontoen har valgt (et info-ikon sier det). Adressene h
 `#/kalender/mine/<fagmiljø-ID>`, som appen skriver om til sidene under
 `#/personal/`, #925), så et varsel aldri åpner kalenderen i et annet
 fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
-På en bundet enhet viser varselet Personals tittel og tekst, som i dag er
-nøytrale (B7: «Påminnelse fra kalenderen», «Planen din er endret»), og åpner
-dagen eller «Min plan» direkte. Egen oppgave og dag («Vakt 1 i morgen»)
-kommer bare der `personal.varselinnhold` tillater det etter avklaringen i
-#691; Dev endrer ingenting i Personals regler eller tekster.
+På en bundet enhet viser varselet Personals tittel og tekst, og åpner dagen
+eller «Min plan» direkte. Egen oppgave og dag («Vakt 1 i morgen», «Du har
+fått Vakt 1 tirsdag 29. desember.») står der `personal.varselinnhold` tillater
+det (B7, #691; ordlyden i personal.md §8.9), ellers nøytral tekst; Dev endrer
+ingenting i Personals regler eller tekster.
 
 Formålet `ferie` («Svar på ferieønsker», #1045, av som standard, bundet til
 funksjonen `personal-ferie`) varsler medarbeideren når ferieønskene er

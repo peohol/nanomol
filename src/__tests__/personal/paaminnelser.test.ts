@@ -302,6 +302,19 @@ describe('planleggingen (K-VAR-1, K-VAR-2)', () => {
     await sett(konto.planR, ola, annen, null)
   })
 
+  it('planlegger på nytt når en annen status blir en oppgave i den samme cellen, og omvendt (ny ID for ny status)', async () => {
+    const kari = id('Kari Testesen')
+    const dag = arbeidsdag(12)
+    await lagre(konto.kollegaR, [{ status: S_ID.referent, dager: 0, kl: '08:00' }])
+    await sett(konto.planR, kari, dag, S_ID.homeOffice)
+    expect(await varsler('kalender', konto.kollegaR)).toEqual([])
+    await sett(konto.planR, kari, dag, S_ID.referent)
+    expect((await varsler('kalender', konto.kollegaR)).map((x) => [x.data.dato, x.data.status])).toEqual([[dag, S_ID.referent]])
+    await sett(konto.planR, kari, dag, S_ID.homeOffice)
+    expect(await varsler('kalender', konto.kollegaR)).toEqual([])
+    await sett(konto.planR, kari, dag, null)
+  })
+
   it('følger sommertiden: tidspunktet er klokkeslettet i Oslo på begge sider av overgangen', async () => {
     const kari = id('Kari Testesen')
     const { sondag, sommer } = nesteOvergang(iDag)
@@ -442,6 +455,128 @@ describe('varsel ved endring i egen publisert plan (B10)', () => {
   })
 })
 
+describe('endringsvarselet sier hva som er endret, der det er ført inn etter avklaringen (#691, B7)', () => {
+  const UKEDAG = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag']
+  const MANED = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember']
+  /** Fasit skrevet uavhengig av SQL-en: «tirsdag 29. desember». */
+  const datofrase = (d: string) => `${UKEDAG[weekdayIndex(d)]} ${Number(d.slice(8))}. ${MANED[Number(d.slice(5, 7)) - 1]}`
+  const endring = async () => {
+    const v = await varsler('kalenderendring', konto.kollegaR)
+    expect(v.length).toBeLessThanOrEqual(1)
+    return v[0]
+  }
+  const kontroll = (v: Varsel, data: Record<string, unknown> = v.data) =>
+    p.somServer(async (tx) => (await tx.query<{ ok: boolean }>('select personal.varselkontroll($1, $2, $3, $4) as ok', [v.bruker_id, v.nokkel, data, R])).rows[0]!.ok)
+
+  beforeAll(async () => {
+    await p.somServer((tx) => tx.query(`insert into personal.varselinnhold (fagmiljo_id, oppgave_og_dag, grunnlag) values ($1, true, 'Syntetisk avklaring i testen')`, [R]))
+  })
+  afterAll(async () => {
+    await p.somServer((tx) => tx.query('delete from personal.varselinnhold where fagmiljo_id = $1', [R]))
+  })
+
+  it('én ny, fjernet eller endret oppgave: hvilken og hvilken dag, og trykk åpner dagen', async () => {
+    const kari = id('Kari Testesen')
+    const dag = arbeidsdag(16)
+    await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', true)`)
+
+    await sett(konto.planR, kari, dag, S_ID.referent)
+    expect(await endring()).toMatchObject({
+      tittel: 'Planen din er endret',
+      tekst: `Du har fått Referent ${datofrase(dag)}.`,
+      sti: `#/kalender/dag/${dag}/${R}`,
+      tillatt: true,
+    })
+
+    // Etter at varselet er sendt, er det som står nå, grunnlaget for det neste.
+    await glem('kalenderendring')
+    // Byttet til en status uten oppgave: oppgaven er tatt bort, den nye statusen nevnes ikke.
+    await sett(konto.planR, kari, dag, S_ID.homeOffice)
+    expect(await endring()).toMatchObject({ tekst: `Referent ${datofrase(dag)} er tatt bort fra deg.`, sti: `#/kalender/dag/${dag}/${R}` })
+
+    // Ny tid på den samme oppgaven.
+    await sett(konto.planR, kari, dag, S_ID.referent)
+    await glem('kalenderendring')
+    await sett(konto.planR, kari, dag, S_ID.referent, { tid: { start: 600, end: 660 } })
+    expect((await endring())!.tekst).toBe(`Referent ${datofrase(dag)} er endret.`)
+
+    // En merknad alene gir fortsatt ikke noe varsel.
+    await glem('kalenderendring')
+    await sett(konto.planR, kari, dag, S_ID.referent, { tid: { start: 600, end: 660 }, merknad: 'Møterom 2' })
+    expect(await endring()).toBeUndefined()
+
+    await sett(konto.planR, kari, dag, null)
+    await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', false)`)
+  })
+
+  it('slår sammen en serie endringer, og stopper varselet når summen er ingen endring', async () => {
+    const kari = id('Kari Testesen')
+    const [dag, neste] = arbeidsdager(18, 2) as [string, string]
+    await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', true)`)
+
+    await sett(konto.planR, kari, dag, S_ID.referent)
+    await sett(konto.planR, kari, neste, S_ID.referent)
+    const flere = (await endring())!
+    expect(flere).toMatchObject({ tekst: '2 av vaktene eller oppgavene dine er endret.', sti: `#/kalender/mine/${R}`, tillatt: true })
+    expect(await kontroll(flere)).toBe(true)
+    // Et varsel som ikke stemmer med det som er endret, sendes ikke.
+    expect(await kontroll(flere, { ...flere.data, sjekk: 'feil' })).toBe(false)
+
+    // Den ene tatt tilbake: bare den andre står igjen.
+    await sett(konto.planR, kari, neste, null)
+    expect(await endring()).toMatchObject({ tekst: `Du har fått Referent ${datofrase(dag)}.`, sti: `#/kalender/dag/${dag}/${R}` })
+
+    // Begge tatt tilbake: ingenting å si. Varselet som venter, stoppes rett før utsending.
+    await sett(konto.planR, kari, dag, null)
+    const igjen = (await endring())!
+    expect(igjen.tillatt).toBe(false)
+    expect(await kontroll(igjen)).toBe(false)
+
+    // Uten avklaringen er teksten nøytral igjen.
+    await glem('kalenderendring')
+    await p.somServer((tx) => tx.query('delete from personal.varselinnhold where fagmiljo_id = $1', [R]))
+    await sett(konto.planR, kari, dag, S_ID.referent)
+    expect(await endring()).toMatchObject({ tekst: 'Vaktene eller oppgavene dine i kalenderen er endret. Trykk for å se dem.', sti: `#/kalender/mine/${R}`, data: { medarbeider: kari } })
+    await p.somServer((tx) => tx.query(`insert into personal.varselinnhold (fagmiljo_id, oppgave_og_dag, grunnlag) values ($1, true, 'Syntetisk avklaring i testen')`, [R]))
+
+    await sett(konto.planR, kari, dag, null)
+    await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', false)`)
+  })
+
+  it('blir nøytralt når en lang plan endres på én gang, så varselet holder seg innenfor grensen for data', async () => {
+    const kari = id('Kari Testesen')
+    const dager = arbeidsdager(30, 130)
+    await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', true)`)
+    await p.kall(konto.planR, ENDRE, [R, JSON.stringify(dager.map((dato) => ({ medarbeider: kari, dato, revisjon: null, status: S_ID.referent })))])
+    const stor = (await endring())!
+    expect(stor).toMatchObject({ tekst: 'Vaktene eller oppgavene dine i kalenderen er endret. Trykk for å se dem.', sti: `#/kalender/mine/${R}`, tillatt: true })
+    expect(stor.data).toEqual({ medarbeider: kari, stor: true })
+    // Til det er sendt, er det nøytralt også ved neste endring.
+    await sett(konto.planR, kari, dager[0]!, null)
+    expect((await endring())!.data).toEqual({ medarbeider: kari, stor: true })
+    await glem('kalenderendring')
+    await sett(konto.planR, kari, dager[1]!, null)
+    expect((await endring())!.tekst).toBe(`Referent ${datofrase(dager[1]!)} er tatt bort fra deg.`)
+    await p.somServer((tx) => tx.query('delete from personal.oppforinger where fagmiljo_id = $1 and dato >= $2', [R, iDag]))
+    await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', false)`)
+  })
+
+  it('viser aldri fravær, fritak, merknader eller andres opplysninger', async () => {
+    const kari = id('Kari Testesen')
+    const [dag, borteDag, piasDag] = arbeidsdager(20, 3) as [string, string, string]
+    await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', true)`)
+    await sett(konto.planR, kari, dag, S_ID.referent, { merknad: 'Ta med protokollen' })
+    await sett(konto.planR, kari, borteDag, S_ID.away)
+    await sett(konto.planR, id('Pia Testesen'), piasDag, S_ID.referent)
+    const v = (await endring())!
+    expect(v.tekst).toBe(`Du har fått Referent ${datofrase(dag)}.`)
+    const alt = JSON.stringify(v)
+    for (const ord of ['protokollen', S_ID.away, 'Pia', piasDag, borteDag]) expect(alt).not.toContain(ord)
+    for (const [m, d] of [[kari, dag], [kari, borteDag], [id('Pia Testesen'), piasDag]] as const) await sett(konto.planR, m, d, null)
+    await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', false)`)
+  })
+})
+
 describe('«Vis som» i testmiljøet og innholdet på låseskjermen', () => {
   it('følger den syntetiske medarbeideren brukeren prøver kalenderen som', async () => {
     const alma = id('Alma Berg')
@@ -470,10 +605,13 @@ describe('«Vis som» i testmiljøet og innholdet på låseskjermen', () => {
     await p.somServer((tx) => tx.query(`insert into personal.varselinnhold (fagmiljo_id, oppgave_og_dag, grunnlag) values ($1, true, 'Syntetisk avklaring i testen')`, [R]))
     const ukedag = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'][weekdayIndex(dag)]
     const maned = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'][Number(dag.slice(5, 7)) - 1]
+    // Ordlyden Peder godkjente 21.12.2026 (#691): datoen i teksten når tittelen sier «i dag» eller «i morgen».
+    const dato = `${ukedag} ${Number(dag.slice(8))}. ${maned}`
+    const Dato = dato[0]!.toUpperCase() + dato.slice(1)
     expect((await varsler('kalender', konto.kollegaR)).map((x) => [x.tittel, x.tekst])).toEqual([
-      [`Referent ${ukedag} ${Number(dag.slice(8))}. ${maned}`, 'Påminnelse fra kalenderen.'],
-      ['Referent i morgen', 'Påminnelse fra kalenderen.'],
-      ['Referent i dag', 'Påminnelse fra kalenderen.'],
+      [`Referent ${dato}`, 'Trykk for å se dagen.'],
+      ['Referent i morgen', `${Dato}. Trykk for å se dagen.`],
+      ['Referent i dag', `${Dato}. Trykk for å se dagen.`],
     ])
     await p.somServer((tx) => tx.query('delete from personal.varselinnhold where fagmiljo_id = $1', [R]))
     expect(new Set((await varsler('kalender', konto.kollegaR)).map((x) => x.tittel))).toEqual(new Set(['Påminnelse fra kalenderen']))

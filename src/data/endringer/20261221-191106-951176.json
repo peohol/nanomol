@@ -1,0 +1,19 @@
+{
+  "id": "20261221-191106-951176",
+  "semver": "minor",
+  "opprettet": "2026-12-21T19:11:06Z",
+  "sammendrag": "Vaktvarslene sier hvilken vakt og dag",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Påminnelsene på enheten sier hvilken vakt eller oppgave og hvilken dag, for eksempel «Vakt 1 i morgen» med «Tirsdag 22. desember. Trykk for å se dagen.».",
+    "Varselet om endringer i planen din sier hva som er endret, for eksempel «Du har fått Vakt 1 tirsdag 29. desember.» eller «Vakt 1 tirsdag 29. desember er tatt bort fra deg.». Flere endringer samtidig gir antallet. Gjelder det én dag, åpner varselet dagen.",
+    "Varslene sier aldri hvem som endret, eller noe om kollegers vakter, fravær, fritak eller merknader.",
+    "Rettet: en påminnelse om en ny vakt kom ikke når dagen alt hadde en annen status, for eksempel Hjemmekontor."
+  ]
+}
