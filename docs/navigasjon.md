@@ -117,7 +117,10 @@ Skjemaene melder seg på én felles vakt mens de står (`useSkjemavakt`,
 lagrer. Skjemaer som alt vet om de er endret, melder seg på der de vet det:
 `useForlatvakt` (idéer, oppgaver og grupper), redigeringsvinduene på
 fagsidene og i fortolkningsreglene (`Skjemaramme`) og forslagsskjemaet. Et nytt
-skjema med en `Forlatvarsel` melder seg på på samme måte.
+skjema med en `Forlatvarsel` melder seg på på samme måte. Personals skjemaer
+(aktiviteter, fraværsperioder, gjentakelser, medarbeidere, regler,
+påminnelser, kalenderabonnementet og vurderingene i Ferie) melder seg på med
+`skjemastatus` og `utkastEndret` fra samme fil (#941).
 
 - **Fanen lukkes eller lastes på nytt.** Har et påmeldt skjema endringer som
   ikke er lagret, eller lagrer det, spør nettleseren først. Når appen selv

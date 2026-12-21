@@ -5,13 +5,14 @@
  * A-GJT-UX-01), uten database: det som sendes, kontrolleres i kallet til
  * `personal_opprett_aktivitet`. Bare syntetiske medarbeidere.
  */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STATUS_BARE_EGEN, type Aktivitetsforekomst, type Aktivitetskategori, type Malgruppe } from '@delt/personal/aktiviteter'
 import type { RuleSet, StaffCategory } from '@delt/personal/types'
 import { glemBildet, taBilde } from '../../oppdatering/bevaring'
 import { medPekerhendelser, trykkPaaValg } from '../hjelp/pekerhendelser'
+import { sporVedUtlasting } from '../hjelp/utlasting'
 
 const t = vi.hoisted(() => ({ kall: [] as { funksjon: string; argumenter: Record<string, unknown> }[] }))
 
@@ -205,6 +206,19 @@ describe('når den innloggede ikke er med i målgruppen (§3.2)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Lagre' }))
     expect(t.kall.at(-1)!.argumenter).toMatchObject({ aktivitet: expect.objectContaining({ malgruppe: { type: 'personer', personer: [P.cy] } }) })
     expect(onUtfort).toHaveBeenLastCalledWith(expect.anything(), 'Ny aktivitet «Fagmøte»', `Aktiviteten er lagret. ${UTENFOR_MALGRUPPEN}`)
+  })
+
+  it('spør før fanen lukkes mens aktiviteten er endret og ikke lagret, og ikke ellers (#941)', async () => {
+    render(<Editor />)
+    expect(sporVedUtlasting()).toBe(false)
+    await userEvent.type(screen.getByLabelText('Tittel'), 'Fagmøte')
+    expect(sporVedUtlasting()).toBe(true)
+    await userEvent.clear(screen.getByLabelText('Tittel'))
+    expect(sporVedUtlasting()).toBe(false)
+    await userEvent.type(screen.getByLabelText('Tittel'), 'Fagmøte')
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre' }))
+    await waitFor(() => expect(t.kall.length).toBeGreaterThan(0))
+    await waitFor(() => expect(sporVedUtlasting()).toBe(false))
   })
 
   it('sier ingenting om kalenderen når aktiviteten er synlig for alle (#828), verken i valget eller etter lagringen', async () => {

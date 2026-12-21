@@ -44,6 +44,7 @@ import { periodeRegler, rulesForDate, statusIndex } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Trinnbryter } from '../../components/Trinnbryter'
+import { skjemastatus, useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { KIkon, Knapp, StatusIkon } from '../kalender/deler'
 import type { Forlopsoppslag } from '../kalender/forlop'
@@ -527,6 +528,8 @@ function Periodevisning({
   // Ulike merknader har ingen felles verdi å sammenligne med: et redigert felt erstatter dem, også tomt (= fjern dem).
   const nyMerknad = utkast?.merknad !== undefined && ((merknadssjekk.value ?? '') !== fellesMerknad || (merknader.length > 0 && !fellesMerknad))
   const endret = nyStatus || nyMerknad || fra !== p.fra || til !== (p.til ?? '') || (!!gjentas && (uker !== gjentas.uker || gjentasTil !== (gjentas.til ?? '')))
+  // Fanen spør før den lukkes mens perioden er endret og ikke lagret (#941).
+  useSkjemavakt(skjemastatus(endret))
   const feil =
     (nyMerknad && !merknadssjekk.ok ? (merknadssjekk.error ?? 'Rett merknaden.') : null) ??
     (nyStatus && gjentas && !kanGjentas(rules, status) ? `${nyDef?.name ?? 'Statusen'} kan ikke gjentas. Velg en annen status.` : null) ??

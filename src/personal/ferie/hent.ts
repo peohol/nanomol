@@ -17,6 +17,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Onskedel } from '@delt/personal/ferie'
+import { useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { useHenting, type Henting } from '../../hooks/useHenting'
 import { FinnesIkke } from '../grunnlag'
 import { Kalenderfeil } from '../kalender/api'
@@ -221,6 +222,11 @@ export function useFerie(fagmiljo: string, meg: string | null, onBortfalt: () =>
 
   const onsker = useMemo(() => (svar ? svar.onsker.map((o) => medLokal(o, lokale.get(onskenokkel(o)), meg)) : []), [svar, lokale, meg])
   const ulagret = useMemo(() => [...lokale.values()].some((l) => l.tilstand !== 'lagret'), [lokale])
+  // Fanen spør før den lukkes mens en vurdering lagres, eller ikke ble lagret (#941).
+  useSkjemavakt(() => {
+    const t = [...lokale.values()].map((l) => l.tilstand)
+    return t.includes('lagrer') ? 'lagrer' : t.includes('feil') ? 'ulagret' : 'uendret'
+  })
   const lukkMelding = useCallback(() => settMelding(null), [])
   return { tilstand, onsker, lokale, ulagret, melding, lukkMelding, vurder, hentPaNytt }
 }

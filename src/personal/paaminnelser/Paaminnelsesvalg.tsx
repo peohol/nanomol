@@ -5,6 +5,7 @@ import { useProfil } from '../../auth/okt'
 import { useRettigheter } from '../../auth/rettigheter'
 import { Button } from '../../components/Button'
 import { useDeltlager } from '../../hooks/deltlager'
+import { skjemastatus, useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { personalfagmiljo } from '../../personaltilgang'
 import { StatusIkon } from '../kalender/deler'
@@ -143,6 +144,8 @@ function Rad({
   const lagreTid = () => {
     if (tid && tid !== paaminnelse.time) onEndre({ ...paaminnelse, time: tid })
   }
+  // Fanen spør før den lukkes mens et nytt klokkeslett er skrevet og ikke lagret (#941).
+  useSkjemavakt(() => skjemastatus(!!tid && tid !== paaminnelse.time))
   const klokkeslett = (
     <input
       className="felt__inndata paaminnelser__klokkeslett"

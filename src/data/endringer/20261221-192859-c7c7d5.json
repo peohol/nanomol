@@ -1,0 +1,17 @@
+{
+  "id": "20261221-192859-c7c7d5",
+  "semver": "patch",
+  "opprettet": "2026-12-21T19:28:59Z",
+  "sammendrag": "Personal spør før fanen lukkes når noe ikke er lagret",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Lukker eller laster du fanen på nytt mens et skjema i Personal er fylt ut og ikke lagret, spør nettleseren først. Det gjelder aktiviteter, fraværsperioder, gjentakelser, medarbeidere, regler, påminnelser og kalenderabonnementet, og en vurdering i Ferie som lagres eller ikke ble lagret.",
+    "Når en ordinær vaktandel er lagret, eller første arbeidsdag er fjernet, tømmes datofeltet, så det ikke ser ut som noe står igjen å lagre."
+  ]
+}

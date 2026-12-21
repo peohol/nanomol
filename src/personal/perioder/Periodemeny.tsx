@@ -19,6 +19,7 @@ import { periodeRegler, rulesForDate, statusIndex } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
 import type { IsoDate, TimeRange } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
+import { skjemastatus, useSkjemavakt, utkastEndret } from '../../hooks/navigasjonsvakt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Datofelt } from '../Datofelt'
 import { Statusvalgliste } from '../kalender/Statusboble'
@@ -142,6 +143,8 @@ export function Periodeskjema({
   const rett = useRett()
   const [u, settU] = useBevart<Periodeutkast>(`periodeskjema/${fagmiljo}/${nokkel}`, () => (startStatus ? { status: startStatus } : {}))
   const endre = (x: Periodeutkast) => settU((v) => ({ ...v, ...x }))
+  // Fanen spør før den lukkes mens perioden er fylt ut og ikke lagret, eller lagres (#941).
+  useSkjemavakt(() => skjemastatus(utkastEndret(u, startStatus ? { status: startStatus } : {}), !!opptatt))
   const rules = periodeRegler(state)
   const g = {
     medarbeider,

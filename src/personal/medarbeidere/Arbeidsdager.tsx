@@ -3,6 +3,7 @@ import type { IsoDate } from '@delt/personal/types'
 import { useId, useState, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
 import { Ikon } from '../../components/ikon/Ikon'
+import { skjemastatus, useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { kortDato } from '../datoer'
 import { Bekreftelseskrav, settOppstart, settSlutt } from '../kommandoer'
@@ -112,14 +113,19 @@ function Arbeidsdag({
   const [dato, setDato] = useBevart(`personal-${nokkel}-${m.id}`, naa ?? '')
   /** Datoen som venter på bekreftelse, med det databasen sa at den fjerner. */
   const [krav, setKrav] = useState<{ dato: string | null; krav: Bekreftelseskrav } | null>(null)
+  // Fanen spør før den lukkes mens en ny dato er fylt ut og ikke satt (#941).
+  useSkjemavakt(() => skjemastatus(dato !== '' && dato !== naa))
   const sett = (ny: string | null, bekreftet: Bekreftelseskrav['fjernes'] | null = null) => {
     setKrav(null)
-    return onLagre(() =>
+    const lagret = onLagre(() =>
       kommando(fagmiljo, m.id, ny, m.revisjon, bekreftet).catch((e: unknown) => {
         if (e instanceof Bekreftelseskrav) setKrav({ dato: ny, krav: e })
         throw e
       }),
     )
+    // Er datoen fjernet, tømmes feltet, så det ikke står igjen som en ny dato som ikke er satt.
+    if (ny === null) void lagret.then((ok) => ok && setDato(''))
+    return lagret
   }
 
   return (

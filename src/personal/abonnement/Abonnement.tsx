@@ -21,6 +21,7 @@ import { Details } from '../../components/Details'
 import { Ikon } from '../../components/ikon/Ikon'
 import { Modallag } from '../../components/Modallag'
 import { Trinnbryter } from '../../components/Trinnbryter'
+import { skjemastatus, useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { useClipboard } from '../../hooks/useClipboard'
 import { ABONNEMENTSFUNKSJON, AKTIVITETSFUNKSJON } from '../../personaltilgang'
 import { Kalenderfeil } from '../kalender/api'
@@ -121,6 +122,8 @@ export function Abonnementsvindu({ fagmiljo, regler, aktiviteter, onLukk }: { fa
   // Uten aktivitetene i fagmiljøet står valget som det er lagret, men teller ikke som noe å abonnere på.
   const ingenting = !valg.vakter && !valg.statuser && !(aktiviteter && valg.aktiviteter)
   const endret = abonnement ? !like(abonnement.valg, valg) : true
+  // Fanen spør før den lukkes mens valgene er endret og ikke lagret, eller noe lagres (#941). Uten abonnement teller bare valg som avviker fra standarden.
+  useSkjemavakt(skjemastatus(!like(abonnement?.valg ?? STANDARDVALG, valg), arbeider))
 
   const utfor = async (arbeid: () => Promise<void>) => {
     settArbeider(true)
