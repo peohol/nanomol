@@ -2823,5 +2823,6 @@ snu; se også «Valg gjort av Claude» i §6.3 og §6.4):
   som trengs, er ikke avgjort. Komponenten `Kalenderkontekst` i `Kalenderdata.tsx` har
   mange ansvar; den deles bare når en endring der gir anledning.
 - Revisjonens rapporter (#1072) ligger ikke i repoet. Hvert funn (A1-01 …
-  A5-15, A3-01 … A3-06) er sporet til sak, PR og status i en tabell i #1072.
+  A5-15, A3-01 … A3-06) er sporet til sak, PR og status i
+  [en tabell i #1072](https://github.com/peohol/nanomol/issues/1072#issuecomment-7900660619).
 
