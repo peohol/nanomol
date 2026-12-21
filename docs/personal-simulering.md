@@ -278,7 +278,7 @@ Referent (avvik over 365 dager, av omtrent fem per medarbeider per år):
 | #1087 | Planer på én uke forskyver fordelingen bort fra rollevektene, fordi taket på 50 % blir under en halv vakt. | Rettet: Peder vedtok 20.12.2026 et minste tak på en halv vakt (§7.5). |
 | #1088 | Vakt to dager på rad forekommer oftere enn nødvendig. | Rettet: Peder vedtok 20.12.2026 standardvekten 12 for avstand, før 6 (§7.5). Satt til 8 med #1200. |
 | #1200 | Vakt fredag og ny vakt mandag regnes ikke som to vakter på rad. | Endret: Peder vedtok 20.12.2026 at de skal det; neste arbeidsdag er dagen etter, og avstandsvekten er 8 (§7.5). |
-| #1094 | Uten flere statuser samme dag: en vakt som erstattet et møte med svaret «Bare vakt 2», kan senere byttes til Vakt 1 av «Fyll hull», fordi svaret ikke lenger står i kalenderen. Én gang på 30 simulerte år med ukesplaner. | Åpen, lav alvorlighet. Piloten er ikke berørt. |
+| #1094 | Uten flere statuser samme dag: en vakt som erstattet et møte med svaret «Bare vakt 2», kan senere byttes til Vakt 1 av «Fyll hull», fordi svaret ikke lenger står i kalenderen. Én gang på 30 simulerte år med ukesplaner. | Godtatt som kjent begrensning (Peder 20.12.2026) og beskrevet i `docs/personal.md` §6.3. Piloten er ikke berørt. |
 
 Observasjoner som følger av reglene og ikke er meldt som feil:
 
@@ -457,3 +457,61 @@ gjennomsnitt over frøene, brudd og unødig udekket summert.
   13,8 %) og like god rettferdighet; gevinsten er liten, og fasiten går
   foran.
 - Tidsbruken per forslag er uendret.
+
+## 8. Vurdert og forkastet, begrensninger og kontrollmetode
+
+### 8.1 Vurdert og forkastet (desember 2026)
+
+- **Eksakt optimering (heltallsoptimering eller en løser):** søket ligger
+  2–3 % unna det beste (§7.3), svakhetene satt i reglene, og en løser er en
+  ny, tung avhengighet som gjør resultatet vanskeligere å forklare.
+- **Den enkle metoden (§5) i stedet for motoren:** litt jevnere telling,
+  men klart oftere samme stilling på begge vaktene, skjevere ukedager,
+  ingen grense for hvor tett den som ligger etter får vakter, og ingen
+  «Fyll hull» med færrest endringer.
+- **Tyngre søk:** gevinsten er under en femdel av én vakt per plan.
+- **Tidshorisonten regnet fra periodens start:** lange perioder er bare
+  litt svakere, fordi fravær blir kjent etter at planen er lagt.
+- **#1074 rettet uten Peders valg:** første forsøk flyttet skjevheten over
+  på nyansatte og ble trukket i kontrollen. En endring i `catchUpGoals` som
+  flytter skjevhet fra én gruppe til en annen er en ny regel og legges fram
+  for Peder (han valgte c, `docs/personal.md` §6.1).
+- **Slå av kontrollen «annen status samme dag» for vakter:** ville latt en
+  vakt stå ved siden av et møte med svaret «Nei».
+- **Avstandsvekt 12:** se §7.5.
+
+### 8.2 Begrensninger
+
+- Verdenen er en modell. Ferie, møter og fravær er valgt for å ligne et
+  fagmiljø, ikke målt i et.
+- Evalueringen (`fasit.ts`) har egen kode for forventet antall og
+  kostnad, men bruker de samme regelsettene og den samme helligdagskalenderen
+  som motoren. En feil i selve regelsettet fanges derfor ikke.
+- Variasjonen mellom frø er stor for noen mål: i `periode1` er
+  standardfeilen for avviket omtrent 0,3 med ti frø, så 3,71 → 3,97 i en PR
+  var tilfeldig. Vurder alltid en endring mot standardfeilen av
+  differansen (§8.3).
+- Seks helt like medarbeidere i egne småforløp gir eksakte kostnadslikheter
+  og svingninger som ikke finnes i scenariene; trekk ikke slutninger av dem.
+- Referent kan en sjelden gang stå unødig udekket (§7.4); fordelingen bytter
+  høyst én vakt for å dekke den.
+
+### 8.3 Slik kontrolleres en PR som endrer fordelingen
+
+1. Lag to arbeidskopier, én på basen og én på PR-ens siste commit
+   (`git worktree add`), og lenk `node_modules` inn i begge.
+2. Kjør de berørte scenariene med nye frø i begge, for eksempel
+   `npm run personal:simulering -- --scenario pilot --fro 20 --forste 11 --ut f.json`
+   (frøene 11–30, så kontrollen ikke bruker frøene PR-en ble justert på).
+   Et frø tar 13–19 sekunder; fire til seks prosesser i parallell går fint.
+3. Sammenlign frø for frø: snitt og standardfeil av differansen per mål.
+   `sammenlign` viser bare snittene og skiller ikke støy fra virkning.
+4. Kjør PR-ens nye tester mot basens motor; de skal feile der, ellers prøver
+   de ikke det PR-en endrer.
+5. Regn minst ett lite eksempel for hånd og kjør det gjennom `evaluer`, og
+   sjekk at forventet antall stemmer med vaktbelastningen i appen.
+6. Husk at `catchUpGoals` også brukes av Referent (`kind: 'task'`), så en
+   endring der gjelder `docs/personal.md` §6.4 også, og at `entryProblems`
+   vurderer registreringen alene: `occupied` i `buildProblem` må følge
+   `freeForNew` når flere statuser står samme dag (#1073).
+
