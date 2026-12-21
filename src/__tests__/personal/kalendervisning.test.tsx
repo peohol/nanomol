@@ -534,6 +534,10 @@ describe('dagsvisningen', () => {
     // Lise begynner i morgen og står ikke i lista i dag.
     expect(screen.queryByText('Lise Fiktiv')).toBeNull()
     expect(screen.getByText('Per Hansen')).toBeTruthy()
+    // Til stede uten status står tomt; bare skjermleseren får «Til stede» i radens navn (Peder 21.12.2026).
+    const tilStede = [...document.querySelectorAll('.dag__rad')].filter((r) => r.getAttribute('aria-label')?.includes('Til stede'))
+    expect(tilStede.length).toBeGreaterThan(0)
+    for (const rad of tilStede) expect(rad.textContent).not.toContain('Til stede')
     fireEvent.change(screen.getByRole('slider', { name: 'Grupper etter' }), { target: { value: '1' } })
     expect(endre).toHaveBeenCalledWith({ kategori: 'stilling', sortering: 'navn' })
     fireEvent.change(screen.getByRole('slider', { name: 'Sorter etter' }), { target: { value: '2' } })

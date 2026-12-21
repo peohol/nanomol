@@ -812,9 +812,10 @@ som viste ett arbeidsår og stanset ved endene.
 - Statuskort med avrundede hjørner inni cellen, som v0.11, også under
   dragging. Kandidater i kladden har stiplet ramme (og tilgjengelig
   tekst); operative vakter har ikke kladdmerking.
-- Celler der personen er til stede uten status, ser tomme ut, også ved
-  hover og fokus, og dras ikke fra (Peder 21.12.2026, #1218). Som slippmål
-  markeres de som andre mål.
+- Celler der personen er til stede uten status, ser tomme ut i alle
+  visninger, også i dagsvisningen (ingen tekst «Til stede»), ved hover og
+  fokus, og dras ikke fra (Peder 21.12.2026, #1218). Som slippmål markeres
+  de som andre mål. Skjermlesere får fortsatt «Til stede» i cellens navn.
 - Den nederste raden har kant også nederst, siden rullefeltet står under
   den (Peder 30.11.2026, #646).
 - Bredde (Peder 4.12.2026, #701, A-UX-ÅR-01, §10.4): bare selve
