@@ -1,0 +1,16 @@
+{
+  "id": "20261221-075923-aadfa3",
+  "semver": "patch",
+  "opprettet": "2026-12-21T07:59:23Z",
+  "sammendrag": "Tomt felt i stedet for «Til stede» i dagsvisningen",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "I kalenderens dagsvisning står feltet tomt for dem som er til stede uten status, som i de andre visningene."
+  ]
+}

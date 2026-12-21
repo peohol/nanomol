@@ -564,7 +564,8 @@ export function Fjernes({ def, kompakt }: { def: StatusDefinition; kompakt?: boo
 /**
  * Innholdet i én celle. Cellens navn (`cellemal`) sier det samme for
  * skjermlesere, så innholdet er bare det som synes. `tekst`: dagsvisningen,
- * der også Til stede, helg og helligdag står som tekst.
+ * der også helg og helligdag står som tekst. Til stede står tomt overalt
+ * (Peder 21.12.2026).
  */
 export function Celleinnhold(p: { info: Celleinfo; kompakt?: boolean; ctx: Cellehandlinger; tekst?: boolean; pille?: Pilleplass }) {
   const { info, kompakt } = p
@@ -598,8 +599,8 @@ function Cellegrunn({ info, kompakt, ctx, tekst, pille }: { info: Celleinfo; kom
         {kompakt ? null : info.tekst}
       </span>
     )
-  // Fridag og Til stede: tomme, bortsett fra teksten i dagsvisningen.
-  return tekst ? (
+  // Til stede er tomt overalt; en fridag er tom, bortsett fra teksten i dagsvisningen.
+  return tekst && info.type === 'fri' ? (
     <span className="dempet" aria-hidden="true">
       {info.tekst}
     </span>
