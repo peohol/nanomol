@@ -346,6 +346,21 @@ describe('vinduet, tilgangen og varslene', () => {
     await p.kall('vanligB', TREKK, [p.S, f.id])
   })
 
+  it('dørklokken: bare medarbeideren ser raden sin, og den har ikke noe innhold', async () => {
+    const f = await gi(await vakt('Alma Berg', dag(43)), 'Jonas Vik')
+    const rader = (person: string) =>
+      p.kall<string[]>(person, `select coalesce(array_agg(medarbeider_id::text order by medarbeider_id), '{}') from public.personal_foresporselklokker`)
+    expect(await rader('vanligB')).toEqual([id('Alma Berg')])
+    expect(await rader('systemarkitekt')).toEqual([id('Jonas Vik')])
+    expect(await rader('adminB')).not.toContain(id('Alma Berg'))
+    expect(await rader('adminB')).not.toContain(id('Jonas Vik'))
+    const kolonner = await tabell<{ column_name: string }>(
+      `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'personal_foresporselklokker' order by ordinal_position`,
+    )
+    expect(kolonner.map((k) => k.column_name)).toEqual(['medarbeider_id', 'fagmiljo_id', 'siste_endring'])
+    await p.kall('vanligB', TREKK, [p.S, f.id])
+  })
+
   it('er stengt når funksjonen er av i fagmiljøet', async () => {
     await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-vaktforesporsler', $1, 'av', 'Syntetisk i testen')`, [p.S])
     expect(await p.feilkode('vanligB', MINE, [p.S])).toBe('P0002')

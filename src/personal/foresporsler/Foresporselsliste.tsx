@@ -7,6 +7,7 @@
  * systemarkitekter prøvehjelpen under hver av dem (`Provehjelp`).
  */
 import { useId } from 'react'
+import { useRettigheter } from '../../auth/rettigheter'
 import { Knapp } from '../kalender/deler'
 import { Foresporselkort } from './Foresporselkort'
 import { useForesporsler } from './lager'
@@ -20,11 +21,14 @@ export function Foresporselsliste({ fagmiljo }: { fagmiljo: string }) {
   const svar = useSvar(fagmiljo)
   const trekk = useTrekk(fagmiljo)
   const id = useId()
+  const { systemarkitekt } = useRettigheter()
   const data = t.status === 'klar' ? t.data : null
   const besvart = [...svar.utfall].filter(([, u]) => u.tone !== 'feil')
   const trukket = [...trekk.melding].filter(([, u]) => u.tone !== 'feil')
   if (!data || (!data.innkommende.length && !data.utgaende.length && !besvart.length && !trukket.length)) return null
   const naa = serverklokke(data)
+  // Databasen avviser prøvehjelpen for alle andre (`personal_vaktforesporsel_hopp`); her skjules den bare.
+  const provehjelp = data.testmiljo && systemarkitekt
   return (
     <section className="vfliste" aria-labelledby={id}>
       <h2 className="vfliste__overskrift" id={id}>
@@ -41,7 +45,7 @@ export function Foresporselsliste({ fagmiljo }: { fagmiljo: string }) {
             utfall={svar.utfall.get(f.id)}
             niva={3}
           />
-          {data.provehjelp && !svar.utfall.has(f.id) ? <Provehjelp fagmiljo={fagmiljo} foresporsel={f.id} /> : null}
+          {provehjelp && !svar.utfall.has(f.id) ? <Provehjelp fagmiljo={fagmiljo} foresporsel={f.id} /> : null}
         </div>
       ))}
       {besvart.map(([fid, u]) => (
@@ -60,7 +64,7 @@ export function Foresporselsliste({ fagmiljo }: { fagmiljo: string }) {
               <Knapp variant="kant" disabled={trekk.arbeider === f.id} onClick={() => void trekk.trekk(f)}>
                 Trekk forespørselen
               </Knapp>
-              {data.provehjelp ? <Provehjelp fagmiljo={fagmiljo} foresporsel={f.id} /> : null}
+              {provehjelp ? <Provehjelp fagmiljo={fagmiljo} foresporsel={f.id} /> : null}
             </li>
           ))}
           {trukket.map(([fid, u]) => (

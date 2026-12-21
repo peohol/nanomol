@@ -3,7 +3,7 @@
  * §6.7, «Prøving»): i et testmiljø kan en systemarkitekt la tiden gå frem til
  * svarfristen eller sluttfristen, så videresendingen, utløpet og beskjedene
  * kan prøves uten å vente i dager. Databasen avviser det overalt ellers, og
- * appen viser den bare når databasen sier at den finnes (`provehjelp`).
+ * appen viser den bare for systemarkitekter i et testmiljø (`testmiljo`).
  */
 import { useState } from 'react'
 import { Knapp } from '../kalender/deler'

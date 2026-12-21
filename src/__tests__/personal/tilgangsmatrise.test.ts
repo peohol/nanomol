@@ -645,6 +645,8 @@ const FORESPORSELFUNKSJONER: Record<string, (k: Kontekst) => unknown[]> = {
   'personal_godta_vaktforesporsel(fagmiljo uuid, bruker uuid, foresporsel uuid, avtrykk jsonb)': (k) => [k.fagmiljo, k.medlem, '00000000-0000-4000-8000-000000000005', '[]'],
   'personal_vaktforesporsel_steg(fagmiljo uuid, foresporsel uuid, forventet jsonb, steg jsonb)': (k) => [k.fagmiljo, '00000000-0000-4000-8000-000000000005', '{}', '{}'],
   'personal_vaktforesporsler_forfalt()': () => [],
+  // Prøvehjelpen: i tillegg bare en systemarkitekt i et testmiljø (`vaktforesporselendepunkt.test.ts`).
+  'personal_vaktforesporsel_hopp(fagmiljo uuid, bruker uuid, foresporsel uuid, til text)': (k) => [k.fagmiljo, k.medlem, '00000000-0000-4000-8000-000000000005', 'svarfrist'],
 }
 
 /**

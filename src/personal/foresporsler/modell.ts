@@ -65,8 +65,8 @@ export interface Foresporsler {
   utgaende: Vaktforesporsel[]
   /** Vaktene i fagmiljøet med en aktiv forespørsel: de kan ikke gis bort eller byttes nå. */
   bundne: ReadonlySet<string>
-  /** Prøvehjelpen («Hopp til svarfristen»): bare for systemarkitekter i et testmiljø. */
-  provehjelp: boolean
+  /** Et testmiljø: prøvehjelpen («Hopp til svarfristen») vises der for systemarkitekter. */
+  testmiljo: boolean
 }
 
 /** Én forespørsel fra lenken: som den innloggede får se den, eller at den ikke lenger er aktiv for hen. */
@@ -164,7 +164,7 @@ export function lesForesporsler(v: unknown, lest = Date.now()): Foresporsler {
     innkommende: les(o.innkommende),
     utgaende: les(o.utgaende),
     bundne: new Set(liste(o.bundne).flatMap((x) => tekst(x) ?? [])),
-    provehjelp: o.provehjelp === true,
+    testmiljo: o.testmiljo === true,
   }
 }
 

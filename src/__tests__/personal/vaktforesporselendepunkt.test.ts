@@ -298,10 +298,9 @@ describe('prøvehjelpen i testmiljøet', () => {
     const d = dag(100)
     const f = ((await giBort(await vakt('Alma Berg', d))).svar.foresporsel as { id: string }).id
     const forste = (await aktiv(f))!
-    // En vanlig medarbeider ser den ikke, og kan ikke bruke den.
-    const provehjelp = async (person: string) => (await p.kall<{ provehjelp: boolean }>(person, 'select public.personal_vaktforesporsler($1)', [p.S])).provehjelp
-    expect(await provehjelp('vanligB')).toBe(false)
-    expect(await provehjelp('systemarkitekt')).toBe(true)
+    // Svaret sier bare at det er et testmiljø (appen viser prøvehjelpen for systemarkitekter); en vanlig medarbeider kan ikke bruke den.
+    const testmiljo = async (person: string) => (await p.kall<{ testmiljo: boolean }>(person, 'select public.personal_vaktforesporsler($1)', [p.S])).testmiljo
+    expect(await testmiljo('vanligB')).toBe(true)
     expect((await hopp('vanligB', f, 'svarfrist')).status).toBe(404)
     expect(await aktiv(f)).toBe(forste)
     expect((await hopp('systemarkitekt', f, 'ukjent')).status).toBe(400)

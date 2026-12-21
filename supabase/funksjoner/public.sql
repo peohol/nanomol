@@ -12279,9 +12279,8 @@ begin
     'naa', now(),
     'i_dag', personal.i_dag(personal_vaktforesporsler.fagmiljo),
     'tidssone', coalesce((personal.gjeldende_oppsett(personal_vaktforesporsler.fagmiljo)).tidssone, 'Europe/Oslo'),
-    -- Prøvehjelpen (`personal_vaktforesporsel_hopp`): bare systemarkitekter i et testmiljø.
-    'provehjelp', coalesce((select f.testmiljo from public.fagmiljoer f where f.id = personal_vaktforesporsler.fagmiljo), false)
-      and intern.er_systemarkitekt((select auth.uid())),
+    -- Et testmiljø: appen viser prøvehjelpen for systemarkitekter der; `personal_vaktforesporsel_hopp` krever det selv.
+    'testmiljo', coalesce((select f.testmiljo from public.fagmiljoer f where f.id = personal_vaktforesporsler.fagmiljo), false),
     'innkommende', coalesce((
       select jsonb_agg(personal.vaktforesporsel_json(f, meg) order by m.svarfrist, f.id)
       from personal.vaktforesporsel_mottakere m
