@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-21T20:48:29.329Z",
+  "oppdatert_kl": "2026-12-21T20:49:19.601Z",
   "malt_kl": "2026-12-21T04:28:15.265Z",
   "antall": {
-    "klar": 86,
-    "reservert": 0,
+    "klar": 85,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
@@ -12,24 +12,17 @@
     "utenfor": 1
   },
   "maks_aktive": 3,
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "aktive": [
     {
       "stoff": "etosuksimid",
-      "modus": "de_novo",
-      "poeng": 1470,
-      "grunner": [
-        "Fortsetter den avbrutte kurateringen etosuksimid-0138.",
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "13 av 13 redaksjonelle seksjoner er tomme.",
-        "Bare 0 referanser.",
-        "Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest)."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "etosuksimid-0141",
+      "okt": "kurateringsko/okt/20261221-205001",
+      "frist_kl": "2026-12-21T23:49:19.601Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "felbamat",
       "modus": "de_novo",
@@ -138,6 +131,19 @@
     },
     {
       "stoff": "rufinamid",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "senobamat",
       "modus": "de_novo",
       "poeng": 470,
       "grunner": [
