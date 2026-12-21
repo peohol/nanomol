@@ -44,9 +44,10 @@
  * - FE15 månedsnavnene i ferietidslinjen (#1065): rullet sidelengs står hvert
  *   navn innenfor sin egen måned, så de aldri legger seg oppå hverandre, på PC
  *   og mobil.
- * - FE16 tidslinjen (#1229) slutter ved den siste ønskedagen, merkene langs
- *   rullefeltet når helt ut, og et trykk på det siste ruller til ønsket; lyst
- *   og mørkt tema.
+ * - FE16 tidslinjen (#1229) slutter ved den siste ønskedagen, også med et
+ *   ønske over et år senere (det står under, og «Vis dem» viser det), merkene
+ *   langs rullefeltet når helt ut, og et trykk på det siste ruller til ønsket;
+ *   lyst og mørkt tema.
  *
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalferie.ts
  */
@@ -553,7 +554,8 @@ try {
   })
 
   await qa.punkt('FE16 tidslinjen slutter ved den siste ønskedagen, og merkene langs rullefeltet ruller til ønsket, lyst og mørkt', async () => {
-    // Ønsket fra FE15 (dag 110) er det siste.
+    // Ønsket fra FE15 (dag 110) er det siste på tidslinjen; et ønske over et år senere strekker den ikke ut.
+    registrer(NAVN.maja, dag(520), 'onske-fri')
     qa.side = admin
     await til(admin, '#/personal/ferie')
     await underfane(admin, /^Ferieønsker/).click()
@@ -595,6 +597,14 @@ try {
     await admin.evaluate(() => document.documentElement.setAttribute('data-tema', 'moerkt'))
     await bilde(admin, 'fe16-tidslinje-merker-morkt')
     await admin.evaluate(() => document.documentElement.removeAttribute('data-tema'))
+    // Det senere ønsket står ikke på tidslinjen, det sies, og «Vis dem» setter datofilteret.
+    const senere = admin.getByText(/^1 ønske etter .* står ikke på tidslinjen\./)
+    await innen(5_000, 'meldingen om det senere ønsket', () => senere.isVisible())
+    await senere.getByRole('button', { name: 'Vis dem' }).click()
+    await innen(10_000, 'det senere ønsket på tidslinjen', () =>
+      rull.getByRole('button', { name: new RegExp(`^${NAVN.maja}, ${datospenn(dag(520), dag(520), I_DAG)}, ferieønske`) }).isVisible(),
+    )
+    await admin.getByRole('button', { name: 'Nullstill filtrene' }).click()
     await trinn(admin, 'Visning', 'Liste')
     return `${antall} merker`
   })

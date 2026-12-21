@@ -19,12 +19,14 @@ import { rulesForDate } from '@delt/personal/rules'
 import type { Vurdering } from '@delt/personal/ferie'
 import type { IsoDate, PlannerState, StatusDefinition } from '@delt/personal/types'
 import { Avatar, KIkon } from '../kalender/deler'
+import { Button } from '../../components/Button'
 import { dato as datotekst, toneKlasse } from '../kalender/visning'
 import '../kalender/kalender.css'
 import type { Ferieonske } from './api'
 import type { Simulertbemanning } from './bemanning'
+import { antall } from './modell'
 import { avkortettekst, NIVANAVN } from './Sarbareperioder'
-import { tidslinjerader, type Kalenderslag, type Onskelop } from './tidslinje'
+import { senereOnsker, tidslinjerader, type Kalenderslag, type Onskelop } from './tidslinje'
 
 const KALENDERNAVN: Readonly<Record<Kalenderslag, string>> = {
   godkjent: 'godkjent ferie',
@@ -63,6 +65,7 @@ export function Ferietidslinje({
   valgt,
   onVelg,
   detalj,
+  onVisFra,
 }: {
   state: PlannerState
   /** Ønskene som vises (utvalget og filtrene). */
@@ -82,6 +85,8 @@ export function Ferietidslinje({
   onVelg: (onske: string | null) => void
   /** Vurderingen av ønsket som er åpnet, under tidslinjen. */
   detalj: ReactNode
+  /** Viser ønskene fra datoen (datofilteret), for ønskene som begynner etter tidslinjen. */
+  onVisFra: (fra: IsoDate) => void
 }) {
   const rull = useRef<HTMLDivElement>(null)
   const datoene = useMemo(() => eachDay(dager.fra, dager.til), [dager.fra, dager.til])
@@ -109,6 +114,8 @@ export function Ferietidslinje({
         .sort((a, b) => MERKEORDEN.indexOf(a.vurdering) - MERKEORDEN.indexOf(b.vurdering)),
     [rader, kolonne, dager.fra, dager.til],
   )
+  // Ønskene etter dagene tidslinjen kan vise, står ikke på den, og det sies under (#1229).
+  const senere = useMemo(() => senereOnsker(onsker, dager), [onsker, dager])
   const maneder = useMemo(() => {
     const ut: { fra: IsoDate; til: IsoDate }[] = []
     for (const d of datoene) {
@@ -228,6 +235,14 @@ export function Ferietidslinje({
         </div>
       </div>
       <Rullemerker rull={rull} merker={merker} dager={datoene.length} />
+      {senere.length > 0 && (
+        <p className="felt__hjelp">
+          {antall(senere.length, 'ønske', 'ønsker')} etter {datotekst.iSetning(dager.til)} står ikke på tidslinjen.{' '}
+          <Button variant="subtle" onClick={() => onVisFra(senere.reduce((m, o) => (o.fra < m ? o.fra : m), senere[0]!.fra))}>
+            Vis dem
+          </Button>
+        </p>
+      )}
       <p className="ferie__tl-forklaring felt__hjelp">
         {FORKLARINGER.map((f) => (
           <span key={f.tekst}>

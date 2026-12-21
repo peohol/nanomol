@@ -10,7 +10,7 @@ import { cellKey } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState } from '@delt/personal/types'
 import type { Ferieonske } from '../../personal/ferie/api'
 import { onskenokkel } from '../../personal/ferie/modell'
-import { TIDSLINJE_HOYST, tidslinjedager, tidslinjerader } from '../../personal/ferie/tidslinje'
+import { senereOnsker, TIDSLINJE_HOYST, tidslinjedager, tidslinjerader } from '../../personal/ferie/tidslinje'
 import { makeState, person } from './fixtures'
 
 // Mandag 11. januar 2027; helgen 16.–17.; mandag 18. og videre.
@@ -40,9 +40,24 @@ describe('dagene på tidslinjen', () => {
     expect(tidslinjedager([onske('a', '2027-01-13', '2027-01-14'), onske('b', '2027-01-19', '2027-01-20')])).toEqual({ fra: '2027-01-11', til: '2027-01-20' })
     // Den siste dagen er den siste i ønskene, ikke i det som begynner sist.
     expect(tidslinjedager([onske('a', '2027-01-13', '2027-01-29'), onske('b', '2027-01-19', '2027-01-20')])).toEqual({ fra: '2027-01-11', til: '2027-01-29' })
-    const lang = tidslinjedager([onske('a', '2027-01-13', '2027-01-14'), onske('b', '2029-01-01', '2029-01-02')])!
+    // Høyst et år og en måned: et ønske over kanten kuttes der.
+    const lang = tidslinjedager([onske('a', '2027-01-13', '2027-01-14'), onske('b', '2027-12-20', '2029-01-02')])!
     expect(lang.fra).toBe('2027-01-11')
     expect((Date.parse(lang.til) - Date.parse(lang.fra)) / 86_400_000 + 1).toBe(TIDSLINJE_HOYST)
+  })
+
+  it('strekkes ikke ut i tomme dager av et ønske som begynner etter de dagene den kan vise; det står som senere (#1229)', () => {
+    const tidlig = onske('a', '2027-01-13', '2027-01-14')
+    const mai = onske('b', '2027-05-24', '2027-05-28')
+    const langtFram = onske('c', '2029-06-01', '2029-06-02')
+    const d = tidslinjedager([tidlig, mai, langtFram])!
+    expect(d).toEqual({ fra: '2027-01-11', til: '2027-05-28' })
+    expect(senereOnsker([tidlig, mai, langtFram], d)).toEqual([langtFram])
+    // Et ønske som begynner innenfor, men slutter etter, tar tidslinjen helt ut.
+    const overKanten = onske('d', '2028-02-10', '2028-03-01')
+    const ut = tidslinjedager([tidlig, overKanten])!
+    expect((Date.parse(ut.til) - Date.parse(ut.fra)) / 86_400_000 + 1).toBe(TIDSLINJE_HOYST)
+    expect(senereOnsker([tidlig, overKanten], ut)).toEqual([])
   })
 })
 
