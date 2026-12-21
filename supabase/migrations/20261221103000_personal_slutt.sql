@@ -14,7 +14,7 @@
 -- begynner uten.
 --
 -- Bare utvidende endringer: to kolonner, en ny verdi i loggens `hva`, en ny
--- funksjon, og `aktiv_paa`, `perioder_json` og `personal_sett_oppstart` på nytt
+-- funksjon, og `aktiv_paa`, `perioder_json`, `oppramsing` og `personal_sett_oppstart` på nytt
 -- med det samme svaret som før når ingen siste arbeidsdag er satt. Med datoen
 -- gir `perioder_json` perioden til og med den, og nøkkelen `medlemTil` med
 -- medlemskapets egen slutt (tom: åpent). Forrige versjon av appen ser ikke
@@ -94,12 +94,59 @@ as $$
   where p.sist is null or p.sist >= greatest(p.fra, p.oppstart)
 $$;
 
+-- Oppramsingen som før (`20261220170000_personal_bekreftelse_ved_fjerning.sql`),
+-- og gjentakelsene som avsluttes (`gjentakelser`, bare fra siste arbeidsdag):
+-- de kan gå lenger enn det som alt står i kalenderen.
+create or replace function personal.oppramsing(innhold jsonb)
+returns text
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  deler text[] := '{}';
+  d record;
+  n integer;
+begin
+  for d in
+    select * from (values
+      ('vakter', '1 publisert vakt', '%s publiserte vakter'),
+      ('oppgaver', '1 publisert oppgave', '%s publiserte oppgaver'),
+      ('feriedager', '1 godkjent feriedag', '%s godkjente feriedager'),
+      ('kladdvakter', '1 vakt i kladden', '%s vakter i kladden')
+    ) v (nokkel, en, flere)
+  loop
+    n := coalesce((innhold ->> d.nokkel)::integer, 0);
+    if n > 0 then
+      deler := array_append(deler, case when n = 1 then d.en else format(d.flere, n) end);
+    end if;
+  end loop;
+  n := coalesce((innhold ->> 'andre')::integer, 0);
+  if n > 0 then
+    deler := array_append(deler, case
+      when cardinality(deler) = 0 then case when n = 1 then '1 registrering' else format('%s registreringer', n) end
+      when n = 1 then '1 annen registrering'
+      else format('%s andre registreringer', n)
+    end);
+  end if;
+  n := coalesce((innhold ->> 'gjentakelser')::integer, 0);
+  if n > 0 then
+    deler := array_append(deler, case when n = 1 then '1 gjentakelse som går videre' else format('%s gjentakelser som går videre', n) end);
+  end if;
+  return case cardinality(deler)
+    when 0 then null
+    when 1 then deler[1]
+    else array_to_string(deler[1:cardinality(deler) - 1], ', ') || ' og ' || deler[cardinality(deler)]
+  end;
+end;
+$$;
+
 -- Setter, flytter eller fjerner (`slutt` tom) siste arbeidsdag i
 -- medarbeiderens gjeldende periode, med den samme myndigheten som første
 -- arbeidsdag (`editPeople`). Alt som er planlagt fra og med dagen etter (og
 -- tidligst i dag), fjernes: registreringene og kladdcellene, og gjentakelsene
 -- slutter på datoen. Fjerner det noe, må det være bekreftet med tallene fra
--- `personal.planlagt` (`bekreftet`), ellers avvises lagringen med `PT428`,
+-- `personal.planlagt` og antallet gjentakelser som går forbi datoen (`bekreftet`), ellers avvises lagringen med `PT428`,
 -- oppramsingen i meldingen og tallene i detaljene, som for første arbeidsdag
 -- (#1157). En status på en tidligere dag etter datoen stopper endringen, så
 -- historikken ikke skrives om. Dager som blir med igjen (datoen flyttet
@@ -152,7 +199,13 @@ begin
     fra := greatest(personal_sett_slutt.slutt + 1, dag);
     -- Det som fjernes under, må være bekreftet slik det er nå. Oppsettet er
     -- låst over, så ingenting kommer til mellom tellingen og slettingen.
-    fjernes := personal.planlagt(m.id, fra, null);
+    -- Gjentakelsene avsluttes under, også dagene som ennå ikke står i
+    -- kalenderen (etter `materialisert_til`); de som går forbi både datoen og
+    -- det som står der, telles for seg.
+    fjernes := personal.planlagt(m.id, fra, null) || jsonb_build_object('gjentakelser', (
+      select count(*) from personal.statusserier s
+      where s.medarbeider_id = m.id and (s.siste is null or s.siste > greatest(s.materialisert_til, fra - 1))
+    ));
     liste := personal.oppramsing(fjernes);
     if liste is not null and personal_sett_slutt.bekreftet is distinct from fjernes then
       raise exception 'Siste arbeidsdag % fjerner % fra kalenderen til %. Det kan ikke angres. Bekreft for å lagre datoen.',

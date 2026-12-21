@@ -6501,6 +6501,10 @@ begin
       else format('%s andre registreringer', n)
     end);
   end if;
+  n := coalesce((innhold ->> 'gjentakelser')::integer, 0);
+  if n > 0 then
+    deler := array_append(deler, case when n = 1 then '1 gjentakelse som går videre' else format('%s gjentakelser som går videre', n) end);
+  end if;
   return case cardinality(deler)
     when 0 then null
     when 1 then deler[1]

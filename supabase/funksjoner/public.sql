@@ -11351,7 +11351,13 @@ begin
     fra := greatest(personal_sett_slutt.slutt + 1, dag);
     -- Det som fjernes under, må være bekreftet slik det er nå. Oppsettet er
     -- låst over, så ingenting kommer til mellom tellingen og slettingen.
-    fjernes := personal.planlagt(m.id, fra, null);
+    -- Gjentakelsene avsluttes under, også dagene som ennå ikke står i
+    -- kalenderen (etter `materialisert_til`); de som går forbi både datoen og
+    -- det som står der, telles for seg.
+    fjernes := personal.planlagt(m.id, fra, null) || jsonb_build_object('gjentakelser', (
+      select count(*) from personal.statusserier s
+      where s.medarbeider_id = m.id and (s.siste is null or s.siste > greatest(s.materialisert_til, fra - 1))
+    ));
     liste := personal.oppramsing(fjernes);
     if liste is not null and personal_sett_slutt.bekreftet is distinct from fjernes then
       raise exception 'Siste arbeidsdag % fjerner % fra kalenderen til %. Det kan ikke angres. Bekreft for å lagre datoen.',

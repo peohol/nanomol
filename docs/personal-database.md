@@ -414,7 +414,10 @@ lenger er med etter i dag, kan ikke endres («… er ikke lenger medarbeider.»)
   slutt, revisjon, bekreftet)` er motstykket til oppstartsdatoen, med den
   samme myndigheten (`editPeople`), låsingen og bekreftelsen (`PT428` med
   oppramsingen, til tallene fra `personal.planlagt` for dagene etter sendes
-  tilbake). Datoen står på medlemsperioden (`personal.medarbeiderperioder.slutt`,
+  tilbake). Tallene har også `gjentakelser`: gjentakelsene som går forbi både
+  datoen og det som alt står i kalenderen (`materialisert_til`), så en
+  gjentakelse som avsluttes, alltid krever bekreftelse («1 gjentakelse som går
+  videre», `personal.oppramsing`). Datoen står på medlemsperioden (`personal.medarbeiderperioder.slutt`,
   for en syntetisk medarbeider `personal.medarbeidere.slutt`), og
   `personal.aktiv_paa` er usann dagene etter, så alt som regner med den,
   følger uten egne regler. Medlemskapet endres ikke: `personal.aktiv_fremover`

@@ -107,7 +107,7 @@ describe('siste arbeidsdag for en medarbeider (#1237)', () => {
     await endre(konto.pia, R, [iDag, slutt, addDays(slutt, 1), addDays(iDag, 15)].map((d) => ({ medarbeider: nina.id, dato: d, revisjon: null, status: S_ID.vacation })))
 
     const { fjernes, svar } = await settBekreftet(konto.pia, R, nina.id, slutt, nina.revisjon)
-    expect(fjernes).toEqual({ vakter: 0, oppgaver: 0, feriedager: 0, andre: 2, kladdvakter: 0 })
+    expect(fjernes).toEqual({ vakter: 0, oppgaver: 0, feriedager: 0, andre: 2, kladdvakter: 0, gjentakelser: 0 })
     expect(svar.revisjon).toBe(nina.revisjon + 1)
     expect(svar.perioder).toEqual([{ fra: iDag, til: slutt, medlemTil: null }])
     nina = await medarbeider('Nina Testesen')
@@ -194,10 +194,30 @@ describe('siste arbeidsdag for en medarbeider (#1237)', () => {
 
     const slutt = addDays(forst, 10)
     const { fjernes } = await settBekreftet(konto.pia, R, siri.id, slutt, siri.revisjon)
-    expect(fjernes.andre).toBe(4)
+    // Alle forekomstene står alt i kalenderen og telles der, ikke en gang til som gjentakelse.
+    expect(fjernes).toMatchObject({ andre: 4, gjentakelser: 0 })
     expect(await dagerMed(siri.id, iDag, addDays(forst, 40))).toEqual([forst, addDays(forst, 7)])
     const [serie] = (await p.kall<Serie[]>(konto.pia, 'select public.personal_statusserier($1)', [R])).filter((s) => s.medarbeider === siri.id)
     expect(serie!.siste! <= slutt).toBe(true)
+  })
+
+  it('ber om bekreftelse også når bare en gjentakelse forbi det som står i kalenderen avsluttes', async () => {
+    const ole = await medarbeider('Ole Testesen')
+    // Ole har første arbeidsdag om fem dager og siste om tjue (testen over); den siste fjernes først.
+    let revisjon = (await settSlutt(konto.ada, R, ole.id, null, ole.revisjon)).revisjon
+    const forst = hverdag(addDays(iDag, 400))
+    const deler = [{ fra: forst, anker: forst, status: S_ID.research, regel: { frekvens: 'uke', intervall: 1, ukedager: [weekdayIndex(forst) + 1], slutt: { type: 'antall', antall: 3 } } }]
+    await p.kall(konto.pia, 'select public.personal_lagre_statusserie($1, $2, $3, null, null)', [R, ole.id, JSON.stringify(deler)])
+    // Forbi horisonten: ingenting står ennå i kalenderen.
+    expect(await dagerMed(ole.id, addDays(forst, -30), addDays(forst, 30))).toEqual([])
+    const krav = await feilFra(() => settSlutt(konto.ada, R, ole.id, addDays(iDag, 30), revisjon))
+    expect(krav?.code).toBe('PT428')
+    expect(krav?.message).toBe(`Siste arbeidsdag ${dato(addDays(iDag, 30))} fjerner 1 gjentakelse som går videre fra kalenderen til Ole Testesen. Det kan ikke angres. Bekreft for å lagre datoen.`)
+    const { fjernes } = JSON.parse(krav!.detail!) as { fjernes: Record<string, number> }
+    revisjon = (await settSlutt(konto.ada, R, ole.id, addDays(iDag, 30), revisjon, fjernes)).revisjon
+    expect((await p.kall<Serie[]>(konto.pia, 'select public.personal_statusserier($1)', [R])).filter((s) => s.medarbeider === ole.id).every((s) => s.siste! <= addDays(iDag, 30))).toBe(true)
+    // En gjentakelse som alt er avsluttet, telles ikke igjen.
+    expect((await settSlutt(konto.ada, R, ole.id, addDays(iDag, 25), revisjon)).perioder).toEqual([{ fra: addDays(iDag, 5), til: addDays(iDag, 25), lagtTil: iDag, medlemTil: null }])
   })
 
   it('fjerner også statusene fra felles aktiviteter etter datoen, og gir dem tilbake når datoen fjernes', async () => {
