@@ -25,7 +25,10 @@ const Kontekst = createContext<Forfatterkontekst | null>(null)
 export function Forfatterkilde({ systemarkitekt = false, children }: { systemarkitekt?: boolean; children: ReactNode }) {
   const meg = useProfil()
   const profiler = useProfiloppslag()
-  const lenker = useAvatarlenker(useKjenteProfilkort())
+  const kjente = useKjenteProfilkort()
+  // Den innloggede slås ikke opp i minnet (`useForfatter`), så eget bilde tas med her.
+  const bildegrunnlag = useMemo(() => [meg, ...kjente.filter((k) => k.id !== meg.id)], [meg, kjente])
+  const lenker = useAvatarlenker(bildegrunnlag)
   const verdi = useMemo(() => ({ meg, systemarkitekt, profiler, lenker }), [meg, systemarkitekt, profiler, lenker])
   return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
 }
