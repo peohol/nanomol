@@ -1,0 +1,18 @@
+{
+  "id": "20261221-102157-bedfcb",
+  "semver": "minor",
+  "opprettet": "2026-12-21T10:21:57Z",
+  "sammendrag": "Sluttdato for medarbeidere i personalkalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Lokal administrator og vaktplanansvarlige kan sette «Siste arbeidsdag» for en medarbeider under Medarbeidere, ved siden av «Første arbeidsdag».",
+    "Dagene etter står skravert som «Sluttet» i kalenderen, og medarbeideren kan ikke få vakter eller statuser der og regnes ikke med i bemanningen. Det som alt var lagt inn de dagene, fjernes etter at du har bekreftet det, og gjentakelser stopper på datoen.",
+    "Sluttdatoen kan fjernes igjen. Da er dagene med i kalenderen igjen."
+  ]
+}

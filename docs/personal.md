@@ -2268,7 +2268,12 @@ bindende detaljspesifikasjon.
   3 godkjente feriedager fra kalenderen til …»), med «Bekreft og fjern» og
   «Avbryt». Uten noe å fjerne lagres datoen med en gang, og statuser fra
   felles aktiviteter telles ikke, for de følger aktiviteten (#1157,
-  A-REV-09). Et medlemskap avsluttes i medlemsadministrasjonen (Nanomol Dev);
+  A-REV-09). Den siste arbeidsdagen for en som slutter (#1237), settes og
+  fjernes på samme måte, med de samme bekreftelsene: det som ligger i
+  kalenderen etter datoen, fjernes, og gjentakelsene stopper der. Den kan
+  ikke være før den første arbeidsdagen. Medlemskapet varer, så
+  medarbeideren står i fanen også etter datoen, og når datoen fjernes, er
+  dagene med i kalenderen igjen. Et medlemskap avsluttes i medlemsadministrasjonen (Nanomol Dev);
   kalenderen leverer oppslaget over det som fjernes der, så det kan vises før
   avslutningen (A-REV-10). Fanen og knappene vises bare for dem som kan endre medarbeiderne,
   og en kollega ser ikke vaktene. Hver lagring sender
@@ -2363,7 +2368,8 @@ bindende detaljspesifikasjon.
   serveren; en tom dag utenfor medlemskapet kan ikke velges i flervalget,
   mens en registrering der kan velges og fjernes. Før den første dagen i hele medlemskapshistorikken er
   cellen «Ikke registrert», etter den «Ikke aktiv», og fra en nyansatt ble
-  lagt til og frem til oppstartsdatoen «Ikke begynt» (#1067). Den nyansatte
+  lagt til og frem til oppstartsdatoen «Ikke begynt» (#1067), og etter
+  siste arbeidsdag «Sluttet» så lenge medlemskapet varer (#1237). Den nyansatte
   selv har raden sin i uka, tidslinjen og dagen også før oppstartsdatoen, og
   ser «Du begynner <ukedag og dato>.» øverst i kalenderen og i «Dagen i dag»
   på forsiden (#1158, A-REV-11, personal-design.md §4). Statusens navn, ikon og

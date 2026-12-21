@@ -314,6 +314,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   // #620 (P2c): medarbeiderinnstillingene, medlemmene for utpekingen og «Vis som».
   'personal_sett_kvalifikasjoner(fagmiljo uuid, medarbeider uuid, statuser jsonb, forventet_revisjon bigint)': 'personal',
   'personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint, bekreftet jsonb)': 'personal',
+  'personal_sett_slutt(fagmiljo uuid, medarbeider uuid, slutt date, forventet_revisjon bigint, bekreftet jsonb)': 'personal',
   'personal_lagre_vaktandel(fagmiljo uuid, medarbeider uuid, vaktandel jsonb, forventet_revisjon bigint)': 'personal',
   'personal_medlemmer(fagmiljo uuid)': 'personal',
   'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)': 'personal',
