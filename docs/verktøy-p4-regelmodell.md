@@ -138,6 +138,26 @@ En regel godkjennes per versjon og per innhold. Statusen er siste steg i histori
 
 Beregningen (`beregn`) stopper og sier alle grunnene når regelen bare er tekstlig, avvist eller trukket; når et unntak gjelder **eller ikke er besvart**, eller et pasientforhold er ukjent for regelen; når en bekreftelse mangler; når start- eller måldosen mangler, er ugyldig eller er utenfor et bindende område; når et dosespenn ikke er avklart; når startdatoen ikke er en gyldig dato; når gruppemedlemmet ikke er vurdert eller ikke er med i gruppen; når en verdi mangler eller er ugyldig; eller når resultatet bryter et bindende krav. Den gjetter aldri og utvider aldri en regel lydløst (P5.8).
 
+### 5.1 Godkjenningsnivåene og hvor klinisk status leses (21.12.2026)
+
+Status for en regel er sju separate ting. Ingen av dem følger av en annen, og ingen kan sluttes ut fra en diskusjon, en generell tilslutning, at koden finnes eller at en PR er slått sammen ([prosjektansvar.md](prosjektansvar.md) §7).
+
+| Nivå | Hva det betyr | Autoritativ kilde |
+| --- | --- | --- |
+| Implementert | Regelen finnes i et regelsett med versjon | `src/verktoy/regler/*.ts`, `REGELSETT` i `src/verktoy/tilgjengelighet.ts` |
+| Faglig vurdert | Uavhengig kontrollør har vurdert nøyaktig denne versjonen; utfallet er godkjent, ikke godkjent, bare fagtekst eller fortsatt til kontroll (`Kontrollutfall`) | Godkjenningshistorikken i regelen; regelrapportene og [regeldekningen](verktøy-vdk1-regeldekning.md) lages fra den |
+| Klinisk godkjent i koden | `godkjenningsfeil(r)` er tom: siste steg er `klinisk_godkjent` fra en uavhengig kontrollør for gjeldende versjon og fingeravtrykk, uten åpne valg. Avgrensningen står i regelens kliniske omfang og i merknaden til godkjenningssteget | `godkjenning.ts`; «Regelsettet har N klinisk godkjente regelversjoner» øverst i regeldekningen |
+| Formelt klinisk godkjent av Peder | Kravet i [prosjektfila](prosjekter/verktoy.md) og [pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1 for nye regler | **Registreres ikke i koden i dag; se under** |
+| Spørsmålskatalog kontrollert | Spørsmål, svar og stoppforklaringer er semantisk kontrollert for nøyaktig regelversjonen og fingeravtrykket; ellers vises reservevisningen | `src/verktoy/flyt/katalogkontroll.ts` |
+| Aktiv og tilgjengelig | Gyldig godkjent, ikke erstattet (`erErstattet`), komplett plan (en delplan vises aldri), ingen nødstopp, fersk FEST, og verktøyene vises for brukeren | `tilgjengelighet.ts`, `doseplan.ts`, nødstoppen ([p11-publisering](verktøy-p11-publisering.md), [vdr4-tilgjengelighet](verktøy-vdr4-tilgjengelighet.md)), `VERKTOYENE_VISES_FOR = 'admin'` i `src/verktoy/synlighet.ts` |
+| Produktakseptert | Peders korte aksepttest (P5) i den publiserte appen | [Produktrevisjonen](verktøy-produktrevisjon-2026-11.md) §5; ikke gjennomført per 21.12.2026 |
+
+**Slik leses dagens status:** `npm run verktoy:regler -- kontroll` kontrollerer regelsettene og testmatrisen, og `npm run verktoy:regler -- regeldekning` lager [regeldekningen](verktøy-vdk1-regeldekning.md) med de gyldig godkjente versjonene og hva hvert verktøy faktisk kan beregne. Før ikke godkjenninger inn i en håndskrevet liste; den vil gå ut på dato og konkurrere med koden.
+
+**Hvem som står som kontrollør.** Alle de 15 regelversjonene som er klinisk godkjent i koden per 21.12.2026, har siste steg fra «ChatGPT (uavhengig fagkontrollør)» eller «ChatGPT (uavhengig kontrollør)», gitt 30.10.–05.11.2026 da ChatGPT var den uavhengige kliniske kontrolløren. Peder står i historikken bare som faglig beslutningstaker for enkeltavklaringer (for eksempel sluttdosen 1 mg i escitalopram v13 og v14, 04.11.2026). Ingen godkjenningsstegene sier at Peder har godkjent versjonen formelt. Om de 15 godkjenningene oppfyller kravet om Peders formelle godkjenning, eller må bekreftes av ham, er **uavklart** og ligger hos Peder (Issue #1211). Til det er avgjort: ikke beskriv dem som «godkjent av Peder», og ikke endre godkjenningsstegene eller trekk regler på eget initiativ.
+
+**Etter ChatGPT-ordningen.** Ordningen ble avviklet 14.12.2026 (Issue #766). Der verktøydokumentene sier at ChatGPT kontrollerer, godkjenner eller slår sammen, gjelder nå PR-kontrolløren og den kliniske kontrollen i [prosjektfila](prosjekter/verktoy.md), og Peders formelle godkjenning for nye regler. Hvordan Peders godkjenning skal registreres i godkjenningshistorikken (for eksempel et eget steg med rollen `faglig_beslutningstaker`, som `godkjenningsfeil` i dag ikke krever), er ikke bestemt. Det må avgjøres før neste regel godkjennes (#1211).
+
 Et resultat har status *modellberegning* og et forbehold. `klinisk_godkjent` er bare sann når godkjenningen er gyldig for nøyaktig denne regelversjonen; er regelen merket godkjent uten at godkjenningen gjelder, får resultatet en merknad og behandles som ikke godkjent. Heller ikke en gyldig godkjenning gjør beregningen til en vurdering av den enkelte pasient. Resultatet bærer regel-, regelsett-, modell- og motorversjon; like inndata og like versjoner gir samme resultat (P5.9).
 
 ## 6. Strategiene vurdert (P4.6)

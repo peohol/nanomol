@@ -107,4 +107,34 @@ Før Peder involveres, skal Claude og ChatGPT ha dokumentert at testkasusene vir
 
 **Etter P4 (09.12.2026):** D04-stoppet navngir sikker prevensjon (1.128.6, #351). Den vernede kontrollen av seks P4-forløp i den publiserte administrator-appen ble bestått 11.11.2026 (1.129.2), med 0 avvik på skjerm, i kort kopi og i utskrift ([resultatet](https://github.com/peohol/nanomol/pull/358#issuecomment-6787701123)). P5 er ikke gjennomført. Startporten for K5-D føres i [leveranseplanen](verktøy-klinisk-leveranseplan-2026-11.md) §10.5.
 
+**Status 21.12.2026:** P5 er fortsatt ikke gjennomført. Peder lukket PR #358 (statusføringen) 17.11.2026 fordi han ikke hadde tid til aksepttesten da, ikke fordi innholdet var avvist. De tre syntetiske oppgavene og hva som må kontrolleres på nytt før de gis ham, står i Issue #1212. Klinikertilgang og K5-D er uendret.
+
 **Oppdater denne tabellen med verifiserte funn, ikke med PR-antall eller testantall.**
+
+## 6. Vedtak, forkastede løsninger og åpne beslutninger
+
+En samlet inngang, så nye agenter ikke gjentar løsninger som er prøvd og forkastet. Beslutningene står med begrunnelse i dokumentet det lenkes til; her står bare hva og hvor.
+
+**Gjeldende vedtak**
+
+- **Bare komplette planer.** En delplan vises aldri for klinikere, heller ikke etter en tidligere godkjent regelversjon; i stedet «Komplett plan ikke tilgjengelig» med grunnen (Peder 03.11.2026; [leveranseplanen](verktøy-klinisk-leveranseplan-2026-11.md) §10.4, #319; [beregningsmotoren](verktøy-p5-beregningsmotor.md)).
+- **Direkte overgang er standard ved SSRI → SSRI**, ikke overlapp (Peder 07.11.2026; [P1-grunnlaget](verktøy-p1-strategigrunnlag-2026-11.md) §8, [P4-rapporten](verktøy-p4-rapport-2026-11.md)).
+- **Sluttdosen 1 mg → 0** ved escitalopramnedtrapping gjelder bare voksne under 65 år med kort behandlingstid og uten tidligere seponeringsplager (Peder 04.11.2026, K1.9; [P7-nedtrapping](verktøy-p7-nedtrapping.md)). Den gjelder ikke bytter.
+- **Psychiatrienets tekst vises aldri**, heller ikke oversatt eller omskrevet, og tabellsettet overføres ikke systematisk; regler bygger på selvstendige kilder. Henvendelsen til utgiveren er et frivillig utkast som ikke er sendt (27.10. og 03.11.2026; [rettighetene](verktøy-p3-rettigheter.md)).
+- **Spørsmål med Ja, Nei og Vet ikke** fra semantisk kontrollerte spørsmålskataloger, bundet til regelversjon og fingeravtrykk; «Vet ikke» gir aldri plan, og hvert stopp sier hvilket forhold som stopper og hva klinikeren kan gjøre (P2, #344 og #345; [spørsmålskatalogen](verktøy-sporsmalskatalog.md)).
+- **Kort standardplan og kopi**; faglig grunnlag, kilder og usikkerhet i en frivillig utvidet visning og egen utvidet kopi (P3, #346).
+- **Administratortilgang** (`VERKTOYENE_VISES_FOR = 'admin'`) til Peder har besluttet noe annet (#394).
+- **K5-D gjenbruker motoren**, med klinisk godkjente doseområder i stedet for enkeltstartdoser; ingen ny parallell motor eller ett verktøy per celle ([K5-D-planen](verktøy-k5-dosefleksible-forlop.md), Peder 05.11.2026).
+
+**Forkastede løsninger og hvorfor**
+
+- *Fjerne sperrer eller utvide pasientgrupper for å få flere planer:* gir høyere dekning på bekostning av sikkerheten; uttrykkelig utelukket (Peders oppdrag 10.11.2026, [leveranseplanen](verktøy-klinisk-leveranseplan-2026-11.md) §4).
+- *Automatisk siste trinn til null eller fast nedre grense for alle stoffer:* avvist i fagkontrollen 29.–30.10.2026 fordi siste beregnbare dose ikke er det samme som siste dose pasienten trenger ([P7-nedtrapping](verktøy-p7-nedtrapping.md) §11).
+- *Samme dose som tabletter og dråper samtidig:* ikke uten egen klinisk godkjenning; i escitalopram v14 skjer overgangen mg for mg mellom to trinn ([praktisk dosering](verktøy-praktisk-dosering.md), [K5-D-planen](verktøy-k5-dosefleksible-forlop.md) §3.2).
+- *«Gjelder/Gjelder ikke» og «Da gjelder ikke regelen» (reservevisningen):* uforståelig og selvmotsigende (§1 punkt 2–3).
+- *Lange planer med antakelser, rå preparatlister og utviklertekst i standardvisningen:* skjulte doseringen (§1 punkt 5).
+- *Overlappende overgang mellom to SSRI-er som standard:* svak uavhengig kildestøtte og høyere serotonerg belastning ([P1-grunnlaget](verktøy-p1-strategigrunnlag-2026-11.md) §1 og §8).
+- *Telle godkjente regelversjoner, PR-er eller grønne tester som nytte:* måler ikke om en kliniker får en plan ([leveranseplanen](verktøy-klinisk-leveranseplan-2026-11.md) §8).
+- *Automatisk start av en agent for nye kildesaker:* krever en ny API-nøkkel og en betalt tjeneste; gjennomgangen er manuell ([overvåkingen](verktøy-p12-overvaking.md) §5.3, #1215).
+
+**Åpne beslutninger:** formell klinisk godkjenning og hvordan den registreres (#1211); P5 (#1212); K5-D (#1213); uavklarte kliniske spørsmål fra P1 og regelversjoner som aldri ble kontrollert (#1214); hvem som skal se verktøyene (#394).
