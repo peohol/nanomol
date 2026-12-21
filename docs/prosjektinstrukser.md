@@ -48,20 +48,25 @@ Følg gjeldende instrukser i docs/prosjekter/fag.md på main i peohol/nanomol.
 Til 21.12.2026 hadde hver systemarkitekt fire Claude-prosjekter, ett per
 område. Systemarkitektene går over hver for seg:
 
-1. Sørg for at de gamle prosjektene Nanomol Personal og Nanomol Verktøy ikke
-   har arbeid i gang som bare står i prosjektet (alt varig skal stå i repoet og
-   i Issues).
+1. Lim inn denne setningen i prosjektchatten i Nanomol Personal og Nanomol
+   Verktøy, og vent på svaret: «Prosjektet skal arkiveres. Avslutt eller
+   stopp arbeidet som er i gang, sørg for at alt varig står i repoet og i
+   Issues, og svar kort hva som står igjen.»
 2. Gi Nanomol Dev navnet «Nanomol», og bytt prosjektinstruksen til setningen
    for Nanomol over.
 3. Arkiver Nanomol Personal og Nanomol Verktøy.
 4. Lim inn engangsprompten under i prosjektchatten i Nanomol.
 
 Inntil en systemarkitekt har gått over, arbeider de gamle prosjektene hans
-videre som før: hvert med områdefila som prosjektinstruks, bare i sitt eget
-område, også ved PR-kontroll, og med oppgaver for de andre områdene overlevert
-som Issues. Da finnes det aldri to koordinatorer eller PR-kontrollører for
-samme område hos samme systemarkitekt. Når begge har gått over, fjernes dette
-avsnittet og henvisningene hit i områdefilene.
+videre som før, og denne regelen går for dem foran nanomol.md og
+[pr-kontrollstandard.md](pr-kontrollstandard.md) §1: hvert prosjekt har
+områdefila som prosjektinstruks og arbeider og kontrollerer bare med sin egen
+etikett (`ansvar:<området>`). Oppgaver for de andre områdene overleveres som
+Issues med mottakerens etikett. Flyttes etiketten på en åpen PR, overtar det
+gamle prosjektet for det nye området både arbeid og kontroll, og det første
+stopper sitt. Da finnes det aldri to koordinatorer eller PR-kontrollører for
+samme PR. Når begge har gått over, fjernes dette avsnittet og henvisningene
+hit i områdefilene og i pr-kontrollstandard.md (Issue #1223).
 
 ## Engangsprompten
 
@@ -100,7 +105,9 @@ Steg for koordinatoren i Nanomol, én gang per systemarkitekt:
    gang, hva som er pauset, hva som venter på en beslutning, og avhengigheter.
    Åpne Issues er ingen bestilling, så ingenting nytt startes. En åpen PR som
    ikke er pauset og er klar til kontroll, får en PR-kontrollør etter
-   [prosjektansvar.md](prosjektansvar.md) §6, punkt 7.
+   [prosjektansvar.md](prosjektansvar.md) §6, punkt 7. En PR under arbeid fra
+   et arkivert prosjekt får en ny arbeidstråd når bestillingen fortsatt
+   gjelder; er det uklart, spør systemarkitekten i én setning.
 7. Bekreft tilgangene oppgavene trenger, uten å hente personopplysninger:
    lese- og skrivetilgang til repoet, og Supabase Management API
    (`api.supabase.com`) for samletall og brytere, prøvd med én lesende

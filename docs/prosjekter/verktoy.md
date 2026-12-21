@@ -2,9 +2,10 @@
 
 Instruksen for ansvarsområdet Verktøy i Claude-prosjektet Nanomol. Den kommer
 i tillegg til [nanomol.md](nanomol.md), som leses først og gjelder foran denne.
-Les fila når en oppgave eller PR berører verktøyene i verktøymenyen. (Er denne
-fila prosjektinstruksen din, er prosjektet et av de gamle områdeprosjektene; se
-«Overgangen» i [prosjektinstrukser.md](../prosjektinstrukser.md).)
+Les fila når en oppgave eller PR berører verktøyene i verktøymenyen. (Er denne fila
+prosjektinstruksen din, er prosjektet et av de gamle områdeprosjektene, og da
+går «Overgangen» i [prosjektinstrukser.md](../prosjektinstrukser.md) foran
+nanomol.md og [pr-kontrollstandard.md](../pr-kontrollstandard.md) §1.)
 
 ## Les først
 
@@ -46,6 +47,8 @@ i regeldekningen (`vdk1-regeldekning`, `npm run verktoy:regler -- regeldekning`)
 Der verktøydokumentene sier at ChatGPT kontrollerer, godkjenner eller slår
 sammen, gjelder nå PR-kontrolløren og den kliniske kontrollen under, og Peders
 formelle godkjenning av nye regler (ordningen ble avviklet 14.12.2026, #766).
+Der de sier at koordinatoren tildeler versjonsnumre, gjelder
+[endringslogg.md](../endringslogg.md): nummeret settes automatisk.
 Oversikten over åpne oppgaver og avhengigheter ved overtakelsen 21.12.2026:
 Issue #1216.
 
@@ -66,8 +69,8 @@ nøyaktig denne ene prosjektetiketten.
 - Appens felles UI, design og infrastruktur når endringen har et eget formål
   utenfor verktøyene: Dev ([dev.md](dev.md)). Trenger en verktøyoppgave en
   endring der, gjøres den samlet når det er hensiktsmessig, med kravene i
-  dev.md for den delen; en selvstendig endring med eget formål blir et eget
-  Issue med `ansvar:dev` ([nanomol.md](nanomol.md)). De kliniske kravene under
+  dev.md for den delen; en felles endring andre også skal bruke, eller som
+  skal rulles ut for seg, blir et eget Issue med `ansvar:dev` ([nanomol.md](nanomol.md)). De kliniske kravene under
   gjelder for alt som kan endre verktøyenes kliniske output, uansett etikett.
 - Vaktplaner, fravær og annen intern arbeidsorganisering, også når de har en
   beregningsmotor eller ligger i en meny: Personal ([personal.md](personal.md)).

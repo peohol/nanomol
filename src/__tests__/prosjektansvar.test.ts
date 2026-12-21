@@ -241,7 +241,7 @@ describe('arbeidsoppgaven i PR-beskrivelsen', () => {
       '<!-- for eksempel «Refs #123» -->',
       '- Refs #',
       '- Se annen/repo#5, https://github.com/annen/repo/issues/6 og peohol/nanomol/pull/7',
-      '## Ansvarlig prosjekt',
+      '## Ansvarsområde',
       '- Closes #401',
     ].join('\n')
     expect(arbeidsoppgaver(tekst, REPO)).toEqual([])
@@ -965,7 +965,8 @@ describe('dokumentene sier det samme', () => {
       expect(mal).toContain(`\`${e}\``)
       expect(sakmal).toContain(e)
     }
-    expect(mal).toMatch(/## Ansvarlig prosjekt/)
+    expect(mal).toMatch(/## Ansvarsområde/)
+    expect(mal).toMatch(/Andre områder som berøres/)
     expect(mal).toMatch(/Avhengigheter/)
     expect(mal).toMatch(/utenfor/)
     // Ingen styrende tekst sier lenger at det bare finnes tre prosjekter.
@@ -1030,6 +1031,10 @@ describe('dokumentene sier det samme', () => {
     expect(engangs).toEqual([expect.stringMatching(/^Ta i bruk den nye organiseringen.*«Overtakelse» i docs\/prosjektinstrukser\.md på main i peohol\/nanomol\.$/)])
     expect(instrukser).toMatch(/^## Overtakelse$/m)
     expect(instrukser).toMatch(/^## Overgangen fra fire til to prosjekter$/m)
+    // I overgangen kontrollerer et gammelt områdeprosjekt bare sin egen etikett, så en PR aldri får to kontrollører.
+    const overgang = instrukser.split('## Overgangen fra fire til to prosjekter')[1]!.split(/^## /m)[0]!.replace(/\s+/g, ' ')
+    for (const del of ['denne regelen går for dem foran nanomol.md', 'kontrollerer bare med sin egen etikett', 'overtar det gamle prosjektet for det nye området både arbeid og kontroll', 'aldri to koordinatorer eller PR-kontrollører for samme PR']) expect(overgang).toContain(del)
+    expect(standard.replace(/\s+/g, ' ')).toContain('kontrollerer bare sin egen etikett')
     const overtak = instrukser.split('## Overtakelse')[1]!.replace(/\s+/g, ' ')
     for (const del of ['Rydd prosjektminnet', 'Åpne Issues er ingen bestilling', 'uten å hente personopplysninger', 'Lukk så overleveringssakene']) expect(overtak).toContain(del)
     // Ingen personlige varianter eller GitHub-brukere i instruksene.

@@ -3,8 +3,9 @@
 Instruksen for ansvarsområdet Dev i Claude-prosjektet Nanomol. Den kommer i
 tillegg til [nanomol.md](nanomol.md), som leses først og gjelder foran denne.
 Les fila når en oppgave eller PR berører Dev. (Er denne fila
-prosjektinstruksen din, er prosjektet et av de gamle områdeprosjektene; se
-«Overgangen» i [prosjektinstrukser.md](../prosjektinstrukser.md).)
+prosjektinstruksen din, er prosjektet et av de gamle områdeprosjektene, og da
+går «Overgangen» i [prosjektinstrukser.md](../prosjektinstrukser.md) foran
+nanomol.md og [pr-kontrollstandard.md](../pr-kontrollstandard.md) §1.)
 
 ## Les først
 

@@ -30,13 +30,15 @@ verktøyenes kliniske planer. PR-kontrolløren leser også
 Ansvarsområdene Dev, Personal og Verktøy, slik [prosjektansvar.md](../prosjektansvar.md)
 §1 avgrenser dem. Hver oppgave og PR har nøyaktig én av etikettene
 `ansvar:dev`, `ansvar:personal` og `ansvar:verktoy`: hovedområdet, etter
-oppgavens primære formål (§2). Ansvarlig systemarkitekt er GitHub-brukeren
-plattformen oppgir («GitHub login» i øktens kontekst).
+oppgavens primære formål (§2). Egen systemarkitekt er GitHub-brukeren
+plattformen oppgir («GitHub login» i øktens kontekst); den ansvarlige for en
+oppgave er assignee på Issue-et (§3).
 
 **Flere områder i én oppgave.** Berører en oppgave flere av de tre områdene,
 gjøres den samlet når det er hensiktsmessig, i ett Issue og helst én PR med
-hovedområdets etikett. Den deles bare når delene har eget formål, egen risiko
-eller egne avhengigheter. Kravene i områdefila til hvert område som berøres,
+hovedområdets etikett. Den deles bare når en del har eget formål utover
+oppgaven, som en felles endring andre også skal bruke, eller skal rulles ut for
+seg. Kravene i områdefila til hvert område som berøres,
 gjelder uansett etikett.
 
 ## Ikke ansvar

@@ -24,7 +24,10 @@ mandat (§7.1, punkt 2).
   «Arbeidsoppgave» har egen systemarkitekt som assignee, det vil si
   GitHub-brukeren plattformen oppgir for prosjektet (i Claude Code Projects: «GitHub login» i øktens
   kontekst). Det andre Claude-prosjektets og den andre systemarkitektens PR-er
-  kontrolleres ikke, heller ikke parallelt; oppgi bare riktig eier kort.
+  kontrolleres ikke, heller ikke parallelt; oppgi bare riktig eier kort. Et
+  gammelt områdeprosjekt hos en systemarkitekt som ikke har gått over til
+  Nanomol, kontrollerer bare sin egen etikett
+  ([prosjektinstrukser.md](prosjektinstrukser.md), «Overgangen»).
 - **Omfanget følger innholdet, ikke etiketten.** Berører PR-en flere områder,
   kontrolleres hver del etter kravene for sitt område (som §4.3 for klinisk
   innhold og §4.5 for personalfunksjonene), og risikoen avgjør hvor grundig.

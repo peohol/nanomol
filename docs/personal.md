@@ -76,8 +76,8 @@ Eierskapet følger formålet, ikke filene ([prosjektansvar.md](prosjektansvar.md
 §2). En personalfunksjon blir ikke Verktøys fordi den har en beregningsmotor
 eller ligger i en meny. Trenger en personalfunksjon også en endring av noe
 felles, som modulrammeverket eller tilgangsmodellen, gjøres den samlet når det
-er hensiktsmessig, med Devs krav for den delen; en selvstendig endring med eget
-formål blir et eget Issue til Dev med avhengigheten skrevet ned i begge
+er hensiktsmessig, med Devs krav for den delen; en felles endring andre også
+skal bruke, eller som skal rulles ut for seg, blir et eget Issue til Dev med avhengigheten skrevet ned i begge
 ([prosjektansvar.md](prosjektansvar.md) §2).
 
 **Ingen generell HR-plattform.** Lønn, personalmapper, ansettelser,

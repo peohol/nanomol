@@ -3,8 +3,9 @@
 Instruksen for ansvarsområdet Personal i Claude-prosjektet Nanomol. Den kommer
 i tillegg til [nanomol.md](nanomol.md), som leses først og gjelder foran denne.
 Les fila når en oppgave eller PR berører personalfunksjonene. (Er denne fila
-prosjektinstruksen din, er prosjektet et av de gamle områdeprosjektene; se
-«Overgangen» i [prosjektinstrukser.md](../prosjektinstrukser.md).)
+prosjektinstruksen din, er prosjektet et av de gamle områdeprosjektene, og da
+går «Overgangen» i [prosjektinstrukser.md](../prosjektinstrukser.md) foran
+nanomol.md og [pr-kontrollstandard.md](../pr-kontrollstandard.md) §1.)
 Områdets styringsdokument, med formål, avgrensning, personvern, produktaksept
 og arbeidsløp, er [personal.md](../personal.md).
 
@@ -34,8 +35,8 @@ nøyaktig denne ene prosjektetiketten.
   for dashboardet, brukerkontoene, den generelle tilgangsstyringen og annen
   felles infrastruktur: Dev ([dev.md](dev.md)). Trenger en Personal-oppgave
   en endring der, gjøres den samlet når det er hensiktsmessig, med kravene i
-  dev.md for den delen; en selvstendig endring med eget formål blir et eget
-  Issue med `ansvar:dev` ([nanomol.md](nanomol.md)).
+  dev.md for den delen; en felles endring andre også skal bruke, eller som
+  skal rulles ut for seg, blir et eget Issue med `ansvar:dev` ([nanomol.md](nanomol.md)).
 - Faginnholdet på fagsidene og kurateringen: Fag, i Claude-prosjektet Nanomol
   Fag.
 - Verktøyene i verktøymenyen: Verktøy ([verktoy.md](verktoy.md)). En

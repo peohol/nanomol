@@ -69,9 +69,8 @@ meny.
 **Oppgaver som berører flere områder.** Innenfor Nanomol gjøres en oppgave som
 berører flere av Dev, Personal og Verktøy, samlet når det er hensiktsmessig, i
 ett Issue og helst én PR med hovedområdets etikett. Den deles ikke bare fordi
-den krysser en områdegrense, men når delene har eget formål, egen risiko eller
-egne avhengigheter, som en selvstendig endring av designsystemet, en felles
-komponent eller tilgangsmodellen. Kravene til hvert område som berøres, gjelder
+den krysser en områdegrense, men når en del har eget formål utover oppgaven,
+som en felles endring andre også skal bruke, eller skal rulles ut for seg. Kravene til hvert område som berøres, gjelder
 uansett etikett: arbeidstråden følger områdefilene, og PR-kontrolløren
 kontrollerer etter innholdet og risikoen
 ([pr-kontrollstandard.md](pr-kontrollstandard.md) §1). Arbeid mellom Nanomol og
