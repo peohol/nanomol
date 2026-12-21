@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-21T21:57:16.767Z. Stoffene sist lest fra databasen 2026-12-21T04:28:15.265Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-21T21:58:13.770Z. Stoffene sist lest fra databasen 2026-12-21T04:28:15.265Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 84 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 47 · Blokkert: 1 · Utenfor køen: 1
+Klar: 84 · Venter på godkjenning: 2 · Publisert: 47 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **eslikarbazepin** (eslikarbazepin-0144), frist 2026-12-22T00:56:17.419Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
@@ -15,6 +15,7 @@ Klar: 84 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 47 · Blokke
 
 ## Blokkert
 
+- **eslikarbazepin**: Venter på fagansvarliges valgkort om tredje kontrollrunde. Rev. 16 er ferdig rettet i grenen.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 
 ## Køen
