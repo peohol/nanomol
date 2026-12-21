@@ -44,9 +44,11 @@ CREATE OR REPLACE FUNCTION personal.aktiv_paa(m personal.medarbeidere, dag date)
 AS $function$
   select case
     when m.syntetisk_navn is not null then dag >= greatest(m.aktiv_fra, m.oppstart) and (m.aktiv_til is null or dag <= m.aktiv_til)
+      and (m.slutt is null or dag <= m.slutt)
     else exists (
       select 1 from personal.medarbeiderperioder p
       where p.medarbeider_id = m.id and greatest(p.fra, p.oppstart) <= dag and (p.til is null or dag <= p.til)
+        and (p.slutt is null or dag <= p.slutt)
     )
   end
 $function$;
@@ -7468,18 +7470,24 @@ CREATE OR REPLACE FUNCTION personal.perioder_json(m personal.medarbeidere)
  SET search_path TO ''
 AS $function$
   with perioder as (
-    select p.fra, p.til, p.oppstart from personal.medarbeiderperioder p
+    select p.fra, p.til, p.oppstart, p.slutt from personal.medarbeiderperioder p
     where p.medarbeider_id = m.id and m.syntetisk_navn is null
     union all
-    select m.aktiv_fra, m.aktiv_til, m.oppstart where m.syntetisk_navn is not null
+    select m.aktiv_fra, m.aktiv_til, m.oppstart, m.slutt where m.syntetisk_navn is not null
+  ),
+  effektive as (
+    select p.*, s.sluttet, case when s.sluttet then p.slutt else p.til end as sist
+    from perioder p
+    cross join lateral (select p.slutt is not null and (p.til is null or p.slutt < p.til) as sluttet) s
   )
   select coalesce(jsonb_agg(
-    jsonb_build_object('fra', greatest(p.fra, p.oppstart), 'til', p.til)
+    jsonb_build_object('fra', greatest(p.fra, p.oppstart), 'til', p.sist)
       || case when p.oppstart is not null then jsonb_build_object('lagtTil', p.fra) else '{}'::jsonb end
+      || case when p.sluttet then jsonb_build_object('medlemTil', p.til) else '{}'::jsonb end
     order by p.fra
   ), '[]'::jsonb)
-  from perioder p
-  where p.til is null or p.til >= greatest(p.fra, p.oppstart)
+  from effektive p
+  where p.sist is null or p.sist >= greatest(p.fra, p.oppstart)
 $function$;
 
 CREATE OR REPLACE FUNCTION personal.planlagt(medarbeider uuid, fra date, til date)

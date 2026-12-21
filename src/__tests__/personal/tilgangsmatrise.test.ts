@@ -247,6 +247,12 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, k.annen, addDays(k.dag, 3), k.medarbeiderrevisjon, JSON.stringify(k.oppstartFjerner)],
     endrer: ['medarbeidere', 'innstillingslogg', 'oppforinger'],
   },
+  // #1237: siste arbeidsdag; så langt frem at ingenting fjernes og ingen bekreftelse trengs.
+  'personal_sett_slutt(fagmiljo uuid, medarbeider uuid, slutt date, forventet_revisjon bigint, bekreftet jsonb)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.annen, addDays(k.dag, 1500), k.medarbeiderrevisjon, null],
+    endrer: ['medarbeidere', 'innstillingslogg'],
+  },
   'personal_medlemmer(fagmiljo uuid)': {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo],
@@ -529,6 +535,13 @@ const FORRETNINGSFEIL: { signatur: string; hva: string; argumenter: (k: Kontekst
     signatur: 'personal_sett_oppstart(fagmiljo uuid, medarbeider uuid, oppstart date, forventet_revisjon bigint, bekreftet jsonb)',
     hva: 'noe å fjerne som ikke er bekreftet',
     argumenter: (k) => [k.fagmiljo, k.annen, addDays(k.dag, 3), k.medarbeiderrevisjon],
+    kode: 'PT428',
+  },
+  {
+    signatur: 'personal_sett_slutt(fagmiljo uuid, medarbeider uuid, slutt date, forventet_revisjon bigint, bekreftet jsonb)',
+    hva: 'noe å fjerne etter datoen som ikke er bekreftet',
+    // Fra i morgen: fraværet og prøvedagen etter i dag fjernes.
+    argumenter: (k) => [k.fagmiljo, k.annen, iDag, k.medarbeiderrevisjon, null],
     kode: 'PT428',
   },
   {

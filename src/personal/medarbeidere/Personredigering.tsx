@@ -5,7 +5,7 @@ import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Bekreftelseskrav, settKvalifikasjoner } from '../kommandoer'
 import { kvalifisertI, periodestart, type Innstillinger, type Medarbeider, type Medarbeidergrunnlag } from './modell'
-import { Oppstart } from './Oppstart'
+import { Oppstart, Slutt } from './Arbeidsdager'
 import { Vaktandel } from './Vaktandel'
 
 /** Vaktene som er valgt, og det de ble valgt ut fra: vaktene og perioden. */
@@ -20,7 +20,7 @@ const sammeVakter = (a: string[], b: string[]) => [...a].sort().join() === [...b
 /**
  * Det kalenderen eier for én medarbeider: hvilke vakter hen kan ta, og
  * vaktandelen (§7.4). Navnet og stillingen kommer fra profilen og endres der.
- * Vaktene lagres med «Lagre», den første arbeidsdagen og vaktandelen med hver
+ * Vaktene lagres med «Lagre», den første og siste arbeidsdagen og vaktandelen med hver
  * endring. De to prinsippene står hver for seg (#1111): det som lagres med en
  * gang, står under sin egen overskrift og kvitteres med «Lagret», og utgangen
  * heter «Lukk» når det ikke er noe å avbryte. Hver lagring sender revisjonen
@@ -71,7 +71,7 @@ export function Personredigering({
   }
   const [feil, setFeil] = useState<string | null>(null)
   const [arbeider, setArbeider] = useState(false)
-  /** Noe er lagret med en gang i dette vinduet (første arbeidsdag, vaktandel). */
+  /** Noe er lagret med en gang i dette vinduet (første og siste arbeidsdag, vaktandel). */
   const [straks, setStraks] = useState(false)
   const id = useId()
 
@@ -82,7 +82,7 @@ export function Personredigering({
       setLagret(await endring())
       return true
     } catch (e) {
-      // Et krav om bekreftelse er ingen feil: det vises der lagringen ble bedt om (første arbeidsdag).
+      // Et krav om bekreftelse er ingen feil: det vises der lagringen ble bedt om (første og siste arbeidsdag).
       if (!(e instanceof Bekreftelseskrav)) setFeil(e instanceof Error ? e.message : 'Noe gikk galt. Prøv igjen.')
       return false
     } finally {
@@ -173,6 +173,7 @@ export function Personredigering({
             </p>
           )}
           {vakter && <Oppstart fagmiljo={fagmiljo} medarbeider={m} grunnlag={grunnlag} arbeider={arbeider} onLagre={lagreStraks} />}
+          {vakter && <Slutt fagmiljo={fagmiljo} medarbeider={m} grunnlag={grunnlag} arbeider={arbeider} onLagre={lagreStraks} />}
           {andel && <Vaktandel fagmiljo={fagmiljo} medarbeider={m} grunnlag={grunnlag} arbeider={arbeider} onLagre={lagreStraks} />}
         </section>
       )}

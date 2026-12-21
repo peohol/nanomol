@@ -11208,6 +11208,7 @@ declare
   start date;
   forste date;
   foer date;
+  sist date;
   k uuid;
   fjernes jsonb;
   liste text;
@@ -11219,10 +11220,12 @@ begin
   if m.syntetisk_navn is not null then
     start := m.aktiv_fra;
     foer := m.oppstart;
+    sist := m.slutt;
   else
     select * into periode from personal.medarbeiderperioder p where p.medarbeider_id = m.id order by p.fra desc limit 1;
     start := periode.fra;
     foer := periode.oppstart;
+    sist := periode.slutt;
   end if;
   if personal_sett_oppstart.oppstart is not distinct from foer then
     return personal.innstillinger_json(m);
@@ -11235,6 +11238,10 @@ begin
     end if;
     if personal_sett_oppstart.oppstart > dag + 730 then
       raise exception 'Oppstartsdatoen kan være høyst to år frem i tid.' using errcode = '22023';
+    end if;
+    if personal_sett_oppstart.oppstart > sist then
+      raise exception 'Første arbeidsdag kan ikke være etter siste arbeidsdag (%).', to_char(sist, 'DD.MM.YYYY')
+        using errcode = '22023';
     end if;
     select min(o.dato) into forste from personal.oppforinger o
     where o.medarbeider_id = m.id and o.dato >= start and o.dato < least(personal_sett_oppstart.oppstart, dag);
@@ -11292,6 +11299,105 @@ begin
       array(select g::date from generate_series(greatest(start, dag), foer - 1, interval '1 day') g), m.id);
   end if;
   perform personal.logg_innstilling(m, 'oppstart', jsonb_build_object('oppstart', foer), jsonb_build_object('oppstart', personal_sett_oppstart.oppstart));
+  return personal.innstillinger_json(m);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.personal_sett_slutt(fagmiljo uuid, medarbeider uuid, slutt date, forventet_revisjon bigint, bekreftet jsonb DEFAULT NULL::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  m personal.medarbeidere;
+  periode personal.medarbeiderperioder;
+  dag date;
+  forste date;
+  foer date;
+  fra date;
+  siste date;
+  k uuid;
+  fjernes jsonb;
+  liste text;
+begin
+  perform personal.krev_skrivetilgang(personal_sett_slutt.fagmiljo, 'editPeople');
+  perform personal.las_oppsett(personal_sett_slutt.fagmiljo, true);
+  m := personal.las_medarbeider(personal_sett_slutt.fagmiljo, personal_sett_slutt.medarbeider, personal_sett_slutt.forventet_revisjon);
+  dag := personal.i_dag(m.fagmiljo_id);
+  if m.syntetisk_navn is not null then
+    forste := greatest(m.aktiv_fra, m.oppstart);
+    foer := m.slutt;
+  else
+    select * into periode from personal.medarbeiderperioder p where p.medarbeider_id = m.id order by p.fra desc limit 1;
+    forste := greatest(periode.fra, periode.oppstart);
+    foer := periode.slutt;
+  end if;
+  if personal_sett_slutt.slutt is not distinct from foer then
+    return personal.innstillinger_json(m);
+  end if;
+
+  if personal_sett_slutt.slutt is not null then
+    if personal_sett_slutt.slutt < forste then
+      raise exception 'Siste arbeidsdag kan ikke være før første arbeidsdag (%).', to_char(forste, 'DD.MM.YYYY')
+        using errcode = '22023';
+    end if;
+    select max(o.dato) into siste from personal.oppforinger o
+    where o.medarbeider_id = m.id and o.dato > personal_sett_slutt.slutt and o.dato < dag;
+    if siste is not null then
+      raise exception '% har statuser i kalenderen til %, så siste arbeidsdag kan ikke være tidligere enn det.',
+        personal.medarbeidernavn(m), to_char(siste, 'DD.MM.YYYY') using errcode = '22023';
+    end if;
+    fra := greatest(personal_sett_slutt.slutt + 1, dag);
+    -- Det som fjernes under, må være bekreftet slik det er nå. Oppsettet er
+    -- låst over, så ingenting kommer til mellom tellingen og slettingen.
+    fjernes := personal.planlagt(m.id, fra, null);
+    liste := personal.oppramsing(fjernes);
+    if liste is not null and personal_sett_slutt.bekreftet is distinct from fjernes then
+      raise exception 'Siste arbeidsdag % fjerner % fra kalenderen til %. Det kan ikke angres. Bekreft for å lagre datoen.',
+        to_char(personal_sett_slutt.slutt, 'DD.MM.YYYY'), liste, personal.medarbeidernavn(m)
+        using errcode = 'PT428', detail = jsonb_build_object('fjernes', fjernes)::text;
+    end if;
+  end if;
+
+  -- Datoen først, så det som fjernes nedenfor, ikke legges inn igjen av
+  -- avstemmingen av aktivitetsstatusene (den regner med `aktiv_paa`).
+  if m.syntetisk_navn is null then
+    update personal.medarbeiderperioder p set slutt = personal_sett_slutt.slutt where p.id = periode.id;
+  end if;
+  update personal.medarbeidere x
+  set slutt = case when x.syntetisk_navn is not null then personal_sett_slutt.slutt end,
+    revisjon = x.revisjon + 1
+  where x.id = m.id
+  returning * into m;
+
+  if personal_sett_slutt.slutt is not null then
+    -- Gjentakelsene slutter på datoen (tidligst i går, siden ingen dag i
+    -- vinduet før i dag har statuser), så de ikke prøver å skrive dager
+    -- medarbeideren ikke er med. Det som står fra `fra`, fjernes uten unntak i
+    -- seriene, som når medlemskapet avsluttes.
+    perform personal.avslutt_statusserier(m.id, fra - 1);
+    perform personal.las_dag(m.fagmiljo_id, d.dato)
+    from (select distinct o.dato from personal.oppforinger o where o.medarbeider_id = m.id and o.dato >= fra order by 1) d;
+    perform set_config('personal.serieoperasjon', 'ja', true);
+    delete from personal.oppforinger o where o.medarbeider_id = m.id and o.dato >= fra;
+    perform set_config('personal.serieoperasjon', '', true);
+    for k in
+      select distinct c.kladd_id from personal.kladdceller c where c.medarbeider_id = m.id and c.dato >= fra
+    loop
+      perform personal.las_kladd(m.fagmiljo_id);
+      delete from personal.kladdceller c where c.kladd_id = k and c.medarbeider_id = m.id and c.dato >= fra;
+      perform personal.etter_kladdendring(k);
+    end loop;
+  end if;
+  -- Dager som blir med igjen, får statusene fra felles aktiviteter
+  -- (avstemmingen tar bare dagene fra i dag til horisonten).
+  if foer < coalesce(personal_sett_slutt.slutt, 'infinity'::date) then
+    perform personal.avstem_aktivitetsstatuser(m.fagmiljo_id,
+      array(select g::date from generate_series(greatest(foer + 1, dag),
+        least(coalesce(personal_sett_slutt.slutt, 'infinity'::date), personal.seriehorisont(m.fagmiljo_id)), interval '1 day') g), m.id);
+  end if;
+  perform personal.logg_innstilling(m, 'slutt', jsonb_build_object('slutt', foer), jsonb_build_object('slutt', personal_sett_slutt.slutt));
   return personal.innstillinger_json(m);
 end;
 $function$;

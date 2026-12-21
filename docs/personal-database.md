@@ -409,6 +409,27 @@ lenger er med etter i dag, kan ikke endres («… er ikke lenger medarbeider.»)
   stopper endringen, så historikken ikke skrives om. Endringen logges i
   `personal.innstillingslogg` (`oppstart`), og svaret
   (`personal.innstillinger_json`) har nå også periodene.
+- **Siste arbeidsdag** ([#1237](https://github.com/peohol/nanomol/issues/1237),
+  `*_personal_slutt.sql`): `public.personal_sett_slutt(fagmiljø, medarbeider,
+  slutt, revisjon, bekreftet)` er motstykket til oppstartsdatoen, med den
+  samme myndigheten (`editPeople`), låsingen og bekreftelsen (`PT428` med
+  oppramsingen, til tallene fra `personal.planlagt` for dagene etter sendes
+  tilbake). Datoen står på medlemsperioden (`personal.medarbeiderperioder.slutt`,
+  for en syntetisk medarbeider `personal.medarbeidere.slutt`), og
+  `personal.aktiv_paa` er usann dagene etter, så alt som regner med den,
+  følger uten egne regler. Medlemskapet endres ikke: `personal.aktiv_fremover`
+  er som før, så medarbeideren står i lista og kan endres, og datoen kan
+  fjernes. `personal.perioder_json` gir perioden til og med datoen og
+  `medlemTil` (medlemskapets egen siste dag, tom når det er åpent), så appen
+  viser «Sluttet» dagene etter. Datoen kan ikke være før første arbeidsdag
+  (heller ikke `personal_sett_oppstart` etter den, og en begrensning på
+  tabellene sikrer det), og en status på en tidligere dag etter datoen
+  stopper endringen. Når den settes, slutter gjentakelsene
+  (`personal.avslutt_statusserier`) på datoen, tidligst i går, og
+  registreringene og kladdcellene fra dagen etter (tidligst i dag) fjernes
+  uten unntak i seriene, som når medlemskapet avsluttes. Dager som blir med
+  igjen, får statusene fra felles aktiviteter. Endringen logges i
+  `personal.innstillingslogg` (`slutt`).
 - `public.personal_medlemmer(fagmiljø)` gir den lokale administratoren de
   aktive medlemmene å velge vaktplanansvarlige blant (`managePlanners`).
 - **«Ny»** (`*_personal_ny_medarbeider.sql`): en medarbeider er ny til
