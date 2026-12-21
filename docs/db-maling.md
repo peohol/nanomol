@@ -14,25 +14,35 @@ Ingen belastningstest: målingen kaller ikke appen, og den endrer ingenting.
 - Arbeidsflyten `.github/workflows/db-maling.yml` måler hver tredje time (og
   kan startes for hånd), bare fra `main`, med `SUPABASE_ACCESS_TOKEN` fra miljøet
   `produksjon`.
-- Hver måling legges som én JSON-linje i `db-malinger.jsonl`, som lagres som
-  artefaktet `db-malinger` i kjøringen (beholdes i 90 dager). Hver kjøring henter
-  artefaktet fra forrige vellykkede kjøring, legger målingen til og lagrer hele
-  historikken på nytt, så det nyeste artefaktet har alt. Ingenting pushes til
-  Git, så målingene utløser verken CI eller noen utrulling i Vercel (Vercel
-  bygger hver gren som pushes, også en gren uten appen). Har ingen kjøring lyktes
-  på 90 dager, begynner historikken på nytt.
-- Rapporten står i sammendraget for kjøringen. Den kan også lages fra en
-  hvilken som helst økt med tilgangstokenet, med historikken lastet ned fra den
-  nyeste kjøringen (*Actions → Databasemåling → Artifacts*):
+- Hver måling legges som én JSON-linje i historikken, som lagres komprimert
+  som driftsfilen `db-malinger.jsonl.gz` i `intern.driftsfiler`
+  (`src/drift/driftslager.ts`). Bare arbeidsflytene skriver der, med
+  tilgangstokenet; verken appen, API-et eller tjenesterollen når tabellen.
+  Historikken ligger ikke som artefakt eller i sammendraget, fordi alle kan se
+  dem i et offentlig repo, og ikke i Git: ingenting pushes, så målingene
+  utløser verken CI eller noen utrulling i Vercel. Loggen fra kjøringen sier
+  bare at målingen er lagret. Kan historikken ikke leses, stopper målingen i
+  stedet for å begynne på nytt, og en ny historikk lages aldri over en som
+  finnes.
+- Rapporten lages fra en hvilken som helst økt med tilgangstokenet. Den leser
+  bare, med den skrivebeskyttede spørringen i Management API; i en agentøkt
+  der proxyen setter inn tokenet, gis `SUPABASE_ACCESS_TOKEN` en vilkårlig
+  verdi:
 
   ```
-  npm run -s db:maling -- rapport --historikk db-malinger.jsonl
+  SUPABASE_ACCESS_TOKEN=x npm run -s db:maling -- rapport
   ```
 
-  `--historikk` kan gis flere ganger; filene slås sammen. Målingene fra før
-  arbeidsflyten kom på plass (fra 6.11.2026) ligger i prosjektets delte mappe,
-  `database/db-malinger.jsonl`.
-- `npm run -s db:maling -- maling --historikk <fil>` tar én måling for hånd.
+  `--historikk <fil.jsonl>` kan gis flere ganger, til `rapport` og `maling`;
+  målingene i filene slås sammen med historikken (én per tidspunkt).
+  Målingene fra før arbeidsflyten kom på plass (fra 6.11.2026) ligger i
+  prosjektets delte mappe, `database/db-malinger.jsonl`.
+- `npm run -s db:maling -- maling` tar én måling for hånd og lagrer den.
+  Det skriver i produksjonen, så det gjøres av arbeidsflyten
+  (*Run workflow*), ikke fra en økt.
+- Historikken har målingene fra de siste 120 døgnene (`BEVARES_DOGN`), om lag
+  2 MB komprimert; den skrives på nytt ved hver måling. Fram til 21.12.2026 lå
+  den som artefaktet `db-malinger` i hver kjøring (#1225).
 
 ## Hva en måling inneholder
 

@@ -1,9 +1,12 @@
 /**
  * Skånsom måling av produksjonsdatabasen (docs/db-maling.md):
  *
- *   npm run db:maling -- maling  --historikk <fil.jsonl>   # legger én måling til historikken
- *   npm run db:maling -- rapport --historikk <fil.jsonl> […] # skriver sammenligningen i Markdown;
- *                                                          # flere historikkfiler slås sammen
+ *   npm run db:maling -- maling              # legger én måling til historikken i driftslageret
+ *   npm run db:maling -- rapport             # skriver sammenligningen i Markdown
+ *
+ * Historikken ligger komprimert i `intern.driftsfiler` (`src/drift/driftslager.ts`).
+ * `--historikk <fil.jsonl>` kan gis flere ganger til begge: `maling` tar
+ * målingene i filene inn i historikken, `rapport` tar dem med i rapporten.
  *
  * En måling henter maskinens metrikker én gang, gjør to små skrivebeskyttede
  * spørringer (statistikktabellene og loggen etter de planlagte jobbene) og tre
@@ -15,25 +18,32 @@
  * Trenger `SUPABASE_ACCESS_TOKEN` (Management API). `SUPABASE_PROJECT_REF`
  * velger et annet prosjekt enn produksjonen.
  */
-import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import {
   beregningsstorrelse,
   fraMetrikker,
   lesHistorikk,
   lesMetrikker,
   rapport,
+  skrivHistorikk,
+  slaSammen,
   type Funksjonsteller,
   type Jobbteller,
   type Maling,
   type Rpctrafikk,
   type Trafikk,
 } from '../src/drift/dbmaling'
+import { lesDriftsfil, skrivDriftsfil } from '../src/drift/driftslager'
 import { hent, management, PROSJEKT, sql } from '../src/drift/managementApi'
 
 const REF = PROSJEKT
 const STANDARDVINDU_TIMER = 3
 const MAKS_VINDU_TIMER = 24
 const LOGGFORSINKELSE_MIN = 10
+const HISTORIKKFIL = 'db-malinger.jsonl.gz'
+/** Så lenge en måling står i historikken. Rapporten bruker sju døgn om gangen; fire måneder holder til å sammenligne faser. */
+const BEVARES_DOGN = 120
 
 function stopp(melding: string): never {
   console.error(melding)
@@ -150,8 +160,20 @@ async function jobber(): Promise<Record<string, Jobbteller> | undefined> {
   }
 }
 
-async function mal(historikkfil: string) {
-  const historikk = existsSync(historikkfil) ? lesHistorikk(readFileSync(historikkfil, 'utf8')) : []
+/** Historikken i driftslageret; `null` når den ikke finnes ennå. */
+async function lagret(): Promise<Maling[] | null> {
+  const fil = await lesDriftsfil(HISTORIKKFIL)
+  return fil === null ? null : lesHistorikk(gunzipSync(fil).toString('utf8'))
+}
+
+/** Målingene i historikkfilene som er gitt med `--historikk`. */
+function fraFiler(filer: readonly string[]): Maling[] {
+  return filer.flatMap((f) => (existsSync(f) ? lesHistorikk(readFileSync(f, 'utf8')) : []))
+}
+
+async function mal(filer: readonly string[]) {
+  const forrigeHistorikk = await lagret()
+  const historikk = slaSammen(forrigeHistorikk ?? [], fraFiler(filer))
   const naa = new Date()
   // Loggene kommer fram med noen minutters forsinkelse, så trafikkvinduet slutter litt før nå
   // og begynner der forrige måling sluttet, slik at ingen kall telles to ganger eller faller ut.
@@ -192,27 +214,25 @@ async function mal(historikkfil: string) {
     ...(planlagte ? { jobber: planlagte } : {}),
     trafikk: api,
   }
-  appendFileSync(historikkfil, `${JSON.stringify(maling)}\n`)
-  console.log(
-    `Måling ${maling.tid}: ${maling.kapasitet.beregning}, ${maling.minne.ledigMB} MB ledig, ${maling.minne.swapBruktMB} MB swap, ` +
-      `databasen ${maling.databaseMB} MB, ${api.kall} API-kall siden ${api.fra}.`,
-  )
+  const eldst = naa.getTime() - BEVARES_DOGN * 86_400_000
+  const ny = slaSammen(historikk, [maling]).filter((m) => Date.parse(m.tid) >= eldst)
+  // En ny fil lages uten å kunne overskrive en som finnes (`driftslager.ts`).
+  await skrivDriftsfil(HISTORIKKFIL, gzipSync(skrivHistorikk(ny)), forrigeHistorikk !== null)
+  // Loggen i et offentlig repo viser ikke tallene; de står i historikken.
+  console.log(`Måling ${maling.tid} lagret; historikken har ${ny.length} målinger.`)
 }
 
 const argumenter = process.argv.slice(2).filter((a) => a !== '--')
 const kommando = argumenter[0]
-/** `--historikk` kan gis flere ganger til rapporten; en måling legges til den første. */
 const filer = argumenter.flatMap((a, i) => (a === '--historikk' && argumenter[i + 1] ? [argumenter[i + 1] as string] : []))
-const BRUK = 'Bruk: db-maling (maling|rapport) --historikk <fil.jsonl> [--historikk <fil.jsonl> …]'
-const [forste] = filer
-if (!forste) stopp(BRUK)
+const BRUK = 'Bruk: db-maling (maling|rapport) [--historikk <fil.jsonl> …]'
+const feilmelding = (feil: unknown) => (feil instanceof Error ? feil.message : String(feil))
 
 if (kommando === 'maling') {
-  await mal(forste).catch((feil: unknown) => stopp(`Målingen feilet: ${feil instanceof Error ? feil.message : String(feil)}`))
+  await mal(filer).catch((feil: unknown) => stopp(`Målingen feilet: ${feilmelding(feil)}`))
 } else if (kommando === 'rapport') {
-  const unike = new Map<string, Maling>()
-  for (const f of filer) if (existsSync(f)) for (const m of lesHistorikk(readFileSync(f, 'utf8'))) unike.set(m.tid, m)
-  console.log(rapport([...unike.values()]))
+  const historikk = await lagret().catch((feil: unknown) => stopp(`Fikk ikke lest historikken: ${feilmelding(feil)}`))
+  console.log(rapport(slaSammen(historikk ?? [], fraFiler(filer))))
 } else {
   stopp(BRUK)
 }

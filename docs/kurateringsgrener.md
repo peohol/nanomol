@@ -143,11 +143,11 @@ nøkkelen (`src/kuratering/endepunkt.ts`); nøkkelen kontrolleres i databasen:
   `{"handling": "...", "data": {...}}`. Svarer med JSON, og med
   403/404/409/400 for feilkodene over.
 - `POST /api/kuratering-mcp`: de samme handlingene som MCP-verktøy
-  (`src/kuratering/handlinger.ts`), for ChatGPT og andre MCP-klienter.
-  Nøkkelen i `Authorization: Bearer`, eller i adressen (`?nokkel=`) for en
-  klient som ikke kan sende overskrifter. En nøkkel i adressen kan havne i
-  Vercels forespørselslogg; lag en ny med `ny_agentnokkel` hvis den kan ha
-  kommet på avveie. I tillegg har koblingen verktøyet `instruks`, som gir
+  (`src/kuratering/handlinger.ts`), for MCP-klienter. Nøkkelen i
+  `Authorization: Bearer`, som for HTTP. En nøkkel i adressen avvises, fordi
+  adresser havner i forespørselslogger; en klient som ikke kan sende
+  overskrifter, kan ikke bruke inngangen. Lag en ny nøkkel med
+  `ny_agentnokkel` hvis en kan ha kommet på avveie. I tillegg har koblingen verktøyet `instruks`, som gir
   kontrollørinstruksen (`docs/kontrollorinstruks.md`) med kuratorprotokollen
   (`docs/kuratorprotokoll.md`) etter, slik de står i den utlagte versjonen; `initialize` og beskrivelsen av `oversikt` sier at den
   leses først. ChatGPT husker verktøylisten og `initialize` fra da koblingen

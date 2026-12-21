@@ -628,7 +628,7 @@ describe('følg agenten', () => {
 })
 
 describe('agentene', () => {
-  it('lister agentene og lager en ny nøkkel som vises én gang, med adressen til ChatGPT', async () => {
+  it('lister agentene og lager en ny nøkkel som vises én gang, med adressene uten nøkkelen i', async () => {
     const k = klient()
     const { rerender } = render(<Kurateringsoversikt apen klient={k} onLukk={vi.fn()} />)
     const liste = await screen.findByRole('list', { name: 'Agentene' })
@@ -640,15 +640,18 @@ describe('agentene', () => {
     await userEvent.click(within(liste).getByRole('button', { name: 'Bekreft ny nøkkel til ChatGPT monografikurator.' }))
     await waitFor(() => expect(k.nyAgentnokkel).toHaveBeenCalledWith('chatgpt-monografkurator'))
     expect(await screen.findByText(/Fikk ikke hentet: Nettverksfeil/)).toBeTruthy()
-    const mcp = screen.getByRole('textbox', { name: 'Adressen til ChatGPT (MCP)' }) as HTMLInputElement
-    expect(mcp.value).toBe(`${window.location.origin}/api/kuratering-mcp?nokkel=far_${'b'.repeat(64)}`)
+    const verdi = (navn: string) => (screen.getByRole('textbox', { name: navn }) as HTMLInputElement).value
+    expect(verdi('Nøkkelen')).toBe(`far_${'b'.repeat(64)}`)
+    // Nøkkelen sendes som overskrift; adressene har den aldri i seg, fordi de havner i forespørselslogger.
+    expect(verdi('Adressen for MCP')).toBe(`${window.location.origin}/api/kuratering-mcp`)
+    expect(verdi('Adressen for HTTP')).toBe(`${window.location.origin}/api/kuratering`)
     expect(screen.getByText(/Ny nøkkel til ChatGPT monografikurator/)).toBeTruthy()
 
     // Lukkes laget, er nøkkelen borte også når det åpnes igjen.
     rerender(<Kurateringsoversikt apen={false} klient={k} onLukk={vi.fn()} />)
     rerender(<Kurateringsoversikt apen klient={k} onLukk={vi.fn()} />)
     await screen.findByRole('list', { name: 'Agentene' })
-    expect(screen.queryByRole('textbox', { name: 'Adressen til ChatGPT (MCP)' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Nøkkelen' })).toBeNull()
   })
 
   it('viser aldri en nøkkel som kommer etter at laget er lukket', async () => {
@@ -665,7 +668,7 @@ describe('agentene', () => {
     await act(async () => svar({ agent: 'chatgpt-monografkurator', nokkel: 'far_' + 'c'.repeat(64) }))
     rerender(<Kurateringsoversikt apen klient={k} onLukk={vi.fn()} />)
     await screen.findByRole('list', { name: 'Agentene' })
-    expect(screen.queryByRole('textbox', { name: 'Adressen til ChatGPT (MCP)' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Nøkkelen' })).toBeNull()
     expect(screen.queryByText(/c{64}/)).toBeNull()
   })
 })

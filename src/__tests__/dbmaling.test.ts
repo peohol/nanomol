@@ -8,6 +8,8 @@ import {
   funksjonstabell,
   FUNKSJONSVINDU_DOGN,
   lesHistorikk,
+  skrivHistorikk,
+  slaSammen,
   lesMetrikker,
   perioder,
   rapport,
@@ -304,22 +306,32 @@ describe('rapporten og historikken', () => {
     const m = maling('2026-11-06T12:00:00.000Z')
     expect(lesHistorikk(`${JSON.stringify(m)}\n\n{ødelagt\n${JSON.stringify({ versjon: 2 })}\n`)).toEqual([m])
   })
+
+  it('slår sammen historikker med én måling per tidspunkt, sortert, og leser tilbake det som skrives', () => {
+    const a = maling('2026-11-06T12:00:00.000Z')
+    const b = maling('2026-11-06T15:00:00.000Z')
+    const nyereB = { ...b, databaseMB: b.databaseMB + 1 }
+    const sammen = slaSammen([b, a], [nyereB])
+    expect(sammen).toEqual([a, nyereB])
+    expect(lesHistorikk(skrivHistorikk(sammen))).toEqual(sammen)
+    expect(skrivHistorikk([])).toBe('')
+  })
 })
 
 describe('arbeidsflyten', () => {
   const flyt = readFileSync(new URL('../../.github/workflows/db-maling.yml', import.meta.url), 'utf8')
 
-  it('måler hver tredje time og for hånd, bare fra main, og lagrer historikken uten å pushe noe', () => {
+  it('måler hver tredje time og for hånd, bare fra main, og lagrer historikken uten å pushe noe eller vise den', () => {
     expect(flyt).toMatch(/schedule:\n\s+- cron: '50 \*\/3 \* \* \*'\n\s+workflow_dispatch:/)
     expect(flyt).toContain("if: github.ref == 'refs/heads/main'")
     expect(flyt).toContain('permissions: {}')
     expect(flyt).toContain('environment: produksjon')
-    // Historikken er et artefakt i kjøringen: ingen push, så verken CI eller Vercel starter av målingene.
+    // Historikken ligger i databasen: ingen push, så verken CI eller Vercel starter av målingene,
+    // og verken artefakt eller sammendrag, som alle kan se i et offentlig repo.
     expect(flyt).not.toMatch(/git (push|commit|clone)|contents: write/)
     expect(flyt).toMatch(/permissions:\n\s+contents: read\n(\s+#.*\n)?\s+actions: read/)
-    expect(flyt).toContain('gh run download "$forrige"')
-    expect(flyt).toMatch(/actions\/upload-artifact@[0-9a-f]{40} # v/)
-    expect(flyt).toContain('ARTEFAKT: db-malinger')
+    expect(flyt).not.toMatch(/upload-artifact|GITHUB_STEP_SUMMARY/)
+    expect(flyt).toContain('npm run -s db:maling -- maling')
     expect(flyt).not.toMatch(/SUPABASE_SECRET_KEY|SUPABASE_DB_PASSWORD|db push|apply_migration/)
     for (const linje of flyt.split('\n').filter((l) => /^\s*- uses: /.test(l))) expect(linje, linje).toMatch(/@[0-9a-f]{40} # v/)
     // Uttrykk står bare som verdien til en nøkkel (som `env`), aldri inne i et skript.

@@ -1,0 +1,15 @@
+{
+  "id": "20261221-054717-5ddeb8",
+  "semver": "patch",
+  "opprettet": "2026-12-21T05:47:17Z",
+  "sammendrag": "Strammere oppbevaring av agentnøkler og driftsmålinger",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen for vanlige brukere. KI-agentene i kurateringen sender nøkkelen sin bare i overskriften, aldri i adressen, og administrasjonen viser ikke lenger en adresse med nøkkelen i.",
+    "Målingene av databasen lagres internt i databasen, ikke lenger som filer i GitHub."
+  ],
+  "utenVarsel": true
+}
