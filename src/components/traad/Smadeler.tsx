@@ -173,6 +173,23 @@ export function Slettknapp({ onSlett, hva }: { onSlett: () => void; hva: string 
 }
 
 /**
+ * «Fjern teksten» (i to trykk): en systemarkitekt fjerner teksten der den
+ * ellers ikke kan slettes (`fjernTekst`, #446).
+ */
+export function Fjerneknapp({ onFjern, hva }: { onFjern: () => void; hva: string }) {
+  return (
+    <Bekreftknapp
+      ikon="trash"
+      tekst="Fjern teksten"
+      bekreftTekst="Bekreft fjerning"
+      etikett={`Fjern teksten i ${hva}`}
+      bekreftEtikett={`Bekreft fjerning av teksten i ${hva}`}
+      onBekreft={onFjern}
+    />
+  )
+}
+
+/**
  * Det en administrator kan gjøre med innholdet i et innlegg eller en
  * kommentar i diskusjonene: «Skjul» (i to trykk), og når det er skjult,
  * «Vis igjen» eller «Fjern for godt» (i to trykk). Det som ble skjult før

@@ -69,9 +69,16 @@ person. Den kan også, sjelden, slå til på et 11-sifret tall som ikke er et
 fødselsnummer; da må brukeren skrive tallet annerledes. Ansvaret ligger hos
 den som skriver, og brukerne er godt trent i personvern.
 
-**Hvor databasen avviser i dag.** Gruppechatten (P7 tråd A) og
-nanomeldingene ([nanomeldinger.md](nanomeldinger.md)). For de eldre
-flatene er det foreslått i [Kartleggingen](#kartleggingen-av-inndataflatene).
+**Hvor databasen avviser i dag.** Gruppechatten (P7 tråd A),
+nanomeldingene ([nanomeldinger.md](nanomeldinger.md)) og, fra #446, de eldre
+flatene: diskusjonene og kommentarene, idéene og idékommentarene,
+gruppeoppgavene, gruppenes navn og beskrivelse, og endringsforslagene med
+kildene og tidslinjen. Der kontrollerer en utløser
+(`intern.avvis_personnummer`) bare en tekst som er ny eller endret; rader som
+fantes før, og endringer av andre kolonner (arkivering, skjuling, flytting),
+berøres ikke. Riktekst leses som tekst (`intern.riktekst_som_tekst`), så et
+nummer som er delt av formatering, finnes også. Appen viser avslaget som
+andre begrunnelser fra databasen (`lesbarFeil`).
 
 **Ingen ekstern innholdskontroll.** Ingen tekst eller fil sendes til en
 tjeneste utenfor OUSFAR (AI-baserte eller andre) for å bli kontrollert. Det
@@ -97,7 +104,7 @@ antallet uleste: aldri tekst eller avsender.
 
 ## Kartleggingen av inndataflatene
 
-Status 17.11.2026, fra koden på `main` og P7.0. Ingen flate minner om
+Status 17.11.2026, fra koden på `main` og P7.0, med databasekontrollen fra #446 (21.12.2026). Ingen flate minner om
 regelen ([Ingen påminnelse i appen](#ingen-påminnelse-i-appen)). «Fjerne» er
 hvem som kan fjerne teksten helt i appen, uten hjelp fra en utvikler.
 Tiltakene foreslås som egne oppgaver.
@@ -106,15 +113,15 @@ Tiltakene foreslås som egne oppgaver.
 
 | Flate | Lagres | Fjerne i appen | Tiltak |
 | --- | --- | --- | --- |
-| Diskusjoner: overskrift og første innlegg | `diskusjoner` | Forfatteren endrer; moderator skjuler og «Fjern for godt»; moderator sletter tråden. Arkivert tråd må hentes tilbake først | Databasekontroll (forslag) |
-| Diskusjonskommentarer | `diskusjonskommentarer`; skjult tekst i `diskusjon_skjulte_tekster` til «Fjern for godt» | Forfatteren endrer eller sletter; moderator skjuler og fjerner for godt | Databasekontroll (forslag) |
-| Idéer (felles) og idékommentarer | `ideer`, `idekommentarer` | Forfatteren eller en systemarkitekt sletter; kommentar med svar står som «Slettet» uten tekst. En idé **overført** til planlagte oppgaver kan ingen slette (K1) | Databasekontroll (forslag) |
+| Diskusjoner: overskrift og første innlegg | `diskusjoner` | Forfatteren endrer; moderator skjuler og «Fjern for godt»; moderator sletter tråden. Arkivert tråd må hentes tilbake først | Databasen avviser fødselsnumre (#446) |
+| Diskusjonskommentarer | `diskusjonskommentarer`; skjult tekst i `diskusjon_skjulte_tekster` til «Fjern for godt» | Forfatteren endrer eller sletter; moderator skjuler og fjerner for godt | Databasen avviser fødselsnumre (#446) |
+| Idéer (felles) og idékommentarer | `ideer`, `idekommentarer` | Forfatteren eller en systemarkitekt sletter; kommentar med svar står som «Slettet» uten tekst. En idé **overført** til planlagte oppgaver kan ingen slette, men en systemarkitekt kan «Fjern teksten» (K1) | Databasen avviser fødselsnumre (#446) |
 | Planlagte oppgaver (fra idéer) | `oppgaver` (overskrift, prompt) | Systemarkitektene endrer prompten | Prompten leses av en språkmodell (se [Tjenester utenfor OUSFAR](#tjenester-utenfor-ousfar)); se over den før den merkes klar |
-| Gruppeidéer, -kommentarer og -oppgaver | `ideer` (med `gruppe_id`), `idekommentarer`, `gruppeoppgaver` | Forfatteren, gruppens moderatorer og ansvarlige, systemarkitektene. I en **arkivert** gruppe er alt frosset (K2) | Databasekontroll (forslag) |
-| Gruppens navn og beskrivelse | `grupper`, og en kopi i `tilgangslogg` ved hver endring | De ansvarlige endrer; kopien i tilgangsloggen kan ikke fjernes i appen (K3) | Databasekontroll (forslag) |
+| Gruppeidéer, -kommentarer og -oppgaver | `ideer` (med `gruppe_id`), `idekommentarer`, `gruppeoppgaver` | Forfatteren, gruppens moderatorer og ansvarlige, systemarkitektene. I en **arkivert** gruppe er alt frosset, men en systemarkitekt kan «Fjern teksten» (K2) | Databasen avviser fødselsnumre (#446) |
+| Gruppens navn og beskrivelse | `grupper`; tilgangsloggen noterer bare at beskrivelsen ble endret (K3) | De ansvarlige endrer | Databasen avviser fødselsnumre (#446) |
 | Gruppechatten (P7, avslått) | `gruppemeldinger` | Forfatteren og moderatorene sletter, i en arkivert gruppe en systemarkitekt; teksten fjernes med en gang | Databasen avviser fødselsnumre (tråd A) |
 | Nanomeldingene (#972) | `nanomeldinger`; slettes helt etter 168 timer, og er ikke med i sikkerhetskopiene | Forfatteren sletter; de lokale administratorene i eget fagmiljø og systemarkitektene nasjonalt. Meldingen er helt borte med en gang | Databasen avviser fødselsnumre |
-| Endringsforslag, svar og kommentarer i tidslinjen | `endringsforslag`, `endringsforslag_hendelser` | Ingen; forslag kan trekkes, men ikke slettes (K4) | Databasekontroll (forslag) |
+| Endringsforslag, svar og kommentarer i tidslinjen | `endringsforslag`, `endringsforslag_hendelser` | Forslag kan trekkes, men ikke slettes; en systemarkitekt kan «Fjern teksten» i forslaget og i hver hendelse (K4) | Databasen avviser fødselsnumre (#446) |
 | Profil: navn og bilde | `profiles`, bøtta `avatarer` | Brukeren selv | Ingen; lav risiko |
 
 ### Fagstoff og administrasjon (redaktører, administratorer, systemarkitekter)
@@ -160,17 +167,18 @@ etter denne regelen. Ingen kliniske regler eller resultater er endret.
 ### Konflikter med dagens funksjonalitet
 
 Steder der en tekst med pasientopplysninger **ikke kan fjernes helt i appen**
-i dag. Ingen av dem endres som del av P7; de foreslås som egne oppgaver, og
-inntil da fjernes teksten etter [rutinen](#håndteringen-av-en-hendelse) med en
-målrettet datamigrasjon.
+i dag. K1–K4 er løst (#446): en systemarkitekt fjerner teksten med «Fjern
+teksten» (søppelkasse med bekreftelse), og tilgangsloggen tar ikke lenger
+kopi av gruppens beskrivelse. K5 står; der fjernes teksten etter
+[rutinen](#håndteringen-av-en-hendelse) med en målrettet datamigrasjon.
 
-| | Hva | Hvorfor | Forslag |
+| | Hva | Hvorfor | Løsning |
 | --- | --- | --- | --- |
-| K1 | En felles idé som er overført til de planlagte oppgavene, kan ingen slette | Idéen er låst for å bevare sporet til oppgaven | La systemarkitektene fjerne teksten i en overført idé (tom tekst, merket fjernet) |
-| K2 | I en arkivert gruppe er idéene, kommentarene og oppgavene frosset, også for moderatorene og systemarkitektene (chatmeldingene kan systemarkitektene slette). Det som går i dag: en systemarkitekt åpner gruppen igjen, sletter og arkiverer den på nytt, men da kan medlemmene lese gruppen imens | Arkivet skal stå urørt | La systemarkitektene slette en idé, kommentar eller oppgave også i en arkivert gruppe, som for chatten |
-| K3 | Tilgangsloggen tar en kopi av gruppens navn og beskrivelse ved hver endring, og kan ikke endres | Loggen er låst for å være til å stole på | La loggen lagre om beskrivelsen ble endret, ikke selve teksten |
-| K4 | Endringsforslag og tidslinjen deres kan ikke slettes | Historikken skal stå | La systemarkitektene fjerne teksten i et forslag eller en hendelse, med merknad |
-| K5 | Revisjonene av fagsidene og fortolkningen, og kurateringens kommentarer, kan ikke endres eller slettes | Historikken er låst for sporbarheten | Fjerne bare den aktuelle teksten i den aktuelle revisjonen ved en hendelse, med en migrasjon som slår av låsen i transaksjonen og setter den på igjen |
+| K1 | En felles idé som er overført til de planlagte oppgavene, kan ingen slette | Idéen er låst for å bevare sporet til oppgaven | Løst: en systemarkitekt fjerner teksten i idéen og kommentarene; overskriften blir «Teksten er fjernet.», sporet til oppgaven står |
+| K2 | I en arkivert gruppe er idéene, kommentarene og oppgavene frosset, også for moderatorene | Arkivet skal stå urørt | Løst: en systemarkitekt fjerner teksten i en idé, kommentar eller oppgave også i en arkivert gruppe; resten står urørt |
+| K3 | Tilgangsloggen tok en kopi av gruppens beskrivelse ved hver endring, og kan ikke endres | Loggen er låst for å være til å stole på | Løst for nye endringer: loggen lagrer bare at beskrivelsen ble endret. Kopier fra før #446 fjernes etter rutinen |
+| K4 | Endringsforslag og tidslinjen deres kan ikke slettes | Historikken skal stå | Løst: en systemarkitekt fjerner teksten i et forslag eller en hendelse; hendelsen står med «Teksten er fjernet.», og fjerningen står i tilgangsloggen |
+| K5 | Revisjonene av fagsidene og fortolkningen, og kurateringens kommentarer, kan ikke endres eller slettes | Historikken er låst for sporbarheten | Ikke løst. Forslag: fjerne bare den aktuelle teksten i den aktuelle revisjonen ved en hendelse, med en migrasjon som slår av låsen i transaksjonen og setter den på igjen |
 
 ## Håndteringen av en hendelse
 
@@ -190,10 +198,11 @@ over):
 | Gruppechatten | Forfatteren eller en moderator; i en arkivert gruppe en systemarkitekt | Slett meldingen. Teksten fjernes i databasen med en gang; den gamle teksten fra en endring lagres ikke |
 | Nanomeldingene | Forfatteren; ellers en lokal administrator (fagmiljøets samtale) eller en systemarkitekt (hele Nanomol) | Slett meldingen. Den fjernes helt i databasen med en gang, med reaksjonene og sitatene av den, og finnes ikke i kopiene |
 | Diskusjonene | Forfatteren; ellers en moderator | Forfatteren sletter eller endrer. En moderator skjuler og velger «Fjern for godt», så kopien i `diskusjon_skjulte_tekster` også går; en arkivert tråd hentes tilbake først |
-| Idéene og kommentarene | Forfatteren eller en systemarkitekt; i en gruppe også moderatorene og de ansvarlige | Slett. En kommentar med svar mister teksten og står som «Slettet» |
-| Gruppens beskrivelse | De ansvarlige | Endre beskrivelsen; kopien i tilgangsloggen fjernes som under (K3) |
+| Idéene og kommentarene | Forfatteren eller en systemarkitekt; i en gruppe også moderatorene og de ansvarlige | Slett. En kommentar med svar mister teksten og står som «Slettet». Er idéen overført eller gruppen arkivert, velger en systemarkitekt «Fjern teksten» (K1, K2) |
+| Gruppeoppgavene og endringsforslagene | En systemarkitekt | «Fjern teksten» på oppgaven, forslaget eller hendelsen i tidslinjen (K2, K4) |
+| Gruppens beskrivelse | De ansvarlige | Endre beskrivelsen. Tilgangsloggen har ikke teksten; en kopi fra før #446 fjernes som under (K3) |
 | Fagsidene og fortolkningen | Redaktøren eller en systemarkitekt | Publiser en rettet versjon med en gang; den gamle revisjonen fjernes som under (K5) |
-| Alt i tabellen [Konflikter](#konflikter-med-dagens-funksjonalitet) | En systemarkitekt ber Claude (Nanomol Dev) | En målrettet datamigrasjon som fjerner bare den aktuelle teksten, uten å gjenta den i repoet (migrasjonen finner raden etter ID og setter teksten tom) |
+| Det som ikke kan fjernes i appen ([K3 og K5](#konflikter-med-dagens-funksjonalitet)) | En systemarkitekt ber Claude (Nanomol Dev) | En målrettet datamigrasjon som fjerner bare den aktuelle teksten, uten å gjenta den i repoet (migrasjonen finner raden etter ID og setter teksten tom) |
 
 En datamigrasjon som fjerner noe fra en låst historikk, krever Peders ja,
 som andre migrasjoner med risiko for tap av data (`AGENTS.md`).
@@ -249,9 +258,9 @@ Ingen av disse stopper P7; de gjelder hele appen.
 1. Hvor hendelsene noteres (avviksrutinen, S4 §3.4 punkt 3). Hvem som er
    behandlingsansvarlig for plattformen, er avgjort: Peder, 01.12.2026.
 2. Om Peder vil gi et varig ja til målrettede datamigrasjoner som fjerner
-   pasientopplysninger fra de låste historikkene (K1–K5), slik at det kan
+   pasientopplysninger fra de låste historikkene (K3 og K5), slik at det kan
    gjøres samme dag uten å vente på et eget ja hver gang. Anbefalt: ja, med
    krav om at hver slik migrasjon bare fjerner tekst i navngitte rader og
    beskrives uten opplysningene.
-3. Om konfliktene K1–K5 skal løses i appen (forslagene i tabellen), og i
-   hvilken rekkefølge.
+3. Om konflikt K5 (de låste revisjonene) skal løses i appen. K1–K4 er løst
+   (#446).

@@ -241,6 +241,27 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION intern.avvis_personnummer()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  ny jsonb := to_jsonb(new);
+  gammel jsonb := case when tg_op = 'UPDATE' then to_jsonb(old) end;
+  kolonne text;
+begin
+  foreach kolonne in array tg_argv loop
+    continue when ny -> kolonne is null
+      or jsonb_typeof(ny -> kolonne) = 'null'
+      or (gammel is not null and ny -> kolonne = gammel -> kolonne);
+    perform intern.krev_uten_personnummer(intern.tekst_i_verdi(ny -> kolonne));
+  end loop;
+  return new;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION intern.avvis_sideversjonsendring()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2112,6 +2133,17 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION intern.fjerner_tekst()
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+begin
+  return coalesce(current_setting('intern.fjerner_tekst', true), '') = 'on';
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION intern.flytt_fortolkningsfagmiljo()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -3475,7 +3507,7 @@ AS $function$
 declare
   rad record := case when tg_op = 'DELETE' then old else new end;
 begin
-  if pg_trigger_depth() > 1 then
+  if pg_trigger_depth() > 1 or intern.fjerner_tekst() then
     return rad;
   end if;
   if exists (select 1 from public.ideer i where i.id = rad.ide_id) and not intern.ide_kan_kommenteres(rad.ide_id) then
@@ -7218,7 +7250,15 @@ CREATE OR REPLACE FUNCTION intern.loggfor_tilgang()
 AS $function$
 declare
   rad jsonb := case tg_op when 'DELETE' then to_jsonb(old) else to_jsonb(new) end;
+  foer jsonb := case tg_op when 'INSERT' then null else to_jsonb(old) end;
+  etter jsonb := case tg_op when 'DELETE' then null else to_jsonb(new) end;
 begin
+  if tg_table_name = 'grupper' then
+    etter := etter - 'beskrivelse'
+      || case when tg_op = 'UPDATE' and foer -> 'beskrivelse' is distinct from to_jsonb(new) -> 'beskrivelse'
+           then '{"beskrivelse_endret": true}'::jsonb else '{}'::jsonb end;
+    foer := foer - 'beskrivelse';
+  end if;
   insert into public.tilgangslogg (aktor, handling, bruker_id, fagmiljo_id, grunn, foer, etter)
   values (
     intern.tilgangsaktor(),
@@ -7226,8 +7266,8 @@ begin
     (rad ->> 'bruker_id')::uuid,
     (case tg_table_name when 'fagmiljoer' then rad ->> 'id' else rad ->> 'fagmiljo_id' end)::uuid,
     intern.tilgangsgrunn(),
-    case tg_op when 'INSERT' then null else to_jsonb(old) end,
-    case tg_op when 'DELETE' then null else to_jsonb(new) end
+    foer,
+    etter
   );
   return null;
 end;
@@ -11688,6 +11728,28 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION intern.tekst_i_verdi(verdi jsonb)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+begin
+  if verdi is null or jsonb_typeof(verdi) = 'null' then
+    return null;
+  elsif jsonb_typeof(verdi) = 'string' then
+    return verdi #>> '{}';
+  elsif jsonb_typeof(verdi) = 'object' and verdi ->> 'type' = 'doc' then
+    return intern.riktekst_som_tekst(verdi);
+  end if;
+  return (
+    select string_agg(x #>> '{}', E'\n')
+    from jsonb_path_query(verdi, 'strict $.**') x
+    where jsonb_typeof(x) = 'string'
+  );
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION intern.tekstliste(p_innhold jsonb, p_felt text)
  RETURNS text[]
  LANGUAGE plpgsql
@@ -12123,6 +12185,9 @@ AS $function$
 declare
   felt text;
 begin
+  if intern.fjerner_tekst() then
+    return new;
+  end if;
   foreach felt in array tg_argv loop
     if to_jsonb(new) -> felt is distinct from to_jsonb(old) -> felt then
       raise exception 'Feltet % kan ikke endres. Avslutt raden og lag en ny.', felt

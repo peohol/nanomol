@@ -146,6 +146,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'finn_intervallregelsett(analyttkode text, sidetilstand objekttilstand)': 'radsikkerhet',
   'fjern_gruppeoppgave(oppgave uuid)': 'rekkevidde',
   'fjern_skjult_i_diskusjon(diskusjon uuid, kommentar uuid)': 'rekkevidde',
+  'fjern_tekst(slag text, id text)': 'systemarkitekt',
   'flytt_diskusjon(diskusjon uuid, kategori uuid, indeks integer)': 'rekkevidde',
   'flytt_diskusjon_til_side(diskusjon uuid, side text, kategori uuid, ny_kategori text, ny_emoji text)': 'rekkevidde',
   'flytt_diskusjonskategori(kategori uuid, indeks integer)': 'rekkevidde',

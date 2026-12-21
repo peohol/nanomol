@@ -14,6 +14,8 @@ import {
   type Forslagsressurs,
   type Forslagsstatus,
 } from '../../forslag/modell'
+import { useRettigheter } from '../../auth/rettigheter'
+import { fjernTekst, type Tekstslag } from '../../fjerntekst'
 import { useLukkMedEscape } from '../../hooks/useLukkMedEscape'
 import { Bevaringsomrade, useBevart } from '../../oppdatering/Bevaring'
 import { fullTid, kortTid } from '../../traad/modell'
@@ -23,6 +25,7 @@ import { Merke, type Merketone } from '../Merke'
 import { ToppmenyInnhold } from '../toppmeny/Toppmenykilde'
 import { Behandlerhandlinger } from './behandling/Behandlerhandlinger'
 import { Tilbehandling, TilbehandlingFane } from './behandling/Tilbehandling'
+import { Fjerneknapp } from '../traad/Smadeler'
 import { Tekstomrade } from './Tekstomrade'
 import { Venterpadeg } from './Venterpadeg'
 import '../../styles/grupper.css'
@@ -301,14 +304,45 @@ function Forslagsvisning({ id, overskrift }: { id: string; overskrift: string })
           </p>
         )}
         <Behandlerhandlinger forslag={f} oppfrisk={oppfrisk} />
-        <Tidslinje forslag={f} />
+        <Tekstfjerning slag="endringsforslag" id={f.id} hva="forslaget" oppfrisk={oppfrisk} />
+        <Tidslinje forslag={f} oppfrisk={oppfrisk} />
         <Forslagsstillerhandlinger forslag={f} oppfrisk={oppfrisk} />
       </article>
     </>
   )
 }
 
-function Tidslinje({ forslag }: { forslag: Forslag }) {
+/**
+ * «Fjern teksten» for en systemarkitekt: forslaget og tidslinjen kan ellers
+ * ikke endres eller slettes (#446, K4). Teksten byttes med «Teksten er
+ * fjernet.»; raden og historikken står.
+ */
+function Tekstfjerning({ slag, id, hva, oppfrisk }: { slag: Tekstslag; id: string | number; hva: string; oppfrisk: () => Promise<void> }) {
+  const { systemarkitekt } = useRettigheter()
+  const [feil, setFeil] = useState<string | null>(null)
+  if (!systemarkitekt) return null
+  const fjern = async () => {
+    setFeil(null)
+    try {
+      await fjernTekst(slag, id)
+      await oppfrisk()
+    } catch (aarsak) {
+      setFeil(melding(aarsak))
+    }
+  }
+  return (
+    <div className="idehandlinger">
+      <Fjerneknapp hva={hva} onFjern={() => void fjern()} />
+      {feil && (
+        <p className="skjemafeil" role="alert">
+          {feil}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Tidslinje({ forslag, oppfrisk }: { forslag: Forslag; oppfrisk: () => Promise<void> }) {
   return (
     <section className="forslagsvisning__del">
       <h2 className="gruppeside__deltittel">Historikk</h2>
@@ -320,6 +354,7 @@ function Tidslinje({ forslag }: { forslag: Forslag }) {
               {HENDELSESTEKST[h.art].toLowerCase()} · <time dateTime={h.utfort_kl} title={fullTid(h.utfort_kl)}>{kortTid(h.utfort_kl)}</time>
             </p>
             {h.tekst && <p className="tidslinje__tekst">{h.tekst}</p>}
+            {h.tekst && <Tekstfjerning slag="forslagshendelse" id={h.id} hva="hendelsen" oppfrisk={oppfrisk} />}
           </li>
         ))}
       </ol>

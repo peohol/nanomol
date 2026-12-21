@@ -101,6 +101,8 @@ const somDatabasen = (traad: Idetraad | null): Idetraad | null =>
     kan_kommentere: !traad.arkivert_kl && !traad.oppgave,
   }
 vi.mock('../ideer/api', () => ({ ...api, hentIdetraad: async (id: string) => somDatabasen(await api.hentIdetraad(id)) }))
+const fjerning = vi.hoisted(() => ({ fjernTekst: vi.fn(async () => undefined) }))
+vi.mock('../fjerntekst', () => fjerning)
 vi.mock('../auth/okt', () => ({ useProfil: () => tilstand.meg, useOkt: () => ({}) }))
 vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
 // Systemarkitekten (D8) er Anne; rettighetene fra databasen sier det i appen.
@@ -221,6 +223,25 @@ describe('lista', () => {
     expect((screen.getByRole('button', { name: '2 hjerter på idéen' }) as HTMLButtonElement).disabled).toBe(true)
     // Bare en administrator kan gjenopprette.
     expect(screen.queryByRole('button', { name: 'Gjenopprett' })).toBeNull()
+    // Teksten i den frosne tråden fjernes bare av en systemarkitekt (#446).
+    expect(screen.queryByRole('button', { name: /^Fjern teksten/ })).toBeNull()
+  })
+
+  it('lar en systemarkitekt fjerne teksten i en kommentar i en frosset tråd (#446)', async () => {
+    tilstand.meg = ADMIN
+    const bruker = userEvent.setup()
+    api.hentIdetraad.mockResolvedValue({ ...TRAAD, id: 'i4', tittel: 'Arkivert idé', arkivert_kl: IDEER[3]!.arkivert_kl })
+    apne()
+    await bruker.click((await screen.findAllByRole('button', { name: /^Ikke aktuelt \d/ }))[0]!)
+    await bruker.click(screen.getByRole('button', { name: /Arkivert idé/ }))
+    await screen.findByRole('heading', { name: 'Arkivert idé', level: 3 })
+    // Idéen selv kan systemarkitekten slette for godt; kommentarene kan ingen slette i den frosne tråden.
+    expect(screen.queryByRole('button', { name: 'Fjern teksten i idéen' })).toBeNull()
+    const knapper = screen.getAllByRole('button', { name: 'Fjern teksten i kommentaren' })
+    expect(knapper).toHaveLength(3)
+    await bruker.click(knapper[0]!)
+    await bruker.click(screen.getByRole('button', { name: 'Bekreft fjerning av teksten i kommentaren' }))
+    expect(fjerning.fjernTekst).toHaveBeenCalledWith('idekommentar', 'k1')
   })
 
   it('grupperer etter bruker og lagrer valget, og tid kan ikke velges først', async () => {

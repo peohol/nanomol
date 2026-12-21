@@ -9,6 +9,7 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { INGEN_RETTIGHETER, RettigheterKilde } from '../auth/rettigheter'
 import type { Stoffsidedata, Utgave } from '../faginnhold/lesing'
 import type { Innholdselementinnhold } from '../faginnhold/modell'
 import type { Kommentarinnhold } from '../domain/kommentarobjekt'
@@ -29,6 +30,8 @@ const api = vi.hoisted(() => ({
   hentSideversjon: vi.fn(async (): Promise<number | null> => 7),
 }))
 vi.mock('../forslag/api', () => api)
+const fjerning = vi.hoisted(() => ({ fjernTekst: vi.fn(async () => undefined) }))
+vi.mock('../fjerntekst', () => fjerning)
 
 const { adresse, forslagsadresse, lesRute, sidesti } = await import('../domain/rute')
 const { byggSidemodell } = await import('../faginnhold/stoffside')
@@ -417,6 +420,40 @@ describe('ett forslag', () => {
     expect(screen.getByRole('link', { name: 'https://eksempel.no' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Gå til fagsiden' }).getAttribute('href')).toBe('#/stoff/citalopram')
     expect(screen.getByText(/sendte forslaget/)).toBeTruthy()
+  })
+
+  it('lar en systemarkitekt fjerne teksten i forslaget og i en hendelse, og ingen andre (#446)', async () => {
+    const bruker = userEvent.setup()
+    const medKommentar = () =>
+      forslaget({
+        hendelser: [
+          { id: 1, art: 'opprettet', tekst: null, utfort_av: { er_meg: false, navn: 'Anne Ansatt' }, utfort_kl: '2026-11-16T10:00:00Z', data: {} },
+          { id: 2, art: 'kommentar', tekst: 'En kommentar', utfort_av: { er_meg: false, navn: 'Rita Redaktør' }, utfort_kl: '2026-11-16T11:00:00Z', data: {} },
+        ],
+      })
+    api.hentForslag.mockResolvedValueOnce(medKommentar())
+    render(<Forslagsside forslag={ID} onLukk={() => {}} />)
+    await screen.findByText('En kommentar')
+    expect(screen.queryByRole('button', { name: /^Fjern teksten/ })).toBeNull()
+    cleanup()
+
+    api.hentForslag.mockResolvedValue(medKommentar())
+    render(
+      <RettigheterKilde verdi={{ ...INGEN_RETTIGHETER, systemarkitekt: true }}>
+        <Forslagsside forslag={ID} onLukk={() => {}} />
+      </RettigheterKilde>,
+    )
+    await bruker.click(await screen.findByRole('button', { name: 'Fjern teksten i forslaget' }))
+    await bruker.click(screen.getByRole('button', { name: 'Bekreft fjerning av teksten i forslaget' }))
+    expect(fjerning.fjernTekst).toHaveBeenCalledWith('endringsforslag', ID)
+    // Bare hendelsen med tekst kan få teksten fjernet.
+    expect(screen.getAllByRole('button', { name: 'Fjern teksten i hendelsen' })).toHaveLength(1)
+    await bruker.click(screen.getByRole('button', { name: 'Fjern teksten i hendelsen' }))
+    await bruker.click(screen.getByRole('button', { name: 'Bekreft fjerning av teksten i hendelsen' }))
+    expect(fjerning.fjernTekst).toHaveBeenLastCalledWith('forslagshendelse', 2)
+    await waitFor(() => expect(api.hentForslag.mock.calls.length).toBeGreaterThanOrEqual(4))
+    api.hentForslag.mockReset()
+    api.hentForslag.mockResolvedValue(null)
   })
 
   it('trekkes tilbake med en valgfri begrunnelse, og hentes på nytt', async () => {
