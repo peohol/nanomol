@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-21T23:12:42.227Z. Stoffene sist lest fra databasen 2026-12-21T04:28:15.265Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-21T23:13:59.366Z. Stoffene sist lest fra databasen 2026-12-21T04:28:15.265Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 82 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 48 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **klobazam** (klobazam-0146), frist 2026-12-22T02:12:42.227Z
+- **klobazam** (klobazam-0146), frist 2026-12-22T02:13:59.366Z
 
 ## Til gjennomgang
 
