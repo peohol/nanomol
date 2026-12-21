@@ -8,10 +8,12 @@ To begreper holdes adskilt:
 
 - **Ansvarsområdet** avgjør hvem som eier en oppgave, og hvilke krav som
   gjelder. Det er fire: Dev, Fag, Verktøy og Personal (§1).
-- **Claude-prosjektet** avgjør hvem som arbeider med oppgaven. Hver
+- **Claude-prosjektet** avgjør hvem som arbeider med oppgaven. En
   systemarkitekt (i dag Peder og Max, med GitHub-brukerne `peohol` og
-  `hagelien`; brukernavnet i appen kan være et annet, som Max' `maxhag`) har
-  to: **Nanomol**, med Dev, Personal og Verktøy, og **Nanomol Fag**, med Fag.
+  `hagelien`; brukernavnet i appen kan være et annet, som Max' `maxhag`) som
+  arbeider med Claude, har to: **Nanomol**, med Dev, Personal og Verktøy, og
+  **Nanomol Fag**, med Fag. En systemarkitekt som bruker andre kodeagenter,
+  følger de samme reglene for etikett, ansvarlig og kontroll (AGENTS.md).
 
 Til 21.12.2026 hadde hvert område sitt eget Claude-prosjekt. I eldre tekster
 betyr «Nanomol Dev», «Nanomol Personal» og «Nanomol Verktøy» derfor

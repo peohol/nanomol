@@ -2,10 +2,7 @@
 
 Instruksen for ansvarsområdet Verktøy i Claude-prosjektet Nanomol. Den kommer
 i tillegg til [nanomol.md](nanomol.md), som leses først og gjelder foran denne.
-Les fila når en oppgave eller PR berører verktøyene i verktøymenyen. (Er denne fila
-prosjektinstruksen din, er prosjektet et av de gamle områdeprosjektene, og da
-går «Overgangen» i [prosjektinstrukser.md](../prosjektinstrukser.md) foran
-nanomol.md og [pr-kontrollstandard.md](../pr-kontrollstandard.md) §1.)
+Les fila når en oppgave eller PR berører verktøyene i verktøymenyen.
 
 ## Les først
 

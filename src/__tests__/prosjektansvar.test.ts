@@ -988,7 +988,7 @@ describe('dokumentene sier det samme', () => {
       if (iNanomol) {
         // Områdefila leses etter inngangsfila, som har regelen om å lese fra main først, og viser til overgangen.
         expect(tekst, egen).toMatch(/\[nanomol\.md\]\(nanomol\.md\), som leses først og gjelder foran denne/)
-        expect(tekst, egen).toContain('«Overgangen» i [prosjektinstrukser.md]')
+        expect(tekst, egen).not.toContain('Overgangen')
       } else {
         expect(tekst, egen).toMatch(/Første handling i hver oppgave og kontrollrunde[\s\S]{0,40}les\s+\[AGENTS\.md\]/)
         expect(tekst, egen).toMatch(/GitHub\s+login/)
@@ -1030,11 +1030,9 @@ describe('dokumentene sier det samme', () => {
     const engangs = kodeblokker.filter((k) => !k.startsWith('Følg gjeldende instrukser'))
     expect(engangs).toEqual([expect.stringMatching(/^Ta i bruk den nye organiseringen.*«Overtakelse» i docs\/prosjektinstrukser\.md på main i peohol\/nanomol\.$/)])
     expect(instrukser).toMatch(/^## Overtakelse$/m)
-    expect(instrukser).toMatch(/^## Overgangen fra fire til to prosjekter$/m)
-    // I overgangen kontrollerer et gammelt områdeprosjekt bare sin egen etikett, så en PR aldri får to kontrollører.
-    const overgang = instrukser.split('## Overgangen fra fire til to prosjekter')[1]!.split(/^## /m)[0]!.replace(/\s+/g, ' ')
-    for (const del of ['denne regelen går for dem foran nanomol.md', 'kontrollerer bare med sin egen etikett', 'overtar det gamle prosjektet for det nye området både arbeid og kontroll', 'aldri to koordinatorer eller PR-kontrollører for samme PR']) expect(overgang).toContain(del)
-    expect(standard.replace(/\s+/g, ' ')).toContain('kontrollerer bare sin egen etikett')
+    // Ibruktakingen er tre steg; den midlertidige overgangsregelen for gamle områdeprosjekter er fjernet (#1223).
+    expect(instrukser).toMatch(/^## Fra fire til to prosjekter$/m)
+    for (const tekst of [instrukser, standard, nanomol, ...prosjektfiler.values()]) expect(tekst).not.toMatch(/«Overgangen»|områdeprosjekt/)
     const overtak = instrukser.split('## Overtakelse')[1]!.replace(/\s+/g, ' ')
     for (const del of ['Rydd prosjektminnet', 'Åpne Issues er ingen bestilling', 'uten å hente personopplysninger', 'Lukk så overleveringssakene']) expect(overtak).toContain(del)
     // Ingen personlige varianter eller GitHub-brukere i instruksene.

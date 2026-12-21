@@ -1,9 +1,9 @@
 # Prosjektinstruksene
 
 Instruksene til Claude-prosjektene står i repoet, i [prosjekter/](prosjekter/).
-Hver systemarkitekt har to Claude-prosjekter: **Nanomol**, med
-ansvarsområdene Dev, Personal og Verktøy, og **Nanomol Fag**, med Fag
-([prosjektansvar.md](prosjektansvar.md) §1). Prosjektinnstillingen i hvert
+En systemarkitekt som arbeider med Claude, har to Claude-prosjekter:
+**Nanomol**, med ansvarsområdene Dev, Personal og Verktøy, og **Nanomol Fag**,
+med Fag ([prosjektansvar.md](prosjektansvar.md) §1). Prosjektinnstillingen i hvert
 Claude-prosjekt er bare én setning som viser til prosjektfila, lik for alle
 systemarkitektene. Endringer i instruksene gjelder dermed straks de er slått
 sammen på `main`, uten at noen må endre prosjektinnstillingene.
@@ -43,34 +43,20 @@ Følg gjeldende instrukser i docs/prosjekter/fag.md på main i peohol/nanomol.
   fullmaktene og PR-kontrollørens mandat, står i
   [pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1.
 
-## Overgangen fra fire til to prosjekter
+## Fra fire til to prosjekter
 
 Til 21.12.2026 hadde hver systemarkitekt fire Claude-prosjekter, ett per
-område. Systemarkitektene går over hver for seg:
+område. Slik tas Nanomol i bruk, én gang:
 
-1. Lim inn denne setningen i prosjektchatten i Nanomol Personal og Nanomol
-   Verktøy, og vent på svaret: «Prosjektet skal arkiveres. Avslutt eller
-   stopp arbeidet som er i gang, sørg for at alt varig står i repoet og i
-   Issues, og svar kort hva som står igjen.»
-2. Gi Nanomol Dev navnet «Nanomol», og bytt prosjektinstruksen til setningen
+1. Gi Nanomol Dev navnet «Nanomol», og bytt prosjektinstruksen til setningen
    for Nanomol over.
-3. Arkiver Nanomol Personal og Nanomol Verktøy.
-4. Lim inn engangsprompten under i prosjektchatten i Nanomol.
-
-Inntil en systemarkitekt har gått over, arbeider de gamle prosjektene hans
-videre som før, og denne regelen går for dem foran nanomol.md og
-[pr-kontrollstandard.md](pr-kontrollstandard.md) §1: hvert prosjekt har
-områdefila som prosjektinstruks og arbeider og kontrollerer bare med sin egen
-etikett (`ansvar:<området>`). Oppgaver for de andre områdene overleveres som
-Issues med mottakerens etikett. Flyttes etiketten på en åpen PR, overtar det
-gamle prosjektet for det nye området både arbeid og kontroll, og det første
-stopper sitt. Da finnes det aldri to koordinatorer eller PR-kontrollører for
-samme PR. Når begge har gått over, fjernes dette avsnittet og henvisningene
-hit i områdefilene og i pr-kontrollstandard.md (Issue #1223).
+2. Arkiver Nanomol Personal og Nanomol Verktøy, når alt varig fra dem står i
+   repoet og i Issues.
+3. Lim inn engangsprompten under i prosjektchatten i Nanomol.
 
 ## Engangsprompten
 
-Limes inn én gang i prosjektchatten i Nanomol, etter steg 1–3 over:
+Limes inn én gang i prosjektchatten i Nanomol, etter steg 1–2 over:
 
 ```text
 Ta i bruk den nye organiseringen der dette prosjektet, Nanomol, også har Personal og Verktøy: gjør stegene under «Overtakelse» i docs/prosjektinstrukser.md på main i peohol/nanomol.
