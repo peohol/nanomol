@@ -1,16 +1,16 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-21T20:47:25.399Z. Stoffene sist lest fra databasen 2026-12-21T04:28:15.265Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-21T20:48:29.329Z. Stoffene sist lest fra databasen 2026-12-21T04:28:15.265Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 86 · Reservert: 1 · Publisert: 47 · Blokkert: 1 · Utenfor køen: 1
+Klar: 86 · Venter på godkjenning: 1 · Publisert: 47 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **eslikarbazepin** (eslikarbazepin-0140), frist 2026-12-21T23:47:25.399Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-Ingen kurateringer venter.
+- **eslikarbazepin**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
