@@ -164,7 +164,7 @@ const klokke = vi.hoisted(() => {
 vi.mock('../diskusjoner/sanntid', () => ({ abonnerPaDiskusjoner: klokke.abonnerPaDiskusjoner }))
 vi.mock('../auth/okt', () => ({ useProfil: () => tilstand.meg, useOkt: () => ({}) }))
 vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
-vi.mock('../auth/api', () => ({ hentProfilkort: vi.fn(async () => [KARI, OLA, ADMIN]) }))
+vi.mock('../auth/api', () => ({ hentProfilkortFor: vi.fn(async (ider: readonly string[]) => [KARI, OLA, ADMIN].filter((p) => ider.includes(p.id))) }))
 
 const { Diskusjonsmeny } = await import('../components/diskusjoner/Diskusjonsmeny')
 const { sidenSomVises, taDiskusjon, visDiskusjon } = await import('../components/diskusjoner/diskusjonsvisning')

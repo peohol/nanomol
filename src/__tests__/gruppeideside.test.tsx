@@ -115,7 +115,7 @@ const visDiskusjonene = vi.hoisted(() => vi.fn())
 
 vi.mock('../auth/okt', () => ({ useProfil: () => MEG, useOkt: () => ({}) }))
 vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
-vi.mock('../auth/api', () => ({ hentProfilkort: vi.fn(async () => [MEG, OLA]) }))
+vi.mock('../auth/api', () => ({ hentProfilkortFor: vi.fn(async (ider: readonly string[]) => [MEG, OLA].filter((p) => ider.includes(p.id))) }))
 vi.mock('../grupper/api', async (original) => ({ ...(await original<object>()), ...grupperApi }))
 vi.mock('../ideer/api', () => ideApi)
 vi.mock('../components/diskusjoner/diskusjonsvisning', async (original) => ({ ...(await original<object>()), visDiskusjonene }))

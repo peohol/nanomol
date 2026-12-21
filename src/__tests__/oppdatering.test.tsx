@@ -62,7 +62,7 @@ vi.mock('../auth/rettigheter', async (importOriginal) => {
   const arkitekt = { ...ekte.INGEN_RETTIGHETER, systemarkitekt: true }
   return { ...ekte, useRettigheter: () => arkitekt }
 })
-vi.mock('../auth/api', () => ({ hentProfilkort: vi.fn(async () => [KARI]) }))
+vi.mock('../auth/api', () => ({ hentProfilkortFor: vi.fn(async (ider: readonly string[]) => [KARI].filter((p) => ider.includes(p.id))) }))
 
 const { Idelag } = await import('../components/ideer/Idelag')
 const { apneIdelag } = await import('../components/ideer/idevisning')

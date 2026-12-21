@@ -133,7 +133,7 @@ const gruppevisning = vi.hoisted(() => ({
 
 vi.mock('../varsler/api', () => api)
 vi.mock('../auth/okt', () => ({ useProfil: () => KARI }))
-vi.mock('../auth/api', () => ({ hentProfilkort: vi.fn(async () => [KARI, OLA]) }))
+vi.mock('../auth/api', () => ({ hentProfilkortFor: vi.fn(async (ider: readonly string[]) => [KARI, OLA].filter((p) => ider.includes(p.id))) }))
 vi.mock('../components/ideer/idevisning', () => ({ visIde }))
 vi.mock('../components/endringsloggvisning', () => ({ visEndringslogg }))
 vi.mock('../components/diskusjoner/diskusjonsvisning', () => ({ visDiskusjon }))

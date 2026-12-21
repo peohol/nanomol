@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { visningsnavn, type Profil, type Profilkort } from '@delt/profil'
 import { useAvatarlenker } from '../../auth/avatarer'
+import { useKjenteProfilkort, useProfiloppslag, type Profiloppslag } from '../../auth/profilkort'
 import { useProfil } from '../../auth/okt'
 import { Avatar, type Avatarstorrelse } from '../konto/Avatar'
 import { Profilutlos } from '../profilkort/Profilkort'
@@ -8,33 +9,27 @@ import { Profilutlos } from '../profilkort/Profilkort'
 /**
  * Det trådene trenger — i idévinduet og i diskusjonene: hvem som er logget
  * inn, om det er en systemarkitekt (som administrerer idéene, D8), og
- * profilene og profilbildene til dem som har skrevet noe. Profilene og
- * svaret om systemarkitekten hentes av den som viser trådene.
+ * profilene og profilbildene til dem som har skrevet noe. Profilene slås opp
+ * etter id i det felles minnet når en forfatter vises (`useProfiloppslag`,
+ * #530); svaret om systemarkitekten hentes av den som viser trådene.
  */
 interface Forfatterkontekst {
   meg: Profil
   systemarkitekt: boolean
-  profiler: ReadonlyMap<string, Profilkort>
+  profiler: Profiloppslag
   lenker: ReadonlyMap<string, string>
 }
 
 const Kontekst = createContext<Forfatterkontekst | null>(null)
 
-export function Forfatterkilde({
-  profiler,
-  systemarkitekt = false,
-  children,
-}: {
-  profiler: readonly Profilkort[]
-  systemarkitekt?: boolean
-  children: ReactNode
-}) {
+export function Forfatterkilde({ systemarkitekt = false, children }: { systemarkitekt?: boolean; children: ReactNode }) {
   const meg = useProfil()
-  const lenker = useAvatarlenker(profiler)
-  const verdi = useMemo(
-    () => ({ meg, systemarkitekt, profiler: new Map(profiler.map((p) => [p.id, p])), lenker }),
-    [meg, systemarkitekt, profiler, lenker],
-  )
+  const profiler = useProfiloppslag()
+  const kjente = useKjenteProfilkort()
+  // Den innloggede slås ikke opp i minnet (`useForfatter`), så eget bilde tas med her.
+  const bildegrunnlag = useMemo(() => [meg, ...kjente.filter((k) => k.id !== meg.id)], [meg, kjente])
+  const lenker = useAvatarlenker(bildegrunnlag)
+  const verdi = useMemo(() => ({ meg, systemarkitekt, profiler, lenker }), [meg, systemarkitekt, profiler, lenker])
   return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
 }
 
@@ -48,7 +43,8 @@ export function useForfatterkontekst(): Forfatterkontekst {
 export function useForfatter(id: string | null): Profilkort | null {
   const { meg, profiler } = useForfatterkontekst()
   if (id === null) return null
-  return profiler.get(id) ?? (id === meg.id ? meg : null)
+  if (id === meg.id) return meg
+  return profiler.get(id) ?? null
 }
 
 /** Lenken til profilbildet til en forfatter, når hen har et. */

@@ -286,7 +286,8 @@ export interface Idegruppe {
   ideer: Ide[]
 }
 
-type Profiloppslag = ReadonlyMap<string, Pick<Profil, 'first_name' | 'last_name' | 'username'>>
+/** Et oppslag etter id, som et `Map` eller det felles minnet (`useProfiloppslag`). */
+type Profiloppslag = { get(id: string): Pick<Profil, 'first_name' | 'last_name' | 'username'> | undefined }
 
 const SAMMENLIGN = new Intl.Collator('nb', { sensitivity: 'base', numeric: true })
 

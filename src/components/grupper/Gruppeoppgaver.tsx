@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react'
 import { Felt } from '../konto/Felt'
-import { visningsnavn, type Profilkort } from '@delt/profil'
-import { hentProfilkort } from '../../auth/api'
+import { visningsnavn } from '@delt/profil'
 import { useProfil } from '../../auth/okt'
 import { gruppeadresse } from '../../domain/rute'
 import { useNavigasjonsvakt } from '../../hooks/navigasjonsvakt'
@@ -91,7 +90,6 @@ export function Gruppeoppgaver({
   const [liste, setListe] = useState<Gruppeoppgaveliste>(INGEN_GRUPPEOPPGAVER)
   const [lastet, setLastet] = useState(false)
   const [feil, setFeil] = useState<string | null>(null)
-  const [profiler, setProfiler] = useState<Profilkort[]>([])
   const [skjema, setSkjema] = useBevart<Skjema>('oppgaver/skjema', null)
   const [apneSkuffer, setApneSkuffer] = useState<ReadonlySet<string>>(new Set())
   /** Ny for hver endring, så lista hentes på nytt. */
@@ -121,10 +119,6 @@ export function Gruppeoppgaver({
       setLastet(true)
     }
   }, [gruppe.id])
-
-  useEffect(() => {
-    void hentProfilkort().then(setProfiler, () => undefined)
-  }, [])
 
   const paaLista = !oppgave && !skjema
   useEffect(() => {
@@ -243,7 +237,7 @@ export function Gruppeoppgaver({
   )
 
   return (
-    <Forfatterkilde profiler={profiler}>
+    <Forfatterkilde>
       <div ref={rot} className="arbeidsflate gruppeideer idevindu" data-detalj={paaLista ? undefined : 'ja'}>
         <div className="arbeidsflate__liste">{listedel}</div>
         <div className="arbeidsflate__detalj">

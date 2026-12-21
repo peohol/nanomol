@@ -1,6 +1,5 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { visningsnavn, type Profilkort } from '@delt/profil'
-import { hentProfilkort } from '../../auth/api'
+import { Suspense, useMemo, useRef, useState } from 'react'
+import { useNavneoppslag } from '../../auth/profilkort'
 import { useProfil } from '../../auth/okt'
 import { ENDRINGSREGISTER, VARSLEDE_ENDRINGER } from '../../data/endringslogg'
 import { gruppeadresse } from '../../domain/rute'
@@ -134,28 +133,6 @@ function rader(modul: Databasemodul, svar: Panelsvar, kontekst: Radkontekst, les
   }
 }
 
-/** Navnene på brukerne, hentet én gang når forsiden trenger dem, og holdt mens appen står åpen. */
-let profiler: Promise<Profilkort[]> | null = null
-function useNavn(): (id: string) => string {
-  const meg = useProfil()
-  const [kort, setKort] = useState<Profilkort[]>([])
-  useEffect(() => {
-    let gjelder = true
-    profiler ??= hentProfilkort().catch((feil: unknown) => {
-      profiler = null
-      throw feil
-    })
-    profiler.then((p) => gjelder && setKort(p), () => undefined)
-    return () => {
-      gjelder = false
-    }
-  }, [])
-  return useMemo(() => {
-    const oppslag = new Map([...kort, meg].map((p) => [p.id, visningsnavn(p)]))
-    return (id: string) => oppslag.get(id) ?? 'Noen'
-  }, [kort, meg])
-}
-
 /**
  * Ett panel på forsiden, som laster, feiler og er tomt for seg selv
  * (`Oppsummeringskort`). En feil her lar resten av forsiden virke.
@@ -183,7 +160,8 @@ function Nanomodul() {
 function Databasepanel({ modul }: { modul: Databasemodul }) {
   const meg = useProfil()
   const katalog = useAnalyttkatalog()
-  const navn = useNavn()
+  // Navnene slås opp etter id når radene lages (#530).
+  const navn = useNavneoppslag('Noen')
   const henting = usePanelhenting(modul, () => hentPanel(modul), undefined, LAGRING)
   /** Varslene som er merket lest herfra, så prikken går bort med en gang. */
   const [leste, setLeste] = useState<ReadonlySet<string>>(new Set())

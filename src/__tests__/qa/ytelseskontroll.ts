@@ -18,7 +18,7 @@
  *   laster appen på nytt og vises, i stedet for en tom side.
  * - K7 fagsøket med tastaturet rett etter innlogging: Ctrl + K, navnet, Enter.
  * - K8 mobil: forsiden og en fagside uten vannrett rulling.
- * - K9 navnene på forsiden med mange personer: hvor mange profiler som hentes.
+ * - K9 navnene på forsiden med mange personer: hvor mange profiler som hentes, og at ingen står som «Noen».
  */
 import { randomBytes } from 'node:crypto'
 import { AVSLUTTET_MEDLEMSKAP_VISNING } from '@delt/profil'
@@ -279,17 +279,22 @@ try {
     }
   })
 
-  await punkt('K9 navnene på forsiden: hvor mange profiler systemarkitekten henter', async () => {
+  await punkt('K9 navnene på forsiden: profilene som hentes, og ingen «Noen»', async () => {
+    // Profilene slås opp etter id for dem panelene viser (#530), i biter og samlet når panelene tegnes nesten samtidig.
     const side = await innlogget('qa-admin', adminpassord, 'rask')
     try {
-      const svar = side.waitForResponse((r: Side) => new URL(r.url()).pathname === '/rest/v1/profiles', { timeout: 30_000 })
+      const svar: Promise<number>[] = []
+      side.on('response', (r: Side) => {
+        if (new URL(r.url()).pathname === '/rest/v1/profiles') svar.push(r.json().then((j: unknown[]) => j.length, () => 0))
+      })
       await ventPaMerke(side, 'forside_paneler')
-      const r = await svar
-      const rader = ((await r.json()) as unknown[]).length
+      await vent(1000)
+      const rader = (await Promise.all(svar)).reduce((a, b) => a + b, 0)
       const synlige = Number(lokalSql(s, `select count(*) from public.profiles`))
-      const tid = Math.round(r.request().timing().responseEnd)
-      logg(`    ${rader} av ${synlige} profiler, ${tid} ms`)
-      return `${rader} av ${synlige} profiler hentet (${tid} ms)${rader < synlige ? '; resten får navnet «Noen»' : ''}`
+      const noen = ((await side.locator('main').innerText()) as string).match(/\bNoen\b/g)?.length ?? 0
+      logg(`    ${svar.length} kall, ${rader} profiler av ${synlige} synlige, «Noen» ${noen} ganger`)
+      krev(noen === 0, 'ingen navn står som «Noen» på forsiden')
+      return `${svar.length} kall, ${rader} av ${synlige} profiler hentet; ingen «Noen»`
     } finally {
       await lukk(side)
     }

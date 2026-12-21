@@ -189,9 +189,14 @@ export async function hentMedlemskapsstatus(): Promise<Medlemskapsstatus> {
   return data
 }
 
-/** Profilkortene den innloggede får se: navn og bilde til dem hen samhandler med. */
-export async function hentProfilkort(): Promise<Profilkort[]> {
-  const { data, error } = await klient().from('profiles').select(PROFILKORT.join(','))
+/**
+ * Profilkortene (navn og bilde) til `ider` som den innloggede får se; de
+ * andre mangler i svaret. Brukes gjennom det felles minnet i `profilkort.ts`,
+ * som henter dem i biter.
+ */
+export async function hentProfilkortFor(ider: readonly string[]): Promise<Profilkort[]> {
+  if (ider.length === 0) return []
+  const { data, error } = await klient().from('profiles').select(PROFILKORT.join(',')).in('id', [...ider])
   if (error) throw error
   return (data ?? []) as unknown as Profilkort[]
 }

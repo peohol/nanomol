@@ -1,8 +1,7 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { fortolkningsadresseForAnalytt, type Analyttkatalog } from '../../domain/analyttkatalog'
 import { useAnalyttkatalog } from '../../katalog/Analyttkatalogkilde'
-import { visningsnavn, type Profilkort } from '@delt/profil'
-import { hentProfilkort } from '../../auth/api'
+import { useNavneoppslag } from '../../auth/profilkort'
 import { useProfil } from '../../auth/okt'
 import { useRettigheter } from '../../auth/rettigheter'
 import { forslagsadresse, stoffadresse } from '../../domain/rute'
@@ -88,14 +87,12 @@ export function Varsler({
   startside?: Varselside
 }) {
   const [side, setSide] = useState<Varselside>(startside)
-  const [profiler, setProfiler] = useState<Profilkort[]>([])
   const { hent } = status
 
   useEffect(() => {
     if (!apen) return
     setSide(startside)
     hent()
-    void hentProfilkort().then(setProfiler, () => undefined)
   }, [apen, hent, startside])
 
   const uleste = status.varsler?.some((v) => !v.lest) ?? false
@@ -119,7 +116,7 @@ export function Varsler({
       }
     >
       {side === 'liste' ? (
-        <Varselliste status={status} profiler={profiler} onLukk={onLukk} />
+        <Varselliste status={status} onLukk={onLukk} />
       ) : (
         <Innstillinger status={status} />
       )}
@@ -127,13 +124,10 @@ export function Varsler({
   )
 }
 
-function Varselliste({ status, profiler, onLukk }: { status: Varselstatus; profiler: Profilkort[]; onLukk: () => void }) {
+function Varselliste({ status, onLukk }: { status: Varselstatus; onLukk: () => void }) {
   const meg = useProfil()
   const [arkivApent, setArkivApent] = useBevart('varsler/arkiv', false)
-  const navn = useMemo(() => {
-    const oppslag = new Map([...profiler, meg].map((p) => [p.id, visningsnavn(p)]))
-    return (id: string) => oppslag.get(id) ?? 'Ukjent bruker'
-  }, [profiler, meg])
+  const navn = useNavneoppslag('Ukjent bruker')
 
   if (status.feil && !status.varsler) {
     return (

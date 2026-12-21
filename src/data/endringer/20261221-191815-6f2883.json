@@ -1,0 +1,17 @@
+{
+  "id": "20261221-191815-6f2883",
+  "semver": "patch",
+  "opprettet": "2026-12-21T19:18:15Z",
+  "sammendrag": "Riktige navn også med mange brukere",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "hele appen"
+  ],
+  "punkter": [
+    "Forsiden, varslene, idéene, oppgavene, gruppene og diskusjonene henter nå bare navnene og bildene til dem de viser, i stedet for alle brukerne på en gang.",
+    "Med mer enn 1 000 brukere fikk noen av dem navnet «Noen». Nå vises de riktige navnene uansett hvor mange brukere det er."
+  ]
+}
