@@ -128,7 +128,7 @@ En samlet inngang, så nye agenter ikke gjentar løsninger som er prøvd og fork
 
 **Forkastede løsninger og hvorfor**
 
-- *Fjerne sperrer eller utvide pasientgrupper for å få flere planer:* gir høyere dekning på bekostning av sikkerheten; uttrykkelig utelukket (§3 P1: ikke «fikse» et avvik ved å fjerne sperrer; [leveranseplanen](verktøy-klinisk-leveranseplan-2026-11.md) §4; Peders oppdrag 10.11.2026, gjengitt i #1213).
+- *Fjerne sperrer eller utvide pasientgrupper for å få flere planer:* gir høyere dekning på bekostning av sikkerheten; uttrykkelig utelukket (§3 P1: ikke «fikse» et avvik ved å fjerne sperrer; Peders oppdrag 10.11.2026, sitert i [K5-D-planen](verktøy-k5-dosefleksible-forlop.md) §7.1).
 - *Automatisk siste trinn til null eller fast nedre grense for alle stoffer:* avvist i fagkontrollen 29.–30.10.2026 fordi siste beregnbare dose ikke er det samme som siste dose pasienten trenger ([P7-nedtrapping](verktøy-p7-nedtrapping.md) §11).
 - *Samme dose som tabletter og dråper samtidig:* ikke uten egen klinisk godkjenning; i escitalopram v14 skjer overgangen mg for mg mellom to trinn ([praktisk dosering](verktøy-praktisk-dosering.md), [K5-D-planen](verktøy-k5-dosefleksible-forlop.md) §3.2).
 - *«Gjelder/Gjelder ikke» og «Da gjelder ikke regelen» (reservevisningen):* uforståelig og selvmotsigende (§1 punkt 2–3).
