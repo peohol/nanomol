@@ -389,7 +389,7 @@ Medarbeidere; før det ser ingen fanen Ferie. Den slås av med bryteren
 også Avspasering medarbeideren har lagt inn selv, som ferie lagt inn selv: den
 står uten ledergodkjenning til de ferieansvarlige godkjenner eller avviser den
 i den samme bekreftelsen. Migrasjonen
-`20261221103100_personal_ferie_avspasering.sql` gir oppsettet i OUS Klinisk
+`20261221110100_personal_ferie_avspasering.sql` gir oppsettet i OUS Klinisk
 farmakologi og Sandkasse dette (`approvalStatuses`). Ingen nye slags
 opplysninger lagres: vurderingene, vedtakene, godkjenningene og avslagene i
 tabellen under gjelder da også avspaseringen, uten grunn eller saldo, og en
