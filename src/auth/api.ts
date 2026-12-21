@@ -347,7 +347,7 @@ export async function fullforOppsett(oppsett: {
 /* --- Medlemskapene ---------------------------------------------------------- */
 
 /** Avslagene databasen gir med en melding til den som prøvde. Alt annet er en uventet feil. */
-const AVSLAG_MED_MELDING = new Set(['42501', 'P0002', '22023', '23505', '23514', '55000'])
+const AVSLAG_MED_MELDING = new Set(['42501', 'P0002', '22023', '23505', '23514', '55000', 'PT409', 'PT429'])
 
 /** Kaller en databasefunksjon og gjør et avslag om til en lesbar feil. */
 export async function rpc<T>(navn: string, argumenter: Record<string, unknown>): Promise<T> {

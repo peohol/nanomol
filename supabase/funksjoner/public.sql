@@ -91,7 +91,7 @@ begin
     utfort_fra = null
   where o.id = angre_oppgave_utfort.oppgave and o.status = 'utfort' and o.utfort_fra is not null;
   if not found then
-    raise exception 'Bare en oppgave som er merket utført i appen, kan gjøres om.' using errcode = '55000';
+    raise exception 'Bare en oppgave som er merket utført i appen, kan gjøres om.' using errcode = 'PT409';
   end if;
 end;
 $function$;
@@ -417,13 +417,13 @@ begin
   perform intern.krev_systemarkitekt('Bare systemarkitektene kan ta stilling til kildesakene.');
   select * into rad from public.kildefunn k where k.id = beslutt_fagsak.sak for update;
   if not found then
-    raise exception 'Saken finnes ikke.' using errcode = '55000';
+    raise exception 'Saken finnes ikke.' using errcode = 'PT409';
   end if;
   if rad.versjon <> beslutt_fagsak.versjon then
     return 'endret';
   end if;
   if rad.tilstand <> 'beslutning' or rad.sporsmal is null or rad.nytt_innhold_kl is not null then
-    raise exception 'Saken venter ikke på en beslutning. Hent sakene på nytt.' using errcode = '55000';
+    raise exception 'Saken venter ikke på en beslutning. Hent sakene på nytt.' using errcode = 'PT409';
   end if;
   if v is null or not exists (select 1 from jsonb_array_elements(rad.sporsmal -> 'valg') x where x ->> 'valg' = v) then
     raise exception 'Valget tilbys ikke i denne saken.' using errcode = '22023';
@@ -1335,7 +1335,7 @@ begin
     raise exception 'Bare den som skrev meldingen, kan endre den.' using errcode = '42501';
   end if;
   if m.slettet_kl is not null then
-    raise exception 'Meldingen er slettet og kan ikke endres.' using errcode = '55000';
+    raise exception 'Meldingen er slettet og kan ikke endres.' using errcode = 'PT409';
   end if;
   t := intern.gyldig_meldingstekst(endre_gruppemelding.tekst);
   if t is distinct from m.tekst then
@@ -1391,7 +1391,7 @@ begin
     raise exception 'Bare den som skrev meldingen, kan endre den.' using errcode = '42501';
   end if;
   if now() > m.skrevet_kl + make_interval(secs => (intern.nano_grenser() ->> 'redigering_sekunder')::int) then
-    raise exception 'Meldingen kan ikke endres lenger.' using errcode = '55000';
+    raise exception 'Meldingen kan ikke endres lenger.' using errcode = 'PT409';
   end if;
   t := intern.gyldig_nanotekst(endre_nanomelding.tekst);
   f := intern.gyldig_nanoformat(endre_nanomelding.format, char_length(t));
@@ -1701,7 +1701,7 @@ begin
     if fjern_stilling.erstatning is null then
       raise exception '% har denne stillingen. Velg hvilken stilling de skal ha i stedet.',
         case antall when 1 then 'Én bruker' else antall || ' brukere' end
-        using errcode = '55000';
+        using errcode = 'PT409';
     end if;
     if fjern_stilling.erstatning = fjern_stilling.stilling then
       raise exception 'Velg en annen stilling som erstatning.' using errcode = '22023';
@@ -1736,7 +1736,7 @@ begin
   perform intern.krev_systemarkitekt();
   perform intern.las_stillingslisten();
   if exists (select 1 from public.stillinger s where s.kategori_id = fjern_stillingskategori.kategori) then
-    raise exception 'Kategorien har stillinger. Flytt eller fjern dem først.' using errcode = '55000';
+    raise exception 'Kategorien har stillinger. Flytt eller fjern dem først.' using errcode = 'PT409';
   end if;
   delete from public.stillingskategorier k where k.id = fjern_stillingskategori.kategori;
   if not found then
@@ -2533,7 +2533,7 @@ begin
   update public.oppgaver o set status = 'klar', tatt_kl = null
   where o.id = frigi_oppgave.oppgave and o.status = 'haandteres';
   if not found then
-    raise exception 'Oppgaven håndteres ikke av en agent.' using errcode = '55000';
+    raise exception 'Oppgaven håndteres ikke av en agent.' using errcode = 'PT409';
   end if;
 end;
 $function$;
@@ -2550,7 +2550,7 @@ begin
   where o.nummer = fullfor_oppgave.nummer and o.status in ('klar', 'haandteres');
   if not found then
     raise exception '% finnes ikke, eller er ikke klar til implementering.', intern.oppgavekode(fullfor_oppgave.nummer)
-      using errcode = '55000';
+      using errcode = 'PT409';
   end if;
 end;
 $function$;
@@ -2621,7 +2621,7 @@ begin
     and arkivert_kl is not null
     and (gruppe_id is not null or arkivert_kl > now() - intern.arkivfrist());
   if not found then
-    raise exception 'Idéen står ikke i arkivet.' using errcode = '55000';
+    raise exception 'Idéen står ikke i arkivet.' using errcode = 'PT409';
   end if;
   perform intern.varsle_gruppeidebehandling(gjenopprett_ide.ide, 'gjenapnet');
 end;
@@ -2734,7 +2734,7 @@ begin
     return ny;
   end if;
   if not public.ide_er_apen(i.id) then
-    raise exception 'Idéen er alt behandlet.' using errcode = '55000';
+    raise exception 'Idéen er alt behandlet.' using errcode = 'PT409';
   end if;
   insert into public.gruppeoppgaver (gruppe_id, ide_id, tittel, beskrivelse, foreslatt_av, opprettet_av)
   select x.gruppe_id, x.id, x.tittel, x.tekst, x.forfatter_id, (select auth.uid())
@@ -3456,7 +3456,7 @@ declare
   rad public.kildefunn := intern.kildesak_for_agent(kildesak_avslutt_prove.funn, kildesak_avslutt_prove.versjon, kildesak_avslutt_prove.agent);
 begin
   if not rad.prove then
-    raise exception 'Sak nr. % er ikke en prøve.', rad.id using errcode = '55000';
+    raise exception 'Sak nr. % er ikke en prøve.', rad.id using errcode = 'PT409';
   end if;
   if bevis is null or char_length(btrim(bevis)) not between 10 and 5000 then
     raise exception 'Testbeviset må ha 10–5000 tegn.' using errcode = '22023';
@@ -3480,7 +3480,7 @@ declare
   varsel jsonb;
 begin
   if rad.prove or rad.tilstand not in ('faglig_gjennomgang', 'beslutning', 'oppfolging') then
-    raise exception 'Et varsel i verktøyene kan bare settes for en reell sak i det faglige sporet.' using errcode = '55000';
+    raise exception 'Et varsel i verktøyene kan bare settes for en reell sak i det faglige sporet.' using errcode = 'PT409';
   end if;
   if tekst is not null then
     if not intern.kildesak_tekst(tekst, 10, 300) then
@@ -3517,7 +3517,7 @@ declare
   s jsonb;
 begin
   if not (rad.tilstand in ('faglig_gjennomgang', 'beslutning') or (rad.tilstand = 'oppfolging' and rad.nytt_innhold_kl is not null)) then
-    raise exception 'Sak nr. % må ha en teknisk konklusjon om faglig relevans (eller nytt kildeinnhold under oppfølging) før et spørsmål legges frem for redaktøren.', rad.id using errcode = '55000';
+    raise exception 'Sak nr. % må ha en teknisk konklusjon om faglig relevans (eller nytt kildeinnhold under oppfølging) før et spørsmål legges frem for redaktøren.', rad.id using errcode = 'PT409';
   end if;
   s := intern.kildesak_sporsmal(rad, sporsmal);
   update public.kildefunn x
@@ -3552,11 +3552,11 @@ begin
     raise exception 'Beviset må være et objekt.' using errcode = '22023';
   end if;
   if rad.tilstand not in ('teknisk_utredning', 'uavklart') and k not in ('faglig_relevant', 'mulig_alvorlig_risiko', 'dekket_av_beslutning') then
-    raise exception 'Sak nr. % er allerede i det faglige sporet; den kan bare bekreftes som faglig relevant, løftes som mulig alvorlig risiko eller, under oppfølging, avgjøres som dekket av beslutningen.', rad.id using errcode = '55000';
+    raise exception 'Sak nr. % er allerede i det faglige sporet; den kan bare bekreftes som faglig relevant, løftes som mulig alvorlig risiko eller, under oppfølging, avgjøres som dekket av beslutningen.', rad.id using errcode = 'PT409';
   end if;
   if k = 'dekket_av_beslutning' then
     if rad.tilstand <> 'oppfolging' or rad.nytt_innhold_kl is null then
-      raise exception 'Dekket av beslutningen gjelder bare nytt kildeinnhold i en sak under oppfølging.' using errcode = '55000';
+      raise exception 'Dekket av beslutningen gjelder bare nytt kildeinnhold i en sak under oppfølging.' using errcode = 'PT409';
     end if;
     if b is null or b ->> 'kontroll' is null or char_length(btrim(b ->> 'kontroll')) not between 5 and 500 then
       raise exception 'Dekket av beslutningen krever bevis med hvor vurderingen kan etterprøves (kontroll).' using errcode = '22023';
@@ -3565,7 +3565,7 @@ begin
 
   if k = 'uten_faglig_betydning' then
     if rad.prove or rad.kilde <> 'dokument' or rad.art <> 'endret' then
-      raise exception 'Bare et endret kildedokument kan avsluttes teknisk; en prøve, en kilde som er borte eller ikke svarer, FEST og Psychiatrienet krever faglig vurdering.' using errcode = '55000';
+      raise exception 'Bare et endret kildedokument kan avsluttes teknisk; en prøve, en kilde som er borte eller ikke svarer, FEST og Psychiatrienet krever faglig vurdering.' using errcode = 'PT409';
     end if;
     if b is null
        or (b ->> 'metode') is null or (b ->> 'metode') not in ('avsnittsavtrykk', 'kildeversjon', 'manuell_sammenligning')
@@ -3636,19 +3636,19 @@ declare
 begin
   select x.funn into sak from public.kildefunn_tiltak x where x.id = kildesak_tiltak.tiltak;
   if not found then
-    raise exception 'Tiltak nr. % finnes ikke.', kildesak_tiltak.tiltak using errcode = '55000';
+    raise exception 'Tiltak nr. % finnes ikke.', kildesak_tiltak.tiltak using errcode = 'PT409';
   end if;
   -- Saken låses først, som i beslutningen, og versjonen må være den agenten leste.
   rad := intern.kildesak_for_agent(sak, kildesak_tiltak.versjon, kildesak_tiltak.agent);
   if rad.tilstand <> 'oppfolging' then
-    raise exception 'Saken til tiltak nr. % følges ikke opp lenger.', kildesak_tiltak.tiltak using errcode = '55000';
+    raise exception 'Saken til tiltak nr. % følges ikke opp lenger.', kildesak_tiltak.tiltak using errcode = 'PT409';
   end if;
   select * into t from public.kildefunn_tiltak x where x.id = kildesak_tiltak.tiltak for update;
   if ny is null or ny not in ('pagar', 'utfort', 'kontrollert', 'feilet')
      or t.status = 'kontrollert'
      or (ny = 'kontrollert' and t.status <> 'utfort')
      or ny = t.status then
-    raise exception 'Tiltak nr. % kan ikke gå fra % til %.', t.id, t.status, coalesce(ny, '–') using errcode = '55000';
+    raise exception 'Tiltak nr. % kan ikke gå fra % til %.', t.id, t.status, coalesce(ny, '–') using errcode = 'PT409';
   end if;
   update public.kildefunn_tiltak x
   set status = ny, bevis = coalesce(nullif(btrim(kildesak_tiltak.bevis), ''), x.bevis), lenke = coalesce(nullif(btrim(kildesak_tiltak.lenke), ''), x.lenke),
@@ -4011,7 +4011,7 @@ begin
     -- skal ikke få mer enn den har, før eieren har valgt sitt eget.
     if profil.role <> 'admin' and (profil.must_change_password or not profil.onboarding_completed) then
       raise exception 'Brukeren må ha logget inn og valgt sitt eget passord først.'
-        using errcode = '55000';
+        using errcode = 'PT409';
     end if;
   elsif profil.role = 'admin' and not exists (
     select 1 from public.profiles p where p.role = 'admin' and p.id <> mal
@@ -6654,7 +6654,7 @@ begin
     klar_kl = coalesce(o.klar_kl, now())
   where o.id = merk_oppgave_utfort.oppgave and o.status <> 'utfort';
   if not found then
-    raise exception 'Oppgaven finnes ikke, eller er utført.' using errcode = '55000';
+    raise exception 'Oppgaven finnes ikke, eller er utført.' using errcode = 'PT409';
   end if;
 end;
 $function$;
@@ -7458,7 +7458,7 @@ begin
   set opphevet_kl = greatest(now(), s.satt_kl), opphevet_av = (select auth.uid()), opphevet_grunn = btrim(opphev_verktoysperre.grunn)
   where s.id = opphev_verktoysperre.sperre and s.opphevet_kl is null;
   if not found then
-    raise exception 'Sperren finnes ikke, eller er allerede opphevet.' using errcode = '55000';
+    raise exception 'Sperren finnes ikke, eller er allerede opphevet.' using errcode = 'PT409';
   end if;
 end;
 $function$;
@@ -12836,7 +12836,7 @@ begin
   c := intern.las_gruppechat(m.gruppe_id);
   m := intern.krev_gruppemelding(reager_gruppemelding.melding);
   if m.slettet_kl is not null then
-    raise exception 'Meldingen er slettet.' using errcode = '55000';
+    raise exception 'Meldingen er slettet.' using errcode = 'PT409';
   end if;
   perform intern.veksle_chatreaksjon('gruppe', m.id, (select auth.uid()), reager_gruppemelding.emoji);
   c := intern.neste_gruppechatendring(c.gruppe_id, false);
@@ -13171,7 +13171,7 @@ begin
     select count(*) from public.gruppemeldinger m
     where m.gruppe_id = c.gruppe_id and m.forfatter_id = aktor and m.skrevet_kl > now() - interval '60 seconds'
   ) >= (intern.gruppechat_grenser() ->> 'maks_per_minutt')::int then
-    raise exception 'Du sender meldinger for fort. Vent litt og prøv igjen.' using errcode = '54000';
+    raise exception 'Du sender meldinger for fort. Vent litt og prøv igjen.' using errcode = 'PT429';
   end if;
   select o.id into original from public.gruppemeldinger o
   where o.id = send_gruppemelding.svar_til
@@ -13217,7 +13217,7 @@ begin
     select count(*) from public.nanomeldinger m
     where m.forfatter_id = aktor and m.skrevet_kl > now() - interval '60 seconds'
   ) >= (intern.nano_grenser() ->> 'maks_per_minutt')::int then
-    raise exception 'Du sender meldinger for fort. Vent litt og prøv igjen.' using errcode = '54000';
+    raise exception 'Du sender meldinger for fort. Vent litt og prøv igjen.' using errcode = 'PT429';
   end if;
   select o.id into original from public.nanomeldinger o
   where o.id = send_nanomelding.svar_til and o.samtale_id = c.id;
@@ -14244,7 +14244,7 @@ begin
   left join public.oppgaver o on o.nummer = n
   where o.status is distinct from 'klar';
   if ikke_klare is not null then
-    raise exception 'Ikke klar til implementering: %', ikke_klare using errcode = '55000';
+    raise exception 'Ikke klar til implementering: %', ikke_klare using errcode = 'PT409';
   end if;
   update public.oppgaver o set status = 'haandteres', tatt_kl = now()
   where o.nummer = any (ta_oppgaver.numre);
@@ -14362,7 +14362,7 @@ begin
       raise exception 'Du administrerer ikke %.', f.navn using errcode = '42501';
     end if;
     if f.status <> 'aktiv' then
-      raise exception '% er arkivert.', f.navn using errcode = '55000';
+      raise exception '% er arkivert.', f.navn using errcode = 'PT409';
     end if;
   end if;
 
@@ -14374,13 +14374,13 @@ begin
   end if;
   if malfagmiljo is null then
     if not intern.har_aktivt_medlemskap(tildel_redaktoransvar.bruker) then
-      raise exception 'Brukeren har ikke et aktivt medlemskap i Nanomol.' using errcode = '55000';
+      raise exception 'Brukeren har ikke et aktivt medlemskap i Nanomol.' using errcode = 'PT409';
     end if;
   elsif not exists (
     select 1 from public.medlemskap m
     where m.bruker_id = tildel_redaktoransvar.bruker and m.fagmiljo_id = malfagmiljo and m.status = 'aktiv'
   ) then
-    raise exception 'Brukeren må være aktivt medlem av %.', f.navn using errcode = '55000';
+    raise exception 'Brukeren må være aktivt medlem av %.', f.navn using errcode = 'PT409';
   end if;
   if tekst is not null and char_length(tekst) > 300 then
     raise exception 'Merknaden kan være høyst 300 tegn.' using errcode = '22023';

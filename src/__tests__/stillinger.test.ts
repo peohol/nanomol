@@ -235,7 +235,7 @@ describe('systemarkitektenes endringer av lista', () => {
       })
       // En kategori med stillinger i kan ikke fjernes; en tom kan.
       expect((await feilFra(() => kall('systemarkitekt', 'public.fjern_stillingskategori($1)', [ny])))?.code).toBe(
-        '55000',
+        'PT409',
       )
       const tom = await kall<string>('systemarkitekt', `public.lagre_stillingskategori(null, 'Tom')`)
       await kall('systemarkitekt', 'public.fjern_stillingskategori($1)', [tom])
@@ -284,7 +284,7 @@ describe('systemarkitektenes endringer av lista', () => {
       expect(berorte.every((b) => b.fagmiljoer.length > 0)).toBe(true)
 
       const uten = await feilFra(() => kall('systemarkitekt', 'public.fjern_stilling($1)', [kjemiker]))
-      expect(uten?.code).toBe('55000')
+      expect(uten?.code).toBe('PT409')
       expect(uten?.message).toBe('3 brukere har denne stillingen. Velg hvilken stilling de skal ha i stedet.')
       expect((await feilFra(() => kall('systemarkitekt', 'public.fjern_stilling($1, $1)', [kjemiker])))?.code).toBe(
         '22023',

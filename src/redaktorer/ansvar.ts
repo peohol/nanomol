@@ -111,7 +111,7 @@ export function lesOversikt(v: unknown): Redaktoroversikt {
 }
 
 /** Avslagene databasen skriver for å vises; alt annet er en uventet feil. */
-const AVSLAG_MED_MELDING = new Set(['42501', 'P0002', '22023', '55000', 'PT404'])
+const AVSLAG_MED_MELDING = new Set(['42501', 'P0002', '22023', '55000', 'PT404', 'PT409', 'PT429'])
 const UVENTET = 'Noe gikk galt. Prøv igjen.'
 
 

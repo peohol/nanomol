@@ -62,7 +62,7 @@ describe('nødstoppen for de kliniske verktøyene', () => {
     expect(await feilFra(() => en(bruker, 'select public.verktoysperrehistorikk()'))).toMatchObject({ code: '42501' })
     await opphev(admin, id, 'Rettet og kontrollert.')
     expect(await aktive(bruker)).toEqual([])
-    expect(await feilFra(() => opphev(admin, id, 'En gang til.'))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => opphev(admin, id, 'En gang til.'))).toMatchObject({ code: 'PT409' })
   })
 
   it('godtar bare en kjent form, én aktiv sperre per mål og en grunn, og sletter aldri en sperre', async () => {

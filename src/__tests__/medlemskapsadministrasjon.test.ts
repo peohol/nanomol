@@ -240,9 +240,9 @@ describe('vernet av administratorer og systemarkitekter', () => {
   })
 
   it('gjør bare et aktivt medlem som har valgt sitt eget passord, til administrator', async () => {
-    expect(await feilFra(() => settAdmin('systemarkitekt', 'vanligB', 'A', true))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => settAdmin('systemarkitekt', 'vanligB', 'A', true))).toMatchObject({ code: 'PT409' })
     await db.query('update public.profiles set must_change_password = true where id = $1', [id('vanligA')])
-    expect(await feilFra(() => settAdmin('systemarkitekt', 'vanligA', 'A', true))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => settAdmin('systemarkitekt', 'vanligA', 'A', true))).toMatchObject({ code: 'PT409' })
   })
 })
 

@@ -199,7 +199,7 @@ describe('feilene fra databasen (api.ts)', () => {
   it('gir IngenTilgang ved 42501, og databasens norske tekst ellers', async () => {
     await expect(api('42501', 'Gruppechatten er ikke slått på.').lesGruppechat('g')).rejects.toBeInstanceOf(IngenTilgang)
     await expect(api('42501', 'permission denied').hentChatendringer('g', 0)).rejects.toThrow('Du har ikke tilgang til denne gruppen.')
-    for (const kode of ['22023', '54000', '55000']) {
+    for (const kode of ['22023', '54000', '55000', 'PT409', 'PT429']) {
       await expect(api(kode, 'Gruppen er arkivert.').sendGruppemelding('g', 'k', 'x'), kode).rejects.toThrow('Gruppen er arkivert.')
     }
     await expect(api('XX000', 'intern feil').slettGruppemelding('m')).rejects.toThrow(/^Noe gikk galt/)

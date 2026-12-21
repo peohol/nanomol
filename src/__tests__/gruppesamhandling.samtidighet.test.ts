@@ -100,7 +100,7 @@ describe.skipIf(!SERVER)('samtidige behandlinger av en gruppeidé (ekte Postgres
   ] as const)('lar bare den ene lykkes når den ene %s og den andre gjør det motsatte', async (_hva, forste, andre) => {
     const [a, b, db] = await samtidig(forste, andre)
     expect([a, b].filter((s) => s === '00000'), JSON.stringify([a, b])).toHaveLength(1)
-    expect(['55000', '40001', '40P01']).toContain([a, b].find((s) => s !== '00000'))
+    expect(['PT409', '40001', '40P01']).toContain([a, b].find((s) => s !== '00000'))
     const tilstand = psql(
       db,
       `select (arkivert_kl is not null)::text || ',' || exists (select 1 from public.gruppeoppgaver o where o.ide_id = i.id)::text

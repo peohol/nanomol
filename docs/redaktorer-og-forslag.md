@@ -340,7 +340,7 @@ ny rad, så et gammelt ansvar kommer aldri tilbake med det, heller ikke om en
 avslutning rett i tabellen i `repeatable read` ikke så et ansvar som ble gitt
 samtidig. Endringer rett i `redaktoransvar` tar den felles låsen for
 tilgangene, som medlemskapene (`redaktoransvar_serialiser`), og en ny rad krever
-at mottakeren er aktivt medlem (`55000`), så tildelinger og avslutninger skjer
+at mottakeren er aktivt medlem (`PT409`), så tildelinger og avslutninger skjer
 én om gangen også utenfor operasjonene. `redaktoransvar.samtidighet.test.ts`
 prøver begge rekkefølgene gjennom operasjonene og rett i tabellene, i
 `read committed` og `repeatable read`, og at ansvaret ikke kommer tilbake med

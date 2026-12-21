@@ -113,7 +113,7 @@ describe('arkivet og de planlagte oppgavene', () => {
     expect((await oversikt(bo, ide))!.arkivert_kl).toEqual(expect.any(String))
     // Å arkivere er ingen endring av idéen.
     expect((await sql<{ endret_kl: string | null }>(bo, 'select endret_kl from public.ideer where id = $1', [ide]))[0]!.endret_kl).toBeNull()
-    expect(await feilFra(() => sql(admin, 'select public.arkiver_ide($1)', [ide]))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => sql(admin, 'select public.arkiver_ide($1)', [ide]))).toMatchObject({ code: 'PT409' })
 
     // Frosset: ingen endringer, kommentarer eller hjerter, og forfatteren kan ikke slette.
     expect(await sql(ada, `update public.ideer set tittel = 'Ny' where id = $1 returning id`, [ide])).toEqual([])
@@ -127,7 +127,7 @@ describe('arkivet og de planlagte oppgavene', () => {
     await sql(admin, 'select public.gjenopprett_ide($1)', [ide])
     expect((await oversikt(bo, ide))!.arkivert_kl).toBeNull()
     await sql(bo, 'insert into public.idehjerter (ide_id) values ($1)', [ide])
-    expect(await feilFra(() => sql(admin, 'select public.gjenopprett_ide($1)', [ide]))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => sql(admin, 'select public.gjenopprett_ide($1)', [ide]))).toMatchObject({ code: 'PT409' })
   })
 
   it('lar en systemarkitekt slette en arkivert idé, med tråden', async () => {
@@ -149,7 +149,7 @@ describe('arkivet og de planlagte oppgavene', () => {
 
     expect(await oversikt(bo, gammel)).toBeUndefined()
     expect(await en(bo, 'select public.idetraad($1)', [gammel])).toBeNull()
-    expect(await feilFra(() => sql(admin, 'select public.gjenopprett_ide($1)', [gammel]))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => sql(admin, 'select public.gjenopprett_ide($1)', [gammel]))).toMatchObject({ code: 'PT409' })
     expect(await oversikt(bo, ny)).toBeDefined()
 
     expect(await en<number>(admin, 'select public.rydd_idearkiv()')).toBe(1)
@@ -168,8 +168,8 @@ describe('arkivet og de planlagte oppgavene', () => {
     expect(await oppgave(admin, id)).toMatchObject({ ide_id: ide, tittel: 'Mørk modus', status: 'ikke_paabegynt', prompt: 'Mørk modus', har_prompt: true })
     expect((await en<Oppgave[]>(admin, 'select public.oppgaveoversikt()')).find((o) => o.id === id)).not.toHaveProperty('prompt')
 
-    expect(await feilFra(() => overfor(ide))).toMatchObject({ code: '55000' })
-    expect(await feilFra(() => sql(admin, 'select public.arkiver_ide($1)', [ide]))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => overfor(ide))).toMatchObject({ code: 'PT409' })
+    expect(await feilFra(() => sql(admin, 'select public.arkiver_ide($1)', [ide]))).toMatchObject({ code: 'PT409' })
     expect(await feilFra(() => nyKommentar(bo, ide))).toMatchObject({ code: '42501' })
     expect(await sql(ada, 'delete from public.ideer where id = $1 returning id', [ide])).toEqual([])
     expect(await sql(admin, 'delete from public.ideer where id = $1 returning id', [ide])).toEqual([])
@@ -315,7 +315,7 @@ describe('arkivet og de planlagte oppgavene', () => {
 
     // Én som ikke er klar, stopper alle.
     const feil = await feilFra(() => migrering('select public.ta_oppgaver($1)', [[a.nummer, ikkeKlarNummer]]))
-    expect(feil).toMatchObject({ code: '55000' })
+    expect(feil).toMatchObject({ code: 'PT409' })
     expect(feil!.message).toContain(`OPG-${String(ikkeKlarNummer).padStart(3, '0')} (ikke_paabegynt)`)
     expect((await oppgave(admin, a.id))!.status).toBe('klar')
 
@@ -326,15 +326,15 @@ describe('arkivet og de planlagte oppgavene', () => {
     expect(liste.find((o) => o.id === a.id)).toMatchObject({ status: 'haandteres', tatt_kl: expect.any(String) })
 
     // En annen økt får ikke ta dem.
-    expect(await feilFra(() => migrering('select public.ta_oppgaver($1)', [[a.nummer]]))).toMatchObject({ code: '55000' })
-    expect(await feilFra(() => migrering('select public.ta_oppgaver($1)', [[99999]]))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => migrering('select public.ta_oppgaver($1)', [[a.nummer]]))).toMatchObject({ code: 'PT409' })
+    expect(await feilFra(() => migrering('select public.ta_oppgaver($1)', [[99999]]))).toMatchObject({ code: 'PT409' })
   })
 
   it('låser en oppgave en agent håndterer, til en systemarkitekt frigir den', async () => {
     const { id, nummer } = await klarOppgave()
     await migrering('select public.ta_oppgaver($1)', [[nummer]])
 
-    const handteres = { code: '55000', message: 'Oppgaven håndteres av en agent. Frigi den først.' }
+    const handteres = { code: 'PT409', message: 'Oppgaven håndteres av en agent. Frigi den først.' }
     expect(await feilFra(() => sql(admin, 'select public.lagre_oppgave($1, $$Ny$$, $2)', [id, 'Noe annet.']))).toMatchObject(handteres)
     expect(await feilFra(() => sql(admin, 'select public.sett_oppgave_klar($1, false)', [id]))).toMatchObject(handteres)
     expect(await feilFra(() => sql(admin, 'select public.sett_oppgave_klar($1, true)', [id]))).toMatchObject(handteres)
@@ -344,7 +344,7 @@ describe('arkivet og de planlagte oppgavene', () => {
     expect(await feilFra(() => sql(bo, 'select public.frigi_oppgave($1)', [id]))).toMatchObject({ code: '42501' })
     await sql(admin, 'select public.frigi_oppgave($1)', [id])
     expect(await oppgave(admin, id)).toMatchObject({ status: 'klar', tatt_kl: null, nummer })
-    expect(await feilFra(() => sql(admin, 'select public.frigi_oppgave($1)', [id]))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => sql(admin, 'select public.frigi_oppgave($1)', [id]))).toMatchObject({ code: 'PT409' })
 
     // Frigitt kan den tas på nytt.
     await migrering('select public.ta_oppgaver($1)', [[nummer]])
@@ -354,7 +354,7 @@ describe('arkivet og de planlagte oppgavene', () => {
   it('lar bare en migrering merke en oppgave utført, med endringslogg og nummeret den har', async () => {
     const pabegynt = await overfor(await nyIde(ada))
     const pabegyntNummer = (await oppgave(admin, pabegynt))!.nummer!
-    expect(await feilFra(() => migrering(`select public.fullfor_oppgave($1, '1.53.0')`, [pabegyntNummer]))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => migrering(`select public.fullfor_oppgave($1, '1.53.0')`, [pabegyntNummer]))).toMatchObject({ code: 'PT409' })
 
     const { id, nummer } = await klarOppgave()
     await migrering('select public.ta_oppgaver($1)', [[nummer]])
@@ -365,11 +365,11 @@ describe('arkivet og de planlagte oppgavene', () => {
     expect(await oppgave(admin, id)).toMatchObject({ status: 'utfort', nummer, endringslogg: '1.53.0', utfort_kl: expect.any(String), tatt_kl: expect.any(String) })
 
     // En utført oppgave står for alltid.
-    expect(await feilFra(() => sql(admin, 'select public.flytt_oppgave_tilbake($1)', [id]))).toMatchObject({ code: '55000' })
-    expect(await feilFra(() => sql(admin, 'select public.lagre_oppgave($1, $$En oppgave$$, $2)', [id, 'Mer']))).toMatchObject({ code: '55000' })
-    expect(await feilFra(() => sql(admin, 'select public.sett_oppgave_klar($1, false)', [id]))).toMatchObject({ code: '55000' })
-    expect(await feilFra(() => sql(admin, 'select public.frigi_oppgave($1)', [id]))).toMatchObject({ code: '55000' })
-    expect(await feilFra(() => migrering(`select public.fullfor_oppgave($1, '1.53.0')`, [nummer]))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => sql(admin, 'select public.flytt_oppgave_tilbake($1)', [id]))).toMatchObject({ code: 'PT409' })
+    expect(await feilFra(() => sql(admin, 'select public.lagre_oppgave($1, $$En oppgave$$, $2)', [id, 'Mer']))).toMatchObject({ code: 'PT409' })
+    expect(await feilFra(() => sql(admin, 'select public.sett_oppgave_klar($1, false)', [id]))).toMatchObject({ code: 'PT409' })
+    expect(await feilFra(() => sql(admin, 'select public.frigi_oppgave($1)', [id]))).toMatchObject({ code: 'PT409' })
+    expect(await feilFra(() => migrering(`select public.fullfor_oppgave($1, '1.53.0')`, [nummer]))).toMatchObject({ code: 'PT409' })
 
     // En klar oppgave som ble utført før agentene tok oppgavene, kan fortsatt merkes utført.
     const gammel = await klarOppgave()
@@ -402,9 +402,9 @@ describe('arkivet og de planlagte oppgavene', () => {
     expect((await en<Oppgave[]>(admin, 'select public.oppgaveoversikt()')).find((o) => o.id === id)).toMatchObject({ merket_utfort: true })
 
     // Utført er utført: den kan ikke merkes igjen, endres eller tas av en agent.
-    expect(await feilFra(() => sql(admin, 'select public.merk_oppgave_utfort($1, null)', [id]))).toMatchObject({ code: '55000' })
-    expect(await feilFra(() => sql(admin, 'select public.lagre_oppgave($1, $$Ny$$, $2)', [id, 'Mer']))).toMatchObject({ code: '55000' })
-    expect(await feilFra(() => migrering(`select public.fullfor_oppgave($1, '1.53.0')`, [nummer]))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => sql(admin, 'select public.merk_oppgave_utfort($1, null)', [id]))).toMatchObject({ code: 'PT409' })
+    expect(await feilFra(() => sql(admin, 'select public.lagre_oppgave($1, $$Ny$$, $2)', [id, 'Mer']))).toMatchObject({ code: 'PT409' })
+    expect(await feilFra(() => migrering(`select public.fullfor_oppgave($1, '1.53.0')`, [nummer]))).toMatchObject({ code: 'PT409' })
 
     // Gjort om får den statusen tilbake, som om den aldri var merket.
     expect(await feilFra(() => sql(bo, 'select public.angre_oppgave_utfort($1)', [id]))).toMatchObject({ code: '42501' })
@@ -416,7 +416,7 @@ describe('arkivet og de planlagte oppgavene', () => {
       klar_kl: null,
       utfort_kl: null,
     })
-    expect(await feilFra(() => sql(admin, 'select public.angre_oppgave_utfort($1)', [id]))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => sql(admin, 'select public.angre_oppgave_utfort($1)', [id]))).toMatchObject({ code: 'PT409' })
 
     // En agent håndterer den, men arbeidet er gjort: med versjonen, og blanke tegn rundt.
     const tatt = await klarOppgave()
@@ -431,8 +431,8 @@ describe('arkivet og de planlagte oppgavene', () => {
     // En oppgave en agent har merket utført, kan ikke gjøres om i appen.
     await migrering(`select public.fullfor_oppgave($1, '1.53.0')`, [tatt.nummer])
     expect((await oppgave(admin, tatt.id))!.merket_utfort).toBe(false)
-    expect(await feilFra(() => sql(admin, 'select public.angre_oppgave_utfort($1)', [tatt.id]))).toMatchObject({ code: '55000' })
-    expect(await feilFra(() => sql(admin, 'select public.merk_oppgave_utfort(gen_random_uuid(), null)'))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => sql(admin, 'select public.angre_oppgave_utfort($1)', [tatt.id]))).toMatchObject({ code: 'PT409' })
+    expect(await feilFra(() => sql(admin, 'select public.merk_oppgave_utfort(gen_random_uuid(), null)'))).toMatchObject({ code: 'PT409' })
   })
 
   it('flytter en oppgave tilbake til idélista, der den er åpen igjen', async () => {
@@ -443,7 +443,7 @@ describe('arkivet og de planlagte oppgavene', () => {
     expect((await oversikt(bo, ide))!.oppgave).toBeNull()
     expect(await oppgave(admin, id)).toBeNull()
     await nyKommentar(bo, ide)
-    expect(await feilFra(() => sql(admin, 'select public.flytt_oppgave_tilbake($1)', [id]))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => sql(admin, 'select public.flytt_oppgave_tilbake($1)', [id]))).toMatchObject({ code: 'PT409' })
   })
 
   it('gir ikke anonyme noe', async () => {

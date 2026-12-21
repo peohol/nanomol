@@ -319,7 +319,7 @@ describe('behandlingen av gruppeidéene', () => {
     const gammel = await nyFellesIde('vanligA', 'Gammel')
     await verdi('systemarkitekt', 'select public.arkiver_ide($1)', [gammel])
     await db.query(`update public.ideer set arkivert_kl = now() - interval '61 days' where id = $1`, [gammel])
-    expect(await kode(() => verdi('systemarkitekt', 'select public.gjenopprett_ide($1)', [gammel]))).toBe('55000')
+    expect(await kode(() => verdi('systemarkitekt', 'select public.gjenopprett_ide($1)', [gammel]))).toBe('PT409')
     expect(await verdi<number>('systemarkitekt', 'select public.rydd_idearkiv()')).toBe(1)
   })
 })
@@ -350,7 +350,7 @@ describe('omgjøringen til en gruppeoppgave', () => {
     expect(await somPerson('vanligA', `update public.ideer set tittel = 'Endret' where id = $1 returning id`, [ide])).toEqual([])
     expect(await somPerson('vanligA', 'delete from public.ideer where id = $1 returning id', [ide])).toEqual([])
     expect(await kommenter('dobbeltAB', ide)).toMatch(/^[0-9a-f-]{36}$/)
-    expect(await kode(() => verdi('adminA', 'select public.arkiver_ide($1)', [ide]))).toBe('55000')
+    expect(await kode(() => verdi('adminA', 'select public.arkiver_ide($1)', [ide]))).toBe('PT409')
     // Den som skrev idéen, får vite det.
     expect((await varsler('vanligA')).find((v) => v.kategori === 'gruppeoppgaver')?.hendelser.at(-1)).toMatchObject({
       art: 'gjort_om',
@@ -470,8 +470,8 @@ describe('gruppeoppgavene', () => {
     await verdi('adminA', 'select public.arkiver_gruppe($1, true)', [agruppe])
     expect((await oppgave('systemarkitekt', opg))?.kan_endre).toBe(false)
     expect(await serIde('systemarkitekt', ide, agruppe)).toMatchObject({ tabell: 1, liste: 1, traad: true, apen: false })
-    expect(await kode(() => settStatus('systemarkitekt', opg, 'fullfort'))).toBe('55000')
-    expect(await kode(() => opprettOppgave('systemarkitekt', agruppe, 'Etter'))).toBe('55000')
+    expect(await kode(() => settStatus('systemarkitekt', opg, 'fullfort'))).toBe('PT409')
+    expect(await kode(() => opprettOppgave('systemarkitekt', agruppe, 'Etter'))).toBe('PT409')
     expect(await kode(() => nyGruppeide('systemarkitekt', agruppe))).toBe('42501')
     expect(await kode(() => kommenter('systemarkitekt', ide))).toBe('42501')
     expect(await kode(() => oppgaveoversikt('vanligA', agruppe))).toBe('P0002')

@@ -150,7 +150,7 @@ describe.skipIf(!SERVER)('samtidige skrivinger i gruppechatten (ekte Postgres)',
     const forst = nyDatabase()
     const [a, b] = await samtidig(forst, stengning, SENDING('to', 1))
     expect(a).toBe('00000')
-    expect(['42501', '55000']).toContain(b)
+    expect(['42501', 'PT409']).toContain(b)
     expect(psql(forst, `select count(*) from public.gruppemeldinger`)).toBe('0')
     // Sendingen først: den går, og stengningen venter til den er ferdig.
     const sist = nyDatabase()
@@ -168,7 +168,7 @@ describe.skipIf(!SERVER)('samtidige skrivinger i gruppechatten (ekte Postgres)',
       const [a, b] = await samtidig(db, endringForst ? endre : slett, endringForst ? slett : endre)
       expect(a).toBe('00000')
       // Kommer endringen etter slettingen, avvises den.
-      expect(b).toBe(endringForst ? '00000' : '55000')
+      expect(b).toBe(endringForst ? '00000' : 'PT409')
       expect(psql(db, `select coalesce(tekst, '<slettet>') || '|' || slettet_som || '|' || endring from public.gruppemeldinger`)).toBe(
         endringForst ? '<slettet>|moderator|3' : '<slettet>|moderator|2',
       )

@@ -185,12 +185,12 @@ describe('kildesakene i databasen', () => {
   it('krever bevis med sammenlignbart grunnlag før en teknisk avslutning, aldri en kontrollsum alene, og bare for et endret kildedokument', async () => {
     const a = await sak('dokument:a')
     const konkluder = (over: Record<string, unknown>) => agent('teknisk_konklusjon', { funn: a.id, versjon: a.versjon, konklusjon: 'uten_faglig_betydning', begrunnelse: 'Bare menyen og oppsettet er endret.', bevis: BEVIS, ...over })
-    expect(await feilFra(() => konkluder({ versjon: a.versjon - 1 }))).toMatchObject({ code: '55000', message: expect.stringMatching(/endret siden versjon/) })
+    expect(await feilFra(() => konkluder({ versjon: a.versjon - 1 }))).toMatchObject({ code: 'PT409', message: expect.stringMatching(/endret siden versjon/) })
     expect(await feilFra(() => konkluder({ bevis: null }))).toMatchObject({ code: '22023' })
     expect(await feilFra(() => konkluder({ bevis: { ...BEVIS, metode: 'kontrollsum' } }))).toMatchObject({ code: '22023', message: expect.stringMatching(/aldri en kontrollsum alene/) })
     expect(await feilFra(() => konkluder({ bevis: { ...BEVIS, kontroll: '' } }))).toMatchObject({ code: '22023' })
     const fest = await sak('fest:sertralin:ID_X')
-    expect(await feilFra(() => agent('teknisk_konklusjon', { funn: fest.id, versjon: fest.versjon, konklusjon: 'uten_faglig_betydning', begrunnelse: 'Syntetisk begrunnelse.', bevis: BEVIS }))).toMatchObject({ code: '55000', message: expect.stringMatching(/Bare et endret kildedokument/) })
+    expect(await feilFra(() => agent('teknisk_konklusjon', { funn: fest.id, versjon: fest.versjon, konklusjon: 'uten_faglig_betydning', begrunnelse: 'Syntetisk begrunnelse.', bevis: BEVIS }))).toMatchObject({ code: 'PT409', message: expect.stringMatching(/Bare et endret kildedokument/) })
     // Ingen av forsøkene endret saken.
     expect(await sak('dokument:a')).toMatchObject({ versjon: a.versjon, konklusjon: null })
 
@@ -208,7 +208,7 @@ describe('kildesakene i databasen', () => {
   it('legger et faglig spørsmål frem for redaktøren med valg og virkning, og en beslutning bestiller tiltak i stedet for å lukke saken', async () => {
     const psy = await sak('psychiatrienet:x')
     // Et spørsmål krever faglig relevans først.
-    expect(await feilFra(() => agent('faglig_sporsmal', { funn: psy.id, versjon: psy.versjon, sporsmal: sporsmal() }))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => agent('faglig_sporsmal', { funn: psy.id, versjon: psy.versjon, sporsmal: sporsmal() }))).toMatchObject({ code: 'PT409' })
     const v1 = (await agent('teknisk_konklusjon', { funn: psy.id, versjon: psy.versjon, konklusjon: 'faglig_relevant', begrunnelse: 'Anbefalingen for takten er endret.' })) as number
     expect((lesRedaktoroversikt(await kallFor(admin)('les_fagsaker', {}))).saker).toEqual([])
 
@@ -253,16 +253,16 @@ describe('kildesakene i databasen', () => {
     const fulgt = (await redaktor().les()).saker.find((s) => s.id === fagsak.id)!
     expect(fulgt).toMatchObject({ fase: 'oppfolging', avsluttet: null, beslutning: { valg: 'revider' }, tiltak: [{ tekst: 'Ny regelversjon med uavhengig klinisk godkjenning', status: 'bestilt' }] })
     expect(redaktorvarsel(await redaktor().les())).toEqual([])
-    expect(await redaktor().beslutt(fulgt.id, fulgt.versjon, 'behold', null).catch((e: { code: string }) => e.code)).toBe('55000')
+    expect(await redaktor().beslutt(fulgt.id, fulgt.versjon, 'behold', null).catch((e: { code: string }) => e.code)).toBe('PT409')
 
     // Tiltaket utføres og kontrolleres av agenten, med bevis; kontrollert kan bare følge utført.
     const t = (await logg()).funn.find((f) => f.id === psy.id)!.tiltak[0]!
     const lest = (await sak('psychiatrienet:x')).versjon
-    expect(await feilFra(() => agent('tiltak', { tiltak: t.id, versjon: lest, status: 'kontrollert', bevis: 'For tidlig.' }))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => agent('tiltak', { tiltak: t.id, versjon: lest, status: 'kontrollert', bevis: 'For tidlig.' }))).toMatchObject({ code: 'PT409' })
     expect(await feilFra(() => agent('tiltak', { tiltak: t.id, versjon: lest, status: 'utfort' }))).toMatchObject({ code: '23514' })
     expect(await agent('tiltak', { tiltak: t.id, versjon: lest, status: 'utfort', bevis: 'Ny versjon 4 i PR, godkjent av kontrollør.', lenke: 'https://github.com/eier/repo/pull/2' })).toBe('utfort')
     // En forsinket oppgave som leste saken før dette, overskriver ikke den nyere statusen.
-    expect(await feilFra(() => agent('tiltak', { tiltak: t.id, versjon: lest, status: 'pagar' }))).toMatchObject({ code: '55000', message: expect.stringMatching(/endret siden versjon/) })
+    expect(await feilFra(() => agent('tiltak', { tiltak: t.id, versjon: lest, status: 'pagar' }))).toMatchObject({ code: 'PT409', message: expect.stringMatching(/endret siden versjon/) })
     expect((await logg()).funn.find((f) => f.id === psy.id)!.tiltak[0]).toMatchObject({ status: 'utfort' })
     expect((await redaktor().les()).saker.find((s) => s.id === fagsak.id)).toMatchObject({ fase: 'oppfolging' })
     // Varselet står så lenge saken følges opp.
@@ -333,7 +333,7 @@ describe('kildesakene i databasen', () => {
     // Redaktøren åpner sakene på nytt: det gamle spørsmålet tilbys ikke, og ingen beslutning tas på det, heller ikke på den nye versjonen.
     const etter = await redaktor().les()
     expect(etter.saker.find((x) => x.id === String(s.id))).toBeUndefined()
-    expect(await redaktor().beslutt(String(s.id), trukket.versjon, 'behold', null).catch((e: { code: string }) => e.code)).toBe('55000')
+    expect(await redaktor().beslutt(String(s.id), trukket.versjon, 'behold', null).catch((e: { code: string }) => e.code)).toBe('PT409')
     // Spørsmålet og utsettelsen står i historikken.
     const historikk = (await db.query<{ data: { sporsmal_tilbaketrukket: { tittel: string }; valg_for: { valg: string } } }>(
       `select data from public.kildefunn_hendelser where funn = $1 and art = 'nytt_innhold' order by id desc limit 1`, [s.id])).rows[0]!.data
@@ -428,7 +428,7 @@ describe('kildesakene i databasen', () => {
     expect(synlig).toMatchObject({ fase: 'beslutning', alvor: 'sikkerhet', anbefaling: null, valg: [], endring: 'Kilden fraråder nå planen for en vanlig pasientgruppe.' })
     expect(redaktorvarsel({ saker: [synlig] })).toEqual(['Et sikkerhetsproblem under faglig vurdering'])
     // Den gamle «behold» kan ikke registreres, heller ikke på versjonen redaktøren nettopp leste.
-    expect(await redaktor().beslutt(synlig.id, synlig.versjon, 'behold', null).catch((e: { code: string }) => e.code)).toBe('55000')
+    expect(await redaktor().beslutt(synlig.id, synlig.versjon, 'behold', null).catch((e: { code: string }) => e.code)).toBe('PT409')
     const historikk = (await db.query<{ data: { sporsmal_tilbaketrukket: { anbefaling: { valg: string } } } }>(
       `select data from public.kildefunn_hendelser where funn = $1 and art = 'teknisk_konklusjon' order by id desc limit 1`, [s.id])).rows[0]!.data
     expect(historikk.sporsmal_tilbaketrukket.anbefaling.valg).toBe('behold')
@@ -498,7 +498,7 @@ describe('kildesakene i databasen', () => {
     expect((await sak('provesak:syntetisk')).tilstand).toBe('teknisk_utredning')
 
     p = { ...p, versjon: (await agent('teknisk_konklusjon', { funn: p.id, versjon: p.versjon, konklusjon: 'faglig_relevant', begrunnelse: 'Prøve av saksgangen.' })) as number }
-    expect(await feilFra(() => agent('brukervarsel', { funn: p.id, versjon: p.versjon, tekst: 'Prøvevarsel som ikke skal vises.', regler: [] }))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => agent('brukervarsel', { funn: p.id, versjon: p.versjon, tekst: 'Prøvevarsel som ikke skal vises.', regler: [] }))).toMatchObject({ code: 'PT409' })
     expect(await feilFra(() => agent('faglig_sporsmal', { funn: p.id, versjon: p.versjon, sporsmal: sporsmal({ berorte: [] }) }))).toMatchObject({ message: expect.stringMatching(/deaktiver kan bare tilbys/) })
     const utenSperre = sporsmal({ berorte: [], valg: [{ valg: 'behold', verktoyet: 'Ingen klinisk betydning.' }, { valg: 'utsett', verktoyet: 'Ingen klinisk betydning.' }], anbefaling: { valg: 'behold', begrunnelse: 'Prøven har ingen klinisk betydning.', av: 'Claude' } })
     p = { ...p, versjon: (await agent('faglig_sporsmal', { funn: p.id, versjon: p.versjon, sporsmal: utenSperre })) as number }
@@ -508,7 +508,7 @@ describe('kildesakene i databasen', () => {
     expect(redaktorvarsel({ saker: oversikt.saker.filter((x: Fagsak) => x.prove) })).toEqual([])
 
     const reell = (await logg()).funn.find((f) => !f.prove && f.tilstand !== 'avsluttet')!
-    expect(await feilFra(() => agent('avslutt_prove', { funn: reell.id, versjon: reell.versjon, bevis: 'Ikke en prøve, avvises.' }))).toMatchObject({ code: '55000' })
+    expect(await feilFra(() => agent('avslutt_prove', { funn: reell.id, versjon: reell.versjon, bevis: 'Ikke en prøve, avvises.' }))).toMatchObject({ code: 'PT409' })
     expect(await agent('avslutt_prove', { funn: p.id, versjon: p.versjon, bevis: 'Saksgangen er prøvd fra teknisk utredning til beslutning.' })).toBe(p.versjon + 1)
     expect((await redaktor().les()).saker.find((x) => x.id === String(p.id))).toMatchObject({ fase: 'avsluttet', avsluttet: { utfall: 'prove' } })
   })

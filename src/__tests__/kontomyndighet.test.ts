@@ -474,7 +474,7 @@ describe('rolle', () => {
 
   it('gjør ikke en konto med midlertidig passord til administrator', async () => {
     const feil = await rolle('peohol', 'nyBruker', 'admin')
-    expect(feil?.code).toBe('55000')
+    expect(feil?.code).toBe('PT409')
     expect(feil?.message).toContain('valgt sitt eget passord')
   })
 
@@ -713,6 +713,29 @@ describe('Edge-funksjonene', () => {
       )
       expect(rows[0], navn).toEqual({ server: true, nettleser: false, anonym: false })
     }
+  })
+
+  it('gir hvert avslag kontooperasjonene kan gi, en HTTP-status (#470)', async () => {
+    // Avslagene står i kontooperasjonene og i hjelperne i `intern` de kaller,
+    // som `errcode = '…'` eller som koden i et `array['…', melding]`.
+    const { rows } = await db.query<{ kode: string }>(`
+      with recursive kalt(oid, dybde) as (
+        select p.oid, 0 from pg_proc p
+         where p.pronamespace = 'public'::regnamespace and p.proname like 'kontooperasjon\\_%'
+        union
+        select q.oid, k.dybde + 1 from kalt k
+          join pg_proc q on q.pronamespace = 'intern'::regnamespace and q.prokind = 'f'
+           and pg_get_functiondef(k.oid) like '%intern.' || q.proname || '(%'
+         where k.dybde < 3
+      )
+      select distinct m[1] as kode from kalt k,
+        regexp_matches(pg_get_functiondef(k.oid), '(?:errcode\\s*=\\s*|array\\[)''([0-9A-Z]{5})''', 'g') m`)
+    const kart = readFileSync(resolve(FUNKSJONER, '_edge/kontooperasjoner.ts'), 'utf8')
+    const avslag = new Set([...kart.slice(kart.indexOf('const AVSLAG')).matchAll(/^\s*'?([0-9A-Z]{5})'?:\s*\d{3},/gm)].map((m) => m[1]))
+    // 25001 er en programmeringsfeil (låsen tatt utenfor en transaksjon), ikke et avslag.
+    const koder = rows.map((r) => r.kode).filter((k) => k !== '25001')
+    expect(koder).toContain('PT409')
+    expect(koder.filter((k) => !avslag.has(k))).toEqual([])
   })
 
   it('gir kontooperasjonene den innloggedes ID fra JWT-en, aldri noe fra kroppen', () => {

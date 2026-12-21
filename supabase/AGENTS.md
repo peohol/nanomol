@@ -81,6 +81,9 @@ Tillegg til reglene i rotens `AGENTS.md`. Gjelder alt under `supabase/`.
   etter at SQL-en har kjørt. Skriv derfor aldri en «oppryddingsmigrasjon» som
   forsøker det — den etterlater nettopp den raden den skulle fjerne. Er en rad
   først der, hører den til, og da skrives fila for den.
+- Et forventet avslag med en melding til brukeren (feil tilstand, for fort)
+  bruker `PT409` eller `PT429`, aldri en SQLSTATE i klassene 54 og 55:
+  PostgREST gjør dem til HTTP 500, som ser ut som en serverfeil (#470).
 - `execute_sql` gjennom MCP er skrivebeskyttet. Data som skal legges inn,
   går som en datamigrering, med fil her som alle andre.
 - Prosjektet skriver flyttall med 15 sifre (`extra_float_digits = 0`). En
