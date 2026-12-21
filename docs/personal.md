@@ -13,13 +13,15 @@ dokumentet der de overlapper. Prosjektets instrukser står i
 [PR-kontrollstandarden](pr-kontrollstandard.md) med avsnitt 4.5 om
 ikke-kliniske personalfunksjoner.
 
-**Status 9.12.2026:** personalkalenderen, med gjentakende statuser og felles
-aktiviteter, er i ordinær bruk i OUS Klinisk farmakologi (trinn B fra
-7.12.2026, [personal-pilot.md](personal-pilot.md) §2.4). Andre fagmiljøer står
-av; Sandkasse er testmiljø med syntetiske medarbeidere. Det som står igjen i
-piloten, og ønskene som er kommet etterpå, følges opp i Issues med
-`ansvar:personal`. Prototypen i `peohol/vaktplan` er fortsatt referanse til
-den avvikles (§7.1, P8 i §8.11).
+**Status 21.12.2026:** personalkalenderen er i ordinær bruk i OUS Klinisk
+farmakologi (trinn B fra 7.12.2026, [personal-pilot.md](personal-pilot.md)
+§2.4), med gjentakende statuser, felles aktiviteter, flere statuser samme dag,
+Referent, ferieplanlegging (fra 18.12.2026) og kalenderabonnement (fra
+16.12.2026). Andre fagmiljøer står av; Sandkasse er testmiljø med syntetiske
+medarbeidere. Kvalitetsrevisjonen i desember 2026 (#1071, #1072) er avsluttet.
+Åpne spørsmål og valg som ikke er vedtatt står i §8.14; det som gjenstår,
+følges opp i Issues med `ansvar:personal`. Prototypen i `peohol/vaktplan` er
+fortsatt referanse til den avvikles (§7.1, P8 i §8.11).
 
 **Dokumentene.** Dette dokumentet er rammen og fasiten for vedtatte regler
 (§6), produktpremisser (§7) og de tekniske kravene `K-…` (§8). Detaljene står
@@ -172,7 +174,8 @@ trinn A. Lagt til grunn er anbefalingene i
   (B9, bygd 3.12.2026);
 - restrisikoen ved det skjermede vaktfritaket godtas med tiltakene i §1.8;
   ingen administrative fritak i trinn A;
-- nøytral tekst på låseskjermen;
+- nøytral tekst på låseskjermen (Peder åpnet 9.12.2026 for mer spesifikke
+  varsler om egne oppgaver, se B7 i §8.12; ikke bygd, #691);
 - profilbildene vises i kalenderen som ellers i appen, for de aktive
   medlemmene (bygd 3.12.2026 etter Peders ønske i piloten,
   personal-pilot.md §1.6).
@@ -652,6 +655,16 @@ ledig for en ny vakt.
   aktivitet som gir status, gir Møte med svaret «Nei». Når en publisert vakt
   senere flyttes fra medarbeideren, kommer møtet ikke tilbake av seg selv;
   merknaden på vakten viser hva som sto.
+- **Kjent begrensning med én status per dag**
+  ([#1094](https://github.com/peohol/nanomol/issues/1094), godtatt med
+  Peders «Jeg støtter dine anbefalinger» 20.12.2026): når vakten har
+  erstattet møtet, finnes svaret bare i merknaden, som fordelingen ikke
+  leser. «Fyll hull» kan derfor en sjelden gang gi samme medarbeider en
+  vakt møtet ikke godtok (for eksempel Vakt 2 byttet til Vakt 1 ved
+  «Bare vakt 2»); i simuleringen én gang i 10 frø × 3 år med ukesplaner.
+  Fagmiljøer med flere statuser samme dag, som piloten, er ikke berørt.
+  Trenger et fagmiljø med én status per dag dette, kan det løses med
+  løsning 1 i #1094 (svaret lagret som eget felt på vakten).
 - **Generelt i modellen:** en status kan si hvilke vakter fordelingen kan
   legge over den, og hvert svar er en egen status i fagmiljøets
   statuskatalog som vises og velges som én status
@@ -2665,8 +2678,12 @@ revisjonene 27.11.2026, B17–B19) og bestillingen 26.11.2026 (§8.1 og §8.3).
 **Avgjort av Peder 26.11.2026.** B3–B6, B13 og B15 i prosjektets samtale og
 på beslutningskort; de øvrige bekreftet av Peder etter ChatGPT-kontrollen og
 formidlet i PR #603. B9 er avgjort 3.12.2026. B7 (egen oppgave og dag på
-låseskjermen) krever fortsatt avklaringen med ansvarlig virksomhet (§3.4,
-§8.13, #691); til da står den nøytrale teksten.
+låseskjermen): Peder skrev 9.12.2026 i Nanomol Dev, som behandlingsansvarlig,
+at varslene skal si det man trenger å vite, med unntak av innhold i
+meldinger og diskusjoner («alt annet bør være relativt spesifikt»). Dev
+leste dette som avklaringen av B7. Personal har ikke bygd det ennå
+([#691](https://github.com/peohol/nanomol/issues/691)), så enheten viser
+fortsatt den nøytrale teksten.
 
 | Nr. | Spørsmål | Avgjørelse |
 | --- | --- | --- |
@@ -2676,7 +2693,7 @@ låseskjermen) krever fortsatt avklaringen med ansvarlig virksomhet (§3.4,
 | B4 | Hvem endrer kvalifikasjoner og vaktandel? | Vaktplanansvarlig og lokal administrator |
 | B5 | Hva ser de andre av plan som ikke er publisert? | Bare det som er publisert, aldri kladden. Bare planleggerne lager vakter automatisk, og systemet sikrer at kladden blir riktig når medarbeidere endrer statuser før publisering (§8.7) |
 | B6 | Kan medarbeiderne selv registrere statuser? | Ja, fortløpende, som i dagens regneark. Vaktplanansvarlig tildeler vakter, men legger ikke inn andres ferieønsker og lignende |
-| B7 | Hva kan stå på låseskjermen om egen oppgave? | Egen oppgave og dag («Vakt 1 i morgen»), forutsatt at avklaringen i §3.4 tillater det; aldri andres opplysninger |
+| B7 | Hva kan stå på låseskjermen om egen oppgave? | Egen oppgave og dag («Vakt 1 i morgen»), forutsatt at avklaringen i §3.4 tillater det; aldri andres opplysninger. Avklart av Peder 9.12.2026 (over); bygges i #691 |
 | B8 | Hvem slår på kalenderen for et fagmiljø? | En systemarkitekt i appen, etter Peders uttrykkelige produktgodkjenning og avklaringen med ansvarlig virksomhet (§3.4) |
 | B9 | Hva skjer med historikken når en konto slettes? | Avgjort 3.12.2026 med trinn A (§3.4): perioden avsluttes samme dag som ved et avsluttet medlemskap, og det som står igjen bakover, er uten navn og konto («Tidligere medarbeider») til oppbevaringstiden er ute ([personal-pilot.md](personal-pilot.md) §1.3) |
 | B10 | Varsel når egen publisert plan endres? | Eget valg, av som standard |
@@ -2718,7 +2735,94 @@ virkelig fagmiljø: formålet og dataminimeringen, rollene i §8.4,
 oppbevaringstid og sletting (også B9), revisjonssporet og hvem som ser det,
 innholdet i varslene (B7), revisjonsspor for tilbaketrekking og hvem i
 virksomheten som er ansvarlig. Ingen import av regneark eller syntetisk historikk; første plan starter fra blanke
-ark. Prototypen arkiveres eller slettes først etter P8.
+ark. Eneste unntak hittil: etter Peders uttrykkelige bestilling 7.12.2026 ble
+den gamle vaktplanen ført inn i pilotens kalender én gang
+([personal-pilot.md](personal-pilot.md) §3.4). Et nytt unntak krever en ny,
+uttrykkelig bestilling fra Peder. Prototypen arkiveres eller slettes først etter P8.
 
 Beslutningsgrunnlaget med anbefalinger, og hvilke avklaringer som trengs før
 trinn A og før trinn B, står i [personal-pilot.md](personal-pilot.md) §1.
+
+### 8.14 Åpne spørsmål og valg som ikke er vedtatt (21.12.2026)
+
+Samlet ved overleveringen av Personal til fellesprosjektet
+([#1219](https://github.com/peohol/nanomol/issues/1219)). Vedtak føres i §6
+eller §8.12 med dato når de tas; erstattede regler står gjennomstreket der de
+gjaldt.
+
+**Venter på Peder:**
+
+- Avvikling av prototypen (P8 i §8.11): det private repoet `peohol/vaktplan`
+  og Vercel-prosjektet `vaktplan-prototype` finnes fortsatt
+  ([#1217](https://github.com/peohol/nanomol/issues/1217)).
+- Hva skal skje når «Til stede» dras til en celle med flere statuser? I dag
+  byttes bare hovedstatusen (`analyzePresenceMove` i `move.ts`; revisjonens
+  A5-09, [#1218](https://github.com/peohol/nanomol/issues/1218)).
+- Skal vaktsvaret på Møte også stoppe planleggerens egen kladdevakt? I dag
+  kan vaktplanansvarlig sette vakten manuelt (§6.3); håndheving i databasen
+  ble bevisst ikke laget, fordi publiseringen går gjennom samme skrivesti og
+  ellers ville stoppet.
+- Prøving på iPhone og varsel ved endring med to kontoer
+  ([personal-pilot.md](personal-pilot.md) §3.1,
+  [#690](https://github.com/peohol/nanomol/issues/690)).
+- Aktivering av automatisk sletting (frist 1.10.2027), etter at ryddingen er
+  bygd og har gått som tørrkjøring (under).
+- Om vaktsvaret på Møte også skal stoppe planleggerens kladdevakt (over) er
+  ført bare her, uten egen sak, til Peder tar det opp.
+- Ordlyden i de spesifikke varslene (B7 i §8.12,
+  [#691](https://github.com/peohol/nanomol/issues/691)): avklart i
+  prinsippet, ikke bygd. Fravær, fritak, merknader og andres opplysninger
+  holdes utenfor etter §1.2 og §1.8 i personal-pilot.md; bekreft ordlyden
+  med Peder.
+
+**Gjenstår å bygge, med frist:**
+
+- **Automatisk sletting etter oppbevaringstiden**
+  ([#754](https://github.com/peohol/nanomol/issues/754),
+  [personal-oppbevaring.md](personal-oppbevaring.md)): planen er vedtatt
+  7.12.2026, men ingenting er bygd. Personal skal bygge ryddingen og la den
+  gå hver natt som tørrkjøring **senest 1.6.2027**; Peder avgjør
+  aktiveringen (senest 1.10.2027). De første loggene når grensen ca.
+  27.11.2027.
+
+**Valg tatt av Claude som Peder ikke uttrykkelig har bekreftet** (lette å
+snu; se også «Valg gjort av Claude» i §6.3 og §6.4):
+
+- Ferieansvaret opphører når medarbeideren slutter, og må gis på nytt ved
+  gjenoppstart (§6.6).
+- Ved underbemanning fordeles de udekkede plassene likt på Vakt 1 og Vakt 2;
+  «Vakt 1 dekkes først» er enkelt å innføre.
+- Startverdiene for fordelingen som ikke er vedtatt
+  ([personal-akseptmatrise.md](personal-akseptmatrise.md), «Startverdier som
+  ikke er vedtatt»), blant dem at Vakt 1 teller 1,5 i belastningen og at
+  taket for ekstra utjevning er 50 %.
+- Flere statuser samme dag (§6.5): en status som kan stå sammen med vakten,
+  kan legges til på en dag med egen vakt; Møte og Undervisning ved siden av en
+  vakt får det smaleste svaret som godtar vakten (§6.5, `answerAccepting`;
+  «Bare vakt 2» ved Vakt 2); «Fjern» i flervalget fjerner alle statusene i
+  cellen; kalenderabonnementet viser aktiviteten, ikke statusen den gir.
+- Ferie (§6.6): ferieansvarlig knyttes til medarbeideren, ikke kontoen;
+  godkjenningen gjelder dato for dato; et avslag fjerner registreringene og
+  etterlater en privat markering; tilgjengelig bemanning er dem som er
+  planlagt fysisk til stede (hovedstatusen teller).
+
+**Kjente begrensninger som er godtatt** (meldt i kontrollene, ikke egne saker):
+
+- En overstyrt status fra en aktivitet (`docs/personal-aktiviteter.md` §12):
+  kalenderabonnementet viser både aktiviteten og overstyringen; angres
+  slettingen av en overstyring, mister den merket; gjenoppretting fra
+  historikken flytter ikke bortvalg.
+- Uten flere statuser samme dag kan en vakt som erstattet et møte, senere
+  byttes til en vakt møtet ikke godtok (§6.3, #1094).
+- Med to møter samme dag erstatter vakten bare det ene (åpen sak
+  [#1117](https://github.com/peohol/nanomol/issues/1117); kan ikke skje med
+  pilotens oppsett).
+- Tidslinjen tegner alle radene (ingen virtualisering); det trengs først i
+  mye større fagmiljøer. Grunnlaget kalenderen henter (`personal_grunnlag`),
+  har alle oppsettversjonene, omtrent 5 kB per versjon; hvor langt bakover
+  som trengs, er ikke avgjort. Komponenten `Kalenderkontekst` i `Kalenderdata.tsx` har
+  mange ansvar; den deles bare når en endring der gir anledning.
+- Revisjonens rapporter (#1072) ligger ikke i repoet. Hvert funn (A1-01 …
+  A5-15, A3-01 … A3-06) er sporet til sak, PR og status i
+  [en tabell i #1072](https://github.com/peohol/nanomol/issues/1072#issuecomment-7900660619).
+

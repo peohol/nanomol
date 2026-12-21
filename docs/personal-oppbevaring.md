@@ -1,6 +1,6 @@
 # Personal: automatisk sletting etter oppbevaringstiden
 
-**Status 7.12.2026:** plan, ikke bygd. Automatisk sletting er **ikke** aktivert
+**Status 21.12.2026:** plan, ikke bygd. Fristen for byggingen er 1.6.2027 (§2). Automatisk sletting er **ikke** aktivert
 i produksjonen, og planen aktiverer den ikke. Oppgaven er #754 (`ansvar:personal`).
 Når ryddingen er bygd, blir dokumentet beskrivelsen av den.
 
@@ -37,7 +37,7 @@ den faktiske alderen fra første kjøring, så anslaget blir erstattet av tall.
 
 | Frist | Hva | Hvem |
 | --- | --- | --- |
-| **1.6.2027** | **Implementeringen er ferdig:** bygd, testet, kontrollert av ChatGPT, slått sammen, og går hver natt i produksjonen som tørrkjøring (telling uten sletting) | Claude bygger; ChatGPT kontrollerer og slår sammen |
+| **1.6.2027** | **Implementeringen er ferdig:** bygd, testet, kontrollert i en egen kontrolltråd, slått sammen, og går hver natt i produksjonen som tørrkjøring (telling uten sletting) | Personal bygger; kontrolltråden kontrollerer og slår sammen (`docs/pr-kontrollstandard.md`) |
 | 1.10.2027 | **Aktiveringen:** Peder har sett tellingene fra tørrkjøringen og sagt ja, og aktiverings-PR-en (§3.3) er slått sammen | Peder avgjør; Claude lager PR-en |
 | 30 dager før første grense | Står aktiveringen fortsatt av, blir den nattlige kjøringen rød hver natt, og GitHub varsler eieren av repoet (§3.4) | Automatisk |
 | Ca. 27.11.2027 | De første loggene når grensen | |
@@ -248,7 +248,7 @@ Syntetiske fagmiljøer og medarbeidere, i testdatabasen
 
 ## 5. Gjennomføringen
 
-1. **Denne planen** (#754): kontrolleres av ChatGPT og slås sammen. Ingen kode.
+1. **Denne planen** (#754): slått sammen 7.12.2026 (PR #756). Ingen kode.
 2. **Implementerings-PR** (senest 1.6.2027): migrasjonen med
    `personal.rydd_oppbevaring`, lagringstidene og `personal.oppbevaring_aktiv()`
    (som gir `false`), leddet i den nattlige jobben, testene i §4, og

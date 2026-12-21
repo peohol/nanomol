@@ -251,6 +251,10 @@ jobber og ingen ny infrastruktur.
 - Google Kalender kan bare legge til abonnementet i nettleseren på PC.
 - I Sandkasse følger abonnementet «Vis som» (den syntetiske medarbeideren
   brukeren viser seg som ved hentingen).
+- Vercels vern mot roboter kan svare `403` med `x-vercel-mitigated:
+  challenge` på `/api/kalender/*` (sett fra skymiljøet 16.12.2026, mens
+  forsiden svarte normalt). Slutter abonnementene å oppdatere seg, sjekk
+  brannmuren og angrepsvernet for `/api` i Vercel først.
 
 ## 8. Prøvekalenderen
 

@@ -2875,3 +2875,61 @@ de tunge kjøres for hånd når noe de dekker, er endret.
 Tellevaktene for lesestien (antall oppslag uavhengig av antall rader, ingen
 ny tegning for et uendret bilde, ett løp per forløp) står i
 `lesesti.db.test.ts`, `lesesti-tegning.test.tsx` og `lesesti.test.ts` (#1112).
+
+### Fallgruver ved utvikling i Personal
+
+Erfaringer fra arbeidet i desember 2026 som ikke står i
+[supabase/AGENTS.md](../supabase/AGENTS.md), [migrasjoner.md](migrasjoner.md)
+eller [qa-testmiljo.md](qa-testmiljo.md):
+
+- **Migrasjonsstempler.** Stemplene på `main` har ofte ligget en til to timer
+  foran UTC. Sjekk de nyeste stemplene på `main` og i åpne PR-er rett før
+  push, og la PR-en slås sammen like etter grønn CI.
+- **Samme funksjon i to grener.** En ny migrasjon som definerer en funksjon
+  på nytt, gir ingen git-konflikt når `main` har endret den samme funksjonen
+  imens. Etter hver sammenslåing av `main`: `npm run db:vis -- skjema.funksjon`
+  og bygg den nye definisjonen fra
+  `git show origin/main:supabase/funksjoner/<skjema>.sql`, ikke fra et
+  regenerert bilde.
+- **Tilgangen.** Hver offentlige `personal_*`-funksjon må stå i en av
+  listene i `tilgangsmatrise.test.ts` (`INNGANGER`, `FERIEANSVAR`,
+  `TJENESTEFUNKSJONER` eller `NOKKELFUNKSJONER`),
+  kalle `personal.krev_tilgang`/`personal.krev_skrivetilgang` direkte i
+  teksten og ha `revoke all … from public, anon, authenticated,
+  service_role` før den gis til de rette. En endret signatur føres i
+  `funksjonskontroller.ts`, `tilgangsmatrise.test.ts` og
+  `tilgangskatalog.test.ts`; `funksjonsbrytere.test.ts` har en eksakt liste
+  over funksjonene.
+- **Loggen kan ikke endres.** Prøver som trenger eldre loggrader, setter
+  `set local session_replication_role = replica` i transaksjonen.
+- **En check-constraint følger funksjonens OID** ved `alter function …
+  rename`. En ny constraint på en tabell med eksisterende rader legges til
+  med `not valid` eller kommentaren `-- validerer-eksisterende-rader: …`;
+  produksjonen kan ha eldre oppsettrader som testdatabasen ikke har.
+- **PGlite har én forbindelse.** Et kall som venter på en annen forbindelse
+  inni `somServer`, henger. Samtidighet prøves i `*.samtidighet.test.ts`
+  mot Postgres.
+- **Oppsettet i testdatabasen** er ikke pilotens i produksjonen. Sandkasse
+  har ikke `periodsBridgeDaysOff`, og det har heller ikke `PILOT` i
+  `database.ts` (det er `defaultRuleSet()`); flere statuser, ferie og
+  Referent må slås på med `nyOppsettversjon(p, (r) => with…(r))`. Sjekk
+  oppsettet før du konkluderer om en regel som avhenger av det.
+- **Speilet i TypeScript.** Normaliseringen av perioder finnes både i SQL og
+  i domenet; endres den ene, må den andre og paritetsprøvene følge.
+- **Utskrift i vitest** vises ikke uten `--silent=false` eller
+  `--reporter=verbose`; skriv til fil i kladdeprøver.
+- **Negative regulære uttrykk** i prøver blir stille tomme når en tekst
+  endres. Sjekk at uttrykket treffer noe før du stoler på at det ikke gjør
+  det.
+- **`test:berort`** kjører hele samlingen når en migrasjon eller
+  `package.json` er endret. Kjør da `src/__tests__/personal` (omtrent fire
+  minutter) og migrasjonsprøvene lokalt, og la CI ta resten.
+- **Nettleserprøver i skymiljøet:** start Docker med `sudo dockerd &`;
+  første bygging av databasen tar omtrent fire minutter; kjør aldri to
+  QA-skript samtidig; «Vis som» settes med en rad i `personal.vis_som`, og
+  kalenderen husker siste dato mellom kjøringene.
+- **Kalenderguiden** (`src/__tests__/qa/kalenderguide.ts`) feiler midt i
+  desember fordi planen i juleukene ser annerledes ut, og Møte-migrasjonen må
+  kjøres før `personal_pilot_flere_statuser` i eksempellaboratoriet.
+- **Ingen `prettier --write`.** Repoet har ingen felles formatering; en
+  formatering av hele filer gir store, uleselige differ.

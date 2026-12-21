@@ -188,11 +188,15 @@ er bundet til mottakeren; ellers «Nanomol: Du har et nytt varsel» og bare
 Kalender (#805, 8.12.2026). Varslene sendes bare til den det gjelder, og tilgangen
 kontrolleres på nytt rett før hver utsending.
 
-**Anbefaling:** behold den nøytrale teksten i begge trinn. Egen oppgave og
+**Anbefaling (3.12.2026):** behold den nøytrale teksten i begge trinn. Egen oppgave og
 dag («Vakt 1 i morgen», B7) er lav risiko fordi det bare gjelder egne,
-publiserte vakter og er av som standard. Tas det med i lederens avklaring
-(§1.10), kan [#691](https://github.com/peohol/nanomol/issues/691) bygges når
-Peder ber om det.
+publiserte vakter og er av som standard.
+
+**Oppdatert 9.12.2026:** Peder skrev i Nanomol Dev at varslene skal være
+«relativt spesifikke», bortsett fra innhold i meldinger og diskusjoner. Dev
+leste det som avklaringen av B7 ([personal.md](personal.md) §8.12).
+[#691](https://github.com/peohol/nanomol/issues/691) står klar, men er ikke
+bygd; til da vises den nøytrale teksten.
 
 ### 1.8 Restrisikoen ved skjermet vaktfritak
 
@@ -661,8 +665,54 @@ trinn A og bekreftet 7.12.2026 et tilfredsstillende resultat (#690):
 Ikke prøvd, som vedtatt 3.12.2026: iPhone og varsel ved endring med to
 kontoer (§3.1), etter trinn B.
 
+Etter trinn B (8.–20.12.2026) kom ønskene om endringer fra Peder, som har
+brukt kalenderen selv, og ble bygd som egne saker (blant annet #1007, #1028,
+#1041, #1067). Tilbakemeldinger fra andre medarbeidere er ikke samlet noe
+sted.
+
 Pilotgjennomgangen er en produktaksept. Den er ingen personvern- eller
 arbeidstidsrettslig godkjenning, og ingen godkjenning av trinn B.
+
+### 3.4 Den gamle vaktplanen ført inn (7.12.2026)
+
+Etter Peders uttrykkelige bestilling 7.12.2026 ble fagmiljøets gamle
+vaktplan (et regneark for 29.6.2026–8.1.2027) ført inn i pilotens kalender
+**én gang**. Det var et engangsunntak, både fra «blanke ark»
+([personal.md](personal.md) §8.13) og fra regelen om at agentene ikke henter
+eller ser reelle personalopplysninger ([databehandlere.md](databehandlere.md)
+§3, punkt 1 under personvern i [prosjekter/personal.md](prosjekter/personal.md)):
+en agent leste regnearket og skrev radene i produksjonen. Ingen kopi av
+regnearket eller dataene er tatt vare på i repoet, på GitHub eller i
+prosjektfilene.
+
+**Det er ingen godkjent fremgangsmåte.** En ny import krever en ny,
+uttrykkelig bestilling fra Peder og er en særlig risikofylt dataoperasjon
+([supabase/AGENTS.md](../supabase/AGENTS.md),
+[pr-kontrollstandard.md](pr-kontrollstandard.md) §7.1). Velg da helst en
+metode der agenten ikke ser dataene, for eksempel et skript eller en
+importfunksjon som Peder kjører selv. Beskrivelsen under sier bare hva som ble
+gjort, så tolkningen kan forstås og rettes:
+
+- **Kjøringen:** én `do`-blokk mot produksjonen via Supabase Management API,
+  først som tørrkjøring (unntak til slutt). (1) Medarbeiderperiodene,
+  `aktiv_fra` og kvalifikasjonene ble flyttet bakover til 29.6 (eller første
+  opplæringsdag for nyansatte), med utløseren `medarbeiderperioder_kontroll`
+  midlertidig av i samme transaksjon. (2) Passerte dager og statuser som ikke
+  fordeles ble skrevet rett i `personal.oppforinger` med Peder som innlogget
+  bruker (JWT-claims), så utløserne kontrollerte og loggførte som vanlig.
+  (3) Vakter fra og med i dag gikk gjennom `personal_endre_kladd` og
+  `personal_publiser_kladd` som Peder. (4) Felles aktiviteter ble laget som
+  lederen, med samme kode som `personal_opprett_aktivitet`, men uten sperren
+  «fra i dag».
+- **Kodene i regnearket** (avtalt med Peder): `1`/`2` → Vakt 1/Vakt 2,
+  `#` → Referent, `1#`/`2#` → vakten med merknad,
+  `F` → Ferie, `A` → Avspasering, `H` → Hjemmekontor, `R` → Forskning,
+  `U` → Undervisning, `O` → Opplæring, `Ø` → Ønske om fri, `P` → Borte med
+  vaktfritak uten merknad, `E`/`K`/`RH` → Undervisning med merknad,
+  `M`/`*`/`S` → Borte med merknad. `X`/`x`, `3` og notater om en tidligere
+  ansatt ble ikke ført inn. Peder bekreftet tolkningen av `*` og `S`.
+- `P` ble ført uten merknad fordi koden står for en fraværsgrunn, som
+  kalenderen ikke skal lagre (§1.2).
 
 ## 4. Informasjon til kollegene
 
