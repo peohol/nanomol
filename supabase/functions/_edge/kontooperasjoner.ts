@@ -85,7 +85,9 @@ const AVSLAG: Readonly<Record<string, number>> = {
   '28000': 401, // innloggingen er ikke fersk nok
   '23514': 409, // ville brutt en regel, som å fjerne den siste administratoren
   '40001': 409, // tilgangene ble endret underveis
-  '55000': 409, // kontoen er ikke klar, som før førstegangsoppsettet
+  PT409: 409, // feil tilstand: kontoen er ikke klar, eller fagmiljøet er arkivert (#470)
+  PT429: 429, // for mange forsøk (#470)
+  '55000': 409, // som PT409 fra en database før #470; kan tas ut når den er utrullet
   '55P03': 409, // en annen tilbakestilling av samme konto, eller godkjenning av samme kode, er i gang
 }
 
