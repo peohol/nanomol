@@ -124,6 +124,16 @@ export interface StatusDefinition {
    * regnes som samme status. Utelatt: nei.
    */
   repeatable?: boolean;
+  /**
+   * Skjerm fra vaktforespørsler (Peder 21.12.2026, docs/personal.md §6.7):
+   * medarbeideren har fri fra arbeidet mens statusen står (Ferie, Avspasering
+   * og Borte i piloten), så hen får ingen nye forespørsler om å overta eller
+   * bytte en vakt, og tiden teller ikke som tid til å svare. Gjelder hele
+   * dagen, eller bare klokkeslettet når registreringen har det. Avgjør
+   * ingenting annet: ikke tilstedeværelse, vaktfritak eller fordeling.
+   * Utelatt: nei.
+   */
+  shieldsFromRequests?: boolean;
 }
 
 export type DutyExemption = 'always' | 'administrative';

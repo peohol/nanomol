@@ -194,6 +194,18 @@ export function isValidRange(r: TimeRange): boolean {
   return Number.isInteger(r.start) && Number.isInteger(r.end) && r.start >= 0 && r.end <= 1440 && r.start < r.end;
 }
 
+const langDato = new Map<boolean, Intl.DateTimeFormat>();
+
+/** Lang norsk dato med ukedag («torsdag 14. januar 2027», uten år: «torsdag 14. januar») for beskjeder til medarbeiderne. */
+export function formatDateLong(date: IsoDate, withYear = true): string {
+  let f = langDato.get(withYear);
+  if (!f) {
+    f = new Intl.DateTimeFormat('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+    langDato.set(withYear, f);
+  }
+  return f.format(toUtc(date));
+}
+
 /** Kort norsk dato (dd.mm.åååå) for meldinger fra domenet. */
 export function formatDateNo(date: IsoDate): string {
   const [y, m, d] = date.split('-');
