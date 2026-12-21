@@ -190,6 +190,20 @@ describe('å gi bort en vakt', () => {
     expect(etter.filter((x) => x.avsluttet === null)).toHaveLength(1)
     await p.kall('vanligB', 'select public.personal_trekk_vaktforesporsel($1, $2)', [p.S, f])
   })
+
+  it('beholder mottakeren som får fri sent i svartiden, når tiden hen alt har hatt er nok', async () => {
+    const d = dag(62)
+    const f = ((await giBort(await vakt('Alma Berg', d))).svar.foresporsel as { id: string }).id
+    const forste = (await aktiv(f))!
+    // Spurt for to uker siden med fristen som før: det meste av svartiden er alt gått, uten fri.
+    await p.db.query("update personal.vaktforesporsel_mottakere set spurt_kl = now() - interval '14 days' where foresporsel_id = $1 and medarbeider_id = $2", [f, forste])
+    const fri = arbeidsdager(iDag, 0, 6)
+    await legg(navnFor(forste)!, fri, S_ID.vacation)
+    await klokke()
+    expect((await mottakere(f)).filter((x) => x.avsluttet === null).map((x) => x.medarbeider_id)).toEqual([forste])
+    await fjern(navnFor(forste)!, fri)
+    await p.kall('vanligB', 'select public.personal_trekk_vaktforesporsel($1, $2)', [p.S, f])
+  })
 })
 
 describe('å bytte vakt', () => {
@@ -206,6 +220,14 @@ describe('å bytte vakt', () => {
     expect((await kall('systemarkitekt', { handling: 'svar', fagmiljo: p.S, foresporsel: f, svar: 'godta' })).status).toBe(200)
     expect((await rader('Jonas Vik', d1)).map((o) => o.status)).toEqual([S_ID.duty1])
     expect((await rader('Alma Berg', d2)).map((o) => o.status)).toEqual([S_ID.duty1])
+  })
+
+  it('finner vakter ut den publiserte perioden, også langt etter den egne', async () => {
+    const [d1, d2] = [dag(76), dag(160)]
+    const a = await vakt('Alma Berg', d1)
+    const b = await vakt('Jonas Vik', d2)
+    const mal = await kall('vanligB', { handling: 'byttemal', fagmiljo: p.S, oppforing: a.id, dato: d1 })
+    expect(mal.svar.mal).toContainEqual(expect.objectContaining({ oppforing: b.id, gyldig: true }))
   })
 
   it('sender ikke til en kollega som har fri nå, og sier ikke hvorfor', async () => {

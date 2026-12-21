@@ -21,7 +21,7 @@ import { FinnesIkke } from '../grunnlag'
 import { Knapp } from '../kalender/deler'
 import { hentForesporsel, merkVist } from './api'
 import { Foresporselkort } from './Foresporselkort'
-import { useForesporsler } from './lager'
+import { hentPaNytt, useForesporsler } from './lager'
 import { ANSVAR, avsluttettekst, serverklokke, statustekst, vakttekst, type Enkeltforesporsel } from './modell'
 import { IKKE_AKTIV, useSvar, useTrekk } from './svar'
 
@@ -69,6 +69,13 @@ function Vindu({ valg }: { valg: Vinduvalg }) {
   const { svar, arbeider, utfall } = useSvar(valg.fagmiljo)
   const [lenke, settLenke] = useState<Enkeltforesporsel | 'laster' | 'feil' | null>(valg.fraLenke ? 'laster' : null)
   const trekking = useTrekk(valg.fagmiljo)
+  const data = t.status === 'klar' ? t.data : null
+  // Lageret slik det sto da lenkesvaret kom: til det er hentet på nytt, kan lenken vise noe lageret ikke har ennå.
+  const naaData = useRef(data)
+  useEffect(() => {
+    naaData.current = data
+  }, [data])
+  const [lenkeMot, settLenkeMot] = useState<typeof data | undefined>(undefined)
 
   // Fra lenken: den ene forespørselen, som den innloggede får se den nå.
   useEffect(() => {
@@ -77,7 +84,13 @@ function Vindu({ valg }: { valg: Vinduvalg }) {
     const [id] = valg.ider
     if (!id) return
     hentForesporsel(valg.fagmiljo, id).then(
-      (e) => aktiv && settLenke(e),
+      (e) => {
+        if (!aktiv) return
+        settLenke(e)
+        settLenkeMot(naaData.current)
+        // Lageret hentes på nytt, og avgjør deretter alene (et svar på en annen enhet, en trukket forespørsel).
+        void hentPaNytt(valg.fagmiljo)
+      },
       (e: unknown) =>
         aktiv &&
         settLenke(
@@ -96,14 +109,15 @@ function Vindu({ valg }: { valg: Vinduvalg }) {
     }
   }, [valg])
 
-  const data = t.status === 'klar' ? t.data : null
   // Forespørslene vinduet viser, fra det felles lageret, så et svar på en annen enhet slår gjennom her også.
   const innkommende = useMemo(() => new Map((data?.innkommende ?? []).map((f) => [f.id, f])), [data])
   const viste = valg.ider.map((id) => ({
     id,
     f:
       innkommende.get(id) ??
-      (lenke && typeof lenke === 'object' && lenke.foresporsel?.id === id && lenke.foresporsel.rolle === 'mottaker' && lenke.aktiv ? lenke.foresporsel : null),
+      (data === lenkeMot && lenke && typeof lenke === 'object' && lenke.foresporsel?.id === id && lenke.foresporsel.rolle === 'mottaker' && lenke.aktiv
+        ? lenke.foresporsel
+        : null),
   }))
 
   // Sett: vinduet åpnes ikke av seg selv igjen for disse, på noen enhet.

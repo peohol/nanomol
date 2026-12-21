@@ -12,6 +12,7 @@
  * spør to eller hopper over noen.
  */
 import { addDays, eachDay, formatDateLong } from '@delt/personal/dates'
+import { SERIEHORISONT_DAGER } from '@delt/personal/statusserier'
 import { isWorkday } from '@delt/personal/people'
 import { inputRange } from '@delt/personal/allocation/model'
 import { rulesForDate, statusIndex } from '@delt/personal/rules'
@@ -342,6 +343,13 @@ export function byttemal(g: Foresporselgrunnlag, oppforing: string): Byttemal[] 
   return ut.sort((x, y) => x.dato.localeCompare(y.dato) || x.medarbeider.localeCompare(y.medarbeider))
 }
 
+/** Så langt frem byttemålene hentes: ut den publiserte perioden, høyst seriehorisonten fra i dag. */
+export function byttehorisont(g: Foresporselgrunnlag): IsoDate {
+  const tak = addDays(g.iDag, SERIEHORISONT_DAGER)
+  const p = g.state.publishedThrough
+  return p && p < tak ? p : tak
+}
+
 /** Steget databasen tar (`personal_vaktforesporsel_steg`), med tilstanden det bygger på. */
 export interface Steg {
   forventet: { aktiv: string | null; spurt: number }
@@ -356,12 +364,13 @@ export interface Steg {
 /**
  * Har mottakeren fortsatt en reell mulighet til å svare innen fristen hen
  * har fått (skjerming registrert etter at hen ble spurt)? Den samme klokken
- * som fristen ble regnet på, fra nå.
+ * som fristen ble regnet på, fra da hen ble spurt.
  */
 function kanFortsattSvare(g: Foresporselgrunnlag, m: Lagretforesporsel['mottakere'][number], forste: IsoDate): boolean {
   if (m.svarfrist <= g.naa) return true
   const st = svartid(vaktstart(g.state, forste) - m.spurt) ?? { timer: 6, klokke: 'arbeidstid' as const }
-  const frist: Kandidatfrist = { start: Math.max(m.spurt, g.naa), frist: m.svarfrist, svartid: st, kortet: false }
+  // Fra da hen ble spurt: tiden hen alt har hatt til å svare, teller med (§6.7, «har hatt eller har nok tid»).
+  const frist: Kandidatfrist = { start: m.spurt, frist: m.svarfrist, svartid: st, kortet: false }
   return svarmulighet(g.state, m.medarbeider, frist, { underveis: true, today: g.iDag }).rimelig
 }
 

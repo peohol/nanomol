@@ -24,7 +24,7 @@ import { bearer, svar, type Miljo } from '../../server/tilgang'
 import { resendsender, sendEposter, type Epostsender } from '../../server/epost'
 import { objekt, tekst } from '../kalender/data'
 import { Avvist, kall, supabaseoppsett, UUID, type Rpc, type Serveroppsett } from '../server/rpc'
-import { byttemal, dekker, godtaKontroll, Ikke, IkkeAktiv, lesForesporselgrunnlag, nesteSteg, nyOvertakelse, nyttBytte, tidsrom, type Foresporselgrunnlag } from './motor'
+import { byttehorisont, byttemal, dekker, godtaKontroll, Ikke, IkkeAktiv, lesForesporselgrunnlag, nesteSteg, nyOvertakelse, nyttBytte, tidsrom, type Foresporselgrunnlag } from './motor'
 
 /** Handlingene endepunktet tar imot fra nettleseren; tilgangsmatrisen prøver hver av dem. */
 export const HANDLINGER = ['ny', 'byttemal', 'svar', 'hopp'] as const
@@ -166,7 +166,10 @@ export async function behandleVaktforesporsler(
     if (!tjeneste) throw new Error('Den hemmelige nøkkelen mangler i miljøet.')
 
     if (f.handling === 'byttemal') {
-      const g = await grunnlag(tjeneste, fagmiljo, bruker, { datoer: [f.dato] })
+      // Kollegaenes vakter ut den publiserte perioden, ikke bare nær den egne vakten.
+      const forst = await grunnlag(tjeneste, fagmiljo, bruker, { datoer: [f.dato] })
+      const slutt = byttehorisont(forst)
+      const g = slutt > forst.til ? await grunnlag(tjeneste, fagmiljo, bruker, { datoer: [f.dato, slutt] }) : forst
       return svar(200, { mal: byttemal(g, f.oppforing) })
     }
 

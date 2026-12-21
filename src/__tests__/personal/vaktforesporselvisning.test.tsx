@@ -30,6 +30,8 @@ const db = vi.hoisted(() => ({
   av: false,
   server: [] as Record<string, unknown>[],
   serversvar: { status: 200, kropp: {} as Record<string, unknown> },
+  /** Den ene forespørselen fra en lenke. */
+  enkelt: null as Rad | null,
 }))
 
 vi.mock('../../auth/klient', () => ({
@@ -51,6 +53,10 @@ vi.mock('../../auth/klient', () => ({
               },
               error: null,
             }
+      if (funksjon === 'personal_vaktforesporsel')
+        return db.enkelt
+          ? { data: { ...db.enkelt, naa: new Date(NAA).toISOString(), tidssone: 'Europe/Oslo' }, error: null }
+          : { data: null, error: { message: 'Finnes ikke.', code: 'P0002' } }
       if (funksjon === 'personal_vaktforesporsel_vist') return { data: (argumenter.foresporsler as unknown[]).length, error: null }
       return { data: null, error: { message: `Ukjent funksjon ${funksjon}` } }
     },
@@ -72,7 +78,7 @@ const ring = () => {
 
 const { Foresporselbeskjed, bannertittel } = await import('../../personal/foresporsler/Foresporselbeskjed')
 const { stoppForesporslene } = await import('../../personal/foresporsler/lager')
-const { vinduet } = await import('../../personal/foresporsler/Foresporselvindu')
+const { Foresporselvinduet, vinduet } = await import('../../personal/foresporsler/Foresporselvindu')
 
 const FAGMILJO = { id: 'S', nokkel: 'sandkasse', navn: 'Sandkasse', standard: false } as unknown as import('../../auth/rettigheter').Fagmiljoreferanse
 
@@ -129,6 +135,7 @@ afterEach(() => {
   db.utgaende = []
   db.av = false
   db.serversvar = { status: 200, kropp: {} }
+  db.enkelt = null
 })
 
 const banner = () => screen.queryByRole('region', { name: 'Vaktforespørsler' })
@@ -241,6 +248,21 @@ describe('vinduet', () => {
     const v = await screen.findByRole('dialog')
     await userEvent.setup({ advanceTimers: () => {} }).click(within(v).getByRole('button', { name: 'Avslå' }))
     await waitFor(() => expect(within(v).getByText('Forespørselen er ikke aktiv lenger. Du trenger ikke gjøre noe.')).toBeTruthy())
+  })
+
+  it('fra en lenke: når forespørselen trekkes etterpå, forsvinner svarknappene', async () => {
+    db.innkommende = [overtakelse('l', '2027-01-21', NAA + 30 * T, true)]
+    db.enkelt = db.innkommende[0]!
+    render(<Foresporselvinduet />)
+    act(() => vinduet.sett({ fagmiljo: 'S', ider: ['l'], fraLenke: true }))
+    const v = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(v).getByRole('button', { name: 'Avslå' })).toBeTruthy())
+    // Trukket på en annen enhet: lageret får det med seg, og lenkesvaret står ikke igjen.
+    db.innkommende = []
+    db.enkelt = null
+    await act(async () => ring())
+    await waitFor(() => expect(within(v).getByText('Forespørselen er ikke aktiv lenger. Du trenger ikke gjøre noe.')).toBeTruthy())
+    expect(within(v).queryByRole('button', { name: 'Avslå' })).toBeNull()
   })
 
   it('et bytte viser hvem som foreslår det og vaktene nå og etter byttet', async () => {
