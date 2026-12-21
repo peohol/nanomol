@@ -16,6 +16,7 @@ import { bareSiste, erHverDag, GJENTAKELSE, kanVelgeSiste, UKEDAGER, ukedagsnavn
 import type { IsoDate } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
 import { Trinnbryter } from '../../components/Trinnbryter'
+import { skjemastatus, useSkjemavakt, utkastEndret } from '../../hooks/navigasjonsvakt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { KIkon, Knapp } from '../kalender/deler'
 import { Datofelt } from '../Datofelt'
@@ -233,6 +234,8 @@ function Dialoginnhold({ navn, start, regel, onLagre, onLukk, kreverStart, dagsl
   const [utkast, settUtkast] = useBevart<Gjentautkast>(`gjenta/${navn}`, () => utkastFra(start, regel))
   useFokusTilbake()
   const v = vurder(start, utkast, 5, kreverStart, dagslag)
+  // Fanen spør før den lukkes mens regelen er endret og ikke tatt i bruk (#941).
+  useSkjemavakt(() => skjemastatus(utkastEndret(utkast, utkastFra(start, regel))))
   return (
     <Modallag
       apen

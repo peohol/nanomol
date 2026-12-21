@@ -37,6 +37,7 @@ import type { RuleSet } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, migrasjon, settPublisertTil, ALT_PUBLISERT, syntetiskFagmiljo, type Personaldatabase } from './database'
 import { nullstillMellomlageret } from '../hjelp/mellomlager'
+import { sporVedUtlasting } from '../hjelp/utlasting'
 
 const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
@@ -510,6 +511,15 @@ describe('fanen Regler', () => {
     expect(screen.queryByRole('table', { name: DEKNING })).toBeNull()
     expect(kallTil('personal_lagre_regler')).toHaveLength(1)
     expect(await versjoner()).toHaveLength(for_.length + 1)
+  })
+
+  it('spør før fanen lukkes mens reglene er endret og ikke lagret, og ikke etter «Forkast» (#941)', async () => {
+    await visFanen()
+    expect(sporVedUtlasting()).toBe(false)
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 1 på fredag' }))
+    expect(sporVedUtlasting()).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Forkast endringer' }))
+    expect(sporVedUtlasting()).toBe(false)
   })
 
   it('tar ikke med et «Legg til»-valg til et nytt utkast etter «Forkast»', async () => {

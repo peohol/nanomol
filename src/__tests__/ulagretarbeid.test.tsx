@@ -17,6 +17,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Skjemastatus } from '../components/ideer/useForlatvakt'
 import { harUlagret, useSkjemavakt } from '../hooks/navigasjonsvakt'
+import { sporVedUtlasting } from './hjelp/utlasting'
 import { Bevaringseier, useBevart } from '../oppdatering/Bevaring'
 import { GYLDIG_I, LAGRINGSNOKKEL, VENTENOKKEL, VENTER_I, glemBildet, oppdaterOgTaVare, slippNesteUtlasting, taVareVedUtlogging } from '../oppdatering/bevaring'
 
@@ -41,11 +42,7 @@ function Skjema({ status }: { status: Skjemastatus | (() => Skjemastatus) }) {
 }
 
 /** Om nettleseren ville spurt før fanen lukkes. */
-function spor(): boolean {
-  const hendelse = new Event('beforeunload', { cancelable: true })
-  window.dispatchEvent(hendelse)
-  return hendelse.defaultPrevented
-}
+const spor = sporVedUtlasting
 
 const vist = () => screen.getByRole('button').textContent
 

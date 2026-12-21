@@ -2,6 +2,7 @@ import { can } from '@delt/personal/permissions'
 import { useEffect, useId, useState } from 'react'
 import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
+import { skjemastatus, useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Bekreftelseskrav, settKvalifikasjoner } from '../kommandoer'
 import { kvalifisertI, periodestart, type Innstillinger, type Medarbeider, type Medarbeidergrunnlag } from './modell'
@@ -95,6 +96,8 @@ export function Personredigering({
   const vakter = can(grunnlag.rolle, 'editPeople')
   const andel = can(grunnlag.rolle, 'editDutyShare')
   const endret = vakter && !sammeVakter(kan, fraFor)
+  // Fanen spør før den lukkes mens vaktene er endret og ikke lagret, eller noe lagres (#941).
+  useSkjemavakt(skjemastatus(endret, arbeider))
   const lagreStraks = async (endring: () => Promise<Innstillinger>): Promise<boolean> => {
     setStraks(false)
     const ok = await lagre(endring)

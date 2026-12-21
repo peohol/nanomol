@@ -26,6 +26,7 @@ import type { IsoDate, RuleSet } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Ikonknapp } from '../../components/Ikonknapp'
 import { Modallag } from '../../components/Modallag'
+import { utkastEndret, skjemastatus, useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Datofelt } from '../Datofelt'
 import { Gjentavelger } from '../gjentakelse/Gjentavalg'
@@ -93,6 +94,9 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
     vist.fra !== null && vist.til !== null ? { fra: vist.fra, til: vist.til } : { ...STANDARDTID },
   )
   const [serievalg, settSerievalg] = useBevart<{ handling: 'endre' | 'slette'; tillatt: Endringsomfang[] } | null>(`${navn}/serievalg`, null)
+
+  // Fanen spør før den lukkes mens aktiviteten er endret og ikke lagret, eller lagres (#941).
+  useSkjemavakt(() => skjemastatus(utkastEndret(utkast, vist), arbeider))
 
   const endringsvalg = serie ? omfangForEndring(serie, opprinnelig, utkast, iDag) : []
   const slettevalg = serie ? omfangForSletting(serie, opprinnelig, iDag) : []

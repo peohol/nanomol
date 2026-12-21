@@ -27,6 +27,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Personalgrunnlag } from '../../personal/grunnlag'
+import { sporVedUtlasting } from '../hjelp/utlasting'
 
 const db = vi.hoisted(() => ({
   kall: [] as { funksjon: string; argumenter: Record<string, unknown> }[],
@@ -156,9 +157,13 @@ describe('Medarbeidere-fanen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Endre Alma Berg' }))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText('LIS')).toBeTruthy()
+    // Fanen spør før den lukkes bare mens vaktene er endret og ikke lagret (#941).
+    expect(sporVedUtlasting()).toBe(false)
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Vakt 2' }))
+    expect(sporVedUtlasting()).toBe(true)
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(sporVedUtlasting()).toBe(false)
     expect(kallTil('personal_sett_kvalifikasjoner')).toEqual([{ fagmiljo: 'f1', medarbeider: 'alma', statuser: ['vakt1', 'vakt2'], forventet_revisjon: 3 }])
     expect(hentPaNytt).toHaveBeenCalled()
   })
@@ -405,12 +410,22 @@ describe('Medarbeidere-fanen', () => {
     // Før noe er lagret: «Avbryt» og «Lagre» som før.
     expect(within(dialog).getByRole('button', { name: 'Avbryt' })).toBeTruthy()
     expect(within(dialog).queryByRole('status')).toBeNull()
+    // Fanen spør før den lukkes bare mens noe er fylt ut og ikke lagret (#941).
+    expect(sporVedUtlasting()).toBe(false)
+    await userEvent.type(within(periode).getByLabelText('Prosent'), '50')
+    expect(sporVedUtlasting()).toBe(true)
+    await userEvent.clear(within(periode).getByLabelText('Prosent'))
+    expect(sporVedUtlasting()).toBe(false)
 
     await userEvent.type(within(ordinaer).getByLabelText('Ordinær fra'), '2027-01-01')
     await userEvent.clear(within(ordinaer).getByLabelText('Prosent'))
     await userEvent.type(within(ordinaer).getByLabelText('Prosent'), '60')
+    expect(sporVedUtlasting()).toBe(true)
     await userEvent.click(within(ordinaer).getByRole('button', { name: 'Sett' }))
     expect((await within(straks).findByRole('status')).textContent).toBe('Lagret. Endringen gjelder med en gang.')
+    // Datoen tømmes når andelen er lagret.
+    expect((within(ordinaer).getByLabelText('Ordinær fra') as HTMLInputElement).value).toBe('')
+    expect(sporVedUtlasting()).toBe(false)
     // Ingenting venter på «Lagre», så det er ingenting å avbryte: én knapp, «Lukk».
     expect(within(dialog).queryByRole('button', { name: 'Avbryt' })).toBeNull()
     expect(within(dialog).queryByRole('button', { name: 'Lagre' })).toBeNull()
@@ -455,9 +470,13 @@ describe('Medarbeidere-fanen', () => {
     // Tidligst dagen etter at hen ble lagt til.
     expect(felt.min).toBe('2026-11-29')
     await userEvent.clear(felt)
+    expect(sporVedUtlasting()).toBe(false)
     await userEvent.type(felt, '2027-01-04')
+    // Fanen spør før den lukkes mens datoen er fylt ut og ikke satt (#941).
+    expect(sporVedUtlasting()).toBe(true)
     await userEvent.click(within(within(dialog).getByRole('form', { name: 'Første arbeidsdag' })).getByRole('button', { name: 'Sett' }))
     await waitFor(() => expect(kallTil('personal_sett_oppstart')).toEqual([{ fagmiljo: 'f1', medarbeider: 'ny', oppstart: '2027-01-04', forventet_revisjon: 3 }]))
+    await waitFor(() => expect(sporVedUtlasting()).toBe(false))
     expect(hentPaNytt).toHaveBeenCalled()
     // Svaret vises med en gang, før grunnlaget er hentet på nytt; dialogen står.
     expect(await within(dialog).findByText('Lagt til 28. nov. 2026, begynner 4. jan. 2027')).toBeTruthy()
@@ -470,6 +489,9 @@ describe('Medarbeidere-fanen', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Fjern oppstartsdatoen' }))
     await waitFor(() => expect(kallTil('personal_sett_oppstart').at(-1)).toEqual({ fagmiljo: 'f1', medarbeider: 'ny', oppstart: null, forventet_revisjon: 4 }))
     await waitFor(() => expect(within(dialog).queryByText(/^Lagt til/)).toBeNull())
+    // Den fjernede datoen står ikke igjen i feltet som en ny dato som ikke er satt.
+    await waitFor(() => expect((within(within(dialog).getByRole('form', { name: 'Første arbeidsdag' })).getByLabelText('Dato') as HTMLInputElement).value).toBe(''))
+    expect(sporVedUtlasting()).toBe(false)
   })
 
   it('ber om bekreftelse med oppramsingen når en senere første arbeidsdag fjerner noe, og lagrer først da (#1157)', async () => {

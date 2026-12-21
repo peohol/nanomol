@@ -82,6 +82,12 @@ export function useSkjemavakt(status: Skjemastatus | (() => Skjemastatus), forla
   useEffect(() => meldPa(naa.current), [])
 }
 
+/** Statusen til et skjema ut fra om det er endret, og om det lagrer nå. */
+export const skjemastatus = (endret: boolean, lagrer = false): Skjemastatus => (lagrer ? 'lagrer' : endret ? 'ulagret' : 'uendret')
+
+/** Om et utkast er endret fra utgangspunktet, for verdier som kan skrives som JSON (skjemaenes utkast). */
+export const utkastEndret = (utkast: unknown, utgangspunkt: unknown): boolean => JSON.stringify(utkast) !== JSON.stringify(utgangspunkt)
+
 /** Vakten for et skjema på sin egen adresse: også nettleserens tilbake og fram. */
 export function useNavigasjonsvakt(status: Skjemastatus, forlat: Forlat): void {
   useSkjemavakt(status, forlat)

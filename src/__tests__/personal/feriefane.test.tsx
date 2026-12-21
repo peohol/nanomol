@@ -27,6 +27,7 @@ import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { datospenn } from '@delt/personal/forlop'
 import { datoliste } from '@delt/personal/perioder'
+import { sporVedUtlasting } from '../hjelp/utlasting'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import { nullstillMellomlageret } from '../hjelp/mellomlager'
 import { ukefordeler } from './arbeidsdager'
@@ -218,12 +219,16 @@ describe('fanen Ferie', () => {
     t.brudd = { funksjon: 'personal_vurder_ferie', slag: 'feil', vent: new Promise<void>((ok) => (slipp = ok)) }
     velg(vurderingen(man, addDays(man, 1)), 1)
     velg(vurderingen(man, addDays(man, 1)), 2)
+    // Fanen spør før den lukkes mens vurderingen lagres, og mens den ikke ble lagret (#941).
+    expect(sporVedUtlasting()).toBe(true)
     slipp()
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(vurderingen(man, addDays(man, 1)).getAttribute('aria-valuetext')).toBe('Avvis')
+    expect(sporVedUtlasting()).toBe(true)
     // «Prøv igjen» lagrer det som står.
     await userEvent.click(screen.getByRole('button', { name: 'Prøv igjen' }))
     await waitFor(async () => expect((await radene()).map((r) => r.deler[0]?.vurdering)).toEqual(['avvis']))
+    await waitFor(() => expect(sporVedUtlasting()).toBe(false))
     velg(vurderingen(man, addDays(man, 1)), 0)
     await waitFor(async () => expect(await radene()).toEqual([]))
     await settDager(dager(man, 2), null)

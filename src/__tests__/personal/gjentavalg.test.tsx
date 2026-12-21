@@ -14,6 +14,7 @@ import { useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { glemBildet, taBilde } from '../../oppdatering/bevaring'
 import { medPekerhendelser, trykkPaaValg } from '../hjelp/pekerhendelser'
+import { sporVedUtlasting } from '../hjelp/utlasting'
 import { Gjentavelger } from '../../personal/gjentakelse/Gjentavalg'
 import { Serievalg, serieforklaring } from '../../personal/gjentakelse/Serievalg'
 import { forhandsvalg, regelFra, utkastFra, vurder, type Dagslag } from '../../personal/gjentakelse/utkast'
@@ -268,6 +269,17 @@ describe('«Gjenta» og den tilpassede dialogen', () => {
     expect(onEndre).toHaveBeenLastCalledWith({ frekvens: 'uke', intervall: 1, ukedager: [3, 5], slutt: { type: 'antall', antall: 4 } })
     const valg = screen.getByLabelText('Gjenta') as HTMLSelectElement
     expect(valg.selectedOptions[0]!.textContent).toBe('Hver uke på onsdag og fredag, 4 ganger')
+  })
+
+  it('spør før fanen lukkes mens den tilpassede regelen er endret og ikke tatt i bruk, og ikke ellers (#941)', async () => {
+    render(<Prove />)
+    await userEvent.selectOptions(screen.getByLabelText('Gjenta'), 'Tilpasset …')
+    const d = within(screen.getByRole('dialog', { name: /Tilpasset gjentakelse/ }))
+    expect(sporVedUtlasting()).toBe(false)
+    await userEvent.click(d.getByRole('button', { name: 'onsdag' }))
+    expect(sporVedUtlasting()).toBe(true)
+    await userEvent.click(d.getByRole('button', { name: 'Ferdig' }))
+    expect(sporVedUtlasting()).toBe(false)
   })
 
   it('«Også på fridager»: datoene følger valget, og «hver dag» har det ikke (#1159)', async () => {

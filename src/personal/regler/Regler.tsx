@@ -10,6 +10,7 @@ import { Details } from '../../components/Details'
 import { lesTall } from '../../domain/thcTall'
 import { renskTall } from '../../domain/tallfelt'
 import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
+import { skjemastatus, useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { FERIEFUNKSJON } from '../../personaltilgang'
 import { hentFeriekalender } from '../ferie/api'
@@ -167,6 +168,8 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
     setLagret({ versjon: gjeldende.version, regler: fn(utkast) })
   }
   const endret = erEndret(utkast, gjeldende)
+  // Fanen spør før den lukkes mens reglene er endret og ikke lagret (#941).
+  useSkjemavakt(skjemastatus(endret))
   const feil = useMemo(() => (endret ? utkastfeil(utkast) : []), [endret, utkast])
   const forkast = avsluttUtkast
 

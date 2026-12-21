@@ -30,6 +30,7 @@ import { glemBildet, taBilde } from '../../oppdatering/bevaring'
 import { dato as datoTekst } from '../../personal/kalender/visning'
 import { makeState } from './fixtures'
 import { TEST_TODAY } from './hjelp'
+import { sporVedUtlasting } from '../hjelp/utlasting'
 
 const api = vi.hoisted(() => ({
   lagre: vi.fn(),
@@ -817,12 +818,15 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 3) } })
     // Tirsdag–fredag: alle er arbeidsdager, så bare dagene står (#1110, A4-17).
     expect(document.querySelector('.periodemeny__sammendrag')!.textContent).toMatch(/Ferie .*, 4 dager$/)
+    // En utfylt periode som ikke er lagret, får fanen til å spørre før den lukkes (#941).
+    expect(sporVedUtlasting()).toBe(true)
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
     expect(api.perioder).toEqual([{ art: 'sett', medarbeider: 'f1', status: S.vacation, fra: TUE, til: addDays(TUE, 3) }])
     // Ingenting lagres utenom inngangen; boblen lukkes når endringen er lagret.
     expect([api.lagre.mock.calls.length, api.endre.mock.calls.length]).toEqual([0, 0])
     await waitFor(() => expect(onLukk).toHaveBeenCalled())
     cleanup()
+    expect(sporVedUtlasting()).toBe(false)
 
     vis(med({ personId: 'f1', date: TUE, statusId: S.away }))
     fireEvent.change(modus(), { target: { value: '1' } })
@@ -867,8 +871,10 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(api.perioder).toEqual([
       { art: 'fjern', periode: { medarbeider: 'f1', status: S.vacation, fra: addDays(TUE, -1), til: addDays(TUE, 5), serie: 's1' }, fra: neste },
     ])
-    // Til og med flyttet: «kanter» med de nye datoene.
+    // Til og med flyttet: «kanter» med de nye datoene. Endringen får fanen til å spørre før den lukkes (#941).
+    expect(sporVedUtlasting()).toBe(false)
     fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 8) } })
+    expect(sporVedUtlasting()).toBe(true)
     await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
     expect(api.perioder.at(-1)).toMatchObject({ art: 'kanter', fra: addDays(TUE, -1), til: addDays(TUE, 8) })
     cleanup()

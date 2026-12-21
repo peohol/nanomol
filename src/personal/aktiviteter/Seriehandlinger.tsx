@@ -11,6 +11,7 @@ import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
 import { useHenting } from '../../hooks/useHenting'
+import { skjemastatus, useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { hentMedlemmer } from '../kommandoer'
 import { aktivitetslabel, type Utfort } from './angring'
@@ -49,6 +50,8 @@ export function Overforing({
   const fra = valgtFra < iDag ? iDag : valgtFra
   const [feil, settFeil] = useState<string | null>(null)
   const [arbeider, settArbeider] = useState(false)
+  // Fanen spør før den lukkes mens overføringen er fylt ut og ikke gjort, eller gjøres (#941).
+  useSkjemavakt(skjemastatus(eier !== '' || fra !== iDag, arbeider))
   const kandidater = tilstand.status === 'klar' ? overforingskandidater(tilstand.data, serie.eier) : []
   const overfor = async () => {
     if (!eier) return settFeil('Velg den nye eieren.')

@@ -2,6 +2,7 @@ import { periodTense } from '@delt/personal/dutyShare'
 import { useId, useState } from 'react'
 import { Button } from '../../components/Button'
 import { Ikon } from '../../components/ikon/Ikon'
+import { utkastEndret, skjemastatus, useSkjemavakt } from '../../hooks/navigasjonsvakt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { lagreVaktandel } from '../kommandoer'
 import { kortDato } from '../datoer'
@@ -36,6 +37,8 @@ export function Vaktandel({
   const [ordinaer, setOrdinaer] = useBevart(`personal-vaktandel-${m.id}`, { fra: '', prosent: String(naa) })
   const [periode, setPeriode] = useBevart(`personal-periode-${m.id}`, TOM_PERIODE)
   const [feil, setFeil] = useState<string | null>(null)
+  // Fanen spør før den lukkes mens noe er fylt ut og ikke lagret (#941). Uten dato kan ingen andel lagres, så prosenten alene teller ikke.
+  useSkjemavakt(() => skjemastatus(ordinaer.fra !== '' || utkastEndret(periode, TOM_PERIODE)))
 
   const bruk = async (endring: Vaktandelendring): Promise<boolean> => {
     setFeil(null)
@@ -87,7 +90,8 @@ export function Vaktandel({
         aria-label="Ordinær vaktandel"
         onSubmit={(e) => {
           e.preventDefault()
-          void bruk({ slag: 'ordinaer', fra: ordinaer.fra, prosent: prosent(ordinaer.prosent) })
+          // Datoen tømmes når andelen er lagret, som for perioden, så skjemaet ikke lenger står som endret.
+          void bruk({ slag: 'ordinaer', fra: ordinaer.fra, prosent: prosent(ordinaer.prosent) }).then((ok) => ok && setOrdinaer((o) => ({ ...o, fra: '' })))
         }}
       >
         <label className="felt">
