@@ -1,0 +1,17 @@
+{
+  "id": "20261221-190141-3c8583",
+  "semver": "patch",
+  "opprettet": "2026-12-21T19:01:41Z",
+  "sammendrag": "Vaktforslaget erstatter alle statuser vakten ikke kan stå sammen med",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Har en medarbeider flere statuser med «Kan du ha vakt denne dagen?» samme dag, og ingen av dem kan stå sammen med vakten, erstatter vakten fra forslaget alle, og merknaden på vakten nevner hver av dem. Før ble bare den ene erstattet.",
+    "Med dagens oppsett i OUS Klinisk farmakologi kan møter og undervisning stå ved siden av vaktene, så der endres ingenting."
+  ]
+}

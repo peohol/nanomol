@@ -612,15 +612,19 @@ export function hasDutyChoice(state: PlannerState, entry: CalendarEntry, today: 
 }
 
 /**
- * Merknaden en vakt får når den erstatter en status med vaktvalg (#878):
- * statusens navn og klokkeslett («Møte 12:00–14:00»), statusens egen
- * merknad og vaktens egen (`own`, når en vakt med merknad flyttes dit),
- * med skillet mellom, kortet ned til lengdegrensen.
+ * Merknaden en vakt får når den erstatter en eller flere statuser med
+ * vaktvalg (#878, #1117): for hver statusens navn og klokkeslett
+ * («Møte 12:00–14:00») og statusens egen merknad, i den rekkefølgen de er
+ * gitt, så vaktens egen (`own`, når en vakt med merknad flyttes dit), med
+ * skillet mellom, kortet ned til lengdegrensen.
  */
-export function displacedNote(state: PlannerState, entry: CalendarEntry, today: IsoDate = todayIn(state.unit.timeZone), own?: string): string {
-  const name = statusIndex(rulesForDate(state, entry.date, today)).get(entry.statusId)?.name ?? 'Status';
-  const time = timeText(entry);
-  const note = [time ? `${name} ${time}` : name, entry.note, own].filter(Boolean).join(MERKNADSKILLE);
+export function displacedNote(state: PlannerState, entries: CalendarEntry | readonly CalendarEntry[], today: IsoDate = todayIn(state.unit.timeZone), own?: string): string {
+  const parts = (Array.isArray(entries) ? entries : [entries]).flatMap((entry: CalendarEntry) => {
+    const name = statusIndex(rulesForDate(state, entry.date, today)).get(entry.statusId)?.name ?? 'Status';
+    const time = timeText(entry);
+    return [time ? `${name} ${time}` : name, entry.note];
+  });
+  const note = [...parts, own].filter(Boolean).join(MERKNADSKILLE);
   return note.length > NOTE_MAX_LENGTH ? `${note.slice(0, NOTE_MAX_LENGTH - 1).trimEnd()}…` : note;
 }
 

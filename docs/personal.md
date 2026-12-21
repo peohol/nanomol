@@ -654,6 +654,10 @@ ledig for en ny vakt.
   senere forslag beholder den da som andre gyldige vakter, og bytter den ut
   hvis svaret endres til ett som ikke godtar vakten
   ([#1073](https://github.com/peohol/nanomol/issues/1073)).
+  Har medarbeideren flere statuser med vaktvalg samme dag som ikke kan stå
+  sammen med vakten (som to møter der Møte bare kan kombineres med seg
+  selv), erstatter vakten alle, og merknaden nevner hver av dem
+  ([#1117](https://github.com/peohol/nanomol/issues/1117)).
 - **Før publisering ligger møtet urørt under kladden.** Tas vakten ut av
   kladden, for hånd, ved flytting eller i et nytt forslag, står møtet igjen
   med svaret og klokkeslettet. I endringstabellen i Vaktfordeling står
