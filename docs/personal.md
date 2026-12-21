@@ -1,14 +1,16 @@
-# Nanomol Personal
+# Personal
 
-**Styringsdokumentet for prosjektområdet Nanomol Personal**: formålet,
-avgrensningen, personvernet, produktaksepten, de vedtatte reglene og kravene
-til personalfunksjonene i Nanomol. Eies av Nanomol Personal (`ansvar:personal`);
-endringer gjøres i PR-er derfra. Opprettet av Nanomol Dev 24.11.2026 i
-etableringen av prosjektet ([#558](https://github.com/peohol/nanomol/issues/558)).
+**Styringsdokumentet for ansvarsområdet Personal**: formålet, avgrensningen,
+personvernet, produktaksepten, de vedtatte reglene og kravene til
+personalfunksjonene i Nanomol. Eies av Personal (`ansvar:personal`), som
+arbeides med i Claude-prosjektet Nanomol; endringer gjøres i PR-er med den
+etiketten. Opprettet 24.11.2026 da Personal ble eget prosjekt
+([#558](https://github.com/peohol/nanomol/issues/558)); fra 21.12.2026 er det
+et område i Nanomol sammen med Dev og Verktøy.
 
 Hvem som eier hva, hvem som er ansvarlig, overlevering og PR-kontroll står i
 [prosjektansvar.md](prosjektansvar.md), som er felles fasit og går foran dette
-dokumentet der de overlapper. Prosjektets instrukser står i
+dokumentet der de overlapper. Områdets instrukser står i
 [prosjekter/personal.md](prosjekter/personal.md), og PR-kontrollen følger
 [PR-kontrollstandarden](pr-kontrollstandard.md) med avsnitt 4.5 om
 ikke-kliniske personalfunksjoner.
@@ -64,17 +66,19 @@ funksjonalitet, regler, kode, UI og UX, tester og de styrende planene:
 
 | Hva | Eier |
 | --- | --- |
-| Appens felles UI, designsystemet, navigasjonen og det felles modulrammeverket for dashboardet | Nanomol Dev |
-| Brukerkontoene, innloggingen og de generelle mekanismene for tilgang og roller | Nanomol Dev |
-| Felles teknisk infrastruktur, CI og de felles styringsdokumentene | Nanomol Dev |
-| Faginnholdet på fagsidene og kurateringen | Nanomol Fag |
-| Verktøyene i verktøymenyen | Nanomol Verktøy |
+| Appens felles UI, designsystemet, navigasjonen og det felles modulrammeverket for dashboardet | Dev |
+| Brukerkontoene, innloggingen og de generelle mekanismene for tilgang og roller | Dev |
+| Felles teknisk infrastruktur, CI og de felles styringsdokumentene | Dev |
+| Faginnholdet på fagsidene og kurateringen | Fag (Claude-prosjektet Nanomol Fag) |
+| Verktøyene i verktøymenyen | Verktøy |
 
 Eierskapet følger formålet, ikke filene ([prosjektansvar.md](prosjektansvar.md)
 §2). En personalfunksjon blir ikke Verktøys fordi den har en beregningsmotor
-eller ligger i en meny. Trenger en personalfunksjon en **selvstendig** endring
-av noe felles, som modulrammeverket eller tilgangsmodellen, skilles den ut som
-et Issue til Dev med avhengigheten skrevet ned i begge.
+eller ligger i en meny. Trenger en personalfunksjon også en endring av noe
+felles, som modulrammeverket eller tilgangsmodellen, gjøres den samlet når det
+er hensiktsmessig, med Devs krav for den delen; en selvstendig endring med eget
+formål blir et eget Issue til Dev med avhengigheten skrevet ned i begge
+([prosjektansvar.md](prosjektansvar.md) §2).
 
 **Ingen generell HR-plattform.** Lønn, personalmapper, ansettelser,
 medarbeidersamtaler, kompetanseregister og lignende er ikke bestilt og innføres
@@ -270,8 +274,9 @@ og funksjonen står på i OUS Klinisk farmakologi
 
 ## 5. Produktaksept og kontroll
 
-PR-er fra Personal kontrolleres av PR-kontrolløren i Nanomol Personal etter
-[PR-kontrollstandarden](pr-kontrollstandard.md), særlig avsnitt 4.5.
+PR-er som endrer personalfunksjonene, kontrolleres av PR-kontrolløren etter
+[PR-kontrollstandarden](pr-kontrollstandard.md), særlig avsnitt 4.5, uansett
+etikett.
 Hver PR som endrer en personalfunksjon, viser i beskrivelsen:
 
 1. **Formålet:** hvilket vedtak i dette dokumentet den oppfyller.

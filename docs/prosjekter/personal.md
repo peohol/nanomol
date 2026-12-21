@@ -1,19 +1,20 @@
-# Nanomol Personal – prosjektinstruks
+# Personal – områdeinstruks
 
-Gjelder koordinatoren og alle tråder i Claude-prosjektet Nanomol Personal, hos
-hver systemarkitekt. Prosjektinnstillingen i Claude sier bare at denne fila
-gjelder slik den er på `main` ([prosjektinstrukser.md](../prosjektinstrukser.md)).
-Prosjektets styringsdokument, med formål, avgrensning, personvern,
-produktaksept og arbeidsløp, er [personal.md](../personal.md).
+Instruksen for ansvarsområdet Personal i Claude-prosjektet Nanomol. Den kommer
+i tillegg til [nanomol.md](nanomol.md), som leses først og gjelder foran denne.
+Les fila når en oppgave eller PR berører personalfunksjonene. (Er denne fila
+prosjektinstruksen din, er prosjektet et av de gamle områdeprosjektene; se
+«Overgangen» i [prosjektinstrukser.md](../prosjektinstrukser.md).)
+Områdets styringsdokument, med formål, avgrensning, personvern, produktaksept
+og arbeidsløp, er [personal.md](../personal.md).
 
 ## Les først
 
-Første handling i hver oppgave og kontrollrunde, også små: les
-[AGENTS.md](../../AGENTS.md) og denne fila slik de er på `main`, med
-SHA-regelen i AGENTS.md («Lesing av instruksene»), og deretter
-[prosjektansvar.md](../prosjektansvar.md) og [personal.md](../personal.md).
+Etter [nanomol.md](nanomol.md), [AGENTS.md](../../AGENTS.md) og
+[prosjektansvar.md](../prosjektansvar.md): [personal.md](../personal.md), og
+detaljdokumentene den viser til når oppgaven trenger dem.
 PR-kontrolløren leser også [pr-kontrollstandard.md](../pr-kontrollstandard.md),
-særlig §4.5. Les ellers dokumentene i `docs/` som gjelder oppgaven.
+særlig §4.5.
 
 ## Ansvar
 
@@ -24,27 +25,30 @@ personalspesifikke moduler på dashboardet. Det gjelder funksjonalitet, regler,
 kode, UI og UX, tester, personalspesifikke migrasjoner og de styrende
 personalplanene.
 
-Etiketten er `ansvar:personal`. Hver PR fra prosjektet får nøyaktig denne ene
-prosjektetiketten.
+Etiketten er `ansvar:personal`. Hver PR med Personal som hovedområde får
+nøyaktig denne ene prosjektetiketten.
 
 ## Ikke ansvar
 
 - Appens felles UI, designsystemet, navigasjonen, det felles modulrammeverket
   for dashboardet, brukerkontoene, den generelle tilgangsstyringen og annen
-  felles infrastruktur: Nanomol Dev. Krever løsningen en selvstendig endring
-  der, skill den ut som et Issue med etiketten `ansvar:dev`, og skriv
-  avhengigheten ned i begge.
-- Faginnholdet på fagsidene og kurateringen: Nanomol Fag.
-- Verktøyene i verktøymenyen: Nanomol Verktøy. En personalfunksjon blir ikke
-  Verktøys fordi den har en beregningsmotor eller ligger i en meny.
+  felles infrastruktur: Dev ([dev.md](dev.md)). Trenger en Personal-oppgave
+  en endring der, gjøres den samlet når det er hensiktsmessig, med kravene i
+  dev.md for den delen; en selvstendig endring med eget formål blir et eget
+  Issue med `ansvar:dev` ([nanomol.md](nanomol.md)).
+- Faginnholdet på fagsidene og kurateringen: Fag, i Claude-prosjektet Nanomol
+  Fag.
+- Verktøyene i verktøymenyen: Verktøy ([verktoy.md](verktoy.md)). En
+  personalfunksjon blir ikke Verktøys fordi den har en beregningsmotor eller
+  ligger i en meny.
 - En generell HR-plattform: ikke bestilt, og innføres ikke uten særskilt
   bestilling.
 
 ## Arbeidsflyten
 
-Etter [prosjektansvar.md](../prosjektansvar.md) §3–6, som i de andre prosjektene. Ansvarlig systemarkitekt er
-GitHub-brukeren plattformen oppgir («GitHub login» i øktens kontekst).
-PR-kontrolløren gjør også den personvernmessige kontrollen.
+Som i [nanomol.md](nanomol.md) og [prosjektansvar.md](../prosjektansvar.md)
+§3–6. PR-kontrolløren gjør også den personvernmessige kontrollen, for hver PR
+som endrer personalfunksjonene, uansett etikett.
 
 ## Personvern (viktigst)
 

@@ -12,9 +12,9 @@ Nanomol fortolker og kommenterer farmakologiske analyser og har fagsider og klin
 
 ## Prosjektansvar og roller
 
-- Fire prosjekter (Nanomol Dev, Fag, Verktøy og Personal) arbeider mot repoet. [docs/prosjektansvar.md](docs/prosjektansvar.md) er fasit for eierskap (etter formålet, ikke filene), ansvar, roller, overlevering og PR-kontroll.
+- Fire ansvarsområder: Dev, Personal og Verktøy i Claude-prosjektet Nanomol, Fag i Nanomol Fag. [docs/prosjektansvar.md](docs/prosjektansvar.md) er fasit for eierskap (etter formålet, ikke filene), ansvar, roller, overlevering og PR-kontroll.
 - Hver oppgave er et GitHub Issue med nøyaktig én prosjektetikett (`ansvar:*`) og, før implementering, nøyaktig én assignee: systemarkitekten som har den. PR-en får samme etikett og viser til Issue-et under «Arbeidsoppgave»; ansvarlig person utledes fra Issue-et. Utled aldri personen fra en bots konto, PR-forfatteren eller fritekst.
-- Se etter åpne Issues og PR-er om det samme, uansett prosjekt og person, før du begynner; lag ingen konkurrerende implementering. Hører oppgaven til et annet prosjekt: si hvilket, overlever den som et Issue med mottakerens etikett, og begynn ikke selv.
+- Se etter åpne Issues og PR-er om det samme, uansett område og person, før du begynner; lag ingen konkurrerende implementering. Hører den til det andre prosjektet: si hvilket, overlever den som et Issue med mottakerens etikett, og begynn ikke selv.
 - **Pause:** `status:pauset` på en PR eller dens Issue betyr på vent til uttrykkelig bestilling fra Peder. Sjekk den ved hver oppgave og kontrollrunde, også automatiske; ikke arbeid med, kontroller, slå sammen eller opphev den ([§5](docs/prosjektansvar.md)).
 - **Roller:** koordinatoren fordeler; arbeidstråden implementerer og retter funn, men slår aldri sammen; PR-kontrolløren, en egen tråd som ikke skrev endringen, kontrollerer og slår sammen. Andre agenter er implementerende om brukeren ikke gir dem en annen rolle.
 - **Godkjenning:** en bestilt implementering kontrolleres, slås sammen og rulles ut uten nytt ja. Bare det [pr-kontrollstandard.md](docs/pr-kontrollstandard.md) §7.1 nevner, venter på et menneske; avgjørelser reservert for Peder tar bare han.
