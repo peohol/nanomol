@@ -7045,7 +7045,8 @@ begin
       ) then
         feil := feil || format('«%s» kan bare godta vakter, ikke lettere oppgaver.', navn);
       end if;
-      if coalesce(s ->> 'dutyExemption', '') <> '' then
+      -- Vaktfritak bare på svaret «Nei», som ikke godtar noen vakt (B24).
+      if coalesce(s ->> 'dutyExemption', '') <> '' and jsonb_array_length(s -> 'acceptsDuties') > 0 then
         feil := feil || format('«%s» gir vaktfritak og kan ikke godta vakter.', navn);
       end if;
     end if;
@@ -7055,7 +7056,7 @@ begin
       if def is null or def ? 'variantOf' or not def ? 'acceptsDuties' then
         feil := feil || format('«%s» er en variant av en status uten vaktvalg.', navn);
       elsif exists (
-        select 1 from unnest(array['name', 'group', 'icon', 'tone', 'present', 'active', 'highlighted', 'wish', 'dutyExemption', 'indefinite', 'uniquePerDay', 'requiresQualification', 'repeatable', 'combinesWith']) felt
+        select 1 from unnest(array['name', 'group', 'icon', 'tone', 'present', 'active', 'highlighted', 'wish', 'indefinite', 'uniquePerDay', 'requiresQualification', 'repeatable', 'combinesWith']) felt
         where (s -> felt) is distinct from (def -> felt)
       ) then
         feil := feil || format('«%s» må se ut som statusen den er en variant av.', navn);

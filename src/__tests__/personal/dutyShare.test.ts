@@ -185,10 +185,10 @@ describe('vaktandel i fordelingen', () => {
   });
 
   it('taket begrenser målet, ikke faktisk antall: dekning går foran, og overskridelsen vises', () => {
-    // To likt stilte, ti vakter på ti dager. b har forskning alle dagene (ikke vaktfritak), så begge
+    // To likt stilte, ti vakter på ti dager. b har hjemmekontor alle dagene (ikke vaktfritak), så begge
     // forventes å ha 5. Selv med 50 % tak får a alle 10 for å dekke behovet.
     let s = base();
-    for (const day of DAYS.slice(0, 10)) s = added(s, d('b', day, S.research));
+    for (const day of DAYS.slice(0, 10)) s = added(s, d('b', day, S.homeOffice));
     const ten = { ...req, to: DAYS[9]! };
     const p = proposeAllocation(s, 'planner', ten, TODAY);
     expect(p.uncovered).toEqual([]);

@@ -61,13 +61,19 @@ export const utkastfeil = (utkast: RuleSet): string[] => validateRules(utkast)
 
 // --- Statuskatalogen -----------------------------------------------------------------------
 
-/** Vaktfritaket statusen gir (§6.2), med teksten i kolonnen «Vaktfritak» (A-REG-06). */
-export const FRITAKSTEKST: Record<NonNullable<StatusDefinition['dutyExemption']> | 'none', string> = {
+/**
+ * Vaktfritaket statusen gir (§6.2), med teksten i kolonnen «Vaktfritak» (A-REG-06).
+ * En status med vaktvalget gir det bare med svaret «Nei» (B24): svarene som godtar
+ * vakter, gir det aldri.
+ */
+export const FRITAKSTEKST: Record<NonNullable<StatusDefinition['dutyExemption']> | 'none' | 'choice', string> = {
   always: 'Alltid',
   administrative: 'Når administrator gir det',
+  choice: 'Når svaret er «Nei»',
   none: 'Nei',
 }
-export const fritakstekst = (s: StatusDefinition): string => FRITAKSTEKST[s.dutyExemption ?? 'none']
+export const fritakstekst = (s: StatusDefinition): string =>
+  FRITAKSTEKST[s.dutyExemption === 'always' && s.acceptsDuties ? 'choice' : (s.dutyExemption ?? 'none')]
 
 /** Visningsgruppens navn, eller ID-en om gruppen mangler. */
 export const gruppenavn = (regler: RuleSet, gruppe: string): string => regler.groups.find((g) => g.id === gruppe)?.name ?? gruppe

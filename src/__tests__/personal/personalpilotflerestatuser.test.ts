@@ -19,7 +19,7 @@ import type { RuleSet } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Person } from '../hjelp/persongalleri'
 import { dagfordeler } from './arbeidsdager'
-import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, migrasjon, nyOppsettversjon, PILOT, settPublisertTil, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, migrasjon, nyOppsettversjon, PILOT, settPublisertTil, utenB24, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let A: string
@@ -55,8 +55,8 @@ beforeAll(async () => {
   B = p.galleri.fagmiljo.B
   await p.somServer((tx) => tx.exec(migrasjon('personal_pilot_klinisk_farmakologi')))
   await p.somServer((tx) => tx.exec(migrasjon('personal_pilot_referent')))
-  // Sandkasse følger pilotens katalog (med Møte), som i produksjonen.
-  await nyOppsettversjon(p, () => structuredClone(PILOT) as unknown as Record<string, unknown>)
+  // Sandkasse følger pilotens katalog (med Møte, før B24), som i produksjonen.
+  await nyOppsettversjon(p, () => structuredClone(utenB24(PILOT)) as unknown as Record<string, unknown>)
   await settPublisertTil(p, ALT_PUBLISERT)
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])

@@ -527,23 +527,27 @@ describe('tilstedeværelse og tilgjengelighet (produktregelen, uavhengig av gren
     });
   }
 
-  it('ønske om fri, borte og andre oppgaver gjør personen opptatt, men gir ikke færre forventede vakter', () => {
+  it('borte, hjemmekontor og andre oppgaver gjør personen opptatt, men gir ikke færre forventede vakter', () => {
     const days = workdays(JAN_FROM, JAN_TO);
     const row = (statusId: string) => {
       let s = twoAndTwo();
       for (const day of days.slice(0, 4)) s = added(s, d('l2', day, statusId));
       return propose(s).fairness.find((r) => r.personId === 'l2' && r.statusId === S.duty1)!;
     };
-    for (const statusId of [S.wishOff, S.away, S.referent, S.research, S.teaching, S.homeOffice]) {
+    for (const statusId of [S.away, S.referent, S.homeOffice, S.timeOff]) {
       expect(row(statusId).eligibleDays).toBe(8);
       expect(row(statusId).target).toBeCloseTo(4, 6);
     }
-    // Ferie og opplæring gir vaktfritak: 4 dager uten vekt (2 : 0 : 1 : 1) og 8 med (2 : 2 : 1 : 1) gir 8 · ⅓.
-    for (const statusId of [S.vacation, S.training]) expect(row(statusId).target).toBeCloseTo(8 / 3, 6);
+    // Ferie, opplæring, forskning, undervisning og ønske om fri gir vaktfritak (B24): 4 dager uten vekt (2 : 0 : 1 : 1)
+    // og 8 med (2 : 2 : 1 : 1) gir 8 · ⅓.
+    for (const statusId of [S.vacation, S.training, S.research, S.teaching, S.wishOff]) {
+      expect(row(statusId).eligibleDays).toBe(8);
+      expect(row(statusId).target).toBeCloseTo(8 / 3, 6);
+    }
   });
 });
 
-describe('vaktfritak per status (Peders tabell 26.11.2026)', () => {
+describe('vaktfritak per status (Peders tabell 26.11.2026, med B24 21.12.2026)', () => {
   // [ledig for ny vakt, vaktfritak]. Borte gir fritak bare når det er innvilget administrativt.
   const FASIT: Record<string, [boolean, boolean]> = {
     '': [true, false],
@@ -554,10 +558,11 @@ describe('vaktfritak per status (Peders tabell 26.11.2026)', () => {
     [S.vacation]: [false, true],
     [S.away]: [false, false],
     [S.homeOffice]: [false, false],
-    [S.research]: [false, false],
-    [S.teaching]: [false, false],
+    // Forskning, undervisning og ønske om fri gir vaktfritak (B24).
+    [S.research]: [false, true],
+    [S.teaching]: [false, true],
     [S.timeOff]: [false, false],
-    [S.wishOff]: [false, false],
+    [S.wishOff]: [false, true],
     // Møte gir aldri vaktfritak, uansett svar på vaktvalget (#878).
     [S.meeting]: [false, false],
     [S.meetingDuty2]: [false, false],
@@ -581,8 +586,11 @@ describe('vaktfritak per status (Peders tabell 26.11.2026)', () => {
     expect(Object.keys(FASIT).filter(Boolean).sort()).toEqual(DEFAULT_STATUSES.map((x) => x.id).sort());
     expect(DEFAULT_STATUSES.filter((x) => x.dutyExemption).map((x) => [x.id, x.dutyExemption])).toEqual([
       [S.training, 'always'],
+      [S.research, 'always'],
+      [S.teaching, 'always'],
       [S.away, 'administrative'],
       [S.vacation, 'always'],
+      [S.wishOff, 'always'],
     ]);
   });
 
@@ -602,9 +610,9 @@ describe('vaktfritak per status (Peders tabell 26.11.2026)', () => {
   });
 
   it('eksempel 3: når 5 og 5 ikke kan oppnås, vises skjevheten og jevnes ut i neste plan', () => {
-    // a har forskning 8 av 10 dager og kan bare ha vakt 2 dager: 2 og 8, men forventet 5 og 5.
+    // a har hjemmekontor 8 av 10 dager og kan bare ha vakt 2 dager: 2 og 8, men forventet 5 og 5.
     let s = onlyDuties(stateWith([person('a', 'lis'), person('b', 'lis')]), [S.duty1]);
-    for (const day of TEN.slice(0, 8)) s = added(s, d('a', day, S.research));
+    for (const day of TEN.slice(0, 8)) s = added(s, d('a', day, S.homeOffice));
     const p = propose(s, { from: TEN[0]!, to: TEN[TEN.length - 1]! });
     const row = (id: string) => p.fairness.find((r) => r.personId === id && r.statusId === S.duty1)!;
     expect([row('a').count, row('b').count]).toEqual([2, 8]);
@@ -627,7 +635,7 @@ describe('vaktfritak per status (Peders tabell 26.11.2026)', () => {
 
 describe('vaktandel (Peders eksempel 1, 26.11.2026)', () => {
   // A 100 %, B 60 % og C 100 % i samme kategori deler 52 vakter på 52 arbeidsdager.
-  // B er registrert Borte uten vaktfritak 40 % av dagene (ordinær deltidsfri, B17), C har forskning 40 % av dagene (andre oppgaver).
+  // B er registrert Borte uten vaktfritak 40 % av dagene (ordinær deltidsfri, B17), C har hjemmekontor 40 % av dagene (andre oppgaver).
   const DAYS = workdays('2027-01-04', '2027-03-16');
   const make = (withCalendar = true) => {
     let s = onlyDuties(stateWith([person('a', 'lis'), person('b', 'lis'), person('c', 'lis')]), [S.duty1]);
@@ -635,7 +643,7 @@ describe('vaktandel (Peders eksempel 1, 26.11.2026)', () => {
     if (!withCalendar) return s;
     DAYS.forEach((day, k) => {
       if (k % 5 < 2) s = added(s, d('b', day, S.away));
-      if (k % 5 >= 3) s = added(s, d('c', day, S.research));
+      if (k % 5 >= 3) s = added(s, d('c', day, S.homeOffice));
     });
     return s;
   };
@@ -648,7 +656,7 @@ describe('vaktandel (Peders eksempel 1, 26.11.2026)', () => {
     expect(DAYS).toHaveLength(52);
     // Hver dag 1 : 0,6 : 1, så 52 · 1/2,6 = 20 og 52 · 0,6/2,6 = 12.
     expect(targets(make())).toEqual([20, 12, 20]);
-    // Kalenderen påvirker ikke forventet antall: uten fridager og forskning blir det det samme.
+    // Kalenderen påvirker ikke forventet antall: uten fridager og hjemmekontor blir det det samme.
     expect(targets(make(false))).toEqual([20, 12, 20]);
   });
 

@@ -70,9 +70,9 @@ begynner, om ikke annet står.
 | `like` | Åtte likt stilte. Avvikene viser fordelingens egen støy. |
 | `blandet` | Seks LIS og seks overleger, vaktandel 100, 80 og 60 %, deltid med fast fridag, fast forskningsdag, to med bare én av vaktene. Grunnscenariet. |
 | `pilot` | Som `blandet`, med flere statuser samme dag og Referent hver torsdag (§6.4–6.5). |
-| `ujevn` | Fire av tolv er ledige under halvparten av dagene, uten vaktfritak. |
+| `ujevn` | Fire av tolv er ledige under halvparten av dagene (hjemmekontor og avspasering), uten vaktfritak. |
 | `moter` | Møte eller undervisning nesten annenhver dag, med svarene Ja, Bare vakt 2 og Nei (§6.3). |
-| `fravaer` | Permisjon med vaktfritak i åtte måneder, forskning på heltid i fem måneder og fravær i tre måneder uten vaktfritak. |
+| `fravaer` | Permisjon med vaktfritak i åtte måneder, hjemmekontor på heltid i fem måneder og fravær i tre måneder uten vaktfritak. |
 | `utskifting` | To slutter, tre begynner (én midt i en periode), én bytter stilling, én mister en kvalifikasjon. |
 | `underbemannet` | Fem medarbeidere til to vakter hver dag. |
 | `overstyring` | Planleggeren gir hver åttende vakt til en annen etter at forslaget er godtatt. |
@@ -183,7 +183,10 @@ tre år, omtrent 270 000 fordelte vakter per fordeler. Tallene er
 gjennomsnittet over frøene. Avvik er i antall vakter over 365 dager.
 Eksperimentene i 7.3 er kjørt på d94d67b (før #1073, som bare berører vakter
 ved siden av møter). Tallene i 7.1–7.3 er fra før regelendringene i #1074,
-#1087 og #1088; virkningen av dem står i 7.5.
+#1087 og #1088; virkningen av dem står i 7.5. Alle tallene er fra før B24
+(21.12.2026), da Forskning, Undervisning og Ønske om fri ikke ga vaktfritak og
+`ujevn` og `fravaer` brukte forskning der de nå bruker hjemmekontor og
+avspasering.
 
 ### 7.1 Motoren, scenario for scenario
 

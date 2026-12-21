@@ -1,0 +1,18 @@
+{
+  "id": "20261221-120656-a6d8a8",
+  "semver": "patch",
+  "opprettet": "2026-12-21T12:06:56Z",
+  "sammendrag": "Forskning, undervisning og ønske om fri gir vaktfritak",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Dager med forskning, undervisning eller ønske om fri gir nå vaktfritak, som ferie: de gir ingen forventede vakter, og vaktfordelingen krever ikke at du tar dem igjen senere.",
+    "Undervisning der du har svart «Ja» eller «Bare vakt 2» på «Kan du ha vakt denne dagen?», gir ikke vaktfritak, siden du da kan ha vakt.",
+    "Det gjelder fra i dag. Forventet antall vakter før i dag regnes som før."
+  ]
+}
