@@ -37,7 +37,7 @@ export function Rutenett({
               {datoer.map((dag) => {
                 const e = entryAt(state, p, dag)
                 return (
-                  <td key={dag} data-testid={`${p}|${dag}`} data-mal-dato={dag} data-mal-person={p} data-flytt-tom={e ? undefined : ''}>
+                  <td key={dag} data-testid={`${p}|${dag}`} data-mal-dato={dag} data-mal-person={p}>
                     {e ? (
                       <button type="button" data-flytt={pille.includes(e.id) ? undefined : e.id} onClick={() => onApne?.(e.id)}>
                         {e.statusId}

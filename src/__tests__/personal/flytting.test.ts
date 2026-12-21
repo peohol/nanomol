@@ -230,30 +230,16 @@ describe('ett felles slipp i dag, uke, måned og tidslinjen (A-FLY-01–03)', ()
   })
 })
 
-describe('Til stede som virtuell draggable (A-FLY-01, A-FLY-02)', () => {
-  const tom = (personId: string, date: string): DropSource => ({ kind: 'presence', cell: { personId, date } })
-
-  it('på en status er det et uttrykkelig bytte: statusen flyttes tilbake til den tomme kilden', () => {
+describe('Til stede dras ikke, men tar imot (#1218, A-FLY-01, A-FLY-02)', () => {
+  it('en status sluppet på en tom celle (Til stede) flyttes rett dit, og kilden blir Til stede', () => {
     const s = added(makeState(), d('f4', TUE, S.homeOffice, { note: 'Rapport' }))
-    const x = vurderSlipp(s, 'planner', tom('f1', TUE), { personId: 'f4', date: TUE }, TODAY)
-    expect(x.type).toBe('valg')
-    if (x.type !== 'valg') return
-    expect(x.etikett).toBe('Bytt med Til stede')
-    expect(x.valg.map((v) => v.tekst)).toEqual(['Bytt statusene'])
-    const r = gjennomfor(s, 'planner', tom('f1', TUE), { personId: 'f4', date: TUE }, x.valg[0]!, TODAY)
+    const x = vurderSlipp(s, 'planner', status(s, 'f4', TUE), { personId: 'f1', date: TUE }, TODAY)
+    expect(x.type).toBe('ok')
+    if (x.type !== 'ok') return
+    const r = gjennomfor(s, 'planner', status(s, 'f4', TUE), { personId: 'f1', date: TUE }, x.valg, TODAY)
     expect(at(r.state, 'f1', TUE)).toMatchObject({ statusId: S.homeOffice, note: 'Rapport' })
     expect(at(r.state, 'f4', TUE)).toBeUndefined()
     expect(r.state.entries).toHaveLength(1)
-  })
-
-  it('tom til tom gjør ingenting', () => {
-    const s = added(makeState(), d('f4', TUE, S.homeOffice))
-    expect(vurderSlipp(s, 'planner', tom('f1', TUE), { personId: 'f5', date: TUE }, TODAY).type).toBe('samme')
-  })
-
-  it('negativt: en dag med status eller uten arbeid kan ikke dras som Til stede', () => {
-    const s = added(makeState(), d('f4', TUE, S.homeOffice))
-    expect(vurderSlipp(s, 'planner', tom('f4', TUE), { personId: 'f1', date: TUE }, TODAY).type).toBe('nei')
   })
 })
 

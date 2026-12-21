@@ -515,7 +515,6 @@ td.utenfor,
 }
 
 .kalendermerke[data-flytt],
-.tilstede[data-flytt-tom],
 .mkort[data-flytt] {
   cursor: grab;
 }
@@ -736,42 +735,6 @@ td.utenfor,
   border-radius: 50%;
   background: currentColor;
   box-shadow: 0 0 0 1px var(--flate);
-}
-
-/* Til stede: virtuell, bare en svak stiplet kontur uten fyll. */
-.tilstede {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2rem;
-  padding: 0 var(--rom-3);
-  border: var(--kant) dashed color-mix(in srgb, var(--linje-kontroll) 55%, transparent);
-  border-radius: var(--runding-felt);
-  color: color-mix(in srgb, var(--blekk-dempet) 70%, transparent);
-  font-size: var(--tekst-liten);
-  opacity: 0.4;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.tilstede--kompakt {
-  width: 100%;
-  min-height: 1.375rem;
-  padding: 0;
-  border-radius: var(--runding-merke);
-}
-
-/* Tidslinjen: cellen ser tom ut; konturen kommer ved peker, fokus eller som slippmål. */
-.celle--tidslinje .tilstede--kompakt {
-  opacity: 0;
-}
-
-.celle:hover .tilstede,
-.celle:focus-visible .tilstede,
-.dag__rad:hover .tilstede,
-.dag__rad:focus-visible .tilstede,
-.tilstede[data-slippmal],
-:where(.kalender) [data-slippmal] > .tilstede {
-  opacity: 1;
 }
 
 /* --- Dag --------------------------------------------------------------------------------- */

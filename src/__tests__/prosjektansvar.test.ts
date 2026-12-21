@@ -1074,7 +1074,8 @@ describe('dokumentene sier det samme', () => {
     for (const krav of [/syntetiske ansatte/, /ikke\*\* fraværsgrunn, diagnoser, helseopplysninger/i, /systemarkitektrolle gir \*\*ikke i seg selv\*\* innsyn/, /håndhevet på serversiden/, /ingen personvern- eller arbeidstidsrettslig\s+godkjenning/i, /Ingen generell HR-plattform/, /beregnet forslag skal være\s+tydelig skilt fra den operative, publiserte planen/]) expect(personal).toMatch(krav)
     for (const premiss of [/Motsatte stillingsvekter for vakt 1 og vakt 2/, /prosent tilstedeværelse/, /avstand mellom\s+vakter/, /Overleger skal ha færre vakt 1\*\*, men ikke nødvendigvis færre vakter totalt/, /ikke et krav om eksakt algoritme/]) expect(personal).toMatch(premiss)
     expect(personal).toMatch(/peohol\/vaktplan/)
-    expect(personal).toMatch(/arkiveres ikke nå/)
+    // Prototypen slettes etter Peders beslutning 21.12.2026 (P8, #1217).
+    expect(personal).toMatch(/besluttet 21\.12\.2026 å slette det/)
     expect(personal).toMatch(/Ingen vaktplankode eller produksjonsmigrasjoner/)
     // Lenket fra prosjektfila og fra fellesdokumentene.
     expect(prosjektfiler.get('ansvar:personal')).toContain('(../personal.md)')

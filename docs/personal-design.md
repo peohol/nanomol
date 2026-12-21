@@ -472,16 +472,14 @@ føres inn her.
   mulig: som en snakkeboble over målet (feltet man forsøker å slippe på),
   med «Ikke mulig» og årsaken. Ingen tekst følger pekeren, heller ikke
   «Flytt hit» eller «Samme sted» (Peder 27.11.2026).
-- Til stede er en **virtuell** draggable, bare på dager personen er aktiv
-  og planlagt til stede uten registrert status; subtil halvtransparent
-  kontur uten fyll. Ikke lagre en ekstra status. Når en tom tilstede-celle
-  slippes på en celle med status, er det et uttrykkelig bytte: den
-  eksisterende statusen flyttes tilbake til kilden, målet blir uten status.
-  Vis resultatet og krev samme kvalifikasjoner/rettigheter som ved
-  ordinært bytte. Tom til tom gjør ingenting. Ingen skjult sletting.
+- **Til stede er standardstatusen og kan ikke dras** (Peder 21.12.2026,
+  [#1218](https://github.com/peohol/nanomol/issues/1218)): en arbeidsdag
+  uten registrert status er «Til stede», og ingen status lagres for den.
+  Cellen er tom og et vanlig slippmål. En status som flyttes bort, etterlater
+  Til stede; en status som slippes på en tom celle, flyttes dit. Erstatter den
+  virtuelle Til stede-draggablen fra B18 (27.11.2026).
 - Et bytte mellom to helt like statuser (samme status, merknad, tid og lås,
-  samme dag eller hos samme person), også Til stede mot Til stede,
-  og et slipp på samme sted gjør ingenting: målet markeres ikke, og ingen
+  samme dag eller hos samme person) og et slipp på samme sted gjør ingenting: målet markeres ikke, og ingen
   tekst eller advarsel vises (Peder 27.11.2026). Vaktfritak teller ikke i
   sammenligningen: det følger aldri en flytting og er skjult for andre enn
   lokal administrator, så utfallet er det samme for alle roller.
@@ -814,9 +812,9 @@ som viste ett arbeidsår og stanset ved endene.
 - Statuskort med avrundede hjørner inni cellen, som v0.11, også under
   dragging. Kandidater i kladden har stiplet ramme (og tilgjengelig
   tekst); operative vakter har ikke kladdmerking.
-- Celler der personen er til stede uten status, ser tomme ut. Den stiplede
-  Til stede-konturen vises bare ved hover, tastaturfokus og når cellen er
-  slippmål; cellen kan fortsatt dras fra (Peder 27.11.2026).
+- Celler der personen er til stede uten status, ser tomme ut, også ved
+  hover og fokus, og dras ikke fra (Peder 21.12.2026, #1218). Som slippmål
+  markeres de som andre mål.
 - Den nederste raden har kant også nederst, siden rullefeltet står under
   den (Peder 30.11.2026, #646).
 - Bredde (Peder 4.12.2026, #701, A-UX-ÅR-01, §10.4): bare selve

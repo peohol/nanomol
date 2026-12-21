@@ -6,7 +6,7 @@
  * avbryter, også i valgboblen.
  *
  * Visningene merker bare elementene (`cellehandlinger.ts`): `data-flytt` på
- * en status som kan dras, `data-flytt-tom` på Til stede i en tom celle, og
+ * en status som kan dras, `data-flytt-aktivitet` på en aktivitet, og
  * `data-mal-dato`/`data-mal-person` på det som tar imot. Lytterne er delegert
  * på dokumentet, så flyttingen ikke kjenner visningene, og et klikk uten
  * drag går videre til cellen og åpner boblen som før. Under en rot med
@@ -23,7 +23,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { OWN_BLOCK } from '@delt/personal/own'
-import { personById, statusIndex, type Cell } from '@delt/personal/rules'
+import { personById, statusIndex } from '@delt/personal/rules'
 import type { DropSource, DropTarget } from '@delt/personal/move'
 import type { PlannerState } from '@delt/personal/types'
 import { Boble, KIkon, Knapp } from '../deler'
@@ -46,7 +46,6 @@ import {
   kildeFra,
   malFor,
   malFra,
-  malnokkel,
   markering,
   naboMal,
   valgForeldet,
@@ -83,15 +82,14 @@ export interface Flytting {
   /** Registreringen som flyttes med tastatur eller klikk, eller `null`. */
   aktiv: string | null
   /**
-   * Begynner å flytte registreringen (fra statusboblen eller tastaturet). En
-   * celle i stedet for en registrering flytter Til stede fra den tomme cellen,
-   * og en periode flytter hele perioden (statusboblen i «Periode», #923).
+   * Begynner å flytte registreringen (fra statusboblen eller tastaturet), eller
+   * hele perioden (statusboblen i «Periode», #923).
    */
-  start: (entryId: string | Cell | Periodeflyttkilde) => void
+  start: (entryId: string | Periodeflyttkilde) => void
   avbryt: () => void
 }
 
-/** Det som flyttes med tastatur eller klikk: en registrering, Til stede eller en hel periode (#923). */
+/** Det som flyttes med tastatur eller klikk: en registrering eller en hel periode (#923). */
 type Tastkilde = DropSource | Periodeflyttkilde
 
 const Kontekst = createContext<Flytting>({ aktiv: null, start: () => {}, avbryt: () => {} })
@@ -100,7 +98,6 @@ export const useFlytting = () => useContext(Kontekst)
 /** Hva som flyttes med tastatur eller klikk, til linjen og kunngjøringen: «Ferie for Ida Strand». */
 function tastnavn(k: Tastkilde, state: PlannerState, navn: (id: string) => string): string {
   if (k.kind === 'periode') return `${k.navn} for ${navn(k.personId)}`
-  if (k.kind === 'presence') return `Til stede for ${navn(k.cell.personId)}`
   const e = state.entries.find((x) => x.id === k.entryId)
   return e ? `${statusIndex(state.rules).get(e.statusId)?.name ?? 'statusen'} for ${navn(e.personId)}` : 'statusen'
 }
@@ -144,7 +141,6 @@ const UTEN = [
   'id',
   'tabindex',
   'data-flytt',
-  'data-flytt-tom',
   'data-mal-dato',
   'data-mal-person',
   'data-hint',
@@ -174,17 +170,10 @@ const KOPIERT = [
 
 /**
  * Kortet som dras: samme form og innhold som statusen, med delvis
- * gjennomsiktig bakgrunn og uskarphet bak (flytting.css). Til stede er en tom
- * kontur. Stilen kopieres fra originalen, så kortet ser likt ut utenfor
+ * gjennomsiktig bakgrunn og uskarphet bak (flytting.css). Stilen kopieres fra originalen, så kortet ser likt ut utenfor
  * cellen det kom fra.
  */
-function lagKort(el: HTMLElement, kilde: Flyttkilde): HTMLElement {
-  if (kilde.kind === 'presence') {
-    const k = document.createElement('span')
-    k.className = 'flyttkort__innhold flyttkort__tilstede'
-    k.textContent = 'Til stede'
-    return k
-  }
+function lagKort(el: HTMLElement): HTMLElement {
   const k = el.cloneNode(true) as HTMLElement
   for (const x of [k, ...k.querySelectorAll<HTMLElement>('*')]) for (const a of UTEN) x.removeAttribute(a)
   const r = el.getBoundingClientRect()
@@ -230,7 +219,6 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     if (k.kind === 'periode') return null
     if (r.planlegger) return null
     if (!r.egne) return OWN_BLOCK.planner
-    if (k.kind === 'presence') return r.sperre(k.cell.personId, k.cell.date)
     // Registreringen som dras, for seg: en egen vakt ved siden av andre statuser dras ikke (#1028).
     const entry = s.entries.find((e) => e.id === k.entryId)
     return entry ? r.sperreRegistrering(entry) : 'Fant ikke statusen.'
@@ -527,7 +515,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       clearTimeout(t.timer)
       dra = { kilde: t.kilde, el: t.el, beroring: t.beroring, start: t.start, beveget: !t.beroring }
       draKilde.current = t.kilde
-      const kort = lagKort(t.el, t.kilde)
+      const kort = lagKort(t.el)
       kortPlass.current?.replaceChildren(kort)
       const r = t.el.getBoundingClientRect()
       anim.start = midt(r)
@@ -714,15 +702,9 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     const e = kilde.kind === 'entry' ? s.entries.find((x) => x.id === kilde.entryId) : undefined
     const fraKilde = () => {
       if (kilde.kind === 'periode') return null
-      for (const el of document.querySelectorAll<HTMLElement>('[data-flytt], [data-flytt-tom]')) {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-flytt]')) {
         const k = kildeFra(el)
-        if (!k || k.el !== el) continue
-        if (
-          kilde.kind === 'entry'
-            ? k.kilde.kind === 'entry' && k.kilde.entryId === kilde.entryId
-            : k.kilde.kind === 'presence' && malnokkel({ ...k.kilde.cell }) === malnokkel(kilde.cell)
-        )
-          return malFra(el)?.el ?? null
+        if (k?.el === el && k.kilde.kind === 'entry' && k.kilde.entryId === kilde.entryId) return malFra(el)?.el ?? null
       }
       return null
     }
@@ -730,7 +712,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     const celler =
       kilde.kind === 'periode'
         ? [kilde.grep, kilde.apnet].map((date) => ({ personId: kilde.personId, date }))
-        : [kilde.kind === 'presence' ? kilde.cell : e ? { personId: e.personId, date: e.date } : null]
+        : [e ? { personId: e.personId, date: e.date } : null]
     const forste = fraKilde() ?? celler.reduce<HTMLElement | null>((el, c) => el ?? (c ? (malFor(c.personId, c.date)?.el ?? null) : null), null) ?? alleMal()[0]?.el ?? null
     velg(forste, true)
     const hva = tastnavn(kilde, s, navn)
@@ -839,8 +821,8 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
   }, [state, tast, merking])
 
   const start = useCallback(
-    (x: string | Cell | Periodeflyttkilde) => {
-      const k: Tastkilde = typeof x === 'string' ? { kind: 'entry', entryId: x } : 'kind' in x ? x : { kind: 'presence', cell: x }
+    (x: string | Periodeflyttkilde) => {
+      const k: Tastkilde = typeof x === 'string' ? { kind: 'entry', entryId: x } : x
       const sperre = fn.current.flyttesperre(k)
       if (sperre) return notify(sperre, 'error')
       settDialog(null)
