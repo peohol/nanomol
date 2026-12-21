@@ -23,12 +23,15 @@ export interface Kvalifikasjonsperiode {
 /**
  * En periode medarbeideren er med i kalenderen (`personal.perioder_json`).
  * Delen som begynner på oppstartsdatoen (#1067), har `lagtTil`: den første
- * dagen medarbeideren var lagt til, men ikke hadde begynt.
+ * dagen medarbeideren var lagt til, men ikke hadde begynt. Delen som slutter
+ * på siste arbeidsdag (#1237) før medlemskapet, har `medlemTil`: medlemskapets
+ * siste dag, `null` når det er åpent; `til` er da siste arbeidsdag.
  */
 export interface Medlemsperiode {
   fra: IsoDate
   til: IsoDate | null
   lagtTil?: IsoDate
+  medlemTil?: IsoDate | null
 }
 
 export interface Medarbeider {
@@ -110,7 +113,7 @@ function lesPerioder(v: unknown): Medlemsperiode[] {
     const x = objekt(p)
     const fra = tekst(x.fra)
     const lagtTil = tekst(x.lagtTil)
-    return fra ? [{ fra, til: tekst(x.til), ...(lagtTil ? { lagtTil } : {}) }] : []
+    return fra ? [{ fra, til: tekst(x.til), ...(lagtTil ? { lagtTil } : {}), ...('medlemTil' in x ? { medlemTil: tekst(x.medlemTil) } : {}) }] : []
   })
 }
 
@@ -162,10 +165,20 @@ export function lesMedarbeidergrunnlag(g: Personalgrunnlag): Medarbeidergrunnlag
  */
 export const medlemsperioder = (m: Medarbeider): readonly Medlemsperiode[] => m.perioder
 
-/** Med i planleggingen etter i dag: ellers kan innstillingene ikke endres (`personal.aktiv_fremover`). */
+/** Medlemskapets siste dag i perioden, også når siste arbeidsdag er før (#1237); `null` når det er åpent. */
+const medlemTil = (p: Medlemsperiode): IsoDate | null => (p.medlemTil !== undefined ? p.medlemTil : p.til)
+
+/**
+ * Med i planleggingen etter i dag: ellers kan innstillingene ikke endres
+ * (`personal.aktiv_fremover`). Etter medlemskapet, ikke siste arbeidsdag, så
+ * datoen kan fjernes igjen (#1237).
+ */
 export function erMedFremover(m: Medarbeider, iDag: IsoDate): boolean {
   if (m.syntetisk) return m.aktivTil === null || m.aktivTil > iDag
-  return m.perioder.some((p) => p.til === null || p.til > iDag)
+  return m.perioder.some((p) => {
+    const til = medlemTil(p)
+    return til === null || til > iDag
+  })
 }
 
 /**
@@ -177,13 +190,22 @@ export function periodestart(m: Medarbeider): IsoDate {
   return m.perioder.reduce((siste, p) => ((p.lagtTil ?? p.fra) > siste ? (p.lagtTil ?? p.fra) : siste), m.perioder.length ? '' : m.aktivFra)
 }
 
+/** Den gjeldende (siste) perioden, som databasen setter datoene for. */
+const gjeldende = (m: Medarbeider): Medlemsperiode | undefined => m.perioder.reduce<Medlemsperiode | undefined>((a, p) => (!a || p.fra > a.fra ? p : a), undefined)
+
 /**
  * Oppstartsdatoen i den gjeldende perioden (#1067): den første arbeidsdagen,
  * og dagen medarbeideren ble lagt til. `null` uten oppstartsdato.
  */
 export function oppstart(m: Medarbeider): { dato: IsoDate; lagtTil: IsoDate } | null {
-  const siste = m.perioder.reduce<Medlemsperiode | undefined>((a, p) => (!a || p.fra > a.fra ? p : a), undefined)
+  const siste = gjeldende(m)
   return siste?.lagtTil ? { dato: siste.fra, lagtTil: siste.lagtTil } : null
+}
+
+/** Siste arbeidsdag i den gjeldende perioden (#1237); `null` uten. */
+export function slutt(m: Medarbeider): IsoDate | null {
+  const siste = gjeldende(m)
+  return siste?.medlemTil !== undefined ? siste.til : null
 }
 
 /** Den første arbeidsdagen til en medarbeider som er lagt til, men ikke har begynt `iDag` (#1158); ellers `null`. */
@@ -194,6 +216,10 @@ export function begynner(m: Medarbeider | undefined, iDag: IsoDate): IsoDate | n
 
 /** Har medarbeideren ennå ikke begynt dagen: lagt til, men før oppstartsdatoen (#1067)? */
 export const ikkeBegyntPaa = (m: Medarbeider, dag: IsoDate): boolean => medlemsperioder(m).some((p) => p.lagtTil !== undefined && p.lagtTil <= dag && dag < p.fra)
+
+/** Har medarbeideren sluttet dagen: etter siste arbeidsdag, men fortsatt medlem (#1237)? */
+export const sluttetPaa = (m: Medarbeider, dag: IsoDate): boolean =>
+  medlemsperioder(m).some((p) => p.medlemTil !== undefined && p.til !== null && p.til < dag && (p.medlemTil === null || dag <= p.medlemTil))
 
 /** Kvalifikasjonene som gjelder i dag. */
 export function kvalifisertI(m: Medarbeider, iDag: IsoDate): string[] {

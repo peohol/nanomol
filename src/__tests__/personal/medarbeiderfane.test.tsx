@@ -401,6 +401,7 @@ describe('Medarbeidere-fanen', () => {
     expect(['Fra', 'Til', 'Prosent'].map((n) => (within(periode).getByLabelText(n) as HTMLInputElement).value)).toEqual(['', '', ''])
     expect((within(within(straks).getByRole('form', { name: 'Første arbeidsdag' })).getByLabelText('Dato') as HTMLInputElement).value).toBe('')
     expect(within(within(straks).getByRole('form', { name: 'Første arbeidsdag' })).getByRole('button', { name: 'Sett' }).hasAttribute('disabled')).toBe(true)
+    expect((within(within(straks).getByRole('form', { name: 'Siste arbeidsdag' })).getByLabelText('Dato') as HTMLInputElement).value).toBe('')
     // Før noe er lagret: «Avbryt» og «Lagre» som før.
     expect(within(dialog).getByRole('button', { name: 'Avbryt' })).toBeTruthy()
     expect(within(dialog).queryByRole('status')).toBeNull()
@@ -450,7 +451,7 @@ describe('Medarbeidere-fanen', () => {
     const { rerender } = render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={g} hentPaNytt={hentPaNytt} />)
     await userEvent.click(screen.getByRole('button', { name: 'Velg vakter for Nora Ny' }))
     let dialog = screen.getByRole('dialog')
-    const felt = within(dialog).getByLabelText('Dato') as HTMLInputElement
+    const felt = within(within(dialog).getByRole('form', { name: 'Første arbeidsdag' })).getByLabelText('Dato') as HTMLInputElement
     // Tidligst dagen etter at hen ble lagt til.
     expect(felt.min).toBe('2026-11-29')
     await userEvent.clear(felt)
@@ -483,7 +484,7 @@ describe('Medarbeidere-fanen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Velg vakter for Nora Ny' }))
     const dialog = screen.getByRole('dialog')
     const skjema = within(dialog).getByRole('form', { name: 'Første arbeidsdag' })
-    await userEvent.type(within(dialog).getByLabelText('Dato'), '2027-01-04')
+    await userEvent.type(within(skjema).getByLabelText('Dato'), '2027-01-04')
     await userEvent.click(within(skjema).getByRole('button', { name: 'Sett' }))
 
     // Databasen sier hva som fjernes. Det vises ved datoen, ikke som en feil øverst, og ingenting er lagret.
@@ -510,6 +511,46 @@ describe('Medarbeidere-fanen', () => {
     )
     expect(await within(dialog).findByText('Lagt til 28. nov. 2026, begynner 4. jan. 2027')).toBeTruthy()
     expect(within(dialog).queryByRole('alert')).toBeNull()
+  })
+
+  it('setter og fjerner den siste arbeidsdagen, med bekreftelse når noe fjernes, og tidligst første arbeidsdag (#1237)', async () => {
+    const hentPaNytt = vi.fn(async () => true)
+    const melding = 'Siste arbeidsdag 31.01.2027 fjerner 2 publiserte vakter fra kalenderen til Nora Ny. Det kan ikke angres. Bekreft for å lagre datoen.'
+    const fjernes = { vakter: 2, oppgaver: 0, feriedager: 0, andre: 0, kladdvakter: 0 }
+    const krav = { feil: { code: 'PT428', message: melding, details: JSON.stringify({ fjernes }) } }
+    db.svar.personal_sett_slutt = krav
+    const g = grunnlag('planner')
+    const nora = (g.svar.medarbeidere as Record<string, unknown>[])[1]!
+    Object.assign(nora, { syntetisk: false, perioder: [{ fra: '2027-01-04', til: null, lagtTil: '2026-11-28' }] })
+    const { rerender } = render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={g} hentPaNytt={hentPaNytt} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Velg vakter for Nora Ny' }))
+    let dialog = screen.getByRole('dialog')
+    const skjema = within(dialog).getByRole('form', { name: 'Siste arbeidsdag' })
+    const felt = within(skjema).getByLabelText('Dato') as HTMLInputElement
+    // Tidligst den første arbeidsdagen; den første kan ikke settes etter den siste.
+    expect(felt.min).toBe('2027-01-04')
+    await userEvent.type(felt, '2027-01-31')
+    await userEvent.click(within(skjema).getByRole('button', { name: 'Sett' }))
+    const varsel = await within(dialog).findByRole('alert')
+    expect(varsel.textContent).toContain(melding)
+    expect(kallTil('personal_sett_slutt')).toEqual([{ fagmiljo: 'f1', medarbeider: 'ny', slutt: '2027-01-31', forventet_revisjon: 3 }])
+
+    const perioder = [{ fra: '2027-01-04', til: '2027-01-31', lagtTil: '2026-11-28', medlemTil: null }]
+    db.svar.personal_sett_slutt = { data: { id: 'ny', revisjon: 4, ny: true, kvalifikasjoner: [], vaktandel: { ordinary: [], temporary: [] }, perioder } }
+    await userEvent.click(within(varsel).getByRole('button', { name: 'Bekreft og fjern' }))
+    await waitFor(() => expect(kallTil('personal_sett_slutt').at(-1)).toEqual({ fagmiljo: 'f1', medarbeider: 'ny', slutt: '2027-01-31', forventet_revisjon: 3, bekreftet: fjernes }))
+    expect(hentPaNytt).toHaveBeenCalled()
+    expect(await within(dialog).findByText('Slutter 31. jan. 2027')).toBeTruthy()
+    expect((within(within(dialog).getByRole('form', { name: 'Første arbeidsdag' })).getByLabelText('Ny dato') as HTMLInputElement).max).toBe('2027-01-31')
+
+    // Grunnlaget hentet på nytt: datoen kan fjernes, og kalenderen er åpen igjen.
+    Object.assign(nora, { perioder, revisjon: 4 })
+    db.svar.personal_sett_slutt = { data: { id: 'ny', revisjon: 5, ny: true, kvalifikasjoner: [], vaktandel: { ordinary: [], temporary: [] }, perioder: [{ fra: '2027-01-04', til: null, lagtTil: '2026-11-28' }] } }
+    rerender(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={{ ...g }} hentPaNytt={hentPaNytt} />)
+    dialog = screen.getByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Fjern sluttdatoen' }))
+    await waitFor(() => expect(kallTil('personal_sett_slutt').at(-1)).toEqual({ fagmiljo: 'f1', medarbeider: 'ny', slutt: null, forventet_revisjon: 4 }))
+    await waitFor(() => expect(within(dialog).queryByText(/^Slutter/)).toBeNull())
   })
 
   it('merker en som ikke har begynt, med datoen, i lista (#1067)', () => {
@@ -710,5 +751,29 @@ describe('modellen', () => {
     expect(begynner(undefined, '2026-12-01')).toBeNull()
     const [fast] = lesMedarbeidergrunnlag(grunnlag('planner', { medarbeidere: [medarbeider('fast', 'Frida Fast', { syntetisk: false, perioder: [{ fra: '2027-01-04', til: null }] })] })).medarbeidere as [never]
     expect(begynner(fast, '2026-12-01')).toBeNull()
+  })
+
+  it('leser siste arbeidsdag fra periodene: «Sluttet» dagene etter, men fortsatt i lista (#1237)', async () => {
+    const { erMedFremover, iFanen, lesMedarbeidergrunnlag, slutt, sluttetPaa } = await import('../../personal/medarbeidere/modell')
+    const { aktivPaa, utenforPaa } = await import('../../personal/kalender/data')
+    const g = lesMedarbeidergrunnlag(
+      grunnlag('planner', {
+        medarbeidere: [
+          medarbeider('sara', 'Sara Slutter', { syntetisk: false, perioder: [{ fra: '2026-01-01', til: '2026-11-20', medlemTil: null }] }),
+          medarbeider('siv', 'Siv Snart', { syntetisk: false, perioder: [{ fra: '2026-01-01', til: '2027-01-31', medlemTil: '2027-03-01' }] }),
+          medarbeider('frida', 'Frida Fast', { syntetisk: false, perioder: [{ fra: '2026-01-01', til: null }] }),
+        ],
+      }),
+    )
+    const [sara, siv, frida] = g.medarbeidere as [never, never, never]
+    expect([slutt(sara), slutt(siv), slutt(frida)]).toEqual(['2026-11-20', '2027-01-31', null])
+    expect([aktivPaa(sara, '2026-11-20'), aktivPaa(sara, '2026-11-21')]).toEqual([true, false])
+    expect(['2026-11-20', '2026-11-21', I_DAG].map((d) => sluttetPaa(sara, d))).toEqual([false, true, true])
+    expect(['2025-12-31', '2026-11-21'].map((d) => utenforPaa(sara, d))).toEqual(['Ikke registrert', 'Sluttet'])
+    // Etter medlemskapet er hen «Ikke aktiv», som før.
+    expect(['2027-02-01', '2027-03-02'].map((d) => utenforPaa(siv, d))).toEqual(['Sluttet', 'Ikke aktiv'])
+    // Medlemskapet varer: hen står i fanen, så datoen kan fjernes.
+    expect(erMedFremover(sara, I_DAG)).toBe(true)
+    expect(iFanen(g).map((m) => m.id)).toEqual(['sara', 'siv', 'frida'])
   })
 })

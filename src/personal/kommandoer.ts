@@ -72,6 +72,20 @@ export const settOppstart = (
 ): Promise<Innstillinger> =>
   kall('personal_sett_oppstart', { fagmiljo, medarbeider, oppstart, forventet_revisjon: revisjon, ...(bekreftet && { bekreftet }) }, lesInnstillinger)
 
+/**
+ * Setter, flytter eller fjerner (`null`) siste arbeidsdag (#1237), med de
+ * samme bekreftelsene som {@link settOppstart}: dagene etter er medarbeideren
+ * ikke med i kalenderen.
+ */
+export const settSlutt = (
+  fagmiljo: string,
+  medarbeider: string,
+  slutt: string | null,
+  revisjon: number,
+  bekreftet: Bekreftelseskrav['fjernes'] | null = null,
+): Promise<Innstillinger> =>
+  kall('personal_sett_slutt', { fagmiljo, medarbeider, slutt, forventet_revisjon: revisjon, ...(bekreftet && { bekreftet }) }, lesInnstillinger)
+
 export interface Medlem {
   bruker: string
   navn: string
