@@ -293,12 +293,13 @@ describe('mot migrasjonene i repoet og databasen bygd av dem', () => {
   })
 
   it('følger funksjoner som har fått nytt navn', () => {
-    for (const [funksjon, fra] of [['personal.oppsettfeil_1028', 'personal.oppsettfeil'], ['personal.oppsettformfeil_1028', 'personal.oppsettformfeil']] as const) {
-      const o = ett(funksjon)
-      expect(o.definert?.funksjon, funksjon).toBe(fra)
-      expect(o.endret.map((e) => [e.slag, e.fil]), funksjon).toEqual([['omdopt', '20261218100000_personal_ferie_grunnmur.sql']])
-      expect(o.omskrevet, funksjon).toBe(false)
-    }
+    const o = ett('personal.oppsettformfeil_1028')
+    expect(o.definert?.funksjon).toBe('personal.oppsettformfeil')
+    expect(o.endret.map((e) => [e.slag, e.fil])).toEqual([['omdopt', '20261218100000_personal_ferie_grunnmur.sql']])
+    expect(o.omskrevet).toBe(false)
+    // Definert på nytt under det nye navnet etter omdøpingen (B24): historikken har begge.
+    expect(sisteDefinisjon(ekte, 'personal.oppsettfeil_1028')?.fil).toMatch(/20261221120700_personal_vaktfritak_vaktvalg\.sql$/)
+    expect(historikk(ekte, 'personal.oppsettfeil_1028').some((x) => x.slag === 'omdopt' && x.fil.endsWith('20261218100000_personal_ferie_grunnmur.sql'))).toBe(true)
     expect(kallere(database, 'personal.oppsettfeil_1028')).toEqual(['personal.oppsettfeil'])
   })
 
