@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-21T21:53:29.605Z",
+  "oppdatert_kl": "2026-12-21T21:54:31.139Z",
   "malt_kl": "2026-12-21T04:28:15.265Z",
   "teller": 143,
   "stoffer": {
@@ -11982,8 +11982,29 @@
           "kjoring": "https://github.com/peohol/nanomol/actions/runs/50907998392"
         }
       },
-      "besvart_commit": null,
+      "besvart_commit": "6008ba537940d6c5a2f2e9929ac2c782523fee67",
       "sist_brukt_kl": "2026-12-21T21:53:29.605Z"
+    },
+    "kurateringsko/okt/20261221-215350": {
+      "ider": [
+        "reserver-1"
+      ],
+      "siste": {
+        "id": "reserver-1",
+        "sha256": "6581e5783ee31e1fed25f98ad98650bbc2975d488688234d6133f67d0256b4e6",
+        "svar": {
+          "versjon": 1,
+          "foresporsel_id": "reserver-1",
+          "foresporsel_sha256": "6581e5783ee31e1fed25f98ad98650bbc2975d488688234d6133f67d0256b4e6",
+          "handling": "reserver",
+          "utfall": "avvist",
+          "melding": "fenfluramin kan ikke reserveres nå: eslikarbazepin skal rettes eller fortsettes først.",
+          "behandlet_kl": "2026-12-21T21:54:31.139Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50908197613"
+        }
+      },
+      "besvart_commit": null,
+      "sist_brukt_kl": "2026-12-21T21:54:31.139Z"
     }
   }
 }
