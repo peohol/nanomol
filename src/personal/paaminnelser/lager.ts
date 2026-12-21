@@ -32,9 +32,11 @@ export interface Paaminnelsestilstand {
   feil: string | null
   /** Valgene hentes på nytt (etter en avvist lagring, eller når de vises igjen): de kan ikke endres imens. */
   henterPaNytt: boolean
+  /** En endring venter på å bli lagret, eller lagres (fanen spør før den lukkes, #941). */
+  lagrer: boolean
 }
 
-export const INGEN_PAAMINNELSER: Paaminnelsestilstand = { valg: null, feil: null, henterPaNytt: false }
+export const INGEN_PAAMINNELSER: Paaminnelsestilstand = { valg: null, feil: null, henterPaNytt: false, lagrer: false }
 
 const UVENTET = 'Kunne ikke lagre påminnelsene. Prøv igjen.'
 const IKKE_HENTET = 'Fikk ikke hentet påminnelsene.'
@@ -49,6 +51,8 @@ export class Paaminnelseslager extends Deltlager<Paaminnelsestilstand> {
   /** Hentinger som er satt i gang og ikke ferdige: valgene er stengt til den siste er ferdig. */
   private hentinger = 0
   private ko: Promise<void> = Promise.resolve()
+  /** Endringer som er lagt i køen og ikke ferdige (lagret, avvist eller forkastet). */
+  private ventende = 0
 
   constructor(
     private readonly tjeneste: Paaminnelsestjeneste,
@@ -80,7 +84,7 @@ export class Paaminnelseslager extends Deltlager<Paaminnelsestilstand> {
   /** Henter valgene på nytt etter en feil i hentingen. */
   provIgjen(): void {
     if (this.tilstand.valg || this.tilstand.henterPaNytt) return
-    this.sett({ ...INGEN_PAAMINNELSER })
+    this.vis({ ...INGEN_PAAMINNELSER })
     this.hentinger++
     void this.hent(null)
   }
@@ -91,15 +95,26 @@ export class Paaminnelseslager extends Deltlager<Paaminnelsestilstand> {
     if (!this.apent || !valg || henterPaNytt) return Promise.resolve()
     const nr = ++this.sist
     const feilene = reminderErrors(neste, valg.oppgaver.map((o) => o.status))
-    this.sett({ valg: { ...valg, paaminnelser: neste }, feil: feilene.length ? feilene.join(' ') : null, henterPaNytt: false })
+    if (!feilene.length) this.ventende++
+    this.vis({ valg: { ...valg, paaminnelser: neste }, feil: feilene.length ? feilene.join(' ') : null, henterPaNytt: false })
     if (feilene.length) return Promise.resolve()
-    this.ko = this.ko.then(() => this.send(nr, neste))
+    this.ko = this.ko
+      .then(() => this.send(nr, neste))
+      .finally(() => {
+        this.ventende--
+        if (this.apent) this.vis(this.tilstand)
+      })
     return this.ko
+  }
+
+  /** Viser tilstanden med om noe venter på å bli lagret. */
+  private vis(tilstand: Omit<Paaminnelsestilstand, 'lagrer'>): void {
+    this.sett({ ...tilstand, lagrer: this.ventende > 0 })
   }
 
   /** Stenger valgene og henter dem på nytt når lagringene foran er ferdige. */
   private paNytt(feil: string | null): void {
-    this.sett({ ...this.tilstand, feil, henterPaNytt: true })
+    this.vis({ ...this.tilstand, feil, henterPaNytt: true })
     this.hentinger++
     this.ko = this.ko.then(() => this.hent(feil))
   }
@@ -112,7 +127,7 @@ export class Paaminnelseslager extends Deltlager<Paaminnelsestilstand> {
       // Den neste lagringen bygger på denne, også når den er gått forbi på skjermen.
       this.versjon = svar.versjon
       // En henting som venter bak, holder valgene stengt til den er ferdig.
-      if (nr === this.sist) this.sett({ valg: svar, feil: null, henterPaNytt: this.tilstand.henterPaNytt })
+      if (nr === this.sist) this.vis({ valg: svar, feil: null, henterPaNytt: this.tilstand.henterPaNytt })
     } catch (aarsak) {
       if (!this.apent) return
       // Det som venter, bygger på en liste som ikke er lagret: forkast det, og
@@ -120,7 +135,7 @@ export class Paaminnelseslager extends Deltlager<Paaminnelsestilstand> {
       this.sist++
       const melding = aarsak instanceof Error && aarsak.message ? aarsak.message : UVENTET
       if (!this.vises) this.usett = melding
-      this.sett({ ...this.tilstand, feil: melding, henterPaNytt: true })
+      this.vis({ ...this.tilstand, feil: melding, henterPaNytt: true })
       this.hentinger++
       await this.hent(melding)
     }
@@ -141,11 +156,11 @@ export class Paaminnelseslager extends Deltlager<Paaminnelsestilstand> {
     if (!this.apent) return
     if (valg) {
       this.versjon = valg.versjon
-      this.sett({ valg, feil, henterPaNytt: flere })
+      this.vis({ valg, feil, henterPaNytt: flere })
     } else if (!flere) {
       // Uten det som er lagret, vises ingen valg å bygge videre på.
       this.versjon = null
-      this.sett({ valg: null, feil: feil ? `${feil} ${IKKE_HENTET}` : IKKE_HENTET, henterPaNytt: false })
+      this.vis({ valg: null, feil: feil ? `${feil} ${IKKE_HENTET}` : IKKE_HENTET, henterPaNytt: false })
     }
   }
 }

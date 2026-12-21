@@ -45,8 +45,10 @@ export function Paaminnelsesvalg({
   const fagmiljoId = fagmiljo?.id ?? null
   // Lageret for den innloggede i fagmiljøet, delt med det andre stedet valgene vises.
   const lager = useMemo(() => (fagmiljoId ? paaminnelseslager(tjeneste, bruker, fagmiljoId) : null), [tjeneste, bruker, fagmiljoId])
-  const { valg, feil, henterPaNytt } = useDeltlager(lager, INGEN_PAAMINNELSER)
+  const { valg, feil, henterPaNytt, lagrer } = useDeltlager(lager, INGEN_PAAMINNELSER)
   const lagre = (neste: Reminder[]) => void lager?.endre(neste)
+  // Fanen spør før den lukkes mens en endring venter på å bli lagret (#941).
+  useSkjemavakt(skjemastatus(false, lagrer))
 
   if (!fagmiljo) {
     return <p className="paaminnelser__merknad">Påminnelsene gjelder kalenderen i fagmiljøet du arbeider i.</p>

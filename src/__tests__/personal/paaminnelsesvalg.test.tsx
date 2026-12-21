@@ -123,11 +123,15 @@ describe('valgene per oppgavetype', () => {
     await userEvent.selectOptions(naar(), '3 dager før')
     // Bare det første er sendt; de neste venter på svaret.
     expect(ventende.map((v) => v.liste[0]!.daysBefore)).toEqual([0])
+    // Fanen spør før den lukkes mens endringene venter på å bli lagret (#941).
+    expect(sporVedUtlasting()).toBe(true)
     ventende[0]!.svar()
     // Det mellomste er gått forbi og sendes aldri; det siste sendes etter det første.
     await waitFor(() => expect(ventende.map((v) => v.liste[0]!.daysBefore)).toEqual([0, 3]))
+    expect(sporVedUtlasting()).toBe(true)
     ventende[1]!.svar()
     await waitFor(() => expect(naar().value).toBe('3'))
+    await waitFor(() => expect(sporVedUtlasting()).toBe(false))
     expect(t.lagre).toHaveBeenCalledTimes(2)
     // Hver lagring bygger på versjonen den forrige ga.
     expect(ventende.map((v) => v.versjon)).toEqual(['v1', 'v2'])
@@ -213,6 +217,8 @@ describe('valgene per oppgavetype', () => {
     await waitFor(() => expect(naar().value).toBe('1'))
     expect(t.lagre).toHaveBeenCalledTimes(1)
     expect(t.hent).toHaveBeenCalledTimes(2)
+    // Den forkastede endringen holder ikke fanen igjen.
+    await waitFor(() => expect(sporVedUtlasting()).toBe(false))
   })
 
   it('deler valgene mellom varselinnstillingene og «Min plan»', async () => {
