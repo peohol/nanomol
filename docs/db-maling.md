@@ -25,12 +25,13 @@ Ingen belastningstest: målingen kaller ikke appen, og den endrer ingenting.
   stedet for å begynne på nytt, og en ny historikk lages aldri over en som
   finnes.
 - Rapporten lages fra en hvilken som helst økt med tilgangstokenet. Den leser
-  bare, med den skrivebeskyttede spørringen i Management API; i en agentøkt
-  der proxyen setter inn tokenet, gis `SUPABASE_ACCESS_TOKEN` en vilkårlig
-  verdi:
+  bare, med den skrivebeskyttede spørringen i Management API. I en agentøkt
+  setter proxyen inn tokenet: gi `SUPABASE_ACCESS_TOKEN` en vilkårlig verdi,
+  og få Node til å gå gjennom proxyen (`NODE_USE_ENV_PROXY=1`; ellers svarer
+  API-et 401):
 
   ```
-  SUPABASE_ACCESS_TOKEN=x npm run -s db:maling -- rapport
+  NODE_USE_ENV_PROXY=1 SUPABASE_ACCESS_TOKEN=x npm run -s db:maling -- rapport
   ```
 
   `--historikk <fil.jsonl>` kan gis flere ganger, til `rapport` og `maling`;
@@ -42,7 +43,8 @@ Ingen belastningstest: målingen kaller ikke appen, og den endrer ingenting.
   (*Run workflow*), ikke fra en økt.
 - Historikken har målingene fra de siste 120 døgnene (`BEVARES_DOGN`), om lag
   2 MB komprimert; den skrives på nytt ved hver måling. Fram til 21.12.2026 lå
-  den som artefaktet `db-malinger` i hver kjøring (#1225).
+  den som artefaktet `db-malinger` i hver kjøring; de kjøringene er slettet
+  (#1225).
 
 ## Hva en måling inneholder
 
