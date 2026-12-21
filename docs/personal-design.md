@@ -1104,7 +1104,8 @@ Fanen er for de ferieansvarlige (personal.md §6.6) og følger fanene ellers:
 verktøylinje øverst, lista i én kolonne, ingen egne farger utenom
 vurderingen.
 
-- **Verktøylinjen:** «Vis» (Ferieønsker, Ferie uten ledergodkjenning, Begge)
+- **Verktøylinjen:** «Vis» (Ferieønsker, Ferie uten ledergodkjenning, Begge;
+  Begge er standard, #1229)
   og «Grupper etter» (Medarbeider, Startdato) som trinnbrytere, og «Filtre»
   som en lukket seksjon (fra–til, vurdering, medarbeider, «Nullstill
   filtrene»). Valgene huskes per nettleser. En linje under sier hvor mange
@@ -1127,6 +1128,14 @@ vurderingen.
   vurderingen ikke gjelder og at medarbeideren ikke får beskjed før
   «Bekreft» (#1111). En vurdering en annen har endret imens, gir en kort melding og
   den nye vurderingen.
+- **Tidslinjen** (#1047, #1229): forklaringen under har vurderingene, ferie
+  uten ledergodkjenning og godkjent ferie (i feriefargen) og annet fravær.
+  Annet fravær er et dempet felt som står tydelig mot fridagskolonnene også
+  i mørkt tema. Merkene langs rullefeltet står i en tynn bane rett under,
+  trukket inn som skinnen, så håndtaket ligger over merket når ønsket synes:
+  ring for ikke vurdert, fylt grønn og rød for foreløpig godkjent og avvist,
+  det som ikke er vurdert, øverst. Banen er bare for pek og trykk; med
+  tastaturet rulles selve tidslinjen.
 - **Bekreftelsen:** en fast linje nederst med antall som godkjennes og
   avvises og «Bekreft» (av så lenge noe lagres). Dialogen «Bekreft
   behandling av ferieønsker» lister delene, sier hvor mange som er skjult og

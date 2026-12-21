@@ -519,10 +519,16 @@
 /* --- Tidslinjen (#1047) ------------------------------------------------------------------- */
 
 .ferie__tidslinje {
+  /* Annet fravær: dempet, men synlig mot fridagskolonnene, også i mørkt tema (#1229). */
+  --tl-borte: color-mix(in srgb, var(--linje) 42%, transparent);
   display: flex;
   flex-direction: column;
   gap: var(--rom-2);
   min-width: 0;
+}
+
+:root[data-tema='moerkt'] .ferie__tidslinje {
+  --tl-borte: color-mix(in srgb, var(--linje-kontroll) 45%, transparent);
 }
 
 .ferie__tl-rull {
@@ -648,15 +654,16 @@
 }
 
 .ferie__tl-lop[data-slag='godkjent'],
-.ferie__tl-lop[data-slag='ferie'] {
+.ferie__tl-lop[data-slag='ferie'],
+.ferie__tl-merke[data-slag='godkjent'],
+.ferie__tl-merke[data-slag='ferie'] {
   background: var(--status-flate, var(--flate-bunn));
   border: 1px solid var(--system-farge, var(--linje));
   color: var(--referanse);
 }
 
 .ferie__tl-lop[data-slag='borte'] {
-  background: color-mix(in srgb, var(--linje) 60%, transparent);
-  opacity: 0.7;
+  background: var(--tl-borte);
 }
 
 .ferie__tl-onske {
@@ -733,7 +740,42 @@
 
 .ferie__tl-merke[data-slag='borte'] {
   border: 0;
-  background: color-mix(in srgb, var(--linje) 60%, transparent);
+  background: var(--tl-borte);
+}
+
+/* Merkene langs rullefeltet (`Rullemerker`): banen er trukket inn som skinnen (`base.css`), så de står
+   under håndtaket når ønsket synes. */
+.ferie__tl-merker {
+  margin-top: calc(-1 * var(--rom-1));
+  padding: 3px var(--rullefelt-innrykk);
+  cursor: pointer;
+}
+
+.ferie__tl-merkebane {
+  position: relative;
+  height: 0.5rem;
+}
+
+.ferie__tl-rullemerke {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 0.5rem;
+  box-sizing: border-box;
+  border-radius: var(--runding-pille);
+  background: var(--flate);
+  /* Det som ikke er vurdert, er det man leter etter: en tydelig ring. */
+  border: 2px solid var(--blekk);
+}
+
+.ferie__tl-rullemerke[data-vurdering='godkjenn'] {
+  border-color: var(--referanse);
+  background: var(--referanse);
+}
+
+.ferie__tl-rullemerke[data-vurdering='avvis'] {
+  border-color: var(--alvorlig);
+  background: var(--alvorlig);
 }
 
 /* Dager kalenderen ikke er hentet eller fullstendig for: skravert, så de ikke ser tomme ut. */

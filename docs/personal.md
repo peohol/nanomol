@@ -1069,8 +1069,8 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   ferieansvarlige; utpekingen gjøres i fanen Medarbeidere av lokal
   administrator. Lista viser ønskene som ikke er behandlet, gruppert på
   medarbeider (standard) eller «Startdato» (måneden ønsket begynner i), med
-  utvalget Ferieønsker (standard),
-  Ferie uten ledergodkjenning eller Begge, og filtre på datoer, vurdering og
+  utvalget Begge (standard, Peder 21.12.2026, #1229), Ferieønsker eller
+  Ferie uten ledergodkjenning, og filtre på datoer, vurdering og
   medarbeider. Bekreftelsen nederst teller vurderingene og gjelder også dem
   som er skjult av utvalget eller filtrene, og sier det. Den teller og
   viser bare dagene fra i dag (A-REV-03): for et ønske som har begynt,
@@ -1194,11 +1194,17 @@ etappene #1042–#1049). Skjermet av funksjonen `personal-ferie`: på
   når godkjenningene gir svært sårbar bemanning: «Godkjenningene medfører
   svært sårbar bemanning på N arbeidsdager.»
 - **Tidslinjen** («Visning: Liste/Tidslinje») viser ønskene som passer
-  utvalget og filtrene, per medarbeider over hele uker, med bemanningen per
-  stillingsgruppe øverst. Godkjent ferie står i feriefargen med hake, ferie
-  uten godkjenning uten hake, ønskene lys grønne (foreløpig godkjent), lys
-  røde (foreløpig avvist) eller stiplede (ikke vurdert), og annet fravær
-  dempet. Et trykk på et ønske åpner vurderingen under tidslinjen.
+  utvalget og filtrene, per medarbeider fra mandagen i uka det første
+  ønsket begynner i til den siste ønskedagen, så den ikke kan rulles forbi
+  den (#1229), med bemanningen per stillingsgruppe øverst (antall
+  tilgjengelige medarbeidere den dagen). Godkjent ferie står i feriefargen
+  med hake, ferie uten godkjenning uten hake, ønskene lys grønne (foreløpig
+  godkjent), lys røde (foreløpig avvist) eller stiplede (ikke vurdert), og
+  annet fravær dempet; forklaringen under har alle seks. Et trykk på et ønske
+  åpner vurderingen under tidslinjen. Er tidslinjen bredere enn plassen,
+  viser merker langs rullefeltet hvor ønskene står (ring: ikke vurdert,
+  grønn: foreløpig godkjent, rød: foreløpig avvist), og et trykk på banen
+  ruller dit (#1229).
   Kalenderen hentes for alle dagene tidslinjen viser, også før i dag; dager
   den ikke er hentet eller fullstendig for, står skravert, ikke tomme.
 - **Et ferievedtak under en vaktplankladd** (A-REV-04, Peders vedtak

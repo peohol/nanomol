@@ -1,0 +1,19 @@
+{
+  "id": "20261221-072739-43b8ca",
+  "semver": "minor",
+  "opprettet": "2026-12-21T07:27:39Z",
+  "sammendrag": "Ferie: tidslinjen viser hvor ønskene står, og slutter ved den siste ønskedagen",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ferieønskene viser nå både ønsker om fri og ferie uten ledergodkjenning som standard («Begge»).",
+    "Tidslinjen slutter ved den siste ønskedagen, så det ikke går an å rulle forbi den.",
+    "Er tidslinjen bredere enn skjermen, viser merker langs rullefeltet hvor ønskene står: ring for ikke vurdert, grønn for foreløpig godkjent og rød for foreløpig avvist. Et trykk på merkene ruller dit.",
+    "Forklaringen under tidslinjen har fått «Ferie uten ledergodkjenning» og «Godkjent ferie», og teksten om tallene øverst er forenklet.",
+    "Annet fravær står tydeligere i mørkt tema."
+  ]
+}

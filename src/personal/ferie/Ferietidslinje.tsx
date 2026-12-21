@@ -5,15 +5,18 @@
  * hake, ferie uten godkjenning uten hake, ønskene lys grønne (foreløpig
  * godkjent), lys røde (foreløpig avvist) eller stiplede (ikke vurdert), og
  * annet fravær dempet. Et trykk på et ønske åpner vurderingen under
- * tidslinjen. Egen visning, ikke kalenderens Tidslinje: den trenger verken
+ * tidslinjen, og merkene langs rullefeltet viser hvor ønskene står
+ * (`Rullemerker`, #1229). Egen visning, ikke kalenderens Tidslinje: den trenger verken
  * redigering, gester eller hentingen der.
  */
-import type { ReactNode } from 'react'
-import { useMemo } from 'react'
+import type { ReactNode, RefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { redusertBevegelse } from '../../hooks/useSkjuling'
 import { addDays, eachDay } from '@delt/personal/dates'
 import { datospenn } from '@delt/personal/forlop'
 import { isWorkday } from '@delt/personal/people'
 import { rulesForDate } from '@delt/personal/rules'
+import type { Vurdering } from '@delt/personal/ferie'
 import type { IsoDate, PlannerState, StatusDefinition } from '@delt/personal/types'
 import { Avatar, KIkon } from '../kalender/deler'
 import { dato as datotekst, toneKlasse } from '../kalender/visning'
@@ -29,12 +32,19 @@ const KALENDERNAVN: Readonly<Record<Kalenderslag, string>> = {
   borte: 'annet fravær',
 }
 
-const FORKLARINGER: readonly { tekst: string; merke: Record<string, string> }[] = [
+/** Forklaringene under tidslinjen; `ferie` står i feriefargen (`toneKlasse`). */
+const FORKLARINGER: readonly { tekst: string; merke: Record<string, string>; ferie?: true }[] = [
   { tekst: 'Foreløpig godkjent', merke: { 'data-vurdering': 'godkjenn' } },
   { tekst: 'Foreløpig avvist', merke: { 'data-vurdering': 'avvis' } },
   { tekst: 'Ikke vurdert', merke: { 'data-vurdering': 'ingen' } },
+  { tekst: 'Ferie uten ledergodkjenning', merke: { 'data-slag': 'ferie' }, ferie: true },
+  { tekst: 'Godkjent ferie (med hake)', merke: { 'data-slag': 'godkjent' }, ferie: true },
   { tekst: 'Annet fravær', merke: { 'data-slag': 'borte' } },
 ]
+
+type Merkevurdering = Vurdering | 'ingen'
+/** Rekkefølgen merkene tegnes i: det som ikke er vurdert, øverst. */
+const MERKEORDEN: readonly Merkevurdering[] = ['godkjenn', 'avvis', 'ingen']
 
 const vurderingstekst = (l: Onskelop): string =>
   `${l.art === 'onske' ? 'ferieønske' : 'ferie lagt inn selv'}, ${l.vurdering === 'godkjenn' ? 'foreløpig godkjent' : l.vurdering === 'avvis' ? 'foreløpig avvist' : 'ikke vurdert'}`
@@ -73,6 +83,7 @@ export function Ferietidslinje({
   /** Vurderingen av ønsket som er åpnet, under tidslinjen. */
   detalj: ReactNode
 }) {
+  const rull = useRef<HTMLDivElement>(null)
   const datoene = useMemo(() => eachDay(dager.fra, dager.til), [dager.fra, dager.til])
   const kolonne = useMemo(() => new Map(datoene.map((d, i) => [d, i + 2])), [datoene])
   const fri = useMemo(() => new Set(datoene.filter((d) => !isWorkday(d, rulesForDate(state, d, iDag)))), [datoene, state, iDag])
@@ -88,6 +99,15 @@ export function Ferietidslinje({
   const rader = useMemo(
     () => tidslinjerader(state, onsker, godkjente, dager, iDag, bro, (a, b) => navn(a).localeCompare(navn(b), 'nb')),
     [state, onsker, godkjente, dager, iDag, bro, navn],
+  )
+  // Ønskedelene som dagnummer på tidslinjen, til merkene langs rullefeltet.
+  const merker = useMemo(
+    () =>
+      rader
+        .flatMap((r) => r.onsker)
+        .map((l) => ({ fra: kolonne.get(l.fra < dager.fra ? dager.fra : l.fra)! - 2, til: kolonne.get(l.til > dager.til ? dager.til : l.til)! - 2, vurdering: l.vurdering ?? ('ingen' as const) }))
+        .sort((a, b) => MERKEORDEN.indexOf(a.vurdering) - MERKEORDEN.indexOf(b.vurdering)),
+    [rader, kolonne, dager.fra, dager.til],
   )
   const maneder = useMemo(() => {
     const ut: { fra: IsoDate; til: IsoDate }[] = []
@@ -112,7 +132,7 @@ export function Ferietidslinje({
 
   return (
     <div className="ferie__tidslinje">
-      <div className="ferie__tl-rull" tabIndex={0} role="region" aria-label="Tidslinje over ferieønskene">
+      <div ref={rull} className="ferie__tl-rull" tabIndex={0} role="region" aria-label="Tidslinje over ferieønskene">
         <div className="ferie__tl" style={{ gridTemplateColumns: `var(--tl-navn) repeat(${datoene.length}, var(--tl-dag))` }}>
           {[...fri].map((d) => (
             <div key={`fri:${d}`} className="ferie__tl-fri" style={{ gridColumn: kolonne.get(d), gridRow: helHoyde }} aria-hidden="true" />
@@ -207,10 +227,11 @@ export function Ferietidslinje({
           })}
         </div>
       </div>
+      <Rullemerker rull={rull} merker={merker} dager={datoene.length} />
       <p className="ferie__tl-forklaring felt__hjelp">
         {FORKLARINGER.map((f) => (
           <span key={f.tekst}>
-            <span className="ferie__tl-merke" {...f.merke} /> {f.tekst}
+            <span className={`ferie__tl-merke ${f.ferie && feriestatus ? toneKlasse(feriestatus) : ''}`} {...f.merke} /> {f.tekst}
           </span>
         ))}
         {ukjente.length > 0 && (
@@ -218,9 +239,65 @@ export function Ferietidslinje({
             <span className="ferie__tl-merke ferie__tl-merke--ukjent" /> Kalenderen ikke fullstendig
           </span>
         )}
-        {grupper.length > 0 && <span>Tallene øverst er tilgjengelige per stillingsgruppe på arbeidsdagene fra i dag, simulert som valgt under Bemanning.</span>}
+        {grupper.length > 0 && <span>Tallene øverst er antall tilgjengelige medarbeidere per stillingsgruppe denne dagen.</span>}
       </p>
       {detalj}
+    </div>
+  )
+}
+
+/** Målene merkene regnes etter: hele bredden, den synlige og navnekolonnen (px). */
+interface Rullemal {
+  bredde: number
+  synlig: number
+  navn: number
+}
+
+/**
+ * Merkene under tidslinjen (#1229): hvor ønskene står, i samme målestokk som
+ * rullefeltet, så håndtaket ligger over et merke når ønsket er synlig. Ikke
+ * vurdert er en ring, foreløpig godkjent grønt og foreløpig avvist rødt, som i
+ * forklaringen. Et trykk ruller dit. Bare for pek og trykk: med tastaturet
+ * rulles selve tidslinjen, og skjermleseren har ønskene der. Vises bare når
+ * tidslinjen er bredere enn plassen.
+ */
+function Rullemerker({ rull, merker, dager }: { rull: RefObject<HTMLDivElement | null>; merker: readonly { fra: number; til: number; vurdering: Merkevurdering }[]; dager: number }) {
+  const [mal, settMal] = useState<Rullemal | null>(null)
+  useLayoutEffect(() => {
+    const el = rull.current
+    if (!el || typeof ResizeObserver !== 'function') return
+    const mal = () => {
+      const ny = { bredde: el.scrollWidth, synlig: el.clientWidth, navn: el.querySelector<HTMLElement>('.ferie__tl-hjorne')?.offsetWidth ?? 0 }
+      settMal((m) => (m && m.bredde === ny.bredde && m.synlig === ny.synlig && m.navn === ny.navn ? m : ny))
+    }
+    mal()
+    const observator = new ResizeObserver(mal)
+    observator.observe(el)
+    if (el.firstElementChild) observator.observe(el.firstElementChild)
+    return () => observator.disconnect()
+  }, [rull, dager])
+  if (!mal || !dager || mal.bredde <= mal.synlig + 1) return null
+  const dag = (mal.bredde - mal.navn) / dager
+  const andel = (px: number) => `${(px / mal.bredde) * 100}%`
+  return (
+    <div
+      className="ferie__tl-merker"
+      aria-hidden="true"
+      data-hint="Hvor ønskene står: ring ikke vurdert, grønn foreløpig godkjent, rød foreløpig avvist. Trykk for å rulle dit."
+      onClick={(e) => {
+        const el = rull.current
+        const bane = e.currentTarget.firstElementChild!.getBoundingClientRect()
+        if (!el || !bane.width) return
+        // Det trykket peker på, midt i dagene som synes (navnene står fast til venstre).
+        const left = ((e.clientX - bane.left) / bane.width) * mal.bredde - (mal.navn + mal.synlig) / 2
+        el.scrollTo({ left, behavior: redusertBevegelse() ? 'auto' : 'smooth' })
+      }}
+    >
+      <div className="ferie__tl-merkebane">
+        {merker.map((m, i) => (
+          <span key={i} className="ferie__tl-rullemerke" data-vurdering={m.vurdering} style={{ left: andel(mal.navn + m.fra * dag), width: andel((m.til - m.fra + 1) * dag) }} />
+        ))}
+      </div>
     </div>
   )
 }
