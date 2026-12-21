@@ -1331,7 +1331,10 @@ ingenting (`PT409`). Feilene har de samme meldingene som `reminderErrors`
   tidspunkt; uten den ville den ene overskrive den andre (#1114, A1-08).
 - **Når det planlegges.** Utløserne på `personal.oppforinger` legger hver
   celle der statusen eller tiden er endret, i en kø for transaksjonen
-  (`personal.varselko`). Ved slutten av transaksjonen
+  (`personal.varselko`). En ny status får en ny ID; den gamle raden regnes da
+  som fjernet og den nye som lagt inn (før #691 kom slike celler ikke i køen,
+  så en påminnelse om en ny oppgave i en celle med en annen status ble ikke
+  planlagt). Ved slutten av transaksjonen
   (`personal.varsler_ved_slutt`, utsatt) planlegges hver mottaker og dag på
   nytt, sortert, med låsen for mottakeren delt (`personal.las_paaminnelser`).
   Om mottakeren har valgt noen påminnelser, avgjøres etter at låsen er tatt:
@@ -1363,20 +1366,43 @@ oppgaver fra i dag: en ny, fjernet eller flyttet oppgave, eller ny tid, også
 ved publisering og tilbaketrekking. Egne endringer, andre statuser,
 merknader, låsen og fritaket gir ikke varsel (K-VAR-2). Det er ett varsel per
 mottaker og fagmiljø (`e:<fagmiljø>`), to minutter etter den siste endringen
-(`personal.endringsvarsel_venting`), så en serie endringer gir ett. Teksten er
-nøytral («Planen din er endret»): den sier ikke hva som er endret, hvem som
-endret det eller når.
+(`personal.endringsvarsel_venting`), så en serie endringer gir ett.
+
+Der `personal.varselinnhold` tillater det (B7, #691), sier teksten hva som er
+endret siden forrige varsel (ordlyden i [personal.md](personal.md) §8.9),
+aldri hvem som endret det:
+
+- Køen samler for hver celle hva transaksjonen har gjort med oppgavene
+  (`varselko.oppgaver_endring`: +1 for en gammel rad, -1 for en ny), og
+  `personal.oppgaver_foer` regner ut oppgavene før transaksjonen, uansett
+  rekkefølgen utløserne går i.
+- Varselet som venter, har grunnlaget i `data.foer` (dato → oppgavene før);
+  en ny endring før det er sendt, slår sammen grunnlagene (det eldste for hver
+  dag gjelder) under en lås per mottaker og fagmiljø.
+  `personal.oppgaveendringer` gir endringene fra grunnlaget til nå per dag og
+  status: flere enn før er «fått», færre «tatt bort», like mange med andre
+  tider «endret». Én endring nevner oppgaven og dagen, flere gir antallet.
+  Gjelder alt én dag, åpner varselet dagen (`#/kalender/dag/…`).
+- Summen ingen endring: ingenting planlegges, og kontrollen rett før
+  utsending stopper et varsel som venter, fordi den regner endringene på nytt
+  og sammenligner med kontrollsummen i `data.sjekk`. Det samme skjer om
+  mottakeren selv endrer den samme dagen før varselet er sendt.
+- `data` kan ha høyst 2000 byte. Blir grunnlaget større (rundt hundre dager
+  endret på én gang), er teksten nøytral til varselet er sendt (`data.stor`).
+
+Uten raden er teksten nøytral («Planen din er endret»), som før.
 
 ### Låseskjermen (B7)
 
-Varslene viser aldri kollegers navn, fravær, merknader eller fritak. Til
-avklaringen i [personal.md](personal.md) §3.4 er gjort, viser påminnelsen
-heller ikke oppgaven eller dagen: «Påminnelse fra kalenderen» og «Du har en
-vakt eller oppgave i kalenderen. Trykk for å se den.» Når avklaringen
-tillater det for et fagmiljø, fører en migrasjon inn en rad i
+Varslene viser aldri kollegers navn, fravær, merknader eller fritak. Uten
+avklaringen i [personal.md](personal.md) §3.4 for fagmiljøet viser
+påminnelsen heller ikke oppgaven eller dagen: «Påminnelse fra kalenderen» og
+«Du har en vakt eller oppgave i kalenderen. Trykk for å se den.» Når
+avklaringen tillater det, fører en migrasjon inn en rad i
 `personal.varselinnhold` med grunnlaget, og påminnelsene blir som «Vakt 1 i
-morgen», «Referent i dag» og «Vakt 2 torsdag 3. desember». Nettleseren har
-ingen vei dit. Endringsvarselet er nøytralt uansett.
+morgen» med «Tirsdag 22. desember. Trykk for å se dagen.», og «Vakt 2 torsdag
+3. desember» med «Trykk for å se dagen.». Nettleseren har ingen vei dit.
+OUS Klinisk farmakologi og Sandkasse har raden fra 21.12.2026 (#691).
 
 ### I appen
 

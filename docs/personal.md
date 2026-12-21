@@ -178,8 +178,9 @@ trinn A. Lagt til grunn er anbefalingene i
   (B9, bygd 3.12.2026);
 - restrisikoen ved det skjermede vaktfritaket godtas med tiltakene i §1.8;
   ingen administrative fritak i trinn A;
-- nøytral tekst på låseskjermen (Peder åpnet 9.12.2026 for mer spesifikke
-  varsler om egne oppgaver, se B7 i §8.12; ikke bygd, #691);
+- egen oppgave og dag i varslene på låseskjermen, aldri andres opplysninger,
+  fravær, fritak eller merknader (B7 i §8.12; ordlyden godkjent av Peder
+  21.12.2026 og bygd i #691);
 - profilbildene vises i kalenderen som ellers i appen, for de aktive
   medlemmene (bygd 3.12.2026 etter Peders ønske i piloten,
   personal-pilot.md §1.6).
@@ -2901,9 +2902,9 @@ bindende detaljspesifikasjon.
   utsending. Fagmiljøets tidssone gjelder, også ved sommertid.
 - **Varsel ved endring i egen publisert plan** er et eget valg, av som
   standard (vedtatt, B10).
-- **Låseskjermen** viser aldri kollegers navn, fravær, merknader eller
-  fritak. Den kan vise egen oppgave og dag («Vakt 1 i morgen»), forutsatt at
-  avklaringen i §3.4 tillater det (vedtatt, B7).
+- **Låseskjermen** viser aldri kollegers navn, hvem som endret, fravær,
+  merknader eller fritak. Den viser egen oppgave og dag der avklaringen i
+  §3.4 tillater det (vedtatt, B7; ordlyden under).
 - Utlogging, sperring og avsluttet medlemskap stopper varslene.
 - Infrastrukturen er Devs felles varsler på enheten
   ([#600](https://github.com/peohol/nanomol/issues/600)); Personal lager
@@ -2913,16 +2914,34 @@ Bygd i P6 ([#640](https://github.com/peohol/nanomol/issues/640),
 [personal-database.md](personal-database.md), «Påminnelser og
 endringsvarsel»): oppgavetypene er statusene som er fremhevet i oppsettet
 (vaktene og Referent i piloten); høyst tre påminnelser per oppgavetype, fra
-samme dag til sju dager før. Til avklaringen i §3.4 viser påminnelsen verken
-oppgaven eller dagen, og endringsvarselet er alltid nøytralt. Fra #805
+samme dag til sju dager før. Fra #805
 (8.12.2026) viser enheten Personals egen tittel og tekst, og et trykk åpner
 adressen serveren lager, med dagen og fagmiljøet
 (`#/kalender/dag/<dato>/<fagmiljø-ID>`, som appen skriver om til
 `#/personal/kalender/dag/…`, med tilbud om bytte), men bare når
 enheten er bundet til mottakeren; ellers den faste teksten «Nanomol: Du har
 et nytt varsel» og bare Kalender (docs/chatvarsler.md, «Hva varselet
-viser»). Oppgave og dag kommer fortsatt bare med `personal.varselinnhold`
-(#691). Valgene står i varselinnstillingene og nederst i «Min plan».
+viser»). Valgene står i varselinnstillingene og nederst i «Min plan».
+
+**Ordlyden** (godkjent av Peder 21.12.2026, [#691](https://github.com/peohol/nanomol/issues/691);
+første linje er tittelen), i fagmiljøene med `personal.varselinnhold` (OUS
+Klinisk farmakologi og Sandkasse):
+
+| Varsel | Tittel | Tekst |
+| --- | --- | --- |
+| Påminnelse samme dag eller dagen før | «Vakt 1 i dag» / «Vakt 1 i morgen» | «Tirsdag 22. desember. Trykk for å se dagen.» |
+| Påminnelse 2–7 dager før | «Referent tirsdag 29. desember» | «Trykk for å se dagen.» |
+| Endring, én oppgave fått | «Planen din er endret» | «Du har fått Vakt 1 tirsdag 29. desember.» |
+| Endring, én oppgave tatt bort | «Planen din er endret» | «Vakt 1 tirsdag 29. desember er tatt bort fra deg.» |
+| Endring, ny tid på én oppgave | «Planen din er endret» | «Vakt 1 tirsdag 29. desember er endret.» |
+| Endring, flere | «Planen din er endret» | «3 av vaktene eller oppgavene dine er endret.» |
+
+Endringsvarselet gjelder summen siden forrige varsel: blir den ingen endring,
+sendes ingenting. Gjelder det én dag, åpner det dagen, ellers «Min plan».
+Andre fagmiljøer har de nøytrale tekstene («Påminnelse fra kalenderen» / «Du
+har en vakt eller oppgave i kalenderen. Trykk for å se den.» og «Planen din
+er endret» / «Vaktene eller oppgavene dine i kalenderen er endret. Trykk for å
+se dem.»), og de brukes også når en lang plan endres på én gang.
 K-VAR-4 følger av de felles varslene (#600) og prøves på enhetene i P7.
 
 | ID | Krav |
@@ -2992,9 +3011,8 @@ formidlet i PR #603. B9 er avgjort 3.12.2026. B7 (egen oppgave og dag på
 låseskjermen): Peder skrev 9.12.2026 i Nanomol Dev, som behandlingsansvarlig,
 at varslene skal si det man trenger å vite, med unntak av innhold i
 meldinger og diskusjoner («alt annet bør være relativt spesifikt»). Dev
-leste dette som avklaringen av B7. Personal har ikke bygd det ennå
-([#691](https://github.com/peohol/nanomol/issues/691)), så enheten viser
-fortsatt den nøytrale teksten.
+leste dette som avklaringen av B7. Peder godkjente ordlyden 21.12.2026, og
+den er bygd i [#691](https://github.com/peohol/nanomol/issues/691) (§8.9).
 
 | Nr. | Spørsmål | Avgjørelse |
 | --- | --- | --- |
@@ -3004,7 +3022,7 @@ fortsatt den nøytrale teksten.
 | B4 | Hvem endrer kvalifikasjoner og vaktandel? | Vaktplanansvarlig og lokal administrator |
 | B5 | Hva ser de andre av plan som ikke er publisert? | Bare det som er publisert, aldri kladden. Bare planleggerne lager vakter automatisk, og systemet sikrer at kladden blir riktig når medarbeidere endrer statuser før publisering (§8.7) |
 | B6 | Kan medarbeiderne selv registrere statuser? | Ja, fortløpende, som i dagens regneark. Vaktplanansvarlig tildeler vakter, men legger ikke inn andres ferieønsker og lignende |
-| B7 | Hva kan stå på låseskjermen om egen oppgave? | Egen oppgave og dag («Vakt 1 i morgen»), forutsatt at avklaringen i §3.4 tillater det; aldri andres opplysninger. Avklart av Peder 9.12.2026 (over); bygges i #691 |
+| B7 | Hva kan stå på låseskjermen om egen oppgave? | Egen oppgave og dag («Vakt 1 i morgen»), forutsatt at avklaringen i §3.4 tillater det; aldri andres opplysninger. Avklart av Peder 9.12.2026 (over); ordlyden godkjent 21.12.2026 og bygd i #691 (§8.9) |
 | B8 | Hvem slår på kalenderen for et fagmiljø? | En systemarkitekt i appen, etter Peders uttrykkelige produktgodkjenning og avklaringen med ansvarlig virksomhet (§3.4) |
 | B9 | Hva skjer med historikken når en konto slettes? | Avgjort 3.12.2026 med trinn A (§3.4): perioden avsluttes samme dag som ved et avsluttet medlemskap, og det som står igjen bakover, er uten navn og konto («Tidligere medarbeider») til oppbevaringstiden er ute ([personal-pilot.md](personal-pilot.md) §1.3) |
 | B10 | Varsel når egen publisert plan endres? | Eget valg, av som standard |
@@ -3084,11 +3102,6 @@ gjaldt.
   bygd og har gått som tørrkjøring (under).
 - Om vaktsvaret på Møte også skal stoppe planleggerens kladdevakt (over) er
   ført bare her, uten egen sak, til Peder tar det opp.
-- Ordlyden i de spesifikke varslene (B7 i §8.12,
-  [#691](https://github.com/peohol/nanomol/issues/691)): avklart i
-  prinsippet, ikke bygd. Fravær, fritak, merknader og andres opplysninger
-  holdes utenfor etter §1.2 og §1.8 i personal-pilot.md; bekreft ordlyden
-  med Peder.
 
 **Gjenstår å bygge, med frist:**
 

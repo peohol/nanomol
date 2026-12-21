@@ -22,7 +22,7 @@
  *   varselinnstillingene i den ene står av i «Min plan» i den andre uten ny
  *   lasting (og på igjen derfra);
  * - K3 med enheten bundet til mottakeren viser varselet Personals tekst
- *   (nøytral til #691, uten vakten eller dagen), og et trykk åpner dagen
+ *   (egen oppgave og dag etter #691, aldri navnet), og et trykk åpner dagen
  *   serveren sendte (i et annet fagmiljø med tilbud om å bytte); uten bindingen den faste teksten og bare Kalender (#805);
  * - K4 utlogging mens synkroniseringen i en ny fane (lagringen) og
  *   slettingen hos serveren holdes forbi fristen: abonnementet er avsluttet på
@@ -127,6 +127,8 @@ sql(
   `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) select '${sandkasse}', '${alma}', '${TIR}', 'vakt1', (personal.oppsett_for('${sandkasse}', '${TIR}')).versjon`,
 )
 sql(`insert into personal.vis_som (bruker_id, fagmiljo_id, rolle, medarbeider_id) values ('${adminId}', '${sandkasse}', 'reader', '${alma}')`)
+// Sandkasse viser egen oppgave og dag (#691). Migrasjonen fører det inn når Sandkasse finnes; her lages den etter migrasjonene.
+sql(`insert into personal.varselinnhold (fagmiljo_id, oppgave_og_dag, grunnlag) values ('${sandkasse}', true, 'QA: som migrasjonen for #691') on conflict (fagmiljo_id) do nothing`)
 logg(`Sandkasse ${sandkasse}, Alma har Vakt 1 ${TIR}`)
 
 const MINE = '#/personal/min-plan'
@@ -325,7 +327,7 @@ try {
   const fast = (v: Vist) => v.tittel === FAST_VARSEL.tittel && v.tekst === FAST_VARSEL.tekst
   const synlige = async () => (await visteVarsler()).length
 
-  await kpunkt('K3 varselet viser Personals nøytrale tekst når enheten er bundet, ellers den faste teksten, og et trykk åpner dagen', async () => {
+  await kpunkt('K3 varselet viser Personals tekst med egen oppgave og dag når enheten er bundet, ellers den faste teksten, og et trykk åpner dagen', async () => {
     const rad = JSON.parse(
       verdi(
         `select json_build_object('tittel', tittel, 'tekst', tekst, 'sti', sti, 'merke', merke)::text from intern.enhetsvarsler where bruker_id = '${adminId}' and formal = 'kalender' and ferdig_kl is null order by kl limit 1`,
@@ -333,7 +335,8 @@ try {
     ) as { tittel: string; tekst: string; sti: string; merke: string }
     // Serveren sender fortsatt dagen og fagmiljøet; tjenestearbeideren bruker bare delen av appen.
     krev(rad.sti === `#/kalender/dag/${TIR}/${sandkasse}`, `adressen ${rad.sti}`)
-    krev(!/Vakt|Alma|Berg/.test(`${rad.tittel} ${rad.tekst}`), `teksten sier for mye: ${rad.tittel}: ${rad.tekst}`)
+    krev(/^Vakt 1 /.test(rad.tittel) && /Trykk for å se dagen\.$/.test(rad.tekst), `teksten sier ikke vakten og dagen: ${rad.tittel}: ${rad.tekst}`)
+    krev(!/Alma|Berg/.test(`${rad.tittel} ${rad.tekst}`), `teksten sier for mye: ${rad.tittel}: ${rad.tekst}`)
     // Uten innholdet for mottakeren (som fra en server før #805): den faste teksten og bare Kalender.
     const gammel = await vistEtterPush(en, rad)
     krev(fast(gammel) && gammel.sti === '#/kalender', JSON.stringify(gammel))
@@ -350,10 +353,12 @@ try {
       .evaluate((data: unknown) => (globalThis as unknown as { apne: (d: unknown) => Promise<unknown> }).apne(data), { sti: rad.sti, mottaker: adminId })
       .catch(() => undefined)
     // Dagen i det andre fagmiljøet: tilbud om å bytte (P6), og ingenting fra kalenderen der før byttet.
-    await innen(10_000, 'dagen', async () => (await en.evaluate(() => location.hash)) === rad.sti)
+    // Appen skriver den eldre adressen om til siden under Personal (#925).
+    const dagen = rad.sti.replace(/^#\/kalender\//, '#/personal/kalender/')
+    await innen(10_000, 'dagen', async () => (await en.evaluate(() => location.hash)) === dagen)
     await innen(10_000, 'tilbud om bytte', async () => (await en.getByRole('button', { name: `Bytt til ${SANDKASSE}` }).count()) === 1)
     await vent(1500)
-    krev((await en.evaluate(() => location.hash)) === rad.sti, 'adressen endret seg etter trykket')
+    krev((await en.evaluate(() => location.hash)) === dagen, 'adressen endret seg etter trykket')
     krev(!/Vakt 1|Alma/.test(await en.locator('body').innerText()), 'kalenderen i det andre fagmiljøet vises før byttet')
     await bilde(en, 'k3-kalenderen')
     return `«${v.tittel}: ${v.tekst}» → ${v.sti}`
