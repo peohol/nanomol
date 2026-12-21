@@ -5,9 +5,9 @@
  * - `/api/kuratering`: `POST {"handling": ..., "data": {...}}` med
  *   `Authorization: Bearer <agentnøkkel>`;
  * - `/api/kuratering-mcp`: de samme handlingene som MCP-verktøy (JSON-RPC over
- *   HTTP), for ChatGPT og andre MCP-klienter, og verktøyet `instruks` med
- *   kontrollørinstruksen. Nøkkelen står i `Authorization: Bearer`, eller i
- *   adressen (`?nokkel=`) for klienter som ikke kan sende den.
+ *   HTTP), for MCP-klienter, og verktøyet `instruks` med kontrollørinstruksen.
+ *   Nøkkelen står i `Authorization: Bearer`, aldri i adressen, som havner i
+ *   forespørselslogger.
  * - `/api/kuratering-ko`: grenene uten fagtekst, for kurateringskøen og
  *   oppryddingen av kuratorjobbgrenene. De kaller med GitHubs OIDC-token for
  *   arbeidsflytene «Kurateringskø» og «Rydd ferdige kuratorjobbgrener» på
@@ -276,8 +276,8 @@ export async function behandleKurateringMcp(
   { klient, lesInstruks = lesKontrollorinstruks }: Avhengigheter = {},
 ): Promise<Response> {
   if (foresporsel.method !== 'POST') return svar(405, { feil: 'Bare POST (MCP over HTTP uten strøm).' })
-  const nokkel = bearer(foresporsel) ?? new URL(foresporsel.url).searchParams.get('nokkel')
-  if (!nokkel) return svar(401, { feil: 'Agentnøkkelen mangler.' })
+  const nokkel = bearer(foresporsel)
+  if (!nokkel) return svar(401, { feil: 'Agentnøkkelen mangler. Send den i Authorization: Bearer.' })
   // Uten databasen svarer protokollen og instruksen likevel; bare handlingene trenger den.
   const db = klient === undefined ? serverklient(miljo) : klient
 

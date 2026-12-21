@@ -1149,7 +1149,11 @@ describe('kommentarene', () => {
     let id = 0
     const verktoy = async (name: string, args: Json) => {
       const kropp = { jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } }
-      const foresporsel = new Request(`https://x/api/kuratering-mcp?nokkel=${chatgpt}`, { method: 'POST', body: JSON.stringify(kropp) })
+      const foresporsel = new Request('https://x/api/kuratering-mcp', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${chatgpt}` },
+        body: JSON.stringify(kropp),
+      })
       const { result } = (await (await behandleKurateringMcp(foresporsel, {}, { klient: mcpKlient })).json()) as {
         result: { isError: boolean; structuredContent: Json & { kode?: string } }
       }

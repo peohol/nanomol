@@ -564,3 +564,15 @@ export function lesHistorikk(tekst: string): Maling[] {
       }
     })
 }
+
+/** Slår sammen historikker: én måling per tidspunkt (den siste vinner), sortert etter tid. */
+export function slaSammen(...historikker: readonly (readonly Maling[])[]): Maling[] {
+  const unike = new Map<string, Maling>()
+  for (const h of historikker) for (const m of h) unike.set(m.tid, m)
+  return [...unike.values()].sort((a, b) => a.tid.localeCompare(b.tid))
+}
+
+/** Historikken som tekst, én måling per linje; `lesHistorikk` leser den tilbake. */
+export function skrivHistorikk(malinger: readonly Maling[]): string {
+  return malinger.map((m) => `${JSON.stringify(m)}\n`).join('')
+}

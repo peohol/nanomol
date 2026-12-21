@@ -141,11 +141,15 @@ describe('/api/kuratering-mcp', () => {
     expect(k.rpc).not.toHaveBeenCalled()
   })
 
-  it('kaller handlingen for et verktøy, med nøkkelen fra overskriften eller adressen', async () => {
+  it('kaller handlingen for et verktøy med nøkkelen fra overskriften, aldri fra adressen', async () => {
     const k = klient({ data: { status: 'klar' } })
-    const svar = await (
-      await behandleKurateringMcp(post('https://x/api/kuratering-mcp?nokkel=' + NOKKEL, rpc('tools/call', { name: 'les', arguments: { gren: 'g' } }), null), {}, k)
-    ).json()
+    const kall = rpc('tools/call', { name: 'les', arguments: { gren: 'g' } })
+    // En nøkkel i adressen havner i forespørselslogger og avvises før noe annet skjer.
+    const iAdressen = await behandleKurateringMcp(post('https://x/api/kuratering-mcp?nokkel=' + NOKKEL, kall, null), {}, k)
+    expect(iAdressen.status).toBe(401)
+    expect(k.rpc).not.toHaveBeenCalled()
+
+    const svar = await (await behandleKurateringMcp(post('https://x/api/kuratering-mcp', kall), {}, k)).json()
     expect(svar.result).toMatchObject({ isError: false, structuredContent: { status: 'klar' } })
     expect(JSON.parse(svar.result.content[0].text)).toEqual({ status: 'klar' })
     expect(k.rpc).toHaveBeenCalledWith('kuratering_agent', { nokkel: NOKKEL, handling: 'les', data: { gren: 'g' } })

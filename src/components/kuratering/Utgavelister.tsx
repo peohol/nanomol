@@ -297,15 +297,15 @@ function Agentene({ apen, klient }: { apen: boolean; klient: Kurateringsklient }
 function Nynokkel({ navn, nokkel }: { navn: string; nokkel: string }) {
   const kopier = useClipboard()
   const [kopiert, setKopiert] = useState<string | null>(null)
-  const { http, mcp } = agentadresser(window.location.origin, nokkel)
+  const { http, mcp } = agentadresser(window.location.origin)
   const felter = [
-    { navn: 'Adressen til ChatGPT (MCP)', verdi: mcp },
     { navn: 'Nøkkelen', verdi: nokkel },
     { navn: 'Adressen for HTTP', verdi: http },
+    { navn: 'Adressen for MCP', verdi: mcp },
   ]
   return (
     <div className="utgavebanner__skjema" role="status">
-      <p className="utgavebanner__linje">Ny nøkkel til {navn}. Den vises bare nå: kopier det agenten trenger før du lukker.</p>
+      <p className="utgavebanner__linje">Ny nøkkel til {navn}. Den vises bare nå: kopier det agenten trenger før du lukker. Agenten sender nøkkelen i overskriften Authorization: Bearer.</p>
       {felter.map((f) => (
         <div key={f.navn} className="utgavebanner__handlinger">
           <label>

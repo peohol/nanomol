@@ -184,9 +184,9 @@ export interface Agentinfo {
 
 export const ROLLENAVN: Record<Agentinfo['roller'][number], string> = { kurator: 'Kurator', kontrollor: 'Kontrollør' }
 
-/** Adressene en agent kaller med nøkkelen: HTTP, og MCP med nøkkelen i adressen for klienter som ikke kan sende den som overskrift. */
-export function agentadresser(opphav: string, nokkel: string): { http: string; mcp: string } {
-  return { http: `${opphav}/api/kuratering`, mcp: `${opphav}/api/kuratering-mcp?nokkel=${encodeURIComponent(nokkel)}` }
+/** Adressene en agent kaller med nøkkelen i `Authorization: Bearer`: HTTP og MCP. */
+export function agentadresser(opphav: string): { http: string; mcp: string } {
+  return { http: `${opphav}/api/kuratering`, mcp: `${opphav}/api/kuratering-mcp` }
 }
 
 /** En gren kort, uten fagtekst (`kuratering.sammendrag`). */
