@@ -44,6 +44,7 @@ $$;
 -- --- 2. Dev: obligatoriske formål og e-post ---------------------------------------------
 
 alter table intern.enhetsvarselformal add column obligatorisk boolean not null default false;
+-- validerer-eksisterende-rader: kolonnen er ny i denne fila, alle rader har standardverdien (false)
 alter table intern.enhetsvarselformal add constraint enhetsvarselformal_obligatorisk check (not obligatorisk or standard);
 
 comment on column intern.enhetsvarselformal.obligatorisk is
@@ -473,6 +474,7 @@ revoke all on function personal.ring_foresporsler(uuid, uuid[]) from public, ano
 -- --- 4. Opphavet i endringsloggen -----------------------------------------------------
 
 alter table personal.endringer drop constraint endringer_opphav;
+-- validerer-eksisterende-rader: regelen før var strengere (samme liste uten «vaktforesporsel»), så alle rader består; ca. 4300 rader i produksjonen 21.12
 alter table personal.endringer add constraint endringer_opphav
   check (opphav in ('fordeling', 'aktivitet', 'gjentakelse', 'system', 'ferieavslag', 'medlemskap', 'vaktforesporsel'));
 
