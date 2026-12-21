@@ -1,0 +1,14 @@
+{
+  "id": "20261221-194648-df9434",
+  "semver": "patch",
+  "opprettet": "2026-12-21T19:46:48Z",
+  "sammendrag": "Vanlige avslag ser ikke lenger ut som serverfeil",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Når noe ikke kan gjøres nå, for eksempel i en arkivert gruppe eller når meldinger sendes for fort, svarer serveren med et vanlig avslag i stedet for en serverfeil. Meldingen du ser, er den samme som før."
+  ]
+}

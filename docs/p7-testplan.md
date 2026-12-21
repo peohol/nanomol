@@ -65,7 +65,7 @@ kontrollen lages i testen med kontrollsifrene (som
   melding som ikke finnes. Verken meldinger, antall, tidspunkter, deltakere
   eller om chatten finnes, lekker gjennom feilen.
 - **Ugyldig innhold**: `22023` (tom, for lang, ligner fødselsnummer).
-- **For fort**: `54000`.
+- **For fort**: `PT429` (før #470 `54000`).
 
 ## 2. Akseptkriteriene
 

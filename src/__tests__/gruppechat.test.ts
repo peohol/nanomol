@@ -274,7 +274,7 @@ describe('en arkivert gruppe', () => {
       [false, true],
       [false, true],
     ])
-    const arkivert = { kode: '55000', melding: 'Gruppen er arkivert. Det kan ikke skrives noe i chatten.' }
+    const arkivert = { kode: 'PT409', melding: 'Gruppen er arkivert. Det kan ikke skrives noe i chatten.' }
     expect(await feil(() => send('systemarkitekt', agruppe))).toEqual(arkivert)
     expect(await feil(() => endre('systemarkitekt', egen.id, 'Endret'))).toEqual(arkivert)
     // Slettingen går, også av andres meldinger, og registreres som moderering.
@@ -313,7 +313,7 @@ describe('vaktene', () => {
   it('stopper den som sender for fort, uten å telle en gjentatt sending', async () => {
     const forste = await send('vanligA', agruppe, 'Første', 'aaaaaaaa-0000-4000-8000-000000000001')
     for (let i = 2; i <= 20; i++) await send('vanligA', agruppe, `Nr ${i}`)
-    const fort = { kode: '54000', melding: 'Du sender meldinger for fort. Vent litt og prøv igjen.' }
+    const fort = { kode: 'PT429', melding: 'Du sender meldinger for fort. Vent litt og prøv igjen.' }
     expect(await feil(() => send('vanligA', agruppe))).toEqual(fort)
     // Den samme sendingen på nytt gir den samme meldingen, ikke en avvisning.
     expect(await send('vanligA', agruppe, 'Første', 'aaaaaaaa-0000-4000-8000-000000000001')).toMatchObject({ id: forste.id, nr: 1 })
@@ -436,7 +436,7 @@ describe('endring og sletting', () => {
     expect(await slett('dobbeltAB', tredje.id)).toEqual(moderert)
     // En systemarkitekt modererer også.
     expect((await slett('systemarkitekt', andres.id)).slettet?.av).toBe('moderator')
-    expect(await feil(() => endre('vanligA', egen.id, 'Igjen'))).toEqual({ kode: '55000', melding: 'Meldingen er slettet og kan ikke endres.' })
+    expect(await feil(() => endre('vanligA', egen.id, 'Igjen'))).toEqual({ kode: 'PT409', melding: 'Meldingen er slettet og kan ikke endres.' })
     expect(await rader('select tekst, slettet_av is not null as av from public.gruppemeldinger order by nr')).toEqual([
       { tekst: null, av: true },
       { tekst: null, av: true },
@@ -602,7 +602,7 @@ describe('reaksjoner og svar (#976)', () => {
     expect(await rader('select * from public.gruppereaksjoner')).toEqual([])
 
     await verdi('adminA', 'select public.arkiver_gruppe($1, true)', [agruppe])
-    const arkivert = { kode: '55000', melding: 'Gruppen er arkivert. Det kan ikke skrives noe i chatten.' }
+    const arkivert = { kode: 'PT409', melding: 'Gruppen er arkivert. Det kan ikke skrives noe i chatten.' }
     expect(await feil(() => reager('systemarkitekt', melding.id, '👍'))).toEqual(arkivert)
     expect((await les('systemarkitekt', agruppe)).meldinger[0]).toMatchObject({ kan_reagere: false })
   })
@@ -613,7 +613,7 @@ describe('reaksjoner og svar (#976)', () => {
     const slettet = await slett('dobbeltAB', melding.id)
     expect(slettet).toMatchObject({ kan_reagere: false, reaksjoner: [] })
     expect(await rader('select * from public.gruppereaksjoner')).toEqual([])
-    expect(await feil(() => reager('adminA', melding.id, '❤️'))).toEqual({ kode: '55000', melding: 'Meldingen er slettet.' })
+    expect(await feil(() => reager('adminA', melding.id, '❤️'))).toEqual({ kode: 'PT409', melding: 'Meldingen er slettet.' })
   })
 
   it('viser sitatet slik originalen er nå, og gir svarene ny endring når den endres eller slettes', async () => {

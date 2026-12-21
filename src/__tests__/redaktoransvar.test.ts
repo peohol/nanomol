@@ -164,9 +164,9 @@ describe('tildelingen', () => {
       ['adminA', { bruker: UKJENT, omrade: 'fortolkning', fagmiljo: g.fagmiljo.A }, 'P0002'],
       ['adminA', { bruker: g.id.vanligA, omrade: 'fortolkning', fagmiljo: g.fagmiljo.A, merknad: 'x'.repeat(301) }, '22023'],
       // Ikke medlem, og avsluttet medlemskap.
-      ['adminA', { bruker: g.id.vanligB, omrade: 'fortolkning', fagmiljo: g.fagmiljo.A }, '55000'],
-      ['adminA', { bruker: g.id.avsluttetA, omrade: 'ressurs', ressurs: obj.regelsett1 }, '55000'],
-      ['systemarkitekt', { bruker: g.id.utenMedlemskap, omrade: 'fortolkning', fagmiljo: g.fagmiljo.A }, '55000'],
+      ['adminA', { bruker: g.id.vanligB, omrade: 'fortolkning', fagmiljo: g.fagmiljo.A }, 'PT409'],
+      ['adminA', { bruker: g.id.avsluttetA, omrade: 'ressurs', ressurs: obj.regelsett1 }, 'PT409'],
+      ['systemarkitekt', { bruker: g.id.utenMedlemskap, omrade: 'fortolkning', fagmiljo: g.fagmiljo.A }, 'PT409'],
       // Uten aktivt medlemskap selv.
       ['tidligereAdmin', { bruker: g.id.vanligA, omrade: 'fortolkning', fagmiljo: g.fagmiljo.A }, '42501'],
     ]

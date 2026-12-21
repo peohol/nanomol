@@ -174,13 +174,14 @@ export async function arkiverTidligereGrupper(admin: SupabaseClient, ...prefikse
 
 /**
  * Avslag databasen gir med en SQLSTATE PostgREST gjør om til HTTP 500
- * (issue #470): brukeren får riktig melding, men testmiljøet stopper ved
+ * (`P0002`; de forventede avslagene med `54000`/`55000` gir 429/409 fra #470):
+ * brukeren får riktig melding, men testmiljøet stopper ved
  * første 5xx (`trafikkvakt.ts`). `lytt(side)` gir dem videre som 409 med samme
  * innhold, så appen oppfører seg likt, og fører dem opp; `rapport()` kaster
  * for alle andre svar med 5xx og nevner de kjente. `lytt` fører også
  * adressene siden har vært innom, til feilsøking ({@link tilstand}).
  */
-export function lagAvslagsvakt(kjente: readonly string[] = ['P0002', '54000', '55000']) {
+export function lagAvslagsvakt(kjente: readonly string[] = ['P0002']) {
   const kjenteKoder = new Set(kjente)
   const sett = new Set<string>()
   const ukjente: string[] = []

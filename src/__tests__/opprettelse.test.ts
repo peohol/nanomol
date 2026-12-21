@@ -194,7 +194,7 @@ describe('hvem som kan opprette brukere hvor', () => {
       for (const [navn, id] of Object.entries(fagmiljoer())) {
         const { feil } = await klarer(aktor, 'ny.bruker', id)
         if (feil === null) slapp.push(navn)
-        else expect(['42501', '55000'], `${person} i ${navn}`).toContain(feil)
+        else expect(['42501', 'PT409'], `${person} i ${navn}`).toContain(feil)
       }
       expect(slapp, person).toEqual([...kan])
 
@@ -230,7 +230,7 @@ describe('hvem som kan opprette brukere hvor', () => {
       await tx.query(`update public.fagmiljoer set status = 'arkivert' where id = $1`, [galleri.fagmiljo.B])
       await klarerI(tx, galleri.id.systemarkitekt, 'ny.bruker', galleri.fagmiljo.B)
     })
-    expect(arkivert?.code).toBe('55000')
+    expect(arkivert?.code).toBe('PT409')
   })
 
   it('gir standardfagmiljøet når ingen fagmiljø er oppgitt, som for en eldre versjon av appen', async () => {

@@ -4318,11 +4318,11 @@ begin
   end if;
   select * into rad from public.kildefunn k where k.id = sak for update;
   if not found then
-    raise exception 'Sak nr. % finnes ikke.', sak using errcode = '55000';
+    raise exception 'Sak nr. % finnes ikke.', sak using errcode = 'PT409';
   elsif rad.tilstand = 'avsluttet' then
-    raise exception 'Sak nr. % er avsluttet. Ingenting er endret.', sak using errcode = '55000';
+    raise exception 'Sak nr. % er avsluttet. Ingenting er endret.', sak using errcode = 'PT409';
   elsif rad.versjon <> versjon then
-    raise exception 'Sak nr. % er endret siden versjon % (nå %); les den på nytt. Ingenting er endret.', sak, versjon, rad.versjon using errcode = '55000';
+    raise exception 'Sak nr. % er endret siden versjon % (nå %); les den på nytt. Ingenting er endret.', sak, versjon, rad.versjon using errcode = 'PT409';
   end if;
   return rad;
 end;
@@ -5026,7 +5026,7 @@ begin
     where m.bruker_id = new.bruker_id and m.status = 'aktiv' and (fagmiljo is null or m.fagmiljo_id = fagmiljo)
     for share;
     if not found then
-      raise exception 'Redaktøren må være aktivt medlem av fagmiljøet.' using errcode = '55000';
+      raise exception 'Redaktøren må være aktivt medlem av fagmiljøet.' using errcode = 'PT409';
     end if;
     return new;
   end if;
@@ -6488,7 +6488,7 @@ AS $function$
 begin
   perform 1 from public.ideer i where i.id = las_apen_ide.ide for update;
   if not public.ide_er_apen(las_apen_ide.ide) then
-    raise exception 'Idéen er alt arkivert eller overført.' using errcode = '55000';
+    raise exception 'Idéen er alt arkivert eller overført.' using errcode = 'PT409';
   end if;
 end;
 $function$;
@@ -6575,7 +6575,7 @@ begin
     raise exception 'Gruppen finnes ikke, eller du har ikke tilgang til den.' using errcode = 'P0002';
   end if;
   if g.status <> 'aktiv' then
-    raise exception 'Gruppen er arkivert. Ingenting i den kan endres.' using errcode = '55000';
+    raise exception 'Gruppen er arkivert. Ingenting i den kan endres.' using errcode = 'PT409';
   end if;
   return g;
 end;
@@ -6596,7 +6596,7 @@ begin
   if not intern.kan_bidra_i_gruppe(las_gruppechat.gruppe)
     and not (las_gruppechat.sletting and intern.kan_moderere_gruppechat(las_gruppechat.gruppe))
   then
-    raise exception 'Gruppen er arkivert. Det kan ikke skrives noe i chatten.' using errcode = '55000';
+    raise exception 'Gruppen er arkivert. Det kan ikke skrives noe i chatten.' using errcode = 'PT409';
   end if;
   insert into public.gruppechatter (gruppe_id) values (las_gruppechat.gruppe) on conflict (gruppe_id) do nothing;
   select * into c from public.gruppechatter x where x.gruppe_id = las_gruppechat.gruppe for update;
@@ -6658,9 +6658,9 @@ declare
 begin
   select o.status into naa from public.oppgaver o where o.id = las_oppgave_for_endring.oppgave for update;
   if naa is null or naa = 'utfort' then
-    raise exception 'Oppgaven finnes ikke, eller er utført.' using errcode = '55000';
+    raise exception 'Oppgaven finnes ikke, eller er utført.' using errcode = 'PT409';
   elsif naa = 'haandteres' then
-    raise exception 'Oppgaven håndteres av en agent. Frigi den først.' using errcode = '55000';
+    raise exception 'Oppgaven håndteres av en agent. Frigi den først.' using errcode = 'PT409';
   end if;
 end;
 $function$;
@@ -7389,7 +7389,7 @@ begin
     return array['42501', format('Du administrerer ikke %s.', f.navn)];
   end if;
   if f.status <> 'aktiv' then
-    return array['55000', format('%s er arkivert.', f.navn)];
+    return array['PT409', format('%s er arkivert.', f.navn)];
   end if;
   if mal is null or not exists (select 1 from public.profiles p where p.id = mal) then
     return array['P0002', 'Ukjent bruker.'];
@@ -7420,13 +7420,13 @@ begin
         return null;
       end if;
       if not medlem_her then
-        return array['55000', format('Brukeren må være medlem av %s før den kan bli administrator der.', f.navn)];
+        return array['PT409', format('Brukeren må være medlem av %s før den kan bli administrator der.', f.navn)];
       end if;
       -- Et midlertidig passord kan være kjent av den som laget det (P1.2a).
       if exists (
         select 1 from public.profiles p where p.id = mal and (p.must_change_password or not p.onboarding_completed)
       ) then
-        return array['55000', 'Brukeren må ha logget inn og valgt sitt eget passord før den kan bli administrator.'];
+        return array['PT409', 'Brukeren må ha logget inn og valgt sitt eget passord før den kan bli administrator.'];
       end if;
       return null;
     end if;
@@ -8327,7 +8327,7 @@ begin
     return array['42501', 'Du kan bare opprette brukere i fagmiljøer du administrerer.'];
   end if;
   if f.status <> 'aktiv' then
-    return array['55000', format('%s er arkivert og tar ikke imot nye brukere.', f.navn)];
+    return array['PT409', format('%s er arkivert og tar ikke imot nye brukere.', f.navn)];
   end if;
   -- En ny konto er aldri systemarkitekt, så et lukket fagmiljø kan ikke ta
   -- imot den (startporten S2, regel 6).

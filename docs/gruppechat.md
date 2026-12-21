@@ -152,7 +152,7 @@ rekkefølgen, med norske feilmeldinger:
 2. `intern.krev_uten_personnummer(tekst)` (grunnmuren): `22023` med
    `PASIENTREGEL.avvist`.
 3. Takten: høyst `MAKS_PER_MINUTT` (20) nye meldinger per bruker og gruppe
-   siste 60 sekunder: `54000` «Du sender meldinger for fort. Vent litt og
+   siste 60 sekunder: `PT429` «Du sender meldinger for fort. Vent litt og
    prøv igjen.». En gjentatt `klient_id` teller ikke.
 
 Grensene står i `GRUPPECHAT_GRENSER` (`src/gruppechat/modell.ts`) og i
@@ -189,8 +189,8 @@ Det som ikke står i kontrakten over:
 - Svarkodene: `42501` for bryteren, en gruppe eller melding som ikke finnes
   eller ikke kan leses («Gruppen finnes ikke, eller du har ikke tilgang til
   den.» / «Meldingen finnes ikke, …»), og for å endre eller slette uten rett;
-  `55000` for skriving i en arkivert gruppe og endring av en slettet melding;
-  `22023` for vaktene og manglende `klient_id`; `54000` for takten. En utgått
+  `PT409` for skriving i en arkivert gruppe og endring av en slettet melding;
+  `22023` for vaktene og manglende `klient_id`; `PT429` for takten. En utgått
   melding svarer som en som ikke finnes.
 - Systemarkitektenes sletting i en arkivert gruppe går gjennom
   `intern.kan_moderere_gruppechat`, som også gir `kan_moderere` og
@@ -466,7 +466,7 @@ direktemeldingene, og den samme menyen ved meldingen i stedet for «…»-knappe
   (varslene følger bare nye meldinger), men den kommer fram i sanntid fordi
   den øker meldingens `endring`.
 - **Hvem som kan reagere** (`kan_reagere`): den som kan skrive i chatten.
-  Ikke i en arkivert gruppe (`55000`), ikke på en slettet melding, og i en
+  Ikke i en arkivert gruppe (`PT409`), ikke på en slettet melding, og i en
   direktesamtale ikke når det ikke kan sendes (`PT409`, som for en ny
   melding). Reaksjonene på en slettet melding slettes med den.
 - **Svar** er vanlige meldinger med `svar_til` (meldingen det svares på, i

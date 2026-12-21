@@ -155,10 +155,10 @@ describe.skipIf(!SERVER)('samtidige endringer av redaktøransvar (ekte Postgres)
         en.avslutt()
         to.avslutt()
       }
-      // Avsluttes medlemskapet først, stoppes tildelingen (55000, eller 40001 i
+      // Avsluttes medlemskapet først, stoppes tildelingen (PT409, eller 40001 i
       // repeatable read). Gis ansvaret først, går avslutningen gjennom.
       if (ansvarForst) expect(andre).toBe('00000')
-      else expect(['55000', '40001']).toContain(andre)
+      else expect(['PT409', '40001']).toContain(andre)
       if (maate.isolasjon === 'read committed') expect(JSON.parse(psql(db, ANSVAR))).toEqual({ rader: 0, gjelder: 0 })
       else expect(JSON.parse(psql(db, ANSVAR))).toMatchObject({ gjelder: 0 })
 

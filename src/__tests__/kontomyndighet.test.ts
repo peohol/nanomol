@@ -474,7 +474,7 @@ describe('rolle', () => {
 
   it('gjør ikke en konto med midlertidig passord til administrator', async () => {
     const feil = await rolle('peohol', 'nyBruker', 'admin')
-    expect(feil?.code).toBe('55000')
+    expect(feil?.code).toBe('PT409')
     expect(feil?.message).toContain('valgt sitt eget passord')
   })
 

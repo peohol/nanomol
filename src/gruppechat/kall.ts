@@ -21,8 +21,8 @@ export class IngenTilgang extends Error {
 }
 
 /**
- * Kastes når samtalen finnes, men det ikke kan skrives i den nå (`55000`, i
- * direktemeldingene `PT409`):
+ * Kastes når samtalen finnes, men det ikke kan skrives i den nå (`PT409`; før
+ * #470 `55000`, som fortsatt godtas):
  * gruppen er arkivert, eller den andre i en direktesamtale kan ikke motta.
  * Chatten henter da rettighetene på nytt.
  */
@@ -36,7 +36,7 @@ export class Sperret extends Error {
 /**
  * Funksjonene sier avslagene sine på norsk (tom tekst, for lang, for fort,
  * fødselsnummer, arkivert gruppe), og de vises som de er (`lesbarFeil`);
- * `42501` blir `IngenTilgang`, og `55000` og `PT409` `Sperret`.
+ * `42501` blir `IngenTilgang`, og `PT409` (og den eldre `55000`) `Sperret`.
  */
 export function tilChatfeil(feil: Databasefeil, utenTilgang = 'Du har ikke tilgang til denne gruppen.'): Error {
   const melding = feil.message ?? ''

@@ -330,7 +330,7 @@ describe('sendingen', () => {
 
   it('stopper den som sender for fort, på tvers av samtalene', async () => {
     for (let i = 0; i < NANOGRENSER.maks_per_minutt; i++) await send('vanligA', i % 2 ? L : N, `Melding ${i}`)
-    const forFort = { kode: '54000', melding: 'Du sender meldinger for fort. Vent litt og prøv igjen.' }
+    const forFort = { kode: 'PT429', melding: 'Du sender meldinger for fort. Vent litt og prøv igjen.' }
     expect(await feil(() => send('vanligA', L))).toEqual(forFort)
     expect(await feil(() => send('vanligA', N))).toEqual(forFort)
     expect((await send('adminA', L)).nr).toBeGreaterThan(0)
@@ -414,7 +414,7 @@ describe('endringen', () => {
     await eldes(m.id, '14 minutes')
     await endre('vanligA', m.id, 'Innenfor')
     await eldes(m.id, '16 minutes')
-    expect(await feil(() => endre('vanligA', m.id, 'For sent'))).toEqual({ kode: '55000', melding: 'Meldingen kan ikke endres lenger.' })
+    expect(await feil(() => endre('vanligA', m.id, 'For sent'))).toEqual({ kode: 'PT409', melding: 'Meldingen kan ikke endres lenger.' })
     await eldes(m.id, '169 hours')
     expect((await les('vanligA', L)).meldinger).toEqual([])
   })

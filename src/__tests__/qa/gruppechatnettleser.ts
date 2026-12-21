@@ -54,7 +54,7 @@ async function sendDirekte(k: SupabaseClient, gruppe: string, tekst: string): Pr
   for (let forsok = 0; ; forsok++) {
     const { error } = await k.rpc('send_gruppemelding', { gruppe, klient_id: crypto.randomUUID(), tekst })
     if (!error) return
-    if (error.code !== '54000' || forsok > 12) throw new Error(`send_gruppemelding: ${error.message}`)
+    if (error.code !== 'PT429' || forsok > 12) throw new Error(`send_gruppemelding: ${error.message}`)
     await vent(5_000)
   }
 }

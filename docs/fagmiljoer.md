@@ -233,7 +233,7 @@ I tillegg:
   ([Medlemskap og kontosperring](#medlemskap-og-kontosperring)). Før fulgte
   den lokale administrasjonen i det primære fagmiljøet med rollen.
 - En konto med midlertidig passord (ikke ferdig førstegangsoppsett) får ikke
-  rollen. Passordet kan være kjent av den som laget det. (`55000`)
+  rollen. Passordet kan være kjent av den som laget det. (`PT409`)
 - Den siste med adminrollen kan ikke miste den.
 - Det brukerne merker av rollen i dag, er at verktøyene som er under
   utprøving, vises (`src/verktoy/synlighet.ts`). I brukerlista heter den
@@ -872,7 +872,7 @@ administrerer, uten å bli medlem av standardfagmiljøet først.
 fagmiljo)`: den som oppretter, må ha aktivt medlemskap og administrere
 fagmiljøet nå (`intern.er_lokal_admin_i`: aktiv tildeling i
 `fagmiljoadministratorer`, aktivt medlemskap og aktivt fagmiljø, eller
-systemarkitekt). Fagmiljøet må være aktivt (`55000` ellers) og åpent for
+systemarkitekt). Fagmiljøet må være aktivt (`PT409` ellers) og åpent for
 medlemmer, siden en ny konto aldri er systemarkitekt (startporten S2, regel 6).
 Et ukjent fagmiljø og et fagmiljø aktøren ikke administrerer gir det samme
 svaret (`42501`), så svaret ikke røper noe om andre fagmiljøer. Den gamle

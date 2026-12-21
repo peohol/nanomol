@@ -2,7 +2,7 @@
  * Kallene nanomeldingene gjør mot funksjonene i databasen
  * (docs/nanomeldinger.md, «Funksjonene»), gjennom en gitt klient. Alt går
  * gjennom funksjonene, som kontrollerer tilgangen selv; tabellene med
- * meldingene nås ikke fra nettleseren. `42501` blir `IngenTilgang` og `55000`
+ * meldingene nås ikke fra nettleseren. `42501` blir `IngenTilgang` og `PT409`
  * `Sperret`, som i gruppechatten.
  *
  * Fila bruker ikke appens klient, så kontrollene i det lokale testmiljøet kan
