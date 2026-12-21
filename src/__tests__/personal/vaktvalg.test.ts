@@ -111,7 +111,7 @@ describe('fordelingen (fasiten i personal.md §6.3)', () => {
     const s = fasit(S.meetingDuty2)
     const p = proposeAllocation(s, 'planner', { from: DAG, to: DAG, mode: 'new' }, TODAY)
     const endring = p.changes.find((c) => c.after?.personId === 'a')!
-    expect(endring.displaces).toMatchObject({ personId: 'a', statusId: S.meetingDuty2 })
+    expect(endring.displaces).toMatchObject([{ personId: 'a', statusId: S.meetingDuty2 }])
   })
 })
 
@@ -307,6 +307,53 @@ describe('møtet ved siden av vakten med flere statuser samme dag (#1028)', () =
       const s = medVakt(S.duty2, S.meetingDuty)
       const rules = { ...s.rules, statuses: s.rules.statuses.map((x) => (x.id === S.meetingDuty ? { ...x, acceptsDuties: [S.duty1] } : x)) }
       expect(vaktene(nyttForslag({ ...s, rules }, 'repair').state, 'a')).not.toContain(S.duty2)
+    })
+  })
+
+  describe('flere statuser med vaktvalg som ikke kan stå sammen med vakten (#1117)', () => {
+    const FORMIDDAG = { start: 9 * 60, end: 10 * 60 }
+    const mote = (r: RuleSet) => r.statuses.find((x) => x.id === S.meeting)!
+
+    it('oppsettet i issuet (Møte og Undervisning sammen, ingen av dem med vaktene) avvises av kontrollen av regelsettet', () => {
+      const r = withMultipleStatuses(defaultRuleSet())
+      const kan: Record<string, string[]> = { [S.meeting]: [S.teaching], [S.teaching]: [S.meeting], [S.duty1]: [], [S.duty2]: [] }
+      const errors = validateRules({ ...r, statuses: r.statuses.map((x) => (x.id in kan ? { ...x, combinesWith: kan[x.id]! } : x)) })
+      expect(errors).toContain('«Møte» kan bare godta vakter den kan kombineres med.')
+    })
+
+    /** Gyldig oppsett der det kan skje: Møte kan stå flere ganger samme dag, men ikke sammen med noe annet. A har to møter med svaret Ja. */
+    function toMoter(): PlannerState {
+      const s = fasit(S.meetingDuty, 'Styre')
+      const rules = { ...s.rules, statuses: s.rules.statuses.map((x) => ((x.variantOf ?? x.id) === S.meeting ? { ...x, repeatable: true } : x)) }
+      expect(validateRules(rules)).toEqual([])
+      expect(mote(rules).combinesWith).toBeUndefined()
+      return added({ ...s, rules }, d('a', DAG, S.meetingDuty, { time: FORMIDDAG }))
+    }
+
+    it('vakten erstatter alle statusene den ikke kan stå sammen med, og merknaden nevner dem', () => {
+      for (const mode of ['new', 'repair'] as const) {
+        const s = toMoter()
+        expect(entriesAt(s, 'a', DAG), mode).toHaveLength(2)
+        const p = proposeAllocation(s, 'planner', { from: DAG, to: DAG, mode }, TODAY)
+        const endring = p.changes.find((c) => c.after?.personId === 'a')!
+        expect(endring.displaces, mode).toHaveLength(2)
+        const dagen = entriesAt(acceptProposal(s, 'planner', p, TODAY), 'a', DAG)
+        expect(dagen, mode).toHaveLength(1)
+        expect([S.duty1, S.duty2], mode).toContain(dagen[0]!.statusId)
+        expect(dagen[0]!.note?.split(' · ').sort(), mode).toEqual(['Møte 09:00–10:00', 'Møte 12:00–14:00', 'Styre'].sort())
+        expect(dagen[0]!.note, mode).toContain('Møte 12:00–14:00 · Styre')
+      }
+    })
+
+    it('med pilotens oppsett står møtet og undervisningen urørt ved siden av vakten', () => {
+      const s0 = fasit(S.meetingDuty, 'Styre')
+      const s = added({ ...s0, rules: withMultipleStatuses(s0.rules) }, d('a', DAG, S.teachingDuty, { time: FORMIDDAG }))
+      const p = proposeAllocation(s, 'planner', { from: DAG, to: DAG, mode: 'new' }, TODAY)
+      expect(p.changes.find((c) => c.after?.personId === 'a')?.displaces).toBeUndefined()
+      const dagen = entriesAt(acceptProposal(s, 'planner', p, TODAY), 'a', DAG)
+      expect(dagen).toHaveLength(3)
+      expect(dagen.find((e) => e.statusId === S.meetingDuty)).toMatchObject({ time: MOTE, note: 'Styre' })
+      expect(dagen.find((e) => e.statusId === S.teachingDuty)).toMatchObject({ time: FORMIDDAG })
     })
   })
 

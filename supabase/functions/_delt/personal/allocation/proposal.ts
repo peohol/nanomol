@@ -1,7 +1,7 @@
 import { DomainError, newId } from '../commands.ts';
 import { formatDateNo, isIsoDate, todayIn } from '../dates.ts';
 import { assertCan, calendarView, seesExemptionDetails, withoutExemption } from '../permissions.ts';
-import { displacedByDuty, displacedNote, entryAt, personById, rulesForDate, statusIndex, type Violation } from '../rules.ts';
+import { displacedByDuty, displacedNote, entriesAt, personById, rulesForDate, statusIndex, type Violation } from '../rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '../types.ts';
 import { type Breakdown } from './cost.ts';
 import { windowLength } from './expected.ts';
@@ -33,8 +33,8 @@ export interface ProposalChange {
   before?: CalendarEntry;
   /** Den nye tildelingen. */
   after?: CalendarEntry;
-  /** Statusen med vaktvalg som den nye tildelingen erstatter (Møte, #878); vakten har den i merknaden. */
-  displaces?: CalendarEntry;
+  /** Statusene med vaktvalg som den nye tildelingen erstatter (Møte, #878, #1117); vakten har dem i merknaden. */
+  displaces?: CalendarEntry[];
   /** Hvorfor endringen gjøres. */
   reason: string;
   /** Plassen i forslaget (for forklaring). */
@@ -131,15 +131,16 @@ export function proposalFingerprint(state: PlannerState, request: AllocationRequ
 export const PUBLISHED_WITHOUT_PERMISSION = 'Forslaget endrer publisert vaktplan uten tillatelse. Ingenting er lagret.';
 
 /**
- * Den nye tildelingen. Har personen en status med vaktvalg den dagen (Møte,
- * #878), erstatter vakten den og får den i merknaden («Møte 12:00–14:00»).
+ * Den nye tildelingen. Har personen statuser med vaktvalg den dagen som ikke
+ * kan stå sammen med vakten (Møte, #878), erstatter vakten alle og får dem i
+ * merknaden («Undervisning 09:00–10:00 · Møte 12:00–14:00», #1117). De som
+ * kan stå sammen med vakten (#1028), står urørt.
  */
-function newEntry(state: PlannerState, personId: string, date: IsoDate, statusId: string, today: IsoDate): { after: CalendarEntry; displaces?: CalendarEntry } {
+function newEntry(state: PlannerState, personId: string, date: IsoDate, statusId: string, today: IsoDate): { after: CalendarEntry; displaces?: CalendarEntry[] } {
   const rules = rulesForDate(state, date, today);
-  const old = entryAt(state, personId, date, today);
-  const displaces = old && displacedByDuty(state, old, statusId, today) ? old : undefined;
-  const after: CalendarEntry = { id: newId('e'), personId, date, statusId, ruleVersion: rules.version, ...(displaces ? { note: displacedNote(state, displaces, today) } : {}) };
-  return { after, ...(displaces ? { displaces } : {}) };
+  const displaces = entriesAt(state, personId, date, today).filter((e) => displacedByDuty(state, e, statusId, today));
+  const after: CalendarEntry = { id: newId('e'), personId, date, statusId, ruleVersion: rules.version, ...(displaces.length ? { note: displacedNote(state, displaces, today) } : {}) };
+  return { after, ...(displaces.length ? { displaces } : {}) };
 }
 
 /**
@@ -149,7 +150,7 @@ function newEntry(state: PlannerState, personId: string, date: IsoDate, statusId
  */
 function applyChanges(state: PlannerState, request: AllocationRequest, changes: readonly Pick<ProposalChange, 'date' | 'before' | 'after' | 'displaces'>[], today: IsoDate): PlannerState {
   if (changes.some((c) => isProtectedPublished(state, c.date, request))) throw new DomainError(PUBLISHED_WITHOUT_PERMISSION);
-  const removed = new Set(changes.flatMap((c) => [c.before?.id, c.displaces?.id].filter((id): id is string => !!id)));
+  const removed = new Set(changes.flatMap((c) => [c.before?.id, ...(c.displaces ?? []).map((e) => e.id)].filter((id): id is string => !!id)));
   const added = changes.flatMap((c) => (c.after ? [c.after] : []));
   let next: PlannerState = { ...state, entries: state.entries.filter((e) => !removed.has(e.id)) };
   for (const e of added) {
@@ -649,7 +650,7 @@ export function proposalView(p: Proposal, role: Role): ProposalView {
   // Forslag er planleggernes; leser og systemarkitekt uten lokal myndighet får ingen.
   assertCan(role, 'editCalendar');
   const sees = seesExemptionDetails(role);
-  const change = (c: ProposalChange): ProposalChange => (sees ? c : { ...c, before: withoutExemption(c.before), after: withoutExemption(c.after), ...(c.displaces ? { displaces: withoutExemption(c.displaces) } : {}) });
+  const change = (c: ProposalChange): ProposalChange => (sees ? c : { ...c, before: withoutExemption(c.before), after: withoutExemption(c.after), ...(c.displaces ? { displaces: c.displaces.map((e) => withoutExemption(e)) } : {}) });
   return {
     request: p.request,
     today: p.today,
