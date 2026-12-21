@@ -181,7 +181,7 @@ describe('administrasjonen', () => {
       'arkitektB',
       'select public.funksjonsoversikt()',
     )
-    // Katalogen har også personalkalenderen (#616), gjentakelsene og aktivitetene i den (#701) og ferieplanleggingen (#1041), uten godkjenning
+    // Katalogen har også personalkalenderen (#616), gjentakelsene og aktivitetene i den (#701), ferieplanleggingen (#1041) og vaktforespørslene (#1242), uten godkjenning
     // og uten bryter i en ny database.
     expect(oversikt.funksjoner).toEqual([
       expect.objectContaining({ nokkel: 'personal-aktiviteter', godkjente_fagmiljoer: [], brytere: [] }),
@@ -190,6 +190,7 @@ describe('administrasjonen', () => {
       expect.objectContaining({ nokkel: 'personal-kalenderabonnement', godkjente_fagmiljoer: [], brytere: [] }),
       expect.objectContaining({ nokkel: 'personal', godkjente_fagmiljoer: [], brytere: [] }),
       expect.objectContaining({ nokkel: FUNKSJON, navn: 'Testfunksjon', godkjente_fagmiljoer: [], brytere: [] }),
+      expect.objectContaining({ nokkel: 'personal-vaktforesporsler', godkjente_fagmiljoer: [], brytere: [] }),
     ])
     expect(oversikt.fagmiljoer.find((f) => f.id === T)).toMatchObject({ testmiljo: true, navn: 'Testmiljø T' })
     expect(oversikt.fagmiljoer.find((f) => f.id === galleri.fagmiljo.A)).toMatchObject({ testmiljo: false })

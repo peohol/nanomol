@@ -578,7 +578,9 @@ describe('månedsvisningen', () => {
     const avatar = kort.querySelector('.kavatar')!
     expect([avatar.textContent, avatar.getAttribute('aria-hidden'), avatar.hasAttribute('data-liten')]).toEqual(['KP', 'true', true])
     await userEvent.click(kort)
-    expect(ctx.aapne).toHaveBeenCalledWith('f1', I_DAG, kort, { velg: false, omrade: false })
+    // Boblen åpnes på statusen kortet viser; vakten kan også merkes for vaktforespørslene (#1242).
+    expect(kort.getAttribute('data-oppforing')).toBe('e1')
+    expect(ctx.aapne).toHaveBeenCalledWith('f1', I_DAG, kort, { velg: false, omrade: false, oppforing: 'e1' })
     // Hele dagen er slippmål for en datoflytting (uten person).
     expect(kort.closest('.maned__dag')?.getAttribute('data-mal-dato')).toBe(I_DAG)
     expect(kort.closest('.maned__dag')?.hasAttribute('data-mal-person')).toBe(false)

@@ -55,6 +55,7 @@ med en migrasjon:
 | `frist` | Hvor lenge etter tidspunktet varselet fortsatt kan sendes (1 minutt–1 døgn, standard 15 minutter) |
 | `sti_monster` | Regulært uttrykk for adressene varslene kan åpne, i tillegg til den felles formen (en adresse i appen, `#/…`, høyst 300 tegn) |
 | `rekkefolge` | Rekkefølgen i innstillingene |
+| `obligatorisk` | Formålet står alltid på og er ikke et valg: det vises ikke blant valgene og kan ikke slås av (krever `standard`). Det følger likevel bryteren for enheten, utloggingen, medlemskapet, funksjonen og kontrollen (#1243; i dag bare `vaktforesporsel`) |
 
 Databasen kontrollerer at `tilgang` og `kontroll` har formen over. Appen viser
 et formål bare når det også står i `VARSELFORMAL`
@@ -327,6 +328,43 @@ funksjonen `personal-ferie`) varsler medarbeideren når ferieønskene er
 behandlet, med en tekst som ikke sier om de er godkjent. Det står også i
 «Min plan» og eies av Nanomol Personal
 ([personal-database.md](personal-database.md), «Ferieplanleggingen»).
+
+## Vaktforespørslene
+
+Formålet `vaktforesporsel` (#1242, #1243, bundet til funksjonen
+`personal-vaktforesporsler`) er obligatorisk: en forespørsel om å overta eller
+bytte en vakt har en frist, og må nå fram. Varselet på enheten sier bare
+«Vaktforespørsel» og «Det er nytt om en vaktforespørsel. Trykk for å se.»,
+aldri navn, vakter, fravær eller grunner, og åpner forespørselen
+(`#/personal/foresporsel/<id>/<fagmiljø-ID>`). Reglene, tekstene og
+kontrollen eies av Nanomol Personal ([personal-database.md](personal-database.md),
+«Vaktforespørslene»).
+
+## E-post
+
+Et formål kan også sende e-post, med de samme kontrollene som varslene på
+enheten (#1243; i dag bare `vaktforesporsel`). Eierprosjektet legger e-posten
+i køen `intern.epostko` med `intern.legg_i_epostko(formål, eposter)`
+(`{bruker, nokkel, emne, tekst, lenketekst, sti, senest}`, valgfritt
+`fagmiljo` og `data`) og avlyser med `intern.avlys_eposter(formål, nøkler)`.
+En nøkkel per hendelse og mottaker: den samme e-posten legges aldri inn to
+ganger, og nøkkelen er også `Idempotency-Key` hos Resend, så et nytt forsøk
+aldri gir to.
+
+- **Utsendingen** gjøres av serveren (`src/server/epost.ts`), i dag fra
+  klokken til vaktforespørslene hvert femte minutt og rett etter hver
+  handling. `public.epost_hent()` (bare tjenesterollen) gir det som skal
+  sendes nå, etter `intern.varsel_tillatt` (medlemskapet, funksjonen og
+  formålets kontroll, som for enhetene), og holder hver e-post i fem
+  minutter mens den sendes; `public.epost_kvitter(utfall)` fører utfallet.
+  Midlertidige feil prøves igjen, høyst fem ganger; det som har passert
+  `senest`, sendes ikke.
+- **Innholdet** er ren tekst fra eierprosjektets egne funksjoner, med en
+  lenke til `KANONISK_ADRESSE` + `sti` (aldri adressen e-posten ble laget
+  fra). Avsenderen er den samme som for engangskodene (`AVSENDER`).
+- **Nøkkelen** `RESEND_API_KEY` står bare i Vercels miljø. Uten den sendes
+  ingen e-post (køen står til den kommer eller fristen går ut), og ingenting
+  annet påvirkes.
 
 ## Et nytt formål
 

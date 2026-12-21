@@ -36,6 +36,7 @@ import { settDrag } from '../drag'
 import { meldPaaEscape } from '../escape'
 import { erPanoreringstast, panorererNa } from '../panorering'
 import { useAktivitetsflate } from '../../aktiviteter/kalender/flate'
+import { useVaktbytte, type Vaktbytte } from '../../foresporsler/Vaktbytte'
 import { useSerieredigering } from '../../gjentakelse/serieredigeringskontekst'
 import {
   aktivitetsstart,
@@ -53,6 +54,7 @@ import {
   vurderPeriode,
   vurderSlipp,
   type Aktivitetskilde,
+  type Byttekilde,
   type Flyttkilde,
   type Mal,
   type Periodeflyttkilde,
@@ -92,7 +94,11 @@ export interface Flytting {
 /** Det som flyttes med tastatur eller klikk: en registrering eller en hel periode (#923). */
 type Tastkilde = DropSource | Periodeflyttkilde
 
-const Kontekst = createContext<Flytting>({ aktiv: null, start: () => {}, avbryt: () => {} })
+const Kontekst = createContext<Flytting>({
+  aktiv: null,
+  start: () => {},
+  avbryt: () => {},
+})
 export const useFlytting = () => useContext(Kontekst)
 
 /** Hva som flyttes med tastatur eller klikk, til linjen og kunngjøringen: «Ferie for Ida Strand». */
@@ -125,7 +131,10 @@ const ENDRET = 'Kalenderen er endret. Velg på nytt.'
 /** Så langt (px) må musen flyttes før målet følger pekeren i tastaturflyttingen (#923). */
 const MUSEROM = 3
 
-const midt = (r: DOMRect): Punkt => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
+const midt = (r: DOMRect): Punkt => ({
+  x: r.left + r.width / 2,
+  y: r.top + r.height / 2,
+})
 const stille = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Taster i skrivefelt, bobler og linjen med Avbryt hører til dem, ikke til valget av mål. */
 const tarEgneTaster = (t: EventTarget | null) => iSkrivefelt(t) || (t instanceof Element && !!t.closest('.boble, .flyttlinje'))
@@ -188,6 +197,62 @@ function lagKort(el: HTMLElement): HTMLElement {
   return k
 }
 
+/** Vakten av samme type hos medarbeideren på målet, som et bytte gjelder (#1242). */
+function byttemalI(state: PlannerState, k: Pick<Byttekilde, 'entryId'>, m: DropTarget): PlannerState['entries'][number] | undefined {
+  const kilde = state.entries.find((e) => e.id === k.entryId)
+  if (!kilde || !m.personId) return undefined
+  return state.entries.find((e) => e.personId === m.personId && e.date === m.date && e.statusId === kilde.statusId && e.id !== kilde.id)
+}
+
+/** Et slipp i byttemodus: bare på en vakt av samme type som kan byttes nå; ellers hvorfor ikke, uten grunnen bak en skjerming. */
+function vurderBytteslipp(state: PlannerState, k: Byttekilde, m: DropTarget, vb: Vaktbytte | null, navn: (id: string) => string): Slipp {
+  const kilde = state.entries.find((e) => e.id === k.entryId)
+  if (!kilde || (m.personId === kilde.personId && m.date === kilde.date)) return { type: 'samme' }
+  const e = byttemalI(state, k, m)
+  const mal = e ? vb?.mal(e.id) : null
+  if (!e || !mal) return { type: 'nei', grunn: 'Slipp vakten på en av de markerte vaktene.' }
+  if (mal.type === 'utilgjengelig')
+    return {
+      type: 'nei',
+      grunn: mal.mal.utilgjengelig ?? `${navn(e.personId)} er for tiden utilgjengelig for vaktforespørsler.`,
+    }
+  if (mal.type === 'ugyldig')
+    return {
+      type: 'nei',
+      grunn: `Bytte med ${navn(e.personId)} går ikke etter vaktplanens regler.`,
+    }
+  return {
+    type: 'ok',
+    valg: {
+      kind: 'move',
+      tekst: `Foreslå bytte med ${navn(e.personId)}`,
+      under: [],
+      mulig: true,
+      ikon: 'bytt',
+    },
+  }
+}
+
+/**
+ * Valgboblen etter at en planlegger har sluppet sin egen vakt på en kollegas vakt av samme slag: i tillegg til den
+ * administrative endringen, «Foreslå vaktbytte», som sender et forslag kollegaen må godta (#1242, §6.7).
+ */
+function medForslag(state: PlannerState, k: DropSource, m: DropTarget, x: Slipp, vb: Vaktbytte | null, navn: (id: string) => string): Slipp {
+  if (x.type !== 'valg' || k.kind !== 'entry' || !vb?.tilgjengelig) return x
+  const kilde = state.entries.find((e) => e.id === k.entryId)
+  const mal = kilde && !vb.sperre(kilde) ? byttemalI(state, k, m) : undefined
+  if (!mal || mal.personId === kilde?.personId) return x
+  const forslag: Valg = {
+    kind: 'move',
+    tekst: 'Foreslå vaktbytte',
+    under: [`Planen endres først når ${navn(mal.personId)} har godtatt.`],
+    mulig: true,
+    ikon: 'bytt',
+    forslag: mal.id,
+  }
+  return { ...x, valg: [...x.valg, forslag] }
+}
+
 export function FlyttProvider({ children }: { children: ReactNode }) {
   const { state, today, commit, notify } = useKalender()
   const rett = useRett()
@@ -195,14 +260,32 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
   const flate = useAktivitetsflate()
   // En forekomst i en gjentakelse som flyttes til en annen dag, spør om omfanget først (#945).
   const serieredigering = useSerieredigering()
-  const kanFlytteNoe = rett.planlegger || rett.egne
+  // Å dra en egen publisert vakt foreslår et bytte (#1242); `null` utenfor kalenderen.
+  const vaktbytte = useVaktbytte()
+  const kanFlytteNoe = rett.planlegger || rett.egne || !!vaktbytte?.tilgjengelig
   const [tast, settTast] = useState<Tastkilde | null>(null)
   const [dialog, settDialog] = useState<Dialog | null>(null)
   const [kunngjoring, settKunngjoring] = useState('')
 
   // Det gjeldende, for lytterne og for vurderingen rett før lagring (A-FLY-04).
-  const live = useRef({ state, today, rett, dialog, flate, serieredigering })
-  live.current = { state, today, rett, dialog, flate, serieredigering }
+  const live = useRef({
+    state,
+    today,
+    rett,
+    dialog,
+    flate,
+    serieredigering,
+    vaktbytte,
+  })
+  live.current = {
+    state,
+    today,
+    rett,
+    dialog,
+    flate,
+    serieredigering,
+    vaktbytte,
+  }
   const aktiviteten = useCallback((k: Aktivitetskilde) => live.current.flate?.paDag(k.dag).find((f) => f.id === k.forekomst) ?? null, [])
 
   const navn = useCallback((id: string) => personById(live.current.state, id)?.name ?? 'ukjent', [])
@@ -217,6 +300,12 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     if (k.kind === 'aktivitet') return aktiviteten(k)?.kan_endre ? null : 'Bare den som eier aktiviteten, kan flytte den.'
     // En periode flyttes bare fra boblen, som alt har avgjort at den kan endres; planen prøver resten (#923).
     if (k.kind === 'periode') return null
+    if (k.kind === 'bytte') {
+      const e = s.entries.find((x) => x.id === k.entryId)
+      const vb = live.current.vaktbytte
+      if (!e) return 'Fant ikke vakten.'
+      return vb ? vb.sperre(e) : 'Vakten kan ikke byttes her.'
+    }
     if (r.planlegger) return null
     if (!r.egne) return OWN_BLOCK.planner
     // Registreringen som dras, for seg: en egen vakt ved siden av andre statuser dras ikke (#1028).
@@ -228,8 +317,9 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     const { state: s, rett: r, today: t } = live.current
     if (k.kind === 'aktivitet') return vurderAktivitet(aktiviteten(k), k.dag, m.date)
     if (k.kind === 'periode') return vurderPeriode(k, m, navn)
+    if (k.kind === 'bytte') return vurderBytteslipp(s, k, m, live.current.vaktbytte, navn)
     try {
-      return vurderSlipp(s, r.domeneRolle, k, m, t, r.sperreFor)
+      return medForslag(s, k, m, vurderSlipp(s, r.domeneRolle, k, m, t, r.sperreFor), live.current.vaktbytte, navn)
     } catch (e) {
       return { type: 'nei', grunn: (e as Error).message }
     }
@@ -243,7 +333,11 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
   const boble = useRef<HTMLDivElement>(null)
   const bobleTekst = useRef<HTMLParagraphElement>(null)
   const merke = useRef<HTMLSpanElement>(null)
-  const merket = useRef<{ el: HTMLElement; fb: Tilbakemelding | null; grunn: string } | null>(null)
+  const merket = useRef<{
+    el: HTMLElement
+    fb: Tilbakemelding | null
+    grunn: string
+  } | null>(null)
   /** Cellene en periode får på målet (#923): hele den nye plasseringen markeres, ikke bare dagen under pekeren. */
   const periodemal = useRef<HTMLElement[]>([])
 
@@ -289,7 +383,11 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
         slipp = vurder(k, m.target)
         const fb = markering(slipp)
         if (fb) m.el.setAttribute('data-slippmal', fb)
-        merket.current = { el: m.el, fb, grunn: slipp.type === 'nei' ? slipp.grunn : '' }
+        merket.current = {
+          el: m.el,
+          fb,
+          grunn: slipp.type === 'nei' ? slipp.grunn : '',
+        }
         const ny = k.kind === 'periode' && slipp.type === 'ok' ? k.vurder(m.target.date) : null
         if (k.kind === 'periode' && ny && !('grunn' in ny)) {
           periodemal.current = alleMal()
@@ -351,6 +449,16 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     [avslutt, commit, notify],
   )
 
+  /** Et valg i valgboblen: endringen, eller «Foreslå vaktbytte», som åpner forslaget i stedet for å endre planen. */
+  const velgValg = useCallback(
+    (d: Dialog, v: Valg) => {
+      if (!v.forslag || d.kilde.kind !== 'entry') return lagre(d.kilde, d.mal, v, d.grunnlag)
+      avslutt()
+      live.current.vaktbytte?.start(d.kilde.entryId, v.forslag)
+    },
+    [lagre, avslutt],
+  )
+
   /**
    * Slipp på målet: lagre direkte når det er entydig, ellers vis valgene. Fra
    * tastaturet blir et slipp som ikke er mulig, stående, så et annet mål kan
@@ -365,6 +473,13 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
         const f = aktiviteten(k)
         const flytt = live.current.flate?.flytt
         if (x.type === 'ok' && f && flytt) void flytt(f, aktivitetsstart(f, k.dag, m.target.date)).catch((e: unknown) => notify(e instanceof Error ? e.message : String(e), 'error'))
+        else if (x.type === 'nei') notify(x.grunn, 'error')
+        return
+      }
+      // Et bytte lagres ikke her: et gyldig mål åpner bekreftelsen, og byttemodusen står til den er avgjort (#1242).
+      if (k.kind === 'bytte') {
+        const e = x.type === 'ok' ? byttemalI(live.current.state, k, m.target) : undefined
+        if (e) live.current.vaktbytte?.velg(e.id)
         else if (x.type === 'nei') notify(x.grunn, 'error')
         return
       }
@@ -384,7 +499,16 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
         avslutt()
         if (fraTastatur) settKunngjoring('Ingenting er endret.')
       } else if (x.type === 'ok') lagre(k, m.target, x.valg)
-      else if (x.type === 'valg') settDialog({ kilde: k, mal: m.target, etikett: x.etikett, valg: x.valg, anker: m.el, punkt, grunnlag: live.current.state })
+      else if (x.type === 'valg')
+        settDialog({
+          kilde: k,
+          mal: m.target,
+          etikett: x.etikett,
+          valg: x.valg,
+          anker: m.el,
+          punkt,
+          grunnlag: live.current.state,
+        })
       else if (fraTastatur) settKunngjoring(`Ikke mulig: ${x.grunn}`)
       else notify(x.grunn, 'error')
     },
@@ -400,7 +524,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     const { rett: r, today: t } = live.current
     const vurdert = (s: PlannerState): Slipp => {
       try {
-        return vurderSlipp(s, r.domeneRolle, d.kilde, d.mal, t, r.sperreFor)
+        return medForslag(s, d.kilde, d.mal, vurderSlipp(s, r.domeneRolle, d.kilde, d.mal, t, r.sperreFor), live.current.vaktbytte, navn)
       } catch (e) {
         return { type: 'nei', grunn: (e as Error).message }
       }
@@ -409,7 +533,13 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     const dager = berorteDager(d.grunnlag, d.kilde, d.mal)
     if (!valgForeldet(d.grunnlag, state, dager, vurdert(d.grunnlag), naa)) return
     if (naa.type === 'valg') {
-      settDialog({ ...d, etikett: naa.etikett, valg: naa.valg, grunnlag: state, endret: true })
+      settDialog({
+        ...d,
+        etikett: naa.etikett,
+        valg: naa.valg,
+        grunnlag: state,
+        endret: true,
+      })
       settKunngjoring(ENDRET)
     } else {
       avslutt()
@@ -417,7 +547,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       notify(tekst, 'error')
       settKunngjoring(tekst)
     }
-  }, [state, avslutt, notify])
+  }, [state, avslutt, notify, navn])
 
   /** Det som dras nå, til ny vurdering når kalenderen endres under draget. */
   const draKilde = useRef<Flyttkilde | null>(null)
@@ -439,9 +569,22 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       sist: 0,
       ramme: 0,
     }
-    let trykk: { kilde: Flyttkilde; el: HTMLElement; start: Punkt; id: number; beroring: boolean; timer: number } | null = null
+    let trykk: {
+      kilde: Flyttkilde
+      el: HTMLElement
+      start: Punkt
+      id: number
+      beroring: boolean
+      timer: number
+    } | null = null
     // `beveget`: på berøring flyttes ingenting før fingeren har beveget seg etter det lange trykket.
-    let dra: { kilde: Flyttkilde; el: HTMLElement; beroring: boolean; start: Punkt; beveget: boolean } | null = null
+    let dra: {
+      kilde: Flyttkilde
+      el: HTMLElement
+      beroring: boolean
+      start: Punkt
+      beveget: boolean
+    } | null = null
     let rulling = 0
     let topp = 0
     let hindreKlikk = 0
@@ -489,7 +632,9 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       let loddrett = false
       const felt = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(p.x, p.y)?.closest<HTMLElement>('[data-rull]') : null
       if (felt) {
-        const { dx, dy } = kantrulling(p, felt.getBoundingClientRect(), { venstre: Number(felt.dataset.rull) || 0 })
+        const { dx, dy } = kantrulling(p, felt.getBoundingClientRect(), {
+          venstre: Number(felt.dataset.rull) || 0,
+        })
         const fx = felt.scrollLeft
         const fy = felt.scrollTop
         if (dx) felt.scrollLeft += dx
@@ -513,19 +658,30 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       const t = trykk
       trykk = null
       clearTimeout(t.timer)
-      dra = { kilde: t.kilde, el: t.el, beroring: t.beroring, start: t.start, beveget: !t.beroring }
+      dra = {
+        kilde: t.kilde,
+        el: t.el,
+        beroring: t.beroring,
+        start: t.start,
+        beveget: !t.beroring,
+      }
       draKilde.current = t.kilde
       const kort = lagKort(t.el)
       kortPlass.current?.replaceChildren(kort)
       const r = t.el.getBoundingClientRect()
       anim.start = midt(r)
       anim.kort = { ...anim.start }
-      anim.str = { w: Math.max(24, kort.offsetWidth || r.width), h: Math.max(18, kort.offsetHeight || r.height) }
+      anim.str = {
+        w: Math.max(24, kort.offsetWidth || r.width),
+        h: Math.max(18, kort.offsetHeight || r.height),
+      }
       anim.oppstart = 0
       anim.maling = spissFor(t.start, t.beroring)
       anim.spiss = { ...anim.maling }
       topp = Math.max(0, document.querySelector('.toppmeny')?.getBoundingClientRect().bottom ?? 0)
       t.el.setAttribute('data-flyttes', '')
+      // Et drag av en egen vakt setter kalenderen i byttemodus, med målene merket (#1242).
+      if (t.kilde.kind === 'bytte' && live.current.vaktbytte?.aktiv !== t.kilde.entryId) live.current.vaktbytte?.start(t.kilde.entryId)
       settDrag(true)
       if (lag.current) lag.current.dataset.modus = 'dra'
       if (t.beroring) navigator.vibrate?.(12)
@@ -711,7 +867,10 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     // En periode begynner i dagen som havner på målet (første dag, #926), ellers i dagen som er åpnet, når den ikke vises.
     const celler =
       kilde.kind === 'periode'
-        ? [kilde.grep, kilde.apnet].map((date) => ({ personId: kilde.personId, date }))
+        ? [kilde.grep, kilde.apnet].map((date) => ({
+            personId: kilde.personId,
+            date,
+          }))
         : [e ? { personId: e.personId, date: e.date } : null]
     const forste = fraKilde() ?? celler.reduce<HTMLElement | null>((el, c) => el ?? (c ? (malFor(c.personId, c.date)?.el ?? null) : null), null) ?? alleMal()[0]?.el ?? null
     velg(forste, true)
@@ -834,7 +993,14 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     avslutt()
     settKunngjoring('Flyttingen er avbrutt. Ingenting er endret.')
   }, [avslutt])
-  const verdi = useMemo<Flytting>(() => ({ aktiv: tast?.kind === 'entry' ? tast.entryId : null, start, avbryt }), [tast, start, avbryt])
+  const verdi = useMemo<Flytting>(
+    () => ({
+      aktiv: tast?.kind === 'entry' ? tast.entryId : null,
+      start,
+      avbryt,
+    }),
+    [tast, start, avbryt],
+  )
 
   const hva = tast ? tastnavn(tast, state, navn) : ''
 
@@ -853,7 +1019,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
             document.body,
           )
         : null}
-      {dialog ? <Valgboble dialog={dialog} onVelg={(v) => lagre(dialog.kilde, dialog.mal, v, dialog.grunnlag)} onLukk={avbryt} /> : null}
+      {dialog ? <Valgboble dialog={dialog} onVelg={(v) => velgValg(dialog, v)} onLukk={avbryt} /> : null}
       {createPortal(
         <>
           <div className="kun-skjermleser" role="status" aria-live="polite">
@@ -909,7 +1075,7 @@ function Valgboble({ dialog, onVelg, onLukk }: { dialog: Dialog; onVelg: (v: Val
         {dialog.endret ? <p className="flyttvalg__endret">{ENDRET}</p> : null}
         {dialog.valg.map((v, i) => (
           <button
-            key={`${v.kind}-${v.motpart ?? ''}`}
+            key={`${v.kind}-${v.motpart ?? ''}-${v.forslag ?? ''}`}
             type="button"
             className="flyttvalg__valg"
             aria-disabled={v.mulig ? undefined : true}

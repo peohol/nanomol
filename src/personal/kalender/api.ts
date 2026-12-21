@@ -6,7 +6,7 @@
  */
 import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
-import type { Databasefeil } from '../../auth/databasefeil'
+import { UVENTET_FEIL, type Databasefeil } from '../../auth/databasefeil'
 import { FinnesIkke } from '../grunnlag'
 import { bruddEller, feiltekst } from '../kallfeil'
 import { lesOppforing, lesOppforinger, objekt, tekst, type Endring, type Lestoppforing } from './data'
@@ -69,7 +69,12 @@ export interface Kalendersvar {
 export const hentKalendersvar = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Kalendersvar> =>
   kall('personal_kalender', { fagmiljo, fra, til }, (svar) => {
     const o = objekt(svar)
-    return { fra, til, oppforinger: lesOppforinger(o.oppforinger), grunnlagsklokke: tekst(o.grunnlagsklokke) }
+    return {
+      fra,
+      til,
+      oppforinger: lesOppforinger(o.oppforinger),
+      grunnlagsklokke: tekst(o.grunnlagsklokke),
+    }
   })
 
 /** Oppføringene i tidsrommet (høyst 400 dager), slik rollen får se dem. */
@@ -97,7 +102,14 @@ export const lesEndredeCeller = (svar: unknown): Endretcelle[] =>
     const o = objekt(c)
     if (typeof o.medarbeider !== 'string' || typeof o.dato !== 'string') return []
     const oppforing = lesOppforing(o.oppforing)
-    return [{ personId: o.medarbeider, date: o.dato, oppforing, alle: Array.isArray(o.alle) ? lesOppforinger(o.alle) : oppforing ? [oppforing] : [] }]
+    return [
+      {
+        personId: o.medarbeider,
+        date: o.dato,
+        oppforing,
+        alle: Array.isArray(o.alle) ? lesOppforinger(o.alle) : oppforing ? [oppforing] : [],
+      },
+    ]
   })
 
 /** Endringene, lagret samlet eller ikke i det hele tatt; svaret er cellene etterpå. */
@@ -105,8 +117,8 @@ export const endreKalender = (fagmiljo: string, endringer: readonly Endring[]): 
   kall('personal_endre_kalender', { fagmiljo, endringer }, lesEndredeCeller)
 
 /** Hva slags opphav en endring av en status har (`personal.opphavsrad`, #955). */
-export type Opphavsslag = 'egen' | 'planlegger' | 'fordeling' | 'aktivitet' | 'gjentakelse' | 'system' | 'medlemskap' | 'ukjent'
-const OPPHAVSSLAG: readonly Opphavsslag[] = ['egen', 'planlegger', 'fordeling', 'aktivitet', 'gjentakelse', 'system', 'medlemskap', 'ukjent']
+export type Opphavsslag = 'egen' | 'planlegger' | 'fordeling' | 'aktivitet' | 'gjentakelse' | 'system' | 'medlemskap' | 'vaktforesporsel' | 'ukjent'
+const OPPHAVSSLAG: readonly Opphavsslag[] = ['egen', 'planlegger', 'fordeling', 'aktivitet', 'gjentakelse', 'system', 'medlemskap', 'vaktforesporsel', 'ukjent']
 
 /** Én endring i opphavet: når, hva slags, og hvem (medarbeideren, navnet og rollen i kalenderen da, når de er kjent). */
 export interface Opphavsrad {
@@ -131,7 +143,13 @@ const lesOpphavsrad = (v: unknown): Opphavsrad | undefined => {
   const medarbeider = tekst(o.medarbeider)
   const navn = tekst(o.navn)
   const rolle = o.rolle === 'localAdmin' || o.rolle === 'planner' ? o.rolle : undefined
-  return { kl, slag, ...(medarbeider ? { medarbeider } : {}), ...(navn ? { navn } : {}), ...(rolle ? { rolle } : {}) }
+  return {
+    kl,
+    slag,
+    ...(medarbeider ? { medarbeider } : {}),
+    ...(navn ? { navn } : {}),
+    ...(rolle ? { rolle } : {}),
+  }
 }
 
 /**
@@ -145,3 +163,37 @@ export const hentStatusopphav = (fagmiljo: string, medarbeider: string, dato: Is
     const endret = lesOpphavsrad(o.endret)
     return { ...(lagtInn ? { lagtInn } : {}), ...(endret ? { endret } : {}) }
   })
+
+/** Et serverendepunkt avviste innloggingen eller rollen (401, 403): rollen må bekreftes på nytt. */
+export class AvvistTilgang extends Kalenderfeil {
+  constructor(message: string) {
+    super(message, false)
+    this.name = 'AvvistTilgang'
+  }
+}
+
+/**
+ * Et kall til et av Personals serverendepunkter (`/api/personal-*`) med den
+ * innloggedes token. Svarer med svaret, eller kaster feilen: `FinnesIkke`
+ * (404), `AvvistTilgang` (401, 403) eller `Kalenderfeil` med meldingen fra
+ * serveren og om det var en konflikt (409).
+ */
+export async function tilServeren(adresse: string, kropp: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const { data } = await klient().auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new AvvistTilgang('Du er ikke logget inn.')
+  const res = await fetch(adresse, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(kropp),
+  }).catch(() => null)
+  const svar = objekt(await res?.json().catch(() => null))
+  if (res?.status === 404) throw new FinnesIkke()
+  if (res?.status === 401 || res?.status === 403) throw new AvvistTilgang(tekst(svar.feil) ?? UVENTET_FEIL)
+  if (!res?.ok)
+    throw new Kalenderfeil(tekst(svar.feil) ?? UVENTET_FEIL, svar.konflikt === true || res?.status === 409, undefined, res ? String(res.status) : undefined)
+  return svar
+}

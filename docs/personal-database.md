@@ -1398,6 +1398,55 @@ valgt, lagres ferdig også når man går fra siden (en feil ingen så, vises nes
 gang); ved øktskiftet lukkes det med en gang, og hver lagring sendes bare med
 innloggingen til kontoen den hører til (`src/auth/kontobundet.ts`).
 
+## Vaktforespørslene (#1242, #1243)
+
+`*_personal_vaktforesporsler.sql`; reglene i personal.md §6.7. Databasen
+holder tilstanden, tilgangen og atomisiteten; reglene som trenger vaktfritaket
+og kvalifikasjonene (hvem som kan ta vakten, rangeringen, fristene, om et
+bytte er lovlig), regnes på serveren (`src/personal/foresporsler/motor.ts`
+med `_delt/personal/vaktforesporsler.ts`), aldri i nettleseren.
+
+**Tabellene** (ingen grunner, ingen fritekst):
+
+| Tabell | Hva |
+| --- | --- |
+| `personal.vaktforesporsler` | Én forespørsel: art (`overtakelse`, `bytte`), initiativtakeren, vakten og (bytte) kollegaens vakt med revisjonene, sluttfristen, tilstanden (`aktiv`, `gjennomfort`, `avslatt`, `utlopt`, `ingen`, `trukket`, `ugyldig`) og når den skal vurderes på nytt (`vurderes_kl`). Avsluttede slettes etter 30 dager |
+| `personal.vaktforesporsel_mottakere` | Hvem som er spurt, svarfristen og om hens del er avsluttet (`avslatt`, `utlopt`, `uaktuell`). Slettes når forespørselen avsluttes |
+| `personal.vaktforesporsel_vakter` | Vaktene en aktiv forespørsel binder (én aktiv per vakt, unik) |
+| `personal.mottatte_vaktforesporsler` | Bare tidspunktet for hver mottatte forespørsel om overtakelse, uten utfall og vakt, i 30 dager (rangeringen) |
+| `public.personal_foresporselklokker` | Dørklokken per medarbeider (sanntid); radsikkerheten gir bare den innloggedes egne |
+
+**Nettleseren** (`authenticated`, med funksjonen og `view`):
+`personal_vaktforesporsler(fagmiljø)` gir de innkommende, de en har sendt,
+den innloggedes egne vakter som er bundet av en aktiv forespørsel (aldri
+andres: en kollegas bundne vakt ser ut som enhver vakt som ikke kan byttes,
+også i byttemålene og avslaget), tidssonen og om fagmiljøet er et testmiljø
+(appen viser da prøvehjelpen for systemarkitekter); `personal_vaktforesporsel(fagmiljø, id)` gir én (lenken), eller at den
+ikke lenger er aktiv for den innloggede; `personal_avsla_vaktforesporsel`,
+`personal_trekk_vaktforesporsel` (`PT409` når den ikke er aktiv) og
+`personal_vaktforesporsel_vist`.
+
+**Serveren** (`service_role`, med den innloggede som `bruker`):
+`personal_vaktforesporsel_grunnlag`, `personal_opprett_vaktforesporsel`,
+`personal_godta_vaktforesporsel` (med revisjonene serveren kontrollerte;
+gjennomfører endringen atomisk med opphavet `vaktforesporsel` i historikken),
+`personal_vaktforesporsel_steg` (spør neste, venter eller avslutter, med
+forventet tilstand så to kjøringer aldri spør to), `personal_vaktforesporsler_forfalt`
+(klokken) og `personal_vaktforesporsel_hopp` (prøvehjelpen, bare
+systemarkitekter i et testmiljø).
+
+**Endringer i kalenderen** (utløserne på `personal.oppforinger`): tas en
+bundet vakt bort eller endres, avsluttes forespørselen (`ugyldig`); en
+endring hos den som har forespørselen nå, eller i et fagmiljø der en
+overtakelse venter, gir ny vurdering.
+
+**Varslene:** kategorien `vaktforesporsler` i bjella (obligatorisk), formålet
+`vaktforesporsel` for enhetene (obligatorisk, `enhetsvarsler.md`) og
+e-postkøen `intern.epostko` med en nøkkel per hendelse og mottaker. Alt går
+til kontoene som er medarbeideren (`personal.varselmottakere`, i et testmiljø
+også «Vis som»), og kontrolleres rett før utsending
+(`personal.vaktforesporsel_varselkontroll`).
+
 ## Gjentakelsene (#701, A1)
 
 `*_personal_gjentakelse.sql` (docs/personal-aktiviteter.md §9.1–9.2):

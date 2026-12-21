@@ -28,7 +28,7 @@ import { kall as les } from '../kalender/api'
 import { liste, objekt, tall, tekst } from '../kalender/data'
 import { lesDel } from '../gjentakelse/statusserieapi'
 
-const OPPHAV = new Set<string>(['fordeling', 'aktivitet', 'gjentakelse', 'system', 'medlemskap'])
+const OPPHAV = new Set<string>(['fordeling', 'aktivitet', 'gjentakelse', 'system', 'medlemskap', 'vaktforesporsel'])
 const HENDELSER = new Set<string>(['endring', 'unntak', 'gjenopprettet', 'utvidelse', 'avsluttet'])
 const OMFANG = new Set<string>(['dag', 'periode', 'forekomst', 'fremtidige', 'gjentakelse'])
 const UNNTAK = new Set<string>(['utelatt', 'slettet', 'endret', 'hoppet_over'])
@@ -81,7 +81,11 @@ function lesAktor(v: unknown): Aktor {
   const medarbeider = tekst(o.medarbeider)
   const navn = tekst(o.navn)
   const rolle = tekst(o.rolle)
-  return { ...(medarbeider ? { medarbeider } : {}), ...(navn ? { navn } : {}), ...(rolle && ROLLER.has(rolle) ? { rolle: rolle as Aktor['rolle'] } : {}) }
+  return {
+    ...(medarbeider ? { medarbeider } : {}),
+    ...(navn ? { navn } : {}),
+    ...(rolle && ROLLER.has(rolle) ? { rolle: rolle as Aktor['rolle'] } : {}),
+  }
 }
 
 function lesBilde(v: unknown): Seriebilde | null {
@@ -101,7 +105,14 @@ function lesBilde(v: unknown): Seriebilde | null {
     const art = tekst(x.art)
     return d && art && UNNTAK.has(art) ? [{ dato: d, art: art as Serieunntak['art'] }] : []
   })
-  return { serie, medarbeider, kl, hendelse: hendelse as Seriehendelse, ...(dato ? { dato } : {}), ...(deler ? { deler: deler as Seriedel[], unntak } : {}) }
+  return {
+    serie,
+    medarbeider,
+    kl,
+    hendelse: hendelse as Seriehendelse,
+    ...(dato ? { dato } : {}),
+    ...(deler ? { deler: deler as Seriedel[], unntak } : {}),
+  }
 }
 
 function lesPublisering(v: unknown): Publiseringsrad | null {
@@ -120,7 +131,15 @@ function lesGjenoppretting(v: unknown): Gjenopprettingsrad | null {
   const tilstand = tekst(o.tilstand)
   if (!medarbeider || !kl || !omfang || !OMFANG.has(omfang) || !fra || !tilstand) return null
   const til = tekst(o.til)
-  return { medarbeider, kl, omfang: omfang as Gjenopprettingsomfang, fra, ...(til ? { til } : {}), tilstand, ...(o.foer === true ? { foer: true } : {}) }
+  return {
+    medarbeider,
+    kl,
+    omfang: omfang as Gjenopprettingsomfang,
+    fra,
+    ...(til ? { til } : {}),
+    tilstand,
+    ...(o.foer === true ? { foer: true } : {}),
+  }
 }
 
 function lesHistorikkdata(v: unknown): Historikkdata {
@@ -142,7 +161,13 @@ function lesCelle(v: unknown): Naacelle | null {
   const serie = tekst(o.serie)
   const aktivitet = tekst(o.aktivitet)
   const id = tekst(o.id)
-  return { dato, ...t, ...(id ? { id } : {}), ...(serie ? { serie } : {}), ...(aktivitet ? { aktivitet } : {}) }
+  return {
+    dato,
+    ...t,
+    ...(id ? { id } : {}),
+    ...(serie ? { serie } : {}),
+    ...(aktivitet ? { aktivitet } : {}),
+  }
 }
 
 /** Svaret fra `personal_registreringshistorikk`. Kaster når det mangler det historikken bygger på. */
@@ -152,7 +177,13 @@ export function lesRegistreringsdata(v: unknown): Registreringsdata {
   const fra = tekst(o.fra)
   const til = tekst(o.til)
   if (!medarbeider || !fra || !til) throw new Error('Historikken har feil form.')
-  return { ...lesHistorikkdata(v), medarbeider, fra, til, celler: liste(o.celler).flatMap((c) => lesCelle(c) ?? []) }
+  return {
+    ...lesHistorikkdata(v),
+    medarbeider,
+    fra,
+    til,
+    celler: liste(o.celler).flatMap((c) => lesCelle(c) ?? []),
+  }
 }
 
 /** Historikken for registreringen medarbeideren har (eller ikke har) i tidsrommet. */

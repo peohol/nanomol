@@ -5,12 +5,9 @@
  */
 import type { AllocationRequest, Workload } from '@delt/personal/allocation'
 import type { IsoDate } from '@delt/personal/types'
-import { klient } from '../../auth/klient'
-import { UVENTET_FEIL } from '../../auth/databasefeil'
 import type { Forslagsvisning } from '../fordeling/forslag'
-import { FinnesIkke } from '../grunnlag'
-import { kall, Kalenderfeil, lesEndredeCeller, type Endretcelle } from './api'
-import { objekt, tekst, type Endring } from './data'
+import { kall, lesEndredeCeller, tilServeren, type Endretcelle } from './api'
+import { objekt, type Endring } from './data'
 import { FORDELINGSADRESSE, lesKladdsvar, type KladdcelleInn, type KladdcelleUt, type Kladdendring, type Kladdsvar } from './kladdmodell'
 
 /** Kladden, publisert omfang og den siste publiseringen (bare for dem som redigerer kalenderen). */
@@ -47,30 +44,8 @@ export const publiserKladd = (fagmiljo: string, revisjon: number, udekket: numbe
 export const trekkTilbake = (fagmiljo: string, publisering: number): Promise<Kladdsvar> =>
   kall('personal_trekk_tilbake', { fagmiljo, publisering }, lesKladdsvar)
 
-/** Serverendepunktet avviste innloggingen eller rollen (401, 403): rollen må bekreftes på nytt. */
-export class AvvistTilgang extends Kalenderfeil {
-  constructor(message: string) {
-    super(message, false)
-    this.name = 'AvvistTilgang'
-  }
-}
-
-/** Et kall til serverendepunktet for fordelingen, med den innloggedes token. Svarer med svaret, eller kaster feilen. */
-async function tilFordelingen(kropp: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const { data } = await klient().auth.getSession()
-  const token = data.session?.access_token
-  if (!token) throw new AvvistTilgang('Du er ikke logget inn.')
-  const res = await fetch(FORDELINGSADRESSE, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify(kropp),
-  }).catch(() => null)
-  const svar = objekt(await res?.json().catch(() => null))
-  if (res?.status === 404) throw new FinnesIkke()
-  if (res?.status === 401 || res?.status === 403) throw new AvvistTilgang(tekst(svar.feil) ?? UVENTET_FEIL)
-  if (!res?.ok) throw new Kalenderfeil(tekst(svar.feil) ?? UVENTET_FEIL, svar.konflikt === true)
-  return svar
-}
+/** Et kall til serverendepunktet for fordelingen. */
+const tilFordelingen = (kropp: Record<string, unknown>) => tilServeren(FORDELINGSADRESSE, kropp)
 
 /**
  * «Lag forslag» og «Oppdater forslaget»: serveren lager forslaget for
@@ -92,7 +67,10 @@ export async function lagForslag(
     tillatPublisert: request.allowPublished === true,
     forventetRevisjon,
   })
-  return { svar: lesKladdsvar(svar.kladd), forslag: svar.forslag as Forslagsvisning }
+  return {
+    svar: lesKladdsvar(svar.kladd),
+    forslag: svar.forslag as Forslagsvisning,
+  }
 }
 
 /** Vaktbelastningen `fra`–`til`, regnet på serveren (P4d). */

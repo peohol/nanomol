@@ -52,6 +52,8 @@ const SVARER_OM_SEG_SELV: Readonly<Record<string, boolean | string | readonly st
   'mine_fritaksfagmiljoer()': [],
   // #633: fagmiljøene der den innloggede selv har en handling i kalenderen.
   'mine_personalfagmiljoer(handling text)': [],
+  // #1242: medarbeiderne den innloggede selv er i vaktforespørslene, til dørklokken.
+  'mine_vaktforesporselmedarbeidere()': [],
   // P6: gruppene den innloggede kan lese.
   'mine_lesbare_grupper()': [],
   // Gruppesymbolene: gruppene den innloggede styrer.

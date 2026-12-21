@@ -1,0 +1,283 @@
+// @vitest-environment jsdom
+/**
+ * Vaktforespørslene i nettleseren (#1242, docs/personal-design.md «Vaktforespørsler»), med databasen og
+ * serverendepunktet erstattet og bare syntetiske data:
+ *
+ * - banneret på forsiden: antallet, nærmeste frist først, sterkere markering når fristen er nær, bare
+ *   innkommende, og ingenting når funksjonen er av;
+ * - vinduet åpnes av seg selv én gang for forespørsler mottakeren ikke har sett, og merker dem sett; Escape og
+ *   «Bestem senere» lukker uten å svare, og det åpnes ikke igjen ved neste inngang;
+ * - avslå og godta er like enkle (samme knappetype), svaret sendes én gang, og forespørselen forsvinner fra
+ *   banneret med en gang;
+ * - en overtakelse sier aldri hvem som gir vakten bort; et bytte viser tabellen Nå / Etter bytte;
+ * - en forespørsel som ikke er aktiv lenger, sier det uten å si hvorfor.
+ *
+ * At databasen gir den innloggede bare egne forespørsler, og ikke hvem som er spurt, prøves i
+ * `vaktforesporsler.db.test.ts`.
+ */
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const T = 3_600_000
+const NAA = Date.UTC(2027, 0, 11, 9, 0) // mandag 11. januar 2027 kl. 10.00 i Oslo
+
+type Rad = Record<string, unknown>
+const db = vi.hoisted(() => ({
+  kall: [] as { funksjon: string; argumenter: Record<string, unknown> }[],
+  innkommende: [] as Rad[],
+  utgaende: [] as Rad[],
+  av: false,
+  server: [] as Record<string, unknown>[],
+  serversvar: { status: 200, kropp: {} as Record<string, unknown> },
+  /** Den ene forespørselen fra en lenke. */
+  enkelt: null as Rad | null,
+}))
+
+vi.mock('../../auth/klient', () => ({
+  klient: () => ({
+    auth: { getSession: async () => ({ data: { session: { access_token: 'syntetisk' } } }) },
+    rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
+      db.kall.push({ funksjon, argumenter })
+      if (funksjon === 'personal_vaktforesporsler')
+        return db.av
+          ? { data: null, error: { message: 'Finnes ikke.', code: 'P0002' } }
+          : {
+              data: {
+                naa: new Date(NAA).toISOString(),
+                i_dag: '2027-01-11',
+                tidssone: 'Europe/Oslo',
+                innkommende: db.innkommende,
+                utgaende: db.utgaende,
+                bundne: [],
+              },
+              error: null,
+            }
+      if (funksjon === 'personal_vaktforesporsel')
+        return db.enkelt
+          ? { data: { ...db.enkelt, naa: new Date(NAA).toISOString(), tidssone: 'Europe/Oslo' }, error: null }
+          : { data: null, error: { message: 'Finnes ikke.', code: 'P0002' } }
+      if (funksjon === 'personal_vaktforesporsel_vist') return { data: (argumenter.foresporsler as unknown[]).length, error: null }
+      return { data: null, error: { message: `Ukjent funksjon ${funksjon}` } }
+    },
+  }),
+}))
+
+/** Dørklokken: lytterne, så testen kan ringe som om noe ble endret på en annen enhet. */
+const klokke = vi.hoisted(() => ({ lyttere: new Set<{ vedRinging: (n: number | null) => void }>() }))
+vi.mock('../../sanntid/dorklokke', async (original) => ({
+  ...(await original<object>()),
+  lagAbonner: () => (_gruppe: string | null, valg: { vedRinging: (n: number | null) => void }) => {
+    klokke.lyttere.add(valg)
+    return () => klokke.lyttere.delete(valg)
+  },
+}))
+const ring = () => {
+  for (const l of [...klokke.lyttere]) l.vedRinging(null)
+}
+
+const { Foresporselbeskjed, bannertittel } = await import('../../personal/foresporsler/Foresporselbeskjed')
+const { stoppForesporslene } = await import('../../personal/foresporsler/lager')
+const { Foresporselvinduet, vinduet } = await import('../../personal/foresporsler/Foresporselvindu')
+
+const FAGMILJO = { id: 'S', nokkel: 'sandkasse', navn: 'Sandkasse', standard: false } as unknown as import('../../auth/rettigheter').Fagmiljoreferanse
+
+const overtakelse = (id: string, dato: string, svarfrist: number, vist = false): Rad => ({
+  id,
+  fagmiljo: 'S',
+  art: 'overtakelse',
+  rolle: 'mottaker',
+  tilstand: 'aktiv',
+  dato,
+  status: 'vakt1',
+  navn: 'Vakt 1',
+  oppforing: `o-${id}`,
+  sluttfrist: new Date(NAA + 20 * 24 * T).toISOString(),
+  svarfrist: new Date(svarfrist).toISOString(),
+  vist: vist ? new Date(NAA - T).toISOString() : null,
+  dagen: [{ status: 'hjemmekontor', navn: 'Hjemmekontor' }],
+  naermeste: [{ dato: '2027-01-20', status: 'vakt2', navn: 'Vakt 2' }],
+})
+
+const bytte = (id: string): Rad => ({
+  ...overtakelse(id, '2027-01-26', NAA + 40 * T),
+  art: 'bytte',
+  initiativtaker: 'Ingrid Testesen',
+  motpart: { dato: '2027-01-19', oppforing: 'o-min', navn: 'Ola Testmann' },
+})
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.removeAttribute('open')
+    this.dispatchEvent(new Event('close'))
+  }
+})
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NAA })
+  globalThis.fetch = vi.fn(async (_adresse: string, init?: RequestInit) => {
+    db.server.push(JSON.parse(String(init?.body)))
+    return new Response(JSON.stringify(db.serversvar.kropp), { status: db.serversvar.status })
+  }) as unknown as typeof fetch
+})
+
+afterEach(() => {
+  cleanup()
+  act(() => vinduet.sett(null))
+  stoppForesporslene()
+  vi.useRealTimers()
+  db.kall = []
+  db.server = []
+  db.innkommende = []
+  db.utgaende = []
+  db.av = false
+  db.serversvar = { status: 200, kropp: {} }
+  db.enkelt = null
+})
+
+const banner = () => screen.queryByRole('region', { name: 'Vaktforespørsler' })
+const vindu = () => screen.queryByRole('dialog')
+/** Escape slik nettleseren gjør det: `cancel`, og lukking når ingen stanser den (jsdom lukker ikke selv). */
+const escape = (el: HTMLElement) => {
+  const dialog = el.closest('dialog')!
+  if (fireEvent(dialog, new Event('cancel', { cancelable: true }))) act(() => dialog.close())
+}
+const vis = async () => {
+  const r = render(<Foresporselbeskjed fagmiljo={FAGMILJO} />)
+  await waitFor(() => expect(db.kall.some((k) => k.funksjon === 'personal_vaktforesporsler')).toBe(true))
+  return r
+}
+
+describe('banneret på forsiden', () => {
+  it('sier antallet i ord', () => {
+    expect(bannertittel(1)).toBe('Du har en vaktforespørsel')
+    expect(bannertittel(3)).toBe('Du har tre vaktforespørsler')
+    expect(bannertittel(12)).toBe('Du har 12 vaktforespørsler')
+  })
+
+  it('viser den med nærmeste frist, med fristen i fagmiljøets tid, og ingen avsender', async () => {
+    db.innkommende = [overtakelse('a', '2027-01-21', NAA + 30 * T, true), overtakelse('b', '2027-02-04', NAA + 60 * T, true)]
+    await vis()
+    const b = await waitFor(() => banner()!)
+    expect(within(b).getByText('Du har to vaktforespørsler')).toBeTruthy()
+    expect(within(b).getByText('Kan du overta Vakt 1 torsdag 21. januar?')).toBeTruthy()
+    expect(within(b).getByText('Svar innen tirsdag 12. januar kl. 16.00')).toBeTruthy()
+    expect(b.hasAttribute('data-snart')).toBe(false)
+    expect(within(b).getByRole('button', { name: 'Se forespørslene' })).toBeTruthy()
+    expect(within(b).getByRole('link', { name: 'Se i kalenderen' }).getAttribute('href')).toContain('2027-01-21')
+  })
+
+  it('markeres sterkere når fristen er nær, uten rødt', async () => {
+    db.innkommende = [overtakelse('a', '2027-01-21', NAA + 5 * T, true)]
+    await vis()
+    const b = await waitFor(() => banner()!)
+    expect(b.hasAttribute('data-snart')).toBe(true)
+    expect(within(b).getByRole('img', { name: 'Fristen er nær' })).toBeTruthy()
+  })
+
+  it('viser ikke det en selv har sendt, og ingenting når funksjonen er av', async () => {
+    db.utgaende = [{ ...overtakelse('u', '2027-01-21', NAA + 30 * T), rolle: 'initiativtaker' }]
+    await vis()
+    expect(banner()).toBeNull()
+    cleanup()
+    stoppForesporslene()
+    db.av = true
+    db.kall = []
+    await vis()
+    expect(banner()).toBeNull()
+    expect(vindu()).toBeNull()
+  })
+
+  it('følger dørklokken: en ny forespørsel kommer uten at siden lastes på nytt, men vinduet venter til neste inngang', async () => {
+    await vis()
+    expect(banner()).toBeNull()
+    db.innkommende = [overtakelse('a', '2027-01-21', NAA + 30 * T)]
+    await act(async () => ring())
+    await waitFor(() => expect(banner()).not.toBeNull())
+    expect(vindu()).toBeNull()
+  })
+})
+
+describe('vinduet', () => {
+  // Vinduet åpnes av seg selv én gang per forespørsel i økten: hver prøve bruker derfor sine egne.
+  it('åpnes av seg selv én gang for det som ikke er sett, merker det sett, og Escape lukker uten å svare', async () => {
+    db.innkommende = [overtakelse('a', '2027-01-21', NAA + 30 * T), overtakelse('b', '2027-02-04', NAA + 60 * T, true)]
+    await vis()
+    const v = await screen.findByRole('dialog')
+    // Bare den som ikke er sett.
+    expect(within(v).getByText('Kan du overta Vakt 1 torsdag 21. januar?')).toBeTruthy()
+    expect(within(v).queryByText(/4\. februar/)).toBeNull()
+    await waitFor(() => expect(db.kall.find((k) => k.funksjon === 'personal_vaktforesporsel_vist')?.argumenter).toEqual({ fagmiljo: 'S', foresporsler: ['a'] }))
+    // Fokus på «Bestem senere», ikke på et svar.
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Bestem senere'))
+    escape(v)
+    await waitFor(() => expect(vindu()).toBeNull())
+    expect(db.server).toEqual([])
+    expect(banner()).not.toBeNull()
+    // Ny inngang til forsiden: ikke åpnet igjen.
+    cleanup()
+    await vis()
+    await waitFor(() => expect(banner()).not.toBeNull())
+    expect(vindu()).toBeNull()
+  })
+
+  it('avslå og godta er like enkle, og svaret går én gang', async () => {
+    db.innkommende = [overtakelse('c', '2027-01-21', NAA + 30 * T)]
+    await vis()
+    const v = await screen.findByRole('dialog')
+    const avsla = within(v).getByRole('button', { name: 'Avslå' })
+    const godta = within(v).getByRole('button', { name: 'Overta vakten' })
+    expect(avsla.className).toBe(godta.className)
+    db.innkommende = []
+    const bruker = userEvent.setup({ advanceTimers: () => {} })
+    await bruker.click(godta)
+    await bruker.click(godta)
+    await waitFor(() => expect(within(v).getByText('Du har overtatt Vakt 1 torsdag 21. januar. Vaktplanen er oppdatert.')).toBeTruthy())
+    expect(db.server).toEqual([{ handling: 'svar', fagmiljo: 'S', foresporsel: 'c', svar: 'godta' }])
+    expect(banner()).toBeNull()
+    expect(within(v).getByRole('button', { name: 'Lukk' })).toBeTruthy()
+  })
+
+  it('sier fra uten grunn når forespørselen ikke er aktiv lenger', async () => {
+    db.innkommende = [overtakelse('d', '2027-01-21', NAA + 30 * T)]
+    db.serversvar = { status: 409, kropp: { feil: 'Ikke aktiv.' } }
+    await vis()
+    const v = await screen.findByRole('dialog')
+    await userEvent.setup({ advanceTimers: () => {} }).click(within(v).getByRole('button', { name: 'Avslå' }))
+    await waitFor(() => expect(within(v).getByText('Forespørselen er ikke aktiv lenger. Du trenger ikke gjøre noe.')).toBeTruthy())
+  })
+
+  it('fra en lenke: når forespørselen trekkes etterpå, forsvinner svarknappene', async () => {
+    db.innkommende = [overtakelse('l', '2027-01-21', NAA + 30 * T, true)]
+    db.enkelt = db.innkommende[0]!
+    render(<Foresporselvinduet />)
+    act(() => vinduet.sett({ fagmiljo: 'S', ider: ['l'], fraLenke: true }))
+    const v = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(v).getByRole('button', { name: 'Avslå' })).toBeTruthy())
+    // Trukket på en annen enhet: lageret får det med seg, og lenkesvaret står ikke igjen.
+    db.innkommende = []
+    db.enkelt = null
+    await act(async () => ring())
+    await waitFor(() => expect(within(v).getByText('Forespørselen er ikke aktiv lenger. Du trenger ikke gjøre noe.')).toBeTruthy())
+    expect(within(v).queryByRole('button', { name: 'Avslå' })).toBeNull()
+  })
+
+  it('et bytte viser hvem som foreslår det og vaktene nå og etter byttet', async () => {
+    db.innkommende = [bytte('x')]
+    await vis()
+    const v = await screen.findByRole('dialog')
+    expect(within(v).getByText('Ingrid Testesen foreslår å bytte vakt med deg')).toBeTruthy()
+    const rader = within(v)
+      .getAllByRole('row')
+      .map((r) => r.textContent)
+    expect(rader).toEqual([
+      'DuIngrid Testesen',
+      'NåVakt 1 tirsdag 19. januarVakt 1 tirsdag 26. januar',
+      'Etter bytteVakt 1 tirsdag 26. januarVakt 1 tirsdag 19. januar',
+    ])
+    expect(within(v).getByRole('button', { name: 'Godta bytte' })).toBeTruthy()
+  })
+})

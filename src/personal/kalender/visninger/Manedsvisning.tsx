@@ -303,6 +303,7 @@ function Manedskort({
       type="button"
       className={['mkort', toneKlasse(def), fremhevet ? '' : 'kalendermerke--dempet'].filter(Boolean).join(' ')}
       data-flytt={endres ? entry.id : undefined}
+      data-oppforing={entry.id}
       data-kladd={kl.kladd ? '' : undefined}
       data-konflikt={kl.konflikt ? '' : undefined}
       data-mal-dato={entry.date}

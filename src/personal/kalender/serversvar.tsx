@@ -16,7 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { UVENTET_FEIL } from '../../auth/databasefeil'
 import { FinnesIkke } from '../grunnlag'
 import { useKalender } from './Kalenderdata'
-import { AvvistTilgang } from './kladd'
+import { AvvistTilgang } from './api'
 import { useKladd } from './Kladdlag'
 
 export interface Serversvar<T> {

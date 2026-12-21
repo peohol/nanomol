@@ -59,15 +59,24 @@ export function utenB24<T extends { statuses: StatusDefinition[] }>(regler: T): 
 }
 
 /**
+ * Et oppsett slik migrasjonene før `*_personal_vaktforesporsler_skjerming.sql`
+ * la det inn: uten valget «Skjerm fra vaktforespørsler» (#1242).
+ */
+export function utenSkjerming<T extends { statuses: StatusDefinition[] }>(regler: T): T {
+  return { ...regler, statuses: regler.statuses.map(({ shieldsFromRequests: _s, ...s }) => s) }
+}
+
+/**
  * Pilotoppsettet slik `*_personal_utproving.sql` la det inn i Sandkasse: med
  * det felles skjoldet på Vakt 1 og Vakt 2, som `*_personal_egne_statuser.sql`
  * erstatter med hvert sitt (`shield-1`, `shield-2`, som domenet), uten
- * Møte, som `*_personal_mote_vaktvalg.sql` legger til (#878), og uten B24.
+ * Møte, som `*_personal_mote_vaktvalg.sql` legger til (#878), uten B24 og
+ * uten skjermingen fra vaktforespørsler (#1242).
  */
-export const PILOT_I_UTPROVINGEN: Omit<RuleSet, 'version' | 'effectiveFrom'> = utenB24(utenPerioder({
+export const PILOT_I_UTPROVINGEN: Omit<RuleSet, 'version' | 'effectiveFrom'> = utenSkjerming(utenB24(utenPerioder({
   ...PILOT,
   statuses: utenMote(PILOT.statuses).map((s) => (s.id === STATUS_IDS.duty1 || s.id === STATUS_IDS.duty2 ? { ...s, icon: 'shield' } : s)),
-}))
+})))
 
 
 /** Feilen databasen ga, med SQLSTATE-koden. */
@@ -143,6 +152,7 @@ export async function byggPersonaldatabase(): Promise<Personaldatabase> {
   await somServer((tx) => tx.exec(migrasjon('personal_utproving')))
   await somServer((tx) => tx.exec(migrasjon('personal_gjentakelse_utproving')))
   await somServer((tx) => tx.exec(migrasjon('personal_kalenderabonnement_utproving')))
+  await somServer((tx) => tx.exec(migrasjon('personal_vaktforesporsler_utproving')))
   return { db, galleri, S, id, kall, feilkode, feil, somServer, prov }
 }
 

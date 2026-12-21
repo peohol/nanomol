@@ -1538,6 +1538,68 @@ AS $function$
      and lower(split_part(epost, '@', 2)) <> public.intern_auth_domene()
 $function$;
 
+CREATE OR REPLACE FUNCTION public.epost_hent()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  e intern.epostko;
+  adresse text;
+  ut jsonb := '[]'::jsonb;
+begin
+  delete from intern.epostko x where x.ferdig_kl < now() - interval '1 day';
+  update intern.epostko x set ferdig_kl = now(), utfall = 'utlopt' where x.ferdig_kl is null and x.senest_kl < now();
+  for e in
+    select * from intern.epostko x
+    where x.ferdig_kl is null and x.neste_kl <= now() and x.forsok < 5
+    order by x.neste_kl, x.id
+    limit 50
+    for update skip locked
+  loop
+    select u.email into adresse from auth.users u where u.id = e.bruker_id;
+    if adresse is null or adresse !~ '^[^@\s]+@[^@\s]+$'
+       or not intern.varsel_tillatt(e.formal, e.bruker_id, e.nokkel, e.data, e.fagmiljo_id) then
+      update intern.epostko x set ferdig_kl = now(), utfall = 'stoppet' where x.id = e.id;
+    else
+      update intern.epostko x set forsok = x.forsok + 1, neste_kl = now() + interval '5 minutes' where x.id = e.id;
+      ut := ut || jsonb_build_array(jsonb_build_object(
+        'id', e.id, 'nokkel', e.formal || ':' || e.bruker_id || ':' || e.nokkel, 'til', adresse,
+        'emne', e.emne, 'tekst', e.tekst, 'lenketekst', e.lenketekst, 'sti', e.sti));
+    end if;
+  end loop;
+  -- Fem forsøk uten svar: gis opp.
+  update intern.epostko x set ferdig_kl = now(), utfall = 'feilet' where x.ferdig_kl is null and x.forsok >= 5 and x.neste_kl <= now();
+  return ut;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.epost_klar()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (select 1 from intern.epostko x where x.ferdig_kl is null and x.neste_kl <= now())
+$function$;
+
+CREATE OR REPLACE FUNCTION public.epost_kvitter(utfall jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  update intern.epostko e
+  set ferdig_kl = case when u.sendt then now() end,
+      utfall = case when u.sendt then 'sendt' end,
+      neste_kl = case when u.sendt then e.neste_kl else now() + (e.forsok * e.forsok) * interval '1 minute' end
+  from jsonb_to_recordset(epost_kvitter.utfall) u (id uuid, sendt boolean)
+  where e.id = u.id and e.ferdig_kl is null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.er_admin()
  RETURNS boolean
  LANGUAGE sql
@@ -6721,7 +6783,7 @@ begin
       order by f.rekkefolge
     )
     from intern.enhetsvarselformal f
-    where intern.har_enhetsvarselformal(f.formal, (select auth.uid()))
+    where not f.obligatorisk and intern.har_enhetsvarselformal(f.formal, (select auth.uid()))
   ), '[]'::jsonb);
 end;
 $function$;
@@ -7132,6 +7194,23 @@ AS $function$
   select case
     when not intern.har_aktivt_medlemskap((select auth.uid())) then '{}'::uuid[]
     else coalesce((select array_agg(s order by s) from intern.synlige_profiler((select auth.uid())) s), '{}'::uuid[])
+  end
+$function$;
+
+CREATE OR REPLACE FUNCTION public.mine_vaktforesporselmedarbeidere()
+ RETURNS uuid[]
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select case
+    when not intern.har_aktivt_medlemskap((select auth.uid())) then '{}'::uuid[]
+    else coalesce((
+      select array_agg(m order by m)
+      from unnest((select public.mine_fagmiljoer_med_funksjon('personal-vaktforesporsler'))::uuid[]) f
+      cross join lateral personal.meg(f, (select auth.uid())) m
+      where m is not null
+    ), '{}'::uuid[])
   end
 $function$;
 
@@ -7868,6 +7947,32 @@ begin
   set avklart_kl = now(), avklart_av = aktor, avklart_som = personal.meg(personal_avklar_feriesak.fagmiljo, aktor)
   where s.id = personal_avklar_feriesak.sak and s.fagmiljo_id = personal_avklar_feriesak.fagmiljo and s.avklart_kl is null;
   return found;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.personal_avsla_vaktforesporsel(fagmiljo uuid, foresporsel uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  meg uuid;
+  f personal.vaktforesporsler;
+begin
+  perform intern.krev_funksjon('personal-vaktforesporsler', personal_avsla_vaktforesporsel.fagmiljo);
+  perform personal.krev_skrivetilgang(personal_avsla_vaktforesporsel.fagmiljo, 'view');
+  meg := personal.meg(personal_avsla_vaktforesporsel.fagmiljo, (select auth.uid()));
+  f := personal.krev_mottaker(personal_avsla_vaktforesporsel.fagmiljo, personal_avsla_vaktforesporsel.foresporsel, meg);
+  update personal.vaktforesporsel_mottakere m set avsluttet = 'avslatt' where m.foresporsel_id = f.id and m.medarbeider_id = meg;
+  perform personal.vaktforesporsel_glem(f, meg);
+  perform personal.ring_foresporsler(f.fagmiljo_id, array[meg]);
+  if f.art = 'bytte' then
+    perform personal.avslutt_vaktforesporsel(f.id, 'avslatt');
+  else
+    update personal.vaktforesporsler x set vurderes_kl = now() where x.id = f.id;
+  end if;
+  return jsonb_build_object('id', f.id, 'tilstand', 'avslatt');
 end;
 $function$;
 
@@ -9799,83 +9904,79 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.personal_godta_vaktforesporsel(fagmiljo uuid, bruker uuid, foresporsel uuid, avtrykk jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  fm constant uuid := personal_godta_vaktforesporsel.fagmiljo;
+  meg uuid;
+  f personal.vaktforesporsler;
+  a personal.oppforinger;
+  b personal.oppforinger;
+  naa jsonb;
+  endringer jsonb;
+  d date;
+begin
+  perform personal.som_bruker(bruker);
+  perform intern.krev_funksjon('personal-vaktforesporsler', fm);
+  perform personal.krev_skrivetilgang(fm, 'view');
+  meg := personal.meg(fm, bruker);
+  select * into f from personal.vaktforesporsler x where x.id = personal_godta_vaktforesporsel.foresporsel and x.fagmiljo_id = fm;
+  if not found then
+    raise exception 'Finnes ikke.' using errcode = 'P0002';
+  end if;
+  perform personal.las_oppsett(fm);
+  for d in select distinct x from unnest(array[f.dato, f.motpart_dato]) x where x is not null order by 1 loop
+    perform personal.las_dag(fm, d);
+  end loop;
+  f := personal.krev_mottaker(fm, f.id, meg);
+  select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'revisjon', o.revisjon) order by o.id), '[]'::jsonb) into naa
+  from personal.oppforinger o
+  where o.fagmiljo_id = fm and o.medarbeider_id in (f.initiativtaker, meg) and o.dato in (f.dato, f.motpart_dato);
+  if naa is distinct from (
+    select coalesce(jsonb_agg(jsonb_build_object('id', (x ->> 'id')::uuid, 'revisjon', (x ->> 'revisjon')::bigint) order by (x ->> 'id')::uuid), '[]'::jsonb)
+    from jsonb_array_elements(coalesce(avtrykk, '[]'::jsonb)) x
+  ) then
+    raise exception 'Kalenderen er endret. Prøv igjen.' using errcode = 'PT409';
+  end if;
+  select * into a from personal.oppforinger o where o.id = f.oppforing_id and o.medarbeider_id = f.initiativtaker for update;
+  if f.art = 'bytte' then
+    select * into b from personal.oppforinger o where o.id = f.motpart_oppforing_id and o.medarbeider_id = meg for update;
+  end if;
+  if a.id is null or (f.art = 'bytte' and b.id is null) then
+    raise exception 'Vakten er endret. Forespørselen gjelder ikke lenger.' using errcode = 'PT409';
+  end if;
+  perform set_config('personal.opphav', 'vaktforesporsel', true);
+  endringer := jsonb_build_array(
+    jsonb_build_object('medarbeider', f.initiativtaker, 'dato', a.dato, 'oppforing', a.id, 'status', null),
+    jsonb_build_object('medarbeider', meg, 'dato', a.dato, 'oppforing', null, 'status', a.status_id, 'laast', a.laast));
+  if f.art = 'bytte' then
+    endringer := endringer || jsonb_build_array(
+      jsonb_build_object('medarbeider', meg, 'dato', b.dato, 'oppforing', b.id, 'status', null),
+      jsonb_build_object('medarbeider', f.initiativtaker, 'dato', b.dato, 'oppforing', null, 'status', b.status_id, 'laast', b.laast));
+  end if;
+  perform personal.skriv_kalender_rader(fm, endringer);
+  perform personal.kladd_etter_vaktforesporsel(fm, endringer);
+  if f.art = 'overtakelse' then
+    update personal.vaktforesporsler x set overtatt_av = meg where x.id = f.id;
+  end if;
+  perform personal.avslutt_vaktforesporsel(f.id, 'gjennomfort');
+  select * into f from personal.vaktforesporsler x where x.id = f.id;
+  return personal.vaktforesporsel_json(f, meg);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.personal_grunnlag(fagmiljo uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare
-  r text;
-  aktor constant uuid := (select auth.uid());
 begin
-  r := personal.krev_tilgang(personal_grunnlag.fagmiljo, 'view');
-  return jsonb_build_object(
-    'rolle', r,
-    'grunnlagsklokke', personal.grunnlagsklokke(personal_grunnlag.fagmiljo),
-    'i_dag', personal.i_dag(personal_grunnlag.fagmiljo),
-    'publisertTil', personal.publisert_til(personal_grunnlag.fagmiljo),
-    'enhet', personal.enhet(personal_grunnlag.fagmiljo),
-    'testmiljo', (select f.testmiljo from public.fagmiljoer f where f.id = personal_grunnlag.fagmiljo),
-    'meg', personal.meg(personal_grunnlag.fagmiljo, aktor),
-    'simulering', personal.vis_som_json(personal_grunnlag.fagmiljo, aktor),
-    'regelsett', coalesce((
-      select jsonb_agg(personal.regelsett(o) order by o.versjon)
-      from personal.oppsett o where o.fagmiljo_id = personal_grunnlag.fagmiljo
-    ), '[]'::jsonb),
-    'kategorier', coalesce((
-      select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.navn, 'short', s.navn) order by k.rekkefolge, s.rekkefolge, s.navn)
-      from public.stillinger s join public.stillingskategorier k on k.id = s.kategori_id
-    ), '[]'::jsonb),
-    'medarbeidere', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'id', m.id,
-        'navn', coalesce(m.syntetisk_navn, nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), ''), p.username, 'Tidligere medarbeider'),
-        'stilling', case
-          when m.syntetisk_navn is not null then m.syntetisk_stilling_id
-          -- En tidligere medarbeider: den siste stillingen kalenderen tok vare på (B9).
-          when m.bruker_id is null then (
-            select t.stilling_id from personal.tidligere_stillinger t where t.medarbeider_id = m.id order by t.fra desc limit 1
-          )
-          else p.stilling_id
-        end,
-        'syntetisk', m.syntetisk_navn is not null,
-        'aktiv_fra', m.aktiv_fra,
-        'aktiv_til', m.aktiv_til,
-        'perioder', personal.perioder_json(m),
-        'revisjon', m.revisjon,
-        'vaktandel', coalesce((select v.plan from personal.vaktandeler v where v.medarbeider_id = m.id), '{"ordinary": [], "temporary": []}'::jsonb)
-      )
-      -- Profilbildet slik resten av appen viser det: stien i den private bøtta, som
-      -- nettleseren bare får en lenke til når den ser profilen (§1.6). Bare for
-      -- de aktive medlemmene i fagmiljøet (personal-design.md §3).
-      || case when p.avatar_path is not null and exists (
-        select 1 from public.medlemskap ms
-        where ms.bruker_id = m.bruker_id and ms.fagmiljo_id = m.fagmiljo_id and ms.status = 'aktiv'
-      ) then jsonb_build_object('bilde', jsonb_build_object('sti', p.avatar_path, 'endret', p.updated_at)) else '{}'::jsonb end
-      || case when personal.kan(r, 'editCalendar') then jsonb_build_object('kvalifikasjoner', coalesce((
-        select jsonb_agg(jsonb_build_object('status', k.status_id, 'fra', k.fra, 'til', k.til) order by k.status_id, k.fra)
-        from personal.kvalifikasjoner k where k.medarbeider_id = m.id
-      ), '[]'::jsonb), 'ny', personal.er_ny(m)) else '{}'::jsonb end
-      order by coalesce(m.syntetisk_navn, p.first_name || ' ' || p.last_name), m.id)
-      from personal.medarbeidere m
-      left join public.profiles p on p.id = m.bruker_id
-      where m.fagmiljo_id = personal_grunnlag.fagmiljo
-    ), '[]'::jsonb),
-    'vaktplanansvarlige', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'bruker', v.bruker_id,
-        'navn', coalesce(nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), ''), p.username),
-        'fra', v.fra
-      ) order by p.first_name, p.last_name, v.bruker_id)
-      from personal.vaktplanansvarlige v
-      join public.profiles p on p.id = v.bruker_id
-      where v.fagmiljo_id = personal_grunnlag.fagmiljo and v.til is null
-        and personal.er_vaktplanansvarlig(v.fagmiljo_id, v.bruker_id)
-        and personal.reell_rolle(v.fagmiljo_id, v.bruker_id) is not null
-    ), '[]'::jsonb),
-    'ferieansvarlig', personal.er_ferieansvarlig(personal_grunnlag.fagmiljo, aktor)
-  );
+  return personal.grunnlag_json(personal_grunnlag.fagmiljo, personal.krev_tilgang(personal_grunnlag.fagmiljo, 'view'), (select auth.uid()));
 end;
 $function$;
 
@@ -10695,6 +10796,92 @@ begin
   s := personal.med_aktivitet(s, personal_opprett_aktivitet.fagmiljo, personal_opprett_aktivitet.aktivitet);
   insert into personal.aktivitetsserier select s.*;
   return personal.logg_aktivitet(personal_opprett_aktivitet.fagmiljo, s.rot, 'opprettet', null, s.start, null);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.personal_opprett_vaktforesporsel(fagmiljo uuid, bruker uuid, foresporsel jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  fm constant uuid := personal_opprett_vaktforesporsel.fagmiljo;
+  art constant text := foresporsel ->> 'art';
+  meg uuid;
+  a personal.oppforinger;
+  b personal.oppforinger;
+  grense date;
+  i_dag date;
+  f personal.vaktforesporsler;
+  d date;
+begin
+  perform personal.som_bruker(bruker);
+  perform intern.krev_funksjon('personal-vaktforesporsler', fm);
+  perform personal.krev_skrivetilgang(fm, 'view');
+  meg := personal.meg(fm, bruker);
+  if meg is null then
+    raise exception 'Du kan bare spørre om dine egne vakter.' using errcode = '42501';
+  end if;
+  if art is null or art not in ('overtakelse', 'bytte') or jsonb_typeof(foresporsel -> 'sluttfrist') is distinct from 'string'
+     or (art = 'bytte') <> (foresporsel ? 'motpart_oppforing') then
+    raise exception 'Forespørselen har feil form.' using errcode = '22023';
+  end if;
+  select * into a from personal.oppforinger o where o.id = (foresporsel ->> 'oppforing')::uuid and o.fagmiljo_id = fm;
+  if art = 'bytte' then
+    select * into b from personal.oppforinger o where o.id = (foresporsel ->> 'motpart_oppforing')::uuid and o.fagmiljo_id = fm;
+  end if;
+  if a.id is null or (art = 'bytte' and b.id is null) then
+    raise exception 'Vakten er endret. Hent kalenderen på nytt.' using errcode = 'PT409';
+  end if;
+  perform personal.las_oppsett(fm);
+  for d in select distinct x from unnest(array[a.dato, b.dato]) x where x is not null order by 1 loop
+    perform personal.las_dag(fm, d);
+  end loop;
+  select * into a from personal.oppforinger o where o.id = a.id for update;
+  if art = 'bytte' then
+    select * into b from personal.oppforinger o where o.id = b.id for update;
+  end if;
+  if a.id is null or a.revisjon <> (foresporsel ->> 'revisjon')::bigint
+     or (art = 'bytte' and (b.id is null or b.revisjon <> (foresporsel ->> 'motpart_revisjon')::bigint)) then
+    raise exception 'Vakten er endret. Hent kalenderen på nytt.' using errcode = 'PT409';
+  end if;
+  if a.medarbeider_id <> meg then
+    raise exception 'Du kan bare spørre om dine egne vakter.' using errcode = '42501';
+  end if;
+  grense := personal.publisert_til(fm);
+  i_dag := personal.i_dag(fm);
+  if a.dato < i_dag or grense is null or a.dato > grense
+     or (art = 'bytte' and (b.dato < i_dag or b.dato > grense or b.medarbeider_id = meg or b.status_id <> a.status_id or b.dato = a.dato)) then
+    raise exception 'Vakten kan ikke gis bort eller byttes.' using errcode = '22023';
+  end if;
+  if exists (select 1 from personal.vaktforesporsel_vakter v where v.oppforing_id = a.id) then
+    raise exception 'Vakten har alt en aktiv forespørsel.' using errcode = 'PT409';
+  end if;
+  -- Kollegaens vakt: som enhver annen vakt som ikke kan byttes, så ingen ser forespørselen den har (§6.7).
+  if b.id is not null and exists (select 1 from personal.vaktforesporsel_vakter v where v.oppforing_id = b.id) then
+    raise exception 'Vakten kan ikke gis bort eller byttes.' using errcode = '22023';
+  end if;
+  if (foresporsel ->> 'sluttfrist')::timestamptz <= now() then
+    raise exception 'Det er for kort tid til vakten. Kontakt vaktplanansvarlig.' using errcode = '22023';
+  end if;
+  insert into personal.vaktforesporsler (fagmiljo_id, art, initiativtaker, oppforing_id, dato, status_id, motpart, motpart_oppforing_id, motpart_dato, sluttfrist, vurderes_kl)
+  values (fm, art, meg, a.id, a.dato, a.status_id, b.medarbeider_id, b.id, b.dato, (foresporsel ->> 'sluttfrist')::timestamptz,
+    coalesce((foresporsel ->> 'vurderes')::timestamptz, now()))
+  returning * into f;
+  insert into personal.vaktforesporsel_vakter (oppforing_id, foresporsel_id)
+  select x, f.id from unnest(array[a.id, b.id]) x where x is not null;
+  if foresporsel ? 'mottaker' then
+    if art = 'bytte' and (foresporsel -> 'mottaker' ->> 'medarbeider')::uuid <> b.medarbeider_id then
+      raise exception 'Forespørselen har feil form.' using errcode = '22023';
+    end if;
+    perform personal.spor_vaktforesporsel(f, (foresporsel -> 'mottaker' ->> 'medarbeider')::uuid, (foresporsel -> 'mottaker' ->> 'svarfrist')::timestamptz);
+  elsif art = 'bytte' then
+    raise exception 'Forespørselen har feil form.' using errcode = '22023';
+  end if;
+  perform personal.ring_foresporsler(fm, array[meg]);
+  select * into f from personal.vaktforesporsler x where x.id = f.id;
+  return personal.vaktforesporsel_json(f, meg);
 end;
 $function$;
 
@@ -11872,6 +12059,300 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.personal_trekk_vaktforesporsel(fagmiljo uuid, foresporsel uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  meg uuid;
+  f personal.vaktforesporsler;
+begin
+  perform intern.krev_funksjon('personal-vaktforesporsler', personal_trekk_vaktforesporsel.fagmiljo);
+  perform personal.krev_skrivetilgang(personal_trekk_vaktforesporsel.fagmiljo, 'view');
+  meg := personal.meg(personal_trekk_vaktforesporsel.fagmiljo, (select auth.uid()));
+  select * into f from personal.vaktforesporsler x
+  where x.id = personal_trekk_vaktforesporsel.foresporsel and x.fagmiljo_id = personal_trekk_vaktforesporsel.fagmiljo for update;
+  if not found or meg is null or f.initiativtaker <> meg or f.tilstand <> 'aktiv' then
+    raise exception 'Forespørselen er ikke aktiv lenger.' using errcode = 'PT409';
+  end if;
+  perform personal.avslutt_vaktforesporsel(f.id, 'trukket');
+  return jsonb_build_object('id', f.id, 'tilstand', 'trukket');
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.personal_vaktforesporsel(fagmiljo uuid, foresporsel uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  f personal.vaktforesporsler;
+begin
+  perform intern.krev_funksjon('personal-vaktforesporsler', personal_vaktforesporsel.fagmiljo);
+  perform personal.krev_tilgang(personal_vaktforesporsel.fagmiljo, 'view');
+  select * into f from personal.vaktforesporsler x where x.id = personal_vaktforesporsel.foresporsel and x.fagmiljo_id = personal_vaktforesporsel.fagmiljo;
+  if not found then
+    return jsonb_build_object('id', personal_vaktforesporsel.foresporsel, 'rolle', 'ingen', 'tilstand', 'avsluttet');
+  end if;
+  return jsonb_build_object('naa', now(), 'i_dag', personal.i_dag(f.fagmiljo_id),
+    'tidssone', coalesce((personal.gjeldende_oppsett(f.fagmiljo_id)).tidssone, 'Europe/Oslo'))
+    || personal.vaktforesporsel_json(f, personal.meg(personal_vaktforesporsel.fagmiljo, (select auth.uid())));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.personal_vaktforesporsel_grunnlag(fagmiljo uuid, bruker uuid, foresporsel uuid, fra date, til date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  f constant uuid := personal_vaktforesporsel_grunnlag.fagmiljo;
+  meg uuid;
+  i_dag constant date := personal.i_dag(f);
+  start date := personal_vaktforesporsel_grunnlag.fra;
+  slutt date := personal_vaktforesporsel_grunnlag.til;
+begin
+  if bruker is not null then
+    perform personal.som_bruker(bruker);
+    perform intern.krev_funksjon('personal-vaktforesporsler', f);
+    perform personal.krev_tilgang(f, 'view');
+    meg := personal.meg(f, bruker);
+  end if;
+  if start is null or slutt is null then
+    select least(x.dato, coalesce(x.motpart_dato, x.dato), i_dag) - 400, greatest(x.dato, coalesce(x.motpart_dato, x.dato)) + 60
+    into start, slutt
+    from personal.vaktforesporsler x where x.id = personal_vaktforesporsel_grunnlag.foresporsel and x.fagmiljo_id = f;
+    if start is null then
+      raise exception 'Finnes ikke.' using errcode = 'P0002';
+    end if;
+  end if;
+  return jsonb_build_object(
+    'naa', now(),
+    'meg', meg,
+    'i_dag', i_dag,
+    'publisertTil', personal.publisert_til(f),
+    'forslagsgrunnlag', personal.forslagsgrunnlag(f, start, slutt),
+    'foresporsel', (
+      select to_jsonb(x) || jsonb_build_object('mottakere', coalesce((
+        select jsonb_agg(jsonb_build_object('medarbeider', m.medarbeider_id, 'spurt', m.spurt_kl, 'svarfrist', m.svarfrist, 'avsluttet', m.avsluttet) order by m.spurt_kl)
+        from personal.vaktforesporsel_mottakere m where m.foresporsel_id = x.id
+      ), '[]'::jsonb))
+      from personal.vaktforesporsler x where x.id = personal_vaktforesporsel_grunnlag.foresporsel and x.fagmiljo_id = f
+    ),
+    'mottatt', coalesce((
+      select jsonb_agg(jsonb_build_object('medarbeider', r.medarbeider_id, 'kl', r.mottatt_kl) order by r.mottatt_kl)
+      from personal.mottatte_vaktforesporsler r where r.fagmiljo_id = f and r.mottatt_kl > now() - interval '30 days'
+    ), '[]'::jsonb),
+    'kanSvare', coalesce((
+      select jsonb_agg(m.id order by m.id)
+      from personal.medarbeidere m
+      join public.fagmiljoer fm on fm.id = m.fagmiljo_id
+      where m.fagmiljo_id = f and (
+        (m.bruker_id is not null and intern.funksjon_tilgjengelig('personal-vaktforesporsler', f, m.bruker_id)
+          and personal.meg(f, m.bruker_id) = m.id)
+        or (m.syntetisk_navn is not null and fm.testmiljo))
+    ), '[]'::jsonb),
+    'bundne', coalesce((
+      select jsonb_agg(jsonb_build_object('oppforing', v.oppforing_id, 'foresporsel', v.foresporsel_id) order by v.oppforing_id)
+      from personal.vaktforesporsel_vakter v join personal.vaktforesporsler x on x.id = v.foresporsel_id
+      where x.fagmiljo_id = f and x.tilstand = 'aktiv'
+    ), '[]'::jsonb)
+  );
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.personal_vaktforesporsel_hopp(fagmiljo uuid, bruker uuid, foresporsel uuid, til text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  f constant uuid := personal_vaktforesporsel_hopp.fagmiljo;
+begin
+  if not coalesce((select x.testmiljo from public.fagmiljoer x where x.id = f), false)
+     or not intern.er_systemarkitekt(bruker) then
+    raise exception 'Finnes ikke.' using errcode = 'P0002';
+  end if;
+  perform 1 from personal.vaktforesporsler x
+  where x.id = personal_vaktforesporsel_hopp.foresporsel and x.fagmiljo_id = f and x.tilstand = 'aktiv'
+  for update;
+  if not found then
+    raise exception 'Forespørselen er ikke aktiv.' using errcode = 'PT409';
+  end if;
+  if til = 'sluttfrist' then
+    update personal.vaktforesporsler x set sluttfrist = least(x.sluttfrist, now())
+    where x.id = personal_vaktforesporsel_hopp.foresporsel;
+  elsif til = 'svarfrist' then
+    update personal.vaktforesporsel_mottakere m set svarfrist = least(m.svarfrist, now())
+    where m.foresporsel_id = personal_vaktforesporsel_hopp.foresporsel and m.avsluttet is null;
+    -- Venter den på en mottaker (alle skjermet nå), vurderes den på nytt med en gang.
+    update personal.vaktforesporsler x set vurderes_kl = least(x.vurderes_kl, now())
+    where x.id = personal_vaktforesporsel_hopp.foresporsel and x.vurderes_kl is not null;
+  else
+    raise exception 'Ukjent frist.' using errcode = '22023';
+  end if;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.personal_vaktforesporsel_steg(fagmiljo uuid, foresporsel uuid, forventet jsonb, steg jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  f personal.vaktforesporsler;
+  aktiv uuid;
+  spurt integer;
+begin
+  select * into f from personal.vaktforesporsler x
+  where x.id = personal_vaktforesporsel_steg.foresporsel and x.fagmiljo_id = personal_vaktforesporsel_steg.fagmiljo for update;
+  if not found or f.tilstand <> 'aktiv' then
+    return jsonb_build_object('tilstand', coalesce(f.tilstand, 'borte'));
+  end if;
+  select m.medarbeider_id into aktiv from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id and m.avsluttet is null;
+  select count(*) into spurt from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id;
+  if aktiv is distinct from (forventet ->> 'aktiv')::uuid or spurt <> coalesce((forventet ->> 'spurt')::integer, -1) then
+    raise exception 'Forespørselen er endret imens.' using errcode = 'PT409';
+  end if;
+  if steg ? 'avslutt_mottaker' and aktiv is not null then
+    if steg ->> 'avslutt_mottaker' not in ('uaktuell', 'utlopt') then
+      raise exception 'Ukjent steg.' using errcode = '22023';
+    end if;
+    update personal.vaktforesporsel_mottakere m set avsluttet = steg ->> 'avslutt_mottaker' where m.foresporsel_id = f.id and m.medarbeider_id = aktiv;
+    perform personal.vaktforesporsel_glem(f, aktiv);
+    perform personal.ring_foresporsler(f.fagmiljo_id, array[aktiv]);
+  end if;
+  if steg ? 'avslutt' then
+    if steg ->> 'avslutt' not in ('ingen', 'ugyldig', 'utlopt', 'avslatt') then
+      raise exception 'Ukjent steg.' using errcode = '22023';
+    end if;
+    perform personal.avslutt_vaktforesporsel(f.id, steg ->> 'avslutt');
+  elsif steg ? 'spor' then
+    perform personal.spor_vaktforesporsel(f, (steg -> 'spor' ->> 'medarbeider')::uuid, (steg -> 'spor' ->> 'svarfrist')::timestamptz);
+  else
+    update personal.vaktforesporsler x set vurderes_kl = (steg ->> 'vurderes')::timestamptz where x.id = f.id;
+  end if;
+  select * into f from personal.vaktforesporsler x where x.id = f.id;
+  return jsonb_build_object('tilstand', f.tilstand);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.personal_vaktforesporsel_vist(fagmiljo uuid, foresporsler uuid[])
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  meg uuid;
+  n integer;
+begin
+  perform intern.krev_funksjon('personal-vaktforesporsler', personal_vaktforesporsel_vist.fagmiljo);
+  perform personal.krev_tilgang(personal_vaktforesporsel_vist.fagmiljo, 'view');
+  meg := personal.meg(personal_vaktforesporsel_vist.fagmiljo, (select auth.uid()));
+  update personal.vaktforesporsel_mottakere m set vist_kl = now()
+  where m.medarbeider_id = meg and m.fagmiljo_id = personal_vaktforesporsel_vist.fagmiljo
+    and m.foresporsel_id = any (personal_vaktforesporsel_vist.foresporsler) and m.avsluttet is null and m.vist_kl is null;
+  get diagnostics n = row_count;
+  if n > 0 then
+    perform personal.ring_foresporsler(personal_vaktforesporsel_vist.fagmiljo, array[meg]);
+  end if;
+  return n;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.personal_vaktforesporsler(fagmiljo uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  meg uuid;
+begin
+  perform intern.krev_funksjon('personal-vaktforesporsler', personal_vaktforesporsler.fagmiljo);
+  perform personal.krev_tilgang(personal_vaktforesporsler.fagmiljo, 'view');
+  meg := personal.meg(personal_vaktforesporsler.fagmiljo, (select auth.uid()));
+  return jsonb_build_object(
+    'naa', now(),
+    'i_dag', personal.i_dag(personal_vaktforesporsler.fagmiljo),
+    'tidssone', coalesce((personal.gjeldende_oppsett(personal_vaktforesporsler.fagmiljo)).tidssone, 'Europe/Oslo'),
+    -- Et testmiljø: appen viser prøvehjelpen for systemarkitekter der; `personal_vaktforesporsel_hopp` krever det selv.
+    'testmiljo', coalesce((select f.testmiljo from public.fagmiljoer f where f.id = personal_vaktforesporsler.fagmiljo), false),
+    'innkommende', coalesce((
+      select jsonb_agg(personal.vaktforesporsel_json(f, meg) order by m.svarfrist, f.id)
+      from personal.vaktforesporsel_mottakere m
+      join personal.vaktforesporsler f on f.id = m.foresporsel_id
+      where meg is not null and m.medarbeider_id = meg and m.avsluttet is null and f.tilstand = 'aktiv'
+        and f.fagmiljo_id = personal_vaktforesporsler.fagmiljo
+    ), '[]'::jsonb),
+    'utgaende', coalesce((
+      select jsonb_agg(personal.vaktforesporsel_json(f, meg) order by f.dato, f.id)
+      from personal.vaktforesporsler f
+      where meg is not null and f.initiativtaker = meg and f.tilstand = 'aktiv'
+        and f.fagmiljo_id = personal_vaktforesporsler.fagmiljo
+    ), '[]'::jsonb),
+    'bundne', coalesce((
+      select jsonb_agg(v.oppforing_id order by v.oppforing_id)
+      from personal.vaktforesporsel_vakter v
+      join personal.vaktforesporsler f on f.id = v.foresporsel_id
+      join personal.oppforinger o on o.id = v.oppforing_id
+      where f.fagmiljo_id = personal_vaktforesporsler.fagmiljo and f.tilstand = 'aktiv' and meg is not null and o.medarbeider_id = meg
+    ), '[]'::jsonb)
+  );
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.personal_vaktforesporsler_forfalt()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  r record;
+begin
+  for r in
+    select f.id, f.art, m.medarbeider_id from personal.vaktforesporsel_mottakere m
+    join personal.vaktforesporsler f on f.id = m.foresporsel_id
+    where m.avsluttet is null and m.svarfrist <= now() and f.tilstand = 'aktiv'
+    order by f.id
+  loop
+    if r.art = 'bytte' then
+      perform personal.avslutt_vaktforesporsel(r.id, 'utlopt');
+    else
+      perform 1 from personal.vaktforesporsler x where x.id = r.id for update;
+      update personal.vaktforesporsel_mottakere m set avsluttet = 'utlopt'
+      where m.foresporsel_id = r.id and m.medarbeider_id = r.medarbeider_id and m.avsluttet is null;
+      if found then
+        perform personal.vaktforesporsel_glem((select x from personal.vaktforesporsler x where x.id = r.id), r.medarbeider_id);
+        perform personal.ring_foresporsler((select x.fagmiljo_id from personal.vaktforesporsler x where x.id = r.id), array[r.medarbeider_id]);
+        update personal.vaktforesporsler x set vurderes_kl = now() where x.id = r.id;
+      end if;
+    end if;
+  end loop;
+  for r in select f.id, f.art from personal.vaktforesporsler f where f.tilstand = 'aktiv' and f.sluttfrist <= now() order by f.id loop
+    perform personal.avslutt_vaktforesporsel(r.id, case r.art when 'bytte' then 'utlopt' else 'ingen' end);
+  end loop;
+  delete from personal.vaktforesporsler f where f.tilstand <> 'aktiv' and f.avsluttet_kl < now() - interval '30 days';
+  delete from personal.mottatte_vaktforesporsler x where x.mottatt_kl < now() - interval '30 days';
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('fagmiljo', f.fagmiljo_id, 'id', f.id) order by f.vurderes_kl, f.id)
+    from (
+      select x.* from personal.vaktforesporsler x
+      where x.tilstand = 'aktiv' and x.vurderes_kl <= now()
+      order by x.vurderes_kl, x.id limit 50
+    ) f
+  ), '[]'::jsonb);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.personal_velg_bort_aktivitet(fagmiljo uuid, forekomst text, dato date, alle boolean, bort boolean)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -12771,7 +13252,8 @@ declare
   aktor uuid := (select auth.uid());
 begin
   perform intern.krev_aktivt_medlemskap();
-  if aktor is null or pa is null or not intern.har_enhetsvarselformal(sett_enhetsvarselvalg.formal, aktor) then
+  if aktor is null or pa is null or not intern.har_enhetsvarselformal(sett_enhetsvarselvalg.formal, aktor)
+     or exists (select 1 from intern.enhetsvarselformal f where f.formal = sett_enhetsvarselvalg.formal and f.obligatorisk) then
     raise exception 'Finnes ikke.' using errcode = 'P0002';
   end if;
   insert into public.enhetsvarselvalg as v (bruker_id, formal, pa)

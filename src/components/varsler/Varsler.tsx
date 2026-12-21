@@ -35,6 +35,7 @@ import {
   varselforslag,
   varselgruppe,
   varselgruppeoppgave,
+  vaktforesporselvarsel,
   type Gruppemaal,
   type Databasevarsel,
   type Endringsvarsel,
@@ -242,6 +243,7 @@ const KATEGORIIKON: Record<Varsel['kategori'], Ikonnavn> = {
   gruppeideer: 'idea',
   gruppeoppgaver: 'oppgaver',
   gruppechat: 'diskusjon',
+  vaktforesporsler: 'minevakter',
 }
 
 /** En vei som kan spørre først; `gjort` kalles når den faktisk er gått. */
@@ -392,6 +394,22 @@ function Databaseinnhold({ varsel, meg, navn, onGa, onGaVaktet }: RadProps & { v
     )
   }
 
+  if (varsel.kategori === 'vaktforesporsler') {
+    const { tekst, sti } = vaktforesporselvarsel(varsel)
+    return (
+      <>
+        {sti ? (
+          <a className="varsel__tittel" data-ih="" href={sti} onClick={() => onGa(varsel)}>
+            {tekst}
+          </a>
+        ) : (
+          <p className="varsel__tittel">{tekst}</p>
+        )}
+        <p className="varsel__meta">Vaktforespørsel · {tid}</p>
+      </>
+    )
+  }
+
   if (erDiskusjonsvarsel(varsel)) {
     const diskusjon = varsel.diskusjon
     const tekst = diskusjonstekst(varsel, meg, navn)
@@ -473,6 +491,7 @@ const GRUPPEIKON: Record<Varselgruppe, Ikonnavn> = {
   grupper: 'grupper',
   forslag: 'foresla',
   favoritter: 'star',
+  vaktplan: 'minevakter',
   appen: 'history',
 }
 

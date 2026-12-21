@@ -44,6 +44,7 @@ export const Aktivitetspanel = senere(() => import('./personal/aktiviteter/Aktiv
  * forsiden vises for noen med ferieplanleggingen der hen arbeider.
  */
 export const Feriebeskjeder = senere(() => import('./personal/ferie/Feriebeskjeder'), 'Feriebeskjeder')
+export const Foresporselbeskjed = senere(() => import('./personal/foresporsler/Foresporselbeskjed'), 'Foresporselbeskjed')
 
 /**
  * Påminnelsene i personalkalenderen (P6), under valget i varselinnstillingene

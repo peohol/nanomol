@@ -267,6 +267,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'mine_fagmiljoer_med_funksjon(funksjon text)': 'eier',
   // #631: fagmiljøene der den innloggede selv kan gi vaktfritak (dørklokkens fritaksrader).
   'mine_fritaksfagmiljoer()': 'eier',
+  // #1242: medarbeiderne den innloggede selv er i vaktforespørslene (`personal.meg`), til dørklokken.
+  'mine_vaktforesporselmedarbeidere()': 'eier',
   // #633: fagmiljøene der den innloggede selv har en handling i kalenderen (dørklokkens fritaks- og kladdrader).
   'mine_personalfagmiljoer(handling text)': 'eier',
   // #598: funksjonsbryterne og testmiljøene, bare for systemarkitektene.
@@ -318,6 +320,12 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_lagre_vaktandel(fagmiljo uuid, medarbeider uuid, vaktandel jsonb, forventet_revisjon bigint)': 'personal',
   'personal_medlemmer(fagmiljo uuid)': 'personal',
   'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)': 'personal',
+  // #1242: vaktforespørslene, bare den innloggedes egne (`personal.meg`), med funksjonen og tilgangen i kalenderen.
+  'personal_vaktforesporsler(fagmiljo uuid)': 'personal',
+  'personal_vaktforesporsel(fagmiljo uuid, foresporsel uuid)': 'personal',
+  'personal_avsla_vaktforesporsel(fagmiljo uuid, foresporsel uuid)': 'personal',
+  'personal_trekk_vaktforesporsel(fagmiljo uuid, foresporsel uuid)': 'personal',
+  'personal_vaktforesporsel_vist(fagmiljo uuid, foresporsler uuid[])': 'personal',
   // #633 (P4): vaktplankladden, publiseringen og tilbaketrekkingen, for dem som redigerer kalenderen.
   'personal_kladd(fagmiljo uuid)': 'personal',
   'personal_endre_kladd(fagmiljo uuid, endringer jsonb)': 'personal',

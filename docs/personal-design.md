@@ -1231,6 +1231,55 @@ vurderingen.
   ønske ingen har avgjort: «Svært sårbar bemanning: LIS 1 av 3 til stede
   (2 med ønske om fri), Overleger 3» (#1156).
 
+## 5c. Vaktforespørsler (#1242)
+
+Reglene står i personal.md §6.7; her er utseendet og samspillet. Koden ligger
+i `src/personal/foresporsler/`, stilene i `foresporsler.css` (bare tokens).
+Ingen ny hovedfane: alt står der medarbeideren alt er.
+
+- **Statusboblen** på en egen, fremtidig, publisert ordinær vakt har en egen
+  linje med «Gi bort vakten» og «Bytt vakt» (kantknapper med ikonene `giBort`
+  og `bytt`). Har vakten en aktiv forespørsel, står status og «Trekk
+  forespørselen» i stedet; er den en kollegas forslag om bytte, «Se
+  forespørselen». Boblen lukkes før handlingen.
+- **Bekreftelsene** er modallag. «Gi bort Vakt 1 torsdag 14. januar?» har
+  ingen felt for grunn. «Foreslå vaktbytte med Ingrid?» har tabellen Du /
+  Ingrid, Nå / Etter bytte, advarslene og «Vaktplanen endres først når
+  Ingrid har godtatt byttet.» Primærknappen sender; Avbryt og Escape lukker.
+- **Byttemodus** (fra boblen, et drag eller planleggernes valgboble):
+  `:root[data-byttemodus]`, og attributtene `data-byttekilde` og
+  `data-byttemal` (`gyldig`, `utilgjengelig`, `ugyldig`) på vaktene i alle
+  visningene, satt i DOM-en uten ny tegning. Mulige vakter står i full farge
+  med en diskret ring, vakter av samme slag som ikke går, er dempet, alt annet
+  sterkt dempet, og vakten under pekeren eller med fokus får en tydeligere
+  ring. Ingen størrelser endres. Linja nederst («Bytt Vakt 1 tirsdag 19.
+  januar», Avbryt) har de mulige vaktene i datoorden, også utenfor det som
+  vises, med «Utilgjengelig nå» der det gjelder; et valg som ikke går, gir en
+  kort beskjed uten grunn. Escape avbryter. Et klikk i kalenderen velger et
+  mål og åpner aldri boblen.
+- **Dra og bytt:** en medarbeider drar sin egen vakt (`data-bytt`); draget
+  starter byttemodus, og et slipp på en mulig vakt åpner bekreftelsen, aldri
+  et bytte. Planleggerne drar som før; valgboblen etter et slipp av egen vakt
+  på en kollegas vakt av samme slag har i tillegg «Foreslå vaktbytte».
+- **Merket på egne vakter** med en aktiv forespørsel er en diskret ring i
+  informasjonsfargen (`data-foresporsel`), bare for den som sendte den.
+- **Banneret** øverst på forsiden (`Foresporselbeskjed`, før de andre
+  beskjedene): ikonet, «Du har en vaktforespørsel» (antallet i ord),
+  spørsmålet for den med nærmeste frist og «Svar innen …», med «Se
+  forespørselen» og «Se i kalenderen». Rolig aksentflate; når fristen er
+  innen 12 timer, en tykkere kant og markøren for oppfølging, aldri rødt.
+  Ingen ×: det forsvinner når forespørselen er besvart eller avsluttet.
+- **Vinduet** (modallag, ark på mobil) åpnes av seg selv én gang per
+  forespørsel ved inngangen til forsiden eller Personal. Kortet har
+  spørsmålet, vakten (eller byttetabellen), «Denne dagen har du», «Dine
+  nærmeste vakter», «Svar innen …» og to like sekundærknapper, Avslå og
+  Overta vakten (Godta bytte), så Se i kalenderen og, i fotlinjen, Bestem
+  senere, som har fokus. Etter et svar står utfallet der kortet sto.
+- **Min plan** har seksjonen «Vaktforespørsler» øverst: innkommende kort,
+  og de en har sendt som diskrete, stiplede rader med status og «Trekk
+  forespørselen». I et testmiljø har systemarkitekter prøvehjelpen
+  (stiplet, merket «Testmiljø») under hver.
+
 ## 6. Kontroll
 
 Bruk de nye og reviderte A-ID-ene i akseptmatrisen og K-ID-ene i personal.md.

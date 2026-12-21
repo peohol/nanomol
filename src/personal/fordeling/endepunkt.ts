@@ -29,95 +29,24 @@
  * rollen ved lagringen, aldri grunnlaget med fritaket (K-DAT-1, K-TIL-7). Den hemmelige
  * nøkkelen leses fra miljøet her og forlater aldri serveren.
  */
-import { createClient } from '@supabase/supabase-js'
 import { allocationPeriodError, checkWorkloadPeriod, type AllocationMode, type AllocationRequest } from '@delt/personal/allocation'
 import { DomainError } from '@delt/personal/commands'
 import { isIsoDate } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { can, isRole } from '@delt/personal/permissions'
-import { bearer, serverklient, supabaseUrl, svar, type Miljo } from '../../server/tilgang'
+import { bearer, svar, type Miljo } from '../../server/tilgang'
+import { Avvist, kall, supabaseoppsett, UUID, type Serveroppsett } from '../server/rpc'
 import { byggTilstand, lesKalendergrunnlag, objekt } from '../kalender/data'
 import { grunnlagstidsrom, lagForslag, lesFordelingsgrunnlag } from './forslag'
 import { lagBelastning } from './belastning'
 
-/** En feil fra databasen slik supabase-js gir den. */
-export interface Rpcfeil {
-  code?: string
-  message: string
-  details?: string
-}
+/** Det endepunktet trenger utenfra (felles for Personals serverendepunkter). Byttes ut i testene. */
+export type Fordelingsoppsett = Serveroppsett
 
-/** Et kall til en databasefunksjon (`rpc`), med svaret eller feilen. */
-export type Rpc = (funksjon: string, argumenter: Record<string, unknown>) => Promise<{ data: unknown; error: Rpcfeil | null }>
-
-/** Det endepunktet trenger utenfra. Byttes ut i testene. */
-export interface Fordelingsoppsett {
-  /** Brukerens ID når tokenet er gyldig hos Supabase Auth, ellers `null`. */
-  innlogget: (token: string) => Promise<string | null>
-  /** Kall som den innloggede, med tokenet. */
-  somBruker: (token: string) => Rpc
-  /** Kall med tjenesterollen, eller `null` når nøkkelen mangler i miljøet. */
-  tjeneste: () => Rpc | null
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MODUSER: readonly AllocationMode[] = ['repair', 'new']
-const FINNES_IKKE = new Set(['P0002', '42501'])
 
 /** Kladden er en annen enn den brukeren så da forslaget ble bestilt. */
 export const KLADD_ANNEN = 'Kladden er endret siden du så den. Se over kladden og lag forslaget på nytt.'
-
-/** Oppsettet mot Supabase, med adressen og nøklene i miljøet. */
-export function supabaseoppsett(miljo: Miljo): Fordelingsoppsett {
-  const url = supabaseUrl(miljo)
-  const nokkel = miljo.SUPABASE_PUBLISHABLE_KEY ?? miljo.VITE_SUPABASE_PUBLISHABLE_KEY
-  const offentlig = (token?: string) =>
-    url && nokkel
-      ? createClient(url, nokkel, {
-          auth: { persistSession: false, autoRefreshToken: false },
-          ...(token ? { global: { headers: { Authorization: `Bearer ${token}` } } } : {}),
-        })
-      : null
-  return {
-    innlogget: async (token) => {
-      const { data, error } = (await offentlig()?.auth.getUser(token)) ?? { data: null, error: true }
-      return !error && data?.user?.id ? data.user.id : null
-    },
-    somBruker: (token) => {
-      const k = offentlig(token)
-      return async (funksjon, argumenter) => (k ? await k.rpc(funksjon, argumenter) : { data: null, error: { message: 'Oppkoblingen mangler.' } })
-    },
-    tjeneste: () => {
-      const k = serverklient(miljo)
-      return k ? async (funksjon, argumenter) => await k.rpc(funksjon, argumenter) : null
-    },
-  }
-}
-
-/** En feil som blir et svar med en melding brukeren kan lese. */
-class Avvist extends Error {
-  constructor(
-    readonly status: number,
-    melding: string,
-    readonly konflikt = false,
-  ) {
-    super(melding)
-  }
-}
-
-/** Databasens feil som svar: «Finnes ikke.», en konflikt (`PT409`) eller et regelbrudd, ellers uventet. */
-function fraDatabasen(feil: Rpcfeil): Avvist | Error {
-  if (feil.code && FINNES_IKKE.has(feil.code)) return new Avvist(404, 'Finnes ikke.')
-  if (feil.code === 'PT409') return new Avvist(409, feil.message, true)
-  if (feil.code === '22023') return new Avvist(422, feil.message)
-  return new Error(`Databasen svarte ${feil.code ?? 'uten kode'}.`)
-}
-
-async function kall(rpc: Rpc, funksjon: string, argumenter: Record<string, unknown>): Promise<unknown> {
-  const { data, error } = await rpc(funksjon, argumenter)
-  if (error) throw fraDatabasen(error)
-  return data
-}
 
 /** Handlingene endepunktet tar imot; tilgangsmatrisen prøver hver av dem. */
 export const HANDLINGER = ['forslag', 'belastning'] as const

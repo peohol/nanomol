@@ -41,6 +41,9 @@ import { useRett } from './rett'
 import { Statusopphavsknapp } from './Statusopphav'
 import { Historikkknapp } from '../historikk/Historikkflyt'
 import { Ferielinje } from '../ferie/Ferielinje'
+import { Foresporselvalg } from '../foresporsler/Foresporselvalg'
+import { useVaktbytte } from '../foresporsler/Vaktbytte'
+import { OWN_BLOCK } from '@delt/personal/own'
 import { dato, kortnavn, statusdef, toneKlasse } from './visning'
 import './statusboble.css'
 
@@ -159,8 +162,11 @@ function Redigering({
   vises?: ((dag: IsoDate) => boolean) | undefined
   oppforing?: string | undefined
 }) {
-  const { state, today } = useKalenderbilde()
+  const { state, today, fagmiljo } = useKalenderbilde()
   const r = useStatusredigering(personId, dag, oppforing)
+  // Med vaktforespørslene kan den egne vakten gis bort eller byttes her: da gjelder ikke «Bytte av vakt går via vaktplanansvarlig».
+  const vb = useVaktbytte()
+  const forespores = !!vb?.tilgjengelig && r.alle.some((e) => vb.sendt(e.id) || !vb.sperre(e))
   const periode = usePeriodeboble(personId, dag, r, onLukk, { forlop, vises })
   // I «Periode» erstatter periodedelen dagens klokkeslett, merknad, «Gjenta» og statusvalg (#864), og verktøylinjen
   // gjelder hele perioden (#923): lås og vaktfritak gjelder én dag og står bare i «Denne dagen».
@@ -230,6 +236,8 @@ function Redigering({
       {/* Dagens statuser og «+ Legg til status» når dagen har flere, eller en kan legges til (#1028). */}
       {!iPeriodemodus && (r.alle.length > 1 || r.kanLeggeTil) ? <Registreringer r={r} /> : null}
       {r.entry?.activity ? <Fraaktivitet entry={r.entry} kilde={kilde} overstyres={r.kanRedigere} /> : null}
+      {/* «Gi bort vakten» og «Bytt vakt» for en egen publisert vakt, eller forespørselen den har (#1242). */}
+      {iPeriodemodus ? null : <Foresporselvalg alle={r.alle} fagmiljo={fagmiljo} onLukk={onLukk} />}
       {r.kanRedigere && r.entry ? (
         <div className="statusboble__verktoy" role="toolbar" aria-label="Verktøy">
           {pv ? (
@@ -309,7 +317,7 @@ function Redigering({
       ) : (
         <>
           <Lesevisning entry={r.entry} />
-          {r.sperre && !r.bareLese ? <p className="statusboble__sperre">{r.sperre}</p> : null}
+          {r.sperre && !r.bareLese && !(forespores && r.sperre === OWN_BLOCK.duty) ? <p className="statusboble__sperre">{r.sperre}</p> : null}
         </>
       )}
     </div>
@@ -556,7 +564,9 @@ function Overta({ o }: { o: Overtakelse }) {
     return () => {
       requestAnimationFrame(() => {
         if (!boble?.isConnected || boble.contains(document.activeElement)) return
-        ;(boble.querySelector<HTMLElement>('[data-autofocus]') ?? boble).focus({ preventScroll: true })
+        ;(boble.querySelector<HTMLElement>('[data-autofocus]') ?? boble).focus({
+          preventScroll: true,
+        })
       })
     }
   }, [])

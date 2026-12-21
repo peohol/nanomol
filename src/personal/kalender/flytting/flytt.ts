@@ -52,7 +52,7 @@ export const MAL = '[data-mal-dato]'
 /** Det som også tar imot en aktivitet: en dag i aktivitetsraden (`data-mal-aktivitet="<dato>"`, #828). */
 const MAL_AKTIVITET = `${MAL}, [data-mal-aktivitet]`
 /** Det som kan dras: en status eller en aktivitet (#828). «Til stede» er ingen status og dras ikke (#1218). */
-export const KILDE = '[data-flytt], [data-flytt-aktivitet]'
+export const KILDE = '[data-flytt], [data-flytt-aktivitet], [data-bytt]'
 
 /**
  * En felles aktivitet som dras (#828): forekomsten (`<rot>:<opprinnelig>`) og
@@ -85,15 +85,38 @@ export interface Periodeflyttkilde {
   /** Flytter perioden slik at `grep` havner på målet. */
   flytt: (mal: IsoDate) => void
 }
-export type Flyttkilde = DropSource | Aktivitetskilde | Periodeflyttkilde
+/**
+ * En egen publisert vakt en medarbeider drar for å foreslå et bytte (#1242):
+ * vaktbyttet (`foresporsler/Vaktbytte.tsx`) merker den med `data-bytt`, setter
+ * kalenderen i byttemodus når draget begynner, og vurderer målene. Et slipp på
+ * et gyldig mål åpner bekreftelsen; ingenting lagres av flyttingen.
+ */
+export interface Byttekilde {
+  kind: 'bytte'
+  entryId: string
+}
+export type Flyttkilde = DropSource | Aktivitetskilde | Periodeflyttkilde | Byttekilde
 
 /** Slippet for en periode (#923): bare i medarbeiderens egen rad, og etter boblens regler. */
 export function vurderPeriode(k: Periodeflyttkilde, m: DropTarget, navn: (personId: string) => string): Slipp {
-  if (m.personId && m.personId !== k.personId) return { type: 'nei', grunn: `Perioden flyttes bare i datoene. Velg en dag hos ${navn(k.personId)}.` }
+  if (m.personId && m.personId !== k.personId)
+    return {
+      type: 'nei',
+      grunn: `Perioden flyttes bare i datoene. Velg en dag hos ${navn(k.personId)}.`,
+    }
   const v = k.vurder(m.date)
   if (!v) return { type: 'samme' }
   if ('grunn' in v) return { type: 'nei', grunn: v.grunn }
-  return { type: 'ok', valg: { kind: 'move', tekst: `Flytt ${k.navn}`, under: [], mulig: true, ikon: 'flytt' } }
+  return {
+    type: 'ok',
+    valg: {
+      kind: 'move',
+      tekst: `Flytt ${k.navn}`,
+      under: [],
+      mulig: true,
+      ikon: 'flytt',
+    },
+  }
 }
 
 /** Målet for en medarbeider og dato i dokumentet (en dato i måneden, uten medarbeider), eller `null`. */
@@ -122,7 +145,8 @@ export function kildeFra(el: Element | null | undefined): { el: HTMLElement; kil
   const k = el?.closest?.<HTMLElement>(KILDE)
   if (!k || k.closest(UTENFOR)) return null
   if (k.dataset.flyttAktivitet && k.dataset.flyttDag) return { el: k, kilde: { kind: 'aktivitet', forekomst: k.dataset.flyttAktivitet, dag: k.dataset.flyttDag } }
-  return k.dataset.flytt ? { el: k, kilde: { kind: 'entry', entryId: k.dataset.flytt } } : null
+  if (k.dataset.flytt) return { el: k, kilde: { kind: 'entry', entryId: k.dataset.flytt } }
+  return k.hasAttribute('data-bytt') && k.dataset.oppforing ? { el: k, kilde: { kind: 'bytte', entryId: k.dataset.oppforing } } : null
 }
 
 /** Alle målene i dokumentet i rekkefølge, ett per person og dato (til tastaturet). */
@@ -186,6 +210,8 @@ export interface Valg {
   /** Et valg som ikke går, står med årsaken under, men kan ikke velges. */
   mulig: boolean
   ikon: Kikonnavn
+  /** «Foreslå vaktbytte» (#1242): kollegaens vakt. Endrer ikke planen, men åpner forslaget til kollegaen. */
+  forslag?: string
 }
 
 export type Slipp =
@@ -206,9 +232,22 @@ export const aktivitetsstart = (f: Pick<Aktivitetsforekomst, 'dato'>, dag: IsoDa
  * som flyttes («Bare denne dagen» i en serie), uten valg.
  */
 export function vurderAktivitet(f: Pick<Aktivitetsforekomst, 'dato' | 'kan_endre' | 'tittel'> | null, dag: IsoDate, mal: IsoDate): Slipp {
-  if (!f?.kan_endre) return { type: 'nei', grunn: 'Bare den som eier aktiviteten, kan flytte den.' }
+  if (!f?.kan_endre)
+    return {
+      type: 'nei',
+      grunn: 'Bare den som eier aktiviteten, kan flytte den.',
+    }
   if (mal === dag) return { type: 'samme' }
-  return { type: 'ok', valg: { kind: 'move', tekst: `Flytt ${f.tittel}`, under: [], mulig: true, ikon: 'flytt' } }
+  return {
+    type: 'ok',
+    valg: {
+      kind: 'move',
+      tekst: `Flytt ${f.tittel}`,
+      under: [],
+      mulig: true,
+      ikon: 'flytt',
+    },
+  }
 }
 
 /** Markeringen av målet under dra: `null` når slippet ikke endrer noe. */
@@ -219,7 +258,10 @@ type Navn = (personId: string) => string
 
 /** Fornavn, med etternavnsinitial bare når to av de involverte har samme fornavn (personal-design.md §4). */
 function korteNavn(state: PlannerState, ider: string[]): Navn {
-  const folk = [...new Set(ider)].map((id) => ({ id, name: personById(state, id)?.name ?? 'ukjent' }))
+  const folk = [...new Set(ider)].map((id) => ({
+    id,
+    name: personById(state, id)?.name ?? 'ukjent',
+  }))
   const kort = kortnavn(folk)
   return (id) => kort.get(id) ?? personById(state, id)?.name ?? 'ukjent'
 }
@@ -260,7 +302,13 @@ export function overtarTekst(state: PlannerState, statusId: string, til: string,
 /** «Bytt vaktdager» for en vakt; ellers «Bytt dager». */
 export const byttDagerTekst = (state: PlannerState, statusId: string) => (erVakt(state, statusId) ? 'Bytt vaktdager' : 'Bytt dager')
 
-const IKON: Record<MoveKind, Kikonnavn> = { move: 'rotate', swap: 'rotate', replace: 'trash', swapDates: 'rotate', takeOver: 'flytt' }
+const IKON: Record<MoveKind, Kikonnavn> = {
+  move: 'rotate',
+  swap: 'rotate',
+  replace: 'trash',
+  swapDates: 'rotate',
+  takeOver: 'flytt',
+}
 
 /** Årsaken domenet gir for et alternativ som mangler, uten forleddet (f.eks. «Kan ikke byttes: »). */
 function arsak(reasons: readonly string[], forledd: string): string | undefined {
@@ -288,18 +336,33 @@ export function vurderSlipp(state: PlannerState, rolle: Role, kilde: DropSource,
     const s = sperre(o.state)
     if (s) sperrer.set(o, s)
   }
-  if (a.options.length === sperrer.size) return { type: 'nei', grunn: [...sperrer.values()][0] ?? a.reasons[0] ?? 'Kan ikke flyttes hit.' }
+  if (a.options.length === sperrer.size)
+    return {
+      type: 'nei',
+      grunn: [...sperrer.values()][0] ?? a.reasons[0] ?? 'Kan ikke flyttes hit.',
+    }
 
   const statuser = statusIndex(state.rules)
   const statusnavn = (e: CalendarEntry) => statuser.get(e.statusId)?.name ?? 'statusen'
   const navn = korteNavn(state, [a.entry.personId, a.to.personId, ...a.counterparts.map((e) => e.personId)])
   const valg = (o: MoveOption, tekst: string, under: string[]): Valg => {
     const s = sperrer.get(o)
-    return { kind: o.kind, ...(o.counterpart ? { motpart: o.counterpart.id } : {}), tekst, under: s ? [s] : under, mulig: !s, ikon: IKON[o.kind] }
+    return {
+      kind: o.kind,
+      ...(o.counterpart ? { motpart: o.counterpart.id } : {}),
+      tekst,
+      under: s ? [s] : under,
+      mulig: !s,
+      ikon: IKON[o.kind],
+    }
   }
   const ledige = (o: MoveOption) => ledigeVakter(state, o.state, o.uncovered, navn)
 
-  if (a.outcome === 'ok') return { type: 'ok', valg: valg(a.options[0]!, describeMove(state, a, 'move'), []) }
+  if (a.outcome === 'ok')
+    return {
+      type: 'ok',
+      valg: valg(a.options[0]!, describeMove(state, a, 'move'), []),
+    }
 
   // Vakten er tatt på måldatoen: «Bytt vaktdager» og «A overtar vakten til B», for hver motpart.
   if (a.counterparts.length) {
@@ -313,7 +376,14 @@ export function vurderSlipp(state: PlannerState, rolle: Role, kilde: DropSource,
       return [
         bytt
           ? valg(bytt, byttTekst, [...ledige(bytt), ...erstattes(state, bytt.removed, navn)])
-          : ({ kind: 'swapDates', motpart: m.id, tekst: byttTekst, under: grunn ? [grunn] : [], mulig: false, ikon: IKON.swapDates } satisfies Valg),
+          : ({
+              kind: 'swapDates',
+              motpart: m.id,
+              tekst: byttTekst,
+              under: grunn ? [grunn] : [],
+              mulig: false,
+              ikon: IKON.swapDates,
+            } satisfies Valg),
         valg(overta, overtarTekst(state, a.entry.statusId, navn(a.entry.personId), navn(m.personId)), [
           ...ledige(overta),
           ...erstattes(
@@ -324,7 +394,11 @@ export function vurderSlipp(state: PlannerState, rolle: Role, kilde: DropSource,
         ]),
       ]
     })
-    return { type: 'valg', etikett: `${statusnavn(a.entry)} ${dato.dagMnd(a.to.date)} er alt tildelt`, valg: liste }
+    return {
+      type: 'valg',
+      etikett: `${statusnavn(a.entry)} ${dato.dagMnd(a.to.date)} er alt tildelt`,
+      valg: liste,
+    }
   }
 
   // Mottakeren har en annen status: bytt statusene, eller flytt og erstatt den.
@@ -337,7 +411,15 @@ export function vurderSlipp(state: PlannerState, rolle: Role, kilde: DropSource,
     ...(bytt
       ? [valg(bytt, 'Bytt statusene', ledige(bytt))]
       : grunn
-        ? [{ kind: 'swap', tekst: 'Bytt statusene', under: [grunn], mulig: false, ikon: IKON.swap } satisfies Valg]
+        ? [
+            {
+              kind: 'swap',
+              tekst: 'Bytt statusene',
+              under: [grunn],
+              mulig: false,
+              ikon: IKON.swap,
+            } satisfies Valg,
+          ]
         : []),
     ...(erstatt ? [valg(erstatt, `Flytt og erstatt ${blokkert}`, ledige(erstatt))] : []),
   ]
@@ -396,5 +478,9 @@ export function gjennomfor(
   const s = sperre(o.state)
   if (s) throw new DomainError(s)
   const a = analyzeDrop(gjeldende, rolle, kilde, mal, today)
-  return { label: describeMove(gjeldende, a, valg.kind, o.counterpart), state: o.state, uncovered: o.uncovered }
+  return {
+    label: describeMove(gjeldende, a, valg.kind, o.counterpart),
+    state: o.state,
+    uncovered: o.uncovered,
+  }
 }

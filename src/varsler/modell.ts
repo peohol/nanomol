@@ -23,6 +23,7 @@ export const VARSELGRUPPER = {
   grupper: { tittel: 'Grupper' },
   forslag: { tittel: 'Endringsforslag' },
   favoritter: { tittel: 'Favorittsider' },
+  vaktplan: { tittel: 'Vaktplan' },
   appen: { tittel: 'Appen' },
 } as const satisfies Record<string, { tittel: string }>
 
@@ -46,6 +47,12 @@ export interface Varselkategoridefinisjon {
    * vises, telles eller kan velges der. Databasen kan ha eldre varsler i den.
    */
   utenforBjella?: true
+  /**
+   * Obligatorisk og bare for dem det gjelder (som vaktforespørslene i
+   * Personal): står i bjella, men ikke blant valgene, der den bare ville vært
+   * en bryter som ikke kan slås av, også for dem som aldri får den.
+   */
+  utenValg?: true
 }
 
 /**
@@ -148,6 +155,14 @@ export const VARSELKATEGORIER = {
     obligatorisk: false,
     standard: false,
   },
+  // Forespørsler om å overta eller bytte vakter, og utfallet (#1242, docs/personal.md §6.7).
+  vaktforesporsler: {
+    gruppe: 'vaktplan',
+    tittel: 'Vaktforespørsler',
+    obligatorisk: true,
+    standard: true,
+    utenValg: true,
+  },
 } as const satisfies Record<string, Varselkategoridefinisjon>
 
 export type Varselkategori = keyof typeof VARSELKATEGORIER
@@ -160,10 +175,13 @@ const iBjella = (kategori: Varselkategori): boolean => !(VARSELKATEGORIER[katego
 /**
  * Gruppene med kategoriene sine, slik innstillingene viser dem. Grupper uten
  * kategorier er utelatt, kategoriene bare for behandlerne av endringsforslag
- * for alle andre, og kategoriene utenfor bjella for alle.
+ * for alle andre, og kategoriene utenfor bjella og uten valg for alle.
  */
 export function kategorierIGrupper(behandler = true): { gruppe: Varselgruppe; kategorier: Varselkategori[] }[] {
-  const synlig = (k: Varselkategori) => iBjella(k) && (behandler || !(VARSELKATEGORIER[k] as Varselkategoridefinisjon).bareForBehandlere)
+  const synlig = (k: Varselkategori) => {
+    const d: Varselkategoridefinisjon = VARSELKATEGORIER[k]
+    return iBjella(k) && !d.utenValg && (behandler || !d.bareForBehandlere)
+  }
   return GRUPPEREKKEFOLGE.map((gruppe) => ({
     gruppe,
     kategorier: KATEGORIREKKEFOLGE.filter((k) => VARSELKATEGORIER[k].gruppe === gruppe && synlig(k)),
@@ -185,6 +203,7 @@ export const DATABASEKATEGORIER = [
   'gruppeideer',
   'gruppeoppgaver',
   'gruppechat',
+  'vaktforesporsler',
 ] as const satisfies readonly Varselkategori[]
 export type Databasekategori = (typeof DATABASEKATEGORIER)[number]
 
@@ -371,6 +390,9 @@ export interface Hendelse {
   gruppeoppgave?: Varselgruppeoppgave | null
   /** Hva som skjedde: en art fra forslagets tidslinje, eller fra behandlingen i en gruppe (`GRUPPEHANDLINGER`). */
   art?: string
+  /** Teksten eierprosjektet skrev (vaktforespørslene), og stedet i appen varselet leder til. */
+  tekst?: string
+  sti?: string
 }
 
 /** En gruppe slik et varsel navngir den. */
@@ -488,6 +510,9 @@ function lesHendelse(verdi: unknown): Hendelse | null {
   if ('forslag' in verdi) hendelse.forslag = lesForslag(verdi.forslag)
   if ('gruppeoppgave' in verdi) hendelse.gruppeoppgave = lesGruppeoppgave(verdi.gruppeoppgave)
   if ('art' in verdi) hendelse.art = tekst(verdi.art)
+  if (typeof verdi.tekst === 'string') hendelse.tekst = verdi.tekst
+  // Bare en adresse i appen (`#/…`), aldri en lenke ut.
+  if (typeof verdi.sti === 'string' && verdi.sti.startsWith('#/')) hendelse.sti = verdi.sti
   return hendelse
 }
 
@@ -781,6 +806,14 @@ export function forslagstekst(varsel: Databasevarsel & { kategori: Forslagskateg
   const art = varsel.hendelser.at(-1)?.art ?? ''
   const hvem = navneliste(aktorer(varsel.hendelser.filter((h) => h.art === art)).map(navn))
   return `${hvem} ${FORSLAGSHANDLINGER[varsel.kategori][art] ?? 'oppdaterte et forslag'}`
+}
+
+/* --- Vaktforespørslene ----------------------------------------------------- */
+
+/** Det siste om vaktforespørselen: teksten databasen skrev, og stedet i appen (`#/personal/foresporsel/…`). */
+export function vaktforesporselvarsel(varsel: Databasevarsel): { tekst: string; sti: string | null } {
+  const h = varsel.hendelser.at(-1)
+  return { tekst: h?.tekst ?? 'Det er nytt om en vaktforespørsel.', sti: h?.sti ?? null }
 }
 
 /** «Citalopram» for en fagside, «Reglene for AMIS» for et regelsett. */

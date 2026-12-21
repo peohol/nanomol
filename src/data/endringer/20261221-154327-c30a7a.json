@@ -1,0 +1,18 @@
+{
+  "id": "20261221-154327-c30a7a",
+  "semver": "minor",
+  "opprettet": "2026-12-21T15:43:27Z",
+  "sammendrag": "Gi bort vakten og bytt vakt",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "punkter": [
+    "Du kan be om å gi bort en egen, publisert vakt fra statusboblen. Nanomol spør én kollega om gangen etter vaktfordelingens regler, og vaktplanen endres først når noen sier ja. Du har ansvaret for vakten til da.",
+    "Du kan foreslå å bytte en vakt med en kollega som har samme slags vakt: fra statusboblen, eller ved å dra vakten din over kollegaens. Byttet gjennomføres når kollegaen godtar det.",
+    "Den som får en forespørsel, får varsel i bjella, på enheten og på e-post, et vindu første gang og et banner på forsiden til den er besvart. Avslå og godta er like enkle, og «Bestem senere» svarer ikke.",
+    "Kolleger som har ferie, avspasering eller er borte, spørres ikke.",
+    "Prøves først i Sandkasse; systemarkitekter kan hoppe til fristene der i «Min plan»."
+  ],
+  "bareSystemarkitekter": true
+}

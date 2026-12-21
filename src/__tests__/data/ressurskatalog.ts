@@ -154,6 +154,7 @@ export const TABELLER: Readonly<Record<string, Klassifisering>> = {
   'intern.driftsfiler': k('forvaltning', '#1225: filer driftsskriptene tar vare på mellom kjøringene (historikken til databasemålingen); bare for arbeidsflytene og Management API'),
   'intern.enhetsvarselformal': k('forvaltning', 'Varsler på enheten: formålene, med funksjonen, tilgangen og kontrollen hvert formål har; bare gjennom funksjonene'),
   'public.enhetsvarselvalg': k('personlig', 'Varsler på enheten: brukerens eget valg per formål; bare gjennom funksjonene'),
+  'intern.epostko': k('personlig', '#1243: e-poster som venter på å bli sendt til den enkelte (vaktforespørslene), ryddes et døgn etter at de er ferdige; bare for tjenesten'),
   'intern.enhetsvarsler': k('personlig', 'Varsler på enheten: planlagte varsler til den enkelte, ryddes ett døgn etter fristen; bare for formålene og Edge-funksjonen'),
 
   // Personlig.
@@ -211,6 +212,10 @@ export const TABELLER: Readonly<Record<string, Klassifisering>> = {
   'public.personal_klokker': k(
     'fagmiljo',
     '#631: dørklokken for personalkalenderen, én rad per fagmiljø, måned og slag, uten innhold; leses av dem som har funksjonen `personal` i fagmiljøet, fritaksradene bare av dem som kan gi vaktfritak',
+  ),
+  'public.personal_foresporselklokker': k(
+    'fagmiljo',
+    '#1242: dørklokken for vaktforespørslene, én rad per medarbeider, uten innhold; leses bare av kontoene som er medarbeideren',
   ),
 
   // Offentlige kilder.

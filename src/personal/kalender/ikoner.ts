@@ -97,6 +97,12 @@ export const KALENDERIKONER = {
   pil: I([P('M4.5 12h15', 'l', 'i-ink'), G([P('M13.5 6l6 6-6 6', 'l', 'accent')], 'bumpR')]),
   idag: I([R(3.5, 5, 17, 15.5, 2.5, 'f1', 'glass'), P('M3.5 9.5h17M8 3v4M16 3v4', 'l', 'i-ink'), C(12, 15, 2.2, 'h', null, 'pop')]),
   flytt: I([P('M12 3v18M3 12h18', 'l', 'i-ink'), G([P('M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', 'l', 'accent')], 'pop')]),
+  // Vaktforespørslene (#1242): et skjold som går videre til en annen, og to piler som bytter plass.
+  giBort: I([
+    P('M10 4.5l5.5 2.2v4c0 3.2-2.3 5.7-5.5 7-3.2-1.3-5.5-3.8-5.5-7v-4z', 'f1', 'glass'),
+    G([P('M13.5 15.5h7M17.5 12.5l3 3-3 3', 'l', 'accent')], 'bumpR'),
+  ]),
+  bytt: I([G([P('M4.5 8.5h13M14.5 5.5l3 3-3 3', 'l', 'i-ink')], 'bumpR'), G([P('M19.5 15.5h-13M9.5 12.5l-3 3 3 3', 'l', 'accent')], 'bumpL')]),
   merknad: I([
     P('M5 4.5h10l4 4v11a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19.5V6A1.5 1.5 0 0 1 5 4.5z', 'f1', 'glass'),
     P('M15 4.5v4h4', 'l', 'i-ink'),

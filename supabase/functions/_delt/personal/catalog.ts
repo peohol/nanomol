@@ -67,9 +67,9 @@ export const DEFAULT_STATUSES: StatusDefinition[] = [
   // Forskning, Undervisning og Ønske om fri gir vaktfritak (Peder 21.12.2026, B24 i docs/personal.md §8.12).
   status({ id: S.research, name: 'Forskning', group: G.elsewhere, present: false, icon: 'microscope', tone: 'rose', dutyExemption: 'always' }),
   status({ id: S.teaching, name: 'Undervisning', group: G.elsewhere, present: false, icon: 'cap', tone: 'sky', dutyExemption: 'always' }),
-  status({ id: S.away, name: 'Borte', group: G.absent, present: false, icon: 'cross', tone: 'red', dutyExemption: 'administrative', indefinite: true, description: 'Ikke til stede, også ordinære arbeidsfrie dager ved deltid. Ingen grunn registreres. En administrator kan innvilge vaktfritak.' }),
-  status({ id: S.vacation, name: 'Ferie', group: G.absent, present: false, icon: 'sun', tone: 'gold', dutyExemption: 'always', description: 'Faktisk ferie, også ulønnet ferie. Gir vaktfritak: ingen forventede vakter disse dagene.' }),
-  status({ id: S.timeOff, name: 'Avspasering', group: G.absent, present: false, icon: 'clock', tone: 'amber' }),
+  status({ id: S.away, name: 'Borte', group: G.absent, present: false, icon: 'cross', tone: 'red', dutyExemption: 'administrative', indefinite: true, description: 'Ikke til stede, også ordinære arbeidsfrie dager ved deltid. Ingen grunn registreres. En administrator kan innvilge vaktfritak.', shieldsFromRequests: true }),
+  status({ id: S.vacation, name: 'Ferie', group: G.absent, present: false, icon: 'sun', tone: 'gold', dutyExemption: 'always', description: 'Faktisk ferie, også ulønnet ferie. Gir vaktfritak: ingen forventede vakter disse dagene.', shieldsFromRequests: true }),
+  status({ id: S.timeOff, name: 'Avspasering', group: G.absent, present: false, icon: 'clock', tone: 'amber', shieldsFromRequests: true }),
   status({ id: S.wishOff, name: 'Ønske om fri', group: G.absent, present: false, icon: 'question', tone: 'gold', wish: true, dutyExemption: 'always', description: 'Regnes som fravær i vaktfordelingen, men vises annerledes enn registrert fravær.' }),
   // Møte (#878, docs/personal.md §6.3): sist i katalogen, så indeksene til de andre står; i gruppen Til stede står den sist.
   ...withVariants(
@@ -372,6 +372,24 @@ export function withB24Exemptions<T extends Pick<RuleSet, 'statuses'>>(rules: T)
   const ny = (s: StatusDefinition) => EXEMPT_SINCE_B24.includes(s.id) && isListedStatus(s) && !s.dutyExemption && !s.acceptsDuties?.length;
   if (!rules.statuses.some(ny)) return rules;
   return { ...rules, statuses: rules.statuses.map((s) => (ny(s) ? { ...s, dutyExemption: 'always' as const } : s)) };
+}
+
+/**
+ * Statusene som skjermer fra vaktforespørsler (Peder 21.12.2026, docs/personal.md §6.7): Borte, Ferie og
+ * Avspasering, der medarbeideren har fri fra arbeidet. Ønske om fri, Hjemmekontor, Forskning og Undervisning
+ * skjermer ikke.
+ */
+export const SHIELDED_FROM_REQUESTS: readonly string[] = [S.away, S.vacation, S.timeOff];
+
+/**
+ * Regelsettet med skjermingen fra vaktforespørsler på statusene i `SHIELDED_FROM_REQUESTS`, slik
+ * `*_personal_vaktforesporsler_skjerming.sql` gir de lagrede oppsettene en ny versjon (testen holder dem like).
+ * En status som alt har valget, står.
+ */
+export function withRequestShielding<T extends Pick<RuleSet, 'statuses'>>(rules: T): T {
+  const ny = (s: StatusDefinition) => SHIELDED_FROM_REQUESTS.includes(s.id) && s.shieldsFromRequests === undefined;
+  if (!rules.statuses.some(ny)) return rules;
+  return { ...rules, statuses: rules.statuses.map((s) => (ny(s) ? { ...s, shieldsFromRequests: true } : s)) };
 }
 
 /**
