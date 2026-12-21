@@ -118,7 +118,7 @@ En samlet inngang, så nye agenter ikke gjentar løsninger som er prøvd og fork
 **Gjeldende vedtak**
 
 - **Bare komplette planer.** En delplan vises aldri for klinikere, heller ikke etter en tidligere godkjent regelversjon; i stedet «Komplett plan ikke tilgjengelig» med grunnen (Peder 03.11.2026; [leveranseplanen](verktøy-klinisk-leveranseplan-2026-11.md) §10.4, #319; [beregningsmotoren](verktøy-p5-beregningsmotor.md)).
-- **Direkte overgang er standard ved SSRI → SSRI**, ikke overlapp (Peder 07.11.2026; [P1-grunnlaget](verktøy-p1-strategigrunnlag-2026-11.md) §8, [P4-rapporten](verktøy-p4-rapport-2026-11.md)).
+- **Direkte overgang framfor overlapp ved SSRI → SSRI** er Peders produktvalg D-P1 (07.11.2026; [P1-grunnlaget](verktøy-p1-strategigrunnlag-2026-11.md) §8, [P4-rapporten](verktøy-p4-rapport-2026-11.md)). Det er ingen klinisk godkjenning: den godkjente regelen (v2) trapper ned det gamle SSRI-et før overgangen, og et direkte bytte uten nedtrapping (K2-A) er bare et forslag som ikke er kontrollert (D-K2-1–8, #1214).
 - **Sluttdosen 1 mg → 0** ved escitalopramnedtrapping gjelder bare voksne under 65 år med kort behandlingstid og uten tidligere seponeringsplager (Peder 04.11.2026, K1.9; [P7-nedtrapping](verktøy-p7-nedtrapping.md)). Den gjelder ikke bytter.
 - **Psychiatrienets tekst vises aldri**, heller ikke oversatt eller omskrevet, og tabellsettet overføres ikke systematisk; regler bygger på selvstendige kilder. Henvendelsen til utgiveren er et frivillig utkast som ikke er sendt (27.10. og 03.11.2026; [rettighetene](verktøy-p3-rettigheter.md)).
 - **Spørsmål med Ja, Nei og Vet ikke** fra semantisk kontrollerte spørsmålskataloger, bundet til regelversjon og fingeravtrykk; «Vet ikke» gir aldri plan, og hvert stopp sier hvilket forhold som stopper og hva klinikeren kan gjøre (P2, #344 og #345; [spørsmålskatalogen](verktøy-sporsmalskatalog.md)).
@@ -128,7 +128,7 @@ En samlet inngang, så nye agenter ikke gjentar løsninger som er prøvd og fork
 
 **Forkastede løsninger og hvorfor**
 
-- *Fjerne sperrer eller utvide pasientgrupper for å få flere planer:* gir høyere dekning på bekostning av sikkerheten; uttrykkelig utelukket (Peders oppdrag 10.11.2026, [leveranseplanen](verktøy-klinisk-leveranseplan-2026-11.md) §4).
+- *Fjerne sperrer eller utvide pasientgrupper for å få flere planer:* gir høyere dekning på bekostning av sikkerheten; uttrykkelig utelukket (§3 P1: ikke «fikse» et avvik ved å fjerne sperrer; [leveranseplanen](verktøy-klinisk-leveranseplan-2026-11.md) §4; Peders oppdrag 10.11.2026, gjengitt i #1213).
 - *Automatisk siste trinn til null eller fast nedre grense for alle stoffer:* avvist i fagkontrollen 29.–30.10.2026 fordi siste beregnbare dose ikke er det samme som siste dose pasienten trenger ([P7-nedtrapping](verktøy-p7-nedtrapping.md) §11).
 - *Samme dose som tabletter og dråper samtidig:* ikke uten egen klinisk godkjenning; i escitalopram v14 skjer overgangen mg for mg mellom to trinn ([praktisk dosering](verktøy-praktisk-dosering.md), [K5-D-planen](verktøy-k5-dosefleksible-forlop.md) §3.2).
 - *«Gjelder/Gjelder ikke» og «Da gjelder ikke regelen» (reservevisningen):* uforståelig og selvmotsigende (§1 punkt 2–3).
