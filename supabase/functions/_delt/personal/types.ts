@@ -190,6 +190,13 @@ export interface VacationSettings {
   /** Statusen et godkjent ønske blir, som «Ferie». */
   vacationStatus: string;
   /**
+   * Andre statuser enn feriestatusen som leder godkjenner når medarbeideren
+   * legger dem inn selv, som «Avspasering» (#1236): de står som de er
+   * registrert, uten ledergodkjenning, og behandles i fanen Ferie sammen med
+   * ønskene og ferien. Utelatt: bare feriestatusen.
+   */
+  approvalStatuses?: string[];
+  /**
    * Teksten i bekreftelsen når en medarbeider endrer godkjent ferie, for
    * eksempel en henvisning til det formelle registreringssystemet. Utelatt:
    * ingen slik tekst.

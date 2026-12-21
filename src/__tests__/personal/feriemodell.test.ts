@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { Ferieonske } from '../../personal/ferie/api'
-import { bekreftelsesdeler, delerFor, grupper, onskenokkel, passer, tilBekreftelse, UTEN_FILTER, valgFor } from '../../personal/ferie/modell'
+import { artnavn, bekreftelsesdeler, delerFor, gjelderFerie, grupper, omtale, onskenokkel, passer, tilBekreftelse, utvalgene, UTEN_FILTER, valgFor } from '../../personal/ferie/modell'
 
 const onske = (medarbeider: string, fra: string, til: string, ekstra: Partial<Ferieonske> = {}): Ferieonske => ({
   medarbeider,
@@ -109,5 +109,33 @@ describe('bekreftelsen', () => {
     expect([g.godkjent, g.avvist, g.passert]).toEqual([2, 1, true])
     expect(g.ferieAvvist).toEqual([])
     expect(tilBekreftelse([fremtid], () => true, iDag).passert).toBe(false)
+  })
+})
+
+describe('andre statuser leder godkjenner (#1236)', () => {
+  const statusnavn = (id: string) => ({ avspasering: 'Avspasering' })[id]
+  const hva = (art: Ferieonske['art']) => artnavn(art, statusnavn)
+
+  it('navngir arten med statusens navn, og ID-en når statusen er ukjent', () => {
+    expect(hva('onske')).toBe('ferieønske')
+    expect(hva('ferie')).toBe('ferie')
+    expect(hva('status:avspasering')).toBe('avspasering')
+    expect(hva('status:ukjent')).toBe('ukjent')
+    expect([omtale('onske', hva), omtale('ferie', hva), omtale('status:avspasering', hva)]).toEqual(['ferien', 'ferien', 'avspasering'])
+    expect([gjelderFerie('onske'), gjelderFerie('ferie'), gjelderFerie('status:avspasering')]).toEqual([true, true, false])
+  })
+
+  it('kaller utvalget «Uten ledergodkjenning» med andre statuser, og tar dem med der', () => {
+    expect(utvalgene(false)[1]?.merke).toBe('Ferie uten ledergodkjenning')
+    expect(utvalgene(true)[1]?.merke).toBe('Uten ledergodkjenning')
+    const avsp = onske('a', '2027-07-05', '2027-07-05', { art: 'status:avspasering' })
+    expect(passer(avsp, 'ferie', UTEN_FILTER)).toBe(true)
+    expect(passer(avsp, 'onsker', UTEN_FILTER)).toBe(false)
+  })
+
+  it('krever det egne krysset når avspasering lagt inn selv avvises', () => {
+    const avsp = onske('a', '2027-07-05', '2027-07-06', { art: 'status:avspasering' })
+    const o = { ...avsp, vurdering: vurdert(delerFor(avsp, 'avvis')) }
+    expect(tilBekreftelse([o], () => true, '2027-01-04').ferieAvvist).toEqual([o])
   })
 })

@@ -15,7 +15,7 @@
  *
  * Alle personene er syntetiske (K-SKJ-9).
  */
-import { withVacationPlanning } from '@delt/personal/ferie'
+import { withTimeOffApproval, withVacationPlanning } from '@delt/personal/ferie'
 import type { RuleSet } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { byggPersonaldatabase, grunnlag, migrasjon, PILOT, type Personaldatabase } from './database'
@@ -101,5 +101,25 @@ describe('ferieplanleggingen i OUS Klinisk farmakologi (#1041)', () => {
     await p.kall('systemarkitekt', `select public.sett_funksjonsbryter($1, $2, 'av', 'Test av ferieplanleggingen')`, [FUNKSJON, A])
     await kjor()
     expect(await tilstand(A)).toBe('av')
+  })
+})
+
+describe('Avspasering godkjennes av leder i OUS Klinisk farmakologi (#1236)', () => {
+  const avspasering = () => p.somServer((tx) => tx.exec(migrasjon('personal_ferie_avspasering')))
+
+  it('gir oppsettet Avspasering blant statusene leder godkjenner, slik ferie.ts beskriver det, og tåler å kjøres på nytt', async () => {
+    const for_ = await versjoner(A)
+    const forB = await versjoner(B)
+    await avspasering()
+    expect(await versjoner(A)).toBe(for_ + 1)
+    // Fagmiljø B har ikke ferieplanleggingen og berøres ikke.
+    expect(await versjoner(B)).toBe(forB)
+    const g = await grunnlag(p, 'adminA', A)
+    const regler = g.regelsett.at(-1)! as unknown as RuleSet
+    const stillinger = Object.fromEntries(g.kategorier.map((k) => [k.name.toLowerCase(), k.id]))
+    expect(regler.vacation).toEqual(withTimeOffApproval(withVacationPlanning(PILOT, stillinger)).vacation)
+    expect(regler.vacation!.approvalStatuses).toEqual(['avspasering'])
+    await avspasering()
+    expect(await versjoner(A)).toBe(for_ + 1)
   })
 })

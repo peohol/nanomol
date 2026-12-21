@@ -12,9 +12,9 @@
  * med «Vis som», en annen syntetisk medarbeider som utpekes som
  * ferieansvarlig. Bare syntetiske kontoer og medarbeidere.
  */
-import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { STATUS_IDS as S_ID, withCombinations } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
-import { delefeil, withVacationPlanning } from '@delt/personal/ferie'
+import { delefeil, withTimeOffApproval, withVacationPlanning } from '@delt/personal/ferie'
 import { validateRules } from '@delt/personal/commands'
 import type { RuleSet } from '@delt/personal/types'
 import { randomUUID } from 'node:crypto'
@@ -132,7 +132,22 @@ describe('oppsettet', () => {
     ['en terskel som ikke er et heltall', (r) => (r.staffingLevels!.groups[0]!.vulnerableBelow = 2.5)],
     ['en terskel over 50', (r) => (r.staffingLevels!.groups[0]!.criticalBelow = 51)],
     ['svært sårbar over sårbar', (r) => (r.staffingLevels!.groups[0]!.criticalBelow = 3, r.staffingLevels!.groups[0]!.vulnerableBelow = 2)],
+    // De andre statusene leder godkjenner (#1236).
+    ['en ukjent status leder godkjenner', (r) => (r.vacation!.approvalStatuses = ['finnes-ikke'])],
+    ['ønsket som status leder godkjenner', (r) => (r.vacation!.approvalStatuses = [S_ID.wishOff])],
+    ['en status leder godkjenner som bemannes', (r) => (r.vacation!.approvalStatuses = [S_ID.duty1])],
+    ['feriestatusen også blant de andre', (r) => (r.vacation!.approvalStatuses = [S_ID.vacation])],
+    ['samme status to ganger', (r) => (r.vacation!.approvalStatuses = [S_ID.timeOff, S_ID.timeOff])],
+    ['to statuser leder godkjenner som kan stå samme dag', (r) => (Object.assign(r, withCombinations(r)), (r.vacation!.approvalStatuses = [S_ID.homeOffice, S_ID.research]))],
+    ['en status leder godkjenner som kan stå flere ganger samme dag', (r) => (Object.assign(r, withCombinations(r)), (r.vacation!.approvalStatuses = [S_ID.meeting]))],
   ]
+
+  it('godtar Avspasering blant statusene leder godkjenner, begge steder', async () => {
+    const regler = withTimeOffApproval(withCombinations(MED))
+    expect(regler.vacation!.approvalStatuses).toEqual([S_ID.timeOff])
+    expect(validateRules({ ...regler, version: 1, effectiveFrom: '2000-01-01' })).toEqual([])
+    expect((await tabell<{ f: string[] }>('select personal.oppsettfeil($1) as f', [JSON.stringify(regler)]))[0]!.f).toEqual([])
+  })
 
   it.each(UGYLDIGE)('avviser %s med de samme meldingene som domenet', async (_hva, endre) => {
     const regler = structuredClone(MED)
@@ -149,6 +164,8 @@ describe('oppsettet', () => {
       (r: Regler) => ((r as unknown as Record<string, unknown>).staffingLevels = { groups: 'lis' }),
       (r: Regler) => ((r.staffingLevels!.groups[0] as unknown as Record<string, unknown>).id = 'Store bokstaver'),
       (r: Regler) => (r.vacation!.changeNotice = 'Ring 01019912345'),
+      (r: Regler) => ((r.vacation as unknown as Record<string, unknown>).approvalStatuses = S_ID.timeOff),
+      (r: Regler) => ((r.vacation as unknown as Record<string, unknown>).approvalStatuses = [1]),
     ].entries()) {
       const regler = structuredClone(MED)
       endre(regler)
@@ -457,7 +474,7 @@ describe('kalenderen (#1044)', () => {
   const GODKJENNING = 'select public.personal_feriegodkjenning($1, $2, $3)'
   const SLETT = 'select public.personal_slett_ferieavslag($1, $2)'
   interface Feriekalender {
-    godkjente: { medarbeider: string; dato: string }[]
+    godkjente: { medarbeider: string; dato: string; status: string }[]
     avslag: { vedtak: string; datoer: string[]; art: string }[]
   }
 
@@ -465,7 +482,7 @@ describe('kalenderen (#1044)', () => {
     const man = uke.mandag(35)
     for (const person of ['vanligB', 'adminB', 'arkitektB', 'systemarkitekt']) {
       const k = await p.kall<Feriekalender>(person, KALENDER, [p.S])
-      expect(k.godkjente).toContainEqual({ medarbeider: alma, dato: man })
+      expect(k.godkjente).toContainEqual({ medarbeider: alma, dato: man, status: S_ID.vacation })
       // Avslaget fra testen over er Almas: bare den som er Alma («Vis som»), ser det.
       expect(k.avslag.length > 0).toBe(person === 'vanligB')
     }

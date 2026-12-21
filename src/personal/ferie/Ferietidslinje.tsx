@@ -16,13 +16,13 @@ import { addDays, eachDay } from '@delt/personal/dates'
 import { datospenn } from '@delt/personal/forlop'
 import { isWorkday } from '@delt/personal/people'
 import { rulesForDate } from '@delt/personal/rules'
-import type { Vurdering } from '@delt/personal/ferie'
+import type { Onskeart, Vurdering } from '@delt/personal/ferie'
 import type { IsoDate, PlannerState, StatusDefinition } from '@delt/personal/types'
 import { Avatar, KIkon } from '../kalender/deler'
 import { Button } from '../../components/Button'
 import { dato as datotekst, toneKlasse } from '../kalender/visning'
 import '../kalender/kalender.css'
-import type { Ferieonske } from './api'
+import type { Ferieonske, Godkjente } from './api'
 import type { Simulertbemanning } from './bemanning'
 import { antall } from './modell'
 import { avkortettekst, NIVANAVN } from './Sarbareperioder'
@@ -48,8 +48,11 @@ type Merkevurdering = Vurdering | 'ingen'
 /** Rekkefølgen merkene tegnes i: det som ikke er vurdert, øverst. */
 const MERKEORDEN: readonly Merkevurdering[] = ['godkjenn', 'avvis', 'ingen']
 
-const vurderingstekst = (l: Onskelop): string =>
-  `${l.art === 'onske' ? 'ferieønske' : 'ferie lagt inn selv'}, ${l.vurdering === 'godkjenn' ? 'foreløpig godkjent' : l.vurdering === 'avvis' ? 'foreløpig avvist' : 'ikke vurdert'}`
+/** Fargen til statusen, eller ingen. */
+const tone = (s: StatusDefinition | undefined): string => (s ? toneKlasse(s) : '')
+
+const vurderingstekst = (l: Onskelop, artnavn: (art: Onskeart) => string): string =>
+  `${l.art === 'onske' ? 'ferieønske' : `${artnavn(l.art)} lagt inn selv`}, ${l.vurdering === 'godkjenn' ? 'foreløpig godkjent' : l.vurdering === 'avvis' ? 'foreløpig avvist' : 'ikke vurdert'}`
 
 export function Ferietidslinje({
   state,
@@ -58,7 +61,8 @@ export function Ferietidslinje({
   dager,
   komplett,
   bemanning,
-  feriestatus,
+  statusFor,
+  artnavn,
   iDag,
   bro,
   navn,
@@ -70,13 +74,16 @@ export function Ferietidslinje({
   state: PlannerState
   /** Ønskene som vises (utvalget og filtrene). */
   onsker: readonly Ferieonske[]
-  godkjente: ReadonlySet<string>
+  godkjente: Godkjente
   dager: { fra: IsoDate; til: IsoDate }
   /** Dagene kalenderen er hentet og fullstendig for (`Bemanningsgrunnlag.komplett`); de andre dempes. */
   komplett: { fra: IsoDate; til: IsoDate }
   /** Bemanningen i scenarioet som er valgt, eller `null` når den ikke er regnet ennå. */
   bemanning: Simulertbemanning | null
-  feriestatus: StatusDefinition | undefined
+  /** Statusen et ønske av arten gjelder i oppsettet (fargen på løpet). */
+  statusFor: (art: Onskeart) => StatusDefinition | undefined
+  /** Hva et ønske av arten er: «ferieønske», «ferie», «avspasering» (`artnavn`). */
+  artnavn: (art: Onskeart) => string
   iDag: IsoDate
   bro: (dato: IsoDate) => boolean
   navn: (m: string) => string
@@ -88,6 +95,7 @@ export function Ferietidslinje({
   /** Viser ønskene fra datoen (datofilteret), for ønskene som begynner etter tidslinjen. */
   onVisFra: (fra: IsoDate) => void
 }) {
+  const feriestatus = statusFor('ferie')
   const rull = useRef<HTMLDivElement>(null)
   const datoene = useMemo(() => eachDay(dager.fra, dager.til), [dager.fra, dager.til])
   const kolonne = useMemo(() => new Map(datoene.map((d, i) => [d, i + 2])), [datoene])
@@ -202,7 +210,7 @@ export function Ferietidslinje({
                 {r.kalender.map((l) => (
                   <div
                     key={`${l.slag}:${l.fra}`}
-                    className={`ferie__tl-lop ${l.slag === 'borte' ? '' : feriestatus ? toneKlasse(feriestatus) : ''}`}
+                    className={`ferie__tl-lop ${l.slag === 'borte' ? '' : tone(feriestatus)}`}
                     data-slag={l.slag}
                     style={{ gridColumn: spenn(l.fra, l.til), gridRow: rad }}
                     title={`${hvem}: ${datospenn(l.fra, l.til, iDag)}, ${KALENDERNAVN[l.slag]}`}
@@ -217,14 +225,14 @@ export function Ferietidslinje({
                   <button
                     key={`${l.onske}:${l.fra}`}
                     type="button"
-                    className={`ferie__tl-onske ${l.art === 'ferie' && feriestatus ? toneKlasse(feriestatus) : ''}`}
+                    className={`ferie__tl-onske ${l.art !== 'onske' ? tone(statusFor(l.art)) : ''}`}
                     data-art={l.art}
                     data-vurdering={l.vurdering ?? 'ingen'}
                     aria-pressed={valgt === l.onske}
                     style={{ gridColumn: spenn(l.fra, l.til), gridRow: rad }}
                     onClick={() => onVelg(valgt === l.onske ? null : l.onske)}
-                    aria-label={`${hvem}, ${datospenn(l.fra, l.til, iDag)}, ${vurderingstekst(l)}`}
-                    data-hint={`${datospenn(l.fra, l.til, iDag)}: ${vurderingstekst(l)}`}
+                    aria-label={`${hvem}, ${datospenn(l.fra, l.til, iDag)}, ${vurderingstekst(l, artnavn)}`}
+                    data-hint={`${datospenn(l.fra, l.til, iDag)}: ${vurderingstekst(l, artnavn)}`}
                   >
                     {l.vurdering && <KIkon navn={l.vurdering === 'godkjenn' ? 'yes' : 'no'} storrelse="ui" />}
                   </button>
@@ -246,7 +254,7 @@ export function Ferietidslinje({
       <p className="ferie__tl-forklaring felt__hjelp">
         {FORKLARINGER.map((f) => (
           <span key={f.tekst}>
-            <span className={`ferie__tl-merke ${f.ferie && feriestatus ? toneKlasse(feriestatus) : ''}`} {...f.merke} /> {f.tekst}
+            <span className={`ferie__tl-merke ${f.ferie ? tone(feriestatus) : ''}`} {...f.merke} /> {f.tekst}
           </span>
         ))}
         {ukjente.length > 0 && (

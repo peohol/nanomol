@@ -493,6 +493,12 @@ describe('ferieplanleggingen og stillingsgruppene i fanen Regler (#1047)', () =>
     await waitFor(() => expect(feriestatus.disabled).toBe(true))
     expect(within(ferie).getByText('Kan ikke byttes så lenge det finnes godkjent ferie fra i dag.')).toBeTruthy()
     expect((within(ferie).getByRole('combobox', { name: 'Ferieønsket' }) as HTMLSelectElement).disabled).toBe(false)
+    // Avspasering kan også godkjennes av leder (#1236); ønsket og ferien selv er ikke blant valgene.
+    const andre = within(ferie).getByRole('group', { name: 'Leder godkjenner også (valgfri)' })
+    const avspasering = within(andre).getByRole('checkbox', { name: 'Avspasering' }) as HTMLInputElement
+    expect(avspasering.checked).toBe(false)
+    expect(within(andre).queryByRole('checkbox', { name: /^(Ferie|Ønske om fri)$/ })).toBeNull()
+    await userEvent.click(avspasering)
 
     const del = screen.getByRole('heading', { name: 'Sårbar bemanning' }).closest('section')!
     const tabell = within(del).getByRole('table', { name: 'Stillingsgrupper' })
@@ -518,13 +524,16 @@ describe('ferieplanleggingen og stillingsgruppene i fanen Regler (#1047)', () =>
     const linjer = within(within(dialog).getByRole('region', { name: 'Endringene' }))
       .getAllByRole('listitem')
       .map((x) => x.textContent)
-    expect(linjer).toEqual([`Stillingsgruppen «${navn}» er sårbar under 4, svært sårbar under 2.`, `Stillingsgruppen «Andre» legges til med ${stilling}: sårbar under 3, svært sårbar under 2.`])
+    expect(linjer).toEqual([
+      'Ferieplanleggingen endres: leder godkjenner også Avspasering som medarbeiderne legger inn selv.',
+      `Stillingsgruppen «${navn}» er sårbar under 4, svært sårbar under 2.`, `Stillingsgruppen «Andre» legges til med ${stilling}: sårbar under 3, svært sårbar under 2.`])
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Lagre' }))
     await waitFor(async () => {
       const r = (await lesDb(p, 'arkitektB')).regelsett.at(-1)!
       expect((r.staffingLevels as { groups: { name: string; vulnerableBelow: number }[] }).groups.map((x) => `${x.name} ${x.vulnerableBelow}`)).toEqual(
         expect.arrayContaining([`${navn} 4`, 'Andre 3']),
       )
+      expect((r.vacation as { approvalStatuses?: string[] }).approvalStatuses).toEqual([S_ID.timeOff])
     })
   })
 })
@@ -557,5 +566,33 @@ describe('delvis vurdering (#1048)', () => {
     expect(await screen.findByText(/^Bekreftet: 1 godkjenning og \d avvisninger?\./)).toBeTruthy()
     const statuser = (await kalender(p, 'arkitektB', man, andre.at(-1)!)).oppforinger.filter((o) => o.medarbeider === alma).map((o) => `${o.dato} ${o.status}`)
     expect(statuser).toEqual(forste.map((d) => `${d} ${S_ID.vacation}`))
+  })
+})
+
+describe('avspasering lagt inn selv (#1236)', () => {
+  // Fanen Regler over har tatt med Avspasering blant statusene leder godkjenner.
+  it('står uten ledergodkjenning i lista og godkjennes i den samme bekreftelsen som ferieønskene', async () => {
+    const man = uke.mandag(160)
+    await settDager(dager(man, 2), S_ID.timeOff)
+    await settDager([addDays(man, 7)], S_ID.wishOff)
+    await visFane()
+    expect(screen.getByText(/Avspasering uten ledergodkjenning$/, { selector: '.ferie__meta' })).toBeTruthy()
+    expect(screen.getByText('Uten ledergodkjenning')).toBeTruthy()
+    velg(vurderingen(man, addDays(man, 1)), 1)
+    velg(vurderingen(addDays(man, 7), addDays(man, 7)), 1)
+    const linje = screen.getByRole('region', { name: 'Bekreftelse' })
+    await waitFor(() => expect((within(linje).getByRole('button', { name: 'Bekreft' }) as HTMLButtonElement).disabled).toBe(false))
+    await userEvent.click(within(linje).getByRole('button', { name: 'Bekreft' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Bekreft behandling av ferieønsker' })
+    expect(within(dialog).getAllByRole('listitem').map((li) => li.textContent)).toEqual(
+      expect.arrayContaining([`Alma Berg, ${datospenn(man, addDays(man, 1), iDag)} (avspasering lagt inn selv)`]),
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Bekreft og varsle' }))
+    expect(await screen.findByText(/^Bekreftet: 2 godkjenninger og 0 avvisninger\./)).toBeTruthy()
+    // Avspaseringen står som før, nå godkjent; ønsket om fri ble ferie.
+    const statuser = (await kalender(p, 'arkitektB', man, addDays(man, 7))).oppforinger.filter((o) => o.medarbeider === alma).map((o) => `${o.dato} ${o.status}`)
+    expect(statuser).toEqual([...dager(man, 2).map((d) => `${d} ${S_ID.timeOff}`), `${addDays(man, 7)} ${S_ID.vacation}`])
+    const godkjent = await p.db.query<{ dato: string }>('select dato::text from personal.feriegodkjenninger where medarbeider_id = $1 and dato between $2 and $3 order by dato', [alma, man, addDays(man, 7)])
+    expect(godkjent.rows.map((r) => r.dato)).toEqual([...dager(man, 2), addDays(man, 7)])
   })
 })

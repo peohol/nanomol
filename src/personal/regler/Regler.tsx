@@ -26,6 +26,7 @@ import {
   endreStillingsgruppe,
   erEndret,
   feriestatuser,
+  godkjenningsstatuser,
   fjernBehov,
   fjernStillingsgruppe,
   fritakstekst,
@@ -39,6 +40,7 @@ import {
   settBelastning,
   settFerieplanlegging,
   settFerietekst,
+  settGodkjenningsstatus,
   settFordeling,
   settGruppestilling,
   settHelligdager,
@@ -516,7 +518,7 @@ function useFeriestatusLast(fagmiljo: string, ferie: boolean, iDag: string, hent
   )
   if (tilstand.status !== 'klar' || !tilstand.data) return null
   // `cellKey` er «dato|medarbeider».
-  return [...tilstand.data.godkjente].some((k) => k.slice(0, 10) >= iDag)
+  return [...tilstand.data.godkjente.keys()].some((k) => k.slice(0, 10) >= iDag)
 }
 
 /**
@@ -529,6 +531,7 @@ function Ferieplanlegging({ regler, kanEndre, onEndre, last }: Endrer & { last: 
   const id = useId()
   const v = regler.vacation
   const { onsker, ferier } = feriestatuser(regler)
+  const andre = godkjenningsstatuser(regler)
   const kan = v !== undefined || nyFerieplanlegging(regler, STATUS_IDS.vacation) !== null
   const velger = (felt: 'wishStatus' | 'vacationStatus', navn: string, valg: readonly { id: string; name: string }[], hjelp?: string) => (
     <div className="felt">
@@ -575,6 +578,29 @@ function Ferieplanlegging({ regler, kanEndre, onEndre, last }: Endrer & { last: 
         <div className="personalregler__felter">
           {velger('wishStatus', 'Ferieønsket', onsker)}
           {velger('vacationStatus', 'Et godkjent ønske blir', ferier, last ? 'Kan ikke byttes så lenge det finnes godkjent ferie fra i dag.' : undefined)}
+          {andre.length > 0 && (
+            <fieldset className="felt personalregler__bred personalregler__godkjenner">
+              <legend className="felt__merkelapp">Leder godkjenner også (valgfri)</legend>
+              <div className="personalregler__stillinger">
+                {andre.map((s) => (
+                  <label key={s.id} className="avkryssing">
+                    <input
+                      type="checkbox"
+                      checked={v.approvalStatuses?.includes(s.id) ?? false}
+                      disabled={!kanEndre}
+                      aria-describedby={`${id}-andre-hjelp`}
+                      onChange={(e) => onEndre((x) => settGodkjenningsstatus(x, s.id, e.target.checked))}
+                    />
+                    <span>{s.name}</span>
+                  </label>
+                ))}
+              </div>
+              <p id={`${id}-andre-hjelp`} className="felt__hjelp">
+                Det medarbeiderne legger inn selv med disse statusene, står uten ledergodkjenning til de ferieansvarlige har godkjent eller avvist det i fanen
+                Ferie, sammen med ferieønskene.
+              </p>
+            </fieldset>
+          )}
           <div className="felt personalregler__bred">
             <label className="felt__merkelapp" htmlFor={`${id}-tekst`}>
               Tekst når godkjent ferie endres (valgfri)

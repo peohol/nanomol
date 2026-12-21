@@ -2260,6 +2260,24 @@ feriestatusen på datoer uten godkjenning (art `ferie`), med
 `personal.kjeden_bindes` som `public.personal_forlop`, de som ikke er over.
 `public.personal_ferie` gir dem med vurderingene, bare til de ferieansvarlige.
 
+**Andre statuser leder godkjenner** (#1236,
+`*_personal_ferie_godkjente_statuser.sql`; aktivert for Avspasering i OUS
+Klinisk farmakologi og Sandkasse av `*_personal_ferie_avspasering.sql`, som
+bare kjøres i produksjonen): en status i `vacation.approvalStatuses` gir
+ønsker av arten `status:<id>` på datoer uten godkjenning, som ferie lagt inn
+selv. `personal.er_ferieart` er kontrollen på `art` i `ferievurderinger` og
+`ferievedtak`. `personal.ferie_godkjenningsstatuser` (feriestatusen og de
+andre), `ferie_art`/`ferie_artstatus` (mellom art og status i et oppsett) og
+`ferie_godkjent_status` (statusen et godkjent ønske av arten står med:
+feriestatusen for `onske`, ellers artens egen) brukes av ønskene,
+bekreftelsen, utløseren, gjenopprettingen, omgjøringen, kalenderen
+(`godkjente` har `status`) og beskjedene (`art` og `navn`; varselet heter
+«Svar fra leder» når et vedtak gjelder en slik status).
+`personal.ferie_statuser` gir alle statusene noen versjon av oppsettet har
+godkjent, til `ferie_gi_tilbake`, `skjulte_ferieavslag` og loggens opphav
+`ferieavslag`. `feriegodkjenninger` er uendret: høyst én slik status står
+samme dag (`personal.oppsettfeil`), så datoen er nok.
+
 **Vurderingen** (`public.personal_vurder_ferie`) kontrollerer delene
 (`personal.ferie_delefeil`, som `delefeil` i `ferie.ts`), tar låsen for
 medarbeiderens ønsker (`personal.las_ferieonsker`), krever at ønsket finnes
@@ -2315,8 +2333,9 @@ godkjenningene før den endrer registreringene, og bekreftelsen skriver
 kalenderen før godkjenningene, så en utløser som gikk med en gang, ville
 målt vurderingene mot ønsker som bare finnes underveis. Uten
 ferieplanlegging i oppsettet røres ingenting. Utløseren
-`oppsett_onskestatus` fjerner vurderingene av arten `onske` når en ny
-versjon av oppsettet har en annen ønskestatus enn den siste med
+`oppsett_onskestatus` fjerner vurderingene av en art som ikke lenger gjelder
+den samme statusen i en ny versjon av oppsettet (en ny ønskestatus, eller en
+status tatt ut av `approvalStatuses`), sammenlignet med den siste med
 ferieplanlegging.
 
 **Avslagene i historikken.** `personal.synlige_endringer` (historikken,

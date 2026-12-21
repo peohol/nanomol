@@ -19,6 +19,7 @@
  * bannerne er et tillegg, og kalenderen og varselet sier det samme.
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { statusAvArt } from '@delt/personal/ferie'
 import { datospenn } from '@delt/personal/forlop'
 import type { IsoDate } from '@delt/personal/types'
 import { personaladresse } from '../../domain/rute'
@@ -32,17 +33,30 @@ import './feriebeskjeder.css'
 const ORD = ['null', 'ett', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti', 'elleve', 'tolv']
 
 /** «Tre ferieønsker», med stor forbokstav; over tolv med tall. */
-const antall = (n: number) => {
+const antall = (n: number, hva: string) => {
   const ord = ORD[n] ?? String(n)
-  return `${ord.charAt(0).toUpperCase()}${ord.slice(1)} ferieønsker`
+  return `${ord.charAt(0).toUpperCase()}${ord.slice(1)} ${hva}`
 }
 
 const UTFALL: Record<Feriebeskjed['beslutning'], string> = { godkjent: 'godkjent', avvist: 'avvist' }
 
-/** Teksten i banneret: datoene når det gjelder ett ønske, ellers antallet (#1160). */
-export function beskjedtekst(beslutning: Feriebeskjed['beslutning'], beskjeder: readonly Pick<Feriebeskjed, 'fra' | 'til'>[], iDag: IsoDate): string {
+/**
+ * Teksten i banneret: datoene når det gjelder ett ønske, ellers antallet
+ * (#1160). Fravær med en annen status leder behandler, heter det statusen
+ * heter: «Avspasering 5. jan. er godkjent.», og er det med blant flere,
+ * «Tre fraværsperioder er godkjent.» (#1236).
+ */
+export function beskjedtekst(
+  beslutning: Feriebeskjed['beslutning'],
+  beskjeder: readonly (Pick<Feriebeskjed, 'fra' | 'til'> & Partial<Pick<Feriebeskjed, 'art' | 'navn'>>)[],
+  iDag: IsoDate,
+): string {
   const [ene] = beskjeder
-  const hva = beskjeder.length === 1 && ene ? `Ferieønsket ditt ${datospenn(ene.fra, ene.til, iDag)}` : antall(beskjeder.length)
+  const annet = (b: Partial<Pick<Feriebeskjed, 'art'>>) => !!b.art && !!statusAvArt(b.art)
+  const hva =
+    beskjeder.length === 1 && ene
+      ? `${annet(ene) ? (ene.navn ?? 'Fraværet ditt') : 'Ferieønsket ditt'} ${datospenn(ene.fra, ene.til, iDag)}`
+      : antall(beskjeder.length, beskjeder.some(annet) ? 'fraværsperioder' : 'ferieønsker')
   return `${hva} er ${UTFALL[beslutning]}.`
 }
 

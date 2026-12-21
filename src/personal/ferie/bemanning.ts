@@ -13,7 +13,7 @@ import type { Henting } from '../../hooks/useHenting'
 import type { Personalgrunnlag } from '../grunnlag'
 import { hentKalendersvar } from '../kalender/api'
 import { byggTilstand, lesKalendergrunnlag, type Kalendergrunnlag } from '../kalender/data'
-import { hentFeriekalender, hentStillingsperioder, type Ferieonske } from './api'
+import { hentFeriekalender, hentStillingsperioder, type Ferieonske, type Godkjente } from './api'
 import { useFerieoppslag } from './hent'
 import { delene } from './modell'
 
@@ -56,7 +56,7 @@ export const tilSimulering = (onsker: readonly Ferieonske[]): Simulertonske[] =>
 /** Kalenderen som domenets tilstand, og datoene med godkjent ferie (`cellKey`). */
 export interface Bemanningsgrunnlag {
   state: PlannerState
-  godkjente: ReadonlySet<string>
+  godkjente: Godkjente
   /**
    * Dagene kalenderen er hentet og fullstendig for: fra starten av hentingen
    * til slutten, eller til seriedekningen når den kommer før (de gjentakende

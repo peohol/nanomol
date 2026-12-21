@@ -7989,7 +7989,7 @@ begin
   -- passerte dager i et ønske som har begynt, står som de ble.
   i_dag := personal.i_dag(personal_bekreft_ferie.fagmiljo);
   foreach v in array vs loop
-    status_i_art := case v.art when 'onske' then innst ->> 'wishStatus' else innst ->> 'vacationStatus' end;
+    status_i_art := personal.ferie_artstatus(innst, v.art);
     for del in select d from jsonb_array_elements(v.deler) d loop
       continue when del ->> 'vurdering' is null;
       dfra := (del ->> 'fra')::date;
@@ -8003,8 +8003,9 @@ begin
       planer := planer || jsonb_build_array(jsonb_build_object(
         'vurdering', v.id, 'medarbeider', v.medarbeider_id, 'art', v.art, 'beslutning', case del ->> 'vurdering' when 'godkjenn' then 'godkjent' else 'avvist' end,
         'fra', datoer[1], 'til', datoer[cardinality(datoer)], 'datoer', to_jsonb(datoer)));
-      -- Et ønske som godkjennes, får feriestatusen; det som avvises, fjernes. Egenregistrert ferie som godkjennes, står.
-      if not (v.art = 'ferie' and del ->> 'vurdering' = 'godkjenn') then
+      -- Et ønske som godkjennes, får feriestatusen; det som avvises, fjernes. Det medarbeideren har lagt inn selv
+      -- (ferie eller en annen status leder godkjenner, #1236) og som godkjennes, står.
+      if not (v.art <> 'onske' and del ->> 'vurdering' = 'godkjenn') then
         endringer := endringer || coalesce((
           select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
               'medarbeider', o.medarbeider_id, 'dato', o.dato, 'oppforing', o.id, 'revisjon', o.revisjon,
@@ -9032,8 +9033,11 @@ begin
   meg := personal.meg(personal_ferie_kalender.fagmiljo, aktor);
   return jsonb_build_object(
     'godkjente', coalesce((
-      select jsonb_agg(jsonb_build_object('medarbeider', g.medarbeider_id, 'dato', g.dato) order by g.dato, g.medarbeider_id)
+      select jsonb_agg(jsonb_build_object('medarbeider', g.medarbeider_id, 'dato', g.dato,
+          'status', personal.ferie_godkjent_status(oppsett, v.art)) order by g.dato, g.medarbeider_id)
       from personal.feriegodkjenninger g
+      join personal.ferievedtak v on v.id = g.vedtak_id
+      cross join (select personal.ferieoppsett_sist(personal_ferie_kalender.fagmiljo) as oppsett) o
       where g.fagmiljo_id = personal_ferie_kalender.fagmiljo
     ), '[]'::jsonb),
     'avslag', coalesce((
@@ -9097,7 +9101,10 @@ begin
   meg := personal.meg(personal_feriebeskjeder.fagmiljo, (select auth.uid()));
   return jsonb_build_object('i_dag', personal.i_dag(personal_feriebeskjeder.fagmiljo), 'beskjeder', coalesce((
     select jsonb_agg(jsonb_build_object(
-      'id', b.id, 'beslutning', b.beslutning, 'fra', v.fra, 'til', v.til, 'kl', b.opprettet_kl
+      'id', b.id, 'beslutning', b.beslutning, 'fra', v.fra, 'til', v.til, 'kl', b.opprettet_kl, 'art', v.art,
+      -- Navnet på den andre statusen leder godkjente (#1236), så banneret kan si «Avspasering 2. feb. er godkjent.».
+      'navn', case when v.art like 'status:%' then personal.hovedstatusdef(
+        (personal.gjeldende_oppsett(personal_feriebeskjeder.fagmiljo)).regler, personal.ferie_artstatus(null, v.art)) ->> 'name' end
     ) order by v.fra, b.id)
     from personal.feriebeskjeder b
     join personal.ferievedtak v on v.id = b.vedtak_id
@@ -9711,7 +9718,8 @@ begin
   ledige := array(select d from unnest(ds) d where personal.ferie_ledig(s.medarbeider_id, d) order by d);
   if cardinality(ledige) > 0 then
     perform personal.skriv_kalender_internt(personal_gjenopprett_feriesak.fagmiljo, (
-      select jsonb_agg(jsonb_build_object('medarbeider', s.medarbeider_id, 'dato', d, 'status', innst ->> 'vacationStatus') order by d)
+      select jsonb_agg(jsonb_build_object('medarbeider', s.medarbeider_id, 'dato', d,
+          'status', personal.ferie_godkjent_status(innst, (select v.art from personal.ferievedtak v where v.id = s.vedtak_id))) order by d)
       from unnest(ledige) d));
   end if;
   insert into personal.feriegodkjenninger (medarbeider_id, dato, fagmiljo_id, vedtak_id)
@@ -10570,6 +10578,7 @@ declare
   v personal.ferievedtak;
   ds date[];
   ny uuid;
+  godkjent_status text;
 begin
   perform personal.krev_skrivetilgang(personal_omgjor_ferievedtak.fagmiljo, 'view');
   perform personal.krev_ferieansvar(personal_omgjor_ferievedtak.fagmiljo);
@@ -10588,6 +10597,8 @@ begin
   if v.beslutning = personal_omgjor_ferievedtak.beslutning then
     raise exception 'Vedtaket har alt den beslutningen.' using errcode = '22023';
   end if;
+  -- Statusen datoene har som godkjent: feriestatusen, eller den andre statusen leder godkjente (#1236).
+  godkjent_status := personal.ferie_godkjent_status(innst, v.art);
 
   perform set_config('personal.ferievedtak', 'ja', true);
   -- Låsene i samme rekkefølge som en endring i kalenderen: oppsettet, datoene, så ønskene.
@@ -10619,7 +10630,7 @@ begin
         select jsonb_agg(jsonb_build_object('medarbeider', o.medarbeider_id, 'dato', o.dato, 'oppforing', o.id, 'revisjon', o.revisjon, 'status', null)
           order by o.dato)
         from personal.oppforinger o
-        where o.medarbeider_id = v.medarbeider_id and o.dato = any (ds) and o.status_id = innst ->> 'vacationStatus'));
+        where o.medarbeider_id = v.medarbeider_id and o.dato = any (ds) and o.status_id = godkjent_status));
       ny := personal.ferie_vedta(personal_omgjor_ferievedtak.fagmiljo, v.medarbeider_id, v.art, 'avvist', ds, null, v.id);
     elsif v.art = 'onske' then
       perform personal.skriv_kalender_internt(personal_omgjor_ferievedtak.fagmiljo, (
@@ -10629,7 +10640,7 @@ begin
             'merknad', o.merknad, 'laast', o.laast))
           order by o.dato)
         from personal.oppforinger o
-        where o.medarbeider_id = v.medarbeider_id and o.dato = any (ds) and o.status_id = innst ->> 'vacationStatus'));
+        where o.medarbeider_id = v.medarbeider_id and o.dato = any (ds) and o.status_id = godkjent_status));
     end if;
   else
     update personal.ferieavslag a set slettet_kl = coalesce(a.slettet_kl, now()) where a.vedtak_id = v.id;
@@ -10645,7 +10656,7 @@ begin
         select d, coalesce(e.id, 1),
           jsonb_strip_nulls(jsonb_build_object('tid', e.foer -> 'tid', 'merknad', e.foer -> 'merknad', 'laast', e.foer -> 'laast'))
           || jsonb_build_object('medarbeider', v.medarbeider_id, 'dato', d, 'oppforing', null, 'revisjon', null, 'status',
-            case when personal_omgjor_ferievedtak.beslutning = 'godkjent' or v.art = 'ferie' then innst ->> 'vacationStatus' else innst ->> 'wishStatus' end)
+            case when personal_omgjor_ferievedtak.beslutning = 'godkjent' or v.art <> 'onske' then godkjent_status else innst ->> 'wishStatus' end)
         from unnest(ds) d
         left join personal.endringer e
           on e.fagmiljo_id = v.fagmiljo_id and e.medarbeider_id = v.medarbeider_id and e.dato = d
@@ -11891,7 +11902,7 @@ declare
 begin
   perform personal.krev_skrivetilgang(personal_vurder_ferie.fagmiljo, 'view');
   perform personal.krev_ferieansvar(personal_vurder_ferie.fagmiljo);
-  if personal_vurder_ferie.art is null or personal_vurder_ferie.art not in ('onske', 'ferie') then
+  if not coalesce(personal.er_ferieart(personal_vurder_ferie.art), false) then
     raise exception 'Ukjent art.' using errcode = '22023';
   end if;
   feil := personal.ferie_delefeil(personal_vurder_ferie.fra, personal_vurder_ferie.til, personal_vurder_ferie.deler);

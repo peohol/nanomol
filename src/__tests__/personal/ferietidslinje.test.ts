@@ -73,7 +73,7 @@ describe('radene', () => {
       ['a', '2027-01-12', S.away],
       ['a', '2027-01-22', S.homeOffice],
     ])
-    const godkjente = new Set(['2027-01-14', '2027-01-15', '2027-01-18'].map((d) => cellKey('a', d)))
+    const godkjente = new Map(['2027-01-14', '2027-01-15', '2027-01-18'].map((d) => [cellKey('a', d), S.vacation]))
     const [rad] = tidslinjerader(s, [onske('a', '2027-01-13', '2027-01-13')], godkjente, dager, I_DAG, helg, (x, y) => x.localeCompare(y))
     expect(rad!.kalender).toEqual([
       { fra: '2027-01-12', til: '2027-01-12', slag: 'borte' },
@@ -96,7 +96,7 @@ describe('radene', () => {
       } as Ferieonske['vurdering'],
     })
     const ferie = onske('b', '2027-01-11', '2027-01-12', { art: 'ferie', vurdering: { deler: [{ fra: '2027-01-11', til: '2027-01-12', vurdering: 'avvis' }] } as Ferieonske['vurdering'] })
-    const rader = tidslinjerader(tilstand([['a', '2027-01-12', S.vacation]]), [o, ferie], new Set(), dager, I_DAG, helg, (x, y) => x.localeCompare(y))
+    const rader = tidslinjerader(tilstand([['a', '2027-01-12', S.vacation]]), [o, ferie], new Map(), dager, I_DAG, helg, (x, y) => x.localeCompare(y))
     expect(rader.map((r) => r.medarbeider)).toEqual(['b'])
     expect(rader[0]!.onsker.map((l) => `${l.fra}–${l.til} ${l.art} ${l.vurdering ?? 'ikke vurdert'}`)).toEqual([
       '2027-01-11–2027-01-12 ferie avvis',
@@ -115,7 +115,7 @@ describe('radene', () => {
         ],
       } as Ferieonske['vurdering'],
     })
-    const [rad] = tidslinjerader(tilstand([]), [o], new Set(), dager, I_DAG, helg, (x, y) => x.localeCompare(y))
+    const [rad] = tidslinjerader(tilstand([]), [o], new Map(), dager, I_DAG, helg, (x, y) => x.localeCompare(y))
     expect(rad!.onsker.map((l) => `${l.fra}–${l.til} ${l.vurdering}`)).toEqual(['2027-01-13–2027-01-15 godkjenn', '2027-01-18–2027-01-20 avvis'])
   })
 })

@@ -1106,14 +1106,17 @@ verktøylinje øverst, lista i én kolonne, ingen egne farger utenom
 vurderingen.
 
 - **Verktøylinjen:** «Vis» (Ferieønsker, Ferie uten ledergodkjenning, Begge;
-  Begge er standard, #1229)
+  Begge er standard, #1229; det midterste heter «Uten ledergodkjenning» når
+  leder også godkjenner andre statuser, som Avspasering, #1236)
   og «Grupper etter» (Medarbeider, Startdato) som trinnbrytere, og «Filtre»
   som en lukket seksjon (fra–til, vurdering, medarbeider, «Nullstill
   filtrene»). Valgene huskes per nettleser. En linje under sier hvor mange
   ønsker som vises, hvor mange av dem som ikke er vurdert, og hvor mange som
   er skjult av utvalget eller filtrene.
 - **Raden:** statusikonet, datoene, antall arbeidsdager, «· Ferie uten
-  ledergodkjenning» der det gjelder, merknaden, en lenke til datoen i
+  ledergodkjenning» der det gjelder (eller «· Avspasering uten
+  ledergodkjenning» for en annen status leder godkjenner, med statusens
+  ikon og, på tidslinjen, dens farge), merknaden, en lenke til datoen i
   kalenderen, og vurderingen per del. Gruppene har profilbildet og navnet
   (medarbeider) eller måneden («Juli 2027»).
 - **Vurderingen:** en trinnbryter med tre valg, ❔ Ikke vurdert (nøytral),

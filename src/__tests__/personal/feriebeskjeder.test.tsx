@@ -78,6 +78,14 @@ describe('bannerne om svar på ferieønsker', () => {
     expect(beskjedtekst('godkjent', onsker(14), '2027-01-04')).toBe('14 ferieønsker er godkjent.')
   })
 
+  it('sier navnet på en annen status leder har behandlet, og «fraværsperioder» blant flere (#1236)', () => {
+    const avspasering = { fra: '2027-02-16', til: '2027-02-16', art: 'status:avspasering' as const, navn: 'Avspasering' }
+    expect(beskjedtekst('godkjent', [avspasering], '2027-01-04')).toBe('Avspasering 16. feb. er godkjent.')
+    expect(beskjedtekst('avvist', [{ ...avspasering, navn: undefined }], '2027-01-04')).toBe('Fraværet ditt 16. feb. er avvist.')
+    expect(beskjedtekst('godkjent', [{ fra: '2027-03-01', til: '2027-03-01', art: 'ferie' as const }], '2027-01-04')).toBe('Ferieønsket ditt 1. mars er godkjent.')
+    expect(beskjedtekst('godkjent', [{ fra: '2027-02-16', til: '2027-02-17' }, { fra: '2027-03-01', til: '2027-03-01' }, avspasering], '2027-01-04')).toBe('Tre fraværsperioder er godkjent.')
+  })
+
   it('viser ingenting uten beskjeder', async () => {
     db.beskjeder = []
     await vis()

@@ -29,7 +29,7 @@ import { hentFeriearkiv, omgjorFerievedtak, type Ferievedtak, type Omgjoring } f
 import { Sakinnhold, type Ferievisning } from './Ferieendringer'
 import { Feriehandling } from './Feriehandling'
 import { useFerieoppslag } from './hent'
-import { ARKIVUTVALG, arkivposter, omgjoringerFor, type Arkivutvalg } from './modell'
+import { ARKIVUTVALG, arkivposter, omgjoringerFor, omtale, stor, type Arkivutvalg } from './modell'
 
 /** Arkivet viser et halvt år bakover og et år fremover når ingen annet er valgt (høyst 800 dager). */
 const STANDARD_BAKOVER = 183
@@ -61,16 +61,17 @@ const OMGJORING: Record<Omgjoring, { meny: string; tittel: string; knapp: string
 }
 
 /** Hva en omgjøring gjør med kalenderen, i én setning. */
-function virkning(v: Ferievedtak, til: Omgjoring, hvem: string, dager: string): string {
+function virkning(v: Ferievedtak, til: Omgjoring, hvem: string, dager: string, artnavn: Ferievisning['artnavn']): string {
+  const hva = omtale(v.art, artnavn)
   if (v.beslutning === 'godkjent')
     return til === 'avvist'
-      ? `Ferien ${dager} fjernes fra kalenderen til ${hvem}, som får beskjed om at ønsket er avvist.`
+      ? `${stor(hva)} ${dager} fjernes fra kalenderen til ${hvem}, som får beskjed om at ønsket er avvist.`
       : v.art === 'onske'
         ? `${dager} blir et ferieønske igjen hos ${hvem}, uten godkjenning, og står i Ferieønsker som ikke vurdert.`
-        : `Ferien ${dager} står i kalenderen til ${hvem}, men uten godkjenning, og står i Ferieønsker som ikke vurdert.`
+        : `${stor(hva)} ${dager} står i kalenderen til ${hvem}, men uten godkjenning, og står i Ferieønsker som ikke vurdert.`
   return til === 'godkjent'
-    ? `${hvem} får ferien ${dager} i kalenderen, godkjent av leder, og får beskjed om det.`
-    : `${dager} blir ${v.art === 'onske' ? 'et ferieønske' : 'ferie uten ledergodkjenning'} igjen hos ${hvem}, og står i Ferieønsker som ikke vurdert.`
+    ? `${hvem} får ${hva} ${dager} i kalenderen, godkjent av leder, og får beskjed om det.`
+    : `${dager} blir ${v.art === 'onske' ? 'et ferieønske' : `${artnavn(v.art)} uten ledergodkjenning`} igjen hos ${hvem}, og står i Ferieønsker som ikke vurdert.`
 }
 
 export function Feriearkiv(v: Ferievisning) {
@@ -169,7 +170,7 @@ export function Feriearkiv(v: Ferievisning) {
                 <li key={`sak:${p.sak.id}`} className="ferie__onske ferie__arkivpost" data-slag="sak">
                   <div className="ferie__hode">
                     <Avatar navn={navn(p.sak.medarbeider)} id={p.sak.medarbeider} liten />
-                    <Sakinnhold sak={p.sak} navn={navn} iDag={iDag} bro={bro} tidssone={tidssone} />
+                    <Sakinnhold sak={p.sak} navn={navn} iDag={iDag} bro={bro} tidssone={tidssone} artnavn={v.artnavn} />
                   </div>
                   <span className="ferie__vurdert">
                     Endring i godkjent ferie, avklart{p.sak.avklartSom ? ` av ${navn(p.sak.avklartSom)}` : ''} {p.sak.avklartKl ? opphavstid(p.sak.avklartKl, tidssone) : ''}
@@ -198,7 +199,7 @@ export function Feriearkiv(v: Ferievisning) {
           onEndret={() => void hentPaNytt()}
           onBortfalt={v.onBortfalt}
         >
-          <p>{virkning(omgjor.vedtak, omgjor.til, navn(omgjor.vedtak.medarbeider), datoliste(omgjor.vedtak.omgjorbare, iDag, bro))}</p>
+          <p>{virkning(omgjor.vedtak, omgjor.til, navn(omgjor.vedtak.medarbeider), datoliste(omgjor.vedtak.omgjorbare, iDag, bro), v.artnavn)}</p>
           {omgjor.vedtak.omgjorbare.length < omgjor.vedtak.datoer.length && (
             <p className="felt__hjelp">
               {datoliste(
@@ -215,7 +216,7 @@ export function Feriearkiv(v: Ferievisning) {
   )
 }
 
-function Vedtaksrad({ vedtak: x, navn, iDag, bro, tidssone, onOmgjor }: Ferievisning & { vedtak: Ferievedtak; onOmgjor: (til: Omgjoring) => void }) {
+function Vedtaksrad({ vedtak: x, navn, iDag, bro, tidssone, artnavn, onOmgjor }: Ferievisning & { vedtak: Ferievedtak; onOmgjor: (til: Omgjoring) => void }) {
   const hvem = navn(x.medarbeider)
   const dager = datoliste(x.datoer, iDag, bro)
   const valg = omgjoringerFor(x)
@@ -230,7 +231,7 @@ function Vedtaksrad({ vedtak: x, navn, iDag, bro, tidssone, onOmgjor }: Ferievis
           <span className="ferie__datoer">{dager}</span>
           <span className="ferie__meta">
             {godkjent ? 'Godkjent' : 'Avvist'}
-            {x.art === 'ferie' && ' · ferie lagt inn selv'}
+            {x.art !== 'onske' && ` · ${artnavn(x.art)} lagt inn selv`}
             {x.erstatter && ' · omgjøring'}
           </span>
           <span className="ferie__meta ferie__meta--hel">

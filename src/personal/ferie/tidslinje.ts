@@ -14,9 +14,9 @@ import { addDays, eachDay, startOfWeek } from '@delt/personal/dates'
 import type { Onskedel, Vurdering } from '@delt/personal/ferie'
 import { vacationOf } from '@delt/personal/ferie'
 import { somSpenn } from '@delt/personal/perioder'
-import { cellKey, entriesAt, presenceOf, rulesForDate } from '@delt/personal/rules'
+import { entriesAt, presenceOf, rulesForDate } from '@delt/personal/rules'
 import type { IsoDate, PlannerState } from '@delt/personal/types'
-import type { Ferieonske } from './api'
+import { godkjentPaa, type Ferieonske, type Godkjente } from './api'
 import { delene, delspenn, onskenokkel } from './modell'
 
 /** Høyst så mange dager på tidslinjen (det kalenderen gir på én gang). */
@@ -75,7 +75,7 @@ const SLAGENE: readonly Kalenderslag[] = ['godkjent', 'ferie', 'borte']
 export function tidslinjerader(
   state: PlannerState,
   onsker: readonly Ferieonske[],
-  godkjente: ReadonlySet<string>,
+  godkjente: Godkjente,
   dager: { fra: IsoDate; til: IsoDate },
   iDag: IsoDate,
   bro: (dato: IsoDate) => boolean,
@@ -104,11 +104,11 @@ export function tidslinjerader(
 }
 
 /** Hva kalenderen har for medarbeideren på dagen, sett fra ferien: godkjent ferie, ferie uten godkjenning eller annet fravær. */
-export function kalenderslag(state: PlannerState, medarbeider: string, dato: IsoDate, godkjente: ReadonlySet<string>, iDag: IsoDate): Kalenderslag | undefined {
+export function kalenderslag(state: PlannerState, medarbeider: string, dato: IsoDate, godkjente: Godkjente, iDag: IsoDate): Kalenderslag | undefined {
   const entries = entriesAt(state, medarbeider, dato, iDag)
   if (!entries.length) return undefined
   // Ferien vises også når en annen status samme dag er hovedstatusen (#1028).
   const ferie = vacationOf(rulesForDate(state, dato, iDag))?.vacationStatus
-  if (entries.some((e) => e.statusId === ferie)) return godkjente.has(cellKey(medarbeider, dato)) ? 'godkjent' : 'ferie'
+  if (entries.some((e) => e.statusId === ferie)) return ferie && godkjentPaa(godkjente, medarbeider, dato, ferie, ferie) ? 'godkjent' : 'ferie'
   return presenceOf(state, medarbeider, dato, iDag) === 'away' ? 'borte' : undefined
 }
