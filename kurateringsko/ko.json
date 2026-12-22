@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-22T18:14:10.059Z",
+  "oppdatert_kl": "2026-12-22T20:25:39.163Z",
   "malt_kl": "2026-12-22T09:07:03.257Z",
   "teller": 149,
   "stoffer": {
@@ -11668,18 +11668,11 @@
     "perampanel": {
       "stoff": "perampanel",
       "navn": "Perampanel",
-      "status": "klar",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
-        "poeng": 1470,
-        "grunner": [
-          "Fortsetter den avbrutte kurateringen perampanel-0148.",
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -11695,22 +11688,21 @@
       "reservasjon": null,
       "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": {
-        "oppgave": "perampanel-0148",
-        "okt": "kurateringsko/okt/20261222-161501",
-        "avbrutt_kl": "2026-12-22T18:12:18.054Z",
-        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 4.",
-        "fase": null,
-        "jobbgren": "kuratorjobb/perampanel-0148",
-        "kurateringsgren": null,
-        "pr": null,
-        "gren": "4fa764ba-9c73-43de-a31b-19bd7e65f330",
-        "kunnskapsgrense": "2026-12-22"
-      },
+      "gjenoppta": null,
       "pr": null,
       "appgren": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-22T18:27:35.265504+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-22",
+        "runde": 2,
+        "pr": null,
+        "gren": "4fa764ba-9c73-43de-a31b-19bd7e65f330",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "perampanel-0148",
         "okt": "kurateringsko/okt/20261222-161501",
@@ -11768,14 +11760,20 @@
           "hendelse": "retting",
           "oppgave": "perampanel-0148",
           "melding": "Kontrolløren har bedt om endringer i kontrollrunde 4."
+        },
+        {
+          "kl": "2026-12-22T20:25:39.163Z",
+          "hendelse": "publisert",
+          "oppgave": "perampanel-0148",
+          "melding": "Kurateringsgrenen er publisert (revisjon 11)."
         }
       ]
     },
     "pregabalin": {
       "stoff": "pregabalin",
       "navn": "Pregabalin",
-      "status": "venter_godkjenning",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
@@ -11792,24 +11790,23 @@
         "versjon": "1:7487e8751a9e4f48194b0afe3954d75e"
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "appgren": {
-        "id": "f64a5f51-1c50-4c2a-b9cb-81e86ba99eff",
-        "oppgave": "pregabalin-0149",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-22",
-        "jobbgren": "kuratorjobb/pregabalin-0149",
-        "registrert_kl": "2026-12-22T18:12:18.054Z",
-        "status": "klar",
-        "revisjon": 6,
-        "kontrollrunde": 1
-      },
+      "appgren": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-22T19:15:59.773624+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-22",
+        "runde": 2,
+        "pr": null,
+        "gren": "f64a5f51-1c50-4c2a-b9cb-81e86ba99eff",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "pregabalin-0149",
         "okt": "kurateringsko/okt/20261222-163139",
@@ -11849,23 +11846,29 @@
           "hendelse": "gren_klar",
           "oppgave": "pregabalin-0149",
           "melding": "Grenen: klar, revisjon 6, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-22T20:25:39.163Z",
+          "hendelse": "gren_publisert",
+          "oppgave": "pregabalin-0149",
+          "melding": "Grenen: publisert, revisjon 10, kontrollrunde 4."
+        },
+        {
+          "kl": "2026-12-22T20:25:39.163Z",
+          "hendelse": "publisert",
+          "oppgave": "pregabalin-0149",
+          "melding": "Kurateringsgrenen er publisert (revisjon 10)."
         }
       ]
     },
     "primidon": {
       "stoff": "primidon",
       "navn": "Primidon",
-      "status": "klar",
+      "status": "blokkert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -11884,7 +11887,14 @@
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
-      "blokkeringer": [],
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
+          "kl": "2026-12-22T20:25:39.163Z",
+          "kilde": "system"
+        }
+      ],
       "sist_kuratert": null,
       "siste_kjoring": null,
       "aktiv": true,
@@ -11943,17 +11953,11 @@
     "rufinamid": {
       "stoff": "rufinamid",
       "navn": "Rufinamid",
-      "status": "klar",
+      "status": "blokkert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -11972,7 +11976,14 @@
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
-      "blokkeringer": [],
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.",
+          "kl": "2026-12-22T20:25:39.163Z",
+          "kilde": "system"
+        }
+      ],
       "sist_kuratert": null,
       "siste_kjoring": null,
       "aktiv": true,
@@ -12031,17 +12042,11 @@
     "stiripentol": {
       "stoff": "stiripentol",
       "navn": "Stiripentol",
-      "status": "klar",
+      "status": "blokkert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -12060,7 +12065,14 @@
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
-      "blokkeringer": [],
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
+          "kl": "2026-12-22T20:25:39.163Z",
+          "kilde": "system"
+        }
+      ],
       "sist_kuratert": null,
       "siste_kjoring": null,
       "aktiv": true,
@@ -12163,17 +12175,11 @@
     "zonisamid": {
       "stoff": "zonisamid",
       "navn": "Zonisamid",
-      "status": "klar",
+      "status": "blokkert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -12192,7 +12198,14 @@
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
-      "blokkeringer": [],
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, tilbakemelding); den må avsluttes først.",
+          "kl": "2026-12-22T20:25:39.163Z",
+          "kilde": "system"
+        }
+      ],
       "sist_kuratert": null,
       "siste_kjoring": null,
       "aktiv": true,
@@ -12476,7 +12489,7 @@
           "kjoring": "https://github.com/peohol/nanomol/actions/runs/51133122793"
         }
       },
-      "besvart_commit": null,
+      "besvart_commit": "df05fda18a80e7cc66234e97b76fbe4640b7db44",
       "sist_brukt_kl": "2026-12-22T18:14:10.059Z"
     }
   }
