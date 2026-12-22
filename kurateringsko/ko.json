@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-22T15:22:13.369Z",
+  "oppdatert_kl": "2026-12-22T16:12:16.966Z",
   "malt_kl": "2026-12-22T09:07:03.257Z",
   "teller": 147,
   "stoffer": {
@@ -11569,7 +11569,7 @@
     "lakosamid": {
       "stoff": "lakosamid",
       "navn": "Lakosamid",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -11586,33 +11586,31 @@
         "fest": "koblet",
         "versjon": "1:f824985620bbe1ca5654aef1d8c7a3ea"
       },
-      "reservasjon": {
-        "oppgave": "lakosamid-0147",
-        "okt": "kurateringsko/okt/20261222-152006",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-22T15:21:03.150Z",
-        "fornyet_kl": "2026-12-22T15:22:13.369Z",
-        "frist_kl": "2026-12-22T18:22:13.369Z",
-        "fase": "Grenen åpnet",
-        "jobbgren": "kuratorjobb/lakosamid-0147",
-        "kurateringsgren": "kuratering/lakosamid-0147",
-        "pr": null,
-        "gren": "61edbab5-5c2a-4132-b465-dcdaa46ce00a",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "appgren": null,
+      "appgren": {
+        "id": "61edbab5-5c2a-4132-b465-dcdaa46ce00a",
+        "oppgave": "lakosamid-0147",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-22",
+        "jobbgren": "kuratorjobb/lakosamid-0147",
+        "registrert_kl": "2026-12-22T16:12:16.966Z",
+        "status": "klar",
+        "revisjon": 8,
+        "kontrollrunde": 1
+      },
       "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "lakosamid-0147",
         "okt": "kurateringsko/okt/20261222-152006",
         "startet_kl": "2026-12-22T15:21:03.150Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-22T16:12:16.966Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -11640,6 +11638,19 @@
           "oppgave": "lakosamid-0147",
           "okt": "kurateringsko/okt/20261222-152006",
           "melding": "Grenen åpnet"
+        },
+        {
+          "kl": "2026-12-22T16:12:16.966Z",
+          "hendelse": "fullfort",
+          "oppgave": "lakosamid-0147",
+          "okt": "kurateringsko/okt/20261222-152006",
+          "melding": "Kurateringsgrenen 61edbab5-5c2a-4132-b465-dcdaa46ce00a, kunnskapsgrense 2026-12-22."
+        },
+        {
+          "kl": "2026-12-22T16:12:16.966Z",
+          "hendelse": "gren_klar",
+          "oppgave": "lakosamid-0147",
+          "melding": "Grenen: klar, revisjon 8, kontrollrunde 1."
         }
       ]
     },
@@ -12271,54 +12282,26 @@
     },
     "kurateringsko/okt/20261222-152006": {
       "ider": [
+        "fullfort-1",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-1",
-        "sha256": "2929bdf7fe6a2087cb4d8e04b814d15bd7c955ec43032462b1a883d94aed7d84",
+        "id": "fullfort-1",
+        "sha256": "11de742b3ff7d327be96b47effc750a0cf9a8ffc9b167fb33396ebdb0483ece3",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-1",
-          "foresporsel_sha256": "2929bdf7fe6a2087cb4d8e04b814d15bd7c955ec43032462b1a883d94aed7d84",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-1",
+          "foresporsel_sha256": "11de742b3ff7d327be96b47effc750a0cf9a8ffc9b167fb33396ebdb0483ece3",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av lakosamid varer til 2026-12-22T18:22:13.369Z.",
-          "behandlet_kl": "2026-12-22T15:22:13.369Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/51094473787",
-          "oppgave": {
-            "oppgave": "lakosamid-0147",
-            "stoff": "lakosamid",
-            "navn": "Lakosamid",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-22T18:22:13.369Z",
-            "jobbgren": "kuratorjobb/lakosamid-0147",
-            "kurateringsgren": "kuratering/lakosamid-0147",
-            "pr": null,
-            "gren": "61edbab5-5c2a-4132-b465-dcdaa46ce00a",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-21T04:28:16.090Z",
-              "side": true,
-              "elementer": 1,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 0,
-              "referanser": 0,
-              "elementer_uten_kilde": 0,
-              "fest": "koblet",
-              "versjon": "1:f824985620bbe1ca5654aef1d8c7a3ea"
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "lakosamid er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-22T16:12:16.966Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/51105921824"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-22T15:22:13.369Z"
+      "sist_brukt_kl": "2026-12-22T16:12:16.966Z"
     }
   }
 }

@@ -1,16 +1,16 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-22T15:22:13.369Z. Stoffene sist lest fra databasen 2026-12-22T09:07:03.257Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-22T16:12:16.966Z. Stoffene sist lest fra databasen 2026-12-22T09:07:03.257Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 82 · Reservert: 1 · Publisert: 51 · Blokkert: 1 · Utenfor køen: 1
+Klar: 82 · Venter på godkjenning: 1 · Publisert: 51 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **lakosamid** (lakosamid-0147), frist 2026-12-22T18:22:13.369Z: Grenen åpnet
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-Ingen kurateringer venter.
+- **lakosamid**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 

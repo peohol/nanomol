@@ -1,26 +1,18 @@
 {
-  "oppdatert_kl": "2026-12-22T15:22:13.369Z",
+  "oppdatert_kl": "2026-12-22T16:12:16.966Z",
   "malt_kl": "2026-12-22T09:07:03.257Z",
   "antall": {
     "klar": 82,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 0,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 51,
     "blokkert": 1,
     "utenfor": 1
   },
   "maks_aktive": 3,
-  "aktive": [
-    {
-      "stoff": "lakosamid",
-      "oppgave": "lakosamid-0147",
-      "okt": "kurateringsko/okt/20261222-152006",
-      "frist_kl": "2026-12-22T18:22:13.369Z",
-      "fase": "Grenen åpnet"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -154,7 +146,14 @@
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [],
+  "til_gjennomgang": [
+    {
+      "stoff": "lakosamid",
+      "gren": "61edbab5-5c2a-4132-b465-dcdaa46ce00a",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    }
+  ],
   "blokkert": [
     {
       "stoff": "okskarbazepin",
