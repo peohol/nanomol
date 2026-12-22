@@ -266,6 +266,32 @@ try {
     await bilde(ada, '13-fjernet-pc')
     return `${(brukt / 1000).toFixed(1)} s`
   })
+
+  await punkt('P10 fagmiljøets egen chat: alle er med, i sanntid, uten gruppeside', async () => {
+    type Samtale = { gruppe: { id: string; navn: string; hele_fagmiljoet: boolean } }
+    const miljochat = (await rpc<Samtale[]>(adaK, 'mine_gruppesamtaler')).find((x) => x.gruppe.hele_fagmiljoet)?.gruppe
+    krev(miljochat, 'Ada har ingen fagmiljøchat')
+    await rpc(boK, 'send_gruppemelding', { gruppe: miljochat.id, klient_id: crypto.randomUUID(), tekst: `Syntetisk til alle ${tid}` })
+    await ada.goto(`${miljo.url}/#/`)
+    await menyen.waitFor()
+    const tilbake = menyen.getByRole('button', { name: 'Til alle samtaler' })
+    if (await tilbake.isVisible()) await tilbake.click()
+    const rad = menyen.locator(`.chatrad[data-samtale="${miljochat.id}"]`)
+    await rad.locator('.chatrad__uleste').waitFor({ timeout: 15_000 })
+    krev((await rad.locator('.chatrad__art').innerText()) === 'Hele fagmiljøet', 'teksten under navnet')
+    await bilde(ada, '14-fagmiljochat-liste-pc')
+    await rad.getByRole('button').click()
+    await menyen.getByText(`Syntetisk til alle ${tid}`).waitFor()
+    await rpc(boK, 'send_gruppemelding', { gruppe: miljochat.id, klient_id: crypto.randomUUID(), tekst: `Syntetisk nummer to ${tid}` })
+    await menyen.getByText(`Syntetisk nummer to ${tid}`).waitFor({ timeout: 10_000 })
+    krev(/^Hele fagmiljøet · \d+ medlem/.test(await menyen.locator('.chatsamtale__art').innerText()), 'teksten over samtalen')
+    krev((await menyen.getByRole('link', { name: 'Til gruppen' }).count()) === 0, 'ingen vei til en gruppeside')
+    await bilde(ada, '15-fagmiljochat-pc')
+    await mobil.goto(`${miljo.url}/#/chat/gruppe/${miljochat.id}`)
+    const paMobil = mobil.getByRole('main', { name: 'Grupper og samtaler' })
+    await paMobil.getByText(`Syntetisk nummer to ${tid}`).waitFor({ timeout: 20_000 })
+    await bilde(mobil, '16-fagmiljochat-mobil')
+  })
 } finally {
   tilbakestillBrytere()
   await miljo.avslutt()

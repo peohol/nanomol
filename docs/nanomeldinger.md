@@ -12,7 +12,7 @@ står i [forside.md](forside.md).
 | --- | --- |
 | Nanomeldinger | Uformell og forgjengelig samhandling; borte etter sju dager |
 | Direktemeldinger | Privat samtale mellom to |
-| Gruppechat | Arbeid i en gruppe |
+| Gruppechat | Arbeid i en gruppe eller i hele fagmiljøet |
 | Diskusjoner | Varig faglig og emnebasert samhandling |
 | Idébanken | Forslag og videreutvikling |
 | Viktig nytt | Informasjon alle skal få med seg |

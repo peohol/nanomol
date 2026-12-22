@@ -15,7 +15,7 @@ avsnitt eller kontrakten uten å avklare det med P7-tråden.
 ## Mål
 
 - Hver gruppe har ett chatrom, i chatmenyen (D4a/D4b; først en fane på
-  gruppesiden).
+  gruppesiden), og hvert fagmiljø har sitt («Fagmiljøenes chatter»).
 - Meldingene står i rekkefølge med avsender og tidspunkt, nye kommer uten at
   siden lastes på nytt, og historikken står når man kommer tilbake.
 - Bare de som leser gruppen i dag, leser chatten. Tilgangen håndheves av
@@ -66,8 +66,10 @@ Privatmeldingene kom med D5, og reaksjoner og svar (uten undertråder) med
 | Systemarkitekt | ja, alle grupper | ja, i aktive grupper | ja | ja, også i arkiverte | ja |
 | Invitert, fjernet, utenfor gruppen | nei | nei | nei | nei | nei |
 
-- *Lese* er `intern.kan_lese_gruppe`, *skrive* `intern.kan_bidra_i_gruppe`,
-  *slette andres* `intern.kan_moderere_gruppe`. Alt krever aktivt medlemskap i
+- *Lese* er `intern.kan_lese_gruppechat`, *skrive*
+  `intern.kan_skrive_i_gruppechat`, *slette andres*
+  `intern.kan_moderere_gruppechat`; for en vanlig gruppe gir de det samme som
+  gruppens egne hjelpere (`intern.kan_lese_gruppe` og de andre). Alt krever aktivt medlemskap i
   OUSFAR og, for en gruppe i et fagmiljø, i fagmiljøet.
 - **Arkivert gruppe:** ingen nye meldinger og ingen endringer, heller ikke for
   systemarkitektene; de kan lese den som før. **Unntak:** en systemarkitekt
@@ -506,6 +508,40 @@ direktemeldingene, og den samme menyen ved meldingen i stedet for «…»-knappe
   `gruppechat.test.ts` og `direktemeldinger.test.ts`; visningen i
   `gruppechatvisning.test.tsx`.
 
+## Fagmiljøenes chatter
+
+Peder 22.12.2026 (#1259): hvert fagmiljø har en tilhørende gruppechat
+(`supabase/migrations/20261222123500_fagmiljochat.sql`).
+
+- **Én per fagmiljø.** Chatten er en rad i `grupper` med `hele_fagmiljoet`, med
+  fagmiljøets navn (høyst 80 tegn) og ikon. Den lages, får nytt navn og
+  arkiveres sammen med fagmiljøet (utløseren `fagmiljoer_chat`). Meldingene,
+  reaksjonene, svarene, uleste, sanntiden, varslene på enheten, grensene og
+  lagringstiden er de samme som i de andre gruppechattene.
+- **Deltakerne er medlemmene i fagmiljøet**, uten invitasjon. De regnes ut av
+  medlemskapene ved hvert oppslag (`intern.chatrolle`, `intern.chatdeltakere`)
+  og kopieres ikke til `gruppemedlemskap`, så den som blir medlem, er med, og
+  den som slutter, er ute, med en gang. En som bare er invitert til
+  fagmiljøet, er ikke med før medlemskapet er aktivt. Er man med i flere fagmiljøer, har man
+  chatten til hvert av dem, uavhengig av hvilket man arbeider i.
+- **Moderering.** De lokale administratorene i fagmiljøet kan fjerne andres
+  meldinger, og det kan også en systemarkitekt som selv er medlem.
+- **Bare medlemmene leser den.** En systemarkitekt som ikke er medlem av
+  fagmiljøet, leser den ikke, til forskjell fra de andre gruppechattene; det
+  er den samme regelen som for fagmiljøets samtale i nanomeldingene
+  ([nanomeldinger.md](nanomeldinger.md)).
+- **Bare en chat.** Gruppehjelperne (`intern.kan_lese_gruppe`,
+  `kan_moderere_gruppe`, `kan_styre_gruppe`, `mine_lesbare_grupper`) kjenner
+  den ikke, så den står ikke i «Grupper» og har ingen gruppeside, invitasjoner,
+  idéer, oppgaver eller diskusjoner. Chatfunksjonene spør i stedet
+  `intern.kan_lese_gruppechat`, `kan_skrive_i_gruppechat` og
+  `kan_moderere_gruppechat`; en ny chatfunksjon skal bruke dem.
+- **I chatmenyen** står den i samtalelista som de andre, med «Hele fagmiljøet»
+  under navnet. Over samtalen står også antallet medlemmer, og «Til gruppen»
+  mangler.
+
+Prøvd i `fagmiljochat.test.ts` og `chatmeny.test.tsx`.
+
 ## Chatmenyen (D4a)
 
 Chatten har en fast inngang i hele appen (D4a, etter
@@ -542,7 +578,7 @@ gamle chatsiden» og «Uleste» under.
   i fanen Chat under Innstillinger) med «Til alle samtaler» tilbake; Escape
   går også tilbake. På smale flater fyller menyen skjermen.
 - **Samtalelista** kommer fra `mine_gruppesamtaler()`: gruppene den innloggede
-  selv er aktivt medlem av, med tidspunktet for den nyeste meldingen og tallet
+  selv er aktivt medlem av, og fagmiljøenes chatter, med tidspunktet for den nyeste meldingen og tallet
   på uleste (det samme som `chat_uleste`), uten tekst og avsendere. En
   systemarkitekt som ikke er med i en gruppe, får den ikke i lista; chatten
   der nås med «Åpne chat» på gruppesiden, som åpner den i menyen. En arkivert gruppe står ikke i lista. Lista

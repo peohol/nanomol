@@ -1,11 +1,13 @@
 /**
  * Symbolet til en gruppe (docs/fagmiljoer.md, «Gruppesymbolet»): en emoji
  * eller et eget bilde, eller ingen (da står gruppeikonet). Gruppechattene
- * arver det. Rene funksjoner og konstanter; kallene står i `api.ts`.
+ * arver det; fagmiljøets chat har fagmiljøets ikon. Rene funksjoner og konstanter; kallene står i `api.ts`.
  */
+import { fagmiljoikon } from '../auth/fagmiljoikon'
+import type { Ikonnavn } from '../components/ikon/register'
 import { erObjekt, tekst } from '../domain/lesing'
 
-export type Gruppesymbol = { emoji: string } | { bilde: string; endret: string }
+export type Gruppesymbol = { emoji: string } | { bilde: string; endret: string } | { ikon: Ikonnavn }
 
 /** Den private bøtta bildene ligger i (migrasjonen `*_gruppesymboler.sql`). */
 export const GRUPPESYMBOL_BOTTE = 'gruppesymboler'
@@ -53,6 +55,7 @@ export function lesGruppesymbol(verdi: unknown): Gruppesymbol | null {
   if (!erObjekt(verdi)) return null
   if (tekst(verdi.bilde)) return { bilde: tekst(verdi.bilde), endret: tekst(verdi.endret) }
   if (tekst(verdi.emoji)) return { emoji: tekst(verdi.emoji) }
+  if (tekst(verdi.ikon)) return { ikon: fagmiljoikon(verdi.ikon) }
   return null
 }
 

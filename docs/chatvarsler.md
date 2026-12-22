@@ -22,7 +22,7 @@ abonnementene, krypteringen, tjenestearbeideren og nøklene, gjelder dem alle.
   står av til man slår den på, og gjelder bare nettleseren den slås på i;
   «Chatmeldinger» står på til man slår det av.
 - Et varsel kommer når noen andre skriver i en gruppechat man er aktivt
-  medlem av, eller sender en direktemelding man kan motta (bryteren på, ikke
+  medlem av, også fagmiljøets egen, eller sender en direktemelding man kan motta (bryteren på, ikke
   blokkert, samtalen ikke dempet), og «Chatmeldinger» står på.
 - Varselet sier **hvem som har skrevet og hvor**, aldri hva: «Bo har sendt
   deg en melding.», «Ada har skrevet en melding i Sandkasse.». Trykk på

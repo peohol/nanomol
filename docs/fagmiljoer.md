@@ -492,6 +492,11 @@ migrasjon kan ta grenen for grupper ut av `rekkevidde`-reglene og funksjonene
 (som da ser alt med `omfang = 'gruppe'` som ulesbart), eller arkivere alle
 gruppene.
 
+**Fagmiljøets egen chat** (#1259) er også en rad i `grupper`, med
+`hele_fagmiljoet`, men er bare en chat: ingen av funksjonene over kjenner den,
+og den har ingen rader i `gruppemedlemskap` og ingen ansvarlige. Reglene står i
+[gruppechat.md](gruppechat.md), «Fagmiljøenes chatter».
+
 ### Gruppesymbolet
 
 Peder 19.11.2026 (`supabase/migrations/20261119090000_gruppesymboler.sql`):

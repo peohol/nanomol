@@ -133,6 +133,9 @@ export const REKKEVIDDEHJELPERE = [
   'krev_gruppechat',
   'krev_gruppemelding',
   'las_gruppechat',
+  // #1259: chatten i gruppene og fagmiljøene (supabase/migrations/*_fagmiljochat.sql).
+  'kan_lese_gruppechat',
+  'kan_skrive_i_gruppechat',
   // Nanomeldingene (supabase/migrations/*_nanomeldinger.sql).
   'kan_lese_nanosamtale',
   'krev_nanosamtale',

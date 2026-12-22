@@ -45,7 +45,9 @@ const send = (person: Person, gruppe: string, tekst = 'Hei') =>
     tekst,
   ])
 
-const samtaler = async (person: Person): Promise<Gruppesamtale[]> => lesGruppesamtaler(await verdi(person, 'select public.mine_gruppesamtaler()'))
+// Uten fagmiljøenes egne chatter, som prøves i `fagmiljochat.test.ts`.
+const samtaler = async (person: Person): Promise<Gruppesamtale[]> =>
+  lesGruppesamtaler(await verdi(person, 'select public.mine_gruppesamtaler()')).filter((s) => !s.gruppe.hele_fagmiljoet)
 const ider = async (person: Person) => (await samtaler(person)).map((s) => s.gruppe.id)
 const chatUleste = async (person: Person, gruppe: string) =>
   (await verdi<{ samhandling: { chat_uleste: number | null } }>(person, 'select public.gruppeoversikt($1)', [gruppe])).samhandling.chat_uleste
