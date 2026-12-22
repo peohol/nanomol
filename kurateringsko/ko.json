@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-22T16:34:49.119Z",
+  "oppdatert_kl": "2026-12-22T18:12:18.054Z",
   "malt_kl": "2026-12-22T09:07:03.257Z",
   "teller": 149,
   "stoffer": {
@@ -5327,7 +5327,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 81.7,
+        "poeng": 82,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-05.",
@@ -11569,8 +11569,8 @@
     "lakosamid": {
       "stoff": "lakosamid",
       "navn": "Lakosamid",
-      "status": "venter_godkjenning",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
@@ -11587,24 +11587,23 @@
         "versjon": "1:f824985620bbe1ca5654aef1d8c7a3ea"
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "appgren": {
-        "id": "61edbab5-5c2a-4132-b465-dcdaa46ce00a",
-        "oppgave": "lakosamid-0147",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-22",
-        "jobbgren": "kuratorjobb/lakosamid-0147",
-        "registrert_kl": "2026-12-22T16:12:16.966Z",
-        "status": "klar",
-        "revisjon": 8,
-        "kontrollrunde": 1
-      },
+      "appgren": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-22T17:39:17.110723+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-22",
+        "runde": 2,
+        "pr": null,
+        "gren": "61edbab5-5c2a-4132-b465-dcdaa46ce00a",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "lakosamid-0147",
         "okt": "kurateringsko/okt/20261222-152006",
@@ -11651,17 +11650,36 @@
           "hendelse": "gren_klar",
           "oppgave": "lakosamid-0147",
           "melding": "Grenen: klar, revisjon 8, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-22T18:12:18.054Z",
+          "hendelse": "gren_publisert",
+          "oppgave": "lakosamid-0147",
+          "melding": "Grenen: publisert, revisjon 15, kontrollrunde 4."
+        },
+        {
+          "kl": "2026-12-22T18:12:18.054Z",
+          "hendelse": "publisert",
+          "oppgave": "lakosamid-0147",
+          "melding": "Kurateringsgrenen er publisert (revisjon 15)."
         }
       ]
     },
     "perampanel": {
       "stoff": "perampanel",
       "navn": "Perampanel",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1470,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen perampanel-0148.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "13 av 13 redaksjonelle seksjoner er tomme.",
+          "Bare 0 referanser."
+        ]
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -11675,22 +11693,22 @@
         "versjon": "1:5ac7b59dc5e35e4810b807db322f42f2"
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
-      "pr": null,
-      "appgren": {
-        "id": "4fa764ba-9c73-43de-a31b-19bd7e65f330",
+      "gjenoppta": {
         "oppgave": "perampanel-0148",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-22",
+        "okt": "kurateringsko/okt/20261222-161501",
+        "avbrutt_kl": "2026-12-22T18:12:18.054Z",
+        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 4.",
+        "fase": null,
         "jobbgren": "kuratorjobb/perampanel-0148",
-        "registrert_kl": "2026-12-22T16:31:01.140Z",
-        "status": "klar",
-        "revisjon": 4,
-        "kontrollrunde": 1
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "4fa764ba-9c73-43de-a31b-19bd7e65f330",
+        "kunnskapsgrense": "2026-12-22"
       },
+      "pr": null,
+      "appgren": null,
       "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
@@ -11738,13 +11756,25 @@
           "hendelse": "gren_klar",
           "oppgave": "perampanel-0148",
           "melding": "Grenen: klar, revisjon 4, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-22T18:12:18.054Z",
+          "hendelse": "gren_tilbakemelding",
+          "oppgave": "perampanel-0148",
+          "melding": "Grenen: tilbakemelding, revisjon 11, kontrollrunde 4."
+        },
+        {
+          "kl": "2026-12-22T18:12:18.054Z",
+          "hendelse": "retting",
+          "oppgave": "perampanel-0148",
+          "melding": "Kontrolløren har bedt om endringer i kontrollrunde 4."
         }
       ]
     },
     "pregabalin": {
       "stoff": "pregabalin",
       "navn": "Pregabalin",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -11761,33 +11791,31 @@
         "fest": "koblet",
         "versjon": "1:7487e8751a9e4f48194b0afe3954d75e"
       },
-      "reservasjon": {
-        "oppgave": "pregabalin-0149",
-        "okt": "kurateringsko/okt/20261222-163139",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-22T16:34:49.119Z",
-        "fornyet_kl": "2026-12-22T16:34:49.119Z",
-        "frist_kl": "2026-12-22T19:34:49.119Z",
-        "fase": null,
-        "jobbgren": "kuratorjobb/pregabalin-0149",
-        "kurateringsgren": "kuratering/pregabalin-0149",
-        "pr": null,
-        "gren": null,
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "appgren": null,
+      "appgren": {
+        "id": "f64a5f51-1c50-4c2a-b9cb-81e86ba99eff",
+        "oppgave": "pregabalin-0149",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-22",
+        "jobbgren": "kuratorjobb/pregabalin-0149",
+        "registrert_kl": "2026-12-22T18:12:18.054Z",
+        "status": "klar",
+        "revisjon": 6,
+        "kontrollrunde": 1
+      },
       "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "pregabalin-0149",
         "okt": "kurateringsko/okt/20261222-163139",
         "startet_kl": "2026-12-22T16:34:49.119Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-22T18:12:18.054Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -11802,6 +11830,25 @@
           "oppgave": "pregabalin-0149",
           "okt": "kurateringsko/okt/20261222-163139",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-22T18:12:18.054Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "pregabalin-0149",
+          "melding": "Fant kurateringsgrenen f64a5f51-1c50-4c2a-b9cb-81e86ba99eff."
+        },
+        {
+          "kl": "2026-12-22T18:12:18.054Z",
+          "hendelse": "fullfort",
+          "oppgave": "pregabalin-0149",
+          "okt": "kurateringsko/okt/20261222-163139",
+          "melding": "Kurateringsgrenen f64a5f51-1c50-4c2a-b9cb-81e86ba99eff, kunnskapsgrense 2026-12-22."
+        },
+        {
+          "kl": "2026-12-22T18:12:18.054Z",
+          "hendelse": "gren_klar",
+          "oppgave": "pregabalin-0149",
+          "melding": "Grenen: klar, revisjon 6, kontrollrunde 1."
         }
       ]
     },
@@ -12391,59 +12438,25 @@
     },
     "kurateringsko/okt/20261222-163139": {
       "ider": [
+        "fullfort-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-1",
-        "sha256": "176ce6ffa5519330d96d1e9a4418705a41d83db07eca33ceb028bb556c9cfcd8",
+        "id": "fullfort-1",
+        "sha256": "8e1cf246a60a3f24c396177697cf06438dbb833f2b531b8ab50a2ae7d05628ca",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "176ce6ffa5519330d96d1e9a4418705a41d83db07eca33ceb028bb556c9cfcd8",
-          "handling": "reserver",
+          "foresporsel_id": "fullfort-1",
+          "foresporsel_sha256": "8e1cf246a60a3f24c396177697cf06438dbb833f2b531b8ab50a2ae7d05628ca",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "pregabalin er reservert til 2026-12-22T19:34:49.119Z.",
-          "behandlet_kl": "2026-12-22T16:34:49.119Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/51111134494",
-          "oppgave": {
-            "oppgave": "pregabalin-0149",
-            "stoff": "pregabalin",
-            "navn": "Pregabalin",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-22T19:34:49.119Z",
-            "jobbgren": "kuratorjobb/pregabalin-0149",
-            "kurateringsgren": "kuratering/pregabalin-0149",
-            "pr": null,
-            "gren": null,
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-21T04:28:16.090Z",
-              "side": true,
-              "elementer": 1,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 0,
-              "referanser": 0,
-              "elementer_uten_kilde": 0,
-              "fest": "koblet",
-              "versjon": "1:7487e8751a9e4f48194b0afe3954d75e"
-            },
-            "prioritet": {
-              "poeng": 470,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "13 av 13 redaksjonelle seksjoner er tomme.",
-                "Bare 0 referanser."
-              ]
-            }
-          }
+          "melding": "pregabalin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-22T18:12:18.054Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/51132696645"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-22T16:34:49.119Z"
+      "sist_brukt_kl": "2026-12-22T18:12:18.054Z"
     }
   }
 }
