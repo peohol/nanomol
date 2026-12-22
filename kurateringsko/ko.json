@@ -1,7 +1,7 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-22T08:28:23.802Z",
-  "malt_kl": "2026-12-22T00:40:44.295Z",
+  "oppdatert_kl": "2026-12-22T09:07:03.257Z",
+  "malt_kl": "2026-12-22T09:07:03.257Z",
   "teller": 146,
   "stoffer": {
     "alprazolam": {
@@ -10952,15 +10952,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-22T00:40:44.830Z",
+        "kl": "2026-12-22T09:07:03.842Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 38,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 12,
+        "referanser": 29,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:f4337b31437a680c6f2793a9f90af04d"
+        "versjon": "1:211586d2d38a3a4f8abe00e242de1c57"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11123,49 +11123,41 @@
     "etosuksimid": {
       "stoff": "etosuksimid",
       "navn": "Etosuksimid",
-      "status": "klar",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
-        "poeng": 1470,
-        "grunner": [
-          "Fortsetter den avbrutte kurateringen etosuksimid-0141.",
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
-        "kl": "2026-12-22T00:40:44.830Z",
+        "kl": "2026-12-22T09:07:03.842Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 43,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 12,
+        "referanser": 41,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:7d267d5e530dfc31fdee5bab6a878866"
+        "versjon": "1:9e139bfd8c1919361025f18b195ee2d5"
       },
       "reservasjon": null,
       "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": {
-        "oppgave": "etosuksimid-0141",
-        "okt": "kurateringsko/okt/20261221-205001",
-        "avbrutt_kl": "2026-12-22T08:28:23.802Z",
-        "grunn": "Revisjon 7 er godkjent av kontrolløren; grenen kan publiseres.",
-        "fase": null,
-        "jobbgren": "kuratorjobb/etosuksimid-0138",
-        "kurateringsgren": null,
-        "pr": null,
-        "gren": "b38a0089-8876-41e0-a327-c9b5d1569dc1",
-        "kunnskapsgrense": "2026-12-15"
-      },
+      "gjenoppta": null,
       "pr": null,
       "appgren": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-22T09:05:10.585585+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-15",
+        "runde": 2,
+        "pr": null,
+        "gren": "b38a0089-8876-41e0-a327-c9b5d1569dc1",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "etosuksimid-0141",
         "okt": "kurateringsko/okt/20261221-205001",
@@ -11238,6 +11230,12 @@
           "hendelse": "retting",
           "oppgave": "etosuksimid-0141",
           "melding": "Revisjon 7 er godkjent av kontrolløren; grenen kan publiseres."
+        },
+        {
+          "kl": "2026-12-22T09:07:03.257Z",
+          "hendelse": "publisert",
+          "oppgave": "etosuksimid-0141",
+          "melding": "Kurateringsgrenen er publisert (revisjon 8)."
         }
       ]
     },
@@ -11468,15 +11466,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-22T09:07:03.842Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 38,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 12,
+        "referanser": 9,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:18f3e2ab8d0f6a3655f47627051bd6ce"
+        "versjon": "1:bc52ee8acc9d3ab64705148703ff3b83"
       },
       "reservasjon": null,
       "forsok": 0,
