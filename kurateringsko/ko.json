@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-22T04:27:13.676Z",
+  "oppdatert_kl": "2026-12-22T08:28:23.802Z",
   "malt_kl": "2026-12-22T00:40:44.295Z",
   "teller": 146,
   "stoffer": {
@@ -8718,7 +8718,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 69.7,
+        "poeng": 70,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-10."
@@ -11123,11 +11123,18 @@
     "etosuksimid": {
       "stoff": "etosuksimid",
       "navn": "Etosuksimid",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1470,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen etosuksimid-0141.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "13 av 13 redaksjonelle seksjoner er tomme.",
+          "Bare 0 referanser."
+        ]
       },
       "maal": {
         "kl": "2026-12-22T00:40:44.830Z",
@@ -11141,22 +11148,22 @@
         "versjon": "1:7d267d5e530dfc31fdee5bab6a878866"
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
-      "pr": null,
-      "appgren": {
-        "id": "b38a0089-8876-41e0-a327-c9b5d1569dc1",
+      "gjenoppta": {
         "oppgave": "etosuksimid-0141",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-15",
+        "okt": "kurateringsko/okt/20261221-205001",
+        "avbrutt_kl": "2026-12-22T08:28:23.802Z",
+        "grunn": "Revisjon 7 er godkjent av kontrolløren; grenen kan publiseres.",
+        "fase": null,
         "jobbgren": "kuratorjobb/etosuksimid-0138",
-        "registrert_kl": "2026-12-21T21:11:39.676Z",
-        "status": "klar",
-        "revisjon": 6,
-        "kontrollrunde": 1
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "b38a0089-8876-41e0-a327-c9b5d1569dc1",
+        "kunnskapsgrense": "2026-12-15"
       },
+      "pr": null,
+      "appgren": null,
       "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
@@ -11219,6 +11226,18 @@
           "hendelse": "gren_klar",
           "oppgave": "etosuksimid-0141",
           "melding": "Grenen: klar, revisjon 6, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-22T08:28:23.802Z",
+          "hendelse": "gren_godkjent",
+          "oppgave": "etosuksimid-0141",
+          "melding": "Grenen: godkjent, revisjon 7, kontrollrunde 3."
+        },
+        {
+          "kl": "2026-12-22T08:28:23.802Z",
+          "hendelse": "retting",
+          "oppgave": "etosuksimid-0141",
+          "melding": "Revisjon 7 er godkjent av kontrolløren; grenen kan publiseres."
         }
       ]
     },
