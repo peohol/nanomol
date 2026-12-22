@@ -61,6 +61,9 @@ const { Kalenderdatagiver } = await import('../../personal/kalender/Kalenderdata
 type Overgangsvakt = import('../../personal/kalender/Kalenderdata').Overgangsvakt
 type Celleovergang = import('../../personal/kalender/Kalenderdata').Celleovergang
 const { Feriekalender, useFerietilstand } = await import('../../personal/ferie/Feriekalender')
+const { rulesForDate } = await import('@delt/personal/rules')
+const { statusdef } = await import('../../personal/kalender/visning')
+const { Pilledel, Statusmerke } = await import('../../personal/kalender/visninger/celler')
 const { Ferielinje } = await import('../../personal/ferie/Ferielinje')
 
 const MAN = '2027-02-01'
@@ -151,6 +154,26 @@ describe('ferien i kalenderen', () => {
     // Ferie uten godkjenning på datoen (en annen medarbeider, eller en dag som kom til).
     expect(f.godkjent(e('c', 'f2', MAN, S.vacation))).toBe(false)
     expect(f.godkjent(e('x', 'f1', ONS, S.vacation))).toBe(false)
+  })
+
+  it('tegner haken etter statusen i uka, men som et merke uten ring oppå kortet og pillen i tidslinjen (#1257)', () => {
+    const def = statusdef(STATE, rulesForDate(STATE, MAN, MAN), S.vacation)!
+    const info = { type: 'status', entry: STATE.entries[0]!, def, endres: false, godkjent: true, tekst: '', arbeidsdag: true } as unknown as Parameters<typeof Pilledel>[0]['info']
+    const ctx = { fremhevet: () => true } as unknown as Parameters<typeof Pilledel>[0]['ctx']
+    const plass = { del: 'start', lengde: 2, tittel: 'Ferie' } as const
+    const haken = (kompakt: boolean) => {
+      const { container, unmount } = render(
+        <>
+          <Statusmerke info={info} kompakt={kompakt} ctx={ctx} />
+          <Pilledel info={info} plass={plass} kompakt={kompakt} ctx={ctx} />
+        </>,
+      )
+      const ut = [...container.querySelectorAll('.kalendermerke__godkjent')].map((x) => [x.getAttribute('data-ikon'), x.parentElement!.classList[0]])
+      unmount()
+      return ut
+    }
+    expect(haken(false)).toEqual([['yes', 'kalendermerke'], ['yes', 'statuspille__innhold']])
+    expect(haken(true)).toEqual([['hake', 'kalendermerke'], ['hake', 'statuspille']])
   })
 
   it('prøver hentingen på nytt når den feiler, så haken og spørsmålet kommer likevel', async () => {

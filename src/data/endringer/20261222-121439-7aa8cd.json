@@ -1,0 +1,17 @@
+{
+  "id": "20261222-121439-7aa8cd",
+  "semver": "patch",
+  "opprettet": "2026-12-22T12:14:39Z",
+  "sammendrag": "Diskret hake og fast plass for «+» i tidslinjen",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "personal"
+  ],
+  "punkter": [
+    "Godkjent ferie og avspasering har nå en liten, grønn hake på hjørnet av statuskortet i kalenderens tidslinje, så den ikke ser ut som en egen status. De andre visningene er som før.",
+    "«+» for flere statuser samme dag står på hjørnet av statuskortet også når radene gjøres høyere."
+  ]
+}

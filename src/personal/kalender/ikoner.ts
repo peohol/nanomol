@@ -125,6 +125,8 @@ export const KALENDERIKONER = {
   ]),
   udekket: I([P('M12 3.5 21 19H3z', 'f1', 'danger'), P('M12 9.5v4', 'l', 'i-ink'), C(12, 16.4, 0.9, 'h', null, 'pop')]),
   sjekk: I([C(12, 12, 9, 'f1', 'accent'), P('M8 12.4l2.7 2.7L16.2 9.5', 'l', 'i-ink')]),
+  /** Haken på godkjent fravær i tidslinjen: uten ring, med en kontur i flatens farge under (`feriekalender.css`). */
+  hake: I([P('M4.5 13l5 5L19.5 6.5', 'l'), P('M4.5 13l5 5L19.5 6.5', 'l', 'ok')]),
   /** Grupper etter: to grupper med en overskrift og linjer under. */
   inndeling: I([
     R(3.5, 3.5, 17, 7.5, 2, 'f1', 'accent'),
