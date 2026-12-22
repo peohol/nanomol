@@ -241,6 +241,8 @@
   /* Den gule i et trafikklys, gulere enn `--toksisk`: til punkter som står
      mellom en grønn og en rød grense, som i THC-syrefiguren. */
   --trafikklys-gul: #e8b500;
+  /* Streker og tekst på den gule. */
+  --paa-trafikklys-gul: #241c05;
   /* Signal: oransje som skal fange blikket uten å være en klinisk farge, til
      snakkeboblene ved sikkerhetsmarginen. Tekst i `--blekk` står på flaten
      og på `-gloed` (toppen av gløden); `--signal` er kanten og gløden. */
@@ -370,6 +372,7 @@
   --toksisk-blekk: #f4cb7a;
   --toksisk-kant: #efbe5e;
   --trafikklys-gul: #f5d23a;
+  --paa-trafikklys-gul: #241c05;
   --signal: #ff9b52;
   --signal-flate: #47290f;
   --signal-gloed: #7f4515;

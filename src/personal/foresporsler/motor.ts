@@ -22,19 +22,19 @@ import {
   FOR_SENT,
   kanForesporres,
   kanTaVakten,
-  kandidatfrist,
   lokalDato,
   lokaltTidspunkt,
   motpartKanIkke,
   sluttfrist,
   svarmulighet,
   svartid,
-  tidligsteUtsending,
+  tell,
   vaktstart,
   velgKandidat,
   vurderBytte,
   type Kandidatfrist,
 } from '@delt/personal/vaktforesporsler'
+import { byttekalender, byttevarsling, fristUnderveis, MINSTE_SVARTID, type Byttekalender, type Byttevarsling } from '@delt/personal/byttevarsling'
 import { byggTilstand, lesKalendergrunnlag, lesOppforinger, lesStillinger, liste, objekt, tekst, type Lestoppforing } from '../kalender/data'
 
 /** En forespørsel slik databasen har den. */
@@ -50,6 +50,12 @@ export interface Lagretforesporsel {
   motpartDato: IsoDate | null
   sluttfrist: number
   tilstand: string
+  /**
+   * Et bytte kollegaen ennå ikke er varslet om (hen har fri): når det skal
+   * skje, og når den sist ble vurdert, slik databasen skrev dem (`forventet`
+   * i steget). `null` når kollegaen er varslet.
+   */
+  venter: { varsles: number; merke: { varsles: string; vurderes: string | null } } | null
   mottakere: { medarbeider: string; spurt: number; svarfrist: number; avsluttet: string | null }[]
 }
 
@@ -70,6 +76,8 @@ export interface Foresporselgrunnlag {
   kanSvare: Set<string>
   /** Vaktene som er bundet av en aktiv forespørsel, med forespørselen. */
   bundne: Map<string, string>
+  /** Byttene i fagmiljøet som venter på at kollegaen er tilbake, eldst først. */
+  ventende: Lagretforesporsel[]
 }
 
 const ms = (v: unknown): number | null => {
@@ -86,6 +94,7 @@ function lesLagret(v: unknown): Lagretforesporsel | null {
   const dato = tekst(o.dato)
   const status = tekst(o.status_id)
   const slutt = ms(o.sluttfrist)
+  const varsles = ms(o.varsles_kl)
   if (!id || !art || !initiativtaker || !oppforing || !dato || !status || slutt === null) return null
   return {
     id,
@@ -99,6 +108,7 @@ function lesLagret(v: unknown): Lagretforesporsel | null {
     motpartDato: tekst(o.motpart_dato),
     sluttfrist: slutt,
     tilstand: tekst(o.tilstand) ?? '',
+    venter: varsles === null ? null : { varsles, merke: { varsles: tekst(o.varsles_kl)!, vurderes: tekst(o.vurderes_kl) } },
     mottakere: liste(o.mottakere).flatMap((x) => {
       const m = objekt(x)
       const medarbeider = tekst(m.medarbeider)
@@ -146,6 +156,7 @@ export function lesForesporselgrunnlag(svar: unknown, fagmiljo: string): Forespo
       const f = tekst(b.foresporsel)
       return opp && f ? [[opp, f] as const] : []
     })),
+    ventende: liste(o.ventende).flatMap((x) => lesLagret(x) ?? []),
   }
 }
 
@@ -197,6 +208,8 @@ export interface Ny {
   motpart_revisjon?: number
   sluttfrist: string
   mottaker?: { medarbeider: string; svarfrist: string }
+  /** Et bytte der kollegaen har fri: når hen varsles, og fristen hen da ventes å få. */
+  varsling?: { kl: string; frist: string }
   vurderes?: string
 }
 
@@ -250,54 +263,62 @@ export function nyOvertakelse(g: Foresporselgrunnlag, oppforing: string, id: str
   }
 }
 
-/** Beskjeden når kollegaen er skjermet nå: uten grunnen, med det tidligste tidspunktet når det kan regnes ut. */
-function utilgjengelig(g: Foresporselgrunnlag, navn: string, fra: number | null): string {
-  const tz = g.state.unit.timeZone
-  return fra === null
-    ? `${navn} er for tiden utilgjengelig for vaktforespørsler.`
-    : `${navn} er for tiden utilgjengelig for vaktforespørsler. Du kan sende en forespørsel fra ${formatDateLong(lokalDato(tz, fra), false)}.`
-}
-
-/** Vurderingen av et bytte nå: feilene, advarslene, fristene og om kollegaen kan spørres. */
+/** Vurderingen av et bytte nå: feilene, advarslene, og når kollegaen varsles, med fristen. */
 export interface Byttemulighet {
   feil: string[]
   advarsler: string[]
   advarslerMotpart: string[]
-  /** Kollegaen er skjermet nå: med beskjeden, og når det tidligst kan sendes (ms) når det kan regnes ut. */
-  utilgjengelig: { melding: string; fra: number | null } | null
-  frist: Kandidatfrist | null
+  /** Når kollegaen varsles, eller `null` når byttet ikke går. */
+  varsling: Byttevarsling | null
+  /** Byttet er lovlig, men kollegaen får ikke nok tid til å svare. */
+  forKortTid: boolean
   sluttfrist: number
 }
 
-/** Vurderer et bytte av `a` mot `b` nå, med fristene og skjermingen. */
-export function byttemulighet(g: Foresporselgrunnlag, a: CalendarEntry, b: CalendarEntry, { underveis = false }: { underveis?: boolean } = {}): Byttemulighet {
+/** Den tidligste av de to vaktene, som fristene regnes fra. */
+const tidligste = (a: CalendarEntry, b: CalendarEntry): IsoDate => (a.date < b.date ? a.date : b.date)
+
+/** Kalenderen byttefristene regnes i, for vakter til og med `til`. */
+const kalenderTil = (g: Foresporselgrunnlag, til: IsoDate, valg?: Parameters<typeof byttekalender>[4]): Byttekalender => byttekalender(g.state, g.naa, til, g.iDag, valg)
+
+const navnet = (g: Foresporselgrunnlag, id: string): string => g.state.people.find((p) => p.id === id)?.name ?? 'Kollegaen'
+
+/** Vurderer et nytt bytte av `a` mot `b`, med når kollegaen varsles og fristen. `k` gjenbrukes for mange mål. */
+export function byttemulighet(g: Foresporselgrunnlag, a: CalendarEntry, b: CalendarEntry, k?: Byttekalender): Byttemulighet {
   const v = vurderBytte(g.state, a, b, g.iDag)
-  const forst = a.date < b.date ? a.date : b.date
+  const forst = tidligste(a, b)
   const slutt = sluttfrist(g.state, forst, g.iDag)
-  const tom = { ...v, utilgjengelig: null, frist: null, sluttfrist: slutt }
+  const tom = { ...v, varsling: null, forKortTid: false, sluttfrist: slutt }
   if (v.feil.length) return tom
-  if (!underveis && g.bundne.has(a.id)) return { ...tom, feil: ['Vakten har alt en aktiv forespørsel.'] }
+  if (g.bundne.has(a.id)) return { ...tom, feil: ['Vakten har alt en aktiv forespørsel.'] }
   // Kollegaens vakt med en aktiv forespørsel ser ut som enhver vakt som ikke kan byttes: ingen andre ser forespørselen (§6.7).
-  if (!underveis && g.bundne.has(b.id)) return { ...tom, feil: [motpartKanIkke(g.state, a, b, g.iDag)], advarsler: [], advarslerMotpart: [] }
+  if (g.bundne.has(b.id)) return { ...tom, feil: [motpartKanIkke(g.state, a, b, g.iDag)], advarsler: [], advarslerMotpart: [] }
   if (!g.kanSvare.has(b.personId)) return { ...tom, feil: ['Kollegaen kan ikke få vaktforespørsler i Nanomol.'] }
-  const frist = kandidatfrist(g.state, g.naa, vaktstart(g.state, forst), slutt, g.iDag)
-  if (!frist) return { ...tom, feil: [FOR_SENT] }
-  if (!svarmulighet(g.state, b.personId, frist, { underveis, today: g.iDag }).rimelig) {
-    const navn = g.state.people.find((p) => p.id === b.personId)?.name ?? 'Kollegaen'
-    const fra = tidligsteUtsending(g.state, b.personId, g.naa, vaktstart(g.state, forst), slutt, g.iDag)
-    return { ...tom, frist, utilgjengelig: { melding: utilgjengelig(g, navn, fra), fra } }
+  const kalender = k ?? kalenderTil(g, forst)
+  const varsling = byttevarsling(kalender, b.personId, vaktstart(g.state, forst), slutt)
+  if (varsling) return { ...tom, varsling }
+  // For sent for alle, eller bare for denne kollegaen (uten å si hvorfor).
+  const forSent = tell(kalender.klokker.arbeidstid, g.naa, slutt) < MINSTE_SVARTID
+  return {
+    ...tom,
+    forKortTid: true,
+    feil: [forSent ? FOR_SENT : `${navnet(g, b.personId)} vil ikke ha tilstrekkelig tid til å besvare forespørselen før vakten. Kontakt vaktplanansvarlig hvis du ikke kan ha den.`],
   }
-  return { ...tom, frist }
 }
 
-/** «Bytt vakt»: forespørselen til kollegaen, eller hvorfor den ikke kan sendes. */
+/** Det databasen lagrer om et varsel som skal komme, og når den skal vurderes: da, og hver arbeidsdag til da. */
+const venter = (g: Foresporselgrunnlag, v: Byttevarsling, slutt: number) => ({
+  varsling: { kl: iso(v.kl), frist: iso(v.frist) },
+  vurderes: iso(Math.min(v.kl, nesteVurdering(g.state, g.naa, slutt))),
+})
+
+/** «Bytt vakt»: forespørselen til kollegaen, varslet nå eller når hen er tilbake, eller hvorfor den ikke kan sendes. */
 export function nyttBytte(g: Foresporselgrunnlag, oppforing: string, motpart: string): Ny {
   const a = egenVakt(g, oppforing)
   const b = finn(g, motpart)
   if (!b) throw new Ikke('Vakten er endret. Hent kalenderen på nytt.')
   const m = byttemulighet(g, a.entry, b.entry)
-  if (m.feil.length) throw new Ikke(m.feil[0]!)
-  if (m.utilgjengelig) throw new Ikke(m.utilgjengelig.melding)
+  if (m.feil.length || !m.varsling) throw new Ikke(m.feil[0] ?? FOR_SENT)
   return {
     art: 'bytte',
     oppforing: a.entry.id,
@@ -305,19 +326,21 @@ export function nyttBytte(g: Foresporselgrunnlag, oppforing: string, motpart: st
     motpart_oppforing: b.entry.id,
     motpart_revisjon: b.versjon.revisjon,
     sluttfrist: iso(m.sluttfrist),
-    mottaker: { medarbeider: b.entry.personId, svarfrist: iso(m.frist!.frist) },
+    ...(m.varsling.straks ? { mottaker: { medarbeider: b.entry.personId, svarfrist: iso(m.varsling.frist) } } : venter(g, m.varsling, m.sluttfrist)),
   }
 }
 
-/** En vakt en kollega har, som kan byttes mot den egne, eller er utilgjengelig nå. */
+/** En vakt en kollega har av samme slag som den egne, og om de kan byttes. */
 export interface Byttemal {
   oppforing: string
   dato: IsoDate
   medarbeider: string
   /** Kan foreslås nå. */
   gyldig: boolean
-  /** Kollegaen er skjermet nå (skiller «ikke etter planen» fra «utilgjengelig for tiden»). */
-  utilgjengelig?: string
+  /** Når byttet går: når kollegaen varsles (`null`: med en gang), fristen, arbeidstimene hen har på seg, og om det er mindre enn normalt. */
+  varsling?: { kl: string | null; frist: string; timer: number; begrenset: boolean }
+  /** Byttet går etter vaktplanens regler, men kollegaen får ikke nok tid til å svare: beskjeden. */
+  forKortTid?: string
   advarsler: string[]
 }
 
@@ -328,18 +351,22 @@ export interface Byttemal {
  */
 export function byttemal(g: Foresporselgrunnlag, oppforing: string): Byttemal[] {
   const a = egenVakt(g, oppforing)
+  // Ingen frist går lenger enn til den egne vakten, så én kalender dekker alle målene.
+  const k = kalenderTil(g, a.entry.date)
   const ut: Byttemal[] = []
   for (const b of g.oppforinger) {
     const e = b.entry
     if (e.statusId !== a.entry.statusId || e.personId === a.entry.personId || e.date === a.entry.date) continue
     if (kanForesporres(g.state, e, g.iDag)) continue
-    const m = byttemulighet(g, a.entry, e)
+    const m = byttemulighet(g, a.entry, e, k)
+    const v = m.varsling
     ut.push({
       oppforing: e.id,
       dato: e.date,
       medarbeider: e.personId,
-      gyldig: !m.feil.length && !m.utilgjengelig,
-      ...(m.utilgjengelig && !m.feil.length ? { utilgjengelig: m.utilgjengelig.melding } : {}),
+      gyldig: v !== null,
+      ...(v ? { varsling: { kl: v.straks ? null : iso(v.kl), frist: iso(v.frist), timer: Math.floor(v.tilgjengelig / 3_600_000), begrenset: v.begrenset } } : {}),
+      ...(m.forKortTid ? { forKortTid: m.feil[0]! } : {}),
       advarsler: m.advarsler,
     })
   }
@@ -355,23 +382,31 @@ export function byttehorisont(g: Foresporselgrunnlag): IsoDate {
 
 /** Steget databasen tar (`personal_vaktforesporsel_steg`), med tilstanden det bygger på. */
 export interface Steg {
-  forventet: { aktiv: string | null; spurt: number }
+  /** Forespørselen steget gjelder, når det er en eldre om den samme vakten enn den som ble vurdert. */
+  foresporsel?: string
+  forventet: { aktiv: string | null; spurt: number; venter?: { varsles: string; vurderes: string | null } }
   steg: {
     avslutt_mottaker?: 'uaktuell'
     spor?: { medarbeider: string; svarfrist: string }
     vurderes?: string | null
-    avslutt?: 'ingen' | 'ugyldig'
+    /** Når kollegaen i et bytte varsles, regnet på nytt. */
+    varsling?: { kl: string; frist: string }
+    /** Kollegaen i et bytte varsles nå: vaktene slik de ble lest, og de eldre forespørslene om den samme vakten som ikke er klare. */
+    varsle?: { svarfrist: string; revisjon: number; motpart_revisjon: number; forbi: string[] }
+    /** Lengre frist til kollegaen i et bytte som er varslet, når hen har fått fri underveis. */
+    svarfrist?: string
+    avslutt?: 'ingen' | 'ugyldig' | 'bortfalt' | 'for_sent'
   }
 }
 
 /**
- * Har mottakeren fortsatt en reell mulighet til å svare innen fristen hen
+ * Har mottakeren av en overtakelse fortsatt en reell mulighet til å svare innen fristen hen
  * har fått (skjerming registrert etter at hen ble spurt)? Den samme klokken
  * som fristen ble regnet på, fra da hen ble spurt.
  */
-function kanFortsattSvare(g: Foresporselgrunnlag, m: Lagretforesporsel['mottakere'][number], forste: IsoDate): boolean {
+function kanFortsattSvare(g: Foresporselgrunnlag, m: Lagretforesporsel['mottakere'][number], dato: IsoDate): boolean {
   if (m.svarfrist <= g.naa) return true
-  const st = svartid(vaktstart(g.state, forste) - m.spurt) ?? { timer: 6, klokke: 'arbeidstid' as const }
+  const st = svartid(vaktstart(g.state, dato) - m.spurt) ?? { timer: 6, klokke: 'arbeidstid' as const }
   // Fra da hen ble spurt: tiden hen alt har hatt til å svare, teller med (§6.7, «har hatt eller har nok tid»).
   const frist: Kandidatfrist = { start: m.spurt, frist: m.svarfrist, svartid: st, kortet: false }
   return svarmulighet(g.state, m.medarbeider, frist, { underveis: true, today: g.iDag }).rimelig
@@ -386,32 +421,90 @@ function fortsattAktuell(g: Foresporselgrunnlag, vakt: CalendarEntry, m: Lagretf
   )
 }
 
+/** Et bytte kollegaen ikke er varslet om ennå: når hen varsles, eller hvorfor det avsluttes. */
+type Ventevurdering = { avslutt: NonNullable<Steg['steg']['avslutt']> } | { a: Lestoppforing; b: Lestoppforing; varsling: Byttevarsling }
+
+/**
+ * Alt et bytte som venter, må oppfylle for å stå, og for at kollegaen kan
+ * varsles: vaktene finnes hos de samme, de er ikke bundet av en annen
+ * forespørsel, begge er med, byttet er lovlig, og kollegaen får nok tid.
+ * Med `tilbake` (prøvehjelpen) regnes kollegaen som tilbake nå.
+ */
+function vurderVentende(g: Foresporselgrunnlag, f: Lagretforesporsel, tilbake: boolean): Ventevurdering {
+  const a = finn(g, f.oppforing)
+  const b = f.motpartOppforing ? finn(g, f.motpartOppforing) : undefined
+  if (!a || a.entry.personId !== f.initiativtaker || !g.kanSvare.has(f.initiativtaker)) return { avslutt: 'ugyldig' }
+  if (!b || b.entry.personId !== f.motpart || g.bundne.has(b.entry.id) || !g.kanSvare.has(b.entry.personId)) return { avslutt: 'bortfalt' }
+  if (vurderBytte(g.state, a.entry, b.entry, g.iDag).feil.length) return { avslutt: 'ugyldig' }
+  const forst = tidligste(a.entry, b.entry)
+  const k = kalenderTil(g, forst, { utenSkjerming: tilbake })
+  const varsling = byttevarsling(k, b.entry.personId, vaktstart(g.state, forst), f.sluttfrist, tilbake ? undefined : f.venter!.varsles)
+  return varsling ? { a, b, varsling } : { avslutt: 'for_sent' }
+}
+
+const forventetVentende = (f: Lagretforesporsel): Steg['forventet'] => ({ aktiv: null, spurt: 0, venter: f.venter!.merke })
+
+/**
+ * Det neste for et bytte som venter på at kollegaen er tilbake: avsluttes når
+ * det ikke lenger går, flyttes når kalenderen er endret, og kollegaen varsles
+ * når hen er tilbake. Venter flere på den samme vakten, varsles kollegaen om
+ * den eldste som er gyldig og klar; de andre faller bort i databasen idet
+ * vakten reserveres.
+ */
+function ventendeSteg(g: Foresporselgrunnlag, f: Lagretforesporsel, tilbake: boolean): Steg {
+  const v = vurderVentende(g, f, tilbake)
+  if ('avslutt' in v) return { forventet: forventetVentende(f), steg: { avslutt: v.avslutt } }
+  if (!v.varsling.straks) return { forventet: forventetVentende(f), steg: venter(g, v.varsling, f.sluttfrist) }
+  const forbi: string[] = []
+  for (const x of g.ventende) {
+    if (x.motpartOppforing !== f.motpartOppforing) continue
+    const vx = x.id === f.id ? v : vurderVentende(g, x, tilbake)
+    if ('avslutt' in vx || !vx.varsling.straks) {
+      forbi.push(x.id)
+      continue
+    }
+    return {
+      foresporsel: x.id,
+      forventet: forventetVentende(x),
+      steg: { varsle: { svarfrist: iso(vx.varsling.frist), revisjon: vx.a.versjon.revisjon, motpart_revisjon: vx.b.versjon.revisjon, forbi } },
+    }
+  }
+  // Uten f blant de ventende er grunnlaget lest på nytt imens: den vurderes ved neste kjøring.
+  return { forventet: forventetVentende(f), steg: venter(g, v.varsling, f.sluttfrist) }
+}
+
+/**
+ * Et bytte kollegaen er varslet om: avsluttes når det ikke lenger er lovlig,
+ * eller når kollegaen ikke lenger har en reell mulighet til å svare innen
+ * sluttfristen; ellers står fristen, eller forlenges (`fristUnderveis`).
+ */
+function varsletSteg(g: Foresporselgrunnlag, f: Lagretforesporsel, a: CalendarEntry, aktiv: Lagretforesporsel['mottakere'][number] | null): Steg['steg'] {
+  const b = f.motpartOppforing ? finn(g, f.motpartOppforing)?.entry : undefined
+  if (!b || b.personId !== f.motpart || !g.kanSvare.has(b.personId) || vurderBytte(g.state, a, b, g.iDag).feil.length) return { avslutt: 'ugyldig' }
+  if (!aktiv || aktiv.svarfrist <= g.naa) return { vurderes: null }
+  const frist = fristUnderveis(kalenderTil(g, tidligste(a, b), { fra: aktiv.spurt }), b.personId, aktiv.spurt, aktiv.svarfrist, f.sluttfrist)
+  if (frist === null) return { avslutt: 'for_sent' }
+  return frist === aktiv.svarfrist ? { vurderes: null } : { svarfrist: iso(frist) }
+}
+
 /**
  * Det neste steget for en aktiv forespørsel. En overtakelse går til neste
  * kandidat (den som har den nå og ikke lenger kan ta vakten, avsluttes som
  * uaktuell, uten at det regnes som et avslag), venter når alle de aktuelle er
  * skjermet nå, og avsluttes når ingen kan eller det er for sent. Et bytte
- * avsluttes når det ikke lenger er lovlig, eller kollegaen ikke lenger har en
- * reell mulighet til å svare.
+ * venter på at kollegaen er tilbake (`ventendeSteg`), eller på svaret
+ * (`varsletSteg`). `tilbake` er prøvehjelpens «Hopp til varslingen».
  */
-export function nesteSteg(g: Foresporselgrunnlag): Steg | null {
+export function nesteSteg(g: Foresporselgrunnlag, { tilbake = false }: { tilbake?: boolean } = {}): Steg | null {
   const f = g.foresporsel
   if (!f || f.tilstand !== 'aktiv') return null
+  if (f.venter) return ventendeSteg(g, f, tilbake)
   const aktiv = f.mottakere.find((m) => m.avsluttet === null) ?? null
   const forventet = { aktiv: aktiv?.medarbeider ?? null, spurt: f.mottakere.length }
   const a = finn(g, f.oppforing)?.entry
   if (!a || a.personId !== f.initiativtaker) return { forventet, steg: { avslutt: 'ugyldig' } }
 
-  if (f.art === 'bytte') {
-    const b = f.motpartOppforing ? finn(g, f.motpartOppforing)?.entry : undefined
-    if (!b || b.personId !== f.motpart) return { forventet, steg: { avslutt: 'ugyldig' } }
-    const m = byttemulighet(g, a, b, { underveis: true })
-    // For sent til å spørre en ny er ingen grunn: kollegaen har alt fristen sin.
-    const lovlig = m.feil.every((x) => x === FOR_SENT)
-    const forste = a.date < b.date ? a.date : b.date
-    const kan = lovlig && g.kanSvare.has(b.personId) && (!aktiv || kanFortsattSvare(g, aktiv, forste))
-    return { forventet, steg: kan ? { vurderes: null } : { avslutt: 'ugyldig' } }
-  }
+  if (f.art === 'bytte') return { forventet, steg: varsletSteg(g, f, a, aktiv) }
 
   if (aktiv && fortsattAktuell(g, a, aktiv)) return { forventet, steg: { vurderes: null } }
   const steg: Steg['steg'] = aktiv ? { avslutt_mottaker: 'uaktuell' } : {}
@@ -438,7 +531,9 @@ export function nesteSteg(g: Foresporselgrunnlag): Steg | null {
 export function godtaKontroll(g: Foresporselgrunnlag): { avtrykk: { id: string; revisjon: number }[] } {
   const f = g.foresporsel
   const aktiv = f?.mottakere.find((m) => m.avsluttet === null)
-  if (!f || f.tilstand !== 'aktiv' || !g.meg || aktiv?.medarbeider !== g.meg || aktiv.svarfrist <= g.naa) throw new IkkeAktiv()
+  // Kollegaen i et bytte kan svare også mens hen har fri, før hen er varslet og fristen løper.
+  const kanSvareNaa = f?.venter ? f.motpart === g.meg && f.sluttfrist > g.naa : aktiv?.medarbeider === g.meg && aktiv.svarfrist > g.naa
+  if (!f || f.tilstand !== 'aktiv' || !g.meg || !kanSvareNaa) throw new IkkeAktiv()
   const a = finn(g, f.oppforing)?.entry
   if (!a || a.personId !== f.initiativtaker) throw new Ikke('Vakten er endret. Forespørselen gjelder ikke lenger.')
   const navn = statusIndex(rulesForDate(g.state, a.date, g.iDag)).get(a.statusId)?.name ?? 'Vakten'

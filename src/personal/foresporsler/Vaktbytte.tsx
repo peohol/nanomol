@@ -10,16 +10,19 @@
  *   setter kalenderen i byttemodus: vaktene den kan byttes mot, står i full
  *   farge med en diskret ramme, de av samme type som ikke går etter reglene,
  *   er dempet, og alt annet er sterkt dempet, uten at noe flytter seg.
- *   Kollegaer som er utilgjengelige for forespørsler nå, er merket for seg.
- *   Lista under viser de samme vaktene i datoorden, også utenfor det som
- *   vises, og virker med tastatur og berøring. Escape avbryter. Et valg åpner
+ *   En kollega som har fri, varsles når hen er tilbake (#1258): vakten er
+ *   merket med en liten klokke, og med en fylt, gul klokke når kollegaen får
+ *   mindre tid enn normalt til å svare. Lista under forklarer klokkene, og viser
+ *   de samme vaktene i datoorden, også utenfor det som vises, og virker med
+ *   tastatur og berøring. Escape avbryter. Et valg åpner
  *   alltid bekreftelsen med tabellen over hva hver av dem har nå og etter.
  * - **Merket:** en egen vakt med en aktiv forespørsel har et diskret merke i
  *   hjørnet, bare for den som sendte den.
  *
  * Merkingen i kalenderen er attributter på elementene visningene alt har
  * (`data-oppforing`), satt her og fornyet når kalenderen tegnes på nytt:
- * `data-byttemal` (`gyldig`, `utilgjengelig`, `ugyldig`), `data-byttekilde`,
+ * `data-byttemal` (`gyldig`, `ugyldig`), `data-byttevarsling` (klokken:
+ * `utsatt`, `begrenset`), `data-byttekilde`,
  * `data-foresporsel`, `data-bytt` (en egen vakt som kan dras til et bytte) og
  * `data-byttemodus` på dokumentet. Visningene kjenner
  * ikke vaktforespørslene.
@@ -42,14 +45,17 @@ import { useKalender } from '../kalender/Kalenderdata'
 import { kortnavn } from '../kalender/visning'
 import { foreslaBytte, giBort, hentByttemal, type Byttemal } from './api'
 import { hentPaNytt, useForesporsler } from './lager'
-import { ANSVAR, dag, vakttekst, type Statusutseende, type Vaktforesporsel } from './modell'
+import { ANSVAR, dag, perVakt, tidspunkt, vakttekst, type Statusutseende, type Vaktforesporsel } from './modell'
 import { Personmerke, Riktekst } from './Vaktpille'
 import './foresporsler.css'
 
 /** Utseendet når statusen ikke finnes i oppsettet: en nøytral pille med reserveikonet. */
 const UKJENT_VAKT: Statusutseende = { name: 'Vakten', icon: '', tone: 'slate' }
 
-export type Byttetype = 'gyldig' | 'utilgjengelig' | 'ugyldig'
+/** Kan byttet foreslås? */
+export type Byttetype = 'gyldig' | 'ugyldig'
+/** Klokken på et gyldig mål: kollegaen varsles senere, eller får mindre tid enn normalt (går foran, #1258). */
+type Bytteklokke = 'utsatt' | 'begrenset'
 
 export interface Vaktbytte {
   /** Funksjonen er på i fagmiljøet, og den innloggede er medarbeider der. */
@@ -58,8 +64,8 @@ export interface Vaktbytte {
   sperre: (entry: CalendarEntry) => string | null
   /** Den aktive forespørselen den innloggede har sendt for vakten. */
   sendt: (entryId: string) => Vaktforesporsel | null
-  /** Den innkommende forespørselen om å bytte bort denne egne vakten (den innloggede er kollegaen). */
-  mottatt: (entryId: string) => Vaktforesporsel | null
+  /** De innkommende forespørslene om å bytte bort denne egne vakten (den innloggede er kollegaen); flere bare mens hen har fri. */
+  mottatt: (entryId: string) => readonly Vaktforesporsel[]
   /** Vakten byttemodusen gjelder, eller `null`. */
   aktiv: string | null
   /** Byttemodus for den egne vakten; med `mal` velges den vakten med en gang den er hentet (planleggernes valgboble). */
@@ -78,7 +84,20 @@ const Kontekst = createContext<Vaktbytte | null>(null)
 /** Vaktbyttet i kalenderen, eller `null` utenfor den (Min plan, forsiden). */
 export const useVaktbytte = () => useContext(Kontekst)
 
-const typeFor = (m: Byttemal): Byttetype => (m.gyldig ? 'gyldig' : m.utilgjengelig ? 'utilgjengelig' : 'ugyldig')
+const typeFor = (m: Byttemal): Byttetype => (m.gyldig ? 'gyldig' : 'ugyldig')
+const klokkeFor = (m: Byttemal): Bytteklokke | null => (!m.gyldig || !m.varsling ? null : m.varsling.begrenset ? 'begrenset' : m.varsling.kl !== null ? 'utsatt' : null)
+
+/** Klokkene med ord, i lista og forklaringen. */
+const KLOKKETEKST: Record<Bytteklokke, { kort: string; forklaring: string }> = {
+  utsatt: { kort: 'Utsatt varsling', forklaring: 'varsles når kollegaen er tilbake.' },
+  begrenset: { kort: 'Begrenset tid', forklaring: 'mindre tid enn normalt til å svare.' },
+}
+const KLOKKER: readonly Bytteklokke[] = ['utsatt', 'begrenset']
+
+/** Klokken slik den står på vaktene i kalenderen (med et eget attributt: `merk` rydder `data-byttevarsling`); teksten står alltid ved siden av. */
+const Klokkemerke = ({ type }: { type: Bytteklokke }) => <span className="bytteklokke" data-klokke={type} aria-hidden="true" />
+
+const INGEN: readonly Vaktforesporsel[] = []
 
 /** Setter attributtene på elementene som finnes nå, og fjerner dem fra dem som ikke lenger skal ha dem. */
 function merk(attr: string, verdier: ReadonlyMap<string, string>): void {
@@ -121,7 +140,7 @@ interface Bytteokt {
   kilde: CalendarEntry
   mal: Byttemal[] | null
   feil: string | null
-  /** Det som står i linja etter et valg som ikke går (utilgjengelig, ikke etter reglene). */
+  /** Det som står i linja etter et valg som ikke går (for kort tid, ikke etter reglene). */
   beskjed: string | null
 }
 
@@ -145,9 +164,7 @@ export function VaktbytteProvider({ children }: { children: ReactNode }) {
     return m
   }, [data])
   const mottattFor = useMemo(() => {
-    const m = new Map<string, Vaktforesporsel>()
-    for (const f of data?.innkommende ?? []) if (f.motpart) m.set(f.motpart.oppforing, f)
-    return m
+    return new Map(perVakt([...(data?.innkommende ?? []), ...(data?.ventende ?? [])].filter((f) => f.motpart)).map((g) => [g[0]!.motpart!.oppforing, g]))
   }, [data])
 
   const sperre = useCallback(
@@ -173,11 +190,8 @@ export function VaktbytteProvider({ children }: { children: ReactNode }) {
   const valgbeskjed = useCallback(
     (m: Byttemal | undefined): string | null => {
       if (!m) return 'Vakten kan ikke byttes med denne. Velg en av de markerte vaktene, eller Avbryt.'
-      const type = typeFor(m)
-      if (type === 'gyldig') return null
-      return type === 'utilgjengelig'
-        ? m.utilgjengelig!
-        : `Bytte med ${navn(m.medarbeider)} ${formatDateLong(m.dato, false)} går ikke etter vaktplanens regler.`
+      if (typeFor(m) === 'gyldig') return null
+      return m.forKortTid ?? `Bytte med ${navn(m.medarbeider)} ${formatDateLong(m.dato, false)} går ikke etter vaktplanens regler.`
     },
     [navn],
   )
@@ -258,6 +272,7 @@ export function VaktbytteProvider({ children }: { children: ReactNode }) {
     // Egne vakter som kan byttes, dras til et bytte (`Flytting`). Ikke i byttemodus: da er målene det som gjelder.
     m.set('data-bytt', new Map(okt || !tilgjengelig ? [] : state.entries.filter((e) => e.personId === meg && !sperre(e)).map((e) => [e.id, ''])))
     m.set('data-byttemal', new Map((okt?.mal ?? []).map((x) => [x.oppforing, typeFor(x)])))
+    m.set('data-byttevarsling', new Map((okt?.mal ?? []).flatMap((x) => (klokkeFor(x) ? [[x.oppforing, klokkeFor(x)!] as const] : []))))
     m.set('data-byttekilde', new Map(okt ? [[okt.kilde.id, '']] : []))
     return m
   }, [sendtFor, okt, tilgjengelig, state.entries, meg, sperre])
@@ -274,7 +289,7 @@ export function VaktbytteProvider({ children }: { children: ReactNode }) {
       tilgjengelig,
       sperre,
       sendt: (id) => sendtFor.get(id) ?? null,
-      mottatt: (id) => mottattFor.get(id) ?? null,
+      mottatt: (id) => mottattFor.get(id) ?? INGEN,
       aktiv: okt?.kilde.id ?? null,
       start,
       avbryt,
@@ -305,6 +320,7 @@ export function VaktbytteProvider({ children }: { children: ReactNode }) {
           fagmiljo={fagmiljo}
           kilde={bekreft.kilde}
           mal={bekreft.mal}
+          tidssone={data?.tidssone ?? state.unit.timeZone}
           vakt={vaktutseende(bekreft.kilde)}
           kollega={navn(bekreft.mal.medarbeider)}
           kort={kortnavn(state.people).get(bekreft.mal.medarbeider) ?? navn(bekreft.mal.medarbeider)}
@@ -346,7 +362,8 @@ function Byttelinje({
   onVelg: (entryId: string) => void
   onAvbryt: () => void
 }) {
-  const liste = (okt.mal ?? []).filter((m) => m.gyldig || m.utilgjengelig)
+  const liste = (okt.mal ?? []).filter((m) => m.gyldig)
+  const klokker = KLOKKER.filter((k) => liste.some((m) => klokkeFor(m) === k))
   const rot = useRef<HTMLDivElement>(null)
   // Fokus til linja når målene er hentet, så tastaturet kan velge med en gang; et drag med pekeren lar fokuset stå.
   const hentet = okt.mal !== null
@@ -372,16 +389,36 @@ function Byttelinje({
         <>
           <p className="byttelinje__hjelp">Velg en markert vakt i kalenderen, eller her:</p>
           <ul className="byttelinje__liste">
-            {liste.map((m) => (
-              <li key={m.oppforing}>
-                <button type="button" className="byttelinje__valg" data-type={typeFor(m)} onClick={() => onVelg(m.oppforing)}>
-                  <span className="byttelinje__dato">{formatDateLong(m.dato, false)}</span>
-                  <span className="byttelinje__navn">{navn(m.medarbeider)}</span>
-                  {m.utilgjengelig ? <span className="byttelinje__merke">Utilgjengelig nå</span> : null}
-                </button>
-              </li>
-            ))}
+            {liste.map((m) => {
+              const klokke = klokkeFor(m)
+              return (
+                <li key={m.oppforing}>
+                  <button type="button" className="byttelinje__valg" onClick={() => onVelg(m.oppforing)}>
+                    <span className="byttelinje__dato">{formatDateLong(m.dato, false)}</span>
+                    <span className="byttelinje__navn">{navn(m.medarbeider)}</span>
+                    {klokke ? (
+                      <span className="byttelinje__merke">
+                        <Klokkemerke type={klokke} />
+                        {KLOKKETEKST[klokke].kort}
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              )
+            })}
           </ul>
+          {klokker.length ? (
+            <ul className="byttelinje__forklaring" aria-label="Klokkene">
+              {klokker.map((k) => (
+                <li key={k}>
+                  <Klokkemerke type={k} />
+                  <span>
+                    <strong>{KLOKKETEKST[k].kort}:</strong> {KLOKKETEKST[k].forklaring}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </>
       ) : (
         <p className="byttelinje__beskjed">Ingen {vakt.name.toLowerCase()} kan byttes med denne nå.</p>
@@ -467,6 +504,42 @@ function GiBortBekreftelse({
   )
 }
 
+/**
+ * Når kollegaen varsles og hvor lenge hen har på seg, i bekreftelsen (#1258): ingenting når hen varsles nå og har normal
+ * tid. Aldri hvorfor kollegaen er utilgjengelig.
+ */
+function Varslingsinfo({ varsling, kort, tidssone }: { varsling: NonNullable<Byttemal['varsling']>; kort: string; tidssone: string }) {
+  const { kl, frist, timer, begrenset } = varsling
+  if (kl === null && !begrenset) return null
+  return (
+    <>
+      {kl !== null ? (
+        <p>
+          {kort} er for tiden utilgjengelig, og varsles først {tidspunkt(tidssone, kl)}. Forespørselen kan likevel ses og besvares i Nanomol allerede nå.
+        </p>
+      ) : null}
+      {begrenset ? (
+        <div className="vfdialog__begrenset">
+          <p className="vfdialog__begrensettittel">
+            <Klokkemerke type="begrenset" />
+            Begrenset tid til å svare
+          </p>
+          <p>
+            {kort} får omtrent {timer} arbeidstimer på seg, og må svare innen {tidspunkt(tidssone, frist)}. Det er derfor mulig at du ikke får svar i tide.
+          </p>
+        </div>
+      ) : (
+        <p>Forventet svarfrist er {tidspunkt(tidssone, frist)}.</p>
+      )}
+      {kl !== null ? (
+        <p className="vfdialog__ansvar">
+          Din egen vakt er reservert til forespørselen er avsluttet. Forespørselen faller bort hvis vakten til {kort} ikke lenger er tilgjengelig. Vaktplanen endres først når byttet er godtatt.
+        </p>
+      ) : null}
+    </>
+  )
+}
+
 /** «Spørre (bilde) Ingrid om å bytte vakt?» og hva den som spør får i stedet for hva (Peder 22.12.2026). */
 function Byttebekreftelse({
   fagmiljo,
@@ -475,6 +548,7 @@ function Byttebekreftelse({
   vakt,
   kollega,
   kort: fornavn,
+  tidssone,
   onLukk,
   onSendt,
 }: {
@@ -485,6 +559,7 @@ function Byttebekreftelse({
   kollega: string
   /** Fornavnet, med etternavnsinitial når to har samme (`kortnavn`). */
   kort: string
+  tidssone: string
   onLukk: () => void
   onSendt: (tekst: string) => void
 }) {
@@ -495,8 +570,13 @@ function Byttebekreftelse({
     settArbeider(true)
     settFeil(null)
     try {
-      await foreslaBytte(fagmiljo, kilde.id, kilde.date, mal.oppforing, mal.dato)
-      onSendt(`Forslaget er sendt til ${kollega}. Vaktplanen endres først når ${fornavn} har godtatt byttet.`)
+      const sendt = await foreslaBytte(fagmiljo, kilde.id, kilde.date, mal.oppforing, mal.dato)
+      // Slik serveren vurderte det nå, ikke slik det var da målene ble hentet.
+      onSendt(
+        sendt?.varsling
+          ? `Forespørselen er registrert. ${fornavn} varsles ${tidspunkt(tidssone, sendt.varsling.kl)}.`
+          : `Forslaget er sendt til ${kollega}. Vaktplanen endres først når ${fornavn} har godtatt byttet.`,
+      )
     } catch (e) {
       settFeil(feiltekst(e))
     } finally {
@@ -524,7 +604,7 @@ function Byttebekreftelse({
           </Knapp>
           {feil ? null : (
             <Knapp variant="primary" onClick={() => void send()} disabled={arbeider}>
-              Send forslaget
+              {mal.varsling && (mal.varsling.kl !== null || mal.varsling.begrenset) ? 'Bekreft forespørsel' : 'Send forslaget'}
             </Knapp>
           )}
         </div>
@@ -534,6 +614,7 @@ function Byttebekreftelse({
         <p>
           <Riktekst t={[`Hvis ${fornavn} godtar, får du `, { vakt }, ` ${dag(mal.dato)} i stedet for ${dag(kilde.date)}.`]} />
         </p>
+        {mal.varsling ? <Varslingsinfo varsling={mal.varsling} kort={fornavn} tidssone={tidssone} /> : null}
         {mal.advarsler.length ? (
           <ul className="vfdialog__advarsler">
             {mal.advarsler.map((a) => (

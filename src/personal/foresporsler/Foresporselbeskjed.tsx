@@ -5,7 +5,8 @@
  *
  * Står så lenge den innloggede har minst én aktiv forespørsel å svare på, og
  * kan ikke skjules for godt: det forsvinner når forespørselen er besvart,
- * trukket eller utløpt. Bare innkommende, aldri det en selv har sendt. Den
+ * trukket eller utløpt. Bare innkommende, aldri det en selv har sendt, og
+ * ikke byttene en kan svare på mens en har fri (`ventende`, #1258). Den
  * med nærmeste frist står, og kan besvares rett her (Peder 22.12.2026):
  * spørsmålet med vakten som pille (i et bytte med profilbildet foran), det
  * mottakeren alt har den dagen, fristen, og Avslå, Godta og «Se i
@@ -21,7 +22,7 @@ import { KIkon, Knapp } from '../kalender/deler'
 import { Dagen, SeKalenderen, Svarfrist, Svarknapper, Utfallslinje } from './Foresporselkort'
 import { apneVindu, Foresporselvinduet, useVinduVedInngang } from './Foresporselvindu'
 import { useForesporsler } from './lager'
-import { overtakelsessporsmal, serverklokke, snart } from './modell'
+import { overtakelsessporsmal, serverklokke, snart, tallord } from './modell'
 import { useSvar } from './svar'
 import { Byttesporsmal, Riktekst } from './Vaktpille'
 import './foresporsler.css'
@@ -29,10 +30,8 @@ import './foresporsler.css'
 /** Hvor lenge utfallet av et svar står før det lukker seg selv (Peder 22.12.2026). */
 export const UTFALL_I = 10_000
 
-const TALL = ['null', 'en', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti']
-
 /** «Du har en vaktforespørsel», «Du har tre vaktforespørsler». */
-export const bannertittel = (n: number): string => (n === 1 ? 'Du har en vaktforespørsel' : `Du har ${TALL[n] ?? n} vaktforespørsler`)
+export const bannertittel = (n: number): string => (n === 1 ? 'Du har en vaktforespørsel' : `Du har ${tallord(n)} vaktforespørsler`)
 
 export function Foresporselbeskjed({ fagmiljo }: Beskjedprops) {
   const t = useForesporsler(fagmiljo.id)

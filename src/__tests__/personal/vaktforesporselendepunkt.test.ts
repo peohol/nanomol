@@ -9,8 +9,8 @@
  * - de som har fri nå (skjermet), hoppes over uten å regnes som spurt, og
  *   et avslag eller en frist som går ut, går videre til neste, uten at noen
  *   spørres to ganger;
- * - et bytte kontrolleres på begge sider, og en kollega som har fri nå, får
- *   ingen forespørsel; beskjeden sier ikke hvorfor;
+ * - et bytte kontrolleres på begge sider; en kollega som har fri nå, kan se og
+ *   besvare det med en gang, men varsles først når hen er tilbake (#1258);
  * - å godta vurderer alt på nytt og flytter vakten;
  * - klokken krever nøkkelen og går uten at noen har appen åpen, og e-postene
  *   sendes én gang hver.
@@ -230,21 +230,6 @@ describe('å bytte vakt', () => {
     expect(mal.svar.mal).toContainEqual(expect.objectContaining({ oppforing: b.id, gyldig: true }))
   })
 
-  it('sender ikke til en kollega som har fri nå, og sier ikke hvorfor', async () => {
-    const [d1, d2] = [dag(72), dag(73)]
-    const a = await vakt('Alma Berg', d1)
-    const b = await vakt('Sanna Myhre', d2)
-    const naa = arbeidsdager(iDag, 0, 10)
-    await legg('Sanna Myhre', naa, S_ID.vacation)
-    const mal = await kall('vanligB', { handling: 'byttemal', fagmiljo: p.S, oppforing: a.id, dato: d1 })
-    expect(mal.svar.mal).toContainEqual(expect.objectContaining({ oppforing: b.id, gyldig: false, utilgjengelig: expect.stringMatching(/^Sanna Myhre er for tiden utilgjengelig for vaktforespørsler\./) }))
-    const r = await kall('vanligB', { handling: 'ny', fagmiljo: p.S, art: 'bytte', oppforing: a.id, dato: d1, motpart: b.id, motpartDato: d2 })
-    expect(r.status).toBe(422)
-    expect(String(r.svar.feil)).toMatch(/utilgjengelig for vaktforespørsler\. Du kan sende en forespørsel fra \S+ \d+\. \S+\.$/)
-    expect(String(r.svar.feil)).not.toMatch(/ferie/i)
-    await fjern('Sanna Myhre', naa)
-  })
-
   it('en tredje kan ikke skille en vakt med en aktiv forespørsel fra andre vakter som ikke kan byttes', async () => {
     const [d1, d2, d3, d4] = [dag(84), dag(85), dag(86), dag(87)]
     // Jonas foreslår et bytte med Noor: Noors vakt er bundet.
@@ -278,6 +263,176 @@ describe('å bytte vakt', () => {
     await legg('Maja Holte', [d1], S_ID.vacation)
     const r = await kall('vanligB', { handling: 'ny', fagmiljo: p.S, art: 'bytte', oppforing: a.id, dato: d1, motpart: b.id, motpartDato: d2 })
     expect(r).toMatchObject({ status: 422, svar: { feil: expect.stringMatching(/^Maja Holte kan ikke ta vakt 1 .* etter vaktplanens regler\.$/) } })
+  })
+})
+
+describe('å bytte med en som har fri (#1258)', () => {
+  interface Rad { id: string; svarfrist?: string; vist?: string | null; varsling?: { kl: string; frist: string } }
+  interface Mine { innkommende: Rad[]; ventende: Rad[]; utgaende: Rad[]; bundne: string[] }
+  const mine = (person: string) => p.kall<Mine>(person, 'select public.personal_vaktforesporsler($1)', [p.S])
+  const rows = <R>(sql: string, x: unknown[]) => p.db.query<R>(sql, x).then((r) => r.rows)
+  const reservert = async (f: string) => (await rows<{ oppforing_id: string }>('select oppforing_id from personal.vaktforesporsel_vakter where foresporsel_id = $1', [f])).map((x) => x.oppforing_id).sort()
+  const varslesKl = async (f: string) => (await rows<{ kl: Date | null }>('select varsles_kl as kl from personal.vaktforesporsler where id = $1', [f]))[0]!.kl
+  const bjella = async (person: string, f: string) =>
+    (await rows<{ hendelser: { art: string; tekst: string }[] }>(`select hendelser from public.varsler where mottaker_id = $1 and gruppe like $2`, [p.id(person), `vaktforesporsel:${f}:%`])).map((x) => x.hendelser[0]!)
+  /** Det som er planlagt til e-post og enheter om forespørselen, uansett mottaker. */
+  const aktive = async (f: string) =>
+    (await rows<{ nokkel: string }>('select nokkel from intern.epostko where nokkel like $1 union all select nokkel from intern.enhetsvarsler where nokkel like $1 order by 1', [`vf:${f}:%`])).map((x) => x.nokkel.split(':').at(-1))
+  const foresla = (person: string, a: Oppforing, b: Oppforing) => kall(person, { handling: 'ny', fagmiljo: p.S, art: 'bytte', oppforing: a.id, dato: a.dato, motpart: b.id, motpartDato: b.dato })
+  const nr = (r: { status: number; svar: Record<string, unknown> }) => {
+    expect(r.status, JSON.stringify(r.svar)).toBe(200)
+    return (r.svar.foresporsel as { id: string }).id
+  }
+  const svarer = (f: string, s: 'godta' | 'avsla') => kall('systemarkitekt', { handling: 'svar', fagmiljo: p.S, foresporsel: f, svar: s })
+  const hopp = async (f: string) => {
+    const r = await kall('systemarkitekt', { handling: 'hopp', fagmiljo: p.S, foresporsel: f, til: 'varsling' })
+    expect(r.status, JSON.stringify(r.svar)).toBe(200)
+  }
+  let ferie: string[]
+
+  beforeAll(async () => {
+    ferie = arbeidsdager(iDag, 0, 10)
+    await legg('Jonas Vik', ferie, S_ID.vacation)
+  })
+  afterAll(async () => {
+    await fjern('Jonas Vik', ferie)
+  })
+
+  it('kan ses og åpnes med en gang, uten varsler, frist, reservasjon eller lesebekreftelse, og varsles for fullt etterpå', async () => {
+    await visSom('systemarkitekt', 'Jonas Vik')
+    const [a, b] = [await vakt('Alma Berg', dag(110)), await vakt('Jonas Vik', dag(111))]
+    const mal = (await kall('vanligB', { handling: 'byttemal', fagmiljo: p.S, oppforing: a.id, dato: a.dato })).svar.mal as Record<string, unknown>[]
+    expect(mal.find((m) => m.oppforing === b.id)).toMatchObject({ gyldig: true, varsling: { kl: expect.any(String), begrenset: false } })
+    sendt.length = 0
+    const f = nr(await foresla('vanligB', a, b))
+    expect(await reservert(f)).toEqual([a.id])
+    expect(await mottakere(f)).toEqual([])
+    const foer = await mine('systemarkitekt')
+    expect(foer.innkommende.map((x) => x.id)).not.toContain(f)
+    expect(foer.ventende).toEqual([expect.objectContaining({ id: f, rolle: 'mottaker', varsling: { kl: expect.any(String), frist: expect.any(String) } })])
+    expect(foer.bundne).not.toContain(b.id)
+    expect(await bjella('systemarkitekt', f)).toEqual([expect.objectContaining({ art: 'tilgjengelig', tekst: expect.stringMatching(/ Svarfristen løper først når du er tilbake på jobb\.$/) })])
+    expect(await aktive(f)).toEqual([])
+    // Åpnet og lukket: ingenting endres, og den som spurte, ser det samme som før.
+    const utgaende = JSON.stringify((await mine('vanligB')).utgaende)
+    await p.kall('systemarkitekt', 'select public.personal_vaktforesporsel($1, $2)', [p.S, f])
+    expect(await p.kall('systemarkitekt', 'select public.personal_vaktforesporsel_vist($1, $2)', [p.S, [f]])).toBe(0)
+    expect(JSON.stringify((await mine('vanligB')).utgaende)).toBe(utgaende)
+    expect(await reservert(f)).toEqual([a.id])
+    // Klokken før hen er tilbake: ingenting sendes.
+    await klokke()
+    expect(await varslesKl(f)).not.toBeNull()
+    // Tilbake: begge reserveres, fristen løper, og alle varslene kommer, én gang.
+    await hopp(f)
+    expect(await reservert(f)).toEqual([a.id, b.id].sort())
+    const etter = await mine('systemarkitekt')
+    expect(etter.ventende).toEqual([])
+    expect(etter.innkommende.find((x) => x.id === f)).toMatchObject({ svarfrist: expect.any(String), vist: null })
+    expect((await bjella('systemarkitekt', f)).map((x) => x.art)).toEqual(['ny'])
+    expect(await aktive(f)).toEqual(['ny', 'ny'])
+    await klokke()
+    expect(await aktive(f)).toEqual(['ny', 'ny'])
+    expect(sendt.filter((e) => e.lenke.includes(f)).length).toBeLessThanOrEqual(1)
+    await p.kall('vanligB', 'select public.personal_trekk_vaktforesporsel($1, $2)', [p.S, f])
+  })
+
+  it('kollegaen kan godta den nyeste mens hen har fri: byttet skjer straks, og den andre faller bort', async () => {
+    const [a, s, b] = [await vakt('Alma Berg', dag(112)), await vakt('Sanna Myhre', dag(113)), await vakt('Jonas Vik', dag(114))]
+    const eldst = nr(await foresla('vanligB', a, b))
+    await visSom('systemarkitekt', 'Sanna Myhre')
+    const nyest = nr(await foresla('systemarkitekt', s, b))
+    await visSom('systemarkitekt', 'Jonas Vik')
+    expect((await mine('systemarkitekt')).ventende.map((x) => x.id)).toEqual([eldst, nyest])
+    expect((await svarer(nyest, 'godta')).status).toBe(200)
+    expect((await rader('Jonas Vik', s.dato)).map((o) => o.status)).toEqual([S_ID.duty1])
+    expect((await rader('Sanna Myhre', b.dato)).map((o) => o.status)).toEqual([S_ID.duty1])
+    expect(await tilstand(eldst)).toBe('bortfalt')
+    expect(await reservert(eldst)).toEqual([])
+    // Den som ikke fikk bytte, får beskjed, uten å få vite om den andre; kollegaen får ingen.
+    const [beskjed] = await bjella('vanligB', eldst)
+    expect(beskjed!.tekst).toMatch(/^Vaktbyttet er ikke lenger mulig\. Vakten du ønsket å bytte med, er ikke lenger tilgjengelig\. Din egen Vakt 1 .* er uendret\.$/)
+    expect(beskjed!.tekst).not.toMatch(/Sanna|Jonas/)
+    expect(await bjella('systemarkitekt', eldst)).toEqual([])
+    expect(await aktive(nyest)).not.toContain('ny')
+  })
+
+  it('et nei avslutter bare den ene, og en ny kan foreslås med den samme vakten', async () => {
+    const [a, s, b] = [await vakt('Alma Berg', dag(115)), await vakt('Sanna Myhre', dag(116)), await vakt('Jonas Vik', dag(117))]
+    const f1 = nr(await foresla('vanligB', a, b))
+    await visSom('systemarkitekt', 'Sanna Myhre')
+    const f2 = nr(await foresla('systemarkitekt', s, b))
+    await visSom('systemarkitekt', 'Jonas Vik')
+    expect((await svarer(f1, 'avsla')).status).toBe(200)
+    expect(await tilstand(f1)).toBe('avslatt')
+    expect(await tilstand(f2)).toBe('aktiv')
+    expect((await bjella('vanligB', f1)).map((x) => x.art)).toEqual(['avslatt'])
+    expect(await bjella('systemarkitekt', f1)).toEqual([])
+    // Tilbake: den som er igjen, varsles, og et nei gir ingen gjenoppliving av den første.
+    await hopp(f2)
+    expect((await svarer(f2, 'avsla')).status).toBe(200)
+    expect([await tilstand(f1), await tilstand(f2)]).toEqual(['avslatt', 'avslatt'])
+  })
+
+  it('ved tilbakekomst varsles den eldste, også når en yngre behandles først, og de andre faller bort for godt', async () => {
+    const [a, s, b] = [await vakt('Alma Berg', dag(118)), await vakt('Sanna Myhre', dag(119)), await vakt('Jonas Vik', dag(120))]
+    const f1 = nr(await foresla('vanligB', a, b))
+    await visSom('systemarkitekt', 'Sanna Myhre')
+    const f2 = nr(await foresla('systemarkitekt', s, b))
+    await visSom('systemarkitekt', 'Jonas Vik')
+    await hopp(f2)
+    expect(await reservert(f1)).toEqual([a.id, b.id].sort())
+    expect(await tilstand(f2)).toBe('bortfalt')
+    expect(await reservert(f2)).toEqual([])
+    expect(await aktive(f2)).not.toContain('ny')
+    expect((await svarer(f1, 'avsla')).status).toBe(200)
+    expect(await tilstand(f2)).toBe('bortfalt')
+  })
+
+  it('faller bort når kollegaen gir bort vakten, når den tas bort, og når den trekkes, uten at kollegaen varsles', async () => {
+    const b = await vakt('Jonas Vik', dag(121))
+    const datoer = [dag(122), dag(123), dag(124)]
+    const nytt = async (i: number, mot: Oppforing) => nr(await foresla('vanligB', await vakt('Alma Berg', datoer[i]!), mot))
+    const f1 = await nytt(0, b)
+    const gir = nr(await kall('systemarkitekt', { handling: 'ny', fagmiljo: p.S, art: 'overtakelse', oppforing: b.id, dato: b.dato }))
+    expect(await tilstand(f1)).toBe('bortfalt')
+    expect((await bjella('vanligB', f1)).map((x) => x.art)).toEqual(['bortfalt'])
+    await p.kall('systemarkitekt', 'select public.personal_trekk_vaktforesporsel($1, $2)', [p.S, gir])
+    const f2 = await nytt(1, b)
+    await p.kall('vanligB', 'select public.personal_trekk_vaktforesporsel($1, $2)', [p.S, f2])
+    const f3 = await nytt(2, b)
+    await fjern('Jonas Vik', [b.dato])
+    expect(await tilstand(f3)).toBe('bortfalt')
+    for (const f of [f1, f2, f3]) {
+      expect(await reservert(f)).toEqual([])
+      expect(await bjella('systemarkitekt', f)).toEqual([])
+      expect(await aktive(f)).not.toContain('ny')
+    }
+  })
+
+  it('følger kalenderen: lengre fravær flytter varselet uten beskjed, og blir det for lite tid, avsluttes byttet uten grunn', async () => {
+    // Almas vakt er den tidligste, og godt etter ferien, som varer de ti første arbeidsdagene.
+    const [a, b] = [await vakt('Alma Berg', dag(35)), await vakt('Jonas Vik', dag(130))]
+    const dager = arbeidsdager(iDag, 0, 29).filter((d) => d < a.dato)
+    const f = nr(await foresla('vanligB', a, b))
+    const foer = (await varslesKl(f))!
+    const lenger = dager.slice(10, 13)
+    await legg('Jonas Vik', lenger, S_ID.away)
+    await klokke()
+    expect((await varslesKl(f))!.getTime()).toBeGreaterThan(foer.getTime())
+    expect(await bjella('vanligB', f)).toEqual([])
+    const ut = dager.slice(13)
+    await legg('Jonas Vik', ut, S_ID.away)
+    await klokke()
+    expect(await tilstand(f)).toBe('for_sent')
+    const [beskjed] = await bjella('vanligB', f)
+    expect(beskjed!.tekst).toMatch(/^Vaktbyttet er ikke lenger mulig\. Jonas vil ikke ha tilstrekkelig tid til å svare før vakten\./)
+    expect(beskjed!.tekst).not.toMatch(/fravær|borte|ferie/i)
+    // E-posten forlater appen: verken navnet eller at kollegaen ikke rekker å svare.
+    const eposter = await rows<{ tekst: string }>('select tekst from intern.epostko where nokkel like $1', [`vf:${f}:%:for_sent`])
+    expect(eposter.map((x) => x.tekst)).toEqual([expect.stringMatching(/^Vaktbyttet er ikke lenger mulig\. Din egen Vakt 1 \S+ \d+\. \S+ er uendret\.$/)])
+    // Et nytt forslag avvises med det samme svaret, uten grunn.
+    expect(await foresla('vanligB', a, b)).toMatchObject({ status: 422, svar: { feil: expect.stringMatching(/^Jonas Vik vil ikke ha tilstrekkelig tid til å besvare forespørselen før vakten\./) } })
+    await fjern('Jonas Vik', [...lenger, ...ut])
   })
 })
 

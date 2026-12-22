@@ -336,7 +336,9 @@ Formålet `vaktforesporsel` (#1242, #1243, bundet til funksjonen
 bytte en vakt har en frist, og må nå fram. Varselet på enheten sier bare
 «Vaktforespørsel» og «Det er nytt om en vaktforespørsel. Trykk for å se.»,
 aldri navn, vakter, fravær eller grunner, og åpner forespørselen
-(`#/personal/foresporsel/<id>/<fagmiljø-ID>`). Reglene, tekstene og
+(`#/personal/foresporsel/<id>/<fagmiljø-ID>`). Et bytte med en som har fri, gir
+verken varsel på enheten eller e-post før hen er tilbake (#1258); til da ligger
+det bare i bjella. Reglene, tekstene og
 kontrollen eies av Nanomol Personal ([personal-database.md](personal-database.md),
 «Vaktforespørslene»).
 

@@ -1244,22 +1244,35 @@ Ingen ny hovedfane: alt står der medarbeideren alt er.
   linje med «Gi bort vakten» og «Bytt vakt» (kantknapper med ikonene `giBort`
   og `bytt`). Har vakten en aktiv forespørsel, står status og «Trekk
   forespørselen» i stedet; er den en kollegas forslag om bytte, «Se
-  forespørselen». Boblen lukkes før handlingen.
+  forespørselen». Mens en selv har fri, er vakten ikke bundet (#1258): da står
+  «Gi bort vakten» og «Bytt vakt» der også, og flere forslag om den samme
+  vakten er «To kolleger foreslår …» med «Se forespørslene». Boblen lukkes før handlingen.
 - **Bekreftelsene** er modallag. «Gi bort [Vakt 1] torsdag 14. januar?» har
   ingen felt for grunn. «Spørre (bilde) Ingrid om å bytte vakt?» har én
   setning, «Hvis Ingrid godtar, får du [Vakt 1] fredag 8. januar i stedet
   for torsdag 31. desember.», og advarslene. Primærknappen sender; Avbryt og Escape lukker.
+  Har kollegaen fri, står det i den samme dialogen når hen varsles, at
+  forespørselen kan besvares allerede nå, den ventede fristen, og dempet at
+  egen vakt er reservert og når forespørselen faller bort; primærknappen er
+  «Bekreft forespørsel». Begrenset tid står i en ramme med den gule klokken og
+  overskriften «Begrenset tid til å svare». Hele datoer («mandag 11. januar
+  kl. 08.00»), navnet i stedet for hun og han, og aldri hvorfor.
 - **Byttemodus** (fra boblen, et drag eller planleggernes valgboble):
   `:root[data-byttemodus]`, og attributtene `data-byttekilde` og
-  `data-byttemal` (`gyldig`, `utilgjengelig`, `ugyldig`) på vaktene i alle
-  visningene, satt i DOM-en uten ny tegning. Mulige vakter står i full farge
+  `data-byttemal` (`gyldig`, `ugyldig`) på vaktene i alle visningene, satt i DOM-en uten ny tegning. Mulige vakter står i full farge
   med en diskret ring, vakter av samme slag som ikke går, er dempet, alt annet
   sterkt dempet, og vakten under pekeren eller med fokus får en tydeligere
   ring. Ingen størrelser endres. Linja nederst («Bytt Vakt 1 tirsdag 19.
   januar», Avbryt) har de mulige vaktene i datoorden, også utenfor det som
-  vises, med «Utilgjengelig nå» der det gjelder; et valg som ikke går, gir en
+  vises, med klokken og «Utsatt varsling» eller «Begrenset tid» der det
+  gjelder, og forklaringen av klokkene under; et valg som ikke går, gir en
   kort beskjed uten grunn. Escape avbryter. Et klikk i kalenderen velger et
   mål og åpner aldri boblen.
+- **Klokkene** (#1258, `data-byttevarsling`): på en mulig vakt der kollegaen
+  varsles senere, en liten, lys urskive i hjørnet (`utsatt`); der hen får
+  mindre tid enn normalt, en fylt, gul urskive (`begrenset`), som går foran.
+  Ringen er den samme som på de andre mulige vaktene, og ingenting flytter seg.
+  Betydningen står alltid med ord i linja, også på mobil.
 - **Dra og bytt:** en medarbeider drar sin egen vakt (`data-bytt`); draget
   starter byttemodus, og et slipp på en mulig vakt åpner bekreftelsen, aldri
   et bytte. Planleggerne drar som før; valgboblen etter et slipp av egen vakt
@@ -1305,7 +1318,12 @@ Ingen ny hovedfane: alt står der medarbeideren alt er.
   får varslene til flere syntetiske medarbeidere.
 - **Min plan** har seksjonen «Vaktforespørsler» øverst: innkommende kort,
   og de en har sendt som diskrete, stiplede rader med status og «Trekk
-  forespørselen». I et testmiljø har systemarkitekter prøvehjelpen
+  forespørselen». Bytter en kan svare på mens en har fri (#1258), står etter
+  de innkommende i en rolig ramme, med «Du kan svare allerede nå hvis du
+  ønsker det. Svarfristen begynner først å løpe når du er tilbake på jobb.» og
+  den ventede fristen i stedet for «Svar innen». Gjelder flere den samme
+  vakten, står de i én ramme under «To kolleger vil bytte til seg [Vakt 1]
+  tirsdag 19. januar.». I et testmiljø har systemarkitekter prøvehjelpen
   (stiplet, merket «Testmiljø») under hver.
 
 ## 6. Kontroll

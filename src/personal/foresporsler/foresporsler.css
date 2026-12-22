@@ -268,6 +268,22 @@
   flex: none;
 }
 
+.vfstatus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+}
+
+.vfstatus p {
+  margin: 0;
+}
+
+.vfkort__venter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+}
+
 .vfkort__ansvar {
   color: var(--blekk-dempet);
 }
@@ -338,6 +354,30 @@
   border-color: var(--oppfolging);
 }
 
+/* Bytter en kan svare på mens en har fri (#1258): uten hast, så kanten er rolig. Flere om den samme vakten står i én
+   ramme, med en linje mellom. */
+.vfliste__inn--venter {
+  border-color: var(--linje);
+}
+
+.vfliste__inn--venter > p {
+  margin: 0;
+}
+
+.vfliste__samme {
+  line-height: var(--linjehoyde-lesing);
+}
+
+.vfliste__inn--venter > .vfliste__samme + p {
+  margin-top: var(--rom-2);
+}
+
+.vfliste__forslag {
+  margin-top: var(--rom-5);
+  padding-top: var(--rom-5);
+  border-top: var(--kant) solid var(--linje);
+}
+
 .vfliste__ut {
   display: flex;
   flex-direction: column;
@@ -363,7 +403,7 @@
   color: var(--blekk);
 }
 
-.vfliste__utrad > span {
+.vfliste__uttekst {
   flex: 1 1 16rem;
 }
 
@@ -441,6 +481,23 @@
   color: var(--blekk-dempet);
 }
 
+/* Mindre tid enn normalt til å svare (#1258): den gule klokken fra kalenderen og en rolig ramme, aldri rødt. */
+.vfdialog__begrenset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+  padding: var(--rom-3) var(--rom-4);
+  border: var(--kant) solid var(--oppfolging);
+  border-radius: var(--runding-underkort);
+}
+
+.vfdialog__begrensettittel {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  font-weight: var(--vekt-halvfet);
+}
+
 .vfdialog__feil {
   padding: var(--rom-3) var(--rom-4);
   border-radius: var(--runding-underkort);
@@ -499,13 +556,49 @@
   box-shadow: 0 0 0 var(--rom-1) var(--aksent-flate);
 }
 
-/* Etter planen, men kollegaen er utilgjengelig for forespørsler nå: stiplet, ikke dempet bort. */
-:root[data-byttemodus] .kalendermerke[data-byttemal='utilgjengelig'],
-:root[data-byttemodus] .mkort[data-byttemal='utilgjengelig'] {
-  outline: var(--kant-tykk) dashed var(--oppfolging);
-  outline-offset: var(--kant);
-  opacity: 0.75;
-  cursor: help;
+/* Klokken på et gyldig mål (#1258): kollegaen varsles senere (en lys urskive), eller får mindre tid enn normalt (en
+   fylt, gul urskive, som går foran). På vakten i kalenderen står den i hjørnet uten å flytte noe; i lista og
+   bekreftelsen med ordene ved siden av. Viserne er to streker, så klokken ikke trenger en egen tegning. */
+.bytteklokke,
+:root[data-byttemodus] .kalendermerke[data-byttevarsling]::after,
+:root[data-byttemodus] .mkort[data-byttevarsling]::after {
+  --klokke-flate: var(--flate);
+  --klokke-strek: var(--blekk);
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  border: var(--kant-tykk) solid var(--klokke-strek);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--klokke-strek), var(--klokke-strek)) 50% 22% / 1.5px 38% no-repeat,
+    linear-gradient(var(--klokke-strek), var(--klokke-strek)) 78% 54% / 36% 1.5px no-repeat,
+    var(--klokke-flate);
+}
+
+.bytteklokke {
+  display: inline-block;
+  flex: none;
+}
+
+:root[data-byttemodus] .kalendermerke[data-byttevarsling],
+:root[data-byttemodus] .mkort[data-byttevarsling] {
+  position: relative;
+}
+
+:root[data-byttemodus] .kalendermerke[data-byttevarsling]::after,
+:root[data-byttemodus] .mkort[data-byttevarsling]::after {
+  position: absolute;
+  top: calc(-1 * var(--rom-1));
+  right: calc(-1 * var(--rom-1));
+  content: '';
+  pointer-events: none;
+}
+
+.bytteklokke[data-klokke='begrenset'],
+:root[data-byttemodus] .kalendermerke[data-byttevarsling='begrenset']::after,
+:root[data-byttemodus] .mkort[data-byttevarsling='begrenset']::after {
+  --klokke-flate: var(--trafikklys-gul);
+  --klokke-strek: var(--paa-trafikklys-gul);
 }
 
 /* Vakten som byttes. */
@@ -596,13 +689,6 @@
   outline-offset: var(--kant-tykk);
 }
 
-.byttelinje__valg[data-type='utilgjengelig'] {
-  border-style: dashed;
-  border-color: var(--oppfolging);
-  background: var(--flate);
-  color: var(--blekk-dempet);
-}
-
 .byttelinje__dato {
   font-weight: var(--vekt-halvfet);
 }
@@ -616,8 +702,33 @@
   grid-column: 2;
   grid-row: 1 / span 2;
   align-self: center;
-  color: var(--oppfolging-blekk);
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
+}
+
+.byttelinje__forklaring {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--rom-1);
+  margin: 0;
+  padding: 0;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  list-style: none;
+}
+
+.byttelinje__forklaring li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rom-2);
+}
+
+.byttelinje__forklaring .bytteklokke {
+  margin-top: 0.15em;
 }
 
 @media (max-width: 47.5em) {

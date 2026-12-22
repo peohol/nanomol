@@ -12,7 +12,6 @@ import {
   svarinnen,
   svarmulighet,
   svartid,
-  tidligsteUtsending,
   vaktstart,
   velgKandidat,
   vurderBytte,
@@ -201,18 +200,6 @@ describe('skjermingen', () => {
       const f = kandidatfrist(s, oslo('2027-03-24T12:00:00'), vaktstart(s, '2027-05-03'), sluttfrist(s, '2027-05-03'))!
       expect(svarmulighet(s, 'f1', f)).toMatchObject({ tilgjengelig: 72 * T, rimelig: true })
     })
-  })
-
-  it('tidligste utsending til en kollega med ferie er arbeidsdagen etter ferien kl. 08', () => {
-    const ferie = ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15'].map((d, i) => status(`f${i}`, 'f1', d, S.vacation))
-    const s = kalender(ferie)
-    const naa = oslo('2027-01-11T09:00:00')
-    expect(tidligsteUtsending(s, 'f1', naa, vaktstart(s, '2027-03-01'), sluttfrist(s, '2027-03-01'))).toBe(oslo('2027-01-18T08:00:00'))
-  })
-  it('ingen tidligste utsending når ferien varer til det er for sent', () => {
-    const ferie = ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15'].map((d, i) => status(`f${i}`, 'f1', d, S.vacation))
-    const s = kalender(ferie)
-    expect(tidligsteUtsending(s, 'f1', oslo('2027-01-11T09:00:00'), vaktstart(s, '2027-01-18'), sluttfrist(s, '2027-01-18'))).toBeNull()
   })
 })
 

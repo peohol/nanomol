@@ -39,7 +39,7 @@ Varslene berører ikke fortolkningen; de forteller bare at noe er endret.
 | `favorittdiskusjoner` | Noen starter en ny tråd på en fagside du har som favoritt | Ja, av som standard |
 | `gruppeideer` | Noen skriver en ny idé i en gruppe du er med i | Ja, på som standard |
 | `gruppeoppgaver` | Du får en oppgave i en gruppe, eller de ansvarlige behandler en idé du skrev i en gruppe | Ja, på som standard |
-| `vaktforesporsler` | En vaktforespørsel til deg, eller utfallet av en du har sendt (Personal, #1242). Med e-post og varsel på enheten | Nei; vises ikke blant valgene (`utenValg`) |
+| `vaktforesporsler` | En vaktforespørsel til deg, eller utfallet av en du har sendt (Personal, #1242). Med e-post og varsel på enheten; et bytte som kommer mens du har fri, ligger bare her til du er tilbake (#1258) | Nei; vises ikke blant valgene (`utenValg`) |
 | ~~`gruppechat`~~ | Ikke i bjella fra D4b: uleste chatmeldinger står på chatknappen (`docs/gruppechat.md`, «Uleste») | Vises ikke |
 
 Kategoriene står i `VARSELKATEGORIER`. Hver har en `gruppe` fra

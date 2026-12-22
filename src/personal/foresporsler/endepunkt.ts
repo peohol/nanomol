@@ -29,8 +29,8 @@ import { byttehorisont, byttemal, dekker, godtaKontroll, Ikke, IkkeAktiv, lesFor
 /** Handlingene endepunktet tar imot fra nettleseren; tilgangsmatrisen prøver hver av dem. */
 export const HANDLINGER = ['ny', 'byttemal', 'svar', 'hopp'] as const
 
-/** Fristene prøvehjelpen kan hoppe til (bare systemarkitekter i et testmiljø, `personal_vaktforesporsel_hopp`). */
-export const HOPP = ['svarfrist', 'sluttfrist'] as const
+/** Tidspunktene prøvehjelpen kan hoppe til (bare systemarkitekter i et testmiljø, `personal_vaktforesporsel_hopp`). */
+export const HOPP = ['varsling', 'svarfrist', 'sluttfrist'] as const
 
 /** Hvor lenge klokken arbeider før den lar resten stå til neste gang (Vercels grense er 60 s). */
 const KLOKKETID = 40_000
@@ -93,13 +93,14 @@ async function grunnlag(
 /**
  * Det neste steget for forespørselen, etter grunnlaget nå. Er den endret
  * imens (en annen kjøring, et svar), gjøres ingenting: den vurderes da på
- * nytt neste gang.
+ * nytt neste gang. Med `tilbake` (prøvehjelpen) regnes kollegaen i et bytte
+ * som venter, som tilbake nå.
  */
-export async function behandle(tjeneste: Rpc, fagmiljo: string, id: string): Promise<void> {
+export async function behandle(tjeneste: Rpc, fagmiljo: string, id: string, { tilbake = false }: { tilbake?: boolean } = {}): Promise<void> {
   const g = await grunnlag(tjeneste, fagmiljo, null, { foresporsel: id, rangering: true })
-  const s = nesteSteg(g)
+  const s = nesteSteg(g, { tilbake })
   if (!s) return
-  const { error } = await tjeneste('personal_vaktforesporsel_steg', { fagmiljo, foresporsel: id, forventet: s.forventet, steg: s.steg })
+  const { error } = await tjeneste('personal_vaktforesporsel_steg', { fagmiljo, foresporsel: s.foresporsel ?? id, forventet: s.forventet, steg: s.steg })
   if (error && error.code !== 'PT409') throw new Error(`Databasen svarte ${error.code ?? 'uten kode'}.`)
 }
 
@@ -175,7 +176,13 @@ export async function behandleVaktforesporsler(
 
     if (f.handling === 'ny') {
       const datoer = [f.dato, ...(f.motpartDato ? [f.motpartDato] : [])]
-      const g = await grunnlag(tjeneste, fagmiljo, bruker, { datoer, rangering: f.art === 'overtakelse' })
+      let g = await grunnlag(tjeneste, fagmiljo, bruker, { datoer, rangering: f.art === 'overtakelse' })
+      // Eldre forespørsler om den samme vakten som ventet på kollegaen, går foran når hen er tilbake.
+      const ventende = f.art === 'bytte' ? g.ventende.filter((x) => x.motpartOppforing === f.motpart) : []
+      if (ventende.length) {
+        for (const x of ventende) await behandle(tjeneste, fagmiljo, x.id)
+        g = await grunnlag(tjeneste, fagmiljo, bruker, { datoer })
+      }
       const ny = f.art === 'overtakelse' ? nyOvertakelse(g, f.oppforing, randomUUID()) : nyttBytte(g, f.oppforing, f.motpart!)
       const laget = await kall(tjeneste, 'personal_opprett_vaktforesporsel', { fagmiljo, bruker, foresporsel: ny })
       await eposter(tjeneste, sender)
@@ -185,6 +192,7 @@ export async function behandleVaktforesporsler(
     // Prøvehjelpen: databasen slipper bare en systemarkitekt i et testmiljø gjennom; klokken går med en gang.
     if (f.handling === 'hopp') {
       await kall(tjeneste, 'personal_vaktforesporsel_hopp', { fagmiljo, bruker, foresporsel: f.foresporsel, til: f.til })
+      if (f.til === 'varsling') await behandle(tjeneste, fagmiljo, f.foresporsel, { tilbake: true })
       return svar(200, await klokke(tjeneste, sender))
     }
 

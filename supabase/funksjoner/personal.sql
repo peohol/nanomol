@@ -843,17 +843,23 @@ declare
   f personal.vaktforesporsler;
   aktiv uuid;
   alle uuid[];
+  ventet boolean;
 begin
   select * into f from personal.vaktforesporsler x where x.id = foresporsel for update;
   if not found or f.tilstand <> 'aktiv' then
     return;
   end if;
+  ventet := f.varsles_kl is not null;
   select m.medarbeider_id into aktiv from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id and m.avsluttet is null;
   select coalesce(array_agg(m.medarbeider_id), '{}') into alle from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id;
-  update personal.vaktforesporsler x set tilstand = utfall, avsluttet_kl = now(), vurderes_kl = null where x.id = f.id
+  update personal.vaktforesporsler x set tilstand = utfall, avsluttet_kl = now(), vurderes_kl = null, varsles_kl = null, forventet_frist = null where x.id = f.id
   returning * into f;
   delete from personal.vaktforesporsel_vakter v where v.foresporsel_id = f.id;
   delete from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id;
+  -- Også kollegaen som så den før hen ble varslet: raden i bjella tas bort, og hen får ingen beskjed.
+  if ventet then
+    aktiv := f.motpart;
+  end if;
   if aktiv is not null then
     perform personal.vaktforesporsel_glem(f, aktiv);
   end if;
@@ -872,6 +878,34 @@ begin
       perform personal.vaktforesporsel_varsle(f, utfall, f.initiativtaker);
   end case;
   perform personal.ring_foresporsler(f.fagmiljo_id, alle || array[f.initiativtaker, f.motpart, f.overtatt_av]);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION personal.avslutt_vaktforesporsler(ider uuid[], utfall text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  x record;
+  id uuid;
+begin
+  if coalesce(cardinality(ider), 0) = 0 then
+    return;
+  end if;
+  perform 1 from personal.vaktforesporsler f where f.id = any (ider) order by f.id for update;
+  for x in
+    select f.fagmiljo_id, array_agg(m) as medarbeidere
+    from personal.vaktforesporsler f cross join lateral unnest(array[f.initiativtaker, f.motpart]) m
+    where f.id = any (ider) and f.tilstand = 'aktiv'
+    group by f.fagmiljo_id order by f.fagmiljo_id
+  loop
+    perform personal.ring_foresporsler(x.fagmiljo_id, x.medarbeidere);
+  end loop;
+  foreach id in array ider loop
+    perform personal.avslutt_vaktforesporsel(id, avslutt_vaktforesporsler.utfall);
+  end loop;
 end;
 $function$;
 
@@ -5407,6 +5441,10 @@ declare
 begin
   -- En som ikke har forespørselen, får det samme svaret som når den er avsluttet: ingenting om hvem som har den.
   select * into f from personal.vaktforesporsler x where x.id = krev_mottaker.foresporsel and x.fagmiljo_id = krev_mottaker.fagmiljo for update;
+  -- Kollegaen i et bytte som venter, kan svare før hen er varslet: fristen løper ikke ennå (#1258).
+  if f.tilstand = 'aktiv' and f.varsles_kl is not null and f.motpart = meg and f.sluttfrist > now() then
+    return f;
+  end if;
   select * into m from personal.vaktforesporsel_mottakere x where x.foresporsel_id = f.id and x.medarbeider_id = meg and x.avsluttet is null;
   if f.id is null or f.tilstand <> 'aktiv' or meg is null or m.foresporsel_id is null then
     raise exception 'Forespørselen er ikke aktiv lenger.' using errcode = 'PT409';
@@ -8222,6 +8260,23 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.reserver_vakter(foresporsel uuid, vakter uuid[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  insert into personal.vaktforesporsel_vakter (oppforing_id, foresporsel_id)
+  select x, reserver_vakter.foresporsel from unnest(vakter) x where x is not null;
+  perform personal.avslutt_vaktforesporsler(array(
+    select f.id from personal.vaktforesporsler f
+    where f.tilstand = 'aktiv' and f.varsles_kl is not null and f.motpart_oppforing_id = any (vakter) and f.id <> reserver_vakter.foresporsel
+    order by f.opprettet_kl, f.id
+  ), 'bortfalt');
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.ring_foresporsler(fagmiljo uuid, medarbeidere uuid[])
  RETURNS void
  LANGUAGE sql
@@ -10263,6 +10318,7 @@ begin
   rolle := case
     when f.initiativtaker = meg then 'initiativtaker'
     when mitt.avsluttet is null and mitt.foresporsel_id is not null then 'mottaker'
+    when f.tilstand = 'aktiv' and f.varsles_kl is not null and f.motpart = meg then 'mottaker'
     when f.tilstand = 'gjennomfort' and meg in (f.overtatt_av, f.motpart) then 'mottaker'
     when f.tilstand <> 'aktiv' and f.art = 'bytte' and f.motpart = meg then 'mottaker'
   end;
@@ -10287,6 +10343,10 @@ begin
       ut := ut || jsonb_build_object('svarfrist', (
         select m.svarfrist from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id and m.avsluttet is null));
     end if;
+  end if;
+  -- Kollegaen har fri og er ikke varslet ennå: når det ventes, og fristen da. Aldri om hen har sett den.
+  if f.varsles_kl is not null then
+    ut := ut || jsonb_build_object('varsling', jsonb_build_object('kl', f.varsles_kl, 'frist', f.forventet_frist));
   end if;
   if rolle = 'mottaker' and mitt.foresporsel_id is not null then
     ut := ut || jsonb_build_object('svarfrist', mitt.svarfrist, 'vist', mitt.vist_kl);
@@ -10341,14 +10401,15 @@ declare
   inne text;
   kort text;
 begin
-  if art = 'ny' then
+  if art in ('ny', 'tilgjengelig') then
     select m.svarfrist into frist from personal.vaktforesporsel_mottakere m
     where m.foresporsel_id = f.id and m.medarbeider_id = mottaker and m.avsluttet is null;
     select personal.kortnavn(x) into kort from personal.medarbeidere x where x.id = f.initiativtaker;
     deler := case f.art
       when 'overtakelse' then jsonb_build_array(jsonb_build_object('t', 'Kan du overta '), vakt, jsonb_build_object('t', format(' %s?', dag)))
       else jsonb_build_array(jsonb_build_object('t', format('%s spør om du kan ta ', kort)), vakt,
-        jsonb_build_object('t', format(' %s i stedet for %s.', dag, motdag)))
+        jsonb_build_object('t', format(' %s i stedet for %s.', dag, motdag)
+          || case when art = 'tilgjengelig' then ' Svarfristen løper først når du er tilbake på jobb.' else '' end))
     end;
   else
     deler := case art
@@ -10362,6 +10423,14 @@ begin
       when 'utlopt' then jsonb_build_array(jsonb_build_object('t', 'Byttet ble ikke besvart i tide. Du har fortsatt '), vakt, jsonb_build_object('t', format(' %s.', dag)))
       when 'ingen' then jsonb_build_array(jsonb_build_object('t', 'Ingen kunne overta '), vakt,
         jsonb_build_object('t', format(' %s. Du har den fortsatt. Kontakt vaktplanansvarlig om du ikke kan ha den.', dag)))
+      -- Vakten kollegaen hadde, ble borte før hen ble varslet, eller hen får ikke nok tid: aldri hvem eller hvorfor.
+      when 'bortfalt' then jsonb_build_array(
+        jsonb_build_object('t', 'Vaktbyttet er ikke lenger mulig. Vakten du ønsket å bytte med, er ikke lenger tilgjengelig. Din egen '), vakt,
+        jsonb_build_object('t', format(' %s er uendret.', dag)))
+      when 'for_sent' then jsonb_build_array(
+        jsonb_build_object('t', format('Vaktbyttet er ikke lenger mulig. %s vil ikke ha tilstrekkelig tid til å svare før vakten. Din egen ',
+          (select personal.kortnavn(x) from personal.medarbeidere x where x.id = f.motpart))), vakt,
+        jsonb_build_object('t', format(' %s er uendret.', dag)))
       else case f.art
         when 'bytte' then jsonb_build_array(jsonb_build_object('t', 'Byttet av '), vakt,
           jsonb_build_object('t', format(' %s kan ikke gjennomføres lenger. Se vaktplanen for hvem som har vaktene.', dag)))
@@ -10387,7 +10456,8 @@ begin
     'tittel', 'Vaktforespørsel',
     'push', 'Det er nytt om en vaktforespørsel. Trykk for å se.',
     'emne', 'Vaktforespørsel i Nanomol',
-    'epost', inne,
+    -- E-posten forlater appen og navngir aldri kollegaen.
+    'epost', case art when 'for_sent' then format('Vaktbyttet er ikke lenger mulig. Din egen %s %s er uendret.', coalesce(vakt -> 'vakt' ->> 'navn', 'vakt'), dag) else inne end,
     'lenke', 'Se forespørselen',
     'senest', now() + interval '1 day');
 end;
@@ -10454,6 +10524,8 @@ begin
     insert into public.varsler (mottaker_id, kategori, gruppe, fagmiljo_id, omfang, hendelser)
     values (b, 'vaktforesporsler', bjellegruppe, f.fagmiljo_id, 'personal', jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
       'kl', now(), 'art', art, 'tekst', m ->> 'inne', 'tekstdeler', m -> 'deler', 'til', til, 'sti', sti, 'vaktforesporsel', f.id))));
+    -- Kollegaen har fri: bare raden i bjella, ingenting på enheten og ingen e-post (#1258).
+    continue when art = 'tilgjengelig';
     perform intern.planlegg_enhetsvarsler('vaktforesporsel', jsonb_build_array(jsonb_build_object(
       'bruker', b, 'fagmiljo', f.fagmiljo_id, 'nokkel', nokkel, 'tittel', m ->> 'tittel', 'tekst', m ->> 'push',
       'sti', sti, 'kl', now(), 'data', jsonb_build_object('foresporsel', f.id, 'medarbeider', mottaker, 'art', art))));
@@ -10488,32 +10560,45 @@ CREATE OR REPLACE FUNCTION personal.vaktforesporsler_etter_endring(celler jsonb,
  SET search_path TO ''
 AS $function$
 declare
-  r uuid;
+  egen constant boolean := coalesce(current_setting('personal.opphav', true), '') = 'vaktforesporsel';
 begin
-  if current_setting('personal.opphav', true) = 'vaktforesporsel' or not exists (
+  if not exists (
     select 1 from personal.vaktforesporsler f
     where f.tilstand = 'aktiv' and f.fagmiljo_id in (select (c ->> 'fagmiljo')::uuid from jsonb_array_elements(celler) c)
   ) then
     return;
   end if;
-  for r in
-    select distinct v.foresporsel_id from personal.vaktforesporsel_vakter v where v.oppforing_id = any (borte) order by 1
-  loop
-    perform personal.avslutt_vaktforesporsel(r, 'ugyldig');
-  end loop;
-  update personal.vaktforesporsler f set vurderes_kl = now()
-  where f.tilstand = 'aktiv'
-    and (f.vurderes_kl is null or f.vurderes_kl > now())
-    and f.fagmiljo_id in (select (c ->> 'fagmiljo')::uuid from jsonb_array_elements(celler) c)
-    and (
-      exists (
-        select 1 from personal.vaktforesporsel_mottakere m
-        join jsonb_array_elements(celler) c on (c ->> 'medarbeider')::uuid = m.medarbeider_id
-        where m.foresporsel_id = f.id and m.avsluttet is null
-      )
-      or (f.art = 'overtakelse' and not exists (
-        select 1 from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id and m.avsluttet is null))
-    );
+  -- Forespørslene som skal vurderes på nytt. Et bytte som venter på kollegaen, merkes alltid med det nye tidspunktet:
+  -- et steg regnet før endringen avvises da (`forventet` i `personal_vaktforesporsel_steg`). En godtatt forespørsel
+  -- (`egen`) flytter ingen i rekken for de andre, men et ventende bytte kan ha blitt umulig.
+  update personal.vaktforesporsler f set vurderes_kl = clock_timestamp()
+  where f.id in (
+    select x.id from personal.vaktforesporsler x
+    where x.tilstand = 'aktiv'
+      and x.fagmiljo_id in (select (c ->> 'fagmiljo')::uuid from jsonb_array_elements(celler) c)
+      and case
+        when x.varsles_kl is not null then exists (
+          select 1 from jsonb_array_elements(celler) c where (c ->> 'medarbeider')::uuid in (x.initiativtaker, x.motpart))
+        else not egen and (x.vurderes_kl is null or x.vurderes_kl > now()) and (
+          exists (
+            select 1 from personal.vaktforesporsel_mottakere m
+            join jsonb_array_elements(celler) c on (c ->> 'medarbeider')::uuid in (m.medarbeider_id, case when x.art = 'bytte' then x.initiativtaker end)
+            where m.foresporsel_id = x.id and m.avsluttet is null
+          )
+          or (x.art = 'overtakelse' and not exists (
+            select 1 from personal.vaktforesporsel_mottakere m where m.foresporsel_id = x.id and m.avsluttet is null)))
+      end
+    order by x.id for update
+  );
+  if egen then
+    return;
+  end if;
+  perform personal.avslutt_vaktforesporsler(array(
+    select distinct v.foresporsel_id from personal.vaktforesporsel_vakter v where v.oppforing_id = any (borte) order by 1), 'ugyldig');
+  -- Kollegaens vakt er ikke reservert mens byttet venter, men byttet faller bort med en gang den er borte.
+  perform personal.avslutt_vaktforesporsler(array(
+    select x.id from personal.vaktforesporsler x
+    where x.tilstand = 'aktiv' and x.varsles_kl is not null and x.motpart_oppforing_id = any (borte) order by x.id), 'bortfalt');
 end;
 $function$;
 

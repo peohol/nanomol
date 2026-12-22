@@ -1438,14 +1438,16 @@ med `_delt/personal/vaktforesporsler.ts`), aldri i nettleseren.
 
 | Tabell | Hva |
 | --- | --- |
-| `personal.vaktforesporsler` | Én forespørsel: art (`overtakelse`, `bytte`), initiativtakeren, vakten og (bytte) kollegaens vakt med revisjonene, sluttfristen, tilstanden (`aktiv`, `gjennomfort`, `avslatt`, `utlopt`, `ingen`, `trukket`, `ugyldig`) og når den skal vurderes på nytt (`vurderes_kl`). Avsluttede slettes etter 30 dager |
+| `personal.vaktforesporsler` | Én forespørsel: art (`overtakelse`, `bytte`), initiativtakeren, vakten og (bytte) kollegaens vakt med revisjonene, sluttfristen, tilstanden (`aktiv`, `gjennomfort`, `avslatt`, `utlopt`, `ingen`, `trukket`, `ugyldig`, `bortfalt`, `for_sent`) og når den skal vurderes på nytt (`vurderes_kl`). Et bytte som venter på at kollegaen er tilbake (#1258), har når hen varsles (`varsles_kl`) og den ventede fristen (`forventet_frist`). Avsluttede slettes etter 30 dager |
 | `personal.vaktforesporsel_mottakere` | Hvem som er spurt, svarfristen og om hens del er avsluttet (`avslatt`, `utlopt`, `uaktuell`). Slettes når forespørselen avsluttes |
-| `personal.vaktforesporsel_vakter` | Vaktene en aktiv forespørsel binder (én aktiv per vakt, unik) |
+| `personal.vaktforesporsel_vakter` | Vaktene en aktiv forespørsel binder (én aktiv per vakt, unik). Et bytte som venter på varslingen, binder bare initiativtakerens |
 | `personal.mottatte_vaktforesporsler` | Bare tidspunktet for hver mottatte forespørsel om overtakelse, uten utfall og vakt, i 30 dager (rangeringen) |
 | `public.personal_foresporselklokker` | Dørklokken per medarbeider (sanntid); radsikkerheten gir bare den innloggedes egne |
 
 **Nettleseren** (`authenticated`, med funksjonen og `view`):
-`personal_vaktforesporsler(fagmiljø)` gir de innkommende, de en har sendt,
+`personal_vaktforesporsler(fagmiljø)` gir de innkommende, byttene en kan svare
+på mens en har fri (`ventende`, for seg, så en eldre app aldri viser dem som
+innkommende), de en har sendt,
 den innloggedes egne vakter som er bundet av en aktiv forespørsel (aldri
 andres: en kollegas bundne vakt ser ut som enhver vakt som ikke kan byttes,
 også i byttemålene og avslaget), tidssonen og om fagmiljøet er et testmiljø
@@ -1478,10 +1480,24 @@ forventet tilstand så to kjøringer aldri spør to), `personal_vaktforesporsler
 (klokken) og `personal_vaktforesporsel_hopp` (prøvehjelpen, bare
 systemarkitekter i et testmiljø).
 
+**Bytter som venter på varslingen** (#1258, `*_personal_vaktbytte_utsatt_varsling.sql`):
+har ingen rad i `vaktforesporsel_mottakere` før kollegaen varsles; `varsles_kl`
+sier at de venter. Kollegaen (`motpart`) kan lese, godta og avslå dem.
+`personal.reserver_vakter` binder vakter og avslutter samtidig andre bytter som
+venter på dem (`bortfalt`); alt som binder en vakt, går gjennom den. Steget
+`varsle` tar låsen på begge dagene, kontrollerer revisjonene, at serveren
+vurderte det samme tidspunktet, og at ingen eldre forespørsel om den samme
+vakten er klar (`forbi` er de serveren fant ikke er det), og gjør så varslingen,
+fristen og bindingen i én transaksjon. To kjøringer samtidig gir én varsling.
+Prøvd mot ekte Postgres med samtidige koblinger i
+`personal-vaktforesporsler.samtidighet.test.ts` (trenger `OUSFAR_POSTGRES_URL`).
+
 **Endringer i kalenderen** (utløserne på `personal.oppforinger`): tas en
 bundet vakt bort eller endres, avsluttes forespørselen (`ugyldig`); en
 endring hos den som har forespørselen nå, eller i et fagmiljø der en
-overtakelse venter, gir ny vurdering.
+overtakelse venter, gir ny vurdering. Et bytte som venter på varslingen,
+vurderes på nytt når kalenderen til kollegaen eller initiativtakeren endres, og
+faller bort (`bortfalt`) når kollegaens vakt er borte eller endret.
 
 **Varslene:** kategorien `vaktforesporsler` i bjella (obligatorisk), formålet
 `vaktforesporsel` for enhetene (obligatorisk, `enhetsvarsler.md`) og

@@ -1,0 +1,17 @@
+{
+  "id": "20261222-124120-abd068",
+  "semver": "minor",
+  "opprettet": "2026-12-22T12:41:20Z",
+  "sammendrag": "Bytt vakt også med kolleger som har fri",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Du kan foreslå et vaktbytte selv om kollegaen har fri nå. Kollegaen varsles når hen er tilbake på jobb, og svarfristen løper først da. En liten klokke på vakten viser at varslingen er utsatt, og en gul klokke at det blir kort tid til å svare.",
+    "Har du fri selv, kan du se og svare på bytteforslag i «Min plan» når det passer deg, uten at du blir varslet eller fristen begynner å løpe.",
+    "Spør flere om den samme vakten mens du har fri, velger du selv hvem du vil bytte med.",
+    "«Gi bort vakten» er som før."
+  ],
+  "utenVarsel": true
+}

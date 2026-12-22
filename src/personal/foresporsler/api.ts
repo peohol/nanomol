@@ -9,7 +9,6 @@ import { kall, tilServeren } from '../kalender/api'
 import { liste, objekt, tekst } from '../kalender/data'
 import { FORESPORSELADRESSE, lesEnkeltforesporsel, lesForesporsel, lesForesporsler, type Enkeltforesporsel, type Foresporsler, type Vaktforesporsel } from './modell'
 
-
 export const hentForesporsler = (fagmiljo: string): Promise<Foresporsler> => kall('personal_vaktforesporsler', { fagmiljo }, (svar) => lesForesporsler(svar))
 
 export const hentForesporsel = (fagmiljo: string, foresporsel: string): Promise<Enkeltforesporsel> =>
@@ -66,15 +65,28 @@ export interface Byttemal {
   oppforing: string
   dato: IsoDate
   medarbeider: string
-  /** Byttet er lovlig og kollegaen kan få forespørselen nå. */
+  /** Byttet er lovlig, og kollegaen får nok tid til å svare. */
   gyldig: boolean
-  /** Kollegaen kan ikke få forespørsler nå: beskjeden, uten grunnen. */
-  utilgjengelig: string | null
+  /** Når kollegaen varsles (`null`: med en gang), svarfristen, arbeidstimene hen har på seg, og om det er mindre enn normalt (#1258). */
+  varsling: { kl: number | null; frist: number; timer: number; begrenset: boolean } | null
+  /** Kollegaen får ikke nok tid til å svare: beskjeden, uten grunnen. */
+  forKortTid: string | null
   /** Myke advarsler som ikke stopper byttet (flere arbeidsdager på rad, fredag og mandag). */
   advarsler: string[]
 }
 
-/** Vaktene den egne vakten kan byttes mot, i datoorden: gyldige, de som er utilgjengelige nå, og de som ikke går etter reglene. */
+const tid = (v: unknown): number | null => {
+  const ms = Date.parse(tekst(v) ?? '')
+  return Number.isFinite(ms) ? ms : null
+}
+
+function varsling(v: unknown): Byttemal['varsling'] {
+  const o = objekt(v)
+  const frist = tid(o.frist)
+  return frist === null ? null : { kl: tid(o.kl), frist, timer: typeof o.timer === 'number' ? o.timer : 0, begrenset: o.begrenset === true }
+}
+
+/** Vaktene den egne vakten kan byttes mot, i datoorden: de som kan foreslås, og de som ikke går. */
 export async function hentByttemal(fagmiljo: string, oppforing: string, dato: IsoDate): Promise<Byttemal[]> {
   const svar = await tilForesporslene({
     handling: 'byttemal',
@@ -95,7 +107,8 @@ export async function hentByttemal(fagmiljo: string, oppforing: string, dato: Is
           dato: d,
           medarbeider: m,
           gyldig: o.gyldig === true,
-          utilgjengelig: tekst(o.utilgjengelig),
+          varsling: varsling(o.varsling),
+          forKortTid: tekst(o.forKortTid),
           advarsler: liste(o.advarsler).flatMap((a) => tekst(a) ?? []),
         },
       ]
@@ -108,7 +121,10 @@ export const svar = async (fagmiljo: string, foresporsel: string, svar: 'godta' 
   await tilForesporslene({ handling: 'svar', fagmiljo, foresporsel, svar })
 }
 
-/** Prøvehjelpen i et testmiljø (bare systemarkitekter): tiden går frem til fristen, og klokken går med en gang. */
-export const hoppTilFristen = async (fagmiljo: string, foresporsel: string, til: 'svarfrist' | 'sluttfrist'): Promise<void> => {
+/** Det prøvehjelpen kan hoppe til: at kollegaen er tilbake og varsles (#1258), svarfristen og sluttfristen. */
+export type Hopp = 'varsling' | 'svarfrist' | 'sluttfrist'
+
+/** Prøvehjelpen i et testmiljø (bare systemarkitekter): tiden går frem dit, og klokken går med en gang. */
+export const hoppTilFristen = async (fagmiljo: string, foresporsel: string, til: Hopp): Promise<void> => {
   await tilForesporslene({ handling: 'hopp', fagmiljo, foresporsel, til })
 }
