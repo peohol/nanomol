@@ -1,7 +1,7 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-21T23:13:59.366Z",
-  "malt_kl": "2026-12-21T04:28:15.265Z",
+  "oppdatert_kl": "2026-12-22T00:40:44.295Z",
+  "malt_kl": "2026-12-22T00:40:44.295Z",
   "teller": 146,
   "stoffer": {
     "alprazolam": {
@@ -9006,11 +9006,16 @@
     "tramadol": {
       "stoff": "tramadol",
       "navn": "Tramadol",
-      "status": "publisert",
-      "modus": null,
+      "status": "klar",
+      "modus": "oppfolging",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 426.1,
+        "grunner": [
+          "Oppfølging: 10 kontrollpunkter ble stoppet av sikkerhetsfilteret i kurateringen publisert 2026-12-15 (viktige_data/toksisk_omrade; viktige_data/alvorlig_intoksikasjon; virkninger/Fenomenologi; toksisitet_forgiftning; toksisitet_forgiftning/Toksisk dose og eksponering; toksisitet_forgiftning/Toksiske konsentrasjoner; toksisitet_forgiftning/Klinisk forgiftningsbilde; toksisitet_forgiftning/Alvorlige komplikasjoner; toksisitet_forgiftning/Toksikokinetiske særtrekk; toksisitet_forgiftning/Behandling ved forgiftning).",
+          "Sist kuratert 2026-12-15.",
+          "3 av 13 redaksjonelle seksjoner er tomme.",
+          "1 av 47 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -10947,15 +10952,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-22T00:40:44.830Z",
         "side": true,
-        "elementer": 0,
+        "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "ikke_vurdert",
-        "versjon": "1:699414d77cfaa66847015d3581d03de5"
+        "fest": "koblet",
+        "versjon": "1:f4337b31437a680c6f2793a9f90af04d"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11121,15 +11126,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-22T00:40:44.830Z",
         "side": true,
-        "elementer": 0,
+        "elementer": 1,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 0,
         "referanser": 0,
         "elementer_uten_kilde": 0,
-        "fest": "ikke_vurdert",
-        "versjon": "1:5dcaabf7917161de3142c683e5c67f83"
+        "fest": "koblet",
+        "versjon": "1:7d267d5e530dfc31fdee5bab6a878866"
       },
       "reservasjon": null,
       "forsok": 1,
@@ -11223,15 +11228,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-22T00:40:44.830Z",
         "side": true,
-        "elementer": 0,
+        "elementer": 45,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 12,
+        "referanser": 42,
         "elementer_uten_kilde": 0,
-        "fest": "ikke_vurdert",
-        "versjon": "1:846d9c5196c6c929a88681ae3c334312"
+        "fest": "koblet",
+        "versjon": "1:46664cf8457fa28c069535a5cf2a3067"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11329,42 +11334,41 @@
     "fenfluramin": {
       "stoff": "fenfluramin",
       "navn": "Fenfluramin",
-      "status": "venter_godkjenning",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-22T00:40:44.830Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 43,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 12,
+        "referanser": 9,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:b906f2a2f2a14f29ec5416a1255fc7bf"
+        "versjon": "1:1e4df85846fbac8f901c7588de9f0fd0"
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "appgren": {
-        "id": "51b3d8d1-f6fd-4761-a33b-d4a129edfff8",
-        "oppgave": "fenfluramin-0145",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-21",
-        "jobbgren": "kuratorjobb/fenfluramin-0145",
-        "registrert_kl": "2026-12-21T23:04:35.942Z",
-        "status": "klar",
-        "revisjon": 8,
-        "kontrollrunde": 1
-      },
+      "appgren": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-22T00:23:48.143044+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-21",
+        "runde": 2,
+        "pr": null,
+        "gren": "51b3d8d1-f6fd-4761-a33b-d4a129edfff8",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "fenfluramin-0145",
         "okt": "kurateringsko/okt/20261221-215830",
@@ -11416,13 +11420,25 @@
           "hendelse": "gren_klar",
           "oppgave": "fenfluramin-0145",
           "melding": "Grenen: klar, revisjon 8, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-22T00:40:44.295Z",
+          "hendelse": "gren_publisert",
+          "oppgave": "fenfluramin-0145",
+          "melding": "Grenen: publisert, revisjon 14, kontrollrunde 3."
+        },
+        {
+          "kl": "2026-12-22T00:40:44.295Z",
+          "hendelse": "publisert",
+          "oppgave": "fenfluramin-0145",
+          "melding": "Kurateringsgrenen er publisert (revisjon 14)."
         }
       ]
     },
     "klobazam": {
       "stoff": "klobazam",
       "navn": "Klobazam",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -11439,33 +11455,31 @@
         "fest": "koblet",
         "versjon": "1:18f3e2ab8d0f6a3655f47627051bd6ce"
       },
-      "reservasjon": {
-        "oppgave": "klobazam-0146",
-        "okt": "kurateringsko/okt/20261221-231148",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-21T23:12:42.227Z",
-        "fornyet_kl": "2026-12-21T23:13:59.366Z",
-        "frist_kl": "2026-12-22T02:13:59.366Z",
-        "fase": null,
-        "jobbgren": "kuratorjobb/klobazam-0146",
-        "kurateringsgren": "kuratering/klobazam-0146",
-        "pr": null,
-        "gren": "29774cee-5f41-43a4-acbf-129ff6f454a4",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "appgren": null,
+      "appgren": {
+        "id": "29774cee-5f41-43a4-acbf-129ff6f454a4",
+        "oppgave": "klobazam-0146",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-22",
+        "jobbgren": "kuratorjobb/klobazam-0146",
+        "registrert_kl": "2026-12-22T00:40:44.295Z",
+        "status": "klar",
+        "revisjon": 7,
+        "kontrollrunde": 1
+      },
       "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "klobazam-0146",
         "okt": "kurateringsko/okt/20261221-231148",
         "startet_kl": "2026-12-21T23:12:42.227Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-22T00:40:44.295Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -11492,6 +11506,19 @@
           "hendelse": "fornyet",
           "oppgave": "klobazam-0146",
           "okt": "kurateringsko/okt/20261221-231148"
+        },
+        {
+          "kl": "2026-12-22T00:40:44.295Z",
+          "hendelse": "fullfort",
+          "oppgave": "klobazam-0146",
+          "okt": "kurateringsko/okt/20261221-231148",
+          "melding": "Kurateringsgrenen 29774cee-5f41-43a4-acbf-129ff6f454a4, kunnskapsgrense 2026-12-22."
+        },
+        {
+          "kl": "2026-12-22T00:40:44.295Z",
+          "hendelse": "gren_klar",
+          "oppgave": "klobazam-0146",
+          "melding": "Grenen: klar, revisjon 7, kontrollrunde 1."
         }
       ]
     },
@@ -12140,54 +12167,26 @@
     },
     "kurateringsko/okt/20261221-231148": {
       "ider": [
+        "fullfort-klobazam-1",
         "forny-klobazam-1",
         "reserver-klobazam-1"
       ],
       "siste": {
-        "id": "forny-klobazam-1",
-        "sha256": "13a06c543e7230be1e6dc5fdb46a3ba8d8c07e61b42b7bb9a91876c8df3ec36c",
+        "id": "fullfort-klobazam-1",
+        "sha256": "e934b6959b425aaa46ddee0a268c9a7232103ffc4f11d91c14efbcb2276a73fb",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-klobazam-1",
-          "foresporsel_sha256": "13a06c543e7230be1e6dc5fdb46a3ba8d8c07e61b42b7bb9a91876c8df3ec36c",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-klobazam-1",
+          "foresporsel_sha256": "e934b6959b425aaa46ddee0a268c9a7232103ffc4f11d91c14efbcb2276a73fb",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av klobazam varer til 2026-12-22T02:13:59.366Z.",
-          "behandlet_kl": "2026-12-21T23:13:59.366Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50922719698",
-          "oppgave": {
-            "oppgave": "klobazam-0146",
-            "stoff": "klobazam",
-            "navn": "Klobazam",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-22T02:13:59.366Z",
-            "jobbgren": "kuratorjobb/klobazam-0146",
-            "kurateringsgren": "kuratering/klobazam-0146",
-            "pr": null,
-            "gren": "29774cee-5f41-43a4-acbf-129ff6f454a4",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-21T04:28:16.090Z",
-              "side": true,
-              "elementer": 1,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 0,
-              "referanser": 0,
-              "elementer_uten_kilde": 0,
-              "fest": "koblet",
-              "versjon": "1:18f3e2ab8d0f6a3655f47627051bd6ce"
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "klobazam er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-22T00:40:44.295Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50937265050"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-21T23:13:59.366Z"
+      "sist_brukt_kl": "2026-12-22T00:40:44.295Z"
     }
   }
 }
