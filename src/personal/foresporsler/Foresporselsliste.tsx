@@ -64,7 +64,7 @@ export function Foresporselsliste({ fagmiljo }: { fagmiljo: string }) {
               <Knapp variant="kant" disabled={trekk.arbeider === f.id} onClick={() => void trekk.trekk(f)}>
                 Trekk forespørselen
               </Knapp>
-              {provehjelp ? <Provehjelp fagmiljo={fagmiljo} foresporsel={f.id} /> : null}
+              {provehjelp ? <Provehjelp fagmiljo={fagmiljo} foresporsel={f.id} mottaker={f.testmottaker?.navn} /> : null}
             </li>
           ))}
           {trukket.map(([fid, u]) => (

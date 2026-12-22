@@ -8,8 +8,10 @@
  *
  * - VF1 PC: Alma gir bort en vakt fra statusboblen: bekreftelsen, merket på
  *   vakten og status med «Trekk forespørselen» i boblen.
- * - VF2 Mottakeren: vinduet kommer av seg selv på forsiden, Escape svarer
- *   ikke, banneret står, og det kommer ikke igjen ved neste besøk.
+ * - VF2 Prøvehjelpen sier hvem som er spurt; et valg i «Vis som» av
+ *   mottakeren er en ny inngang, og vinduet kommer av seg selv uten at siden
+ *   lastes på nytt. Escape svarer ikke, banneret på forsiden står, og vinduet
+ *   kommer ikke igjen.
  * - VF3 Prøvehjelpen i Min plan: «Hopp til svarfristen» gir forespørselen
  *   videre, og den forrige ser den ikke lenger.
  * - VF4 Den neste overtar vakten fra Min plan, og vaktplanen er oppdatert.
@@ -162,9 +164,14 @@ try {
     return `spurt: ${navnFor(mottaker1)}`
   })
 
-  await qa.punkt('VF2 Mottakeren: vinduet av seg selv på forsiden, Escape svarer ikke, banneret står', async () => {
+  await qa.punkt('VF2 Mottakeren: prøvehjelpen sier hvem, vinduet av seg selv ved «Vis som», Escape svarer ikke, banneret står', async () => {
+    // Alma (testmiljø, systemarkitekt): hvem som har forespørselen nå, så den som prøver vet hvem hen skal vise som.
+    await pc.goto(`${miljo.url}/#/personal/min-plan`)
+    const hjelp = pc.locator('.vfliste .vfprove__mottaker')
+    await innen(15_000, 'hvem som er spurt', async () => (await hjelp.count()) > 0)
+    krev((await hjelp.first().innerText()).includes(navnFor(mottaker1)), `prøvehjelpen: ${await hjelp.first().innerText()}`)
+    // Et nytt valg i «Vis som», uten å laste siden på nytt: vinduet kommer for den nye.
     await som(pc, navnFor(mottaker1))
-    await tilForsiden(pc)
     await innen(15_000, 'vinduet', () => vindu(pc).isVisible())
     const tekst = await vindu(pc).innerText()
     krev(/Kan du overta Vakt 1/.test(tekst) && /Svar innen/.test(tekst), `vinduet: ${tekst}`)
@@ -175,7 +182,9 @@ try {
     await pc.keyboard.press('Escape')
     await innen(5_000, 'vinduet lukket', async () => !(await vindu(pc).isVisible()))
     krev(aktivMottaker(f1) === mottaker1, 'Escape svarte')
+    await tilForsiden(pc)
     await innen(10_000, 'banneret', () => banner(pc).isVisible())
+    krev(!(await vindu(pc).isVisible()), 'vinduet kom igjen på forsiden')
     await bilde(pc, 'vf2-banner')
     await tilForsiden(pc)
     await innen(10_000, 'banneret igjen', () => banner(pc).isVisible())
@@ -196,7 +205,11 @@ try {
   })
 
   await qa.punkt('VF4 Den neste overtar vakten fra Min plan', async () => {
+    // «Vis som» er en inngang: vinduet kommer; «Bestem senere», og svaret gis i Min plan.
     await som(pc, navnFor(mottaker2))
+    await innen(15_000, 'vinduet', () => vindu(pc).isVisible())
+    await vindu(pc).getByRole('button', { name: 'Bestem senere' }).click()
+    await innen(5_000, 'vinduet lukket', async () => !(await vindu(pc).isVisible()))
     await pc.goto(`${miljo.url}/#/personal/min-plan`)
     const kort = pc.locator('.vfliste .vfkort').first()
     await innen(15_000, 'kortet', () => kort.isVisible())
@@ -234,12 +247,23 @@ try {
     await innen(10_000, 'forslaget', async () => foresporselFor(NAVN.alma, D_ALMA) !== '')
     const f = foresporselFor(NAVN.alma, D_ALMA)
     krev(aktivMottaker(f) === id(NAVN.jonas), 'Jonas er ikke spurt')
-    // Jonas godtar i vinduet.
+    // Jonas godtar i vinduet, som kommer av seg selv når han vises.
     await som(pc, NAVN.jonas)
-    await tilForsiden(pc)
     await innen(15_000, 'vinduet', () => vindu(pc).isVisible())
     krev(/Alma Berg foreslår å bytte vakt med deg/.test(await vindu(pc).innerText()), 'spørsmålet om bytte')
     await bilde(pc, 'vf5-mottaker')
+    // Smal skjerm: tabellen med pillene og datoene under får plass uten å rulle sidelengs, og hver dato står på én linje.
+    await pc.setViewportSize({ width: 390, height: 844 })
+    await innen(5_000, 'tabellen på mobil', async () => (await vindu(pc).locator('.vfkort__bytte').isVisible()))
+    const smal = await vindu(pc).evaluate((d: HTMLElement) => {
+      const t = d.querySelector('.vfkort__bytte') as HTMLElement
+      const datoer = [...d.querySelectorAll('.vfvakt__dato')] as HTMLElement[]
+      const linje = (e: HTMLElement) => e.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(e).fontSize)
+      return { over: t.scrollWidth - t.clientWidth, enLinje: datoer.every(linje), antall: datoer.length }
+    })
+    krev(smal.over <= 1 && smal.enLinje && smal.antall === 4, `tabellen på mobil: ${JSON.stringify(smal)}`)
+    await bilde(pc, 'vf5-mottaker-mobil')
+    await pc.setViewportSize({ width: 1440, height: 1000 })
     await vindu(pc).getByRole('button', { name: 'Godta bytte' }).click()
     await innen(15_000, 'byttet', async () => vaktI(NAVN.jonas, D_ALMA) === 'vakt1' && vaktI(NAVN.alma, D_JONAS) === 'vakt1')
     await pc.keyboard.press('Escape')
@@ -282,8 +306,14 @@ try {
     await boble(pc).getByRole('button', { name: 'Gi bort vakten' }).click()
     await vindu(pc).getByRole('button', { name: 'Send forespørsel' }).click()
     await innen(10_000, 'forespørselen', async () => foresporselFor(NAVN.alma, arbeidsdag(15)) !== '')
-    const m = aktivMottaker(foresporselFor(NAVN.alma, arbeidsdag(15)))
+    const f7 = foresporselFor(NAVN.alma, arbeidsdag(15))
+    const m = aktivMottaker(f7)
     await som(pc, navnFor(m))
+    // Vinduet kom alt på PC-en ved «Vis som»; som usett igjen, så det kommer av seg selv på mobilen.
+    await innen(15_000, 'vinduet på PC', () => vindu(pc).isVisible())
+    await pc.keyboard.press('Escape')
+    await innen(10_000, 'merket sett', async () => lokalSql(s, `select count(*) from personal.vaktforesporsel_mottakere where foresporsel_id = '${f7}' and vist_kl is not null`) === '1')
+    sql(`update personal.vaktforesporsel_mottakere set vist_kl = null where foresporsel_id = '${f7}'`)
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, colorScheme: 'dark' })
     qa.side = mobil
     await medForesporslene(mobil)

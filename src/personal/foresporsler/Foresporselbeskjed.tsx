@@ -8,7 +8,8 @@
  * trukket eller utløpt. Bare innkommende, aldri det en selv har sendt. Med
  * flere står antallet, og den med nærmeste frist først. Rolig farge; når
  * fristen er nær, får banneret markøren for det som krever oppfølging, aldri
- * rødt. Her åpnes også vinduet av seg selv ved inngangen til forsiden
+ * rødt. I et bytte står profilbildet til kollegaen foran spørsmålet. Her
+ * åpnes også vinduet av seg selv ved inngangen til forsiden
  * (`useVinduVedInngang`).
  */
 import { Knappelenke } from '../../components/Button'
@@ -19,6 +20,7 @@ import { KIkon, Knapp } from '../kalender/deler'
 import { apneVindu, Foresporselvinduet, useVinduVedInngang } from './Foresporselvindu'
 import { useForesporsler } from './lager'
 import { frist, serverklokke, snart, sporsmal } from './modell'
+import { Personmerke } from './Vaktpille'
 import './foresporsler.css'
 
 const TALL = ['null', 'en', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti']
@@ -43,7 +45,13 @@ export function Foresporselbeskjed({ fagmiljo }: Beskjedprops) {
               {bannertittel(liste.length)}
               {snart(forste.svarfrist, serverklokke(data)) ? <Markor art="oppfolging" etikett="Fristen er nær" /> : null}
             </p>
-            <p className="vfbanner__sporsmal">{sporsmal(forste)}</p>
+            <p className="vfbanner__sporsmal">
+              {forste.art === 'bytte' ? (
+                <Personmerke part={{ navn: forste.initiativtaker ?? 'En kollega', bilde: forste.initiativtakerbilde }} navn={sporsmal(forste)} />
+              ) : (
+                sporsmal(forste)
+              )}
+            </p>
             {forste.svarfrist ? <p className="vfbanner__frist">Svar innen {frist(data.tidssone, forste.svarfrist)}</p> : null}
           </div>
           <div className="vfbanner__knapper">

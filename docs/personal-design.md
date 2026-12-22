@@ -1265,16 +1265,22 @@ Ingen ny hovedfane: alt står der medarbeideren alt er.
   informasjonsfargen (`data-foresporsel`), bare for den som sendte den.
 - **Banneret** øverst på forsiden (`Foresporselbeskjed`, før de andre
   beskjedene): ikonet, «Du har en vaktforespørsel» (antallet i ord),
-  spørsmålet for den med nærmeste frist og «Svar innen …», med «Se
+  spørsmålet for den med nærmeste frist (i et bytte med kollegaens
+  profilbilde foran) og «Svar innen …», med «Se
   forespørselen» og «Se i kalenderen». Rolig aksentflate; når fristen er
   innen 12 timer, en tykkere kant og markøren for oppfølging, aldri rødt.
   Ingen ×: det forsvinner når forespørselen er besvart eller avsluttet.
 - **Vinduet** (modallag, ark på mobil) åpnes av seg selv én gang per
   forespørsel ved inngangen til forsiden eller Personal. Kortet har
   spørsmålet, vakten (eller byttetabellen), «Denne dagen har du», «Dine
-  nærmeste vakter», «Svar innen …» og to like sekundærknapper, Avslå og
-  Overta vakten (Godta bytte), så Se i kalenderen og, i fotlinjen, Bestem
-  senere, som har fokus. Etter et svar står utfallet der kortet sto.
+  nærmeste vakter», «Svar innen …» og to like store knapper, Avslå (rød med
+  kryss) og Overta vakten (Godta bytte, grønn med hake), i fargene til
+  godkjenningen i Ferie, så Se i kalenderen og, i fotlinjen, Bestem senere,
+  som har fokus. Vaktene står som fargede piller med statusens ikon og navn,
+  som i kalenderen, med datoen på linjen under («Tir 29. des»); personene i
+  et bytte (overskriften og kolonnene i tabellen, også i bekreftelsen før
+  forslaget sendes) har profilbildet foran navnet (Peder 22.12.2026,
+  `Vaktpille.tsx`). Etter et svar står utfallet der kortet sto.
 - **Min plan** har seksjonen «Vaktforespørsler» øverst: innkommende kort,
   og de en har sendt som diskrete, stiplede rader med status og «Trekk
   forespørselen». I et testmiljø har systemarkitekter prøvehjelpen

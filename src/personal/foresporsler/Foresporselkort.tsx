@@ -7,18 +7,21 @@
  * - En overtakelse sier aldri hvem som gir vakten bort, og aldri hvorfor
  *   mottakeren er spurt. Et bytte sier hvem som foreslår det, og viser hva
  *   hver av dem har nå og etter byttet.
- * - Å avslå er like lett som å godta: de to står side om side, like store og
- *   i samme form, uten farge som presser mot det ene. «Bestem senere» og «Se
- *   i kalenderen» svarer ikke.
+ * - Vaktene står som fargede piller med datoen under, og personene med
+ *   profilbildet foran navnet, som i kalenderen (`Vaktpille`).
+ * - Å avslå er like lett som å godta: de to står side om side, like store, rød
+ *   med kryss og grønn med hake som godkjenningen i Ferie (Peder 22.12.2026).
+ *   «Bestem senere» og «Se i kalenderen» svarer ikke.
  */
-import { Fragment, useId } from 'react'
+import { useId } from 'react'
 import { formatDateLong } from '@delt/personal/dates'
 import { Knappelenke } from '../../components/Button'
 import { personaladresse } from '../../domain/rute'
 import { KIkon, Knapp } from '../kalender/deler'
 import { klokkeslett } from '../kalender/visning'
-import { frist, snart, sporsmal, vakttekst, type Kalenderlinje, type Vaktforesporsel } from './modell'
+import { frist, snart, sporsmal, type Kalenderlinje, type Vaktforesporsel } from './modell'
 import type { Svar, Utfall } from './svar'
+import { Byttetabell, Personmerke, Vaktpille } from './Vaktpille'
 import './foresporsler.css'
 
 export interface Foresporselkortprops {
@@ -38,16 +41,15 @@ export interface Foresporselkortprops {
   niva?: 2 | 3
 }
 
-const linjetekst = (l: Kalenderlinje) => {
-  const tid = klokkeslett(l.tid ? { time: l.tid } : undefined)
-  return [l.navn, l.dato ? formatDateLong(l.dato, false) : null, tid].filter(Boolean).join(' ')
-}
+/** En linje fra mottakerens kalender som pille: klokkeslettet i pillen, datoen under når linjen har en. */
+const Linjepille = ({ l }: { l: Kalenderlinje }) => <Vaktpille utseende={l.utseende} dato={l.dato} etter={klokkeslett(l.tid ? { time: l.tid } : undefined) || undefined} />
 
 export function Foresporselkort({ f, tidssone, naa, onSvar, arbeider, utfall, onSenere, onSeKalender, niva = 2 }: Foresporselkortprops) {
   const id = useId()
   const H = niva === 2 ? 'h2' : 'h3'
   const bytte = f.art === 'bytte' && f.motpart
   const nar = f.svarfrist && snart(f.svarfrist, naa)
+  const kollega = bytte ? { navn: f.initiativtaker ?? 'En kollega', bilde: f.initiativtakerbilde } : null
   if (utfall && utfall.tone !== 'feil') {
     return (
       <article className="vfkort vfkort--besvart" aria-labelledby={id}>
@@ -61,53 +63,28 @@ export function Foresporselkort({ f, tidssone, naa, onSvar, arbeider, utfall, on
   return (
     <article className="vfkort" aria-labelledby={id} data-snart={nar ? '' : undefined}>
       <H id={id} className="vfkort__sporsmal">
-        {sporsmal(f)}
+        {bytte ? <Personmerke part={kollega!} navn={sporsmal(f)} stor /> : sporsmal(f)}
       </H>
       {bytte ? (
-        <table className="vfkort__bytte">
-          <caption className="kun-skjermleser">Vaktene før og etter byttet</caption>
-          <thead>
-            <tr>
-              <td />
-              <th scope="col">Du</th>
-              <th scope="col">{f.initiativtaker}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Nå</th>
-              <td>{vakttekst(f.navn, f.motpart!.dato)}</td>
-              <td>{vakttekst(f.navn, f.dato)}</td>
-            </tr>
-            <tr data-etter="">
-              <th scope="row">Etter bytte</th>
-              <td>{vakttekst(f.navn, f.dato)}</td>
-              <td>{vakttekst(f.navn, f.motpart!.dato)}</td>
-            </tr>
-          </tbody>
-        </table>
+        <Byttetabell du={{ navn: f.motpart!.navn, bilde: f.motpart!.bilde }} kollega={kollega!} vakt={f.utseende} din={f.motpart!.dato} kollegaens={f.dato} />
       ) : (
         <p className="vfkort__vakt">
-          <KIkon navn="vakt" className="vfkort__vaktikon" />
-          <span>
-            <strong>{f.navn}</strong> {formatDateLong(f.dato)}
-          </span>
+          <Vaktpille utseende={f.utseende} dato={f.dato} />
         </p>
       )}
       <dl className="vfkort__kalender">
         <div>
           <dt>{bytte ? `${capitalize(formatDateLong(f.dato, false))} har du` : 'Denne dagen har du'}</dt>
-          <dd>{f.dagen.length ? f.dagen.map(linjetekst).join(', ') : 'Ingen andre registrerte oppgaver'}</dd>
+          <dd className={f.dagen.length ? 'vfkort__piller' : undefined}>
+            {f.dagen.length ? f.dagen.map((l, i) => <Linjepille key={`${l.status}-${i}`} l={l} />) : 'Ingen andre registrerte oppgaver'}
+          </dd>
         </div>
         {f.naermeste.length ? (
           <div>
             <dt>Dine nærmeste vakter</dt>
-            <dd>
-              {f.naermeste.map((l, i) => (
-                <Fragment key={`${l.dato}-${l.status}`}>
-                  {i ? <br /> : null}
-                  {linjetekst(l)}
-                </Fragment>
+            <dd className="vfkort__piller">
+              {f.naermeste.map((l) => (
+                <Linjepille key={`${l.dato}-${l.status}`} l={l} />
               ))}
             </dd>
           </div>
@@ -125,10 +102,10 @@ export function Foresporselkort({ f, tidssone, naa, onSvar, arbeider, utfall, on
         </p>
       ) : null}
       <div className="vfkort__svar" role="group" aria-label="Svar">
-        <Knapp variant="sekundar" disabled={arbeider} onClick={() => onSvar(f, 'avsla')}>
+        <Knapp variant="primary" ikon="no" className="vfsvar" data-svar="avsla" disabled={arbeider} onClick={() => onSvar(f, 'avsla')}>
           Avslå
         </Knapp>
-        <Knapp variant="sekundar" disabled={arbeider} onClick={() => onSvar(f, 'godta')}>
+        <Knapp variant="primary" ikon="yes" className="vfsvar" data-svar="godta" disabled={arbeider} onClick={() => onSvar(f, 'godta')}>
           {f.art === 'bytte' ? 'Godta bytte' : 'Overta vakten'}
         </Knapp>
       </div>

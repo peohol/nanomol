@@ -687,6 +687,8 @@ describe('«Vis som»', () => {
       { fagmiljo: 'f1', rolle: 'reader', medarbeider: 'alma' },
       { fagmiljo: 'f1', rolle: null, medarbeider: null },
     ])
+    // Vaktforespørslene er ikke på her: et valg henter dem ikke, for databasen ville svart «Finnes ikke.» (#1252).
+    expect(kallTil('personal_vaktforesporsler')).toEqual([])
   })
 
   it('viser ingenting fra den forrige rollen når kalenderen ikke kan hentes, og lar hentingen prøves igjen', async () => {

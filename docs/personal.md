@@ -1523,12 +1523,18 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
 - **Sandkasse** har funksjonen på (`utprøving`) med de syntetiske
   medarbeiderne. Den som er systemarkitekt og medlem, velger «Vis som» en
   medarbeider for å sende og en annen for å svare; varslene i bjella og på
-  enheten går da til kontoen som viser medarbeideren. E-post sendes bare når
+  enheten går da til kontoen som viser medarbeideren når forespørselen
+  kommer. Et nytt valg i «Vis som» er en inngang: vinduet kommer av seg selv
+  for den nye medarbeiderens usette forespørsler. E-post sendes bare når
   `RESEND_API_KEY` står i Vercel.
 - **Prøvehjelpen:** i et testmiljø har systemarkitekter «Hopp til
   svarfristen» og «Hopp til sluttfristen» under hver forespørsel i «Min
   plan». Fristen settes til nå, og klokken går med en gang, så
   videresendingen, utløpet og beskjedene kan prøves uten å vente i dager.
+  Under en forespørsel en har sendt, står også hvem som har den nå («Spurt
+  nå: …», Peder 22.12.2026), så den som prøver vet hvem hen skal vise som.
+  Bare et testmiljø gir navnet (`testmottaker`, bare syntetiske
+  medarbeidere); i virkelige fagmiljøer får den som spurte aldri vite det.
   Databasen avviser den i alle andre fagmiljøer
   (`personal_vaktforesporsel_hopp`), og ingenting av den finnes i
   produksjonens virkelige fagmiljøer.

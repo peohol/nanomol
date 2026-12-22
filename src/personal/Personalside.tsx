@@ -7,7 +7,7 @@ import { ToppmenyInnhold } from '../components/toppmeny/Toppmenykilde'
 import { personaladresse, type Personalfane, type Rute } from '../domain/rute'
 import { useLukkMedEscape } from '../hooks/useLukkMedEscape'
 import { FORESPORSELFUNKSJON, meldPersonalhandlinger } from '../personaltilgang'
-import { apneVindu, Foresporselvinduet, useVinduVedInngang } from './foresporsler/Foresporselvindu'
+import { apneVindu, Foresporselvinduet, nyInngang, useVinduVedInngang } from './foresporsler/Foresporselvindu'
 import { fanerFor, sidehandlinger } from './faner'
 import { useSisteSide } from './husk'
 import { KIkon } from './kalender/deler'
@@ -18,7 +18,6 @@ import { lesMedarbeidergrunnlag } from './medarbeidere/modell'
 import type { Kalenderrolle } from './roller'
 import { lesSimulering, type Simulering } from './simulering'
 import { VisSom } from './VisSom'
-import { hentPaNytt as hentForesporslene } from './foresporsler/lager'
 import '../styles/grupper.css'
 import './personal.css'
 
@@ -179,15 +178,19 @@ function Kalenderflate({
   useEffect(() => {
     if (ikkeBekreftet && grunnlag && !laas) settLaas({ grunn: 'tilgang', venter: false })
   }, [ikkeBekreftet, grunnlag, laas])
+  const rettigheter = useRettigheter()
+  const har = useCallback((funksjon: string) => harFunksjon(rettigheter, funksjon, fagmiljo.id), [rettigheter, fagmiljo.id])
   const velgVisSom = useCallback(
     (rolle: Kalenderrolle | null, medarbeider: string | null) =>
       laasOgBekreft('visSom', async () => {
         const s = await visSom(fagmiljo.id, rolle, medarbeider)
-        // Forespørslene hører til den som vises; de deles mellom flatene og hentes derfor på nytt her.
-        void hentForesporslene(fagmiljo.id)
+        // Forespørslene hører til den som vises; de deles mellom flatene og hentes derfor på nytt her, og den nye får
+        // vinduet for sine usette forespørsler som ved en inngang. Bare der funksjonen er på: ellers svarer databasen
+        // «Finnes ikke.».
+        if (har(FORESPORSELFUNKSJON)) void nyInngang(fagmiljo.id)
         return s
       }),
-    [fagmiljo.id, laasOgBekreft],
+    [fagmiljo.id, laasOgBekreft, har],
   )
   const syntetiske = useMemo(() => (grunnlag ? lesMedarbeidergrunnlag(grunnlag).medarbeidere.filter((m) => m.syntetisk) : []), [grunnlag])
   useLukkMedEscape(onLukk)
@@ -196,8 +199,6 @@ function Kalenderflate({
     document.getElementById(overskrift)?.focus({ preventScroll: true })
   }, [overskrift])
 
-  const rettigheter = useRettigheter()
-  const har = useCallback((funksjon: string) => harFunksjon(rettigheter, funksjon, fagmiljo.id), [rettigheter, fagmiljo.id])
   const faner = grunnlag && !laas ? fanerFor(grunnlag.rolle, har, grunnlag.ferieansvarlig) : []
   const valgt = faner.find((f) => f.id === fane)
   const [sisteSide, huskSide] = useSisteSide<Personalfane>(fagmiljo.id)

@@ -77,6 +77,10 @@ let Q: Fagmiljoreferanse
 let k: Record<'Ada' | 'Kari' | 'Siv' | 'Tor', string>
 let iDag: string
 
+/**
+ * En aktivitet fra i morgen. Gjentakelsene i testen står også på fridager (`fridager: true`), så forekomstene ikke
+ * avhenger av når testen kjører: ellers hopper de over helligdagene, som 25. og 26. desember.
+ */
 const aktivitet = (a: Partial<Aktivitetsinndata> = {}): Aktivitetsinndata => ({
   kategori: 'mote',
   tittel: 'Fagmøte',
@@ -145,7 +149,7 @@ beforeAll(async () => {
   )
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-aktiviteter', $1, 'på', 'Test av fanen')`, [q.id])
   iDag = (await p.db.query<{ d: string }>('select personal.i_dag($1)::text as d', [q.id])).rows[0]!.d
-  await opprett(aktivitet({ regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], slutt: { type: 'antall', antall: 3 } } }))
+  await opprett(aktivitet({ regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], fridager: true, slutt: { type: 'antall', antall: 3 } } }))
   await opprett(aktivitet({ kategori: 'sosialt', tittel: 'Sommerfest', beskrivelse: BESKRIVELSE, start: addDays(iDag, 2), dager: 2, fra: null, til: null }))
 }, 120_000)
 
@@ -358,7 +362,7 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
   it('Administrer: en slettet forekomst kan gjenopprettes', async () => {
     const svar = await p.kall<{ serier: { id: string; revisjon: number }[] }>(k.Kari, 'select public.personal_opprett_aktivitet($1, $2)', [
       Q.id,
-      JSON.stringify(aktivitet({ tittel: 'Ukemøte', start: addDays(iDag, 3), regel: { frekvens: 'dag', intervall: 7, slutt: { type: 'antall', antall: 3 } } as never })),
+      JSON.stringify(aktivitet({ tittel: 'Ukemøte', start: addDays(iDag, 3), regel: { frekvens: 'dag', intervall: 7, fridager: true, slutt: { type: 'antall', antall: 3 } } as never })),
     ])
     const s = svar.serier[0]!
     await p.kall(k.Kari, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q.id, s.id, s.revisjon, 'bare_denne', addDays(iDag, 10)])
@@ -392,7 +396,7 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
   it('Administrer: en serie der den eneste forekomsten er slettet, står med Gjenopprett, og uten Endre til den er gjenopprettet', async () => {
     const svar = await p.kall<{ serier: { id: string; revisjon: number }[] }>(k.Kari, 'select public.personal_opprett_aktivitet($1, $2)', [
       Q.id,
-      JSON.stringify(aktivitet({ tittel: 'Eneste', start: addDays(iDag, 6), regel: { frekvens: 'dag', intervall: 1, slutt: { type: 'antall', antall: 1 } } as never })),
+      JSON.stringify(aktivitet({ tittel: 'Eneste', start: addDays(iDag, 6), regel: { frekvens: 'dag', intervall: 1, fridager: true, slutt: { type: 'antall', antall: 1 } } as never })),
     ])
     const s = svar.serier[0]!
     await p.kall(k.Kari, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q.id, s.id, s.revisjon, 'bare_denne', addDays(iDag, 6)])
@@ -407,7 +411,7 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
 
 describe('historikken og gjenopprettingen for en aktivitet (#957 del 2, §15)', () => {
   type Svar = { serier: { id: string; rot: string; revisjon: number }[]; logg: number }
-  const UKENTLIG = { frekvens: 'dag', intervall: 7, slutt: { type: 'antall', antall: 4 } } as never
+  const UKENTLIG = { frekvens: 'dag', intervall: 7, fridager: true, slutt: { type: 'antall', antall: 4 } } as never
   const start = () => addDays(iDag, 4)
   const klubb = (a: Partial<Aktivitetsinndata> = {}) => aktivitet({ tittel: 'Journalklubb', start: start(), regel: UKENTLIG, ...a })
   const revisjon = async (rot: string) => (await p.db.query<{ revisjon: number }>('select revisjon from personal.aktivitetsrotter where rot = $1', [rot])).rows[0]!.revisjon

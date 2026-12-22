@@ -1,0 +1,16 @@
+{
+  "id": "20261222-041236-fb062f",
+  "semver": "patch",
+  "opprettet": "2026-12-22T04:12:36Z",
+  "sammendrag": "Tydeligere vaktforespørsler",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Vaktene i en vaktforespørsel står som fargede piller med datoen under, som i kalenderen, og kollegaen i et bytte vises med profilbildet.",
+    "Avslå er rød med kryss og godta grønn med hake, som når ferieønsker vurderes.",
+    "I Sandkasse kommer vinduet med forespørselen når du velger mottakeren i «Vis som», og «Min plan» viser hvem som er spurt nå."
+  ],
+  "bareSystemarkitekter": true
+}
