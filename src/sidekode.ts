@@ -46,6 +46,9 @@ export const Aktivitetspanel = senere(() => import('./personal/aktiviteter/Aktiv
 export const Feriebeskjeder = senere(() => import('./personal/ferie/Feriebeskjeder'), 'Feriebeskjeder')
 export const Foresporselbeskjed = senere(() => import('./personal/foresporsler/Foresporselbeskjed'), 'Foresporselbeskjed')
 
+/** Teksten i bjella om en vaktforespørsel (#1242), med vakten som pille: hentes først når et slikt varsel vises. */
+export const Vaktforesporseltekst = senere(() => import('./personal/foresporsler/Varseltekst'), 'Varseltekst')
+
 /**
  * Påminnelsene i personalkalenderen (P6), under valget i varselinnstillingene
  * (`VARSELFORMAL`). Vises bare for dem databasen gir formålet `kalender`, altså
@@ -60,7 +63,7 @@ export const Kalenderpaaminnelser = senere(() => import('./personal/paaminnelser
  */
 export const Kalenderbytte = senere(() => import('./personal/Kalenderbytte'), 'Kalenderbytte')
 
-/** Alle sidene over unntatt personalkoden ({@link Personalside}, panelene, beskjedene, påminnelsene og byttet), i den rekkefølgen de er ført opp. */
+/** Alle sidene over unntatt personalkoden ({@link Personalside}, panelene, beskjedene, varselteksten, påminnelsene og byttet), i den rekkefølgen de er ført opp. */
 export const SENERE_SIDER = [
   Stoffside,
   Versjonsside,

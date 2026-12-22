@@ -9,11 +9,12 @@
 import { useId } from 'react'
 import { useRettigheter } from '../../auth/rettigheter'
 import { Knapp } from '../kalender/deler'
-import { Foresporselkort } from './Foresporselkort'
+import { Foresporselkort, Utfallslinje } from './Foresporselkort'
 import { useForesporsler } from './lager'
 import { Provehjelp } from './Provehjelp'
-import { ANSVAR, serverklokke, snart, statustekst, vakttekst } from './modell'
+import { ANSVAR, serverklokke, snart, statustekst, vakten } from './modell'
 import { useSvar, useTrekk } from './svar'
+import { Riktekst } from './Vaktpille'
 import './foresporsler.css'
 
 export function Foresporselsliste({ fagmiljo }: { fagmiljo: string }) {
@@ -49,17 +50,23 @@ export function Foresporselsliste({ fagmiljo }: { fagmiljo: string }) {
         </div>
       ))}
       {besvart.map(([fid, u]) => (
-        <p key={fid} className="vfliste__inn vfkort__utfall" role="status">
-          {u.tekst}
-        </p>
+        <Utfallslinje key={fid} utfall={u} className="vfliste__inn vfkort__utfall" />
       ))}
       {data.utgaende.length || trukket.length ? (
         <ul className="vfliste__ut" aria-label="Forespørsler du har sendt">
           {data.utgaende.map((f) => (
             <li key={f.id} className="vfliste__utrad">
               <span>
-                <strong>{vakttekst(f.navn, f.dato)}</strong>. {statustekst(f, data.tidssone)} {ANSVAR}
-                {trekk.melding.get(f.id)?.tone === 'feil' ? <span role="alert"> {trekk.melding.get(f.id)!.tekst}</span> : null}
+                <strong>
+                  <Riktekst t={vakten(f, f.dato)} />
+                </strong>
+                . <Riktekst t={statustekst(f, data.tidssone, naa)} /> {ANSVAR}
+                {trekk.melding.get(f.id)?.tone === 'feil' ? (
+                  <span role="alert">
+                    {' '}
+                    <Riktekst t={trekk.melding.get(f.id)!.tekst} />
+                  </span>
+                ) : null}
               </span>
               <Knapp variant="kant" disabled={trekk.arbeider === f.id} onClick={() => void trekk.trekk(f)}>
                 Trekk forespørselen
@@ -69,7 +76,7 @@ export function Foresporselsliste({ fagmiljo }: { fagmiljo: string }) {
           ))}
           {trukket.map(([fid, u]) => (
             <li key={fid} className="vfliste__utrad" role="status">
-              {u.tekst}
+              <Riktekst t={u.tekst} />
             </li>
           ))}
         </ul>

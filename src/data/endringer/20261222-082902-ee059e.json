@@ -1,0 +1,17 @@
+{
+  "id": "20261222-082902-ee059e",
+  "semver": "patch",
+  "opprettet": "2026-12-22T08:29:02Z",
+  "sammendrag": "Enklere vaktforespørsler",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Vaktforespørslene har kortere tekster, og vaktene står som fargede piller overalt, også i varslene i bjella.",
+    "Forespørselen kan besvares rett fra banneret på forsiden.",
+    "Svarfristen står som et klokkeslett i dag eller i morgen, ellers som omtrent antall dager.",
+    "I Sandkasse står det i bjella hvem varselet gjelder."
+  ],
+  "bareSystemarkitekter": true
+}

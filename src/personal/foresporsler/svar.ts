@@ -11,22 +11,21 @@ import { FinnesIkke } from '../grunnlag'
 import { Kalenderfeil } from '../kalender/api'
 import { svar as sendSvar, trekkForesporsel } from './api'
 import { hentPaNytt, skjul } from './lager'
-import { vakttekst, type Vaktforesporsel } from './modell'
+import { gjennomfort, type Riktekst, type Vaktforesporsel } from './modell'
 
 export type Svar = 'godta' | 'avsla'
 
 export interface Utfall {
   tone: 'ok' | 'info' | 'feil'
-  tekst: string
+  /** Med vakten som pille der den nevnes. */
+  tekst: Riktekst
 }
 
 export const IKKE_AKTIV = 'Forespørselen er ikke aktiv lenger. Du trenger ikke gjøre noe.'
 
-/** Det som står etter et svar som gikk gjennom. */
-export function svartekst(f: Vaktforesporsel, s: Svar): string {
-  if (s === 'avsla') return 'Du har takket nei. Du trenger ikke gjøre mer.'
-  if (f.art === 'bytte') return `Byttet er gjennomført. Du har nå ${vakttekst(f.navn, f.dato)}.`
-  return `Du har overtatt ${vakttekst(f.navn, f.dato)}. Vaktplanen er oppdatert.`
+/** Det som står etter et svar som gikk gjennom: «Du har overtatt [Vakt 1] tirsdag 29. desember.» */
+export function svartekst(f: Vaktforesporsel, s: Svar): Riktekst {
+  return s === 'avsla' ? 'Du har takket nei. Du trenger ikke gjøre mer.' : gjennomfort(f)
 }
 
 export function useSvar(fagmiljo: string) {

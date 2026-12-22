@@ -13,8 +13,9 @@ import type { CalendarEntry } from '@delt/personal/types'
 import { KIkon, Knapp } from '../kalender/deler'
 import { apneVindu } from './Foresporselvindu'
 import { useForesporsler } from './lager'
-import { ANSVAR, statustekst } from './modell'
+import { ANSVAR, serverklokke, statustekst } from './modell'
 import { useTrekk } from './svar'
+import { Riktekst } from './Vaktpille'
 import { useVaktbytte } from './Vaktbytte'
 import './foresporsler.css'
 
@@ -33,7 +34,7 @@ export function Foresporselvalg({ alle, fagmiljo, onLukk }: { alle: readonly Cal
     return (
       <div className="vfboble">
         <p className="vfboble__status" role="status">
-          {melding.tekst}
+          <Riktekst t={melding.tekst} />
         </p>
       </div>
     )
@@ -44,11 +45,17 @@ export function Foresporselvalg({ alle, fagmiljo, onLukk }: { alle: readonly Cal
         <div className="vfboble__status">
           <KIkon navn={sendt.art === 'bytte' ? 'bytt' : 'giBort'} className="vfboble__statusikon" />
           <div>
-            <p>{statustekst(sendt, t.data.tidssone)}</p>
+            <p>
+              <Riktekst t={statustekst(sendt, t.data.tidssone, serverklokke(t.data))} />
+            </p>
             <p className="vfboble__dempet">{ANSVAR}</p>
           </div>
         </div>
-        {melding ? <p role="alert">{melding.tekst}</p> : null}
+        {melding ? (
+          <p role="alert">
+            <Riktekst t={melding.tekst} />
+          </p>
+        ) : null}
         <div className="vfboble__handlinger">
           <Knapp variant="kant" disabled={trekk.arbeider === sendt.id} onClick={() => void trekk.trekk(sendt)}>
             Trekk forespørselen

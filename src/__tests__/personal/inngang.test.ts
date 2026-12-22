@@ -325,6 +325,8 @@ describe('koden til personalfunksjonene', () => {
       "senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')",
       "senere(() => import('./personal/Kalenderbytte'), 'Kalenderbytte')",
       "senere(() => import('./personal/ferie/Feriebeskjeder'), 'Feriebeskjeder')",
+      "senere(() => import('./personal/foresporsler/Foresporselbeskjed'), 'Foresporselbeskjed')",
+      "senere(() => import('./personal/foresporsler/Varseltekst'), 'Varseltekst')",
     ])
       expect(sidekode).toContain(lasting)
     expect(sidekode).not.toMatch(/^\s*(import|export)[^(]*['"]\.\/personal\//m)

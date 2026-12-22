@@ -4,14 +4,16 @@
  * serverendepunktet erstattet og bare syntetiske data:
  *
  * - banneret på forsiden: antallet, nærmeste frist først, sterkere markering når fristen er nær, bare
- *   innkommende, og ingenting når funksjonen er av;
+ *   innkommende, ingenting når funksjonen er av, og svarene rett der (Peder 22.12.2026);
  * - vinduet åpnes av seg selv én gang for forespørsler mottakeren ikke har sett, og merker dem sett; Escape og
  *   «Bestem senere» lukker uten å svare, og det åpnes ikke igjen ved neste inngang; et nytt valg i «Vis som» er en
  *   inngang;
  * - avslå og godta er like enkle (samme knappetype, rød med kryss og grønn med hake), svaret sendes én gang, og
  *   forespørselen forsvinner fra banneret med en gang;
- * - vaktene står som fargede piller med statusens ikon og datoen under, personene med profilbildet foran navnet;
- * - en overtakelse sier aldri hvem som gir vakten bort; et bytte viser tabellen Nå / Etter bytte;
+ * - vaktene står som fargede piller med statusens ikon og datoen inne i pillen, personene med profilbildet foran
+ *   navnet, og fristen sett fra nå («kl. 16.00 i morgen»);
+ * - med én forespørsel står spørsmålet i vinduets tittel;
+ * - en overtakelse sier aldri hvem som gir vakten bort; et bytte sier i én setning hva mottakeren får i stedet for hva;
  * - en forespørsel som ikke er aktiv lenger, sier det uten å si hvorfor.
  *
  * At databasen gir den innloggede bare egne forespørsler, og ikke hvem som er spurt, prøves i
@@ -145,6 +147,10 @@ afterEach(() => {
 
 const banner = () => screen.queryByRole('region', { name: 'Vaktforespørsler' })
 const vindu = () => screen.queryByRole('dialog')
+/** Teksten i elementet med klassen, med pillene og initialene i profilbildene som tekst. */
+const tekst = (el: Element | null | undefined, klasse: string) => el?.querySelector(`.${klasse}`)?.textContent
+/** Vinduets tittel. */
+const tittel = (v: HTMLElement) => tekst(v, 'modallag__tittel')
 /** Escape slik nettleseren gjør det: `cancel`, og lukking når ingen stanser den (jsdom lukker ikke selv). */
 const escape = (el: HTMLElement) => {
   const dialog = el.closest('dialog')!
@@ -163,16 +169,36 @@ describe('banneret på forsiden', () => {
     expect(bannertittel(12)).toBe('Du har 12 vaktforespørsler')
   })
 
-  it('viser den med nærmeste frist, med fristen i fagmiljøets tid, og ingen avsender', async () => {
+  it('viser den med nærmeste frist, med fristen i fagmiljøets tid sett fra nå, og ingen avsender', async () => {
     db.innkommende = [overtakelse('a', '2027-01-21', NAA + 30 * T, true), overtakelse('b', '2027-02-04', NAA + 60 * T, true)]
     await vis()
     const b = await waitFor(() => banner()!)
     expect(within(b).getByText('Du har to vaktforespørsler')).toBeTruthy()
-    expect(within(b).getByText('Kan du overta Vakt 1 torsdag 21. januar?')).toBeTruthy()
-    expect(within(b).getByText('Svar innen tirsdag 12. januar kl. 16.00')).toBeTruthy()
+    expect(tekst(b, 'vfbanner__sporsmal')).toBe('Kan du overta Vakt 1 torsdag 21. januar?')
+    expect(b.querySelector('.vfbanner__sporsmal .vfpille')?.className).toBe('vfpille tone-blue')
+    expect(tekst(b, 'vfkort__dagen')).toBe('Den dagen har du ogsåHjemmekontor')
+    // Tirsdag 12. januar kl. 16.00 er i morgen.
+    expect(tekst(b, 'vfbanner__frist')).toBe('Svar innen kl. 16.00 i morgen.')
     expect(b.hasAttribute('data-snart')).toBe(false)
-    expect(within(b).getByRole('button', { name: 'Se forespørslene' })).toBeTruthy()
+    expect(within(b).getByRole('button', { name: 'Avslå' })).toBeTruthy()
+    expect(within(b).getByRole('button', { name: 'Overta vakten' })).toBeTruthy()
+    expect(within(b).getByRole('button', { name: 'Se alle (2)' })).toBeTruthy()
     expect(within(b).getByRole('link', { name: 'Se i kalenderen' }).getAttribute('href')).toContain('2027-01-21')
+  })
+
+  it('svaret gis rett i banneret, og utfallet står til det lukkes', async () => {
+    db.innkommende = [{ ...overtakelse('bs', '2027-01-21', NAA + 30 * T, true), dagen: [] }]
+    await vis()
+    const b = await waitFor(() => banner()!)
+    expect(within(b).queryByRole('button', { name: /Se alle/ })).toBeNull()
+    expect(within(b).queryByText('Du har en vaktforespørsel')).toBeNull()
+    expect(tekst(b, 'vfkort__dagen')).toBe('Du har ingen andre oppgaver den dagen.')
+    db.innkommende = []
+    await userEvent.setup({ advanceTimers: () => {} }).click(within(b).getByRole('button', { name: 'Overta vakten' }))
+    await waitFor(() => expect(tekst(banner(), 'vfkort__utfall')).toBe('Du har overtatt Vakt 1 torsdag 21. januar.'))
+    expect(db.server).toEqual([{ handling: 'svar', fagmiljo: 'S', foresporsel: 'bs', svar: 'godta' }])
+    await userEvent.setup({ advanceTimers: () => {} }).click(within(banner()!).getByRole('button', { name: 'Lukk' }))
+    await waitFor(() => expect(banner()).toBeNull())
   })
 
   it('markeres sterkere når fristen er nær, uten rødt', async () => {
@@ -212,7 +238,7 @@ describe('banneret på forsiden', () => {
     db.innkommende = [overtakelse('vs', '2027-01-21', NAA + 30 * T)]
     await act(async () => nyInngang('S'))
     await waitFor(() => expect(vindu()).not.toBeNull())
-    expect(within(vindu()!).getByText('Kan du overta Vakt 1 torsdag 21. januar?')).toBeTruthy()
+    expect(tittel(vindu()!)).toBe('Kan du overta Vakt 1 torsdag 21. januar?')
   })
 })
 
@@ -222,8 +248,9 @@ describe('vinduet', () => {
     db.innkommende = [overtakelse('a', '2027-01-21', NAA + 30 * T), overtakelse('b', '2027-02-04', NAA + 60 * T, true)]
     await vis()
     const v = await screen.findByRole('dialog')
-    // Bare den som ikke er sett.
-    expect(within(v).getByText('Kan du overta Vakt 1 torsdag 21. januar?')).toBeTruthy()
+    // Bare den som ikke er sett, med spørsmålet som vinduets tittel.
+    expect(tittel(v)).toBe('Kan du overta Vakt 1 torsdag 21. januar?')
+    expect(v.querySelector('.vfkort__sporsmal')).toBeNull()
     expect(within(v).queryByText(/4\. februar/)).toBeNull()
     await waitFor(() => expect(db.kall.find((k) => k.funksjon === 'personal_vaktforesporsel_vist')?.argumenter).toEqual({ fagmiljo: 'S', foresporsler: ['a'] }))
     // Fokus på «Bestem senere», ikke på et svar.
@@ -249,19 +276,21 @@ describe('vinduet', () => {
     expect([avsla.dataset.svar, godta.dataset.svar]).toEqual(['avsla', 'godta'])
     expect([...avsla.querySelectorAll('.knapp__ikon')].length).toBe(1)
     expect([...godta.querySelectorAll('.knapp__ikon')].length).toBe(1)
-    // Vakten og kalenderen rundt den som piller i statusens tone, datoen under på formen «Tor 21. jan».
+    // Vakten og kalenderen rundt den som piller i statusens tone; de nærmeste vaktene med datoen inne i pillen («Ons 20. jan»).
     const piller = [...v.querySelectorAll('.vfpille')].map((p) => [p.className, p.textContent])
     expect(piller).toEqual([
       ['vfpille tone-blue', 'Vakt 1'],
       ['vfpille tone-teal', 'Hjemmekontor'],
-      ['vfpille tone-violet', 'Vakt 2'],
+      ['vfpille tone-violet', 'Vakt 2Ons 20. jan'],
     ])
-    expect([...v.querySelectorAll('.vfvakt__dato')].map((d) => d.textContent)).toEqual(['Tor 21. jan', 'Ons 20. jan'])
+    expect([...v.querySelectorAll('.vfpille .vfpille__dato')].map((d) => d.textContent)).toEqual(['Ons 20. jan'])
+    expect(tekst(v, 'vfkort__naermeste')).toBe('Dine nærmeste vakterVakt 2Ons 20. jan')
+    expect(tekst(v, 'vfkort__frist')).toBe('Svar innen kl. 16.00 i morgen.')
     db.innkommende = []
     const bruker = userEvent.setup({ advanceTimers: () => {} })
     await bruker.click(godta)
     await bruker.click(godta)
-    await waitFor(() => expect(within(v).getByText('Du har overtatt Vakt 1 torsdag 21. januar. Vaktplanen er oppdatert.')).toBeTruthy())
+    await waitFor(() => expect(tekst(v, 'vfkort__utfall')).toBe('Du har overtatt Vakt 1 torsdag 21. januar.'))
     expect(db.server).toEqual([{ handling: 'svar', fagmiljo: 'S', foresporsel: 'c', svar: 'godta' }])
     expect(banner()).toBeNull()
     expect(within(v).getByRole('button', { name: 'Lukk' })).toBeTruthy()
@@ -291,24 +320,17 @@ describe('vinduet', () => {
     expect(within(v).queryByRole('button', { name: 'Avslå' })).toBeNull()
   })
 
-  it('et bytte viser hvem som foreslår det og vaktene nå og etter byttet', async () => {
-    db.innkommende = [bytte('x')]
+  it('et bytte sier hvem som foreslår det, med profilbildet, og hva mottakeren får i stedet for hva', async () => {
+    db.innkommende = [{ ...bytte('x'), initiativtaker_kort: 'Ingrid T.' }]
     await vis()
     const v = await screen.findByRole('dialog')
-    expect(within(v).getByText('Ingrid Testesen foreslår å bytte vakt med deg')).toBeTruthy()
-    // Profilbildet (her initialene, uten bilde) foran navnet i overskriften og over kolonnene.
-    expect(v.querySelector('.vfkort__sporsmal .vfperson .kavatar')?.textContent).toBe('IT')
-    const rader = within(v)
-      .getAllByRole('row')
-      .map((r) => r.textContent)
-    expect(rader).toEqual([
-      'OTDuITIngrid Testesen',
-      'NåVakt 1Tir 19. janVakt 1Tir 26. jan',
-      'Etter bytteVakt 1Tir 26. janVakt 1Tir 19. jan',
-    ])
+    // Profilbildet (her initialene, uten bilde) foran kortnavnet i tittelen.
+    expect(tittel(v)).toBe('Vil du bytte vakt med ITIngrid T.?')
+    expect(v.querySelector('.modallag__tittel .vfperson .kavatar')?.textContent).toBe('IT')
+    expect(tekst(v, 'vfkort__byttesetning')).toBe('Ingrid T. spør om du kan ta Vakt 1 tir 26. jan i stedet for tir 19. jan.')
     expect(within(v).getByRole('button', { name: 'Godta bytte' })).toBeTruthy()
-    // Banneret på forsiden har også profilbildet til den som foreslår byttet.
-    expect(banner()?.querySelector('.vfbanner__sporsmal .kavatar')?.textContent).toBe('IT')
+    // Banneret på forsiden har den samme setningen, med profilbildet foran.
+    expect(tekst(banner(), 'vfbanner__sporsmal')).toBe('ITIngrid T. spør om du kan ta Vakt 1 tir 26. jan i stedet for tir 19. jan.')
   })
 
   it('en overtakelse har ingen profilbilder', async () => {
@@ -317,6 +339,42 @@ describe('vinduet', () => {
     const v = await screen.findByRole('dialog')
     expect(v.querySelector('.kavatar')).toBeNull()
     expect(banner()?.querySelector('.kavatar')).toBeNull()
+  })
+})
+
+describe('bjella', () => {
+  it('tegner vakten i varselet som en pille, og sier i et testmiljø hvem varselet gjelder', async () => {
+    const { lesVarselliste, vaktforesporselvarsel } = await import('../../varsler/modell')
+    const { Varseltekst } = await import('../../personal/foresporsler/Varseltekst')
+    const [varsel] = lesVarselliste({
+      varsler: [
+        {
+          id: 'v1',
+          kategori: 'vaktforesporsler',
+          oppdatert_kl: new Date(NAA).toISOString(),
+          hendelser: [
+            {
+              kl: new Date(NAA).toISOString(),
+              art: 'byttet',
+              tekst: 'Du har nå Vakt 1 torsdag 31. desember i stedet for tirsdag 12. januar.',
+              tekstdeler: [{ t: 'Du har nå ' }, { vakt: { navn: 'Vakt 1', tone: 'blue', ikon: 'shield-1' } }, { t: ' torsdag 31. desember i stedet for tirsdag 12. januar.' }],
+              til: 'Henrik Dahl',
+              sti: '#/personal/foresporsel/f/S',
+            },
+          ],
+        },
+      ],
+    }).varsler
+    const v = vaktforesporselvarsel(varsel!)
+    expect(v).toMatchObject({ til: 'Henrik Dahl', sti: '#/personal/foresporsel/f/S' })
+    const { container } = render(<Varseltekst deler={v.deler} tekst={v.tekst} />)
+    expect(container.textContent).toBe(v.tekst)
+    expect(container.querySelector('.vfpille')?.className).toBe('vfpille tone-blue')
+    cleanup()
+    // Et eldre varsel uten delene: teksten som før.
+    expect(render(<Varseltekst deler={null} tekst="Du har overtatt Vakt 1 tirsdag 29. desember." />).container.textContent).toBe(
+      'Du har overtatt Vakt 1 tirsdag 29. desember.',
+    )
   })
 })
 

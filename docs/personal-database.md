@@ -1455,11 +1455,19 @@ ikke lenger er aktiv for den innloggede; `personal_avsla_vaktforesporsel`,
 `personal_vaktforesporsel_vist`. Hver forespørsel (`personal.vaktforesporsel_json`)
 har navnet, tonen og ikonet til vakten og til linjene i mottakerens kalender
 (`personal.statusmerke`), så appen tegner dem som pillene i kalenderen uten
-oppsettet, og i et bytte profilbildet til begge (`personal.medarbeiderbilde`:
-stien bare for et aktivt medlem, som i grunnlaget; en overtakelse har aldri
-initiativtakerens bilde). Bare i et testmiljø har de en har sendt, også
-`testmottaker` (den syntetiske medarbeideren som har forespørselen nå, med
-svarfristen) til prøvehjelpen.
+oppsettet, og i et bytte profilbildet og kortnavnet til begge
+(`personal.medarbeiderbilde`: stien bare for et aktivt medlem, som i
+grunnlaget; `personal.kortnavn`: fornavnet, med etternavnets initial når en
+annen i fagmiljøet har samme fornavn, som i kalenderen; en overtakelse har
+aldri initiativtakerens bilde eller navn). Bare i et testmiljø har de en har
+sendt, også `testmottaker` (den syntetiske medarbeideren som har
+forespørselen nå, med svarfristen) til prøvehjelpen.
+
+**Varslene** (`personal.vaktforesporsel_melding`): teksten i bjella står også i
+deler (`tekstdeler` i hendelsen: `{"t": tekst}` eller `{"vakt": statusmerke}`),
+så appen tegner vakten som en pille; i et testmiljø har hendelsen også `til`,
+navnet på den syntetiske medarbeideren varselet gjelder. På enheten og i
+e-posten er teksten ren og uten andres navn.
 
 **Serveren** (`service_role`, med den innloggede som `bruker`):
 `personal_vaktforesporsel_grunnlag`, `personal_opprett_vaktforesporsel`,

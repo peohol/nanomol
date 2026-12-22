@@ -1440,9 +1440,8 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
   fremheves ekstra. Navn, datoer og rutenett står, og ingenting hopper.
   «Ikke mulig etter planen» og «for tiden utilgjengelig» skilles med en kort
   tekst.
-- **Bekreftelsen:** «Foreslå vaktbytte med Ingrid?» med en tabell over hvem
-  som har hvilken vakt nå og etter byttet, advarslene, og «Vaktplanen endres
-  først når Ingrid har godtatt byttet.» Kollegaen ser hvem som spør og hva
+- **Bekreftelsen:** «Spørre Ingrid om å bytte vakt?» med hva den som spør
+  får i stedet for hva, og advarslene. Kollegaen ser hvem som spør og hva
   byttet betyr for egen kalender, og kan avslå, godta eller bestemme senere.
 - **Fristene** er de samme, regnet fra den tidligste av de to vaktene.
   Avslag eller utløpt frist avslutter byttet (ingen videresending), og den
@@ -1481,12 +1480,13 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
 - **Banneret** står på forsiden over modulene, uansett tilpasningen, så lenge
   det finnes en aktiv forespørsel å svare på: antallet, den nærmeste fristen
   først, en rolig informasjonsfarge (ikke rødt), sterkere markering når
-  fristen nærmer seg, og Se forespørselen og Se i kalenderen. Kan ikke skjules
+  fristen nærmer seg, og Avslå, Godta og Se i kalenderen, så den nærmeste kan
+  besvares rett der (Peder 22.12.2026). Kan ikke skjules
   for godt. Forespørslene vises ikke i «Ukens aktiviteter».
 - **Kalenderen og Min plan:** egen vakt med en aktiv forespørsel har et
   diskret merke; boblen viser status og «Trekk forespørselen» («Søker etter
   noen som kan overta vakten. Du har fortsatt ansvar for vakten.» / «Venter
-  på svar fra Ingrid om bytte med Vakt 1 tirsdag 19. januar.»). Andre ser
+  på svar fra Ingrid: du får Vakt 1 tir 19. jan i stedet for tor 14. jan.»). Andre ser
   ingenting. «Min plan» har innkommende øverst (også utenfor perioden) og
   utgående diskret, med svar og tilbaketrekking derfra.
 
@@ -1525,7 +1525,9 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
   medarbeider for å sende og en annen for å svare; varslene i bjella og på
   enheten går da til kontoen som viser medarbeideren når forespørselen
   kommer. Et nytt valg i «Vis som» er en inngang: vinduet kommer av seg selv
-  for den nye medarbeiderens usette forespørsler. E-post sendes bare når
+  for den nye medarbeiderens usette forespørsler. I bjella står det hvem
+  varselet gjelder («til Henrik Dahl»), så et varsel til mottakeren ikke
+  forveksles med det den som spurte, får. E-post sendes bare når
   `RESEND_API_KEY` står i Vercel.
 - **Prøvehjelpen:** i et testmiljø har systemarkitekter «Hopp til
   svarfristen» og «Hopp til sluttfristen» under hver forespørsel i «Min

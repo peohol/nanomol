@@ -16,10 +16,12 @@
  *   videre, og den forrige ser den ikke lenger.
  * - VF4 Den neste overtar vakten fra Min plan, og vaktplanen er oppdatert.
  * - VF5 «Bytt vakt»: fremhevingen, lista, en utilgjengelig kollega,
- *   bekreftelsen med tabellen, og kollegaen godtar.
+ *   bekreftelsen («Spørre Jonas om å bytte vakt?»), og kollegaen godtar;
+ *   på smal skjerm får pillene med datoen inni plass.
  * - VF6 Dra en egen vakt over en kollegas: bekreftelsen kommer, Escape
  *   avbryter, ingenting sendes.
- * - VF7 Mobil, mørkt: banneret og vinduet som ark.
+ * - VF7 Mobil, mørkt: banneret og vinduet som ark, og svaret gis rett i
+ *   banneret.
  *
  * Registreringene, forespørslene og «Vis som» i Sandkasse ryddes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalvaktforesporsler.ts
@@ -32,6 +34,9 @@ import { bilde, byttFagmiljo, erstattDagene, innen, kalenderhjelp, kjorMigrasjon
 import { periodehjelp } from './personalperiodehjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
+
+/** Teksten på én linje, så pillene og profilbildene ikke deler setningene. */
+const enLinje = (t: string) => t.replace(/\s+/g, ' ').trim()
 
 const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
@@ -55,6 +60,8 @@ const D_GI = arbeidsdag(2)
 const D_ALMA = arbeidsdag(8)
 const D_JONAS = arbeidsdag(9)
 const D_SANNA = arbeidsdag(10)
+/** Jonas' andre vakt, som står blant de nærmeste vaktene hans når han blir spurt om et bytte. */
+const D_JONAS2 = arbeidsdag(22)
 
 function rydd() {
   sql(`delete from personal.vaktforesporsler where fagmiljo_id = '${sandkasse}'; delete from personal.mottatte_vaktforesporsler where fagmiljo_id = '${sandkasse}'`)
@@ -111,6 +118,7 @@ vakter([
   [NAVN.alma, D_GI],
   [NAVN.alma, D_ALMA],
   [NAVN.jonas, D_JONAS],
+  [NAVN.jonas, D_JONAS2],
   [NAVN.sanna, D_SANNA],
 ])
 // Sanna har ferie nå (to uker fra i dag): utilgjengelig for forespørsler.
@@ -143,7 +151,7 @@ try {
     await boble(pc).getByRole('button', { name: 'Gi bort vakten' }).click()
     const dialog = vindu(pc)
     await innen(5_000, 'bekreftelsen', () => dialog.isVisible())
-    const tittel = await dialog.locator('.modallag__tittel').innerText()
+    const tittel = enLinje(await dialog.locator('.modallag__tittel').innerText())
     krev(/^Gi bort Vakt 1 \S+ \d+\. \S+\?$/.test(tittel), `tittelen: ${tittel}`)
     krev((await dialog.locator('textarea, input[type="text"]').count()) === 0, 'bekreftelsen har et felt for grunn')
     await bilde(pc, 'vf1-bekreftelse')
@@ -173,7 +181,7 @@ try {
     // Et nytt valg i «Vis som», uten å laste siden på nytt: vinduet kommer for den nye.
     await som(pc, navnFor(mottaker1))
     await innen(15_000, 'vinduet', () => vindu(pc).isVisible())
-    const tekst = await vindu(pc).innerText()
+    const tekst = enLinje(await vindu(pc).innerText())
     krev(/Kan du overta Vakt 1/.test(tekst) && /Svar innen/.test(tekst), `vinduet: ${tekst}`)
     krev(!tekst.includes(NAVN.alma), 'vinduet sier hvem som gir bort vakten')
     const fokus = await pc.evaluate(() => document.activeElement?.textContent ?? '')
@@ -215,7 +223,7 @@ try {
     await innen(15_000, 'kortet', () => kort.isVisible())
     await kort.getByRole('button', { name: 'Overta vakten' }).click()
     await innen(15_000, 'vakten flyttet', async () => vaktI(navnFor(mottaker2), D_GI) === 'vakt1' && vaktI(NAVN.alma, D_GI) === '')
-    await innen(10_000, 'utfallet', async () => /Du har overtatt Vakt 1/.test(await pc.locator('.vfliste').innerText()))
+    await innen(10_000, 'utfallet', async () => /Du har overtatt Vakt 1/.test(enLinje(await pc.locator('.vfliste').innerText())))
     await bilde(pc, 'vf4-overtatt')
   })
 
@@ -236,12 +244,14 @@ try {
     await sanna.click()
     const beskjed = await linje.locator('.byttelinje__beskjed').innerText()
     krev(/er for tiden utilgjengelig for vaktforespørsler/.test(beskjed) && !/ferie/i.test(beskjed), `beskjeden: ${beskjed}`)
-    // Jonas: bekreftelsen med tabellen.
-    await linje.locator('.byttelinje__valg', { hasText: NAVN.jonas }).click()
+    // Jonas, den første vakten hans: bekreftelsen.
+    await linje.locator('.byttelinje__valg', { hasText: NAVN.jonas }).first().click()
     const dialog = vindu(pc)
     await innen(5_000, 'bekreftelsen', () => dialog.isVisible())
-    krev((await dialog.locator('.modallag__tittel').innerText()) === 'Foreslå vaktbytte med Jonas?', 'tittelen')
-    krev(/Vaktplanen endres først når Jonas har godtatt byttet\./.test(await dialog.innerText()), 'teksten om når planen endres')
+    const bekreftelse = enLinje(await dialog.innerText())
+    krev(/Spørre .*Jonas om å bytte vakt\?/.test(enLinje(await dialog.locator('.modallag__tittel').innerText())), `tittelen: ${bekreftelse}`)
+    krev(/Hvis Jonas godtar, får du Vakt 1 \S+ \d+\. \S+ i stedet for \S+ \d+\. \S+\./.test(bekreftelse), `setningen: ${bekreftelse}`)
+    krev(!/Vaktplanen endres først/.test(bekreftelse), 'teksten om når planen endres står fortsatt')
     await bilde(pc, 'vf5-bekreftelse')
     await dialog.getByRole('button', { name: 'Send forslaget' }).click()
     await innen(10_000, 'forslaget', async () => foresporselFor(NAVN.alma, D_ALMA) !== '')
@@ -250,22 +260,33 @@ try {
     // Jonas godtar i vinduet, som kommer av seg selv når han vises.
     await som(pc, NAVN.jonas)
     await innen(15_000, 'vinduet', () => vindu(pc).isVisible())
-    krev(/Alma Berg foreslår å bytte vakt med deg/.test(await vindu(pc).innerText()), 'spørsmålet om bytte')
+    const mottatt = enLinje(await vindu(pc).innerText())
+    krev(/Vil du bytte vakt med .*Alma\?/.test(enLinje(await vindu(pc).locator('.modallag__tittel').innerText())), `tittelen: ${mottatt}`)
+    krev(/Alma spør om du kan ta Vakt 1 \S+ \d+\. \S+ i stedet for \S+ \d+\. \S+\./.test(mottatt), `byttesetningen: ${mottatt}`)
+    krev(/Dine nærmeste vakter/.test(mottatt) && /Svar innen (kl\. \d\d\.\d\d|ca\. \d+ dager)/.test(mottatt), `vinduet: ${mottatt}`)
     await bilde(pc, 'vf5-mottaker')
-    // Smal skjerm: tabellen med pillene og datoene under får plass uten å rulle sidelengs, og hver dato står på én linje.
+    // Smal skjerm: vinduet med pillene får plass uten å rulle sidelengs, og datoen inne i hver pille står på én linje.
     await pc.setViewportSize({ width: 390, height: 844 })
-    await innen(5_000, 'tabellen på mobil', async () => (await vindu(pc).locator('.vfkort__bytte').isVisible()))
+    await innen(5_000, 'pillene på mobil', async () => (await vindu(pc).locator('.vfpille').first().isVisible()))
     const smal = await vindu(pc).evaluate((d: HTMLElement) => {
-      const t = d.querySelector('.vfkort__bytte') as HTMLElement
-      const datoer = [...d.querySelectorAll('.vfvakt__dato')] as HTMLElement[]
+      const datoer = [...d.querySelectorAll('.vfpille__dato')] as HTMLElement[]
       const linje = (e: HTMLElement) => e.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(e).fontSize)
-      return { over: t.scrollWidth - t.clientWidth, enLinje: datoer.every(linje), antall: datoer.length }
+      const innenfor = [...d.querySelectorAll('.vfpille')].every((p) => p.getBoundingClientRect().right <= d.getBoundingClientRect().right + 1)
+      return { over: d.scrollWidth - d.clientWidth, enLinje: datoer.every(linje), innenfor, antall: datoer.length }
     })
-    krev(smal.over <= 1 && smal.enLinje && smal.antall === 4, `tabellen på mobil: ${JSON.stringify(smal)}`)
+    krev(smal.over <= 1 && smal.enLinje && smal.innenfor && smal.antall > 0, `pillene på mobil: ${JSON.stringify(smal)}`)
     await bilde(pc, 'vf5-mottaker-mobil')
     await pc.setViewportSize({ width: 1440, height: 1000 })
     await vindu(pc).getByRole('button', { name: 'Godta bytte' }).click()
     await innen(15_000, 'byttet', async () => vaktI(NAVN.jonas, D_ALMA) === 'vakt1' && vaktI(NAVN.alma, D_JONAS) === 'vakt1')
+    await pc.keyboard.press('Escape')
+    // Bjella: vakten som pille, og hvem varselet gjelder (testmiljø).
+    await pc.locator('button[aria-label^="Varsler"]').first().click()
+    const varsler = pc.getByRole('dialog', { name: 'Varsler' })
+    await innen(10_000, 'pillen i bjella', async () => (await varsler.locator('.varsel__tittel .vfpille').count()) > 0)
+    const iBjella = enLinje(await varsler.innerText())
+    krev(/Du har nå Vakt 1 \S+ \d+\. \S+ i stedet for \S+ \d+\. \S+\./.test(iBjella) && iBjella.includes(`til ${NAVN.jonas}`), `bjella: ${iBjella.slice(0, 400)}`)
+    await bilde(pc, 'vf5-bjella')
     await pc.keyboard.press('Escape')
   })
 
@@ -327,6 +348,13 @@ try {
     await bilde(mobil, 'vf7-banner-mobil')
     const bredde = await mobil.evaluate(() => document.documentElement.scrollWidth)
     krev(bredde <= 390, `siden er bredere enn skjermen (${bredde})`)
+    const iBanneret = enLinje(await banner(mobil).innerText())
+    krev(/Kan du overta Vakt 1/.test(iBanneret) && /Svar innen/.test(iBanneret), `banneret: ${iBanneret}`)
+    // Svaret gis rett i banneret: avslaget sender vakten videre, og utfallet står der til det lukkes.
+    await banner(mobil).getByRole('button', { name: 'Avslå' }).tap()
+    await innen(15_000, 'avslaget', async () => aktivMottaker(f7) !== m)
+    await innen(5_000, 'utfallet i banneret', () => banner(mobil).getByRole('button', { name: 'Lukk' }).isVisible())
+    await bilde(mobil, 'vf7-banner-svart')
   })
 } finally {
   rydd()

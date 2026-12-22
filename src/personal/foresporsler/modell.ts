@@ -5,12 +5,14 @@
  * (`innkommende`), de hen har sendt (`utgaende`), og vaktene i fagmiljøet som
  * har en aktiv forespørsel (`bundne`), uten hvem som er spurt.
  *
- * Tekstene er de samme som i e-postene og varslene (`personal.vakttekst`,
- * `personal.fristtekst`): «Vakt 1 torsdag 14. januar», «onsdag 6. januar kl. 12.00».
+ * Tekstene har vakten som en pille (`Riktekst`): «Kan du overta [Vakt 1]
+ * tirsdag 29. desember?», og svarfristen sett fra nå: «kl. 08.13 i morgen»
+ * (`svarinnen`, Peder 22.12.2026).
  */
 import { formatDateLong } from '@delt/personal/dates'
-import { fristtekst } from '@delt/personal/vaktforesporsler'
+import { svarinnen } from '@delt/personal/vaktforesporsler'
 import type { IsoDate, StatusDefinition, TimeRange } from '@delt/personal/types'
+import { ukedagsdato } from '../datoer'
 import { liste, objekt, tekst } from '../kalender/data'
 import { lesBilde, type Profilbilde } from '../medarbeidere/modell'
 
@@ -50,10 +52,12 @@ export interface Vaktforesporsel {
   svarfrist: number | null
   /** Mottakeren har sett den i vinduet (på en av enhetene). */
   vist: boolean
-  /** Kollegaens vakt i et bytte, med kollegaens navn og profilbilde. */
-  motpart: { dato: IsoDate; oppforing: string; navn: string; bilde?: Profilbilde } | null
+  /** Kollegaens vakt i et bytte, med kollegaens navn, kortnavn («Jonas») og profilbilde. */
+  motpart: { dato: IsoDate; oppforing: string; navn: string; kort: string; bilde?: Profilbilde } | null
   /** Hvem som foreslår byttet (bare i et bytte: en overtakelse sier aldri hvem som gir vakten bort). */
   initiativtaker: string | null
+  /** Kortnavnet til den som foreslår byttet: «Alma», eller «Alma B.» når en annen heter Alma (`personal.kortnavn`). */
+  initiativtakerKort: string | null
   /** Profilbildet til den som foreslår byttet, når hen har et. */
   initiativtakerbilde?: Profilbilde
   /** Mottakerens egne registreringer den dagen hen ville fått vakten. */
@@ -105,7 +109,7 @@ const tidsrom = (v: unknown): TimeRange | undefined => {
   return typeof o.start === 'number' && typeof o.end === 'number' ? { start: o.start, end: o.end } : undefined
 }
 /** Tonen og ikonet til statusen; uten dem en nøytral tone og reserveikonet (`statusikon`). */
-const utseende = (o: Record<string, unknown>, navn: string): Statusutseende => ({
+export const utseende = (o: Record<string, unknown>, navn: string): Statusutseende => ({
   name: navn,
   icon: tekst(o.ikon) ?? '',
   tone: tekst(o.tone) ?? 'slate',
@@ -130,6 +134,9 @@ const linjer = (v: unknown): Kalenderlinje[] =>
       },
     ]
   })
+
+/** Fornavnet, når databasen ikke ga kortnavnet. */
+const fornavn = (navn: string): string => navn.trim().split(/\s+/)[0] ?? navn
 
 /** En forespørsel fra databasen, eller `null` når den ikke er den innloggedes. */
 export function lesForesporsel(v: unknown): Vaktforesporsel | null {
@@ -166,10 +173,12 @@ export function lesForesporsel(v: unknown): Vaktforesporsel | null {
             dato: motpartDato,
             oppforing: motpartOppforing,
             navn: tekst(m.navn) ?? 'Kollegaen',
+            kort: tekst(m.kort) ?? fornavn(tekst(m.navn) ?? 'Kollegaen'),
             ...lesBilde(m.bilde),
           }
         : null,
     initiativtaker: art === 'bytte' ? (tekst(o.initiativtaker) ?? 'En kollega') : null,
+    initiativtakerKort: art === 'bytte' ? (tekst(o.initiativtaker_kort) ?? fornavn(tekst(o.initiativtaker) ?? 'En kollega')) : null,
     ...(initiativtakerbilde ? { initiativtakerbilde } : {}),
     dagen: linjer(o.dagen),
     naermeste: linjer(o.naermeste),
@@ -223,15 +232,55 @@ export function lesEnkeltforesporsel(v: unknown, lest = Date.now()): Enkeltfores
 
 // --- Tekstene --------------------------------------------------------------------------------------
 
-/** «Vakt 1 torsdag 14. januar». */
-export const vakttekst = (navn: string, dato: IsoDate): string => `${navn} ${formatDateLong(dato, false)}`
+/**
+ * En tekst med vaktene som piller: ren tekst, eller deler der en vakt tegnes
+ * som pillen i kalenderen (`Riktekst` i `Vaktpille.tsx`). Det samme formatet
+ * som delene i bjella (`personal.vaktforesporsel_melding`).
+ */
+export type Tekstdel = string | { vakt: Statusutseende }
+export type Riktekst = string | readonly Tekstdel[]
 
-/** «onsdag 6. januar kl. 12.00» i fagmiljøets tidssone. */
-export const frist = (tidssone: string, ms: number): string => fristtekst(tidssone, ms)
+/** Teksten uten pillene, til skjermlesere og titler: vakten med navnet. */
+export const rentekst = (t: Riktekst): string => (typeof t === 'string' ? t : t.map((d) => (typeof d === 'string' ? d : d.vakt.name)).join(''))
 
-/** Spørsmålet til mottakeren: «Kan du overta Vakt 1 torsdag 14. januar?» eller «Ingrid foreslår å bytte vakt med deg». */
+/** «torsdag 14. januar», som i overskriftene og bjella. */
+export const dag = (dato: IsoDate): string => formatDateLong(dato, false)
+
+/** «tor 14. jan», der to datoer står i samme setning. */
+export const kortdag = (dato: IsoDate): string => ukedagsdato(dato).toLowerCase()
+
+/** «Vakt 1 torsdag 14. januar» som ren tekst. */
+export const vakttekst = (navn: string, dato: IsoDate): string => `${navn} ${dag(dato)}`
+
+/** Vakten i forespørselen som pille, og dagen: «[Vakt 1] torsdag 14. januar». */
+export const vakten = (f: Pick<Vaktforesporsel, 'utseende'>, dato: IsoDate): Tekstdel[] => [{ vakt: f.utseende }, ` ${dag(dato)}`]
+
+/** «Svar innen» … sett fra serverens klokke `naa`: «kl. 08.13», «kl. 08.13 i morgen» eller «ca. 3 dager». */
+export const frist = (tidssone: string, ms: number, naa: number): string => svarinnen(tidssone, ms, naa)
+
+/** Hva mottakeren av et bytte får og gir: «[Vakt 1] tor 31. des i stedet for fre 8. jan». */
+const byttet = (f: Vaktforesporsel, far: IsoDate, gir: IsoDate): Tekstdel[] => [{ vakt: f.utseende }, ` ${kortdag(far)} i stedet for ${kortdag(gir)}`]
+
+/** Spørsmålet til mottakeren som ren tekst: «Kan du overta Vakt 1 tirsdag 29. desember?» eller «Vil du bytte vakt med Alma?». */
 export function sporsmal(f: Vaktforesporsel): string {
-  return f.art === 'bytte' ? `${f.initiativtaker} foreslår å bytte vakt med deg` : `Kan du overta ${vakttekst(f.navn, f.dato)}?`
+  return f.art === 'bytte' ? `Vil du bytte vakt med ${f.initiativtakerKort}?` : `Kan du overta ${vakttekst(f.navn, f.dato)}?`
+}
+
+/** «Kan du overta [Vakt 1] tirsdag 29. desember?» */
+export const overtakelsessporsmal = (f: Vaktforesporsel): Tekstdel[] => ['Kan du overta ', ...vakten(f, f.dato), '?']
+
+/** «Alma spør om du kan ta [Vakt 1] tor 31. des i stedet for fre 8. jan.» */
+export const byttesporsmal = (f: Vaktforesporsel): Tekstdel[] =>
+  f.motpart ? [`${f.initiativtakerKort} spør om du kan ta `, ...byttet(f, f.dato, f.motpart.dato), '.'] : overtakelsessporsmal(f)
+
+/** Det mottakeren har den dagen hen ville fått vakten, når det er ingenting. */
+export const INGEN_ANDRE = 'Du har ingen andre oppgaver den dagen.'
+
+/** Etter et svar som gikk gjennom: «Du har overtatt [Vakt 1] tirsdag 29. desember.» eller «Du har nå [Vakt 1] … i stedet for …». */
+export function gjennomfort(f: Vaktforesporsel): Tekstdel[] {
+  if (f.art === 'bytte' && f.motpart)
+    return f.rolle === 'initiativtaker' ? ['Du har nå ', ...byttet(f, f.motpart.dato, f.dato), '.'] : ['Du har nå ', ...byttet(f, f.dato, f.motpart.dato), '.']
+  return ['Du har overtatt ', ...vakten(f, f.dato), '.']
 }
 
 /** Hvor mange timer det er igjen til fristen, når det er så lite at markeringen blir sterkere. */
@@ -244,43 +293,53 @@ export const snart = (svarfrist: number | null, naa: number): boolean => svarfri
 export const serverklokke = (f: Pick<Foresporsler, 'naa' | 'lest'>, enhet = Date.now()): number => f.naa + (enhet - f.lest)
 
 /** Status for en utgående forespørsel, til den som sendte den (§6.7: initiativtakeren får aldri vite hvem som er spurt). */
-export function statustekst(f: Vaktforesporsel, tidssone: string): string {
+export function statustekst(f: Vaktforesporsel, tidssone: string, naa: number): Tekstdel[] {
   if (f.art === 'bytte' && f.motpart) {
-    const svar = f.svarfrist ? ` Svarfrist ${frist(tidssone, f.svarfrist)}.` : ''
-    return `Venter på svar fra ${f.motpart.navn} om bytte med ${vakttekst(f.navn, f.motpart.dato)}.${svar}`
+    const kort = f.motpart.kort
+    const svar = f.svarfrist ? ` ${kort} svarer innen ${frist(tidssone, f.svarfrist, naa)}.` : ''
+    return [`Venter på svar fra ${kort}: du får `, ...byttet(f, f.motpart.dato, f.dato), `.${svar}`]
   }
-  return 'Søker etter noen som kan overta vakten.'
+  return ['Søker etter noen som kan overta vakten.']
 }
 
 export const ANSVAR = 'Du har fortsatt ansvar for vakten.'
 
 /** Det som står når lenken gjelder en forespørsel som ikke lenger er aktiv for den innloggede. */
-export function avsluttettekst(e: Extract<Enkeltforesporsel, { aktiv: false }>): string {
+export function avsluttettekst(e: Extract<Enkeltforesporsel, { aktiv: false }>, naa = Date.now()): Riktekst {
   const f = e.foresporsel
   const tilstand = f?.tilstand ?? e.tilstand
   if (f?.rolle === 'initiativtaker') {
-    const vakt = vakttekst(f.navn, f.dato)
-    const hvem = f.motpart?.navn ?? 'Kollegaen'
+    const vakt = vakten(f, f.dato)
     switch (tilstand) {
       case 'gjennomfort':
-        return f.art === 'bytte'
-          ? `Byttet med ${hvem} er gjennomført, og vaktplanen er oppdatert.`
-          : `${vakt} er overtatt av en kollega, og vaktplanen er oppdatert.`
+        return f.art === 'bytte' ? gjennomfort(f) : ['En kollega har overtatt ', ...vakt, '.']
       case 'ingen':
-        return `Ingen kunne overta ${vakt}. ${ANSVAR} Kontakt vaktplanansvarlig hvis du ikke kan ha den.`
+        return ['Ingen kunne overta ', ...vakt, `. ${ANSVAR} Kontakt vaktplanansvarlig hvis du ikke kan ha den.`]
       case 'avslatt':
       case 'utlopt':
-        return `Byttet med ${hvem} ble ikke noe av. Du har fortsatt ${vakt}.`
+        return [`Byttet med ${f.motpart?.kort ?? 'kollegaen'} ble ikke noe av. Du har fortsatt `, ...vakt, '.']
       case 'trukket':
         return 'Du har trukket forespørselen. Vaktplanen er ikke endret.'
       case 'aktiv':
-        return statustekst(f, e.tidssone)
+        return statustekst(f, e.tidssone, naa)
       default:
         return 'Forespørselen kan ikke gjennomføres lenger, og er avsluttet. Se vaktplanen for hvem som har vakten.'
     }
   }
-  if (tilstand === 'gjennomfort' && f)
-    return f.art === 'bytte' ? `Byttet er gjennomført. Du har nå ${vakttekst(f.navn, f.dato)}.` : `Du har overtatt ${vakttekst(f.navn, f.dato)}.`
+  if (tilstand === 'gjennomfort' && f) return gjennomfort(f)
   if (tilstand === 'utlopt') return 'Fristen for å svare er ute. Du trenger ikke gjøre noe.'
   return 'Forespørselen er ikke aktiv lenger. Du trenger ikke gjøre noe.'
+}
+
+/** Delene i et varsel i bjella (`deler` i hendelsen): tekst og vakter; `null` når varselet er eldre og bare har teksten. */
+export function lesDeler(v: unknown): Tekstdel[] | null {
+  const deler = liste(v).flatMap((x): Tekstdel[] => {
+    const o = objekt(x)
+    const t = tekst(o.t)
+    if (t !== null) return [t]
+    const vakt = objekt(o.vakt)
+    const navn = tekst(vakt.navn)
+    return navn ? [{ vakt: utseende(vakt, navn) }] : []
+  })
+  return deler.length ? deler : null
 }

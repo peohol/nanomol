@@ -5306,6 +5306,35 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.kortnavn(m personal.medarbeidere)
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  navn constant text := btrim(personal.medarbeidernavn(m));
+  mine constant text[] := regexp_split_to_array(navn, '\s+');
+  etternavn constant text := array_to_string(mine[2:], ' ');
+  andre text[];
+begin
+  select array_agg(array_to_string(x.deler[2:], ' ')) into andre
+  from (
+    select regexp_split_to_array(btrim(personal.medarbeidernavn(y)), '\s+') as deler
+    from personal.medarbeidere y
+    where y.fagmiljo_id = m.fagmiljo_id and y.id <> m.id
+  ) x
+  where x.deler[1] = mine[1];
+  if andre is null or etternavn = '' then
+    return mine[1];
+  end if;
+  if exists (select 1 from unnest(andre) e where left(e, 1) = left(etternavn, 1)) then
+    return navn;
+  end if;
+  return mine[1] || ' ' || left(etternavn, 1) || '.';
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.krev_endringsomfang(omfang text)
  RETURNS void
  LANGUAGE plpgsql
@@ -10249,8 +10278,10 @@ begin
     ut := ut || jsonb_build_object('motpart', jsonb_build_object(
       'dato', f.motpart_dato, 'oppforing', f.motpart_oppforing_id,
       'navn', (select personal.medarbeidernavn(x) from personal.medarbeidere x where x.id = f.motpart),
+      'kort', (select personal.kortnavn(x) from personal.medarbeidere x where x.id = f.motpart),
       'bilde', personal.medarbeiderbilde(f.motpart)),
       'initiativtaker', (select personal.medarbeidernavn(x) from personal.medarbeidere x where x.id = f.initiativtaker),
+      'initiativtaker_kort', (select personal.kortnavn(x) from personal.medarbeidere x where x.id = f.initiativtaker),
       'initiativtaker_bilde', personal.medarbeiderbilde(f.initiativtaker));
     if rolle = 'initiativtaker' then
       ut := ut || jsonb_build_object('svarfrist', (
@@ -10302,47 +10333,57 @@ CREATE OR REPLACE FUNCTION personal.vaktforesporsel_melding(f personal.vaktfores
  SET search_path TO ''
 AS $function$
 declare
-  vakt constant text := personal.vakttekst(f.fagmiljo_id, f.dato, f.status_id);
-  motvakt constant text := case when f.art = 'bytte' then personal.vakttekst(f.fagmiljo_id, f.motpart_dato, f.status_id) end;
+  vakt constant jsonb := jsonb_build_object('vakt', personal.statusmerke(personal.regler_for(f.fagmiljo_id, f.dato), f.status_id));
+  dag constant text := personal.datofrase(f.dato);
+  motdag constant text := case when f.art = 'bytte' then personal.datofrase(f.motpart_dato) end;
   frist timestamptz;
+  deler jsonb;
   inne text;
-  epost text;
-  navn text;
+  kort text;
 begin
   if art = 'ny' then
     select m.svarfrist into frist from personal.vaktforesporsel_mottakere m
     where m.foresporsel_id = f.id and m.medarbeider_id = mottaker and m.avsluttet is null;
-    select personal.medarbeidernavn(x) into navn from personal.medarbeidere x where x.id = f.initiativtaker;
-    inne := case f.art
-      when 'overtakelse' then format('Kan du overta %s?', vakt)
-      else format('%s foreslår et vaktbytte: du tar %s, og %s tar %s.', navn, vakt, navn, motvakt)
+    select personal.kortnavn(x) into kort from personal.medarbeidere x where x.id = f.initiativtaker;
+    deler := case f.art
+      when 'overtakelse' then jsonb_build_array(jsonb_build_object('t', 'Kan du overta '), vakt, jsonb_build_object('t', format(' %s?', dag)))
+      else jsonb_build_array(jsonb_build_object('t', format('%s spør om du kan ta ', kort)), vakt,
+        jsonb_build_object('t', format(' %s i stedet for %s.', dag, motdag)))
     end;
-    epost := format('Du har fått en vaktforespørsel i Nanomol. Svar innen %s.', personal.fristtekst(f.fagmiljo_id, frist));
+  else
+    deler := case art
+      when 'overtatt' then case when mottaker = f.initiativtaker
+        then jsonb_build_array(jsonb_build_object('t', 'En kollega har overtatt '), vakt, jsonb_build_object('t', format(' %s.', dag)))
+        else jsonb_build_array(jsonb_build_object('t', 'Du har overtatt '), vakt, jsonb_build_object('t', format(' %s.', dag))) end
+      when 'byttet' then case when mottaker = f.initiativtaker
+        then jsonb_build_array(jsonb_build_object('t', 'Du har nå '), vakt, jsonb_build_object('t', format(' %s i stedet for %s.', motdag, dag)))
+        else jsonb_build_array(jsonb_build_object('t', 'Du har nå '), vakt, jsonb_build_object('t', format(' %s i stedet for %s.', dag, motdag))) end
+      when 'avslatt' then jsonb_build_array(jsonb_build_object('t', 'Byttet ble ikke godtatt. Du har fortsatt '), vakt, jsonb_build_object('t', format(' %s.', dag)))
+      when 'utlopt' then jsonb_build_array(jsonb_build_object('t', 'Byttet ble ikke besvart i tide. Du har fortsatt '), vakt, jsonb_build_object('t', format(' %s.', dag)))
+      when 'ingen' then jsonb_build_array(jsonb_build_object('t', 'Ingen kunne overta '), vakt,
+        jsonb_build_object('t', format(' %s. Du har den fortsatt. Kontakt vaktplanansvarlig om du ikke kan ha den.', dag)))
+      else case f.art
+        when 'bytte' then jsonb_build_array(jsonb_build_object('t', 'Byttet av '), vakt,
+          jsonb_build_object('t', format(' %s kan ikke gjennomføres lenger. Se vaktplanen for hvem som har vaktene.', dag)))
+        else jsonb_build_array(jsonb_build_object('t', 'Forespørselen om '), vakt,
+          jsonb_build_object('t', format(' %s gjelder ikke lenger. Se vaktplanen for hvem som har vakten.', dag))) end
+    end;
+  end if;
+  inne := (select string_agg(coalesce(d ->> 't', d -> 'vakt' ->> 'navn', 'Vakten'), '' order by i) from jsonb_array_elements(deler) with ordinality x(d, i));
+  if art = 'ny' then
     return jsonb_build_object(
       'inne', inne,
+      'deler', deler,
       'tittel', 'Vaktforespørsel',
       'push', format('Du har fått en vaktforespørsel. Svar innen %s.', personal.fristtekst(f.fagmiljo_id, frist)),
       'emne', 'Vaktforespørsel i Nanomol',
-      'epost', epost,
+      'epost', format('Du har fått en vaktforespørsel i Nanomol. Svar innen %s.', personal.fristtekst(f.fagmiljo_id, frist)),
       'lenke', 'Se og besvar forespørselen',
       'senest', frist);
   end if;
-  inne := case art
-    when 'overtatt' then case when mottaker = f.initiativtaker
-      then format('En kollega har overtatt %s. Vakten er ikke lenger din.', vakt)
-      else format('Du har overtatt %s.', vakt) end
-    when 'byttet' then case when mottaker = f.initiativtaker
-      then format('Vaktbyttet er gjennomført: du har nå %s i stedet for %s.', motvakt, vakt)
-      else format('Vaktbyttet er gjennomført: du har nå %s i stedet for %s.', vakt, motvakt) end
-    when 'avslatt' then format('Vaktbyttet ble ikke godtatt. %s er fortsatt din.', vakt)
-    when 'utlopt' then format('Vaktbyttet ble ikke besvart innen fristen. %s er fortsatt din.', vakt)
-    when 'ingen' then format('Ingen kunne overta %s. Vakten er fortsatt din. Kontakt vaktplanansvarlig om du ikke kan ha den.', vakt)
-    else case f.art
-      when 'bytte' then format('Vaktbyttet med %s kan ikke gjennomføres lenger, og forespørselen er avsluttet. Se vaktplanen for hvem som har vaktene.', vakt)
-      else format('Forespørselen om %s gjelder ikke lenger. Se vaktplanen for hvem som har vakten.', vakt) end
-  end;
   return jsonb_build_object(
     'inne', inne,
+    'deler', deler,
     'tittel', 'Vaktforespørsel',
     'push', 'Det er nytt om en vaktforespørsel. Trykk for å se.',
     'emne', 'Vaktforespørsel i Nanomol',
@@ -10404,13 +10445,15 @@ declare
   sti constant text := personal.vaktforesporsel_sti(f);
   nokkel constant text := personal.vaktforesporsel_nokkel(f, mottaker, art);
   bjellegruppe constant text := 'vaktforesporsel:' || f.id || ':' || mottaker;
+  -- Bare syntetiske medarbeidere har et syntetisk navn, og de finnes bare i et testmiljø.
+  til constant text := (select x.syntetisk_navn from personal.medarbeidere x where x.id = mottaker);
   b uuid;
 begin
   delete from public.varsler v where v.gruppe = bjellegruppe and v.kategori = 'vaktforesporsler';
   for b in select x from personal.varselmottakere(f.fagmiljo_id, mottaker) x loop
     insert into public.varsler (mottaker_id, kategori, gruppe, fagmiljo_id, omfang, hendelser)
-    values (b, 'vaktforesporsler', bjellegruppe, f.fagmiljo_id, 'personal', jsonb_build_array(jsonb_build_object(
-      'kl', now(), 'art', art, 'tekst', m ->> 'inne', 'sti', sti, 'vaktforesporsel', f.id)));
+    values (b, 'vaktforesporsler', bjellegruppe, f.fagmiljo_id, 'personal', jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
+      'kl', now(), 'art', art, 'tekst', m ->> 'inne', 'tekstdeler', m -> 'deler', 'til', til, 'sti', sti, 'vaktforesporsel', f.id))));
     perform intern.planlegg_enhetsvarsler('vaktforesporsel', jsonb_build_array(jsonb_build_object(
       'bruker', b, 'fagmiljo', f.fagmiljo_id, 'nokkel', nokkel, 'tittel', m ->> 'tittel', 'tekst', m ->> 'push',
       'sti', sti, 'kl', now(), 'data', jsonb_build_object('foresporsel', f.id, 'medarbeider', mottaker, 'art', art))));
