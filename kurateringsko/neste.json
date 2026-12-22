@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-22T16:12:16.966Z",
+  "oppdatert_kl": "2026-12-22T16:15:40.591Z",
   "malt_kl": "2026-12-22T09:07:03.257Z",
   "antall": {
-    "klar": 82,
-    "reservert": 0,
+    "klar": 81,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
@@ -12,22 +12,17 @@
     "utenfor": 1
   },
   "maks_aktive": 3,
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "aktive": [
     {
       "stoff": "perampanel",
-      "modus": "de_novo",
-      "poeng": 470,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "13 av 13 redaksjonelle seksjoner er tomme.",
-        "Bare 0 referanser."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "perampanel-0148",
+      "okt": "kurateringsko/okt/20261222-161501",
+      "frist_kl": "2026-12-22T19:15:40.591Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "pregabalin",
       "modus": "de_novo",
@@ -142,6 +137,18 @@
         "Ingen kuratering å regne alderen fra.",
         "13 av 13 redaksjonelle seksjoner er tomme.",
         "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "tramadol",
+      "modus": "oppfolging",
+      "poeng": 426.1,
+      "grunner": [
+        "Oppfølging: 10 kontrollpunkter ble stoppet av sikkerhetsfilteret i kurateringen publisert 2026-12-15 (viktige_data/toksisk_omrade; viktige_data/alvorlig_intoksikasjon; virkninger/Fenomenologi; toksisitet_forgiftning; toksisitet_forgiftning/Toksisk dose og eksponering; toksisitet_forgiftning/Toksiske konsentrasjoner; toksisitet_forgiftning/Klinisk forgiftningsbilde; toksisitet_forgiftning/Alvorlige komplikasjoner; toksisitet_forgiftning/Toksikokinetiske særtrekk; toksisitet_forgiftning/Behandling ved forgiftning).",
+        "Sist kuratert 2026-12-15.",
+        "3 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 47 elementer har ingen kilde."
       ],
       "tidligst_kl": null
     }
