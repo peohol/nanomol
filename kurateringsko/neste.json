@@ -1,11 +1,11 @@
 {
-  "oppdatert_kl": "2026-12-22T03:36:09.258Z",
+  "oppdatert_kl": "2026-12-22T03:38:45.251Z",
   "malt_kl": "2026-12-22T00:40:44.295Z",
   "antall": {
-    "klar": 83,
+    "klar": 84,
     "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 2,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 48,
     "blokkert": 2,
@@ -15,6 +15,20 @@
   "aktive": [],
   "holdes_tilbake": null,
   "neste": [
+    {
+      "stoff": "klobazam",
+      "modus": "de_novo",
+      "poeng": 1470,
+      "grunner": [
+        "Fortsetter den avbrutte kurateringen klobazam-0146.",
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
     {
       "stoff": "lakosamid",
       "modus": "de_novo",
@@ -131,31 +145,12 @@
         "Bare 0 referanser."
       ],
       "tidligst_kl": null
-    },
-    {
-      "stoff": "tiagabin",
-      "modus": "de_novo",
-      "poeng": 470,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "13 av 13 redaksjonelle seksjoner er tomme.",
-        "Bare 0 referanser."
-      ],
-      "tidligst_kl": null
     }
   ],
   "til_gjennomgang": [
     {
       "stoff": "etosuksimid",
       "gren": "b38a0089-8876-41e0-a327-c9b5d1569dc1",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
-    },
-    {
-      "stoff": "klobazam",
-      "gren": "29774cee-5f41-43a4-acbf-129ff6f454a4",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
     }
