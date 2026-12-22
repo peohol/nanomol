@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-22T15:21:03.150Z. Stoffene sist lest fra databasen 2026-12-22T09:07:03.257Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-22T15:22:13.369Z. Stoffene sist lest fra databasen 2026-12-22T09:07:03.257Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 82 · Reservert: 1 · Publisert: 51 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **lakosamid** (lakosamid-0147), frist 2026-12-22T18:21:03.150Z
+- **lakosamid** (lakosamid-0147), frist 2026-12-22T18:22:13.369Z: Grenen åpnet
 
 ## Til gjennomgang
 
