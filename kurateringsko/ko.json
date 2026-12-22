@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-22T18:12:18.054Z",
+  "oppdatert_kl": "2026-12-22T18:14:10.059Z",
   "malt_kl": "2026-12-22T09:07:03.257Z",
   "teller": 149,
   "stoffer": {
@@ -12455,8 +12455,29 @@
           "kjoring": "https://github.com/peohol/nanomol/actions/runs/51132696645"
         }
       },
-      "besvart_commit": null,
+      "besvart_commit": "b56821ba3aed57dab23c930b887f719dca50386b",
       "sist_brukt_kl": "2026-12-22T18:12:18.054Z"
+    },
+    "kurateringsko/okt/20261222-181330": {
+      "ider": [
+        "reserver-1"
+      ],
+      "siste": {
+        "id": "reserver-1",
+        "sha256": "c494c75e0b3508b0d0abb9b778d8074faf6ad4a8567dec1a629995ea1ff0b9d0",
+        "svar": {
+          "versjon": 1,
+          "foresporsel_id": "reserver-1",
+          "foresporsel_sha256": "c494c75e0b3508b0d0abb9b778d8074faf6ad4a8567dec1a629995ea1ff0b9d0",
+          "handling": "reserver",
+          "utfall": "avvist",
+          "melding": "primidon kan ikke reserveres nå: perampanel skal rettes eller fortsettes først.",
+          "behandlet_kl": "2026-12-22T18:14:10.059Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/51133122793"
+        }
+      },
+      "besvart_commit": null,
+      "sist_brukt_kl": "2026-12-22T18:14:10.059Z"
     }
   }
 }
