@@ -17,6 +17,7 @@
 -- 20261222083000_personal_vaktforesporsler_enklere.sql.
 
 alter table personal.vaktforesporsler add column varsles_kl timestamptz, add column forventet_frist timestamptz;
+-- validerer-eksisterende-rader: kolonnene er nye og null i alle eldre rader, og tilstandene er de samme som før pluss to nye.
 alter table personal.vaktforesporsler add constraint vaktforesporsler_venter check (
   (varsles_kl is null) = (forventet_frist is null) and (varsles_kl is null or (art = 'bytte' and tilstand = 'aktiv')));
 alter table personal.vaktforesporsler drop constraint vaktforesporsler_tilstand;
