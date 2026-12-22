@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-22T00:41:41.394Z",
+  "oppdatert_kl": "2026-12-22T03:36:09.258Z",
   "malt_kl": "2026-12-22T00:40:44.295Z",
   "teller": 146,
   "stoffer": {
@@ -11469,8 +11469,8 @@
         "jobbgren": "kuratorjobb/klobazam-0146",
         "registrert_kl": "2026-12-22T00:40:44.295Z",
         "status": "klar",
-        "revisjon": 7,
-        "kontrollrunde": 1
+        "revisjon": 12,
+        "kontrollrunde": 4
       },
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -11519,6 +11519,12 @@
           "hendelse": "gren_klar",
           "oppgave": "klobazam-0146",
           "melding": "Grenen: klar, revisjon 7, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-22T03:36:09.258Z",
+          "hendelse": "gren_klar",
+          "oppgave": "klobazam-0146",
+          "melding": "Grenen: klar, revisjon 12, kontrollrunde 4."
         }
       ]
     },
@@ -12097,6 +12103,7 @@
     },
     "kurateringsko/okt/20261221-215103": {
       "ider": [
+        "fullfort-3",
         "blokkert-2",
         "blokkert-1",
         "reserver-2",
@@ -12104,21 +12111,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "blokkert-2",
-        "sha256": "4e685a96db743d9cc4c846f271d7a63fd7aa058779c18fe5f6b0a09c085b5bc2",
+        "id": "fullfort-3",
+        "sha256": "aa88771a0492607f9356d01d720b9fba30876b08bf6a91dfd5b8a5cf560bbd5c",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "blokkert-2",
-          "foresporsel_sha256": "4e685a96db743d9cc4c846f271d7a63fd7aa058779c18fe5f6b0a09c085b5bc2",
-          "handling": "blokkert",
-          "utfall": "ok",
-          "melding": "eslikarbazepin er blokkert til et menneske har sett på det.",
-          "behandlet_kl": "2026-12-21T21:58:13.770Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50908887059"
+          "foresporsel_id": "fullfort-3",
+          "foresporsel_sha256": "aa88771a0492607f9356d01d720b9fba30876b08bf6a91dfd5b8a5cf560bbd5c",
+          "handling": "fullfort",
+          "utfall": "avvist",
+          "melding": "Oppgaven eslikarbazepin-0144 er ikke reservert lenger (blokkert). Reserver på nytt for å fortsette.",
+          "behandlet_kl": "2026-12-22T03:36:09.258Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50964488358"
         }
       },
       "besvart_commit": "a918162bc5f1c9a9d6dde97d3232593ffab9c94d",
-      "sist_brukt_kl": "2026-12-21T21:58:13.770Z"
+      "sist_brukt_kl": "2026-12-22T03:36:09.258Z"
     },
     "kurateringsko/okt/20261221-215350": {
       "ider": [
