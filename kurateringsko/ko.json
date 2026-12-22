@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-22T03:38:45.251Z",
+  "oppdatert_kl": "2026-12-22T03:40:25.004Z",
   "malt_kl": "2026-12-22T00:40:44.295Z",
   "teller": 146,
   "stoffer": {
@@ -12122,6 +12122,7 @@
     },
     "kurateringsko/okt/20261221-215103": {
       "ider": [
+        "reserver-5",
         "fullfort-3",
         "blokkert-2",
         "blokkert-1",
@@ -12130,21 +12131,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "",
-        "sha256": "8b4d4f1c1275a480b2948b4b1a22a148fa000737d4dde6cb917ef65d79fa24ee",
+        "id": "reserver-5",
+        "sha256": "29ecfa2c193010e71c83249f4ae7b2d6917d01232cdcc1c664f34c97aff0937c",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": null,
-          "foresporsel_sha256": "8b4d4f1c1275a480b2948b4b1a22a148fa000737d4dde6cb917ef65d79fa24ee",
-          "handling": null,
+          "foresporsel_id": "reserver-5",
+          "foresporsel_sha256": "29ecfa2c193010e71c83249f4ae7b2d6917d01232cdcc1c664f34c97aff0937c",
+          "handling": "reserver",
           "utfall": "avvist",
-          "melding": "Forespørselen kan ikke brukes: Feltet gren hører ikke til handlingen reserver. Feltet gjenoppta hører ikke til handlingen reserver.",
-          "behandlet_kl": "2026-12-22T03:38:45.251Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50964863598"
+          "melding": "eslikarbazepin kan ikke reserveres nå: blokkert.",
+          "behandlet_kl": "2026-12-22T03:40:25.004Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50965092032"
         }
       },
       "besvart_commit": "a918162bc5f1c9a9d6dde97d3232593ffab9c94d",
-      "sist_brukt_kl": "2026-12-22T03:38:45.251Z"
+      "sist_brukt_kl": "2026-12-22T03:40:25.004Z"
     },
     "kurateringsko/okt/20261221-215350": {
       "ider": [
