@@ -10017,6 +10017,10 @@ begin
   if f.art = 'overtakelse' then
     update personal.vaktforesporsler x set overtatt_av = meg where x.id = f.id;
   end if;
+  -- Godtatt før kollegaen var varslet: vakten hens var ikke reservert, og de andre byttene som ventet på den, faller bort.
+  if f.varsles_kl is not null then
+    perform personal.reserver_vakter(f.id, array[f.motpart_oppforing_id]);
+  end if;
   perform personal.avslutt_vaktforesporsel(f.id, 'gjennomfort');
   select * into f from personal.vaktforesporsler x where x.id = f.id;
   return personal.vaktforesporsel_json(f, meg);
@@ -10878,7 +10882,8 @@ begin
     raise exception 'Du kan bare spørre om dine egne vakter.' using errcode = '42501';
   end if;
   if art is null or art not in ('overtakelse', 'bytte') or jsonb_typeof(foresporsel -> 'sluttfrist') is distinct from 'string'
-     or (art = 'bytte') <> (foresporsel ? 'motpart_oppforing') then
+     or (art = 'bytte') <> (foresporsel ? 'motpart_oppforing')
+     or (foresporsel ? 'varsling' and (art <> 'bytte' or foresporsel ? 'mottaker')) then
     raise exception 'Forespørselen har feil form.' using errcode = '22023';
   end if;
   select * into a from personal.oppforinger o where o.id = (foresporsel ->> 'oppforing')::uuid and o.fagmiljo_id = fm;
@@ -10919,17 +10924,24 @@ begin
   if (foresporsel ->> 'sluttfrist')::timestamptz <= now() then
     raise exception 'Det er for kort tid til vakten. Kontakt vaktplanansvarlig.' using errcode = '22023';
   end if;
-  insert into personal.vaktforesporsler (fagmiljo_id, art, initiativtaker, oppforing_id, dato, status_id, motpart, motpart_oppforing_id, motpart_dato, sluttfrist, vurderes_kl)
+  insert into personal.vaktforesporsler (fagmiljo_id, art, initiativtaker, oppforing_id, dato, status_id, motpart, motpart_oppforing_id, motpart_dato, sluttfrist, vurderes_kl, varsles_kl, forventet_frist)
   values (fm, art, meg, a.id, a.dato, a.status_id, b.medarbeider_id, b.id, b.dato, (foresporsel ->> 'sluttfrist')::timestamptz,
-    coalesce((foresporsel ->> 'vurderes')::timestamptz, now()))
+    coalesce((foresporsel ->> 'vurderes')::timestamptz, now()),
+    (foresporsel -> 'varsling' ->> 'kl')::timestamptz, (foresporsel -> 'varsling' ->> 'frist')::timestamptz)
   returning * into f;
-  insert into personal.vaktforesporsel_vakter (oppforing_id, foresporsel_id)
-  select x, f.id from unnest(array[a.id, b.id]) x where x is not null;
+  -- Bare den egne vakten til kollegaen er varslet: til da disponerer hen vakten sin fritt (#1258).
+  perform personal.reserver_vakter(f.id, array[a.id, case when f.varsles_kl is null then b.id end]);
   if foresporsel ? 'mottaker' then
     if art = 'bytte' and (foresporsel -> 'mottaker' ->> 'medarbeider')::uuid <> b.medarbeider_id then
       raise exception 'Forespørselen har feil form.' using errcode = '22023';
     end if;
     perform personal.spor_vaktforesporsel(f, (foresporsel -> 'mottaker' ->> 'medarbeider')::uuid, (foresporsel -> 'mottaker' ->> 'svarfrist')::timestamptz);
+  elsif f.varsles_kl is not null then
+    if f.varsles_kl <= now() or f.forventet_frist is null or f.forventet_frist <= f.varsles_kl or f.forventet_frist > f.sluttfrist then
+      raise exception 'Forespørselen har feil form.' using errcode = '22023';
+    end if;
+    perform personal.vaktforesporsel_varsle(f, 'tilgjengelig', f.motpart);
+    perform personal.ring_foresporsler(fm, array[f.motpart]);
   elsif art = 'bytte' then
     raise exception 'Forespørselen har feil form.' using errcode = '22023';
   end if;
@@ -12177,9 +12189,14 @@ begin
     meg := personal.meg(f, bruker);
   end if;
   if start is null or slutt is null then
-    select least(x.dato, coalesce(x.motpart_dato, x.dato), i_dag) - 400, greatest(x.dato, coalesce(x.motpart_dato, x.dato)) + 60
+    -- Med de andre byttene som venter på den samme vakten: de vurderes sammen (#1258).
+    select least(min(y.dato), min(coalesce(y.motpart_dato, y.dato)), i_dag) - 400, greatest(max(y.dato), max(coalesce(y.motpart_dato, y.dato))) + 60
     into start, slutt
-    from personal.vaktforesporsler x where x.id = personal_vaktforesporsel_grunnlag.foresporsel and x.fagmiljo_id = f;
+    from personal.vaktforesporsler x
+    join personal.vaktforesporsler y on y.id = x.id or (x.varsles_kl is not null and y.varsles_kl is not null
+      and y.tilstand = 'aktiv' and y.motpart_oppforing_id = x.motpart_oppforing_id)
+    where x.id = personal_vaktforesporsel_grunnlag.foresporsel and x.fagmiljo_id = f
+    having count(*) > 0;
     if start is null then
       raise exception 'Finnes ikke.' using errcode = 'P0002';
     end if;
@@ -12197,6 +12214,10 @@ begin
       ), '[]'::jsonb))
       from personal.vaktforesporsler x where x.id = personal_vaktforesporsel_grunnlag.foresporsel and x.fagmiljo_id = f
     ),
+    'ventende', coalesce((
+      select jsonb_agg(to_jsonb(x) order by x.opprettet_kl, x.id) from personal.vaktforesporsler x
+      where x.fagmiljo_id = f and x.tilstand = 'aktiv' and x.varsles_kl is not null
+    ), '[]'::jsonb),
     'mottatt', coalesce((
       select jsonb_agg(jsonb_build_object('medarbeider', r.medarbeider_id, 'kl', r.mottatt_kl) order by r.mottatt_kl)
       from personal.mottatte_vaktforesporsler r where r.fagmiljo_id = f and r.mottatt_kl > now() - interval '30 days'
@@ -12247,6 +12268,11 @@ begin
     -- Venter den på en mottaker (alle skjermet nå), vurderes den på nytt med en gang.
     update personal.vaktforesporsler x set vurderes_kl = least(x.vurderes_kl, now())
     where x.id = personal_vaktforesporsel_hopp.foresporsel and x.vurderes_kl is not null;
+  elsif til = 'varsling' then
+    -- Serveren regner kollegaen som tilbake nå, og tar steget rett etterpå.
+    if not exists (select 1 from personal.vaktforesporsler x where x.id = personal_vaktforesporsel_hopp.foresporsel and x.varsles_kl is not null) then
+      raise exception 'Forespørselen venter ikke på varsling.' using errcode = 'PT409';
+    end if;
   else
     raise exception 'Ukjent frist.' using errcode = '22023';
   end if;
@@ -12263,7 +12289,19 @@ declare
   f personal.vaktforesporsler;
   aktiv uuid;
   spurt integer;
+  d date;
 begin
+  -- Kollegaen varsles, og vakten hens reserveres: dagene låses før forespørselen, som når en ny lages eller godtas,
+  -- så to forespørsler om den samme vakten aldri reserverer den samtidig.
+  if steg ? 'varsle' then
+    perform personal.las_oppsett(personal_vaktforesporsel_steg.fagmiljo);
+    for d in
+      select distinct y from personal.vaktforesporsler x cross join lateral unnest(array[x.dato, x.motpart_dato]) y
+      where x.id = personal_vaktforesporsel_steg.foresporsel and x.fagmiljo_id = personal_vaktforesporsel_steg.fagmiljo and y is not null order by 1
+    loop
+      perform personal.las_dag(personal_vaktforesporsel_steg.fagmiljo, d);
+    end loop;
+  end if;
   select * into f from personal.vaktforesporsler x
   where x.id = personal_vaktforesporsel_steg.foresporsel and x.fagmiljo_id = personal_vaktforesporsel_steg.fagmiljo for update;
   if not found or f.tilstand <> 'aktiv' then
@@ -12271,7 +12309,9 @@ begin
   end if;
   select m.medarbeider_id into aktiv from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id and m.avsluttet is null;
   select count(*) into spurt from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id;
-  if aktiv is distinct from (forventet ->> 'aktiv')::uuid or spurt <> coalesce((forventet ->> 'spurt')::integer, -1) then
+  if aktiv is distinct from (forventet ->> 'aktiv')::uuid or spurt <> coalesce((forventet ->> 'spurt')::integer, -1)
+     or f.varsles_kl is distinct from (forventet -> 'venter' ->> 'varsles')::timestamptz
+     or (f.varsles_kl is not null and f.vurderes_kl is distinct from (forventet -> 'venter' ->> 'vurderes')::timestamptz) then
     raise exception 'Forespørselen er endret imens.' using errcode = 'PT409';
   end if;
   if steg ? 'avslutt_mottaker' and aktiv is not null then
@@ -12283,12 +12323,53 @@ begin
     perform personal.ring_foresporsler(f.fagmiljo_id, array[aktiv]);
   end if;
   if steg ? 'avslutt' then
-    if steg ->> 'avslutt' not in ('ingen', 'ugyldig', 'utlopt', 'avslatt') then
+    if steg ->> 'avslutt' not in ('ingen', 'ugyldig', 'utlopt', 'avslatt', 'bortfalt', 'for_sent') then
       raise exception 'Ukjent steg.' using errcode = '22023';
     end if;
     perform personal.avslutt_vaktforesporsel(f.id, steg ->> 'avslutt');
   elsif steg ? 'spor' then
     perform personal.spor_vaktforesporsel(f, (steg -> 'spor' ->> 'medarbeider')::uuid, (steg -> 'spor' ->> 'svarfrist')::timestamptz);
+  elsif steg ? 'varsle' then
+    if f.varsles_kl is null
+       -- En eldre forespørsel om den samme vakten som ikke er vurdert, går foran.
+       or exists (
+         select 1 from personal.vaktforesporsler x
+         where x.tilstand = 'aktiv' and x.varsles_kl is not null and x.motpart_oppforing_id = f.motpart_oppforing_id
+           and (x.opprettet_kl, x.id) < (f.opprettet_kl, f.id)
+           and not coalesce(steg -> 'varsle' -> 'forbi', '[]'::jsonb) ? x.id::text)
+       or not exists (
+         select 1 from personal.oppforinger o where o.id = f.oppforing_id and o.medarbeider_id = f.initiativtaker
+           and o.revisjon = (steg -> 'varsle' ->> 'revisjon')::bigint)
+       or not exists (
+         select 1 from personal.oppforinger o where o.id = f.motpart_oppforing_id and o.medarbeider_id = f.motpart
+           and o.revisjon = (steg -> 'varsle' ->> 'motpart_revisjon')::bigint)
+       or exists (select 1 from personal.vaktforesporsel_vakter v where v.oppforing_id = f.motpart_oppforing_id) then
+      raise exception 'Forespørselen er endret imens.' using errcode = 'PT409';
+    end if;
+    update personal.vaktforesporsler x set varsles_kl = null, forventet_frist = null where x.id = f.id returning * into f;
+    perform personal.reserver_vakter(f.id, array[f.motpart_oppforing_id]);
+    perform personal.spor_vaktforesporsel(f, f.motpart, (steg -> 'varsle' ->> 'svarfrist')::timestamptz);
+    perform personal.ring_foresporsler(f.fagmiljo_id, array[f.initiativtaker]);
+  elsif steg ? 'varsling' then
+    if f.varsles_kl is null then
+      raise exception 'Ukjent steg.' using errcode = '22023';
+    end if;
+    -- Partene ser det nye tidspunktet uten å laste på nytt, men får ingen beskjed om at det er flyttet.
+    if (f.varsles_kl, f.forventet_frist) is distinct from ((steg -> 'varsling' ->> 'kl')::timestamptz, (steg -> 'varsling' ->> 'frist')::timestamptz) then
+      perform personal.ring_foresporsler(f.fagmiljo_id, array[f.initiativtaker, f.motpart]);
+    end if;
+    update personal.vaktforesporsler x set varsles_kl = (steg -> 'varsling' ->> 'kl')::timestamptz,
+      forventet_frist = (steg -> 'varsling' ->> 'frist')::timestamptz, vurderes_kl = (steg ->> 'vurderes')::timestamptz
+    where x.id = f.id;
+  elsif steg ? 'svarfrist' then
+    -- Fri registrert etter varselet: fristen kan bare bli lengre, og aldri senere enn sluttfristen.
+    if (steg ->> 'svarfrist')::timestamptz > f.sluttfrist then
+      raise exception 'Svarfristen må være senest ved sluttfristen.' using errcode = '22023';
+    end if;
+    update personal.vaktforesporsel_mottakere m set svarfrist = greatest(m.svarfrist, (steg ->> 'svarfrist')::timestamptz)
+    where m.foresporsel_id = f.id and m.avsluttet is null;
+    update personal.vaktforesporsler x set vurderes_kl = null where x.id = f.id;
+    perform personal.ring_foresporsler(f.fagmiljo_id, array[f.initiativtaker, f.motpart]);
   else
     update personal.vaktforesporsler x set vurderes_kl = (steg ->> 'vurderes')::timestamptz where x.id = f.id;
   end if;
@@ -12348,15 +12429,22 @@ begin
       where meg is not null and m.medarbeider_id = meg and m.avsluttet is null and f.tilstand = 'aktiv'
         and f.fagmiljo_id = personal_vaktforesporsler.fagmiljo
     ), '[]'::jsonb),
+    -- Byttene hen kan se og svare på mens hen har fri, eldst først. For seg, så banneret og vinduet ikke tar dem med.
+    'ventende', coalesce((
+      select jsonb_agg(personal.vaktforesporsel_json(f, meg) order by f.opprettet_kl, f.id)
+      from personal.vaktforesporsler f
+      where meg is not null and f.motpart = meg and f.tilstand = 'aktiv' and f.varsles_kl is not null
+        and f.fagmiljo_id = personal_vaktforesporsler.fagmiljo
+    ), '[]'::jsonb),
     'utgaende', coalesce((
       select jsonb_agg(personal.vaktforesporsel_json(f, meg)
         -- Bare i et testmiljø, der alle er syntetiske: hvem som har forespørselen nå, så den som prøver vet
         -- hvem hen skal vise som for å svare (prøvehjelpen). Ellers får den som spurte aldri vite det (§6.7).
         || case when testmiljo then coalesce((
           select jsonb_build_object('testmottaker', jsonb_build_object('navn', x.syntetisk_navn, 'svarfrist', m.svarfrist))
-          from personal.vaktforesporsel_mottakere m
-          join personal.medarbeidere x on x.id = m.medarbeider_id
-          where m.foresporsel_id = f.id and m.avsluttet is null and x.syntetisk_navn is not null
+          from personal.medarbeidere x
+          left join personal.vaktforesporsel_mottakere m on m.foresporsel_id = f.id and m.medarbeider_id = x.id and m.avsluttet is null
+          where (m.foresporsel_id is not null or (f.varsles_kl is not null and x.id = f.motpart)) and x.syntetisk_navn is not null
         ), '{}'::jsonb) else '{}'::jsonb end
         order by f.dato, f.id)
       from personal.vaktforesporsler f
@@ -12402,8 +12490,8 @@ begin
       end if;
     end if;
   end loop;
-  for r in select f.id, f.art from personal.vaktforesporsler f where f.tilstand = 'aktiv' and f.sluttfrist <= now() order by f.id loop
-    perform personal.avslutt_vaktforesporsel(r.id, case r.art when 'bytte' then 'utlopt' else 'ingen' end);
+  for r in select f.id, f.art, f.varsles_kl from personal.vaktforesporsler f where f.tilstand = 'aktiv' and f.sluttfrist <= now() order by f.id loop
+    perform personal.avslutt_vaktforesporsel(r.id, case when r.art <> 'bytte' then 'ingen' when r.varsles_kl is not null then 'for_sent' else 'utlopt' end);
   end loop;
   delete from personal.vaktforesporsler f where f.tilstand <> 'aktiv' and f.avsluttet_kl < now() - interval '30 days';
   delete from personal.mottatte_vaktforesporsler x where x.mottatt_kl < now() - interval '30 days';

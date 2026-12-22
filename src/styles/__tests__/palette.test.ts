@@ -55,6 +55,7 @@ const KRAV: [string, string, number, string][] = [
   ['--aksent', '--flate-bunn', 4.5, 'analyttkode'],
   ['--aksent', '--flate', 4.5, 'metalinjens kode og lenker på kort'],
   ['--paa-aksent', '--aksent', 4.5, 'tekst i primærknapp'],
+  ['--paa-trafikklys-gul', '--trafikklys-gul', 4.5, 'klokken for begrenset tid i vaktbyttet'],
   ['--aksent-2', '--flate', 4.5, 'den nasjonale fanen og lenkene i nanomeldingene'],
   ['--aksent-2', '--aksent-2-flate', 4.5, 'den valgte nasjonale fanen i nanomeldingene'],
   ['--paa-aksent', '--aksent-2', 4.5, 'sendeknappen i den nasjonale samtalen'],

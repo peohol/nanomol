@@ -19,7 +19,7 @@ import { Knappelenke } from '../../components/Button'
 import { personaladresse } from '../../domain/rute'
 import { KIkon, Knapp } from '../kalender/deler'
 import { klokkeslett } from '../kalender/visning'
-import { frist, INGEN_ANDRE, snart, type Kalenderlinje, type Vaktforesporsel } from './modell'
+import { ANSVAR, frist, INGEN_ANDRE, snart, statustekst, statustittel, SVAR_NA, tidspunkt, type Kalenderlinje, type Vaktforesporsel } from './modell'
 import type { Svar, Utfall } from './svar'
 import { Byttesporsmal, Riktekst, Sporsmal, Vaktpille } from './Vaktpille'
 import './foresporsler.css'
@@ -41,6 +41,8 @@ export interface Foresporselkortprops {
   niva?: 2 | 3
   /** Spørsmålet står alt i vinduets tittel: ingen overskrift i kortet. */
   utenOverskrift?: boolean
+  /** Et av flere bytter om den samme vakten: at hen kan svare allerede nå, står over dem (#1258). */
+  iGruppe?: boolean
 }
 
 /** En linje fra mottakerens kalender som pille: klokkeslettet etter navnet, datoen i pillen når linjen har en. */
@@ -63,8 +65,15 @@ export function Dagen({ f }: { f: Vaktforesporsel }) {
   )
 }
 
-/** «Svar innen kl. 08.13 i morgen.» med klokken foran. */
-export function Svarfrist({ f, tidssone, naa, className }: { f: Vaktforesporsel; tidssone: string; naa: number; className: string }) {
+/** «Svar innen kl. 08.13 i morgen.» med klokken foran; mens mottakeren har fri: at hen kan svare nå, og når fristen ventes (#1258). */
+export function Svarfrist({ f, tidssone, naa, className, iGruppe }: { f: Vaktforesporsel; tidssone: string; naa: number; className: string; iGruppe?: boolean | undefined }) {
+  if (f.varsling)
+    return (
+      <div className="vfkort__venter">
+        {iGruppe ? null : <p>{SVAR_NA}</p>}
+        <p className="vfkort__ansvar">Forventet svarfrist er {tidspunkt(tidssone, f.varsling.frist)}.</p>
+      </div>
+    )
   if (!f.svarfrist) return null
   return (
     <p className={className}>
@@ -95,6 +104,26 @@ export const SeKalenderen = ({ f, onClick }: { f: Vaktforesporsel; onClick?: (()
   </Knappelenke>
 )
 
+/** Status for en forespørsel den innloggede har sendt: tittelen, hva byttet gir, og når. Felles for «Min plan», vinduet og boblen. */
+export function Status({ f, tidssone, naa }: { f: Vaktforesporsel; tidssone: string; naa: number }) {
+  const tittel = statustittel(f)
+  return (
+    <div className="vfstatus">
+      {tittel ? (
+        <p>
+          <strong>{tittel}</strong>
+        </p>
+      ) : null}
+      {statustekst(f, tidssone, naa).map((t, i) => (
+        <p key={i}>
+          <Riktekst t={t} />
+        </p>
+      ))}
+      <p className="vfkort__ansvar">{ANSVAR}</p>
+    </div>
+  )
+}
+
 /** Utfallet av et svar, der forespørselen sto: «Du har overtatt [Vakt 1] tirsdag 29. desember.» */
 export function Utfallslinje({ utfall, id, className = 'vfkort__utfall' }: { utfall: Utfall; id?: string; className?: string }) {
   return (
@@ -107,7 +136,7 @@ export function Utfallslinje({ utfall, id, className = 'vfkort__utfall' }: { utf
   )
 }
 
-export function Foresporselkort({ f, tidssone, naa, onSvar, arbeider, utfall, onSenere, onSeKalender, niva = 2, utenOverskrift }: Foresporselkortprops) {
+export function Foresporselkort({ f, tidssone, naa, onSvar, arbeider, utfall, onSenere, onSeKalender, niva = 2, utenOverskrift, iGruppe }: Foresporselkortprops) {
   const id = useId()
   const H = niva === 2 ? 'h2' : 'h3'
   const nar = f.svarfrist && snart(f.svarfrist, naa)
@@ -141,7 +170,7 @@ export function Foresporselkort({ f, tidssone, naa, onSvar, arbeider, utfall, on
           </p>
         </div>
       ) : null}
-      <Svarfrist f={f} tidssone={tidssone} naa={naa} className="vfkort__frist" />
+      <Svarfrist f={f} tidssone={tidssone} naa={naa} className="vfkort__frist" iGruppe={iGruppe} />
       {utfall ? (
         <p className="vfkort__feil" role="alert">
           <Riktekst t={utfall.tekst} />

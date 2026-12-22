@@ -1297,7 +1297,10 @@ varslene i Dev [#1243](https://github.com/peohol/nanomol/issues/1243), B25 i
 Sandkasse, `på` i OUS Klinisk farmakologi fra 22.12.2026 (Peders ja etter
 prøving, personal-pilot.md §1.13), av i alle andre fagmiljøer (§3.4). Reglene er
 felles kode i `_delt/personal/vaktforesporsler.ts` og prøvd mot fasiter regnet
-for hånd i `vaktforesporsler.test.ts`.
+for hånd i `vaktforesporsler.test.ts`. Et bytte med en kollega som har fri,
+varsles når kollegaen er tilbake (Peder 22.12.2026,
+[#1258](https://github.com/peohol/nanomol/issues/1258), B26; «Bytte med en som
+har fri» under).
 
 **Hva det er.** En medarbeider kan be om at en egen, fremtidig, publisert
 ordinær vakt (Vakt 1, Vakt 2 og andre statuser som fordeles som vakt; ikke
@@ -1343,8 +1346,9 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
 - **Fristen for en ny mottaker** regnes på nytt hver gang, fra da hen spørres.
   Går den forbi sluttfristen, blir sluttfristen fristen, men bare når minst
   halvparten av den ordinære svartiden er igjen (på den samme klokken).
-  Ellers er det for sent, og ingen flere spørres. En frist som er satt,
-  kortes aldri ned.
+  Ellers er det for sent, og ingen flere spørres. Dette gjelder gi bort; et
+  bytte har sin egen minstegrense («Bytte med en som har fri»). En frist som
+  er satt, kortes aldri ned.
 - Fristene vises alltid med ukedag, dato og klokkeslett.
 
 #### Skjerming av medarbeidere som har fri
@@ -1356,7 +1360,7 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
   skjermer ikke. Ingen nye fraværskategorier og ingen årsaker. En status med
   klokkeslett skjermer bare det tidsrommet; med flere statuser samme dag
   skjermer én som skjermer.
-- **En reell mulighet til å svare** har den som ikke er skjermet idet klokken
+- **En reell mulighet til å svare** (gi bort) har den som ikke er skjermet idet klokken
   begynner å gå, og som har minst halvparten av svartiden (på den samme
   klokken) utenfor skjermingen. Litt ferie mot slutten utelukker derfor ikke,
   mens den som skulle måtte svare i ferien, ikke spørres.
@@ -1369,15 +1373,15 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
   alle aktuelle skjermet, venter forespørselen og prøves igjen ved
   arbeidstidens start og når kalenderen endres, til det ikke lenger er tid
   (da slutter den som «ingen kunne»).
-- **Bytte:** er kollegaen skjermet, sendes ingenting. Beskjeden er «Ingrid er
-  for tiden utilgjengelig for vaktforespørsler. Du kan sende en forespørsel fra
-  mandag 18. januar.», med det tidligste tidspunktet når det kan regnes ut
-  innen sluttfristen, og aldri grunnen. Ingenting sendes automatisk senere.
-- **Fri registrert etter at forespørselen er sendt:** har mottakeren ikke
-  lenger halvparten av svartiden utenfor skjermingen, avsluttes hens del av
-  forespørselen uten at det regnes som et avslag. Ved gi bort spørres den
-  neste automatisk; et bytte avsluttes, og den som spurte, får beskjed uten
-  grunn. Handlingene, vinduet og banneret forsvinner, og ingen vakter endres.
+- **Bytte:** kollegaen kan foreslås selv om hen er skjermet, og varsles når
+  hen er tilbake («Bytte med en som har fri»).
+- **Fri registrert etter at forespørselen er sendt:** ved gi bort avsluttes
+  mottakerens del når hen ikke lenger har halvparten av svartiden utenfor
+  skjermingen, uten at det regnes som et avslag, og den neste spørres
+  automatisk. Et bytte som er varslet, står så lenge kollegaen har hatt eller
+  har igjen minst fire tilgjengelige arbeidstimer; ellers forlenges fristen til
+  hen får det, og bare når det ikke er tid før sluttfristen, avsluttes byttet,
+  og den som spurte, får beskjed uten grunn.
 
 #### Gi bort vakten
 
@@ -1439,11 +1443,14 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
 - **Fremhevingen:** vakten som flyttes, fremheves; mulige vakter står i full
   farge med en diskret markering; vakter av samme slag som ikke kan byttes,
   er dempet; alt annet er sterkt dempet; den mulige vakten under pekeren
-  fremheves ekstra. Navn, datoer og rutenett står, og ingenting hopper.
-  «Ikke mulig etter planen» og «for tiden utilgjengelig» skilles med en kort
-  tekst.
+  fremheves ekstra. Navn, datoer og rutenett står, og ingenting hopper. En
+  liten klokke på en mulig vakt sier at kollegaen varsles senere, og en fylt,
+  gul klokke at hen får mindre tid enn normalt (går foran); lista sier det med
+  ord og forklarer klokkene. En kollega som ikke får nok tid, er dempet, og et
+  valg der gir beskjeden uten grunn.
 - **Bekreftelsen:** «Spørre Ingrid om å bytte vakt?» med hva den som spør
-  får i stedet for hva, og advarslene. Kollegaen ser hvem som spør og hva
+  får i stedet for hva, når kollegaen varsles og den ventede fristen hvis det
+  ikke er nå, om tiden er begrenset, og advarslene. Alt i den ene dialogen. Kollegaen ser hvem som spør og hva
   byttet betyr for egen kalender, og kan avslå, godta eller bestemme senere.
 - **Fristene** er de samme, regnet fra den tidligste av de to vaktene.
   Avslag eller utløpt frist avslutter byttet (ingen videresending), og den
@@ -1452,6 +1459,90 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
   endring. Valgboblen etter et slipp på en vakt av samme slag har i tillegg
   «Foreslå vaktbytte» når begge er publiserte vakter og den ene er deres
   egen.
+
+#### Bytte med en som har fri
+
+Bestilt av Peder 22.12.2026 ([#1258](https://github.com/peohol/nanomol/issues/1258),
+B26). Gjelder bare «Bytt vakt». Reglene er `_delt/personal/byttevarsling.ts`,
+prøvd mot fasiter regnet for hånd i `byttevarsling.test.ts`.
+
+**Tre hendelser holdes fra hverandre:** forespørselen er tilgjengelig i
+Nanomol, kollegaen varsles, og svarfristen begynner å løpe. For en kollega som
+er tilgjengelig, skjer alle tre med en gang. For en som er skjermet:
+
+| | Mens hen har fri | Når hen er tilbake |
+| --- | --- | --- |
+| «Min plan», bjella og egen vakt i kalenderen | Ja | Ja |
+| Kan åpnes, godtas og avslås | Ja, frivillig | Ja |
+| Banner, vindu av seg selv, e-post og varsel på enheten | Nei | Ja, én gang |
+| Svarfristen løper | Nei | Ja, fra da hen varsles |
+| Vakten til den som spurte, er bundet | Ja | Ja |
+| Kollegaens vakt er bundet | Nei | Ja |
+
+- **Å åpne er ikke å svare.** Innlogging, å lese forespørselen, å se på
+  vaktene og «Bestem senere» starter ikke fristen, binder ikke vakten og
+  regnes ikke som sett, så varslene og vinduet kommer som vanlig når hen er
+  tilbake. Den som spurte, får ikke vite at kollegaen har vært innom.
+- **Et svar gjelder med en gang.** Godtar hen, kontrolleres alt på nytt som
+  ellers og byttet gjennomføres; avslår hen, er bare den forespørselen
+  avsluttet. Den som spurte, får den vanlige beskjeden, og ingen varsler
+  kommer senere.
+
+**Når kollegaen varsles, og fristen** (`byttevarsling`):
+
+1. Er kollegaen tilgjengelig nå, varsles hen nå. Ellers ved den første
+   arbeidstiden hen er tilgjengelig: kl. 08 en arbeidsdag, eller når fraværet
+   slutter samme dag. Et varsel som venter, sendes bare i arbeidstiden.
+2. Fristen er den ordinære (tabellen under «Tiden»), regnet fra da, og aldri
+   etter sluttfristen.
+3. Gir det under fire tilgjengelige arbeidstimer, fordi en ny fri begynner
+   snart, venter varselet til den neste tiden kollegaen er tilgjengelig, når
+   det gir nok.
+4. Finnes ingen slik tid, varsles hen ved den første, og fristen forlenges til
+   hen har hatt fire timer, senest sluttfristen. Er det heller ikke nok, kan
+   byttet ikke foreslås: «Ingrid vil ikke ha tilstrekkelig tid til å besvare
+   forespørselen før vakten.»
+
+- **Tilgjengelige arbeidstimer** er tiden kl. 08–16 på arbeidsdager der
+  kollegaen ikke er skjermet. De fire kan være fordelt på flere dager.
+- **Begrenset tid** vises når sluttfristen kutter den ordinære fristen, når
+  fristen er forlenget, eller når kollegaen er tilgjengelig i under halvparten
+  av arbeidstimene i fristen. Den som spør, velger selv om hen vil spørre.
+- **Klokken går hvert femte minutt.** Et varsel som kommer noen minutter etter
+  det planlagte tidspunktet (høyst 15), regnes som sendt til tiden når de fire
+  timene telles, så et varsel kl. 08.02 med frist kl. 12 ikke faller bort.
+  Fristen ellers regnes fra da varselet faktisk sendes.
+
+**Bundne vakter og konkurrerende forespørsler:**
+
+- Til kollegaen er varslet, er bare vakten til den som spurte, bundet.
+  Kollegaen kan gi bort og bytte sin egen vakt som vanlig, og andre kan
+  foreslå bytte med den. Ingen andre får vite om forespørselen.
+- **Flere om den samme vakten:** kollegaen ser alle mens hen har fri, samlet i
+  «Min plan», og velger fritt hvilken hen vil godta. Da faller de andre bort.
+- **Når kollegaen varsles,** bindes vakten i samme transaksjon. Er det flere,
+  varsles bare den eldste som er gyldig og klar, og de andre faller bort. Det
+  er ingen venteliste: de kommer ikke tilbake om den første avslås, løper ut
+  eller trekkes.
+- **Bortfall** skjer med en gang kollegaens vakt blir gitt bort, byttet,
+  bundet av en annen forespørsel eller endret. Den som spurte, får beskjed
+  («Vakten du ønsket å bytte med, er ikke lenger tilgjengelig. Din egen vakt er
+  uendret.»), aldri hvem eller hvorfor. Kollegaen får ingen beskjed, og det
+  regnes ikke som et avslag. En forespørsel som har falt bort, gjenopprettes
+  aldri.
+- Vaktplanansvarlige endrer begge vaktene som før.
+
+**Når kalenderen endres mens forespørselen venter,** vurderes den på nytt med
+en gang, og dessuten ved hver arbeidsdags start: kommer kollegaen tidligere
+tilbake, varsles hen tidligere; varer fraværet lenger, flyttes tidspunktet; er
+det ikke lenger fire timer før sluttfristen, avsluttes den («Ingrid vil ikke
+ha tilstrekkelig tid til å svare før vakten»). Den som spurte, ser de nye
+tidspunktene i «Min plan», men får ikke varsel om hver justering.
+
+**Hos den som spurte** står «Venter på varsling» med når kollegaen varsles, den
+ventede fristen og at tidspunktene kan endre seg, og etterpå «Venter på svar».
+Forespørselen kan trekkes hele tiden; trekkes den før kollegaen er varslet,
+forsvinner den fra «Min plan» og bjella uten noen beskjed.
 
 #### Varsling, vinduet og banneret
 
@@ -1472,7 +1563,7 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
   mottaker, så et nytt forsøk aldri gir to; det som ikke lenger gjelder,
   sendes ikke; en feil i varslingen endrer aldri planen.
 - **Vinduet** vises automatisk én gang per forespørsel, på tvers av enhetene,
-  første gang mottakeren kommer inn i appen: vakten, datoen, egen kalender den
+  første gang mottakeren kommer inn i appen etter at hen er varslet: vakten, datoen, egen kalender den
   dagen og nærmeste vakter, ved bytte kollegaen og begge vaktene, fristen, og
   Avslå, Overta vakten (Godta bytte), Bestem senere og Se i kalenderen. Esc,
   lukk og «Bestem senere» avslår aldri, og å åpne er ikke å svare. Flere
@@ -1487,8 +1578,9 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
   for godt. Forespørslene vises ikke i «Ukens aktiviteter».
 - **Kalenderen og Min plan:** egen vakt med en aktiv forespørsel har et
   diskret merke; boblen viser status og «Trekk forespørselen» («Søker etter
-  noen som kan overta vakten. Du har fortsatt ansvar for vakten.» / «Venter
-  på svar fra Ingrid: du får Vakt 1 tirsdag 19. januar i stedet for torsdag 14. januar.»). Andre ser
+  noen som kan overta vakten. Du har fortsatt ansvar for vakten.» / **Venter på svar** eller **Venter
+  på varsling** (#1258), «Hvis Ingrid godtar, får du Vakt 1 tirsdag 19. januar i
+  stedet for torsdag 14. januar.» og når). Andre ser
   ingenting. «Min plan» har innkommende øverst (også utenfor perioden) og
   utgående diskret, med svar og tilbaketrekking derfra.
 
@@ -1498,7 +1590,8 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
   som gir bort to vakter, har to færre i historikken, og den som tar dem, to
   flere. Ingen egen saldo. Avslag og ubesvarte forespørsler påvirker aldri
   forventet antall, fordelingen eller belastningen.
-- **Én aktiv forespørsel per vakt**, som utgangspunkt eller motpart. Den som
+- **Én aktiv forespørsel per vakt**, som utgangspunkt eller motpart; et bytte
+  binder kollegaens vakt først når hen er varslet (#1258). Den som
   spør, kan trekke den når som helst; bare den som har forespørselen nå, kan
   svare; en avsluttet forespørsel kan ikke behandles på nytt. Alt kontrolleres
   på serveren på nytt idet den godtas, mot kalenderen slik den er da.
@@ -1509,7 +1602,8 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
   gir ikke det vanlige endringsvarselet i tillegg (B10). Ingen ensidig angring.
 - **Endringer underveis:** endrer en planlegger en av vaktene, avsluttes
   forespørselen. Blir mottakeren uaktuell (ny status, fri, sluttet), går
-  forespørselen videre (gi bort) eller avsluttes (bytte).
+  forespørselen videre (gi bort) eller avsluttes (bytte); får kollegaen i et
+  bytte bare fri, gjelder «Fri registrert etter at forespørselen er sendt».
 - **Personvern:** ingen begrunnelser. Hvem som er spurt, lagres bare så lenge
   forespørselen er aktiv; etterpå står bare tidspunktet for hver mottatt
   forespørsel om overtakelse, uten utfall og uten hvilken vakt, i 30 dager
@@ -1535,6 +1629,8 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
   svarfristen» og «Hopp til sluttfristen» under hver forespørsel i «Min
   plan». Fristen settes til nå, og klokken går med en gang, så
   videresendingen, utløpet og beskjedene kan prøves uten å vente i dager.
+  Et bytte med en som har fri, har «Hopp til varslingen» i stedet for
+  svarfristen: kollegaen regnes som tilbake nå, og fristen begynner å løpe.
   Under en forespørsel en har sendt, står også hvem som har den nå («Spurt
   nå: …», Peder 22.12.2026), så den som prøver vet hvem hen skal vise som.
   Bare et testmiljø gir navnet (`testmottaker`, bare syntetiske
@@ -3075,6 +3171,7 @@ den er bygd i [#691](https://github.com/peohol/nanomol/issues/691) (§8.9).
 | B23 | Skal avspasering behandles av leder ([#1236](https://github.com/peohol/nanomol/issues/1236))? | Ja, som ferie lagt inn selv: avspasering står uten ledergodkjenning til de ferieansvarlige godkjenner eller avviser den i fanen Ferie, i den samme bekreftelsen som ferieønskene, uten eget skjermbilde (§6.6, «Andre statuser leder godkjenner») |
 | B24 | Skal forskning, undervisning og ønske om fri gi vaktfritak ([#1240](https://github.com/peohol/nanomol/issues/1240))? | Ja, fra 21.12.2026: dagene gir ingen forventede vakter, som ferie. Undervisning med «Kan du ha vakt denne dagen?» gir det bare med svaret Nei. Tidligere dager regnes som før (§6.2, §6.5) |
 | B25 | Skal medarbeiderne selv kunne gi bort og bytte vakter ([#1242](https://github.com/peohol/nanomol/issues/1242), varslene i Dev [#1243](https://github.com/peohol/nanomol/issues/1243))? | Ja, som forespørsler (Peder 21.12.2026): planen endres først når en annen medarbeider uttrykkelig godtar, og da uten godkjenning fra vaktplanansvarlig. Den som gir bort, velger ikke hvem som spørres; den som bytter, velger kollegaen. Svarfristene, sluttfristen, rangeringen med vekten for nylig mottatte forespørsler, skjermingen av dem som har fri, varslingen (obligatorisk, med e-post), banneret og vinduet står i §6.7. På i Sandkasse (utprøving), og i OUS KF fra 22.12.2026 etter Peders ja |
+| B26 | Skal en kunne foreslå et bytte med en kollega som har fri ([#1258](https://github.com/peohol/nanomol/issues/1258))? | Ja (Peder 22.12.2026; erstatter at ingenting sendes automatisk senere): forespørselen er tilgjengelig i Nanomol med en gang og kan besvares frivillig, men kollegaen varsles, vakten hens bindes og svarfristen løper først når hen er tilbake. Minst fire tilgjengelige arbeidstimer til å svare, ellers kan byttet ikke foreslås. Flere kan spørre om den samme vakten; kollegaen velger fritt, og ved varslingen går den eldste gyldige foran og de andre faller bort, uten venteliste. «Gi bort vakten» er uendret (§6.7, «Bytte med en som har fri») |
 | P8 | Prototypen ([#1217](https://github.com/peohol/nanomol/issues/1217)) | Slettes: repoet `peohol/vaktplan` og Vercel-prosjektet `vaktplan-prototype`. Ingenting i Nanomol er avhengig av dem |
 
 Avgjørelsene føres inn i §6 (regler) eller her, med dato.

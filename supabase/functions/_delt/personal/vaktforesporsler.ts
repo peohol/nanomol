@@ -345,26 +345,6 @@ export function svarmulighet(state: PlannerState, personId: string, frist: Kandi
   };
 }
 
-/**
- * Det tidligste tidspunktet (arbeidstidens start en arbeidsdag) en forespørsel
- * til medarbeideren kan sendes med en reell mulighet til å svare før
- * sluttfristen, fra i morgen og høyst til sluttfristen; null når det ikke
- * finnes. Til beskjeden «Du kan sende en forespørsel fra …» ved et bytte.
- */
-export function tidligsteUtsending(state: PlannerState, personId: string, naa: number, start: number, slutt: number, today?: IsoDate): number | null {
-  const tz = state.unit.timeZone;
-  const fra = addDays(lokalDato(tz, naa), 1);
-  const til = lokalDato(tz, slutt);
-  for (const dato of fra <= til ? eachDay(fra, til) : []) {
-    if (!isWorkday(dato, rulesForDate(state, dato, today))) continue;
-    const t = lokaltTidspunkt(tz, dato, ARBEIDSTID.start);
-    const f = kandidatfrist(state, t, start, slutt, today);
-    if (!f) return null;
-    if (svarmulighet(state, personId, f, { today }).rimelig) return t;
-  }
-  return null;
-}
-
 // ---------------------------------------------------------------------------
 // Vaktene som kan inngå
 // ---------------------------------------------------------------------------
@@ -554,6 +534,12 @@ function vakterPaRad(state: PlannerState, personId: string, dato: IsoDate, unnta
   return naboer;
 }
 
+/** Beskjeden når kollegaen ikke kan ta den egne vakten, uten grunnen (kvalifikasjoner, fritak, forespørsler). */
+export function motpartKanIkke(state: PlannerState, a: CalendarEntry, b: CalendarEntry, today: IsoDate): string {
+  const navn = statusIndex(rulesForDate(state, a.date, today)).get(a.statusId)?.name ?? 'Vakten';
+  return `${personById(state, b.personId)?.name ?? 'Kollegaen'} kan ikke ta ${navn.toLowerCase()} ${formatDateLong(a.date)} etter vaktplanens regler.`;
+}
+
 /**
  * Vurderer et bytte av `a` (initiativtakerens vakt) mot `b` (den andres): like
  * ordinære vakter, publiserte, fra i dag, hos to medarbeidere, og begge
@@ -563,12 +549,6 @@ function vakterPaRad(state: PlannerState, personId: string, dato: IsoDate, unnta
  * siden kollegaen ikke skal få vite kvalifikasjonene eller fritaket. Vakter
  * to arbeidsdager på rad som byttet gir, er advarsler.
  */
-/** Beskjeden når kollegaen ikke kan ta den egne vakten, uten grunnen (kvalifikasjoner, fritak, forespørsler). */
-export function motpartKanIkke(state: PlannerState, a: CalendarEntry, b: CalendarEntry, today: IsoDate): string {
-  const navn = statusIndex(rulesForDate(state, a.date, today)).get(a.statusId)?.name ?? 'Vakten';
-  return `${personById(state, b.personId)?.name ?? 'Kollegaen'} kan ikke ta ${navn.toLowerCase()} ${formatDateLong(a.date)} etter vaktplanens regler.`;
-}
-
 export function vurderBytte(state: PlannerState, a: CalendarEntry, b: CalendarEntry, today: IsoDate): Byttevurdering {
   const feil: string[] = [];
   const advarsler: string[] = [];

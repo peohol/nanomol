@@ -430,13 +430,15 @@ medarbeider uttrykkelig godtar. Peder prøvde den i Sandkasse og bestilte
 22.12.2026 at den slås på i OUS Klinisk farmakologi. Migrasjonen
 `20261222095000_personal_vaktforesporsler_aktivering.sql` fører inn
 godkjenningen og setter bryteren til `på`. Den slås av med bryteren
-(Administrasjon → Funksjoner).
+(Administrasjon → Funksjoner). Fra #1258 kan en også foreslå et bytte med en
+kollega som har fri: den som spør, ser når kollegaen varsles, men aldri hvorfor
+hen er utilgjengelig.
 
 **Det som lagres i tillegg** ([personal-database.md](personal-database.md)):
 
 | Hva | Om hvem | Oppbevaring |
 | --- | --- | --- |
-| Forespørselen: art, vakten(e), frister og utfall | Den som spør, og (bytte) kollegaen | Avsluttede slettes etter 30 dager |
+| Forespørselen: art, vakten(e), når kollegaen varsles, frister og utfall | Den som spør, og (bytte) kollegaen | Avsluttede slettes etter 30 dager |
 | Hvem som er spurt, og svarfristen | Mottakeren | Slettes når forespørselen avsluttes |
 | Tidspunktet for en mottatt forespørsel, uten vakt og utfall | Mottakeren | 30 dager, til rangeringen |
 | E-post om forespørselen, uten andres navn, fravær eller grunner | Mottakeren og den som spør | 30 dager hos Resend ([innlogging-personvern.md](innlogging-personvern.md)) |

@@ -3,14 +3,17 @@
  * og `public.personal_vaktforesporsel`, #1242, docs/personal.md §6.7), og
  * tekstene de vises med. Bare den innloggedes egne: de hen skal svare på
  * (`innkommende`), de hen har sendt (`utgaende`), og vaktene i fagmiljøet som
- * har en aktiv forespørsel (`bundne`), uten hvem som er spurt.
+ * har en aktiv forespørsel (`bundne`), uten hvem som er spurt. Byttene en
+ * kollega har foreslått mens en har fri, kommer for seg (`ventende`, #1258):
+ * de kan ses og besvares i «Min plan» og fra bjella, men varsles og løper
+ * først når en er tilbake, så banneret og vinduet tar dem ikke med.
  *
  * Tekstene har vakten som en pille (`Riktekst`): «Kan du overta [Vakt 1]
  * tirsdag 29. desember?», og svarfristen sett fra nå: «kl. 08.13 i morgen»
  * (`svarinnen`, Peder 22.12.2026).
  */
 import { formatDateLong } from '@delt/personal/dates'
-import { svarinnen } from '@delt/personal/vaktforesporsler'
+import { fristtekst, svarinnen } from '@delt/personal/vaktforesporsler'
 import type { IsoDate, StatusDefinition, TimeRange } from '@delt/personal/types'
 import { liste, objekt, tekst } from '../kalender/data'
 import { lesBilde, type Profilbilde } from '../medarbeidere/modell'
@@ -19,7 +22,7 @@ import { lesBilde, type Profilbilde } from '../medarbeidere/modell'
 export const FORESPORSELADRESSE = '/api/personal-vaktforesporsler'
 
 export type Foresporselsart = 'overtakelse' | 'bytte'
-export type Foresporselstilstand = 'aktiv' | 'gjennomfort' | 'avslatt' | 'utlopt' | 'ingen' | 'trukket' | 'ugyldig'
+export type Foresporselstilstand = 'aktiv' | 'gjennomfort' | 'avslatt' | 'utlopt' | 'ingen' | 'trukket' | 'ugyldig' | 'bortfalt' | 'for_sent'
 
 /** Slik en status tegnes, som i kalenderen: navnet, tonen og ikonet fra oppsettet (`personal.statusmerke`). */
 export type Statusutseende = Pick<StatusDefinition, 'name' | 'icon' | 'tone' | 'wish'>
@@ -49,6 +52,8 @@ export interface Vaktforesporsel {
   sluttfrist: number
   /** Når den som har forespørselen nå, må svare: mottakeren selv, eller kollegaen i et bytte. */
   svarfrist: number | null
+  /** Et bytte som venter på at kollegaen er tilbake (#1258): når hen varsles, og den ventede svarfristen. Fristen løper ikke. */
+  varsling: { kl: number; frist: number } | null
   /** Mottakeren har sett den i vinduet (på en av enhetene). */
   vist: boolean
   /** Kollegaens vakt i et bytte, med kollegaens navn, kortnavn («Jonas») og profilbilde. */
@@ -75,6 +80,8 @@ export interface Foresporsler {
   iDag: IsoDate
   tidssone: string
   innkommende: Vaktforesporsel[]
+  /** Byttene hen kan se og svare på mens hen har fri, uten at fristen løper (eldst først, #1258). */
+  ventende: Vaktforesporsel[]
   utgaende: Vaktforesporsel[]
   /** Vaktene i fagmiljøet med en aktiv forespørsel: de kan ikke gis bort eller byttes nå. */
   bundne: ReadonlySet<string>
@@ -165,6 +172,7 @@ export function lesForesporsel(v: unknown): Vaktforesporsel | null {
     oppforing,
     sluttfrist,
     svarfrist: tid(o.svarfrist),
+    varsling: lesVarsling(o.varsling),
     vist: tekst(o.vist) !== null,
     motpart:
       art === 'bytte' && motpartDato && motpartOppforing
@@ -185,6 +193,13 @@ export function lesForesporsel(v: unknown): Vaktforesporsel | null {
   }
 }
 
+const lesVarsling = (v: unknown): Vaktforesporsel['varsling'] => {
+  const o = objekt(v)
+  const kl = tid(o.kl)
+  const frist = tid(o.frist)
+  return kl !== null && frist !== null ? { kl, frist } : null
+}
+
 const testmottaker = (v: unknown): Pick<Vaktforesporsel, 'testmottaker'> => {
   const o = objekt(v)
   const navn = tekst(o.navn)
@@ -202,6 +217,7 @@ export function lesForesporsler(v: unknown, lest = Date.now()): Foresporsler {
     iDag: (tekst(o.i_dag) ?? new Date(lest).toISOString().slice(0, 10)) as IsoDate,
     tidssone: tekst(o.tidssone) ?? TIDSSONE,
     innkommende: les(o.innkommende),
+    ventende: les(o.ventende),
     utgaende: les(o.utgaende),
     bundne: new Set(liste(o.bundne).flatMap((x) => tekst(x) ?? [])),
     testmiljo: o.testmiljo === true,
@@ -212,8 +228,8 @@ export function lesEnkeltforesporsel(v: unknown, lest = Date.now()): Enkeltfores
   const o = objekt(v)
   const f = lesForesporsel(o)
   const tidssone = tekst(o.tidssone) ?? TIDSSONE
-  // Aktiv for den innloggede: hen har den nå, eller har sendt den og den er ikke avsluttet.
-  if (f && f.tilstand === 'aktiv' && (f.rolle === 'initiativtaker' || f.svarfrist !== null))
+  // Aktiv for den innloggede: hen har den nå (også mens hen har fri), eller har sendt den og den er ikke avsluttet.
+  if (f && f.tilstand === 'aktiv' && (f.rolle === 'initiativtaker' || f.svarfrist !== null || f.varsling))
     return {
       aktiv: true,
       foresporsel: f,
@@ -254,6 +270,9 @@ export const vakten = (f: Pick<Vaktforesporsel, 'utseende'>, dato: IsoDate): Tek
 /** «Svar innen» … sett fra serverens klokke `naa`: «kl. 08.13», «kl. 08.13 i morgen» eller «ca. 3 dager». */
 export const frist = (tidssone: string, ms: number, naa: number): string => svarinnen(tidssone, ms, naa)
 
+/** Et tidspunkt med hele datoen: «mandag 11. januar kl. 08.00», til varslingen og den ventede fristen (#1258). */
+export const tidspunkt = (tidssone: string, ms: number): string => fristtekst(tidssone, ms)
+
 /** Hva mottakeren av et bytte får og gir: «[Vakt 1] torsdag 31. desember i stedet for fredag 8. januar». */
 const byttet = (f: Vaktforesporsel, far: IsoDate, gir: IsoDate): Tekstdel[] => [{ vakt: f.utseende }, ` ${dag(far)} i stedet for ${dag(gir)}`]
 
@@ -288,15 +307,48 @@ export const snart = (svarfrist: number | null, naa: number): boolean => svarfri
 /** Serverens klokke nå, regnet fra da forespørslene ble lest. */
 export const serverklokke = (f: Pick<Foresporsler, 'naa' | 'lest'>, enhet = Date.now()): number => f.naa + (enhet - f.lest)
 
-/** Status for en utgående forespørsel, til den som sendte den (§6.7: initiativtakeren får aldri vite hvem som er spurt). */
-export function statustekst(f: Vaktforesporsel, tidssone: string, naa: number): Tekstdel[] {
-  if (f.art === 'bytte' && f.motpart) {
-    const kort = f.motpart.kort
-    const svar = f.svarfrist ? ` ${kort} svarer innen ${frist(tidssone, f.svarfrist, naa)}.` : ''
-    return [`Venter på svar fra ${kort}: du får `, ...byttet(f, f.motpart.dato, f.dato), `.${svar}`]
+/** «Venter på varsling» til kollegaen i et bytte er tilbake (#1258), ellers «Venter på svar»; ingen for en overtakelse. */
+export const statustittel = (f: Vaktforesporsel): string | null => (f.art !== 'bytte' ? null : f.varsling ? 'Venter på varsling' : 'Venter på svar')
+
+/**
+ * Status for en utgående forespørsel, til den som sendte den (§6.7: initiativtakeren får aldri vite hvem som er spurt om en
+ * overtakelse), med ett avsnitt per opplysning: hva byttet gir, og når kollegaen varsles eller må svare.
+ */
+export function statustekst(f: Vaktforesporsel, tidssone: string, naa: number): Tekstdel[][] {
+  if (f.art !== 'bytte' || !f.motpart) return [['Søker etter noen som kan overta vakten.']]
+  const { kort, dato } = f.motpart
+  const far: Tekstdel[] = [`Hvis ${kort} godtar, får du `, ...byttet(f, dato, f.dato), '.']
+  if (f.varsling) {
+    const { kl, frist: ventet } = f.varsling
+    const varsles = kl > naa ? `varsles ${tidspunkt(tidssone, kl)}` : 'varsles om kort tid'
+    return [far, [`${kort} ${varsles}, men kan svare før det. Forventet svarfrist er ${tidspunkt(tidssone, ventet)}. Tidspunktene kan endre seg.`]]
   }
-  return ['Søker etter noen som kan overta vakten.']
+  return f.svarfrist ? [far, [`${kort} svarer innen ${frist(tidssone, f.svarfrist, naa)}.`]] : [far]
 }
+
+/** Til mottakeren av et bytte hen kan svare på mens hen har fri (#1258). */
+export const SVAR_NA = 'Du kan svare allerede nå hvis du ønsker det. Svarfristen begynner først å løpe når du er tilbake på jobb.'
+
+const TALL = ['null', 'en', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti']
+/** Et antall i ord: «tre», og fra elleve med siffer. */
+export const tallord = (n: number): string => TALL[n] ?? String(n)
+
+/** Byttene som gjelder den samme av mottakerens egne vakter, samlet (eldst først), så de kan sammenlignes (#1258). */
+export function perVakt(f: readonly Vaktforesporsel[]): Vaktforesporsel[][] {
+  const m = new Map<string, Vaktforesporsel[]>()
+  for (const x of f) {
+    const n = x.motpart?.oppforing ?? x.id
+    m.set(n, [...(m.get(n) ?? []), x])
+  }
+  return [...m.values()]
+}
+
+/** «To kolleger». */
+export const kolleger = (n: number): string => `${tallord(n).replace(/^./, (b) => b.toUpperCase())} kolleger`
+
+/** «To kolleger vil bytte til seg [Vakt 1] tirsdag 19. januar.» over byttene som gjelder den samme vakten. */
+export const flereBytter = (f: Vaktforesporsel, antall: number): Tekstdel[] => [`${kolleger(antall)} vil bytte til seg `, ...vakten(f, f.motpart?.dato ?? f.dato), '.']
+export const VELG_EN = 'Du kan godta ett av byttene. Da faller de andre bort.'
 
 export const ANSVAR = 'Du har fortsatt ansvar for vakten.'
 
@@ -314,10 +366,14 @@ export function avsluttettekst(e: Extract<Enkeltforesporsel, { aktiv: false }>, 
       case 'avslatt':
       case 'utlopt':
         return [`Byttet med ${f.motpart?.kort ?? 'kollegaen'} ble ikke noe av. Du har fortsatt `, ...vakt, '.']
+      case 'bortfalt':
+        return ['Vaktbyttet er ikke lenger mulig. Vakten du ønsket å bytte med, er ikke lenger tilgjengelig. Du har fortsatt ', ...vakt, '.']
+      case 'for_sent':
+        return [`Vaktbyttet er ikke lenger mulig. ${f.motpart?.kort ?? 'Kollegaen'} vil ikke ha tilstrekkelig tid til å svare før vakten. Du har fortsatt `, ...vakt, '.']
       case 'trukket':
         return 'Du har trukket forespørselen. Vaktplanen er ikke endret.'
       case 'aktiv':
-        return statustekst(f, e.tidssone, naa)
+        return statustekst(f, e.tidssone, naa)[0] ?? ''
       default:
         return 'Forespørselen kan ikke gjennomføres lenger, og er avsluttet. Se vaktplanen for hvem som har vakten.'
     }

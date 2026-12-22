@@ -15,13 +15,18 @@
  * - VF3 Prøvehjelpen i Min plan: «Hopp til svarfristen» gir forespørselen
  *   videre, og den forrige ser den ikke lenger.
  * - VF4 Den neste overtar vakten fra Min plan, og vaktplanen er oppdatert.
- * - VF5 «Bytt vakt»: fremhevingen, lista, en utilgjengelig kollega,
+ * - VF5 «Bytt vakt»: fremhevingen, lista,
  *   bekreftelsen («Spørre Jonas om å bytte vakt?»), og kollegaen godtar;
  *   på smal skjerm får pillene med datoen inni plass.
  * - VF6 Dra en egen vakt over en kollegas: bekreftelsen kommer, Escape
  *   avbryter, ingenting sendes.
  * - VF7 Mobil, mørkt: banneret og vinduet som ark, og svaret gis rett i
  *   banneret.
+ * - VF8 Bytte med en som har fri (#1258): klokkene på målene og forklaringen,
+ *   bekreftelsen med utsatt varsling og med begrenset tid, «Venter på
+ *   varsling» hos den som spurte, begge byttene samlet hos kollegaen uten
+ *   vindu og banner, og etter «Hopp til varslingen» den eldste med vindu og
+ *   banner, mens den andre har falt bort og ikke kommer tilbake.
  *
  * Registreringene, forespørslene og «Vis som» i Sandkasse ryddes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalvaktforesporsler.ts
@@ -78,6 +83,14 @@ function vakter(liste: readonly [string, string][]) {
      )}`,
   )
 }
+/** Ferie de første `antall` dagene fra mandagen denne uken (de to ukene før `dag(0)`). */
+const ferie = (navn: string, antall: number) =>
+  sql(
+    erstattDagene(
+      ['fagmiljo_id', 'medarbeider_id', 'dato', 'status_id', 'regelversjon'],
+      Array.from({ length: antall }, (_, i) => dag(i - 14)).map((d) => `('${sandkasse}', '${id(navn)}', '${d}', 'ferie', (personal.oppsett_for('${sandkasse}', '${d}')).versjon)`),
+    ),
+  )
 const aktivMottaker = (f: string) =>
   lokalSql(s, `select coalesce((select m.medarbeider_id::text from personal.vaktforesporsel_mottakere m where m.foresporsel_id = '${f}' and m.avsluttet is null), '')`)
 const navnFor = (medarbeider: string) => lokalSql(s, `select syntetisk_navn from personal.medarbeidere where id = '${medarbeider}'`)
@@ -121,13 +134,8 @@ vakter([
   [NAVN.jonas, D_JONAS2],
   [NAVN.sanna, D_SANNA],
 ])
-// Sanna har ferie nå (to uker fra i dag): utilgjengelig for forespørsler.
-sql(
-  erstattDagene(
-    ['fagmiljo_id', 'medarbeider_id', 'dato', 'status_id', 'regelversjon'],
-    Array.from({ length: 12 }, (_, i) => addDays(dag(-14), i)).map((d) => `('${sandkasse}', '${id(NAVN.sanna)}', '${d}', 'ferie', (personal.oppsett_for('${sandkasse}', '${d}')).versjon)`),
-  ),
-)
+// Sanna har ferie nå (to uker fra i dag): hun varsles først når hun er tilbake.
+ferie(NAVN.sanna, 12)
 logg(`Sandkasse ${sandkasse}: Alma ${D_GI} og ${D_ALMA}, Jonas ${D_JONAS}, Sanna ${D_SANNA}`)
 
 const qa = qapunkter()
@@ -227,7 +235,7 @@ try {
     await bilde(pc, 'vf4-overtatt')
   })
 
-  await qa.punkt('VF5 «Bytt vakt»: fremhevingen, lista, en utilgjengelig kollega, bekreftelsen, og kollegaen godtar', async () => {
+  await qa.punkt('VF5 «Bytt vakt»: fremhevingen, lista, bekreftelsen, og kollegaen godtar', async () => {
     await som(pc, NAVN.alma)
     await tilVisning(pc, 'm', D_ALMA)
     await apneBoble(pc, NAVN.alma, D_ALMA)
@@ -238,12 +246,6 @@ try {
     const modus = await pc.evaluate(() => document.documentElement.getAttribute('data-byttemodus'))
     krev(modus === 'klar', `byttemodus: ${modus}`)
     await bilde(pc, 'vf5-byttemodus')
-    // Sanna har fri nå: utilgjengelig, uten grunn.
-    const sanna = linje.locator('.byttelinje__valg', { hasText: NAVN.sanna })
-    krev((await sanna.getAttribute('data-type')) === 'utilgjengelig', 'Sanna er ikke merket utilgjengelig')
-    await sanna.click()
-    const beskjed = await linje.locator('.byttelinje__beskjed').innerText()
-    krev(/er for tiden utilgjengelig for vaktforespørsler/.test(beskjed) && !/ferie/i.test(beskjed), `beskjeden: ${beskjed}`)
     // Jonas, den første vakten hans: bekreftelsen.
     await linje.locator('.byttelinje__valg', { hasText: NAVN.jonas }).first().click()
     const dialog = vindu(pc)
@@ -355,6 +357,117 @@ try {
     await innen(15_000, 'avslaget', async () => aktivMottaker(f7) !== m)
     await innen(5_000, 'utfallet i banneret', () => banner(mobil).getByRole('button', { name: 'Lukk' }).isVisible())
     await bilde(mobil, 'vf7-banner-svart')
+  })
+
+  await qa.punkt('VF8 Bytte med en som har fri: klokkene, bekreftelsen, svar mens hen har fri, varslingen, og bortfallet', async () => {
+    qa.side = pc
+    rydd()
+    const D_HENRIK = arbeidsdag(11)
+    vakter([
+      [NAVN.alma, D_ALMA],
+      [NAVN.jonas, D_JONAS],
+      [NAVN.sanna, D_SANNA],
+      [NAVN.henrik, D_HENRIK],
+    ])
+    ferie(NAVN.sanna, 12)
+    // Henrik er tilbake fredag kl. 11, dagen før helgen før Almas vakt: under halvparten av normal tid til sluttfristen.
+    ferie(NAVN.henrik, 18)
+    sql(
+      erstattDagene(
+        ['fagmiljo_id', 'medarbeider_id', 'dato', 'status_id', 'regelversjon', 'fra_min', 'til_min'],
+        [`('${sandkasse}', '${id(NAVN.henrik)}', '${dag(4)}', 'borte', (personal.oppsett_for('${sandkasse}', '${dag(4)}')).versjon, 480, 660)`],
+      ),
+    )
+    const linje = pc.getByRole('region', { name: 'Bytt vakt' })
+    const valget = (navn: string) => linje.locator('.byttelinje__valg', { hasText: navn })
+    const start = async (navn: string, d: string) => {
+      await som(pc, navn)
+      await tilVisning(pc, 'm', d)
+      await apneBoble(pc, navn, d)
+      await boble(pc).getByRole('button', { name: 'Bytt vakt' }).click()
+      await innen(15_000, 'lista', async () => (await linje.locator('.byttelinje__valg').count()) > 0)
+    }
+    const bekreftSanna = async (fra: string, d: string) => {
+      await valget(NAVN.sanna).click()
+      await innen(5_000, 'bekreftelsen', () => vindu(pc).isVisible())
+      const t = enLinje(await vindu(pc).innerText())
+      krev(/Sanna er for tiden utilgjengelig, og varsles først mandag \d+\. januar kl\. 08\.00\./.test(t) && /Forventet svarfrist er/.test(t) && !/ferie/i.test(t), `bekreftelsen: ${t}`)
+      if (fra === NAVN.alma) await bilde(pc, 'vf8-bekreftelse-utsatt')
+      await vindu(pc).getByRole('button', { name: 'Bekreft forespørsel' }).click()
+      await innen(10_000, 'forespørselen', async () => foresporselFor(fra, d) !== '')
+      return foresporselFor(fra, d)
+    }
+
+    await start(NAVN.alma, D_ALMA)
+    const klokke = async (navn: string, d: string) => pc.locator(`[data-oppforing="${oppforingFor(navn, d)}"]`).first().getAttribute('data-byttevarsling')
+    await innen(5_000, 'klokkene', async () => (await klokke(NAVN.sanna, D_SANNA)) === 'utsatt')
+    krev((await klokke(NAVN.henrik, D_HENRIK)) === 'begrenset' && (await klokke(NAVN.jonas, D_JONAS)) === null, 'klokkene på Henrik og Jonas')
+    krev(/Utsatt varsling:.*Begrenset tid:/.test(enLinje(await linje.innerText())), 'forklaringen mangler')
+    await bilde(pc, 'vf8-klokkene')
+    await pc.setViewportSize({ width: 390, height: 844 })
+    await pc.waitForTimeout(300)
+    await bilde(pc, 'vf8-klokkene-mobil')
+    await pc.setViewportSize({ width: 1440, height: 1000 })
+    await valget(NAVN.henrik).click()
+    await innen(5_000, 'bekreftelsen', () => vindu(pc).isVisible())
+    krev(/Begrenset tid til å svare Henrik får omtrent \d arbeidstimer/.test(enLinje(await vindu(pc).innerText())), `begrenset: ${enLinje(await vindu(pc).innerText())}`)
+    await bilde(pc, 'vf8-bekreftelse-begrenset')
+    await vindu(pc).getByRole('button', { name: 'Avbryt' }).click()
+    const eldst = await bekreftSanna(NAVN.alma, D_ALMA)
+    krev(aktivMottaker(eldst) === '', 'Sanna er varslet mens hun har fri')
+    await apneBoble(pc, NAVN.alma, D_ALMA)
+    krev(/Venter på varsling/.test(await boble(pc).innerText()), 'boblen hos den som spurte')
+    await bilde(pc, 'vf8-boble-venter')
+    await lukkBoble(pc)
+    await pc.goto(`${miljo.url}/#/personal/min-plan`)
+    await innen(15_000, 'Min plan', async () => /Venter på varsling/.test(enLinje(await pc.locator('.vfliste').innerText())))
+    await bilde(pc, 'vf8-min-plan-venter')
+
+    // Jonas foreslår det samme, uten å få vite om Alma.
+    await start(NAVN.jonas, D_JONAS)
+    const nyest = await bekreftSanna(NAVN.jonas, D_JONAS)
+
+    // Sanna, mens hun har fri: verken vindu eller banner, men begge i Min plan, og i boblen for sin egen vakt.
+    await som(pc, NAVN.sanna)
+    await tilForsiden(pc)
+    await pc.waitForTimeout(1500)
+    krev(!(await vindu(pc).isVisible()) && !(await banner(pc).isVisible()), 'vinduet eller banneret kom mens hun har fri')
+    await pc.goto(`${miljo.url}/#/personal/min-plan`)
+    const gruppe = pc.getByRole('group', { name: '2 forslag om samme vakt' })
+    await innen(15_000, 'gruppen', () => gruppe.isVisible())
+    await bilde(pc, 'vf8-gruppe')
+    await pc.setViewportSize({ width: 390, height: 844 })
+    await pc.waitForTimeout(300)
+    await bilde(pc, 'vf8-gruppe-mobil')
+    await pc.setViewportSize({ width: 1440, height: 1000 })
+    await tilVisning(pc, 'u', D_SANNA)
+    await apneBoble(pc, NAVN.sanna, D_SANNA)
+    krev(/To kolleger foreslår/.test(await boble(pc).innerText()) && (await boble(pc).getByRole('button', { name: 'Gi bort vakten' }).isVisible()), 'boblen for den egne vakten')
+    await bilde(pc, 'vf8-boble-mottaker')
+    await boble(pc).getByRole('button', { name: 'Se forespørslene' }).click()
+    await innen(5_000, 'vinduet', () => vindu(pc).isVisible())
+    await vindu(pc).getByRole('button', { name: 'Bestem senere' }).click()
+
+    // Tilbake på jobb, fra den nyeste forespørselen: den eldste varsles, den andre faller bort. (Bjella går til den som vises
+    // idet noe skjer, så den prøves her hos Jonas; teksten til kollegaen i `vaktforesporselendepunkt.test.ts`.)
+    await som(pc, NAVN.jonas)
+    await pc.goto(`${miljo.url}/#/personal/min-plan`)
+    await pc.locator('.vfliste').getByRole('button', { name: 'Hopp til varslingen' }).first().click()
+    await innen(15_000, 'varslet', async () => aktivMottaker(eldst) === id(NAVN.sanna))
+    krev(lokalSql(s, `select tilstand from personal.vaktforesporsler where id = '${nyest}'`) === 'bortfalt', 'den nyeste falt ikke bort')
+    await pc.locator('button[aria-label^="Varsler"]').first().click()
+    const varsler = pc.getByRole('dialog', { name: 'Varsler' })
+    await innen(20_000, 'bortfallet i bjella', async () => /Vaktbyttet er ikke lenger mulig/.test(enLinje(await varsler.innerText())))
+    await bilde(pc, 'vf8-bjella')
+    await pc.keyboard.press('Escape')
+    await som(pc, NAVN.sanna)
+    await innen(15_000, 'vinduet', () => vindu(pc).isVisible())
+    const t = enLinje(await vindu(pc).innerText())
+    krev(/Alma spør/.test(t) && !/Jonas/.test(t) && /Svar innen/.test(t), `vinduet: ${t}`)
+    await bilde(pc, 'vf8-varslet')
+    await vindu(pc).getByRole('button', { name: 'Avslå' }).click()
+    await innen(10_000, 'avslaget', async () => aktivMottaker(eldst) === '')
+    krev(foresporselFor(NAVN.jonas, D_JONAS) === '', 'den som falt bort, kom tilbake')
   })
 } finally {
   rydd()

@@ -160,6 +160,7 @@ function synlig(d: Delt): Foresporselstilstand {
     data: {
       ...t.data,
       innkommende: t.data.innkommende.filter(med),
+      ventende: t.data.ventende.filter(med),
       utgaende: t.data.utgaende.filter(med),
     },
   }

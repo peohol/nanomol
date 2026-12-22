@@ -211,15 +211,10 @@ function vurderBytteslipp(state: PlannerState, k: Byttekilde, m: DropTarget, vb:
   const e = byttemalI(state, k, m)
   const mal = e ? vb?.mal(e.id) : null
   if (!e || !mal) return { type: 'nei', grunn: 'Slipp vakten på en av de markerte vaktene.' }
-  if (mal.type === 'utilgjengelig')
-    return {
-      type: 'nei',
-      grunn: mal.mal.utilgjengelig ?? `${navn(e.personId)} er for tiden utilgjengelig for vaktforespørsler.`,
-    }
   if (mal.type === 'ugyldig')
     return {
       type: 'nei',
-      grunn: `Bytte med ${navn(e.personId)} går ikke etter vaktplanens regler.`,
+      grunn: mal.mal.forKortTid ?? `Bytte med ${navn(e.personId)} går ikke etter vaktplanens regler.`,
     }
   return {
     type: 'ok',

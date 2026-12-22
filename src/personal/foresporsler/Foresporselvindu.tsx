@@ -11,6 +11,8 @@
  * - Fra lenken i e-posten, varselet eller bjella
  *   (`#/personal/foresporsel/<id>/<fagmiljø>`): den ene forespørselen, eller
  *   at den ikke lenger er aktiv, uten å si hvorfor. Lenken svarer aldri selv.
+ * - Et bytte mottakeren kan svare på mens hen har fri (#1258), åpnes fra
+ *   bjella eller statusboblen, aldri av seg selv.
  * - Escape, Lukk og «Bestem senere» lukker uten å svare. «Se i kalenderen»
  *   lukker vinduet og åpner dagen; nettleserens tilbake går dit en kom fra.
  */
@@ -20,9 +22,9 @@ import { lagDeltTilstand } from '../../hooks/deltTilstand'
 import { FinnesIkke } from '../grunnlag'
 import { Knapp } from '../kalender/deler'
 import { hentForesporsel, merkVist } from './api'
-import { Foresporselkort, Utfallslinje } from './Foresporselkort'
+import { Foresporselkort, Status, Utfallslinje } from './Foresporselkort'
 import { hentPaNytt, useForesporsler } from './lager'
-import { ANSVAR, avsluttettekst, serverklokke, sporsmal, statustekst, vakten, type Enkeltforesporsel } from './modell'
+import { avsluttettekst, serverklokke, sporsmal, vakten, type Enkeltforesporsel } from './modell'
 import { IKKE_AKTIV, useSvar, useTrekk } from './svar'
 import { Riktekst, Sporsmal } from './Vaktpille'
 
@@ -125,7 +127,7 @@ function Vindu({ valg }: { valg: Vinduvalg }) {
   }, [valg])
 
   // Forespørslene vinduet viser, fra det felles lageret, så et svar på en annen enhet slår gjennom her også.
-  const innkommende = useMemo(() => new Map((data?.innkommende ?? []).map((f) => [f.id, f])), [data])
+  const innkommende = useMemo(() => new Map([...(data?.innkommende ?? []), ...(data?.ventende ?? [])].map((f) => [f.id, f])), [data])
   const viste = valg.ider.map((id) => ({
     id,
     f:
@@ -135,8 +137,9 @@ function Vindu({ valg }: { valg: Vinduvalg }) {
         : null),
   }))
 
-  // Sett: vinduet åpnes ikke av seg selv igjen for disse, på noen enhet.
-  const usette = viste.flatMap((x) => (x.f && !x.f.vist && !alleredeVist.has(x.id) ? [x.id] : []))
+  // Sett: vinduet åpnes ikke av seg selv igjen for disse, på noen enhet. Et bytte som er åpnet mens mottakeren har fri,
+  // regnes ikke som sett: vinduet kommer av seg selv når hen er tilbake og blir varslet (#1258).
+  const usette = viste.flatMap((x) => (x.f && !x.f.varsling && !x.f.vist && !alleredeVist.has(x.id) ? [x.id] : []))
   const usetteNokkel = usette.join(',')
   useEffect(() => {
     if (!usetteNokkel) return
@@ -182,10 +185,7 @@ function Vindu({ valg }: { valg: Vinduvalg }) {
             </h2>
             {lenke && typeof lenke === 'object' && lenke.aktiv && !trekking.melding.has(utgaende.id) ? (
               <>
-                <p>
-                  <Riktekst t={statustekst(utgaende, tidssone, naa)} />
-                </p>
-                <p className="vfkort__ansvar">{ANSVAR}</p>
+                <Status f={utgaende} tidssone={tidssone} naa={naa} />
                 <div className="vfkort__svar">
                   <Knapp variant="kant" disabled={trekking.arbeider === utgaende.id} onClick={() => void trekking.trekk(utgaende)}>
                     Trekk forespørselen
