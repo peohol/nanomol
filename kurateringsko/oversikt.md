@@ -1,16 +1,17 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-22T16:26:53.092Z. Stoffene sist lest fra databasen 2026-12-22T09:07:03.257Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-22T16:31:01.140Z. Stoffene sist lest fra databasen 2026-12-22T09:07:03.257Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 81 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 51 · Blokkert: 1 · Utenfor køen: 1
+Klar: 81 · Venter på godkjenning: 2 · Publisert: 51 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **perampanel** (perampanel-0148), frist 2026-12-22T19:17:06.312Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
 - **lakosamid**: kurateringsgren i Nanomol (klar), venter på godkjenning
+- **perampanel**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
