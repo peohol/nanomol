@@ -421,6 +421,30 @@ minner om det hver gang godkjent ferie endres. **Anbefaling:** godta som
 dataminimert; Peder sa ja 18.12.2026, og informasjonen til kollegene (§4)
 bør nevne ferieplanleggingen.
 
+### 1.13 Vaktforespørsler: «Gi bort vakten» og «Bytt vakt» (slått på 22.12.2026)
+
+Funksjonen `personal-vaktforesporsler` (#1242, [personal.md](personal.md)
+§6.7) lar medarbeiderne gi bort og bytte egne, publiserte vakter når en annen
+medarbeider uttrykkelig godtar. Peder prøvde den i Sandkasse og bestilte
+22.12.2026 at den slås på i OUS Klinisk farmakologi. Migrasjonen
+`20261222095000_personal_vaktforesporsler_aktivering.sql` fører inn
+godkjenningen og setter bryteren til `på`. Den slås av med bryteren
+(Administrasjon → Funksjoner).
+
+**Det som lagres i tillegg** ([personal-database.md](personal-database.md)):
+
+| Hva | Om hvem | Oppbevaring |
+| --- | --- | --- |
+| Forespørselen: art, vakten(e), frister og utfall | Den som spør, og (bytte) kollegaen | Avsluttede slettes etter 30 dager |
+| Hvem som er spurt, og svarfristen | Mottakeren | Slettes når forespørselen avsluttes |
+| Tidspunktet for en mottatt forespørsel, uten vakt og utfall | Mottakeren | 30 dager, til rangeringen |
+| E-post om forespørselen, uten andres navn, fravær eller grunner | Mottakeren og den som spør | 30 dager hos Resend ([innlogging-personvern.md](innlogging-personvern.md)) |
+
+Forespørselen om å overta sier ikke hvem som gir bort vakten (kalenderen viser
+det som før), og den som gir bort, får ikke vite hvem som er spurt. Et gjennomført bytte står i
+kalenderhistorikken som andre endringer. Informasjonen til kollegene (§4) og
+behandlingsoversikten bør nevne funksjonen og e-postene.
+
 ## 2. Trinnvis aktivering
 
 ### 2.1 Trinnene (B21)

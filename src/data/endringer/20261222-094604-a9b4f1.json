@@ -1,0 +1,17 @@
+{
+  "id": "20261222-094604-a9b4f1",
+  "semver": "minor",
+  "opprettet": "2026-12-22T09:46:04Z",
+  "sammendrag": "Gi bort og bytt vakter i OUS Klinisk farmakologi",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Trykk på en egen, publisert vakt i kalenderen og velg «Gi bort vakten» eller «Bytt vakt». Nanomol spør én kollega om gangen når du gir bort, mens du selv velger hvem du vil bytte med.",
+    "Vaktplanen endres først når kollegaen sier ja. Du har ansvaret for vakten til da.",
+    "Den som får en forespørsel, får varsel i bjella, på enheten og på e-post, og kan svare rett fra forsiden.",
+    "Andre fagmiljøer får ingen endring."
+  ],
+  "utenVarsel": true
+}
