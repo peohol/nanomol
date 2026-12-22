@@ -6189,18 +6189,20 @@ $function$;
 
 CREATE OR REPLACE FUNCTION personal.medarbeiderbilde(medarbeider uuid)
  RETURNS jsonb
- LANGUAGE sql
+ LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select jsonb_build_object('sti', p.avatar_path, 'endret', p.updated_at)
+begin
+  return (select jsonb_build_object('sti', p.avatar_path, 'endret', p.updated_at)
   from personal.medarbeidere m
   join public.profiles p on p.id = m.bruker_id
   where m.id = medarbeiderbilde.medarbeider and p.avatar_path is not null
     and exists (
       select 1 from public.medlemskap ms
       where ms.bruker_id = m.bruker_id and ms.fagmiljo_id = m.fagmiljo_id and ms.status = 'aktiv'
-    )
+    ));
+end
 $function$;
 
 CREATE OR REPLACE FUNCTION personal.medarbeidernavn(m personal.medarbeidere)
@@ -9617,12 +9619,15 @@ $function$;
 
 CREATE OR REPLACE FUNCTION personal.statusmerke(regler jsonb, status text)
  RETURNS jsonb
- LANGUAGE sql
+ LANGUAGE plpgsql
  IMMUTABLE
  SET search_path TO ''
 AS $function$
-  select jsonb_build_object('navn', d ->> 'name', 'tone', d ->> 'tone', 'ikon', d ->> 'icon', 'onske', coalesce((d ->> 'wish')::boolean, false))
-  from (select personal.statusdef(regler, status) as d) x
+declare
+  d jsonb := personal.statusdef(regler, status);
+begin
+  return jsonb_build_object('navn', d ->> 'name', 'tone', d ->> 'tone', 'ikon', d ->> 'icon', 'onske', coalesce((d ->> 'wish')::boolean, false));
+end
 $function$;
 
 CREATE OR REPLACE FUNCTION personal.statusserie_json(s personal.statusserier)

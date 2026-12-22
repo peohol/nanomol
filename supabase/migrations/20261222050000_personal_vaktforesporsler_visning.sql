@@ -16,32 +16,38 @@
 -- 20261221150100_personal_vaktforesporsler.sql og fjern de to hjelperne.
 
 -- Navnet, tonen og ikonet til en status i et oppsett, slik pillene i kalenderen viser den.
+-- Begge hjelperne kalles per rad og er derfor plpgsql (supabase/AGENTS.md).
 create function personal.statusmerke(regler jsonb, status text)
 returns jsonb
-language sql
+language plpgsql
 immutable
 set search_path = ''
 as $$
-  select jsonb_build_object('navn', d ->> 'name', 'tone', d ->> 'tone', 'ikon', d ->> 'icon', 'onske', coalesce((d ->> 'wish')::boolean, false))
-  from (select personal.statusdef(regler, status) as d) x
+declare
+  d jsonb := personal.statusdef(regler, status);
+begin
+  return jsonb_build_object('navn', d ->> 'name', 'tone', d ->> 'tone', 'ikon', d ->> 'icon', 'onske', coalesce((d ->> 'wish')::boolean, false));
+end
 $$;
 
 -- Profilbildet til medarbeideren, eller null: bare for et aktivt medlem av fagmiljøet (personal-design.md §3).
 create function personal.medarbeiderbilde(medarbeider uuid)
 returns jsonb
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select jsonb_build_object('sti', p.avatar_path, 'endret', p.updated_at)
+begin
+  return (select jsonb_build_object('sti', p.avatar_path, 'endret', p.updated_at)
   from personal.medarbeidere m
   join public.profiles p on p.id = m.bruker_id
   where m.id = medarbeiderbilde.medarbeider and p.avatar_path is not null
     and exists (
       select 1 from public.medlemskap ms
       where ms.bruker_id = m.bruker_id and ms.fagmiljo_id = m.fagmiljo_id and ms.status = 'aktiv'
-    )
+    ));
+end
 $$;
 
 revoke all on function personal.statusmerke(jsonb, text), personal.medarbeiderbilde(uuid) from public, anon, authenticated, service_role;
