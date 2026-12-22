@@ -9,6 +9,7 @@ import {
   nyligvekt,
   skjermet,
   sluttfrist,
+  svarinnen,
   svarmulighet,
   svartid,
   tidligsteUtsending,
@@ -359,6 +360,23 @@ describe('bytte', () => {
     expect(v.feil).toEqual([])
     expect(v.advarsler).toEqual(['Du får vakt to arbeidsdager på rad: fredag 19. februar og mandag 22. februar.'])
     expect(v.advarslerMotpart).toEqual([])
+  })
+})
+
+describe('svarinnen', () => {
+  const OSLO = 'Europe/Oslo'
+  const kl = (dato: string, t: number, m = 0) => lokaltTidspunkt(OSLO, dato as never, t * 60 + m)
+  it('sier klokkeslettet i dag og i morgen, og ellers omtrent hvor mange dager (Peder 22.12.2026)', () => {
+    const naa = kl('2027-01-06', 9)
+    expect(svarinnen(OSLO, kl('2027-01-06', 14, 30), naa)).toBe('kl. 14.30')
+    expect(svarinnen(OSLO, kl('2027-01-07', 8, 13), naa)).toBe('kl. 08.13 i morgen')
+    expect(svarinnen(OSLO, kl('2027-01-07', 23, 59), naa)).toBe('kl. 23.59 i morgen')
+    expect(svarinnen(OSLO, kl('2027-01-08', 9), naa)).toBe('ca. 2 dager')
+    expect(svarinnen(OSLO, kl('2027-01-09', 22), naa)).toBe('ca. 4 dager')
+    // Fra sent på kvelden er overmorgen under 48 timer unna, men aldri «ca. 1 dager».
+    expect(svarinnen(OSLO, kl('2027-01-08', 1), kl('2027-01-06', 23))).toBe('ca. 2 dager')
+    // Etter midnatt i fagmiljøets tidssone er det en ny dag, selv om det fortsatt er i går i UTC.
+    expect(svarinnen(OSLO, kl('2027-01-07', 8), kl('2027-01-07', 0, 30))).toBe('kl. 08.00')
   })
 })
 

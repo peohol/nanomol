@@ -5,22 +5,24 @@
  *
  * Står så lenge den innloggede har minst én aktiv forespørsel å svare på, og
  * kan ikke skjules for godt: det forsvinner når forespørselen er besvart,
- * trukket eller utløpt. Bare innkommende, aldri det en selv har sendt. Med
- * flere står antallet, og den med nærmeste frist først. Rolig farge; når
- * fristen er nær, får banneret markøren for det som krever oppfølging, aldri
- * rødt. I et bytte står profilbildet til kollegaen foran spørsmålet. Her
- * åpnes også vinduet av seg selv ved inngangen til forsiden
- * (`useVinduVedInngang`).
+ * trukket eller utløpt. Bare innkommende, aldri det en selv har sendt. Den
+ * med nærmeste frist står, og kan besvares rett her (Peder 22.12.2026):
+ * spørsmålet med vakten som pille (i et bytte med profilbildet foran), det
+ * mottakeren alt har den dagen, fristen, og Avslå, Godta og «Se i
+ * kalenderen». Med flere står antallet over, og «Se alle» åpner vinduet.
+ * Utfallet av et svar står til det lukkes. Rolig farge; når fristen er nær,
+ * får banneret markøren for det som krever oppfølging, aldri rødt. Her åpnes
+ * også vinduet av seg selv ved inngangen til forsiden (`useVinduVedInngang`).
  */
-import { Knappelenke } from '../../components/Button'
 import { Markor } from '../../components/markor/Markor'
-import { personaladresse } from '../../domain/rute'
 import type { Beskjedprops } from '../../forside/beskjeder'
 import { KIkon, Knapp } from '../kalender/deler'
+import { Dagen, SeKalenderen, Svarfrist, Svarknapper, Utfallslinje } from './Foresporselkort'
 import { apneVindu, Foresporselvinduet, useVinduVedInngang } from './Foresporselvindu'
 import { useForesporsler } from './lager'
-import { frist, serverklokke, snart, sporsmal } from './modell'
-import { Personmerke } from './Vaktpille'
+import { overtakelsessporsmal, serverklokke, snart } from './modell'
+import { useSvar } from './svar'
+import { Byttesporsmal, Riktekst } from './Vaktpille'
 import './foresporsler.css'
 
 const TALL = ['null', 'en', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti']
@@ -31,45 +33,61 @@ export const bannertittel = (n: number): string => (n === 1 ? 'Du har en vaktfor
 export function Foresporselbeskjed({ fagmiljo }: Beskjedprops) {
   const t = useForesporsler(fagmiljo.id)
   useVinduVedInngang(fagmiljo.id)
+  const { svar, arbeider, utfall, glem } = useSvar(fagmiljo.id)
   const data = t.status === 'klar' ? t.data : null
   // Den med nærmeste frist først (databasen gir dem i den rekkefølgen).
   const liste = data?.innkommende ?? []
   const [forste] = liste
+  // Det siste svaret her som gikk gjennom, til det lukkes; en feil står ved forespørselen.
+  const besvart = [...utfall].filter(([, u]) => u.tone !== 'feil').at(-1)
+  const feil = forste ? utfall.get(forste.id) : undefined
+  const naa = data ? serverklokke(data) : 0
+  const nar = !!forste && snart(forste.svarfrist, naa)
+  // Vinduet står alltid på samme sted i treet, så et svar i det ikke glemmes når banneret forsvinner.
   return (
     <>
-      {data && forste ? (
-        <section className="vfbanner" aria-label="Vaktforespørsler" data-snart={snart(forste.svarfrist, serverklokke(data)) ? '' : undefined}>
+      {data && (forste || besvart) ? (
+        <section className="vfbanner" aria-label="Vaktforespørsler" data-snart={nar ? '' : undefined}>
           <KIkon navn="minevakter" className="vfbanner__ikon" />
           <div className="vfbanner__tekst">
-            <p className="vfbanner__tittel">
-              {bannertittel(liste.length)}
-              {snart(forste.svarfrist, serverklokke(data)) ? <Markor art="oppfolging" etikett="Fristen er nær" /> : null}
-            </p>
-            <p className="vfbanner__sporsmal">
-              {forste.art === 'bytte' ? (
-                <Personmerke part={{ navn: forste.initiativtaker ?? 'En kollega', bilde: forste.initiativtakerbilde }} navn={sporsmal(forste)} />
-              ) : (
-                sporsmal(forste)
-              )}
-            </p>
-            {forste.svarfrist ? <p className="vfbanner__frist">Svar innen {frist(data.tidssone, forste.svarfrist)}</p> : null}
+            {besvart ? (
+              <div className="vfbanner__utfall">
+                <Utfallslinje utfall={besvart[1]} />
+                <Knapp variant="subtle" onClick={() => glem(besvart[0])}>
+                  Lukk
+                </Knapp>
+              </div>
+            ) : null}
+            {forste ? (
+              <>
+                {liste.length > 1 ? <p className="vfbanner__tittel">{bannertittel(liste.length)}</p> : null}
+                <p className="vfbanner__sporsmal">
+                  {forste.art === 'bytte' ? <Byttesporsmal f={forste} medBilde /> : <Riktekst t={overtakelsessporsmal(forste)} />}
+                </p>
+                <Dagen f={forste} />
+                <div className="vfbanner__fristlinje">
+                  <Svarfrist f={forste} tidssone={data.tidssone} naa={naa} className="vfbanner__frist" />
+                  {nar ? <Markor art="oppfolging" etikett="Fristen er nær" /> : null}
+                </div>
+                {feil?.tone === 'feil' ? (
+                  <p className="vfkort__feil" role="alert">
+                    <Riktekst t={feil.tekst} />
+                  </p>
+                ) : null}
+              </>
+            ) : null}
           </div>
-          <div className="vfbanner__knapper">
-            <Knapp
-              variant="primary"
-              onClick={() =>
-                apneVindu({
-                  fagmiljo: fagmiljo.id,
-                  ider: liste.map((f) => f.id),
-                })
-              }
-            >
-              {liste.length === 1 ? 'Se forespørselen' : 'Se forespørslene'}
-            </Knapp>
-            <Knappelenke variant="kant" href={personaladresse('kalender', forste.dato, fagmiljo.id)} icon={<KIkon navn="kalender" storrelse="ui" />}>
-              Se i kalenderen
-            </Knappelenke>
-          </div>
+          {forste ? (
+            <div className="vfbanner__knapper">
+              <Svarknapper f={forste} arbeider={arbeider === forste.id} onSvar={(x, s) => void svar(x, s)} />
+              <SeKalenderen f={forste} />
+              {liste.length > 1 ? (
+                <Knapp variant="kant" onClick={() => apneVindu({ fagmiljo: fagmiljo.id, ider: liste.map((f) => f.id) })}>
+                  Se alle ({liste.length})
+                </Knapp>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       ) : null}
       <Foresporselvinduet />

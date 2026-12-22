@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { Suspense, useEffect, useId, useState } from 'react'
 import { fortolkningsadresseForAnalytt, type Analyttkatalog } from '../../domain/analyttkatalog'
 import { useAnalyttkatalog } from '../../katalog/Analyttkatalogkilde'
 import { useNavneoppslag } from '../../auth/profilkort'
@@ -54,6 +54,7 @@ import { Ikon } from '../ikon/Ikon'
 import type { Ikonnavn } from '../ikon/register'
 import { Ikonknapp } from '../Ikonknapp'
 import { Modallag } from '../Modallag'
+import { Vaktforesporseltekst } from '../../sidekode'
 import { Skuff } from '../Skuff'
 import { Enhetsvarsler } from './Enhetsvarsler'
 import type { Varselstatus } from './useVarsler'
@@ -389,17 +390,26 @@ function Databaseinnhold({ varsel, meg, navn, onGa, onGaVaktet }: RadProps & { v
   }
 
   if (varsel.kategori === 'vaktforesporsler') {
-    const { tekst, sti } = vaktforesporselvarsel(varsel)
+    const { tekst, deler, sti, til } = vaktforesporselvarsel(varsel)
+    const innhold = deler ? (
+      <Suspense fallback={tekst}>
+        <Vaktforesporseltekst deler={deler} tekst={tekst} />
+      </Suspense>
+    ) : (
+      tekst
+    )
     return (
       <>
         {sti ? (
           <a className="varsel__tittel" data-ih="" href={sti} onClick={() => onGa(varsel)}>
-            {tekst}
+            {innhold}
           </a>
         ) : (
-          <p className="varsel__tittel">{tekst}</p>
+          <p className="varsel__tittel">{innhold}</p>
         )}
-        <p className="varsel__meta">Vaktforespørsel · {tid}</p>
+        <p className="varsel__meta">
+          Vaktforespørsel{til ? <> · til {til}</> : null} · {tid}
+        </p>
       </>
     )
   }

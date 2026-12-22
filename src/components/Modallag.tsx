@@ -31,6 +31,11 @@ export const MODALLAGTITTEL = '.modallag__tittel'
 export interface ModallagProps {
   apen: boolean
   tittel: string
+  /**
+   * Tittelen slik den står, når den har mer enn tekst (et profilbilde, en
+   * farget pille). `tittel` er den samme som ren tekst, til lukkeknappen.
+   */
+  tittelinnhold?: ReactNode
   onLukk: () => void
   /** Ikonet i sirkelen foran tittelen. */
   ikon?: Ikonnavn
@@ -85,6 +90,7 @@ export interface ModallagProps {
 export function Modallag({
   apen,
   tittel,
+  tittelinnhold,
   onLukk,
   ikon,
   tilbake,
@@ -190,7 +196,7 @@ export function Modallag({
   )
   const overskrift = (
     <h2 id={tittelId} className="modallag__tittel" tabIndex={-1}>
-      {tittel}
+      {tittelinnhold ?? tittel}
     </h2>
   )
   // På smale flater får den ekstra handlingen en egen rad under tittelen,

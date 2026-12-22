@@ -1242,10 +1242,10 @@ Ingen ny hovedfane: alt står der medarbeideren alt er.
   og `bytt`). Har vakten en aktiv forespørsel, står status og «Trekk
   forespørselen» i stedet; er den en kollegas forslag om bytte, «Se
   forespørselen». Boblen lukkes før handlingen.
-- **Bekreftelsene** er modallag. «Gi bort Vakt 1 torsdag 14. januar?» har
-  ingen felt for grunn. «Foreslå vaktbytte med Ingrid?» har tabellen Du /
-  Ingrid, Nå / Etter bytte, advarslene og «Vaktplanen endres først når
-  Ingrid har godtatt byttet.» Primærknappen sender; Avbryt og Escape lukker.
+- **Bekreftelsene** er modallag. «Gi bort [Vakt 1] torsdag 14. januar?» har
+  ingen felt for grunn. «Spørre (bilde) Ingrid om å bytte vakt?» har én
+  setning, «Hvis Ingrid godtar, får du [Vakt 1] fre 8. jan i stedet for tor
+  31. des.», og advarslene. Primærknappen sender; Avbryt og Escape lukker.
 - **Byttemodus** (fra boblen, et drag eller planleggernes valgboble):
   `:root[data-byttemodus]`, og attributtene `data-byttekilde` og
   `data-byttemal` (`gyldig`, `utilgjengelig`, `ugyldig`) på vaktene i alle
@@ -1264,23 +1264,42 @@ Ingen ny hovedfane: alt står der medarbeideren alt er.
 - **Merket på egne vakter** med en aktiv forespørsel er en diskret ring i
   informasjonsfargen (`data-foresporsel`), bare for den som sendte den.
 - **Banneret** øverst på forsiden (`Foresporselbeskjed`, før de andre
-  beskjedene): ikonet, «Du har en vaktforespørsel» (antallet i ord),
-  spørsmålet for den med nærmeste frist (i et bytte med kollegaens
-  profilbilde foran) og «Svar innen …», med «Se
-  forespørselen» og «Se i kalenderen». Rolig aksentflate; når fristen er
-  innen 12 timer, en tykkere kant og markøren for oppfølging, aldri rødt.
-  Ingen ×: det forsvinner når forespørselen er besvart eller avsluttet.
+  beskjedene) har den med nærmeste frist, og den besvares rett der (Peder
+  22.12.2026): ikonet, spørsmålet («Kan du overta [Vakt 1] tirsdag 29.
+  desember?», eller i et bytte profilbildet og «Alma spør om du kan ta [Vakt
+  1] tor 31. des i stedet for fre 8. jan.»), det mottakeren har den dagen
+  («Du har ingen andre oppgaver den dagen.»), «Svar innen …», og Avslå,
+  Overta vakten (Godta bytte) og Se i kalenderen. Med flere står antallet i
+  ord over («Du har tre vaktforespørsler») og «Se alle (3)» ved knappene.
+  Utfallet av et svar står i banneret til det lukkes. Rolig aksentflate; når
+  fristen er innen 12 timer, en tykkere kant og markøren for oppfølging,
+  aldri rødt. Ingen ×: det forsvinner når forespørselen er besvart eller
+  avsluttet.
 - **Vinduet** (modallag, ark på mobil) åpnes av seg selv én gang per
-  forespørsel ved inngangen til forsiden eller Personal. Kortet har
-  spørsmålet, vakten (eller byttetabellen), «Denne dagen har du», «Dine
-  nærmeste vakter», «Svar innen …» og to like store knapper, Avslå (rød med
-  kryss) og Overta vakten (Godta bytte, grønn med hake), i fargene til
-  godkjenningen i Ferie, så Se i kalenderen og, i fotlinjen, Bestem senere,
-  som har fokus. Vaktene står som fargede piller med statusens ikon og navn,
-  som i kalenderen, med datoen på linjen under («Tir 29. des»); personene i
-  et bytte (overskriften og kolonnene i tabellen, også i bekreftelsen før
-  forslaget sendes) har profilbildet foran navnet (Peder 22.12.2026,
-  `Vaktpille.tsx`). Etter et svar står utfallet der kortet sto.
+  forespørsel ved inngangen til forsiden eller Personal. Med én forespørsel
+  er spørsmålet vinduets tittel («Kan du overta [Vakt 1] tirsdag 29.
+  desember?», «Vil du bytte vakt med (bilde) Alma?»); med flere har hvert
+  kort sitt. Kortet har, i et bytte, setningen «Alma spør om du kan ta [Vakt
+  1] tor 31. des i stedet for fre 8. jan.», så «Du har ingen andre oppgaver
+  den dagen.» (eller «Den dagen har du også» med pillene), **Dine nærmeste
+  vakter**, «Svar innen …» med klokken foran og to like store knapper, Avslå
+  (rød med kryss) og Overta vakten (Godta bytte, grønn med hake), i fargene
+  til godkjenningen i Ferie, så Se i kalenderen og, i fotlinjen, Bestem
+  senere, som har fokus. Etter et svar står utfallet der kortet sto.
+- **Vaktene og personene** (Peder 22.12.2026, `Vaktpille.tsx`): en vakt er
+  en farget pille med statusens ikon og navn, som i kalenderen, overalt der
+  en vakt nevnes: i vinduet, banneret, bekreftelsene, statusboblen, «Min
+  plan» og bjella. Står datoen for seg (de nærmeste vaktene), er den på en
+  egen linje inne i pillen med kalenderikonet («Ons 30. des»); i en setning
+  står datoen etter pillen. Kollegaen i et bytte har profilbildet foran
+  kortnavnet («Alma», «Alma B.» når en annen heter Alma).
+- **Svarfristen** sies sett fra nå: «Svar innen kl. 14.00» i dag, «kl. 08.13
+  i morgen», ellers «ca. 3 dager» (nærmeste hele antall, aldri under to). I
+  e-posten og på enheten står datoen og klokkeslettet.
+- **Bjella** har teksten med vakten som pille («Du har nå [Vakt 1] torsdag
+  31. desember i stedet for tirsdag 12. januar.»). I et testmiljø sier
+  linjen under hvem varselet gjelder («til Henrik Dahl»), siden «Vis som»
+  får varslene til flere syntetiske medarbeidere.
 - **Min plan** har seksjonen «Vaktforespørsler» øverst: innkommende kort,
   og de en har sendt som diskrete, stiplede rader med status og «Trekk
   forespørselen». I et testmiljø har systemarkitekter prøvehjelpen

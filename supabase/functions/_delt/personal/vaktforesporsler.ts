@@ -88,13 +88,31 @@ export function lokaltTidspunkt(tidssone: string, dato: IsoDate, minutter: numbe
 /** Den lokale datoen i tidssonen i øyeblikket `ms`. */
 export const lokalDato = (tidssone: string, ms: number): IsoDate => todayIn(tidssone, new Date(ms));
 
-/** Et tidspunkt slik fristene står i appen, e-postene og varslene: «onsdag 6. januar kl. 12.00» i fagmiljøets tidssone. */
-export function fristtekst(tidssone: string, ms: number): string {
+/** Datoen og klokkeslettet («12.00») til tidspunktet i fagmiljøets tidssone. */
+function lokalt(tidssone: string, ms: number): { dato: IsoDate; klokke: string } {
   const lokal = ms + forskyvning(tidssone, ms);
-  const dato = new Date(lokal).toISOString().slice(0, 10) as IsoDate;
   const min = Math.floor((((lokal % DOGN) + DOGN) % DOGN) / 60_000);
   const to = (n: number) => String(n).padStart(2, '0');
-  return `${formatDateLong(dato, false)} kl. ${to(Math.floor(min / 60))}.${to(min % 60)}`;
+  return { dato: new Date(lokal).toISOString().slice(0, 10) as IsoDate, klokke: `${to(Math.floor(min / 60))}.${to(min % 60)}` };
+}
+
+/** Et tidspunkt slik fristene står i e-postene og varslene: «onsdag 6. januar kl. 12.00» i fagmiljøets tidssone. */
+export function fristtekst(tidssone: string, ms: number): string {
+  const { dato, klokke } = lokalt(tidssone, ms);
+  return `${formatDateLong(dato, false)} kl. ${klokke}`;
+}
+
+/**
+ * Svarfristen i appen, sett fra nå (Peder 22.12.2026): «kl. 12.00» når den er
+ * i dag, «kl. 12.00 i morgen», og ellers «ca. 3 dager», rundet til nærmeste
+ * hele antall og aldri under to.
+ */
+export function svarinnen(tidssone: string, frist: number, naa: number): string {
+  const f = lokalt(tidssone, frist);
+  const iDag = lokalt(tidssone, naa).dato;
+  if (f.dato <= iDag) return `kl. ${f.klokke}`;
+  if (f.dato === addDays(iDag, 1)) return `kl. ${f.klokke} i morgen`;
+  return `ca. ${Math.max(2, Math.round((frist - naa) / DOGN))} dager`;
 }
 
 /** Vaktens start: arbeidstidens start på vaktdagen, i fagmiljøets tidssone. */

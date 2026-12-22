@@ -42,8 +42,8 @@ import { useKalender } from '../kalender/Kalenderdata'
 import { kortnavn } from '../kalender/visning'
 import { foreslaBytte, giBort, hentByttemal, type Byttemal } from './api'
 import { hentPaNytt, useForesporsler } from './lager'
-import { ANSVAR, vakttekst, type Statusutseende, type Vaktforesporsel } from './modell'
-import { Byttetabell } from './Vaktpille'
+import { ANSVAR, dag, kortdag, vakttekst, type Statusutseende, type Vaktforesporsel } from './modell'
+import { Personmerke, Riktekst } from './Vaktpille'
 import './foresporsler.css'
 
 /** Utseendet når statusen ikke finnes i oppsettet: en nøytral pille med reserveikonet. */
@@ -293,13 +293,12 @@ export function VaktbytteProvider({ children }: { children: ReactNode }) {
   )
 
   const vaktutseende = (e: CalendarEntry): Statusutseende => statusIndex(rulesForDate(state, e.date, today)).get(e.statusId) ?? UKJENT_VAKT
-  const vaktnavn = (e: CalendarEntry) => vaktutseende(e).name
 
   return (
     <Kontekst.Provider value={verdi}>
       {children}
       {okt && !bekreft
-        ? createPortal(<Byttelinje okt={okt} vaktnavn={vaktnavn(okt.kilde)} navn={navn} onVelg={velg} onAvbryt={avbryt} />, document.body)
+        ? createPortal(<Byttelinje okt={okt} vakt={vaktutseende(okt.kilde)} navn={navn} onVelg={velg} onAvbryt={avbryt} />, document.body)
         : null}
       {bekreft ? (
         <Byttebekreftelse
@@ -307,7 +306,6 @@ export function VaktbytteProvider({ children }: { children: ReactNode }) {
           kilde={bekreft.kilde}
           mal={bekreft.mal}
           vakt={vaktutseende(bekreft.kilde)}
-          du={navn(bekreft.kilde.personId)}
           kollega={navn(bekreft.mal.medarbeider)}
           kort={kortnavn(state.people).get(bekreft.mal.medarbeider) ?? navn(bekreft.mal.medarbeider)}
           onLukk={() => settBekreft(null)}
@@ -322,7 +320,7 @@ export function VaktbytteProvider({ children }: { children: ReactNode }) {
         <GiBortBekreftelse
           fagmiljo={fagmiljo}
           vakt={giBortVakt}
-          vaktnavn={vaktnavn(giBortVakt)}
+          utseende={vaktutseende(giBortVakt)}
           onLukk={() => settGiBortVakt(null)}
           onSendt={(tekst) => {
             settGiBortVakt(null)
@@ -337,13 +335,13 @@ export function VaktbytteProvider({ children }: { children: ReactNode }) {
 /** Linja i byttemodus: hva som byttes, vaktene i datoorden (også utenfor det som vises), og Avbryt. */
 function Byttelinje({
   okt,
-  vaktnavn,
+  vakt,
   navn,
   onVelg,
   onAvbryt,
 }: {
   okt: Bytteokt
-  vaktnavn: string
+  vakt: Statusutseende
   navn: (id: string) => string
   onVelg: (entryId: string) => void
   onAvbryt: () => void
@@ -359,7 +357,9 @@ function Byttelinje({
     <div className="byttelinje" role="region" aria-label="Bytt vakt" ref={rot}>
       <div className="byttelinje__hode">
         <KIkon navn="bytt" />
-        <p className="byttelinje__tittel">Bytt {vakttekst(vaktnavn, okt.kilde.date)}</p>
+        <p className="byttelinje__tittel">
+          <Riktekst t={['Bytt ', { vakt }, ` ${dag(okt.kilde.date)}`]} />
+        </p>
         <Knapp onClick={onAvbryt} aria-keyshortcuts="Escape">
           Avbryt
         </Knapp>
@@ -384,7 +384,7 @@ function Byttelinje({
           </ul>
         </>
       ) : (
-        <p className="byttelinje__beskjed">Ingen {vaktnavn.toLowerCase()} kan byttes med denne nå.</p>
+        <p className="byttelinje__beskjed">Ingen {vakt.name.toLowerCase()} kan byttes med denne nå.</p>
       )}
       {okt.beskjed ? (
         <p className="byttelinje__beskjed" role="status">
@@ -406,13 +406,13 @@ function feiltekst(e: unknown): string {
 function GiBortBekreftelse({
   fagmiljo,
   vakt,
-  vaktnavn,
+  utseende,
   onLukk,
   onSendt,
 }: {
   fagmiljo: string
   vakt: CalendarEntry
-  vaktnavn: string
+  utseende: Statusutseende
   onLukk: () => void
   onSendt: (tekst: string) => void
 }) {
@@ -435,7 +435,8 @@ function GiBortBekreftelse({
   return (
     <Modallag
       apen
-      tittel={`Gi bort ${vakttekst(vaktnavn, vakt.date)}?`}
+      tittel={`Gi bort ${vakttekst(utseende.name, vakt.date)}?`}
+      tittelinnhold={<Riktekst t={['Gi bort ', { vakt: utseende }, ` ${dag(vakt.date)}?`]} />}
       ikon="minevakter"
       ark
       onLukk={() => !arbeider && onLukk()}
@@ -466,13 +467,12 @@ function GiBortBekreftelse({
   )
 }
 
-/** «Foreslå vaktbytte med Ingrid?» med tabellen over hva hver av dem har nå og etter byttet. */
+/** «Spørre (bilde) Ingrid om å bytte vakt?» og hva den som spør får i stedet for hva (Peder 22.12.2026). */
 function Byttebekreftelse({
   fagmiljo,
   kilde,
   mal,
   vakt,
-  du,
   kollega,
   kort: fornavn,
   onLukk,
@@ -482,8 +482,6 @@ function Byttebekreftelse({
   kilde: CalendarEntry
   mal: Byttemal
   vakt: Statusutseende
-  /** Navnet til den som foreslår byttet (står som «Du», med profilbildet). */
-  du: string
   kollega: string
   /** Fornavnet, med etternavnsinitial når to har samme (`kortnavn`). */
   kort: string
@@ -509,7 +507,12 @@ function Byttebekreftelse({
   return (
     <Modallag
       apen
-      tittel={`Foreslå vaktbytte med ${fornavn}?`}
+      tittel={`Spørre ${fornavn} om å bytte vakt?`}
+      tittelinnhold={
+        <>
+          Spørre <Personmerke part={{ navn: kollega, id: mal.medarbeider }} navn={fornavn} stor /> om å bytte vakt?
+        </>
+      }
       ikon="minevakter"
       ark
       onLukk={() => !arbeider && onLukk()}
@@ -528,13 +531,9 @@ function Byttebekreftelse({
       }
     >
       <div className="vfdialog">
-        <Byttetabell
-          du={{ navn: du, id: kilde.personId }}
-          kollega={{ navn: kollega, id: mal.medarbeider }}
-          vakt={vakt}
-          din={kilde.date}
-          kollegaens={mal.dato}
-        />
+        <p>
+          <Riktekst t={[`Hvis ${fornavn} godtar, får du `, { vakt }, ` ${kortdag(mal.dato)} i stedet for ${kortdag(kilde.date)}.`]} />
+        </p>
         {mal.advarsler.length ? (
           <ul className="vfdialog__advarsler">
             {mal.advarsler.map((a) => (
@@ -542,7 +541,6 @@ function Byttebekreftelse({
             ))}
           </ul>
         ) : null}
-        <p>Vaktplanen endres først når {fornavn} har godtatt byttet.</p>
         {feil ? (
           <p className="vfdialog__feil" role="alert">
             {feil}

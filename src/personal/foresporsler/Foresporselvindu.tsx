@@ -20,10 +20,11 @@ import { lagDeltTilstand } from '../../hooks/deltTilstand'
 import { FinnesIkke } from '../grunnlag'
 import { Knapp } from '../kalender/deler'
 import { hentForesporsel, merkVist } from './api'
-import { Foresporselkort } from './Foresporselkort'
+import { Foresporselkort, Utfallslinje } from './Foresporselkort'
 import { hentPaNytt, useForesporsler } from './lager'
-import { ANSVAR, avsluttettekst, serverklokke, statustekst, vakttekst, type Enkeltforesporsel } from './modell'
+import { ANSVAR, avsluttettekst, serverklokke, sporsmal, statustekst, vakten, type Enkeltforesporsel } from './modell'
 import { IKKE_AKTIV, useSvar, useTrekk } from './svar'
+import { Riktekst, Sporsmal } from './Vaktpille'
 
 /** Det vinduet viser: forespørslene i et fagmiljø, og om det kom fra en lenke (da hentes den ene for seg). */
 export interface Vinduvalg {
@@ -149,10 +150,14 @@ function Vindu({ valg }: { valg: Vinduvalg }) {
   const utgaende = lenke && typeof lenke === 'object' && lenke.foresporsel?.rolle === 'initiativtaker' ? lenke.foresporsel : null
 
   const flere = valg.ider.length > 1
+  // Med én forespørsel å svare på er spørsmålet vinduets tittel, og kortet har ingen egen overskrift (Peder 22.12.2026).
+  const [ene] = viste
+  const sporsmalet = !flere && !utgaende && ene?.f && !utfall.has(ene.id) ? ene.f : null
   return (
     <Modallag
       apen
-      tittel={flere ? `Vaktforespørsler (${valg.ider.length})` : 'Vaktforespørsel'}
+      tittel={flere ? `Vaktforespørsler (${valg.ider.length})` : sporsmalet ? sporsmal(sporsmalet) : 'Vaktforespørsel'}
+      tittelinnhold={sporsmalet ? <Sporsmal f={sporsmalet} /> : undefined}
       ikon="minevakter"
       ark
       onLukk={lukkVindu}
@@ -172,10 +177,14 @@ function Vindu({ valg }: { valg: Vinduvalg }) {
           </p>
         ) : utgaende ? (
           <article className="vfkort">
-            <h2 className="vfkort__sporsmal">{vakttekst(utgaende.navn, utgaende.dato)}</h2>
+            <h2 className="vfkort__sporsmal">
+              <Riktekst t={vakten(utgaende, utgaende.dato)} />
+            </h2>
             {lenke && typeof lenke === 'object' && lenke.aktiv && !trekking.melding.has(utgaende.id) ? (
               <>
-                <p>{statustekst(utgaende, tidssone)}</p>
+                <p>
+                  <Riktekst t={statustekst(utgaende, tidssone, naa)} />
+                </p>
                 <p className="vfkort__ansvar">{ANSVAR}</p>
                 <div className="vfkort__svar">
                   <Knapp variant="kant" disabled={trekking.arbeider === utgaende.id} onClick={() => void trekking.trekk(utgaende)}>
@@ -185,7 +194,7 @@ function Vindu({ valg }: { valg: Vinduvalg }) {
               </>
             ) : (
               <p role="status">
-                {trekking.melding.get(utgaende.id)?.tekst ?? (lenke && typeof lenke === 'object' && !lenke.aktiv ? avsluttettekst(lenke) : '')}
+                <Riktekst t={trekking.melding.get(utgaende.id)?.tekst ?? (lenke && typeof lenke === 'object' && !lenke.aktiv ? avsluttettekst(lenke, naa) : '')} />
               </p>
             )}
           </article>
@@ -201,12 +210,13 @@ function Vindu({ valg }: { valg: Vinduvalg }) {
                 arbeider={arbeider === id}
                 utfall={utfall.get(id)}
                 onSeKalender={lukkVindu}
+                utenOverskrift={f === sporsmalet}
               />
             ) : (
               <article key={id} className="vfkort vfkort--besvart">
-                <p className="vfkort__utfall" role="status">
-                  {utfall.get(id)?.tekst ?? (lenke && typeof lenke === 'object' && !lenke.aktiv ? avsluttettekst(lenke) : IKKE_AKTIV)}
-                </p>
+                <Utfallslinje
+                  utfall={utfall.get(id) ?? { tone: 'info', tekst: lenke && typeof lenke === 'object' && !lenke.aktiv ? avsluttettekst(lenke, naa) : IKKE_AKTIV }}
+                />
               </article>
             ),
           )

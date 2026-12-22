@@ -393,6 +393,10 @@ export interface Hendelse {
   /** Teksten eierprosjektet skrev (vaktforespørslene), og stedet i appen varselet leder til. */
   tekst?: string
   sti?: string
+  /** Den samme teksten i deler, med vakten som pille (vaktforespørslene; leses av Personal). */
+  tekstdeler?: unknown
+  /** I et testmiljø: den syntetiske medarbeideren varselet gjelder («Vis som»). */
+  til?: string
 }
 
 /** En gruppe slik et varsel navngir den. */
@@ -511,6 +515,9 @@ function lesHendelse(verdi: unknown): Hendelse | null {
   if ('gruppeoppgave' in verdi) hendelse.gruppeoppgave = lesGruppeoppgave(verdi.gruppeoppgave)
   if ('art' in verdi) hendelse.art = tekst(verdi.art)
   if (typeof verdi.tekst === 'string') hendelse.tekst = verdi.tekst
+  // Delene leses av eierprosjektet (Personal), som tegner dem; her bare videre.
+  if (Array.isArray(verdi.tekstdeler)) hendelse.tekstdeler = verdi.tekstdeler
+  if (typeof verdi.til === 'string') hendelse.til = verdi.til
   // Bare en adresse i appen (`#/…`), aldri en lenke ut.
   if (typeof verdi.sti === 'string' && verdi.sti.startsWith('#/')) hendelse.sti = verdi.sti
   return hendelse
@@ -810,10 +817,14 @@ export function forslagstekst(varsel: Databasevarsel & { kategori: Forslagskateg
 
 /* --- Vaktforespørslene ----------------------------------------------------- */
 
-/** Det siste om vaktforespørselen: teksten databasen skrev, og stedet i appen (`#/personal/foresporsel/…`). */
-export function vaktforesporselvarsel(varsel: Databasevarsel): { tekst: string; sti: string | null } {
+/**
+ * Det siste om vaktforespørselen: teksten databasen skrev, også i deler med
+ * vakten som pille (tegnes av Personal), stedet i appen
+ * (`#/personal/foresporsel/…`), og i et testmiljø hvem den gjelder.
+ */
+export function vaktforesporselvarsel(varsel: Databasevarsel): { tekst: string; deler: unknown; sti: string | null; til: string | null } {
   const h = varsel.hendelser.at(-1)
-  return { tekst: h?.tekst ?? 'Det er nytt om en vaktforespørsel.', sti: h?.sti ?? null }
+  return { tekst: h?.tekst ?? 'Det er nytt om en vaktforespørsel.', deler: h?.tekstdeler ?? null, sti: h?.sti ?? null, til: h?.til ?? null }
 }
 
 /** «Citalopram» for en fagside, «Reglene for AMIS» for et regelsett. */

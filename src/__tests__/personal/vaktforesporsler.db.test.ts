@@ -113,6 +113,9 @@ const godta = async (f: string, bruker = 'systemarkitekt', datoer?: string[]) =>
   return tjeneste<Foresporsel>(GODTA, [p.S, p.id(bruker), f, JSON.stringify(await avtrykk(['Alma Berg', 'Jonas Vik'], d))])
 }
 const mine = (person: string) => p.kall<Mine>(person, MINE, [p.S])
+/** Teksten med datoene i rekkefølge, som «… torsdag 14. januar i stedet for …» (dagen i måneden avgjør). */
+const dager = (foran: string, a: string, mellom: string, b: string, etter: string) =>
+  new RegExp(`^${foran} \\S+ ${Number(a.slice(8))}\\. \\S+ ${mellom} \\S+ ${Number(b.slice(8))}\\. \\S+${etter.replace('.', '\\.')}$`)
 const tilstanden = async (f: string) => (await tabell<{ tilstand: string }>('select tilstand from personal.vaktforesporsler where id = $1', [f]))[0]?.tilstand
 const mottakerne = (f: string) =>
   tabell<{ medarbeider_id: string; avsluttet: string | null }>('select medarbeider_id, avsluttet from personal.vaktforesporsel_mottakere where foresporsel_id = $1 order by spurt_kl', [f])
@@ -194,6 +197,11 @@ describe('å gi bort en vakt', () => {
     const a = await vakt('Alma Berg', dag(22))
     const f = await gi(a, 'Jonas Vik')
     expect((await bjella('systemarkitekt', f.id))[0]!.hendelser[0]).toMatchObject({ art: 'ny', tekst: expect.stringMatching(/^Kan du overta Vakt 1 /), sti: `#/personal/foresporsel/${f.id}/${p.S}` })
+    // I bjella står vakten som en pille (delene), og i et testmiljø hvem varselet gjelder («Vis som»).
+    expect((await bjella('systemarkitekt', f.id))[0]!.hendelser[0]).toMatchObject({
+      tekstdeler: [{ t: 'Kan du overta ' }, { vakt: { navn: 'Vakt 1', tone: expect.any(String), ikon: expect.any(String) } }, { t: expect.stringMatching(/^ \S+ \d+\. \S+\?$/) }],
+      til: 'Jonas Vik',
+    })
     const [e] = await epost('systemarkitekt', f.id)
     expect(e).toMatchObject({ nokkel: `vf:${f.id}:${id('Jonas Vik')}:ny`, ferdig_kl: null })
     expect(e!.tekst).toMatch(/^Du har fått en vaktforespørsel i Nanomol\. Svar innen \S+ \d+\. \S+ kl\. \d\d\.\d\d\.$/)
@@ -234,7 +242,7 @@ describe('å gi bort en vakt', () => {
     // Den som spurte, får ingen beskjed om avslaget; bare når ingen kunne.
     expect(await bjella('vanligB', f.id)).toEqual([])
     expect(await tjeneste(STEG, [p.S, f.id, JSON.stringify({ aktiv: id('Sanna Myhre'), spurt: 2 }), JSON.stringify({ avslutt_mottaker: 'uaktuell', avslutt: 'ingen' })])).toEqual({ tilstand: 'ingen' })
-    expect((await bjella('vanligB', f.id))[0]!.hendelser[0]!.tekst).toMatch(/^Ingen kunne overta Vakt 1 .*Vakten er fortsatt din\. Kontakt vaktplanansvarlig/)
+    expect((await bjella('vanligB', f.id))[0]!.hendelser[0]!.tekst).toMatch(/^Ingen kunne overta Vakt 1 .*\. Du har den fortsatt\. Kontakt vaktplanansvarlig/)
     expect(await mottakerne(f.id)).toEqual([])
     // Vakten er fortsatt Almas.
     expect((await rader('Alma Berg', dag(23))).map((o) => o.status)).toEqual([S_ID.duty1])
@@ -310,7 +318,8 @@ describe('å bytte vakt', () => {
     const f = await bytt(a, b)
     const inn = (await mine('systemarkitekt')).innkommende.find((x) => x.id === f.id)!
     expect(inn).toMatchObject({ art: 'bytte', initiativtaker: 'Alma Berg', motpart: expect.objectContaining({ dato: d2 }) })
-    expect((await bjella('systemarkitekt', f.id))[0]!.hendelser[0]!.tekst).toMatch(/^Alma Berg foreslår et vaktbytte: du tar Vakt 1 .*, og Alma Berg tar Vakt 1 /)
+    expect(inn).toMatchObject({ initiativtaker_kort: 'Alma', motpart: expect.objectContaining({ kort: 'Jonas' }) })
+    expect((await bjella('systemarkitekt', f.id))[0]!.hendelser[0]!.tekst).toMatch(dager('Alma spør om du kan ta Vakt 1', d1, 'i stedet for', d2, '.'))
     // Begge vaktene er bundet, og hver ser bare sin egen; en tredje ser ingen av dem.
     expect((await mine('vanligB')).bundne).toContain(a.id)
     expect((await mine('vanligB')).bundne).not.toContain(b.id)
@@ -324,8 +333,9 @@ describe('å bytte vakt', () => {
     expect((await rader('Alma Berg', d1)).length + (await rader('Jonas Vik', d2)).length).toBe(0)
     expect((await rader('Jonas Vik', d1)).map((o) => o.status)).toEqual([S_ID.duty1])
     expect((await rader('Alma Berg', d2)).map((o) => o.status)).toEqual([S_ID.duty1])
-    expect((await bjella('vanligB', f.id))[0]!.hendelser[0]!.tekst).toMatch(/^Vaktbyttet er gjennomført/)
-    expect((await bjella('systemarkitekt', f.id))[0]!.hendelser[0]!.tekst).toMatch(/^Vaktbyttet er gjennomført/)
+    // Hver får vakten de har nå, i stedet for den de hadde.
+    expect((await bjella('vanligB', f.id))[0]!.hendelser[0]!.tekst).toMatch(dager('Du har nå Vakt 1', d2, 'i stedet for', d1, '.'))
+    expect((await bjella('systemarkitekt', f.id))[0]!.hendelser[0]!.tekst).toMatch(dager('Du har nå Vakt 1', d1, 'i stedet for', d2, '.'))
   })
 
   it('avsluttes når kollegaen avslår eller ikke svarer, uten å gå videre, og den som spurte får beskjed uten grunn', async () => {
@@ -333,12 +343,12 @@ describe('å bytte vakt', () => {
     const f = await bytt(await vakt('Alma Berg', d1), await vakt('Jonas Vik', d2))
     await p.kall('systemarkitekt', AVSLA, [p.S, f.id])
     expect(await tilstanden(f.id)).toBe('avslatt')
-    expect((await bjella('vanligB', f.id))[0]!.hendelser[0]!.tekst).toMatch(/^Vaktbyttet ble ikke godtatt\. Vakt 1 .* er fortsatt din\.$/)
+    expect((await bjella('vanligB', f.id))[0]!.hendelser[0]!.tekst).toMatch(/^Byttet ble ikke godtatt\. Du har fortsatt Vakt 1 \S+ \d+\. \S+\.$/)
     const g = await bytt(await vakt('Alma Berg', d3), await vakt('Jonas Vik', d4))
     await p.somServer((tx) => tx.query(`update personal.vaktforesporsel_mottakere set svarfrist = now() - interval '1 minute' where foresporsel_id = $1`, [g.id]))
     await tjeneste(FORFALT)
     expect(await tilstanden(g.id)).toBe('utlopt')
-    expect((await bjella('vanligB', g.id))[0]!.hendelser[0]!.tekst).toMatch(/^Vaktbyttet ble ikke besvart innen fristen/)
+    expect((await bjella('vanligB', g.id))[0]!.hendelser[0]!.tekst).toMatch(/^Byttet ble ikke besvart i tide\. Du har fortsatt Vakt 1 /)
     expect(await mottakerne(g.id)).toEqual([])
   })
 
@@ -370,6 +380,27 @@ describe('visningen', () => {
     expect(inn).toHaveProperty('initiativtaker_bilde', null)
     expect(inn.motpart).toHaveProperty('bilde', null)
     await p.kall('vanligB', TREKK, [p.S, f.id])
+  })
+
+  it('kortnavnet: fornavnet, med etternavnets initial når en annen har samme fornavn, og hele navnet når også initialen er lik', async () => {
+    const kort = async (navn: string) =>
+      (await tabell<{ k: string }>('select personal.kortnavn(m) as k from personal.medarbeidere m where m.fagmiljo_id = $1 and m.syntetisk_navn = $2', [p.S, navn]))[0]!.k
+    const ny = (navn: string) =>
+      p.somServer((tx) =>
+        tx.query(
+          `insert into personal.medarbeidere (fagmiljo_id, syntetisk_navn, syntetisk_stilling_id, aktiv_fra)
+           select fagmiljo_id, $2, syntetisk_stilling_id, aktiv_fra from personal.medarbeidere where fagmiljo_id = $1 and syntetisk_navn = 'Alma Berg'`,
+          [p.S, navn],
+        ),
+      )
+    expect(await kort('Alma Berg')).toBe('Alma')
+    await ny('Alma Dahl')
+    expect(await kort('Alma Berg')).toBe('Alma B.')
+    expect(await kort('Alma Dahl')).toBe('Alma D.')
+    await ny('Alma Brekke')
+    expect(await kort('Alma Berg')).toBe('Alma Berg')
+    expect(await kort('Alma Dahl')).toBe('Alma D.')
+    await p.somServer((tx) => tx.query(`delete from personal.medarbeidere where fagmiljo_id = $1 and syntetisk_navn in ('Alma Dahl', 'Alma Brekke')`, [p.S]))
   })
 })
 

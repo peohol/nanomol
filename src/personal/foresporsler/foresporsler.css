@@ -5,10 +5,11 @@
 
 /* --- Banneret ------------------------------------------------------------------------------------------------- */
 
+/* Ikonet til venstre, teksten og svarene under hverandre til høyre for det: forespørselen kan besvares rett her. */
 .vfbanner {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
+  grid-template-columns: auto 1fr;
+  align-items: start;
   gap: var(--rom-3) var(--rom-4);
   padding: var(--rom-4) var(--rom-5);
   border: var(--kant) solid var(--aksent);
@@ -24,10 +25,12 @@
 .vfbanner__ikon {
   width: var(--ikon-panel);
   height: var(--ikon-panel);
-  align-self: start;
 }
 
 .vfbanner__tekst {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
   min-width: 0;
 }
 
@@ -36,9 +39,6 @@
 }
 
 .vfbanner__tittel {
-  display: flex;
-  align-items: center;
-  gap: var(--rom-2);
   font-family: var(--skrift-display);
   font-size: var(--tekst-seksjon);
   font-style: italic;
@@ -46,13 +46,22 @@
 }
 
 .vfbanner__sporsmal {
-  margin-top: var(--rom-1);
   font-weight: var(--vekt-halvfet);
+  line-height: var(--linjehoyde-lesing);
+}
+
+.vfbanner__fristlinje {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
 }
 
 .vfbanner__frist {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
   color: var(--blekk-dempet);
-  font-size: var(--tekst-liten);
 }
 
 .vfbanner[data-snart] .vfbanner__frist {
@@ -60,26 +69,44 @@
   font-weight: var(--vekt-halvfet);
 }
 
-.vfbanner__knapper {
+.vfbanner__utfall {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--rom-2);
-  justify-content: flex-end;
+}
+
+.vfbanner__knapper {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+/* Avslå og godta like store foran «Se i kalenderen». */
+.vfbanner__knapper .vfkort__svar {
+  flex: 1 1 18rem;
+  max-width: 26rem;
 }
 
 @media (max-width: 47.5em) {
   .vfbanner {
-    grid-template-columns: auto 1fr;
     padding: var(--rom-4);
   }
 
   .vfbanner__knapper {
     grid-column: 1 / -1;
-    justify-content: stretch;
   }
 
   .vfbanner__knapper > * {
     flex: 1 1 auto;
+  }
+
+  .vfbanner__knapper .vfkort__svar {
+    flex-basis: 100%;
+    max-width: none;
   }
 }
 
@@ -119,51 +146,54 @@
   line-height: var(--linjehoyde-tett);
 }
 
-/* Vakten som gis bort: det kortet handler om, stort og tydelig. */
-.vfkort__vakt {
-  font-size: var(--tekst-ingress);
-}
-
 /* --- Vaktene og personene (`Vaktpille.tsx`) --------------------------------------------------------------------- */
 
-/* En status som pillene i kalenderen: statusens lyse flate, blekket i samme tone, ikonet foran navnet. */
+/* En status som pillene i kalenderen: statusens lyse flate, blekket i samme tone, ikonet foran navnet. Med datoen står
+   den på en egen linje inne i pillen, så pillen og datoen hører sammen; datoen brytes aldri. Midt i en setning står
+   pillen på linjen, i UI-skriften også i en overskrift. */
 .vfpille {
   display: inline-flex;
-  align-items: center;
-  gap: var(--rom-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rom-1);
   max-width: 100%;
   padding: var(--rom-1) var(--rom-3) var(--rom-1) var(--rom-2);
   border-radius: var(--runding-pille);
   background: var(--status-flate);
   color: var(--status-blekk);
+  font-family: var(--skrift-ui);
+  font-size: var(--tekst-ui);
+  font-style: normal;
   font-weight: var(--vekt-halvfet);
   line-height: var(--linjehoyde-tett);
+  vertical-align: middle;
   white-space: nowrap;
+}
+
+.vfpille[data-dato] {
+  padding-block: var(--rom-2);
+  border-radius: var(--runding-kort);
+}
+
+.vfpille__linje {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
 }
 
 .vfpille__etter {
   font-weight: var(--vekt-normal);
 }
 
-/* Pillen med datoen på linjen under; datoen står på én linje, også i en smal tabellcelle på mobil. */
-.vfvakt {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--rom-1);
-}
-
-.vfvakt__dato {
+.vfpille__dato {
   display: inline-flex;
   align-items: center;
   gap: var(--rom-1);
-  color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
   font-weight: var(--vekt-normal);
-  white-space: nowrap;
 }
 
-.vfvakt__datoikon {
+.vfpille__datoikon {
   width: 1em;
   height: 1em;
   flex: none;
@@ -173,14 +203,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--rom-3) var(--rom-4);
+  gap: var(--rom-2) var(--rom-3);
 }
 
-/* Profilbildet foran navnet; i overskriften større. */
+/* Profilbildet foran navnet, midt i setningen; i en overskrift større. */
 .vfperson {
   display: inline-flex;
   align-items: center;
   gap: var(--rom-2);
+  vertical-align: middle;
 }
 
 .vfperson .kavatar {
@@ -199,51 +230,25 @@
   font-size: var(--tekst-meta);
 }
 
-/* --- Byttetabellen ---------------------------------------------------------------------------------------------- */
+/* --- Kortet: setningen, dagen, de nærmeste vaktene ------------------------------------------------------------ */
 
-.vfkort__bytte {
-  width: 100%;
-  border-collapse: collapse;
+.vfkort__byttesetning,
+.vfbanner__sporsmal,
+.vfkort__sporsmal,
+.vfkort__dagen {
+  line-height: var(--linjehoyde-lesing);
+}
+
+.vfkort__dagen,
+.vfkort__naermeste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
   font-size: var(--tekst-ui);
 }
 
-.vfkort__bytte th,
-.vfkort__bytte td {
-  padding: var(--rom-2) var(--rom-3);
-  border-bottom: var(--kant) solid var(--linje);
-  text-align: left;
-  vertical-align: top;
-}
-
-.vfkort__bytte thead th {
+.vfkort__etikett {
   font-weight: var(--vekt-halvfet);
-}
-
-.vfkort__bytte tbody th {
-  width: 1%;
-  white-space: nowrap;
-  color: var(--blekk-dempet);
-  font-weight: var(--vekt-normal);
-}
-
-.vfkort__bytte tr[data-etter] td {
-  font-weight: var(--vekt-halvfet);
-}
-
-.vfkort__kalender {
-  display: grid;
-  gap: var(--rom-3);
-  margin: 0;
-  font-size: var(--tekst-ui);
-}
-
-.vfkort__kalender dt {
-  color: var(--blekk-dempet);
-  font-size: var(--tekst-liten);
-}
-
-.vfkort__kalender dd {
-  margin: 0;
 }
 
 .vfkort__frist {
