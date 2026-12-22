@@ -72,7 +72,8 @@ rettferdig over tid.
 Det lagres **ikke** fraværsgrunn, sykdom, ferie-søknader, arbeidstid,
 overtid, lønn eller kontaktopplysninger. Fritak lagres uten grunn.
 (Ferieplanleggingen, §1.12, lagrer de ferieansvarliges vurderinger og
-vedtak om ferieønsker, men heller ingen grunn.)
+vedtak om ferieønsker, og vaktforespørslene, §1.13, hvem som spør og blir
+spurt, men heller ingen grunn.)
 
 **Anbefaling:** godta dette som dataminimert. Ingen endring trengs.
 

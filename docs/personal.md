@@ -15,11 +15,12 @@ dokumentet der de overlapper. Områdets instrukser står i
 [PR-kontrollstandarden](pr-kontrollstandard.md) med avsnitt 4.5 om
 ikke-kliniske personalfunksjoner.
 
-**Status 21.12.2026:** personalkalenderen er i ordinær bruk i OUS Klinisk
+**Status 22.12.2026:** personalkalenderen er i ordinær bruk i OUS Klinisk
 farmakologi (trinn B fra 7.12.2026, [personal-pilot.md](personal-pilot.md)
 §2.4), med gjentakende statuser, felles aktiviteter, flere statuser samme dag,
-Referent, ferieplanlegging (fra 18.12.2026) og kalenderabonnement (fra
-16.12.2026). Andre fagmiljøer står av; Sandkasse er testmiljø med syntetiske
+Referent, kalenderabonnement (fra 16.12.2026), ferieplanlegging (fra
+18.12.2026) og vaktforespørsler («Gi bort vakten» og «Bytt vakt», fra
+22.12.2026, §6.7). Andre fagmiljøer står av; Sandkasse er testmiljø med syntetiske
 medarbeidere. Kvalitetsrevisjonen i desember 2026 (#1071, #1072) er avsluttet.
 Åpne spørsmål og valg som ikke er vedtatt står i §8.14; det som gjenstår,
 følges opp i Issues med `ansvar:personal`. Prototypen i `peohol/vaktplan` avvikles
