@@ -1,8 +1,8 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-22T09:07:03.257Z",
+  "oppdatert_kl": "2026-12-22T15:21:03.150Z",
   "malt_kl": "2026-12-22T09:07:03.257Z",
-  "teller": 146,
+  "teller": 147,
   "stoffer": {
     "alprazolam": {
       "stoff": "alprazolam",
@@ -11569,17 +11569,11 @@
     "lakosamid": {
       "stoff": "lakosamid",
       "navn": "Lakosamid",
-      "status": "klar",
+      "status": "reservert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -11592,21 +11586,47 @@
         "fest": "koblet",
         "versjon": "1:f824985620bbe1ca5654aef1d8c7a3ea"
       },
-      "reservasjon": null,
-      "forsok": 0,
+      "reservasjon": {
+        "oppgave": "lakosamid-0147",
+        "okt": "kurateringsko/okt/20261222-152006",
+        "modus": "de_novo",
+        "reservert_kl": "2026-12-22T15:21:03.150Z",
+        "fornyet_kl": "2026-12-22T15:21:03.150Z",
+        "frist_kl": "2026-12-22T18:21:03.150Z",
+        "fase": null,
+        "jobbgren": "kuratorjobb/lakosamid-0147",
+        "kurateringsgren": "kuratering/lakosamid-0147",
+        "pr": null,
+        "gren": null,
+        "kunnskapsgrense": null
+      },
+      "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
       "blokkeringer": [],
       "sist_kuratert": null,
-      "siste_kjoring": null,
+      "siste_kjoring": {
+        "oppgave": "lakosamid-0147",
+        "okt": "kurateringsko/okt/20261222-152006",
+        "startet_kl": "2026-12-22T15:21:03.150Z",
+        "avsluttet_kl": null,
+        "utfall": "reservert"
+      },
       "aktiv": true,
       "historikk": [
         {
           "kl": "2026-12-10T12:30:35.258Z",
           "hendelse": "oppdaget",
           "melding": "Nytt stoff i stoffregisteret."
+        },
+        {
+          "kl": "2026-12-22T15:21:03.150Z",
+          "hendelse": "reservert",
+          "oppgave": "lakosamid-0147",
+          "okt": "kurateringsko/okt/20261222-152006",
+          "melding": "Forsøk 1, de_novo."
         }
       ]
     },
@@ -12235,6 +12255,62 @@
       },
       "besvart_commit": "afec053c52f675dc2702466572f705e52b8151c2",
       "sist_brukt_kl": "2026-12-22T00:40:44.295Z"
+    },
+    "kurateringsko/okt/20261222-152006": {
+      "ider": [
+        "reserver-1"
+      ],
+      "siste": {
+        "id": "reserver-1",
+        "sha256": "b4619d7c8209a995645884b7d15f1ad15f744f25d72d5a0b02788fba3a740126",
+        "svar": {
+          "versjon": 1,
+          "foresporsel_id": "reserver-1",
+          "foresporsel_sha256": "b4619d7c8209a995645884b7d15f1ad15f744f25d72d5a0b02788fba3a740126",
+          "handling": "reserver",
+          "utfall": "ok",
+          "melding": "lakosamid er reservert til 2026-12-22T18:21:03.150Z.",
+          "behandlet_kl": "2026-12-22T15:21:03.150Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/51094220428",
+          "oppgave": {
+            "oppgave": "lakosamid-0147",
+            "stoff": "lakosamid",
+            "navn": "Lakosamid",
+            "modus": "de_novo",
+            "forsok": 1,
+            "frist_kl": "2026-12-22T18:21:03.150Z",
+            "jobbgren": "kuratorjobb/lakosamid-0147",
+            "kurateringsgren": "kuratering/lakosamid-0147",
+            "pr": null,
+            "gren": null,
+            "gjenoppta": null,
+            "sist_kuratert": null,
+            "maal": {
+              "kl": "2026-12-21T04:28:16.090Z",
+              "side": true,
+              "elementer": 1,
+              "redaksjonelle_paneler": 13,
+              "paneler_med_innhold": 0,
+              "referanser": 0,
+              "elementer_uten_kilde": 0,
+              "fest": "koblet",
+              "versjon": "1:f824985620bbe1ca5654aef1d8c7a3ea"
+            },
+            "prioritet": {
+              "poeng": 470,
+              "grunner": [
+                "De novo-kuratering i runden som gjelder.",
+                "Aldri kuratert.",
+                "Ingen kuratering å regne alderen fra.",
+                "13 av 13 redaksjonelle seksjoner er tomme.",
+                "Bare 0 referanser."
+              ]
+            }
+          }
+        }
+      },
+      "besvart_commit": null,
+      "sist_brukt_kl": "2026-12-22T15:21:03.150Z"
     }
   }
 }
