@@ -322,9 +322,10 @@ export const pilleklasse = (plass: Pilleplass | undefined): string =>
  * pillen, og det som ikke får plass, faller bort bakfra: først slutten, så
  * pilen, så tittelen (`visninger.css`, `usePilleslutter`). En prikk står der
  * dagen har klokkeslett, lås eller en merknad som ikke er pillens tittel, og
- * dempes med statusen når Fremhev ikke gjelder den.
+ * dempes med statusen når Fremhev ikke gjelder den. I tidslinjen (`kompakt`)
+ * ligger haken på hjørnet av den synlige delen i stedet for etter navnet.
  */
-export function Pilledel({ info, plass, ctx }: { info: Statuscelle; plass: Pilleplass; ctx: Cellehandlinger }) {
+export function Pilledel({ info, plass, kompakt, ctx }: { info: Statuscelle; plass: Pilleplass; kompakt?: boolean | undefined; ctx: Cellehandlinger }) {
   const { entry, def } = info
   const egen = !!entry.time || !!entry.locked || statustittel(def, entry) !== plass.tittel
   const dempet = ctx.fremhevet(entry) ? '' : ' kalendermerke--dempet'
@@ -341,10 +342,11 @@ export function Pilledel({ info, plass, ctx }: { info: Statuscelle; plass: Pille
           <span className="statuspille__innhold">
             <StatusIkon def={def} />
             <span className="statuspille__navn">{plass.tittel}</span>
-            {info.godkjent ? <Godkjenthake /> : null}
+            {info.godkjent && !kompakt ? <Godkjenthake /> : null}
             <span className="statuspille__pil" />
             {plass.slutt ? <span className="statuspille__slutt">{plass.slutt}</span> : null}
           </span>
+          {info.godkjent && kompakt ? <Godkjenthake kompakt /> : null}
         </span>
       ) : null}
       {egen ? <span className={`statuspille__prikk ${toneKlasse(def)}${dempet}`} aria-hidden="true" /> : null}
@@ -441,7 +443,7 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
       )}
       {!kompakt && entry.locked ? <KIkon navn="lock" className="kalendermerke__merknad kalendermerke__las" /> : null}
       {kompakt && (detalj || entry.locked) ? <span className="kalendermerke__prikk" /> : null}
-      {info.godkjent ? <Godkjenthake /> : null}
+      {info.godkjent ? <Godkjenthake kompakt={kompakt} /> : null}
       {info.konflikt ? <KIkon navn="advarsel" className="kalendermerke__konflikt" /> : null}
     </span>
   )
@@ -466,8 +468,12 @@ export function Statusmerkene({ info, ctx }: { info: Statuscelle; ctx: Cellehand
   )
 }
 
-/** Den lille grønne haken på ferie leder har godkjent (#1044). Forklaringen står i cellens navn. */
-export const Godkjenthake = () => <KIkon navn="yes" className="kalendermerke__godkjent" />
+/**
+ * Den lille grønne haken på ferie leder har godkjent (#1044). Forklaringen står i cellens navn. I tidslinjen
+ * (`kompakt`) er den et merke uten ring oppå statuskortet, så den ikke ser ut som en egen status (#1257).
+ */
+export const Godkjenthake = ({ kompakt }: { kompakt?: boolean | undefined }) =>
+  kompakt ? <KIkon navn="hake" className="kalendermerke__godkjent kalendermerke__godkjent--kompakt" /> : <KIkon navn="yes" className="kalendermerke__godkjent" />
 
 /**
  * Den innloggedes eget avslåtte ferieønske på dagen (#1044): stiplet og rødt, med utropstegn; bare hen ser det. På en
@@ -587,7 +593,7 @@ function Cellegrunn({ info, kompakt, ctx, tekst, pille }: { info: Celleinfo; kom
     if (!pille && !kompakt) return <Statusmerkene info={info} ctx={ctx} />
     return (
       <>
-        {pille ? <Pilledel info={info} plass={pille} ctx={ctx} /> : <Statusmerke info={info} kompakt ctx={ctx} />}
+        {pille ? <Pilledel info={info} plass={pille} kompakt={kompakt} ctx={ctx} /> : <Statusmerke info={info} kompakt ctx={ctx} />}
         <Andrestatuser info={info} ctx={ctx} kompakt={kompakt} />
       </>
     )

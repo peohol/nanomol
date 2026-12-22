@@ -13,6 +13,29 @@
   height: 0.75rem;
 }
 
+/* I tidslinjen er haken et merke uten ring oppå øvre, venstre hjørne av statuskortet, som «+N» i det nedre, høyre
+   (#1257). I en pille følger den den synlige delen (`--fra`). Konturen skiller den fra kortet og ikonet. */
+.kalendermerke__godkjent.kalendermerke__godkjent--kompakt {
+  --ikon-sw: 3.4;
+
+  position: absolute;
+  top: calc(-1 * var(--kal-tidslinje-merke-ut));
+  left: calc(var(--fra, 0px) - 1px);
+  width: 0.6875rem;
+  height: 0.6875rem;
+}
+
+/* Pillens ikon står ved venstre kant: litt luft, så haken ikke dekker det. */
+.celle--tidslinje .statuspille:has(> .kalendermerke__godkjent--kompakt) .statuspille__innhold {
+  padding-inline-start: 0.4375rem;
+}
+
+.kalendermerke__godkjent--kompakt [data-rolle='l']:not([data-farge]) {
+  --ikon-strekfaktor: 2.1;
+
+  stroke: var(--flate);
+}
+
 /* Får ikke «Ikke godkjent» plass ved siden av ikonet, står ikonet alene i stedet for en avkortet tekst («Ikke g…»,
    #1110): teksten bryter da til en linje under, og merket viser bare den første linjen. */
 .ferieavslagsmerke {

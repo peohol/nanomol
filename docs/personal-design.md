@@ -627,7 +627,8 @@ føres inn her.
   i høyre kant av dagen, høyst to (`MAKS_TILLEGGSIKONER`), og «+N»; pillen
   har merknaden som tittel når alle dagene i den har den samme, ellers
   statusnavnet, og en prikk der dagen har klokkeslett, lås eller en annen
-  merknad. I tidslinjen står bare «+N» i cellens hjørne, med hvit tekst og
+  merknad. I tidslinjen står bare «+N» på statuskortets nedre, høyre hjørne
+  (samme sted på kortet uansett radhøyde, #1257), med hvit tekst og
   svart kontur som kan leses på alle statusfarger uten å dekke ikonet, og
   den ligger under den faste navnekolonnen når tabellen rulles. I måneden
   står en vakt med navnet helt (kortene brytes til neste linje i stedet for
@@ -1150,7 +1151,9 @@ vurderingen.
 
 - **I kalenderen** (#1044): haken er appens «yes»-ikon i grønt, liten,
   etter statusnavnet i merket og pillen, og «godkjent av leder» står i
-  cellens forklaring; i måneden på kortet, og på klyngens ikon når alle i
+  cellens forklaring; i tidslinjen er den et merke uten ring oppå øvre,
+  venstre hjørne av statuskortet, i pillen på den synlige delen, så den
+  ikke ser ut som en egen status (#1257); i måneden på kortet, og på klyngens ikon når alle i
   den har godkjent ferie (ellers ved hvert navn i klyngeboblen). Avslaget
   er et stiplet, rødt merke med advarselsikonet og «Ikke godkjent», bare
   for medarbeideren selv: alene på en ellers tom dag (bare ikonet når
