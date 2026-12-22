@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { useProfil } from '../../auth/okt'
-import { STANDARD_FAGMILJOIKON, useRettigheter } from '../../auth/rettigheter'
+import { STANDARD_FAGMILJOIKON } from '../../auth/fagmiljoikon'
+import { useRettigheter } from '../../auth/rettigheter'
 import { FORSIDEMODULER } from '../../forside/moduler'
 import type { Nanomeldinger } from '../../nanomeldinger/kontroller'
 import { glemUtkast, huskFane, sistValgtFane } from '../../nanomeldinger/minne'

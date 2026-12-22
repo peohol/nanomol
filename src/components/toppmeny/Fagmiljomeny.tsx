@@ -1,4 +1,5 @@
-import { STANDARD_FAGMILJOIKON, velgArbeidsfagmiljo, type Rettigheter } from '../../auth/rettigheter'
+import { STANDARD_FAGMILJOIKON } from '../../auth/fagmiljoikon'
+import { velgArbeidsfagmiljo, type Rettigheter } from '../../auth/rettigheter'
 import { Ikon } from '../ikon/Ikon'
 import { useFagmiljobytte } from '../konto/useFagmiljobytte'
 import { Menyvalg, Nedtrekksmeny } from './Nedtrekksmeny'

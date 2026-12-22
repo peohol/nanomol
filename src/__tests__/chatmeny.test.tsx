@@ -226,6 +226,28 @@ describe('chatmenyen', () => {
     expect(meny().querySelector('.chatsamtale__hode .gruppesymbol')?.textContent).toBe('🧪')
   })
 
+  it('viser fagmiljøets egen chat med fagmiljøets ikon og medlemstallet, uten vei til en gruppeside', async () => {
+    const MILJO = '44444444-4444-4444-8444-444444444444'
+    tilstand.samtaler = [
+      ...tilstand.samtaler,
+      {
+        gruppe: { ...gruppe(MILJO, 'Syntetisk fagmiljø'), art: 'fagmiljo', symbol: { ikon: 'sandkasse' }, hele_fagmiljoet: true },
+        siste_kl: '2026-11-18T14:00:00Z',
+        uleste: 0,
+      },
+    ]
+    tilstand.chat.set(MILJO, lagTestchat({ merkLest, lesere: { medlemmer: 14, systemarkitekter: false } }))
+    vis()
+    await apneMenyen()
+    const rad = within(meny()).getByRole('button', { name: /Syntetisk fagmiljø/ })
+    expect(rad.querySelector('.gruppesymbol [data-ikon="sandkasse"]')).toBeTruthy()
+    expect(within(rad).getByText('Hele fagmiljøet')).toBeTruthy()
+    expect(within(meny()).getAllByText('Gruppechat')).toHaveLength(2)
+    await apneSamtalen(/Syntetisk fagmiljø/, meny())
+    expect(within(meny()).getByText('Hele fagmiljøet · 14 medlemmer')).toBeTruthy()
+    expect(within(meny()).queryByRole('link', { name: 'Til gruppen' })).toBeNull()
+  })
+
   it('søker i samtalene', async () => {
     vis()
     await apneMenyen()

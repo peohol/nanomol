@@ -44,6 +44,8 @@ export interface Gruppe {
   fagmiljo: { id: string; navn: string } | null
   /** Emojien eller bildet gruppen har valgt (`symbol.ts`); uten står gruppeikonet. */
   symbol?: Gruppesymbol | null
+  /** Fagmiljøets egen chat: alle i fagmiljøet er med, og den har ingen gruppeside (docs/gruppechat.md, «Fagmiljøenes chatter»). */
+  hele_fagmiljoet?: boolean
 }
 
 /** En gruppe i oversikten, med rollen den innloggede har der. */
@@ -155,6 +157,7 @@ export function lesGruppe(verdi: unknown): Gruppe | null {
     status: enAv(['aktiv', 'arkivert'] as const, verdi.status) ?? 'aktiv',
     fagmiljo: lesReferanse(verdi.fagmiljo),
     symbol: lesGruppesymbol(verdi.symbol),
+    ...(verdi.hele_fagmiljoet === true && { hele_fagmiljoet: true }),
   }
 }
 

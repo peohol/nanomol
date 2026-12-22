@@ -1333,6 +1333,12 @@
   height: 100%;
 }
 
+/* Fagmiljøikonene fyller hele ruten, så de får luft til kanten av sirkelen. */
+.gruppesymbol__ikon--fagmiljo {
+  width: 68%;
+  height: 68%;
+}
+
 /* Varsler som står igjen i nettleseren for en konto som ikke er logget inn (`Uavklartevarsler`). */
 .uavklartevarsler {
   display: grid;

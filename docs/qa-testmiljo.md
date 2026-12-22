@@ -154,7 +154,8 @@ kjøringen uten at passordet skrives inn.
   av chatmenyen (`docs/gruppechat.md`, «Chatmenyen»): boblen og de uleste,
   at det å åpne menyen ikke merker noe som lest, utkast som følger med til
   `#/chat`, Escape, parkering under hovedmenyen, plassen sammen med
-  diskusjonsmenyen, mobil og mørk modus, og at den som fjernes, stenges ute.
+  diskusjonsmenyen, mobil og mørk modus, fagmiljøets egen chat, og at den som
+  fjernes, stenges ute.
   Samme kontoer og bryter som over, og `QA_SKJERMBILDER=<mappe>`.
 - `npx vite-node src/__tests__/qa/direktemeldingnettleser.ts` er
   nettleserkontrollen av direktemeldingene

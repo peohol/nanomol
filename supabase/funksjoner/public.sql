@@ -2992,7 +2992,7 @@ declare
 begin
   perform intern.krev_aktivt_medlemskap();
   perform intern.krev_gruppechat(gruppechat_endringer.gruppe);
-  kan_bidra := intern.kan_bidra_i_gruppe(gruppechat_endringer.gruppe);
+  kan_bidra := intern.kan_skrive_i_gruppechat(gruppechat_endringer.gruppe);
   kan_moderere := intern.kan_moderere_gruppechat(gruppechat_endringer.gruppe);
   return (
     with endret as (
@@ -5120,7 +5120,7 @@ begin
     perform 1 from public.gruppechatter c where c.gruppe_id = les_gruppechat.gruppe for update;
     perform intern.slett_utgatte_gruppemeldinger(les_gruppechat.gruppe);
   end if;
-  kan_bidra := intern.kan_bidra_i_gruppe(les_gruppechat.gruppe);
+  kan_bidra := intern.kan_skrive_i_gruppechat(les_gruppechat.gruppe);
   kan_moderere := intern.kan_moderere_gruppechat(les_gruppechat.gruppe);
   return (
     with side as (
@@ -5146,12 +5146,8 @@ begin
       'kan_skrive', kan_bidra,
       'kan_moderere', kan_moderere,
       'lesere', jsonb_build_object(
-        'medlemmer', (
-          select count(*) from public.gruppemedlemskap gm
-          where gm.gruppe_id = les_gruppechat.gruppe and gm.status = 'aktiv'
-            and intern.grupperolle(gm.gruppe_id, gm.bruker_id) is not null
-        ),
-        'systemarkitekter', true
+        'medlemmer', (select count(*) from intern.chatdeltakere(les_gruppechat.gruppe)),
+        'systemarkitekter', not exists (select 1 from public.grupper g where g.id = les_gruppechat.gruppe and g.hele_fagmiljoet)
       ),
       'grenser', intern.gruppechat_grenser()
     )
@@ -6970,11 +6966,11 @@ AS $function$
       limit 1
     ) as siste_kl
     from public.grupper g
-    -- Chatten er på og gruppen lesbar (og ikke arkivert), og den innloggede er
-    -- selv med: en systemarkitekt utenfor gruppen får den ikke i lista.
+    -- Chatten er på og lesbar (og gruppen ikke arkivert), og den innloggede er
+    -- selv med: en systemarkitekt utenfor gruppen eller fagmiljøet får den ikke i lista.
     where g.id = any (public.mine_lesbare_gruppechatter())
-      and intern.kan_lese_gruppe(g.id)
-      and intern.grupperolle(g.id) is not null
+      and intern.kan_lese_gruppechat(g.id)
+      and intern.chatrolle(g.id) is not null
   ) s
 $function$;
 
@@ -7036,7 +7032,11 @@ AS $function$
       or not intern.har_aktivt_medlemskap((select auth.uid()))
       or not intern.gruppechat_aktivert()
     then '{}'::uuid[]
-    else public.mine_lesbare_grupper()
+    else public.mine_lesbare_grupper() || coalesce((
+      select array_agg(g.id order by g.id)
+      from public.grupper g
+      where g.hele_fagmiljoet and intern.kan_lese_gruppechat(g.id)
+    ), '{}'::uuid[])
   end
 $function$;
 
@@ -7049,7 +7049,7 @@ AS $function$
   select case
     when not intern.har_aktivt_medlemskap((select auth.uid())) then '{}'::uuid[]
     when intern.er_systemarkitekt((select auth.uid())) then
-      coalesce((select array_agg(g.id order by g.id) from public.grupper g), '{}'::uuid[])
+      coalesce((select array_agg(g.id order by g.id) from public.grupper g where not g.hele_fagmiljoet), '{}'::uuid[])
     else coalesce((
       select array_agg(g.id order by g.id)
       from public.grupper g
@@ -13761,7 +13761,7 @@ begin
   if m.slettet_kl is not null then
     return intern.gruppemelding_svar(m.id);
   end if;
-  if not ((m.forfatter_id = aktor and intern.kan_bidra_i_gruppe(m.gruppe_id)) or intern.kan_moderere_gruppechat(m.gruppe_id)) then
+  if not ((m.forfatter_id = aktor and intern.kan_skrive_i_gruppechat(m.gruppe_id)) or intern.kan_moderere_gruppechat(m.gruppe_id)) then
     raise exception 'Bare den som skrev meldingen, og moderatorene i gruppen, kan slette den.' using errcode = '42501';
   end if;
   c := intern.neste_gruppechatendring(c.gruppe_id, false);

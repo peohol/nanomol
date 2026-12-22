@@ -385,6 +385,30 @@ CREATE OR REPLACE FUNCTION intern.chat_har_enhetsvarsler(bruker uuid)
  SET search_path TO ''
 AS $function$ select bruker is not null and (intern.gruppechat_aktivert() or intern.direktemeldinger_aktivert()) $function$;
 
+CREATE OR REPLACE FUNCTION intern.chatdeltakere(gruppe uuid)
+ RETURNS SETOF uuid
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  return query
+  select m.bruker_id
+  from public.gruppemedlemskap m
+  where m.gruppe_id = chatdeltakere.gruppe
+    and m.status = 'aktiv'
+    and intern.grupperolle(m.gruppe_id, m.bruker_id) is not null
+  union all
+  select m.bruker_id
+  from public.grupper g
+  join public.fagmiljoer f on f.id = g.fagmiljo_id and f.status = 'aktiv'
+  join public.medlemskap m on m.fagmiljo_id = f.id and m.status = 'aktiv'
+  where g.id = chatdeltakere.gruppe
+    and g.hele_fagmiljoet
+    and g.status = 'aktiv';
+end
+$function$;
+
 CREATE OR REPLACE FUNCTION intern.chatreaksjoner_json(slag text, melding uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -415,6 +439,36 @@ AS $function$
     join public.profiles p on p.id = x.bruker_id
     group by x.emoji
   ) r
+$function$;
+
+CREATE OR REPLACE FUNCTION intern.chatrolle(gruppe uuid, bruker uuid DEFAULT auth.uid())
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  miljo uuid;
+begin
+  select g.fagmiljo_id into miljo
+  from public.grupper g
+  where g.id = chatrolle.gruppe and g.hele_fagmiljoet and g.status = 'aktiv';
+  if miljo is null then
+    return intern.grupperolle(chatrolle.gruppe, chatrolle.bruker);
+  end if;
+  if miljo in (select intern.administrerte_fagmiljoer(chatrolle.bruker)) then
+    return 'moderator';
+  end if;
+  if exists (
+    select 1
+    from public.medlemskap m
+    join public.fagmiljoer f on f.id = m.fagmiljo_id and f.status = 'aktiv'
+    where m.fagmiljo_id = miljo and m.bruker_id = chatrolle.bruker and m.status = 'aktiv'
+  ) then
+    return 'medlem';
+  end if;
+  return null;
+end
 $function$;
 
 CREATE OR REPLACE FUNCTION intern.chatsitat_json(id uuid, nr bigint, forfatter uuid, skrevet_kl timestamp with time zone, tekst text, slettet boolean)
@@ -539,15 +593,13 @@ CREATE OR REPLACE FUNCTION intern.chatvarselmottakere(slag text, samtale uuid, a
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select m.bruker_id
-  from public.gruppemedlemskap m
+  select d.bruker_id
+  from intern.chatdeltakere(chatvarselmottakere.samtale) as d(bruker_id)
   where chatvarselmottakere.slag = 'gruppe'
     and intern.gruppechat_aktivert()
-    and m.gruppe_id = chatvarselmottakere.samtale
-    and m.status = 'aktiv'
-    and m.bruker_id is distinct from chatvarselmottakere.avsender
-    and intern.kan_lese_gruppe(chatvarselmottakere.samtale, m.bruker_id)
-    and intern.enhetsvarselvalg_pa('chat', m.bruker_id)
+    and d.bruker_id is distinct from chatvarselmottakere.avsender
+    and intern.kan_lese_gruppechat(chatvarselmottakere.samtale, d.bruker_id)
+    and intern.enhetsvarselvalg_pa('chat', d.bruker_id)
   union
   select motpart
   from public.direktesamtaler s
@@ -1819,6 +1871,18 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION intern.fagmiljo_chat()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform intern.sikre_fagmiljochat(new);
+  return null;
+end
+$function$;
+
 CREATE OR REPLACE FUNCTION intern.fagmiljo_startport()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -3020,7 +3084,7 @@ CREATE OR REPLACE FUNCTION intern.gruppemelding_svar(melding uuid)
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select intern.gruppemelding_json(m, intern.kan_bidra_i_gruppe(m.gruppe_id), intern.kan_moderere_gruppechat(m.gruppe_id))
+  select intern.gruppemelding_json(m, intern.kan_skrive_i_gruppechat(m.gruppe_id), intern.kan_moderere_gruppechat(m.gruppe_id))
   from public.gruppemeldinger m where m.id = gruppemelding_svar.melding
 $function$;
 
@@ -3103,7 +3167,8 @@ AS $function$
     'art', g.art,
     'status', g.status,
     'fagmiljo', (select jsonb_build_object('id', f.id, 'navn', f.navn) from public.fagmiljoer f where f.id = g.fagmiljo_id),
-    'symbol', intern.gruppesymbol(g)
+    'symbol', intern.gruppesymbol(g),
+    'hele_fagmiljoet', g.hele_fagmiljoet
   )
 $function$;
 
@@ -3194,6 +3259,7 @@ CREATE OR REPLACE FUNCTION intern.gruppesymbol(g grupper)
  SET search_path TO ''
 AS $function$
   select case
+    when g.hele_fagmiljoet then (select jsonb_build_object('ikon', f.ikon) from public.fagmiljoer f where f.id = g.fagmiljo_id)
     when g.symbol_bilde is not null then jsonb_build_object('bilde', g.symbol_bilde, 'endret', g.symbol_endret_kl)
     when g.symbol_emoji is not null then jsonb_build_object('emoji', g.symbol_emoji)
   end
@@ -3847,7 +3913,27 @@ begin
     and (
       intern.grupperolle(kan_lese_gruppe.gruppe, kan_lese_gruppe.bruker) is not null
       or (intern.er_systemarkitekt(kan_lese_gruppe.bruker)
-          and exists (select 1 from public.grupper g where g.id = kan_lese_gruppe.gruppe))
+          and exists (select 1 from public.grupper g where g.id = kan_lese_gruppe.gruppe and not g.hele_fagmiljoet))
+    ),
+    false
+  );
+end
+$function$;
+
+CREATE OR REPLACE FUNCTION intern.kan_lese_gruppechat(gruppe uuid, bruker uuid DEFAULT auth.uid())
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  return coalesce(
+    kan_lese_gruppechat.gruppe is not null
+    and intern.har_aktivt_medlemskap(kan_lese_gruppechat.bruker)
+    and (
+      intern.chatrolle(kan_lese_gruppechat.gruppe, kan_lese_gruppechat.bruker) is not null
+      or (intern.er_systemarkitekt(kan_lese_gruppechat.bruker)
+          and exists (select 1 from public.grupper g where g.id = kan_lese_gruppechat.gruppe and not g.hele_fagmiljoet))
     ),
     false
   );
@@ -4007,7 +4093,7 @@ AS $function$
     and (
       intern.grupperolle(kan_moderere_gruppe.gruppe, kan_moderere_gruppe.bruker) in ('moderator', 'ansvarlig')
       or (intern.er_systemarkitekt(kan_moderere_gruppe.bruker)
-          and exists (select 1 from public.grupper g where g.id = kan_moderere_gruppe.gruppe))
+          and exists (select 1 from public.grupper g where g.id = kan_moderere_gruppe.gruppe and not g.hele_fagmiljoet))
     ),
     false
   )
@@ -4019,8 +4105,14 @@ CREATE OR REPLACE FUNCTION intern.kan_moderere_gruppechat(gruppe uuid)
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select intern.kan_moderere_gruppe(kan_moderere_gruppechat.gruppe)
-    and (intern.kan_bidra_i_gruppe(kan_moderere_gruppechat.gruppe) or intern.er_systemarkitekt((select auth.uid())))
+  select coalesce(
+    intern.kan_lese_gruppechat(kan_moderere_gruppechat.gruppe)
+    and (
+      intern.chatrolle(kan_moderere_gruppechat.gruppe) in ('moderator', 'ansvarlig')
+      or intern.er_systemarkitekt((select auth.uid()))
+    ),
+    false
+  )
 $function$;
 
 CREATE OR REPLACE FUNCTION intern.kan_moderere_nanosamtale(samtale uuid)
@@ -4087,6 +4179,18 @@ AS $function$
   ), false)
 $function$;
 
+CREATE OR REPLACE FUNCTION intern.kan_skrive_i_gruppechat(gruppe uuid, bruker uuid DEFAULT auth.uid())
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  return exists (select 1 from public.grupper g where g.id = kan_skrive_i_gruppechat.gruppe and g.status = 'aktiv')
+    and intern.kan_lese_gruppechat(kan_skrive_i_gruppechat.gruppe, kan_skrive_i_gruppechat.bruker);
+end
+$function$;
+
 CREATE OR REPLACE FUNCTION intern.kan_styre_diskusjon(traad diskusjoner)
  RETURNS boolean
  LANGUAGE sql
@@ -4110,7 +4214,7 @@ AS $function$
     and (
       intern.grupperolle(kan_styre_gruppe.gruppe, kan_styre_gruppe.bruker) = 'ansvarlig'
       or (intern.er_systemarkitekt(kan_styre_gruppe.bruker)
-          and exists (select 1 from public.grupper g where g.id = kan_styre_gruppe.gruppe))
+          and exists (select 1 from public.grupper g where g.id = kan_styre_gruppe.gruppe and not g.hele_fagmiljoet))
     ),
     false
   )
@@ -4759,7 +4863,7 @@ AS $function$
 declare
   gruppe uuid := (case tg_table_name when 'grupper' then to_jsonb(new) ->> 'id' else to_jsonb(new) ->> 'gruppe_id' end)::uuid;
 begin
-  if exists (select 1 from public.grupper g where g.id = gruppe and g.status = 'aktiv')
+  if exists (select 1 from public.grupper g where g.id = gruppe and g.status = 'aktiv' and not g.hele_fagmiljoet)
     and (select count(*) from (
           select 1 from public.gruppemedlemskap m
           where m.gruppe_id = gruppe and m.status = 'aktiv' and m.rolle = 'ansvarlig'
@@ -5309,7 +5413,7 @@ begin
   if not intern.gruppechat_aktivert() then
     raise exception 'Gruppechatten er ikke slått på.' using errcode = '42501';
   end if;
-  if krev_gruppechat.gruppe is null or not intern.kan_lese_gruppe(krev_gruppechat.gruppe) then
+  if krev_gruppechat.gruppe is null or not intern.kan_lese_gruppechat(krev_gruppechat.gruppe) then
     raise exception 'Gruppen finnes ikke, eller du har ikke tilgang til den.' using errcode = '42501';
   end if;
 end;
@@ -5331,7 +5435,7 @@ begin
   select * into m from public.gruppemeldinger x
   where x.id = krev_gruppemelding.melding
     and x.skrevet_kl >= now() - intern.gruppechat_lagringstid();
-  if m.id is null or not intern.kan_lese_gruppe(m.gruppe_id) then
+  if m.id is null or not intern.kan_lese_gruppechat(m.gruppe_id) then
     raise exception 'Meldingen finnes ikke, eller du har ikke tilgang til den.' using errcode = '42501';
   end if;
   return m;
@@ -6593,7 +6697,7 @@ begin
   perform intern.krev_aktivt_medlemskap();
   perform 1 from public.grupper g where g.id = las_gruppechat.gruppe for share;
   perform intern.krev_gruppechat(las_gruppechat.gruppe);
-  if not intern.kan_bidra_i_gruppe(las_gruppechat.gruppe)
+  if not intern.kan_skrive_i_gruppechat(las_gruppechat.gruppe)
     and not (las_gruppechat.sletting and intern.kan_moderere_gruppechat(las_gruppechat.gruppe))
   then
     raise exception 'Gruppen er arkivert. Det kan ikke skrives noe i chatten.' using errcode = 'PT409';
@@ -10141,6 +10245,19 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION intern.sikre_fagmiljochat(f fagmiljoer)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  insert into public.grupper as g (navn, art, fagmiljo_id, status, hele_fagmiljoet)
+  values (rtrim(left(f.navn, 80)), 'fagmiljo', f.id, f.status, true)
+  on conflict (fagmiljo_id) where hele_fagmiljoet do update
+  set navn = excluded.navn, status = excluded.status, endret_kl = now()
+  where (g.navn, g.status) is distinct from (excluded.navn, excluded.status)
+$function$;
+
 CREATE OR REPLACE FUNCTION intern.siteringer(p_data jsonb)
  RETURNS TABLE(nr integer, referanse_id uuid)
  LANGUAGE plpgsql
@@ -12417,7 +12534,7 @@ AS $function$
   from public.grupper g
   where g.id = varselgruppechat.gruppe
     and intern.gruppechat_aktivert()
-    and intern.kan_lese_gruppe(g.id)
+    and intern.kan_lese_gruppechat(g.id)
 $function$;
 
 CREATE OR REPLACE FUNCTION intern.varselgruppeoppgave(oppgave uuid)

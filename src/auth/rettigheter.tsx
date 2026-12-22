@@ -12,8 +12,9 @@
  * endrer ingenting; før det første svaret vises ingen rettigheter.
  */
 import { createContext, useCallback, useContext, type ReactNode } from 'react'
-import { IKONER, type Ikonnavn } from '../components/ikon/register'
+import type { Ikonnavn } from '../components/ikon/register'
 import { useKontoensSvarMedSjekk } from '../hooks/useKontoensSvar'
+import { fagmiljoikon } from './fagmiljoikon'
 import { klient } from './klient'
 
 export interface Fagmiljoreferanse {
@@ -27,13 +28,6 @@ export interface Fagmiljoreferanse {
   /** Ikonet fagmiljøet vises med (`fagmiljoer.ikon`). */
   ikon: Ikonnavn
 }
-
-/** Ikonet et fagmiljø vises med når databasen ikke oppgir et appen kjenner: prøverørene. */
-export const STANDARD_FAGMILJOIKON: Ikonnavn = 'laboratorium'
-
-/** Ikonet i svaret, når appen har det; ellers {@link STANDARD_FAGMILJOIKON}. */
-const fagmiljoikon = (v: unknown): Ikonnavn =>
-  typeof v === 'string' && Object.hasOwn(IKONER, v) ? (v as Ikonnavn) : STANDARD_FAGMILJOIKON
 
 /**
  * En funksjon den innloggede har i et fagmiljø, etter funksjonsbryterne

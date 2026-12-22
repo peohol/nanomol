@@ -1,0 +1,16 @@
+{
+  "id": "20261222-122958-6bad97",
+  "semver": "minor",
+  "opprettet": "2026-12-22T12:29:58Z",
+  "sammendrag": "Gruppechat for hvert fagmiljø",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Fagmiljøet ditt har fått sin egen gruppechat. Den står blant samtalene i chatmenyen med navnet og ikonet til fagmiljøet.",
+    "Alle i fagmiljøet er med automatisk, uten invitasjon, og bare de kan lese den.",
+    "De lokale administratorene kan fjerne meldinger i den."
+  ],
+  "utenVarsel": true
+}

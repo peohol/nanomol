@@ -491,6 +491,7 @@ export function Chatmeny({
                 key={gruppe.id}
                 gruppe={gruppe}
                 symbol={kjentGruppe?.symbol}
+                heleFagmiljoet={kjentGruppe?.hele_fagmiljoet}
                 kjent={!!kjentGruppe}
                 medlemmer={grupper.grupper.find((g) => g.id === gruppe.id)?.medlemmer}
                 onTilbake={() => tilLista(gruppe.id)}
@@ -507,6 +508,9 @@ export function Chatmeny({
     </section>
   )
 }
+
+/** Hva slags samtale fagmiljøets egen chat er, i lista og over samtalen (docs/gruppechat.md, «Fagmiljøenes chatter»). */
+const HELE_FAGMILJOET = 'Hele fagmiljøet'
 
 /** Én rad i samtalelista: en gruppechat eller en direktesamtale. */
 interface Samtalerad {
@@ -552,7 +556,7 @@ function Samtaleliste({
         (s): Samtalerad => ({
           nokkel: { type: 'gruppe', id: s.gruppe.id },
           navn: s.gruppe.navn,
-          art: 'Gruppechat',
+          art: s.gruppe.hele_fagmiljoet ? HELE_FAGMILJOET : 'Gruppechat',
           siste_kl: s.siste_kl,
           uleste: s.uleste,
           dempet: false,
@@ -666,14 +670,17 @@ function Samtaleliste({
 function Samtalevisning({
   gruppe,
   symbol,
+  heleFagmiljoet = false,
   kjent,
-  medlemmer,
+  medlemmer: gruppensMedlemmer,
   onTilbake,
   onTilGruppen,
 }: {
   gruppe: Chatgruppe
   /** Gruppens symbol, som gruppechatten arver. */
   symbol?: Gruppesymbolet | null
+  /** Fagmiljøets egen chat: den har ingen gruppeside, og medlemstallet kommer med chatten. */
+  heleFagmiljoet?: boolean
   /** Gruppen står i lista eller blant gruppene; ellers vises ingen overskrift. */
   kjent: boolean
   medlemmer?: number
@@ -681,6 +688,7 @@ function Samtalevisning({
   onTilGruppen: () => void
 }) {
   const chat = useGruppechat(gruppe.id)
+  const medlemmer = heleFagmiljoet ? chat.lesere.medlemmer || undefined : gruppensMedlemmer
   const symbolet = { symbol: symbol ?? null }
   const lenker = useGruppesymbollenker([symbolet])
   const utestengt = chat.status === 'ingen_tilgang'
@@ -701,12 +709,15 @@ function Samtalevisning({
           <div className="chatsamtale__navn">
             <h3 className="chatsamtale__tittel">{gruppe.navn}</h3>
             <p className="chatsamtale__art">
-              Gruppechat{medlemmer !== undefined && ` · ${medlemmer === 1 ? '1 medlem' : `${medlemmer} medlemmer`}`}
+              {heleFagmiljoet ? HELE_FAGMILJOET : 'Gruppechat'}
+              {medlemmer !== undefined && ` · ${medlemmer === 1 ? '1 medlem' : `${medlemmer} medlemmer`}`}
             </p>
           </div>
-          <Knappelenke className="chatsamtale__gruppen" href={gruppeadresse(gruppe.id)} onClick={onTilGruppen} icon={<Ikon navn="grupper" />}>
-            Til gruppen
-          </Knappelenke>
+          {!heleFagmiljoet && (
+            <Knappelenke className="chatsamtale__gruppen" href={gruppeadresse(gruppe.id)} onClick={onTilGruppen} icon={<Ikon navn="grupper" />}>
+              Til gruppen
+            </Knappelenke>
+          )}
         </div>
       )}
       <Gruppechat chat={chat} gruppe={gruppe} />

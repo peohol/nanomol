@@ -29,7 +29,8 @@ export function symbollenke(gruppe: Symbolbærer, lenker: ReadonlyMap<string, st
 /**
  * Symbolet til en gruppe, alltid i en sirkel, i de samme størrelsene som
  * profilbildene (`Avatar`): bildet, emojien, eller gruppeikonet når gruppen
- * ikke har valgt noe (og mens lenken til bildet hentes). Står alltid ved
+ * ikke har valgt noe (og mens lenken til bildet hentes). Fagmiljøets chat har
+ * fagmiljøets ikon. Står alltid ved
  * navnet, så det er pynt for skjermlesere.
  */
 export function Gruppesymbol({
@@ -49,6 +50,8 @@ export function Gruppesymbol({
         <img className="avatar__bilde" src={lenke} alt="" />
       ) : symbol && 'emoji' in symbol ? (
         <span className="gruppesymbol__emoji">{symbol.emoji}</span>
+      ) : symbol && 'ikon' in symbol ? (
+        <Ikon navn={symbol.ikon} className="gruppesymbol__ikon gruppesymbol__ikon--fagmiljo" />
       ) : (
         <Ikon navn="grupper" className="gruppesymbol__ikon" />
       )}
