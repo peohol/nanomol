@@ -10456,7 +10456,8 @@ begin
     'tittel', 'Vaktforespørsel',
     'push', 'Det er nytt om en vaktforespørsel. Trykk for å se.',
     'emne', 'Vaktforespørsel i Nanomol',
-    'epost', inne,
+    -- E-posten forlater appen og navngir aldri kollegaen.
+    'epost', case art when 'for_sent' then format('Vaktbyttet er ikke lenger mulig. Din egen %s %s er uendret.', coalesce(vakt -> 'vakt' ->> 'navn', 'vakt'), dag) else inne end,
     'lenke', 'Se forespørselen',
     'senest', now() + interval '1 day');
 end;

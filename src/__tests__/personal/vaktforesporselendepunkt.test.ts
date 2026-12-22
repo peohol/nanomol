@@ -427,6 +427,9 @@ describe('å bytte med en som har fri (#1258)', () => {
     const [beskjed] = await bjella('vanligB', f)
     expect(beskjed!.tekst).toMatch(/^Vaktbyttet er ikke lenger mulig\. Jonas vil ikke ha tilstrekkelig tid til å svare før vakten\./)
     expect(beskjed!.tekst).not.toMatch(/fravær|borte|ferie/i)
+    // E-posten forlater appen: verken navnet eller at kollegaen ikke rekker å svare.
+    const eposter = await rows<{ tekst: string }>('select tekst from intern.epostko where nokkel like $1', [`vf:${f}:%:for_sent`])
+    expect(eposter.map((x) => x.tekst)).toEqual([expect.stringMatching(/^Vaktbyttet er ikke lenger mulig\. Din egen Vakt 1 \S+ \d+\. \S+ er uendret\.$/)])
     // Et nytt forslag avvises med det samme svaret, uten grunn.
     expect(await foresla('vanligB', a, b)).toMatchObject({ status: 422, svar: { feil: expect.stringMatching(/^Jonas Vik vil ikke ha tilstrekkelig tid til å besvare forespørselen før vakten\./) } })
     await fjern('Jonas Vik', [...lenger, ...ut])
