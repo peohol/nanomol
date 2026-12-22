@@ -69,8 +69,9 @@ export function useSvar(fagmiljo: string) {
     },
     [fagmiljo],
   )
-  const glem = useCallback((id: string) => settUtfall((m) => (m.has(id) ? new Map([...m].filter(([k]) => k !== id)) : m)), [])
-  return { svar, arbeider, utfall, glem }
+  /** Glemmer utfallene som er vist; en feil står til neste forsøk. */
+  const lukk = useCallback(() => settUtfall((m) => new Map([...m].filter(([, u]) => u.tone === 'feil'))), [])
+  return { svar, arbeider, utfall, lukk }
 }
 
 /** Den som sendte forespørselen, trekker den: én gang, med beskjeden etterpå. Felles for «Min plan», vinduet og boblen. */
