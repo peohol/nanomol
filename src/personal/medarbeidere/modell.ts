@@ -50,7 +50,13 @@ export interface Medarbeider {
   /** Vaktene er ikke valgt i den gjeldende perioden (`personal.er_ny`); bare for planleggerne. */
   ny: boolean
   /** Profilbildet: stien i bøtta og når profilen sist ble endret. Mangler uten bilde. */
-  bilde?: { sti: string; endret: string }
+  bilde?: Profilbilde
+}
+
+/** Et profilbilde slik databasen gir det: stien i den private bøtta og når profilen sist ble endret. */
+export interface Profilbilde {
+  sti: string
+  endret: string
 }
 
 /** Innstillingene slik kommandoene gir dem tilbake. */
@@ -117,7 +123,8 @@ function lesPerioder(v: unknown): Medlemsperiode[] {
   })
 }
 
-function lesBilde(v: unknown): Pick<Medarbeider, 'bilde'> {
+/** Profilbildet fra databasen (`{ sti, endret }`), som et felt som mangler uten bilde. */
+export function lesBilde(v: unknown): Pick<Medarbeider, 'bilde'> {
   const o = objekt(v)
   const sti = tekst(o.sti)
   const endret = tekst(o.endret)

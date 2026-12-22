@@ -41,20 +41,34 @@ export const apneVindu = (v: Vinduvalg) => vinduet.sett(v)
 const lukkVindu = () => vinduet.sett(null)
 
 /**
+ * Teller inngangene som ikke er en ny visning av flaten: et nytt valg i «Vis
+ * som» er en ny medarbeider som kommer inn, og får vinduet for sine usette
+ * forespørsler (#1242). Økes når forespørslene til den nye er hentet.
+ */
+const inngang = lagDeltTilstand(0)
+
+/** En ny medarbeider vises (et valg i «Vis som»): hent forespørslene hens, og vurder vinduet på nytt for dem. */
+export function nyInngang(fagmiljo: string): Promise<void> {
+  return hentPaNytt(fagmiljo).then(() => inngang.sett(inngang.les() + 1))
+}
+
+/**
  * Åpner vinduet av seg selv ved inngangen til flaten (forsiden eller
  * Personal), én gang, for innkommende forespørsler mottakeren ikke har sett.
- * Det som kommer mens flaten står åpen, venter til neste inngang.
+ * Det som kommer mens flaten står åpen, venter til neste inngang (`nyInngang`
+ * er også en inngang).
  */
 export function useVinduVedInngang(fagmiljo: string | null, ikkeNa = false): void {
   const t = useForesporsler(fagmiljo)
-  const vurdert = useRef(false)
+  const n = inngang.bruk()
+  const vurdert = useRef<number | null>(null)
   useEffect(() => {
-    if (vurdert.current || !fagmiljo || ikkeNa || t.status === 'laster') return
-    vurdert.current = true
+    if (vurdert.current === n || !fagmiljo || ikkeNa || t.status === 'laster') return
+    vurdert.current = n
     if (t.status !== 'klar' || vinduet.les()) return
     const nye = t.data.innkommende.filter((f) => !f.vist && !alleredeVist.has(f.id)).map((f) => f.id)
     if (nye.length) apneVindu({ fagmiljo, ider: nye })
-  }, [fagmiljo, ikkeNa, t])
+  }, [fagmiljo, ikkeNa, t, n])
 }
 
 /** Vinduet, når det er åpent. Står én gang på flaten (forsiden, Personal). */

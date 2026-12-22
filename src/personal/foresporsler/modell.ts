@@ -10,8 +10,9 @@
  */
 import { formatDateLong } from '@delt/personal/dates'
 import { fristtekst } from '@delt/personal/vaktforesporsler'
-import type { IsoDate, TimeRange } from '@delt/personal/types'
+import type { IsoDate, StatusDefinition, TimeRange } from '@delt/personal/types'
 import { liste, objekt, tekst } from '../kalender/data'
+import { lesBilde, type Profilbilde } from '../medarbeidere/modell'
 
 /** Adressen til serverendepunktet (`api/personal-vaktforesporsler.js`). */
 export const FORESPORSELADRESSE = '/api/personal-vaktforesporsler'
@@ -19,11 +20,15 @@ export const FORESPORSELADRESSE = '/api/personal-vaktforesporsler'
 export type Foresporselsart = 'overtakelse' | 'bytte'
 export type Foresporselstilstand = 'aktiv' | 'gjennomfort' | 'avslatt' | 'utlopt' | 'ingen' | 'trukket' | 'ugyldig'
 
+/** Slik en status tegnes, som i kalenderen: navnet, tonen og ikonet fra oppsettet (`personal.statusmerke`). */
+export type Statusutseende = Pick<StatusDefinition, 'name' | 'icon' | 'tone' | 'wish'>
+
 /** En registrering den dagen eller en av de nærmeste vaktene, i mottakerens egen kalender. */
 export interface Kalenderlinje {
   dato?: IsoDate
   status: string
   navn: string
+  utseende: Statusutseende
   tid?: TimeRange
 }
 
@@ -38,20 +43,25 @@ export interface Vaktforesporsel {
   status: string
   /** Statusnavnet: «Vakt 1». */
   navn: string
+  utseende: Statusutseende
   oppforing: string
   sluttfrist: number
   /** Når den som har forespørselen nå, må svare: mottakeren selv, eller kollegaen i et bytte. */
   svarfrist: number | null
   /** Mottakeren har sett den i vinduet (på en av enhetene). */
   vist: boolean
-  /** Kollegaens vakt i et bytte, med kollegaens navn. */
-  motpart: { dato: IsoDate; oppforing: string; navn: string } | null
+  /** Kollegaens vakt i et bytte, med kollegaens navn og profilbilde. */
+  motpart: { dato: IsoDate; oppforing: string; navn: string; bilde?: Profilbilde } | null
   /** Hvem som foreslår byttet (bare i et bytte: en overtakelse sier aldri hvem som gir vakten bort). */
   initiativtaker: string | null
+  /** Profilbildet til den som foreslår byttet, når hen har et. */
+  initiativtakerbilde?: Profilbilde
   /** Mottakerens egne registreringer den dagen hen ville fått vakten. */
   dagen: Kalenderlinje[]
   /** Mottakerens nærmeste vakter før og etter. */
   naermeste: Kalenderlinje[]
+  /** Bare i et testmiljø, til den som sendte den: den syntetiske medarbeideren som har den nå (prøvehjelpen). */
+  testmottaker?: { navn: string; svarfrist: number | null }
 }
 
 export interface Foresporsler {
@@ -94,6 +104,14 @@ const tidsrom = (v: unknown): TimeRange | undefined => {
   const o = objekt(v)
   return typeof o.start === 'number' && typeof o.end === 'number' ? { start: o.start, end: o.end } : undefined
 }
+/** Tonen og ikonet til statusen; uten dem en nøytral tone og reserveikonet (`statusikon`). */
+const utseende = (o: Record<string, unknown>, navn: string): Statusutseende => ({
+  name: navn,
+  icon: tekst(o.ikon) ?? '',
+  tone: tekst(o.tone) ?? 'slate',
+  ...(o.onske === true ? { wish: true } : {}),
+})
+
 const linjer = (v: unknown): Kalenderlinje[] =>
   liste(v).flatMap((x) => {
     const o = objekt(x)
@@ -101,10 +119,12 @@ const linjer = (v: unknown): Kalenderlinje[] =>
     if (!status) return []
     const t = tidsrom(o.tid)
     const dato = tekst(o.dato) as IsoDate | null
+    const navn = tekst(o.navn) ?? status
     return [
       {
         status,
-        navn: tekst(o.navn) ?? status,
+        navn,
+        utseende: utseende(o, navn),
         ...(dato ? { dato } : {}),
         ...(t ? { tid: t } : {}),
       },
@@ -124,6 +144,8 @@ export function lesForesporsel(v: unknown): Vaktforesporsel | null {
   const m = objekt(o.motpart)
   const motpartDato = tekst(m.dato) as IsoDate | null
   const motpartOppforing = tekst(m.oppforing)
+  const navn = tekst(o.navn) ?? 'Vakten'
+  const initiativtakerbilde = art === 'bytte' ? lesBilde(o.initiativtaker_bilde).bilde : undefined
   return {
     id,
     fagmiljo: tekst(o.fagmiljo) ?? '',
@@ -132,7 +154,8 @@ export function lesForesporsel(v: unknown): Vaktforesporsel | null {
     tilstand: (tekst(o.tilstand) ?? 'aktiv') as Foresporselstilstand,
     dato,
     status: tekst(o.status) ?? '',
-    navn: tekst(o.navn) ?? 'Vakten',
+    navn,
+    utseende: utseende(o, navn),
     oppforing,
     sluttfrist,
     svarfrist: tid(o.svarfrist),
@@ -143,12 +166,21 @@ export function lesForesporsel(v: unknown): Vaktforesporsel | null {
             dato: motpartDato,
             oppforing: motpartOppforing,
             navn: tekst(m.navn) ?? 'Kollegaen',
+            ...lesBilde(m.bilde),
           }
         : null,
     initiativtaker: art === 'bytte' ? (tekst(o.initiativtaker) ?? 'En kollega') : null,
+    ...(initiativtakerbilde ? { initiativtakerbilde } : {}),
     dagen: linjer(o.dagen),
     naermeste: linjer(o.naermeste),
+    ...testmottaker(o.testmottaker),
   }
+}
+
+const testmottaker = (v: unknown): Pick<Vaktforesporsel, 'testmottaker'> => {
+  const o = objekt(v)
+  const navn = tekst(o.navn)
+  return navn ? { testmottaker: { navn, svarfrist: tid(o.svarfrist) } } : {}
 }
 
 const TIDSSONE = 'Europe/Oslo'

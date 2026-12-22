@@ -6,9 +6,11 @@
  * - banneret på forsiden: antallet, nærmeste frist først, sterkere markering når fristen er nær, bare
  *   innkommende, og ingenting når funksjonen er av;
  * - vinduet åpnes av seg selv én gang for forespørsler mottakeren ikke har sett, og merker dem sett; Escape og
- *   «Bestem senere» lukker uten å svare, og det åpnes ikke igjen ved neste inngang;
- * - avslå og godta er like enkle (samme knappetype), svaret sendes én gang, og forespørselen forsvinner fra
- *   banneret med en gang;
+ *   «Bestem senere» lukker uten å svare, og det åpnes ikke igjen ved neste inngang; et nytt valg i «Vis som» er en
+ *   inngang;
+ * - avslå og godta er like enkle (samme knappetype, rød med kryss og grønn med hake), svaret sendes én gang, og
+ *   forespørselen forsvinner fra banneret med en gang;
+ * - vaktene står som fargede piller med statusens ikon og datoen under, personene med profilbildet foran navnet;
  * - en overtakelse sier aldri hvem som gir vakten bort; et bytte viser tabellen Nå / Etter bytte;
  * - en forespørsel som ikke er aktiv lenger, sier det uten å si hvorfor.
  *
@@ -78,7 +80,8 @@ const ring = () => {
 
 const { Foresporselbeskjed, bannertittel } = await import('../../personal/foresporsler/Foresporselbeskjed')
 const { stoppForesporslene } = await import('../../personal/foresporsler/lager')
-const { Foresporselvinduet, vinduet } = await import('../../personal/foresporsler/Foresporselvindu')
+const { lesForesporsel } = await import('../../personal/foresporsler/modell')
+const { Foresporselvinduet, nyInngang, vinduet } = await import('../../personal/foresporsler/Foresporselvindu')
 
 const FAGMILJO = { id: 'S', nokkel: 'sandkasse', navn: 'Sandkasse', standard: false } as unknown as import('../../auth/rettigheter').Fagmiljoreferanse
 
@@ -91,12 +94,14 @@ const overtakelse = (id: string, dato: string, svarfrist: number, vist = false):
   dato,
   status: 'vakt1',
   navn: 'Vakt 1',
+  tone: 'blue',
+  ikon: 'shield-1',
   oppforing: `o-${id}`,
   sluttfrist: new Date(NAA + 20 * 24 * T).toISOString(),
   svarfrist: new Date(svarfrist).toISOString(),
   vist: vist ? new Date(NAA - T).toISOString() : null,
-  dagen: [{ status: 'hjemmekontor', navn: 'Hjemmekontor' }],
-  naermeste: [{ dato: '2027-01-20', status: 'vakt2', navn: 'Vakt 2' }],
+  dagen: [{ status: 'hjemmekontor', navn: 'Hjemmekontor', tone: 'teal', ikon: 'house' }],
+  naermeste: [{ dato: '2027-01-20', status: 'vakt2', navn: 'Vakt 2', tone: 'violet', ikon: 'shield-2' }],
 })
 
 const bytte = (id: string): Rad => ({
@@ -199,6 +204,16 @@ describe('banneret på forsiden', () => {
     await waitFor(() => expect(banner()).not.toBeNull())
     expect(vindu()).toBeNull()
   })
+
+  it('et nytt valg i «Vis som» er en ny inngang: vinduet kommer for den nye medarbeiderens usette forespørsler', async () => {
+    await vis()
+    expect(vindu()).toBeNull()
+    // Den nye medarbeideren har en forespørsel hen ikke har sett; den forrige hadde ingen.
+    db.innkommende = [overtakelse('vs', '2027-01-21', NAA + 30 * T)]
+    await act(async () => nyInngang('S'))
+    await waitFor(() => expect(vindu()).not.toBeNull())
+    expect(within(vindu()!).getByText('Kan du overta Vakt 1 torsdag 21. januar?')).toBeTruthy()
+  })
 })
 
 describe('vinduet', () => {
@@ -231,6 +246,17 @@ describe('vinduet', () => {
     const avsla = within(v).getByRole('button', { name: 'Avslå' })
     const godta = within(v).getByRole('button', { name: 'Overta vakten' })
     expect(avsla.className).toBe(godta.className)
+    expect([avsla.dataset.svar, godta.dataset.svar]).toEqual(['avsla', 'godta'])
+    expect([...avsla.querySelectorAll('.knapp__ikon')].length).toBe(1)
+    expect([...godta.querySelectorAll('.knapp__ikon')].length).toBe(1)
+    // Vakten og kalenderen rundt den som piller i statusens tone, datoen under på formen «Tor 21. jan».
+    const piller = [...v.querySelectorAll('.vfpille')].map((p) => [p.className, p.textContent])
+    expect(piller).toEqual([
+      ['vfpille tone-blue', 'Vakt 1'],
+      ['vfpille tone-teal', 'Hjemmekontor'],
+      ['vfpille tone-violet', 'Vakt 2'],
+    ])
+    expect([...v.querySelectorAll('.vfvakt__dato')].map((d) => d.textContent)).toEqual(['Tor 21. jan', 'Ons 20. jan'])
     db.innkommende = []
     const bruker = userEvent.setup({ advanceTimers: () => {} })
     await bruker.click(godta)
@@ -270,14 +296,43 @@ describe('vinduet', () => {
     await vis()
     const v = await screen.findByRole('dialog')
     expect(within(v).getByText('Ingrid Testesen foreslår å bytte vakt med deg')).toBeTruthy()
+    // Profilbildet (her initialene, uten bilde) foran navnet i overskriften og over kolonnene.
+    expect(v.querySelector('.vfkort__sporsmal .vfperson .kavatar')?.textContent).toBe('IT')
     const rader = within(v)
       .getAllByRole('row')
       .map((r) => r.textContent)
     expect(rader).toEqual([
-      'DuIngrid Testesen',
-      'NåVakt 1 tirsdag 19. januarVakt 1 tirsdag 26. januar',
-      'Etter bytteVakt 1 tirsdag 26. januarVakt 1 tirsdag 19. januar',
+      'OTDuITIngrid Testesen',
+      'NåVakt 1Tir 19. janVakt 1Tir 26. jan',
+      'Etter bytteVakt 1Tir 26. janVakt 1Tir 19. jan',
     ])
     expect(within(v).getByRole('button', { name: 'Godta bytte' })).toBeTruthy()
+    // Banneret på forsiden har også profilbildet til den som foreslår byttet.
+    expect(banner()?.querySelector('.vfbanner__sporsmal .kavatar')?.textContent).toBe('IT')
+  })
+
+  it('en overtakelse har ingen profilbilder', async () => {
+    db.innkommende = [overtakelse('y', '2027-01-21', NAA + 30 * T)]
+    await vis()
+    const v = await screen.findByRole('dialog')
+    expect(v.querySelector('.kavatar')).toBeNull()
+    expect(banner()?.querySelector('.kavatar')).toBeNull()
+  })
+})
+
+describe('forespørselen fra databasen', () => {
+  it('leser tonen, ikonet og profilbildene, og en overtakelse får aldri initiativtakerens bilde', () => {
+    const bilde = { sti: 'a/b.png', endret: '2027-01-01T00:00:00Z' }
+    const b = lesForesporsel({ ...bytte('z'), initiativtaker_bilde: bilde, motpart: { ...(bytte('z').motpart as Rad), bilde } })!
+    expect(b.utseende).toEqual({ name: 'Vakt 1', icon: 'shield-1', tone: 'blue' })
+    expect(b.initiativtakerbilde).toEqual(bilde)
+    expect(b.motpart?.bilde).toEqual(bilde)
+    expect(b.naermeste[0]!.utseende).toEqual({ name: 'Vakt 2', icon: 'shield-2', tone: 'violet' })
+    const o = lesForesporsel({ ...overtakelse('w', '2027-01-21', NAA), initiativtaker_bilde: bilde, onske: true })!
+    expect(o.initiativtakerbilde).toBeUndefined()
+    expect(o.utseende.wish).toBe(true)
+    // Uten tone og ikon: en nøytral pille med reserveikonet.
+    const u = lesForesporsel({ ...overtakelse('v', '2027-01-21', NAA), tone: null, ikon: null })!
+    expect(u.utseende).toEqual({ name: 'Vakt 1', icon: '', tone: 'slate' })
   })
 })

@@ -20,6 +20,8 @@
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { avsluttMedlemskap, opprettMedlem } from '../hjelp/persongalleri'
+import { opprettBruker } from '../hjelp/testdatabase'
 import { dagfordeler } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, somTjenesten, type Oppforing, type Personaldatabase } from './database'
 
@@ -50,8 +52,13 @@ interface Foresporsel {
   svarfrist?: string
   initiativtaker?: string
   motpart?: { navn: string; dato: string }
-  dagen?: { status: string }[]
-  naermeste?: { dato: string; status: string }[]
+  dagen?: { status: string; tone?: string; ikon?: string }[]
+  naermeste?: { dato: string; status: string; tone?: string; ikon?: string }[]
+  navn?: string
+  tone?: string
+  ikon?: string
+  initiativtaker_bilde?: unknown
+  testmottaker?: { navn: string; svarfrist: string }
 }
 interface Mine {
   innkommende: Foresporsel[]
@@ -168,7 +175,10 @@ describe('å gi bort en vakt', () => {
     const inn = (await mine('systemarkitekt')).innkommende.find((x) => x.id === f.id)!
     expect(inn).toMatchObject({ rolle: 'mottaker', dato: dag(21), svarfrist: expect.any(String) })
     expect(inn.naermeste).toContainEqual(expect.objectContaining({ dato: dag(25), status: S_ID.duty2 }))
-    const ut = (await mine('vanligB')).utgaende.find((x) => x.id === f.id)!
+    // I testmiljøet, der alle er syntetiske, står hvem som har den nå, bare som prøvehjelp. Ellers aldri: SQL-en krever
+    // både testmiljøet og en syntetisk mottaker, og syntetiske medarbeidere finnes bare i et testmiljø.
+    const { testmottaker, ...ut } = (await mine('vanligB')).utgaende.find((x) => x.id === f.id)!
+    expect(testmottaker).toEqual({ navn: 'Jonas Vik', svarfrist: expect.any(String) })
     expect(ut.rolle).toBe('initiativtaker')
     expect(JSON.stringify(ut)).not.toContain(id('Jonas Vik'))
     expect(JSON.stringify(ut)).not.toContain('Jonas')
@@ -345,6 +355,24 @@ describe('å bytte vakt', () => {
   })
 })
 
+describe('visningen', () => {
+  it('gir navnet, tonen og ikonet fra oppsettet til vakten og kalenderen rundt, og profilbildene i et bytte', async () => {
+    const a = await vakt('Alma Berg', dag(88))
+    const b = await vakt('Jonas Vik', dag(89), S_ID.duty1)
+    await vakt('Jonas Vik', dag(92), S_ID.duty2)
+    const f = await bytt(a, b)
+    const inn = (await mine('systemarkitekt')).innkommende.find((x) => x.id === f.id)!
+    const oppsett = await tabell<{ d: { name: string; tone: string; icon: string } }>(
+      'select personal.statusdef(personal.regler_for($1, $2::date), $3) as d', [p.S, dag(88), S_ID.duty1])
+    expect(inn).toMatchObject({ navn: oppsett[0]!.d.name, tone: oppsett[0]!.d.tone, ikon: oppsett[0]!.d.icon })
+    expect(inn.naermeste).toContainEqual(expect.objectContaining({ dato: dag(92), status: S_ID.duty2, tone: expect.any(String), ikon: expect.any(String) }))
+    // De syntetiske medarbeiderne har ingen profil, så ingen bilder; nøklene står likevel.
+    expect(inn).toHaveProperty('initiativtaker_bilde', null)
+    expect(inn.motpart).toHaveProperty('bilde', null)
+    await p.kall('vanligB', TREKK, [p.S, f.id])
+  })
+})
+
 describe('vinduet, tilgangen og varslene', () => {
   it('merker forespørselen som sett på alle enhetene, uten å svare på den', async () => {
     const f = await gi(await vakt('Alma Berg', dag(40)), 'Jonas Vik')
@@ -424,5 +452,24 @@ describe('oppsettet', () => {
     const formfeil = (r: unknown) => p.somServer((tx) => tx.query<{ f: unknown }>('select personal.oppsettformfeil($1) as f', [JSON.stringify(r)])).then((x) => x.rows[0]!.f)
     expect(await formfeil(med(true))).toEqual([])
     expect(await formfeil(med("ja"))).not.toEqual([])
+  })
+})
+
+// Sandkasse har bare syntetiske medarbeidere, så regelen prøves med en testkonto i et annet fagmiljø.
+describe('profilbildet', () => {
+  it('gis bare for et aktivt medlem av fagmiljøet', async () => {
+    const F = p.galleri.fagmiljo.B
+    const bruker = await opprettBruker(p.db, { brukernavn: 'test.bildevf', fornavn: 'Bilde', etternavn: 'Testesen', rolle: 'user' })
+    await opprettMedlem(p.db, bruker, F)
+    const m = await p.somServer(async (tx) =>
+      (await tx.query<{ id: string }>(
+        `insert into personal.medarbeidere (fagmiljo_id, bruker_id, aktiv_fra) values ($1, $2, current_date)
+         on conflict (fagmiljo_id, bruker_id) do update set aktiv_fra = excluded.aktiv_fra returning id`, [F, bruker])).rows[0]!)
+    const bilde = async () => (await tabell<{ b: unknown }>('select personal.medarbeiderbilde($1) as b', [m.id]))[0]!.b
+    expect(await bilde()).toBeNull()
+    await p.somServer((tx) => tx.query(`update public.profiles set avatar_path = id::text || '/avatar.webp' where id = $1`, [bruker]))
+    expect(await bilde()).toEqual({ sti: `${bruker}/avatar.webp`, endret: expect.any(String) })
+    await avsluttMedlemskap(p.db, bruker, F)
+    expect(await bilde()).toBeNull()
   })
 })

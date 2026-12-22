@@ -1,6 +1,7 @@
 /* Vaktforespørslene (#1242, docs/personal-design.md «Vaktforespørsler»): banneret på forsiden, kortet i vinduet og i
-   «Min plan», og forespørselslinjen i statusboblen. Rolig: aksentens lyse flate, ingen rødt. Når fristen er nær, er det
-   markøren for oppfølging og en tykkere kant som sier det, ikke fargen alene. Alle verdier er tokens. */
+   «Min plan», og forespørselslinjen i statusboblen. Rolig: aksentens lyse flate; rødt og grønt bare på de to svarene.
+   Når fristen er nær, er det markøren for oppfølging og en tykkere kant som sier det, ikke fargen alene. Vaktene står
+   som pillene i kalenderen, med tonen derfra (`kalender.css`). Alle verdier er tokens. */
 
 /* --- Banneret ------------------------------------------------------------------------------------------------- */
 
@@ -120,18 +121,85 @@
 
 /* Vakten som gis bort: det kortet handler om, stort og tydelig. */
 .vfkort__vakt {
-  display: flex;
-  align-items: center;
-  gap: var(--rom-3);
   font-size: var(--tekst-ingress);
 }
 
-.vfkort__vaktikon {
-  width: var(--ikon-panel);
-  height: var(--ikon-panel);
-  flex: none;
-  --system-farge: var(--aksent);
+/* --- Vaktene og personene (`Vaktpille.tsx`) --------------------------------------------------------------------- */
+
+/* En status som pillene i kalenderen: statusens lyse flate, blekket i samme tone, ikonet foran navnet. */
+.vfpille {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  max-width: 100%;
+  padding: var(--rom-1) var(--rom-3) var(--rom-1) var(--rom-2);
+  border-radius: var(--runding-pille);
+  background: var(--status-flate);
+  color: var(--status-blekk);
+  font-weight: var(--vekt-halvfet);
+  line-height: var(--linjehoyde-tett);
+  white-space: nowrap;
 }
+
+.vfpille__etter {
+  font-weight: var(--vekt-normal);
+}
+
+/* Pillen med datoen på linjen under; datoen står på én linje, også i en smal tabellcelle på mobil. */
+.vfvakt {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rom-1);
+}
+
+.vfvakt__dato {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-normal);
+  white-space: nowrap;
+}
+
+.vfvakt__datoikon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
+.vfkort__piller {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--rom-3) var(--rom-4);
+}
+
+/* Profilbildet foran navnet; i overskriften større. */
+.vfperson {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.vfperson .kavatar {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.625rem;
+}
+
+.vfperson[data-stor] {
+  gap: var(--rom-3);
+}
+
+.vfperson[data-stor] .kavatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: var(--tekst-meta);
+}
+
+/* --- Byttetabellen ---------------------------------------------------------------------------------------------- */
 
 .vfkort__bytte {
   width: 100%;
@@ -199,11 +267,20 @@
   color: var(--blekk-dempet);
 }
 
-/* De to svarene side om side, like store: å avslå er like lett som å godta. */
+/* De to svarene side om side, like store: å avslå er like lett som å godta. Rødt med kryss og grønt med hake, i
+   fargene til godkjenningen i Ferie (`ferie.css`, Peder 22.12.2026); ikonet står i den lyse sirkelen. */
 .vfkort__svar {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: var(--rom-3);
+}
+
+.vfsvar[data-svar='avsla'] {
+  --aksent: var(--alvorlig-blekk);
+}
+
+.vfsvar[data-svar='godta'] {
+  --aksent: var(--referanse-blekk);
 }
 
 .vfkort__andre {

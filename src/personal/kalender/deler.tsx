@@ -21,6 +21,8 @@ import { useKalender } from './Kalenderdata'
 import { useKladd } from './Kladdlag'
 import { fastHodeBunn } from './visninger/rammehode'
 import { initialer, toneKlasse } from './visning'
+import { useAvatarlenker } from '../../auth/avatarer'
+import type { Profilbilde } from '../medarbeidere/modell'
 import { useProfilbilde } from '../profilbilder'
 
 // --- Ikonene -----------------------------------------------------------------------------
@@ -92,12 +94,36 @@ export function Knapp({
   )
 }
 
+interface Avatarprops {
+  navn: string
+  id?: string
+  /** Bildet slik databasen gir det, der det ikke finnes noen `Profilbilder` rundt (vaktforespørslene på forsiden). */
+  bilde?: Profilbilde | undefined
+  stor?: boolean
+  liten?: boolean
+  title?: string
+}
+
 /**
  * Profilbildet til medarbeideren `id` i en sirkel, eller initialene uten bilde (`Profilbilder`).
+ * Utenfor kalenderen, uten `Profilbilder` rundt, kan bildet gis direkte (`bilde`); lenken hentes da for seg.
  * `liten` passer i en statuspille eller en kompakt navnecelle uten å gjøre den høyere (#701, §10.4).
  */
-export function Avatar({ navn, id, stor, liten, title }: { navn: string; id?: string; stor?: boolean; liten?: boolean; title?: string }) {
-  const lenke = useProfilbilde(id)
+export function Avatar(props: Avatarprops) {
+  return props.bilde ? <AvatarMedBilde {...props} bilde={props.bilde} /> : <AvatarFraKalender {...props} />
+}
+
+function AvatarFraKalender(props: Avatarprops) {
+  return <Avatarsirkel {...props} lenke={useProfilbilde(props.id)} />
+}
+
+function AvatarMedBilde({ bilde, ...rest }: Avatarprops & { bilde: Profilbilde }) {
+  const fraKalender = useProfilbilde(rest.id)
+  const lenker = useAvatarlenker([{ avatar_path: bilde.sti, updated_at: bilde.endret }])
+  return <Avatarsirkel {...rest} lenke={fraKalender ?? lenker.get(bilde.sti)} />
+}
+
+function Avatarsirkel({ navn, stor, liten, title, lenke }: Avatarprops & { lenke: string | undefined }) {
   return (
     <span className="kavatar" data-stor={stor ? '' : undefined} data-liten={liten && !stor ? '' : undefined} aria-hidden="true" data-hint={title}>
       {lenke ? <img className="kavatar__bilde" src={lenke} alt="" /> : initialer(navn)}

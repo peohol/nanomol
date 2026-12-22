@@ -42,8 +42,12 @@ import { useKalender } from '../kalender/Kalenderdata'
 import { kortnavn } from '../kalender/visning'
 import { foreslaBytte, giBort, hentByttemal, type Byttemal } from './api'
 import { hentPaNytt, useForesporsler } from './lager'
-import { ANSVAR, vakttekst, type Vaktforesporsel } from './modell'
+import { ANSVAR, vakttekst, type Statusutseende, type Vaktforesporsel } from './modell'
+import { Byttetabell } from './Vaktpille'
 import './foresporsler.css'
+
+/** Utseendet når statusen ikke finnes i oppsettet: en nøytral pille med reserveikonet. */
+const UKJENT_VAKT: Statusutseende = { name: 'Vakten', icon: '', tone: 'slate' }
 
 export type Byttetype = 'gyldig' | 'utilgjengelig' | 'ugyldig'
 
@@ -288,7 +292,8 @@ export function VaktbytteProvider({ children }: { children: ReactNode }) {
     [tilgjengelig, sperre, sendtFor, mottattFor, okt, start, avbryt, malFor, velg, notify],
   )
 
-  const vaktnavn = (e: CalendarEntry) => statusIndex(rulesForDate(state, e.date, today)).get(e.statusId)?.name ?? 'Vakten'
+  const vaktutseende = (e: CalendarEntry): Statusutseende => statusIndex(rulesForDate(state, e.date, today)).get(e.statusId) ?? UKJENT_VAKT
+  const vaktnavn = (e: CalendarEntry) => vaktutseende(e).name
 
   return (
     <Kontekst.Provider value={verdi}>
@@ -301,7 +306,8 @@ export function VaktbytteProvider({ children }: { children: ReactNode }) {
           fagmiljo={fagmiljo}
           kilde={bekreft.kilde}
           mal={bekreft.mal}
-          vaktnavn={vaktnavn(bekreft.kilde)}
+          vakt={vaktutseende(bekreft.kilde)}
+          du={navn(bekreft.kilde.personId)}
           kollega={navn(bekreft.mal.medarbeider)}
           kort={kortnavn(state.people).get(bekreft.mal.medarbeider) ?? navn(bekreft.mal.medarbeider)}
           onLukk={() => settBekreft(null)}
@@ -465,7 +471,8 @@ function Byttebekreftelse({
   fagmiljo,
   kilde,
   mal,
-  vaktnavn,
+  vakt,
+  du,
   kollega,
   kort: fornavn,
   onLukk,
@@ -474,7 +481,9 @@ function Byttebekreftelse({
   fagmiljo: string
   kilde: CalendarEntry
   mal: Byttemal
-  vaktnavn: string
+  vakt: Statusutseende
+  /** Navnet til den som foreslår byttet (står som «Du», med profilbildet). */
+  du: string
   kollega: string
   /** Fornavnet, med etternavnsinitial når to har samme (`kortnavn`). */
   kort: string
@@ -519,28 +528,13 @@ function Byttebekreftelse({
       }
     >
       <div className="vfdialog">
-        <table className="vfkort__bytte">
-          <caption className="kun-skjermleser">Vaktene før og etter byttet</caption>
-          <thead>
-            <tr>
-              <td />
-              <th scope="col">Du</th>
-              <th scope="col">{kollega}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Nå</th>
-              <td>{vakttekst(vaktnavn, kilde.date)}</td>
-              <td>{vakttekst(vaktnavn, mal.dato)}</td>
-            </tr>
-            <tr data-etter="">
-              <th scope="row">Etter bytte</th>
-              <td>{vakttekst(vaktnavn, mal.dato)}</td>
-              <td>{vakttekst(vaktnavn, kilde.date)}</td>
-            </tr>
-          </tbody>
-        </table>
+        <Byttetabell
+          du={{ navn: du, id: kilde.personId }}
+          kollega={{ navn: kollega, id: mal.medarbeider }}
+          vakt={vakt}
+          din={kilde.date}
+          kollegaens={mal.dato}
+        />
         {mal.advarsler.length ? (
           <ul className="vfdialog__advarsler">
             {mal.advarsler.map((a) => (

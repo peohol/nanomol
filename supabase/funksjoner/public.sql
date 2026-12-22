@@ -12329,16 +12329,18 @@ CREATE OR REPLACE FUNCTION public.personal_vaktforesporsler(fagmiljo uuid)
 AS $function$
 declare
   meg uuid;
+  testmiljo boolean;
 begin
   perform intern.krev_funksjon('personal-vaktforesporsler', personal_vaktforesporsler.fagmiljo);
   perform personal.krev_tilgang(personal_vaktforesporsler.fagmiljo, 'view');
   meg := personal.meg(personal_vaktforesporsler.fagmiljo, (select auth.uid()));
+  testmiljo := coalesce((select f.testmiljo from public.fagmiljoer f where f.id = personal_vaktforesporsler.fagmiljo), false);
   return jsonb_build_object(
     'naa', now(),
     'i_dag', personal.i_dag(personal_vaktforesporsler.fagmiljo),
     'tidssone', coalesce((personal.gjeldende_oppsett(personal_vaktforesporsler.fagmiljo)).tidssone, 'Europe/Oslo'),
     -- Et testmiljø: appen viser prøvehjelpen for systemarkitekter der; `personal_vaktforesporsel_hopp` krever det selv.
-    'testmiljo', coalesce((select f.testmiljo from public.fagmiljoer f where f.id = personal_vaktforesporsler.fagmiljo), false),
+    'testmiljo', testmiljo,
     'innkommende', coalesce((
       select jsonb_agg(personal.vaktforesporsel_json(f, meg) order by m.svarfrist, f.id)
       from personal.vaktforesporsel_mottakere m
@@ -12347,7 +12349,16 @@ begin
         and f.fagmiljo_id = personal_vaktforesporsler.fagmiljo
     ), '[]'::jsonb),
     'utgaende', coalesce((
-      select jsonb_agg(personal.vaktforesporsel_json(f, meg) order by f.dato, f.id)
+      select jsonb_agg(personal.vaktforesporsel_json(f, meg)
+        -- Bare i et testmiljø, der alle er syntetiske: hvem som har forespørselen nå, så den som prøver vet
+        -- hvem hen skal vise som for å svare (prøvehjelpen). Ellers får den som spurte aldri vite det (§6.7).
+        || case when testmiljo then coalesce((
+          select jsonb_build_object('testmottaker', jsonb_build_object('navn', x.syntetisk_navn, 'svarfrist', m.svarfrist))
+          from personal.vaktforesporsel_mottakere m
+          join personal.medarbeidere x on x.id = m.medarbeider_id
+          where m.foresporsel_id = f.id and m.avsluttet is null and x.syntetisk_navn is not null
+        ), '{}'::jsonb) else '{}'::jsonb end
+        order by f.dato, f.id)
       from personal.vaktforesporsler f
       where meg is not null and f.initiativtaker = meg and f.tilstand = 'aktiv'
         and f.fagmiljo_id = personal_vaktforesporsler.fagmiljo

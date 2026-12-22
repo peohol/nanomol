@@ -6187,6 +6187,22 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.medarbeiderbilde(medarbeider uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select jsonb_build_object('sti', p.avatar_path, 'endret', p.updated_at)
+  from personal.medarbeidere m
+  join public.profiles p on p.id = m.bruker_id
+  where m.id = medarbeiderbilde.medarbeider and p.avatar_path is not null
+    and exists (
+      select 1 from public.medlemskap ms
+      where ms.bruker_id = m.bruker_id and ms.fagmiljo_id = m.fagmiljo_id and ms.status = 'aktiv'
+    )
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.medarbeidernavn(m personal.medarbeidere)
  RETURNS text
  LANGUAGE sql
@@ -9599,6 +9615,16 @@ AS $function$
   select o.status_id from personal.oppforinger o where o.fagmiljo_id = statuser_i_bruk.fagmiljo
 $function$;
 
+CREATE OR REPLACE FUNCTION personal.statusmerke(regler jsonb, status text)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select jsonb_build_object('navn', d ->> 'name', 'tone', d ->> 'tone', 'ikon', d ->> 'icon', 'onske', coalesce((d ->> 'wish')::boolean, false))
+  from (select personal.statusdef(regler, status) as d) x
+$function$;
+
 CREATE OR REPLACE FUNCTION personal.statusserie_json(s personal.statusserier)
  RETURNS jsonb
  LANGUAGE sql
@@ -10212,13 +10238,15 @@ begin
   ut := jsonb_build_object(
     'id', f.id, 'art', f.art, 'rolle', rolle, 'tilstand', f.tilstand, 'fagmiljo', f.fagmiljo_id,
     'dato', f.dato, 'status', f.status_id,
-    'navn', personal.statusdef(personal.regler_for(f.fagmiljo_id, f.dato), f.status_id) ->> 'name',
-    'oppforing', f.oppforing_id, 'sluttfrist', f.sluttfrist, 'opprettet', f.opprettet_kl, 'avsluttet', f.avsluttet_kl);
+    'oppforing', f.oppforing_id, 'sluttfrist', f.sluttfrist, 'opprettet', f.opprettet_kl, 'avsluttet', f.avsluttet_kl)
+    || personal.statusmerke(personal.regler_for(f.fagmiljo_id, f.dato), f.status_id);
   if f.art = 'bytte' then
     ut := ut || jsonb_build_object('motpart', jsonb_build_object(
       'dato', f.motpart_dato, 'oppforing', f.motpart_oppforing_id,
-      'navn', (select personal.medarbeidernavn(x) from personal.medarbeidere x where x.id = f.motpart)),
-      'initiativtaker', (select personal.medarbeidernavn(x) from personal.medarbeidere x where x.id = f.initiativtaker));
+      'navn', (select personal.medarbeidernavn(x) from personal.medarbeidere x where x.id = f.motpart),
+      'bilde', personal.medarbeiderbilde(f.motpart)),
+      'initiativtaker', (select personal.medarbeidernavn(x) from personal.medarbeidere x where x.id = f.initiativtaker),
+      'initiativtaker_bilde', personal.medarbeiderbilde(f.initiativtaker));
     if rolle = 'initiativtaker' then
       ut := ut || jsonb_build_object('svarfrist', (
         select m.svarfrist from personal.vaktforesporsel_mottakere m where m.foresporsel_id = f.id and m.avsluttet is null));
@@ -10233,23 +10261,23 @@ begin
     ut := ut || jsonb_build_object(
       'dagen', coalesce((
         select jsonb_agg(jsonb_build_object('status', o.status_id,
-          'navn', personal.statusdef(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id) ->> 'name',
           'tid', case when o.fra_min is not null then jsonb_build_object('start', o.fra_min, 'end', o.til_min) end)
+          || personal.statusmerke(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id)
           order by o.fra_min nulls first, o.status_id)
         from personal.oppforinger o
         where o.medarbeider_id = meg and o.dato = vaktdag and o.id is distinct from f.motpart_oppforing_id
       ), '[]'::jsonb),
       'naermeste', coalesce((
-        select jsonb_agg(jsonb_build_object('dato', x.dato, 'status', x.status_id, 'navn', x.navn) order by x.dato)
+        select jsonb_agg(jsonb_build_object('dato', x.dato, 'status', x.status_id) || personal.statusmerke(x.regler, x.status_id) order by x.dato)
         from (
-          (select o.dato, o.status_id, personal.statusdef(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id) ->> 'name' as navn
+          (select o.dato, o.status_id, personal.regler_for(o.fagmiljo_id, o.dato) as regler
            from personal.oppforinger o
            where o.medarbeider_id = meg and o.dato < vaktdag and o.dato >= personal.i_dag(f.fagmiljo_id) - 14
              and personal.fordeles(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id)
              and o.id is distinct from f.motpart_oppforing_id
            order by o.dato desc limit 2)
           union all
-          (select o.dato, o.status_id, personal.statusdef(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id) ->> 'name'
+          (select o.dato, o.status_id, personal.regler_for(o.fagmiljo_id, o.dato)
            from personal.oppforinger o
            where o.medarbeider_id = meg and o.dato > vaktdag
              and personal.fordeles(personal.regler_for(o.fagmiljo_id, o.dato), o.status_id)

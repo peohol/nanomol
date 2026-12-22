@@ -1452,7 +1452,14 @@ også i byttemålene og avslaget), tidssonen og om fagmiljøet er et testmiljø
 (appen viser da prøvehjelpen for systemarkitekter); `personal_vaktforesporsel(fagmiljø, id)` gir én (lenken), eller at den
 ikke lenger er aktiv for den innloggede; `personal_avsla_vaktforesporsel`,
 `personal_trekk_vaktforesporsel` (`PT409` når den ikke er aktiv) og
-`personal_vaktforesporsel_vist`.
+`personal_vaktforesporsel_vist`. Hver forespørsel (`personal.vaktforesporsel_json`)
+har navnet, tonen og ikonet til vakten og til linjene i mottakerens kalender
+(`personal.statusmerke`), så appen tegner dem som pillene i kalenderen uten
+oppsettet, og i et bytte profilbildet til begge (`personal.medarbeiderbilde`:
+stien bare for et aktivt medlem, som i grunnlaget; en overtakelse har aldri
+initiativtakerens bilde). Bare i et testmiljø har de en har sendt, også
+`testmottaker` (den syntetiske medarbeideren som har forespørselen nå, med
+svarfristen) til prøvehjelpen.
 
 **Serveren** (`service_role`, med den innloggede som `bruker`):
 `personal_vaktforesporsel_grunnlag`, `personal_opprett_vaktforesporsel`,
