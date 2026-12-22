@@ -1486,7 +1486,7 @@ påminnelsene, tildelte oppgaver eller varsler om endringer i planen.)
 - **Kalenderen og Min plan:** egen vakt med en aktiv forespørsel har et
   diskret merke; boblen viser status og «Trekk forespørselen» («Søker etter
   noen som kan overta vakten. Du har fortsatt ansvar for vakten.» / «Venter
-  på svar fra Ingrid: du får Vakt 1 tir 19. jan i stedet for tor 14. jan.»). Andre ser
+  på svar fra Ingrid: du får Vakt 1 tirsdag 19. januar i stedet for torsdag 14. januar.»). Andre ser
   ingenting. «Min plan» har innkommende øverst (også utenfor perioden) og
   utgående diskret, med svar og tilbaketrekking derfra.
 

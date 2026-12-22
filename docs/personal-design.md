@@ -1244,8 +1244,8 @@ Ingen ny hovedfane: alt står der medarbeideren alt er.
   forespørselen». Boblen lukkes før handlingen.
 - **Bekreftelsene** er modallag. «Gi bort [Vakt 1] torsdag 14. januar?» har
   ingen felt for grunn. «Spørre (bilde) Ingrid om å bytte vakt?» har én
-  setning, «Hvis Ingrid godtar, får du [Vakt 1] fre 8. jan i stedet for tor
-  31. des.», og advarslene. Primærknappen sender; Avbryt og Escape lukker.
+  setning, «Hvis Ingrid godtar, får du [Vakt 1] fredag 8. januar i stedet
+  for torsdag 31. desember.», og advarslene. Primærknappen sender; Avbryt og Escape lukker.
 - **Byttemodus** (fra boblen, et drag eller planleggernes valgboble):
   `:root[data-byttemodus]`, og attributtene `data-byttekilde` og
   `data-byttemal` (`gyldig`, `utilgjengelig`, `ugyldig`) på vaktene i alle
@@ -1267,11 +1267,11 @@ Ingen ny hovedfane: alt står der medarbeideren alt er.
   beskjedene) har den med nærmeste frist, og den besvares rett der (Peder
   22.12.2026): ikonet, spørsmålet («Kan du overta [Vakt 1] tirsdag 29.
   desember?», eller i et bytte profilbildet og «Alma spør om du kan ta [Vakt
-  1] tor 31. des i stedet for fre 8. jan.»), det mottakeren har den dagen
+  1] torsdag 31. desember i stedet for fredag 8. januar.»), det mottakeren har den dagen
   («Du har ingen andre oppgaver den dagen.»), «Svar innen …», og Avslå,
   Overta vakten (Godta bytte) og Se i kalenderen. Med flere står antallet i
   ord over («Du har tre vaktforespørsler») og «Se alle (3)» ved knappene.
-  Utfallet av et svar står i banneret til det lukkes. Rolig aksentflate; når
+  Utfallet av et svar står i banneret i ti sekunder, eller til det lukkes. Rolig aksentflate; når
   fristen er innen 12 timer, en tykkere kant og markøren for oppfølging,
   aldri rødt. Ingen ×: det forsvinner når forespørselen er besvart eller
   avsluttet.
@@ -1280,7 +1280,7 @@ Ingen ny hovedfane: alt står der medarbeideren alt er.
   er spørsmålet vinduets tittel («Kan du overta [Vakt 1] tirsdag 29.
   desember?», «Vil du bytte vakt med (bilde) Alma?»); med flere har hvert
   kort sitt. Kortet har, i et bytte, setningen «Alma spør om du kan ta [Vakt
-  1] tor 31. des i stedet for fre 8. jan.», så «Du har ingen andre oppgaver
+  1] torsdag 31. desember i stedet for fredag 8. januar.», så «Du har ingen andre oppgaver
   den dagen.» (eller «Den dagen har du også» med pillene), **Dine nærmeste
   vakter**, «Svar innen …» med klokken foran og to like store knapper, Avslå
   (rød med kryss) og Overta vakten (Godta bytte, grønn med hake), i fargene

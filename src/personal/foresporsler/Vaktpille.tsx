@@ -74,7 +74,7 @@ export function Sporsmal({ f }: { f: Vaktforesporsel }) {
   )
 }
 
-/** Hva byttet går ut på, med profilbildet foran når `medBilde`: «Alma spør om du kan ta [Vakt 1] tor 31. des i stedet for fre 8. jan.» */
+/** Hva byttet går ut på, med profilbildet foran når `medBilde`: «Alma spør om du kan ta [Vakt 1] torsdag 31. desember i stedet for fredag 8. januar.» */
 export function Byttesporsmal({ f, medBilde }: { f: Vaktforesporsel; medBilde?: boolean }) {
   const t = <Riktekst t={byttesporsmal(f)} />
   return medBilde ? <Personmerke part={initiativtakeren(f)} navn={t} /> : t

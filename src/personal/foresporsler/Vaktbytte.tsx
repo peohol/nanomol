@@ -42,7 +42,7 @@ import { useKalender } from '../kalender/Kalenderdata'
 import { kortnavn } from '../kalender/visning'
 import { foreslaBytte, giBort, hentByttemal, type Byttemal } from './api'
 import { hentPaNytt, useForesporsler } from './lager'
-import { ANSVAR, dag, kortdag, vakttekst, type Statusutseende, type Vaktforesporsel } from './modell'
+import { ANSVAR, dag, vakttekst, type Statusutseende, type Vaktforesporsel } from './modell'
 import { Personmerke, Riktekst } from './Vaktpille'
 import './foresporsler.css'
 
@@ -532,7 +532,7 @@ function Byttebekreftelse({
     >
       <div className="vfdialog">
         <p>
-          <Riktekst t={[`Hvis ${fornavn} godtar, får du `, { vakt }, ` ${kortdag(mal.dato)} i stedet for ${kortdag(kilde.date)}.`]} />
+          <Riktekst t={[`Hvis ${fornavn} godtar, får du `, { vakt }, ` ${dag(mal.dato)} i stedet for ${dag(kilde.date)}.`]} />
         </p>
         {mal.advarsler.length ? (
           <ul className="vfdialog__advarsler">

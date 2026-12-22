@@ -12,7 +12,6 @@
 import { formatDateLong } from '@delt/personal/dates'
 import { svarinnen } from '@delt/personal/vaktforesporsler'
 import type { IsoDate, StatusDefinition, TimeRange } from '@delt/personal/types'
-import { ukedagsdato } from '../datoer'
 import { liste, objekt, tekst } from '../kalender/data'
 import { lesBilde, type Profilbilde } from '../medarbeidere/modell'
 
@@ -246,9 +245,6 @@ export const rentekst = (t: Riktekst): string => (typeof t === 'string' ? t : t.
 /** «torsdag 14. januar», som i overskriftene og bjella. */
 export const dag = (dato: IsoDate): string => formatDateLong(dato, false)
 
-/** «tor 14. jan», der to datoer står i samme setning. */
-export const kortdag = (dato: IsoDate): string => ukedagsdato(dato).toLowerCase()
-
 /** «Vakt 1 torsdag 14. januar» som ren tekst. */
 export const vakttekst = (navn: string, dato: IsoDate): string => `${navn} ${dag(dato)}`
 
@@ -258,8 +254,8 @@ export const vakten = (f: Pick<Vaktforesporsel, 'utseende'>, dato: IsoDate): Tek
 /** «Svar innen» … sett fra serverens klokke `naa`: «kl. 08.13», «kl. 08.13 i morgen» eller «ca. 3 dager». */
 export const frist = (tidssone: string, ms: number, naa: number): string => svarinnen(tidssone, ms, naa)
 
-/** Hva mottakeren av et bytte får og gir: «[Vakt 1] tor 31. des i stedet for fre 8. jan». */
-const byttet = (f: Vaktforesporsel, far: IsoDate, gir: IsoDate): Tekstdel[] => [{ vakt: f.utseende }, ` ${kortdag(far)} i stedet for ${kortdag(gir)}`]
+/** Hva mottakeren av et bytte får og gir: «[Vakt 1] torsdag 31. desember i stedet for fredag 8. januar». */
+const byttet = (f: Vaktforesporsel, far: IsoDate, gir: IsoDate): Tekstdel[] => [{ vakt: f.utseende }, ` ${dag(far)} i stedet for ${dag(gir)}`]
 
 /** Spørsmålet til mottakeren som ren tekst: «Kan du overta Vakt 1 tirsdag 29. desember?» eller «Vil du bytte vakt med Alma?». */
 export function sporsmal(f: Vaktforesporsel): string {
@@ -269,7 +265,7 @@ export function sporsmal(f: Vaktforesporsel): string {
 /** «Kan du overta [Vakt 1] tirsdag 29. desember?» */
 export const overtakelsessporsmal = (f: Vaktforesporsel): Tekstdel[] => ['Kan du overta ', ...vakten(f, f.dato), '?']
 
-/** «Alma spør om du kan ta [Vakt 1] tor 31. des i stedet for fre 8. jan.» */
+/** «Alma spør om du kan ta [Vakt 1] torsdag 31. desember i stedet for fredag 8. januar.» */
 export const byttesporsmal = (f: Vaktforesporsel): Tekstdel[] =>
   f.motpart ? [`${f.initiativtakerKort} spør om du kan ta `, ...byttet(f, f.dato, f.motpart.dato), '.'] : overtakelsessporsmal(f)
 

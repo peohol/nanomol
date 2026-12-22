@@ -80,7 +80,7 @@ const ring = () => {
   for (const l of [...klokke.lyttere]) l.vedRinging(null)
 }
 
-const { Foresporselbeskjed, bannertittel } = await import('../../personal/foresporsler/Foresporselbeskjed')
+const { Foresporselbeskjed, bannertittel, UTFALL_I } = await import('../../personal/foresporsler/Foresporselbeskjed')
 const { stoppForesporslene } = await import('../../personal/foresporsler/lager')
 const { lesForesporsel } = await import('../../personal/foresporsler/modell')
 const { Foresporselvinduet, nyInngang, vinduet } = await import('../../personal/foresporsler/Foresporselvindu')
@@ -199,6 +199,22 @@ describe('banneret på forsiden', () => {
     expect(db.server).toEqual([{ handling: 'svar', fagmiljo: 'S', foresporsel: 'bs', svar: 'godta' }])
     await userEvent.setup({ advanceTimers: () => {} }).click(within(banner()!).getByRole('button', { name: 'Lukk' }))
     await waitFor(() => expect(banner()).toBeNull())
+  })
+
+  it('utfallet lukker seg selv etter ti sekunder', async () => {
+    db.innkommende = [{ ...overtakelse('bt', '2027-01-21', NAA + 30 * T, true), dagen: [] }]
+    await vis()
+    const b = await waitFor(() => banner()!)
+    db.innkommende = []
+    const frister = vi.spyOn(window, 'setTimeout')
+    await userEvent.setup({ advanceTimers: () => {} }).click(within(b).getByRole('button', { name: 'Avslå' }))
+    await waitFor(() => expect(tekst(banner(), 'vfkort__utfall')).toMatch(/^Du har takket nei/))
+    // Den første fristen på ti sekunder er bannerets; `waitFor` setter sin egen etterpå.
+    const lukk = frister.mock.calls.find(([, ms]) => ms === UTFALL_I)![0] as () => void
+    frister.mockRestore()
+    act(() => lukk())
+    expect(UTFALL_I).toBe(10_000)
+    expect(banner()).toBeNull()
   })
 
   it('markeres sterkere når fristen er nær, uten rødt', async () => {
@@ -327,10 +343,10 @@ describe('vinduet', () => {
     // Profilbildet (her initialene, uten bilde) foran kortnavnet i tittelen.
     expect(tittel(v)).toBe('Vil du bytte vakt med ITIngrid T.?')
     expect(v.querySelector('.modallag__tittel .vfperson .kavatar')?.textContent).toBe('IT')
-    expect(tekst(v, 'vfkort__byttesetning')).toBe('Ingrid T. spør om du kan ta Vakt 1 tir 26. jan i stedet for tir 19. jan.')
+    expect(tekst(v, 'vfkort__byttesetning')).toBe('Ingrid T. spør om du kan ta Vakt 1 tirsdag 26. januar i stedet for tirsdag 19. januar.')
     expect(within(v).getByRole('button', { name: 'Godta bytte' })).toBeTruthy()
     // Banneret på forsiden har den samme setningen, med profilbildet foran.
-    expect(tekst(banner(), 'vfbanner__sporsmal')).toBe('ITIngrid T. spør om du kan ta Vakt 1 tir 26. jan i stedet for tir 19. jan.')
+    expect(tekst(banner(), 'vfbanner__sporsmal')).toBe('ITIngrid T. spør om du kan ta Vakt 1 tirsdag 26. januar i stedet for tirsdag 19. januar.')
   })
 
   it('en overtakelse har ingen profilbilder', async () => {
