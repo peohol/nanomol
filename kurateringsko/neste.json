@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-23T01:00:49.569Z",
+  "oppdatert_kl": "2026-12-23T04:27:54.697Z",
   "malt_kl": "2026-12-23T01:00:49.569Z",
   "antall": {
     "klar": 79,
@@ -15,6 +15,19 @@
   "aktive": [],
   "holdes_tilbake": null,
   "neste": [
+    {
+      "stoff": "retigabin",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
     {
       "stoff": "tramadol",
       "modus": "oppfolging",
@@ -126,23 +139,21 @@
         "1 av 33 elementer har ingen kilde."
       ],
       "tidligst_kl": null
-    },
-    {
-      "stoff": "trifluoperazin",
-      "modus": "de_novo",
-      "poeng": 366.9,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 32 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
     }
   ],
   "til_gjennomgang": [],
   "blokkert": [
+    {
+      "stoff": "fluoksetin",
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
+          "kl": "2026-12-23T04:27:54.697Z",
+          "kilde": "system"
+        }
+      ]
+    },
     {
       "stoff": "okskarbazepin",
       "blokkeringer": [
@@ -151,17 +162,6 @@
           "grunn": "Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.",
           "kl": "2026-10-17T14:52:49.441Z",
           "kilde": "agent"
-        }
-      ]
-    },
-    {
-      "stoff": "retigabin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-23T01:00:49.569Z",
-          "kilde": "system"
         }
       ]
     }
