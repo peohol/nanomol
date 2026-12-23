@@ -1,18 +1,54 @@
 {
   "versjon": 1,
-  "status": "kjorer",
+  "status": "advarsel",
   "jobb": {
     "gren": "kuratorjobb/tranylcypromin-20261223",
     "foresporsel_commit": "56179d83e9895efd6da4a28de220257e31ab2284",
     "foresporsel_sha256": "0ba6aa3f2fdeda00cef0ed9bf88f34cf10a6b502613c62c28b7cdc844c037456",
     "kode_commit": "70ceec891e2196e4a10e908b76b6e81ad8a3fdc2",
     "kjoring": "https://github.com/peohol/nanomol/actions/runs/51233294728",
-    "startet_kl": "2026-12-23T03:00:02.958Z",
-    "ferdig_kl": null
+    "startet_kl": "2026-12-23T03:00:06.088Z",
+    "ferdig_kl": "2026-12-23T03:00:21.023Z"
   },
-  "foresporsel": null,
+  "foresporsel": {
+    "versjon": 1,
+    "stoffer": [
+      "tranylcypromin"
+    ],
+    "oppgaver": [
+      "funksjonstest",
+      "spc"
+    ]
+  },
   "referanse": null,
   "feil": [],
-  "bruker": [],
-  "stoffer": {}
+  "bruker": [
+    {
+      "id": "innlogging",
+      "status": "ok",
+      "melding": "Testbrukeren logget inn som appen gjør."
+    },
+    {
+      "id": "bruker",
+      "status": "ok",
+      "melding": "Testbrukeren er en vanlig innlogget bruker, ikke administrator.",
+      "rpc": "er_admin",
+      "ms": 1615
+    }
+  ],
+  "stoffer": {
+    "tranylcypromin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/tranylcypromin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/tranylcypromin/spc.json"
+        }
+      }
+    }
+  }
 }

@@ -1,0 +1,73 @@
+{
+  "stoff": "tranylcypromin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-22T04:15:06.365276+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 3,
+    "hentet": 0,
+    "dokumenter": 0,
+    "mangler": [
+      {
+        "merkevare_id": "ID_1594A1EB-B41C-4BF0-B0E6-D0670A699D8F",
+        "varenavn": "Parnate",
+        "navn_form_styrke": "Parnate tab 10 mg",
+        "produsent": "GlaxoSmithKline",
+        "atc": "N06AF04",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_2435BA78-AE16-4951-965E-E1587C2EBA5F",
+        "varenavn": "Jatrosom",
+        "navn_form_styrke": "Jatrosom tab 10 mg",
+        "produsent": "Aristo Pharma",
+        "atc": "N06AF04",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D359747D-6F04-485C-B695-E24618504383",
+        "varenavn": "Parnate",
+        "navn_form_styrke": "Parnate tab 10 mg",
+        "produsent": "Amdipharm",
+        "atc": "N06AF04",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 0 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 0,
+        "ikke_dmp": 0,
+        "uten_omtale": 3
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "Ingen preparatomtale ble hentet. SPC-behovet er ikke dekket; se «dekning».",
+      "antall": {
+        "preparater": 3,
+        "hentet": 0,
+        "mangler": 3,
+        "dokumenter": 0
+      }
+    }
+  ],
+  "adresser": [],
+  "dokumenter": [],
+  "utelatt": []
+}
