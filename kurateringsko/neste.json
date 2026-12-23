@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-23T08:28:11.310Z",
+  "oppdatert_kl": "2026-12-23T12:30:30.795Z",
   "malt_kl": "2026-12-23T01:00:49.569Z",
   "antall": {
     "klar": 79,
@@ -149,7 +149,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-23T08:28:11.310Z",
+          "kl": "2026-12-23T12:30:30.795Z",
           "kilde": "system"
         }
       ]
