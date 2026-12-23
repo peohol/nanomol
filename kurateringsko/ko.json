@@ -1,7 +1,7 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-23T00:41:46.256Z",
-  "malt_kl": "2026-12-22T09:07:03.257Z",
+  "oppdatert_kl": "2026-12-23T01:00:49.569Z",
+  "malt_kl": "2026-12-23T01:00:49.569Z",
   "teller": 149,
   "stoffer": {
     "alprazolam": {
@@ -10387,11 +10387,16 @@
     "penfluridol": {
       "stoff": "penfluridol",
       "navn": "Penfluridol",
-      "status": "blokkert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 373.1,
+        "grunner": [
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "3 av 13 redaksjonelle seksjoner er tomme."
+        ]
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -10410,14 +10415,7 @@
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-23T00:41:46.256Z",
-          "kilde": "system"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": null,
       "aktiv": true,
@@ -11578,15 +11576,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-23T01:00:51.178Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 30,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 11,
+        "referanser": 9,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:f824985620bbe1ca5654aef1d8c7a3ea"
+        "versjon": "1:ce6f09e3724e12e0b9423a6eb786b2c7"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11677,15 +11675,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-23T01:00:51.178Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 27,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 10,
+        "referanser": 3,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:5ac7b59dc5e35e4810b807db322f42f2"
+        "versjon": "1:b8b38d088fa70762a33466a44f17ce63"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11781,15 +11779,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-23T01:00:51.178Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 31,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 11,
+        "referanser": 5,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:7487e8751a9e4f48194b0afe3954d75e"
+        "versjon": "1:031a397cacb9bcc6ee67e69920897c4b"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11869,25 +11867,24 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
+        "poeng": 373.1,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Aldri kuratert.",
           "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
+          "3 av 13 redaksjonelle seksjoner er tomme."
         ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-23T01:00:51.178Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 28,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 10,
+        "referanser": 6,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:cabce17d2cf040d2ced0d4c2eb61ea35"
+        "versjon": "1:b7d4e0417f3093c749d84423ec357a0f"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11936,8 +11933,8 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, tilbakemelding); den må avsluttes først.",
-          "kl": "2026-12-23T00:41:46.256Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
+          "kl": "2026-12-23T01:00:49.569Z",
           "kilde": "system"
         }
       ],
@@ -11958,25 +11955,24 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
+        "poeng": 365.4,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Aldri kuratert.",
           "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
+          "2 av 13 redaksjonelle seksjoner er tomme."
         ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-23T01:00:51.178Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 30,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 11,
+        "referanser": 5,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:b9b8df85e7d5598b25c20c2a29b7c876"
+        "versjon": "1:48d3fe3d4c1e01c17faf0b5ae00ca394"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -12002,25 +11998,25 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
+        "poeng": 393.1,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Aldri kuratert.",
           "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
+          "3 av 13 redaksjonelle seksjoner er tomme.",
+          "Bare 3 referanser."
         ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-23T01:00:51.178Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 25,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 10,
+        "referanser": 3,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:fad6bbe3d95b6b114657f38fb2ceef24"
+        "versjon": "1:d7dd2b57499fa23fbdb7f0fa98097927"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -12046,25 +12042,24 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
+        "poeng": 365.4,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Aldri kuratert.",
           "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
+          "2 av 13 redaksjonelle seksjoner er tomme."
         ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-23T01:00:51.178Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 25,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 11,
+        "referanser": 5,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:47a9b3bf62285d9f8d57da8fab94dcb4"
+        "versjon": "1:e8905473eb40cbbc766c6d60cc6410c9"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -12090,25 +12085,24 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
+        "poeng": 373.1,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Aldri kuratert.",
           "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
+          "3 av 13 redaksjonelle seksjoner er tomme."
         ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-23T01:00:51.178Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 29,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 10,
+        "referanser": 5,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:486c128fb4e73038dc330c5fbb026b34"
+        "versjon": "1:ee4bcb57ce593d3e15757e12e1204297"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -12134,25 +12128,25 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
+        "poeng": 393.1,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Aldri kuratert.",
           "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
+          "3 av 13 redaksjonelle seksjoner er tomme.",
+          "Bare 4 referanser."
         ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-23T01:00:51.178Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 28,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 10,
+        "referanser": 4,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:d7178a7ee39eb4ea517ce0dc7fa17bb7"
+        "versjon": "1:e0470e0eba5ea6456ff5a861dd9faabb"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -12178,25 +12172,24 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
+        "poeng": 365.4,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Aldri kuratert.",
           "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
+          "2 av 13 redaksjonelle seksjoner er tomme."
         ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-23T01:00:51.178Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 37,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 11,
+        "referanser": 5,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:dcd252b2f28c2c3f075abbf013c58f12"
+        "versjon": "1:dd03b7ac6552031cb4d93d64c361c12c"
       },
       "reservasjon": null,
       "forsok": 0,
