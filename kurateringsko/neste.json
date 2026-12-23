@@ -1,14 +1,14 @@
 {
-  "oppdatert_kl": "2026-12-22T20:25:39.163Z",
+  "oppdatert_kl": "2026-12-23T00:41:46.256Z",
   "malt_kl": "2026-12-22T09:07:03.257Z",
   "antall": {
-    "klar": 76,
+    "klar": 78,
     "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
     "publisert": 54,
-    "blokkert": 5,
+    "blokkert": 3,
     "utenfor": 1
   },
   "maks_aktive": 3,
@@ -16,7 +16,20 @@
   "holdes_tilbake": null,
   "neste": [
     {
-      "stoff": "retigabin",
+      "stoff": "primidon",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "rufinamid",
       "modus": "de_novo",
       "poeng": 470,
       "grunner": [
@@ -30,6 +43,19 @@
     },
     {
       "stoff": "senobamat",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "stiripentol",
       "modus": "de_novo",
       "poeng": 470,
       "grunner": [
@@ -68,26 +94,27 @@
       "tidligst_kl": null
     },
     {
+      "stoff": "zonisamid",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
+    {
       "stoff": "tramadol",
       "modus": "oppfolging",
-      "poeng": 426.1,
+      "poeng": 426.3,
       "grunner": [
         "Oppfølging: 10 kontrollpunkter ble stoppet av sikkerhetsfilteret i kurateringen publisert 2026-12-15 (viktige_data/toksisk_omrade; viktige_data/alvorlig_intoksikasjon; virkninger/Fenomenologi; toksisitet_forgiftning; toksisitet_forgiftning/Toksisk dose og eksponering; toksisitet_forgiftning/Toksiske konsentrasjoner; toksisitet_forgiftning/Klinisk forgiftningsbilde; toksisitet_forgiftning/Alvorlige komplikasjoner; toksisitet_forgiftning/Toksikokinetiske særtrekk; toksisitet_forgiftning/Behandling ved forgiftning).",
         "Sist kuratert 2026-12-15.",
         "3 av 13 redaksjonelle seksjoner er tomme.",
         "1 av 47 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
-    {
-      "stoff": "penfluridol",
-      "modus": "de_novo",
-      "poeng": 373.1,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "3 av 13 redaksjonelle seksjoner er tomme."
       ],
       "tidligst_kl": null
     },
@@ -115,32 +142,6 @@
         "1 av 33 elementer har ingen kilde."
       ],
       "tidligst_kl": null
-    },
-    {
-      "stoff": "promazin",
-      "modus": "de_novo",
-      "poeng": 366.9,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 33 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
-    {
-      "stoff": "trifluoperazin",
-      "modus": "de_novo",
-      "poeng": 366.9,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 32 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
     }
   ],
   "til_gjennomgang": [],
@@ -157,45 +158,23 @@
       ]
     },
     {
-      "stoff": "primidon",
+      "stoff": "penfluridol",
       "blokkeringer": [
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-22T20:25:39.163Z",
+          "kl": "2026-12-23T00:41:46.256Z",
           "kilde": "system"
         }
       ]
     },
     {
-      "stoff": "rufinamid",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.",
-          "kl": "2026-12-22T20:25:39.163Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "stiripentol",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-22T20:25:39.163Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "zonisamid",
+      "stoff": "retigabin",
       "blokkeringer": [
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, tilbakemelding); den må avsluttes først.",
-          "kl": "2026-12-22T20:25:39.163Z",
+          "kl": "2026-12-23T00:41:46.256Z",
           "kilde": "system"
         }
       ]

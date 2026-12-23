@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-22T20:25:39.163Z",
+  "oppdatert_kl": "2026-12-23T00:41:46.256Z",
   "malt_kl": "2026-12-22T09:07:03.257Z",
   "teller": 149,
   "stoffer": {
@@ -9009,7 +9009,7 @@
       "status": "klar",
       "modus": "oppfolging",
       "prioritet": {
-        "poeng": 426.1,
+        "poeng": 426.3,
         "grunner": [
           "Oppfølging: 10 kontrollpunkter ble stoppet av sikkerhetsfilteret i kurateringen publisert 2026-12-15 (viktige_data/toksisk_omrade; viktige_data/alvorlig_intoksikasjon; virkninger/Fenomenologi; toksisitet_forgiftning; toksisitet_forgiftning/Toksisk dose og eksponering; toksisitet_forgiftning/Toksiske konsentrasjoner; toksisitet_forgiftning/Klinisk forgiftningsbilde; toksisitet_forgiftning/Alvorlige komplikasjoner; toksisitet_forgiftning/Toksikokinetiske særtrekk; toksisitet_forgiftning/Behandling ved forgiftning).",
           "Sist kuratert 2026-12-15.",
@@ -10387,16 +10387,11 @@
     "penfluridol": {
       "stoff": "penfluridol",
       "navn": "Penfluridol",
-      "status": "klar",
+      "status": "blokkert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 373.1,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "3 av 13 redaksjonelle seksjoner er tomme."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -10415,7 +10410,14 @@
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
-      "blokkeringer": [],
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
+          "kl": "2026-12-23T00:41:46.256Z",
+          "kilde": "system"
+        }
+      ],
       "sist_kuratert": null,
       "siste_kjoring": null,
       "aktiv": true,
@@ -11864,51 +11866,6 @@
     "primidon": {
       "stoff": "primidon",
       "navn": "Primidon",
-      "status": "blokkert",
-      "modus": "de_novo",
-      "prioritet": {
-        "poeng": 0,
-        "grunner": []
-      },
-      "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
-        "side": true,
-        "elementer": 1,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
-        "elementer_uten_kilde": 0,
-        "fest": "koblet",
-        "versjon": "1:cabce17d2cf040d2ced0d4c2eb61ea35"
-      },
-      "reservasjon": null,
-      "forsok": 0,
-      "tidligst_kl": null,
-      "gjenoppta": null,
-      "pr": null,
-      "appgren": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-22T20:25:39.163Z",
-          "kilde": "system"
-        }
-      ],
-      "sist_kuratert": null,
-      "siste_kjoring": null,
-      "aktiv": true,
-      "historikk": [
-        {
-          "kl": "2026-12-10T12:30:35.258Z",
-          "hendelse": "oppdaget",
-          "melding": "Nytt stoff i stoffregisteret."
-        }
-      ]
-    },
-    "retigabin": {
-      "stoff": "retigabin",
-      "navn": "Retigabin",
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
@@ -11930,7 +11887,7 @@
         "referanser": 0,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:db77b3a8e12a663d76b14610fae7e9fa"
+        "versjon": "1:cabce17d2cf040d2ced0d4c2eb61ea35"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11950,14 +11907,65 @@
         }
       ]
     },
-    "rufinamid": {
-      "stoff": "rufinamid",
-      "navn": "Rufinamid",
+    "retigabin": {
+      "stoff": "retigabin",
+      "navn": "Retigabin",
       "status": "blokkert",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
         "grunner": []
+      },
+      "maal": {
+        "kl": "2026-12-21T04:28:16.090Z",
+        "side": true,
+        "elementer": 1,
+        "redaksjonelle_paneler": 13,
+        "paneler_med_innhold": 0,
+        "referanser": 0,
+        "elementer_uten_kilde": 0,
+        "fest": "koblet",
+        "versjon": "1:db77b3a8e12a663d76b14610fae7e9fa"
+      },
+      "reservasjon": null,
+      "forsok": 0,
+      "tidligst_kl": null,
+      "gjenoppta": null,
+      "pr": null,
+      "appgren": null,
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, tilbakemelding); den må avsluttes først.",
+          "kl": "2026-12-23T00:41:46.256Z",
+          "kilde": "system"
+        }
+      ],
+      "sist_kuratert": null,
+      "siste_kjoring": null,
+      "aktiv": true,
+      "historikk": [
+        {
+          "kl": "2026-12-10T12:30:35.258Z",
+          "hendelse": "oppdaget",
+          "melding": "Nytt stoff i stoffregisteret."
+        }
+      ]
+    },
+    "rufinamid": {
+      "stoff": "rufinamid",
+      "navn": "Rufinamid",
+      "status": "klar",
+      "modus": "de_novo",
+      "prioritet": {
+        "poeng": 470,
+        "grunner": [
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "13 av 13 redaksjonelle seksjoner er tomme.",
+          "Bare 0 referanser."
+        ]
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -11976,14 +11984,7 @@
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.",
-          "kl": "2026-12-22T20:25:39.163Z",
-          "kilde": "system"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": null,
       "aktiv": true,
@@ -12042,11 +12043,17 @@
     "stiripentol": {
       "stoff": "stiripentol",
       "navn": "Stiripentol",
-      "status": "blokkert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 470,
+        "grunner": [
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "13 av 13 redaksjonelle seksjoner er tomme.",
+          "Bare 0 referanser."
+        ]
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -12065,14 +12072,7 @@
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-22T20:25:39.163Z",
-          "kilde": "system"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": null,
       "aktiv": true,
@@ -12175,11 +12175,17 @@
     "zonisamid": {
       "stoff": "zonisamid",
       "navn": "Zonisamid",
-      "status": "blokkert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 470,
+        "grunner": [
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "13 av 13 redaksjonelle seksjoner er tomme.",
+          "Bare 0 referanser."
+        ]
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -12198,14 +12204,7 @@
       "gjenoppta": null,
       "pr": null,
       "appgren": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, tilbakemelding); den må avsluttes først.",
-          "kl": "2026-12-22T20:25:39.163Z",
-          "kilde": "system"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": null,
       "aktiv": true,
