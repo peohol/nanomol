@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-23T16:26:30.321Z",
+  "oppdatert_kl": "2026-12-23T20:25:52.247Z",
   "malt_kl": "2026-12-23T01:00:49.569Z",
   "teller": 149,
   "stoffer": {
@@ -3363,7 +3363,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-23T16:26:30.321Z",
+          "kl": "2026-12-23T20:25:52.247Z",
           "kilde": "system"
         }
       ],
@@ -5329,7 +5329,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 82,
+        "poeng": 82.3,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-05.",
