@@ -60,6 +60,7 @@ let k: Record<'Ada' | 'Kari' | 'Ola', string>
 let ola: string
 let iDag: string
 
+/** En aktivitet fra om to dager. Gjentakelsene står også på fridager (`fridager: true`), så testene er de samme hele året, også i julen (#1252). */
 const aktivitet = (a: Partial<Aktivitetsinndata> = {}): Aktivitetsinndata => ({
   kategori: 'mote',
   tittel: 'Fagmøte',
@@ -174,7 +175,7 @@ describe('vinduet for en aktivitet (#701)', () => {
   })
 
   it('går fra redigeringen til detaljene i det samme vinduet når eierskapet overføres', async () => {
-    const s = await opprett(k.Kari, aktivitet({ tittel: 'Karis serie', regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], slutt: { type: 'antall', antall: 2 } } as never }))
+    const s = await opprett(k.Kari, aktivitet({ tittel: 'Karis serie', regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], fridager: true, slutt: { type: 'antall', antall: 2 } } as never }))
     const lukk = await vis(k.Kari, forekomstvalg({ id: `${s.rot}:${s.start}`, dato: s.start }))
     expect(await screen.findByRole('dialog', { name: 'Endre aktivitet' })).toBeTruthy()
     await p.kall(k.Ada, 'select public.personal_overfor_aktivitet($1, $2, $3, $4, $5)', [Q, s.id, s.revisjon, iDag, k.Ola])
@@ -185,7 +186,7 @@ describe('vinduet for en aktivitet (#701)', () => {
   })
 
   it('åpner en forekomst flyttet mer enn 400 dager fram, for datoen den har', async () => {
-    const s = await opprett(k.Kari, aktivitet({ tittel: 'Langt', regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], slutt: { type: 'antall', antall: 2 } } as never }))
+    const s = await opprett(k.Kari, aktivitet({ tittel: 'Langt', regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], fridager: true, slutt: { type: 'antall', antall: 2 } } as never }))
     const langt = addDays(iDag, 450)
     await endre(k.Kari, s, 'bare_denne', s.start, aktivitet({ tittel: 'Langt fram', start: langt }))
     const lukk = await vis(k.Kari, forekomstvalg({ id: `${s.rot}:${s.start}`, dato: langt }))
@@ -196,7 +197,7 @@ describe('vinduet for en aktivitet (#701)', () => {
 
   it('redigerer en forekomst flyttet til før seriens første dato, for eieren utenfor målgruppen', async () => {
     const anker = addDays(iDag, 450)
-    const s = await opprett(k.Kari, aktivitet({ tittel: 'Tidlig', start: anker, malgruppe: { type: 'personer', personer: [ola] }, regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], slutt: { type: 'antall', antall: 2 } } as never }))
+    const s = await opprett(k.Kari, aktivitet({ tittel: 'Tidlig', start: anker, malgruppe: { type: 'personer', personer: [ola] }, regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], fridager: true, slutt: { type: 'antall', antall: 2 } } as never }))
     const fram = addDays(iDag, 1)
     await endre(k.Kari, s, 'bare_denne', anker, aktivitet({ tittel: 'Tidlig flyttet', start: fram, malgruppe: { type: 'personer', personer: [ola] } }))
     const lukk = await vis(k.Kari, forekomstvalg({ id: `${s.rot}:${anker}`, dato: fram }))
@@ -213,7 +214,7 @@ describe('vinduet for en aktivitet (#701)', () => {
     for (const [tittel, malgruppe] of tilfeller) {
       const start = addDays(iDag, 1)
       const uke = (n: number) => addDays(start, 7 * n)
-      const s = await opprett(k.Kari, aktivitet({ tittel, start, regel: { frekvens: 'uke', intervall: 1, ukedager: [ukedag(start)], slutt: { type: 'aldri' } } as never }))
+      const s = await opprett(k.Kari, aktivitet({ tittel, start, regel: { frekvens: 'uke', intervall: 1, ukedager: [ukedag(start)], fridager: true, slutt: { type: 'aldri' } } as never }))
       const flyttet = addDays(uke(3), 1)
       const [e] = await endre(k.Kari, s, 'bare_denne', uke(0), aktivitet({ tittel: `${tittel} flyttet`, start: flyttet, malgruppe }))
       // Overføringen fra uke 2: den flyttede forekomsten står for seg selv hos Ola, og Karis del har bare den brukte identiteten.
