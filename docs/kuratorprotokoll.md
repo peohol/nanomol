@@ -150,8 +150,9 @@ Kuratoren melder hva den gjør med `aktivitet` (med seksjonen og kortet), så
    Domenene: regulatorisk (preparatomtalene), effekt per indikasjon,
    farmakodynamikk, farmakokinetikk, farmakogenetikk, TDM og
    konsentrasjon–utfall, toksisitet og forgiftning, graviditet, amming og
-   fertilitet, avhengighet, toleranse og seponering, og kontroll av de
-   automatiske lagene.
+   fertilitet, avhengighet, toleranse og seponering, kjøreevne (forskriften,
+   rapportene bak den og førerkortveilederen, når seksjonen finnes), og kontroll
+   av de automatiske lagene.
 3. **Den adversariale kontrollen.** Hovedkonklusjonene prøves mot de
    kildene som kan tale imot: observasjonsdata mot metaanalyser, en
    regulatorisk forsiktighetsformulering mot en klinisk vurdering, eldre mot
@@ -349,6 +350,116 @@ siteringer, som ellers.
   ikke hører der: en laboratoriealarmgrense eller en beregnet verdi tas ut av
   nøkkelfeltet og omtales i et kort, med arten sagt rett ut («Toksisk område»
   skiller tre slags tall, under «Erfaringer fra kontrollen»).
+
+## Påvirkning av kjøreevne
+
+Seksjonen samler det som gjelder bilkjøring for stoffet (fagansvarliges
+bestilling 2026-12-24): «Faste grenser», «Førerkortvurdering» og
+«Varseltrekant», i den rekkefølgen. Den bygges i appen etter sak #1271. Reglene
+her gjelder fra den dagen kortene står i `PANELER`; før det skrives ingenting av
+dette i andre seksjoner i påvente av den. Kortene er faste kort, så reglene
+over gjelder også dem.
+
+De faste grensene og helsekravene til førerkort er to ulike regelverk. De faste
+grensene avgjør når en fører regnes som påvirket. Helsekravene avgjør om
+bruken er forenlig med førerkort. Teksten blander dem aldri: at noe er tillatt
+etter det ene, sier ingenting om det andre.
+
+**Hvilke stoffer.** Først stoffene med fast grense, så de andre stoffene
+førerkortveilederen nevner ved navn eller som en tydelig avgrenset gruppe
+(opioider, benzodiazepiner). For et stoff som ikke omfattes, står kortet tomt,
+og dekningsmatrisen fører det som `tomt_begrunnet` med at vedlegg I i
+forskriften og førerkortveilederen er lest. Mangler et stoff med fast grense
+fagside, opprettes den ikke uten en bestilling fra fagansvarlig
+(`docs/domener.md`, «Hva som får fagside»).
+
+**Kildene** ligger i `/mnt/project-files/felles-kilder/kjoreevne/`, så
+kuratoren og kontrolløren leser de samme filene. Forskriften og
+førerkortveilederen endres uten ny adresse. Derfor åpnes de levende sidene
+også, og evidensjournalen sier hvilken dato de ble lest. Avviker de fra kopien,
+gjelder den levende siden.
+
+### Faste grenser
+
+- **Tallene kommer bare fra forskriften** om faste grenser (FOR-2012-01-20-85),
+  vedlegg I, og omregningsfaktorene fra vedlegg II. En rapport er aldri kilden
+  til en gjeldende grense, også når tallet er det samme. Viser appen grensene
+  selv, er de et automatisk lag (krav 8) og gjentas ikke i teksten.
+- **Grensene gjelder fullblod.** En konsentrasjon i kortet som er målt i
+  fullblod, sier det i teksten ved tallet. Den settes aldri opp mot et
+  referanseområde eller et toksisk område i serum uten at teksten sier at
+  prøvematerialet er ulikt, og den regnes ikke om til serum uten en kilde som
+  gjør det for stoffet. Grensene er ikke toksiske konsentrasjoner og skal ikke
+  til viktige data. Konsentrasjonene merkes som ellers.
+- **Teksten gjengir den faglige vurderingen bak grensen**: hva
+  gruppen bak rapporten bygde på (dosen og konsentrasjonen den gikk ut fra,
+  studiene av kjøreevne og ulykkesrisiko, og sammenligningen med alkohol), hva
+  den regnet som usikkert, og hvorfor en grense er endret eller ikke fastsatt.
+  Kortet er en gjengivelse; kuratorens egen vurdering av grensen hører i
+  evidensjournalen.
+- **Vurderingen hentes fra rapporten som faktisk gjorde den.** Det er tre:
+  desember 2010 (grensene som kom 1. februar 2012), januar 2015 (endringene 1.
+  februar 2016) og mai 2021 (endringene 1. mars 2022). At rapporten fra 2021
+  lar en grense stå, er ingen begrunnelse for den; da leses de tidligere.
+  Alle tre leses for hvert stoff de omtaler. Er en grense endret, sier teksten
+  når og hvorfor.
+- **Rapportens egne kilder siteres også** (fagansvarliges bestilling). En
+  påstand om hva gruppen mente eller valgte, siteres til rapporten. Et
+  studiefunn siteres til studien når kuratoren har lest den, og da med det
+  studien selv sier. Er den ikke lest, siteres rapporten («ifølge rapporten»),
+  og evidensjournalen sier at studien ikke er lest. En referanse hentes aldri
+  inn fra rapportens litteraturliste uten at den er åpnet, og nummeret i lista
+  kontrolleres mot tittelen. Sier studien noe annet enn rapporten, er det en
+  konflikt (krav 6).
+- **Uenighet står.** Har gruppen et flertall og et mindretall, gjengis begge,
+  med hvem forskriften fulgte.
+- **En grense for en annen forbindelse navngir den.** Har en metabolitt egen
+  grense, eller omdannes stoffet til et stoff med grense, sier teksten hvilken
+  forbindelse grensen gjelder, og at stoffet på siden ikke har en egen når det
+  er slik.
+- **Unntaket for legemidler tatt etter gyldig resept** gjengis slik
+  vegtrafikkloven § 22 og forskriften § 1 har det. Det skrives aldri om til at
+  det er trygt eller tillatt å kjøre.
+- Summeringen av benzodiazepiner og opioider omtales bare når forskriften har en
+  omregningsfaktor for stoffet, og med forskriftens vilkår for når den brukes.
+
+### Førerkortvurdering
+
+- **Utgangspunktet er Helsedirektoratets førerkortveileder**, kapittelet om
+  midler som kan påvirke kjøreevnen (§§ 35–37), og førerkortforskriften vedlegg
+  1 som den bygger på. Nevner veilederen stoffet i et annet kapittel, som
+  psykiske lidelser eller epilepsi, tas det med. Avsnittene i veilederen har hver
+  sin dato for siste endring; evidensjournalen fører avsnittet og datoen.
+- **Teksten sier hvordan stoffet er omfattet**: ved navn, som del av en gruppe
+  (og hvilken), eller bare av det generelle kravet i § 35. Et krav for en gruppe
+  skrives ikke som om veilederen nevner stoffet. Nevner den ikke stoffet,
+  betyr det verken at kravet er oppfylt eller at det ikke er det.
+- **Vilkårene gjengis samlet**: indikasjonen, høyeste døgndose, tiden fra inntak
+  til kjøring, stabil behandling, varigheten, og hva som gjelder ved flere
+  midler samtidig. Et vilkår som utelates, gjør teksten feil. Førerkortgruppe 1
+  og gruppe 2 og 3 holdes fra hverandre.
+- Legemiddelbruk etter forskrivning og bruk som rusmiddel har egne krav.
+  Kan stoffet brukes på begge måter, står begge, hver for seg.
+- Kortet gir ingen egen konklusjon ut over veilederen. Der den overlater
+  vurderingen til legen, sier teksten det.
+
+### Varseltrekant
+
+- **Varseltrekanten er et automatisk lag fra FEST** (krav 8). Den skrives ikke i
+  teksten, og et hull i den fylles ikke for hånd.
+- Merket følger DMPs liste over virkestoffer (Varseltrekantordningen), ikke
+  preparatomtalens punkt 4.7. Manglende merke sier derfor ikke at stoffet er
+  uten virkning på kjøreevnen, og et preparat FEST ikke har opplysningen for, er
+  ikke det samme som et preparat uten merke.
+- Er FEST og DMPs liste uenige, meldes det som en sak til Dev; det rettes ikke i
+  teksten.
+
+### På sider som alt er kuratert
+
+Kortene legges til i en egen gren (`kuratering`) med dette som formål, og resten
+av siden røres ikke. Dekningsmatrisen lages på nytt mot modellen med de nye
+kontrollpunktene. Finner kuratoren en feil et annet sted på siden, er det en egen
+sak.
 
 ## Konsentrasjonene i teksten
 
@@ -785,3 +896,9 @@ holder dem i takt med modellen og piloten).
   som for PR-kontrollen (`docs/pr-kontrollstandard.md` §8). Ingen krav er
   svekket: kontrolløren godkjenner fortsatt bare det den selv har
   kontrollert, og en avgjørelse fra fagansvarlig føres inn og følges som før.
+- 2026-12-24: «Påvirkning av kjøreevne» (fagansvarliges bestilling, sak #1270):
+  regler for den nye seksjonen med faste grenser, førerkortvurdering og
+  varseltrekant. Grensene kommer bare fra forskriften og gjelder fullblod, den
+  faglige vurderingen hentes fra rapporten som gjorde den, og varseltrekanten er
+  et automatisk lag. Reglene gjelder fra seksjonen finnes i appen (sak #1271).
+  Ingen krav er svekket.

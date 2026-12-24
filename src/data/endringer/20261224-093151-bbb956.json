@@ -1,0 +1,15 @@
+{
+  "id": "20261224-093151-bbb956",
+  "semver": "patch",
+  "opprettet": "2026-12-24T09:31:51Z",
+  "sammendrag": "Regler for den kommende seksjonen «Påvirkning av kjøreevne»",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Kurator- og kontrollørinstruksen sier nå hvordan faste grenser, førerkortvurdering og varseltrekant skal omtales på fagsidene.",
+    "Seksjonen og innholdet er ikke på plass ennå. Fagsidene er uendret."
+  ],
+  "utenVarsel": true
+}

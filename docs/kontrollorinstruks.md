@@ -174,6 +174,20 @@ teksten med kuratorprotokollen etter.
      tvil, retter grenen bare noe i kortet (som en vaktmestergren med et
      annet formål), eller har et kort med ett tema en overskrift det ikke
      trenger, er det en merknad.
+   - **Påvirkning av kjøreevne** (protokollen, «Påvirkning av kjøreevne»):
+     slå opp selv stoffet i vedlegg I i forskriften, i alle tre rapportene og i
+     førerkortveilederen før du leser kortet; kildene ligger i
+     `/mnt/project-files/felles-kilder/kjoreevne/`, og de levende sidene åpnes i
+     tillegg. Sperrende tråder er: en gjeldende grense som avviker fra
+     forskriften eller er hentet fra en rapport, et fullblodstall som ikke er
+     merket som det eller er satt rett opp mot et serumtall, en begrunnelse
+     tillagt en rapport som ikke gir den, et flertall gjengitt uten
+     mindretallet, og en studie fra rapportens litteraturliste som er sitert for
+     noe den ikke sier eller som ikke er lest. I førerkortvurderingen er det et
+     utelatt eller endret vilkår, et gruppekrav skrevet som om stoffet er
+     navngitt, sammenblanding av helsekravene og de faste grensene, og en
+     konklusjon veilederen ikke har. Varseltrekanten er et automatisk lag og
+     skal ikke stå i teksten.
    - **Et kort stoppet av sikkerhetsfilteret** (protokollen, «Når
      sikkerhetsfilteret stopper arbeidet»): et kort med en merknad fra
      kuratoren (på kortet, eller på seksjonen når kortet ikke finnes) som begynner «Stoppet av sikkerhetsfilteret:», er ikke i seg
