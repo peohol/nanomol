@@ -1,8 +1,8 @@
 # Redigerbart faginnhold i OUSFAR
 
-Leses når noe som har med fagsider, laboratorieanalytter, koblingene mellom dem,
-innholdselementer, referanser, fortolkningskommentarer, revisjoner eller
-publisering å gjøre skal endres. Her står hvordan fundamentet faktisk er
+Leses når noe som har med fagsider, laboratorieanalytter, innholdselementer,
+referanser, fortolkningskommentarer, revisjoner eller publisering å gjøre skal
+endres. Her står hvordan fundamentet faktisk er
 bygget; den gjennomførte [planen for fagsidene og redigeringen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/stoffsider-og-redigering.md) (arbeidspakke 1–13)
 står i Git-historikken.
 
@@ -58,9 +58,9 @@ kjernen og stegene ikke henter noe fra faginnholdet selv.
 | `src/legemiddeldata/stoffside.ts` | Hvor preparatene og interaksjonene står på siden, og tekstene søket finner der |
 | `src/faginnhold/historikk.ts`, `innholdsfelter.ts` | Historikken: tidslinjen, sammenligningen felt for felt og ord for ord, og feltene hver objekttype deles i |
 | `src/components/historikk/` | Historikkvinduet og «Sist redigert», som åpner det |
-| `src/data/stoffregister.json`, `src/domain/stoffregister.ts` | Stoffregisteret: stoffene med nøkkel, navn og aliaser og koblingene til laboratorieanalyttene. Kategoriene står i databasen (`docs/stoffregister.md`) |
+| `src/data/stoffregister.json`, `src/domain/stoffregister.ts` | Stoffregisteret: stoffene med nøkkel, navn og aliaser. Kategoriene står i databasen (`docs/stoffregister.md`) |
 | `src/domain/analyttkatalog.ts` | Laboratorieanalyttene fortolkningen kjenner |
-| `src/faginnhold/datakortplasser.ts` | Plassene for datakortene i «Viktige data», og kortene som fra før har en analyttkode i `gjelder` |
+| `src/faginnhold/datakortplasser.ts` | Plassene for datakortene i «Viktige data», fra forbindelsesregisteret og kortene siden har |
 | `src/domain/rute.ts` | Adressene, `#/stoff/<nøkkel>`, og videresendingen av de gamle |
 | `src/components/stoffside/` | Siden, panelene, skjemaene, editoren, referansevelgeren og søket |
 | `src/faginnhold/referanser.ts` | Siteringer, nummerering, piller og referanseliste, for redaksjonelle og automatiske referanser — rene funksjoner |
@@ -70,7 +70,7 @@ kjernen og stegene ikke henter noe fra faginnholdet selv.
 | `src/components/referanser/` | Referansepillen med boblen, referansefeltet og referanselisten |
 | `src/__tests__/faginnhold.test.ts`, `referanser.test.ts`, `stoffsidelesing.test.ts`, `kommentarer.test.ts` | Reglene og lesingen, prøvd mot en ekte database |
 | `src/__tests__/stoffside.test.tsx`, `navigasjon.test.tsx`, `stoffsidemodell.test.ts` | Sidene, redigeringen og veiene mellom sidene og fortolkningen |
-| `src/domain/__tests__/stoffregister.test.ts`, `koblinger.test.ts`, `rute.test.ts` | Registeret, koblingene og adressene |
+| `src/domain/__tests__/stoffregister.test.ts`, `rute.test.ts` | Registeret og adressene |
 | `src/__tests__/referansenummerering.test.ts`, `referansepille.test.tsx` | Nummereringen, og pillen med mus, berøring og tastatur |
 | `src/__tests__/festreferanser.test.ts`, `referansefelt.test.tsx` | FEST-referansene, referansefeltet, listen og at editoren aldri tilbyr en automatisk kilde |
 | `src/__tests__/psykofarmakaimport.test.ts`, `tdmimport.test.ts`, `rettinger.test.ts`, `kortoppdateringer.test.ts` | Datasettene, importene, rettingene og oppdateringene, prøvd mot en ekte database |
@@ -104,15 +104,8 @@ Begrepene holdes fra hverandre:
 - **Laboratorieanalytt** — koden laboratoriet rapporterer, f.eks. `HBUP`, og
   det fortolkningen trenger å vite om den (`src/domain/analyttkatalog.ts`).
   Den er ikke en fagside, og fortolkningen av den går ikke veien om noe stoff:
-  HBUP fortolkes med HBUP-reglene.
-- **Kobling** (`StoffAnalyttKobling`) — den eksplisitte forbindelsen mellom et
-  stoff og en analytt, i stoffregisteret: koden, stoffet, relasjonen
-  (`selve_stoffet`, `metabolitt` eller `sumanalyse`), om stoffet er analyttens
-  **primære** stoff (det navigasjonen går til; høyst ett per kode) og en
-  eventuell merknad. Koblingene er mange-til-mange: AMTNORSUM er koblet til
-  amitriptylin (primært) og nortriptylin, og nortriptylin også til NOR. Et stoff
-  kan mangle analytt, og en analytt kan mangle stoff. Ingen kobling utledes av
-  at navnene ligner.
+  HBUP fortolkes med HBUP-reglene. Ingen kode er koblet til et stoff eller en
+  fagside; hva som får fagside, og hva som fortolkes, står i `docs/domener.md`.
 - **Laboratorieanalytt i databasen** (`laboratorieanalytter`,
   `analyttkomponenter`) — tabellene fra før, med hovedside og komponenter. De
   står med sin historikk, og appen bruker dem ikke lenger til å finne eller
@@ -426,17 +419,16 @@ f.eks. `#/stoff/bupropion`, og `#/stoff/bupropion/farmakokinetikk` for en
 seksjon (`src/domain/rute.ts`). Adressen står etter `#`, så nettleseren alene
 leser den: siden som lastes, og innloggingsveggen, er de samme. Et navn eller
 et alias i adressen (`#/stoff/Hydroksybupropion`) fører til stoffets nøkkel.
-De gamle analyttadressene (`#/analytt/HBUP`) leses bare for å sende videre:
-til fagsiden koden primært er koblet til, med `history.replaceState`, så den
-gamle adressen ikke blir stående i historikken. En kode uten et slikt stoff har
-ingen fagside, og adressen åpner fortolkningen. Fortolkningen av en valgt analytt har
-sin egen adresse, `#/fortolkning/<nøkkel>` (`fortolkningsnokkel`), så den kan
-ha diskusjoner (`docs/diskusjoner.md`).
+De gamle analyttadressene (`#/analytt/HBUP`) leses bare for å sende videre til
+fortolkningen av koden (`#/fortolkning/hbup`), aldri til en fagside, med
+`history.replaceState`, så den gamle adressen ikke blir stående i historikken.
+Fortolkningen av en valgt analytt har sin egen adresse,
+`#/fortolkning/<nøkkel>` (`fortolkningsnokkel`), så den kan ha diskusjoner (`docs/diskusjoner.md`).
 
 **Stoffregisteret** i sidemenyen er datafilen, med navnene sidene har i
 databasen og inndelingen i kategorier derfra (`les_stoffregister`); sidene som
 ikke er plassert, står i «Andre stoffer». Hvert stoff lenker til
-`#/stoff/<nøkkel>`, med kodene det primært er koblet til som sekundær tekst.
+`#/stoff/<nøkkel>`.
 Helsiden, redigeringen, arkivet og papirkurven står i `docs/stoffregister.md`;
 nye fagsider lages der.
 
@@ -482,7 +474,7 @@ styrer søket og nummereringen av referansene):
 
 | Panel | Nøkkel | Elementer |
 | --- | --- | --- |
-| Identitet | `identitet` | `riktekst`: `{ dokument }` — den korte oppsummeringen av stoffet, som også står i kortet på helsiden for stoffregisteret. Navnet, kategoriene og de koblede analyttene kommer fra siden og stoffregisteret |
+| Identitet | `identitet` | `riktekst`: `{ dokument }` — den korte oppsummeringen av stoffet, som også står i kortet på helsiden for stoffregisteret. Navnet og kategoriene kommer fra siden og stoffregisteret |
 | Viktige data | `viktige_data` | Ett kort per type og forbindelse (`gjelder`, se «Datakortene per forbindelse») — `referanseomrade`, `toksisk_omrade`, `alvorlig_intoksikasjon` (gruppen konsentrasjoner), `halveringstid`, `steady_state` (gruppen kinetikk). Konsentrasjonene har `{ nedre, ovre, enhet }`; t½ og tss har `{ former: [{ stoff?, form, typisk, min, maks, enhet }] }`, én rad per legemiddelform eller stoff |
 | Farmakodynamikk | `farmakodynamikk` | `mekanismekort`: `{ maal, mekanisme, dokument? }`, i rekkefølge, som regel ett per målprotein eller mekanisme (se «Farmakodynamikken som mekanismekort»). En `riktekst` fra en senere import vises under kortene |
 | Virkninger | `virkninger` | `kinetikkort`: `{ tittel, dokument }`, i rekkefølge, som i farmakokinetikken, og foran dem det faste kortet «Fenomenologi» (`kort` og `frieKort` i `PANELER`), bare for psykoaktive stoffer (`veiledning`, se «Seksjonene med faste kort» i `docs/kuratorprotokoll.md`). Seksjonen kom til 2026-10-02 uten innhold, og fikk «Fenomenologi» 2026-10-22; i lesemodus står den først når den har kort |
@@ -509,9 +501,9 @@ står over verdien; uten `stoff` gjelder verdien sidens stoff. Er t½ eller tss
 oppgitt i farmakokinetikken, skal kortet stå i viktige data også
 (`*_halveringstid_metabolitter.sql` la til de som manglet). Det
 tidligere feltet `forbehold` vises ikke lenger, men står i eldre revisjoner,
-og t½/tss uten `former` leses som ett område eller én typisk verdi. Koden, navnet og
-kategorien i identiteten kommer fra stoffregisteret og koblingene; navnet fra
-databasen når siden finnes der.
+og t½/tss uten `former` leses som ett område eller én typisk verdi. Navnet og
+kategorien i identiteten kommer fra stoffregisteret; navnet fra databasen når
+siden finnes der.
 
 **De faste kortene.** I seksjonene med faste kort (`PANELER_MED_FASTE_KORT`:
 virkningene, toksisiteten, graviditeten og avhengigheten) har redaktøren én
@@ -745,13 +737,12 @@ historiske migrasjoner, bruker `historiskSidenavn`, så SQL-en de lager, er den
 samme som da migrasjonene ble kjørt.
 
 **Første lagring.** Et stoff i registeret som ennå ikke har noen side i
-databasen, vises likevel — med navnet, kategoriene, analyttene og reglene.
+databasen, vises likevel — med navnet og kategoriene.
 Første gang noe lagres på det, opprettes siden med stoffets navn og nøkkel.
 Ingen laboratorieanalytt opprettes. «Publiser endringene» viser hva som blir
 synlig, og publiserer i den rekkefølgen databasen krever
-(`publiseringsplan`): referansene, siden, elementene, og til sist
-regelsettene for analyttene siden viser, hvert etter kommentarene det peker
-på, med feltene som er endret.
+(`publiseringsplan`): referansene, siden og elementene, med feltene som er
+endret. Fortolkningsreglene publiseres for seg (`regelplan`).
 
 Et objekt kan ikke slettes. Et kort som fjernes, flyttes derfor til panelet
 `fjernet`: det vises ikke, søkes ikke i og nummereres ikke, men står i
@@ -759,7 +750,7 @@ historikken og kan hentes tilbake.
 
 **Søket** (`sok.ts`) er bygd for begge søkene: på siden og i hele
 kunnskapsbasen. `indekserSide` gjør én
-side om til søkedokumenter — navn, kode, aliaser, komponenter, preparatene og
+side om til søkedokumenter — navn, aliaser, preparatene og
 interaksjonene fra legemiddeldataene, overskrifter, verdier, tabellrader,
 fritekst og referanser — hver med stedet den står (side › panel › kort).
 `sok` rangerer dokumentene og lager utdrag. Søket på siden bruker indeksen til
@@ -768,27 +759,24 @@ seksjoner, som åpnes når brukeren går til et treff der.
 
 **Rangeringen** er fast og forklarbar, uten uklar likhetssøk. Alle ordene i
 søket må treffe; æ, ø og å leses som a, o og a, og aksenter og store
-bokstaver teller ikke. Navnet, koden, aliasene og komponentene sammenlignes i
+bokstaver teller ikke. Navnet og aliasene sammenlignes i
 tillegg på navnenøkkelen (`src/domain/sokenavn.ts`), som også ser bort fra
 skilletegn, greske bokstaver (Δ9/delta-9) og norsk og engelsk stavemåte
 (ph/f, th/t, ch/k, qu/kv, x/ks, c/k og en stum e til slutt): «quetiapine»
-finner Kvetiapin og «THC COOH» finner THC. Et eksakt navn, en eksakt kode og
-et eksakt alias er det beste treffet som finnes. Ellers avgjør feltet, i
-denne rekkefølgen: stoffnavn og kode, så
-alias og komponent, preparatnavn, overskrifter, verdier og tabeller, fritekst
-og til sist referanser. Innen samme felt kommer en tekst som begynner med
+finner Kvetiapin og «THC COOH» finner THC. Et eksakt navn og et
+eksakt alias er det beste treffet som finnes. Ellers avgjør feltet, i denne
+rekkefølgen: stoffnavn, alias, preparatnavn, overskrifter, verdier og tabeller,
+fritekst og til sist referanser. Innen samme felt kommer en tekst som begynner med
 søket foran en der søket begynner et ord, og den foran en der det står inne i
 et ord. Ellers står treffene i sidens rekkefølge.
 
 **Søket i hele kunnskapsbasen** (`globaltSok.ts`) indekserer hvert stoff i
 stoffregisteret, med den publiserte siden når det har en, med den samme
 `indekserSide`, så det finner det samme som søket på hver side. Treffet er
-alltid stoffet: aliasene i registeret, og koden, navnet og komponentene til
-analyttene det er koblet til, er bare andre veier dit (`stoffidentitet` i
-`sok.ts`). «bupropion», «hydroksybupropion» og «HBUP» gir alle Bupropion på
-`#/stoff/bupropion`. Koden til en analytt stoffet bare er sekundært koblet til
-(AMTNORSUM på Nortriptylin), er en komponent, ikke et alias, så den ikke
-rangeres som stoffets eget navn.
+alltid stoffet: aliasene i registeret er bare andre veier dit
+(`stoffidentitet` i `sok.ts`). «bupropion» og «hydroksybupropion» gir begge
+Bupropion på `#/stoff/bupropion`. Analysekodene er ikke med; de hører til
+fortolkningen (`docs/domener.md`).
 Dataene kommer fra seks kilder, hver lest i ett kall uansett antall sider
 (migrasjonene `*_sokedata.sql` og `*_laboratoriesok.sql`), utenom CYPinfo, som
 leses i kall på høyst 200 ID-er, og sidene selv. Sidene leses i bolker
@@ -873,18 +861,16 @@ hjelpes ikke av flere spørsmål. Hviletiden er den samme som tiden mellom
 hver gang søket ellers ser etter endringer, så det lagrede ikke blir stående
 lenger enn det. «Prøv igjen» fra brukeren leser kilden med én gang.
 `sokGlobalt` gir det beste treffet per sted, og lar ord som ikke står i
-teksten, stå i navnet eller koden til siden: «sertralin metabolisme» finner
-kortet «Metabolisme» på sertralinsiden. Aliasene til kodene gis av appen fra
-analyttkatalogen, og blir andre navn på stoffet koden primært hører til. Et
-stoff uten publisert side indekseres med navnet, aliasene, analyttene og
-laboratorieanalysene, som også vises på en slik side.
+teksten, stå i navnet på siden: «sertralin metabolisme» finner
+kortet «Metabolisme» på sertralinsiden. Et stoff uten publisert side
+indekseres med navnet, aliasene og laboratorieanalysene, som også vises på en
+slik side.
 
 Hvert treff har stedet det står: siden, seksjonen, ankeret på siden og — når
 teksten står i et detaljkort — nøkkelen til kortet. `sokeadresse` gjør stedet
 om til direktelenken, `#/stoff/<nøkkel>/<seksjon>/<kort>` (se
-`docs/seksjoner.md`). Under navnet på et stofftreff står kategorien og
-analyttene som sekundær informasjon (`stoffbeskrivelse`), f.eks. «Antidepressiver ›
-NDRI · analytt HBUP · hydroksybupropion (kun aktiv metabolitt)».
+`docs/seksjoner.md`). Under navnet på et stofftreff står kategorien som
+sekundær informasjon (`stoffbeskrivelse`), f.eks. «Antidepressiver › NDRI».
 
 **Fagsøket** i toppmenyen (`src/components/sok/`) bruker dette uten egen
 rangering. Indeksen hentes når appen har tid til overs etter at den er

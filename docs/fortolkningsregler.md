@@ -23,7 +23,7 @@ rusmiddelreglene og THC-syre har egne regeltyper.
 | `src/regler/import.ts`, `scripts/importer-intervallregelsett.ts` | SQL-en som legger inn datasettet, og porsjoneringen |
 | `src/domain/intervallregler.ts` | Motoren: intervallene, regelen en verdi treffer, cut-off og båndene steg 2 viser |
 | `src/domain/valg.ts` | `regelsettvalg`: valgene på steg 2 fra et regelsett, med «Til stede under cut-off» sist |
-| `src/domain/piller.ts` | Tallene over knappene: referanseområdet fra fagsiden, ringegrensen og den toksiske grensen fra regelsettet, resten fra datasettet |
+| `src/domain/piller.ts` | Tallene over knappene: referanseområdet fra analyttkatalogen, ringegrensen og den toksiske grensen fra regelsettet, resten fra datasettet |
 | `src/domain/analyttkatalog.ts` | `referanseomraderI`: referanseområdet for hver kode, fra analyttkatalogen (`les_analyttkatalog`) |
 | `src/regler/publiserte.ts`, `src/hooks/usePubliserteRegler.ts` | De publiserte regelsettene fortolkningen bruker: hentingen (`lesPubliserteRegelsett` i `kommentarer.ts`), og oppslaget for én kode |
 | `src/components/fortolkning/BandStep.tsx` | Steg 2: knappene, og hva som står i stedet mens reglene hentes eller mangler |
@@ -100,7 +100,7 @@ sin egen historikk og publisering.
 `intervallregelsett` peker på analyttkoden som tekst, ikke på
 laboratorieanalytten. Stoff, laboratorieanalytt og fortolkningsmodul er
 separate begreper: regelsettet hører til koden (HBUP-reglene til HBUP), og
-finnes også for koder som ikke er koblet til noe stoff.
+ingen kode er koblet til et stoff eller en fagside (`docs/domener.md`).
 
 ## Valideringen
 
@@ -225,16 +225,19 @@ ikke tar inn noe fra databasen eller faginnholdet.
   toksiske grensen — der det første intervallet på nivået «over» begynner —
   leses av regelsettet. Enheten står på den første pillen, og på en senere
   bare når den har en annen enhet.
-- **Referanseområdet** under analyttnavnet er kortet «Referanseområde» i
-  «Viktige data» på hovedsiden til koden — de samme tallene som
-  fagsiden viser, fra samme rad i databasen, og endret når kortet
-  endres og publiseres. Det står når det er hentet, og ikke for en kode uten
-  kortet. Med dette ble tre av tallene steg 2 viste, annerledes enn før:
-  BREK 50–350 (før 50–330), DOKSUM 180–550 (før 18–550) og LMP 10–300 (før
-  «< 300»), slik Peder bestemte. Fasiten for klinisk output
-  (`fortolkningUendret.test.ts`) ble endret for akkurat det, og bruker
-  referanseområdene slik de står på fagsidene
-  (`src/__tests__/data/referanseomrader.json`).
+- **Referanseområdet** under analyttnavnet er kodens eget i analyttkatalogen
+  (`analyttkatalog_koder.referanseomrade`). Fortolkningen leser ikke
+  datakortene på fagsidene, så en endring der endrer ingenting her; området
+  endres med en migrasjon (`docs/domener.md`). En kode uten et eget område
+  viser ingen.
+
+  *Historikk:* Fram til 18.11.2026 kom det fra kortet «Referanseområde» på
+  fagsiden, og verdiene ble kopiert derfra én gang. Da fortolkningen
+  tidligere gikk over til kortene, ble tre av tallene i steg 2 annerledes enn
+  før: BREK 50–350 (før 50–330), DOKSUM 180–550 (før 18–550) og LMP 10–300
+  (før «< 300»), slik Peder bestemte. Fasiten for klinisk output
+  (`fortolkningUendret.test.ts`) ble endret for akkurat det, og har områdene i
+  `src/__tests__/data/referanseomrader.json`.
 - **Datasettene** (`analytter.json`, `antihypertensiver.json`) har ikke lenger
   grensene, ringegrensen, kommentarene eller referanseområdet, og
   byggeskriptene skriver dem ikke. Skriptene leser og kontrollerer dem fortsatt, så `meta.rettelser` og

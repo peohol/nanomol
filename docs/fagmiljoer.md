@@ -32,7 +32,7 @@ avsluttes ([Medlemskap og kontosperring](#medlemskap-og-kontosperring)); nye
 brukere **opprettes direkte i fagmiljøet** den som oppretter, administrerer
 ([Opprettelse av brukere](#opprettelse-av-brukere)). P4c
 har flyttet **analyttkatalogen** — kodene, metodene, måleområdene,
-søkeordene, modulene og koblingene til stoffene — og EtG/EtS-tekstene fra
+søkeordene og modulene — og EtG/EtS-tekstene fra
 klientpakken til databasen per fagmiljø
 ([Analyttkatalogen per fagmiljø](#analyttkatalogen-per-fagmiljø)). P6 gir
 **gruppene**: grupper i ett fagmiljø og på tvers, med egne diskusjoner bare
@@ -1540,10 +1540,10 @@ lagringsfunksjonene med de samme meldingene som før.
    arbeidskonteksten (`public.kan_endre_lokalt_innhold()`): lokal
    administrator der, eller systemarkitekt.
 
-Referanseområdene på fagsidene er felles (D4) og kobles til koden gjennom
-laboratorieanalytten i arbeidskonteksten; de overstyres ikke lokalt.
-Analyttkatalogen, analyttkoblingene til stoffene og EtG/EtS-tekstene står i
-databasen per fagmiljø siden P4c
+Referanseområdene på fagsidene er felles (D4) og overstyres ikke lokalt.
+Fortolkningen leser dem ikke: hver kode har sitt eget referanseområde i
+analyttkatalogen (`docs/domener.md`). Analyttkatalogen og EtG/EtS-tekstene
+står i databasen per fagmiljø siden P4c
 ([Analyttkatalogen per fagmiljø](#analyttkatalogen-per-fagmiljø)).
 
 **De gamle nøklene.** De globale unike nøklene (én per kode i hele

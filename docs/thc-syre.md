@@ -13,11 +13,11 @@ uleselige.
 Reglene og tekstene er lagret og publisert i Supabase, med historikk og
 kontroll på serveren (se [Lagringen](#lagringen)). Fortolkningsmodulen
 fortolker med motoren og det som er publisert (se [I appen](#i-appen)).
-THC-syre (IRCAK) er koblet til stoffet THC (`#/stoff/thc`), sammen med THC i
-serum. Siden viser to separate fortolkningsseksjoner:
-scenarioreglene for THC i serum og THC-syrereglene for urin med kommentarene
-og simulator. Administratorer kan redigere og publisere de to regelsettene
-uavhengig fra den samme siden. Den opprinnelige THC-syremodulen er bare igjen
+THC-syre (IRCAK) har sin egen fortolkning, `#/fortolkning/ircak`, og reglene,
+kommentarene og simulatoren står på redigeringssiden for den
+(`#/fortolkning/ircak/rediger`). Den er ikke koblet til fagsiden om THC, som
+ikke viser noen regler (`docs/domener.md`), og reglene for THC i serum er et
+eget regelsett (`docs/scenarioregler.md`). Den opprinnelige THC-syremodulen er bare igjen
 som fasit i testene (se [Redigeringen](#redigeringen)).
 
 ## Delene
