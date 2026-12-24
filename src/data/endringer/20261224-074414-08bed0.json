@@ -1,0 +1,15 @@
+{
+  "id": "20261224-074414-08bed0",
+  "semver": "patch",
+  "opprettet": "2026-12-24T07:44:14Z",
+  "sammendrag": "Elleve moderstoffer får ikke fagside nå",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Regelen for hva som får fagside, sier nå at elleve moderstoffer uten side er utsatt, og hvilke det er.",
+    "Fagsidene og fortolkningen er uendret."
+  ],
+  "utenVarsel": true
+}
