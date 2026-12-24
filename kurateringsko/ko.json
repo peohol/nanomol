@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-24T00:40:53.300Z",
+  "oppdatert_kl": "2026-12-24T04:27:50.275Z",
   "malt_kl": "2026-12-24T00:40:53.300Z",
   "teller": 149,
   "stoffer": {
@@ -3363,7 +3363,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T00:40:53.300Z",
+          "kl": "2026-12-24T04:27:50.275Z",
           "kilde": "system"
         }
       ],
@@ -4736,7 +4736,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 72.9,
+        "poeng": 73.2,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-04.",
@@ -5352,7 +5352,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T00:40:53.300Z",
+          "kl": "2026-12-24T04:27:50.275Z",
           "kilde": "system"
         }
       ],
@@ -12213,93 +12213,6 @@
     }
   },
   "okter": {
-    "kurateringsko/okt/20261221-204641": {
-      "ider": [
-        "fullfort-1",
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "fullfort-1",
-        "sha256": "6859a3a82fdd0dc3d86852b3d4de443df1a07c6a76cae6fa4b955678704041ac",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "fullfort-1",
-          "foresporsel_sha256": "6859a3a82fdd0dc3d86852b3d4de443df1a07c6a76cae6fa4b955678704041ac",
-          "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "eslikarbazepin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-21T20:48:29.329Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50895626432"
-        }
-      },
-      "besvart_commit": "2e47f7bf91f50da70b599ff741ba6237b2e96018",
-      "sist_brukt_kl": "2026-12-21T20:48:29.329Z"
-    },
-    "kurateringsko/okt/20261221-205001": {
-      "ider": [
-        "fullfort-etosuksimid-1",
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "fullfort-etosuksimid-1",
-        "sha256": "fa566f70e9c6f1241d7cc24c5553a2ab68eb0f6fa69f3cc85bec16e628933517",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "fullfort-etosuksimid-1",
-          "foresporsel_sha256": "fa566f70e9c6f1241d7cc24c5553a2ab68eb0f6fa69f3cc85bec16e628933517",
-          "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "etosuksimid er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-21T21:11:39.676Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50899982114"
-        }
-      },
-      "besvart_commit": "dda8affb9c5e156e1e39f5a2b4e6267f32c48084",
-      "sist_brukt_kl": "2026-12-21T21:11:39.676Z"
-    },
-    "kurateringsko/okt/20261221-205002": {
-      "ider": [
-        "fullfort-felbamat-1",
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "fullfort-felbamat-1",
-        "sha256": "98353654208c5fec2d0766b8cce141eaa0cc4c400082c0d1f63ef4e747292626",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "fullfort-felbamat-1",
-          "foresporsel_sha256": "98353654208c5fec2d0766b8cce141eaa0cc4c400082c0d1f63ef4e747292626",
-          "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "felbamat er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-21T21:50:18.162Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50907412328"
-        }
-      },
-      "besvart_commit": "585a66bf1538898de82436f88240893dcc0c7a5c",
-      "sist_brukt_kl": "2026-12-21T21:50:18.162Z"
-    },
-    "kurateringsko/okt/20261221-210501": {
-      "ider": [
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "reserver-1",
-        "sha256": "4cb7efca1d8d53cd7a7bf94d4dc92f086435674621d0aa15e0e6a03fde2d86b6",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "4cb7efca1d8d53cd7a7bf94d4dc92f086435674621d0aa15e0e6a03fde2d86b6",
-          "handling": "reserver",
-          "utfall": "avvist",
-          "melding": "felbamat kan ikke reserveres nå: reservert.",
-          "behandlet_kl": "2026-12-21T20:50:15.726Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50895959609"
-        }
-      },
-      "besvart_commit": "3aa05141e2e3368e1c2e12191b8de1155c14a496",
-      "sist_brukt_kl": "2026-12-21T20:50:15.726Z"
-    },
     "kurateringsko/okt/20261221-215103": {
       "ider": [
         "reserver-6",
@@ -12328,74 +12241,6 @@
       },
       "besvart_commit": "0570e9c64f82ead08507fb80e7703da3f65adb4e",
       "sist_brukt_kl": "2026-12-22T04:25:58.935Z"
-    },
-    "kurateringsko/okt/20261221-215350": {
-      "ider": [
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "reserver-1",
-        "sha256": "6581e5783ee31e1fed25f98ad98650bbc2975d488688234d6133f67d0256b4e6",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "6581e5783ee31e1fed25f98ad98650bbc2975d488688234d6133f67d0256b4e6",
-          "handling": "reserver",
-          "utfall": "avvist",
-          "melding": "fenfluramin kan ikke reserveres nå: eslikarbazepin skal rettes eller fortsettes først.",
-          "behandlet_kl": "2026-12-21T21:54:31.139Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50908197613"
-        }
-      },
-      "besvart_commit": "847fe651e16ae1d634aa0ee8fb4fa91c446b5ad5",
-      "sist_brukt_kl": "2026-12-21T21:54:31.139Z"
-    },
-    "kurateringsko/okt/20261221-215830": {
-      "ider": [
-        "fullfort-1",
-        "forny-2",
-        "forny-1",
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "fullfort-1",
-        "sha256": "b7c92a646209e01d2ab0c8a8c6da2befa04c8cae68f06fac2cf83f1d9d983655",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "fullfort-1",
-          "foresporsel_sha256": "b7c92a646209e01d2ab0c8a8c6da2befa04c8cae68f06fac2cf83f1d9d983655",
-          "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "fenfluramin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-21T23:04:35.942Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50920980192"
-        }
-      },
-      "besvart_commit": "dcc9dcea7bd292bdbf0ce8a09a157c20dc1ef5d1",
-      "sist_brukt_kl": "2026-12-21T23:04:35.942Z"
-    },
-    "kurateringsko/okt/20261221-231148": {
-      "ider": [
-        "fullfort-klobazam-1",
-        "forny-klobazam-1",
-        "reserver-klobazam-1"
-      ],
-      "siste": {
-        "id": "fullfort-klobazam-1",
-        "sha256": "e934b6959b425aaa46ddee0a268c9a7232103ffc4f11d91c14efbcb2276a73fb",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "fullfort-klobazam-1",
-          "foresporsel_sha256": "e934b6959b425aaa46ddee0a268c9a7232103ffc4f11d91c14efbcb2276a73fb",
-          "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "klobazam er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-22T00:40:44.295Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50937265050"
-        }
-      },
-      "besvart_commit": "afec053c52f675dc2702466572f705e52b8151c2",
-      "sist_brukt_kl": "2026-12-22T00:40:44.295Z"
     },
     "kurateringsko/okt/20261222-152006": {
       "ider": [
