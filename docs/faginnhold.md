@@ -339,18 +339,24 @@ Referansene har to opphav i samme nummerering, samme bobler og samme liste:
 | Automatisk | Lages av data OUSFAR henter fra andre, hver gang siden vises (`automatisk` på `Referanse`) | Aldri: de er ikke objekter, kan ikke velges i referansevelgeren (der står de låst når søket treffer dem) og forsvinner av seg selv når kilden ikke lenger har dem |
 
 De automatiske kildene er FEST (`src/legemiddeldata/referanser.ts`),
-CYPinfo (`src/cypinfo/referanser.ts`, se `docs/cypinfo-integrasjon.md`) og
+CYPinfo (`src/cypinfo/referanser.ts`, se `docs/cypinfo-integrasjon.md`),
+forskriften om faste grenser (`src/kjoreevne/fasteGrenser.ts`) og
 preparatomtalene bivirkningene er importert
 fra (`src/bivirkninger/referanser.ts`, se `docs/bivirkninger.md`). FEST:
 
 - **FEST selv** (ID `fest:kilde`) står i referansefeltet til «Preparater» og
-  «Interaksjoner». Sporbarheten NLOD krever — uttrekket kopien bygger på og
+  «Interaksjoner», og til «Påvirkning av kjøreevne» når siden viser
+  varseltrekanten. Sporbarheten NLOD krever — uttrekket kopien bygger på og
   når den sist ble kontrollert — er ikke referansetekst: den står diskret i
   feltet ved pillen og under referansen i listen, med «kan ikke redigeres».
 - **DMPs referanser for hver interaksjon** står i referansefeltet nederst i
   interaksjonens detaljkort. ID-en er `fest:` og en kontrollsum av teksten og
   lenken DMP har gitt, så samme referanse får samme nummer uansett hvor mange
   interaksjoner som viser til den, og samme ID ved neste synkronisering.
+
+Forskriften om faste grenser (ID `lovdata:faste-grenser`) står i
+referansefeltet til «Påvirkning av kjøreevne» når siden viser en grense, med
+når forskriften sist ble endret og når tallene sist ble kontrollert.
 
 CYPinfo står på samme måte i referansefeltet til «Farmakogenetikk» (se
 `docs/cypinfo-integrasjon.md`, «Visningen»). `slaSammenAutomatiske` i
@@ -482,6 +488,7 @@ styrer søket og nummereringen av referansene):
 | Toksisitet og forgiftning | `toksisitet_forgiftning` | `kinetikkort`: `{ tittel, dokument }` med faste overskrifter (`kort` i `PANELER`), i denne rekkefølgen: «Toksisk dose og eksponering», «Toksiske konsentrasjoner», «Klinisk forgiftningsbilde», «Alvorlige komplikasjoner», «Toksikokinetiske særtrekk» og «Behandling ved forgiftning». Hvert kort kan stå én gang (også i databasen, se under), `posisjon` er plassen i `fasteKort`, og hvert har eget ikon. Tallene i viktige data (toksisk område, alvorlig/dødelig intoksikasjon) står for seg og kobles ikke hit; kortene kan utdype og sette dem i kontekst. Kom til 2026-10-04 uten innhold |
 | Indikasjon | `indikasjon` | `riktekst`: `{ dokument }` |
 | Preparater | `preparater` | `legemiddelkobling`: `{ virkestoff: [{ fest_id, navn }] }` — hvilke virkestoff i legemiddeldataene siden viser preparatene for (se `docs/legemiddeldata.md`) |
+| Påvirkning av kjøreevne | `kjoreevne` | `kinetikkort`: `{ tittel, dokument }` med faste overskrifter (`kort` i `PANELER`): «Faste grenser» og «Førerkortvurdering». I tillegg to automatiske deler: grensene fra forskriften øverst i «Faste grenser», og kortet «Varseltrekant» fra FEST til slutt. Se «Påvirkning av kjøreevne» under. Kom til 2026-12-24 uten redaksjonelt innhold |
 | Dosering | `dosering` | `riktekst`: `{ dokument }` |
 | Farmakokinetikk | `farmakokinetikk` | `kinetikkort`: `{ tittel, dokument }`, i rekkefølge |
 | Farmakogenetikk | `farmakogenetikk` | `riktekst`: `{ dokument }` for en kort redaksjonell oppsummering av klinisk relevans og når farmakogenetisk analyse kan være nyttig; `kinetikkort`: `{ tittel, dokument }`, i rekkefølge (som regel ett, «CYP-enzymer (substrat)»); `clinpgxkobling`: `{ kjemikalier: [{ clinpgx_id, navn }] }` — koblingen til den avviklede ClinPGx-integrasjonen; den kan stå i eldre sideversjoner, men vises ikke (#437, `docs/cypinfo-integrasjon.md`) |
@@ -506,7 +513,7 @@ kategorien i identiteten kommer fra stoffregisteret; navnet fra databasen når
 siden finnes der.
 
 **De faste kortene.** I seksjonene med faste kort (`PANELER_MED_FASTE_KORT`:
-virkningene, toksisiteten, graviditeten og avhengigheten) har redaktøren én
+virkningene, toksisiteten, kjøreevnen, graviditeten og avhengigheten) har redaktøren én
 «Legg til: X» per kort som mangler, overskriften kan ikke endres, og kortene
 kan ikke flyttes. Står det i `veiledning` hva kortet skal brukes til, står det
 ved knappen og i redigeringsvinduet. Virkningene har også kort med fri
@@ -516,7 +523,7 @@ nummereringen av referansene og sammenligningen av utgaver bruker). Et kort finn
 eller delvis tom; i lesemodus står bare kortene som finnes, og en seksjon uten
 kort står ikke. Databasen håndhever at hvert fast kort står én gang per side,
 panel og tilstand, etter overskriften (`innholdselementer_fast_kort_idx`,
-sist laget i migrasjonen `fenomenologi`). Et kort som er fjernet, står i `fjernet` og
+sist laget i migrasjonen `kjoreevne`). Et kort som er fjernet, står i `fjernet` og
 gir plass til et nytt med samme overskrift; publiseringen tar det fjernede
 først (`publiseringsplan`), så det nye ikke kolliderer med det gamle i det
 publiserte. Kortene er ellers vanlige kort i en kortserie: oppsummeringen,
@@ -528,11 +535,47 @@ farmakokinetikken.
 tittel, men er et område med navnet for skjermlesere; kortene står i to
 grupper (`DATAKORTGRUPPER`), med konseptikon og etikett på hvert kort, og
 halveringstid og tid til steady state vises som t₁/₂ og tₛₛ. De andre panelene
-er seksjoner som åpnes og lukkes, og kortene i farmakodynamikken, virkningene, bivirkningene, toksisiteten, farmakokinetikken, farmakogenetikken, TDM, graviditeten og avhengigheten er detaljkort
+er seksjoner som åpnes og lukkes, og kortene i farmakodynamikken, virkningene, bivirkningene, toksisiteten, kjøreevnen, farmakokinetikken, farmakogenetikken, TDM, graviditeten og avhengigheten er detaljkort
 i sin seksjon (se `docs/seksjoner.md`). En lukket seksjon viser en kort
 oppsummering med innholdets egne ord: målene i farmakodynamikken, titlene på kinetikkortene, dosene i
 tabellen eller begynnelsen av teksten. Redigeringsmodus åpner ikke alt;
 redaktøren åpner seksjonen som skal redigeres.
+
+### Påvirkning av kjøreevne
+
+Seksjonen står etter «Toksisitet og forgiftning» og har tre deler, i fast
+rekkefølge. En del uten innhold vises ikke, og en side uten noen av dem har
+ikke seksjonen.
+
+1. **Faste grenser.** Tallene kommer automatisk fra forskriften om faste
+   grenser (FOR-2012-01-20-85): straffbarhetsgrensen og straffeutmålingsgrensene
+   svarende til 0,5 og 1,2 promille i vedlegg I, og omregningsfaktorene i
+   vedlegg II. De står ett sted, i `src/data/faste-grenser.ts`, og aldri i den
+   redaksjonelle teksten. Under dem står det redaksjonelle kortet med samme
+   overskrift, når siden har det.
+2. **Førerkortvurdering.** Et vanlig fast kort med redaksjonell tekst og kilder.
+3. **Varseltrekant.** Automatisk fra FEST: preparatene siden er koblet til, der
+   FEST oppgir varseltrekant (`docs/legemiddeldata.md`). Kortet vises når minst
+   ett er merket, uansett hva den redaksjonelle teksten sier. Preparatene FEST
+   oppgir at er uten, og antallet FEST ikke har opplysningen for, står hver for
+   seg: manglende opplysning vises aldri som nei.
+
+**Hvilke sider som viser en grense,** følger av forbindelsene stoffet har i
+registeret (`docs/kjemi.md`): stoffets egen først, så metabolittene, med navnet
+på forbindelsen grensen gjelder. Diazepam viser derfor også
+desmetyldiazepam og oksazepam, og kodein og heroin viser morfin, med en setning
+om at stoffet selv ikke har noen egen grense. Et stoff uten forbindelser i
+registeret viser grensen med samme nøkkel som siden.
+
+**Tallene** gjelder fullblod, og det står over tabellen. De vises i leserens
+måleenhet som andre konsentrasjoner i teksten, med forskriftens eget tall under
+når det er regnet om. Forskriftens stjerne vises som «Ikke fastsatt» med
+forklaringen fra vedlegget.
+
+**Når forskriften endres,** rettes `src/data/faste-grenser.ts` og fasiten
+testen bruker (`src/__tests__/data/faste-grenser-lovdata.txt`) hver for seg
+etter Lovdata, og `kontrollert` og `sist_endret` settes. Datoen vises under
+tabellen og i referansen. `kjoreevne.test.ts` sammenligner tallene ett for ett.
 
 Hvordan innholdet tegnes, endrer aldri hva som står der:
 

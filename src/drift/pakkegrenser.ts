@@ -17,5 +17,5 @@ export const PAKKEGRENSER: readonly Pakkegrense[] = [
   // Resten av det som må til før forsiden kan vises.
   { navn: 'Hoveddelen (etter innlogging)', modul: 'src/App.tsx', utenom: 'src/main.tsx', gzip: 236 * 1024 },
   // Tillegget når en fagside åpnes: siden og forbindelsesdataene. Redigeringsverktøyet skal ikke være med.
-  { navn: 'Fagsiden (tillegget når den åpnes)', modul: 'src/components/stoffside/Stoffside.tsx', utenom: 'src/App.tsx', gzip: 95 * 1024 },
+  { navn: 'Fagsiden (tillegget når den åpnes)', modul: 'src/components/stoffside/Stoffside.tsx', utenom: 'src/App.tsx', gzip: 99 * 1024 },
 ]

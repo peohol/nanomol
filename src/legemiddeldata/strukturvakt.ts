@@ -103,6 +103,8 @@ export const KONTROLLER: readonly Kontroll[] = [
   { entitet: 'merkevare', tekst: 'merkevarene har reseptgruppe', minsteAndel: 0.8, har: (d) => d.reseptgruppe !== null },
   // 100 %
   { entitet: 'merkevare', tekst: 'merkevarene har administrasjonsvei', minsteAndel: 0.8, har: (d) => d.administrasjonsveier.length > 0 },
+  // 31 %: FEST oppgir det sjelden for uregistrerte preparater, men forsvinner feltet, ville merket blitt borte i stillhet.
+  { entitet: 'merkevare', tekst: 'merkevarene har opplysning om varseltrekant', minsteAndel: 0.1, har: (d) => typeof d.varseltrekant === 'boolean' },
   // 100 %
   { entitet: 'pakning', tekst: 'pakningene har varenummer', minsteAndel: 0.9, har: (d) => harTekst(d.varenr) },
   // 100 %

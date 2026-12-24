@@ -19,7 +19,7 @@ import { SaxesParser } from 'saxes'
  * kjøring selv om FEST-filen er uendret, slik at også de eldre radene får den
  * nye formen.
  */
-export const PARSERVERSJON = 3
+export const PARSERVERSJON = 4
 
 /* --- Et lite tre per oppføring -------------------------------------------- */
 
@@ -134,6 +134,12 @@ export interface Merkevaredata {
   referanseprodukt: string | null
   preparatomtale: string | null
   svart_trekant: boolean
+  /**
+   * Om pakningen har varseltrekant (påvirker kjøreevnen). `null` når FEST ikke
+   * oppgir det, som ikke er det samme som `false`. Mangler i rader lest før
+   * parserversjon 4.
+   */
+  varseltrekant?: boolean | null
   /** Virkestoffene med styrke, i FESTs rekkefølge. Flere betyr kombinasjonspreparat. */
   virkestoff_med_styrke: string[]
   /** Virkestoff oppgitt uten styrke, i FESTs rekkefølge. */
@@ -296,6 +302,7 @@ export const ENHETER = [
         referanseprodukt: tekstIn(barn(n, 'ProduktInfo'), 'Referanseprodukt'),
         preparatomtale: omtale ?? null,
         svart_trekant: barn(n, 'SvartTrekant') !== undefined,
+        varseltrekant: sannhet(tekstIn(barn(n, 'ProduktInfo'), 'Varseltrekant')),
         virkestoff_med_styrke: sorterteRef(n, 'SortertVirkestoffMedStyrke', 'RefVirkestoffMedStyrke'),
         virkestoff_uten_styrke: sorterteRef(n, 'SortertVirkestoffUtenStyrke', 'RefVirkestoff'),
       }

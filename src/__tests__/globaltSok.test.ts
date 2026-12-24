@@ -21,6 +21,9 @@ import type { Cypinfoutvalg } from '../cypinfo/lesing'
 import type { Labsokedata } from '../farmakologiportalen/lesing'
 import { alleLabkomponenter, labsted } from '../farmakologiportalen/stoffside'
 import { FORBINDELSER } from '../kjemi/forbindelser'
+import { grenserFor, grensesoketekster } from '../kjoreevne/fasteGrenser'
+import { KJOREEVNEPANEL } from '../faginnhold/paneler'
+import { konsentrasjonstekst } from '../faginnhold/riktekst'
 import { STOFFREGISTERDATA, STOFFREGISTER, byggStoffregister, stoffbeskrivelse, stoffslug, type Registerdata, type Stoffoppforing } from '../domain/stoffregister'
 import { GRUNNSTRUKTUR } from './hjelp/registerstruktur'
 import { LAGERFORMER } from './data/lagerformer'
@@ -326,6 +329,7 @@ describe('lesingen av kunnskapsbasen', () => {
           ...interaksjonstekster(byggInteraksjoner(interaksjoner, interaksjoner.nokler).interaksjoner),
         )
       }
+      tillegg.push(...grensesoketekster(grenserFor(slug), null, konsentrasjonstekst))
       const paSiden = indekserSide(stoffidentitet(STOFFREGISTER.finn(slug)!), modell, tillegg)
       expect(globale.filter((d) => d.sted.side.stoff === slug), slug).toEqual(paSiden)
     }
@@ -1262,18 +1266,20 @@ describe('rangeringen', () => {
     const dokumenter = indekserKunnskapsbase(utenTillegg([side('diazepam', 'Diazepam')]), {
       registerdata: register([{ slug: 'diazepam', navn: 'Diazepam' }]),
     })
-    expect(dokumenter.map((d) => [d.felt, d.tekst, d.sted.side.stoff])).toEqual([['navn', 'Diazepam', 'diazepam']])
+    // De faste grensene er forskriftens, og hører til fagsiden.
+    const andre = dokumenter.filter((d) => d.sted.panel?.nokkel !== KJOREEVNEPANEL)
+    expect(andre.map((d) => [d.felt, d.tekst, d.sted.side.stoff])).toEqual([['navn', 'Diazepam', 'diazepam']])
   })
 
   it('finner stoffene i registeret som ennå ikke har noen side', () => {
-    const dokumenter = indekserKunnskapsbase(utenTillegg([side('diazepam', 'Diazepam')]), {
+    const dokumenter = indekserKunnskapsbase(utenTillegg([side('citalopram', 'Citalopram')]), {
       registerdata: register([
-        { slug: 'diazepam', navn: 'Diazepam' },
+        { slug: 'citalopram', navn: 'Citalopram' },
         { slug: 'kvetiapin', navn: 'Kvetiapin', aliaser: ['Norkvetiapin'] },
       ]),
     })
     expect(dokumenter.map((d) => [d.felt, d.tekst, d.sted.side.stoff])).toEqual([
-      ['navn', 'Diazepam', 'diazepam'],
+      ['navn', 'Citalopram', 'citalopram'],
       ['navn', 'Kvetiapin', 'kvetiapin'],
       ['alias', 'Norkvetiapin', 'kvetiapin'],
     ])

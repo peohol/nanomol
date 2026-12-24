@@ -97,7 +97,7 @@ describe('THC-syrereglene', () => {
 
     const fagside = visSide()
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('THC')
-    await screen.findByText('Denne siden har ikke fått faginnhold ennå.')
+    await screen.findByText(/^Denne siden har ikke fått faginnhold ennå/)
     expect(screen.queryByRole('heading', { level: 2, name: /Fortolkningsregler/ })).toBeNull()
     expect(fagside.lesThcRegelsett).not.toHaveBeenCalled()
   })

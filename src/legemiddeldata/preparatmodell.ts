@@ -22,7 +22,7 @@
  *   preparatdetaljen (modalen) handler om, med alle styrkene sine.
  * - **Godkjenningsfritak** og andre preparattyper er merker på preparatet,
  *   ikke egne grupper. Det er også **særlig overvåkning** (FESTs svarte
- *   trekant).
+ *   trekant), og **varseltrekanten**, bare når FEST oppgir at preparatet har den.
  * - **Byttbarhet** er FESTs byttegrupper: pakninger i samme gruppe kan byttes
  *   i apotek. Den står per styrke, med de andre preparatene i gruppen, og bare
  *   for pakninger som er i gruppen i dag og ikke er avregistrert.
@@ -69,7 +69,7 @@ export interface Styrkeledd {
   alternativ: Styrkemengde | null
 }
 
-export type Preparatmerketype = 'godkjenningsfritak' | 'preparattype' | 'kombinasjon' | 'overvaking'
+export type Preparatmerketype = 'godkjenningsfritak' | 'preparattype' | 'kombinasjon' | 'overvaking' | 'varseltrekant'
 
 /** Et merke på et preparat. `tekst` er FESTs egen, eller virkestoffene for en kombinasjon. */
 export interface Preparatmerke {
@@ -183,6 +183,8 @@ export interface Preparatdetalj {
   kombinasjon: string[]
   /** Merkene samlet for alle styrkene; `fordelMerker` skiller det felles fra det som gjelder én styrke. */
   merker: Preparatmerke[]
+  /** Om preparatet har varseltrekant i FEST, i minst én styrke; `null` når FEST ikke oppgir det for noen av dem. */
+  varseltrekant: boolean | null
   administrasjonsveier: string[]
   reseptgrupper: string[]
   produsenter: string[]
@@ -294,6 +296,7 @@ export function byggPreparatvisning(
           salter: [],
           kombinasjon: [],
           merker: [],
+          varseltrekant: null,
           administrasjonsveier: [],
           reseptgrupper: [],
           produsenter: [],
@@ -307,6 +310,7 @@ export function byggPreparatvisning(
     leggTil(preparat.virkestoff, stoff.filter((id) => egne.has(id)).map(navn))
     leggTil(preparat.salter, stoff.filter((id) => salter.has(id)).map(navn))
     leggTil(preparat.kombinasjon, andre.map(navn))
+    preparat.varseltrekant = samleVarseltrekant(preparat.varseltrekant, m.varseltrekant ?? null)
     leggTil(preparat.administrasjonsveier, m.administrasjonsveier.map((v) => v.tekst))
 
     const merker = merkerFor(m, andre.map(navn))
@@ -455,10 +459,16 @@ function styrketekst(ledd: readonly Styrkeledd[], kombinasjon: boolean): string 
     .join(' + ')
 }
 
+/** Merket for flere samlet: merket når én av dem er det, ellers uten når FEST oppgir det for én av dem. */
+export function samleVarseltrekant(a: boolean | null, b: boolean | null): boolean | null {
+  return a || b ? true : (a ?? b)
+}
+
 function merkerFor(m: Merkevaredata, kombinasjon: readonly string[]): Preparatmerke[] {
   const type = m.preparattype
   return [
     m.svart_trekant && { type: 'overvaking' as const, tekst: 'Særlig overvåkning' },
+    m.varseltrekant === true && { type: 'varseltrekant' as const, tekst: 'Varseltrekant' },
     type?.kode === GODKJENNINGSFRITAK && { type: 'godkjenningsfritak' as const, tekst: type.tekst },
     type && type.kode !== GODKJENNINGSFRITAK && type.kode !== VANLIG_LEGEMIDDEL && { type: 'preparattype' as const, tekst: type.tekst },
     kombinasjon.length > 0 && { type: 'kombinasjon' as const, tekst: kombinasjon.map(iSetning).join(', ') },

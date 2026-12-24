@@ -18,12 +18,13 @@ export function formikonnavn(ikon: Formikon, deling: Handteringsstatus = 'ukjent
 const MERKER: Record<Preparatmerke['type'], { tone: Merketone; tekst: (m: Preparatmerke) => string; ikon?: ReactNode }> = {
   // Den svarte trekanten er FESTs og preparatomtalens eget tegn; teksten sier hva den betyr.
   overvaking: { tone: 'noytral', tekst: (m) => m.tekst, ikon: <span aria-hidden="true">▼</span> },
+  varseltrekant: { tone: 'alvorlig', tekst: (m) => m.tekst, ikon: <Ikon navn="varseltrekant" /> },
   godkjenningsfritak: { tone: 'fritak', tekst: () => 'Godkjenningsfritak' },
   preparattype: { tone: 'noytral', tekst: (m) => m.tekst },
   kombinasjon: { tone: 'noytral', tekst: (m) => `Kombinasjon med ${m.tekst}` },
 }
 
-/** Merkene på et preparat: særlig overvåkning, godkjenningsfritak, preparattype og kombinasjon. */
+/** Merkene på et preparat: særlig overvåkning, varseltrekant, godkjenningsfritak, preparattype og kombinasjon. */
 export function Preparatmerker({ merker }: { merker: readonly Preparatmerke[] }) {
   return merker.map((m) => {
     const { tone, tekst, ikon } = MERKER[m.type]

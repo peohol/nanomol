@@ -1009,6 +1009,55 @@ const REGISTER = {
     free: [G([C(37, 37, 8, 'f2', 'ok'), P('M37 33v8M33 37h8', 'l', 'paper')], 'pop')],
   },
   /*
+   * Påvirkning av kjøreevne: seksjonen og kortene i den.
+   */
+  /* Påvirkning av kjøreevne: en bil fra siden, som ruller litt fram. */
+  bil: {
+    vb: 48,
+    parts: [
+      P('M3 40h42', 'l', 'i-line'),
+      G(
+        [
+          P('M5 33v-6a4 4 0 0 1 3.2-3.9L13 22l5-8.2A4 4 0 0 1 21.4 12H30a4 4 0 0 1 3.2 1.6L39.5 22l1.9.5A4 4 0 0 1 44 26.3V33a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z', 'f2', 'info'),
+          P('M17.5 22l3.6-6h4.4v6zM28.5 16h1.6l4.4 6h-6z', 'o1', 'glass'),
+          C(14, 35, 5, 'o2', 'i-ink'),
+          C(35, 35, 5, 'o2', 'i-ink'),
+          C(14, 35, 1.8, 'h', 'paper'),
+          C(35, 35, 1.8, 'h', 'paper'),
+        ],
+        'bumpR',
+      ),
+    ],
+  },
+  /* Faste grenser: et rundt forbudsskilt med en konsentrasjon som når opp til en strek. */
+  fartsgrense: {
+    vb: 48,
+    parts: [
+      C(24, 24, 19, 'f2', 'danger'),
+      C(24, 24, 13.5, 'o2', 'paper'),
+      P('M16.5 20h15', 'd', 'danger'),
+      G([P('M20.5 31.5V26M24 31.5v-9M27.5 31.5V20', 'l', 'i-ink')], 'pop'),
+    ],
+  },
+  /* Førerkortvurdering: et førerkort med bilde, og en hake. */
+  forerkort: {
+    vb: 48,
+    parts: [
+      R(4, 10, 38, 26, 4, 'f1', 'rosa'),
+      R(9, 16, 10, 13, 2, 'o1', 'paper'),
+      C(14, 20.5, 2.4, 'f2', 'rosa'),
+      P('M10.6 29a3.5 3.5 0 0 1 6.8 0z', 'f2', 'rosa'),
+      P('M24 17.5h13M24 23h9', 'l', 'i-ink'),
+    ],
+    free: [G([C(37, 35, 7.5, 'o2', 'ok'), P('M33.5 35.2l2.5 2.5 4.5-4.8', 'l', 'paper')], 'pop')],
+  },
+  /* Varseltrekanten på pakningen: rød ramme mot hvit bunn, med spissen opp. */
+  varseltrekant: {
+    vb: 48,
+    ga: 'shake',
+    parts: [P('M24 5 45 41H3z', 'f2', 'signal'), P('M24 14.5 36.6 36.2H11.4z', 'o2', 'paper'), P('M24 5 45 41H3z', 'l', 'danger')],
+  },
+  /*
    * Graviditet, amming og reproduksjon: seksjonen og de faste kortene i den.
    */
   /* Graviditet, amming og reproduksjon: en gravid kvinne i profil, som organsystemet i bivirkningene. */

@@ -1852,6 +1852,9 @@ AS $function$
     'toksisitet_forgiftning/Alvorlige komplikasjoner',
     'toksisitet_forgiftning/Toksikokinetiske særtrekk',
     'toksisitet_forgiftning/Behandling ved forgiftning',
+    'kjoreevne',
+    'kjoreevne/Faste grenser',
+    'kjoreevne/Førerkortvurdering',
     'indikasjon',
     'preparater',
     'dosering',
@@ -2492,7 +2495,7 @@ CREATE OR REPLACE FUNCTION kuratering.seksjoner()
  SET search_path TO ''
 AS $function$
   select array[
-    'identitet', 'viktige_data', 'farmakodynamikk', 'virkninger', 'bivirkninger', 'toksisitet_forgiftning',
+    'identitet', 'viktige_data', 'farmakodynamikk', 'virkninger', 'bivirkninger', 'toksisitet_forgiftning', 'kjoreevne',
     'indikasjon', 'preparater', 'dosering', 'farmakokinetikk', 'farmakogenetikk', 'interaksjoner', 'tdm',
     'laboratorieanalyser', 'kjemiske_grunndata', 'serumkonsentrasjoner', 'graviditet_amming', 'avhengighet_toleranse'
   ]

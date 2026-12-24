@@ -1623,6 +1623,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
     }
   },
   {
+    "nokkel": "heroin",
+    "navn": "Heroin",
+    "engelsk": "heroin",
+    "stoffer": [
+      {
+        "stoff": "heroin",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "pubchem": {
+      "cid": 5462328,
+      "inchikey": "GVGLGOZIDCSQPN-PVHGPHFFSA-N",
+      "formel": "C21H23NO5",
+      "kontrollert": "2026-12-24",
+      "grunnlag": "Eneste treff i PubChem for «heroin»; samme InChIKey hos GSRS (70D95007SX) og ChEBI (CHEBI:27808)."
+    },
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "596",
+      "navn": "Heroin",
+      "kontrollert": "2026-12-24",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Heroin», ID 596); CAS-nummeret 561-27-3 er også PubChems (PubChem (CID 5462328))."
+    }
+  },
+  {
     "nokkel": "hydroklortiazid",
     "navn": "Hydroklortiazid",
     "engelsk": "hydrochlorothiazide",
@@ -2462,6 +2488,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
     }
   },
   {
+    "nokkel": "lsd",
+    "navn": "LSD",
+    "engelsk": "lysergide",
+    "stoffer": [
+      {
+        "stoff": "lsd",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "pubchem": {
+      "cid": 5761,
+      "inchikey": "VAYOSLLFUXYJDT-RDTXWAMCSA-N",
+      "formel": "C20H25N3O",
+      "kontrollert": "2026-12-24",
+      "grunnlag": "Eneste treff i PubChem for «lysergide»; samme InChIKey hos GSRS (8NA5SWF92O)."
+    },
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "640",
+      "navn": "Lysergsyredietylamid (LSD)",
+      "kontrollert": "2026-12-24",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Lysergsyredietylamid (LSD)», ID 640); CAS-nummeret 50-37-3 er også PubChems (PubChem (CID 5761))."
+    }
+  },
+  {
     "nokkel": "lurasidon",
     "navn": "Lurasidon",
     "engelsk": "lurasidone",
@@ -2757,6 +2809,10 @@ export const FORBINDELSESDATA: Forbindelse[] = [
       },
       {
         "stoff": "kodein",
+        "relasjon": "metabolitt"
+      },
+      {
+        "stoff": "heroin",
         "relasjon": "metabolitt"
       }
     ],

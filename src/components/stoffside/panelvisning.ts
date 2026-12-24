@@ -19,6 +19,7 @@ const SEKSJONSIKONER: Readonly<Record<string, Ikonnavn>> = {
   virkninger: 'virkning',
   bivirkninger: 'bivirkning',
   toksisitet_forgiftning: 'forgiftning',
+  kjoreevne: 'bil',
   indikasjon: 'indik',
   preparater: 'prep',
   dosering: 'dose',
@@ -78,6 +79,10 @@ const KINETIKKATEGORIER: readonly { ikon: Ikonnavn; monster: RegExp }[] = [
   { ikon: 'sev', monster: /komplikasjon|intoksikasjon/ },
   { ikon: 'toksikokinetikk', monster: /toksikokinet/ },
   { ikon: 'antidot', monster: /antidot|motgift|behandling ved forgiftning/ },
+  // Kortene i «Påvirkning av kjøreevne».
+  { ikon: 'fartsgrense', monster: /faste grenser/ },
+  { ikon: 'forerkort', monster: /f[oø]rerkort/ },
+  { ikon: 'varseltrekant', monster: /varseltrekant/ },
   // De faste kortene i «Graviditet, amming og reproduksjon».
   { ikon: 'foster', monster: /graviditet|svangerskap/ },
   { ikon: 'nyfodt', monster: /perinatal|neonatal|nyf[oø]dt/ },

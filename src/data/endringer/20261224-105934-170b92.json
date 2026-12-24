@@ -1,0 +1,20 @@
+{
+  "id": "20261224-105934-170b92",
+  "semver": "minor",
+  "opprettet": "2026-12-24T10:59:34Z",
+  "sammendrag": "Ny seksjon «Påvirkning av kjøreevne» på fagsidene",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "stoff"
+  ],
+  "punkter": [
+    "Fagsidene viser de faste grensene for kjøring fra forskriften, for alle 28 stoffene den gjelder. Tallene er konsentrasjoner i fullblod og følger måleenheten du har valgt.",
+    "Gjelder grensen en metabolitt, står det hvilken. Kodein og heroin viser for eksempel grensen for morfin.",
+    "Preparater som er merket med varseltrekant i FEST, vises i den nye seksjonen og med et merke under «Preparater».",
+    "Seksjonen har plass til tekst om faste grenser og førerkortvurdering, som Fag skriver stoff for stoff.",
+    "LSD og heroin har fått «Kjemiske grunndata» og analyser ved norske laboratorier."
+  ]
+}
